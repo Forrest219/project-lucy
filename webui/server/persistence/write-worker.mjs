@@ -1,0 +1,45 @@
+import { parentPort, workerData } from "node:worker_threads";
+import { deserialize } from "node:v8";
+import { performance } from "node:perf_hooks";
+import { register } from "tsx/esm/api";
+register();
+
+const { lucyPersistence: domain, root } = workerData;
+const handlers = new Set();
+async function handler(kind) {
+  const mod =
+    domain === "security"
+      ? await import("./security-commands.ts")
+      : kind.startsWith("trace.") || kind.startsWith("projection.")
+        ? await import("./projection-commands.ts")
+        : await import("./audit-commands.ts");
+  handlers.add(mod);
+  return mod;
+}
+
+async function handle({ kind, data, until }) {
+  try {
+    const mod = await handler(kind);
+    const args = data.map((bytes) => deserialize(bytes));
+    const remainingMs = Math.floor(until - performance.now());
+    if (remainingMs <= 0) return data.map(() => ({ ok: false, code: "writer_deadline" }));
+    const values =
+      args.length > 1
+        ? await mod.executeBatch(args, root, remainingMs)
+        : [await mod.execute(kind, args[0], root, remainingMs)];
+    return values.map((value) => ({ ok: true, value }));
+  } catch (error) {
+    const code =
+      typeof error?.code === "string" && /^[A-Za-z0-9_]{1,64}$/.test(error.code) ? error.code : "writer_command_failed";
+    return data.map(() => ({ ok: false, code, writeUnconfirmed: error?.writeUnconfirmed === true }));
+  }
+}
+parentPort.on("message", async (message) => {
+  if (message.close) {
+    for (const mod of handlers) await mod.close();
+    parentPort.close();
+    return;
+  }
+  const results = await handle(message);
+  parentPort.postMessage({ id: message.id, runId: message.runId, generation: message.generation, results });
+});

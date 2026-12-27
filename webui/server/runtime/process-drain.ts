@@ -101,7 +101,17 @@ class ProcessDrainCoordinator {
   private now: () => number = () => Date.now();
   private sleep: (ms: number) => Promise<void> = defaultSleep;
   private drainWaiters: Array<() => void> = [];
-  // Exit testament callback; awaited once at the start of the first shutdown, before the async drain loop.
+  private persistenceDrain?: (remainingMs: number) => Promise<void>;
+  private abnormalExit = false;
+
+  setPersistenceDrain(drain: (remainingMs: number) => Promise<void>) {
+    this.persistenceDrain = drain;
+  }
+
+  exitCode() {
+    return this.abnormalExit ? 1 : 0;
+  }
+
   private exitTestament: ((signalOrReason: string) => void | Promise<void>) | null = null;
   /**
    * REQ-0289 Plan §2.3 B / F10 — synchronous callbacks invoked in the same tick
@@ -118,7 +128,7 @@ class ProcessDrainCoordinator {
         if (process.env.VITEST === "true" || process.env.LUCY_PROCESS_DRAIN_NO_EXIT === "1") {
           return;
         }
-        process.exit(0);
+        process.exit(this.exitCode());
       });
     };
     this.boundSigtermHandler = makeHandler("SIGTERM");
@@ -285,6 +295,8 @@ class ProcessDrainCoordinator {
     this.now = () => Date.now();
     this.sleep = defaultSleep;
     this.exitTestament = null;
+    this.persistenceDrain = undefined;
+    this.abnormalExit = false;
     this.drainingSyncListeners.clear();
   }
 
@@ -299,7 +311,7 @@ class ProcessDrainCoordinator {
     if (process.env.VITEST === "true" || process.env.LUCY_PROCESS_DRAIN_NO_EXIT === "1") {
       return;
     }
-    process.exit(0);
+    process.exit(this.exitCode());
   }
 
   private async retireOp(op: InFlightOp): Promise<void> {
@@ -347,9 +359,10 @@ class ProcessDrainCoordinator {
       /* ignore */
     }
 
-    // Exit testament before the drain loop (async FS; awaited so cleanExit:true is durable before exit).
+    // Legacy coordinators without a durable writer retain their original timing.
+    const deadline = this.now() + (options.drainBudgetMs ?? DRAIN_BUDGET_MS);
     try {
-      await this.exitTestament?.(options.reason ?? "signal");
+      if (!this.persistenceDrain) await this.exitTestament?.(options.reason ?? "signal");
     } catch {
       /* testament must not block drain */
     }
@@ -372,8 +385,6 @@ class ProcessDrainCoordinator {
       }
     }
 
-    const budget = options.drainBudgetMs ?? DRAIN_BUDGET_MS;
-    const deadline = this.now() + budget;
     const hasRemaining = () => this.inFlight.size > 0
       || heavyWorkTicketCounts().runningTotal > 0
       || !writerSlotReusable();
@@ -405,7 +416,18 @@ class ProcessDrainCoordinator {
       // Late retire after STOPPING is ignored for phase (still deletes map entry).
     }
 
-    console.info(`[process-drain] settled pid=${process.pid} inFlight=${this.inFlight.size}`);
+    if (this.persistenceDrain) {
+      try {
+        const timedOut = hasRemaining();
+        await this.persistenceDrain(Math.min(5000, Math.max(0, deadline - this.now())));
+        if (timedOut || this.now() >= deadline) throw new Error("drain_deadline");
+        await this.exitTestament?.(options.reason ?? "signal");
+      } catch {
+        this.abnormalExit = true;
+        console.error("[process-drain] incomplete persistence drain");
+      }
+    }
+    if (!this.abnormalExit) console.info(`[process-drain] settled pid=${process.pid} inFlight=${this.inFlight.size}`);
     this.phase = "STOPPING";
     // Parent stops supervisor/KTX after ack+drain; Lucy then wraps up.
     this.phase = "STOPPED";

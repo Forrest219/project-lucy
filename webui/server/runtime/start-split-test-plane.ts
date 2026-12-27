@@ -35,7 +35,8 @@ import { createControlToolHandlers, forwardControlTool } from "./control-tool-ch
 import { bindControlOpsAuthority, createChannelAuthorityResolver } from "./ops-authority-seam.js";
 import { putNarrowingGuard } from "./authorization-write-liveness.js";
 import { startMcpProxyDataPlane } from "./mcp-proxy-start.js";
-import { beginInstanceShutdown, configureProcessDrainIpc, drainIpcPathsForProject, markProcessServing } from "./process-drain.js";
+import { drainPersistence } from "../persistence/writer.js";
+import { getProcessDrain, beginInstanceShutdown, configureProcessDrainIpc, drainIpcPathsForProject, markProcessServing } from "./process-drain.js";
 import { recoverProxyResponseLedger } from "./response-ledger-startup.js";
 import {
   createProductionSplitWalRoleWritePort, SPLIT_WAL_ROLE_DESCRIPTION_WRITE_ENV, type SplitWalRoleWritePort
@@ -66,6 +67,7 @@ function usesWalWriteProfile(): boolean {
 
 function installExitHandlers(projectRoot: string, stop: () => Promise<unknown>): void {
   configureProcessDrainIpc(drainIpcPathsForProject(projectRoot));
+  getProcessDrain().setPersistenceDrain(drainPersistence);
   let closing = false;
   const close = () => {
     if (closing) return;
@@ -73,7 +75,7 @@ function installExitHandlers(projectRoot: string, stop: () => Promise<unknown>):
     void (async () => {
       await beginInstanceShutdown();
       await stop();
-      process.exit(0);
+      process.exit(getProcessDrain().exitCode());
     })().catch(() => process.exit(1));
   };
   process.once("SIGTERM", close);
@@ -499,7 +501,7 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
           }, (next) => activate(next.state));
         }
         await warmAuditDatabases();
-        await recoverProxyResponseLedger();
+        if (!await recoverProxyResponseLedger()) throw new Error("ledger_recovery_failed");
       },
       buildProxy() {
         if (!identify) throw new Error("confirmed_bearer_index_required");

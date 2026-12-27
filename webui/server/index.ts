@@ -333,6 +333,7 @@ import {
   installProcessDrainSignalHandlers,
   SERVICE_DRAINING,
   SERVICE_DRAINING_MESSAGE,
+  getProcessDrain,
   setProcessExitTestament,
   startWatchingParentDrainRequest,
   tryAdmitBusinessWork,
@@ -351,6 +352,7 @@ import {
 import { backgroundSlotBusy, tryAcquireBackgroundSlot, withBackgroundSlot } from "./runtime/background-slot.js";
 import { runInAccessConfigParseScope } from "./proxy/access-config-parse-scope.js";
 import { beginHeavyWrite } from "./runtime/heavy-write-activity.js";
+import { drainPersistence, writerStatus, closeWriter } from "./persistence/writer.js";
 import { recoverControlProjectionCursor, recoverProxyResponseLedger } from "./runtime/response-ledger-startup.js";
 import { recordProjectionStatus } from "./proxy/audit-write-health.js";
 import { registerWebSecurity } from "./web-security.js";
@@ -1144,6 +1146,7 @@ const SPLIT_WAL_MUTATIONS: Record<string, RegExp[]> = {
 };
 
 export function buildServer(options: {
+  persistenceReady?: () => boolean;
   splitReadOnlyTest?: boolean;
   controlAdmissionPaused?: () => Promise<boolean>;
   /**
@@ -1451,6 +1454,7 @@ export function buildServer(options: {
   });
   app.addHook("onClose", async () => {
     stopSelfHeal();
+    await Promise.all([closeWriter("security"), closeWriter("audit")]);
     closeSecurityStore();
     stopOwnReconciler();
     stopProbeInvalidation();
@@ -1467,6 +1471,10 @@ export function buildServer(options: {
       !pathOnly.startsWith("/api/")
     ) {
       return;
+    }
+    if (options.persistenceReady?.() === false && !pathOnly.startsWith("/api/help/") &&
+        pathOnly !== "/api/internal/liveness-progress") {
+      return reply.status(503).send({ ok: false, error: { code: "AUDIT_UNAVAILABLE" } });
     }
     const admitted = tryAdmitBusinessWork();
     if (!admitted.ok) {
@@ -1574,7 +1582,7 @@ export function buildServer(options: {
 
   app.get("/api/readyz", async (_request, reply) => {
     const { data, diagnostics } = probeDataFromMemory(processIdentity, diagnosticSnapshot);
-    if (!isWebuiReady()) {
+    if (!isWebuiReady() || options.persistenceReady?.() === false) {
       reply.code(503);
       const phase = getProcessLifecyclePhase();
       const reason =
@@ -5147,6 +5155,7 @@ async function startColdControlPlane(options: {
 
 function prepareControlBackgroundWork(controlAdmissionPaused?: () => Promise<boolean>) {
   const projection = createProjectionScheduler({
+    worker: true,
     getStore: getSecurityStore,
     getTarget: getAuditDb,
     onStatus: recordProjectionStatus
@@ -5223,12 +5232,18 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
   port: number;
   timings: StartupTimings;
 }> {
+  let recovered = false;
   const cold = await startColdControlPlane({
-    createApp: buildServer,
+    createApp: () => buildServer({ persistenceReady: () => recovered }),
     displayPrewarm: options.displayPrewarm
   });
   const { app, host, port, timings } = cold;
-  await recoverProxyResponseLedger();
+  let retryMs = 250;
+  while (!(await recoverProxyResponseLedger())) {
+    if (getProcessDrain().isShuttingDown()) throw new Error("startup_interrupted");
+    await new Promise(resolve => setTimeout(resolve, retryMs));
+    retryMs = Math.min(5000, retryMs * 2);
+  }
   await recoverControlProjectionCursor();
   const { projection, stopBackgroundWork } = prepareControlBackgroundWork();
   const { server: proxy, host: proxyHost, port: proxyPort } = buildProxy({
@@ -5238,12 +5253,23 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
   // HTTP server and the proxy live registry, so the trace-read adapter is the
   // same-owner registry (no IPC, no per-token cache).
   attachTraceReadOwnerAdapter();
-  proxy.on("close", stopBackgroundWork);
+  const reportWriters = setInterval(() => console.info("[lucy-persistence]", JSON.stringify(writerStatus())), 60_000);
+  reportWriters.unref();
+  const stopPersistenceProducers = () => {
+    clearInterval(reportWriters);
+    stopBackgroundWork();
+  };
+  proxy.on("close", stopPersistenceProducers);
+  getProcessDrain().setPersistenceDrain(async remaining => {
+    stopPersistenceProducers();
+    await drainPersistence(remaining);
+  });
   projection.start();
   await new Promise<void>((resolve, reject) => {
     proxy.listen(proxyPort, proxyHost, resolve);
     proxy.on("error", reject);
   });
+  recovered = true;
   // P1-46 (REQ-030-067): MCP proxy is now listening; mark WebUI ready so that
   // /api/readyz returns 200 only after both the web port AND the MCP port are
   // bound.  Moving this call here closes the startup window where readyz could

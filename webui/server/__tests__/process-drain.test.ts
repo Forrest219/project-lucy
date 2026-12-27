@@ -56,6 +56,42 @@ describe("P1-63 process drain", () => {
     delete process.env.LUCY_PROCESS_DRAIN_NO_EXIT;
   });
 
+  it("waits for terminal writes after HTTP settlement before recording a clean exit", async () => {
+    markProcessServing();
+    const work = tryAdmitBusinessWork();
+    if (!work.ok) throw new Error("expected admit");
+    const order: string[] = [];
+    const writer = deferred();
+    const coordinator = getProcessDrain();
+    coordinator.setPersistenceDrain(async remaining => {
+      expect(remaining).toBeGreaterThan(0);
+      expect(remaining).toBeLessThanOrEqual(5000);
+      order.push("writer");
+      await writer.promise;
+    });
+    coordinator.setExitTestament(() => { order.push("clean"); });
+    const done = beginInstanceShutdown();
+    await tick();
+    expect(order).toEqual([]);
+    await work.ticket.retireWhenSettled();
+    await tick();
+    expect(order).toEqual(["writer"]);
+    writer.resolve();
+    await done;
+    expect(order).toEqual(["writer", "clean"]);
+    expect(coordinator.exitCode()).toBe(0);
+  });
+
+  it("does not publish cleanExit on failed writer shutdown", async () => {
+    const coordinator = getProcessDrain();
+    let clean = false;
+    coordinator.setPersistenceDrain(async () => { throw new Error("writer_exited"); });
+    coordinator.setExitTestament(() => { clean = true; });
+    await beginInstanceShutdown();
+    expect(clean).toBe(false);
+    expect(coordinator.exitCode()).toBe(1);
+  });
+
   it("atomic admit: SERVING check + register is one step; post-barrier rejects", () => {
     markProcessServing();
     expect(getProcessLifecyclePhase()).toBe("SERVING");
