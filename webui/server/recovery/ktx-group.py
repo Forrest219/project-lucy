@@ -15,7 +15,41 @@ def die_with_guardian():
         os._exit(1)
 
 
-def stopped(pid):
+def owns_listener(members):
+    # A healthy port alone could be a previous generation. Require every
+    # listening socket for this port in the container to belong to our group.
+    port = int(os.environ["KTX_MCP_PORT"])
+    sockets = set()
+    for table in (Path("/proc/net/tcp"), Path("/proc/net/tcp6")):
+        if table.name == "tcp6" and not table.exists():
+            continue
+        for row in table.read_bytes().splitlines()[1:]:
+            fields = row.split()
+            if fields[3] == b"0A" and int(fields[1].split(b":")[-1], 16) == port:
+                sockets.add("socket:[" + fields[9].decode("ascii") + "]")
+    if not sockets:
+        return False
+    for member in members:
+        for fd in Path(f"/proc/{member}/fd").iterdir():
+            try:
+                sockets.discard(os.readlink(fd))
+            except FileNotFoundError:
+                continue
+    return not sockets
+
+
+def children():
+    return set(map(int, Path(f"/proc/self/task/{guardian}/children").read_bytes().split()))
+
+
+def verified(pid, frozen):
+    try:
+        return children() == {pid} and inspect_group(pid, frozen)
+    except (OSError, ValueError, IndexError):
+        return False
+
+
+def inspect_group(pid, frozen):
     # Check every thread and follow actual descendants, including worker processes.
     # Refuse to acknowledge a child outside our own private session/process group.
     pending = [pid]
@@ -31,21 +65,35 @@ def stopped(pid):
         if not tasks:
             return False
         for task in tasks:
-            if (task / "stat").read_bytes().rsplit(b") ", 1)[1][:1] != b"T":
+            if frozen and (task / "stat").read_bytes().rsplit(b") ", 1)[1][:1] != b"T":
                 return False
             pending.extend(map(int, (task / "children").read_bytes().split()))
-    return True
+    return owns_listener(visited)
+
+
+def exited(pid):
+    # Pin the group leader until cleanup has finished, even if it exits first.
+    return os.waitid(os.P_PID, pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None
+
+
+def shutdown(_signum, _frame):
+    global stopping
+    stopping = True
 
 
 def supervise(child):
     os.set_blocking(3, False)
     poll = selectors.DefaultSelector()
     poll.register(sys.stdin, selectors.EVENT_READ)
-    os.write(3, f"ready {child.pid}\n".encode())
+    announced = False
     pending = b""
     owner = None
-    while child.poll() is None:
-        if poll.select(0.05 if owner else 0.2):
+    last = None
+    while not stopping and not exited(child.pid):
+        if not announced and verified(child.pid, False):
+            os.write(3, f"ready {child.pid}\n".encode())
+            announced = True
+        if poll.select(0.1 if owner else 0.2):
             data = os.read(0, 4096)
             if not data:
                 return 0
@@ -57,23 +105,40 @@ def supervise(child):
                         os.killpg(child.pid, signal.SIGCONT)
                     owner = None
                 else:
-                    owner = line
-                    until = time.monotonic() + 65
+                    requested, deadline = line.split()
+                    until = int(deadline)
+                    if requested == last or time.time_ns() // 1_000_000 >= until:
+                        continue
+                    owner = last = requested
+                    acknowledged = False
+                    lost = False
+                    limit = time.monotonic() + 60
         if owner:
-            # Even a hung coordinator cannot outlive the 60s capture ceiling.
-            if time.monotonic() >= until:
-                return 1
-            os.killpg(child.pid, signal.SIGSTOP)
-            try:
-                ready = stopped(child.pid)
-            except (FileNotFoundError, ProcessLookupError):
-                ready = False
-            os.write(3, (owner if ready else b"waiting") + b"\n")
-    return child.returncode
+            # Expiry releases this hold even if the capture or its IPC peer died.
+            if time.time_ns() // 1_000_000 >= until or time.monotonic() >= limit:
+                os.killpg(child.pid, signal.SIGCONT)
+                owner = None
+                continue
+            if not acknowledged:
+                os.killpg(child.pid, signal.SIGSTOP)
+            ready = announced and not lost and verified(child.pid, True)
+            if acknowledged and not ready:
+                lost = True
+            acknowledged = acknowledged or ready
+            stamp = str(time.monotonic_ns()).encode()
+            os.write(3, (owner + b" " + stamp if ready else b"waiting") + b"\n")
+    return 0 if stopping else 1
 
 
 if __name__ == "__main__":
     guardian = os.getpid()
+    stopping = False
+    signal.signal(signal.SIGTERM, shutdown)
+    signal.signal(signal.SIGINT, shutdown)
+    # Linux PR_SET_CHILD_SUBREAPER. Descendants cannot silently outlive a
+    # launcher that exits before its workers.
+    if ctypes.CDLL(None).prctl(36, 1, 0, 0, 0):
+        sys.exit(1)
     daemon = subprocess.Popen([
         "ktx", "mcp", "start", "--project-dir", os.environ["KTX_PROJECT_ROOT"],
         "--host", os.environ["KTX_MCP_HOST"], "--port", os.environ["KTX_MCP_PORT"],
@@ -82,11 +147,26 @@ if __name__ == "__main__":
     try:
         sys.exit(supervise(daemon))
     finally:
-        if daemon.poll() is None:
-            os.killpg(daemon.pid, signal.SIGTERM)
-            os.killpg(daemon.pid, signal.SIGCONT)
+        for sig in (signal.SIGTERM, signal.SIGCONT):
             try:
-                daemon.wait(timeout=3)
-            except subprocess.TimeoutExpired:
+                os.killpg(daemon.pid, sig)
+            except ProcessLookupError:
+                break
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            if exited(daemon.pid) and children() == {daemon.pid}:
+                break
+            time.sleep(0.02)
+        else:
+            try:
                 os.killpg(daemon.pid, signal.SIGKILL)
-                daemon.wait()
+            except ProcessLookupError:
+                pass
+        daemon.wait()
+        # Only reap our own children. Never follow a PID read from a volume.
+        while True:
+            try:
+                if os.waitpid(-1, os.WNOHANG)[0] == 0:
+                    break
+            except ChildProcessError:
+                break

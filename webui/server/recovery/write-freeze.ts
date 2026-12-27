@@ -18,7 +18,7 @@ export type RecoveryParticipant = Ingress | "ktx";
 export type RecoveryParticipantOptions = {
   generation?: string;
   /** KTX must attest its real hold on every poll. null asks for normal operation. */
-  canAcknowledge?: (owner: string | null) => boolean;
+  canAcknowledge?: (owner: string | null, deadline?: number) => boolean;
 };
 
 const writerRoles = [
@@ -177,7 +177,7 @@ export async function participateInFreeze(
   let previousAck: string | null = null;
   let held: { owner: string; deadline: number } | undefined;
   const attest = (owner: string | null) => {
-    try { return options.canAcknowledge ? options.canAcknowledge(owner) === true : ingress !== "ktx"; }
+    try { return options.canAcknowledge ? options.canAcknowledge(owner, owner ? held?.deadline : undefined) === true : ingress !== "ktx"; }
     catch { return false; }
   };
   try {

@@ -2,7 +2,7 @@
 // includes credentials, request bodies, query results or absolute paths.
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { readFile, writeFile, mkdir, access } from "node:fs/promises";
+import { readFile, writeFile, mkdir, access, readdir, readlink } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import Database from "better-sqlite3";
 import { captureConsistentRecoveryPoint } from "./server/recovery/consistent-recovery.ts";
@@ -80,11 +80,42 @@ async function run(){
     const original=ktxIdentity();
     let generation;
     assert.equal(new Set(topology.map(t=>t.pid)).size,2);
-    const state=async pid=>(await readFile("/proc/"+pid+"/stat","utf8")).split(") ").at(-1)[0];
+    const state=async pid=>(await readFile("/proc/"+pid+"/stat","utf8")).split(") ").at(-1).split(" ");
     const stopped=async()=>{
       assert.equal(ktxIdentity(),generation);
-      const tasks=await (await import("node:fs/promises")).readdir("/proc/"+generation+"/task");
-      return tasks.length>0 && (await Promise.all(tasks.map(state))).every(x=>x==="T");
+      const processes=await readdir("/proc");
+      const members=[];
+      for(const pid of processes.filter(p=>/^\d+$/.test(p))){
+        const fields=await state(pid).catch(()=>[]);
+        if(fields[2]===generation && fields[3]===generation) members.push(pid);
+      }
+      assert(members.includes(generation));
+      const listeners=new Set();
+      for(const table of ["tcp","tcp6"]){
+        const rows=await readFile("/proc/net/"+table,"utf8").catch(error=>{
+          if(error.code==="ENOENT"&&table==="tcp6")return "";
+          throw error;
+        });
+        for(const row of rows.trim().split("\n").slice(1)){
+          const fields=row.trim().split(/\s+/);
+          if(fields[3]==="0A" && parseInt(fields[1].split(":").at(-1),16)===7878)
+            listeners.add("socket:["+fields[9]+"]");
+        }
+      }
+      assert(listeners.size>0);
+      let paused=true;
+      for(const pid of members){
+        const base="/proc/"+pid;
+        const tasks=await readdir(base+"/task");
+        assert(tasks.length);
+        if(!(await Promise.all(tasks.map(state))).every(x=>x[0]==="T"))paused=false;
+        for(const fd of await readdir(base+"/fd")){
+          const target=await readlink(base+"/fd/"+fd).catch(()=>null);
+          listeners.delete(target);
+        }
+      }
+      assert.equal(listeners.size,0);
+      return paused;
     };
     note("live roster",{ingress:roster()});
     step="bootstrap";
@@ -199,17 +230,34 @@ async function run(){
     assert(refreshed.cookie);cookie=refreshed.cookie;
     note("after release",{login:refreshed.status,visible:true});
     await delay(350);
+    step="lost KTX hold";
+    const disturbed=await acquireRecoveryFreeze(root,Date.now()+10000,true);
+    try {
+      assert(await stopped());
+      // This test runs only inside the disposable same-UID, no-network project.
+      // Above we verified the process group and actual serving socket.
+      process.kill(-Number(generation),"SIGCONT");
+      await waitFor(()=>coordinator.prepare("SELECT ack FROM participants WHERE ingress='ktx'").pluck().get()===null);
+      assert.throws(()=>disturbed.check(),/recovery_writer_changed/);
+      note(step,{lostVote:true,publicationRefused:true});
+    } finally {disturbed.release()}
+    await waitFor(async()=> (await mcp()).visible);
     step="passive checkpoint";
     const owner=db(audit);
     const reader=db(audit,true);
     try {
       assert.equal(owner.pragma("journal_mode",{simple:true}),"wal");
+      // Fixture seeding can overlap the last resumed MCP audit commit.
+      // Only these two setup writes wait. Probe immediate post-refusal access
+      // with a zero busy timeout, exactly as in the blocked-writer control.
+      owner.pragma("busy_timeout=1500");
       owner.exec("CREATE TABLE ir01_fixture(marker INTEGER PRIMARY KEY); INSERT INTO ir01_fixture VALUES(1)");
       owner.pragma("wal_checkpoint(PASSIVE)");
       reader.exec("BEGIN");
       const seen=reader.prepare("SELECT COUNT(*) FROM ir01_fixture").pluck();
       assert.equal(seen.get(),1);
       owner.exec("INSERT INTO ir01_fixture VALUES(2)");
+      owner.pragma("busy_timeout=0");
       const pinned=owner.pragma("wal_checkpoint(PASSIVE)")[0];
       assert(pinned.log>pinned.checkpointed);
       step="online capture with pinned reader";
