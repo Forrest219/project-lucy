@@ -8,7 +8,7 @@
 | 阶段 | S2 |
 | 状态 | S2｜终稿已确权，未获开发授权 |
 | 目标版本 | 待排期 |
-| 授权边界 | 委托人于 2026-12-27 批准完善单实例方案及使用指定 SSH 主机。设计授权与开发、首次切换分开记录。本条未获开发授权，未部署、未启用定时。 |
+| 授权边界 | 委托人于 2026-12-27 批准完善单实例方案及使用指定 SSH 主机。随后批准一次手动升级及回归。[本次旧版检查 RED](../qa/uat/suites/req0327-tencent-daily-qa/runs/2026-12-27/manual-01/report.md)，未切换，未启用定时。控制器开发仍未授权。 |
 | 关联 | [需求](../backlog/entries/REQ-0327-tencent-daily-deploy-continuous-qa.md) · [Spec](../specs/lucy-20261227-tencent-daily-deploy-continuous-qa-spec.md) · [Plan](../plans/lucy-20261227-tencent-daily-deploy-continuous-qa-plan.md) |
 | 验收 | [UAT-SUITE-REQ0327-TENCENT-DAILY-QA](../qa/uat/suites/req0327-tencent-daily-qa/suite.md) · TQ-01–16 · NOT RUN |
 | 架构对齐 | AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AUTH-11 |

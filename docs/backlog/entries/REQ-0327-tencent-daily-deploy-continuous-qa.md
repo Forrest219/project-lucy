@@ -7,7 +7,7 @@
 | 类型 | 工程治理 |
 | 优先级 | P1（待排期） |
 | 阶段 | S2｜ |
-| 授权边界 | 2026-12-27 委托人批准设计并明确腾讯云只保留一个 Lucy，每日用最新 main 平滑升级。允许使用指定 SSH 主机，当前完善文档。本条未获开发授权，未执行切换。 |
+| 授权边界 | 2026-12-27 委托人批准设计并明确腾讯云只保留一个 Lucy，每日用最新 main 平滑升级。允许使用指定 SSH 主机，随后批准一次手动升级及回归。控制器开发仍未授权，未执行切换。 |
 
 ## 目标
 
@@ -17,4 +17,4 @@
 
 [Spec](../../specs/lucy-20261227-tencent-daily-deploy-continuous-qa-spec.md) · [Plan](../../plans/lucy-20261227-tencent-daily-deploy-continuous-qa-plan.md) · [验收](../../qa/uat/suites/req0327-tencent-daily-qa/suite.md)（NOT RUN）。不涉及正式出包、发布、产品运行逻辑或导航变更。
 
-[独立终审记录](../../reviews/2026-12-27-req0327-tencent-daily-s2.md) · 终稿已确权，开发与首次切换待授权。
+[独立终审记录](../../reviews/2026-12-27-req0327-tencent-daily-s2.md) · 终稿已确权，[首次手动实测](../../qa/uat/suites/req0327-tencent-daily-qa/runs/2026-12-27/manual-01/report.md)旧版检查 RED，已自恢复，未晋升。
