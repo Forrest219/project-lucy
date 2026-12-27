@@ -580,6 +580,11 @@
         "reason": "本套件只证明行级策略查看范围收窄后，一次已授权纯 MCP 问数仍成交。范围不含问数暖态性能。若主张该性能，须另挂 mcp-inquiry-performance 与可比基线。"
       }
     },
+    "UAT-SUITE-HELP-CENTER-QUICK-WINS": {
+      "dir": "help-center-quick-wins",
+      "faces": ["webui", "api"],
+      "tier": "strict"
+    },
     "UAT-SUITE-HELP-AI-NATIVE-DOCS": {
       "dir": "help-center-ai-native-docs",
       "faces": [

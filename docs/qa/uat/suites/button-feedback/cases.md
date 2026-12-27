@@ -81,3 +81,7 @@
 ### 期望
 
 - 门禁 PASSED，打印基线「16 个下载触发点、4 处裸 fetch、8 处 writeAccessYaml 调用」；单测全过，含对原始缺陷写法的反例。
+
+## UAT-BTN-11
+
+从手册目录进入 AI Resources，点击文章操作区 llms.txt。检查下载非空且含 quick-start 索引。真实点击记录见 [REQ-0215](../help-center-quick-wins/runs/2026-12-27/report.md)。
