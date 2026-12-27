@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-26T23:41:18.991Z",
+  "chrome": "159.0.8154.113",
+  "build": [
+    "0.44.2",
+    "282c0aefbc58cabb9bd0f01613e5eacd42cad383",
+    false
+  ],
+  "asset": "/assets/index-KCVG7UP8.js",
+  "headless": false,
+  "checks": [
+    {
+      "name": "operator-roster",
+      "route": "/admin/accounts",
+      "ms": 143.1,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/branding",
+        10.7,
+        200
+      ],
+      "slowestFixture": null
+    },
+    {
+      "name": "operator-tokens",
+      "route": "/admin/tokens",
+      "ms": 254.7,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/admin/tokens",
+        60.8,
+        200
+      ],
+      "slowestFixture": null
+    }
+  ],
+  "pageErrors": [],
+  "blocked": [],
+  "previews": [],
+  "role": "operator",
+  "dialogOnlyRowIdentity": true,
+  "operatorFixtureRemoved": true,
+  "complete": true
+}

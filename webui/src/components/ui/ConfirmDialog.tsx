@@ -8,7 +8,7 @@ export type ConfirmDialogTone = "danger" | "warning";
 export type ConfirmDialogProps = {
   open: boolean;
   tone?: ConfirmDialogTone;
-  title: string;
+  title: ReactNode;
   description: ReactNode;
   impactItems?: string[];
   confirmLabel: string;

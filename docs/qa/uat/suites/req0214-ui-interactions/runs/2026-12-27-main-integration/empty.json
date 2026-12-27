@@ -1,0 +1,66 @@
+{
+  "at": "2026-12-27T04:59:04.035Z",
+  "chrome": "159.0.8154.113",
+  "checks": [
+    {
+      "name": "overview-zero",
+      "ms": 447,
+      "focus": true,
+      "visible": "visible",
+      "overflow": 0,
+      "files": 0
+    },
+    {
+      "name": "workbench-empty",
+      "ms": 636,
+      "focus": true,
+      "visible": "visible",
+      "overflow": 0,
+      "files": 0,
+      "sameDigest": true
+    }
+  ],
+  "api": [
+    {
+      "path": "/api/diff-summary",
+      "ms": 50
+    },
+    {
+      "path": "/api/diff",
+      "ms": 415
+    }
+  ],
+  "errors": 0,
+  "build": [
+    "0.44.2",
+    "c5bf28464aaac90ba3a484769ed001961829b264",
+    false
+  ],
+  "probes": {
+    "count": 9,
+    "maxMs": 40,
+    "failures": 0
+  },
+  "completed": true,
+  "probeMs": {
+    "livez": [
+      37,
+      8,
+      2
+    ],
+    "readyz": [
+      34,
+      5,
+      2
+    ],
+    "health": [
+      40,
+      6,
+      4
+    ]
+  },
+  "dependencyStates": [
+    "ok"
+  ],
+  "ktxReady": true
+}
