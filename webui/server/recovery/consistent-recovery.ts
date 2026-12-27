@@ -1207,18 +1207,8 @@ export async function captureConsistentRecoveryPoint(input: {
       }
     }
 
-    const after = await inventory();
-    if (await optionalFile(path.join(projectRootAbs, ".ktx-ui/semantic-publish.lock")) ||
-        after.files.size !== pinned.size || after.databases.length !== databaseRefs.length ||
-        stableJson(security) !== stableJson(await computeSecurityStateSummary(outputDirAbs)) ||
-        stableJson(references) !== stableJson(await externalReferences())) {
+    if (stableJson(security) !== stableJson(await computeSecurityStateSummary(outputDirAbs))) {
       throw new Error("recovery_authority_changed");
-    }
-    for (const file of after.databases) {
-      if (databaseIdentities.get(file.rel) !== await identifyDb(file)) throw new Error("recovery_database_changed");
-    }
-    for (const file of after.files.values()) {
-      if (pinned.get(file.rel) !== await fingerprint(file)) throw new Error("recovery_file_changed");
     }
     for (const entry of manifestFiles) {
       const fd = await open(path.join(outputDirAbs, entry.path), "r");
@@ -1253,7 +1243,36 @@ export async function captureConsistentRecoveryPoint(input: {
     };
     const manifestPath = path.join(outputDirAbs, RECOVERY_MANIFEST_FILE);
     freeze.check();
-    await writePrivateFileAtomic(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, freeze.publish);
+    // Verify the completed copies themselves. A digest computed during copy
+    // cannot vouch for a file changed later while another database was backed up.
+    await verifyBundleIntegrity(outputDirAbs, manifest);
+    const filesByPath = new Map(manifestFiles.map(entry => [entry.path, entry]));
+    const lease = freeze;
+    await writePrivateFileAtomic(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, async publish => {
+      // The manifest temp file is durable but not visible as a completed point.
+      // Recheck the controlled source set as late as possible before renaming.
+      lease.check();
+      for (const file of regularFiles.values()) {
+        if (pinned.get(file.rel) !== await fingerprint(file) ||
+            filesByPath.get(file.rel)?.sha256 !== sha256(await readFile(file.abs))) {
+          throw new Error("recovery_file_changed");
+        }
+      }
+      const after = await inventory();
+      if (await optionalFile(path.join(projectRootAbs, ".ktx-ui/semantic-publish.lock")) ||
+          after.files.size !== pinned.size || after.databases.length !== databaseRefs.length ||
+          stableJson(references) !== stableJson(await externalReferences())) {
+        throw new Error("recovery_authority_changed");
+      }
+      for (const file of after.databases) {
+        if (databaseIdentities.get(file.rel) !== await identifyDb(file)) throw new Error("recovery_database_changed");
+      }
+      for (const file of after.files.values()) {
+        if (pinned.get(file.rel) !== await fingerprint(file)) throw new Error("recovery_file_changed");
+      }
+      await waitForNoPendingMetricMoves(projectRootAbs, Date.now());
+      await lease.publish(publish);
+    });
 
     await appendTaskLedger(projectRootAbs, {
       action: "capture_completed",

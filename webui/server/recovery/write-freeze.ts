@@ -94,6 +94,35 @@ export async function participateInFreeze(root: string, ingress: Ingress) {
   };
 }
 
+/**
+ * BEGIN IMMEDIATE excludes new writes but allows older snapshots to remain.
+ * SQLite returns busy=0 even when a passive checkpoint stops at such a reader.
+ * Probe through a separate connection while the original write locks remain
+ * held. Never truncate the WAL, force-close a reader or wait beyond the lease.
+ */
+async function drainWal(file: string, deadline: number, check: () => void) {
+  const probe = new Database(file, { fileMustExist: true, timeout: 0 });
+  try {
+    if (probe.pragma("journal_mode", { simple: true }) !== "wal") return;
+    for (;;) {
+      if (Date.now() >= deadline) throw new Error("recovery_wal_reader_pending");
+      check();
+      try {
+        const [row] = probe.pragma("wal_checkpoint(PASSIVE)") as {
+          busy: number; log: number; checkpointed: number;
+        }[];
+        if (row?.busy === 0 && Number.isSafeInteger(row.log) &&
+            row.log >= 0 && row.checkpointed === row.log) return;
+      } catch (error) {
+        if ((error as { code?: string }).code !== "SQLITE_BUSY") throw error;
+      }
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw new Error("recovery_wal_reader_pending");
+      await delay(Math.min(remaining, 20));
+    }
+  } finally { probe.close(); }
+}
+
 export async function acquireRecoveryFreeze(root: string, deadline: number, online: boolean) {
   const db = await coordinator(root);
   const owner = randomUUID();
@@ -181,7 +210,8 @@ export async function acquireRecoveryFreeze(root: string, deadline: number, onli
         }
       },
       async lockDatabases(files: string[]) {
-        for (const file of files.sort()) {
+        const ordered = [...files].sort();
+        for (const file of ordered) {
           const lock = new Database(file, { fileMustExist: true, timeout: 0 });
           locks.push(lock);
           for (;;) {
@@ -195,6 +225,9 @@ export async function acquireRecoveryFreeze(root: string, deadline: number, onli
             }
           }
         }
+        // No writer can append frames between the drain and the backup.
+        if (online) for (const file of ordered) await drainWal(file, deadline, check);
+        check();
       }
     };
   } catch (error) {

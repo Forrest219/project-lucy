@@ -168,29 +168,58 @@ async function run(){
       assert(pinned.log>pinned.checkpointed);
       step="online capture with pinned reader";
       const start=Date.now();
-      const result=await capture("pinned");
-      assert(result.manifest.complete);
-      const snapshot=db(archive+"/pinned/.ktx-ui/audit.sqlite",true);
-      try {
-        assert.equal(snapshot.prepare("SELECT COUNT(*) FROM ir01_fixture").pluck().get(),2);
-        assert.equal(snapshot.pragma("integrity_check",{simple:true}),"ok");
-      } finally {snapshot.close();}
+      await assert.rejects(capture("pinned",2500),e=>e.detail?.cause==="recovery_wal_reader_pending");
+      await assert.rejects(access(archive+"/pinned/manifest.json"),{code:"ENOENT"});
+      assert.equal(active(coordinator),0);
+      owner.exec("BEGIN IMMEDIATE; ROLLBACK");
       const after=owner.pragma("wal_checkpoint(PASSIVE)")[0];
       assert(reader.inTransaction&&seen.get()===1&&after.log>after.checkpointed);
-      note(step,{point:result.manifest.recovery_point_id,ms:Date.now()-start,complete:true,
+      note(step,{ms:Date.now()-start,complete:false,noManifest:true,
         pinnedBefore:pinned.log-pinned.checkpointed,pinnedAfter:after.log-after.checkpointed,
-        readerStillActive:true,backupHasLatestCommit:true,integrity:true});
+        readerStillActive:true,writeResumed:true});
       reader.exec("ROLLBACK");
       const drained=owner.pragma("wal_checkpoint(PASSIVE)")[0];
       assert.equal(drained.log,drained.checkpointed);
       note("explicit release of reader",{remaining:drained.log-drained.checkpointed});
     } finally {reader.close();owner.close();}
+    for(const side of ["source","bundle"]){
+      step="change "+side+" while snapshotting";
+      const output=archive+"/"+side;
+      const file="/config/wiki/ir01-canary.md";
+      const before=await readFile(root+file,"utf8");
+      const change=(async()=>{
+        for(let i=0;i<5000;i++){
+          if(await access(output+"/.ktx-ui/audit.sqlite").then(()=>true,()=>false))break;
+          await delay(2);
+        }
+        await access(output+file);
+        assert.equal(active(coordinator),1);
+        // Change an equal-length synthetic file after it was copied, while the
+        // product is collecting its databases. No runtime code instrumentation.
+        await writeFile((side==="bundle"?output:root)+file,(side==="source"?"X":"Z")+before.slice(1));
+      })();
+      await Promise.all([change,assert.rejects(capture(side),e=>{
+        return side==="bundle"?e.code==="RECOVERY_BUNDLE_INTEGRITY_FAILED":
+          e.code==="RECOVERY_CAPTURE_UNSTABLE"||e.detail?.cause==="recovery_file_changed";
+      })]);
+      await assert.rejects(access(output+"/manifest.json"),{code:"ENOENT"});
+      assert.equal(active(coordinator),0);
+      assert.equal(await readFile(root+file,"utf8"),side==="source"?"X"+before.slice(1):before);
+      note(step,{rejected:true,noManifest:true,released:true});
+    }
     step="clean capture";
     const start=Date.now();
     const clean=await capture("clean");
     assert(clean.manifest.complete&&active(coordinator)===0);
+    const copy=db(archive+"/clean/.ktx-ui/audit.sqlite",true);
+    try {
+      assert.equal(copy.prepare("SELECT COUNT(*) FROM ir01_fixture").pluck().get(),2);
+      assert.equal(copy.pragma("integrity_check",{simple:true}),"ok");
+    } finally {copy.close();}
+    assert.equal(await readFile(archive+"/clean/config/wiki/ir01-canary.md","utf8"),
+      await readFile(root+"/config/wiki/ir01-canary.md","utf8"));
     await waitFor(async()=> (await mcp()).visible);
-    note(step,{point:clean.manifest.recovery_point_id,ms:Date.now()-start,complete:true,visible:true});
+    note(step,{backupHasLatestCommit:true,integrity:true,fileMatches:true,point:clean.manifest.recovery_point_id,ms:Date.now()-start,complete:true,visible:true});
   } finally {coordinator.close();}
 }
 try { await run(); }
@@ -210,6 +239,7 @@ if(credential){
   } catch {success=false;report.cleanup="revocation unconfirmed";}
 }
 report.finished=new Date().toISOString();
-report.result=success?"OBSERVED":"FAIL";
+report.result=success?"SNAPSHOT_CHECKS_PASSED":"FAIL";
+report.fullWriterCoverage=false;
 console.log("IR01 "+JSON.stringify(report));
 if(!success)process.exitCode=1;
