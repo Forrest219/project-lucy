@@ -189,6 +189,8 @@ function toInternalExecutionArgs(
   // REQ-0175 / REQ-0264 — these canonical control-plane tools take snake_case
   // input across their whole schema; never rewrite their keys to legacy camelCase.
   if (
+    canonicalName === "gov_role_apply" ||
+    canonicalName === "gov_row_policy_apply" ||
     canonicalName === "gov_wiki_content_apply" ||
     canonicalName === "gov_wiki_access_apply" ||
     canonicalName === "gov_schema_manifest_apply" ||

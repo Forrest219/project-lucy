@@ -277,8 +277,8 @@ function adapterFor(toolName: string, prepared?: Prepared): OpsToolAdapter {
             if ((await authorize(input, target))?.proof !== auth.proof) throw new Error("ops_plan_stale");
           }
         });
-        reversible = result.status === "rolled_back" || result.status === "guard_sync_unavailable";
-        if (result.status !== "committed" || !result.runtimeAck) throw new Error();
+        reversible = result === "not_committed";
+        if (result !== "activated") throw new Error();
         ctx.setEffectPhase(target.target_id, "activated");
         return { role_id: target.target_id, runtimeAck: true };
       } catch {

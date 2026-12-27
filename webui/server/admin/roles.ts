@@ -1725,7 +1725,7 @@ export async function prepareDelegatedRoleWrite(
   });
   if (!firstGrant.ok) return null;
   const compileDigest = await readRolesAgentCompileInputsDigest("role", roleId, candidate, { role: oldRole });
-  const persist = (projectRoot: string, audit: {
+  const persist = async (projectRoot: string, audit: {
     actor: string; requestId: string; expectedVersion: string; beforeFileWrite: () => Promise<void>;
     tool: string; delegationId: string; issuerUid: string; subjectUid?: string;
   }) => {
@@ -1736,7 +1736,7 @@ export async function prepareDelegatedRoleWrite(
         throw new Error("ops_plan_stale");
       await audit.beforeFileWrite();
     };
-    return writeAccessYaml(projectRoot, candidate, {
+    const result = await writeAccessYaml(projectRoot, candidate, {
       enabled: true, expectedVersion: audit.expectedVersion, actor: audit.actor, requestId: audit.requestId,
       changeType: rowPolicy ? "row_policy_update" : oldRole ? "role_patch" : "role_create", targetId: roleId,
       operation: rowPolicy ? "row_policy.update" : undefined,
@@ -1746,6 +1746,11 @@ export async function prepareDelegatedRoleWrite(
         issuer_account_uid: audit.issuerUid, subject_account_uid: audit.subjectUid ?? null,
         affected_agent_count: impacted.length, ...(rowPolicy ? { rowPolicy } : {}) }
     }, undefined, { beforeFileWrite });
+    if (result.status === "committed" && result.written && result.runtimeAck && !result.recoveryRequired)
+      return "activated" as const;
+    if (!result.recoveryRequired && (result.status === "rolled_back" || result.status === "guard_sync_unavailable"))
+      return "not_committed" as const;
+    return "recovery_required" as const;
   };
   return { persist, candidate, role: validated.value, compileDigest, warnings: gate.findings.map(f => f.code).sort() };
 }
