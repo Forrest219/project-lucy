@@ -9626,7 +9626,7 @@ async function handlePostTraced(
         traceId
       },
       // 仅保留已授权修复提示；原始理由后缀只进审计。
-      { visiblePrefix: [denialCategory === "input" && toolName === "lucy_query" ? "请按 lucy_query 的参数合同补充 measures 或明细字段。" : undefined, hint].filter(Boolean).join(" ") || undefined }
+      { visiblePrefix: [denialCategory === "input" && invalidArgumentsReason === "invalid_arguments:lucy_query:measures_required" ? "请按 lucy_query 的参数合同补充 measures 或明细字段。" : undefined, hint].filter(Boolean).join(" ") || undefined }
     );
     const fieldDenied = data?.detail_reason === "grain_not_exposed";
     res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
