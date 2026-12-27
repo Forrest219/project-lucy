@@ -2,140 +2,142 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档名称 | 自动 Join Graph 推断与辅助标注 Spec |
-| 文档类型 / 版本 | Spec（语义层关系发现与多表问数增强）／**v0.1-draft** |
-| 日期 / 目标版本 | 2026-11-26／产品线 `0.35.0`（`lucy-v0.35`） |
-| 功能编号 / 优先级 | **REQ-0116**／**P1（计划纳入本期开发）**。**不入核心分母** |
-| 台账号 | 无。挂常青需求池 `REQ-0116` |
+| 文档类型 / 版本 | 功能 Spec / v0.2-draft |
+| 日期 / 目标版本 | 2026-12-27 / [v0.45.0](../releases/v0.45.0-scope.md) AI-W2 |
+| 功能编号 / 优先级 | [REQ-0116](../backlog/entries/REQ-0116-auto-join-graph-inference.md) / P1 |
 | 阶段 | S1 |
-| 状态 | S1｜v0.1-draft。草案；终稿未确权；未获开发授权；测试台 `not_registered`；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 需求来源 | 对标 [ktx Cloud](https://www.kaelio.com/products/ktx-cloud)「自动生成 Join Graph 与关系推荐」能力，结合 Lucy `REQ-030-024`（多表命中连通性放行）痛点：目前 Join 完全依赖手工填写，未声明 Join 会导致合法多表查询触发额外披露与审计 |
-| 实施主体 | `webui/server/semantic-layer.ts`（或新增 `webui/server/join-inference.ts`）、`webui/server/index.ts`、`webui/src/pages/TableEditor.tsx`（`关联` Tab）；不改 KTX 源码；不改 WebUI 运行导航 |
-| 配对计划 | [`docs/plans/lucy-20261126-auto-join-graph-inference-plan.md`](../plans/lucy-20261126-auto-join-graph-inference-plan.md) |
-| 测试台 | `not_registered`（计划随本套件新建 `UAT-SUITE-AUTO-JOIN-INFERENCE`） |
-
-### Changelog
-
-| 版本 | 变更 |
-|---|---|
-| v0.1-draft | 2026-11-26 初稿落盘。定义基于 Schema Manifest、字段命名与审计历史 SQL 的三路启发式 Join 推断及 WebUI 一键采纳机制。 |
-| v0.1-draft | 2026-11-26 修订：补齐交互合同／元素清单／交互评审（Q1–Q6 未评）；配对 Plan「浏览器验证」节改为四行标签格式；消除 `lint:spec-docs` interaction-contract 警告。 |
+| 状态 | S1｜v0.2-draft，待独立终审，UAT NOT RUN |
+| 授权边界 | 委托人要求分批推进至 S5 并提交。完成独立终审和 S3 登记后开工 |
+| 架构对齐 | 治理面 §2 · 治理面 §3 · AUTH-02 |
+| 配对计划 | [Plan](../plans/lucy-20261126-auto-join-graph-inference-plan.md) |
+| 测试台 | [UAT-SUITE-AUTO-JOIN-INFERENCE](../qa/uat/suites/auto-join-inference/suite.md) |
 
 ## 闭口层级
 
 - 层级：功能合同
-- 本条承诺：系统可基于 Schema Manifest 外键约束、字段命名规范与审计库成功查询中的 `JOIN` 条件，离线推断单连接内的候选 Join 关系（含推荐基数与置信度来源），并在表编辑器「关联」页签展示为“推荐关联”，经治理方一键采纳后写入对应 overlay YAML 并刷新索引；未采纳的推荐不自动生效，不改变既有静态 Join 语义。
-- 本条出口：三路启发式推断准确率、跨连接隔离、已存在 Join 去重、一键采纳写入 overlay 与索引刷新的本机自动化及浏览器验证（`SC-01`–`SC-07`）。
-- 不在本条出口：跨数据源联邦 Join（`vision.md` §5 明确禁止）；未采纳推荐自动放行 `REQ-030-024` 门闩；全库可视化的 ER 图大画布重构。
-- 上线关系：本条收口不表示可上线。
+- 本条承诺：治理方从现有「关联」页签查看同连接表间的候选等值关联、来源、置信度、基数与重复汇总风险，可忽略或采纳，沿现有发布流程激活。
+- 本条出口：SC-01–SC-10，最低充分夹具档 `lean`，复用专属隔离卷、小批量自建数据，水位见 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。
+- 不在本条出口：联邦 Join、ER 图重构、自动采纳、替代发布、通用 SQL 解析器、基于样本自动修正汇总、KTX 上游改造。
+- 上线关系：功能验收与发版按各自门禁执行。
+
+## 1. 源码基线与需求
+
+在 `main@7dcf0af45`，`webui/src/pages/semantic/join-utils.ts:17–39` 从 `*_id` 拼出复数表名，同名列、默认多对一。表编辑器 `TableEditor.tsx:1270–1298` 已能保存候选和确认关系。`webui/server/semantic-layer.ts:889–911,984–1043` 将 `patch.joins` 写到共享 Schema Manifest，受发布协调锁、恢复日志和配置审计保护。补齐多路依据和安全采纳，保留原有人工维护入口。关联草稿保存、已激活关系分别呈现。
+
+## 2. 决策与约束
+
+### D1 数据边界
+
+复用 WebUI 管理鉴权、已有源读写门禁与可信操作者。匿名请求在 required 模式下拒绝，不对数据面 MCP 或普通用户增加管理能力。仅处理路由连接内、已启用、物理身份能唯一解析的源。物理表名、语义名、Schema 和连接共同消歧，跨连接、同名歧义、缺表缺列、类型冲突、自关联和复合键部分命中均不推荐。列只取已激活暴露集与库存交集。台账状态不明时关闭推荐及其采纳，展示重试路径，保留手工配置。既有候选须接受相同可见性过滤。不得用旧的字段名推断回填被过滤的列。
+
+### D2 依据、归一与排序
+
+1. 外键。只消费显式提供的单列结构化外键，包括 Manifest 表记录上的 `foreignKeys[{fromColumn,toTable,toColumn,toDb?,toCatalog?,constraintName?}]`。支持同等形状的 `foreign_keys`。缺失或格式不明跳过，不修改 Manifest 导入白名单，不假定连接器已输出外键。
+2. 成功审计。仅消费最近 7 日且最近 2,000 条记录范围内，可确认同一连接的成功 `lucy_query`。只提取简单、完整可判定的 `FROM ... JOIN ... ON a.k = b.k`，同边至少两次独立成功才标为高频。只读、有大小预算。拒绝多语句、截断、复合条件、注释、子查询、未绑定别名和无法判定作用域的 SQL。审计不可用时提示依据不全，仍可显示其他来源。响应、日志与二次存储均不输出 SQL、样例值、策略、调用人或凭据。
+3. 命名。仅在同类型列与目标单列主键匹配时，将 `customer_id` 与 `customer.id` 或 `customers.customer_id` 等作为低置信度线索。无单列主键不得凭命名断言唯一。
+4. 按连接、源及目标身份和两端列归一，识别换向等式、标识符引号和空白差异。先过滤已配置、已忽略边，再合并多源证据。外键优先于高频审计，后者优先于字段名；同分按稳定键排序，每表最多 20 条。已有合法 sidecar 候选保留，重复项只出现一次，历史拒绝仍有效。
+
+### D3 基数及防扇出
+
+使用 [REQ-0199 §2 D6](lucy-20261225-req0199-ai-data-pruning-and-profiling-spec.md) 的只读可选适配器。只消费与当前连接、Schema、表及字段版本一致的 `exposedColumns`、`nullRate`、`approxDistinct`、`isUniqueCandidate`，不得从源库主动抽样。单列主键和有效外键优先。样本仅支持「可能唯一」，不能覆盖物理证据。无画像仍可使用已验证的物理依据。两端唯一推荐一对一，仅目标唯一推荐多对一，仅源唯一推荐一对多。无法推断时明确显示待核对，禁直接采纳，提供手工配置路径。目标非唯一、唯一性未证实或仅样本支持时，在行内提示重复汇总风险。一笔 100 元订单关联三条明细可能累加为 300 元，需核对汇总粒度。警示不改变查询编译逻辑。
+
+### D4 读写、并发和恢复
+
+- `GET /api/sources/:conn/:schema/:table/join-suggestions` 返回受限候选、依据、基数、风险、稳定边 ID 及版本。无建议返回空数组。仅在打开页签时按需请求，列表读取不写文件。
+- 同路径下 `POST .../ignore` 或 `.../accept` 只接收候选 ID 与版本，不能由客户端指定 SQL、关联表达式或操作者。服务端在协调锁内重读依据、校验版本和边、拒绝隐藏或过期项。过期返回 409 与刷新指引，不重放旧列表，不覆盖并发修改。
+- 忽略按边持久化，隔离连接和表，保留 `.ktx-ui/join-candidates.json` 的既有候选、拒绝与其他表数据。采纳在现有源写管线内追加单条正式声明，保留已有关系及同文件其他表。写路径复用可信身份与配置变更审计，失败返回可恢复错误，不自动重试写入。
+- 成功保存刷新表详情和推荐，提示前往既有发布工作台。发布前验证冲突和未暴露引用，激活确认后再验证连通性。验证或激活失败保留上次有效执行状态，不声称已生效。拒绝重复采纳，串行化同文件写入。手工编辑、原有候选和未采纳的纯 MCP 行为保持兼容。
+
+## 核心流程（伪代码）
+
+```text
+suggest(scope):
+    requireWebuiAdmin()
+    inventory = readUnambiguousEnabledTables(scope.connection)
+    visible = intersect(inventory, activatedExposedColumns, currentProfileIfPresent)
+    signals = explicitFK + trustedAuditEquiJoins + compatibleIdNames + storedCandidates
+    edges = normalizeAndMerge(signals, visible) - formal - rejected
+    return stableTop20(edges.map(inferCardinalityAndRisk)), revision(scope, edges)
+
+decide(scope, id, revision, action):
+    requireWebuiAdmin()
+    underPublishCoordinator:
+        current = suggest(scope)
+        reject409Unless(current.revision == revision and current.contains(id))
+        if action == ignore: persistAuditedRejection(id)
+        if action == accept: appendThroughSourceWritePipeline(current.admissible(id))
+    return savedPendingPublicationOrIgnored
+```
 
 ## Terminology Compliance
 
 This feature follows `webui/docs/00-product-terminology-standard.md`.
 
 New terms:
-- None（复用「Schema Manifest」「overlay」「关联」等既有术语；推荐来源标签使用「外键约束」「审计高频关联」「字段命名匹配」，目标表与列名 DOM 节点须加 `translate="no"` 与 `notranslate`）。
+- 推荐关联、重复汇总风险。复用「关联」「字段画像」「Schema Manifest」。表名、列名、专业标识均用 `translate="no"` 和 `notranslate`。
 
 ## 交互合同
 
 - 路由：/catalog/:conn/:schema/:table
 - 基准页：/catalog
-- 一件事：治理方在表编辑器关联页签查看推断出的候选关联并一键采纳或忽略，使多表问数连通路径更完整。
-- 状态：首访：不适用：本条不改首访、页头结构与主任务入口；空：当前表无外键、审计 JOIN 或命名匹配依据时推荐区展示空态说明，已配置关联区不受影响；加载：进入关联页签读取推荐期间展示加载占位，不阻塞手工配置；错误：推荐读取失败展示错误提示并保留手工配置入口，不静默吞错；0 条：不适用：推荐区无候选按「空」态呈现，不单列 0 条态；成功：采纳后推荐行移入已配置关联区并提示写入成功，索引刷新后生效；部分：并发冲突返回 409 时提示冲突原因且不破坏既有 overlay 文件
-- 主动作：推荐行的「采纳」为该行唯一 primary 操作，「忽略」为同组次要操作；不做未采纳推荐自动生效。
-- 决定信息：用户凭推荐卡片上的目标表、连接键、推荐基数与依据来源（外键约束／审计高频关联／字段命名匹配）决定采纳或忽略。
-- 术语：「关联」「Schema Manifest」「overlay」已登记；推荐来源标签按本条 Terminology Compliance 登记。
+- 一件事：治理人员核对关联来源和汇总风险，采纳可信关系或忽略误报。
+- 状态：首访：进入既有「关联」页签按需加载；空：无依据说明；加载：不阻塞原有配置；错误：说明失败并可重试；0 条：已处理完说明；成功：显示已保存待发布；部分：部分依据不可用或冲突时明确原因和下一步。
+- 主动作：推荐行唯一 primary 主动作「采纳」，次动作「忽略」。不能判定基数时禁用采纳。不做新增菜单、页签或全局弹窗，不自动发布。
+- 决定信息：目标表、两端列、证据及可信度、方向、推荐基数、重复汇总风险，指明样本局限。
+- 术语：已登记。推荐关联、重复汇总风险、字段画像、关联。
 - 台账：无新台账
-- 状态维度：采纳成功与 409 冲突提示互斥且文案可区分，同一状态维度不得互相否定。
+- 状态维度：同一状态维度不得互相否定。候选和已配置、草稿与已激活、写入成功与冲突各自互斥。部分信号缺失可与其他建议共存。
 
 ## 元素清单
 
-- E1｜/catalog/:conn/:schema/:table｜空｜表编辑器关联页签推荐区｜无候选依据时展示空态说明（无外键、审计 JOIN 或命名匹配依据），已配置关联区不受影响
-- E2｜/catalog/:conn/:schema/:table｜加载｜表编辑器关联页签推荐区｜读取推荐期间展示加载占位，手工配置入口保持可用
-- E3｜/catalog/:conn/:schema/:table｜错误｜表编辑器关联页签推荐区｜推荐读取失败展示错误提示并保留手工配置入口，不静默吞错
-- E4｜/catalog/:conn/:schema/:table｜成功｜表编辑器关联页签｜采纳后推荐行移入已配置关联区并提示写入成功，索引刷新后生效
-- E5｜/catalog/:conn/:schema/:table｜部分｜表编辑器关联页签推荐行｜并发冲突返回 409 时提示冲突原因且不破坏既有 overlay 文件
-- E6｜/catalog/:conn/:schema/:table｜主动作｜推荐关联行操作区｜「采纳」为该行唯一 primary，「忽略」为次要操作；不做未采纳自动生效
-- E7｜/catalog/:conn/:schema/:table｜决定信息｜推荐关联候选卡片｜展示目标表、连接键、推荐基数与依据来源，用户可据此决定采纳或忽略
+- E1｜/catalog/:conn/:schema/:table｜空｜表编辑器关联区｜无推荐时展示依据说明，保留已配置区和人工入口
+- E2｜/catalog/:conn/:schema/:table｜加载｜表编辑器关联区｜独立加载占位，用户可继续查看已配置关系
+- E3｜/catalog/:conn/:schema/:table｜错误｜表编辑器关联区｜加载失败可重试，错误中无 SQL、样本和凭据
+- E4｜/catalog/:conn/:schema/:table｜成功｜表编辑器关联区｜采纳后推荐消失，已配置区显示保存结果和发布提示，忽略后刷新仍不再推荐
+- E5｜/catalog/:conn/:schema/:table｜部分｜表编辑器关联区｜冲突可刷新，信号缺失标明降级，手工维护不受阻
+- E6｜/catalog/:conn/:schema/:table｜主动作｜表编辑器关联区｜每行一个采纳按钮与一个次级忽略按钮，写入中禁重复操作
+- E7｜/catalog/:conn/:schema/:table｜决定信息｜表编辑器关联区｜两端字段、依据、置信度、基数与重复汇总风险清晰可见，未知基数不可直接采纳
+- E8｜/catalog/:conn/:schema/:table｜首访｜表编辑器关联区｜打开关联页按需读取
+- E9｜/catalog/:conn/:schema/:table｜0 条｜表编辑器关联区｜候选处理完毕显示无待处理推荐
 
 ## 交互评审
 
-- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：未评
-- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：未评
-- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：未评
-- Q4 决定信息是否足够；截断或隐藏时能否看见原因：未评
-- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：未评
-- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：未评
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
 
 ## 受影响画像
 
-> 事实源：[`docs/governance/user-personas.md`](../governance/user-personas.md)。4 画像逐行判定；不得写「所有用户」。
-
-| 画像 | 变更前体验 | 变更后体验 | 判定 | 依据（验收编号／证据） | 负向时的补偿路径 |
+| 画像 | 变更前体验 | 变更后体验 | 判定 | 依据 | 补偿路径 |
 |---|---|---|---|---|---|
-| P1 问数方 | **问数面**：因治理方漏配 Join，多表关联问数频繁落入未连通分支产生额外披露；**报告面**：未触碰 | **问数面**：治理方采纳推荐 Join 后，语义层连通图更完整，正常多表查询直接按连通路径放行；**报告面**：未触碰 | P1·问数面 ↑／P1·报告面 ＝ | `SC-06`（采纳后连通路径直接放行） | — |
-| P2 治理方 | **语义口径面**：需在表编辑器逐一手动查找目标表、列名并填写 Join；**权限授权面**：独立配置 ACL | **语义口径面**：在 `关联` Tab 直接看到推断出的候选关联并一键采纳，大幅降低配置工作量；**权限授权面**：未触碰 | P2·语义口径面 ↑／P2·权限授权面 ＝ | `SC-01`、`SC-02`、`SC-04` | — |
-| P3 运维方 | **交付运维面**：无额外部署依赖；**运行观察面**：审计日志正常记录 | **交付运维面**：推断按需/轻量执行，不增加后台常驻服务；**运行观察面**：采纳动作写入配置变更审计 | P3·交付运维面 ＝／P3·运行观察面 ＝ | `SC-05`（写入走既有审计与写锁管线） | — |
-| P4 管理层 | 多表分析体验受限于人工 Join 覆盖率 | Join 覆盖率提升，多表分析回答更稳定 | P4·业务结果面 ↑／P4·口径质量面 ＝ | `SC-06`（采纳后多表查询按连通路径放行） | — |
+| P1 问数方 | 漏配关系需额外消歧 | 已发布关系提高多表连通性，未采纳时行为不变 | 问数面 ↑，报告面 ＝ | SC-06 | — |
+| P2 治理方 | 仅有命名猜测或人工维护 | 依据、方向和风险可核查 | 语义面 ↑，授权面 ＝ | SC-01、02、04、08 | — |
+| P3 运维方 | 手工复盘配置 | 同一审计与恢复链，未加常驻服务 | 观察面 ＝，交付面 ＝ | SC-05、09 | — |
+| P4 管理层 | 多表汇总可能重复 | 治理方可见汇总风险 | 业务面 ↑，口径质量面 ＝ | SC-08 | — |
 
 ## 第一性原理检查（主路径可用性优先）
 
-| # | 问题 | 回答 |
-|---|---|---|
-| 1 | 本条生效后，最终用户（含纯 MCP）原先能完成的主任务是否仍能完成？ | 是。未采纳的推荐仅停留在 UI 候选区，对 MCP 运行时零影响 |
-| 2 | 若增加拒绝／门禁，逃生或钉选路径是否在同一部署实况下可执行且纳入必做 UAT？ | 是。推断失败或无推荐时，`关联` Tab 仍可正常手工新增/编辑 Join |
-| 3 | 验收是否同时覆盖「约束触发」与「合法路径成交」？ | 是。`SC-03` 验跨连接/已存在/已忽略过滤，`SC-04` 验一键采纳成交 |
-| 4 | 是否避免把「宿主缺席／凭据缺席」记成用例前置 BLOCKED？ | 是。仅依赖本地 `_schema/` 与 `audit.sqlite` 夹具即可全真测试 |
-
-## 1. 需求摘要
-
-1. **三路启发式 Join 推断引擎（只读分析）**：
-   - **信号 1（物理外键）**：读取 `_schema/*.yaml` 中的外键约束定义（置信度最高，默认 `many_to_one`）。
-   - **信号 2（审计历史 `JOIN`）**：扫描 `.ktx-ui/audit.sqlite` 中近期执行成功的 SQL，提取高频 `JOIN ... ON a.col = b.col` 条件（仅限同连接内表）。
-   - **信号 3（命名规范启发）**：匹配同连接内表之间的 `<table_singular>_id` / `<pk>` 同类型字段（低置信度兜底，仅展示前 N 条）。
-2. **去重、忽略与安全边界**：
-   - 严格限定在**同一 `connectionId` 内部**推断，绝不生成跨连接推荐。
-   - 自动过滤已在 `<table>.yaml` overlay 中声明的 Join，以及治理方已点击「忽略」的边（持久化至 `.ktx-ui/ignored-joins.json` 或等价轻存储）。
-3. **只读推荐接口与一键采纳**：
-   - 新增 `GET /api/sources/:conn/:schema/:table/join-suggestions` 返回候选列表。
-   - 采纳时复用现有 overlay 写入管线（带写锁、合法性校验与 `reindex` 触发），并记录配置变更审计。
-
-## 核心流程（伪代码）
-
-```text
-function inferJoinSuggestions(connId, schema, table):
-  manifest = loadSchemaManifest(connId)
-  targetTable = manifest.findTable(schema, table)
-  existingJoins = loadOverlayJoins(connId, schema, table)
-  ignoredSet = loadIgnoredJoins(connId, schema, table)
-
-  rawCandidates = []
-  // 1. 物理外键
-  for fk in targetTable.foreignKeys:
-    rawCandidates.push({ to: fk.refTable, on: [fk.col, fk.refCol], source: "foreign_key", score: 1.0 })
-  // 2. 审计成功 SQL 中的同连接 JOIN
-  for joinEdge in extractAuditJoinEdges(connId, table):
-    if manifest.hasTable(joinEdge.to):
-      rawCandidates.push({ to: joinEdge.to, on: joinEdge.on, source: "audit_sql", score: 0.85 })
-  // 3. 字段命名匹配（如 customer_id -> dim_customer.id）
-  for col in targetTable.columns:
-    for candidateTable in manifest.tablesInSameConn():
-      if matchesIdNamingAndType(col, candidateTable):
-        rawCandidates.push({ to: candidateTable.name, on: [col.name, candidateTable.pk], source: "naming", score: 0.5 })
-
-  return deduplicateAndSort(rawCandidates)
-    .filter(c => !isInExisting(c, existingJoins) and !isInIgnored(c, ignoredSet))
-    .slice(0, 20)
-```
+空候选、审计降级和失败均保留人工路径。未采纳不改变纯 MCP 语义；激活后真实多表问数与单表对照都要通过。禁止使用未采纳边放宽歧义门禁。
 
 ## 验收（SC）
 
-| ID | 合同 |
+| ID | 必做断言 |
 |---|---|
-| SC-01 | 给定含外键的 Schema Manifest，`join-suggestions` 能准确返回高置信度候选 Join 及推荐基数 |
-| SC-02 | 给定含历史成功 `JOIN` 查询的 `audit.sqlite`，能提取出同连接内的有效关联条件并标注来源为 `audit_sql` |
-| SC-03 | 跨连接表名、已在 overlay 中配置的 Join、以及被用户「忽略」的 Join 均不会出现在推荐列表中 |
-| SC-04 | 在 WebUI 表编辑器 `关联` Tab 点击「采纳」后，Join 正确写入 overlay YAML、触发索引刷新并从推荐区移至已配置区（含前台浏览器计时） |
-| SC-05 | 采纳写入复用既有写锁与配置变更审计，并发编辑冲突时安全返回 `409` 不破坏文件 |
-| SC-06 | 采纳推荐 Join 后，原本因未连通而触发披露的多表 `lucy_query` 查询可按连通路径直接放行 |
-| SC-07 | `GET /join-suggestions` 在无外键、无审计记录的空库场景下正常返回空数组，不报错且不阻塞 `关联` Tab 手工配置 |
+| SC-01 | 显式外键能给出高置信度和正确方向。无外键时同型主键命名仅作低置信度推荐 |
+| SC-02 | 同连接可证的两次成功等值关联归并为一条审计依据。失败、歧义、跨连接和不完整语句无效 |
+| SC-03 | 同名、异型、复合键及未暴露列不误推。已配置和已拒绝关系按归一键去重。忽略后重载持久 |
+| SC-04 | 真实前台采纳，写到 Schema Manifest，已有声明完整，待发布提示与已激活区别清楚 |
+| SC-05 | 写入与忽略均有操作者审计。并发过期返回 409，原文件与其他表不丢失，损坏状态不覆盖 |
+| SC-06 | 未采纳和未发布阶段纯 MCP 行为不变，发布激活后连通多表查询命中正确结果，单表仍可查 |
+| SC-07 | 无候选返回空列表，超时、部分依据不可用、加载失败不阻塞人工维护，E1–E9 前台与 API 分列计时 |
+| SC-08 | 一对一、多对一、一对多、未知均有覆盖。明细导致汇总重复时明确风险，未知不可直接采纳 |
+| SC-09 | required 模式匿名拒绝、SQL／样本无泄漏、伪造与过期提交无效。最多 20 条且按可信度稳定排序 |
+| SC-10 | 与 REQ-0199 D6 联验，已裁剪列不从任何来源复活，画像过期或缺失不得推定唯一，原候选兼容 |
+
+## 修订记录
+
+- 2026-12-27 v0.2-draft，按 0.45 范围和真实写路径修订，补齐基数、风险、可见性与并发职责。
+- 2026-11-26 v0.1-draft，提出外键、审计、命名三路关联推荐和人工采纳。

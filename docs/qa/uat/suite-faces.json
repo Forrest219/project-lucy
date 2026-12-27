@@ -9,6 +9,12 @@
       "mip": {"status": "local", "reason": "REQ-0328 仅管理只读查询，核对长窗内同输入纯 MCP、管理读的真值、重叠与耗时。"},
       "tier": "strict"
     },
+    "UAT-SUITE-AUTO-JOIN-INFERENCE": {
+      "dir": "auto-join-inference",
+      "faces": ["webui", "api", "mcp"],
+      "mip": {"status": "local", "reason": "REQ-0116 仅触及治理配置与推荐，沿用既有发布与数据面。记录采纳与发布前后同一身份纯 MCP 的真值、耗时和调用数，按最终差异复核。"},
+      "tier": "strict"
+    },
     "UAT-SUITE-REQ0327-TENCENT-DAILY-QA": {
       "dir": "req0327-tencent-daily-qa",
       "faces": [

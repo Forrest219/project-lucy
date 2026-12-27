@@ -2,66 +2,47 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 分阶段实施计划 / **v0.1-draft** |
-| 日期 / 功能编号 | 2026-11-26／**REQ-0116**（P1，计划纳入 `v0.35.0`） |
-| 状态 | S1｜v0.1-draft。草案；终稿未确权；未获开发授权；测试台 `not_registered`；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 草案；终稿未确权；未获开发授权，禁止修改运行代码 |
-| 验收 | Spec `SC-01`–`SC-07`；计划新建测试台套件 `UAT-SUITE-AUTO-JOIN-INFERENCE` |
-| 关联 | [Spec](../specs/lucy-20261126-auto-join-graph-inference-spec.md) · [多表命中门闩 Spec](../specs/lucy-20261107-source-ambiguity-gate-spec.md) |
-
-## 目标
-
-在不改 KTX 源码、不新增独立导航菜单的前提下，在表编辑器 `关联` Tab 内提供基于外键、审计 SQL 与字段命名的三路 Join 推断推荐与一键采纳能力，降低治理方手工维护 Join 的门槛，并提升 `REQ-030-024`（多表命中连通性放行）的覆盖率。
+| 文档类型 / 版本 | 分阶段实施计划 / v0.2-draft |
+| 日期 / 功能编号 | 2026-12-27／REQ-0116（P1，v0.45.0 AI-W2） |
+| 状态 | S1｜v0.2-draft，待独立终审，UAT NOT RUN |
+| 授权边界 | 委托人要求分批推进至 S5 并提交。完成独立终审和 S3 登记后开工 |
+| 架构对齐 | 治理面 §2 · 治理面 §3 · AUTH-02 |
+| 验收 | [Spec](../specs/lucy-20261126-auto-join-graph-inference-spec.md) SC-01–SC-10 · [UAT](../qa/uat/suites/auto-join-inference/suite.md) |
+| 依赖 | [REQ-0199 D6](../specs/lucy-20261225-req0199-ai-data-pruning-and-profiling-spec.md) · [多表门闩](../specs/lucy-20261107-source-ambiguity-gate-spec.md) |
 
 ## 开工前置
 
-1. 完成 Spec 终稿确权（确认推荐上限、忽略状态存储位置）并取得委托人开发授权。
-2. 核查现有 `webui/server/overlay.ts` 中 Join 读写逻辑与 `TableEditor.tsx` `关联` Tab 组件结构，确保采纳动作复用现有保存管线。
-3. 确认已入常青需求池（`REQ-0116`）及 `v0.35.0-scope.md` 拉取列表。
+1. 独立复核 Spec 与 Plan、声明的各项治理边界及对应测试台。完成终审后登记 S2，再按委托人本次指令登记 S3。
+2. 核实工作树、目标 main、依赖及 REQ-0199 只读契约。缺少真实画像时按 SC-10 保留联验缺口。
 
-## 任务分解
+## 目标与工作分解
 
-### Task 1：Join 推断引擎实现（TDD）
+按 [范围单](../releases/v0.45.0-scope.md) 在表详情原有「关联」页签补充有依据的推荐和重复汇总风险提示。不开导航、不改 KTX 源码、不自动发布。以下任务使用独立工作树，外部画像未接通时保留该项联验为未测。
 
-- **目标文件**：新增 `webui/server/join-inference.ts`、新增对应单测文件。
-- 实现外键读取、审计库 `JOIN ON` 轻量正则/AST 提取、以及同连接内 `*_id` 命名匹配三路打分合并逻辑。
-- 实现跨连接隔离、已存在 Join 过滤与忽略列表持久化读取。
+| 任务 | 改动及约束 | 出口 |
+|---|---|---|
+| T1 推断与证据 | `webui/server/join-inference.ts` 解析显式外键、受限成功审计、同型命名。按声明及可选净表画像判断方向与风险，跳过非唯一身份、复合键、隐藏字段。覆盖归一排序、上限与缺失证据 | SC-01、02、03、08、10 单测 |
+| T2 服务与写入 | 管理 API 登记于 `webui/server/index.ts` 和 `webui/docs/03-api-spec.md`。在发布锁内校验候选与版本，复用 `semantic-layer.ts` 的源写入和审计，忽略持久化不得覆盖并发 sidecar。故障须保留真实状态 | SC-03、04、05、09 API |
+| T3 页面 | `TableEditor.tsx` 关联区复用现有控件，显示依据、关系、风险、忽略、采纳、状态和刷新，防翻译、无原始 SQL，保存提示前往发布工作台。推荐故障保留人工入口 | E1–E9，SC-04、07、08 前台 |
+| T4 联验 | 先跑 Day-0，后跑全套。同连接合法单表、已发布多表、未发布边、未暴露列、跨连接及故障对照；保留首败、修复与重测 | SC-01–SC-10，UAT 跑次和审查记录 |
 
-### Task 2：只读推荐与忽略 API 端点
+## 验收
 
-- **目标文件**：`webui/server/index.ts`、`webui/docs/03-api-spec.md`。
-- 新增 `GET /api/sources/:conn/:schema/:table/join-suggestions` 与 `POST /api/sources/:conn/:schema/:table/join-suggestions/ignore`。
-- 采纳动作直接复用既有 Join/Overlay 保存端点，不造第二套写路径，并在 `03-api-spec.md` 登记。
-
-### Task 3：WebUI 表编辑器 `关联` Tab 集成
-
-- **目标文件**：`webui/src/pages/TableEditor.tsx` 及关联子组件。
-- 在 `关联` Tab 增加「推荐关联」折叠/分区列表，展示目标表、连接键、推荐基数与依据来源，提供「采纳」「忽略」按钮。
-- 确保所有表名、列名 DOM 节点携带 `translate="no"` 与 `notranslate`，通过 `lint:terminology`。
-
-### Task 4：端到端联动验证
-
-- 在隔离 Docker demo 环境验证：推断推荐 → 前台浏览器点击采纳 → 索引刷新 → 多表 `lucy_query` 按连通路径放行（`SC-06`）。
+- 复用专属隔离 Docker `lean` 卷，小批量自建数据，参见 [档位定义](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。显式项目名、端口与独占可写卷，验后 down 保留卷。首次可跑后先核候选、采纳、发布、MCP 可用及合法权限变更。
+- Vitest 覆盖算法、可靠失败、路由、配置审计、引用、并发和界面。执行 TypeScript、`lint:design-system`、`lint:terminology`、`lint:spec-docs`、`lint:e2e-ledger`。最终复核 MIP 风险，按局部配置变更登记 `local`。若引入共享执行、权限热路径或调度变化须升档。
+- 核验候选提交、镜像摘要、配置和身份。正式跑次写入 [套件](../qa/uat/suites/auto-join-inference/suite.md) 的 runs，同时更新 INDEX。缺前台计时、发布后纯 MCP 对照或真实画像联验保留缺口。
 
 ## 浏览器验证
 
 - 路由：/catalog/:conn/:schema/:table
 - 视口：1920×1080
-- 状态：E1、E2、E3、E4、E5、E6、E7
+- 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9
 - 证据：未执行
 
-## 验收
+## 风险及恢复
 
-- Spec `SC-01`–`SC-07` 全部有自动化测试、浏览器验证与隔离 Docker 跑次证据；浏览器验证须真实前台执行并记录即时计时（进入关联页签到推荐列表就绪及点击采纳完成刷新的前端耗时），本计划处于 S1 草案阶段，证据待开发授权后补齐。
-- `npm run lint:spec-docs`、`npm run lint:terminology`、`npm run typecheck` 全绿。
+审计读取限量限时，无法可靠解析就跳过。歧义键禁止采纳；版本冲突要求刷新。保存未激活须保留发布入口。发布失败按既有恢复流程核对执行代次与业务可查，不直接修改发布状态。不得将提示风险等同于消除重复汇总。
 
 ## 完成定义
 
-Spec 终稿确权 → 开发授权 → Task 1–4 实施与单测全绿 → 前台浏览器验证与多表 MCP 联动验证通过 → 委托人验收与功能合同收口。
-
-## 风险
-
-| 风险 | 缓解 |
-|---|---|
-| 审计 SQL 数量庞大时每次打开 `关联` Tab 扫描 `audit.sqlite` 导致接口超时 | 限制只扫描最近 7 天或最近 2000 条 `outcome = 'ok'` 的记录，并加查询超时保护与本地短期缓存，绝不阻塞事件循环 |
-| 命名启发式误推荐同名的无关维表（如 `type_id`） | 将命名匹配置信度设为最低档（0.5），UI 明确标注“字段命名匹配（需人工确认）”，且绝不自动生效 |
+自动化回归与真实 WebUI、API、纯 MCP 验收通过，有证据才按治理规则推进 S5。功能收口不代替版本门禁。
