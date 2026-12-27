@@ -4,6 +4,26 @@
   "owner": "docs/specs/lucy-ci-restoration-spec.md v1.0 §4.1 (root test registry)",
   "entries": [
     {
+      "path": "scripts/audit/req0330-blocking.test.mjs",
+      "runner": "node --test",
+      "environment": "webui-node-dependencies",
+      "sideEffects": "reads repository sources and uses synthetic fixtures",
+      "command": "node --test scripts/audit/req0330-blocking.test.mjs",
+      "gate": "event-loop-gate",
+      "gateCommand": "node --test scripts/audit/req0330-blocking.test.mjs",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/req0330-workbench.test.mjs",
+      "runner": "node --test",
+      "environment": "webui-node-dependencies",
+      "sideEffects": "reads repository sources and uses synthetic fixtures",
+      "command": "node --test scripts/uat/__tests__/req0330-workbench.test.mjs",
+      "gate": "event-loop-gate",
+      "gateCommand": "node --test scripts/uat/__tests__/req0330-workbench.test.mjs",
+      "reason": null
+    },
+    {
       "path": "scripts/runtime/webui-exit-monitor.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
@@ -19,6 +39,16 @@
       "environment": "deterministic",
       "sideEffects": "synthetic observations in memory only",
       "command": "node --test scripts/uat/__tests__/req0310-continuity.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/req0328-call-monitor.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "synthetic observations in memory only",
+      "command": "node --test scripts/uat/__tests__/req0328-call-monitor.test.mjs",
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null

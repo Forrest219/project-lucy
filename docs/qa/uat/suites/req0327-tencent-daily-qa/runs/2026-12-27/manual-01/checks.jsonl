@@ -1,0 +1,8 @@
+{"name": "identity", "expected": "one Lucy", "actual": "one running service with dirty build", "result": "observed"}
+{"name": "preflight", "expected": "no unexpected service loss", "actual": "confirmed_stall, replacement, 502/503", "result": "FAIL"}
+{"name": "recovery", "expected": "6 healthy paths", "actual": "215 consecutive healthy samples per path", "result": "observed"}
+{"name": "restore", "expected": "tested restoration and ingress protection", "actual": "not established", "result": "BLOCKED"}
+{"name": "foreground", "expected": "124 scenarios healthy", "actual": "11 considered, 7d failed, rest excluded", "result": "FAIL"}
+{"name": "MCP", "expected": "independent truth and recovery", "actual": "3 matching digests without independent truth", "result": "BLOCKED"}
+{"name": "cutover", "expected": "single in-place transition", "actual": "stopped at A", "result": "NOT RUN"}
+{"name": "post-upgrade", "expected": "complete daily regression", "actual": "no candidate serving", "result": "NOT RUN"}

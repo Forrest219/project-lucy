@@ -583,13 +583,13 @@ Wiki Markdown 版本记录与 Table YAML 版本记录对齐：保留最近 5 个
 错误码：`WIKI_DOCUMENT_NOT_FOUND` `WIKI_VERSION_NOT_FOUND` `WIKI_DIRECTORY_EXISTS` `WIKI_DIRECTORY_NOT_EMPTY` `WIKI_DIRECTORY_NOT_FOUND` `WIKI_DOCUMENT_EXISTS` `FORBIDDEN_PATH` `BAD_REQUEST`。
 
 ### `GET /api/diff`
-返回白名单目录（`semantic-layer/`、`wiki/`、`.ktx-ui/`）下的 `git diff`（name-status + 可选 patch）。非 git 仓库时回退会话写入记录。
+按待发布快照返回文件差异、证据和影响范围。REQ-0330 在独立进程分析影响，单槽忙、快照漂移、超限、不可用和超时分别返回 429、409、422、503 和 504，错误码前缀为 PUBLISH_DIFF_。漂移须刷新，超限须缩小范围，其他故障可稍后重试。
 
 ### `GET /api/diff-summary`
 REQ-0150：`/overview`「待处理事项」用的轻量 pending 摘要。响应 `data` 只含 `pendingFileCount`／`pendingDigest`／`complete`／`baselineState`，**不**含每文件 `diff` 正文，也**不**为组装该响应读取 evidence（完整 `files[].diff` 仍只由 `GET /api/diff` 提供，供发布工作台使用）。`complete: false`（扫描截断／读取失败）或 `baselineState: "needs_verification"` 时计数不可信，客户端必须按错误态呈现而非当作 0 待办。两路径在客户端接受 `gzip`/`br` 时均带 `Content-Encoding` 并声明 `Vary: Accept-Encoding`（REQ-0145 压缩 hook，REQ-0150 扩集）。
 
 ### `POST /api/validate-changed`
-对本次会话改动涉及的 source 批量 validate，返回逐表结果数组。
+按待发布快照批量校验仍存在的 overlay，返回 results、pendingDigest 和 baselineState。工作台自动调用，无目标时返回空数组。有目标时本批共享模型索引，大 YAML 异步解析。范围不完整或无法唯一解析表时返回 422，复核发现变更返回 409，基础设施失败返回 503。
 
 ### `GET/PUT /api/joins/candidates`
 读写 `.ktx-ui/join-candidates.json`（candidate/rejected join），不写正式 YAML（ADR-02 写入策略）。

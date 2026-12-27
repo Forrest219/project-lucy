@@ -163,7 +163,8 @@ export type PublishEvidence =
 export async function readPublishEvidence(
   projectRoot: string,
   reference: string,
-  scan?: PublishContentScan
+  scan?: PublishContentScan,
+  contentPaths?: ContentPaths
 ): Promise<PublishEvidence | null> {
   let kind: "diff" | "snapshot" | "baseline";
   let logicalPath: string;
@@ -196,13 +197,13 @@ export async function readPublishEvidence(
 
   if (kind === "snapshot") {
     if (!current) return null;
-    const bytes = await readCurrentContent(projectRoot, logicalPath);
+    const bytes = await readCurrentContent(projectRoot, logicalPath, contentPaths);
     if (!bytes) return null;
     return { kind, logicalPath, content: bytes.toString("utf8") };
   }
 
   const baselineBytes = baselineDigest ? await readPublishBlob(projectRoot, baselineDigest) : null;
-  const currentBytes = current ? await readCurrentContent(projectRoot, logicalPath) : null;
+  const currentBytes = current ? await readCurrentContent(projectRoot, logicalPath, contentPaths) : null;
 
   if (!currentBytes) {
     // The file is gone. The previous version still exists, so the honest

@@ -1,0 +1,23 @@
+test_changed_role_or_task_blocked_even_if_integrity_ok (__main__.BindDrill) ... ok
+test_cli_checks_signed_receipt_but_never_grants_switch (__main__.BindDrill) ... ok
+test_cli_private_fd_and_no_sensitive_output (__main__.BindDrill) ... ok
+test_controller_lock_and_independent_rehearsal_are_mandatory (__main__.BindDrill) ... ok
+test_expired_budget_cannot_be_extended_by_wall_clock (__main__.BindDrill) ... ok
+test_maintenance_start_cannot_reset_even_with_new_signed_stage (__main__.BindDrill) ... ok
+test_missing_wal_is_not_a_valid_recovery_point (__main__.BindDrill) ... ok
+test_old_archive_cannot_overwrite_post_open_writes (__main__.BindDrill) ... ok
+test_orphan_scratch_is_quarantined_not_deleted (__main__.BindDrill) ... ok
+test_path_escape_links_devices_and_source_overlap (__main__.BindDrill) ... ok
+test_prestop_requires_explicit_grace_and_exact_plan (__main__.BindDrill) ... ok
+test_signed_replay_and_privileged_override_cannot_authorize_switch (__main__.BindDrill) ... ok
+test_stopped_requires_ack_zero_instances_and_clean_exit (__main__.BindDrill) ... ok
+test_tamper_or_wrong_key_or_epoch_fails_before_restore (__main__.BindDrill) ... ok
+test_unresolved_write_bypass_expiry_wrong_instance (__main__.BindDrill) ... ok
+test_unstable_source_and_insufficient_scratch_never_pass (__main__.BindDrill) ... ok
+test_wal_only_history_ownership_and_no_changes (__main__.BindDrill) ... ok
+test_wrong_source_or_unexpected_permission_drift (__main__.BindDrill) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.680s
+
+OK

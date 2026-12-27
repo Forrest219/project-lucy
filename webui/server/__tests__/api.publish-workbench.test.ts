@@ -176,6 +176,38 @@ describe("POST /api/validate-changed", () => {
     await app.close();
   });
 
+  it("offloads large manifest reads for automatic overlay checks and refuses a broken model", async () => {
+    projectRoot = await makeProject();
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    mockKtx();
+    const parser = await import("../yaml-parse-async");
+    const offload = vi.spyOn(parser, "parseYamlOffMainThread");
+    const manifest = path.join(projectRoot, "semantic-layer", "demo", "_schema", "chatbi.yaml");
+    const pad = "#" + "x".repeat(140_000) + "\n";
+    const app = await buildFreshServer();
+    try {
+      await writeFile(manifest, pad + MANIFEST);
+      const post = () => app.inject({ method: "POST", url: "/api/validate-changed", payload: {} });
+      const valid = await post();
+      expect(valid.statusCode).toBe(200);
+      expect(valid.json().data.results).toMatchObject([{ conn: "demo", schema: "chatbi", table: "ai_intl_ad_daily" }]);
+      expect(offload.mock.calls.filter(([text]) => text === pad + MANIFEST).length).toBe(2);
+      offload.mockRejectedValueOnce(new Error("worker died at " + projectRoot));
+      const crash = await post();
+      expect(crash.statusCode).toBe(503);
+      expect(crash.body).not.toContain(projectRoot);
+      await writeFile(manifest, pad + "tables: [");
+      const broken = await post();
+      expect(broken.statusCode).toBe(422);
+      expect(broken.json()).toMatchObject({ ok: false, error: { code: "VALIDATION_GATE_FAILED" } });
+      expect(broken.body).not.toContain(projectRoot);
+    } finally {
+      offload.mockRestore();
+      await app.close();
+    }
+  }, 15_000);
+
   it("does not block a Wiki-only batch with an empty table validation result", async () => {
     projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-pwb-wiki-"));
     await writeFile(

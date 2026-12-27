@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "manual-preflight-1",
+  "runId": "2026-12-27/manual-01",
+  "trigger": "manual",
+  "phase": "A",
+  "result": "RED",
+  "severity": "P0",
+  "reason": "unplanned WebUI exit and HTTP 502/503",
+  "targetSha": "efbd44c94ae5382d01bdabcc1c5870048045f26d",
+  "sourceMode": "remote ref only",
+  "ciRun": 52018583170,
+  "ciResults": [
+    "failure",
+    "success"
+  ],
+  "servingSha": "6f59e66d6f6fa0d663db9b04cab0726a6e410a72",
+  "dirty": true,
+  "image": "sha256:f86d2e95f879de224843413e6e83d28f1edaed2dc320f6dc1c0430f2e9e904ab",
+  "lastAccepted": null,
+  "generation": [
+    1,
+    2
+  ],
+  "containerRestarts": 0,
+  "oomKilled": false,
+  "cutover": false,
+  "maintenance": null,
+  "rollback": false,
+  "timerEnabled": false,
+  "probeRounds": 270,
+  "badRounds": 36,
+  "firstBad": "2026-12-27T09:01:35.019+08:00",
+  "firstGoodAfter": "2026-12-27T09:02:15.255+08:00",
+  "stableFrom": "2026-12-27T09:02:23.257+08:00",
+  "observedUntil": "2026-12-27T09:05:57.303+08:00",
+  "finalRead": "2026-12-27T09:09:04+08:00",
+  "formalSuite": "NOT RUN"
+}
