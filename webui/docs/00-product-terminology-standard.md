@@ -146,7 +146,10 @@ Chrome / Edge / 浏览器翻译插件可能会篡改 DOM 文本，造成专业�
 
 | Canonical Term | UI 主术语 | 允许补充说法 | 禁止文案 | 说明 |
 |---|---|---|---|---|
-| Connection | 连接 | 数据库连接 | 链接、联接 | 数据库连接配置对象 |
+| API Source | API 数据源 | 上游只读 API | 接口表、接口镜像 | REQ-0207，按需获取结果的授权资产，独立于物理表 |
+| Read-only Operation | 只读操作 | 只读查询操作 | 任意代理、只读 GET（据方法推定） | 仅限经确认无副作用的固定业务查询 |
+| API Data As Of | 数据截止时间 | 上游声明的截止时间 | 查询时间（混称）、已核验新鲜度 | 来自上游业务水位，有别于请求时刻、跑批截止日期和核对块的校验状态 |
+| Connection | 连接 | 数据库连接（限数据库类型） | 链接、联接 | 按类型区分数据库配置和 API 数据源共用的目标配置，权限互不继承 |
 | Create Connection | 新建连接 | — | 新建链接、添加联接、创建数据源（作主按钮） | 在 WebUI 创建 `ktx.yaml` 连接配置（Spec 124）；持久密码仅为 `file:` 引用 |
 | Edit Connection | 编辑连接 | — | 修改数据源、换库、改链接、编辑联接 | 就地修改已有连接的服务器地址与可选凭据；不新建连接 ID（`lucy-20261101-connection-endpoint-edit`） |
 | Connection Server Address | 服务器地址 | — | IP、Endpoint（作主标签）、主机端口（作主标签） | host 字段标签；卡片值仍可显示 `host:port` |
@@ -332,7 +335,10 @@ Chrome / Edge / 浏览器翻译插件可能会篡改 DOM 文本，造成专业�
 
 | Canonical Term | UI 主术语 | 禁止文案 | 说明 |
 |---|---|---|---|
-| Connection Overview | 连接概览 | 连接总览混用 | 数据库接入主工作台 |
+| API Source | API 数据源 | 接口表、接口镜像 | 沿用新建连接入口，按操作发布，可由问数方按权发现 |
+| Read-only Operation | 只读操作 | 任意代理 | 逐操作核验，GET 与 POST 均需只读依据 |
+| API Data As Of | 数据截止时间 | 查询时间、已核验新鲜度 | 无上游声明时标为未知，保留时区与日粒度 |
+| Connection Overview | 连接概览 | 连接总览混用 | 数据库与 API 数据源接入工作台，沿用现有导航 |
 | Create Connection | 新建连接 | 新建链接、添加联接、创建数据源（作主按钮） | `/connections` 创建连接配置；非「添加 Schema」（Spec 124） |
 | Edit Connection | 编辑连接 | 修改数据源、换库、改链接、编辑联接 | `/connections` 就地改服务器地址；保留连接 ID（`lucy-20261101-connection-endpoint-edit`） |
 | Connection Server Address | 服务器地址 | IP、Endpoint（作主标签）、主机端口（作主标签） | 编辑连接表单 host 标签 |
