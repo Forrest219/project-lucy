@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const out = resolve(root,"inbox/uat-api-source-mcp");
+const recheck=process.argv.includes("--recheck");
 const renew=process.argv[2]==="--renew-tls";
 const ready=existsSync(join(out,"ready"));
 function verify() {
@@ -56,7 +57,7 @@ prompt = no
 [dn]
 CN = api-source-origin
 [server]
-subjectAltName = DNS:api-source-origin
+subjectAltName = DNS:api-source-origin${recheck?",DNS:api-source-shifted":""}
 basicConstraints = critical,CA:FALSE
 keyUsage = critical,digitalSignature,keyEncipherment
 extendedKeyUsage = serverAuth
@@ -100,6 +101,18 @@ const items={
 };
 const contracts=[daily,paged,order,items];
 for (let n=1;n<=5;n++) contracts.push({...daily,connection_id:"load_"+n,source:"daily_net"});
+if (recheck) {
+  write("trial-only-key",random());
+  mkdirSync(join(out,"shift"),{mode:0o700});
+  chmodSync(join(out,"shift"),0o777);
+  json("shift/control.json",{version:"V1",fault:"none",delay_ms:0,epoch:random()});
+  const nullable=structuredClone(order);
+  nullable.source="optional_state";
+  nullable.fields[1].nullable=true;
+  nullable.response.data_as_of="/meta/data_as_of";
+  nullable.response.estimated="/meta/estimated";
+  contracts.push(nullable);
+}
 const operations=contracts.map(contract=>{
   const name=contract.connection_id.startsWith("load_") ? contract.connection_id : contract.source;
   json("contracts/"+name+".json",contract);
@@ -113,4 +126,4 @@ json("targets.json",{sales:{
 }});
 json("state/control.json",{version:"V1",fault:"none",delay_ms:0,epoch:random()});
 write("ready","v1\n");
-console.log("Created 9 synthetic contracts under inbox/uat-api-source-mcp/contracts. Issued one-week test certificates.");
+console.log("Created "+contracts.length+" synthetic contracts under inbox/uat-api-source-mcp/contracts. Issued one-week test certificates.");

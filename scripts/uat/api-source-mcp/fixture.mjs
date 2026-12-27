@@ -32,7 +32,8 @@ async function input(req){
 const empty=()=>({requests:0,trial:0,business:0,active:0,peak:0,writes:0,events:[]});
 const faults=["none","redirect","timeout","disconnect","401","429","503","503_once","business","missing_proof","wrong_proof",
   "echo","missing_field","extra","foreign","scope","missing_gap","unknown_cutoff","duplicate","empty","null",
-  "snapshot","loop","missing_page","last_503","oversized","bad_json","untrusted","wrong_type","date_outside"];
+  "snapshot","loop","missing_page","last_503","oversized","bad_json","untrusted","wrong_type","date_outside","expired_formal","nullable","missing_nullable","cutoff_omitted","cutoff_invalid",
+  "cutoff_type","complete_type","complete_null","complete_omitted","estimated_type","estimated_omitted","cutoff_before_rows"];
 function qa() {
   const auth="Bearer "+text("qa-key");
   const stats=()=>{
@@ -110,8 +111,23 @@ function payload(path,args,scope,mode,page) {
   meta.scope=scope;
   if (width) meta.snapshot=mode.version;
   if (trial) meta.executed_partition="synthetic-v1";
+  if(path==="/orders/status" && existsSync(dir+"trial-only-key")) {
+    meta.data_as_of="2026-12-02T00:00:00Z";
+    meta.estimated=false;
+  }
   const first=rows[0];
   switch (mode.fault) {
+    case "nullable": if(first) first.status=null;break;
+    case "missing_nullable": if(first) delete first.status;break;
+    case "cutoff_invalid": meta.data_as_of="2026-02-30T14:00:00Z";break;
+    case "cutoff_before_rows": meta.data_as_of="2026-11-30";break;
+    case "cutoff_type": meta.data_as_of=1;break;
+    case "cutoff_omitted": delete meta.data_as_of;break;
+    case "complete_type": meta.complete=1;break;
+    case "complete_null": meta.complete=null;break;
+    case "complete_omitted": delete meta.complete;break;
+    case "estimated_type": meta.estimated="false";break;
+    case "estimated_omitted": delete meta.estimated;break;
     case "missing_proof": delete meta.executed_partition;break;
     case "wrong_proof": meta.executed_partition="unknown";break;
     case "echo": meta.executed_partition=scope;break;
@@ -137,6 +153,7 @@ function payload(path,args,scope,mode,page) {
 
 function origin() {
   const auth="Bearer "+text("service-key");
+  const probe=existsSync(dir+"trial-only-key")?"Bearer "+text("trial-only-key"):null;
   let epoch,stats;
   const save=()=>put("stats",{epoch,...stats});
   const server=https.createServer({cert:text("service.pem"),key:text("service.key")},async(req,res)=>{
@@ -145,15 +162,17 @@ function origin() {
       if (mode.epoch!==epoch) { epoch=mode.epoch;stats=empty(); }
       const url=new URL(req.url,"https://api-source-origin");
       const path=url.pathname;
-      const authorized=req.headers.authorization===auth;
+      const formal=req.headers.authorization===auth;
       const op=["/sales/daily","/sales/paged","/orders/status","/capacity/items"].includes(path) ? path : "unknown";
       const method=path==="/orders/status" ? "POST" : "GET";
       const args=req.method==="POST"?await input(req):Object.fromEntries(url.searchParams);
       const scope=args.region;
+      const isolated=probe!==null && req.headers.authorization===probe && scope==="TEST";
+      const authorized=formal || isolated;
       const valid=authorized && req.method===method && op!=="unknown" && ["TEST","华东","华西"].includes(scope);
       const page=/^p[1-4]$/.test(args.cursor)?Number(args.cursor.slice(1)):1;
       const trial=scope==="TEST";
-      const event={route:op,identity:authorized?"fixture-reader":"unknown",page,matched:valid,trial,received:Date.now()};
+      const event={route:op,identity:formal?"fixture-reader":isolated?"test-only":"unknown",page,matched:valid,trial,received:Date.now()};
       stats.requests++;
       stats.active++;
       stats.peak=Math.max(stats.peak,stats.active);
@@ -168,6 +187,7 @@ function origin() {
         save();
       });
       if (!valid) return reply(res,{ok:false},403);
+      if (formal && mode.fault==="expired_formal") return reply(res,{ok:false},401);
       const wait=mode.fault==="timeout" ? 5000 : mode.delay_ms;
       if (wait) await new Promise(resolve=>setTimeout(resolve,wait));
       if (res.destroyed) return;

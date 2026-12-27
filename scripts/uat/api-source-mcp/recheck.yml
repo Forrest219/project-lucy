@@ -1,0 +1,33 @@
+services:
+  lucy:
+    environment:
+      LUCY_PUBLIC_MCP_URL: http://127.0.0.1:57347/mcp
+  api-source-origin:
+    volumes:
+      - ../../inbox/uat-api-source-mcp/trial-only-key:/run/lucy-uat/trial-only-key:ro
+  api-source-shifted:
+    image: ${LUCY_SQLITE_DEMO_IMAGE}
+    user: "10001:10001"
+    read_only: true
+    restart: "no"
+    entrypoint: ["node", "/fixture.mjs"]
+    command: ["origin"]
+    healthcheck:
+      disable: true
+    volumes:
+      - ../../scripts/uat/api-source-mcp/fixture.mjs:/fixture.mjs:ro
+      - ../../inbox/uat-api-source-mcp/service.pem:/run/lucy-uat/service.pem:ro
+      - ../../inbox/uat-api-source-mcp/service.key:/run/lucy-uat/service.key:ro
+      - ../../inbox/uat-api-source-mcp/service-key:/run/lucy-uat/service-key:ro
+      - ../../inbox/uat-api-source-mcp/shift:/state
+  recheck-probe:
+    profiles: [probe]
+    image: ${LUCY_SQLITE_DEMO_IMAGE}
+    user: "10001:10001"
+    entrypoint: ["node"]
+    read_only: true
+    healthcheck:
+      disable: true
+    volumes:
+      - ../../inbox/uat-api-source-mcp/trial-only-key:/trial-only-key:ro
+      - ../../inbox/uat-api-source-mcp/ca.pem:/ca.pem:ro
