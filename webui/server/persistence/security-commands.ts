@@ -17,6 +17,12 @@ const unavailable = {
   ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "io_error", message: "security commit unavailable"
 } as const;
 
+// Keep the storage classification across the worker boundary. An unavailable
+// result alone would discard the caller's obligation to reconcile this key.
+function uncertain(message: string): never {
+  throw Object.assign(new Error(message), { code: unavailable.code, writeUnconfirmed: true });
+}
+
 function budget(store: SecurityStore, until: number) {
   const left = timeLeft(until);
   if (!left) return false;
@@ -41,7 +47,7 @@ function readBack(store: SecurityStore, input: SecurityEventInput, committed: Se
   if (!proof.ok || !proof.value || proof.value.seq !== committed.seq) {
     // The transaction did commit. Fence and re-read its keys through recovery
     // capacity, even when a bad trigger has rewritten one row.
-    throw Object.assign(new Error("security readback failed"), { writeUnconfirmed: true });
+    uncertain("security readback failed");
   }
   return { ok: true, value: proof.value };
 }
@@ -54,7 +60,7 @@ export async function executeBatch(payloads: unknown[], root: string, remainingM
   const store = opened.value;
   const result = store.appendEventsBatch(inputs);
   if (!result.ok && result.code === "SECURITY_STORE_UNAVAILABLE" && result.reason === "io_error") {
-    throw Object.assign(new Error("security commit uncertain"), { writeUnconfirmed: true });
+    uncertain("security commit uncertain");
   }
   if (result.ok) return inputs.map((input, i) => readBack(store, input, result.value[i]!));
   // Only split a constraint error raised *inside* the transaction. Never retry
@@ -65,7 +71,7 @@ export async function executeBatch(payloads: unknown[], root: string, remainingM
     if (!budget(store, until)) return unavailable;
     const single = store.appendEvent(input);
     if (!single.ok && single.code === "SECURITY_STORE_UNAVAILABLE" && single.reason === "io_error") {
-      throw Object.assign(new Error("security commit uncertain"), { writeUnconfirmed: true });
+      uncertain("security commit uncertain");
     }
     return single.ok ? readBack(store, input, single.value) : single;
   });

@@ -72,6 +72,15 @@ describe("isolated durable writes", () => {
     await lane.close();
   });
 
+  it.each(["audit.rebuildSnapshot", "audit.loadBudgetState"])("keeps the lease but no mutation fence for a timed out %s", async kind => {
+    const { lane, worker } = stub();
+    await expect(lane.submit(kind, {}, { key: "read", deadlineMs: 50 })).rejects.toMatchObject({ code: "writer_timeout" });
+    expect(lane.status()).toMatchObject({ running: 1, unconfirmed: 1, frozenKeys: 0 });
+    worker.emit("message", { id: worker.sent[0].id, results: [{ ok: true, value: null }] });
+    expect(lane.status()).toMatchObject({ running: 0, late: 1, frozenKeys: 0 });
+    await lane.close();
+  });
+
   it("does not fence queued timeouts and pauses after two actual exits", async () => {
     const { lane, worker } = stub();
     const first = lane.submit("one", {}, { key: "1" });

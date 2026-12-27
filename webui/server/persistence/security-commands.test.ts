@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { openSecurityStore, type SecurityStore } from "../security/store.js";
+import { openSecurityStore, SecurityStore } from "../security/store.js";
 import { recoverUnclosedReceivedOperations } from "../proxy/ingress-registry.js";
 import type { SecurityEventInput } from "../security/types.js";
 
@@ -22,6 +22,26 @@ describe("REQ-0136 security durability", () => {
   afterEach(() => {
     db.close();
     rmSync(root, { recursive: true, force: true });
+  });
+
+  it.each([false, true])("preserves the unavailable code and uncertainty on I/O failure (split=%s)", async split => {
+    const { executeBatch, close } = await import("./security-commands.js");
+    const failure = { ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "io_error", message: "test full" } as const;
+    const batch = vi.spyOn(SecurityStore.prototype, "appendEventsBatch").mockReturnValueOnce(
+      split ? { ok: false, code: "SECURITY_CONFLICT", reason: "duplicate_event", message: "test rollback" } : failure
+    );
+    const single = vi.spyOn(SecurityStore.prototype, "appendEvent").mockReturnValueOnce(failure);
+    try {
+      await expect(executeBatch([event("first"), event("next")], root, 2000)).rejects.toMatchObject({
+        code: failure.code, writeUnconfirmed: true
+      });
+      expect(batch).toHaveBeenCalledTimes(1);
+      expect(single).toHaveBeenCalledTimes(split ? 1 : 0);
+    } finally {
+      single.mockRestore();
+      batch.mockRestore();
+      await close();
+    }
   });
 
   it("drains more than one page even when an admitted record is still pending", async () => {
@@ -133,7 +153,7 @@ describe("REQ-0136 security durability", () => {
     db.database.exec("CREATE TRIGGER bad_readback BEFORE INSERT ON security_events BEGIN SELECT RAISE(IGNORE); END;");
     try {
       expect((await recoverUnclosedReceivedOperations(db)).ok).toBe(false);
-      await expect(execute("append", event("skew"), root, 2000)).rejects.toMatchObject({ writeUnconfirmed: true });
+      await expect(execute("append", event("skew"), root, 2000)).rejects.toMatchObject({ code: "SECURITY_STORE_UNAVAILABLE", writeUnconfirmed: true });
       expect(await execute("confirm", event("skew"), root, 2000)).toMatchObject({ ok: true, value: null });
     } finally {
       await close();

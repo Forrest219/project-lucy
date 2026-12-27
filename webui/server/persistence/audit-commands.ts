@@ -1,3 +1,4 @@
+import type { RebuildMarker } from "../proxy/audit-rebuild-write.js";
 import { executeRebuild } from "./rebuild-commands.js";
 import * as audit from "../proxy/audit.js";
 import { setLedgerSeqResolver } from "../proxy/audit-reconcile.js";
@@ -23,16 +24,25 @@ export async function execute(kind: string, payload: unknown, root: string, rema
   if (left <= 0) throw new Error("audit_writer_deadline");
   audit.configureAuditWriter(watermark, left);
   switch (kind) {
+    case "audit.rebuildSnapshot":
     case "audit.rebuildProof": {
-      const { dbPath, userId, watermark } = payload as { dbPath: string; userId: string; watermark: string };
+      const { dbPath, userId, watermark, prior } = payload as {
+        dbPath: string; userId: string; watermark: string; prior?: RebuildMarker;
+      };
       const db = await audit.getAuditDatabase();
-      if (db.name !== dbPath) throw new Error("rebuild_target_mismatch");
-      const row = db.prepare("SELECT status, watermark FROM inferred_rebuild_state WHERE user_id = ?")
-        .get(userId) as { status: string; watermark: string } | undefined;
-      if (!row || row.watermark !== watermark || !["in_progress", "complete"].includes(row.status)) {
-        throw new Error("rebuild_unverified");
+      if (db.name !== dbPath || db.inTransaction) throw new Error("rebuild_target_mismatch");
+      const row = (db.prepare("SELECT status, watermark, updated_at FROM inferred_rebuild_state WHERE user_id = ?")
+        .get(userId) as RebuildMarker | undefined) ?? null;
+      if (row && !["in_progress", "complete"].includes(row.status)) throw new Error("rebuild_unverified");
+      if (kind === "audit.rebuildSnapshot") return row;
+      if (row && row.watermark === watermark) return row.status;
+      // Only the initial marker has a preimage. An unchanged old row or
+      // confirmed absence means no slice could have started in this pass.
+      if (prior !== undefined && (prior === null ? row === null :
+          row && row.status === prior.status && row.watermark === prior.watermark && row.updated_at === prior.updated_at)) {
+        return "not_started";
       }
-      return row.status;
+      throw new Error("rebuild_unverified");
     }
     case "audit.rebuild": return executeRebuild(await audit.getAuditDatabase(), payload as Parameters<typeof executeRebuild>[1]);
     case "audit.open":

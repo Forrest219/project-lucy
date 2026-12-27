@@ -39,17 +39,28 @@ export type RebuildStep =
   | { type: "allocate" | "delete_window"; turnIds: string[] }
   | { type: "write_slice"; turns: RebuildTurnWrite[] };
 
+export type RebuildMarker = { status: string; watermark: string | null; updated_at: string } | null;
 type Scope = { userId: string; watermark: string };
 
 export async function rebuildStep<T = void>(dbPath: string, step: RebuildStep, scope: Scope): Promise<T> {
   const key = "rebuild:" + scope.userId;
+  // The first UPSERT can time out before the marker even exists. Snapshot its
+  // preimage under the user lock, on the same ordered connection. A later
+  // attempt cannot take a fresh snapshot while this key is fenced.
+  const starting = step.type === "progress" && step.status === "in_progress";
+  if (step.type === "progress" && (step.userId !== scope.userId || step.watermark !== scope.watermark)) {
+    throw new Error("rebuild_scope_mismatch");
+  }
+  const prior = starting
+    ? await runWrite<RebuildMarker>("audit", "audit.rebuildSnapshot", { dbPath, ...scope }, { key })
+    : undefined;
   try {
     return await runWrite("audit", "audit.rebuild", { dbPath, step }, { key });
   } catch (error) {
     if ((error as { writeUnconfirmed?: boolean })?.writeUnconfirmed) {
       // The user lock covers the ordered read too. The abandoned pass is
       // never continued. Only a fresh full scan can finish an incomplete pass.
-      await runWrite("audit", "audit.rebuildProof", { dbPath, ...scope }, { key, recovery: true });
+      await runWrite("audit", "audit.rebuildProof", { dbPath, ...scope, prior }, { key, recovery: true });
     }
     throw error;
   }

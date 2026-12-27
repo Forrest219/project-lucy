@@ -10,6 +10,8 @@ import {
   QuestionBudget, budgetScopeKey, type BudgetPersistence
 } from "../proxy/question-experience.js";
 
+import { runWrite, writerStatus } from "../persistence/writer.js";
+import { rebuildStep } from "../proxy/audit-rebuild-write.js";
 import { openSecurityStore } from "../security/store.js";
 
 const entry: AccessLogEntry = {
@@ -33,6 +35,41 @@ afterEach(async () => {
 });
 
 describe("REQ-0136 audit writer", () => {
+  it.each([false, true])("releases only the failed start marker after an ordered unchanged read (prior=%s)", async prior => {
+    const Database = (await import("better-sqlite3")).default;
+    const main = await getAuditDatabase();
+    const scope = { userId: prior ? "prior" : "empty", watermark: "3" };
+    await loadBudgetState("bootstrap");
+    if (prior) await rebuildStep(main.name, { type: "progress", status: "complete", ...scope, watermark: "2" },
+      { ...scope, watermark: "2" });
+    const start = () => rebuildStep(main.name, { type: "progress", status: "in_progress", ...scope }, scope);
+    const other = new Database(main.name);
+    other.exec("BEGIN IMMEDIATE");
+    try {
+      await expect(start()).rejects.toMatchObject({ code: expect.stringMatching(/^writer_timeout$|^SQLITE_BUSY$/) });
+      expect(writerStatus().audit.frozenKeys).toBe(0);
+      const row = other.prepare("SELECT watermark FROM inferred_rebuild_state WHERE user_id=?").get(scope.userId);
+      expect(row).toEqual(prior ? { watermark: "2" } : undefined);
+    } finally {
+      other.exec("ROLLBACK");
+      other.close();
+    }
+    await start();
+    expect(main.prepare("SELECT status, watermark FROM inferred_rebuild_state WHERE user_id=?").get(scope.userId))
+      .toEqual({ status: "in_progress", watermark: "3" });
+  }, 12000);
+
+  it("refuses missing progress for a later step and changed or wrong-target start proofs", async () => {
+    const main = await getAuditDatabase();
+    const scope = { userId: "proof", watermark: "3" };
+    const proof = (extra: object) => runWrite("audit", "audit.rebuildProof", { dbPath: main.name, ...scope, ...extra });
+    await expect(proof({})).rejects.toThrow();
+    await expect(proof({ prior: null, dbPath: main.name + ".other" })).rejects.toThrow();
+    await rebuildStep(main.name, { type: "progress", ...scope, status: "complete", watermark: "2" },
+      { ...scope, watermark: "2" });
+    await expect(proof({ prior: null })).rejects.toThrow();
+  });
+
   it("allows timers to release an external write lock during inferred-turn maintenance", async () => {
     const Database = (await import("better-sqlite3")).default;
     const main = await getAuditDatabase();

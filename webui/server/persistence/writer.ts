@@ -197,7 +197,9 @@ export class WriteLane {
     return this.ordinary.take(size);
   }
   private fence(j: Job) {
-    if (!j.key || j.recovery) return;
+    // A pure read still owns the outstanding batch until reply/exit, but it
+    // cannot introduce an uncertain mutation on an otherwise clean key.
+    if (!j.key || j.recovery || j.kind === "audit.rebuildSnapshot" || j.kind === "audit.loadBudgetState") return;
     if (this.uncertain.size >= this.ordinary.capacity) this.paused = true;
     else this.uncertain.add(j.key);
   }
