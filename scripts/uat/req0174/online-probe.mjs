@@ -196,6 +196,14 @@ async function run(){
       note(step,{upstreamRunningWhileBusy:true,stoppedAfterDrain:true});
     } finally {drained.release()}
     await waitFor(async()=>!await stopped());
+    // Only this synthetic owner exists. Make the next read require the
+    // normal 60s touch, then hold the same write lock as an online capture.
+    step="age isolated session";
+    const agedAt=Date.now()-65000;
+    const security=db(path+"security.sqlite");
+    const seenAt=()=>security.prepare("SELECT last_seen_at FROM admin_sessions WHERE revoked_at IS NULL").pluck().get();
+    security.pragma("busy_timeout=2000");
+    assert.equal(security.prepare("UPDATE admin_sessions SET last_seen_at=? WHERE revoked_at IS NULL").run(agedAt).changes,1);
     step="barrier";
     const hold=await acquireRecoveryFreeze(root,Date.now()+10000,true);
     try{
@@ -209,7 +217,17 @@ async function run(){
         deniedRoles.push(role);
       }
       note("KTX threads stopped and new job tickets denied",{roles:deniedRoles});
-      const read=await api("GET","auth/me"),probe=await api("GET","readyz");
+      security.exec("BEGIN IMMEDIATE");
+      let read;
+      try {
+        const start=Date.now();
+        read=await api("GET","auth/me");
+        note("aged session under security write lock",{status:read.status,ms:Date.now()-start,unchanged:seenAt()===agedAt});
+        assert.equal(read.status,200);
+        assert.equal(seenAt(),agedAt);
+        hold.check();
+      } finally { security.exec("ROLLBACK"); }
+      const probe=await api("GET","readyz");
       const login=await api("POST","auth/login",auth);
       const oidc=await api("GET","auth/oidc/callback?state=synthetic");
       const business=await mcp();
@@ -230,6 +248,12 @@ async function run(){
     step="after";
     await waitFor(async()=>!await stopped());
     await waitFor(async()=> (await mcp()).visible);
+    try {
+      const resumed=await api("GET","auth/me");
+      assert.equal(resumed.json?.data?.me?.id,user);
+      assert(seenAt()>agedAt);
+      note("session touch after release",{status:resumed.status,advanced:true});
+    } finally { security.close(); }
     const refreshed=await api("POST","auth/login",auth);
     assert(refreshed.cookie);cookie=refreshed.cookie;
     note("after release",{login:refreshed.status,visible:true});
