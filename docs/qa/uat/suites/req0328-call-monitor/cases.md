@@ -5,7 +5,7 @@
 | 文档类型 | 测试合同 |
 | 版本 | v1.0 |
 | 需求 | REQ-0328 |
-| 测试结果 | NOT RUN |
+| 测试结果 | [PASS](runs/2026-12-27-docker/report.md) |
 
 [Spec](../../../../specs/lucy-20261227-req0328-call-monitor-spec.md) · [Plan](../../../../plans/lucy-20261227-req0328-call-monitor-plan.md) · [UAT](../../../../qa/uat/suites/req0328-call-monitor/suite.md) · [用例](cases.md) · [夹具](fixtures.md)
 

@@ -2,7 +2,7 @@
 
 客户镜像与离线交付：[统一出包 SOP](runbooks/lucy-customer-image-delivery-sop.md) · [逐批执行清单](runbooks/lucy-customer-image-delivery-checklist.md) · [自动化入口](../scripts/release/delivery.py)。
 
-- REQ-0328 · 调用监控长窗口隔离与可用性回归 · S3｜[Spec](specs/lucy-20261227-req0328-call-monitor-spec.md) · [Plan](plans/lucy-20261227-req0328-call-monitor-plan.md) · [UAT](qa/uat/suites/req0328-call-monitor/suite.md)（NOT RUN）
+- REQ-0328 · 调用监控长窗口隔离与可用性回归 · S5｜[Spec](specs/lucy-20261227-req0328-call-monitor-spec.md) · [Plan](plans/lucy-20261227-req0328-call-monitor-plan.md) · [UAT](qa/uat/suites/req0328-call-monitor/suite.md)（PASS）
 - [腾讯云 Lucy 单实例每日平滑升级与持续回归 Spec](specs/lucy-20261227-tencent-daily-deploy-continuous-qa-spec.md) · REQ-0327 · S3｜[Plan](plans/lucy-20261227-tencent-daily-deploy-continuous-qa-plan.md) · [UAT](qa/uat/suites/req0327-tencent-daily-qa/suite.md)（NOT RUN）
 - [公开 MCP 接入首页（`/start`）Spec](specs/lucy-20261225-req0320-public-mcp-start-intro-spec.md) · REQ-0320（P1，待排期）· S1｜v0.1 草案（待独立终审与 S2 确权；未获开发授权；未改运行代码）。[正文](backlog/entries/REQ-0320-public-mcp-start-intro.md) · [Plan](plans/lucy-20261225-req0320-public-mcp-start-intro-plan.md) · [UAT](qa/uat/suites/req0320-public-mcp-start-intro/suite.md)（NOT RUN）。
 

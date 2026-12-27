@@ -5,14 +5,14 @@
 | 文档类型 | Plan |
 | 稳定 ID | REQ-0328 |
 | 版本 | v1.0 |
-| 阶段 | S3 |
-| 状态 | S3｜开发授权已获得 |
+| 阶段 | S5 |
+| 状态 | S5｜开发授权已获得，功能合同已收口（隔离 Docker UAT PASS，发布另验） |
 | 目标版本 | 待排期 |
 | 关联 | [需求](../backlog/entries/REQ-0328-call-monitor.md) · [Spec](../specs/lucy-20261227-req0328-call-monitor-spec.md) · [Plan](../plans/lucy-20261227-req0328-call-monitor-plan.md) · [UAT](../qa/uat/suites/req0328-call-monitor/suite.md) |
-| 验收 | [UAT-SUITE-REQ0328-CALL-MONITOR](../qa/uat/suites/req0328-call-monitor/suite.md) · CM-01–06 · NOT RUN |
+| 验收 | [UAT-SUITE-REQ0328-CALL-MONITOR](../qa/uat/suites/req0328-call-monitor/suite.md) · CM-01–06 · [PASS](../qa/uat/suites/req0328-call-monitor/runs/2026-12-27-docker/report.md) |
 | 架构对齐 | AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AUTH-11 |
 | 架构对齐说明 | 沿用管理读鉴权，复用审计分类与时间桶，失败显式返回，隔离并发读取，不改变写入和发布协议。 |
-| 授权边界 | 2026-12-27 已批准专项，独立终审通过后仅实施本合同内的修复和隔离测试。 |
+| 授权边界 | 2026-12-27 已批准专项，独立终审通过，仅实施本合同内的修复和隔离测试。 |
 | 独立终审 | [S2 通过与专项授权](../reviews/2026-12-27-req0328-s2.md) |
 | 更新 | 2026-12-27 |
 
