@@ -2,6 +2,8 @@
  * P1-47 W1: off-thread inferred-turn write_slice + PASSIVE checkpoint.
  * Keeps better-sqlite3 sync I/O off the Fastify event loop so livez can answer.
  */
+import { auditProjectionSql } from "./audit-projection-sql.js";
+import { AuditTestFaultError } from "./audit-test-faults.js";
 import { Worker } from "node:worker_threads";
 import { fileURLToPath } from "node:url";
 
@@ -27,6 +29,7 @@ export type RebuildTurnWrite = {
 
 export type WriteSliceOffThreadResult = {
   written: number;
+  accessLogId?: number;
   writeMs: number;
   checkpointMs: number;
   busy: number;
@@ -53,7 +56,7 @@ function workerFile(): string {
 
 function ensureWriter(): Writer {
   if (active) return active;
-  const worker = new Worker(workerFile());
+  const worker = new Worker(workerFile(), { workerData: auditProjectionSql });
   const pending = new Map<number, Pending>();
   const writer = { worker, pending };
   active = writer;
@@ -70,6 +73,8 @@ function ensureWriter(): Writer {
     id?: number;
     ok?: boolean;
     error?: string;
+    code?: string;
+    accessLogId?: number;
     written?: number;
     writeMs?: number;
     checkpointMs?: number;
@@ -81,12 +86,18 @@ function ensureWriter(): Writer {
     const entry = pending.get(msg.id);
     if (!entry) return;
     pending.delete(msg.id);
+    if (!pending.size) worker.unref();
     if (!msg.ok) {
-      entry.reject(new Error(msg.error ?? "rebuild write worker failed"));
+      const error = msg.code === "audit_tx_abort_failure"
+        ? new AuditTestFaultError("audit_tx_abort_failure")
+        : new Error(msg.error ?? "rebuild write worker failed");
+      if (msg.code) Object.assign(error, { code: msg.code });
+      entry.reject(error);
       return;
     }
     entry.resolve({
       written: msg.written ?? 0,
+      accessLogId: msg.accessLogId,
       writeMs: msg.writeMs ?? 0,
       checkpointMs: msg.checkpointMs ?? 0,
       busy: msg.busy ?? 0,
@@ -108,14 +119,33 @@ function postWorkerJob(
   nextId += 1;
   return new Promise((resolve, reject) => {
     const { worker, pending } = ensureWriter();
+    worker.ref();
     pending.set(id, { resolve, reject });
     try {
       worker.postMessage({ id, ...payload });
     } catch (error) {
       pending.delete(id);
+      if (!pending.size) worker.unref();
       reject(error instanceof Error ? error : new Error(String(error)));
     }
   });
+}
+
+/** Serialize projection with inferred-turn rebuild writes on the same WAL. */
+export async function runAuditProjectionOffThread(
+  dbPath: string,
+  projection: {
+    row: Record<string, unknown>;
+    spans: readonly object[];
+    inquiryTurnId: string | null;
+    abortBeforeCommit: boolean;
+  }
+): Promise<number> {
+  const { accessLogId } = await postWorkerJob({ type: "access_log", dbPath, projection });
+  if (!Number.isSafeInteger(accessLogId) || !accessLogId || accessLogId < 1) {
+    throw new Error("audit projection did not return a committed row");
+  }
+  return accessLogId;
 }
 
 /** Delete a chunk of inferred turns off the request event loop. */

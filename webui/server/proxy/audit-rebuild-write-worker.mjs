@@ -2,11 +2,12 @@
  * P1-47 W1: run inferred-turn write_slice + wal_checkpoint(PASSIVE) off the
  * Fastify request event loop. Opens a dedicated better-sqlite3 connection.
  */
-import { parentPort } from "node:worker_threads";
+import { parentPort, workerData } from "node:worker_threads";
 import Database from "better-sqlite3";
 
 /** @type {import("better-sqlite3").Database | null} */
 let db = null;
+let projectAccess = null;
 /** @type {string | null} */
 let openPath = null;
 /** @type {import("better-sqlite3").Statement | null} */
@@ -27,7 +28,9 @@ function openDb(dbPath) {
       /* ignore */
     }
   }
-  db = new Database(dbPath);
+  db = new Database(dbPath, { fileMustExist: true });
+  projectAccess = null;
+  db.pragma("foreign_keys = ON");
   db.pragma("journal_mode = WAL");
   db.pragma("busy_timeout = 5000");
   db.pragma("wal_autocheckpoint = 25");
@@ -43,6 +46,31 @@ function openDb(dbPath) {
   deleteLinks = db.prepare(`DELETE FROM inferred_turn_access_logs WHERE inferred_turn_id = ?`);
   deleteTurn = db.prepare(`DELETE FROM inferred_turns WHERE inferred_turn_id = ?`);
   openPath = dbPath;
+}
+
+// Row, trace spans and inquiry classification are one transaction (P1-36 D4,
+// REQ-0218 D15). No acknowledgement is sent until COMMIT succeeds.
+function prepareProjection(database) {
+  const insert = database.prepare(workerData.insert);
+  const existing = database.prepare("SELECT id FROM access_log WHERE operation_id = ?");
+  const span = database.prepare(workerData.span);
+  const inquiry = database.prepare(workerData.inquiry);
+  return database.transaction(({ row, spans, inquiryTurnId, abortBeforeCommit }) => {
+    const result = insert.run(row);
+    if (result.changes === 0) {
+      // A replay may have raced the owner-side lookup. Do not duplicate spans.
+      const previous = existing.get(row.operationId);
+      if (!previous) throw new Error("missing audit row on replay");
+      return Number(previous.id);
+    }
+    const accessLogId = Number(result.lastInsertRowid);
+    for (const item of spans) span.run({ ...item, accessLogId });
+    if (inquiryTurnId) inquiry.run({ accessClass: row.callAccessClass, turnId: inquiryTurnId });
+    if (abortBeforeCommit) {
+      throw Object.assign(new Error("audit_tx_abort_failure"), { code: "audit_tx_abort_failure" });
+    }
+    return accessLogId;
+  });
 }
 
 function bumpMembership(target) {
@@ -66,6 +94,7 @@ function closeDb() {
     /* ignore */
   }
   db = null;
+  projectAccess = null;
   openPath = null;
   insertTurn = null;
   insertLink = null;
@@ -76,6 +105,13 @@ function closeDb() {
 parentPort.on("message", (msg) => {
   const id = msg?.id;
   try {
+    if (msg?.type === "access_log") {
+      openDb(msg.dbPath);
+      projectAccess ??= prepareProjection(db);
+      const accessLogId = projectAccess.immediate(msg.projection);
+      parentPort.postMessage({ id, ok: true, accessLogId });
+      return;
+    }
     if (msg?.type === "delete_window") {
       openDb(msg.dbPath);
       const turnIds = Array.isArray(msg.turnIds) ? msg.turnIds : [];
@@ -161,6 +197,7 @@ parentPort.on("message", (msg) => {
     parentPort.postMessage({
       id,
       ok: false,
+      code: error?.code,
       error: error instanceof Error ? error.stack ?? error.message : String(error)
     });
   }
