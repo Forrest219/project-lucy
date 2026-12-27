@@ -102,7 +102,7 @@ export function verifyActiveJoin(payload, truth, sorted) {
   return !sorted || rows.every((row, n) => !n || Number(row[i]) <= Number(rows[n - 1][i]));
 }
 
-async function attempt(fetcher, token, used, args, groups, truthActive) {
+async function attempt(fetcher, token, used, args, groups, truthActive, recover) {
   let session;
   async function rpc(method, params) {
     const id = method === "notifications/initialized" ? undefined : randomUUID();
@@ -142,7 +142,20 @@ async function attempt(fetcher, token, used, args, groups, truthActive) {
   const result = await rpc("tools/call", { name: "data_query_run", arguments: args });
   if (result.isError) {
     const code = result.data?.reason;
-    return { ok: false, reason: publicReasons.has(code) ? code : "unknown", correct: false };
+    const failure = { ok: false, reason: publicReasons.has(code) ? code : "unknown", correct: false };
+    if (recover && args === original) {
+      const info = result.data;
+      failure.guided = code === "invalid_arguments" && info.detail_reason === "unqualified_segment" &&
+        info.retryable === false && info.recovery?.action === "fix_input" &&
+        info.recovery?.executionStatus === "not_executed" &&
+        info.feedback?.category === "input" && String(result.content?.[0]?.text).includes("source.segment") &&
+        !/superstore_|active_rows|lucy_query|lucy_read_source/.test(JSON.stringify(result));
+      // Same session, same projections and filter. Change only the segment qualifier.
+      const retry = await rpc("tools/call", { name: "data_query_run", arguments: arms.segmentsOnly });
+      failure.recovered = !retry.isError && verifyActiveJoin(
+        retry.structuredContent ?? JSON.parse(retry.content[0].text), truthActive, true);
+    }
+    return failure;
   }
   const payload = result.structuredContent ?? JSON.parse(result.content[0].text);
   const outcome = { ok: true, reason: null, correct: correct(payload, groups, !!args.order_by) };
@@ -150,7 +163,7 @@ async function attempt(fetcher, token, used, args, groups, truthActive) {
   return outcome;
 }
 
-export async function diagnose({ candidate, file, fetcher = fetch, checkActive = false }) {
+export async function diagnose({ candidate, file, fetcher = fetch, checkActive = false, recover = false }) {
   const report = { completed: false, templateCorrect: false, cases: {} };
   try {
     const health = await fetcher("http://127.0.0.1:55217/api/health", options());
@@ -163,14 +176,14 @@ export async function diagnose({ candidate, file, fetcher = fetch, checkActive =
     check(typeof token === "string" && token.trim());
     const groups = await truth();
     let truthActive;
-    if (checkActive) {
+    if (checkActive || recover) {
       const { owner, activeQuery } = await import("./mip-agent-active-segment.mjs");
       const { data, seedSha256 } = owner();
       truthActive = { activeQuery, data };
       report.activeSeedSha256 = seedSha256;
     }
     const used = new Set();
-    for (const [key, args] of Object.entries(arms)) report.cases[key] = await attempt(fetcher, token.trim(), used, args, groups, truthActive);
+    for (const [key, args] of Object.entries(arms)) report.cases[key] = await attempt(fetcher, token.trim(), used, args, groups, truthActive, recover);
     report.completed = true;
     report.templateCorrect = report.cases.template.correct;
   } catch {
@@ -180,7 +193,8 @@ export async function diagnose({ candidate, file, fetcher = fetch, checkActive =
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const result = await diagnose({ candidate: process.env.UAT_EXPECTED_CANDIDATE, file: process.env.UAT_COMPAT_TOKEN_FILE, checkActive: process.argv.includes("--active") });
+  const result = await diagnose({ candidate: process.env.UAT_EXPECTED_CANDIDATE, file: process.env.UAT_COMPAT_TOKEN_FILE, checkActive: process.argv.includes("--active"), recover: process.argv.includes("--recover") });
   console.log(JSON.stringify(result));
-  if (!result.completed || !result.templateCorrect) process.exitCode = 1;
+  if (!result.completed || !result.templateCorrect || (process.argv.includes("--recover") &&
+    (!result.cases.unqualified.guided || !result.cases.unqualified.recovered))) process.exitCode = 1;
 }

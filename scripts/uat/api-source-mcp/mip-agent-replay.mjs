@@ -44,6 +44,14 @@ function response(block) {
     return JSON.parse(raw);
   } catch { return null; }
 }
+// Classify the argument shape only. Do not retain query parameters.
+export function segmentShape(input) {
+  const values = input?.segments;
+  if (values === undefined || (Array.isArray(values) && !values.length)) return "none";
+  if (!Array.isArray(values) || values.some(v => typeof v !== "string" || !v.trim())) return "other";
+  if (values.some(v => !v.includes("."))) return "bare";
+  return values.every(v => v.split(".").every(part => part.trim())) ? "qualified" : "other";
+}
 export function unpack(source, testCase, model, start, end, calls) {
   const events=source.trim().split(/\r?\n/).map(s=>JSON.parse(s))
     .filter(e=>e.type==="user"||e.type==="assistant");
@@ -58,7 +66,7 @@ export function unpack(source, testCase, model, start, end, calls) {
     const m=e.message;
     if(e.type==="user"&&typeof m.content==="string"){
       check(testCase.turns[turns.length]?.text===m.content,"question_mismatch");
-      t={answer:"",payloads:[],attempted:0,errors:0,queryFeedback:{},toolErrors:0,rejectedPlaceholders:0};
+      t={answer:"",segmentAttempts:[],payloads:[],attempted:0,errors:0,queryFeedback:{},toolErrors:0,rejectedPlaceholders:0};
       turns.push(t);
       continue;
     }
@@ -75,7 +83,7 @@ export function unpack(source, testCase, model, start, end, calls) {
         const catalog=b.name==="mcp__lucy__data_catalog_list";
         if(catalog)discovery.catalogCalls++;
         if(b.name==="mcp__lucy__data_schema_get"||b.name==="mcp__lucy__lucy_read_source")discovery.schemaCalls++;
-        requests.set(b.id,{turn:t,placeholder,catalog,query:b.name==="mcp__lucy__data_query_run"});
+        requests.set(b.id,{turn:t,shape:segmentShape(b.input),placeholder,catalog,query:b.name==="mcp__lucy__data_query_run"});
       }
       if(b.type==="tool_result"){
         const req=requests.get(b.tool_use_id);
@@ -95,6 +103,7 @@ export function unpack(source, testCase, model, start, end, calls) {
         }
         if(req.query){
           t.attempted++;
+          t.segmentAttempts.push({shape:req.shape,failed:!!b.is_error});
           if(b.is_error){
             t.errors++;
             const key=feedbackMarker(b.content);
