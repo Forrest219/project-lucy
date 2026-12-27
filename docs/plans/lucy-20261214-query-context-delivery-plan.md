@@ -5,10 +5,10 @@
 | 文档类型 / 版本 | 实施 Plan / v1.0 |
 | 日期 / 功能编号 | 2026-12-14 / P1-93／REQ-030-114 |
 | 目标版本 | v0.44.0 · 不入核心分母 |
-| 阶段 | S4.1 |
-| 状态 | S4.1｜配对 Spec v1.0，运行代码与单测已合入 `main`（PR #160 `c4cca01f`）；UAT：NOT RUN；≠ 可上线。 |
+| 阶段 | S4.2 |
+| 状态 | S4.2｜配对 Spec v1.0，运行代码与单测已合入 `main`（PR #160 `c4cca01f`）；UAT：FAIL（部分执行，不可判 PASS；2026-12-25 隔离 Docker `lean` 候选 `main@2a8feae9`，见跑次）；不得 S5；≠ 可上线。 |
 | 终审 | 2026-12-14 · [Codex CLI 终审记录](../reviews/2026-12-14-req030-113-114-spec-final-review.md) |
-| 授权边界 | 运行代码与单测已随 PR #160（`c4cca01f`）合入 `main`；UAT NOT RUN；≠ 可上线。 |
+| 授权边界 | 运行代码与单测已随 PR #160（`c4cca01f`）合入 `main`；UAT：FAIL（部分执行，见跑次）；≠ 可上线。 |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AUTH-04 · AUTH-05 |
 | 环境与复用 | Docker lean，优先复用已有卷，仅自建小批量隔离夹具。 |
 | 验收 | [Spec](../specs/lucy-20261214-query-context-delivery-spec.md) SC-01–08 · [UAT-SUITE-QUERY-CONTEXT-DELIVERY](../qa/uat/suites/query-context-delivery/suite.md) |

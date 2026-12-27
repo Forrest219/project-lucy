@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 需求 | P1-92／REQ-030-113 · [Spec](../../../../specs/lucy-20261214-query-argument-normalization-spec.md) · [Plan](../../../../plans/lucy-20261214-query-argument-normalization-plan.md) |
-| 当前判定 | **NOT RUN** · v1.0，用例已定稿，未执行 |
+| 当前判定 | **FAIL（部分执行）** · v1.0，2026-12-25 隔离 Docker `lean` 部分跑次（候选 `main@2a8feae9`）：协议面 PASS，QAN-07 原生宿主 FAIL，多项未执行；见 [跑次](runs/2026-12-25-isolated-lean-qan/report.md)；不得 S5 |
 | 必做面 | MCP · strict · Docker lean · [夹具](fixtures.md) · [用例](cases.md) · [跑次槽](runs/README.md) |
 | 性能 | `mip local` · 仅规范查询参数，QAN-08 保留显式、推断、拒绝与重放的耗时和调用对照。 |
 

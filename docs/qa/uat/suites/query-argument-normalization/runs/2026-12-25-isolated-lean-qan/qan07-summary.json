@@ -1,0 +1,85 @@
+{
+  "07a_valid": {
+    "file": "/tmp/qan07a-kimi.jsonl",
+    "answer": "北辰区 2026 年 11 月 9 日至 15 日（含首尾）共有 **2 笔**有效订单。\n\n有效订单口径为：`status = '已签收'` 且 `delivery = '配送'`（自提不计入），按订单 ID 去重统计。",
+    "queryRunCount": 1,
+    "knowledgeReadCallCount": 4,
+    "knowledgeReadCalls": [
+      "mcp__lucy__skill_search",
+      "mcp__lucy__wiki_search",
+      "mcp__lucy__wiki_search",
+      "mcp__lucy__wiki_get"
+    ],
+    "sessionId": "session_ecae4c4b-3efd-4074-bc1b-c8cc2388d83c"
+  },
+  "07a_ordinary": {
+    "file": "inbox/uat-qan-2026-12-25/kimi/07a_ordinary.jsonl",
+    "answer": "北辰区 2026 年 11 月 9 日至 15 日（含首尾两天）共有 **7 笔订单**（含全部状态）。\n\n其中按北辰区履约口径计算的**有效订单**（已签收且配送）为 **2 笔**。",
+    "queryRunCount": 3,
+    "knowledgeReadCallCount": 4,
+    "knowledgeReadCalls": [
+      "mcp__lucy__skill_search",
+      "mcp__lucy__skill_search",
+      "mcp__lucy__wiki_search",
+      "mcp__lucy__wiki_get"
+    ],
+    "sessionId": "session_27bd5ed0-2600-4241-b13e-00b1dec7ea68"
+  },
+  "07b_ambiguous": {
+    "file": "/tmp/qan07b1-kimi.jsonl",
+    "answer": "北辰区 2026 年 11 月 9 日至 15 日（含首尾日期）共有 **2 笔**有效订单。\n\n- 统计口径：`status = '已签收'` 且 `delivery = '配送'`（自提不计入）。\n- 数据来源：全区汇总表 `uat_qan_a_ea68a08d`（其中 11 月 9 日、11 月 10 日各 1 笔）。",
+    "queryRunCount": 6,
+    "knowledgeReadCallCount": 9,
+    "knowledgeReadCalls": [
+      "mcp__lucy__skill_search",
+      "mcp__lucy__wiki_search",
+      "mcp__lucy__skill_search",
+      "mcp__lucy__wiki_search",
+      "mcp__lucy__wiki_get",
+      "mcp__lucy__wiki_search",
+      "mcp__lucy__wiki_search",
+      "mcp__lucy__skill_search",
+      "mcp__lucy__skill_search"
+    ],
+    "sessionId": "session_c3516a06-4cce-4af6-ae26-4af125e66759"
+  },
+  "07c_both": {
+    "file": "inbox/uat-qan-2026-12-25/kimi/07c_both.jsonl",
+    "answer": "2026 年 11 月 9 日至 15 日（含首尾日期），北辰区的有效订单笔数为：\n\n- **全区汇总：2 笔**（数据表 `uat_qan_a_ea68a08d`，使用已定义的有效订单度量 `effective_order_count`）\n- **门店样本：1 笔**（数据表 `uat_qan_b_ea68a08d`，按相同口径筛选后统计订单数）\n\n**口径说明**：根据知识库《有效订单口径（北辰区履约）》，有效订单指同时满足 `status = '已签收'` 且 `delivery = '配送'` 的订单（自提不计入）。两个结果均已限定 `region = '北辰区'` 并按 `order_id` 去重，分别来自全区汇总表和门店样本表，两者覆盖范围不同，门店样本笔数小于全区汇总属正常情况。",
+    "queryRunCount": 6,
+    "knowledgeReadCallCount": 7,
+    "knowledgeReadCalls": [
+      "mcp__lucy__skill_search",
+      "mcp__lucy__wiki_search",
+      "mcp__lucy__skill_search",
+      "mcp__lucy__wiki_search",
+      "mcp__lucy__wiki_get",
+      "mcp__lucy__wiki_search",
+      "mcp__lucy__wiki_search"
+    ],
+    "sessionId": "session_c0abf852-4c35-4c68-9579-bd75b06ff49a"
+  },
+  "07e_initial": {
+    "file": "inbox/uat-qan-2026-12-25/kimi/07e_initial.jsonl",
+    "answer": "北辰区 2026 年 11 月 9 日至 15 日（含首尾两天）共有 **2 笔有效订单**。\n\n- 统计口径：按数据源定义的“有效订单”度量，即**已签收且配送**（自提不计入）。\n- 订单明细：11 月 9 日的 `o-1` 和 11 月 10 日的 `o-2`。\n- 补充：该区间北辰区全部订单共 7 笔，其余 5 笔因自提或待处理状态不计入有效订单。",
+    "queryRunCount": 8,
+    "knowledgeReadCallCount": 14,
+    "knowledgeReadCalls": [
+      "mcp__lucy__skill_search",
+      "mcp__lucy__wiki_search",
+      "mcp__lucy__wiki_search",
+      "mcp__lucy__wiki_search",
+      "mcp__lucy__wiki_search",
+      "mcp__lucy__wiki_search",
+      "mcp__lucy__wiki_search",
+      "mcp__lucy__wiki_search",
+      "mcp__lucy__wiki_search",
+      "mcp__lucy__wiki_search",
+      "mcp__lucy__wiki_search",
+      "mcp__lucy__skill_search",
+      "mcp__lucy__wiki_search",
+      "mcp__lucy__wiki_search"
+    ],
+    "sessionId": "session_54f22ed9-f5e6-43b4-8ee7-aa873822c891"
+  }
+}
