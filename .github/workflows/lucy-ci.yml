@@ -682,6 +682,7 @@ jobs:
         if: env.ACTIVE == 'true'
         run: |
           npm run gate:event-loop
+          node --test scripts/audit/req0330-blocking.test.mjs
           node --test scripts/uat/__tests__/req0330-workbench.test.mjs
           webui/node_modules/.bin/tsx scripts/uat/req0330-workbench.mjs
           test -s inbox/req0330-workbench.json

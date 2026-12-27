@@ -183,9 +183,12 @@ describe("REQ-0330 read admission", () => {
     }, new AbortController().signal).catch(e => e);
     await vi.advanceTimersByTimeAsync(55_000);
     expect(await read).toMatchObject({ statusCode: 504 });
+    const next = () => runPublishDiff(async () => "next", new AbortController().signal);
+    await expect(next()).rejects.toMatchObject({ statusCode: 429 });
     resume();
     await vi.advanceTimersByTimeAsync(1);
     expect(launch).not.toHaveBeenCalled();
+    await expect(next()).resolves.toBe("next");
     expect(vi.getTimerCount()).toBe(0);
   });
 
