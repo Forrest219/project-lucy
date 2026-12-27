@@ -2,6 +2,7 @@
 // replacement shadows the old file so removing a reference in the same plan works.
 import { lstat, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
+import { connectionIdsEquivalent } from "../../src/lib/builtinIds.js";
 import { resolveContentPaths } from "../paths.js";
 import { physicalTableBareName, normalizeSourceRef as fold } from "../source-name-registry.js";
 import { parseAccessYamlDocument } from "../yaml-parse-async.js";
@@ -219,15 +220,25 @@ export function referencesFor(index: DependencyIndex, logical: TableScope): Expo
     if (template) predicates(object(object(index.access.row_policy_templates)[template]).predicates,
       "row_policy_templates." + template + ".predicates");
   }
-  function applies(s: Doc) {
-    if (fold(text(s.connection)) !== fold(connectionId) || (s.schema && fold(text(s.schema)) !== fold(schema))) return false;
-    return array(s.names).some(n => names.has(fold(text(n)))) ||
-      (typeof s.prefix === "string" && [...names].some(n => n.startsWith(fold(text(s.prefix)))));
+  // The ACL source map stores the complete table identifier (including schema).
+  // Role selectors can omit connection within allow.connections. Agent
+  // constraints still require an explicit connection on each source.
+  const selectorNames = new Set([fold(sourceName), fold(text(target?.content.table) || sourceName)]);
+  const matchesConnection = (value: unknown) => connectionIdsEquivalent(fold(text(value)), fold(connectionId));
+  function applies(s: Doc, declared = false) {
+    if (s.connection ? !matchesConnection(s.connection) : !declared) return false;
+    if (s.schema && fold(text(s.schema)) !== fold(schema)) return false;
+    if (s.prefix) return fold(sourceName).startsWith(fold(text(s.prefix)));
+    return array(s.names).some(n => selectorNames.has(fold(text(n))));
   }
   function selectors(value: unknown, name: string, location: string) {
-    array(object(value).tableSelectors).forEach((v, i) => {
+    const allow = object(value);
+    const connections = array(allow.connections);
+    const declared = connections.some(matchesConnection);
+    if (connections.length && !declared) return;
+    array(allow.tableSelectors).forEach((v, i) => {
       const s = object(v);
-      if (applies(s)) policy(s.row_policy, name, location + ".tableSelectors[" + i + "].row_policy");
+      if (applies(s, declared)) policy(s.row_policy, name, location + ".tableSelectors[" + i + "].row_policy");
     });
   }
   for (const [name, role] of Object.entries(object(index.access.roles))) {

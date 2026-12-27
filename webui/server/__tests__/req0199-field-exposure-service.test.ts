@@ -175,6 +175,45 @@ caliber: {filterFields: [orders.brand]}
     await setFieldExposureDraft(ctx(), { targets: [patch] });
   });
 
+  it("matches scoped selectors without connection on logical and qualified physical names within the declared role", async () => {
+    await put(manifest, inventory.replace("  orders:", "  purchase:"));
+    await put("webui/config/access.yaml", `roles:
+  regional:
+    permission_model_version: 2
+    allow:
+      connections: [DEMO]
+      tableSelectors:
+        - {schema: SALES, names: [purchase], row_access: scoped, row_policy: {predicates: [{field: region, op: eq, value: A}]}}
+        - {schema: sales, names: [sales.ORDERS], row_access: scoped, row_policy: {predicates: [{field: city, op: eq, value: B}]}}
+        - {schema: hr, names: [purchase], row_access: scoped, row_policy: {predicates: [{field: Empty, op: eq, value: C}]}}
+        - {connection: other, schema: sales, names: [purchase], row_access: scoped, row_policy: {predicates: [{field: tech, op: eq, value: D}]}}
+  elsewhere:
+    permission_model_version: 2
+    allow:
+      connections: [other]
+      tableSelectors:
+        - {schema: sales, names: [purchase], row_access: scoped, row_policy: {predicates: [{field: brand, op: eq, value: E}]}}
+users:
+  - id: limited
+    constraints:
+      sources:
+        - {connection: demo, schema: sales, names: [sales.orders], predicates: [{field: org, op: eq, value: F}]}
+`);
+    const current = await getFieldExposure(ctx(), orders);
+    expect(current.references.map(r => r.column).sort()).toEqual(["city", "org", "region"]);
+    for (const dryRun of [true, false]) {
+      await expect(setFieldExposureDraft(ctx(), { dryRun, targets: [{ ...patch, exclude: ["region", "city"] }] }))
+        .rejects.toMatchObject({ code: "FIELD_EXPOSURE_REFERENCED", conflicts: expect.arrayContaining([
+          expect.objectContaining({ column: "region", location: "roles.regional.allow.tableSelectors[0].row_policy.predicates[0].field" }),
+          expect.objectContaining({ column: "city", location: "roles.regional.allow.tableSelectors[1].row_policy.predicates[0].field" })
+        ]) });
+    }
+    const source = { ...orders, sourceName: "purchase" };
+    const candidate = { ...source, targetPath: "exposure/demo/purchase.yaml", kind: "fieldExposure", content: buildTestLedgerText(source, ["city"]) };
+    expect(await uploadExposureViolations(root, [candidate])).toContainEqual(expect.objectContaining({ checkId: "exposure.row_policy.regional.purchase.city" }));
+    await setFieldExposureDraft(ctx(), { targets: [{ ...patch, exclude: ["Empty", "tech", "brand"] }] });
+  });
+
   it("rechecks scope under lock, refuses invalid columns and symlinked roots", async () => {
     authorize.mockImplementationOnce(async () => {}).mockImplementationOnce(async () => {
       expect(isInsidePublishCoordinator(root)).toBe(true);
@@ -235,9 +274,11 @@ describe("REQ-0199 publication — public workbench boundaries", () => {
       const access = "webui/config/access.yaml";
       await put(access, `roles:
   regional:
+    permission_model_version: 2
     allow:
+      connections: [demo]
       tableSelectors:
-        - {connection: demo, schema: sales, names: [orders], row_policy: {predicates: [{field: Empty}]}}
+        - {schema: sales, names: [orders], row_access: scoped, row_policy: {predicates: [{field: Empty, op: eq, value: A}]}}
 users: []
 `);
       const rejected = await validate().expect(200);
