@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -18,6 +18,16 @@ import {
   readLucyVolumeFromResolvedCompose,
   resolveComposeProjectName
 } from "./upgrade-lucy-lib.mjs";
+import {
+  CONTAINER_PROBE_SCRIPT,
+  evaluateInstall,
+  normalizeBindSource,
+  parseVersionFileText,
+  pathsOverlap,
+  runInstallVerifyCli,
+  validateBuildInfoObject
+} from "./lucy-install-verify.mjs";
+import { createBuildReceipt } from "../release/lucy-build-receipt.mjs";
 
 const repoRoot = path.resolve(new URL("../..", import.meta.url).pathname);
 
@@ -395,4 +405,486 @@ test("P1-78 PRE runs before image mutation and POST uses the same volume after p
   assert.match(source, /--instance-id "\$\{instance\}" --candidate-fingerprint "\$\{image\}"/);
   assert.throws(() => execFileSync("bash", [script, "--fresh", "--mcp-perf"], { stdio: "pipe" }),
     (error) => error.status === 2 && String(error.stderr).includes("requires a healthy preserved instance"));
+});
+
+const INSTALL_SHA = "a".repeat(40);
+const INSTALL_OTHER_SHA = "b".repeat(40);
+const INSTALL_IMAGE_ID = `sha256:${"c".repeat(64)}`;
+
+function installFixture(opts = {}) {
+  const productVersion = opts.productVersion ?? "0.45.0";
+  const releaseChannel = opts.releaseChannel ?? "preview";
+  const gitSha = opts.gitSha ?? INSTALL_SHA;
+  const gitDirty = opts.gitDirty ?? false;
+  const revision = gitDirty ? `${gitSha}-dirty` : gitSha;
+  const displayVersion = releaseChannel === "preview" ? `${productVersion} Preview` : productVersion;
+  const imageId = opts.imageId ?? INSTALL_IMAGE_ID;
+  const source = { productVersion, releaseChannel, gitSha, gitDirty };
+  const receipt = opts.receipt === undefined
+    ? createBuildReceipt({
+      entry: "test",
+      identityFormat: "schema1",
+      source,
+      platform: "linux/amd64",
+      imageId,
+      recordedAt: "2026-12-27T00:00:00.000Z"
+    })
+    : opts.receipt;
+  const rootDir = (mode) => ({ exists: true, type: "dir", uid: 0, gid: 0, mode, symlink: false });
+  const dirEntry = rootDir(0o555);
+  const fileEntry = (content, mode = 0o444, extra = {}) => ({
+    exists: true, type: "file", uid: 0, gid: 0, mode, symlink: false, content, ...extra
+  });
+  const info = { schemaVersion: 1, productVersion, releaseChannel, gitSha, gitDirty };
+  const responseData = {
+    productVersion,
+    lucyVersion: productVersion,
+    gitSha,
+    gitDirty,
+    bundledKtxVersion: "0.16.0",
+    releaseChannel,
+    candidateVersion: null,
+    displayVersion
+  };
+  const observed = {
+    image: { id: imageId, platform: "linux/amd64", schemaLabel: "1", user: "10001:10001" },
+    container: {
+      id: "cid-1",
+      imageId,
+      running: true,
+      health: "healthy",
+      user: "10001:10001",
+      env: [],
+      mounts: [{ type: "volume", name: "proj_lucy-demo-data", source: "", destination: "/data/lucy" }]
+    },
+    probe: {
+      ancestors: {
+        "/usr": rootDir(0o755),
+        "/usr/share": rootDir(0o755),
+        "/usr/share/lucy": rootDir(0o555),
+        "/usr/share/lucy/build": dirEntry
+      },
+      identityDir: dirEntry,
+      files: {
+        VERSION: fileEntry(`${productVersion}\n`),
+        BUILD_REVISION: fileEntry(`${revision}\n`),
+        "BUILD_INFO.json": fileEntry(`${JSON.stringify(info, null, 2)}\n`)
+      },
+      compat: {
+        VERSION: fileEntry(`${productVersion}\n`, 0o644, { uid: 10001, gid: 10001 }),
+        BUILD_REVISION: fileEntry(`${revision}\n`, 0o644, { uid: 10001, gid: 10001 })
+      }
+    },
+    version: { status: 200, body: { ok: true, data: JSON.parse(JSON.stringify(responseData)) } },
+    health: { status: 200, body: { ok: true, data: JSON.parse(JSON.stringify(responseData)) } }
+  };
+  const expected = {
+    format: "schema1",
+    productVersion,
+    releaseChannel,
+    gitSha,
+    gitDirty,
+    dataMount: { type: "volume", name: "proj_lucy-demo-data" }
+  };
+  return { expected, receipt, observed };
+}
+
+function cloneFixture(fixture) {
+  return JSON.parse(JSON.stringify(fixture));
+}
+
+function hasCode(result, code) {
+  return result.errors.some((error) => error.code === code);
+}
+
+function assertInstallError(fixture, code) {
+  const result = evaluateInstall(fixture);
+  assert.equal(result.ok, false, `expected ${code}`);
+  assert.ok(hasCode(result, code), `missing ${code}; got ${result.errors.map((error) => error.code).join(", ")}`);
+  return result;
+}
+
+test("install verify accepts a consistent preview schema1 installation and unknown channel", () => {
+  const preview = evaluateInstall(installFixture());
+  assert.equal(preview.ok, true, JSON.stringify(preview.errors));
+  assert.equal(preview.format, "schema1");
+  assert.equal(preview.summary.imageId, INSTALL_IMAGE_ID);
+  assert.equal(preview.summary.containerId, "cid-1");
+
+  const unknown = evaluateInstall(installFixture({ releaseChannel: "unknown" }));
+  assert.equal(unknown.ok, true, JSON.stringify(unknown.errors));
+
+  const dirty = evaluateInstall(installFixture({ gitDirty: true }));
+  assert.equal(dirty.ok, true, JSON.stringify(dirty.errors));
+});
+
+test("install verify rejects missing or damaged identity files, copies and labels", () => {
+  for (const [mutate, code] of [
+    [(f) => { delete f.observed.image.schemaLabel; }, "image_schema_label_invalid"],
+    [(f) => { f.observed.probe.identityDir = { exists: false }; }, "identity_dir_missing"],
+    [(f) => { delete f.observed.probe.files.VERSION; }, "identity_file_missing"],
+    [(f) => { f.observed.probe.files.VERSION.content = "v0.45.0\n"; }, "identity_version_invalid"],
+    [(f) => { f.observed.probe.files.VERSION.content = "0.44.2\n"; }, "identity_version_mismatch"],
+    [(f) => { f.observed.probe.files.BUILD_REVISION.content = "not-a-sha\n"; }, "identity_revision_invalid"],
+    [(f) => { f.observed.probe.files.BUILD_REVISION.content = `${INSTALL_OTHER_SHA}\n`; }, "identity_revision_mismatch"],
+    [(f) => { f.observed.probe.files["BUILD_INFO.json"].content = "{not-json"; }, "identity_info_invalid"],
+    [(f) => {
+      const info = JSON.parse(f.observed.probe.files["BUILD_INFO.json"].content);
+      info.schemaVersion = 2;
+      f.observed.probe.files["BUILD_INFO.json"].content = JSON.stringify(info);
+    }, "identity_info_invalid"],
+    [(f) => {
+      const info = JSON.parse(f.observed.probe.files["BUILD_INFO.json"].content);
+      info.extra = true;
+      f.observed.probe.files["BUILD_INFO.json"].content = JSON.stringify(info);
+    }, "identity_info_invalid"],
+    [(f) => {
+      const info = JSON.parse(f.observed.probe.files["BUILD_INFO.json"].content);
+      info.releaseChannel = "stable";
+      f.observed.probe.files["BUILD_INFO.json"].content = JSON.stringify(info);
+    }, "identity_info_invalid"],
+    [(f) => {
+      const info = JSON.parse(f.observed.probe.files["BUILD_INFO.json"].content);
+      info.gitDirty = "false";
+      f.observed.probe.files["BUILD_INFO.json"].content = JSON.stringify(info);
+    }, "identity_info_invalid"],
+    [(f) => {
+      const info = JSON.parse(f.observed.probe.files["BUILD_INFO.json"].content);
+      info.productVersion = "0.46.0";
+      f.observed.probe.files["BUILD_INFO.json"].content = JSON.stringify(info);
+    }, "identity_fields_conflict"],
+    [(f) => {
+      const info = JSON.parse(f.observed.probe.files["BUILD_INFO.json"].content);
+      info.gitSha = INSTALL_OTHER_SHA;
+      f.observed.probe.files["BUILD_INFO.json"].content = JSON.stringify(info);
+    }, "identity_fields_conflict"],
+    [(f) => {
+      const info = JSON.parse(f.observed.probe.files["BUILD_INFO.json"].content);
+      info.releaseChannel = "unknown";
+      f.observed.probe.files["BUILD_INFO.json"].content = JSON.stringify(info);
+    }, "identity_channel_mismatch"],
+    [(f) => { f.observed.probe.compat.VERSION = { exists: false }; }, "compat_version_missing"],
+    [(f) => { f.observed.probe.compat.VERSION.content = "0.44.2\n"; }, "compat_version_mismatch"],
+    [(f) => { f.observed.probe.compat.BUILD_REVISION = { exists: false }; }, "compat_revision_missing"],
+    [(f) => { f.observed.probe.compat.BUILD_REVISION.content = `${INSTALL_OTHER_SHA}\n`; }, "compat_revision_mismatch"]
+  ]) {
+    const fixture = cloneFixture(installFixture());
+    mutate(fixture);
+    assertInstallError(fixture, code);
+  }
+});
+
+test("install verify enforces root ownership and UID 10001 write protection", () => {
+  for (const [mutate, code] of [
+    [(f) => { f.observed.probe.identityDir.symlink = true; }, "identity_dir_not_regular"],
+    [(f) => { f.observed.probe.identityDir.uid = 10001; }, "identity_dir_ownership_invalid"],
+    [(f) => { f.observed.probe.identityDir.mode = 0o777; }, "identity_dir_writable"],
+    [(f) => { f.observed.probe.ancestors["/usr/share/lucy"].mode = 0o777; }, "identity_ancestor_writable"],
+    [(f) => { f.observed.probe.ancestors["/usr/share/lucy"].symlink = true; }, "identity_ancestor_invalid"],
+    [(f) => { f.observed.probe.ancestors["/usr/share"].uid = 10001; }, "identity_ancestor_ownership_invalid"],
+    [(f) => { f.observed.probe.files.VERSION.uid = 10001; }, "identity_file_ownership_invalid"],
+    [(f) => { f.observed.probe.files.VERSION.mode = 0o666; }, "identity_file_writable"],
+    [(f) => { f.observed.probe.files.VERSION.mode = 0o400; }, "identity_file_unreadable"],
+    [(f) => { f.observed.probe.files.VERSION.symlink = true; }, "identity_file_not_regular"]
+  ]) {
+    const fixture = cloneFixture(installFixture());
+    mutate(fixture);
+    assertInstallError(fixture, code);
+  }
+});
+
+test("install verify detects shadow mounts, wrong data mounts and local tag/container drift", () => {
+  for (const [mutate, code] of [
+    [(f) => { f.observed.container.mounts.push({ type: "bind", source: "/tmp/x", destination: "/usr/share/lucy/build" }); }, "identity_shadowed"],
+    [(f) => { f.observed.container.mounts.push({ type: "bind", source: "/tmp/x", destination: "/usr/share/lucy" }); }, "identity_shadowed"],
+    [(f) => { f.observed.container.mounts.push({ type: "bind", source: "/tmp/x", destination: "/app" }); }, "identity_shadowed"],
+    [(f) => { f.observed.container.mounts[0].name = "other_lucy-demo-data"; }, "data_mount_mismatch"],
+    [(f) => { f.observed.container.mounts = []; }, "data_mount_mismatch"],
+    [(f) => { f.observed.image.id = `sha256:${"d".repeat(64)}`; }, "local_tag_drift"],
+    [(f) => { f.observed.container.imageId = `sha256:${"e".repeat(64)}`; }, "container_image_mismatch"],
+    [(f) => { f.observed.container.running = false; }, "container_not_running"],
+    [(f) => { f.observed.container.health = null; }, "health_unverified"],
+    [(f) => { f.observed.container.health = "starting"; }, "container_unhealthy"],
+    [(f) => { f.observed.image.platform = "linux/arm64"; }, "image_platform_mismatch"],
+    [(f) => { f.observed.container.user = "0:0"; }, "container_user_invalid"],
+    [(f) => { f.observed.image.schemaLabel = "2"; }, "image_schema_label_invalid"]
+  ]) {
+    const fixture = cloneFixture(installFixture());
+    mutate(fixture);
+    assertInstallError(fixture, code);
+  }
+  assert.equal(pathsOverlap("/usr/share/lucy/build", "/usr/share/lucy/build/VERSION"), true);
+  assert.equal(pathsOverlap("/app", "/app/VERSION"), true);
+  assert.equal(pathsOverlap("/data/lucy", "/usr/share/lucy/build"), false);
+  assert.equal(normalizeBindSource("/host_mnt/tmp/state"), process.platform === "darwin" ? "/tmp/state" : "/host_mnt/tmp/state");
+  assert.equal(parseVersionFileText("0.45.0\n"), "0.45.0");
+  assert.equal(parseVersionFileText("0.45.0"), "0.45.0");
+  assert.equal(parseVersionFileText("0.45.0\n\n"), null);
+  assert.equal(parseVersionFileText("v0.45.0\n"), null);
+  assert.equal(validateBuildInfoObject({ schemaVersion: 1, productVersion: "0.45.0", releaseChannel: "preview", gitSha: INSTALL_SHA, gitDirty: false }).ok, true);
+});
+
+test("install verify compares receipt, dual interfaces and warns on ignored env conflicts", () => {
+  const missing = cloneFixture(installFixture());
+  missing.receipt = null;
+  assertInstallError(missing, "receipt_missing");
+
+  const mismatch = cloneFixture(installFixture());
+  mismatch.receipt = createBuildReceipt({
+    entry: "test",
+    identityFormat: "schema1",
+    source: { productVersion: "0.45.0", releaseChannel: "unknown", gitSha: INSTALL_SHA, gitDirty: false },
+    platform: "linux/amd64",
+    imageId: INSTALL_IMAGE_ID,
+    recordedAt: "2026-12-27T00:00:00.000Z"
+  });
+  assertInstallError(mismatch, "receipt_source_mismatch");
+
+  const legacyReceipt = cloneFixture(installFixture());
+  legacyReceipt.receipt = createBuildReceipt({
+    entry: "test",
+    identityFormat: "legacy",
+    source: { productVersion: "0.45.0", releaseChannel: "preview", gitSha: INSTALL_SHA, gitDirty: false },
+    platform: "linux/amd64",
+    imageId: INSTALL_IMAGE_ID,
+    recordedAt: "2026-12-27T00:00:00.000Z"
+  });
+  assertInstallError(legacyReceipt, "receipt_format_mismatch");
+
+  for (const [mutate, code] of [
+    [(f) => { f.observed.health.body.data.gitSha = INSTALL_OTHER_SHA; }, "dual_interface_mismatch"],
+    [(f) => { f.observed.version.body.data.productVersion = "0.44.2"; f.observed.version.body.data.lucyVersion = "0.44.2"; }, "version_api_product_version_mismatch"],
+    [(f) => { f.observed.version.body.data.lucyVersion = "0.44.2"; }, "version_api_product_version_invalid"],
+    [(f) => { f.observed.version.body.data.productVersion = "v0.45.0"; f.observed.version.body.data.lucyVersion = "v0.45.0"; }, "version_api_product_version_invalid"],
+    [(f) => { f.observed.version.body.data.releaseChannel = "unknown"; }, "version_api_channel_mismatch"],
+    [(f) => { f.observed.version.body.data.candidateVersion = "0.45.0-rc.1"; }, "version_api_candidate_invalid"],
+    [(f) => { f.observed.version.body.data.displayVersion = "0.45.0"; }, "version_api_display_mismatch"],
+    [(f) => { f.observed.version.body.data.gitDirty = true; }, "version_api_revision_mismatch"],
+    [(f) => { f.observed.version.body.data.gitSha = "unknown"; }, "version_api_revision_invalid"],
+    [(f) => { delete f.observed.version.body.data.bundledKtxVersion; }, "version_api_ktx_invalid"],
+    [(f) => { f.observed.version.status = 500; }, "version_api_invalid"],
+    [(f) => { f.observed.health.status = 0; }, "health_api_invalid"],
+    [(f) => { delete f.observed.version.body.data.releaseChannel; }, "dual_interface_mismatch"]
+  ]) {
+    const fixture = cloneFixture(installFixture());
+    mutate(fixture);
+    assertInstallError(fixture, code);
+  }
+
+  const envConflict = cloneFixture(installFixture());
+  envConflict.observed.container.env = [
+    "LUCY_VERSION=0.1.0",
+    "LUCY_GIT_SHA=forged",
+    "LUCY_GIT_DIRTY=1",
+    "LUCY_RELEASE_CHANNEL=unknown"
+  ];
+  const warned = evaluateInstall(envConflict);
+  assert.equal(warned.ok, true, JSON.stringify(warned.errors));
+  assert.ok(warned.warnings.some((warning) => warning.code === "env_conflict_ignored"));
+});
+
+test("install verify keeps legacy old-format images usable but rejects new-format damage", () => {
+  const legacy = {
+    expected: {
+      format: "legacy",
+      productVersion: "0.44.2",
+      releaseChannel: "unknown",
+      gitSha: "unknown",
+      gitDirty: false,
+      dataMount: { type: "volume", name: "proj_lucy-demo-data" }
+    },
+    receipt: null,
+    observed: {
+      image: { id: INSTALL_IMAGE_ID, platform: "linux/amd64", schemaLabel: null, user: "10001:10001" },
+      container: {
+        id: "cid-old",
+        imageId: INSTALL_IMAGE_ID,
+        running: true,
+        health: "healthy",
+        user: "10001:10001",
+        env: [],
+        mounts: [{ type: "volume", name: "proj_lucy-demo-data", source: "", destination: "/data/lucy" }]
+      },
+      probe: {
+        ancestors: {},
+        identityDir: { exists: false },
+        files: {},
+        compat: {
+          VERSION: { exists: true, type: "file", mode: 0o644, content: "0.44.2\n" },
+          BUILD_REVISION: { exists: true, type: "file", mode: 0o644, content: "unknown\n" }
+        }
+      },
+      version: { status: 200, body: { ok: true, data: { productVersion: "0.44.2", lucyVersion: "0.44.2", gitSha: "unknown", gitDirty: false, bundledKtxVersion: "0.16.0" } } },
+      health: { status: 200, body: { ok: true, data: { productVersion: "0.44.2", lucyVersion: "0.44.2", gitSha: "unknown", gitDirty: false, bundledKtxVersion: "0.16.0" } } }
+    }
+  };
+  const ok = evaluateInstall(legacy);
+  assert.equal(ok.ok, true, JSON.stringify(ok.errors));
+  assert.equal(ok.format, "legacy");
+
+  const withDir = cloneFixture(legacy);
+  withDir.observed.probe.identityDir = { exists: true, type: "dir" };
+  assertInstallError(withDir, "legacy_identity_dir_present");
+
+  const withLabel = cloneFixture(legacy);
+  withLabel.observed.image.schemaLabel = "1";
+  assertInstallError(withLabel, "legacy_image_has_schema_label");
+
+  const badVersion = cloneFixture(legacy);
+  badVersion.observed.probe.compat.VERSION.content = "0.45.0\n";
+  assertInstallError(badVersion, "legacy_version_mismatch");
+
+  const badRevision = cloneFixture(legacy);
+  badRevision.observed.probe.compat.BUILD_REVISION.content = "bad\n";
+  assertInstallError(badRevision, "legacy_revision_invalid");
+
+  const previewClaim = cloneFixture(legacy);
+  previewClaim.observed.health.body.data.releaseChannel = "preview";
+  assertInstallError(previewClaim, "health_api_channel_mismatch");
+
+  // A damaged new-format image is never accepted as a legacy artifact.
+  const damagedNew = cloneFixture(installFixture());
+  damagedNew.receipt = null;
+  damagedNew.expected = {
+    ...damagedNew.expected,
+    format: "legacy",
+    releaseChannel: "unknown",
+    gitSha: "unknown"
+  };
+  damagedNew.observed.health.body.data = { productVersion: "0.44.2", lucyVersion: "0.44.2", gitSha: "unknown", gitDirty: false, bundledKtxVersion: "0.16.0" };
+  damagedNew.observed.version.body.data = damagedNew.observed.health.body.data;
+  damagedNew.observed.image.schemaLabel = "1";
+  assertInstallError(damagedNew, "legacy_image_has_schema_label");
+});
+
+test("install verify CLI wires receipt, docker evidence and interface fetches", async () => {
+  const fixture = installFixture();
+  const dir = mkdtempSync(path.join(tmpdir(), "lucy-install-cli-"));
+  const receiptPath = path.join(dir, "receipt.json");
+  const outPath = path.join(dir, "verify.json");
+  writeFileSync(receiptPath, `${JSON.stringify(fixture.receipt, null, 2)}\n`);
+  const docker = (args) => {
+    if (args[0] === "image" && args[1] === "inspect") {
+      return JSON.stringify([{
+        Id: INSTALL_IMAGE_ID,
+        Os: "linux",
+        Architecture: "amd64",
+        Config: { Labels: { "io.lucy.build.schema": "1" }, User: "10001:10001" }
+      }]);
+    }
+    if (args[0] === "inspect") {
+      return JSON.stringify([{
+        Id: "cid-1",
+        Image: INSTALL_IMAGE_ID,
+        State: { Running: true, Health: { Status: "healthy" } },
+        Mounts: [{ Type: "volume", Name: "proj_lucy-demo-data", Destination: "/data/lucy" }],
+        Config: { User: "10001:10001", Env: [] }
+      }]);
+    }
+    if (args[0] === "exec") {
+      assert.ok(args.includes(CONTAINER_PROBE_SCRIPT));
+      return JSON.stringify(fixture.observed.probe);
+    }
+    throw new Error(`unexpected docker call ${args.join(" ")}`);
+  };
+  const fetchImpl = async (url) => ({
+    status: 200,
+    text: async () => JSON.stringify(url.endsWith("/api/version") ? fixture.observed.version.body : fixture.observed.health.body)
+  });
+  try {
+    const result = await runInstallVerifyCli([
+      "--image-ref", "project-lucy:test",
+      "--container", "cid-1",
+      "--data-volume", "proj_lucy-demo-data",
+      "--webui-url", "http://127.0.0.1:55176",
+      "--receipt", receiptPath,
+      "--out", outPath
+    ], { docker, fetchImpl });
+    assert.equal(result.ok, true, JSON.stringify(result.errors));
+    assert.equal(JSON.parse(readFileSync(outPath, "utf8")).ok, true);
+
+    const noReceipt = await runInstallVerifyCli([
+      "--image-ref", "project-lucy:test",
+      "--container", "cid-1",
+      "--data-volume", "proj_lucy-demo-data",
+      "--webui-url", "http://127.0.0.1:55176",
+      "--expected-format", "schema1",
+      "--product-version", "0.45.0",
+      "--release-channel", "preview",
+      "--git-sha", INSTALL_SHA,
+      "--git-dirty", "0"
+    ], { docker, fetchImpl });
+    assert.equal(noReceipt.ok, false);
+    assert.ok(hasCode(noReceipt, "receipt_missing"));
+
+    await assert.rejects(() => runInstallVerifyCli([
+      "--image-ref", "project-lucy:test",
+      "--container", "cid-1",
+      "--data-volume", "x",
+      "--data-bind", "/tmp/x",
+      "--webui-url", "http://127.0.0.1:1"
+    ], { docker, fetchImpl }), /exactly one of --data-volume or --data-bind/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("build and install entries pass schema1 identity inputs and reject raw drift", () => {
+  const repoVersion = readFileSync(path.join(repoRoot, "VERSION"), "utf8").trim();
+  const escapedVersion = repoVersion.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const dockerfile = readFileSync(path.join(repoRoot, "Dockerfile"), "utf8");
+  assert.match(dockerfile, /^ARG LUCY_RELEASE_CHANNEL=preview$/m);
+  assert.match(dockerfile, /^LABEL io\.lucy\.build\.schema=1$/m);
+  assert.match(dockerfile, /--verify-build-inputs/);
+  assert.match(dockerfile, /--write-build-identity/);
+  assert.ok(dockerfile.indexOf("node scripts/release/lucy-build-revision.mjs") < dockerfile.indexOf("LUCY_VERSION=\"${LUCY_VERSION}\" VITE_LUCY_VERSION=\"${LUCY_VERSION}\" npm run build"));
+  assert.ok(dockerfile.indexOf("chown -R lucy:lucy /app /data/lucy /home/lucy") < dockerfile.indexOf("--write-build-identity"));
+  assert.match(dockerfile, /stat -c '%u:%g:%a' \/usr\/share\/lucy\/build\)" = "0:0:555"/);
+  assert.doesNotMatch(dockerfile, /^ENV\b[^\n]*LUCY_RELEASE_CHANNEL/m);
+
+  const upgrade = readFileSync(path.join(repoRoot, "scripts/upgrade/upgrade-lucy.sh"), "utf8");
+  assert.match(upgrade, /export LUCY_RELEASE_CHANNEL="preview"/);
+  assert.match(upgrade, /--print-build-source --repo-root/);
+  assert.match(upgrade, /--exit-code-from lucy-data-init lucy-data-init/);
+  assert.ok(upgrade.includes('"$init_result" != "$EXPECTED_IMAGE 0"'));
+  assert.ok(upgrade.indexOf("run_step init-identity") < upgrade.indexOf("run_step recreate"));
+  assert.match(upgrade, /verify_source_unchanged_after_build/);
+  assert.match(upgrade, /lucy-build-receipt\.mjs/);
+  assert.match(upgrade, /lucy-install-verify\.mjs/);
+  assert.match(upgrade, /raw value 0 or 1/);
+  assert.doesNotMatch(upgrade, /git -C "\$\{ROOT\}" status --porcelain 2>\/dev\/null \|\| true/);
+  assert.doesNotMatch(upgrade, /git -C "\$\{ROOT\}" rev-parse HEAD 2>\/dev\/null \|\| true/);
+
+  const split = readFileSync(path.join(repoRoot, "scripts/demo/upgrade-demo-split.sh"), "utf8");
+  assert.match(split, /LUCY_IMAGE="\$\{LUCY_IMAGE:-project-lucy:\$\{COMPOSE_PROJECT_NAME\}\}"/);
+  assert.match(split, /--build-arg "LUCY_VERSION=\$\{LUCY_VERSION\}"/);
+  assert.match(split, /--build-arg "LUCY_RELEASE_CHANNEL=\$\{LUCY_RELEASE_CHANNEL\}"/);
+  assert.match(split, /assert_source_unchanged/);
+  assert.match(split, /lucy-build-receipt\.mjs/);
+  assert.doesNotMatch(split, /git status --porcelain 2>\/dev\/null \|\| true/);
+
+  const p0 = readFileSync(path.join(repoRoot, "scripts/gates/p0-smoke.mjs"), "utf8");
+  assert.match(p0, /resolveOrdinaryBuildSource/);
+  assert.match(p0, /assertBuildSourceUnchanged/);
+  assert.match(p0, /LUCY_RELEASE_CHANNEL: "preview"/);
+  assert.match(p0, /verifyImageBuildIdentity/);
+  assert.match(p0, /p0-smoke-build-receipt\.json/);
+
+  const h3 = readFileSync(path.join(repoRoot, "scripts/gates/k8s-kind-h3-gate.sh"), "utf8");
+  assert.match(h3, /capture_tree_source/);
+  assert.match(h3, /cannot collect VERSION\/git state/);
+  assert.match(h3, /--build-arg "LUCY_VERSION=\$\{N_VERSION\}"/);
+  assert.match(h3, /--build-arg "LUCY_RELEASE_CHANNEL=preview"/);
+  assert.match(h3, /--build-arg "LUCY_VERSION=\$\{N1_VERSION\}"/);
+  assert.match(h3, /source changed during build/);
+  assert.doesNotMatch(h3, /N_DIRTY=0\n  \[\[ -n "\$\(git -C "\$\{ROOT\}" status --porcelain 2>\/dev\/null \|\| true\)" \]\]/);
+
+  const demoCompose = readFileSync(path.join(repoRoot, "deploy/compose/docker-compose.demo.yml"), "utf8");
+  assert.match(demoCompose, /LUCY_RELEASE_CHANNEL: "preview"/);
+  assert.match(demoCompose, new RegExp(`LUCY_VERSION: "\\$\\{LUCY_VERSION:-${escapedVersion}\\}"`));
+  assert.equal((demoCompose.match(/image: "\$\{LUCY_IMAGE:-project-lucy:demo\}"/g) ?? []).length, 2);
+
+  const rootCompose = readFileSync(path.join(repoRoot, "docker-compose.yml"), "utf8");
+  assert.match(rootCompose, /LUCY_RELEASE_CHANNEL: "preview"/);
+  assert.match(rootCompose, /image: "\$\{LUCY_IMAGE:-project-lucy:local\}"/);
 });

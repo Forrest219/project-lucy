@@ -1,6 +1,6 @@
 # REQ-030-072 一期夹具
 
-[套件](suite.md) · [用例](cases.md) · **NOT RUN**
+[套件](suite.md) · [用例](cases.md) · **BLOCKED** · [2026-12-27 隔离验收](runs/2026-12-27-preview/report.md)
 
 | 代号 | 准备与隔离 |
 |---|---|

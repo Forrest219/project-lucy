@@ -4,9 +4,9 @@
 |---|---|
 | 文档类型 / 版本 | Plan / v1.0 终稿，2026-12-27 |
 | 台账号 | REQ-030-072（P1-51）· [正文](../backlog/entries/REQ-030-072-version-axis-naming.md) · [配对 Spec](../specs/lucy-20261118-version-axis-naming-spec.md) |
-| 状态 | S2｜第一阶段 v1.0 终稿已确权，未获开发授权。第二阶段另审 |
-| 授权边界 | 本轮只改设计与关联文档。不改 VERSION、代码、工作流、镜像、正式台账或运行实例。不执行开线命令、标签推送、发布或部署 |
-| 验收 | [UAT-SUITE-REQ030-072-VERSION-PREVIEW](../qa/uat/suites/req030-072-version-preview/suite.md) · PV-01 至 PV-12，NOT RUN。[终审](../reviews/2026-12-27-req030-072-phase1-final-review.md) |
+| 状态 | S4.1｜一期实现已提交验收，真实开线后复验。第二阶段另审 |
+| 授权边界 | 一期机制开发、代码审查、隔离验收与任务分支提交推送已授权。真实登记和开线、主干合并、打标签、发布与交付分别确认 |
+| 验收 | [UAT-SUITE-REQ030-072-VERSION-PREVIEW](../qa/uat/suites/req030-072-version-preview/suite.md) · PV-01 至 PV-12，BLOCKED · [实测](../qa/uat/suites/req030-072-version-preview/runs/2026-12-27-preview/report.md) · [CR](../reviews/2026-12-27-req030-072-phase1-cr.md)。[终审](../reviews/2026-12-27-req030-072-phase1-final-review.md) |
 | 目标版本 | 第一期 P0，拟随 v0.45.0 预览跟踪。第二期 P1，版本待定。非核心 |
 | 夹具与性能 | lean，复用专用隔离卷，缺失时只初始化一次。mip.exempt，实施前与合入前按实际变更复核 |
 
@@ -26,7 +26,7 @@ v0.4 取代[旧计划](https://github.com/Forrest219/project-lucy/blob/eb00bfe3b
 
 ## 3. 第一阶段任务与交付顺序
 
-以下各项均为待执行。任务编号用于跟踪依赖，不要求每项单独创建 PR。机制、计划登记和实际版本切换分开评审。
+本次覆盖 T1–T6 与 T7 的隔离验证。任务编号用于跟踪依赖，不要求每项单独创建 PR。机制、计划登记和实际版本切换分开评审。
 
 ### T1 基线与测试先行
 

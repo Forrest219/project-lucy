@@ -9,6 +9,10 @@
 | 委托人裁定 | 2026-12-11：借鉴 openai/codex Releases 的「Latest + Pre-release」并列；**只有 xingchen 可打** tag／GitHub Release |
 | 借鉴对象 | [openai/codex Releases](https://github.com/openai/codex/releases)（例：Latest `0.177.0` ＋ Pre-release `0.178.0-alpha.2`） |
 
+## 与日常 Preview 的关系
+
+[版本轴一期](../specs/lucy-20261118-version-axis-naming-spec.md)让普通 Docker 构建显示数字与 Preview。它不生成 GitHub 预发布、候选号或可发布证明。采用新工作流的 `vX.Y.Z-rc.N` 仅可只读检查，不能进入客户镜像写路径。旧 ref 仍须在打标签前独立核查，原发布授权边界不变。
+
 ## 目标
 
 在 `Forrest219/project-lucy` 的 GitHub Releases 页形成与 Codex 同形的双通道：

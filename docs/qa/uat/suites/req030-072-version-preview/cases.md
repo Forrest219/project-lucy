@@ -1,6 +1,6 @@
 # REQ-030-072 一期用例
 
-[套件](suite.md) · [夹具](fixtures.md) · [判据](../../../../specs/lucy-20261118-version-axis-naming-spec.md) · 全部 **NOT RUN**
+[套件](suite.md) · [夹具](fixtures.md) · [判据](../../../../specs/lucy-20261118-version-axis-naming-spec.md) · **BLOCKED** · [2026-12-27 隔离验收](runs/2026-12-27-preview/report.md)
 
 | 编号 | 操作与对照 | 预期和证据 |
 |---|---|---|

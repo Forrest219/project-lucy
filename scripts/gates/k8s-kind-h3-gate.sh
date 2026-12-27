@@ -114,6 +114,28 @@ require_cmd kind
 require_cmd kubectl
 require_cmd helm
 require_cmd git
+require_cmd node
+
+read_tree_source() {
+  local repo_root="$1" output line
+  local lines=()
+  if ! output="$(node "${ROOT}/scripts/release/lucy-build-revision.mjs" --print-build-source --repo-root "${repo_root}" 2>/dev/null)"; then
+    return 1
+  fi
+  while IFS= read -r line; do lines+=("${line}"); done <<< "${output}"
+  TREE_VERSION="${lines[0]:-}"
+  TREE_SHA="${lines[1]:-}"
+  TREE_DIRTY="${lines[2]:-}"
+  [[ "${TREE_VERSION}" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || return 1
+  [[ "${TREE_SHA}" =~ ^[0-9a-f]{40}$ ]] || return 1
+  [[ "${TREE_DIRTY}" == "0" || "${TREE_DIRTY}" == "1" ]] || return 1
+  return 0
+}
+
+capture_tree_source() {
+  local repo_root="$1" label="$2"
+  read_tree_source "${repo_root}" || fail "cannot collect VERSION/git state from ${label} (${repo_root}); refusing build"
+}
 
 [[ -f "${VALUES_CI}" ]] || fail "missing CI values: ${VALUES_CI}"
 [[ -f "${VALUES_CI_N1_PROBES}" ]] || fail "missing N-1 probe overlay: ${VALUES_CI_N1_PROBES}"
@@ -144,28 +166,59 @@ if [[ "${SKIP_BUILD}" != "1" ]]; then
   N1_CHART="${N1_WORKTREE}/deploy/k8s/helm/lucy"
   [[ -d "${N1_CHART}" ]] || fail "N-1 chart missing at ${N1_CHART}"
 
-  log "building N-1 image from ${N1_REF} → ${IMAGE_REPO}:${IMAGE_N1_TAG}"
-  docker build \
-    --build-arg "KTX_VERSION=${KTX_VERSION}" \
-    --build-arg "TARGETPLATFORM=linux/amd64" \
-    --build-arg "TARGETARCH=amd64" \
-    --build-arg "LUCY_GATE_BUILD_ID=n1-${N1_REF}" \
-    -t "${IMAGE_REPO}:${IMAGE_N1_TAG}" \
-    "${N1_WORKTREE}"
+  capture_tree_source "${N1_WORKTREE}" "N-1"
+  N1_VERSION="${TREE_VERSION}"
+  N1_SHA="${TREE_SHA}"
+  N1_DIRTY="${TREE_DIRTY}"
+
+  N1_BUILD_ARGS=(
+    --build-arg "KTX_VERSION=${KTX_VERSION}"
+    --build-arg "TARGETPLATFORM=linux/amd64"
+    --build-arg "TARGETARCH=amd64"
+    --build-arg "LUCY_GATE_BUILD_ID=n1-${N1_REF}"
+  )
+  # Old-format baseline keeps its original build call (no fabricated identity).
+  # Once N-1 itself adopts the new identity format, pass explicit inputs too.
+  if grep -qE 'LUCY_RELEASE_CHANNEL|write-build-identity|io\.lucy\.build\.schema' "${N1_WORKTREE}/Dockerfile"; then
+    N1_BUILD_ARGS+=(
+      --build-arg "LUCY_VERSION=${N1_VERSION}"
+      --build-arg "LUCY_RELEASE_CHANNEL=preview"
+      --build-arg "LUCY_GIT_SHA=${N1_SHA}"
+      --build-arg "LUCY_GIT_DIRTY=${N1_DIRTY}"
+    )
+  fi
+
+  log "building N-1 image from ${N1_REF} (${N1_SHA}, version ${N1_VERSION}, dirty ${N1_DIRTY}) → ${IMAGE_REPO}:${IMAGE_N1_TAG}"
+  docker build "${N1_BUILD_ARGS[@]}" -t "${IMAGE_REPO}:${IMAGE_N1_TAG}" "${N1_WORKTREE}"
 
   log "building N image from ${N_REF} → ${IMAGE_REPO}:${IMAGE_N_TAG}"
-  N_SHA="$(git -C "${ROOT}" rev-parse HEAD)"
-  N_DIRTY=0
-  [[ -n "$(git -C "${ROOT}" status --porcelain 2>/dev/null || true)" ]] && N_DIRTY=1
+  capture_tree_source "${ROOT}" "N"
+  N_VERSION="${TREE_VERSION}"
+  N_SHA="${TREE_SHA}"
+  N_DIRTY="${TREE_DIRTY}"
   docker build \
     --build-arg "KTX_VERSION=${KTX_VERSION}" \
     --build-arg "TARGETPLATFORM=linux/amd64" \
     --build-arg "TARGETARCH=amd64" \
     --build-arg "LUCY_GATE_BUILD_ID=n-${N_REF}" \
+    --build-arg "LUCY_VERSION=${N_VERSION}" \
+    --build-arg "LUCY_RELEASE_CHANNEL=preview" \
     --build-arg "LUCY_GIT_SHA=${N_SHA}" \
     --build-arg "LUCY_GIT_DIRTY=${N_DIRTY}" \
     -t "${IMAGE_REPO}:${IMAGE_N_TAG}" \
     "${ROOT}"
+
+  # Reject source drift during either build: identity must describe the snapshot
+  # that was actually built, otherwise the caller must recollect and rebuild.
+  capture_tree_source "${N1_WORKTREE}" "N-1 recheck"
+  [[ "${TREE_VERSION}" == "${N1_VERSION}" && "${TREE_SHA}" == "${N1_SHA}" && "${TREE_DIRTY}" == "${N1_DIRTY}" ]] || \
+    fail "N-1 source changed during build; recollect and rebuild"
+  capture_tree_source "${ROOT}" "N recheck"
+  [[ "${TREE_VERSION}" == "${N_VERSION}" && "${TREE_SHA}" == "${N_SHA}" && "${TREE_DIRTY}" == "${N_DIRTY}" ]] || \
+    fail "N source changed during build; recollect and rebuild"
+  printf 'n1_version=%s\nn1_git_sha=%s\nn1_git_dirty=%s\nn_version=%s\nn_git_sha=%s\nn_git_dirty=%s\n' \
+    "${N1_VERSION}" "${N1_SHA}" "${N1_DIRTY}" "${N_VERSION}" "${N_SHA}" "${N_DIRTY}" \
+    >> "${EVIDENCE_ROOT}/refs.txt"
 else
   log "K8S_GATE_SKIP_BUILD=1 — using existing local image tags"
   docker image inspect "${IMAGE_REPO}:${IMAGE_N1_TAG}" >/dev/null 2>&1 || \

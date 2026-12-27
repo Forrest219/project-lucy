@@ -5,10 +5,10 @@
 | 文档类型 / 版本 | Spec / v1.0 终稿，2026-12-27 |
 | 台账号 | REQ-030-072（历史别名 P1-51）· [需求正文](../backlog/entries/REQ-030-072-version-axis-naming.md) · [Plan](../plans/lucy-20261118-version-axis-naming-plan.md) |
 | 目标版本 | 第一阶段 P0，随 [v0.45.0 预览](../releases/v0.45.0-scope.md) 跟踪。第二阶段 P1，版本待定。均不入核心分母 |
-| 阶段 | S2 |
-| 状态 | S2｜第一阶段 v1.0 终稿已确权，未获开发授权。第二阶段另审 |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜一期实现已提交验收，真实开线后复验。第二阶段另审 |
 | 决策来源 | 2026-12-27 委托人同意分期并要求借鉴 Codex 优化套件，推进定稿。[终审](../reviews/2026-12-27-req030-072-phase1-final-review.md) |
-| 验收登记 | [UAT-SUITE-REQ030-072-VERSION-PREVIEW](../qa/uat/suites/req030-072-version-preview/suite.md)，NOT RUN。lean，mip.exempt。仅构建与只读展示，风险变化时复判 |
+| 验收登记 | [UAT-SUITE-REQ030-072-VERSION-PREVIEW](../qa/uat/suites/req030-072-version-preview/suite.md)，BLOCKED · [实测](../qa/uat/suites/req030-072-version-preview/runs/2026-12-27-preview/report.md) · [CR](../reviews/2026-12-27-req030-072-phase1-cr.md)。lean，mip.exempt。仅构建与只读展示，风险变化时复判 |
 
 ## 版本沿革与分期
 

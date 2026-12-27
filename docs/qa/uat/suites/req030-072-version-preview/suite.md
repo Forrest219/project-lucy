@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ030-072-VERSION-PREVIEW
 
-REQ-030-072（P1-51）第一阶段 · 功能合同 · **NOT RUN** · [Spec](../../../../specs/lucy-20261118-version-axis-naming-spec.md) · [Plan](../../../../plans/lucy-20261118-version-axis-naming-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
+REQ-030-072（P1-51）第一阶段 · 功能合同 · **BLOCKED** · [2026-12-27 隔离验收](runs/2026-12-27-preview/report.md) · [Spec](../../../../specs/lucy-20261118-version-axis-naming-spec.md) · [Plan](../../../../plans/lucy-20261118-version-axis-naming-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 
 ## 目标和责任
 
