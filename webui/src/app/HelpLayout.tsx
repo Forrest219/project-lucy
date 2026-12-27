@@ -61,6 +61,7 @@ function HelpHeader() {
         <span>系统手册</span>
       </Link>
       <nav aria-label="手册主题">
+        <Link to="/start" data-testid="help-start-link">接入首页</Link>
         {topics.map(([id, label]) => <Link key={id} to={`/help/${id}`}
           aria-current={current === id ? "page" : undefined}>{label}</Link>)}
       </nav>

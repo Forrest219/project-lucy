@@ -323,6 +323,7 @@ import { registerAuthRoutes, registerAdminAccountRoutes } from "./auth/routes.js
 import { buildAdminOpenApiDocument } from "./admin/openapi-document.js";
 import { registerOidcRoutes } from "./auth/oidc-routes.js";
 import { registerBrandingRoutes } from "./branding.js";
+import { registerPublicStartRoutes } from "./public-start.js";
 import { classifyPublicEntrySurface, publicEntryHeavyWorkCounters, runAsPublicEntry } from "./public-entry-surface.js";
 import { registerDutyHooks, visibleWiki, guardedWikiSave } from "./auth/duty-endpoints.js";
 import { actorIdFromRequest, requireWebuiAuthHook } from "./auth/guard.js";
@@ -5062,6 +5063,7 @@ export function buildServer(options: {
   registerAdminAccountRoutes(app, options.splitWalWrite?.agents);
   registerOidcRoutes(app);
   registerBrandingRoutes(app);
+  registerPublicStartRoutes(app);
   registerResponseCompression(app);
   registerAgentRoutes(app, options.splitWalWrite?.agents);
   registerRoleRoutes(app, {

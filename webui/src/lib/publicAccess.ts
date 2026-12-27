@@ -7,7 +7,11 @@
  * login creates a deadlock.
  */
 export function isPublicUiPath(pathname: string): boolean {
-  return pathname === "/login" || isHelpUiPath(pathname);
+  return pathname === "/login" || isStartUiPath(pathname) || isHelpUiPath(pathname);
+}
+
+export function isStartUiPath(pathname: string): boolean {
+  return pathname === "/start" || pathname === "/start/";
 }
 
 export function isHelpUiPath(pathname: string): boolean {

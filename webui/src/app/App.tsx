@@ -22,7 +22,8 @@ import { AsyncRegion, ConfirmDialogHost } from "../components/ui";
 import { useUiPageViewBeacon } from "./ui-usage-beacon";
 import { BrandMark } from "../components/BrandMark";
 import { useBranding, useBrandingDocumentHead } from "../lib/useBranding";
-import { isHelpUiPath } from "../lib/publicAccess";
+import { isHelpUiPath, isStartUiPath } from "../lib/publicAccess";
+import { StartPage } from "../pages/Start";
 import { HelpButton } from "../components/HelpButton";
 import { SidebarAccountMenu } from "../components/SidebarAccountMenu";
 import { CommandPalette } from "../components/CommandPalette";
@@ -720,6 +721,17 @@ function Reader() {
 
 export function AppSurface() {
   const { pathname } = useLocation();
+  if (isStartUiPath(pathname)) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <Routes>
+          <Route path="/start" element={<StartPage />} />
+          <Route path="/start/" element={<StartPage />} />
+        </Routes>
+        <Toaster richColors position="bottom-right" />
+      </QueryClientProvider>
+    );
+  }
   if (isHelpUiPath(pathname)) {
     return (
       <HelpLayout>
