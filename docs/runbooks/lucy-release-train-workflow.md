@@ -288,7 +288,7 @@ gh release create v2.0.0 \
 - `release-package` **只 promote 已测 digest**（`docker buildx imagetools create`），**不重建**。promote 后对该 digest 重跑 G1/G2/G4b/G8。
 - **禁止 gate 之后再 build。** 重建出来的是没测过的镜像。
 
-**构建硬约束**（`AGENTS.md`）：客户镜像是 linux/amd64 **单架构**；构建发生在 arm64 Mac 时允许 `lucy-amd64` builder + QEMU 跨架构，但**必须完整过 G1–G4 硬门禁**，ELF 架构门禁不得以元数据代替；禁止 `FROM --platform=$BUILDPLATFORM`，禁止 `docker buildx create --use`（污染本机 demo 默认 builder）。
+**构建硬约束**（`AGENTS.md`）：客户镜像是 linux/amd64 **单架构**；构建发生在 arm64 主机时允许 `lucy-amd64` builder + QEMU 跨架构，但**必须完整过 G1–G4 硬门禁**，ELF 架构门禁不得以元数据代替；禁止 `FROM --platform=$BUILDPLATFORM`，禁止 `docker buildx create --use`（污染本机 demo 默认 builder）。
 
 ### P5 客户交付与归档
 
@@ -301,7 +301,7 @@ gh release create v2.0.0 \
 | P5-5 | 放行三元组 | ① 源码提交 ② 镜像 digest ③ 包 SHA256。缺任一项不得称"可部署" |
 | P5-6 | 归档 | GitHub Release + 证据包 + 验收表；`productionReady` 必须为 `true` 才可对外 |
 
-**当前状态提示（2026-10-23）：** 客户 20260828-v1 的候选包 `20261021-r7`（镜像 `a93880e`）在 Mac 上已过 G1–G4b 与 G8，但 `productionReady` 仍为 `false`，原生 amd64 的 P0-3 至 P0-6 尚未执行。按 P5-4，这一包**现在还不能放行**。
+**当前状态提示（2026-10-23）：** 客户 20260828-v1 的候选包 `20261021-r7`（镜像 `a93880e`）在 arm64 构建机上已过 G1–G4b 与 G8，但 `productionReady` 仍为 `false`，原生 amd64 的 P0-3 至 P0-6 尚未执行。按 P5-4，这一包**现在还不能放行**。
 
 ---
 
