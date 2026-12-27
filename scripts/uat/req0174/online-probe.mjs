@@ -253,6 +253,24 @@ async function run(){
       assert.equal(await readFile(root+file,"utf8"),side==="source"?"X"+before.slice(1):before);
       note(step,{rejected:true,noManifest:true,released:true});
     }
+    step="transient out-of-band writer";
+    const transient=root+"/config/wiki/transient.md";
+    const mutate=(async()=>{
+      const canary=archive+"/transient/config/wiki/ir01-canary.md";
+      for(let attempt=0;attempt<4000;attempt++) {
+        if(await access(canary).then(()=>true,()=>false))break;
+        await delay(2);
+      }
+      await access(canary);
+      assert.equal(active(coordinator),1);
+      await writeFile(transient,"synthetic",{flag:"wx",mode:0o600});
+      await (await import("node:fs/promises")).unlink(transient);
+    })();
+    await Promise.all([mutate,assert.rejects(capture("transient"),e=>e.code==="RECOVERY_CAPTURE_UNSTABLE" ||
+      e.detail?.cause==="recovery_authority_changed")]);
+    await assert.rejects(access(archive+"/transient/manifest.json"),{code:"ENOENT"});
+    assert.equal(active(coordinator),0);
+    note(step,{rejected:true,noManifest:true,released:true});
     step="clean capture";
     const start=Date.now();
     const clean=await capture("clean");

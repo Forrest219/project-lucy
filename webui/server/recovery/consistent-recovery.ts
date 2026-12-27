@@ -26,6 +26,7 @@ import { readOrCreateSemanticInstanceId } from "../semantic-release-snapshots.js
 import { unchangedReaders } from "./partial-admission.js";
 import { walRestoreBoundary, sameReplacementScope, archiveOperationEpoch, requireSettledWriters, auditBoundary, verifyReplacement, accessAuthority, externalReferences, LEGACY_ACCESS, mergeDenials, optionalFile, verifyCurrentOwner, WAL_ACCESS } from "./authority.js";
 import { ADMISSION_DIR, ADMISSION_FILE, currentRecoveryAdmission, recoveryRuntimeBoot, readRecoveryAdmission, type RecoveryAdmission } from "./admission.js";
+import { FileGeneration } from "./file-generation.js";
 import { acquireRecoveryFreeze, FREEZE_DATABASE, retireExpiredFreeze } from "./write-freeze.js";
 import { readPublishAuthority } from "../publish-authority.js";
 
@@ -442,12 +443,15 @@ async function collectDirectoryFiles(
   rootAbs: string,
   relDir: string,
   outputDirAbs: string,
-  out: Map<string, SourceFileRef>
+  out: Map<string, SourceFileRef>,
+  generation?: FileGeneration
 ): Promise<void> {
   const dirAbs = path.join(rootAbs, ...relDir.split("/"));
+  generation?.track(dirAbs);
   let entries;
   try {
     if (!(await lstat(dirAbs)).isDirectory()) throw new Error("recovery_directory_unsafe");
+    generation?.track(dirAbs, true);
     entries = await readdir(dirAbs, { withFileTypes: true });
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
@@ -464,7 +468,7 @@ async function collectDirectoryFiles(
     const childRel = `${relDir}/${entry.name}`;
     if (isRecoveryExcludedPath(childRel)) continue;
     if (entry.isDirectory()) {
-      await collectDirectoryFiles(rootAbs, childRel, outputDirAbs, out);
+      await collectDirectoryFiles(rootAbs, childRel, outputDirAbs, out, generation);
     } else if (entry.isFile()) {
       out.set(childRel, { rel: childRel, abs: childAbs });
     }
@@ -1143,6 +1147,7 @@ async function captureClaimed(input: {
   });
 
   let freeze: Awaited<ReturnType<typeof acquireRecoveryFreeze>> | undefined;
+  const generation = input.online ? new FileGeneration() : undefined;
   const deadline = Date.now() + freezeTimeoutMs;
   try {
     freeze = await acquireRecoveryFreeze(projectRootAbs, deadline, input.online);
@@ -1163,6 +1168,12 @@ async function captureClaimed(input: {
         RECOVERY_INSTANCE_ID_REL, ".ktx-ui/access-recovery.json", ".ktx-ui/access-write-recovery.json",
         ".ktx-ui/semantic-asset-releases.json", ".ktx-ui/semantic-release-snapshot-leases.json",
         ".ktx-ui/semantic-execution-stale.json", ".ktx-ui/semantic-idempotency.json", ".ktx-ui/eval/monitor-config.json"]) {
+        // Darwin can deliver creation events from before watch() for the
+        // instance ID we just initialized. Its binding is checked explicitly
+        // against both copies and by inode, ctime and digest below.
+        if (process.platform !== "darwin" || name !== RECOVERY_INSTANCE_ID_REL) {
+          generation?.track(path.join(projectRootAbs, name));
+        }
         await collectSingleFile(projectRootAbs, name, files);
       }
       for (const dir of [".ktx/secrets", ".lucy/hive-secrets", "webui/config/branding",
@@ -1170,7 +1181,7 @@ async function captureClaimed(input: {
         ".ktx-ui/semantic-recovery-journals", ".ktx-ui/audit-cold/query-artifacts", ".ktx-ui/eval/runs",
         ...RECOVERY_CONTENT_SUBDIRS.map(dir => path.join(contentRoot, dir))]) {
         lease.check();
-        await collectDirectoryFiles(projectRootAbs, dir, outputDirAbs, files);
+        await collectDirectoryFiles(projectRootAbs, dir, outputDirAbs, files, generation);
       }
       const databases: SourceFileRef[] = [];
       for (const rel of RECOVERY_AUTHORITATIVE_DATABASES) {
@@ -1341,6 +1352,9 @@ async function captureClaimed(input: {
         if (pinned.get(file.rel) !== await fingerprint(file)) throw new Error("recovery_file_changed");
       }
       await waitForNoPendingMetricMoves(projectRootAbs, Date.now());
+      if (generation && !await generation.stable()) {
+        throw new ConsistentRecoveryError("RECOVERY_CAPTURE_UNSTABLE", "捕获期间权威文件发生变化。请核对独占写入后重试。", 409);
+      }
       await lease.publish(publish);
     });
 
@@ -1375,6 +1389,7 @@ async function captureClaimed(input: {
       { cause: error instanceof Error ? error.message : String(error) }
     );
   } finally {
+    generation?.close();
     freeze?.release();
   }
 }
