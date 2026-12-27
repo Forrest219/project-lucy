@@ -279,6 +279,7 @@ import {
 } from "./order-by-alias.js";
 import { recallObservedToolNames, rememberObservedToolNames } from "./observed-tool-names.js";
 import { REPEAT_REJECTION_HINT, computeRejectionFingerprint, repeatRejections } from "./rejection-guard.js";
+import { authorizedForMeasureAnchor, joinTransportParams, matchesMeasureJoin } from "./measure-join-anchor.js";
 import { applyLucyQueryForcedFilters, buildExplainForcedPredicateDiagnostics, compileForcedFiltersToUpstreamFilterExprs, hasForbiddenQueryShapeKey, isScopeIntersectionEmpty, validateAndPrepareProtectedLucyQueryArgs, validateControlledMultiSourceJoin, type ForcedFiltersPayload, type RlsAnalyticalShapeMode, type RowGrant } from "./row-policy.js";
 import { lookupFinalRows } from "./agent-constraints.js";
 import { resolveRlsAnalyticalFlags } from "./scoped-sql-literal.js";
@@ -2388,14 +2389,14 @@ async function resolveBeginListVisibility(
   return { participation, canRegister, hideBegin: !canRegister };
 }
 
-function rewriteToolCall(parsed: Record<string, unknown>, upstreamTool: string, args: Record<string, unknown>): Buffer {
+function rewriteToolCall(parsed: Record<string, unknown>, upstreamTool: string, args: Record<string, unknown>, anchor: boolean): Buffer {
   const params = parsed.params && typeof parsed.params === "object" && !Array.isArray(parsed.params)
     ? { ...(parsed.params as Record<string, unknown>) }
     : {};
   return Buffer.from(JSON.stringify({
     ...parsed,
     params: {
-      ...params,
+      ...joinTransportParams(params, anchor && upstreamTool === "sl_query"),
       name: upstreamTool,
       arguments: args
     }
@@ -2824,7 +2825,9 @@ function lucyQueryUpstreamArgs(args: unknown, workloadClass?: unknown): Record<s
     limit: numericLimitForWorkload(record.limit, workloadClass)
   };
   // Spec 125: always ask upstream for compiled SQL so hot store can persist generated_sql.
-  return mergeIncludeSql(normalized);
+  const upstream = mergeIncludeSql(normalized);
+  delete upstream.lucy_preserve_measure_source;
+  return upstream;
 }
 
 function generatedSqlAuditFields(
@@ -8826,6 +8829,8 @@ async function handlePostTraced(
   // P1-35 v0.4 D13：门闩档②放行披露，随请求携带到 lucy_query 成功投影。
   let sourceSelectionForAv: SourceSelectionDisclosure | undefined;
   let forcedFiltersForAv: unknown;
+  let measureAnchorAuthorized = false;
+  let measureAnchorRefs: SourceRef[] = [];
   let rowPolicyScopedReadSource = false;
   /** P1-89 §2.4：拉数技术性投影披露（仅 lucy_query）。 */
   let detailQueryAdaptation: LucyDetailQueryAdaptation | undefined;
@@ -9034,6 +9039,7 @@ async function handlePostTraced(
     setAuditExecArgs(toolArgs);
     if (toolName === "lucy_query") {
       forcedFiltersForAv = current.forcedFilters;
+      measureAnchorAuthorized &&= authorizedForMeasureAnchor(current);
       scopeIntersectionEmpty = isScopeIntersectionEmpty(original, current.forcedFilters);
     }
     const params = parsedRpc?.params as Record<string, unknown> | undefined;
@@ -11335,6 +11341,7 @@ async function buildDenialRepairPayload(
       originalUserFilters =
         argsBeforeRewrite.filters ?? normalizedArgsRecord.filters ?? argsRecord.filters;
       forcedFiltersForAv = decision.forcedFilters;
+      measureAnchorAuthorized = !pendingOpsGovernance && authorizedForMeasureAnchor(decision);
       scopeIntersectionEmpty = isScopeIntersectionEmpty(normalizedArgsRecord, decision.forcedFilters);
       const record = applyLucyQueryForcedFilters(normalizedArgsRecord, decision.forcedFilters, {
         ...(decision.rlsDialect ? { dialect: decision.rlsDialect } : {}),
@@ -13760,6 +13767,7 @@ async function buildDenialRepairPayload(
     const guardConnectionId =
       guardRefs[0]?.connectionId ??
       (typeof argsRecord.connectionId === "string" ? argsRecord.connectionId.trim() : "");
+    if (measureAnchorAuthorized) measureAnchorRefs = guardRefs;
     guardConnectionIdForCircuit = guardConnectionId;
     if (toolName === "lucy_query") {
       const guardDecision = await evaluateQueryGuard({
@@ -14265,7 +14273,9 @@ async function buildDenialRepairPayload(
     } else if (toolName === "wiki_search") {
       upstreamArgs = wikiSearchUpstreamArgs(toolArgs);
     }
-    outboundBody = rewriteToolCall(parsedRpc, upstreamTool, upstreamArgs);
+    const anchor = measureAnchorAuthorized && toolName === "lucy_query" && !detailQueryAdaptation
+      && !boundGovernanceMaterializationId && matchesMeasureJoin(toolArgs as Record<string, unknown>, measureAnchorRefs);
+    outboundBody = rewriteToolCall(parsedRpc, upstreamTool, upstreamArgs, anchor);
   }
 
   // `initialize`, `tools/list` and `tools/call` responses are all buffered before
