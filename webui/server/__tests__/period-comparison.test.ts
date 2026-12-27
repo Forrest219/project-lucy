@@ -1,3 +1,4 @@
+import { splitInquiryCaptureArgs } from "../proxy/inquiry-capture.js";
 import { describe, expect, it } from "vitest";
 import { projectToolsListForProfile, translateIncomingToolCall } from "../mcp/tool-profile.js";
 import { applyAnswerVerifiabilityToLucyQuery } from "../proxy/answer-verifiability.js";
@@ -43,6 +44,24 @@ function calculate(wire: string) {
 }
 
 describe("explicit previous-month query", () => {
+  it("separates both follow-up spellings before planning and rejects conflicting capture", () => {
+    for (const capture of [{ follow_up: true }, { followUp: true }, { followUp: true, follow_up: true }]) {
+      const split = splitInquiryCaptureArgs({ ...args, ...capture, question: "comparison" }, true);
+      expect(split).toEqual({ execArgs: args, capture: { text: "comparison", followUp: true } });
+      const translated = translateIncomingToolCall("data_query_run", split.execArgs);
+      expect(translated.ok && planMonthComparison(translated.executionArgs)).toEqual(plan);
+    }
+    expect(splitInquiryCaptureArgs({ ...args, follow_up: true, followUp: false }, true))
+      .toEqual({ execArgs: args, followUpConflict: true });
+    expect(splitInquiryCaptureArgs({ follow_up: true })).toEqual({ execArgs: { follow_up: true } });
+  });
+
+  it("withholds rates if private and public verification disagree", () => {
+    const input = JSON.parse(projected());
+    input.result._meta.lucy.answer_verifiability.sources = [];
+    expect(calculate(JSON.stringify(input))).toEqual({ status: "unavailable", reason: "carrier_mismatch" });
+  });
+
   it("only advertises the optional parameter on an authorized canonical query", () => {
     const schema = { type: "object", properties: { connectionId: { type: "string" } }, required: ["connectionId"] };
     const tools = [{ name: "lucy_query", inputSchema: schema }, { name: "lucy_read_source", inputSchema: schema }];

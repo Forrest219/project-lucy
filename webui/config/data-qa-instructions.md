@@ -97,6 +97,9 @@
 
 ## `lucy_query` 参数形态
 
+- 来源定义中的短名称只在该来源内有效。即使已经填写连接或来源参数，查询时也要把来源名和定义中的键拼成 `source.metric` 或 `source.field`。已声明的指标直接用完整键。
+- 当工具列出 `periodComparison` 且用户要求同一指标两个相邻整月的环比时，优先按月查这两个月，传 `periodComparison="previous_month"`。沿用原口径和权限范围。如果其他筛选不受支持，不得移除筛选以换取计算。核对期间与指标，只有 `status=ok` 才能引用返回的变化率。`percentChange` 已带正负方向和百分号，不再乘 100。
+
 - **拉数 vs 指标分析**：只要拿到表／维度数据，传 `dimensions` 和／或 `filters`／`segments` 即可，**不必**先编造业务 `measures`。Proxy 会把 source **grain** 并入 dimensions，并注入技术性 `_lucy_detail_count`，使结果保持行粒度（`detailMode.mode=grain_row_projection`）——这不是业务口径，也不是按用户维聚合的伪明细。仅当运维打开 `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1` 时才回退旧聚合投影。做指标分析时再传真实业务 `measures`。
 - 回退旧门禁（强制非空业务 measures）：环境变量 `LUCY_QUERY_REQUIRE_BUSINESS_MEASURES=1`。
 - `measures`（分析路径）使用 source-qualified 字符串，例如 `source.measure`；也可用 `{expr,name}` 临时聚合。
@@ -105,7 +108,7 @@
 - `filters` 可以使用字符串数组，也可以使用结构化对象数组，例如 `{ "field": "source.field", "op": "contains", "value": "<公司简称或关键词>" }`；MCP 网关会把结构化对象转换为上游语义层可执行的 filter string。
 - 少数客户端可能把整个 `filters` 数组序列化成 JSON 字符串；Proxy 会严格恢复。不要主动生成这种形态；JSON 损坏会 fail closed。
 - `orderBy` 是兼容别名，Proxy 会统一为 `order_by`；同一请求不要同时传两套不同排序，冲突会 fail closed。
-- 字段、measure、segment、order field 尽量都使用 source-qualified 名称；公司名称等实体名不完全确定时，优先用 `contains`/`LIKE` 类过滤再核对返回行。
+- 首次查询和追问都要写完整的来源限定名。字段、measure、segment 使用 source-qualified 名称，排序字段使用完整名称或当前查询支持的别名；公司名称等实体名不完全确定时，优先用 `contains`/`LIKE` 类过滤再核对返回行。
 
 ## 可核对块（answer_verifiability）
 

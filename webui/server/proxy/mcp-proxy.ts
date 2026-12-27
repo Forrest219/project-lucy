@@ -5547,6 +5547,7 @@ async function maybeWriteHiveDivertedResponse(input: {
   identity: Identity;
   toolName: HiveExecutionTool;
   toolArgs: unknown;
+  periodComparison?: MonthComparison;
   requestId: string | number;
   res: ServerResponse;
   start: number;
@@ -5774,7 +5775,11 @@ async function maybeWriteHiveDivertedResponse(input: {
     upstreamMayHaveExecuted: payload.upstreamMayHaveExecuted,
     dialect: "hive"
   } : payload;
-  let responseBody = jsonRpcToolResult(input.requestId, JSON.stringify(publicHivePayload, null, 2), {
+  // Hive does not supply the row-cap and result metadata required for comparison.
+  const responsePayload = !isError && input.toolName === "lucy_query" && input.periodComparison
+    ? { ...publicHivePayload, periodComparison: { status: "unavailable", reason: "unsupported_backend" } }
+    : publicHivePayload;
+  let responseBody = jsonRpcToolResult(input.requestId, JSON.stringify(responsePayload, null, 2), {
     isError,
     ...(isError ? { feedback: {
       origin: "local", reason: hiveFeedbackReason, category: hiveCategory, traceId: input.traceId,
@@ -9112,7 +9117,8 @@ async function handlePostTraced(
       const params = parsed.params as Record<string, unknown> | undefined;
       const rawRequestedTool = canonicalMetricToolName(params?.name as string | undefined);
       // REQ-0218 D5：入参解析后、任何摘要／指纹／ACL／规范化／日志／转发之前分流。
-      const split = splitInquiryCaptureArgs(params?.arguments);
+      const split = splitInquiryCaptureArgs(params?.arguments, rawRequestedTool === "data_query_run");
+      if (split.followUpConflict) queryNormalizationReason = "invalid_arguments:data_query_run:follow_up_conflict";
       if (rawRequestedTool) {
         const translated = translateIncomingToolCall(rawRequestedTool, split.execArgs);
         if (!translated.ok) {
@@ -14160,6 +14166,7 @@ async function buildDenialRepairPayload(
       identity,
       toolName,
       toolArgs,
+      periodComparison,
       requestId,
       res,
       start,

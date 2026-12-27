@@ -6,7 +6,7 @@ const object = (value: unknown): value is RecordValue =>
 export const PERIOD_COMPARISON_HINT =
   'periodComparison="previous_month" 要求同一来源的单个声明指标、唯一月维度（granularity="month"，无别名），' +
   'filters 仅含该日期字段的 gte 基期月初和 lt 本期次月月初（YYYY-MM-01），不设 limit 或大于 2。' +
-  '结果 periodComparison 的 delta 为原指标单位，percentChange 是百分数字符串。不可用时请说明原因，不推算缺值。';
+  '结果 periodComparison 的 delta 为原指标单位，percentChange 是百分数字符串。Hive 不支持此计算。无核验结果时请说明局限，不推算缺值。';
 
 export type MonthComparison = {
   dimension: string;
@@ -154,7 +154,8 @@ export function projectMonthComparison(wire: string, plan: MonthComparison): str
       || payload.error !== undefined || payload.isError || payload.ok === false
       || !object(payload.answer_verifiability) || !object(meta.answer_verifiability)
       || (structured !== undefined && !object(structured))) return wire;
-    const mismatch = object(structured) && ["headers", "rows", "connectionId", "totalRows", "truncated",
+    const mismatch = JSON.stringify(payload.answer_verifiability) !== JSON.stringify(meta.answer_verifiability)
+      || object(structured) && ["headers", "rows", "connectionId", "totalRows", "truncated",
       "answer_verifiability", "error", "isError", "ok"].some(key =>
       JSON.stringify(payload[key]) !== JSON.stringify(structured[key]));
     const comparison = mismatch ? unavailable("carrier_mismatch") : evaluate(payload, meta, plan);
