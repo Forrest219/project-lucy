@@ -574,7 +574,6 @@ type DurableServingRecord = {
 };
 
 let cachedServing: ActivatedSnapshot | null = null;
-let servingLoadError: string | null = null;
 
 /**
  * Strat-B DRAIN in-flight tracker (first-period).
@@ -609,7 +608,6 @@ export function defaultAdmissionDrainWaitMs(): number {
 
 export function resetFieldExposureRuntimeForTests(): void {
   cachedServing = null;
-  servingLoadError = null;
   evidenceNoFieldNames.clear();
   upstreamSemanticInFlight = 0;
 }
@@ -663,69 +661,43 @@ export async function loadServingGeneration(
   options: { projectRoot?: string; forceReload?: boolean } = {}
 ): Promise<ActivatedSnapshot> {
   if (cachedServing && !options.forceReload) return cachedServing;
-  const uiDir = await fieldExposureUiDir(options.projectRoot);
+  return pinServingGeneration(await readServingGenerationSnapshot(options.projectRoot));
+}
+
+function unavailableServingGeneration(reason: string): ActivatedSnapshot {
+  const fail = bootstrapEmptyServingGeneration("gen-unresolvable");
+  fail.expectedSetLoad = {
+    state: "unavailable",
+    set: new Set(),
+    digest: null,
+    generationId: null,
+    reason,
+    expectedSetRequired: true
+  };
+  fail.admissionMode = "STOP_ADMISSION";
+  return fail;
+}
+
+/** An administrative reader must never repin the MCP process' active generation. */
+export async function readServingGenerationSnapshot(projectRoot?: string): Promise<ActivatedSnapshot> {
+  const uiDir = await fieldExposureUiDir(projectRoot);
   const filePath = path.join(uiDir, SERVING_GENERATION_FILENAME);
   let raw: string;
   try {
     raw = await readFile(filePath, "utf8");
   } catch (err) {
-    const code = (err as NodeJS.ErrnoException).code;
-    if (code === "ENOENT") {
-      const boot = bootstrapEmptyServingGeneration();
-      cachedServing = boot;
-      servingLoadError = null;
-      return boot;
-    }
-    servingLoadError = "serving_generation_unreadable";
-    const fail = bootstrapEmptyServingGeneration("gen-unresolvable");
-    fail.expectedSetLoad = {
-      state: "unavailable",
-      set: new Set(),
-      digest: null,
-      generationId: null,
-      reason: servingLoadError,
-      expectedSetRequired: true
-    };
-    fail.admissionMode = "STOP_ADMISSION";
-    cachedServing = fail;
-    return fail;
+    return (err as NodeJS.ErrnoException).code === "ENOENT"
+      ? bootstrapEmptyServingGeneration()
+      : unavailableServingGeneration("serving_generation_unreadable");
   }
   let record: DurableServingRecord;
   try {
     record = JSON.parse(raw) as DurableServingRecord;
   } catch {
-    servingLoadError = "serving_generation_corrupt";
-    const fail = bootstrapEmptyServingGeneration("gen-unresolvable");
-    fail.expectedSetLoad = {
-      state: "unavailable",
-      set: new Set(),
-      digest: null,
-      generationId: null,
-      reason: servingLoadError,
-      expectedSetRequired: true
-    };
-    fail.admissionMode = "STOP_ADMISSION";
-    cachedServing = fail;
-    return fail;
+    return unavailableServingGeneration("serving_generation_corrupt");
   }
-  if (
-    !record.generationId ||
-    !record.upstreamExecutionGenerationId ||
-    !record.admissionMode
-  ) {
-    servingLoadError = "serving_generation_corrupt";
-    const fail = bootstrapEmptyServingGeneration("gen-unresolvable");
-    fail.expectedSetLoad = {
-      state: "unavailable",
-      set: new Set(),
-      digest: null,
-      generationId: null,
-      reason: servingLoadError,
-      expectedSetRequired: true
-    };
-    fail.admissionMode = "STOP_ADMISSION";
-    cachedServing = fail;
-    return fail;
+  if (!record?.generationId || !record.upstreamExecutionGenerationId || !record.admissionMode) {
+    return unavailableServingGeneration("serving_generation_corrupt");
   }
   // Transition / binding mismatch → keep STOP until recovered (SC-26).
   if (
@@ -746,15 +718,9 @@ export async function loadServingGeneration(
       reason: "expected_set_missing",
       expectedSetRequired: true
     };
-    const snap = buildSnapshotFromDurable(record, unavailable);
-    cachedServing = snap;
-    servingLoadError = null;
-    return snap;
+    return buildSnapshotFromDurable(record, unavailable);
   }
-  const snap = buildSnapshotFromDurable(record, expected);
-  cachedServing = snap;
-  servingLoadError = null;
-  return snap;
+  return buildSnapshotFromDurable(record, expected);
 }
 
 export function pinServingGeneration(snapshot: ActivatedSnapshot): ActivatedSnapshot {

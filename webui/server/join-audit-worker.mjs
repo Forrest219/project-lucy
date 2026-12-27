@@ -23,7 +23,6 @@ function readAudit({ file, connection }) {
         AND length(CAST(args_summary AS BLOB)) <= 16384
         AND CASE WHEN json_valid(args_summary) THEN json_extract(args_summary, '$.connectionId') END = ?
         AND instr(lower(sql_text), 'join') > 0
-      LIMIT 256
     `).iterate(new Date(Date.now() - 7 * 86_400_000).toISOString(), connection);
     const seen = new Set();
     const result = [];

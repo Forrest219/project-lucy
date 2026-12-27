@@ -2,6 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
 import { z } from "zod";
+import { isSqlServerDriver } from "../src/lib/enabled-table-identity.js";
 import { auditedWriteFile } from "./admin/config-audit-write.js";
 import { assertReadable } from "./fs-safe.js";
 import { digest, fold, inferJoinSuggestions, toJoinTable, type AuditEdge, type JoinProfileReader, type JoinScope, type JoinTable } from "./join-inference.js";
@@ -9,7 +10,7 @@ import { readJoinCandidates } from "./joins-sidecar.js";
 import { loadContentPaths } from "./paths.js";
 import { readConnections } from "./project.js";
 import { resolveAuditDbFilePath } from "./proxy/audit.js";
-import { fieldExposureUiDir, loadExpectedSetFromDisk, loadExposureSet, loadServingGeneration } from "./proxy/field-exposure.js";
+import { fieldExposureUiDir, loadExpectedSetFromDisk, loadExposureSet, readServingGenerationSnapshot } from "./proxy/field-exposure.js";
 import { withPublishCoordinator } from "./publish-coordinator.js";
 import { auditActorFields, type TrustedActor } from "./security/request-actor.js";
 import { assertSafeSegment, readYamlDocument, resolveSchemaManifestPath, valueAsRecord, writeSourcePatch } from "./semantic-layer.js";
@@ -75,8 +76,9 @@ async function snapshot(root: string, scope: JoinScope, readProfile?: JoinProfil
   const canonical = { conn, schema: path.basename(rel, ".yaml"), table };
   const connection = (await readConnections(root)).find(c => c.id === conn);
   if (!connection) throw problem(404, "JOIN_CONNECTION_UNKNOWN", "连接不存在，请重新选择表。");
-  const enabled = new Set(connection.enabledTables);
-  const serving = await loadServingGeneration({ projectRoot: root, forceReload: true });
+  const enableKey = isSqlServerDriver(connection.driver) ? fold : (name: string) => name;
+  const enabled = new Set(connection.enabledTables.map(enableKey));
+  const serving = await readServingGenerationSnapshot(root);
   const expected = await loadExpectedSetFromDisk(await fieldExposureUiDir(root), serving.generationId);
   if (serving.admissionMode !== "OPEN" || expected.state !== "ready" ||
     serving.expectedSetLoad.state !== "ready" || expected.digest !== serving.expectedSetLoad.digest) {
@@ -101,7 +103,7 @@ async function snapshot(root: string, scope: JoinScope, readProfile?: JoinProfil
       if (schemaName === canonical.schema && source === table) found = true;
       const logical = schemaName + "." + source;
       const qualified = valueAsRecord(raw).table;
-      if (!enabled.has(logical) && !(typeof qualified === "string" && enabled.has(qualified))) continue;
+      if (!enabled.has(enableKey(logical)) && !(typeof qualified === "string" && enabled.has(enableKey(qualified)))) continue;
       const exposure = loadExposureSet(conn, schemaName, source, serving);
       if (exposure.state === "unavailable") throw problem(503, "JOIN_EXPOSURE_UNAVAILABLE", "字段暴露状态待核实，请在发布完成后重试。");
       const version = digest([serving.generationId, exposure.digest, versions.at(-1), source]);

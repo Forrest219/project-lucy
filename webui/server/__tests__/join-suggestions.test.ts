@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetAuditDbForTests } from "../admin/audit.js";
 import { closeAuditDb, getAuditDatabase, writeLog } from "../proxy/audit.js";
 import { summarizeArgsForAudit } from "../proxy/audit-privacy.js";
-import { bootstrapEmptyServingGeneration, persistServingGeneration, resetFieldExposureRuntimeForTests, sourceKey } from "../proxy/field-exposure.js";
+import { bootstrapEmptyServingGeneration, fieldExposureUiDir, loadServingGeneration, persistServingGeneration,
+  resetFieldExposureRuntimeForTests, SERVING_GENERATION_FILENAME, sourceKey } from "../proxy/field-exposure.js";
 import { buildTestLedgerText } from "../proxy/field-exposure-publish.js";
 import { decideJoinSuggestion, readJoinSuggestions } from "../join-suggestions.js";
 import { writeJoinCandidates } from "../joins-sidecar.js";
@@ -87,6 +88,13 @@ describe("join recommendations on real local files", () => {
     expect(before.auditUnavailable).toBe(false);
     expect(before.suggestions[0].evidence).not.toContain("audit_sql");
     await log("e", "retail", "ok");
+    // A string prefilter is not proof of a valid edge. Do not let 256 false
+    // positives consume the 2,000-record window before reaching the valid pair.
+    for (let i = 0; i < 256; i++) await writeLog({
+      ts: new Date().toISOString(), userId: "unit", requestId: "miss" + i, durationMs: 10,
+      argsSummary: summarizeArgsForAudit("lucy_query", { connectionId: "retail", measures: ["orders.sales"] }),
+      tool: "lucy_query", outcome: "ok", sqlText: "SELECT joined_at FROM orders", sqlOriginalBytes: 28
+    });
     const result = await readJoinSuggestions(root, scope);
     expect(result.suggestions[0].evidence).toContain("audit_sql");
     expect(JSON.stringify(result)).not.toContain("33688");
@@ -103,6 +111,36 @@ describe("join recommendations on real local files", () => {
     expect((await readJoinSuggestions(root, scope)).suggestions).toEqual([]);
     await expect(decideJoinSuggestion(root, scope, d, "accept", actor)).rejects.toMatchObject({ statusCode: 409 });
     expect(await readFile(file, "utf8")).toBe(manifest);
+  });
+
+  it("matches the catalog SQL Server case-insensitive enabled-table policy", async () => {
+    const ktx = path.join(root, "ktx.yaml");
+    const config = (await readFile(ktx, "utf8")).replace("mysql", "sqlserver")
+      .replace("sales.orders, sales.customers", "SALES.Orders, SALES.Customers");
+    await writeFile(ktx, config);
+    expect((await readJoinSuggestions(root, scope)).suggestions).toHaveLength(1);
+  });
+
+  it("does not replace the pinned MCP generation on missing or broken exposure files", async () => {
+    const serving = bootstrapEmptyServingGeneration("active");
+    serving.expectedSetLoad.expectedSetRequired = true;
+    await persistServingGeneration(serving, { projectRoot: root });
+    const activeFile = path.join(await fieldExposureUiDir(root), SERVING_GENERATION_FILENAME);
+    await rm(activeFile);
+    await expect(readJoinSuggestions(root, scope)).rejects.toMatchObject({ code: "JOIN_EXPOSURE_UNAVAILABLE" });
+    expect(await loadServingGeneration({ projectRoot: root })).toBe(serving);
+    await writeFile(activeFile, "{");
+    await expect(readJoinSuggestions(root, scope)).rejects.toMatchObject({ code: "JOIN_EXPOSURE_UNAVAILABLE" });
+    expect(await loadServingGeneration({ projectRoot: root })).toBe(serving);
+  });
+
+  it("refuses append to a YAML sequence shared with another table", async () => {
+    const shared = manifest.replace("    foreignKeys:", "    joins: &empty []\n    foreignKeys:") +
+      "    joins: *empty\n";
+    await writeFile(file, shared);
+    await expect(decideJoinSuggestion(root, scope, await decision(), "accept", actor))
+      .rejects.toMatchObject({ code: "JOIN_SHARED_YAML" });
+    expect(await readFile(file, "utf8")).toBe(shared);
   });
 
   it("retains only the selected edge even after the original signal disappears", async () => {

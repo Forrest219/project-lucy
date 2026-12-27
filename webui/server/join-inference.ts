@@ -138,6 +138,7 @@ export function inferJoinSuggestions(
     if (!a || !b || a.type !== b.type) return;
     const id = digest([scope.conn, scope.schema, scope.table, a.name, target.schema, target.table, b.name]);
     if (reason === "rejected") { rejected.add(id); return; }
+    if (rejected.has(id)) return;
     if (reason === "audit_sql") {
       auditCount.set(id, (auditCount.get(id) ?? 0) + 1);
       if (auditCount.get(id)! < 2) return;
@@ -158,6 +159,31 @@ export function inferJoinSuggestions(
     });
   }
 
+  // A single column of a composite key is unsafe even if naming, a stored
+  // candidate or a past query would independently suggest that same column.
+  for (const t of tables) {
+    const groups = new Map<string, ReturnType<typeof record>[]>();
+    for (const k of t.foreignKeys.map(record)) {
+      if (!nameOk(k.toTable) || k.toCatalog != null || (k.connectionId != null && k.connectionId !== scope.conn)) continue;
+      const name = typeof k.constraintName === "string" ? fold(k.constraintName) : "";
+      const group = name ? "key:" + name : "target:" + fold(k.toTable);
+      const entries = groups.get(group) ?? [];
+      entries.push(k);
+      groups.set(group, entries);
+    }
+    for (const keys of groups.values()) {
+      for (const k of keys) {
+        if (!nameOk(k.fromColumn) || !nameOk(k.toTable) || !nameOk(k.toColumn)) continue;
+        const to = byPhysical.get(fold(k.toTable));
+        if (!to || (k.toDb != null && k.toDb !== to.schema)) continue;
+        const evidence = keys.length > 1 ? "rejected" : "foreign_key";
+        if (t === source) add(to, k.fromColumn, k.toColumn, evidence, true);
+        if (to === source && (keys.length > 1 || source.columns.get(fold(k.toColumn))?.primary)) {
+          add(t, k.toColumn, k.fromColumn, evidence);
+        }
+      }
+    }
+  }
   for (const join of source.joins) {
     const target = byName.get(fold(join.to));
     const pair = storedPair(join.on, source.table, join.to);
@@ -170,20 +196,6 @@ export function inferJoinSuggestions(
     if (item.targetSchema !== undefined && item.targetSchema !== target?.schema) continue;
     const pair = storedPair(item.join.on, source.table, item.join.to);
     if (pair) add(target, ...pair, item.confidence === "rejected" ? "rejected" : "stored");
-  }
-  for (const t of tables) {
-    const keys = t.foreignKeys.map(record);
-    const counts = new Map<unknown, number>();
-    for (const k of keys) counts.set(k.constraintName, (counts.get(k.constraintName) ?? 0) + 1);
-    for (const k of keys) {
-      if (!nameOk(k.fromColumn) || !nameOk(k.toTable) || !nameOk(k.toColumn) || k.toCatalog != null) continue;
-      if (k.connectionId != null && k.connectionId !== scope.conn) continue;
-      if (counts.get(k.constraintName)! > 1) continue;
-      const to = byPhysical.get(fold(k.toTable));
-      if (!to || (k.toDb != null && k.toDb !== to.schema)) continue;
-      if (t === source) add(to, k.fromColumn, k.toColumn, "foreign_key", true);
-      if (to === source && source.columns.get(fold(k.toColumn))?.primary) add(t, k.toColumn, k.fromColumn, "foreign_key");
-    }
   }
   for (const edge of audit) {
     const a = byPhysical.get(fold(edge.from));

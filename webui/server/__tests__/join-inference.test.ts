@@ -50,6 +50,27 @@ describe("governed relation evidence", () => {
     ]) expect(inferJoinSuggestions(scope, list, [edge, edge], [stored], new Set())).toEqual([]);
   });
 
+  it("suppresses each part of a compound FK across evidence sources and in both directions", () => {
+    for (const constraintName of ["compound", undefined]) {
+      const source = { ...orders, foreignKeys: [
+        { ...fk, constraintName }, { ...fk, constraintName, fromColumn: "tenant_id", toColumn: "tenant_id" }
+      ] };
+      for (const route of [scope, customerScope]) {
+        expect(inferJoinSuggestions(route, [source, customers], [edge, edge], [stored], new Set())).toEqual([]);
+      }
+    }
+  });
+
+  it("does not group unrelated unnamed foreign keys together", () => {
+    const source = { ...orders, foreignKeys: [
+      { ...fk, constraintName: undefined }, { ...fk, constraintName: undefined, toTable: "accounts" }
+    ] };
+    const inventory = [source, customers, { ...customers, table: "accounts", physical: "accounts" }];
+    const result = inferJoinSuggestions(scope, inventory, [], [], new Set());
+    expect(result).toHaveLength(2);
+    expect(result.every(s => s.evidence.includes("foreign_key"))).toBe(true);
+  });
+
   it("does not claim uniqueness without fresh D6 evidence and never exposes sample values", () => {
     const sample = { name: "id", nullRate: 0, approxDistinct: 42, isUniqueCandidate: true, sampleTopValues: ["PRIVATE"] };
     const target = (version: string) => toJoinTable(customerScope, { columns: [column("id")] }, new Set(), "v", () =>

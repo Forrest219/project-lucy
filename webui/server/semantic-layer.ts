@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
-import { Document, isMap, isSeq, parseDocument, Scalar, YAMLMap, YAMLParseError as YamlSyntaxError, YAMLSeq, type ParsedNode } from "yaml";
+import { Document, isAlias, isMap, isSeq, parseDocument, visit, Scalar, YAMLMap, YAMLParseError as YamlSyntaxError, YAMLSeq, type ParsedNode } from "yaml";
 import { readCatalogYaml } from "./catalog-yaml-cache";
 import { computeCompletion } from "./completion";
 import { previewDiff } from "./diff";
@@ -883,6 +883,15 @@ export async function buildSourcePatchPreview(
   assertSafeSegment(table, "table");
   const relPath = await resolveSchemaManifestPath(projectRoot, conn, schema);
   const { doc, text } = await readYamlDocument(projectRoot, relPath);
+  if (appendJoin) {
+    // Mutating an anchored collection can rewrite unrelated tables via aliases.
+    visit(doc, (_key, node) => {
+      if (isAlias(node) || (node && typeof node === "object" && "anchor" in node && node.anchor)) {
+        throw Object.assign(new Error("表结构包含共享引用，请改为手工配置关联。"),
+          { statusCode: 409, code: "JOIN_SHARED_YAML" });
+      }
+    });
+  }
   if (!valueAsRecord(valueAsRecord(doc.toJSON()).tables)[table]) {
     throw new SourceNotFoundError(`Source ${conn}/${schema}/${table} was not found`);
   }
@@ -892,7 +901,7 @@ export async function buildSourcePatchPreview(
   if (hasSchemaPatch || appendJoin) {
     applyPatch(doc, table, patch);
     // Recommendation acceptance is append-only. Preserve unrecognized fields,
-    // comments, aliases and the original YAML nodes of existing relations.
+    // comments and the original YAML nodes of existing relations.
     if (appendJoin) {
       const node = requireTableNode(doc, table);
       const joins = node.get("joins", true);

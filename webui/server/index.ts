@@ -2765,7 +2765,8 @@ export function buildServer(options: {
     Body: { candidates?: JoinCandidate[] };
   }>("/api/joins/candidates", async (request) => {
     const projectRoot = await resolveProjectRoot();
-    const data = await writeJoinCandidates(projectRoot, request.body?.candidates ?? []);
+    const data = await withPublishCoordinator("semantic_table_save", () =>
+      writeJoinCandidates(projectRoot, request.body?.candidates ?? []), { projectRoot });
     writtenFiles.push({ filePath: joinCandidatesPath() });
     return {
       ok: true,

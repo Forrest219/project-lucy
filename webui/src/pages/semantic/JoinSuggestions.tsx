@@ -33,6 +33,7 @@ export function JoinSuggestions({ sourceUrl, sourceKey, hasUnsavedChanges, onMan
   });
   const blocked = decide.isPending || decide.isError || query.isFetching;
   const conflict = decide.error instanceof ApiError && decide.error.status === 409;
+  const sharedYaml = decide.error instanceof ApiError && decide.error.code === "JOIN_SHARED_YAML";
   const refresh = () => {
     decide.reset();
     void query.refetch();
@@ -53,7 +54,7 @@ export function JoinSuggestions({ sourceUrl, sourceKey, hasUnsavedChanges, onMan
       )}
       {query.isError || decide.isError ? (
         <div role="alert" className="pl-notice">
-          {conflict ? "推荐已变化，请刷新后重新核对。" : "无法确认最新关联状态，请刷新并检查表配置。"}
+          {sharedYaml ? "表结构包含共享引用，请改为手工配置关联。" : conflict ? "推荐已变化，请刷新后重新核对。" : "无法确认最新关联状态，请刷新并检查表配置。"}
           <button type="button" className="pl-btn pl-btn--ghost pl-btn--sm" onClick={refresh}>刷新关联</button>
         </div>
       ) : query.isPending ? <p role="status" className="pl-notice">正在核对表间关联…</p> : (
