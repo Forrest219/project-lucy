@@ -4,12 +4,14 @@
  */
 import { parentPort, workerData } from "node:worker_threads";
 import Database from "better-sqlite3";
+import { statSync } from "node:fs";
 
 /** @type {import("better-sqlite3").Database | null} */
 let db = null;
 let projectAccess = null;
 /** @type {string | null} */
 let openPath = null;
+let openIdentity = null;
 /** @type {import("better-sqlite3").Statement | null} */
 let insertTurn = null;
 /** @type {import("better-sqlite3").Statement | null} */
@@ -19,17 +21,23 @@ let deleteLinks = null;
 /** @type {import("better-sqlite3").Statement | null} */
 let deleteTurn = null;
 
-function openDb(dbPath) {
-  if (db && openPath === dbPath) return;
-  if (db) {
-    try {
-      db.close();
-    } catch {
-      /* ignore */
-    }
-  }
+// A matching pathname is insufficient if a restore replaced the file.
+// All per-job filesystem checks are on this worker thread.
+function fileIdentity(dbPath) {
+  const { dev, ino } = statSync(dbPath, { bigint: true });
+  return `${dev}:${ino}`;
+}
+
+function openDb(dbPath, expected) {
+  const current = fileIdentity(dbPath);
+  if (expected && expected !== current) throw new Error("audit database replaced before write");
+  if (db && openPath === dbPath && openIdentity === current) return;
+  closeDb();
   db = new Database(dbPath, { fileMustExist: true });
-  projectAccess = null;
+  if (fileIdentity(dbPath) !== current) {
+    closeDb();
+    throw new Error("audit database replaced during open");
+  }
   db.pragma("foreign_keys = ON");
   db.pragma("journal_mode = WAL");
   db.pragma("busy_timeout = 5000");
@@ -46,6 +54,7 @@ function openDb(dbPath) {
   deleteLinks = db.prepare(`DELETE FROM inferred_turn_access_logs WHERE inferred_turn_id = ?`);
   deleteTurn = db.prepare(`DELETE FROM inferred_turns WHERE inferred_turn_id = ?`);
   openPath = dbPath;
+  openIdentity = current;
 }
 
 // Row, trace spans and inquiry classification are one transaction (P1-36 D4,
@@ -96,6 +105,7 @@ function closeDb() {
   db = null;
   projectAccess = null;
   openPath = null;
+  openIdentity = null;
   insertTurn = null;
   insertLink = null;
   deleteLinks = null;
@@ -106,14 +116,22 @@ parentPort.on("message", (msg) => {
   const id = msg?.id;
   try {
     if (msg?.type === "access_log") {
-      openDb(msg.dbPath);
+      openDb(msg.dbPath, msg.identity);
       projectAccess ??= prepareProjection(db);
       const accessLogId = projectAccess.immediate(msg.projection);
+      // Check again after a possibly contended transaction. Never acknowledge
+      // a commit to a detached file as a row in the replacement database.
+      let current;
+      try { current = fileIdentity(msg.dbPath); } catch { current = null; }
+      if (current !== openIdentity) {
+        parentPort.postMessage({ id, ok: false, code: "AUDIT_PROJECTION_OUTCOME_UNKNOWN" });
+        return;
+      }
       parentPort.postMessage({ id, ok: true, accessLogId });
       return;
     }
     if (msg?.type === "delete_window") {
-      openDb(msg.dbPath);
+      openDb(msg.dbPath, msg.identity);
       const turnIds = Array.isArray(msg.turnIds) ? msg.turnIds : [];
       const started = performance.now();
       db.transaction(() => {
@@ -138,7 +156,7 @@ parentPort.on("message", (msg) => {
       return;
     }
     if (msg?.type === "write_slice") {
-      openDb(msg.dbPath);
+      openDb(msg.dbPath, msg.identity);
       const turns = Array.isArray(msg.turns) ? msg.turns : [];
       const writeStarted = performance.now();
       let written = 0;
