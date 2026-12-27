@@ -6,9 +6,9 @@
 | 原编号 | `REQ-0170`（与企业三档角色 `REQ-0170` 撞号；2026-12-06 委托人批准改号。改号前的历史记录保留原号） |
 | 类型 | 产品需求，沿用经营台只读接口接入评估的稳定 ID |
 | 优先级 | P1，0.45 核心，列入发版阻断项 |
-| 阶段 | S3｜v1.0 终稿已确权 |
+| 阶段 | S4.2｜UAT 返工 |
 | 目标版本 | [v0.45.0](../../releases/v0.45.0-scope.md) |
-| 授权边界 | 2026-12-27 委托人批准 0.45 核心方向，授权与 Kimi CLI 最多三轮对抗评审并推进 S2。已完成[独立终审与处置](../../reviews/2026-12-27-req0207-api-source-mcp-s2-review.md)。2026-12-27 委托人授权多 Agent 开发并推进至 S5，UAT 为 NOT RUN |
+| 授权边界 | 2026-12-27 委托人批准 0.45 核心方向，授权与 Kimi CLI 最多三轮对抗评审并推进 S2。已完成[独立终审与处置](../../reviews/2026-12-27-req0207-api-source-mcp-s2-review.md)。2026-12-27 委托人授权多 Agent 开发并推进至 S5。[验收记录](../../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-integration.md) |
 | 合同 | [Spec](../../specs/lucy-20261227-api-source-mcp-spec.md) · [Plan](../../plans/lucy-20261227-api-source-mcp-plan.md) · [UAT](../../qa/uat/suites/api-source-mcp/suite.md) |
 
 ## 用户任务与取舍

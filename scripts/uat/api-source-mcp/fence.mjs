@@ -55,6 +55,9 @@ try {
   const domains={...east.parameter_domains,from_date:{max_days:1}};
   const cases=[
     ["fields",role({...east,fields:["day","orders"]},west)],
+    // Only reduce an optional filter grant. Keep the mandatory date
+    // dimension valid and the western branch identical across revisions.
+    ["filter",role(east,west)],
     ["sort",role({...east,sort_fields:[]},west)],
     ["window",role({...east,parameter_domains:domains},west)],
     ["branch",role(west)]
@@ -62,7 +65,13 @@ try {
   for (const [key,grantsAfter] of cases){
     if(process.argv.length>2&&!process.argv.includes(key))continue;
     for (const scope of ["华东","华西"]){
-      try{await main(key,grantsAfter,scope)}
+      try{
+        if(key==="filter"){
+          if(east.filter_fields.includes("orders")||!east.fields.includes("orders")) throw Error("filter fixture");
+          await assign(id,role({...east,filter_fields:[...east.filter_fields,"orders"]},west));
+        }
+        await main(key,grantsAfter,scope);
+      }
       finally{await assign(id,grants);await wait(1050)}
     }
   }

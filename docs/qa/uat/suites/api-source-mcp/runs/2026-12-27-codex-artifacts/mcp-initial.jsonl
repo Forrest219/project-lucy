@@ -1,0 +1,9 @@
+{"id":"04-visibility","ok":true,"elapsed":1223,"calls":12,"outbound":0,"business":0,"writes":0}
+{"id":"04-catalog","ok":true,"elapsed":2104,"calls":4,"outbound":0,"business":0,"writes":0}
+{"id":"05-negative","ok":true,"elapsed":237,"calls":8,"outbound":0,"business":0,"writes":0}
+{"id":"05-dual","ok":true,"elapsed":1230,"calls":28,"outbound":8,"business":8,"writes":0}
+{"id":"06-07-fresh","ok":true,"elapsed":405,"calls":4,"outbound":4,"business":4,"writes":0}
+{"id":"07-no-loss","ok":true,"elapsed":169,"calls":6,"outbound":0,"business":0,"writes":0}
+{"id":"08-orders","ok":false,"failed":"response source_busy","elapsed":98,"calls":2,"outbound":1,"business":1,"writes":0}
+{"id":"08-contract","ok":true,"elapsed":3901,"calls":14,"outbound":13,"business":13,"writes":0}
+{"id":"14-compat","ok":false,"failed":"SQLite","elapsed":224,"calls":1,"outbound":0,"business":0,"writes":0}

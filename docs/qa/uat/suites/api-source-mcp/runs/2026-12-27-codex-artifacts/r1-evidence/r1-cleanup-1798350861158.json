@@ -1,0 +1,17 @@
+{
+  "at": "2026-12-27T05:54:21.153Z",
+  "candidate": "4ae1484091553691f1517444022fc68aa295809b",
+  "image": "project-lucy:req0207-4ae148409",
+  "alias": "apir1frozen",
+  "profile": "r1-frozen-v1",
+  "scriptDigest": "4181b13330e441609dad008d7d78bb09075feaf217e7aa4c117592672ec4c308",
+  "events": [],
+  "original": {
+    "bindings": 0,
+    "originalDigest": "e892c274c2eef4a887db43a3aaa7e5cf955ed78ab41aee7b65abc8964d37e05f",
+    "auto": "0",
+    "budget": "default"
+  },
+  "failure": "unavailable",
+  "ended": "2026-12-27T05:54:22.028Z"
+}

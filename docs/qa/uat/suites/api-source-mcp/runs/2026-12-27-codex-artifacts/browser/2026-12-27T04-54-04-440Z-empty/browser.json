@@ -1,0 +1,301 @@
+{
+  "phase": "empty",
+  "identity": "owner",
+  "startedAt": "2026-12-27T04:54:04.445Z",
+  "base": "http://127.0.0.1:55207",
+  "steps": [
+    {
+      "ids": [
+        "E2"
+      ],
+      "name": "E02-no-sources",
+      "description": "导航至关键内容可见",
+      "path": "/connections",
+      "kind": "navigation",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 307,
+      "api_indexes": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "screenshot": "E02-no-sources.png"
+    },
+    {
+      "ids": [
+        "E11"
+      ],
+      "name": "E11-no-grants",
+      "description": "导航至关键内容可见",
+      "path": "/admin/roles/apiuitest",
+      "kind": "navigation",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 244,
+      "api_indexes": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "screenshot": "E11-no-grants.png"
+    }
+  ],
+  "api": [
+    {
+      "start_ms": 5670,
+      "action": "login",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 59,
+      "api_ms": 14
+    },
+    {
+      "start_ms": 6129,
+      "action": "login",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 107,
+      "api_ms": 7
+    },
+    {
+      "start_ms": 6129,
+      "action": "login",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 107,
+      "api_ms": 10
+    },
+    {
+      "start_ms": 6295,
+      "action": "E02-no-sources",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 17,
+      "api_ms": 16
+    },
+    {
+      "start_ms": 6295,
+      "action": "E02-no-sources",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 17,
+      "api_ms": 12
+    },
+    {
+      "start_ms": 6295,
+      "action": "E02-no-sources",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 17,
+      "api_ms": 13
+    },
+    {
+      "start_ms": 6296,
+      "action": "E02-no-sources",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 16,
+      "api_ms": 14
+    },
+    {
+      "start_ms": 6296,
+      "action": "E02-no-sources",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 16,
+      "api_ms": 9
+    },
+    {
+      "start_ms": 6349,
+      "action": "E02-no-sources",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 5,
+      "api_ms": 6
+    },
+    {
+      "start_ms": 6349,
+      "action": "E02-no-sources",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 5,
+      "api_ms": 6
+    },
+    {
+      "start_ms": 6403,
+      "action": "E02-no-sources",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 23,
+      "api_ms": 25
+    },
+    {
+      "start_ms": 6403,
+      "action": "E02-no-sources",
+      "path": "/api/connections/lucy-ops/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 15,
+      "api_ms": 17
+    },
+    {
+      "start_ms": 6403,
+      "action": "E02-no-sources",
+      "path": "/api/connections/lucy-ops/discovery",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 17,
+      "api_ms": 18
+    },
+    {
+      "start_ms": 6403,
+      "action": "E02-no-sources",
+      "path": "/api/connections/lucy-ops/table-diff",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 26,
+      "api_ms": 25
+    },
+    {
+      "start_ms": 6403,
+      "action": "E02-no-sources",
+      "path": "/api/connections/lucy-ops/test",
+      "method": "POST",
+      "status": null,
+      "completed_ms": null
+    },
+    {
+      "start_ms": 6602,
+      "action": "E02-no-sources",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 13,
+      "api_ms": 17
+    },
+    {
+      "start_ms": 6719,
+      "action": "E11-no-grants",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 13,
+      "api_ms": 14
+    },
+    {
+      "start_ms": 6735,
+      "action": "E11-no-grants",
+      "path": "/api/admin/roles/apiuitest",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 33,
+      "api_ms": 34
+    },
+    {
+      "start_ms": 6735,
+      "action": "E11-no-grants",
+      "path": "/api/connections",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 4,
+      "api_ms": 4
+    },
+    {
+      "start_ms": 6735,
+      "action": "E11-no-grants",
+      "path": "/api/admin/mcp-tools",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 21,
+      "api_ms": 21
+    },
+    {
+      "start_ms": 6772,
+      "action": "E11-no-grants",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 5,
+      "api_ms": 6
+    },
+    {
+      "start_ms": 6803,
+      "action": "E11-no-grants",
+      "path": "/api/admin/roles/apiuitest/context-access",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 16,
+      "api_ms": 16
+    }
+  ],
+  "replay": [
+    {
+      "action": "E02-no-sources",
+      "method": "GET",
+      "endpoint": "/api/admin/api-sources",
+      "api_ms": 24,
+      "status": 200,
+      "success": true
+    },
+    {
+      "action": "E11-no-grants",
+      "method": "GET",
+      "endpoint": "/api/admin/roles/apiuitest",
+      "api_ms": 12,
+      "status": 200,
+      "success": true
+    }
+  ],
+  "faults": [],
+  "result": "PASS",
+  "chrome": "159.0.8154.113",
+  "completedAt": "2026-12-27T04:54:11.390Z"
+}

@@ -1,0 +1,35 @@
+{
+  "at": "2026-12-27T05:51:39.019Z",
+  "profile": "r1-frozen-v1",
+  "alias": "apir1frozen",
+  "checks": {
+    "exact": true,
+    "lucy_catalog": {
+      "ok": true,
+      "ms": 254
+    },
+    "lucy_read_source": {
+      "ok": true,
+      "ms": 709
+    },
+    "lucy_explain_query": {
+      "ok": true,
+      "ms": 535
+    },
+    "lucy_freshness": {
+      "ok": true,
+      "ms": 208
+    },
+    "lucy_begin_question": {
+      "ok": true,
+      "ms": 670
+    },
+    "lucy_query": {
+      "ok": true,
+      "ms": 2834
+    }
+  },
+  "egress": 0,
+  "ok": true,
+  "ended": "2026-12-27T05:51:45.783Z"
+}

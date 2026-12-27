@@ -1,11 +1,11 @@
 # API 直连验收夹具与独立真值
 
-此处为拟建环境和观察契约。尚无本套件专用上游服务或执行脚本，实施批次 0 建立，未实际启动环境。
+执行入口见[独立 HTTPS 与 Compose 夹具](../../../../../scripts/uat/api-source-mcp/README.md)，实际配置和偏差见[集成跑次](runs/2026-12-27-codex-integration.md)。
 
 ## 运行环境
 
 - 采用 [scale-baseline §0](../../scale-baseline.md#0-环境档位选型leanscale) 的 `lean` 功能档，小批量自建，复用本任务专用卷。Lucy 起步 2C／4Gi，记录各服务实际限额。测试上游单独隔离，关闭 Moz、调度器和后台同步，保留一个有权的 SQLite 对照源。额外验证普通和拆分治理进程运行模式。MIP 另用其原夹具与预算。
-- 基于 [SQLite demo](../../../../../deploy/compose/docker-compose.sqlite-demo.yml)，实施时增设专用 Compose 覆盖文件、独立证书信任、网络及端口。使用 `docker compose -f deploy/compose/docker-compose.sqlite-demo.yml` 叠加专用配置并显式指定独立项目名。一次性命令用 `run --rm`，结束同配置 `down` 保留专用 named volume。不得占用共用 demo 实例或使用客户系统。
+- 基于 [SQLite demo](../../../../../deploy/compose/docker-compose.sqlite-demo.yml)，叠加专用 Compose 覆盖文件、独立证书信任、网络及端口。使用 `docker compose -f deploy/compose/docker-compose.sqlite-demo.yml` 叠加专用配置并显式指定独立项目名。一次性命令用 `run --rm`，结束同配置 `down` 保留专用 named volume。不得占用共用 demo 实例或使用客户系统。
 - 独立 HTTPS 服务通过真实网络执行查询、范围隔离、分页与限流。独立控制端仅供 QA 设置故障和真值版本，不可从 Lucy 访问。提供脱敏请求计数、路由标识、身份别名、范围匹配布尔值、收到／断开时刻、页序、业务写次数。拒绝只在进程内替换 fetch 或绕过网关直接调函数作为验收。
 - 每轮冻结基线和候选版本、镜像摘要、配置代次、夹具摘要、时间基准、角色授权摘要、浏览器和真实 Agent 版本。凭据仅运行时从受控原始来源读取，报告不留值、文件内容、原始响应或凭据片段。
 

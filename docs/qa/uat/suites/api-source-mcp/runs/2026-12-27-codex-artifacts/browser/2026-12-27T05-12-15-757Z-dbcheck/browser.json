@@ -1,0 +1,355 @@
+{
+  "phase": "dbcheck",
+  "identity": "owner",
+  "startedAt": "2026-12-27T05:12:15.758Z",
+  "base": "http://127.0.0.1:55207",
+  "steps": [
+    {
+      "ids": [
+        "E1"
+      ],
+      "name": "E01-db-refreshed",
+      "description": "导航至关键内容可见",
+      "path": "/connections",
+      "kind": "navigation",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 178,
+      "api_indexes": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "screenshot": "E01-db-refreshed.png"
+    },
+    {
+      "ids": [
+        "E1"
+      ],
+      "name": "E01-db-health",
+      "description": "复查已有连接的实际探测结果，无需重复创建",
+      "path": "/connections",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 1823,
+      "api_indexes": [
+        27
+      ],
+      "screenshot": "E01-db-health.png"
+    }
+  ],
+  "api": [
+    {
+      "start_ms": 582,
+      "action": "login",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 2,
+      "api_ms": 7
+    },
+    {
+      "start_ms": 848,
+      "action": "login",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 63,
+      "api_ms": 31
+    },
+    {
+      "start_ms": 848,
+      "action": "login",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": null,
+      "completed_ms": null
+    },
+    {
+      "start_ms": 980,
+      "action": "E01-db-refreshed",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 21,
+      "api_ms": 22
+    },
+    {
+      "start_ms": 981,
+      "action": "E01-db-refreshed",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 14,
+      "api_ms": 15
+    },
+    {
+      "start_ms": 981,
+      "action": "E01-db-refreshed",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 18,
+      "api_ms": 19
+    },
+    {
+      "start_ms": 981,
+      "action": "E01-db-refreshed",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 18,
+      "api_ms": 19
+    },
+    {
+      "start_ms": 981,
+      "action": "E01-db-refreshed",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 15,
+      "api_ms": 16
+    },
+    {
+      "start_ms": 1016,
+      "action": "E01-db-refreshed",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 10,
+      "api_ms": 5
+    },
+    {
+      "start_ms": 1016,
+      "action": "E01-db-refreshed",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 10,
+      "api_ms": 7
+    },
+    {
+      "start_ms": 1043,
+      "action": "E01-db-refreshed",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 34,
+      "api_ms": 35
+    },
+    {
+      "start_ms": 1043,
+      "action": "E01-db-refreshed",
+      "path": "/api/connections/lucy-ops/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 10,
+      "api_ms": 12
+    },
+    {
+      "start_ms": 1043,
+      "action": "E01-db-refreshed",
+      "path": "/api/connections/api_db/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 10,
+      "api_ms": 11
+    },
+    {
+      "start_ms": 1043,
+      "action": "E01-db-refreshed",
+      "path": "/api/connections/apiui_db/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 10,
+      "api_ms": 11
+    },
+    {
+      "start_ms": 1043,
+      "action": "E01-db-refreshed",
+      "path": "/api/connections/apiui_db2/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 7,
+      "api_ms": 10
+    },
+    {
+      "start_ms": 1043,
+      "action": "E01-db-refreshed",
+      "path": "/api/connections/lucy-ops/discovery",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 16,
+      "api_ms": 18
+    },
+    {
+      "start_ms": 1043,
+      "action": "E01-db-refreshed",
+      "path": "/api/connections/api_db/discovery",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 23,
+      "api_ms": 17
+    },
+    {
+      "start_ms": 1043,
+      "action": "E01-db-refreshed",
+      "path": "/api/connections/apiui_db/discovery",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 26,
+      "api_ms": 17
+    },
+    {
+      "start_ms": 1043,
+      "action": "E01-db-refreshed",
+      "path": "/api/connections/apiui_db2/discovery",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 25,
+      "api_ms": 17
+    },
+    {
+      "start_ms": 1043,
+      "action": "E01-db-refreshed",
+      "path": "/api/connections/lucy-ops/table-diff",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 34,
+      "api_ms": 26
+    },
+    {
+      "start_ms": 1043,
+      "action": "E01-db-refreshed",
+      "path": "/api/connections/api_db/table-diff",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 38,
+      "api_ms": 22
+    },
+    {
+      "start_ms": 1044,
+      "action": "E01-db-refreshed",
+      "path": "/api/connections/apiui_db/table-diff",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 94,
+      "api_ms": 43
+    },
+    {
+      "start_ms": 1044,
+      "action": "E01-db-refreshed",
+      "path": "/api/connections/apiui_db2/table-diff",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 94,
+      "api_ms": 43
+    },
+    {
+      "start_ms": 1044,
+      "action": "E01-db-refreshed",
+      "path": "/api/connections/lucy-ops/test",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 1012,
+      "api_ms": 990
+    },
+    {
+      "start_ms": 1044,
+      "action": "E01-db-refreshed",
+      "path": "/api/connections/api_db/test",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 1026,
+      "api_ms": 997
+    },
+    {
+      "start_ms": 1044,
+      "action": "E01-db-refreshed",
+      "path": "/api/connections/apiui_db/test",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 1806,
+      "api_ms": 1772
+    },
+    {
+      "start_ms": 1044,
+      "action": "E01-db-refreshed",
+      "path": "/api/connections/apiui_db2/test",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 1803,
+      "api_ms": 1769
+    },
+    {
+      "start_ms": 1281,
+      "action": "E01-db-health",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 4,
+      "api_ms": 3
+    }
+  ],
+  "replay": [
+    {
+      "action": "E01-db-health",
+      "method": "GET",
+      "endpoint": "/api/admin/mcp-runtime/status",
+      "api_ms": 3,
+      "status": 200,
+      "success": true
+    }
+  ],
+  "faults": [],
+  "result": "PASS",
+  "chrome": "159.0.8154.113",
+  "execution": "ok",
+  "completedAt": "2026-12-27T05:12:18.780Z"
+}

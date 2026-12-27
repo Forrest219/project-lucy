@@ -5,7 +5,7 @@
 | 文档类型 | 实施 Plan |
 | 版本 / 日期 | v1.0 / 2026-12-27 |
 | 需求与配对 | [REQ-0207](../backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md) · [Spec](../specs/lucy-20261227-api-source-mcp-spec.md) · [v0.45.0 核心](../releases/v0.45.0-scope.md) |
-| 状态 | S3｜v1.0 终稿已确权，开发授权已获得 |
+| 状态 | S4.2｜v1.0 终稿已确权，开发授权已获得，UAT 返工 |
 | 独立终审 | [S2 终审](../reviews/2026-12-27-req0207-api-source-mcp-s2-review.md) · 三轮意见、处置与授权边界 |
 | 授权边界 | 2026-12-27 委托人授权多 Agent 启动开发，推进至 S5。按实测判定，导航与发布范围不变 |
 | 验收 | [UAT-SUITE-API-SOURCE-MCP](../qa/uat/suites/api-source-mcp/suite.md) · [逐项剧本](../qa/uat/suites/api-source-mcp/cases.md) · [测试台](../qa/uat/INDEX.md) |
@@ -58,14 +58,14 @@
 - Day-0 先做一轮 5–10 分钟核心验证。新增并发布一个操作，显式给旧 Agent 加新工具和范围，合法查数、异区拒绝、字段限制、纯 MCP 修正、撤权、再授权、数据库读数和运行 ACK 同场核对。再在专用窗口跑完整套件、故障及性能对照，不用快验替代。
 - 实现新增执行器、共享权限分支与并发放大风险，定为 `mip linked`。联动 [UAT-MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md) 的真实 Agent、MCP、否定／恢复、延时与并发场景。新接口实验独立统计，保留原题、对照及基线。明确区分功能限额与全局性能预算。
 - 主证据按下节登记。与 [0.45 UX 轨道](../roadmap/lucy-20261207-lucy-0-45-ux-ui-unification.md)交叉复核时另测 1440×900 和 1280×800 桌面布局，检查抽屉焦点、错误恢复与字段可读性。
-- 使用前台 Chrome，每个元素保留路径、身份、动作、关键状态、截图与时间线。分别记录导航至 primaryReady、动作至结果可见、同场管理 API 耗时及 MCP 往返。禁止用浏览器后台标签或仅 HTTP 替代。以下证据待开发后补。
+- 使用前台 Chrome，每个元素保留路径、身份、动作、关键状态、截图与时间线。分别记录导航至 primaryReady、动作至结果可见、同场管理 API 耗时及 MCP 往返。禁止用浏览器后台标签或仅 HTTP 替代。见[逐项观测](../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-artifacts/browser/index.md)。
 
 ## 浏览器验证
 
 - 路由：/connections、/admin/roles/:roleId
 - 视口：1920×1080
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10、E11、E12、E13、E14、E15、E16、E17、E18
-- 证据：未执行
+- 证据：docs/reviews/2026-12-27-req0207-api-source-browser.md
 
 ## 风险与回滚
 
@@ -78,4 +78,4 @@
 
 ## 完成定义
 
-S2 已完成合同定稿与台账同步。当前已获 S3 开发授权。实施后据测试台真实跑次、必要 MIP、未解决缺陷与恢复证明判定功能收口，同批同步需求台、开发台和索引。缺证保留原判，不以局部验证代替整套或发布取证。
+S2 已完成合同定稿与台账同步。多 Agent 已交付[集成候选](../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-integration.md)，详见[接入说明](../runbooks/api-source-mcp.md)。据测试台真实跑次、必要 MIP、未解决缺陷与恢复证明判定功能收口，同批同步需求台、开发台和索引。缺证保留原判，不以局部验证代替整套或发布取证。

@@ -1,0 +1,123 @@
+{
+  "scenario": "REQ-0207 E7 split publication, reload and explicit same-key continuation",
+  "candidate": "4ae1484091553691f1517444022fc68aa295809b",
+  "image": "sha256:cdb93b936e97751492c5c35765de19163394d8bdf108bbd7100f253fb04a2ecc",
+  "project": "lucy0207gov",
+  "split": true,
+  "health": "healthy",
+  "restarts": 0,
+  "result": "PASS",
+  "attempts": 1,
+  "failedAttempts": 0,
+  "procedure": "Created isolated draft via Owner admin. Chrome owner preview, commit with sole split test MCP sender suspended via SIGSTOP. SIGCONT recovery. Browser refresh and explicit continuation correlated by operationHash (sha256 prefix 16). Read-only SQLite snapshots and synthetic QA fixture counts only. Browser timings and original-key assertion in UI agent evidence.",
+  "before": {
+    "connection_id": "load_2",
+    "source": "daily_net",
+    "version": 1,
+    "active": false,
+    "pending": false,
+    "priorAssets": 3,
+    "business": 0,
+    "trial": 0,
+    "writes": 0,
+    "at": 1798350429685
+  },
+  "snapshots": [
+    {
+      "signal": "ready",
+      "at": 1798350448560,
+      "version": 1,
+      "activeRevision": null,
+      "intents": 0,
+      "stage": null,
+      "status": null,
+      "operationHash": null,
+      "pending": false,
+      "acks": 0
+    },
+    {
+      "signal": "paused",
+      "at": 1798350480251,
+      "version": 1,
+      "activeRevision": null,
+      "intents": 0,
+      "stage": null,
+      "status": null,
+      "operationHash": null,
+      "pending": false,
+      "acks": 0
+    },
+    {
+      "signal": "observed",
+      "at": 1798350480252,
+      "version": 1,
+      "activeRevision": null,
+      "intents": 0,
+      "stage": null,
+      "status": null,
+      "operationHash": null,
+      "pending": false,
+      "acks": 0
+    },
+    {
+      "signal": "observed",
+      "at": 1798350492168,
+      "version": 1,
+      "activeRevision": null,
+      "intents": 1,
+      "stage": "protect",
+      "status": "pending",
+      "operationHash": "f45f30888d168c9c",
+      "pending": true,
+      "acks": 0
+    },
+    {
+      "signal": "resumed",
+      "at": 1798350496619,
+      "version": 1,
+      "activeRevision": null,
+      "intents": 1,
+      "stage": "protect",
+      "status": "pending",
+      "operationHash": "f45f30888d168c9c",
+      "pending": true,
+      "acks": 0
+    },
+    {
+      "signal": "progress",
+      "at": 1798350509918,
+      "version": 1,
+      "activeRevision": null,
+      "intents": 1,
+      "stage": "protect",
+      "status": "pending",
+      "operationHash": "f45f30888d168c9c",
+      "pending": true,
+      "acks": 1
+    },
+    {
+      "signal": "confirmed",
+      "at": 1798350530298,
+      "version": 2,
+      "activeRevision": "1",
+      "intents": 1,
+      "stage": "done",
+      "status": "active",
+      "operationHash": "f45f30888d168c9c",
+      "pending": false,
+      "acks": 0
+    }
+  ],
+  "qa": {
+    "business": 0,
+    "trial": 1,
+    "writes": 0,
+    "at": 1798350530533
+  },
+  "cleanup": {
+    "composeDownExitCode": 0,
+    "remainingContainers": 0,
+    "retainedVolume": "lucy0207gov_c3_data",
+    "createdAt": "2026-12-27T13:23:44+08:00"
+  }
+}

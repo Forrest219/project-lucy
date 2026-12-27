@@ -1,0 +1,381 @@
+{
+  "phase": "pending",
+  "identity": "owner",
+  "startedAt": "2026-12-27T05:15:11.324Z",
+  "base": "http://127.0.0.1:55237",
+  "steps": [
+    {
+      "ids": [
+        "E10"
+      ],
+      "name": "E10-before-narrowing",
+      "description": "导航至关键内容可见",
+      "path": "/admin/roles/apiuitest",
+      "kind": "navigation",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 888,
+      "api_indexes": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "screenshot": "E10-before-narrowing.png"
+    },
+    {
+      "ids": [
+        "E18"
+      ],
+      "name": "E18-narrowing",
+      "description": "单独预览参数收窄",
+      "path": "/admin/roles/apiuitest",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 817,
+      "api_indexes": [
+        10,
+        11
+      ],
+      "screenshot": "E18-narrowing.png"
+    },
+    {
+      "ids": [
+        "E16"
+      ],
+      "name": "E16-saved-not-active",
+      "description": "运行确认尚未到达，显示已保存和原操作号",
+      "path": "/admin/roles/apiuitest",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 3250,
+      "api_indexes": [
+        12,
+        13
+      ],
+      "screenshot": "E16-saved-not-active.png"
+    },
+    {
+      "ids": [
+        "E16",
+        "E15"
+      ],
+      "name": "E16-runtime-confirmed",
+      "description": "真实运行恢复，同版本确认后显示授权范围",
+      "path": "/admin/roles/apiuitest",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 5346,
+      "api_indexes": [
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22
+      ],
+      "screenshot": "E16-runtime-confirmed.png"
+    }
+  ],
+  "api": [
+    {
+      "start_ms": 454,
+      "action": "login",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "completed_ms": 19,
+      "api_ms": 2
+    },
+    {
+      "start_ms": 627,
+      "action": "login",
+      "path": "/api/project",
+      "method": "GET",
+      "status": null,
+      "completed_ms": null
+    },
+    {
+      "start_ms": 627,
+      "action": "login",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": null,
+      "completed_ms": null
+    },
+    {
+      "start_ms": 764,
+      "action": "E10-before-narrowing",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "completed_ms": 6,
+      "api_ms": 6
+    },
+    {
+      "start_ms": 1067,
+      "action": "E10-before-narrowing",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 503,
+      "completed_ms": 1,
+      "api_ms": 2
+    },
+    {
+      "start_ms": 1067,
+      "action": "E10-before-narrowing",
+      "path": "/api/admin/roles/apiuitest",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 30,
+      "api_ms": 31
+    },
+    {
+      "start_ms": 1067,
+      "action": "E10-before-narrowing",
+      "path": "/api/connections",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 11,
+      "api_ms": 12
+    },
+    {
+      "start_ms": 1067,
+      "action": "E10-before-narrowing",
+      "path": "/api/admin/mcp-tools",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 28,
+      "api_ms": 29
+    },
+    {
+      "start_ms": 1101,
+      "action": "E10-before-narrowing",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 39,
+      "api_ms": 40
+    },
+    {
+      "start_ms": 1120,
+      "action": "E10-before-narrowing",
+      "path": "/api/admin/roles/apiuitest/context-access",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 22,
+      "api_ms": 23
+    },
+    {
+      "start_ms": 1637,
+      "action": "E18-narrowing",
+      "path": "/api/admin/roles/apiuitest",
+      "method": "PATCH",
+      "status": 200,
+      "completed_ms": 360,
+      "api_ms": 360
+    },
+    {
+      "start_ms": 1771,
+      "action": "E18-narrowing",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "completed_ms": 239,
+      "api_ms": 235
+    },
+    {
+      "start_ms": 2504,
+      "action": "E16-saved-not-active",
+      "path": "/api/admin/roles/apiuitest",
+      "method": "PATCH",
+      "status": 200,
+      "completed_ms": 3179,
+      "api_ms": 3179
+    },
+    {
+      "start_ms": 4013,
+      "action": "E16-saved-not-active",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "completed_ms": 2,
+      "api_ms": 1
+    },
+    {
+      "start_ms": 6685,
+      "action": "E16-runtime-confirmed",
+      "path": "/api/admin/access-write-status/529f248f-8b93-4655-aa48-cc132c345b34",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 7,
+      "api_ms": 7
+    },
+    {
+      "start_ms": 7685,
+      "action": "E16-runtime-confirmed",
+      "path": "/api/admin/access-write-status/529f248f-8b93-4655-aa48-cc132c345b34",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 12,
+      "api_ms": 11
+    },
+    {
+      "start_ms": 8017,
+      "action": "E16-runtime-confirmed",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "completed_ms": 2,
+      "api_ms": 1
+    },
+    {
+      "start_ms": 8684,
+      "action": "E16-runtime-confirmed",
+      "path": "/api/admin/access-write-status/529f248f-8b93-4655-aa48-cc132c345b34",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 6,
+      "api_ms": 6
+    },
+    {
+      "start_ms": 9684,
+      "action": "E16-runtime-confirmed",
+      "path": "/api/admin/access-write-status/529f248f-8b93-4655-aa48-cc132c345b34",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 3,
+      "api_ms": 3
+    },
+    {
+      "start_ms": 10684,
+      "action": "E16-runtime-confirmed",
+      "path": "/api/admin/access-write-status/529f248f-8b93-4655-aa48-cc132c345b34",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 2,
+      "api_ms": 2
+    },
+    {
+      "start_ms": 10689,
+      "action": "E16-runtime-confirmed",
+      "path": "/api/admin/roles/apiuitest",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 79,
+      "api_ms": 81
+    },
+    {
+      "start_ms": 10689,
+      "action": "E16-runtime-confirmed",
+      "path": "/api/admin/roles/apiuitest/context-access",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 52,
+      "api_ms": 54
+    },
+    {
+      "start_ms": 10709,
+      "action": "E16-runtime-confirmed",
+      "path": "/api/admin/authorization-summary/role/apiuitest",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 64,
+      "api_ms": 64
+    }
+  ],
+  "replay": [
+    {
+      "action": "E16-runtime-confirmed",
+      "method": "GET",
+      "endpoint": "/api/admin/access-write-status/529f248f-8b93-4655-aa48-cc132c345b34",
+      "api_ms": 4,
+      "status": 200,
+      "success": true
+    },
+    {
+      "action": "E16-runtime-confirmed",
+      "method": "GET",
+      "endpoint": "/api/admin/roles/apiuitest",
+      "api_ms": 6,
+      "status": 200,
+      "success": true
+    }
+  ],
+  "faults": [],
+  "result": "PASS",
+  "chrome": "159.0.8154.113",
+  "write": {
+    "operationId": "529f248f-8b93-4655-aa48-cc132c345b34",
+    "status": "committed",
+    "persisted": true,
+    "runtimeAck": false,
+    "policyRev": 79,
+    "httpStatus": 200
+  },
+  "runtime": {
+    "operationId": "529f248f-8b93-4655-aa48-cc132c345b34",
+    "outcome": "committed",
+    "policyRev": 79,
+    "runtimeAck": true,
+    "max_days": 2
+  },
+  "completedAt": "2026-12-27T05:15:22.503Z"
+}

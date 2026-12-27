@@ -1678,6 +1678,8 @@ type WikiUploadAccessSelection =
 
 ## Lucy 0.45 API 数据源管理（REQ-0207）
 
+[部署策略、角色授权及降级预检](../../docs/runbooks/api-source-mcp.md)
+
 以下接口前缀为 `/api/admin/api-sources`，使用既有站点会话、所有者权限和写入来源校验，响应沿用 §1 信封，禁止缓存。只有 `LUCY_API_SOURCES_ENABLED=1` 时开放。部署方在独立的 `LUCY_API_TARGETS_FILE` 配置核准的目标、操作、凭据文件和隔离依据。站点不能提交网址、认证头或密钥。
 
 | 方法与相对路径 | 请求 | 成功时的 data |
@@ -1689,7 +1691,7 @@ type WikiUploadAccessSelection =
 | POST `/:asset_id/validate` | `{version, mode, action?}`，mode 必填且为 `offline` 或 `trial`，action 默认 `publish`，回退指定 `rollback` | `ok`、`elapsed_ms`，试查另含 `expires_at`（Unix 毫秒）。仅返回摘要，不返回业务数据 |
 | POST `/:asset_id/preview` | `{version,action}`，支持 `publish`、`disable`、`rollback`、`delete` | `preview_id`、`expires_at`、`affected_roles`、`affected_subjects` |
 | POST `/:asset_id/commit` | `{preview_id,idempotency_key}` | 回执含 `operation_id`、`asset_id`、`status` 和已提交时的 `revision` |
-| GET `/operations/:id` | 原操作人查询自己的操作号 | 同提交回执。状态为 `pending`、`active`、`disabled`、`deleted` 或 `aborted` |
+| GET `/operations/:id` | 原操作人查询自己的操作号 | 同提交回执。保护阶段另含 `preview_id`、`action` 用于按原键续提。状态为 `pending`、`active`、`disabled`、`deleted` 或 `aborted` |
 
 发布和回退须在同一操作人试查通过后 5 分钟内提交。过期、基版变化、授权影响变化或同键异载返回 409，须刷新并重新核验。停用和删除无需试查，活跃操作须先停用再删除。凭据失信后 `active` 为空，仍可按 `can_disable` 停用。待确认时按原号查询，必要时用原键和相同预览继续。原意图未提交且过期时终止，已提交只补运行确认和审计。普通与拆分部署的治理进程和运行进程共享同一实例本地权限受限的 `.ktx-ui/api-sources.sqlite`（可用绝对路径 `LUCY_API_SOURCES_DB` 覆盖）。
 

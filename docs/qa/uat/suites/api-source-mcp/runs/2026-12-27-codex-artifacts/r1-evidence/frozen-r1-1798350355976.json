@@ -1,0 +1,94 @@
+{
+  "at": "2026-12-27T05:45:55.971Z",
+  "candidate": "4ae1484091553691f1517444022fc68aa295809b",
+  "image": "project-lucy:req0207-4ae148409",
+  "alias": "apir1frozen",
+  "profile": "r1-frozen-v1",
+  "scriptDigest": "3c13d7d392fb89a863cf1cba965728dd73c527e092b617991eea79af31775a0e",
+  "events": [
+    {
+      "name": "role",
+      "at": "2026-12-27T05:45:59.845Z"
+    },
+    {
+      "name": "isolated",
+      "at": "2026-12-27T05:46:35.891Z"
+    },
+    {
+      "name": "published",
+      "at": "2026-12-27T05:46:38.340Z"
+    },
+    {
+      "name": "active_and_legacy",
+      "at": "2026-12-27T05:46:48.798Z"
+    },
+    {
+      "name": "restored",
+      "at": "2026-12-27T05:49:04.206Z"
+    }
+  ],
+  "original": {
+    "bindings": 0,
+    "originalDigest": "e892c274c2eef4a887db43a3aaa7e5cf955ed78ab41aee7b65abc8964d37e05f",
+    "auto": "0",
+    "budget": "default"
+  },
+  "overlay": {
+    "bindings": 0,
+    "originalDigest": null,
+    "auto": "0",
+    "budget": "off"
+  },
+  "published": {
+    "generation": 1,
+    "fileCount": 1,
+    "committed": true,
+    "verified": true,
+    "sourceVersion": true,
+    "releaseMatched": true,
+    "receipt": true
+  },
+  "tools": [
+    "lucy_begin_question",
+    "lucy_catalog",
+    "lucy_explain_query",
+    "lucy_freshness",
+    "lucy_query",
+    "lucy_read_source"
+  ],
+  "active": true,
+  "sqliteTruth": true,
+  "denied": [
+    {
+      "tool": "data_api_run",
+      "rejected": true
+    },
+    {
+      "tool": "lucy_query",
+      "rejected": true
+    },
+    {
+      "tool": "lucy_read_source",
+      "rejected": true
+    }
+  ],
+  "failure": "probe.smoke_child",
+  "unpublished": {
+    "generation": 2,
+    "fileCount": 0,
+    "committed": true,
+    "verified": false,
+    "sourceVersion": false,
+    "releaseMatched": true,
+    "receipt": false
+  },
+  "unpublishFailure": "probe.generation",
+  "after": {
+    "bindings": 0,
+    "originalDigest": "e892c274c2eef4a887db43a3aaa7e5cf955ed78ab41aee7b65abc8964d37e05f",
+    "auto": "0",
+    "budget": "default"
+  },
+  "restored": true,
+  "ended": "2026-12-27T05:49:04.206Z"
+}

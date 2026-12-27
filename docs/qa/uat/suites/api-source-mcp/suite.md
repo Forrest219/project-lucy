@@ -4,7 +4,7 @@
 |---|---|
 | 需求 | [REQ-0207](../../../../backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md) · [0.45 核心](../../../../releases/v0.45.0-scope.md) |
 | 合同 | [Spec](../../../../specs/lucy-20261227-api-source-mcp-spec.md) · [Plan](../../../../plans/lucy-20261227-api-source-mcp-plan.md) · v1.0 · [S2 终审](../../../../reviews/2026-12-27-req0207-api-source-mcp-s2-review.md) |
-| 当前判定 | **NOT RUN** · [测试台](../../INDEX.md) · 无实测跑次 |
+| 当前判定 | **FAIL** · [测试台](../../INDEX.md) · [2026-12-27 集成](runs/2026-12-27-codex-integration.md) |
 | 验收面 | strict · webui + api + mcp。前台 Chrome、真实管理会话、纯 MCP 和真实 Agent 均必做 |
 | 执行 | [夹具](fixtures.md) · [用例](cases.md) · [证据要求](runs/README.md) · [约定](../../CONVENTIONS.md) |
 | 风险 | `mip linked`。新增在线执行器，触及权限、预算、并发及响应发送。关联 [UAT-MIP](../mcp-inquiry-performance/suite.md)，须给出对应候选实测 |

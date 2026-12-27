@@ -1,0 +1,115 @@
+{
+  "candidate": "4ae1484091553691f1517444022fc68aa295809b",
+  "project": "lucy0207gov",
+  "base": "http://127.0.0.1:55237",
+  "reopen": false,
+  "started": "2026-12-27T06:02:28.934Z",
+  "status": "FAIL",
+  "chrome": "159.0.8154.113",
+  "steps": [],
+  "api": [
+    {
+      "stage": "login",
+      "start": "2026-12-27T06:02:30.390Z",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "ms": 2
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T06:02:30.635Z",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "ms": 38
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T06:02:30.636Z",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 229
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T06:02:30.938Z",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 503,
+      "ms": 3
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T06:02:30.940Z",
+      "path": "/api/semantic-assets/publish-authority",
+      "method": "GET",
+      "status": 503,
+      "ms": 5
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T06:02:30.940Z",
+      "path": "/api/diff-summary",
+      "method": "GET",
+      "status": 503,
+      "ms": 6
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T06:02:30.941Z",
+      "path": "/api/admin/agents",
+      "method": "GET",
+      "status": 200,
+      "ms": 236
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T06:02:30.941Z",
+      "path": "/api/eval/runs/summary",
+      "method": "GET",
+      "status": 503,
+      "ms": 9
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T06:02:31.416Z",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "ms": 1
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T06:02:31.960Z",
+      "path": "/api/diff-summary",
+      "method": "GET",
+      "status": 503,
+      "ms": 13
+    }
+  ],
+  "replay": [
+    {
+      "stage": "before",
+      "path": "/api/admin/roles/apiuifinal",
+      "method": "GET",
+      "status": 200,
+      "ms": 10
+    }
+  ],
+  "events": [],
+  "faults": [],
+  "receipts": [],
+  "mcp": [],
+  "identity": {
+    "synthetic": true,
+    "alias": "apiuifinal"
+  },
+  "failure": {
+    "stage": "before",
+    "reason": "TypeError",
+    "line": "146"
+  },
+  "completed": "2026-12-27T06:02:32.089Z"
+}

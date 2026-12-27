@@ -57,4 +57,11 @@ node scripts/uat/api-source-mcp/expiry.mjs
 
 预算臂在上述两个 Compose 文件之后再加 `-f deploy/compose/docker-compose.api-source-budget.yml`，以相同项目名重新执行 `up -d --no-build`。仅关闭自动续期，保持 60 次默认额度。新会话运行 `node scripts/uat/api-source-mcp/budget.mjs`。按相同文件和项目名执行 `down`。
 
-真实宿主路径分别为 `agent.mjs`（Kimi CLI，合成华东业务）和 `mip-agent.mjs`（独立 MIP PR 栈，Claude Code，原题五场景每组 3 样本）。调用宿主会把题目及合成结果送至配置的模型服务，应在获得相应授权后执行。后者使用仓库正式适配器，固定 55217／57217，以 `UAT_EXPECTED_CANDIDATE` 与当前实例交叉校验，使用栈专属 `UAT_MCP_PERF_TOKEN_FILE` 与 `UAT_COMPAT_TOKEN_FILE` 两个受限文件。只记录无原文的计时和判定。该分项不产生已接受基线，也不能自行替代关联专项的正式判定。
+真实宿主路径分别为 `agent.mjs`（Kimi CLI，合成华东业务）和 `mip-agent.mjs`（独立 MIP PR 栈，Claude Code，原题五场景每组 3 样本）。调用宿主会把题目及合成结果送至配置的模型服务，应在获得相应授权后执行。后者使用仓库正式适配器，先将 `LUCY_E2E_CLAUDE_MODEL` 设为宿主实际回报的精确模型名，不使用默认别名。固定 55217／57217，以 `UAT_EXPECTED_CANDIDATE` 与当前实例交叉校验，使用栈专属 `UAT_MCP_PERF_TOKEN_FILE` 与 `UAT_COMPAT_TOKEN_FILE` 两个受限文件。只记录无原文的计时和判定。该分项不产生已接受基线，也不能自行替代关联专项的正式判定。
+
+## 定向补验
+
+- `export-check.mjs` 仅适用于本地合成普通栈。先指定完整运行提交 `LUCY_0207_CANDIDATE`，完成 `audit.mjs` 标记实验，再用专用所有者检查三个 CSV 导出。只保存 HTTP 状态、大小、类型与标记匹配判定，禁止记录原文。
+- `fence.mjs filter` 从华东、华西同一可用状态出发，只移除华东的可选筛选列。保留日期下推必要列，分别测两个范围，结束后恢复原授权。
+- `agent-budget.mjs --local-check` 在普通栈、显式续查配置和独占业务窗口执行。先实耗 60 次预算，再以本地客户端核对停止、占位符还原、继续与计数。另获外部合成问数授权后，`agent-budget.mjs --live` 重新建立并耗用一个独立窗口，改由两轮 Kimi CLI 发问。回环转发器只在进程内绑定测试身份与同一后端会话，真实凭据保留本机。两个命令的额度与结果分开记。
+- 冻结 R1 在同一普通栈独占窗口、空绑定、无其他待发布文件时运行。使用 `LUCY_0207_CANDIDATE` 指定完整运行提交，`LUCY_SQLITE_DEMO_IMAGE` 为对应本地候选。先确认 SQLite 订单数为 6。执行 `node scripts/uat/api-source-mcp/frozen-r1.mjs --run`，观察专用目录绑定发布、读回、撤回、恢复默认预算和清空待发布差异。保留原冒烟及独立诊断，不把请求编号对照替代原判。异常时先核实同一临时目录的单条待撤回差异，避免合并提交其他配置。

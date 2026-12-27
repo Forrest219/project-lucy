@@ -100,6 +100,28 @@ describe("API result proof",()=>{
     if (fault==="missing metadata") body.meta.data_as_of="";
     expect(()=>{ c.add(JSON.stringify(body),1); c.finish(); }).toThrow(ApiSourceError);
   });
+  it("distinguishes a declared null from a missing amount, zero and a missing day",()=>{
+    const optional=validateContract({...example,fields:example.fields.map(f=>f.name==="net_amount"?{...f,nullable:true}:f)});
+    const create=()=>new PageCollector(optional,"华东",params,["net_amount"],false);
+    const data=v1();
+    Object.assign(data.data.rows[0],{net_amount:null});
+    const collector=create();
+    collector.add(JSON.stringify(data),1);
+    expect(collector.finish()).toMatchObject({
+      rows:[{net_amount:null},{net_amount:"0.00"}],
+      upstream:{complete:false,missing_dates:["2026-12-03"]}
+    });
+    Reflect.deleteProperty(data.data.rows[0],"net_amount");
+    expect(()=>create().add(JSON.stringify(data),1)).toThrow(ApiSourceError);
+  });
+
+  it.each([null,undefined,false,0,"2026-02-29"])("rejects an unproven day cutoff %j",cutoff=>{
+    const body=v1();
+    Object.assign(body.meta,{data_as_of:cutoff});
+    const collector=new PageCollector(contract,"华东",params,["net_amount"],false);
+    expect(()=>collector.add(JSON.stringify(body),1)).toThrow(ApiSourceError);
+  });
+
   it("does not expose a page on drift, repetition or no terminal page",()=>{
     const page=(i:number,next:string|null,snapshot:string)=>{
       const data=v1();

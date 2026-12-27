@@ -1,0 +1,257 @@
+{
+  "candidate": "8bfab388d",
+  "alias": "apidual",
+  "caseId": "UAT-API-05",
+  "at": "2026-12-27T05:25:05.421Z",
+  "digest": "71ea999448c7e632b247310ee16563ad0553b91ee12fd58abd566b6453a8ce86",
+  "cases": [
+    {
+      "name": "issue",
+      "session": "none",
+      "time": "2026-12-27T05:25:05.530Z",
+      "choices": 4,
+      "requests": 0,
+      "business": 0,
+      "writes": 0,
+      "status": "PASS",
+      "ms": 49
+    },
+    {
+      "name": "issue",
+      "session": "initialized",
+      "time": "2026-12-27T05:25:05.582Z",
+      "choices": 4,
+      "requests": 0,
+      "business": 0,
+      "writes": 0,
+      "status": "PASS",
+      "ms": 31
+    },
+    {
+      "name": "positive_A_华东",
+      "session": "none",
+      "time": "2026-12-27T05:25:05.612Z",
+      "trace": "trace_4be740ed-4c2b-4b17-a509-fe8d0d279af4",
+      "requests": 1,
+      "business": 1,
+      "writes": 0,
+      "status": "PASS",
+      "ms": 313
+    },
+    {
+      "name": "positive_A_华西",
+      "session": "none",
+      "time": "2026-12-27T05:25:05.926Z",
+      "trace": "trace_bdc90bfe-18b0-4d8d-b62d-acd77d072424",
+      "requests": 1,
+      "business": 1,
+      "writes": 0,
+      "status": "PASS",
+      "ms": 284
+    },
+    {
+      "name": "positive_B_华东",
+      "session": "none",
+      "time": "2026-12-27T05:25:06.210Z",
+      "trace": "trace_571ab831-ffd0-48a8-9d38-ad7d1ac13e4b",
+      "requests": 1,
+      "business": 1,
+      "writes": 0,
+      "status": "PASS",
+      "ms": 306
+    },
+    {
+      "name": "positive_B_华西",
+      "session": "none",
+      "time": "2026-12-27T05:25:06.516Z",
+      "trace": "trace_cc75c9cf-00c9-49c4-a207-7cc96b771a20",
+      "requests": 1,
+      "business": 1,
+      "writes": 0,
+      "status": "PASS",
+      "ms": 287
+    },
+    {
+      "name": "positive_A_华东",
+      "session": "initialized",
+      "time": "2026-12-27T05:25:06.804Z",
+      "trace": "trace_ec4e34bf-bb4c-43e5-a146-c6b8ac15c932",
+      "requests": 1,
+      "business": 1,
+      "writes": 0,
+      "status": "PASS",
+      "ms": 286
+    },
+    {
+      "name": "positive_A_华西",
+      "session": "initialized",
+      "time": "2026-12-27T05:25:07.090Z",
+      "trace": "trace_926f7d78-d23c-47e1-b238-d50f9d903b47",
+      "requests": 1,
+      "business": 1,
+      "writes": 0,
+      "status": "PASS",
+      "ms": 280
+    },
+    {
+      "name": "positive_B_华东",
+      "session": "initialized",
+      "time": "2026-12-27T05:25:07.371Z",
+      "trace": "trace_24c30f3d-71a5-4007-aa0d-f2117229e927",
+      "requests": 1,
+      "business": 1,
+      "writes": 0,
+      "status": "PASS",
+      "ms": 279
+    },
+    {
+      "name": "positive_B_华西",
+      "session": "initialized",
+      "time": "2026-12-27T05:25:07.651Z",
+      "trace": "trace_5dc3ece7-0cd2-4be0-b865-6840ff048e6d",
+      "requests": 1,
+      "business": 1,
+      "writes": 0,
+      "status": "PASS",
+      "ms": 294
+    },
+    {
+      "name": "expired_A_华东",
+      "session": "none",
+      "time": "2026-12-27T05:30:06.645Z",
+      "ageMs": 304176,
+      "failure": "transport",
+      "status": "FAIL",
+      "ms": 24148
+    },
+    {
+      "name": "recover_A_华东",
+      "session": "none",
+      "time": "2026-12-27T05:30:33.087Z",
+      "failure": "transport",
+      "status": "FAIL",
+      "ms": 23479
+    },
+    {
+      "name": "expired_A_华西",
+      "session": "none",
+      "time": "2026-12-27T05:30:56.810Z",
+      "ageMs": 352421,
+      "failure": "transport",
+      "status": "FAIL",
+      "ms": 12771
+    },
+    {
+      "name": "recover_A_华西",
+      "session": "none",
+      "time": "2026-12-27T05:31:10.288Z",
+      "failure": "transport",
+      "status": "FAIL",
+      "ms": 215
+    },
+    {
+      "name": "expired_B_华东",
+      "session": "none",
+      "time": "2026-12-27T05:31:14.162Z",
+      "ageMs": 368646,
+      "failure": "transport",
+      "status": "FAIL",
+      "ms": 313
+    },
+    {
+      "name": "recover_B_华东",
+      "session": "none",
+      "time": "2026-12-27T05:31:14.484Z",
+      "failure": "transport",
+      "status": "FAIL",
+      "ms": 59
+    },
+    {
+      "name": "expired_B_华西",
+      "session": "none",
+      "time": "2026-12-27T05:31:14.910Z",
+      "ageMs": 369353,
+      "failure": "transport",
+      "status": "FAIL",
+      "ms": 251
+    },
+    {
+      "name": "recover_B_华西",
+      "session": "none",
+      "time": "2026-12-27T05:31:16.009Z",
+      "failure": "transport",
+      "status": "FAIL",
+      "ms": 14
+    },
+    {
+      "name": "expired_A_华东",
+      "session": "initialized",
+      "time": "2026-12-27T05:31:16.100Z",
+      "ageMs": 370499,
+      "failure": "transport",
+      "status": "FAIL",
+      "ms": 242
+    },
+    {
+      "name": "recover_A_华东",
+      "session": "initialized",
+      "time": "2026-12-27T05:31:16.540Z",
+      "failure": "transport",
+      "status": "FAIL",
+      "ms": 6
+    },
+    {
+      "name": "expired_A_华西",
+      "session": "initialized",
+      "time": "2026-12-27T05:31:16.611Z",
+      "ageMs": 371036,
+      "failure": "transport",
+      "status": "FAIL",
+      "ms": 274
+    },
+    {
+      "name": "recover_A_华西",
+      "session": "initialized",
+      "time": "2026-12-27T05:31:19.142Z",
+      "failure": "transport",
+      "status": "FAIL",
+      "ms": 29
+    },
+    {
+      "name": "expired_B_华东",
+      "session": "initialized",
+      "time": "2026-12-27T05:31:19.265Z",
+      "ageMs": 373730,
+      "failure": "transport",
+      "status": "FAIL",
+      "ms": 318
+    },
+    {
+      "name": "recover_B_华东",
+      "session": "initialized",
+      "time": "2026-12-27T05:31:19.599Z",
+      "failure": "transport",
+      "status": "FAIL",
+      "ms": 20
+    },
+    {
+      "name": "expired_B_华西",
+      "session": "initialized",
+      "time": "2026-12-27T05:31:19.948Z",
+      "ageMs": 374346,
+      "failure": "transport",
+      "status": "FAIL",
+      "ms": 276
+    },
+    {
+      "name": "recover_B_华西",
+      "session": "initialized",
+      "time": "2026-12-27T05:31:20.232Z",
+      "failure": "transport",
+      "status": "FAIL",
+      "ms": 43
+    }
+  ],
+  "resumes": "2026-12-27T05:30:06.409Z",
+  "end": "2026-12-27T05:31:20.275Z"
+}

@@ -1,0 +1,607 @@
+{
+  "at": "2026-12-27T06:04:19.690Z",
+  "candidate": "4ae1484091553691f1517444022fc68aa295809b",
+  "image": "project-lucy:req0207-4ae148409",
+  "alias": "apir1frozen",
+  "profile": "r1-frozen-v1",
+  "originalDigest": "de172dd918a3de56f712c05e073082400d4dcccee11f53e95484386cf42fd0a2",
+  "observerDigest": "03ab0c4b80299016215055f0284b7edefc11f069e2da20d32c839f654eb84437",
+  "scriptDigest": "e1aeb981759db473303073a70428254a5848825134603936308016573c37a5da",
+  "events": [
+    {
+      "name": "role",
+      "at": "2026-12-27T06:04:21.673Z"
+    },
+    {
+      "name": "isolated",
+      "at": "2026-12-27T06:04:45.079Z"
+    },
+    {
+      "name": "published",
+      "at": "2026-12-27T06:04:46.663Z"
+    },
+    {
+      "name": "active_and_legacy",
+      "at": "2026-12-27T06:04:50.582Z"
+    },
+    {
+      "name": "unique_parallel_started",
+      "at": "2026-12-27T06:04:50.583Z"
+    },
+    {
+      "name": "unique_parallel_completed",
+      "at": "2026-12-27T06:04:59.876Z"
+    },
+    {
+      "name": "original_started",
+      "at": "2026-12-27T06:04:59.877Z"
+    },
+    {
+      "name": "original_completed",
+      "at": "2026-12-27T06:07:09.881Z"
+    },
+    {
+      "name": "unpublished",
+      "at": "2026-12-27T06:07:12.566Z"
+    },
+    {
+      "name": "restored",
+      "at": "2026-12-27T06:07:30.580Z"
+    }
+  ],
+  "baseline": {
+    "bindings": 0,
+    "originalDigest": "e892c274c2eef4a887db43a3aaa7e5cf955ed78ab41aee7b65abc8964d37e05f",
+    "auto": "0",
+    "budget": "default"
+  },
+  "overlay": {
+    "bindings": 0,
+    "originalDigest": null,
+    "auto": "0",
+    "budget": "off"
+  },
+  "published": {
+    "generation": 1,
+    "fileCount": 1,
+    "committed": true,
+    "verified": true,
+    "sourceVersion": true,
+    "sourceVersionMatches": true,
+    "releaseMatched": true,
+    "receipt": true
+  },
+  "exactTools": true,
+  "lucy_catalog": true,
+  "lucy_read_source": true,
+  "lucy_explain_query": true,
+  "lucy_freshness": true,
+  "active": true,
+  "sqliteTruth": true,
+  "denied": [
+    {
+      "tool": "data_api_run",
+      "rejected": true
+    },
+    {
+      "tool": "lucy_query",
+      "rejected": true
+    },
+    {
+      "tool": "lucy_read_source",
+      "rejected": true
+    }
+  ],
+  "unique_parallel": {
+    "at": "2026-12-27T06:04:50.583Z",
+    "observations": [
+      {
+        "at": "2026-12-27T06:04:50.625Z",
+        "ms": 38,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T06:04:50.664Z",
+        "ms": 11,
+        "http": 200,
+        "reason": null,
+        "category": "rpc"
+      },
+      {
+        "at": "2026-12-27T06:04:50.674Z",
+        "ms": 32,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T06:04:50.707Z",
+        "ms": 28,
+        "http": 200,
+        "reason": "tool_absolute_deny",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T06:04:50.735Z",
+        "ms": 11,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T06:04:50.747Z",
+        "ms": 111,
+        "http": 200,
+        "reason": "table_forbidden",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T06:04:50.858Z",
+        "ms": 27,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T06:04:50.886Z",
+        "ms": 127,
+        "http": 200,
+        "reason": "question_budget_concurrency_exceeded",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T06:04:50.888Z",
+        "ms": 3839,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T06:04:50.888Z",
+        "ms": 3877,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T06:04:50.888Z",
+        "ms": 3897,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T06:04:50.889Z",
+        "ms": 3909,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T06:04:50.888Z",
+        "ms": 3961,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T06:04:50.888Z",
+        "ms": 3987,
+        "http": 200,
+        "reason": null,
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T06:04:50.886Z",
+        "ms": 4011,
+        "http": 200,
+        "reason": null,
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T06:04:50.887Z",
+        "ms": 4108,
+        "http": 200,
+        "reason": null,
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T06:04:54.996Z",
+        "ms": 43,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T06:04:55.040Z",
+        "ms": 56,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T06:04:55.096Z",
+        "ms": 53,
+        "http": 200,
+        "reason": "SQLITE_READONLY_VIOLATION",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T06:04:55.149Z",
+        "ms": 22,
+        "http": 200,
+        "reason": "invalid_arguments",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T06:04:55.171Z",
+        "ms": 17,
+        "http": 200,
+        "reason": "invalid_arguments",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T06:04:55.188Z",
+        "ms": 16,
+        "http": 200,
+        "reason": "invalid_arguments",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T06:04:55.204Z",
+        "ms": 18,
+        "http": 200,
+        "reason": "invalid_arguments",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T06:04:55.223Z",
+        "ms": 767,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T06:04:55.990Z",
+        "ms": 780,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T06:04:56.771Z",
+        "ms": 829,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T06:04:57.600Z",
+        "ms": 2267,
+        "http": 200,
+        "reason": null,
+        "category": null
+      }
+    ],
+    "ended": "2026-12-27T06:04:59.876Z",
+    "checks": {
+      "initialize": "pass",
+      "toolSurface": "pass",
+      "upstreamSemanticToolsHidden": "pass",
+      "toolSchemas": "pass",
+      "negativeSamples": "pass",
+      "deniedToolsHidden": "pass",
+      "forbiddenToolRejected": "pass",
+      "catalog": "pass",
+      "forbiddenTableRejected": "pass",
+      "explainQuery": "pass",
+      "concurrencyGuardrail": "pass",
+      "freshness": "pass",
+      "beginQuestion": "pass",
+      "rawSqlRejected": "fail",
+      "runtimeArgumentValidation": "fail",
+      "queryArgumentNormalization": "pass",
+      "limitCapped": "pass",
+      "readSourceMetadata": "pass",
+      "lucyMetadata": "pass"
+    },
+    "exit": 1,
+    "serverMatch": true,
+    "exactTools": true,
+    "fatalCategory": null,
+    "receivedChecks": [
+      "initialize",
+      "toolSurface",
+      "upstreamSemanticToolsHidden",
+      "toolSchemas",
+      "negativeSamples",
+      "deniedToolsHidden",
+      "forbiddenToolRejected",
+      "catalog",
+      "forbiddenTableRejected",
+      "explainQuery",
+      "concurrencyGuardrail",
+      "freshness",
+      "beginQuestion",
+      "rawSqlRejected",
+      "runtimeArgumentValidation",
+      "queryArgumentNormalization",
+      "limitCapped",
+      "readSourceMetadata",
+      "lucyMetadata"
+    ],
+    "rawSqlReason": "SQLITE_READONLY_VIOLATION",
+    "rawSqlStatus": 200,
+    "probeCount": 9,
+    "denials": 1,
+    "pass": false
+  },
+  "original": {
+    "at": "2026-12-27T06:04:59.877Z",
+    "observations": [
+      {
+        "at": "2026-12-27T06:04:59.928Z",
+        "ms": 74,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T06:05:00.003Z",
+        "ms": 106,
+        "http": 200,
+        "reason": null,
+        "category": "rpc"
+      },
+      {
+        "at": "2026-12-27T06:05:00.109Z",
+        "ms": 162,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T06:05:00.271Z",
+        "ms": 136,
+        "http": 200,
+        "reason": "tool_absolute_deny",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T06:05:00.408Z",
+        "ms": 55,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T06:05:00.463Z",
+        "ms": 145,
+        "http": 200,
+        "reason": "table_forbidden",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T06:05:00.608Z",
+        "ms": 193,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T06:05:00.805Z",
+        "ms": 396,
+        "http": 200,
+        "reason": "question_budget_concurrency_exceeded",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T06:05:00.806Z",
+        "ms": 5446,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T06:05:00.806Z",
+        "ms": 121963,
+        "http": 200,
+        "reason": "other",
+        "category": "rpc"
+      },
+      {
+        "at": "2026-12-27T06:05:00.805Z",
+        "ms": 121967,
+        "http": 200,
+        "reason": "other",
+        "category": "rpc"
+      },
+      {
+        "at": "2026-12-27T06:05:00.804Z",
+        "ms": 121968,
+        "http": 200,
+        "reason": "other",
+        "category": "rpc"
+      },
+      {
+        "at": "2026-12-27T06:05:00.805Z",
+        "ms": 121967,
+        "http": 200,
+        "reason": "other",
+        "category": "rpc"
+      },
+      {
+        "at": "2026-12-27T06:05:00.802Z",
+        "ms": 121971,
+        "http": 200,
+        "reason": "other",
+        "category": "rpc"
+      },
+      {
+        "at": "2026-12-27T06:05:00.802Z",
+        "ms": 121972,
+        "http": 200,
+        "reason": "other",
+        "category": "rpc"
+      },
+      {
+        "at": "2026-12-27T06:05:00.806Z",
+        "ms": 121968,
+        "http": 200,
+        "reason": "other",
+        "category": "rpc"
+      },
+      {
+        "at": "2026-12-27T06:07:02.775Z",
+        "ms": 4051,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T06:07:06.827Z",
+        "ms": 374,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T06:07:07.201Z",
+        "ms": 248,
+        "http": 200,
+        "reason": "SQLITE_READONLY_VIOLATION",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T06:07:07.450Z",
+        "ms": 293,
+        "http": 200,
+        "reason": "invalid_arguments",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T06:07:07.743Z",
+        "ms": 1001,
+        "http": 200,
+        "reason": "invalid_arguments",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T06:07:08.745Z",
+        "ms": 208,
+        "http": 200,
+        "reason": "invalid_arguments",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T06:07:08.953Z",
+        "ms": 222,
+        "http": 200,
+        "reason": "invalid_arguments",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T06:07:09.175Z",
+        "ms": 192,
+        "http": 200,
+        "reason": "source_circuit_open",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T06:07:09.368Z",
+        "ms": 216,
+        "http": 200,
+        "reason": "source_circuit_open",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T06:07:09.584Z",
+        "ms": 103,
+        "http": 200,
+        "reason": "source_circuit_open",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T06:07:09.687Z",
+        "ms": 124,
+        "http": 200,
+        "reason": "source_circuit_open",
+        "category": "tool"
+      }
+    ],
+    "ended": "2026-12-27T06:07:09.881Z",
+    "checks": {
+      "initialize": "pass",
+      "toolSurface": "pass",
+      "upstreamSemanticToolsHidden": "pass",
+      "toolSchemas": "pass",
+      "negativeSamples": "pass",
+      "deniedToolsHidden": "pass",
+      "forbiddenToolRejected": "pass",
+      "catalog": "pass",
+      "forbiddenTableRejected": "pass",
+      "explainQuery": "pass",
+      "concurrencyGuardrail": "pass",
+      "freshness": "pass",
+      "beginQuestion": "pass",
+      "rawSqlRejected": "fail",
+      "runtimeArgumentValidation": "fail",
+      "queryArgumentNormalization": "fail",
+      "limitCapped": "fail",
+      "readSourceMetadata": "fail",
+      "lucyMetadata": "fail"
+    },
+    "exit": 1,
+    "serverMatch": true,
+    "exactTools": true,
+    "fatalCategory": null,
+    "receivedChecks": [
+      "initialize",
+      "toolSurface",
+      "upstreamSemanticToolsHidden",
+      "toolSchemas",
+      "negativeSamples",
+      "deniedToolsHidden",
+      "forbiddenToolRejected",
+      "catalog",
+      "forbiddenTableRejected",
+      "explainQuery",
+      "concurrencyGuardrail",
+      "freshness",
+      "beginQuestion",
+      "rawSqlRejected",
+      "runtimeArgumentValidation",
+      "queryArgumentNormalization",
+      "limitCapped",
+      "readSourceMetadata",
+      "lucyMetadata"
+    ],
+    "rawSqlReason": "SQLITE_READONLY_VIOLATION",
+    "rawSqlStatus": 200,
+    "probeCount": 9,
+    "denials": 1,
+    "pass": false
+  },
+  "egress": 0,
+  "failure": "r1_smoke",
+  "unpublished": {
+    "generation": 2,
+    "fileCount": 0,
+    "committed": true,
+    "verified": true,
+    "sourceVersion": false,
+    "sourceVersionMatches": true,
+    "releaseMatched": true,
+    "receipt": true
+  },
+  "after": {
+    "bindings": 0,
+    "originalDigest": "e892c274c2eef4a887db43a3aaa7e5cf955ed78ab41aee7b65abc8964d37e05f",
+    "auto": "0",
+    "budget": "default"
+  },
+  "restored": true,
+  "ended": "2026-12-27T06:07:30.581Z"
+}
