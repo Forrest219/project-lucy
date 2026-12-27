@@ -31,8 +31,8 @@ afterEach(async () => {
   const { closeRebuildWriteWorker } = await import("../proxy/audit-rebuild-write");
   await closeRebuildWriteWorker();
   const { resetAuditDbForTests } = await import("../admin/audit"); resetAuditDbForTests();
-  const { closeSecurityStore } = await import("../security/instance"); closeSecurityStore();
-  db?.close(); audit?.closeAuditDb();
+  const { closeSecurityStore } = await import("../security/instance"); await closeSecurityStore();
+  db?.close(); await audit?.closeAuditDb();
   vi.restoreAllMocks(); vi.unstubAllEnvs();
   if (root) await rm(root, { recursive: true, force: true });
 });

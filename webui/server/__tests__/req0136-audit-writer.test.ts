@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  closeAuditDb, getAuditDatabase, writeLog, saveBudgetState, loadBudgetState, listBudgetScopes,
+  rebuildInferredTurns, closeAuditDb, getAuditDatabase, writeLog, saveBudgetState, loadBudgetState, listBudgetScopes,
   type AccessLogEntry, type AccessLogSourceRecord
 } from "../proxy/audit.js";
 import {
@@ -33,6 +33,30 @@ afterEach(async () => {
 });
 
 describe("REQ-0136 audit writer", () => {
+  it("allows timers to release an external write lock during inferred-turn maintenance", async () => {
+    const Database = (await import("better-sqlite3")).default;
+    const main = await getAuditDatabase();
+    await writeLog({ ...entry, ts: new Date().toISOString() });
+    const other = new Database(main.name);
+    main.pragma("busy_timeout = 600");
+    other.exec("BEGIN IMMEDIATE");
+    let released = false;
+    const timer = setTimeout(() => {
+      other.exec("ROLLBACK");
+      released = true;
+    }, 150);
+    try {
+      await rebuildInferredTurns(entry.userId);
+      expect(released).toBe(true);
+      expect(main.prepare("SELECT status FROM inferred_rebuild_state WHERE user_id=?").pluck().get(entry.userId))
+        .toBe("complete");
+    } finally {
+      clearTimeout(timer);
+      if (other.inTransaction) other.exec("ROLLBACK");
+      other.close();
+    }
+  });
+
   it("reads uncertain parent and source sets without replaying absent or conflicting writes", async () => {
     const { runWrite } = await import("../persistence/writer.js");
     const confirm = (item: AccessLogEntry, rows: AccessLogSourceRecord[]) =>

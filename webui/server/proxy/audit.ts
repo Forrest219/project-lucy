@@ -53,12 +53,9 @@ import {
 } from "./usage-classification.js";
 import { resolveClientIdentity } from "./request-client-meta.js";
 import {
-  allocateInquiryNo,
   bumpMembershipGeneration,
-  ensureBackfillBeforeAllocate,
   ensureInquirySerialSchema,
   ensureMembershipGeneration,
-  lookupInquiryNo,
   withAllocatedInquiryNo
 } from "../admin/audit-inquiry-serial.js";
 import { pauseAfterStretch } from "../admin/yield-slices.js";
@@ -75,7 +72,7 @@ import {
   REBUILD_WRITE_SLICE_SLOW_MS
 } from "../admin/page-budget.js";
 import {
-  closeRebuildWriteWorker,
+  rebuildStep,
   runDeleteWindowOffThread,
   runWriteSliceOffThread,
   type RebuildTurnWrite
@@ -944,7 +941,6 @@ export async function closeAuditDb(): Promise<void> {
     snapshotStmt = null;
     conversationTurnInsertStmt = null;
   }
-  void closeRebuildWriteWorker();
   // F-02：重开数据库后基线需重新核对（换一个库文件时基线不在旧库里）。
   asofBaselineResolved = false;
   budgetTableReady = false;
@@ -4008,7 +4004,7 @@ async function rebuildInferredTurnsUnlocked(
   const auditDbPath = database.name;
   rebuildTrace("begin", {
     userId,
-    write_connection: "rebuild_worker",
+    write_connection: "audit_writer",
     wal_autocheckpoint: Number(database.pragma("wal_autocheckpoint", { simple: true })),
     target_wal_autocheckpoint: AUDIT_WAL_AUTOCHECKPOINT_PAGES
   });
@@ -4198,8 +4194,6 @@ async function rebuildInferredTurnsUnlocked(
     };
   };
 
-  const deleteLinksByTurn = database.prepare(`DELETE FROM inferred_turn_access_logs WHERE inferred_turn_id = ?`);
-  const deleteTurnById = database.prepare(`DELETE FROM inferred_turns WHERE inferred_turn_id = ?`);
   const plans: Array<{ cluster: BuiltCluster; id: string }> = [];
   for (const cluster of built) {
     const members = [...cluster.handshake, ...cluster.business].sort((a, b) => a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : a.id - b.id);
@@ -4214,12 +4208,7 @@ async function rebuildInferredTurnsUnlocked(
   const watermark = String(ceilingId);
 
   // P1-45 SC-01: 在 DELETE 之前持久化 in_progress，使任意中断后 covered() 返回 false。
-  database.prepare(`
-    INSERT INTO inferred_rebuild_state (user_id, status, watermark, updated_at)
-    VALUES (?, 'in_progress', ?, ?)
-    ON CONFLICT(user_id) DO UPDATE SET
-      status = 'in_progress', watermark = excluded.watermark, updated_at = excluded.updated_at
-  `).run(userId, watermark, new Date().toISOString());
+  await rebuildStep(auditDbPath, { type: "progress", status: "in_progress", userId, watermark });
 
   // P1-47 SC-01: Split the previously unbounded delete+allocate block so the event loop
   // can yield between chunks. Window-scoped deletes are also chunked by turn id (UAT-RPB
@@ -4229,9 +4218,7 @@ async function rebuildInferredTurnsUnlocked(
   // yield; existing correlation_key numbers are reused via lookupInquiryNo.
   // Spike-shave: window DELETE chunks run off-thread (same worker as write_slice).
   const backfillStartedAt = performance.now();
-  database.transaction(() => {
-    ensureBackfillBeforeAllocate(database);
-  })();
+  await rebuildStep(auditDbPath, { type: "backfill" });
   rebuildTrace("backfill_serial", { ms: performance.now() - backfillStartedAt });
   await rest();
 
@@ -4260,20 +4247,11 @@ async function rebuildInferredTurnsUnlocked(
   for (let chunkStart = 0; chunkStart < plans.length; chunkStart += REBUILD_ALLOCATE_CHUNK) {
     if (chunkStart > 0) await rest();
     const chunk = plans.slice(chunkStart, chunkStart + REBUILD_ALLOCATE_CHUNK);
-    // Per-plan deletes for ids outside the window list stay on this thread but are tiny;
-    // inquiry allocate must stay here for serial consistency with lookupInquiryNo.
     const chunkStartedAt = performance.now();
-    database.transaction(() => {
-      let membershipChanged = 0;
-      for (const plan of chunk) {
-        membershipChanged += deleteLinksByTurn.run(plan.id).changes;
-        membershipChanged += deleteTurnById.run(plan.id).changes;
-        assignedInquiry.set(plan.id, lookupInquiryNo(database, plan.id) ?? allocateInquiryNo(database, plan.id));
-      }
-      // REQ-0220 DTO-3: inferred-membership rebuild changes old member facts in
-      // this same transaction; a rolled-back chunk never bumps.
-      if (membershipChanged > 0) bumpMembershipGeneration(database);
-    })();
+    const assignments = await rebuildStep<Array<[string, number]>>(auditDbPath, {
+      type: "allocate", turnIds: chunk.map(plan => plan.id)
+    });
+    for (const [id, inquiryNo] of assignments) assignedInquiry.set(id, inquiryNo);
     const chunkMs = performance.now() - chunkStartedAt;
     allocateMs += chunkMs;
     rebuildTrace("allocate", { offset: chunkStart, size: chunk.length, ms: chunkMs });
@@ -4348,12 +4326,7 @@ async function rebuildInferredTurnsUnlocked(
   }
 
   // P1-45 SC-01: 全部写片成功后标记 complete；covered() 仅当 newest id ≤ ceilingId 时为 true。
-  database.prepare(`
-    INSERT INTO inferred_rebuild_state (user_id, status, watermark, updated_at)
-    VALUES (?, 'complete', ?, ?)
-    ON CONFLICT(user_id) DO UPDATE SET
-      status = 'complete', watermark = excluded.watermark, updated_at = excluded.updated_at
-  `).run(userId, watermark, new Date().toISOString());
+  await rebuildStep(auditDbPath, { type: "progress", status: "complete", userId, watermark });
 
   rebuildTrace("complete", {
     turns,

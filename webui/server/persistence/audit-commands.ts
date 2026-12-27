@@ -1,3 +1,4 @@
+import { executeRebuild } from "./rebuild-commands.js";
 import * as audit from "../proxy/audit.js";
 import { setLedgerSeqResolver } from "../proxy/audit-reconcile.js";
 import { getProjectionSource, readSequence, closeProjectionSource } from "./projection-source.js";
@@ -22,6 +23,7 @@ export async function execute(kind: string, payload: unknown, root: string, rema
   if (left <= 0) throw new Error("audit_writer_deadline");
   audit.configureAuditWriter(watermark, left);
   switch (kind) {
+    case "audit.rebuild": return executeRebuild(await audit.getAuditDatabase(), payload as Parameters<typeof executeRebuild>[1]);
     case "audit.open":
       await audit.openProxyAuditDb();
       return audit.lastForeignKeyCheckMs();

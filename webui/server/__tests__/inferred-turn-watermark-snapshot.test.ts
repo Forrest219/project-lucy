@@ -21,7 +21,7 @@ async function isolateAuditDb(): Promise<{ root: string; auditDb: string }> {
 
 afterEach(async () => {
   const { closeAuditDb } = await import("../proxy/audit.js");
-  closeAuditDb();
+  await closeAuditDb();
   const root = process.env.KTX_PROJECT_ROOT;
   delete process.env.LUCY_AUDIT_DB;
   delete process.env.KTX_PROJECT_ROOT;
@@ -57,7 +57,7 @@ describe("inferred rebuild watermark (P1-50 id string)", () => {
       });
     });
     await pending;
-    closeAuditDb();
+    await closeAuditDb();
 
     const db = new Database(auditDb);
     try {
@@ -86,7 +86,7 @@ describe("inferred rebuild watermark (P1-50 id string)", () => {
       if (linked.id < 2) expect(rebuilt).toContain("race-user");
     } finally {
       db.close();
-      closeAuditDb();
+      await closeAuditDb();
     }
   });
 
