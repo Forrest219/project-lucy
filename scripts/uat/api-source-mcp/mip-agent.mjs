@@ -1,7 +1,7 @@
 // PR samples only. Reuse the repository's real host, frozen questions,
 // credential resolver and oracles. No runner status is promoted to release.
 import {readFileSync,mkdtempSync,statSync} from "node:fs";
-import {join} from "node:path";
+import {basename,join} from "node:path";
 import {tmpdir} from "node:os";
 import {randomUUID} from "node:crypto";
 import {buildFormalRoster,formalHost} from "../../e2e/run-mcp-inquiry-performance-formal.mjs";
@@ -49,7 +49,7 @@ adapter.buildInvocation=args=>{
 };
 const runId="api-0207-pr-"+randomUUID();
 const workDir=mkdtempSync(join(tmpdir(),"api-0207-pr-"));
-console.log(JSON.stringify({runId,commit:h.gitSha,client:host.clientFingerprint,model:host.modelFingerprint}));
+console.log(JSON.stringify({runId,workDir:basename(workDir),started:new Date().toISOString(),commit:h.gitSha,client:host.clientFingerprint,model:host.modelFingerprint}));
 const results=await runAgentPerformanceJourneys({
   contract:{...contract,scenarios},questionBank,runId,workDir,tier:"pr",samplesPerScenario:3,
   mcpUrl:"http://127.0.0.1:57217/mcp",selectedClientId:"claude-code",env,identities:roster.identities,
@@ -63,6 +63,6 @@ const results=await runAgentPerformanceJourneys({
 const lines=results.attempts.map(({scenarioId,attemptId,correctness,outcome,errorClass,journeyWallClockMs,turnWallClockMs,firstCorrectResultMs,mcpCalls,turns})=>
   ({scenarioId,attemptId,correctness,outcome,errorClass,journeyWallClockMs,turnWallClockMs,firstCorrectResultMs,
     calls:mcpCalls?.filter(event=>event.kind==="tool").length,
-    turnOracles:turns?.map(turn=>turn.oracleVerdict),modelMatches:turns?.map(turn=>turn.model===model)}));
-console.log(JSON.stringify({status:results.status,attempts:lines}));
+    turnTimes:turns?.map(t=>t.turnWallClockMs),turnOracles:turns?.map(turn=>turn.oracleVerdict),modelMatches:turns?.map(turn=>turn.model===model)}));
+console.log(JSON.stringify({status:results.status,ended:new Date().toISOString(),attempts:lines}));
 if(results.status!=="PASS")process.exitCode=1;

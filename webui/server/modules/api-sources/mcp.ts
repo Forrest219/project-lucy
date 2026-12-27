@@ -1,3 +1,4 @@
+import { verifyApiDelivery } from "./delivery.js";
 import { sha256Hex } from "../../config-digest.js";
 import { randomUUID } from "node:crypto";
 import type { Identity } from "../../proxy/identity.js";
@@ -145,10 +146,13 @@ export interface CallContext {
   send:(body:string,onFinish:(written:boolean)=>void)=>void;
 }
 
-function success(id:string|number,payload:Record<string,unknown>,meta?:Record<string,unknown>) {
+function success(id:string|number,payload:Record<string,unknown>,delivery?:{traceId:string;daily:boolean}) {
+  const meta=delivery && {traceId:delivery.traceId,answer_verifiability:payload.answer_verifiability};
   const result={content:[{type:"text",text:JSON.stringify(payload)}],structuredContent:payload,...(meta?{_meta:{lucy:meta}}:{})};
   if(Buffer.byteLength(JSON.stringify(result))>256*1024) throw new QueryError("incomplete_result");
-  return JSON.stringify({jsonrpc:"2.0",id,result});
+  const frame=JSON.stringify({jsonrpc:"2.0",id,result});
+  if(delivery) verifyApiDelivery(JSON.parse(frame).result,payload,delivery.traceId,delivery.daily);
+  return frame;
 }
 
 const recovery:Record<string,string> = {
@@ -238,7 +242,7 @@ export async function runApiCall(route:Route,args:unknown,ctx:CallContext) {
       check();
       const proof=apiProof(asset,plan,result.upstream,null);
       count=result.rows.length;
-      body=success(requestId,{rows:result.rows,answer_verifiability:proof},{traceId:ctx.traceId,answer_verifiability:proof});
+      body=success(requestId,{rows:result.rows,answer_verifiability:proof},{traceId:ctx.traceId,daily:!!asset.contract.semantic});
       audit.prepared(count);
     }
     check();
