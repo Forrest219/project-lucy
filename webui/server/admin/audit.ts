@@ -19,7 +19,7 @@ import {
 import { resolveProjectRoot } from "../project.js";
 import { readAuditWriteHealth, recordProjectionStatus } from "../proxy/audit-write-health.js";
 import { getSecurityStore } from "../security/instance.js";
-import { projectionStatus, runProjection, triggerAuditProjection, type ProjectionStatus } from "../security/projector.js";
+import { readProjectionStatus, projectNextSlice, triggerAuditProjection, type ProjectionStatus } from "../security/projector.js";
 import { inferredRebuildStatus } from "./inferred-turn-maintainer.js";
 import { iterateInquiryPackCallRowsBatches } from "./audit-inquiry-pack-rows.js";
 import { ensureAuditTraceIndexes } from "./audit-index-maintenance.js";
@@ -4853,7 +4853,7 @@ export function queryAuthFailures(
 async function auditProjectionStatus(database: Database.Database): Promise<ProjectionStatus> {
   const store = await getSecurityStore();
   const status: ProjectionStatus = store.ok
-    ? projectionStatus(store.value, database)
+    ? await readProjectionStatus(store.value, database)
     : { complete: false, cursor: 0, latestSeq: 0, lag: 0, delayMs: 0, reason: "security_store_unavailable" };
   recordProjectionStatus(status);
   triggerAuditProjection();
@@ -4874,17 +4874,18 @@ async function waitForProjectionCatchUp(
   const store = await getSecurityStore();
   if (!store.ok) return { caughtUp: false, lag: Math.max(1, upperSeq) };
   for (;;) {
-    const status = projectionStatus(store.value, database);
+    const status = await readProjectionStatus(store.value, database);
     // N26: lag relative to S (not to latestSeq). cursor ≥ S means caught up.
     const lag = Math.max(0, upperSeq - status.cursor);
     recordProjectionStatus(status);
+    if (status.reason === "projection_failed") return { caughtUp: false, lag: Math.max(1, lag) };
     if (lag === 0 && status.reason !== "security_store_unavailable" && status.latestSeq >= upperSeq) {
       return { caughtUp: true, lag: 0 };
     }
     if (Date.now() - startedAt >= deadlineMs) {
       return { caughtUp: false, lag: Math.max(1, lag) };
     }
-    runProjection(store.value, database, { maxBatches: 1 });
+    await projectNextSlice(store.value, database);
     await new Promise<void>((resolve) => setImmediate(resolve));
   }
 }

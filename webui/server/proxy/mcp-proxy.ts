@@ -1522,41 +1522,35 @@ function recordMcpTrace(input: {
   } | null;
   sourceRefs?: SourceRef[] | null;
 }): void {
-  getAdminAuditDb()
-    .then((db) => {
-      try {
-        recordMcpToolsCall(db, {
-          traceId: input.traceId,
-          spanId: input.spanId,
-          actorId: input.identity.userId,
-          toolName: input.toolName,
-          startedAt: input.startedAt,
-          endedAt: input.endedAt,
-          status: input.status,
-          sessionId: input.sessionId ?? null,
-          turnId: input.turnId ?? null,
-          requestId: input.requestId ?? null,
-          policyDecision: input.policyDecision,
-          metadata: input.argsSummary,
-          resultSnapshot: input.resultSnapshot ?? null,
-          sourceRefs: input.sourceRefs ?? null
-        });
-        // Spec 62 P0 Closure: sampled lazy purge — never blocks the MCP response.
-        const sampleRate = Number(process.env.LUCY_TRACE_PURGE_SAMPLE_RATE ?? 0.01);
-        if (process.env.LUCY_SPLIT_READONLY_TEST !== "1" && Math.random() < sampleRate) {
-          // REQ-0133 Phase C: purgeTraceEvidence is async (chunked); fire-and-forget with explicit catch.
-          purgeTraceEvidence(db, { retentionDays: TRACE_RETENTION_DAYS })
-            .catch((purgeErr) => {
-              console.error("[lucy-proxy] lazy trace purge failed", purgeErr);
-            });
-        }
-      } catch (err) {
-        console.error("[lucy-proxy] recordMcpToolsCall threw", err);
-      }
-    })
-    .catch((err) => {
-      console.error("[lucy-proxy] failed to write trace event", err);
+  void (async () => {
+    await recordMcpToolsCall(null, {
+      traceId: input.traceId,
+      spanId: input.spanId,
+      actorId: input.identity.userId,
+      toolName: input.toolName,
+      startedAt: input.startedAt,
+      endedAt: input.endedAt,
+      status: input.status,
+      sessionId: input.sessionId ?? null,
+      turnId: input.turnId ?? null,
+      requestId: input.requestId ?? null,
+      policyDecision: input.policyDecision,
+      metadata: input.argsSummary,
+      resultSnapshot: input.resultSnapshot ?? null,
+      sourceRefs: input.sourceRefs ?? null
     });
+    // Spec 62 P0 Closure: sampled lazy purge — never blocks the MCP response.
+    const sampleRate = Number(process.env.LUCY_TRACE_PURGE_SAMPLE_RATE ?? 0.01);
+    if (process.env.LUCY_SPLIT_READONLY_TEST !== "1" && Math.random() < sampleRate) {
+      // REQ-0133 Phase C: purgeTraceEvidence is async (chunked); fire-and-forget with explicit catch.
+      purgeTraceEvidence(null, { retentionDays: TRACE_RETENTION_DAYS })
+        .catch(() => {
+          console.error("[lucy-proxy] lazy trace purge failed");
+        });
+    }
+  })().catch(() => {
+    console.error("[lucy-proxy] failed to write trace event");
+  });
 }
 
 async function buildTracePolicyDecision(

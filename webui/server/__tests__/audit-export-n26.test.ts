@@ -25,7 +25,7 @@ const ctx = vi.hoisted(() => ({
 
 vi.mock("../security/projector.js", async () => ({
   ...await vi.importActual<typeof import("../security/projector.js")>("../security/projector.js"),
-  projectionStatus: () => {
+  readProjectionStatus: async () => {
     ctx.calls++;
     ctx.clock += ctx.statusCostMs;
     if (ctx.kind === "budget-retry") {
@@ -46,7 +46,7 @@ vi.mock("../security/projector.js", async () => ({
     return { complete: false, cursor: 0, latestSeq: 0, lag: 0, delayMs: 1 };
   },
   triggerAuditProjection: () => {},
-  runProjection: () => { ctx.clock += ctx.stepCostMs; }
+  projectNextSlice: async () => { ctx.clock += ctx.stepCostMs; }
 }));
 
 vi.mock("../security/durable-append.js", () => ({
