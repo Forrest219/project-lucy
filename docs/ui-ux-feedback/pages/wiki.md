@@ -1424,8 +1424,60 @@ Browser Check: 发版走查打开 `/wiki` 目录，不创建文档。对照 UX-R
 
 ## UX-WIKI-047: 打开文档时先闪回目录并弹出无关提示
 
-Status: Open
+Status: Verified
 Route: /wiki
 Feedback: 2026-10-30 走查。打开一篇文档时先看到目录，并提示「切换目录已清空批量选择」。
 Expected: 打开文档直接进入阅读区。没有批量选择时不出现这条提示。
 Browser Check: 发版走查打开已有文档。不新建、不删除。
+
+**2026-12-27 定点复核**　本轮从首页直接选择目录，没有勾选或启动批量操作，也出现了[已清空批量选择](../assets/wiki/UX-WIKI-047-directory.png)的提示。未测旧记录中的闪回。仍为 Open，详见[排查记录](../../reviews/2026-12-27-v045-ui-interaction-audit.md)。
+
+**2026-12-27 复测**　已修复并通过[前台浏览器复核](../../qa/uat/suites/req0214-ui-interactions/runs/2026-12-27-nine-pages/report.md)。
+
+## UX-WIKI-048 · 切换文档读取失败后，乙的编辑器仍显示甲的内容
+
+Status: Verified
+Route: `/wiki`
+Reported: 2026-12-27 · REQ-0214 交互排查 · `282c0aefb`
+
+Feedback: 浏览器使用两篇合成文档。先读甲，经目录打开乙，仅让乙正文连续四次返回 500。左侧与地址已选乙，阅读区和编辑器仍是甲。浏览器捕获指向乙的自动预检，正文标识来自甲。预检在浏览器内拦截，未提交实际保存。单独直达既有文档读取失败时还会出现空草稿引导。
+
+Expected: 文档键、已加载版本和正文一致后才提供依赖正文的动作。切换时隔离上篇缓冲区和迟到响应，失败时可重试或返回，不能误当新草稿。保留离开未保存文档时的确认。
+
+Browser Check: 甲 → 目录 → 乙，分别测正常、延迟、失败、重试和快速切换。核对阅读、编辑、预检请求目标与正文。另测首次直达、真正新建及未保存草稿的取消返回。
+
+Evidence: [正常乙](../assets/wiki/UX-WIKI-048-control.png) · [乙失败后仍显示甲](../assets/wiki/UX-WIKI-048-read.png) · [编辑框](../assets/wiki/UX-WIKI-048-edit.png) · [直达失败](../assets/wiki/UX-WIKI-048-direct.png) · [复现条件及计时](../../reviews/2026-12-27-v045-ui-interaction-audit.md)
+
+**2026-12-27 复测**　已修复并通过[前台浏览器复核](../../qa/uat/suites/req0214-ui-interactions/runs/2026-12-27-nine-pages/report.md)。
+
+## UX-WIKI-049 · 目录读取失败或筛选无匹配时断言目录为空
+
+Status: Verified
+Route: `/wiki`
+Reported: 2026-12-27 · REQ-0214 交互排查 · `282c0aefb`
+
+Feedback: 目录清单读取失败时显示 0 篇。另一未替换响应的对照中，目录有 1 篇，选择「无人可见」后仍显示「此目录还没有 Markdown 文档」。
+
+Expected: 获取失败时说明未知并可重试。筛选无匹配时保留目录总数并可清除筛选。仅在成功读取空目录时提示尚无文档。
+
+Browser Check: 对照读取失败、真实空目录、筛选零匹配和清除筛选恢复。确认筛选不改变目录或权限。
+
+Evidence: [读取失败](../assets/wiki/UX-WIKI-049-list.png) · [筛选无匹配](../assets/wiki/UX-WIKI-049-filter.png) · [复现条件及计时](../../reviews/2026-12-27-v045-ui-interaction-audit.md)
+
+**2026-12-27 复测**　已修复并通过[前台浏览器复核](../../qa/uat/suites/req0214-ui-interactions/runs/2026-12-27-nine-pages/report.md)。
+
+## UX-WIKI-050 · 新建文档和目录浮层被遮罩挡住
+
+Status: Verified
+Route: `/wiki`
+Reported: 2026-12-27 · REQ-0214 · 新建草稿复测
+
+Feedback: 输入文件名后，正常点击「创建草稿」被遮罩截获。新建文档和新建目录共用的内容层为 50，遮罩已使用值为 60 的弹窗层级。
+
+Expected: 两个浮层的正文和按钮均可正常点击，底层页面仍由遮罩隔离。
+
+Browser Check: 鼠标点击新建文档、转到新建目录并取消，重新打开文档窗口，创建本地草稿，编辑后取消离开。核对确认框仍可操作。
+
+Evidence: [首次阻断](../assets/wiki/UX-WIKI-050.png)
+
+**2026-12-27 复测**　已修复并通过[前台浏览器复核](../../qa/uat/suites/req0214-ui-interactions/runs/2026-12-27-nine-pages/report.md)。

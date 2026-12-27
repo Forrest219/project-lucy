@@ -134,11 +134,15 @@ Spec 103 / `wo-202608-36` 已落地（本轮不做浏览器验证，结束后只
 
 ## UX-EVAL-007: 运行历史空态只有一行字
 
-Status: Open
+Status: Verified
 Route: /eval/runs
 Feedback: 2026-10-30 走查。运行历史几乎只有一行空文案，看不出原因和下一步。
 Expected: 空态在面板内，写出没有运行记录的原因，并指向可以做的下一步。
 Browser Check: 发版走查打开 `/eval/runs`。对照 UX-R06。
+
+**2026-12-27 定点复核**　空态已有说明，但引导点击「启动评测」，实际按钮叫「服务器运行」。[确实无域](../assets/eval/UX-EVAL-007-empty.png)和[读取失败](../assets/eval/UX-EVAL-007-failed.png)均只有占位选项且「开始」禁用。需说明原因和下一步，保留历史记录查阅。仍为 Open，详见[排查记录](../../reviews/2026-12-27-v045-ui-interaction-audit.md)。
+
+**2026-12-27 复测**　已修复并通过[前台浏览器复核](../../qa/uat/suites/req0214-ui-interactions/runs/2026-12-27-nine-pages/report.md)。
 
 ## UX-EVAL-008: 现场提问空态只有一行字
 
@@ -155,3 +159,43 @@ Route: /eval/security-candidates
 Feedback: 2026-10-30 走查。左右面板没有撑满高度。主操作写成「生成 Diff」。
 Expected: 面板在工作区内对齐。主按钮使用「差异」，不用 Diff 当主标签。
 Browser Check: 发版走查打开 `/eval/security-candidates`。对照 UX-R05、UX-R09。
+
+## UX-EVAL-010 · 未配置评测域时趋势一直显示加载
+
+Status: Verified
+Route: `/eval/monitor`
+Reported: 2026-12-27 · REQ-0322 阶段 0 · `282c0aefb`
+
+### Feedback
+
+隔离 SQLite demo 的域列表成功返回零项，未发出趋势请求。三个桌面视口在页头出现 8.5 秒后仍显示“正在加载趋势…”，旁边的最近运行、Top 失败用例数已显示 0。另在浏览器端令域查询失败，趋势区仍为忙碌。与 UX-EVAL-006 的卡片造型范围分开。
+
+### Expected
+
+分开表达正在读取、暂无评测域、域读取失败、已选域无样本和已有结果。未取得数据的卡片不展示确定的零值。可恢复的状态指向允许的下一步。
+
+### Browser Check
+
+用无域夹具检查忙碌结束、说明与下一步。再对照域查询失败、选定域无样本和有曲线，记录域数、趋势请求数、终态可见时间与同窗 API。不得把等待超时记作就绪。
+
+### Evidence
+
+[无域实测](../assets/eval/UX-EVAL-010.png) · [复现范围及计时](../../reviews/evidence/2026-12-27-v045-ui-interaction-audit/phase0-readouts.json)
+
+**2026-12-27 复测**　已修复并通过[前台浏览器复核](../../qa/uat/suites/req0214-ui-interactions/runs/2026-12-27-nine-pages/report.md)。
+
+## UX-EVAL-011 · 评测域读取失败被解释为缺少配置文件
+
+Status: Verified
+Route: `/eval/cases`
+Reported: 2026-12-27 · REQ-0214 交互排查 · `282c0aefb`
+
+Feedback: 仅让评测域接口返回 500。自动重试结束后仍显示「未找到评测域」，建议检查文件，与成功读取空清单时相同。
+
+Expected: 失败时明确读取失败并提供重试，只有成功返回空清单才提示配置评测域。
+
+Browser Check: 分别检查读取失败、成功无域、存在域但无用例、有用例，确认重试可恢复。关联 UX-EVAL-007 和 UX-EVAL-010。
+
+Evidence: [域读取失败](../assets/eval/UX-EVAL-011.png) · [复现条件及计时](../../reviews/2026-12-27-v045-ui-interaction-audit.md)
+
+**2026-12-27 复测**　已修复并通过[前台浏览器复核](../../qa/uat/suites/req0214-ui-interactions/runs/2026-12-27-nine-pages/report.md)。
