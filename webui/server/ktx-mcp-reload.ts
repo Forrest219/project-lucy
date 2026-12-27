@@ -12,6 +12,8 @@ type ExecFileImpl = typeof execFile;
 export type KtxMcpReloadResult = {
   status: "reloaded" | "started" | "skipped" | "failed";
   detail: string;
+  reloadScheduled?: boolean;
+  targetGeneration?: number;
 };
 
 export type ReloadKtxMcpOptions = {
@@ -290,7 +292,12 @@ export async function reloadKtxMcpAfterConfigWrite(
     { changeType, targetScope: connectionId ?? projectRoot },
     async (): Promise<ConfigReloadResult> => {
       const result = await reloadKtxMcpAfterConfigWriteUncoalesced(projectRoot, connectionId, enabledTables);
-      return { status: result.status, detail: result.detail };
+      return {
+        status: result.status,
+        detail: result.detail,
+        ...(result.reloadScheduled !== undefined ? { reloadScheduled: result.reloadScheduled } : {}),
+        ...(result.targetGeneration !== undefined ? { targetGeneration: result.targetGeneration } : {})
+      };
     }
   );
 }

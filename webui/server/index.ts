@@ -275,33 +275,42 @@ import {
 import { registerOpsStepRoutes } from "./admin/ops-steps.js";
 import { opsStepUatBusyError, registerOpsStepUatRoutes } from "./admin/ops-step-uat.js";
 import { reloadKtxMcpAfterConfigWrite } from "./ktx-mcp-reload.js";
-import { latestConfigReloadReceipt } from "./runtime/config-reload-coalescer.js";
+type ExecutionRuntimeSettlement = {
+  executionRuntimePending: boolean;
+  reloadScheduled: boolean;
+  targetGeneration: number;
+};
+
+const NO_RELOAD_SETTLEMENT: ExecutionRuntimeSettlement = {
+  executionRuntimePending: false,
+  reloadScheduled: false,
+  targetGeneration: 0
+};
 
 async function settleExecutionRuntime(
   projectRoot: string,
   digestBefore: string,
   connectionId?: string,
   enabledTables = false
-): Promise<boolean> {
+): Promise<ExecutionRuntimeSettlement> {
   const reload = enabledTables
     ? await reloadKtxMcpAfterConfigWrite(projectRoot, connectionId, true)
     : await reloadKtxMcpAfterConfigWrite(projectRoot, connectionId);
   await pendingAfterConfigReload(projectRoot, digestBefore, reload);
-  if (reload.status === "reloaded" || reload.status === "started") return false;
-  const err = new Error("配置已保存，但执行层未加载。") as Error & { statusCode: number; code: string };
+  const settlement: ExecutionRuntimeSettlement = {
+    executionRuntimePending: false,
+    reloadScheduled: reload.reloadScheduled ?? true,
+    targetGeneration: reload.targetGeneration ?? 0
+  };
+  if (reload.status === "reloaded" || reload.status === "started") return settlement;
+  const err = new Error("配置已保存，但执行层未加载。") as Error & {
+    statusCode: number; code: string; reloadScheduled?: boolean; targetGeneration?: number;
+  };
   err.statusCode = 503;
   err.code = "EXECUTION_RUNTIME_NOT_LOADED";
+  err.reloadScheduled = settlement.reloadScheduled;
+  err.targetGeneration = settlement.targetGeneration;
   throw err;
-}
-
-function executionReloadResponseFields(
-  projectRoot: string,
-  scheduled: boolean
-): { reloadScheduled: boolean; targetGeneration: number } {
-  const receipt = latestConfigReloadReceipt(projectRoot);
-  return scheduled
-    ? { reloadScheduled: receipt?.reloadScheduled ?? true, targetGeneration: receipt?.targetGeneration ?? 0 }
-    : { reloadScheduled: false, targetGeneration: receipt?.targetGeneration ?? 0 };
 }
 import { registerRiskReviewRoutes } from "./admin/risk-review.js";
 import { registerReleaseReadinessRoutes } from "./admin/release-readiness-package.js";
@@ -2951,10 +2960,12 @@ export function buildServer(options: {
       }
 
       let executionRuntimePending = false;
+      let executionReload: ExecutionRuntimeSettlement = NO_RELOAD_SETTLEMENT;
       let reloadError: unknown = null;
       let unexpectedError: unknown = null;
       try {
-        executionRuntimePending = await settleExecutionRuntime(projectRoot, digestBefore, body.id);
+        executionReload = await settleExecutionRuntime(projectRoot, digestBefore, body.id);
+        executionRuntimePending = executionReload.executionRuntimePending;
       } catch (error) {
         if (isExecutionRuntimeNotLoaded(error)) {
           reloadError = error;
@@ -3033,7 +3044,8 @@ export function buildServer(options: {
           catalogRuntimeAck,
           ...executionAck,
           executionRuntimePending,
-          ...executionReloadResponseFields(projectRoot, !dryRun),
+          reloadScheduled: executionReload.reloadScheduled,
+          targetGeneration: executionReload.targetGeneration,
           runtimeAck: policyRuntimeAck
         }
       };
@@ -3414,7 +3426,7 @@ export function buildServer(options: {
       }
 
       // REQ-0162：配置已落盘后 settle 失败改为 pending，不整单硬 503。
-      const executionRuntimePending = await journal!.runStep({
+      const executionReload = await journal!.runStep({
         op: "enabled_tables_save",
         opId: opId!,
         step: "execution_reload",
@@ -3435,12 +3447,20 @@ export function buildServer(options: {
                 "[enabled-tables] ktx.yaml written but execution runtime pending",
                 error
               );
-              return true;
+              const fields = error && typeof error === "object"
+                ? error as { reloadScheduled?: boolean; targetGeneration?: number }
+                : {};
+              return {
+                executionRuntimePending: true,
+                reloadScheduled: fields.reloadScheduled ?? true,
+                targetGeneration: fields.targetGeneration ?? 0
+              } satisfies ExecutionRuntimeSettlement;
             }
             throw error;
           }
         }
       });
+      const executionRuntimePending = executionReload.executionRuntimePending;
 
       const executionAck = await journal!.runStep({
         op: "enabled_tables_save",
@@ -3474,7 +3494,8 @@ export function buildServer(options: {
           catalogRuntimeAck,
           ...executionAck,
           executionRuntimePending,
-          ...executionReloadResponseFields(projectRoot, true),
+          reloadScheduled: executionReload.reloadScheduled,
+          targetGeneration: executionReload.targetGeneration,
           runtimeAck: policyRuntimeAck
         }
       };
@@ -3554,13 +3575,19 @@ export function buildServer(options: {
       if (!dryRun) {
         writtenFiles.push({ filePath: "ktx.yaml" });
       }
-      const sqlitePending = dryRun
-        ? false
+      const sqliteSettlement = dryRun
+        ? NO_RELOAD_SETTLEMENT
         : await settleExecutionRuntime(projectRoot, digestBeforeSqlite, connId);
+      const sqlitePending = sqliteSettlement.executionRuntimePending;
       if (dryRun) {
         return {
           ok: true,
-          data: { ...sqliteResult, executionRuntimePending: sqlitePending, ...executionReloadResponseFields(projectRoot, false) }
+          data: {
+            ...sqliteResult,
+            executionRuntimePending: sqlitePending,
+            reloadScheduled: sqliteSettlement.reloadScheduled,
+            targetGeneration: sqliteSettlement.targetGeneration
+          }
         };
       }
       const sqliteAck = await executionAckForConnection(connId);
@@ -3570,7 +3597,8 @@ export function buildServer(options: {
           ...sqliteResult,
           executionRuntimePending: sqlitePending,
           ...sqliteAck,
-          ...executionReloadResponseFields(projectRoot, true)
+          reloadScheduled: sqliteSettlement.reloadScheduled,
+          targetGeneration: sqliteSettlement.targetGeneration
         }
       };
     }
@@ -3611,11 +3639,12 @@ export function buildServer(options: {
     if (!dryRun) {
       writtenFiles.push({ filePath: "ktx.yaml" });
     }
-    const executionRuntimePending = dryRun
-      ? false
+    const settlement = dryRun
+      ? NO_RELOAD_SETTLEMENT
       : await settleExecutionRuntime(projectRoot, digestBefore, connId);
+    const executionRuntimePending = settlement.executionRuntimePending;
     if (dryRun) {
-      return { ok: true, data: { ...result, executionRuntimePending, ...executionReloadResponseFields(projectRoot, false) } };
+      return { ok: true, data: { ...result, executionRuntimePending, reloadScheduled: settlement.reloadScheduled, targetGeneration: settlement.targetGeneration } };
     }
     const executionAck = await executionAckForConnection(connId);
     return {
@@ -3623,7 +3652,8 @@ export function buildServer(options: {
       data: {
         ...result,
         executionRuntimePending,
-        ...executionReloadResponseFields(projectRoot, true),
+        reloadScheduled: settlement.reloadScheduled,
+        targetGeneration: settlement.targetGeneration,
         ...executionAck
       }
     };
@@ -3681,10 +3711,18 @@ export function buildServer(options: {
         }
       }
     }
-    const executionRuntimePending = dryRun
-      ? false
+    const settlement = dryRun
+      ? NO_RELOAD_SETTLEMENT
       : await settleExecutionRuntime(projectRoot, digestBefore);
-    return { ok: true, data: { ...result, executionRuntimePending, ...executionReloadResponseFields(projectRoot, !dryRun) } };
+    return {
+      ok: true,
+      data: {
+        ...result,
+        executionRuntimePending: settlement.executionRuntimePending,
+        reloadScheduled: settlement.reloadScheduled,
+        targetGeneration: settlement.targetGeneration
+      }
+    };
   });
 
   app.post<{
@@ -3705,10 +3743,18 @@ export function buildServer(options: {
     if (!dryRun) {
       writtenFiles.push({ filePath: "ktx.yaml" });
     }
-    const executionRuntimePending = dryRun
-      ? false
+    const settlement = dryRun
+      ? NO_RELOAD_SETTLEMENT
       : await settleExecutionRuntime(projectRoot, digestBefore, connId);
-    return { ok: true, data: { ...result, executionRuntimePending, ...executionReloadResponseFields(projectRoot, !dryRun) } };
+    return {
+      ok: true,
+      data: {
+        ...result,
+        executionRuntimePending: settlement.executionRuntimePending,
+        reloadScheduled: settlement.reloadScheduled,
+        targetGeneration: settlement.targetGeneration
+      }
+    };
   });
 
   app.post<{
@@ -3736,10 +3782,18 @@ export function buildServer(options: {
         }
       }
     }
-    const executionRuntimePending = dryRun
-      ? false
+    const settlement = dryRun
+      ? NO_RELOAD_SETTLEMENT
       : await settleExecutionRuntime(projectRoot, digestBefore, connId);
-    return { ok: true, data: { ...result, executionRuntimePending, ...executionReloadResponseFields(projectRoot, !dryRun) } };
+    return {
+      ok: true,
+      data: {
+        ...result,
+        executionRuntimePending: settlement.executionRuntimePending,
+        reloadScheduled: settlement.reloadScheduled,
+        targetGeneration: settlement.targetGeneration
+      }
+    };
   });
 
   // M14: deprecated alias for `/api/connections/:connId/ingest`. The M13

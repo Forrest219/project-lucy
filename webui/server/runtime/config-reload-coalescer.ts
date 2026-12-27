@@ -8,6 +8,8 @@ import { getReloadAdmissionTelemetry } from "./mcp-process-work.js";
 export type ConfigReloadResult = {
   status: "reloaded" | "started" | "skipped" | "failed";
   detail: string;
+  reloadScheduled?: boolean;
+  targetGeneration?: number;
 };
 
 type ReloadJob = {
@@ -15,6 +17,7 @@ type ReloadJob = {
   changeType: string;
   actor: string;
   targetScope: string;
+  receipt: ReloadScheduleReceipt;
   execute: () => Promise<ConfigReloadResult>;
   resolve: (result: ConfigReloadResult) => void;
   reject: (error: unknown) => void;
@@ -70,12 +73,19 @@ function getCoordinator(): ReloadCoordinator {
         } catch (caught) {
           error = caught;
         }
-        if (error !== undefined) {
+        if (error !== undefined || result?.status === "failed") {
           outcome = "error";
-          for (const job of group) job.reject(error);
+          if (error !== undefined) for (const job of group) job.reject(error);
+          else for (const job of group) job.resolve({ ...result!, reloadScheduled: job.receipt.reloadScheduled, targetGeneration: job.receipt.targetGeneration });
           continue;
         }
-        for (const job of group) job.resolve(result!);
+        for (const job of group) {
+          job.resolve({
+            ...result!,
+            reloadScheduled: job.receipt.reloadScheduled,
+            targetGeneration: job.receipt.targetGeneration
+          });
+        }
       }
       const after = getReloadAdmissionTelemetry();
       return {
@@ -105,6 +115,7 @@ export function scheduleConfigReload(
       changeType: change.changeType,
       actor: change.actor || "system",
       targetScope: change.targetScope ?? projectRoot,
+      receipt,
       execute,
       resolve,
       reject

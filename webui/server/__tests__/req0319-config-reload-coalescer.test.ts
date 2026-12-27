@@ -25,6 +25,8 @@ describe("REQ-0319 config-write reload coalescer", () => {
     ]);
     expect(executions).toBe(1);
     expect(results.every((result) => result.status === "reloaded")).toBe(true);
+    expect(results.map((result) => result.targetGeneration)).toEqual([1, 2, 3]);
+    expect(results.every((result) => result.reloadScheduled === true)).toBe(true);
     expect(latestConfigReloadReceipt("/tmp/project")).toEqual({
       reloadScheduled: true,
       targetGeneration: 3
