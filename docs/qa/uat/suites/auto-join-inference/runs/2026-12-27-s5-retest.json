@@ -1,0 +1,79 @@
+{
+  "date": "2026-12-27",
+  "verdict": "FAIL",
+  "stage": "S4.2",
+  "candidate": "718edc485b2c6c784874bceca92012fd6ec1ceec",
+  "imageId": "sha256:2fc080405abac517a3d3aadb22360b4f4cf80e928b324e3e9d2a41a32ac288eb",
+  "joinAnchor": true,
+  "gitDirty": false,
+  "unpublished": {
+    "mcp": {
+      "runId": "mip-my60pihh-xrov8a",
+      "status": "SEED_ONLY",
+      "scenarios": 17,
+      "attempts": 340,
+      "sentinel": "PASS",
+      "attemptsDigest": "sha256:406990c7edad7c00429c0e9801bcdcbad495bbf69f63c8058938d05e24660c4c"
+    },
+    "agent": {
+      "runId": "mip-afedc9e9-f0f0-439e-8cdb-c945342cdf9a",
+      "status": "FAIL",
+      "sessionsCorrect": 9,
+      "sessionsFail": 6,
+      "groups": {
+        "SIMPLE_WARM": "2/3",
+        "FOLLOW_WARM": "3/3",
+        "FOLLOW_REGION_WARM": "1/3",
+        "FOLLOW_JOIN_WARM": "0/3",
+        "JOIN_WARM": "3/3"
+      },
+      "sentinel": "PASS",
+      "sentinelSamples": 43,
+      "maxEventLoopMs": 74.187
+    }
+  },
+  "published": {
+    "volume": "lucy-ai-adpp-mip-1227-data-ThfGBPFf",
+    "baselineState": "ready",
+    "proofState": "proven",
+    "mcp": {
+      "runId": "mip-my61ia9m-2ybuqi",
+      "status": "SEED_ONLY",
+      "scenarios": 17,
+      "attempts": 340,
+      "sentinel": "PASS",
+      "attemptsDigest": "sha256:ae87e354c6fe55c286a40057ca464599026d0678241a4206f8266fda33bd8ef4"
+    },
+    "agent": {
+      "runId": "mip-4356ffb3-1f45-4e90-b9c3-482f05fd0c09",
+      "status": "FAIL",
+      "sessionsCorrect": 9,
+      "sessionsFail": 6,
+      "groups": {
+        "SIMPLE_WARM": "3/3",
+        "FOLLOW_WARM": "0/3",
+        "FOLLOW_REGION_WARM": "3/3",
+        "FOLLOW_JOIN_WARM": "0/3",
+        "JOIN_WARM": "3/3"
+      },
+      "sentinel": "PASS",
+      "sentinelSamples": 36,
+      "maxEventLoopMs": 65.569,
+      "agentWindowQueries": 70,
+      "agentWindowErrors": 7,
+      "fieldExposureUnavailable": 0
+    }
+  },
+  "priorFails": [
+    {
+      "sha": "42736a6ec3e76e2c099c1cb1bb2316c03a2ff662",
+      "mcpRunId": "mip-my5z20kd-30kxt4",
+      "agentRunId": "mip-7b83b18c-5aad-4396-848b-3cfae2056234"
+    },
+    {
+      "sha": "8e7a5fe7d7968f241d3db9874a54aa68ac0b9263",
+      "mcpRunId": "mip-my5zzz2t-g4h4mn",
+      "agentRunId": "mip-c2d83410-0e14-48a8-a5a3-d79524456b26"
+    }
+  ]
+}

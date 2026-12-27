@@ -9,7 +9,7 @@
 | 撰写日期 | 2026-12-25 |
 | 目标版本 | `v0.45.0`（`0.45-AI-W1` 第一顺位 `P1-0`；为下游 `REQ-0116` CoModel／Join 推断提供净表与字段画像上游） |
 | 架构对齐 | 治理面 §2 · 治理面 §3 · MCP §1.6 · MCP §6.1 · AUTH-02 |
-| 状态 | S4.2｜v1.0 联验失败返工中。[P1-26](https://github.com/Forrest219/project-lucy/pull/266) 已独立合入，02-R、03、04 复测通过。 功能场景通过，[执行语义与同模型复测](../qa/uat/suites/auto-join-inference/runs/2026-12-27-execution-fix.md)中真实 Agent 会话 6 个正确、9 个失败、0 个未核实，未达 S5。 |
+| 状态 | S4.2｜v1.0 联验失败返工中。[P1-26](https://github.com/Forrest219/project-lucy/pull/266) 已独立合入，02-R、03、04 复测通过。 功能场景通过，[最新执行语义复测](../qa/uat/suites/req0199-ai-data-pruning-profiling/runs/2026-12-27-s5-retest.md)在首次发布后真实 Agent 会话仍为 9 个正确、6 个失败，未达 S5。 |
 | 授权边界 | 2026-12-27 委托人指示 #266 合并复测通过后推进 REQ-0199 与 REQ-0116 至 S5 并本地提交，保持原有导航。 |
 | S2 终审 | [2026-12-25 S2 独立终审记录](../reviews/2026-12-25-req0199-s2-independent-review.md)（READY） |
 | 配对计划 | [Plan](../plans/lucy-20261225-req0199-ai-data-pruning-and-profiling-plan.md)（`S4.2｜v1.0`） |
