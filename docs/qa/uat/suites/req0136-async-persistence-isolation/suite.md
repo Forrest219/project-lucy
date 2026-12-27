@@ -4,7 +4,7 @@
 |---|---|
 | 稳定 ID | [REQ-0136](../../../../backlog/entries/REQ-0136-audit-trace-async-writer-and-tiering.md) |
 | 版本 | v1.0 · [Spec](../../../../specs/lucy-20261227-req0136-async-persistence-isolation-spec.md) · [Plan](../../../../plans/lucy-20261227-req0136-async-persistence-isolation-plan.md) |
-| 状态 | **NOT RUN**，合同阶段。无运行授权或本条候选。 |
+| 状态 | **NOT RUN**，S3 已获授权，待候选。 |
 | 验证面 | strict · 真实前台 WebUI、API、纯 MCP、[UAT-MIP 专项](../mcp-inquiry-performance/suite.md)（linked） |
 | 入口 | [用例](cases.md) · [夹具](fixtures.md) · [判定真源](../../INDEX.md) |
 

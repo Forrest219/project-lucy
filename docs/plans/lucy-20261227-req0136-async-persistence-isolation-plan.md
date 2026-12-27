@@ -6,10 +6,10 @@
 | 稳定 ID | REQ-0136 |
 | 台账号 | 无 |
 | 版本 | v1.0 |
-| 阶段 | S2 |
-| 状态 | S2｜终稿已确权，待开发授权 |
+| 阶段 | S3 |
+| 状态 | S3｜开发授权已获得，实施中 |
 | 优先级 | P0，目标版本待排期 |
-| 授权边界 | 2026-12-27 委托人批准合同升级与独立终审。尚未授权运行开发、环境变更或发布。 |
+| 授权边界 | 2026-12-27 委托人批准 S3，按本合同实施、独立代码审查与隔离验收。未授权发布或部署。 |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-06 · AUTH-08 · AUTH-11 · 治理面 §4 · AR-01 · AR-02 · AR-03 |
 | 关联 | [需求](../backlog/entries/REQ-0136-audit-trace-async-writer-and-tiering.md) · [Spec](../specs/lucy-20261227-req0136-async-persistence-isolation-spec.md) · [Plan](../plans/lucy-20261227-req0136-async-persistence-isolation-plan.md) |
 | 验收 | [UAT-SUITE-REQ0136-ASYNC-PERSISTENCE-ISOLATION](../qa/uat/suites/req0136-async-persistence-isolation/suite.md) · SC-01 至 SC-10 · [专项 MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md) |
@@ -22,7 +22,7 @@
 
 ## 开工前置
 
-1. 当前只做文档。运行实施必须先有独立终审、S2 回链和委托人另行明确的 S3 授权。按 [DEVELOPMENT](../governance/DEVELOPMENT.md) 从当时有效主干建独立工作树，核对分支、合入顺序和上游差异。不得以未合并 0316 的脚本、补丁或阶段为主干事实。
+1. 独立终审、S2 回链与委托人 S3 授权已具备。按 [DEVELOPMENT](../governance/DEVELOPMENT.md) 从当时有效主干建独立工作树，核对分支、合入顺序和上游差异。不得以未合并 0316 的脚本、补丁或阶段为主干事实。
 2. 锁定候选前对比 MCP、权限、治理面、[架构裁定](../governance/arch-decisions.md)、[安全 ADR](../access-control/adr-20261018-security-ledger-and-context-acl.md) 和 0219/0220 差异。登记全部写入口、共用句柄、启动恢复、停机顺序和返回值依赖。列出主线程仍可达的自动 checkpoint、临时 DDL、busy 等待和同步回退，逐条证明不在 D1 或纳入消除。不能证明则阻断。
 3. 测试先行。用小批量自建 lean 合成卷重现基线，逐库捕捉事务和探活同窗，确认未注入时真值。按[夹具](../qa/uat/suites/req0136-async-persistence-isolation/fixtures.md)登记指纹。验证现有合法最大载荷和并发可容纳。约束不相容时先评审，禁止通过压低既有容量过关。需改持久 schema、部署拓扑或新通道时另行审查兼容和回退。
 4. 主干和 0316 独立分支现有 REQ-0327 指向不同需求。本条只沿用 0136，若引入该分支先解决编号和实际依赖，禁止覆盖腾讯云条目。

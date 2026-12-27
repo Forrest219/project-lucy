@@ -6,10 +6,10 @@
 | 稳定 ID | REQ-0136 |
 | 台账号 | 无 |
 | 版本 | v1.0 |
-| 阶段 | S2 |
-| 状态 | S2｜终稿已确权，待开发授权 |
+| 阶段 | S3 |
+| 状态 | S3｜开发授权已获得，实施中 |
 | 优先级 | P0，目标版本待排期 |
-| 授权边界 | 2026-12-27 委托人批准合同升级与独立终审。尚未授权运行开发、环境变更或发布。 |
+| 授权边界 | 2026-12-27 委托人批准 S3，按本合同实施、独立代码审查与隔离验收。未授权发布或部署。 |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-06 · AUTH-08 · AUTH-11 · 治理面 §4 · AR-01 · AR-02 · AR-03 |
 | 关联 | [需求](../backlog/entries/REQ-0136-audit-trace-async-writer-and-tiering.md) · [Spec](../specs/lucy-20261227-req0136-async-persistence-isolation-spec.md) · [Plan](../plans/lucy-20261227-req0136-async-persistence-isolation-plan.md) |
 | 验收 | [UAT-SUITE-REQ0136-ASYNC-PERSISTENCE-ISOLATION](../qa/uat/suites/req0136-async-persistence-isolation/suite.md) · SC-01 至 SC-10 · [专项 MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md) |
