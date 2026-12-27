@@ -8,7 +8,7 @@
 | 合同回链 | [Spec](../../../../specs/lucy-20261107-semantic-source-field-exposure-spec.md)；伴生修复 [P1-26 Spec](../../../../specs/lucy-20261114-field-exposure-ledger-landing-fix-spec.md)；[证据审计](../../../../reviews/2026-11-13-semantic-source-field-exposure-sc-evidence-audit.md)；勾连 [e2e-ledger](../../../../governance/e2e-ledger.md) |
 | cases | [cases.md](cases.md) |
 | fixtures | [fixtures.md](fixtures.md) |
-| runs | [runs/](runs/) |
+| runs | [2026-12-27 P1-26](runs/2026-12-27-p126.md) · [历史](runs/) |
 
 ## 必做／可选
 
