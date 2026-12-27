@@ -21,7 +21,7 @@ import { closeSecurityStore } from "../security/instance.js";
 import { registerRecoveryIngress, readRecoveryAdmission, ADMISSION_FILE, ADMISSION_DIR, currentRecoveryAdmission, recoveryIngress, permitsMcp } from "../recovery/admission.js";
 import { acquireRecoveryFreeze, FREEZE_DATABASE, participateInFreeze } from "../recovery/write-freeze.js";
 import { openControlWriterConnection } from "../access-store/wal-schema.js";
-import { lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { chmod, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import Database from "better-sqlite3";
@@ -189,6 +189,48 @@ afterEach(async () => {
 });
 
 describe("REQ-0174 consistent recovery point", () => {
+  it("binds all six private references and refuses missing, exposed or replaced material before installing", async () => {
+    const f = await buildSourceFixture();
+    const keys = [
+      "LUCY_WEBUI_BOOTSTRAP_TOKEN_FILE", "LUCY_OIDC_CONFIG_FILE", "LUCY_OIDC_CLIENT_SECRET_FILE",
+      "LUCY_SMTP_PROFILE_FILE", "LUCY_SMTP_PASSWORD_FILE", "LUCY_SMTP_CA_FILE"
+    ];
+    const materials = keys.map(() => randomUUID());
+    for (const [i, key] of keys.entries()) {
+      const file = path.join(f.base, "private-" + i);
+      await writeFile(file, materials[i], { mode: 0o600, flag: "wx" });
+      vi.stubEnv(key, file);
+    }
+    const { manifest } = await captureConsistentRecoveryPoint({
+      projectRoot: f.root, outputDir: f.outputDir, taskId: "ir02-references"
+    });
+    const raw = JSON.stringify(manifest);
+    expect(raw).not.toContain(f.base);
+    for (const [i, key] of keys.entries()) {
+      expect(raw).not.toContain(materials[i]);
+      expect(manifest.external_references[key]).toEqual(createHash("sha256").update(materials[i]).digest("hex"));
+    }
+    await exportSecurityBaseline({ projectRoot: f.root, outputPath: f.baselinePath });
+    const restore = () => restoreToIndependentVolume({
+      bundleDir: f.outputDir, targetProjectRoot: f.targetDir, currentAuthorityRoot: f.root, baselinePath: f.baselinePath
+    });
+    const untouched = async () => expect(lstat(f.targetDir)).rejects.toMatchObject({ code: "ENOENT" });
+    const file = process.env[keys[2]]!;
+    vi.stubEnv(keys[2], undefined);
+    await expect(restore()).rejects.toMatchObject({ code: "RECOVERY_RESTORE_FAILED" });
+    await untouched();
+    vi.stubEnv(keys[2], file);
+    await chmod(file, 0o644);
+    await expect(restore()).rejects.toThrow("recovery_external_reference_unverified");
+    await untouched();
+    await chmod(file, 0o600);
+    await writeFile(file, randomUUID());
+    await expect(restore()).rejects.toMatchObject({ code: "RECOVERY_RESTORE_FAILED" });
+    await untouched();
+    await writeFile(file, materials[2]);
+    await expect(restore()).resolves.toMatchObject({ status: "restored", security: { baseline: { status: "matched" } } });
+  });
+
   it("captures a private consistent bundle, excludes sensitive/rebuildable carriers, and restores with a matched baseline", async () => {
     const fixture = await buildSourceFixture();
     const captured = await captureConsistentRecoveryPoint({

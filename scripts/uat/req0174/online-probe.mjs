@@ -163,7 +163,11 @@ async function run(){
     step="unregistered active SQL writer";
     const writer=db(audit);
     try {
+      // Wait for the preceding MCP audit only when creating the lock.
+      // The product capture below still has its original 500 ms deadline.
+      writer.pragma("busy_timeout=1500");
       writer.exec("BEGIN IMMEDIATE");
+      writer.pragma("busy_timeout=0");
       await expectRefused("sql-busy","recovery_freeze_deadline");
       writer.exec("ROLLBACK");
       assert.equal(active(coordinator),0);
@@ -332,6 +336,59 @@ async function run(){
       await readFile(root+"/config/wiki/ir01-canary.md","utf8"));
     await waitFor(async()=> (await mcp()).visible);
     note(step,{backupHasLatestCommit:true,integrity:true,fileMatches:true,point:clean.manifest.recovery_point_id,ms:Date.now()-start,complete:true,visible:true});
+    const revised=await manage("POST","connections/sqlite-demo/schema-structure",{schema:"main",tables:["orders"]});
+    const manifestPath="/config/semantic-layer/sqlite-demo/_schema/main.yaml", aclPath="/webui/config/access.yaml";
+    const previous=await readFile(root+aclPath);
+    assert.notEqual(revised.yaml,asset.content);
+    const writes=()=>Promise.all([
+      api("POST","catalog/assets/upload",{...asset,content:revised.yaml,confirmOverwrite:true}),
+      api("DELETE",tokenPath+"/"+label)
+    ]);
+    step="joint semantic and ACL writes during freeze";
+    const joint=await acquireRecoveryFreeze(root,Date.now()+10000,true);
+    try {
+      const attempts=await writes();
+      joint.check();
+      for(const r of attempts){assert.equal(r.status,503);assert.equal(r.retry,"1");}
+      assert.equal(await readFile(root+manifestPath,"utf8"),asset.content);
+      assert(previous.equals(await readFile(root+aclPath)));
+      note(step,{deferred:attempts.map(r=>r.status),unchanged:true});
+    } finally {joint.release();}
+    await waitFor(async()=> (await mcp()).visible);
+    step="joint retry and hot snapshot";
+    const hot=db(audit);
+    try {
+      assert.equal(hot.pragma("journal_mode",{simple:true}),"wal");
+      const results=await writes();
+      const code=r=>/^[\w.-]{1,70}$/.test(r.json?.error?.code??"")?r.json.error.code:undefined;
+      note(step,{retry:results.map(r=>r.status),codes:results.map(code)});
+      assert(results[1].json?.ok);
+      await waitFor(async()=> (await mcp()).status===401);
+      credential="";
+      note("revoked",{status:401});
+      assert(!previous.equals(await readFile(root+aclPath)));
+      if(results[0].status===503){
+        assert.equal(await readFile(root+manifestPath,"utf8"),asset.content);
+        await delay(1000);
+        results[0]=await api("POST","catalog/assets/upload",{...asset,content:revised.yaml,confirmOverwrite:true});
+        note(step,{semanticRetry:results[0].status,code:code(results[0])});
+      }
+      assert(results[0].json?.ok);
+      assert.equal(await readFile(root+manifestPath,"utf8"),revised.yaml);
+      hot.pragma("busy_timeout=1500");
+      hot.exec("CREATE TABLE ir02_marker(value INTEGER); INSERT INTO ir02_marker VALUES(1)");
+      const walBytes=(await readFile(audit+"-wal")).length;
+      assert(walBytes>32);
+      const snapshot=await capture("joint");
+      assert(snapshot.manifest.complete&&active(coordinator)===0);
+      for(const file of [manifestPath,aclPath]){
+        assert((await readFile(root+file)).equals(await readFile(archive+"/joint"+file)));
+      }
+      const recovered=db(archive+"/joint/.ktx-ui/audit.sqlite",true);
+      try { assert.equal(recovered.prepare("SELECT value FROM ir02_marker").pluck().get(),1); }
+      finally { recovered.close(); }
+      note(step,{point:snapshot.manifest.recovery_point_id,walBytes,latestCommit:true,aclMatches:true,semanticMatches:true});
+    } finally {hot.close();}
   } finally {coordinator.close();}
 }
 try { await run(); }
