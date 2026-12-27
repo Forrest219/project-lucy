@@ -10,7 +10,7 @@ import {
   resolveRequestToolProfile,
   translateIncomingToolCall
 } from "../mcp/tool-profile.js";
-import { filterInstructionToolReferences } from "../proxy/mcp-proxy.js";
+import { filterInstructionToolReferences, staticCoreRuleLines } from "../proxy/mcp-proxy.js";
 import { isLucySelfName } from "../proxy/request-client-meta.js";
 
 describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wire Projection", () => {
@@ -115,6 +115,14 @@ describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wi
     const visible = new Set(["data_catalog_list", "data_query_run"]);
     const derived = filterInstructionToolReferences("Call lucy_catalog then lucy_query.", visible, "canonical");
     expect(derived).toBe("Call data_catalog_list then data_query_run.");
+  });
+
+  it("only names the visible session schema tool when stopping field guesses", () => {
+    const rule = staticCoreRuleLines({ catalogTool: "lucy_catalog", questionReportingLines: [], budgetExhaustedLine: "" })
+      .find((line) => line.includes("stop guessing names"))!;
+    expect(filterInstructionToolReferences(rule, new Set(["data_schema_get"]), "canonical")).toContain("data_schema_get");
+    expect(filterInstructionToolReferences(rule, new Set(["lucy_read_source"]), "legacy")).toContain("lucy_read_source");
+    expect(filterInstructionToolReferences(rule, new Set(), "canonical")).not.toMatch(/lucy_read_source|data_schema_get/);
   });
 
   it("supports data_catalog_list pagination/filtering and recognizes semantic-mcp-gateway as self client name", () => {

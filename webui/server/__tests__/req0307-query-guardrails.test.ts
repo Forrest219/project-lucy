@@ -137,8 +137,8 @@ describe("REQ-0307 SC-01/SC-03 local semantic-list guardrails", () => {
         }
       });
       if (guard.action === "stop") {
-        expect(guard.repair).toContain("lucy_read_source");
-        expect(guard.repair).toContain("lucy_catalog");
+        expect(guard.repair).toContain("停止猜测");
+        expect(guard.repair).toContain("本会话 tools/list");
       }
     }
   });
@@ -167,7 +167,7 @@ describe("REQ-0307 SC-01/SC-03 local semantic-list guardrails", () => {
         }
       });
       if (guard.action === "stop") {
-        expect(guard.repair).toContain("lucy_read_source");
+        expect(guard.repair).toContain("停止猜测");
         expect(guard.repair).toContain("measures");
       }
     }
