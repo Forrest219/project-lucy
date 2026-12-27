@@ -14,7 +14,9 @@ import type {
 } from "../../lib/types";
 import { DiffViewer } from "../../components/DiffViewer";
 import { PageHeader } from "../../components/PageHeader";
-import { SideDrawer } from "../../components/ui";
+import { Button, SideDrawer } from "../../components/ui";
+import { QuickTablePreview } from "../semantic/FieldPruning";
+import { physicalTableScope } from "../semantic/useFieldPruning";
 import { DisplayDegradedNotice, displayRefreshing } from "../../components/DisplayDegradedNotice";
 import { DISPLAY_REGION_PATHS, sourcesQueryOptions } from "../../lib/displayQueryOptions";
 import { connectionTablesQueryOptions, connectionsQueryOptions } from "../../lib/connectionQueries";
@@ -281,6 +283,9 @@ export function TableWhitelist() {
   const [userOverrodeSchema, setUserOverrodeSchema] = useState<boolean>(false);
   const [search, setSearch] = useState("");
   const [draftByConnection, setDraftByConnection] = useState<Record<string, string[]>>({});
+  const [quick, setQuick] = useState<{
+    scope: ReturnType<typeof physicalTableScope>; opener: HTMLButtonElement;
+  } | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   // The preview button is disabled while the dry-run request is pending, which
   // drops focus to <body> in real browsers before the drawer mounts. Keep a ref
@@ -1236,6 +1241,7 @@ export function TableWhitelist() {
                 </tr>
                 {mountedRows.map((row) => {
                   const status = whitelistStatus(row);
+                  const scope = physicalTableScope(row.connectionId, row.schema, row.table, row.qualifiedName);
                   return (
                     <tr
                       key={`${row.connectionId}-${row.qualifiedName}`}
@@ -1267,7 +1273,12 @@ export function TableWhitelist() {
                         <span className={STATUS_CLASS[status]}>{STATUS_LABELS[status]}</span>
                       </td>
                       <td className="pl-whitelist-table-action">
-                        {renderActionCell(status, row)}
+                        <div className="flex flex-wrap items-center gap-2">
+                          {renderActionCell(status, row)}
+                          {scope.url && <Button size="sm" variant="ghost" data-testid={"adpp-quick-" + scope.key}
+                            disabledReason={quick ? "请先关闭已打开的快速探查。" : undefined}
+                            onClick={event => setQuick({ scope, opener: event.currentTarget })}>快速探查</Button>}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -1508,7 +1519,7 @@ export function TableWhitelist() {
             </button>
             <button
               type="button"
-              className="pl-btn pl-btn--primary"
+              className={quick ? "pl-btn pl-btn--secondary" : "pl-btn pl-btn--primary"}
               onClick={() => saveMutation.mutate()}
               disabled={saveMutation.isPending}
               data-testid="whitelist-save-changes"
@@ -1519,6 +1530,7 @@ export function TableWhitelist() {
         </div>
       )}
 
+      {quick && <QuickTablePreview {...quick} onClose={() => setQuick(null)} />}
       {previewOpen && previewMutation.data && previewMutation.data.length > 0 && (
         <SideDrawer
           open={previewOpen}
