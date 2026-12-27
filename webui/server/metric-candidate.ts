@@ -3,7 +3,7 @@ import { METRIC_SCHEMA_VERSION, parseMetricId, type MetricDomainFile, type Metri
 import { metricActionNames, metricActionTuple, type MetricAction } from "../shared/metric-actions.js";
 import { matchesDuty, type DutyPolicy } from "./auth/duty-policy.js";
 import { computePolicyDigest as digest } from "./config-digest.js";
-import { metadataRights } from "./metric-duty.js";
+import { metricGrants, metadataRights } from "./metric-duty.js";
 import { readImage, type MetricImage } from "./metric-intents.js";
 import {
   planMetricImport, readDomainFileIfExists, resolveSafeDomainFilePath, serializeMetricDomainFile, validateImportRows,
@@ -34,7 +34,7 @@ export function keyFor(id:string) {
   return target.domain + "/" + target.name;
 }
 export function authorized(duty:Duty, action:MetricAction, id:string) {
-  return matchesDuty(duty.policy.duty_grants, duty.uid, { ...metricActionTuple(action), object_key:keyFor(id) });
+  return matchesDuty(metricGrants(duty.policy), duty.uid, { ...metricActionTuple(action), object_key:keyFor(id) });
 }
 export function availableActions(duty:Duty, id?:string) {
   return metricActionNames.filter(a => id ? authorized(duty, a, id) : duty.policy.duty_grants.some(g =>
@@ -147,7 +147,7 @@ export async function metricCandidate(input: {
     }
     if (!deleting) {
       const data = { ...body };
-      const preserve = current && (body.binding === undefined || body.binding_restricted === true);
+      const preserve = current && (body.binding === undefined && body.binding_action !== "clear" || body.binding_restricted === true);
       if (preserve) {
         if (body.binding_action) invalid();
         data.binding = current!.binding;

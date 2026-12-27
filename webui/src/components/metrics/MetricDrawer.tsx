@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { MetricAction } from "../../../shared/metric-actions";
 import { ChevronDown, ChevronRight, Plus, Trash2, X } from "lucide-react";
 import {
   suggestMetricName,
@@ -21,6 +22,7 @@ export type MetricDrawerProps = {
   open: boolean;
   mode: "create" | "edit";
   metric: MetricRow | null;
+  actions?: MetricAction[];
   onContextChange?: (domain:string,name:string) => void;
   domains: MetricDomainSummary[];
   bindingOptions: MetricBindingOptions | null;
@@ -46,6 +48,7 @@ export function MetricDrawer({
   open,
   mode,
   metric,
+  actions,
   domains,
   bindingOptions,
   readOnly,
@@ -96,6 +99,10 @@ export function MetricDrawer({
   const lastOwner = useRef("");
   const closePending = useRef(false);
 
+  const can = (action: MetricAction) => !actions || actions.includes(action);
+  const previousStatus = metric?.governance.status;
+  const canRestore = previousStatus !== "deprecated" || can("restore");
+  const fixedKey = mode === "edit" && !can("move");
   const restricted = metric?.binding_restricted === true;
   useEffect(() => {
     if (!open || !onContextChange || restricted || mode !== "create") return;
@@ -490,7 +497,7 @@ export function MetricDrawer({
                 className="pl-input font-mono"
                 translate="no"
                 value={name}
-                disabled={readOnly}
+                disabled={readOnly || fixedKey}
                 placeholder="例如：gmv"
                 onChange={(e) => {
                   setNameTouched(true);
@@ -510,7 +517,7 @@ export function MetricDrawer({
                 className="pl-input font-mono"
                 translate="no"
                 value={domain}
-                disabled={readOnly}
+                disabled={readOnly || fixedKey}
                 placeholder="例如：ecommerce"
                 onChange={(e) => {
                   setDomain(e.target.value);
@@ -551,9 +558,9 @@ export function MetricDrawer({
                 onChange={(e) => setGovernanceStatus(e.target.value as MetricGovernanceStatus)}
                 data-testid="metric-input-status"
               >
-                <option value="draft">草稿</option>
-                <option value="certified">已认证</option>
-                <option value="deprecated">已废弃</option>
+                <option value="draft" disabled={!canRestore || previousStatus === "certified" && !can("uncertify")}>草稿</option>
+                <option value="certified" disabled={!canRestore || previousStatus !== "certified" && !can("certify")}>已认证</option>
+                <option value="deprecated" disabled={previousStatus !== "deprecated" && !can("deprecate")}>已废弃</option>
               </select>
             </label>
 
@@ -674,10 +681,13 @@ export function MetricDrawer({
             </StatusPill>
           </button>
 
+          {bindingExpanded && !restricted && !can("binding.apply") && !readOnly && (
+            <p className="p-4 text-sm text-fg-muted">未获授调整绑定的职责。仍可维护口径，调整来源请联系所有者。</p>
+          )}
           {bindingExpanded && restricted ? (
             <p className="p-4 text-sm text-fg-muted">无权查看或修改来源。保存口径将保留原绑定。</p>
           ) : bindingExpanded ? (
-            <div id="metric-binding-section" className="flex flex-col gap-3 border-t border-border-default p-4" onChangeCapture={() => setBindingDirty(true)}>
+            <fieldset disabled={!can("binding.apply")} id="metric-binding-section" className="flex flex-col gap-3 border-t border-border-default p-4" onChangeCapture={() => setBindingDirty(true)}>
               {bindingOptions?.degraded ? (
                 <div className="rounded-md border border-warning-strong/40 bg-warning-soft px-3 py-2 text-xs text-warning-strong">
                   {bindingOptions.message ?? "语义层候选项暂不可用，仍可手填绑定信息或保存为未绑表草稿。"}
@@ -885,7 +895,7 @@ export function MetricDrawer({
                   </div>
                 </>
               ) : null}
-            </div>
+            </fieldset>
           ) : null}
         </section>
 

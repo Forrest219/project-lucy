@@ -27,9 +27,12 @@ export type MetricPreview = {
   targets:string[]; impact:{ high:boolean };
 };
 export type MetricReceipt = { operation_id:string; status:string; targets:string[]; next:string;
+  required_actions?: MetricAction[];
   recovery_actions?: ("complete" | "rollback")[];
   partial_io_receipt?:MetricImportProgress; import_receipt?:MetricImportProgress };
 export type MetricListResponse = {
+  duty_actor_uid?: string;
+  duty_scopes?: string[];
   duty_actions?:MetricAction[];
   duty_read_only?: boolean;
   items: MetricRow[];

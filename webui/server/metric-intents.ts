@@ -1,5 +1,6 @@
 import path from "node:path";
-import { mkdir, readFile, readdir, rm, unlink } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdir, readFile, readdir, rename, rm, unlink } from "node:fs/promises";
 import { computePolicyDigest as digest, sha256Hex } from "./config-digest.js";
 import type { OperationStore, SharedOperation } from "./shared-operations.js";
 import {
@@ -100,7 +101,7 @@ export async function reconcileMetricIntent(root: string, store: OperationStore,
   const dir = await resolveMetricsDir(root);
   const { stage, journal } = paths(root, dir, id);
   const domains = intent.groups.map(g => g.domain);
-  if (review) await checkJournals(root, dir, store, false);
+  if (review) await checkJournals(root, dir, store, false, path.basename(journal));
   return withMetricDomainLock(domains, async () => {
     const observed = await Promise.all(intent.groups.map(async g => {
       const bytes = await readImage(await resolveSafeDomainFilePath(dir, g.domain));
@@ -112,11 +113,14 @@ export async function reconcileMetricIntent(root: string, store: OperationStore,
     if (!review) store.mark(id,"recovery_required",written(),failed);
     const journalBytes = await readImage(journal);
     const marker = await readMetricCatalogGeneration(root);
-    const verified = journalBytes && digest(JSON.parse(journalBytes)) === digest(intent);
+    let verified = false;
+    try { verified = journalBytes !== null && digest(JSON.parse(journalBytes)) === digest(intent); }
+    catch { /* A corrupt journal alone never authorizes a file effect. */ }
+    const isolated = review && await readImage(journal + ".corrupt") !== null;
     if (review) {
       // A handoff must still refer to this exact, unresolved mixed write. A preview's
       // expiry only governs its initial claim. It cannot orphan a durable intent.
-      if (!verified || marker.in_flight_operation_id !== id || marker.in_flight_journal_digest !== digest(intent)
+      if ((!verified && !isolated && journalBytes === null) || marker.in_flight_operation_id !== id || marker.in_flight_journal_digest !== digest(intent)
           || observed.includes("unknown") || !observed.includes("after") || !observed.includes("before")
           || new Set(domains).size !== domains.length) return false;
       // Check every required image before changing even the first file.
@@ -132,6 +136,19 @@ export async function reconcileMetricIntent(root: string, store: OperationStore,
           || current.original_actor_namespace !== op.original_actor_namespace) return false;
       await review.authorize();
       if (review.action === "inspect") return true;
+      // Only a matching catalog marker and ledger can reconstruct this exact
+      // journal. Retain the damaged bytes and restore the reader fence before
+      // resuming. A crash here still leaves either the old or rebuilt fence.
+      if (!verified) {
+        if (journalBytes !== null)
+          await writeFileDurableAtomic(journal + "." + randomUUID() + ".isolated",journalBytes);
+        await writeFileDurableAtomic(journal, JSON.stringify(intent));
+        verified = true;
+      }
+      if (isolated) {
+        await rename(journal + ".corrupt",journal + "." + randomUUID() + ".isolated");
+        await fsyncDirectory(dir);
+      }
     }
     if (observed.includes("unknown") || (!verified && (journalBytes !== null || marker.in_flight_operation_id === id)))
       throw new Error("METRIC_UNVERIFIED_INTENT");
@@ -160,9 +177,10 @@ export async function reconcileMetricIntent(root: string, store: OperationStore,
   }, {projectRoot:root});
 }
 
-async function checkJournals(root: string, dir: string, store: OperationStore, cleanFinished: boolean) {
+async function checkJournals(root: string, dir: string, store: OperationStore, cleanFinished: boolean, reviewing?: string) {
   const entries = await readdir(dir).catch(error => { if (error.code !== "ENOENT") throw error; return [] as string[]; });
   for (const name of entries) {
+    if (reviewing && name === reviewing + ".corrupt") continue;
     if (/^\.metric-move-.*\.corrupt$/.test(name)) throw new Error("METRIC_CORRUPT_JOURNAL");
     if (!name.startsWith(".metric-move-shared-") || !name.endsWith(".json")) continue;
     const id = name.slice(".metric-move-shared-".length, -5);

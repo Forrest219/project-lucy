@@ -1,4 +1,4 @@
-import { readdir } from "node:fs/promises";
+import { readdir, lstat } from "node:fs/promises";
 import path from "node:path";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import {
@@ -209,13 +209,23 @@ export function validateBindingOptionQuery(query: {
  * On any unexpected error, degrades cleanly to `{ connections: [], degraded: true }`.
  * Internal telemetry connections are excluded (REQ-0253).
  */
-export async function readBindingOptions(projectRoot: string): Promise<BindingOptionsResponse> {
+export async function readBindingOptions(projectRoot: string, allowed?:ReturnType<typeof metadataRights>, list = true): Promise<BindingOptionsResponse> {
   try {
     const paths = await resolveContentPaths(projectRoot);
     const semanticRoot = paths.semanticLayer;
+    const granted = allowed?.catalog(list);
+    async function namedEntries(dir: string, names?: Iterable<string>) {
+      if (!names) return readdir(dir, {withFileTypes:true});
+      const entries = [];
+      for (const name of names) {
+        const stat = await lstat(path.join(dir,name)).catch(() => null);
+        if (stat) entries.push({name, isFile:()=>stat.isFile(), isDirectory:()=>stat.isDirectory()});
+      }
+      return entries;
+    }
     let connEntries;
     try {
-      connEntries = await readdir(semanticRoot, { withFileTypes: true });
+      connEntries = await namedEntries(semanticRoot, granted?.keys());
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") {
         return { connections: [], degraded: false };
@@ -237,8 +247,9 @@ export async function readBindingOptions(projectRoot: string): Promise<BindingOp
       const connId = connDir.name;
       const connPath = path.join(semanticRoot, connId);
       const schemaDir = path.join(connPath, "_schema");
-      const schemaEntries = await readdir(schemaDir, { withFileTypes: true }).catch(() => []);
-      const overlayEntries = await readdir(connPath, { withFileTypes: true }).catch(() => []);
+      if (granted && !(await lstat(schemaDir).catch(() => null))?.isDirectory()) continue;
+      const schemaEntries = await namedEntries(schemaDir, granted?.get(connId)).catch(() => []);
+      const overlayEntries = granted ? [] : await readdir(connPath, { withFileTypes: true }).catch(() => []);
       const overlayFileSet = new Set(
         overlayEntries
           .filter((entry) => entry.isFile() && entry.name.endsWith(".yaml") && !entry.name.startsWith("."))
@@ -261,8 +272,13 @@ export async function readBindingOptions(projectRoot: string): Promise<BindingOp
           a.localeCompare(b)
         )) {
           const tableRec = asRecord(tableVal);
+          if (allowed && (typeof tableRec.table !== "string" ||
+            !allowed(connId, schemaName + "." + tableName, "read", tableRec.table) ||
+            (list && !allowed(connId, schemaName + "." + tableName, "list", tableRec.table)))) continue;
           let overlayRec: Record<string, unknown> = {};
-          if (overlayFileSet.has(`${tableName}.yaml`)) {
+          if (granted ? !tableName.startsWith(".") && !/[\\/]/.test(tableName) &&
+            (await lstat(path.join(connPath, tableName+".yaml")).catch(() => null))?.isFile()
+            : overlayFileSet.has(`${tableName}.yaml`)) {
             try {
               overlayRec = asRecord(
                 await readCatalogYaml(path.join(connPath, `${tableName}.yaml`), { json: true })
@@ -405,7 +421,11 @@ export function registerMetricRoutes(app: FastifyInstance): void {
             base_revision:metricRevision(originalItems!.get(m.id)!), duty_actions:availableActions(duty,m.id)
           })) : items,
           domains: catalog.domains,
-          ...(duty ? { duty_read_only: !availableActions(duty).some(a => a !== "receipt.read"), duty_actions: availableActions(duty) } : {}),
+          ...(duty ? { duty_actor_uid: duty.uid,
+            duty_scopes: [...new Set(duty.policy.duty_grants.filter(g =>
+              g.subject_account_uid === duty.uid && g.capabilities.some(c => c.capability_id === "metric.read" && c.action === "list")
+            ).flatMap(g => g.scope.object_keys ?? []))],
+            duty_read_only: !availableActions(duty).some(a => a !== "receipt.read"), duty_actions: availableActions(duty) } : {}),
           counts,
           errors: catalog.errors
         }
@@ -434,7 +454,7 @@ export function registerMetricRoutes(app: FastifyInstance): void {
           && !authorized(duty,"binding.apply",id)) return dutyDenied(reply);
       }
       const projectRoot = await resolveProjectRoot();
-      const data = await readBindingOptions(projectRoot);
+      const data = await readBindingOptions(projectRoot, duty ? await metadataFor(duty) : undefined);
       if (duty) {
         const allowed = await metadataFor(duty);
         data.connections = data.connections.flatMap(c => {
@@ -457,8 +477,10 @@ export function registerMetricRoutes(app: FastifyInstance): void {
       const projectRoot = await resolveProjectRoot();
       const duty = getRequestDuty(request);
       if (duty && !hasMetricChannel(duty, "health")) return dutyDenied(reply);
-      const data = duty ? await scopedMetricHealth(projectRoot,
-        projectCatalog(await loadMetricCatalog(projectRoot), duty, "health", await metadataFor(duty)).metrics)
+      const allowed = duty ? await metadataFor(duty) : undefined;
+      const data = duty && allowed ? scopedMetricHealth(
+        projectCatalog(await loadMetricCatalog(projectRoot), duty, "health", allowed).metrics,
+        (await readBindingOptions(projectRoot, allowed, false)).connections)
         : await checkMetricCatalogHealth(projectRoot);
       return reply.send({ ok: true, data });
     } catch (error) {

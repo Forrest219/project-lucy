@@ -42,9 +42,9 @@ async function refresh(root:string, uid:string) {
   if (!account?.enabled || policy.mode !== "enforced") denied();
   return { uid, policy, owner:account.role === "owner" };
 }
-async function permitted(duty:Duty, plan:MetricPlan) {
+async function permitted(duty:Duty, plan:MetricPlan, verifyGeneration=false) {
   if (!plan.targets.every(id => plan.required_actions.every(a => authorized(duty,a,id)))) return false;
-  try { await checkSources(duty,plan.sources); return true; } catch { return false; }
+  try { const version = await checkSources(duty,plan.sources); return !verifyGeneration || version === plan.dependencies; } catch { return false; }
 }
 type RecoveryAction = "complete" | "rollback";
 async function handleRecovery(
@@ -250,7 +250,7 @@ async function dispatch(req:FastifyRequest, original?:string, batch?:ImportInput
       if (prepared && digest(JSON.parse(prepared.plan)) !== digest(plan)) stale();
       if (!images.length && report) return {status:200,data:{ ...report,dryRun:false }};
       const finalDuty = await refresh(root,duty.uid);
-      if (finalDuty.policy.digest !== current.policy.digest || !await permitted(finalDuty,plan)) stale();
+      if (finalDuty.policy.digest !== current.policy.digest || !await permitted(finalDuty,plan,true)) stale();
       store.claim(id,key!,hash,metricIntent(id,images),{
         ...auditActorFields(actor),changeType:"metric_maintenance",filePath:"metrics",assetKind:"semantic",source:"webui",
         operation:plan.required_actions.join(","),targetId:id,

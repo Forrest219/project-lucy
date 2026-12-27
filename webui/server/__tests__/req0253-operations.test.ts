@@ -28,10 +28,14 @@ const draft = { name:"gmv",domain:"sales",display_name:"GMV",description:"订单
   governance:{owner:"张敏",status:"draft" as const},binding:{status:"unbound" as const} };
 const base = "/api/metrics";
 let failure:FailurePoint | undefined;
-async function authorize(actions = metricActionNames, generation = 1) {
+async function authorize(actions = metricActionNames, generation = 1, source=false) {
   const duty_grants = [{grant_id:"g1",revision:1,subject_account_uid:uid,scope:{object_keys:["sales/","finance/","support/"]},
     capabilities:[...actions.map(metricActionTuple), {capability_id:"metric.read",action:"list",view:"dictionary"}]}];
-  const { duty_grants: grants, ...duty_policy } = sealPolicy({schema_version:1,mode:"enforced",generation,duty_grants,mcp_delegations:[]});
+  const sourceGrant = {grant_id:"src",revision:1,subject_account_uid:uid,
+    scope:{connection_ids:["demo"],object_keys:["demo|main|orders|orders"]},
+    capabilities:[{capability_id:"source.metadata",action:"read",view:"metric_binding"}]};
+  const { duty_grants: grants, ...duty_policy } = sealPolicy({schema_version:1,mode:"enforced",generation,
+    duty_grants:source ? [...duty_grants,sourceGrant] : duty_grants,mcp_delegations:[]});
   await writeFile(fixture.adminsPath,stringify({version:"1",duty_policy,admins:[
     { id:"writer",account_uid:uid,role:"operator",enabled:true,password_hash:"unused",duty_grants:grants }]}));
 }
@@ -438,4 +442,49 @@ it("performs no recovery write when the attempt audit cannot be persisted",async
   expect((await request("GET",query+"&recovery=inspect")).statusCode).toBe(200);
   db.exec("DROP TRIGGER block_recovery");
   expect((await request("POST",query+"&recovery=rollback",{})).statusCode).toBe(200);
+});
+
+it.each(["complete","rollback"])("reconstructs only a matching isolated journal on authorized %s", async action => {
+  const {id,query} = await partialImport();
+  const dir = await resolveMetricsDir(fixture.root);
+  const journal = path.join(dir,".metric-move-shared-"+id+".json");
+  const {rename,readdir} = await import("node:fs/promises");
+  await rename(journal,journal+".corrupt");
+  await writeFile(journal+".corrupt","truncated");
+  expect((await request("GET",query)).json().data.receipt.status).toBe("recovery_required");
+  expect((await request("GET",query+"&recovery=inspect")).statusCode).toBe(200);
+  expect(await readFile(journal+".corrupt","utf8")).toBe("truncated");
+  await authorize(["receipt.read"],2);
+  expect((await request("POST",query+"&recovery="+action,{})).statusCode).toBe(403);
+  await authorize(metricActionNames,3);
+  const res=await request("POST",query+"&recovery="+action,{});
+  expect(res.statusCode,res.body).toBe(200);
+  expect(res.json().data.receipt.status).toBe(action==="complete"?"completed":"not_applied");
+  const copy=(await readdir(dir)).find(name=>name.startsWith(path.basename(journal)) && name.endsWith(".isolated"));
+  expect(await readFile(path.join(dir,copy!),"utf8")).toBe("truncated");
+  expect((await loadMetricCatalog(fixture.root)).metrics).toHaveLength(action==="complete"?2:0);
+});
+
+it("checks authority on a moved binding and refuses a changed source map before claim", async () => {
+  const acl=await import("../proxy/acl.js");
+  let version="one";
+  const snapshot=vi.spyOn(acl,"loadSourceMapSnapshot").mockImplementation(async()=>({
+    forward:new Map([["orders",{connectionId:"demo",schema:"main",sourceName:"orders",physicalTable:"orders"}]]),
+    reverse:new Map(),version,loadedAt:1
+  }));
+  try {
+    await create();
+    await authorize(metricActionNames,2,true);
+    const bound={...draft,binding:{status:"partial",connection:"demo",source:"main.orders"}};
+    const headers=await preview("PUT",bound);
+    expect((await request("PUT","/sales.gmv",bound,headers)).statusCode).toBe(200);
+    const move={...bound,domain:"finance"};
+    const planned=await preview("PUT",move);
+    version="two";
+    const attempt=await request("PUT","/sales.gmv",move,planned);
+    expect(attempt.statusCode,attempt.body).toBe(412);
+    await authorize(metricActionNames,3);
+    expect((await request("PUT","/sales.gmv?dryRun=true",move)).statusCode).toBe(403);
+    expect((await loadMetricCatalog(fixture.root)).metrics.map(m=>m.id)).toEqual(["sales.gmv"]);
+  } finally { snapshot.mockRestore(); }
 });

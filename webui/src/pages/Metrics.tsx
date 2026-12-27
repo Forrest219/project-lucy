@@ -72,6 +72,7 @@ export function Metrics() {
     : canEdit;
   const [operationId,setOperationId] = useState("");
   const [receipt,setReceipt] = useState<MetricReceipt | null>(null);
+  const actorLabel = [auth?.status?.me?.displayName, data?.duty_actor_uid].filter(Boolean).join(" · ");
   const importProgress = receipt?.partial_io_receipt ?? receipt?.import_receipt;
   const [operationError,setOperationError] = useState("");
   const [checking,setChecking] = useState<"read" | "inspect" | "complete" | "rollback" | null>(null);
@@ -265,8 +266,10 @@ export function Metrics() {
     const { preview } = await metricMutation(input);
     if (!preview) throw new Error("没有收到预演结果，请重新核对。");
     if (preview.impact.high && !await requestConfirm({
-      title:"确认指标变更", description:preview.required_actions.map(a => metricActions[a]).join("、"),
-      impactItems:preview.targets,confirmLabel:"确认提交"
+      title:"确认指标变更",
+      description:"请核对操作人、变更范围和动作。指标字典变更不会自动发布语义资产。",
+      impactItems:[actorLabel, ...preview.targets, preview.required_actions.map(a => metricActions[a]).join("、"), preview.operation_id],
+      confirmLabel:"确认提交"
     })) throw new Error("已取消提交，编辑内容已保留。");
     selectOperation(preview.operation_id);
     const ticket = operationRequest.current;
@@ -429,6 +432,11 @@ export function Metrics() {
         </div>
       ) : null}
 
+      {scoped && <div className="mb-3 grid gap-1 text-sm text-fg-muted" data-testid="metric-duty-summary">
+        <p>当前操作人 <span translate="no">{actorLabel}</span></p>
+        <p>可浏览范围 <span translate="no">{data?.duty_scopes?.join("、")}</span></p>
+        <p>获授动作 {data?.duty_actions?.map(action => metricActions[action]).join("、") || "仅浏览"}。每个指标按实际范围核对。</p>
+      </div>}
       {(scoped || operationId || error) && <details className="mb-3 text-sm text-fg-muted" open={operationId ? true : undefined}>
         <summary className="cursor-pointer">核对指标变更回执</summary>
         <p id="metric-operation-help" className="mt-2">
@@ -450,7 +458,7 @@ export function Metrics() {
           </>}
         </div>
         {checking && <p role="status" className="mt-2">{checking === "read" || checking === "inspect" ? "正在核对操作…" : "正在处理变更，请勿重复提交。"}</p>}
-        {receipt && <p role="status" className="mt-2">{!importProgress && receipt.targets.length > 0 && <span translate="no">{receipt.targets.join("、")} · </span>}{receipt.next}</p>}
+        {receipt && <p role="status" className="mt-2">{!importProgress && receipt.targets.length > 0 && <span translate="no">{receipt.targets.join("、")} · </span>}{receipt.required_actions?.length ? receipt.required_actions.map(a => metricActions[a]).join("、") + " · " : ""}{receipt.next}</p>}
         {importProgress && <div className="mt-2 max-h-56 overflow-auto">
           <table aria-label="指标导入分组回执" className="pl-data-grid">
             <thead><tr><th>业务域</th><th>源行</th><th>指标标识</th><th>实际结果</th></tr></thead>
@@ -567,8 +575,8 @@ export function Metrics() {
           <EmptyState
             kind="no-data"
             data-testid="metrics-empty-no-data"
-            title="还没有登记业务指标"
-            description="可以先新建一条纯业务口径草稿，或通过 Excel / CSV 模板批量导入现有指标字典。"
+            title={scoped ? "获授范围内暂无指标" : "还没有登记业务指标"}
+            description={scoped ? "请核对上方可浏览范围。需要其他业务域或维护权限时，请联系所有者分配职责。" : "可以先新建一条纯业务口径草稿，或通过 Excel / CSV 模板批量导入现有指标字典。"}
             action={
               canCreate || canImport ? (
                 <div className="flex items-center justify-center gap-2">
@@ -757,6 +765,7 @@ export function Metrics() {
         open={drawerOpen}
         mode={drawerMode}
         metric={activeMetric}
+        actions={activeMetric?.duty_actions ?? data?.duty_actions}
         domains={data?.domains ?? []}
         bindingOptions={bindingOptions}
         readOnly={activeMetric ? !editable(activeMetric) : !canCreate}

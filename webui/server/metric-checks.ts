@@ -507,9 +507,17 @@ export async function checkMetricCatalogHealth(projectRootArg?: string): Promise
 }
 
 /** Scoped callers cannot reuse a global report, even for synonym-only checks. */
-export async function scopedMetricHealth(projectRoot: string, metrics: MetricItem[]) {
-  const paths = await resolveContentPaths(projectRoot);
-  const index = await buildSemanticIndex(paths.semanticLayer);
+export function scopedMetricHealth(metrics: MetricItem[], connections: import("./metrics.js").BindingOptionConnection[]) {
+  const index:SemanticIndex = {byConnSource:new Map(),byConnTable:new Map()};
+  for (const {connection,sources} of connections) {
+    for (const s of sources) {
+      index.byConnSource.set(connection+"::"+s.source, {
+        connection,source:s.source,schema:s.schema,table:s.table,
+        measures:new Set(s.measures.map(m=>m.name)),segments:new Set(s.segments.map(seg=>seg.name)),
+        dimensions:new Set(s.dimensions)
+      });
+    }
+  }
   return summarizeMetricHealth(metrics, index);
 }
 
