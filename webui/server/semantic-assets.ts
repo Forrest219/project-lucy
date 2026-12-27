@@ -364,6 +364,8 @@ export type SemanticAssetReleaseRecord = {
   status: SemanticAssetReleaseStatus;
   trigger?: SemanticAssetReleaseTrigger;
   consumption?: BatchConsumptionReceipt;
+  /** Failed attempts remain attached to this release after explicit index retry. */
+  failedIndexAttempts?: Array<{ attemptId: string; exitCode: number }>;
   connectionIds: string[];
   files: SemanticAssetReleaseFile[];
   changedSources: SemanticAssetChangedSource[];
@@ -3804,6 +3806,7 @@ export async function readBatchAuthority(projectRoot: string, validationId: stri
   return {
     validationId, instanceId, batchId: batch.batchId, scopeId: batch.scopeId,
     creator: batch.actor, creatorUid: batch.creatorUid, planDigest: batch.planDigest, effectiveTargets,
+    indexDigest: indexBinding(rebuilt.impactDigest, snapshot.files, batch.targetDigests),
     refs: batch.refs, candidates: snapshot.files.map(file => file.targetPath).sort(), expiresAt: scope.expiresAt
   };
 }
@@ -4812,6 +4815,131 @@ export async function publishSemanticAssets(
     // Staging must be removed once the formal files are in place.
     await cleanupSemanticPublishStaging(projectRoot, request.validationId).catch(() => undefined);
 
+    schedulePublishIndex({
+      projectRoot, releaseId, attemptId, actor, snapshot, releaseFiles, executionSets,
+      recoveryJournalId, options, confirmedImpact, confirmedPlanDigest, handoff
+    });
+    // `promoteFailed` is checked in case the await above threw — unreachable
+    // here but keeps the linter quiet.
+    void promoteFailed;
+
+    return {
+      accepted: true,
+      release: reindexingRecord,
+      ...(sourceGateWarnings.length > 0 ? { warnings: sourceGateWarnings } : {})
+    };
+  };
+  return handoff ? (await import("./auth/admins-store.js")).withAdminsWrite(commit) : commit();
+}
+
+/** A retry may activate exactly the original confirmed postimage. Nothing
+ * outside the promoted set, including the workbench baseline, can change. */
+function indexBinding(impact: string, files: readonly Pick<SemanticAssetReleaseFile, "targetPath" | "kind" | "sha256">[],
+  previous: readonly { path: string; digest: string | null }[]) {
+  const original = new Map(previous.map(t => [t.path, t.digest]));
+  return sha256(JSON.stringify([impact, files.map(f => [
+    f.targetPath, f.kind, original.get(f.targetPath), f.sha256
+  ])]));
+}
+
+/** W-B only. The single-use failed attempt id acts as CAS, never as a new
+ * publish key. Only the explicit retry path can start another index attempt.
+ * No staging, file promotion or grant inheritance from the builder. */
+export async function retryConsumedBatchIndex(
+  projectRoot: string, identity: ConsumerIdentity, input: ConsumptionRequest,
+  expected: { release_id: string; failed_attempt_id: string },
+  hooks: { verify: (record: SemanticAssetReleaseRecord) => void; settle: ConsumptionHooks["settle"] }
+) {
+  const { rejectHandoff } = await import("./semantic-batch-handoff.js");
+  const { withAdminsWrite } = await import("./auth/admins-store.js");
+  const load = () => consumeSemanticBatch(projectRoot, identity, input, "replayOnly");
+  const prior = await load();
+  if (prior.id !== expected.release_id || prior.status !== "reindex_failed" ||
+      prior.attemptId !== expected.failed_attempt_id) return rejectHandoff();
+  if (!await acquirePublishLock(projectRoot, { validationId: input.validationId, releaseId: prior.id }))
+    throw new SemanticAssetValidationError("PUBLISH_IN_PROGRESS", "发布窗口正忙。", [], 409);
+  let scheduled = false;
+  try {
+    if (await isRecoveryRequired(projectRoot))
+      throw new SemanticAssetValidationError("semantic_recovery_required", "请先核验未决恢复任务。", [], 409);
+    await assertNoUnsettledContentRelease(projectRoot);
+    const proof = prior.consumption!;
+    const journal = await readRecoveryJournal(projectRoot, prior.recoveryJournalId ?? "");
+    if (!proof.indexDigest || !journal || journal.journalId !== prior.recoveryJournalId ||
+        journal.actor !== identity.userId || journal.instanceId !== proof.instanceId ||
+        journal.operationId !== prior.id || journal.releaseId !== prior.id ||
+        journal.status !== "open" || journal.phase !== "activation_pending" || journal.recoveryRequired ||
+        prior.recoveryRequired !== false || prior.activationStatus !== "unconfirmed" || prior.terminalAuditPending ||
+        prior.reindex?.ok !== false || prior.files.length !== journal.entries.length ||
+        JSON.stringify(prior.files.map(f => f.targetPath).sort()) !== JSON.stringify(proof.candidates))
+      return rejectHandoff();
+    const impact = await readBatchImpact(projectRoot, true);
+    const confirmedImpact = batchImpactDigest(impact, prior.files);
+    const all = [...new Set([...proof.candidates, ...impact.changes.map(change => change.logicalPath)])].sort();
+    if (JSON.stringify(all) !== JSON.stringify(proof.effectiveTargets) ||
+        indexBinding(confirmedImpact, prior.files, journal.entries.map(e => ({
+          path: e.targetPath, digest: e.originalDigest
+        }))) !== proof.indexDigest || !(await verifyFinalTargetDigests(projectRoot, prior.files)).ok)
+      return rejectHandoff();
+    const before: SemanticExecutionFileText[] = [];
+    const files: ValidationSnapshot["files"] = [];
+    const { configDir } = await resolveContentPaths(projectRoot);
+    for (const [i, file] of prior.files.entries()) {
+      const entry = journal.entries[i];
+      const original = entry.originalBase64 === null ? null : Buffer.from(entry.originalBase64, "base64").toString("utf8");
+      const content = await readFile(path.join(configDir, file.targetPath), "utf8");
+      if (entry.targetPath !== file.targetPath || entry.expectedNewDigest !== file.sha256 ||
+          (original === null ? null : sha256(original)) !== entry.originalDigest ||
+          sha256(content) !== file.sha256 || file.kind === "fieldExposure") return rejectHandoff();
+      before.push({ targetPath: file.targetPath, text: original });
+      files.push({ ...file, content, connectionId: file.targetPath.split("/")[1], originalFilename: path.basename(file.targetPath) });
+    }
+    const snapshot = { files, changedSources: prior.changedSources, diff: prior.diff ?? "",
+      validationId: input.validationId, createdAt: prior.createdAt };
+    const executionSets = computeSemanticExecutionSets(before, files.map(f => ({ targetPath: f.targetPath, text: f.content })));
+    return await withAdminsWrite(async () => {
+      // Linearize the latest consumer authority, attempt and operation check
+      // with the durable transition. The original publish coordinator stays
+      // held by the scheduled indexer through terminal audit and activation.
+      const current = await load();
+      if (JSON.stringify(current) !== JSON.stringify(prior)) return rejectHandoff();
+      hooks.verify(current);
+      const attemptId = `att_${randomUUID()}`;
+      const accepted = await updateReleaseRecord(projectRoot, current.id, {
+        status: "reindexing", attemptId, reindex: undefined,
+        failedIndexAttempts: [...(current.failedIndexAttempts ?? []),
+          { attemptId: expected.failed_attempt_id, exitCode: current.reindex!.exitCode }]
+      });
+      if (!accepted) return rejectHandoff();
+      schedulePublishIndex({ projectRoot, releaseId: current.id, attemptId, actor: identity.userId,
+        snapshot, releaseFiles: current.files, executionSets, recoveryJournalId: journal.journalId,
+        options: {}, confirmedImpact, confirmedPlanDigest: input.planDigest,
+        handoff: { receipt: proof, hooks: { settle: hooks.settle } } });
+      scheduled = true;
+      return accepted;
+    });
+  } finally {
+    if (!scheduled) await releasePublishLock(projectRoot);
+  }
+}
+
+// Both initial publication and an explicitly authorized retry use the same
+// index, activation, terminal audit, execution settlement and release logic.
+function schedulePublishIndex({
+  projectRoot, releaseId, attemptId, actor, snapshot, releaseFiles, executionSets,
+  recoveryJournalId, options, confirmedImpact, confirmedPlanDigest, handoff
+}: {
+  projectRoot: string; releaseId: string; attemptId: string; actor: string;
+  snapshot: ValidationSnapshot; releaseFiles: SemanticAssetReleaseFile[];
+  executionSets: ReturnType<typeof computeSemanticExecutionSets>;
+  recoveryJournalId: string | null; options: NonNullable<Parameters<typeof publishSemanticAssets>[2]>;
+  confirmedImpact?: string; confirmedPlanDigest?: string;
+  handoff?: { receipt: BatchConsumptionReceipt; hooks?: Pick<ConsumptionHooks, "settle"> };
+}) {
+    const consumption = handoff?.receipt;
+    const attribution = consumption
+      ? { actorType: "mcp_control_plane" as const, source: "semantic_batch_consumer", delegatedFrom: consumption.issuer }
+      : { actorType: "ui_admin" as const, source: "publish_workbench_api" };
     // Kick off async reindex; do NOT await. The publish lock stays held until
     // the terminal evidence is durable (L25-11 §7.2 / D23). Releasing it when
     // the index command returns would let another writer in before the digest
@@ -5046,7 +5174,7 @@ export async function publishSemanticAssets(
             // audit store refuses a duplicate key, so a startup replay cannot
             // append a second success audit.
             idempotencyKey: semanticTerminalAuditKey(releaseId, attemptId),
-            requestId: request.validationId,
+            requestId: snapshot.validationId,
             oldSummary: { releaseId, attemptId },
             newSummary: {
               releaseId,
@@ -5198,17 +5326,6 @@ export async function publishSemanticAssets(
     scheduleReindex(() => {
       void runReindex();
     });
-    // `promoteFailed` is checked in case the await above threw — unreachable
-    // here but keeps the linter quiet.
-    void promoteFailed;
-
-    return {
-      accepted: true,
-      release: reindexingRecord,
-      ...(sourceGateWarnings.length > 0 ? { warnings: sourceGateWarnings } : {})
-    };
-  };
-  return handoff ? (await import("./auth/admins-store.js")).withAdminsWrite(commit) : commit();
 }
 
 /**
