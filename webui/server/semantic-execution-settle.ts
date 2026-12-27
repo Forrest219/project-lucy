@@ -355,6 +355,8 @@ export type SettlementOutcome = {
   reloadRequestId: string;
   windowStartedAt: string;
   windowFinishedAt: string;
+  reloadScheduled?: boolean;
+  targetGeneration?: number;
 };
 
 let settlementInFlight = false;
@@ -438,7 +440,6 @@ async function settleSemanticExecutionNow(
       windowFinishedAt
     };
   }
-  settlementInFlight = true;
   try {
     await input.updateReleaseRecord(projectRoot, releaseId, {
       semanticExecutionStatus: "unconfirmed"
@@ -502,8 +503,12 @@ async function settleSemanticExecutionNow(
         reloaded = fallback.status === "reloaded" || fallback.status === "started";
         detail = fallback.detail;
       } else {
-        reloaded = supervisor.reloadStatus === "succeeded";
-        detail = supervisor.detail;
+        reloaded =
+          supervisor.reloadStatus === "succeeded" &&
+          supervisor.configVerification === "verified" &&
+          (supervisor.activation ?? "current") === "current";
+        detail = supervisor.detail ||
+          (supervisor.reloadStatus === "succeeded" ? "执行层重载未取得当前配置验证" : "");
       }
       if (!reloaded) {
         detail = detail || "执行层重载未完成";
@@ -701,19 +706,33 @@ export async function settleSemanticExecution(
           ? "semantic_restore"
           : "semantic_publish";
   let captured: SettlementOutcome | undefined;
-  await scheduleConfigReload(
-    input.projectRoot,
-    { changeType, actor: input.actor, targetScope: input.releaseId },
-    async () => {
-      captured = await settleSemanticExecutionNow(input);
-      return {
-        status: captured.status === "confirmed" ? "reloaded" : "failed",
-        detail: captured.detail ?? ""
+  settlementInFlight = true;
+  try {
+    const scheduled = await scheduleConfigReload(
+      input.projectRoot,
+      { changeType, actor: input.actor, targetScope: input.releaseId },
+      async () => {
+        captured = await settleSemanticExecutionNow(input);
+        return {
+          status: captured.status === "confirmed" ? "reloaded" : "failed",
+          detail: captured.detail ?? ""
+        };
+      },
+      { exclusive: true }
+    );
+    if (captured) {
+      captured = {
+        ...captured,
+        ...(scheduled.reloadScheduled !== undefined ? { reloadScheduled: scheduled.reloadScheduled } : {}),
+        ...(scheduled.targetGeneration !== undefined ? { targetGeneration: scheduled.targetGeneration } : {})
       };
-    },
-    { exclusive: true }
-  );
+    }
+  } catch (error) {
+    settlementInFlight = false;
+    throw error;
+  }
   if (!captured) {
+    settlementInFlight = false;
     throw new Error("semantic execution settlement returned without an outcome");
   }
   return captured;

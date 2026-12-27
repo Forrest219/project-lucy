@@ -10,7 +10,7 @@
 | 目标版本 | `v0.45.0` |
 | 验证面 | `api` · `mcp`（`mip linked` 关联 [UAT-MIP](../mcp-inquiry-performance/suite.md)；不改变 WebUI 表面，免浏览器臂） |
 | 门禁协同 | 强制接入 `REQ-0317`（`ed58e5f6`）`process-continuity-gate` / `stability-sentinel --mode=gate` 与 `npm run lint:uat-anti-greenwash` |
-| 状态 | S3｜Day-0 本地 Docker `lean` r6 `6/6 PASS`（[report](runs/2026-12-27-local-docker-r6/report.md)）；第二梯队/MIP 与腾讯云现场 `NOT RUN`；≠ 可上线 |
+| 状态 | S3｜Day-0 本地 Docker `lean` r7 `6/6 PASS`（[report](runs/2026-12-27-local-docker-r7/report.md)）；第二梯队/MIP 与腾讯云现场 `NOT RUN`；≠ 可上线 |
 
 ## 套件文件
 

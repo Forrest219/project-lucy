@@ -323,7 +323,11 @@ async function reloadThroughSupervisor(
       reason: "ktx.yaml write"
     });
     if (channel.reloadStatus === "unsupported") return null;
-    if (channel.reloadStatus === "succeeded" && channel.configVerification === "verified") {
+    if (
+      channel.reloadStatus === "succeeded" &&
+      channel.configVerification === "verified" &&
+      (channel.activation ?? "current") === "current"
+    ) {
       return {
         status: "reloaded",
         detail: channel.detail?.trim() || "执行层已重读 ktx.yaml"

@@ -434,21 +434,27 @@ async function main() {
     });
     const beforeLogs = compose(["logs", "--no-color", "lucy"]);
     const beforeCoalesced = coalescedRecords(beforeLogs);
+    const countAcquires = (logs) => logs.split("\n").filter((line) => line.includes('"event":"acquire"')).length;
+    const beforeAcquires = countAcquires(beforeLogs);
     const stamp = Date.now().toString(36);
-    const schemas = Array.from({ length: 11 }, (_, index) => `uat_${stamp}_${index}`);
+    const schemas = Array.from({ length: 9 }, (_, index) => `uat_${stamp}_${index}`);
     const pending = [];
-    for (let index = 0; index < schemas.length; index += 1) {
+    for (let index = 0; index < 3; index += 1) {
       const adminSession = index % 2 === 0 ? session : secondSession;
+      pending.push(apiWith(adminSession, `/api/connections/${CONNECTION_ID}/enabled-tables`, {
+        method: "PUT",
+        body: JSON.stringify({ enabledTables: ["orders"], dryRun: false })
+      }));
+      await sleep(150);
+    }
+    for (let index = 0; index < 9; index += 1) {
+      const adminSession = index % 2 === 0 ? secondSession : session;
       pending.push(apiWith(adminSession, `/api/connections/${CONNECTION_ID}/schemas`, {
         method: "POST",
         body: JSON.stringify({ schema: schemas[index], dryRun: false })
       }));
       await sleep(100);
     }
-    pending.push(api(`/api/connections/${CONNECTION_ID}/enabled-tables`, {
-      method: "PUT",
-      body: JSON.stringify({ enabledTables: ["orders"], dryRun: false })
-    }));
     const responses = await Promise.all(pending);
     const okResponses = responses.filter((response) => response.status === 200 && response.body?.ok === true);
     const withReceipt = okResponses.filter((response) => response.body?.data?.reloadScheduled === true &&
@@ -456,6 +462,7 @@ async function main() {
     const afterLogs = compose(["logs", "--no-color", "lucy"]);
     const afterCoalesced = coalescedRecords(afterLogs);
     const newCoalesced = afterCoalesced.slice(beforeCoalesced.length);
+    const physicalReloads = countAcquires(afterLogs) - beforeAcquires;
     const mergedChangeCount = newCoalesced.reduce((sum, record) => sum + (record.mergedChangeCount ?? 0), 0);
     const actors = [...new Set(newCoalesced.flatMap((record) => record.actors ?? []))].sort();
     const changeTypes = [...new Set(newCoalesced.flatMap((record) => record.changeTypes ?? []))].sort();
@@ -486,6 +493,7 @@ async function main() {
     assert(okResponses.length === 12, `only ${okResponses.length}/12 mixed writes returned 200: ${JSON.stringify(failureSummary)}`);
     assert(withReceipt.length === 12, `only ${withReceipt.length}/12 responses returned reloadScheduled+targetGeneration`);
     assert(newCoalesced.length >= 1 && newCoalesced.length <= 2, `reload_coalesced=${newCoalesced.length} (expected 1..2)`);
+    assert(physicalReloads >= 1 && physicalReloads <= 2, `physicalReloads=${physicalReloads} (expected 1..2)`);
     assert(mergedChangeCount === 12, `mergedChangeCount=${mergedChangeCount} (expected 12)`);
     assert(actors.includes(OWNER_ID) && actors.includes(SECOND_ADMIN_ID), `actors missing: ${JSON.stringify(actors)}`);
     assert(
@@ -503,6 +511,7 @@ async function main() {
       ok: okResponses.length,
       withReceipt: withReceipt.length,
       reloadCoalesced: newCoalesced.length,
+      physicalReloads,
       mergedChangeCount,
       actors,
       changeTypes,

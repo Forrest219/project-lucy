@@ -489,7 +489,8 @@ import {
 } from "./semantic-release-restore.js";
 import {
   settleSemanticExecution,
-  retrySemanticExecution
+  retrySemanticExecution,
+  type SettlementOutcome
 } from "./semantic-execution-settle.js";
 import {
   computeSemanticExecutionSets,
@@ -3008,6 +3009,7 @@ export function buildServer(options: {
       }
 
       if (reloadError !== null) {
+        const reloadFields = reloadError as { reloadScheduled?: boolean; targetGeneration?: number };
         return reply
           .code(503)
           .header("Retry-After", "3")
@@ -3017,6 +3019,8 @@ export function buildServer(options: {
               code: "EXECUTION_RUNTIME_NOT_LOADED",
               message:
                 "连接配置已保存，但执行层重载忙或暂未就绪，请稍后刷新状态或重试重载（无需重复新建）。",
+              ...(reloadFields.reloadScheduled !== undefined ? { reloadScheduled: reloadFields.reloadScheduled } : {}),
+              ...(reloadFields.targetGeneration !== undefined ? { targetGeneration: reloadFields.targetGeneration } : {}),
               detail: {
                 connectionId: body.id,
                 written: true,
@@ -3352,7 +3356,7 @@ export function buildServer(options: {
       // L25-16 N05 / G17 — the legacy write entry joins the SAME ktx.yaml write lock as the
       // control-plane batch service; otherwise the batch service's mutual-exclusion promise
       // does not hold (the legacy entry could interleave while the batch holds the lock).
-      return await withKtxYamlWriteLock(() =>
+      const persisted = await withKtxYamlWriteLock(() =>
       withDisplayWriteBarrier(["C", "D", "P", "L"], async () => {
       // Re-read and re-patch inside the write lock so concurrent schema/config
       // writes committed while this request waited are never clobbered.
@@ -3365,7 +3369,15 @@ export function buildServer(options: {
       const lockedOldEnabledTables = Array.isArray(lockedConnections[connId].enabled_tables)
         ? lockedConnections[connId].enabled_tables.filter((item): item is string => typeof item === "string")
         : [];
-      const lockedPatch = patchConnectionEnabledTablesYaml(lockedYamlText, connId, newEnabledTables);
+      const lockedValidation = validateEnabledTables(
+        normalized.tables,
+        catalog.physicalTables,
+        new Set(lockedOldEnabledTables),
+        driver
+      );
+      const lockedNewEnabledTables = lockedValidation.tables;
+      const lockedWarnings = lockedValidation.warnings;
+      const lockedPatch = patchConnectionEnabledTablesYaml(lockedYamlText, connId, lockedNewEnabledTables);
       const lockedProposedYaml = lockedPatch.proposedYaml;
       const lockedDiff = makeDiff(lockedYamlText, lockedProposedYaml);
       const digestBefore = await ktxDigestSnapshot(projectRoot);
@@ -3377,7 +3389,7 @@ export function buildServer(options: {
         source: "connections_enabled_tables_api",
         targetId: connId,
         oldSummary: { count: lockedOldEnabledTables.length, enabledTables: lockedOldEnabledTables },
-        newSummary: { count: newEnabledTables.length, enabledTables: newEnabledTables },
+        newSummary: { count: lockedNewEnabledTables.length, enabledTables: lockedNewEnabledTables },
         diff: lockedDiff
       });
       journal?.writeStep({ op: "enabled_tables_save", opId: opId!, step: "write_config", phase: "leave" });
@@ -3439,6 +3451,24 @@ export function buildServer(options: {
         policyRuntimeAck = false;
       }
 
+      return {
+        auditId,
+        oldEnabledTables: lockedOldEnabledTables,
+        newEnabledTables: lockedNewEnabledTables,
+        warnings: lockedWarnings,
+        catalogRuntimeAck,
+        policyVersion,
+        policyRuntimeAck,
+        policyRuntimeIssues,
+        digestBefore
+      };
+      })
+      );
+      if (writeSlotHeld) {
+        releaseEnabledTablesWrite();
+        writeSlotHeld = false;
+      }
+
       // REQ-0162：配置已落盘后 settle 失败改为 pending，不整单硬 503。
       const executionReload = await journal!.runStep({
         op: "enabled_tables_save",
@@ -3446,7 +3476,7 @@ export function buildServer(options: {
         step: "execution_reload",
         body: async () => {
           try {
-            return await settleExecutionRuntime(projectRoot, digestBefore, connId, true, {
+            return await settleExecutionRuntime(projectRoot, persisted.digestBefore, connId, true, {
               actor: actorIdFromRequest(request),
               changeType: "enabled_tables_update"
             });
@@ -3501,23 +3531,21 @@ export function buildServer(options: {
         ok: true,
         data: {
           written: true,
-          auditId,
-          oldEnabledTables,
-          newEnabledTables,
-          warnings,
-          policyVersion,
-          policyRuntimeAck,
-          policyRuntimeIssues,
-          catalogRuntimeAck,
+          auditId: persisted.auditId,
+          oldEnabledTables: persisted.oldEnabledTables,
+          newEnabledTables: persisted.newEnabledTables,
+          warnings: persisted.warnings,
+          policyVersion: persisted.policyVersion,
+          policyRuntimeAck: persisted.policyRuntimeAck,
+          policyRuntimeIssues: persisted.policyRuntimeIssues,
+          catalogRuntimeAck: persisted.catalogRuntimeAck,
           ...executionAck,
           executionRuntimePending,
           reloadScheduled: executionReload.reloadScheduled,
           targetGeneration: executionReload.targetGeneration,
-          runtimeAck: policyRuntimeAck
+          runtimeAck: persisted.policyRuntimeAck
         }
       };
-      })
-      );
     } catch (error) {
       failWriteConfig(error);
       throw error;
@@ -4634,6 +4662,7 @@ export function buildServer(options: {
             );
           }
           let admissionSettled = false;
+          let executionSettlement: SettlementOutcome | undefined;
           let reindex: { exitCode: number; stdout: string; stderr: string };
           try {
             reindex = await reindexProject(projectRoot, { force });
@@ -4764,7 +4793,7 @@ export function buildServer(options: {
             // 进入与正式发布同一套的问数面装载；无这些变化时不触碰执行层。
             if (executionSets.changed.length > 0 || executionSets.described.length > 0) {
               try {
-                await settleSemanticExecution({
+                executionSettlement = await settleSemanticExecution({
                   projectRoot,
                   releaseId: historyRecord.id,
                   actor: actorIdFromRequest(request),
@@ -4799,7 +4828,8 @@ export function buildServer(options: {
             reindexRecord,
             previousGeneration: pendingSnapshot.baselineGeneration,
             pendingFilesCount: pending.files.length,
-            triggeredExecutionReload: executionSets.changed.length > 0 || executionSets.described.length > 0
+            triggeredExecutionReload: executionSets.changed.length > 0 || executionSets.described.length > 0,
+            executionSettlement
           };
         },
         { projectRoot }
@@ -4863,6 +4893,12 @@ export function buildServer(options: {
           deletedCount: counts.deletedCount,
           readinessReport,
           evalDomains,
+          ...(outcome.executionSettlement?.reloadScheduled !== undefined
+            ? { reloadScheduled: outcome.executionSettlement.reloadScheduled }
+            : {}),
+          ...(outcome.executionSettlement?.targetGeneration !== undefined
+            ? { targetGeneration: outcome.executionSettlement.targetGeneration }
+            : {}),
           ...(publishSmoke ? { publishSmoke } : {})
         }
       };
