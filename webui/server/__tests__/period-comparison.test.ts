@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { projectToolsListForProfile, translateIncomingToolCall } from "../mcp/tool-profile.js";
 import { applyAnswerVerifiabilityToLucyQuery } from "../proxy/answer-verifiability.js";
 import { buildRowCap } from "../proxy/row-cap-disclosure.js";
-import { planMonthComparison, projectMonthComparison } from "../proxy/period-comparison.js";
+import { planMonthComparison, projectMonthComparison, qualifyReferencedComparisonArgs } from "../proxy/period-comparison.js";
 
 const dimension = { field: "usage.day", granularity: "month" };
 const start = { field: dimension.field, op: "gte", value: "2023-12-01" };
@@ -83,6 +83,21 @@ describe("explicit previous-month query", () => {
       ...args, segments: ["usage.active"], dimensions: [{ ...dimension, name: "month" }]
     })).toEqual(plan);
     expect(planMonthComparison({ ...args, filters: [{ ...end, op: "<" }, { ...start, op: ">=" }] })).toEqual(plan);
+  });
+
+  it("qualifies bare measures from the unique source already named in the comparison request", () => {
+    const bare = {
+      ...args, measures: ["volume"], segments: ["active"],
+      dimensions: [{ field: "usage.day", granularity: "month" }]
+    };
+    expect(planMonthComparison(bare)).toBeUndefined();
+    const qualified = qualifyReferencedComparisonArgs(bare);
+    expect(qualified.measures).toEqual(["usage.volume"]);
+    expect(qualified.segments).toEqual(["usage.active"]);
+    expect(planMonthComparison(qualified)).toEqual(plan);
+    expect(qualifyReferencedComparisonArgs({
+      ...bare, dimensions: [{ field: "usage.day", granularity: "month" }, { field: "other.day", granularity: "month" }]
+    }).measures).toEqual(["volume"]);
   });
 
   it.each([

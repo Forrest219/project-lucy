@@ -16,6 +16,54 @@ export type MonthComparison = {
 };
 
 const qualified = /^[\p{L}_][\p{L}\p{N}_]*\.[\p{L}_][\p{L}\p{N}_]*$/u;
+const dotted = /^[\p{L}_][\p{L}\p{N}_]*(?:\.[\p{L}_][\p{L}\p{N}_]*)+$/u;
+
+function sourceFromRef(value: unknown): string | undefined {
+  if (typeof value !== "string") return;
+  const parts = value.trim().split(".");
+  if (parts.length === 2 && dotted.test(value.trim())) return parts[0];
+  if (parts.length === 3 && dotted.test(value.trim())) return parts[1];
+}
+
+function collectNamedSources(args: RecordValue): Set<string> {
+  const found = new Set<string>();
+  const add = (value: unknown) => {
+    const source = sourceFromRef(value);
+    if (source) found.add(source);
+  };
+  if (Array.isArray(args.measures)) {
+    for (const measure of args.measures) {
+      if (typeof measure === "string") add(measure);
+      else if (object(measure)) add(measure.name ?? measure.expr);
+    }
+  }
+  for (const key of ["dimensions", "filters", "order_by"] as const) {
+    const list = args[key];
+    if (!Array.isArray(list)) continue;
+    for (const item of list) if (object(item)) add(item.field);
+  }
+  if (Array.isArray(args.segments)) for (const segment of args.segments) add(segment);
+  if (typeof args.sourceName === "string" && args.sourceName.trim()) found.add(args.sourceName.trim());
+  return found;
+}
+
+// Comparison planning runs before permission-based source inference. Qualify only
+// when the request itself already names exactly one source.
+export function qualifyReferencedComparisonArgs(args: RecordValue): RecordValue {
+  const sources = collectNamedSources(args);
+  if (sources.size !== 1) return args;
+  const source = [...sources][0];
+  const qualify = (value: string) => (value.includes(".") ? value : `${source}.${value}`);
+  const next = { ...args };
+  if (Array.isArray(args.measures)) {
+    next.measures = args.measures.map(measure => typeof measure === "string" ? qualify(measure) : measure);
+  }
+  if (Array.isArray(args.segments)) {
+    next.segments = args.segments.map(segment => typeof segment === "string" ? qualify(segment) : segment);
+  }
+  return next;
+}
+
 function nextMonth(month: string): string {
   const year = Number(month.slice(0, 4));
   const m = Number(month.slice(5));

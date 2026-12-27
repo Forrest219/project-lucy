@@ -42,7 +42,7 @@ import {
   resolveWorkloadClass
 } from "../runtime/workload-class.js";
 import {
-  planMonthComparison, projectMonthComparison, PERIOD_COMPARISON_HINT, type MonthComparison
+  planMonthComparison, projectMonthComparison, qualifyReferencedComparisonArgs, PERIOD_COMPARISON_HINT, type MonthComparison
 } from "./period-comparison.js";
 import { probeArgsFeature } from "./usage-classification.js";
 import { noteMcpGet404 } from "./mcp-get-404-counter.js";
@@ -9182,6 +9182,7 @@ async function handlePostTraced(
           // Consume the optional presentation request locally. Keep every query constraint
           // intact for normalization, ACL, row policy, authorization rechecks and KTX.
           if (rawRequestedTool === "data_query_run" && Object.hasOwn(translated.executionArgs, "periodComparison")) {
+            translated.executionArgs = qualifyReferencedComparisonArgs(translated.executionArgs);
             periodComparison = planMonthComparison(translated.executionArgs);
             if (!periodComparison) queryNormalizationReason = "invalid_arguments:lucy_query:period_comparison";
             delete translated.executionArgs.periodComparison;
