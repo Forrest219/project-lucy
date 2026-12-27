@@ -60,11 +60,13 @@ export function RunList() {
   }, [urlDomain]);
   const [sortState, setSortState] = useDataGridSortState();
 
-  const { data: domainsData } = useQuery({
+  const domainsQuery = useQuery({
     queryKey: ["eval", "domains"],
     queryFn: () => apiGet<DomainsResponse>("/api/eval/domains")
   });
-  const domains = domainsData?.domains ?? [];
+  const domains = domainsQuery.data?.domains ?? [];
+  const canTrigger = domainsQuery.isSuccess && domains.length > 0;
+  const validTriggerDomain = canTrigger && domains.some((item) => item.domain === triggerForm.domain);
 
   const runsQuery = useQuery({
     queryKey: ["eval", "runs", domain],
@@ -75,7 +77,7 @@ export function RunList() {
   const { data: triggerCasesData } = useQuery({
     queryKey: ["eval", "cases", triggerForm.domain],
     queryFn: () => apiGet<CasesResponse>(`/api/eval/cases/${triggerForm.domain}`),
-    enabled: showTrigger && Boolean(triggerForm.domain)
+    enabled: showTrigger && validTriggerDomain
   });
 
   const triggerCases = triggerCasesData?.cases ?? [];
@@ -133,10 +135,12 @@ export function RunList() {
           <button
             type="button"
             className="pl-btn pl-btn--ghost text-sm"
+            disabled={!canTrigger}
+            aria-describedby={canTrigger ? undefined : "eval-trigger-unavailable"}
             onClick={() => {
               setTriggerForm((p) => ({
                 ...p,
-                domain: domain || domains[0]?.domain || "",
+                domain: domains.find((item) => item.domain === domain)?.domain ?? domains[0]?.domain ?? "",
                 selectedCaseId: ""
               }));
               setShowTrigger(true);
@@ -147,8 +151,17 @@ export function RunList() {
         }
       />
 
+      {!canTrigger && (
+        <div id="eval-trigger-unavailable">
+          <AsyncRegion status={domainsQuery.status} label="评测域" error={domainsQuery.error}
+            onRetry={() => void domainsQuery.refetch()}>
+            <p className="pl-notice">暂无评测域。请先配置评测域，再使用「服务器运行」。</p>
+          </AsyncRegion>
+        </div>
+      )}
+
       {/* Trigger dialog */}
-      {showTrigger && (
+      {showTrigger && canTrigger && (
         <div className="border border-border-default rounded p-5 grid gap-4 max-w-lg bg-bg-muted/30">
           <h2 className="font-medium">触发一次 <span className="notranslate" translate="no">Eval Run</span></h2>
           <div className="grid gap-1">
@@ -219,7 +232,7 @@ export function RunList() {
               type="button"
               className="pl-btn pl-btn--primary text-sm"
               onClick={() => triggerMutation.mutate()}
-              disabled={!triggerForm.domain || (triggerForm.caseSelectionMode === "ids" && !triggerForm.selectedCaseId) || triggerMutation.isPending}
+              disabled={!validTriggerDomain || (triggerForm.caseSelectionMode === "ids" && !triggerForm.selectedCaseId) || triggerMutation.isPending}
             >
               {triggerMutation.isPending ? "启动中…" : "开始"}
             </button>
@@ -266,8 +279,8 @@ export function RunList() {
             title="暂无 run 记录"
             description={
               domain
-                ? "当前评测域筛选下没有运行记录。可清除筛选或启动一次评测。"
-                : "还没有评测运行记录。可点击「启动评测」开始一次运行。"
+                ? "当前评测域筛选下没有运行记录。可清除筛选查看全部记录。"
+                : canTrigger ? "还没有评测运行记录。可点击「服务器运行」开始一次评测。" : "还没有评测运行记录。"
             }
             data-testid="eval-runs-empty"
           />

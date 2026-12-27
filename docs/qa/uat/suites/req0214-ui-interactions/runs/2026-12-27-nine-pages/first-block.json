@@ -1,0 +1,29 @@
+{
+  "source": "/assets/index-Ds7MuMh-.js",
+  "check": "wiki-new-confirm",
+  "result": "FAIL",
+  "reason": "pl-wiki-preflight-overlay intercepts pointer events at wiki-new-confirm, 11700 ms",
+  "date": "2026-12-26T23:36:51.506Z",
+  "lastCompleted": {
+    "name": "wiki-late",
+    "route": "/wiki?dir=global",
+    "ms": 2085.5,
+    "width": 1280,
+    "overflow": 0,
+    "fg": [
+      "visible",
+      true
+    ],
+    "failedReads": 0,
+    "slowestAPI": [
+      "/api/auth/status",
+      27.7,
+      200
+    ],
+    "slowestFixture": [
+      "/api/wiki/global%2Fbeta-sample.md",
+      1053.1,
+      200
+    ]
+  }
+}

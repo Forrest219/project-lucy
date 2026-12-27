@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { AsyncRegion } from "../../components/AsyncRegion";
 import { PageHeader } from "../../components/PageHeader";
 import { McpRuntimeStatusPanel } from "../../components/McpRuntimeStatusPanel";
 import { apiGet, apiPost } from "../../lib/apiClient";
@@ -190,7 +191,7 @@ export function McpPlayground() {
     setSearchParams(params, { replace: true });
   }
 
-  const enabledAgents = (agentsQuery.data?.agents ?? []).filter((agent) => agent.enabled);
+  const enabledAgents = agentsQuery.isSuccess ? agentsQuery.data.agents.filter((agent) => agent.enabled) : [];
   const selectedAgent = enabledAgents.find((agent) => agent.id === agentId);
   const permissions = permissionsQuery.data;
   const connections = useMemo(
@@ -321,25 +322,34 @@ export function McpPlayground() {
       />
 
       <section className="pl-panel">
-        <label className="grid max-w-md gap-1.5 text-sm">
-          <span className="notranslate" translate="no">Agent</span>
-          <select
-            className="pl-input notranslate"
-            translate="no"
-            value={selectedAgent ? agentId : ""}
-            data-testid="mcp-playground-agent"
-            onChange={(event) => chooseAgent(event.target.value)}
-          >
-            <option value="" className="notranslate" translate="no">
-              选择 Agent
-            </option>
-            {enabledAgents.map((agent) => (
-              <option key={agent.id} value={agent.id}>
-                {agent.name || agent.id} ({agent.id})
-              </option>
-            ))}
-          </select>
-        </label>
+        <AsyncRegion status={agentsQuery.status} label="Agent 清单" error={agentsQuery.error}
+          onRetry={() => void agentsQuery.refetch()}>
+          {enabledAgents.length === 0 ? (
+            <p className="pl-notice" data-testid="mcp-playground-no-agent">
+              当前没有可用的 <span className="notranslate" translate="no">Agent</span>，请联系管理员确认。
+            </p>
+          ) : (
+            <label className="grid max-w-md gap-1.5 text-sm">
+              <span className="notranslate" translate="no">Agent</span>
+              <select
+                className="pl-input notranslate"
+                translate="no"
+                value={selectedAgent ? agentId : ""}
+                data-testid="mcp-playground-agent"
+                onChange={(event) => chooseAgent(event.target.value)}
+              >
+                <option value="" className="notranslate" translate="no">
+                  选择 Agent
+                </option>
+                {enabledAgents.map((agent) => (
+                  <option key={agent.id} value={agent.id}>
+                    {agent.name || agent.id} ({agent.id})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </AsyncRegion>
 
         {selectedAgent ? (
           <div className="mt-4 grid gap-4">

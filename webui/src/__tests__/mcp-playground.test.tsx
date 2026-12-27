@@ -51,6 +51,7 @@ const defaultCanary: CanaryFixture = {
 };
 
 function renderPage(options: {
+  agentsFail?: boolean;
   entry?: string;
   executionStatus?: ExecutionStatus;
   executionStatusAfterCanary?: ExecutionStatus;
@@ -87,6 +88,7 @@ function renderPage(options: {
         }), { status: 200, headers: { "content-type": "application/json" } });
       }
       if (url.includes("/api/admin/agents")) {
+        if (options.agentsFail) return new Response("", { status: 500 });
         return new Response(JSON.stringify({
           ok: true,
           data: {
@@ -626,4 +628,15 @@ describe("McpPlayground", () => {
     expect(screen.queryByText("这次检测了什么")).not.toBeInTheDocument();
     expect(screen.queryByText("技术详情")).not.toBeInTheDocument();
   });
+});
+
+it("lets the operator retry an Agent list error before choosing an enabled Agent", async () => {
+  const fixture = { agentsFail: true };
+  renderPage(fixture);
+  expect(await screen.findByTestId("async-region-error")).toHaveTextContent("Agent 清单加载失败");
+  expect(screen.queryByTestId("mcp-playground-agent")).not.toBeInTheDocument();
+  fixture.agentsFail = false;
+  fireEvent.click(screen.getByTestId("async-region-retry"));
+  await chooseAgent();
+  expect(screen.queryByRole("option", { name: "Off (off)" })).not.toBeInTheDocument();
 });

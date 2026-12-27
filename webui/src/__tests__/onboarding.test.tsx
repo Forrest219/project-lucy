@@ -1244,3 +1244,20 @@ describe("Onboarding", () => {
     expect(screen.queryByText(/存在 \d+ 个待发布文件/)).not.toBeInTheDocument();
   });
 });
+
+it("distinguishes a cached zero from a failed refresh and recovers locally", async () => {
+  const fixture = { pendingFileCount: 0, pendingSummaryComplete: true };
+  renderPage(fixture);
+  await screen.findByTestId("ops-action-required-empty");
+  await waitFor(() => expect(screen.getByTestId("onboarding-refresh-button")).toBeEnabled());
+  fixture.pendingSummaryComplete = false;
+  fireEvent.click(screen.getByTestId("onboarding-refresh-button"));
+  const stale = await screen.findByTestId("ops-action-required-stale");
+  expect(stale).toHaveTextContent(/当前数量未知.*上次数据.*0 项/);
+  expect(screen.queryByTestId("ops-action-required-empty")).not.toBeInTheDocument();
+  fixture.pendingFileCount = 3;
+  fixture.pendingSummaryComplete = true;
+  fireEvent.click(within(stale).getByRole("button", { name: "重试" }));
+  expect(await screen.findByText(/存在 3 个待发布文件/)).toBeInTheDocument();
+  expect(screen.queryByTestId("ops-action-required-stale")).not.toBeInTheDocument();
+});

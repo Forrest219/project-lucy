@@ -1409,7 +1409,11 @@
       "faces": [
         "mcp"
       ],
-      "tier": "legacy"
+      "tier": "legacy",
+      "mip": {
+        "status": "local",
+        "reason": "P1-26 修正台账路径、发布和启动恢复，不改每次查询的权限算法、执行引擎、并发或缓存。用同一 demo_agent 对照全暴露、隐藏期合法请求、拒绝和恢复，记录 MCP 计时及上游次数。"
+      }
     },
     "UAT-SUITE-ANSWER-VERIFIABILITY": {
       "dir": "answer-verifiability",
@@ -1866,6 +1870,15 @@
       "mip": {
         "status": "exempt",
         "reason": "REQ-0262 Wave P0 仅涉及 Eval Schema 双读单写、内置角色/遥测连接 ID 迁移回滚及网关错误信封枚举核对，不改变问数暖态执行路径。"
+      }
+    },
+    "UAT-SUITE-REQ0214-UI-INTERACTIONS": {
+      "dir": "req0214-ui-interactions",
+      "faces": ["webui"],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0214 九页定点修复只涉及前端读取状态、操作目标、提示和焦点。MCP 调试台只复核授权名册选择与重试，未变更问询、授权裁决、服务端读写或发布协调。"
       }
     },
     "UAT-SUITE-GLOBAL-SHELL": {
