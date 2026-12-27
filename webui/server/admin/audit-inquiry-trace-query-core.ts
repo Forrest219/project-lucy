@@ -296,7 +296,8 @@ export function createReadonlySecurityReader(
             .get(AUDIT_PROJECTOR_NAME) as { last_seq: number } | undefined;
           cursor = Number(row?.last_seq ?? 0);
         }
-        const lag = Math.max(0, latest - cursor);
+        if (!Number.isSafeInteger(cursor) || cursor < 0 || cursor > latest) throw new TraceUnavailableError("projection_status_failed");
+        const lag = latest - cursor;
         if (lag === 0) {
           return { complete: true, cursor, latestSeq: latest, lag: 0, delayMs: 0 };
         }

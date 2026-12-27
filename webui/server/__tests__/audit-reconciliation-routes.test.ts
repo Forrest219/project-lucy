@@ -26,7 +26,7 @@ import {
 import { createProductionAuditCoveragePort, productionPrimaryStatusPort } from "../admin/reconciliation-ports";
 import { SESSION_IDLE_MS, type SessionClaims } from "../auth/session";
 
-const auditDb = new Database(":memory:");
+let auditDb: Database.Database;
 
 let projectRoot: string;
 /** 账本句柄（SecurityResult 形态，与 `openSecurityStore` 一致）。 */
@@ -171,6 +171,8 @@ beforeEach(async () => {
     actorType: "ui_admin"
   });
   storeResult = { ok: true, value: store.value };
+  // A new ledger must start with its own projection, never another fixture’s cursor.
+  auditDb = new Database(":memory:");
   resetAuditSchema();
   configureReconciliationPorts({
     primaryStatus: productionPrimaryStatusPort,
@@ -193,6 +195,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   resetReconciliationPortsForTests();
+  auditDb.close();
   if (store.ok) store.value.close();
   await rm(projectRoot, { recursive: true, force: true });
 });

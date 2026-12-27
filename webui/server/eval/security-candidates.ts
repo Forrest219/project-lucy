@@ -13,8 +13,8 @@ import { isUnscopedMetadataDenial } from "../proxy/unscoped-metadata-denial.js";
 import { loadContentPaths } from "../paths.js";
 import {
   hashArtifact,
-  writeEvidenceEvents,
-  writeTraceEvent,
+  submitTrace,
+  type TraceBundle,
   type EvidenceRelation
 } from "../trace/evidence.js";
 
@@ -167,10 +167,9 @@ function serializeCandidate(row: SecurityEvalCandidateRow) {
 
 async function writeCandidateTrace(row: SecurityEvalCandidateRow, relation: EvidenceRelation): Promise<void> {
   try {
-    const auditDb = await getAuditDb();
     const traceId = row.source_trace_id || `security-eval-${row.event_hash.slice(0, 12)}`;
     const now = new Date().toISOString();
-    const eventId = writeTraceEvent(auditDb, {
+    const event: TraceBundle["event"] = {
       traceId,
       spanId: `security-eval-${randomUUID().slice(0, 8)}`,
       spanType: "eval_run",
@@ -186,10 +185,9 @@ async function writeCandidateTrace(row: SecurityEvalCandidateRow, relation: Evid
         redactionStatus: row.redaction_status
       },
       artifactHashes: [row.event_hash]
-    });
-    writeEvidenceEvents(auditDb, [
+    };
+    const refs: TraceBundle["refs"] = [
       {
-        traceEventId: eventId,
         traceId,
         evidenceKind: "access_log_row",
         evidenceRef: String(row.source_access_log_id ?? row.id),
@@ -197,14 +195,14 @@ async function writeCandidateTrace(row: SecurityEvalCandidateRow, relation: Evid
         metadata: { candidateId: row.id }
       },
       {
-        traceEventId: eventId,
         traceId,
         evidenceKind: "role_diff_hash",
         evidenceRef: hashArtifact(row.event_hash),
         relation: "observed",
         metadata: { decisionReason: row.decision_reason }
       }
-    ]);
+    ];
+    await submitTrace("trace.bundle", { event, refs });
   } catch (error) {
     console.error("[lucy-eval] failed to write security candidate trace", {
       candidateId: row.id,

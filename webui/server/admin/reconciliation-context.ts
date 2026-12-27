@@ -17,7 +17,7 @@
  */
 
 import type Database from "better-sqlite3";
-import { runProjection, projectionStatus, type ProjectionStatus } from "../security/projector.js";
+import { projectNextSlice, readProjectionStatus, type ProjectionStatus } from "../security/projector.js";
 import type { SecurityStore } from "../security/store.js";
 import { sha256Hex, stableJson } from "../config-digest.js";
 import type { NullReason } from "../proxy/audit-null-reasons.js";
@@ -458,7 +458,7 @@ export async function waitUntilProjectionCovers(input: {
   const startedAt = now();
   const deadlineAt = startedAt + deadlineMs;
 
-  let lastStatus: ProjectionStatus = projectionStatus(input.store, input.target, now);
+  let lastStatus: ProjectionStatus = await readProjectionStatus(input.store, input.target, now);
 
   for (;;) {
     if (input.signal?.aborted) {
@@ -473,10 +473,10 @@ export async function waitUntilProjectionCovers(input: {
         status: lastStatus
       };
     }
-    if (lastStatus.reason === "security_store_unavailable") {
+    if (lastStatus.reason === "security_store_unavailable" || lastStatus.reason === "projection_failed") {
       return {
         covered: false,
-        reason: "store_unavailable",
+        reason: lastStatus.reason === "projection_failed" ? "projection_failed" : "store_unavailable",
         watermarkSeq: input.watermarkSeq,
         cursor: lastStatus.cursor,
         latestSeq: lastStatus.latestSeq,
@@ -492,7 +492,8 @@ export async function waitUntilProjectionCovers(input: {
     if (lastStatus.cursor < input.watermarkSeq) {
       const beforeCursor = lastStatus.cursor;
       try {
-        runProjection(input.store, input.target, { maxBatches: 1 });
+        const run = await projectNextSlice(input.store, input.target);
+        if (run.status.reason === "projection_failed") throw new Error("projection_failed");
       } catch {
         lastStatus = {
           ...lastStatus,
@@ -510,7 +511,8 @@ export async function waitUntilProjectionCovers(input: {
           status: lastStatus
         };
       }
-      lastStatus = projectionStatus(input.store, input.target, now);
+      lastStatus = await readProjectionStatus(input.store, input.target, now);
+      if (lastStatus.reason === "projection_failed" || lastStatus.reason === "security_store_unavailable") continue;
       if (lastStatus.cursor < input.watermarkSeq) {
         if (now() >= deadlineAt) {
           input.onAttempt?.(lastStatus);

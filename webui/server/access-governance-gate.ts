@@ -483,6 +483,13 @@ export interface RecordAccessGovernanceGateEventInput {
   actor?: AccessGovernanceApprover;
 }
 
+export async function submitAccessGovernanceGateEvent(
+  input: Omit<RecordAccessGovernanceGateEventInput, "database">
+): Promise<ReturnType<typeof recordAccessGovernanceGateEvent>> {
+  const { submitTrace } = await import("./trace/evidence.js");
+  return submitTrace("trace.gate", input);
+}
+
 /**
  * Persist a gate decision as an append-only `publish_gate` trace event.
  * When the caller supplies a validated override, also writes a

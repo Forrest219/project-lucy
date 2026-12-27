@@ -116,6 +116,31 @@ describe("trace/evidence — append-only semantics", () => {
     expect(rows.cnt).toBe(2);
   });
 
+  it("rolls back both trace rows when dependent evidence is refused", () => {
+    db.exec("CREATE TRIGGER reject_ref BEFORE INSERT ON evidence_events BEGIN SELECT RAISE(ABORT, 'rejected'); END");
+    expect(() => recordMcpToolsCall(db, {
+      traceId: "trace-2",
+      spanId: "span-x",
+      actorId: "agent-1",
+      toolName: "lucy_query",
+      startedAt: "2026-08-03T00:00:00.000Z",
+      endedAt: "2026-08-03T00:00:01.000Z",
+      status: "denied",
+      sessionId: "session-1",
+      turnId: "turn-1",
+      requestId: "req-1",
+      policyDecision: {
+        allowed: false,
+        reason: "tool_not_allowed",
+        toolName: "lucy_query",
+        source: "access_policy",
+        permissionSnapshotHash: "abc123def456abc123def456abc123de"
+      }
+    })).toThrow("rejected");
+    expect(db.prepare("SELECT COUNT(*) FROM trace_events").pluck().get()).toBe(0);
+    expect(db.prepare("SELECT COUNT(*) FROM evidence_events").pluck().get()).toBe(0);
+  });
+
   it("records policy_decision + access_policy evidence for an mcp_tools_call", () => {
     const { callEventId, policyEventId } = recordMcpToolsCall(db, {
       traceId: "trace-2",

@@ -327,11 +327,12 @@ ${KX_TEMPLATE_NAMES.map((name) => `      - dataforai.${name}`).join("\n")}
 }
 
 beforeEach(async () => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-08-02T12:00:00.000Z"));
   projectRoot = await makeProject();
   prevRoot = process.env.KTX_PROJECT_ROOT;
   process.env.KTX_PROJECT_ROOT = projectRoot;
+  vi.stubEnv("LUCY_AUDIT_DB", path.join(projectRoot, ".ktx-ui", "audit.sqlite"));
   process.env.LUCY_CONTENT_ROOT = ".";
   auditRows.length = 0;
   revokedTokens.length = 0;
@@ -340,6 +341,8 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  await (await import("../persistence/writer.js")).closeWriter("audit");
+  vi.unstubAllEnvs();
   if (prevRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
   else process.env.KTX_PROJECT_ROOT = prevRoot;
   await rm(projectRoot, { recursive: true, force: true });

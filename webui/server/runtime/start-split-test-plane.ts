@@ -3,7 +3,7 @@ import { lstat } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { deserialize, serialize } from "node:v8";
-import { Worker } from "node:worker_threads";
+import { purgeTraceEvidence } from "../trace/evidence.js";
 import { readAclPreparationFile, writeAclPreparationFile } from "../access-store/acl-preparation-file.js";
 import { rebindWalCatalogDepsForColdStart } from "../access-store/wal-cold-catalog-rebind.js";
 import { createLegacyAccessStore } from "../access-store/legacy.js";
@@ -23,7 +23,6 @@ import {
   type CapturedPreparation
 } from "../proxy/acl.js";
 import { createConfirmedBearerResolver, createConfirmedTokenHashResolver, parseAccessConfigText, type IdentifyBearer } from "../proxy/identity.js";
-import { resolveAuditDbFilePath } from "../proxy/audit.js";
 import { configureAccessWriteGuardSync } from "../admin/access-config.js";
 import { createAccessGuardHandlers } from "./access-guard-channel.js";
 import {
@@ -82,33 +81,22 @@ function installExitHandlers(projectRoot: string, stop: () => Promise<unknown>):
   process.once("SIGINT", close);
 }
 
-function scheduleTraceMaintenance(projectRoot: string): () => Promise<void> {
-  let running: Worker | undefined;
-  let queued = false;
-  const auditPath = resolveAuditDbFilePath(projectRoot);
+function scheduleTraceMaintenance(): () => Promise<void> {
+  let running: Promise<unknown> | undefined;
+  let stopped = false;
   function schedule() {
-    if (running || queued) return;
-    queued = true;
-    // The Worker shares the control plane's one periodic-helper slot: it no
-    // longer lands on the same second as the ktx probe or diagnostic child.
-    void withBackgroundSlot(() => new Promise<void>((resolve) => {
-      running = new Worker(new URL("./trace-maintenance-worker.mjs", import.meta.url), {
-        execArgv: [], resourceLimits: { maxOldGenerationSizeMb: 64 }, workerData: { auditPath }
-      });
-      running.unref();
-      running.on("message", (result) => {
-        if (result?.ok !== true) console.warn("[trace-maintenance] audit maintenance deferred");
-      });
-      running.on("error", () => console.warn("[trace-maintenance] audit maintenance worker unavailable"));
-      running.on("exit", () => { running = undefined; resolve(); });
-    })).catch(() => console.warn("[trace-maintenance] audit maintenance worker unavailable"))
-      .finally(() => { queued = false; });
+    if (running || stopped) return;
+    running = withBackgroundSlot(async () => {
+      if (!stopped) await purgeTraceEvidence(null, { chunkSize: 10, maxRowsPerChunk: 100, incrementalVacuumPages: 0 });
+    }, { maxAttempts: 1, retryMs: 0 }).catch(() => console.warn("[trace-maintenance] audit maintenance deferred"))
+      .finally(() => { running = undefined; });
   }
   const timer = setInterval(schedule, 60_000);
   timer.unref();
   return async () => {
+    stopped = true;
     clearInterval(timer);
-    if (running) await running.terminate();
+    await running;
   };
 }
 
@@ -347,7 +335,7 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
     await Promise.allSettled([closeControlPeer?.(), dataPlane.close()]);
     throw error;
   });
-  const stopTraceMaintenance = scheduleTraceMaintenance(projectRoot);
+  const stopTraceMaintenance = scheduleTraceMaintenance();
   const stopWalConfirmation = coldRevision
     ? splitWalWrite ? monitorSplitWalWriteActivation(splitWalWrite)
       : splitWalRoleWrite ? confirmWritePortWalActivation(splitWalRoleWrite)

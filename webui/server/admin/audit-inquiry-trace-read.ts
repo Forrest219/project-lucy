@@ -57,7 +57,7 @@ import {
   type TraceTurnDetailBlock
 } from "../../src/lib/audit-inquiry-trace-contract.js";
 import { getSecurityStore, securityStoreExists, securityStorePath } from "../security/instance.js";
-import { projectionStatus, type ProjectionStatus } from "../security/projector.js";
+import { projectionStatus, readProjectionStatus, type ProjectionStatus } from "../security/projector.js";
 import type { SecurityStore } from "../security/store.js";
 import { trustedActorFromRequest } from "../security/request-actor.js";
 import {
@@ -1184,11 +1184,20 @@ async function runTraceCoreWithPermit(
   }
 }
 
-function finalizeTraceListPayload(
+async function finalizeTraceListPayload(
+  database: Database.Database,
   data: unknown,
   prepared: { fresh: boolean; scope: ReadScope; pendingTokenFields?: { expiresMonoMs: number; subjectId: string } }
-): TraceHandlerResult {
-  const payload = data as { traceRead?: TraceReadBlock };
+): Promise<TraceHandlerResult> {
+  const payload = data as { traceRead?: TraceReadBlock; projection?: ProjectionStatus };
+  // The read worker can compare cursor numbers, but only the projection
+  // writer verifies that every operation in that prefix is accounted for.
+  if (payload.projection?.complete && prepared.scope.store && !isMemoryDatabase(database)) {
+    const checked = await readProjectionStatus(prepared.scope.store, database);
+    if (!checked.complete || checked.cursor !== payload.projection.cursor) {
+      payload.projection = { ...payload.projection, complete: false, reason: checked.reason ?? "projection_lag" };
+    }
+  }
   if (!payload.traceRead) return errorResult(503, TRACE_ERROR_CODES.READ_UNAVAILABLE);
   const watermark = payload.traceRead.watermark;
   if (!liveFloorStillCovers(watermark.liveReadSeq)) {
@@ -1290,7 +1299,7 @@ export async function handleTraceTurnsList(input: {
   }
   const mapped = mapTraceCoreErrorOutcome(outcome);
   if (mapped) return mapped;
-  return finalizeTraceListPayload(outcome.kind === "ok" ? outcome.data : null, prepared);
+  return finalizeTraceListPayload(database, outcome.kind === "ok" ? outcome.data : null, prepared);
 }
 
 export async function handleTraceCallsList(input: {
@@ -1385,7 +1394,7 @@ export async function handleTraceCallsList(input: {
   }
   const mapped = mapTraceCoreErrorOutcome(outcome);
   if (mapped) return mapped;
-  return finalizeTraceListPayload(outcome.kind === "ok" ? outcome.data : null, prepared);
+  return finalizeTraceListPayload(database, outcome.kind === "ok" ? outcome.data : null, prepared);
 }
 
 export async function handleTraceFacets(input: {

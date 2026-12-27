@@ -301,3 +301,37 @@ describe("createProjectionScheduler", () => {
     expect(statuses).toEqual(["security_store_unavailable"]);
   });
 });
+
+describe("REQ-0136 target proof", () => {
+  it("rejects an ahead cursor and does not skip a missing operation", () => {
+    fullOperation("one");
+    fullOperation("two");
+    expect(runProjection(store, target).status.complete).toBe(true);
+    target.prepare("UPDATE security_projection_cursor SET last_seq=7").run();
+    expect(projectionStatus(store, target)).toMatchObject({ complete: false, reason: "projection_failed" });
+    target.prepare("UPDATE security_projection_cursor SET last_seq=6").run();
+    target.prepare("DELETE FROM security_operation_projection WHERE operation_id='one'").run();
+    fullOperation("three");
+    expect(runProjection(store, target)).toMatchObject({ projected: 0, status: { complete: false, reason: "projection_failed" } });
+    expect(readTargetCursor(target)).toBe(6);
+  });
+
+  it("does not accept an unrelated ledger of the same length or an unreadable target", () => {
+    fullOperation("one");
+    runProjection(store, target);
+    target.prepare("UPDATE security_operation_projection SET operation_id='unrelated'").run();
+    expect(projectionStatus(store, target)).toMatchObject({ complete: false, reason: "projection_failed" });
+    target.exec("DROP TABLE security_projection_cursor");
+    expect(projectionStatus(store, target)).toMatchObject({ complete: false, reason: "projection_failed" });
+  });
+
+  it("does not let a mirror certify a stale, unavailable or impossible target", async () => {
+    fullOperation("one");
+    runProjection(store, target);
+    for (const read of [() => 2, () => 4, () => { throw new Error("failed"); }]) {
+      const status = unwrap(await recoverProjectionCursor(store, AUDIT_PROJECTOR_NAME, read));
+      expect(status.complete).toBe(false);
+      expect(unwrap(store.getProjectionCursor(AUDIT_PROJECTOR_NAME))).toBe(3);
+    }
+  });
+});

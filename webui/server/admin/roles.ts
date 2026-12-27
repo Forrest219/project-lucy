@@ -23,7 +23,6 @@ import { canSendWritePendingSnapshot, displayBudgetFor } from "../display-http.j
 import { ADMIN_LIST_PAGE_SIZE, adminListPageErrorBody, parseAdminListPageQuery, sliceAdminListPage } from "./admin-list-pagination.js";
 import { filterRolesListBySearch, normalizeAdminListSearchQuery } from "./admin-list-search.js";
 import { readConnections, resolveProjectRoot } from "../project.js";
-import { getAuditDb } from "./audit.js";
 import {
   expandSelectorSourceNames,
   getVerifiedCommittedSourceMap,
@@ -143,7 +142,7 @@ import {
 import {
   evaluateAccessGovernanceGate,
   evaluateGovernanceOverride,
-  recordAccessGovernanceGateEvent,
+  submitAccessGovernanceGateEvent,
   type AccessGovernanceApprover,
   type AccessGovernanceGateDecision,
   type AccessGovernanceOverrideRequest
@@ -444,9 +443,7 @@ async function writeGateTrace(
   actor: AccessGovernanceApprover
 ): Promise<void> {
   try {
-    const db = await getAuditDb();
-    recordAccessGovernanceGateEvent({
-      database: db,
+    await submitAccessGovernanceGateEvent({
       decision,
       overrideEvaluation: override ? { ok: override.ok } : undefined,
       overrideRequest,

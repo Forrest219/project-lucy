@@ -98,7 +98,7 @@ import { compileScopedRowGrant, type RowGrant, type ResolvedRowPolicyPredicate }
 import {
   evaluateAccessGovernanceGate,
   evaluateGovernanceOverride,
-  recordAccessGovernanceGateEvent,
+  submitAccessGovernanceGateEvent,
   type AccessGovernanceApprover,
   type AccessGovernanceGateDecision,
   type AccessGovernanceOverrideRequest
@@ -936,9 +936,7 @@ async function writeGateTrace(
   actor: AccessGovernanceApprover
 ): Promise<void> {
   try {
-    const db = await getAuditDb();
-    recordAccessGovernanceGateEvent({
-      database: db,
+    await submitAccessGovernanceGateEvent({
       decision,
       overrideEvaluation: override ? { ok: override.ok } : undefined,
       overrideRequest,

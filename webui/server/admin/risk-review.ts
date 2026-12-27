@@ -41,7 +41,7 @@ import { rawBusinessConditionSql } from "../proxy/usage-classification.js";
 const RAW_BUSINESS_CONDITION = rawBusinessConditionSql().sql;
 /** The same condition, qualified for the `access_log al` alias. */
 const RAW_BUSINESS_CONDITION_AL = rawBusinessConditionSql("al").sql;
-import { writeEvidenceEvents } from "../trace/evidence.js";
+import { submitTrace, writeEvidenceEvents, type WriteEvidenceRefInput } from "../trace/evidence.js";
 import { ROLE_TEMPLATES } from "./role-templates.js";
 
 // ─── Public types ────────────────────────────────────────────────────────────
@@ -715,7 +715,7 @@ export function deriveReviewId(candidateId: string, reviewerId: string, reviewed
   return `${CANDIDATE_ID_PREFIX}-review-${candidateId}-${reviewerHash}-${new Date(reviewedAt).getTime()}`;
 }
 
-export function recordRiskReviewEvidence(input: RecordRiskReviewEvidenceInput): number {
+function reviewRefs(input: Omit<RecordRiskReviewEvidenceInput, "database">): WriteEvidenceRefInput[] {
   const noteCheck = sanitizeReviewerNote(input.note);
   if (!noteCheck.ok) {
     throw new Error(`[risk-review] refused reviewer note: ${noteCheck.reason}`);
@@ -730,7 +730,7 @@ export function recordRiskReviewEvidence(input: RecordRiskReviewEvidenceInput): 
     throw new Error(`[risk-review] refused reviewerId: ${reviewerIdCheck.reason}`);
   }
   const traceId = `risk-review-${input.candidateId}`;
-  const ids = writeEvidenceEvents(input.database, [
+  return [
     {
       traceId,
       evidenceKind: "candidate_review",
@@ -749,8 +749,11 @@ export function recordRiskReviewEvidence(input: RecordRiskReviewEvidenceInput): 
         reviewerIdHash: createHash("sha256").update(reviewerId).digest("hex").slice(0, 32)
       }
     }
-  ]);
-  return ids[0] ?? -1;
+  ];
+}
+
+export function recordRiskReviewEvidence(input: RecordRiskReviewEvidenceInput): number {
+  return writeEvidenceEvents(input.database, reviewRefs(input))[0] ?? -1;
 }
 
 // ─── Routes ──────────────────────────────────────────────────────────────────
@@ -826,14 +829,15 @@ export function registerRiskReviewRoutes(app: FastifyInstance): void {
           }
         };
       }
-      const db = await getAuditDb();
-      evidenceEventId = recordRiskReviewEvidence({
-        database: db,
+      const refs = reviewRefs({
         candidateId,
         note: noteCheck.value,
         reviewerId,
         reviewedAt
       });
+      const ids = await submitTrace<number[]>("trace.bundle", { refs });
+      if (!ids[0]) throw new Error("review_evidence_missing");
+      evidenceEventId = ids[0];
     } catch (error) {
       reply.status(500);
       return {

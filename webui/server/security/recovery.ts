@@ -113,13 +113,13 @@ export async function recoverProjectionCursor(
   const latest = store.maxEventSeq();
   if (!latest.ok) return latest;
 
-  let proven = 0;
+  let proven = Number.NaN;
   try {
     proven = await highestProjectedSeq();
   } catch {
-    proven = 0;
+    // An unreadable target cannot certify even an empty prefix.
   }
-  const target = Math.min(Math.max(proven, 0), latest.value);
+  const target = Number.isSafeInteger(proven) && proven >= 0 && proven <= latest.value ? proven : -1;
   let current = cursor.value;
   if (target > current) {
     const advanced = store.advanceProjectionCursor(projector, target);
@@ -127,5 +127,5 @@ export async function recoverProjectionCursor(
     current = advanced.value;
   }
   const lag = latest.value - current;
-  return { ok: true, value: { cursor: current, latestSeq: latest.value, lag, complete: lag === 0 } };
+  return { ok: true, value: { cursor: current, latestSeq: latest.value, lag, complete: lag === 0 && target === latest.value } };
 }

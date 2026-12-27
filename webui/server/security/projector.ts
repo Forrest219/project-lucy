@@ -1,3 +1,4 @@
+import path from "node:path";
 import type Database from "better-sqlite3";
 import { projectionSchedulerPaused } from "../proxy/audit-test-faults.js";
 import type { SecurityStore } from "./store.js";
@@ -283,19 +284,111 @@ function unavailableStatus(): ProjectionStatus {
   return { complete: false, cursor: 0, latestSeq: 0, lag: 0, delayMs: 0, reason: "security_store_unavailable" };
 }
 
+/** Only a checked source/target pair may be reused across slices. Neither the
+ * mirror nor the greatest projected seq proves there are no holes below it. */
+type PrefixProof = {
+  source: SecurityStore;
+  cursor: number;
+  through: number;
+  operations: number;
+  version: number;
+  valid: boolean;
+};
+const proofs = new WeakMap<Database.Database, PrefixProof>();
+
+function checkPage(proof: PrefixProof, target: Database.Database): void {
+  if (proof.through < proof.cursor) {
+    const page = proof.source.listEventsAfter(proof.through, DEFAULT_BATCH);
+    if (!page.ok) throw new Error("projection_source_unavailable");
+    const ids = new Set<string>();
+    for (const event of page.value) {
+      if (event.seq > proof.cursor) break;
+      if (event.seq !== proof.through + 1) throw new Error("projection_source_gap");
+      proof.through = event.seq;
+      ids.add(event.operationId);
+    }
+    if (!ids.size) throw new Error("projection_source_gap");
+    const events = proof.source.listEventsByOperationsAt([...ids], proof.cursor);
+    if (!events.ok) throw new Error("projection_source_unavailable");
+    const select = target.prepare("SELECT * FROM security_operation_projection WHERE operation_id = ?");
+    for (const id of ids) {
+      const group = events.value[id];
+      const actual = select.get(id) as ProjectionRow | undefined;
+      if (!actual || !group?.length) throw new Error("projection_operation_missing");
+      if (group[0]!.seq < page.value[0]!.seq) continue;
+      let expected: ProjectionRow | undefined;
+      for (const event of group) expected = mergeEvent(expected, event);
+      // The original projector preserves kind and actor from its first
+      // committed batch. Its last event may be any event in this operation.
+      if (!group.some(e => e.actor === actual.actor && e.actorType === actual.actor_type && kindOf(e) === actual.kind)) {
+        throw new Error("projection_actor_mismatch");
+      }
+      const row = { ...expected!, actor: actual.actor, actor_type: actual.actor_type, kind: actual.kind };
+      if (Object.keys(row).some(k => row[k as keyof ProjectionRow] !== actual[k as keyof ProjectionRow])) {
+        throw new Error("projection_row_mismatch");
+      }
+      proof.operations++;
+    }
+  }
+  if (proof.through === proof.cursor) {
+    const count = target.prepare("SELECT COUNT(*) FROM security_operation_projection").pluck().get();
+    if (count !== proof.operations) throw new Error("projection_unrelated_rows");
+    proof.valid = true;
+  }
+}
+
+function checkPrefix(store: SecurityStore, target: Database.Database, cursor: number, sliced: boolean): boolean {
+  // The sole projector changes its own cursor atomically. An external
+  // transaction (restore, manual retention, etc.) invalidates that shortcut.
+  const version = Number(target.pragma("data_version", { simple: true }));
+  let proof = sliced ? proofs.get(target) : undefined;
+  if (!proof || proof.cursor !== cursor || proof.source !== store || proof.version !== version) {
+    proof = { source: store, cursor, through: 0, operations: 0, version, valid: false };
+    if (sliced) proofs.set(target, proof);
+  }
+  try {
+    while (!proof.valid) {
+      checkPage(proof, target);
+      if (sliced) break;
+    }
+    return proof.valid;
+  } catch (error) {
+    proofs.delete(target);
+    throw error;
+  }
+}
+
+function failed(latestSeq: number, cursor = 0): ProjectionStatus {
+  return { complete: false, cursor, latestSeq, lag: Math.max(0, latestSeq - cursor), delayMs: 0, reason: "projection_failed" };
+}
+
+function inspectProjection(store: SecurityStore, target: Database.Database, now: () => number, sliced: boolean): ProjectionStatus {
+  const latest = store.maxEventSeq();
+  if (!latest.ok) return unavailableStatus();
+  try {
+    const cursor = readTargetCursor(target);
+    const mirror = store.getProjectionCursor(AUDIT_PROJECTOR_NAME);
+    if (!mirror.ok || [cursor, mirror.value].some(n => !Number.isSafeInteger(n) || n < 0 || n > latest.value)) {
+      return failed(latest.value);
+    }
+    if (!checkPrefix(store, target, cursor, sliced)) return failed(latest.value);
+    const lag = latest.value - cursor;
+    if (lag === 0) return { complete: true, cursor, latestSeq: latest.value, lag, delayMs: 0 };
+    const oldest = store.listEventsAfter(cursor, 1);
+    if (!oldest.ok || oldest.value[0]?.seq !== cursor + 1) return failed(latest.value, cursor);
+    const delayMs = Math.max(0, now() - oldest.value[0].createdAt);
+    return { complete: false, cursor, latestSeq: latest.value, lag, delayMs, reason: "projection_lag" };
+  } catch {
+    return failed(latest.value);
+  }
+}
+
 export function projectionStatus(
   store: SecurityStore,
   target: Database.Database,
   now: () => number = Date.now
 ): ProjectionStatus {
-  const latest = store.maxEventSeq();
-  if (!latest.ok) return unavailableStatus();
-  const cursor = readTargetCursor(target);
-  const lag = Math.max(0, latest.value - cursor);
-  if (lag === 0) return { complete: true, cursor, latestSeq: latest.value, lag: 0, delayMs: 0 };
-  const oldest = store.listEventsAfter(cursor, 1);
-  const delayMs = oldest.ok && oldest.value[0] ? Math.max(0, now() - oldest.value[0].createdAt) : 0;
-  return { complete: false, cursor, latestSeq: latest.value, lag, delayMs, reason: "projection_lag" };
+  return inspectProjection(store, target, now, false);
 }
 
 /**
@@ -303,19 +396,34 @@ export function projectionStatus(
  * transaction (rows + cursor); on failure it is rolled back, the cursor stays,
  * and the run reports `projection_failed` — events are never skipped.
  */
+type ProjectionOptions = {
+  batchSize?: number;
+  /** Stop after this many batches (the scheduler uses 1 to yield between slices). */
+  maxBatches?: number;
+  /** Advance the ledger's mirror cursor when events were projected (default true). */
+  mirror?: boolean;
+  now?: () => number;
+};
+
 export function runProjection(
-  store: SecurityStore,
-  target: Database.Database,
-  options: {
-    batchSize?: number;
-    /** Stop after this many batches (the scheduler uses 1 to yield between slices). */
-    maxBatches?: number;
-    /** Advance the ledger's mirror cursor when events were projected (default true). */
-    mirror?: boolean;
-    now?: () => number;
-  } = {}
+  store: SecurityStore, target: Database.Database, options: ProjectionOptions = {}
 ): ProjectionRun {
-  ensureProjectionSchema(target);
+  const before = projectionStatus(store, target, options.now);
+  if (before.reason !== "projection_lag" && !before.complete) {
+    // Explicit offline replay from zero may preserve a complete, proven target.
+    try {
+      if (before.reason !== "projection_failed" || before.latestSeq === 0 || readTargetCursor(target) !== 0 ||
+          !checkPrefix(store, target, before.latestSeq, false)) return { projected: 0, status: before };
+    } catch {
+      return { projected: 0, status: before };
+    }
+  }
+  return applyProjection(store, target, options);
+}
+
+function applyProjection(
+  store: SecurityStore, target: Database.Database, options: ProjectionOptions, checked?: PrefixProof
+): ProjectionRun {
   const batchSize = options.batchSize ?? DEFAULT_BATCH;
   const maxBatches = options.maxBatches ?? Number.POSITIVE_INFINITY;
   let projected = 0;
@@ -328,21 +436,93 @@ export function runProjection(
     const last = events.value[events.value.length - 1]!.seq;
     try {
       target.transaction(() => {
+        if ((checked && (checked.cursor !== cursor || checked.version !== target.pragma("data_version", { simple: true }))) ||
+            readTargetCursor(target) !== cursor || events.value.some((e, i) => e.seq !== cursor + i + 1)) {
+          throw new Error("projection_cursor_changed");
+        }
         applyBatch(target, events.value);
         statements(target).cursor.run(AUDIT_PROJECTOR_NAME, last, new Date((options.now ?? Date.now)()).toISOString());
-      })();
+      }).immediate();
+      if (checked) checked.cursor = checked.through = last;
     } catch {
-      return { projected, status: { ...projectionStatus(store, target, options.now), complete: false, reason: "projection_failed" } };
+      const latest = store.maxEventSeq();
+      return { projected, status: failed(latest.ok ? latest.value : cursor, cursor) };
     }
     projected += events.value.length;
     lastProjected = last;
   }
   // Mirror only; the target cursor is authoritative and recoverProjectionCursor re-syncs it.
   if (lastProjected > 0 && options.mirror !== false) store.advanceProjectionCursor(AUDIT_PROJECTOR_NAME, lastProjected);
-  return { projected, status: projectionStatus(store, target, options.now) };
+  return { projected, status: inspectProjection(store, target, options.now ?? Date.now, !!checked) };
+}
+
+export type ProjectionReply = ProjectionRun & { verifying?: boolean; mirror?: number };
+
+/** Called in the audit writer. Verify a bounded prefix page OR commit one
+ * projection slice. A new connection starts without any cached proof. */
+export function projectInWorker(store: SecurityStore, target: Database.Database, apply: boolean): ProjectionReply {
+  ensureProjectionSchema(target);
+  return store.database.transaction(() => {
+    const status = target.transaction(() => inspectProjection(store, target, Date.now, true))();
+    const proof = proofs.get(target);
+    if (!proof?.valid || status.reason === "projection_failed" || status.reason === "security_store_unavailable") {
+      return { status, projected: 0, verifying: !!proof && !proof.valid && proof.through > 0 };
+    }
+    const mirror = store.getProjectionCursor(AUDIT_PROJECTOR_NAME);
+    if (!mirror.ok) return { status: unavailableStatus(), projected: 0 };
+    if (!apply || status.complete) return { status, projected: 0, mirror: mirror.value };
+    const run = applyProjection(store, target, { batchSize: SLICE_EVENTS, maxBatches: 1, mirror: false }, proof);
+    return { ...run, mirror: mirror.value };
+  })();
+}
+
+async function requestProjection(
+  apply: boolean, recovery = false, pair?: { source: string; target: string }
+): Promise<ProjectionRun> {
+  const { runWrite } = await import("../persistence/writer.js");
+  try {
+    let result: ProjectionReply;
+    const started = performance.now();
+    do {
+      result = await runWrite<ProjectionReply>("audit", apply ? "projection.slice" : "projection.status", pair ?? {}, { recovery });
+    } while (result.verifying && performance.now() - started < 1000);
+    // Reconcile even when this pass has nothing to write (lost mirror ACK).
+    const { status, mirror } = result;
+    if ((apply || recovery) && mirror !== undefined && mirror < status.cursor && status.reason !== "projection_failed") {
+      const ack = await runWrite<SecurityResult<number>>("security", "advanceProjectionCursor",
+        { projector: AUDIT_PROJECTOR_NAME, seq: status.cursor }, { recovery });
+      if (!ack.ok || ack.value < status.cursor) return { projected: result.projected, status: failed(status.latestSeq, status.cursor) };
+    }
+    return result;
+  } catch {
+    return { projected: 0, status: failed(0) };
+  }
+}
+
+export async function recoverControlProjection(): Promise<void> {
+  const { recordProjectionStatus } = await import("../proxy/audit-write-health.js");
+  recordProjectionStatus((await requestProjection(false, true)).status);
+}
+
+function managedTarget(target: Database.Database): boolean {
+  const override = process.env.LUCY_AUDIT_DB?.trim();
+  return target.name?.endsWith("/.ktx-ui/audit.sqlite") || (!!override && target.name === path.resolve(override));
+}
+
+/** Production catch-up never acquires a writable audit handle on the main
+ * thread. Standalone offline stores and memory fixtures use their own pair. */
+export async function readProjectionStatus(store: SecurityStore, target: Database.Database, now?: () => number) {
+  if (!managedTarget(target)) return projectionStatus(store, target, now);
+  return (await requestProjection(false, false, { source: store.databasePath, target: target.name })).status;
+}
+
+export async function projectNextSlice(store: SecurityStore, target: Database.Database): Promise<ProjectionRun> {
+  if (!managedTarget(target)) return runProjection(store, target, { maxBatches: 1 });
+  return requestProjection(true, false, { source: store.databasePath, target: target.name });
 }
 
 export type ProjectionSchedulerDeps = {
+  worker?: boolean;
   getStore: () => Promise<SecurityResult<SecurityStore>>;
   getTarget: () => Promise<Database.Database>;
   onStatus?: (status: ProjectionStatus) => void;
@@ -377,6 +557,14 @@ export function createProjectionScheduler(deps: ProjectionSchedulerDeps): Projec
     // REQ-0219 Wf — test-only pause so the cursor lags; inert unless the fault switch is on.
     if (projectionSchedulerPaused()) return;
     try {
+      if (deps.worker) {
+        let run: ProjectionRun;
+        do {
+          run = await requestProjection(true);
+        } while (run.projected === SLICE_EVENTS && run.status.reason === "projection_lag");
+        deps.onStatus?.(run.status);
+        return;
+      }
       const store = await deps.getStore();
       if (!store.ok) {
         deps.onStatus?.(unavailableStatus());

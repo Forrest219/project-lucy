@@ -182,14 +182,15 @@ export const AUDIT_WAL_AUTOCHECKPOINT_PAGES = 25;
  * this emits a one-time warning instead of triggering a long full VACUUM on a live
  * production file.
  */
-export function prepareTraceDatabase(database: Database.Database): void {
+export function prepareTraceDatabase(database: Database.Database, timeoutMs = 5000): void {
+  const timeout = Math.max(0, Math.floor(timeoutMs));
   database.pragma("journal_mode = WAL");
   if (process.env.LUCY_SPLIT_READONLY_TEST === "1") {
     // Keep a competing writer and checkpoint from occupying the Proxy event loop for seconds.
-    database.pragma("busy_timeout = 75");
+    database.pragma(`busy_timeout = ${Math.min(75, timeout)}`);
     database.pragma("wal_autocheckpoint = 1000");
   } else {
-    database.pragma("busy_timeout = 5000");
+    database.pragma(`busy_timeout = ${timeout}`);
     database.pragma(`wal_autocheckpoint = ${AUDIT_WAL_AUTOCHECKPOINT_PAGES}`);
   }
   configureIncrementalVacuum(database);
@@ -288,10 +289,8 @@ function configureIncrementalVacuum(database: Database.Database): void {
 /**
  * Append a single trace event. Returns the inserted row id.
  *
- * The call is intentionally synchronous — better-sqlite3 is sync, and the trace
- * kernel is on the MCP request hot path. Errors are NOT thrown; callers that
- * need to react to write failures should pass a try/catch or rely on the
- * accompanying self-validation script which counts failures.
+ * Synchronous primitive for a writer-owned connection. Exceptions propagate
+ * so dependent evidence and parent events roll back together.
  */
 export function writeTraceEvent(
   database: Database.Database,
@@ -680,10 +679,37 @@ export interface RecordMcpToolsCallInput {
   }> | null;
 }
 
-export function recordMcpToolsCall(
-  database: Database.Database,
-  input: RecordMcpToolsCallInput
-): { callEventId: number; policyEventId: number | null } {
+type CallIds = { callEventId: number; policyEventId: number | null };
+export type TraceBundle = { event?: WriteTraceEventInput; refs: WriteEvidenceRefInput[] };
+
+export async function submitTrace<T>(kind: "trace.bundle" | "trace.gate" | "trace.mcp" | "trace.purge", payload: unknown): Promise<T> {
+  const { runWrite } = await import("../persistence/writer.js");
+  try {
+    return await runWrite<T>("audit", kind, payload);
+  } catch (error) {
+    if (kind !== "trace.purge") noteAuditWriteFailure("trace_events");
+    throw error;
+  }
+}
+
+export function traceTransaction<T>(database: Database.Database, write: () => T): T {
+  const bytes = auxiliaryTraceByteCounters.get(database);
+  try {
+    return database.transaction(write).immediate();
+  } catch (error) {
+    if (bytes !== undefined) auxiliaryTraceByteCounters.set(database, bytes);
+    throw error;
+  }
+}
+
+export function recordMcpToolsCall(database: null, input: RecordMcpToolsCallInput): Promise<CallIds>;
+export function recordMcpToolsCall(database: Database.Database, input: RecordMcpToolsCallInput): CallIds;
+export function recordMcpToolsCall(database: Database.Database | null, input: RecordMcpToolsCallInput): CallIds | Promise<CallIds> {
+  if (!database) return submitTrace<CallIds>("trace.mcp", input);
+  return traceTransaction(database, () => writeCall(database, input));
+}
+
+function writeCall(database: Database.Database, input: RecordMcpToolsCallInput): CallIds {
   const callEventId = writeTraceEvent(database, {
     traceId: input.traceId,
     spanId: input.spanId,
@@ -1568,9 +1594,18 @@ async function deletePurgeChunks(
  */
 
 export async function purgeTraceEvidence(
-  database: Database.Database,
+  database: Database.Database | null,
   options: PurgeTraceEvidenceOptions = {}
 ): Promise<PurgeTraceEvidenceResult> {
+  if (!database) {
+    const started = performance.now();
+    const result = await submitTrace<PurgeTraceEvidenceResult>("trace.purge", {
+      ...options,
+      protectedTraceIds: options.protectedTraceIds && [...options.protectedTraceIds]
+    });
+    lastPurgeDurationMs = performance.now() - started;
+    return result;
+  }
   const previous = purgeChains.get(database) ?? Promise.resolve();
   let release: () => void = () => {};
   const current = new Promise<void>((resolve) => {
