@@ -15,20 +15,22 @@ governance_split() {
   governance_compose -f deploy/compose/docker-compose.demo.split.yml \
     -f deploy/compose/docker-compose.demo.split-wal.yml "$@"
 }
-governance_compose up -d --no-build
-# 等待 55237 的 /api/health 健康后再登录，每次切换后同样检查。
+governance_compose up -d --no-build --pull never
+# 等待 55237 的 /api/health 及 57237 的 /healthz 可连接，每次切换后同样检查。
 node scripts/uat/api-source-mcp/governance.mjs ordinary
-LUCY_API_SOURCES_ENABLED=0 governance_compose up -d --no-deps --no-build lucy
+LUCY_API_SOURCES_ENABLED=0 governance_compose up -d --no-deps --no-build --pull never lucy
 node scripts/uat/api-source-mcp/governance.mjs off
-LUCY_API_SOURCES_ENABLED=1 governance_compose up -d --no-deps --no-build lucy
+LUCY_API_SOURCES_ENABLED=1 governance_compose up -d --no-deps --no-build --pull never lucy
 node scripts/uat/api-source-mcp/governance.mjs restored
-governance_split up -d --no-deps --no-build lucy
+governance_split up -d --no-deps --no-build --pull never lucy
 node scripts/uat/api-source-mcp/governance.mjs split
 node scripts/uat/api-source-mcp/governance.mjs interruption
 node scripts/uat/api-source-mcp/governance.mjs expiry
 ```
 
 只在本独立项目中运行 `interruption` 和 `expiry`。前者分别在保护确认前与切换后暂停发送进程约 3.2 秒，核对持久意图、待确认展示、原号恢复与代次。后者等待约 5 分钟至实际证明过期边界，核对等待确认期间过期的操作不会切换版本。应串行运行，期间不修改夹具或重启容器。
+
+另测角色运行确认延迟时，先在本栈创建并授权测试角色 `apiuitest`。限定无人执行压测时运行 `node scripts/uat/api-source-mcp/governance.mjs role`。看到 `armed` 后在前台浏览器 75 秒内完成该角色的一次显式变更。观察器只读核对该角色的新提交已持久且尚未收到运行确认，匹配后暂停本专属代理 6.5 秒并恢复。须另取浏览器保存、操作号查询与恢复证据。
 
 先普通后拆分，沿用同一卷使首次 WAL 迁移包含已保存的主体。拆分后以 WAL 为权限事实源，禁止直接复用旧 YAML 充当当前权限。若复测开关，在拆分模式下对 `governance_split` 执行同一组开关命令。运行结束无论成败均执行 `governance_split down`，保留卷。运行时身份文件仅留在本工作树受限的 `inbox/uat-api-source-mcp` 下。仅 `governance-<模式>-<时间>.json` 可作治理脚本分臂证据，不公布该目录整体。
 

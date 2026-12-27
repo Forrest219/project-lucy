@@ -103,22 +103,26 @@ async function pauseSender(phase,assetId,run) {
     });
     if (pids.length!==1) process.exit(3);
     const pid=Number(pids[0]);
-    const db=new (require("better-sqlite3"))("/data/lucy/.ktx-ui/api-sources.sqlite",{readonly:true});
-    const committed=db.prepare("SELECT 1 FROM intents WHERE terminal=0 AND json_extract(data,'$.preview.asset_id')=? AND json_extract(data,'$.stage')='activate'");
+    const role=phase==="role";
+    const db=new (require("better-sqlite3"))(role?"/data/lucy/.lucy-access/access.sqlite":"/data/lucy/.ktx-ui/api-sources.sqlite",{readonly:true});
+    const head=role?db.prepare("SELECT policy_rev FROM authority_metadata WHERE singleton=1").get().policy_rev:0;
+    const committed=role
+      ? db.prepare("SELECT r.policy_rev FROM policy_revisions r JOIN idempotency_keys k ON k.operation_id=r.operation_id, json_each(r.changed_role_ids) j WHERE r.policy_rev>? AND j.value=? AND k.persisted=1 AND k.runtime_ack=0")
+      : db.prepare("SELECT 1 FROM intents WHERE terminal=0 AND json_extract(data,'$.preview.asset_id')=? AND json_extract(data,'$.stage')='activate'");
     const wait=ms=>new Promise(r=>setTimeout(r,ms));
     (async()=>{
-      if (phase==="activate") {
+      if (phase==="activate" || role) {
         console.log("ready");
-        const limit=Date.now()+10000;
-        while (!committed.get(id)) {
+        const limit=Date.now()+(role?75000:10000);
+        while (!(role?committed.get(head,id):committed.get(id))) {
           if(Date.now()>=limit) process.exit(4);
           await wait(3);
         }
       }
       process.kill(pid,"SIGSTOP");
       try {
-        if(phase!=="activate") console.log("ready");
-        await wait(3200);
+        if(phase!=="activate" && !role) console.log("ready");
+        await wait(role?6500:3200);
       } finally { process.kill(pid,"SIGCONT"); db.close(); }
     })();
   `;
@@ -149,7 +153,7 @@ async function interruption(expiry) {
     await admin(assets+"/drafts","POST",{contract});
   const id=assets+"/"+a.asset_id;
   for(const phase of expiry?["expire"]:["protect","activate"]) {
-    const {version}=await admin(id);
+    const {version,active:before}=await admin(id);
     const {expires_at}=await admin(id+"/validate","POST",{version,mode:"trial"});
     const {preview_id}=await admin(id+"/preview","POST",{version,action:"publish"});
     const key={preview_id,idempotency_key:randomUUID()};
@@ -161,7 +165,8 @@ async function interruption(expiry) {
       if (expiry) await wait(Math.max(0,expires_at-Date.now()-1100));
       const result=await admin(id+"/commit","POST",key);
       const stored=await admin(id);
-      check(!stored.active,"fenced before receipt");
+      if (result.status==="pending") check(!stored.active,"fenced before receipt");
+      else check(expiry && result.status==="aborted","unknown expiry result");
       if (!expiry) {
         check(result.status==="pending" && stored.pending_operation_id===result.operation_id,"pending receipt "+phase);
         check(stored.version===version+(phase==="activate"?1:0),"precise interruption point");
@@ -179,6 +184,7 @@ async function interruption(expiry) {
     const final=await admin(id);
     check(confirmed.status===(expiry?"aborted":"active"),"eventual outcome "+phase);
     check(final.version===version+(expiry?0:1),"no duplicate generation");
+    if (expiry) check(final.active?.revision===before?.revision,"expired commit did not alter previous revision");
     check(isDeepStrictEqual(confirmed,await admin(id+"/commit","POST",key)),"idempotent recovery");
     await request(id+"/commit",{...key,idempotency_key:randomUUID()},409);
     mark("interrupted "+phase,{state:confirmed.status,version:final.version});
@@ -187,7 +193,13 @@ async function interruption(expiry) {
 
 async function main() {
   check(process.env.LUCY_API_UAT_GOVERNANCE==="1" && ownerHeaders().origin===web &&
-    ["ordinary","split","off","restored","interruption","expiry"].includes(mode),"use the separate lucy0207gov stack");
+    ["ordinary","split","off","restored","interruption","expiry","role"].includes(mode),"use the separate lucy0207gov stack");
+  if (mode==="role") {
+    stage="UAT-API-13";
+    await pauseSender("role","apiuitest",async()=>mark("armed for next apiuitest commit"));
+    mark("split sender resumed",{stall_ms:6500});
+    return;
+  }
   await login();
   if (mode==="interruption" || mode==="expiry") return interruption(mode==="expiry");
   await qa({reset:true});
@@ -340,7 +352,7 @@ catch (error) {
   process.exitCode=1;
 } finally {
   if (process.env.LUCY_API_UAT_GOVERNANCE==="1" && /^[a-z]+$/.test(mode??"")) {
-    await qa({fault:"none"}).catch(()=>{});
+    if (mode==="ordinary" || mode==="split") await qa({fault:"none"}).catch(()=>{});
     save("governance-"+mode+"-"+started+".json",{mode,started,proof});
   }
 }
