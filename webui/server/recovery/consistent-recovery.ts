@@ -25,8 +25,8 @@ import { readOrCreateSemanticInstanceId } from "../semantic-release-snapshots.js
 
 import { unchangedReaders } from "./partial-admission.js";
 import { walRestoreBoundary, sameReplacementScope, archiveOperationEpoch, requireSettledWriters, auditBoundary, verifyReplacement, accessAuthority, externalReferences, LEGACY_ACCESS, mergeDenials, optionalFile, verifyCurrentOwner, WAL_ACCESS } from "./authority.js";
-import { ADMISSION_DIR, ADMISSION_FILE, recoveryRuntimeBoot, readRecoveryAdmission, type RecoveryAdmission } from "./admission.js";
-import { acquireRecoveryFreeze, FREEZE_DATABASE } from "./write-freeze.js";
+import { ADMISSION_DIR, ADMISSION_FILE, currentRecoveryAdmission, recoveryRuntimeBoot, readRecoveryAdmission, type RecoveryAdmission } from "./admission.js";
+import { acquireRecoveryFreeze, FREEZE_DATABASE, retireExpiredFreeze } from "./write-freeze.js";
 import { readPublishAuthority } from "../publish-authority.js";
 
 export const RECOVERY_MANIFEST_SCHEMA_VERSION = 1 as const;
@@ -347,14 +347,11 @@ async function appendTaskLedger(
 ): Promise<void> {
   const ledgerPath = path.join(path.resolve(projectRoot), RECOVERY_TASK_LEDGER_REL);
   await ensurePrivateDir(path.dirname(ledgerPath));
-  const handle = await open(ledgerPath, "a", 0o600);
-  try {
-    await handle.writeFile(`${JSON.stringify(record)}\n`, { encoding: "utf8" });
-    await handle.sync();
-  } finally {
-    await handle.close();
-  }
-  await chmod(ledgerPath, 0o600).catch(() => undefined);
+  // The serial capture claim protects the read/replace. A killed append
+  // leaves either the prior complete journal or the entire new record.
+  const prior = await optionalFile(ledgerPath) ? await readFile(ledgerPath, "utf8") : "";
+  await writePrivateFileAtomic(ledgerPath, prior + (prior && !prior.endsWith("\n") ? "\n" : "") +
+    JSON.stringify(record) + "\n");
 }
 
 function effectiveFreezeTimeout(raw: number | undefined): number {
@@ -1009,6 +1006,61 @@ async function enforceRestoreSecurityState(
   };
 }
 
+type CaptureRecord = {
+  action: "capture_intent" | "capture_completed" | "capture_failed";
+  task_id: string;
+  recovery_point_id: string;
+  output_dir: string;
+  integrity_digest?: string;
+};
+type CompletedCapture = { manifestPath: string; outputDir: string; manifest: RecoveryManifest };
+
+async function captureHistory(root: string, taskId: string) {
+  const ledger = path.join(root, RECOVERY_TASK_LEDGER_REL);
+  const rows: CaptureRecord[] = await optionalFile(ledger)
+    ? (await readFile(ledger, "utf8")).trim().split("\n").filter(Boolean).map(line => JSON.parse(line)) : [];
+  const records = rows.filter(row => row.task_id === taskId);
+  const completed = records.find(row => row.action === "capture_completed");
+  const intents = records.filter(row => row.action === "capture_intent");
+  const last = completed ?? records.at(-1);
+  // A crash may leave a complete, durable manifest without a terminal ledger
+  // entry. Inspect the original intent destinations before allowing a new one.
+  let point: CompletedCapture | undefined;
+  const destinations = completed ? [completed.output_dir] : new Set(intents.map(row => row.output_dir));
+  for (const outputDir of destinations) {
+    const manifestPath = path.join(outputDir, RECOVERY_MANIFEST_FILE);
+    if (!await optionalFile(manifestPath)) {
+      if (completed) throw new ConsistentRecoveryError("RECOVERY_MANIFEST_MISSING", "原任务的已完成恢复点缺失。", 409);
+      continue;
+    }
+    const manifest = parseManifest(JSON.parse(await readFile(manifestPath, "utf8")));
+    if (!completed && manifest.task_id !== taskId) continue;
+    const claimed = intents.some(row => row.output_dir === outputDir && row.recovery_point_id === manifest.recovery_point_id);
+    if (!claimed || point || manifest.task_id !== taskId || (completed && (
+      completed.recovery_point_id !== manifest.recovery_point_id || completed.integrity_digest !== manifest.integrity_digest
+    ))) {
+      throw new ConsistentRecoveryError("RECOVERY_OUTPUT_NOT_EMPTY", "恢复点归属不匹配，请核对原任务。", 409);
+    }
+    await verifyBundleIntegrity(outputDir, manifest);
+    point = { manifest, manifestPath, outputDir };
+  }
+  return { point, last, completed };
+}
+
+/** Read-only task lookup. No caller-supplied path can redirect a receipt lookup. */
+export async function captureTaskStatus(root: string, taskId: string) {
+  const { point, last } = await captureHistory(path.resolve(root), taskId);
+  if (!last) throw new Error("unknown_task");
+  if (point) return {
+    task: taskId, point: point.manifest.recovery_point_id, phase: "capture_completed",
+    digest: point.manifest.integrity_digest, next: "按原恢复点核对安全检查点，再恢复至独立空卷。"
+  };
+  return {
+    task: taskId, point: last.recovery_point_id, phase: last.action,
+    next: "未核实完整恢复点。确认原任务已停止后，保留未完成产物，用原任务号和独立空目录重试。"
+  };
+}
+
 /**
  * Capture one consistent recovery point into a private (0700/0600) bundle.
  */
@@ -1043,31 +1095,42 @@ export async function captureConsistentRecoveryPoint(input: {
   if (outputDirAbs === projectRootAbs || outputDirAbs.startsWith(projectRootAbs + path.sep)) {
     throw new ConsistentRecoveryError("RECOVERY_CAPTURE_PATH_UNSAFE", "恢复点必须保存到独立目录。", 400);
   }
-  const ledger = path.join(projectRootAbs, RECOVERY_TASK_LEDGER_REL);
-  if (await optionalFile(ledger)) {
-    const records = (await readFile(ledger, "utf8")).trim().split("\n").filter(Boolean).map(row => JSON.parse(row));
-    const completed = records.find(row => row.task_id === taskId && row.action === "capture_completed");
-    if (completed && completed.output_dir !== outputDirAbs) {
+  // Cross-process reservation for the capture journal. Separate from the
+  // freeze DB so heartbeats remain available and process exit frees the claim.
+  const lockPath = path.join(projectRootAbs, RECOVERY_TASK_LEDGER_REL + ".lock.sqlite");
+  await ensurePrivateDir(path.dirname(lockPath));
+  await optionalFile(lockPath);
+  const claim = new Database(lockPath, { timeout: 0 });
+  try {
+    await chmod(lockPath, 0o600);
+    try { claim.exec("BEGIN IMMEDIATE"); }
+    catch {
+      throw new ConsistentRecoveryError("RECOVERY_CAPTURE_FAILED", "已有捕获任务，先按原任务查回。", 409);
+    }
+    return await captureClaimed({
+      taskId, projectRootAbs, outputDirAbs, startedAt, recoveryPointId, freezeTimeoutMs, pendingJournalBudgetMs,
+      online: input.online ?? false
+    });
+  } finally { claim.close(); }
+}
+
+async function captureClaimed(input: {
+  taskId: string; projectRootAbs: string; outputDirAbs: string; startedAt: string;
+  recoveryPointId: string; freezeTimeoutMs: number; pendingJournalBudgetMs: number; online: boolean;
+}): Promise<CompletedCapture> {
+  const { taskId, projectRootAbs, outputDirAbs, startedAt, recoveryPointId, freezeTimeoutMs, pendingJournalBudgetMs } = input;
+  const { point, completed } = await captureHistory(projectRootAbs, taskId);
+  if (point) {
+    if (point.outputDir !== outputDirAbs) {
       throw new ConsistentRecoveryError("RECOVERY_OUTPUT_NOT_EMPTY", "本任务已完成，请按原任务查询。", 409);
     }
-    const manifestPath = path.join(outputDirAbs, RECOVERY_MANIFEST_FILE);
-    if (await optionalFile(manifestPath)) {
-      const manifest = parseManifest(JSON.parse(await readFile(manifestPath, "utf8")));
-      const sameTask = records.some(row => row.task_id === taskId && row.output_dir === outputDirAbs &&
-        row.recovery_point_id === manifest.recovery_point_id && row.action === "capture_intent");
-      if (!sameTask || manifest.task_id !== taskId ||
-          (completed && completed.integrity_digest !== manifest.integrity_digest)) {
-        throw new ConsistentRecoveryError("RECOVERY_OUTPUT_NOT_EMPTY", "恢复点归属不匹配。", 409);
-      }
-      await verifyBundleIntegrity(outputDirAbs, manifest);
-      if (!completed) await appendTaskLedger(projectRootAbs, {
-        action: "capture_completed", task_id: taskId, output_dir: outputDirAbs,
-        recovery_point_id: manifest.recovery_point_id, integrity_digest: manifest.integrity_digest,
-        captured_at: manifest.captured_at
-      });
-      return { manifestPath, outputDir: outputDirAbs, manifest };
-    }
-    if (completed) throw new ConsistentRecoveryError("RECOVERY_MANIFEST_MISSING", "原任务的已完成恢复点缺失。", 409);
+    await retireExpiredFreeze(projectRootAbs);
+    if (!completed) await appendTaskLedger(projectRootAbs, {
+      action: "capture_completed", task_id: taskId, output_dir: outputDirAbs,
+      recovery_point_id: point.manifest.recovery_point_id, integrity_digest: point.manifest.integrity_digest,
+      captured_at: point.manifest.captured_at
+    });
+    return point;
   }
   await assertOutputDirUsable(outputDirAbs);
   await appendTaskLedger(projectRootAbs, {
@@ -1082,7 +1145,7 @@ export async function captureConsistentRecoveryPoint(input: {
   let freeze: Awaited<ReturnType<typeof acquireRecoveryFreeze>> | undefined;
   const deadline = Date.now() + freezeTimeoutMs;
   try {
-    freeze = await acquireRecoveryFreeze(projectRootAbs, deadline, input.online ?? false);
+    freeze = await acquireRecoveryFreeze(projectRootAbs, deadline, input.online);
     const logicalInstanceId = await readOrCreateSemanticInstanceId(projectRootAbs);
     const freezeDeadline = Math.min(deadline, Date.now() + pendingJournalBudgetMs);
     await waitForNoPendingMetricMoves(projectRootAbs, freezeDeadline);
@@ -1429,7 +1492,21 @@ export async function restoreToIndependentVolume(input: {
       const state = await readRecoveryAdmission(targetAbs);
       if (state.task === manifest.task_id && state.point === manifest.recovery_point_id &&
           state.receipt && state.manifestDigest === manifest.integrity_digest) {
-        // Idempotent receipt lookup only. Never rewrite files or re-open admission.
+        // Do not surface a historical "matched" verdict as current after
+        // revocation. Replays never write the target or grant admission.
+        const live = await currentRecoveryAdmission(targetAbs).catch(() => undefined);
+        if (!live || (live.phase === "isolated" && state.receipt.status !== "isolated") ||
+            (state.owner && !live.owner)) {
+          const message = "原恢复点仍在，当前安全状态已变化或无法核验，目标保持隔离。";
+          return {
+            ...state.receipt, target_project_root: targetAbs, status: "isolated", reason: "authority_changed",
+            message, nextSteps: ["请安全负责人重新核对当前所有者与撤权记录，在独立空卷重新恢复。"],
+            security: { ...state.receipt.security, baseline: {
+              status: "mismatch", path: state.receipt.security.baseline.path,
+              detail: "recovery_authority_changed"
+            } }
+          };
+        }
         return { ...state.receipt, target_project_root: targetAbs };
       }
     }

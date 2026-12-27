@@ -28,6 +28,7 @@ import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   captureConsistentRecoveryPoint,
+  captureTaskStatus,
   ConsistentRecoveryError,
   exportSecurityBaseline,
   RECOVERY_EXCLUDED_PATHS,
@@ -1207,5 +1208,129 @@ describe("REQ-0174 online snapshot stability", () => {
       expect(await readFile(path.join(f.base, "retry/config/wiki/home.md"), "utf8"))
         .toBe(side === "source" ? "# Text\n" : "# Wiki\n");
     } finally { spy.mockRestore(); proxy.close(); control.close(); }
+  });
+});
+
+describe("REQ-0174 restart boundaries", () => {
+  it("recovers a published point after a lost terminal append without allowing a second output", async () => {
+    const f = await buildSourceFixture();
+    const args = { projectRoot: f.root, outputDir: f.outputDir, taskId: "interrupted" };
+    const first = await captureConsistentRecoveryPoint(args);
+    const ledger = path.join(f.root, RECOVERY_TASK_LEDGER_REL);
+    const intent = (await readFile(ledger, "utf8")).split("\n")[0] + "\n";
+    // Reproduce the durable boundary after manifest rename, before ledger completion.
+    await writeFile(ledger, intent);
+    expect(await captureTaskStatus(f.root, args.taskId)).toMatchObject({
+      task: args.taskId, phase: "capture_completed", point: first.manifest.recovery_point_id,
+      digest: first.manifest.integrity_digest
+    });
+    expect(await readFile(ledger, "utf8")).toBe(intent);
+    const alternate = path.join(f.base, "alternate");
+    await expect(captureConsistentRecoveryPoint({ ...args, outputDir: alternate }))
+      .rejects.toMatchObject({ code: "RECOVERY_OUTPUT_NOT_EMPTY" });
+    await expect(lstat(alternate)).rejects.toMatchObject({ code: "ENOENT" });
+    expect((await captureConsistentRecoveryPoint(args)).manifest).toEqual(first.manifest);
+    expect((await readFile(ledger, "utf8")).trim().split("\n")).toHaveLength(2);
+  });
+
+  it("keeps a claimed target queryable before the instance ID copy, without granting admission", async () => {
+    const f = await buildSourceFixture();
+    const { manifest } = await captureConsistentRecoveryPoint({
+      projectRoot: f.root, outputDir: f.outputDir, taskId: "restore-cut"
+    });
+    await mkdir(path.join(f.targetDir, ADMISSION_DIR), { mode: 0o700, recursive: true });
+    const marker = path.join(f.targetDir, ADMISSION_FILE);
+    const claim = { phase: "restoring", point: manifest.recovery_point_id, task: manifest.task_id,
+      manifestDigest: manifest.integrity_digest, instance: manifest.logical_instance_id };
+    await writeFile(marker, JSON.stringify(claim), { mode: 0o600 });
+    const pending = await currentRecoveryAdmission(f.targetDir);
+    expect(pending).toMatchObject(claim);
+    expect(permitsMcp(pending, "irrelevant")).toBe(false);
+    await expect(verifyRecoveryExecution(f.targetDir, f.root)).rejects.toThrow();
+    await expect(restoreToIndependentVolume({ bundleDir: f.outputDir, targetProjectRoot: f.targetDir }))
+      .rejects.toMatchObject({ code: "RECOVERY_TARGET_NOT_EMPTY" });
+    expect(await readFile(marker, "utf8")).toBe(JSON.stringify(claim));
+    const recovered = await restoreToIndependentVolume({
+      bundleDir: f.outputDir, targetProjectRoot: path.join(f.base, "fresh-target")
+    });
+    expect(recovered).toMatchObject({ recovery_point_id: claim.point, task_id: claim.task, status: "isolated" });
+  });
+
+  it("does not replay an obsolete admission decision after a lost restore response", async () => {
+    const f = await buildSourceFixture();
+    await captureConsistentRecoveryPoint({ projectRoot: f.root, outputDir: f.outputDir, taskId: "lost-reply" });
+    await exportSecurityBaseline({ projectRoot: f.root, outputPath: f.baselinePath });
+    const args = { bundleDir: f.outputDir, targetProjectRoot: f.targetDir, currentAuthorityRoot: f.root,
+      baselinePath: f.baselinePath };
+    const original = await restoreToIndependentVolume(args);
+    expect(original.status).toBe("restored");
+    const marker = path.join(f.targetDir, ADMISSION_FILE);
+    const snapshot = await readFile(marker, "utf8");
+    const audit = new Database(path.join(f.root, ".ktx-ui/audit.sqlite"));
+    try { audit.exec("INSERT INTO revoked_tokens VALUES ('late-revocation','now','denied')"); }
+    finally { audit.close(); }
+    expect((await currentRecoveryAdmission(f.targetDir)).phase).toBe("isolated");
+    const repeated = await restoreToIndependentVolume(args);
+    expect(repeated).toMatchObject({ status: "isolated", task_id: original.task_id,
+      recovery_point_id: original.recovery_point_id, execution: "pending", business: "pending" });
+    expect(repeated.security.baseline.status).not.toBe("matched");
+    await expect(verifyRecoveryExecution(f.targetDir, f.root)).rejects.toThrow("recovery_authority_changed");
+    expect(await readFile(marker, "utf8")).toBe(snapshot);
+  });
+
+  it("leaves a partial bundle untouched and retries the same task in a fresh directory", async () => {
+    const f = await buildSourceFixture();
+    const args = { projectRoot: f.root, outputDir: f.outputDir, taskId: "interrupted-backup" };
+    const spy = vi.spyOn(Database.prototype, "backup").mockRejectedValueOnce(new Error("interrupted"));
+    try {
+      await expect(captureConsistentRecoveryPoint(args)).rejects.toMatchObject({ code: "RECOVERY_CAPTURE_FAILED" });
+    } finally { spy.mockRestore(); }
+    const ledger = path.join(f.root, RECOVERY_TASK_LEDGER_REL);
+    const intent = (await readFile(ledger, "utf8")).split("\n")[0];
+    // The failed attempt left real private files. Model process loss by
+    // retaining only the last durable pre-crash record.
+    await writeFile(ledger, intent + "\n");
+    const previous = await readFile(path.join(f.outputDir, "ktx.yaml"));
+    expect(await captureTaskStatus(f.root, args.taskId)).toMatchObject({
+      task: args.taskId, point: JSON.parse(intent).recovery_point_id, phase: "capture_intent", next: expect.any(String)
+    });
+    await expect(captureConsistentRecoveryPoint(args)).rejects.toMatchObject({ code: "RECOVERY_OUTPUT_NOT_EMPTY" });
+    await expect(lstat(path.join(f.outputDir, RECOVERY_MANIFEST_FILE))).rejects.toMatchObject({ code: "ENOENT" });
+    const retried = await captureConsistentRecoveryPoint({ ...args, outputDir: path.join(f.base, "retry") });
+    expect(retried.manifest.task_id).toBe(args.taskId);
+    expect(retried.manifest.recovery_point_id).not.toBe(JSON.parse(intent).recovery_point_id);
+    expect(await readFile(path.join(f.outputDir, "ktx.yaml"))).toEqual(previous);
+    expect(await captureTaskStatus(f.root, args.taskId)).toMatchObject({
+      phase: "capture_completed", point: retried.manifest.recovery_point_id
+    });
+    await writeFile(path.join(f.base, "retry/ktx.yaml"), "damaged");
+    await expect(captureTaskStatus(f.root, args.taskId)).rejects.toMatchObject({ code: "RECOVERY_BUNDLE_INTEGRITY_FAILED" });
+  });
+
+  it("serializes two claims for the same task before either can sign a second point", async () => {
+    const f = await buildSourceFixture();
+    const args = { projectRoot: f.root, taskId: "concurrent" };
+    const results = await Promise.allSettled([f.outputDir, path.join(f.base, "alternate")].map(outputDir =>
+      captureConsistentRecoveryPoint({ ...args, outputDir })));
+    expect(results.filter(result => result.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter(result => result.status === "rejected")).toHaveLength(1);
+    const rows = (await readFile(path.join(f.root, RECOVERY_TASK_LEDGER_REL), "utf8")).trim().split("\n");
+    expect(rows.map(row => JSON.parse(row).action)).toEqual(["capture_intent", "capture_completed"]);
+    expect((await captureTaskStatus(f.root, args.taskId)).phase).toBe("capture_completed");
+  });
+
+  it("retires an expired lease on replay without disturbing a live owner", async () => {
+    const f = await buildSourceFixture();
+    const args = { projectRoot: f.root, outputDir: f.outputDir, taskId: "recover-lease" };
+    const captured = await captureConsistentRecoveryPoint(args);
+    const live = await acquireRecoveryFreeze(f.root, Date.now() + 10000, false);
+    const db = new Database(path.join(f.root, FREEZE_DATABASE), { fileMustExist: true });
+    try {
+      expect((await captureConsistentRecoveryPoint(args)).manifest).toEqual(captured.manifest);
+      live.check();
+      db.exec("UPDATE freeze SET deadline=0");
+      expect((await captureConsistentRecoveryPoint(args)).manifest).toEqual(captured.manifest);
+      expect(db.prepare("SELECT COUNT(*) FROM freeze").pluck().get()).toBe(0);
+    } finally { db.close(); live.release(); }
   });
 });
