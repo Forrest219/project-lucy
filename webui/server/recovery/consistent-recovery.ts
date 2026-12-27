@@ -1501,10 +1501,12 @@ export async function restoreToIndependentVolume(input: {
           return {
             ...state.receipt, target_project_root: targetAbs, status: "isolated", reason: "authority_changed",
             message, nextSteps: ["请安全负责人重新核对当前所有者与撤权记录，在独立空卷重新恢复。"],
-            security: { ...state.receipt.security, baseline: {
-              status: "mismatch", path: state.receipt.security.baseline.path,
-              detail: "recovery_authority_changed"
-            } }
+            security: {
+              ...state.receipt.security,
+              baseline: state.receipt.security.baseline.status === "matched"
+                ? { status: "mismatch", path: state.receipt.security.baseline.path, detail: "recovery_authority_changed" }
+                : state.receipt.security.baseline
+            }
           };
         }
         return { ...state.receipt, target_project_root: targetAbs };

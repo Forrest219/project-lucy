@@ -1169,7 +1169,7 @@ describe("REQ-0174 online snapshot stability", () => {
       const count = reader.prepare("SELECT COUNT(*) FROM revoked_tokens").pluck();
       expect(count.get()).toBe(1);
       writer.exec("INSERT INTO revoked_tokens VALUES ('fixture-only', 'test', 'disabled')");
-      const held = writer.pragma("wal_checkpoint(PASSIVE)")[0] as { log: number; checkpointed: number };
+      const [held] = writer.pragma("wal_checkpoint(PASSIVE)") as Array<{ log: number; checkpointed: number }>;
       expect(held.log).toBeGreaterThan(held.checkpointed);
       await expect(captureConsistentRecoveryPoint({
         projectRoot: f.root, outputDir: f.outputDir, taskId: "reader", online: true, freezeTimeoutMs: 1000
