@@ -1530,7 +1530,8 @@ export function TableWhitelist() {
         </div>
       )}
 
-      {quick && <QuickTablePreview {...quick} onClose={() => setQuick(null)} />}
+      {quick && <QuickTablePreview {...quick} onClose={() => setQuick(null)}
+        hostPending={diffStats.isDirty || saveMutation.isPending} />}
       {previewOpen && previewMutation.data && previewMutation.data.length > 0 && (
         <SideDrawer
           open={previewOpen}
