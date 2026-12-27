@@ -37,6 +37,18 @@ test("original role and calibrated role produce a stable independent scope finge
   assert.throws(() => verifyReadOnlyPair(b, template, {...profile, version: 99}, bank));
 });
 
+test("only the exact Docker skill alias patch is accepted and hashed", () => {
+  const c = pair();
+  const original = verifyReadOnlyPair(c, template, profile, bank);
+  const tools = c.roles.demo_readonly.allow.tools;
+  tools.unshift("lucy_skill_search", "lucy_skill_read");
+  assert.notEqual(verifyReadOnlyPair(c, template, profile, bank), original);
+  tools.shift();
+  assert.throws(() => verifyReadOnlyPair(c, template, profile, bank));
+  tools.unshift("lucy_query");
+  assert.throws(() => verifyReadOnlyPair(c, template, profile, bank));
+});
+
 for (const [name, mutate] of Object.entries({
   "wider connection": c => c.roles.demo_readonly.allow.connections.push("lucy-ops"),
   "extra source": c => c.roles.uat_compat_readonly_mysql.allow.tableSelectors[0].names.push("extra"),

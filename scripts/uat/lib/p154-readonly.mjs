@@ -49,10 +49,19 @@ export function verifyReadOnlyPair(config, template, profile, bank) {
       "lucy_query", "lucy_begin_question", "lucy_continue_question"]]
   ];
   const contract = computeConfigProfileFingerprint(profile);
+  // docker-entrypoint.sh patch_demo_skill_tools prepends these two legacy
+  // names for the same skill_search / skill_get capabilities. Compare the
+  // complete shape, and fingerprint the actual list, including both aliases.
+  const expected = template.roles.demo_readonly;
+  const actual = config.roles.demo_readonly;
+  const patched = structuredClone(expected);
+  patched.allow.tools.unshift("lucy_skill_search", "lucy_skill_read");
   if (bank.requiredConfigFingerprint !== contract ||
-      !isDeepStrictEqual(template.roles.demo_readonly, config.roles.demo_readonly)) {
+      !isDeepStrictEqual(expected.allow, { ...scope, tools: bindings[0][2] }) ||
+      !(isDeepStrictEqual(expected, actual) || isDeepStrictEqual(patched, actual))) {
     throw new Error("P1-54 source profile or demo role drift");
   }
+  bindings[0][2] = actual.allow.tools;
   const hashes = new Set();
   for (const [id, name, tools] of bindings) {
     const role = config.roles[name];
