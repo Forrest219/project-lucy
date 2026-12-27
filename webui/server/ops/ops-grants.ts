@@ -260,7 +260,7 @@ export function normalizeOpsGrant(raw: unknown): OpsGrantNormalization {
   }
   if ((source.actions !== undefined || needsAction) && (!actions?.length || !tools?.every(tool => {
     const spec = getOpsToolSpec(tool);
-    return actions.every(action => spec?.delegatedRead ? action === "read" : spec?.delegatedAction === action);
+    return actions.every(action => spec?.delegatedRead ? action === "read" : spec?.delegatedAction?.includes(action));
   }))) {
     return { ok: false, reason: "ops_grant_tools_invalid" };
   }
@@ -435,7 +435,7 @@ export function matchOpsGrantForTarget(
 ): OpsGrantMatch {
   const reasons: OpsGrantMismatchReason[] = [];
   for (const grant of grants) {
-    if (!grant.tools.includes(tool.name) || (tool.delegatedAction && !grant.actions?.includes(tool.delegatedAction))) {
+    if (!grant.tools.includes(tool.name) || (tool.delegatedAction && !grant.actions?.some(action => tool.delegatedAction!.includes(action)))) {
       reasons.push("tool_not_listed");
       continue;
     }

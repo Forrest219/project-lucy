@@ -83,6 +83,8 @@ export const CONTROL_PLANE_TOOL_NAMES = [
   "lucy_ops_wiki_inventory",
   "gov_wiki_content_apply",
   "gov_wiki_access_apply",
+  "gov_role_apply",
+  "gov_row_policy_apply",
   "gov_role_read",
   "gov_row_policy_read",
   "gov_agent_read",

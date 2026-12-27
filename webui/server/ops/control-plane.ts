@@ -57,7 +57,7 @@ export interface OpsToolSpec {
    */
   probe?: boolean;
   delegatedRead?: boolean;
-  delegatedAction?: "toggle";
+  delegatedAction?: readonly string[];
   /**
    * REQ-0175：Wiki 目标域工具。授权除工具＋`wiki` 域外，还要求同一条 grant 的
    * 精确 `wiki_keys` / `wiki_path_prefixes` 覆盖目标；缺省即 fail-closed。
@@ -244,6 +244,30 @@ export const CONTROL_PLANE_TOOLS: readonly OpsToolSpec[] = [
     probe: true
   },
   {
+    name: "gov_role_apply",
+    title: "受托授权角色维护",
+    description: "仅在受托范围内创建、复制或更新普通窄包授权角色。先预演影响助手与数据范围，再原样附确认信息提交。行策略另行维护。仅支持本地文件权限模式。",
+    managedAssetKinds: ["governance"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    defaultDryRun: true,
+    atomicity: "batch_all_or_nothing",
+    delegatedAction: ["create", "update"]
+  },
+  {
+    name: "gov_row_policy_apply",
+    title: "受托行策略绑定",
+    description: "仅在受托授权角色的指定表绑定或解绑已批准的静态模板。先预演再确认。模板定义与内联谓词不可修改。仅支持本地文件权限模式。",
+    managedAssetKinds: ["governance"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    defaultDryRun: true,
+    atomicity: "batch_all_or_nothing",
+    delegatedAction: ["bind", "unbind"]
+  },
+  {
     name: "gov_role_read",
     title: "授权角色核对",
     description: "查看获授角色的范围与影响",
@@ -275,7 +299,7 @@ export const CONTROL_PLANE_TOOLS: readonly OpsToolSpec[] = [
     write: true,
     defaultDryRun: true,
     atomicity: "batch_all_or_nothing",
-    delegatedAction: "toggle"
+    delegatedAction: ["toggle"]
   },
   {
     name: "gov_agent_read",

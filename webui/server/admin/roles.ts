@@ -1700,6 +1700,56 @@ async function resolveRoleForWrite(
   };
 }
 
+/** Same semantic compiler, advisory rules, first-write transition and durable
+ * publisher as the site. Delegation never accepts an override or a template ID.
+ * Caller owns the publish window and the site-account write queue at commit. */
+export async function prepareDelegatedRoleWrite(
+  config: YamlAccessConfig, roleId: string, role: YamlRole, impacted: YamlUser[]
+) {
+  const oldRole = config.roles?.[roleId];
+  if (!oldRole && await guardRoleIdForCreate(roleId, false)) return null;
+  const reuse = { accessConfig: config };
+  const validated = await resolveRoleForWrite(roleId, role, { reuse });
+  if (!validated.ok) return null;
+  const candidate = mergeConfigWithRole(config, roleId, validated.value);
+  const gate = evaluateAccessGovernanceGate(await buildRoleGateInput({
+    targetKind: "role", targetId: roleId, oldRole, newRole: validated.value, reuse
+  }));
+  if (gate.decision !== "allow" && gate.decision !== "warn") return null;
+  const firstGrant = await enforceFirstGrantRevocationInvariant({
+    previousConfig: config, candidateConfig: candidate, agents: impacted.map(user => {
+      const resolved = resolveRoleIds(user);
+      if (!resolved.ok) throw new Error("invalid_role_binding");
+      return { agentId: user.id, previousRoleIds: resolved.roleIds, candidateRoleIds: resolved.roleIds, tokens: user.tokens ?? [] };
+    })
+  });
+  if (!firstGrant.ok) return null;
+  const compileDigest = await readRolesAgentCompileInputsDigest("role", roleId, candidate, { role: oldRole });
+  const persist = (projectRoot: string, audit: {
+    actor: string; requestId: string; expectedVersion: string; beforeFileWrite: () => Promise<void>;
+    tool: string; delegationId: string; issuerUid: string; subjectUid?: string;
+  }) => {
+    const rowPolicy = buildRowPolicyAuditAttribution(roleId, oldRole, validated.value, config, audit.requestId);
+    const beforeFileWrite = async () => {
+      if ((!oldRole && await guardRoleIdForCreate(roleId, false))
+          || await readRolesAgentCompileInputsDigest("role", roleId, candidate, { role: oldRole }) !== compileDigest)
+        throw new Error("ops_plan_stale");
+      await audit.beforeFileWrite();
+    };
+    return writeAccessYaml(projectRoot, candidate, {
+      enabled: true, expectedVersion: audit.expectedVersion, actor: audit.actor, requestId: audit.requestId,
+      changeType: rowPolicy ? "row_policy_update" : oldRole ? "role_patch" : "role_create", targetId: roleId,
+      operation: rowPolicy ? "row_policy.update" : undefined,
+      actorType: "mcp_control_plane", source: "mcp:" + audit.tool,
+      oldSummary: { digest: computeCandidateDigest(oldRole ?? null) },
+      newSummary: { digest: computeCandidateDigest(validated.value), delegation_id: audit.delegationId,
+        issuer_account_uid: audit.issuerUid, subject_account_uid: audit.subjectUid ?? null,
+        affected_agent_count: impacted.length, ...(rowPolicy ? { rowPolicy } : {}) }
+    }, undefined, { beforeFileWrite });
+  };
+  return { persist, candidate, role: validated.value, compileDigest, warnings: gate.findings.map(f => f.code).sort() };
+}
+
 type RoleContextGuardFailure = { status: number; code: string; message: string; detail?: unknown };
 
 /**

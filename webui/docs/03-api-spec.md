@@ -1688,6 +1688,19 @@ type WikiUploadAccessSelection =
 
 首次从 legacy 切到 enforced 前，所有者须核对 GET 返回的 unavailable_routes。仍需清单内操作时应保留现状。确认可以停止后，预演和提交均须携带与当前清单一致的 acknowledged_unavailable_digest（取自 unavailable_digest）。缺失或过期返回 409 DUTY_CUTOVER_IMPACT。生效后不能直接降级为 legacy。
 
+## 受托授权角色及行策略（REQ-0177）
+
+本地文件权限模式下，所有者先通过角色管理 API 为配置助手分别授予治理工具，再从登录账户页建立限时委托。工具授权须在一条 `allow.ops` 中同时具备指定工具、`asset_kinds:["governance"]` 和对应的 `actions`。首次获写或失权后重新获写，须先吊销旧凭据再重签。独立读取工具 `gov_role_read`、`gov_row_policy_read` 单独授权，读取不会产生写入确认。
+
+| MCP 工具 | 委托动作（view 为 change） | 预演参数 |
+|---|---|---|
+| `gov_role_apply`（兼容 `lucy_ops_role_apply`） | create、update | `{"target_id":"sales","action":"update","role":{"permission_model_version":2,"allow":{"tools":["data_query_run"],"connections":["sqlite-demo"],"tableSelectors":[{"connection":"sqlite-demo","schema":"main","names":["orders"],"row_access":"all"}]}}}` |
+| `gov_row_policy_apply`（兼容 `lucy_ops_row_policy_apply`） | bind、unbind | `{"target_id":"sales","action":"bind","connection_id":"sqlite-demo","source":"main.orders","template":"east"}` |
+
+`object_keys` 列目标角色，`role_ids` 列目标、复制来源和全部引用助手所用角色，`agent_ids` 列全部引用助手。复制时用 `create`，将 `role` 替换为 `copy_from` 指定来源角色。每条委托的 `connection_ids` 及 `allowed_sources` 需覆盖变更前后每种组合，例如 `{"connection_id":"sqlite-demo","source":"main.orders","capability":"data_query_run"}`。来源使用已启用、名称与物理表一致的显式选择器，工具支持 `data_query_run`、`data_query_explain`、`data_schema_get`、`data_catalog_list`。行策略另需 `allowed_row_policy_templates`，仅可绑定或解绑已批准的静态模板。宽包、控制面、内置角色及其他复杂授权请由所有者通过现有管理页面办理。
+
+核对预演中的受影响助手及数据范围后，在原请求中补齐 `dry_run:false`、`plan_id`、`confirm_digest` 和 `idempotency_key`。仅 `operation_state:"succeeded"` 且 `runtimeAck:true` 表示已生效。回包丢失先按原键、原参数重放，未确认时请所有者核实原操作。变更角色或委托后重新预演。最后用原问数凭据分别复验获授和未授数据。
+
 ## 受托助手启停（REQ-0178）
 
 仅在本地文件权限模式提供单目标 MCP 工具 `gov_agent_apply`（兼容别名 `ops_agent_apply`）。所有者通过现有角色管理 API 授予一条完整的 `allow.ops`，其字段为 `tools: ["gov_agent_apply"]`、`asset_kinds: ["governance"]`、`actions: ["toggle"]`。首次获写遵守原凭据吊销与重签规则。再通过上述所有者委托入口授予 `(gov_agent_apply, toggle, change)`，`scope.object_keys` 与 `scope.agent_ids` 同时包含目标，`scope.role_ids` 覆盖其全部角色。受托人绑定站点账户时还须满足该账户的同一条有效职责范围。

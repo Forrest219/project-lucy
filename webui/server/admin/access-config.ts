@@ -422,7 +422,7 @@ async function writeAccessYamlInBarrier(
   config: YamlAccessConfig,
   audit?: AccessConfigAuditIntent,
   guardSync?: AccessWriteGuardSync,
-  writeOptions?: { content?: string }
+  writeOptions?: { content?: string; beforeFileWrite?: () => Promise<void> }
 ): Promise<AccessConfigWriteResult> {
   const toWrite: YamlAccessConfig = {
     ...config,
@@ -439,6 +439,7 @@ async function writeAccessYamlInBarrier(
     source: audit?.source ?? "admin_access_config_api",
     expectedVersion: audit?.expectedVersion,
     guardSync: resolveAccessWriteGuardSync(guardSync),
+    beforeFileWrite: writeOptions?.beforeFileWrite,
     onCommitted: async () => {
       // REQ-0143 narrowing is applied inside the shared audit closure after guard activation.
       const { recordCommittedAccessWrite } = await import("./row-policy-recovery-runtime.js");

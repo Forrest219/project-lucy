@@ -20,6 +20,7 @@
  * 显式提供即禁止 `getAccessConfig()` YAML 回落，不可用即 fail closed。
  */
 
+import { roleRecoveryAdapters, roleDescriptors, roleToolNames, invokeDelegatedRole } from "./delegated-role.js";
 import { agentApplyName, agentRecoveryAdapter, invokeAgentToggle } from "./delegated-agent.js";
 import { CONTROL_PLANE_TOOLS, getOpsToolSpec, type OpsToolSpec } from "./control-plane.js";
 import {
@@ -115,6 +116,7 @@ export function normalizeOpsIdempotencyKey(raw: unknown): string | null {
 }
 
 const ADAPTERS = new Map<string, OpsToolAdapter>([
+  ...roleRecoveryAdapters.map(adapter => [adapter.toolName, adapter] as const),
   [agentApplyName, agentRecoveryAdapter],
   [OPS_TOOL_CONNECTION_TABLES, new OpsConnectionTablesAdapter()],
   [OPS_TOOL_SOURCE_IMPORT, new OpsSourceImportAdapter()],
@@ -414,6 +416,7 @@ export function opsToolDescriptors(): Array<{ name: string; description: string;
         additionalProperties: false
       }
     },
+    ...roleDescriptors(),
     {
       name: agentApplyName, description: getOpsToolSpec(agentApplyName)!.description,
       inputSchema: {
@@ -918,6 +921,9 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     return rootBlocked;
   }
 
+  if (roleToolNames.includes(invocation.toolName)) {
+    return invokeDelegatedRole(invocation, normalizeOpsIdempotencyKey(args.idempotency_key));
+  }
   if (invocation.toolName === agentApplyName) {
     return invokeAgentToggle(invocation, normalizeOpsIdempotencyKey(args.idempotency_key));
   }
