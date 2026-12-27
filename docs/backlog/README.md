@@ -278,6 +278,7 @@
 | REQ-030-021 | P1-6 | 需求 | P1 | 失败 → 工具面／Skill 反哺队列 | S1｜ | — | [Spec](../specs/lucy-20261107-eval-failure-to-tool-surface-feedback-spec.md) · [Plan](../plans/lucy-20261107-eval-failure-to-tool-surface-feedback-plan.md) |
 | REQ-030-029 | P1-8 | 需求 | P1 | 语义发布 → Eval 门禁（发布后必跑／失败阻断或告警） | S0｜ | — | [2026-08-26 闭](../plans/2026-08-26-eval-accuracy-closed-loop-and-change-triggered-regression.md) |
 | REQ-030-030 | P1-9 | 需求 | P1 | 质量域 safe-log → Eval 候选回流 | S1｜ | — | [Spec](../specs/lucy-20261014-safe-log-to-quality-eval-spec.md) |
+| REQ-030-047 | P1-26 | 修复 | P1 | 字段暴露台账落点与 KTX 装载隔离 | S5｜ | v0.45.0 | [Spec](../specs/lucy-20261114-field-exposure-ledger-landing-fix-spec.md) · [复测 PASS](../qa/uat/suites/semantic-source-field-exposure/runs/2026-12-27-p126.md) · [收口](../reviews/2026-12-27-p126-s5.md) · REQ-0199 独立先合条件另核 |
 | REQ-030-048 | P1-27 | 需求 | P1 | Ops 概念核心代码根与运行时装配修复 | S5.func｜ | — | [Spec](../specs/lucy-20261115-ops-concept-code-root-runtime-fix-spec.md) · [Plan](../plans/lucy-20261115-ops-concept-code-root-runtime-fix-plan.md) |
 | REQ-030-033 | P1-12 | 需求 | P1 | 问询预算默认阈值放宽（60 次／300s） | S5.func｜ | — | [Spec](../specs/lucy-20261111-question-budget-threshold-relax-spec.md) |
 | REQ-030-034 | P1-13 | 需求 | P1 | 发版性能基线与相对不回退（WebUI＋MCP；含 Roles 列表债） | S5.rel｜ | — | [Spec](../specs/lucy-20261113-release-perf-baseline-gate-spec.md) · [Plan](../plans/lucy-20261113-release-perf-baseline-gate-plan.md) |

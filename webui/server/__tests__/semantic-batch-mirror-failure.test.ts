@@ -12,7 +12,8 @@ const syncContentToProjectRoot = vi.hoisted(() =>
   vi.fn(async () => ({ copied: 0, skipped: 0, failed: 1 }))
 );
 
-vi.mock("../content-mirror.js", () => ({
+vi.mock("../content-mirror.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../content-mirror.js")>()),
   syncContentToProjectRoot
 }));
 

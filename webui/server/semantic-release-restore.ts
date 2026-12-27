@@ -66,6 +66,7 @@ import {
 import {
   deleteMirrorTargetAndVerify,
   enumerateMirrorDrift,
+  isExposureLedgerRelPath,
   readMirrorDigest,
   upsertVerifiedMirrorFiles,
   type MirrorDriftEntry
@@ -77,7 +78,8 @@ import {
   type MergedTableId
 } from "./semantic-merged-model.js";
 import { recordConfigChange } from "./admin/audit.js";
-import { resolveContentPaths } from "./paths.js";
+import { isExposurePath, resolveContentPaths } from "./paths.js";
+import { ledgerRelPath, loadServingGeneration, parseLedgerYaml, sourceKey } from "./proxy/field-exposure.js";
 import {
   computeSemanticExecutionSets,
   type SemanticExecutionFileText
@@ -310,6 +312,45 @@ function planDigestFor(plan: {
 }
 
 /**
+ * D6: only validate + publish may change a ledger and its serving generation.
+ * For mixed releases, prove the separate compensation on disk AND in serving
+ * before previewing the remaining semantic rollback. Re-run under the same
+ * publish lock at submit. The ledger never enters the KTX or restore write set.
+ */
+async function verifyRestoredLedger(
+  projectRoot: string,
+  entry: SemanticReleaseSnapshot["entries"][number]
+): Promise<RestoreTargetPlan> {
+  const retry = () => new SemanticRestoreError(
+    "semantic_release_not_restorable",
+    "请先从恢复包取出台账原文，重新校验并发布。原无台账时发布 excluded_columns: []。混合批次可在台账激活后重新预检，恢复其余语义文件。"
+  );
+  const identity = entry.identity;
+  if (!identity) throw retry();
+  const { connectionId, schema, table } = identity;
+  const targetPath = ledgerRelPath(connectionId, table);
+  if (!isExposurePath(targetPath) || (entry.targetPath !== targetPath &&
+      entry.targetPath !== `semantic-layer/${connectionId}/_exposure/${table}.yaml`)) throw retry();
+  const currentDigest = await readCurrentDigest(projectRoot, targetPath);
+  const serving = await loadServingGeneration({ projectRoot, forceReload: true });
+  const key = sourceKey(connectionId, schema, table);
+  const text = serving.exposureLedgersBySource.get(key);
+  if (!text || serving.admissionMode !== "OPEN" ||
+      serving.generationId !== serving.upstreamExecutionGenerationId ||
+      serving.expectedSetLoad.state !== "ready" || !serving.expectedSetLoad.set.has(key) ||
+      sha256(text) !== currentDigest) throw retry();
+  const ledger = parseLedgerYaml(text, { connectionId, schema, sourceName: table });
+  if (ledger.state !== "configured" ||
+      (entry.originalDigest === null ? ledger.mode !== "full_expose" : currentDigest !== entry.originalDigest)) {
+    throw retry();
+  }
+  return {
+    targetPath, identity, assetKind: entry.assetKind, action: "unchanged",
+    currentDigest, expectedCurrentDigest: currentDigest, restoredDigest: currentDigest, siblingCurrentDigest: null
+  };
+}
+
+/**
  * Rebuild the restore plan from the snapshot and the current disk state.
  *
  * Pure read: it writes no preview, no snapshot and no index. Both the preview
@@ -353,6 +394,10 @@ export async function buildRestorePlan(
   const targets: RestoreTargetPlan[] = [];
   const conflicts: string[] = [];
   for (const entry of snapshot.entries) {
+    if (isExposureLedgerRelPath(entry.targetPath)) {
+      targets.push(await verifyRestoredLedger(projectRoot, entry));
+      continue;
+    }
     const currentDigest = await readCurrentDigest(projectRoot, entry.targetPath);
     if (currentDigest !== entry.expectedNewDigest) {
       conflicts.push(entry.targetPath);
@@ -388,6 +433,7 @@ export async function buildRestorePlan(
   const deletedOverlayPaths: string[] = [];
   const restoredOverlayPaths: string[] = [];
   for (const entry of snapshot.entries) {
+    if (isExposureLedgerRelPath(entry.targetPath)) continue;
     const changed = entry.originalDigest !== entry.expectedNewDigest;
     if (!changed) continue;
     if (entry.assetKind === "manifest") {
@@ -705,7 +751,7 @@ export async function submitSemanticRestore(
       restoreSourceSnapshotId: snapshot.snapshotId,
       restorePlanDigest: input.planDigest,
       idempotencyKey: input.idempotencyKey,
-      targets: snapshot.entries.map((entry) => ({
+      targets: snapshot.entries.filter((entry) => !isExposureLedgerRelPath(entry.targetPath)).map((entry) => ({
         targetPath: entry.targetPath,
         assetKind: entry.assetKind,
         identity: entry.identity,
@@ -1431,6 +1477,7 @@ async function proveContentAndMirror(
   // The sibling view has to agree with the content root for the same targets.
   for (const entry of journal.entries) {
     if ((entry.surface ?? "content_root") !== "content_root") continue;
+    if (isExposureLedgerRelPath(entry.targetPath)) continue;
     const sibling = await readMirrorDigest(projectRoot, contentPaths, entry.targetPath);
     if (sibling !== entry.expectedNewDigest) return false;
   }

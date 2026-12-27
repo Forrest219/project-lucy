@@ -1,8 +1,9 @@
 import { execFile, type ExecFileException } from "node:child_process";
-import { readdir, rm } from "node:fs/promises";
+import { readdir, realpath, rm } from "node:fs/promises";
 import path from "node:path";
 import { CATALOG_SCAN_TIMEOUT_MS } from "./catalog-database";
 import { syncContentToProjectRoot } from "./content-mirror";
+import { migrateLegacyExposureLedgers } from "./exposure-migration.js";
 import { resolveContentPaths } from "./paths";
 import { scrubSemanticLayerJunk } from "./semantic-layer-junk";
 import { relocateTableYamlHistoryOutOfSemanticLayer } from "./table-yaml-history";
@@ -132,19 +133,28 @@ export async function runIngest(
 }
 
 async function prepareSemanticLayerForKtx(projectRoot: string): Promise<void> {
+  // P1-26 D4: migrate/clean any legacy `<contentRoot>/semantic-layer/<conn>/_exposure/`
+  // into `<contentRoot>/exposure/<conn>/` before syncing or running ktx.
+  await migrateLegacyExposureLedgers(projectRoot);
   // A2: ktx reads the project-root sibling view, but WebUI writes land in the
   // content root. Push content-root drift to the sibling view before ktx
   // walks it, so validate/reindex see the same state the UI shows.
-  await syncContentToProjectRoot(projectRoot, await resolveContentPaths(projectRoot));
+  const paths = await resolveContentPaths(projectRoot);
+  await syncContentToProjectRoot(projectRoot, paths);
   // Spec 115: remove AppleDouble / .DS_Store before ktx walks semantic-layer.
   await scrubSemanticLayerJunk(projectRoot);
   // M54 leftover history under semantic-layer/ is not a connection; KTX rejects it.
   await relocateTableYamlHistoryOutOfSemanticLayer(projectRoot);
-  // REQ-0183 D-G8 — field-exposure ledger directories never enter the ktx
-  // view. The general mirror skips `_exposure`, and this prune removes stale
-  // copies left by earlier versions or manual syncs so validate / reindex /
-  // compile stay loadable. The content root keeps the ledger untouched.
-  await pruneSiblingExposureLedgers(projectRoot);
+  // REQ-0183 D-G8 / P1-26 D4 — remove any stale sibling `_exposure` dirs left
+  // by earlier versions or manual syncs so validate / reindex / compile stay loadable.
+  const sibling = path.join(projectRoot, "semantic-layer");
+  const [mirrorRoot, contentRoot] = await Promise.all([sibling, paths.semanticLayer].map(
+    (dir) => realpath(dir).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT") return null;
+      throw error;
+    })
+  ));
+  if (mirrorRoot && mirrorRoot !== contentRoot) await pruneSiblingExposureLedgers(projectRoot);
 }
 
 async function pruneSiblingExposureLedgers(projectRoot: string): Promise<void> {
