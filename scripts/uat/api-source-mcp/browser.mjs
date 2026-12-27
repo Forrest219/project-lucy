@@ -1,9 +1,14 @@
 /**
  * REQ-0207 UAT-API-13 · visible Chrome against the isolated Compose fixture.
- * node scripts/uat/api-source-mcp/browser.mjs <empty|publish|grant|trade|inspect|desktop|db|dbcheck|ops> [fixture-dir] [run-dir]
+ * node scripts/uat/api-source-mcp/browser.mjs <empty|publish|grant|trade|inspect|desktop|db|dbcheck|ops|recover|pending> [fixture-dir] [run-dir]
  * Read owner.json, operator.json and contracts/load_5.json from the private fixture dir.
  * No credentials, raw response bodies, traces, request headers or query strings in evidence.
  * Run empty before publishing any assets. Use only the dedicated apiuitest role.
+ * Set API_UI_DB to apiui_db2 to repeat database creation on a newer build.
+ * recover runs only on the dedicated 55237 split fixture. Hold the first
+ * readback and drop the real committed PATCH response, never stub a response.
+ * pending expects an externally paused proxy immediately after the next WAL
+ * commit on that fixture. No request or response interception in this phase.
  */
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -14,7 +19,10 @@ import { performance } from "node:perf_hooks";
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const { chromium } = createRequire(path.join(repo, "webui/package.json"))("@playwright/test");
 const [phase, fixtureDir = path.join(repo, "inbox/uat-api-source-mcp"), out = path.join(repo, "inbox/api-source-browser")] = process.argv.slice(2);
-const base = process.env.API_UI_ORIGIN ?? "http://127.0.0.1:55207";
+const split = phase === "recover" || phase === "pending";
+const base = split ? "http://127.0.0.1:55237" : "http://127.0.0.1:55207";
+const dbName = process.env.API_UI_DB || "apiui_db";
+if (!/^apiui_db[0-9]*$/.test(dbName)) throw new Error("Dedicated connection ID required");
 if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)) throw new Error("This suite requires an isolated loopback instance");
 const fixture = (file) => JSON.parse(readFileSync(path.join(fixtureDir, file), "utf8"));
 const account = phase === "ops" ? "operator" : "owner";
@@ -29,7 +37,7 @@ mkdirSync(dir, { recursive: true, mode: 0o700 });
 const start = performance.now();
 const ms = (timestamp = start) => Math.round(performance.now() - timestamp);
 const report = {
-  phase, identity: account, startedAt: new Date().toISOString(), base,
+  phase, identity: account, ...(phase.startsWith("db") ? { dbName } : {}), startedAt: new Date().toISOString(), base,
   steps: [], api: [], replay: [], faults: [], result: "NOT RUN",
 };
 const flush = () => writeFileSync(path.join(dir, "browser.json"), JSON.stringify(report, null, 2) + "\n", { mode: 0o600 });
@@ -168,7 +176,7 @@ async function openNew() {
   check(await drawer.evaluate((el) => el.contains(document.activeElement)), "drawer-focus");
 }
 
-const load = () => fixture("contracts/load_5.json");
+const load = () => fixture(split ? "contracts/daily_net.json" : "contracts/load_5.json");
 const row = () => panel.getByRole("row").filter({ has: text(load().connection_id) });
 const daily = () => editor.locator("div").filter({
   has: text(load().connection_id + "." + load().source),
@@ -468,7 +476,7 @@ async function db() {
   await navigate([], "connections-sqlite", connection, tid("create-connection-btn"));
   await tid("create-connection-btn").click();
   await tid("create-connection-driver").selectOption("sqlite");
-  await tid("create-connection-id").fill("apiui_db");
+  await tid("create-connection-id").fill(dbName);
   await tid("create-connection-database").fill("data/sqlite-demo-fixture.sqlite");
   await tid("create-connection-schemas").fill("main");
   await step(["E1"], "E01-db-preview", "旧库创建路径的数据库连接预览", async () => {
@@ -483,8 +491,8 @@ async function db() {
 }
 
 async function dbcheck() {
-  const health = tid("connection-health-apiui_db");
-  await navigate(["E1"], "E01-db-refreshed", connection, tid("connection-card-apiui_db"));
+  const health = tid("connection-health-" + dbName);
+  await navigate(["E1"], "E01-db-refreshed", connection, tid("connection-card-" + dbName));
   await step(["E1"], "E01-db-health", "复查已有连接的实际探测结果，无需重复创建", async () => {
     await visible(health.filter({ hasText: /通|偏慢|需关注/ }));
     await health.scrollIntoViewIfNeeded();
@@ -493,6 +501,112 @@ async function dbcheck() {
   const runtime = await replay("GET", "/api/admin/mcp-runtime/status");
   report.execution = runtime.execution?.status;
   check(report.execution === "ok" && !await tid("execution-runtime-notice").isVisible(), "execution-not-ready");
+}
+
+async function recover() {
+  action = "dedicated-role";
+  const current = await context.request.get(base + roleApi);
+  if (current.status() === 404) {
+    await replay("POST", "/api/admin/roles", { roleId: "apiuitest", dryRun: false,
+      role: { description: "UAT apiuitest", permission_model_version: 2, allow: { tools: ["wiki_search"] } } });
+  } else check(current.ok(), "role-read");
+  await navigate(["E10"], "E10-split-role", grants, daily());
+  if (await daily().getByRole("group", { name: "固定操作授权" }).count() === 0) {
+    await button("添加固定操作授权", daily()).click();
+    await label("华东", daily()).check();
+    await label("业务日 · day", daily()).check();
+    await label("净销售额 · net_amount", daily()).check();
+  }
+  const limit = daily().getByRole("spinbutton");
+  const days = (await limit.inputValue()) === "3" ? 2 : 3;
+  await limit.fill(String(days));
+  await step(["E18"], "E18-split-preview", "拆分实例预览授权", async () => {
+    await button("保存权限配置").click();
+    await visible(tid("role-review-confirm"));
+  });
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  let operationId;
+  const receipt = tid("api-grant-receipt");
+  const pending = tid("access-write-recovery-panel");
+  await page.route("**/api/admin/access-write-status/*", async (route) => {
+    await gate;
+    await route.continue();
+  }, { times: 1 });
+  await page.route("**" + roleApi, async (route) => {
+    const req = route.request();
+    if (req.method() !== "PATCH") return route.continue();
+    operationId = req.postDataJSON().operationId;
+    if (!operationId) return route.continue();
+    const start = performance.now();
+    const result = await route.fetch({ maxRetries: 0, maxRedirects: 0 });
+    const payload = await result.json();
+    report.write = { operationId, api_ms: ms(start), status: result.status(), outcome: payload.data?.status,
+      runtimeAck: payload.data?.runtimeAck, policyRev: payload.data?.policyRev, responseDropped: true };
+    await route.abort("connectionclosed");
+  });
+  try {
+    await step(["E16"], "E16-write-unknown", "真实写入后断开响应，保留操作号，禁止提前显示成功", async () => {
+      await tid("role-review-confirm").click();
+      await visible(pending, { timeout: 25000 });
+      check(operationId && report.write?.outcome === "committed", "no-committed-write");
+      check((await pending.innerText()).includes(operationId) && !await receipt.isVisible(), "premature-success");
+      await pending.scrollIntoViewIfNeeded();
+    });
+  } finally { release(); }
+  await step(["E16", "E15"], "E16-write-recovered", "按同一操作号核对后恢复，核对生效范围", async () => {
+    await visible(receipt, { timeout: 18000 });
+    check((await receipt.innerText()).includes("华东"), "recovery-scope");
+    await receipt.scrollIntoViewIfNeeded();
+  });
+  const status = await replay("GET", "/api/admin/access-write-status/" + operationId);
+  check(status.operationId === operationId && status.outcome === "committed" && status.runtimeAck !== false, "recovery-readback");
+  const read = await replay("GET", roleApi);
+  const readback = read.role.allow.api_sources;
+  check(readback.length === 1 && readback[0].parameter_domains.from_date.max_days === days, "recovery-grant");
+  check(report.api.filter((entry) => entry.path === roleApi && entry.method === "PATCH" && entry.action === "E16-write-unknown").length === 1,
+    "duplicate-patch");
+}
+
+async function pending() {
+  await navigate(["E10"], "E10-before-narrowing", grants, daily());
+  const limit = daily().getByRole("spinbutton");
+  check(await limit.inputValue() === "3", "expected-three-days");
+  await limit.fill("2");
+  await step(["E18"], "E18-narrowing", "单独预览参数收窄", async () => {
+    await button("保存权限配置").click();
+    await visible(tid("role-review-confirm"));
+  });
+  const saved = tid("api-grant-receipt");
+  const waiting = tid("access-write-recovery-panel");
+  await step(["E16"], "E16-saved-not-active", "运行确认尚未到达，显示已保存和原操作号", async () => {
+    const [result] = await Promise.all([
+      page.waitForResponse((res) => res.url().endsWith(roleApi) && res.request().method() === "PATCH", { timeout: 25000 }),
+      tid("role-review-confirm").click(),
+    ]);
+    const payload = await result.json();
+    const { operationId, status, persisted, runtimeAck, policyRev } = payload.data ?? {};
+    report.write = { operationId, status, persisted, runtimeAck, policyRev, httpStatus: result.status() };
+    check(payload.ok && operationId && status === "committed" && persisted && runtimeAck === false, "not-pending");
+    await visible(waiting);
+    const content = await waiting.innerText();
+    check(content.includes("配置已保存") && content.includes(operationId) && !await saved.isVisible(), "false-success");
+    await waiting.scrollIntoViewIfNeeded();
+  });
+  await step(["E16", "E15"], "E16-runtime-confirmed", "真实运行恢复，同版本确认后显示授权范围", async () => {
+    await visible(saved, { timeout: 18000 });
+    await saved.scrollIntoViewIfNeeded();
+    check((await saved.innerText()).includes("华东"), "receipt-scope");
+  });
+  const { operationId, policyRev } = report.write;
+  const status = await replay("GET", "/api/admin/access-write-status/" + operationId);
+  check(status.operationId === operationId && status.outcome === "committed" && status.runtimeAck === true &&
+    status.policyRev === policyRev && status.persisted, "wrong-runtime-revision");
+  const read = await replay("GET", roleApi);
+  check(read.role.allow.api_sources?.[0]?.parameter_domains?.from_date?.max_days === 2, "scope-not-narrowed");
+  check(report.api.filter((entry) => entry.path === roleApi && entry.method === "PATCH" &&
+    entry.action === "E16-saved-not-active").length === 1, "duplicate-save");
+  report.runtime = { operationId, outcome: status.outcome, policyRev, runtimeAck: true, max_days: 2 };
 }
 
 async function trade() {
@@ -529,7 +643,7 @@ async function ops() {
 
 try {
   await login();
-  const phases = { empty, publish, grant, trade, inspect, desktop, db, dbcheck, ops };
+  const phases = { empty, publish, grant, trade, inspect, desktop, db, dbcheck, ops, recover, pending };
   check(Object.hasOwn(phases, phase), "unknown-phase");
   await phases[phase]();
   check(!report.faults.length, "page-error");

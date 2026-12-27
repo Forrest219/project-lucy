@@ -270,3 +270,37 @@ describe("REQ-0207 proof and change control", () => {
     expect(screen.getByTestId("role-permission-review-drawer")).toHaveTextContent("配置已更新");
   });
 });
+
+describe("REQ-0207 runtime confirmation", () => {
+  it("waits for the same operation and policy revision before showing the callable scope", async () => {
+    const operationId = "3d6fd885-0b9e-4e1b-888f-28c27e7aa1c0";
+    const next = { ...grant, scopes: ["华东", "华西"] };
+    let saved = false;
+    let reads = 0;
+    const requests = openPage(toolPath, (url, body) => {
+      if (url === "/api/admin/roles/east" && body?.dryRun === false) {
+        saved = true;
+        return ok({ status: "committed", persisted: true, runtimeAck: false, policyRev: 7, operationId });
+      }
+      if (url === "/api/admin/roles/east" && saved && !body) {
+        return ok({ ...role, version: "v2", role: { ...role.role, allow: { api_sources: [next] } } });
+      }
+      if (url === "/api/admin/access-write-status/" + operationId) {
+        reads++;
+        return ok({ outcome: "committed", persisted: true, runtimeAck: true, policyRev: reads === 1 ? 6 : 7, operationId });
+      }
+    });
+    const panel = await grantEditor();
+    fireEvent.click(await within(panel).findByRole("checkbox", { name: "华西" }));
+    await click("保存权限配置");
+    fireEvent.click(await screen.findByTestId("role-review-confirm"));
+    const pending = await screen.findByTestId("access-write-recovery-panel");
+    expect(pending).toHaveTextContent(operationId);
+    expect(pending).toHaveTextContent("配置已保存");
+    expect(screen.queryByTestId("api-grant-receipt")).toBeNull();
+    await waitFor(() => expect(reads).toBe(1), { timeout: 1800 });
+    expect(screen.queryByTestId("api-grant-receipt")).toBeNull();
+    expect(await screen.findByTestId("api-grant-receipt", {}, { timeout: 2000 })).toHaveTextContent("华东、华西");
+    expect(requests.filter((r) => r.body?.dryRun === false)).toHaveLength(1);
+  }, 8000);
+});
