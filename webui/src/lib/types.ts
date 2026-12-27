@@ -1490,6 +1490,9 @@ export type RuntimeAcks = Omit<AccessWriteAck, "policyRuntimeAck"> & {
 };
 
 export type McpRuntimeStatus = {
+  summaryOnly?: boolean;
+  correlationId?: string;
+  scopedActions?: { canary:string[]; reload:string[] };
   endpoint: {
     publicUrl?: string;
     upstreamHost: string;

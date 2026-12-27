@@ -1,3 +1,4 @@
+import { recipients, taskCheck, type DutyMigrationTask } from "../../../shared/duty-migration";
 import { metricActionNames, metricActions, metricActionTuple } from "../../../shared/metric-actions";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -13,11 +14,13 @@ type Grant = { grant_id: string; revision: number; subject_account_uid: string; 
 type Delegation = { delegation_id: string; revision: number; delegate_agent_id: string; capabilities: Tuple[];
   scope: Scope; status: string; expires_at: string; subject_account_uid?: string };
 type Policy = {
+  migration_tasks: DutyMigrationTask[];
+  agents: { id: string; enabled: boolean; roles:string[]; direct_tools:string[]; direct_connections:string[] }[];
   unavailable_routes: string[];
   unavailable_digest: string;
   activation?: { phase: string; operation_id: string; target_generation: number; digest: string };
   mode: "legacy" | "enforced"; generation: number;
-  accounts: { id: string; account_uid: string; enabled: boolean }[];
+  accounts: { id: string; account_uid: string; enabled: boolean; role:string }[];
   duty_grants: Grant[]; mcp_delegations: Delegation[];
 };
 type Draft = { path: string; body: Record<string, unknown>; summary: string[]; key: string };
@@ -42,7 +45,15 @@ const choices = [
   ["受托核对 · 授权角色", "gov_role_read", "read", "metadata", "role"],
   ["受托核对 · 行策略", "gov_row_policy_read", "read", "metadata", "role"],
   ["受托核对 · 助手身份", "gov_agent_read", "read", "metadata", "agent"],
-  ["受托核对 · 凭证状态", "gov_token_read", "read", "metadata", "agent"]
+  ["受托核对 · 凭证状态", "gov_token_read", "read", "metadata", "agent"],
+  ["系统运维 · 主动检查连接", "system.runtime", "canary", "change", "runtime"],
+  ["系统运维 · 重载执行层（仅所有者）", "system.runtime", "reload", "change", "runtime"],
+  ["系统运维 · 查看界面使用统计", "webui.admin.ui-usage.overview", "get", "full", "instance"],
+  ["系统运维 · 查看目录导航统计", "webui.admin.ui-usage.catalog-navigation", "get", "full", "instance"],
+  ["知识治理 · 查看版本", "wiki.content", "versions", "history", "wiki"],
+  ["数据治理 · 查看实例连接清单", "webui.connections", "get", "full", "instance"],
+  ["数据治理 · 查看连接表清单", "webui.connections.:connId.tables", "get", "full", "connection"],
+  ["数据治理 · 查看表语义", "webui.sources.:conn.:schema.:table", "get", "full", "connection"]
 ] as const;
 function describe(t: Tuple) {
   return choices.find(([, c, a, v]) => c === t.capability_id && a === t.action && v === t.view)?.[0]
@@ -87,8 +98,8 @@ function Editor({ actor, policy, reload }: { actor: string; policy: Policy; relo
   const [agent, setAgent] = useState("");
   const [expiry, setExpiry] = useState("");
   const [relationship, setRelationship] = useState("");
-  const [acknowledged, acknowledge] = useState("");
-  const firstActivation = policy.mode === "legacy" && policy.unavailable_routes.length > 0;
+  const [reviewed,setReviewed] = useState<string[]>([]);
+  const firstActivation = policy.mode === "legacy";
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [retry, setRetry] = useState<(Draft & Preview) | null>(null);
@@ -106,7 +117,9 @@ function Editor({ actor, policy, reload }: { actor: string; policy: Policy; relo
   const roles = list(roleText);
   const agents = list(agentText);
   const mcp = kind === "role" || kind === "agent";
-  const scope: Scope = kind === "instance" ? { instance_read: true } : {
+  const scope: Scope = kind === "instance" ? { instance_read: true }
+    : kind === "runtime" ? { object_keys:["mcp-runtime"], connection_ids:target }
+    : kind === "connection" ? { connection_ids:target } : {
     object_keys: target,
     ...(kind === "source" ? { connection_ids: list(connection) } : {}),
     ...(mcp ? {
@@ -115,11 +128,15 @@ function Editor({ actor, policy, reload }: { actor: string; policy: Policy; relo
     } : {})
   };
   const capabilities = [{ capability_id, action, view }];
-  const scopeReady = kind === "instance" || (target.length > 0 && (kind !== "source" || list(connection).length > 0)
+  const scopeReady = kind === "instance" || (target.length > 0 && (kind !== "source" || (list(connection).length === 1 && target.every(key=>{
+      const parts = key.split("|");
+      return parts.length === 4 && parts.every(Boolean) && parts[0] === connection.trim();
+    })))
     && (kind !== "agent" || roles.length > 0));
   const edit = (next: Grant[]) => {
     setDraft({ generation: draft?.generation ?? policy.generation, grants: next });
     setStopped([]);
+    setReviewed([]);
     setMessage("草稿尚未保存。请核对所有账户的接手范围。");
   };
   const commit = async (plan: Draft & Preview) => {
@@ -132,7 +149,7 @@ function Editor({ actor, policy, reload }: { actor: string; policy: Policy; relo
       setMessage((result.runtimeAck === true || result.phase === "active" ? "已生效" :
         result.phase === "aborted" ? "已中止" : result.phase === "superseded" ? "已有后续变更" : "已保存，等待生效") +
         " · 操作号 " + result.operation_id + "。请用实际执行账户核对原任务。");
-      if (plan.path === "duty-policy") { setDraft(null); setStopped([]); }
+      if (plan.path === "duty-policy") { setDraft(null); setStopped([]); setReviewed([]); }
       await reload();
     } catch (e) {
       setRetry(plan);
@@ -157,15 +174,26 @@ function Editor({ actor, policy, reload }: { actor: string; policy: Policy; relo
     finally { setPending(false); }
   };
   const describeGrant = (g: Grant) => [account(g.subject_account_uid), g.capabilities.map(describe).join("、"), describeScope(g.scope)].join(" · ");
+  const tasks = policy.migration_tasks.filter(t => !t.prior_grant_id || !grants.some(g=>g.grant_id === t.prior_grant_id));
+  const taskRows = tasks.map(t => {
+    const prior = policy.duty_grants.find(g=>g.grant_id === t.prior_grant_id);
+    const retained = recipients(t,grants);
+    const title = prior ? "原职责 · "+describeGrant(prior) : t.title;
+    const decision = retained.length ? "保留以下接手范围，其余停止" : "停止此项工作";
+    return { ...t,title,decision,retained };
+  });
+  const confirmed = tasks.every(t=>reviewed.includes(t.task_id)) && uncovered.every(a=>stopped.includes(a.account_uid));
   const save = () => review("duty-policy", {
     expected_generation: draft?.generation ?? policy.generation,
-    ...(firstActivation ? { acknowledged_unavailable_digest: acknowledged } : {}),
+    ...(firstActivation ? { acknowledged_unavailable_digest: policy.unavailable_digest } : {}),
+    task_checks:tasks.map(t=>taskCheck(t,grants)),
     mode: "enforced", duty_grants: grants, stopped_account_uids: stopped
   }, [
     policy.mode === "legacy" ? "启用后无法直接关闭。所有账户将停止清单内的操作，未明确授予的普通任务也将不可用。" : "更新当前职责范围",
     ...grants.map(g => (policy.duty_grants.some(old => old.grant_id === g.grant_id) ? "保留 " : "新增 ") + describeGrant(g)),
     ...policy.duty_grants.filter(g => !grants.some(next => next.grant_id === g.grant_id)).map(g => "移除 " + describeGrant(g)),
-    ...stopped.map(key => "停止原工作 " + account(key))
+    ...stopped.map(key => "停止原工作 " + account(key)),
+    ...taskRows.map(t=>t.title+" · "+t.decision+(t.retained.length ? " · "+t.retained.map(describeGrant).join("、") : ""))
   ]);
   const activation = policy.activation;
   const awaiting = activation?.phase === "pending_runtime";
@@ -186,14 +214,16 @@ function Editor({ actor, policy, reload }: { actor: string; policy: Policy; relo
   };
   const enabled = policy.accounts.filter(a => a.enabled);
   return <>
-    <p>{policy.mode === "legacy" ? "尚未启用职责隔离。分配后请预检，再决定是否启用。" : "职责隔离已启用"} · 当前版本 {policy.generation}</p>
+    <p>{awaiting ? "目标版本尚未生效。受影响的工作暂时冻结。" : firstActivation ? "尚未启用职责隔离。分配后请预检，再决定是否启用。" : "职责隔离已启用"} · 当前版本 {policy.generation}</p>
     {firstActivation && <div className="grid gap-2">
       <p>启用后无法直接关闭。所有登录账户（含所有者）都将无法上传或恢复知识文档、新建连接、发布语义资产等。仍需这些操作时，请保留现状。</p>
       <details><summary>查看将停用的全部操作（{policy.unavailable_routes.length}）</summary>
         <ul className="max-h-48 overflow-auto" translate="no">{policy.unavailable_routes.map(route => <li key={route}>{route}</li>)}</ul>
       </details>
-      <label><input type="checkbox" checked={acknowledged === policy.unavailable_digest}
-        onChange={e => acknowledge(e.target.checked ? policy.unavailable_digest : "")} /> 已核对停用清单，确认所有账户均可停止这些操作</label>
+      <details><summary>核对现有助手及问数职责（{policy.agents.length}）</summary>
+        <p>本次保留原有助手授权。请到角色权限页核对实际范围，站点停工不会吊销凭证。</p>
+        {policy.agents.map(a=><p key={a.id} translate="no">{a.id} · {a.enabled ? "启用" : "已停用"} · 角色 {a.roles.join("、") || "无"} · 直接工具 {a.direct_tools.join("、") || "无"} · 直接连接 {a.direct_connections.join("、") || "无"}</p>)}
+      </details>
     </div>}
     {awaiting && <div role="status">
       已保存，等待生效。操作号 <span translate="no">{activation.operation_id}</span>
@@ -210,19 +240,22 @@ function Editor({ actor, policy, reload }: { actor: string; policy: Policy; relo
           setChoice(Number(e.target.value)); setScope(""); setConnection(""); setRoles(""); setAgents(""); setTemplates("");
         }}>{choices.map(([text], i) => <option key={text} value={i}>{text}</option>)}</select></label>
       </div>
+      {kind === "runtime" && <p>填写连接标识，另授同一账户查看运行状态即可在调试台操作。重载会影响整个执行层，仅可交给所有者。</p>}
       {kind !== "instance" && <label>目标范围（逗号分隔）
         <input className="pl-input" value={scopeText} onChange={e => setScope(e.target.value)}
-          placeholder={kind === "wiki" ? "wiki/finance/" : kind === "metric" ? "sales/ 或 sales/revenue" : kind === "source" ? "sales.orders" : kind === "agent" ? "目标助手标识" : "目标授权角色标识"} />
+          placeholder={kind === "runtime" || kind === "connection" ? "连接标识" : kind === "wiki" ? "wiki/finance/" : kind === "metric" ? "sales/ 或 sales/revenue" : kind === "source" ? "sqlite-demo|main|orders|orders" : kind === "agent" ? "目标助手标识" : "目标授权角色标识"} />
       </label>}
+      {kind === "source" && <p>从实际来源选择规范来源键，按 <span className="notranslate" translate="no">连接|Schema|来源名称|物理表</span> 填写。每次只选一个连接，键的第一项须与下方连接一致。同一条授权同时限定连接和来源，列出与查看需分别授予。</p>}
       {kind === "source" && <label>来源连接<input className="pl-input" value={connection} onChange={e => setConnection(e.target.value)} /></label>}
       {mcp && <div className="grid gap-2">
         {kind === "agent" ? <label>允许核对的完整授权角色集合<input className="pl-input" value={roleText} onChange={e => setRoles(e.target.value)} /></label>
           : <label>允许查看影响的助手标识<input className="pl-input" value={agentText} onChange={e => setAgents(e.target.value)} /></label>}
         {capability_id === "gov_row_policy_read" && <label>可查看的行策略模板<input className="pl-input" value={templates} onChange={e => setTemplates(e.target.value)} /></label>}
       </div>}
-      <div><Button disabled={!current || !scopeReady} onClick={() => edit([...grants, {
+      <div><Button disabled={!current || !scopeReady || (action === "reload" && current.role !== "owner")} onClick={() => edit([...grants, {
         grant_id: crypto.randomUUID(), revision: 1, subject_account_uid: uid, scope, capabilities
       }])}>加入职责草稿</Button></div>
+      {firstActivation && !draft && grants.length===0 && <div><Button onClick={()=>edit([])}>准备空职责方案</Button> 仅保留原所有者治理入口，普通工作须逐项确认停止。</div>}
       {grants.length > 0 && <label>筛选账户 <input className="pl-input" value={filter} onChange={e => setFilter(e.target.value)} /></label>}
       {grants.length === 0 ? <p>尚无明确职责，请选择账户与任务。</p> : !visible.length
         ? <p>没有匹配的账户。<Button variant="ghost" onClick={() => setFilter("")}>清空筛选</Button></p>
@@ -234,9 +267,23 @@ function Editor({ actor, policy, reload }: { actor: string; policy: Policy; relo
         <input type="checkbox" checked={stopped.includes(a.account_uid)} onChange={e => setStopped(e.target.checked ? [...stopped, a.account_uid] : stopped.filter(x => x !== a.account_uid))} />
         确认停止 <span translate="no">{a.id}</span> 未获授的原工作，保留所有者治理入口
       </label>)}
+      {draft && taskRows.length>0 && <section className="grid gap-2" aria-label="逐项交接">
+        <h3 className="font-medium">核对接手人和停工范围 · {taskRows.filter(t=>reviewed.includes(t.task_id)).length}/{taskRows.length}</h3>
+        <p>只保留下列已分配的动作和对象。仍需其他工作时请先补授，无法补授请放弃草稿。修改草稿后需重新核对。</p>
+        {taskRows.map(t=><div key={t.task_id} className="border-t border-line pt-2">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={reviewed.includes(t.task_id)}
+              onChange={e=>setReviewed(e.target.checked ? [...reviewed,t.task_id] : reviewed.filter(id=>id!==t.task_id))} />
+            <span className="break-all" translate="no">{t.title} · {t.decision}</span>
+          </label>
+          {t.retained.map(g=><p key={g.grant_id} translate="no" className="ml-5 break-all">{describeGrant(g)}</p>)}
+          {!!t.routes.length && <details className="ml-5"><summary>涉及的接口（{t.routes.length}）</summary>
+            <ul translate="no">{t.routes.map(r=><li key={r}>{r}</li>)}</ul></details>}
+        </div>)}
+      </section>}
       <div className="flex gap-2">
-        <Button variant="primary" disabled={!draft || (firstActivation && acknowledged !== policy.unavailable_digest)} onClick={() => void save()}>预检职责变更</Button>
-        <Button disabled={!draft} onClick={() => { setDraft(null); setStopped([]); setMessage(""); void reload(); }}>放弃草稿</Button>
+        <Button variant="primary" disabled={!draft || !confirmed} onClick={() => void save()}>预检职责变更</Button>
+        <Button disabled={!draft} onClick={() => { setDraft(null); setStopped([]); setReviewed([]); setMessage(""); void reload(); }}>放弃草稿</Button>
       </div>
       <details>
         <summary className="cursor-pointer font-medium">委托助手 · 仅核对获授对象</summary>

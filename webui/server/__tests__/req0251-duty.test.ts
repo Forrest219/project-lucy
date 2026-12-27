@@ -5,10 +5,11 @@ import { parse, stringify } from "yaml";
 import { createAuthFixture, type AuthFixture } from "./webui-auth-fixture.js";
 import { createEmptyAuditDbStub } from "./helpers/audit-db-stub.js";
 import { recordConfigChange } from "../admin/audit.js";
-import { loadAdminsConfig } from "../auth/admins-store.js";
+import { loadAdminsConfig, withAdminsWrite } from "../auth/admins-store.js";
 import {
   dutyState, matchesDuty, resolveDelegations, sealPolicy, storeDutyState, withdrawAccountDuty, type DutyGrant
 } from "../auth/duty-policy.js";
+import { taskCheck } from "../../shared/duty-migration.js";
 import { registerDutyRoutes } from "../auth/duty-routes.js";
 import { registerDutyHooks, visibleWiki } from "../auth/duty-endpoints.js";
 import type { SessionClaims } from "../auth/session.js";
@@ -59,16 +60,19 @@ describe("REQ-0251 standalone policy authority", () => {
   let fixture: AuthFixture;
   let app: FastifyInstance;
   let actor: string;
+  let afterIdentity: (() => void) | undefined;
   let beforeOutput: (() => Promise<void>) | undefined;
   beforeEach(async () => {
     fixture = await createAuthFixture({ secret: "env" });
     await fixture.writeAdmins(roster);
     actor = "owner";
     beforeOutput = undefined;
+    afterIdentity = undefined;
     app = Fastify();
     app.addHook("onRequest", async req => {
       const admin = (await loadAdminsConfig({ fresh: true })).admins.find(a => a.id === actor)!;
       req.lucyAdmin = { admin, session: { uid: admin.account_uid } as SessionClaims, stateUnavailable: false, authMode: "required" };
+      afterIdentity?.();
     });
     registerDutyHooks(app);
     registerDutyRoutes(app);
@@ -84,7 +88,14 @@ describe("REQ-0251 standalone policy authority", () => {
   const get = (url: string) => app.inject({ method:"GET", url });
   const post = (url: string, payload: object) => app.inject({ method:"POST", url, payload });
   async function preview(body: object = candidate, url = base) {
-    if (url === base) body = { ...body, acknowledged_unavailable_digest: (await get(base)).json().data?.unavailable_digest };
+    if (url === base) {
+      const policy = (await get(base)).json().data;
+      const grants = (body as typeof candidate).duty_grants;
+      body = { ...body, acknowledged_unavailable_digest: policy.mode === "legacy" ? policy.unavailable_digest : undefined,
+        task_checks:policy.migration_tasks.filter((t:{prior_grant_id?:string})=>
+          !t.prior_grant_id || !grants.some(g=>g.grant_id===t.prior_grant_id))
+          .map((t:Parameters<typeof taskCheck>[0])=>taskCheck(t,grants)) };
+    }
     const result = await post(url + "/preview", body);
     expect(result.statusCode, result.body).toBe(200);
     const { plan_id, confirm_digest } = result.json().data;
@@ -98,6 +109,65 @@ describe("REQ-0251 standalone policy authority", () => {
       expect(denied.json().error.code).toBe("DUTY_CUTOVER_IMPACT");
     }
     expect((await get(base)).json().data.mode).toBe("legacy");
+  });
+  it("requires each handoff and rechecks the real agent inventory on activation",async ()=>{
+    const policy = (await get(base)).json().data;
+    const checks = policy.migration_tasks.map((task:Parameters<typeof taskCheck>[0])=>taskCheck(task,candidate.duty_grants));
+    const retained = checks.find((item:ReturnType<typeof taskCheck>)=>item.grant_ids.includes("ops"));
+    expect(retained).toBeDefined();
+    const body = { ...candidate,acknowledged_unavailable_digest:policy.unavailable_digest };
+    for (const task_checks of [[],checks.slice(1),[...checks,retained],checks.map((c:unknown)=>c===retained?{...retained,grant_ids:[]}:c)]) {
+      const result = await post(base+"/preview",{...body,task_checks});
+      expect(result.json().error.code).toBe("DUTY_TASK_UNCOVERED");
+    }
+    const prepared = await preview();
+    await writeFile(fixture.root+"/webui/config/access.yaml",stringify({users:[{id:"new",role:"sales",tokens:[]}]}));
+    expect((await post(base+"/commit",prepared)).json().error.code).toBe("DUTY_CUTOVER_IMPACT");
+    expect((await get(base)).json().data.mode).toBe("legacy");
+    await activate();
+    const changed = { ...candidate,expected_generation:1, duty_grants:[ops,writer] };
+    expect((await post(base+"/preview",changed)).json().error.code).toBe("DUTY_TASK_UNCOVERED");
+    expect((await post(base+"/commit",await preview(changed))).json().data.phase).toBe("active");
+  });
+  it("keeps independent owner and operator work available during a failed ACK and binds resume after restart",async ()=>{
+    await activate();
+    const prior = (await get(base)).json().data;
+    const body = {...candidate,expected_generation:1,duty_grants:[writer,assistant],stopped_account_uids:["owner-1","ops-1"]};
+    const payload = await preview(body);
+    vi.mocked(recordConfigChange).mockRejectedValueOnce(new Error("intent failure"));
+    expect((await post(base+"/commit",payload)).statusCode).toBe(503);
+    expect((await get(base)).json().data.digest).toBe(prior.digest);
+    vi.mocked(recordConfigChange).mockResolvedValueOnce(1).mockRejectedValueOnce(new Error("simulate lost ACK"));
+    const pending = (await post(base+"/commit",payload)).json().data;
+    actor="ops"; expect((await get(status)).statusCode).toBe(403);
+    actor="writer"; expect((await get("/api/wiki")).statusCode).toBe(200);
+    actor="owner"; expect((await get(base)).json().data.activation.phase).toBe("pending_runtime");
+    const restarted=Fastify();
+    restarted.addHook("onRequest",async req=>{
+      const admin=(await loadAdminsConfig({fresh:true})).admins[0];
+      req.lucyAdmin={admin,session:{uid:admin.account_uid} as SessionClaims,stateUnavailable:false,authMode:"required"};
+    });
+    registerDutyHooks(restarted);
+    registerDutyRoutes(restarted);
+    const {operation_id,target_generation,digest}=pending;
+    const resume=(payload:object)=>restarted.inject({method:"POST",url:base+"/resume",payload});
+    expect((await resume({operation_id,target_generation:1,digest})).statusCode).toBe(409);
+    expect((await resume({operation_id,target_generation,digest})).json().data.phase).toBe("active");
+    await restarted.close();
+    expect((await get(base)).json().data.generation).toBe(2);
+  });
+  it("refuses unassigned runtime prerequisites, invalid connections and operator-only reload",async ()=>{
+    const active = {...ops,grant_id:"canary",scope:{object_keys:["mcp-runtime"],connection_ids:["sqlite-demo"]},
+      capabilities:[{...system,action:"canary",view:"change"}]};
+    const p = (await get(base)).json().data;
+    const test = (duty_grants:DutyGrant[])=>post(base+"/preview",{...candidate,duty_grants,
+      acknowledged_unavailable_digest:p.unavailable_digest,task_checks:p.migration_tasks.map(
+        (t:Parameters<typeof taskCheck>[0])=>taskCheck(t,duty_grants))});
+    expect((await test([active,writer])).json().error.code).toBe("DUTY_RUNTIME_UNREACHABLE");
+    expect((await test([ops,active,writer])).json().error.code).toBe("DUTY_RUNTIME_UNREACHABLE");
+    expect((await test([ops,{...active,capabilities:[{...system,action:"reload",view:"change"}]},writer])).json().error.code).toBe("DUTY_RELOAD_OWNER");
+    await writeFile(fixture.root+"/ktx.yaml",stringify({connections:{"sqlite-demo":{driver:"sqlite"}}}));
+    expect((await test([ops,active,writer])).statusCode).toBe(200);
   });
   async function activate() {
     const payload = await preview();
@@ -180,6 +250,48 @@ describe("REQ-0251 standalone policy authority", () => {
     expect(result.json().data).toMatchObject({ summaryOnly:true, config:{ connectionIds:[], projectRoot:"" } });
     expect(probe).not.toHaveBeenCalled();
     await server.close();
+  });
+  it("denies an expired plan without writing and accepts a new preview", async () => {
+    const body = await preview();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 300_001);
+    try {
+      expect((await post(base + "/commit", body)).json().error.code).toBe("DUTY_PLAN_STALE");
+      expect(recordConfigChange).not.toHaveBeenCalled();
+    } finally {
+      clock.mockRestore();
+    }
+    expect((await get(base)).json().data.mode).toBe("legacy");
+    await activate();
+  });
+  it("checks the Owner again inside the write queue after a competing demotion", async () => {
+    const body = await preview();
+    let signal!: () => void;
+    const identityRead = new Promise<void>(resolve => { signal = resolve; });
+    afterIdentity = signal;
+    const competing = withAdminsWrite(async () => {
+      await identityRead;
+      await fixture.writeAdmins(roster.map(row => {
+        if (row.id === "owner") return { ...row, role: "operator" as const };
+        if (row.id === "ops") return { ...row, role: "owner" as const };
+        return row;
+      }));
+    });
+    const [response] = await Promise.all([post(base + "/commit", body), competing]);
+    expect(response.statusCode).toBe(403);
+    expect(response.json().error.code).toBe("OWNER_REQUIRED");
+    expect(recordConfigChange).not.toHaveBeenCalled();
+    actor = "ops";
+    expect((await get(base)).json().data.mode).toBe("legacy");
+  });
+  it("coalesces concurrent retries to one policy publication and one acknowledgement", async () => {
+    const body = await preview();
+    const replies = await Promise.all([post(base + "/commit", body), post(base + "/commit", body)]);
+    expect(replies.map(r => r.statusCode)).toEqual([200, 200]);
+    const receipts = replies.map(r => r.json().data);
+    expect(receipts.filter(r => r.replayed)).toHaveLength(1);
+    expect(receipts[0].operation_id).toBe(receipts[1].operation_id);
+    expect(recordConfigChange).toHaveBeenCalledTimes(2);
+    expect((await get(base)).json().data.generation).toBe(1);
   });
   it("rechecks before sensitive output after concurrent revocation", async () => {
     await activate();
