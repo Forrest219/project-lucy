@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "command": "seed",
+  "profile": "v043",
+  "seedVersion": "iqc-v043-seed-v1",
+  "fixtureDigest": "3f3754c01420dca11e0a65804be7e7740ed62f905ff51210e34ef1a2fd350db9",
+  "isolatedProject": "lucy-iqc-v043-iso-20261218",
+  "volumeName": "lucy-iqc-v043-iso-20261218_lucy-demo-data",
+  "fixturePrefix": "iqc-v043-",
+  "prepareSha256": "50002085708bdbab5377c8095f981c4bbc329a61ee827858d3b9da822fdb53c7",
+  "caseSetDigest": "6037556545cea3241d4c0a2dc49a152fa3d4454bfa2336506e84caad298e91b3",
+  "oracleSha256": "0b735103cbfc9ff1d13c9972ce82f2728a06bfecee53f4f6ceee84e5df09fe77",
+  "createdAt": "2026-12-18T07:27:09.668Z"
+}

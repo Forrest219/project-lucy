@@ -18,6 +18,7 @@ import {
   computeSuiteHash,
   isSafeDomain,
   isSafeId,
+  normalizeSuiteAliases,
   parseEvalSuite,
   parseEvalResultImport,
   parseLegacyEvalCases,
@@ -70,11 +71,21 @@ type ResultImportResponse = {
   written?: true;
 };
 
-function validationError(reply: FastifyReply, errors: SuiteSchemaError[], message = "Eval YAML validation failed") {
-  return reply.status(422).send({
+function isAliasConflict(errors: SuiteSchemaError[]): boolean {
+  return errors.some((item) => item.code === "CONFLICTING_SCHEMA_ALIAS");
+}
+
+function validationError(
+  reply: FastifyReply,
+  errors: SuiteSchemaError[],
+  message = "Eval YAML validation failed",
+  statusCode = 422,
+  code = "EVAL_SUITE_SCHEMA_INVALID"
+) {
+  return reply.status(statusCode).send({
     ok: false,
     error: {
-      code: "EVAL_SUITE_SCHEMA_INVALID",
+      code,
       message,
       detail: { errors }
     }
@@ -180,7 +191,7 @@ function suiteFromLegacy(text: string, filename?: string): { suite?: EvalSuite; 
 
   const defaultExpectedSource = expectedSourceFromMetadata(parsed.metadata);
   const suite: EvalSuite = {
-    lucy_eval_schema_version: EVAL_SUITE_SCHEMA_VERSION,
+    eval_schema_version: EVAL_SUITE_SCHEMA_VERSION,
     kind: EVAL_SUITE_KIND,
     suite_id: `${domain}_v1`,
     domain,
@@ -216,7 +227,10 @@ export function finalizeSuite(suite: EvalSuite): EvalSuite {
 }
 
 export function suiteToYaml(suite: EvalSuite): string {
-  return stringify(suite, { lineWidth: 0 });
+  // Single-write contract: exports only canonical neutral protocol keys.
+  const canonical = { ...normalizeSuiteAliases(suite as unknown as Record<string, unknown>) };
+  if (canonical.kind !== EVAL_SUITE_KIND) canonical.kind = EVAL_SUITE_KIND;
+  return stringify(canonical, { lineWidth: 0 });
 }
 
 async function readExisting(projectRoot: string, relPath: string): Promise<string> {
@@ -295,8 +309,16 @@ export async function importEvalSuite(
 
   const parsed = parseImportContent(input.content, input.filename);
   if (!parsed.suite || !parsed.format || parsed.errors.length > 0) {
-    const error = new Error("Eval YAML validation failed") as Error & { errors: SuiteSchemaError[] };
+    const error = new Error("Eval YAML validation failed") as Error & {
+      errors: SuiteSchemaError[];
+      statusCode?: number;
+      code?: string;
+    };
     error.errors = parsed.errors;
+    if (isAliasConflict(parsed.errors)) {
+      error.statusCode = 400;
+      error.code = "CONFLICTING_SCHEMA_ALIAS";
+    }
     throw error;
   }
 
@@ -360,7 +382,7 @@ function resultError(result: EvalResultCase): string | null {
 }
 
 function summarizeResult(result: EvalResultImport) {
-  if (result.lucy_eval_result_version === 2) {
+  if (result.eval_result_version === 2) {
     const scoreable = result.results.filter((row) => row.outcome === "answered_ok" || row.outcome === "answered_wrong");
     return {
       totalCases: scoreable.length,
@@ -394,8 +416,16 @@ export async function importEvalResult(
 
   const parsed = parseEvalResultImport(input.content);
   if (!parsed.ok) {
-    const error = new Error("Result JSON validation failed") as Error & { errors: SuiteSchemaError[] };
+    const error = new Error("Result JSON validation failed") as Error & {
+      errors: SuiteSchemaError[];
+      statusCode?: number;
+      code?: string;
+    };
     error.errors = parsed.errors;
+    if (isAliasConflict(parsed.errors)) {
+      error.statusCode = 400;
+      error.code = "CONFLICTING_SCHEMA_ALIAS";
+    }
     throw error;
   }
 
@@ -479,7 +509,7 @@ export async function importEvalResult(
     result.suite_hash,
     JSON.stringify(result.runner),
     hashStatus,
-    result.lucy_eval_result_version,
+    result.eval_result_version,
     result.as_of ?? null,
     summary.notAnsweredCount,
     result.complete === false ? 0 : 1,
@@ -559,8 +589,17 @@ export function registerSuiteImportRoutes(app: FastifyInstance) {
       const result = await importEvalSuite(projectRoot, { filename, content, dryRun });
       return reply.status(dryRun ? 200 : 201).send({ ok: true, data: result });
     } catch (error) {
-      const errors = (error as Error & { errors?: SuiteSchemaError[] }).errors;
+      const errors = (error as Error & { errors?: SuiteSchemaError[]; statusCode?: number; code?: string }).errors;
       if (errors) {
+        if (isAliasConflict(errors)) {
+          return validationError(
+            reply,
+            errors,
+            "Conflicting Eval schema aliases",
+            400,
+            "CONFLICTING_SCHEMA_ALIAS"
+          );
+        }
         return validationError(reply, errors);
       }
       throw error;
@@ -570,11 +609,16 @@ export function registerSuiteImportRoutes(app: FastifyInstance) {
   app.get<{ Params: { domain: string } }>("/api/eval/suites/:domain/download", async (request, reply) => {
     const projectRoot = await resolveProjectRoot();
     const { suite, yaml, runnerCommand } = await downloadEvalSuiteYaml(projectRoot, request.params.domain);
+    const suiteHash = suite.suite_hash ?? computeSuiteHash(suite);
     reply
       .header("Content-Type", "text/yaml; charset=utf-8")
       .header("Content-Disposition", `attachment; filename="${suite.domain}-eval-suite.yaml"`)
+      // REQ-0262 SC-02: canonical X-Eval-* headers dual-written with legacy X-Lucy-*.
+      .header("X-Eval-Suite-Id", suite.suite_id)
       .header("X-Lucy-Suite-Id", suite.suite_id)
-      .header("X-Lucy-Suite-Hash", suite.suite_hash ?? computeSuiteHash(suite))
+      .header("X-Eval-Suite-Hash", suiteHash)
+      .header("X-Lucy-Suite-Hash", suiteHash)
+      .header("X-Eval-Runner-Command", runnerCommand)
       .header("X-Lucy-Runner-Command", runnerCommand);
     return reply.send(yaml);
   });

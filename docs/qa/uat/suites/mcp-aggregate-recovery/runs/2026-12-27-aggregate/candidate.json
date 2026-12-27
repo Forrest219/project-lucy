@@ -1,0 +1,838 @@
+{
+  "meta": {
+    "startedAt": "2026-12-27T03:01:21.326Z",
+    "sha": "d24b83cf1bbd5a6d649bc655e9acd82b126e4a44",
+    "image": "sha256:090d9a93df0e823d6b4ecb0d2ef04ef1d3837552537500e3b7548f463ec0d358",
+    "scope": "Day-0 diagnostic only, no performance claims",
+    "mysql": "mysql:8.4@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+    "role": "demo_readonly",
+    "identity": "uat_compat_demo_readonly",
+    "project": "lucy-s5-mip-du1227",
+    "fixtureDigest": "sha256:1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+    "truth": {
+      "sales": 35850.1895,
+      "n": 27
+    },
+    "attempts": 25
+  },
+  "sourceDigest": "29f0ea4ec2cb55cb6d837321449925d16781820d01bbc5525cf3363638e50edd",
+  "result": [
+    {
+      "id": "sum-bare-same",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:21.448Z",
+      "stop": "2026-12-27T03:01:23.093Z",
+      "http": 200,
+      "failed": true,
+      "traceDigest": "sha256:88f3b87cedf6cb0107f659a7a0f7592fcc3d468a0c4e705292c979f6b9a8a8ab",
+      "responseDigest": "sha256:f948d8f6ce42dd686edb34309cb7069c398e0ba8e5c5cb8285d8ba11b5f8a8d4",
+      "publicMessage": "临时度量的输出名与表达式中的字段同名，出现循环引用。本次问询已执行，但受影响部分未返回数据结果。下一步：请保留原聚合函数，用 source.column 引用可见字段，为结果另取唯一名称，并同步更正引用该名称的排序项。（追踪编号：[trace]）",
+      "publicCarrier": {
+        "isError": true,
+        "contentType": "text",
+        "keys": [
+          "content",
+          "isError",
+          "data"
+        ],
+        "rpcError": false
+      },
+      "rows": 0,
+      "matched": false,
+      "metadata": [],
+      "audit": {
+        "tool": "lucy_query",
+        "outcome": "error",
+        "authorization_status": "allowed",
+        "execution_status": "failed",
+        "delivery_status": "unknown",
+        "error_category": "upstream_failed",
+        "duration_ms": 1623,
+        "sql_sent": "unknown"
+      },
+      "upstream": [
+        {
+          "outcome": "error",
+          "reason": "Circular dependency detected: sales"
+        }
+      ]
+    },
+    {
+      "id": "sum-bare-distinct",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:23.173Z",
+      "stop": "2026-12-27T03:01:23.594Z",
+      "http": 200,
+      "failed": true,
+      "traceDigest": "sha256:7ee6895a3450899ad2b9412f21d27b3b33433802d4de069c4678ddd3e1482860",
+      "responseDigest": "sha256:12ae753a4271c19fd0eb53d24f19da314028a3707d47f0acc29bee777447d1d2",
+      "publicMessage": "临时聚合表达式没有引用数据来源。本次问询已执行，但受影响部分未返回数据结果。下一步：请在表达式内用来源限定列名。统计行数时使用已定义的行数度量，或对非空主键使用 count(source.key)。（追踪编号：[trace]）",
+      "publicCarrier": {
+        "isError": true,
+        "contentType": "text",
+        "keys": [
+          "content",
+          "isError",
+          "data"
+        ],
+        "rpcError": false
+      },
+      "rows": 0,
+      "matched": false,
+      "metadata": [],
+      "audit": {
+        "tool": "lucy_query",
+        "outcome": "error",
+        "authorization_status": "allowed",
+        "execution_status": "failed",
+        "delivery_status": "unknown",
+        "error_category": "upstream_failed",
+        "duration_ms": 401,
+        "sql_sent": "unknown"
+      },
+      "upstream": [
+        {
+          "outcome": "error",
+          "reason": "Measure expr 'sum(sales)' does not reference any source"
+        }
+      ]
+    },
+    {
+      "id": "sum-qualified-same",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:23.672Z",
+      "stop": "2026-12-27T03:01:24.005Z",
+      "http": 200,
+      "failed": false,
+      "traceDigest": null,
+      "responseDigest": "sha256:2eec51769701281788765b23202865d1637cfe7f3038fd7d8ecbc685c1ed6cdc",
+      "publicMessage": null,
+      "publicCarrier": null,
+      "rows": 1,
+      "matched": true,
+      "metadata": [
+        "headers",
+        "rows",
+        "totalRows"
+      ],
+      "audit": null,
+      "upstream": [
+        {
+          "outcome": "ok",
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "id": "sum-qualified-distinct",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:24.065Z",
+      "stop": "2026-12-27T03:01:24.383Z",
+      "http": 200,
+      "failed": false,
+      "traceDigest": null,
+      "responseDigest": "sha256:30cdaec2ce82eefc9ddc421cb76fd9248a48cbd17b467ee31ad2925777e7b8db",
+      "publicMessage": null,
+      "publicCarrier": null,
+      "rows": 1,
+      "matched": true,
+      "metadata": [
+        "headers",
+        "rows",
+        "totalRows"
+      ],
+      "audit": null,
+      "upstream": [
+        {
+          "outcome": "ok",
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "id": "count-wildcard-with-month",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:24.446Z",
+      "stop": "2026-12-27T03:01:24.463Z",
+      "http": 200,
+      "failed": true,
+      "traceDigest": "sha256:747412ee3afcedc112c0cd3b58a24b8115f470caad54c349ec277ef64cf2e250",
+      "responseDigest": "sha256:80579033234ecffb12e2f07f7e44a489c159a5335aa7769e3e9d5d538220a2c1",
+      "publicMessage": "{\"reason\":\"count_without_source\",\"repair\":\"无来源的 count(*) 不可用。请改用带来源前缀的聚合，例如 count(superstore_orders.<列>)（选主键或非空列，count(列) 不计空值）；若 lucy_read_source 的 measures 里已有 row_count，直接用 superstore_orders.row_count。\",\"failureDimension\":\"用法与语义\",\"traceId\":\"[trace]\",\"userMessage\":\"本次问询的请求条件不完整，或无法唯一确定目标。\",\"impact\":\"本次问询受影响的部分未返回数据结果。\",\"userAction\":\"请补全或修正请求条件（过滤条件、时间范围、数据来源）后重新发起问询；若目标仍不唯一，请指明要查询的数据来源。（追踪编号：[trace]）\"}",
+      "publicCarrier": {
+        "isError": true,
+        "contentType": "text",
+        "keys": [
+          "isError",
+          "content",
+          "data"
+        ],
+        "rpcError": false
+      },
+      "rows": 0,
+      "matched": false,
+      "metadata": [],
+      "audit": {
+        "tool": "lucy_query",
+        "outcome": "error",
+        "authorization_status": "unknown",
+        "execution_status": "unknown",
+        "delivery_status": "unknown",
+        "error_category": "validation_failed",
+        "duration_ms": 2,
+        "sql_sent": null
+      },
+      "upstream": []
+    },
+    {
+      "id": "count-wildcard-no-dimension",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:24.520Z",
+      "stop": "2026-12-27T03:01:24.536Z",
+      "http": 200,
+      "failed": true,
+      "traceDigest": "sha256:a443c4350f362239fae8ee32825daa54be8f26e0f9bc88f639c519e8037f468f",
+      "responseDigest": "sha256:d8bc0311c8ef2097d7f26e9bfc83f48ed6eb2ecbde4c6e4c4f8ae9250bf8827d",
+      "publicMessage": "{\"reason\":\"count_without_source\",\"repair\":\"无来源的 count(*) 不可用。请改用带来源前缀的聚合，例如 count(superstore_orders.<列>)（选主键或非空列，count(列) 不计空值）；若 lucy_read_source 的 measures 里已有 row_count，直接用 superstore_orders.row_count。\",\"failureDimension\":\"用法与语义\",\"traceId\":\"[trace]\",\"userMessage\":\"本次问询的请求条件不完整，或无法唯一确定目标。\",\"impact\":\"本次问询受影响的部分未返回数据结果。\",\"userAction\":\"请补全或修正请求条件（过滤条件、时间范围、数据来源）后重新发起问询；若目标仍不唯一，请指明要查询的数据来源。（追踪编号：[trace]）\"}",
+      "publicCarrier": {
+        "isError": true,
+        "contentType": "text",
+        "keys": [
+          "isError",
+          "content",
+          "data"
+        ],
+        "rpcError": false
+      },
+      "rows": 0,
+      "matched": false,
+      "metadata": [],
+      "audit": {
+        "tool": "lucy_query",
+        "outcome": "error",
+        "authorization_status": "unknown",
+        "execution_status": "unknown",
+        "delivery_status": "unknown",
+        "error_category": "validation_failed",
+        "duration_ms": 1,
+        "sql_sent": null
+      },
+      "upstream": []
+    },
+    {
+      "id": "count-explicit-source-with-month",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:24.582Z",
+      "stop": "2026-12-27T03:01:25.003Z",
+      "http": 200,
+      "failed": true,
+      "traceDigest": "sha256:18bbe23a0390cff2a6d73bb2466cd492b16acce360b8e7373ff2fcac712c00f9",
+      "responseDigest": "sha256:e76c17ba6a1ff7def268955ddaf4eaef9b5b0e2e7e528d21f98b109450bdfb21",
+      "publicMessage": "临时聚合表达式没有引用数据来源。本次问询已执行，但受影响部分未返回数据结果。下一步：请在表达式内用来源限定列名。统计行数时使用已定义的行数度量，或对非空主键使用 count(source.key)。（追踪编号：[trace]）",
+      "publicCarrier": {
+        "isError": true,
+        "contentType": "text",
+        "keys": [
+          "content",
+          "isError",
+          "data"
+        ],
+        "rpcError": false
+      },
+      "rows": 0,
+      "matched": false,
+      "metadata": [],
+      "audit": {
+        "tool": "lucy_query",
+        "outcome": "error",
+        "authorization_status": "allowed",
+        "execution_status": "failed",
+        "delivery_status": "unknown",
+        "error_category": "upstream_failed",
+        "duration_ms": 398,
+        "sql_sent": "unknown"
+      },
+      "upstream": [
+        {
+          "outcome": "error",
+          "reason": "Measure expr 'COUNT(*)' does not reference any source"
+        }
+      ]
+    },
+    {
+      "id": "count-explicit-source-no-dimension",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:25.075Z",
+      "stop": "2026-12-27T03:01:25.496Z",
+      "http": 200,
+      "failed": true,
+      "traceDigest": "sha256:97cd3f99fb30f54a1dc7df8be97fd90c955f214d0ea30c05ae242f52fc87e3ec",
+      "responseDigest": "sha256:8fe7aae1c65fa2ff9d38b44abf3981a0e35282638a3f3dc3b8afa34490d6d675",
+      "publicMessage": "临时聚合表达式没有引用数据来源。本次问询已执行，但受影响部分未返回数据结果。下一步：请在表达式内用来源限定列名。统计行数时使用已定义的行数度量，或对非空主键使用 count(source.key)。（追踪编号：[trace]）",
+      "publicCarrier": {
+        "isError": true,
+        "contentType": "text",
+        "keys": [
+          "content",
+          "isError",
+          "data"
+        ],
+        "rpcError": false
+      },
+      "rows": 0,
+      "matched": false,
+      "metadata": [],
+      "audit": {
+        "tool": "lucy_query",
+        "outcome": "error",
+        "authorization_status": "allowed",
+        "execution_status": "failed",
+        "delivery_status": "unknown",
+        "error_category": "upstream_failed",
+        "duration_ms": 404,
+        "sql_sent": "unknown"
+      },
+      "upstream": [
+        {
+          "outcome": "error",
+          "reason": "Measure expr 'COUNT(*)' does not reference any source"
+        }
+      ]
+    },
+    {
+      "id": "count-explicit-source-no-filter",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:25.564Z",
+      "stop": "2026-12-27T03:01:26.000Z",
+      "http": 200,
+      "failed": true,
+      "traceDigest": "sha256:8b4b61714170022b41b07eb7d51ef3aa7d1a9c0280cafca406e61e89b3913a75",
+      "responseDigest": "sha256:329a7da0e0f6f3eee604bf6ef71ed8627535137dd7b32e2a7059c4cfce3b4fd5",
+      "publicMessage": "临时聚合表达式没有引用数据来源。本次问询已执行，但受影响部分未返回数据结果。下一步：请在表达式内用来源限定列名。统计行数时使用已定义的行数度量，或对非空主键使用 count(source.key)。（追踪编号：[trace]）",
+      "publicCarrier": {
+        "isError": true,
+        "contentType": "text",
+        "keys": [
+          "content",
+          "isError",
+          "data"
+        ],
+        "rpcError": false
+      },
+      "rows": 0,
+      "matched": false,
+      "metadata": [],
+      "audit": {
+        "tool": "lucy_query",
+        "outcome": "error",
+        "authorization_status": "allowed",
+        "execution_status": "failed",
+        "delivery_status": "unknown",
+        "error_category": "upstream_failed",
+        "duration_ms": 424,
+        "sql_sent": "unknown"
+      },
+      "upstream": [
+        {
+          "outcome": "error",
+          "reason": "Measure expr 'COUNT(*)' does not reference any source"
+        }
+      ]
+    },
+    {
+      "id": "count-sourced-with-month",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:26.058Z",
+      "stop": "2026-12-27T03:01:26.407Z",
+      "http": 200,
+      "failed": false,
+      "traceDigest": null,
+      "responseDigest": "sha256:c7944925b0e2a6f11f6363bd0301b05dd4912bd23c5d1cfa276914ee584cb81e",
+      "publicMessage": null,
+      "publicCarrier": null,
+      "rows": 1,
+      "matched": true,
+      "metadata": [
+        "headers",
+        "rows",
+        "totalRows"
+      ],
+      "audit": null,
+      "upstream": [
+        {
+          "outcome": "ok",
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "id": "count-sourced-no-dimension",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:26.471Z",
+      "stop": "2026-12-27T03:01:26.733Z",
+      "http": 200,
+      "failed": false,
+      "traceDigest": null,
+      "responseDigest": "sha256:5fc26abe2fa97bf849e1f9aec6d3c1e9169f6e820f76654420cd41d8b6ca89a7",
+      "publicMessage": null,
+      "publicCarrier": null,
+      "rows": 1,
+      "matched": true,
+      "metadata": [
+        "headers",
+        "rows",
+        "totalRows"
+      ],
+      "audit": null,
+      "upstream": [
+        {
+          "outcome": "ok",
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "id": "label-as-column",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:26.797Z",
+      "stop": "2026-12-27T03:01:27.218Z",
+      "http": 200,
+      "failed": true,
+      "traceDigest": "sha256:17f534c01c219f2aa638ccd92d1963484fdbb7ca02f4fe40e49c8465bae93bbc",
+      "responseDigest": "sha256:25a29d6849c99f7ad3007fec85bf3ec906db7f2d38ed295596b7490bbfcd2c63",
+      "publicMessage": "聚合引用的列与来源定义不匹配。本次问询已执行，但受影响部分未返回数据结果。下一步：请核对当前可见来源的字段标识和已定义度量。用 source.column 引用实际字段，勿把显示标签当作列名。（追踪编号：[trace]）",
+      "publicCarrier": {
+        "isError": true,
+        "contentType": "text",
+        "keys": [
+          "content",
+          "isError",
+          "data"
+        ],
+        "rpcError": false
+      },
+      "rows": 0,
+      "matched": false,
+      "metadata": [],
+      "audit": {
+        "tool": "lucy_query",
+        "outcome": "error",
+        "authorization_status": "allowed",
+        "execution_status": "failed",
+        "delivery_status": "unknown",
+        "error_category": "upstream_failed",
+        "duration_ms": 408,
+        "sql_sent": "unknown"
+      },
+      "upstream": [
+        {
+          "outcome": "error",
+          "reason": "Column '销售额' does not exist in source 'superstore_orders'"
+        }
+      ]
+    },
+    {
+      "id": "label-as-output-alias",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:27.277Z",
+      "stop": "2026-12-27T03:01:27.600Z",
+      "http": 200,
+      "failed": false,
+      "traceDigest": null,
+      "responseDigest": "sha256:ba2e40f171c84e7bffca04e33d8b8b6318a7fd0c7aef35204792e34047000e1d",
+      "publicMessage": null,
+      "publicCarrier": null,
+      "rows": 1,
+      "matched": true,
+      "metadata": [
+        "headers",
+        "rows",
+        "totalRows"
+      ],
+      "audit": null,
+      "upstream": [
+        {
+          "outcome": "ok",
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "id": "sort-granularity-alias",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:27.683Z",
+      "stop": "2026-12-27T03:01:27.702Z",
+      "http": 200,
+      "failed": true,
+      "traceDigest": "sha256:1bb045be29eb4d5758a45d109d87883a5e490f0cecde0a23d4542ac7d61f5488",
+      "responseDigest": "sha256:e944d68b39b554bcc137de8e09250fb87baed16934da9d87a70097879d3e8031",
+      "publicMessage": "带时间粒度（month）的维度别名「month」不支持直接用于 order_by，请改用非粒度维度或移除该排序项。 当前排序引用了带时间粒度（granularity）的维度别名，暂不支持直接按该别名排序。本次查询未下发至下游引擎，不影响已授权数据的正常查询。下一步：请改用未带时间粒度的维度字段、度量别名排序，或移除该排序项后重试。（追踪编号：[trace]）",
+      "publicCarrier": {
+        "isError": true,
+        "contentType": "text",
+        "keys": [
+          "isError",
+          "content",
+          "data"
+        ],
+        "rpcError": false
+      },
+      "rows": 0,
+      "matched": false,
+      "metadata": [],
+      "audit": {
+        "tool": "lucy_query",
+        "outcome": "error",
+        "authorization_status": "allowed",
+        "execution_status": "not_executed",
+        "delivery_status": "unknown",
+        "error_category": "validation_failed",
+        "duration_ms": 2,
+        "sql_sent": null
+      },
+      "upstream": []
+    },
+    {
+      "id": "sort-measure-alias",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:27.769Z",
+      "stop": "2026-12-27T03:01:28.102Z",
+      "http": 200,
+      "failed": false,
+      "traceDigest": null,
+      "responseDigest": "sha256:b958f7c6ed8f6085b709a1422e7b9167664c753c5e02d7a5ef757e17e08d6106",
+      "publicMessage": null,
+      "publicCarrier": null,
+      "rows": 1,
+      "matched": true,
+      "metadata": [
+        "headers",
+        "rows",
+        "totalRows"
+      ],
+      "audit": null,
+      "upstream": [
+        {
+          "outcome": "ok",
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "id": "sort-removed",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:28.167Z",
+      "stop": "2026-12-27T03:01:28.475Z",
+      "http": 200,
+      "failed": false,
+      "traceDigest": null,
+      "responseDigest": "sha256:30cdaec2ce82eefc9ddc421cb76fd9248a48cbd17b467ee31ad2925777e7b8db",
+      "publicMessage": null,
+      "publicCarrier": null,
+      "rows": 1,
+      "matched": true,
+      "metadata": [
+        "headers",
+        "rows",
+        "totalRows"
+      ],
+      "audit": null,
+      "upstream": [
+        {
+          "outcome": "ok",
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "id": "declared-metric",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:28.544Z",
+      "stop": "2026-12-27T03:01:28.837Z",
+      "http": 200,
+      "failed": false,
+      "traceDigest": null,
+      "responseDigest": "sha256:ecf6b3ad334f4850ae5670a6cc658b9a992a55176c4754869b82c068d8062137",
+      "publicMessage": null,
+      "publicCarrier": null,
+      "rows": 1,
+      "matched": true,
+      "metadata": [
+        "headers",
+        "rows",
+        "totalRows"
+      ],
+      "audit": null,
+      "upstream": [
+        {
+          "outcome": "ok",
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "id": "avg-bare-same",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:28.898Z",
+      "stop": "2026-12-27T03:01:29.309Z",
+      "http": 200,
+      "failed": true,
+      "traceDigest": "sha256:f83590a1ba0ba4588ba42767e3965e55484df016661fd0712eb704a844879463",
+      "responseDigest": "sha256:e32ebcd04c44c6c8ad433b9d43d69ed93799b8c01ff229414861e966b24cb069",
+      "publicMessage": "临时度量的输出名与表达式中的字段同名，出现循环引用。本次问询已执行，但受影响部分未返回数据结果。下一步：请保留原聚合函数，用 source.column 引用可见字段，为结果另取唯一名称，并同步更正引用该名称的排序项。（追踪编号：[trace]）",
+      "publicCarrier": {
+        "isError": true,
+        "contentType": "text",
+        "keys": [
+          "content",
+          "isError",
+          "data"
+        ],
+        "rpcError": false
+      },
+      "rows": 0,
+      "matched": false,
+      "metadata": [],
+      "audit": {
+        "tool": "lucy_query",
+        "outcome": "error",
+        "authorization_status": "allowed",
+        "execution_status": "failed",
+        "delivery_status": "unknown",
+        "error_category": "upstream_failed",
+        "duration_ms": 398,
+        "sql_sent": "unknown"
+      },
+      "upstream": [
+        {
+          "outcome": "error",
+          "reason": "Circular dependency detected: sales"
+        }
+      ]
+    },
+    {
+      "id": "avg-qualified-distinct",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:29.364Z",
+      "stop": "2026-12-27T03:01:29.677Z",
+      "http": 200,
+      "failed": false,
+      "traceDigest": null,
+      "responseDigest": "sha256:648b6a5b98cf2e7759438b0992e11546fb88d306643ceed4ed7758636e0fd8c7",
+      "publicMessage": null,
+      "publicCarrier": null,
+      "rows": 1,
+      "matched": true,
+      "metadata": [
+        "headers",
+        "rows",
+        "totalRows"
+      ],
+      "audit": null,
+      "upstream": [
+        {
+          "outcome": "ok",
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "id": "min-bare-same",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:29.737Z",
+      "stop": "2026-12-27T03:01:30.140Z",
+      "http": 200,
+      "failed": true,
+      "traceDigest": "sha256:161c18a378164bc2629b4b94535b178b2c29e156048aa8fd6ff86bea3771efae",
+      "responseDigest": "sha256:2f115f0b3f9efa1cf83445f625f7d09fa24bfde60e7b9ebf5ea9e40af5597dfb",
+      "publicMessage": "临时度量的输出名与表达式中的字段同名，出现循环引用。本次问询已执行，但受影响部分未返回数据结果。下一步：请保留原聚合函数，用 source.column 引用可见字段，为结果另取唯一名称，并同步更正引用该名称的排序项。（追踪编号：[trace]）",
+      "publicCarrier": {
+        "isError": true,
+        "contentType": "text",
+        "keys": [
+          "content",
+          "isError",
+          "data"
+        ],
+        "rpcError": false
+      },
+      "rows": 0,
+      "matched": false,
+      "metadata": [],
+      "audit": {
+        "tool": "lucy_query",
+        "outcome": "error",
+        "authorization_status": "allowed",
+        "execution_status": "failed",
+        "delivery_status": "unknown",
+        "error_category": "upstream_failed",
+        "duration_ms": 387,
+        "sql_sent": "unknown"
+      },
+      "upstream": [
+        {
+          "outcome": "error",
+          "reason": "Circular dependency detected: sales"
+        }
+      ]
+    },
+    {
+      "id": "min-qualified-distinct",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:30.207Z",
+      "stop": "2026-12-27T03:01:30.503Z",
+      "http": 200,
+      "failed": false,
+      "traceDigest": null,
+      "responseDigest": "sha256:743ed8180145cf293218aaaf22da1dccf23cd3af2066e1214ae5c79e8d3cc36d",
+      "publicMessage": null,
+      "publicCarrier": null,
+      "rows": 1,
+      "matched": true,
+      "metadata": [
+        "headers",
+        "rows",
+        "totalRows"
+      ],
+      "audit": null,
+      "upstream": [
+        {
+          "outcome": "ok",
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "id": "max-bare-same",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:30.573Z",
+      "stop": "2026-12-27T03:01:31.023Z",
+      "http": 200,
+      "failed": true,
+      "traceDigest": "sha256:a7a2ad1cb311d7d3486200df0999884cf5c04f5e9595477ac7dc2d42db31b91a",
+      "responseDigest": "sha256:48f89941ca8e279dce552c451316f708492f4ea3768a112bf58605cbd3997259",
+      "publicMessage": "临时度量的输出名与表达式中的字段同名，出现循环引用。本次问询已执行，但受影响部分未返回数据结果。下一步：请保留原聚合函数，用 source.column 引用可见字段，为结果另取唯一名称，并同步更正引用该名称的排序项。（追踪编号：[trace]）",
+      "publicCarrier": {
+        "isError": true,
+        "contentType": "text",
+        "keys": [
+          "content",
+          "isError",
+          "data"
+        ],
+        "rpcError": false
+      },
+      "rows": 0,
+      "matched": false,
+      "metadata": [],
+      "audit": {
+        "tool": "lucy_query",
+        "outcome": "error",
+        "authorization_status": "allowed",
+        "execution_status": "failed",
+        "delivery_status": "unknown",
+        "error_category": "upstream_failed",
+        "duration_ms": 437,
+        "sql_sent": "unknown"
+      },
+      "upstream": [
+        {
+          "outcome": "error",
+          "reason": "Circular dependency detected: sales"
+        }
+      ]
+    },
+    {
+      "id": "max-qualified-distinct",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:31.087Z",
+      "stop": "2026-12-27T03:01:31.391Z",
+      "http": 200,
+      "failed": false,
+      "traceDigest": null,
+      "responseDigest": "sha256:6f37727ec425ed76e41057077418a3fa9ed760beae432d720d7cc60bb3bbac65",
+      "publicMessage": null,
+      "publicCarrier": null,
+      "rows": 1,
+      "matched": true,
+      "metadata": [
+        "headers",
+        "rows",
+        "totalRows"
+      ],
+      "audit": null,
+      "upstream": [
+        {
+          "outcome": "ok",
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "id": "count-bare-same",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:31.457Z",
+      "stop": "2026-12-27T03:01:31.863Z",
+      "http": 200,
+      "failed": true,
+      "traceDigest": "sha256:b73a9373c3f26b6ac49de259d0f40ed557b70702254d61a9ee3dfbe9a9063356",
+      "responseDigest": "sha256:f4bf4bd3a5e35a81c0345c8a204fda664ffc2b0f7e3a788133f2b1524325fbd1",
+      "publicMessage": "临时度量的输出名与表达式中的字段同名，出现循环引用。本次问询已执行，但受影响部分未返回数据结果。下一步：请保留原聚合函数，用 source.column 引用可见字段，为结果另取唯一名称，并同步更正引用该名称的排序项。（追踪编号：[trace]）",
+      "publicCarrier": {
+        "isError": true,
+        "contentType": "text",
+        "keys": [
+          "content",
+          "isError",
+          "data"
+        ],
+        "rpcError": false
+      },
+      "rows": 0,
+      "matched": false,
+      "metadata": [],
+      "audit": {
+        "tool": "lucy_query",
+        "outcome": "error",
+        "authorization_status": "allowed",
+        "execution_status": "failed",
+        "delivery_status": "unknown",
+        "error_category": "upstream_failed",
+        "duration_ms": 390,
+        "sql_sent": "unknown"
+      },
+      "upstream": [
+        {
+          "outcome": "error",
+          "reason": "Circular dependency detected: sales"
+        }
+      ]
+    },
+    {
+      "id": "count-qualified-distinct",
+      "tool": "data_query_run",
+      "start": "2026-12-27T03:01:31.927Z",
+      "stop": "2026-12-27T03:01:32.257Z",
+      "http": 200,
+      "failed": false,
+      "traceDigest": null,
+      "responseDigest": "sha256:7877f055b8342f7dd6ad632fe636ec335f26ebb54a1dde7bed459bd791d7ae92",
+      "publicMessage": null,
+      "publicCarrier": null,
+      "rows": 1,
+      "matched": true,
+      "metadata": [
+        "headers",
+        "rows",
+        "totalRows"
+      ],
+      "audit": null,
+      "upstream": [
+        {
+          "outcome": "ok",
+          "reason": ""
+        }
+      ]
+    }
+  ]
+}

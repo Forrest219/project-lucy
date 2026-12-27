@@ -1,0 +1,785 @@
+{
+  "schema_version": 1,
+  "auditKind": "atu-v043-expected-resolved-independent-audit",
+  "runId": "atu-v043-20261218-f55b9b68-r3",
+  "auditedAt": "2026-12-18T11:45:04.316Z",
+  "auditor": "host-side independent audit script (reads frozen files + raw isolated sqlite rows; does not call product list/facets APIs)",
+  "verdict": "AUDIT_PASS",
+  "note": "AUDIT_PASS means expected.json and resolved manifest are structurally valid, hash-consistent, and backed by the stated seed rows; it is NOT a UAT PASS — fixture gaps G1..G10 still block case-level PASS evidence.",
+  "checksTotal": 46,
+  "checksPassed": 46,
+  "checksFailed": [],
+  "checks": [
+    {
+      "id": "expected.official-validator",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "id": "expected.hash == preparedArtifacts.expectedManifest",
+      "ok": true,
+      "detail": {
+        "expected": "6f15727e5d73b041102cccb577eff9066a0482597d6707337a77caf5d4c0e66d",
+        "manifest": "6f15727e5d73b041102cccb577eff9066a0482597d6707337a77caf5d4c0e66d"
+      }
+    },
+    {
+      "id": "expected.hash == fixtures.expectedSha256",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "id": "expected.hash == seed-receipt.expectedSha256",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "id": "expected.snapshot bytes == expected.json bytes",
+      "ok": true,
+      "detail": {
+        "snapshot": "6f15727e5d73b041102cccb577eff9066a0482597d6707337a77caf5d4c0e66d"
+      }
+    },
+    {
+      "id": "expected.seedPlanSha256 == prewritten plan sha",
+      "ok": true,
+      "detail": {
+        "expectedField": "566d0f33ff932de01280eed6616828568425ed1ea1e4e72f6817d2359c095ac3",
+        "actual": "566d0f33ff932de01280eed6616828568425ed1ea1e4e72f6817d2359c095ac3"
+      }
+    },
+    {
+      "id": "expected.runId == resolved.runId",
+      "ok": true,
+      "detail": {
+        "expectedRunId": "atu-v043-20261218-f55b9b68-r3",
+        "resolvedRunId": "atu-v043-20261218-f55b9b68-r3"
+      }
+    },
+    {
+      "id": "expected.slot/specVersion contract",
+      "ok": true,
+      "detail": {
+        "slot": "ATU-v043",
+        "specVersion": "v1.3.2"
+      }
+    },
+    {
+      "id": "expected.candidateImageDigest == frozen candidate digest",
+      "ok": true,
+      "detail": "sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42"
+    },
+    {
+      "id": "expected.dataSnapshotFingerprint == resolved baseline fingerprint",
+      "ok": true,
+      "detail": {
+        "expectedField": "sha256:1e424d3ef0f4931e1eb2edcf614469e0c59ba8b9d79401ce9126bfb6283522f9",
+        "resolved": "sha256:1e424d3ef0f4931e1eb2edcf614469e0c59ba8b9d79401ce9126bfb6283522f9"
+      }
+    },
+    {
+      "id": "expected.caseIds exactly 15 required, ATU-10 absent",
+      "ok": true,
+      "detail": [
+        "ATU-R0",
+        "ATU-01",
+        "ATU-02",
+        "ATU-03",
+        "ATU-04",
+        "ATU-05",
+        "ATU-06",
+        "ATU-07",
+        "ATU-08",
+        "ATU-09",
+        "ATU-11",
+        "ATU-12",
+        "ATU-13",
+        "ATU-D",
+        "ATU-E"
+      ]
+    },
+    {
+      "id": "expected.deferredCases == ['ATU-10']",
+      "ok": true,
+      "detail": [
+        "ATU-10"
+      ]
+    },
+    {
+      "id": "expected 117 scenarios, unique ids",
+      "ok": true,
+      "detail": {
+        "count": 117,
+        "duplicates": []
+      }
+    },
+    {
+      "id": "expected 113 exit-scoped required scenarios + 4 nonExit PERF",
+      "ok": true,
+      "detail": {
+        "requiredScenarioCount": 113,
+        "nonExit": [
+          "PERF-BASE",
+          "PERF-CANDIDATE",
+          "PERF-DEFAULT",
+          "PERF-SHAPE"
+        ],
+        "perfIds": [
+          "PERF-BASE",
+          "PERF-CANDIDATE",
+          "PERF-DEFAULT",
+          "PERF-SHAPE"
+        ]
+      }
+    },
+    {
+      "id": "expected.nonExitScenarioIds matches PERF ids",
+      "ok": true,
+      "detail": [
+        "PERF-BASE",
+        "PERF-CANDIDATE",
+        "PERF-DEFAULT",
+        "PERF-SHAPE"
+      ]
+    },
+    {
+      "id": "expected all 117 scenarios carry 12 required schema keys",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "id": "expected every null field carries nullReasons (139 nulls checked)",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "id": "expected group histogram matches plan (15/6/24/9/6/7/25/9/4/5/7)",
+      "ok": true,
+      "detail": {
+        "SRC": 15,
+        "FU": 6,
+        "SH": 24,
+        "STEP": 9,
+        "GAP": 6,
+        "EXP": 7,
+        "READ": 25,
+        "TOKEN": <redacted>,
+        "PERF": 4,
+        "DEEPLINK": 5,
+        "MISC": 7
+      }
+    },
+    {
+      "id": "expectedFrozenBaseExport matches baseline csv hashes",
+      "ok": true,
+      "detail": {
+        "frozen": {
+          "fixedExportUntil": "2026-12-18T09:37:16Z",
+          "fixedExportSince": "2026-12-18T09:30:00Z",
+          "user": "atu_base_legacy",
+          "turnsSha256": "5fb253619f9534c2c1075eb6d5b412df4981ac1d319ad09ebc940f9d13ff6e4e",
+          "callsSha256": "5d4ae1e985dc5ab965599a3af849caa22538922f66082440d3120dbe4a1a3188"
+        },
+        "baseline": {
+          "turns": {
+            "path": "baseline/csv/turns-base.csv",
+            "sha256": "5fb253619f9534c2c1075eb6d5b412df4981ac1d319ad09ebc940f9d13ff6e4e",
+            "bytes": 1451
+          },
+          "calls": {
+            "path": "baseline/csv/calls-base.csv",
+            "sha256": "5d4ae1e985dc5ab965599a3af849caa22538922f66082440d3120dbe4a1a3188",
+            "bytes": 5171
+          },
+          "user": "atu_base_legacy"
+        }
+      }
+    },
+    {
+      "id": "resolved.official-validator",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "id": "resolved.phase == resolved",
+      "ok": true,
+      "detail": "resolved"
+    },
+    {
+      "id": "resolved.prepareManifestSha256 == actual prepare-manifest.json sha",
+      "ok": true,
+      "detail": {
+        "field": "6e478145aed958d739946104c788fbcbb7b59be6ca7e36cf3b96a9b527a1adba",
+        "actual": "6e478145aed958d739946104c788fbcbb7b59be6ca7e36cf3b96a9b527a1adba"
+      }
+    },
+    {
+      "id": "oracle-report prepare/expected/resolved hashes consistent",
+      "ok": true,
+      "detail": {
+        "p": "6e478145aed958d739946104c788fbcbb7b59be6ca7e36cf3b96a9b527a1adba",
+        "e": "6f15727e5d73b041102cccb577eff9066a0482597d6707337a77caf5d4c0e66d",
+        "r": "14be635e4037f5e7264864405484f8cd6cd1f51b74b55fe39ce5a832107525c7"
+      }
+    },
+    {
+      "id": "seed-receipt prepareManifestSha256 == prepare sha",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "id": "seed-receipt objectBindingsSha256 == actual object-bindings sha",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "id": "seed-receipt seedPlanSha256 == seed-plan.json sha",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "id": "candidate frozen identity",
+      "ok": true,
+      "detail": {
+        "gitSha": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+        "imageDigest": "sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42",
+        "gitDirty": false,
+        "dirtyDiffSha256": null,
+        "lucyVersion": "0.43.0",
+        "ktxVersion": "0.16.0"
+      }
+    },
+    {
+      "id": "environment.serviceContainerIds match live docker inspect & running",
+      "ok": true,
+      "detail": {
+        "lucy": {
+          "id": "bad62fb86ef891a34232f5ecb9da73aced0ec92daceb141485e49fd49a7235e3",
+          "status": "running",
+          "image": "sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42"
+        },
+        "demo-db": {
+          "id": "57fd0809576861408ee3fb465a2e5974aaf06c039cb6d607ae51fb2e4375aea0",
+          "status": "running",
+          "image": "sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5"
+        }
+      }
+    },
+    {
+      "id": "environment compose project/urls/tier",
+      "ok": true,
+      "detail": {
+        "composeProject": "lucy-atu-v043-iso-20261218",
+        "webuiUrl": "http://127.0.0.1:56120",
+        "mcpUrl": "http://127.0.0.1:58120/mcp",
+        "fixtureTier": "scale"
+      }
+    },
+    {
+      "id": "environment.scaleCheckArtifact exists & sha",
+      "ok": true,
+      "detail": {
+        "exists": true,
+        "sha256": "c442d6ef7f8e4d82e2a30ba08c3d6d8789f39a8dc5eee19f7bf5ae9e3597fc73",
+        "bytes": 1177
+      }
+    },
+    {
+      "id": "browser evidence file sha & runAt & sessionRef",
+      "ok": true,
+      "detail": {
+        "fileSha": "a4f1acb309072f67b14f452561208c25af8b9a86c96e1f0176d4a8a29217ea03",
+        "declared": "a4f1acb309072f67b14f452561208c25af8b9a86c96e1f0176d4a8a29217ea03",
+        "evidenceRunAt": "2026-12-18T09:41:29.477Z"
+      }
+    },
+    {
+      "id": "identities 5 roles match verification fingerprints/labels",
+      "ok": true,
+      "detail": {
+        "roles": {
+          "auditReader": {
+            "manifest": "sha256:ed55aaf560f626e77a169f172a504c7ec517f27d608dabcf70e2b9d859c945b4",
+            "verified": "sha256:ed55aaf560f626e77a169f172a504c7ec517f27d608dabcf70e2b9d859c945b4"
+          },
+          "noAuditReader": {
+            "manifest": "sha256:6ae1fa94543139897b6f069ae316184a61caeab2f8a6cf5e8170662cb402585b",
+            "verified": "sha256:6ae1fa94543139897b6f069ae316184a61caeab2f8a6cf5e8170662cb402585b"
+          },
+          "interactiveMcp": {
+            "manifest": "sha256:645e428f067452ad90a7df1d88214271040de3f326a321a3748e0d2a4489490f",
+            "verified": "sha256:645e428f067452ad90a7df1d88214271040de3f326a321a3748e0d2a4489490f"
+          },
+          "integrationMcp": {
+            "manifest": "sha256:0a3e9640bf5bd9e9016fc9991b152aa045e382bbd90e8ad91d951be8aae957d3",
+            "verified": "sha256:0a3e9640bf5bd9e9016fc9991b152aa045e382bbd90e8ad91d951be8aae957d3"
+          },
+          "probeMcp": {
+            "manifest": "sha256:7866ac91fe40e3edf861d049120dfccdec65597956a08222f12724a05265fe3e",
+            "verified": "sha256:7866ac91fe40e3edf861d049120dfccdec65597956a08222f12724a05265fe3e"
+          }
+        }
+      }
+    },
+    {
+      "id": "identities verification behavior evidence complete (login/AUTH_REQUIRED/classes/eval_mark + sqliteRows)",
+      "ok": true,
+      "detail": {
+        "auditReader": {
+          "label": "atu_r3_audit_reader (webui admin role=operator)",
+          "adminId": "atu_r3_audit_reader",
+          "adminRole": "operator",
+          "loginStatus": 200,
+          "auditTurnsStatus": 200,
+          "auditTraceSchemaResponseHasTraceRead": true,
+          "observedSelfInAdminList": true,
+          "permissionFingerprint": "sha256:ed55aaf560f626e77a169f172a504c7ec517f27d608dabcf70e2b9d859c945b4"
+        },
+        "noAuditReader": {
+          "label": "atu_r3_no_audit_reader (MCP-only access.yaml user, no WebUI session)",
+          "accessRole": "demo_readonly",
+          "workloadClass": "interactive",
+          "evalMark": false,
+          "mcpInitStatus": 200,
+          "mcpCallStatus": 200,
+          "auditApiStatus": 401,
+          "auditApiCode": "AUTH_REQUIRED",
+          "permissionFingerprint": "sha256:6ae1fa94543139897b6f069ae316184a61caeab2f8a6cf5e8170662cb402585b"
+        },
+        "probeMcp": {
+          "label": "atu_r3_probe_mcp (access.yaml token eval_mark=true, args connectionId=demo-mysql)",
+          "accessRole": "demo_readonly",
+          "workloadClass": "interactive",
+          "evalMark": true,
+          "mcpInitStatus": 200,
+          "callStatus": 200,
+          "callIsError": false,
+          "observedCallAccessClass": "probe",
+          "permissionFingerprint": "sha256:7866ac91fe40e3edf861d049120dfccdec65597956a08222f12724a05265fe3e"
+        }
+      }
+    },
+    {
+      "id": "baseline hashes/digest/commit consistent with baseline csv-base-hashes.json",
+      "ok": true,
+      "detail": {
+        "fingerprint": "sha256:1e424d3ef0f4931e1eb2edcf614469e0c59ba8b9d79401ce9126bfb6283522f9",
+        "csv": {
+          "turnsSha256": "5fb253619f9534c2c1075eb6d5b412df4981ac1d319ad09ebc940f9d13ff6e4e",
+          "callsSha256": "5d4ae1e985dc5ab965599a3af849caa22538922f66082440d3120dbe4a1a3188",
+          "fixedExportUntil": "2026-12-18T09:37:16Z",
+          "fixedExportSince": "2026-12-18T09:30:00Z",
+          "user": "atu_base_legacy"
+        },
+        "baseCsv": {
+          "turns": "5fb253619f9534c2c1075eb6d5b412df4981ac1d319ad09ebc940f9d13ff6e4e",
+          "calls": "5d4ae1e985dc5ab965599a3af849caa22538922f66082440d3120dbe4a1a3188"
+        }
+      }
+    },
+    {
+      "id": "baseline referenced artifact files exist + sha",
+      "ok": true,
+      "detail": {
+        "files": {
+          "firstPageSamples": {
+            "exists": true,
+            "match": true
+          },
+          "baseBrowserEvidence": {
+            "exists": true,
+            "match": true
+          },
+          "dataSnapshot": {
+            "exists": true,
+            "match": true
+          },
+          "baseLegacyWrites": {
+            "exists": true,
+            "match": true
+          }
+        },
+        "bad": []
+      }
+    },
+    {
+      "id": "contract spec/plan/suite sha match worktree files",
+      "ok": true,
+      "detail": {
+        "spec": {
+          "want": "f8177e79ef5212cebef1ed5a926be0e21a8e7fd01aa762631f982d625ee3aff2",
+          "got": "f8177e79ef5212cebef1ed5a926be0e21a8e7fd01aa762631f982d625ee3aff2"
+        },
+        "plan": {
+          "want": "a754c296f48987a207dfa938ec35861e1ef9cf4e0668e5b237b3750c17b202fa",
+          "got": "a754c296f48987a207dfa938ec35861e1ef9cf4e0668e5b237b3750c17b202fa"
+        },
+        "suite": {
+          "want": "1b134074f4b21c06620371c5bb0e83b79b58f21e172225db37e1a711bf11c420",
+          "got": "1b134074f4b21c06620371c5bb0e83b79b58f21e172225db37e1a711bf11c420"
+        }
+      }
+    },
+    {
+      "id": "contract caseIds/elementIds/excludedCases frozen",
+      "ok": true,
+      "detail": {
+        "caseIds": [
+          "ATU-R0",
+          "ATU-01",
+          "ATU-02",
+          "ATU-03",
+          "ATU-04",
+          "ATU-05",
+          "ATU-06",
+          "ATU-07",
+          "ATU-08",
+          "ATU-09",
+          "ATU-11",
+          "ATU-12",
+          "ATU-13",
+          "ATU-D",
+          "ATU-E"
+        ],
+        "excludedCases": [
+          "ATU-10"
+        ],
+        "traceSchemaVersion": 1
+      }
+    },
+    {
+      "id": "fixtures paths exist & hashes match",
+      "ok": true,
+      "detail": {
+        "seedPlan": "566d0f33ff932de01280eed6616828568425ed1ea1e4e72f6817d2359c095ac3",
+        "expected": "6f15727e5d73b041102cccb577eff9066a0482597d6707337a77caf5d4c0e66d",
+        "objectBindings": "97155070055220eeec2c40482309a258253fe8542fcc1062423c6dfcc73aa878"
+      }
+    },
+    {
+      "id": "preparedArtifacts all exist & sha match (18 artifacts)",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "id": "prepare-check READY & preflight(resolved) READY",
+      "ok": true,
+      "detail": {
+        "prepare": "READY",
+        "preflight": "READY",
+        "probes": {
+          "webuiHealth": {
+            "reachable": true,
+            "status": 200,
+            "elapsedMs": 15.54
+          },
+          "mcpProbe": {
+            "reachable": true,
+            "status": 401,
+            "elapsedMs": 3.84
+          }
+        }
+      }
+    },
+    {
+      "id": "outputSlots caseEvidencePath/oracleDir/preflightDir/runnerOutDir/cleanupDir/auditDir present",
+      "ok": true,
+      "detail": [
+        "caseEvidencePath",
+        "browserEvidenceDir",
+        "scaleCheckArtifact",
+        "runnerOutDir",
+        "oracleDir",
+        "preflightDir",
+        "cleanupDir",
+        "auditDir",
+        "note"
+      ]
+    },
+    {
+      "id": "object-bindings contains 117 scenario bindings (all 113 required + 4 PERF)",
+      "ok": true,
+      "detail": {
+        "count": 117
+      }
+    },
+    {
+      "id": "db row counts match seed (60 turns / 101 access_log / 9 spans / 9 trace_events / 6 maintenance)",
+      "ok": true,
+      "detail": {
+        "turns": 60,
+        "access": 101,
+        "spans": 9,
+        "traceEvents": 9,
+        "maintenance": 6
+      }
+    },
+    {
+      "id": "db per-group seed counts match plan (SRC 10/43, FU 6/0, SH 24/32, STEP 9/9, EXP 7/12, DEEPLINK 4/5)",
+      "ok": true,
+      "detail": {
+        "dbTurnGroups": {
+          "DEEPLINK": 4,
+          "EXP": 7,
+          "FU": 6,
+          "SH": 24,
+          "SRC": 10,
+          "STEP": 9
+        },
+        "dbAccessGroups": {
+          "DEEPLINK": 5,
+          "EXP": 12,
+          "SH": 32,
+          "SRC": 43,
+          "STEP": 9
+        },
+        "groupMismatch": []
+      }
+    },
+    {
+      "id": "expectedCounts numeric fields (turns/calls/queryCalls/steps) equal isolated DB rows (99 comparisons)",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "id": "db identity verification rows still present (8 rows, classes/eval_mark as recorded)",
+      "ok": true,
+      "detail": [
+        {
+          "user_id": "atu_r3_no_audit_reader",
+          "request_id": "atu-r3-verify-no-audit-reader-init",
+          "call_access_class": "interactive",
+          "eval_mark": 0
+        },
+        {
+          "user_id": "atu_r3_no_audit_reader",
+          "request_id": "atu-r3-verify-no-audit-reader",
+          "call_access_class": "interactive",
+          "eval_mark": 0
+        },
+        {
+          "user_id": "atu_r3_interactive_mcp",
+          "request_id": "atu-r3-verify-interactive-mcp-init",
+          "call_access_class": "interactive",
+          "eval_mark": 0
+        },
+        {
+          "user_id": "atu_r3_interactive_mcp",
+          "request_id": "atu-r3-verify-interactive",
+          "call_access_class": "interactive",
+          "eval_mark": 0
+        },
+        {
+          "user_id": "atu_r3_integration_mcp",
+          "request_id": "atu-r3-verify-integration-mcp-init",
+          "call_access_class": "integration",
+          "eval_mark": 0
+        },
+        {
+          "user_id": "atu_r3_integration_mcp",
+          "request_id": "atu-r3-verify-integration",
+          "call_access_class": "integration",
+          "eval_mark": 0
+        },
+        {
+          "user_id": "atu_r3_probe_mcp",
+          "request_id": "atu-r3-verify-probe-mcp-init",
+          "call_access_class": "interactive",
+          "eval_mark": 1
+        },
+        {
+          "user_id": "atu_r3_probe_mcp",
+          "request_id": "atu-r3-verify-probe",
+          "call_access_class": "probe",
+          "eval_mark": 1
+        }
+      ]
+    }
+  ],
+  "dbFacts": {
+    "container": "lucy-atu-v043-iso-20261218-lucy-1",
+    "turnsSeed": 60,
+    "accessLogSeed": 101,
+    "spansSeed": 9,
+    "traceEventsSeed": 9,
+    "maintenanceSeed": 6,
+    "maintenanceReasons": [
+      {
+        "event_type": "projection_write_failed",
+        "reason": "GAP-CURRENT",
+        "c": 1
+      },
+      {
+        "event_type": "eviction_reached",
+        "reason": "GAP-EVICTION",
+        "c": 1
+      },
+      {
+        "event_type": "historical_missed",
+        "reason": "GAP-HISTORICAL",
+        "c": 1
+      },
+      {
+        "event_type": "metadata_backfill",
+        "reason": "GAP-METADATA",
+        "c": 1
+      },
+      {
+        "event_type": "no_eviction",
+        "reason": "GAP-NOEVICTION",
+        "c": 1
+      },
+      {
+        "event_type": "unsettled_window",
+        "reason": "GAP-PENDING",
+        "c": 1
+      }
+    ],
+    "accessClassNull": {
+      "total": 101,
+      "nullRows": 101,
+      "nonNullRows": 0
+    },
+    "deliveryStatus": {
+      "deliverySet": 0,
+      "primarySet": 0,
+      "transportSet": 0,
+      "executionSet": 0,
+      "usabilitySet": 0,
+      "authSet": 0
+    },
+    "accessGroups": [
+      {
+        "grp": "DEEPLINK",
+        "c": 5
+      },
+      {
+        "grp": "EXP",
+        "c": 12
+      },
+      {
+        "grp": "SH",
+        "c": 32
+      },
+      {
+        "grp": "SRC",
+        "c": 43
+      },
+      {
+        "grp": "STEP",
+        "c": 9
+      }
+    ],
+    "turnGroups": [
+      {
+        "grp": "DEEPLINK",
+        "c": 4
+      },
+      {
+        "grp": "EXP",
+        "c": 7
+      },
+      {
+        "grp": "FU",
+        "c": 6
+      },
+      {
+        "grp": "SH",
+        "c": 24
+      },
+      {
+        "grp": "SRC",
+        "c": 10
+      },
+      {
+        "grp": "STEP",
+        "c": 9
+      }
+    ],
+    "spanGroups": [
+      {
+        "grp": "STEP",
+        "c": 9
+      }
+    ],
+    "baseLegacyRows": 5,
+    "verifyRows": 8,
+    "inferredTurnsTotal": 165444,
+    "queryErrors": []
+  },
+  "findings": [
+    {
+      "id": "G1",
+      "title": "call_access_class not populated by seed",
+      "evidence": "access_log rows LIKE 'atu-atu-%' have call_access_class NULL for all 101 rows; atu-seed insertAccessLog writes column access_class which is not a column in the migrated schema",
+      "impact": "SRC/TOKEN/classification scenarios cannot rely on seeded call_access_class; DB oracle must treat it as NULL"
+    },
+    {
+      "id": "G2",
+      "title": "delivery/ledger terminal facts absent for seeded rows",
+      "evidence": "delivery_status/primary_status/transport_status/execution_status/usability_status/authorization_status are NULL for all 101 seeded access_log rows",
+      "impact": "SH-07/08/09 and STEP delivery-terminal scenarios lack seeded REQ-0219 ledger facts; must be BLOCKED unless live capture supplies them"
+    },
+    {
+      "id": "G3",
+      "title": "object-bindings remained 'planned'",
+      "evidence": "object-bindings.json has 117 bindings with statuses [\"planned\"], no resolved row repository references",
+      "impact": "resolved object bindings are not row-level pointers; runner cannot resolve per-object ids from bindings"
+    },
+    {
+      "id": "G4",
+      "title": "real-seed-receipt marks all 45 live scenarios blocked (live=0)",
+      "evidence": "probeLiveStack probes unauthenticated MCP (401) so mcp=false; blocked list contains READ/TOKEN/MISC/PERF markers",
+      "impact": "live scenarios have no seeded rows nor live probe evidence yet; all remain pending/BLOCKED"
+    },
+    {
+      "id": "G5",
+      "title": "fault injection endpoints not enabled",
+      "evidence": "compose override does not set LUCY_AUDIT_TEST_FAULTS=1; FAULT-* scenarios cannot get 503/500 synthesis evidence",
+      "impact": "FAULT scenarios BLOCKED"
+    },
+    {
+      "id": "G6",
+      "title": "browser evidence is 4 coarse probe steps, not case-level",
+      "evidence": "browser/atu-v043-browser-evidence.json records page-load/list/drawer/calls-tab probe with overallPass, no per case/element assertion",
+      "impact": "cannot substitute for case-level browser evidence for ATU-01..13/ATU-E"
+    },
+    {
+      "id": "G7",
+      "title": "case-level drivers (Wm/Dto/Tr/Browser) not implemented in this run",
+      "evidence": "no fixture-evidence/<scenario>.json or runner/case-results/<case>.json exists yet; ATU-D Dto artifact pending",
+      "impact": "15-case runner will report BLOCKED until drivers produce case evidence"
+    },
+    {
+      "id": "G8",
+      "title": "base legacy rows carry migrated schema default call_access_class=interactive",
+      "evidence": "base 0.42.3 wrote access_log rows with request_id LIKE 'atu-base-%' into migrated volume where call_access_class defaults to 'interactive' (not NULL)",
+      "impact": "base legacy rows are valid pre-change rows but are not physical proof of unclassified-NULL state"
+    },
+    {
+      "id": "G9",
+      "title": "seed receipt records container-internal paths",
+      "evidence": "fixture-output/seed-receipt.json seedPlanPath/objectBindingsPath point to /tmp/atu-r3/fixture-output/... inside candidate container; host copies live under run/fixture-output/",
+      "impact": "path provenance mismatch documented; hashes match host copies"
+    },
+    {
+      "id": "G10",
+      "title": "scenario-plan.json emitted by seed differs in bytes from prewritten plan",
+      "evidence": "fixture-output/scenario-plan.json sha e96046f551623928... vs prewritten plan sha 566d0f33ff932de0... (seed rewrites run-time fields)",
+      "impact": "frozen plan is fixture/scenario-plan.prewritten.json; emitted plan is a seeding by-product, not the frozen contract"
+    }
+  ],
+  "hashes": {
+    "prepareManifest": "6e478145aed958d739946104c788fbcbb7b59be6ca7e36cf3b96a9b527a1adba",
+    "resolvedManifest": "14be635e4037f5e7264864405484f8cd6cd1f51b74b55fe39ce5a832107525c7",
+    "expected": "6f15727e5d73b041102cccb577eff9066a0482597d6707337a77caf5d4c0e66d",
+    "prewrittenPlan": "566d0f33ff932de01280eed6616828568425ed1ea1e4e72f6817d2359c095ac3",
+    "expectedSnapshot": "6f15727e5d73b041102cccb577eff9066a0482597d6707337a77caf5d4c0e66d",
+    "objectBindings": "97155070055220eeec2c40482309a258253fe8542fcc1062423c6dfcc73aa878",
+    "seedReceipt": "7aa8cb46c6c2bf4b4a7b244ae03c98514834a21a76445c549e2088f4b5525e4a",
+    "realSeedReceipt": "e2c949d9be694b720f54a620540b8fa8c3c6cc453be1ad32b4612f487cd075bf",
+    "oracleReport": "49e11938296972c06530451a6ae040b25db71b464323679c5ab2160588efefba",
+    "prepareCheck": "e863382e375d49cca47ad033f565165aa2700c133de9bb958253e2581002de98",
+    "preflight": "a7fe6962ce698aa83dbb80956d698733ede292a1a41acdc3b1c5a4bc950f4959"
+  }
+}

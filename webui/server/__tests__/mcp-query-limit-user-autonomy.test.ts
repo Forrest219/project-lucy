@@ -239,10 +239,10 @@ describe("REQ-0192: MCP query limit user autonomy by workloadClass", () => {
           name: string
         ) => payload.result.tools.find((t) => t.name === name)?.inputSchema?.properties?.limit?.maximum;
 
-        expect(getMax(interactiveFallback, "lucy_query")).toBe(1000);
-        expect(getMax(interactiveFallback, "lucy_explain_query")).toBe(1000);
-        expect(getMax(integrationFallback, "lucy_query")).toBe(10000);
-        expect(getMax(integrationFallback, "lucy_explain_query")).toBe(10000);
+        expect(getMax(interactiveFallback, "data_query_run")).toBe(1000);
+        expect(getMax(interactiveFallback, "data_query_explain")).toBe(1000);
+        expect(getMax(integrationFallback, "data_query_run")).toBe(10000);
+        expect(getMax(integrationFallback, "data_query_explain")).toBe(10000);
       } finally {
         if (prevRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
         else process.env.KTX_PROJECT_ROOT = prevRoot;

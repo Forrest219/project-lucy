@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { BlockList, isIPv4, isIPv6 } from "node:net";
 import { previewDiff } from "../diff.js";
+import { yieldToEventLoop } from "../admin/yield-slices.js";
 
 /**
  * Write-time redaction for the configuration audit trail (Spec §5.3, T08-2).
@@ -116,6 +117,24 @@ export function redactAuditDiff(diff: string): string {
   return diff.split("\n").map(redactLine).join("\n");
 }
 
+const AUDIT_REDACT_SLICE_MS = 8;
+
+/** Same mask as {@link redactAuditDiff}, yielding so a large access diff cannot hold the event loop. */
+export async function redactAuditDiffAsync(diff: string): Promise<string> {
+  if (diff.length < 64 * 1024) return redactAuditDiff(diff);
+  const lines = diff.split("\n");
+  const out: string[] = [];
+  let sliceStarted = performance.now();
+  for (let index = 0; index < lines.length; index += 1) {
+    out.push(redactLine(lines[index]!));
+    if (performance.now() - sliceStarted >= AUDIT_REDACT_SLICE_MS) {
+      await yieldToEventLoop();
+      sliceStarted = performance.now();
+    }
+  }
+  return out.join("\n");
+}
+
 /** Authentication / account events record only these top-level keys. */
 const AUTH_SUMMARY_ALLOWLIST = new Set([
   "id",
@@ -195,6 +214,28 @@ export function auditDiffForContent(input: {
   const before = splitFrontmatter(input.oldText);
   const after = splitFrontmatter(input.newText);
   const propertyDiff = redactAuditDiff(previewDiff(before.front, after.front, input.relPath));
+  if (before.body === after.body) return propertyDiff;
+  const { added, removed } = changedLineCount(before.body, after.body);
+  const previous = before.body ? `sha256:${digest12(before.body)}` : "none";
+  const next = after.body ? `sha256:${digest12(after.body)}` : "none";
+  const bodyLine = `body: ${previous} -> ${next}, +${added} -${removed} lines (content not stored)`;
+  return propertyDiff ? `${propertyDiff}\n${bodyLine}` : bodyLine;
+}
+
+/** Async form of {@link auditDiffForContent} for large configuration diffs. */
+export async function auditDiffForContentAsync(input: {
+  assetKind?: string;
+  relPath: string;
+  oldText: string;
+  newText: string;
+  provided?: string;
+}): Promise<string> {
+  if (!input.assetKind || !CONTENT_ASSET_KINDS.has(input.assetKind)) {
+    return redactAuditDiffAsync(input.provided ?? previewDiff(input.oldText, input.newText, input.relPath));
+  }
+  const before = splitFrontmatter(input.oldText);
+  const after = splitFrontmatter(input.newText);
+  const propertyDiff = await redactAuditDiffAsync(previewDiff(before.front, after.front, input.relPath));
   if (before.body === after.body) return propertyDiff;
   const { added, removed } = changedLineCount(before.body, after.body);
   const previous = before.body ? `sha256:${digest12(before.body)}` : "none";

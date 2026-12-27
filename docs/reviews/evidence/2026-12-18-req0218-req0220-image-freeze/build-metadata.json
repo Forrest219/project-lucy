@@ -1,0 +1,233 @@
+{
+  "candidate": {
+    "buildx.build.provenance": {
+      "builder": {
+        "id": ""
+      },
+      "buildType": "https://mobyproject.org/buildkit@v1",
+      "materials": [
+        {
+          "uri": "pkg:docker/registry-1.docker.io/library/debian@bookworm-slim?digest=sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e&platform=linux%2Farm64",
+          "digest": {
+            "sha256": "e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e"
+          }
+        },
+        {
+          "uri": "pkg:docker/registry-1.docker.io/library/node@22-bookworm-slim?digest=sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb&platform=linux%2Farm64",
+          "digest": {
+            "sha256": "be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb"
+          }
+        }
+      ],
+      "invocation": {
+        "configSource": {
+          "entryPoint": "Dockerfile-f55b9b68"
+        },
+        "parameters": {
+          "frontend": "dockerfile.v0",
+          "args": {
+            "build-arg:KTX_VERSION": "0.16.0",
+            "build-arg:LUCY_GIT_DIRTY": "0",
+            "build-arg:LUCY_GIT_SHA": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+            "build-arg:LUCY_VERSION": "0.43.0",
+            "build-arg:TARGETARCH": "arm64",
+            "build-arg:TARGETPLATFORM": "linux/arm64"
+          },
+          "locals": [
+            {
+              "name": "context"
+            },
+            {
+              "name": "dockerfile"
+            }
+          ],
+          "root": {
+            "configSource": {
+              "path": "Dockerfile-f55b9b68"
+            },
+            "request": {
+              "args": {
+                "build-arg:KTX_VERSION": "0.16.0",
+                "build-arg:LUCY_GIT_DIRTY": "0",
+                "build-arg:LUCY_GIT_SHA": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+                "build-arg:LUCY_VERSION": "0.43.0",
+                "build-arg:TARGETARCH": "arm64",
+                "build-arg:TARGETPLATFORM": "linux/arm64",
+                "vcs:localdir:context": ".",
+                "vcs:revision": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+                "vcs:source": "git@github.com:Forrest219/project-lucy.git"
+              }
+            }
+          },
+          "compatibilityVersion": 30
+        },
+        "environment": {
+          "dockerfileVersion": "1.27.0",
+          "platform": "linux/arm64"
+        }
+      }
+    },
+    "buildx.build.ref": "orbstack/orbstack/zpyn0is7amwppibervtjteeh6",
+    "containerimage.descriptor": {
+      "mediaType": "application/vnd.oci.image.index.v1+json",
+      "digest": "sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42",
+      "size": 856
+    },
+    "containerimage.digest": "sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42",
+    "image.name": "docker.io/library/project-lucy:uat-candidate-arm64-0.43.0-20261218-f55b9b68"
+  },
+  "iqcBase": {
+    "buildx.build.provenance": {
+      "builder": {
+        "id": ""
+      },
+      "buildType": "https://mobyproject.org/buildkit@v1",
+      "materials": [
+        {
+          "uri": "pkg:docker/registry-1.docker.io/library/debian@bookworm-slim?digest=sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e&platform=linux%2Farm64",
+          "digest": {
+            "sha256": "e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e"
+          }
+        },
+        {
+          "uri": "pkg:docker/registry-1.docker.io/library/node@22-bookworm-slim?digest=sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb&platform=linux%2Farm64",
+          "digest": {
+            "sha256": "be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb"
+          }
+        }
+      ],
+      "invocation": {
+        "configSource": {
+          "entryPoint": "Dockerfile-954e7d14"
+        },
+        "parameters": {
+          "frontend": "dockerfile.v0",
+          "args": {
+            "build-arg:KTX_VERSION": "0.16.0",
+            "build-arg:LUCY_GIT_DIRTY": "0",
+            "build-arg:LUCY_GIT_SHA": "954e7d14b588faa990e0375dd75d1f38431320a5",
+            "build-arg:LUCY_VERSION": "0.41.0",
+            "build-arg:TARGETARCH": "arm64",
+            "build-arg:TARGETPLATFORM": "linux/arm64"
+          },
+          "locals": [
+            {
+              "name": "context"
+            },
+            {
+              "name": "dockerfile"
+            }
+          ],
+          "root": {
+            "configSource": {
+              "path": "Dockerfile-954e7d14"
+            },
+            "request": {
+              "args": {
+                "build-arg:KTX_VERSION": "0.16.0",
+                "build-arg:LUCY_GIT_DIRTY": "0",
+                "build-arg:LUCY_GIT_SHA": "954e7d14b588faa990e0375dd75d1f38431320a5",
+                "build-arg:LUCY_VERSION": "0.41.0",
+                "build-arg:TARGETARCH": "arm64",
+                "build-arg:TARGETPLATFORM": "linux/arm64",
+                "vcs:localdir:context": ".",
+                "vcs:revision": "954e7d14b588faa990e0375dd75d1f38431320a5",
+                "vcs:source": "git@github.com:Forrest219/project-lucy.git"
+              }
+            }
+          },
+          "compatibilityVersion": 30
+        },
+        "environment": {
+          "dockerfileVersion": "1.27.0",
+          "platform": "linux/arm64"
+        }
+      }
+    },
+    "buildx.build.ref": "orbstack/orbstack/z30bj2ismmorxvkcy0h0hm8w9",
+    "containerimage.descriptor": {
+      "mediaType": "application/vnd.oci.image.index.v1+json",
+      "digest": "sha256:e12be06b5c07b7c13b71a05c250e9136946c6842a2aa3feab68c7149a60c9988",
+      "size": 856
+    },
+    "containerimage.digest": "sha256:e12be06b5c07b7c13b71a05c250e9136946c6842a2aa3feab68c7149a60c9988",
+    "image.name": "docker.io/library/project-lucy:uat-baseline-iqc-arm64-0.41.0-20261218-954e7d14"
+  },
+  "atuBase": {
+    "buildx.build.provenance": {
+      "builder": {
+        "id": ""
+      },
+      "buildType": "https://mobyproject.org/buildkit@v1",
+      "materials": [
+        {
+          "uri": "pkg:docker/registry-1.docker.io/library/debian@bookworm-slim?digest=sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e&platform=linux%2Farm64",
+          "digest": {
+            "sha256": "e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e"
+          }
+        },
+        {
+          "uri": "pkg:docker/registry-1.docker.io/library/node@22-bookworm-slim?digest=sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb&platform=linux%2Farm64",
+          "digest": {
+            "sha256": "be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb"
+          }
+        }
+      ],
+      "invocation": {
+        "configSource": {
+          "entryPoint": "Dockerfile-cdca3651"
+        },
+        "parameters": {
+          "frontend": "dockerfile.v0",
+          "args": {
+            "build-arg:KTX_VERSION": "0.16.0",
+            "build-arg:LUCY_GIT_DIRTY": "0",
+            "build-arg:LUCY_GIT_SHA": "cdca3651794ff2c2c7f34adbfc78cc33eed8def6",
+            "build-arg:LUCY_VERSION": "0.42.3",
+            "build-arg:TARGETARCH": "arm64",
+            "build-arg:TARGETPLATFORM": "linux/arm64"
+          },
+          "locals": [
+            {
+              "name": "context"
+            },
+            {
+              "name": "dockerfile"
+            }
+          ],
+          "root": {
+            "configSource": {
+              "path": "Dockerfile-cdca3651"
+            },
+            "request": {
+              "args": {
+                "build-arg:KTX_VERSION": "0.16.0",
+                "build-arg:LUCY_GIT_DIRTY": "0",
+                "build-arg:LUCY_GIT_SHA": "cdca3651794ff2c2c7f34adbfc78cc33eed8def6",
+                "build-arg:LUCY_VERSION": "0.42.3",
+                "build-arg:TARGETARCH": "arm64",
+                "build-arg:TARGETPLATFORM": "linux/arm64",
+                "vcs:localdir:context": ".",
+                "vcs:revision": "cdca3651794ff2c2c7f34adbfc78cc33eed8def6",
+                "vcs:source": "git@github.com:Forrest219/project-lucy.git"
+              }
+            }
+          },
+          "compatibilityVersion": 30
+        },
+        "environment": {
+          "dockerfileVersion": "1.27.0",
+          "platform": "linux/arm64"
+        }
+      }
+    },
+    "buildx.build.ref": "orbstack/orbstack/11if1tadh1zygaz0bilseqqlg",
+    "containerimage.descriptor": {
+      "mediaType": "application/vnd.oci.image.index.v1+json",
+      "digest": "sha256:41db0cccfa936186c7eb18edcdd378fa23716e0be6c7306eaf23ee458aa135d3",
+      "size": 856
+    },
+    "containerimage.digest": "sha256:41db0cccfa936186c7eb18edcdd378fa23716e0be6c7306eaf23ee458aa135d3",
+    "image.name": "docker.io/library/project-lucy:uat-baseline-atu-arm64-0.42.3-20261218-cdca3651"
+  }
+}

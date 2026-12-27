@@ -1,0 +1,41 @@
+{
+  "checkedAt": "2026-12-22T17:09:10.409Z",
+  "adminsAfterOperatorDeletion": {
+    "mode": "required",
+    "admins": [
+      {
+        "id": "uat_owner",
+        "displayName": "UAT Owner",
+        "role": "owner",
+        "enabled": true,
+        "createdAt": "2026-12-22T16:11:19.661Z",
+        "email": null,
+        "loginMethods": [
+          "local"
+        ],
+        "oidcBindings": []
+      }
+    ]
+  },
+  "configRestored": {
+    "baselineGeneration": 5,
+    "reloadActivation": "current",
+    "reloadVerificationState": "verified",
+    "ktxYamlSha256": "f7137b9162cbbe86b0b507719b56b12b5a1c795638ca59dbaf0a5a564805e664"
+  },
+  "composeDown": {
+    "command": "docker compose -f deploy/compose/docker-compose.demo.yml -f inbox/uat-req0286-v1p2/compose-override.yml -p lucy-uat-req0286-v1p2 down",
+    "flagVUsed": false,
+    "output": []
+  },
+  "afterDown": {
+    "containers": [],
+    "orphanContainersCount": 0,
+    "namedVolumePreserved": [
+      "lucy-uat-req0286-v1p2_lucy-demo-data"
+    ],
+    "candidateImagePreserved": [
+      "project-lucy:uat-req0286-v1p2-668370b2\t3200b5e8c224"
+    ]
+  }
+}

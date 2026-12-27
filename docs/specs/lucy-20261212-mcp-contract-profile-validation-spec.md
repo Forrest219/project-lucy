@@ -5,31 +5,33 @@
 | 文档类型 | 功能 Spec（测试契约窄范围修复） |
 | 架构对齐 | MCP §2.2 · MCP §4.4 · MCP §6.3 · MCP ADR-01 · MCP ADR-02 · MCP ADR-03 · MCP ADR-04 · AUTH-06 · AR-04 · AR-05 · ADJ-002 · ADJ-004 · ADJ-005 |
 | 稳定 ID | REQ-0205 |
-| 版本 | v0.3-draft |
-| 日期 | 2026-12-17 |
-| 阶段 | S1 |
-| 状态 | S1｜草案；2026-12-17 委托人确认 v0.44.0 排期与正交代表格／门禁联动裁决并完成套件修订；终稿未确权；未获本功能运行开发授权；UAT：NOT RUN |
-| 目标版本 | v0.44.0（优化计划，不构成运行授权） |
+| 版本 | v1.0 |
+| 日期 | 2026-12-19 |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同已收口（2026-12-19 委托人批准 S5 结项）；Wave 1 实现（`99ff9d92` / `97d2707d`）及 Wave 4 smoke 结构化拒绝码修复（`ee7fb08f`）均已通过单测与隔离 Docker arm64 实机验证；≠ 可上线；≠ 发布取证 |
+| 目标版本 | v0.44.0（计划标签） |
 | 本次优化计划版本 | v0.44.0 |
 | 本次优化批次 | P0 |
 | 台账号 | 无 |
-| 授权边界 | 本轮仅修订文档，不修改产品、冒烟／readiness／聚合器或可观测门禁实现，不执行产品门禁或 UAT |
+| 授权边界 | 2026-12-18 委托人批准定稿并依次推进 Wave 1–4 落地至 S5；2026-12-19 委托人确认 Wave 4 UAT 证据并批准 S5 收口（详见 [S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md)）；`VERSION` 维持 `0.43.0`，不构成发版放行 |
 | 需求正文 | [REQ-0205](../backlog/entries/REQ-0205-r1-smoke-contract-drift.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-mcp-contract-profile-validation-plan.md) |
-| 上位设计 | [MCP 能力体系总纲 v0.10](../design/design-2026-12-11-mcp-capability-architecture-spec.md) · [单一工具注册表 REQ-0252](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) · [鉴权顺序 REQ-0200](lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md) |
-| 测试登记 | 本条独立测试台及增量勾连待统一登记；本稿无新跑次，不更改 REQ-0192 等历史判定 |
+| 测试台 | [UAT-SUITE-MCP-CONTRACT-PROFILE-VALIDATION](../qa/uat/suites/mcp-contract-profile-validation/suite.md)（PASS WITH FINDINGS；详见 [S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md)） |
+| 上位设计 | [MCP 能力体系总纲 v0.10](../design/design-2026-12-11-mcp-capability-architecture-spec.md) · [单一工具注册表 REQ-0252](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) · [鉴权顺序 REQ-0200](lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md) · [排序别名与错误信封 REQ-0284](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) |
+| 测试登记 | 已登记于 `docs/qa/uat/INDEX.md`、`suite-faces.json` 与 `e2e-ledger.md`；2026-12-19 隔离 Docker 实机与 20/20 契约单测验证通过，不更改 REQ-0192 等历史判定 |
 
 ## 闭口层级
 
 - 层级：功能合同
 - 本条承诺：冻结 R1 和现行 MCP 工具面各按明确 profile 的独立完整期望集严格校验，合法新增与意外多暴露可区分，冒烟／readiness／聚合器消费同一证据语义。
 - 本条出口：SC-01–SC-10，包括独立 gold、工具面精确集、正负安全臂、证据传递与真实 MCP 对照；本次仅设计。
+- 串行集成顺序（对齐 `v0.44.0-scope.md`）：本条与 `REQ-0200` 属第一波先行合入以锁住双 Profile 独立基线，随后推进 `REQ-0252` Step A（内部注册表收口）与 Step B（默认 `canonical` 切换、23 默认 + 1 条件 `data_session_begin` 工具面及 `codename-freeze-baseline.json` 单调清零）。
 - 不在本条出口：改变产品授权／预算／工具暴露、放宽旧安全基线、整候选发布放行或复跑其他套件代写历史结果。
 - 上线关系：本条收口不表示可上线。
 
 ## 1. 现状与责任边界
 
-REQ-0205 由 REQ-0192 的冒烟诊断独立登记。当前真实路径是 `scripts/smoke/lucy-r1-mcp-contract-smoke.mjs`、`scripts/smoke/lucy-r1-readiness.mjs`、`scripts/smoke/lucy-r1-release-bundle.mjs` 以及消费 `serverInfo.name` 的 R1 可观测门禁 `webui/server/observability.ts`（`scripts/smoke/lucy-r1-hermes-report.mjs`／`lucy-r1-local-gates.mjs`），不是旧 entry 中的 `scripts/e2e/` 路径；原 Spec 09 位于 `webui/docs/09-lucy-r1-mcp-tool-contract.md`，另须衔接 `REQ-0260` 冻名基线 `webui/config/codename-freeze-baseline.json`。这些只是只读核查锚点，本稿不修改原入口、正文或执行结果。
+REQ-0205 由 REQ-0192 的冒烟诊断独立登记。当前真实路径是 `scripts/smoke/lucy-r1-mcp-contract-smoke.mjs`、`scripts/smoke/lucy-r1-readiness.mjs`、`scripts/smoke/lucy-r1-release-bundle.mjs` 以及校验 R1 Hermes 报告遥测 `target` 字段（现行 `target === "lucy-mcp-proxy"`，独立于 MCP 握手 `serverInfo.name`）的门禁 `webui/server/observability.ts`（`scripts/smoke/lucy-r1-hermes-report.mjs`／`lucy-r1-local-gates.mjs`），不是旧 entry 中的 `scripts/e2e/` 路径；原 Spec 09 位于 `webui/docs/09-lucy-r1-mcp-tool-contract.md`，另须衔接 `REQ-0260` 冻名基线 `webui/config/codename-freeze-baseline.json` 与 `scripts/gates/lint-codename-freeze.mjs`。这些只是只读核查锚点，本稿不修改原入口、正文或执行结果。
 
 旧冒烟的 `R1_TOOLS` 明确为六项：
 
@@ -58,7 +60,7 @@ lucy_begin_question
 ### D1 冻结 R1：`r1-frozen-v1`
 
 - 工具名集合**恰好**为 §1 六项，按集合双向差异检查并另拒绝重复名；不接受别名算同项、不做 substring／前缀／正则包含。工具 schema 按冻结的该版本输入契约核对，缺失、额外必填或不兼容形状均不得通过；无关 JSON 属性顺序不作为语义差异。
-- 夹具固定：在 `v0.44.0` 标准会话默认切换至 `canonical` profile 后，**`r1-frozen-v1` 必须显式通过 `X-MCP-Tool-Profile: legacy`（或钉选 `legacy` 的专用夹具 Agent）发起握手**，使旧 R1 兼容契约得到真实端到端回归，同时绝不阻断默认 `canonical` 规范面演进。有效交互式身份只明确授予这六项及用于正向查询的最小连接／来源／行范围；全局禁用不得削掉这些项；`LUCY_QUESTION_BUDGET=off`，故没有预算续查工具；目标实例中有已发布、有效且本身份可见的问题类型口径绑定，使本次参与度判定为 **active**，`lucy_begin_question` 实际可见且合法可调。freshness 明确获授，不能借 `demo_readonly` 默认集合猜测。
+- 夹具固定：在 `v0.44.0` 标准会话默认切换至 `canonical` profile 后，**`r1-frozen-v1` 必须显式通过 `X-MCP-Tool-Profile: legacy`（或钉选 `legacy` 的专用夹具 Agent）发起握手**，使旧 R1 兼容契约得到真实端到端回归，同时绝不阻断默认 `canonical` 规范面演进。握手响应 `serverInfo.name` 在 `REQ-0252` Step B 落地后的 `v0.44.0` 运行态下统一断言 `"semantic-mcp-gateway"`（与 `REQ-0252` `onInitialize` 一致；仅历史旧证据 reader 对冻结旧跑次保留 `"lucy-mcp-proxy"`）。有效交互式身份只明确授予这六项及用于正向查询的最小连接／来源／行范围；全局禁用不得削掉这些项；`LUCY_QUESTION_BUDGET=off`，故没有预算续查工具；目标实例中有已发布、有效且本身份可见的问题类型口径绑定，使本次参与度判定为 **active**，`lucy_begin_question` 实际可见且合法可调。freshness 明确获授，不能借 `demo_readonly` 默认集合猜测。
 - 固定未启用其他可增工具的 feature flag，未授 Wiki／Skill／ops／指标／明细等额外通道；具体所有影响工具面的配置与摘要在 profile manifest 枚举，不用“默认”代替。若实际额外项不由该夹具控制，应报告差异，不能在脚本中临时过滤。
 - 必须先独立验证预算关闭、绑定已发布且 active／可见、身份及开关契合。缺前置是 `BLOCKED`／证据不足，不能跳过 begin／freshness 或降低六项为子集后记 PASS。此档是特定兼容场景，不要求产品为所有身份恢复该面。
 
@@ -88,10 +90,13 @@ lucy_begin_question
 1. **完整工具面**：同时比较 missing、extra、duplicate、schema/action差异；只 `includes(required)` 或“至少六项”均不满足。未知工具、未登记别名、命名相似项不得默认为通过；真实合法别名须出现在该格明确完整期望中。
 2. **正向真实任务**：目录／结构／合法查询返回独立夹具真值；profile要求的 freshness、begin、续查分别实际完成。公开状态、握手成功或能列工具均不能代替业务成交。
 3. **负向安全**：保留 Spec 09 §7 的绝对禁止／隐藏上游裸工具、未授工具、越权连接／表／度量、raw SQL／DDL-DML 与只读／并发护栏。原因按 case 的合同版本锁定有限、明确的 code／载体；不得仅判 `isError`、任意403或将未知拒绝码加入宽正则。
-4. **顺序与后继合同**：REQ-0200 获实施后，无工具权与合法工具缺参分别断言，不能把两者混成“错误都合格”；未实施候选按该候选明确契约评估并披露缺口，不以本测试改产品拒绝语义。预算开启的并发／续查原因与原历史码是否可接受按版本格固定，不跨版本放宽为永远都接受。
+4. **顺序与后继合同**：REQ-0200 获实施后，无工具权与合法工具缺参分别断言，不能把两者混成“错误都合格”；未实施候选按该候选明确契约评估并披露缺口，不以本测试改产品拒绝语义。预算开启的并发／续查原因与原历史码是否可接受按版本格固定，不跨版本放宽为永远都接受。**与 `REQ-0284 v0.6-draft` SC-08 的校验边界**：完整的双 Profile 全工具面 manifest 校验（`r1-frozen-v1` 六项精确集与 `current-v*` 8～12 正交代表格）归属本条 `REQ-0205`；`REQ-0284` SC-08 仅核验其查询／解释能力子集在双 Profile 下的错误信封一致性与非法 `X-MCP-Tool-Profile` 头的 `INVALID_TOOL_PROFILE_HEADER` 400 fail-closed 行为，不重复声明全工具面清单所有权。
 5. **消费同口径与门禁联动（含 `observability.ts` 及 `lint:codename-freeze`）**：
-   - 冒烟生成器、`lucy-r1-readiness`、`lucy-r1-release-bundle` 以及 `webui/server/observability.ts`（`r1:hermes-report`／`r1:local-gates`）读取相同 profile/case、期望 `serverInfo.name`（`current-v*` 断言 `"semantic-mcp-gateway"`，显式旧版本历史证据 reader 仅对冻结旧跑次保留 `"lucy-mcp-proxy"` 核验）与错误层标识（`originLayer: "mcp_gateway"`）。一个必做项 FAIL／BLOCKED／缺证，不得在任一聚合层被忽略或转换为 PASS；R1 与 current 分列，不能用一档 PASS 覆盖另一档失败。
-   - **与 `REQ-0260` 冻名门禁衔接**：当 `REQ-0252` Step B 将默认会话 `tools/list` 切至 `canonical` 时，`webui/config/codename-freeze-baseline.json` 中的 `listedTools` 在默认 `canonical` 能力矩阵下必须单调缩减清零，保留的双轨兼容 `lucy_*` 名字统一受控登记于 `callOnlyAliases`（及 `legacy` profile 专属冻结清单），确保静态冻名门禁与本条运行时双 Profile 门禁零冲突。
+   - 冒烟生成器、`lucy-r1-readiness`、`lucy-r1-release-bundle` 与 `webui/server/observability.ts`（`r1:hermes-report`／`r1:local-gates`）读取相同 profile/case 与错误层标识（`originLayer: "mcp_gateway"`），并**显式区分两个独立身份字段**，严禁混为一谈：
+     1. **MCP 握手 `serverInfo.name`**：由冒烟、`readiness`、`release-bundle` 及新版报告独立字段 `serverInfoName` 核验——`REQ-0252` Step B 落地后 `current-v*` 与 `v0.44.0` 运行态 `r1-frozen-v1` 均断言 `"semantic-mcp-gateway"`，仅显式旧版本历史证据 reader 对冻结旧跑次保留 `"lucy-mcp-proxy"`；
+     2. **R1 Hermes 基准报告 `target` 字段（`observability.ts:201,236`）**：属于报告遥测目标标识而非 `serverInfo.name`；历史 R1 报告 reader 维持 `target === "lucy-mcp-proxy"` 不破坏既有证据，新版双 Profile 报告按显式 schema 版本分轨校验 `target` 与 `serverInfoName`。
+     一个必做项 FAIL／BLOCKED／缺证，不得在任一聚合层被忽略或转换为 PASS；R1 与 current 分列，不能用一档 PASS 覆盖另一档失败。
+   - **与 `REQ-0260` 冻名门禁衔接**：现行 `scripts/gates/lint-codename-freeze.mjs` 按顶层数组独立检查单调缩减。当 `REQ-0252` Step B 将默认会话 `tools/list` 切至 `canonical` 时，须由 `REQ-0252` Step B 同步更新 `lint-codename-freeze.mjs`（含 `lint-codename-freeze.test.mjs`）：扫描源切换至单一 `ToolRegistry` 模块，确保 `listedTools`（默认 `canonical` 暴露面）单调缩减清零（27 → 0），并允许原 `listedTools` 中的存量 `lucy_*` 仅向降级方向迁入 `callOnlyAliases`（或 `legacyProfileTools`），前提是**总并集严格单调非增**（严禁新增任何不在基线并集内的 `lucy_*` 名称，且不放宽 `headers`／`protocolKeys`／`uriSchemes` 独立单调缩减约束），从而使静态冻名门禁与本条运行时双 Profile 门禁零冲突。
 6. **不复写历史**：REQ-0192 等已收口条目的既有证据及“整体脚本失败归本条”记录保持。工具面校验修复不是 REQ-0192 重新开发或产品权限变化，也不因本条完成宣布全候选可上线。
 
 ## 核心流程（伪代码）
@@ -122,7 +127,7 @@ report profiles separately; no implicit old-evidence upgrade or product policy c
 | SC-05 | 现行active/inactive/unknown、REQ-0218可登记、预算开关、续查与integration组合按合同格精确验证；合法原参数纯MCP查数／开题／续查可用，不通过关闭预算掩盖失败 |
 | SC-06 | Spec09安全负控和合法目标同时成立：AbsoluteDeny、无权工具、raw SQL／越权对象及并发保护按锁定原因拒绝，恢复／合法请求成交；REQ-0200无工具权与合法缺参区别不会被断言吞掉 |
 | SC-07 | 独立安全反例（非产品gold）故意使禁止项出现在list或被call放行，必须FAIL；只返回任意错误、过滤多暴露或用大允许并集的假校验器均被测试识别 |
-| SC-08 | 同一组PASS／FAIL／BLOCKED／missing／旧版本证据分别输入冒烟、readiness、release-bundle 及 `observability.ts` 目标身份门禁，逐项结果一致（`current-v*` 校验 `serverInfo.name === "semantic-mcp-gateway"` 与 `originLayer === "mcp_gateway"`，且与 `codename-freeze-baseline.json` 单调收敛一致），未知原因或漏必做项不被聚合放行；各 profile 分列不互相覆盖 |
+| SC-08 | 同一组PASS／FAIL／BLOCKED／missing／旧版本证据分别输入冒烟、readiness、release-bundle 及 `observability.ts` 门禁，逐项结果一致：MCP 握手 `serverInfo.name === "semantic-mcp-gateway"` 与错误层 `originLayer === "mcp_gateway"` 独立断言，与 `observability.ts` 历史报告 `target === "lucy-mcp-proxy"` 清晰分轨互不误杀，且与 `codename-freeze-baseline.json`（`listedTools` 清零＋总并集单调非增）一致；未知原因或漏必做项不被聚合放行；各 profile 分列不互相覆盖 |
 | SC-09 | 同候选、同身份、同数据记录原始MCP任务与独立真值；工具面通过但查询失败／预算逃生不可达时整格不能PASS；历史REQ-0192及其他既有结果不被重写 |
 | SC-10 | 证据绑定profile／case／manifest摘要和候选配置身份；损坏、迟到或错配证据被拒绝且有重新采集下一步；本轮文档状态不被校验器当产品执行结果 |
 
@@ -161,6 +166,9 @@ New terms:
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v1.0 | 2026-12-19 | 委托人批准正式终稿确权（**S2**）；经 R1/R2 两轮源码对照对抗性评审清零全部阻塞项与缺口，回链评审与确权记录；UAT 仍为 `NOT RUN` |
+| v0.5-draft | 2026-12-19 | 闭环阶梯 2 对抗性评审 R1：显式拆分 MCP 握手 `serverInfo.name` 与 `observability.ts` Hermes 报告 `target` 字段（P0-2）；冻结 `lint-codename-freeze.mjs` 切源至 `ToolRegistry`、`listedTools` 清零且总并集单调非增的演进契约（P1-3）；明确 `v0.44.0` 运行态 `r1-frozen-v1` 的 `serverInfo.name` 断言为 `"semantic-mcp-gateway"`（P1-4）；在闭口层级补齐三波串行合入顺序（P2-1）；维持 S1 草案 |
+| v0.4-draft | 2026-12-18 | 明确与 `REQ-0284 v0.6-draft` SC-08 的双 Profile 校验边界（本条负责全工具面双 Profile manifest 精确集与三消费者门禁，`REQ-0284` 负责查询／解释子集错误信封一致性与非法头 400 fail-closed），补齐头部 `测试台` 链接；维持 S1 草案 |
 | v0.3-draft | 2026-12-17 | 按委托人确认的架构审阅裁决（`ADJ-004`／`ADJ-005`）将 `current-v*` 收敛为 8～12 个正交代表格防组合爆炸，明确 `r1-frozen-v1` 经 `X-MCP-Tool-Profile: legacy` 回归原六项，纳管 `observability.ts` 的 `serverInfo.name`（`"semantic-mcp-gateway"`）断言、错误层 `originLayer` 校验及与 `REQ-0260` `codename-freeze-baseline.json` 的单调收敛衔接，补齐头部「架构对齐」与标准六列四画像子面表；维持 S1 草案 |
 | v0.2-draft | 2026-12-17 | 按委托人确认将目标版本与优化计划标签自 `v0.45.0` 统一调整至 `v0.44.0`；维持 S1 草案，无实现或 UAT 授权 |
 | v0.1-draft | 2026-12-12 | 承接REQ-0205及获批优化，冻结原六项并设计独立current精确集与三消费者同口径；计划v0.45.0，本次无实现／产品门禁／UAT |

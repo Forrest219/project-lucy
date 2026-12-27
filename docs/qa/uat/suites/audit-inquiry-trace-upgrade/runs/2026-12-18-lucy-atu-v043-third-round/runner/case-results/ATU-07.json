@@ -1,0 +1,19 @@
+{
+  "caseId": "ATU-07",
+  "status": "BLOCKED",
+  "reason": "no_case_level_browser_assertion: 6 GAP maintenance rows (GAP-CURRENT/HISTORICAL/METADATA/PENDING/NOEVICTION/EVICTION) exist in isolated DB, but browser checks of health/historical/pending/eviction/recovered copy and 15-minute disappearance were not executed",
+  "browserTimingMs": null,
+  "apiTimingMs": null,
+  "evidenceRefs": [
+    "expected.json",
+    "oracle/resolved-manifest.json",
+    "preflight/preflight.json",
+    "audit/expected-resolved-audit.md",
+    "audit/expected-resolved-audit.json",
+    "fixture-output/seed-receipt.json",
+    "fixture-output/object-bindings.json",
+    "environment/identities-verification.json",
+    "environment/scale-check.txt",
+    "browser/atu-v043-browser-evidence.json"
+  ]
+}

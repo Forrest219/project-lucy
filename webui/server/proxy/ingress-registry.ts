@@ -133,15 +133,25 @@ export function allocateIngressIdentity(options: AllocateIngressOptions): Ingres
 
 export const CORRELATION_HEADERS_VERSION = "v2p5-1";
 
-/** 三项审计关联头。`x-lucy-event-id` 固定指向已提交 received 的 ingress_event_id。 */
+/**
+ * 三项审计关联头（REQ-0262 SC-02 规范名 `X-Gateway-*`）。
+ * event id 固定指向已提交 received 的 ingress_event_id。
+ */
 export const CORRELATION_HEADER_NAMES = {
+  eventId: "X-Gateway-Event-Id",
+  operationId: "X-Gateway-Operation-Id",
+  attemptId: "X-Gateway-Attempt-Id"
+} as const;
+
+/** 兼容窗内双写旧名（Wave P1 后按冻名基线单调收敛）。 */
+export const LEGACY_CORRELATION_HEADER_NAMES = {
   eventId: "x-lucy-event-id",
   operationId: "x-lucy-operation-id",
   attemptId: "x-lucy-attempt-id"
 } as const;
 
 /**
- * 生成回传头。
+ * 生成回传头（新旧双写）。
  *
  * **只在 received 已提交后调用**；received 未提交（含提交结果未能确认）时
  * 不得回传任何审计凭据头，不编 ID 或「已接收」。
@@ -150,7 +160,10 @@ export function buildCorrelationHeaders(identity: IngressIdentity): Record<strin
   return {
     [CORRELATION_HEADER_NAMES.eventId]: identity.ingressEventId,
     [CORRELATION_HEADER_NAMES.operationId]: identity.operationId,
-    [CORRELATION_HEADER_NAMES.attemptId]: identity.attemptId
+    [CORRELATION_HEADER_NAMES.attemptId]: identity.attemptId,
+    [LEGACY_CORRELATION_HEADER_NAMES.eventId]: identity.ingressEventId,
+    [LEGACY_CORRELATION_HEADER_NAMES.operationId]: identity.operationId,
+    [LEGACY_CORRELATION_HEADER_NAMES.attemptId]: identity.attemptId
   };
 }
 

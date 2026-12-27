@@ -1,0 +1,72 @@
+{
+  "round": "v1.4 — SC-03 timeout branch live verification (isolated Docker PostgreSQL)",
+  "capturedAtUtc": "2026-12-21T16:12:16Z–16:12:26Z",
+  "environment": {
+    "composeProject": "lucy-req0293-pg-verify",
+    "composeFiles": [
+      "deploy/compose/docker-compose.postgres-demo.yml",
+      "/tmp/req0293-mysql-override.yml (not committed; mysql-db sidecar only)"
+    ],
+    "image": "project-lucy:postgres-demo",
+    "gitHead": "dfc0c8c41559505a5959de71425580fa3f5de9ed",
+    "ktx": "@kaelio/ktx 0.16.0",
+    "postgres": "PostgreSQL 16.16 on aarch64-unknown-linux-musl",
+    "probeSourceNote": "The image was built at HEAD (probe without timeout patch). The uncommitted patched working-tree file webui/server/object-existence-probe.ts (adds KTX_QUERY_DEADLINE_RE) was copied into the running container with `docker cp` before these runs; the harness imports that real module and invokes the real `ktx sql` CLI against the live isolated PostgreSQL.",
+    "connectionId": "req0293-pg-timeout-t",
+    "connectionOverrides": "driver=postgres, host=postgres-db, database=dataforai, query_timeout_ms=1000, schemas=[dataforai], enabled_tables=[]; password kept in container secret file only"
+  },
+  "ktxSourceFacts": [
+    "@kaelio/ktx dist/context/connections/query-deadline.js: queryDeadlineExceededError -> `query exceeded ${Math.round(deadlineMs/1000)}s`; default 30000ms, overridable by connection query_timeout_ms",
+    "@kaelio/ktx dist/connectors/postgres/connector.js: pool startup option `-c statement_timeout=<deadlineMs>`; SQLSTATE 57014 mapped to the canonical deadline message",
+    "@kaelio/ktx dist/sql.js: catch writes error.message to stderr only (no cause chain)"
+  ],
+  "rawKtxObservations": [
+    {
+      "label": "pg-sleep-2-baseline",
+      "command": "ktx sql -c req0293-pg-timeout-t --json --max-rows 50 \"SELECT pg_sleep(2)\"",
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": "│  Using existing ktx daemon: http://127.0.0.1:44629\nquery exceeded 1s\n",
+      "elapsedRemark": "~1s (query_timeout_ms=1000 -> PG statement_timeout=1s)"
+    },
+    {
+      "label": "pg-namespace-locked-raw",
+      "fault": "Another isolated PG session: BEGIN; LOCK TABLE pg_catalog.pg_namespace IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(20); COMMIT;",
+      "command": "ktx sql -c req0293-pg-timeout-t --json --max-rows 50 \"SELECT oid FROM pg_catalog.pg_namespace LIMIT 1\"",
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": "│  Using existing ktx daemon: http://127.0.0.1:44629\nquery exceeded 1s\n",
+      "elapsedRemark": "~2s; connection establishment is not blocked by this lock (SELECT 1 without lock succeeds)"
+    }
+  ],
+  "probeRuns": [
+    {
+      "mode": "pg-control",
+      "generatedAt": "2026-12-21T16:12:16.820Z",
+      "command": "docker exec lucy-req0293-pg-verify-lucy-1 sh -lc 'cd /app/webui && POSTHOG_DISABLED=1 /app/webui/node_modules/.bin/tsx /tmp/req0293-sc03-timeout-live.mts pg-control'",
+      "connectionId": "req0293-pg-timeout-t",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "elapsedMs": 455,
+      "result": {
+        "state": "exists"
+      },
+      "note": "no lock; probe SQL completes inside the 1s query_timeout_ms deadline"
+    },
+    {
+      "mode": "pg-timeout",
+      "generatedAt": "2026-12-21T16:12:26.358Z",
+      "command": "docker exec lucy-req0293-pg-verify-lucy-1 sh -lc 'cd /app/webui && POSTHOG_DISABLED=1 /app/webui/node_modules/.bin/tsx /tmp/req0293-sc03-timeout-live.mts pg-timeout'",
+      "connectionId": "req0293-pg-timeout-t",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "elapsedMs": 1409,
+      "result": {
+        "state": "unknown",
+        "reason": "timeout"
+      },
+      "note": "while the pg_namespace ACCESS EXCLUSIVE lock window is held; KTX returns canonical `query exceeded 1s`, patched probe classifies it as timeout"
+    }
+  ],
+  "conclusion": "B-level evidence: real probe -> real `ktx sql` CLI -> live isolated PostgreSQL under a real lock-induced query deadline returns {state:unknown, reason:timeout}; never folded to missing."
+}

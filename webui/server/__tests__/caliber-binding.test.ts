@@ -1420,6 +1420,7 @@ describe("触发词与 filter 字段解析", () => {
   it("字符串 filter：只接受左操作数是限定字段键的形式", () => {
     expect(parseFilterStringField("asset_count.company_code")).toBe("asset_count.company_code");
     expect(parseFilterStringField("asset_count.company_code = 'X'")).toBe("asset_count.company_code");
+    expect(parseFilterStringField("asset_count.company_code = 'other_table.col'")).toBe("asset_count.company_code");
     expect(parseFilterStringField("count(*) > 5")).toBeNull();
   });
 

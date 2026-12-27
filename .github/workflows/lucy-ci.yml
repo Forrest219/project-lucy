@@ -88,6 +88,27 @@ jobs:
         with:
           node-version: "22"
           cache: npm
+      - name: Version target state governance
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          checker=scripts/release/version-target-check.mjs
+          if [[ -n "$BASE_SHA" ]]; then
+            [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+            git cat-file -e "$BASE_SHA^{commit}"
+            if git cat-file -e "$BASE_SHA:$checker" 2>/dev/null; then
+              trusted="$(mktemp -d)"
+              for module in version-target-check version-target-governance version-projection; do
+                git show "$BASE_SHA:scripts/release/$module.mjs" > "$trusted/$module.mjs"
+              done
+              checker="$trusted/version-target-check.mjs"
+            else
+              echo "First rollout on a legacy base. No registered targets may be introduced in this change."
+              if git diff -U0 "$BASE_SHA" HEAD -- 'docs/releases/*-scope.md' | grep -E '^[+-]\| *(开发目标线|开发目标版本|目标状态) *\|'; then exit 1; fi
+            fi
+          fi
+          node "$checker"
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
       - name: Evidence redaction gate
@@ -100,6 +121,10 @@ jobs:
         run: npm run lint:evidence-redaction:test
       - run: npm run smoke:p0:upgrade-lucy:test
       - run: npm run lint:version
+      - run: npm run lint:version:test
+      - run: npm run lint:version-target:test
+      - run: npm run lint:ktx-rls-lock
+      - run: npm run lint:ktx-rls-lock:test
       - run: npm run lint:release-ledger
       - run: npm run lint:release-consistency
       - run: npm run lint:yaml-alias
@@ -651,7 +676,7 @@ jobs:
 
   event-loop-gate:
     # Tier-1 daily event-loop & DISPLAY_SNAPSHOT_BUSY regression gate (SC-13/SC-14).
-    # Self-contained in-process SQLite scale fixture (~70-90s, no Docker/Playwright/privileged drop_caches).
+    # SQLite scale + REQ-0330 loopback HTTP with two large manifests. No Docker, KTX or browser.
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     needs: ci-scope
@@ -675,19 +700,31 @@ jobs:
       - run: npm ci
         if: env.ACTIVE == 'true'
         working-directory: webui
-      - name: Event-loop relief & livez p99/max gate
+      - name: Event-loop relief, livez p99/max and workbench HTTP gate
         id: required_check
         if: env.ACTIVE == 'true'
-        run: npm run gate:event-loop
+        run: |
+          npm run gate:event-loop
+          node --test scripts/audit/req0330-blocking.test.mjs
+          node --test scripts/uat/__tests__/req0330-workbench.test.mjs
+          webui/node_modules/.bin/tsx scripts/uat/req0330-workbench.mjs
+          test -s inbox/req0330-workbench.json
+      - name: Collect event-loop reports, including failures
+        if: env.ACTIVE == 'true' && always()
+        run: |
+          mkdir -p inbox/event-loop
+          for report in inbox/event-loop-relief-perf.json inbox/req0330-workbench.json; do
+            if [ -f "$report" ]; then mv "$report" inbox/event-loop/; fi
+          done
       - name: Check artifact for credentials
         id: evidence_check
         if: env.ACTIVE == 'true' && always()
-        run: node scripts/gates/evidence-redaction-gate.mjs --artifacts inbox/event-loop-relief-perf.json
+        run: node scripts/gates/evidence-redaction-gate.mjs --artifacts inbox/event-loop
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: env.ACTIVE == 'true' && always() && steps.evidence_check.outcome == 'success'
         with:
           name: event-loop-relief-report
-          path: inbox/event-loop-relief-perf.json
+          path: inbox/event-loop
           retention-days: 14
           if-no-files-found: warn
 
@@ -761,8 +798,9 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-          # PR merge commits include the base as a parent. A push may span many commits.
-          fetch-depth: ${{ github.event_name == 'push' && '0' || '2' }}
+          # `pull_request.base.sha` can lag the merge-ref base when main advances;
+          # keep full history so `git diff <base> HEAD` never misses a moved base object.
+          fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"

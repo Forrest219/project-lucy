@@ -1,0 +1,11 @@
+{
+  "loginStatus": 200,
+  "deleteStatus": 200,
+  "deleteBody": {
+    "ok": true,
+    "data": {
+      "deleted": "atu_r3_audit_reader"
+    }
+  },
+  "cookieHeaderPresent": true
+}

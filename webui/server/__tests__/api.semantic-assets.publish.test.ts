@@ -24,7 +24,6 @@ import os from "node:os";
 import path from "node:path";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildServer } from "../index";
 
 let projectRoot: string;
 let previousRoot: string | undefined;
@@ -118,7 +117,7 @@ afterEach(async () => {
 });
 
 async function validate(
-  app: Awaited<ReturnType<typeof buildServer>>,
+  app: Awaited<ReturnType<typeof buildFreshServer>>,
   files: Array<{ filename: string; content: string }>
 ): Promise<string> {
   const res = await request(app.server)
@@ -341,7 +340,9 @@ describe("POST /api/semantic-assets/publish", () => {
     expect(held.phase).toBe("reindexing");
 
     resolveReindex();
-    await new Promise((r) => setTimeout(r, 50));
+    const settled = await waitForReleaseStatus(app, firstPublish.body.data.release.id as string, "published");
+    expect(settled.status).toBe(200);
+    expect(settled.body.data.release.status).toBe("published");
     await app.close();
   }, 30000);
 

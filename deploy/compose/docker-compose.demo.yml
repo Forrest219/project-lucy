@@ -11,6 +11,12 @@ x-lucy-build: &lucy-build
   args:
     LUCY_BASE_REGISTRY: "${LUCY_BASE_REGISTRY:-registry-1.docker.io}"
     KTX_VERSION: "${KTX_VERSION:-0.16.0}"
+    # Product version is compared against the build-context VERSION and the
+    # Vite-injected value by the image build; a different host override fails.
+    LUCY_VERSION: "${LUCY_VERSION:-0.45.0}"
+    # Ordinary demo builds are preview-only. Controlled/customer builds pass
+    # LUCY_RELEASE_CHANNEL=unknown explicitly.
+    LUCY_RELEASE_CHANNEL: "preview"
     # Dockerfile pins `--platform=$TARGETPLATFORM` (not BUILDPLATFORM) so image
     # metadata and layer ELFs match. Plain compose does not always inject
     # TARGETPLATFORM — defaults assume Apple Silicon. Prefer
@@ -29,7 +35,7 @@ x-lucy-build: &lucy-build
     # Empty = official-first ladder. `npm run demo:upgrade` may default Tencent.
     NPM_REGISTRY: "${NPM_REGISTRY:-}"
     # Source commit for /app/BUILD_REVISION. upgrade-lucy.sh exports these.
-    # Empty fails the image build (stamp writer refuses unknown).
+    # Empty fails the image build (stamp writer refuses unknown); dirty must be raw 0 or 1.
     LUCY_GIT_SHA: "${LUCY_GIT_SHA:-}"
     LUCY_GIT_DIRTY: "${LUCY_GIT_DIRTY:-}"
 
@@ -58,7 +64,10 @@ services:
   # the directories the app must create. It does not chown recursively.
   lucy-data-init:
     build: *lucy-build
-    image: project-lucy:demo
+    # Same expression as the main service so both reference one image ID per
+    # project; set LUCY_IMAGE together with COMPOSE_PROJECT_NAME to isolate
+    # concurrent test projects.
+    image: "${LUCY_IMAGE:-project-lucy:demo}"
     user: "0"
     entrypoint: ["/bin/sh", "-ec"]
     command:
@@ -73,7 +82,7 @@ services:
 
   lucy:
     build: *lucy-build
-    image: project-lucy:demo
+    image: "${LUCY_IMAGE:-project-lucy:demo}"
     # P1-63 — whole-instance drain budget ≤40s; grace must be ≥45s.
     stop_grace_period: 45s
     # P1-81 — Docker never restarts an unhealthy container by itself. When the stuck-state watchdog

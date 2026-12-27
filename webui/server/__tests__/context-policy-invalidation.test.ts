@@ -214,6 +214,7 @@ describe("Role delete / create vs Wiki and Skill ACL references (Spec §4.3)", (
   let projectRoot: string;
   let prevRoot: string | undefined;
   let prevContent: string | undefined;
+  let activeServer: ReturnType<typeof buildServer> | undefined;
 
   const ROLE = {
     allow: {
@@ -251,13 +252,24 @@ describe("Role delete / create vs Wiki and Skill ACL references (Spec §4.3)", (
   });
 
   afterEach(async () => {
-    if (prevRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
-    else process.env.KTX_PROJECT_ROOT = prevRoot;
-    if (prevContent === undefined) delete process.env.LUCY_CONTENT_ROOT;
-    else process.env.LUCY_CONTENT_ROOT = prevContent;
-    const { closeSecurityStore } = await import("../security/instance");
-    closeSecurityStore();
-    await rm(projectRoot, { recursive: true, force: true });
+    // Drain the app and journal while the fixture still owns the project root.
+    const app = activeServer;
+    activeServer = undefined;
+    try {
+      if (app) {
+        await app.close();
+        const { getOpsStepJournal } = await import("../runtime/ops-step-journal.js");
+        await getOpsStepJournal().closeForTests();
+      }
+      const { closeSecurityStore } = await import("../security/instance");
+      closeSecurityStore();
+    } finally {
+      if (prevRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
+      else process.env.KTX_PROJECT_ROOT = prevRoot;
+      if (prevContent === undefined) delete process.env.LUCY_CONTENT_ROOT;
+      else process.env.LUCY_CONTENT_ROOT = prevContent;
+      await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    }
   });
 
   const createRole = (app: ReturnType<typeof buildServer>, roleId: string, extra: Record<string, unknown> = {}) =>
@@ -265,6 +277,7 @@ describe("Role delete / create vs Wiki and Skill ACL references (Spec §4.3)", (
 
   it("blocks deleting a Role that a Wiki or Skill ACL names, then retires the id after a clean delete", async () => {
     const app = buildServer();
+    activeServer = app;
     await app.ready();
     await createRole(app, "doomed").expect(200);
     await createRole(app, "source_role").expect(200);
@@ -295,23 +308,23 @@ describe("Role delete / create vs Wiki and Skill ACL references (Spec §4.3)", (
       .send({ dryRun: false, newRoleId: "doomed" })
       .expect(409);
     expect(copyReuse.body.error.code).toBe("ROLE_ID_RETIRED");
-    await app.close();
   });
 
   it("creating a Role whose id already appears in an ACL needs an explicit acknowledgement", async () => {
     await writeFile(path.join(projectRoot, "wiki", "global", "ghost.md"), "---\nallowed_roles: [ghost_role]\n---\n# Ghost\n");
     const app = buildServer();
+    activeServer = app;
     await app.ready();
     const blocked = await createRole(app, "ghost_role").expect(409);
     expect(blocked.body.error.code).toBe("ROLE_ID_HAS_CONTEXT_REFERENCES");
     expect(blocked.body.error.detail.wiki).toEqual(["global/ghost.md"]);
     await createRole(app, "ghost_role", { acknowledgeContextReferences: true }).expect(200);
-    await app.close();
   });
 
   it("a Role id that no ACL names is created normally and a `*` grant references no role", async () => {
     await writeFile(path.join(projectRoot, "wiki", "global", "all.md"), "---\nallowed_roles: ['*']\n---\n# All\n");
     const app = buildServer();
+    activeServer = app;
     await app.ready();
     await createRole(app, "fresh_role").expect(200);
     const detail = await request(app.server).get("/api/admin/roles/fresh_role").expect(200);
@@ -327,6 +340,5 @@ describe("Role delete / create vs Wiki and Skill ACL references (Spec §4.3)", (
     expect(contextAccess.body.data.wikiAccess.readable).toEqual(["global/all.md"]);
     expect(contextAccess.body.data.contextPolicyVersion).toMatch(/^ctx-/);
     await request(app.server).get("/api/admin/roles/no_such_role/context-access").expect(404);
-    await app.close();
   });
 });

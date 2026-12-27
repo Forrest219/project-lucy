@@ -35,6 +35,37 @@ describe("DiagnosticSnapshotService UAT hooks", () => {
     await service.close();
   });
 
+  it("records skipped forced triggers and refuses them while the minimum cooldown is active", async () => {
+    let cooling = true;
+    let collects = 0;
+    const skips: string[] = [];
+    const service = new DiagnosticSnapshotService({
+      collect: async () => {
+        collects += 1;
+        return { status: "ok" };
+      },
+      cooldownActive: () => cooling,
+      onSkip: (reason) => skips.push(reason)
+    });
+    const trigger: DiagnosticSnapshotUatTrigger = {
+      opId: "ops_0123456789abcdef0123456789abcdef",
+      steps: ["read_project"],
+      holdMs: 10
+    };
+    expect(service.tickForceForUat(trigger)).toBe(false);
+    expect(service.tickForceForUat(trigger)).toBe(false);
+    expect(skips).toEqual(["cooldown", "cooldown"]);
+    expect(collects).toBe(0);
+
+    cooling = false;
+    expect(service.tickForceForUat(trigger)).toBe(true);
+    expect(service.tickForceForUat(trigger)).toBe(false);
+    expect(skips).toEqual(["cooldown", "cooldown", "in_flight"]);
+    await service.waitUntilIdle();
+    expect(collects).toBe(1);
+    await service.close();
+  });
+
   it("pauses and resumes only the periodic timer without aborting the current collect", async () => {
     const gate = deferred<Record<string, unknown>>();
     let aborted = false;

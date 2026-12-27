@@ -1,0 +1,3106 @@
+{
+  "generated_on": "2026-12-20",
+  "node": "v24.14.1",
+  "sqlite": "3.51.2",
+  "limit": 5,
+  "query_file": "docs/qa/uat/suites/bilingual-retrieval-recall/fixtures/fts5-zh-queries.json",
+  "corpus": {
+    "wiki_pages": 10,
+    "sl_sources": 2
+  },
+  "query_count": 30,
+  "summary": {
+    "unicode61-baseline": {
+      "overall": {
+        "queries": 27,
+        "hits": 1,
+        "recallAt5": "1/27 = 3.7%",
+        "mrr": "0.037"
+      },
+      "wiki": {
+        "queries": 18,
+        "hits": 1,
+        "recallAt5": "1/18 = 5.6%",
+        "mrr": "0.056"
+      },
+      "sl": {
+        "queries": 9,
+        "hits": 0,
+        "recallAt5": "0/9 = 0.0%",
+        "mrr": "0.000"
+      },
+      "byTier": {
+        "L1": {
+          "queries": 11,
+          "hits": 0,
+          "recallAt5": "0/11 = 0.0%",
+          "mrr": "0.000"
+        },
+        "L3": {
+          "queries": 15,
+          "hits": 0,
+          "recallAt5": "0/15 = 0.0%",
+          "mrr": "0.000"
+        },
+        "L4": {
+          "queries": 1,
+          "hits": 1,
+          "recallAt5": "1/1 = 100.0%",
+          "mrr": "1.000"
+        }
+      },
+      "negativeControl": {
+        "queries": 4,
+        "nonEmpty": 0,
+        "nonEmptyIds": []
+      },
+      "l2ReportOnly": [
+        {
+          "id": "W16",
+          "text": "赚了多少钱",
+          "rank": [],
+          "wiki": []
+        },
+        {
+          "id": "W17",
+          "text": "营业总收入",
+          "rank": [],
+          "wiki": []
+        }
+      ]
+    },
+    "unicode61-req0227-query": {
+      "overall": {
+        "queries": 27,
+        "hits": 6,
+        "recallAt5": "6/27 = 22.2%",
+        "mrr": "0.185"
+      },
+      "wiki": {
+        "queries": 18,
+        "hits": 6,
+        "recallAt5": "6/18 = 33.3%",
+        "mrr": "0.278"
+      },
+      "sl": {
+        "queries": 9,
+        "hits": 0,
+        "recallAt5": "0/9 = 0.0%",
+        "mrr": "0.000"
+      },
+      "byTier": {
+        "L1": {
+          "queries": 11,
+          "hits": 2,
+          "recallAt5": "2/11 = 18.2%",
+          "mrr": "0.136"
+        },
+        "L3": {
+          "queries": 15,
+          "hits": 3,
+          "recallAt5": "3/15 = 20.0%",
+          "mrr": "0.167"
+        },
+        "L4": {
+          "queries": 1,
+          "hits": 1,
+          "recallAt5": "1/1 = 100.0%",
+          "mrr": "1.000"
+        }
+      },
+      "negativeControl": {
+        "queries": 4,
+        "nonEmpty": 0,
+        "nonEmptyIds": []
+      },
+      "l2ReportOnly": [
+        {
+          "id": "W16",
+          "text": "赚了多少钱",
+          "rank": [],
+          "wiki": []
+        },
+        {
+          "id": "W17",
+          "text": "营业总收入",
+          "rank": [
+            0
+          ],
+          "wiki": [
+            "fx-units-and-periods"
+          ]
+        }
+      ]
+    },
+    "trigram": {
+      "overall": {
+        "queries": 27,
+        "hits": 27,
+        "recallAt5": "27/27 = 100.0%",
+        "mrr": "0.963"
+      },
+      "wiki": {
+        "queries": 18,
+        "hits": 18,
+        "recallAt5": "18/18 = 100.0%",
+        "mrr": "0.944"
+      },
+      "sl": {
+        "queries": 9,
+        "hits": 9,
+        "recallAt5": "9/9 = 100.0%",
+        "mrr": "1.000"
+      },
+      "byTier": {
+        "L1": {
+          "queries": 11,
+          "hits": 11,
+          "recallAt5": "11/11 = 100.0%",
+          "mrr": "1.000"
+        },
+        "L3": {
+          "queries": 15,
+          "hits": 15,
+          "recallAt5": "15/15 = 100.0%",
+          "mrr": "0.933"
+        },
+        "L4": {
+          "queries": 1,
+          "hits": 1,
+          "recallAt5": "1/1 = 100.0%",
+          "mrr": "1.000"
+        }
+      },
+      "negativeControl": {
+        "queries": 4,
+        "nonEmpty": 0,
+        "nonEmptyIds": []
+      },
+      "l2ReportOnly": [
+        {
+          "id": "W16",
+          "text": "赚了多少钱",
+          "rank": [],
+          "wiki": []
+        },
+        {
+          "id": "W17",
+          "text": "营业总收入",
+          "rank": [],
+          "wiki": []
+        }
+      ]
+    },
+    "unicode61-icu-word-seg": {
+      "overall": {
+        "queries": 27,
+        "hits": 27,
+        "recallAt5": "27/27 = 100.0%",
+        "mrr": "0.981"
+      },
+      "wiki": {
+        "queries": 18,
+        "hits": 18,
+        "recallAt5": "18/18 = 100.0%",
+        "mrr": "0.972"
+      },
+      "sl": {
+        "queries": 9,
+        "hits": 9,
+        "recallAt5": "9/9 = 100.0%",
+        "mrr": "1.000"
+      },
+      "byTier": {
+        "L1": {
+          "queries": 11,
+          "hits": 11,
+          "recallAt5": "11/11 = 100.0%",
+          "mrr": "1.000"
+        },
+        "L3": {
+          "queries": 15,
+          "hits": 15,
+          "recallAt5": "15/15 = 100.0%",
+          "mrr": "0.967"
+        },
+        "L4": {
+          "queries": 1,
+          "hits": 1,
+          "recallAt5": "1/1 = 100.0%",
+          "mrr": "1.000"
+        }
+      },
+      "negativeControl": {
+        "queries": 4,
+        "nonEmpty": 1,
+        "nonEmptyIds": [
+          "X02"
+        ]
+      },
+      "l2ReportOnly": [
+        {
+          "id": "W16",
+          "text": "赚了多少钱",
+          "rank": [],
+          "wiki": []
+        },
+        {
+          "id": "W17",
+          "text": "营业总收入",
+          "rank": [
+            1,
+            2
+          ],
+          "wiki": [
+            "fx-dupont-playbook",
+            "fx-gross-margin-playbook",
+            "fx-units-and-periods",
+            "fx-causality-boundaries"
+          ]
+        }
+      ]
+    }
+  },
+  "rows": [
+    {
+      "id": "W01",
+      "text": "自由现金流",
+      "surface": "wiki",
+      "tier": "L1",
+      "expect_wiki": [
+        "fx-free-cash-flow-playbook"
+      ],
+      "expect_sl": [],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "自由",
+            "由现",
+            "现金",
+            "金流"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "自由现",
+            "由现金",
+            "现金流"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-free-cash-flow-playbook",
+              "fx-causality-boundaries",
+              "fx-units-and-periods"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "自由",
+            "现金",
+            "流"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-free-cash-flow-playbook",
+              "fx-causality-boundaries",
+              "fx-units-and-periods"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "W02",
+      "text": "毛利率",
+      "surface": "wiki",
+      "tier": "L1",
+      "expect_wiki": [
+        "fx-gross-margin-playbook"
+      ],
+      "expect_sl": [],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "毛利",
+            "利率"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "毛利率"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-gross-margin-playbook",
+              "fx-causality-boundaries"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "毛利率"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-gross-margin-playbook",
+              "fx-causality-boundaries"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "W03",
+      "text": "归母净利润",
+      "surface": "wiki",
+      "tier": "L1",
+      "expect_wiki": [
+        "fx-net-profit-attributable"
+      ],
+      "expect_sl": [],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "归母",
+            "母净",
+            "净利",
+            "利润"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-dupont-playbook",
+              "fx-units-and-periods"
+            ],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "归母净",
+            "母净利",
+            "净利润"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-net-profit-attributable",
+              "fx-dupont-playbook"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "归",
+            "母",
+            "净",
+            "利润"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-net-profit-attributable",
+              "fx-dupont-playbook",
+              "fx-free-cash-flow-playbook",
+              "fx-gross-margin-playbook",
+              "retail-orders-playbook"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "W04",
+      "text": "杜邦分析",
+      "surface": "wiki",
+      "tier": "L1",
+      "expect_wiki": [
+        "fx-dupont-playbook"
+      ],
+      "expect_sl": [],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "杜邦",
+            "邦分",
+            "分析"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "杜邦分",
+            "邦分析"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-dupont-playbook"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "杜",
+            "邦",
+            "分析"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-dupont-playbook"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "W05",
+      "text": "财务指标单位",
+      "surface": "wiki",
+      "tier": "L1",
+      "expect_wiki": [
+        "fx-units-and-periods"
+      ],
+      "expect_sl": [],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "财务",
+            "务指",
+            "指标",
+            "标单",
+            "单位"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-net-profit-attributable",
+              "fx-units-and-periods"
+            ],
+            "hit": true,
+            "rank": 2,
+            "rr": 0.5
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "财务指",
+            "务指标",
+            "指标单",
+            "标单位"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-units-and-periods"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "财务",
+            "指标",
+            "单位"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-units-and-periods",
+              "fx-causality-boundaries",
+              "fx-net-profit-attributable",
+              "fx-gross-margin-playbook"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "W06",
+      "text": "毛利率口径是什么",
+      "surface": "wiki",
+      "tier": "L3",
+      "expect_wiki": [
+        "fx-gross-margin-playbook"
+      ],
+      "expect_sl": [],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "毛利",
+            "利率",
+            "率口",
+            "口径"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "毛利率",
+            "利率口",
+            "率口径",
+            "口径是",
+            "径是什",
+            "是什么"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-causality-boundaries",
+              "fx-gross-margin-playbook",
+              "hr-attendance-playbook",
+              "logistics-delivery-playbook",
+              "retail-orders-playbook"
+            ],
+            "hit": true,
+            "rank": 2,
+            "rr": 0.5
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "毛利率",
+            "口径",
+            "是",
+            "什么"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-causality-boundaries",
+              "fx-gross-margin-playbook",
+              "fx-free-cash-flow-playbook",
+              "hr-attendance-playbook",
+              "logistics-delivery-playbook"
+            ],
+            "hit": true,
+            "rank": 2,
+            "rr": 0.5
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "W07",
+      "text": "自由现金流怎么算",
+      "surface": "wiki",
+      "tier": "L3",
+      "expect_wiki": [
+        "fx-free-cash-flow-playbook"
+      ],
+      "expect_sl": [],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "自由",
+            "由现",
+            "现金",
+            "金流"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "自由现",
+            "由现金",
+            "现金流",
+            "金流怎",
+            "流怎么",
+            "怎么算"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-free-cash-flow-playbook",
+              "fx-causality-boundaries",
+              "fx-units-and-periods"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "自由",
+            "现金",
+            "流",
+            "怎么",
+            "算"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-free-cash-flow-playbook",
+              "fx-causality-boundaries",
+              "fx-units-and-periods",
+              "fx-gross-margin-playbook",
+              "fx-dupont-playbook"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "W08",
+      "text": "资本开支为什么是负数",
+      "surface": "wiki",
+      "tier": "L3",
+      "expect_wiki": [
+        "fx-free-cash-flow-playbook"
+      ],
+      "expect_sl": [],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "资本",
+            "本开",
+            "开支",
+            "支为",
+            "负数"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-net-profit-attributable",
+              "fx-free-cash-flow-playbook"
+            ],
+            "hit": true,
+            "rank": 2,
+            "rr": 0.5
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "资本开",
+            "本开支",
+            "开支为",
+            "支为什",
+            "为什么",
+            "什么是",
+            "么是负",
+            "是负数"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-free-cash-flow-playbook",
+              "fx-causality-boundaries"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "资本",
+            "开支",
+            "为什么",
+            "是",
+            "负数"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-free-cash-flow-playbook",
+              "fx-causality-boundaries",
+              "fx-net-profit-attributable"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "W09",
+      "text": "季度数据能和年度数据相加吗",
+      "surface": "wiki",
+      "tier": "L3",
+      "expect_wiki": [
+        "fx-units-and-periods"
+      ],
+      "expect_sl": [],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "季度",
+            "度数",
+            "数据",
+            "据能",
+            "年度",
+            "据相",
+            "相加"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-units-and-periods"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "季度数",
+            "度数据",
+            "数据能",
+            "据能和",
+            "能和年",
+            "和年度",
+            "年度数",
+            "数据相",
+            "据相加",
+            "相加吗"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-units-and-periods",
+              "fx-gross-margin-playbook"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "季度",
+            "数据",
+            "能",
+            "和",
+            "年度",
+            "数据",
+            "相加",
+            "吗"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-units-and-periods",
+              "fx-gross-margin-playbook",
+              "fx-dupont-playbook",
+              "fx-free-cash-flow-playbook",
+              "hr-attendance-playbook"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "W10",
+      "text": "归母净利润和净利润总额有什么区别",
+      "surface": "wiki",
+      "tier": "L3",
+      "expect_wiki": [
+        "fx-net-profit-attributable"
+      ],
+      "expect_sl": [],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "归母",
+            "母净",
+            "净利",
+            "利润",
+            "润总",
+            "总额",
+            "区别"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-dupont-playbook",
+              "fx-units-and-periods"
+            ],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "归母净",
+            "母净利",
+            "净利润",
+            "利润和",
+            "润和净",
+            "和净利",
+            "利润总",
+            "润总额",
+            "总额有",
+            "额有什",
+            "有什么",
+            "什么区",
+            "么区别"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-net-profit-attributable",
+              "fx-dupont-playbook"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "归",
+            "母",
+            "净",
+            "利润",
+            "和",
+            "净",
+            "利润",
+            "总额",
+            "有",
+            "什么",
+            "区别"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-net-profit-attributable",
+              "fx-dupont-playbook",
+              "fx-causality-boundaries",
+              "fx-gross-margin-playbook",
+              "fx-units-and-periods"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "W11",
+      "text": "毛利率下降说明成本上升吗",
+      "surface": "wiki",
+      "tier": "L3",
+      "expect_wiki": [
+        "fx-causality-boundaries"
+      ],
+      "expect_sl": [],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "毛利",
+            "利率",
+            "率下",
+            "下降",
+            "降说",
+            "说明",
+            "明成",
+            "成本",
+            "本上",
+            "上升"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-units-and-periods"
+            ],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "毛利率",
+            "利率下",
+            "率下降",
+            "下降说",
+            "降说明",
+            "说明成",
+            "明成本",
+            "成本上",
+            "本上升",
+            "上升吗"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-gross-margin-playbook",
+              "fx-causality-boundaries"
+            ],
+            "hit": true,
+            "rank": 2,
+            "rr": 0.5
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "毛利率",
+            "下降",
+            "说明",
+            "成本",
+            "上升",
+            "吗"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-causality-boundaries",
+              "fx-gross-margin-playbook",
+              "fx-dupont-playbook",
+              "fx-units-and-periods"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "W12",
+      "text": "平均总资产怎么取",
+      "surface": "wiki",
+      "tier": "L3",
+      "expect_wiki": [
+        "fx-dupont-playbook"
+      ],
+      "expect_sl": [],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "平均",
+            "均总",
+            "总资",
+            "资产"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-units-and-periods"
+            ],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "平均总",
+            "均总资",
+            "总资产",
+            "资产怎",
+            "产怎么",
+            "怎么取"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-dupont-playbook"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "平均",
+            "总",
+            "资产",
+            "怎么",
+            "取"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-dupont-playbook",
+              "fx-units-and-periods",
+              "retail-orders-playbook",
+              "fx-gross-margin-playbook",
+              "fx-causality-boundaries"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "W13",
+      "text": "亏损订单怎么统计",
+      "surface": "wiki",
+      "tier": "L3",
+      "expect_wiki": [
+        "retail-orders-playbook"
+      ],
+      "expect_sl": [],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "亏损",
+            "损订",
+            "订单",
+            "统计"
+          ],
+          "wiki": {
+            "keys": [
+              "retail-orders-playbook"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "亏损订",
+            "损订单",
+            "订单怎",
+            "单怎么",
+            "怎么统",
+            "么统计"
+          ],
+          "wiki": {
+            "keys": [
+              "retail-orders-playbook"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "亏损",
+            "订单",
+            "怎么",
+            "统计"
+          ],
+          "wiki": {
+            "keys": [
+              "retail-orders-playbook",
+              "hr-attendance-playbook",
+              "fx-net-profit-attributable",
+              "logistics-delivery-playbook"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "W14",
+      "text": "出勤率",
+      "surface": "wiki",
+      "tier": "L1",
+      "expect_wiki": [
+        "hr-attendance-playbook"
+      ],
+      "expect_sl": [],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "出勤",
+            "勤率"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "出勤率"
+          ],
+          "wiki": {
+            "keys": [
+              "hr-attendance-playbook"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "出勤率"
+          ],
+          "wiki": {
+            "keys": [
+              "hr-attendance-playbook"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "W15",
+      "text": "ROE 分解",
+      "surface": "wiki",
+      "tier": "L4",
+      "expect_wiki": [
+        "fx-dupont-playbook"
+      ],
+      "expect_sl": [],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [
+            "roe"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-dupont-playbook",
+              "fx-net-profit-attributable"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "roe",
+            "分解"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-dupont-playbook",
+              "fx-net-profit-attributable"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "roe"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-dupont-playbook",
+              "fx-net-profit-attributable"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "roe",
+            "分解"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-dupont-playbook",
+              "fx-net-profit-attributable"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "W16",
+      "text": "赚了多少钱",
+      "surface": "wiki",
+      "tier": "L2",
+      "report_only": true,
+      "expect_wiki": [
+        "fx-net-profit-attributable"
+      ],
+      "expect_sl": [],
+      "note": "纯同义词问法，只报告不设门槛（Spec D5）",
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "少钱"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "赚了多",
+            "了多少",
+            "多少钱"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "赚了",
+            "多少钱"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "W17",
+      "text": "营业总收入",
+      "surface": "wiki",
+      "tier": "L2",
+      "report_only": true,
+      "expect_wiki": [
+        "fx-gross-margin-playbook",
+        "fx-free-cash-flow-playbook",
+        "fx-units-and-periods"
+      ],
+      "expect_sl": [],
+      "note": "近义说法（文本写「营业收入」），只报告不设门槛（Spec D5）",
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "营业",
+            "业总",
+            "总收",
+            "收入"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-units-and-periods"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "营业总",
+            "业总收",
+            "总收入"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "营业",
+            "总",
+            "收入"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-dupont-playbook",
+              "fx-gross-margin-playbook",
+              "fx-units-and-periods",
+              "fx-causality-boundaries"
+            ],
+            "hit": true,
+            "rank": 2,
+            "rr": 0.5
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "S01",
+      "text": "销售总额",
+      "surface": "sl",
+      "tier": "L1",
+      "expect_wiki": [],
+      "expect_sl": [
+        "fx_orders"
+      ],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "销售",
+            "售总",
+            "总额"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "销售总",
+            "售总额"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [
+              "fx_orders"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "销售",
+            "总额"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [
+              "fx_orders"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "S02",
+      "text": "订单数",
+      "surface": "both",
+      "tier": "L1",
+      "expect_wiki": [
+        "retail-orders-playbook"
+      ],
+      "expect_sl": [
+        "fx_orders"
+      ],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "订单",
+            "单数"
+          ],
+          "wiki": {
+            "keys": [
+              "retail-orders-playbook"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "订单数"
+          ],
+          "wiki": {
+            "keys": [
+              "retail-orders-playbook"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [
+              "fx_orders"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "订单",
+            "数"
+          ],
+          "wiki": {
+            "keys": [
+              "retail-orders-playbook",
+              "logistics-delivery-playbook",
+              "hr-attendance-playbook",
+              "fx-dupont-playbook"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [
+              "fx_orders"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "S03",
+      "text": "订单数量怎么统计",
+      "surface": "sl",
+      "tier": "L3",
+      "expect_wiki": [],
+      "expect_sl": [
+        "fx_orders"
+      ],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "订单",
+            "单数",
+            "数量",
+            "统计"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "订单数",
+            "单数量",
+            "数量怎",
+            "量怎么",
+            "怎么统",
+            "么统计"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [
+              "fx_orders"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "订单",
+            "数量",
+            "怎么",
+            "统计"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [
+              "fx_orders"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "S04",
+      "text": "营业收入",
+      "surface": "sl",
+      "tier": "L1",
+      "expect_wiki": [],
+      "expect_sl": [
+        "fx_financial_fact"
+      ],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "营业",
+            "业收",
+            "收入"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "营业收",
+            "业收入"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [
+              "fx_financial_fact"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "营业",
+            "收入"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [
+              "fx_financial_fact"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "S05",
+      "text": "毛利率怎么计算",
+      "surface": "both",
+      "tier": "L3",
+      "expect_wiki": [
+        "fx-gross-margin-playbook"
+      ],
+      "expect_sl": [
+        "fx_financial_fact"
+      ],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "毛利",
+            "利率",
+            "计算"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "毛利率",
+            "利率怎",
+            "率怎么",
+            "怎么计",
+            "么计算"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-gross-margin-playbook",
+              "fx-causality-boundaries"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [
+              "fx_financial_fact"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "毛利率",
+            "怎么",
+            "计算"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-gross-margin-playbook",
+              "fx-causality-boundaries",
+              "fx-net-profit-attributable",
+              "fx-free-cash-flow-playbook"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [
+              "fx_financial_fact"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "S06",
+      "text": "经营活动现金流量净额",
+      "surface": "sl",
+      "tier": "L3",
+      "expect_wiki": [],
+      "expect_sl": [
+        "fx_financial_fact"
+      ],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "经营",
+            "营活",
+            "活动",
+            "动现",
+            "现金",
+            "金流",
+            "流量",
+            "量净",
+            "净额"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "经营活",
+            "营活动",
+            "活动现",
+            "动现金",
+            "现金流",
+            "金流量",
+            "流量净",
+            "量净额"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [
+              "fx_financial_fact"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "经营",
+            "活动",
+            "现金",
+            "流量",
+            "净",
+            "额"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [
+              "fx_financial_fact",
+              "fx_orders"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "S07",
+      "text": "简化自由现金流怎么算",
+      "surface": "both",
+      "tier": "L3",
+      "expect_wiki": [
+        "fx-free-cash-flow-playbook"
+      ],
+      "expect_sl": [
+        "fx_financial_fact"
+      ],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "简化",
+            "化自",
+            "自由",
+            "由现",
+            "现金",
+            "金流"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "简化自",
+            "化自由",
+            "自由现",
+            "由现金",
+            "现金流",
+            "金流怎",
+            "流怎么",
+            "怎么算"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-free-cash-flow-playbook",
+              "fx-causality-boundaries",
+              "fx-units-and-periods"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [
+              "fx_financial_fact"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "简化",
+            "自由",
+            "现金",
+            "流",
+            "怎么",
+            "算"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-free-cash-flow-playbook",
+              "fx-causality-boundaries",
+              "fx-units-and-periods",
+              "fx-gross-margin-playbook",
+              "fx-dupont-playbook"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          },
+          "sl": {
+            "keys": [
+              "fx_financial_fact"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "S08",
+      "text": "报告期是什么格式",
+      "surface": "sl",
+      "tier": "L3",
+      "expect_wiki": [],
+      "expect_sl": [
+        "fx_financial_fact"
+      ],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "报告",
+            "告期",
+            "格式"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "报告期",
+            "告期是",
+            "期是什",
+            "是什么",
+            "什么格",
+            "么格式"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [
+              "fx_financial_fact"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "报告",
+            "期",
+            "是",
+            "什么",
+            "格式"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [
+              "fx_financial_fact"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "S09",
+      "text": "零售订单明细",
+      "surface": "sl",
+      "tier": "L1",
+      "expect_wiki": [],
+      "expect_sl": [
+        "fx_orders"
+      ],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "零售",
+            "售订",
+            "订单",
+            "单明",
+            "明细"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "零售订",
+            "售订单",
+            "订单明",
+            "单明细"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [
+              "fx_orders"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "零售",
+            "订单",
+            "明细"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [
+              "fx_orders"
+            ],
+            "hit": true,
+            "rank": 1,
+            "rr": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "X01",
+      "text": "今天天气怎么样",
+      "surface": "both",
+      "tier": "N",
+      "expect_wiki": [],
+      "expect_sl": [],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "今天",
+            "天天",
+            "天气"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "今天天",
+            "天天气",
+            "天气怎",
+            "气怎么",
+            "怎么样"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "今天",
+            "天气",
+            "怎么",
+            "样"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "X02",
+      "text": "这个是多少",
+      "surface": "both",
+      "tier": "N",
+      "expect_wiki": [],
+      "expect_sl": [],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "这个是",
+            "个是多",
+            "是多少"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "这个",
+            "是",
+            "多少"
+          ],
+          "wiki": {
+            "keys": [
+              "fx-free-cash-flow-playbook",
+              "fx-causality-boundaries",
+              "retail-orders-playbook"
+            ],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "X03",
+      "text": "推荐一部电影",
+      "surface": "both",
+      "tier": "N",
+      "expect_wiki": [],
+      "expect_sl": [],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [
+            "推荐",
+            "荐一",
+            "一部",
+            "部电",
+            "电影"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [
+            "推荐一",
+            "荐一部",
+            "一部电",
+            "部电影"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "推荐",
+            "一部",
+            "电影"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "X04",
+      "text": "你好",
+      "surface": "both",
+      "tier": "N",
+      "expect_wiki": [],
+      "expect_sl": [],
+      "arms": {
+        "unicode61-baseline": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-req0227-query": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "trigram": {
+          "terms": [],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        },
+        "unicode61-icu-word-seg": {
+          "terms": [
+            "你好"
+          ],
+          "wiki": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          },
+          "sl": {
+            "keys": [],
+            "hit": false,
+            "rank": null,
+            "rr": 0
+          }
+        }
+      }
+    }
+  ]
+}

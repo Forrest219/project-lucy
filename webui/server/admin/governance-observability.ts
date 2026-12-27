@@ -4,12 +4,30 @@ import type { FastifyInstance } from "fastify";
 import { parse } from "yaml";
 import { getAuditDb } from "./audit.js";
 import { resolveProjectRoot } from "../project.js";
-import { buildMetricWindow, WINDOW_7D_HOURS } from "./metric-window.js";
-import { defaultUsageConditionSql } from "../proxy/usage-classification.js";
-import { queryDailyQuestionKpi, unavailableQuestionKpi, type QuestionKpiPayload } from "./daily-question-kpi.js";
+import { WINDOW_7D_HOURS } from "./metric-window.js";
 import { resolveRoleIds } from "../proxy/acl.js";
 import { getAccessConfig } from "../proxy/identity.js";
 import { createAccessMapCache } from "./access-map-cache.js";
+import type { QuestionKpiPayload } from "./daily-question-kpi.js";
+import {
+  governanceAuditFallback,
+  runGovernanceAuditQueries,
+  type GovernanceAgentActiveTokenRow,
+  type GovernanceAgentP95Row,
+  type GovernanceAgentWindowStats,
+  type GovernanceAuditQueryKind,
+  type GovernanceConfigChangeSummary,
+  type GovernanceDenialsBundle,
+  type GovernanceOverviewCoreUsage,
+  type GovernanceOverviewLatency,
+  type GovernancePopularTableRow,
+  type GovernanceTokenUsageMaps
+} from "./governance-audit-core.js";
+import {
+  spawnGovernanceAuditWorker,
+  waitForGovernanceAuditWorkerPrewarm
+} from "./governance-audit-worker-client.js";
+import { withHeavyWorkPermit } from "../runtime/heavy-work-capacity.js";
 
 type RoleConfig = {
   description?: string;
@@ -39,32 +57,10 @@ type AccessConfig = {
   };
 };
 
-type CountRow = { count: number };
-
-type PopularTableRow = {
-  table: string;
-  calls: number;
-  lastSeen: string | null;
-};
-
-type AgentWindowStats = {
-  user_id: string;
-  calls: number;
-  denied: number;
-  errors: number;
-  avg_latency_ms: number;
-  last_seen: string | null;
-};
-
-type AgentActiveTokenRow = {
-  user_id: string;
-  active_tokens: number;
-};
-
-type TokenLastUsedRow = {
-  token_hash_prefix: string;
-  last_used: string;
-};
+type PopularTableRow = GovernancePopularTableRow;
+type AgentWindowStats = GovernanceAgentWindowStats;
+type AgentActiveTokenRow = GovernanceAgentActiveTokenRow;
+type TokenLastUsedRow = { token_hash_prefix: string; last_used: string };
 
 const DEFAULT_HOURS = WINDOW_7D_HOURS;
 const MAX_HOURS = 720;
@@ -85,14 +81,6 @@ const AGENT_RANK_LIMIT_MAX = 50;
  * truncated. `compatTruncation.auditRowsLimit` reports `null` accordingly.
  */
 
-/**
- * Spec 189 §4.1 — the single Default Usage condition used by every
- * governance aggregate. It excludes protocol events and default-view-excluded
- * eval probes, so the overview, the rankings and the per-Agent cards all
- * describe the same record set.
- */
-const DEFAULT_USAGE_CONDITION = defaultUsageConditionSql().sql;
-const POPULAR_TABLES_LIMIT = 10;
 const TOKEN_SUMMARY_LIMIT = 20;
 
 /** Spec 128 §3.1 — server-side metric state */
@@ -109,27 +97,10 @@ interface MetricResult {
   unavailableReason?: string;
 }
 
-async function loadQuestionKpi(hours: number, now: Date): Promise<QuestionKpiPayload> {
-  try {
-    const db = await getAuditDb();
-    return queryDailyQuestionKpi(db, hours, now);
-  } catch {
-    return unavailableQuestionKpi(buildMetricWindow(hours, now));
-  }
-}
-
 function boundedHours(value: unknown): number {
   const parsed = typeof value === "string" ? Number(value) : typeof value === "number" ? value : DEFAULT_HOURS;
   if (!Number.isFinite(parsed)) return DEFAULT_HOURS;
   return Math.min(Math.max(Math.floor(parsed), 1), MAX_HOURS);
-}
-
-/**
- * Spec 128 HR-5: build window from centralized helper; do NOT inline sinceIso for KPI queries.
- * `sinceIso` is kept only for legacy denials/roles paths that can't be migrated in Gate A.
- */
-function sinceIso(hours: number): string {
-  return buildMetricWindow(hours).startIso;
 }
 
 /**
@@ -230,434 +201,114 @@ export function resetGovernanceUsageCachesForTests(): void {
   agentsFullCache = createAccessMapCache({ ttlMs: GOVERNANCE_CACHE_TTL_MS });
   agentsRankCache = createAccessMapCache({ ttlMs: GOVERNANCE_CACHE_TTL_MS });
   tokensCache = createAccessMapCache({ ttlMs: GOVERNANCE_CACHE_TTL_MS });
+  governanceAuditCache.clear();
 }
 
-/**
- * Spec 189 §5.3 / SC-13 — the roles usage count is a **full-window SQL
- * aggregate** over Default Usage rows. It replaces the legacy row fetch that
- * silently truncated at 5000 rows and therefore
- * under-counted busy roles. The `json_valid` guard keeps a malformed
- * `role_ids` value from failing the whole query.
- */
-async function queryRoleUsageCounts(hours: number): Promise<Map<string, number>> {
-  const result = new Map<string, number>();
-  const win = buildMetricWindow(hours);
-  try {
-    const db = await getAuditDb();
-    const rows = db.prepare(`
-      SELECT je.value AS role_id, COUNT(*) AS cnt
-      FROM access_log a, json_each(CASE WHEN json_valid(a.role_ids) THEN a.role_ids ELSE '[]' END) je
-      WHERE a.ts >= ? AND a.ts < ?
-        AND ${DEFAULT_USAGE_CONDITION}
-      GROUP BY je.value
-    `).all(win.startIso, win.endIso) as Array<{ role_id: string; cnt: number }>;
-    for (const row of rows) {
-      result.set(row.role_id, row.cnt);
-    }
-  } catch {
-    // empty map
+/** REQ-0314 PR2 ASPG-11: 30s TTL cache keyed by dbPath + queryKind + hours. */
+export const AGENT_P95_CACHE_TTL_MS = 30_000;
+export const GOVERNANCE_AUDIT_CACHE_TTL_MS = 30_000;
+const GOVERNANCE_AUDIT_CACHE_MAX = 64;
+const governanceAuditCache = new Map<string, { value: unknown; expiresAt: number }>();
+
+function governanceAuditCacheKey(
+  dbPath: string,
+  kind: GovernanceAuditQueryKind,
+  hours: number
+): string {
+  return `${dbPath}|${kind}|${hours}`;
+}
+
+function getGovernanceAuditCached(key: string): { hit: true; value: unknown } | { hit: false } {
+  const slot = governanceAuditCache.get(key);
+  if (!slot) return { hit: false };
+  if (Date.now() > slot.expiresAt) {
+    governanceAuditCache.delete(key);
+    return { hit: false };
   }
-  return result;
+  return { hit: true, value: slot.value };
 }
 
-/**
- * REQ-0159 — config_change_log 一次 GROUP BY，同时产出总数与按 asset_kind 分布。
- */
-async function queryConfigChangeSummary(hours: number): Promise<{ count: number; byAssetKind: Record<string, number> }> {
-  try {
-    const db = await getAuditDb();
-    const rows = db.prepare(
-      "SELECT asset_kind, COUNT(*) AS count FROM config_change_log WHERE ts >= ? GROUP BY asset_kind"
-    ).all(sinceIso(hours)) as Array<{ asset_kind: string | null; count: number }>;
-    const byAssetKind: Record<string, number> = {};
-    let count = 0;
-    for (const row of rows) {
-      byAssetKind[row.asset_kind ?? "governance"] = row.count;
-      count += row.count;
-    }
-    return { count, byAssetKind };
-  } catch {
-    return { count: 0, byAssetKind: {} };
+function setGovernanceAuditCached(key: string, value: unknown): void {
+  const now = Date.now();
+  for (const [slotKey, slot] of governanceAuditCache) {
+    if (now > slot.expiresAt) governanceAuditCache.delete(slotKey);
   }
+  while (governanceAuditCache.size >= GOVERNANCE_AUDIT_CACHE_MAX) {
+    const oldest = governanceAuditCache.keys().next().value;
+    if (oldest === undefined) break;
+    governanceAuditCache.delete(oldest);
+  }
+  governanceAuditCache.set(key, { value, expiresAt: now + GOVERNANCE_AUDIT_CACHE_TTL_MS });
 }
 
 /**
- * REQ-0159 — overview 非延迟 KPI 单趟（MATERIALIZED CTE）：
- * calls／denied／errors／activeAgent／activeToken／highDenial。
- * 故意不含 duration_ms，以便延迟列损坏时活动计数仍可用（Spec 128）。
+ * Run one or more heavy governance aggregates in the read-only Worker
+ * (in-process fallback for `:memory:` DBs). Each kind is cached independently
+ * for 30s by `dbPath|kind|hours`; degraded results are not cached.
  */
-async function queryOverviewCoreUsage(hours: number): Promise<{
-  calls: number | null;
-  denied: number | null;
-  errors: number | null;
-  activeAgentCount: number | null;
-  activeTokenCount: number | null;
-  highDenialAgentCount: number | null;
-  metricsState: "ok" | "unavailable";
-}> {
-  const win = buildMetricWindow(hours);
-  try {
-    const db = await getAuditDb();
-    const row = db.prepare(`
-      WITH windowed AS MATERIALIZED (
-        SELECT user_id, token_hash_prefix, outcome
-        FROM access_log
-        WHERE ts >= ? AND ts < ?
-          AND ${DEFAULT_USAGE_CONDITION}
-      )
-      SELECT
-        (SELECT COUNT(*) FROM windowed) AS calls,
-        (SELECT COALESCE(SUM(CASE WHEN outcome = 'denied' THEN 1 ELSE 0 END), 0) FROM windowed) AS denied,
-        (SELECT COALESCE(SUM(CASE WHEN outcome = 'error' THEN 1 ELSE 0 END), 0) FROM windowed) AS errors,
-        (SELECT COUNT(DISTINCT user_id) FROM windowed
-          WHERE user_id IS NOT NULL AND user_id != '') AS active_agents,
-        (SELECT COUNT(DISTINCT token_hash_prefix) FROM windowed
-          WHERE token_hash_prefix IS NOT NULL) AS active_tokens,
-        (SELECT COUNT(*) FROM (
-          SELECT user_id FROM windowed
-          WHERE user_id IS NOT NULL AND user_id != ''
-          GROUP BY user_id
-          HAVING COUNT(*) >= 3
-            AND (100.0 * SUM(CASE WHEN outcome = 'denied' THEN 1 ELSE 0 END) / COUNT(*)) >= 50
-        )) AS high_denial_agents
-    `).get(win.startIso, win.endIso) as {
-      calls: number;
-      denied: number;
-      errors: number;
-      active_agents: number;
-      active_tokens: number;
-      high_denial_agents: number;
-    } | undefined;
-
-    return {
-      calls: row?.calls ?? 0,
-      denied: row?.denied ?? 0,
-      errors: row?.errors ?? 0,
-      activeAgentCount: row?.active_agents ?? 0,
-      activeTokenCount: row?.active_tokens ?? 0,
-      highDenialAgentCount: row?.high_denial_agents ?? 0,
-      metricsState: "ok"
+async function runGovernanceAuditKinds<K extends GovernanceAuditQueryKind>(
+  kinds: readonly K[],
+  hours: number,
+  options: { nowIso?: string; db?: Awaited<ReturnType<typeof getAuditDb>> } = {}
+): Promise<Record<K, any>> {
+  const db = options.db ?? (await getAuditDb());
+  const rawPath = (db as unknown as { name?: unknown }).name;
+  const dbPath = typeof rawPath === "string" ? rawPath : process.env.LUCY_AUDIT_DB ?? "";
+  const isMemoryDb =
+    !dbPath || dbPath === ":memory:" || Boolean((db as unknown as { memory?: unknown }).memory);
+  const scope = dbPath || ":memory:";
+  const nowIso = options.nowIso ?? new Date().toISOString();
+  const results = {} as Record<K, any>;
+  const missing: K[] = [];
+  for (const kind of kinds) {
+    if (!isMemoryDb) {
+      const cached = getGovernanceAuditCached(governanceAuditCacheKey(scope, kind, hours));
+      if (cached.hit) {
+        results[kind] = cached.value;
+        continue;
+      }
+    }
+    missing.push(kind);
+  }
+  if (missing.length > 0) {
+    let output: {
+      results: Partial<Record<GovernanceAuditQueryKind, unknown>>;
+      cacheableKinds: GovernanceAuditQueryKind[];
     };
-  } catch {
-    // Spec 128 HR-1 / Spec 189 SC-14: DB failure must not silently zero metrics
-    return {
-      calls: null,
-      denied: null,
-      errors: null,
-      activeAgentCount: null,
-      activeTokenCount: null,
-      highDenialAgentCount: null,
-      metricsState: "unavailable"
-    };
-  }
-}
-
-/**
- * REQ-0159 — avg + nearest-rank p95 同趟（ceil(n*0.95) ≡ n - floor(n/20)）。
- * 与 core 拆开，避免 duration_ms 损坏拖垮活动计数。
- */
-async function queryOverviewLatency(hours: number): Promise<{ avgLatencyMs: number | null; p95LatencyMs: number | null }> {
-  const win = buildMetricWindow(hours);
-  try {
-    const db = await getAuditDb();
-    const row = db.prepare(`
-      WITH windowed AS MATERIALIZED (
-        SELECT duration_ms
-        FROM access_log
-        WHERE ts >= ? AND ts < ?
-          AND ${DEFAULT_USAGE_CONDITION}
-      ),
-      ranked AS (
-        SELECT
-          duration_ms,
-          ROW_NUMBER() OVER (ORDER BY duration_ms ASC) AS duration_rank,
-          COUNT(*) OVER () AS n,
-          AVG(duration_ms) OVER () AS avg_latency_ms
-        FROM windowed
-      )
-      SELECT
-        ROUND(MAX(avg_latency_ms), 1) AS avg_latency_ms,
-        MAX(CASE WHEN n > 0 AND duration_rank = n - n / 20 THEN duration_ms END) AS p95_latency_ms,
-        MAX(n) AS n
-      FROM ranked
-    `).get(win.startIso, win.endIso) as {
-      avg_latency_ms: number | null;
-      p95_latency_ms: number | null;
-      n: number | null;
-    } | undefined;
-
-    const n = row?.n ?? 0;
-    if (n <= 0) return { avgLatencyMs: 0, p95LatencyMs: 0 };
-    return {
-      avgLatencyMs: row?.avg_latency_ms ?? 0,
-      p95LatencyMs: row?.p95_latency_ms ?? 0
-    };
-  } catch {
-    return { avgLatencyMs: null, p95LatencyMs: null };
-  }
-}
-
-/**
- * Two-source union (access_log_sources.physical_table ∪ access_log.tables JSON)
- * to avoid undercounting when only one source has rows — including hybrid rows
- * that carry both a sources extract and extra tables JSON values.
- */
-async function queryActiveTableCount(hours: number): Promise<number | null> {
-  const win = buildMetricWindow(hours);
-  try {
-    const db = await getAuditDb();
-    const row = db.prepare(`
-      SELECT COUNT(*) AS count FROM (
-        SELECT physical_table AS t
-        FROM access_log_sources
-        WHERE ts >= ? AND ts < ?
-          AND physical_table IS NOT NULL
-          AND physical_table != ''
-        UNION
-        SELECT j.value AS t
-        FROM access_log a, json_each(a.tables) j
-        WHERE a.ts >= ? AND a.ts < ?
-          AND a.tables IS NOT NULL
-          AND a.tables != ''
-          AND a.tables != '[]'
-          AND typeof(j.value) = 'text'
-          AND j.value != ''
-      )
-    `).get(win.startIso, win.endIso, win.startIso, win.endIso) as CountRow | undefined;
-    return row?.count ?? 0;
-  } catch {
-    return null;
-  }
-}
-
-async function queryPopularTablesFromSources(hours: number): Promise<PopularTableRow[]> {
-  const win = buildMetricWindow(hours);
-  try {
-    const db = await getAuditDb();
-    return db.prepare(`
-      SELECT
-        physical_table AS "table",
-        COUNT(*) AS calls,
-        MAX(ts) AS lastSeen
-      FROM access_log_sources
-      WHERE ts >= ? AND ts < ?
-        AND physical_table IS NOT NULL
-        AND physical_table != ''
-      GROUP BY physical_table
-      ORDER BY calls DESC, lastSeen DESC
-      LIMIT ?
-    `).all(win.startIso, win.endIso, POPULAR_TABLES_LIMIT) as PopularTableRow[];
-  } catch {
-    return [];
-  }
-}
-
-async function queryPopularTablesFromAccessLogTables(hours: number): Promise<PopularTableRow[]> {
-  const win = buildMetricWindow(hours);
-  try {
-    const db = await getAuditDb();
-    return db.prepare(`
-      SELECT
-        j.value AS "table",
-        COUNT(*) AS calls,
-        MAX(a.ts) AS lastSeen
-      FROM access_log a, json_each(a.tables) j
-      WHERE a.ts >= ? AND a.ts < ?
-        AND a.tables IS NOT NULL
-        AND a.tables != ''
-        AND a.tables != '[]'
-        AND typeof(j.value) = 'text'
-        AND j.value != ''
-      GROUP BY j.value
-      ORDER BY calls DESC, lastSeen DESC
-      LIMIT ?
-    `).all(win.startIso, win.endIso, POPULAR_TABLES_LIMIT) as PopularTableRow[];
-  } catch {
-    return [];
-  }
-}
-
-type TableStatsSource = "access_log_sources" | "access_log.tables";
-
-/** Mutually-exclusive primary path (sources preferred), but exposes which path was used. */
-async function queryPopularTables(hours: number): Promise<{ rows: PopularTableRow[]; tableStatsSource: TableStatsSource }> {
-  const fromSources = await queryPopularTablesFromSources(hours);
-  if (fromSources.length > 0) return { rows: fromSources, tableStatsSource: "access_log_sources" };
-  return { rows: await queryPopularTablesFromAccessLogTables(hours), tableStatsSource: "access_log.tables" };
-}
-
-async function queryAgentWindowStats(hours: number): Promise<Map<string, AgentWindowStats>> {
-  const result = new Map<string, AgentWindowStats>();
-  const win = buildMetricWindow(hours);
-  try {
-    const db = await getAuditDb();
-    const rows = db.prepare(`
-      SELECT
-        user_id,
-        COUNT(*) AS calls,
-        SUM(CASE WHEN outcome = 'denied' THEN 1 ELSE 0 END) AS denied,
-        SUM(CASE WHEN outcome = 'error' THEN 1 ELSE 0 END) AS errors,
-        ROUND(AVG(duration_ms), 1) AS avg_latency_ms,
-        MAX(ts) AS last_seen
-      FROM access_log
-      WHERE ts >= ? AND ts < ?
-        AND user_id IS NOT NULL
-        AND user_id != ''
-        AND ${DEFAULT_USAGE_CONDITION}
-      GROUP BY user_id
-    `).all(win.startIso, win.endIso) as AgentWindowStats[];
-    for (const row of rows) {
-      result.set(row.user_id, row);
+    if (isMemoryDb) {
+      output = runGovernanceAuditQueries({ kinds: missing, hours, nowIso }, db);
+    } else {
+      try {
+        await waitForGovernanceAuditWorkerPrewarm();
+        output = await withHeavyWorkPermit({
+          class: "audit_summary",
+          identity: "governance-observability",
+          deadlineMs: 5_000,
+          run: () =>
+            spawnGovernanceAuditWorker({
+              dbPath,
+              input: { kinds: missing, hours, nowIso }
+            }).result
+        });
+      } catch {
+        // Worker unavailable / timed out: degrade without blocking the main loop.
+        output = {
+          results: Object.fromEntries(
+            missing.map((kind) => [kind, governanceAuditFallback(kind, { hours, nowIso })])
+          ) as Partial<Record<GovernanceAuditQueryKind, unknown>>,
+          cacheableKinds: []
+        };
+      }
     }
-  } catch {
-    // empty map
-  }
-  return result;
-}
-
-/** REQ-0173 T06. Per-Agent nearest-rank P95 of Default Usage calls in one SQLite snapshot. */
-async function queryAgentP95LatencyMs(hours: number): Promise<Map<string, number>> {
-  const result = new Map<string, number>();
-  const win = buildMetricWindow(hours);
-  try {
-    const db = await getAuditDb();
-    // Both windows use the same ordering so SQLite can share the sort.
-    // Integer division makes n - floor(n / 20) equal to ceil(n * 0.95).
-    const rows = db.prepare(`
-      SELECT user_id, duration_ms
-      FROM (
-        SELECT
-          user_id,
-          duration_ms,
-          ROW_NUMBER() OVER (
-            PARTITION BY user_id
-            ORDER BY duration_ms ASC
-          ) AS duration_rank,
-          COUNT(*) OVER (
-            PARTITION BY user_id ORDER BY duration_ms ASC
-            ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
-          ) AS window_calls
-        FROM access_log
-        WHERE ts >= ? AND ts < ?
-          AND user_id IS NOT NULL
-          AND user_id != ''
-          AND ${DEFAULT_USAGE_CONDITION}
-      )
-      WHERE duration_rank = window_calls - window_calls / 20
-    `).all(win.startIso, win.endIso) as Array<{ user_id: string; duration_ms: number | null }>;
-    for (const row of rows) {
-      result.set(row.user_id, row.duration_ms ?? 0);
+    for (const kind of missing) {
+      const value = output.results[kind] ?? governanceAuditFallback(kind, { hours, nowIso });
+      results[kind] = value;
+      if (!isMemoryDb && output.cacheableKinds.includes(kind)) {
+        setGovernanceAuditCached(governanceAuditCacheKey(scope, kind, hours), value);
+      }
     }
-  } catch {
-    // empty map
   }
-  return result;
-}
-
-async function queryAgentTopDeniedReasons(hours: number): Promise<Map<string, string>> {
-  const result = new Map<string, string>();
-  const win = buildMetricWindow(hours);
-  try {
-    const db = await getAuditDb();
-    const rows = db.prepare(`
-      SELECT user_id, reason, cnt
-      FROM (
-        SELECT
-          user_id,
-          COALESCE(decision_reason, 'denied_access') AS reason,
-          COUNT(*) AS cnt,
-          ROW_NUMBER() OVER (
-            PARTITION BY user_id
-            ORDER BY COUNT(*) DESC, COALESCE(decision_reason, 'denied_access') ASC
-          ) AS rn
-        FROM access_log
-        WHERE ts >= ? AND ts < ?
-          AND outcome = 'denied'
-          AND user_id IS NOT NULL
-          AND user_id != ''
-          AND ${DEFAULT_USAGE_CONDITION}
-        GROUP BY user_id, COALESCE(decision_reason, 'denied_access')
-      )
-      WHERE rn = 1
-    `).all(win.startIso, win.endIso) as Array<{ user_id: string; reason: string; cnt: number }>;
-    for (const row of rows) {
-      result.set(row.user_id, row.reason);
-    }
-  } catch {
-    // empty map
-  }
-  return result;
-}
-
-async function queryAgentActiveTokenCounts(hours: number): Promise<Map<string, number>> {
-  const result = new Map<string, number>();
-  const win = buildMetricWindow(hours);
-  try {
-    const db = await getAuditDb();
-    const rows = db.prepare(`
-      SELECT
-        user_id,
-        COUNT(DISTINCT token_hash_prefix) AS active_tokens
-      FROM access_log
-      WHERE ts >= ? AND ts < ?
-        AND user_id IS NOT NULL
-        AND user_id != ''
-        AND token_hash_prefix IS NOT NULL
-        AND ${DEFAULT_USAGE_CONDITION}
-      GROUP BY user_id
-    `).all(win.startIso, win.endIso) as AgentActiveTokenRow[];
-    for (const row of rows) {
-      result.set(row.user_id, row.active_tokens);
-    }
-  } catch {
-    // empty map
-  }
-  return result;
-}
-
-/**
- * REQ-0159 — tokens 单趟：全历史 lastUsed + 窗内 active／calls。
- * lastUsed 语义保持全历史 MAX(ts)；active／calls 仍受 Default Usage 与 hours 窗约束。
- */
-async function queryTokenUsageMaps(hours: number): Promise<{
-  lastUsedByPrefix: Map<string, string>;
-  activePrefixes: Set<string>;
-  callCountsByPrefix: Map<string, number>;
-}> {
-  const lastUsedByPrefix = new Map<string, string>();
-  const activePrefixes = new Set<string>();
-  const callCountsByPrefix = new Map<string, number>();
-  const win = buildMetricWindow(hours);
-  try {
-    const db = await getAuditDb();
-    const rows = db.prepare(`
-      SELECT
-        token_hash_prefix,
-        MAX(ts) AS last_used,
-        MAX(CASE
-          WHEN ts >= ? AND ts < ? AND ${DEFAULT_USAGE_CONDITION} THEN 1
-          ELSE 0
-        END) AS active_in_window,
-        SUM(CASE
-          WHEN ts >= ? AND ts < ? AND ${DEFAULT_USAGE_CONDITION} THEN 1
-          ELSE 0
-        END) AS calls
-      FROM access_log
-      WHERE token_hash_prefix IS NOT NULL
-      GROUP BY token_hash_prefix
-    `).all(win.startIso, win.endIso, win.startIso, win.endIso) as Array<TokenLastUsedRow & {
-      active_in_window: number;
-      calls: number;
-    }>;
-    for (const row of rows) {
-      lastUsedByPrefix.set(row.token_hash_prefix, row.last_used);
-      if (row.active_in_window > 0) activePrefixes.add(row.token_hash_prefix);
-      if (row.calls > 0) callCountsByPrefix.set(row.token_hash_prefix, row.calls);
-    }
-  } catch {
-    // empty maps
-  }
-  return { lastUsedByPrefix, activePrefixes, callCountsByPrefix };
+  return results;
 }
 
 /**
@@ -873,23 +524,30 @@ let tokensCache = createAccessMapCache<Awaited<ReturnType<typeof buildTokensPayl
 
 async function buildOverviewPayload(hours: number) {
   const questionNow = new Date();
-  const [
-    config,
-    coreUsage,
-    latency,
-    activeTableCount,
-    popularTablesResult,
-    configChanges,
-    questionKpi
-  ] = await Promise.all([
+  const [config, audit] = await Promise.all([
     readAccessConfigCached(),
-    queryOverviewCoreUsage(hours),
-    queryOverviewLatency(hours),
-    queryActiveTableCount(hours),
-    queryPopularTables(hours),
-    queryConfigChangeSummary(hours),
-    loadQuestionKpi(hours, questionNow)
+    runGovernanceAuditKinds(
+      [
+        "overview-core-usage",
+        "overview-latency",
+        "active-table-count",
+        "popular-tables",
+        "config-change-summary",
+        "question-kpi"
+      ],
+      hours,
+      { nowIso: questionNow.toISOString() }
+    )
   ]);
+  const coreUsage = audit["overview-core-usage"] as GovernanceOverviewCoreUsage;
+  const latency = audit["overview-latency"] as GovernanceOverviewLatency;
+  const activeTableCount = audit["active-table-count"] as number | null;
+  const popularTablesResult = audit["popular-tables"] as {
+    rows: PopularTableRow[];
+    tableStatsSource: "access_log_sources" | "access_log.tables";
+  };
+  const configChanges = audit["config-change-summary"] as GovernanceConfigChangeSummary;
+  const questionKpi = audit["question-kpi"] as QuestionKpiPayload;
   const { rows: popularTables, tableStatsSource } = popularTablesResult;
   const activeAgentCount = coreUsage.activeAgentCount;
   const activeTokenCount = coreUsage.activeTokenCount;
@@ -996,13 +654,34 @@ async function buildOverviewPayload(hours: number) {
 }
 
 async function buildAgentsFullPayload(hours: number) {
-  const [config, windowStats, activeTokenCounts, p95ByUser, topDeniedByUser] = await Promise.all([
+  const [config, audit] = await Promise.all([
     readAccessConfigCached(),
-    queryAgentWindowStats(hours),
-    queryAgentActiveTokenCounts(hours),
-    queryAgentP95LatencyMs(hours),
-    queryAgentTopDeniedReasons(hours)
+    runGovernanceAuditKinds(
+      [
+        "agent-window-stats",
+        "agent-active-token-counts",
+        "agent-p95",
+        "agent-top-denied-reasons"
+      ],
+      hours
+    )
   ]);
+  const windowStats = new Map<string, AgentWindowStats>();
+  for (const row of audit["agent-window-stats"] as AgentWindowStats[]) {
+    windowStats.set(row.user_id, row);
+  }
+  const activeTokenCounts = new Map<string, number>();
+  for (const row of audit["agent-active-token-counts"] as AgentActiveTokenRow[]) {
+    activeTokenCounts.set(row.user_id, row.active_tokens);
+  }
+  const p95ByUser = new Map<string, number>();
+  for (const row of audit["agent-p95"] as GovernanceAgentP95Row[]) {
+    p95ByUser.set(row.user_id, row.duration_ms ?? 0);
+  }
+  const topDeniedByUser = new Map<string, string>();
+  for (const row of audit["agent-top-denied-reasons"] as Array<{ user_id: string; reason: string }>) {
+    topDeniedByUser.set(row.user_id, row.reason);
+  }
 
   const agents = (config.users ?? []).map((user) => {
     const userId = user.id ?? "";
@@ -1047,10 +726,14 @@ async function buildAgentsFullPayload(hours: number) {
  * 排序键仍为窗口内 calls（同现网），TopN lean 行。
  */
 async function buildAgentsRankPayload(hours: number, limit: number) {
-  const [config, windowStats] = await Promise.all([
+  const [config, audit] = await Promise.all([
     readAccessConfigCached(),
-    queryAgentWindowStats(hours)
+    runGovernanceAuditKinds(["agent-window-stats"], hours)
   ]);
+  const windowStats = new Map<string, AgentWindowStats>();
+  for (const row of audit["agent-window-stats"] as AgentWindowStats[]) {
+    windowStats.set(row.user_id, row);
+  }
 
   const agents = (config.users ?? []).map((user) => {
     const userId = user.id ?? "";
@@ -1074,10 +757,21 @@ async function buildAgentsRankPayload(hours: number, limit: number) {
 
 export function registerGovernanceObservabilityRoutes(app: FastifyInstance): void {
   app.get<{ Querystring: { hours?: string } }>("/api/admin/governance/overview", async (request) => {
-    const hours = boundedHours(request.query.hours ?? String(DEFAULT_HOURS));
+    const rawHours = request.query.hours ?? String(DEFAULT_HOURS);
+    const requested = Number(rawHours);
+    const windowClamped = Number.isFinite(requested) && requested > MAX_HOURS;
+    const hours = boundedHours(rawHours);
     const scope = await governanceCacheScope();
     const run = await overviewCache.run(`${scope}:overview:${hours}`, () => buildOverviewPayload(hours));
-    return run.response;
+    const response = run.response as { ok?: boolean; data?: Record<string, unknown> } | null;
+    if (response && typeof response === "object" && response.data && typeof response.data === "object") {
+      // REQ-0314 SC-12: explicit clamp disclosure (never silently shrink hours).
+      return {
+        ...response,
+        data: { ...response.data, windowClamped, effectiveHours: hours }
+      };
+    }
+    return response;
   });
 
   app.get<{ Querystring: { hours?: string; limit?: string; projection?: string } }>("/api/admin/governance/agents", async (request) => {
@@ -1106,7 +800,14 @@ export function registerGovernanceObservabilityRoutes(app: FastifyInstance): voi
 
   app.get<{ Querystring: { hours?: string } }>("/api/admin/governance/roles", async (request) => {
     const hours = boundedHours(request.query.hours ?? String(DEFAULT_HOURS));
-    const [config, roleUsage] = await Promise.all([readAccessConfig(), queryRoleUsageCounts(hours)]);
+    const [config, audit] = await Promise.all([
+      readAccessConfig(),
+      runGovernanceAuditKinds(["role-usage-counts"], hours)
+    ]);
+    const roleUsage = new Map<string, number>();
+    for (const row of audit["role-usage-counts"] as Array<{ role_id: string; cnt: number }>) {
+      roleUsage.set(row.role_id, row.cnt);
+    }
     return {
       ok: true,
       data: {
@@ -1129,43 +830,18 @@ export function registerGovernanceObservabilityRoutes(app: FastifyInstance): voi
   app.get<{ Querystring: { hours?: string } }>("/api/admin/governance/denials", async (request) => {
     const hours = boundedHours(request.query.hours ?? String(DEFAULT_HOURS));
     try {
-      const db = await getAuditDb();
-      const since = sinceIso(hours);
-      const reasonCounts = db.prepare(`
-        SELECT COALESCE(decision_reason, 'denied_access') AS reason, COUNT(*) AS count
-        FROM access_log
-        WHERE ts >= ? AND outcome = 'denied'
-          AND ${DEFAULT_USAGE_CONDITION}
-        GROUP BY COALESCE(decision_reason, 'denied_access')
-        ORDER BY count DESC
-      `).all(since) as Array<{ reason: string; count: number }>;
-      const topTools = db.prepare(`
-        SELECT tool, COUNT(*) AS count
-        FROM access_log
-        WHERE ts >= ? AND outcome = 'denied'
-          AND ${DEFAULT_USAGE_CONDITION}
-        GROUP BY tool
-        ORDER BY count DESC
-      `).all(since) as Array<{ tool: string; count: number }>;
-      const topSources = db.prepare(`
-        SELECT physical_table AS source, COUNT(*) AS count
-        FROM access_log_sources
-        WHERE ts >= ?
-          AND physical_table IS NOT NULL
-          AND physical_table != ''
-        GROUP BY physical_table
-        ORDER BY count DESC
-        LIMIT 20
-      `).all(since) as Array<{ source: string; count: number }>;
-      const trend = db.prepare(`
-        SELECT substr(ts, 1, 10) AS date, COUNT(*) AS denied
-        FROM access_log
-        WHERE ts >= ? AND outcome = 'denied'
-          AND ${DEFAULT_USAGE_CONDITION}
-        GROUP BY substr(ts, 1, 10)
-        ORDER BY date ASC
-      `).all(since) as Array<{ date: string; denied: number }>;
-      return { ok: true, data: { windowHours: hours, reasonCounts, topTools, topSources, trend } };
+      const audit = await runGovernanceAuditKinds(["denials-bundle"], hours);
+      const bundle = audit["denials-bundle"] as GovernanceDenialsBundle;
+      return {
+        ok: true,
+        data: {
+          windowHours: hours,
+          reasonCounts: bundle.reasonCounts,
+          topTools: bundle.topTools,
+          topSources: bundle.topSources,
+          trend: bundle.trend
+        }
+      };
     } catch {
       return { ok: true, data: { windowHours: hours, reasonCounts: [], topTools: [], topSources: [], trend: [] } };
     }
@@ -1173,11 +849,14 @@ export function registerGovernanceObservabilityRoutes(app: FastifyInstance): voi
 }
 
 async function buildTokensPayload(hours: number) {
-  const [config, tokenUsage] = await Promise.all([
+  const [config, audit] = await Promise.all([
     readAccessConfigCached(),
-    queryTokenUsageMaps(hours)
+    runGovernanceAuditKinds(["token-usage-maps"], hours)
   ]);
-  const { lastUsedByPrefix, activePrefixes, callCountsByPrefix } = tokenUsage;
+  const tokenUsage = audit["token-usage-maps"] as GovernanceTokenUsageMaps;
+  const lastUsedByPrefix = new Map(tokenUsage.lastUsed);
+  const activePrefixes = new Set(tokenUsage.activePrefixes);
+  const callCountsByPrefix = new Map(tokenUsage.calls);
 
   const tokens = (config.users ?? []).flatMap((user) => (user.tokens ?? []).map((token) => {
     const prefix = canonicalTokenPrefix(token.hash);

@@ -168,7 +168,7 @@ describe("T10 audit export redaction", () => {
 
   it("access-log CSV export masks error_detail and args_summary JSON; token_hash_prefix is the short fingerprint only", async () => {
     const owner = await loginCookie(lucy.baseUrl, "alice");
-    const res = await api(lucy.baseUrl, "GET", "/api/admin/audit/export?limit=50", owner);
+    const res = await api(lucy.baseUrl, "GET", "/api/admin/audit/export?limit=50&since=2026-10-01T00:00:00.000Z&until=2026-10-02T00:00:00.000Z", owner);
     expect(res.status).toBe(200);
     const text = await res.text();
 

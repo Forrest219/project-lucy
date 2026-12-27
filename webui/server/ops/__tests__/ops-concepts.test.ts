@@ -766,3 +766,46 @@ describe("P1-27 concept code root runtime", () => {
     expect(OPS_CONCEPT_RUNTIME_UNAVAILABLE).toBe("ops_concept_runtime_unavailable");
   });
 });
+
+describe("REQ-0178 CAC-08 legacy access recovery fence", () => {
+  it("refuses a prepared concept scan and all concept writes until verified recovery, leaving read-only access intact", async () => {
+    // beforeEach resets the module graph. Keep the latch, adapter and
+    // dispatcher in one generation, as they are in a single Lucy process.
+    const { markAccessRecoveryRequired, performVerifiedRecoveryClear } = await import("../../access-recovery");
+    const { OpsConceptScanAdapter } = await import("../concepts-adapter");
+    const { invokeOpsTool } = await import("../ops-tools");
+    const root = path.join(projectRoot, "config");
+    await mkdir(path.join(root, "semantic-layer/demo"));
+    await writeFile(path.join(root, "semantic-layer/demo/orders.yaml"),
+      "name: orders\nmeasures:\n  - name: total_sales\n    expr: sum(sales)\n    description: 收入\n");
+    const invoke = (args: Record<string, unknown>, toolName = "lucy_ops_concept_scan") =>
+      invokeOpsTool({ toolName, args, userId: "concept_agent", projectRoot });
+    const preview = await invoke({ dry_run: true, whitelist_ref: "seed" });
+    if (!preview.ok) throw Error(preview.error.code);
+    const { plan_id, confirm_digest } = preview.data as { plan_id: string; confirm_digest: string };
+    const confirm = { dry_run: false, plan_id, confirm_digest, idempotency_key: crypto.randomUUID() };
+    const adapter = new OpsConceptScanAdapter();
+    const context = { projectRoot, actor: "concept_agent", delegatedFrom: null };
+    const draft = await adapter.buildPlan({ ...context, request: { dry_run: true } });
+    await markAccessRecoveryRequired(projectRoot, { reason: "fixture" });
+    try {
+      for (const name of ["lucy_ops_concept_scan", "lucy_ops_concept_set_canonical", "lucy_ops_concept_reject"]) {
+        expect(await invoke({ dry_run: true }, name)).toMatchObject({ ok: false, error: { code: "ACCESS_RECOVERY_REQUIRED" } });
+      }
+      expect(await invoke(confirm)).toMatchObject({ ok: false, error: { code: "ACCESS_RECOVERY_REQUIRED" } });
+      // A group admitted before the interruption must also fence after acquiring the write lock.
+      const effect = vi.fn();
+      await expect(adapter.executeGroup({ ...context, group: draft.groups[0], members: draft.perTarget,
+        executionId: crypto.randomUUID(), setEffectPhase: effect })).rejects.toMatchObject({
+        decision: { code: "ACCESS_RECOVERY_REQUIRED" }
+      });
+      expect(effect).not.toHaveBeenCalled();
+      expect(await invoke({}, "lucy_ops_concept_list")).toMatchObject({ ok: true });
+      expect(existsSync(path.join(root, "concepts/revenue.yaml"))).toBe(false);
+    } finally {
+      expect(await performVerifiedRecoveryClear(projectRoot)).toEqual({ ok: true });
+    }
+    expect(await invoke(confirm)).toMatchObject({ ok: true, data: { operation_state: "succeeded" } });
+    expect(existsSync(path.join(root, "concepts/revenue.yaml"))).toBe(true);
+  });
+});

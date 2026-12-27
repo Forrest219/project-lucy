@@ -10,6 +10,7 @@
  * 本模块只做纯计算与读盘，不触碰执行层，也不写发布记录。
  */
 
+import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
@@ -83,6 +84,16 @@ function dedupeMeasures(measures: SemanticMeasureDef[]): SemanticMeasureDef[] {
     if (!byName.has(measure.name)) byName.set(measure.name, measure);
   }
   return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * REQ-0292 — canonical digest of the accepted measure definitions a source is
+ * waiting for. Stable across key order and measure order; prefixed so callers
+ * cannot confuse it with the `ktx.yaml` byte digest.
+ */
+export function computeSemanticDefinitionsDigest(measures: SemanticMeasureDef[]): string {
+  const canonical = stableJson(dedupeMeasures(measures));
+  return `sha256:${createHash("sha256").update(canonical).digest("hex")}`;
 }
 
 /**

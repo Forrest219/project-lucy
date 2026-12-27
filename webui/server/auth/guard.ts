@@ -7,7 +7,7 @@ import {
   type WebuiAdminRecord
 } from "./admins-store.js";
 import { authenticateSession } from "./account-state.js";
-import type { SessionClaims } from "./session.js";
+import { clearSessionCookie, type SessionClaims } from "./session.js";
 import { trustedActorFromRequest } from "../security/request-actor.js";
 import { diagnoseApiRoute } from "./api-route-diagnosis.js";
 
@@ -16,6 +16,8 @@ export type RequestAdminContext = {
   admin: WebuiAdminRecord | null;
   /** True when a session cookie was presented but the durable session state could not be consulted. */
   stateUnavailable: boolean;
+  /** REQ-0262 SC-03: dual session cookies conflicted → response must clear both cookies. */
+  clearSessionCookies?: boolean;
   /** Set by `requireWebuiAuthHook`; lets the trusted actor tell open mode from an unauthenticated request. */
   authMode?: AuthMode;
 };
@@ -67,7 +69,12 @@ export async function attachAdminContext(request: FastifyRequest): Promise<Reque
   const ctx: RequestAdminContext =
     state.kind === "ok"
       ? { session: state.claims, admin: state.admin, stateUnavailable: false }
-      : { session: null, admin: null, stateUnavailable: state.kind === "unavailable" };
+      : {
+          session: null,
+          admin: null,
+          stateUnavailable: state.kind === "unavailable",
+          ...(state.kind === "conflict" ? { clearSessionCookies: true } : {})
+        };
   request.lucyAdmin = ctx;
   return ctx;
 }
@@ -119,6 +126,7 @@ export async function requireWebuiAuthHook(
   }
 
   const ctx = await attachAdminContext(request);
+  if (ctx.clearSessionCookies) clearSessionCookie(reply);
   const mode = await resolveAuthMode();
   ctx.authMode = mode;
   if (mode === "open") return;

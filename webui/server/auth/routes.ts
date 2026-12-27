@@ -1,3 +1,6 @@
+import type { WalAgentRoutePort } from "../admin/agents.js";
+import { registerDutyRoutes } from "./duty-routes.js";
+import { withdrawAccountDuty } from "./duty-policy.js";
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { accountEmailTaken, normalizeAccountEmail } from "./account-email.js";
@@ -14,6 +17,7 @@ import {
   saveAdminsConfig,
   withAdminsWrite,
   ADMIN_ID_RE,
+  isReservedAdminId,
   type AdminsConfig,
   type OidcBinding,
   type WebuiAdminRecord,
@@ -29,6 +33,7 @@ import {
   replyAuthGate
 } from "./rate-limit.js";
 import { clearSessionCookie, setSessionCookie } from "./session.js";
+import { resolveHeaderPairOrReject400 } from "../http-protocol-headers.js";
 import { actorIdFromRequest, AUTH_STATE_UNAVAILABLE, requireOwner } from "./guard.js";
 import {
   attemptedIdDigest,
@@ -223,7 +228,13 @@ export function registerAuthRoutes(app: FastifyInstance): void {
       adminId,
       displayName: request.body?.displayName?.trim() || adminId,
       password: request.body?.password ?? "",
-      tokenHeader: request.headers["x-lucy-bootstrap-token"],
+      tokenHeader:
+        resolveHeaderPairOrReject400(
+          request.headers,
+          "X-Gateway-Bootstrap-Token",
+          "x-lucy-bootstrap-token",
+          { sensitive: true }
+        ) ?? undefined,
       requestId: request.id
     });
     if (!outcome.ok) {
@@ -351,7 +362,8 @@ function recoveryOwnerFloorBroken(config: AdminsConfig): boolean {
   return countEnabledOwnersWithLocalPassword(config) < 1;
 }
 
-export function registerAdminAccountRoutes(app: FastifyInstance): void {
+export function registerAdminAccountRoutes(app: FastifyInstance, wal?: WalAgentRoutePort): void {
+  registerDutyRoutes(app, wal);
   app.get("/api/admin/admins", async (request, reply) => {
     const mode = await resolveAuthMode();
     if (mode === "open") {
@@ -432,6 +444,15 @@ export function registerAdminAccountRoutes(app: FastifyInstance): void {
         error: {
           code: "ADMIN_ID_INVALID",
           message: "管理员 id 需为 2–32 位小写字母开头的字母数字/_/-"
+        }
+      });
+    }
+    if (isReservedAdminId(adminId)) {
+      return reply.status(400).send({
+        ok: false,
+        error: {
+          code: "ADMIN_ID_RESERVED",
+          message: `管理员 id '${adminId}' 为系统保留，不能创建或重命名为此 id`
         }
       });
     }
@@ -691,11 +712,12 @@ export function registerAdminAccountRoutes(app: FastifyInstance): void {
         : nextRecord.role !== current.role || nextRecord.password_hash !== current.password_hash
           ? "revoke_sessions"
           : null;
+    const toSave = narrowing === "disable" ? withdrawAccountDuty(config, nextConfig, current.account_uid) : nextConfig;
     if (narrowing && !(await narrowAccount(current, narrowing))) {
       return reply.status(503).send(AUTH_STATE_UNAVAILABLE);
     }
 
-    await saveAdminsConfig(nextConfig, {
+    await saveAdminsConfig(toSave, {
       changeType: "admin_patch",
       actor: actorIdFromRequest(request),
       targetId: adminId,
@@ -782,11 +804,12 @@ export function registerAdminAccountRoutes(app: FastifyInstance): void {
     }
 
     // Spec §3.2: tombstone (epoch bump, uid never reused) before the configuration write.
+    const toSave = withdrawAccountDuty(config, nextConfig, target.account_uid);
     if (!(await narrowAccount(target, "tombstone"))) {
       return reply.status(503).send(AUTH_STATE_UNAVAILABLE);
     }
 
-    await saveAdminsConfig(nextConfig, {
+    await saveAdminsConfig(toSave, {
       changeType: "admin_delete",
       actor: actorIdFromRequest(request),
       targetId: adminId,

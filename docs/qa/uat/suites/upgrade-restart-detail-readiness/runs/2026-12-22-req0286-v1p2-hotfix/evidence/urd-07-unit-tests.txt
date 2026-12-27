@@ -1,0 +1,33 @@
+
+ RUN  v4.1.9 /Users/zhangxingchen/Projects/project-lucy/webui
+
+(node:42908) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:42908) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:42908) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:42908) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:42908) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:42908) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:42908) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:42908) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:42908) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+{"level":30,"time":1797959319558,"pid":42918,"hostname":"zhangxckc.local","reqId":"req-1","req":{"method":"GET","url":"/api/semantic-assets/publish-authority","host":"127.0.0.1:50094","remoteAddress":"::ffff:127.0.0.1","remotePort":50095},"msg":"incoming request"}
+{"level":30,"time":1797959319564,"pid":42918,"hostname":"zhangxckc.local","reqId":"req-1","res":{"statusCode":200},"responseTime":4.971833000000061,"msg":"request completed"}
+{"level":30,"time":1797959319565,"pid":42918,"hostname":"zhangxckc.local","reqId":"req-2","req":{"method":"GET","url":"/api/semantic-assets/publish-authority","host":"127.0.0.1:50096","remoteAddress":"::ffff:127.0.0.1","remotePort":50097},"msg":"incoming request"}
+{"level":30,"time":1797959319566,"pid":42918,"hostname":"zhangxckc.local","reqId":"req-2","res":{"statusCode":200},"responseTime":0.7795830000000024,"msg":"request completed"}
+{"level":30,"time":1797959319758,"pid":42918,"hostname":"zhangxckc.local","reqId":"req-1","req":{"method":"POST","url":"/api/semantic-assets/reindex","host":"127.0.0.1:50099","remoteAddress":"::ffff:127.0.0.1","remotePort":50100},"msg":"incoming request"}
+{"level":30,"time":1797959319775,"pid":42918,"hostname":"zhangxckc.local","reqId":"req-1","res":{"statusCode":200},"responseTime":17.388209000000188,"msg":"request completed"}
+{"level":30,"time":1797959319776,"pid":42918,"hostname":"zhangxckc.local","reqId":"req-2","req":{"method":"GET","url":"/api/semantic-assets/publish-authority","host":"127.0.0.1:50101","remoteAddress":"::ffff:127.0.0.1","remotePort":50102},"msg":"incoming request"}
+{"level":30,"time":1797959319778,"pid":42918,"hostname":"zhangxckc.local","reqId":"req-2","res":{"statusCode":200},"responseTime":2.0758749999999964,"msg":"request completed"}
+{"level":30,"time":1797959319948,"pid":42918,"hostname":"zhangxckc.local","reqId":"req-1","req":{"method":"POST","url":"/api/semantic-assets/reindex","host":"127.0.0.1:50107","remoteAddress":"::ffff:127.0.0.1","remotePort":50108},"msg":"incoming request"}
+{"level":30,"time":1797959319956,"pid":42918,"hostname":"zhangxckc.local","reqId":"req-1","res":{"statusCode":200},"responseTime":8.658083000000033,"msg":"request completed"}
+{"level":30,"time":1797959319957,"pid":42918,"hostname":"zhangxckc.local","reqId":"req-2","req":{"method":"GET","url":"/api/semantic-assets/publish-authority","host":"127.0.0.1:50109","remoteAddress":"::ffff:127.0.0.1","remotePort":50110},"msg":"incoming request"}
+{"level":30,"time":1797959319958,"pid":42918,"hostname":"zhangxckc.local","reqId":"req-2","res":{"statusCode":200},"responseTime":1.1139579999999114,"msg":"request completed"}
+{"level":30,"time":1797959320019,"pid":42918,"hostname":"zhangxckc.local","reqId":"req-3","req":{"method":"GET","url":"/api/semantic-assets/publish-authority","host":"127.0.0.1:50111","remoteAddress":"::ffff:127.0.0.1","remotePort":50112},"msg":"incoming request"}
+{"level":30,"time":1797959320020,"pid":42918,"hostname":"zhangxckc.local","reqId":"req-3","res":{"statusCode":200},"responseTime":1.6089580000000296,"msg":"request completed"}
+
+ Test Files  13 passed (13)
+      Tests  183 passed (183)
+   Start at  01:08:25
+   Duration  17.96s (transform 1.89s, setup 517ms, import 1.01s, tests 14.89s, environment 866ms)
+

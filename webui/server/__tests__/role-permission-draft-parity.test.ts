@@ -7,7 +7,8 @@
 import { describe, expect, it } from "vitest";
 import { ABSOLUTE_DENY_TOOLS } from "../proxy/acl.js";
 import { CONTROL_PLANE_TOOL_NAMES as SERVER_CONTROL_PLANE_TOOL_NAMES } from "../ops/control-plane.js";
-import { ABSOLUTE_DENY_TOOL_NAMES, CONTROL_PLANE_TOOL_NAMES } from "../../src/lib/rolePermissionDraft.js";
+import { KNOWN_TOOLS } from "../admin/mcp-tools.js";
+import { ABSOLUTE_DENY_TOOL_NAMES, CONTROL_PLANE_TOOL_NAMES, isControlPlaneCandidate } from "../../src/lib/rolePermissionDraft.js";
 
 describe("ABSOLUTE_DENY_TOOL_NAMES parity with acl.ts ABSOLUTE_DENY_TOOLS", () => {
   it("both exports contain identical member sets (order-independent)", () => {
@@ -30,6 +31,16 @@ describe("ABSOLUTE_DENY_TOOL_NAMES parity with acl.ts ABSOLUTE_DENY_TOOLS", () =
 });
 
 describe("CONTROL_PLANE_TOOL_NAMES parity with control-plane.ts", () => {
+  it("excludes delegated tools under both catalog names and keeps ordinary query available", () => {
+    for (const suffix of ["role_read", "row_policy_read", "agent_read", "agent_apply", "token_read"]) {
+      const alias = KNOWN_TOOLS.find(t => t.name === "ops_" + suffix);
+      expect(alias?.canonicalName).toBe("gov_" + suffix);
+      expect(isControlPlaneCandidate(alias!)).toBe(true);
+      expect(isControlPlaneCandidate({ name: "gov_" + suffix })).toBe(true);
+    }
+    expect(isControlPlaneCandidate(KNOWN_TOOLS.find(t => t.name === "lucy_query")!)).toBe(false);
+  });
+
   it("both exports contain identical member sets (order-independent)", () => {
     const draftSet = new Set<string>(CONTROL_PLANE_TOOL_NAMES);
     const serverSet = new Set<string>(SERVER_CONTROL_PLANE_TOOL_NAMES);

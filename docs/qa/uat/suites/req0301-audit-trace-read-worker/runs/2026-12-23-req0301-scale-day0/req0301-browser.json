@@ -1,0 +1,101 @@
+{
+  "capturedAt": "2026-12-23T00:41:31.250Z",
+  "web": "http://127.0.0.1:55303",
+  "cases": {
+    "defaultLoad": {
+      "browserMs": 306,
+      "api": {
+        "url": "http://127.0.0.1:55303/api/admin/audit?since=2026-12-22T00%3A00%3A00.000Z&includeProtocol=false&accessClass=all&limit=50&offset=0&traceSchema=1",
+        "status": 200
+      },
+      "livezStatus": 200
+    },
+    "customDenseWindow": {
+      "sinceLocal": "2026-12-08T08:00",
+      "untilLocal": "2026-12-09T08:00",
+      "browserMs": 170,
+      "apiStatus": 200,
+      "apiTotal": 14300,
+      "apiMs": 137,
+      "rows": 50
+    },
+    "turnsTab": {
+      "browserMs": 516,
+      "apiMs": 504,
+      "apiStatus": 200,
+      "url": "http://127.0.0.1:55303/api/admin/audit/turns?source=all&hours=24&since=2026-12-08T00%3A00%3A00.000Z&until=2026-12-09T00%3A00%3A00.000Z&accessClass=interactive&limit=50&offset=0&traceSchema=1"
+    }
+  },
+  "screenshot": "/Users/zhangxingchen/Projects/project-lucy/inbox/uat-req0301-day0/browser-audit-calls.png",
+  "network": [
+    {
+      "url": "http://127.0.0.1:55303/api/admin/audit?since=2026-12-22T00%3A00%3A00.000Z&includeProtocol=false&accessClass=all&limit=50&offset=0&traceSchema=1",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:55303/api/livez",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:55303/api/admin/audit/facets?traceSchema=1&view=calls&facet=accessClass&readToken=<redacted>&since=2026-12-22T00%3A00%3A00.000Z&until=2026-12-23T00%3A41%3A32.717Z&accessClass=all&includeProtocol=false",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:55303/api/admin/audit/facets?traceSchema=1&view=calls&facet=outcome&readToken=<redacted>&since=2026-12-22T00%3A00%3A00.000Z&until=2026-12-23T00%3A41%3A32.717Z&accessClass=all&includeProtocol=false",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:55303/api/admin/audit/facets?traceSchema=1&view=calls&facet=tool&readToken=<redacted>&since=2026-12-22T00%3A00%3A00.000Z&until=2026-12-23T00%3A41%3A32.717Z&accessClass=all&includeProtocol=false",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:55303/api/admin/audit/facets?traceSchema=1&view=calls&facet=questionState&readToken=<redacted>&since=2026-12-22T00%3A00%3A00.000Z&until=2026-12-23T00%3A41%3A32.717Z&accessClass=all&includeProtocol=false",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:55303/api/admin/audit/facets?traceSchema=1&view=calls&facet=truncated&readToken=<redacted>&since=2026-12-22T00%3A00%3A00.000Z&until=2026-12-23T00%3A41%3A32.717Z&accessClass=all&includeProtocol=false",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:55303/api/admin/audit/facets?traceSchema=1&view=calls&facet=sqlSent&readToken=<redacted>&since=2026-12-22T00%3A00%3A00.000Z&until=2026-12-23T00%3A41%3A32.717Z&accessClass=all&includeProtocol=false",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:55303/api/admin/audit/facets?traceSchema=1&view=calls&facet=sqlExec&readToken=<redacted>&since=2026-12-22T00%3A00%3A00.000Z&until=2026-12-23T00%3A41%3A32.717Z&accessClass=all&includeProtocol=false",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:55303/api/admin/audit/facets?traceSchema=1&view=calls&facet=deliveryState&readToken=<redacted>&since=2026-12-22T00%3A00%3A00.000Z&until=2026-12-23T00%3A41%3A32.717Z&accessClass=all&includeProtocol=false",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:55303/api/admin/audit?since=2026-12-22T00%3A00%3A00.000Z&includeProtocol=false&accessClass=all&limit=50&offset=0&includeSummary=1",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:55303/api/admin/audit?since=2026-12-08T00%3A00%3A00.000Z&includeProtocol=false&accessClass=all&limit=50&offset=0&traceSchema=1",
+      "status": 400
+    },
+    {
+      "url": "http://127.0.0.1:55303/api/admin/audit?since=2026-12-08T00%3A00%3A00.000Z&until=2026-12-09T00%3A00%3A00.000Z&includeProtocol=false&accessClass=all&limit=50&offset=0&traceSchema=1",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:55303/api/admin/audit?since=2026-12-08T00%3A00%3A00.000Z&until=2026-12-09T00%3A00%3A00.000Z&includeProtocol=false&accessClass=all&limit=50&offset=0&includeSummary=1",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:55303/api/admin/audit/facets?traceSchema=1&view=calls&facet=outcome&readToken=<redacted>&since=2026-12-08T00%3A00%3A00.000Z&until=2026-12-09T00%3A00%3A00.000Z&accessClass=all&includeProtocol=false",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:55303/api/admin/audit/facets?traceSchema=1&view=calls&facet=accessClass&readToken=<redacted>&since=2026-12-08T00%3A00%3A00.000Z&until=2026-12-09T00%3A00%3A00.000Z&accessClass=all&includeProtocol=false",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:55303/api/admin/audit/turns?source=all&hours=24&since=2026-12-08T00%3A00%3A00.000Z&until=2026-12-09T00%3A00%3A00.000Z&accessClass=interactive&limit=50&offset=0&traceSchema=1",
+      "status": 200
+    }
+  ],
+  "livezStatus": 200
+}

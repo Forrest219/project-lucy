@@ -2,30 +2,31 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 版本 | v0.2-draft |
+| 版本 | v0.4 |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-A |
-| 本轮文档授权 | 2026-12-12 委托人批准 Before／After 建议及 P0／P1 Spec 套件文档优化；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
-| 撰写日期 | 2026-12-03 |
-| 状态 | S0｜v0.2-draft。仅文档优化；终稿未确权；未获开发授权；UAT：NOT RUN。 |
-| 授权边界 | 2026-12-12 仅文档优化授权；未终稿确权；未获开发授权；后续实施与 UAT 均须另行授权 |
-| 验收 | [Spec](../specs/lucy-20261203-ops-config-assistant-credentials-spec.md) SC-01–17；[UAT-SUITE-OPS-CA-CREDENTIALS](../qa/uat/suites/ops-config-assistant-credentials/suite.md)；当前 NOT RUN |
+| 原 S2 文档授权 | 委托人批准 0.45 第二批套件补齐缺口并终稿确权；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
+| 评估补遗 | [2026-12-27 收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) · 本次仅修订设计与验收口径，保留历史阶段与证据，不新增运行授权 |
+| 撰写日期 | 2026-12-03（v0.4 修订：2026-12-25） |
+| 状态 | S5｜开发授权已获得（v0.4）。已接入助手和凭据元数据受托只读工具及兼容别名。已验证单体文件模式普通助手受托启停、撤权和重启重放。委托绑定、凭据私交、续期、吊销、分离写入、共同恢复及前台翻译防御通过。[同候选复验](../qa/uat/suites/ops-config-assistant-credentials/runs/2026-12-27-credentials-final/report.md)。[集成裁决](../reviews/2026-12-27-ops-phase2-decision.md)。正式 UAT **PASS** |
+| 授权边界 | 2026-12-25 S2 后已获 S3 开发授权。[Wave-3 工程核验](../reviews/2026-12-25-v045-batch2-s3-wave3-uat-evidence.md)仅覆盖部分服务端路径，正式 UAT PASS |
+| 验收 | [Spec](../specs/lucy-20261203-ops-config-assistant-credentials-spec.md) SC-01–17；[UAT-SUITE-OPS-CA-CREDENTIALS](../qa/uat/suites/ops-config-assistant-credentials/suite.md)；当前 PASS |
 | 关联 Spec | [凭证面 Spec](../specs/lucy-20261203-ops-config-assistant-credentials-spec.md) |
 
 ## 目标
 
 明确委托目标及动作内的普通窄包 Agent／Token 生命周期 MCP 化；高危绑定／凭据转所有者既有 WebUI；§5.2.1 写权三组及原业务路径保留。
 
-## 开工前置（开发授权后）
+## 受托 MCP 启用前置
 
-终稿确权；委托人开发授权；Docker lean；0161 §5.2.1 夹具（首次／扩权／失权重授）。先关闭0177 §8.2.1／0251同文件委托 Schema 与可信 Owner 创建／撤销入口的设计依赖；不得预设委托入口已存在。Owner WebUI 高危正向与 C3 MCP 负控按 Spec §7.2.2 分列。
+Wave-1 已补强普通凭证运行确认、混合角色启停／删除和吊销预览。启用前须有 REQ-0251／0177 的关联与委托权威、逐动作授权、单轨幂等及下文私有领取条件。Docker lean 覆盖 0161 §5.2.1 夹具，Owner WebUI 高危正向与 C3 MCP 负控按 Spec §7.2.2 分列。
 
-## 实施步骤（开发授权后）
+## 实施步骤
 
 | 步骤 | 范围 | 验证 |
 |---|---|---|
-| 1 | `lucy_ops_agent_apply` 绑定／启停／个人行限制 | SC-01–03 |
-| 2 | 普通委托目标的 `lucy_ops_token_issue` 与共同提交；高危写权转换由 Owner 既有 WebUI 正向执行，C3 MCP 只做高危拒绝负控（Spec §7.2.2） | SC-04–08，入口／证据分别标记 |
+| 1 | `gov_agent_apply` 绑定／启停／个人行限制 | SC-01–03 |
+| 2 | 普通委托目标的 `gov_token_apply` 与共同提交；高危写权转换由 Owner 既有 WebUI 正向执行，C3 MCP 只做高危拒绝负控（Spec §7.2.2） | SC-04–08，入口／证据分别标记 |
 | 3 | WebUI 回归；无明文证据；UAT | SC-09–12 |
 
 ## 浏览器验证
@@ -34,7 +35,7 @@
 
 ## 验收
 
-SC-01–SC-17；CAC-06–08 子项对齐 Spec。**MIP：** 本套件范围不含问数暖态热路径；MCP 功能收口不依赖 UAT-MIP（见 suite-faces 豁免）。若未来主张问数暖态性能，须另挂 [UAT-MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md) 与可比基线（[baselines](../qa/uat/suites/mcp-inquiry-performance/baselines/README.md)），缺证不得主张该性能收口。本套件仍 NOT RUN。
+SC-01–SC-17；CAC-06–08 子项对齐 Spec。**MIP：** 本套件范围不含问数暖态热路径；MCP 功能收口不依赖 UAT-MIP（见 suite-faces 豁免）。若未来主张问数暖态性能，须另挂 [UAT-MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md) 与可比基线（[baselines](../qa/uat/suites/mcp-inquiry-performance/baselines/README.md)），缺证不得主张该性能收口。本套件当前 PASS。
 
 ## 风险
 
@@ -49,7 +50,7 @@ SC-01–SC-17 证据齐全。本条收口不表示可上线。
 
 ## v0.45.0／P1-A：文档差集与后续实施设计
 
-以 [Spec §7](../specs/lucy-20261203-ops-config-assistant-credentials-spec.md) 为新增合同。本轮不创建、签发、续期、吊销实际凭据，不改配置或执行UAT；S0／NOT RUN保持。
+以 [Spec §7](../specs/lucy-20261203-ops-config-assistant-credentials-spec.md)（v0.4）为新增合同。阶段和测试结果见本文头部及测试台。未具备委托、运行确认及相应治理入口前，不开放受托写操作。
 
 | 核心用户／总纲映射 | Before → After／计划承接 |
 |---|---|
@@ -58,16 +59,22 @@ SC-01–SC-17 证据齐全。本条收口不表示可上线。
 | 系统运维；STORY-01／06 | 安装／巡检被推定能发钥匙 → 元数据读、凭据写与技术职责分授 |
 | CIO；CIO-03／04 | 高危签发疑似有Admin MCP例外 → Owner既有WebUI处理，账户与MCP撤权分别核对 |
 
-### 增量步骤（独立开发授权后）
+### 增量步骤（受托能力待实施）
 
 | 步骤 | 设计落点 | 后续验收 |
 |---|---|---|
-| D1 | 引用0177 §8.2.1／0251同一权威扩展与Owner可信创建／撤销路由，冻结目标Agent／完整候选Role／行模板参数／逐动作上限；账户UID不推导Agent，受托Explorer可无站点账户，完整ops grant与委托同时满足 | SC-13／14 |
+| D1 | 引用0177 §8.2.1／0251同一权威扩展与Owner可信创建／撤销路由，冻结目标Agent／完整候选Role／个人行限制白名单／逐动作上限；账户UID不推导Agent，受托Explorer可无站点账户，完整ops grant与委托同时满足 | SC-13／14 |
 | D2 | 每次预演与共同提交窗口重读完整角色集；高危MCP拒绝、Owner路径；一次明文与脱敏幂等重放 | SC-14／16 |
 | D3 | 离职／交接旧凭据拒绝、新身份成交；普通委托MCP正向。原SC-06–08由Owner既有WebUI执行首次／扩权／失权重授及并发恢复，高危MCP一律负控，合法兼岗／Explorer／单钥不退化 | SC-15／17及原SC-06–09，正负入口分列 |
 
-最低充分档 **lean**，复用既有卷，专属普通／高危目标、独立读者与委托者、小批量并发夹具；水位引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。后续Day-0先合法新凭据问数与旧凭据拒绝，再补持久化／运行确认／回包丢失／重启；凭据证据全程脱敏。SC-09既有Agent／Token页回归须前台浏览器＋即时计时，与API分列；测试台增量后续另行登记执行。
+最低充分档 **lean**，复用既有卷，专属普通／高危目标、独立读者与委托者、小批量并发夹具；水位引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。后续Day-0先合法新凭据问数与旧凭据拒绝，再补持久化／运行确认／回包丢失／重启；凭据证据全程脱敏。SC-09既有Agent／Token页回归须前台浏览器＋即时计时，与API分列；增量用例随套件映射，本次不执行。
 
 后续验收先在 `/admin/accounts` 的拟新增 Owner 委托动作建立普通目标上限，再以具完整 ops grant 的纯 MCP Agent 管理普通凭据；撤销和角色转高危使旧预演失效。该 Owner 委托 UI 扩展由0251承载，不能用纯 MCP 豁免替代其浏览器计时。SC-06／07／08分别记录Owner WebUI高危正向回执、对应MCP拒绝、原新凭据验活及无关身份同窗成交，不将MCP拒绝本身当作高危治理成功。本次均不执行。
 
 风险补充：同幂等键重放不能再次返回或重生Token；吊销已落盘不能因后续失败复活；系统运维身份不能通过启停／改绑绕过高危门禁。分别由SC-16、原SC-08、SC-14证明。功能完成仍须SC-01–17实际证据，本轮仅文档校验。
+
+## 2026-12-27 评估补遗 · 待验证步骤
+
+- CAC-13／14 按 0177 联验关联变化，缺委托、目标超限、高危操作、错误接收人、私有通道不可用或预演后变化均不得新建凭据。验证有权人员可经 WebUI 完成交接。
+- CAC-15／16 在支持私有领取的宿主分别记录创建、接收人与原操作匹配的领取确认、本人首问。在持久化后、首次发送前撤权或替换接收端，核对零交付与吊销处理。普通工具结果、模型上下文、历史、日志与证据均须无凭证明文。回包丢失后同键只查脱敏终态，不误记已交付。显式吊销并确认失效后新键重签，核对仅一次签发效果。
+- CAC-15／17 先撤委托验无关读取仍可用，再按离职清单逐项撤回。旧凭据新旧会话拒绝、接任者本人首问与无关身份同窗可用分别举证。无支持的私有宿主时只记录 WebUI 补偿证据，MCP 正向交付不得记 PASS。

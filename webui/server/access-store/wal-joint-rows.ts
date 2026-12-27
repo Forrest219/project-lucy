@@ -85,6 +85,7 @@
  * (hashes only); refusal details carry field NAMES and row indexes only.
  */
 
+import { isCatalogExplorerRoleId } from "../../src/lib/builtinIds.js";
 import { stableJson } from "../config-digest.js";
 import { hasEffectiveControlPlaneWriteGrant } from "../ops/ops-grants.js";
 import { roleIsStructurallyAllEnabledWidePackage } from "../admin/all-enabled-wide-package.js";
@@ -695,7 +696,7 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
     const role = view.get(id);
     return role
       ? roleIsStructurallyAllEnabledWidePackage(id, role.spec)
-      : id === "lucy_admin";
+      : isCatalogExplorerRoleId(id);
   });
   const ownerViolations: string[] = [];
   for (const row of preparedTokens) {
@@ -856,7 +857,11 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
     const updateToken = txDb.prepare(`UPDATE tokens SET issued_at = ?, expires_at = ?, metadata = ?, issued_rev = ?
       WHERE token_hash = ? AND agent_id = ? AND issued_at = ?`);
     const deleteToken = txDb.prepare("DELETE FROM tokens WHERE token_hash = ? AND agent_id = ? AND issued_at = ?");
-    const insertRevocation = txDb.prepare("INSERT INTO revoked_tokens (token_hash, revoked_at, reason) VALUES (?, ?, ?)");
+    // Recovery can import a newer cutoff while an older binding still exists.
+    // Remove only the exact sealed binding below and retain the original
+    // revocation time and reason. All other constraint errors must roll back.
+    const insertRevocation = txDb.prepare(`INSERT INTO revoked_tokens (token_hash, revoked_at, reason)
+      VALUES (?, ?, ?) ON CONFLICT(token_hash) DO NOTHING`);
 
     for (const row of preparedRoles) {
       if (row.change.op !== "upsert") continue;

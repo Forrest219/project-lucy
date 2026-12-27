@@ -1,0 +1,468 @@
+{
+  "cases": [
+    {
+      "id": "cold_unknown_owner_history",
+      "fixture": {
+        "healthDetailReadiness": {
+          "selfCheckCheckedAt": "2026-12-22T17:06:59.427Z",
+          "detailReadiness": "degraded_unverified",
+          "detailImpact": {
+            "aggregateAvailable": true,
+            "detailBlockedSourcesCount": 0,
+            "blockedReasonCodes": []
+          },
+          "publishAuthoritySummary": {
+            "baselineState": "ready",
+            "baselineGeneration": 5,
+            "servingGeneration": 5,
+            "proofState": "proven",
+            "recoveryOpen": false
+          },
+          "executionReloadSummary": {
+            "status": "unverified",
+            "configuredConnections": 1,
+            "loadedConnections": 0,
+            "unknownConnections": 1,
+            "reloadReasonCode": "unknown_connections_pending_reload",
+            "verificationCheckedAt": null,
+            "reloadFinishedAt": null,
+            "timestampStale": true,
+            "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 1，未知 1），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+          },
+          "recommendedAction": "trigger_execution_reload_verify"
+        },
+        "reloadStatePresent": false
+      },
+      "apiReport": {
+        "selfCheckCheckedAt": "2026-12-22T17:07:00.367Z",
+        "detailReadiness": "degraded_unverified",
+        "detailImpact": {
+          "aggregateAvailable": true,
+          "detailBlockedSourcesCount": 0,
+          "blockedReasonCodes": []
+        },
+        "publishAuthoritySummary": {
+          "baselineState": "ready",
+          "baselineGeneration": 5,
+          "servingGeneration": 5,
+          "proofState": "proven",
+          "recoveryOpen": false
+        },
+        "executionReloadSummary": {
+          "status": "unverified",
+          "configuredConnections": 1,
+          "loadedConnections": 0,
+          "unknownConnections": 1,
+          "reloadReasonCode": "unknown_connections_pending_reload",
+          "verificationCheckedAt": "2026-12-22T17:06:59.416Z",
+          "reloadFinishedAt": null,
+          "timestampStale": false,
+          "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 1，未知 1），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+        },
+        "recommendedAction": "trigger_execution_reload_verify"
+      },
+      "browserMs": 205,
+      "apiMs": 27,
+      "card": {
+        "readiness": "degraded_unverified",
+        "tone": "info",
+        "className": "rounded-lg border px-4 py-3 text-sm border-info bg-info-soft text-info-strong",
+        "statusLabel": "执行层连接待核验（明细可用）",
+        "text": "执行层连接待核验（明细可用）degraded_unverified发布权威已确认，已加载来源查询不受影响；仅存在重启后尚未观测到的连接（已加载 0 / 配置 1，未知 1）。基线/服务代次：5 / 5连接（已加载/配置/未知）：0/1/1自检时间（selfCheckCheckedAt）：2026-12-22T17:07:01.753Z核验时间（verificationCheckedAt）：2026-12-22T17:06:59.416Z上次真实重载（reloadFinishedAt）：—重新只读自检执行层重载校验"
+      },
+      "coldReason": "发布权威已确认，已加载来源查询不受影响；仅存在重启后尚未观测到的连接（已加载 0 / 配置 1，未知 1）。",
+      "reloadCtaCount": 1,
+      "screenshot": "urd08-cold-owner-history.png",
+      "network": {
+        "controlPlanePosts": [],
+        "api": [
+          {
+            "method": "GET",
+            "urlPath": "/api/semantic-assets/publish-authority",
+            "status": 200,
+            "durationMs": 27,
+            "reloadStatus": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "cold_unknown_operator_history",
+      "browserMs": 180,
+      "apiMs": 24,
+      "card": {
+        "readiness": "degraded_unverified",
+        "tone": "info",
+        "className": "rounded-lg border px-4 py-3 text-sm border-info bg-info-soft text-info-strong",
+        "statusLabel": "执行层连接待核验（明细可用）",
+        "text": "执行层连接待核验（明细可用）degraded_unverified发布权威已确认，已加载来源查询不受影响；仅存在重启后尚未观测到的连接（已加载 0 / 配置 1，未知 1）。基线/服务代次：5 / 5连接（已加载/配置/未知）：0/1/1自检时间（selfCheckCheckedAt）：2026-12-22T17:07:02.778Z核验时间（verificationCheckedAt）：2026-12-22T17:06:59.416Z上次真实重载（reloadFinishedAt）：—仅所有者（owner）可执行执行层重载校验，请联系所有者处理重新只读自检"
+      },
+      "reloadCtaCount": 0,
+      "ownerOnlyHint": "仅所有者（owner）可执行执行层重载校验，请联系所有者处理",
+      "forbidden403": false,
+      "reloadPostCount": 0,
+      "screenshot": "urd08-cold-operator-history.png",
+      "network": {
+        "controlPlanePosts": [],
+        "api": [
+          {
+            "method": "GET",
+            "urlPath": "/api/semantic-assets/publish-authority",
+            "status": 200,
+            "durationMs": 24,
+            "reloadStatus": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "config_pending_operator_history",
+      "browserMs": 205,
+      "apiMs": 21,
+      "card": {
+        "readiness": "degraded_unverified",
+        "tone": "info",
+        "className": "rounded-lg border px-4 py-3 text-sm border-info bg-info-soft text-info-strong",
+        "statusLabel": "执行层待重载校验（明细可用）",
+        "text": "执行层待重载校验（明细可用）degraded_unverified配置变更尚未完成执行层重载核验，不影响已确认代次的发布权威。基线/服务代次：5 / 5连接（已加载/配置/未知）：1/1/0自检时间（selfCheckCheckedAt）：2026-12-22T17:07:07.239Z核验时间（verificationCheckedAt）：2026-12-22T17:07:06.000Z上次真实重载（reloadFinishedAt）：2026-12-22T17:07:06.000Z仅所有者（owner）可执行执行层重载校验，请联系所有者处理重新只读自检"
+      },
+      "reloadCtaCount": 0,
+      "ownerOnlyHint": "仅所有者（owner）可执行执行层重载校验，请联系所有者处理",
+      "forbidden403": false,
+      "screenshot": "urd08-config-pending-operator-history.png",
+      "network": {
+        "controlPlanePosts": [],
+        "api": [
+          {
+            "method": "GET",
+            "urlPath": "/api/semantic-assets/publish-authority",
+            "status": 200,
+            "durationMs": 21,
+            "reloadStatus": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "config_pending_owner_reload_success",
+      "fixture": {
+        "reloadStatus": "succeeded",
+        "stateActivation": "reload_required"
+      },
+      "apiReport": {
+        "selfCheckCheckedAt": "2026-12-22T17:07:06.991Z",
+        "detailReadiness": "degraded_unverified",
+        "detailImpact": {
+          "aggregateAvailable": true,
+          "detailBlockedSourcesCount": 0,
+          "blockedReasonCodes": []
+        },
+        "publishAuthoritySummary": {
+          "baselineState": "ready",
+          "baselineGeneration": 5,
+          "servingGeneration": 5,
+          "proofState": "proven",
+          "recoveryOpen": false
+        },
+        "executionReloadSummary": {
+          "status": "reload_required",
+          "configuredConnections": 1,
+          "loadedConnections": 1,
+          "unknownConnections": 0,
+          "reloadReasonCode": "execution_reload_required",
+          "verificationCheckedAt": "2026-12-22T17:07:06.000Z",
+          "reloadFinishedAt": "2026-12-22T17:07:06.000Z",
+          "timestampStale": false,
+          "staleReason": "执行层重载状态尚未确认，请执行重载校验以同步最新验证时间戳。"
+        },
+        "recommendedAction": "trigger_execution_reload_verify"
+      },
+      "browserMs": 162,
+      "apiMs": 7,
+      "initialCard": {
+        "readiness": "degraded_unverified",
+        "tone": "info",
+        "className": "rounded-lg border px-4 py-3 text-sm border-info bg-info-soft text-info-strong",
+        "statusLabel": "执行层待重载校验（明细可用）",
+        "text": "执行层待重载校验（明细可用）degraded_unverified配置变更尚未完成执行层重载核验，不影响已确认代次的发布权威。基线/服务代次：5 / 5连接（已加载/配置/未知）：1/1/0自检时间（selfCheckCheckedAt）：2026-12-22T17:07:08.245Z核验时间（verificationCheckedAt）：2026-12-22T17:07:06.000Z上次真实重载（reloadFinishedAt）：2026-12-22T17:07:06.000Z重新只读自检执行层重载校验"
+      },
+      "configReason": "配置变更尚未完成执行层重载核验，不影响已确认代次的发布权威。",
+      "reloadCtaCountBefore": 1,
+      "postsBeforeCancel": 0,
+      "postsAfterCancel": 0,
+      "interactionMs": 1814,
+      "reloadPost": {
+        "status": 200,
+        "durationMs": 1365,
+        "reloadStatus": "succeeded"
+      },
+      "recheckGet": {
+        "status": 200,
+        "durationMs": 7,
+        "detailReadiness": "ready",
+        "executionReloadSummary": {
+          "status": "ready",
+          "configuredConnections": 1,
+          "loadedConnections": 1,
+          "unknownConnections": 0,
+          "reloadReasonCode": "connections_verified",
+          "verificationCheckedAt": "2026-12-22T17:07:10.000Z",
+          "reloadFinishedAt": "2026-12-22T17:07:10.000Z",
+          "timestampStale": false
+        }
+      },
+      "cardAfter": {
+        "readiness": "ready",
+        "tone": "success",
+        "className": "rounded-lg border px-4 py-3 text-sm border-success bg-success-soft text-success-strong",
+        "statusLabel": "明细主路径已就绪",
+        "text": "明细主路径已就绪ready全部来源与执行层连接已就绪（已加载 1 / 配置 1），最近只读自检：2026-12-22T17:07:10.955Z基线/服务代次：5 / 5连接（已加载/配置/未知）：1/1/0自检时间（selfCheckCheckedAt）：2026-12-22T17:07:10.955Z核验时间（verificationCheckedAt）：2026-12-22T17:07:10.000Z上次真实重载（reloadFinishedAt）：2026-12-22T17:07:10.000Z执行层重载校验成功，已自动执行只读自检。重新只读自检"
+      },
+      "readySummary": "全部来源与执行层连接已就绪（已加载 1 / 配置 1），最近只读自检：2026-12-22T17:07:10.955Z",
+      "receipt": "执行层重载校验成功，已自动执行只读自检。",
+      "screenshot": "urd08-reload-succeeded-ready.png",
+      "confirmModalScreenshot": "urd08-reload-confirm-modal.png",
+      "network": {
+        "controlPlanePosts": [
+          {
+            "method": "POST",
+            "urlPath": "/api/admin/mcp-runtime/reload",
+            "status": 200,
+            "durationMs": 1365
+          }
+        ],
+        "api": [
+          {
+            "method": "POST",
+            "urlPath": "/api/admin/mcp-runtime/reload",
+            "status": 200,
+            "durationMs": 1365,
+            "reloadStatus": "succeeded"
+          },
+          {
+            "method": "GET",
+            "urlPath": "/api/semantic-assets/publish-authority",
+            "status": 200,
+            "durationMs": 7,
+            "reloadStatus": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "reload_failed",
+      "injection": {
+        "kind": "playwright_route_fulfill",
+        "status": 200,
+        "response": {
+          "ok": true,
+          "data": {
+            "reloadStatus": "failed",
+            "detail": "ktx restart failed"
+          }
+        }
+      },
+      "expectedErrorFragment": "执行层重载校验失败：ktx restart failed",
+      "errorText": "执行层重载校验失败：ktx restart failed",
+      "errorMatches": true,
+      "errorMs": 48,
+      "receiptCount": 0,
+      "cardAfter": {
+        "readiness": "degraded_unverified",
+        "tone": "info",
+        "className": "rounded-lg border px-4 py-3 text-sm border-info bg-info-soft text-info-strong",
+        "statusLabel": "执行层待重载校验（明细可用）",
+        "text": "执行层待重载校验（明细可用）degraded_unverified配置变更尚未完成执行层重载核验，不影响已确认代次的发布权威。基线/服务代次：5 / 5连接（已加载/配置/未知）：1/1/0自检时间（selfCheckCheckedAt）：2026-12-22T17:07:15.921Z核验时间（verificationCheckedAt）：2026-12-22T17:07:15.000Z上次真实重载（reloadFinishedAt）：2026-12-22T17:07:15.000Z执行层重载校验失败：ktx restart failed重新只读自检执行层重载校验确认「执行层重载校验」将调用执行层重载接口核验当前配置；仅在重载成功后自动执行一次只读自检。取消不会产生任何请求。取消确认执行层重载校验"
+      },
+      "interceptedReloadCount": 0,
+      "screenshot": "urd08-reload_failed.png",
+      "network": {
+        "controlPlanePosts": [
+          {
+            "method": "POST",
+            "urlPath": "/api/admin/mcp-runtime/reload",
+            "status": 200,
+            "durationMs": 7
+          }
+        ],
+        "api": [
+          {
+            "method": "GET",
+            "urlPath": "/api/semantic-assets/publish-authority",
+            "status": 200,
+            "durationMs": 23,
+            "reloadStatus": null
+          },
+          {
+            "method": "POST",
+            "urlPath": "/api/admin/mcp-runtime/reload",
+            "status": 200,
+            "durationMs": 7,
+            "reloadStatus": "failed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "reload_unsupported",
+      "injection": {
+        "kind": "playwright_route_fulfill",
+        "status": 200,
+        "response": {
+          "ok": true,
+          "data": {
+            "reloadStatus": "unsupported"
+          }
+        }
+      },
+      "expectedErrorFragment": "unsupported",
+      "errorText": "当前环境不支持执行层重载校验（unsupported）。",
+      "errorMatches": true,
+      "errorMs": 38,
+      "receiptCount": 0,
+      "cardAfter": {
+        "readiness": "degraded_unverified",
+        "tone": "info",
+        "className": "rounded-lg border px-4 py-3 text-sm border-info bg-info-soft text-info-strong",
+        "statusLabel": "执行层待重载校验（明细可用）",
+        "text": "执行层待重载校验（明细可用）degraded_unverified配置变更尚未完成执行层重载核验，不影响已确认代次的发布权威。基线/服务代次：5 / 5连接（已加载/配置/未知）：1/1/0自检时间（selfCheckCheckedAt）：2026-12-22T17:07:17.318Z核验时间（verificationCheckedAt）：2026-12-22T17:07:15.000Z上次真实重载（reloadFinishedAt）：2026-12-22T17:07:15.000Z当前环境不支持执行层重载校验（unsupported）。重新只读自检执行层重载校验确认「执行层重载校验」将调用执行层重载接口核验当前配置；仅在重载成功后自动执行一次只读自检。取消不会产生任何请求。取消确认执行层重载校验"
+      },
+      "interceptedReloadCount": 0,
+      "screenshot": "urd08-reload_unsupported.png",
+      "network": {
+        "controlPlanePosts": [
+          {
+            "method": "POST",
+            "urlPath": "/api/admin/mcp-runtime/reload",
+            "status": 200,
+            "durationMs": 5
+          }
+        ],
+        "api": [
+          {
+            "method": "GET",
+            "urlPath": "/api/semantic-assets/publish-authority",
+            "status": 200,
+            "durationMs": 39,
+            "reloadStatus": null
+          },
+          {
+            "method": "POST",
+            "urlPath": "/api/admin/mcp-runtime/reload",
+            "status": 200,
+            "durationMs": 5,
+            "reloadStatus": "unsupported"
+          }
+        ]
+      }
+    },
+    {
+      "id": "reload_400_auth_not_configured",
+      "injection": {
+        "kind": "playwright_route_fulfill",
+        "status": 400,
+        "response": {
+          "ok": false,
+          "error": {
+            "code": "AUTH_NOT_CONFIGURED",
+            "message": "请先完成管理员引导"
+          }
+        }
+      },
+      "expectedErrorFragment": "AUTH_NOT_CONFIGURED",
+      "errorText": "尚未配置所有者账户，无法执行执行层重载校验（AUTH_NOT_CONFIGURED）。",
+      "errorMatches": true,
+      "errorMs": 38,
+      "receiptCount": 0,
+      "cardAfter": {
+        "readiness": "degraded_unverified",
+        "tone": "info",
+        "className": "rounded-lg border px-4 py-3 text-sm border-info bg-info-soft text-info-strong",
+        "statusLabel": "执行层待重载校验（明细可用）",
+        "text": "执行层待重载校验（明细可用）degraded_unverified配置变更尚未完成执行层重载核验，不影响已确认代次的发布权威。基线/服务代次：5 / 5连接（已加载/配置/未知）：1/1/0自检时间（selfCheckCheckedAt）：2026-12-22T17:07:18.580Z核验时间（verificationCheckedAt）：2026-12-22T17:07:15.000Z上次真实重载（reloadFinishedAt）：2026-12-22T17:07:15.000Z尚未配置所有者账户，无法执行执行层重载校验（AUTH_NOT_CONFIGURED）。重新只读自检执行层重载校验确认「执行层重载校验」将调用执行层重载接口核验当前配置；仅在重载成功后自动执行一次只读自检。取消不会产生任何请求。取消确认执行层重载校验"
+      },
+      "interceptedReloadCount": 0,
+      "screenshot": "urd08-reload_400_auth_not_configured.png",
+      "network": {
+        "controlPlanePosts": [
+          {
+            "method": "POST",
+            "urlPath": "/api/admin/mcp-runtime/reload",
+            "status": 400,
+            "durationMs": 9
+          }
+        ],
+        "api": [
+          {
+            "method": "GET",
+            "urlPath": "/api/semantic-assets/publish-authority",
+            "status": 200,
+            "durationMs": 32,
+            "reloadStatus": null
+          },
+          {
+            "method": "POST",
+            "urlPath": "/api/admin/mcp-runtime/reload",
+            "status": 400,
+            "durationMs": 9,
+            "reloadStatus": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "reload_403",
+      "injection": {
+        "kind": "playwright_route_fulfill",
+        "status": 403,
+        "response": {
+          "ok": false,
+          "error": {
+            "code": "FORBIDDEN",
+            "message": "仅所有者可重载执行层"
+          }
+        }
+      },
+      "expectedErrorFragment": "403",
+      "errorText": "仅所有者（owner）可执行执行层重载校验（HTTP 403）。",
+      "errorMatches": true,
+      "errorMs": 32,
+      "receiptCount": 0,
+      "cardAfter": {
+        "readiness": "degraded_unverified",
+        "tone": "info",
+        "className": "rounded-lg border px-4 py-3 text-sm border-info bg-info-soft text-info-strong",
+        "statusLabel": "执行层待重载校验（明细可用）",
+        "text": "执行层待重载校验（明细可用）degraded_unverified配置变更尚未完成执行层重载核验，不影响已确认代次的发布权威。基线/服务代次：5 / 5连接（已加载/配置/未知）：1/1/0自检时间（selfCheckCheckedAt）：2026-12-22T17:07:19.979Z核验时间（verificationCheckedAt）：2026-12-22T17:07:19.427Z上次真实重载（reloadFinishedAt）：2026-12-22T17:07:15.000Z仅所有者（owner）可执行执行层重载校验（HTTP 403）。重新只读自检执行层重载校验确认「执行层重载校验」将调用执行层重载接口核验当前配置；仅在重载成功后自动执行一次只读自检。取消不会产生任何请求。取消确认执行层重载校验"
+      },
+      "interceptedReloadCount": 0,
+      "screenshot": "urd08-reload_403.png",
+      "network": {
+        "controlPlanePosts": [
+          {
+            "method": "POST",
+            "urlPath": "/api/admin/mcp-runtime/reload",
+            "status": 403,
+            "durationMs": 2
+          }
+        ],
+        "api": [
+          {
+            "method": "GET",
+            "urlPath": "/api/semantic-assets/publish-authority",
+            "status": 200,
+            "durationMs": 28,
+            "reloadStatus": null
+          },
+          {
+            "method": "POST",
+            "urlPath": "/api/admin/mcp-runtime/reload",
+            "status": 403,
+            "durationMs": 2,
+            "reloadStatus": null
+          }
+        ]
+      }
+    }
+  ]
+}

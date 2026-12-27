@@ -1,0 +1,58 @@
+{
+  "productVersion": "0.44.0",
+  "releaseTag": "v0.44.0",
+  "commit": "PENDING",
+  "releasedAt": "2026-12-22",
+  "deliveryPackage": null,
+  "noDeliveryReason": "v0.44.0 version identity is being opened on main. Tag is not cut. No customer amd64 image or Helm delivery package exists yet. G1-G8 build, GitHub Release, Latest, and site deploy are separate authorized steps. productionReady=false.",
+  "gates": [
+    {
+      "name": "Required main checks",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "No locked 0.44.0 release commit yet (commit=PENDING)."
+    },
+    {
+      "name": "Required tag checks",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "v0.44.0 tag not cut; tag-run gates not executed."
+    },
+    {
+      "name": "customer-amd64-native",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "Customer package G1-G8 build is a separate authorized step after the tag."
+    },
+    {
+      "name": "real-e2e",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "Blocked until a candidate digest exists."
+    },
+    {
+      "name": "customer-release-readiness",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No delivery package identity yet."
+    },
+    {
+      "name": "release-package",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No GitHub release-package chain for 0.44.0."
+    },
+    {
+      "name": "customer delivery gates",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No customer delivery package SHA/digest for 0.44.0."
+    }
+  ],
+  "runs": [],
+  "notes": [
+    "2026-12-22: independent version commit opens 0.44.0 on main from f59ca1a2. Chart 0.2.10 and KTX 0.16.0 stay unchanged. Tag, GitHub Release, Latest, and MJ customer package remain separately authorized.",
+    "REQ-0294 and REQ-0299 code is on the 0.44.0 candidate; S5/UAT closure is deferred to v0.44.1. REQ-0300 remains a v0.44.1 engineering item. REQ-0248 Wave 1 is included; the full REQ stays on v0.50.0.",
+    "productionReady=false. This ledger is not a release claim."
+  ]
+}

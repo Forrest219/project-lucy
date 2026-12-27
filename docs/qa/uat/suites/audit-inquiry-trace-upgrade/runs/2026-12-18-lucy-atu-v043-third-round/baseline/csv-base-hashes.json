@@ -1,0 +1,23 @@
+{
+  "capturedAt": "2026-12-18T09:38:10.133Z",
+  "image": "project-lucy:uat-baseline-atu-arm64-0.42.3-20261218-cdca3651 (v0.42.3 @ cdca3651794ff2c2c7f34adbfc78cc33eed8def6)",
+  "fixedExportUntil": "2026-12-18T09:37:16Z",
+  "fixedExportSince": "2026-12-18T09:30:00Z",
+  "filter": {
+    "user": "atu_base_legacy"
+  },
+  "endpoints": {
+    "turns": "/api/admin/audit/turns/export?user=atu_base_legacy&since=2026-12-18T09:30:00Z&until=2026-12-18T09:37:16Z",
+    "calls": "/api/admin/audit/export?user=atu_base_legacy&since=2026-12-18T09:30:00Z&until=2026-12-18T09:37:16Z"
+  },
+  "turnsCsv": {
+    "path": "baseline/csv/turns-base.csv",
+    "sha256": "5fb253619f9534c2c1075eb6d5b412df4981ac1d319ad09ebc940f9d13ff6e4e",
+    "bytes": 1451
+  },
+  "callsCsv": {
+    "path": "baseline/csv/calls-base.csv",
+    "sha256": "5d4ae1e985dc5ab965599a3af849caa22538922f66082440d3120dbe4a1a3188",
+    "bytes": 5171
+  }
+}

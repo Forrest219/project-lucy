@@ -1,0 +1,101 @@
+{
+  "startedAt": "2026-12-23T03:05:26.972Z",
+  "checks": {
+    "RSDP_R0_health": {
+      "status": 200,
+      "gitSha": "707a0bf509fb27aed03fc8069df7cc5585562c04",
+      "gitDirty": false,
+      "lucyVersion": "0.44.1"
+    },
+    "disableAgents": [
+      {
+        "id": "agent_disabled_1",
+        "status": 200,
+        "ok": true
+      },
+      {
+        "id": "agent_disabled_2",
+        "status": 200,
+        "ok": true
+      },
+      {
+        "id": "agent_disabled_3",
+        "status": 200,
+        "ok": true
+      },
+      {
+        "id": "agent_disabled_4",
+        "status": 200,
+        "ok": true
+      }
+    ],
+    "RSDP01_SC01": {
+      "displayStatus": 200,
+      "displayElapsedMs": 14,
+      "displayOk": false,
+      "displayDisabledSkippedCount": 5,
+      "displayDisabledSkippedAgents": [
+        "agent_disabled_1",
+        "agent_disabled_2",
+        "agent_disabled_3",
+        "agent_disabled_4",
+        "agent_disabled_conflict"
+      ],
+      "displayConfirmationPresent": false,
+      "displayGhostTableFound": false,
+      "confirmOnlyStatus": 200,
+      "confirmOnlyElapsedMs": 12,
+      "confirmOnlyOk": false,
+      "confirmOnlyDisabledSkippedCount": 5,
+      "confirmOnlyConfirmationPresent": false,
+      "patchStatus": 200,
+      "patchElapsedMs": 56,
+      "patchOk": true,
+      "patchError": null
+    },
+    "RSDP02_SC02": {
+      "previewStatus": 200,
+      "previewElapsedMs": 10,
+      "previewOk": false,
+      "disabledSkippedCount": 5,
+      "disabledSkippedAgents": [
+        "agent_disabled_1",
+        "agent_disabled_2",
+        "agent_disabled_3",
+        "agent_disabled_4",
+        "agent_disabled_conflict"
+      ],
+      "confirmationPresent": false,
+      "patchStatus": 200,
+      "patchOk": true,
+      "patchError": null
+    },
+    "RSDP03_SC03": {
+      "status": 200,
+      "elapsedMs": 5,
+      "dataOk": false,
+      "tableErrorCode": "INVALID_ROLE",
+      "tableErrorReason": "row_policy_field_unresolved",
+      "confirmationPresent": false
+    },
+    "RSDP05_SC05": {
+      "blockedStatus": 200,
+      "blockedElapsedMs": 49,
+      "blockedFailedTables": null,
+      "remainedDisabledAfterBlock": false,
+      "fixedStatus": 200,
+      "fixedOk": true,
+      "disableBackStatus": 200
+    },
+    "RSDP06_SC06": {
+      "tokenMintStatus": 200,
+      "mcpInitStatus": 403,
+      "mcpInitBody": "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32003,\"message\":\"当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。\",\"data\":{\"reason\":\"agent_disabled\",\"feedback\":{\"version\":1,\"category\":\"authorization\",\"userMessage\":",
+      "mcpToolsListStatus": 403,
+      "mcpToolsListBody": "{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32003,\"message\":\"当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。\",\"data\":{\"reason\":\"agent_disabled\",\"feedback\":{\"version\":1,\"category\":\"authorization\",\"userMessage\":",
+      "mcpQueryStatus": 403,
+      "mcpQueryBody": "{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32003,\"message\":\"当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。\",\"data\":{\"reason\":\"agent_disabled\",\"feedback\":{\"version\":1,\"category\":\"authorization\",\"userMessage\":"
+    }
+  },
+  "finishedAt": "2026-12-23T03:05:27.999Z"
+}

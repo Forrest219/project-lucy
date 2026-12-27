@@ -1,0 +1,81 @@
+{
+  "case": "URD-03",
+  "arm": "partial_unknown_connections",
+  "sc": "SC-03",
+  "checkedAt": "2026-12-22T16:11:38.858Z",
+  "beforeReindex": {
+    "detailReadiness": "degraded_unverified",
+    "recommendedAction": "trigger_execution_reload_verify",
+    "publishAuthoritySummary": {
+      "baselineState": "ready",
+      "baselineGeneration": 3,
+      "servingGeneration": 3,
+      "proofState": "proven",
+      "recoveryOpen": false
+    },
+    "executionReloadSummary": {
+      "status": "reload_required",
+      "configuredConnections": 2,
+      "loadedConnections": 0,
+      "unknownConnections": 2,
+      "reloadReasonCode": "unknown_connections_pending_reload",
+      "verificationCheckedAt": "2026-12-22T16:11:36.604Z",
+      "reloadFinishedAt": "2026-12-14T08:28:12Z",
+      "timestampStale": false,
+      "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+    },
+    "selfCheckCheckedAt": "2026-12-22T16:11:36.865Z"
+  },
+  "reindex": {
+    "status": 200,
+    "ms": 1693,
+    "previousGeneration": 3,
+    "newGeneration": 4,
+    "updatedCount": 0,
+    "deletedCount": 0,
+    "triggeredExecutionReload": null,
+    "readinessReport": {
+      "selfCheckCheckedAt": "2026-12-22T16:11:38.663Z",
+      "detailReadiness": "degraded_unverified",
+      "detailImpact": {
+        "aggregateAvailable": true,
+        "detailBlockedSourcesCount": 0,
+        "blockedReasonCodes": []
+      },
+      "publishAuthoritySummary": {
+        "baselineState": "ready",
+        "baselineGeneration": 4,
+        "servingGeneration": 4,
+        "proofState": "proven",
+        "recoveryOpen": false
+      },
+      "executionReloadSummary": {
+        "status": "reload_required",
+        "configuredConnections": 2,
+        "loadedConnections": 0,
+        "unknownConnections": 2,
+        "reloadReasonCode": "unknown_connections_pending_reload",
+        "verificationCheckedAt": "2026-12-22T16:11:38.647Z",
+        "reloadFinishedAt": "2026-12-14T08:28:12Z",
+        "timestampStale": false,
+        "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+      },
+      "recommendedAction": "trigger_execution_reload_verify"
+    }
+  },
+  "reloadStateFileAfter": {
+    "activation": "current",
+    "verificationCheckedAt": "2026-12-14T08:28:12Z",
+    "reloadFinishedAt": "2026-12-14T08:28:12Z"
+  },
+  "assertions": {
+    "generationAdvanced": true,
+    "configuredConnections": 2,
+    "loadedConnections": 0,
+    "unknownConnections": 2,
+    "statusReloadRequired": true,
+    "verificationRefreshed": true,
+    "reloadFinishedAtNotForged": true,
+    "staleReasonDisclosesCounts": "存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+  }
+}

@@ -432,7 +432,7 @@ describe("Spec 178 / T1 — tools/list compile denial", () => {
     // (When instructions fail to load — e.g. in a fixture-only test — the
     //  handler still passes through the upstream body, so `serverInfo`
     //  is the only invariant we can assert on a compile-failed identity.)
-    expect(res.body.result?.serverInfo?.name).toBe("lucy-test-upstream");
+    expect(res.body.result?.serverInfo?.name).toBe("semantic-mcp-gateway");
   });
 
   it("T1.5 source_map_compile_failed → 403 + bare machine reason other than role_resolution_failed", async () => {

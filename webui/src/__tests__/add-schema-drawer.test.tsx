@@ -722,6 +722,190 @@ describe("AddSchemaDrawer", () => {
     expect(screen.queryByRole("dialog", { name: "接入向导" })).not.toBeInTheDocument();
   });
 
+  it("F03 (LUCY-016): single-table deferred preview is retried and writes the manifest after success", async () => {
+    const calls: string[] = [];
+    let tableReads = 0;
+    stubFetch({
+      "POST /api/connections/mysql-aliyun/schemas": schemaWriteResponse("finance_mart"),
+      "POST /api/connections/mysql-aliyun/schema-structure": (body) => {
+        const tables = (body as { tables?: string[] } | undefined)?.tables;
+        calls.push(tables?.[0] ? `structure:${tables[0]}` : "structure");
+        if (!tables?.length) {
+          return new Response(JSON.stringify({
+            ok: true,
+            data: {
+              schema: "finance_mart",
+              readable: true,
+              yaml: "tables:\n  orders: {}\n",
+              tableCount: 1,
+              columnCount: 0,
+              namesOnly: true,
+              mapped: { number: 0, string: 0, time: 0 },
+              downgraded: []
+            }
+          }));
+        }
+        tableReads += 1;
+        if (tableReads === 1) {
+          return new Response(JSON.stringify({
+            ok: true,
+            data: {
+              schema: "finance_mart",
+              readable: true,
+              yaml: "tables:\n",
+              tableCount: 0,
+              columnCount: 0,
+              namesOnly: false,
+              mapped: { number: 0, string: 0, time: 0 },
+              downgraded: [],
+              deferred: ["orders"],
+              opsStepId: "ops_deferred_first"
+            }
+          }));
+        }
+        return new Response(JSON.stringify({
+          ok: true,
+          data: {
+            schema: "finance_mart",
+            readable: true,
+            yaml: "tables:\n  orders:\n    columns:\n      - name: id\n        type: number\n",
+            tableCount: 1,
+            columnCount: 1,
+            namesOnly: false,
+            mapped: { number: 1, string: 0, time: 0 },
+            downgraded: []
+          }
+        }));
+      },
+      "POST /api/catalog/assets/validate": () => {
+        calls.push("validate");
+        return new Response(JSON.stringify({
+          ok: true,
+          data: {
+            valid: true,
+            connectionId: "mysql-aliyun",
+            schema: "finance_mart",
+            assetKind: "schema_manifest",
+            assetType: "schemaManifest",
+            targetPath: "semantic-layer/mysql-aliyun/_schema/finance_mart.yaml",
+            exists: false,
+            originalFilename: "finance_mart.yaml",
+            sizeBytes: 40,
+            sha256: "abc",
+            tables: 1,
+            tableNames: ["orders"],
+            warnings: [],
+            errors: []
+          }
+        }));
+      },
+      "POST /api/catalog/assets/upload": () => {
+        calls.push("upload");
+        return new Response(JSON.stringify({
+          ok: true,
+          data: {
+            uploaded: true,
+            record: { tables: 1 },
+            validation: { tables: 1, valid: true, exists: false, errors: [], warnings: [] },
+            reload: { status: "success", tables: 1, warnings: [] }
+          }
+        }));
+      },
+      "GET /api/sources": () =>
+        new Response(JSON.stringify({
+          ok: true,
+          data: {
+            tables: [{
+              conn: "mysql-aliyun",
+              schema: "finance_mart",
+              table: "orders",
+              qualifiedName: "finance_mart.orders",
+              filePath: "",
+              columnCount: 1,
+              columnNames: ["id"],
+              hasTableDesc: false,
+              hasGrain: false,
+              measureCount: 0,
+              joinCount: 0,
+              wikiRefCount: 0,
+              completion: "partial",
+              mtime: "",
+              enabled: false,
+              authorizedAgentCount: 0
+            }],
+            manifestSchemas: []
+          }
+        }))
+    });
+    renderDrawer(makeConn());
+    await confirmAddedSchema("finance_mart");
+    fireEvent.click(screen.getByTestId("add-schema-read-structure"));
+    expect(await screen.findByTestId("add-schema-table-picker")).toHaveTextContent("读到 1 张表");
+    fireEvent.click(screen.getByRole("button", { name: "读取选中的 1 张表字段" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("location")).toHaveTextContent(
+        "/connections/enabled-tables?connection=mysql-aliyun&schema=finance_mart"
+      );
+    });
+    expect(tableReads).toBe(2);
+    expect(calls).toEqual(["structure", "structure:orders", "structure:orders", "validate", "upload"]);
+  });
+
+  it("F03 (LUCY-016): two consecutive single-table deferrals show 这次没有读完 on the UI and do not write", async () => {
+    const calls: string[] = [];
+    stubFetch({
+      "POST /api/connections/mysql-aliyun/schemas": schemaWriteResponse("finance_mart"),
+      "POST /api/connections/mysql-aliyun/schema-structure": (body) => {
+        const tables = (body as { tables?: string[] } | undefined)?.tables;
+        calls.push(tables?.[0] ? `structure:${tables[0]}` : "structure");
+        if (!tables?.length) {
+          return new Response(JSON.stringify({
+            ok: true,
+            data: {
+              schema: "finance_mart",
+              readable: true,
+              yaml: "tables:\n  orders: {}\n",
+              tableCount: 1,
+              columnCount: 0,
+              namesOnly: true,
+              mapped: { number: 0, string: 0, time: 0 },
+              downgraded: []
+            }
+          }));
+        }
+        return new Response(JSON.stringify({
+          ok: true,
+          data: {
+            schema: "finance_mart",
+            readable: true,
+            yaml: "tables:\n",
+            tableCount: 0,
+            columnCount: 0,
+            namesOnly: false,
+            mapped: { number: 0, string: 0, time: 0 },
+            downgraded: [],
+            deferred: ["orders"],
+            opsStepId: "ops_deferred"
+          }
+        }));
+      },
+      "POST /api/catalog/assets/validate": () => {
+        calls.push("validate");
+        return new Response(JSON.stringify({ ok: false, error: { code: "STOP", message: "stop" } }), { status: 400 });
+      }
+    });
+    renderDrawer(makeConn());
+    await confirmAddedSchema("finance_mart");
+    fireEvent.click(screen.getByTestId("add-schema-read-structure"));
+    expect(await screen.findByTestId("add-schema-table-picker")).toHaveTextContent("读到 1 张表");
+    fireEvent.click(screen.getByRole("button", { name: "读取选中的 1 张表字段" }));
+    const alert = await screen.findByTestId("add-schema-structure-error");
+    expect(alert).toHaveTextContent("表「orders」这次没有读完，请稍后重试。");
+    expect(alert).toHaveTextContent("ops_deferred");
+    expect(calls).toEqual(["structure", "structure:orders", "structure:orders"]);
+    expect(screen.getByTestId("add-schema-table-picker")).toBeInTheDocument();
+  });
+
   it("SC-5: downgraded fields wait for 继续生成 before writing", async () => {
     const calls: string[] = [];
     stubFetch({

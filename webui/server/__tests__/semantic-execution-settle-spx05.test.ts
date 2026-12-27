@@ -10,9 +10,10 @@ import { mkdir, mkdtemp, readFile, rm, writeFile, access } from "node:fs/promise
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { extractOverlayDefinitions } from "../semantic-execution-defs";
+import { computeSemanticDefinitionsDigest, extractOverlayDefinitions } from "../semantic-execution-defs";
 import {
   SEMANTIC_SETTLE_FAULT_FILE_REL,
+  armSemanticExecutionStale,
   isSemanticExecutionStale,
   resetSemanticExecutionGateForTests,
   retrySemanticExecution,
@@ -98,6 +99,15 @@ describe("REQ-0148 SC-05 independent-source settle failure seam", () => {
     expect(outcome.status).toBe("failed");
     expect(outcome.detail).toMatch(/读回度量定义与发布接受内容不一致/);
     expect(await isSemanticExecutionStale(projectRoot, "uat_t3m_scale", "t_00021")).toBe(true);
+    const gate = JSON.parse(
+      await readFile(path.resolve(projectRoot, ".ktx-ui/semantic-execution-stale.json"), "utf8")
+    ) as { sources: Record<string, { waitingDigest?: string; waitingGeneration?: string }> };
+    expect(gate.sources[SOURCE_KEY]).toMatchObject({
+      releaseId: "rel_spx05_unit_fail",
+      waitingDigest: computeSemanticDefinitionsDigest(acceptedBySource()[SOURCE_KEY]),
+      waitingGeneration: "gen-rel_spx05_unit_fail"
+    });
+    expect(gate.sources[SOURCE_KEY]?.waitingDigest).toMatch(/^sha256:[0-9a-f]{64}$/);
 
     const overlay = await readFile(path.resolve(projectRoot, OVERLAY_REL), "utf8");
     expect(overlay).toContain("uat_spx_headcount");
@@ -190,5 +200,64 @@ describe("REQ-0148 SC-05 independent-source settle failure seam", () => {
       expect(retry.outcome.status).toBe("confirmed");
     }
     expect(await isSemanticExecutionStale(projectRoot, "uat_t3m_scale", "t_00021")).toBe(false);
+  });
+
+  it("REQ-0295 P-01: described-only confirmed settle clears stale gate while failed settle keeps it armed", async () => {
+    await armReadbackMismatchFault();
+    const recorder = patchRecorder();
+    const initialFail = await settleSemanticExecution({
+      projectRoot,
+      releaseId: "rel_lucy040_initial_fail",
+      actor: "uat_admin",
+      trigger: "publish",
+      changed: [SOURCE_KEY],
+      acceptedBySource: acceptedBySource(),
+      described: [],
+      describedTotal: 0,
+      updateReleaseRecord: recorder.updateReleaseRecord
+    });
+    expect(initialFail.status).toBe("failed");
+    expect(await isSemanticExecutionStale(projectRoot, "uat_t3m_scale", "t_00021")).toBe(true);
+
+    // 1) A failing described-only settle must remain fail-closed and keep STALE armed.
+    await armReadbackMismatchFault();
+    const descFail = await settleSemanticExecution({
+      projectRoot,
+      releaseId: "rel_lucy040_desc_fail",
+      actor: "uat_admin",
+      trigger: "publish",
+      changed: [],
+      acceptedBySource: {},
+      described: [SOURCE_KEY],
+      describedTotal: 1,
+      updateReleaseRecord: recorder.updateReleaseRecord
+    });
+    expect(descFail.status).toBe("failed");
+    expect(await isSemanticExecutionStale(projectRoot, "uat_t3m_scale", "t_00021")).toBe(true);
+
+    // Also arm an unrelated source to confirm described-only clear stays scoped.
+    await armSemanticExecutionStale(projectRoot, "rel_other_unrelated", ["uat_t3m_scale/t_unrelated"]);
+    expect(await isSemanticExecutionStale(projectRoot, "uat_t3m_scale", "t_unrelated")).toBe(true);
+
+    // 2) A confirmed described-only settle clears the stale gate for the described source
+    // without disturbing unrelated stale sources.
+    setSemanticSettleHooksForTests({
+      skipReload: true,
+      readbackOverride: () => acceptedBySource()[SOURCE_KEY]
+    });
+    const descConfirmed = await settleSemanticExecution({
+      projectRoot,
+      releaseId: "rel_lucy040_desc_ok",
+      actor: "uat_admin",
+      trigger: "publish",
+      changed: [],
+      acceptedBySource: {},
+      described: [SOURCE_KEY],
+      describedTotal: 1,
+      updateReleaseRecord: recorder.updateReleaseRecord
+    });
+    expect(descConfirmed.status).toBe("confirmed");
+    expect(await isSemanticExecutionStale(projectRoot, "uat_t3m_scale", "t_00021")).toBe(false);
+    expect(await isSemanticExecutionStale(projectRoot, "uat_t3m_scale", "t_unrelated")).toBe(true);
   });
 });

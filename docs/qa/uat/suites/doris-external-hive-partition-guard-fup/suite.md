@@ -8,7 +8,11 @@
 | 关联 | [核心套件](../doris-external-hive-partition-guard/suite.md) · [Spec](../../../../specs/lucy-20261209-doris-external-hive-partition-guard-spec.md) · [拆套记录](../../../../superpowers/plans/2026-12-10-req0221-0222-uat-suite-split.md) · [v0.41 范围](../../../../releases/v0.41.0-scope.md) |
 | 环境 | 同核心 lab 或等价隔离 Docker；纯 MCP |
 | 验收面 | `suite-faces.json`：`faces=[mcp]`、`tier=strict` |
-| 结果 | **FAIL**（v0.41.0 同列车非核心跟踪。PGD-F06 隐藏分区键臂失败，PGD-F05、F09、F10 已取证，高分区基数、直连与上游语句对照等仍待补） |
+| 结果 | **FAIL**（v0.41.0 同列车非核心跟踪。PGD-F06 隐藏分区键臂失败，[12-25 专项](runs/2026-12-25-codex-pgd-f06.md)复现目录泄露，PGD-F05、F09、F10 已取证，高分区基数、直连与上游语句对照等仍待补） |
+
+## P1 · D10 目录权限（SC-06／PGD-F06）
+
+[最新专项](runs/2026-12-25-codex-pgd-f06.md)复现于 0.44.2 主干测试镜像，原列车、核心 S5 与 FUP FAIL 保留。按[修复验收矩阵](d10-acceptance.md)分开记录修前观测、修后待验和整套判定。D10 补件已于 2026-12-25 经委托人[正式确权](../../../../reviews/2026-12-25-req0222-d10-kimi-review.md)，未授权实施，修后 D10-01–12 均为 NOT RUN。
 
 ## 范围
 
@@ -53,3 +57,10 @@
 已执行用例使用同一 Hive 正式跑次，仍按本套件判据分别验收。
 
 Hive 正式跑次补采 `PGD-F05` 的 `off`／`warn` 改前对照、`PGD-F07` 的行策略臂，并完成 `PGD-F09` 文档核对和 `PGD-F10` 静态检查，其余 FUP 用例仍按本套件门槛推进。 [分用例跑次](runs/2026-12-10-hive-upgrade-shared/report.md)
+
+### PGD-F06 首败与后续复测（2026-12-25 对账）
+
+- [12 月 10 日首败](runs/2026-12-10-hive-upgrade-shared/report.md)中，隐藏字段过滤被拒，合法查询成功，但三个 `partitionScan` 载体及 `lucy_catalog` 均披露隐藏键名。
+- [12 月 11 日专项复测](../hive-partition-upgrade/runs/2026-12-11-published-guard-golden/report.md)使用 `1ecb0c95` 加未提交改动。[原始回执](../hive-partition-upgrade/runs/2026-12-11-published-guard-golden/hidden.json)显示 `unfiltered`、隐藏键未返回、隐藏字段被拒、合法查询返回 1 行。回执没有逐个列出四个载体。
+- 主干[改动](https://github.com/Forrest219/project-lucy/commit/3e2c1096e360ac2ba169b3ac39b3a859b4b2455f)在[生成分区提示前](../../../../../webui/server/proxy/mcp-proxy.ts#L6559)检查已发布键的可见性。基线 `09b9d225` 的[单测](../../../../../webui/server/__tests__/partition-guard.test.ts#L109)通过，验证 `visibleKeyNames=null` 时仅给状态。
+- 仍需在干净候选上逐一留存三个载体和目录的裁剪结果、同令牌收权及合法查询对照，并补非分区与未知来源。PGD-F01–04 的形态和高基数预算、F07 的真实多来源、F08 的直连 Hive 与上游语句次数对照仍待补。保留 FUP **FAIL**。

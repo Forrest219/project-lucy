@@ -11,6 +11,7 @@ import { readConnections } from "./project";
 import { KtxCliError, runSql, type SqlResult } from "./ktx";
 import type { ConnectionInfo, LiveSchemaSummary, LiveSchemasResponse } from "./model";
 import { countSqliteUserTables, openSqliteReadonly } from "./sqlite-metadata";
+import { objectTypeWhitelist } from "./object-types";
 
 export const LIVE_CATALOG_TTL_MS = 10 * 60 * 1000;
 
@@ -24,7 +25,7 @@ const MYSQL_SYSTEM_SCHEMAS = new Set([
 const MYSQL_LIVE_SQL = `
 SELECT table_schema AS schema_name, COUNT(*) AS table_count
 FROM information_schema.tables
-WHERE table_type = 'BASE TABLE'
+WHERE table_type IN ${objectTypeWhitelist("mysql").sqlTableTypeIn}
 GROUP BY table_schema
 ORDER BY table_schema
 `.trim().replace(/\s+/g, " ");
@@ -33,7 +34,7 @@ const POSTGRES_LIVE_SQL = `
 SELECT n.nspname AS schema_name, COUNT(c.oid) AS table_count
 FROM pg_catalog.pg_class c
 JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-WHERE c.relkind IN ('r', 'p')
+WHERE c.relkind IN ${objectTypeWhitelist("postgres").pgRelkindIn}
   AND n.nspname NOT IN ('pg_catalog', 'information_schema')
   AND n.nspname NOT LIKE 'pg_toast%'
   AND n.nspname NOT LIKE 'pg_temp_%'

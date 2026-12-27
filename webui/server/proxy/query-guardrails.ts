@@ -5,9 +5,10 @@
  * The proxy calls `applyLucyCallGuard` before it forwards. Customer YAML is
  * read from the published semantic layer at runtime and is not committed.
  */
-import { glob } from "node:fs/promises";
+import { fieldDiscoveryAction } from "./field-discovery-action.js";
+import { glob, realpath } from "node:fs/promises";
 import path from "node:path";
-import { readCatalogYaml } from "../catalog-yaml-cache.js";
+import { hasPlainCatalogSlot, readCatalogYaml } from "../catalog-yaml-cache.js";
 import { loadContentPaths } from "../paths.js";
 import { resolveProjectRoot } from "../project.js";
 import { normalizeSourceRef } from "../source-name-registry.js";
@@ -96,16 +97,25 @@ function indexForCatalog(catalog: AmbiguityCatalog): CatalogFactIndex {
   return index;
 }
 
+type SourceYamlColumn = {
+  name?: string;
+  type?: string;
+  role?: string;
+  expr?: string;
+};
+
 type SourceYaml = {
   name?: string;
-  columns?: Array<{ name?: string } | string>;
+  columns?: Array<SourceYamlColumn | string>;
   measures?: Array<{ name?: string; expr?: string } | string>;
+  segments?: Array<{ name?: string; expr?: string } | string>;
 };
 
 type SchemaTableDef = {
   table?: string;
   columns?: SourceYaml["columns"];
   measures?: SourceYaml["measures"];
+  segments?: SourceYaml["segments"];
 };
 
 type SchemaYaml = {
@@ -113,13 +123,56 @@ type SchemaYaml = {
   tables?: Record<string, SchemaTableDef>;
 };
 
-function namesOf(items: SourceYaml["columns"]): string[] {
+function namesOf(items: Array<{ name?: string } | string> | undefined): string[] {
   const names: string[] = [];
   for (const item of items ?? []) {
     if (typeof item === "string" && item.trim()) names.push(item.trim());
     else if (item && typeof item === "object" && item.name?.trim()) names.push(item.name.trim());
   }
   return names;
+}
+
+type CatalogColumnFact = {
+  name: string;
+  type?: string;
+  role?: string;
+  expr?: string;
+};
+
+function nonEmptyText(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+function columnsOf(items: SourceYaml["columns"]): CatalogColumnFact[] {
+  const columns: CatalogColumnFact[] = [];
+  for (const item of items ?? []) {
+    if (typeof item === "string") {
+      if (item.trim()) columns.push({ name: item.trim() });
+      continue;
+    }
+    if (!item || typeof item !== "object") continue;
+    const name = nonEmptyText(item.name);
+    if (!name) continue;
+    const type = nonEmptyText(item.type);
+    const role = nonEmptyText(item.role);
+    const expr = nonEmptyText(item.expr);
+    columns.push({
+      name,
+      ...(type ? { type } : {}),
+      ...(role ? { role } : {}),
+      ...(expr ? { expr } : {})
+    });
+  }
+  return columns;
+}
+
+function mergeColumnFacts(base: CatalogColumnFact, next: CatalogColumnFact): CatalogColumnFact {
+  return {
+    name: base.name,
+    ...(next.type ?? base.type ? { type: next.type ?? base.type } : {}),
+    ...(next.role ?? base.role ? { role: next.role ?? base.role } : {}),
+    ...(next.expr ?? base.expr ? { expr: next.expr ?? base.expr } : {})
+  };
 }
 
 function isAggregateExpr(expr: string | undefined): boolean {
@@ -140,8 +193,9 @@ type PublishedRecord = {
   schema: string;
   sourceName: string;
   physicalTable?: string;
-  columns: string[];
+  columns: CatalogColumnFact[];
   measures: string[];
+  segments: string[];
 };
 
 function recordKeyOf(record: Pick<PublishedRecord, "connectionId" | "sourceName">): string {
@@ -152,11 +206,18 @@ function mergePublishedRecords(
   records: readonly PublishedRecord[],
   origin: "manifest" | "overlay" | "merged"
 ): AmbiguityCandidateInput {
-  const columns = new Set<string>();
+  const columns = new Map<string, CatalogColumnFact>();
   const measures = new Set<string>();
+  const segments = new Set<string>();
   for (const record of records) {
-    for (const column of record.columns) columns.add(column);
+    for (const column of record.columns) {
+      const existing = columns.get(column.name);
+      // columnsOf already projected a fresh fact for this build. Merges return
+      // new objects, so neither the YAML nor another caller owns these facts.
+      columns.set(column.name, existing ? mergeColumnFacts(existing, column) : column);
+    }
     for (const measure of record.measures) measures.add(measure);
+    for (const segment of record.segments) segments.add(segment);
   }
   const first = records[0]!;
   const physicalTable = records.map((record) => record.physicalTable).find(Boolean);
@@ -166,8 +227,10 @@ function mergePublishedRecords(
     sourceName: first.sourceName,
     ...(physicalTable ? { physicalTable } : {}),
     origin,
-    columns: [...columns].map((name) => ({ name })),
-    measures: [...measures].map((name) => ({ name }))
+    columns: [...columns.keys()].map((name) => ({ name })),
+    columnSemantics: [...columns.values()].filter(column => column.type || column.role || column.expr),
+    measures: [...measures].map((name) => ({ name })),
+    segments: [...segments].map((name) => ({ name }))
   };
 }
 
@@ -226,8 +289,9 @@ export function collectAmbiguityFacts(entries: readonly ParsedCatalogEntry[]): A
           schema,
           sourceName,
           ...(physical ? { physicalTable: physical } : {}),
-          columns: namesOf(tableDef.columns),
-          measures: namesOf(tableDef.measures)
+          columns: columnsOf(tableDef.columns),
+          measures: namesOf(tableDef.measures),
+          segments: namesOf(tableDef.segments)
         });
         collectAggregates(sourceName, tableDef.measures);
       }
@@ -240,8 +304,9 @@ export function collectAmbiguityFacts(entries: readonly ParsedCatalogEntry[]): A
       connectionId,
       schema: "",
       sourceName,
-      columns: namesOf(parsed.columns),
-      measures: namesOf(parsed.measures)
+      columns: columnsOf(parsed.columns),
+      measures: namesOf(parsed.measures),
+      segments: namesOf(parsed.segments)
     });
     collectAggregates(sourceName, parsed.measures);
   }
@@ -290,8 +355,19 @@ export async function loadAmbiguityCatalogFromDir(semanticLayerDir: string): Pro
   }
   files = files.filter((file) => !file.split(path.sep).includes("node_modules")).sort();
 
-  const entries: ParsedCatalogEntry[] = [];
-  for (const relative of files) {
+  // Visit potentially resident files before misses can evict them in a
+  // sequential scan larger than the LRU. Still verify every revision through
+  // readCatalogYaml and preserve lexical precedence for the guard compiler.
+  const entries = new Array<ParsedCatalogEntry>(files.length);
+  const present: number[] = [];
+  const absent: number[] = [];
+  const hintRoot = await realpath(semanticLayerDir).catch(() => semanticLayerDir);
+  for (let i = 0; i < files.length; i++) {
+    const absolute = path.join(hintRoot, files[i]!);
+    (hasPlainCatalogSlot(absolute) ? present : absent).push(i);
+  }
+  for (const index of present.concat(absent)) {
+    const relative = files[index]!;
     const normalizedRelative = relative.split(path.sep).join("/");
     const absolute = path.join(semanticLayerDir, relative);
     let parsed: unknown;
@@ -303,7 +379,7 @@ export async function loadAmbiguityCatalogFromDir(semanticLayerDir: string): Pro
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       throw new AmbiguityCatalogLoadError(`catalog_partial_load_error:${normalizedRelative}`);
     }
-    entries.push({ relative: normalizedRelative, parsed });
+    entries[index] = { relative: normalizedRelative, parsed };
   }
   return collectAmbiguityFacts(entries);
 }
@@ -467,6 +543,553 @@ function requestedSource(record: Record<string, unknown>): string | undefined {
   return stringField(record, ["sourceName", "source_name", "source", "table"]);
 }
 
+export const FILTER_FIELD_VALIDATION_REASONS = new Set([
+  "invalid_filter_field",
+  "filter_field_is_segment"
+]);
+
+/**
+ * REQ-0307 / P1-01 — every deterministic query guard input reason routed
+ * through `respondInvalidArguments` so feedback + recovery injection applies.
+ */
+export const QUERY_GUARD_INPUT_REASONS = new Set([
+  "invalid_filter_field",
+  "filter_field_is_segment",
+  "granularity_type_mismatch",
+  "invalid_measure_field",
+  "invalid_dimension_field",
+  "measures_expr_subquery_forbidden"
+]);
+
+function collectFilterFieldLeafs(value: unknown, out: string[]): void {
+  if (Array.isArray(value)) {
+    for (const item of value) collectFilterFieldLeafs(item, out);
+    return;
+  }
+  if (!value || typeof value !== "object") return;
+  const record = value as Record<string, unknown>;
+  if (typeof record.field === "string" && record.field.trim()) out.push(record.field.trim());
+  if (Array.isArray(record.and)) collectFilterFieldLeafs(record.and, out);
+  if (Array.isArray(record.or)) collectFilterFieldLeafs(record.or, out);
+}
+
+function sourceFieldNames(source: AmbiguityCandidateInput): {
+  columns: string[];
+  measures: string[];
+  segments: string[];
+} {
+  const names = (items: AmbiguityCandidateInput["columns"]): string[] =>
+    (items ?? [])
+      .map((item) => (typeof item === "string" ? item.trim() : (item?.name ?? "").trim()))
+      .filter((name) => name.length > 0);
+  return {
+    columns: names(source.columns),
+    measures: names(source.measures),
+    segments: names(source.segments)
+  };
+}
+
+function sourceMatchesRef(source: AmbiguityCandidateInput, normalizedRef: string): boolean {
+  const candidates = [
+    source.sourceName,
+    source.schema ? `${source.schema}.${source.sourceName}` : "",
+    source.physicalTable ?? "",
+    source.connectionId ? `${source.connectionId}.${source.sourceName}` : "",
+    source.connectionId && source.schema
+      ? `${source.connectionId}.${source.schema}.${source.sourceName}`
+      : ""
+  ]
+    .filter((value): value is string => Boolean(value && value.trim()))
+    .map(normalizeSourceRef);
+  return candidates.includes(normalizedRef);
+}
+
+/**
+ * REQ-0291 / REQ-0279 — deterministic filter-field validation before any
+ * upstream dispatch. Only acts when the referenced source is visible in the
+ * caller's grant and the catalog actually declares columns for it (a source
+ * whose columns are unknown is never rejected by guessing).
+ */
+function guardFilterFields(
+  record: Record<string, unknown>,
+  catalog: AmbiguityCatalog,
+  grant: VisibleSourceGrant | null
+): Extract<LucyCallGuard, { action: "stop" }> | null {
+  if (!grant) return null;
+  const filters = record.filters;
+  if (!Array.isArray(filters) && (!filters || typeof filters !== "object")) return null;
+  const leafFields: string[] = [];
+  collectFilterFieldLeafs(filters, leafFields);
+  if (leafFields.length === 0) return null;
+  const connection = stringField(record, ["connectionId", "connection_id", "connection"]);
+  const normalizedConnection = connection ? normalizeSourceRef(connection) : null;
+  const visibleSources = catalog.sources.filter((source) =>
+    (!normalizedConnection || normalizeSourceRef(source.connectionId ?? "") === normalizedConnection)
+    && sourceVisibleForGuard(source, grant)
+  );
+  if (visibleSources.length === 0) return null;
+
+  for (const field of leafFields) {
+    if (isAdHocSqlExpression(field)) continue;
+    const lastDot = field.lastIndexOf(".");
+    const column = field.slice(lastDot + 1).trim();
+    const ref = lastDot > 0 ? field.slice(0, lastDot) : sourceOf(record);
+    if (!ref || !column) continue;
+    const normalized = normalizeSourceRef(ref);
+    const candidates = visibleSources.filter((source) => sourceMatchesRef(source, normalized));
+    // Never infer validity from the union of namesakes. Leave ambiguous
+    // references to normal disambiguation and permission checks.
+    if (candidates.length !== 1) continue;
+    const source = candidates[0]!;
+    const { columns, measures, segments } = sourceFieldNames(source);
+    if (columns.includes(column) || measures.includes(column)) continue;
+    if (segments.includes(column)) {
+      return {
+        action: "stop",
+        reason: "filter_field_is_segment",
+        repair:
+          `字段「${field}」是语义 segment（${source.sourceName}.${column}），不是过滤列；` +
+          `请改用 segments: ["${source.sourceName}.${column}"] 参数。`,
+        failureDimension: "用法与语义",
+        data: {
+          reason: "filter_field_is_segment",
+          retryable: false,
+          field,
+          sourceName: source.sourceName,
+          suggestedParameter: "segments"
+        }
+      };
+    }
+    // Only reject an unknown field when the catalog provides positive column
+    // knowledge for the matched source; otherwise skip instead of guessing.
+    if (columns.length === 0) continue;
+    return {
+      action: "stop",
+      reason: "invalid_filter_field",
+      repair:
+        `字段「${field}」不在来源「${source.sourceName}」的可用列中；` +
+        fieldDiscoveryAction("filters[].field"),
+      failureDimension: "用法与语义",
+      data: {
+        reason: "invalid_filter_field",
+        retryable: false,
+        field,
+        sourceName: source.sourceName
+      }
+    };
+  }
+  return null;
+}
+
+/** REQ-0307 / P1-02 — ad-hoc SQL expression forms keep the existing path. */
+function isAdHocSqlExpression(value: string): boolean {
+  return value.includes("(") || /\s/.test(value);
+}
+
+/**
+ * REQ-0307 / P1-03 — token-level SELECT detection for `measures[].expr`.
+ * Skips single/double-quoted strings, backtick identifiers and SQL comments;
+ * nested parentheses and non-token words such as `selection` never match.
+ */
+function containsSqlSelectToken(expr: string): boolean {
+  let index = 0;
+  const length = expr.length;
+  while (index < length) {
+    const char = expr[index]!;
+    const next = expr[index + 1];
+    if (char === "'" || char === '"' || char === "`") {
+      const quote = char;
+      index += 1;
+      while (index < length) {
+        if (expr[index] === "\\" && quote !== "`") {
+          index += 2;
+          continue;
+        }
+        if (expr[index] === quote) {
+          if (quote !== "`" && expr[index + 1] === quote) {
+            index += 2;
+            continue;
+          }
+          index += 1;
+          break;
+        }
+        index += 1;
+      }
+      continue;
+    }
+    if (char === "-" && next === "-") {
+      index += 2;
+      while (index < length && expr[index] !== "\n" && expr[index] !== "\r") index += 1;
+      continue;
+    }
+    if (char === "/" && next === "*") {
+      index += 2;
+      while (index < length && !(expr[index] === "*" && expr[index + 1] === "/")) index += 1;
+      if (index < length) index += 2;
+      continue;
+    }
+    if (/[A-Za-z_]/.test(char)) {
+      const start = index;
+      index += 1;
+      while (index < length && /[A-Za-z0-9_]/.test(expr[index]!)) index += 1;
+      if (expr.slice(start, index).toLowerCase() === "select") return true;
+      continue;
+    }
+    index += 1;
+  }
+  return false;
+}
+
+function sourceVisibleForGuard(source: AmbiguityCandidateInput, grant: VisibleSourceGrant): boolean {
+  // grant.all already proves visibility; skip the scan counter there so
+  // qualified-only requests keep zero visibility checks.
+  return grant.all ? true : sourceVisibleInGrant(source, grant);
+}
+
+type SemanticRefMatch = {
+  declaredName: string;
+  candidates: AmbiguityCandidateInput[];
+};
+
+function resolveNamedSourceCandidates(
+  record: Record<string, unknown>,
+  catalog: AmbiguityCatalog,
+  grant: VisibleSourceGrant
+): AmbiguityCandidateInput[] | null {
+  const namedSource = sourceOf(record);
+  if (!namedSource) return null;
+  const normalizedNamed = normalizeSourceRef(namedSource);
+  const requestedConnectionId = stringField(record, ["connectionId", "connection_id", "connection"]);
+  const normalizedConn = requestedConnectionId ? normalizeSourceRef(requestedConnectionId) : undefined;
+  const candidates = catalog.sources.filter(
+    (source) =>
+      sourceMatchesRef(source, normalizedNamed)
+      && (!normalizedConn || normalizeSourceRef(source.connectionId ?? "") === normalizedConn)
+      && sourceVisibleForGuard(source, grant)
+  );
+  return candidates.length > 0 ? candidates : null;
+}
+
+/**
+ * REQ-0307 / P1-02 — reuse guardFilterFields' normalization: skip SQL
+ * expression forms, strip the last dot-prefixed segment, resolve the target
+ * source(s) from the qualified prefix or the named request source, and only
+ * return candidates when the source is visible in the caller's grant.
+ */
+function resolveSemanticRefCandidates(input: {
+  record: Record<string, unknown>;
+  catalog: AmbiguityCatalog;
+  grant: VisibleSourceGrant;
+  field: string;
+}): SemanticRefMatch | null {
+  const field = input.field.trim();
+  if (!field || isAdHocSqlExpression(field)) return null;
+  const lastDot = field.lastIndexOf(".");
+  const declaredName = (lastDot >= 0 ? field.slice(lastDot + 1) : field).trim();
+  if (!declaredName || !/^[\p{L}_][\p{L}\p{N}_]*$/u.test(declaredName)) return null;
+  if (lastDot <= 0) {
+    const candidates = resolveNamedSourceCandidates(input.record, input.catalog, input.grant);
+    return candidates ? { declaredName, candidates } : null;
+  }
+  const normalizedPrefix = normalizeSourceRef(field.slice(0, lastDot));
+  const requestedConnectionId = stringField(input.record, ["connectionId", "connection_id", "connection"]);
+  const normalizedConn = requestedConnectionId ? normalizeSourceRef(requestedConnectionId) : undefined;
+  const candidates = input.catalog.sources.filter(
+    (source) =>
+      sourceMatchesRef(source, normalizedPrefix)
+      && (!normalizedConn || normalizeSourceRef(source.connectionId ?? "") === normalizedConn)
+      && sourceVisibleForGuard(source, input.grant)
+  );
+  return candidates.length > 0 ? { declaredName, candidates } : null;
+}
+
+function declaredFieldNames(
+  candidates: readonly AmbiguityCandidateInput[],
+  kind: "columns" | "measures"
+): { names: Set<string>; sourceNames: string[] } {
+  const names = new Set<string>();
+  const sourceNames: string[] = [];
+  for (const source of candidates) {
+    const fields = sourceFieldNames(source);
+    for (const name of fields[kind]) names.add(name);
+    sourceNames.push(source.sourceName);
+  }
+  return { names, sourceNames: [...new Set(sourceNames)] };
+}
+
+function stopMeasureExprSubquery(): Extract<LucyCallGuard, { action: "stop" }> {
+  return {
+    action: "stop",
+    reason: "measures_expr_subquery_forbidden",
+    repair:
+      "measures 中的自定义表达式（expr）包含子查询（SELECT），不允许在指标表达式中使用子查询；" +
+      "请先调用 lucy_read_source 查看该来源已声明的指标名（measures），改用已声明指标名或改写为不含子查询的聚合表达式后重新发起 lucy_query。",
+    failureDimension: "用法与语义",
+    data: { reason: "measures_expr_subquery_forbidden", retryable: false }
+  };
+}
+
+function guardDimensionFieldName(input: {
+  record: Record<string, unknown>;
+  catalog: AmbiguityCatalog;
+  grant: VisibleSourceGrant;
+  field: string;
+}): Extract<LucyCallGuard, { action: "stop" }> | null {
+  const match = resolveSemanticRefCandidates(input);
+  if (!match) return null;
+  const declared = declaredFieldNames(match.candidates, "columns");
+  if (declared.names.size === 0) return null;
+  if (declared.names.has(match.declaredName)) return null;
+  const sourceLabel = declared.sourceNames.join(" / ");
+  return {
+    action: "stop",
+    reason: "invalid_dimension_field",
+    repair:
+      `维度字段「${input.field}」不在来源「${sourceLabel}」的可用列中；` +
+      fieldDiscoveryAction("dimensions[].field"),
+    failureDimension: "用法与语义",
+    data: {
+      reason: "invalid_dimension_field",
+      retryable: false,
+      field: input.field,
+      ...(match.candidates.length === 1 ? { sourceName: match.candidates[0]!.sourceName } : {})
+    }
+  };
+}
+
+function guardMeasureFieldName(input: {
+  record: Record<string, unknown>;
+  catalog: AmbiguityCatalog;
+  grant: VisibleSourceGrant;
+  measure: string;
+}): Extract<LucyCallGuard, { action: "stop" }> | null {
+  const match = resolveSemanticRefCandidates({
+    record: input.record,
+    catalog: input.catalog,
+    grant: input.grant,
+    field: input.measure
+  });
+  if (!match) return null;
+  const declared = declaredFieldNames(match.candidates, "measures");
+  if (declared.names.size === 0) return null;
+  if (declared.names.has(match.declaredName)) return null;
+  const sourceLabel = declared.sourceNames.join(" / ");
+  return {
+    action: "stop",
+    reason: "invalid_measure_field",
+    repair:
+      `指标「${input.measure}」不在来源「${sourceLabel}」已声明的 measures 中；` +
+      fieldDiscoveryAction("measures"),
+    failureDimension: "用法与语义",
+    data: {
+      reason: "invalid_measure_field",
+      retryable: false,
+      measure: input.measure,
+      ...(match.candidates.length === 1 ? { sourceName: match.candidates[0]!.sourceName } : {})
+    }
+  };
+}
+
+/**
+ * REQ-0307 — local semantic-list existence validation for dimensions /
+ * measures plus lexical subquery detection on measure expressions. Only acts
+ * on positive catalog knowledge for a visible, resolvable source.
+ */
+function guardFieldRefsAndMeasureExprSubquery(
+  record: Record<string, unknown>,
+  catalog: AmbiguityCatalog,
+  grant: VisibleSourceGrant | null
+): Extract<LucyCallGuard, { action: "stop" }> | null {
+  if (!grant) return null;
+
+  const dimensions = record.dimensions;
+  if (Array.isArray(dimensions)) {
+    for (const item of dimensions) {
+      const field = typeof item === "string"
+        ? item.trim()
+        : item && typeof item === "object" && !Array.isArray(item)
+          ? nonEmptyText((item as Record<string, unknown>).field)
+          : undefined;
+      if (!field) continue;
+      const stop = guardDimensionFieldName({ record, catalog, grant, field });
+      if (stop) return stop;
+    }
+  }
+
+  const measures = record.measures;
+  if (Array.isArray(measures)) {
+    for (const item of measures) {
+      if (typeof item === "string") {
+        const value = item.trim();
+        if (!value) continue;
+        if (isAdHocSqlExpression(value)) {
+          if (containsSqlSelectToken(value) && resolveNamedSourceCandidates(record, catalog, grant)?.length === 1) {
+            return stopMeasureExprSubquery();
+          }
+          continue;
+        }
+        const stop = guardMeasureFieldName({ record, catalog, grant, measure: value });
+        if (stop) return stop;
+        continue;
+      }
+      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      const itemRecord = item as Record<string, unknown>;
+      const expr = nonEmptyText(itemRecord.expr);
+      if (expr) {
+        if (containsSqlSelectToken(expr) && resolveNamedSourceCandidates(record, catalog, grant)?.length === 1) {
+          return stopMeasureExprSubquery();
+        }
+        continue;
+      }
+      const name = nonEmptyText(itemRecord.name);
+      if (!name) continue;
+      const stop = guardMeasureFieldName({ record, catalog, grant, measure: name });
+      if (stop) return stop;
+    }
+  }
+  return null;
+}
+
+const INTEGER_TEMPORAL_EXTRACT_EXPR =
+  /^(?:(?:year|quarter|month|week|day|dayofmonth|dayofweek|dayofyear|hour|minute|second|datediff|timestampdiff)\s*\(|extract\s*\(\s*(?:year|quarter|month|week|day|hour|minute|second)\s+from\b|date_part\s*\(\s*'(?:year|quarter|month|week|day|hour|minute|second)'\s*,)/i;
+
+/**
+ * C-01 — integer temporal extraction (e.g. `YEAR(order_date)`) returns a
+ * number, never a date/time value. Applying `granularity` on top makes KTX
+ * emit `DATE(DATE_FORMAT((YEAR(...)), '%Y-01-01'))`, silently producing all
+ * NULLs. Detect the expression independently of the declared type so both the
+ * historical misdeclaration (`type: time`) and the corrected `number` column
+ * are guarded.
+ */
+export function isIntegerTemporalExtractExpr(expr: string | undefined): boolean {
+  if (!expr) return false;
+  let normalized = expr.trim();
+  while (normalized.startsWith("(") && normalized.endsWith(")")) {
+    normalized = normalized.slice(1, -1).trim();
+  }
+  return INTEGER_TEMPORAL_EXTRACT_EXPR.test(normalized);
+}
+
+type GranularityColumnMatch = {
+  source: AmbiguityCandidateInput;
+  column: CatalogColumnFact;
+};
+
+function columnGranularityMismatch(column: CatalogColumnFact): "integer_temporal_extract" | "non_time_type" | null {
+  if (isIntegerTemporalExtractExpr(column.expr)) return "integer_temporal_extract";
+  const type = column.type?.trim().toLowerCase();
+  if (type && type !== "time") return "non_time_type";
+  const role = column.role?.trim().toLowerCase();
+  // KTX authoring schema only allows `time` | `default`; `default` alone does
+  // not prove a non-time column (type is authoritative when present).
+  if (role && role !== "time" && role !== "default") return "non_time_type";
+  return null;
+}
+
+function resolveGranularityColumnMatches(
+  record: Record<string, unknown>,
+  catalog: AmbiguityCatalog,
+  grant: VisibleSourceGrant | null,
+  field: string
+): GranularityColumnMatch[] {
+  const visibleSources = grant
+    ? catalog.sources.filter((source) => sourceVisibleInGrant(source, grant))
+    : catalog.sources;
+  if (visibleSources.length === 0) return [];
+  const lastDot = field.lastIndexOf(".");
+  const columnName = (lastDot >= 0 ? field.slice(lastDot + 1) : field).trim();
+  if (!columnName) return [];
+  let candidates: AmbiguityCandidateInput[];
+  if (lastDot > 0) {
+    const prefix = field.slice(0, lastDot);
+    candidates = visibleSources.filter((source) => sourceMatchesRef(source, normalizeSourceRef(prefix)));
+  } else {
+    const namedSource = sourceOf(record);
+    if (namedSource) {
+      const normalizedNamed = normalizeSourceRef(namedSource);
+      candidates = visibleSources.filter(
+        (source) =>
+          normalizeSourceRef(source.sourceName) === normalizedNamed
+          || sourceMatchesRef(source, normalizedNamed)
+      );
+    } else {
+      candidates = visibleSources;
+    }
+  }
+  const matches: GranularityColumnMatch[] = [];
+  for (const source of candidates) {
+    for (const semantic of source.columnSemantics ?? []) {
+      const name = semantic.name.trim();
+      if (!name) continue;
+      if (name !== columnName && name.toLowerCase() !== columnName.toLowerCase()) continue;
+      matches.push({
+        source,
+        column: {
+          name,
+          ...(nonEmptyText(semantic.type) ? { type: nonEmptyText(semantic.type) } : {}),
+          ...(nonEmptyText(semantic.role) ? { role: nonEmptyText(semantic.role) } : {}),
+          ...(nonEmptyText(semantic.expr) ? { expr: nonEmptyText(semantic.expr) } : {})
+        }
+      });
+    }
+  }
+  return matches;
+}
+
+/**
+ * C-01 runtime guard — reject `granularity` on a non-time column (including
+ * integer projections such as `YEAR(order_date)`) before forwarding to KTX.
+ */
+function guardGranularityTypeMismatch(
+  record: Record<string, unknown>,
+  catalog: AmbiguityCatalog,
+  grant: VisibleSourceGrant | null
+): Extract<LucyCallGuard, { action: "stop" }> | null {
+  const dimensions = record.dimensions;
+  if (!Array.isArray(dimensions)) return null;
+  for (const item of dimensions) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const dimension = item as Record<string, unknown>;
+    const field = nonEmptyText(dimension.field);
+    const granularity = nonEmptyText(dimension.granularity);
+    if (!field || !granularity) continue;
+    const matches = resolveGranularityColumnMatches(record, catalog, grant, field);
+    if (matches.length === 0) continue;
+    let mismatched: { match: GranularityColumnMatch; kind: "integer_temporal_extract" | "non_time_type" } | undefined;
+    for (const match of matches) {
+      const kind = columnGranularityMismatch(match.column);
+      if (kind) {
+        mismatched = { match, kind };
+        break;
+      }
+    }
+    if (!mismatched) continue;
+    const { match, kind } = mismatched;
+    const repair = kind === "integer_temporal_extract"
+      ? `字段「${field}」是整型提取表达式（expr: ${match.column.expr ?? "整数时间提取"}），不是 time 类型列，不能叠加时间粒度 granularity「${granularity}」。请移除该维度的 granularity 直接按该字段分组，或改用原始时间列（如 order_date）并设置 granularity。`
+      : `字段「${field}」的声明为 ${match.column.type ?? match.column.role ?? "非 time 类型"}，不是 time 类型列，不能叠加时间粒度 granularity「${granularity}」。请移除该维度的 granularity，或改用 time 类型列。`;
+    return {
+      action: "stop",
+      reason: "granularity_type_mismatch",
+      repair,
+      failureDimension: "用法与语义",
+      data: {
+        reason: "granularity_type_mismatch",
+        retryable: false,
+        field,
+        granularity,
+        sourceName: match.source.sourceName,
+        column: match.column.name,
+        mismatchKind: kind,
+        ...(match.column.type ? { columnType: match.column.type } : {}),
+        ...(match.column.role ? { columnRole: match.column.role } : {}),
+        ...(match.column.expr ? { columnExpr: match.column.expr } : {})
+      }
+    };
+  }
+  return null;
+}
+
 export function applyLucyCallGuard(input: {
   toolName: string;
   args: unknown;
@@ -494,6 +1117,12 @@ export function applyLucyCallGuard(input: {
   if (input.toolName === "lucy_query") {
     const measureStop = guardMeasures(record, indexForCatalog(input.catalog));
     if (measureStop) return measureStop;
+    const granularityStop = guardGranularityTypeMismatch(record, input.catalog, grant);
+    if (granularityStop) return granularityStop;
+    const fieldRefStop = guardFieldRefsAndMeasureExprSubquery(record, input.catalog, grant);
+    if (fieldRefStop) return fieldRefStop;
+    const filterStop = guardFilterFields(record, input.catalog, grant);
+    if (filterStop) return filterStop;
     if (grant) {
       const fields = unqualifiedFields(record);
       // 全限定字段不再触发目录扫描：仅对每个未限定字段访问其候选集合。

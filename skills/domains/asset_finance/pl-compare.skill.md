@@ -40,7 +40,7 @@ description: asset_finance 默认财务场景。按单源、单公司做利润�
 
 ## 强制规则
 
-1. 先 `lucy_catalog`，再 `lucy_query`。不要手写 JDBC，不要默认穿透事实大表。
+1. 先 `data_catalog_list`，再 `data_query_run`。不要手写 JDBC，不要默认穿透事实大表。
 2. 不对 `v_pl_amount` 过滤 `statement_type`。公司用 `company_code`，不用 `company_id`。
 3. 一次只答一个 `source_system`。`kx` / `zo` / `bx` / `ksc` 禁止加总，也不要说成集团合并。
 4. 关键行用下表 `item_code`。禁止用「营业收入」「净利润」做精确等值过滤。

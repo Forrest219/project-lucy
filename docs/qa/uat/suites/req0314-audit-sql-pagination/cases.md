@@ -1,0 +1,19 @@
+# UAT-SUITE-REQ0314-AUDIT-SQL-PAGINATION 用例清单
+
+> 逐条对齐 `REQ-0314` Spec `SC-01`–`SC-14`；第一梯队（Day-0）优先，第二梯队（`ASPG-06` 5 分钟稳态）在 Day-0 绿后执行。
+
+| 用例 ID | 梯队 | 覆盖 SC | 档位 | 测试步骤与核心断言 |
+| --- | --- | --- | --- | --- |
+| `ASPG-R0` | Day-0 | `SC-14` | `lean` + `scale` | 运行既有 `audit-inquiry-trace-contract.test.ts`、`audit-inquiry-trace-watermark.test.ts`、`req0301-audit-trace-read-worker.test.ts`、`npm run lint:design-system` 与 `npx tsc --noEmit` 全部 0 失败；核验容器 `gitSha`、2C/2Gi 限额、100 万审计行与 30 天窗 ≥ 200,000 行水位，确认 Worker 严格 `{ readonly: true }` 无 HMAC 密钥与写句柄 |
+| `ASPG-01` | Day-0 | `SC-01` | `lean` + `scale` | 在 `scale` 档 30 天窗（≥ 200,000 行）先请求首屏 `GET /api/admin/audit?traceSchema=1&since=<30d_iso>&until=<now_iso>&limit=50&offset=0` 获取 `readToken` 与冻结 `traceRead.filters`，再携带该 `readToken` 翻页读取 `offset=50/200/450`；全部返回 `200`（不再报 `400 AUDIT_TRACE_WINDOW_TOO_LARGE`），小窗口黄金对照与旧 core 逐行等价，`loadAuthFailures` 走 SQL 分页 |
+| `ASPG-02` | Day-0 | `SC-02` | `scale` | 同 30 天窗请求 `GET /api/admin/audit/turns?traceSchema=1&hours=720&limit=50&offset=0` 获取 `readToken`，再携带 `readToken` 翻页读取第 2/5/10 页；全部返回 `200`，Worker RSS 峰值远低于 256MB 上限且无超时，核验 `p95LatencyMs` 命中缓存无重复全排序 |
+| `ASPG-03` | Day-0 | `SC-03` | `lean` | 构造含 ≥ 20,500 个不同 `operation_id` 的历史 `access_log` 与对应 `security.db` 交付记录，查询最新一页 Turns 与 Calls；确认最新问询 `deliveryOutcome` 100% 精确匹配，零静默 `unknown (legacy)` 误判 |
+| `ASPG-04` | Day-0 | `SC-04` | `lean` | 在翻页期间并发写入新审计行，携带首屏 `readToken` 读取第 2、3 页，断言无重复行、无漏行；验证前端 `Audit.tsx` 翻页请求确实携带 `readToken` 与冻结 `since`/`until`；向 `/api/admin/audit` 与 `/api/admin/audit/turns` 传入 32 天自定义窗口均返回 `400 AUDIT_TIME_RANGE_EXCEEDED`（精确深链与带 `readToken` 续页不受误拦） |
+| `ASPG-05` | Day-0 | `SC-05` | `scale` | 在 30 天 ≥ 200,000 行窗口，携带首屏 `readToken` 逐一调用 `GET /api/admin/audit/facets?traceSchema=1&view=calls&facet=<name>&readToken=<tok>`（覆盖 `accessClass`/`outcome`/`tool`/`questionState`/`truncated`/`sqlSent`/`sqlExec` 7 维）验证返回 `200` + `status: "ready"` 且计数与 SQL `GROUP BY` 精确一致；对 `deliveryState` 注入超预算/超时故障，断言返回 `200` + `status: "unavailable", reason: "budget_exceeded" | "timeout"` 而非整页报错 |
+| `ASPG-06` | 第二梯队 | `SC-06` | `scale` | Day-0 绿后，在 2C/2Gi 隔离容器下由 1–4 名管理员并发轮询 `/admin/audit` 30 天视图（`calls` + `turns` + `facets`）持续 5 分钟；100ms 同步采样 `/api/livez`，断言 P99 < 200ms、0 次 OOM、0 次进程重启 |
+| `ASPG-07` | Day-0 | `SC-07` | `lean` + `scale`（真浏览器） | 真实前台 Chrome `1920×1080` 打开 `/admin/audit`（覆盖 `E1`–`E9`，记录浏览器与 API 分列计时）：切换至 `30d` 确认问询记录与调用流水首屏、筛选与点击「下一页」翻页全部正常；分别在 `turns` 与 `calls` Tab 注入不可重试 `400 AUDIT_TIME_RANGE_EXCEEDED` 与 `partialScan: true`，确认顶部横幅双视图均展示中文提示与快捷按钮，且 Network 面板 65 秒内不再发出 `30_000ms` 自动轮询请求 |
+| `ASPG-08` | Day-0 | `SC-08` | `scale`（真浏览器 + API） | 真实前台 Chrome `1920×1080` 打开 `/admin/access-map`（覆盖 `E10`–`E18`，记录浏览器与 API 分列计时）切换 `720h`（30 天）窗口；断言后端无逐 `callId` 的 N+1 `resolveTurn()` 查库、执行位于受 `P1-62` 保护的只读 Worker 且 `/api/livez` P99 < 200ms；触发 >2,000 条小时明细或 >24 列节点时，响应携带 `truncated: true` 且页面可见截断计数提示 |
+| `ASPG-09` | Day-0 | `SC-09` | `scale` | 100 万行库下连续 10 次调用 `GET /api/admin/audit/sources`；核对 `EXPLAIN QUERY PLAN` 走索引无无窗全表扫 `access_log`，返回完整 `{ connections, schemas, tables }` 计数结构与 `effectiveWindow`，P95 < 200ms |
+| `ASPG-10` | Day-0 | `SC-10` | `scale` | 对 25,000 行窗口执行 CSV 导出（`/api/admin/audit/turns/export`）、v1 `/api/admin/audit/export-pack`、v2 `/api/admin/audit/export-pack-v2` 与问询证据包导出；断言均 `200` 成功导出、记录数与 `manifest.json` SHA-256 及 `as-of S` 证明一致、临时文件已清理、主进程 RSS 增量有界；对超 64 MiB 窗口验证返回 `413` 与按时间切片指引 |
+| `ASPG-11` | Day-0 | `SC-11`, `SC-12` | `scale` | 调用 `GET /api/eval/monitor/field?days=365` 验证 SQL `GROUP BY user_agent, outcome` + JS `clientFamily()` 折叠与原逻辑 100% 一致；调用 `GET /api/admin/governance/overview?hours=1000`（对应 `/admin/usage`）验证响应显式返回 `windowClamped: true, effectiveHours: 720` 且 `p95ByUser` 不阻塞 `/api/livez`；触发 `/admin/audit-reconciliation` 大窗口对账验证流式分批内存平稳 |
+| `ASPG-12` | Day-0 | `SC-13` | `lean` | 验证 `daily-question-kpi.ts`（`reportedSessions`）、`ui-usage.ts`（SQL `strftime` 分桶）与 `live-tables.ts` / `schema-structure.ts` / `live-discovery.ts`（按 schema 分页/懒加载）单测全绿且输出口径无回退 |

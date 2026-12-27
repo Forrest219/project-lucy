@@ -43,7 +43,7 @@ metadata:
 - [ ] 中文自检 + YAML parse
 ```
 
-采用 [canonical v1 模板](references/case-template.md) 的 `lucy_eval_schema_version`、`kind`、`suite_id` 等必需字段。Lucy 主面工具名取实际 `tools/list`，分别记录服务器名和客户端完整调用名；不使用旧 `sl_query`，不靠通配或正则去前缀接受未知别名。没有运行实例时映射明确待验，不能假称兼容。
+采用 [canonical v1 模板](references/case-template.md) 的 `eval_schema_version`、`kind`、`suite_id` 等必需字段（旧 `lucy_eval_schema_version`／`lucy_eval_suite` 兼容读取）。Lucy 主面工具名取实际 `tools/list`，分别记录服务器名和客户端完整调用名；不使用旧 `sl_query`，不靠通配或正则去前缀接受未知别名。没有运行实例时映射明确待验，不能假称兼容。
 
 分区明细任务按需读 [分区明细合同](../lucy-semantic-author/references/partition-detail-contract.md)。至少分开预览、聚合诊断和取全终态，验证重复／NULL／空集、两身份围栏、权限拒绝与合法路径。只有 `complete=true` 才满足取全目标；unsupported 可以证明正确拒绝，不能满足原取全题。
 

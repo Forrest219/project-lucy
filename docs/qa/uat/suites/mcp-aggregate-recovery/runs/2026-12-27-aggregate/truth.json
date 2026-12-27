@@ -1,0 +1,106 @@
+{
+  "fixtureDigest": "1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+  "total": [
+    {
+      "orders": 1000,
+      "sales": 1459476.0953
+    }
+  ],
+  "months": [
+    {
+      "month": "2025-11",
+      "orders": 27,
+      "sales": 35850.1895
+    },
+    {
+      "month": "2025-12",
+      "orders": 22,
+      "sales": 24344.7728
+    }
+  ],
+  "mom_pct": -32.09304291125156,
+  "november": [
+    {
+      "region": "Central South",
+      "orders": 8,
+      "sales": 12808.3974,
+      "margin_pct": 22.889374
+    },
+    {
+      "region": "East",
+      "orders": 6,
+      "sales": 12409.4956,
+      "margin_pct": 22.976202
+    },
+    {
+      "region": "Northeast",
+      "orders": 5,
+      "sales": 4274.1399,
+      "margin_pct": 21.692898
+    },
+    {
+      "region": "Southwest",
+      "orders": 8,
+      "sales": 6358.1566,
+      "margin_pct": 13.23622
+    }
+  ],
+  "returned": [
+    {
+      "orders": 60,
+      "sales": 69672.7362
+    }
+  ],
+  "returnedByManager": [
+    {
+      "region": "Central South",
+      "regional_manager": "Bob",
+      "orders": 10,
+      "sales": 12770.3157
+    },
+    {
+      "region": "East",
+      "regional_manager": "Alice",
+      "orders": 20,
+      "sales": 23471.8109
+    },
+    {
+      "region": "Northeast",
+      "regional_manager": "Cathy",
+      "orders": 16,
+      "sales": 12435.0597
+    },
+    {
+      "region": "Southwest",
+      "regional_manager": "David",
+      "orders": 14,
+      "sales": 20995.5499
+    }
+  ],
+  "allByManager": [
+    {
+      "region": "Central South",
+      "regional_manager": "Bob",
+      "orders": 232,
+      "sales": 363958.9831
+    },
+    {
+      "region": "East",
+      "regional_manager": "Alice",
+      "orders": 371,
+      "sales": 550670.8159
+    },
+    {
+      "region": "Northeast",
+      "regional_manager": "Cathy",
+      "orders": 213,
+      "sales": 302200.0925
+    },
+    {
+      "region": "Southwest",
+      "regional_manager": "David",
+      "orders": 184,
+      "sales": 242646.2038
+    }
+  ]
+}

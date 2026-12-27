@@ -469,7 +469,19 @@ export const VALIDATION_REASONS = new Set([
   "ambiguous_field",
   "aggregate_of_aggregate",
   "wiki_not_found",
-  "completeness_denominator_required"
+  "completeness_denominator_required",
+  // REQ-0284 §2.5.3 — order_by alias & field validation codes.
+  "ambiguous_order_by_alias",
+  "unsupported_order_by_alias_granularity",
+  "invalid_order_by_field",
+  // REQ-0291 / REQ-0279 — deterministic filter-field validation codes.
+  "invalid_filter_field",
+  "filter_field_is_segment",
+  // REQ-0307 — deterministic local query guard input codes.
+  "granularity_type_mismatch",
+  "invalid_measure_field",
+  "invalid_dimension_field",
+  "measures_expr_subquery_forbidden"
 ]);
 
 export const SCHEMA_FAILURE_REASONS = new Set([

@@ -181,3 +181,4 @@ P0-3 表级歧义先于行策略。点名来源必须带连接与 source。返�
 
 - Wiki 若写有其他范围的数字，受限 Token 的 `wiki_read` 读到了就记观察。没有这种内容则 SKIPPED。
 - 带 join 的查询若返回范围外的行，记观察缺口。不计入套件 PASS／FAIL，也不得据此改必做期望。
+- `REQ-0137` 受控分析查询形态（自定义 `measures[].expr`、受控过滤树/字符串、Mode A/B 受控多源 JOIN）的专项 UAT 用例见 `docs/qa/uat/suites/rls-analytical-shapes/`（默认全开关关闭，需 Phase 0 实测通过后启用）。

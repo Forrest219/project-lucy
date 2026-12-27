@@ -93,17 +93,21 @@ describe("audit export cursor paging", () => {
     const app = buildServer();
     await app.ready();
 
-    const first = await request(app.server).get("/api/admin/audit/export").query({ includeProtocol: "1" });
+    const exportWindow = { since: "2026-01-01T00:00:00.000Z", until: "2026-01-02T00:00:00.000Z" };
+    const first = await request(app.server).get("/api/admin/audit/export").query({ includeProtocol: "1", ...exportWindow });
     expect(first.status).toBe(200);
     const firstRows = csvDataRows(first.text);
     expect(firstRows.length).toBe(10_000);
     const cursor = first.headers["x-lucy-export-next-cursor"];
     expect(typeof cursor).toBe("string");
     expect(String(cursor).length).toBeGreaterThan(0);
+    // REQ-0262 SC-02: canonical X-Audit-* export headers dual-written equal to legacy.
+    expect(first.headers["x-audit-export-row-count"]).toBe(first.headers["x-lucy-export-row-count"]);
+    expect(first.headers["x-audit-export-next-cursor"]).toBe(cursor);
 
     const second = await request(app.server)
       .get("/api/admin/audit/export")
-      .query({ includeProtocol: "1", cursor: String(cursor) });
+      .query({ includeProtocol: "1", ...exportWindow, cursor: String(cursor) });
     expect(second.status).toBe(200);
     const secondRows = csvDataRows(second.text);
 

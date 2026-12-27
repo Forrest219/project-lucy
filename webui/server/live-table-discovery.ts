@@ -17,6 +17,7 @@ import path from "node:path";
 import { readConnections } from "./project";
 import { liveTableProbeFailureReason, liveTableProbeKey, liveTableProbeScheduler } from "./live-table-queue";
 import type { LiveTableEntry, LiveTableFailureReason } from "./live-tables";
+import { probeObjectsExistenceBatch, type ObjectExistenceResult } from "./object-existence-probe";
 
 // ─── constants ───────────────────────────────────────────────────────────────
 
@@ -97,6 +98,7 @@ export type TableListDiff = {
   added: string[];
   missing: string[];
   columnCountChanged: Array<{ table: string; before: number; after: number }>;
+  unknown?: string[];
 };
 
 export type ReconciliationState = {
@@ -104,6 +106,8 @@ export type ReconciliationState = {
   missingInManifest: string[];
   missingInEnabled: string[];
   notInLibrary: string[];
+  unknownObjects?: Array<{ table: string; reason: string }>;
+  objectStates?: Record<string, { state: "exists" | "missing" | "unknown"; reason?: string }>;
 };
 
 export type DiscoveryConnectionStatus = "ok" | "partial" | "error" | "paused" | "never_run";
@@ -448,16 +452,36 @@ export async function appendChangeEvents(
 
 // ─── diff & reconciliation ───────────────────────────────────────────────────
 
+function lookupConfirmedState<T>(
+  map: ReadonlyMap<string, T> | undefined,
+  schema: string,
+  qualifiedOrBare: string
+): T | undefined {
+  if (!map) return undefined;
+  const lower = qualifiedOrBare.toLowerCase();
+  const bare = lower.includes(".") ? lower.slice(lower.indexOf(".") + 1) : lower;
+  const qualified = lower.includes(".") ? lower : `${schema.toLowerCase()}.${bare}`;
+  const direct = map.get(qualifiedOrBare) ?? map.get(qualified) ?? map.get(bare);
+  if (direct !== undefined) return direct;
+  for (const [k, v] of map.entries()) {
+    const kl = k.toLowerCase();
+    if (kl === qualified || kl === bare) return v;
+  }
+  return undefined;
+}
+
 /** Spec 190 §8.4 — compare two table lists. */
 export function diffTableLists(
   schema: string,
   previousTables: LiveTableEntry[],
-  currentTables: LiveTableEntry[]
+  currentTables: LiveTableEntry[],
+  options?: { confirmedStates?: ReadonlyMap<string, "exists" | "missing" | "unknown"> }
 ): TableListDiff {
   const previousByName = new Map(previousTables.map((entry) => [entry.table, entry]));
   const currentByName = new Map(currentTables.map((entry) => [entry.table, entry]));
   const added: string[] = [];
   const missing: string[] = [];
+  const unknown: string[] = [];
   const columnCountChanged: Array<{ table: string; before: number; after: number }> = [];
   for (const [name, entry] of currentByName) {
     const before = previousByName.get(name);
@@ -474,12 +498,27 @@ export function diffTableLists(
     }
   }
   for (const name of previousByName.keys()) {
-    if (!currentByName.has(name)) missing.push(`${schema}.${name}`);
+    if (currentByName.has(name)) continue;
+    const qualified = `${schema}.${name}`;
+    const confirmed = lookupConfirmedState(options?.confirmedStates, schema, qualified);
+    if (confirmed === "unknown") {
+      unknown.push(qualified);
+    } else if (confirmed === "exists") {
+      // Confirmed present via existence probe; do not report missing.
+    } else {
+      missing.push(qualified);
+    }
   }
   added.sort((a, b) => LOCALE_COLLATOR.compare(a, b));
   missing.sort((a, b) => LOCALE_COLLATOR.compare(a, b));
+  unknown.sort((a, b) => LOCALE_COLLATOR.compare(a, b));
   columnCountChanged.sort((a, b) => LOCALE_COLLATOR.compare(a.table, b.table));
-  return { added, missing, columnCountChanged };
+  return {
+    added,
+    missing,
+    columnCountChanged,
+    ...(unknown.length > 0 ? { unknown } : {})
+  };
 }
 
 function difference(a: string[], b: Set<string>): string[] {
@@ -487,27 +526,60 @@ function difference(a: string[], b: Set<string>): string[] {
 }
 
 /**
- * Spec 190 §8.3 — recompute the current reconciliation state. Never reads the
+ * Spec 190 §8.3 / REQ-0293 D3 — recompute the current reconciliation state. Never reads the
  * event history, so a table that recovered disappears from the state again.
  *
- * Both sides are compared case-insensitively (`normalizeRef` in Spec 183 does
- * the same for the import-scope preview), so a Manifest that writes
- * `Fin.Ledger` still matches the library's `fin.ledger`.
+ * When `options.confirmedStates` is supplied, manifest entries absent from `discovered`
+ * whose confirmed existence state is `"unknown"` (or `"exists"`) are excluded from
+ * `notInLibrary` and surfaced in `unknownObjects` / `objectStates` instead.
  */
 export function computeReconciliation(
   schema: string,
   discovered: string[],
   manifestTables: string[],
-  enabledTables: string[]
+  enabledTables: string[],
+  options?: {
+    confirmedStates?: ReadonlyMap<string, { state: "exists" | "missing" | "unknown"; reason?: string }>;
+  }
 ): ReconciliationState {
   const manifestSet = new Set(manifestTables.map((value) => value.toLowerCase()));
   const enabledSet = new Set(enabledTables.map((value) => value.toLowerCase()));
   const discoveredSet = new Set(discovered.map((value) => value.toLowerCase()));
+  const rawNotInLibrary = difference(manifestTables, discoveredSet);
+  if (!options?.confirmedStates) {
+    return {
+      discoveredInLibrary: [...discovered].sort((a, b) => LOCALE_COLLATOR.compare(a, b)),
+      missingInManifest: difference(discovered, manifestSet),
+      missingInEnabled: difference(discovered, enabledSet),
+      notInLibrary: rawNotInLibrary
+    };
+  }
+  const notInLibrary: string[] = [];
+  const unknownObjects: Array<{ table: string; reason: string }> = [];
+  const objectStates: Record<string, { state: "exists" | "missing" | "unknown"; reason?: string }> = {};
+  for (const item of discovered) {
+    objectStates[item] = { state: "exists" };
+  }
+  for (const table of rawNotInLibrary) {
+    const confirmed = lookupConfirmedState(options.confirmedStates, schema, table);
+    if (!confirmed || confirmed.state === "missing") {
+      notInLibrary.push(table);
+      objectStates[table] = { state: "missing" };
+    } else if (confirmed.state === "unknown") {
+      const reason = confirmed.reason ?? "unverifiable";
+      unknownObjects.push({ table, reason });
+      objectStates[table] = { state: "unknown", reason };
+    } else {
+      objectStates[table] = { state: "exists" };
+    }
+  }
   return {
     discoveredInLibrary: [...discovered].sort((a, b) => LOCALE_COLLATOR.compare(a, b)),
     missingInManifest: difference(discovered, manifestSet),
     missingInEnabled: difference(discovered, enabledSet),
-    notInLibrary: difference(manifestTables, discoveredSet)
+    notInLibrary,
+    ...(unknownObjects.length > 0 ? { unknownObjects } : {}),
+    objectStates
   };
 }
 
@@ -556,6 +628,13 @@ export type DiscoveryReconcilerDeps = {
   currentGeneration?: (connectionId: string) => number;
   readConnectionsImpl?: typeof readConnections;
   now?: () => number;
+  /** REQ-0293 D3: existence probe for candidates absent from current snapshot before emitting `missing`. */
+  probeExistence?: (input: {
+    projectRoot: string;
+    connectionId: string;
+    schema: string;
+    missingCandidates: string[];
+  }) => Promise<Map<string, ObjectExistenceResult>>;
   onAudit?: (event: {
     connectionId: string;
     schema: string;
@@ -812,7 +891,35 @@ export async function reconcileConnection(
 
     if (wroteSnapshot) {
       const previousTables = previous?.tables ?? [];
-      const diff = diffTableLists(schema, previousTables, live.tables);
+      const rawDiff = diffTableLists(schema, previousTables, live.tables);
+      let diff = rawDiff;
+      if (previous && rawDiff.missing.length > 0) {
+        const bareMissing = rawDiff.missing.map((q) => (q.includes(".") ? q.slice(q.indexOf(".") + 1) : q));
+        let probeResults: Map<string, ObjectExistenceResult> | null = null;
+        try {
+          if (deps.probeExistence) {
+            probeResults = await deps.probeExistence({
+              projectRoot,
+              connectionId,
+              schema,
+              missingCandidates: bareMissing
+            });
+          } else if (!deps.readTables) {
+            probeResults = await probeObjectsExistenceBatch(projectRoot, connection, schema, bareMissing);
+          }
+        } catch {
+          probeResults = new Map(
+            bareMissing.map((name) => [name, { state: "unknown" as const, reason: "probe_error" as const }])
+          );
+        }
+        if (probeResults) {
+          const confirmedStates = new Map<string, "exists" | "missing" | "unknown">();
+          for (const [name, res] of probeResults.entries()) {
+            confirmedStates.set(name, res.state);
+          }
+          diff = diffTableLists(schema, previousTables, live.tables, { confirmedStates });
+        }
+      }
       const isEmpty =
         diff.added.length === 0 &&
         diff.missing.length === 0 &&

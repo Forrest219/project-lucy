@@ -1,0 +1,492 @@
+# redogate
+46326 0 [121,349,[["HelpCenter-Buo8O7b7.js",76,95],["nav",99,113],["search",324,341]]]
+46326 1 [90,323,[["HelpCenter-Buo8O7b7.js",52,63],["nav",77,81],["search",298,311]]]
+46326 2 [83,312,[["HelpCenter-Buo8O7b7.js",55,63],["nav",70,76],["search",287,304]]]
+46330 0 [89,327,[["HelpCenter-DOgNyhmM.js",41,47],["nav",75,82],["faq-quick-reference",89,93],["search",307,319]]]
+46330 1 [157,387,[["HelpCenter-DOgNyhmM.js",36,43],["nav",103,150],["faq-quick-reference",157,160],["search",377,383]]]
+46330 2 [85,312,[["HelpCenter-DOgNyhmM.js",37,43],["nav",74,78],["faq-quick-reference",85,87],["search",300,304]]]
+
+# matrix-final.log
+cold/warm 46330 0 [ true, 135, [ 10, 4 ] ] 59 /login [ true, 197, [ 10, 4, 5 ] ]
+refresh 46330 /login
+cold/warm 46330 1 [ true, 118, [ 8, 5 ] ] 54 /login [ true, 174, [ 8, 5, 4 ] ]
+cold/warm 46330 2 [ true, 114, [ 7, 4 ] ] 73 /login [ true, 188, [ 7, 4, 4 ] ]
+cold/warm 46331 0 [ true, 131, [ 6, 4 ] ] 55 /login [ true, 188, [ 6, 4, 4 ] ]
+refresh 46331 /login
+cold/warm 46331 1 [ true, 111, [ 11, 4 ] ] 60 /login [ true, 171, [ 11, 4, 7 ] ]
+cold/warm 46331 2 [ true, 137, [ 14, 4 ] ] 44 /login [ true, 181, [ 14, 4, 4 ] ]
+cold/warm 46332 0 [ true, 396, [ 5, 3 ] ] 62 /help/quick-start [ true, 458, [ 5, 3, 4 ] ]
+refresh 46332 /help/quick-start
+cold/warm 46332 1 [ true, 389, [ 7, 5 ] ] 62 /help/quick-start [ true, 452, [ 7, 5, 4 ] ]
+cold/warm 46332 2 [ true, 388, [ 4, 3 ] ] 66 /help/quick-start [ true, 455, [ 4, 3, 2 ] ]
+cold/warm 46326 0 [ true, 93, [ 11 ] ] 68 /help/quick-start [ true, 180, [ 11, 2 ] ]
+refresh 46326 /help/quick-start
+cold/warm 46326 1 [ true, 81, [ 5 ] ] 68 /help/quick-start [ true, 168, [ 5, 2 ] ]
+cold/warm 46326 2 [ true, 80, [ 4 ] ] 71 /help/quick-start [ true, 171, [ 4, 2 ] ]
+cross 46330 46326 false [ true, 417, [ 16, 7, 16 ] ] 3
+cross 46330 46326 true [ true, 385, [ 4, 3, 18 ] ] 6
+cross 46326 46330 false [ true, 382, [ 6, 6 ] ] 2
+cross 46326 46330 true [ true, 390, [ 6, 6, 7 ] ] 5
+
+# verify.log
+cross 46339 46326 false [ true, 455, [ 16, 5, 9 ] ] 3
+cross 46339 46326 true [ true, 418, [ 4, 4, 9 ] ] 6
+cross 46326 46339 false [ true, 385, [ 18, 11 ] ] 2
+cross 46326 46339 true [ true, 426, [ 6, 7, 16 ] ] 5
+
+# spy3.log
+sectionToPage true
+legacySectionMap true
+groups true
+spy 46339 #config-change-effective-timeline #config-change-effective-timeline
+top [ 1735, 64.75 ]
+spy 46339 #ktx-upstream-unavailable #ktx-upstream-unavailable
+top [ 3097, 64.5 ]
+spy 46339 #json-rpc-access-denied-decision-reason #json-rpc-access-denied-decision-reason
+top [ 961, 64.75 ]
+spy 46326 #config-change-effective-timeline #config-change-effective-timeline
+top [ 1966, 64.75 ]
+spy 46326 #ktx-upstream-unavailable #ktx-upstream-unavailable
+top [ 3108, 64.5 ]
+spy 46326 #json-rpc-access-denied-decision-reason #json-rpc-access-denied-decision-reason
+top [ 1192, 64.75 ]
+
+# entries.log
+1440 /login false 215 [ true, 183, [ 6, 5 ] ]
+1440 /login true 173 [ true, 167, [ 6, 5 ] ]
+1440 /admin/accounts false 193 [ true, 160, [ 9, 7 ] ]
+1440 /admin/accounts true 172 [ true, 168, [ 6, 9 ] ]
+1440 /admin/audit false 196 [ true, 179, [ 8, 8 ] ]
+1440 /admin/audit true 157 [ true, 167, [ 4, 3 ] ]
+top [
+  '/help',
+  '/help/quick-start',
+  '/help/access-governance',
+  '/help/tools',
+  '/help/troubleshooting',
+  '/overview'
+]
+PASS entries 1440
+1280 /login false 184 [ true, 167, [ 7, 2 ] ]
+1280 /login true 164 [ true, 172, [ 6, 4 ] ]
+1280 /admin/accounts false 179 [ true, 160, [ 7, 8 ] ]
+1280 /admin/accounts true 157 [ true, 167, [ 7, 3 ] ]
+1280 /admin/audit false 199 [ true, 165, [ 7, 5 ] ]
+1280 /admin/audit true 157 [ true, 166, [ 8, 4 ] ]
+top [
+  '/help',
+  '/help/quick-start',
+  '/help/access-governance',
+  '/help/tools',
+  '/help/troubleshooting',
+  '/overview'
+]
+PASS entries 1280
+
+# stream.log
+1440 4 1 cut 216 net::ERR_CONTENT_LENGTH_MISMATCH
+recovered 90 [ true, 429, [ 5, 138, 2 ] ]
+1440 5 2 cut 219 net::ERR_CONTENT_LENGTH_MISMATCH
+recovered 60 [ true, 414, [ 5, 136, 3 ] ]
+read 1440 /help [ true, 100, [ 3 ] ]
+search+download held 1 [ true, 490, [ 3, 7, 2 ] ]
+read 1440 /help/quick-start [ true, 134, [ 3, 6 ] ]
+search+download held 1 [ true, 533, [ 3, 6, 6, 2 ] ]
+read 1440 /help?section=admin-break-glass [ true, 168, [ 4, 7 ] ]
+search+download held 1 [ true, 483, [ 4, 7, 6, 2 ] ]
+1280 4 3 cut 218 net::ERR_CONTENT_LENGTH_MISMATCH
+recovered 57 [ true, 392, [ 6, 138, 2 ] ]
+1280 5 4 cut 212 net::ERR_CONTENT_LENGTH_MISMATCH
+recovered 56 [ true, 368, [ 6, 137, 4 ] ]
+read 1280 /help [ true, 91, [ 11 ] ]
+search+download held 1 [ true, 497, [ 11, 10, 3 ] ]
+read 1280 /help/quick-start [ true, 141, [ 4, 7 ] ]
+search+download held 1 [ true, 542, [ 4, 7, 7, 3 ] ]
+read 1280 /help?section=admin-break-glass [ true, 166, [ 13, 8 ] ]
+search+download held 1 [ true, 501, [ 13, 8, 12, 3 ] ]
+
+# expire.log
+screen expires /help [ 64, [ 4 ] ]
+held expires 3004
+arm expires {"ms":4752,"mark":32,"posts":[[401,{"pathname":"/help"}]],"db":[],"statusCount":1}
+PASS expires
+
+# stats-final.log
+screen normal /help [ 121, [ 7 ] ]
+screen normal /help/ [ 52, [ 14 ] ]
+screen normal /help/quick-start [ 38, [ 9, 4 ] ]
+arm normal {"ms":3198,"mark":27,"posts":[[200,{"pathname":"/help"}],[200,{"pathname":"/help/"}],[200,{"pathname":"/help/quick-start"}]],"db":[[28,"A","help",null,null],[29,"A","help",null,null],[30,"A","unknown",null,null]],"statusCount":3}
+PASS normal
+screen switch /help [ 102, [ 7 ] ]
+held switch 101
+arm switch {"ms":1307,"mark":30,"posts":[[200,{"pathname":"/help"}]],"db":[[31,"B","help",null,null]],"statusCount":1}
+PASS switch
+screen logout /help [ 77, [ 4 ] ]
+held logout 8
+arm logout {"ms":1211,"mark":31,"posts":[[401,{"pathname":"/help"}]],"db":[],"statusCount":1}
+PASS logout
+screen expires /help [ 71, [ 6 ] ]
+held expires 3009
+arm expires {"ms":4353,"mark":31,"posts":[[401,{"pathname":"/help"}]],"db":[],"statusCount":2}
+FAIL expires The expression evaluated to a falsy value:
+
+
+screen slow /help [ 95, [ 6 ] ]
+held slow 5255
+arm slow {"ms":6481,"mark":31,"posts":[],"db":[],"statusCount":1}
+PASS slow
+screen return /help [ 87, [ 5 ] ]
+held return 801
+arm return {"ms":1991,"mark":31,"posts":[[200,{"pathname":"/help"}]],"db":[[32,"A","help",null,null]],"statusCount":2}
+PASS return
+screen abort /help [ 97, [ 4 ] ]
+arm abort {"ms":1674,"mark":32,"posts":[],"db":[],"statusCount":1}
+PASS abort
+screen optional /help [ 78, [ 5 ] ]
+arm optional {"ms":1661,"mark":32,"posts":[],"db":[],"statusCount":1}
+PASS optional
+
+# only.log
+only MCP
+query 1 initialize 200 57ms
+session true 2025-03-26
+query 2 notifications/initialized 202 14ms
+query 3 tools/list 200 16ms
+tools data_catalog_list,data_schema_get,data_query_run,data_query_explain,data_session_continue,data_session_begin,wiki_search,wiki_get,skill_search,skill_get
+query 4 resources/list 200 13ms
+resources []
+query 5 tools/call 200 717ms
+headers [ 'region', 'total_sales' ] rows 4
+Central South 363958.9831
+East 550670.8159
+Northeast 302200.0925
+Southwest 242646.2038
+finished query 5
+deny 1 initialize 200 22ms
+session true 2025-03-26
+deny 2 notifications/initialized 202 8ms
+deny 3 tools/list 200 12ms
+tools gov_connection_tables_apply,gov_source_semantic_apply
+deny 4 resources/list 200 11ms
+resources []
+deny 5 tools/call 200 22ms  error
+no rows undefined undefined tool_forbidden undefined undefined [ 'forbidden' ]
+finished deny 5
+query 1 initialize 200 14ms
+session true 2025-03-26
+query 2 notifications/initialized 202 10ms
+query 3 tools/list 200 16ms
+tools data_catalog_list,data_schema_get,data_query_run,data_query_explain,data_session_continue,data_session_begin,wiki_search,wiki_get,skill_search,skill_get
+query 4 resources/list 200 14ms
+resources []
+query 5 tools/call 200 339ms
+headers [ 'region', 'total_sales' ] rows 4
+Central South 363958.9831
+East 550670.8159
+Northeast 302200.0925
+Southwest 242646.2038
+finished query 5
+
+# extra2
+delay-nav 843 [["/api/help/nav",488,200,true]]
+restore delay-nav 108 [["/api/help/nav",2,200,false]]
+delay-page 810 [["/api/help/nav",3,200,false],["/api/help/pages/quick-start",484,200,true]]
+restore delay-page 113 [["/api/help/nav",3,200,false],["/api/help/pages/quick-start",1,200,false]]
+delay-search 811 [["/api/help/nav",3,200,false],["/api/help/search",489,200,true]]
+restore delay-search 102 [["/api/help/nav",2,200,false],["/api/help/search",5,200,false]]
+dual 120 [["/api/help/nav",2,503,true],["/api/help/handbook",2,503,true]]
+restore dual 81 [["/api/help/nav",4,200,false],["/api/help/handbook",5,200,false]]
+nav 173 [["/api/help/nav",4,503,true],["/api/help/handbook",3,200,false]]
+restore nav 57 [["/api/help/nav",3,200,false]]
+page 122 [["/api/help/nav",3,200,false],["/api/help/pages/quick-start",1,503,true]]
+restore page 59 [["/api/help/pages/quick-start",2,200,false]]
+search 101 [["/api/help/nav",2,200,false],["/api/help/search",5,503,true]]
+restore search 43 [["/api/help/search",6,200,false]]
+pageId 98 [["/api/help/nav",6,200,false],["/api/help/search",3,200,true]]
+restore pageId 111 [["/api/help/nav",2,200,false],["/api/help/search",5,200,false]]
+groupTitle 105 [["/api/help/nav",3,200,false],["/api/help/search",4,200,true]]
+restore groupTitle 111 [["/api/help/nav",2,200,false],["/api/help/search",5,200,false]]
+all 123 [["/api/help/nav",2,200,false],["/api/help/search",5,200,true]]
+restore all 105 [["/api/help/nav",6,200,false],["/api/help/search",6,200,false]]
+alloff 98 [["/api/help/nav",2,503,true],["/api/help/handbook",3,200,false],["/api/help/search",5,200,true]]
+restore alloff 98 [["/api/help/nav",2,200,false],["/api/help/search",6,200,false]]
+boolean 111 [["/api/help/nav",2,200,false],["/api/help/pages/quick-start",1,200,true]]
+restore boolean 92 [["/api/help/nav",2,200,false],["/api/help/pages/quick-start",1,200,false]]
+
+# final-bootstrap.log
+auth bootstrap 200 bootstrap false
+bootstrap /help false [ 120, [ 16 ], false, '/help' ] []
+bootstrap /help true [ 36, [ 8 ], false, '/help' ] []
+bootstrap /help/ false [ 42, [ 10 ], false, '/help' ] []
+bootstrap /help/ true [ 23, [ 7 ], false, '/help' ] []
+bootstrap /help/quick-start/ false [ 39, [ 6, 4 ], false, '/help/quick-start' ] []
+bootstrap /help/quick-start/ true [ 38, [ 7, 5 ], false, '/help/quick-start' ] []
+bootstrap /help/tools false [ 32, [ 12 ], false, '/help/tools' ] []
+bootstrap /help/tools true [ 25, [ 9 ], false, '/help/tools' ] []
+bootstrap /help/troubleshooting false [ 45, [ 6, 7 ], false, '/help/troubleshooting' ] []
+bootstrap /help/troubleshooting true [ 51, [ 18, 5 ], false, '/help/troubleshooting' ] []
+bootstrap /help/ai-resources false [ 32, [ 8, 3 ], false, undefined ] []
+bootstrap /help/ai-resources true [ 43, [ 6, 3 ], false, undefined ] []
+mode OK bootstrap
+
+# final-open.log
+auth open 200 open false
+open /help false [ 126, [ 14 ], false, '/help' ] [ [ 200, '/help' ] ]
+open /help true [ 52, [ 9 ], false, '/help' ] [ [ 200, '/help' ] ]
+open /help/ false [ 30, [ 14 ], false, '/help' ] [ [ 200, '/help/' ] ]
+open /help/ true [ 29, [ 9 ], false, '/help' ] [ [ 200, '/help/' ] ]
+open /help/quick-start/ false [ 46, [ 7, 4 ], false, '/help/quick-start' ] [ [ 200, '/help/quick-start/' ] ]
+open /help/quick-start/ true [ 51, [ 18, 9 ], false, '/help/quick-start' ] [ [ 200, '/help/quick-start/' ] ]
+open /help/tools false [ 35, [ 9 ], false, '/help/tools' ] [ [ 200, '/help/tools' ] ]
+open /help/tools true [ 43, [ 19 ], false, '/help/tools' ] [ [ 200, '/help/tools' ] ]
+open /help/troubleshooting false [ 54, [ 8, 13 ], false, '/help/troubleshooting' ] [ [ 200, '/help/troubleshooting' ] ]
+open /help/troubleshooting true [ 41, [ 9, 4 ], false, '/help/troubleshooting' ] [ [ 200, '/help/troubleshooting' ] ]
+open /help/ai-resources false [ 49, [ 15, 5 ], false, undefined ] [ [ 200, '/help/ai-resources' ] ]
+open /help/ai-resources true [ 32, [ 7, 3 ], false, undefined ] [ [ 200, '/help/ai-resources' ] ]
+management /overview
+open-tab [ true, true, 146, [ 20 ] ]
+mode OK open
+
+# final-unavailable.log
+auth unavailable 200 unavailable false
+unavailable /help false [ 139, [ 13 ], false, '/help' ] []
+unavailable /help true [ 43, [ 14 ], false, '/help' ] []
+unavailable /help/ false [ 35, [ 14 ], false, '/help' ] []
+unavailable /help/ true [ 28, [ 10 ], false, '/help' ] []
+unavailable /help/quick-start/ false [ 41, [ 8, 4 ], false, '/help/quick-start' ] []
+unavailable /help/quick-start/ true [ 50, [ 11, 7 ], false, '/help/quick-start' ] []
+unavailable /help/tools false [ 29, [ 7 ], false, '/help/tools' ] []
+unavailable /help/tools true [ 29, [ 9 ], false, '/help/tools' ] []
+unavailable /help/troubleshooting false [ 44, [ 9, 4 ], false, '/help/troubleshooting' ] []
+unavailable /help/troubleshooting true [ 39, [ 9, 3 ], false, '/help/troubleshooting' ] []
+unavailable /help/ai-resources false [ 46, [ 11, 5 ], false, undefined ] []
+unavailable /help/ai-resources true [ 40, [ 8, 3 ], false, undefined ] []
+mode OK unavailable
+
+# final-required.log
+auth required 200 required false
+required /help false [ 121, [ 7 ], false, '/help' ] []
+required /help true [ 51, [ 12 ], false, '/help' ] []
+required /help/ false [ 26, [ 5 ], false, '/help' ] []
+required /help/ true [ 27, [ 8 ], false, '/help' ] []
+required /help/quick-start/ false [ 36, [ 6, 2 ], false, '/help/quick-start' ] []
+required /help/quick-start/ true [ 27, [ 7, 5 ], false, '/help/quick-start' ] []
+required /help/tools false [ 26, [ 8 ], false, '/help/tools' ] []
+required /help/tools true [ 29, [ 9 ], false, '/help/tools' ] []
+required /help/troubleshooting false [ 38, [ 5, 3 ], false, '/help/troubleshooting' ] []
+required /help/troubleshooting true [ 42, [ 9, 5 ], false, '/help/troubleshooting' ] []
+required /help/ai-resources false [ 35, [ 10, 4 ], false, undefined ] []
+required /help/ai-resources true [ 35, [ 8, 5 ], false, undefined ] []
+/Help 200 /login
+/help// 200 /login
+/help/x// 200 /login
+/help/a%5Cb 200 /login
+/helper 200 /login
+/help//x 200 /login
+/help/a/b 200 /login
+/help/a%2Fb 200 /login
+/overview 200 /login
+project 401
+mode OK required
+
+# final-logged.log
+auth logged 200 required true
+logged /help false [ 154, [ 7 ], false, '/help' ] [ [ 200, '/help' ] ]
+logged /help true [ 66, [ 27 ], false, '/help' ] [ [ 200, '/help' ] ]
+logged /help/ false [ 37, [ 15 ], false, '/help' ] [ [ 200, '/help/' ] ]
+logged /help/ true [ 32, [ 15 ], false, '/help' ] [ [ 200, '/help/' ] ]
+logged /help/quick-start/ false [ 54, [ 12, 8 ], false, '/help/quick-start' ] [ [ 200, '/help/quick-start/' ] ]
+logged /help/quick-start/ true [ 71, [ 21, 11 ], false, '/help/quick-start' ] [ [ 200, '/help/quick-start/' ] ]
+logged /help/tools false [ 36, [ 15 ], false, '/help/tools' ] [ [ 200, '/help/tools' ] ]
+logged /help/tools true [ 32, [ 14 ], false, '/help/tools' ] [ [ 200, '/help/tools' ] ]
+logged /help/troubleshooting false [ 49, [ 12, 5 ], false, '/help/troubleshooting' ] [ [ 200, '/help/troubleshooting' ] ]
+logged /help/troubleshooting true [ 44, [ 12, 5 ], false, '/help/troubleshooting' ] [ [ 200, '/help/troubleshooting' ] ]
+logged /help/ai-resources false [ 50, [ 15, 6 ], false, undefined ] [ [ 200, '/help/ai-resources' ] ]
+logged /help/ai-resources true [ 45, [ 14, 5 ], false, undefined ] [ [ 200, '/help/ai-resources' ] ]
+management /overview
+mode OK logged
+
+# perf2.log
+46326 0 [373,608,[["HelpCenter-DcN2Xfiw.js",45,52],["nav",350,364],["search",584,596]]]
+46326 1 [382,608,[["HelpCenter-DcN2Xfiw.js",56,60],["nav",361,369],["search",592,601]]]
+46326 2 [363,613,[["HelpCenter-DcN2Xfiw.js",41,49],["nav",348,355],["search",587,605]]]
+46331 0 [89,330,[["HelpCenter-DYY8u0nR.js",36,42],["nav",69,83],["faq-quick-reference",89,93],["search",301,322]]]
+46331 1 [86,322,[["HelpCenter-DYY8u0nR.js",39,45],["nav",75,80],["faq-quick-reference",86,90],["search",297,316]]]
+46331 2 [86,326,[["HelpCenter-DYY8u0nR.js",38,43],["nav",73,79],["faq-quick-reference",86,89],["search",305,317]]]
+46332 0 [390,660,[["HelpCenter-CPFWQIPX.js",45,52],["nav",355,369],["faq-quick-reference",390,398],["search",631,651]]]
+46332 1 [360,622,[["HelpCenter-CPFWQIPX.js",41,46],["nav",343,350],["faq-quick-reference",360,364],["search",591,609]]]
+46332 2 [372,622,[["HelpCenter-CPFWQIPX.js",40,45],["nav",350,355],["faq-quick-reference",372,376],["search",606,612]]]
+46330 0 [82,314,[["HelpCenter-DOgNyhmM.js",34,42],["nav",72,75],["faq-quick-reference",82,84],["search",299,307]]]
+46330 1 [86,316,[["HelpCenter-DOgNyhmM.js",36,43],["nav",73,80],["faq-quick-reference",86,90],["search",299,308]]]
+46330 2 [82,316,[["HelpCenter-DOgNyhmM.js",35,43],["nav",70,76],["faq-quick-reference",82,85],["search",299,308]]]
+46335 0 [370,612,[["HelpCenter-DcN2Xfiw.js",47,54],["nav",353,358],["search",592,601]]]
+46335 1 [370,598,[["HelpCenter-DcN2Xfiw.js",41,46],["nav",351,360],["search",576,586]]]
+46335 2 [368,603,[["HelpCenter-DcN2Xfiw.js",42,46],["nav",348,352],["search",588,597]]]
+
+# etag.log
+maps 175 39
+handbook [
+  [ 200, 22, '08cc6c7c8fd9', 'b87732e1b60d"' ],
+  [ 200, 17, '08cc6c7c8fd9', 'b87732e1b60d"' ],
+  [ 200, 19, '08cc6c7c8fd9', 'b87732e1b60d"' ],
+  [ 200, 10, '08cc6c7c8fd9', 'b87732e1b60d"' ]
+]
+B 200 5 08cc6c7c8fd9 own 304
+nav [
+  [ 200, 5, '666183c25118', 'b87732e1b60d"' ],
+  [ 200, 3, '666183c25118', 'b87732e1b60d"' ],
+  [ 200, 5, '666183c25118', 'b87732e1b60d"' ],
+  [ 200, 2, '666183c25118', 'b87732e1b60d"' ]
+]
+B 200 1 666183c25118 own 304
+pages/quick-start [
+  [ 200, 2, 'f44da4d98a8a', ':quick-start"' ],
+  [ 200, 3, 'e423d3916538', '473d58f9dd2c"' ],
+  [ 200, 3, 'e423d3916538', '473d58f9dd2c"' ],
+  [ 200, 2, 'e423d3916538', '473d58f9dd2c"' ]
+]
+B 200 2 e423d3916538 own 304
+pages/quick-start.md [
+  [ 200, 2, '710c049d7a43', ':quick-start"' ],
+  [ 200, 2, '710c049d7a43', ':quick-start"' ],
+  [ 200, 2, '710c049d7a43', ':quick-start"' ],
+  [ 200, 2, '710c049d7a43', ':quick-start"' ]
+]
+B 200 2 710c049d7a43 own 304
+llms.txt [
+  [ 200, 3, '1ff511f00b07', 'randing:llms"' ],
+  [ 200, 3, '1ff511f00b07', 'randing:llms"' ],
+  [ 200, 2, '1ff511f00b07', 'randing:llms"' ],
+  [ 200, 2, '1ff511f00b07', 'randing:llms"' ]
+]
+B 200 1 1ff511f00b07 own 304
+llms-full.txt [
+  [ 200, 5, 'b97335d9cc6c', '01:llms-full"' ],
+  [ 200, 7, 'b97335d9cc6c', '01:llms-full"' ],
+  [ 200, 6, 'b97335d9cc6c', '01:llms-full"' ],
+  [ 200, 4, 'b97335d9cc6c', '01:llms-full"' ]
+]
+B 200 2 b97335d9cc6c own 304
+pages/fake-0326 1 404 application/json; charset=utf-8 ERR_HELP_PAGE_NOT_FOUND
+pages/fake-0326.md 2 404 text/plain; charset=utf-8 -
+guide/not-found.html 1 404 application/json; charset=utf-8 ERR_HELP_GUIDE_ASSET_NOT_FOUND
+diagrams/not-a-real-diagram 0 404 application/json; charset=utf-8 ERR_HELP_DIAGRAM_NOT_FOUND
+diagrams/lucy-docs-flows 1 200 text/html; charset=utf-8 -
+diagrams/lucy-architecture-diagram 1 200 text/html; charset=utf-8 -
+guide/asking-better.html 1 200 text/html; charset=utf-8 -
+search?q=MCP%20401 5 200 application/json; charset=utf-8 8
+hit troubleshooting 200 # FAQ 与排障指南
+
+> 含义：ktx.yaml 中配置了 schema 或 enabled_tables，但 semantic-layer/<conn>/_schema/<s
+search?q=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 3 200 application/json; charset=utf-8 0
+search?q=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 1 400 application/json; charset=utf-8 ERR_HELP_QUERY_TOO_LONG
+search?q=SQL&limit=0 4 200 application/json; charset=utf-8 1
+search?q=SQL&limit=51 3 200 application/json; charset=utf-8 39
+search?q=SQL&limit=50 4 200 application/json; charset=utf-8 39
+search?q=SQL&limit=1 6 200 application/json; charset=utf-8 1
+search?q=%20 0 200 application/json; charset=utf-8 0
+json-md 200 200
+errors 0
+
+# check-real.log
+0 262 ms discovered True
+
+# mcp-final.log
+query 1 initialize 200 28ms
+session true 2025-03-26
+query 2 notifications/initialized 202 15ms
+query 3 tools/list 200 14ms
+tools data_catalog_list,data_schema_get,data_query_run,data_query_explain,data_session_continue,data_session_begin,wiki_search,wiki_get,skill_search,skill_get
+query 4 resources/list 200 10ms
+resources []
+query 5 tools/call 200 1806ms
+headers [ 'region', 'total_sales' ] rows 4
+Central South 363958.9831
+East 550670.8159
+Northeast 302200.0925
+Southwest 242646.2038
+finished query 5
+deny 1 initialize 200 51ms
+session true 2025-03-26
+deny 2 notifications/initialized 202 13ms
+deny 3 tools/list 200 20ms
+tools gov_connection_tables_apply,gov_source_semantic_apply
+deny 4 resources/list 200 17ms
+resources []
+deny 5 tools/call 200 58ms  error
+no rows undefined undefined tool_forbidden undefined undefined [ 'forbidden' ]
+finished deny 5
+query 1 initialize 200 28ms
+session true 2025-03-26
+query 2 notifications/initialized 202 19ms
+query 3 tools/list 200 15ms
+tools data_catalog_list,data_schema_get,data_query_run,data_query_explain,data_session_continue,data_session_begin,wiki_search,wiki_get,skill_search,skill_get
+query 4 resources/list 200 13ms
+resources []
+query 5 tools/call 200 540ms
+headers [ 'region', 'total_sales' ] rows 4
+Central South 363958.9831
+East 550670.8159
+Northeast 302200.0925
+Southwest 242646.2038
+finished query 5
+
+# compat-final.log
+link /api/help/guide/asking-better.html 100 [ 4 ]
+link /api/help/guide/glossary.html 117 [ 6 ]
+link /api/help/guide/lucy-architecture-diagram.html 92 []
+link /api/help/guide/lucy-docs-flows.html 108 []
+compat ok pageId
+compat ok groupTitle
+compat ok pageId,groupTitle
+compat ok pageId,groupTitle,fallback
+link /help 205 [ 5, 5 ]
+link /help 165 [ 7 ]
+link /help 112 [ 7 ]
+tabs OK
+
+# full04.log
+PASS 1440 scenarioHC04
+PASS 1280 scenarioHC04
+
+# v05.log
+PASS 1440 scenarioHC05
+PASS 1280 scenarioHC05
+
+# suite06.log
+PASS 1440 scenarioHC06
+PASS 1280 scenarioHC06
+
+# trim07.log
+PASS 1440 scenarioHC07
+PASS 1280 scenarioHC07
+
+# suite13.log
+PASS 1440 scenarioHC13
+PASS 1280 scenarioHC13
+
+# portal.log
+PASS 1440 scenarioHC03
+PASS 1280 scenarioHC03
+
+# cc-first
+PASS 1440 scenarioHCR0
+PASS 1440 scenarioHC02
+PASS 1280 scenarioHCR0
+PASS 1280 scenarioHC02
+
+# HC-10 (ms, actions and virtual inputs omitted)
+{"role": 0, "step": "ready"}
+{"role": 0, "step": "start", "navigation": 72, "api": [7], "focused": true}
+{"role": 0, "step": "click", "label": "更好地提问", "ms": 2263, "path": "/api/help/guide/asking-better.html", "active": true}
+{"role": 0, "step": "finish", "ms": 4890, "path": "/api/help/guide/asking-better.html"}
+{"role": 1, "step": "ready"}
+{"role": 1, "step": "start", "navigation": 89, "api": [10], "focused": true}
+{"role": 1, "step": "click", "label": "排障", "ms": 1481, "path": "/help/troubleshooting", "active": true}
+{"role": 1, "step": "click", "label": "Access denied\n检查角色、授权范围与拒绝原因", "ms": 3041, "path": "/help/troubleshooting?section=json-rpc-access-denied-decision-reason", "active": true}
+{"role": 1, "step": "finish", "ms": 5155, "path": "/help/troubleshooting?section=json-rpc-access-denied-decision-reason"}
+{"role": 2, "step": "ready"}
+{"role": 2, "step": "start", "navigation": 74, "api": [4], "focused": true}
+{"role": 2, "step": "click", "label": "客户端接入", "ms": 1248, "path": "/help/tools", "active": true}
+{"role": 2, "step": "select", "label": "Cursor", "ms": 2305}
+{"role": 2, "step": "finish", "ms": 4026, "path": "/help/tools"}

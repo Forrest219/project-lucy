@@ -1,0 +1,162 @@
+{
+  "capturedAt": "2026-12-18T10:00:58.106Z",
+  "candidate": "v0.43.0 @ f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+  "adminCreation": {
+    "status": 200,
+    "code": null,
+    "ok": true
+  },
+  "identities": {
+    "auditReader": {
+      "label": "atu_r3_audit_reader (webui admin role=operator)",
+      "adminId": "atu_r3_audit_reader",
+      "adminRole": "operator",
+      "loginStatus": 200,
+      "auditTurnsStatus": 200,
+      "auditTraceSchemaResponseHasTraceRead": true,
+      "observedSelfInAdminList": true,
+      "permissionFingerprint": "sha256:ed55aaf560f626e77a169f172a504c7ec517f27d608dabcf70e2b9d859c945b4"
+    },
+    "noAuditReader": {
+      "label": "atu_r3_no_audit_reader (MCP-only access.yaml user, no WebUI session)",
+      "accessRole": "demo_readonly",
+      "workloadClass": "interactive",
+      "evalMark": false,
+      "mcpInitStatus": 200,
+      "mcpCallStatus": 200,
+      "auditApiStatus": 401,
+      "auditApiCode": "AUTH_REQUIRED",
+      "permissionFingerprint": "sha256:6ae1fa94543139897b6f069ae316184a61caeab2f8a6cf5e8170662cb402585b"
+    },
+    "interactiveMcp": {
+      "label": "atu_r3_interactive_mcp (access.yaml demo_readonly, no workloadClass/eval_mark)",
+      "accessRole": "demo_readonly",
+      "workloadClass": "interactive",
+      "evalMark": false,
+      "mcpInitStatus": 200,
+      "callStatus": 200,
+      "callIsError": false,
+      "observedCallAccessClass": "interactive",
+      "permissionFingerprint": "sha256:645e428f067452ad90a7df1d88214271040de3f326a321a3748e0d2a4489490f"
+    },
+    "integrationMcp": {
+      "label": "atu_r3_integration_mcp (access.yaml workloadClass=integration)",
+      "accessRole": "demo_readonly",
+      "workloadClass": "integration",
+      "evalMark": false,
+      "mcpInitStatus": 200,
+      "callStatus": 200,
+      "callIsError": false,
+      "observedCallAccessClass": "integration",
+      "permissionFingerprint": "sha256:0a3e9640bf5bd9e9016fc9991b152aa045e382bbd90e8ad91d951be8aae957d3"
+    },
+    "probeMcp": {
+      "label": "atu_r3_probe_mcp (access.yaml token eval_mark=true, args connectionId=demo-mysql)",
+      "accessRole": "demo_readonly",
+      "workloadClass": "interactive",
+      "evalMark": true,
+      "mcpInitStatus": 200,
+      "callStatus": 200,
+      "callIsError": false,
+      "observedCallAccessClass": "probe",
+      "permissionFingerprint": "sha256:7866ac91fe40e3edf861d049120dfccdec65597956a08222f12724a05265fe3e"
+    }
+  },
+  "observedRows": {
+    "noAuditReader": {
+      "mcpInit": 200,
+      "callStatus": 200,
+      "auditApiStatus": 401,
+      "auditApiCode": "AUTH_REQUIRED",
+      "row": {
+        "user_id": "atu_r3_no_audit_reader",
+        "request_id": "atu-r3-verify-no-audit-reader",
+        "call_access_class": "interactive",
+        "eval_mark": 0
+      }
+    },
+    "interactiveMcp": {
+      "mcpInit": 200,
+      "callStatus": 200,
+      "callIsError": false,
+      "row": {
+        "user_id": "atu_r3_interactive_mcp",
+        "request_id": "atu-r3-verify-interactive",
+        "call_access_class": "interactive",
+        "eval_mark": 0
+      }
+    },
+    "integrationMcp": {
+      "mcpInit": 200,
+      "callStatus": 200,
+      "callIsError": false,
+      "row": {
+        "user_id": "atu_r3_integration_mcp",
+        "request_id": "atu-r3-verify-integration",
+        "call_access_class": "integration",
+        "eval_mark": 0
+      }
+    },
+    "probeMcp": {
+      "mcpInit": 200,
+      "callStatus": 200,
+      "callIsError": false,
+      "row": {
+        "user_id": "atu_r3_probe_mcp",
+        "request_id": "atu-r3-verify-probe",
+        "call_access_class": "probe",
+        "eval_mark": 1
+      }
+    }
+  },
+  "sqliteRows": [
+    {
+      "user_id": "atu_r3_no_audit_reader",
+      "request_id": "atu-r3-verify-no-audit-reader-init",
+      "call_access_class": "interactive",
+      "eval_mark": 0
+    },
+    {
+      "user_id": "atu_r3_no_audit_reader",
+      "request_id": "atu-r3-verify-no-audit-reader",
+      "call_access_class": "interactive",
+      "eval_mark": 0
+    },
+    {
+      "user_id": "atu_r3_interactive_mcp",
+      "request_id": "atu-r3-verify-interactive-mcp-init",
+      "call_access_class": "interactive",
+      "eval_mark": 0
+    },
+    {
+      "user_id": "atu_r3_interactive_mcp",
+      "request_id": "atu-r3-verify-interactive",
+      "call_access_class": "interactive",
+      "eval_mark": 0
+    },
+    {
+      "user_id": "atu_r3_integration_mcp",
+      "request_id": "atu-r3-verify-integration-mcp-init",
+      "call_access_class": "integration",
+      "eval_mark": 0
+    },
+    {
+      "user_id": "atu_r3_integration_mcp",
+      "request_id": "atu-r3-verify-integration",
+      "call_access_class": "integration",
+      "eval_mark": 0
+    },
+    {
+      "user_id": "atu_r3_probe_mcp",
+      "request_id": "atu-r3-verify-probe-mcp-init",
+      "call_access_class": "interactive",
+      "eval_mark": 1
+    },
+    {
+      "user_id": "atu_r3_probe_mcp",
+      "request_id": "atu-r3-verify-probe",
+      "call_access_class": "probe",
+      "eval_mark": 1
+    }
+  ]
+}

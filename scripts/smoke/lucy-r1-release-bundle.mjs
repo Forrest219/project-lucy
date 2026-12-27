@@ -7,6 +7,7 @@ import process from "node:process";
 import { spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
 import { parse as parseYaml } from "yaml";
+import { validateProfileSmokeEvidence } from "./mcp-contract-profiles/manifests.mjs";
 
 const { values } = parseArgs({
   options: {
@@ -571,6 +572,12 @@ function validateEvidenceTiming(mcp, targetEvidence, hermes, snapshot, errors) {
 async function validateEvidenceConsistency(evidence, observability) {
   const errors = [];
   const mcp = await readJsonFile(evidence.mcpContract.file, "MCP contract evidence");
+  if (typeof mcp?.profile === "string" && mcp.profile.trim()) {
+    const profileCheck = validateProfileSmokeEvidence(mcp);
+    if (profileCheck.status !== "PASS") {
+      errors.push(`MCP profile evidence failed (${profileCheck.status}): ${profileCheck.errors.join("; ")}`);
+    }
+  }
   const targetEvidence = await readJsonFile(evidence[TARGET_PROFILE.id].file, `${TARGET_PROFILE.label} evidence`);
   const hermes = await readJsonFile(evidence.hermes.file, "Hermes evidence");
   const snapshot = await readJsonFile(observability.file, "observability snapshot");

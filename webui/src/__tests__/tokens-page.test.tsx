@@ -133,6 +133,13 @@ describe("Tokens (/admin/tokens)", () => {
       "token-display-hint"
     );
     expect(hint.className).toMatch(/break-all/);
+
+    // REQ-0214 SC-04: the Agent name link must use the shared inline-link
+    // class (min-h-6 / 24px hit target) instead of a bare 16px text link.
+    const row = screen.getByTestId("token-row-cursor-desk-xingchen");
+    const agentLink = within(row).getByRole("link", { name: "张分析师" });
+    expect(agentLink).toHaveClass("pl-inline-link");
+    expect(agentLink.className).not.toMatch(/^font-medium text-accent hover:underline notranslate$/);
   });
 
   it("handles revoke modal confirmation flow", async () => {
@@ -158,6 +165,10 @@ describe("Tokens (/admin/tokens)", () => {
     // Check modal appears
     expect(await screen.findByRole("heading", { name: /确认吊销 cursor-desk-xingchen/ })).toBeInTheDocument();
 
+    const dialog = screen.getByTestId("revoke-token-dialog");
+    expect(dialog).toHaveTextContent("张分析师（analyst_zhang）");
+    expect(dialog).toHaveTextContent("xingchen-mbp");
+    expect(dialog).not.toHaveTextContent("a1b2c3");
     const confirmBtn = screen.getByRole("button", { name: "确认吊销" });
     fireEvent.click(confirmBtn);
 

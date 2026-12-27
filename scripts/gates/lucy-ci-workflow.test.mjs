@@ -92,6 +92,7 @@ function hookFixture(t) {
       "lint:spec-docs": "node --version",
       "lint:uat-verdict": "node --version",
       "lint:e2e-ledger": "node --version",
+      "lint:uat-anti-greenwash": "node --version",
       "lint:skip-ledger": "node --version"
     }
   }));
@@ -403,7 +404,7 @@ describe("daily workflow (lucy-ci.yml)", () => {
     const runner = readFileSync(path.join(REPO_ROOT, "scripts/gates/run-spec-suite.sh"), "utf8");
     assert.deepEqual(
       Array.from(runner.matchAll(/^npm run --silent (\S+)$/gm), (match) => match[1]),
-      ["lint:spec", "lint:spec-docs", "lint:uat-verdict", "lint:e2e-ledger"]
+      ["lint:spec", "lint:spec-docs", "lint:uat-verdict", "lint:e2e-ledger", "lint:uat-anti-greenwash"]
     );
   });
 });
@@ -425,13 +426,57 @@ describe("release workflow (lucy-release.yml)", () => {
     assert.deepEqual([...mode.options].sort(), ["customer-candidate", "diagnostics", "ktx-compat"]);
   });
 
-  it("keeps packages:write only on the candidate image job and the promote job", () => {
+  it("keeps packages:write only on the candidate push job and the promote job", () => {
     assert.equal(release.workflow.permissions.contents, "read");
     assert.equal(release.workflow.permissions.packages, undefined, "packages:write must not be workflow-wide");
     const writers = Object.entries(release.workflow.jobs)
       .filter(([, job]) => job.permissions?.packages === "write")
       .map(([name]) => name);
-    assert.deepEqual(writers.sort(), ["customer-amd64-native", "release-package"]);
+    assert.deepEqual(writers.sort(), ["customer-amd64-push", "release-package"]);
+    const builder = release.workflow.jobs["customer-amd64-native"];
+    assert.equal(builder.permissions.packages, undefined, "the build job must stay read-only");
+    assert.equal(builder.permissions.contents, "read");
+  });
+
+  it("pulls and tags the exact MIP candidate, rejecting a missing or mismatched digest before Docker", (t) => {
+    const job = release.workflow.jobs["mcp-inquiry-performance-release"];
+    const step = job.steps.find((s) => s.id === "candidate");
+    const cwd = mkdtempSync(path.join(tmpdir(), "lucy-mip-candidate-"));
+    t.after(() => rmSync(cwd, { recursive: true, force: true }));
+    mkdirSync(path.join(cwd, "release"));
+    const digest = "sha256:" + "a".repeat(64);
+    const ref = `ghcr.io/example/project-lucy@${digest}`;
+    const output = path.join(cwd, "output");
+    // Run the YAML shell itself. Even a quiet pull prints a reference on stdout.
+    const run = (imageDigest) => {
+      writeFileSync(path.join(cwd, "release/candidate-identity.json"), JSON.stringify({ imageDigest }));
+      writeFileSync(output, "");
+      writeFileSync(path.join(cwd, "calls"), "");
+      return spawnSync("bash", ["-c", `
+        docker() {
+          echo "$*" >> calls
+          case "$1" in
+            pull) echo "$2" ;;
+            image) echo "sha256:local-id" ;;
+            tag) test "$2" = "sha256:local-id" && test "$3" = project-lucy:demo ;;
+            *) return 1 ;;
+          esac
+        }
+        ${step.run}`], { cwd, env: { PATH: process.env.PATH, CANDIDATE_REF: ref, GITHUB_OUTPUT: output }, encoding: "utf8" });
+    };
+    const ok = run(digest);
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.equal(job.permissions.packages, "read");
+    assert.equal(step.env.CANDIDATE_REF, "${{ needs.customer-amd64-push.outputs.image_ref }}");
+    assert.equal(readFileSync(output, "utf8"), `digest=${digest}\n`);
+    assert.deepEqual(readFileSync(path.join(cwd, "calls"), "utf8").trim().split("\n"), [
+      `pull ${ref} --quiet`, `image inspect ${ref} --format {{.Id}}`, "tag sha256:local-id project-lucy:demo"
+    ]);
+    for (const bad of [undefined, "sha256:" + "b".repeat(64)]) {
+      assert.notEqual(run(bad).status, 0);
+      assert.equal(readFileSync(path.join(cwd, "calls"), "utf8"), "");
+      assert.equal(readFileSync(output, "utf8"), "");
+    }
   });
 
   it("passes the manual release tag through the environment, never as shell source", () => {
@@ -443,11 +488,14 @@ describe("release workflow (lucy-release.yml)", () => {
         );
       }
     }
-    const env = release.workflow.jobs["release-package"].steps
-      .flatMap((step) => Object.entries(step.env ?? {}))
-      .filter(([key]) => key === "RELEASE_TAG_INPUT");
+    const env = Object.entries(release.workflow.jobs)
+      .flatMap(([jobName, job]) => (job.steps ?? [])
+        .flatMap((step) => Object.entries(step.env ?? {})
+          .filter(([key]) => key === "RELEASE_TAG_INPUT")
+          .map(([, value]) => [jobName, value])));
     assert.equal(env.length, 1, "the release tag must reach the shell through one environment variable");
     assert.match(env[0][1], /inputs\.release_tag/);
+    assert.equal(env[0][0], "release-admission", "the manual release_tag is classified by the read-only admission job");
   });
 
   it("never shares a check context with the daily workflow", () => {
@@ -462,17 +510,20 @@ describe("release workflow (lucy-release.yml)", () => {
     }
   });
 
-  it("still gates the release on customer-release-readiness", () => {
+  it("still gates the release on customer-release-readiness and release-admission", () => {
     const releasePackageNeeds = needsOf(release.workflow, "release-package");
     assert.ok(releasePackageNeeds.includes("customer-release-readiness"));
+    assert.ok(releasePackageNeeds.includes("release-admission"));
     assert.ok(release.workflow.jobs["customer-release-readiness"]);
     assert.ok(needsOf(release.workflow, "customer-release-readiness").includes("real-e2e"));
+    assert.ok(needsOf(release.workflow, "customer-release-readiness").includes("release-admission"));
   });
 
   it("keeps the customer candidate path behind the explicit mode", () => {
-    for (const id of ["customer-amd64-native", "real-e2e", "customer-release-readiness", "release-package"]) {
+    for (const id of ["customer-amd64-native", "customer-amd64-push", "real-e2e", "mcp-inquiry-performance-release", "customer-release-readiness", "release-package"]) {
       const condition = String(release.workflow.jobs[id].if ?? "");
       assert.match(condition, /inputs\.mode == 'customer-candidate'/, `${id} must require the explicit mode`);
+      assert.match(condition, /allowed_write == 'true'/, `${id} must require the admitted write route`);
     }
   });
 });
@@ -517,8 +568,7 @@ describe("MIP PR risk selection", () => {
     const risk = job.steps.findIndex((step) => step.id === "risk");
     assert.ok(risk > 0);
     assert.equal(job.steps[risk].run, "node scripts/gates/mip-pr-risk.mjs");
-    assert.equal(job.steps.find((step) => step.uses?.includes("checkout")).with["fetch-depth"],
-      "${{ github.event_name == 'push' && '0' || '2' }}");
+    assert.equal(job.steps.find((step) => step.uses?.includes("checkout")).with["fetch-depth"], 0);
     const selected = job.steps.slice(risk + 1);
     assert.equal(selected.length, 5);
     assert.match(selected[1].run, /seed --trigger pr --lite/);
@@ -528,6 +578,14 @@ describe("MIP PR risk selection", () => {
     }
     assert.match(jobRuns(release.workflow.jobs["mcp-inquiry-performance-release"]), /--trigger release/);
     assert.match(readWorkflow("lucy-mcp-inquiry-performance.yml").text, /--trigger nightly/);
+  });
+
+  it("passes the gateway base URL alongside the API key into the nightly formal matrix", () => {
+    const nightly = readWorkflow("lucy-mcp-inquiry-performance.yml").workflow;
+    const step = nightly.jobs["nightly-performance"].steps.find((s) => s.name === "Run the formal MCP and Agent matrix");
+    assert.ok(step, "nightly formal matrix step missing");
+    assert.equal(step.env.ANTHROPIC_BASE_URL, "${{ vars.LUCY_E2E_ANTHROPIC_BASE_URL }}");
+    assert.equal(step.env.ANTHROPIC_API_KEY, "${{ secrets.LUCY_E2E_ANTHROPIC_API_KEY }}");
   });
 
   it("selects shared paths in mixed diffs and ignores local fixes, docs and tests", () => {

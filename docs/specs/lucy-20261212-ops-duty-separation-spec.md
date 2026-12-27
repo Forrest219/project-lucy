@@ -6,24 +6,26 @@
 |---|---|
 | 文档类型 | 功能 Spec |
 | 稳定 ID | REQ-0251 |
-| 版本 | v0.1-draft |
-| 日期 | 2026-12-12 |
-| 阶段 | S1 |
-| 状态 | S1｜草案；已获本次文档优化授权，终稿未确权；未获本功能运行开发授权；未执行 UAT |
+| 版本 | v0.2 |
+| 日期 | 2026-12-25 |
+| 阶段 | S5 |
+| 状态 | S5｜v0.2。职责分授本体完成交接、撤权、审计恢复和真实追问复核。有限委托跨条联验另列。[联合裁决](../qa/uat/suites/ops-duty-separation/runs/2026-12-27-du3/report.md) |
+| 架构对齐 | MCP §6.3 · AUTH-01 · AUTH-02 · AUTH-03 · AUTH-04 · AUTH-05 · AUTH-06 · AUTH-07 · AUTH-08 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 · ADJ-004 · ADJ-005 |
 | 目标版本 | v0.45.0（计划标签） |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P0 |
+| 评估补遗 | [收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) · [UAT 套件](../qa/uat/suites/ops-duty-separation/suite.md) · [本体实测](../qa/uat/suites/ops-duty-separation/runs/2026-12-27-du2/decision.md) |
 | 台账号 | 无 |
-| 授权边界 | 委托人2026-12-12批准P0／P1套件优化；本次不做实现、不做UAT。计划标签不产生上线放行，不覆盖既有功能授权与证据 |
+| 授权边界 | 2026-12-27 委托人批准整体开发、隔离验收及集成，以 S5 为目标。开发授权已获得，保留语义发布技术前置。导航、客户环境和发布不在本次范围 |
 | 需求正文 | [REQ-0251](../backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-ops-duty-separation-plan.md) |
-| 总纲 | [四类核心用户／职责／场景](../design/design-2026-12-11-mcp-capability-architecture-spec.md) |
+| 总纲与姊妹合同 | [产品架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) · [权限与授权总纲 v1.0](../design/design-2026-12-12-permission-authorization-architecture-spec.md) · [MCP 总纲 v0.10-draft](../design/design-2026-12-11-mcp-capability-architecture-spec.md) · [REQ-0262 非 MCP 契约去代号](lucy-20261212-system-contracts-decodenaming-spec.md) |
 
 ## 闭口层级
 
 - 层级：功能合同
 - 本条承诺：系统运维与数据治理职责分授在本条定义接口上成立，旧合法主路径仍可完成。
-- 本条出口：SC-01–SC-10，含能证伪本条的不变量、正反对照与局部故障检查；本次仅设计。
+- 本条出口：SC-01–SC-10，含能证伪本条的不变量、正反对照与局部故障检查。
 - 不在本条出口：整候选发布取证、多副本高可用、第三方模型合规或任意客户环境上线证明。
 - 上线关系：本条收口不表示可上线。
 
@@ -42,19 +44,42 @@
 
 ## 权威数据与授权合同
 
-1. 站点主体使用`account_uid`（现有`auth/admins-store.ts`的不可变身份）；显示名或可复用id不是绑定键。旧账户先完成原有UID迁移；无可信UID不能启用新职责绑定，保留可达修复入口。
-2. 目标扩展既有`admins.yaml`记录的`duty_grants`与根级`duty_policy`，由既有审计安全写网关原子保存；不创建第二份身份库。逻辑schema：`duty_policy={schema_version:1,mode:legacy|enforced,generation,digest}`；每条`duty_grants={grant_id,subject_account_uid,capabilities:[{capability_id,action,view}],scope,revision}`。每个capability/action/view是不可拆开的元组；缺action或未声明view不能默认取得合并工具的全部动作／视图。scope只允许显式connection_id集合、规范对象key／路径边界或实例只读范围，空缺不等于全部，不接受`*`。包名只是生成这些明确字段的模板，不作为运行时放行字段。受限MCP授权／凭据委托的待实现`duty_policy.mcp_delegations`扩展及Owner创建／撤销合同由[REQ-0177](lucy-20261203-ops-config-assistant-access-governance-spec.md)定义，REQ-0178共用；它仍落在同一admins.yaml与本条安全写网关／代次内，不是现有已实现入口或第二份权限源。
+1. 站点主体使用`account_uid`（现有`webui/server/auth/admins-store.ts`与`webui/server/auth/account-state.ts:65,116-142`的不可变身份）；显示名或可复用id不是绑定键。旧账户先完成原有UID迁移；无可信UID不能启用新职责绑定，保留可达修复入口。
+2. 目标扩展既有`admins.yaml`记录的`duty_grants`与根级`duty_policy`，由既有审计安全写网关原子保存；不创建第二份身份库。逻辑schema：`duty_policy={schema_version:1,mode:legacy|enforced,generation,digest}`；每条`duty_grants={grant_id,subject_account_uid,capabilities:[{capability_id,action,view}],scope,revision}`。每个capability/action/view是不可拆开的元组；缺action或未声明view不能默认取得合并工具的全部动作／视图。scope只允许显式`connection_id`集合、规范对象key／路径边界或实例只读范围，空缺不等于全部，不接受`*`；其中内置遥测连接与内置角色模板标识遵循 [REQ-0262](lucy-20261212-system-contracts-decodenaming-spec.md) §2.3 冻结映射（`platform-telemetry` ← `lucy-ops`、`system_catalog_explorer` ← `lucy_admin`、`system_usage_analyst` ← `lucy_ops_reader`、`template_config_operator` ← `lucy_config`、`template_ops_observer` ← `lucy_ops_probe_reader`），迁移窗内双 ID 等价且不得碰撞扩权。包名只是生成这些明确字段的模板，不作为运行时放行字段。受限MCP授权／凭据委托的待实现`duty_policy.mcp_delegations`扩展及Owner创建／撤销合同由[REQ-0177](lucy-20261203-ops-config-assistant-access-governance-spec.md)定义，REQ-0178共用；它仍落在同一admins.yaml与本条安全写网关／代次内，不是现有已实现入口或第二份权限源。
+   - **Digest 覆盖面、跨 REQ 并发控制与零僵尸委托**：`duty_policy.digest` 必须对规范化后的 `{duty_policy(不含digest), duty_grants, duty_policy.mcp_delegations}` 整体计算；REQ-0251／0177／0178 全部写入方共享乐观并发控制（CAS 校验 `expected_generation` 与单条 `revision`），每次成功写入递增 `generation` 并重算 `digest`；`mcp_delegations` 在已绑定时与主体 `subject_account_uid` 的现行 `duty_grants` 取**交集**裁决，撤回或收窄基础 grant 立即生效，严禁残留僵尸委托。
 3. Agent仍使用既有Access Role、数据能力元组、对象ACL、`allow.ops`完整grant与授权代次；站点duty不自动生成Agent、Token或把人的范围拼接到Agent。MCP不要求控制台登录会话；Explorer额外获授后仍按真实Agent范围调用。
-4. 系统运维默认仅健康／版本／已存脱敏诊断；敏感原问询、业务事实、Wiki正文／跨ACL库存、平台用量另授。canary、reload与Eval执行为单列action，不继承peek权限。数据治理默认明确的连接数据范围／语义／知识／指标维护；业务行读取和发权独立。普通窄包授权管理若委托，须独立列可授能力上限，不能自授另一职责。
-5. WebUI的每个受保护业务端点与MCP的每项能力均映射到REQ-0252的稳定capability/action及scope解析；激活前必须有完整端点清单，未分类的受保护业务端点拒绝而非按owner/operator放行。公开health/help、登录与原有恢复路径不被新职责拦截；账户及高危授予沿原owner硬门禁。页面和按钮只是投影，API、重放、下载、导入与后台提交都重验。
-6. 每个目标需要一条完整grant覆盖capability＋action＋对象；数据能力仍按元组OR并在外叠加个人行限制AND。多角色可组合，但不把工具并集和来源并集做笛卡尔放大。作用域路径先规范化，再做边界匹配；编码、`..`、同名前缀和不存在对象不能绕过。
+4. 系统运维默认仅健康／版本／已存脱敏诊断；敏感原问询、业务事实、Wiki正文／跨ACL库存、平台用量（`platform-telemetry`／`lucy-ops`）另授。canary、reload与Eval执行为单列action，不继承peek权限。数据治理默认明确的连接数据范围／语义／知识／指标维护；业务行读取和发权独立。普通窄包授权管理若委托，须独立列可授能力上限，不能自授另一职责。
+5. **共用能力语义，分开登记入口**。WebUI 受保护端点由本条独立站点注册表声明 `(method, route) → (capability_id, action, view, scopeExtractor)`。MCP 工具仅由 [REQ-0252](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) 的 `TOOL_REGISTRY` 登记。跨入口同一业务动作复用稳定能力标识和对象解析规则，分别用真实主体授权。登记时列明对应关系或标明单通道，不把站点专有指标能力加入工具列表。S3 开工前重新盘点现行路由，冻结全量分类和未分类受保护端点拒绝的自动化检查。241 是 2026-12-25 的历史统计，不作固定分母。公开health/help、登录与原有恢复路径不被新职责拦截；账户及高危授予沿原owner硬门禁。**原 Owner 治理 return 支路最小权与防单点**：该支路仅白名单放行账户治理、高危发权、`duty_policy`/`duty_grants` 检视编辑（含 Phase 2 关系核验、委托创建与撤销）及 `activation` 显式中止，**明确禁止**借该支路执行普通系统运维动作或数据治理写入；系统禁止停用／撤除最后一位具备治理资格的有效 Owner（防止死锁单点）。页面和按钮只是投影，API、重放、下载、导入与后台提交都重验。
+6. **多 grant 有效权限组合公式（防笛卡尔扩权）**：每个目标需要至少一条完整 `duty_grant` 同时覆盖 `(capability_id, action, view)` 与该目标 `scope`；同一主体持有多条 grant 或兼岗双职责包时，按**单条 grant 原子匹配后再做逻辑 OR 合并**（禁止跨 grant 拼出 `grantA.capability × grantB.scope` 或将低级 `view` 静默提升为敏感 `view`；未声明字段一律 fail-closed）。数据能力仍按元组OR并在外叠加个人行限制AND。作用域路径先规范化，再做边界匹配；编码、`..`、同名前缀和不存在对象不能绕过。
 7. 预演返回目标、能力、影响、policy generation／digest；提交在共同写锁内重读权威并复核实际差异，陈旧预演给明确重做路径。新代激活后旧会话不能凭缓存继续越权；未收窄范围的并发请求继续成交。复用现有授权屏障和首次获写转换，不重定义撤权事务。
+
+## 2026-12-27 评估补遗 · 首次开通、受托关系与撤回
+
+以下为设计约束。现有 [登录账户页](../../webui/src/pages/admin/AdminAccounts.tsx) 管站点角色，[角色页](../../webui/src/pages/admin/RoleDetail.tsx) 的配置运维复制固定两项工具，控制面摘要为只读。授权人尚不能靠模板复制核清目录、动作和可授角色上限。现有 API 夹具或后台写入不构成管理员自助开通证据。
+
+1. **给人分配职责（Phase 1）**。所有者从 `/admin/accounts` 选择现有登录账户或新建账户，先确认当前模式，再按任务选系统运维或数据治理职责、可执行动作、视图与范围。预演展示保留、收窄、新增、未覆盖的工作和接手人。兼岗逐项确认，业务问数另授。提交后区分“已保存，等待生效”和“已生效”，用实际执行者验活。系统运维查看脱敏诊断不触发探测或重载，无动作权限时将关联号和可披露摘要交给获授权者。
+2. **准备助手本身的权限（Phase 2）**。所有者在同页选择“委托助手”，先选已存在的受托 Agent、目标工作和范围。无合适 Agent 时指向 `/admin/agents`，由有权者准备并返回。去 `/admin/roles` 对照正式授权角色的工具、动作、资产种类、连接和具体对象。Wiki 对照目录或文档及可授角色，C2 对照授权角色与静态模板，C3 对照目标 Agent 与凭证动作。缺精确配置入口时列清缺项和责任人，由所有者按已支持的角色配置路径准备，仍无法准备则保留原有 Wiki、角色、Agent 和凭证页面的合法处理路径，不报开通成功。涉及首次获写或失权重授时先依据 REQ-0161 §5.2.1 处理旧凭证，再确认授权生效并显式重签，已有有效写权的扩权不重复吊销。
+3. **建立有限委托（仅 C2/C3）**。回到登录账户页核验下述关联、目标对象与可授上限、实际工具授权、受影响 Agent 集和有效期。明确区分缺少工具权限、缺少有效委托、受托人职责不足。仅经所有者预演、确认、持久写入和运行确认后，受托 Agent 才可无 WebUI 会话完成普通窄范围任务。超出委托上限的高危操作交所有者经已有 WebUI 路径复核。Wiki 正文与访问分授沿 0175 单独核对，不引入 C2/C3 委托前置。
+4. **转岗与离职**。所有者按原 UID 与已核验 Agent 逐项清点站点登录、职责、有效委托、Agent、每把 Token 和共享角色影响。无站点账户时仍清点 MCP 身份。分别记录已撤、待确认、缺材料和接手人。接任者使用独立身份完成原范围任务，离职者既有会话和新调用均须按实际撤权验证。单独撤回一项委托保留不相关的合法问数。
+
+### 受托关系的唯一来源（Phase 2，供 0177 与 0178 引用）
+
+关联只在同一 `admins.yaml` 的 `duty_policy` 下由所有者通过上述可信治理支路显式核验、维护和撤回。按 `delegate_agent_id` 与可证明的 Agent 实例身份或重建代次定位，同一代受托 Agent 至多一条当前关系。保留核验人 UID、关系修订号、绑定的账户 UID 或明确无绑定的核验结果。关联、委托、职责共用本条安全写网关、代次、摘要与并发控制。关联本身不授予任何工具权限。不得以姓名、邮箱、同名账号、请求自报或缺少 UID 推断关系。
+
+| 关系状态 | 预演、提交和实际调用的判定 | 所有者下一步 |
+|---|---|---|
+| 已核验无绑定 | 仅此态允许省略受托账户 UID。核对同一 Agent 的完整工具授权和当前委托，合法纯 MCP 身份无需新建登录账户 | 有后续绑定时重新核验 |
+| 已绑定且有效 | 要求委托中的 `subject_account_uid` 与当前已启用账户 UID 相符，再取该 UID 现行职责、有效委托与 Agent 自身授权的交集 | 职责收窄或撤回即时重验 |
+| 未知 | 记录缺失、冲突或无法证明当前 Agent 身份时不放行受影响的委托写 | 补齐关系依据后重新预演 |
+| 已失效 | 账户停用、删除、同名重建、Agent 重建或解除关系时旧委托失效，不降为无绑定 | 清点旧委托并按新关系重新授权 |
+
+首次绑定、改绑、解除或重建使旧预演与关联的存量委托失效。旧关系和相关委托在同一策略写事务中失效，按新关系另行预演创建，不自动恢复历史授权。持久化后到运行确认前冻结受影响写入，不能用旧缓存放行。撤回、中止、恢复或重放均复核当前有效关系、身份及撤权事实，不得复活已撤委托。受托身份规则由本节持有，委托操作及字段沿 [0177 §8.2.1](lucy-20261203-ops-config-assistant-access-governance-spec.md) 和 [0178 §7.2.1](lucy-20261203-ops-config-assistant-credentials-spec.md)。
 
 ## 迁移与恢复
 
 - 新实例目标为enforced，首位owner保有现有账户治理与高危发权入口，可明确准备职责和本人的日常执行范围，避免无授权者可配置的死锁。
 - 已有实例默认保持legacy原行为，界面如实显示未启用职责隔离。owner先预检全部现有主体／端点／Agent权限，生成实际旧能力与拟保留／收窄差异，不把旧角色自动扩为未来全部工具；逐人选择职责、验证关键合法任务，再确认激活。不能把legacy模式或仅MCP模板说成已隔离。
-- 激活持久记录`activation={operation_id,from_generation,target_generation,phase,digest}`与目标策略同文件原子发布；提交前失败保留旧代，提交后不能声称无副作用或旧代仍为权威。运行确认前记录pending_runtime，失败或重启按持久目标代恢复并复核，受影响范围在目标代未确认时关闭且有重试／恢复路径，其他范围与可信Owner治理入口保持。确认成功后才记active和运行ACK；不能只以rename成功宣称完成隔离。已有主体无映射、关键合法任务无路径、引用不完整时不切换；提供补授／改职责后重试。同名重建账户不得继承旧UID的授权。故意收窄范围须预览影响、指定接手人或明确停止该任务；保留范围必须仍可达。
+- 激活持久记录`activation={operation_id,from_generation,target_generation,phase,digest}`与目标策略同文件原子发布；提交前失败保留旧代，提交后不能声称无副作用或旧代仍为权威。运行确认前记录`pending_runtime`（期间受影响范围 fail-closed 冻结、不静默回退 legacy），失败或重启按持久目标代恢复并复核；`runtime ACK` 严格绑定三元组 `(operation_id, target_generation, digest)`，忽略或拒绝过期／重复 ACK。若目标代因配置损坏或运行校验失败长期无法完成 ACK，仅允许有效 Owner 通过可信治理支路触发**显式、审计化的中止回退**（`pending_runtime → aborted → from_generation`，写审计日志并生成新 generation），严禁静默回退 legacy。确认成功后才记active和运行ACK；不能只以rename成功宣称完成隔离。已有主体无映射、关键合法任务无路径、引用不完整时不切换；提供补授／改职责后重试。同名重建账户不得继承旧UID的授权。故意收窄范围须预览影响、指定接手人或明确停止该任务；保留范围必须仍可达。
 - 无效新候选不替换当前有效代；enforced授权段不可读时受影响业务失败关闭并给恢复指引，不回退legacy全权。身份源整体不可读时沿用现有认证unavailable与公开恢复说明，不新开无认证写口。恢复可信配置后原合法主体可重试。
 - WebUI账户停用不等于MCP凭据已吊销，两者分别处理、分别验活。不得恢复旧备份后悄悄复活已撤Token，恢复安全状态由REQ-0174承接。
 
@@ -62,7 +87,7 @@
 
 ```text
 request -> original authentication / public-recovery handling
-if trustedRegistryRouteAndAction is original account-governance / high-risk-grant:
+if trustedRegistryRouteAndAction is owner governance allowlist (including verified delegation administration):
   require original authenticated owner gate and original safety invariants
   run only that original governance handler; return
   # not additionally gated by ordinary duty_grants; request fields cannot select this branch
@@ -74,6 +99,7 @@ if webui subject:
     require known route and complete grant(account_uid, capability, action, scope)
 if mcp subject:
   registry.resolveTool -> original Agent capability/ACL/row/exposure/ops checks
+  if delegated C2/C3 mutation: verify current subject link, duty if bound, valid delegation and complete ops grant
 before mutation / output of sensitive results:
   recheck current generation and authoritative targets
   replay only the authorized persisted operation; otherwise preview/commit under original locks
@@ -93,10 +119,10 @@ activation:
 
 ## 验收与完成定义
 
-| ID | 后续必须核对的行为（本次未执行） |
+| ID | 分期核对的行为 |
 |---|---|
 | SC-01 | 同样Ops站点档的李四只有技术读取，王五只有指定数据治理；各自合法任务成交，越界读取／写入／发权拒绝且无业务副作用。 |
-| SC-02 | 新实例空duty的合法首位Owner可经可信治理支路给本人／他人明确授范围，该支路不再要求普通duty；普通业务调用仍无自动豁免。Owner有限委托创建／撤销及受托Agent正向路径按REQ-0177 SC-16／18联验；本人MCP无业务grant不能全库查询，明确授予后可完成原任务。 |
+| SC-02 | **Phase 1 本体**：新实例空duty的合法首位Owner可经可信治理支路给本人／他人明确授范围，该支路不再要求普通duty；普通业务调用仍无自动豁免；本人MCP无业务grant不能全库查询，明确授予后可完成原任务。**Phase 2 跨条联验（解耦于 `REQ-0177`）**：Owner 有限委托创建／撤销及受托 Agent 正向路径按 `REQ-0177 SC-16／18` 联验，覆盖无绑定 → 已绑定 → 解除、账户停用与同名重建、旧预演拒绝、新关系重授与无关任务继续。Phase 2 不阻塞本条 Phase 1 本体交付与收口。 |
 | SC-03 | 同人／同Agent组合两职责和独立业务读取均可用，跨角色或跨grant不得拼出未授工具×对象；Explorer合法额外授予不因称呼被拒。 |
 | SC-04 | legacy原用户继续工作且如实标示未隔离；预检列完整影响，补齐保留范围／接手路径后可切enforced；失败无半切换，同一纯MCP身份可重试。 |
 | SC-05 | 账户同名重建UID变化不继承；缺UID、路径穿越、未知能力、未知受保护业务端点、缺省scope和伪造包名均不放行。 |
@@ -125,6 +151,7 @@ This feature follows `webui/docs/00-product-terminology-standard.md`.
 
 New terms:
 - 系统运维职责包／数据治理职责包：复用总纲主称；duty_grants为内部配置，不称新角色。
+- 职责范围表示本人能操作的对象与动作。委托助手表示授予指定 Agent 有期限的代办上限。已保存，等待生效表示配置已持久化、运行确认未完成。
 
 标识、工具名、路径、URL及专业英文进入DOM时沿用翻译防御。用户错误沿用既有结构化信封，不把技术能力ID当产品角色。
 
@@ -142,7 +169,20 @@ New terms:
 无；不新增一级分组、二级菜单或分页 Tab。
 
 ### Follow-up Needed
-交互六问仍未评；仅文档，不执行浏览器。实现后须 `lint:design-system` 及真实前台浏览器计时。
+交互设计评审结论见下。实现后须 `lint:design-system` 及真实前台浏览器计时。
+
+## 2026-12-27 交互设计正式评审依据
+
+评审人 Codex 主协调 Agent。核对登录账户页现有名册、编辑抽屉及页头，参照 Agent 名册的局部加载、筛选、确认和列表控件。按下表冻结交互设计，实际页面效果另由 DU-09 验证。适用 E1–E9，基准页与控件规范见 [新页蓝图](../../webui/docs/design-system/25-new-page-blueprint.md)。
+
+| 问题 | 当前依据和应核对的动作 |
+|---|---|
+| Q1 | 现页已有“新建账户”与站点角色对照。已有人员从行内编辑职责，助手从页内委托入口开始，旧实例从模式提示进入迁移预检，不强迫纯 MCP 使用者建站点账户。 |
+| Q2 | 保留页头“新建账户”，页头动作不超过三个。表单、预演和确认各自仅一个主动作。中止或撤销单独确认，不与保存并列为主动作。 |
+| Q3 | 未启用显示预检入口，无权显示应联系的所有者，空职责提示分配，无匹配才提示清空筛选。加载失败局部重试并保留草稿，等待生效提供原操作查回。 |
+| Q4 | 决策前列明受托与目标身份、对象范围、期限、变更前后、共享影响、旧凭证处置和接手人。范围过长可展开，无权看详情时展示可披露摘要。部分完成项分别列结果。 |
+| Q5 | 复用 PageHeader、AsyncRegion、Button、抽屉及 ConfirmDialog。核对键盘返回、长列表和筛选保留，不新增导航或分页。实际界面待验证。 |
+| Q6 | 现有“站点角色”“授权角色”沿用术语标准。补充本条术语中的职责范围、委托助手和等待生效提示，拒绝时给清晰中文下一步，不把字段名当角色。 |
 
 ## 交互合同
 
@@ -170,15 +210,16 @@ New terms:
 
 ## 交互评审
 
-- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：未评
-- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：未评
-- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：未评
-- Q4 决定信息是否足够；截断或隐藏时能否看见原因：未评
-- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：未评
-- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：未评
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
 
 ## 修订记录
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.2 | 2026-12-25 | 补齐头部「架构对齐」字段并复核 MCP 总纲 `v0.10-draft`／`ADJ-004`／`ADJ-005`；对照 `main @ 2a8feae9` 补齐 `account_uid` 与 `REQ-0252` ToolRegistry 代码锚点；同步消费 `REQ-0262` Wave P0 冻结中性角色／遥测连接 ID 映射；经独立终审闭合 4 项 Major（多 grant 防笛卡尔扩权、digest/CAS 与零僵尸委托、`pending_runtime` 显式中止回退与 ACK 绑定、Owner 治理支路最小权与防单点），并经独立复核明确 S3 施工三项硬前置（`/admin/accounts` 交互评审 `Q1–Q6`、241 条 REST 路由分类映射表与 fail-closed 单测门禁、SC-02 Phase 1 本体与 `REQ-0177` Phase 2 联验解耦）后推进至 **S2 终稿确权**（解锁下游 Spec 审阅；未获 S3 开发授权） |
 | v0.1-draft | 2026-12-12 | 承接已批准建议，起草P0功能合同，计划v0.45.0；本次仅文档，无实现、无UAT |

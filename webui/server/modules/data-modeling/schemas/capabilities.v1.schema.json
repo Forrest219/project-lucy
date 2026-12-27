@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lucy.local/schemas/data-modeling/capabilities.v1.schema.json",
+  "title": "Data Modeling SPI Capabilities v1",
+  "description": "Neutral capability handshake payload returned by GET /spi/capabilities (compatible with moz.capabilities.v1).",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "engines",
+    "sources",
+    "operations",
+    "handoff_schema_versions",
+    "publish_schema_versions",
+    "errors"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "minLength": 1,
+      "examples": ["moz.capabilities.v1"]
+    },
+    "engines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "status", "supported"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "label": { "type": "string" },
+          "status": { "type": "string", "enum": ["supported", "planned", "blocked"] },
+          "supported": { "type": "boolean" },
+          "dbt_adapter": { "type": ["string", "null"] },
+          "default_port": { "type": ["integer", "null"] },
+          "requires_dbname": { "type": "boolean" },
+          "operations": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "status"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": ["string", "null"] },
+          "kind": { "type": ["string", "null"] },
+          "status": { "type": "string", "enum": ["supported", "planned", "blocked"] },
+          "read_only": { "type": "boolean" },
+          "endpoints": { "type": "integer", "minimum": 0 },
+          "auth_type": { "type": ["string", "null"] },
+          "operations": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "errors": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "operations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "status"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "status": { "type": "string", "enum": ["supported", "planned", "blocked"] },
+          "since": { "type": "string" },
+          "description": { "type": "string" }
+        },
+        "additionalProperties": true
+      }
+    },
+    "handoff_schema_versions": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "publish_schema_versions": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "errors": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "additionalProperties": true
+}

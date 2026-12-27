@@ -2,7 +2,9 @@
 /**
  * UAT-SUITE-OPS-STEP runner (P1-68).
  * Private secrets: /private/tmp/lucy-p168-ops-step-uat/{login.json,mcp-bearer}
- * Usage: node scripts/uat/ops-step-suite.mjs [--only R0,01,02,...] [--skip-age]
+ * Credentials priority: LUCY_DEMO_ADMIN_ID + LUCY_DEMO_ADMIN_PASSWORD, then LUCY_DEMO_LOGIN_FILE,
+ * then legacy /private/tmp/lucy-p168-ops-step-uat/login.json.
+ * Usage: node scripts/uat/ops-step-suite.mjs [--only 07 | --only=07,R0] [--skip-age]
  */
 import { createRequire } from "node:module";
 import { mkdirSync, writeFileSync, readFileSync, appendFileSync, existsSync } from "node:fs";
@@ -10,34 +12,97 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
 import { setTimeout as sleep } from "node:timers/promises";
-
-const require = createRequire(import.meta.url);
-const { chromium } = createRequire(new URL("../../webui/package.json", import.meta.url))("playwright");
+import { pathToFileURL } from "node:url";
+import {
+  captureProcessContinuityHttp,
+  evaluateProcessContinuity,
+  resolveEffectiveSinceMs,
+} from "./lib/process-continuity-gate.mjs";
 
 const PRIV = "/private/tmp/lucy-p168-ops-step-uat";
 const OUT = path.resolve("inbox/uat-ops-step-20261122");
 const RUN = path.join(OUT, "run.json");
-const WEB = process.env.LUCY_WEBUI_URL || "http://127.0.0.1:55176";
+export function resolveOpsWebuiUrl(env = process.env) {
+  return env.LUCY_WEBUI_URL || env.LUCY_DEMO_WEBUI || "http://127.0.0.1:55176";
+}
+export function resolveOpsContainer(env = process.env) {
+  return env.LUCY_CONTAINER || env.LUCY_DEMO_CONTAINER || "compose-lucy-1";
+}
+const WEB = resolveOpsWebuiUrl();
 const MCP = process.env.LUCY_MCP_URL || "http://127.0.0.1:57881/mcp";
-const CONTAINER = process.env.LUCY_CONTAINER || "compose-lucy-1";
+const CONTAINER = resolveOpsContainer();
 const MYSQL_ROOT_PASSWORD = process.env.LUCY_DEMO_MYSQL_ROOT_PASSWORD || "lucy_demo_root";
 const RELOAD_TABLE = "dataforai.uat_ops_step_reload";
 const SENTINEL_TABLE = "uat_ops_step_sentinel";
 
-mkdirSync(OUT, { recursive: true });
+let chromiumModule = null;
+function loadChromium() {
+  if (!chromiumModule) {
+    const req = createRequire(new URL("../../webui/package.json", import.meta.url));
+    chromiumModule = req("playwright").chromium;
+  }
+  return chromiumModule;
+}
 
-const login = JSON.parse(readFileSync(path.join(PRIV, "login.json"), "utf8"));
-const bearerOps = readFileSync(path.join(PRIV, "mcp-bearer"), "utf8").trim();
-const bearerQuery = existsSync(path.join(PRIV, "mcp-bearer-query"))
-  ? readFileSync(path.join(PRIV, "mcp-bearer-query"), "utf8").trim()
-  : bearerOps;
-const only = new Set(
-  (process.argv.find((a) => a.startsWith("--only="))?.slice(7) || "")
-    .split(",")
-    .map((s) => s.trim())
+export function parseOnlyArg(argv) {
+  const only = new Set();
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    let raw = null;
+    if (arg === "--only") raw = argv[i + 1] ?? "";
+    else if (arg.startsWith("--only=")) raw = arg.slice(7);
+    if (raw !== null) {
+      for (const part of raw.split(",").map((s) => s.trim()).filter(Boolean)) only.add(part);
+    }
+  }
+  return only;
+}
+
+function parseLoginText(raw) {
+  const text = String(raw || "").replace(/^﻿/, "").trim();
+  if (text.startsWith("{")) {
+    try {
+      const parsed = JSON.parse(text);
+      const adminId = String(parsed.adminId ?? parsed.id ?? parsed.username ?? "").trim();
+      const password = String(parsed.password ?? parsed.pw ?? "");
+      if (adminId && password) return { adminId, password };
+    } catch {
+      /* fall through to text parsing */
+    }
+  }
+  const namedId = text.match(/(?:姓名|adminId|账号|账号id)[：:]\s*(\S+)/i)?.[1];
+  const namedPw = text.match(/(?:密码|password)[：:]\s*(\S+)/i)?.[1];
+  if (namedId && namedPw) return { adminId: namedId, password: namedPw };
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
     .filter(Boolean)
-);
-const skipAge = process.argv.includes("--skip-age");
+    .filter((l) => !/^https?:\/\//i.test(l) && !/^(url|mcp|created|note|地址|webui)\b/i.test(l));
+  if (lines.length >= 2) return { adminId: lines[0], password: lines[1] };
+  throw new Error("login file unparseable");
+}
+
+export function resolveLoginCredentials(env = process.env) {
+  const envId = String(env.LUCY_DEMO_ADMIN_ID || "").trim();
+  const envPw = env.LUCY_DEMO_ADMIN_PASSWORD || "";
+  if (envId && envPw) return { adminId: envId, password: envPw };
+  const loginFile = String(env.LUCY_DEMO_LOGIN_FILE || "").trim();
+  if (loginFile) return parseLoginText(readFileSync(loginFile, "utf8"));
+  return parseLoginText(readFileSync(path.join(PRIV, "login.json"), "utf8"));
+}
+
+function ensureMcpBearer() {
+  if (mcpState.ops.bearer && mcpState.query.bearer) return;
+  const ops = readFileSync(path.join(PRIV, "mcp-bearer"), "utf8").trim();
+  const query = existsSync(path.join(PRIV, "mcp-bearer-query"))
+    ? readFileSync(path.join(PRIV, "mcp-bearer-query"), "utf8").trim()
+    : ops;
+  mcpState.ops.bearer = ops;
+  mcpState.query.bearer = query;
+}
+
+let login = null;
+let cookie = "";
 
 const report = {
   suite: "UAT-SUITE-OPS-STEP",
@@ -59,7 +124,6 @@ function record(id, verdict, detail = {}) {
   console.log(`[${id}] ${verdict}`, detail.summary || "");
 }
 
-let cookie = "";
 async function api(pathname, { method = "GET", body, timeoutMs = 60000 } = {}) {
   const t0 = performance.now();
   const r = await fetch(WEB + pathname, {
@@ -192,11 +256,12 @@ async function waitOp(opId, { timeoutMs = 30000, wantTerminal = true } = {}) {
 }
 
 const mcpState = {
-  ops: { session: null, id: 0, bearer: bearerOps },
-  query: { session: null, id: 0, bearer: bearerQuery }
+  ops: { session: null, id: 0, bearer: "" },
+  query: { session: null, id: 0, bearer: "" }
 };
 
 async function mcp(method, params, which = "ops") {
+  ensureMcpBearer();
   const state = mcpState[which] || mcpState.ops;
   const headers = {
     authorization: `Bearer ${state.bearer}`,
@@ -451,8 +516,8 @@ async function case03() {
   const dryRows = await stdoutSince(dryCursor, null);
   const dryClean = dry.status === 200 && dryRows.filter((r) => r.op === "enabled_tables_save").length === 0;
 
-  const browser = await chromium.launch({ headless: true, channel: "chrome" }).catch(() =>
-    chromium.launch({ headless: true })
+  const browser = await loadChromium().launch({ headless: true, channel: "chrome" }).catch(() =>
+    loadChromium().launch({ headless: true })
   );
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   const cookies = cookie.split("; ").map((c) => {
@@ -507,8 +572,8 @@ async function case03() {
 }
 
 async function case04() {
-  const browser = await chromium.launch({ headless: true, channel: "chrome" }).catch(() =>
-    chromium.launch({ headless: true })
+  const browser = await loadChromium().launch({ headless: true, channel: "chrome" }).catch(() =>
+    loadChromium().launch({ headless: true })
   );
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   await ctx.addCookies(
@@ -572,8 +637,8 @@ async function case04() {
 async function case05({ runAge }) {
   await api("/api/admin/ops-step-uat/background", { method: "POST", body: { enabled: false } });
   await api("/api/admin/ops-step-uat/reset", { method: "POST", body: {} });
-  const browser = await chromium.launch({ headless: true, channel: "chrome" }).catch(() =>
-    chromium.launch({ headless: true })
+  const browser = await loadChromium().launch({ headless: true, channel: "chrome" }).catch(() =>
+    loadChromium().launch({ headless: true })
   );
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   await ctx.addCookies(
@@ -669,21 +734,101 @@ async function case06() {
   });
 }
 
+/**
+ * 跑后采集 + 进程连续性评估。
+ * captureProcessContinuityHttp 传 effectiveSinceMs；evaluateProcessContinuity 传原始 runStartedAtMs，
+ * 避免 before.serverNowMs === null 时重复减去 1000ms。
+ */
+export async function evaluateOpsProcessContinuity({
+  continuityBefore,
+  cookie,
+  runStartedAtMs,
+  captureHttp = captureProcessContinuityHttp,
+  baseUrl = WEB,
+}) {
+  const captureSinceMs = resolveEffectiveSinceMs(continuityBefore, runStartedAtMs) ?? runStartedAtMs;
+  const continuityAfter = await captureHttp({ baseUrl, cookie, sinceMs: captureSinceMs });
+  return evaluateProcessContinuity(continuityBefore, continuityAfter, { sinceMs: runStartedAtMs });
+}
+
+export function evaluateCase07({ stdoutFailureResponses = [], syncSectionResponses = [], opsStepsModel = null } = {}) {
+  const stdoutFailures = Array.isArray(stdoutFailureResponses) ? stdoutFailureResponses : [];
+  const syncSections = Array.isArray(syncSectionResponses) ? syncSectionResponses : [];
+  const failures = [];
+
+  if (stdoutFailures.length !== 2) {
+    failures.push(`stdout-failure 注入次数须为 2，实际 ${stdoutFailures.length}`);
+  }
+  stdoutFailures.forEach((r, i) => {
+    if (r?.status !== 200) failures.push(`stdout-failure[${i}] 须返回 HTTP 200，实际 ${r?.status}`);
+  });
+
+  if (syncSections.length !== 3) {
+    failures.push(`sync-section 调用次数须为 3，实际 ${syncSections.length}`);
+  }
+  syncSections.forEach((r, i) => {
+    if (r?.status !== 202) failures.push(`sync-section[${i}] 须精确返回 HTTP 202，实际 ${r?.status}`);
+  });
+
+  if (opsStepsModel?.status !== 200) {
+    failures.push(`GET /api/admin/ops-steps 须返回 HTTP 200，实际 ${opsStepsModel?.status}`);
+  }
+  const data = opsStepsModel?.json?.data;
+  if (!data || typeof data !== "object") {
+    failures.push("GET /api/admin/ops-steps 响应缺少顶层 data 对象");
+  } else {
+    if (typeof data.stdoutWriteFailed !== "boolean") {
+      failures.push(`data.stdoutWriteFailed 须为 boolean，实际 ${typeof data.stdoutWriteFailed}`);
+    }
+    if (typeof data.stdoutDroppedCount !== "number") {
+      failures.push(`data.stdoutDroppedCount 须为 number，实际 ${typeof data.stdoutDroppedCount}`);
+    }
+    if (!["ok", "error", "unknown"].includes(data.fileWritable)) {
+      failures.push(`data.fileWritable 须为 ok|error|unknown，实际 ${JSON.stringify(data.fileWritable)}`);
+    }
+    if (data.stdoutWriteFailed !== true) {
+      failures.push("注入 error/short 后 data.stdoutWriteFailed 须为 true");
+    }
+    if (!(typeof data.stdoutDroppedCount === "number" && data.stdoutDroppedCount > 0)) {
+      failures.push("注入 error/short 后 data.stdoutDroppedCount 须 > 0");
+    }
+  }
+
+  const pass = failures.length === 0;
+  return {
+    pass,
+    verdict: pass ? "PASS" : "FAIL",
+    detail: {
+      stdoutFailureStatuses: stdoutFailures.map((r) => r?.status ?? null),
+      syncSectionStatuses: syncSections.map((r) => r?.status ?? null),
+      modelStatus: opsStepsModel?.status ?? null,
+      stdoutWriteFailed: data?.stdoutWriteFailed ?? null,
+      stdoutDroppedCount: data?.stdoutDroppedCount ?? null,
+      fileWritable: data?.fileWritable ?? null,
+      failures,
+    },
+  };
+}
+
 async function case07() {
   // stdout error injection
-  await api("/api/admin/ops-step-uat/stdout-failure", { method: "POST", body: { mode: "error" } });
+  const failError = await api("/api/admin/ops-step-uat/stdout-failure", { method: "POST", body: { mode: "error" } });
   const e1 = await api("/api/admin/ops-step-uat/sync-section", { method: "POST", body: { holdMs: 0 } });
   await sleep(300);
   // stdout short
-  await api("/api/admin/ops-step-uat/stdout-failure", { method: "POST", body: { mode: "short" } });
+  const failShort = await api("/api/admin/ops-step-uat/stdout-failure", { method: "POST", body: { mode: "short" } });
   const e2 = await api("/api/admin/ops-step-uat/sync-section", { method: "POST", body: { holdMs: 0 } });
   await sleep(300);
   const e3 = await api("/api/admin/ops-step-uat/sync-section", { method: "POST", body: { holdMs: 0 } });
   const model = await api("/api/admin/ops-steps");
-  const health = model.json?.data?.writeHealth || model.json?.data || {};
-  const ok = e1.status < 500 && e2.status < 500 && e3.status < 500;
-  record("UAT-OPS-STEP-07", ok ? "PASS" : "FAIL", {
-    summary: `error/short/suppress exercised; writeHealth keys=${Object.keys(health).slice(0, 12).join(",")}`,
+  const evaluation = evaluateCase07({
+    stdoutFailureResponses: [failError, failShort],
+    syncSectionResponses: [e1, e2, e3],
+    opsStepsModel: model,
+  });
+  record("UAT-OPS-STEP-07", evaluation.verdict, {
+    summary: `stdoutFailure=[${evaluation.detail.stdoutFailureStatuses.join("/")}] sync=[${evaluation.detail.syncSectionStatuses.join("/")}] model=${evaluation.detail.modelStatus} stdoutWriteFailed=${evaluation.detail.stdoutWriteFailed} stdoutDroppedCount=${evaluation.detail.stdoutDroppedCount} fileWritable=${evaluation.detail.fileWritable}`,
+    evaluation: evaluation.detail,
     note: "Linux full-pipe 100ms + 16MiB double rotation + UID append-deny require dedicated follow-up if not already covered by vitest automation evidence"
   });
 }
@@ -723,8 +868,29 @@ async function case08() {
 }
 
 async function main() {
+  mkdirSync(OUT, { recursive: true });
+  login = resolveLoginCredentials();
+  const argv = process.argv.slice(2);
+  const only = parseOnlyArg(argv);
+  const skipAge = argv.includes("--skip-age");
   save();
   await doLogin();
+
+  const runStartedAtMs = Date.now();
+  let continuityBefore = null;
+  let continuitySinceMs = runStartedAtMs;
+  try {
+    continuityBefore = await captureProcessContinuityHttp({
+      baseUrl: WEB,
+      cookie,
+      sinceMs: runStartedAtMs,
+    });
+    continuitySinceMs = resolveEffectiveSinceMs(continuityBefore, runStartedAtMs) ?? runStartedAtMs;
+  } catch (err) {
+    continuityBefore = null;
+    report.continuityCaptureError = err instanceof Error ? err.message : String(err);
+  }
+
   const order = ["R0", "01", "02", "03", "04", "05", "06", "07", "08"];
   const map = {
     R0: caseR0,
@@ -745,17 +911,57 @@ async function main() {
       record(`UAT-OPS-STEP-${id}`, "FAIL", { summary: String(e).slice(0, 300) });
     }
   }
+
+  let processContinuity;
+  if (continuityBefore === null) {
+    processContinuity = {
+      pass: false,
+      verdict: "FAIL",
+      violations: [{ rule: "unclean_exit_unverified", detail: "跑前未能采集进程连续性基线" }],
+      detail: { effectiveSinceMs: continuitySinceMs },
+    };
+  } else {
+    try {
+      processContinuity = await evaluateOpsProcessContinuity({
+        continuityBefore,
+        cookie,
+        runStartedAtMs,
+      });
+    } catch (err) {
+      processContinuity = {
+        pass: false,
+        verdict: "FAIL",
+        violations: [{
+          rule: "unclean_exit_unverified",
+          detail: `跑后采集进程连续性失败：${err instanceof Error ? err.message : String(err)}`,
+        }],
+        detail: { effectiveSinceMs: continuitySinceMs },
+      };
+    }
+  }
+  report.processContinuity = processContinuity;
+
   report.finishedAt = new Date().toISOString();
   const vals = Object.values(report.cases).map((c) => c.verdict);
-  report.verdict = vals.includes("FAIL") ? "FAIL" : vals.includes("BLOCKED") ? "BLOCKED" : vals.length ? "PASS" : "NOT_RUN";
+  let verdict = vals.includes("FAIL") ? "FAIL" : vals.includes("BLOCKED") ? "BLOCKED" : vals.length ? "PASS" : "NOT_RUN";
+  if (!processContinuity?.pass) verdict = "FAIL";
+  report.verdict = verdict;
   save();
   console.log("FINAL", report.verdict, RUN);
   process.exit(report.verdict === "PASS" ? 0 : 1);
 }
 
-main().catch((e) => {
-  console.error(e);
-  report.fatal = String(e);
-  save();
-  process.exit(2);
-});
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isMain) {
+  main().catch((e) => {
+    console.error(e);
+    report.fatal = String(e);
+    try {
+      mkdirSync(OUT, { recursive: true });
+      save();
+    } catch {
+      /* ignore */
+    }
+    process.exit(2);
+  });
+}

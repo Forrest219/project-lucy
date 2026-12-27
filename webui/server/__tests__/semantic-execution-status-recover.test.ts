@@ -238,4 +238,123 @@ describe("REQ-0149 D2/D4 status and recover", () => {
     });
     expect(result.results[0]).toMatchObject({ outcome: "denied" });
   });
+
+  it("REQ-0292 exposes manifest detail, waiting digest, release context, reload state and suggested action", async () => {
+    const root = await projectWith({
+      stale: {
+        version: 1,
+        sources: {
+          "conn/source": {
+            releaseId: "rel-1",
+            armedAt: "2026-12-11T00:00:00.000Z",
+            waitingDigest: "sha256:waiting",
+            waitingGeneration: "gen-rel-1"
+          }
+        }
+      },
+      release: {
+        ...failedRelease,
+        semanticExecution: {
+          ...failedRelease.semanticExecution,
+          reloadRequestId: "ser-1",
+          windowStartedAt: "2026-12-11T00:00:00.000Z",
+          windowFinishedAt: "2026-12-11T00:00:02.000Z"
+        }
+      },
+      manifest: "tables:\n  source:\n    table: db.source\n    measures:\n      - name: amount\n        expr: sum(amount)\n"
+    });
+    await writeFile(path.join(root, "ktx.yaml"), "connections: {}\n", "utf8");
+    await writeFile(
+      path.join(root, ".ktx-ui", "ktx-reload.state.json"),
+      JSON.stringify({
+        activation: "reload_required",
+        reload: {
+          state: "succeeded",
+          requestId: "req-9",
+          finishedAt: "2026-12-11T00:00:03.000Z"
+        },
+        verification: { state: "unverified" }
+      }),
+      "utf8"
+    );
+
+    const status = await getSemanticExecutionStatus(root);
+    const item = status.staleSources[0];
+    expect(item).toMatchObject({
+      reasonCode: "manifest_measure_unsupported",
+      manifestViolationDetail: { table: "source", key: "measures" },
+      waitingDigest: "sha256:waiting",
+      waitingGeneration: "gen-rel-1",
+      runtimeDigest: null,
+      digestScope: {
+        waitingDigest: "semantic_definitions_sha256",
+        runtimeDigest: "ktx_yaml_sha256",
+        expectedDigest: "ktx_yaml_sha256"
+      },
+      releaseContext: {
+        releaseId: "rel-1",
+        semanticExecutionStatus: "failed",
+        reloadRequestId: "ser-1",
+        windowStartedAt: "2026-12-11T00:00:00.000Z",
+        windowFinishedAt: "2026-12-11T00:00:02.000Z",
+        lastRetryAt: "2026-12-11T00:00:01.000Z",
+        lastRetryError: "readback mismatch"
+      },
+      reloadState: {
+        activation: "reload_required",
+        state: "succeeded",
+        requestId: "req-9",
+        finishedAt: "2026-12-11T00:00:03.000Z"
+      },
+      blockedCause: {
+        reasonCode: "manifest_measure_unsupported"
+      },
+      suggestedAction: "migrate_manifest_to_overlay"
+    });
+    expect(typeof item?.blockedCause.message).toBe("string");
+    expect(item?.blockedCause.message.length).toBeGreaterThan(0);
+  });
+
+  it("REQ-0292 records waiting digest/generation when arming and reports null for legacy entries", async () => {
+    const root = await projectWith({ release: failedRelease });
+    await armSemanticExecutionStale(root, "rel-2", ["conn/source"], {
+      "conn/source": { waitingDigest: "sha256:armed", waitingGeneration: "gen-rel-2" }
+    });
+    const armed = JSON.parse(
+      await readFile(path.join(root, ".ktx-ui", "semantic-execution-stale.json"), "utf8")
+    ) as { version: number; sources: Record<string, Record<string, unknown>> };
+    expect(armed.sources["conn/source"]).toMatchObject({
+      releaseId: "rel-2",
+      waitingDigest: "sha256:armed",
+      waitingGeneration: "gen-rel-2"
+    });
+    resetSemanticExecutionGateForTests();
+    const withMetadata = await getSemanticExecutionStatus(root);
+    expect(withMetadata.staleSources[0]).toMatchObject({
+      waitingDigest: "sha256:armed",
+      waitingGeneration: "gen-rel-2"
+    });
+  });
+
+  it("REQ-0292 fails closed on a structurally invalid gate entry (both readers agree)", async () => {
+    const root = await projectWith({
+      stale: {
+        version: 1,
+        sources: {
+          "conn/source": {
+            releaseId: "rel-1",
+            armedAt: "2026-12-11T00:00:00.000Z",
+            waitingDigest: 123
+          }
+        }
+      },
+      release: failedRelease
+    });
+    const status = await getSemanticExecutionStatus(root);
+    expect(status.summary).toMatchObject({
+      staleCount: null,
+      degraded: true,
+      reason: "stale_store_unreadable"
+    });
+  });
 });

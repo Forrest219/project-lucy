@@ -873,12 +873,13 @@ describe("wiki editor storage", () => {
       });
       expect(restorePreview.statusCode).toBe(200);
       expect(restorePreview.json().data.targetTitle).toBe("API First");
+      expect(restorePreview.json().data.currentFileVersion).toBe(await versionOf("global/api-versioned.md"));
       await expect(readFile(path.join(projectRoot, "wiki", "global", "api-versioned.md"), "utf8")).resolves.toContain("# API Uploaded");
 
       const restored = await app.inject({
         method: "POST",
         url: `/api/wiki/global%2Fapi-versioned.md/versions/${createVersion.versionId}/restore`,
-        payload: { expected_version: await versionOf("global/api-versioned.md") }
+        payload: { expected_version: restorePreview.json().data.currentFileVersion }
       });
       expect(restored.statusCode).toBe(200);
       await expect(readFile(path.join(projectRoot, "wiki", "global", "api-versioned.md"), "utf8")).resolves.toContain("# API First");

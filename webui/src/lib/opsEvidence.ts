@@ -12,11 +12,26 @@
  * - 演示运维问数 Agent = 用户 ID `demo_ops`
  */
 
-/** 运维问数连接 ID。 */
-export const OPS_EVIDENCE_CONNECTION_ID = "lucy-ops";
+import {
+  isTelemetryConnectionId,
+  isUsageAnalystRoleId,
+  LUCY_OPS_CONNECTION_ID_LEGACY,
+  LUCY_OPS_READER_ROLE_ID_LEGACY,
+  PLATFORM_TELEMETRY_CONNECTION_ID,
+  SYSTEM_USAGE_ANALYST_ROLE_ID
+} from "./builtinIds";
 
-/** 运维问数角色 ID（参考模板 + Docker demo 的正式 Role）。 */
-export const OPS_EVIDENCE_ROLE_ID = "lucy_ops_reader";
+/**
+ * 运维问数连接 ID。
+ * REQ-0262 Wave P0-A — 兼容期旧/新 ID 双轨：旧 `lucy-ops`、新 `platform-telemetry`。
+ * 常量保留旧值供存量夹具/模板继续工作；运行期判定统一走 `isOpsEvidenceConnectionId`。
+ */
+export const OPS_EVIDENCE_CONNECTION_ID = LUCY_OPS_CONNECTION_ID_LEGACY;
+export const OPS_EVIDENCE_CONNECTION_ID_CANONICAL = PLATFORM_TELEMETRY_CONNECTION_ID;
+
+/** 运维问数角色 ID（参考模板 + Docker demo 的正式 Role）；新名 `system_usage_analyst`。 */
+export const OPS_EVIDENCE_ROLE_ID = LUCY_OPS_READER_ROLE_ID_LEGACY;
+export const OPS_EVIDENCE_ROLE_ID_CANONICAL = SYSTEM_USAGE_ANALYST_ROLE_ID;
 
 /** 运维问数 Skill 名。 */
 export const OPS_EVIDENCE_SKILL_NAME = "ops-questioning";
@@ -34,7 +49,12 @@ export const OPS_EVIDENCE_CONNECTION_DISPLAY_NAME = "运维问数连接";
  */
 export const OPS_EVIDENCE_ROLE_WARNING = "运维问数角色可查看生成 SQL";
 
-/** 该 Role 是否是运维问数角色。 */
+/** 该 Role 是否是运维问数角色（新旧 ID 同权）。 */
 export function isOpsEvidenceRole(role: { id?: string } | null | undefined): boolean {
-  return Boolean(role?.id) && role?.id === OPS_EVIDENCE_ROLE_ID;
+  return isUsageAnalystRoleId(role?.id);
+}
+
+/** 该连接是否是运维问数／平台遥测连接（新旧 ID 同权）。 */
+export function isOpsEvidenceConnectionId(connectionId: string | null | undefined): boolean {
+  return isTelemetryConnectionId(connectionId);
 }

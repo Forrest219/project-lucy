@@ -20,7 +20,11 @@
  * 显式提供即禁止 `getAccessConfig()` YAML 回落，不可用即 fail closed。
  */
 
-import { getOpsToolSpec, type OpsToolSpec } from "./control-plane.js";
+import { semanticPublishDescriptor } from "./ops-semantic-plan-adapter.js";
+import { roleRecoveryAdapters, roleDescriptors, roleToolNames, invokeDelegatedRole } from "./delegated-role.js";
+import { tokenApplyName, tokenRecoveryAdapter, invokeTokenChange } from "./delegated-token.js";
+import { agentApplyName, agentRecoveryAdapter, invokeAgentChange } from "./delegated-agent.js";
+import { CONTROL_PLANE_TOOLS, getOpsToolSpec, type OpsToolSpec } from "./control-plane.js";
 import {
   runOpsCommit,
   runOpsPreview,
@@ -41,6 +45,17 @@ import { opsDeny, opsOk, type OpsEnvelope } from "./ops-envelope.js";
 import { OpsConnectionTablesAdapter } from "./ops-ktx-batch.js";
 import { OpsSourceImportAdapter } from "./ops-source-batch.js";
 import {
+  OPS_SCHEMA_MANIFEST_APPLY_CODES,
+  OPS_TOOL_SCHEMA_MANIFEST_APPLY,
+  OpsSchemaManifestApplyAdapter,
+  schemaAppendCommitRequestMatchesPlan,
+  schemaAppendNextSteps
+} from "./ops-schema-manifest-append.js";
+import {
+  extractSemanticReadConnectionId,
+  invokeSemanticReadTool
+} from "./ops-semantic-read.js";
+import {
   OPS_CONCEPT_SCAN,
   assertConceptCommitRequestMatchesPlan,
   conceptWriteAdapters,
@@ -48,8 +63,23 @@ import {
 } from "./concepts-adapter.js";
 import { invokeConceptReadTool, rejectConceptRootOverrides } from "./concepts-read.js";
 import type { OpsPlan } from "./ops-batch.js";
-import { loadPlanRow } from "./ops-idempotency.js";
+import {
+  getOpsDatabase,
+  loadOperationMembers,
+  loadOperationRow,
+  loadPlanRow,
+  operationKey,
+  type OpsTargetRecord
+} from "./ops-idempotency.js";
 import { invokeProbeTool, probeDescriptors } from "./probes/registry.js";
+import {
+  OPS_TOOL_WIKI_ACCESS,
+  OPS_TOOL_WIKI_CONTENT,
+  OpsWikiAccessAdapter,
+  OpsWikiContentAdapter,
+  WIKI_OPS_WRITE_TOOL_NAMES,
+  wikiCommitRequestMatchesPlan
+} from "./wiki-adapter.js";
 
 export const OPS_TOOL_CONNECTION_TABLES = "lucy_ops_connection_tables";
 export const OPS_TOOL_SOURCE_IMPORT = "lucy_ops_source_import";
@@ -59,6 +89,8 @@ export const OPS_TOOL_CONCEPT_SUMMARY = "lucy_ops_concept_summary";
 export const OPS_TOOL_CONCEPT_SCAN = OPS_CONCEPT_SCAN;
 export const OPS_TOOL_CONCEPT_SET_CANONICAL = "lucy_ops_concept_set_canonical";
 export const OPS_TOOL_CONCEPT_REJECT = "lucy_ops_concept_reject";
+export const OPS_TOOL_SOURCE_SEMANTIC_GET = "gov_source_semantic_get";
+export { OPS_TOOL_SCHEMA_MANIFEST_APPLY };
 
 /** 控制面工具的稳定拒绝码（Spec §3.5 / §6.1）。 */
 export const OPS_TOOL_CODES = {
@@ -86,8 +118,14 @@ export function normalizeOpsIdempotencyKey(raw: unknown): string | null {
 }
 
 const ADAPTERS = new Map<string, OpsToolAdapter>([
+  ...roleRecoveryAdapters.map(adapter => [adapter.toolName, adapter] as const),
+  [agentApplyName, agentRecoveryAdapter],
+  [tokenApplyName, tokenRecoveryAdapter],
   [OPS_TOOL_CONNECTION_TABLES, new OpsConnectionTablesAdapter()],
   [OPS_TOOL_SOURCE_IMPORT, new OpsSourceImportAdapter()],
+  [OPS_TOOL_SCHEMA_MANIFEST_APPLY, new OpsSchemaManifestApplyAdapter()],
+  [OPS_TOOL_WIKI_CONTENT, new OpsWikiContentAdapter()],
+  [OPS_TOOL_WIKI_ACCESS, new OpsWikiAccessAdapter()],
   ...conceptWriteAdapters.map((adapter) => [adapter.toolName, adapter] as const)
 ]);
 
@@ -98,6 +136,7 @@ export function opsAdapterFor(toolName: string): OpsToolAdapter | undefined {
 /** MCP `tools/list` 用的工具描述（只含已登记的控制面工具）。 */
 export function opsToolDescriptors(): Array<{ name: string; description: string; inputSchema: Record<string, unknown> }> {
   return [
+    semanticPublishDescriptor,
     {
       name: OPS_TOOL_CONNECTION_TABLES,
       description:
@@ -243,6 +282,183 @@ export function opsToolDescriptors(): Array<{ name: string; description: string;
         additionalProperties: false
       }
     },
+    {
+      name: OPS_TOOL_WIKI_CONTENT,
+      description:
+        "配置助手 Wiki 正文写工具（preview → commit）：upload（对齐 /api/wiki/upload/*）、" +
+        "单篇 create/update（对齐 PUT /api/wiki/:key）、指定版本 restore。已有文档保留当前读者；" +
+        "落盘前全量展开校验（all-or-nothing），任一越界/非法路径/zip-slip/符号链接/版本冲突整批拒绝。" +
+        "新建需显式传 expected: null（或 must_not_exist: true），allowed_roles 须与所有者预设一致。无预设请由有权管理员在 Wiki 页面预建受限文档。",
+      inputSchema: {
+        type: "object",
+        properties: {
+          operation: { type: "string", enum: ["upload", "create", "update", "restore"] },
+          targets: {
+            type: "array",
+            minItems: 1,
+            items: {
+              type: "object",
+              properties: {
+                key: { type: "string" },
+                operation: { type: "string", enum: ["upload", "create", "update", "restore"] },
+                markdown: { type: "string" },
+                content: { type: "string" },
+                frontmatter: { type: "object" },
+                mode: { type: "string", enum: ["create", "replace"] },
+                expected: { type: ["string", "null"] },
+                expected_version: { type: "string" },
+                must_not_exist: { type: "boolean" },
+                version_id: { type: "string" },
+                source_file_name: { type: "string" },
+                entry_type: { type: "string", enum: ["file"] },
+                confirmed_empty: { type: "boolean" },
+                confirmed_all: { type: "boolean" }
+              },
+              required: ["key"],
+              additionalProperties: true
+            }
+          },
+          dry_run: { type: "boolean" },
+          idempotency_key: { type: "string" },
+          plan_id: { type: "string" },
+          confirm_digest: { type: "string" }
+        },
+        required: ["targets"],
+        additionalProperties: false
+      }
+    },
+    {
+      name: OPS_TOOL_WIKI_ACCESS,
+      description:
+        "配置助手 Wiki 对象访问授权批量变更（preview → commit）：包装 " +
+        "/api/wiki/access/batch/preview|commit。与正文写工具严格分授；受 Grant 的 " +
+        "allowed_target_roles 上限与每篇 expected_version 乐观并发约束；扩权为所有角色可见" +
+        "须显式 confirmed_all。",
+      inputSchema: {
+        type: "object",
+        properties: {
+          items: {
+            type: "array",
+            minItems: 1,
+            items: {
+              type: "object",
+              properties: {
+                key: { type: "string" },
+                expected_version: { type: "string" }
+              },
+              required: ["key", "expected_version"],
+              additionalProperties: false
+            }
+          },
+          action: {
+            type: "object",
+            properties: {
+              mode: { type: "string", enum: ["add", "replace"] },
+              role_ids: { type: "array", items: { type: "string" } },
+              allowed_roles: { type: "array", items: { type: "string" } }
+            },
+            required: ["mode"],
+            additionalProperties: false
+          },
+          confirmed_empty: { type: "boolean" },
+          confirmed_all: { type: "boolean" },
+          operation_id: { type: "string" },
+          dry_run: { type: "boolean" },
+          idempotency_key: { type: "string" },
+          plan_id: { type: "string" },
+          confirm_digest: { type: "string" }
+        },
+        required: ["items", "action"],
+        additionalProperties: false
+      }
+    },
+    {
+      name: OPS_TOOL_SCHEMA_MANIFEST_APPLY,
+      description:
+        "Schema Manifest 单表追加（preview → commit，create-only）。入参全 snake_case：" +
+        "{ connection_id, schema_name, table, yaml, dry_run?, plan_id?, confirm_digest?, idempotency_key? }。" +
+        "省略 dry_run 默认预演（true），零磁盘写入；提交需 plan_id / confirm_digest / idempotency_key。" +
+        "单次仅一张表，不提供 tables[] 批量入参。",
+      inputSchema: {
+        type: "object",
+        properties: {
+          connection_id: { type: "string" },
+          schema_name: { type: "string" },
+          table: { type: "string" },
+          yaml: { type: "string" },
+          dry_run: { type: "boolean" },
+          plan_id: { type: "string" },
+          confirm_digest: { type: "string" },
+          idempotency_key: { type: "string" }
+        },
+        required: ["connection_id", "schema_name", "table", "yaml"],
+        additionalProperties: false
+      }
+    },
+    {
+      name: OPS_TOOL_SOURCE_SEMANTIC_GET,
+      description:
+        "单表语义只读查询（无副作用、零客户库连接）。入参全 snake_case：" +
+        "{ connection_id, view?: list|detail|history|diff, schema_name?, table_name?, " +
+        "version_id?, compare_version_id?, candidate_yaml?, limit?, cursor? }。" +
+        "history / diff 仅覆盖 per-table overlay 版本（5 版保留期）；" +
+        "单次返回 ≤ 256 KiB，candidate_yaml ≤ 64 KiB。",
+      inputSchema: {
+        type: "object",
+        properties: {
+          connection_id: { type: "string" },
+          view: { type: "string", enum: ["list", "detail", "history", "diff"] },
+          schema_name: { type: "string" },
+          table_name: { type: "string" },
+          version_id: { type: "string" },
+          compare_version_id: { type: "string" },
+          candidate_yaml: { type: "string" },
+          limit: { type: "integer", minimum: 1, maximum: 200 },
+          cursor: { type: "string" }
+        },
+        required: ["connection_id"],
+        additionalProperties: false
+      }
+    },
+    ...roleDescriptors(),
+    {
+      name: agentApplyName, description: getOpsToolSpec(agentApplyName)!.description,
+      inputSchema: {
+        type: "object", additionalProperties: false,
+        required: ["action", "target_id"],
+        properties: {
+          action: { type: "string", enum: ["toggle", "bind", "constraints"] }, target_id: { type: "string", minLength: 1 },
+          role_ids: { type: "array", items: { type: "string" }, minItems: 1 },
+          constraint: { type: "object", required: ["connection_id", "source", "column", "values"], additionalProperties: false,
+            properties: { connection_id: { type: "string" }, source: { type: "string" }, column: { type: "string" },
+              values: { type: "array", items: { type: "string" }, minItems: 1 } } },
+          enabled: { type: "boolean" }, dry_run: { type: "boolean", default: true },
+          plan_id: { type: "string" }, confirm_digest: { type: "string" }, idempotency_key: { type: "string" }
+        }
+      }
+    },
+    {
+      name: tokenApplyName, description: getOpsToolSpec(tokenApplyName)!.description,
+      inputSchema: {
+        type: "object", additionalProperties: false, required: ["action", "target_id"],
+        properties: {
+          action: { type: "string", enum: ["issue", "renew", "revoke"] }, target_id: { type: "string" },
+          token_id: { type: "string" }, expires_at: { type: "string" }, label: { type: "string" },
+          recipient_uid: { type: "string" }, channel_id: { type: "string" }, dry_run: { type: "boolean", default: true },
+          plan_id: { type: "string" }, confirm_digest: { type: "string" }, idempotency_key: { type: "string" }
+        }
+      }
+    },
+    ...CONTROL_PLANE_TOOLS.filter(tool => tool.delegatedRead).map(({ name, description }) => ({
+      name, description,
+      inputSchema: {
+        type: "object", additionalProperties: false,
+        properties: {
+          view: { type: "string", enum: name === "gov_role_read" ? ["list", "detail", "impact"] : ["list", "detail"] },
+          target_id: { type: "string", minLength: 1 }
+        }
+      }
+    })),
     ...probeDescriptors()
   ];
 }
@@ -326,6 +542,8 @@ export type OpsAuthorityActorContextResult =
 export interface OpsToolAuthority {
   /** 快照内复核 token 身份（含吊销）；吊销／未知／快照不可解析 → `null`。 */
   authenticateToken(tokenHash: string): Promise<string | null>;
+  /** Read a verified in-process snapshot. Never serialize this or fall back to disk. */
+  governanceSnapshot?(actor: string): Promise<import("../proxy/identity.js").AccessConfig | null>;
   /** 快照内解析调用者当前已提交的角色 grant；绝不读取运行时 YAML。 */
   resolveActor(userId: string): Promise<OpsAuthorityActorContextResult>;
   /**
@@ -354,7 +572,13 @@ export interface OpsWriteConfirmationInput {
   /** 本次提交的工具（逐对象完整匹配的判定对象）。 */
   tool: OpsToolSpec;
   /** 本组本次 attempt 认领成员的授权判定目标。 */
-  targets: ReadonlyArray<{ id: string; connectionId: string }>;
+  targets: ReadonlyArray<{
+    id: string;
+    connectionId: string;
+    wikiKey?: string;
+    wikiInitialReaders?: string;
+    targetRoles?: readonly string[];
+  }>;
 }
 
 /** `createSnapshotOpsAuthority` 的输入：一份已通过冷读证明验证的快照原文。 */
@@ -422,6 +646,9 @@ export function createSnapshotOpsAuthority(snapshot: OpsAuthoritySnapshotSource)
   };
 
   return {
+    async governanceSnapshot() {
+      return (await load())?.config ?? null;
+    },
     async authenticateToken(tokenHash) {
       const resolved = await load();
       if (!resolved) return null;
@@ -488,6 +715,9 @@ export function createRefreshingOpsAuthority(reader: {
     return createSnapshotOpsAuthority(source);
   };
   return {
+    async governanceSnapshot(actor) {
+      return (await readCurrent())?.governanceSnapshot?.(actor) ?? null;
+    },
     async authenticateToken(tokenHash) {
       const authority = await readCurrent();
       if (!authority) return null;
@@ -529,6 +759,15 @@ export function createOpsAuthorityGroupRecheck(
           retryable: fresh.code === OPS_AUTHORITY_UNAVAILABLE
         };
       }
+      // REQ-0264 SC-06 — `gov_schema_manifest_apply` 锁内工具级撤权与连接级失配分码：
+      // 无该工具授权 → ops_not_granted:<tool>；已授工具但目标连接不在 scope →
+      // ops_grant_unmatched。其余既有工具保持既有 ops_grant_unmatched 兼容合同。
+      if (
+        tool.name === OPS_TOOL_SCHEMA_MANIFEST_APPLY &&
+        !opsToolsFromGrants(fresh.context.grants).has(tool.name)
+      ) {
+        return { ok: false, code: `ops_not_granted:${tool.name}`, retryable: false };
+      }
       const decision = authorizeOpsTargets(fresh.context.grants, tool, input.targets);
       if (!decision.ok) {
         return { ok: false, code: "ops_grant_unmatched", retryable: false };
@@ -544,6 +783,10 @@ export function createOpsAuthorityGroupRecheck(
 // ─── 调用入口 ─────────────────────────────────────────────────────────────────
 
 export interface OpsToolInvocation {
+  /** Internal, control process only. Never constructed from RPC arguments. */
+  credentialWal?: import("../runtime/wal-credential-port.js").CredentialWalPort;
+  /** Trusted transport metadata. Never accepted from tool arguments or persisted. */
+  tokenHash?: string;
   toolName: string;
   args: Record<string, unknown>;
   userId: string;
@@ -569,16 +812,88 @@ export interface OpsToolInvocation {
  * P1-27：概念工具读写分支均不得向外抛（含 actor／DB／owner／模块加载）。
  */
 export async function invokeOpsTool(invocation: OpsToolInvocation): Promise<OpsEnvelope> {
+  let envelope: OpsEnvelope;
   try {
-    return await invokeOpsToolInner(invocation);
+    envelope = await invokeOpsToolInner(invocation);
   } catch (err) {
     const code = (err as { code?: string }).code;
-    return opsDeny(
+    const errorData = (err as { data?: unknown }).data;
+    envelope = opsDeny(
       typeof code === "string" ? code : "ops_tool_failed",
-      undefined,
+      errorData,
       err instanceof Error ? err.message : String(err)
     );
   }
+  // REQ-0264 F-02 / SC-06 — `gov_schema_manifest_apply` 的写前拒绝信封统一透出
+  // 双阶段字段（persisted:false, runtimeAck:false）；计划级拒绝补重新预演指引。
+  if (
+    invocation.toolName === OPS_TOOL_SCHEMA_MANIFEST_APPLY &&
+    !envelope.ok &&
+    !isAuthorizationDenialCode(envelope.error.code)
+  ) {
+    return normalizeSchemaManifestDenial(envelope.error);
+  }
+  return envelope;
+}
+
+/** 授权类拒绝保持既有信封形状（`detail` 缺省），不附加双阶段字段。 */
+function isAuthorizationDenialCode(code: string): boolean {
+  return (
+    code.startsWith("ops_not_granted:") ||
+    code === "ops_grant_unmatched" ||
+    code === "ops_agent_disabled" ||
+    code === "tool_not_control_plane"
+  );
+}
+
+const SCHEMA_APPEND_REPREVIEW_CODES = new Set<string>([
+  "ops_plan_not_found",
+  "ops_plan_expired",
+  "ops_plan_digest_mismatch",
+  "ops_plan_actor_mismatch",
+  "ops_plan_tool_mismatch",
+  "ops_confirm_digest_mismatch",
+  "ops_plan_blocked",
+  "ops_plan_target_set_mismatch",
+  "ops_plan_param_target_mismatch"
+]);
+
+const SCHEMA_APPEND_POST_WRITE_STATE_CODES = new Set<string>([
+  "ops_operation_recovery_required",
+  "ops_operation_pending_activation"
+]);
+
+function normalizeSchemaManifestDenial(error: {
+  code: string;
+  message?: string;
+  detail?: unknown;
+}): OpsEnvelope {
+  const existing = isRecord(error.detail) ? error.detail : {};
+  const isPostWriteState = SCHEMA_APPEND_POST_WRITE_STATE_CODES.has(error.code);
+  const isInFlight = error.code === "ops_operation_in_flight";
+  const detail: Record<string, unknown> = {
+    ...(error.detail !== undefined && !isRecord(error.detail)
+      ? { original_detail: error.detail }
+      : {}),
+    ...existing
+  };
+  if (typeof existing.persisted !== "boolean") {
+    if (isPostWriteState) detail.persisted = true;
+    else if (!isInFlight) detail.persisted = false;
+  }
+  if (typeof existing.runtimeAck !== "boolean") {
+    detail.runtimeAck = false;
+  }
+  if (SCHEMA_APPEND_REPREVIEW_CODES.has(error.code)) {
+    detail.next_action = "re_preview";
+    if (detail.nextSteps === undefined) {
+      detail.nextSteps = schemaAppendNextSteps(error.code, existing);
+    }
+    if (detail.next_steps === undefined) {
+      detail.next_steps = detail.nextSteps;
+    }
+  }
+  return opsDeny(error.code, detail, error.message);
 }
 
 async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnvelope> {
@@ -612,19 +927,82 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     return invokeProbeTool({ spec, grants, args: invocation.args, projectRoot: invocation.projectRoot });
   }
 
-  // 工具级授权：工具必须在某条 grant 的 `tools` 内。
-  if (!opsToolsFromGrants(grants).has(invocation.toolName)) {
+  // 工具级授权：工具必须在某条 grant 的 `tools` 内；写工具不得仅由
+  // `instance_scope: "read_only"` 的只读 grant 授予（REQ-0264 SC-02）。
+  const toolGrants = grants.filter((grant) => grant.tools.includes(invocation.toolName));
+  if (
+    toolGrants.length === 0 ||
+    (spec.write && !toolGrants.some((grant) => grant.instance_scope !== "read_only"))
+  ) {
     return opsDeny(`ops_not_granted:${invocation.toolName}`);
   }
 
+  // REQ-0178 CAC-08. The legacy runtime can still resolve the previous
+  // grants while an access commit is unproved. Fence every registered write
+  // (including concepts) without consulting YAML on snapshot-backed runtimes.
+  if (spec.write && !invocation.authority && !invocation.dataPlane) {
+    const { readAccessRecoveryState } = await import("../access-recovery.js");
+    if ((await readAccessRecoveryState(invocation.projectRoot)).required) {
+      return opsDeny("ACCESS_RECOVERY_REQUIRED", { retryable: true }, "访问配置尚待恢复。请在所有者核实恢复结果后，以原操作号重试。");
+    }
+  }
   const args = invocation.args;
   const rootBlocked = rejectConceptRootOverrides(args);
   if (rootBlocked && invocation.toolName.startsWith("lucy_ops_concept_")) {
     return rootBlocked;
   }
 
-  // D15：只读概念工具不走 preview/commit，也不要求适配器写路径。
+  if (invocation.toolName === semanticPublishDescriptor.name) {
+    const { invokeSemanticPublish } = await import("./ops-semantic-publish.js");
+    return invokeSemanticPublish(invocation, grants, normalizeOpsIdempotencyKey(args.idempotency_key));
+  }
+  if (roleToolNames.includes(invocation.toolName)) {
+    return invokeDelegatedRole(invocation, normalizeOpsIdempotencyKey(args.idempotency_key));
+  }
+  if (invocation.toolName === tokenApplyName) {
+    return invokeTokenChange(invocation, normalizeOpsIdempotencyKey(args.idempotency_key));
+  }
+  if (invocation.toolName === agentApplyName) {
+    return invokeAgentChange(invocation, normalizeOpsIdempotencyKey(args.idempotency_key));
+  }
+  if (spec.delegatedRead) {
+    const { readDelegatedGovernance } = await import("./delegated-governance.js");
+    return readDelegatedGovernance(invocation);
+  }
+
+  // D15 / REQ-0264：只读工具不走 preview/commit，也不要求适配器写路径。
   if (!spec.write) {
+    if (spec.connectionScoped) {
+      // REQ-0264 — 单表语义只读：携带真实 connection_id 经 authorizeOpsTargets
+      // 鉴权（未授权先于存在性判定，且不走 concept:governance 分支）。
+      const connectionId = extractSemanticReadConnectionId(args);
+      if (!connectionId) {
+        return opsDeny(
+          "ops_grant_unmatched",
+          { target_id: "connection:", reasons: ["connection_scope_absent"] },
+          "目标未被授权"
+        );
+      }
+      const readAuth = authorizeOpsTargets(grants, spec, [
+        { id: `connection:${connectionId}`, connectionId }
+      ]);
+      if (!readAuth.ok) {
+        const first = readAuth.denied[0];
+        return opsDeny(
+          "ops_grant_unmatched",
+          { target_id: first?.targetId, reasons: first?.reasons },
+          "目标未被授权"
+        );
+      }
+      if (invocation.toolName === OPS_TOOL_SOURCE_SEMANTIC_GET) {
+        return invokeSemanticReadTool({ projectRoot: invocation.projectRoot, args });
+      }
+      return opsDeny(
+        OPS_TOOL_CODES.notControlPlane,
+        undefined,
+        `未登记的控制面只读工具：${invocation.toolName}`
+      );
+    }
     const readAuth = authorizeOpsTargets(grants, spec, [{ id: "concept:governance", connectionId: "" }]);
     if (!readAuth.ok) {
       const first = readAuth.denied[0];
@@ -642,7 +1020,10 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     return opsDeny(OPS_TOOL_CODES.notControlPlane, undefined, `未登记的控制面工具：${invocation.toolName}`);
   }
 
-  const dryRun = args.dry_run === true;
+  // REQ-0264 — 按工具声明解析 dry_run 默认值：`defaultDryRun: true`（gov_schema_manifest_apply）
+  // 省略即预演；既有 lucy_ops_* 写工具保持 `dry_run === true` 才预演。
+  const dryRun =
+    spec.defaultDryRun === true ? args.dry_run !== false : args.dry_run === true;
 
   // 目标解析
   let targets: unknown[];
@@ -650,9 +1031,16 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     targets = adapter.parseTargets(invocation.args);
   } catch (err) {
     const code = (err as { code?: string }).code;
+    const errorData = (err as { data?: unknown }).data;
+    const fallbackCode = typeof code === "string" ? code : "ops_target_unresolvable";
+    const detail =
+      errorData ??
+      (invocation.toolName === OPS_TOOL_SCHEMA_MANIFEST_APPLY
+        ? { nextSteps: schemaAppendNextSteps(fallbackCode) }
+        : undefined);
     return opsDeny(
-      typeof code === "string" ? code : "ops_target_unresolvable",
-      undefined,
+      fallbackCode,
+      detail,
       err instanceof Error ? err.message : String(err)
     );
   }
@@ -680,10 +1068,15 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
   const authTargets =
     !dryRun && invocation.toolName === OPS_TOOL_CONCEPT_SCAN
       ? requestTargetIds.map((id) => ({ id, connectionId: "" }))
-      : targets.map((target) => ({
-          id: adapter.targetId(target),
-          connectionId: adapter.connectionId(target)
-        }));
+      : targets.map((target) => {
+          const targetAuth = adapter.targetAuth?.(target);
+          return {
+            id: adapter.targetId(target),
+            connectionId: adapter.connectionId(target),
+            ...(targetAuth?.wikiKey === undefined ? {} : { wikiKey: targetAuth.wikiKey }),
+            ...(targetAuth?.targetRoles === undefined ? {} : { targetRoles: targetAuth.targetRoles })
+          };
+        });
 
   const authorization = authorizeOpsTargets(grants, spec, authTargets);
   if (!authorization.ok) {
@@ -717,15 +1110,77 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     }
   }
 
+  // REQ-0175 SC-15 — 同幂等键异参拒绝：在认领/执行之前，将本次提交请求与既有
+  // 已持久化计划（或新计划）的请求参数逐项比对；不一致即拒绝，绝不重放或写入。
+  if (
+    !dryRun &&
+    (WIKI_OPS_WRITE_TOOL_NAMES.includes(invocation.toolName) ||
+      invocation.toolName === OPS_TOOL_SCHEMA_MANIFEST_APPLY)
+  ) {
+    try {
+      const checkDb = await getOpsDatabase();
+      const checkOpRec = loadOperationRow(checkDb, operationKey(idempotencyKey, invocation.toolName));
+      // F-03: if another actor owns this idempotency key, let runOpsCommit return
+      // ops_idempotency_actor_mismatch instead of leaking parameter mismatch via ops_idempotency_conflict.
+      if (checkOpRec && checkOpRec.actor !== actor) {
+        // fall through to runOpsCommit
+      } else {
+      const planId = (args.plan_id as string).trim();
+      const storedPlan =
+        checkOpRec?.plan ??
+        (loadPlanRow(checkDb, planId)?.plan as Record<string, unknown> | undefined);
+      const perTarget = Array.isArray(storedPlan?.perTarget)
+        ? (storedPlan.perTarget as Array<{ payload?: unknown }>)
+        : [];
+      if (perTarget.length > 0) {
+        if (invocation.toolName === OPS_TOOL_SCHEMA_MANIFEST_APPLY) {
+          if (
+            !schemaAppendCommitRequestMatchesPlan(
+              args,
+              perTarget.map((target) => target?.payload ?? {})
+            )
+          ) {
+            return opsDeny(
+              "ops_idempotency_conflict",
+              { reason: "request_mismatch" },
+              "同一幂等键携带了不同的提交参数。"
+            );
+          }
+        } else {
+          const payloads = perTarget.map((target) =>
+            target && typeof target.payload === "object" && target.payload !== null
+              ? (target.payload as Record<string, unknown>)
+              : {}
+          );
+          if (!wikiCommitRequestMatchesPlan(invocation.toolName, args, payloads)) {
+            return opsDeny(
+              "ops_idempotency_conflict",
+              { reason: "request_mismatch" },
+              "同一幂等键携带了不同的提交参数。"
+            );
+          }
+        }
+      }
+      }
+    } catch {
+      // Plan lookup failure falls through to runOpsCommit's own fail-closed checks.
+    }
+  }
+
   if (dryRun) {
-    return await runOpsPreview({
+    const preview = await runOpsPreview({
       adapter,
+      grants,
       projectRoot: invocation.projectRoot,
       actor,
       delegatedFrom,
       request: args,
       ...(invocation.dataPlane === undefined ? {} : { dataPlane: invocation.dataPlane })
     });
+    if (invocation.toolName === OPS_TOOL_SCHEMA_MANIFEST_APPLY) {
+      return shapeSchemaManifestPreview(preview);
+    }
+    return preview;
   }
   if (invocation.toolName.startsWith("lucy_ops_concept_")) {
     // P1-27 D10：claim 前预加载；失败 → 信封、不 claim
@@ -762,6 +1217,14 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     // catalog/semantic 依赖经唯一 WAL 写者激活）；未提供 → 旧路径。
     ...(invocation.dataPlane === undefined ? {} : { dataPlane: invocation.dataPlane })
   });
+  // REQ-0264 — Schema Manifest 单表追加：写前拒绝返回具体拒绝码（零效果），
+  // 写后失败如实透出 persisted/runtimeAck/failed_stage 与恢复指引。
+  if (committed.ok && invocation.toolName === OPS_TOOL_SCHEMA_MANIFEST_APPLY) {
+    return finalizeSchemaManifestCommit(
+      committed.data as Record<string, unknown>,
+      idempotencyKey
+    );
+  }
   // REQ-0171 §3／T08／G-171-WRITE：Wave-A 纯 MCP 配置写回执分列
   // persisted／runtimeAck，并用申请者幂等键作为可核对的 operationId，
   // 以便「写者已提交、转发回包丢失」重放与控制面接收／落盘／激活同操作核对。
@@ -773,13 +1236,207 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
       annotateWaveAWriteReceipt(committed.data as Record<string, unknown>, idempotencyKey)
     );
   }
+  // REQ-0175 — Wiki 控制面写工具：成功回执标注 persisted/runtimeAck/operationId；
+  // 冲突/校验失败从已持久化的目标结果中提取稳定原因码与 HTTP 状态（409/428 等），
+  // 不把「失败」包装成完整成功。
+  if (committed.ok && WIKI_OPS_WRITE_TOOL_NAMES.includes(invocation.toolName)) {
+    return finalizeWikiOpsCommit(committed.data as Record<string, unknown>, invocation.toolName, idempotencyKey);
+  }
   return committed;
 }
 
+/** Read a stable wiki failure code/status from the persisted target outcome. */
+function extractWikiFailure(
+  rows: readonly OpsTargetRecord[]
+): { code: string; status: number; detail?: unknown } | null {
+  for (const row of rows) {
+    const result = row.result as
+      | { code?: unknown; detail?: { original_failure?: { detail?: unknown } | unknown; code?: unknown; status?: unknown } }
+      | null
+      | undefined;
+    if (!result || typeof result !== "object") continue;
+    const original = result.detail?.original_failure;
+    const payload =
+      original && typeof original === "object" && "detail" in (original as Record<string, unknown>)
+        ? (original as { detail?: unknown }).detail
+        : original ?? result.detail;
+    const record = payload && typeof payload === "object" ? (payload as Record<string, unknown>) : undefined;
+    const code =
+      typeof record?.code === "string" && record.code
+        ? record.code
+        : typeof result.code === "string" && result.code && result.code !== "ops_group_rolled_back"
+          ? result.code
+          : undefined;
+    if (!code) continue;
+    const status =
+      typeof record?.status === "number"
+        ? record.status
+        : code === "wiki_write_conflict" || code === "wiki_batch_preview_stale" || code === "wiki_upload_preview_stale"
+          ? 409
+          : code === "wiki_expected_version_required" || code === "wiki_expected_null_required"
+            ? 428
+            : code === "ops_grant_unmatched" || code === "ops_not_granted"
+              ? 403
+              : 400;
+    return {
+      code,
+      status,
+      ...(record && Object.keys(record).length > 0 ? { detail: record } : {})
+    };
+  }
+  return null;
+}
+
+async function finalizeWikiOpsCommit(
+  summary: Record<string, unknown>,
+  toolName: string,
+  idempotencyKey: string
+): Promise<OpsEnvelope> {
+  const state = summary.operation_state;
+  if (state === "failed") {
+    try {
+      const database = await getOpsDatabase();
+      const rows = loadOperationMembers(database, operationKey(idempotencyKey, toolName));
+      const failure = extractWikiFailure(rows);
+      if (failure) {
+        return opsDeny(failure.code, {
+          http_status: failure.status,
+          operation_state: state,
+          per_target: summary.per_target,
+          ...(failure.detail ? { detail: failure.detail } : {})
+        });
+      }
+    } catch {
+      // fall through to the generic failure body below
+    }
+    return opsDeny("ops_wiki_apply_failed", {
+      operation_state: state,
+      per_target: summary.per_target
+    });
+  }
+  return opsOk(annotateWaveAWriteReceipt(summary, idempotencyKey));
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+/** REQ-0264 — 将适配器 after 字段摊平到 preview 顶层（同时保留 per_target）。 */
+function shapeSchemaManifestPreview(envelope: OpsEnvelope): OpsEnvelope {
+  if (!envelope.ok) return envelope;
+  const data = envelope.data;
+  const perTarget = Array.isArray(data.per_target) ? data.per_target : [];
+  const first = isRecord(perTarget[0]) ? perTarget[0] : {};
+  const after = isRecord(first.after) ? first.after : {};
+  const before = isRecord(first.before) ? first.before : {};
+  return opsOk({
+    ...data,
+    schema_name: after.schema_name,
+    rel_path: after.rel_path,
+    table: after.table,
+    diff: after.diff,
+    proposed_yaml: after.proposed_yaml,
+    warnings: after.warnings ?? [],
+    before_image: {
+      digest: before.before_image_digest,
+      path: before.manifest_path
+    },
+    before_image_digest: before.before_image_digest
+  });
+}
+
+/** REQ-0264 — 写前拒绝返回具体拒绝码；写后失败如实透出双阶段字段与失败阶段。 */
+function finalizeSchemaManifestCommit(
+  data: Record<string, unknown>,
+  idempotencyKey: string
+): OpsEnvelope {
+  const state = data.operation_state;
+  const perTarget = Array.isArray(data.per_target) ? data.per_target : [];
+  if (state === "failed") {
+    const failed = perTarget.find(
+      (item) => isRecord(item) && item.kind === "failed"
+    ) as Record<string, unknown> | undefined;
+    const detail = failed && isRecord(failed.detail) ? failed.detail : {};
+    const original = isRecord(detail.original_failure) ? detail.original_failure : detail;
+    const conflictingSchemas = Array.isArray(original.conflicting_schemas)
+      ? original.conflicting_schemas
+      : undefined;
+    const candidateCodes = [
+      original.code,
+      failed?.failure_code,
+      failed?.code
+    ];
+    const code =
+      candidateCodes.find(
+        (value): value is string =>
+          typeof value === "string" &&
+          value.length > 0 &&
+          value !== "ops_group_rolled_back"
+      ) ?? OPS_SCHEMA_MANIFEST_APPLY_CODES.postWriteFailed;
+    const rawNextSteps = original.nextSteps ?? original.next_steps;
+    const nextSteps = Array.isArray(rawNextSteps)
+      ? rawNextSteps.filter((item): item is string => typeof item === "string")
+      : schemaAppendNextSteps(code);
+    const message =
+      typeof original.message === "string"
+        ? original.message
+        : typeof detail.message === "string"
+          ? detail.message
+          : undefined;
+    return opsDeny(
+      code,
+      {
+        operation_state: "failed",
+        operationId: idempotencyKey,
+        persisted: false,
+        runtimeAck: false,
+        nextSteps,
+        next_steps: nextSteps,
+        next_action: "re_preview",
+        ...(conflictingSchemas ? { conflicting_schemas: conflictingSchemas } : {}),
+        per_target: data.per_target,
+        succeeded: data.succeeded,
+        failed: data.failed,
+        pending: data.pending
+      },
+      message
+    );
+  }
+
+  const annotated = annotateWaveAWriteReceipt(data, idempotencyKey);
+  const first = perTarget.find(isRecord) as Record<string, unknown> | undefined;
+  const detail = first && isRecord(first.detail) ? first.detail : {};
+  const receipt: Record<string, unknown> = { ...annotated };
+  for (const key of [
+    "schema_name",
+    "rel_path",
+    "table",
+    "writtenFiles",
+    "changedFiles",
+    "validation",
+    "warnings",
+    "nextSteps",
+    "before_image_digest"
+  ]) {
+    if (detail[key] !== undefined) receipt[key] = detail[key];
+  }
+  if (state !== "succeeded") {
+    if (detail.failed_stage !== undefined) receipt.failed_stage = detail.failed_stage;
+    if (typeof detail.message === "string") receipt.message = detail.message;
+    if (typeof detail.code === "string") receipt.failure_code = detail.code;
+    receipt.next_action = "recovery_verify_or_re_preview";
+  }
+  return opsOk(receipt);
+}
+
 /**
- * Wave-A 写回执的双阶段字段（REQ-0171 §3）。
- * `succeeded` ⇒ 本进程已落盘且生效确认完成；`pending_activation`／
- * `recovery_required`／`failed`（已认领）⇒ 已落盘但运行面未完全确认；
+ * Wave-A 写回执的双阶段字段（REQ-0171 §3 / REQ-0264 修正）。
+ *
+ * `succeeded` ⇒ 本进程已落盘且生效确认完成（`persisted:true, runtimeAck:true`）；
+ * `pending_activation`／`recovery_required` ⇒ 已落盘但运行面未完全确认
+ * （`persisted:true, runtimeAck:false`）；
+ * `failed` ⇒ **仅当**目标效果阶段已 written 且未回滚时 `persisted:true`；
+ * 写前拒绝或回滚成功必须 `persisted:false, runtimeAck:false`；
  * `pending`／未知态 ⇒ 显式 `persisted:false, runtimeAck:false`（不留给消费方猜）。
  *
  * 诚实边界：本进程 `runtimeAck:true` ≠ Docker／跨进程 Proxy 激活代次证明。
@@ -793,12 +1450,24 @@ export function annotateWaveAWriteReceipt(
   if (state === "succeeded") {
     return { ...base, persisted: true, runtimeAck: true };
   }
-  if (
-    state === "pending_activation" ||
-    state === "recovery_required" ||
-    state === "failed"
-  ) {
+  if (state === "pending_activation" || state === "recovery_required") {
     return { ...base, persisted: true, runtimeAck: false };
+  }
+  if (state === "failed") {
+    const perTarget = Array.isArray(data.per_target) ? data.per_target : [];
+    const persisted = perTarget.some((item) => {
+      if (!isRecord(item)) return false;
+      if (item.persisted === true) return true;
+      if (item.persisted === false) return false;
+      // 向后兼容无 persisted 字段的旧回执：仅 effectPhase 已 written/activated
+      // 且未给出「回滚完整完成」证据时认定 persisted。
+      if (item.effect_phase !== "written" && item.effect_phase !== "activated") return false;
+      const detail = isRecord(item.detail) ? item.detail : undefined;
+      const rollback = detail && isRecord(detail.rollback) ? detail.rollback : undefined;
+      if (rollback && rollback.complete === true) return false;
+      return true;
+    });
+    return { ...base, persisted, runtimeAck: false };
   }
   return { ...base, persisted: false, runtimeAck: false };
 }

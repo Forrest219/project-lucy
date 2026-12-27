@@ -1,0 +1,18 @@
+{
+  "mode": "timeout",
+  "projectRoot": "/data/lucy",
+  "generatedAt": "2026-12-21T15:33:06.013Z",
+  "records": [
+    {
+      "scenario": "timeout_statement_timeout",
+      "connectionId": "req0293-timeout-t",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "result": {
+        "state": "unknown",
+        "reason": "probe_error"
+      },
+      "expect": "unknown(timeout) while pg_class is ACCESS EXCLUSIVE locked"
+    }
+  ]
+}

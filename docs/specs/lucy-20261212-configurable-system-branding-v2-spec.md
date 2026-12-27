@@ -4,6 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 功能 Spec / v1.0 |
 | 稳定 ID | REQ-0261 |
+| 架构对齐 | MCP §2.2 |
 | 日期 | 2026-12-16 |
 | 目标版本 | v0.43.0 |
 | 本次优化计划版本 | v0.43.0 |
@@ -20,7 +21,7 @@
 ## 闭口层级
 
 - 层级：功能合同
-- 本条承诺：管理员在 `/admin/branding` 配置或恢复产品名称、品牌标识与客户 Logo 后，全站侧栏、登录页、浏览器 `<title>` 与 Favicon、SMTP 通知邮件主题及正文、WebUI 接入与调试提示、外发 Agent 辅助提示词、客户端配置片段 `serverName` 及 `/help` 抬头均统一呈现生效品牌；未配置覆盖值时仅以 `Lucy` 作为单一默认常量占位（默认值不落盘），且修改品牌配置绝不改变任何 MCP 协议工具名、权限角色 ID 或查数主路径。
+- 本条承诺：管理员在 `/admin/branding` 配置或恢复产品名称、品牌标识与客户 Logo 后，全站侧栏、登录页、浏览器 `<title>` 与 Favicon、SMTP 通知邮件主题及正文、WebUI 接入与调试提示、外发 Agent 辅助提示词、客户端配置片段 `serverName` 及 `/help` 抬头均统一呈现生效品牌；未配置覆盖值时产品名使用 `Lucy`，客户端标识使用 `semantic`（默认值不落盘），且修改品牌配置绝不改变任何 MCP 协议工具名、权限角色 ID 或查数主路径。
 - 本条出口：SC-01–SC-10，覆盖 v1 配置零迁移兼容、默认值不落盘、6 处漏网展示面联动生效与清空回退、输入校验失败关闭、写屏障缓存一致性与配置审计、协议面正交不变性。
 - 不在本条出口：MCP 工具名／Resource URI 去代号迁移（归 `v0.45.0` `REQ-0252`）、Eval YAML／HTTP 头／内置 Role ID 去代号（归 `v0.45.0` `REQ-0262`）、多租户分站点不同品牌、主题色换肤以及整候选跨模块发布取证。
 - 上线关系：本条收口不表示可上线。
@@ -34,7 +35,7 @@
 
 ### 1.1 硬边界：展示层可配 vs 功能协议层正交隔离
 
-- **展示层单一事实源**：所有面向人类用户与客户端配置片段的品牌名称统一从 `/api/branding`（服务端 `loadBrandingConfigCached`）派生。未配置时暂用 `DEFAULT_PRODUCT_NAME = "Lucy"`、`DEFAULT_BRAND_SLUG = "lucy"` 占位；未来正式商业产品名称确定时，只修改 `webui/server/branding.ts` 与前端 fallback 这一组默认常量，存量未覆盖实例无需任何数据迁移即自动切换为正式产品名。
+- **展示层单一事实源**：所有面向人类用户与客户端配置片段的品牌名称统一从 `/api/branding`（服务端 `loadBrandingConfigCached`）派生。未配置时暂用 `DEFAULT_PRODUCT_NAME = "Lucy"`、`DEFAULT_BRAND_SLUG = "semantic"` 占位；未来正式商业产品名称确定时，只修改对应的产品名默认常量和共享的 `webui/shared/brand-slug.ts` 客户端标识，存量未覆盖实例无需任何数据迁移即自动切换为正式产品名。
 - **协议层绝对隔离**：修改 `branding.yaml` 中的任何字段，**严禁**影响 MCP `tools/list` 工具名、MCP Resource URI、`access.yaml` 角色与连接 ID、HTTP 协议头名、审计事件枚举或纯 MCP 查询行为。
 
 ## 2. 数据模型与接口契约（向后兼容 v1）
@@ -48,7 +49,7 @@
 | `productName` | 可选字符串；`PUT /api/branding` 显式提交非空值时 trim 后 ≤ 32 Unicode 字符，禁控制字符 | 1. 若 `productName` 非空 → 取该值；<br>2. 否则若 `productTitle` 非空 → 先 `trim`；若整串为 `"WebUI"`／`"Console"`（大小写不敏感）或以空白＋`"WebUI"`／`"Console"` 结尾，剥离至多一次再 `trim`；若剥离后非空则**原样采用**（含超过 32 字符的存量 v1 合法标题，读取展示不静默截断，避免既有合法 v1 配置失效），若剥离后为空（如 `"WebUI"`、`" WebUI"`、`"console"`）→ 回退 `DEFAULT_PRODUCT_NAME`；<br>3. 否则 → 返回 `DEFAULT_PRODUCT_NAME`（`"Lucy"`） |
 | `productTitle` | 可选字符串；trim 后 ≤ 64 Unicode 字符，禁控制字符 | **唯一派生规则**：1. 若 `productTitle` 非空 → 取该值；<br>2. 否则若 `productName` 非空 → 固定返回 `${productName} WebUI`；<br>3. 否则 → 返回 `DEFAULT_PRODUCT_TITLE`（`"Lucy WebUI"`） |
 | `tagline` | 可选字符串；trim 后 ≤ 64 Unicode 字符，禁控制字符 | 非空取覆盖值，否则返回 `DEFAULT_TAGLINE`（`"可信 Agent 数据层"`） |
-| `brandSlug` | 可选字符串；非空时须匹配 `/^[a-z](?:[a-z0-9-]{0,30}[a-z0-9])$/`（长度 2–32，小写字母开头、字母或数字结尾，禁前导／尾随连字符） | 1. 若 `brandSlug` 非空 → 取该值；<br>2. 否则执行确定性派生：`effectiveProductName.toLowerCase()` → 将连续非 `[a-z0-9]` 替换为单 `-` → 去首尾 `-` → 去前导 `[0-9-]+` → 截断至 32 字符并再次去尾随 `-`；若结果通过上述同一正则校验则采用；<br>3. 否则（如纯中文、数字开头剥离后不足 2 字符或全符号）→ 回退 `DEFAULT_BRAND_SLUG`（`"lucy"`） |
+| `brandSlug` | 可选字符串；非空时须匹配 `/^[a-z](?:[a-z0-9-]{0,30}[a-z0-9])$/`（长度 2–32，小写字母开头、字母或数字结尾，禁前导／尾随连字符） | 1. 若 `brandSlug` 非空 → 取该值；<br>2. 否则仅从客户填写的产品名或去后缀标题派生，未填写时直接使用默认标识。派生步骤为 `customProductName.toLowerCase()` → 将连续非 `[a-z0-9]` 替换为单 `-` → 去首尾 `-` → 去前导 `[0-9-]+` → 截断至 32 字符并再次去尾随 `-`；若结果通过上述同一正则校验则采用；<br>3. 否则（如纯中文、数字开头剥离后不足 2 字符或全符号）→ 回退 `DEFAULT_BRAND_SLUG`（`"semantic"`） |
 | `logo` | 与 v1 完全一致：仅允许 PNG / JPEG / GIF，宽高在 32 至 160 像素区间，体积 ≤ 512 KB | **继续禁止 SVG**（防同源脚本／XSS 风险），超尺寸或非法魔数直接 400 `BRANDING_INVALID` 拒绝 |
 
 ### 2.1.1 品牌配置受控读取状态表（与 `REQ-0260` 统一）
@@ -57,7 +58,7 @@
 
 | 读取状态 | 触发条件 | WebUI / `/api/branding` | `/help` 页头与机器索引导语 | SMTP 通知邮件 | 缓存与恢复要求 |
 |---|---|---|---|---|---|
-| `missing` | `branding.yaml` 不存在（`ENOENT`） | 消费默认占位（`Lucy` / `Lucy WebUI` / `lucy`），不落盘 | 消费默认占位（`Lucy WebUI · 系统使用与运维手册`）；正文 H1 保持中性 | 消费默认占位（`Lucy`） | 与无覆盖部署一致 |
+| `missing` | `branding.yaml` 不存在（`ENOENT`） | 消费默认占位（`Lucy` / `Lucy WebUI` / `semantic`），不落盘 | 消费默认占位（`Lucy WebUI · 系统使用与运维手册`）；正文 H1 保持中性 | 消费默认占位（`Lucy`） | 与无覆盖部署一致 |
 | `valid_empty` | 文件存在且有效 YAML，覆盖字段均为空 | 同 `missing` | 同 `missing` | 同 `missing` | 同 `missing` |
 | `valid_override` | 有效 v1 或 v2 覆盖 | 消费生效覆盖与派生值 | 消费生效 `productTitle`（正文 H1 保持中性） | 消费生效 `productName` | 写屏障 + `mtime/size` 刷新 |
 | `corrupted` | YAML 语法损坏、非对象或字段类型非法 | 不沿用陈旧缓存，回退默认占位并记结构化诊断日志 | **不沿用陈旧缓存**，回退中性标题 `系统使用与运维手册`，保持 200 可达 | **不沿用陈旧缓存**，回退中性词 `"数据治理平台"`，不阻断发信 | 文件修复后下一次读取/刷新立即恢复 |
@@ -82,7 +83,7 @@
 4. **外发 Agent 辅助生成提示词（`webui/src/lib/authoringHowTo.ts`）**：
    - Schema Manifest 生成提示词与中文口径 Markdown 生成提示词改为接收 `productName` 参数（如 `"生成一份 ${productName} 可以上传的 Schema Manifest"`），复制内容即时跟随当前生效品牌。
 5. **WebUI 客户端 MCP 配置片段生成器（`webui/src/lib/setupAssistant.ts`）**：
-   - 生成 Claude Desktop／Cursor／Codex 等配置片段时，默认 Server 键名由 `brandSlug` 派生：有 `connectionId` 时为 `${brandSlug}-${connectionId}`，通用入口为 `${brandSlug}-data-agent`（未配置品牌覆盖时保持 `lucy-data-agent` 兼容预期）。
+   - 生成 Claude Desktop／Cursor／Codex 等配置片段时，默认 Server 键名由 `brandSlug` 派生：有 `connectionId` 时为 `${brandSlug}-${connectionId}`，通用入口为 `${brandSlug}-data-agent`（2026-12-24 起默认生成 `semantic-data-agent`，不改写已登记连接）。
    - **与接入包 CLI 边界分离**：本生成器仅负责 WebUI 页面展示与复制的新片段，**绝不因品牌变更静默改写用户本地宿主中既有的连接登记**；独立客户端接入包 CLI（`client-skills/lucy-connect`）的默认 `lucy-<profile>` 与显式 `--server-name` 合同由 `REQ-0260` SC-07 / `REQ-0254` SC-21 独立持有，两者互不混用。
 6. **帮助中心 `/help` 标题与导语**：
    - 遵循 §2.1.1 受控读取状态表：手册正文 H1 保持中性；页头与机器索引导语在 `missing`/`valid_empty`/`valid_override` 状态消费生效 `productTitle`，在 `corrupted`/`unreadable` 状态不沿用旧缓存并安全回退中性标题（200 可达）；代码块中的真实示例文件名、CLI 参数和协议字段保持原样，禁止对代码块做盲目全局字符串替换。
@@ -113,7 +114,8 @@ resolveEffectiveBranding(config):
     productTitle = DEFAULT_PRODUCT_TITLE # "Lucy WebUI"
 
   tagline = rawTagline != "" ? rawTagline : DEFAULT_TAGLINE
-  brandSlug = rawSlug != "" ? rawSlug : deriveAsciiSlugOrDefault(productName, DEFAULT_BRAND_SLUG)
+  customProductName = rawName or stripTrailingConsoleSuffixCaseInsensitive(rawTitle)
+  brandSlug = rawSlug or deriveAsciiSlugOrDefault(customProductName, DEFAULT_BRAND_SLUG)
   return { productName, productTitle, tagline, brandSlug, logo: config.logo }
 
 updateBrandingText(projectRoot, actor, payload):
@@ -160,7 +162,7 @@ This feature follows `webui/docs/00-product-terminology-standard.md` (including 
 
 New terms:
 - **产品简称（Product Short Name / `productName`）**：不含 `"WebUI"` 后缀的纯产品或客户平台名称（默认占位 `"Lucy"`），用于散文提示、通知邮件与帮助抬头；不以“白标名”“皮肤名”作 UI 主标签。
-- **客户端配置标识（Client Config Slug / `brandSlug`）**：仅由小写 ASCII 字母、数字与连字符组成的短标识（默认占位 `"lucy"`），仅用于生成 MCP 客户端配置片段的默认 `serverName`，不代表权限角色或实例主机名。
+- **客户端配置标识（Client Config Slug / `brandSlug`）**：仅由小写 ASCII 字母、数字与连字符组成的短标识（默认占位 `"semantic"`），仅用于生成 MCP 客户端配置片段的默认 `serverName`，不代表权限角色或实例主机名。
 
 所有英文标识（`Logo`、`PNG / JPEG / GIF`、`SVG / WebP`、`MCP`、`Endpoint`、`brandSlug` 值及配置代码块）均添加 `translate="no"` 与 `notranslate`。
 
@@ -224,7 +226,7 @@ New terms:
 
 | ID | 验收标准（可证伪断言） | 验证形态 |
 |---|---|---|
-| SC-01 | **默认值不落盘与单点可换名**：全新或清空覆盖后的 `branding.yaml` 存空字符串覆盖值，`GET /api/branding` 返回默认 `productName="Lucy"`、`brandSlug="lucy"`；单测注入模拟的新默认常量时，无覆盖值的实例无需迁移即在全部派生字段返回新默认名，已有覆盖值的实例保持客户自定义值不变。 | 服务端单测 |
+| SC-01 | **默认值不落盘与单点可换名**：全新或清空覆盖后的 `branding.yaml` 存空字符串覆盖值，`GET /api/branding` 返回默认 `productName="Lucy"`、`brandSlug="semantic"`；单测注入模拟的新默认常量时，无覆盖值的实例无需迁移即在全部派生字段返回新默认名，已有覆盖值的实例保持客户自定义值不变。 | 服务端单测 |
 | SC-02 | **v1 存量兼容与派生边界**：覆盖短 v1 标题（`productTitle: "星辰数据 WebUI"` → `productName="星辰数据"`）、超过 32 字符的存量合法 v1 标题（剥离后原样展示不截断不报错）、仅后缀标题（`" WebUI"` → 回退默认）、空白与大小写后缀；旧客户端增量 `PUT { productTitle, tagline }` 及 Logo 上传／删除后已存的 `productName`/`brandSlug` 覆盖值不丢失；仅填 `productName` 时 `productTitle` 唯一派生为 `${productName} WebUI`。 | 服务端单测 |
 | SC-03 | **SMTP 邮件全模板联动与故障隔离**：配置 `productName="星辰数据"` 后，触发 `smtp_test`、`audit_ledger_unavailable`、`audit_ledger_recovered` 三类邮件，真实本地 SMTP 捕获的发件显示名、Subject 与正文均展示 `"星辰数据"` 且不含 `"Lucy"`；人为损坏或设不可读 `branding.yaml` 时不沿用旧缓存，告警邮件以 `"数据治理平台"` 回退成功投递，修复文件刷新后立即恢复。 | SMTP 集成测试 |
 | SC-04 | **浏览器 `<title>` 与 Favicon 联动及恢复**：在真实前台浏览器更新产品名称并上传合法 PNG Logo 后，`document.title` 与 `<link rel="icon">` 即时更新（刷新后保持）；删除自定义 Logo 并清空文案保存后，标题与图标立即恢复默认，且上传 SVG／超限图片被 400 拒绝、不污染原生效状态。 | 前台浏览器 UAT（含页面／API 分列计时） |

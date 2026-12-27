@@ -1,0 +1,14 @@
+{
+  "productVersion": "0.45.0",
+  "releaseTag": "v0.45.0",
+  "commit": "PENDING",
+  "releasedAt": null,
+  "deliveryPackage": null,
+  "runs": [],
+  "gates": [],
+  "noDeliveryReason": "开线占位：预览开发中，尚未发布，无交付包。",
+  "notes": [
+    "独立版本开线占位：0.45.0 正在预览开发中，尚未发布。",
+    "未切 tag，未生成正式 release notes 或交付包；productionReady=false。"
+  ]
+}

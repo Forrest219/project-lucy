@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "phase": "prepare",
+  "profile": "v043",
+  "resultSlot": "IQC-v043",
+  "runId": "iqc-v043-20261218-f55b9b68-r2",
+  "caseSet": [
+    "IQC-R0",
+    "IQC-01",
+    "IQC-02",
+    "IQC-03",
+    "IQC-04",
+    "IQC-05",
+    "IQC-06",
+    "IQC-07",
+    "IQC-08",
+    "IQC-09",
+    "IQC-10",
+    "IQC-11",
+    "IQC-12"
+  ],
+  "caseSetDigest": "6037556545cea3241d4c0a2dc49a152fa3d4454bfa2336506e84caad298e91b3",
+  "source": {
+    "commitSha": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+    "tag": "v0.43.0",
+    "imageRef": "project-lucy:uat-candidate-arm64-0.43.0-20261218-f55b9b68",
+    "imageDigest": "sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42"
+  },
+  "candidate": {
+    "commitSha": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+    "tag": "v0.43.0",
+    "imageRef": "project-lucy:uat-candidate-arm64-0.43.0-20261218-f55b9b68",
+    "imageDigest": "sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42",
+    "lucyVersion": "0.43.0",
+    "ktxVersion": "0.16.0"
+  },
+  "base": {
+    "commitSha": "954e7d14b588faa990e0375dd75d1f38431320a5",
+    "imageRef": "project-lucy:uat-baseline-iqc-arm64-0.41.0-20261218-954e7d14",
+    "imageDigest": "sha256:e12be06b5c07b7c13b71a05c250e9136946c6842a2aa3feab68c7149a60c9988",
+    "role": "pre-capture baseline (5e1cc4f8 first parent)",
+    "frozenRecord": "docs/reviews/2026-12-18-req0218-req0220-image-freeze.md"
+  },
+  "environment": {
+    "composeFile": "deploy/compose/docker-compose.demo.yml",
+    "composeFiles": [
+      "deploy/compose/docker-compose.demo.yml",
+      "/private/tmp/lucy-uat-20261218/iqc/docker-compose.image-override.yml"
+    ],
+    "composeFileSha256": "bf49a5ec91e66ad5572f6218efd0c607ccc83501d2ed0933b75910868203af0c",
+    "composeOverrideSha256": "c31ba20501489876f21a383cdf61ac844bb6787d2d7b593234f6b9153076ecee",
+    "projectName": "lucy-iqc-v043-iso-20261218",
+    "tier": "lean",
+    "webuiUrl": "http://127.0.0.1:56118",
+    "mcpUrl": "http://127.0.0.1:58118/mcp",
+    "volumeName": "lucy-iqc-v043-iso-20261218_lucy-demo-data",
+    "ports": {
+      "webui": 56118,
+      "proxy": 58118,
+      "mysql": 54118
+    }
+  },
+  "identities": [
+    {
+      "fixtureKey": "identity-ID-A",
+      "label": "ID-A",
+      "participation": "active",
+      "workloadClass": "interactive",
+      "provisioned": false
+    },
+    {
+      "fixtureKey": "identity-ID-I",
+      "label": "ID-I",
+      "participation": "inactive",
+      "workloadClass": "interactive",
+      "provisioned": false
+    },
+    {
+      "fixtureKey": "identity-ID-U",
+      "label": "ID-U",
+      "participation": "unknown",
+      "workloadClass": "interactive",
+      "provisioned": false
+    },
+    {
+      "fixtureKey": "identity-ID-B",
+      "label": "ID-B",
+      "participation": "browse_only",
+      "workloadClass": "interactive",
+      "provisioned": false
+    },
+    {
+      "fixtureKey": "identity-ID-D",
+      "label": "ID-D",
+      "participation": "inactive",
+      "workloadClass": "interactive",
+      "provisioned": false
+    },
+    {
+      "fixtureKey": "identity-ID-AD",
+      "label": "ID-AD",
+      "participation": "active",
+      "workloadClass": "interactive",
+      "provisioned": false
+    },
+    {
+      "fixtureKey": "identity-ID-N",
+      "label": "ID-N",
+      "participation": "unknown",
+      "workloadClass": "interactive",
+      "provisioned": false
+    },
+    {
+      "fixtureKey": "identity-ID-F",
+      "label": "ID-F",
+      "participation": "inactive",
+      "workloadClass": "interactive",
+      "provisioned": false
+    },
+    {
+      "fixtureKey": "identity-ID-G",
+      "label": "ID-G",
+      "participation": "active",
+      "workloadClass": "integration",
+      "provisioned": false
+    },
+    {
+      "fixtureKey": "identity-ID-P",
+      "label": "ID-P",
+      "participation": "inactive",
+      "workloadClass": "interactive",
+      "evalMark": true,
+      "provisioned": false
+    }
+  ],
+  "host": {
+    "kind": "mcode",
+    "name": "mcode",
+    "binary": "/Users/zhangxingchen/.minimax-code/bin/mcode",
+    "binarySha256": "b713c53f8ef65eac36cc03439b4284201fc422a9ef2a1fae6a9bd54c11be7656",
+    "version": "0.8.8",
+    "model": "minimax/DeepSeek-Flash",
+    "variant": "thinking",
+    "configDigest": "ed934f45f2228b1b41365e5b552dacc9ffe3195083209218d0584151b33e0d41",
+    "instructionsFile": "webui/config/data-qa-instructions.md",
+    "instructionsDigest": "458b2aea4826d64fd51f502e197ff77b40459c64c9194cfb3d0e710ec5b68d45",
+    "smokeEvidence": "/tmp/iqc-mcode-e2e/out-1797575725099/result.json",
+    "q4Branch": "feat/iqc-host-capture-mcode"
+  },
+  "fixture": {
+    "seedVersion": "iqc-v043-seed-v1",
+    "fixturePrefix": "iqc-v043-",
+    "fixtureDigest": "3f3754c01420dca11e0a65804be7e7740ed62f905ff51210e34ef1a2fd350db9"
+  },
+  "authorization": {
+    "owner": "xingchen",
+    "window": "2026-12-18",
+    "decisionsRef": "docs/reviews/2026-12-18-req0218-req0220-closure-decisions.md",
+    "note": "Q3 test-infrastructure batch authorization; run execution by MiniMax Code"
+  },
+  "generatedAt": "2026-12-18T08:02:49.468Z"
+}

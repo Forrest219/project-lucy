@@ -1,0 +1,172 @@
+{
+  "checkedAt": "2026-12-22T17:08:01.040Z",
+  "fixture": {
+    "healthDetailReadiness": {
+      "selfCheckCheckedAt": "2026-12-22T17:07:57.053Z",
+      "detailReadiness": "degraded_unverified",
+      "detailImpact": {
+        "aggregateAvailable": true,
+        "detailBlockedSourcesCount": 0,
+        "blockedReasonCodes": []
+      },
+      "publishAuthoritySummary": {
+        "baselineState": "ready",
+        "baselineGeneration": 5,
+        "servingGeneration": 5,
+        "proofState": "proven",
+        "recoveryOpen": false
+      },
+      "executionReloadSummary": {
+        "status": "unverified",
+        "configuredConnections": 1,
+        "loadedConnections": 0,
+        "unknownConnections": 1,
+        "reloadReasonCode": "unknown_connections_pending_reload",
+        "verificationCheckedAt": null,
+        "reloadFinishedAt": null,
+        "timestampStale": true,
+        "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 1，未知 1），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+      },
+      "recommendedAction": "trigger_execution_reload_verify"
+    },
+    "reloadStatePresent": false
+  },
+  "owner": {
+    "browserMs": 143,
+    "apiMs": 43,
+    "apiStatuses": [
+      {
+        "method": "GET",
+        "path": "/api/auth/status",
+        "status": 200,
+        "durationMs": 14
+      },
+      {
+        "method": "GET",
+        "path": "/api/project",
+        "status": 200,
+        "durationMs": 9
+      },
+      {
+        "method": "GET",
+        "path": "/api/sources",
+        "status": 200,
+        "durationMs": 9
+      },
+      {
+        "method": "GET",
+        "path": "/api/branding",
+        "status": 200,
+        "durationMs": 9
+      },
+      {
+        "method": "GET",
+        "path": "/api/eval/runs/summary",
+        "status": 200,
+        "durationMs": 8
+      },
+      {
+        "method": "GET",
+        "path": "/api/diff-summary",
+        "status": 200,
+        "durationMs": 38
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/agents",
+        "status": 200,
+        "durationMs": 40
+      },
+      {
+        "method": "GET",
+        "path": "/api/semantic-assets/publish-authority",
+        "status": 200,
+        "durationMs": 43
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/ui-usage/page-view",
+        "status": 200,
+        "durationMs": 4
+      }
+    ],
+    "dom": {
+      "toasts": [],
+      "bodyHasUnauthorized": false
+    },
+    "hint": "执行层连接待核验（明细可用）·前往发布历史核验",
+    "cardCount": 0,
+    "actionCount": "2 项",
+    "screenshot": "urd10-cold-overview.png",
+    "badResponses": []
+  },
+  "operator": {
+    "browserMs": 146,
+    "apiMs": 13,
+    "apiStatuses": [
+      {
+        "method": "GET",
+        "path": "/api/auth/status",
+        "status": 200,
+        "durationMs": 10
+      },
+      {
+        "method": "GET",
+        "path": "/api/project",
+        "status": 200,
+        "durationMs": 12
+      },
+      {
+        "method": "GET",
+        "path": "/api/sources",
+        "status": 200,
+        "durationMs": 14
+      },
+      {
+        "method": "GET",
+        "path": "/api/branding",
+        "status": 200,
+        "durationMs": 15
+      },
+      {
+        "method": "GET",
+        "path": "/api/eval/runs/summary",
+        "status": 200,
+        "durationMs": 3
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/agents",
+        "status": 200,
+        "durationMs": 11
+      },
+      {
+        "method": "GET",
+        "path": "/api/diff-summary",
+        "status": 200,
+        "durationMs": 12
+      },
+      {
+        "method": "GET",
+        "path": "/api/semantic-assets/publish-authority",
+        "status": 200,
+        "durationMs": 13
+      },
+      {
+        "method": "POST",
+        "path": "/api/admin/ui-usage/page-view",
+        "status": 200,
+        "durationMs": 3
+      }
+    ],
+    "dom": {
+      "toasts": [],
+      "bodyHasUnauthorized": false
+    },
+    "hint": "执行层连接待核验（明细可用）·前往发布历史核验",
+    "cardCount": 0,
+    "actionCount": "2 项",
+    "screenshot": "urd06-operator-overview-cold.png",
+    "badResponses": []
+  }
+}

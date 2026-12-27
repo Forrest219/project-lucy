@@ -1,0 +1,118 @@
+{
+  "case": "AAGC-04",
+  "path": "trace",
+  "verdict": "FAIL",
+  "durationMs": 30000,
+  "concurrency": 4,
+  "auditCalls": {
+    "n": 381,
+    "statuses": {
+      "200": 128,
+      "400": 253
+    },
+    "perWindow": {
+      "24h": {
+        "n": 128,
+        "statuses": {
+          "200": 128
+        },
+        "errorCodes": [],
+        "summaryDegraded": 0,
+        "p50Ms": 431,
+        "p95Ms": 679,
+        "maxMs": 897,
+        "sampleTotal": 9872
+      },
+      "7d": {
+        "n": 127,
+        "statuses": {
+          "400": 127
+        },
+        "errorCodes": [
+          "AUDIT_TRACE_WINDOW_TOO_LARGE"
+        ],
+        "summaryDegraded": 0,
+        "p50Ms": null,
+        "p95Ms": null,
+        "maxMs": null,
+        "sampleTotal": null
+      },
+      "30d": {
+        "n": 126,
+        "statuses": {
+          "400": 126
+        },
+        "errorCodes": [
+          "AUDIT_TRACE_WINDOW_TOO_LARGE"
+        ],
+        "summaryDegraded": 0,
+        "p50Ms": null,
+        "p95Ms": null,
+        "maxMs": null,
+        "sampleTotal": null
+      }
+    }
+  },
+  "livez": {
+    "samples": 120,
+    "statuses": {
+      "200": 120
+    },
+    "p50Ms": 27,
+    "p99Ms": 318,
+    "maxMs": 474
+  },
+  "checks": [
+    {
+      "name": "fixture ≥ 1,000,000 audit rows",
+      "pass": true,
+      "detail": {
+        "rows": 1001238
+      }
+    },
+    {
+      "name": "/api/livez 100% 200",
+      "pass": true,
+      "detail": {
+        "samples": 120,
+        "statuses": {
+          "200": 120
+        },
+        "p50Ms": 27,
+        "p99Ms": 318,
+        "maxMs": 474
+      }
+    },
+    {
+      "name": "/api/livez P99 < 200ms",
+      "pass": false,
+      "detail": {
+        "p99Ms": 318
+      }
+    },
+    {
+      "name": "no 502 on audit calls",
+      "pass": true,
+      "detail": {
+        "200": 128,
+        "400": 253
+      }
+    },
+    {
+      "name": "no process restart",
+      "pass": true,
+      "detail": {
+        "stateBefore": {
+          "startedAt": "2026-12-22T01:54:02.636349951Z",
+          "restartCount": 0,
+          "running": true
+        },
+        "stateAfter": {
+          "startedAt": "2026-12-22T01:54:02.636349951Z",
+          "restartCount": 0,
+          "running": true
+        }
+      }
+    }
+  ]
+}

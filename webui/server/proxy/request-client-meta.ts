@@ -1,5 +1,6 @@
 import { BlockList, isIP } from "node:net";
 import type { IncomingMessage } from "node:http";
+import { resolveHeaderPairOrReject400 } from "../http-protocol-headers.js";
 
 const USER_AGENT_MAX = 256;
 const DEVICE_NAME_MAX = 128;
@@ -79,7 +80,12 @@ export function extractUserAgent(req: IncomingMessage): string | undefined {
 }
 
 export function extractDeviceName(req: IncomingMessage): string | undefined {
-  const name = firstHeaderValue(req.headers["x-lucy-device-name"]);
+  const resolved = resolveHeaderPairOrReject400(
+    req.headers,
+    "X-Gateway-Device-Name",
+    "x-lucy-device-name"
+  );
+  const name = resolved?.trim();
   return name ? truncate(name, DEVICE_NAME_MAX) : undefined;
 }
 
@@ -117,9 +123,9 @@ const KNOWN_CLIENT_FAMILIES: FamilyPattern[] = [
 ];
 
 /** MCP `clientInfo.name` values that name Lucy itself, not the product in use. */
-const LUCY_SELF_NAMES = new Set(["lucy", "lucy-mcp-proxy"]);
+const LUCY_SELF_NAMES = new Set(["lucy", "lucy-mcp-proxy", "semantic-mcp-gateway"]);
 
-function isLucySelfName(name: string | undefined): boolean {
+export function isLucySelfName(name: string | undefined): boolean {
   return Boolean(name && LUCY_SELF_NAMES.has(name.trim().toLowerCase()));
 }
 

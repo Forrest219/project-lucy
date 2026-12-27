@@ -44,12 +44,30 @@ export interface OpsToolSpec {
   ownerOnly: boolean;
   /** 是否写类。 */
   write: boolean;
+  /**
+   * 写类工具的 `dry_run` 缺省语义：为 true 时省略 `dry_run` 按预演处理
+   * （`gov_schema_manifest_apply`），缺省保持既有 `lucy_ops_*` 写工具语义
+   * （缺省 `dry_run === true` 才预演）。
+   */
+  defaultDryRun?: boolean;
   atomicity: OpsAtomicity;
   /**
    * REQ-0228 A1.0：只读运维探针（实例级、`write:false`）。探针的 `tools/list` 可见性与
    * 调用授权必须同源判定——**工具名∈grant.tools 且域被覆盖**才列出（见 `matchOpsGrantForTarget`）。
    */
   probe?: boolean;
+  delegatedRead?: boolean;
+  delegatedAction?: readonly string[];
+  /**
+   * REQ-0175：Wiki 目标域工具。授权除工具＋`wiki` 域外，还要求同一条 grant 的
+   * 精确 `wiki_keys` / `wiki_path_prefixes` 覆盖目标；缺省即 fail-closed。
+   */
+  wikiScoped?: boolean;
+  /**
+   * REQ-0175：ACL 授权工具（`gov_wiki_access_apply`）。除 Wiki 目标范围外，还要求
+   * 同一条 grant 的 `allowed_target_roles` 覆盖本次授予的目标角色集合。
+   */
+  accessRoleScoped?: boolean;
 }
 
 export const CONTROL_PLANE_TOOLS: readonly OpsToolSpec[] = [
@@ -63,6 +81,17 @@ export const CONTROL_PLANE_TOOLS: readonly OpsToolSpec[] = [
     connectionScoped: true,
     ownerOnly: false,
     write: true,
+    atomicity: "batch_all_or_nothing"
+  },
+  {
+    name: "ops_semantic_publish",
+    title: "整批发布已交接的语义资产",
+    description: "仅消费所有者已明确交接的暂存维护包。先用 validation_id 和 targets 预演，再确认完整影响集并整批提交。任何一项不满足均阻断，受理不等于问数面已生效。重试请保持原幂等键。",
+    managedAssetKinds: ["semantic", "publish"],
+    connectionScoped: true,
+    ownerOnly: false,
+    write: true,
+    defaultDryRun: true,
     atomicity: "batch_all_or_nothing"
   },
   {
@@ -224,6 +253,150 @@ export const CONTROL_PLANE_TOOLS: readonly OpsToolSpec[] = [
     write: false,
     atomicity: "batch_all_or_nothing",
     probe: true
+  },
+  {
+    name: "gov_role_apply",
+    title: "受托授权角色维护",
+    description: "仅在受托范围内创建、复制或更新普通窄包授权角色。先预演影响助手与数据范围，再原样附确认信息提交。行策略另行维护。仅支持本地文件权限模式。",
+    managedAssetKinds: ["governance"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    defaultDryRun: true,
+    atomicity: "batch_all_or_nothing",
+    delegatedAction: ["create", "update"]
+  },
+  {
+    name: "gov_row_policy_apply",
+    title: "受托行策略绑定",
+    description: "仅在受托授权角色的指定表绑定或解绑已批准的静态模板。先预演再确认。模板定义与内联谓词不可修改。仅支持本地文件权限模式。",
+    managedAssetKinds: ["governance"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    defaultDryRun: true,
+    atomicity: "batch_all_or_nothing",
+    delegatedAction: ["bind", "unbind"]
+  },
+  {
+    name: "gov_role_read",
+    title: "授权角色核对",
+    description: "查看获授角色的范围与影响",
+    managedAssetKinds: ["governance"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    atomicity: "batch_all_or_nothing",
+    delegatedRead: true
+  },
+  {
+    name: "gov_row_policy_read",
+    title: "行策略核对",
+    description: "查看获授角色的静态行策略模板引用",
+    managedAssetKinds: ["governance"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    atomicity: "batch_all_or_nothing",
+    delegatedRead: true
+  },
+  {
+    name: "gov_agent_apply",
+    title: "受托助手管理",
+    description: "预演或确认普通助手启停（enabled）、完整角色绑定（role_ids）或追加个人行限制（constraint）。仅限获准的普通角色和约束值，本地文件模式。",
+    managedAssetKinds: ["governance"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    defaultDryRun: true,
+    atomicity: "batch_all_or_nothing",
+    delegatedAction: ["toggle", "bind", "constraints"]
+  },
+  {
+    name: "gov_token_apply",
+    title: "受托凭据管理",
+    description: "仅在本地文件模式预演或确认普通助手凭据的签发、续期或吊销。签发只交已核验的本人私有端，需 label、recipient_uid、channel_id、expires_at；续期需 token_id、expires_at；吊销需 token_id。",
+    managedAssetKinds: ["governance"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    defaultDryRun: true,
+    atomicity: "batch_all_or_nothing",
+    delegatedAction: ["issue", "renew", "revoke"]
+  },
+  {
+    name: "gov_agent_read",
+    title: "助手身份核对",
+    description: "查看指定助手的启用状态与授权角色",
+    managedAssetKinds: ["governance"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    atomicity: "batch_all_or_nothing",
+    delegatedRead: true
+  },
+  {
+    name: "gov_token_read",
+    title: "凭证核对",
+    description: "查看指定助手的脱敏凭证标识与有效期",
+    managedAssetKinds: ["governance"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    atomicity: "batch_all_or_nothing",
+    delegatedRead: true
+  },
+  {
+    name: "gov_wiki_content_apply",
+    title: "Wiki 正文批量写入",
+    description:
+      "REQ-0175 — 包装既有 Wiki upload / 单篇 create·update / 版本 restore 写服务（preview → commit）。" +
+      "不改对象 ACL；落盘前全量展开校验（all-or-nothing），越界/非法路径/zip-slip/符号链接/版本冲突整批拒绝。",
+    managedAssetKinds: ["wiki"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    atomicity: "batch_all_or_nothing",
+    wikiScoped: true
+  },
+  {
+    name: "gov_wiki_access_apply",
+    title: "Wiki 对象访问授权批量变更",
+    description:
+      "REQ-0175 — 包装既有 /api/wiki/access/batch/preview|commit（preview → commit）。" +
+      "与正文写工具严格分授；受 allowed_target_roles 目标角色上限与 expected/hash 乐观并发约束。",
+    managedAssetKinds: ["wiki"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    atomicity: "batch_all_or_nothing",
+    wikiScoped: true,
+    accessRoleScoped: true
+  },
+  {
+    name: "gov_schema_manifest_apply",
+    title: "Schema Manifest 单表追加",
+    description:
+      "REQ-0264 — 向既有 Schema Manifest 以 preview → commit 方式 create-only 追加一张新表（单表）。" +
+      "复用 P1-90 校验与无锁内层落盘；省略 dry_run 默认预演；锁内复核权威与 before-image CAS。",
+    managedAssetKinds: ["semantic"],
+    connectionScoped: true,
+    ownerOnly: false,
+    write: true,
+    defaultDryRun: true,
+    atomicity: "batch_all_or_nothing"
+  },
+  {
+    name: "gov_source_semantic_get",
+    title: "单表语义只读查询",
+    description:
+      "REQ-0264 — 只读查看授权连接下单表语义资产：list（已纳管表摘要）、detail（原始 Manifest 片段＋原始 overlay）、" +
+      "history（仅 overlay 版本历史）、diff（两个 overlay 版本或当前 overlay vs candidate_yaml 的 Unified Diff）。",
+    managedAssetKinds: ["semantic"],
+    connectionScoped: true,
+    ownerOnly: false,
+    write: false,
+    atomicity: "batch_all_or_nothing"
   }
 ];
 

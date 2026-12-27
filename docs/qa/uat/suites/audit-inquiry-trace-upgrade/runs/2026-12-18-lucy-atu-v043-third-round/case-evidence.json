@@ -1,0 +1,360 @@
+{
+  "schema_version": 1,
+  "slot": "ATU-v043",
+  "runId": "atu-v043-20261218-f55b9b68-r3",
+  "generatedAt": "2026-12-18T11:45:04.393Z",
+  "basis": "Honest case-level execution record created after expected.json/resolved manifest audit. No PASS or FAIL is claimed: case-level drivers (Wm/Dto/Tr/Browser) and live capture were not implemented/executed in this run, so every case is BLOCKED with concrete reasons and existing artifact references. Audit findings G1-G10 remain open.",
+  "cases": {
+    "ATU-R0": {
+      "status": "BLOCKED",
+      "reason": "missing_case_level_r0_evidence: /api/health=200 and /api/readyz=200 and MCP endpoint reachable (401 unauthenticated as expected); coarse 4-step foreground browser probe exists (rowCount=2 on candidate) and identities verification shows traceSchema=1 with traceRead, but no case-level R0 evidence package links candidate digest, Chrome version, viewport, readyz and traceSchema=1 readiness into a single R0 evidence file",
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json",
+        "environment/health-atu.json",
+        "environment/readyz-atu.json",
+        "environment/docker-inspect-atu.json"
+      ]
+    },
+    "ATU-01": {
+      "status": "BLOCKED",
+      "reason": "no_case_level_browser_or_oracle_execution: SRC seeded rows present (10 turns/43 access_log rows in isolated DB) but foreground Chrome actions for default interactive filter, class switch totals, mixed inquiry/call classification, source-type filters and new-tab filter consistency were not executed; seed gaps G1 (call_access_class NULL on all seeded rows), G2 (delivery/ledger terminal facts absent), G3 (object-bindings all planned), G7 (case-level drivers Wm/Dto/Tr/Browser not implemented) documented in audit/expected-resolved-audit.md",
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json",
+        "fixture-output/real-seed-receipt.json"
+      ]
+    },
+    "ATU-02": {
+      "status": "BLOCKED",
+      "reason": "no_Wm_race_execution: watermark race harness (Wm-A/B/G/J/K/L/N) and read-token API probes were not run; expected 25 READ scenarios are indexed in expected.json but no case-level client timing, token invalidation or independent DB action evidence captured; seed gaps G1 (call_access_class NULL on all seeded rows), G2 (delivery/ledger terminal facts absent), G3 (object-bindings all planned), G7 (case-level drivers Wm/Dto/Tr/Browser not implemented) documented in audit/expected-resolved-audit.md",
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-03": {
+      "status": "BLOCKED",
+      "reason": "no_Wm_shape_or_delivery_execution: SH 24 turns/32 access rows seeded but delivery terminal states absent (G2) and Wm-C/D/E/H/I/M races not executed; no browser capture for result-shape filters/sets; seed gaps G1 (call_access_class NULL on all seeded rows), G2 (delivery/ledger terminal facts absent), G3 (object-bindings all planned), G7 (case-level drivers Wm/Dto/Tr/Browser not implemented) documented in audit/expected-resolved-audit.md",
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json",
+        "fixture-output/real-seed-receipt.json"
+      ]
+    },
+    "ATU-04": {
+      "status": "BLOCKED",
+      "reason": "no_case_level_browser_assertion: FU 6 turns seeded (full text/suppressed/expired predecessor fixtures) but foreground Chrome assertions for question text fidelity, suppression labels, predecessor jump/snapshot and expiry text were not executed",
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-05": {
+      "status": "BLOCKED",
+      "reason": "no_case_level_drawer_or_DTO_evidence: STEP 9 turns/9 access/9 spans/9 trace_events seeded but Dto contract artifact remains pending (suite fixture table Dto 待实现) and no foreground browser capture of step expansion, SQL copy, three-field vs output summary, sentinel leak check or D7 notices was executed",
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-06": {
+      "status": "BLOCKED",
+      "reason": "no_case_level_browser_assertion: STEP fixtures exist but cross-link from calls-tab row expansion to inquiry drawer was not exercised in foreground Chrome",
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-07": {
+      "status": "BLOCKED",
+      "reason": "no_case_level_browser_assertion: 6 GAP maintenance rows (GAP-CURRENT/HISTORICAL/METADATA/PENDING/NOEVICTION/EVICTION) exist in isolated DB, but browser checks of health/historical/pending/eviction/recovered copy and 15-minute disappearance were not executed",
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-08": {
+      "status": "BLOCKED",
+      "reason": "no_case_level_export_execution: EXP 7 turns/12 access rows seeded and frozen Base CSV hashes exist (turns sha256 5fb25361..., calls sha256 5d4ae1e9...), but export UI/browser flows (N+1 hint, N boundary, late rows, cursor, filename pattern) were not executed",
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json",
+        "baseline/csv-base-hashes.json",
+        "baseline/csv/turns-base.csv",
+        "baseline/csv/calls-base.csv"
+      ]
+    },
+    "ATU-09": {
+      "status": "BLOCKED",
+      "reason": "no_case_level_sql_or_browser_assertion: legacy fixture row seeded (SRC-LEGACY-01 expectedCounts turns=1 calls=0 verified in isolated DB) and Base legacy rows existed before switch, but no SQL/browser confirmation of 改造前 record placeholder/unclassified rendering and orphan-inquiry absence was executed",
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-11": {
+      "status": "BLOCKED",
+      "reason": "no_parallel_MCP_or_network_panel_evidence: 8 identity verification access_log rows exist (atu-r3-verify-*) but no concurrent list/filter/drawer/export plus pure MCP query execution and no network-panel no-write capture was performed",
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json",
+        "environment/identities-verification.json"
+      ]
+    },
+    "ATU-12": {
+      "status": "BLOCKED",
+      "reason": "no_Tr_Tu_evidence: Chrome full-page translation of the audit page and preservation assertions for SQL/args/table/column/tool/inquiryId/correlation/chain IDs were not executed",
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-13": {
+      "status": "BLOCKED",
+      "reason": "no_case_level_deeplink_execution: DEEPLINK 4 turns/5 access rows seeded (KEY/NO/EVENT/CONFLICT/MISSING expected scenarios) but deep-link browser flows for lucy_/lucy_rec_/inf_/eventId/conflict tab/missing-record copy were not executed",
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-D": {
+      "status": "BLOCKED",
+      "reason": "no_Dto_contract_or_Wm_execution: Dto contract artifact (shared types/schema, mapper, fixtures, token boundary, four-value evidence_tasks.status, old-client compatibility) is pending implementation per suite fixture table; Wm race/history/floor/budget oracle and independent monotonic clock oracles were not executed. resolved manifest/preflight READY and AUDIT_PASS only establish input integrity, not case PASS",
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-E": {
+      "status": "BLOCKED",
+      "reason": "element checklist E1-E20 has no case-level foreground browser evidence (only coarse 4-step browser probe); ATU-E derived summary is BLOCKED",
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    }
+  },
+  "elements": [
+    {
+      "id": "E1",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: landing/first-load element not asserted (coarse probe rowCount=2, no per-element assertion)"
+    },
+    {
+      "id": "E2",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: Em empty-range copy not captured in foreground Chrome"
+    },
+    {
+      "id": "E3",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: Ff delayed response behavior not captured in foreground Chrome"
+    },
+    {
+      "id": "E4",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: Ff list-failure filter preservation and single-step failure not captured in foreground Chrome"
+    },
+    {
+      "id": "E5",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: Em zero-match combination copy not captured in foreground Chrome"
+    },
+    {
+      "id": "E6",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E6 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E7",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E7 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E8",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E8 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E9",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E9 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E10",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E10 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E11",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E11 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E12",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E12 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E13",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E13 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E14",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E14 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E15",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E15 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E16",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E16 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E17",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E17 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E18",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E18 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E19",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E19 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E20",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E20 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    }
+  ]
+}

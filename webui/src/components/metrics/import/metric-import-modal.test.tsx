@@ -254,7 +254,9 @@ describe("指标导入预检与最终确认", () => {
     );
     expect(await screen.findByText(/导入未全部完成/)).toBeInTheDocument();
     expect(refreshed).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("button", { name: "关闭" })).toBeInTheDocument();
+    const closeButtons = screen.getAllByRole("button", { name: "关闭" });
+    expect(closeButtons).toHaveLength(2);
+    expect(closeButtons.some((button) => button.textContent?.trim() === "关闭")).toBe(true);
     expect(
       screen.queryByRole("button", { name: /确认导入/ })
     ).not.toBeInTheDocument();
@@ -283,4 +285,31 @@ describe("指标导入预检与最终确认", () => {
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "预检变更" })).toBeEnabled();
   });
+});
+
+it("按域和源行显示实际进度，并把原操作号交给回执查询", async () => {
+  const onInterrupted = vi.fn();
+  const operationId = "confirmed-operation-1";
+  vi.mocked(importMetricsCsvApi)
+    .mockResolvedValueOnce(report())
+    .mockResolvedValueOnce(report({
+      dryRun:false,
+      operation_id:operationId,
+      partial_io_receipt:{
+        written_domains:["finance"],failed_domains:["sales"],pending_domains:["support"],
+        rows:[{id:row.id,row:row.row,action:row.action,domain:row.domain,writeStatus:"failed"}]
+      },
+      results:[{...row,writeStatus:"failed"}]
+    }));
+  render(<MetricImportModal open onClose={vi.fn()} onImported={vi.fn().mockResolvedValue(undefined)}
+    onInterrupted={onInterrupted} domains={[{domain:"sales",display_name:"销售",count:1}]}/>);
+  await upload();
+  fireEvent.click(screen.getByRole("button",{name:"预检变更"}));
+  fireEvent.click(await screen.findByRole("button",{name:"确认导入（1 条）"}));
+  expect(await screen.findByText(operationId)).toBeVisible();
+  expect(screen.getByText("写入失败")).toBeVisible();
+  expect(screen.getByText("4. 导入未全部完成，请核对实际回执")).toBeVisible();
+  expect(screen.getByText(/请勿整批重试/)).toBeVisible();
+  expect(onInterrupted).toHaveBeenCalledWith(operationId);
+  expect(screen.queryByRole("button",{name:/确认导入/})).not.toBeInTheDocument();
 });

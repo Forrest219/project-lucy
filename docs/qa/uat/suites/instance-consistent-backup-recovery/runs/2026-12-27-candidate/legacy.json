@@ -1,0 +1,1302 @@
+{
+  "task": "ir05-my5hwaum-9dcd32",
+  "operator": "isolated fixture operator",
+  "full": true,
+  "takeover": true,
+  "storage": "legacy",
+  "image": "sha256:90fdea7b04021da61e16eb0a71626e4bb800e00ff93b7f995c97aa56514a0e0c",
+  "revision": "55ef8138e4fabdbc16bbc7d5068149f27f2296f7",
+  "started": "2026-12-27T06:56:40.942Z",
+  "checks": [
+    {
+      "label": "source ready",
+      "branch": "matched",
+      "at": "2026-12-27T06:56:50.636Z",
+      "restart": false,
+      "ms": 9363
+    },
+    {
+      "label": "source ir_east",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:03.637Z",
+      "status": 200,
+      "proven": 2,
+      "firstLegal": "2026-12-27T06:57:02.529Z",
+      "callMs": [
+        1849,
+        565
+      ],
+      "empty": true,
+      "crossDenied": true,
+      "reason": "table_forbidden",
+      "ms": 3104
+    },
+    {
+      "label": "source ir_south",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:05.097Z",
+      "status": 200,
+      "proven": 2,
+      "firstLegal": "2026-12-27T06:57:04.192Z",
+      "callMs": [
+        455,
+        426
+      ],
+      "empty": true,
+      "crossDenied": true,
+      "reason": "table_forbidden",
+      "ms": 1459
+    },
+    {
+      "label": "source ir_departed",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:06.440Z",
+      "status": 200,
+      "proven": 2,
+      "firstLegal": "2026-12-27T06:57:05.610Z",
+      "callMs": [
+        427,
+        403
+      ],
+      "empty": true,
+      "crossDenied": true,
+      "reason": "table_forbidden",
+      "ms": 1343
+    },
+    {
+      "label": "source ir_revoke",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:07.939Z",
+      "status": 200,
+      "proven": 2,
+      "firstLegal": "2026-12-27T06:57:07.051Z",
+      "callMs": [
+        492,
+        441
+      ],
+      "empty": true,
+      "crossDenied": true,
+      "reason": "table_forbidden",
+      "ms": 1498
+    },
+    {
+      "label": "source ir_ops",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:08.032Z",
+      "status": 200,
+      "visible": true,
+      "ms": 93
+    },
+    {
+      "label": "source ir_narrow",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:09.413Z",
+      "status": 200,
+      "proven": 2,
+      "firstLegal": "2026-12-27T06:57:08.503Z",
+      "callMs": [
+        392,
+        382
+      ],
+      "empty": true,
+      "crossDenied": true,
+      "reason": "table_forbidden",
+      "ms": 1381
+    },
+    {
+      "label": "before freeze inventory",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:12.425Z",
+      "start": "2026-12-27T06:57:11.706Z",
+      "end": "2026-12-27T06:57:11.730Z"
+    },
+    {
+      "label": "offline freeze observed",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:12.425Z",
+      "confirmedSamples": 0,
+      "first": "2026-12-27T06:57:12.199Z",
+      "last": "2026-12-27T06:57:12.375Z",
+      "lowerBoundMs": 176,
+      "samples": 139
+    },
+    {
+      "label": "captured files and database reconciliation",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:12.425Z",
+      "files": 50,
+      "databases": 3,
+      "excluded": 9,
+      "privateMaterial": true,
+      "tables": 11,
+      "budgetRows": 6,
+      "auditRows": 38,
+      "securityRows": 155,
+      "configRows": 23,
+      "publicationGeneration": 1,
+      "policyRevision": 0,
+      "dutyGeneration": 0,
+      "manifestVerified": true,
+      "beforeMatches": true,
+      "externalReferences": 0,
+      "ms": 13
+    },
+    {
+      "label": "redaction",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:12.632Z",
+      "surface": "manifest",
+      "clear": true
+    },
+    {
+      "label": "capture",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:12.632Z",
+      "ms": 191
+    },
+    {
+      "label": "checkpoint old",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:14.157Z"
+    },
+    {
+      "label": "damaged copies and foreign authority",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:14.919Z",
+      "corrupted": "RECOVERY_BUNDLE_INTEGRITY_FAILED",
+      "missing": "RECOVERY_BUNDLE_INTEGRITY_FAILED",
+      "privateMissing": "RECOVERY_BUNDLE_INTEGRITY_FAILED",
+      "wrongInstance": "RECOVERY_RESTORE_FAILED",
+      "noTargetCreated": true,
+      "ms": 762
+    },
+    {
+      "label": "restore old",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:15.897Z",
+      "ms": 81,
+      "security": "restored",
+      "throughIntegrityAndClaimMs": 5,
+      "installAndVerifyMs": 17,
+      "securityMs": 59,
+      "ownerInstructions": false,
+      "handoff": "execution operator"
+    },
+    {
+      "label": "target independent history",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:16.099Z",
+      "verifiedFiles": 50,
+      "verifiedTables": 11,
+      "restoreEpoch": 1,
+      "archived": 3,
+      "revokedSessions": 1,
+      "secretRotated": true,
+      "bootstrapConsumed": true,
+      "ms": 201
+    },
+    {
+      "label": "target ready",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:24.397Z",
+      "restart": false,
+      "ms": 8298
+    },
+    {
+      "label": "prior session denied",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:24.472Z",
+      "status": 401
+    },
+    {
+      "label": "target ir_east",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:24.543Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 71
+    },
+    {
+      "label": "reject prior execution generation",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:24.831Z",
+      "priorGenerationRejected": true,
+      "phase": "pending_execution"
+    },
+    {
+      "label": "verify unchanged readers",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:26.509Z",
+      "ms": 1678
+    },
+    {
+      "label": "runtime mirror and adopted publication",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:26.539Z",
+      "adopted": true,
+      "generation": 1,
+      "mirror": true
+    },
+    {
+      "label": "target ir_east",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:29.321Z",
+      "status": 200,
+      "proven": 2,
+      "firstLegal": "2026-12-27T06:57:28.214Z",
+      "callMs": [
+        1549,
+        515
+      ],
+      "empty": true,
+      "crossDenied": true,
+      "reason": "table_forbidden",
+      "ms": 2782
+    },
+    {
+      "label": "target ir_south",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:30.794Z",
+      "status": 200,
+      "proven": 2,
+      "firstLegal": "2026-12-27T06:57:29.854Z",
+      "callMs": [
+        402,
+        491
+      ],
+      "empty": true,
+      "crossDenied": true,
+      "reason": "table_forbidden",
+      "ms": 1473
+    },
+    {
+      "label": "redaction",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:30.848Z",
+      "surface": "target logs",
+      "clear": true
+    },
+    {
+      "label": "source ready",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:36.689Z",
+      "restart": false,
+      "ms": 5360
+    },
+    {
+      "label": "held and fresh MCP disable",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:37.641Z",
+      "operation": "disable",
+      "originalTruth": true,
+      "changeAt": "2026-12-27T06:57:37.604Z",
+      "originalSession": {
+        "status": 403,
+        "denied": true
+      },
+      "sameTcpSocket": true,
+      "newConnection": {
+        "status": 403,
+        "denied": true
+      },
+      "distinctTcpSocket": true,
+      "ms": 832
+    },
+    {
+      "label": "held and fresh MCP revoke",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:38.126Z",
+      "operation": "revoke",
+      "originalTruth": true,
+      "changeAt": "2026-12-27T06:57:38.088Z",
+      "originalSession": {
+        "status": 401,
+        "denied": true
+      },
+      "sameTcpSocket": true,
+      "newConnection": {
+        "status": 401,
+        "denied": true
+      },
+      "distinctTcpSocket": true,
+      "ms": 485
+    },
+    {
+      "label": "held and fresh MCP narrow",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:38.712Z",
+      "operation": "narrow",
+      "originalTruth": true,
+      "changeAt": "2026-12-27T06:57:38.637Z",
+      "originalSession": {
+        "status": 200,
+        "denied": true,
+        "queryRemoved": true,
+        "metadataRetained": true
+      },
+      "sameTcpSocket": true,
+      "newConnection": {
+        "status": 200,
+        "denied": true,
+        "queryRemoved": true,
+        "metadataRetained": true
+      },
+      "distinctTcpSocket": true,
+      "ms": 586
+    },
+    {
+      "label": "invalidate captured session",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:38.864Z",
+      "status": 401
+    },
+    {
+      "label": "source ir_east",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:40.158Z",
+      "status": 200,
+      "proven": 2,
+      "firstLegal": "2026-12-27T06:57:39.358Z",
+      "callMs": [
+        421,
+        401
+      ],
+      "empty": true,
+      "crossDenied": true,
+      "reason": "table_forbidden",
+      "ms": 1294
+    },
+    {
+      "label": "source ir_south",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:41.665Z",
+      "status": 200,
+      "proven": 2,
+      "firstLegal": "2026-12-27T06:57:40.653Z",
+      "callMs": [
+        425,
+        459
+      ],
+      "empty": true,
+      "crossDenied": true,
+      "reason": "table_forbidden",
+      "ms": 1507
+    },
+    {
+      "label": "checkpoint fresh",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:44.873Z"
+    },
+    {
+      "label": "stale baseline and merged denials",
+      "branch": "matched",
+      "at": "2026-12-27T06:57:45.714Z",
+      "stalePairIsolated": true,
+      "disabled": true,
+      "narrowBindingChanged": true,
+      "newDenialsRetained": 1,
+      "ms": 841
+    },
+    {
+      "label": "restore without baseline",
+      "branch": "noowner",
+      "at": "2026-12-27T06:57:46.637Z",
+      "ms": 79,
+      "security": "isolated",
+      "reason": "baseline_missing",
+      "throughIntegrityAndClaimMs": 3,
+      "installAndVerifyMs": 11,
+      "securityMs": 65,
+      "ownerInstructions": true,
+      "handoff": "security owner"
+    },
+    {
+      "label": "target independent history",
+      "branch": "noowner",
+      "at": "2026-12-27T06:57:46.859Z",
+      "verifiedFiles": 50,
+      "verifiedTables": 11,
+      "restoreEpoch": 1,
+      "archived": 3,
+      "revokedSessions": 1,
+      "secretRotated": true,
+      "bootstrapConsumed": true,
+      "ms": 222
+    },
+    {
+      "label": "target ready",
+      "branch": "noowner",
+      "at": "2026-12-27T06:57:54.155Z",
+      "restart": false,
+      "ms": 7296
+    },
+    {
+      "label": "captured session denied",
+      "branch": "noowner",
+      "at": "2026-12-27T06:57:54.600Z",
+      "status": 401
+    },
+    {
+      "label": "bootstrap closed",
+      "branch": "noowner",
+      "at": "2026-12-27T06:57:54.760Z",
+      "status": 503
+    },
+    {
+      "label": "target ir_east",
+      "branch": "noowner",
+      "at": "2026-12-27T06:57:54.815Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 55
+    },
+    {
+      "label": "target ir_south",
+      "branch": "noowner",
+      "at": "2026-12-27T06:57:54.861Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 47
+    },
+    {
+      "label": "target ir_departed",
+      "branch": "noowner",
+      "at": "2026-12-27T06:57:54.909Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 48
+    },
+    {
+      "label": "target ir_revoke",
+      "branch": "noowner",
+      "at": "2026-12-27T06:57:54.954Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 45
+    },
+    {
+      "label": "target ir_ops",
+      "branch": "noowner",
+      "at": "2026-12-27T06:57:55.004Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 50
+    },
+    {
+      "label": "target ir_narrow",
+      "branch": "noowner",
+      "at": "2026-12-27T06:57:55.054Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 50
+    },
+    {
+      "label": "owner sign-in",
+      "branch": "noowner",
+      "at": "2026-12-27T06:57:55.136Z",
+      "status": 503,
+      "ownerConfirmed": false
+    },
+    {
+      "label": "redaction",
+      "branch": "noowner",
+      "at": "2026-12-27T06:57:55.183Z",
+      "surface": "target logs",
+      "clear": true
+    },
+    {
+      "label": "restore without baseline",
+      "branch": "owner",
+      "at": "2026-12-27T06:57:56.529Z",
+      "ms": 86,
+      "security": "isolated",
+      "reason": "baseline_missing",
+      "throughIntegrityAndClaimMs": 5,
+      "installAndVerifyMs": 10,
+      "securityMs": 71,
+      "ownerInstructions": true,
+      "handoff": "security owner"
+    },
+    {
+      "label": "target independent history",
+      "branch": "owner",
+      "at": "2026-12-27T06:57:56.716Z",
+      "verifiedFiles": 50,
+      "verifiedTables": 11,
+      "restoreEpoch": 1,
+      "archived": 3,
+      "revokedSessions": 1,
+      "secretRotated": true,
+      "bootstrapConsumed": true,
+      "ms": 187
+    },
+    {
+      "label": "target ready",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:03.985Z",
+      "restart": false,
+      "ms": 7269
+    },
+    {
+      "label": "captured session denied",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:04.419Z",
+      "status": 401
+    },
+    {
+      "label": "bootstrap closed",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:04.631Z",
+      "status": 503
+    },
+    {
+      "label": "target ir_east",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:04.718Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 87
+    },
+    {
+      "label": "target ir_south",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:04.769Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 51
+    },
+    {
+      "label": "target ir_departed",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:04.825Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 56
+    },
+    {
+      "label": "target ir_revoke",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:04.884Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 59
+    },
+    {
+      "label": "target ir_ops",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:04.934Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 50
+    },
+    {
+      "label": "target ir_narrow",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:04.981Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 47
+    },
+    {
+      "label": "owner sign-in",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:05.099Z",
+      "status": 200,
+      "ownerConfirmed": true
+    },
+    {
+      "label": "premature issue denied",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:05.336Z",
+      "status": 409,
+      "code": "RECOVERY_REVOCATION_REQUIRED",
+      "unrelated": 503
+    },
+    {
+      "label": "retire ir_east",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:05.455Z"
+    },
+    {
+      "label": "retire ir_south",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:05.587Z"
+    },
+    {
+      "label": "retire ir_departed",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:05.695Z"
+    },
+    {
+      "label": "retire ir_revoke",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:05.822Z"
+    },
+    {
+      "label": "retire ir_ops",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:05.925Z"
+    },
+    {
+      "label": "retire ir_narrow",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:06.048Z"
+    },
+    {
+      "label": "retire demo_agent",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:06.163Z"
+    },
+    {
+      "label": "retire east_agent",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:06.264Z"
+    },
+    {
+      "label": "retire none_agent",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:06.371Z"
+    },
+    {
+      "label": "target ir_east",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:06.416Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 45
+    },
+    {
+      "label": "target ir_south",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:06.463Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 47
+    },
+    {
+      "label": "target ir_departed",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:06.510Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 47
+    },
+    {
+      "label": "target ir_revoke",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:06.561Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 51
+    },
+    {
+      "label": "target ir_ops",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:06.609Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 48
+    },
+    {
+      "label": "target ir_narrow",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:06.656Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 47
+    },
+    {
+      "label": "disable prior assignment",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:06.790Z"
+    },
+    {
+      "label": "explicit scoped grant",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:06.929Z"
+    },
+    {
+      "label": "owner reissue",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:07.028Z"
+    },
+    {
+      "label": "target ir_east",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:07.076Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "replacement": true,
+      "ms": 48
+    },
+    {
+      "label": "verify successor",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:09.306Z",
+      "ms": 1789
+    },
+    {
+      "label": "target ir_east",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:12.024Z",
+      "status": 200,
+      "proven": 2,
+      "firstLegal": "2026-12-27T06:58:11.117Z",
+      "callMs": [
+        1601,
+        419
+      ],
+      "empty": true,
+      "crossDenied": true,
+      "reason": "table_forbidden",
+      "replacement": true,
+      "ms": 2718
+    },
+    {
+      "label": "target ir_east",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:12.086Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 62
+    },
+    {
+      "label": "target ir_south",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:12.159Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 73
+    },
+    {
+      "label": "target ir_departed",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:12.222Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 62
+    },
+    {
+      "label": "target ir_revoke",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:12.274Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 53
+    },
+    {
+      "label": "target ir_ops",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:12.328Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 53
+    },
+    {
+      "label": "target ir_narrow",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:12.387Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 59
+    },
+    {
+      "label": "captured session denied",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:12.471Z",
+      "status": 401
+    },
+    {
+      "label": "bootstrap closed",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:12.641Z",
+      "status": 503
+    },
+    {
+      "label": "target ready",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:18.629Z",
+      "restart": true,
+      "ms": 5988
+    },
+    {
+      "label": "target ir_east",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:18.815Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "replacement": true,
+      "ms": 186
+    },
+    {
+      "label": "verify successor",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:21.257Z",
+      "ms": 2155
+    },
+    {
+      "label": "target ir_east",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:22.668Z",
+      "status": 200,
+      "proven": 2,
+      "firstLegal": "2026-12-27T06:58:21.823Z",
+      "callMs": [
+        448,
+        412
+      ],
+      "empty": true,
+      "crossDenied": true,
+      "reason": "table_forbidden",
+      "replacement": true,
+      "ms": 1411
+    },
+    {
+      "label": "target ir_east",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:22.721Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 53
+    },
+    {
+      "label": "held and fresh MCP replacement",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:23.320Z",
+      "operation": "replacement",
+      "originalTruth": true,
+      "changeAt": "2026-12-27T06:58:23.283Z",
+      "originalSession": {
+        "status": 401,
+        "denied": true
+      },
+      "sameTcpSocket": true,
+      "newConnection": {
+        "status": 401,
+        "denied": true
+      },
+      "distinctTcpSocket": true,
+      "ms": 598
+    },
+    {
+      "label": "retire replacement",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:23.320Z"
+    },
+    {
+      "label": "target ir_east",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:23.371Z",
+      "status": 401,
+      "code": -32001,
+      "replacement": true,
+      "ms": 51
+    },
+    {
+      "label": "redaction",
+      "branch": "owner",
+      "at": "2026-12-27T06:58:23.417Z",
+      "surface": "target logs",
+      "clear": true
+    },
+    {
+      "label": "restore old",
+      "branch": "stale",
+      "at": "2026-12-27T06:58:26.398Z",
+      "ms": 79,
+      "security": "isolated",
+      "reason": "baseline_mismatch",
+      "throughIntegrityAndClaimMs": 4,
+      "installAndVerifyMs": 11,
+      "securityMs": 64,
+      "ownerInstructions": true,
+      "handoff": "security owner"
+    },
+    {
+      "label": "target independent history",
+      "branch": "stale",
+      "at": "2026-12-27T06:58:26.578Z",
+      "verifiedFiles": 50,
+      "verifiedTables": 11,
+      "restoreEpoch": 1,
+      "archived": 3,
+      "revokedSessions": 1,
+      "secretRotated": true,
+      "bootstrapConsumed": true,
+      "ms": 180
+    },
+    {
+      "label": "target ready",
+      "branch": "stale",
+      "at": "2026-12-27T06:58:33.896Z",
+      "restart": false,
+      "ms": 7319
+    },
+    {
+      "label": "prior session denied",
+      "branch": "stale",
+      "at": "2026-12-27T06:58:33.979Z",
+      "status": 401
+    },
+    {
+      "label": "target ir_east",
+      "branch": "stale",
+      "at": "2026-12-27T06:58:34.027Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 48
+    },
+    {
+      "label": "target ir_south",
+      "branch": "stale",
+      "at": "2026-12-27T06:58:34.077Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 50
+    },
+    {
+      "label": "target ir_departed",
+      "branch": "stale",
+      "at": "2026-12-27T06:58:34.124Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 47
+    },
+    {
+      "label": "target ir_revoke",
+      "branch": "stale",
+      "at": "2026-12-27T06:58:34.169Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 45
+    },
+    {
+      "label": "target ir_ops",
+      "branch": "stale",
+      "at": "2026-12-27T06:58:34.215Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 46
+    },
+    {
+      "label": "target ir_narrow",
+      "branch": "stale",
+      "at": "2026-12-27T06:58:34.262Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 47
+    },
+    {
+      "label": "restore fresh",
+      "branch": "partial",
+      "at": "2026-12-27T06:58:36.110Z",
+      "ms": 80,
+      "security": "partial",
+      "reason": "partial_readers_only",
+      "throughIntegrityAndClaimMs": 4,
+      "installAndVerifyMs": 10,
+      "securityMs": 66,
+      "ownerInstructions": false,
+      "handoff": "execution operator"
+    },
+    {
+      "label": "target independent history",
+      "branch": "partial",
+      "at": "2026-12-27T06:58:36.293Z",
+      "verifiedFiles": 50,
+      "verifiedTables": 11,
+      "restoreEpoch": 1,
+      "archived": 3,
+      "revokedSessions": 1,
+      "secretRotated": true,
+      "bootstrapConsumed": true,
+      "ms": 183
+    },
+    {
+      "label": "target ready",
+      "branch": "partial",
+      "at": "2026-12-27T06:58:43.835Z",
+      "restart": false,
+      "ms": 7542
+    },
+    {
+      "label": "prior session denied",
+      "branch": "partial",
+      "at": "2026-12-27T06:58:44.310Z",
+      "status": 401
+    },
+    {
+      "label": "target ir_east",
+      "branch": "partial",
+      "at": "2026-12-27T06:58:44.392Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 82
+    },
+    {
+      "label": "adopt execution",
+      "branch": "partial",
+      "at": "2026-12-27T06:58:46.594Z",
+      "ms": 2202,
+      "phase": "verified",
+      "scope": "partial"
+    },
+    {
+      "label": "prior session denied",
+      "branch": "partial",
+      "at": "2026-12-27T06:58:46.670Z",
+      "status": 401
+    },
+    {
+      "label": "target ir_east",
+      "branch": "partial",
+      "at": "2026-12-27T06:58:49.739Z",
+      "status": 200,
+      "proven": 2,
+      "firstLegal": "2026-12-27T06:58:48.528Z",
+      "callMs": [
+        1690,
+        710
+      ],
+      "empty": true,
+      "crossDenied": true,
+      "reason": "table_forbidden",
+      "ms": 3069
+    },
+    {
+      "label": "target ir_south",
+      "branch": "partial",
+      "at": "2026-12-27T06:58:51.241Z",
+      "status": 200,
+      "proven": 2,
+      "firstLegal": "2026-12-27T06:58:50.316Z",
+      "callMs": [
+        445,
+        436
+      ],
+      "empty": true,
+      "crossDenied": true,
+      "reason": "table_forbidden",
+      "ms": 1502
+    },
+    {
+      "label": "target ir_departed",
+      "branch": "partial",
+      "at": "2026-12-27T06:58:51.309Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 68
+    },
+    {
+      "label": "target ir_revoke",
+      "branch": "partial",
+      "at": "2026-12-27T06:58:51.368Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 59
+    },
+    {
+      "label": "target ir_ops",
+      "branch": "partial",
+      "at": "2026-12-27T06:58:51.427Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 59
+    },
+    {
+      "label": "target ir_narrow",
+      "branch": "partial",
+      "at": "2026-12-27T06:58:51.485Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 58
+    },
+    {
+      "label": "target ready",
+      "branch": "partial",
+      "at": "2026-12-27T06:58:59.307Z",
+      "restart": true,
+      "ms": 7822
+    },
+    {
+      "label": "target ir_south",
+      "branch": "partial",
+      "at": "2026-12-27T06:58:59.799Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 150
+    },
+    {
+      "label": "adopt execution",
+      "branch": "partial",
+      "at": "2026-12-27T06:59:01.901Z",
+      "ms": 2102,
+      "phase": "verified",
+      "scope": "partial"
+    },
+    {
+      "label": "target ir_east",
+      "branch": "partial",
+      "at": "2026-12-27T06:59:03.342Z",
+      "status": 200,
+      "proven": 2,
+      "firstLegal": "2026-12-27T06:59:02.499Z",
+      "callMs": [
+        448,
+        397
+      ],
+      "empty": true,
+      "crossDenied": true,
+      "reason": "table_forbidden",
+      "ms": 1441
+    },
+    {
+      "label": "target ir_south",
+      "branch": "partial",
+      "at": "2026-12-27T06:59:04.827Z",
+      "status": 200,
+      "proven": 2,
+      "firstLegal": "2026-12-27T06:59:03.873Z",
+      "callMs": [
+        414,
+        417
+      ],
+      "empty": true,
+      "crossDenied": true,
+      "reason": "table_forbidden",
+      "ms": 1485
+    },
+    {
+      "label": "target ir_departed",
+      "branch": "partial",
+      "at": "2026-12-27T06:59:04.886Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 59
+    },
+    {
+      "label": "source ready",
+      "branch": "partial",
+      "at": "2026-12-27T06:59:10.988Z",
+      "restart": false,
+      "ms": 5373
+    },
+    {
+      "label": "target ready",
+      "branch": "partial",
+      "at": "2026-12-27T06:59:18.107Z",
+      "restart": false,
+      "ms": 5400
+    },
+    {
+      "label": "target ir_east",
+      "branch": "partial",
+      "at": "2026-12-27T06:59:19.332Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 58
+    },
+    {
+      "label": "target ir_south",
+      "branch": "partial",
+      "at": "2026-12-27T06:59:19.381Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 49
+    },
+    {
+      "label": "source ready",
+      "branch": "shared",
+      "at": "2026-12-27T06:59:26.233Z",
+      "restart": false,
+      "ms": 5356
+    },
+    {
+      "label": "checkpoint shared",
+      "branch": "shared",
+      "at": "2026-12-27T06:59:30.682Z"
+    },
+    {
+      "label": "restore shared",
+      "branch": "shared",
+      "at": "2026-12-27T06:59:31.600Z",
+      "ms": 93,
+      "security": "isolated",
+      "reason": "baseline_mismatch",
+      "throughIntegrityAndClaimMs": 9,
+      "installAndVerifyMs": 10,
+      "securityMs": 74,
+      "ownerInstructions": true,
+      "handoff": "security owner"
+    },
+    {
+      "label": "target independent history",
+      "branch": "shared",
+      "at": "2026-12-27T06:59:31.860Z",
+      "verifiedFiles": 50,
+      "verifiedTables": 11,
+      "restoreEpoch": 1,
+      "archived": 3,
+      "revokedSessions": 1,
+      "secretRotated": true,
+      "bootstrapConsumed": true,
+      "ms": 260
+    },
+    {
+      "label": "target ready",
+      "branch": "shared",
+      "at": "2026-12-27T06:59:40.160Z",
+      "restart": false,
+      "ms": 8300
+    },
+    {
+      "label": "target ir_south",
+      "branch": "shared",
+      "at": "2026-12-27T06:59:40.229Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 69
+    },
+    {
+      "label": "target ir_ops",
+      "branch": "shared",
+      "at": "2026-12-27T06:59:40.319Z",
+      "status": 503,
+      "code": "RECOVERY_ISOLATED",
+      "ms": 89
+    },
+    {
+      "label": "source ready",
+      "branch": "shared",
+      "at": "2026-12-27T06:59:46.538Z",
+      "restart": false,
+      "ms": 5462
+    },
+    {
+      "label": "retire synthetic credentials",
+      "branch": "shared",
+      "at": "2026-12-27T06:59:47.790Z"
+    },
+    {
+      "label": "redaction",
+      "branch": "shared",
+      "at": "2026-12-27T06:59:47.835Z",
+      "surface": "source logs",
+      "clear": true
+    },
+    {
+      "label": "redaction",
+      "branch": "shared",
+      "at": "2026-12-27T06:59:47.835Z",
+      "surface": "report",
+      "clear": true
+    }
+  ],
+  "point": "rp_a8f14c47-506a-40d0-ae68-841692cecb4d",
+  "result": "PASS",
+  "down": [
+    true,
+    true
+  ],
+  "ended": "2026-12-27T06:59:49.421Z"
+}

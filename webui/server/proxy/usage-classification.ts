@@ -1,4 +1,8 @@
 import { CONTROL_PLANE_TOOL_NAMES } from "../ops/control-plane.js";
+import {
+  CANONICAL_OPS_CONTROL_PLANE_TOOLS,
+  canonicalToolsByAccessGrade
+} from "../mcp/tool-registry.js";
 
 /**
  * Spec 189 — the single usage classification fact source.
@@ -177,12 +181,33 @@ export function probeArgsFeature(
  * The tool name is authoritative so historical rows with an empty or stale
  * `event_type` are still classified correctly.
  */
+export function isMcpGet404Probe(row: {
+  tool?: string | null;
+  httpMethod?: string | null;
+  ingressKind?: string | null;
+  outcome?: string | null;
+  errorDetail?: string | null;
+  statusCode?: number | null;
+}): boolean {
+  // REQ-0316 G-06: HTTP GET on /mcp is transport only — either an unauthenticated
+  // 404 probe or an SSE stream subscription; it is never a business tool RPC.
+  // Keep this predicate column-light so the SQL form can stay index-covered.
+  const method = (row.httpMethod ?? row.tool ?? "").toUpperCase();
+  return method === "GET";
+}
+
 export function classifyUsage(row: {
   tool?: string | null;
   evalMark?: boolean | null;
   connectionName?: string | null;
   args?: Record<string, unknown> | null;
+  httpMethod?: string | null;
+  ingressKind?: string | null;
+  outcome?: string | null;
+  errorDetail?: string | null;
+  statusCode?: number | null;
 }): UsageClass {
+  if (isMcpGet404Probe(row)) return "protocol";
   if (isMcpProtocolMethod(row.tool)) return "protocol";
   if (isEvalProbeCall(row)) return "eval_probe";
   return "default_usage";
@@ -198,6 +223,11 @@ export function defaultUsageExcluded(row: {
   evalMark?: boolean | null;
   connectionName?: string | null;
   args?: Record<string, unknown> | null;
+  httpMethod?: string | null;
+  ingressKind?: string | null;
+  outcome?: string | null;
+  errorDetail?: string | null;
+  statusCode?: number | null;
 }): boolean {
   return classifyUsage(row) !== "default_usage";
 }
@@ -210,8 +240,13 @@ export function isRawBusinessCall(row: {
   evalMark?: boolean | null;
   connectionName?: string | null;
   args?: Record<string, unknown> | null;
+  httpMethod?: string | null;
+  ingressKind?: string | null;
+  outcome?: string | null;
+  errorDetail?: string | null;
+  statusCode?: number | null;
 }): boolean {
-  return !isMcpProtocolMethod(row.tool);
+  return classifyUsage(row) !== "protocol";
 }
 
 // ---------------------------------------------------------------------------
@@ -249,10 +284,17 @@ function qualifier(alias: string | undefined): string {
  * exactly — SQLite's `LIKE` would be case-insensitive and therefore
  * disagree with the TS path.
  */
+export function mcpGet404ConditionSql(alias?: string): SqlCondition {
+  // Only `tool` is referenced so the predicate is covered by
+  // idx_al_trace_cover and works on minimal historical/test schemas.
+  const q = qualifier(alias);
+  return { sql: `(${q}tool = 'GET')` };
+}
+
 export function protocolConditionSql(alias?: string): SqlCondition {
   const q = qualifier(alias);
   return {
-    sql: `(${q}tool IN (${protocolMethodSqlList()}) OR substr(${q}tool, 1, ${MCP_SERVER_METHOD_PREFIX.length}) = '${MCP_SERVER_METHOD_PREFIX}')`
+    sql: `(${q}tool IN (${protocolMethodSqlList()}) OR substr(${q}tool, 1, ${MCP_SERVER_METHOD_PREFIX.length}) = '${MCP_SERVER_METHOD_PREFIX}' OR ${mcpGet404ConditionSql(alias).sql})`
   };
 }
 
@@ -303,8 +345,12 @@ export function rawBusinessConditionSql(alias?: string): SqlCondition {
 // Access grade (daily real-question KPI). Orthogonal to classifyUsage.
 // ---------------------------------------------------------------------------
 
+function uniqueToolList(values: readonly string[]): readonly string[] {
+  return [...new Set(values)];
+}
+
 /** Browse: opened the catalog or a list, and has not asked or queried. */
-export const ACCESS_BROWSE_TOOLS = [
+export const ACCESS_BROWSE_TOOLS = uniqueToolList([
   "connection_list",
   "lucy_catalog",
   "kx_catalog",
@@ -312,11 +358,12 @@ export const ACCESS_BROWSE_TOOLS = [
   "discover_data",
   "lucy_skill_search",
   "metric_search",
-  "lucy_metric_search"
-] as const;
+  "lucy_metric_search",
+  ...canonicalToolsByAccessGrade("browse")
+]);
 
 /** Prepare: read context or a source, still not a question and not a query. */
-export const ACCESS_PREPARE_TOOLS = [
+export const ACCESS_PREPARE_TOOLS = uniqueToolList([
   "wiki_search",
   "wiki_read",
   "lucy_skill_read",
@@ -327,23 +374,34 @@ export const ACCESS_PREPARE_TOOLS = [
   "entity_details",
   "sl_validate",
   "resources/read",
-  "prompts/get"
-] as const;
+  "prompts/get",
+  ...canonicalToolsByAccessGrade("prepare")
+]);
 
 /** The begin-question call. A row of this grade is not itself a real question. */
-export const ACCESS_ASK_TOOLS = ["lucy_begin_question"] as const;
+export const ACCESS_ASK_TOOLS = uniqueToolList([
+  "lucy_begin_question",
+  ...canonicalToolsByAccessGrade("ask")
+]);
 
 /**
  * Fact queries. Narrower than question-experience DATA_TOOLS: wiki and
  * read-source stay in prepare, because those calls are not a user question
  * and are not a completed data query.
  */
-export const ACCESS_QUERY_TOOLS = [
+export const ACCESS_QUERY_TOOLS = uniqueToolList([
   "lucy_query",
   "lucy_explain_query",
   "lucy_certified_route",
-  "lucy_report_template"
-] as const;
+  "lucy_report_template",
+  ...canonicalToolsByAccessGrade("query")
+]);
+
+/** Control-plane tools (legacy lucy_ops_* + canonical gov_* / obs_*). */
+export const ACCESS_CONTROL_TOOLS = uniqueToolList([
+  ...CONTROL_PLANE_TOOL_NAMES,
+  ...CANONICAL_OPS_CONTROL_PLANE_TOOLS
+]);
 
 export type AccessGrade =
   | "connect"
@@ -358,7 +416,7 @@ const ACCESS_BROWSE_SET: ReadonlySet<string> = new Set(ACCESS_BROWSE_TOOLS);
 const ACCESS_PREPARE_SET: ReadonlySet<string> = new Set(ACCESS_PREPARE_TOOLS);
 const ACCESS_ASK_SET: ReadonlySet<string> = new Set(ACCESS_ASK_TOOLS);
 const ACCESS_QUERY_SET: ReadonlySet<string> = new Set(ACCESS_QUERY_TOOLS);
-const ACCESS_CONTROL_SET: ReadonlySet<string> = new Set(CONTROL_PLANE_TOOL_NAMES);
+const ACCESS_CONTROL_SET: ReadonlySet<string> = new Set(ACCESS_CONTROL_TOOLS);
 
 /**
  * Exclusive access grade of one tool name.
@@ -399,7 +457,7 @@ export function accessGradeSql(alias?: string): SqlCondition {
       WHEN ${toolInList(tool, ACCESS_PREPARE_TOOLS)} THEN 'prepare'
       WHEN ${toolInList(tool, ACCESS_ASK_TOOLS)} THEN 'ask'
       WHEN ${toolInList(tool, ACCESS_QUERY_TOOLS)} THEN 'query'
-      WHEN ${toolInList(tool, CONTROL_PLANE_TOOL_NAMES)} THEN 'control'
+      WHEN ${toolInList(tool, ACCESS_CONTROL_TOOLS)} THEN 'control'
       ELSE 'unclassified'
     END`
   };

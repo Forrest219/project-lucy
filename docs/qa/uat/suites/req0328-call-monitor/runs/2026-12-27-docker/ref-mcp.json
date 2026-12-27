@@ -1,0 +1,114 @@
+{
+  "stage": "base",
+  "requests": [
+    {
+      "name": "version",
+      "start": 1798335102021.086,
+      "status": 200,
+      "end": 1798335102022.208,
+      "ms": 1.1,
+      "ok": true
+    },
+    {
+      "name": "issue",
+      "start": 1798335102022.318,
+      "status": 200,
+      "end": 1798335102042.239,
+      "ms": 19.9,
+      "ok": true
+    },
+    {
+      "name": "init",
+      "start": 1798335102042.285,
+      "status": 200,
+      "end": 1798335102084.5508,
+      "ms": 42.3,
+      "ok": true
+    },
+    {
+      "name": "initialized",
+      "start": 1798335102084.6238,
+      "status": 202,
+      "end": 1798335102095.563,
+      "ms": 10.9,
+      "ok": true
+    },
+    {
+      "name": "list",
+      "start": 1798335102095.583,
+      "status": 200,
+      "end": 1798335102111.448,
+      "ms": 15.9,
+      "ok": true
+    },
+    {
+      "name": "window",
+      "start": 1798335102113.001,
+      "status": 200,
+      "end": 1798335102313.597,
+      "ms": 200.6,
+      "ok": true
+    },
+    {
+      "name": "query",
+      "start": 1798335102139.6292,
+      "status": 200,
+      "end": 1798335103757.1453,
+      "ms": 1617.5,
+      "ok": true
+    },
+    {
+      "name": "admin",
+      "start": 1798335102139.7559,
+      "status": 200,
+      "end": 1798335102334.2222,
+      "ms": 194.5,
+      "ok": true
+    },
+    {
+      "name": "live",
+      "start": 1798335102139.833,
+      "status": 200,
+      "end": 1798335102319.862,
+      "ms": 180.0,
+      "ok": true
+    },
+    {
+      "name": "ready",
+      "start": 1798335103757.462,
+      "status": 200,
+      "end": 1798335103761.405,
+      "ms": 3.9,
+      "ok": true
+    },
+    {
+      "name": "close",
+      "start": 1798335103761.459,
+      "status": 200,
+      "end": 1798335103773.7332,
+      "ms": 12.3,
+      "ok": true
+    },
+    {
+      "name": "revoke",
+      "start": 1798335103773.77,
+      "status": 200,
+      "end": 1798335103795.0652,
+      "ms": 21.3,
+      "ok": true
+    },
+    {
+      "name": "logout",
+      "start": 1798335103795.145,
+      "status": 200,
+      "end": 1798335103799.366,
+      "ms": 4.2,
+      "ok": true
+    }
+  ],
+  "tool": "data_query_run",
+  "truth1000": true,
+  "calls": 66706,
+  "overlapMs": 173.76,
+  "ok": true
+}

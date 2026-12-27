@@ -1,0 +1,57 @@
+{
+  "verdict": "PASS",
+  "rows": 1001238,
+  "livez": {
+    "samples": 155,
+    "statuses": {
+      "200": 155
+    },
+    "p50Ms": 1,
+    "p99Ms": 4,
+    "maxMs": 4
+  },
+  "auditCalls": {
+    "n": 126,
+    "statuses": {
+      "200": 126
+    },
+    "perWindow": {
+      "24h": {
+        "n": 42,
+        "statuses": {
+          "200": 42
+        },
+        "errorCodes": [],
+        "summaryDegraded": 0,
+        "p50Ms": 325,
+        "p95Ms": 373,
+        "maxMs": 581,
+        "sampleTotal": 14313
+      },
+      "7d": {
+        "n": 42,
+        "statuses": {
+          "200": 42
+        },
+        "errorCodes": [],
+        "summaryDegraded": 0,
+        "p50Ms": 610,
+        "p95Ms": 755,
+        "maxMs": 1015,
+        "sampleTotal": 100202
+      },
+      "30d": {
+        "n": 42,
+        "statuses": {
+          "200": 42
+        },
+        "errorCodes": [],
+        "summaryDegraded": 0,
+        "p50Ms": 449,
+        "p95Ms": 581,
+        "maxMs": 691,
+        "sampleTotal": 200541
+      }
+    }
+  }
+}

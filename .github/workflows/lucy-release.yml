@@ -16,6 +16,43 @@
 #
 # The jobs that also exist in the daily workflow carry a `release / ` display name so their
 # GitHub check context never collides with the daily one.
+#
+# Release admission (REQ-030-072, Spec §4, PV-10)
+# ----------------------------------------------
+# Every write-capable job must depend on `release-admission`, which runs read-only first and
+# publishes ONE classified route/version/commit/purpose/target. It never reads an approval from
+# the checked-out ref, tag, workflow input, artifact or any file in the repository.
+#
+# Protected approval source: the protected repository variable
+# `LUCY_RELEASE_APPROVAL_RECORDS` (admin-maintained outside git refs; missing/invalid rejects
+# every write route). Record format (schemaVersion 1):
+# {
+#   "schemaVersion": 1,
+#   "lines": [{
+#     "repository": "Forrest219/project-lucy",
+#     "line": "main",                              // main | release/X.Y
+#     "onboardingCommit": "<40 lowercase hex>",   // first commit with the reviewed mechanism
+#     "workflowSha256": "<64 hex>",               // sha256 of .github/workflows/lucy-release.yml
+#     "checkerSha256": "<64 hex>",                // see scripts/release/release-admission.mjs
+#     "allowedSources": ["refs/heads/main"]       // protected branches for manual candidates
+#   }],
+#   "approvals": [{
+#     "approvalId": "2026-12-27-main-0.45.0-cutover",
+#     "repository": "Forrest219/project-lucy",
+#     "line": "main",
+#     "version": "0.45.0",
+#     "commit": "<40 lowercase hex>",
+#     "action": "formal-release",                 // formal-release | customer-candidate
+#     "targetName": "v0.45.0",                    // or customer-amd64-X.Y.Z-YYYYMMDD-<sha7>
+#     "validFrom": "2026-12-27T00:00:00Z",
+#     "expiresAt": "2026-12-28T00:00:00Z",
+#     "revoked": false
+#   }]
+# }
+# The write path is split into read-only build/verify and write jobs: the archive + receipt are
+# passed between them, and the write job verifies the archive, config ID, platform and build
+# identity before logging in or pushing. Release proofs are written to
+# release/results/lucy-build-proof.json for CI import/reuse.
 name: Lucy release gates
 
 on:
@@ -38,12 +75,12 @@ on:
         required: false
         default: "0.16.0"
       release_tag:
-        description: "Optional Docker/image tag used by release-package"
+        description: "Optional manual customer-candidate target; must equal customer-amd64-X.Y.Z-YYYYMMDD-<sha7> (read-only modes cannot elevate)"
         required: false
 
 # release-package promotes the tested linux/amd64 digest. It does not build.
-# Only the candidate-image job and the promote job need write access; every other job here is
-# read-only (Spec §5).
+# Only the candidate-push job and the promote job need packages:write; every other job here is
+# read-only (Spec §4, §5).
 permissions:
   contents: read
 
@@ -57,6 +94,67 @@ env:
   LUCY_EXPECTED_KTX_VERSION: ${{ inputs.ktx_version || '0.16.0' }}
 
 jobs:
+  release-admission:
+    name: release / admission
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 10
+    outputs:
+      route: ${{ steps.admit.outputs.route }}
+      allowed_write: ${{ steps.admit.outputs.allowed_write }}
+      version: ${{ steps.admit.outputs.version }}
+      git_sha: ${{ steps.admit.outputs.git_sha }}
+      purpose: ${{ steps.admit.outputs.purpose }}
+      line: ${{ steps.admit.outputs.line }}
+      target_name: ${{ steps.admit.outputs.target_name }}
+      approval_id: ${{ steps.admit.outputs.approval_id }}
+      candidate_tag: ${{ steps.admit.outputs.candidate_tag }}
+      run_date: ${{ steps.admit.outputs.run_date }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - name: Classify event against protected approval records (read-only)
+        id: admit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
+          EVENT_REF_TYPE: ${{ github.ref_type }}
+          EVENT_SHA: ${{ github.sha }}
+          REPOSITORY: ${{ github.repository }}
+          MODE: ${{ inputs.mode }}
+          RELEASE_TAG_INPUT: ${{ inputs.release_tag }}
+          LUCY_RELEASE_APPROVAL_RECORDS: ${{ vars.LUCY_RELEASE_APPROVAL_RECORDS }}
+        run: |
+          set -euo pipefail
+          RUN_CREATED_AT="$(gh api "repos/${REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" --jq '.created_at' 2>/dev/null || true)"
+          mkdir -p release/results
+          node scripts/release/release-admission.mjs classify \
+            --repository "${REPOSITORY}" \
+            --event "${EVENT_NAME}" \
+            --ref "${EVENT_REF}" \
+            --ref-type "${EVENT_REF_TYPE}" \
+            --sha "${EVENT_SHA}" \
+            --mode "${MODE:-}" \
+            --target-input "${RELEASE_TAG_INPUT:-}" \
+            --run-created-at "${RUN_CREATED_AT}" \
+            --repo-root "${GITHUB_WORKSPACE}" \
+            --out release/results/release-admission.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-admission-evidence
+          path: release/results/release-admission.json
+          retention-days: 7
+          if-no-files-found: error
+
   spec-and-webui:
     name: release / spec-and-webui
     runs-on: ubuntu-24.04
@@ -340,59 +438,92 @@ jobs:
       - run: npm run compat:ktx-upgrade -- --baseline 0.16.0 --candidate "$KTX_VERSION"
 
   customer-amd64-native:
-    # Builds the customer CANDIDATE once, natively on amd64, and runs the full runtime gates against that exact
-    # digest. The candidate goes to the (restricted) registry under a `candidate-` tag only: the customer release tag
-    # and package are produced by release-package after customer-release-readiness passed, by promoting THIS digest
-    # (no rebuild, Spec §8.3). arm64 dev hosts (qemu-user) segfault when executing the ktx CLI module graph, so all
-    # ktx-executing gates (G4/G4b, container smoke) run here on real amd64. Single-arch linux/amd64 only.
-    #
-    # This job and release-package are the ONLY jobs in this repository with packages:write.
+    # READ-ONLY build and local verification of the customer candidate. It never logs in, pushes or
+    # promotes. It builds once from the approved clean commit, runs every gate against the local
+    # config ID, saves the image archive and writes a build receipt. The write job below verifies
+    # that archive/receipt and only then logs in and pushes under a `candidate-` tag. The customer
+    # release tag/package are produced by release-package after customer-release-readiness passed,
+    # by promoting THIS digest (no rebuild, Spec §8.3). Single-arch linux/amd64 only.
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      packages: write
-    if: ${{ startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'customer-candidate') }}
+    needs:
+      - release-admission
+    if: ${{ needs.release-admission.result == 'success' && needs.release-admission.outputs.allowed_write == 'true' && (github.event_name == 'push' || inputs.mode == 'customer-candidate') }}
     timeout-minutes: 120
     outputs:
-      image_digest: ${{ steps.build-push.outputs.digest }}
-      image_ref: ${{ steps.build-push.outputs.ref }}
-      image_repository: ${{ steps.build-push.outputs.repository }}
+      config_id: ${{ steps.build.outputs.config_id }}
+      archive_sha256: ${{ steps.build.outputs.archive_sha256 }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
           cache: npm
+      - name: Verify protected approval and controlled source before building
+        env:
+          LUCY_RELEASE_APPROVAL_RECORDS: ${{ vars.LUCY_RELEASE_APPROVAL_RECORDS }}
+          APPROVAL_ACTION: ${{ needs.release-admission.outputs.purpose }}
+          APPROVAL_VERSION: ${{ needs.release-admission.outputs.version }}
+          APPROVAL_COMMIT: ${{ needs.release-admission.outputs.git_sha }}
+          APPROVAL_LINE: ${{ needs.release-admission.outputs.line }}
+          APPROVAL_TARGET: ${{ needs.release-admission.outputs.target_name }}
+          APPROVAL_TAG: ${{ needs.release-admission.outputs.purpose == 'formal-release' && needs.release-admission.outputs.target_name || '' }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${APPROVAL_COMMIT}"
+          test -z "$(git status --porcelain)"
+          if [ -n "${APPROVAL_TAG}" ]; then
+            node scripts/release/release-admission.mjs verify --repository "${GITHUB_REPOSITORY}" --action "${APPROVAL_ACTION}" --version "${APPROVAL_VERSION}" --commit "${APPROVAL_COMMIT}" --line "${APPROVAL_LINE}" --target-name "${APPROVAL_TARGET}" --tag "${APPROVAL_TAG}" --repo-root . --now "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          else
+            node scripts/release/release-admission.mjs verify --repository "${GITHUB_REPOSITORY}" --action "${APPROVAL_ACTION}" --version "${APPROVAL_VERSION}" --commit "${APPROVAL_COMMIT}" --line "${APPROVAL_LINE}" --target-name "${APPROVAL_TARGET}" --repo-root . --now "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          fi
       - run: npm ci
-      - name: Resolve versions
+      # p0-smoke's localSmoke runs the WebUI build/tests and local WebUI server with
+      # cwd=webui; install webui deps and materialize the gitignored project root,
+      # matching the docker-smoke job materialisation.
+      - run: npm ci
+        working-directory: webui
+      - run: cp ktx.yaml.example ktx.yaml
+      - name: Resolve versions and admitted candidate tag
         id: v
+        env:
+          ADMITTED_VERSION: ${{ needs.release-admission.outputs.version }}
+          ADMITTED_CANDIDATE_TAG: ${{ needs.release-admission.outputs.candidate_tag }}
+          ADMITTED_RUN_DATE: ${{ needs.release-admission.outputs.run_date }}
         run: |
           set -euo pipefail
           LUCY_VERSION="$(tr -d '[:space:]' < VERSION)"
+          test "${LUCY_VERSION}" = "${ADMITTED_VERSION}"
+          case "${ADMITTED_CANDIDATE_TAG}" in
+            candidate-amd64-*) ;;
+            *) echo "unexpected candidate tag ${ADMITTED_CANDIDATE_TAG}" >&2; exit 1 ;;
+          esac
           npm run lint:version
-          echo "lucy=${LUCY_VERSION}" >> "$GITHUB_OUTPUT"
-          echo "date=$(date +%Y%m%d)" >> "$GITHUB_OUTPUT"
-      - name: Log in to GHCR
-        uses: docker/login-action@74a5d142397b4f367a81961eba4e8cd7edddf772 # v3.4.0
-        with:
-          registry: ${{ vars.LUCY_IMAGE_REGISTRY || 'ghcr.io' }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build & push single-arch amd64 CANDIDATE image (once)
-        id: build-push
+          {
+            echo "lucy=${LUCY_VERSION}"
+            echo "date=${ADMITTED_RUN_DATE}"
+            echo "candidate_tag=${ADMITTED_CANDIDATE_TAG}"
+          } >> "$GITHUB_OUTPUT"
+      - name: Build single-arch amd64 candidate archive locally (no login, no push)
+        id: build
         env:
           REGISTRY: ${{ vars.LUCY_IMAGE_REGISTRY || 'ghcr.io' }}
           IMAGE_NAMESPACE: ${{ vars.LUCY_IMAGE_NAMESPACE || github.repository_owner }}
           LUCY_VERSION: ${{ steps.v.outputs.lucy }}
+          CANDIDATE_TAG: ${{ steps.v.outputs.candidate_tag }}
+          ADMITTED_GIT_SHA: ${{ needs.release-admission.outputs.git_sha }}
         run: |
           set -euo pipefail
-          TAG="candidate-amd64-${LUCY_VERSION}-${{ steps.v.outputs.date }}-${GITHUB_SHA::7}"
+          export GITHUB_SHA="${ADMITTED_GIT_SHA}"
           # GHCR package names are lowercase. github.repository_owner keeps the account's case.
           IMAGE_NAMESPACE="$(printf '%s' "${IMAGE_NAMESPACE}" | tr '[:upper:]' '[:lower:]')"
           REPOSITORY="${REGISTRY}/${IMAGE_NAMESPACE}/project-lucy"
-          IMAGE="${REPOSITORY}:${TAG}"
+          IMAGE="${REPOSITORY}:${CANDIDATE_TAG}"
+          mkdir -p release/results
           # Native amd64 runner: plain docker build. No buildx builder is created and no QEMU/binfmt is involved.
           docker build \
             --platform linux/amd64 \
@@ -400,41 +531,50 @@ jobs:
             --build-arg "LUCY_VERSION=${LUCY_VERSION}" \
             --build-arg "LUCY_GIT_SHA=${GITHUB_SHA}" \
             --build-arg "LUCY_GIT_DIRTY=0" \
+            --build-arg "LUCY_RELEASE_CHANNEL=unknown" \
             --build-arg "TARGETPLATFORM=linux/amd64" \
             --build-arg "TARGETARCH=amd64" \
             --tag "${IMAGE}" \
             .
-          docker push "${IMAGE}"
-          # Resolve pushed digest via RepoDigests (layers already local; pull is instant)
-          DIGEST="$(docker pull "${IMAGE}" --quiet >/dev/null && docker image inspect "${IMAGE}" --format '{{index .RepoDigests 0}}' | sed 's/.*@//')"
+          CONFIG_ID="$(docker image inspect "${IMAGE}" --format '{{.Id}}')"
+          if ! printf '%s' "${CONFIG_ID}" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
+            echo "invalid image config ID ${CONFIG_ID}" >&2
+            exit 1
+          fi
+          docker save --output release/candidate-image.tar "${IMAGE}"
+          ARCHIVE_SHA256="$(sha256sum release/candidate-image.tar | awk '{print $1}')"
+          ARCHIVE_BYTES="$(wc -c < release/candidate-image.tar | tr -d '[:space:]')"
           {
             echo "image=${IMAGE}"
-            echo "tag=${TAG}"
             echo "repository=${REPOSITORY}"
-            echo "digest=${DIGEST}"
-            echo "ref=${REPOSITORY}@${DIGEST}"
+            echo "config_id=${CONFIG_ID}"
+            echo "archive_sha256=${ARCHIVE_SHA256}"
+            echo "archive_bytes=${ARCHIVE_BYTES}"
           } >> "$GITHUB_OUTPUT"
-          mkdir -p release/results
-          {
-            echo "git_sha=${GITHUB_SHA}"
-            echo "image=${IMAGE}"
-            echo "manifest_digest=${DIGEST}"
-            echo "lucy_version=${LUCY_VERSION}"
-            echo "ktx_version=${KTX_VERSION}"
-            echo "platforms=linux/amd64"
-            echo "build_host=native-amd64-gha"
-          } > release/image-identity.txt
-          node scripts/gates/write-candidate-identity.mjs --image-digest "${DIGEST}" --ktx-version "${KTX_VERSION}" --out release/candidate-identity.json
-      - name: Gate native amd64 image (G1/G2/G3/G4/G4b/G8), results bound to the candidate digest
+          node scripts/release/release-build-proof.mjs write-receipt \
+            --out release/results/lucy-build-receipt.json \
+            --product-version "${LUCY_VERSION}" \
+            --git-sha "${GITHUB_SHA}" \
+            --repository "${REPOSITORY}" \
+            --candidate-tag "${CANDIDATE_TAG}" \
+            --config-id "${CONFIG_ID}" \
+            --archive candidate-image.tar \
+            --archive-sha256 "${ARCHIVE_SHA256}" \
+            --archive-bytes "${ARCHIVE_BYTES}" \
+            --release-channel unknown \
+            --platform linux/amd64
+      - name: Gate local amd64 archive (G1/G2/G3/G4/G4b/G8 + build identity), bound to config ID
         env:
-          IMAGE_REF: ${{ steps.build-push.outputs.ref }}
-          DIGEST: ${{ steps.build-push.outputs.digest }}
+          IMAGE_REF: ${{ steps.build.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.config_id }}
           KTX_VERSION: ${{ env.KTX_VERSION }}
           LUCY_VERSION: ${{ steps.v.outputs.lucy }}
+          ADMITTED_GIT_SHA: ${{ needs.release-admission.outputs.git_sha }}
         run: |
           set -uo pipefail
+          export GITHUB_SHA="${ADMITTED_GIT_SHA}"
           overall=0
-          # Each gate's status comes from its own exit code and is recorded against the candidate digest.
+          # Each gate's status comes from its own exit code and is recorded against the local config ID.
           gate() {
             local name="$1"; shift
             set +e; "$@"; local rc=$?; set -e
@@ -469,6 +609,8 @@ jobs:
           gate lucy-build-revision bash -c 'test "$(docker run --rm --network=none --platform linux/amd64 --entrypoint cat "${IMAGE_REF}" /app/BUILD_REVISION | tr -d "[:space:]")" = "${GITHUB_SHA}"'
           # shellcheck disable=SC2016
           gate lucy-build-revision-not-env bash -c 'test -z "$(docker run --rm --network=none --platform linux/amd64 --entrypoint printenv "${IMAGE_REF}" LUCY_GIT_SHA 2>/dev/null || true)"'
+          # Unified build identity directory, schema label and expected controlled channel.
+          gate lucy-build-identity node scripts/release/release-build-proof.mjs verify-image --image-ref "${IMAGE_REF}" --product-version "${LUCY_VERSION}" --git-sha "${GITHUB_SHA}" --release-channel unknown --platform linux/amd64 --config-id "${DIGEST}"
           # G8: K8s contract gate
           gate g8-k8s-contract bash scripts/gates/g8-image-k8s-contract-gate.sh "${IMAGE_REF}"
           docker image inspect "${IMAGE_REF}" --format '{{.Id}}' > release/image-config-id.txt
@@ -478,8 +620,158 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
+          name: candidate-build-evidence
+          path: release/
+          retention-days: 7
+
+  customer-amd64-push:
+    # Write job. Re-verifies the protected approval, the archive hash, the restored config ID,
+    # platform, unified build identity and gate binding BEFORE logging in or pushing. Only the
+    # restricted `candidate-` tag is pushed here; it never mints the customer release tag.
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    needs:
+      - release-admission
+      - customer-amd64-native
+    if: ${{ needs.release-admission.result == 'success' && needs.customer-amd64-native.result == 'success' && needs.release-admission.outputs.allowed_write == 'true' && (github.event_name == 'push' || inputs.mode == 'customer-candidate') }}
+    timeout-minutes: 60
+    outputs:
+      image_digest: ${{ steps.push.outputs.digest }}
+      image_ref: ${{ steps.push.outputs.ref }}
+      image_repository: ${{ steps.push.outputs.repository }}
+      image_config_id: ${{ steps.push.outputs.config_id }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Verify protected approval before any registry login
+        env:
+          LUCY_RELEASE_APPROVAL_RECORDS: ${{ vars.LUCY_RELEASE_APPROVAL_RECORDS }}
+          APPROVAL_ACTION: ${{ needs.release-admission.outputs.purpose }}
+          APPROVAL_VERSION: ${{ needs.release-admission.outputs.version }}
+          APPROVAL_COMMIT: ${{ needs.release-admission.outputs.git_sha }}
+          APPROVAL_LINE: ${{ needs.release-admission.outputs.line }}
+          APPROVAL_TARGET: ${{ needs.release-admission.outputs.target_name }}
+          APPROVAL_TAG: ${{ needs.release-admission.outputs.purpose == 'formal-release' && needs.release-admission.outputs.target_name || '' }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${APPROVAL_COMMIT}"
+          if [ -n "${APPROVAL_TAG}" ]; then
+            node scripts/release/release-admission.mjs verify --repository "${GITHUB_REPOSITORY}" --action "${APPROVAL_ACTION}" --version "${APPROVAL_VERSION}" --commit "${APPROVAL_COMMIT}" --line "${APPROVAL_LINE}" --target-name "${APPROVAL_TARGET}" --tag "${APPROVAL_TAG}" --repo-root . --now "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          else
+            node scripts/release/release-admission.mjs verify --repository "${GITHUB_REPOSITORY}" --action "${APPROVAL_ACTION}" --version "${APPROVAL_VERSION}" --commit "${APPROVAL_COMMIT}" --line "${APPROVAL_LINE}" --target-name "${APPROVAL_TARGET}" --repo-root . --now "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          fi
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: candidate-build-evidence
+          path: release/
+      - name: Verify build archive, gates and identity (zero write before this passes)
+        env:
+          PRODUCT_VERSION: ${{ needs.release-admission.outputs.version }}
+          GIT_SHA: ${{ needs.release-admission.outputs.git_sha }}
+          REGISTRY: ${{ vars.LUCY_IMAGE_REGISTRY || 'ghcr.io' }}
+          IMAGE_NAMESPACE: ${{ vars.LUCY_IMAGE_NAMESPACE || github.repository_owner }}
+        run: |
+          set -euo pipefail
+          IMAGE_NAMESPACE="$(printf '%s' "${IMAGE_NAMESPACE}" | tr '[:upper:]' '[:lower:]')"
+          REPOSITORY="${REGISTRY}/${IMAGE_NAMESPACE}/project-lucy"
+          node scripts/release/release-build-proof.mjs verify-archive \
+            --archive release/candidate-image.tar \
+            --receipt release/results/lucy-build-receipt.json \
+            --product-version "${PRODUCT_VERSION}" \
+            --git-sha "${GIT_SHA}" \
+            --repository "${REPOSITORY}" \
+            --release-channel unknown \
+            --platform linux/amd64 \
+            --gates release/results/existing-gates.json \
+            --out release/results/archive-verification.json
+      - name: Log in to GHCR
+        uses: docker/login-action@74a5d142397b4f367a81961eba4e8cd7edddf772 # v3.4.0
+        with:
+          registry: ${{ vars.LUCY_IMAGE_REGISTRY || 'ghcr.io' }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push verified archive to the restricted candidate tag
+        id: push
+        env:
+          REGISTRY: ${{ vars.LUCY_IMAGE_REGISTRY || 'ghcr.io' }}
+          IMAGE_NAMESPACE: ${{ vars.LUCY_IMAGE_NAMESPACE || github.repository_owner }}
+          PRODUCT_VERSION: ${{ needs.release-admission.outputs.version }}
+          GIT_SHA: ${{ needs.release-admission.outputs.git_sha }}
+          KTX_VERSION: ${{ env.KTX_VERSION }}
+          CANDIDATE_TAG: ${{ needs.release-admission.outputs.candidate_tag }}
+        run: |
+          set -euo pipefail
+          IMAGE_NAMESPACE="$(printf '%s' "${IMAGE_NAMESPACE}" | tr '[:upper:]' '[:lower:]')"
+          REPOSITORY="${REGISTRY}/${IMAGE_NAMESPACE}/project-lucy"
+          case "${CANDIDATE_TAG}" in
+            candidate-amd64-*) ;;
+            *) echo "unexpected candidate tag ${CANDIDATE_TAG}" >&2; exit 1 ;;
+          esac
+          IMAGE="${REPOSITORY}:${CANDIDATE_TAG}"
+          CONFIG_ID="$(node -p 'require("./" + process.argv[1]).configId' release/results/lucy-build-receipt.json)"
+          VERIFIED_ID="$(node -p 'require("./" + process.argv[1]).identity.configId' release/results/archive-verification.json)"
+          test "${CONFIG_ID}" = "${VERIFIED_ID}"
+          docker tag "${CONFIG_ID}" "${IMAGE}"
+          docker push "${IMAGE}"
+          DIGEST="$(docker buildx imagetools inspect "${IMAGE}" --format '{{.Manifest.Digest}}')"
+          node scripts/release/release-build-proof.mjs verify-pushed \
+            --image-ref "${REPOSITORY}@${DIGEST}" \
+            --repository "${REPOSITORY}" \
+            --digest "${DIGEST}" \
+            --config-id "${CONFIG_ID}" \
+            --product-version "${PRODUCT_VERSION}" \
+            --git-sha "${GIT_SHA}" \
+            --release-channel unknown \
+            --platform linux/amd64
+          node scripts/release/release-build-proof.mjs write \
+            --out release/results/lucy-build-proof.json \
+            --product-version "${PRODUCT_VERSION}" \
+            --git-sha "${GIT_SHA}" \
+            --config-id "${CONFIG_ID}" \
+            --digest "${DIGEST}" \
+            --repository "${REPOSITORY}" \
+            --release-channel unknown \
+            --platform linux/amd64
+          node scripts/release/release-build-proof.mjs rebind-gates \
+            --in release/results/existing-gates.json \
+            --out release/results/existing-gates.json \
+            --config-id "${CONFIG_ID}" \
+            --digest "${DIGEST}"
+          node scripts/gates/write-candidate-identity.mjs --image-digest "${DIGEST}" --ktx-version "${KTX_VERSION}" --git-sha "${GIT_SHA}" --out release/candidate-identity.json
+          {
+            echo "image=${IMAGE}"
+            echo "digest=${DIGEST}"
+            echo "ref=${REPOSITORY}@${DIGEST}"
+            echo "repository=${REPOSITORY}"
+            echo "config_id=${CONFIG_ID}"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "git_sha=${GIT_SHA}"
+            echo "image=${IMAGE}"
+            echo "manifest_digest=${DIGEST}"
+            echo "lucy_version=${PRODUCT_VERSION}"
+            echo "ktx_version=${KTX_VERSION}"
+            echo "platforms=linux/amd64"
+            echo "build_host=native-amd64-gha"
+            echo "repository=${REPOSITORY}"
+            echo "config_id=${CONFIG_ID}"
+          } > release/image-identity.txt
+          printf '%s\n' "${CONFIG_ID}" > release/image-config-id.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
           name: customer-amd64-native-evidence
           path: release/
+          retention-days: 30
 
   real-e2e:
     # Real-user E2E against the SAME candidate digest on an isolated single-replica K8s (Spec §6, §8.3, R8).
@@ -489,11 +781,13 @@ jobs:
     # to headless smoke or to a local/arm64 result.
     runs-on: [self-hosted, lucy-protected, linux, amd64]
     needs:
+      - release-admission
       - customer-amd64-native
+      - customer-amd64-push
       - k8s-static
       - k8s-upgrade-gate
     timeout-minutes: 240
-    if: ${{ startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'customer-candidate') }}
+    if: ${{ needs.release-admission.result == 'success' && needs.customer-amd64-native.result == 'success' && needs.customer-amd64-push.result == 'success' && needs.release-admission.outputs.allowed_write == 'true' && (github.event_name == 'push' || inputs.mode == 'customer-candidate') }}
     outputs:
       run_id: ${{ steps.ids.outputs.run_id }}
     env:
@@ -513,6 +807,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -527,6 +822,37 @@ jobs:
         with:
           name: customer-amd64-native-evidence
           path: release/
+      - name: Verify protected approval and build proof before deploying
+        env:
+          LUCY_RELEASE_APPROVAL_RECORDS: ${{ vars.LUCY_RELEASE_APPROVAL_RECORDS }}
+          APPROVAL_ACTION: ${{ needs.release-admission.outputs.purpose }}
+          APPROVAL_VERSION: ${{ needs.release-admission.outputs.version }}
+          APPROVAL_COMMIT: ${{ needs.release-admission.outputs.git_sha }}
+          APPROVAL_LINE: ${{ needs.release-admission.outputs.line }}
+          APPROVAL_TARGET: ${{ needs.release-admission.outputs.target_name }}
+          APPROVAL_TAG: ${{ needs.release-admission.outputs.purpose == 'formal-release' && needs.release-admission.outputs.target_name || '' }}
+          DIGEST: ${{ needs.customer-amd64-push.outputs.image_digest }}
+          CONFIG_ID: ${{ needs.customer-amd64-push.outputs.image_config_id }}
+          REPOSITORY: ${{ needs.customer-amd64-push.outputs.image_repository }}
+          KTX_VERSION: ${{ env.KTX_VERSION }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${APPROVAL_COMMIT}"
+          if [ -n "${APPROVAL_TAG}" ]; then
+            node scripts/release/release-admission.mjs verify --repository "${GITHUB_REPOSITORY}" --action "${APPROVAL_ACTION}" --version "${APPROVAL_VERSION}" --commit "${APPROVAL_COMMIT}" --line "${APPROVAL_LINE}" --target-name "${APPROVAL_TARGET}" --tag "${APPROVAL_TAG}" --repo-root . --now "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          else
+            node scripts/release/release-admission.mjs verify --repository "${GITHUB_REPOSITORY}" --action "${APPROVAL_ACTION}" --version "${APPROVAL_VERSION}" --commit "${APPROVAL_COMMIT}" --line "${APPROVAL_LINE}" --target-name "${APPROVAL_TARGET}" --repo-root . --now "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          fi
+          node scripts/release/release-build-proof.mjs verify-bundle \
+            --dir release \
+            --product-version "${APPROVAL_VERSION}" \
+            --git-sha "${APPROVAL_COMMIT}" \
+            --digest "${DIGEST}" \
+            --config-id "${CONFIG_ID}" \
+            --repository "${REPOSITORY}" \
+            --ktx-version "${KTX_VERSION}" \
+            --release-channel unknown \
+            --platform linux/amd64
       - name: Prepare the isolated run (release mode, frozen profile, candidate identity)
         id: ids
         run: |
@@ -558,8 +884,8 @@ jobs:
           exit "${rc}"
       - name: Deploy the gated candidate digest into the isolated single-replica namespace
         env:
-          DIGEST: ${{ needs.customer-amd64-native.outputs.image_digest }}
-          REPOSITORY: ${{ needs.customer-amd64-native.outputs.image_repository }}
+          DIGEST: ${{ needs.customer-amd64-push.outputs.image_digest }}
+          REPOSITORY: ${{ needs.customer-amd64-push.outputs.image_repository }}
         run: |
           set -uo pipefail
           RUN="inbox/e2e/${{ steps.ids.outputs.run_id }}/run.json"
@@ -576,7 +902,7 @@ jobs:
         # above) and before the security/management/agent runners can write their own results; the
         # gate collector reads these artifacts and treats absent values as BLOCKED.
         env:
-          DIGEST: ${{ needs.customer-amd64-native.outputs.image_digest }}
+          DIGEST: ${{ needs.customer-amd64-push.outputs.image_digest }}
         run: |
           set -uo pipefail
           RUN="inbox/e2e/${{ steps.ids.outputs.run_id }}/run.json"
@@ -615,7 +941,7 @@ jobs:
         # and refuses to invent missing values; the gate collector downstream treats absent values
         # as BLOCKED.
         env:
-          DIGEST: ${{ needs.customer-amd64-native.outputs.image_digest }}
+          DIGEST: ${{ needs.customer-amd64-push.outputs.image_digest }}
         run: |
           set -uo pipefail
           RUN="inbox/e2e/${{ steps.ids.outputs.run_id }}/run.json"
@@ -665,9 +991,15 @@ jobs:
     # Fail-closed: without an accepted baseline (LATEST.json) the release tier is
     # BLOCKED — releaseReady stays false unless a D22 waiver covers the candidate.
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
     timeout-minutes: 240
     needs:
+      - release-admission
       - customer-amd64-native
+      - customer-amd64-push
+    if: ${{ needs.release-admission.result == 'success' && needs.customer-amd64-native.result == 'success' && needs.customer-amd64-push.result == 'success' && needs.release-admission.outputs.allowed_write == 'true' && (github.event_name == 'push' || inputs.mode == 'customer-candidate') }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -685,13 +1017,25 @@ jobs:
         with:
           name: customer-amd64-native-evidence
           path: release/
+      - name: Log in to the candidate registry (pull only)
+        uses: docker/login-action@74a5d142397b4f367a81961eba4e8cd7edddf772 # v3.4.0
+        with:
+          registry: ${{ vars.LUCY_IMAGE_REGISTRY || 'ghcr.io' }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - name: Resolve the candidate digest and pull the exact candidate image
         id: candidate
+        env:
+          CANDIDATE_REF: ${{ needs.customer-amd64-push.outputs.image_ref }}
         run: |
           set -euo pipefail
-          DIGEST="$(node -e 'const c=JSON.parse(require("fs").readFileSync("release/candidate-identity.json","utf8"));process.stdout.write(c.imageDigest))')"
-          REPO="$(node -e 'const c=JSON.parse(require("fs").readFileSync("release/candidate-identity.json","utf8"));process.stdout.write(c.imageRepository||c.repository||""))')"
-          IMAGE="$(docker pull "${REPO}@${DIGEST}" --quiet && docker image inspect "${REPO}@${DIGEST}" --format '{{.Id}}')"
+          DIGEST="$(node -p 'require("./release/candidate-identity.json").imageDigest')"
+          if [[ ! "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ || "$CANDIDATE_REF" != ?*@"$DIGEST" ]]; then
+            echo "Candidate image reference does not match the recorded digest" >&2
+            exit 1
+          fi
+          docker pull "${CANDIDATE_REF}" --quiet
+          IMAGE="$(docker image inspect "${CANDIDATE_REF}" --format '{{.Id}}')"
           docker tag "${IMAGE}" project-lucy:demo
           echo "digest=${DIGEST}" >> "$GITHUB_OUTPUT"
       - name: Seed isolated stack (full fixtures, scale gates, R0 self-check)
@@ -739,7 +1083,9 @@ jobs:
     # verifier and checks the signed archive; every customer release branch depends on this job.
     runs-on: ubuntu-24.04
     needs:
+      - release-admission
       - customer-amd64-native
+      - customer-amd64-push
       - real-e2e
       - mcp-inquiry-performance-release
       - demo-db-smoke
@@ -749,11 +1095,12 @@ jobs:
       - k8s-upgrade-gate
       - headless-config
       - business-eval-catalog
-    if: ${{ startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'customer-candidate') }}
+    if: ${{ needs.release-admission.result == 'success' && needs.customer-amd64-push.result == 'success' && needs.real-e2e.result == 'success' && needs.mcp-inquiry-performance-release.result == 'success' && needs.release-admission.outputs.allowed_write == 'true' && (github.event_name == 'push' || inputs.mode == 'customer-candidate') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -772,6 +1119,37 @@ jobs:
         with:
           name: mcp-inquiry-performance-release
           path: inbox/e2e/${{ needs.real-e2e.outputs.run_id }}/perf-evidence/
+      - name: Verify approval, build proof and candidate bundle
+        env:
+          LUCY_RELEASE_APPROVAL_RECORDS: ${{ vars.LUCY_RELEASE_APPROVAL_RECORDS }}
+          APPROVAL_ACTION: ${{ needs.release-admission.outputs.purpose }}
+          APPROVAL_VERSION: ${{ needs.release-admission.outputs.version }}
+          APPROVAL_COMMIT: ${{ needs.release-admission.outputs.git_sha }}
+          APPROVAL_LINE: ${{ needs.release-admission.outputs.line }}
+          APPROVAL_TARGET: ${{ needs.release-admission.outputs.target_name }}
+          APPROVAL_TAG: ${{ needs.release-admission.outputs.purpose == 'formal-release' && needs.release-admission.outputs.target_name || '' }}
+          DIGEST: ${{ needs.customer-amd64-push.outputs.image_digest }}
+          CONFIG_ID: ${{ needs.customer-amd64-push.outputs.image_config_id }}
+          REPOSITORY: ${{ needs.customer-amd64-push.outputs.image_repository }}
+          KTX_VERSION: ${{ env.KTX_VERSION }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${APPROVAL_COMMIT}"
+          if [ -n "${APPROVAL_TAG}" ]; then
+            node scripts/release/release-admission.mjs verify --repository "${GITHUB_REPOSITORY}" --action "${APPROVAL_ACTION}" --version "${APPROVAL_VERSION}" --commit "${APPROVAL_COMMIT}" --line "${APPROVAL_LINE}" --target-name "${APPROVAL_TARGET}" --tag "${APPROVAL_TAG}" --repo-root . --now "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          else
+            node scripts/release/release-admission.mjs verify --repository "${GITHUB_REPOSITORY}" --action "${APPROVAL_ACTION}" --version "${APPROVAL_VERSION}" --commit "${APPROVAL_COMMIT}" --line "${APPROVAL_LINE}" --target-name "${APPROVAL_TARGET}" --repo-root . --now "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          fi
+          node scripts/release/release-build-proof.mjs verify-bundle \
+            --dir release \
+            --product-version "${APPROVAL_VERSION}" \
+            --git-sha "${APPROVAL_COMMIT}" \
+            --digest "${DIGEST}" \
+            --config-id "${CONFIG_ID}" \
+            --repository "${REPOSITORY}" \
+            --ktx-version "${KTX_VERSION}" \
+            --release-channel unknown \
+            --platform linux/amd64
       - name: Re-verify the evidence and the signed archive for this exact candidate
         env:
           RUN_ID: ${{ needs.real-e2e.outputs.run_id }}
@@ -797,7 +1175,9 @@ jobs:
       contents: read
       packages: write
     needs:
+      - release-admission
       - customer-amd64-native
+      - customer-amd64-push
       - customer-release-readiness
       - docker-smoke
       - k8s-static
@@ -807,7 +1187,7 @@ jobs:
       - postgres-demo-db-smoke
       - business-eval-catalog
       - ktx-diff-audit
-    if: ${{ startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'customer-candidate') }}
+    if: ${{ needs.release-admission.result == 'success' && needs.customer-amd64-push.result == 'success' && needs.customer-release-readiness.result == 'success' && needs.release-admission.outputs.allowed_write == 'true' && (github.event_name == 'push' || inputs.mode == 'customer-candidate') }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -823,30 +1203,67 @@ jobs:
       - run: npm ci
       - name: Resolve Lucy product version
         id: lucy-version
+        env:
+          ADMITTED_VERSION: ${{ needs.release-admission.outputs.version }}
         run: |
           set -euo pipefail
           LUCY_VERSION="$(tr -d '[:space:]' < VERSION)"
+          test "${LUCY_VERSION}" = "${ADMITTED_VERSION}"
           npm run lint:version
           echo "version=${LUCY_VERSION}" >> "$GITHUB_OUTPUT"
-      - name: Resolve release tag
-        id: release
+      - name: Verify protected approval before any registry login
         env:
-          LUCY_VERSION: ${{ steps.lucy-version.outputs.version }}
-          # The manual input is passed through the environment, never spliced into the shell
-          # source (Spec §2.2 F12). A tag is validated by lucy-version-governance below.
-          RELEASE_TAG_INPUT: ${{ inputs.release_tag }}
+          LUCY_RELEASE_APPROVAL_RECORDS: ${{ vars.LUCY_RELEASE_APPROVAL_RECORDS }}
+          APPROVAL_ACTION: ${{ needs.release-admission.outputs.purpose }}
+          APPROVAL_VERSION: ${{ needs.release-admission.outputs.version }}
+          APPROVAL_COMMIT: ${{ needs.release-admission.outputs.git_sha }}
+          APPROVAL_LINE: ${{ needs.release-admission.outputs.line }}
+          APPROVAL_TARGET: ${{ needs.release-admission.outputs.target_name }}
+          APPROVAL_TAG: ${{ needs.release-admission.outputs.purpose == 'formal-release' && needs.release-admission.outputs.target_name || '' }}
         run: |
           set -euo pipefail
-          TAG="${RELEASE_TAG_INPUT:-}"
-          if [ -z "$TAG" ]; then
-            if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
-              TAG="${GITHUB_REF_NAME}"
-            else
-              TAG="customer-amd64-${LUCY_VERSION}-$(date +%Y%m%d)-${GITHUB_SHA::7}"
-            fi
+          test "$(git rev-parse HEAD)" = "${APPROVAL_COMMIT}"
+          if [ -n "${APPROVAL_TAG}" ]; then
+            node scripts/release/release-admission.mjs verify --repository "${GITHUB_REPOSITORY}" --action "${APPROVAL_ACTION}" --version "${APPROVAL_VERSION}" --commit "${APPROVAL_COMMIT}" --line "${APPROVAL_LINE}" --target-name "${APPROVAL_TARGET}" --tag "${APPROVAL_TAG}" --repo-root . --now "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          else
+            node scripts/release/release-admission.mjs verify --repository "${GITHUB_REPOSITORY}" --action "${APPROVAL_ACTION}" --version "${APPROVAL_VERSION}" --commit "${APPROVAL_COMMIT}" --line "${APPROVAL_LINE}" --target-name "${APPROVAL_TARGET}" --repo-root . --now "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           fi
-          node scripts/release/lucy-version-governance.mjs --release-tag "$TAG"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: customer-amd64-native-evidence
+          path: release/
+      - name: Verify build proof and candidate bundle before promoting
+        env:
+          PRODUCT_VERSION: ${{ needs.release-admission.outputs.version }}
+          GIT_SHA: ${{ needs.release-admission.outputs.git_sha }}
+          DIGEST: ${{ needs.customer-amd64-push.outputs.image_digest }}
+          CONFIG_ID: ${{ needs.customer-amd64-push.outputs.image_config_id }}
+          REPOSITORY: ${{ needs.customer-amd64-push.outputs.image_repository }}
+          KTX_VERSION: ${{ env.KTX_VERSION }}
+        run: |
+          set -euo pipefail
+          node scripts/release/release-build-proof.mjs verify-bundle \
+            --dir release \
+            --product-version "${PRODUCT_VERSION}" \
+            --git-sha "${GIT_SHA}" \
+            --digest "${DIGEST}" \
+            --config-id "${CONFIG_ID}" \
+            --repository "${REPOSITORY}" \
+            --ktx-version "${KTX_VERSION}" \
+            --release-channel unknown \
+            --platform linux/amd64
+      - name: Resolve admitted release tag
+        id: release
+        env:
+          ADMITTED_TARGET: ${{ needs.release-admission.outputs.target_name }}
+          ADMITTED_VERSION: ${{ needs.release-admission.outputs.version }}
+        run: |
+          set -euo pipefail
+          test -n "${ADMITTED_TARGET}"
+          LUCY_VERSION="$(tr -d '[:space:]' < VERSION)"
+          test "${LUCY_VERSION}" = "${ADMITTED_VERSION}"
+          node scripts/release/lucy-version-governance.mjs --release-tag "${ADMITTED_TARGET}"
+          echo "tag=${ADMITTED_TARGET}" >> "$GITHUB_OUTPUT"
       - name: Log in to GHCR
         uses: docker/login-action@74a5d142397b4f367a81961eba4e8cd7edddf772 # v3.4.0
         with:
@@ -856,10 +1273,12 @@ jobs:
       - name: Promote the tested digest (no rebuild)
         id: promote
         env:
-          CANDIDATE_REF: ${{ needs.customer-amd64-native.outputs.image_ref }}
-          CANDIDATE_DIGEST: ${{ needs.customer-amd64-native.outputs.image_digest }}
-          REPOSITORY: ${{ needs.customer-amd64-native.outputs.image_repository }}
+          CANDIDATE_REF: ${{ needs.customer-amd64-push.outputs.image_ref }}
+          CANDIDATE_DIGEST: ${{ needs.customer-amd64-push.outputs.image_digest }}
+          REPOSITORY: ${{ needs.customer-amd64-push.outputs.image_repository }}
           LUCY_VERSION: ${{ steps.lucy-version.outputs.version }}
+          CONFIG_ID: ${{ needs.customer-amd64-push.outputs.image_config_id }}
+          GIT_SHA: ${{ needs.release-admission.outputs.git_sha }}
         run: |
           set -euo pipefail
           TAG="${{ steps.release.outputs.tag }}"
@@ -878,19 +1297,24 @@ jobs:
             echo "ref=${REPOSITORY}@${PROMOTED}"
           } >> "$GITHUB_OUTPUT"
           {
-            echo "git_sha=${GITHUB_SHA}"
+            echo "git_sha=${GIT_SHA}"
             echo "image=${IMAGE}"
             echo "manifest_digest=${PROMOTED}"
             echo "lucy_version=${LUCY_VERSION}"
             echo "ktx_version=${KTX_VERSION}"
             echo "platforms=linux/amd64"
+            echo "build_host=native-amd64-gha"
+            echo "repository=${REPOSITORY}"
+            echo "config_id=${CONFIG_ID}"
             echo "promoted_from=${CANDIDATE_REF}"
           } > release/image-identity.txt
-      - name: Re-gate the promoted amd64 digest (G1/G2/G4b/G8)
+      - name: Re-gate the promoted amd64 digest (G1/G2/G4b/G8 + build identity)
         env:
           IMAGE_REF: ${{ steps.promote.outputs.ref }}
           KTX_VERSION: ${{ env.KTX_VERSION }}
           LUCY_VERSION: ${{ steps.lucy-version.outputs.version }}
+          CONFIG_ID: ${{ needs.customer-amd64-push.outputs.image_config_id }}
+          GIT_SHA: ${{ needs.release-admission.outputs.git_sha }}
         run: |
           set -euo pipefail
           docker buildx imagetools inspect "${IMAGE_REF}" | tee release/imagetools-inspect.txt
@@ -906,7 +1330,14 @@ jobs:
           IMAGE_LUCY_VERSION="$(docker run --rm --network=none --platform linux/amd64 --entrypoint printenv "${IMAGE_REF}" LUCY_VERSION)"
           test "${IMAGE_LUCY_VERSION}" = "${LUCY_VERSION}"
           IMAGE_REVISION="$(docker run --rm --network=none --platform linux/amd64 --entrypoint cat "${IMAGE_REF}" /app/BUILD_REVISION | tr -d '[:space:]')"
-          test "${IMAGE_REVISION}" = "${GITHUB_SHA}"
+          test "${IMAGE_REVISION}" = "${GIT_SHA}"
+          node scripts/release/release-build-proof.mjs verify-image \
+            --image-ref "${IMAGE_REF}" \
+            --product-version "${LUCY_VERSION}" \
+            --git-sha "${GIT_SHA}" \
+            --release-channel unknown \
+            --platform linux/amd64 \
+            --config-id "${CONFIG_ID}"
           printf '%s\n' "${IMAGE_LUCY_VERSION}" > release/lucy-version.txt
           bash scripts/gates/g8-image-k8s-contract-gate.sh "${IMAGE_REF}"
           docker image inspect "${IMAGE_REF}" --format '{{.Id}}' > release/image-config-id.txt

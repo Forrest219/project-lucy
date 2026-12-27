@@ -1,0 +1,6 @@
+== containers (project=lucy-iqc-v043-iso-20261218) ==
+== retained volumes ==
+lucy-iqc-v043-iso-20261218_lucy-demo-data
+lucy-w1a-scale_lucy-demo-data
+== source/shared volumes untouched ==
+lucy-w1a-scale_lucy-demo-data

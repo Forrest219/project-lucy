@@ -32,22 +32,25 @@ import { stringifySafe } from "../yaml-safe";
 import { requireWebuiAuthHook } from "../auth/guard.js";
 import { readAccessRecoveryState } from "../access-recovery.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { withPublishCoordinator, PublishCoordinatorBusyError, publishCoordinatorAcquiredAtMs, publishWaitConfigFromEnv, type PublishEntryKind, type PublishLockHolder } from "../publish-coordinator.js";
+import { readPublishCoordinatorLock, withPublishCoordinator, PublishCoordinatorBusyError, publishCoordinatorAcquiredAtMs, publishWaitConfigFromEnv, type PublishEntryKind, type PublishLockHolder } from "../publish-coordinator.js";
 import { connectionCapabilityFenceAcquiredAtMs, withConnectionCapabilityFence } from "./connection-capability-fence.js";
 import { withPublishVerificationTiming, type PublishVerificationTiming } from "../runtime/publish-verification-timing.js";
 import { prepareAccessCandidateOutsideLock } from "../proxy/acl.js";
 import {
   accessWriteBusyRefusal,
+  accessWritePreparationTimeoutRefusal,
   AccessWriteCandidateChangedError,
   advanceChannelProgress,
   allowCandidateRebuild,
   claimInFlight,
   inFlightReplayRefusal,
+  preparationWallBudgetMsFromEnv,
   publicBusyHolder,
   releaseCandidateHolder,
   releaseInFlight,
   reserveCandidateTicket,
   withAccessWriteCandidate,
+  type AccessWriteBusyReason,
   type AccessWriteRefusal
 } from "../runtime/authorization-write-liveness.js";
 
@@ -284,10 +287,13 @@ function publishHolderForAccessWriteBusy(holder: PublishLockHolder | null) {
 }
 
 export function sendAccessWriteRefusal(reply: FastifyReply, refusal: AccessWriteRefusal): FastifyReply {
-  return reply
+  reply
     .status(refusal.statusCode)
-    .header("Retry-After", String(refusal.retryAfterSeconds))
-    .send(refusal.body);
+    .header("Retry-After", String(refusal.retryAfterSeconds));
+  for (const [key, value] of Object.entries(refusal.headers ?? {})) {
+    reply.header(key, value);
+  }
+  return reply.send(refusal.body);
 }
 
 /** Release process-local claim when persistence failed with no durable side effect. */
@@ -298,6 +304,22 @@ export function releaseRolesAgentInFlightClaim(operationId: string | undefined):
 
 let connectionFenceWaiters = 0;
 const connectionFenceBusy = Symbol("roles-agent-connection-fence-busy");
+const connectionFenceBusyErrors = new WeakSet<PublishCoordinatorBusyError>();
+
+function createConnectionFenceBusyError(
+  kind: PublishEntryKind,
+  retryAfterSeconds: number
+): PublishCoordinatorBusyError {
+  const syntheticHolder = {
+    kind: "connection_capability_fence",
+    operationId: "connection_fence",
+    acquiredAt: new Date().toISOString(),
+    phase: "connection_fence"
+  } as unknown as PublishLockHolder;
+  const err = new PublishCoordinatorBusyError(syntheticHolder, kind, retryAfterSeconds);
+  connectionFenceBusyErrors.add(err);
+  return err;
+}
 
 /** Preserve REQ-0117 bounded admission before the outer capability mutex. */
 async function withRolesAgentConnectionFence<T>(
@@ -310,7 +332,7 @@ async function withRolesAgentConnectionFence<T>(
   let waiting = false;
   try {
     for (;;) {
-      if (waiting && performance.now() >= deadline) throw new PublishCoordinatorBusyError(null, kind, wait.retryAfterSeconds);
+      if (waiting && performance.now() >= deadline) throw createConnectionFenceBusyError(kind, wait.retryAfterSeconds);
       try {
         return await withConnectionCapabilityFence(() => {
           const waitDeadline = waiting ? deadline : deadlineAt;
@@ -326,16 +348,58 @@ async function withRolesAgentConnectionFence<T>(
         if (error !== connectionFenceBusy) throw error;
       }
       if (!waiting) {
-        if (connectionFenceWaiters >= wait.maxWaiters) throw new PublishCoordinatorBusyError(null, kind, wait.retryAfterSeconds);
+        if (connectionFenceWaiters >= wait.maxWaiters) throw createConnectionFenceBusyError(kind, wait.retryAfterSeconds);
         connectionFenceWaiters += 1;
         waiting = true;
       }
       const remaining = deadline - performance.now();
-      if (remaining <= 0) throw new PublishCoordinatorBusyError(null, kind, wait.retryAfterSeconds);
+      if (remaining <= 0) throw createConnectionFenceBusyError(kind, wait.retryAfterSeconds);
       await new Promise<void>((resolve) => setTimeout(resolve, Math.min(wait.pollIntervalMs, remaining)));
     }
   } finally {
     if (waiting) connectionFenceWaiters -= 1;
+  }
+}
+
+export async function runPreparationWithBudget<T>(input: {
+  budgetMs: number;
+  roleId?: string;
+  operationId?: string;
+  fn: (isAborted: () => boolean) => Promise<T>;
+}): Promise<
+  | { ok: true; value: T }
+  | { ok: false; timedOut: true; refusal: AccessWriteRefusal; settled: Promise<unknown> }
+> {
+  const startedAt = performance.now();
+  let aborted = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const prepPromise = input.fn(() => aborted);
+  const timeoutPromise = new Promise<"__prep_timeout__">((resolve) => {
+    timer = setTimeout(() => resolve("__prep_timeout__"), Math.max(0, input.budgetMs));
+    timer.unref?.();
+  });
+  try {
+    const raced = await Promise.race([
+      prepPromise.then((value) => ({ kind: "value" as const, value })),
+      timeoutPromise.then(() => ({ kind: "timeout" as const }))
+    ]);
+    if (raced.kind === "timeout") {
+      aborted = true;
+      const elapsedMs = Math.round(performance.now() - startedAt);
+      console.warn(
+        `[access-write-prep-timeout] roleId=${input.roleId ?? "unknown"} operationId=${input.operationId ?? "none"} elapsedMs=${elapsedMs} budgetMs=${input.budgetMs}`
+      );
+      const settled = prepPromise.catch(() => undefined);
+      return {
+        ok: false,
+        timedOut: true,
+        refusal: accessWritePreparationTimeoutRefusal({ elapsedMs, budgetMs: input.budgetMs }),
+        settled
+      };
+    }
+    return { ok: true, value: raced.value };
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 }
 
@@ -384,7 +448,18 @@ export async function runRolesAgentPublishWindow<T>(
     if ((error as { code?: string }).code !== "PUBLISH_COORDINATOR_BUSY") throw error;
     const busy = error as PublishCoordinatorBusyError;
     if (options?.mapPublishBusyToAccessWrite) {
-      return sendAccessWriteRefusal(reply, accessWriteBusyRefusal(publishHolderForAccessWriteBusy(busy.holder)));
+      const reason: AccessWriteBusyReason = connectionFenceBusyErrors.has(busy)
+        ? "connection_fence_busy"
+        : "lock_held";
+      let effectiveHolder = busy.holder;
+      if (reason === "lock_held" && !effectiveHolder) {
+        effectiveHolder = await readPublishCoordinatorLock(projectRoot).catch(() => null);
+      }
+      const publicHolder = publishHolderForAccessWriteBusy(effectiveHolder);
+      console.warn(
+        `[access-write-busy] kind=${kind} reason=${reason} holderKind=${publicHolder?.kind ?? "none"} lockAgeMs=${publicHolder?.lockAgeMs ?? "na"}`
+      );
+      return sendAccessWriteRefusal(reply, accessWriteBusyRefusal(publicHolder, reason));
     }
     const retryAfter = typeof busy.retryAfterSeconds === "number" ? busy.retryAfterSeconds : 5;
     return reply.status(503)
@@ -463,7 +538,8 @@ async function resolveEditAdmission(
   const ticketOperationId = racsOp.kind === "racs"
     ? racsOp.operationId
     : randomUUID();
-  const reservation = reserveCandidateTicket(ticketOperationId, performance.now());
+  const prepareBudgetMs = preparationWallBudgetMsFromEnv();
+  const reservation = reserveCandidateTicket(ticketOperationId, performance.now(), prepareBudgetMs);
   if (!reservation.ok) {
     if (claimedRacsOperationId) releaseInFlight(claimedRacsOperationId);
     sendAccessWriteRefusal(reply, reservation.refusal);
@@ -471,16 +547,32 @@ async function resolveEditAdmission(
   }
   if (reservation.role === "holder" && options.racsObjectKind === "role") {
     try {
-      const prepared = await prepareAccessCandidateOutsideLock({
-        operationId: ticketOperationId,
-        projectRoot,
+      const prep = await runPreparationWithBudget({
+        budgetMs: prepareBudgetMs,
         roleId: options.racsObjectId,
-        patch: (request.body as { patch?: Partial<YamlRole> } | undefined)?.patch
+        operationId: claimedRacsOperationId ?? ticketOperationId,
+        fn: (isAborted) => prepareAccessCandidateOutsideLock({
+          operationId: ticketOperationId,
+          projectRoot,
+          roleId: options.racsObjectId,
+          patch: (request.body as { patch?: Partial<YamlRole> } | undefined)?.patch,
+          aborted: isAborted
+        })
       });
-      if (!prepared.ok) {
+      if (!prep.ok) {
+        sendAccessWriteRefusal(reply, prep.refusal);
+        void prep.settled.finally(() => {
+          releaseCandidateHolder(ticketOperationId);
+          if (claimedRacsOperationId) releaseInFlight(claimedRacsOperationId);
+        });
+        return { action: "handled" };
+      }
+      if (!prep.value.ok) {
         releaseCandidateHolder(ticketOperationId);
         if (claimedRacsOperationId) releaseInFlight(claimedRacsOperationId);
-        sendAccessWriteRefusal(reply, prepared.refusal);
+        if ("refusal" in prep.value) {
+          sendAccessWriteRefusal(reply, prep.value.refusal);
+        }
         return { action: "handled" };
       }
     } catch (error) {
@@ -505,10 +597,13 @@ export async function runRolesAgentMutationRequest<T>(
     const admission = await resolveEditAdmission(request, reply, projectRoot, options, fields);
     if (admission.action === "handled") return;
     if (admission.action === "skip_publish") return finish(await fn(reply));
+    // REQ-0294: 锁外准备预算（默认 45s）与进锁等待预算（默认 15s）解耦，
+    // 不再将准备阶段 deadlineAt 透传给 publish window。
     const publish = () => runRolesAgentPublishWindow(kind, projectRoot, reply, async (deferred) => {
       if (!(await recheckRolesAgentWriteAccess(request, deferred, projectRoot))) return;
       return withAccessWriteCandidate(admission.ticketOperationId, () => fn(deferred));
-    }, { mapPublishBusyToAccessWrite: mapBusy, deadlineAt: admission.deadlineAt });
+    }, { mapPublishBusyToAccessWrite: mapBusy });
+    let deferredRelease = false;
     try {
       try {
         return finish(await publish());
@@ -517,22 +612,43 @@ export async function runRolesAgentMutationRequest<T>(
       }
       const rebuild = allowCandidateRebuild(admission.ticketOperationId, performance.now());
       if (!rebuild.ok) return sendAccessWriteRefusal(reply, rebuild.refusal);
-      const prepared = await prepareAccessCandidateOutsideLock({
-        operationId: admission.ticketOperationId,
-        projectRoot,
+      const rebuildBudgetMs = Math.max(0, rebuild.deadlineAtMs - performance.now());
+      const prep = await runPreparationWithBudget({
+        budgetMs: rebuildBudgetMs,
         roleId: options.racsObjectId,
-        patch: (request.body as { patch?: Partial<YamlRole> } | undefined)?.patch
+        operationId: admission.racsOperationId ?? admission.ticketOperationId,
+        fn: (isAborted) => prepareAccessCandidateOutsideLock({
+          operationId: admission.ticketOperationId,
+          projectRoot,
+          roleId: options.racsObjectId,
+          patch: (request.body as { patch?: Partial<YamlRole> } | undefined)?.patch,
+          aborted: isAborted
+        })
       });
-      if (!prepared.ok) return sendAccessWriteRefusal(reply, prepared.refusal);
+      if (!prep.ok) {
+        deferredRelease = true;
+        sendAccessWriteRefusal(reply, prep.refusal);
+        void prep.settled.finally(() => {
+          releaseCandidateHolder(admission.ticketOperationId);
+          if (admission.racsOperationId) releaseInFlight(admission.racsOperationId);
+        });
+        return;
+      }
+      if (!prep.value.ok) {
+        if ("refusal" in prep.value) return sendAccessWriteRefusal(reply, prep.value.refusal);
+        return;
+      }
       try {
         return finish(await publish());
       } catch (error) {
         if (!(error instanceof AccessWriteCandidateChangedError)) throw error;
-        return sendAccessWriteRefusal(reply, accessWriteBusyRefusal(null));
+        return sendAccessWriteRefusal(reply, accessWriteBusyRefusal(null, "candidate_rebuild_exhausted"));
       }
     } finally {
-      releaseCandidateHolder(admission.ticketOperationId);
-      if (admission.racsOperationId) releaseInFlight(admission.racsOperationId);
+      if (!deferredRelease) {
+        releaseCandidateHolder(admission.ticketOperationId);
+        if (admission.racsOperationId) releaseInFlight(admission.racsOperationId);
+      }
     }
   } else if (!options?.walAuthority && !dryRun && fields?.baseObjectVersion &&
       typeof fields.operationId === "string" && isValidClientOperationId(fields.operationId.trim())) {

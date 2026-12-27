@@ -31,8 +31,15 @@
 
 - [v0.42.0-hezhou-regression-checklist.md](v0.42.0-hezhou-regression-checklist.md) — 委托人指定的0.42必需发布门禁，47原题＋20横向；全通过或逐项明确审批方可放行。本轮本地UAT已FAIL，[结果](../qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/report.md)。预tag正式gate仍notExecuted，另列localVerification.failed，不伪造CI run；格式lint不代表放行。
 
-- [v0.43.0-scope.md](v0.43.0-scope.md) — **下一计划列车：trace**。REQ-0218／0219 未完成范围／0220，配套 REQ-0133 与 P1-36 基线复核；主干开发版本为 `0.43.0`，与 0.42 维护并行。
-- [v0.44.0-scope.md](v0.44.0-scope.md) — **后续计划列车范围与主干集成计划**（`v0.44.0`）。首批含 `REQ-0273` 行级策略自定义 SQL 条件，2026-12-17 自 `0.43` 推迟挂入的无头运维 MCP（`REQ-0264`、`REQ-0175`），同日自 `v0.45.0` 迁入的 MCP 工具去代号套件（`REQ-0252`／`REQ-0200`／`REQ-0205`，均 S1 草案），以及同日再挂入的 `REQ-0283` Token 配置下载、`REQ-0266` 授权性能、`REQ-030-113`／`REQ-030-114` 查询上下文；按主干规范从最新 `origin/main` 开短分支、PR 回 `main`。**≠ 开发授权；≠ 可上线**。
+- [v0.43.0-scope.md](v0.43.0-scope.md) — **已 tag 的 0.43.0 范围单**。Trace 与问询体验；主干开发版本现为 `0.44.0`。
+- [v0.44.2 稳定性补丁范围单](v0.44.2-scope.md) · v1.2 仅纳入 REQ-0310（P0，S3）。#214 已合入，功能 UAT（RS-00 至 RS-13）与版本门禁（RG-01 至 RG-07）均为 NOT RUN。
+- [v0.44.2 机器台账](v0.44.2.json) · 产品标签指向 `6f59e66d`，[标签流水线](https://github.com/Forrest219/project-lucy/actions/runs/51484310947)失败。保留 r1 记录及 [r2 首败](20261224-r2-checklist.md)。[r3](20261224-r3-checklist.md) 基于 `002f3af4`，仅供客户集成验证，`productionReady=false`。
+- [v0.44.2 工程说明](v0.44.2-release-notes.md)与 CHANGELOG 的 `0.44.2` 段同步。[用户说明](v0.44.2-user-facing.md)保留草稿状态。
+- [v0.44.1-scope.md](v0.44.1-scope.md) — **v0.44.1 补丁范围单**（基线 `v0.44.0` @ `15bfc3c3d`）。全部九项纳入需求已完成隔离 Docker UAT 与 S5 收口；tag `v0.44.1` 已切并建 GitHub Release/Latest（scoped Git release；无客户交付包；台账 `commit=e8b531a4`）。**≠ 可上线；≠ productionReady**。
+- [v0.44.1-release-notes.md](v0.44.1-release-notes.md)／[v0.44.1-user-facing.md](v0.44.1-user-facing.md) — 工程向发版说明与对外叙事定稿。
+- `v0.44.1.json` — **0.44.1 台账**（`commit=e8b531a4`，`deliveryPackage=null`）。全部纳入项 S5／UAT 已收口；tag `v0.44.1` 已切，GitHub Release/Latest 已建；`real-e2e`／客户包链未执行（无 self-hosted runner）。**≠** 可上线；**≠** productionReady。
+- [v0.44.0-scope.md](v0.44.0-scope.md) — **0.44.0 客户测试验证候选范围单**。独立版本提交将主干身份升为 `0.44.0`；tag 未切。含 MCP 去代号、升级明细自检、查询护栏、对账导出、Token 配置下载、RLS 受控分析查询，以及后续合入的 REQ-0294／0299／0295／0296／0297 与 REQ-0248 Wave 1。**≠ 可上线；≠ productionReady**。
+- `v0.44.0.json` — **0.44.0 台账占位**（`commit=PENDING`，`deliveryPackage=null`）。tag、GitHub Release、Latest 与客户包均未授权。**≠** 可上线；**≠** productionReady。
 - `v0.42.2.json` — **补丁台账**（G8 root 清理修复）；无客户交付包；**≠** 可上线；**≠** productionReady。
 - `v0.42.2-scope.md` — **补丁范围单**。基线 `v0.42.1`；唯一工程增量 G8 root 容器清理，不改运行时代码。
 - `v0.42.1.json` — **补丁台账**（REQ-0235 阶段镜像 + G8/CI 修复）；无客户交付包；**≠** 可上线；**≠** productionReady。
@@ -40,7 +47,7 @@
 - `v0.42.0.json` — **基础版本 tag 台账**（`commit=adf116f5`，`deliveryPackage=null`）。tag run `49230622563` 的 `customer-amd64-native` 与 `release / spec-and-webui` 为红，`real-e2e`／`customer-release-readiness` 跳过；**不**表示可上线或 productionReady。
 - `v0.42.0-scope.md` — **基础版本范围单**（tag 已切，门禁有红）。生产止血快车：`REQ-0149`／`0208`／`0246`（事故 `REQ-0247` 独立跟踪，不阻断 0.42、不宣称已修复）；**不**整车改挂未完成 0.41 五道闸核心。挑入 ≠ 开发授权；**≠** 可上线。
 - `v0.41.1.json`／`v0.41.1-scope.md` — 当前已发布 REQ-0244／REQ-0245 补丁；基于已发布 v0.41.0；具体跑次与提交以台账为准。
-- `v0.45.0-scope.md` — **更远列车范围预案**（`v0.45.0`）。双核心：`REQ-0214` UX/UI 全量统一与体验升档 + 既有 AI 准确率飞轮；默认不在 `0.42` 启动。**≠ 开发授权；≠ 可上线；≠ productionReady**。
+- [v0.45.0-scope.md](v0.45.0-scope.md) — **v0.45.0 范围单**（开发中，预览构建）；尚未发布，不构成放行。
 - `v0.41.0.json` — 上一已发布版本的历史台账占位（`commit=PENDING`，`deliveryPackage=null`）；正式 tag／Release 已存在，旧台账待独立回填，不据此推定其门禁通过。
 - `v0.41.0-scope.md` — **上一发版范围单**（拉取制）。优先延续 0.40 未完成核心／收口项；**不**自动并入原 0.45 双核心。挑入 ≠ 开发授权；**≠** 可上线。
 - `v0.41.0-user-facing.md`／`v0.41.0-release-notes.md` — 对外叙事与工程说明。

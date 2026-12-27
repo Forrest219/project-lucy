@@ -445,3 +445,35 @@ describe("REQ-0161 §5.3 — RoleDetail 普通编辑展示控制面授权摘要�
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
   });
 });
+
+describe("REQ-0175 正式角色的初始读者", () => {
+  it("保留授权范围与其他 grant，公开选择经预演和确认两次提交", async () => {
+    const detail = makeConfigRoleDetail("yaml");
+    const writer = { tools: ["gov_wiki_content_apply"], asset_kinds: ["wiki"], wiki_path_prefixes: ["finance"] };
+    const access = { tools: ["gov_wiki_access_apply"], asset_kinds: ["wiki"], wiki_keys: ["finance/a.md"], allowed_target_roles: ["viewer"] };
+    detail.role.allow.ops = [writer, access];
+    const bodies: Array<{ dryRun: boolean; patch: { allow: { ops: unknown } } }> = [];
+    installFetch(detail, (url, init) => {
+      if (url !== "/api/admin/roles/lucy_config" || init?.method !== "PATCH") return undefined;
+      const body = JSON.parse(String(init.body));
+      bodies.push(body);
+      const data = body.dryRun ? { diff: "+", proposedYaml: "roles: {}" } : { written: true, status: "committed", runtimeAck: true };
+      return new Response(JSON.stringify({ ok: true, data }));
+    });
+    renderAt("/admin/roles/lucy_config");
+    const summary = await screen.findByTestId("role-ops-summary");
+    expect(summary).toHaveTextContent("finance/");
+    expect(summary).toHaveTextContent("viewer");
+    expect(summary).toHaveTextContent("预建受限文档");
+    fireEvent.change(screen.getByLabelText("初始读者"), { target: { value: "all" } });
+    expect(summary).toHaveTextContent("全部角色公开");
+    fireEvent.click(screen.getByRole("button", { name: "保存权限配置" }));
+    const drawer = await screen.findByTestId("role-permission-review-drawer");
+    fireEvent.click(within(drawer).getByRole("button", { name: "确认保存" }));
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies.map(body => body.dryRun)).toEqual([true, false]);
+    for (const body of bodies) {
+      expect(body.patch.allow.ops).toEqual([{ ...writer, wiki_initial_readers: { roles: ["*"] } }, access]);
+    }
+  });
+});

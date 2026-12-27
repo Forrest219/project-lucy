@@ -1,0 +1,9 @@
+name: dim_channel
+
+grain:
+  - channel
+
+measures:
+  - name: channel_count
+    expr: count(channel)
+    description: Number of channels.

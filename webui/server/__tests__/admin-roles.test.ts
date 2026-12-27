@@ -193,7 +193,7 @@ beforeEach(async () => {
 afterEach(async () => {
   if (prevRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
   else process.env.KTX_PROJECT_ROOT = prevRoot;
-  await rm(projectRoot, { recursive: true, force: true });
+  await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 });
 
 describe("GET /api/admin/roles", () => {
@@ -256,7 +256,7 @@ describe("GET /api/admin/roles", () => {
   });
 
   it("keeps yaml roles authoritative when a template id collides", async () => {
-    await rm(projectRoot, { recursive: true, force: true });
+    await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     projectRoot = await makeProject(CUSTOM_KX_ACCESS_YAML);
     process.env.KTX_PROJECT_ROOT = projectRoot;
     process.env.LUCY_CONTENT_ROOT = ".";
@@ -277,7 +277,7 @@ describe("GET /api/admin/roles", () => {
   });
 
   it("includes usageCount and users list for yaml roles", async () => {
-    await rm(projectRoot, { recursive: true, force: true });
+    await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     projectRoot = await makeProject(IN_USE_ACCESS_YAML);
     process.env.KTX_PROJECT_ROOT = projectRoot;
     process.env.LUCY_CONTENT_ROOT = ".";
@@ -299,7 +299,7 @@ describe("GET /api/admin/roles", () => {
   });
 
   it("attaches configUpdatedAt from access.yaml mtime only on yaml roles", async () => {
-    await rm(projectRoot, { recursive: true, force: true });
+    await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     projectRoot = await makeProject(IN_USE_ACCESS_YAML);
     process.env.KTX_PROJECT_ROOT = projectRoot;
     process.env.LUCY_CONTENT_ROOT = ".";
@@ -417,7 +417,7 @@ describe("P1-58 SC-03 — role list display snapshot", () => {
 
 describe("GET /api/admin/roles/:roleId", () => {
   it("returns yaml role detail with allow body and effective permissions", async () => {
-    await rm(projectRoot, { recursive: true, force: true });
+    await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     projectRoot = await makeProject(ANALYST_ACCESS_YAML);
     process.env.KTX_PROJECT_ROOT = projectRoot;
     process.env.LUCY_CONTENT_ROOT = ".";
@@ -954,7 +954,7 @@ describe("PATCH /api/admin/roles/:roleId", () => {
   });
 
   it("allows editing a yaml role that shadows a built-in template id", async () => {
-    await rm(projectRoot, { recursive: true, force: true });
+    await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     projectRoot = await makeProject(CUSTOM_KX_ACCESS_YAML);
     process.env.KTX_PROJECT_ROOT = projectRoot;
     process.env.LUCY_CONTENT_ROOT = ".";
@@ -990,7 +990,7 @@ describe("PATCH /api/admin/roles/:roleId", () => {
 
 describe("DELETE /api/admin/roles/:roleId", () => {
   it("blocks delete of in-use role with 409 ROLE_IN_USE", async () => {
-    await rm(projectRoot, { recursive: true, force: true });
+    await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     projectRoot = await makeProject(IN_USE_ACCESS_YAML);
     process.env.KTX_PROJECT_ROOT = projectRoot;
     process.env.LUCY_CONTENT_ROOT = ".";
@@ -1040,7 +1040,7 @@ describe("DELETE /api/admin/roles/:roleId", () => {
   });
 
   it("refuses to delete a row-policy role without a preview confirmation", async () => {
-    await rm(projectRoot, { recursive: true, force: true });
+    await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     projectRoot = await makeProject(`roles:
   scoped_unused:
     allow:
@@ -1088,7 +1088,7 @@ defaults:
   });
 
   it("returns 403 PROTECTED_ROLE when deleting formal lucy_admin", async () => {
-    await rm(projectRoot, { recursive: true, force: true });
+    await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     projectRoot = await makeProject(`roles:
   lucy_admin:
     description: 平台运维数据面（非 WebUI 登录账户）
@@ -1121,6 +1121,41 @@ defaults:
     expect(res.body.error.code).toBe("PROTECTED_ROLE");
     const yaml = await readFile(path.join(projectRoot, "webui/config/access.yaml"), "utf8");
     expect(yaml).toContain("lucy_admin:");
+    await app.close();
+  });
+
+  it("REQ-0177 S3 B6: returns 403 PROTECTED_ROLE when deleting formal lucy_ops_reader", async () => {
+    await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    projectRoot = await makeProject(`roles:
+  lucy_ops_reader:
+    description: 平台用量分析
+    allow:
+      connections:
+        - lucy-ops
+      tools:
+        - lucy_query
+users: []
+defaults:
+  deny_tools:
+    - sql_execution
+`);
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+
+    const app = buildServer();
+    await app.ready();
+    const dryRun = await request(app.server)
+      .delete("/api/admin/roles/lucy_ops_reader")
+      .send({ dryRun: true })
+      .expect(403);
+    expect(dryRun.body.error.code).toBe("PROTECTED_ROLE");
+
+    const res = await request(app.server)
+      .delete("/api/admin/roles/lucy_ops_reader")
+      .send({ dryRun: false })
+      .expect(403);
+    expect(res.body.error.code).toBe("PROTECTED_ROLE");
+    const yaml = await readFile(path.join(projectRoot, "webui/config/access.yaml"), "utf8");
+    expect(yaml).toContain("lucy_ops_reader:");
     await app.close();
   });
 });
@@ -2192,5 +2227,46 @@ describe("REQ-0228 A1.4 — lucy_ops_probe_reader 模板", () => {
     expect(res.statusCode).toBeGreaterThanOrEqual(400);
     expect(await readPersistedRoleAllow("probe_bad")).toBeUndefined();
     await app.close();
+  });
+});
+
+describe("REQ-0175 Wiki 初始读者预设", () => {
+  it("创建、复制、PATCH 都由服务端签注；保留原授权的普通编辑不换版", async () => {
+    const app = buildServer();
+    await app.ready();
+    try {
+      const grant = {
+        tools: ["gov_wiki_content_apply"], asset_kinds: ["wiki"], wiki_path_prefixes: ["finance"],
+        wiki_initial_readers: { roles: ["reader", "reader"], version: "forged", approved_by: "forged" }
+      };
+      const post = await app.inject({ method: "POST", url: "/api/admin/roles",
+        payload: { dryRun: false, roleId: "wiki_writer", role: { allow: { ops: [grant] } } } });
+      expect(post.statusCode).toBe(200);
+      const stored = async (id = "wiki_writer") => {
+        const allow = (await readPersistedRoleAllow(id))?.allow;
+        return (allow?.ops as Array<typeof grant>)[0]!.wiki_initial_readers;
+      };
+      const initial = await stored();
+      expect(initial.roles).toEqual(["reader"]);
+      expect(initial.version).toBeTruthy();
+      expect(initial.version).not.toBe("forged");
+      expect(initial.approved_by).toBeTruthy();
+      expect(initial.approved_by).not.toBe("forged");
+      const copy = await app.inject({ method: "POST", url: "/api/admin/roles/wiki_writer/copy",
+        payload: { dryRun: false, newRoleId: "wiki_writer_copy" } });
+      expect(copy.statusCode).toBe(200);
+      expect((await stored("wiki_writer_copy")).version).not.toBe(initial.version);
+      async function patch(value: object) {
+        const result = await app.inject({ method: "PATCH", url: "/api/admin/roles/wiki_writer", payload: { dryRun: false, patch: value } });
+        expect(result.statusCode).toBe(200);
+      }
+      await patch({ description: "keep" });
+      expect(await stored()).toEqual(initial);
+      await patch({ allow: { ops: [{ ...grant, wiki_initial_readers: { ...initial, roles: [] } }] } });
+      expect((await stored()).version).not.toBe(initial.version);
+      expect((await stored()).roles).toEqual([]);
+    } finally {
+      await app.close();
+    }
   });
 });

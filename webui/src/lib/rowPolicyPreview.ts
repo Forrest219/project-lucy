@@ -79,6 +79,12 @@ export type RowPolicyPreviewConfirmation = {
 /** REQ-0172 (B-1) — the write operation a preview proof binds. */
 export type RowPolicyPreviewOperation = "role.create" | "role.patch" | "role.delete" | "role.copy";
 
+/** REQ-0294 Track A — disabled Agent skipped during role row-policy preview. */
+export type RowPolicyDisabledSkippedAgent = {
+  agentId: string;
+  agentName: string;
+};
+
 export type RowPolicyPreviewResponse = {
   /** False when at least one table could not be previewed. */
   ok: boolean;
@@ -86,6 +92,9 @@ export type RowPolicyPreviewResponse = {
   candidateDigest: string;
   /** The policy version the preview was based on. */
   basePolicyVersion: string;
+  /** REQ-0294 Track A — count & sorted list of disabled Agents skipped at the source. */
+  disabledSkippedCount?: number;
+  disabledSkippedAgents?: RowPolicyDisabledSkippedAgent[];
   /** The save confirmation — present only when every affected table succeeded. */
   confirmation?: RowPolicyPreviewConfirmation;
   /**

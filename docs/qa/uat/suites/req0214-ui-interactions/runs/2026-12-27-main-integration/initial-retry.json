@@ -1,0 +1,79 @@
+{
+  "at": "2026-12-27T04:54:37.854Z",
+  "chrome": "159.0.8154.113",
+  "checks": [
+    {
+      "name": "overview",
+      "ms": 370,
+      "focus": true,
+      "visible": "visible",
+      "overflow": 0,
+      "files": 15
+    },
+    {
+      "name": "overview-failed",
+      "ms": 7382,
+      "focus": true,
+      "visible": "visible",
+      "overflow": 0
+    },
+    {
+      "name": "overview-retry",
+      "ms": 67,
+      "focus": true,
+      "visible": "visible",
+      "overflow": 0
+    },
+    {
+      "name": "workbench-failed",
+      "ms": 7436,
+      "focus": true,
+      "visible": "visible",
+      "overflow": 0
+    },
+    {
+      "name": "workbench-retry",
+      "ms": 473,
+      "focus": true,
+      "visible": "visible",
+      "overflow": 0,
+      "files": 15
+    },
+    {
+      "name": "workbench-validated",
+      "ms": 22923,
+      "focus": true,
+      "visible": "visible",
+      "overflow": 0,
+      "tables": 12,
+      "passed": 12,
+      "ready": true,
+      "sameDigest": true
+    }
+  ],
+  "api": [
+    {
+      "path": "/api/diff-summary",
+      "ms": 49
+    },
+    {
+      "path": "/api/diff-summary",
+      "ms": 16
+    },
+    {
+      "path": "/api/diff",
+      "ms": 430
+    },
+    {
+      "path": "/api/validate-changed",
+      "ms": 22457
+    }
+  ],
+  "errors": 0,
+  "build": [
+    "0.44.2",
+    "c5bf28464aaac90ba3a484769ed001961829b264",
+    false
+  ],
+  "completed": true
+}

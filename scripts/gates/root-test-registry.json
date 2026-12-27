@@ -4,6 +4,56 @@
   "owner": "docs/specs/lucy-ci-restoration-spec.md v1.0 §4.1 (root test registry)",
   "entries": [
     {
+      "path": "scripts/audit/req0330-blocking.test.mjs",
+      "runner": "node --test",
+      "environment": "webui-node-dependencies",
+      "sideEffects": "reads repository sources and uses synthetic fixtures",
+      "command": "node --test scripts/audit/req0330-blocking.test.mjs",
+      "gate": "event-loop-gate",
+      "gateCommand": "node --test scripts/audit/req0330-blocking.test.mjs",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/req0330-workbench.test.mjs",
+      "runner": "node --test",
+      "environment": "webui-node-dependencies",
+      "sideEffects": "reads repository sources and uses synthetic fixtures",
+      "command": "node --test scripts/uat/__tests__/req0330-workbench.test.mjs",
+      "gate": "event-loop-gate",
+      "gateCommand": "node --test scripts/uat/__tests__/req0330-workbench.test.mjs",
+      "reason": null
+    },
+    {
+      "path": "scripts/runtime/webui-exit-monitor.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "spawns only task-owned children and writes to temporary directories",
+      "command": "node --test scripts/runtime/webui-exit-monitor.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/req0310-continuity.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "synthetic observations in memory only",
+      "command": "node --test scripts/uat/__tests__/req0310-continuity.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/req0328-call-monitor.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "synthetic observations in memory only",
+      "command": "node --test scripts/uat/__tests__/req0328-call-monitor.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/client-skills/lucy-connect.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
@@ -994,6 +1044,16 @@
       "reason": null
     },
     {
+      "path": "scripts/gates/ktx-rls-version-lock.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none",
+      "command": "node --test scripts/gates/ktx-rls-version-lock.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/gates/lucy-ci-workflow.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
@@ -1094,11 +1154,31 @@
       "reason": null
     },
     {
+      "path": "scripts/release/release-admission.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only under a temporary directory; synthetic approval records and Git stubs only",
+      "command": "node --test scripts/release/release-admission.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/release/release-artifacts.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
       "sideEffects": "writes only under a temporary directory",
       "command": "node --test scripts/release/release-artifacts.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/release/release-build-proof.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only under a temporary directory; stub Docker CLI only",
+      "command": "node --test scripts/release/release-build-proof.test.mjs",
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null
@@ -1342,6 +1422,16 @@
       "gate": null,
       "gateCommand": null,
       "reason": "FDE remediation 20261119: registering previously untracked root test (mcp-client-config-guard)."
+    },
+    {
+      "path": "scripts/smoke/mcp-contract-profiles/manifests.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none",
+      "command": "node --test scripts/smoke/mcp-contract-profiles/manifests.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
     },
     {
       "path": "scripts/smoke/p1-agent-e2e-local-hermes.test.mjs",
@@ -1804,6 +1894,56 @@
       "reason": null
     },
     {
+      "path": "scripts/uat/__tests__/process-continuity-gate.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none; evaluates synthetic continuity snapshots in memory",
+      "command": "node --test scripts/uat/__tests__/process-continuity-gate.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/req0296-0297-scale-uat.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none; evaluates synthetic AAGC-04 samples in memory",
+      "command": "node --test scripts/uat/__tests__/req0296-0297-scale-uat.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/roles-agent-scale-stress.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none; evaluates synthetic role-stress samples in memory",
+      "command": "node --test scripts/uat/__tests__/roles-agent-scale-stress.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/ops-step-suite.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none; evaluates synthetic ops-step case07 samples in memory",
+      "command": "node --test scripts/uat/__tests__/ops-step-suite.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/lint/uat-anti-greenwash-gate.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only synthetic fixtures under a temporary directory",
+      "command": "node --test scripts/lint/uat-anti-greenwash-gate.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/uat/__tests__/stability-sentinel.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
@@ -1919,6 +2059,26 @@
       "environment": "deterministic",
       "sideEffects": "writes access configuration only under a temporary directory",
       "command": "node --test scripts/upgrade/migrate-implicit-sensitive-prefix.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/p154-readonly.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads demo and compatibility YAML and mutates only in-memory role fixtures",
+      "command": "node --test scripts/uat/__tests__/p154-readonly.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/req0251/reviews.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "compares synthetic duty grants and migration tasks in memory",
+      "command": "node --test scripts/uat/req0251/reviews.test.mjs",
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null
@@ -2151,6 +2311,26 @@
       "command": "node --test scripts/uat/__tests__/iqc-harness.test.mjs",
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/iqc-fixture-control.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "pure in-memory fixture builders and config mutators; no filesystem, Docker or network",
+      "command": "node --test scripts/uat/__tests__/iqc-fixture-control.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/runtime/webui-replace-watchdog.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads entrypoint sources and runs bash helper fixtures; no Docker",
+      "command": "node --test scripts/runtime/webui-replace-watchdog.test.mjs",
+      "gate": "k8s-static",
+      "gateCommand": "npm run smoke:p0:docker-entrypoint:test",
       "reason": null
     },
     {

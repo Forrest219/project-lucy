@@ -5,7 +5,7 @@
 | 文档类型 / 版本 | Plan / v0.5 |
 | 日期 | 2026-12-16 |
 | 稳定 ID | REQ-0273 |
-| 目标版本 | [v0.44.0 范围单与主干集成计划](../releases/v0.44.0-scope.md) |
+| 目标版本 | [v0.43.0 范围单](../releases/v0.43.0-scope.md)（原排期 v0.44.0，已随 PR #123 提前合入） |
 | 状态 | S5｜功能合同已收口（2026-12-17 复验 PASS WITH FINDINGS；见 [runs/2026-12-17-33bf71ab](../qa/uat/suites/row-policy-sql-conditions/runs/2026-12-17-33bf71ab/report.md) · [首轮底账 BLOCKED](../qa/uat/suites/row-policy-sql-conditions/runs/2026-12-16-80f2c892/report.md)）；≠ 可上线；≠ 发布取证 |
 | 授权边界 | 已获开发授权，在独立功能工作树 feat/req0273-row-policy-sql 实施 |
 | 架构对齐 | AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · 治理面 §2 · AR-05 |

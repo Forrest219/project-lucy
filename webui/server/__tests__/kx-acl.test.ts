@@ -813,6 +813,66 @@ describe("KX financial domain ACL guardrails", () => {
     expect(collected.keys.some((key) => /superstore_orders/i.test(key.sourceName))).toBe(false);
   });
 
+  it("LUCY-004：字符串 filter／where 的比较值含表名不参与来源解析", async () => {
+    const { extractTables, collectCanonicalSourceKeys, check } = await loadAcl();
+
+    const args = {
+      connectionId: "mysql-aliyun",
+      measures: ["sum(kx_fact_financial_amount.amount)"],
+      filters: [
+        "kx_fact_financial_amount.note = 'dataforai.superstore_orders'",
+        "kx_fact_financial_amount.tags IN ('ghost.ceo_report', 'other_table.col')"
+      ],
+      where: "kx_fact_financial_amount.note = 'SELECT * FROM dataforai.superstore_orders'"
+    };
+
+    const tables = await extractTables("lucy_query", args, { fresh: true });
+    expect(tables).toEqual(["dataforai.kx_fact_financial_amount"]);
+
+    const collected = await collectCanonicalSourceKeys("lucy_query", args, { fresh: true });
+    expect(collected.unresolved).toEqual([]);
+    expect(collected.keys.map((key) => key.sourceName)).toEqual(["kx_fact_financial_amount"]);
+
+    await expect(check(identity("kx_guard_tester"), "lucy_query", args)).resolves.toEqual({ allowed: true });
+  });
+
+  it("LUCY-004：过滤／条件引用位上的真实跨源引用仍拦截", async () => {
+    const { extractTables, collectCanonicalSourceKeys, check } = await loadAcl();
+    const base = {
+      connectionId: "mysql-aliyun",
+      measures: ["sum(kx_fact_financial_amount.amount)"]
+    };
+
+    const args = { ...base, filters: ["superstore_orders.region = 'East'"] };
+    const tables = await extractTables("lucy_query", args, { fresh: true });
+    expect(tables).toEqual(expect.arrayContaining([
+      "dataforai.kx_fact_financial_amount",
+      "dataforai.superstore_orders"
+    ]));
+    const collected = await collectCanonicalSourceKeys("lucy_query", args, { fresh: true });
+    expect(collected.keys.map((key) => key.sourceName)).toEqual(expect.arrayContaining([
+      "kx_fact_financial_amount",
+      "superstore_orders"
+    ]));
+    await expect(check(identity("kx_guard_tester"), "lucy_query", args))
+      .resolves.toEqual({ allowed: false, reason: "table_forbidden:dataforai.superstore_orders" });
+
+    // 复合条件：字面量里的表名放行，语法引用位上的另一来源仍被识别。
+    const compound = {
+      ...base,
+      where: "kx_fact_financial_amount.note = 'superstore_orders' AND superstore_orders.region = 'East'"
+    };
+    await expect(check(identity("kx_guard_tester"), "lucy_query", compound))
+      .resolves.toEqual({ allowed: false, reason: "table_forbidden:dataforai.superstore_orders" });
+
+    // 语法引用位上的未知 dotted 仍进 unresolved。
+    const unknown = await collectCanonicalSourceKeys("lucy_query", {
+      ...base,
+      filters: ["ghost.ceo_report = 'ok'"]
+    }, { fresh: true });
+    expect(unknown.unresolved.some((u) => /ghost\.ceo_report/i.test(u))).toBe(true);
+  });
+
   it("REQ-0183：引用位上的未知 dotted 仍进 unresolved（filter field 负控）", async () => {
     const { collectCanonicalSourceKeys } = await loadAcl();
 
@@ -1506,6 +1566,27 @@ dimensions:
         - lucy_read_source
         - dictionary_search
         - discover_data
+  canonical_qa:
+    permission_model_version: 2
+    allow:
+      connections:
+        - customer-db
+      tableSelectors:
+        - connection: customer-db
+          schema: app
+          names:
+            - orders
+          row_access: scoped
+          row_policy:
+            predicates:
+              - field: region
+                op: eq
+                value: East
+      tools:
+        - data_catalog_list
+        - data_schema_get
+        - data_query_run
+        - data_query_explain
 users:
   - id: full_admin
     role: lucy_admin
@@ -1521,6 +1602,10 @@ users:
     tokens: []
   - id: narrow_agent
     role: narrow_reader
+    enabled: true
+    tokens: []
+  - id: canonical_agent
+    role: canonical_qa
     enabled: true
     tokens: []
 defaults:
@@ -1603,5 +1688,34 @@ defaults:
     const fast = await lucyCatalog(identity("full_admin"), { enrichDescriptions: false });
     expect(fast.examples.join("\n")).toContain("lucy_read_source");
     expect(fast.examples.join("\n")).not.toContain("lucy_query");
+  });
+
+  it("expands canonical role tool grants for tools/list and matches capabilities with row policy on tools/call (REQ-0252)", async () => {
+    await writeCustomerInstance();
+    const { allowedToolNames, authorizeAndRewrite, check } = await loadAcl();
+    const visible = await allowedToolNames(identity("canonical_agent"));
+    expect(visible).toEqual(expect.arrayContaining([
+      "data_catalog_list",
+      "data_schema_get",
+      "data_query_run",
+      "data_query_explain",
+      "lucy_catalog",
+      "lucy_read_source",
+      "lucy_freshness",
+      "lucy_query",
+      "lucy_explain_query"
+    ]));
+    expect(visible).not.toContain("dictionary_search");
+
+    const queryDecision = await authorizeAndRewrite(identity("canonical_agent"), "lucy_query", {
+      connectionId: "customer-db",
+      sourceName: "orders",
+      measures: ["orders.order_count"]
+    });
+    expect(queryDecision.allowed).toBe(true);
+    expect(queryDecision.forcedFilters?.or[0]?.and[0]).toMatchObject({ field: "orders.region", op: "eq", value: "East" });
+
+    const denied = await check(identity("canonical_agent"), "lucy_ops_runtime_status", {});
+    expect(denied.allowed).toBe(false);
   });
 });

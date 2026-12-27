@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { brotliCompressSync, gzipSync, constants as zlibConstants } from "node:zlib";
+import { promisify } from "node:util";
+import { brotliCompress, gzip, brotliCompressSync, gzipSync, constants as zlibConstants } from "node:zlib";
 
 /**
  * REQ-0145 — governance list JSON. Compressed only when it actually shrinks
@@ -44,6 +45,11 @@ function pickEncoding(acceptEncoding: string | undefined): "br" | "gzip" | null 
   return null;
 }
 
+// A modified manifest can produce a multi-MiB unified diff. Keep compression
+// off the same event loop that serves readiness and concurrent MCP requests.
+const asyncBrotli = promisify(brotliCompress);
+const asyncGzip = promisify(gzip);
+
 function compressBody(body: Buffer, encoding: "br" | "gzip"): Buffer {
   if (encoding === "br") {
     return brotliCompressSync(body, {
@@ -83,6 +89,11 @@ export function registerResponseCompression(app: FastifyInstance): void {
     reply.header("Content-Encoding", encoding);
     reply.removeHeader("content-length");
     reply.type("application/json; charset=utf-8");
+    if (pathname === "/api/diff") {
+      return encoding === "br"
+        ? asyncBrotli(raw, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 4 } })
+        : asyncGzip(raw);
+    }
     return compressBody(raw, encoding);
   });
 }

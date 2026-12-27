@@ -251,6 +251,28 @@ describe("CaseList M43 Eval YAML exchange", () => {
     );
   }
 
+  it("REQ-0262 SC-02 prefers X-Eval-Runner-Command over legacy X-Lucy-Runner-Command", async () => {
+    stubSuiteDownload(async () =>
+      new Response("eval_schema_version: 1\n", {
+        headers: {
+          "Content-Type": "text/yaml",
+          "Content-Disposition": "attachment; filename=\"kx_financial-eval-suite.yaml\"",
+          "X-Eval-Runner-Command": "node scripts/eval/canonical-runner.mjs --suite s.yaml",
+          "X-Lucy-Runner-Command": "legacy-runner-command"
+        }
+      })
+    );
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    renderCaseList();
+    fireEvent.click((await screen.findAllByRole("button", { name: /下载\s*Eval YAML/ }))[0]);
+
+    await waitFor(() => {
+      expect(screen.getByText(/canonical-runner\.mjs/)).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/legacy-runner-command/)).not.toBeInTheDocument();
+  });
+
   it("reports a network failure instead of staying silent when the suite cannot be fetched", async () => {
     stubSuiteDownload(async () => {
       throw new TypeError("Failed to fetch");
@@ -390,3 +412,26 @@ describe("RunList M43 server runtime downgrade", () => {
     expect(screen.queryByRole("button", { name: /触发新 Run/ })).not.toBeInTheDocument();
   });
 });
+
+it.each([["cases", renderCaseList], ["runs", renderRunList]] as const)(
+  "distinguishes %s domain errors from a successful empty list",
+  async (page, mount) => {
+    let fail = true;
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input) === "/api/eval/domains" && fail) return new Response("", { status: 500 });
+      return Response.json({ ok: true, data: { domains: [], runs: [], total: 0 } });
+    }));
+    mount();
+    expect(await screen.findByTestId("async-region-error")).toHaveTextContent("评测域加载失败");
+    expect(screen.queryByText("未找到评测域")).not.toBeInTheDocument();
+    fail = false;
+    fireEvent.click(screen.getByTestId("async-region-retry"));
+    if (page === "cases") {
+      expect(await screen.findByTestId("eval-cases-no-domain")).toBeInTheDocument();
+    } else {
+      await screen.findByText(/暂无评测域/);
+      expect(screen.getByRole("button", { name: "服务器运行" })).toBeDisabled();
+      expect(await screen.findByTestId("eval-runs-empty")).not.toHaveTextContent("启动评测");
+    }
+  }
+);

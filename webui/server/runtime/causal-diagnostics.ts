@@ -27,7 +27,10 @@ export type CausalDiagnosticKind =
   | "watchdog_event"
   | "display_degraded"
   | "probe_congestion"
-  | "policy_compile";
+  | "policy_compile"
+  | "process_exit"
+  | "unclean_exit_detected"
+  | "event_loop_stall";
 
 export type CausalFaultDomain =
   | "local_congestion"
@@ -54,6 +57,7 @@ export type CausalDiagnosticTimings = {
   elapsedMs?: number;
   eventLoopP99Ms?: number;
   maxObservedSliceMs?: number;
+  maxSliceMs?: number;
 };
 
 export type CausalDiagnosticInput = {
@@ -153,7 +157,8 @@ function sanitizeTimings(timings: CausalDiagnosticTimings | undefined): CausalDi
     "scheduleLagMs",
     "elapsedMs",
     "eventLoopP99Ms",
-    "maxObservedSliceMs"
+    "maxObservedSliceMs",
+    "maxSliceMs"
   ];
   let count = 0;
   for (const key of keys) {

@@ -1,0 +1,476 @@
+{
+  "schema_version": 1,
+  "slot": "ATU-v043",
+  "runId": "atu-v043-20261218-f55b9b68-r3",
+  "seedPrefix": "atu-atu-",
+  "bindings": {
+    "SRC-I-01": {
+      "scenarioId": "SRC-I-01",
+      "status": "planned"
+    },
+    "SRC-I-02": {
+      "scenarioId": "SRC-I-02",
+      "status": "planned"
+    },
+    "SRC-I-03": {
+      "scenarioId": "SRC-I-03",
+      "status": "planned"
+    },
+    "SRC-I-04": {
+      "scenarioId": "SRC-I-04",
+      "status": "planned"
+    },
+    "SRC-I-05": {
+      "scenarioId": "SRC-I-05",
+      "status": "planned"
+    },
+    "SRC-I-06": {
+      "scenarioId": "SRC-I-06",
+      "status": "planned"
+    },
+    "SRC-G-01": {
+      "scenarioId": "SRC-G-01",
+      "status": "planned"
+    },
+    "SRC-P-01": {
+      "scenarioId": "SRC-P-01",
+      "status": "planned"
+    },
+    "SRC-P-02": {
+      "scenarioId": "SRC-P-02",
+      "status": "planned"
+    },
+    "SRC-P-03": {
+      "scenarioId": "SRC-P-03",
+      "status": "planned"
+    },
+    "SRC-P-04": {
+      "scenarioId": "SRC-P-04",
+      "status": "planned"
+    },
+    "SRC-P-05": {
+      "scenarioId": "SRC-P-05",
+      "status": "planned"
+    },
+    "SRC-MIX-01": {
+      "scenarioId": "SRC-MIX-01",
+      "status": "planned"
+    },
+    "SRC-MIX-02": {
+      "scenarioId": "SRC-MIX-02",
+      "status": "planned"
+    },
+    "SRC-LEGACY-01": {
+      "scenarioId": "SRC-LEGACY-01",
+      "status": "planned"
+    },
+    "FU-CHAIN-01": {
+      "scenarioId": "FU-CHAIN-01",
+      "status": "planned"
+    },
+    "FU-CHAIN-02": {
+      "scenarioId": "FU-CHAIN-02",
+      "status": "planned"
+    },
+    "FU-CHAIN-03": {
+      "scenarioId": "FU-CHAIN-03",
+      "status": "planned"
+    },
+    "FU-SUPPRESSED": {
+      "scenarioId": "FU-SUPPRESSED",
+      "status": "planned"
+    },
+    "FU-TRUNCATED": {
+      "scenarioId": "FU-TRUNCATED",
+      "status": "planned"
+    },
+    "FU-EXPIRED": {
+      "scenarioId": "FU-EXPIRED",
+      "status": "planned"
+    },
+    "SH-01-A": {
+      "scenarioId": "SH-01-A",
+      "status": "planned"
+    },
+    "SH-01-B": {
+      "scenarioId": "SH-01-B",
+      "status": "planned"
+    },
+    "SH-02-A": {
+      "scenarioId": "SH-02-A",
+      "status": "planned"
+    },
+    "SH-02-B": {
+      "scenarioId": "SH-02-B",
+      "status": "planned"
+    },
+    "SH-03-A": {
+      "scenarioId": "SH-03-A",
+      "status": "planned"
+    },
+    "SH-03-B": {
+      "scenarioId": "SH-03-B",
+      "status": "planned"
+    },
+    "SH-04-A": {
+      "scenarioId": "SH-04-A",
+      "status": "planned"
+    },
+    "SH-04-B": {
+      "scenarioId": "SH-04-B",
+      "status": "planned"
+    },
+    "SH-05-A": {
+      "scenarioId": "SH-05-A",
+      "status": "planned"
+    },
+    "SH-05-B": {
+      "scenarioId": "SH-05-B",
+      "status": "planned"
+    },
+    "SH-06-A": {
+      "scenarioId": "SH-06-A",
+      "status": "planned"
+    },
+    "SH-06-B": {
+      "scenarioId": "SH-06-B",
+      "status": "planned"
+    },
+    "SH-07-A": {
+      "scenarioId": "SH-07-A",
+      "status": "planned"
+    },
+    "SH-07-B": {
+      "scenarioId": "SH-07-B",
+      "status": "planned"
+    },
+    "SH-08-A": {
+      "scenarioId": "SH-08-A",
+      "status": "planned"
+    },
+    "SH-08-B": {
+      "scenarioId": "SH-08-B",
+      "status": "planned"
+    },
+    "SH-09-A": {
+      "scenarioId": "SH-09-A",
+      "status": "planned"
+    },
+    "SH-09-B": {
+      "scenarioId": "SH-09-B",
+      "status": "planned"
+    },
+    "SH-10-A": {
+      "scenarioId": "SH-10-A",
+      "status": "planned"
+    },
+    "SH-10-B": {
+      "scenarioId": "SH-10-B",
+      "status": "planned"
+    },
+    "SH-11-A": {
+      "scenarioId": "SH-11-A",
+      "status": "planned"
+    },
+    "SH-11-B": {
+      "scenarioId": "SH-11-B",
+      "status": "planned"
+    },
+    "SH-NOQUERY-01": {
+      "scenarioId": "SH-NOQUERY-01",
+      "status": "planned"
+    },
+    "SH-NOQUERY-02": {
+      "scenarioId": "SH-NOQUERY-02",
+      "status": "planned"
+    },
+    "STEP-OK": {
+      "scenarioId": "STEP-OK",
+      "status": "planned"
+    },
+    "STEP-DBFAIL": {
+      "scenarioId": "STEP-DBFAIL",
+      "status": "planned"
+    },
+    "STEP-DENIED": {
+      "scenarioId": "STEP-DENIED",
+      "status": "planned"
+    },
+    "STEP-RECOVER": {
+      "scenarioId": "STEP-RECOVER",
+      "status": "planned"
+    },
+    "STEP-PRESEND": {
+      "scenarioId": "STEP-PRESEND",
+      "status": "planned"
+    },
+    "STEP-MIDSEND": {
+      "scenarioId": "STEP-MIDSEND",
+      "status": "planned"
+    },
+    "STEP-PENDING": {
+      "scenarioId": "STEP-PENDING",
+      "status": "planned"
+    },
+    "STEP-DIRECT": {
+      "scenarioId": "STEP-DIRECT",
+      "status": "planned"
+    },
+    "STEP-LEGACY": {
+      "scenarioId": "STEP-LEGACY",
+      "status": "planned"
+    },
+    "GAP-CURRENT": {
+      "scenarioId": "GAP-CURRENT",
+      "status": "planned"
+    },
+    "GAP-HISTORICAL": {
+      "scenarioId": "GAP-HISTORICAL",
+      "status": "planned"
+    },
+    "GAP-METADATA": {
+      "scenarioId": "GAP-METADATA",
+      "status": "planned"
+    },
+    "GAP-PENDING": {
+      "scenarioId": "GAP-PENDING",
+      "status": "planned"
+    },
+    "GAP-NOEVICTION": {
+      "scenarioId": "GAP-NOEVICTION",
+      "status": "planned"
+    },
+    "GAP-EVICTION": {
+      "scenarioId": "GAP-EVICTION",
+      "status": "planned"
+    },
+    "EXP-N": {
+      "scenarioId": "EXP-N",
+      "status": "planned"
+    },
+    "EXP-N1": {
+      "scenarioId": "EXP-N1",
+      "status": "planned"
+    },
+    "EXP-LARGE-MORE": {
+      "scenarioId": "EXP-LARGE-MORE",
+      "status": "planned"
+    },
+    "EXP-LARGE-END": {
+      "scenarioId": "EXP-LARGE-END",
+      "status": "planned"
+    },
+    "EXP-SAME-TIME": {
+      "scenarioId": "EXP-SAME-TIME",
+      "status": "planned"
+    },
+    "EXP-LATE": {
+      "scenarioId": "EXP-LATE",
+      "status": "planned"
+    },
+    "EXP-FILTER-CHANGE": {
+      "scenarioId": "EXP-FILTER-CHANGE",
+      "status": "planned"
+    },
+    "READ-PROBE": {
+      "scenarioId": "READ-PROBE",
+      "status": "planned"
+    },
+    "READ-APPEND": {
+      "scenarioId": "READ-APPEND",
+      "status": "planned"
+    },
+    "READ-LATE-SOP": {
+      "scenarioId": "READ-LATE-SOP",
+      "status": "planned"
+    },
+    "READ-PURGE": {
+      "scenarioId": "READ-PURGE",
+      "status": "planned"
+    },
+    "READ-REBIND": {
+      "scenarioId": "READ-REBIND",
+      "status": "planned"
+    },
+    "READ-REBUILD": {
+      "scenarioId": "READ-REBUILD",
+      "status": "planned"
+    },
+    "READ-TWO-CONFLICTS": {
+      "scenarioId": "READ-TWO-CONFLICTS",
+      "status": "planned"
+    },
+    "READ-BASE": {
+      "scenarioId": "READ-BASE",
+      "status": "planned"
+    },
+    "READ-LEGACY-BASE": {
+      "scenarioId": "READ-LEGACY-BASE",
+      "status": "planned"
+    },
+    "READ-CLOSE-NORMAL": {
+      "scenarioId": "READ-CLOSE-NORMAL",
+      "status": "planned"
+    },
+    "READ-CLOSE-NO-TERMINAL": {
+      "scenarioId": "READ-CLOSE-NO-TERMINAL",
+      "status": "planned"
+    },
+    "READ-CLOSE-IDEMPOTENT": {
+      "scenarioId": "READ-CLOSE-IDEMPOTENT",
+      "status": "planned"
+    },
+    "READ-SETTLE-15M": {
+      "scenarioId": "READ-SETTLE-15M",
+      "status": "planned"
+    },
+    "READ-CUTOFF-365D": {
+      "scenarioId": "READ-CUTOFF-365D",
+      "status": "planned"
+    },
+    "READ-FUTURE-LIVE": {
+      "scenarioId": "READ-FUTURE-LIVE",
+      "status": "planned"
+    },
+    "READ-FUTURE-LEDGER": {
+      "scenarioId": "READ-FUTURE-LEDGER",
+      "status": "planned"
+    },
+    "READ-CROSS-BOUND": {
+      "scenarioId": "READ-CROSS-BOUND",
+      "status": "planned"
+    },
+    "READ-HISTORY-OVERFLOW": {
+      "scenarioId": "READ-HISTORY-OVERFLOW",
+      "status": "planned"
+    },
+    "READ-LONG-SSE": {
+      "scenarioId": "READ-LONG-SSE",
+      "status": "planned"
+    },
+    "READ-SOP-OLD-STATE": {
+      "scenarioId": "READ-SOP-OLD-STATE",
+      "status": "planned"
+    },
+    "READ-TAIL": {
+      "scenarioId": "READ-TAIL",
+      "status": "planned"
+    },
+    "READ-BUDGET": {
+      "scenarioId": "READ-BUDGET",
+      "status": "planned"
+    },
+    "READ-ADAPTER-COMBINED": {
+      "scenarioId": "READ-ADAPTER-COMBINED",
+      "status": "planned"
+    },
+    "READ-ADAPTER-MISSING": {
+      "scenarioId": "READ-ADAPTER-MISSING",
+      "status": "planned"
+    },
+    "READ-FIRST-FALLBACK": {
+      "scenarioId": "READ-FIRST-FALLBACK",
+      "status": "planned"
+    },
+    "TOKEN-LENGTH": {
+      "scenarioId": "TOKEN-LENGTH",
+      "status": "planned"
+    },
+    "TOKEN-FORGE": {
+      "scenarioId": "TOKEN-FORGE",
+      "status": "planned"
+    },
+    "TOKEN-EXPIRE": {
+      "scenarioId": "TOKEN-EXPIRE",
+      "status": "planned"
+    },
+    "TOKEN-WALL-JUMP": {
+      "scenarioId": "TOKEN-WALL-JUMP",
+      "status": "planned"
+    },
+    "TOKEN-HISTORY-TTL": {
+      "scenarioId": "TOKEN-HISTORY-TTL",
+      "status": "planned"
+    },
+    "TOKEN-BOOT": {
+      "scenarioId": "TOKEN-BOOT",
+      "status": "planned"
+    },
+    "TOKEN-SUBJECT": {
+      "scenarioId": "TOKEN-SUBJECT",
+      "status": "planned"
+    },
+    "TOKEN-FILTER": {
+      "scenarioId": "TOKEN-FILTER",
+      "status": "planned"
+    },
+    "TOKEN-AUTH": {
+      "scenarioId": "TOKEN-AUTH",
+      "status": "planned"
+    },
+    "PERF-BASE": {
+      "scenarioId": "PERF-BASE",
+      "status": "planned"
+    },
+    "PERF-CANDIDATE": {
+      "scenarioId": "PERF-CANDIDATE",
+      "status": "planned"
+    },
+    "PERF-DEFAULT": {
+      "scenarioId": "PERF-DEFAULT",
+      "status": "planned"
+    },
+    "PERF-SHAPE": {
+      "scenarioId": "PERF-SHAPE",
+      "status": "planned"
+    },
+    "DEEPLINK-KEY": {
+      "scenarioId": "DEEPLINK-KEY",
+      "status": "planned"
+    },
+    "DEEPLINK-NO": {
+      "scenarioId": "DEEPLINK-NO",
+      "status": "planned"
+    },
+    "DEEPLINK-EVENT": {
+      "scenarioId": "DEEPLINK-EVENT",
+      "status": "planned"
+    },
+    "DEEPLINK-CONFLICT": {
+      "scenarioId": "DEEPLINK-CONFLICT",
+      "status": "planned"
+    },
+    "DEEPLINK-MISSING": {
+      "scenarioId": "DEEPLINK-MISSING",
+      "status": "planned"
+    },
+    "READONLY-MCP": {
+      "scenarioId": "READONLY-MCP",
+      "status": "planned"
+    },
+    "TRANSLATE-POSITIVE": {
+      "scenarioId": "TRANSLATE-POSITIVE",
+      "status": "planned"
+    },
+    "EMPTY": {
+      "scenarioId": "EMPTY",
+      "status": "planned"
+    },
+    "ZERO-MATCH": {
+      "scenarioId": "ZERO-MATCH",
+      "status": "planned"
+    },
+    "FAULT-LIST": {
+      "scenarioId": "FAULT-LIST",
+      "status": "planned"
+    },
+    "FAULT-FACET": {
+      "scenarioId": "FAULT-FACET",
+      "status": "planned"
+    },
+    "FAULT-STEP": {
+      "scenarioId": "FAULT-STEP",
+      "status": "planned"
+    }
+  }
+}

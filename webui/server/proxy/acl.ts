@@ -1,5 +1,18 @@
 import { frozenDetailConfigured } from "./detail-fetch-source-config.js";
 import {
+  CANONICAL_CONTEXT_TOOLS,
+  CANONICAL_CONTROL_PLANE_TOOLS,
+  CANONICAL_DATA_PLANE_TOOLS,
+  CANONICAL_META_TOOLS,
+  CANONICAL_TABLE_TOUCHING_TOOLS,
+  expandCanonicalGrantToLegacy,
+  resolveToolOrAlias
+} from "../mcp/tool-registry.js";
+import {
+  DATA_HANDOFF_PREPARE_TOOL,
+  isDataModelingEnabled
+} from "../modules/data-modeling/config.js";
+import {
   hasCertifiedMetricsForMcp,
   isMetricsMcpEnabled,
   METRIC_READ_ALIAS,
@@ -29,6 +42,11 @@ import {
   OPS_EVIDENCE_CONNECTION_ID,
   OPS_EVIDENCE_RUNTIME_NOT_READY
 } from "../ops-evidence/contract.js";
+import {
+  connectionIdsEquivalent,
+  isCatalogExplorerRoleId,
+  isTelemetryConnectionId
+} from "../../src/lib/builtinIds.js";
 import { isAccessRecoveryRequired, readAccessRecoveryMarkerState } from "../access-recovery.js";
 import { sha256Hex, stableJson as canonicalStableJson } from "../config-digest.js";
 import { countEntryPerf } from "../entry-performance-timing.js";
@@ -42,17 +60,23 @@ import {
 import type { Identity, PermissionModelVersion } from "./identity.js";
 import {
   buildForcedFiltersPayload,
+  buildMultiSourceForcedFiltersPayload,
   compileScopedRowGrant,
   formatRowPolicyAttribution,
   mergeRowGrants,
   rowGrantArmsDigest,
   rowGrantDigest,
   rowGrantSourceScopeKey,
-  validateProtectedLucyQueryArgs,
+  hasForbiddenQueryShapeKey,
+  validateAndPrepareProtectedLucyQueryArgs,
+  validateControlledMultiSourceJoin,
   type ForcedFiltersPayload,
+  type RlsAnalyticalShapeMode,
   type RowGrant,
   type ResolvedRowPolicyPredicate
 } from "./row-policy.js";
+import { buildRlsGuardContext } from "./rls-guard-context.js";
+import { resolveRlsAnalyticalFlags, type NormalizedSqlDialect } from "./scoped-sql-literal.js";
 import {
   compileAgentConstraints,
   compileFinalRowsBySource,
@@ -78,7 +102,12 @@ import {
   getOpsToolSpec,
   isControlPlaneTool
 } from "../ops/control-plane.js";
-import { collectOpsGrants, normalizeOpsGrant, type OpsGrant } from "../ops/ops-grants.js";
+import {
+  collectOpsGrants,
+  matchOpsGrantForTarget,
+  normalizeOpsGrant,
+  type OpsGrant
+} from "../ops/ops-grants.js";
 import {
   admitToolsCallEntry,
   afterAuthFieldExposureHook,
@@ -95,7 +124,7 @@ import {
   policySnapshotEnabled,
   tryLoadPolicySnapshot
 } from "./policy-snapshot.js";
-import { coldStartSliceSpent, pauseAfterStretch, sortColdStartSliced, yieldCompileSlice, yieldToEventLoop } from "../admin/yield-slices.js";
+import { coldStartSliceSpent, pauseAfterStretch, setCompileSliceYieldHook, sortColdStartSliced, yieldCompileSlice, yieldToEventLoop } from "../admin/yield-slices.js";
 import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
 import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
 import {
@@ -126,6 +155,8 @@ import {
   registerWarmupAgents,
   selectActiveAgentIdsForWarmup
 } from "./policy-warmup.js";
+import { createPolicyCompileCoalescer } from "./policy-compile-coalescer.js";
+import { recordPolicyCompileDegraded, recordPolicyCompileSuccess } from "./policy-sync-state.js";
 
 export interface AclDecision {
   allowed: boolean;
@@ -139,6 +170,21 @@ export interface AclDecision {
   denialStage?: "tool_grant";
   /** AC-P1 — set when lucy_query is allowed against a protected (scoped) source. */
   forcedFilters?: ForcedFiltersPayload;
+  /**
+   * REQ-0137 — set when a controlled analytical shape switch normalized `measures[].expr`
+   * or `filters` into AST-rebuilt SQL / CanonicalFilterTree so Proxy forwards the
+   * normalized payload instead of raw user strings.
+   */
+  normalizedArgs?: Record<string, unknown>;
+  /**
+   * REQ-0137 §3.5.5 — audit `shape_mode` label for allowed and denied decisions on
+   * FinalRows-scoped queries (enum: RlsAnalyticalShapeMode).
+   */
+  shapeMode?: RlsAnalyticalShapeMode;
+  /** REQ-0137 — true when at least one requested source resolved to FinalRows ≠ TRUE. */
+  rowPolicyProtectedSource?: boolean;
+  /** REQ-0137 §3.4.1 — SQL dialect of the involved connections (guard + compile). */
+  rlsDialect?: NormalizedSqlDialect;
   /**
    * REQ-0278 §4.1 — set when lucy_read_source is allowed against a protected (scoped)
    * source (`FinalRows ≠ TRUE`), signaling the Proxy downlink & Hive diversion exits
@@ -168,19 +214,20 @@ export const ABSOLUTE_DENY_TOOLS = [
   "memory_ingest_status"
 ] as const;
 
-/** Spec 98 §4.2 DataPlane */
-export const DATA_PLANE_TOOLS = [
+/** Spec 98 §4.2 DataPlane + REQ-0252 canonical DataPlane tools */
+export const DATA_PLANE_TOOLS = Array.from(new Set([
   "lucy_fetch_detail",
   "lucy_query",
   "lucy_read_source",
   "lucy_explain_query",
   "lucy_freshness",
   "entity_details",
-  "sl_validate"
-] as const;
+  "sl_validate",
+  ...CANONICAL_DATA_PLANE_TOOLS
+]));
 
-/** Spec 98 §4.2 Meta (incl. sensitive Meta) */
-export const META_TOOLS = [
+/** Spec 98 §4.2 Meta (incl. sensitive Meta) + REQ-0252 canonical Meta tools */
+export const META_TOOLS = Array.from(new Set([
   "dictionary_search",
   "discover_data",
   "lucy_catalog",
@@ -198,8 +245,9 @@ export const META_TOOLS = [
   "lucy_metric_read",
   // Spec 162 §7.8 — certified route / template run through lucy_query's ACL.
   "lucy_certified_route",
-  "lucy_report_template"
-] as const;
+  "lucy_report_template",
+  ...CANONICAL_META_TOOLS
+]));
 
 const METRIC_SIDECAR_TOOL_SET = new Set<string>([
   ...METRIC_SIDECAR_TOOLS,
@@ -218,23 +266,54 @@ function metricToolDenyNames(toolName: string): string[] {
 function isMetricToolDenied(policy: AclPolicy, toolName: string): boolean {
   return [toolName, ...metricToolDenyNames(toolName)].some((name) => policy.denyTools.has(name));
 }
+
+/** REQ-0252 §5.1 — canonical/legacy dual-track tool grant matcher (no sibling-alias expansion). */
+function toolGrantMatches(grantedTools: readonly string[] | undefined, toolName: string): boolean {
+  if (!grantedTools || grantedTools.length === 0) return false;
+  if (grantedTools.includes("*") || grantedTools.includes(toolName)) return true;
+  const resolved = resolveToolOrAlias(toolName);
+  if (!resolved) return false;
+  if (grantedTools.includes(resolved.entry.canonicalName)) return true;
+  if (resolved.matchedAs === "canonical") {
+    return expandCanonicalGrantToLegacy(resolved.entry.canonicalName).some((legacy) => grantedTools.includes(legacy));
+  }
+  return false;
+}
+
+/** REQ-0252 §5.1 — canonical/legacy dual-track control-plane grant matcher (no sibling-alias expansion). */
+function opsToolGrantMatches(opsTools: readonly string[] | undefined, toolName: string): boolean {
+  if (!opsTools || opsTools.length === 0) return false;
+  if (opsTools.includes(toolName)) return true;
+  const resolved = resolveToolOrAlias(toolName);
+  if (!resolved || resolved.entry.toolClass !== "ControlPlane") return false;
+  if (opsTools.includes(resolved.entry.canonicalName)) return true;
+  if (resolved.matchedAs === "canonical") {
+    return expandCanonicalGrantToLegacy(resolved.entry.canonicalName).some((legacy) => opsTools.includes(legacy));
+  }
+  return false;
+}
+
 const ABSOLUTE_DENY_TOOL_SET = new Set<string>(ABSOLUTE_DENY_TOOLS);
 const DATA_PLANE_TOOL_SET = new Set<string>(DATA_PLANE_TOOLS);
 const META_TOOL_SET = new Set<string>(META_TOOLS);
-/** L25-16 — 控制面工具集合（与 `ops/control-plane.ts` 的登记表同源）。 */
-const CONTROL_PLANE_TOOL_SET = new Set<string>(CONTROL_PLANE_TOOL_NAMES);
+/** L25-16 + REQ-0252 — 控制面工具集合（与 `ops/control-plane.ts` + `tool-registry.ts` 同源）。 */
+const CONTROL_PLANE_TOOL_SET = new Set<string>([
+  ...CONTROL_PLANE_TOOL_NAMES,
+  ...CANONICAL_CONTROL_PLANE_TOOLS
+]);
 
 /**
  * Business context tools (Wiki / Skill discover + read channels). Spec §4.2: a channel is
  * granted only by the formal Role that lists the tool; object ACL is decided separately
  * (`context-acl.ts`). No Agent receives these implicitly.
  */
-export const CONTEXT_TOOLS = [
+export const CONTEXT_TOOLS = Array.from(new Set([
   "wiki_search",
   "wiki_read",
   "lucy_skill_search",
-  "lucy_skill_read"
-] as const;
+  "lucy_skill_read",
+  ...CANONICAL_CONTEXT_TOOLS
+]));
 const CONTEXT_TOOL_SET = new Set<string>(CONTEXT_TOOLS);
 
 export function classifyTool(toolName: string): ToolClass {
@@ -266,16 +345,17 @@ const DEFAULT_DENY_TOOLS = [
   "sl_read_source"
 ] as const;
 
-export const DEFAULT_KNOWN_TOOLS = [
+export const DEFAULT_KNOWN_TOOLS = Array.from(new Set([
   ...ABSOLUTE_DENY_TOOLS,
   ...DATA_PLANE_TOOLS,
   ...META_TOOLS,
-  // L25-16 — 控制面工具同样是「已登记工具」，必须在 known_tools 里，
+  // L25-16 + REQ-0252 — 控制面工具同样是「已登记工具」，必须在 known_tools 里，
   // 否则 `allowedToolNames` 的 `policy.knownTools.has(tool)` 会把它们全部藏掉。
-  ...CONTROL_PLANE_TOOL_NAMES
-] as const;
+  ...CONTROL_PLANE_TOOL_NAMES,
+  ...CANONICAL_CONTROL_PLANE_TOOLS
+]));
 
-const DEFAULT_TABLE_TOUCHING_TOOLS = [
+const DEFAULT_TABLE_TOUCHING_TOOLS = Array.from(new Set([
   "lucy_query",
   "lucy_read_source",
   "lucy_explain_query",
@@ -284,8 +364,9 @@ const DEFAULT_TABLE_TOUCHING_TOOLS = [
   "sl_validate",
   // historical extractors retained for deny-path argument diagnostics
   "sl_query",
-  "sl_read_source"
-] as const;
+  "sl_read_source",
+  ...CANONICAL_TABLE_TOUCHING_TOOLS
+]));
 const DEFAULT_SENSITIVE_METADATA_TOOLS = ["dictionary_search", "discover_data"] as const;
 const BUILT_IN_TABLE_EXTRACTORS = new Set([
   "sl_query",
@@ -295,7 +376,8 @@ const BUILT_IN_TABLE_EXTRACTORS = new Set([
   "lucy_query",
   "lucy_read_source",
   "lucy_explain_query",
-  "lucy_freshness"
+  "lucy_freshness",
+  ...CANONICAL_TABLE_TOUCHING_TOOLS
 ]);
 const MAX_ENTITY_REF_DEPTH = 5;
 
@@ -358,17 +440,46 @@ function roleOpsGrants(role: { allow?: { ops?: unknown } } | undefined): OpsGran
   return grants;
 }
 
-/** 角色上显式授予的控制面工具名（`allow.ops[].tools` 的并集）。 */
-function roleOpsToolNames(role: { allow?: { ops?: unknown } } | undefined): string[] {
+/**
+ * 角色上显式授予的控制面工具名（`allow.ops[].tools` 的并集）。
+ *
+ * REQ-0264 — 可见性与调用同源：`connectionScoped` 工具要求**同一条 grant** 同时覆盖
+ * 工具名、适用域与至少一个 ktx.yaml 已配置实例连接（`configuredConnectionIds` 来自
+ * `readUnifiedConnections`，兼容尚未启用任何表的新建连接）。`connections: ["*"]` 不视为
+ * 覆盖任何具体连接；仍由 `matchOpsGrantForTarget` 逐目标复核。
+ */
+function roleOpsToolNames(
+  role: { allow?: { ops?: unknown } } | undefined,
+  configuredConnectionIds: readonly string[] = []
+): string[] {
   const names = new Set<string>();
   for (const grant of roleOpsGrants(role)) {
     for (const tool of grant.tools) {
       // 只有登记在案的控制面工具才算授予；未知工具名一律忽略（fail-closed）。
       if (!isControlPlaneTool(tool)) continue;
-      // REQ-0228 A1.0：只读探针的 `tools/list` 可见性与调用授权同一判定——工具名∈该条
-      // grant.tools **且**域被同一条 grant 覆盖才算授予（与 `matchOpsGrantForTarget` 同口径）。
       const spec = getOpsToolSpec(tool);
-      if (spec?.probe && !spec.managedAssetKinds.every((kind) => grant.asset_kinds.includes(kind))) continue;
+      if (!spec) continue;
+      if (spec.connectionScoped) {
+        if (configuredConnectionIds.length === 0) continue;
+        const matched = configuredConnectionIds.some(
+          (connectionId) => matchOpsGrantForTarget([grant], spec, connectionId).matched
+        );
+        if (!matched) continue;
+        names.add(tool);
+        continue;
+      }
+      // REQ-0228 A1.0 / REQ-0175：只读探针与 Wiki 控制面写工具的 `tools/list` 可见性与
+      // 调用授权同一判定——工具名∈该条 grant.tools **且**域被同一条 grant 覆盖才算授予
+      // （与 `matchOpsGrantForTarget` 同口径）。
+      if (spec.delegatedAction && !matchOpsGrantForTarget([grant], spec, "").matched) continue;
+      if ((spec.probe || spec.wikiScoped || spec.delegatedRead) && !spec.managedAssetKinds.every((kind) => grant.asset_kinds.includes(kind))) continue;
+      // REQ-0175 — Wiki 工具可见性与调用授权同源：缺精确 Wiki 目标范围（或 ACL 工具缺
+      // allowed_target_roles）的畸形 grant 不授予工具可见性（fail-closed）。
+      if (spec.wikiScoped) {
+        const hasTargets = (grant.wiki_keys?.length ?? 0) > 0 || (grant.wiki_path_prefixes?.length ?? 0) > 0;
+        if (!hasTargets) continue;
+        if (spec.accessRoleScoped && (grant.allowed_target_roles?.length ?? 0) === 0) continue;
+      }
       names.add(tool);
     }
   }
@@ -500,6 +611,13 @@ export async function buildSourceMapFromDisk(now: number): Promise<SourceMapStat
   let sliceStarted = performance.now();
 
   for (const schemaFile of schemaFiles) {
+    // Outer-file yield: 20ms budget ensures warm-cache runs with many sources
+    // break the microtask pile before /api/livez can be starved. The inner-loop
+    // coldStartSliceSpent check (50ms) remains as a safety net for large files.
+    if (performance.now() - sliceStarted >= 20) {
+      await yieldToEventLoop();
+      sliceStarted = performance.now();
+    }
     try {
       const yaml = await readCatalogYaml(schemaFile) as SchemaYaml;
       if (!yaml?.tables) continue;
@@ -828,13 +946,48 @@ function isStructuredFilterOrWhereLeaf(obj: Record<string, unknown>): boolean {
 
 type QueryRefVisitMode = "generic" | "filter_or_where";
 
+/**
+ * LUCY-004：过滤／条件表达式中的 SQL 字符串字面量（如 `'other_table.col'`）
+ * 是比较值，不是语法上的来源引用位。扫描来源引用前清空单引号字面量内容，
+ * 仅保留表达式里的标识符部分；支持 `''` 与反斜杠转义，未闭合引号按字面量
+ * 处理到文本末尾。双引号在 SQL 中可能是标识符，保持原样（fail-closed）。
+ */
+export function stripSqlStringLiterals(text: string): string {
+  let out = "";
+  let inSingleQuote = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i]!;
+    if (!inSingleQuote) {
+      if (ch === "'") {
+        inSingleQuote = true;
+        out += " ";
+      } else {
+        out += ch;
+      }
+      continue;
+    }
+    if (ch === "\\" && i + 1 < text.length) {
+      i += 1;
+      continue;
+    }
+    if (ch === "'") {
+      if (text[i + 1] === "'") {
+        i += 1;
+        continue;
+      }
+      inSingleQuote = false;
+    }
+  }
+  return out;
+}
+
 function visitQueryRefContainer(
   value: unknown,
   onString: (text: string) => void,
   mode: QueryRefVisitMode
 ): void {
   if (typeof value === "string") {
-    onString(value);
+    onString(mode === "filter_or_where" ? stripSqlStringLiterals(value) : value);
     return;
   }
   if (Array.isArray(value)) {
@@ -970,6 +1123,8 @@ function extractConnectionRefs(toolName: string, args: unknown): string[] {
     case "sl_query":
     case "lucy_query":
     case "lucy_explain_query":
+    case "data_query_run":
+    case "data_query_explain":
       for (const key of ["connectionId", "connection_id", "connection", "database"]) {
         addConnectionRef(a[key], connections);
       }
@@ -982,6 +1137,9 @@ function extractConnectionRefs(toolName: string, args: unknown): string[] {
     case "lucy_freshness":
     case "sl_validate":
     case "entity_details":
+    case "data_schema_get":
+    case "data_detail_fetch":
+    case "data_template_run":
       for (const key of ["connectionId", "connection_id", "connection", "database"]) {
         addConnectionRef(a[key], connections);
       }
@@ -1046,11 +1204,16 @@ function structuredExtractionMethod(toolName: string): string {
     case "lucy_read_source":
     case "lucy_freshness":
     case "sl_validate":
+    case "data_schema_get":
       return "args_source_name";
     case "sl_query":
     case "lucy_query":
     case "lucy_explain_query":
     case "entity_details":
+    case "data_query_run":
+    case "data_query_explain":
+    case "data_detail_fetch":
+    case "data_template_run":
       return "field_ref";
     default:
       return "unknown";
@@ -1346,7 +1509,7 @@ function compileSelectorMatcher(
   const prefix = selector.prefix ? normalizeRef(selector.prefix) : undefined;
   const names = Array.isArray(selector.names) ? new Set(selector.names.map(normalizeRef)) : undefined;
   return (entry) => {
-    if (connection && entry.connectionId !== connection) return false;
+    if (connection && !connectionIdsEquivalent(connection, entry.connectionId)) return false;
     if (schema && entry.schema !== schema) return false;
     if (prefix) return entry.sourceName.startsWith(prefix);
     if (names) return names.has(entry.sourceName) || names.has(entry.physicalTable);
@@ -1781,17 +1944,23 @@ export async function loadEnabledTablesByConnection(): Promise<Map<string, Set<s
   return map;
 }
 
-/** lucy_admin follows every configured connection, including ones added later. */
-const LUCY_ADMIN_ROLE_ID = "lucy_admin";
+/**
+ * lucy_admin (legacy) / system_catalog_explorer (canonical) follows every
+ * configured connection, including ones added later (see `isCatalogExplorerRoleId`).
+ */
 
 /**
- * Spec 149 §6 — 运维问数连接（`lucy-ops`）只认**显式列出**。
- *
- * `*`（含 `lucy_admin` 的通配）与 `catalog_bound` 都不算显式写出，
- * 因此编译期就把该连接从通配 / 目录绑定路径里剔除。
+ * Spec 149 §6 / REQ-0262 — the telemetry connection (`lucy-ops` legacy,
+ * `platform-telemetry` canonical) only accepts explicit connection grants.
+ * `*` and `catalog_bound` never grant it implicitly. Both spellings share one
+ * normalized check.
  */
 function isOpsEvidenceConnection(connectionId: string): boolean {
-  return normalizeRef(connectionId) === OPS_EVIDENCE_CONNECTION_ID;
+  return isTelemetryConnectionId(normalizeRef(connectionId));
+}
+
+function declaredConnectionIncludes(declared: readonly string[], connectionId: string): boolean {
+  return declared.some((id) => connectionIdsEquivalent(normalizeRef(id), connectionId));
 }
 
 /**
@@ -1818,10 +1987,10 @@ function resolveCatalogConnections(
   enabledByConnection: Map<string, Set<string>>
 ): { ok: true; connections: string[] } | { ok: false; reason: string } {
   const wildcard = declaredConnections.includes("*");
-  if (wildcard && roleId !== LUCY_ADMIN_ROLE_ID) {
+  if (wildcard && !isCatalogExplorerRoleId(roleId)) {
     return { ok: false, reason: `role_resolution_failed:${roleId}:catalog_bound_wildcard_forbidden` };
   }
-  if (roleId === LUCY_ADMIN_ROLE_ID) {
+  if (isCatalogExplorerRoleId(roleId)) {
     // Spec 149 §6 — `lucy-ops` 不随通配生效：运维问数连接只认显式列出的 Role。
     return {
       ok: true,
@@ -1852,10 +2021,9 @@ function catalogBoundSources(
   state: SourceMapState,
   enabledByConnection: Map<string, Set<string>>
 ): EffectiveSource[] {
-  const allowedConnections = new Set(declaredConnections);
   const matches: EffectiveSource[] = [];
   for (const entry of state.forward.values()) {
-    if (!allowedConnections.has(entry.connectionId)) continue;
+    if (!declaredConnectionIncludes(declaredConnections, entry.connectionId)) continue;
     // Spec 149 §6 — `catalog_bound` 不构成对运维问数连接的显式授权。
     if (isOpsEvidenceConnection(entry.connectionId)) continue;
     if (!isInEnabledTableRange(entry, enabledByConnection)) continue;
@@ -2183,6 +2351,25 @@ type CompileSliceTracker = {
 
 const compileSlices = new AsyncLocalStorage<CompileSliceTracker>();
 let policyRoleCompileInvocationCount = 0;
+let policyRoleCompilePhysicalCount = 0;
+let policyCompileGeneration = 0;
+
+function closeCompileRoleSlice(): void {
+  const tracker = compileSlices.getStore();
+  if (!tracker) return;
+  const elapsed = performance.now() - tracker.sliceStartedMs;
+  tracker.maxObservedSliceMs = Math.max(tracker.maxObservedSliceMs, elapsed);
+  if (elapsed > COMPILE_SLICE_MAX_MS) tracker.sliceOverrun = true;
+  tracker.sliceStartedMs = performance.now();
+}
+
+function resumeCompileRoleSlice(): void {
+  const tracker = compileSlices.getStore();
+  if (!tracker) return;
+  tracker.sliceStartedMs = performance.now();
+}
+
+setCompileSliceYieldHook(closeCompileRoleSlice, resumeCompileRoleSlice);
 
 async function touchCompileRoleSlice(): Promise<void> {
   const tracker = compileSlices.getStore();
@@ -2206,21 +2393,33 @@ function createCompileSliceTracker(): CompileSliceTracker {
   };
 }
 
+let lastCompileSliceMaxMs = 0;
+
+export function readLastCompileSliceMaxMs(): number {
+  return lastCompileSliceMaxMs;
+}
+
 function recordCompileSlices(tracker: CompileSliceTracker, origin: string, evidence: Record<string, unknown> = {}): void {
   const totalCompileMs = performance.now() - tracker.sessionStartedMs;
   const sliceOverrun = tracker.sliceOverrun;
+  lastCompileSliceMaxMs = Math.max(lastCompileSliceMaxMs, tracker.maxObservedSliceMs);
+  if (tracker.maxObservedSliceMs > 100) {
+    console.warn(
+      `[acl] policy compile maxSliceMs=${Math.round(tracker.maxObservedSliceMs)} exceeded 100ms origin=${origin}`
+    );
+  }
   if (!compileDiagnosticDue({ sliceOverrun, totalCompileMs })) return;
   const eventLoopP99Ms = eventLoopDelaySnapshot().p99Ms;
   console.warn(
-    `[acl] policy compile diagnostic origin=${origin} compileMs=${Math.round(totalCompileMs)} eventLoopP99Ms=${Math.round(eventLoopP99Ms)}`
+    `[acl] policy compile diagnostic origin=${origin} compileMs=${Math.round(totalCompileMs)} eventLoopP99Ms=${Math.round(eventLoopP99Ms)} maxSliceMs=${Math.round(tracker.maxObservedSliceMs)}`
   );
   void recordCausalDiagnostic({
     kind: "policy_compile",
     faultDomain: "local_congestion",
     origin,
     outcome: "slice",
-    timingsMs: { compileMs: totalCompileMs, eventLoopP99Ms, maxObservedSliceMs: tracker.maxObservedSliceMs },
-    evidence: { ...evidence, sliceOverrun, yielded: tracker.yieldCount > 0, yieldCount: tracker.yieldCount }
+    timingsMs: { compileMs: totalCompileMs, eventLoopP99Ms, maxObservedSliceMs: tracker.maxObservedSliceMs, maxSliceMs: tracker.maxObservedSliceMs },
+    evidence: { ...evidence, sliceOverrun, yielded: tracker.yieldCount > 0, yieldCount: tracker.yieldCount, maxSliceMs: tracker.maxObservedSliceMs }
   });
 }
 
@@ -2308,6 +2507,14 @@ export function policyRoleCompileInvocationsForTests(): number {
   return policyRoleCompileInvocationCount;
 }
 
+/**
+ * REQ-0316 test hook — 实际执行 compileRole（CPU 编译）的次数；与逻辑角色编译
+ * 调用次数之差即语义定义缓存去重省下的编译量。
+ */
+export function policyRoleCompilePhysicalExecutionsForTests(): number {
+  return policyRoleCompilePhysicalCount;
+}
+
 /** REQ-0171 T02 test hook — 当前已提交的按角色不可变编译索引。 */
 export function policyRoleIndexForTests(): RolePolicyIndex | null {
   return effectivePolicyRef ? new Map(effectivePolicyRef.roleIndex) : null;
@@ -2328,6 +2535,79 @@ export function acquirePolicyRuntimeForQueryForTests(): Promise<
   EffectivePolicySnapshot | "policy_runtime_preparing"
 > {
   return acquirePolicyRuntimeForQuery();
+}
+
+/**
+ * REQ-0316 S4.2 — pure display / metadata Role keys that never influence
+ * `compileRole`'s output. `description` in particular is edited independently
+ * of policy (a description-only PATCH changes no grant); including it in a
+ * semantic definition key made every Role in a bulk fixture compile on its own.
+ * `compileRole` reads only `permission_model_version`, `allow` (and rejects
+ * `constraints`); everything outside this display set stays semantic.
+ *
+ * Shared by the commit pass (`compileRoleCached` definition cache) and the
+ * row-policy preview (`compileCandidateRoles` definition cache) so both paths
+ * agree on what 「同一角色定义」 means.
+ */
+const NON_SEMANTIC_ROLE_KEYS = new Set([
+  "description",
+  "displayName",
+  "display_name",
+  "name",
+  "label",
+  "note",
+  "updatedAt",
+  "createdAt"
+]);
+
+export function roleCompileDefinitionKey(role: Record<string, unknown>): string {
+  const semantic: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(role)) {
+    if (NON_SEMANTIC_ROLE_KEYS.has(key)) continue;
+    semantic[key] = value;
+  }
+  return stableJson(semantic);
+}
+
+/**
+ * `compileRole` consults the Role id for catalog-bound resolution and legacy
+ * shapes. Anything that can observe the id keeps its own compile; plain
+ * selector-based Roles share their compiled sourceRefs by definition.
+ */
+export function roleIdSensitiveRole(role: {
+  allow?: {
+    source_scope?: string;
+    connections?: unknown;
+    tables?: unknown;
+    tableSelectors?: Array<{ row_policy?: { template?: unknown } | unknown }>;
+  };
+}): boolean {
+  const allow = role.allow;
+  if (!allow) return true;
+  if (allow.source_scope === "catalog_bound") return true;
+  if (Array.isArray(allow.connections) && allow.connections.includes("*")) return true;
+  if (Array.isArray(allow.tables)) return true;
+  return (allow.tableSelectors ?? []).some((selector) => {
+    const policy = selector.row_policy;
+    return Boolean(policy && typeof policy === "object" && "template" in (policy as Record<string, unknown>));
+  });
+}
+
+/**
+ * A Role's compiled artifact carries its own `roleId` (in the role body and the
+ * per-selector traces). Definition-cache hits serve another Role id, so the
+ * shared artifact is projected with the requesting id — every other field is
+ * byte-identical by definition.
+ */
+function deriveCompiledRoleForRoleId(
+  compiled: Extract<CompiledRoleResult, { ok: true }>,
+  roleId: string
+): Extract<CompiledRoleResult, { ok: true }> {
+  return {
+    ...compiled,
+    role: { ...compiled.role, roleId },
+    selectorTraces: compiled.selectorTraces.map((trace) => ({ ...trace, roleId }))
+  };
 }
 
 async function compileRoleCached(
@@ -2356,6 +2636,16 @@ async function compileRoleCached(
      * threads an explicit phase.
      */
     catalogPhase?: RowPolicyCatalogPhase;
+    /**
+     * REQ-0316 — pass-local semantic definition cache (commit role pass only).
+     * Roles whose semantic definition is identical (only display metadata such
+     * as `description` differs) and that are not role-id-sensitive share one
+     * compile result, projected onto each Role id. Never seeded across passes;
+     * the resulting per-role artifacts are still recorded in `memo` under each
+     * role's own `inputDigest`, so the committed RolePolicyIndex, generation
+     * memo and request-time resolution stay per-role identical.
+     */
+    definitionCache?: Map<string, Extract<CompiledRoleResult, { ok: true }>>;
   }
 ): Promise<CompiledRoleResult> {
   const withDiagnostic = (result: CompiledRoleResult): CompiledRoleResult => {
@@ -2393,7 +2683,24 @@ async function compileRoleCached(
   const memo = options.memo;
   const memoHit = memo?.get(roleId, inputDigest);
   if (memoHit) return withDiagnostic(memoHit);
+  const definitionCache = options.definitionCache;
+  const definitionKey = definitionCache && role && !roleIdSensitiveRole(role)
+    ? roleCompileDefinitionKey(role as Record<string, unknown>)
+    : undefined;
+  if (definitionCache && definitionKey) {
+    const cached = definitionCache.get(definitionKey);
+    if (cached) {
+      // Logical per-role compile invocation: the role's definition was
+      // resolved even though CPU compilation was reused from an identical
+      // semantic definition (REQ-0316 bulk-role dedupe).
+      policyRoleCompileInvocationCount += 1;
+      const derived = deriveCompiledRoleForRoleId(cached, roleId);
+      if (memo) memo.set(roleId, inputDigest, derived);
+      return withDiagnostic(derived);
+    }
+  }
   policyRoleCompileInvocationCount += 1;
+  policyRoleCompilePhysicalCount += 1;
   const failureSteps: RoleCompileStep[] = [];
   const compile = () => compileRole(roleId, role, policy, state, enabledTables, failureSteps, 0, templates, options.catalogPhase ?? memo?.catalogPhase);
   const tracker = compileSlices.getStore() ? undefined : createCompileSliceTracker();
@@ -2401,6 +2708,9 @@ async function compileRoleCached(
   if (tracker) recordCompileSlices(tracker, "compileRole", { roleId });
   const artifact = compiled.ok ? compiled : { ...compiled, failureSteps };
   if (memo) memo.set(roleId, inputDigest, artifact);
+  if (definitionCache && definitionKey && compiled.ok) {
+    definitionCache.set(definitionKey, compiled);
+  }
   return withDiagnostic(artifact);
 }
 
@@ -2428,6 +2738,12 @@ type RoleCompileArgumentSet = Readonly<{
    * pass, never published into the committed generation).
    */
   catalogPhase?: RowPolicyCatalogPhase;
+  /**
+   * REQ-0316 — pass-local semantic Role definition cache. Set ONLY on the
+   * commit pass's local argument set (see `commitEffectivePolicyUnlocked`);
+   * never published into a committed generation or request-time context.
+   */
+  definitionCache?: Map<string, Extract<CompiledRoleResult, { ok: true }>>;
 }>;
 
 function compileRoleFromArguments(
@@ -2444,7 +2760,8 @@ function compileRoleFromArguments(
     verifyPreparedDependencies: args.verifyPreparedDependencies,
     enabledTablesDigest: args.enabledTablesDigest,
     defaults: args.defaults,
-    catalogPhase: args.catalogPhase
+    catalogPhase: args.catalogPhase,
+    definitionCache: args.definitionCache
   });
 }
 
@@ -2570,12 +2887,14 @@ async function compileRole(
   // into the same `predicates` list an inline policy uses, right before the existing
   // compiler reads the selectors. The configuration object is NOT rewritten here.
   await touchCompileRoleSlice();
+  closeCompileRoleSlice();
   const templateExpansion = await expandTemplateSelectorsForCompile(
     roleId,
     Array.isArray(role.allow.tableSelectors) ? role.allow.tableSelectors : [],
     templates,
     modelVersion.version
   );
+  resumeCompileRoleSlice();
   if (!templateExpansion.ok) {
     recordStep({ status: "failed", code: `role_resolution_failed:${templateExpansion.reason}`, stage: "row_grant" });
     return { ok: false, reason: `role_resolution_failed:${roleId}:${templateExpansion.reason}` };
@@ -2586,7 +2905,7 @@ async function compileRole(
     recordStep({ status: "failed", code: "role_resolution_failed:catalog_bound_selectors_forbidden", stage: "source_scope" });
     return { ok: false, reason: `role_resolution_failed:${roleId}:catalog_bound_selectors_forbidden` };
   }
-  const adminFollowsAll = catalogBound && roleId === LUCY_ADMIN_ROLE_ID;
+  const adminFollowsAll = catalogBound && isCatalogExplorerRoleId(roleId);
   if ((catalogBound || selectors.length > 0 || roleToolsTouchTables(roleTools, policy)) && declaredConnections.length === 0 && !adminFollowsAll) {
     recordStep({ status: "failed", code: "role_resolution_failed", stage: "source_scope" });
     return failed;
@@ -2598,9 +2917,11 @@ async function compileRole(
 
   // Spec 182 — load enabled_tables for both `catalog_bound` and plain
   // `tableSelectors` paths so the membership check uses the same input.
+  closeCompileRoleSlice();
   const enabledByConnection = enabledTables ?? (selectors.length > 0 || catalogBound
     ? await loadEnabledTablesByConnection()
     : new Map<string, Set<string>>());
+  resumeCompileRoleSlice();
 
   if (catalogBound) {
     await touchCompileRoleSlice();
@@ -2675,6 +2996,7 @@ async function compileRole(
       const rowAccess = typeof selector.row_access === "string" ? normalizeRef(selector.row_access) : "all";
       let multiScoped: Extract<RowGrant, { kind: "scoped" }> | undefined;
       if (rowAccess === "scoped") {
+        closeCompileRoleSlice();
         const compiled = await compileScopedRowGrant(
           selector.row_policy,
           matches.map((entry) => ({
@@ -2685,6 +3007,7 @@ async function compileRole(
           })),
           catalogPhase ? { catalogPhase } : undefined
         );
+        resumeCompileRoleSlice();
         if (!compiled.ok) {
           // Lucy v0.25 (L25-14 §3.5) — the failure reason carries the four-tuple
           // (connection / schema / table / field) and the R5 attribution code, so an
@@ -2707,7 +3030,8 @@ async function compileRole(
       for (const entry of matches) {
         await touchCompileRoleSlice();
         // U-CAP-04: a capability source on an undeclared connection is a compile failure.
-        if (!declaredConnections.includes(entry.connectionId)) {
+        // REQ-0262 — telemetry connection old/new spellings compare equivalent.
+        if (!declaredConnectionIncludes(declaredConnections, entry.connectionId)) {
           selectorHadUndeclaredConnection = true;
           break;
         }
@@ -2766,6 +3090,25 @@ async function compileRole(
   }
 
   const { dataPlane, meta, denied } = classifyGrantedTools(roleTools, policy);
+  // REQ-0264 — connectionScoped ops 工具可见性以 ktx.yaml 已配置连接为权威来源。
+  const opsGrants = roleOpsGrants(role);
+  let opsConfiguredConnectionIds: string[] = [];
+  if (
+    opsGrants.some((grant) =>
+      grant.tools.some((tool) => getOpsToolSpec(tool)?.connectionScoped === true)
+    )
+  ) {
+    try {
+      const root = await resolveProjectRoot();
+      const configured = await readUnifiedConnections(root);
+      opsConfiguredConnectionIds = [
+        ...new Set(configured.map((connection) => connection.id))
+      ];
+    } catch {
+      // ktx.yaml 不可读 → 无可确认的已配置连接，fail-closed（不列出 connectionScoped 工具）。
+      opsConfiguredConnectionIds = [];
+    }
+  }
   return {
     ok: true,
     role: {
@@ -2773,8 +3116,8 @@ async function compileRole(
       dataPlaneTools: dataPlane,
       metaTools: meta,
       deniedTools: denied,
-      opsTools: roleOpsToolNames(role),
-      opsGrants: roleOpsGrants(role),
+      opsTools: roleOpsToolNames(role, opsConfiguredConnectionIds),
+      opsGrants,
       sources: [...new Map(sourceMatches.map((source) => [`${source.connectionId}:${source.sourceName}`, source])).values()],
       sourceGrants,
       declaredConnections: catalogBound ? effectiveConnections : declaredConnections,
@@ -3190,7 +3533,9 @@ export async function extractTables(
   switch (toolName) {
     case "sl_query":
     case "lucy_query":
-    case "lucy_explain_query": {
+    case "lucy_explain_query":
+    case "data_query_run":
+    case "data_query_explain": {
       const sourceName = (a.sourceName ?? a.source_name ?? a.source ?? a.table) as string | undefined;
       if (sourceName) tables.add(sourceNameToTable(sourceName, state, connectionId));
       collectMetricRefs(a.measures, tables, state, connectionId);
@@ -3208,10 +3553,18 @@ export async function extractTables(
     }
     case "sl_read_source":
     case "lucy_read_source":
-    case "lucy_freshness": {
+    case "lucy_freshness":
+    case "data_schema_get": {
       // Accept the same alias set as mcp-proxy validateLucyToolArgs / upstream rewrite.
       const sourceName = (a.sourceName ?? a.source_name ?? a.source ?? a.table) as string | undefined;
       if (sourceName) tables.add(sourceNameToTable(sourceName, state, connectionId));
+      if (Array.isArray(a.sources)) {
+        for (const item of a.sources) {
+          if (typeof item === "string" && item.trim()) {
+            tables.add(sourceNameToTable(item, state, connectionId));
+          }
+        }
+      }
       break;
     }
     case "sl_validate": {
@@ -3309,7 +3662,13 @@ function collectUnresolvedDottedRefs(
   args: unknown,
   state: SourceMapState
 ): string[] {
-  if (toolName !== "lucy_query" && toolName !== "lucy_explain_query" && toolName !== "sl_query") {
+  if (
+    toolName !== "lucy_query" &&
+    toolName !== "lucy_explain_query" &&
+    toolName !== "sl_query" &&
+    toolName !== "data_query_run" &&
+    toolName !== "data_query_explain"
+  ) {
     return [];
   }
   const a = args && typeof args === "object" && !Array.isArray(args)
@@ -4399,7 +4758,8 @@ export async function hasFullInventoryAccessForIdentity(identity: Identity): Pro
 
 const METRIC_QA_META_TOOLS = new Set([
   "lucy_catalog", "kx_catalog", "wiki_search", "wiki_read",
-  "lucy_skill_search", "lucy_skill_read", "lucy_certified_route", "lucy_report_template"
+  "lucy_skill_search", "lucy_skill_read", "lucy_certified_route", "lucy_report_template",
+  "data_catalog_list", "wiki_get", "skill_search", "skill_get", "data_template_run"
 ]);
 
 /** Metric discovery requires a QA surface; Ops grants never imply that grant. */
@@ -4416,14 +4776,29 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
   if (!resolved.ok) return [];
   const policy = aclPolicy(runtime.config);
 
+  // REQ-0252 — canonical role grants (e.g. `data_query_run`) must also expose their
+  // internal legacy handler names so `tools/list` filtering and proxy helpers match
+  // before `projectToolsListForProfile` projects the wire surface.
+  const expandCanonicalGrants = (list: readonly string[]): string[] => {
+    const expanded: string[] = [];
+    for (const item of list) {
+      expanded.push(item);
+      const resolvedEntry = resolveToolOrAlias(item);
+      if (resolvedEntry?.matchedAs === "canonical") {
+        expanded.push(...expandCanonicalGrantToLegacy(resolvedEntry.entry.canonicalName));
+      }
+    }
+    return expanded;
+  };
+
   const tools = resolved.permissions.tools.includes("*")
     ? [...policy.knownTools]
-    : resolved.permissions.tools;
+    : expandCanonicalGrants(resolved.permissions.tools);
 
   // L25-16 — 控制面授予独立于数据面：可见性只看 `allow.ops`，不要求任何数据面能力。
-  const opsTools = resolved.permissions.opsTools ?? [];
+  const opsTools = expandCanonicalGrants(resolved.permissions.opsTools ?? []);
 
-  const capabilityTools = new Set(resolved.permissions.capabilities.map((capability) => capability.tool));
+  const capabilityTools = new Set(expandCanonicalGrants(resolved.permissions.capabilities.map((capability) => capability.tool)));
   const fullInventory = await hasFullInventoryAccess(resolved.permissions, runtime);
 
   const listed = uniqueSorted([...tools, ...opsTools].filter((tool) => {
@@ -4440,16 +4815,22 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
     if (CONTROL_PLANE_TOOL_SET.has(tool)) return opsTools.includes(tool);
     // REQ-0242 — Metric sidecar discovery tools are strictly gated by LUCY_METRICS_MCP_ENABLED + certified metrics below.
     if (METRIC_SIDECAR_TOOL_SET.has(tool)) return false;
+    // REQ-0248 — Data modeling handoff tool requires BOTH modules.data_modeling.enabled=true AND explicit role grant
+    // (never auto-granted to existing read-only or wildcard tools:["*"] roles).
+    if (tool === DATA_HANDOFF_PREPARE_TOOL) {
+      if (!isDataModelingEnabled()) return false;
+      return resolved.permissions.tools.includes(DATA_HANDOFF_PREPARE_TOOL);
+    }
     const wildcardTables = resolved.permissions.tables.includes("*");
     // P-GATE-03: DataPlane visible iff ≥1 capability — except legacy tables:* (capability list empty by design).
     if (DATA_PLANE_TOOL_SET.has(tool)) return wildcardTables || capabilityTools.has(tool);
     if (CONTEXT_TOOL_SET.has(tool)) return resolved.permissions.roleIds.length > 0 && !resolved.permissions.legacyAllow;
-    if (tool.startsWith("lucy_") || tool === "kx_catalog") {
+    if (tool.startsWith("lucy_") || tool === "kx_catalog" || tool === "data_catalog_list") {
       return wildcardTables || resolved.permissions.capabilities.length > 0;
     }
     return true;
   }));
-  if (frozenDetailConfigured() && listed.includes("lucy_query") && !policy.denyTools.has("lucy_fetch_detail")) {
+  if (frozenDetailConfigured() && (listed.includes("lucy_query") || listed.includes("data_query_run")) && !policy.denyTools.has("lucy_fetch_detail")) {
     listed.push("lucy_fetch_detail");
   }
   if (!runtime.degradedGlobal && isMetricsMcpEnabled() && (await hasCertifiedMetricsForMcp())) {
@@ -4530,7 +4911,8 @@ const DEGRADED_META_DATA_TOOLS = new Set([
   "kx_catalog",
   "dictionary_search",
   "discover_data",
-  "connection_list"
+  "connection_list",
+  "data_catalog_list"
 ]);
 
 export function computeAccessConfigDigest(config: AccessConfig): string {
@@ -4668,6 +5050,7 @@ export function resetEffectivePolicyForTests(): void {
   effectivePolicyRef = null;
   commitTail = Promise.resolve();
   policyRoleCompileInvocationCount = 0;
+  policyRoleCompilePhysicalCount = 0;
 }
 
 /** REQ-0133 Phase A — 懒编译层查询：该 Agent 在已提交运行时里是否已有编译条目。 */
@@ -4727,8 +5110,8 @@ function expandableScopeSourceKeys(
     if (scope === "catalog_bound") {
       if (modelVersion.version !== 2 || !enabledByConnection) continue;
       const declaredConnections = configList(role?.allow?.connections, [], { normalize: true });
-      if (declaredConnections.includes("*") && roleId !== LUCY_ADMIN_ROLE_ID) continue;
-      const resolved = roleId === LUCY_ADMIN_ROLE_ID
+      if (declaredConnections.includes("*") && !isCatalogExplorerRoleId(roleId)) continue;
+      const resolved = isCatalogExplorerRoleId(roleId)
         ? [...enabledByConnection.keys()]
         : declaredConnections;
       if (resolved.length === 0) continue;
@@ -4967,6 +5350,8 @@ async function hydratePolicyRuntimeFromSnapshot(
 
 type StagedPolicyCommit = {
   content: string;
+  /** Pre-parsed projection of `content`; avoids a second whole-document parse on the write path. */
+  parsedConfig?: AccessConfig;
   candidateOperationId?: string;
   beforePublish: (status: PolicyRuntimeStatus) => Promise<void>;
 };
@@ -4976,6 +5361,7 @@ async function commitEffectivePolicyUnlocked(
   prepareRolesOnly = false,
   confirmedReadOnlyContent?: string
 ): Promise<PolicyRuntimeStatus> {
+  const compileGeneration = ++policyCompileGeneration;
   const previous = effectivePolicyRef;
   const configPath = await resolveAccessConfigPath();
 
@@ -4986,7 +5372,12 @@ async function commitEffectivePolicyUnlocked(
     accessYamlContent = content;
     let parsed: unknown;
     try {
-      parsed = parse(content);
+      if (staged?.parsedConfig) {
+        parsed = staged.parsedConfig;
+      } else {
+        const { parseAccessYamlDocument } = await import("../yaml-parse-async.js");
+        parsed = await parseAccessYamlDocument(content);
+      }
     } catch (err) {
       throw err;
     }
@@ -5183,9 +5574,16 @@ async function commitEffectivePolicyUnlocked(
     // 整份清单重读），且读到的是当前字节而非旧 display cache。该对象只挂在本地
     // 参数集上、随本趟结束即弃：已提交代次使用下方另行构造的 requestRoleCompileContext
     // （保持无 phase），数据面请求永不复用它；其余提交路径不挂，行为不变。
-    catalogPhase: prepareRolesOnly ? createRowPolicyCatalogPhase() : undefined
+    catalogPhase: prepareRolesOnly ? createRowPolicyCatalogPhase() : undefined,
+    // REQ-0316 — pass-local definition-level dedupe: bulk fixtures give each
+    // Role a distinct `description` while sharing one semantic definition, so
+    // per-role-id memo keys still miss for every peer. Peers reuse the single
+    // compile (projected onto their own roleId) instead of re-walking the
+    // source map and re-reading catalogs hundreds of times on the commit path.
+    definitionCache: new Map()
   };
   policyRoleCompileInvocationCount = 0;
+  policyRoleCompilePhysicalCount = 0;
   const tracker = createCompileSliceTracker();
   await compileSlices.run(tracker, async () => {
     // Rebind each referenced role for this generation before any Agent composes
@@ -5303,6 +5701,9 @@ async function commitEffectivePolicyUnlocked(
     expandableScopeSourceKeys: expandableScopeKeys
   };
   if (staged) await staged.beforePublish(policyRuntimeStatus(nextPolicy));
+  if (compileGeneration !== policyCompileGeneration) {
+    return getPolicyRuntimeStatus();
+  }
   effectivePolicyRef = nextPolicy;
   if (staged) primeAccessConfigCache(config, configPath);
 
@@ -5422,11 +5823,15 @@ export async function prepareAccessCandidateOutsideLock(input: {
   projectRoot: string;
   roleId?: string;
   patch?: Partial<NonNullable<AccessConfig["roles"]>[string]>;
-}): Promise<{ ok: true } | { ok: false; refusal: AccessWriteRefusal }> {
+  aborted?: () => boolean;
+}): Promise<{ ok: true } | { ok: false; aborted: true } | { ok: false; refusal: AccessWriteRefusal }> {
+  if (input.aborted?.()) return { ok: false, aborted: true };
   const roleId = input.roleId;
   if (!roleId) return { ok: true };
   const raw = await readFile(path.join(input.projectRoot, "webui/config/access.yaml"), "utf8");
-  const config = parseAccessConfigText(raw);
+  if (input.aborted?.()) return { ok: false, aborted: true };
+  const { parseAccessConfigTextAsync } = await import("./identity.js");
+  const config = await parseAccessConfigTextAsync(raw);
   const previous = config.roles?.[roleId];
   if (!previous) return { ok: true };
   const role = {
@@ -5435,7 +5840,9 @@ export async function prepareAccessCandidateOutsideLock(input: {
     ...(input.patch?.allow ? { allow: input.patch.allow } : {})
   };
   const state = await loadSourceMap({ fresh: true });
+  if (input.aborted?.()) return { ok: false, aborted: true };
   const enabledByConnection = await loadEnabledTablesByConnection();
+  if (input.aborted?.()) return { ok: false, aborted: true };
   const enabledTablesDigest = computeEnabledTablesDigest(enabledByConnection);
   const templates = rowPolicyTemplateCatalogOf(config);
   const templatesDigest = referencedTemplateDigestForRole(role, templates);
@@ -5454,7 +5861,9 @@ export async function prepareAccessCandidateOutsideLock(input: {
     },
     roleId, role, undefined, 0
   );
+  if (input.aborted?.()) return { ok: false, aborted: true };
   const entry = { roleId, inputDigest, artifact };
+  if (input.aborted?.()) return { ok: false, aborted: true };
   const stored = storeCandidate({
     operationId: input.operationId,
     fingerprint: buildPolicyCompileDependencyFingerprint({
@@ -5483,6 +5892,67 @@ export function commitEffectivePolicy(staged?: StagedPolicyCommit): Promise<Poli
 /** Cold preparation for the read-only split profile. Requests compose their Agent on demand. */
 export function commitSplitReadOnlyPolicy(confirmedContent?: string): Promise<PolicyRuntimeStatus> {
   return queueEffectivePolicyCommit(undefined, true, confirmedContent);
+}
+
+// Coalesced post-write compile scheduler (singleton).
+export function ackKtxWritePolicyRuntime(status: {
+  policyVersion: string;
+  degradedGlobal: boolean;
+  issues: Array<{ reason?: string }>;
+}): {
+  policyRuntimeAck: boolean;
+  runtimeAck: boolean;
+  policyRuntimeIssues: Array<{ reason?: string }>;
+} {
+  const sourceMapFailed = status.issues.some((issue) =>
+    (issue.reason ?? "").startsWith("source_map_compile_failed:")
+  );
+  const policyRuntimeAck =
+    status.policyVersion !== "" && !status.degradedGlobal && !sourceMapFailed;
+  return {
+    policyRuntimeAck,
+    runtimeAck: policyRuntimeAck,
+    policyRuntimeIssues: status.issues
+  };
+}
+
+function summarizePolicyRuntimeIssues(issues: Array<{ reason?: string }>): string {
+  const reasons = issues
+    .map((issue) => issue.reason)
+    .filter((reason): reason is string => typeof reason === "string" && reason.length > 0);
+  if (reasons.length === 0) return "policy_runtime_ack_false";
+  return `policy_runtime_ack_false: ${Array.from(new Set(reasons)).slice(0, 3).join(", ")}`;
+}
+
+const _coalescedSchedule = createPolicyCompileCoalescer(async (capturedSeq) => {
+  const status = await queueEffectivePolicyCommit();
+  const ack = ackKtxWritePolicyRuntime(status);
+  if (ack.policyRuntimeAck) {
+    recordPolicyCompileSuccess(status.policyVersion, capturedSeq);
+  } else {
+    recordPolicyCompileDegraded(
+      status.policyVersion,
+      summarizePolicyRuntimeIssues(ack.policyRuntimeIssues)
+    );
+  }
+  return status;
+});
+
+/**
+ * Schedule a coalesced (no-arg) policy compile after a config write.
+ * Unlike `commitEffectivePolicy()` which queues every caller as a separate
+ * sequential run, this collapses N concurrent callers into at most 2 runs
+ * (one in-progress + one follow-up with the LATEST on-disk state).
+ *
+ * Active call sites:
+ *   - connection-create route      (index.ts ~2754)
+ *   - enabled-tables journal step  (index.ts ~3131)
+ *
+ * Do NOT use for staged/direct access.yaml saves — those must compile the
+ * specific staged content via `commitEffectivePolicy(staged)`.
+ */
+export function scheduleCoalescedPolicyCompile(): Promise<PolicyRuntimeStatus> {
+  return _coalescedSchedule();
 }
 
 // ─── REQ-0171 T05 — composable ACL preparation port ─────────────────────────
@@ -5520,8 +5990,11 @@ export interface CapturedPreparation {
   readonly degradedAgents: readonly string[];
 }
 
+// The WAL proxy retains this opaque CAS handle locally. It is never serialized.
+// A normal compile, another installation, or any replacement invalidates it.
+let walInstall: { id: symbol; rev: number; generation: number; current: WeakRef<EffectivePolicySnapshot> } | undefined;
 export type AclPreparationInstallResult =
-  | { ok: true; policyVersion: string }
+  | { ok: true; policyVersion: string; walInstallId?: symbol }
   | { ok: false; reason: string };
 
 /**
@@ -5571,7 +6044,8 @@ export function captureCommittedAclPreparation(): CapturedPreparation | null {
  */
 export function installConfirmedAclPreparation(
   config: AccessConfig,
-  prepared: CapturedPreparation
+  prepared: CapturedPreparation,
+  wal?: { rev: number; previous?: symbol }
 ): AclPreparationInstallResult {
   if (!prepared || prepared.formatVersion !== TOOL_CLASSIFICATION_VERSION ||
     !(prepared.enabledTables instanceof Map) || !(prepared.roleIndex instanceof Map) ||
@@ -5658,13 +6132,31 @@ export function installConfirmedAclPreparation(
     agentIndex,
     expandableScopeSourceKeys: expandableScopeSourceKeys(config, confirmedSourceMap, prepared.enabledTables)
   };
+  if (wal) {
+    // Only revisionSync can attest a later revision. Require the exact local
+    // installation it advances, not just the version string (ABA-safe).
+    if (!Number.isSafeInteger(wal.rev) || wal.rev < 1 ||
+        (wal.previous === undefined ? effectivePolicyRef !== null :
+          !walInstall || walInstall.id !== wal.previous || wal.rev <= walInstall.rev ||
+          walInstall.generation !== policyCompileGeneration || walInstall.current.deref() !== effectivePolicyRef)) {
+      return { ok: false, reason: "acl_preparation_stale_generation" };
+    }
+  } else if (policyCompileGeneration !== 0) {
+    // A newer compile started after this prepared snapshot was captured.
+    const current = effectivePolicyRef;
+    if (current && current.policyVersion !== prepared.policyVersion && current.accessConfigDigest !== prepared.accessConfigDigest) {
+      return { ok: false, reason: "acl_preparation_stale_generation" };
+    }
+  }
+  policyCompileGeneration += 1;
   effectivePolicyRef = nextPolicy;
   registerWarmupAgents({
     totalAgents: agentIndex.size,
     compiledAgentIds: [],
     pendingAgentIds: [...agentIndex.keys()]
   });
-  return { ok: true, policyVersion: prepared.policyVersion };
+  walInstall = wal ? { id: Symbol(), rev: wal.rev, generation: policyCompileGeneration, current: new WeakRef(nextPolicy) } : undefined;
+  return { ok: true, policyVersion: prepared.policyVersion, ...(walInstall ? { walInstallId: walInstall.id } : {}) };
 }
 
 /**
@@ -5726,7 +6218,7 @@ function capabilityDenyReason(
   const key = sourceIndexKey(resolvedConnection, normalizedTable);
 
   if (permissions.capabilities.some((capability) =>
-    capability.tool === toolName && sourceIndexKey(capability.connectionId, capability.physicalTable) === key
+    toolGrantMatches([capability.tool], toolName) && sourceIndexKey(capability.connectionId, capability.physicalTable) === key
   )) {
     return undefined;
   }
@@ -5767,7 +6259,7 @@ function resolveCapabilityForTable(
   const resolvedConnection = entry?.connectionId ?? normalizeRef(connectionId ?? "");
   const key = sourceIndexKey(resolvedConnection, normalizedTable);
   return permissions.capabilities.find((capability) =>
-    capability.tool === toolName && sourceIndexKey(capability.connectionId, capability.physicalTable) === key
+    toolGrantMatches([capability.tool], toolName) && sourceIndexKey(capability.connectionId, capability.physicalTable) === key
   );
 }
 
@@ -5861,6 +6353,52 @@ function sourceMapLookup(state: SourceMapState | undefined): SourceMapLookup {
  * snapshot, SourceMap and field-exposure snapshot the request already bound,
  * so a concurrent publish can never mix two generations inside one decision.
  */
+/**
+ * REQ-0137 §3.5.3 rows 6/7/9 — hidden vs unknown columns referenced through
+ * `filters` (tree/string) or `measures[].expr` must be judged by the RLS guard
+ * (identical rejection code and message), not pre-empted by the field-exposure
+ * check (`field_not_exposed`). Strip those RLS-guarded carriers from the view
+ * passed to exposure, while keeping source binding so exposure still fails
+ * closed when the ledger snapshot is unavailable.
+ */
+function exposureArgsForProtectedRequest(
+  args: unknown,
+  protectedSourceNames: string[]
+): unknown {
+  if (!args || typeof args !== "object" || Array.isArray(args)) return args;
+  const record = args as Record<string, unknown>;
+  const out: Record<string, unknown> = { ...record };
+  delete out.filters;
+  delete out.where;
+  if (Array.isArray(out.measures)) {
+    out.measures = out.measures.filter(
+      (item) =>
+        !(
+          item &&
+          typeof item === "object" &&
+          !Array.isArray(item) &&
+          (item as { expr?: unknown }).expr !== undefined &&
+          (item as { expr?: unknown }).expr !== null
+        )
+    );
+  }
+  const hasSourceKey = ["sourceName", "source_name", "source", "table"].some(
+    (key) => typeof out[key] === "string" && String(out[key]).trim().length > 0
+  );
+  const hasOtherCarrier =
+    (Array.isArray(out.dimensions) && out.dimensions.length > 0) ||
+    (Array.isArray(out.order_by) && out.order_by.length > 0) ||
+    (Array.isArray(out.orderBy) && out.orderBy.length > 0) ||
+    (Array.isArray(out.segments) && out.segments.length > 0) ||
+    (Array.isArray(out.measures) &&
+      out.measures.some((item) => typeof item === "string" && item.trim().length > 0));
+  if (!hasSourceKey && !hasOtherCarrier) {
+    const fallback = protectedSourceNames[0];
+    if (fallback) out.sourceName = fallback;
+  }
+  return out;
+}
+
 export type AuthorizeSnapshotOptions = {
   readonly sourceMap?: SourceMapState;
   readonly resolution?: Extract<RoleResolutionResult, { ok: true }>;
@@ -5877,7 +6415,13 @@ export async function authorizeAndRewrite(
   const refs: AuthorizationRef[] = [];
   const allow = (
     forcedFilters?: ForcedFiltersPayload,
-    extra?: { rowPolicyScopedReadSource?: boolean }
+    extra?: {
+      rowPolicyScopedReadSource?: boolean;
+      normalizedArgs?: Record<string, unknown>;
+      shapeMode?: RlsAnalyticalShapeMode;
+      rowPolicyProtectedSource?: boolean;
+      rlsDialect?: NormalizedSqlDialect;
+    }
   ): AclDecision => {
     recordAuthorization?.(refs.length ? refs : [{
       subjectId: identity.userId, tool: toolName, sourceKey: "*", rowGrantRef: "all"
@@ -5885,12 +6429,19 @@ export async function authorizeAndRewrite(
     return {
       allowed: true,
       ...(forcedFilters ? { forcedFilters } : {}),
-      ...(extra?.rowPolicyScopedReadSource ? { rowPolicyScopedReadSource: true } : {})
+      ...(extra?.normalizedArgs ? { normalizedArgs: extra.normalizedArgs } : {}),
+      ...(extra?.rowPolicyScopedReadSource ? { rowPolicyScopedReadSource: true } : {}),
+      ...(extra?.shapeMode ? { shapeMode: extra.shapeMode } : {}),
+      ...(extra?.rowPolicyProtectedSource ? { rowPolicyProtectedSource: true } : {}),
+      ...(extra?.rlsDialect ? { rlsDialect: extra.rlsDialect } : {})
     };
   };
   // Spec §14.3.1 — the IN-MEMORY recovery latch is checked on the hot path.
   // A recovery that just closed must deny immediately; waiting for the next
   // policy recompile would keep serving rows under an unverified policy.
+  if (toolName === DATA_HANDOFF_PREPARE_TOOL && !isDataModelingEnabled()) {
+    return { allowed: false, reason: "tool_unavailable" };
+  }
   if (isAccessRecoveryRequired() && isDegradedBlockedTool(toolName)) {
     return { allowed: false, reason: "policy_degraded_deny" };
   }
@@ -5957,10 +6508,13 @@ export async function authorizeAndRewrite(
   if (CONTROL_PLANE_TOOL_SET.has(toolName)) {
     if (!resolved.ok) return { allowed: false, reason: resolved.reason };
     const opsTools = resolved.permissions.opsTools ?? [];
-    if (!opsTools.includes(toolName)) {
+    if (!opsToolGrantMatches(opsTools, toolName)) {
       // REQ-0228 A1.0：探针「工具已列入 grant 但域未覆盖」与「无工具授权」分码（Spec §2.1 L1）。
-      const listedInGrant = getOpsToolSpec(toolName)?.probe === true &&
-        (resolved.permissions.opsGrants ?? []).some((grant) => grant.tools.includes(toolName));
+      const legacyProbeNames = expandCanonicalGrantToLegacy(toolName);
+      const listedInGrant = legacyProbeNames.some((candidate) =>
+        getOpsToolSpec(candidate)?.probe === true &&
+        (resolved.permissions.opsGrants ?? []).some((grant: { tools: string[] }) => grant.tools.includes(candidate))
+      );
       return { allowed: false, reason: `${listedInGrant ? "ops_grant_unmatched" : "ops_not_granted"}:${toolName}` };
     }
     return allow();
@@ -5986,16 +6540,31 @@ export async function authorizeAndRewrite(
     if (!resolved.ok) return { allowed: false, reason: resolved.reason };
     const { roleIds, roleMetaTools, legacyAllow } = resolved.permissions;
     if (legacyAllow || roleIds.length === 0) return { allowed: false, reason: "context_role_required" };
-    const granted = roleIds.some((roleId) => roleMetaTools?.[roleId]?.includes(toolName));
+    const granted = roleIds.some((roleId: string) => toolGrantMatches(roleMetaTools?.[roleId], toolName));
     return granted ? allow() : { allowed: false, reason: "tool_forbidden" };
   }
+  if (toolName === DATA_HANDOFF_PREPARE_TOOL) {
+    if (!isDataModelingEnabled()) {
+      return { allowed: false, reason: "tool_unavailable" };
+    }
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    if (policy.denyTools.has(DATA_HANDOFF_PREPARE_TOOL)) {
+      return { allowed: false, reason: "tool_forbidden_global" };
+    }
+    // Must be explicitly granted (never auto-granted by wildcard "*" or existing read-only roles).
+    if (!resolved.permissions.tools.includes(DATA_HANDOFF_PREPARE_TOOL)) {
+      return { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
+    }
+    return { allowed: true };
+  }
+
   if (!resolved.ok) {
     return { allowed: false, reason: resolved.reason };
   }
   const { tools: allowedTools, tables: allowedTables, connections } = resolved.permissions;
 
   // 2. Tool-level check
-  if (allowedTools && !allowedTools.includes("*") && !allowedTools.includes(toolName)) {
+  if (allowedTools && !allowedTools.includes("*") && !toolGrantMatches(allowedTools, toolName)) {
     // REQ-0218 D2 / Q-13 — 只有「角色工具授予未含该工具」这一步带结构化阶段；
     // 查无 Agent 返回同码但不带字段；通配授权下的未知工具由更早的分类门禁
     // 返回 `tool_unclassified`。
@@ -6079,6 +6648,47 @@ export async function authorizeAndRewrite(
         return { allowed: false, reason: violation };
       }
     }
+    // REQ-0137 §3.5.3 Priority #2 — unconditional forbidden query-shape keys
+    // (un-declared joins / subquery / custom FROM) must be rejected BEFORE
+    // connection-ref extraction turns `join: "x"` into
+    // `unknown_or_forbidden_connection:x`, but only when the request actually
+    // touches a FinalRows-scoped source (unprotected sources keep v0.43.0 codes).
+    if (
+      (toolName === "lucy_query" || toolName === "lucy_explain_query") &&
+      hasForbiddenQueryShapeKey(args)
+    ) {
+      const preRecord = args && typeof args === "object" && !Array.isArray(args)
+        ? (args as Record<string, unknown>)
+        : {};
+      const preConnection = firstString(preRecord, [
+        "connectionId", "connection_id", "connection", "database"
+      ]);
+      const preSourceMap = sourceMap ?? runtime.sourceMap;
+      const preTables = await extractTables(toolName, args, { sourceMap: preSourceMap });
+      for (const table of preTables) {
+        const capability = resolveCapabilityForTable(
+          toolName,
+          table,
+          resolved.permissions,
+          preSourceMap,
+          preConnection
+        );
+        if (!capability) continue;
+        const finalRows = lookupFinalRows(
+          resolved.permissions.finalRowsBySource,
+          capability.connectionId,
+          capability.sourceName,
+          capability.rowGrant
+        );
+        if (finalRows.kind === "scoped") {
+          return {
+            allowed: false,
+            reason: "row_policy_query_shape_forbidden",
+            shapeMode: "legacy_denied"
+          };
+        }
+      }
+    }
     if (connections.length > 0) {
       const requestedConnections = extractConnectionRefs(toolName, args);
       if (requestedConnections.length === 0) {
@@ -6124,7 +6734,39 @@ export async function authorizeAndRewrite(
     // 插入点：行策略 protectedSources 提前 return 之前；禁止全局化 validateProtectedLucyQueryArgs。
     if (toolName === "lucy_query" || toolName === "lucy_explain_query") {
       const lookup = sourceMapLookup(sourceMap);
-      const exposureVerdict = validateQueryFieldsAgainstExposure(args, lookup, exposureSnapshot);
+      // REQ-0137 §3.5.3 rows 6/7/9 — when the request touches a FinalRows-scoped
+      // source, filters / measures[].expr are judged by the RLS guard so hidden
+      // and unknown columns share one rejection code; exposure still runs for
+      // every other carrier and still fails closed when the ledger is unavailable.
+      const exposureRecord = args && typeof args === "object" && !Array.isArray(args)
+        ? (args as Record<string, unknown>)
+        : {};
+      const exposureConnection = firstString(exposureRecord, [
+        "connectionId", "connection_id", "connection", "database"
+      ]);
+      const effectiveSourceMap = sourceMap ?? runtime.sourceMap;
+      const protectedSourceNames: string[] = [];
+      for (const table of requested) {
+        const capability = resolveCapabilityForTable(
+          toolName,
+          table,
+          resolved.permissions,
+          effectiveSourceMap,
+          exposureConnection
+        );
+        if (!capability) continue;
+        const finalRows = lookupFinalRows(
+          resolved.permissions.finalRowsBySource,
+          capability.connectionId,
+          capability.sourceName,
+          capability.rowGrant
+        );
+        if (finalRows.kind === "scoped") protectedSourceNames.push(capability.sourceName);
+      }
+      const exposureArgs = protectedSourceNames.length > 0
+        ? exposureArgsForProtectedRequest(args, protectedSourceNames)
+        : args;
+      const exposureVerdict = validateQueryFieldsAgainstExposure(exposureArgs, lookup, exposureSnapshot);
       if (exposureVerdict.denyReason != null) {
         return { allowed: false, reason: exposureVerdict.denyReason };
       }
@@ -6209,8 +6851,9 @@ export async function authorizeAndRewrite(
         if (reason) return { allowed: false, reason };
       }
 
-      // Spec 99 §5 / Spec 100 §5 — FinalRows (EffectiveRowGrant AND Constraints) / forced_filters.
-      const protectedSources: Array<{ sourceName: string; grant: Extract<RowGrant, { kind: "scoped" }> }> = [];
+      // Spec 99 §5 / Spec 100 §5 / REQ-0137 — FinalRows (EffectiveRowGrant AND Constraints) / forced_filters.
+      const protectedSources: Array<{ sourceName: string; connectionId: string; grant: Extract<RowGrant, { kind: "scoped" }> }> = [];
+      const allResolvedSources: Array<{ sourceName: string; connectionId: string; isProtected: boolean }> = [];
       for (const table of requested) {
         const capability = resolveCapabilityForTable(
           toolName,
@@ -6232,8 +6875,18 @@ export async function authorizeAndRewrite(
           sourceKey: canonicalSourceKeyDisplay(capability),
           rowGrantRef: finalRows.kind === "all" ? "all" : finalRows.digest
         });
-        if (finalRows.kind === "scoped") {
-          protectedSources.push({ sourceName: capability.sourceName, grant: finalRows });
+        const isProtected = finalRows.kind === "scoped";
+        allResolvedSources.push({
+          sourceName: capability.sourceName,
+          connectionId: capability.connectionId,
+          isProtected
+        });
+        if (isProtected) {
+          protectedSources.push({
+            sourceName: capability.sourceName,
+            connectionId: capability.connectionId,
+            grant: finalRows
+          });
         }
       }
       if (protectedSources.length > 0) {
@@ -6246,21 +6899,79 @@ export async function authorizeAndRewrite(
           return allow(undefined, { rowPolicyScopedReadSource: true });
         }
         if (toolName === "lucy_query") {
-          // BY-02…05 / BY-12…16 — shape fail-closed before mandatory predicate injection.
-          const shapeDeny = validateProtectedLucyQueryArgs(args);
-          if (shapeDeny) return { allowed: false, reason: shapeDeny };
-          if (protectedSources.length > 1) {
-            return { allowed: false, reason: "row_policy_query_shape_forbidden" };
+          const flags = resolveRlsAnalyticalFlags();
+          // REQ-0137 §3.1.2 / §3.4.1 — guard context comes from local authority only:
+          // dialect of the involved connections + visible columns (semantic layer minus
+          // field-exposure excluded). Exposure unavailable → fail-closed.
+          const guardCtx = await buildRlsGuardContext({
+            sources: allResolvedSources.map((source) => ({
+              connectionId: source.connectionId,
+              sourceName: source.sourceName
+            })),
+            snapshot: exposureSnapshot
+          });
+          if (!guardCtx.ok) {
+            return { allowed: false, reason: guardCtx.reason, shapeMode: "legacy_denied" };
           }
-          const primary = protectedSources[0]!;
-          const forcedFilters = buildForcedFiltersPayload(primary.grant, primary.sourceName);
+          // Priority #1 & #2 & #4-#10 — shape fail-closed & AST/CanonicalFilterTree normalization.
+          const prepared = validateAndPrepareProtectedLucyQueryArgs(args, {
+            flags,
+            dialect: guardCtx.dialect,
+            visibleColumnsBySource: guardCtx.visibleColumnsBySource,
+            ...(allResolvedSources.length === 1 ? { defaultSource: allResolvedSources[0]!.sourceName } : {})
+          });
+          if (!prepared.ok) {
+            return { allowed: false, reason: prepared.reason, shapeMode: prepared.shapeMode };
+          }
+          // Priority #3 — controlled multi-source JOIN validation (Mode A / Mode B).
+          // Preserve v0.43.0 BY-11 parity only while the join switch is OFF:
+          // 1 protected + 1 unprotected on the same connection with distinct sources
+          // stays allowed. Once the switch is on, Phase 0C gating applies to every
+          // multi-source request (unproven Phase 0C → row_policy_query_shape_forbidden).
+          let joinShapeMode: RlsAnalyticalShapeMode | undefined;
+          if (protectedSources.length > 1 || allResolvedSources.length > 1) {
+            const isLegacyBy11Pair =
+              !flags.multiSourceJoinEnabled &&
+              protectedSources.length === 1 &&
+              allResolvedSources.length === 2 &&
+              new Set(allResolvedSources.map((s) => s.connectionId)).size === 1 &&
+              new Set(allResolvedSources.map((s) => s.sourceName.trim().toLowerCase())).size === 2;
+            if (!isLegacyBy11Pair) {
+              const joinCheck = validateControlledMultiSourceJoin({
+                protectedSources,
+                allSources: allResolvedSources,
+                flags
+              });
+              if (!joinCheck.ok) {
+                return { allowed: false, reason: joinCheck.reason, shapeMode: joinCheck.shapeMode };
+              }
+              if (joinCheck.mode) joinShapeMode = joinCheck.mode;
+            }
+          }
+          const forcedFilters = buildMultiSourceForcedFiltersPayload(protectedSources);
           // Spec 100 §7 / Spec 99 — FinalRows≠TRUE must inject; empty payload is fail-closed.
           if (!forcedFilters) {
-            return { allowed: false, reason: "row_policy_forced_filters_empty" };
+            return {
+              allowed: false,
+              reason: "row_policy_forced_filters_empty",
+              shapeMode: joinShapeMode ?? prepared.shapeMode ?? "legacy_denied"
+            };
           }
-          return allow(forcedFilters);
+          const shapeMode: RlsAnalyticalShapeMode =
+            joinShapeMode ?? prepared.shapeMode ?? "legacy_denied";
+          return allow(forcedFilters, {
+            ...(prepared.shapeMode ? { normalizedArgs: prepared.normalizedArgs } : {}),
+            shapeMode,
+            rowPolicyProtectedSource: true,
+            rlsDialect: guardCtx.dialect
+          });
         }
-        // lucy_explain_query / lucy_freshness: allow locally without forcedFilters injection.
+        if (toolName === "lucy_explain_query") {
+          // REQ-0137 §3.5.1 — explain runs the same validation chain locally
+          // (mcp-proxy::lucyExplainQuery) and reports wouldDeny + shape_mode.
+          return allow(undefined, { rowPolicyProtectedSource: true });
+        }
+        // lucy_freshness: allow locally without forcedFilters injection.
       }
     }
   }
@@ -6269,4 +6980,182 @@ export async function authorizeAndRewrite(
 }
 
 /** Backward-compatible alias for the canonical gate (Spec 98 §4.6). */
+export interface ToolChannelCheckOptions extends Pick<AuthorizeSnapshotOptions, "exposureSnapshot" | "resolution"> {
+  /** REQ-0200 D2: explicit static action/view/section value (already validated as non-empty string). */
+  staticActionOrView?: string;
+  /** REQ-0200 D2: maps each static action/view/section to its required legacy/canonical tool channel name. */
+  staticSubActionMap?: Record<string, string>;
+  /** REQ-0200 D2: for aggregated read-only probes called with empty filter args, candidate sub-channel tool names. */
+  aggregatedProbeSubChannels?: readonly string[];
+}
+
+export interface ToolChannelDecision extends AclDecision {
+  grantedSubChannels?: string[];
+  omittedSubChannels?: string[];
+}
+
+/**
+ * REQ-0200 D1/D2 — Pure tool-level & static sub-action channel check WITHOUT any
+ * target/object lookup or sourceMap loading. Reuses the exact same authority
+ * runtime and precedence as `authorizeAndRewrite` so there is never a second ACL.
+ */
+export async function checkToolChannelOnly(
+  identity: Identity,
+  toolName: string,
+  options?: ToolChannelCheckOptions
+): Promise<ToolChannelDecision> {
+  if (toolName === DATA_HANDOFF_PREPARE_TOOL && !isDataModelingEnabled()) {
+    return { allowed: false, reason: "tool_unavailable" };
+  }
+  if (isAccessRecoveryRequired() && isDegradedBlockedTool(toolName)) {
+    return { allowed: false, reason: "policy_degraded_deny" };
+  }
+  const exposureSnapshot = options?.exposureSnapshot ?? await loadServingGeneration();
+  const runtimeOrPreparing = await acquirePolicyRuntimeForQuery();
+  if (runtimeOrPreparing === "policy_runtime_preparing") {
+    return { allowed: false, reason: "policy_runtime_preparing" };
+  }
+  const runtime = runtimeOrPreparing;
+  const config = runtime.config;
+  const policy = aclPolicy(config);
+  if (!policy.sensitiveMetadataTools.has(toolName) && !UNSCOPED_METADATA_GATE_TOOLS.has(toolName)) {
+    const admission = admitToolsCallEntry(toolName, exposureSnapshot);
+    if (!admission.allow) {
+      return { allowed: false, reason: admission.reason };
+    }
+  }
+
+  const user = runtime.agentIndex.get(identity.userId)?.user;
+  if (!user) return { allowed: false, reason: "tool_forbidden" };
+  if (user.enabled === false) {
+    return { allowed: false, reason: "agent_disabled" };
+  }
+
+  // AbsoluteDeny / unclassified (code baseline; YAML cannot remove)
+  const absoluteOrUnclassified = absoluteDenyOrUnclassifiedReason(toolName);
+  if (absoluteOrUnclassified) {
+    return { allowed: false, reason: absoluteOrUnclassified };
+  }
+
+  if (runtime.degradedGlobal && isDegradedBlockedTool(toolName)) {
+    return { allowed: false, reason: "policy_degraded_deny" };
+  }
+
+  if (isMetricToolDenied(policy, toolName)) {
+    return { allowed: false, reason: "tool_forbidden_global" };
+  }
+
+  let resolved = options?.resolution ?? runtime.byUserId.get(identity.userId);
+  if (!resolved && isAgentLazyPending(identity.userId) && !runtime.degradedGlobal) {
+    const compiled = await ensureAgentCompiled(identity.userId);
+    if (!compiled) {
+      return { allowed: false, reason: "policy_lazy_compiling" };
+    }
+    resolved = runtime.byUserId.get(identity.userId);
+  }
+  resolved ??= await resolvePinnedAgent(runtime, identity);
+
+  // REQ-0200 D2: aggregated read-only probe with empty filter args (fail-closed on unreadable or empty granted set)
+  if (options?.aggregatedProbeSubChannels && options.aggregatedProbeSubChannels.length > 0) {
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    const opsTools = new Set(resolved.permissions.opsTools ?? []);
+    const grantedSubChannels = options.aggregatedProbeSubChannels.filter((sub) => opsTools.has(sub));
+    const omittedSubChannels = options.aggregatedProbeSubChannels.filter((sub) => !opsTools.has(sub));
+    if (grantedSubChannels.length === 0) {
+      return { allowed: false, reason: `ops_not_granted:${toolName}` };
+    }
+    return { allowed: true, grantedSubChannels, omittedSubChannels };
+  }
+
+  // REQ-0200 D2: explicit static sub-action/view/section channel check before required-arg validation
+  if (options?.staticActionOrView && options.staticSubActionMap) {
+    const requiredChannel = options.staticSubActionMap[options.staticActionOrView];
+    if (requiredChannel) {
+      if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+      if (CONTROL_PLANE_TOOL_SET.has(requiredChannel)) {
+        const opsTools = resolved.permissions.opsTools ?? [];
+        if (!opsToolGrantMatches(opsTools, requiredChannel)) {
+          const legacyProbeNames = expandCanonicalGrantToLegacy(requiredChannel);
+          const listedInGrant = legacyProbeNames.some((candidate) =>
+            getOpsToolSpec(candidate)?.probe === true &&
+            (resolved.permissions.opsGrants ?? []).some((grant: { tools: string[] }) => grant.tools.includes(candidate))
+          );
+          return { allowed: false, reason: `${listedInGrant ? "ops_grant_unmatched" : "ops_not_granted"}:${toolName}` };
+        }
+        return { allowed: true };
+      }
+      const allowedTools = resolved.permissions.tools;
+      if (allowedTools && !allowedTools.includes("*") && !toolGrantMatches(allowedTools, requiredChannel)) {
+        return { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
+      }
+      return { allowed: true };
+    }
+  }
+
+  if (CONTROL_PLANE_TOOL_SET.has(toolName)) {
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    const opsTools = resolved.permissions.opsTools ?? [];
+    if (!opsToolGrantMatches(opsTools, toolName)) {
+      const legacyProbeNames = expandCanonicalGrantToLegacy(toolName);
+      const listedInGrant = legacyProbeNames.some((candidate) =>
+        getOpsToolSpec(candidate)?.probe === true &&
+        (resolved.permissions.opsGrants ?? []).some((grant) => grant.tools.includes(candidate))
+      );
+      return { allowed: false, reason: `${listedInGrant ? "ops_grant_unmatched" : "ops_not_granted"}:${toolName}` };
+    }
+    return { allowed: true };
+  }
+
+  if (METRIC_SIDECAR_TOOL_SET.has(toolName)) {
+    if (!isMetricsMcpEnabled()) return { allowed: false, reason: "tool_forbidden" };
+    if (runtime.degradedGlobal) return { allowed: false, reason: "policy_degraded" };
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    if (isMetricToolDenied(policy, toolName)) return { allowed: false, reason: "tool_forbidden" };
+    if (!(await hasCertifiedMetricsForMcp())) return { allowed: false, reason: "tool_forbidden" };
+    return hasMetricQaSurface(resolved.permissions)
+      ? { allowed: true }
+      : { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
+  }
+
+  if (CONTEXT_TOOL_SET.has(toolName)) {
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    const { roleIds, roleMetaTools, legacyAllow } = resolved.permissions;
+    if (legacyAllow || roleIds.length === 0) return { allowed: false, reason: "context_role_required" };
+    const granted = roleIds.some((roleId) => toolGrantMatches(roleMetaTools?.[roleId], toolName));
+    return granted ? { allowed: true } : { allowed: false, reason: "tool_forbidden" };
+  }
+
+  if (toolName === DATA_HANDOFF_PREPARE_TOOL) {
+    if (!isDataModelingEnabled()) {
+      return { allowed: false, reason: "tool_unavailable" };
+    }
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    if (policy.denyTools.has(DATA_HANDOFF_PREPARE_TOOL)) {
+      return { allowed: false, reason: "tool_forbidden_global" };
+    }
+    // Must be explicitly granted (never auto-granted by wildcard "*" or existing read-only roles).
+    if (!resolved.permissions.tools.includes(DATA_HANDOFF_PREPARE_TOOL)) {
+      return { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
+    }
+    return { allowed: true };
+  }
+
+  if (!resolved.ok) {
+    return { allowed: false, reason: resolved.reason };
+  }
+  const { tools: allowedTools } = resolved.permissions;
+  const implicitFrozenDetailAllowed =
+    (toolName === "lucy_fetch_detail" || toolName === "data_detail_fetch") &&
+    frozenDetailConfigured() &&
+    !policy.denyTools.has("lucy_fetch_detail") &&
+    (allowedTools.includes("*") || toolGrantMatches(allowedTools, "lucy_query"));
+  if (allowedTools && !allowedTools.includes("*") && !implicitFrozenDetailAllowed && !toolGrantMatches(allowedTools, toolName)) {
+    return { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
+  }
+  if (allowedTools.includes("*") && !policy.knownTools.has(toolName)) {
+    return { allowed: false, reason: "tool_forbidden" };
+  }
+  return { allowed: true };
+}
+
 export const check = authorizeAndRewrite;

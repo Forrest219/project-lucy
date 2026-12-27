@@ -112,6 +112,7 @@
 | `UAT-CTX-*` | MCP Wiki／Skill 真读真用＋ACL（P1-30；含 `UAT-CTX-R0-SEED`） |
 | `UAT-OPS-CONCEPT-*` | 概念运维 Ops MCP（P1-11／P1-27；含 `UAT-R0-FIX`） |
 | `UAT-ROW-*` | 行级隔离场景（P1-28／P1-29） |
+| `UAT-RAS-*` | RLS 受控分析形态（REQ-0137；受控 `expr`／`OR/AND` 树／字符串 `filters`／Mode A·B 多表；含 `UAT-SUITE-RLS-ANALYTICAL-SHAPES`） |
 | `UAT-SCALE-*` | 大 Schema 接入规模（P1-34；规模下限不得降低） |
 | `UAT-T10K-*`／`T10K-*` | Target-10k 规模档 ensure／check（REQ-0186；B 档发现／启用／宽角色；含 `UAT-SUITE-TARGET-10K-SCALE-BASELINE`） |
 | `UAT-SWEEP-*` | 全页面／全 GET 路由事件循环看守（P1-31） |
@@ -135,6 +136,7 @@
 | `UAT-ALZ-*` | 资产列表 Zoom（REQ-0120；有界曝光／单 Schema 组／搜索优先／挂载合同；含 `UAT-ALZ-R0`） |
 | `UAT-SM-*` | 语义地图只读 Canvas（REQ-0121；岛／连通团／并集边／筛选钻取；含 `UAT-SM-R0`） |
 | `UAT-SPX-*` | 语义正式发布后问数面装载（REQ-0148；`target-3m`；三角色三 Token；含 `UAT-SPX-R0`） |
+| `UAT-UGCG-*`／`UGCG-*` | UAT 防 503 洗绿与进程连续性硬门禁治理（`REQ-0317`／错题 2026-12-25；`processRunId` 恒定、`unclean_exit_detected == 0`、哨兵 fail-closed、消除 `!== 502`／静默吞 503／`< 500` 弱断言与静态防回潮；含 `UGCG-R0`, `UGCG-01`–`08`） |
 | `UAT-R0` | 环境门禁（各套件共用可引用） |
 
 自动化脚本 ID（`E2E-*`／`VERIFY-*`／`UT-*`）可写在用例「自动化指针」栏，但 UAT 编号保持稳定，便于跨 Agent 引用。

@@ -1,0 +1,187 @@
+{
+  "case": "URD-09",
+  "sc": "SC-09",
+  "checkedAt": "2026-12-22T16:11:50.519Z",
+  "restartCachedT0": {
+    "restartHealthDetailReadiness": {
+      "selfCheckCheckedAt": "2026-12-22T16:11:46.549Z",
+      "detailReadiness": "ready",
+      "detailImpact": {
+        "aggregateAvailable": true,
+        "detailBlockedSourcesCount": 0,
+        "blockedReasonCodes": []
+      },
+      "publishAuthoritySummary": {
+        "baselineState": "ready",
+        "baselineGeneration": 4,
+        "servingGeneration": 4,
+        "proofState": "proven",
+        "recoveryOpen": false
+      },
+      "executionReloadSummary": {
+        "status": "ready",
+        "configuredConnections": 1,
+        "loadedConnections": 0,
+        "unknownConnections": 1,
+        "reloadReasonCode": "connections_verified",
+        "verificationCheckedAt": "2026-12-14T08:28:12Z",
+        "reloadFinishedAt": "2026-12-14T08:28:12Z",
+        "timestampStale": true,
+        "staleReason": "最近验证时间已超过 24 小时，建议刷新执行层核验状态。"
+      },
+      "recommendedAction": "none"
+    },
+    "report": {
+      "detailReadiness": "ready",
+      "recommendedAction": "none",
+      "publishAuthoritySummary": {
+        "baselineState": "ready",
+        "baselineGeneration": 4,
+        "servingGeneration": 4,
+        "proofState": "proven",
+        "recoveryOpen": false
+      },
+      "executionReloadSummary": {
+        "status": "ready",
+        "configuredConnections": 1,
+        "loadedConnections": 0,
+        "unknownConnections": 1,
+        "reloadReasonCode": "connections_verified",
+        "verificationCheckedAt": "2026-12-22T16:11:46.538Z",
+        "reloadFinishedAt": "2026-12-14T08:28:12Z",
+        "timestampStale": false
+      },
+      "selfCheckCheckedAt": "2026-12-22T16:11:47.592Z"
+    },
+    "reloadStateFile": {
+      "verificationCheckedAt": "2026-12-14T08:28:12Z",
+      "reloadFinishedAt": "2026-12-14T08:28:12Z"
+    }
+  },
+  "realReload": {
+    "status": 200,
+    "ms": 1349,
+    "reloadStatus": "succeeded",
+    "finishedAt": "2026-12-22T16:11:48.000Z",
+    "verificationCheckedAt": "2026-12-22T16:11:48.000Z",
+    "reloadStateActivation": "current",
+    "verificationState": "verified"
+  },
+  "afterReloadSelfCheck": {
+    "detailReadiness": "ready",
+    "recommendedAction": "none",
+    "publishAuthoritySummary": {
+      "baselineState": "ready",
+      "baselineGeneration": 4,
+      "servingGeneration": 4,
+      "proofState": "proven",
+      "recoveryOpen": false
+    },
+    "executionReloadSummary": {
+      "status": "ready",
+      "configuredConnections": 1,
+      "loadedConnections": 1,
+      "unknownConnections": 0,
+      "reloadReasonCode": "connections_verified",
+      "verificationCheckedAt": "2026-12-22T16:11:48.000Z",
+      "reloadFinishedAt": "2026-12-22T16:11:48.000Z",
+      "timestampStale": false
+    },
+    "selfCheckCheckedAt": "2026-12-22T16:11:49.082Z"
+  },
+  "zeroChangeReindex": {
+    "status": 200,
+    "ms": 1164,
+    "previousGeneration": 4,
+    "newGeneration": 5,
+    "updatedCount": 0,
+    "deletedCount": 0,
+    "finishedAt": "2026-12-22T16:11:50.324Z",
+    "readinessReport": {
+      "selfCheckCheckedAt": "2026-12-22T16:11:50.350Z",
+      "detailReadiness": "ready",
+      "detailImpact": {
+        "aggregateAvailable": true,
+        "detailBlockedSourcesCount": 0,
+        "blockedReasonCodes": []
+      },
+      "publishAuthoritySummary": {
+        "baselineState": "ready",
+        "baselineGeneration": 5,
+        "servingGeneration": 5,
+        "proofState": "proven",
+        "recoveryOpen": false
+      },
+      "executionReloadSummary": {
+        "status": "ready",
+        "configuredConnections": 1,
+        "loadedConnections": 1,
+        "unknownConnections": 0,
+        "reloadReasonCode": "connections_verified",
+        "verificationCheckedAt": "2026-12-22T16:11:50.324Z",
+        "reloadFinishedAt": "2026-12-22T16:11:48.000Z",
+        "timestampStale": false
+      },
+      "recommendedAction": "none"
+    }
+  },
+  "statusAntiStick": {
+    "forcedLiveActivation": "reload_required",
+    "report": {
+      "detailReadiness": "degraded_unverified",
+      "recommendedAction": "trigger_execution_reload_verify",
+      "publishAuthoritySummary": {
+        "baselineState": "ready",
+        "baselineGeneration": 5,
+        "servingGeneration": 5,
+        "proofState": "proven",
+        "recoveryOpen": false
+      },
+      "executionReloadSummary": {
+        "status": "reload_required",
+        "configuredConnections": 1,
+        "loadedConnections": 1,
+        "unknownConnections": 0,
+        "reloadReasonCode": "execution_reload_required",
+        "verificationCheckedAt": "2026-12-22T16:11:50.324Z",
+        "reloadFinishedAt": "2026-12-22T16:11:48.000Z",
+        "timestampStale": false,
+        "staleReason": "执行层重载状态尚未确认，请执行重载校验以同步最新验证时间戳。"
+      },
+      "selfCheckCheckedAt": "2026-12-22T16:11:50.437Z"
+    },
+    "restoredReadyReport": {
+      "detailReadiness": "ready",
+      "recommendedAction": "none",
+      "publishAuthoritySummary": {
+        "baselineState": "ready",
+        "baselineGeneration": 5,
+        "servingGeneration": 5,
+        "proofState": "proven",
+        "recoveryOpen": false
+      },
+      "executionReloadSummary": {
+        "status": "ready",
+        "configuredConnections": 1,
+        "loadedConnections": 1,
+        "unknownConnections": 0,
+        "reloadReasonCode": "connections_verified",
+        "verificationCheckedAt": "2026-12-22T16:11:50.324Z",
+        "reloadFinishedAt": "2026-12-22T16:11:48.000Z",
+        "timestampStale": false
+      },
+      "selfCheckCheckedAt": "2026-12-22T16:11:50.515Z"
+    }
+  },
+  "assertions": {
+    "t1Present": true,
+    "reloadFinishedAtAdvancedToT1": true,
+    "verificationCheckedAtAdvancedToT1": true,
+    "reloadReadyAfterT1": true,
+    "detailReadyAfterT1": true,
+    "reindexVerificationRefreshedToT2": true,
+    "reindexReloadFinishedAtPreservedT1": true,
+    "statusNotStickyReady": true,
+    "detailDegradedAfterReloadRequired": true
+  }
+}

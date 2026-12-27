@@ -206,10 +206,11 @@ async function startProxy(seen: Seen[] = [], options: { publish?: boolean; ledge
   };
 }
 
-async function call(port: number, token: string, id: string, name: string, args?: unknown, session = "sess-1"): Promise<{ text: string; data?: Record<string, unknown>; wire: string; headers: Headers; status: number }> {
+async function call(port: number, token: string, id: string, name: string, args?: unknown, session = "sess-1", profile?: "canonical" | "legacy"): Promise<{ text: string; data?: Record<string, unknown>; wire: string; headers: Headers; status: number }> {
   const res = await fetch(`http://127.0.0.1:${port}/mcp`, {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${token}`, "mcp-session-id": session },
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}`, "mcp-session-id": session,
+      ...(profile ? { "x-mcp-tool-profile": profile } : {}) },
     body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name, ...(args === undefined ? {} : { arguments: args }) } })
   });
   const wire = await res.text();
@@ -394,19 +395,23 @@ describe("REQ-0183 review regressions", () => {
     }
   );
 
-  it("returns structured failure and recommends only authorized tools when proof is absent", async () => {
+  it("returns structured failure without recommending unauthorized tools when proof is absent", async () => {
     const seen: Seen[] = [];
     const proxy = await startProxy(seen, { publish: false });
     try {
       const out = await call(proxy.port, TOKEN_A, "missing-proof", "lucy_query", detailArgs);
-      expect(out.data?.detail_reason).toBe("definition_or_generation_unavailable");
+      // REQ-0212 §2.2: baseline_missing with proven source-level pending changes maps to index_not_synced.
+      expect(out.data?.detail_reason).toBe("index_not_synced");
+      expect(out.text).not.toMatch(/^Access denied/);
+      expect(out.data?.feedback).toMatchObject({ category: "governance" });
       expect(out.data?.recovery).toMatchObject({
         owner: "governance", action: "handoff", phase: "planning", executionStatus: "not_executed"
       });
       const row = await auditRow("missing-proof");
       expect((out.data?.recovery as { traceId: string }).traceId).toBe(row.trace_id);
-      const next = out.data?.next_step as { calls: Array<{ tool: string }> };
-      expect(next.calls.map((c) => c.tool)).toEqual(["lucy_read_source"]);
+      const next = out.data?.next_step as { action: string; calls: Array<{ tool: string }> };
+      expect(next.action).toBe("contact_governance");
+      expect(next.calls).toEqual([]);
       expect(JSON.stringify(out)).not.toContain("lucy_explain_query");
       expect(seen.filter((s) => s.toolName === "sl_query")).toHaveLength(0);
     } finally { await proxy.close(); }
@@ -475,7 +480,7 @@ defaults:
 });
 
 describe("SC-05 必然被拒的形状在转发前返回", () => {
-  it("无成形拉数要素且缺 measures：Lucy 工具名＋示例，不含 sl_query，不访问上游", async () => {
+  it("无成形拉数要素且缺 measures 时只提示当前会话的查询名，不访问上游", async () => {
     const seen: Seen[] = [];
     const proxy = await startProxy(seen);
     try {
@@ -488,12 +493,17 @@ describe("SC-05 必然被拒的形状在转发前返回", () => {
       ];
       for (const [id, args] of shapes) {
         const out = await call(proxy.port, TOKEN_A, `s05-${id}`, "lucy_query", args);
-        expect(out.text).toContain("lucy_query");
+        expect(out.text).toContain("data_query_run");
+        expect(out.text).not.toContain("lucy_query");
         expect(out.text).toContain("measures");
         expect(out.text).not.toContain("sl_query");
         const row = await auditRow(`s05-${id}`);
         expect(row.error_category).toBe("client_schema_failure");
       }
+      const legacy = await call(proxy.port, TOKEN_A, "legacy-empty", "lucy_query",
+        { connectionId: "mysql-aliyun", measures: [] }, "legacy-session", "legacy");
+      expect(legacy.text).toContain("lucy_query");
+      expect(legacy.text).not.toContain("data_query_run");
       expect(seen.filter((s) => s.toolName === "sl_query")).toHaveLength(0);
     } finally {
       await proxy.close();
@@ -521,7 +531,7 @@ describe("SC-05 必然被拒的形状在转发前返回", () => {
         const measures = args?.measures;
         expect(Array.isArray(measures) && measures.length).toBeTruthy();
         const first = measures![0] as { expr?: string; name?: string };
-        expect(first.name).toBe("_lucy_detail_count");
+        expect(first.name).toBe("_detail_row_count");
         expect(String(first.expr)).toContain("count(superstore_orders.row_id)");
         const dimFields = (args?.dimensions ?? []).map((d) => d.field);
         expect(dimFields).toContain("superstore_orders.row_id");
@@ -549,7 +559,7 @@ describe("SC-05 必然被拒的形状在转发前返回", () => {
       expect(upstream.length).toBe(1);
       const measures = (upstream[0]!.args as { measures?: unknown[] }).measures;
       const first = measures![0] as { expr?: string; name?: string };
-      expect(first.name).toBe("_lucy_detail_count");
+      expect(first.name).toBe("_detail_row_count");
       expect(String(first.expr)).toContain("count(superstore_orders.region)");
     } finally {
       await proxy.close();
@@ -620,7 +630,7 @@ describe("SC-05 必然被拒的形状在转发前返回", () => {
       expect(upstream.length).toBe(1);
       const args = upstream[0]!.args as { measures?: unknown[]; dimensions?: Array<{ field?: string }> };
       const first = args.measures![0] as { expr?: string; name?: string };
-      expect(first.name).toBe("_lucy_detail_count");
+      expect(first.name).toBe("_detail_row_count");
       expect(String(first.expr)).toContain("count(superstore_orders.row_id)");
       const dimFields = (args.dimensions ?? []).map((d) => d.field);
       expect(dimFields).toContain("superstore_orders.row_id");
@@ -727,9 +737,9 @@ describe("SC-04 未知工具名", () => {
       const namesA = (bare.data?.availableTools ?? []) as string[];
       const outB = await call(proxy.port, TOKEN_B, "s04-b", "lucy_frobnicate");
       const namesB = (outB.data?.availableTools ?? []) as string[];
-      expect(namesA).toEqual(expect.arrayContaining(["lucy_query", "lucy_catalog"]));
-      expect(namesB).not.toContain("lucy_query");
-      expect(namesB).toContain("lucy_read_source");
+      expect(namesA).toEqual(expect.arrayContaining(["data_query_run", "data_catalog_list"]));
+      expect(namesB).not.toContain("data_query_run");
+      expect(namesB).toContain("data_schema_get");
       // 清单＝同一身份真实 tools/list 的名称集合。
       expect(namesA).toEqual([...realA].sort());
       expect(namesB).toEqual([...realB].sort());

@@ -4,24 +4,24 @@
 |---|---|
 | 文档名称 | 行权限配置交互主路径升级 Plan |
 | 文档类型 | Plan |
-| 版本 | v0.2 |
+| 版本 | v1.0 |
 | 撰写日期 | 2026-12-05 |
 | 委托人 | xingchen |
-| 基于材料 | [Spec](../specs/lucy-20261205-row-policy-config-ux-v2-spec.md) v0.2 |
+| 基于材料 | [Spec](../specs/lucy-20261205-row-policy-config-ux-v2-spec.md) v1.0 |
 | 适用范围 | 配对 Spec（REQ-0193）的实施与取证计划 |
 | 输出位置 | `docs/plans/lucy-20261205-row-policy-config-ux-v2-plan.md` |
 | 稳定 ID | REQ-0193 |
-| 状态 | S1｜v0.2 草案（已按评审意见修订，交互评审 Q1–Q6 通过）；终稿未确权；未获开发授权；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线 |
-| 授权边界 | 当前处于 v0.2 草案修订完成态。未获终稿确权（S2）与开发授权（S3）前禁止改运行代码。不改导航 IA；本 Plan 不表示可上线 |
+| 状态 | S2｜v1.0 终稿已确权（2026-12-19，交互评审 Q1–Q6 通过）；未获开发授权；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 授权边界 | 本次已完成 S2 终稿确权（2026-12-19，v1.0）；未获开发授权（S3）前禁止改运行代码。不改导航 IA；本 Plan 不表示可上线 |
 | 验收 | SC-01–SC-08；[UAT-SUITE-ROW-POLICY-CONFIG-UX-V2](../qa/uat/suites/row-policy-config-ux-v2/suite.md) |
 
 ## 目标
 
-按 [Spec](../specs/lucy-20261205-row-policy-config-ux-v2-spec.md) v0.2（D1–D8）升级行权限配置交互主路径：已启用表目录级联选表、物理字段下拉、受控非阻塞有界候选值、`append_role`/`replace_roles` 双模式（不重复造 Role 编辑器）、视图一步直达单表抽屉（`tab=rowPolicy`）与混合授予消歧、多表批量套用模板及模板页编辑动线整理；与性能 Spec（REQ-0194）保持 MECE 边界互斥。
+按 [Spec](../specs/lucy-20261205-row-policy-config-ux-v2-spec.md) v1.0（D1–D8）升级行权限配置交互主路径：已启用表目录级联选表、物理字段下拉、受控非阻塞有界候选值、`append_role`/`replace_roles` 双模式（不重复造 Role 编辑器）、视图一步直达单表抽屉（`tab=rowPolicy`）与混合授予消歧、多表批量套用模板及模板页编辑动线整理；与性能 Spec（REQ-0194）保持 MECE 边界互斥。
 
 ## 开工前置
 
-1. 完成 Spec v0.2 终稿确权（S1→S2；交互评审 Q1–Q6 已全部通过）。
+1. 已完成 Spec v1.0 终稿确权（2026-12-19，S1→S2；交互评审 Q1–Q6 已全部通过）。
 2. 获得委托人明确开发授权（S2→S3，状态行写入授权口令）。
 3. 确认本地分支包含 `REQ-0130` 与 `REQ-0189` 既有基线，不回退已收口组件测试；若与 REQ-0194 同批实施，约定先合入后端契约／缓存层，再串行合入共改前端文件（`RowPolicySetupWizard.tsx`、`RoleRowPolicyPanel.tsx`）。
 4. 准备本机 Docker demo lean 夹具（含至少 1 张尚未被任何角色授予的已启用表、1 个已有全行角色的 Agent、1 张多角色授权表及 1 个 `catalog_bound` 角色）用于真实前台浏览器验收。

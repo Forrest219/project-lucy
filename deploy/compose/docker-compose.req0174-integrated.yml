@@ -1,0 +1,71 @@
+# Synthetic SQLite demo only. External source must be an offline test volume.
+# The image is never overlaid with host source. Private mounts have no host ports.
+x-job: &job
+  image: ${LUCY_RECOVERY_CANDIDATE:?select the tested image}
+  pull_policy: never
+  network_mode: none
+  working_dir: /app/webui
+  entrypoint: ["node", "--import", "tsx", "server/recovery/cli.ts"]
+  environment: &environment
+    KTX_PROJECT_ROOT: /data/lucy
+    LUCY_CONTENT_ROOT: /data/lucy/config
+    LUCY_TEMPLATE_ROOT: /app/examples/sqlite-demo/project-template
+    LUCY_DEPLOYMENT_MODE: customer
+    LUCY_WEBUI_TEST_PROFILE: "1"
+    LUCY_WEBUI_COOKIE_SECURE: "0"
+    POSTHOG_DISABLED: "1"
+services:
+  prepare:
+    <<: *job
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        for dir in /target /backup /checkpoint; do
+          test -z "$$(ls -A "$$dir")"
+          chown 10001:10001 "$$dir"
+          chmod 0700 "$$dir"
+        done
+    volumes: ["target:/target", "archive:/backup", "baseline:/checkpoint"]
+  capture:
+    <<: *job
+    volumes: ["source:/data/lucy", "archive:/backup"]
+  # An offline SQLite WAL source may lack -shm after clean shutdown. A local
+  # reader owns the transient sidecars so checkpoint/restore can mount it ro.
+  authority-reader:
+    <<: *job
+    volumes: ["source:/data/lucy"]
+    entrypoint: ["node", "--input-type=module", "-e"]
+    command:
+      - |
+        import Database from "better-sqlite3";
+        import { existsSync } from "node:fs";
+        const files = [".ktx-ui/security.sqlite", ".ktx-ui/audit.sqlite", ".lucy-access/access.sqlite"];
+        const dbs = files.map(f => "/data/lucy/" + f).filter(existsSync).map(f => {
+          const db = new Database(f, { fileMustExist: true });
+          db.pragma("query_only = ON");
+          db.prepare("SELECT count(*) FROM sqlite_master").get();
+          return db;
+        });
+        process.once("SIGTERM", () => { for (const d of dbs) d.close(); process.exit(0); });
+        setInterval(() => {}, 60000);
+  checkpoint:
+    <<: *job
+    volumes: ["source:/data/lucy:ro", "baseline:/checkpoint"]
+  restore:
+    <<: *job
+    volumes: ["source:/current:ro", "archive:/backup:ro", "baseline:/checkpoint:ro", "target:/data/lucy"]
+  runtime:
+    image: ${LUCY_RECOVERY_CANDIDATE:?select the tested image}
+    pull_policy: never
+    network_mode: none
+    environment: *environment
+    # Business data is a dependency, never part of a configuration backup.
+    volumes: ["source:/current:ro", "target:/data/lucy", "../../examples/sqlite-demo/fixture:/data/lucy/data:ro"]
+volumes:
+  source:
+    external: true
+    name: ${LUCY_RECOVERY_OFFLINE_FIXTURE:?select the offline demo volume}
+  archive:
+  baseline:
+  target:

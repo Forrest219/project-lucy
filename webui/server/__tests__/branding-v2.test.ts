@@ -93,7 +93,8 @@ describe("branding v2", () => {
     const app = buildServer();
     const res = await app.inject({ method: "GET", url: "/api/branding" });
     expect(res.json().data.productName).toBe("Lucy");
-    expect(res.json().data.brandSlug).toBe("lucy");
+    expect(res.json().data.brandSlug).toBe("semantic");
+    expect(res.json().data.defaults.brandSlug).toBe("semantic");
     await app.close();
 
     __setBrandingDefaultsForTests({
@@ -123,6 +124,23 @@ describe("branding v2", () => {
     });
     expect(covered.productName).toBe("星辰数据");
     expect(covered.brandSlug).toBe("acme");
+  });
+
+  it("SC-05 derives only from customer names and respects explicit prefixes", () => {
+    const base = { version: "1", productName: "", productTitle: "", tagline: "", brandSlug: "", logo: null };
+    for (const [productName, productTitle, brandSlug, expected] of [
+      ["", "", "", "semantic"],
+      ["", "WebUI", "", "semantic"],
+      ["星辰数据", "", "", "semantic"],
+      ["", "North Star Console", "", "north-star"],
+      ["Acme", "North Star Console", "", "acme"],
+      ["Acme", "", "mj", "mj"],
+      ["Acme", "", "lucy", "lucy"]
+    ] as const) {
+      const view = toPublicView({ ...base, productName, productTitle, brandSlug });
+      expect(view.brandSlug).toBe(expected);
+      expect(clientServerName(view.brandSlug)).toBe(`${expected}-data-agent`);
+    }
   });
 
   it("SC-02 derives productName from v1 titles and keeps long titles", () => {
@@ -201,7 +219,7 @@ describe("branding v2", () => {
     expect(deriveBrandSlug("Acme Data")).toBe("acme-data");
     expect(deriveBrandSlug("123Acme")).toBe("acme");
     expect(deriveBrandSlug("acme-")).toBe("acme");
-    expect(deriveBrandSlug("星辰数据")).toBe("lucy");
+    expect(deriveBrandSlug("星辰数据")).toBe("semantic");
     expect(deriveBrandSlug("Acme 星辰")).toBe("acme");
     expect(deriveBrandSlug("a".repeat(40))).toBe("a".repeat(32));
     expect(clientServerName("acme")).toBe("acme-data-agent");

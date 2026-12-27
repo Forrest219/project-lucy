@@ -1,0 +1,399 @@
+{
+  "startUtc": "2026-12-27T09:04:53.969Z",
+  "endUtc": "2026-12-27T09:10:53.236Z",
+  "method": "Only sl_query service records between first and last agent sentinel times. Start and end linked by internal call ID in memory. Exact error class from service message, not inferred from client text. Raw messages, parameters, rows and identifiers omitted.",
+  "calls": [
+    {
+      "startUtc": "2026-12-27T09:04:58.819526017Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:04:59.435546579Z",
+      "errorClass": "no_error",
+      "durationMs": 615.2114379999693
+    },
+    {
+      "startUtc": "2026-12-27T09:05:07.318623783Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:05:07.876383871Z",
+      "errorClass": "no_error",
+      "durationMs": 558.8825040000374
+    },
+    {
+      "startUtc": "2026-12-27T09:05:14.879741935Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:05:15.542607140Z",
+      "errorClass": "no_error",
+      "durationMs": 662.8111640000134
+    },
+    {
+      "startUtc": "2026-12-27T09:05:25.021679721Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:05:25.720221064Z",
+      "errorClass": "no_error",
+      "durationMs": 698.9110099999816
+    },
+    {
+      "startUtc": "2026-12-27T09:05:30.287165003Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:05:30.785149788Z",
+      "errorClass": "no_error",
+      "durationMs": 497.98357699997723
+    },
+    {
+      "startUtc": "2026-12-27T09:05:45.795425396Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:05:46.366288654Z",
+      "errorClass": "no_error",
+      "durationMs": 570.6836749999784
+    },
+    {
+      "startUtc": "2026-12-27T09:05:51.048202261Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:05:51.520173848Z",
+      "errorClass": "no_error",
+      "durationMs": 471.8376700000372
+    },
+    {
+      "startUtc": "2026-12-27T09:06:04.176800842Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:06:04.716454315Z",
+      "errorClass": "no_error",
+      "durationMs": 539.4048480000347
+    },
+    {
+      "startUtc": "2026-12-27T09:06:10.524880965Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:06:11.087885557Z",
+      "errorClass": "no_error",
+      "durationMs": 562.496426000027
+    },
+    {
+      "startUtc": "2026-12-27T09:06:22.868525570Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:06:23.298083437Z",
+      "errorClass": "no_error",
+      "durationMs": 429.48474200000055
+    },
+    {
+      "startUtc": "2026-12-27T09:06:27.967528023Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:06:28.445644435Z",
+      "errorClass": "no_error",
+      "durationMs": 478.1334120000247
+    },
+    {
+      "startUtc": "2026-12-27T09:06:33.447464731Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:06:33.927391066Z",
+      "errorClass": "no_error",
+      "durationMs": 482.42470900004264
+    },
+    {
+      "startUtc": "2026-12-27T09:06:42.673848672Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:06:43.026688735Z",
+      "errorClass": "no_error",
+      "durationMs": 352.8356469999999
+    },
+    {
+      "startUtc": "2026-12-27T09:06:48.433864036Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:06:48.749642293Z",
+      "errorClass": "no_error",
+      "durationMs": 315.9961320000002
+    },
+    {
+      "startUtc": "2026-12-27T09:06:53.613203002Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:06:53.940854791Z",
+      "errorClass": "no_error",
+      "durationMs": 327.62432999996236
+    },
+    {
+      "startUtc": "2026-12-27T09:07:03.007262536Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:07:03.360013777Z",
+      "errorClass": "no_error",
+      "durationMs": 352.77820000000065
+    },
+    {
+      "startUtc": "2026-12-27T09:07:09.699920356Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:07:10.063917538Z",
+      "errorClass": "no_error",
+      "durationMs": 363.95430699997814
+    },
+    {
+      "startUtc": "2026-12-27T09:07:16.320236388Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:07:16.865633137Z",
+      "errorClass": "no_error",
+      "durationMs": 545.385998999991
+    },
+    {
+      "startUtc": "2026-12-27T09:07:25.343444900Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:07:25.842319601Z",
+      "errorClass": "no_error",
+      "durationMs": 498.6584940000321
+    },
+    {
+      "startUtc": "2026-12-27T09:07:33.681787686Z",
+      "qualifiedSegment": false,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:07:34.078236856Z",
+      "errorClass": "no_error",
+      "durationMs": 393.15984099998605
+    },
+    {
+      "startUtc": "2026-12-27T09:07:37.892296244Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:07:38.756853686Z",
+      "errorClass": "no_error",
+      "durationMs": 863.9253180000233
+    },
+    {
+      "startUtc": "2026-12-27T09:07:41.897732224Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:07:42.582177774Z",
+      "errorClass": "no_error",
+      "durationMs": 684.1465909999679
+    },
+    {
+      "startUtc": "2026-12-27T09:07:46.866247316Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:07:47.466696933Z",
+      "errorClass": "no_error",
+      "durationMs": 600.2941170000122
+    },
+    {
+      "startUtc": "2026-12-27T09:07:59.303318417Z",
+      "qualifiedSegment": false,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:07:59.630771829Z",
+      "errorClass": "no_error",
+      "durationMs": 327.5831209999742
+    },
+    {
+      "startUtc": "2026-12-27T09:07:59.931615971Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:08:00.254427054Z",
+      "errorClass": "no_error",
+      "durationMs": 321.1977089999709
+    },
+    {
+      "startUtc": "2026-12-27T09:08:00.814320246Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:08:01.350912349Z",
+      "errorClass": "no_error",
+      "durationMs": 536.8652690000017
+    },
+    {
+      "startUtc": "2026-12-27T09:08:15.598274384Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:08:16.148604636Z",
+      "errorClass": "no_error",
+      "durationMs": 549.6688360000262
+    },
+    {
+      "startUtc": "2026-12-27T09:08:26.166461814Z",
+      "qualifiedSegment": false,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:08:26.660194441Z",
+      "errorClass": "no_error",
+      "durationMs": 493.7471679999726
+    },
+    {
+      "startUtc": "2026-12-27T09:08:26.692490166Z",
+      "qualifiedSegment": false,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:08:27.114422430Z",
+      "errorClass": "no_error",
+      "durationMs": 420.6800570000196
+    },
+    {
+      "startUtc": "2026-12-27T09:08:31.932210827Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:08:32.343561345Z",
+      "errorClass": "no_error",
+      "durationMs": 408.9121869999799
+    },
+    {
+      "startUtc": "2026-12-27T09:08:40.711154733Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:08:41.132458395Z",
+      "errorClass": "no_error",
+      "durationMs": 421.67495399998734
+    },
+    {
+      "startUtc": "2026-12-27T09:08:41.396279101Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:08:41.779902295Z",
+      "errorClass": "no_error",
+      "durationMs": 383.64111099997535
+    },
+    {
+      "startUtc": "2026-12-27T09:08:54.768115343Z",
+      "qualifiedSegment": false,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:08:55.191637052Z",
+      "errorClass": "no_error",
+      "durationMs": 423.4174590000184
+    },
+    {
+      "startUtc": "2026-12-27T09:08:58.190549321Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:08:58.619659358Z",
+      "errorClass": "no_error",
+      "durationMs": 429.17158000008203
+    },
+    {
+      "startUtc": "2026-12-27T09:08:58.890332354Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:08:59.276203968Z",
+      "errorClass": "no_error",
+      "durationMs": 385.8750299999956
+    },
+    {
+      "startUtc": "2026-12-27T09:09:19.893409974Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:09:20.294352786Z",
+      "errorClass": "no_error",
+      "durationMs": 400.934062999906
+    },
+    {
+      "startUtc": "2026-12-27T09:09:29.024690222Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:09:29.497320520Z",
+      "errorClass": "no_error",
+      "durationMs": 472.45504799997434
+    },
+    {
+      "startUtc": "2026-12-27T09:09:32.085071250Z",
+      "qualifiedSegment": false,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:09:32.597541866Z",
+      "errorClass": "no_error",
+      "durationMs": 511.8595740000019
+    },
+    {
+      "startUtc": "2026-12-27T09:09:37.592851312Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:09:38.084273393Z",
+      "errorClass": "no_error",
+      "durationMs": 491.1289150000084
+    },
+    {
+      "startUtc": "2026-12-27T09:09:39.919668480Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:09:40.345450110Z",
+      "errorClass": "no_error",
+      "durationMs": 425.2077559999889
+    },
+    {
+      "startUtc": "2026-12-27T09:09:52.927595219Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:09:53.490849034Z",
+      "errorClass": "no_error",
+      "durationMs": 563.5500229999889
+    },
+    {
+      "startUtc": "2026-12-27T09:09:53.574221969Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:09:54.040894525Z",
+      "errorClass": "no_error",
+      "durationMs": 466.63893099990673
+    },
+    {
+      "startUtc": "2026-12-27T09:09:59.317105985Z",
+      "qualifiedSegment": false,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:09:59.764501639Z",
+      "errorClass": "no_error",
+      "durationMs": 447.4099869999336
+    },
+    {
+      "startUtc": "2026-12-27T09:10:12.341523670Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:10:12.779687595Z",
+      "errorClass": "no_error",
+      "durationMs": 438.4573409999721
+    },
+    {
+      "startUtc": "2026-12-27T09:10:15.809090800Z",
+      "qualifiedSegment": false,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:10:16.251556386Z",
+      "errorClass": "no_error",
+      "durationMs": 442.4533779999474
+    },
+    {
+      "startUtc": "2026-12-27T09:10:26.872738695Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:10:27.283866179Z",
+      "errorClass": "no_error",
+      "durationMs": 411.3439419999486
+    },
+    {
+      "startUtc": "2026-12-27T09:10:27.513852423Z",
+      "qualifiedSegment": false,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:10:27.873884862Z",
+      "errorClass": "no_error",
+      "durationMs": 360.0367730000289
+    },
+    {
+      "startUtc": "2026-12-27T09:10:37.414793335Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:10:37.803077749Z",
+      "errorClass": "no_error",
+      "durationMs": 388.2272060000105
+    },
+    {
+      "startUtc": "2026-12-27T09:10:47.751823728Z",
+      "qualifiedSegment": true,
+      "bareSegment": false,
+      "endUtc": "2026-12-27T09:10:48.166489229Z",
+      "errorClass": "no_error",
+      "durationMs": 414.68712599994615
+    }
+  ]
+}

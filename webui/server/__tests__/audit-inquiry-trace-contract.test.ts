@@ -593,6 +593,33 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
     }
   });
 
+  it("no longer refuses windows above the legacy row cap and keeps exact event lookups", async () => {
+    await seedTurnsAndCalls();
+    const app = await startApp();
+    process.env.LUCY_AUDIT_TRACE_MAX_ROWS = "1";
+    try {
+      const calls = await request(app)
+        .get("/api/admin/audit?traceSchema=1&user=trace-user&includeAuthFailures=0&limit=50")
+        .expect(200);
+      expect(calls.body.data.total).toBeGreaterThan(1);
+
+      const turns = await request(app)
+        .get("/api/admin/audit/turns?traceSchema=1&user=trace-user&source=reported&limit=1")
+        .expect(200);
+      expect(turns.body.data.total).toBeGreaterThan(0);
+
+      const listed = calls;
+      const eventId = listed.body.data.entries.find((entry: { eventType: string }) => entry.eventType === "call").id as number;
+      process.env.LUCY_AUDIT_TRACE_MAX_ROWS = "1";
+      await request(app)
+        .get(`/api/admin/audit?eventId=${eventId}&includeAuthFailures=0&limit=1&traceSchema=1&traceDetail=step`)
+        .expect(200);
+    } finally {
+      delete process.env.LUCY_AUDIT_TRACE_MAX_ROWS;
+      await app.close();
+    }
+  });
+
   it("serves the paginated turn detail with question, chain references and step summaries", async () => {
     await seedTurnsAndCalls();
     const app = await startApp();

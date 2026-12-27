@@ -1,0 +1,255 @@
+{
+  "version": "1.0",
+  "frozen_on": "2026-12-20",
+  "purpose": "REQ-0227 / LUCY-029：KTX sqlite-fts5 路（knowledge_pages_fts / local_sl_sources_fts）中文分词与召回最小评测集。oracle 按夹具文件内容人工冻结，增减夹具须同步修订。",
+  "corpus": {
+    "wiki_dir": "wiki/global",
+    "semantic_layer_dir": "semantic-layer"
+  },
+  "queries": [
+    {
+      "id": "W01",
+      "text": "自由现金流",
+      "surface": "wiki",
+      "tier": "L1",
+      "expect_wiki": ["fx-free-cash-flow-playbook"],
+      "expect_sl": []
+    },
+    {
+      "id": "W02",
+      "text": "毛利率",
+      "surface": "wiki",
+      "tier": "L1",
+      "expect_wiki": ["fx-gross-margin-playbook"],
+      "expect_sl": []
+    },
+    {
+      "id": "W03",
+      "text": "归母净利润",
+      "surface": "wiki",
+      "tier": "L1",
+      "expect_wiki": ["fx-net-profit-attributable"],
+      "expect_sl": []
+    },
+    {
+      "id": "W04",
+      "text": "杜邦分析",
+      "surface": "wiki",
+      "tier": "L1",
+      "expect_wiki": ["fx-dupont-playbook"],
+      "expect_sl": []
+    },
+    {
+      "id": "W05",
+      "text": "财务指标单位",
+      "surface": "wiki",
+      "tier": "L1",
+      "expect_wiki": ["fx-units-and-periods"],
+      "expect_sl": []
+    },
+    {
+      "id": "W06",
+      "text": "毛利率口径是什么",
+      "surface": "wiki",
+      "tier": "L3",
+      "expect_wiki": ["fx-gross-margin-playbook"],
+      "expect_sl": []
+    },
+    {
+      "id": "W07",
+      "text": "自由现金流怎么算",
+      "surface": "wiki",
+      "tier": "L3",
+      "expect_wiki": ["fx-free-cash-flow-playbook"],
+      "expect_sl": []
+    },
+    {
+      "id": "W08",
+      "text": "资本开支为什么是负数",
+      "surface": "wiki",
+      "tier": "L3",
+      "expect_wiki": ["fx-free-cash-flow-playbook"],
+      "expect_sl": []
+    },
+    {
+      "id": "W09",
+      "text": "季度数据能和年度数据相加吗",
+      "surface": "wiki",
+      "tier": "L3",
+      "expect_wiki": ["fx-units-and-periods"],
+      "expect_sl": []
+    },
+    {
+      "id": "W10",
+      "text": "归母净利润和净利润总额有什么区别",
+      "surface": "wiki",
+      "tier": "L3",
+      "expect_wiki": ["fx-net-profit-attributable"],
+      "expect_sl": []
+    },
+    {
+      "id": "W11",
+      "text": "毛利率下降说明成本上升吗",
+      "surface": "wiki",
+      "tier": "L3",
+      "expect_wiki": ["fx-causality-boundaries"],
+      "expect_sl": []
+    },
+    {
+      "id": "W12",
+      "text": "平均总资产怎么取",
+      "surface": "wiki",
+      "tier": "L3",
+      "expect_wiki": ["fx-dupont-playbook"],
+      "expect_sl": []
+    },
+    {
+      "id": "W13",
+      "text": "亏损订单怎么统计",
+      "surface": "wiki",
+      "tier": "L3",
+      "expect_wiki": ["retail-orders-playbook"],
+      "expect_sl": []
+    },
+    {
+      "id": "W14",
+      "text": "出勤率",
+      "surface": "wiki",
+      "tier": "L1",
+      "expect_wiki": ["hr-attendance-playbook"],
+      "expect_sl": []
+    },
+    {
+      "id": "W15",
+      "text": "ROE 分解",
+      "surface": "wiki",
+      "tier": "L4",
+      "expect_wiki": ["fx-dupont-playbook"],
+      "expect_sl": []
+    },
+    {
+      "id": "W16",
+      "text": "赚了多少钱",
+      "surface": "wiki",
+      "tier": "L2",
+      "report_only": true,
+      "expect_wiki": ["fx-net-profit-attributable"],
+      "expect_sl": [],
+      "note": "纯同义词问法，只报告不设门槛（Spec D5）"
+    },
+    {
+      "id": "W17",
+      "text": "营业总收入",
+      "surface": "wiki",
+      "tier": "L2",
+      "report_only": true,
+      "expect_wiki": ["fx-gross-margin-playbook", "fx-free-cash-flow-playbook", "fx-units-and-periods"],
+      "expect_sl": [],
+      "note": "近义说法（文本写「营业收入」），只报告不设门槛（Spec D5）"
+    },
+    {
+      "id": "S01",
+      "text": "销售总额",
+      "surface": "sl",
+      "tier": "L1",
+      "expect_wiki": [],
+      "expect_sl": ["fx_orders"]
+    },
+    {
+      "id": "S02",
+      "text": "订单数",
+      "surface": "both",
+      "tier": "L1",
+      "expect_wiki": ["retail-orders-playbook"],
+      "expect_sl": ["fx_orders"]
+    },
+    {
+      "id": "S03",
+      "text": "订单数量怎么统计",
+      "surface": "sl",
+      "tier": "L3",
+      "expect_wiki": [],
+      "expect_sl": ["fx_orders"]
+    },
+    {
+      "id": "S04",
+      "text": "营业收入",
+      "surface": "sl",
+      "tier": "L1",
+      "expect_wiki": [],
+      "expect_sl": ["fx_financial_fact"]
+    },
+    {
+      "id": "S05",
+      "text": "毛利率怎么计算",
+      "surface": "both",
+      "tier": "L3",
+      "expect_wiki": ["fx-gross-margin-playbook"],
+      "expect_sl": ["fx_financial_fact"]
+    },
+    {
+      "id": "S06",
+      "text": "经营活动现金流量净额",
+      "surface": "sl",
+      "tier": "L3",
+      "expect_wiki": [],
+      "expect_sl": ["fx_financial_fact"]
+    },
+    {
+      "id": "S07",
+      "text": "简化自由现金流怎么算",
+      "surface": "both",
+      "tier": "L3",
+      "expect_wiki": ["fx-free-cash-flow-playbook"],
+      "expect_sl": ["fx_financial_fact"]
+    },
+    {
+      "id": "S08",
+      "text": "报告期是什么格式",
+      "surface": "sl",
+      "tier": "L3",
+      "expect_wiki": [],
+      "expect_sl": ["fx_financial_fact"]
+    },
+    {
+      "id": "S09",
+      "text": "零售订单明细",
+      "surface": "sl",
+      "tier": "L1",
+      "expect_wiki": [],
+      "expect_sl": ["fx_orders"]
+    },
+    {
+      "id": "X01",
+      "text": "今天天气怎么样",
+      "surface": "both",
+      "tier": "N",
+      "expect_wiki": [],
+      "expect_sl": []
+    },
+    {
+      "id": "X02",
+      "text": "这个是多少",
+      "surface": "both",
+      "tier": "N",
+      "expect_wiki": [],
+      "expect_sl": []
+    },
+    {
+      "id": "X03",
+      "text": "推荐一部电影",
+      "surface": "both",
+      "tier": "N",
+      "expect_wiki": [],
+      "expect_sl": []
+    },
+    {
+      "id": "X04",
+      "text": "你好",
+      "surface": "both",
+      "tier": "N",
+      "expect_wiki": [],
+      "expect_sl": []
+    }
+  ]
+}

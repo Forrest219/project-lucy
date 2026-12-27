@@ -125,7 +125,7 @@ function selfExclusionSql(alias: string): string {
     SELECT 1 FROM access_log_sources AS self
     WHERE self.access_log_id = ${alias}.id
       AND (
-        self.connection_id = 'lucy-ops'
+        self.connection_id IN ('lucy-ops', 'platform-telemetry')
         OR (
           COALESCE(self.connection_id, '') = ''
           AND self.physical_table IN ('main.ops_calls','main.ops_call_tables','ops_calls','ops_call_tables',
@@ -951,6 +951,11 @@ export function bindGovernanceMaterialization(
 
 export function releaseGovernanceMaterializationBind(bindId: string): void {
   readerBindings.delete(bindId);
+}
+
+/** 测试缝：当前 readerBindings 键列表（不含 materialization 行内容）。 */
+export function listGovernanceReaderBindingIdsForTests(): string[] {
+  return [...readerBindings.keys()];
 }
 
 /**

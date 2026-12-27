@@ -1,0 +1,40 @@
+{
+  "case": "RBDB-01",
+  "verdict": "PASS",
+  "startedAt": "2026-12-22T03:12:26.215Z",
+  "wallMs": 27231,
+  "checks": [
+    {
+      "name": "process_exit recorded with signal SIGTERM + uptimeS/rssMb/cgroupMemoryLimitMb/inFlightCount",
+      "pass": true,
+      "detail": {
+        "entry": {
+          "ts": "2026-12-22T03:12:27.448Z",
+          "tsMs": 1797909147448,
+          "processRunId": "af3b9e64-fd0b-4b77-bfd5-4733b11ea759",
+          "kind": "process_exit",
+          "evidence": {
+            "signal": "SIGTERM",
+            "uptimeS": 119.5,
+            "rssMb": 355.1,
+            "cgroupMemoryLimitMb": 2048,
+            "inFlightCount": 0
+          }
+        },
+        "stopMs": 21488,
+        "readyMs": 5019
+      }
+    },
+    {
+      "name": "old heartbeat marked cleanExit:true, no unclean_exit_detected for it",
+      "pass": true,
+      "detail": {
+        "prev": {
+          "processRunId": "af3b9e64-fd0b-4b77-bfd5-4733b11ea759",
+          "cleanExit": true
+        },
+        "uncleanForRun": 0
+      }
+    }
+  ]
+}

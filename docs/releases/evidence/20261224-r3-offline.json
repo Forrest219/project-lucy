@@ -1,0 +1,129 @@
+{
+  "status": "verified-offline-unpublished",
+  "revision": "20261224-r3",
+  "productionReady": false,
+  "latest": false,
+  "run": "https://github.com/Forrest219/project-lucy/actions/runs/51522507001/job/159229436863",
+  "source": "002f3af4897319efca0dcf8e1ea293dcd4e6dac2",
+  "manifest": {
+    "assets": {
+      "lucy-helm-v261224-r3.tgz": {
+        "bytes": 37601,
+        "sha256": "39a21edb0ce938dbb86330edc996891e22a7de10b3e5a35cb8d29002d9032fab"
+      },
+      "lucy-k8s-integration-delivery-20261224-r3.tar.gz": {
+        "bytes": 1066039356,
+        "sha256": "f8ccff2c35078117e5b87ae72c9134afd52866568e29d0124ab02531ca0c5eff"
+      }
+    },
+    "dockerId": "sha256:ad77218bc4abf24c19e8a47a6fac3e2af9d27b2ccb62081078a5811dd87e1e03",
+    "gateRecordSha256": "532577557d4b523915ad063a9bb503793083e2e255f6374650c85fc4da184e6a",
+    "image": {
+      "configId": "sha256:ad77218bc4abf24c19e8a47a6fac3e2af9d27b2ccb62081078a5811dd87e1e03",
+      "deliveryMode": "offline",
+      "indexDigest": null,
+      "platform": "linux/amd64",
+      "platformManifestDigest": "sha256:32e4083eb98c5e9887b30bb7e8d700ac7d0d295bd007510fc71a4b0f569ed8f4",
+      "registryManifestDigest": null,
+      "repository": "project-lucy",
+      "tag": "customer-amd64-0.44.2-20261224-002f3af4",
+      "tarSha256": "2a9f24fe84365345c45dc0f06ed07e3ffd02007ee942919671516a9fc912f262"
+    },
+    "imageRevision": "20261224-r3",
+    "plan": {
+      "builder": "lucy-amd64",
+      "chartVersion": "0.2.10",
+      "commit": "002f3af4897319efca0dcf8e1ea293dcd4e6dac2",
+      "helm": "lucy-helm-v261224-r3.tgz",
+      "image": "project-lucy:customer-amd64-0.44.2-20261224-002f3af4",
+      "ktxVersion": "0.16.0",
+      "latest": false,
+      "package": "lucy-k8s-integration-delivery-20261224-r3.tar.gz",
+      "platform": "linux/amd64",
+      "productionReady": false,
+      "releaseTags": [
+        "lucy-k8s-integration-20261224-r3",
+        "20261224-r3"
+      ],
+      "revision": "20261224-r3",
+      "schemaVersion": 1,
+      "version": "0.44.2"
+    },
+    "verificationSha256": "396d588b6503269e7e1ad385025146f11ebcb6e24671c5254c48f1e0a998fcbb"
+  },
+  "assets": {
+    "CUSTOMER-VALUES-MUST.md": {
+      "bytes": 2031,
+      "sha256": "20b5e72d9cb90f58d44a21fceec0bb7fada4605768686981e5f569dc22468884"
+    },
+    "RELEASE_NOTES.md": {
+      "bytes": 3481,
+      "sha256": "dd264a9ee726e5626eac96bf0a75d9fdef50ad428792c1cf1fd27de9b0160fec"
+    },
+    "VERSION-COMPARE.md": {
+      "bytes": 1958,
+      "sha256": "93ff07033e9a6dc203a7c8d5d6c929d275a20a38b63a568e7fce41a724e87570"
+    },
+    "lucy-helm-v261224-r3.tgz": {
+      "bytes": 37601,
+      "sha256": "39a21edb0ce938dbb86330edc996891e22a7de10b3e5a35cb8d29002d9032fab"
+    },
+    "lucy-helm-v261224-r3.tgz.sha256": {
+      "bytes": 91,
+      "sha256": "33e5e33def433cbd7f706ddbdcf18e5737a755b4db085c5c35c052b5e9d63359"
+    },
+    "lucy-k8s-integration-delivery-20261224-r3.tar.gz": {
+      "bytes": 1066039356,
+      "sha256": "f8ccff2c35078117e5b87ae72c9134afd52866568e29d0124ab02531ca0c5eff"
+    },
+    "lucy-k8s-integration-delivery-20261224-r3.tar.gz.sha256": {
+      "bytes": 115,
+      "sha256": "55f8539701fddefd231fe38958b1bb869625108d75be49c9e3930f9a613976f9"
+    }
+  },
+  "imageIDs": {
+    "20261223-r1/uid0": [
+      "docker.io/library/import-2026-12-24@sha256:475d3f0f30cbb70e9ecf6fe1ef37f06717fa15d4f6d05ecdec8150ca8211f1ce",
+      "docker.io/library/import-2026-12-24@sha256:32e4083eb98c5e9887b30bb7e8d700ac7d0d295bd007510fc71a4b0f569ed8f4",
+      "docker.io/library/import-2026-12-24@sha256:475d3f0f30cbb70e9ecf6fe1ef37f06717fa15d4f6d05ecdec8150ca8211f1ce"
+    ],
+    "20261223-r1/uid10001": [
+      "docker.io/library/import-2026-12-24@sha256:475d3f0f30cbb70e9ecf6fe1ef37f06717fa15d4f6d05ecdec8150ca8211f1ce",
+      "docker.io/library/import-2026-12-24@sha256:32e4083eb98c5e9887b30bb7e8d700ac7d0d295bd007510fc71a4b0f569ed8f4",
+      "docker.io/library/import-2026-12-24@sha256:475d3f0f30cbb70e9ecf6fe1ef37f06717fa15d4f6d05ecdec8150ca8211f1ce"
+    ],
+    "20261215-r5/uid0": [
+      "docker.io/library/import-2026-12-24@sha256:66de5926e15570f4a93bbcb0e6c32c25e5db8546cf0b63d0179f1eb8a2c802d9",
+      "docker.io/library/import-2026-12-24@sha256:32e4083eb98c5e9887b30bb7e8d700ac7d0d295bd007510fc71a4b0f569ed8f4",
+      "docker.io/library/import-2026-12-24@sha256:66de5926e15570f4a93bbcb0e6c32c25e5db8546cf0b63d0179f1eb8a2c802d9"
+    ],
+    "20261215-r5/uid10001": [
+      "docker.io/library/import-2026-12-24@sha256:66de5926e15570f4a93bbcb0e6c32c25e5db8546cf0b63d0179f1eb8a2c802d9",
+      "docker.io/library/import-2026-12-24@sha256:32e4083eb98c5e9887b30bb7e8d700ac7d0d295bd007510fc71a4b0f569ed8f4",
+      "docker.io/library/import-2026-12-24@sha256:66de5926e15570f4a93bbcb0e6c32c25e5db8546cf0b63d0179f1eb8a2c802d9"
+    ]
+  },
+  "gateEvidence": {
+    "G0": "PASS image.log + evidence/tools.log + build/buildx-metadata.json",
+    "G1": "PASS image.log",
+    "G2": "PASS image.log",
+    "G3": "PASS image.log",
+    "G4": "PASS image.log",
+    "G4b": "PASS image.log",
+    "G4c": "PASS image.log",
+    "G4d": "PASS image.log",
+    "G6": "PASS evidence/G6-strict.log + evidence/G6-example.log",
+    "G8": "PASS image.log",
+    "H1": "PASS evidence/H1.log",
+    "H3": "PASS evidence/20261223-r1/gates.log + evidence/20261215-r5/gates.log",
+    "H4": "PASS evidence/20261223-r1/gates.log + evidence/20261215-r5/gates.log"
+  },
+  "limitations": [
+    "RS-00..13 and RG-01..07 not completed",
+    "C14b blocked: no candidate evidence or private instance baseline",
+    "No field deployment, H5, R01-R10, real-user E2E or production approval",
+    "Public software only. C20 N/A",
+    "Legacy CUSTOMER-UPGRADE.md mentions 0.40.0, corrected in external release notes",
+    "The main Docker smoke ran separately from the delivered image"
+  ]
+}

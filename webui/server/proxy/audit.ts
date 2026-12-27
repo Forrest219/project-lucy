@@ -1,7 +1,11 @@
+import { guardRecoveryJob } from "../recovery/guard-job.js";
 import Database from "better-sqlite3";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
+import { stat } from "node:fs/promises";
 import path from "node:path";
+import type { AdmitTicket } from "../runtime/process-drain.js";
+import { runCallMonitor } from "../ops/call-monitor-client.js";
 import { resolveProjectRoot } from "../project.js";
 import { redactStorageDetail } from "../security/redaction.js";
 import { AUDIT_WAL_AUTOCHECKPOINT_PAGES, prepareTraceDatabase } from "../trace/evidence.js";
@@ -32,7 +36,7 @@ import {
   type TraceSpanRow
 } from "./audit-trace-span.js";
 import { resolveLedgerSeq } from "./audit-reconcile.js";
-import { AuditTestFaultError, auditTestFaultsEnabled, consumeAuditTxAbortFailure, enterAuditTestProjectionWrite } from "./audit-test-faults.js";
+import { auditTestFaultsEnabled, consumeAuditTxAbortFailure, enterAuditTestProjectionWrite } from "./audit-test-faults.js";
 import { encodeCostCaptureJson, draftFromAuditObservation, type CostObservedCapture } from "./question-cost-capture.js";
 import { ensureModelUsageFactsSchema } from "./model-usage-facts.js";
 import type { CostCaptureDraft } from "./question-cost-contract.js";
@@ -49,15 +53,16 @@ import {
 } from "./usage-classification.js";
 import { resolveClientIdentity } from "./request-client-meta.js";
 import {
-  allocateInquiryNo,
+  allocateInquiryNos,
   bumpMembershipGeneration,
   ensureBackfillBeforeAllocate,
   ensureInquirySerialSchema,
   ensureMembershipGeneration,
-  lookupInquiryNo,
   withAllocatedInquiryNo
 } from "../admin/audit-inquiry-serial.js";
 import { pauseAfterStretch } from "../admin/yield-slices.js";
+import { ensureAuditTraceIndexes } from "../admin/audit-index-maintenance.js";
+import { SESSION_VISIT_SUMMARY_PREFIX, sessionVisitSummary } from "../audit-session-visit-summary.js";
 import {
   nextRebuildPageSize,
   nextSliceSize,
@@ -70,14 +75,12 @@ import {
 } from "../admin/page-budget.js";
 import {
   closeRebuildWriteWorker,
+  runAuditProjectionOffThread,
   runDeleteWindowOffThread,
   runWriteSliceOffThread,
   type RebuildTurnWrite
 } from "./audit-rebuild-write.js";
 import {
-  CALL_MONITOR_P95_MIN_SAMPLES,
-  callMonitorBucketIndex,
-  callMonitorWindow,
   parseCallMonitorRange,
   type CallMonitorRange
 } from "../../src/lib/callMonitorWindow.js";
@@ -293,6 +296,8 @@ export interface AccessLogEntry {
   sqlSha256?: string | null;
   /** `sql_sent`：SQL 是否已到达数据库（§2.2 观测点，不由请求已发出推断）。 */
   sqlSent?: string;
+  /** REQ-0137 §3.5.5 — RLS 分析型查询形态标签（机器字段：shape_mode；历史行 NULL）。 */
+  shapeMode?: string;
   /** `sql_exec`：SQL 执行结果。 */
   sqlExec?: string;
   // ─── REQ-0219 §2.1 — 输出摘要白名单 ──────────────────────────────────────
@@ -561,8 +566,26 @@ export interface AccessLogSourceRecord {
 }
 
 let db: Database.Database | null = null;
-let spanInsertStmt: Database.Statement | null = null;
-let inquiryAccessClassStmt: Database.Statement | null = null;
+// Capture the owner's file identity once per open, not once per request.
+// A worker may open its own handle much later (or after a restart).
+const auditFiles = new WeakMap<Database.Database, Promise<string | null>>();
+
+async function auditFileIdentity(file: string): Promise<string | null> {
+  try {
+    const { dev, ino } = await stat(file, { bigint: true });
+    return `${dev}:${ino}`;
+  } catch {
+    return null;
+  }
+}
+
+async function auditWriteTarget(database: Database.Database): Promise<string> {
+  const identity = await auditFiles.get(database);
+  if (!identity || database !== db || !database.open) {
+    throw new Error("audit database closed or identity unavailable");
+  }
+  return identity;
+}
 
 /**
  * audit-trust-2026-10-19-r1 / T03a: audit.sqlite schema version (independent
@@ -719,6 +742,8 @@ export const ACCESS_LOG_COLUMNS = [
   ["call_access_class", "TEXT"],
   // REQ-0219 D4：人工补记行标记（只含账本已知字段；不计完整）。
   ["reconstructed_from_ledger", "INTEGER"],
+  // REQ-0137 §3.5.5 — RLS 形态标签（机器字段；additive，历史行 NULL）。
+  ["shape_mode", "TEXT"],
   // REQ-0219 D8 §2.2 — SQL 三字段（不进 CSV；步骤 6 由别人做）。
   ["sql_text", "TEXT"],
   ["sql_missing_reason", "TEXT"],
@@ -835,15 +860,6 @@ const TRACE_SPAN_DDL = `
   CREATE INDEX IF NOT EXISTS idx_ats_stage_ts ON access_trace_span(stage, started_at_ms);
 `;
 
-const SPAN_INSERT_SQL = `
-  INSERT INTO access_trace_span
-    (span_id, trace_id, access_log_id, parent_span_id, seq, stage, started_at_ms, duration_ms,
-     status, reason_code, reason_param, error_category, attrs_json, derivation_version)
-  VALUES
-    (@spanId, @traceId, @accessLogId, @parentSpanId, @seq, @stage, @startedAtMs, @durationMs,
-     @status, @reasonCode, @reasonParam, @errorCategory, @attrsJson, @derivationVersion)
-`;
-
 export type AuditSqliteStatus = {
   /** 服务单例连接上 `PRAGMA foreign_keys` 的实际值。 */
   foreignKeys: boolean;
@@ -912,10 +928,7 @@ export function closeAuditDb(): void {
       db.close();
     } catch {}
     db = null;
-    insertStmt = null;
     operationIdStmt = null;
-    spanInsertStmt = null;
-    inquiryAccessClassStmt = null;
     auditSqliteStatus = { foreignKeys: false, foreignKeyChildren: [], foreignKeyViolations: null };
     sourceInsertStmt = null;
     snapshotStmt = null;
@@ -1105,6 +1118,7 @@ async function getDb(): Promise<Database.Database> {
     dbPath = path.join(dir, "audit.sqlite");
   }
   db = new Database(dbPath);
+  auditFiles.set(db, auditFileIdentity(dbPath));
   prepareTraceDatabase(db);
   db.exec(`
     CREATE TABLE IF NOT EXISTS access_log (
@@ -1172,6 +1186,7 @@ async function getDb(): Promise<Database.Database> {
     CREATE INDEX IF NOT EXISTS idx_als_user_ts ON access_log_sources(user_id, ts);
     CREATE INDEX IF NOT EXISTS idx_als_source ON access_log_sources(connection_id, schema_name, source_name);
     CREATE INDEX IF NOT EXISTS idx_als_table ON access_log_sources(physical_table);
+    CREATE INDEX IF NOT EXISTS idx_als_ts ON access_log_sources(ts);
     -- F-02：归属就地改写日志（append-only）。
     --
     -- access_log 的归属列（lucy_turn_id / turn_attribution_mode /
@@ -1359,6 +1374,65 @@ async function getDb(): Promise<Database.Database> {
     -- REQ-0219 D1：每个入口恰好一条调用流水投影，以 operation_id 幂等（历史行 NULL 不受约束）。
     CREATE UNIQUE INDEX IF NOT EXISTS uq_al_operation_id ON access_log(operation_id);
   `);
+  // REQ-0314 PR2 ASPG-08/11: access-map / reconciliation / eval-field indexes.
+  // Small/new DBs build them synchronously; large existing DBs (> 50k rows)
+  // leave them to `ensureAuditTraceIndexes`, which schedules the unref'd
+  // background index worker so startup stays non-blocking.
+  // Additive-column guarded: old DBs may lack `ledger_seq` / `role_ids` etc.
+  try {
+    const accessLogColumns = new Set(
+      (db.prepare("PRAGMA table_info(access_log)").all() as Array<{ name?: string }>).map(
+        (column) => column.name ?? ""
+      )
+    );
+    const quickIndexDefinitions: Array<{
+      name: string;
+      columns: readonly string[];
+      sql: string;
+    }> = [
+      {
+        name: "idx_al_assoc_ts",
+        columns: ["association_status", "ts", "id"],
+        sql: "CREATE INDEX IF NOT EXISTS idx_al_assoc_ts ON access_log(association_status, ts, id)"
+      },
+      {
+        name: "idx_al_ledger_seq",
+        columns: ["ledger_seq"],
+        sql: "CREATE INDEX IF NOT EXISTS idx_al_ledger_seq ON access_log(ledger_seq)"
+      },
+      {
+        name: "idx_al_monitor_field",
+        columns: ["ts", "role_ids", "user_agent", "outcome", "tool", "eval_mark"],
+        sql: "CREATE INDEX IF NOT EXISTS idx_al_monitor_field ON access_log(ts, role_ids, user_agent, outcome, tool, eval_mark) WHERE role_ids IS NOT NULL AND role_ids <> ''"
+      }
+    ];
+    for (const definition of quickIndexDefinitions) {
+      if (!definition.columns.every((column) => accessLogColumns.has(column))) continue;
+      const exists =
+        db
+          .prepare(
+            "SELECT 1 AS found FROM sqlite_master WHERE type = 'index' AND name = ? LIMIT 1"
+          )
+          .get(definition.name) !== undefined;
+      if (exists) continue;
+      const sample = db
+        .prepare("SELECT COUNT(*) AS cnt FROM (SELECT 1 FROM access_log LIMIT 50001)")
+        .get() as { cnt?: number } | undefined;
+      if (Number(sample?.cnt ?? 0) <= 50_000) {
+        db.exec(definition.sql);
+        try {
+          db.exec(`ANALYZE ${definition.name}`);
+        } catch {
+          /* ANALYZE optional */
+        }
+      }
+    }
+  } catch {
+    /* index maintenance below retries the definition */
+  }
+  // REQ-0314 T3 (OQ-2 option A): small DBs build synchronously; large DBs
+  // schedule an unref'd worker so startup/readyz stay non-blocking.
+  ensureAuditTraceIndexes(db, dbPath);
   ensureIngressReconcileSchema(db);
   enableForeignKeysWithInventory(db);
   // F-02：归属改写日志基线必须在表建好之后登记（表不存在时无法登记）。
@@ -1432,7 +1506,7 @@ function opsEvidenceSelfExclusionSql(alias: string): string {
     SELECT 1 FROM access_log_sources AS self
     WHERE self.access_log_id = ${alias}.id
       AND (
-        self.connection_id = 'lucy-ops'
+        self.connection_id IN ('lucy-ops', 'platform-telemetry')
         OR (
           COALESCE(self.connection_id, '') = ''
           AND self.physical_table IN (${physicalList})
@@ -1550,7 +1624,6 @@ export function assertOpsEvidenceViewsSafe(database: Database.Database): void {
   }
 }
 
-let insertStmt: Database.Statement | null = null;
 let operationIdStmt: Database.Statement | null = null;
 let snapshotStmt: Database.Statement | null = null;
 
@@ -1625,7 +1698,7 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
   // REQ-0219 Wf — test-only projection fault gate; inert unless the fault switch is on.
   const settleTestFault = await enterAuditTestProjectionWrite(entry.operationId);
   try {
-    return await writeLogUnfaulted(entry);
+    return await guardRecoveryJob("audit-log", () => writeLogUnfaulted(entry));
   } finally {
     settleTestFault();
   }
@@ -1648,7 +1721,14 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
   if (entry.operationId) {
     operationIdStmt ??= database.prepare("SELECT id FROM access_log WHERE operation_id = ?");
     const existing = operationIdStmt.get(entry.operationId) as { id: number } | undefined;
-    if (existing) return Number(existing.id);
+    if (existing) {
+      const expected = await auditWriteTarget(database);
+      const current = await auditFileIdentity(database.name);
+      if (current !== expected || db !== database || !database.open) {
+        throw new Error("audit database replaced before replay");
+      }
+      return Number(existing.id);
+    }
   }
   if (entry.permissionSnapshot) {
     if (!snapshotStmt) {
@@ -1669,19 +1749,6 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
         ?? null,
       toolClassificationVersion: entry.permissionSnapshot.toolClassificationVersion ?? null
     });
-  }
-  if (!insertStmt) {
-    // B8: 补写此前「声明了但没写」的列 —— attempt_id / parent_attempt_id /
-    // event_type / instance_id / credential_principal_id / classification_version /
-    // attribution_rule_version。生产真实行此前这些列全为 NULL。
-    // B18: 四轴分类结果与主状态由**同一个**分类函数产出（写路径与读路径共用）。
-    insertStmt = database.prepare(`
-      INSERT INTO access_log
-        (ts, user_id, token_label, token_hash_prefix, lucy_session_id, lucy_turn_id, turn_attribution_mode, turn_attribution_confidence, turn_attribution_reason, association_status, original_turn_id, original_attribution_mode, original_association_status, original_attribution_confidence, original_reason, effective_turn_id, effective_attribution_mode, effective_association_status, effective_attribution_confidence, effective_reason, lucy_platform, client, client_version, client_ip, client_forwarded_for, user_agent, device_name, tool, tables, args_summary, args_exec, attempts, query_hash, query_length, query_operation, query_preview, query_artifact_ref, generated_sql, outcome, error_detail, duration_ms, response_bytes, response_row_count, response_column_count, response_truncated, request_id, trace_id, role_ids, permission_snapshot_hash, effective_tables_count, decision_reason, policy_version, capability_digest, skill_uri, skill_version, skill_file_version, skill_action, skill_roles_allowed, matched_role_id, compiler_reason, failure_dimension, applied_version, applied_business_date, applied_value_kind, actor_id, actor_kind, wiki_injected_keys, wiki_versions, eval_mark, is_slow_call, slow_basis, result_empty, turn_wall_clock_ms, reported_client, reported_client_version, attempt_id, parent_attempt_id, event_type, instance_id, credential_principal_id, classification_version, attribution_rule_version, transport_sub_type, transport_status, authorization_status, execution_status, usability_status, primary_status, derivation_version, delivery_status, null_reason, legacy_outcome, digest_kind, digest_version, preview_version, ingress_event_id, operation_id, ingress_kind, direct_write, endpoint_id, ledger_seq, client_call_id, client_event_id, upstream_operation_id, rpc_request_id, retry_of, reported_role, observed_role_ids, observed_protocol, inferred_client, inference_method, inference_confidence, inference_rule_version, error_category, ip_source, trusted_source, rejection_fingerprint, call_access_class, sql_text, sql_missing_reason, sql_sent, sql_exec, error_detail_replaced, av_sources_json, av_caliber_ref_json, av_cutoff_status, sql_original_bytes, sql_sha256, response_columns_json, next_step_kind, timeout_diagnostics_json, cost_capture_json)
-      VALUES
-        (@ts, @userId, @tokenLabel, @tokenHashPrefix, @lucySessionId, @lucyTurnId, @turnAttributionMode, @turnAttributionConfidence, @turnAttributionReason, @associationStatus, @originalTurnId, @originalAttributionMode, @originalAssociationStatus, @originalAttributionConfidence, @originalReason, @effectiveTurnId, @effectiveAttributionMode, @effectiveAssociationStatus, @effectiveAttributionConfidence, @effectiveReason, @lucyPlatform, @client, @clientVersion, @clientIp, @clientForwardedFor, @userAgent, @deviceName, @tool, @tables, @argsSummary, @argsExec, @attempts, @queryHash, @queryLength, @queryOperation, @queryPreview, @queryArtifactRef, @generatedSql, @outcome, @errorDetail, @durationMs, @responseBytes, @responseRowCount, @responseColumnCount, @responseTruncated, @requestId, @traceId, @roleIds, @permissionSnapshotHash, @effectiveTablesCount, @decisionReason, @policyVersion, @capabilityDigest, @skillUri, @skillVersion, @skillFileVersion, @skillAction, @skillRolesAllowed, @matchedRoleId, @compilerReason, @failureDimension, @appliedVersion, @appliedBusinessDate, @appliedValueKind, @actorId, @actorKind, @wikiInjectedKeys, @wikiVersions, @evalMark, @isSlowCall, @slowBasis, @resultEmpty, @turnWallClockMs, @reportedClient, @reportedClientVersion, @attemptId, @parentAttemptId, @eventType, @instanceId, @credentialPrincipalId, @classificationVersion, @attributionRuleVersion, @transportSubType, @transportStatus, @authorizationStatus, @executionStatus, @usabilityStatus, @primaryStatus, @derivationVersion, @deliveryStatus, @nullReason, @legacyOutcome, @digestKind, @digestVersion, @previewVersion, @ingressEventId, @operationId, @ingressKind, @directWrite, @endpointId, @ledgerSeq, @clientCallId, @clientEventId, @upstreamOperationId, @rpcRequestId, @retryOf, @reportedRole, @observedRoleIds, @observedProtocol, @inferredClient, @inferenceMethod, @inferenceConfidence, @inferenceRuleVersion, @errorCategory, @ipSource, @trustedSource, @rejectionFingerprint, @callAccessClass, @sqlText, @sqlMissingReason, @sqlSent, @sqlExec, @errorDetailReplaced, @avSourcesJson, @avCaliberRefJson, @avCutoffStatus, @sqlOriginalBytes, @sqlSha256, @responseColumnsJson, @nextStepKind, @timeoutDiagnosticsJson, @costCaptureJson)
-      ON CONFLICT(operation_id) DO NOTHING
-    `);
   }
   // B18: 生产写路径接入 v2p5-1 分类（读路径共用同一函数）。
   const classified = classifyAuditEvent({
@@ -1859,6 +1926,8 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
     inferenceMethod: entry.inferenceMethod ?? null,
     inferenceConfidence: entry.inferenceConfidence ?? null,
     inferenceRuleVersion: entry.inferenceRuleVersion ?? null,
+    // REQ-0137 §3.5.5 — RLS 分析型形态标签（机器字段）。
+    shapeMode: entry.shapeMode ?? null,
     // ─── REQ-0219 D8 §2.2 — SQL 三字段（不进 CSV）────────────────────────
     sqlText: entry.sqlText ?? null,
     sqlMissingReason: sanitizedSqlMissingReason.text ?? null,
@@ -1880,47 +1949,15 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
   const inquiryTurnId = typeof entry.lucyTurnId === "string" && entry.lucyTurnId.trim()
     ? entry.lucyTurnId.trim()
     : null;
-  const spans = entry.spans ?? [];
-  if (spans.length === 0 && !inquiryTurnId && !auditTestFaultsEnabled()) {
-    const inserted = insertStmt.run(rowParams);
-    if (inserted.changes === 0 && entry.operationId) {
-      const existing = operationIdStmt!.get(entry.operationId) as { id: number } | undefined;
-      if (existing) return Number(existing.id);
-    }
-    return Number(inserted.lastInsertRowid);
-  }
-  // P1-36 D4：行与全部 span 同一事务提交；任一失败整笔回滚（无孤儿行 / 孤儿 span）。
-  // REQ-0218 D15：问询级接入类别与调用行在同一事务更新（probe 只升不降）。
-  // REQ-0257 QCF-08：隔离故障点 auditTxAbortFailures 在 INSERT 后事务提交前触发异常，验证同事务原子回滚。
-  const stmt = insertStmt;
-  const spanStmt = spans.length > 0 ? (spanInsertStmt ??= database.prepare(SPAN_INSERT_SQL)) : null;
-  const inquiryStmt = inquiryTurnId
-    ? (inquiryAccessClassStmt ??= database.prepare(`
-        UPDATE conversation_turns
-        SET inquiry_access_class = CASE
-          WHEN @accessClass = 'probe' THEN 'probe'
-          WHEN inquiry_access_class IS NULL THEN COALESCE(inquiry_base_access_class, @accessClass)
-          ELSE inquiry_access_class
-        END
-        WHERE turn_id = @turnId
-      `))
-    : null;
-  const writeAll = database.transaction((): number => {
-    const inserted = stmt.run(rowParams);
-    const accessLogId = inserted.changes === 0 && entry.operationId
-      ? Number((operationIdStmt!.get(entry.operationId) as { id: number } | undefined)?.id ?? 0)
-      : Number(inserted.lastInsertRowid);
-    if (accessLogId === 0) return 0;
-    for (const span of spans) spanStmt!.run({ ...span, accessLogId });
-    if (inquiryStmt && inquiryTurnId) {
-      inquiryStmt.run({ accessClass: callAccessClass, turnId: inquiryTurnId });
-    }
-    if (auditTestFaultsEnabled() && consumeAuditTxAbortFailure(entry.operationId)) {
-      throw new AuditTestFaultError("audit_tx_abort_failure");
-    }
-    return accessLogId;
+  // Resolve ledger sequence and sanitize on the owner. Only acknowledged SQLite
+  // commits are visible to callers. A close during an await must not reopen it.
+  const identity = await auditWriteTarget(database);
+  return runAuditProjectionOffThread(database.name, identity, {
+    row: rowParams,
+    spans: entry.spans ?? [],
+    inquiryTurnId,
+    abortBeforeCommit: auditTestFaultsEnabled() && consumeAuditTxAbortFailure(entry.operationId)
   });
-  return writeAll.immediate();
 }
 
 /** Ensures the idempotent access-log migration completed before returning Skill bodies. */
@@ -2424,7 +2461,8 @@ export async function readR1AuditObservability(options: { hours?: number; slowMs
   const rows = database.prepare(`
     SELECT ts, user_id, token_label, token_hash_prefix, tool, outcome, duration_ms, request_id,
            role_ids, matched_role_id, decision_reason, query_operation, query_preview, tables,
-           actor_id, actor_kind, client, args_summary, eval_mark, turn_wall_clock_ms, response_row_count
+           actor_id, actor_kind, client, args_summary, eval_mark, turn_wall_clock_ms, response_row_count,
+           ingress_kind, error_detail
     FROM access_log
     WHERE ts >= ?
     ORDER BY ts DESC, id DESC
@@ -2450,9 +2488,18 @@ export async function readR1AuditObservability(options: { hours?: number; slowMs
     eval_mark: number | null;
     turn_wall_clock_ms: number | null;
     response_row_count: number | null;
+    ingress_kind: string | null;
+    error_detail: string | null;
   }>;
 
-  const businessRows = rows.filter((row) => !isMcpProtocolMethod(row.tool));
+  const businessRows = rows.filter((row) => classifyUsage({
+    tool: row.tool,
+    outcome: row.outcome,
+    ingressKind: row.ingress_kind,
+    errorDetail: row.error_detail,
+    evalMark: row.eval_mark === 1,
+    args: parseJsonObject(row.args_summary)
+  }) !== "protocol");
   // Spec 162 §7.6 / SC-16 — the default view drops protocol traffic and probe
   // calls that are BOTH name-matched and explicitly eval-marked. Raw rows stay
   // in access_log; only this default view is split.
@@ -2462,9 +2509,19 @@ export async function readR1AuditObservability(options: { hours?: number; slowMs
   // the probe set by subtracting a 3-method protocol list from an 8-method
   // one, so every protocol event outside that 3-method list was counted as
   // an eval probe.
-  const usageClass = (row: { tool: string; eval_mark: number | null; args_summary: string | null }) =>
+  const usageClass = (row: {
+    tool: string;
+    eval_mark: number | null;
+    args_summary: string | null;
+    outcome?: string | null;
+    ingress_kind?: string | null;
+    error_detail?: string | null;
+  }) =>
     classifyUsage({
       tool: row.tool,
+      outcome: row.outcome,
+      ingressKind: row.ingress_kind,
+      errorDetail: row.error_detail,
       evalMark: row.eval_mark === 1,
       args: parseJsonObject(row.args_summary)
     });
@@ -2695,6 +2752,8 @@ export async function readCallMonitorSnapshot(options: {
   range?: CallMonitorRange;
   slowMs?: number;
   now?: Date;
+  signal?: AbortSignal;
+  ticket?: AdmitTicket;
 } = {}): Promise<CallMonitorSnapshot> {
   const range = parseCallMonitorRange(options.range);
   const slowMs = Math.max(
@@ -2702,171 +2761,18 @@ export async function readCallMonitorSnapshot(options: {
     1
   );
   const now = options.now ?? new Date();
-  const plan = callMonitorWindow(range, now);
-  const database = await getDb();
-
-  const rows = database.prepare(`
-    SELECT id, ts, user_id, tool, outcome, duration_ms, request_id, trace_id, decision_reason,
-           eval_mark, args_summary
-    FROM access_log
-    WHERE ts >= ? AND ts <= ?
-    ORDER BY ts DESC, id DESC
-  `).all(plan.since, plan.until) as Array<{
-    id: number;
-    ts: string;
-    user_id: string;
-    tool: string;
-    outcome: "ok" | "error" | "denied";
-    duration_ms: number;
-    request_id: string;
-    trace_id: string | null;
-    decision_reason: string | null;
-    eval_mark: number | null;
-    args_summary: string | null;
-  }>;
-
-  // Spec 189 §5.3 — every KPI, bucket, tool ranking, recent failure and
-  // recent denial on this page is computed from the SAME Default Usage set.
-  // Protocol events and default-view-excluded eval probes are excluded.
-  const businessRows = rows.filter((row) =>
-    classifyUsage({
-      tool: row.tool,
-      evalMark: row.eval_mark === 1,
-      args: parseJsonObject(row.args_summary)
-    }) === "default_usage"
-    && callMonitorBucketIndex(row.ts, plan) >= 0
-  );
-
-  const bucketTotals = plan.buckets.map(() => ({
-    businessCalls: 0,
-    okCalls: 0,
-    errorCalls: 0,
-    deniedCalls: 0,
-    slowCalls: 0,
-    durations: [] as number[]
-  }));
-  const tools = new Map<string, { tool: string; calls: number; denied: number; errors: number }>();
-  const durations: number[] = [];
-  for (const row of businessRows) {
-    const index = callMonitorBucketIndex(row.ts, plan);
-    const bucket = bucketTotals[index];
-    if (!bucket) continue;
-    bucket.businessCalls += 1;
-    if (row.outcome === "ok") bucket.okCalls += 1;
-    if (row.outcome === "error") bucket.errorCalls += 1;
-    if (row.outcome === "denied") bucket.deniedCalls += 1;
-    if (row.duration_ms > slowMs) bucket.slowCalls += 1;
-    if (Number.isFinite(row.duration_ms)) {
-      bucket.durations.push(row.duration_ms);
-      durations.push(row.duration_ms);
+  return runCallMonitor(async () => ({
+    dbPath: db?.name ?? resolveAuditDbFilePath(
+      process.env.LUCY_AUDIT_DB?.trim() ? "" : await resolveProjectRoot()
+    ),
+    range,
+    now,
+    thresholds: {
+      p95LatencyMs: slowMs,
+      maxErrorRate: Number(process.env.LUCY_OBSERVABILITY_MAX_ERROR_RATE ?? 0.02),
+      maxDeniedRate: Number(process.env.LUCY_OBSERVABILITY_MAX_DENIED_RATE ?? 0.1)
     }
-
-    const tool = tools.get(row.tool) ?? { tool: row.tool, calls: 0, denied: 0, errors: 0 };
-    tool.calls += 1;
-    if (row.outcome === "denied") tool.denied += 1;
-    if (row.outcome === "error") tool.errors += 1;
-    tools.set(row.tool, tool);
-  }
-
-  const series = plan.buckets.map((bucket, index) => {
-    const totals = bucketTotals[index] ?? {
-      businessCalls: 0,
-      okCalls: 0,
-      errorCalls: 0,
-      deniedCalls: 0,
-      slowCalls: 0,
-      durations: []
-    };
-    const hasCalls = totals.businessCalls > 0;
-    return {
-      start: bucket.start,
-      businessCalls: totals.businessCalls,
-      okCalls: totals.okCalls,
-      errorCalls: totals.errorCalls,
-      deniedCalls: totals.deniedCalls,
-      successRate: hasCalls ? rate(totals.okCalls, totals.businessCalls) : null,
-      errorRate: hasCalls ? rate(totals.errorCalls, totals.businessCalls) : null,
-      deniedRate: hasCalls ? rate(totals.deniedCalls, totals.businessCalls) : null,
-      p95Ms: totals.businessCalls >= CALL_MONITOR_P95_MIN_SAMPLES
-        ? percentile(totals.durations, 0.95)
-        : null,
-      slowCalls: totals.slowCalls
-    };
-  });
-
-  const okCalls = series.reduce((sum, point) => sum + point.okCalls, 0);
-  const errorCalls = series.reduce((sum, point) => sum + point.errorCalls, 0);
-  const deniedCalls = series.reduce((sum, point) => sum + point.deniedCalls, 0);
-  const businessCalls = series.reduce((sum, point) => sum + point.businessCalls, 0);
-  // Spec 143: slow call is strictly greater than slowMs (not capped by preview slice).
-  const slowCalls = series.reduce((sum, point) => sum + point.slowCalls, 0);
-
-  const recentFailures = businessRows
-    .filter((row): row is typeof row & { outcome: "error" | "denied" } =>
-      row.outcome === "error" || row.outcome === "denied")
-    .slice(0, 20)
-    .map((row) => ({
-      id: row.id,
-      ts: row.ts,
-      tool: row.tool,
-      outcome: row.outcome,
-      durationMs: row.duration_ms,
-      userId: row.user_id,
-      decisionReason: row.decision_reason ?? undefined,
-      requestId: row.request_id,
-      traceId: row.trace_id ?? undefined
-    }));
-
-  const thresholds = {
-    p95LatencyMs: slowMs,
-    maxErrorRate: Number(process.env.LUCY_OBSERVABILITY_MAX_ERROR_RATE ?? 0.02),
-    maxDeniedRate: Number(process.env.LUCY_OBSERVABILITY_MAX_DENIED_RATE ?? 0.1)
-  };
-  const p95Ms = percentile(durations, 0.95);
-  const successRate = rate(okCalls, businessCalls);
-  const errorRate = rate(errorCalls, businessCalls);
-  const deniedRate = rate(deniedCalls, businessCalls);
-  const violations: Array<"latency_p95" | "error_rate" | "denied_rate"> = [];
-  let status: "ok" | "warn" | "no_data" = "ok";
-  if (businessCalls <= 0) {
-    status = "no_data";
-  } else {
-    if ((p95Ms ?? 0) > thresholds.p95LatencyMs) violations.push("latency_p95");
-    if (errorRate > thresholds.maxErrorRate) violations.push("error_rate");
-    if (deniedRate > thresholds.maxDeniedRate) violations.push("denied_rate");
-    if (violations.length > 0) status = "warn";
-  }
-
-  return {
-    generatedAt: now.toISOString(),
-    window: {
-      range: plan.range,
-      timeZone: plan.timeZone,
-      bucket: plan.bucket,
-      bucketCount: plan.bucketCount,
-      since: plan.since,
-      until: plan.until,
-      slowMs
-    },
-    series,
-    traffic: {
-      businessCalls,
-      okCalls,
-      errorCalls,
-      deniedCalls,
-      successRate,
-      errorRate,
-      deniedRate
-    },
-    latency: {
-      p50Ms: percentile(durations, 0.5),
-      p95Ms,
-      slowCalls
-    },
-    slo: { thresholds, status, violations },
-    topTools: [...tools.values()].sort((a, b) => b.calls - a.calls).slice(0, 10),
-    recentFailures
-  };
+  }), options.signal, options.ticket);
 }
 
 export async function searchAccessLogs(options: {
@@ -3793,7 +3699,7 @@ function rebuildTrace(phase: string, detail: Record<string, number | string | bo
  * @deprecated since Spec 173 v0.3. 撤销依据见 inbox/audit-trust/.../T00-r2/RESPONSE.md §G0-02。
  */
 export const PRIOR_CALL_BIND_MS = 120_000;
-export const SESSION_VISIT_SUMMARY_PREFIX = "会话建立：";
+export { SESSION_VISIT_SUMMARY_PREFIX, sessionVisitSummary };
 
 /**
  * Spec 173 / WO-202610-24 + Spec 189: these calls stay in the call log and do
@@ -3808,11 +3714,6 @@ export const SESSION_VISIT_SUMMARY_PREFIX = "会话建立：";
 const PROBE_TOOLS = new Set<string>([...MCP_PROBE_METHODS, ...MCP_SERVER_METHODS]);
 const HANDSHAKE_TOOLS = MCP_HANDSHAKE_METHODS;
 const SERVER_METHODS = new Set<string>(MCP_SERVER_METHODS);
-
-export function sessionVisitSummary(client: string | null | undefined): string {
-  const name = client?.trim() || "未知客户端";
-  return `${SESSION_VISIT_SUMMARY_PREFIX}${name}`;
-}
 
 export function inferredTurnId(userId: string, firstAccessLogId: number): string {
   return `inf_${userId}_${firstAccessLogId}`;
@@ -3936,6 +3837,7 @@ async function rebuildInferredTurnsUnlocked(
   };
   const rebuildStartedAt = performance.now();
   const auditDbPath = database.name;
+  const identity = await auditWriteTarget(database);
   rebuildTrace("begin", {
     userId,
     write_connection: "rebuild_worker",
@@ -3983,7 +3885,9 @@ async function rebuildInferredTurnsUnlocked(
   for (let pageIndex = 0; ; pageIndex += 1) {
     if (pageIndex > 0) await rest();
     const startedAt = performance.now();
-    const page = loadPage.all(userId, cutoff, ceilingId, cursorTs, cursorTs, cursorId, pageSize) as ClusterLogRow[];
+    // Seek the (user_id, ts) index to the last page rather than rescanning
+    // from the 30-day cutoff. The id predicate still handles tied timestamps.
+    const page = loadPage.all(userId, cursorTs || cutoff, ceilingId, cursorTs, cursorTs, cursorId, pageSize) as ClusterLogRow[];
     const elapsedMs = performance.now() - startedAt;
     readPagesMs += elapsedMs;
     readPageCount += 1;
@@ -4174,7 +4078,7 @@ async function rebuildInferredTurnsUnlocked(
   for (let chunkStart = 0; chunkStart < windowTurnIds.length; chunkStart += REBUILD_ALLOCATE_CHUNK) {
     if (chunkStart > 0) await rest();
     const chunk = windowTurnIds.slice(chunkStart, chunkStart + REBUILD_ALLOCATE_CHUNK);
-    const offDelete = await runDeleteWindowOffThread(auditDbPath, chunk);
+    const offDelete = await runDeleteWindowOffThread(auditDbPath, chunk, identity);
     deleteWindowMs += offDelete.writeMs;
     rebuildTrace("delete_window", {
       offset: chunkStart,
@@ -4198,8 +4102,9 @@ async function rebuildInferredTurnsUnlocked(
       for (const plan of chunk) {
         membershipChanged += deleteLinksByTurn.run(plan.id).changes;
         membershipChanged += deleteTurnById.run(plan.id).changes;
-        assignedInquiry.set(plan.id, lookupInquiryNo(database, plan.id) ?? allocateInquiryNo(database, plan.id));
       }
+      const serials = allocateInquiryNos(database, chunk.map((plan) => plan.id));
+      chunk.forEach((plan, index) => assignedInquiry.set(plan.id, serials[index]!));
       // REQ-0220 DTO-3: inferred-membership rebuild changes old member facts in
       // this same transaction; a rolled-back chunk never bumps.
       if (membershipChanged > 0) bumpMembershipGeneration(database);
@@ -4232,7 +4137,7 @@ async function rebuildInferredTurnsUnlocked(
     rebuildTrace("prefetch_sources", { offset: start, size: slice.length, ms: prefetchElapsed });
     if (prefetchElapsed >= 20) await rest();
 
-    const off = await runWriteSliceOffThread(auditDbPath, turnWrites);
+    const off = await runWriteSliceOffThread(auditDbPath, turnWrites, identity);
     turns += off.written;
     writeSlicesMs += off.writeMs;
     walCheckpointMs += off.checkpointMs;
@@ -4254,7 +4159,7 @@ async function rebuildInferredTurnsUnlocked(
     await rest();
 
     if (off.busy === 1) {
-      const retry = await runWriteSliceOffThread(auditDbPath, []);
+      const retry = await runWriteSliceOffThread(auditDbPath, [], identity);
       walCheckpointMs += retry.checkpointMs;
       rebuildTrace("wal_checkpoint_retry", {
         offset: start,

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lucy.local/schemas/data-modeling/status.v1.schema.json",
+  "title": "Data Modeling SPI Async Lifecycle Status v1",
+  "description": "Standardized asynchronous lifecycle state payload returned by GET /spi/products/<id>/status (SPEC-006 §3).",
+  "type": "object",
+  "required": [
+    "product_id",
+    "status",
+    "freshness_state",
+    "sync_state"
+  ],
+  "properties": {
+    "product_id": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "building",
+        "in_review",
+        "scheduled_paused",
+        "prod_ready",
+        "degraded",
+        "blocked"
+      ]
+    },
+    "handoff_id": { "type": ["string", "null"] },
+    "last_prod_run_at": { "type": ["string", "null"] },
+    "next_scheduled_at": { "type": ["string", "null"] },
+    "freshness_state": {
+      "type": "string",
+      "enum": ["fresh", "stale_warn", "stale_error", "unknown"]
+    },
+    "sync_state": {
+      "type": "string",
+      "enum": ["not_pushed", "staged", "published", "push_failed"]
+    },
+    "lucy_sync_state": {
+      "type": "string",
+      "enum": ["not_pushed", "staged", "published", "push_failed"]
+    }
+  },
+  "additionalProperties": true
+}

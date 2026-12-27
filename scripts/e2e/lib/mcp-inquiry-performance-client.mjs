@@ -35,6 +35,16 @@ import {
 
 export const PERFORMANCE_CLIENT_VERSION = "1.1.0";
 
+/**
+ * REQ-0252 Step B — the P1-78 performance baseline was frozen on legacy tool names.
+ * Pin the controlled `legacy` tool-profile escape header on every request so
+ * `tools/list` keeps advertising `lucy_*` names for visibility checks and the
+ * frozen baseline evidence stays comparable.
+ */
+export const PERFORMANCE_TOOL_PROFILE_HEADERS = Object.freeze({
+  "x-mcp-tool-profile": "legacy"
+});
+
 /** Ordered journey stages (Spec D2 / Plan Task 3 step 2). */
 export const JOURNEY_STAGES = Object.freeze([
   "initialize",
@@ -262,7 +272,8 @@ export function createPerformanceMcpClient({
     baseUrl: baseUrlTrimmed,
     token,
     fetchImpl: trackedFetch,
-    now: clock.now
+    now: clock.now,
+    headers: PERFORMANCE_TOOL_PROFILE_HEADERS
   });
   const calls = [];
 
@@ -357,6 +368,7 @@ export function createPerformanceMcpClient({
           authorization: `Bearer ${token}`,
           accept: MCP_ACCEPT,
           "content-type": "application/json",
+          ...PERFORMANCE_TOOL_PROFILE_HEADERS,
           ...(compat.turnId ? { "x-lucy-turn-id": compat.turnId } : {}),
           ...(compat.sessionId ? { "mcp-session-id": compat.sessionId } : {})
         },

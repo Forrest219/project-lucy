@@ -1,6 +1,6 @@
 {
   "name": "project-lucy-eval",
-  "version": "0.43.0",
+  "version": "0.45.0",
   "private": true,
   "type": "module",
   "description": "Project Lucy eval runner — wraps Claude Code CLI to exercise KTX MCP tools against evals/superstore/eval cases.",
@@ -26,6 +26,8 @@
     "lint:server-sync-io": "node scripts/lint/server-sync-io-gate.mjs",
     "lint:server-sync-io:test": "node --test scripts/lint/server-sync-io-gate.test.mjs",
     "lint:uat-verdict": "node scripts/lint/uat-verdict-gate.mjs",
+    "lint:uat-anti-greenwash": "node scripts/lint/uat-anti-greenwash-gate.mjs",
+    "lint:uat-anti-greenwash:test": "node --test scripts/lint/uat-anti-greenwash-gate.test.mjs",
     "lint:query-bind-contract": "node scripts/lint-query-bind-contract.mjs",
     "lint:uat-verdict:test": "node --test scripts/lint/uat-verdict-gate.test.mjs",
     "hooks:install": "git config core.hooksPath .githooks && chmod +x .githooks/pre-commit .githooks/pre-push scripts/hooks/agent-edit-guard.sh scripts/hooks/agent-post-edit-check.sh",
@@ -44,7 +46,13 @@
     "verify:host-ktx": "node scripts/verify/verify-host-ktx-version.mjs",
     "onboarding:check": "node scripts/onboarding/check-env.mjs",
     "lint:version": "node scripts/release/lucy-version-governance.mjs",
+    "version:open": "node scripts/release/version-open.mjs",
+    "lint:version-target": "node scripts/release/version-target-check.mjs",
+    "lint:ktx-rls-lock": "node scripts/gates/ktx-rls-version-lock.mjs",
+    "lint:ktx-rls-lock:test": "node --test scripts/gates/ktx-rls-version-lock.test.mjs",
     "lint:version:test": "node --test scripts/release/lucy-version-governance.test.mjs scripts/release/lucy-build-revision.test.mjs",
+    "lint:version-target:test": "node --test scripts/release/lucy-version-governance.test.mjs scripts/release/release-consistency.test.mjs",
+    "release:plan:test": "node --test scripts/release/release-consistency.test.mjs",
     "lint:release-ledger": "node scripts/release/release-ledger.mjs",
     "lint:release-ledger:test": "node --test scripts/release/release-ledger.test.mjs",
     "lint:release-consistency": "node scripts/release/release-consistency.mjs",
@@ -221,7 +229,10 @@
     "perf:page-trend:writes": "node scripts/uat/page-trend/writes.mjs",
     "perf:page-trend:seed": "node scripts/uat/page-trend/seed.mjs",
     "uat:ctx-default:convert": "node scripts/uat/context-default-adoption-run.mjs convert",
-    "uat:ctx-default:run": "node scripts/uat/context-default-adoption-run.mjs run"
+    "uat:ctx-default:run": "node scripts/uat/context-default-adoption-run.mjs run",
+    "builtin-ids:migrate": "webui/node_modules/.bin/tsx webui/server/config/migrate-builtin-ids-cli.ts migrate",
+    "builtin-ids:rollback": "webui/node_modules/.bin/tsx webui/server/config/migrate-builtin-ids-cli.ts rollback",
+    "builtin-ids:status": "webui/node_modules/.bin/tsx webui/server/config/migrate-builtin-ids-cli.ts status"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",

@@ -59,7 +59,7 @@
 
   .pl-agent-list-table-name { @apply grid gap-0.5; }
 
-  .pl-agent-list-table-name-link { @apply text-xs font-medium text-fg-default no-underline hover:underline; }
+  .pl-agent-list-table-name-link { @apply inline-flex min-h-6 items-center text-xs font-medium text-fg-default no-underline hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary; }
 
   .pl-agent-list-table-meta { @apply text-xs font-normal text-fg-muted; }
 

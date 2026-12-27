@@ -14,9 +14,9 @@
 export const LARGE_DOWNLOAD_BYTES = 100 * 1024 * 1024;
 
 export type DownloadApiFileHeaders = {
-  /** `X-Lucy-Export-Row-Count` (rows in this page), when present. */
+  /** `X-Audit-Export-Row-Count` (legacy `X-Lucy-Export-Row-Count`), rows in this page. */
   rowCount: number | null;
-  /** `X-Lucy-Export-Next-Cursor`, when this page has more rows. */
+  /** `X-Audit-Export-Next-Cursor` (legacy `X-Lucy-Export-Next-Cursor`), when this page has more rows. */
   nextCursor: string | null;
   /** `X-Export-Max-Id`, the frozen snapshot upper edge. */
   maxId: string | null;
@@ -27,9 +27,18 @@ export type DownloadApiFileResult =
   | { ok: true; native: true; filename: string; size?: undefined; headers?: DownloadApiFileHeaders; href?: string }
   | { ok: false; message: string; status?: number };
 
+function readHeaderWithFallback(headers: Headers, canonical: string, legacy: string): string | null {
+  for (const name of [canonical, legacy]) {
+    const value = headers.get(name);
+    if (value !== null && value.trim() !== "") return value;
+  }
+  return null;
+}
+
 function readExportHeaders(response: Response): DownloadApiFileHeaders | undefined {
-  const rowCountRaw = response.headers.get("x-lucy-export-row-count");
-  const nextCursor = response.headers.get("x-lucy-export-next-cursor");
+  // REQ-0262 SC-02: canonical X-Audit-* first, legacy X-Lucy-* fallback.
+  const rowCountRaw = readHeaderWithFallback(response.headers, "x-audit-export-row-count", "x-lucy-export-row-count");
+  const nextCursor = readHeaderWithFallback(response.headers, "x-audit-export-next-cursor", "x-lucy-export-next-cursor");
   const maxId = response.headers.get("x-export-max-id");
   const rowCount = rowCountRaw !== null && /^\d+$/.test(rowCountRaw.trim()) ? Number(rowCountRaw.trim()) : null;
   if (rowCount === null && !nextCursor && !maxId) return undefined;
@@ -84,7 +93,7 @@ function clickAnchor(href: string, filename: string): void {
   anchor.remove();
 }
 
-export async function downloadApiFile(href: string, fallbackFilename: string): Promise<DownloadApiFileResult> {
+export async function downloadApiFile(href: string, fallbackFilename: string, sourceFile = false): Promise<DownloadApiFileResult> {
   let response: Response;
   try {
     response = await fetch(href, { credentials: "same-origin" });
@@ -95,7 +104,11 @@ export async function downloadApiFile(href: string, fallbackFilename: string): P
     return { ok: false, message: await failureMessage(response), status: response.status };
   }
 
-  const filename = filenameFromContentDisposition(response.headers.get("content-disposition")) ?? fallbackFilename;
+  const supplied = filenameFromContentDisposition(response.headers.get("content-disposition"));
+  if (sourceFile && (response.status !== 200 || supplied !== fallbackFilename || !/^text\/plain(?:;|$)/i.test(response.headers.get("content-type") ?? ""))) {
+    return { ok: false, message: "文件名或类型与示例源码不符，请重试" };
+  }
+  const filename = supplied ?? fallbackFilename;
   const headers = readExportHeaders(response);
   // D11: the browser's second request (large-file hand-off) carries the same
   // frozen `maxId` bound; the first response headers are read before cancel.
@@ -103,11 +116,21 @@ export async function downloadApiFile(href: string, fallbackFilename: string): P
   const declared = Number(response.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > LARGE_DOWNLOAD_BYTES) {
     void response.body?.cancel();
+    if (sourceFile) return { ok: false, message: "示例文件过大，请重试" };
     clickAnchor(finalHref, filename);
     return { ok: true, native: true, filename, ...(headers ? { headers, href: finalHref } : {}) };
   }
 
-  const blob = await response.blob();
+  let blob: Blob;
+  try {
+    blob = await response.blob();
+    if (sourceFile && ((declared > 0 && !response.headers.has("content-encoding") && blob.size !== declared) ||
+        /^\s*</.test(await blob.slice(0, 1024).text()))) {
+      return { ok: false, message: "示例源码不完整或格式异常，请重试" };
+    }
+  } catch {
+    return { ok: false, message: "文件传输中断，请重试" };
+  }
   if (blob.size === 0) return { ok: false, message: "服务端返回了空文件" };
   const url = URL.createObjectURL(blob);
   try {

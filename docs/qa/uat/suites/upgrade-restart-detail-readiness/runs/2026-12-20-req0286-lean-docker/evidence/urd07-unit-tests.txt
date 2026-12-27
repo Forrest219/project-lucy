@@ -1,0 +1,23 @@
+
+ RUN  v4.1.9 /Users/forrest/GitHub/project-lucy/webui
+
+{"level":30,"time":1797747417015,"pid":96111,"hostname":"forrestMac-mini-7.local","reqId":"req-1","req":{"method":"GET","url":"/api/semantic-assets/publish-authority","host":"127.0.0.1:57565","remoteAddress":"::ffff:127.0.0.1","remotePort":57566},"msg":"incoming request"}
+{"level":30,"time":1797747417022,"pid":96111,"hostname":"forrestMac-mini-7.local","reqId":"req-1","res":{"statusCode":200},"responseTime":6.338249999999789,"msg":"request completed"}
+{"level":30,"time":1797747417024,"pid":96111,"hostname":"forrestMac-mini-7.local","reqId":"req-2","req":{"method":"GET","url":"/api/semantic-assets/publish-authority","host":"127.0.0.1:57567","remoteAddress":"::ffff:127.0.0.1","remotePort":57568},"msg":"incoming request"}
+{"level":30,"time":1797747417025,"pid":96111,"hostname":"forrestMac-mini-7.local","reqId":"req-2","res":{"statusCode":200},"responseTime":0.8357920000003105,"msg":"request completed"}
+{"level":30,"time":1797747417150,"pid":96111,"hostname":"forrestMac-mini-7.local","reqId":"req-1","req":{"method":"POST","url":"/api/semantic-assets/reindex","host":"127.0.0.1:57570","remoteAddress":"::ffff:127.0.0.1","remotePort":57571},"msg":"incoming request"}
+{"level":30,"time":1797747417162,"pid":96111,"hostname":"forrestMac-mini-7.local","reqId":"req-1","res":{"statusCode":200},"responseTime":11.762749999999869,"msg":"request completed"}
+{"level":30,"time":1797747417163,"pid":96111,"hostname":"forrestMac-mini-7.local","reqId":"req-2","req":{"method":"GET","url":"/api/semantic-assets/publish-authority","host":"127.0.0.1:57572","remoteAddress":"::ffff:127.0.0.1","remotePort":57573},"msg":"incoming request"}
+{"level":30,"time":1797747417164,"pid":96111,"hostname":"forrestMac-mini-7.local","reqId":"req-2","res":{"statusCode":200},"responseTime":1.2069580000002134,"msg":"request completed"}
+{"level":30,"time":1797747417280,"pid":96111,"hostname":"forrestMac-mini-7.local","reqId":"req-1","req":{"method":"POST","url":"/api/semantic-assets/reindex","host":"127.0.0.1:57574","remoteAddress":"::ffff:127.0.0.1","remotePort":57575},"msg":"incoming request"}
+{"level":30,"time":1797747417288,"pid":96111,"hostname":"forrestMac-mini-7.local","reqId":"req-1","res":{"statusCode":200},"responseTime":7.749458999999661,"msg":"request completed"}
+{"level":30,"time":1797747417289,"pid":96111,"hostname":"forrestMac-mini-7.local","reqId":"req-2","req":{"method":"GET","url":"/api/semantic-assets/publish-authority","host":"127.0.0.1:57576","remoteAddress":"::ffff:127.0.0.1","remotePort":57577},"msg":"incoming request"}
+{"level":30,"time":1797747417290,"pid":96111,"hostname":"forrestMac-mini-7.local","reqId":"req-2","res":{"statusCode":200},"responseTime":1.3232920000000377,"msg":"request completed"}
+{"level":30,"time":1797747417341,"pid":96111,"hostname":"forrestMac-mini-7.local","reqId":"req-3","req":{"method":"GET","url":"/api/semantic-assets/publish-authority","host":"127.0.0.1:57578","remoteAddress":"::ffff:127.0.0.1","remotePort":57579},"msg":"incoming request"}
+{"level":30,"time":1797747417342,"pid":96111,"hostname":"forrestMac-mini-7.local","reqId":"req-3","res":{"statusCode":200},"responseTime":1.3126250000000255,"msg":"request completed"}
+
+ Test Files  10 passed (10)
+      Tests  99 passed (99)
+   Start at  14:16:53
+   Duration  5.55s (transform 8.38s, setup 1.42s, import 5.13s, tests 12.94s, environment 1ms)
+

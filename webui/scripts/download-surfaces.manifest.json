@@ -120,15 +120,28 @@
         }
       ]
     },
-    "src/pages/HelpCenter.tsx": {
+    "src/app/HelpLayout.tsx": {
+      "triggers": 1,
+      "surfaces": [
+        { "id": "help-fallback-book", "label": "手册模块异常时下载整本原文", "route": "/help", "coverage": "click", "case": "UAT-BTN-14" }
+      ]
+    },
+    "src/pages/help/HelpToolsMatrix.tsx": {
+      "triggers": 2,
+      "surfaces": [
+        { "id": "help-python", "label": "下载 Python 源码", "route": "/help/tools", "coverage": "click", "case": "UAT-BTN-12" },
+        { "id": "help-java", "label": "下载 Java 源码", "route": "/help/tools", "coverage": "click", "case": "UAT-BTN-13" }
+      ]
+    },
+    "src/pages/help/HelpArticleView.tsx": {
       "triggers": 1,
       "surfaces": [
         {
           "id": "help-llms-txt",
           "label": "系统手册：下载 llms.txt 索引",
-          "route": "/help",
-          "coverage": "not-run",
-          "reason": "由 HelpCenter V2 与 ApiDownloadLink 单测覆盖，待独立浏览器 UAT 探针补录"
+          "route": "/help/ai-resources",
+          "coverage": "click",
+          "case": "UAT-BTN-11"
         }
       ]
     },
@@ -153,6 +166,18 @@
           "route": "/admin/agents/:userId/tokens/new（及 /admin/tokens/new）",
           "coverage": "not-run",
           "reason": "REQ-0283 已由 new-token／token-config-download 组件单测覆盖下载触发、命名、失败反馈与 Endpoint 隐藏分支，另于 2026-12-18 Docker lean 前台冒烟完成下载手势；UAT-SUITE-BUTTON-FEEDBACK 独立探针待补录（SC-05 可选）"
+        }
+      ]
+    },
+    "src/components/admin/RuntimeDiagnosticsPanel.tsx": {
+      "triggers": 1,
+      "surfaces": [
+        {
+          "id": "runtime-diagnostics-incident-bundle",
+          "label": "审计：导出故障诊断包（RuntimeDiagnosticsPanel）",
+          "route": "/admin/audit",
+          "coverage": "not-run",
+          "reason": "REQ-0297 E8 诊断包导出使用 fetch+blob（非 ApiDownloadLink），后端 incident-bundle 路由由 S3 实施阶段才可用；待 Docker lean UAT 阶段覆盖"
         }
       ]
     }

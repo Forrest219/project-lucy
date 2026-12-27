@@ -322,12 +322,23 @@ export type LiveSchemasResponse = {
   wireProtocol?: "mysql" | "postgres" | "sqlserver" | "oracle" | "clickhouse" | "duckdb" | "unknown";
 };
 
-/** Spec 190 §7.1 — one entry of the Schema-level live table list. */
+/** REQ-0293 D1 — Closed object type union; UNKNOWN never folds into BASE TABLE. */
+export type LiveObjectType = "BASE TABLE" | "VIEW" | "MATERIALIZED VIEW" | "UNKNOWN";
+
+export type ObjectTypeEvidence = {
+  source: "catalog" | "ddl" | "runtime_probe" | "unknown";
+  confidence: "high" | "low";
+  observedAt: string;
+  detail?: string;
+};
+
+/** Spec 190 §7.1 / REQ-0293 — one entry of the Schema-level live table list. */
 export type LiveTableEntry = {
   table: string;
-  tableType: "BASE TABLE" | "VIEW";
+  tableType: LiveObjectType;
   columnCount: number;
   tableComment?: string;
+  objectTypeEvidence?: ObjectTypeEvidence;
 };
 
 /** Spec 190 §7.1 — GET /api/connections/:connId/live-tables payload. */
@@ -366,7 +377,7 @@ export type DiscoveryStatusResponse = {
   diffCount: { added: number; missing: number; columnCountChanged: number };
 };
 
-/** Spec 190 §7.3 — GET /api/connections/:connId/table-diff payload. */
+/** Spec 190 §7.3 / REQ-0293 — GET /api/connections/:connId/table-diff payload. */
 export type TableDiffResponse = {
   connectionId: string;
   generation: number;
@@ -378,11 +389,14 @@ export type TableDiffResponse = {
       missingInManifest: string[];
       missingInEnabled: string[];
       notInLibrary: string[];
+      unknownObjects?: Array<{ table: string; reason: string }>;
+      objectStates?: Record<string, { state: "exists" | "missing" | "unknown"; reason?: string }>;
     };
     listDiff: {
       added: string[];
       missing: string[];
       columnCountChanged: Array<{ table: string; before: number; after: number }>;
+      unknown?: string[];
     };
     snapshotAt: string | null;
   }>;
@@ -531,6 +545,8 @@ export type ChangedFilesResponse = {
   baselineGeneration?: number;
   /** The server-computed impact of this batch — never re-derived in the browser. */
   impact?: PublishImpact;
+  /** REQ-030-025 O3 — real Eval domain ids mapped on the server (never raw table names). */
+  evalDomains?: string[];
 };
 
 /**
@@ -1072,6 +1088,7 @@ export type WikiVersionListResponse = {
 };
 
 export type WikiVersionRestorePreview = {
+  currentFileVersion: string;
   key: string;
   versionId: string;
   targetTitle: string;
@@ -1126,6 +1143,7 @@ export type HelpPage = {
   groupId: string;
   groupTitle: string;
   description: string;
+  descriptionDuplicatesLead?: boolean;
   markdown: string;
   headings: HelpPageHeading[];
   prev: HelpPageLink | null;
@@ -1305,6 +1323,11 @@ export type RoleAllowConfig = {
 
 /** L25-16 / REQ-0161 — `allow.ops[]` 单条 grant 的线上形状。 */
 export type RoleOpsGrant = {
+  actions?: string[];
+  wiki_keys?: string[];
+  wiki_path_prefixes?: string[];
+  allowed_target_roles?: string[];
+  wiki_initial_readers?: { roles: string[]; version?: string; approved_by?: string; expires_at?: string };
   tools: string[];
   asset_kinds: string[];
   connections?: string[];
@@ -1469,6 +1492,9 @@ export type RuntimeAcks = Omit<AccessWriteAck, "policyRuntimeAck"> & {
 };
 
 export type McpRuntimeStatus = {
+  summaryOnly?: boolean;
+  correlationId?: string;
+  scopedActions?: { canary:string[]; reload:string[] };
   endpoint: {
     publicUrl?: string;
     upstreamHost: string;
@@ -1941,11 +1967,13 @@ export type AuditQuery = {
   offset?: number;
 };
 
+export type ConfigAuditWriteStatus = "committed" | "failed" | "pending" | "rolled_back" | "all";
+
 export type ConfigAuditEntry = {
   id: number;
   ts: string;
   actor: string;
-  actorType: "ui_admin" | "batch_job" | "system";
+  actorType: "ui_admin" | "batch_job" | "system" | "mcp_control_plane";
   source?: string;
   sessionId?: string;
   filePath: string;
@@ -1958,6 +1986,8 @@ export type ConfigAuditEntry = {
   diff?: string;
   requestId?: string;
   writeStatus: "pending" | "committed" | "failed" | "rolled_back";
+  /** 脱敏后的写入失败原因（仅 failed/rolled_back 态时存在）。 */
+  errorReason?: string;
 };
 
 export type ConfigAuditResponse = {
@@ -1965,6 +1995,45 @@ export type ConfigAuditResponse = {
   actorMode: "single_local_admin";
   actorNotice: string;
   entries: ConfigAuditEntry[];
+  /** 服务端实际使用的 writeStatus 过滤值（回显）。 */
+  writeStatus?: ConfigAuditWriteStatus;
+};
+
+/** 运行时黑匣子摘要（diagnostics/runtime-summary）。 */
+export type RuntimeDiagnosticsSummary = {
+  processRunId: string;
+  startedAt: string;
+  uptimeS: number;
+  window: { since: string; until: string; hours: number };
+  lastUncleanExit: null | {
+    detectedAt: string;
+    prevRunId: string;
+    lastHeartbeatAt: string;
+    lastRssMb: number;
+    cgroupMemoryLimitMb: number | null;
+    memoryUtilizationRatio: number | null;
+    lastEventLoopMaxMs: number;
+    inFlightCount: number;
+    topInFlightRoute: string | null;
+    topInFlightElapsedMs: number | null;
+  };
+  lastProcessExit: null | {
+    ts: string;
+    signal: string | null;
+    uptimeS: number;
+    rssMb: number;
+  };
+  eventLoopStalls: {
+    count: number;
+    maxStallMs: number;
+    latestAt: string | null;
+  };
+  accessLog: {
+    entries5xx: number;
+    clientAborted: number;
+    writeErrors?: number;
+    dropped?: number;
+  };
 };
 
 export type AuditSourcesResponse = {
@@ -1989,11 +2058,29 @@ export type AuditProjectionStatus = {
 
 export type AuditResponse = {
   total: number;
+  /** REQ-0314：总数是否精确（有界流式扫描时为 false）。 */
+  totalExact?: boolean;
+  /** REQ-0314：本次查询是否触达单次扫描预算（有界降级结果）。 */
+  partialScan?: boolean;
+  /** REQ-0314：是否还有下一页（有界扫描下优先于 total 判断）。 */
+  hasMore?: boolean;
+  /** REQ-0314：有界扫描已读行数。 */
+  scannedRows?: number;
   /** 独立鉴权失败记录总数（当时间线合表包含 auth_failure 时由后端返回）。 */
   authFailureCount?: number;
   entries: AuditLogEntry[];
   /** 审计投影状态（同步延迟 / 是否追平账本上界）。 */
   projection?: AuditProjectionStatus;
+  /**
+   * 服务端实际生效的时间窗（总是存在）。
+   * defaulted=true 表示调用方未传 since/until，服务端自动套用默认 24h。
+   */
+  effectiveWindow?: { since: string; until: string; defaulted: boolean };
+  /**
+   * 当 includeSummary=1 的重聚合超时降级时为 true。
+   * 此时 summary 为 null，前端须顶部展示降级通知。
+   */
+  summaryDegraded?: boolean;
   summary?: {
     protocolCalls: number;
     businessCalls: number;
@@ -2057,6 +2144,11 @@ export type AuditTurnReferenceLatency = {
 
 export type AuditTurnsResponse = {
   total: number;
+  /** REQ-0314: exactness / bounded-scan metadata (optional). */
+  totalExact?: boolean;
+  partialScan?: boolean;
+  hasMore?: boolean;
+  scannedRows?: number;
   entries: AuditTurnEntry[];
   referenceLatency: AuditTurnReferenceLatency;
   /** 审计投影状态（同步延迟 / 是否追平账本上界）。 */
@@ -2118,7 +2210,15 @@ export type AuditTurnDetailResponse = {
   referenceLatency: { windowHours: 24 | 168; p95Ms: number };
 };
 
-export type McpToolInfo = { name: string; description?: string; globalDenied: boolean };
+export type McpToolInfo = {
+  name: string;
+  description?: string;
+  globalDenied: boolean;
+  canonicalName?: string;
+  capabilityId?: string;
+  domain?: "data" | "context" | "governance" | "observe";
+  legacyAliases?: string[];
+};
 
 // ─── Eval types ──────────────────────────────────────────────────────────────
 
@@ -2162,8 +2262,11 @@ export type EvalCase = {
   model_id?: string;
   expected_source?: string;
   expected_measures?: string[];
+  /** REQ-030-025 O2 — the only prompt candidate input. */
+  candidate_sources?: string[];
   linked_quiz_questions?: string[];
   sql_assertions?: SqlAssertion[];
+  tool_assertions?: ToolAssertion[];
   result_assertions?: ResultAssertion[];
   context_assertions?: unknown;
   snapshot_date?: string;
@@ -2267,10 +2370,17 @@ export type EvalRunCompare = {
 
 export const EVAL_SUITE_SCHEMA_VERSION = 1 as const;
 export const EVAL_SUITE_SCHEMA_VERSIONS = [1, 2] as const;
-export const EVAL_SUITE_KIND = "lucy_eval_suite" as const;
+/** REQ-0262 Wave P0-B — canonical (neutral) Eval protocol keys and values. */
+export const EVAL_SUITE_SCHEMA_KEY = "eval_schema_version" as const;
+export const EVAL_SUITE_SCHEMA_LEGACY_KEY = "lucy_eval_schema_version" as const;
+export const EVAL_SUITE_KIND = "eval_suite" as const;
+export const EVAL_SUITE_KIND_LEGACY = "lucy_eval_suite" as const;
 export const EVAL_RESULT_VERSION = 1 as const;
 export const EVAL_RESULT_VERSIONS = [1, 2] as const;
-export const OFFLINE_BATCH_RUNNER_KIND = "lucy_offline_batch" as const;
+export const EVAL_RESULT_VERSION_KEY = "eval_result_version" as const;
+export const EVAL_RESULT_VERSION_LEGACY_KEY = "lucy_eval_result_version" as const;
+export const OFFLINE_BATCH_RUNNER_KIND = "offline_batch" as const;
+export const OFFLINE_BATCH_RUNNER_KIND_LEGACY = "lucy_offline_batch" as const;
 
 export type EvalSuiteSnapshot = {
   mode: "live_readonly" | "snapshot";
@@ -2283,11 +2393,25 @@ export type EvalRunnerHints = {
   supported_runners: string[];
 };
 
+export type ToolAssertionType =
+  | "required_tool"
+  | "forbidden_tool"
+  | "required_tool_input_regex"
+  | "forbidden_tool_input_regex"
+  | "max_total_tool_calls"
+  | "max_tool_calls"
+  | "max_repeated_tool_input"
+  | "max_tool_calls_by_input";
+
 export type ToolAssertion = {
-  type: "required_tool" | "forbidden_tool" | "required_tool_input_regex" | "forbidden_tool_input_regex";
+  type: ToolAssertionType;
   /** Tool name or regex against tool input. Use `|` to separate multiple tools. */
-  value: string;
+  value?: string | number;
   reason: string;
+  tool?: string;
+  input_path?: string;
+  max?: number;
+  max_per_value?: number;
 };
 
 export type ContextAssertion = {
@@ -2313,6 +2437,8 @@ export type EvalSuiteCase = {
   turns?: EvalSuiteCaseTurn[];
   expected_source: "semantic_layer" | "raw_sql_fallback" | "manual_debug_only";
   expected_measures?: string[];
+  /** REQ-030-025 O2 — candidate sources are the only prompt candidate input. */
+  candidate_sources?: string[];
   model_id?: string;
   skill_version?: string;
   semantic_version?: string;
@@ -2354,8 +2480,8 @@ export type EvalExecutable = {
 };
 
 export type EvalSuite = {
-  lucy_eval_schema_version: 1 | 2;
-  kind: "lucy_eval_suite";
+  eval_schema_version: 1 | 2;
+  kind: "eval_suite";
   /** Globally stable ID, matches `[a-z0-9][a-z0-9_-]*`. */
   suite_id: string;
   domain: string;
@@ -2398,7 +2524,7 @@ export type EvalResultRunner = {
 export type EvalAnswerOutcome = "answered_ok" | "answered_wrong" | "not_answered";
 
 export type EvalResultImport = {
-  lucy_eval_result_version: 1 | 2;
+  eval_result_version: 1 | 2;
   complete?: boolean;
   role_id?: string;
   as_of?: string;
@@ -2807,7 +2933,7 @@ export type SemanticAssetReindexRecord = {
   stderr?: string;
 };
 
-export type SemanticAssetReleaseTrigger = "webui_publish" | "webui_manual_reindex" | "webui_restore";
+export type SemanticAssetReleaseTrigger = "webui_publish" | "webui_manual_reindex" | "webui_restore" | "mcp_publish";
 
 export type SemanticAssetReleaseRecord = {
   id: string;
@@ -2892,6 +3018,13 @@ export type SemanticAssetReleaseRecord = {
     reindexMode: "incremental" | "force";
     scopeDigest: string;
   };
+  /** REQ-0286 D1 — zero-change manual reconfirmation metadata. */
+  reconfirmationMode?: "generation_reconfirmed_no_content_change" | "content_updated";
+  summaryMessage?: string;
+  previousGeneration?: number;
+  newGeneration?: number;
+  updatedCount?: number;
+  deletedCount?: number;
 };
 
 export type SemanticAssetReleasesResponse = {
@@ -3097,6 +3230,15 @@ export type SemanticAssetManualReindexResponse = {
   pendingDigest?: string;
   baselineState?: PublishBaselineState;
   baselineGeneration?: number;
+  /** REQ-030-025 O3 — real Eval domain ids mapped from the sync impact. */
+  evalDomains?: string[];
+  /** Advisory post-publish smoke enqueue summary (never a publish gate). */
+  publishSmoke?: {
+    domains: string[];
+    enqueued: Array<{ domain: string; runId: number; caseIds: string[] }>;
+    skipped: Array<{ domain: string; reason: string; totalCases: number }>;
+    failed: Array<{ domain: string; error: string }>;
+  };
 };
 
 export type SemanticAssetExportRequest = {

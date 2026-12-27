@@ -92,9 +92,9 @@ import {
   lookupFinalRows,
   parseAgentConstraintsShape
 } from "../proxy/agent-constraints.js";
-import { createRowPolicyCatalogPhase } from "../proxy/row-policy-catalog.js";
+import { createRowPolicyCatalogPhase, resolveServerCatalogCapability } from "../proxy/row-policy-catalog.js";
 import type { AccessConfig } from "../proxy/identity.js";
-import type { RowGrant, ResolvedRowPolicyPredicate } from "../proxy/row-policy.js";
+import { compileScopedRowGrant, type RowGrant, type ResolvedRowPolicyPredicate } from "../proxy/row-policy.js";
 import {
   evaluateAccessGovernanceGate,
   evaluateGovernanceOverride,
@@ -114,9 +114,8 @@ import {
 } from "./req0161-first-grant.js";
 import {
   ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE,
-  agentOnlyCarriesAllEnabledWidePackage,
-  businessConnectionIds,
-  rolesTouchAllEnabledWidePackage
+  rolesTouchAllEnabledWidePackage,
+  widePackageOptionsFromConnections
 } from "./all-enabled-wide-package.js";
 import { isTokenExpired } from "../proxy/identity.js";
 import { protocolConditionSql, defaultUsageConditionSql, evalProbeConditionSql } from "../proxy/usage-classification.js";
@@ -331,7 +330,8 @@ async function readAccessYaml(projectRoot: string): Promise<{ config: YamlAccess
   const s = await stat(filePath);
   const hash = createHash("sha256").update(raw).digest("hex").slice(0, 16);
   const version = `${s.mtimeMs.toFixed(0)}-${hash}`;
-  const config = parse(raw) as YamlAccessConfig;
+  const { parseAccessYamlDocument } = await import("../yaml-parse-async.js");
+  const config = await parseAccessYamlDocument(raw) as YamlAccessConfig;
   if (!config.users) config.users = [];
   return { config, raw, version };
 }
@@ -358,6 +358,7 @@ async function writeAccessYaml(
     sessionId?: string | null;
     expectedVersion?: string;
     idempotencyKey?: string;
+    beforeFileWrite?: () => Promise<void>;
   },
   committedAgent?: YamlUser
 ): Promise<AgentAccessWriteResult> {
@@ -473,6 +474,7 @@ async function writeAccessYamlInBarrier(
     sessionId?: string | null;
     expectedVersion?: string;
     idempotencyKey?: string;
+    beforeFileWrite?: () => Promise<void>;
   },
   committedAgent?: YamlUser,
   onFailureBeforeRollback?: () => void
@@ -485,7 +487,8 @@ async function writeAccessYamlInBarrier(
       tokens: u.tokens.map(({ ...t }) => t)
     }))
   };
-  const content = stringifySafe(toWrite, { lineWidth: 0 });
+  const { stringifyAccessYamlDocument } = await import("../yaml-parse-async.js");
+  const content = await stringifyAccessYamlDocument(toWrite);
   // Bound inside the publish window, before it is released. Do not re-read
   // the file after the window to pair a newer version with this agent.
   let capturedAfter: AgentAccessWriteResult["after"];
@@ -494,6 +497,7 @@ async function writeAccessYamlInBarrier(
   const result = await writeAccessConfigFileWithAuditClosure(projectRoot, ACCESS_YAML_REL, content, audit, {
     source: audit?.source ?? "admin_agents_api",
     kind: "agent_save",
+    beforeFileWrite: audit?.beforeFileWrite,
     expectedVersion: audit?.expectedVersion,
     onFailureBeforeRollback,
     onCommitted: async (previousRaw) => {
@@ -525,6 +529,59 @@ async function writeAccessYamlInBarrier(
     ...result,
     after: result.status === "committed" ? capturedAfter : undefined
   };
+}
+
+/** Caller must hold both access and delegation windows. Append one AND group
+ * instead of replacing predicates, including predicates outside this delegation. */
+export async function prepareDelegatedAgent(config: YamlAccessConfig, existing: YamlUser, patch: {
+  enabled?: boolean; role_ids?: string[];
+  constraint?: { connection_id: string; source: string; column: string; values: string[] };
+}) {
+  const roles = resolveRoleIds(existing);
+  if (!roles.ok || roleSetHasControlPlaneWriteBinding(config, roles.roleIds)) return null;
+  const updated = { ...existing };
+  if (patch.enabled !== undefined) updated.enabled = patch.enabled;
+  if (patch.role_ids) {
+    const valid = await validateRoleSetForWrite(config, patch.role_ids);
+    if (!valid.ok || roleSetHasControlPlaneWriteBinding(config, valid.ids)) return null;
+    applyRoleSet(updated, valid.ids);
+  }
+  if (patch.constraint) {
+    const c = patch.constraint;
+    const prior = updated.constraints === undefined ? { sources: [] } : updated.constraints;
+    if (!parseAgentConstraintsShape(prior).ok && updated.constraints !== undefined) return null;
+    const predicate = c.values.length === 1 ? { field: c.column, op: "eq", value: c.values[0] } :
+      { field: c.column, op: "in", values: c.values };
+    updated.constraints = { sources: [...(prior as {sources: unknown[]}).sources,
+      { connection: c.connection_id, names: [c.source], predicates: [predicate] }] };
+  }
+  const candidate = { ...config, users: config.users.map(user => user.id === existing.id ? updated : user) };
+  const next = resolveRoleIds(updated);
+  if (!next.ok || (patch.enabled !== false && !(await validateReenableRowPolicies(candidate, updated)).ok)) return null;
+  const gate = evaluateAccessGovernanceGate(await buildAgentGateInput({
+    targetKind: "agent", targetId: existing.id, oldUser: existing, newUser: updated,
+    oldRoleOverrides: config.roles, newRoleOverrides: candidate.roles,
+    callsLast7d: (await getStats(existing)).businessCallsLast7d ?? 0
+  }));
+  if (gate.decision !== "allow" && gate.decision !== "warn") return null;
+  const firstGrant = await enforceFirstGrantRevocationInvariant({
+    previousConfig: config, candidateConfig: candidate,
+    agents: [{ agentId: existing.id, previousRoleIds: roles.roleIds, candidateRoleIds: next.roleIds, tokens: existing.tokens }]
+  });
+  if (!firstGrant.ok) return null;
+  const persist = async (projectRoot: string, audit: {
+    actor: string; requestId: string; expectedVersion: string; beforeFileWrite: () => Promise<void>;
+    delegationId: string; issuerUid: string; subjectUid?: string;
+  }) => writeAccessYaml(projectRoot, candidate, {
+    ...audit, enabled: true, changeType: "agent_patch", targetId: existing.id,
+    oldSummary: { enabled: existing.enabled !== false, role_ids: roles.roleIds, constrained: !!existing.constraints },
+    newSummary: { enabled: updated.enabled !== false, role_ids: next.roleIds, constrained: !!updated.constraints, delegation_id: audit.delegationId, issuer_account_uid: audit.issuerUid,
+      subject_account_uid: audit.subjectUid ?? null },
+    actorType: "mcp_control_plane", source: "mcp:gov_agent_apply"
+  });
+  return { persist, updated, after: { enabled: updated.enabled !== false, role_ids: next.roleIds,
+    ...(patch.constraint ? { appended_constraint: patch.constraint } : {}),
+    warnings: gate.findings.map(finding => finding.code).sort() } };
 }
 
 async function finishConfirmedAgentWrite(
@@ -1500,6 +1557,126 @@ async function previewWrittenAgent(user: YamlUser, roleOverrides: YamlAccessConf
   );
 }
 
+export interface AgentReenableFailedTable {
+  tableKey: string;
+  reason: string;
+}
+
+/**
+ * REQ-0294 (LUCY-039, SC-04/SC-05) — validate all row policies for a disabled Agent
+ * being re-enabled (`enabled: false -> true`).
+ *
+ * Fast path: when `previewWrittenAgent` succeeds, returns `{ ok: true, compiled }`.
+ * Failure path: aggregates ALL failing scoped tables across all Roles in the Agent's
+ * Role Set (without first-error short-circuit), deduped and sorted ascending by
+ * `tableKey`. Non-table failures (or constraint-only failures) fall back to
+ * `[{ tableKey: "*", reason }]`.
+ */
+async function validateReenableRowPolicies(
+  config: YamlAccessConfig,
+  updatedUser: YamlUser,
+  shared?: SharedCompileContext
+): Promise<
+  | { ok: true; compiled: Extract<RoleResolutionResult, { ok: true }> }
+  | { ok: false; failedTables: AgentReenableFailedTable[] }
+> {
+  const compiled = await previewWrittenAgent(updatedUser, config.roles, shared);
+  if (compiled.ok) return { ok: true, compiled };
+
+  const failedByTableKey = new Map<string, string>();
+  const resolved = resolveRoleIds(updatedUser);
+  if (resolved.ok && resolved.roleIds.length > 0) {
+    const sourceMap = shared?.sourceMap ?? (await buildSourceMapFromDisk(Date.now())) ?? emptySourceMapState(Date.now(), "source_map_unavailable");
+    const catalogPhase = createRowPolicyCatalogPhase();
+    const templates = (config as YamlAccessConfig & { row_policy_templates?: Record<string, unknown> }).row_policy_templates ?? {};
+    const capabilityCache = new Map<string, Awaited<ReturnType<typeof resolveServerCatalogCapability>>>();
+    const capabilityFor = async (connectionId: string) => {
+      const norm = connectionId.trim().toLowerCase();
+      let cap = capabilityCache.get(norm);
+      if (!cap) {
+        cap = await resolveServerCatalogCapability(connectionId);
+        capabilityCache.set(norm, cap);
+      }
+      return cap;
+    };
+
+    for (const roleId of resolved.roleIds) {
+      const role = config.roles?.[roleId];
+      const selectors = role?.allow?.tableSelectors ?? [];
+      for (const selector of selectors) {
+        const sel = selector as {
+          connection?: string;
+          schema?: string;
+          names?: string[];
+          prefix?: string;
+          row_access?: string;
+          row_policy?: unknown;
+        };
+        if (sel.row_access !== "scoped" && sel.row_policy === undefined) continue;
+        let policyRaw: unknown = sel.row_policy;
+        if (policyRaw && typeof policyRaw === "object" && !Array.isArray(policyRaw) && typeof (policyRaw as { template?: unknown }).template === "string") {
+          const tplName = ((policyRaw as { template: string }).template).trim();
+          policyRaw = templates[tplName];
+        }
+        const targetTables: Array<{ connectionId: string; schema: string; sourceName: string }> = [];
+        const selConn = typeof sel.connection === "string" ? sel.connection.trim().toLowerCase() : "";
+        const selSchema = typeof sel.schema === "string" ? sel.schema.trim().toLowerCase() : "";
+        if (Array.isArray(sel.names)) {
+          for (const rawName of sel.names) {
+            const normName = String(rawName).trim().toLowerCase();
+            let matched: { connectionId: string; schema: string; sourceName: string } | undefined;
+            for (const entry of sourceMap.forward.values()) {
+              if (selConn && entry.connectionId !== selConn) continue;
+              if (selSchema && entry.schema !== selSchema) continue;
+              if (entry.sourceName === normName || entry.physicalTable === normName) {
+                matched = { connectionId: entry.connectionId, schema: entry.schema, sourceName: entry.sourceName };
+                break;
+              }
+            }
+            targetTables.push(
+              matched ?? {
+                connectionId: selConn || (sel.connection ?? ""),
+                schema: selSchema || (sel.schema ?? ""),
+                sourceName: normName
+              }
+            );
+          }
+        }
+        if (typeof sel.prefix === "string" && sel.prefix.trim()) {
+          const prefix = sel.prefix.trim().toLowerCase();
+          for (const entry of sourceMap.forward.values()) {
+            if (selConn && entry.connectionId !== selConn) continue;
+            if (selSchema && entry.schema !== selSchema) continue;
+            if (entry.sourceName.startsWith(prefix)) {
+              targetTables.push({ connectionId: entry.connectionId, schema: entry.schema, sourceName: entry.sourceName });
+            }
+          }
+        }
+        for (const tbl of targetTables) {
+          const adapterCapabilities = await capabilityFor(tbl.connectionId);
+          const res = await compileScopedRowGrant(policyRaw, [tbl], { adapterCapabilities, catalogPhase });
+          if (!res.ok) {
+            const tableKey = tbl.schema
+              ? `${tbl.connectionId}.${tbl.schema}.${tbl.sourceName}`
+              : `${tbl.connectionId}.${tbl.sourceName}`;
+            if (!failedByTableKey.has(tableKey)) {
+              failedByTableKey.set(tableKey, res.reason);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const failedTables: AgentReenableFailedTable[] = [...failedByTableKey.entries()]
+    .map(([tableKey, reason]) => ({ tableKey, reason }))
+    .sort((a, b) => a.tableKey.localeCompare(b.tableKey));
+  if (failedTables.length === 0) {
+    failedTables.push({ tableKey: "*", reason: compiled.reason });
+  }
+  return { ok: false, failedTables };
+}
+
 function roleForInput(config: YamlAccessConfig, role: string | undefined): { id: string; role: YamlRole; source: "yaml" | "template" } | undefined {
   if (!role) return undefined;
   const yamlRole = config.roles?.[role];
@@ -2432,10 +2609,8 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     }
     // REQ-0170 SC-06 — 绑定全启用表／等价宽包 ⇒ owner（Ops 预览可见、提交拒绝）。
     if (!dryRun) {
-      const configured = businessConnectionIds(
-        (await readConnections(projectRoot)).map((connection) => connection.id)
-      );
-      if (rolesTouchAllEnabledWidePackage(config.roles, validatedRoles.ids, { businessConnectionIds: configured })) {
+      const wideOptions = widePackageOptionsFromConnections(await readConnections(projectRoot));
+      if (rolesTouchAllEnabledWidePackage(config.roles, validatedRoles.ids, wideOptions)) {
         if (!(await requireOwnerForOps(request, reply, ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE))) return;
       }
     }
@@ -2691,7 +2866,8 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       return reply.status(409).send({ ok: false, error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" } });
     }
 
-    const config = parse(raw) as YamlAccessConfig;
+    const { parseAccessYamlDocument } = await import("../yaml-parse-async.js");
+    const config = await parseAccessYamlDocument(raw) as YamlAccessConfig;
     if (!config.users) config.users = [];
     const existingRoles = config.roles;
     const userIndex = config.users.findIndex((u) => u.id === request.params.userId);
@@ -2770,11 +2946,9 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
         if (!(await requireOwnerForOps(request, reply, "仅所有者可变更影响控制面可达范围的角色"))) return;
       }
       if (!dryRun) {
-        const configured = businessConnectionIds(
-          (await readConnections(projectRoot)).map((connection) => connection.id)
-        );
-        if (rolesTouchAllEnabledWidePackage(existingRoles, existingRoleIds, { businessConnectionIds: configured })
-          || rolesTouchAllEnabledWidePackage(config.roles, nextRoleIds, { businessConnectionIds: configured })) {
+        const wideOptions = widePackageOptionsFromConnections(await readConnections(projectRoot));
+        if (rolesTouchAllEnabledWidePackage(existingRoles, existingRoleIds, wideOptions)
+          || rolesTouchAllEnabledWidePackage(config.roles, nextRoleIds, wideOptions)) {
           if (!(await requireOwnerForOps(request, reply, ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE))) return;
         }
       }
@@ -2789,11 +2963,9 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
         || roleSetHasControlPlaneWriteBinding(config, nextRoleIds)) {
         if (!(await requireOwnerForOps(request, reply, "仅所有者可停用或启用绑定控制面写授权的 Agent"))) return;
       }
-      const configured = businessConnectionIds(
-        (await readConnections(projectRoot)).map((connection) => connection.id)
-      );
-      if (agentOnlyCarriesAllEnabledWidePackage(config.roles, previousRoleIds, { businessConnectionIds: configured })
-        || agentOnlyCarriesAllEnabledWidePackage(config.roles, nextRoleIds, { businessConnectionIds: configured })) {
+      const wideOptions = widePackageOptionsFromConnections(await readConnections(projectRoot));
+      if (rolesTouchAllEnabledWidePackage(config.roles, previousRoleIds, wideOptions)
+        || rolesTouchAllEnabledWidePackage(config.roles, nextRoleIds, wideOptions)) {
         if (!(await requireOwnerForOps(request, reply, ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE))) return;
       }
     }
@@ -2857,24 +3029,48 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     let proposedEffectivePermissions: ReturnType<typeof effectivePermissionsToPreview> | undefined;
     let precompiledAfter: { sources: string[]; snapshotHash: string | null } | undefined;
     let sharedCompileContext: SharedCompileContext | undefined;
-    if (roleSetTouched || patchHasConstraints || updatedUser.constraints !== undefined) {
-      // REQ-0172 C1（WRC-01 第二峰收敛）— 请求级共享编译上下文：仅当角色集或
-      // constraints 变化才构造（note-only PATCH 零额外成本），透传 previewWrittenAgent
-      // 与 buildAgentGateInput，使单请求内 buildSourceMapFromDisk ≤ 1、宽 Role 编译 ≤ 1。
+    if (roleSetTouched || patchHasConstraints || updatedUser.constraints !== undefined || enabling) {
+      // REQ-0172 C1（WRC-01 第二峰收敛）— 请求级共享编译上下文：仅当角色集、
+      // constraints 变化或重新启用（REQ-0294）才构造（note-only PATCH 零额外成本），
+      // 透传 previewWrittenAgent 与 buildAgentGateInput，使单请求内 buildSourceMapFromDisk ≤ 1。
       sharedCompileContext = await buildSharedCompileContext(newConfig);
-      const compiled = await previewWrittenAgent(updatedUser, newConfig.roles, sharedCompileContext);
-      if (!compiled.ok) {
-        if (patchHasConstraints || updatedUser.constraints !== undefined) {
-          const err = constraintsCompileError(compiled.reason);
-          return reply.status(400).send({ ok: false, error: err });
+      if (enabling) {
+        // REQ-0294 (LUCY-039, SC-04): re-enabling a disabled Agent must re-validate
+        // all row policies and return 409 AGENT_REENABLE_ROW_POLICY_BLOCKED with per-table details.
+        const reenableCheck = await validateReenableRowPolicies(newConfig, updatedUser, sharedCompileContext);
+        if (!reenableCheck.ok) {
+          return reply.status(409).send({
+            ok: false,
+            error: {
+              code: "AGENT_REENABLE_ROW_POLICY_BLOCKED",
+              message: `无法重新启用 Agent '${updatedUser.id}'：存在 ${reenableCheck.failedTables.length} 项行策略校验冲突，请先修复后再启用。`,
+              detail: {
+                agentId: updatedUser.id,
+                failedTables: reenableCheck.failedTables
+              }
+            }
+          });
         }
-        return reply.status(400).send({ ok: false, error: { code: "ROLE_RESOLUTION_FAILED", message: compiled.reason } });
+        proposedEffectivePermissions = effectivePermissionsToPreview(reenableCheck.compiled.permissions);
+        precompiledAfter = {
+          sources: reenableCheck.compiled.permissions.sources.map((source) => source.table),
+          snapshotHash: reenableCheck.compiled.permissions.snapshotHash
+        };
+      } else {
+        const compiled = await previewWrittenAgent(updatedUser, newConfig.roles, sharedCompileContext);
+        if (!compiled.ok) {
+          if (patchHasConstraints || updatedUser.constraints !== undefined) {
+            const err = constraintsCompileError(compiled.reason);
+            return reply.status(400).send({ ok: false, error: err });
+          }
+          return reply.status(400).send({ ok: false, error: { code: "ROLE_RESOLUTION_FAILED", message: compiled.reason } });
+        }
+        proposedEffectivePermissions = effectivePermissionsToPreview(compiled.permissions);
+        precompiledAfter = {
+          sources: compiled.permissions.sources.map((source) => source.table),
+          snapshotHash: compiled.permissions.snapshotHash
+        };
       }
-      proposedEffectivePermissions = effectivePermissionsToPreview(compiled.permissions);
-      precompiledAfter = {
-        sources: compiled.permissions.sources.map((source) => source.table),
-        snapshotHash: compiled.permissions.snapshotHash
-      };
     }
 
     // Access Governance Gate — Tiered Access Governance Gate (P1 / 64).
@@ -3087,6 +3283,26 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
           && (roleSetHasControlPlaneWriteBinding(firstGrantPrevConfig, commitPreviousRoleIds)
             || roleSetHasControlPlaneWriteBinding(configToWrite, nextRoleIds))
           && !(await requireOwnerForOps(request, reply))) return;
+        // REQ-0294 (LUCY-039, SC-05 TOCTOU): re-validate all row policies inside the publish
+        // window against freshConfig before any audit/write/WAL persistence (both object & legacy).
+        const commitEnabling = patch.enabled === true && freshExisting.enabled === false;
+        if (commitEnabling) {
+          const reenableCommitCheck = await validateReenableRowPolicies(configToWrite, updatedUser);
+          if (!reenableCommitCheck.ok) {
+            releaseRolesAgentInFlightClaim(request.body?.operationId);
+            return reply.status(409).send({
+              ok: false,
+              error: {
+                code: "AGENT_REENABLE_ROW_POLICY_BLOCKED",
+                message: `无法重新启用 Agent '${updatedUser.id}'：存在 ${reenableCommitCheck.failedTables.length} 项行策略校验冲突，请先修复后再启用。`,
+                detail: {
+                  agentId: updatedUser.id,
+                  failedTables: reenableCommitCheck.failedTables
+                }
+              }
+            });
+          }
+        }
         // The WAL writer checks this invariant over the current durable revocations.
         if (!walPort) {
           const firstGrant = await enforceFirstGrantRevocationInvariant({
@@ -3282,10 +3498,8 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       if (deleteRoleIds.length > 0) {
         if (roleSetHasControlPlaneWriteBinding(config, deleteRoleIds)
           && !(await requireOwnerForOps(request, reply, "仅所有者可删除绑定控制面写授权的 Agent"))) return;
-        const configured = businessConnectionIds(
-          (await readConnections(projectRoot)).map((connection) => connection.id)
-        );
-        if (agentOnlyCarriesAllEnabledWidePackage(config.roles, deleteRoleIds, { businessConnectionIds: configured })
+        const wideOptions = widePackageOptionsFromConnections(await readConnections(projectRoot));
+        if (rolesTouchAllEnabledWidePackage(config.roles, deleteRoleIds, wideOptions)
           && !(await requireOwnerForOps(request, reply, ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE))) return;
       }
     }

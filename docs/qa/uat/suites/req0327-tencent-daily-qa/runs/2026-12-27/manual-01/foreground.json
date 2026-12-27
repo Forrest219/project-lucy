@@ -1,0 +1,284 @@
+{
+  "simGateway": {
+    "headless": false,
+    "started": 1798333286956,
+    "logout": false,
+    "rows": [
+      {
+        "id": "direct:/overview",
+        "primaryReadyMs": 3263,
+        "apiMs": [
+          120,
+          58,
+          70,
+          2708,
+          2652,
+          2730,
+          2729,
+          2490,
+          2730
+        ],
+        "ready": false,
+        "visible": true,
+        "errors": [
+          "api_403",
+          "api_status"
+        ],
+        "failedHttp": [
+          {
+            "kind": "admin",
+            "startMs": 1798333288467,
+            "endMs": 1798333290956,
+            "method": "POST",
+            "status": 403
+          }
+        ]
+      },
+      {
+        "id": "click:/overview",
+        "primaryReadyMs": 398,
+        "apiMs": [
+          71,
+          104,
+          135,
+          162,
+          37
+        ],
+        "ready": false,
+        "visible": true,
+        "errors": [
+          "api_403",
+          "api_status",
+          "departure_failed"
+        ],
+        "failedHttp": [
+          {
+            "kind": "admin",
+            "startMs": 1798333291766,
+            "endMs": 1798333291800,
+            "method": "POST",
+            "status": 403
+          },
+          {
+            "kind": "admin",
+            "startMs": 1798333292177,
+            "endMs": 1798333292214,
+            "method": "POST",
+            "status": 403
+          }
+        ]
+      },
+      {
+        "id": "return:/overview",
+        "primaryReadyMs": 428,
+        "apiMs": [
+          54,
+          144,
+          171,
+          197,
+          30
+        ],
+        "ready": false,
+        "visible": true,
+        "errors": [
+          "api_403",
+          "api_status"
+        ],
+        "failedHttp": [
+          {
+            "kind": "admin",
+            "startMs": 1798333292742,
+            "endMs": 1798333292772,
+            "method": "POST",
+            "status": 403
+          }
+        ]
+      },
+      {
+        "id": "direct:/ops/calls",
+        "primaryReadyMs": 627,
+        "apiMs": [
+          45,
+          48,
+          55
+        ],
+        "ready": true,
+        "visible": true,
+        "errors": [],
+        "failedHttp": []
+      },
+      {
+        "id": "click:/ops/calls",
+        "primaryReadyMs": 186,
+        "apiMs": [
+          55
+        ],
+        "ready": false,
+        "visible": true,
+        "errors": [
+          "departure_failed"
+        ],
+        "failedHttp": [
+          {
+            "kind": "admin",
+            "startMs": 1798333293550,
+            "endMs": 1798333293587,
+            "method": "POST",
+            "status": 403
+          }
+        ]
+      },
+      {
+        "id": "return:/ops/calls",
+        "primaryReadyMs": 182,
+        "apiMs": [
+          47
+        ],
+        "ready": true,
+        "visible": true,
+        "errors": [],
+        "failedHttp": []
+      },
+      {
+        "id": "tab:/ops/calls:时间窗口:1h",
+        "primaryReadyMs": 128,
+        "apiMs": [
+          48
+        ],
+        "ready": true,
+        "visible": true,
+        "errors": [],
+        "failedHttp": []
+      },
+      {
+        "id": "tab:/ops/calls:时间窗口:24h",
+        "primaryReadyMs": 83,
+        "apiMs": [
+          30
+        ],
+        "ready": false,
+        "visible": true,
+        "errors": [
+          "http_403",
+          "bad_response",
+          "not_ready"
+        ],
+        "failedHttp": [
+          {
+            "kind": "admin",
+            "startMs": 1798333294387,
+            "endMs": 1798333294417,
+            "method": "POST",
+            "status": 403
+          }
+        ]
+      },
+      {
+        "id": "tab:/ops/calls:时间窗口:7d",
+        "primaryReadyMs": 12684,
+        "apiMs": [
+          12626
+        ],
+        "ready": false,
+        "visible": true,
+        "errors": [
+          "http_502",
+          "bad_response",
+          "not_ready"
+        ],
+        "failedHttp": [
+          {
+            "kind": "ops",
+            "startMs": 1798333294471,
+            "endMs": 1798333307096,
+            "method": "GET",
+            "status": 502
+          }
+        ]
+      },
+      {
+        "id": "tab:/ops/calls:时间窗口:30d",
+        "primaryReadyMs": 80,
+        "apiMs": [
+          30
+        ],
+        "ready": false,
+        "visible": true,
+        "errors": [
+          "http_502",
+          "bad_response",
+          "not_ready"
+        ],
+        "failedHttp": [
+          {
+            "kind": "ops",
+            "startMs": 1798333307154,
+            "endMs": 1798333307184,
+            "method": "GET",
+            "status": 502
+          }
+        ]
+      },
+      {
+        "id": "direct:/admin/usage",
+        "primaryReadyMs": 42,
+        "apiMs": [],
+        "ready": false,
+        "visible": true,
+        "errors": [
+          "document_502",
+          "document_status"
+        ],
+        "failedHttp": [
+          {
+            "kind": "document",
+            "startMs": 1798333307194,
+            "endMs": 1798333307225,
+            "method": "GET",
+            "status": 502
+          }
+        ]
+      }
+    ]
+  },
+  "directRecovery": {
+    "headless": false,
+    "started": 1798333709385,
+    "logout": true,
+    "rows": [
+      {
+        "id": "direct:/overview",
+        "primaryReadyMs": 3289,
+        "apiMs": [
+          152,
+          201,
+          578,
+          2617,
+          2389,
+          2390,
+          2388,
+          2389,
+          2391
+        ],
+        "ready": true,
+        "visible": true,
+        "errors": [],
+        "failedHttp": []
+      },
+      {
+        "id": "direct:/ops/calls",
+        "primaryReadyMs": 782,
+        "apiMs": [
+          44,
+          48,
+          229,
+          40
+        ],
+        "ready": true,
+        "visible": true,
+        "errors": [],
+        "failedHttp": []
+      }
+    ]
+  }
+}

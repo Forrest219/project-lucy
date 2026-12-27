@@ -22,6 +22,18 @@ describe("DS-R1 class matching", () => {
     const src = 'className="border-border-default bg-bg-elevated text-danger-strong"';
     expect(countDsR1("src/pages/x.tsx", src)).toBe(0);
   });
+
+  it("flags raw rgb/rgba/hsl values in pages, components and css (REQ-0214 SC-06)", () => {
+    expect(countDsR1("src/pages/x.tsx", 'style={{ color: "rgb(1, 2, 3)" }}')).toBe(1);
+    expect(countDsR1("src/components/y.tsx", 'style={{ background: "rgba(0,0,0,.5)" }}')).toBe(1);
+    expect(countDsR1("src/styles/x.css", ".a { color: hsl(1 2% 3%); }")).toBe(1);
+    expect(countDsR1("src/pages/x.tsx", 'className="bg-[var(--token-color-bg-base)]"')).toBe(0);
+  });
+
+  it("does not flag token definitions inside :root / @theme blocks", () => {
+    const css = ":root {\n  --x: rgba(1, 2, 3, 0.4);\n}\n@theme {\n  --y: rgb(1 2 3);\n}";
+    expect(countDsR1("src/app/app.css", css)).toBe(0);
+  });
 });
 
 describe("DS-R3 bare tables", () => {

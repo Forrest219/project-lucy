@@ -1,0 +1,20 @@
+{
+  "caseId": "ATU-03",
+  "status": "BLOCKED",
+  "reason": "no_Wm_shape_or_delivery_execution: SH 24 turns/32 access rows seeded but delivery terminal states absent (G2) and Wm-C/D/E/H/I/M races not executed; no browser capture for result-shape filters/sets; seed gaps G1 (call_access_class NULL on all seeded rows), G2 (delivery/ledger terminal facts absent), G3 (object-bindings all planned), G7 (case-level drivers Wm/Dto/Tr/Browser not implemented) documented in audit/expected-resolved-audit.md",
+  "browserTimingMs": null,
+  "apiTimingMs": null,
+  "evidenceRefs": [
+    "expected.json",
+    "oracle/resolved-manifest.json",
+    "preflight/preflight.json",
+    "audit/expected-resolved-audit.md",
+    "audit/expected-resolved-audit.json",
+    "fixture-output/seed-receipt.json",
+    "fixture-output/object-bindings.json",
+    "environment/identities-verification.json",
+    "environment/scale-check.txt",
+    "browser/atu-v043-browser-evidence.json",
+    "fixture-output/real-seed-receipt.json"
+  ]
+}

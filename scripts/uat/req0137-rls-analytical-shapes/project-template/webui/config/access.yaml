@@ -1,0 +1,179 @@
+# REQ-0137 UAT roles/tokens. UAT-only fixed demo tokens whose SHA-256 is recorded
+# in the run report. Never reuse these values outside this isolated stack.
+roles:
+  rls_scoped:
+    description: REQ-0137 scoped role — region = East on orders / orders_archive, unrestricted dim_channel
+    permission_model_version: 2
+    allow:
+      connections: [mysql-uat, pg-uat, doris-uat, starrocks-uat, hive-hs2]
+      tableSelectors:
+        - connection: mysql-uat
+          schema: lucy_uat
+          names: [orders, orders_archive]
+          row_access: scoped
+          row_policy:
+            predicates:
+              - field: region
+                op: eq
+                value: East
+        - connection: mysql-uat
+          schema: lucy_uat
+          names: [dim_channel]
+          row_access: all
+        - connection: pg-uat
+          schema: public
+          names: [orders, orders_archive]
+          row_access: scoped
+          row_policy:
+            predicates:
+              - field: region
+                op: eq
+                value: East
+        - connection: pg-uat
+          schema: public
+          names: [dim_channel]
+          row_access: all
+        - connection: doris-uat
+          schema: lucy_uat
+          names: [orders, orders_archive]
+          row_access: scoped
+          row_policy:
+            predicates:
+              - field: region
+                op: eq
+                value: East
+        - connection: doris-uat
+          schema: lucy_uat
+          names: [dim_channel]
+          row_access: all
+        - connection: starrocks-uat
+          schema: lucy_uat
+          names: [orders, orders_archive]
+          row_access: scoped
+          row_policy:
+            predicates:
+              - field: region
+                op: eq
+                value: East
+        - connection: starrocks-uat
+          schema: lucy_uat
+          names: [dim_channel]
+          row_access: all
+        # Hive source names are canonical <schema>_<table> (hiveSourceName in
+        # webui/server/hive/source-closure.ts) — unprefixed table names never match.
+        - connection: hive-hs2
+          schema: lucy_hive_uat
+          names: [lucy_hive_uat_orders, lucy_hive_uat_orders_archive]
+          row_access: scoped
+          row_policy:
+            predicates:
+              - field: region
+                op: eq
+                value: East
+        - connection: hive-hs2
+          schema: lucy_hive_uat
+          names: [lucy_hive_uat_dim_channel]
+          row_access: all
+      tools:
+        - lucy_catalog
+        - lucy_query
+        - lucy_read_source
+        - lucy_explain_query
+        - lucy_freshness
+        - lucy_begin_question
+        - connection_list
+
+  rls_unrestricted:
+    description: REQ-0137 unrestricted role — row_access all (zero-regression baseline)
+    permission_model_version: 2
+    allow:
+      connections: [mysql-uat, pg-uat, doris-uat, starrocks-uat, hive-hs2]
+      tableSelectors:
+        - connection: mysql-uat
+          schema: lucy_uat
+          names: [orders, dim_channel, orders_archive]
+          row_access: all
+        - connection: pg-uat
+          schema: public
+          names: [orders, dim_channel, orders_archive]
+          row_access: all
+        - connection: doris-uat
+          schema: lucy_uat
+          names: [orders, dim_channel, orders_archive]
+          row_access: all
+        - connection: starrocks-uat
+          schema: lucy_uat
+          names: [orders, dim_channel, orders_archive]
+          row_access: all
+        - connection: hive-hs2
+          schema: lucy_hive_uat
+          names: [lucy_hive_uat_orders, lucy_hive_uat_dim_channel, lucy_hive_uat_orders_archive]
+          row_access: all
+      tools:
+        - lucy_catalog
+        - lucy_query
+        - lucy_read_source
+        - lucy_explain_query
+        - lucy_freshness
+        - lucy_begin_question
+        - connection_list
+
+  rls_unauth:
+    description: REQ-0137 overreach probe — no connection or table grants
+    permission_model_version: 2
+    allow:
+      connections: []
+      tableSelectors: []
+      tools:
+        - lucy_catalog
+        - lucy_query
+        - lucy_read_source
+        - lucy_explain_query
+        - connection_list
+
+users:
+  - id: req0137_scoped
+    name: REQ-0137 Scoped Role Agent
+    enabled: true
+    role: rls_scoped
+    tokens:
+      - hash: "sha256:a79375dc835c5da646b30e72686eb34f76ce4c0cafe7868520dcbeaaee1b2747"
+        label: lucy-req0137-scoped-token
+        created: 2026-12-20
+  - id: req0137_unrestricted
+    name: REQ-0137 Unrestricted Agent
+    enabled: true
+    role: rls_unrestricted
+    tokens:
+      - hash: "sha256:0e66e45a6f722926396d34dba81244cfc12381ed5eb696de8af2f5e5f7e87c4c"
+        label: lucy-req0137-unrestricted-token
+        created: 2026-12-20
+  - id: req0137_unauth
+    name: REQ-0137 Overreach Probe
+    enabled: true
+    role: rls_unauth
+    tokens:
+      - hash: "sha256:2a82387dc942c4cce4cc93ec19a794e0439dbe181a9702165c2a5598b9f4fd1e"
+        label: lucy-req0137-unauth-token
+        created: 2026-12-20
+
+defaults:
+  deny_tools:
+    - sql_execution
+    - sql_dialect_notes
+    - memory_ingest
+    - memory_ingest_status
+    - sl_query
+    - sl_read_source
+  known_tools:
+    - lucy_query
+    - lucy_read_source
+    - lucy_explain_query
+    - lucy_catalog
+    - lucy_freshness
+    - lucy_begin_question
+    - connection_list
+    - sl_query
+    - sl_read_source
+    - sl_validate
+    - sql_execution

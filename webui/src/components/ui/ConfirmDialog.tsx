@@ -1,13 +1,16 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useId, useState, type ReactNode } from "react";
 import { Button } from "./Button";
+import { useOverlayFocusReturn, type OverlayReturnFocusTarget } from "./useOverlayFocusReturn";
 
 export type ConfirmDialogTone = "danger" | "warning";
 
 export type ConfirmDialogProps = {
   open: boolean;
   tone?: ConfirmDialogTone;
-  title: string;
+  title: ReactNode;
+  /** Use on confirmations that repeat exact object IDs in multiple fields. */
+  translate?: "no";
   description: ReactNode;
   impactItems?: string[];
   confirmLabel: string;
@@ -17,6 +20,8 @@ export type ConfirmDialogProps = {
   pending?: boolean;
   onConfirm: () => void;
   onOpenChange: (open: boolean) => void;
+  /** Explicit opener to focus on close (for async-opened confirms whose trigger loses focus). */
+  returnFocusTo?: OverlayReturnFocusTarget;
   "data-testid"?: string;
 };
 
@@ -28,6 +33,7 @@ export function ConfirmDialog({
   open,
   tone = "danger",
   title,
+  translate,
   description,
   impactItems,
   confirmLabel,
@@ -36,9 +42,11 @@ export function ConfirmDialog({
   pending = false,
   onConfirm,
   onOpenChange,
+  returnFocusTo,
   "data-testid": testId = "confirm-dialog"
 }: ConfirmDialogProps) {
   const descId = useId();
+  const focusReturn = useOverlayFocusReturn(returnFocusTo);
   const [typed, setTyped] = useState("");
   const matchOk = !requireTextMatch || typed === requireTextMatch;
   const confirmVariant = tone === "danger" ? "danger" : "primary";
@@ -55,12 +63,15 @@ export function ConfirmDialog({
       <Dialog.Portal>
         <Dialog.Overlay className="pl-dialog-overlay" />
         <Dialog.Content
-          className="pl-dialog-content"
+          className={translate === "no" ? "pl-dialog-content notranslate" : "pl-dialog-content"}
+          translate={translate}
           data-testid={testId}
+          aria-modal="true"
           aria-describedby={descId}
-          onOpenAutoFocus={(event) => {
-            // Keep focus on the dialog; Radix will focus the first tabbable.
-            void event;
+          onOpenAutoFocus={focusReturn.onOpenAutoFocus}
+          onCloseAutoFocus={focusReturn.onCloseAutoFocus}
+          onEscapeKeyDown={(event) => {
+            if (pending) event.preventDefault();
           }}
         >
           <Dialog.Title className="text-base font-semibold text-fg-default">{title}</Dialog.Title>

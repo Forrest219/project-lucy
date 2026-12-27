@@ -1,4 +1,5 @@
 import Database from "better-sqlite3";
+import { parse as parseYaml } from "yaml";
 import { afterEach, expect, it, vi } from "vitest";
 import { createInferredTurnMaintainer } from "../admin/inferred-turn-maintainer.js";
 import type { ConnectionInfo } from "../model.js";
@@ -96,12 +97,22 @@ it("allows the real table-preparation client to finish valid wide tables after b
   apiPost.mockReset();
 });
 
+/**
+ * P1-57-SK1 boundary (kept skipped; no contract/budget change in this batch):
+ * The 84becc34 assertion expected old-result reads during an existing-window rebuild to page
+ * `inferred_turns` (≤25 rows/SELECT). Current P1-47 contract chunks window DELETE and inquiry
+ * allocation by REBUILD_ALLOCATE_CHUNK=25 in short transactions (and runs window DELETE
+ * off-thread), while the initial `inferred_turn_id` id-list SELECT is intentionally unbounded.
+ * Equivalent active evidence: rebuild-probe-budget-allocate-chunking.test.ts (SC-01) and
+ * inferred-turn-sc11-16.test.ts (SC-11–16). Restoring the old page-shape assertion would
+ * require an out-of-scope audit page-shape change (P1-39/P1-47), so it remains skipped.
+ */
 it.skip("P1-57-SK1: bounds old-result reads while rebuilding an existing window (not taken: depends on separate proxy/audit page-shape not in this batch; P1-39 / P1-47 scope)", () => {
   // BLOCKED: requires changing audit page shape (P1-47 scope), not part of F01/AUDIT-01 batch.
 });
 
 // --- RESTORED: F03 P1-34 §11 single-table deferred ---
-it("preserves a single-table budget deferral in previewSchemaStructure", async () => {
+it("preserves a single-table budget deferral from readSchemaColumns", async () => {
   vi.useFakeTimers();
   // F03: previewSchemaStructure must pass through deferred even for single-table requests
   const hiveConn: ConnectionInfo = { id: "h", driver: "mysql", engine: "mysql", wireProtocol: "mysql", database: "ext.app", schemas: ["app"], enabledTables: [] };
@@ -131,6 +142,35 @@ it("preserves a single-table budget deferral in previewSchemaStructure", async (
   expect(deferred).toContain("tbl");
 });
 
+it("previewSchemaStructure passes through a single-table deferral instead of swallowing it as empty success", async () => {
+  vi.useFakeTimers();
+  // F03 (LUCY-016): the preview layer must preserve deferred:[table] for a single-table
+  // request — neither throwing as a rejection nor returning a silent empty structure.
+  const hiveConn: ConnectionInfo = { id: "h", driver: "mysql", engine: "mysql", wireProtocol: "mysql", database: "ext.app", schemas: ["app"], enabledTables: [] };
+  const { previewSchemaStructure } = await import("../schema-structure.js");
+  const preview = await previewSchemaStructure("/isolated", "h", "app", {
+    tables: ["tbl"],
+    mode: "per-table",
+    callBudgetMs: 5_000, // < PER_TABLE_TIMEOUT_MS=8000ms → first probe budget-capped
+    requestTimeoutMs: 20_000,
+    readConnectionsImpl: async () => [hiveConn],
+    openChannelImpl: async () => ({
+      close() { /* noop */ },
+      async run(_sql: string, opts: { maxRows?: number; timeoutMs?: number }) {
+        const cost = opts.timeoutMs ?? 8_000;
+        await vi.advanceTimersByTimeAsync(cost);
+        throw new Error(`Catalog connection/query timed out after ${cost}ms`);
+      }
+    }) as unknown as import("../metadata-channel.js").MetadataChannel
+  });
+  expect(preview.deferred).toEqual(["tbl"]);
+  expect(preview.rejections).toBeUndefined();
+  expect(preview.columnCount).toBe(0);
+  expect(preview.namesOnly).toBe(false);
+  const parsed = parseYaml(preview.yaml) as { tables?: Record<string, unknown> } | null;
+  expect(Object.keys(parsed?.tables ?? {})).not.toContain("tbl");
+});
+
 // --- RESTORED: F04 P1-34 §11 singleton batch adaptation ---
 it("continues valid tables after adapting down to singleton batches", async () => {
   // F04: when all-deferred happens, client halves batch; eventually singleton batches succeed
@@ -154,8 +194,90 @@ it("continues valid tables after adapting down to singleton batches", async () =
 // P1-57-G5: the former empty rolling assertion is replaced by real file-backed rebuilds
 // in inferred-turn-sc11-16.test.ts (SC-11/12/13/14/15/16), including HTTP detail and full scale.
 
+/**
+ * P1-57-SK2 boundary (kept skipped; no P1-47 parameter change):
+ * 84becc34 expected doubling-style growth `nextSliceSize(1, 1, 1, 4) === 2`. Current P1-47 v0.7
+ * spike-shave contract fixes write slices at MIN 1 / INITIAL 2 / MAX 8 and caps growth at
+ * 1.5x per step (`Math.floor(size * 1.5)`), so a singleton stays 1 and the old doubling
+ * expectation conflicts with the current contract. Equivalent active evidence:
+ * rebuild-probe-budget-wal.test.ts (slice constants/contract) and the boundary assertion below.
+ * Making a singleton grow again would require changing P1-47 page-budget parameters (out of scope).
+ */
 it.skip("P1-57-SK2: lets a one-cluster write slice grow again when disk latency recovers (page-budget decision pending: lucy nextSliceSize(1,1)=1)", () => {});
 
+it("P1-57-SK2 boundary: current P1-47 contract caps write-slice growth at 1.5x and MAX 8", async () => {
+  const {
+    nextSliceSize,
+    REBUILD_WRITE_SLICE_INITIAL,
+    REBUILD_WRITE_SLICE_MAX,
+    REBUILD_WRITE_SLICE_MIN
+  } = await import("../admin/page-budget.js");
+  expect([REBUILD_WRITE_SLICE_MIN, REBUILD_WRITE_SLICE_INITIAL, REBUILD_WRITE_SLICE_MAX]).toEqual([1, 2, 8]);
+  expect(nextSliceSize(REBUILD_WRITE_SLICE_INITIAL, 1, REBUILD_WRITE_SLICE_MIN, REBUILD_WRITE_SLICE_MAX)).toBe(3);
+  expect(nextSliceSize(REBUILD_WRITE_SLICE_MAX, 1, REBUILD_WRITE_SLICE_MIN, REBUILD_WRITE_SLICE_MAX)).toBe(REBUILD_WRITE_SLICE_MAX);
+  // 1.5x growth floors a singleton back to 1 — the documented discrepancy with 84becc34.
+  expect(nextSliceSize(REBUILD_WRITE_SLICE_MIN, 1, REBUILD_WRITE_SLICE_MIN, REBUILD_WRITE_SLICE_MAX)).toBe(1);
+});
+
+/**
+ * P1-57-SK3 boundary (kept skipped; P1-50 watermark contract differs):
+ * 84becc34 used a `watermark_id` column and asserted the covered-user probe SQL shape
+ * (`id > ?`). Current P1-50 uses `inferred_rebuild_state.watermark` (decimal ceiling id string)
+ * and probes `SELECT COALESCE(MAX(id), 0) ... FROM access_log WHERE user_id = ? AND ts >= ?`.
+ * The original test cannot be restored verbatim (schema/column mismatch), so it stays skipped;
+ * the boundary test below verifies the current P1-50 query still avoids a TEMP B-TREE sort.
+ * Equivalent active evidence: inferred-turn-maintainer-cold-start.test.ts (SC-14) and
+ * inferred-turn-watermark-snapshot.test.ts.
+ */
 it.skip("P1-57-SK3: probes covered users without sorting their entire recent log window (colleague SQL shape uses watermark_id / id>?; P1-50 MAX(id) path differs)", () => {});
 
+it("P1-57-SK3 boundary: current P1-50 covered-user probe uses MAX(id) without a TEMP B-TREE", async () => {
+  const db = new Database(":memory:");
+  db.exec(`
+    CREATE TABLE access_log(id INTEGER PRIMARY KEY, ts TEXT, user_id TEXT);
+    CREATE INDEX idx_al_user_ts ON access_log(user_id, ts);
+    CREATE TABLE inferred_rebuild_state(user_id TEXT PRIMARY KEY, status TEXT, watermark TEXT);
+  `);
+  const ts = new Date(Date.now() - 60_000).toISOString();
+  for (let i = 1; i <= 100; i++) db.prepare("INSERT INTO access_log VALUES(?,?,?)").run(i, ts, "covered");
+  db.prepare("INSERT INTO inferred_rebuild_state VALUES('covered','complete','100')").run();
+  const queries: string[] = [];
+  const original = db.prepare.bind(db);
+  const spy = vi.spyOn(db, "prepare").mockImplementation(((sql: string) => {
+    if (sql.includes("FROM access_log WHERE user_id = ?")) queries.push(sql);
+    return original(sql);
+  }) as typeof db.prepare);
+  const rebuilt: string[] = [];
+  try {
+    await createInferredTurnMaintainer({
+      getDb: async () => db,
+      rebuild: async (userId) => {
+        rebuilt.push(userId);
+      }
+    }).catchUp();
+    spy.mockRestore();
+    expect(rebuilt).not.toContain("covered");
+    expect(queries.length).toBeGreaterThan(0);
+    for (const sql of queries) {
+      expect(sql).toMatch(/MAX\(id\)/);
+      const plan = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(
+        ...["covered", new Date(Date.now() - 86_400_000).toISOString()].slice(0, (sql.match(/\?/g) ?? []).length)
+      ) as Array<{ detail: string }>;
+      expect(plan.map((row) => row.detail).join("\n")).not.toContain("TEMP B-TREE");
+    }
+  } finally {
+    spy.mockRestore();
+    db.close();
+  }
+});
+
+/**
+ * P1-57-SK4 boundary (kept skipped; open P1-47/P1-50 gap):
+ * 84becc34 expected both link INSERTs and DELETEs per transaction ≤32. Current P1-47 caps a
+ * write slice by plans/turns (MAX 8 turns per transaction), not by link rows per turn; one
+ * cluster containing 100 calls still writes 100 links in a single transaction. Restoring the
+ * ≤32 assertion would fail until a chunking contract for large-cluster links is designed and
+ * authorized (out of scope; must not be hidden by weakening the budget).
+ * Equivalent active evidence: rebuild-probe-budget-wal.test.ts (slice cap by turns/off-thread).
+ */
 it.skip("P1-57-SK4: bounds link inserts and removals for one large cluster (expects mutation chunk ≤32; lucy write path still inserts 100 in one txn on this fixture)", () => {});

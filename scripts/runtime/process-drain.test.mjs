@@ -47,7 +47,7 @@ test("entrypoint owns the actual Node PID, not an early-exiting npm launcher", a
   const fn = source.match(/lucy_start_webui\(\) \{[\s\S]*?\n\}/)?.[0] ?? "";
   // workflow-contracts installs only root deps; do not require webui/node_modules/tsx.
   // Keep background + LUCY_PID ownership shape; swap the loader for a plain Node fixture.
-  assert.match(fn, /node --import tsx server\/index\.ts &/);
+  assert.match(fn, /node --import "\$\{APP_ROOT\}\/scripts\/runtime\/webui-exit-monitor\.mjs" --import tsx server\/index\.ts &/);
   assert.match(fn, /LUCY_PID="\$!"/);
   const launch = `
       cd "$WEBUI_ROOT"

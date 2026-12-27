@@ -1,0 +1,70 @@
+tables:
+  orders:
+    table: public.orders
+    columns:
+      - name: id
+        type: number
+        pk: true
+        nullable: false
+      - name: region
+        type: string
+        nullable: false
+      - name: channel
+        type: string
+        nullable: false
+      - name: status
+        type: string
+        nullable: false
+      - name: amount
+        type: number
+        nullable: false
+      - name: profit
+        type: number
+        nullable: false
+      - name: sales
+        type: number
+        nullable: false
+      - name: uid
+        type: number
+        nullable: false
+      - name: order_id
+        type: number
+        nullable: false
+      - name: order_date
+        type: time
+        nullable: false
+      - name: margin_secret
+        type: number
+        nullable: false
+  dim_channel:
+    table: public.dim_channel
+    columns:
+      - name: channel
+        type: string
+        pk: true
+        nullable: false
+      - name: channel_name
+        type: string
+        nullable: false
+      - name: region_scope
+        type: string
+        nullable: false
+  orders_archive:
+    table: public.orders_archive
+    columns:
+      - name: archive_id
+        type: number
+        pk: true
+        nullable: false
+      - name: order_id
+        type: number
+        nullable: false
+      - name: region
+        type: string
+        nullable: false
+      - name: amount
+        type: number
+        nullable: false
+      - name: archived_on
+        type: time
+        nullable: false

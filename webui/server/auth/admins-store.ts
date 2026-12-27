@@ -81,12 +81,29 @@ export type WebuiAdminRecord = {
 export type AdminsConfig = {
   version: string;
   admins: WebuiAdminRecord[];
+  /**
+   * Root-level keys this build does not interpret (e.g. `duty_policy`,
+   * `duty_grants`). Written back unchanged so a round-trip never drops them.
+   */
+  preservedRoot?: Record<string, unknown>;
 };
 
 /** `unavailable`: admins.yaml is unreadable/corrupt; everything except public recovery info is refused. */
 export type AuthMode = "open" | "bootstrap" | "required" | "unavailable";
 
 export const ADMIN_ID_RE = /^[a-z][a-z0-9_-]{1,31}$/;
+
+/**
+ * REQ-0177 §8.2.1.4 / REQ-0178 — reserved admin ids that collide with fixed
+ * account-management routes/records. Creation and rename must reject them.
+ */
+export const RESERVED_ADMIN_IDS: readonly string[] = ["mcp-delegations", "duty-policy"];
+
+export function isReservedAdminId(adminId: string): boolean {
+  return RESERVED_ADMIN_IDS.includes(adminId.trim().toLowerCase());
+}
+
+const KNOWN_ROOT_KEYS = new Set(["version", "admins"]);
 
 let cache: { path: string; loadedAt: number; config: AdminsConfig } | null = null;
 const CACHE_TTL_MS = 5_000;
@@ -223,21 +240,26 @@ function normalizeConfig(raw: unknown): AdminsConfig {
       ...(preserved ? { preserved } : {})
     });
   }
+  const preservedRoot: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(doc)) {
+    if (!KNOWN_ROOT_KEYS.has(key)) preservedRoot[key] = value;
+  }
   return {
     version: typeof doc.version === "string" ? doc.version : "1",
-    admins
+    admins,
+    ...(Object.keys(preservedRoot).length > 0 ? { preservedRoot } : {})
   };
 }
 
-export async function resolveAdminsConfigPath(): Promise<string> {
+export async function resolveAdminsConfigPath(root?: string): Promise<string> {
   const override = process.env.LUCY_ADMINS_CONFIG_PATH?.trim();
   if (override) return path.resolve(override);
-  const projectRoot = await resolveProjectRoot();
+  const projectRoot = root ?? await resolveProjectRoot();
   return path.join(projectRoot, ADMINS_YAML_REL);
 }
 
-export async function loadAdminsConfig(options: { fresh?: boolean } = {}): Promise<AdminsConfig> {
-  const configPath = await resolveAdminsConfigPath();
+export async function loadAdminsConfig(options: { fresh?: boolean; projectRoot?: string } = {}): Promise<AdminsConfig> {
+  const configPath = await resolveAdminsConfigPath(options.projectRoot);
   const now = Date.now();
   if (
     !options.fresh &&
@@ -394,6 +416,7 @@ export async function saveAdminsConfig(
   const projectRoot = await resolveProjectRoot();
   const content = stringifySafe(
     {
+      ...(config.preservedRoot ?? {}),
       version: config.version || "1",
       admins: config.admins.map((a) => ({
         ...(a.preserved ?? {}),

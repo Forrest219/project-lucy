@@ -6,9 +6,10 @@
 | 稳定 ID | `REQ-0174` |
 | 类型 | 概念 |
 | 优先级 | P0（0.40 架构盘点建议） |
-| 阶段 | S1｜草案，终稿未确权 |
+| 阶段 | S5｜v0.3。五种在线拓扑及独立卷恢复通过。MCP 340/340，真实问数 33/33，权限检查 61/61。[集成裁决](../../reviews/2026-12-27-req0174-p154.md) |
 | 目标版本 | v0.45.0（计划标签） |
-| 授权边界 | 2026-12-12 委托人授权 P0／P1 文档优化；本次不做实现、不做 UAT；未获本功能运行开发授权 |
+| 授权边界 | 2026-12-25 已获 S3 开发授权，工程核验见 [Wave-3](../../reviews/2026-12-25-v045-batch2-s3-wave3-uat-evidence.md)。2026-12-27 已授权继续开发与隔离验收。委托人另批准使用 P1-54 现有只读角色独立复验，保留原专用角色负控。 |
+| 测试台 | [套件](../../qa/uat/suites/instance-consistent-backup-recovery/suite.md) · [PASS](../../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-p154/report.md) |
 
 ## 背景与方向
 
@@ -24,6 +25,6 @@ REQ-0171 T10 覆盖权限存储迁移与回退，语义整批恢复单列于 REQ
 
 [常青需求池](../README.md)
 
-## 2026-12-12 套件优化现值
+## 2026-12-12 套件优化历史（当前阶段见头部）
 
 本条已形成独立 [Spec](../../specs/lucy-20261212-instance-consistent-backup-recovery-spec.md)／[Plan](../../plans/lucy-20261212-instance-consistent-backup-recovery-plan.md)，阶段 S1；计划版本 v0.45.0，批次 P1-C。原观察及证据保留，现行合同以该 Spec 为准；未执行运行实现或 UAT。

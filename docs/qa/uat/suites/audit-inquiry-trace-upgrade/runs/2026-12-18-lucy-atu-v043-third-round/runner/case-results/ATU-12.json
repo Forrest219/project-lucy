@@ -1,0 +1,19 @@
+{
+  "caseId": "ATU-12",
+  "status": "BLOCKED",
+  "reason": "no_Tr_Tu_evidence: Chrome full-page translation of the audit page and preservation assertions for SQL/args/table/column/tool/inquiryId/correlation/chain IDs were not executed",
+  "browserTimingMs": null,
+  "apiTimingMs": null,
+  "evidenceRefs": [
+    "expected.json",
+    "oracle/resolved-manifest.json",
+    "preflight/preflight.json",
+    "audit/expected-resolved-audit.md",
+    "audit/expected-resolved-audit.json",
+    "fixture-output/seed-receipt.json",
+    "fixture-output/object-bindings.json",
+    "environment/identities-verification.json",
+    "environment/scale-check.txt",
+    "browser/atu-v043-browser-evidence.json"
+  ]
+}

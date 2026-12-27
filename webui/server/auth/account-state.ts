@@ -12,6 +12,7 @@ import {
   newSessionJti,
   parseSessionClaims,
   readSessionClaims,
+  readSessionCookiePair,
   sealSession,
   SESSION_ABSOLUTE_MS,
   SESSION_IDLE_MS,
@@ -36,6 +37,8 @@ const TOUCH_INTERVAL_MS = 60 * 1000;
 export type AuthState =
   | { kind: "none" }
   | { kind: "unavailable" }
+  /** Both session cookies were present but disagree / one is dead: fail-closed 401 + clear both. */
+  | { kind: "conflict" }
   | { kind: "ok"; claims: SessionClaims; admin: WebuiAdminRecord };
 
 async function openStore(): Promise<SecurityStore | null> {
@@ -43,19 +46,21 @@ async function openStore(): Promise<SecurityStore | null> {
   return store.ok ? store.value : null;
 }
 
-/** Resolve the request cookie to a live session and a currently enabled account. */
-export async function authenticateSession(request: FastifyRequest): Promise<AuthState> {
-  let claims: SessionClaims | null;
-  try {
-    claims = await readSessionClaims(request);
-  } catch (error) {
-    if (error instanceof SessionKeyError) return { kind: "unavailable" };
-    throw error;
-  }
-  if (!claims) return { kind: "none" };
+type ClaimsValidation =
+  | { kind: "ok"; admin: WebuiAdminRecord }
+  | { kind: "none" }
+  | { kind: "unavailable" };
 
-  const store = await openStore();
-  if (!store) return { kind: "unavailable" };
+declare module "fastify" {
+  interface FastifyRequest {
+    /** Set by the online recovery gate only on otherwise read-only requests. */
+    lucySessionWrite?: () => (() => void) | "frozen" | null;
+  }
+}
+
+async function validateSessionClaims(
+  claims: SessionClaims, store: SecurityStore, request: FastifyRequest
+): Promise<ClaimsValidation> {
   const jtiHash = hashSessionJti(claims.jti);
   const validation = store.validateSession(jtiHash);
   if (!validation.ok) return { kind: "unavailable" };
@@ -67,7 +72,10 @@ export async function authenticateSession(request: FastifyRequest): Promise<Auth
   const now = Date.now();
   if (now - session.lastSeenAt >= SESSION_IDLE_MS) {
     // Idle expiry is final: revoke so a later clock change cannot revive the cookie.
-    return store.revokeSession(jtiHash).ok ? { kind: "none" } : { kind: "unavailable" };
+    const leave = request.lucySessionWrite?.();
+    if (leave === null || leave === "frozen") return { kind: "unavailable" };
+    try { return store.revokeSession(jtiHash).ok ? { kind: "none" } : { kind: "unavailable" }; }
+    finally { leave?.(); }
   }
 
   let admin: WebuiAdminRecord | undefined;
@@ -78,10 +86,75 @@ export async function authenticateSession(request: FastifyRequest): Promise<Auth
   }
   if (!admin || !admin.enabled) return { kind: "none" };
 
-  if (now - session.lastSeenAt >= TOUCH_INTERVAL_MS && !store.touchSession(jtiHash).ok) {
-    return { kind: "unavailable" };
+  if (now - session.lastSeenAt >= TOUCH_INTERVAL_MS) {
+    // A frozen read may use the existing valid session but cannot extend its
+    // idle deadline. A later request will check expiry again before touching.
+    const leave = request.lucySessionWrite?.();
+    if (leave === null) return { kind: "unavailable" };
+    if (leave !== "frozen") {
+      try { if (!store.touchSession(jtiHash).ok) return { kind: "unavailable" }; }
+      finally { leave?.(); }
+    }
   }
-  return { kind: "ok", claims, admin };
+  return { kind: "ok", admin };
+}
+
+/**
+ * Resolve the request cookie(s) to a live session and a currently enabled account.
+ *
+ * REQ-0262 SC-03 dual-cookie contract:
+ * - only `console_admin_session` or only legacy `lucy_admin_session`: verify as usual;
+ * - both present: BOTH must verify and point at the same durable session (uid/jti/ep);
+ *   an invalid/expired/revoked cookie or a different principal is fail-closed (`conflict`).
+ */
+export async function authenticateSession(request: FastifyRequest): Promise<AuthState> {
+  const pair = readSessionCookiePair(request);
+  if (pair.canonical === undefined && pair.legacy === undefined) return { kind: "none" };
+
+  if (pair.canonical !== undefined && pair.legacy !== undefined) {
+    let canonicalClaims: SessionClaims | null;
+    let legacyClaims: SessionClaims | null;
+    try {
+      [canonicalClaims, legacyClaims] = await Promise.all([
+        parseSessionClaims(pair.canonical),
+        parseSessionClaims(pair.legacy)
+      ]);
+    } catch (error) {
+      if (error instanceof SessionKeyError) return { kind: "unavailable" };
+      throw error;
+    }
+    if (
+      !canonicalClaims ||
+      !legacyClaims ||
+      canonicalClaims.uid !== legacyClaims.uid ||
+      canonicalClaims.jti !== legacyClaims.jti ||
+      canonicalClaims.ep !== legacyClaims.ep
+    ) {
+      return { kind: "conflict" };
+    }
+    const store = await openStore();
+    if (!store) return { kind: "unavailable" };
+    const result = await validateSessionClaims(canonicalClaims, store, request);
+    if (result.kind === "unavailable") return { kind: "unavailable" };
+    if (result.kind === "none") return { kind: "conflict" };
+    return { kind: "ok", claims: canonicalClaims, admin: result.admin };
+  }
+
+  let claims: SessionClaims | null;
+  try {
+    claims = await readSessionClaims(request);
+  } catch (error) {
+    if (error instanceof SessionKeyError) return { kind: "unavailable" };
+    throw error;
+  }
+  if (!claims) return { kind: "none" };
+
+  const store = await openStore();
+  if (!store) return { kind: "unavailable" };
+  const result = await validateSessionClaims(claims, store, request);
+  if (result.kind === "unavailable") return { kind: "unavailable" };
+  if (result.kind === "none") return { kind: "none" };
+  return { kind: "ok", claims, admin: result.admin };
 }
 
 export type IssueOutcome =
@@ -178,19 +251,42 @@ function refusal(result: SecurityFailure): { ok: false; status: 401 | 503 } {
 
 export type LogoutOutcome = "revoked" | "none" | "unavailable";
 
-/** Durably revoke the presented session. The caller may only clear the cookie after `revoked`/`none`. */
+/**
+ * Durably revoke every verifiable session presented by the request (canonical
+ * and/or legacy cookie). The caller may only clear cookies after `revoked`/`none`.
+ */
 export async function revokeRequestSession(request: FastifyRequest): Promise<LogoutOutcome> {
-  let claims: SessionClaims | null;
-  try {
-    claims = await readSessionClaims(request);
-  } catch (error) {
-    if (error instanceof SessionKeyError) return "none"; // no session can have been verified under an unusable key
-    throw error;
+  const pair = readSessionCookiePair(request);
+  const tokens = [pair.canonical, pair.legacy].filter((token): token is string => Boolean(token));
+  // Note: an empty cookie value carries no verifiable jti; clearSessionCookie still
+  // expires both names after logout.
+  if (tokens.length === 0) return "none";
+
+  const claimsList: SessionClaims[] = [];
+  for (const token of tokens) {
+    let claims: SessionClaims | null;
+    try {
+      claims = await parseSessionClaims(token);
+    } catch (error) {
+      if (error instanceof SessionKeyError) return "none"; // no session can have been verified under an unusable key
+      throw error;
+    }
+    if (claims) claimsList.push(claims);
   }
-  if (!claims) return "none";
+  if (claimsList.length === 0) return "none";
+
   const store = await openStore();
   if (!store) return "unavailable";
-  return store.revokeSession(hashSessionJti(claims.jti)).ok ? "revoked" : "unavailable";
+  const seen = new Set<string>();
+  let revokedAny = false;
+  for (const claims of claimsList) {
+    const jtiHash = hashSessionJti(claims.jti);
+    if (seen.has(jtiHash)) continue;
+    seen.add(jtiHash);
+    if (!store.revokeSession(jtiHash).ok) return "unavailable";
+    revokedAny = true;
+  }
+  return revokedAny ? "revoked" : "none";
 }
 
 // ---- account lifecycle: narrow first, then write config -------------------

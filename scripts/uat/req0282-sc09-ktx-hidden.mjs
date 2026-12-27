@@ -278,6 +278,17 @@ const session = (await rpc("initialize", {
   capabilities: {},
   clientInfo: { name: "req0282-ktx-hidden", version: "2" }
 })).sessionId;
+// Restored from c5f4135c: establish same-session caliber binding before reads.
+const begin = await rpc("tools/call", {
+  name: "lucy_begin_question",
+  arguments: {
+    intentSummary: "REQ-0282 SC-09 hidden-column arm",
+    question: `${SOURCE} 表结构与字段`
+  }
+}, session);
+record("SC09-KTX-HIDDEN-begin", begin.body?.result?.isError === true ? "FAIL" : "PASS", {
+  reason: begin.body?.result?.data?.reason ?? null
+});
 
 async function readSource(args) {
   const started = performance.now();

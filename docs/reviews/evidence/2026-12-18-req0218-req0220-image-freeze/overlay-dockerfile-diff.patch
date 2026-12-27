@@ -1,0 +1,40 @@
+# Q5 build overlay delta (applied only via `docker buildx build -f /tmp/lucy-q5-build/overlay/Dockerfile-<shortsha>`)
+# Repo Dockerfiles in the detached build worktrees were NOT modified; all three worktrees were clean
+# (`git status --porcelain` empty) at build time and LUCY_GIT_DIRTY=0 was passed.
+# The same two deltas were applied to the Dockerfile of all three commits (line numbers differ by context).
+--- /Users/zhangxingchen/Projects/project-lucy/.worktrees/image-v0430-f55b9b68/Dockerfile	2026-12-18 14:39:19
++++ /tmp/lucy-q5-build/overlay/Dockerfile-f55b9b68	2026-12-18 14:57:30
+@@ -138,17 +138,26 @@
+   esac; \
+   uv_dir="/home/lucy/.ktx/runtime/uv/${UV_VERSION}"; \
+   mkdir -p "${uv_dir}"; \
+-  if ! curl -fsSL --max-time 60 -o /tmp/uv.tar.gz \
+-      "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/${uv_asset}.tar.gz"; then \
+-    curl -fsSL -o /tmp/uv.tar.gz \
+-      "https://gh-proxy.com/https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/${uv_asset}.tar.gz"; \
+-  fi; \
++  curl -fsSL --max-time 180 -o /tmp/uv.tar.gz \
++      "http://host.docker.internal:8899/${uv_asset}.tar.gz"; \
+   tar xzf /tmp/uv.tar.gz -C "${uv_dir}" --strip-components=1; \
++  echo "4e29559ed3f6ab73d5ad58962c32e155e8966a4b720f39cb19d284195dc6e724  ${uv_dir}/uv" | sha256sum -c -; \
++  echo "27367b56cce30195d64b672f1a07cacf23484a6c0b73ed89b3acdded7b0cdf89  ${uv_dir}/uvx" | sha256sum -c -; \
+   chmod 755 "${uv_dir}/uv"; \
+   rm /tmp/uv.tar.gz; \
+   chown -R lucy:lucy /home/lucy/.ktx
+ 
+-RUN sh /tmp/docker-build-mirrors.sh ktx-runtime
++# local artifact mirror: pre-seed uv-managed CPython 3.13.14 (extracted from an
++# official arm64 image built from the same uv 0.11.21 / python-build-standalone
++# 20260610 release) so 'uv python install 3.13' skips the unreachable GitHub
++# release download; the ktx runtime venv is still installed by the real script.
++RUN curl -fsSL --max-time 180 -o /tmp/uv-python-dir.tar.gz \
++    http://host.docker.internal:8899/uv-python-dir.tar.gz \
++  && mkdir -p /home/lucy/.local/share/uv \
++  && tar xzf /tmp/uv-python-dir.tar.gz -C /home/lucy/.local/share/uv \
++  && rm /tmp/uv-python-dir.tar.gz \
++  && chown -R lucy:lucy /home/lucy/.local/share/uv \
++  && sh /tmp/docker-build-mirrors.sh ktx-runtime
+ 
+ COPY package.json package-lock.json ./
+ RUN sh /tmp/docker-build-mirrors.sh npm ci --include=dev
+

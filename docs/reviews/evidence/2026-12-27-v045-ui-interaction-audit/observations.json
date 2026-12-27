@@ -1,0 +1,1837 @@
+{
+  "main": "efbd44c94ae5382d01bdabcc1c5870048045f26d",
+  "webuiSrcTree": "ba4771f2bc24a731e3c8517d56c6bf4ab4ffe04e",
+  "image": "project-lucy:lds2-282c0-p0",
+  "project": "lucy-ui045-ckzsd4b2",
+  "viewport": "1280x800 except pair-final (1440x900), DPR 1",
+  "mode": "foreground, isolated SQLite owner, GET read faults in browser, no product mutation. See review for limits.",
+  "timeUnit": "ms from navigation to observation, not a readiness benchmark",
+  "screenshotsSHA256": {
+    "docs/ui-ux-feedback/assets/wiki/UX-WIKI-048-control.png": "d9214c1e842cda0961706357d101ec6bcf168ee85e927574724ae78b90fc28df",
+    "docs/ui-ux-feedback/assets/wiki/UX-WIKI-048-read.png": "42ddcdd90994e9fcc73735eb1de071cf1a5ca9b8d36e83ec976ff5bef89863e0",
+    "docs/ui-ux-feedback/assets/wiki/UX-WIKI-048-edit.png": "f97834b687c445ac474f088c099dfd8f116f1f38cbe7108911a2acf7fe078b8c",
+    "docs/ui-ux-feedback/assets/wiki/UX-WIKI-048-direct.png": "6236c740fea68a71f8f1c98425f5b7c1c93beda0e37b74cd524a89417d43bd2b",
+    "docs/ui-ux-feedback/assets/wiki/UX-WIKI-049-list.png": "ab9fa0a3fb2d3b6ae5c4b0f0fea97684cdde5c757e0acbff91c60a4782fdb56e",
+    "docs/ui-ux-feedback/assets/wiki/UX-WIKI-049-filter.png": "f68ea00ddf36c63fc8f5cc7031f2eecbdde3573945dcb989b685e303b63c3b27",
+    "docs/ui-ux-feedback/assets/wiki/UX-WIKI-047-directory.png": "8a9fbcf8c69e29ab760e9a9a0ed9344be86f5ebf5fbdcef546f591481d83e668",
+    "docs/ui-ux-feedback/assets/publish-workbench/UX-PUBLISH-WORKBENCH-011-cta.png": "b14c8183071935c06478b4a1efad270cb50e30834e22ee629bdada6bb91e6cd4",
+    "docs/ui-ux-feedback/assets/admin-admins/UX-ADMIN-ACCOUNTS-002.png": "8f2d2a4d3b8b7683ad13225a986ee356a79daa2d3a058405f58d2164d2637c3a",
+    "docs/ui-ux-feedback/assets/admin-admins/UX-ADMIN-ACCOUNTS-003-create.png": "5e5e59cd90cf90f56c226006c41de8aa0cc49949cafe12855e3c69485fb2e134",
+    "docs/ui-ux-feedback/assets/admin-admins/UX-ADMIN-ACCOUNTS-003-manage.png": "41ad6a3213a05d6b41a3c13931005b49862f040b1c2fedc240e18838441feb95",
+    "docs/ui-ux-feedback/assets/admin-mcp-playground/UX-ADMIN-MCP-PLAYGROUND-007.png": "af84477fffa3323b6fc1a0e692366b804dcdf9ec729a0be9d76b7b839b9912ba",
+    "docs/ui-ux-feedback/assets/eval/UX-EVAL-011.png": "9e1ca17d00c83e2bb617edfa55cf394882bc09ede4956ad9da8f92a14d9457a4",
+    "docs/ui-ux-feedback/assets/eval/UX-EVAL-007-failed.png": "2c4521eb8d25452e756eeb8d98406fbe824a65c3ac924851f5356b1813137449",
+    "docs/ui-ux-feedback/assets/eval/UX-EVAL-007-empty.png": "2c4521eb8d25452e756eeb8d98406fbe824a65c3ac924851f5356b1813137449"
+  },
+  "groups": {
+    "scan": {
+      "build": [
+        "0.44.2",
+        "282c0aefbc58cabb9bd0f01613e5eacd42cad383",
+        false
+      ],
+      "chrome": "159.0.8154.113",
+      "date": "2026-12-26T23:05:49.410Z",
+      "rows": [
+        {
+          "route": "/overview",
+          "width": 1280,
+          "marks": {
+            "heading": 274.7,
+            "sample": 1050.5
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/auth/status",
+            73.7,
+            200
+          ],
+          "visible": {
+            "title": "系统概览",
+            "path": "/overview",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 1,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/ops/calls",
+          "width": 1280,
+          "marks": {
+            "heading": 98.1,
+            "sample": 904
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/admin/ui-usage/page-view",
+            22.4,
+            200
+          ],
+          "visible": {
+            "title": "调用监控",
+            "path": "/ops/calls",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/admin/usage",
+          "width": 1280,
+          "marks": {
+            "heading": 94.1,
+            "sample": 885.7
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/admin/governance/agents",
+            24.8,
+            200
+          ],
+          "visible": {
+            "title": "使用概况",
+            "path": "/admin/usage",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/admin/ops-steps",
+          "width": 1280,
+          "marks": {
+            "heading": 81.6,
+            "sample": 865
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/auth/status",
+            13.1,
+            200
+          ],
+          "visible": {
+            "title": "运维步骤",
+            "path": "/admin/ops-steps",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/connections",
+          "width": 1280,
+          "marks": {
+            "heading": 119.6,
+            "sample": 878.3
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [
+            "/api/connections/lucy-ops/test"
+          ],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/auth/status",
+            26.2,
+            200
+          ],
+          "visible": {
+            "title": "连接概览",
+            "path": "/connections",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/connections/enabled-tables",
+          "width": 1280,
+          "marks": {
+            "heading": 109.6,
+            "sample": 862
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/auth/status",
+            13.2,
+            200
+          ],
+          "visible": {
+            "title": "启用表范围",
+            "path": "/connections/enabled-tables",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/catalog",
+          "width": 1280,
+          "marks": {
+            "heading": 115.8,
+            "sample": 862.4
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [
+            "/api/admin/ui-usage/catalog-navigation-event"
+          ],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/auth/status",
+            19.4,
+            200
+          ],
+          "visible": {
+            "title": "语义资产",
+            "path": "/catalog",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/wiki",
+          "width": 1280,
+          "marks": {
+            "heading": 64,
+            "sample": 855.5
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/admin/roles",
+            20.4,
+            200
+          ],
+          "visible": {
+            "title": "业务 Wiki",
+            "path": "/wiki",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/skills",
+          "width": 1280,
+          "marks": {
+            "heading": 67.2,
+            "sample": 858.9
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/auth/status",
+            12.3,
+            200
+          ],
+          "visible": {
+            "title": "业务 Skill",
+            "path": "/skills",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/metrics",
+          "width": 1280,
+          "marks": {
+            "heading": 121.5,
+            "sample": 860.8
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/auth/status",
+            11.2,
+            200
+          ],
+          "visible": {
+            "title": "指标清单",
+            "path": "/metrics",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/publish/workbench",
+          "width": 1280,
+          "marks": {
+            "heading": 121.3,
+            "sample": 858.8
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [
+            "/api/validate-changed"
+          ],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/diff",
+            62.5,
+            200
+          ],
+          "visible": {
+            "title": "发布工作台",
+            "path": "/publish/workbench",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/publish/history",
+          "width": 1280,
+          "marks": {
+            "heading": 827.4,
+            "sample": 871.3
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/semantic-assets/publish-authority",
+            16.1,
+            200
+          ],
+          "visible": {
+            "title": "发布记录",
+            "path": "/publish/history",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/eval/cases",
+          "width": 1280,
+          "marks": {
+            "heading": 64.2,
+            "sample": 859
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/auth/status",
+            9,
+            200
+          ],
+          "visible": {
+            "title": "评测用例",
+            "path": "/eval/cases",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/eval/runs",
+          "width": 1280,
+          "marks": {
+            "heading": 821.8,
+            "sample": 857.6
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/branding",
+            11.9,
+            200
+          ],
+          "visible": {
+            "title": "运行历史",
+            "path": "/eval/runs",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/eval/monitor",
+          "width": 1280,
+          "marks": {
+            "heading": 834,
+            "sample": 872.7,
+            "recheck": 1775.5
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/branding",
+            13.2,
+            200
+          ],
+          "visible": {
+            "title": "趋势监控",
+            "path": "/eval/monitor",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [
+              "趋势"
+            ],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          },
+          "recheckBusy": [
+            "趋势"
+          ]
+        },
+        {
+          "route": "/eval/field-questions",
+          "width": 1280,
+          "marks": {
+            "heading": 827.8,
+            "sample": 862.3
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/branding",
+            13.1,
+            200
+          ],
+          "visible": {
+            "title": "现场提问",
+            "path": "/eval/field-questions",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/eval/security-candidates",
+          "width": 1280,
+          "marks": {
+            "heading": 825.3,
+            "sample": 862.2
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/branding",
+            16.2,
+            200
+          ],
+          "visible": {
+            "title": "安全评测候选",
+            "path": "/eval/security-candidates",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/admin/agents",
+          "width": 1280,
+          "marks": {
+            "heading": 137.6,
+            "sample": 912.8
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/admin/agents",
+            75.2,
+            200
+          ],
+          "visible": {
+            "title": "Agent",
+            "path": "/admin/agents",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/admin/tokens",
+          "width": 1280,
+          "marks": {
+            "heading": 124.9,
+            "sample": 874.1
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/admin/tokens",
+            33.2,
+            200
+          ],
+          "visible": {
+            "title": "Token 凭据",
+            "path": "/admin/tokens",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/admin/roles",
+          "width": 1280,
+          "marks": {
+            "heading": 79.1,
+            "sample": 874.3
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/admin/roles",
+            22.9,
+            200
+          ],
+          "visible": {
+            "title": "角色权限",
+            "path": "/admin/roles",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/admin/row-policies",
+          "width": 1280,
+          "marks": {
+            "heading": 125.1,
+            "sample": 880.6
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/admin/row-policy/views/filter-options",
+            77.2,
+            200
+          ],
+          "visible": {
+            "title": "行权限视图",
+            "path": "/admin/row-policies",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/admin/access-map",
+          "width": 1280,
+          "marks": {
+            "heading": 71.2,
+            "sample": 951.4
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/admin/access-map",
+            386.8,
+            200
+          ],
+          "visible": {
+            "title": "访问关系图",
+            "path": "/admin/access-map",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/admin/audit",
+          "width": 1280,
+          "marks": {
+            "heading": 153.2,
+            "sample": 1072.3
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/admin/audit/turns",
+            392.3,
+            200
+          ],
+          "visible": {
+            "title": "访问日志",
+            "path": "/admin/audit",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/admin/mcp-playground",
+          "width": 1280,
+          "marks": {
+            "heading": 424.4,
+            "sample": 941.4
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/branding",
+            28.1,
+            200
+          ],
+          "visible": {
+            "title": "MCP 调试台",
+            "path": "/admin/mcp-playground",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/admin/config-audit",
+          "width": 1280,
+          "marks": {
+            "heading": 121.4,
+            "sample": 857.2
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/branding",
+            18.3,
+            200
+          ],
+          "visible": {
+            "title": "配置审计",
+            "path": "/admin/config-audit",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/admin/branding",
+          "width": 1280,
+          "marks": {
+            "heading": 844.6,
+            "sample": 893.3
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/branding",
+            13.3,
+            200
+          ],
+          "visible": {
+            "title": "品牌外观",
+            "path": "/admin/branding",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/admin/accounts",
+          "width": 1280,
+          "marks": {
+            "heading": 210.1,
+            "sample": 962.1
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/auth/status",
+            21.6,
+            200
+          ],
+          "visible": {
+            "title": "登录账户",
+            "path": "/admin/accounts",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/admin/version",
+          "width": 1280,
+          "marks": {
+            "heading": 861.7,
+            "sample": 888.2
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/branding",
+            13.2,
+            200
+          ],
+          "visible": {
+            "title": "版本信息",
+            "path": "/admin/version",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/help",
+          "width": 1280,
+          "marks": {
+            "heading": 120.1,
+            "sample": 858.2
+          },
+          "bad": "",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/help/nav",
+            25.1,
+            200
+          ],
+          "visible": {
+            "title": "Lucy WebUI · 系统使用与运维手册",
+            "path": "/help",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        }
+      ]
+    },
+    "fault": {
+      "build": [
+        "0.44.2",
+        "282c0aefbc58cabb9bd0f01613e5eacd42cad383",
+        false
+      ],
+      "chrome": "159.0.8154.113",
+      "date": "2026-12-26T23:06:55.778Z",
+      "rows": [
+        {
+          "route": "/publish/workbench",
+          "width": 1280,
+          "marks": {
+            "heading": 344.7,
+            "first": 664.3,
+            "afterRead": 7403.8,
+            "last": 7805.6
+          },
+          "bad": "/api/diff",
+          "tag": "diff",
+          "controls": {
+            "workbench-pending-error": [
+              "变更加载失败：演练读取失败",
+              null,
+              null
+            ],
+            "workbench-sync-index": [
+              "同步索引",
+              false,
+              null
+            ],
+            "retry": 0,
+            "errorText": true,
+            "directSync": true
+          },
+          "readFails": [
+            [
+              "/api/diff",
+              500
+            ],
+            [
+              "/api/diff",
+              500
+            ],
+            [
+              "/api/diff",
+              500
+            ],
+            [
+              "/api/diff",
+              500
+            ]
+          ],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/auth/status",
+            83.2,
+            200
+          ],
+          "visible": {
+            "title": "发布工作台",
+            "path": "/publish/workbench",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 1,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/admin/accounts",
+          "width": 1280,
+          "marks": {
+            "heading": 1472.1,
+            "first": 1788.2,
+            "afterRead": 8110,
+            "last": 8494
+          },
+          "bad": "/api/admin/admins",
+          "tag": "accounts",
+          "controls": {
+            "admin-accounts-table": [
+              "登录账户\t邮箱\t显示名\t站点角色\t状态\t登录方式\t操作",
+              null,
+              null
+            ],
+            "admin-account-create-open": [
+              "新建账户",
+              false,
+              null
+            ],
+            "retry": 0,
+            "errorText": false,
+            "directSync": false
+          },
+          "readFails": [
+            [
+              "/api/admin/admins",
+              500
+            ],
+            [
+              "/api/admin/admins",
+              500
+            ],
+            [
+              "/api/admin/admins",
+              500
+            ],
+            [
+              "/api/admin/admins",
+              500
+            ]
+          ],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/branding",
+            39.5,
+            200
+          ],
+          "visible": {
+            "title": "登录账户",
+            "path": "/admin/accounts",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/eval/cases",
+          "width": 1280,
+          "marks": {
+            "heading": 3337.8,
+            "first": 3651.7,
+            "afterRead": 7127.4,
+            "last": 7512.4
+          },
+          "bad": "/api/eval/domains",
+          "tag": "cases",
+          "controls": {
+            "eval-cases-no-domain": [
+              "未找到评测域\n请确认 evals/ 目录下有对应的 cases yaml 文件。",
+              null,
+              null
+            ],
+            "retry": 0,
+            "errorText": false,
+            "directSync": false
+          },
+          "readFails": [
+            [
+              "/api/eval/domains",
+              500
+            ],
+            [
+              "/api/eval/domains",
+              500
+            ],
+            [
+              "/api/eval/domains",
+              500
+            ],
+            [
+              "/api/eval/domains",
+              500
+            ]
+          ],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/admin/ui-usage/page-view",
+            29.4,
+            200
+          ],
+          "visible": {
+            "title": "评测用例",
+            "path": "/eval/cases",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/eval/runs",
+          "width": 1280,
+          "marks": {
+            "heading": 162,
+            "first": 475.7,
+            "afterRead": 7162.7,
+            "last": 7772.4
+          },
+          "bad": "/api/eval/domains",
+          "tag": "runs",
+          "controls": {
+            "eval-runs-trigger-domain": [
+              "— 选择评测域 —",
+              false,
+              1
+            ],
+            "retry": 0,
+            "errorText": false,
+            "directSync": false
+          },
+          "readFails": [
+            [
+              "/api/eval/domains",
+              500
+            ],
+            [
+              "/api/eval/domains",
+              500
+            ],
+            [
+              "/api/eval/domains",
+              500
+            ],
+            [
+              "/api/eval/domains",
+              500
+            ]
+          ],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/branding",
+            22.6,
+            200
+          ],
+          "visible": {
+            "title": "运行历史",
+            "path": "/eval/runs",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false,
+            "observations": [
+              "暂无 run 记录",
+              "还没有评测运行记录。可点击「启动评测」开始一次运行。"
+            ]
+          }
+        },
+        {
+          "route": "/admin/mcp-playground",
+          "width": 1280,
+          "marks": {
+            "heading": 235.4,
+            "first": 563.9,
+            "afterRead": 9827.2,
+            "last": 10222.3
+          },
+          "bad": "/api/admin/agents",
+          "tag": "playground",
+          "controls": {
+            "mcp-playground-agent": [
+              "选择 Agent",
+              false,
+              1
+            ],
+            "retry": 0,
+            "errorText": false,
+            "directSync": false
+          },
+          "readFails": [
+            [
+              "/api/admin/agents",
+              500
+            ]
+          ],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/branding",
+            44.9,
+            200
+          ],
+          "visible": {
+            "title": "MCP 调试台",
+            "path": "/admin/mcp-playground",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/wiki?key=lucy-ops%2Fops-questioning.md",
+          "width": 1280,
+          "marks": {
+            "heading": 353.1,
+            "first": 674.9,
+            "afterRead": 7522.6,
+            "last": 7912.2
+          },
+          "bad": "/api/wiki/lucy-ops%2Fops-questioning.md",
+          "tag": "wiki",
+          "controls": {
+            "wiki-read-empty": [
+              "Wiki 维护 Markdown 业务说明。Schema Manifest 请在连接概览上传；semantic overlay 请在表详情维护。\n\n打开模板选择填充 Markdow",
+              null,
+              null
+            ],
+            "wiki-download-button": [
+              "下载当前 Markdown",
+              false,
+              null
+            ],
+            "retry": 0,
+            "errorText": false,
+            "directSync": false
+          },
+          "readFails": [
+            [
+              "/api/wiki/lucy-ops%2Fops-questioning.md",
+              500
+            ],
+            [
+              "/api/wiki/lucy-ops%2Fops-questioning.md",
+              500
+            ],
+            [
+              "/api/wiki/lucy-ops%2Fops-questioning.md",
+              500
+            ],
+            [
+              "/api/wiki/lucy-ops%2Fops-questioning.md",
+              500
+            ]
+          ],
+          "blocked": [
+            "/api/wiki/lucy-ops%2Fops-questioning.md"
+          ],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/admin/roles",
+            81.6,
+            200
+          ],
+          "visible": {
+            "title": "业务 Wiki",
+            "path": "/wiki",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/wiki?dir=lucy-ops",
+          "width": 1280,
+          "marks": {
+            "heading": 222.5,
+            "first": 537,
+            "afterRead": 7318.6,
+            "last": 7708
+          },
+          "bad": "/api/wiki",
+          "tag": "wiki-list",
+          "controls": {
+            "wiki-library-summary": [
+              "当前目录 wiki/lucy-ops · 0 篇",
+              null,
+              null
+            ],
+            "wiki-library-directory-empty": [
+              "此目录还没有 Markdown 文档。",
+              null,
+              null
+            ],
+            "retry": 0,
+            "errorText": false,
+            "directSync": false
+          },
+          "readFails": [
+            [
+              "/api/wiki",
+              500
+            ],
+            [
+              "/api/wiki",
+              500
+            ],
+            [
+              "/api/wiki",
+              500
+            ],
+            [
+              "/api/wiki",
+              500
+            ]
+          ],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/auth/status",
+            57.3,
+            200
+          ],
+          "visible": {
+            "title": "业务 Wiki",
+            "path": "/wiki",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        }
+      ]
+    },
+    "clicks": {
+      "build": [
+        "0.44.2",
+        "282c0aefbc58cabb9bd0f01613e5eacd42cad383",
+        false
+      ],
+      "chrome": "159.0.8154.113",
+      "date": "2026-12-26T23:08:09.593Z",
+      "rows": [
+        {
+          "route": "/admin/accounts",
+          "width": 1280,
+          "marks": {
+            "heading": 808.8,
+            "ready": 813.6,
+            "open": 1173.1,
+            "last": 1472.4
+          },
+          "bad": "",
+          "enter": {
+            "dialogOpen": true,
+            "inside": false,
+            "active": "admin-account-create-open",
+            "modal": null,
+            "role": null
+          },
+          "tab": [
+            {
+              "dialogOpen": true,
+              "inside": false,
+              "active": "site-vs-access-role-help-link",
+              "modal": null,
+              "role": null
+            },
+            {
+              "dialogOpen": true,
+              "inside": false,
+              "active": "A",
+              "modal": null,
+              "role": null
+            },
+            {
+              "dialogOpen": true,
+              "inside": false,
+              "active": "admin-account-manage-sitecheck045",
+              "modal": null,
+              "role": null
+            }
+          ],
+          "escape": {
+            "dialogOpen": true,
+            "inside": false,
+            "active": "admin-account-manage-sitecheck045",
+            "modal": null,
+            "role": null
+          },
+          "tag": "admin-create",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/auth/status",
+            166.8,
+            200
+          ],
+          "visible": {
+            "title": "登录账户",
+            "path": "/admin/accounts",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/admin/accounts",
+          "width": 1280,
+          "marks": {
+            "heading": 275.1,
+            "ready": 276.7,
+            "open": 491,
+            "last": 732.2
+          },
+          "bad": "",
+          "enter": {
+            "dialogOpen": true,
+            "inside": false,
+            "active": "admin-account-manage-sitecheck045",
+            "modal": "true",
+            "role": "dialog"
+          },
+          "tab": [
+            {
+              "dialogOpen": true,
+              "inside": true,
+              "active": "admin-account-drawer-close",
+              "modal": "true",
+              "role": "dialog"
+            },
+            {
+              "dialogOpen": true,
+              "inside": true,
+              "active": "admin-account-email-input-sitecheck045",
+              "modal": "true",
+              "role": "dialog"
+            },
+            {
+              "dialogOpen": true,
+              "inside": true,
+              "active": "admin-account-email-save-sitecheck045",
+              "modal": "true",
+              "role": "dialog"
+            }
+          ],
+          "escape": {
+            "dialogOpen": true,
+            "inside": true,
+            "active": "admin-account-email-save-sitecheck045",
+            "modal": "true",
+            "role": "dialog"
+          },
+          "tag": "admin-manage",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/admin/ui-usage/page-view",
+            142,
+            200
+          ],
+          "visible": {
+            "title": "登录账户",
+            "path": "/admin/accounts",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/eval/runs",
+          "width": 1280,
+          "marks": {
+            "heading": 112.5,
+            "ready": 519.4,
+            "last": 625.2
+          },
+          "bad": "",
+          "options": "— 选择评测域 —",
+          "disabled": true,
+          "tag": "empty-run",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/eval/domains",
+            18.4,
+            200
+          ],
+          "visible": {
+            "title": "运行历史",
+            "path": "/eval/runs",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false,
+            "observations": [
+              "暂无 run 记录",
+              "还没有评测运行记录。可点击「启动评测」开始一次运行。"
+            ]
+          }
+        },
+        {
+          "route": "/wiki",
+          "width": 1280,
+          "marks": {
+            "heading": 325.7,
+            "ready": 393.4,
+            "dir": 546.4,
+            "last": 713.5
+          },
+          "bad": "",
+          "count": "当前目录 wiki/lucy-ops · 1 篇",
+          "notice": [
+            "切换目录已清空批量选择：选择范围只包含当前目录的具体文档。"
+          ],
+          "filter": "无人可见",
+          "after": "此目录还没有 Markdown 文档。",
+          "tag": "wiki-filter",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/branding",
+            136.5,
+            200
+          ],
+          "visible": {
+            "title": "业务 Wiki",
+            "path": "/wiki",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/admin/mcp-playground",
+          "width": 1280,
+          "marks": {
+            "heading": 231.9,
+            "last": 829.1
+          },
+          "bad": "",
+          "options": 4,
+          "tag": "normal-playground",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/admin/agents",
+            65.3,
+            200
+          ],
+          "visible": {
+            "title": "MCP 调试台",
+            "path": "/admin/mcp-playground",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/eval/field-questions",
+          "width": 1280,
+          "marks": {
+            "heading": 286.5,
+            "last": 840.4
+          },
+          "bad": "",
+          "tag": "normal-field",
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/branding",
+            51.3,
+            200
+          ],
+          "visible": {
+            "title": "现场提问",
+            "path": "/eval/field-questions",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false,
+            "observations": [
+              "暂无现场提问",
+              "访问日志里还没有反复出现、且不是权限拒绝的业务问法。有候选后可在此收成评测用例。"
+            ]
+          }
+        },
+        {
+          "route": "/wiki?dir=global",
+          "width": 1280,
+          "marks": {
+            "heading": 182.9,
+            "alpha": 450.5,
+            "beta": 808.7,
+            "last": 8012.1
+          },
+          "bad": "/api/wiki/global%2Fbeta-sample.md",
+          "late": {
+            "target": "global/beta-sample.md",
+            "title": [
+              "样例甲"
+            ],
+            "alphaBodyVisible": true,
+            "empty": false,
+            "alert": 0
+          },
+          "tag": "wiki-B",
+          "readFails": [
+            [
+              "/api/wiki/global%2Fbeta-sample.md",
+              500
+            ],
+            [
+              "/api/wiki/global%2Fbeta-sample.md",
+              500
+            ],
+            [
+              "/api/wiki/global%2Fbeta-sample.md",
+              500
+            ],
+            [
+              "/api/wiki/global%2Fbeta-sample.md",
+              500
+            ]
+          ],
+          "blocked": [
+            "/api/wiki/global%2Fbeta-sample.md"
+          ],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/auth/status",
+            34,
+            200
+          ],
+          "visible": {
+            "title": "业务 Wiki",
+            "path": "/wiki",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        }
+      ]
+    },
+    "pair-final": {
+      "build": [
+        "0.44.2",
+        "282c0aefbc58cabb9bd0f01613e5eacd42cad383",
+        false
+      ],
+      "chrome": "159.0.8154.113",
+      "date": "2026-12-26T23:09:46.695Z",
+      "rows": [
+        {
+          "route": "/wiki?dir=global",
+          "width": 1440,
+          "marks": {
+            "heading": 684.5,
+            "alpha": 1066.5,
+            "chooseB": 1121.8,
+            "late": 2370.4,
+            "last": 2444.7
+          },
+          "bad": "",
+          "tag": "healthy",
+          "late": {
+            "target": "global/beta-sample.md",
+            "title": [
+              "样例乙"
+            ],
+            "alpha": false,
+            "beta": true,
+            "alert": 0,
+            "edit": true,
+            "remove": true
+          },
+          "checks": [
+            {
+              "for": "B",
+              "isDryRun": true,
+              "alpha": false,
+              "beta": true
+            }
+          ],
+          "readFails": [],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/branding",
+            159.5,
+            200
+          ],
+          "early": {
+            "target": "global/beta-sample.md",
+            "title": [
+              "样例乙"
+            ],
+            "alpha": false,
+            "beta": true,
+            "alert": 0,
+            "edit": true,
+            "remove": true
+          },
+          "visible": {
+            "title": "业务 Wiki",
+            "path": "/wiki",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        },
+        {
+          "route": "/wiki?dir=global",
+          "width": 1440,
+          "marks": {
+            "heading": 188.6,
+            "alpha": 498.9,
+            "chooseB": 540.7,
+            "late": 8534.3,
+            "last": 9154
+          },
+          "bad": "/api/wiki/global%2Fbeta-sample.md",
+          "tag": "error",
+          "late": {
+            "target": "global/beta-sample.md",
+            "title": [
+              "样例甲"
+            ],
+            "alpha": true,
+            "beta": false,
+            "alert": 0,
+            "edit": true,
+            "remove": true
+          },
+          "editor": {
+            "containsA": true,
+            "key": "global/beta-sample.md"
+          },
+          "checks": [
+            {
+              "for": "B",
+              "isDryRun": true,
+              "alpha": true,
+              "beta": false
+            }
+          ],
+          "readFails": [
+            [
+              "/api/wiki/global%2Fbeta-sample.md",
+              500
+            ],
+            [
+              "/api/wiki/global%2Fbeta-sample.md",
+              500
+            ],
+            [
+              "/api/wiki/global%2Fbeta-sample.md",
+              500
+            ],
+            [
+              "/api/wiki/global%2Fbeta-sample.md",
+              500
+            ]
+          ],
+          "blocked": [],
+          "errors": 0,
+          "longestUnmodifiedApi": [
+            "/api/auth/status",
+            41.1,
+            200
+          ],
+          "early": {
+            "target": "global/beta-sample.md",
+            "title": [
+              "样例甲"
+            ],
+            "alpha": true,
+            "beta": false,
+            "alert": 0,
+            "edit": true,
+            "remove": true
+          },
+          "visible": {
+            "title": "编辑 Wiki 文档",
+            "path": "/wiki",
+            "fg": [
+              "visible",
+              true
+            ],
+            "busy": [],
+            "overflow": 0,
+            "alertCount": 0,
+            "retryButton": false
+          }
+        }
+      ]
+    }
+  }
+}

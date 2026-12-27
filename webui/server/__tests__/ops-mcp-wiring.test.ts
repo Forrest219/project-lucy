@@ -4,8 +4,8 @@
  * 覆盖：
  * - **控制面工具由代理本地服务**：`lucy_ops_*` 的 `tools/call` 绝不转发给 KTX
  *   （KTX 不认识这些工具），响应来自代理本地信封。
- * - **未登记工具仍 fail-closed**：登记表之外的 `lucy_ops_*`（例如 W-B 的
- *   `lucy_ops_semantic_publish`）在 ACL 阶段就被拒（`tool_unclassified:`），
+ * - **未登记工具仍 fail-closed**：登记表之外的 `lucy_ops_*`（例如
+ *   `lucy_ops_unknown_unregistered`）在 ACL 阶段就被拒（`tool_unclassified:`），
  *   既不本地执行也不转发上游。
  * - **可见性只由 `allow.ops` 决定**：`tools/list` 只暴露被授权的控制面工具。
  */
@@ -213,7 +213,7 @@ describe("L25-16 控制面工具接入 MCP 调用链", () => {
   it("未登记的 lucy_ops_* 工具 fail-closed：既不本地执行也不转发上游", async () => {
     const harness = await startHarness();
     try {
-      const { status, body } = await callTool(harness, OPS_TOKEN, "lucy_ops_semantic_publish", {
+      const { status, body } = await callTool(harness, OPS_TOKEN, "lucy_ops_unknown_unregistered", {
         targets: [{ connectionId: "conn_a" }]
       });
 
@@ -223,7 +223,7 @@ describe("L25-16 控制面工具接入 MCP 调用链", () => {
       expect(result.isError).toBe(true);
       const content = result.content as Array<{ text?: string }>;
       expect(result.data).toMatchObject({ reason: "tool_unclassified", feedback: { category: "input" } });
-      expect(String(content[0]?.text ?? "")).not.toContain("lucy_ops_semantic_publish");
+      expect(String(content[0]?.text ?? "")).not.toContain("lucy_ops_unknown_unregistered");
       expect(harness.upstreamBodies).toHaveLength(0);
     } finally {
       await harness.close();
@@ -265,13 +265,13 @@ describe("L25-16 控制面工具接入 MCP 调用链", () => {
       };
 
       const opsTools = await listTools(OPS_TOKEN);
-      expect(opsTools).toContain("lucy_ops_connection_tables");
+      expect(opsTools).toContain("gov_connection_tables_apply");
       // 未授予的工具不出现。
-      expect(opsTools).not.toContain("lucy_ops_source_import");
+      expect(opsTools).not.toContain("gov_source_semantic_apply");
 
       const plainTools = await listTools(PLAIN_TOKEN);
-      expect(plainTools).not.toContain("lucy_ops_connection_tables");
-      expect(plainTools).not.toContain("lucy_ops_source_import");
+      expect(plainTools).not.toContain("gov_connection_tables_apply");
+      expect(plainTools).not.toContain("gov_source_semantic_apply");
     } finally {
       await harness.close();
     }

@@ -60,13 +60,14 @@ describe("REQ-0143 edit write admission helpers", () => {
     });
     expect(refusal.statusCode).toBe(409);
     expect(refusal.body.error.code).toBe(ACCESS_WRITE_BUSY_CODE);
-    expect(refusal.body.error.detail?.holder).toEqual(
-      publicBusyHolder({
+    expect(refusal.body.error.detail?.holder).toEqual({
+      ...publicBusyHolder({
         kind: "role_policy_save",
         acquiredAt: "2026-12-02T00:00:00.000Z",
         phase: "verify_digest"
-      })
-    );
+      }),
+      lockAgeMs: expect.any(Number)
+    });
     const reply = mockReply();
     sendAccessWriteRefusal(reply, refusal);
     expect((reply as ReturnType<typeof mockReply>).snapshot().headers["Retry-After"]).toBe("5");

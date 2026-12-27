@@ -1,0 +1,2065 @@
+{
+  "meta": {
+    "run": "2026-12-25-req0264-lean-day0-rerun",
+    "suite": "UAT-SUITE-OPS-SCHEMA-MANIFEST-MCP",
+    "requirement": "REQ-0264",
+    "kind": "targeted isolated Docker lean Day-0 rerun (full-truth live container)",
+    "priorRunReport": "docs/qa/uat/suites/ops-schema-manifest-mcp/runs/2026-12-25-req0264-lean-day0/report.md",
+    "candidate": {
+      "branch": "feat/req0264-schema-manifest-mcp",
+      "commit": "1bfc91097e1d51b8403bf80201c93f08d6e9baff",
+      "gitDirty": false,
+      "imageTag": "project-lucy:uat-req0264-1bfc9109",
+      "imageId": "sha256:83efcb46b7ecd3e2197744e7f64f5698354a2c2d85c99543240d8d9140141a6b",
+      "containerImageId": "sha256:83efcb46b7ecd3e2197744e7f64f5698354a2c2d85c99543240d8d9140141a6b",
+      "lucyVersion": "0.44.2",
+      "bundledKtxVersion": "0.16.0"
+    },
+    "stack": {
+      "composeProject": "lucy-uat-req0264",
+      "composeFile": "deploy/compose/docker-compose.demo.yml",
+      "tier": "lean",
+      "ports": {
+        "webui": "55264->5174",
+        "mcpProxy": "57964->7879",
+        "mysql": "53364->3306"
+      },
+      "volume": {
+        "name": "lucy-uat-req0264_lucy-demo-data",
+        "reused": true
+      },
+      "bootstrapNote": "Reused volume had admins.yaml removed by prior cleanup but bootstrap_state=consumed. Harness reset only auth bootstrap rows in the isolated stack security.sqlite (bootstrap_state/accounts/sessions/rate-buckets), preserving security_events, so a fresh owner bootstrap could run."
+    },
+    "scope": {
+      "executedCases": [
+        "OSM-R0",
+        "OSM-03",
+        "OSM-04",
+        "OSM-06",
+        "OSM-07",
+        "OSM-08",
+        "OSM-09"
+      ],
+      "notRerunInheritedFromFirstRun": [
+        "OSM-01",
+        "OSM-02",
+        "OSM-05",
+        "OSM-10",
+        "OSM-11",
+        "OSM-12"
+      ],
+      "notes": "Targeted Day-0 rerun after fix commit 1bfc9109 closed UAT findings F-05/F-04/F-03/F-02; MIP 10-round alternating table remains from the 2026-12-25 first run (baseline image not rebuilt in this rerun)."
+    },
+    "identities": {
+      "ownerAdmin": "uatowner0264",
+      "roles": {
+        "uat_req0264_writer": {
+          "status": 200,
+          "ok": true,
+          "code": null,
+          "message": null
+        },
+        "uat_req0264_reader": {
+          "status": 200,
+          "ok": true,
+          "code": null,
+          "message": null
+        }
+      },
+      "agents": {
+        "uat_ops_writer": {
+          "status": 200,
+          "ok": true,
+          "code": null,
+          "message": null
+        },
+        "uat_ops_writer2": {
+          "status": 200,
+          "ok": true,
+          "code": null,
+          "message": null
+        },
+        "uat_ops_reader": {
+          "status": 200,
+          "ok": true,
+          "code": null,
+          "message": null
+        },
+        "uat_ops_explorer": {
+          "status": 200,
+          "ok": true,
+          "code": null,
+          "message": null
+        }
+      },
+      "tokens": {
+        "uat_ops_writer": {
+          "status": 200,
+          "ok": true,
+          "label": "uat0264rr-1798202496582-uat_ops_writer",
+          "hashPrefix": "sha256:06a252a7cbc9",
+          "code": null
+        },
+        "uat_ops_writer2": {
+          "status": 200,
+          "ok": true,
+          "label": "uat0264rr-1798202496582-uat_ops_writer2",
+          "hashPrefix": "sha256:c2f034a1170b",
+          "code": null
+        },
+        "uat_ops_reader": {
+          "status": 200,
+          "ok": true,
+          "label": "uat0264rr-1798202496582-uat_ops_reader",
+          "hashPrefix": "sha256:8634804ec50c",
+          "code": null
+        },
+        "uat_ops_explorer": {
+          "status": 200,
+          "ok": true,
+          "label": "uat0264rr-1798202496582-uat_ops_explorer",
+          "hashPrefix": "sha256:09a172e5c009",
+          "code": null
+        }
+      }
+    },
+    "build": {
+      "imageId": "sha256:83efcb46b7ecd3e2197744e7f64f5698354a2c2d85c99543240d8d9140141a6b",
+      "tag": "project-lucy:uat-req0264-1bfc9109",
+      "gitSha": "1bfc91097e1d51b8403bf80201c93f08d6e9baff",
+      "gitDirty": false
+    },
+    "baselineAuditCounts": {
+      "cclMaxId": 137,
+      "alMaxId": 430,
+      "opsOperations": 10,
+      "opsPlans": 23
+    },
+    "harnessWindow": {
+      "firstHealthObserved": "2026-12-25T12:39:44Z",
+      "cleanupStartedAt": "2026-12-25T12:47:50.321Z",
+      "cleanupCompletedAt": "2026-12-25T12:47:57.372Z"
+    }
+  },
+  "setup": {
+    "steps": [
+      {
+        "name": "baseline",
+        "cclMaxId": 137,
+        "alMaxId": 430,
+        "opsOperations": 10,
+        "opsPlans": 23
+      },
+      {
+        "name": "bootstrap",
+        "status": 200,
+        "ok": true,
+        "code": null,
+        "hasCookie": true
+      },
+      {
+        "name": "role:uat_req0264_writer",
+        "status": 200,
+        "ok": true,
+        "code": null,
+        "message": null
+      },
+      {
+        "name": "role:uat_req0264_reader",
+        "status": 200,
+        "ok": true,
+        "code": null,
+        "message": null
+      },
+      {
+        "name": "agent:uat_ops_writer",
+        "status": 200,
+        "ok": true,
+        "code": null,
+        "message": null
+      },
+      {
+        "name": "agent:uat_ops_writer2",
+        "status": 200,
+        "ok": true,
+        "code": null,
+        "message": null
+      },
+      {
+        "name": "agent:uat_ops_reader",
+        "status": 200,
+        "ok": true,
+        "code": null,
+        "message": null
+      },
+      {
+        "name": "agent:uat_ops_explorer",
+        "status": 200,
+        "ok": true,
+        "code": null,
+        "message": null
+      },
+      {
+        "name": "cred_label_uat_ops_writer",
+        "status": 200,
+        "ok": true,
+        "label": "uat0264rr-1798202496582-uat_ops_writer",
+        "hashPrefix": "sha256:06a252a7cbc9",
+        "code": null,
+        "message": null
+      },
+      {
+        "name": "cred_label_uat_ops_writer2",
+        "status": 200,
+        "ok": true,
+        "label": "uat0264rr-1798202496582-uat_ops_writer2",
+        "hashPrefix": "sha256:c2f034a1170b",
+        "code": null,
+        "message": null
+      },
+      {
+        "name": "cred_label_uat_ops_reader",
+        "status": 200,
+        "ok": true,
+        "label": "uat0264rr-1798202496582-uat_ops_reader",
+        "hashPrefix": "sha256:8634804ec50c",
+        "code": null,
+        "message": null
+      },
+      {
+        "name": "cred_label_uat_ops_explorer",
+        "status": 200,
+        "ok": true,
+        "label": "uat0264rr-1798202496582-uat_ops_explorer",
+        "hashPrefix": "sha256:09a172e5c009",
+        "code": null,
+        "message": null
+      }
+    ]
+  },
+  "cases": {
+    "OSM-R0": {
+      "checks": [
+        {
+          "name": "image built from candidate commit is running",
+          "pass": true,
+          "detail": {
+            "imageId": "sha256:83efcb46b7ecd3e2197744e7f64f5698354a2c2d85c99543240d8d9140141a6b",
+            "containerImage": "sha256:83efcb46b7ecd3e2197744e7f64f5698354a2c2d85c99543240d8d9140141a6b"
+          }
+        },
+        {
+          "name": "GET /api/version gitSha=1bfc9109…",
+          "pass": true,
+          "detail": {
+            "lucyVersion": "0.44.2",
+            "gitSha": "1bfc91097e1d51b8403bf80201c93f08d6e9baff",
+            "gitDirty": false,
+            "bundledKtxVersion": "0.16.0"
+          }
+        },
+        {
+          "name": "GET /api/version gitDirty=false",
+          "pass": true,
+          "detail": false
+        },
+        {
+          "name": "GET /api/version bundledKtxVersion=0.16.0",
+          "pass": true,
+          "detail": "0.16.0"
+        },
+        {
+          "name": "GET /api/health 200 + status ok + ktxRuntime ready",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "healthStatus": "ok",
+            "ktxRuntime": {
+              "ready": true,
+              "status": "ready",
+              "detail": "status: ready"
+            }
+          }
+        },
+        {
+          "name": "GET /api/livez 200",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "body": {
+              "ok": true
+            }
+          }
+        },
+        {
+          "name": "writer tools/list includes gov_schema_manifest_apply",
+          "pass": true,
+          "detail": [
+            "gov_schema_manifest_apply"
+          ]
+        },
+        {
+          "name": "reader tools/list includes gov_source_semantic_get",
+          "pass": true,
+          "detail": [
+            "gov_source_semantic_get"
+          ]
+        },
+        {
+          "name": "explorer tools/list excludes gov control-plane tools",
+          "pass": true,
+          "detail": [
+            "data_catalog_list",
+            "data_query_explain",
+            "data_query_run",
+            "data_schema_get",
+            "data_session_begin",
+            "data_session_continue",
+            "skill_get",
+            "skill_search",
+            "wiki_get",
+            "wiki_search"
+          ]
+        }
+      ],
+      "evidence": {
+        "env": {
+          "imageId": "sha256:83efcb46b7ecd3e2197744e7f64f5698354a2c2d85c99543240d8d9140141a6b",
+          "containerImage": "sha256:83efcb46b7ecd3e2197744e7f64f5698354a2c2d85c99543240d8d9140141a6b",
+          "version": {
+            "lucyVersion": "0.44.2",
+            "gitSha": "1bfc91097e1d51b8403bf80201c93f08d6e9baff",
+            "gitDirty": false,
+            "bundledKtxVersion": "0.16.0"
+          },
+          "health": {
+            "status": 200,
+            "statusField": "ok",
+            "ktxRuntime": {
+              "ready": true,
+              "status": "ready",
+              "detail": "status: ready"
+            },
+            "policy": {
+              "policyVersion": "31a9f4e97969e06fa2df49c635c37c72fb4024448e1f4d02fb06719698239bad",
+              "degradedGlobal": false,
+              "degradedAgents": [],
+              "healthy": true
+            }
+          },
+          "livez": {
+            "status": 200,
+            "body": {
+              "ok": true
+            }
+          },
+          "ports": {
+            "web": "http://127.0.0.1:55264",
+            "mcp": "http://127.0.0.1:57964/mcp",
+            "mysql": "127.0.0.1:53364"
+          },
+          "composeProject": "lucy-uat-req0264",
+          "harnessNote": "Reused named volume lucy-uat-req0264_lucy-demo-data carried prior cleanup's admins.yaml removal with bootstrap_state=consumed; harness reset only auth bootstrap rows (bootstrap_state/accounts/sessions/rate-buckets) in isolated stack security.sqlite to allow a fresh owner bootstrap; security_events ledger preserved."
+        },
+        "toolsList": {
+          "uat_ops_writer": {
+            "canonical": [
+              "gov_schema_manifest_apply"
+            ]
+          },
+          "uat_ops_reader": {
+            "canonical": [
+              "gov_source_semantic_get"
+            ]
+          },
+          "uat_ops_explorer": {
+            "canonical": [
+              "data_catalog_list",
+              "data_query_explain",
+              "data_query_run",
+              "data_schema_get",
+              "data_session_begin",
+              "data_session_continue",
+              "skill_get",
+              "skill_search",
+              "wiki_get",
+              "wiki_search"
+            ]
+          }
+        }
+      }
+    },
+    "OSM-03": {
+      "checks": [
+        {
+          "name": "list returns view=list envelope with pagination fields",
+          "pass": true,
+          "detail": {
+            "ms": 196,
+            "view": "list",
+            "read_state": "ok",
+            "truncated": false,
+            "total": 3,
+            "limit": 50,
+            "has_more": false
+          }
+        },
+        {
+          "name": "list items carry required fields",
+          "pass": true,
+          "detail": {
+            "count": 3,
+            "tables": [
+              "superstore_orders",
+              "superstore_people",
+              "superstore_returns"
+            ],
+            "fields": [
+              "table",
+              "schema",
+              "manifest_path",
+              "has_overlay",
+              "overlay_version_count",
+              "updated_at"
+            ]
+          }
+        },
+        {
+          "name": "detail returns manifest_yaml and overlay_yaml separately",
+          "pass": true,
+          "detail": {
+            "ms": 165,
+            "schema_name": "dataforai",
+            "table_name": "superstore_orders",
+            "manifest_path": "semantic-layer/demo-mysql/_schema/dataforai.yaml",
+            "has_overlay": true,
+            "manifest_yaml_len": 4135,
+            "overlay_yaml_len": 1176
+          }
+        },
+        {
+          "name": "detail manifest_yaml does not impersonate overlay grain",
+          "pass": true,
+          "detail": {
+            "hasGrainInManifest": false
+          }
+        },
+        {
+          "name": "detail for table without overlay returns overlay_yaml=null and has_overlay=false",
+          "pass": true,
+          "detail": {
+            "ms": 64,
+            "has_overlay": false,
+            "overlay_yaml": null
+          }
+        },
+        {
+          "name": "detail for missing target returns ops_semantic_target_not_found",
+          "pass": true,
+          "detail": {
+            "code": "ops_semantic_target_not_found",
+            "isError": true
+          }
+        }
+      ],
+      "evidence": {
+        "list": {
+          "ms": 196,
+          "view": "list",
+          "read_state": "ok",
+          "truncated": false,
+          "total": 3,
+          "limit": 50,
+          "has_more": false,
+          "items": [
+            {
+              "table": "superstore_orders",
+              "schema": "dataforai",
+              "manifest_path": "semantic-layer/demo-mysql/_schema/dataforai.yaml",
+              "has_overlay": true,
+              "overlay_version_count": 0,
+              "updated_at": "2026-12-25T11:18:12.744Z"
+            },
+            {
+              "table": "superstore_people",
+              "schema": "dataforai",
+              "manifest_path": "semantic-layer/demo-mysql/_schema/dataforai.yaml",
+              "has_overlay": false,
+              "overlay_version_count": 0,
+              "updated_at": "2026-12-25T11:18:12.744Z"
+            },
+            {
+              "table": "superstore_returns",
+              "schema": "dataforai",
+              "manifest_path": "semantic-layer/demo-mysql/_schema/dataforai.yaml",
+              "has_overlay": false,
+              "overlay_version_count": 0,
+              "updated_at": "2026-12-25T11:18:12.744Z"
+            }
+          ]
+        },
+        "detail": {
+          "ms": 165,
+          "timingSamplesMs": [
+            117,
+            79,
+            82,
+            116,
+            165
+          ],
+          "timing": {
+            "p50Ms": 116,
+            "p95Ms": 165
+          },
+          "schema_name": "dataforai",
+          "table_name": "superstore_orders",
+          "manifest_path": "semantic-layer/demo-mysql/_schema/dataforai.yaml",
+          "has_overlay": true,
+          "manifest_yaml_len": 4135,
+          "overlay_yaml_len": 1176,
+          "manifest_has_table_decl": true,
+          "overlay_has_measures": true
+        },
+        "noOverlay": {
+          "ms": 64,
+          "has_overlay": false,
+          "overlay_yaml": null
+        },
+        "missing": {
+          "code": "ops_semantic_target_not_found",
+          "isError": true
+        },
+        "findings": []
+      }
+    },
+    "OSM-04": {
+      "checks": [
+        {
+          "name": "preview: omitted dry_run returns mode=preview with plan_id/confirm_digest/diff/proposed_yaml",
+          "pass": true,
+          "detail": {
+            "isError": false,
+            "ms": 210,
+            "mode": "preview"
+          }
+        },
+        {
+          "name": "preview: normalizes schema_name/rel_path/table",
+          "pass": true,
+          "detail": {
+            "schema_name": "dataforai",
+            "rel_path": "semantic-layer/demo-mysql/_schema/dataforai.yaml",
+            "table": "uat_rr_orders"
+          }
+        },
+        {
+          "name": "preview: preserves camelCase columns + Chinese descriptions",
+          "pass": true,
+          "detail": {}
+        },
+        {
+          "name": "preview: performs zero disk writes",
+          "pass": true,
+          "detail": {
+            "businessHashBefore": "99ec8244fbcf128ba4ffc6180bd9ab11749466aa6f0c5d588a3fe412e1424878",
+            "businessHashAfter": "99ec8244fbcf128ba4ffc6180bd9ab11749466aa6f0c5d588a3fe412e1424878",
+            "manifestHashBefore": "0ec1ce02071177d4b9d59f54bb2f1c3c6c5ce6dadfbded67fd6850587fb0732a",
+            "manifestHashAfter": "0ec1ce02071177d4b9d59f54bb2f1c3c6c5ce6dadfbded67fd6850587fb0732a"
+          }
+        },
+        {
+          "name": "commit: succeeds without nested lock deadlock/timeout",
+          "pass": true,
+          "detail": {
+            "ms": 6426,
+            "isError": false,
+            "operation_state": "succeeded"
+          }
+        },
+        {
+          "name": "commit: receipt persisted=true runtimeAck=true with nextSteps",
+          "pass": true,
+          "detail": {
+            "persisted": true,
+            "runtimeAck": true,
+            "nextSteps": [
+              "PUT /api/connections/demo-mysql/enabled-tables",
+              "POST /api/semantic-assets/reindex"
+            ]
+          }
+        },
+        {
+          "name": "commit: writtenFiles includes semantic-layer/demo-mysql/_schema/dataforai.yaml",
+          "pass": true,
+          "detail": {
+            "writtenFiles": [
+              "semantic-layer/demo-mysql/_schema/dataforai.yaml"
+            ]
+          }
+        },
+        {
+          "name": "disk: new table block landed and existing manifest content unchanged byte-for-byte",
+          "pass": true,
+          "detail": {
+            "manifestHashBefore": "0ec1ce02071177d4b9d59f54bb2f1c3c6c5ce6dadfbded67fd6850587fb0732a",
+            "manifestHashAfter": "9e6d39ae80b0b7c213979120ce957f7cec3dbe9c41066ee7048b4b155dbac884",
+            "existingPrefixIdentical": true,
+            "mirrorHasTable": true
+          }
+        },
+        {
+          "name": "disk: written manifest preserves camelCase columns + Chinese descriptions",
+          "pass": true,
+          "detail": {
+            "orderId": true,
+            "customerName": true,
+            "zhOrder": true,
+            "zhCustomer": true
+          }
+        },
+        {
+          "name": "detail re-reads newly appended table immediately",
+          "pass": true,
+          "detail": {
+            "ms": 86,
+            "read_state": "ok",
+            "schema_name": "dataforai",
+            "table_name": "uat_rr_orders",
+            "has_overlay": false,
+            "manifest_len": 290
+          }
+        }
+      ],
+      "evidence": {
+        "preview": {
+          "isError": false,
+          "ms": 210,
+          "payloadKeys": [
+            "mode",
+            "plan_id",
+            "confirm_digest",
+            "expires_at",
+            "per_target",
+            "groups",
+            "blockers",
+            "schema_name",
+            "rel_path",
+            "table",
+            "diff",
+            "proposed_yaml",
+            "warnings",
+            "before_image",
+            "before_image_digest"
+          ],
+          "mode": "preview",
+          "schema_name": "dataforai",
+          "rel_path": "semantic-layer/demo-mysql/_schema/dataforai.yaml",
+          "table": "uat_rr_orders",
+          "warnings": [],
+          "plan_id_present": true,
+          "confirm_digest_present": true,
+          "diff_len": 696,
+          "proposed_yaml_len": 7547,
+          "proposed_has_camel_and_chinese": true,
+          "before_image": {
+            "digest": "0ec1ce02071177d4b9d59f54bb2f1c3c6c5ce6dadfbded67fd6850587fb0732a",
+            "path": "semantic-layer/demo-mysql/_schema/dataforai.yaml"
+          },
+          "unchanged": true
+        },
+        "commit": {
+          "isError": false,
+          "ms": 6426,
+          "payloadKeys": [
+            "per_target",
+            "succeeded",
+            "failed",
+            "pending",
+            "operation_state",
+            "blocked_groups",
+            "operationId",
+            "persisted",
+            "runtimeAck",
+            "schema_name",
+            "rel_path",
+            "table",
+            "writtenFiles",
+            "changedFiles",
+            "validation",
+            "warnings",
+            "nextSteps",
+            "before_image_digest"
+          ],
+          "operation_state": "succeeded",
+          "operationId": "uat-rr-osm04-commit-1",
+          "persisted": true,
+          "runtimeAck": true,
+          "writtenFiles": [
+            "semantic-layer/demo-mysql/_schema/dataforai.yaml"
+          ],
+          "changedFiles": [
+            {
+              "filePath": "semantic-layer/demo-mysql/_schema/dataforai.yaml",
+              "status": "W"
+            }
+          ],
+          "validation_ok": true,
+          "warnings": [],
+          "nextSteps": [
+            "PUT /api/connections/demo-mysql/enabled-tables",
+            "POST /api/semantic-assets/reindex"
+          ]
+        },
+        "disk": {
+          "manifestHashBefore": "0ec1ce02071177d4b9d59f54bb2f1c3c6c5ce6dadfbded67fd6850587fb0732a",
+          "manifestHashAfter": "9e6d39ae80b0b7c213979120ce957f7cec3dbe9c41066ee7048b4b155dbac884",
+          "mirrorHashAfter": "9e6d39ae80b0b7c213979120ce957f7cec3dbe9c41066ee7048b4b155dbac884",
+          "existingPrefixIdentical": true,
+          "newBlockPresent": true,
+          "mirrorHasTable": true,
+          "mirrorEqualsRoot": true,
+          "newBlockExcerpt": "uat_rr_orders:\n    table: uat_rr_orders\n    columns:\n      - name: orderId\n        type: number\n        descriptions:\n          db: 订单编号\n          ai: UAT rerun camelCase column preserved.\n      - name: customerName\n        type: string\n        descriptions:\n          db: 客户名称\n          ai: UAT rerun Chinese description preserved."
+        },
+        "detailAfterCommit": {
+          "ms": 86,
+          "read_state": "ok",
+          "schema_name": "dataforai",
+          "table_name": "uat_rr_orders",
+          "has_overlay": false,
+          "manifest_len": 290
+        },
+        "findings": []
+      }
+    },
+    "OSM-06": {
+      "checks": [
+        {
+          "name": "F-02 fixture preview for wrong-digest plan succeeds",
+          "pass": true,
+          "detail": {
+            "isError": false,
+            "mode": "preview",
+            "plan_id_present": true
+          }
+        },
+        {
+          "name": "F-02: wrong confirm_digest rejected with ops_confirm_digest_mismatch",
+          "pass": true,
+          "detail": {
+            "code": "ops_confirm_digest_mismatch",
+            "payloadKeys": [
+              "code",
+              "detail",
+              "userMessage",
+              "impact",
+              "userAction"
+            ]
+          }
+        },
+        {
+          "name": "F-02: ops_confirm_digest_mismatch envelope carries persisted:false runtimeAck:false and next_action=re_preview",
+          "pass": true,
+          "detail": {
+            "persisted": false,
+            "runtimeAck": false,
+            "next_action": "re_preview",
+            "nextSteps": [
+              "重新调用 gov_schema_manifest_apply（dry_run: true）获取最新计划"
+            ]
+          }
+        },
+        {
+          "name": "F-02: wrong confirm_digest performs zero disk write",
+          "pass": true,
+          "detail": {
+            "businessHashBefore": "3367ada3e012af67d2ceca9ea3997e7293390c8214fec833d8167d92fcafc058",
+            "businessHashAfter": "3367ada3e012af67d2ceca9ea3997e7293390c8214fec833d8167d92fcafc058",
+            "manifestHashBefore": "9e6d39ae80b0b7c213979120ce957f7cec3dbe9c41066ee7048b4b155dbac884",
+            "manifestHashAfter": "9e6d39ae80b0b7c213979120ce957f7cec3dbe9c41066ee7048b4b155dbac884"
+          }
+        },
+        {
+          "name": "F-02 fixture preview for expired-plan succeeds",
+          "pass": true,
+          "detail": {
+            "isError": false,
+            "mode": "preview",
+            "plan_id_present": true
+          }
+        },
+        {
+          "name": "F-02: expired plan rejected with ops_plan_expired",
+          "pass": true,
+          "detail": {
+            "code": "ops_plan_expired",
+            "payloadKeys": [
+              "code",
+              "detail",
+              "userMessage",
+              "impact",
+              "userAction"
+            ]
+          }
+        },
+        {
+          "name": "F-02: ops_plan_expired envelope carries persisted:false runtimeAck:false and next_action=re_preview",
+          "pass": true,
+          "detail": {
+            "persisted": false,
+            "runtimeAck": false,
+            "next_action": "re_preview",
+            "nextSteps": [
+              "重新调用 gov_schema_manifest_apply（dry_run: true）获取最新计划"
+            ]
+          }
+        },
+        {
+          "name": "F-02: expired plan performs zero disk write",
+          "pass": true,
+          "detail": {
+            "businessHashBefore": "3367ada3e012af67d2ceca9ea3997e7293390c8214fec833d8167d92fcafc058",
+            "businessHashAfter": "3367ada3e012af67d2ceca9ea3997e7293390c8214fec833d8167d92fcafc058",
+            "manifestHashBefore": "9e6d39ae80b0b7c213979120ce957f7cec3dbe9c41066ee7048b4b155dbac884",
+            "manifestHashAfter": "9e6d39ae80b0b7c213979120ce957f7cec3dbe9c41066ee7048b4b155dbac884"
+          }
+        },
+        {
+          "name": "F-02: access_log records both pre-write plan denials as not_executed",
+          "pass": true,
+          "detail": {
+            "wrongAl": [
+              {
+                "id": 486,
+                "ts": "2026-12-25T12:44:57.618Z",
+                "user_id": "uat_ops_writer",
+                "tool": "gov_schema_manifest_apply",
+                "outcome": "error",
+                "error_detail": "ops_confirm_digest_mismatch",
+                "execution_status": "not_executed"
+              }
+            ],
+            "expiredAl": [
+              {
+                "id": 488,
+                "ts": "2026-12-25T12:44:58.519Z",
+                "user_id": "uat_ops_writer",
+                "tool": "gov_schema_manifest_apply",
+                "outcome": "error",
+                "error_detail": "ops_plan_expired",
+                "execution_status": "not_executed"
+              }
+            ]
+          }
+        },
+        {
+          "name": "F-02: no config_change_log rows created by rejected plans",
+          "pass": true,
+          "detail": {
+            "newCclCount": 0,
+            "rows": []
+          }
+        }
+      ],
+      "evidence": {
+        "wrongConfirmDigest": {
+          "isError": true,
+          "code": "ops_confirm_digest_mismatch",
+          "message": null,
+          "payloadKeys": [
+            "code",
+            "detail",
+            "userMessage",
+            "impact",
+            "userAction"
+          ],
+          "detail": {
+            "persisted": false,
+            "runtimeAck": false,
+            "next_action": "re_preview",
+            "nextSteps": [
+              "重新调用 gov_schema_manifest_apply（dry_run: true）获取最新计划"
+            ],
+            "next_steps": [
+              "重新调用 gov_schema_manifest_apply（dry_run: true）获取最新计划"
+            ]
+          },
+          "persisted": false,
+          "runtimeAck": false,
+          "next_action": "re_preview",
+          "nextSteps": [
+            "重新调用 gov_schema_manifest_apply（dry_run: true）获取最新计划"
+          ],
+          "next_steps": [
+            "重新调用 gov_schema_manifest_apply（dry_run: true）获取最新计划"
+          ],
+          "zeroWrite": true
+        },
+        "expiredPlan": {
+          "planExpiresAtBackdated": {
+            "changes": 1
+          },
+          "storedExpiresAt": "2000-01-01T00:00:00.000Z",
+          "isError": true,
+          "code": "ops_plan_expired",
+          "message": null,
+          "payloadKeys": [
+            "code",
+            "detail",
+            "userMessage",
+            "impact",
+            "userAction"
+          ],
+          "detail": {
+            "persisted": false,
+            "runtimeAck": false,
+            "next_action": "re_preview",
+            "nextSteps": [
+              "重新调用 gov_schema_manifest_apply（dry_run: true）获取最新计划"
+            ],
+            "next_steps": [
+              "重新调用 gov_schema_manifest_apply（dry_run: true）获取最新计划"
+            ]
+          },
+          "persisted": false,
+          "runtimeAck": false,
+          "next_action": "re_preview",
+          "nextSteps": [
+            "重新调用 gov_schema_manifest_apply（dry_run: true）获取最新计划"
+          ],
+          "next_steps": [
+            "重新调用 gov_schema_manifest_apply（dry_run: true）获取最新计划"
+          ],
+          "zeroWrite": true
+        },
+        "accessLog": {
+          "wrongAl": [
+            {
+              "id": 486,
+              "ts": "2026-12-25T12:44:57.618Z",
+              "user_id": "uat_ops_writer",
+              "tool": "gov_schema_manifest_apply",
+              "outcome": "error",
+              "error_detail": "ops_confirm_digest_mismatch",
+              "execution_status": "not_executed"
+            }
+          ],
+          "expiredAl": [
+            {
+              "id": 488,
+              "ts": "2026-12-25T12:44:58.519Z",
+              "user_id": "uat_ops_writer",
+              "tool": "gov_schema_manifest_apply",
+              "outcome": "error",
+              "error_detail": "ops_plan_expired",
+              "execution_status": "not_executed"
+            }
+          ],
+          "allNewToolRows": [
+            {
+              "id": 485,
+              "ts": "2026-12-25T12:44:57.555Z",
+              "user_id": "uat_ops_writer",
+              "tool": "gov_schema_manifest_apply",
+              "outcome": "ok",
+              "error_detail": null,
+              "execution_status": "succeeded"
+            },
+            {
+              "id": 486,
+              "ts": "2026-12-25T12:44:57.618Z",
+              "user_id": "uat_ops_writer",
+              "tool": "gov_schema_manifest_apply",
+              "outcome": "error",
+              "error_detail": "ops_confirm_digest_mismatch",
+              "execution_status": "not_executed"
+            },
+            {
+              "id": 487,
+              "ts": "2026-12-25T12:44:57.942Z",
+              "user_id": "uat_ops_writer",
+              "tool": "gov_schema_manifest_apply",
+              "outcome": "ok",
+              "error_detail": null,
+              "execution_status": "succeeded"
+            },
+            {
+              "id": 488,
+              "ts": "2026-12-25T12:44:58.519Z",
+              "user_id": "uat_ops_writer",
+              "tool": "gov_schema_manifest_apply",
+              "outcome": "error",
+              "error_detail": "ops_plan_expired",
+              "execution_status": "not_executed"
+            }
+          ]
+        },
+        "configChangeLogNewRows": [],
+        "findings": []
+      }
+    },
+    "OSM-07": {
+      "checks": [
+        {
+          "name": "OSM-07: same idempotency_key + same params replays receipt with replayed:true and no extra writes/audit",
+          "pass": true,
+          "detail": {
+            "replayed": true,
+            "manifestUnchanged": true,
+            "cclCountBefore": 2,
+            "cclCountAfter": 2
+          }
+        },
+        {
+          "name": "OSM-07: same key different params (same actor) rejected with ops_idempotency_conflict",
+          "pass": true,
+          "detail": {
+            "code": "ops_idempotency_conflict",
+            "detail": {
+              "reason": "request_mismatch",
+              "persisted": false,
+              "runtimeAck": false
+            }
+          }
+        },
+        {
+          "name": "OSM-07 F-03: different actor + same key + same params returns ops_idempotency_actor_mismatch",
+          "pass": true,
+          "detail": {
+            "code": "ops_idempotency_actor_mismatch",
+            "detail": {
+              "persisted": false,
+              "runtimeAck": false
+            }
+          }
+        },
+        {
+          "name": "OSM-07 F-03: different actor + same key + different params returns ops_idempotency_actor_mismatch (not conflict/plan_actor_mismatch)",
+          "pass": true,
+          "detail": {
+            "previewBError": false,
+            "code": "ops_idempotency_actor_mismatch",
+            "detail": {
+              "persisted": false,
+              "runtimeAck": false
+            }
+          }
+        },
+        {
+          "name": "OSM-07 F-03: actor mismatch denials produce zero disk/audit effect",
+          "pass": true,
+          "detail": {
+            "cclCount": 2,
+            "cclUnchangedSinceCommit": true,
+            "opsStepsCount": 3,
+            "opsStepsUnchangedSinceCommit": true,
+            "businessHash": "3367ada3e012af67d2ceca9ea3997e7293390c8214fec833d8167d92fcafc058"
+          }
+        }
+      ],
+      "evidence": {
+        "replay": {
+          "isError": false,
+          "ms": 47,
+          "payloadKeys": [
+            "per_target",
+            "succeeded",
+            "failed",
+            "pending",
+            "operation_state",
+            "blocked_groups",
+            "replayed",
+            "operationId",
+            "persisted",
+            "runtimeAck",
+            "schema_name",
+            "rel_path",
+            "table",
+            "writtenFiles",
+            "changedFiles",
+            "validation",
+            "warnings",
+            "nextSteps",
+            "before_image_digest"
+          ],
+          "replayed": true,
+          "operation_state": "succeeded",
+          "persisted": true,
+          "runtimeAck": true,
+          "operationId": "uat-rr-osm04-commit-1",
+          "manifestUnchanged": true,
+          "cclCountBefore": 2,
+          "cclCountAfter": 2
+        },
+        "sameKeyDifferentParams": {
+          "isError": true,
+          "code": "ops_idempotency_conflict",
+          "message": "同一幂等键携带了不同的提交参数。",
+          "detail": {
+            "reason": "request_mismatch",
+            "persisted": false,
+            "runtimeAck": false
+          },
+          "payloadKeys": [
+            "code",
+            "message",
+            "detail",
+            "userMessage",
+            "impact",
+            "userAction"
+          ],
+          "manifestUnchanged": true
+        },
+        "differentActorSameParams": {
+          "isError": true,
+          "code": "ops_idempotency_actor_mismatch",
+          "message": null,
+          "detail": {
+            "persisted": false,
+            "runtimeAck": false
+          },
+          "payloadKeys": [
+            "code",
+            "detail",
+            "userMessage",
+            "impact",
+            "userAction"
+          ],
+          "persisted": false,
+          "runtimeAck": false,
+          "manifestUnchanged": true
+        },
+        "differentActorDifferentParams": {
+          "previewB": {
+            "isError": false,
+            "mode": "preview",
+            "plan_id_present": true
+          },
+          "isError": true,
+          "code": "ops_idempotency_actor_mismatch",
+          "message": null,
+          "detail": {
+            "persisted": false,
+            "runtimeAck": false
+          },
+          "payloadKeys": [
+            "code",
+            "detail",
+            "userMessage",
+            "impact",
+            "userAction"
+          ],
+          "persisted": false,
+          "runtimeAck": false,
+          "manifestUnchanged": true,
+          "opsOperations": [
+            {
+              "actor": "uat_ops_writer",
+              "delegated_from": "uatowner0264",
+              "status": "failed",
+              "count": 1
+            },
+            {
+              "actor": "uat_ops_writer",
+              "delegated_from": "uatowner0264",
+              "status": "succeeded",
+              "count": 1
+            }
+          ]
+        },
+        "afterAllRejections": {
+          "cclCount": 2,
+          "cclUnchangedSinceCommit": true,
+          "opsStepsCount": 3,
+          "opsStepsUnchangedSinceCommit": true,
+          "businessHash": "3367ada3e012af67d2ceca9ea3997e7293390c8214fec833d8167d92fcafc058"
+        },
+        "g01": "NOT RUN live (post-write fault injection has no safe production toggle in lean image; unit-only coverage per first run and CONVENTIONS)",
+        "findings": [],
+        "opsOperationsNote": "Since rerun start, only Actor A (uat_ops_writer) has gov_schema_manifest_apply operation rows; Actor B (uat_ops_writer2) has zero rows (denials occurred before claim). The failed row is Actor A's later stale-plan short-name-conflict commit audited as failed."
+      }
+    },
+    "OSM-08": {
+      "checks": [
+        {
+          "name": "OSM-08 F-01: config_change_log records single source mcp:gov_schema_manifest_apply",
+          "pass": true,
+          "detail": {
+            "mcpRowsCount": 2,
+            "apiRowsCount": 0,
+            "rows": [
+              {
+                "id": 149,
+                "ts": "2026-12-25T12:44:23.830Z",
+                "actor": "uat_ops_writer",
+                "actor_type": "mcp_control_plane",
+                "source": "mcp:gov_schema_manifest_apply",
+                "delegated_from": "uatowner0264",
+                "change_type": "semantic_table_append",
+                "target_id": "",
+                "write_status": "committed",
+                "error_reason": null,
+                "file_path": "semantic-layer",
+                "idempotency_key_present": true,
+                "session_id": null
+              },
+              {
+                "id": 150,
+                "ts": "2026-12-25T12:44:23.831Z",
+                "actor": "uat_ops_writer",
+                "actor_type": "mcp_control_plane",
+                "source": "mcp:gov_schema_manifest_apply",
+                "delegated_from": "uatowner0264",
+                "change_type": "semantic_table_append",
+                "target_id": "demo-mysql:dataforai:uat_rr_orders",
+                "write_status": "committed",
+                "error_reason": null,
+                "file_path": "semantic-layer/demo-mysql/_schema/dataforai.yaml",
+                "idempotency_key_present": true,
+                "session_id": null
+              }
+            ]
+          }
+        },
+        {
+          "name": "OSM-08 F-02: no duplicate schema_manifest_append_api row for MCP commit target",
+          "pass": true,
+          "detail": {
+            "apiRowsCount": 0
+          }
+        },
+        {
+          "name": "OSM-08 F-03: no ui_admin impersonation / no credentials or plaintext in audit rows",
+          "pass": true,
+          "detail": {
+            "uiAdminOccurrences": 0,
+            "plaintextLeak": false
+          }
+        },
+        {
+          "name": "OSM-08 F-04: /admin/ops-steps records gov_schema_manifest_apply with write_config/catalog_reload/policy_commit enter+leave",
+          "pass": true,
+          "detail": {
+            "httpStatus": 200,
+            "historyCount": 3,
+            "steps": [
+              "write_config",
+              "catalog_reload",
+              "policy_commit"
+            ],
+            "opIdsCount": 1,
+            "resultAllOk": true,
+            "rawHasEnterLeave": true
+          }
+        }
+      ],
+      "evidence": {
+        "audit": {
+          "cclRows": [
+            {
+              "id": 149,
+              "ts": "2026-12-25T12:44:23.830Z",
+              "actor": "uat_ops_writer",
+              "actor_type": "mcp_control_plane",
+              "source": "mcp:gov_schema_manifest_apply",
+              "delegated_from": "uatowner0264",
+              "change_type": "semantic_table_append",
+              "target_id": "",
+              "write_status": "committed",
+              "error_reason": null,
+              "file_path": "semantic-layer",
+              "idempotency_key_present": true,
+              "session_id": null
+            },
+            {
+              "id": 150,
+              "ts": "2026-12-25T12:44:23.831Z",
+              "actor": "uat_ops_writer",
+              "actor_type": "mcp_control_plane",
+              "source": "mcp:gov_schema_manifest_apply",
+              "delegated_from": "uatowner0264",
+              "change_type": "semantic_table_append",
+              "target_id": "demo-mysql:dataforai:uat_rr_orders",
+              "write_status": "committed",
+              "error_reason": null,
+              "file_path": "semantic-layer/demo-mysql/_schema/dataforai.yaml",
+              "idempotency_key_present": true,
+              "session_id": null
+            }
+          ],
+          "cclCount": 2,
+          "mcpRowsCount": 2,
+          "apiRowsCount": 0,
+          "uiAdminOccurrences": 0,
+          "plaintextLeak": false,
+          "targetTableRows": 1
+        },
+        "opsSteps": {
+          "httpStatus": 200,
+          "historyCount": 3,
+          "inFlightCount": 0,
+          "rows": [
+            {
+              "op": "gov_schema_manifest_apply",
+              "opId": "ops_5d28703347cb4f2d8aaf377f75d0a1a5",
+              "step": "write_config",
+              "phase": "leave",
+              "state": "ended",
+              "result": "ok",
+              "reasonCode": "",
+              "elapsedMs": 142,
+              "ts": "2026-12-25T12:44:24.097Z"
+            },
+            {
+              "op": "gov_schema_manifest_apply",
+              "opId": "ops_5d28703347cb4f2d8aaf377f75d0a1a5",
+              "step": "catalog_reload",
+              "phase": "leave",
+              "state": "ended",
+              "result": "ok",
+              "reasonCode": "",
+              "elapsedMs": 201,
+              "ts": "2026-12-25T12:44:24.157Z"
+            },
+            {
+              "op": "gov_schema_manifest_apply",
+              "opId": "ops_5d28703347cb4f2d8aaf377f75d0a1a5",
+              "step": "policy_commit",
+              "phase": "leave",
+              "state": "ended",
+              "result": "ok",
+              "reasonCode": "",
+              "elapsedMs": 6214,
+              "ts": "2026-12-25T12:44:30.170Z"
+            }
+          ],
+          "rawPhaseLines": [
+            {
+              "ts": "2026-12-25T12:44:23.955Z",
+              "op": "gov_schema_manifest_apply",
+              "op_id": "ops_5d28703347cb4f2d8aaf377f75d0a1a5",
+              "step": "write_config",
+              "phase": "enter",
+              "result": "running"
+            },
+            {
+              "ts": "2026-12-25T12:44:24.097Z",
+              "op": "gov_schema_manifest_apply",
+              "op_id": "ops_5d28703347cb4f2d8aaf377f75d0a1a5",
+              "step": "write_config",
+              "phase": "leave",
+              "result": "ok"
+            },
+            {
+              "ts": "2026-12-25T12:44:24.104Z",
+              "op": "gov_schema_manifest_apply",
+              "op_id": "ops_5d28703347cb4f2d8aaf377f75d0a1a5",
+              "step": "catalog_reload",
+              "phase": "enter",
+              "result": "running"
+            },
+            {
+              "ts": "2026-12-25T12:44:24.157Z",
+              "op": "gov_schema_manifest_apply",
+              "op_id": "ops_5d28703347cb4f2d8aaf377f75d0a1a5",
+              "step": "catalog_reload",
+              "phase": "leave",
+              "result": "ok"
+            },
+            {
+              "ts": "2026-12-25T12:44:24.157Z",
+              "op": "gov_schema_manifest_apply",
+              "op_id": "ops_5d28703347cb4f2d8aaf377f75d0a1a5",
+              "step": "policy_commit",
+              "phase": "enter",
+              "result": "running"
+            },
+            {
+              "ts": "2026-12-25T12:44:30.170Z",
+              "op": "gov_schema_manifest_apply",
+              "op_id": "ops_5d28703347cb4f2d8aaf377f75d0a1a5",
+              "step": "policy_commit",
+              "phase": "leave",
+              "result": "ok"
+            }
+          ],
+          "page": {
+            "page": 1,
+            "pageSize": 50,
+            "total": 3
+          }
+        },
+        "findings": []
+      }
+    },
+    "OSM-09": {
+      "checks": [
+        {
+          "name": "F-05 fixture: pre-fixture preview for dataforai.uat_shortdup succeeds (plan created)",
+          "pass": true,
+          "detail": {
+            "isError": false,
+            "mode": "preview",
+            "plan_id_present": true,
+            "zeroWrite": true
+          }
+        },
+        {
+          "name": "F-05 fixture: _schema/altview.yaml defines uat_shortdup in content root + mirror",
+          "pass": true,
+          "detail": {
+            "exists": "yes",
+            "rootHash": "de3b26d95e90996e367b040eb465d2a3fe38801adc4e1f1dd93989edb774029c",
+            "mirrorHash": "de3b26d95e90996e367b040eb465d2a3fe38801adc4e1f1dd93989edb774029c"
+          }
+        },
+        {
+          "name": "Control Explorer query with altview fixture present still succeeds before conflict attempt",
+          "pass": true,
+          "detail": {
+            "ms": 5556,
+            "isError": false,
+            "rows": [
+              [
+                "Central South",
+                "363958.9831"
+              ],
+              [
+                "East",
+                "550670.8159"
+              ],
+              [
+                "Northeast",
+                "302200.0925"
+              ],
+              [
+                "Southwest",
+                "242646.2038"
+              ]
+            ]
+          }
+        },
+        {
+          "name": "F-05: preview rejects short-name conflict pre-write with code=source_ambiguous",
+          "pass": true,
+          "detail": {
+            "code": "source_ambiguous",
+            "payloadKeys": [
+              "code",
+              "message",
+              "detail",
+              "userMessage",
+              "impact",
+              "userAction"
+            ]
+          }
+        },
+        {
+          "name": "F-05: source_ambiguous envelope reports conflicting_schemas + persisted:false + runtimeAck:false",
+          "pass": true,
+          "detail": {
+            "conflicting_schemas": [
+              "altview"
+            ],
+            "persisted": false,
+            "runtimeAck": false
+          }
+        },
+        {
+          "name": "F-05: preview rejection writes nothing to disk (manifest + fixture tree unchanged)",
+          "pass": true,
+          "detail": {
+            "businessHashBefore": "96af4ce5cdad3fb61b93ac3287856db162d94a347f4dd41bc1a2f6b4696627db",
+            "businessHashAfter": "96af4ce5cdad3fb61b93ac3287856db162d94a347f4dd41bc1a2f6b4696627db",
+            "manifestRootBefore": "9e6d39ae80b0b7c213979120ce957f7cec3dbe9c41066ee7048b4b155dbac884",
+            "manifestRootAfter": "9e6d39ae80b0b7c213979120ce957f7cec3dbe9c41066ee7048b4b155dbac884",
+            "manifestMirrorBefore": "9e6d39ae80b0b7c213979120ce957f7cec3dbe9c41066ee7048b4b155dbac884",
+            "manifestMirrorAfter": "9e6d39ae80b0b7c213979120ce957f7cec3dbe9c41066ee7048b4b155dbac884"
+          }
+        },
+        {
+          "name": "F-05: access_log records source_ambiguous rejection with execution_status=not_executed",
+          "pass": true,
+          "detail": {
+            "accessLogRows": [
+              {
+                "id": 498,
+                "ts": "2026-12-25T12:46:01.867Z",
+                "user_id": "uat_ops_writer",
+                "tool": "gov_schema_manifest_apply",
+                "outcome": "error",
+                "error_detail": "source_ambiguous",
+                "execution_status": "not_executed"
+              }
+            ]
+          }
+        },
+        {
+          "name": "F-05: stale-plan commit (in-lock replan) rejects short-name conflict pre-write with code=source_ambiguous",
+          "pass": true,
+          "detail": {
+            "code": "source_ambiguous",
+            "payloadKeys": [
+              "code",
+              "message",
+              "detail",
+              "userMessage",
+              "impact",
+              "userAction"
+            ]
+          }
+        },
+        {
+          "name": "F-05: stale-plan source_ambiguous envelope reports conflicting_schemas + persisted:false + runtimeAck:false",
+          "pass": true,
+          "detail": {
+            "conflicting_schemas": [
+              "altview"
+            ],
+            "persisted": false,
+            "runtimeAck": false
+          }
+        },
+        {
+          "name": "F-05: stale-plan rejection writes nothing to dataforai.yaml; audit row records failed attempt (write_status=failed, not committed)",
+          "pass": true,
+          "detail": {
+            "zeroWrite": true,
+            "manifestUnchanged": true,
+            "configChangeLogShortRows": [
+              {
+                "id": 152,
+                "source": "mcp:gov_schema_manifest_apply",
+                "actor": "uat_ops_writer",
+                "change_type": "semantic_table_append",
+                "target_id": "demo-mysql:dataforai:uat_shortdup",
+                "write_status": "failed"
+              }
+            ],
+            "auditNote": "C1 passed before locked replan failed; ops audit records the claimed attempt with write_status=failed (source=mcp:gov_schema_manifest_apply), disk untouched."
+          }
+        },
+        {
+          "name": "F-05: stale-plan access_log records not_executed",
+          "pass": true,
+          "detail": {
+            "accessLogRows": [
+              {
+                "id": 499,
+                "ts": "2026-12-25T12:46:03.453Z",
+                "user_id": "uat_ops_writer",
+                "tool": "gov_schema_manifest_apply",
+                "outcome": "error",
+                "error_detail": "source_ambiguous",
+                "execution_status": "not_executed"
+              }
+            ]
+          }
+        },
+        {
+          "name": "F-05: dataforai manifest contains no uat_shortdup block on disk",
+          "pass": true,
+          "detail": {
+            "manifestPath": "semantic-layer/demo-mysql/_schema/dataforai.yaml",
+            "containsShortdup": false
+          }
+        },
+        {
+          "name": "Control Explorer data_query_run 10/10 succeed after rejection (0% error rate, zero semantic_catalog_unavailable)",
+          "pass": true,
+          "detail": {
+            "calls": 10,
+            "errors": 0,
+            "errorRate": 0,
+            "semanticCatalogUnavailableCount": 0,
+            "timing": {
+              "p50Ms": 2554,
+              "p95Ms": 4077
+            }
+          }
+        },
+        {
+          "name": "Control Explorer query rows match independent SQL truth",
+          "pass": true,
+          "detail": {
+            "mcpRows": [
+              [
+                "Central South",
+                "363958.9831"
+              ],
+              [
+                "East",
+                "550670.8159"
+              ],
+              [
+                "Northeast",
+                "302200.0925"
+              ],
+              [
+                "Southwest",
+                "242646.2038"
+              ]
+            ],
+            "sqlTruth": [
+              [
+                "Central South",
+                363958.9831
+              ],
+              [
+                "East",
+                550670.8159
+              ],
+              [
+                "Northeast",
+                302200.0925
+              ],
+              [
+                "Southwest",
+                242646.2038
+              ]
+            ]
+          }
+        },
+        {
+          "name": "Control Explorer data_schema_get remains healthy (no semantic_catalog_unavailable)",
+          "pass": true,
+          "detail": {
+            "ms": 572,
+            "isError": false,
+            "hasSemanticUnavailable": false
+          }
+        }
+      ],
+      "evidence": {
+        "truth": [
+          [
+            "Central South",
+            363958.9831
+          ],
+          [
+            "East",
+            550670.8159
+          ],
+          [
+            "Northeast",
+            302200.0925
+          ],
+          [
+            "Southwest",
+            242646.2038
+          ]
+        ],
+        "fixture": {
+          "altviewYamlFields": [
+            "tables",
+            "uat_shortdup"
+          ],
+          "altviewExists": "yes",
+          "preFixturePlanCreated": {
+            "isError": false,
+            "mode": "preview",
+            "plan_id_present": true
+          }
+        },
+        "previewAttempt": {
+          "isError": true,
+          "ms": 295,
+          "code": "source_ambiguous",
+          "message": "短表名 uat_shortdup 已由同连接其他 Schema 定义：altview（source_ambiguous）；不自动消歧，请改用同连接内唯一的短表名，或对既有表走 import",
+          "payloadKeys": [
+            "code",
+            "message",
+            "detail",
+            "userMessage",
+            "impact",
+            "userAction"
+          ],
+          "detail": {
+            "conflicting_schemas": [
+              "altview"
+            ],
+            "nextSteps": [
+              "为新增表选择在同连接内唯一的短表名（不自动消歧）；既有表更新请走 POST /api/sources/<conn>/<schema>/<table>/import"
+            ],
+            "persisted": false,
+            "runtimeAck": false
+          },
+          "conflicting_schemas": [
+            "altview"
+          ],
+          "persisted": false,
+          "runtimeAck": false,
+          "nextSteps": [
+            "为新增表选择在同连接内唯一的短表名（不自动消歧）；既有表更新请走 POST /api/sources/<conn>/<schema>/<table>/import"
+          ],
+          "zeroWrite": true,
+          "manifestUnchanged": true,
+          "accessLog": [
+            {
+              "id": 498,
+              "ts": "2026-12-25T12:46:01.867Z",
+              "user_id": "uat_ops_writer",
+              "tool": "gov_schema_manifest_apply",
+              "outcome": "error",
+              "error_detail": "source_ambiguous",
+              "execution_status": "not_executed"
+            }
+          ]
+        },
+        "stalePlanCommit": {
+          "isError": true,
+          "ms": 195,
+          "code": "source_ambiguous",
+          "message": "短表名 uat_shortdup 已由同连接其他 Schema 定义：altview（source_ambiguous）；不自动消歧，请改用同连接内唯一的短表名，或对既有表走 import",
+          "payloadKeys": [
+            "code",
+            "message",
+            "detail",
+            "userMessage",
+            "impact",
+            "userAction"
+          ],
+          "detail": {
+            "operation_state": "failed",
+            "operationId": "uat-rr-shortdup-stale-1",
+            "persisted": false,
+            "runtimeAck": false,
+            "nextSteps": [
+              "为新增表选择在同连接内唯一的短表名（不自动消歧）；既有表更新请走 POST /api/sources/<conn>/<schema>/<table>/import"
+            ],
+            "next_steps": [
+              "为新增表选择在同连接内唯一的短表名（不自动消歧）；既有表更新请走 POST /api/sources/<conn>/<schema>/<table>/import"
+            ],
+            "next_action": "re_preview",
+            "conflicting_schemas": [
+              "altview"
+            ],
+            "per_target": [
+              {
+                "id": "demo-mysql:dataforai:uat_shortdup",
+                "group_id": "g:demo-mysql:dataforai:uat_shortdup",
+                "attempt": 1,
+                "kind": "failed",
+                "ok": false,
+                "code": "ops_group_rolled_back",
+                "stage": "group_rollback",
+                "effect_phase": "none",
+                "persisted": false,
+                "failure_code": "source_ambiguous",
+                "detail": {
+                  "original_failure": {
+                    "conflicting_schemas": [
+                      "altview"
+                    ],
+                    "code": "source_ambiguous",
+                    "message": "短表名 uat_shortdup 已由同连接其他 Schema 定义：altview（source_ambiguous）；不自动消歧，请改用同连接内唯一的短表名，或对既有表走 import",
+                    "nextSteps": [
+                      "为新增表选择在同连接内唯一的短表名（不自动消歧）；既有表更新请走 POST /api/sources/<conn>/<schema>/<table>/import"
+                    ],
+                    "next_steps": [
+                      "为新增表选择在同连接内唯一的短表名（不自动消歧）；既有表更新请走 POST /api/sources/<conn>/<schema>/<table>/import"
+                    ],
+                    "next_action": "re_preview"
+                  },
+                  "rollback": {
+                    "complete": true
+                  }
+                }
+              }
+            ],
+            "succeeded": 0,
+            "failed": 1,
+            "pending": 0
+          },
+          "conflicting_schemas": [
+            "altview"
+          ],
+          "persisted": false,
+          "runtimeAck": false,
+          "zeroWrite": true,
+          "manifestUnchanged": true,
+          "accessLog": [
+            {
+              "id": 499,
+              "ts": "2026-12-25T12:46:03.453Z",
+              "user_id": "uat_ops_writer",
+              "tool": "gov_schema_manifest_apply",
+              "outcome": "error",
+              "error_detail": "source_ambiguous",
+              "execution_status": "not_executed"
+            }
+          ],
+          "configChangeLogShortRows": [
+            {
+              "id": 152,
+              "source": "mcp:gov_schema_manifest_apply",
+              "actor": "uat_ops_writer",
+              "change_type": "semantic_table_append",
+              "target_id": "demo-mysql:dataforai:uat_shortdup",
+              "write_status": "failed"
+            }
+          ],
+          "configChangeLogAttemptRows": [
+            {
+              "id": 151,
+              "ts": "2026-12-25T12:46:03.330Z",
+              "source": "mcp:gov_schema_manifest_apply",
+              "actor": "uat_ops_writer",
+              "actor_type": "mcp_control_plane",
+              "change_type": "semantic_table_append",
+              "target_id": "",
+              "write_status": "failed",
+              "error_reason": "ops_attempt_failed",
+              "operation_level": true
+            },
+            {
+              "id": 152,
+              "ts": "2026-12-25T12:46:03.336Z",
+              "source": "mcp:gov_schema_manifest_apply",
+              "actor": "uat_ops_writer",
+              "actor_type": "mcp_control_plane",
+              "change_type": "semantic_table_append",
+              "target_id": "demo-mysql:dataforai:uat_shortdup",
+              "write_status": "failed",
+              "error_reason": "ops_group_rolled_back",
+              "operation_level": false
+            }
+          ]
+        },
+        "explorer": {
+          "preAttemptSanity": {
+            "ms": 5556,
+            "isError": false,
+            "rows": [
+              [
+                "Central South",
+                "363958.9831"
+              ],
+              [
+                "East",
+                "550670.8159"
+              ],
+              [
+                "Northeast",
+                "302200.0925"
+              ],
+              [
+                "Southwest",
+                "242646.2038"
+              ]
+            ]
+          },
+          "rounds": {
+            "calls": 10,
+            "errors": 0,
+            "errorRate": 0,
+            "semanticCatalogUnavailableCount": 0,
+            "samplesMs": [
+              2637,
+              4077,
+              2554,
+              2256,
+              2175,
+              2471,
+              2876,
+              3312,
+              3233,
+              2549
+            ],
+            "timing": {
+              "p50Ms": 2554,
+              "p95Ms": 4077
+            },
+            "rowsMatch": true,
+            "sampleRows": [
+              [
+                "Central South",
+                "363958.9831"
+              ],
+              [
+                "East",
+                "550670.8159"
+              ],
+              [
+                "Northeast",
+                "302200.0925"
+              ],
+              [
+                "Southwest",
+                "242646.2038"
+              ]
+            ]
+          },
+          "dataSchemaGet": {
+            "ms": 572,
+            "isError": false,
+            "hasSemanticUnavailable": false
+          }
+        },
+        "findings": [],
+        "accessLogHealth": {
+          "semanticCatalogUnavailableRowsSinceBaseline": 0,
+          "rows": []
+        },
+        "opsStepsGovHistoryCount": 3
+      }
+    }
+  },
+  "cleanup": {
+    "summary": {
+      "tokensRevoked": [
+        {
+          "agent": "uat_ops_writer",
+          "label": "uat0264rr-1798202496582-uat_ops_writer",
+          "status": 400,
+          "code": "FST_ERR_CTP_EMPTY_JSON_BODY",
+          "at": "2026-12-25T12:47:50.378Z"
+        },
+        {
+          "agent": "uat_ops_writer2",
+          "label": "uat0264rr-1798202496582-uat_ops_writer2",
+          "status": 400,
+          "code": "FST_ERR_CTP_EMPTY_JSON_BODY",
+          "at": "2026-12-25T12:47:50.394Z"
+        },
+        {
+          "agent": "uat_ops_reader",
+          "label": "uat0264rr-1798202496582-uat_ops_reader",
+          "status": 400,
+          "code": "FST_ERR_CTP_EMPTY_JSON_BODY",
+          "at": "2026-12-25T12:47:50.410Z"
+        },
+        {
+          "agent": "uat_ops_explorer",
+          "label": "uat0264rr-1798202496582-uat_ops_explorer",
+          "status": 400,
+          "code": "FST_ERR_CTP_EMPTY_JSON_BODY",
+          "at": "2026-12-25T12:47:50.430Z"
+        }
+      ],
+      "agentsDeleted": {
+        "uat_ops_writer": {
+          "status": 200,
+          "code": null
+        },
+        "uat_ops_writer2": {
+          "status": 200,
+          "code": null
+        },
+        "uat_ops_reader": {
+          "status": 200,
+          "code": null
+        },
+        "uat_ops_explorer": {
+          "status": 200,
+          "code": null
+        }
+      },
+      "rolesDeleted": {
+        "uat_req0264_writer": {
+          "status": 200,
+          "code": null
+        },
+        "uat_req0264_reader": {
+          "status": 200,
+          "code": null
+        }
+      },
+      "ownerLogout": {
+        "status": 200,
+        "ok": true
+      },
+      "authBootstrapRestore": {
+        "deletedSessions": 1,
+        "deletedAccounts": 1,
+        "pendingOperations": [
+          {
+            "state": "committed",
+            "c": 2
+          }
+        ],
+        "roleTombstones": []
+      },
+      "tokenInvalidationVerification": {
+        "observedAt": "2026-12-25T12:48Z (before docker compose down)",
+        "method": "POST /mcp initialize with each temporary auth credential",
+        "results": {
+          "uat_ops_writer": {
+            "status": 401,
+            "rejected": true
+          },
+          "uat_ops_writer2": {
+            "status": 401,
+            "rejected": true
+          },
+          "uat_ops_reader": {
+            "status": 401,
+            "rejected": true
+          },
+          "uat_ops_explorer": {
+            "status": 401,
+            "rejected": true
+          }
+        },
+        "note": "DELETE /api/admin/agents/:id/tokens/:label returned HTTP 400 FST_ERR_CTP_EMPTY_JSON_BODY because the harness sent no JSON body; subsequent DELETE /api/admin/agents/:id (all 200) removed each agent and its tokens from access.yaml (restored template accessHasTempIds=[]), and all four temporary tokens were verified rejected HTTP 401 before teardown."
+      },
+      "configRestoreVerification": {
+        "manifestTables": [
+          "superstore_orders",
+          "superstore_people",
+          "superstore_returns"
+        ],
+        "mirrorTables": [
+          "superstore_orders",
+          "superstore_people",
+          "superstore_returns"
+        ],
+        "altviewExists": false,
+        "accessHasTempIds": [],
+        "roleIds": [
+          "demo_readonly",
+          "lucy_ops_reader",
+          "lucy_config",
+          "lucy_admin"
+        ],
+        "agentIds": [
+          "demo_agent",
+          "demo_ops",
+          "demo_config"
+        ],
+        "ktxConnections": [
+          "demo-mysql"
+        ],
+        "ktxHasUatAlt": false,
+        "adminsFileExists": "no",
+        "semanticMirrorDiff": "checked-separately",
+        "semanticMirrorDiffStatus": 0,
+        "manifestHashRoot": "0ec1ce02071177d4b9d59f54bb2f1c3c6c5ce6dadfbded67fd6850587fb0732a",
+        "manifestHashMirror": "0ec1ce02071177d4b9d59f54bb2f1c3c6c5ce6dadfbded67fd6850587fb0732a",
+        "templateManifestHash": "0ec1ce02071177d4b9d59f54bb2f1c3c6c5ce6dadfbded67fd6850587fb0732a",
+        "ktxHash": "9978dcc58c7925f4bb8516ffd51b2012f5816f77b9b149721c8645a24e48b345",
+        "templateKtxHash": "9978dcc58c7925f4bb8516ffd51b2012f5816f77b9b149721c8645a24e48b345",
+        "accessHash": "60619d9b1642e5a49a31725e61ca7cc8c84807be76660d2fd23e157f390701da",
+        "templateAccessHash": "60619d9b1642e5a49a31725e61ca7cc8c84807be76660d2fd23e157f390701da",
+        "manifestRestored": true,
+        "ktxRestored": true,
+        "accessRestored": true
+      },
+      "composeDown": {
+        "command": "LUCY_DEMO_SECRET_DIR=/tmp/req0264-rerun/secrets docker compose -p lucy-uat-req0264 -f deploy/compose/docker-compose.demo.yml -f /tmp/req0264-rerun/compose-override.yml down",
+        "removed": [
+          "lucy-uat-req0264-lucy-1",
+          "lucy-uat-req0264-demo-db-1",
+          "lucy-uat-req0264-lucy-data-init-1",
+          "network lucy-uat-req0264_default"
+        ],
+        "postContainersCount": 0,
+        "postNetworksCount": 0,
+        "postVolumes": [
+          "lucy-uat-req0264_lucy-demo-data"
+        ],
+        "volumePreserved": true,
+        "candidateImageRetained": "project-lucy:uat-req0264-1bfc9109"
+      }
+    }
+  }
+}

@@ -59,7 +59,9 @@ function exclusionList(markdown: string): string[] {
   const end = markdown.indexOf("<!-- control-plane-tools:end -->");
   expect(start).toBeGreaterThan(-1);
   expect(end).toBeGreaterThan(start);
-  return [...markdown.slice(start, end).matchAll(/`(lucy_ops_[a-z_]+)`/g)].map((match) => match[1]!);
+  // The delimited block is exclusively the explicit list. Compare every
+  // entry, including neutral aliases and any unexpected new namespace.
+  return [...markdown.slice(start, end).matchAll(/`([^`\n]+)`/g)].map((match) => match[1]!);
 }
 
 describe("A1.5／A1.7 Skill 与 Wiki 路由文案", () => {
@@ -143,8 +145,8 @@ describe("SC-14 ③ 「不含控制面调用榜」固定流水（排除集取自
 
   it("默认榜（谓词不改）仍把探针与控制面调用计入——与过滤榜的差值正好是控制面调用数", () => {
     const db = new Database(":memory:");
-    db.exec("CREATE TABLE ops_calls (agent_id TEXT, tool TEXT, args_summary TEXT, eval_mark INTEGER)");
-    const insert = db.prepare("INSERT INTO ops_calls VALUES (?, ?, NULL, 0)");
+    db.exec("CREATE TABLE ops_calls (agent_id TEXT, tool TEXT, args_summary TEXT, eval_mark INTEGER, outcome TEXT, ingress_kind TEXT, error_detail TEXT)");
+    const insert = db.prepare("INSERT INTO ops_calls (agent_id, tool, args_summary, eval_mark, outcome) VALUES (?, ?, NULL, 0, 'ok')");
     for (const tool of ["lucy_query", ...PROBES, "lucy_ops_connection_tables"]) insert.run("a", tool);
     const total = db
       .prepare(`SELECT COUNT(*) AS n FROM ops_calls WHERE ${defaultUsageConditionSql().sql}`)

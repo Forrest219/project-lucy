@@ -161,7 +161,7 @@ afterEach(async () => {
   staged.writer.close();
   if (prevRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
   else process.env.KTX_PROJECT_ROOT = prevRoot;
-  await rm(projectRoot, { recursive: true, force: true });
+  await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 });
 
 async function getRole(app: Awaited<ReturnType<typeof buildServer>>, roleId: string) {

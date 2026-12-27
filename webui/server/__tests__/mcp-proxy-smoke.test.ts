@@ -580,6 +580,8 @@ describe("MCP proxy smoke", () => {
   });
 
   it("writes one access_log_sources row per resolved source when lucy_query fails", async () => {
+    const { isIngressLive } = await import("../proxy/audit");
+    let peakClose = 0;
     const upstream = createServer(async (req, res) => {
       const body = await readRequestBody(req);
       const payload = JSON.parse(body) as { id?: string };
@@ -601,6 +603,11 @@ describe("MCP proxy smoke", () => {
 
     const { buildProxy } = await import("../proxy/mcp-proxy");
     const { server, host } = buildProxy();
+    server.prependListener("request", (_req, response) => {
+      response.on("newListener", (event) => {
+        if (event === "close") peakClose = Math.max(peakClose, response.listenerCount("close") + 1);
+      });
+    });
     await new Promise<void>((resolve) => server.listen(0, host, resolve));
     const proxyPort = (server.address() as AddressInfo).port;
 
@@ -619,6 +626,12 @@ describe("MCP proxy smoke", () => {
         })
       });
       expect(res.status).toBe(200);
+      await res.arrayBuffer();
+      const operationId = res.headers.get("x-lucy-operation-id");
+      expect(operationId).toBeTruthy();
+      expect(isIngressLive(operationId!)).toBe(false);
+      expect(peakClose).toBeGreaterThan(0);
+      expect(peakClose).toBeLessThanOrEqual(10);
     }
 
     try {
@@ -694,7 +707,8 @@ describe("MCP proxy smoke", () => {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          authorization: `Bearer ${TOKEN}`
+          authorization: `Bearer ${TOKEN}`,
+          "x-mcp-tool-profile": "legacy"
         },
         body: JSON.stringify({ jsonrpc: "2.0", id: "tools-list", method: "tools/list" })
       });
@@ -820,7 +834,8 @@ describe("MCP proxy smoke", () => {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          authorization: `Bearer ${EXACT_TOKEN}`
+          authorization: `Bearer ${EXACT_TOKEN}`,
+          "x-mcp-tool-profile": "legacy"
         },
         body: JSON.stringify({ jsonrpc: "2.0", id: "tools-list-exact-r1", method: "tools/list" })
       });
@@ -2046,7 +2061,8 @@ describe("MCP proxy smoke", () => {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          authorization: `Bearer ${TOKEN}`
+          authorization: `Bearer ${TOKEN}`,
+          "x-mcp-tool-profile": "legacy"
         },
         body: JSON.stringify({ jsonrpc: "2.0", id: "tools-list-fallback", method: "tools/list" })
       });
@@ -2159,7 +2175,7 @@ describe("MCP proxy smoke", () => {
     try {
       const listRes = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
         method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+        headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}`, "x-mcp-tool-profile": "legacy" },
         body: JSON.stringify({ jsonrpc: "2.0", id: "tools-list-begin", method: "tools/list" })
       });
       const listBody = await listRes.json() as { result: { tools: Array<{ name: string; description?: string; inputSchema?: { required?: string[] } }> } };
@@ -2811,7 +2827,7 @@ describe("MCP proxy smoke", () => {
     try {
       const listRes = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
         method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${RESTRICTED_TOKEN}` },
+        headers: { "content-type": "application/json", authorization: `Bearer ${RESTRICTED_TOKEN}`, "x-mcp-tool-profile": "legacy" },
         body: JSON.stringify({ jsonrpc: "2.0", id: "tools-list-restricted", method: "tools/list" })
       });
       const listBody = await listRes.json() as { result: { tools: Array<{ name: string }> } };

@@ -394,6 +394,7 @@ describe("MCP proxy ACL enforcement", () => {
     name: string;
     args: unknown;
     reason: string;
+    category?: string;
     userId?: string;
     argsSummary?: Record<string, unknown>;
     errorDetail?: string;
@@ -426,9 +427,11 @@ describe("MCP proxy ACL enforcement", () => {
         expectFailureFeedback(
           body,
           input.reason.split(":")[0],
-          input.reason.startsWith("tool_unclassified:") || input.reason.startsWith("source_not_found")
-            ? "input"
-            : "authorization"
+          input.category ?? (
+            input.reason.startsWith("tool_unclassified:") || input.reason.startsWith("source_not_found")
+              ? "input"
+              : "authorization"
+          )
         );
       }
     }
@@ -531,7 +534,9 @@ describe("MCP proxy ACL enforcement", () => {
       expect(text).toContain("当前没有可用的合法目标");
       expect(text).not.toContain("可用来源");
       expect(text).not.toContain("可用连接");
-      expect(body.result?.data).toMatchObject({ sources: [], connections: [] });
+      // LUCY-037：拒绝响应不再附带全量连接/source 清单。
+      expect(body.result?.data).not.toHaveProperty("sources");
+      expect(body.result?.data).not.toHaveProperty("connections");
     });
   });
 
@@ -550,8 +555,10 @@ describe("MCP proxy ACL enforcement", () => {
       expect(text).not.toContain("可用连接");
       expect(text).not.toContain("可用来源");
       expect(text).not.toContain("mysql-aliyun");
-      // 结构化字段仍然保留连接与来源清单。
-      expect(body.result?.data).toMatchObject({ sources: [], connections: ["mysql-aliyun"] });
+      // LUCY-037：结构化字段也不再附带全量连接与来源清单。
+      expect(body.result?.data).not.toHaveProperty("sources");
+      expect(body.result?.data).not.toHaveProperty("connections");
+      expect(JSON.stringify(body)).not.toContain("mysql-aliyun");
     });
   });
 
@@ -588,7 +595,8 @@ describe("MCP proxy ACL enforcement", () => {
         id: "proxy-deny-raw-query",
         name: "lucy_query",
         args: { connectionId: "mysql-aliyun", query: "select * from dataforai.superstore_orders limit 1" },
-        reason: "raw_query_forbidden"
+        reason: "raw_query_forbidden",
+        category: "input"
       });
 
       await expectDenied(port, {
@@ -795,7 +803,7 @@ describe("MCP proxy ACL enforcement", () => {
         const body = await res.json() as unknown;
         expect(JSON.stringify(body)).not.toContain("unscoped_metadata_requires_full_inventory");
       }
-      // 已过全库清单、仅角色未开放 dictionary_search：保持 P1-88 正文，「可用来源」恰好一次。
+      // 已过全库清单、仅角色未开放 dictionary_search：保持引导正文但不附带全量来源清单。
       const denied = await callTool(port, "full-inv-token", "oqm-full-dict", "dictionary_search", { query: "x" });
       expect(denied.status).toBe(200);
       const deniedBody = await denied.json() as {
@@ -806,7 +814,8 @@ describe("MCP proxy ACL enforcement", () => {
       expectFailureFeedback(deniedBody, "tool_forbidden");
       expect(deniedText).toContain("当前角色未开放元数据搜索工具 dictionary_search");
       expect(deniedText).toContain("请勿继续调用或重试 discover_data / dictionary_search");
-      expect(deniedText.split("可用来源：").length - 1).toBe(1);
+      expect(deniedText).not.toContain("可用来源");
+      expect(deniedText).not.toContain("可用连接");
       expect(deniedBody.result?.data).toMatchObject({
         reason: "tool_forbidden",
         nextTools: ["lucy_catalog", "lucy_read_source", "lucy_query"]
@@ -992,7 +1001,8 @@ setup:
         id: "proxy-deny-sqlserver-write",
         name: "lucy_query",
         args: { connectionId: "sql-dw", sql: "DROP TABLE dbo.orders" },
-        reason: "SQLSERVER_READONLY_VIOLATION"
+        reason: "SQLSERVER_READONLY_VIOLATION",
+        category: "input"
       });
     });
   });

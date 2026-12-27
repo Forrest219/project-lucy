@@ -1,0 +1,124 @@
+{
+  "suite": "UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG",
+  "startedAt": "2026-12-26T05:33:51.504Z",
+  "web": "http://127.0.0.1:55323",
+  "mcp": "http://127.0.0.1:57923/mcp",
+  "container": "lucy-uat-req0316-s42-lucy-1",
+  "hostLoadInitial": {
+    "load1": 8.26,
+    "load5": 7.92,
+    "load15": 7.99,
+    "cpuCount": 10,
+    "overBudget": false,
+    "sampledAt": "2026-12-26T05:33:51.505Z"
+  },
+  "cases": {
+    "UAT-0316-03": {
+      "verdict": "FAIL",
+      "summary": "autoVacuum=2 purgeTriggered=true remaining=49450 clientP99=1521 clientMax=1521 serverEventLoopMax=1148.191 vacuumWarns=0 load1Max=9.09/10",
+      "hostLoadPolluted": false,
+      "hostLoad": {
+        "load1": 8.16,
+        "load5": 7.9,
+        "load15": 7.98,
+        "cpuCount": 10,
+        "overBudget": false,
+        "sampledAt": "2026-12-26T05:33:55.977Z"
+      },
+      "hostLoadEnd": {
+        "load1": 9.09,
+        "load5": 8.11,
+        "load15": 8.03,
+        "cpuCount": 10,
+        "overBudget": false,
+        "sampledAt": "2026-12-26T05:36:39.513Z"
+      },
+      "hostLoadCombined": {
+        "start": {
+          "load1": 8.16,
+          "load5": 7.9,
+          "load15": 7.98,
+          "cpuCount": 10,
+          "overBudget": false,
+          "sampledAt": "2026-12-26T05:33:55.977Z"
+        },
+        "end": {
+          "load1": 9.09,
+          "load5": 8.11,
+          "load15": 8.03,
+          "cpuCount": 10,
+          "overBudget": false,
+          "sampledAt": "2026-12-26T05:36:39.513Z"
+        },
+        "maxLoad1": 9.09,
+        "cpuCount": 10,
+        "overBudget": false
+      },
+      "cleanEventLoopWindow": {
+        "clean": false,
+        "waitedMs": 130916,
+        "baseline": {
+          "status": 200,
+          "eventLoop": {
+            "p99Ms": 180.617,
+            "maxMs": 251.134,
+            "windowSeconds": 60
+          }
+        }
+      },
+      "seed": {
+        "ok": true,
+        "auto": 2,
+        "inserted": 50000
+      },
+      "autoVacuum": 2,
+      "purge": {
+        "calls": 6,
+        "triggered": true,
+        "remaining": 49450
+      },
+      "p99Ms": 1521,
+      "clientMaxMs": 1521,
+      "probeSampleCount": 31,
+      "probe200Count": 31,
+      "serverEventLoopMaxMs": 1148.191,
+      "serverEventLoopP99Ms": 1148.191,
+      "healthSampleCount": 22,
+      "vacuumWarns": 0,
+      "dbstat": false,
+      "continuity": {
+        "pass": true,
+        "verdict": "PASS",
+        "violations": [],
+        "detail": {
+          "processRunIdBefore": "236b316b-009b-4456-a0d4-b20962502349",
+          "processRunIdAfter": "236b316b-009b-4456-a0d4-b20962502349",
+          "uncleanExitCount": 0,
+          "lastUncleanExit": null,
+          "effectiveSinceMs": 1798263236657
+        }
+      }
+    }
+  },
+  "diagnosticCollector": {
+    "closedTotal": 19,
+    "succeeded": 18,
+    "aborted": 1,
+    "sigterm": 1,
+    "sigkillEscalations": 0,
+    "startStormDetected": false
+  },
+  "hostLoadFinal": {
+    "load1": 9.09,
+    "load5": 8.13,
+    "load15": 8.04,
+    "cpuCount": 10,
+    "overBudget": false,
+    "sampledAt": "2026-12-26T05:36:45.334Z"
+  },
+  "finishedAt": "2026-12-26T05:36:45.334Z",
+  "globalChecks": {
+    "noDiagnosticCollectorStartStorm": true
+  },
+  "verdict": "FAIL"
+}

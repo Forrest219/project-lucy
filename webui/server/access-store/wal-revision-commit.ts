@@ -23,6 +23,7 @@ export type PreparedWalChange = {
   changedRoleIds: readonly string[];
   changedAgentIds: readonly string[];
   guardGeneration?: number;
+  delegated?: import("./wal-delegated-receipt.js").DelegatedReceipt;
   /** Recheck objects, actor and cross-object rules against current rows using bounded SQL. */
   checkRows: (db: Database.Database) => "ok" | "OBJECT_VERSION_CHANGED" | "FORBIDDEN" | "JOINT_COMMIT_REJECTED";
   /** Apply prepared row values. All compilation and file I/O finish before entering this port. */
@@ -99,6 +100,7 @@ export function commitPreparedWalRevision(db: Database.Database, change: Prepare
       if (guardGeneration === undefined ? guard.length > 0 : guard.length !== 1 || guard[0].writer_generation !== guardGeneration) {
         return notCommitted("GUARD_UNVERIFIED");
       }
+      if (change.delegated && Date.now() >= change.delegated.validUntil) return notCommitted("FORBIDDEN");
       const checked = change.checkRows(db);
       if (checked !== "ok") return notCommitted(checked);
       if (current.policyRev > 0 && currentReceiptRuntimeUnproved(db, current.policyRev)) {
@@ -131,7 +133,8 @@ export function commitPreparedWalRevision(db: Database.Database, change: Prepare
         db.prepare("UPDATE revocation_guards SET policy_rev = ? WHERE operation_id = ? AND writer_generation = ?")
           .run(newRev, operationId, guardGeneration);
       }
-      const receipt = { operationId, persisted: true, runtimeAck: false, policyRev: newRev };
+      const receipt = { operationId, persisted: true, runtimeAck: false, policyRev: newRev,
+        ...(change.delegated ? { delegated: change.delegated } : {}) };
       const recorded = db.prepare(`UPDATE idempotency_keys SET status = 'committed', policy_rev = ?, persisted = 1,
         receipt = ?, updated_at = ? WHERE operation_id = ? AND status = 'claimed' AND actor = ? AND request_digest = ?`)
         .run(newRev, JSON.stringify(receipt), recordedAt, operationId, actor, requestDigest);

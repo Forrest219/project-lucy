@@ -76,6 +76,147 @@ describe("GET /api/admin/mcp-runtime/status", () => {
     await app.close();
   });
 
+  it("does not let an unevidenced internal lucy-ops connection drag the business execution status to unknown", async () => {
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      `connections:
+  zijin:
+    schemas: [finance]
+  lucy-ops:
+    driver: sqlite
+    path: .ktx-ui/audit.sqlite
+`,
+      "utf8"
+    );
+    const state = await import("../mcp-runtime-state");
+    const digest = await state.readKtxYamlDigest(projectRoot);
+    state.recordExecutionRuntimeObservation({
+      connectionId: "zijin",
+      configDigest: digest,
+      status: "ok",
+      checkedAt: "2026-12-19T00:00:00.000Z"
+    });
+    const app = await buildApp("reachable");
+    const response = await app.inject({ method: "GET", url: "/api/admin/mcp-runtime/status" });
+    expect(response.statusCode).toBe(200);
+    const execution = response.json().data.execution as Record<string, any>;
+    expect(execution.status).toBe("ok");
+    expect(execution.loadedConnectionIds).toEqual(["zijin"]);
+    expect(execution.unknownConnections ?? []).toEqual([]);
+    expect(execution.missingConnections ?? []).toEqual([]);
+    await app.close();
+  });
+
+  it("does not let a stale internal lucy-ops connection mark business execution stale", async () => {
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      `connections:
+  zijin:
+    schemas: [finance]
+  lucy-ops:
+    driver: sqlite
+    path: .ktx-ui/audit.sqlite
+`,
+      "utf8"
+    );
+    const state = await import("../mcp-runtime-state");
+    const digest = await state.readKtxYamlDigest(projectRoot);
+    state.recordExecutionRuntimeObservation({
+      connectionId: "zijin",
+      configDigest: digest,
+      status: "ok",
+      checkedAt: "2026-12-19T00:00:00.000Z"
+    });
+    state.recordExecutionRuntimeObservation({
+      connectionId: "lucy-ops",
+      configDigest: digest,
+      status: "stale",
+      checkedAt: "2026-12-19T00:00:00.000Z",
+      detail: "internal connection missing"
+    });
+    const app = await buildApp("reachable");
+    const response = await app.inject({ method: "GET", url: "/api/admin/mcp-runtime/status" });
+    const execution = response.json().data.execution as Record<string, any>;
+    expect(execution.status).toBe("ok");
+    expect(execution.loadedConnectionIds).toEqual(["zijin"]);
+    expect(execution.missingConnections ?? []).toEqual([]);
+    expect(execution.lastError).toBeUndefined();
+    await app.close();
+  });
+
+  it("keeps partial business evidence as unknown with explicit per-connection details", async () => {
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      `connections:
+  zijin:
+    schemas: [finance]
+  aliyun:
+    schemas: [sales]
+  lucy-ops:
+    driver: sqlite
+    path: .ktx-ui/audit.sqlite
+`,
+      "utf8"
+    );
+    const state = await import("../mcp-runtime-state");
+    const digest = await state.readKtxYamlDigest(projectRoot);
+    state.recordExecutionRuntimeObservation({
+      connectionId: "zijin",
+      configDigest: digest,
+      status: "ok",
+      checkedAt: "2026-12-19T00:00:00.000Z"
+    });
+    const app = await buildApp("reachable");
+    const response = await app.inject({ method: "GET", url: "/api/admin/mcp-runtime/status" });
+    const execution = response.json().data.execution as Record<string, any>;
+    expect(execution.status).toBe("unknown");
+    expect(execution.loadedConnectionIds).toEqual(["zijin"]);
+    expect(execution.unknownConnections).toEqual(["aliyun"]);
+    expect(execution.unknownConnections).not.toContain("lucy-ops");
+    expect(execution.missingConnections ?? []).toEqual([]);
+    await app.close();
+  });
+
+  it("stays stale whenever a business connection is missing from the execution runtime", async () => {
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      `connections:
+  zijin:
+    schemas: [finance]
+  aliyun:
+    schemas: [sales]
+  lucy-ops:
+    driver: sqlite
+    path: .ktx-ui/audit.sqlite
+`,
+      "utf8"
+    );
+    const state = await import("../mcp-runtime-state");
+    const digest = await state.readKtxYamlDigest(projectRoot);
+    state.recordExecutionRuntimeObservation({
+      connectionId: "zijin",
+      configDigest: digest,
+      status: "ok",
+      checkedAt: "2026-12-19T00:00:00.000Z"
+    });
+    state.recordExecutionRuntimeObservation({
+      connectionId: "aliyun",
+      configDigest: digest,
+      status: "stale",
+      checkedAt: "2026-12-19T00:00:00.000Z",
+      detail: "Connection is present on disk but missing from runtime"
+    });
+    const app = await buildApp("reachable");
+    const response = await app.inject({ method: "GET", url: "/api/admin/mcp-runtime/status" });
+    const execution = response.json().data.execution as Record<string, any>;
+    expect(execution.status).toBe("stale");
+    expect(execution.loadedConnectionIds).toEqual(["zijin"]);
+    expect(execution.missingConnections).toEqual(["aliyun"]);
+    expect(execution.unknownConnections ?? []).toEqual([]);
+    expect(execution.lastError).toContain("missing from runtime");
+    await app.close();
+  });
+
   it("reports unavailable when the resident KTX MCP process cannot be reached", async () => {
     const app = await buildApp("unavailable");
     const response = await app.inject({ method: "GET", url: "/api/admin/mcp-runtime/status" });

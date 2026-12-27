@@ -4,13 +4,13 @@
 |---|---|
 | 文档名称 | 受治理语义数据 API（Governed Semantic Data API）架构与功能 Spec |
 | 文档类型 | Spec（功能合同） |
-| 版本 | v0.4-draft |
-| 撰写日期 | 2026-12-06（v0.3／v0.4 修订：2026-12-08） |
-| 目标版本 | 本 Spec 只承诺 Phase 1：`0.45.0`（W3 弹性目标 Stretch）；Phase 2（固化语义端点）定档 `0.50.0`，另立 Spec；前置依赖 `0.40.0` 五道闸（尤其是 REQ-0171） |
+| 版本 | v1.0 |
+| 撰写日期 | 2026-12-06（v0.3／v0.4 修订：2026-12-08；v1.0 S2 终稿确权：2026-12-25） |
+| 目标版本 | 本 Spec 只承诺 Phase 1：`v0.45.0`（W3 弹性目标 Stretch，带宽不足无损顺延 `v0.50.0`）；Phase 2（固化语义端点）定档 `v0.50.0`，另立 Spec |
 | 稳定 ID | REQ-0198（[需求正文](../backlog/entries/REQ-0198-governed-semantic-data-api.md)） |
-| 阶段 | S1 |
-| 状态 | S1｜v0.4-draft 草案（已登记 REQ-0198 入常青需求池并与 [0.45/0.50 飞轮路线图](../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md) v0.2 对齐分波：本 Spec 只承诺 Phase 1（0.45-W3 弹性目标），Phase 2 定档 0.50 另立 Spec；未终稿确权，未获开发授权；不入 0.40 核心分母；≠ 功能合同收口；≠ UAT PASS；≠ 可上线） |
-| 授权边界 | 仅用于为 0.45 版本留下定位边界、架构引子与功能合同骨架；**不授权改动任何运行代码**，不改 `docs/releases/v0.40.0-scope.md`，不触碰 WebUI 主导航 IA |
+| 阶段 | S2 |
+| 状态 | S2｜终稿已确权（v1.0，2026-12-25 委托人批准完成 S2 增量复核与终稿确权：已登记新术语、闭环 Q2–Q4 并冻结初始默认配额与 SC-06 退化阈值、交互评审 Q1–Q6 全部通过，见[S2 增量终审记录](../reviews/2026-12-25-req0198-s2-incremental-review.md)）；本 Spec 只承诺 Phase 1（0.45-W3 弹性目标），设计冻结，未获开发授权；未改运行代码；UAT：NOT RUN；≠ 可上线 |
+| 授权边界 | 本 Spec 已完成 S2 终稿确权与设计冻结，**不构成**开发授权或上线放行；开代码前须另获委托人 S3 开发授权，不触碰 WebUI 主导航 IA |
 | 撰写人 | Gemini（v0.1–v0.2、v0.4 交叉审阅优化）；Claude（v0.3 交叉审阅修订） |
 | 委托人 | zhangxingchen |
 | 配对计划 | [Plan](../plans/lucy-20261206-governed-semantic-data-api-plan.md) |
@@ -19,6 +19,7 @@
 
 ## 修订记录
 
+- `v1.0`（2026-12-25）：委托人批准推进 S2 终稿确权并完成增量复核（见[S2 增量终审记录](../reviews/2026-12-25-req0198-s2-incremental-review.md)）：① 在 `webui/docs/00-product-terminology-standard.md` §3 正式登记「语义数据 API」与「接入协议」；② 闭环 §7 Q2（不提供纯 MCP 配置工具开通）、Q3（Phase 1 不纳入 `lucy_read_source`/`lucy_freshness`）、Q4（冻结初始默认配额 `LUCY_DATA_API_MAX_CONCURRENCY = 4`、按 Token 限流 `60 req/min` 突发 `15`、鉴权前粗限流全局 `240 req/min` / 单 IP `120 req/min`、`LUCY_DATA_API_MAX_ROWS = 5000`、`LUCY_DATA_API_QUERY_TIMEOUT_MS = 15000` 与 SC-06 KTX 队列/审计写入 P95 退化 ≤ 20% 门槛，S3 压测可校准）；③ 交互评审 Q1–Q6 复核通过；④ 核实 `v0.44` 后 `mcp-proxy.ts` 规范形工具名仍兼容，三台账镜像对齐至 `S2｜v1.0`。
 - `v0.4-draft`（2026-12-08）：依 KSXC CLI 独立终审（F1–F5）与二次交叉审阅（N1–N4），经委托人授权优化 Spec 套件（仍为 S1；≠ 终稿确权；≠ 开发授权）。① D3 补入 `segments` 字段并显式裁定 Phase 1 严格子集边界（`measures` 仅接受 `source.measure` 字符串、拒 `{ expr, name }`，`filters` 仅接受结构化对象、拒裸字符串，要求非空 `measures`、不做无 `measures` 明细行拉数），同步对齐 SC-01／SC-03 与闭口层级；② D4 与 SC-04 按 `/query`、`/catalog`、`/openapi.json` 分端点明确响应契约，`/openapi.json` 显式豁免 `{ data, meta }` 信封以消除与 SC-08 冲突；③ D7 与 SC-09 改为纯 additive `channel` 列（叠加 `endpoint_id='data-api-http'`），禁止全表回填存量历史行（读路径按 `COALESCE` 归类），显式规定 `inferred_turns` 重建与 MCP-only 监控排除 `data_api`，并明确鉴权前粗限流 429 时间窗汇总计数落点（结构化诊断日志 + 数据面指标端点）；④ 交互合同与元素清单纳入 `/admin/agents/:userId`（tokens Tab，补齐 E25–E32），D2 同步要求修正行内「最近 MCP 访问」硬编码文案；⑤ SC-06 对齐 REQ-0171 `target-3m` 数据夹具档；§2 架构图修正 Hive 非经 KTX 的标注；§3 伪代码补全 `/openapi.json` 鉴权、限流与审计分支。
 - `v0.3-draft`（2026-12-08）：依交叉审阅修订，委托人 2026-12-08 授权优化 Spec 套件。① 闭口承诺收窄为 Phase 1，Phase 2 另立 Spec，§5 列出 Phase 2 立项前必须裁定的约束（门禁强制、语义发布漂移默认停用）；② 补齐协议开通的管理路径，开通属性改挂 Token 并更名 `protocols`，避免与 Role 级 Wiki／Skill「通道」撞名；③ 限流改为鉴权前粗限流与鉴权后按 Token 分桶两层，防伪造 Token 前缀耗尽他人额度；④ 隔离范围补齐 KTX 队列、源库连接与 SQLite 审计写入，SC 阈值引用 REQ-0171 SC-01；⑤ Policy Runtime 补入字段暴露门禁；⑥ 请求字段与 `lucy_query` 规范形对齐；⑦ 响应信封统一为 `meta`，行策略只返回布尔与引用、不返回过滤取值；Phase 1 不做流式输出；⑧ 补齐 `Retry-After`、断连取消、CORS、版本演进、错误码表、截断与分页策略、OpenAPI 单一来源；⑨ 审计按实际表结构修正（401 落 `auth_failure_log`，`access_log` 只新增 `channel` 列）；⑩ 上游会话复用 07 号 Spec §4.3 代持机制。验收由 SC-01–SC-08 重排为 SC-01–SC-09。同日委托人初裁 §7 Q1：`protocols` 只在签发时设定、签发后不可修改。同日再次裁定：治理方主路径改为 WebUI Token 凭据页签发时选择接入协议，并在凭据列表只读展示协议标签；管理 API／命令样例仍可用；补交互合同，取消交互合同豁免。同日委托人批准本优化 Spec 套件并交 KSXC CLI 独立审阅（仍为 S1；审阅结论见 `docs/reviews/`，本记录不构成终稿确权或开发授权）。
 - `v0.2-draft`（2026-12-06）：依跨版本容量审阅与委托人拍板修订——对齐 [AI 准确率飞轮路线图](../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md) v0.2，将 Phase 1（基础无状态只读语义 API）定为 `0.45-W3` 弹性目标（Stretch），将 Phase 2（Named Semantic Endpoint 固化）后移至 `0.50` 并统一复用 `0.45 P1-1` 的 `CertifiedQueryContract`；修正 §5 中与常青池已挂号状态不一致的旧措辞。
@@ -289,14 +290,14 @@ onDataApiRequest(req, res):
 | SC-08 | `GET /api/v1/data/openapi.json` 通过 OpenAPI 3.1 校验，且与实际响应的漂移测试通过；在隔离 Docker 中用最小 Python 与 Java 客户端完成鉴权、查询、`meta` 断言、`429` 按 `Retry-After` 退避与 §2.3 错误码处理验证；客户端断连后上游查询被取消；跨域请求不返回 CORS 允许头 |
 | SC-09 | Data API 鉴权后的成功与拒绝调用写入 `access_log`（含 `channel = 'data_api'`、`endpoint_id = 'data-api-http'`、`policy_version`、`permission_snapshot_hash`、`decision_reason`），鉴权失败写入 `auth_failure_log`（含 `channel = 'data_api'`）；存量历史行保持 `channel IS NULL` 不改写且在既有审计查询与导出中按 `COALESCE` 正确归类并支持按通道过滤复盘；`inferred_turns` 重建与 MCP-only 调用监控默认视图排除 `channel = 'data_api'`；鉴权前粗限流 `429` 按 1 分钟时间窗刷出 `[lucy-data-api-throttle]` 结构化日志并在数据面指标端点可取证 |
 
-## 7. 待委托人裁定
+## 7. 待委托人裁定（已全部闭环）
 
-| # | 议题 | 默认取值（未裁定时按此） |
+| # | 议题 | 正式裁定（均已关闭） |
 |---|---|---|
 | Q1 | 协议开通方式与是否需要 WebUI | **已裁定（2026-12-08，同日修订）**：签发时设定、签发后不可修改；治理方主路径为 WebUI 签发页选择接入协议 + 凭据列表只读标签；管理 API 等价；不做签发后编辑 |
-| Q2 | 是否同时提供纯 MCP 配置工具开通（经 REQ-0161 转发） | 不提供；避免扩大 MCP 配置写面 |
-| Q3 | Phase 1 是否纳入 `lucy_read_source`／`lucy_freshness` 的只读端点 | 不纳入；字段语义由 catalog 返回，新鲜度在 `meta.freshness` 中返回 |
-| Q4 | `LUCY_DATA_API_MAX_CONCURRENCY`、按 Token 限流速率与 `LUCY_DATA_API_MAX_ROWS` 默认值 | S2 前按隔离 Docker 压测冻结；并发默认不超过 KTX 查询并发容量的一半 |
+| Q2 | 是否同时提供纯 MCP 配置工具开通（经 REQ-0161 转发） | **已裁定（2026-12-25）**：不提供；避免扩大 MCP 配置写面 |
+| Q3 | Phase 1 是否纳入 `lucy_read_source`／`lucy_freshness` 的只读端点 | **已裁定（2026-12-25）**：不纳入；字段语义由 catalog 返回，新鲜度在 `meta.freshness` 中返回 |
+| Q4 | `LUCY_DATA_API_MAX_CONCURRENCY`、按 Token 限流速率与 `LUCY_DATA_API_MAX_ROWS` 默认值 | **已冻结初始基线（2026-12-25）**：`LUCY_DATA_API_MAX_CONCURRENCY = 4`（不超过 KTX 默认查询并发上限的一半）、鉴权后按 Token 限流 `60 req/min`（突发 `15`）、鉴权前粗限流全局 `240 req/min` / 单来源 IP `120 req/min`、`LUCY_DATA_API_MAX_ROWS = 5000`、`LUCY_DATA_API_QUERY_TIMEOUT_MS = 15000`；SC-06 退化阈值冻结为 KTX 队列深度与 MCP 审计写入 P95 延迟相对无 API 负载基线退化 ≤ 20%（S3 隔离 Docker `target-3m` 压测校准） |
 
 ## 交互合同
 
@@ -347,19 +348,19 @@ onDataApiRequest(req, res):
 
 ## 交互评审
 
-- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：未评
-- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：未评
-- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：未评
-- Q4 决定信息是否足够；截断或隐藏时能否看见原因：未评
-- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：未评
-- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：未评
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
 
 ## Terminology Compliance
 
 This feature follows `webui/docs/00-product-terminology-standard.md`.
 
 New terms:
-- `Data API`（建议中文主术语：`语义数据 API`；禁止文案：`万能 SQL 接口`、`直连网关`）— 待 S2 终稿确权前在 `webui/docs/00-product-terminology-standard.md` 登记；WebUI 签发选项与列表标签使用该中文主术语
-- `protocols` / `data_api` 协议（建议中文主术语：`接入协议`；禁止文案：`通道`，该词已用于 Role 级 Wiki／Skill 通道）— 同上；签发表单标签用「接入协议」
+- `Data API`（中文主术语：`语义数据 API`；禁止文案：`万能 SQL 接口`、`直连网关`）— 已于 2026-12-25 在 `webui/docs/00-product-terminology-standard.md` §3 正式登记；WebUI 签发选项与列表标签使用该中文主术语
+- `protocols` / `data_api` 协议（中文主术语：`接入协议`；禁止文案：`通道`，该词已用于 Role 级 Wiki／Skill 通道）— 已于 2026-12-25 在 `webui/docs/00-product-terminology-standard.md` §3 正式登记；签发表单标签用「接入协议」
 - `Named Semantic Endpoint`（建议中文主术语：`固化语义端点`）— 由 Phase 2 Spec 登记
 - 其余术语沿用既有已登记词汇（`Role`、`Agent`、`Token`、`Row Policy`、`Schema Manifest`、`Eval`、`MCP`）；技术标识、路由与错误码在未来任何 UI 展示中均须加 `translate="no"` 与 `className="notranslate"`

@@ -6,10 +6,11 @@
 | 稳定 ID | `REQ-0253` |
 | 类型 | 需求 |
 | 优先级 | P0（MCP 四类核心用户支撑批次；文档优化） |
-| 阶段 | S1 |
+| 阶段 | S5｜v0.3 功能合同已收口。[验收记录](../../qa/uat/suites/delegated-metric-maintenance/runs/2026-12-27-delegated/report.md) |
 | 目标版本 | v0.45.0（计划标签） |
-| 关联制品 | [Spec](../../specs/lucy-20261212-delegated-metric-maintenance-spec.md) · [Plan](../../plans/lucy-20261212-delegated-metric-maintenance-plan.md) |
-| 授权边界 | 2026-12-12 委托人批准 P0／P1 套件优化并指定计划 v0.45.0；仅授权设计与文档，不做实现、不做 UAT。新功能终稿未确权，运行开发未授权 |
+| 关联制品 | [Spec](../../specs/lucy-20261212-delegated-metric-maintenance-spec.md) v0.3 · [Plan](../../plans/lucy-20261212-delegated-metric-maintenance-plan.md) v0.3 · [独立终审](../../reviews/2026-12-25-req0253-s2-independent-review.md) |
+| 授权边界 | 2026-12-25 开发授权，2026-12-27 获准隔离验收及功能收口。保留 [Wave-3](../../reviews/2026-12-25-v045-batch2-s3-wave3-uat-evidence.md) |
+| 测试台 | [套件](../../qa/uat/suites/delegated-metric-maintenance/suite.md) · [PASS](../../qa/uat/suites/delegated-metric-maintenance/runs/2026-12-27-delegated/report.md) |
 
 ## 来源与背景
 

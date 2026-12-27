@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "suiteId": "UAT-SUITE-AUDIT-INQUIRY-TRACE-UPGRADE",
+  "slot": "ATU-v043",
+  "profile": "v043",
+  "phase": "prepare",
+  "verdict": "READY",
+  "checkedAt": "2026-12-18T11:43:52.606Z",
+  "prepareManifestSha256": "6e478145aed958d739946104c788fbcbb7b59be6ca7e36cf3b96a9b527a1adba",
+  "errors": []
+}

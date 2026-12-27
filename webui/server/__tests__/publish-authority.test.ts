@@ -748,6 +748,24 @@ describe("publish authority — release & activation negatives", () => {
     );
     await expectUnavailable("execution_gate_armed");
 
+    await writeRawState(".ktx-ui/semantic-execution-stale.json", JSON.stringify({
+      version: 1,
+      sources: { "customer-db/orders": { releaseId: "rel_20261202_000000_000_00000000", armedAt: "2026-12-02T00:00:00.000Z" } }
+    }));
+    await expectUnavailable("execution_gate_armed");
+
+    await writeRawState(".ktx-ui/semantic-execution-stale.json", JSON.stringify({
+      version: 1,
+      sources: { "customer-db/orders": { releaseId: "rel_20261202_000000_000_00000000", armedAt: "2026-12-02T00:00:00.000Z", waitingDigest: "sha256:x", waitingGeneration: "gen-x" } }
+    }));
+    await expectUnavailable("execution_gate_armed");
+
+    await writeRawState(".ktx-ui/semantic-execution-stale.json", JSON.stringify({
+      version: 1,
+      sources: { "customer-db/orders": { releaseId: "rel_20261202_000000_000_00000000", armedAt: "2026-12-02T00:00:00.000Z", waitingDigest: 42 } }
+    }));
+    await expectUnavailable("execution_gate_unreadable");
+
     await writeRawState(".ktx-ui/semantic-execution-stale.json", "not json");
     await expectUnavailable("execution_gate_unreadable");
 

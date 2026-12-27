@@ -32,6 +32,10 @@ import {
   waitHealthReady,
   writeAccessYaml
 } from "./iqc-driver-lib.mjs";
+import {
+  insertLegacyTurnWithoutBaseClass,
+  removePublishedCaliberBinding
+} from "./iqc-fixture-control.mjs";
 
 export const IQC_PROFILE = "v043";
 export const IQC_RESULT_SLOT = "IQC-v043";
@@ -60,14 +64,28 @@ export const IQC_FORBIDDEN_FUTURE_CASES = Object.freeze(["SC-13", "SC-14", "SC-1
 export const IQC_IDENTITY_PROVISION = Object.freeze([
   { label: "ID-A", userId: "iqc_v043_id_a", role: "iqc_v043_full", workloadClass: "interactive" },
   { label: "ID-I", userId: "iqc_v043_id_i", role: "iqc_v043_full", workloadClass: "interactive" },
-  { label: "ID-U", userId: "iqc_v043_id_u", role: "iqc_v043_full", workloadClass: "interactive" },
-  { label: "ID-B", userId: "iqc_v043_id_b", role: "iqc_v043_browse", workloadClass: "interactive" },
+  { label: "ID-U", userId: "iqc_v043_id_u", role: "iqc_v043_full", workloadClass: "interactive", unknownParticipation: true },
+  {
+    label: "ID-B",
+    userId: "iqc_v043_id_b",
+    role: null,
+    legacyAllow: { tables: ["*"], tools: ["lucy_catalog", "wiki_search"] },
+    workloadClass: "interactive"
+  },
   { label: "ID-D", userId: "iqc_v043_id_d", role: "iqc_v043_full", workloadClass: "interactive" },
   { label: "ID-AD", userId: "iqc_v043_id_ad", role: "iqc_v043_full", workloadClass: "interactive" },
-  { label: "ID-N", userId: "iqc_v043_id_n", role: "iqc_v043_full", workloadClass: "interactive" },
+  {
+    label: "ID-N",
+    userId: "iqc_v043_id_n",
+    role: null,
+    legacyAllow: { tables: [], tools: ["wiki_search"] },
+    workloadClass: "interactive",
+    expectUnbound: true
+  },
   { label: "ID-F", userId: "iqc_v043_id_f", role: "iqc_v043_full", workloadClass: "interactive" },
   { label: "ID-G", userId: "iqc_v043_id_g", role: "iqc_v043_full", workloadClass: "integration" },
-  { label: "ID-P", userId: "iqc_v043_id_p", role: "iqc_v043_full", workloadClass: "interactive", evalMark: true }
+  { label: "ID-P", userId: "iqc_v043_id_p", role: "iqc_v043_full", workloadClass: "interactive", evalMark: true },
+  { label: "ID-R", userId: "iqc_v043_id_r", role: "iqc_v043_row_policy", workloadClass: "interactive" }
 ]);
 
 const IQC_FULL_ROLE_TOOLS = Object.freeze([
@@ -85,14 +103,30 @@ const IQC_FULL_ROLE_TOOLS = Object.freeze([
   "lucy_skill_search"
 ]);
 
-const IQC_BROWSE_ROLE_TOOLS = Object.freeze(["lucy_catalog", "wiki_search"]);
-
 function iqcRoleYaml(roleId) {
-  const tools = roleId === "iqc_v043_browse" ? IQC_BROWSE_ROLE_TOOLS : IQC_FULL_ROLE_TOOLS;
+  if (roleId === "iqc_v043_row_policy") {
+    return {
+      description: "IQC-v043 row-policy fixture (East region only)",
+      permission_model_version: 2,
+      allow: {
+        connections: ["demo-mysql"],
+        tableSelectors: [
+          {
+            connection: "demo-mysql",
+            schema: "dataforai",
+            names: ["superstore_orders"],
+            row_access: "scoped",
+            row_policy: {
+              predicates: [{ field: "region", op: "eq", value: "East" }]
+            }
+          }
+        ],
+        tools: [...IQC_FULL_ROLE_TOOLS]
+      }
+    };
+  }
   return {
-    description: roleId === "iqc_v043_browse"
-      ? "IQC-v043 UAT browse-only identity (lucy_catalog + wiki_search only)"
-      : "IQC-v043 UAT ask-identity role (isolated fixture, not for production)",
+    description: "IQC-v043 UAT ask-identity role (isolated fixture, not for production)",
     allow: {
       connections: ["demo-mysql"],
       tableSelectors: [
@@ -102,7 +136,7 @@ function iqcRoleYaml(roleId) {
           names: ["superstore_orders", "superstore_returns", "superstore_people"]
         }
       ],
-      tools: [...tools]
+      tools: [...IQC_FULL_ROLE_TOOLS]
     }
   };
 }
@@ -140,11 +174,15 @@ export async function provisionLiveSeed(manifest, tokens) {
   if (!dockerExists(container)) {
     return { ok: false, error: `isolated_container_not_found:${container}` };
   }
+  const bindingRemoved = removePublishedCaliberBinding(container);
   const originalText = readAccessYaml(container);
   const config = parseYaml(originalText) ?? {};
   if (!config.roles || typeof config.roles !== "object") config.roles = {};
   if (!Array.isArray(config.users)) config.users = [];
-  for (const roleId of ["iqc_v043_full", "iqc_v043_browse"]) {
+  for (const staleRoleId of ["iqc_v043_browse", "iqc_v043_empty", "iqc_v043_unknown_role"]) {
+    delete config.roles[staleRoleId];
+  }
+  for (const roleId of ["iqc_v043_full", "iqc_v043_row_policy"]) {
     config.roles[roleId] = iqcRoleYaml(roleId);
   }
   const existingUsers = config.users.filter((u) => !String(u?.id ?? "").startsWith("iqc_v043_"));
@@ -161,9 +199,12 @@ export async function provisionLiveSeed(manifest, tokens) {
       name: `IQC v043 ${entry.label}`,
       enabled: true,
       note: "IQC-v043 isolated UAT identity fixture; token plaintext only in private file",
-      role: entry.role,
       tokens: [tokenRecord]
     };
+    if (entry.role) user.role = entry.role;
+    if (entry.legacyAllow) user.allow = entry.legacyAllow;
+    if (entry.expectUnbound) user.note = "IQC-v043 valid token without a data Agent role (legacy allow block)";
+    if (entry.unknownParticipation) user.note = "IQC-v043 participation-unknown identity (corrupt scope session fixture)";
     if (entry.workloadClass === "integration") user.workloadClass = "integration";
     return user;
   });
@@ -174,7 +215,7 @@ export async function provisionLiveSeed(manifest, tokens) {
 
   const webuiUrl = manifest.environment.webuiUrl;
   let restarted = false;
-  if (changed) {
+  if (changed || bindingRemoved) {
     if (!webuiUrl) return { ok: false, error: "webuiUrl_required_for_live_seed" };
     const restart = await restartLucy(container, webuiUrl, { timeoutMs: 240_000 });
     restarted = true;
@@ -183,7 +224,7 @@ export async function provisionLiveSeed(manifest, tokens) {
     }
   }
   const health = webuiUrl ? await healthJson(webuiUrl).catch(() => null) : null;
-  const policyVersion = health?.json?.data?.policy?.policyVersion ?? null;
+  let policyVersion = health?.json?.data?.policy?.policyVersion ?? null;
   const mcpUrl = manifest.environment.mcpUrl;
   if (!mcpUrl) return { ok: false, error: "mcpUrl_required_for_live_seed" };
 
@@ -197,6 +238,7 @@ export async function provisionLiveSeed(manifest, tokens) {
       list = await client.listTools();
     }
     const ok = init.status === 200 && list?.status === 200;
+    const accepted = init.status === 200 && ok === true;
     receipts.push({
       label: entry.label,
       userId: entry.userId,
@@ -205,19 +247,32 @@ export async function provisionLiveSeed(manifest, tokens) {
       evalMark: entry.evalMark === true,
       tokenLabel: tk.label,
       tokenHashPrefix: tk.hash.slice(0, 19),
-      provisioned: ok,
+      provisioned: accepted,
+      expectedBlocked: entry.expectUnbound === true || entry.unknownParticipation === true,
       initStatus: init.status,
       toolsListStatus: list?.status ?? null,
       tools: list?.names ?? [],
-      error: ok ? null : (init.error ?? list?.error ?? null)
+      error: accepted ? null : (init.error ?? list?.error ?? null)
     });
-    if (!ok) {
+    if (!accepted) {
       return {
         ok: false,
         error: `identity_token_verification_failed:${entry.label}`,
         receipts
       };
     }
+  }
+  const legacyTurnId = "iqc_v043_legacy_null_base";
+  try {
+    insertLegacyTurnWithoutBaseClass(container, {
+      turnId: legacyTurnId,
+      sessionId: "iqc-v043-legacy-session",
+      userId: "iqc_v043_id_i",
+      questionText: "legacy null base fixture",
+      createdAt: new Date(Date.now() - 400 * 24 * 60 * 60 * 1000).toISOString()
+    });
+  } catch {
+    // The legacy row is a best-effort fixture; IQC-10 records its absence.
   }
   return {
     ok: true,
@@ -226,6 +281,7 @@ export async function provisionLiveSeed(manifest, tokens) {
     container,
     configDigest: sha256Hex(nextText),
     policyVersion,
+    legacyFixtureTurnId: legacyTurnId,
     receipts
   };
 }
@@ -1182,6 +1238,8 @@ export async function runIqcFixturesCli(argv) {
       restarted: liveResult?.restarted ?? false,
       policyVersion: liveResult?.policyVersion ?? null,
       configDigest: liveResult?.configDigest ?? null,
+      caliberBinding: liveResult?.caliberBinding ?? null,
+      caliberBindingError: liveResult?.caliberBindingError ?? null,
       tokenFile,
       identityReceipts: liveResult?.receipts ?? [],
       createdAt: new Date().toISOString()
@@ -1198,7 +1256,9 @@ export async function runIqcFixturesCli(argv) {
       prepareSha256: seedMeta.prepareSha256,
       live: seedMeta.live,
       identitiesProvisioned: seedMeta.identityReceipts.filter((entry) => entry.provisioned).length,
-      policyVersion: seedMeta.policyVersion
+      policyVersion: seedMeta.policyVersion,
+      caliberBindingId: seedMeta.caliberBinding?.bindingId ?? null,
+      caliberBindingError: seedMeta.caliberBindingError
     }));
     return 0;
   }

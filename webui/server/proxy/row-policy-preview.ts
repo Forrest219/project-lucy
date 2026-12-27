@@ -38,6 +38,9 @@ import {
   buildAgentMeta,
   buildAdminPermissionContext,
   compileRoleForPreview,
+  readLastCompileSliceMaxMs,
+  roleCompileDefinitionKey,
+  roleIdSensitiveRole,
   computePolicyVersion,
   createPreviewRoleCompileMemo,
   resolvePreviewAgentFinalRows,
@@ -330,6 +333,11 @@ export interface RowPolicyPreviewTableOutcome {
   error?: { code: string; message: string; reason: string };
 }
 
+export interface RowPolicyDisabledSkippedAgent {
+  agentId: string;
+  agentName: string;
+}
+
 export interface RowPolicyPreviewOutcome {
   ok: boolean;
   /** REQ-0260 HWS-02 — digest of THIS Role's candidate (not the whole document). */
@@ -351,6 +359,10 @@ export interface RowPolicyPreviewOutcome {
     table: { connection: string; schema: string; name: string };
     error: { code: string; message: string; reason: string };
   };
+  /** Number of disabled Agents skipped from preview impact & traversal (REQ-0294). */
+  disabledSkippedCount: number;
+  /** Disabled Agents skipped from preview impact & traversal, sorted ascending by agentId (REQ-0294). */
+  disabledSkippedAgents: RowPolicyDisabledSkippedAgent[];
   /**
    * The per-table display outcomes, one per affected table. EMPTY when the
    * request opted into `confirmationOnly` (the display structs were not
@@ -383,6 +395,8 @@ export interface CompiledRole {
 export interface RowPolicyImpact {
   tables: RowPolicyConfirmationTable[];
   agentIds: string[];
+  /** Disabled Agents holding granting Roles skipped from impact & traversal (REQ-0294). */
+  disabledSkippedAgents: RowPolicyDisabledSkippedAgent[];
   dependencies?: unknown;
 }
 
@@ -528,11 +542,13 @@ function collectAffectedGrantTables(
     pushGranted(1, roleId);
   }
 
-  // 2) every table the Agents holding a changed Role can reach (before and after)
+  // 2) every table the enabled Agents holding a changed Role can reach (before and after)
+  // REQ-0294 (LUCY-039): skip disabled Agents at the source so their other Roles do not
+  // inflate the affected table set with ghost tables.
   const users = new Map<string, string[]>();
   for (const config of [before, after]) {
     for (const user of config.users ?? []) {
-      if (!user?.id) continue;
+      if (!user?.id || user.enabled === false) continue;
       users.set(user.id, roleIdsOf(user));
     }
   }
@@ -618,16 +634,30 @@ export async function computeCompleteImpact(
       }
     }
   }
+  const disabledSkippedById = new Map<string, RowPolicyDisabledSkippedAgent>();
   let agentTick = 0;
   for (const user of after.users ?? []) {
     if ((agentTick += 1) % 256 === 0) await yieldToEventLoop();
     if (!user?.id) continue;
-    if (roleIdsOf(user).some((id) => grantingRoleIds.has(id))) agentIds.push(user.id);
+    if (!roleIdsOf(user).some((id) => grantingRoleIds.has(id))) continue;
+    // REQ-0294 (LUCY-039): disabled Agents are excluded from effective impact and disclosed separately.
+    if (user.enabled === false) {
+      if (!disabledSkippedById.has(user.id)) {
+        const agentName = typeof user.name === "string" && user.name.trim() ? user.name : user.id;
+        disabledSkippedById.set(user.id, { agentId: user.id, agentName });
+      }
+      continue;
+    }
+    agentIds.push(user.id);
   }
+  const disabledSkippedAgents = [...disabledSkippedById.values()].sort((a, b) =>
+    a.agentId.localeCompare(b.agentId)
+  );
 
   return {
     tables: normalizedTables,
     agentIds: normalizeAffectedAgentIds(agentIds),
+    disabledSkippedAgents,
     dependencies: collectImpactDependencies(after, normalizedTables, agentIds, grantingRoleIds)
   };
 }
@@ -1228,15 +1258,39 @@ export async function compileCandidateRoles(
     }
     return compiledRoles;
   }
+  // Within one preview phase, Roles with byte-identical definitions (only the
+  // map key differs) compile to identical sourceRefs. The UAT-style bulk
+  // fixture creates hundreds of such row policies; dropping those duplicate
+  // compiles removes the O(roles) preview/verification cost without sharing
+  // anything across phases. Role-id-sensitive shapes (catalog_bound, wildcard
+  // connections, legacy tables, template references) keep per-role compiles.
+  const definitionCompileCache = new Map<string, CapabilitySourceRef[]>();
+  let tick = 0;
   for (const id of roleIds) {
     throwIfPreviewAborted(aborted);
-    const synthesized = synthesizeAllGrantSourceRefs(
-      candidate.roles?.[id] as { allow?: { source_scope?: string; tables?: unknown; tableSelectors?: Array<{ connection?: string; schema?: string; names?: string[]; row_access?: string; row_policy?: unknown; prefix?: string }> } } | undefined,
-      sourceMapIndex
-    );
+    tick += 1;
+    if (tick > 1 && (tick - 1) % 16 === 0) await yieldToEventLoop();
+    const role = candidate.roles?.[id] as {
+      allow?: {
+        source_scope?: string;
+        connections?: unknown;
+        tables?: unknown;
+        tableSelectors?: Array<{ connection?: string; schema?: string; names?: string[]; row_access?: string; row_policy?: { template?: unknown } | unknown; prefix?: string }>;
+      };
+    } | undefined;
+    const synthesized = synthesizeAllGrantSourceRefs(role, sourceMapIndex);
     if (synthesized) {
       compiledRoles.set(id, { sourceRefs: synthesized });
       continue;
+    }
+    let definitionKey: string | undefined;
+    if (role?.allow && !roleIdSensitiveRole(role)) {
+      definitionKey = roleCompileDefinitionKey(role as Record<string, unknown>);
+      const cached = definitionCompileCache.get(definitionKey);
+      if (cached) {
+        compiledRoles.set(id, { sourceRefs: cached });
+        continue;
+      }
     }
     const { compiled, sourceRefs } = await compileRoleForPreview(id, context, roleCompileMemo, candidate, catalogPhase);
     if (!compiled.ok) {
@@ -1256,6 +1310,7 @@ export async function compileCandidateRoles(
       continue;
     }
     compiledRoles.set(id, { sourceRefs });
+    if (definitionKey) definitionCompileCache.set(definitionKey, sourceRefs ?? []);
   }
   return compiledRoles;
 }
@@ -1743,6 +1798,8 @@ async function traverseSessionTables(
     // stays `undefined`. Outputs are and remain value-shaped throughout.
     const inputViewByResolution = new Map<LeanAgentResolution, Record<string, RowGrant> | undefined>();
     for (const { user: agent, index, roleIds: agentRoleIds } of usersWithRoles) {
+      // REQ-0294 (LUCY-039): disabled Agents are skipped before resolveAgentOnce.
+      if (agent.enabled === false) continue;
       if (!agentRoleIds.some((id) => grantingRoleIds.has(id))) continue;
       throwIfPreviewAborted(options?.aborted);
       const resolved = agentResolutions.get(index) ?? await resolveAgentOnce(index, agent);
@@ -1972,6 +2029,8 @@ function unmatchedDisplayOutcome(table: RequestedTableIdentity): RowPolicyPrevie
  *
  * The confirmation is signed ONLY when every affected table succeeded.
  */
+export { readLastCompileSliceMaxMs };
+
 export async function previewRowPolicyDraft(
   request: RowPolicyPreviewRequest
 ): Promise<RowPolicyPreviewOutcome> {
@@ -2103,6 +2162,8 @@ export async function previewRowPolicyDraft(
     basePolicyVersion: session.basePolicyVersion,
     confirmation,
     ...(failure ? { failure } : {}),
+    disabledSkippedCount: session.impact.disabledSkippedAgents.length,
+    disabledSkippedAgents: session.impact.disabledSkippedAgents,
     tables
   };
 }

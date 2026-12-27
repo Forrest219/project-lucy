@@ -1,0 +1,20 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "name": "gateway envelope enum pinned in proxy runtime",
+      "pass": true,
+      "detail": {
+        "matches": [
+          "/app/webui/server/proxy/timeout-diagnostics.ts:7",
+          "/app/webui/server/proxy/mcp-proxy.ts:2"
+        ]
+      }
+    },
+    {
+      "name": "canonical originLayer/kind present",
+      "pass": true,
+      "detail": {}
+    }
+  ]
+}

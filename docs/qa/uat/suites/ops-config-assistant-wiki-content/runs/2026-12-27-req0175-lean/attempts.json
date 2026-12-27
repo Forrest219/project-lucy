@@ -1,0 +1,346 @@
+[
+  {
+    "runId": "rmy50y3rd",
+    "startedAt": "2026-12-26T23:02:11.593Z",
+    "finishedAt": "2026-12-26T23:02:14.092Z",
+    "fatal": "/api/catalog/assets/upload: HTTP 409 TARGET_EXISTS",
+    "reportSha256": "9e58dbc882c6b22b2667b5a4b80bdb9a7154891d74b8e0a8a7af82d9749f1289",
+    "nonPassingCases": [],
+    "cleanupErrors": null,
+    "lastSetupCall": {
+      "method": "POST",
+      "route": "/api/catalog/assets/upload",
+      "status": 409,
+      "ms": 6.52
+    }
+  },
+  {
+    "runId": "rmy50yku7",
+    "startedAt": "2026-12-26T23:02:33.727Z",
+    "finishedAt": "2026-12-26T23:02:33.817Z",
+    "fatal": "/api/connections/sqlite-demo/enabled-tables: HTTP 400 TABLE_NOT_SCANNED",
+    "reportSha256": "654283c28ca4fda89970f4d87cf5b07558bf10eb8b0e949c7592316743dd015f",
+    "nonPassingCases": [],
+    "cleanupErrors": null,
+    "lastSetupCall": {
+      "method": "PUT",
+      "route": "/api/connections/sqlite-demo/enabled-tables",
+      "status": 400,
+      "ms": 6.28
+    }
+  },
+  {
+    "runId": "rmy50z43u",
+    "startedAt": "2026-12-26T23:02:58.698Z",
+    "finishedAt": "2026-12-26T23:03:08.992Z",
+    "summary": {
+      "total": 16,
+      "pass": 7,
+      "fail": 8,
+      "blocked": 1
+    },
+    "reportSha256": "db1b40ecbb1c55f98a3fed819582b47ff4368ea92919746cc4a94ba3f2a94783",
+    "nonPassingCases": [
+      {
+        "id": "CAW-R0",
+        "spec": [
+          "前置"
+        ],
+        "status": "FAIL",
+        "ms": 1,
+        "error": "queryTokenAvailable is not defined"
+      },
+      {
+        "id": "CAW-02",
+        "spec": [
+          "SC-02"
+        ],
+        "status": "FAIL",
+        "ms": 260,
+        "error": "preview failed: {\"code\":\"ops_wiki_initial_readers_required\",\"message\":\"初始读者须与唯一有效的所有者预设完全一致。请保留草稿，联系所有者复核或由有权管理员在 Wiki 页面预建受限文档后更新。\",\"feedback\":{\"version\":1,\"category\":\"unknown\",\"userMessage\":\"本次问询未能完成，失败原因尚未确认。\",\"im"
+      },
+      {
+        "id": "CAW-08",
+        "spec": [
+          "SC-08"
+        ],
+        "status": "FAIL",
+        "ms": 69,
+        "error": "created key missing"
+      },
+      {
+        "id": "CAW-03",
+        "spec": [
+          "SC-03"
+        ],
+        "status": "FAIL",
+        "ms": 61,
+        "error": "create failed"
+      },
+      {
+        "id": "CAW-04",
+        "spec": [
+          "SC-04",
+          "SC-13"
+        ],
+        "status": "FAIL",
+        "ms": 44,
+        "error": "legal target preview failed"
+      },
+      {
+        "id": "CAW-09",
+        "spec": [
+          "SC-09"
+        ],
+        "status": "FAIL",
+        "ms": 0,
+        "error": "缺少已完成的 Wiki 变更 CAW-02"
+      },
+      {
+        "id": "CAW-17",
+        "spec": [
+          "SC-17"
+        ],
+        "status": "FAIL",
+        "ms": 230,
+        "error": "combined explorer legal write preview failed"
+      },
+      {
+        "id": "CAW-10",
+        "spec": [
+          "SC-10"
+        ],
+        "status": "FAIL",
+        "ms": 0,
+        "error": "missing token req0175-rmy50z43u-conv2"
+      },
+      {
+        "id": "CAW-11/16",
+        "spec": [
+          "SC-11",
+          "SC-16"
+        ],
+        "status": "BLOCKED",
+        "reason": "LUCY_UAT_SKIP_BROWSER=1",
+        "detail": {}
+      }
+    ],
+    "cleanupErrors": [],
+    "lastSetupCall": null
+  },
+  {
+    "runId": "rmy5112ws",
+    "startedAt": "2026-12-26T23:04:30.460Z",
+    "finishedAt": "2026-12-26T23:04:42.567Z",
+    "summary": {
+      "total": 16,
+      "pass": 15,
+      "fail": 0,
+      "blocked": 1
+    },
+    "reportSha256": "f272f0ba6cc80ed6f3e24a05b651e9c307fcb3e66d4db515fc50c16e8a159741",
+    "nonPassingCases": [
+      {
+        "id": "CAW-11/16",
+        "spec": [
+          "SC-11",
+          "SC-16"
+        ],
+        "status": "BLOCKED",
+        "reason": "LUCY_UAT_SKIP_BROWSER=1",
+        "detail": {}
+      }
+    ],
+    "cleanupErrors": [],
+    "lastSetupCall": null
+  },
+  {
+    "runId": "rmy5131lo",
+    "startedAt": "2026-12-26T23:06:02.076Z",
+    "finishedAt": "2026-12-26T23:06:16.522Z",
+    "summary": {
+      "total": 16,
+      "pass": 15,
+      "fail": 1,
+      "blocked": 0
+    },
+    "reportSha256": "46d6c98340476e5b290ecbf806bd16e414832fc4412beae63b08f8f8bbb46136",
+    "nonPassingCases": [
+      {
+        "id": "CAW-11/16",
+        "spec": [
+          "SC-11",
+          "SC-16"
+        ],
+        "status": "FAIL",
+        "error": "ui-restore wiki_expected_version_required",
+        "detail": {
+          "steps": [
+            {
+              "kind": "owner-revoke",
+              "staleBlocked": true,
+              "missingPresetBlocked": true
+            },
+            {
+              "kind": "entry-visible",
+              "testid": "wiki-upload-button",
+              "visible": true
+            },
+            {
+              "kind": "owner-precreate-and-rotate",
+              "legalUpdate": true,
+              "oldVersion": "46cda639-03ba-4c4b-9132-56f2883b5070",
+              "newVersion": "8188e1ff-99c8-4dcb-a053-9c378a023d3d"
+            },
+            {
+              "kind": "entry-visible",
+              "testid": "wiki-upload-replace-button",
+              "visible": true
+            },
+            {
+              "kind": "entry-visible",
+              "testid": "wiki-edit-button",
+              "visible": true
+            },
+            {
+              "kind": "entry-visible",
+              "testid": "wiki-version-button",
+              "visible": true
+            },
+            {
+              "kind": "entry-visible",
+              "testid": "wiki-manage-access-button",
+              "visible": true
+            }
+          ],
+          "pageTimings": [
+            {
+              "step": "owner-open-role",
+              "ms": 323,
+              "visibilityState": "visible",
+              "hasFocus": true
+            },
+            {
+              "step": "owner-preset-off",
+              "ms": 340,
+              "visibilityState": "visible",
+              "hasFocus": true
+            },
+            {
+              "step": "open-wiki-library",
+              "ms": 57.44,
+              "visibilityState": "visible",
+              "hasFocus": true
+            },
+            {
+              "step": "owner-precreate",
+              "ms": 63,
+              "visibilityState": "visible",
+              "hasFocus": true
+            },
+            {
+              "step": "owner-open-role",
+              "ms": 104,
+              "visibilityState": "visible",
+              "hasFocus": true
+            },
+            {
+              "step": "owner-preset-roles",
+              "ms": 250,
+              "visibilityState": "visible",
+              "hasFocus": true
+            },
+            {
+              "step": "open-wiki-page",
+              "ms": 113.08,
+              "visibilityState": "visible",
+              "hasFocus": true
+            },
+            {
+              "step": "ui-edit-save",
+              "ms": 90,
+              "visibilityState": "visible",
+              "hasFocus": true
+            },
+            {
+              "step": "ui-upload-replace",
+              "ms": 152.53,
+              "ok": true
+            },
+            {
+              "step": "ui-access-save",
+              "ms": 122,
+              "visibilityState": "visible",
+              "hasFocus": true
+            }
+          ],
+          "networkTimings": [
+            {
+              "step": "owner-preset-off",
+              "status": 200,
+              "ms": 219
+            },
+            {
+              "step": "owner-precreate",
+              "status": 200,
+              "ms": 35
+            },
+            {
+              "step": "owner-preset-roles",
+              "status": 200,
+              "ms": 161
+            },
+            {
+              "step": "ui-edit-save",
+              "status": 200,
+              "ms": 23
+            },
+            {
+              "step": "ui-upload-preview",
+              "url": "/api/wiki/upload/preview",
+              "status": 200
+            },
+            {
+              "step": "ui-upload-commit",
+              "url": "/api/wiki/upload/commit",
+              "status": 200
+            },
+            {
+              "step": "ui-access-save",
+              "status": 200,
+              "ms": 54
+            },
+            {
+              "step": "ui-restore",
+              "status": 428,
+              "ms": 12
+            }
+          ],
+          "apiTimings": [
+            {
+              "step": "api-read-after-ui",
+              "ms": 10.95
+            }
+          ]
+        }
+      }
+    ],
+    "cleanupErrors": [],
+    "lastSetupCall": null
+  },
+  {
+    "runId": "rmy516n6h",
+    "startedAt": "2026-12-26T23:08:50.009Z",
+    "finishedAt": "2026-12-26T23:10:01.051Z",
+    "summary": {
+      "total": 16,
+      "pass": 16,
+      "fail": 0,
+      "blocked": 0
+    },
+    "reportSha256": "e9e345cd9af5fba0bca769a8286d684eaed7d22e72192ada07077cbe62186377",
+    "nonPassingCases": [],
+    "cleanupErrors": [],
+    "lastSetupCall": null
+  }
+]

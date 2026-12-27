@@ -1,0 +1,117 @@
+{
+  "verdict": "AUDIT_PASS",
+  "passed": 46,
+  "total": 46,
+  "failed": [],
+  "dbFacts": {
+    "container": "lucy-atu-v043-iso-20261218-lucy-1",
+    "turnsSeed": 60,
+    "accessLogSeed": 101,
+    "spansSeed": 9,
+    "traceEventsSeed": 9,
+    "maintenanceSeed": 6,
+    "maintenanceReasons": [
+      {
+        "event_type": "projection_write_failed",
+        "reason": "GAP-CURRENT",
+        "c": 1
+      },
+      {
+        "event_type": "eviction_reached",
+        "reason": "GAP-EVICTION",
+        "c": 1
+      },
+      {
+        "event_type": "historical_missed",
+        "reason": "GAP-HISTORICAL",
+        "c": 1
+      },
+      {
+        "event_type": "metadata_backfill",
+        "reason": "GAP-METADATA",
+        "c": 1
+      },
+      {
+        "event_type": "no_eviction",
+        "reason": "GAP-NOEVICTION",
+        "c": 1
+      },
+      {
+        "event_type": "unsettled_window",
+        "reason": "GAP-PENDING",
+        "c": 1
+      }
+    ],
+    "accessClassNull": {
+      "total": 101,
+      "nullRows": 101,
+      "nonNullRows": 0
+    },
+    "deliveryStatus": {
+      "deliverySet": 0,
+      "primarySet": 0,
+      "transportSet": 0,
+      "executionSet": 0,
+      "usabilitySet": 0,
+      "authSet": 0
+    },
+    "accessGroups": [
+      {
+        "grp": "DEEPLINK",
+        "c": 5
+      },
+      {
+        "grp": "EXP",
+        "c": 12
+      },
+      {
+        "grp": "SH",
+        "c": 32
+      },
+      {
+        "grp": "SRC",
+        "c": 43
+      },
+      {
+        "grp": "STEP",
+        "c": 9
+      }
+    ],
+    "turnGroups": [
+      {
+        "grp": "DEEPLINK",
+        "c": 4
+      },
+      {
+        "grp": "EXP",
+        "c": 7
+      },
+      {
+        "grp": "FU",
+        "c": 6
+      },
+      {
+        "grp": "SH",
+        "c": 24
+      },
+      {
+        "grp": "SRC",
+        "c": 10
+      },
+      {
+        "grp": "STEP",
+        "c": 9
+      }
+    ],
+    "spanGroups": [
+      {
+        "grp": "STEP",
+        "c": 9
+      }
+    ],
+    "baseLegacyRows": 5,
+    "verifyRows": 8,
+    "inferredTurnsTotal": 165444,
+    "queryErrors": []
+  }
+}

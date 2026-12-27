@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { readFile, realpath, stat } from "node:fs/promises";
 import { parseDocument } from "yaml";
 import { currentRevisionLedger, metaSignature } from "./display-revisions";
@@ -22,7 +23,7 @@ const MAX_SOURCE_BYTES = 16 * 1024 * 1024;
 const coalescedRealpath = createLatestCoalescer((file: string) => realpath(file));
 const coalescedStat = createLatestCoalescer((file: string) => stat(file));
 
-type ParsedFile = { meta: string; digest: string; bytes: number; value: unknown };
+type ParsedFile = { meta: string; digest: string; bytes: number; value: unknown; bothModes?: boolean };
 type FileRead = { value: unknown; digest: string } | { unsharedText: string };
 
 // Keyed by path and parse mode: JSON mode turns YAML timestamps into strings.
@@ -113,12 +114,27 @@ async function parseStableFile(file: string, meta: string, json = false): Promis
   const digest = createHash("sha256").update(content).digest("hex");
   const parsed = await parseWithCompiledManifest(file, text, digest, json);
   const { value } = parsed;
+  // A newer one-mode parse must not be shadowed by an older shared entry.
+  const prior = files.get(residentKey(file, false));
+  if (prior?.bothModes && (prior.meta !== meta || prior.digest !== digest)) {
+    forget(residentKey(file, false));
+  }
+  const immutable = freezeValue(value);
   if (Object.hasOwn(parsed, "otherModeValue") && freezeValue(parsed.otherModeValue)) {
+    // At 3,400 overlays two identical projections per path exhaust the 4,096
+    // entry LRU on EVERY sequential scan. Charge a single immutable graph
+    // once. Different projections (notably timestamps) stay mode-specific.
+    if (immutable && isDeepStrictEqual(value, parsed.otherModeValue)) {
+      const entry = { meta, digest, bytes: content.length, value, bothModes: true };
+      forget(residentKey(file, true));
+      remember(residentKey(file, false), entry);
+      return entry;
+    }
     remember(residentKey(file, !json), { meta, digest, bytes: content.length, value: parsed.otherModeValue });
   }
   // YAML 1.1 tags can construct mutable Date, Set and binary objects.
   // Fresh conversion preserves their types without sharing mutable state.
-  if (!freezeValue(value)) return { unsharedText: text };
+  if (!immutable) return { unsharedText: text };
   const entry = { meta, digest, bytes: content.length, value };
   remember(residentKey(file, json), entry);
   return entry;
@@ -145,6 +161,11 @@ export async function readCatalogYaml(filePath: string, options: { json?: boolea
   return (await readCatalogYamlEntry(filePath, options)).value;
 }
 
+/** Scheduling hint only. A hit does not establish freshness or even existence. */
+export function hasPlainCatalogSlot(absolutePath: string): boolean {
+  return files.has(residentKey(absolutePath, false));
+}
+
 /** {@link readCatalogYaml} plus the SHA-256 hex digest of the bytes the value was parsed from. */
 export async function readCatalogYamlEntry(
   filePath: string,
@@ -162,7 +183,8 @@ export async function readCatalogYamlEntry(
     }
     const accepted = currentRevisionLedger()?.get(file);
     const verifiedDigest = accepted?.meta === meta ? accepted.digest : undefined;
-    const resident = residentKey(file, Boolean(options.json));
+    const plain = residentKey(file, false);
+    const resident = options.json && !files.get(plain)?.bothModes ? residentKey(file, true) : plain;
     const cached = files.get(resident);
     if (cached?.meta === meta && (verifiedDigest === undefined || cached.digest === verifiedDigest)) {
       files.delete(resident);

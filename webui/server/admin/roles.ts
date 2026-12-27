@@ -8,13 +8,16 @@ import {
   releaseRolesAgentInFlightClaim,
   replayRecordedRolesAgentWrite,
   rolesAgentRequestDigest,
+  runPreparationWithBudget,
   runRolesAgentMutationRequest,
-  runRolesAgentPublishWindow
+  runRolesAgentPublishWindow,
+  sendAccessWriteRefusal
 } from "./access-roles-agent-concurrent-edit.js";
+import { preparationWallBudgetMsFromEnv } from "../runtime/authorization-write-liveness.js";
 import { beginGovernanceListRead, endGovernanceListRead, isValidClientOperationId, noteGovernanceReadServed } from "./access-write-status.js";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { randomUUID } from "node:crypto";
-import { stringifySafe } from "../yaml-safe.js";
+import { parseAccessYamlDocument, stringifyAccessYamlDocument } from "../yaml-parse-async.js";
 import { timeAsync, withRequestTiming } from "../entry-performance-timing.js";
 import { canSendWritePendingSnapshot, displayBudgetFor } from "../display-http.js";
 import { ADMIN_LIST_PAGE_SIZE, adminListPageErrorBody, parseAdminListPageQuery, sliceAdminListPage } from "./admin-list-pagination.js";
@@ -39,13 +42,22 @@ import {
   type RoleCompileMemo,
   type SourceMapState
 } from "../proxy/acl.js";
-import { parseAccessConfigText } from "../proxy/identity.js";
+import { parseAccessConfigTextAsync } from "../proxy/identity.js";
 import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
 import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
 import { exactDistinctRowPolicyPredicates, parseRowPolicyShape } from "../proxy/row-policy.js";
 import { parseRowPolicySqlCondition } from "../proxy/row-policy-sql.js";
 // L25-16 — 控制面工具登记表（角色保存路径校验 `allow.ops` 用）。
 import { isControlPlaneTool, isOpsAssetKind, getOpsToolSpec } from "../ops/control-plane.js";
+import {
+  grantHasWikiTargetScope,
+  normalizeGovernanceTool,
+  normalizeOpsGrant,
+  normalizeOpsTargetRoles,
+  normalizeWikiInitialReaders,
+  normalizeOpsWikiDirectoryPrefix,
+  normalizeOpsWikiKey
+} from "../ops/ops-grants.js";
 import { requireOwnerForOps } from "../auth/guard.js";
 import { yieldToEventLoop } from "./yield-slices.js";
 import {
@@ -79,10 +91,21 @@ import {
 } from "./req0161-first-grant.js";
 import {
   ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE,
-  businessConnectionIds,
-  roleIsAllEnabledWidePackage
+  roleIsAllEnabledWidePackage,
+  widePackageOptionsFromConnections
 } from "./all-enabled-wide-package.js";
-import { expandTemplate, isDeleteProtectedRole, LUCY_ADMIN_ROLE_ID, ROLE_TEMPLATES } from "./role-templates.js";
+import { expandTemplate, isDeleteProtectedRole, ROLE_TEMPLATES } from "./role-templates.js";
+import {
+  BUILTIN_ID_SCHEMA_VERSION,
+  CANONICAL_BUILTIN_ROLE_IDS,
+  LEGACY_BUILTIN_ROLE_IDS,
+  builtinIdSchemaVersionOf,
+  connectionIdsEquivalent,
+  isBuiltinRoleId,
+  isCatalogExplorerRoleId,
+  isTemplateConfigOperatorRoleId,
+  LUCY_CONFIG_ROLE_ID_LEGACY
+} from "../../src/lib/builtinIds.js";
 import {
   ACCESS_YAML_REL,
   ROLE_ID_RE,
@@ -133,6 +156,9 @@ import { expandRowPolicyTemplatesInConfig, type AccessConfigWithTemplates } from
 import { actorIdFromRequest } from "../auth/guard.js";
 import { auditActorFields, stableWalOperationActorKey, trustedActorFromRequest } from "../security/request-actor.js";
 import type { FastifyRequest } from "fastify";
+import { isDeepStrictEqual } from "node:util";
+import { computeCandidateConfigDigest } from "./access-object-version.js";
+import type { RacsReceipt } from "./access-write-status.js";
 import { summarizeRoleSkillAccess } from "../proxy/skill-acl.js";
 import {
   contextReferencesToRole,
@@ -189,6 +215,36 @@ function mergeStoredOpsForPatch(patchAllow: unknown, storedAllow: YamlRole["allo
     : undefined;
   if (!storedOps) return patchAllow as YamlRole["allow"];
   return { ...(patchAllow as Record<string, unknown>), ops: storedOps } as YamlRole["allow"];
+}
+
+// Owner 复核、预演绑定成功后，签注服务端元数据。入参中的版本和变更人不可重放。
+// 保存其他字段、原样回传已签注的同一条授权时，保留原版本。
+function stampWikiInitialReaders(role: YamlRole, request: FastifyRequest, previous?: YamlRole) {
+  for (const grant of role.allow?.ops ?? []) {
+    const preset = grant.wiki_initial_readers;
+    if (!preset) continue;
+    const unchanged = preset.version && preset.approved_by && previous?.allow?.ops?.some(
+      old => isDeepStrictEqual(old, grant)
+    );
+    if (!unchanged) {
+      preset.version = randomUUID();
+      preset.approved_by = actorIdFromRequest(request);
+    }
+  }
+}
+
+// 创建与复制都重新签注。写回执记录实际落盘候选，重放仍按原始请求身份匹配。
+function stampNewWikiRole(config: YamlAccessConfig, roleId: string, request: FastifyRequest, audit: { racsReceipt?: RacsReceipt }) {
+  const role = config.roles?.[roleId];
+  if (!role?.allow?.ops?.some(grant => grant.wiki_initial_readers)) return;
+  stampWikiInitialReaders(role, request);
+  if (audit.racsReceipt) {
+    audit.racsReceipt = {
+      ...audit.racsReceipt,
+      committedObjectVersion: serializeBaseObjectVersion(readRoleBaseObjectVersion(config, roleId)!),
+      candidateConfigDigest: computeCandidateConfigDigest(config).toLowerCase()
+    };
+  }
 }
 
 function findRole(config: YamlAccessConfig, roleId: string): ResolvedRole | undefined {
@@ -797,10 +853,7 @@ async function requireOwnerForAllEnabledWidePackageIfNeeded(
 ): Promise<boolean> {
   if (input.dryRun) return true;
   const projectRoot = await resolveProjectRoot();
-  const configured = businessConnectionIds(
-    (await readConnections(projectRoot)).map((connection) => connection.id)
-  );
-  const options = { businessConnectionIds: configured };
+  const options = widePackageOptionsFromConnections(await readConnections(projectRoot));
   const sourceIsWide = input.sourceRoleId
     ? roleIsAllEnabledWidePackage(input.sourceRoleId, input.sourceRole, options)
     : false;
@@ -820,7 +873,7 @@ async function requireOwnerForAllEnabledWidePackageIfNeeded(
 // 被规范化成写授权，一律按来源不可用拒绝。省略、替换、新增 grant 或混入数据面
 // 授权都不允许；来源或连接在预览与提交之间漂移时在共享窗口内拒写。
 
-const LUCY_CONFIG_ROLE_ID = "lucy_config";
+const LUCY_CONFIG_ROLE_ID = LUCY_CONFIG_ROLE_ID_LEGACY;
 
 type LucyConfigCopyVerdict =
   | { ok: true; ops: YamlOpsGrant[] }
@@ -1182,7 +1235,17 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
         return { ok: false, reason: "allow.ops entry must be an object" };
       }
       for (const key of Object.keys(raw)) {
-        if (key !== "tools" && key !== "asset_kinds" && key !== "connections" && key !== "instance_scope") {
+        if (
+          key !== "tools"
+          && key !== "actions"
+          && key !== "asset_kinds"
+          && key !== "connections"
+          && key !== "instance_scope"
+          && key !== "wiki_keys"
+          && key !== "wiki_path_prefixes"
+          && key !== "allowed_target_roles"
+          && key !== "wiki_initial_readers"
+        ) {
           return { ok: false, reason: `allow.ops entry ${key} is not allowed` };
         }
       }
@@ -1190,7 +1253,10 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
         || raw.tools.some((item) => typeof item !== "string" || !item.trim())) {
         return { ok: false, reason: "allow.ops tools must be a non-empty string array" };
       }
-      const grantTools = (raw.tools as string[]).map((item) => item.trim()).filter(Boolean);
+      const grantTools = (raw.tools as string[]).map((item) => normalizeGovernanceTool(item.trim())).filter(Boolean);
+      const actionGrant = raw.actions === undefined && !grantTools.some(tool => getOpsToolSpec(tool)?.delegatedAction)
+        ? undefined : normalizeOpsGrant(raw);
+      if (actionGrant && !actionGrant.ok) return { ok: false, reason: "allow.ops actions invalid" };
       if (grantTools.includes("*")) {
         return { ok: false, reason: "allow.ops tools must not contain '*'" };
       }
@@ -1230,11 +1296,74 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
           return { ok: false, reason: `allow.ops instance_scope read_only cannot grant write tool ${writeTool}` };
         }
       }
+      // REQ-0175 — 精确 Wiki 目标范围与 ACL 目标角色上限（fail-closed，无隐式实例级）。
+      let wikiKeys: string[] | undefined;
+      if (raw.wiki_keys !== undefined) {
+        if (!Array.isArray(raw.wiki_keys) || raw.wiki_keys.length === 0) {
+          return { ok: false, reason: "allow.ops wiki_keys must be a non-empty string array" };
+        }
+        const normalized = new Set<string>();
+        for (const item of raw.wiki_keys) {
+          const value = normalizeOpsWikiKey(item);
+          if (!value) return { ok: false, reason: "allow.ops wiki_keys contains an invalid wiki key" };
+          normalized.add(value);
+        }
+        wikiKeys = [...normalized].sort();
+      }
+      let wikiPrefixes: string[] | undefined;
+      if (raw.wiki_path_prefixes !== undefined) {
+        if (!Array.isArray(raw.wiki_path_prefixes) || raw.wiki_path_prefixes.length === 0) {
+          return { ok: false, reason: "allow.ops wiki_path_prefixes must be a non-empty string array" };
+        }
+        const normalized = new Set<string>();
+        for (const item of raw.wiki_path_prefixes) {
+          const value = normalizeOpsWikiDirectoryPrefix(item);
+          if (!value) return { ok: false, reason: "allow.ops wiki_path_prefixes contains an invalid directory prefix" };
+          normalized.add(value);
+        }
+        wikiPrefixes = [...normalized].sort();
+      }
+      let allowedTargetRoles: string[] | undefined;
+      if (raw.allowed_target_roles !== undefined) {
+        const normalized = normalizeOpsTargetRoles(raw.allowed_target_roles);
+        if (!normalized) {
+          return { ok: false, reason: "allow.ops allowed_target_roles must be a non-empty valid role id array" };
+        }
+        allowedTargetRoles = normalized;
+      }
+      const initial = normalizeWikiInitialReaders(raw.wiki_initial_readers);
+      if (raw.wiki_initial_readers !== undefined && (!initial || !grantTools.includes("gov_wiki_content_apply") || !assetKinds.includes("wiki"))) {
+        return { ok: false, reason: "wiki_initial_readers 需要 Wiki 正文授权、明确的读者集合及有效的 UTC 到期时间（可选）。" };
+      }
+      for (const tool of grantTools) {
+        const spec = getOpsToolSpec(tool);
+        if (tool === "ops_semantic_publish" && (!grantConnections?.length ||
+            grantConnections.some(id => id.includes("*")) ||
+            !spec?.managedAssetKinds.every(kind => assetKinds.includes(kind)))) {
+          return { ok: false, reason: "语义发布需要在同一条授权中指定具体连接及 semantic、publish 两个资产域。" };
+        }
+        if (spec?.wikiScoped) {
+          if (!grantHasWikiTargetScope({
+            ...(wikiKeys ? { wiki_keys: wikiKeys } : {}),
+            ...(wikiPrefixes ? { wiki_path_prefixes: wikiPrefixes } : {})
+          })) {
+            return { ok: false, reason: `allow.ops tool ${tool} requires wiki_keys or wiki_path_prefixes` };
+          }
+          if (spec.accessRoleScoped && (!allowedTargetRoles || allowedTargetRoles.length === 0)) {
+            return { ok: false, reason: `allow.ops tool ${tool} requires allowed_target_roles` };
+          }
+        }
+      }
       built.push({
+        ...(initial ? { wiki_initial_readers: initial } : {}),
         tools: grantTools,
+        ...(actionGrant?.ok ? { actions: actionGrant.value.actions } : {}),
         asset_kinds: assetKinds,
         ...(grantConnections ? { connections: grantConnections } : {}),
-        ...(instanceScope ? { instance_scope: instanceScope } : {})
+        ...(instanceScope ? { instance_scope: instanceScope } : {}),
+        ...(wikiKeys ? { wiki_keys: wikiKeys } : {}),
+        ...(wikiPrefixes ? { wiki_path_prefixes: wikiPrefixes } : {}),
+        ...(allowedTargetRoles ? { allowed_target_roles: allowedTargetRoles } : {})
       });
     }
     ops = built;
@@ -1538,10 +1667,10 @@ async function resolveRoleForWrite(
   const inlineNormalization = await normalizeInlineRowPolicyPredicatesOfRole(migrated.value);
   migrated.value = inlineNormalization.role;
   const allow = migrated.value.allow;
-  if (allow?.connections?.includes("*") && roleId !== LUCY_ADMIN_ROLE_ID) {
-    return { ok: false, code: "INVALID_ROLE", message: "connections '*' is only valid on lucy_admin", status: 400 };
+  if (allow?.connections?.includes("*") && !isCatalogExplorerRoleId(roleId)) {
+    return { ok: false, code: "INVALID_ROLE", message: "connections '*' is only valid on lucy_admin / system_catalog_explorer", status: 400 };
   }
-  if (roleId === LUCY_ADMIN_ROLE_ID && allow?.source_scope === "catalog_bound" && allow) {
+  if (isCatalogExplorerRoleId(roleId) && allow?.source_scope === "catalog_bound" && allow) {
     migrated.value = { ...migrated.value, allow: { ...allow, connections: ["*"] } };
   }
   const resolved = await previewRolePermissionsForAdmin(roleId, {
@@ -1574,6 +1703,61 @@ async function resolveRoleForWrite(
     migration: migrated.migration,
     ...(inlineNormalization.diagnostics ? { rowPolicyDiagnostics: inlineNormalization.diagnostics } : {})
   };
+}
+
+/** Same semantic compiler, advisory rules, first-write transition and durable
+ * publisher as the site. Delegation never accepts an override or a template ID.
+ * Caller owns the publish window and the site-account write queue at commit. */
+export async function prepareDelegatedRoleWrite(
+  config: YamlAccessConfig, roleId: string, role: YamlRole, impacted: YamlUser[]
+) {
+  const oldRole = config.roles?.[roleId];
+  if (!oldRole && await guardRoleIdForCreate(roleId, false)) return null;
+  const reuse = { accessConfig: config };
+  const validated = await resolveRoleForWrite(roleId, role, { reuse });
+  if (!validated.ok) return null;
+  const candidate = mergeConfigWithRole(config, roleId, validated.value);
+  const gate = evaluateAccessGovernanceGate(await buildRoleGateInput({
+    targetKind: "role", targetId: roleId, oldRole, newRole: validated.value, reuse
+  }));
+  if (gate.decision !== "allow" && gate.decision !== "warn") return null;
+  const firstGrant = await enforceFirstGrantRevocationInvariant({
+    previousConfig: config, candidateConfig: candidate, agents: impacted.map(user => {
+      const resolved = resolveRoleIds(user);
+      if (!resolved.ok) throw new Error("invalid_role_binding");
+      return { agentId: user.id, previousRoleIds: resolved.roleIds, candidateRoleIds: resolved.roleIds, tokens: user.tokens ?? [] };
+    })
+  });
+  if (!firstGrant.ok) return null;
+  const compileDigest = await readRolesAgentCompileInputsDigest("role", roleId, candidate, { role: oldRole });
+  const persist = async (projectRoot: string, audit: {
+    actor: string; requestId: string; expectedVersion: string; beforeFileWrite: () => Promise<void>;
+    tool: string; delegationId: string; issuerUid: string; subjectUid?: string;
+  }) => {
+    const rowPolicy = buildRowPolicyAuditAttribution(roleId, oldRole, validated.value, config, audit.requestId);
+    const beforeFileWrite = async () => {
+      if ((!oldRole && await guardRoleIdForCreate(roleId, false))
+          || await readRolesAgentCompileInputsDigest("role", roleId, candidate, { role: oldRole }) !== compileDigest)
+        throw new Error("ops_plan_stale");
+      await audit.beforeFileWrite();
+    };
+    const result = await writeAccessYaml(projectRoot, candidate, {
+      enabled: true, expectedVersion: audit.expectedVersion, actor: audit.actor, requestId: audit.requestId,
+      changeType: rowPolicy ? "row_policy_update" : oldRole ? "role_patch" : "role_create", targetId: roleId,
+      operation: rowPolicy ? "row_policy.update" : undefined,
+      actorType: "mcp_control_plane", source: "mcp:" + audit.tool,
+      oldSummary: { digest: computeCandidateDigest(oldRole ?? null) },
+      newSummary: { digest: computeCandidateDigest(validated.value), delegation_id: audit.delegationId,
+        issuer_account_uid: audit.issuerUid, subject_account_uid: audit.subjectUid ?? null,
+        affected_agent_count: impacted.length, ...(rowPolicy ? { rowPolicy } : {}) }
+    }, undefined, { beforeFileWrite });
+    if (result.status === "committed" && result.written && result.runtimeAck && !result.recoveryRequired)
+      return "activated" as const;
+    if (!result.recoveryRequired && (result.status === "rolled_back" || result.status === "guard_sync_unavailable"))
+      return "not_committed" as const;
+    return "recovery_required" as const;
+  };
+  return { persist, candidate, role: validated.value, compileDigest, warnings: gate.findings.map(f => f.code).sort() };
 }
 
 type RoleContextGuardFailure = { status: number; code: string; message: string; detail?: unknown };
@@ -1614,6 +1798,14 @@ function templateConnectionIds(role: { allow?: { connections?: string[]; tableSe
   return [...ids];
 }
 
+function templateIdsForConfig(config: YamlAccessConfig): string[] {
+  const nonBuiltin = Object.keys(ROLE_TEMPLATES).filter((id) => !isBuiltinRoleId(id));
+  const builtin = builtinIdSchemaVersionOf(config as unknown) === BUILTIN_ID_SCHEMA_VERSION
+    ? [...CANONICAL_BUILTIN_ROLE_IDS]
+    : [...LEGACY_BUILTIN_ROLE_IDS];
+  return [...builtin, ...nonBuiltin];
+}
+
 function roleListEntries(
   config: YamlAccessConfig,
   includeTemplates: boolean,
@@ -1623,12 +1815,12 @@ function roleListEntries(
     .filter(([, role]) => role.allow !== undefined)
     .map(([id, role]) => ({ id, role, source: "yaml" as const }));
   const templateEntries: ResolvedRole[] = includeTemplates
-    ? Object.keys(ROLE_TEMPLATES).flatMap((id) => {
+    ? templateIdsForConfig(config).flatMap((id) => {
         if (config.roles?.[id]?.allow) return [];
         const expanded = expandTemplate(id);
         if (!expanded) return [];
         const required = templateConnectionIds(expanded);
-        if (required.some((connectionId) => !presentConnections.has(connectionId))) return [];
+        if (required.some((connectionId) => ![...presentConnections].some((present) => connectionIdsEquivalent(connectionId, present)))) return [];
         return [{ id, role: expanded, source: "template" as const }];
       })
     : [];
@@ -1929,9 +2121,9 @@ function walChangedAgentIds(config: YamlAccessConfig, roleId: string): string[] 
 }
 
 /** Candidate raw bytes + digest through the exact re-proof path (route-computed, service-verified). */
-function walCandidateAccessDigest(config: YamlAccessConfig): { raw: string; digest: string } {
-  const raw = stringifySafe(config, { lineWidth: 0 });
-  return { raw, digest: computeAccessConfigDigest(parseAccessConfigText(raw)) };
+async function walCandidateAccessDigest(config: YamlAccessConfig): Promise<{ raw: string; digest: string }> {
+  const raw = await stringifyAccessYamlDocument(config);
+  return { raw, digest: computeAccessConfigDigest(await parseAccessConfigTextAsync(raw)) };
 }
 
 /** Read failure reply shared by the WAL-profile routes (writes distinguish recovery from outage). */
@@ -2181,7 +2373,7 @@ async function permissionBindingFromLockInternalBaseline(
   try {
     const access = await readAccessYaml(projectRoot);
     const accessContentDigest = computeAccessConfigDigest(
-      parseAccessConfigText(access.raw)
+      access.config as Parameters<typeof computeAccessConfigDigest>[0]
     );
     const prepared = captureCommittedAclPreparation();
     const enabledTablesDigest =
@@ -2323,9 +2515,8 @@ async function handleSplitWalRoleDescriptionPatch(
         error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" }
       });
     }
-    const proposedYaml = stringifySafe(
-      { ...snapshot.config, roles: { ...(snapshot.config.roles ?? {}), [roleId]: { ...existing, description } } },
-      { lineWidth: 0 }
+    const proposedYaml = await stringifyAccessYamlDocument(
+      { ...snapshot.config, roles: { ...(snapshot.config.roles ?? {}), [roleId]: { ...existing, description } } }
     );
     return {
       ok: true,
@@ -2559,10 +2750,58 @@ async function handleWalRolePatch(
   if (!(await requireOwnerForAllEnabledWidePackageIfNeeded(request, reply, {
     dryRun, roleId, role: next, sourceRoleId: roleId, sourceRole: existing
   }))) return;
-  const preWindowCatalog = await resolveCatalogReuseForRolePatch(existing, next);
-  const preWindowReuse = { ...preWindowCatalog.reuse, accessConfig: initial.config };
-  const validated = await resolveRoleForWrite(roleId, next, { allowTemplateId: true, reuse: preWindowReuse });
-  if (!validated.ok) {
+  const runPreflight = async () => {
+    const preWindowCatalog = await resolveCatalogReuseForRolePatch(existing, next);
+    const preWindowReuse = { ...preWindowCatalog.reuse, accessConfig: initial.config };
+    const validated = await resolveRoleForWrite(roleId, next, { allowTemplateId: true, reuse: preWindowReuse });
+    if (!validated.ok) {
+      return { kind: "validated_error" as const, validated };
+    }
+    const newConfig = mergeConfigWithRole(initial.config, roleId, validated.value);
+    const templateDiagnostics = roleTemplateDiagnostics(newConfig);
+    if (templateDiagnostics.blocking) {
+      return { kind: "template_error" as const, blocking: templateDiagnostics.blocking };
+    }
+    const proposedYaml = await stringifyAccessYamlDocument(newConfig);
+    const diff = makeDiff(initial.raw, proposedYaml);
+    const gateInput = await buildRoleGateInput({
+      targetKind: "role",
+      targetId: roleId,
+      oldRole: existing,
+      newRole: validated.value,
+      reuse: preWindowReuse
+    });
+    const gate = evaluateAccessGovernanceGate(gateInput);
+    const compileInputsDigest = versionMode.mode === "object"
+      ? await readRolesAgentCompileInputsDigest("role", roleId, newConfig, { role: existing }, preWindowReuse) : "";
+    return {
+      kind: "ok" as const,
+      validated,
+      newConfig,
+      templateDiagnostics,
+      proposedYaml,
+      diff,
+      gate,
+      compileInputsDigest
+    };
+  };
+  let preflightResult: Awaited<ReturnType<typeof runPreflight>>;
+  if (!dryRun) {
+    const prep = await runPreparationWithBudget({
+      budgetMs: preparationWallBudgetMsFromEnv(),
+      roleId,
+      operationId: racsOp?.kind === "racs" ? racsOp.operationId : undefined,
+      fn: () => runPreflight()
+    });
+    if (!prep.ok) {
+      return sendAccessWriteRefusal(reply, prep.refusal);
+    }
+    preflightResult = prep.value;
+  } else {
+    preflightResult = await runPreflight();
+  }
+  if (preflightResult.kind === "validated_error") {
+    const { validated } = preflightResult;
     return reply.status(validated.status).send({
       ok: false,
       error: {
@@ -2572,26 +2811,13 @@ async function handleWalRolePatch(
       }
     });
   }
-  const newConfig = mergeConfigWithRole(initial.config, roleId, validated.value);
-  const templateDiagnostics = roleTemplateDiagnostics(newConfig);
-  if (templateDiagnostics.blocking) {
+  if (preflightResult.kind === "template_error") {
     return reply.status(400).send({
       ok: false,
-      error: { code: templateDiagnostics.blocking.code, message: templateDiagnostics.blocking.message }
+      error: { code: preflightResult.blocking.code, message: preflightResult.blocking.message }
     });
   }
-  const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
-  const diff = makeDiff(initial.raw, proposedYaml);
-  const gateInput = await buildRoleGateInput({
-    targetKind: "role",
-    targetId: roleId,
-    oldRole: existing,
-    newRole: validated.value,
-    reuse: preWindowReuse
-  });
-  const gate = evaluateAccessGovernanceGate(gateInput);
-  const compileInputsDigest = versionMode.mode === "object"
-    ? await readRolesAgentCompileInputsDigest("role", roleId, newConfig, { role: existing }, preWindowReuse) : "";
+  const { validated, newConfig, templateDiagnostics, proposedYaml, diff, gate, compileInputsDigest } = preflightResult;
   const racsPreviewArgs = versionMode.mode === "object"
     ? {
         kind: "role" as const,
@@ -2832,7 +3058,8 @@ async function handleWalRolePatch(
       fresh.config,
       operationId
     );
-    const candidate = walCandidateAccessDigest(freshConfigWithRole);
+    stampWikiInitialReaders(freshValidated.value, request, freshExisting);
+    const candidate = await walCandidateAccessDigest(freshConfigWithRole);
     const command: WalRoleRouteWriteCommand = {
       kind: "patch",
       roleId,
@@ -3105,8 +3332,6 @@ async function handleWalRoleCreate(
       error: { code: templateDiagnostics.blocking.code, message: templateDiagnostics.blocking.message }
     });
   }
-  const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
-  const diff = makeDiff(initial.raw, proposedYaml);
   const gateInput = await buildRoleGateInput({
     targetKind: "role",
     targetId: roleId,
@@ -3116,6 +3341,8 @@ async function handleWalRoleCreate(
   });
   const gate = evaluateAccessGovernanceGate(gateInput);
   if (dryRun) {
+    const proposedYaml = await stringifyAccessYamlDocument(newConfig);
+    const diff = makeDiff(initial.raw, proposedYaml);
     let preview: Record<string, string> = {};
     try {
       preview = await walRacsPreviewKeys({
@@ -3271,7 +3498,8 @@ async function handleWalRoleCreate(
       ? (resolveRolesAgentRacsOperation(versionMode, typeof body.operationId === "string" ? body.operationId : undefined) as { operationId: string }).operationId
       : walOperationIdOrReject(body, deferred);
     if (!operationId) return;
-    const candidate = walCandidateAccessDigest(freshConfigWithRole);
+    stampWikiInitialReaders(validated.value, request);
+    const candidate = await walCandidateAccessDigest(freshConfigWithRole);
     const outcome = await port.commitRoleWrite({
       kind: "create",
       roleId,
@@ -3371,7 +3599,7 @@ async function handleWalRoleCopy(
     return reply.status(404).send({ ok: false, error: { code: "ROLE_NOT_FOUND", message: `role '${sourceRoleId}' not found` } });
   }
   // REQ-0161 §5.3 — 配置运维复制合同入口识别与所有者门禁，同 legacy。
-  const isConfigCopy = sourceRoleId === LUCY_CONFIG_ROLE_ID;
+  const isConfigCopy = isTemplateConfigOperatorRoleId(sourceRoleId);
   if (isConfigCopy && !(await requireOwnerForOps(request, reply, "仅所有者可复制配置运维角色（控制面授权）"))) return;
   const description = typeof body.description === "string" ? body.description : undefined;
   const clonedRole: YamlRole = body.role === undefined
@@ -3451,7 +3679,7 @@ async function handleWalRoleCopy(
       error: { code: templateDiagnostics.blocking.code, message: templateDiagnostics.blocking.message }
     });
   }
-  const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
+  const proposedYaml = await stringifyAccessYamlDocument(newConfig);
   const diff = makeDiff(initial.raw, proposedYaml);
   const gateInput = await buildRoleGateInput({
     targetKind: "role",
@@ -3632,7 +3860,8 @@ async function handleWalRoleCopy(
       ? (resolveRolesAgentRacsOperation(versionMode, typeof body.operationId === "string" ? body.operationId : undefined) as { operationId: string }).operationId
       : walOperationIdOrReject(body, deferred);
     if (!operationId) return;
-    const candidate = walCandidateAccessDigest(freshConfigWithRole);
+    stampWikiInitialReaders(validated.value, request);
+    const candidate = await walCandidateAccessDigest(freshConfigWithRole);
     const outcome = await port.commitRoleWrite({
       kind: "copy",
       roleId: newRoleId,
@@ -3842,7 +4071,7 @@ async function handleWalRoleDelete(
         Object.entries(snapshot.config.roles ?? {}).filter(([id]) => id !== roleId)
       )
     };
-    const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
+    const proposedYaml = await stringifyAccessYamlDocument(newConfig);
     const diff = makeDiff(snapshot.raw, proposedYaml);
     const gateInput = await buildRoleGateInput({
       targetKind: "role",
@@ -3931,7 +4160,7 @@ async function handleWalRoleDelete(
       ? (resolveRolesAgentRacsOperation(versionMode, typeof body.operationId === "string" ? body.operationId : undefined) as { operationId: string }).operationId
       : walOperationIdOrReject(body, effectiveReply);
     if (!operationId) return;
-    const candidate = walCandidateAccessDigest(newConfig);
+    const candidate = await walCandidateAccessDigest(newConfig);
     const outcome = await port.commitRoleWrite({
       kind: "delete",
       roleId,
@@ -4212,7 +4441,13 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
     if (typeof roleId !== "string" || !roleId.trim()) {
       return reply.status(400).send({ ok: false, error: { code: "BAD_REQUEST", message: "roleId is required" } });
     }
-    const validated = await resolveRoleForWrite(roleId, role as YamlRole, { allowTemplateId: true });
+    // Read the document once and reuse it for the write validation preview so
+    // large access.yaml files are not re-read/re-parsed per preview call.
+    const { config, raw } = await readAccessYaml(projectRoot);
+    const validated = await resolveRoleForWrite(roleId, role as YamlRole, {
+      allowTemplateId: true,
+      reuse: { accessConfig: config }
+    });
     if (!validated.ok) {
       return reply.status(validated.status).send({
         ok: false,
@@ -4226,7 +4461,6 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
     if (!dryRun && request.body?.baseObjectVersion && await replayRecordedRolesAgentWrite(request, reply,
       resolveAccessWriteVersionMode(request.body), "role", roleId,
       { ...request.body, patch: { action: "create", value: validated.value, copySourceId: null } })) return;
-    const { config, raw } = await readAccessYaml(projectRoot);
     if (config.roles?.[roleId]) {
       return reply.status(409).send({ ok: false, error: { code: "ROLE_ID_TAKEN", message: `role '${roleId}' already exists` } });
     }
@@ -4263,20 +4497,21 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         error: { code: templateDiagnostics.blocking.code, message: templateDiagnostics.blocking.message }
       });
     }
-    // re-stringify via the same stringify used by write
-    const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
-    const diff = makeDiff(raw, proposedYaml);
-
     // Access Governance Gate — Tiered Access Governance Gate (P1 / 64).
     const gateInput = await buildRoleGateInput({
       targetKind: "role",
       targetId: roleId,
       oldRole: undefined,
-      newRole: validated.value
+      newRole: validated.value,
+      reuse: { accessConfig: config }
     });
     const gate = evaluateAccessGovernanceGate(gateInput);
 
     if (dryRun) {
+      // Dry-run only: the non-dry-run path serializes the fresh candidate once
+      // inside the publish window (shared with the persisted write bytes).
+      const proposedYaml = await stringifyAccessYamlDocument(newConfig);
+      const diff = makeDiff(raw, proposedYaml);
       const protocol = await prepareRolesAgentMutation({ request, reply, kind: "role", objectId: roleId, action: "create", dryRun: true,
         config, candidate: newConfig, gate, fields: request.body ?? {}, value: validated.value });
       return {
@@ -4346,7 +4581,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         return reply.status(503).send({ ok: false, error: recovery });
       }
       const fresh = await readAccessYamlVersion(projectRoot);
-      const freshConfig = (await import("yaml")).parse(fresh.raw) as YamlAccessConfig;
+      const freshConfig = await parseAccessYamlDocument(fresh.raw) as YamlAccessConfig;
       if (!freshConfig.users) freshConfig.users = [];
       if (freshConfig.roles?.[roleId]) {
         return reply.status(409).send({
@@ -4419,7 +4654,6 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         ...freshConfig,
         roles: { ...(freshConfig.roles ?? {}), [roleId]: validated.value }
       };
-      const freshDiff = makeDiff(fresh.raw, stringifySafe(freshConfigWithRole, { lineWidth: 0 }));
       const freshAttribution = buildRowPolicyAuditAttribution(
         roleId,
         undefined,
@@ -4433,7 +4667,10 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         settleRowPolicyProof?.("confirmed_not_committed");
         return reply.status(freshGuard.status).send({ ok: false, error: freshGuard });
       }
-      const freshGate = evaluateAccessGovernanceGate(await buildRoleGateInput({ targetKind: "role", targetId: roleId, newRole: validated.value }));
+      const freshGate = evaluateAccessGovernanceGate(await buildRoleGateInput({
+        targetKind: "role", targetId: roleId, newRole: validated.value,
+        reuse: { accessConfig: freshConfig }
+      }));
       const protocol = await prepareRolesAgentMutation({ request, reply, kind: "role", objectId: roleId, action: "create", dryRun: false,
         config: freshConfig, candidate: freshConfigWithRole, gate: freshGate, fields: request.body ?? {}, value: validated.value });
       if (!protocol) {
@@ -4443,6 +4680,9 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         settleRowPolicyProof?.("confirmed_not_committed");
         return;
       }
+      stampNewWikiRole(freshConfigWithRole, roleId, request, protocol.audit);
+      const freshYaml = await stringifyAccessYamlDocument(freshConfigWithRole);
+      const freshDiff = makeDiff(fresh.raw, freshYaml);
       const writeResult = await writeAccessYaml(projectRoot, freshConfigWithRole, {
       enabled: true,
       idempotencyKey: protocol.audit.idempotencyKey,
@@ -4481,21 +4721,35 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       diff: freshDiff,
       ...auditActorFields(trustedActorFromRequest(request)),
       source: "admin_roles_api"
-    }).catch((error: unknown) => {
+    }, undefined, { content: freshYaml }).catch((error: unknown) => {
       settleRowPolicyProof?.("uncertain");
       throw error;
     });
     settleRowPolicyProof?.(rowPolicyProofTerminalFor(writeResult));
 
-      const detail = await readAccessYaml(projectRoot);
-      const finalResolved = findRole(detail.config, roleId);
+      // A committed write persisted exactly `freshYaml`: read only the raw file
+      // version (no second full YAML parse) unless the write did not commit, in
+      // which case fall back to the on-disk document as before.
+      let detailConfig = freshConfigWithRole;
+      let detailVersion: string;
+      if (writeResult.status === "committed") {
+        detailVersion = (await readAccessYamlVersion(projectRoot)).version;
+      } else {
+        const detail = await readAccessYaml(projectRoot);
+        detailConfig = detail.config;
+        detailVersion = detail.version;
+      }
+      const finalResolved = findRole(detailConfig, roleId);
       if (!finalResolved) {
         return reply.status(500).send({ ok: false, error: { code: "INTERNAL", message: "role was not persisted" } });
       }
-      const summary = buildRoleSummary(detail.config, finalResolved);
-      const preview = await previewRolePermissionsForAdmin(roleId, { role: finalResolved.role });
+      const summary = buildRoleSummary(detailConfig, finalResolved);
+      const preview = await previewRolePermissionsForAdmin(roleId, {
+        role: finalResolved.role,
+        config: detailConfig as never
+      });
       const response = accessWriteResponseBody(writeResult, {
-        version: detail.version,
+        version: detailVersion,
         policyVersion: writeResult.policyVersion,
         policyRuntimeAck: writeResult.policyRuntimeAck,
         auditId: writeResult.auditId,
@@ -4571,7 +4825,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
     if (versionMode.mode === "legacy" && request.body?.version && request.body.version !== currentVersion) {
       return reply.status(409).send({ ok: false, error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" } });
     }
-    const config = (await import("yaml")).parse(raw) as YamlAccessConfig;
+    const config = await parseAccessYamlDocument(raw) as YamlAccessConfig;
     if (!config.users) config.users = [];
     const existing = config.roles?.[request.params.roleId];
     if (!existing || !existing.allow) {
@@ -4672,7 +4926,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         error: { code: templateDiagnostics.blocking.code, message: templateDiagnostics.blocking.message }
       });
     }
-    const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
+    const proposedYaml = await stringifyAccessYamlDocument(newConfig);
     const diff = makeDiff(raw, proposedYaml);
 
     // Access Governance Gate — Tiered Access Governance Gate (P1 / 64).
@@ -4789,7 +5043,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" }
         });
       }
-      const freshConfig = (await import("yaml")).parse(fresh.raw) as YamlAccessConfig;
+      const freshConfig = await parseAccessYamlDocument(fresh.raw) as YamlAccessConfig;
       if (!freshConfig.users) freshConfig.users = [];
       if (versionMode.mode === "object") {
         try {
@@ -4983,7 +5237,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       // have finished; release parsed manifests and field Sets BEFORE YAML
       // serialization, disk write, and runtime reload (counts remain readable).
       phaseWindow.dispose();
-      const freshDiff = makeDiff(fresh.raw, stringifySafe(freshConfigWithRole, { lineWidth: 0 }));
+      stampWikiInitialReaders(freshValidated.value, request, freshExisting);
+      const freshDiff = makeDiff(fresh.raw, await stringifyAccessYamlDocument(freshConfigWithRole));
       const freshAttribution = buildRowPolicyAuditAttribution(
         request.params.roleId,
         freshExisting,
@@ -5273,7 +5528,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
             error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" }
           });
         }
-        const freshConfig = (await import("yaml")).parse(fresh.raw) as YamlAccessConfig;
+        // readAccessYaml already parsed the exact fresh bytes; reuse it.
+        const freshConfig = fresh.config;
         // REQ-0172 (B-1): admit a carried previewProof — post auth + RACS
         // receipt replay, post fresh CAS decode, before the durable intent.
         const admission = admitRowPolicyPreviewProof(request.body?.rowPolicyConfirmation, {
@@ -5334,7 +5590,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           Object.entries(config.roles ?? {}).filter(([id]) => id !== request.params.roleId)
         )
       };
-      const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
+      const proposedYaml = await stringifyAccessYamlDocument(newConfig);
       const diff = makeDiff(raw, proposedYaml);
 
       // Access Governance Gate — Role deletion: an empty `allow` placeholder
@@ -5343,7 +5599,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         targetKind: "role",
         targetId: request.params.roleId,
         oldRole: existingRole,
-        newRole: { description: existingRole.description }
+        newRole: { description: existingRole.description },
+        reuse: { accessConfig: config }
       });
       const gate = evaluateAccessGovernanceGate(gateInput);
 
@@ -5414,7 +5671,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         diff,
         ...auditActorFields(trustedActorFromRequest(request)),
         source: "admin_roles_api"
-      }).catch((error: unknown) => {
+      }, undefined, { content: proposedYaml }).catch((error: unknown) => {
         settleRowPolicyProof?.("uncertain");
         throw error;
       });
@@ -5422,7 +5679,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       // Spec §14.3.2 — only `committed` is a success. `recovery_required` is
       // 503 with written:false; a rollback is not a saved deletion.
       const response = accessWriteResponseBody(writeResult, {
-        version: (await readAccessYaml(projectRoot)).version,
+        version: (await readAccessYamlVersion(projectRoot)).version,
         policyVersion: writeResult.policyVersion,
         policyRuntimeAck: writeResult.policyRuntimeAck,
         gate
@@ -5473,7 +5730,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
     // 现有权限范围，但控制面写复制动作不开放（服务端是最终口径）。
     // 按同 ID 识别而非「源恰好带 ops」：畸形（缺失／越域）的同 ID 正式源也必须走
     // 本合同并被来源门禁拒绝（409 CONFIG_ROLE_SOURCE_CHANGED），不得回落通用复制。
-    const isConfigCopy = request.params.roleId === LUCY_CONFIG_ROLE_ID;
+    const isConfigCopy = isTemplateConfigOperatorRoleId(request.params.roleId);
     if (isConfigCopy && !(await requireOwnerForOps(request, reply, "仅所有者可复制配置运维角色（控制面授权）"))) return;
     const clonedRole: YamlRole = role === undefined
       ? {
@@ -5554,7 +5811,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         error: { code: templateDiagnostics.blocking.code, message: templateDiagnostics.blocking.message }
       });
     }
-    const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
+    const proposedYaml = await stringifyAccessYamlDocument(newConfig);
     const diff = makeDiff(raw, proposedYaml);
 
     // Access Governance Gate — copy is treated as a Role create with the
@@ -5628,7 +5885,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         return reply.status(503).send({ ok: false, error: recovery });
       }
       const fresh = await readAccessYamlVersion(projectRoot);
-      const freshConfig = (await import("yaml")).parse(fresh.raw) as YamlAccessConfig;
+      const freshConfig = await parseAccessYamlDocument(fresh.raw) as YamlAccessConfig;
       if (!freshConfig.users) freshConfig.users = [];
       if (freshConfig.roles?.[newRoleId]) {
         return reply.status(409).send({
@@ -5716,8 +5973,6 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         ...freshConfig,
         roles: { ...(freshConfig.roles ?? {}), [newRoleId]: validated.value }
       };
-      const freshDiff = makeDiff(fresh.raw, stringifySafe(freshConfigWithRole, { lineWidth: 0 }));
-
       const freshGuard = await guardRoleIdForCreate(newRoleId, request.body?.acknowledgeContextReferences === true);
       if (freshGuard) {
         settleRowPolicyProof?.("confirmed_not_committed");
@@ -5732,6 +5987,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         settleRowPolicyProof?.("confirmed_not_committed");
         return;
       }
+      stampNewWikiRole(freshConfigWithRole, newRoleId, request, protocol.audit);
+      const freshDiff = makeDiff(fresh.raw, await stringifyAccessYamlDocument(freshConfigWithRole));
       const writeResult = await writeAccessYaml(projectRoot, freshConfigWithRole, {
       enabled: true,
       idempotencyKey: protocol.audit.idempotencyKey,

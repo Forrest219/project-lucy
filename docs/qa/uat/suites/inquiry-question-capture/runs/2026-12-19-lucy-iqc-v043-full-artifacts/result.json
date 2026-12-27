@@ -1,0 +1,2701 @@
+{
+  "suiteId": "UAT-SUITE-INQUIRY-QUESTION-CAPTURE",
+  "profile": "v043",
+  "resultSlot": "IQC-v043",
+  "specVersion": "v1.4",
+  "runId": "iqc-v043-20261218-f55b9b68-r2",
+  "strict": true,
+  "partial": false,
+  "selectedCaseSet": [
+    "IQC-R0",
+    "IQC-01",
+    "IQC-02",
+    "IQC-03",
+    "IQC-04",
+    "IQC-05",
+    "IQC-06",
+    "IQC-07",
+    "IQC-08",
+    "IQC-09",
+    "IQC-10",
+    "IQC-11",
+    "IQC-12"
+  ],
+  "caseSetDigest": "6037556545cea3241d4c0a2dc49a152fa3d4454bfa2336506e84caad298e91b3",
+  "resolvedManifestSha256": "08a652feb5f50b0abae72a85999e529223001bdbae61a793d1f79a5f7c2b90b3",
+  "expectedSha256": "58a67f7e0ad3846dfc1894b7af4c406965854f748dafa44ef1715a5768104c14",
+  "candidateDigest": "sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42",
+  "candidateCommit": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+  "fixtureDigest": "3f3754c01420dca11e0a65804be7e7740ed62f905ff51210e34ef1a2fd350db9",
+  "seedVersion": "iqc-v043-seed-v1",
+  "verdict": "BLOCKED",
+  "cases": {
+    "IQC-R0": {
+      "status": "PASS",
+      "reason": null,
+      "evidence": {
+        "checks": [
+          {
+            "name": "container_running",
+            "ok": true,
+            "observed": {
+              "running": true
+            }
+          },
+          {
+            "name": "container_image_matches_candidate_digest",
+            "ok": true,
+            "observed": {
+              "image": "sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42",
+              "candidate": "sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42"
+            }
+          },
+          {
+            "name": "webui_health_ready",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "dataStatus": "ok",
+              "ktxReady": true,
+              "policyHealthy": true,
+              "policyVersion": "cbe8155e4bf346aa0d4fb08958255774351f1c56440c417b895cf627d4fd753a",
+              "lucyVersion": null,
+              "ktxVersion": null
+            }
+          },
+          {
+            "name": "identity_ID-A_session_and_tools_list",
+            "ok": true,
+            "observed": {
+              "initStatus": 200,
+              "toolsListStatus": 200,
+              "toolCount": 12
+            }
+          },
+          {
+            "name": "identity_ID-I_session_and_tools_list",
+            "ok": true,
+            "observed": {
+              "initStatus": 200,
+              "toolsListStatus": 200,
+              "toolCount": 12
+            }
+          },
+          {
+            "name": "identity_ID-U_session_and_tools_list",
+            "ok": true,
+            "observed": {
+              "initStatus": 200,
+              "toolsListStatus": 200,
+              "toolCount": 12
+            }
+          },
+          {
+            "name": "identity_ID-B_session_and_tools_list",
+            "ok": true,
+            "observed": {
+              "initStatus": 200,
+              "toolsListStatus": 200,
+              "toolCount": 1
+            }
+          },
+          {
+            "name": "identity_ID-D_session_and_tools_list",
+            "ok": true,
+            "observed": {
+              "initStatus": 200,
+              "toolsListStatus": 200,
+              "toolCount": 12
+            }
+          },
+          {
+            "name": "identity_ID-AD_session_and_tools_list",
+            "ok": true,
+            "observed": {
+              "initStatus": 200,
+              "toolsListStatus": 200,
+              "toolCount": 12
+            }
+          },
+          {
+            "name": "identity_ID-N_session_and_tools_list",
+            "ok": true,
+            "observed": {
+              "initStatus": 200,
+              "toolsListStatus": 200,
+              "toolCount": 0
+            }
+          },
+          {
+            "name": "identity_ID-F_session_and_tools_list",
+            "ok": true,
+            "observed": {
+              "initStatus": 200,
+              "toolsListStatus": 200,
+              "toolCount": 12
+            }
+          },
+          {
+            "name": "identity_ID-G_session_and_tools_list",
+            "ok": true,
+            "observed": {
+              "initStatus": 200,
+              "toolsListStatus": 200,
+              "toolCount": 12
+            }
+          },
+          {
+            "name": "identity_ID-P_session_and_tools_list",
+            "ok": true,
+            "observed": {
+              "initStatus": 200,
+              "toolsListStatus": 200,
+              "toolCount": 12
+            }
+          }
+        ],
+        "candidate": {
+          "commitSha": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+          "imageRef": "project-lucy:uat-candidate-arm64-0.43.0-20261218-f55b9b68",
+          "imageDigest": "sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42",
+          "lucyVersion": "0.43.0",
+          "ktxVersion": "0.16.0"
+        },
+        "environment": {
+          "projectName": "lucy-iqc-v043-iso-20261218",
+          "mcpUrl": "http://127.0.0.1:58118/mcp",
+          "webuiUrl": "http://127.0.0.1:56118",
+          "volumeName": "lucy-iqc-v043-iso-20261218_lucy-demo-data",
+          "tier": "lean"
+        },
+        "dockerState": {
+          "status": "running",
+          "health": "healthy"
+        },
+        "health": {
+          "status": 200,
+          "dataStatus": "ok",
+          "ktxReady": true,
+          "policyHealthy": true,
+          "policyVersion": "cbe8155e4bf346aa0d4fb08958255774351f1c56440c417b895cf627d4fd753a",
+          "ktxVersion": null
+        },
+        "tokenFileSource": "private-identity-tokens-file",
+        "identityReceipts": [
+          {
+            "label": "ID-A",
+            "userId": "iqc_v043_id_a",
+            "workloadClass": "interactive",
+            "participation": "active",
+            "provisioned": true,
+            "initStatus": 200,
+            "toolsListStatus": 200,
+            "toolCount": 12,
+            "hasBegin": true,
+            "hasContinue": true
+          },
+          {
+            "label": "ID-I",
+            "userId": "iqc_v043_id_i",
+            "workloadClass": "interactive",
+            "participation": "inactive",
+            "provisioned": true,
+            "initStatus": 200,
+            "toolsListStatus": 200,
+            "toolCount": 12,
+            "hasBegin": true,
+            "hasContinue": true
+          },
+          {
+            "label": "ID-U",
+            "userId": "iqc_v043_id_u",
+            "workloadClass": "interactive",
+            "participation": "unknown",
+            "provisioned": true,
+            "initStatus": 200,
+            "toolsListStatus": 200,
+            "toolCount": 12,
+            "hasBegin": true,
+            "hasContinue": true
+          },
+          {
+            "label": "ID-B",
+            "userId": "iqc_v043_id_b",
+            "workloadClass": "interactive",
+            "participation": "browse_only",
+            "provisioned": true,
+            "initStatus": 200,
+            "toolsListStatus": 200,
+            "toolCount": 1,
+            "hasBegin": false,
+            "hasContinue": false
+          },
+          {
+            "label": "ID-D",
+            "userId": "iqc_v043_id_d",
+            "workloadClass": "interactive",
+            "participation": "inactive",
+            "provisioned": true,
+            "initStatus": 200,
+            "toolsListStatus": 200,
+            "toolCount": 12,
+            "hasBegin": true,
+            "hasContinue": true
+          },
+          {
+            "label": "ID-AD",
+            "userId": "iqc_v043_id_ad",
+            "workloadClass": "interactive",
+            "participation": "active",
+            "provisioned": true,
+            "initStatus": 200,
+            "toolsListStatus": 200,
+            "toolCount": 12,
+            "hasBegin": true,
+            "hasContinue": true
+          },
+          {
+            "label": "ID-N",
+            "userId": "iqc_v043_id_n",
+            "workloadClass": "interactive",
+            "participation": "unknown",
+            "provisioned": true,
+            "initStatus": 200,
+            "toolsListStatus": 200,
+            "toolCount": 0,
+            "hasBegin": false,
+            "hasContinue": false
+          },
+          {
+            "label": "ID-F",
+            "userId": "iqc_v043_id_f",
+            "workloadClass": "interactive",
+            "participation": "inactive",
+            "provisioned": true,
+            "initStatus": 200,
+            "toolsListStatus": 200,
+            "toolCount": 12,
+            "hasBegin": true,
+            "hasContinue": true
+          },
+          {
+            "label": "ID-G",
+            "userId": "iqc_v043_id_g",
+            "workloadClass": "integration",
+            "participation": "active",
+            "provisioned": true,
+            "initStatus": 200,
+            "toolsListStatus": 200,
+            "toolCount": 12,
+            "hasBegin": true,
+            "hasContinue": true
+          },
+          {
+            "label": "ID-P",
+            "userId": "iqc_v043_id_p",
+            "workloadClass": "interactive",
+            "participation": "inactive",
+            "provisioned": true,
+            "initStatus": 200,
+            "toolsListStatus": 200,
+            "toolCount": 12,
+            "hasBegin": true,
+            "hasContinue": true
+          }
+        ],
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 14.32
+        }
+      }
+    },
+    "IQC-01": {
+      "status": "BLOCKED",
+      "reason": "browse_only_wiki_search_hidden_by_legacy_allow:ID-B",
+      "evidence": {
+        "checks": [
+          {
+            "name": "ID-I_tools_list_lists_begin_and_continue",
+            "ok": true,
+            "observed": {
+              "toolCount": 12,
+              "hasBegin": true,
+              "hasContinue": true
+            }
+          },
+          {
+            "name": "ID-I_begin_register_ok",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": false,
+              "ok": true,
+              "capturePath": "begin"
+            }
+          },
+          {
+            "name": "ID-I_begin_creates_one_reported_begin_row",
+            "ok": true,
+            "observed": {
+              "turnId": "lucy_rec_22217b0f-da13-4733-a2c5-99cb1d2ca6f6",
+              "inquiryNo": 1056,
+              "capturePath": "begin",
+              "questionSource": "reported",
+              "questionHash": "3f75b47f957b25f3f121618da5d1a4bee85ffa96cfa4811d4bac236c377b43ed",
+              "questionLength": 20,
+              "truncated": false,
+              "originalLength": 20,
+              "scrubHits": 0,
+              "relation": "new",
+              "prevInquiryId": null,
+              "prevInquiryNo": null,
+              "followUpOf": null,
+              "baseAccessClass": "interactive",
+              "accessClass": "interactive",
+              "associationStatus": null,
+              "sessionId": "173332ab-d098-4981-9a67-2c9c202df4da"
+            }
+          },
+          {
+            "name": "ID-I_begin_response_correlation_key_matches_row",
+            "ok": true,
+            "observed": {
+              "correlationKeyMatches": true
+            }
+          },
+          {
+            "name": "ID-I_begin_missing_intentSummary_param_error",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": true
+            }
+          },
+          {
+            "name": "ID-B_tools_list_hides_begin",
+            "ok": true,
+            "observed": {
+              "tools": [
+                "lucy_catalog"
+              ]
+            }
+          },
+          {
+            "name": "ID-B_tools_list_lists_lucy_catalog",
+            "ok": true,
+            "observed": {
+              "tools": [
+                "lucy_catalog"
+              ]
+            }
+          },
+          {
+            "name": "ID-B_begin_refused",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": true
+            }
+          },
+          {
+            "name": "ID-N_tools_list_has_no_data_or_begin",
+            "ok": true,
+            "observed": {
+              "status": 200,
+              "tools": []
+            }
+          },
+          {
+            "name": "ID-N_begin_refused_without_row",
+            "ok": true,
+            "observed": {
+              "isError": true,
+              "reason": "当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。",
+              "before": 0,
+              "after": 0
+            }
+          },
+          {
+            "name": "ID-U_tools_list_has_no_begin",
+            "ok": true,
+            "observed": {
+              "status": 200,
+              "tools": [
+                "connection_list",
+                "wiki_search",
+                "wiki_read",
+                "lucy_catalog",
+                "lucy_read_source",
+                "lucy_query",
+                "lucy_explain_query",
+                "lucy_freshness",
+                "lucy_skill_search",
+                "lucy_skill_read",
+                "lucy_continue_question"
+              ]
+            }
+          },
+          {
+            "name": "ID-U_begin_refused_without_row",
+            "ok": true,
+            "observed": {
+              "isError": true,
+              "reason": "本次问询的口径绑定状态不可信，本次开题未提交。\n本次问询涉及的口径或数据目录配置需要确认。本次问询受影响的部分未返回数据结果，口径结果待确认。下一步：请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_e4613ea7-79cb-4b6a-ac90-13acafe9b649）",
+              "before": 0,
+              "after": 0
+            }
+          },
+          {
+            "name": "ID-A_tools_list_lists_begin",
+            "ok": true,
+            "observed": {
+              "tools": [
+                "connection_list",
+                "wiki_search",
+                "wiki_read",
+                "lucy_catalog",
+                "lucy_read_source",
+                "lucy_query",
+                "lucy_explain_query",
+                "lucy_freshness",
+                "lucy_skill_search",
+                "lucy_skill_read",
+                "lucy_begin_question",
+                "lucy_continue_question"
+              ]
+            }
+          },
+          {
+            "name": "ID-A_active_begin_allowed",
+            "ok": true,
+            "observed": {
+              "isError": false,
+              "reason": "{\"turnId\":\"lucy_3f9e3384-954b-4e0e-b973-21f23588881a\",\"activeBindingId\":\"iqc_v043_binding\",\"note\":\"Subsequent tool calls within the attach window will be associated with this turn automatically; no need to pass extra params.\"}"
+            }
+          },
+          {
+            "name": "ID-A_active_begin_adds_row",
+            "ok": true,
+            "observed": {
+              "before": 49,
+              "after": 50
+            }
+          },
+          {
+            "name": "ID-A_active_begin_binding_id",
+            "ok": true,
+            "observed": {
+              "activeBindingId": "iqc_v043_binding"
+            }
+          },
+          {
+            "name": "ID-F_active_begin_allowed",
+            "ok": true,
+            "observed": {
+              "isError": false,
+              "activeBindingId": "iqc_v043_binding"
+            }
+          },
+          {
+            "name": "ID-F_inactive_begin_attempt_recorded",
+            "ok": true,
+            "observed": {
+              "isError": false,
+              "reason": "{\"turnId\":\"lucy_95ee31f6-fd03-4118-ba98-1a3ae2541aa5\",\"activeBindingId\":\"iqc_v043_binding\",\"note\":\"Subsequent tool calls within the attach window will be associated with this turn automatically; no ne",
+              "turn": {
+                "turnId": "lucy_95ee31f6-fd03-4118-ba98-1a3ae2541aa5",
+                "inquiryNo": 1073,
+                "capturePath": "begin",
+                "questionSource": "reported_tool",
+                "questionHash": "64b5aae3ebc935597cd62237dcde009802d9e0cd1650b08c422808a27197a31c",
+                "questionLength": 18,
+                "truncated": false,
+                "originalLength": 18,
+                "scrubHits": 0,
+                "relation": "unspecified",
+                "prevInquiryId": "lucy_dc33ff02-f990-4b46-b537-c46debc34d9a",
+                "prevInquiryNo": 1072,
+                "followUpOf": null,
+                "baseAccessClass": "interactive",
+                "accessClass": "interactive",
+                "associationStatus": null,
+                "sessionId": "ba5ed10b-eb0c-4355-8ee1-1ce61d6a9972"
+              }
+            }
+          },
+          {
+            "name": "K_x_lucy_session_scope_binding_id",
+            "ok": true,
+            "observed": {
+              "isError": false,
+              "activeBindingId": "iqc_v043_binding",
+              "reason": "{\"turnId\":\"lucy_50672090-1794-4d57-b3cd-ebb80ffcaa4e\",\"activeBindingId\":\"iqc_v043_binding\",\"note\":\"Subsequent tool calls within the attach window will be associated with this turn automatically; no need to pass extra params.\"}"
+            }
+          },
+          {
+            "name": "caliber_binding_removed",
+            "ok": true,
+            "observed": null
+          },
+          {
+            "name": "ID-D_deny_restart_ready",
+            "ok": true,
+            "observed": {
+              "health": {
+                "status": 200,
+                "json": {
+                  "ok": true,
+                  "data": {
+                    "status": "ok",
+                    "insecureTestProfile": true,
+                    "lucyVersion": "0.43.0",
+                    "gitSha": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+                    "gitDirty": false,
+                    "bundledKtxVersion": "0.16.0",
+                    "ktxRuntime": {
+                      "ready": true,
+                      "status": "ready",
+                      "detail": "status: ready"
+                    },
+                    "policy": {
+                      "policyVersion": "dd2d17fc44045e9f115e60b733c57894a5945f73bd32760c6ed0d5b4f668727d",
+                      "degradedGlobal": false,
+                      "degradedAgents": [],
+                      "healthy": true
+                    },
+                    "execution": {
+                      "status": "unknown",
+                      "lastCheckedAt": "2026-12-19T11:23:26.239Z"
+                    },
+                    "dataQaInstructions": {
+                      "source": "missing",
+                      "length": 0,
+                      "lastError": null,
+                      "loadedAt": null
+                    },
+                    "uptimeS": 2,
+                    "eventLoop": {
+                      "p99Ms": 33.718,
+                      "maxMs": 49.644,
+                      "windowSeconds": 60
+                    },
+                    "displayBusy": {
+                      "busy": 0,
+                      "graceServes": 0,
+                      "staleServes": 0,
+                      "pendingServes": 0,
+                      "prolongedServes": 0,
+                      "reconciliationFailed": 0,
+                      "byReason": {},
+                      "recent": []
+                    },
+                    "selfHeal": {
+                      "enabled": true,
+                      "phase": "normal",
+                      "since": null,
+                      "failingForMs": 0,
+                      "lastProbe": {
+                        "display": null,
+                        "mcp": null,
+                        "at": null
+                      },
+                      "lastEvent": null,
+                      "restartSuppressed": false,
+                      "stuckDomain": null
+                    },
+                    "mcpCapacity": {
+                      "limits": {
+                        "token": 8,
+                        "agent": 16,
+                        "connection": 32,
+                        "global": 48
+                      },
+                      "borrowMax": 12,
+                      "reserveR": 36,
+                      "global": {
+                        "active": 0,
+                        "peak": 0
+                      },
+                      "integrationActive": 0,
+                      "activeAgents": 0,
+                      "activeConnections": 0,
+                      "rejectedByScope": {
+                        "token": 0,
+                        "agent": 0,
+                        "connection": 0,
+                        "global": 0,
+                        "workload": 0
+                      },
+                      "acquired": 0,
+                      "released": 0,
+                      "budgetShadowRejected": 0,
+                      "upstreamBody": {
+                        "caps": {
+                          "perResponse": 67108864,
+                          "globalBudget": 419430400
+                        },
+                        "globalInflight": 0,
+                        "peakInflight": 0,
+                        "tripped": {
+                          "perResponse": 0,
+                          "globalBudget": 0,
+                          "heavyTools": 0,
+                          "metaTools": 0
+                        }
+                      },
+                      "agentUsageTopN": [],
+                      "misTagProxyTopN": []
+                    },
+                    "publicEntryHeavyWork": {
+                      "mcpUpstreamAttempts": 0,
+                      "displayFullBuilds": 0,
+                      "heavyAuditScans": 0
+                    }
+                  },
+                  "diagnostics": {
+                    "observedAt": null,
+                    "ageMs": null,
+                    "freshness": "unknown"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": "ID-D_begin_hidden_and_refused",
+            "ok": true,
+            "observed": {
+              "tools": [
+                "connection_list",
+                "wiki_search",
+                "wiki_read",
+                "lucy_catalog",
+                "lucy_read_source",
+                "lucy_query",
+                "lucy_explain_query",
+                "lucy_freshness",
+                "lucy_skill_search",
+                "lucy_skill_read",
+                "lucy_continue_question"
+              ],
+              "isError": true,
+              "reason": "当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+            }
+          },
+          {
+            "name": "ID-AD_begin_hidden_and_refused",
+            "ok": true,
+            "observed": {
+              "tools": [
+                "connection_list",
+                "wiki_search",
+                "wiki_read",
+                "lucy_catalog",
+                "lucy_read_source",
+                "lucy_query",
+                "lucy_explain_query",
+                "lucy_freshness",
+                "lucy_skill_search",
+                "lucy_skill_read",
+                "lucy_continue_question"
+              ],
+              "isError": true,
+              "reason": "当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+            }
+          },
+          {
+            "name": "deny_tools_cleared",
+            "ok": true,
+            "observed": {
+              "health": {
+                "status": 200,
+                "json": {
+                  "ok": true,
+                  "data": {
+                    "status": "ok",
+                    "insecureTestProfile": true,
+                    "lucyVersion": "0.43.0",
+                    "gitSha": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+                    "gitDirty": false,
+                    "bundledKtxVersion": "0.16.0",
+                    "ktxRuntime": {
+                      "ready": true,
+                      "status": "ready",
+                      "detail": "status: ready"
+                    },
+                    "policy": {
+                      "policyVersion": "cbe8155e4bf346aa0d4fb08958255774351f1c56440c417b895cf627d4fd753a",
+                      "degradedGlobal": false,
+                      "degradedAgents": [],
+                      "healthy": true
+                    },
+                    "execution": {
+                      "status": "unknown",
+                      "lastCheckedAt": "2026-12-19T11:23:34.060Z"
+                    },
+                    "dataQaInstructions": {
+                      "source": "missing",
+                      "length": 0,
+                      "lastError": null,
+                      "loadedAt": null
+                    },
+                    "uptimeS": 2,
+                    "eventLoop": {
+                      "p99Ms": 28.656,
+                      "maxMs": 49.447,
+                      "windowSeconds": 60
+                    },
+                    "displayBusy": {
+                      "busy": 0,
+                      "graceServes": 0,
+                      "staleServes": 0,
+                      "pendingServes": 0,
+                      "prolongedServes": 0,
+                      "reconciliationFailed": 0,
+                      "byReason": {},
+                      "recent": []
+                    },
+                    "selfHeal": {
+                      "enabled": true,
+                      "phase": "normal",
+                      "since": null,
+                      "failingForMs": 0,
+                      "lastProbe": {
+                        "display": null,
+                        "mcp": null,
+                        "at": null
+                      },
+                      "lastEvent": null,
+                      "restartSuppressed": false,
+                      "stuckDomain": null
+                    },
+                    "mcpCapacity": {
+                      "limits": {
+                        "token": 8,
+                        "agent": 16,
+                        "connection": 32,
+                        "global": 48
+                      },
+                      "borrowMax": 12,
+                      "reserveR": 36,
+                      "global": {
+                        "active": 0,
+                        "peak": 0
+                      },
+                      "integrationActive": 0,
+                      "activeAgents": 0,
+                      "activeConnections": 0,
+                      "rejectedByScope": {
+                        "token": 0,
+                        "agent": 0,
+                        "connection": 0,
+                        "global": 0,
+                        "workload": 0
+                      },
+                      "acquired": 0,
+                      "released": 0,
+                      "budgetShadowRejected": 0,
+                      "upstreamBody": {
+                        "caps": {
+                          "perResponse": 67108864,
+                          "globalBudget": 419430400
+                        },
+                        "globalInflight": 0,
+                        "peakInflight": 0,
+                        "tripped": {
+                          "perResponse": 0,
+                          "globalBudget": 0,
+                          "heavyTools": 0,
+                          "metaTools": 0
+                        }
+                      },
+                      "agentUsageTopN": [],
+                      "misTagProxyTopN": []
+                    },
+                    "publicEntryHeavyWork": {
+                      "mcpUpstreamAttempts": 0,
+                      "displayFullBuilds": 0,
+                      "heavyAuditScans": 0
+                    }
+                  },
+                  "diagnostics": {
+                    "observedAt": null,
+                    "ageMs": null,
+                    "freshness": "unknown"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "missingFixtures": [
+          "browse_only_wiki_search_hidden_by_legacy_allow:ID-B",
+          "participation_flip_base_stop_prompt_missing:ID-F",
+          "scope_and_budget_fixtures_missing:K(legacy,budget_off,budget_read_failure,active_begin_insert_failure)"
+        ],
+        "observedMatrix": {
+          "ID-D": {
+            "ok": true,
+            "tools": [
+              "connection_list",
+              "wiki_search",
+              "wiki_read",
+              "lucy_catalog",
+              "lucy_read_source",
+              "lucy_query",
+              "lucy_explain_query",
+              "lucy_freshness",
+              "lucy_skill_search",
+              "lucy_skill_read",
+              "lucy_begin_question",
+              "lucy_continue_question"
+            ],
+            "hasBegin": true
+          },
+          "ID-AD": {
+            "ok": true,
+            "tools": [
+              "connection_list",
+              "wiki_search",
+              "wiki_read",
+              "lucy_catalog",
+              "lucy_read_source",
+              "lucy_query",
+              "lucy_explain_query",
+              "lucy_freshness",
+              "lucy_skill_search",
+              "lucy_skill_read",
+              "lucy_begin_question",
+              "lucy_continue_question"
+            ],
+            "hasBegin": true
+          },
+          "ID-G": {
+            "ok": true,
+            "tools": [
+              "connection_list",
+              "wiki_search",
+              "wiki_read",
+              "lucy_catalog",
+              "lucy_read_source",
+              "lucy_query",
+              "lucy_explain_query",
+              "lucy_freshness",
+              "lucy_skill_search",
+              "lucy_skill_read",
+              "lucy_begin_question",
+              "lucy_continue_question"
+            ],
+            "hasBegin": true
+          },
+          "ID-P": {
+            "ok": true,
+            "tools": [
+              "connection_list",
+              "wiki_search",
+              "wiki_read",
+              "lucy_catalog",
+              "lucy_read_source",
+              "lucy_query",
+              "lucy_explain_query",
+              "lucy_freshness",
+              "lucy_skill_search",
+              "lucy_skill_read",
+              "lucy_begin_question",
+              "lucy_continue_question"
+            ],
+            "hasBegin": true
+          },
+          "ID-R": {
+            "ok": true,
+            "tools": [
+              "connection_list",
+              "wiki_search",
+              "wiki_read",
+              "lucy_catalog",
+              "lucy_read_source",
+              "lucy_query",
+              "lucy_explain_query",
+              "lucy_freshness",
+              "lucy_skill_search",
+              "lucy_skill_read",
+              "lucy_begin_question",
+              "lucy_continue_question"
+            ],
+            "hasBegin": true
+          }
+        },
+        "sampledAtTag": "IQC01-mxubw21e",
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 14.32
+        }
+      }
+    },
+    "IQC-02": {
+      "status": "BLOCKED",
+      "reason": "journey_privacy_off_and_gate_fixture_missing:J(privacy_off_instance,gate_oracle)",
+      "evidence": {
+        "checks": [
+          {
+            "name": "param_question_call_ok",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": false
+            }
+          },
+          {
+            "name": "param_question_creates_one_row",
+            "ok": true,
+            "observed": {
+              "before": 256,
+              "after": 257
+            }
+          },
+          {
+            "name": "param_question_row_shape",
+            "ok": true,
+            "observed": {
+              "turnId": "lucy_rec_db105d30-8e0c-4b78-b801-e782b2ee638c",
+              "inquiryNo": 1078,
+              "capturePath": "param",
+              "questionSource": "reported",
+              "questionHash": "7969b66be998cd71bb3c0fa57dd8c832c95aea0349135a55ccaf2e1ad0bab858",
+              "questionLength": 27,
+              "truncated": false,
+              "originalLength": 27,
+              "scrubHits": 0,
+              "relation": "new",
+              "prevInquiryId": null,
+              "prevInquiryNo": null,
+              "followUpOf": null,
+              "baseAccessClass": "interactive",
+              "accessClass": "interactive",
+              "associationStatus": null,
+              "sessionId": "a7862f1c-e821-43cf-9068-ef5103c37485"
+            }
+          },
+          {
+            "name": "follow_without_question_1_ok",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": false
+            }
+          },
+          {
+            "name": "follow_without_question_1_attaches_to_row",
+            "ok": true,
+            "observed": {
+              "lucyTurnId": "lucy_rec_db105d30-8e0c-4b78-b801-e782b2ee638c",
+              "attributionMode": "session_bound",
+              "associationStatus": "candidate"
+            }
+          },
+          {
+            "name": "follow_without_question_2_ok",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": false
+            }
+          },
+          {
+            "name": "follow_without_question_2_attaches_to_row",
+            "ok": true,
+            "observed": {
+              "lucyTurnId": "lucy_rec_db105d30-8e0c-4b78-b801-e782b2ee638c",
+              "attributionMode": "session_bound",
+              "associationStatus": "candidate"
+            }
+          },
+          {
+            "name": "follow_without_question_3_ok",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": false
+            }
+          },
+          {
+            "name": "follow_without_question_3_attaches_to_row",
+            "ok": true,
+            "observed": {
+              "lucyTurnId": "lucy_rec_db105d30-8e0c-4b78-b801-e782b2ee638c",
+              "attributionMode": "session_bound",
+              "associationStatus": "candidate"
+            }
+          },
+          {
+            "name": "follow_without_question_adds_no_row",
+            "ok": true,
+            "observed": {
+              "count": 257
+            }
+          },
+          {
+            "name": "hygiene_access_log_no_marker",
+            "ok": true,
+            "observed": {
+              "markerHits": 0,
+              "rows": 4
+            }
+          },
+          {
+            "name": "hygiene_access_log_no_question_or_followup_keys",
+            "ok": true,
+            "observed": {
+              "rowsWithKeys": 0
+            }
+          },
+          {
+            "name": "hygiene_registration_requests_no_marker",
+            "ok": true,
+            "observed": {
+              "rows": 1
+            }
+          },
+          {
+            "name": "hygiene_trace_events_no_marker",
+            "ok": true,
+            "observed": {
+              "markerHits": 0,
+              "rows": 8
+            }
+          },
+          {
+            "name": "hygiene_only_inquiry_row_holds_original_text",
+            "ok": true,
+            "observed": {
+              "otherRowsWithMarker": 0
+            }
+          },
+          {
+            "name": "hygiene_container_logs_no_marker",
+            "ok": true,
+            "observed": {
+              "markerHits": 0
+            }
+          },
+          {
+            "name": "J_begin_writes_journey_question",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": false,
+              "journey": {
+                "question": "HYGIQC02-mxubwr9z 旅程原文\n  第二行",
+                "questionWrittenAt": "2026-12-19T11:23:46.292Z"
+              }
+            }
+          },
+          {
+            "name": "J_journey_question_is_stored_value",
+            "ok": true,
+            "observed": {
+              "questionLength": 28
+            }
+          },
+          {
+            "name": "J_caliber_binding_removed",
+            "ok": true,
+            "observed": null
+          }
+        ],
+        "missingFixtures": [
+          "journey_privacy_off_and_gate_fixture_missing:J(privacy_off_instance,gate_oracle)",
+          "active_begin_fault_and_d9_fixture_missing:K(persist_failed),D9_two_active_begins"
+        ],
+        "accessLogTextLength": 46054,
+        "turn": {
+          "turnId": "lucy_rec_db105d30-8e0c-4b78-b801-e782b2ee638c",
+          "inquiryNo": 1078,
+          "capturePath": "param",
+          "questionSource": "reported",
+          "questionHash": "7969b66be998cd71bb3c0fa57dd8c832c95aea0349135a55ccaf2e1ad0bab858",
+          "questionLength": 27,
+          "truncated": false,
+          "originalLength": 27,
+          "scrubHits": 0,
+          "relation": "new",
+          "prevInquiryId": null,
+          "prevInquiryNo": null,
+          "followUpOf": null,
+          "baseAccessClass": "interactive",
+          "accessClass": "interactive",
+          "associationStatus": null,
+          "sessionId": "a7862f1c-e821-43cf-9068-ef5103c37485"
+        },
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 14.32
+        }
+      }
+    },
+    "IQC-03": {
+      "status": "PASS",
+      "reason": null,
+      "evidence": {
+        "checks": [
+          {
+            "name": "first_inquiry_is_new",
+            "ok": true,
+            "observed": {
+              "turnId": "lucy_rec_8f4009d0-a837-4ea2-8b4b-9f9b196a7bd1",
+              "inquiryNo": 1086,
+              "capturePath": "param",
+              "questionSource": "reported",
+              "questionHash": "40e95fa419d0a49d2d74ab0a66c72d228013b6736254b222a7cc57b1ecdb797d",
+              "questionLength": 22,
+              "truncated": false,
+              "originalLength": 22,
+              "scrubHits": 0,
+              "relation": "new",
+              "prevInquiryId": null,
+              "prevInquiryNo": null,
+              "followUpOf": null,
+              "baseAccessClass": "interactive",
+              "accessClass": "interactive",
+              "associationStatus": null,
+              "sessionId": "3241b20a-7914-45cb-accf-ae013267f70c"
+            }
+          },
+          {
+            "name": "same_text_undeclared_adds_no_row_and_attaches",
+            "ok": true,
+            "observed": {
+              "count": 1,
+              "lucyTurnId": "lucy_rec_8f4009d0-a837-4ea2-8b4b-9f9b196a7bd1",
+              "associationStatus": "confirmed"
+            }
+          },
+          {
+            "name": "request_B_same_text_merges_to_A",
+            "ok": true,
+            "observed": {
+              "count": 1,
+              "registrationRows": 1,
+              "resultMatchesA": true
+            }
+          },
+          {
+            "name": "same_request_id_replay_adds_no_row_and_keeps_A",
+            "ok": true,
+            "observed": {
+              "count": 1,
+              "registrationRows": 1,
+              "resultMatchesA": true
+            }
+          },
+          {
+            "name": "different_text_creates_unspecified_with_prev",
+            "ok": true,
+            "observed": {
+              "turnId": "lucy_rec_9451e426-e980-4df1-9f51-f5bdb0a98c42",
+              "inquiryNo": 1087,
+              "capturePath": "param",
+              "questionSource": "reported",
+              "questionHash": "a7e415b8c802fe748bef0379f6ba10d6b80501526d34c0b1be5b6ad3eecee534",
+              "questionLength": 23,
+              "truncated": false,
+              "originalLength": 23,
+              "scrubHits": 0,
+              "relation": "unspecified",
+              "prevInquiryId": "lucy_rec_8f4009d0-a837-4ea2-8b4b-9f9b196a7bd1",
+              "prevInquiryNo": 1086,
+              "followUpOf": null,
+              "baseAccessClass": "interactive",
+              "accessClass": "interactive",
+              "associationStatus": null,
+              "sessionId": "3241b20a-7914-45cb-accf-ae013267f70c"
+            }
+          },
+          {
+            "name": "replay_B_after_C_still_returns_A_without_new_row",
+            "ok": true,
+            "observed": {
+              "count": 2,
+              "resultMatchesA": true
+            }
+          },
+          {
+            "name": "same_request_id_different_content_is_new_request",
+            "ok": true,
+            "observed": {
+              "turnId": "lucy_rec_343fabcd-bba2-430e-860b-38b56c7c1df8",
+              "inquiryNo": 1088,
+              "capturePath": "param",
+              "questionSource": "reported",
+              "questionHash": "c9933062f5ef39186a8186b501749e9724726fd4b1dbe29a638d77a988c6e244",
+              "questionLength": 25,
+              "truncated": false,
+              "originalLength": 25,
+              "scrubHits": 0,
+              "relation": "unspecified",
+              "prevInquiryId": "lucy_rec_9451e426-e980-4df1-9f51-f5bdb0a98c42",
+              "prevInquiryNo": 1087,
+              "followUpOf": null,
+              "baseAccessClass": "interactive",
+              "accessClass": "interactive",
+              "associationStatus": null,
+              "sessionId": "3241b20a-7914-45cb-accf-ae013267f70c"
+            }
+          },
+          {
+            "name": "explicit_followup_creates_follow_up_row",
+            "ok": true,
+            "observed": {
+              "turnId": "lucy_rec_cd1cfa28-8970-4fc4-942b-615fd26d3dfd",
+              "inquiryNo": 1089,
+              "capturePath": "param",
+              "questionSource": "reported",
+              "questionHash": "0b8b850e2424a42d422ae8462b22448794739b7de8281d8ab0be5504f449eede",
+              "questionLength": 23,
+              "truncated": false,
+              "originalLength": 23,
+              "scrubHits": 0,
+              "relation": "follow_up",
+              "prevInquiryId": "lucy_rec_343fabcd-bba2-430e-860b-38b56c7c1df8",
+              "prevInquiryNo": 1088,
+              "followUpOf": "lucy_rec_343fabcd-bba2-430e-860b-38b56c7c1df8",
+              "baseAccessClass": "interactive",
+              "accessClass": "interactive",
+              "associationStatus": null,
+              "sessionId": "3241b20a-7914-45cb-accf-ae013267f70c"
+            }
+          },
+          {
+            "name": "same_text_after_31m_inactivity_creates_new_row",
+            "ok": true,
+            "observed": {
+              "turnId": "lucy_rec_4ec64ce3-5e68-45f6-897e-2ecc7d2d9508",
+              "inquiryNo": 1090,
+              "capturePath": "param",
+              "questionSource": "reported",
+              "questionHash": "0b8b850e2424a42d422ae8462b22448794739b7de8281d8ab0be5504f449eede",
+              "questionLength": 23,
+              "truncated": false,
+              "originalLength": 23,
+              "scrubHits": 0,
+              "relation": "unspecified",
+              "prevInquiryId": "lucy_rec_343fabcd-bba2-430e-860b-38b56c7c1df8",
+              "prevInquiryNo": 1088,
+              "followUpOf": null,
+              "baseAccessClass": "interactive",
+              "accessClass": "interactive",
+              "associationStatus": null,
+              "sessionId": "3241b20a-7914-45cb-accf-ae013267f70c"
+            }
+          }
+        ],
+        "sessionId": "3241b20a-7914-45cb-accf-ae013267f70c",
+        "inquiryTrail": [
+          {
+            "turnId": "lucy_rec_8f4009d0-a837-4ea2-8b4b-9f9b196a7bd1",
+            "inquiryNo": 1086,
+            "capturePath": "param",
+            "questionSource": "reported",
+            "questionHash": "40e95fa419d0a49d2d74ab0a66c72d228013b6736254b222a7cc57b1ecdb797d",
+            "questionLength": 22,
+            "truncated": false,
+            "originalLength": 22,
+            "scrubHits": 0,
+            "relation": "new",
+            "prevInquiryId": null,
+            "prevInquiryNo": null,
+            "followUpOf": null,
+            "baseAccessClass": "interactive",
+            "accessClass": "interactive",
+            "associationStatus": null,
+            "sessionId": "3241b20a-7914-45cb-accf-ae013267f70c"
+          },
+          {
+            "turnId": "lucy_rec_9451e426-e980-4df1-9f51-f5bdb0a98c42",
+            "inquiryNo": 1087,
+            "capturePath": "param",
+            "questionSource": "reported",
+            "questionHash": "a7e415b8c802fe748bef0379f6ba10d6b80501526d34c0b1be5b6ad3eecee534",
+            "questionLength": 23,
+            "truncated": false,
+            "originalLength": 23,
+            "scrubHits": 0,
+            "relation": "unspecified",
+            "prevInquiryId": "lucy_rec_8f4009d0-a837-4ea2-8b4b-9f9b196a7bd1",
+            "prevInquiryNo": 1086,
+            "followUpOf": null,
+            "baseAccessClass": "interactive",
+            "accessClass": "interactive",
+            "associationStatus": null,
+            "sessionId": "3241b20a-7914-45cb-accf-ae013267f70c"
+          },
+          {
+            "turnId": "lucy_rec_343fabcd-bba2-430e-860b-38b56c7c1df8",
+            "inquiryNo": 1088,
+            "capturePath": "param",
+            "questionSource": "reported",
+            "questionHash": "c9933062f5ef39186a8186b501749e9724726fd4b1dbe29a638d77a988c6e244",
+            "questionLength": 25,
+            "truncated": false,
+            "originalLength": 25,
+            "scrubHits": 0,
+            "relation": "unspecified",
+            "prevInquiryId": "lucy_rec_9451e426-e980-4df1-9f51-f5bdb0a98c42",
+            "prevInquiryNo": 1087,
+            "followUpOf": null,
+            "baseAccessClass": "interactive",
+            "accessClass": "interactive",
+            "associationStatus": null,
+            "sessionId": "3241b20a-7914-45cb-accf-ae013267f70c"
+          },
+          {
+            "turnId": "lucy_rec_cd1cfa28-8970-4fc4-942b-615fd26d3dfd",
+            "inquiryNo": 1089,
+            "capturePath": "param",
+            "questionSource": "reported",
+            "questionHash": "0b8b850e2424a42d422ae8462b22448794739b7de8281d8ab0be5504f449eede",
+            "questionLength": 23,
+            "truncated": false,
+            "originalLength": 23,
+            "scrubHits": 0,
+            "relation": "follow_up",
+            "prevInquiryId": "lucy_rec_343fabcd-bba2-430e-860b-38b56c7c1df8",
+            "prevInquiryNo": 1088,
+            "followUpOf": "lucy_rec_343fabcd-bba2-430e-860b-38b56c7c1df8",
+            "baseAccessClass": "interactive",
+            "accessClass": "interactive",
+            "associationStatus": null,
+            "sessionId": "3241b20a-7914-45cb-accf-ae013267f70c"
+          },
+          {
+            "turnId": "lucy_rec_4ec64ce3-5e68-45f6-897e-2ecc7d2d9508",
+            "inquiryNo": 1090,
+            "capturePath": "param",
+            "questionSource": "reported",
+            "questionHash": "0b8b850e2424a42d422ae8462b22448794739b7de8281d8ab0be5504f449eede",
+            "questionLength": 23,
+            "truncated": false,
+            "originalLength": 23,
+            "scrubHits": 0,
+            "relation": "unspecified",
+            "prevInquiryId": "lucy_rec_343fabcd-bba2-430e-860b-38b56c7c1df8",
+            "prevInquiryNo": 1088,
+            "followUpOf": null,
+            "baseAccessClass": "interactive",
+            "accessClass": "interactive",
+            "associationStatus": null,
+            "sessionId": "3241b20a-7914-45cb-accf-ae013267f70c"
+          }
+        ],
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 14.32
+        }
+      }
+    },
+    "IQC-04": {
+      "status": "BLOCKED",
+      "reason": "upstream_observation_fixture_missing:IQC-04",
+      "evidence": {
+        "checks": [
+          {
+            "name": "row_policy_oracle_non_empty",
+            "ok": true,
+            "observed": {
+              "count": 371
+            }
+          },
+          {
+            "name": "row_policy_plain_query_ok",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": false,
+              "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\""
+            }
+          },
+          {
+            "name": "row_policy_visible_rows_match_oracle",
+            "ok": true,
+            "observed": {
+              "actualCount": 371,
+              "expectedCount": 371,
+              "actualSample": [
+                "1000",
+                "108",
+                "111",
+                "112",
+                "114"
+              ],
+              "expectedSample": [
+                "4",
+                "5",
+                "9",
+                "19",
+                "21"
+              ]
+            }
+          },
+          {
+            "name": "row_policy_question_arg_does_not_change_rows",
+            "ok": true,
+            "observed": {
+              "plainCount": 371,
+              "questionCount": 371
+            }
+          }
+        ],
+        "missingFixtures": [
+          "upstream_observation_fixture_missing:IQC-04"
+        ],
+        "expectedRows": 371,
+        "plainRows": 371,
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 14.32
+        }
+      }
+    },
+    "IQC-05": {
+      "status": "BLOCKED",
+      "reason": "phase_results_blocked:budget-threshold=BLOCKED",
+      "evidence": {
+        "phases": [
+          {
+            "ok": true,
+            "health": {
+              "status": 200,
+              "json": {
+                "ok": true,
+                "data": {
+                  "status": "ok",
+                  "insecureTestProfile": true,
+                  "lucyVersion": "0.43.0",
+                  "gitSha": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+                  "gitDirty": false,
+                  "bundledKtxVersion": "0.16.0",
+                  "ktxRuntime": {
+                    "ready": true,
+                    "status": "ready",
+                    "detail": "status: ready"
+                  },
+                  "policy": {
+                    "policyVersion": "37c7f0ff7140639540e712a1c14c404406ba5e352e937c6ebe645ee908ff1bb7",
+                    "degradedGlobal": false,
+                    "degradedAgents": [],
+                    "healthy": true
+                  },
+                  "execution": {
+                    "status": "unknown",
+                    "lastCheckedAt": "2026-12-19T05:51:55.988Z"
+                  },
+                  "dataQaInstructions": {
+                    "source": "missing",
+                    "length": 0,
+                    "lastError": null,
+                    "loadedAt": null
+                  },
+                  "uptimeS": 2,
+                  "eventLoop": {
+                    "p99Ms": 73.073,
+                    "maxMs": 73.073,
+                    "windowSeconds": 60
+                  },
+                  "displayBusy": {
+                    "busy": 0,
+                    "graceServes": 0,
+                    "staleServes": 0,
+                    "pendingServes": 0,
+                    "prolongedServes": 0,
+                    "reconciliationFailed": 0,
+                    "byReason": {},
+                    "recent": []
+                  },
+                  "selfHeal": {
+                    "enabled": true,
+                    "phase": "normal",
+                    "since": null,
+                    "failingForMs": 0,
+                    "lastProbe": {
+                      "display": null,
+                      "mcp": null,
+                      "at": null
+                    },
+                    "lastEvent": null,
+                    "restartSuppressed": false,
+                    "stuckDomain": null
+                  },
+                  "mcpCapacity": {
+                    "limits": {
+                      "token": 8,
+                      "agent": 16,
+                      "connection": 32,
+                      "global": 48
+                    },
+                    "borrowMax": 12,
+                    "reserveR": 36,
+                    "global": {
+                      "active": 0,
+                      "peak": 0
+                    },
+                    "integrationActive": 0,
+                    "activeAgents": 0,
+                    "activeConnections": 0,
+                    "rejectedByScope": {
+                      "token": 0,
+                      "agent": 0,
+                      "connection": 0,
+                      "global": 0,
+                      "workload": 0
+                    },
+                    "acquired": 0,
+                    "released": 0,
+                    "budgetShadowRejected": 0,
+                    "upstreamBody": {
+                      "caps": {
+                        "perResponse": 67108864,
+                        "globalBudget": 419430400
+                      },
+                      "globalInflight": 0,
+                      "peakInflight": 0,
+                      "tripped": {
+                        "perResponse": 0,
+                        "globalBudget": 0,
+                        "heavyTools": 0,
+                        "metaTools": 0
+                      }
+                    },
+                    "agentUsageTopN": [],
+                    "misTagProxyTopN": []
+                  },
+                  "publicEntryHeavyWork": {
+                    "mcpUpstreamAttempts": 0,
+                    "displayFullBuilds": 0,
+                    "heavyAuditScans": 0
+                  }
+                },
+                "diagnostics": {
+                  "observedAt": null,
+                  "ageMs": null,
+                  "freshness": "unknown"
+                }
+              }
+            },
+            "phase": "privacy-off",
+            "description": "privacy off: question text suppressed, journey question null",
+            "env": {
+              "LUCY_STORE_QUESTION_PREVIEW": "false"
+            },
+            "checks": [
+              {
+                "name": "begin_http_200",
+                "ok": true,
+                "observed": 200
+              },
+              {
+                "name": "question_suppressed",
+                "ok": true,
+                "observed": {
+                  "turn_id": "lucy_rec_14280c66-ce3c-4723-a5f1-0ffc86b14f28",
+                  "session_id": "9aa7009b-58cb-4856-8ea7-7b908ed27220",
+                  "user_id": "iqc_v043_id_i",
+                  "capture_path": "begin",
+                  "question_text": null,
+                  "question_text_suppressed": 1,
+                  "question_original_length": 24,
+                  "question_truncated": 0,
+                  "question_scrub_hits": null
+                }
+              },
+              {
+                "name": "original_length_recorded",
+                "ok": true,
+                "observed": 24
+              }
+            ],
+            "begin": {
+              "status": 200,
+              "isError": false,
+              "text": "{\"ok\":true,\"correlationKey\":\"lucy_rec_14280c66-ce3c-4723-a5f1-0ffc86b14f28\",\"inquiryNo\":830,\"capturePath\":\"begin\",\"note\":\"Question registered without opening a budget window.\"}"
+            },
+            "turn": {
+              "turn_id": "lucy_rec_14280c66-ce3c-4723-a5f1-0ffc86b14f28",
+              "session_id": "9aa7009b-58cb-4856-8ea7-7b908ed27220",
+              "user_id": "iqc_v043_id_i",
+              "capture_path": "begin",
+              "question_text": null,
+              "question_text_suppressed": 1,
+              "question_original_length": 24,
+              "question_truncated": 0,
+              "question_scrub_hits": null
+            },
+            "overridePath": "/private/tmp/lucy-uat-20261219/iqc/phase-privacy-off/docker-compose.phase-privacy-off.yml",
+            "status": "PASS"
+          },
+          {
+            "ok": true,
+            "health": {
+              "status": 200,
+              "json": {
+                "ok": true,
+                "data": {
+                  "status": "ok",
+                  "insecureTestProfile": true,
+                  "lucyVersion": "0.43.0",
+                  "gitSha": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+                  "gitDirty": false,
+                  "bundledKtxVersion": "0.16.0",
+                  "ktxRuntime": {
+                    "ready": true,
+                    "status": "ready",
+                    "detail": "status: ready"
+                  },
+                  "policy": {
+                    "policyVersion": "37c7f0ff7140639540e712a1c14c404406ba5e352e937c6ebe645ee908ff1bb7",
+                    "degradedGlobal": false,
+                    "degradedAgents": [],
+                    "healthy": true
+                  },
+                  "execution": {
+                    "status": "unknown",
+                    "lastCheckedAt": "2026-12-19T05:52:40.979Z"
+                  },
+                  "dataQaInstructions": {
+                    "source": "missing",
+                    "length": 0,
+                    "lastError": null,
+                    "loadedAt": null
+                  },
+                  "uptimeS": 2,
+                  "eventLoop": {
+                    "p99Ms": 62.783,
+                    "maxMs": 62.783,
+                    "windowSeconds": 60
+                  },
+                  "displayBusy": {
+                    "busy": 0,
+                    "graceServes": 0,
+                    "staleServes": 0,
+                    "pendingServes": 0,
+                    "prolongedServes": 0,
+                    "reconciliationFailed": 0,
+                    "byReason": {},
+                    "recent": []
+                  },
+                  "selfHeal": {
+                    "enabled": true,
+                    "phase": "normal",
+                    "since": null,
+                    "failingForMs": 0,
+                    "lastProbe": {
+                      "display": null,
+                      "mcp": null,
+                      "at": null
+                    },
+                    "lastEvent": null,
+                    "restartSuppressed": false,
+                    "stuckDomain": null
+                  },
+                  "mcpCapacity": {
+                    "limits": {
+                      "token": 8,
+                      "agent": 16,
+                      "connection": 32,
+                      "global": 48
+                    },
+                    "borrowMax": 12,
+                    "reserveR": 36,
+                    "global": {
+                      "active": 0,
+                      "peak": 0
+                    },
+                    "integrationActive": 0,
+                    "activeAgents": 0,
+                    "activeConnections": 0,
+                    "rejectedByScope": {
+                      "token": 0,
+                      "agent": 0,
+                      "connection": 0,
+                      "global": 0,
+                      "workload": 0
+                    },
+                    "acquired": 0,
+                    "released": 0,
+                    "budgetShadowRejected": 0,
+                    "upstreamBody": {
+                      "caps": {
+                        "perResponse": 67108864,
+                        "globalBudget": 419430400
+                      },
+                      "globalInflight": 0,
+                      "peakInflight": 0,
+                      "tripped": {
+                        "perResponse": 0,
+                        "globalBudget": 0,
+                        "heavyTools": 0,
+                        "metaTools": 0
+                      }
+                    },
+                    "agentUsageTopN": [],
+                    "misTagProxyTopN": []
+                  },
+                  "publicEntryHeavyWork": {
+                    "mcpUpstreamAttempts": 0,
+                    "displayFullBuilds": 0,
+                    "heavyAuditScans": 0
+                  }
+                },
+                "diagnostics": {
+                  "observedAt": null,
+                  "ageMs": null,
+                  "freshness": "unknown"
+                }
+              }
+            },
+            "phase": "budget-off",
+            "description": "budget off: register-only begin still succeeds",
+            "env": {
+              "LUCY_QUESTION_BUDGET": "off"
+            },
+            "checks": [
+              {
+                "name": "begin_http_200",
+                "ok": true,
+                "observed": 200
+              },
+              {
+                "name": "question_stored",
+                "ok": true,
+                "observed": {
+                  "turn_id": "lucy_rec_b8910b34-a58d-48ad-8e56-41fe78ee9268",
+                  "session_id": "54e423fe-c668-414c-92f1-db7cb136b4f9",
+                  "user_id": "iqc_v043_id_i",
+                  "capture_path": "begin",
+                  "question_text": "IQC phase budget-off 原文",
+                  "question_text_suppressed": null,
+                  "question_original_length": 23,
+                  "question_truncated": 0,
+                  "question_scrub_hits": 0
+                }
+              },
+              {
+                "name": "original_length_recorded",
+                "ok": true,
+                "observed": 23
+              }
+            ],
+            "begin": {
+              "status": 200,
+              "isError": false,
+              "text": "{\"ok\":true,\"correlationKey\":\"lucy_rec_b8910b34-a58d-48ad-8e56-41fe78ee9268\",\"inquiryNo\":832,\"capturePath\":\"begin\",\"note\":\"Question registered without opening a budget window.\"}"
+            },
+            "turn": {
+              "turn_id": "lucy_rec_b8910b34-a58d-48ad-8e56-41fe78ee9268",
+              "session_id": "54e423fe-c668-414c-92f1-db7cb136b4f9",
+              "user_id": "iqc_v043_id_i",
+              "capture_path": "begin",
+              "question_text": "IQC phase budget-off 原文",
+              "question_text_suppressed": null,
+              "question_original_length": 23,
+              "question_truncated": 0,
+              "question_scrub_hits": 0
+            },
+            "overridePath": "/private/tmp/lucy-uat-20261219/iqc/phase-budget-off/docker-compose.phase-budget-off.yml",
+            "status": "PASS"
+          },
+          {
+            "ok": true,
+            "health": {
+              "status": 200,
+              "json": {
+                "ok": true,
+                "data": {
+                  "status": "ok",
+                  "insecureTestProfile": true,
+                  "lucyVersion": "0.43.0",
+                  "gitSha": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+                  "gitDirty": false,
+                  "bundledKtxVersion": "0.16.0",
+                  "ktxRuntime": {
+                    "ready": true,
+                    "status": "ready",
+                    "detail": "status: ready"
+                  },
+                  "policy": {
+                    "policyVersion": "37c7f0ff7140639540e712a1c14c404406ba5e352e937c6ebe645ee908ff1bb7",
+                    "degradedGlobal": false,
+                    "degradedAgents": [],
+                    "healthy": true
+                  },
+                  "execution": {
+                    "status": "unknown",
+                    "lastCheckedAt": "2026-12-19T05:53:28.024Z"
+                  },
+                  "dataQaInstructions": {
+                    "source": "missing",
+                    "length": 0,
+                    "lastError": null,
+                    "loadedAt": null
+                  },
+                  "uptimeS": 2,
+                  "eventLoop": {
+                    "p99Ms": 58.819,
+                    "maxMs": 58.819,
+                    "windowSeconds": 60
+                  },
+                  "displayBusy": {
+                    "busy": 0,
+                    "graceServes": 0,
+                    "staleServes": 0,
+                    "pendingServes": 0,
+                    "prolongedServes": 0,
+                    "reconciliationFailed": 0,
+                    "byReason": {},
+                    "recent": []
+                  },
+                  "selfHeal": {
+                    "enabled": true,
+                    "phase": "normal",
+                    "since": null,
+                    "failingForMs": 0,
+                    "lastProbe": {
+                      "display": null,
+                      "mcp": null,
+                      "at": null
+                    },
+                    "lastEvent": null,
+                    "restartSuppressed": false,
+                    "stuckDomain": null
+                  },
+                  "mcpCapacity": {
+                    "limits": {
+                      "token": 8,
+                      "agent": 16,
+                      "connection": 32,
+                      "global": 48
+                    },
+                    "borrowMax": 12,
+                    "reserveR": 36,
+                    "global": {
+                      "active": 0,
+                      "peak": 0
+                    },
+                    "integrationActive": 0,
+                    "activeAgents": 0,
+                    "activeConnections": 0,
+                    "rejectedByScope": {
+                      "token": 0,
+                      "agent": 0,
+                      "connection": 0,
+                      "global": 0,
+                      "workload": 0
+                    },
+                    "acquired": 0,
+                    "released": 0,
+                    "budgetShadowRejected": 0,
+                    "upstreamBody": {
+                      "caps": {
+                        "perResponse": 67108864,
+                        "globalBudget": 419430400
+                      },
+                      "globalInflight": 0,
+                      "peakInflight": 0,
+                      "tripped": {
+                        "perResponse": 0,
+                        "globalBudget": 0,
+                        "heavyTools": 0,
+                        "metaTools": 0
+                      }
+                    },
+                    "agentUsageTopN": [],
+                    "misTagProxyTopN": []
+                  },
+                  "publicEntryHeavyWork": {
+                    "mcpUpstreamAttempts": 0,
+                    "displayFullBuilds": 0,
+                    "heavyAuditScans": 0
+                  }
+                },
+                "diagnostics": {
+                  "observedAt": null,
+                  "ageMs": null,
+                  "freshness": "unknown"
+                }
+              }
+            },
+            "phase": "legacy",
+            "description": "legacy budget scope: begin still succeeds",
+            "env": {
+              "LUCY_QUESTION_BUDGET_SCOPE": "legacy"
+            },
+            "checks": [
+              {
+                "name": "begin_http_200",
+                "ok": true,
+                "observed": 200
+              },
+              {
+                "name": "question_stored",
+                "ok": true,
+                "observed": {
+                  "turn_id": "lucy_rec_282c3831-7d7a-455e-abd9-b8c394a122df",
+                  "session_id": "2bd338bf-2a45-478b-b91c-70cdea105bb0",
+                  "user_id": "iqc_v043_id_i",
+                  "capture_path": "begin",
+                  "question_text": "IQC phase legacy 原文",
+                  "question_text_suppressed": null,
+                  "question_original_length": 19,
+                  "question_truncated": 0,
+                  "question_scrub_hits": 0
+                }
+              },
+              {
+                "name": "original_length_recorded",
+                "ok": true,
+                "observed": 19
+              }
+            ],
+            "begin": {
+              "status": 200,
+              "isError": false,
+              "text": "{\"ok\":true,\"correlationKey\":\"lucy_rec_282c3831-7d7a-455e-abd9-b8c394a122df\",\"inquiryNo\":834,\"capturePath\":\"begin\",\"note\":\"Question registered without opening a budget window.\"}"
+            },
+            "turn": {
+              "turn_id": "lucy_rec_282c3831-7d7a-455e-abd9-b8c394a122df",
+              "session_id": "2bd338bf-2a45-478b-b91c-70cdea105bb0",
+              "user_id": "iqc_v043_id_i",
+              "capture_path": "begin",
+              "question_text": "IQC phase legacy 原文",
+              "question_text_suppressed": null,
+              "question_original_length": 19,
+              "question_truncated": 0,
+              "question_scrub_hits": 0
+            },
+            "overridePath": "/private/tmp/lucy-uat-20261219/iqc/phase-legacy/docker-compose.phase-legacy.yml",
+            "status": "PASS"
+          },
+          {
+            "ok": false,
+            "status": "BLOCKED",
+            "health": {
+              "status": 200,
+              "json": {
+                "ok": true,
+                "data": {
+                  "status": "ok",
+                  "insecureTestProfile": true,
+                  "lucyVersion": "0.43.0",
+                  "gitSha": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+                  "gitDirty": false,
+                  "bundledKtxVersion": "0.16.0",
+                  "ktxRuntime": {
+                    "ready": true,
+                    "status": "ready",
+                    "detail": "status: ready"
+                  },
+                  "policy": {
+                    "policyVersion": "37c7f0ff7140639540e712a1c14c404406ba5e352e937c6ebe645ee908ff1bb7",
+                    "degradedGlobal": false,
+                    "degradedAgents": [],
+                    "healthy": true
+                  },
+                  "execution": {
+                    "status": "unknown",
+                    "lastCheckedAt": "2026-12-19T07:21:16.490Z"
+                  },
+                  "dataQaInstructions": {
+                    "source": "missing",
+                    "length": 0,
+                    "lastError": null,
+                    "loadedAt": null
+                  },
+                  "uptimeS": 2,
+                  "eventLoop": {
+                    "p99Ms": 61.407,
+                    "maxMs": 61.407,
+                    "windowSeconds": 60
+                  },
+                  "displayBusy": {
+                    "busy": 0,
+                    "graceServes": 0,
+                    "staleServes": 0,
+                    "pendingServes": 0,
+                    "prolongedServes": 0,
+                    "reconciliationFailed": 0,
+                    "byReason": {},
+                    "recent": []
+                  },
+                  "selfHeal": {
+                    "enabled": true,
+                    "phase": "normal",
+                    "since": null,
+                    "failingForMs": 0,
+                    "lastProbe": {
+                      "display": null,
+                      "mcp": null,
+                      "at": null
+                    },
+                    "lastEvent": null,
+                    "restartSuppressed": false,
+                    "stuckDomain": null
+                  },
+                  "mcpCapacity": {
+                    "limits": {
+                      "token": 8,
+                      "agent": 16,
+                      "connection": 32,
+                      "global": 48
+                    },
+                    "borrowMax": 12,
+                    "reserveR": 36,
+                    "global": {
+                      "active": 0,
+                      "peak": 0
+                    },
+                    "integrationActive": 0,
+                    "activeAgents": 0,
+                    "activeConnections": 0,
+                    "rejectedByScope": {
+                      "token": 0,
+                      "agent": 0,
+                      "connection": 0,
+                      "global": 0,
+                      "workload": 0
+                    },
+                    "acquired": 0,
+                    "released": 0,
+                    "budgetShadowRejected": 0,
+                    "upstreamBody": {
+                      "caps": {
+                        "perResponse": 67108864,
+                        "globalBudget": 419430400
+                      },
+                      "globalInflight": 0,
+                      "peakInflight": 0,
+                      "tripped": {
+                        "perResponse": 0,
+                        "globalBudget": 0,
+                        "heavyTools": 0,
+                        "metaTools": 0
+                      }
+                    },
+                    "agentUsageTopN": [],
+                    "misTagProxyTopN": []
+                  },
+                  "publicEntryHeavyWork": {
+                    "mcpUpstreamAttempts": 0,
+                    "displayFullBuilds": 0,
+                    "heavyAuditScans": 0
+                  }
+                },
+                "diagnostics": {
+                  "observedAt": null,
+                  "ageMs": null,
+                  "freshness": "unknown"
+                }
+              }
+            },
+            "phase": "budget-threshold",
+            "description": "stable budget: 3 calls before threshold, 4th stops with question_budget_exhausted",
+            "env": {},
+            "checks": [
+              {
+                "name": "first_three_calls_succeed",
+                "ok": true,
+                "observed": [
+                  {
+                    "i": 1,
+                    "status": 200,
+                    "isError": false,
+                    "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql."
+                  },
+                  {
+                    "i": 2,
+                    "status": 200,
+                    "isError": false,
+                    "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql."
+                  },
+                  {
+                    "i": 3,
+                    "status": 200,
+                    "isError": false,
+                    "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql."
+                  }
+                ]
+              },
+              {
+                "name": "fourth_call_budget_stop",
+                "ok": false,
+                "observed": {
+                  "i": 4,
+                  "status": 200,
+                  "isError": false,
+                  "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql."
+                }
+              }
+            ],
+            "reason": "budget_threshold_fixture_not_effective:product_resets_calls_per_query",
+            "scopeKey": "bq:iqc_v043_id_i|sha256:30858425efd4:iqc-budget-session",
+            "calls": [
+              {
+                "i": 1,
+                "status": 200,
+                "isError": false,
+                "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql."
+              },
+              {
+                "i": 2,
+                "status": 200,
+                "isError": false,
+                "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql."
+              },
+              {
+                "i": 3,
+                "status": 200,
+                "isError": false,
+                "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql."
+              },
+              {
+                "i": 4,
+                "status": 200,
+                "isError": false,
+                "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql."
+              }
+            ],
+            "overridePath": "/private/tmp/lucy-uat-20261219/iqc/phase-budget-threshold-5/docker-compose.phase-budget-threshold.yml"
+          }
+        ],
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 14.32
+        }
+      }
+    },
+    "IQC-06": {
+      "status": "BLOCKED",
+      "reason": "budget_baseline_fixture_missing:IQC-06",
+      "evidence": {
+        "checks": [
+          {
+            "name": "setup_inquiry_created",
+            "ok": true,
+            "observed": {
+              "turnId": "lucy_rec_9a3581b1-631e-49ea-bba1-2754f659eed4",
+              "inquiryNo": 1092,
+              "capturePath": "param",
+              "questionSource": "reported",
+              "questionHash": "258820445154cf7ce7324f99bb452c974b07f58a0684f261e861384ce8d83b6c",
+              "questionLength": 18,
+              "truncated": false,
+              "originalLength": 18,
+              "scrubHits": 0,
+              "relation": "new",
+              "prevInquiryId": null,
+              "prevInquiryNo": null,
+              "followUpOf": null,
+              "baseAccessClass": "interactive",
+              "accessClass": "interactive",
+              "associationStatus": null,
+              "sessionId": "aa7b8e4f-5cae-4da1-8fbf-940f78b009af"
+            }
+          },
+          {
+            "name": "same_identity_same_session_key_attaches",
+            "ok": true,
+            "observed": {
+              "lucyTurnId": "lucy_rec_9a3581b1-631e-49ea-bba1-2754f659eed4",
+              "associationStatus": "confirmed",
+              "mode": "explicit"
+            }
+          },
+          {
+            "name": "cross_identity_key_is_conflict_and_call_executes",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": false,
+              "lucyTurnId": null,
+              "associationStatus": "conflict",
+              "effectiveAssociationStatus": "conflict",
+              "attributionReason": "turn_attribution_rejected"
+            }
+          },
+          {
+            "name": "cross_session_key_is_conflict_and_call_executes",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": false,
+              "lucyTurnId": null,
+              "associationStatus": "conflict",
+              "effectiveAssociationStatus": "conflict",
+              "attributionReason": "turn_attribution_rejected"
+            }
+          },
+          {
+            "name": "forged_x_lucy_session_id_does_not_attach",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": false,
+              "lucyTurnId": null,
+              "associationStatus": "conflict",
+              "effectiveAssociationStatus": "conflict",
+              "attributionReason": "turn_attribution_rejected"
+            }
+          },
+          {
+            "name": "no_session_id_key_is_session_missing_and_call_executes",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": false,
+              "lucyTurnId": null,
+              "attributionReason": "session_missing"
+            }
+          },
+          {
+            "name": "expired_key_is_conflict",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": false,
+              "lucyTurnId": null,
+              "associationStatus": "conflict",
+              "effectiveAssociationStatus": "conflict",
+              "attributionReason": "turn_attribution_rejected"
+            }
+          },
+          {
+            "name": "deleted_key_is_conflict",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": false,
+              "lucyTurnId": null,
+              "associationStatus": "conflict",
+              "effectiveAssociationStatus": "conflict",
+              "attributionReason": "turn_attribution_rejected"
+            }
+          }
+        ],
+        "missingFixtures": [
+          "budget_baseline_fixture_missing:IQC-06"
+        ],
+        "inquiryTurnId": "lucy_rec_9a3581b1-631e-49ea-bba1-2754f659eed4",
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 14.32
+        }
+      }
+    },
+    "IQC-07": {
+      "status": "BLOCKED",
+      "reason": "proxy_restart_flow_not_driven:IQC-07",
+      "evidence": {
+        "checks": [
+          {
+            "name": "five_concurrent_same_text_creates_one_row",
+            "ok": true,
+            "observed": {
+              "rows": 1,
+              "okCalls": 5
+            }
+          },
+          {
+            "name": "two_concurrent_different_texts_create_two_rows_without_cross_prev",
+            "ok": true,
+            "observed": {
+              "rows": 2,
+              "row1Prev": null,
+              "row2Prev": "lucy_rec_05d4b32e-cea8-414b-b382-4480e04ee0f9",
+              "row1Relation": "new",
+              "row2Relation": "unspecified",
+              "bothRoots": false,
+              "chained1to2": false,
+              "chained2to1": true
+            }
+          },
+          {
+            "name": "inquiry_over_24h_not_attached_for_plain_call",
+            "ok": true,
+            "observed": {
+              "lucyTurnId": null,
+              "attributionMode": "unassigned"
+            }
+          },
+          {
+            "name": "no_session_two_same_text_create_two_rows",
+            "ok": true,
+            "observed": {
+              "rows": 2,
+              "sessions": [
+                null,
+                null
+              ]
+            }
+          },
+          {
+            "name": "no_session_calls_marked_session_missing",
+            "ok": true,
+            "observed": {
+              "reasons": [
+                "session_missing",
+                "session_missing"
+              ]
+            }
+          }
+        ],
+        "missingFixtures": [
+          "proxy_restart_flow_not_driven:IQC-07"
+        ],
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 14.32
+        }
+      }
+    },
+    "IQC-08": {
+      "status": "PASS",
+      "reason": null,
+      "evidence": {
+        "artifact": "base-compare",
+        "observed": {
+          "candidateRows": 4,
+          "baseRows": 4
+        },
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 14.32
+        }
+      }
+    },
+    "IQC-09": {
+      "status": "BLOCKED",
+      "reason": "journey_privacy_retention_fixture_missing:J(privacy_off_instance,journey_gate,8001_source_name),T(365d_retention_backfill)",
+      "evidence": {
+        "checks": [
+          {
+            "name": "input-q-minimal-whitespace_call_ok",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": false
+            }
+          },
+          {
+            "name": "input-q-minimal-whitespace_stored_value",
+            "ok": true,
+            "observed": {
+              "fixtureKey": "input-q-minimal-whitespace",
+              "expectedStoredCodePoints": 9,
+              "storedCodePoints": 9,
+              "expectedOriginalLength": 9,
+              "originalLength": 9,
+              "expectedTruncated": false,
+              "truncated": false,
+              "expectedScrubHits": 0,
+              "scrubHits": 0,
+              "storedTextMatches": true
+            }
+          },
+          {
+            "name": "input-q-nfc-combining_call_ok",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": false
+            }
+          },
+          {
+            "name": "input-q-nfc-combining_stored_value",
+            "ok": true,
+            "observed": {
+              "fixtureKey": "input-q-nfc-combining",
+              "expectedStoredCodePoints": 5,
+              "storedCodePoints": 5,
+              "expectedOriginalLength": 5,
+              "originalLength": 5,
+              "expectedTruncated": false,
+              "truncated": false,
+              "expectedScrubHits": 0,
+              "scrubHits": 0,
+              "storedTextMatches": true
+            }
+          },
+          {
+            "name": "input-q-nfc-precomposed_call_ok",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": false
+            }
+          },
+          {
+            "name": "input-q-nfc-precomposed_stored_value",
+            "ok": true,
+            "observed": {
+              "fixtureKey": "input-q-nfc-precomposed",
+              "expectedStoredCodePoints": 4,
+              "storedCodePoints": 4,
+              "expectedOriginalLength": 4,
+              "originalLength": 4,
+              "expectedTruncated": false,
+              "truncated": false,
+              "expectedScrubHits": 0,
+              "scrubHits": 0,
+              "storedTextMatches": true
+            }
+          },
+          {
+            "name": "input-q-credentials_call_ok",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": false
+            }
+          },
+          {
+            "name": "input-q-credentials_stored_value",
+            "ok": true,
+            "observed": {
+              "fixtureKey": "input-q-credentials",
+              "expectedStoredCodePoints": 100,
+              "storedCodePoints": 100,
+              "expectedOriginalLength": 109,
+              "originalLength": 109,
+              "expectedTruncated": false,
+              "truncated": false,
+              "expectedScrubHits": 3,
+              "scrubHits": 3,
+              "storedTextMatches": true,
+              "preservesEmail": true,
+              "preservesMobile": true
+            }
+          },
+          {
+            "name": "input-q-json-credentials_call_ok",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": false
+            }
+          },
+          {
+            "name": "input-q-json-credentials_stored_value",
+            "ok": true,
+            "observed": {
+              "fixtureKey": "input-q-json-credentials",
+              "expectedStoredCodePoints": 84,
+              "storedCodePoints": 84,
+              "expectedOriginalLength": 73,
+              "originalLength": 73,
+              "expectedTruncated": false,
+              "truncated": false,
+              "expectedScrubHits": 2,
+              "scrubHits": 2,
+              "storedTextMatches": true,
+              "preservesEmail": true,
+              "preservesMobile": true
+            }
+          },
+          {
+            "name": "input-q-punctuation_call_ok",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": false
+            }
+          },
+          {
+            "name": "input-q-punctuation_stored_value",
+            "ok": true,
+            "observed": {
+              "fixtureKey": "input-q-punctuation",
+              "expectedStoredCodePoints": 24,
+              "storedCodePoints": 24,
+              "expectedOriginalLength": 24,
+              "originalLength": 24,
+              "expectedTruncated": false,
+              "truncated": false,
+              "expectedScrubHits": 0,
+              "scrubHits": 0,
+              "storedTextMatches": true
+            }
+          },
+          {
+            "name": "8001_param_call_ok",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": false
+            }
+          },
+          {
+            "name": "8001_param_stored_truncated",
+            "ok": true,
+            "observed": {
+              "fixtureKey": "input-q-8001-codepoints",
+              "expectedStoredCodePoints": 8000,
+              "storedCodePoints": 8000,
+              "expectedOriginalLength": 8001,
+              "originalLength": 8001,
+              "expectedTruncated": true,
+              "truncated": true,
+              "expectedScrubHits": 0,
+              "scrubHits": 0,
+              "storedTextMatches": true
+            }
+          },
+          {
+            "name": "8001_begin_call_ok",
+            "ok": true,
+            "observed": {
+              "httpStatus": 200,
+              "isError": false,
+              "ok": true
+            }
+          },
+          {
+            "name": "8001_begin_stored_truncated",
+            "ok": true,
+            "observed": {
+              "fixtureKey": "input-q-8001-codepoints",
+              "expectedStoredCodePoints": 8000,
+              "storedCodePoints": 8000,
+              "expectedOriginalLength": 8001,
+              "originalLength": 8001,
+              "expectedTruncated": true,
+              "truncated": true,
+              "expectedScrubHits": 0,
+              "scrubHits": 0,
+              "storedTextMatches": true
+            }
+          }
+        ],
+        "missingFixtures": [
+          "journey_privacy_retention_fixture_missing:J(privacy_off_instance,journey_gate,8001_source_name),T(365d_retention_backfill)"
+        ],
+        "userId": "iqc_v043_id_i",
+        "fixturesChecked": [
+          "input-q-minimal-whitespace",
+          "input-q-nfc-combining",
+          "input-q-nfc-precomposed",
+          "input-q-8001-codepoints",
+          "input-q-credentials",
+          "input-q-json-credentials",
+          "input-q-punctuation"
+        ],
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 14.32
+        }
+      }
+    },
+    "IQC-10": {
+      "status": "BLOCKED",
+      "reason": "legacy_row_and_watermark_fixture_missing:IQC-10(legacy_null_rows,ATU-02_03_watermark,probe_sequence_source_fixture)",
+      "evidence": {
+        "checks": [
+          {
+            "name": "ID-G_call_class_integration",
+            "ok": true,
+            "observed": {
+              "callAccessClass": "integration",
+              "evalMark": 0
+            }
+          },
+          {
+            "name": "ID-G_inquiry_base_and_current_integration",
+            "ok": true,
+            "observed": {
+              "baseAccessClass": "integration",
+              "accessClass": "integration"
+            }
+          },
+          {
+            "name": "ID-P_call_class_probe",
+            "ok": true,
+            "observed": {
+              "callAccessClass": "probe",
+              "evalMark": 1
+            }
+          },
+          {
+            "name": "ID-P_inquiry_base_interactive_current_probe",
+            "ok": true,
+            "observed": {
+              "baseAccessClass": "interactive",
+              "accessClass": "probe"
+            }
+          },
+          {
+            "name": "client_reported_name_does_not_change_class",
+            "ok": true,
+            "observed": {
+              "callAccessClass": "interactive"
+            }
+          }
+        ],
+        "missingFixtures": [
+          "legacy_row_and_watermark_fixture_missing:IQC-10(legacy_null_rows,ATU-02_03_watermark,probe_sequence_source_fixture)"
+        ],
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 14.32
+        }
+      }
+    },
+    "IQC-11": {
+      "status": "PASS",
+      "reason": null,
+      "evidence": {
+        "artifact": "base-compare",
+        "observed": {
+          "candidateP95": 286.998917,
+          "baseP95": 288.733458,
+          "delta": -0.00600741255279109
+        },
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 14.32
+        }
+      }
+    },
+    "IQC-12": {
+      "status": "PASS",
+      "reason": null,
+      "evidence": {
+        "artifact": "host-capture",
+        "candidate": {
+          "verdict": "PASS",
+          "questions": 2
+        },
+        "base": {
+          "verdict": "PASS",
+          "questions": 2
+        },
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 14.32
+        }
+      }
+    }
+  },
+  "faultArm": null,
+  "evidenceIndex": "evidence-index.jsonl",
+  "recordedAt": "2026-12-19T11:24:06.470Z"
+}

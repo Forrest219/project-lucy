@@ -2,7 +2,7 @@
  * P1-62 — cross-module heavy-work capacity coordinator.
  *
  * Bounds total/per-class running and waiting tickets across audit_rebuild,
- * audit_export, and schema_discovery. ProbeScheduler / live-table queues stay
+ * audit_export, schema_discovery, audit_summary, and diagnostic_bundle. ProbeScheduler / live-table queues stay
  * independent and must not acquire this permit.
  *
  * Contract: docs/specs/lucy-20261119-heavy-work-capacity-control-spec.md
@@ -18,9 +18,22 @@ export const HEAVY_WAIT_DEADLINE_MS = 5_000;
 export const HEAVY_SCHEDULE_TOLERANCE_MS = 100;
 export const HEAVY_BACKGROUND_RETRY_MS = 5_000;
 
-export type HeavyWorkClass = "audit_rebuild" | "audit_export" | "schema_discovery";
+export type HeavyWorkClass =
+  | "audit_rebuild"
+  | "audit_export"
+  | "schema_discovery"
+  | "audit_summary"
+  | "audit_trace_read"
+  | "diagnostic_bundle";
 
-const CLASS_ORDER: readonly HeavyWorkClass[] = ["audit_rebuild", "audit_export", "schema_discovery"];
+const CLASS_ORDER: readonly HeavyWorkClass[] = [
+  "audit_rebuild",
+  "audit_export",
+  "schema_discovery",
+  "audit_summary",
+  "audit_trace_read",
+  "diagnostic_bundle"
+];
 
 export class WorkloadCapacityBusyError extends Error {
   code = WORKLOAD_CAPACITY_BUSY;
@@ -58,6 +71,11 @@ export type HeavyWorkSubmitOptions<T> = {
   deadlineMs?: number;
   signal?: AbortSignal;
   revalidate?: () => void | Promise<void>;
+  /**
+   * Synchronous terminal-rejection notification (before the returned promise's
+   * microtask handlers). Callers use this to lock the first terminal cause.
+   */
+  onTerminalError?: (error: unknown) => void;
   run: (ctx: HeavyWorkRunContext) => Promise<T> | HeavyWorkStartedOperation<T>;
 };
 
@@ -101,7 +119,19 @@ type Task = {
   timer?: NodeJS.Timeout;
   released: boolean;
   abortController: AbortController;
+  onTerminalError?: (error: unknown) => void;
 };
+
+function notifyTerminalError(
+  hook: ((error: unknown) => void) | undefined,
+  error: unknown
+): void {
+  try {
+    hook?.(error);
+  } catch {
+    /* listener failures must not affect scheduling */
+  }
+}
 
 function isStartedOperation<T>(value: unknown): value is HeavyWorkStartedOperation<T> {
   return (
@@ -135,7 +165,10 @@ class HeavyWorkCapacityCoordinator {
   private readonly metricsByClass: Record<HeavyWorkClass, HeavyClassMetrics> = {
     audit_rebuild: emptyMetrics(),
     audit_export: emptyMetrics(),
-    schema_discovery: emptyMetrics()
+    schema_discovery: emptyMetrics(),
+    audit_summary: emptyMetrics(),
+    audit_trace_read: emptyMetrics(),
+    diagnostic_bundle: emptyMetrics()
   };
   private closed = false;
 
@@ -144,9 +177,15 @@ class HeavyWorkCapacityCoordinator {
   }
 
   submit<T>(options: HeavyWorkSubmitOptions<T>): Promise<T> {
-    if (this.closed) return Promise.reject(new WorkloadCapacityBusyError());
+    if (this.closed) {
+      const error = new WorkloadCapacityBusyError();
+      notifyTerminalError(options.onTerminalError, error);
+      return Promise.reject(error);
+    }
     if (options.signal?.aborted) {
-      return Promise.reject(Object.assign(new Error("heavy work aborted"), { code: "HEAVY_WORK_ABORTED", statusCode: 499 }));
+      const error = Object.assign(new Error("heavy work aborted"), { code: "HEAVY_WORK_ABORTED", statusCode: 499 });
+      notifyTerminalError(options.onTerminalError, error);
+      return Promise.reject(error);
     }
 
     const waitBudget = Math.min(
@@ -155,7 +194,9 @@ class HeavyWorkCapacityCoordinator {
     );
     if (waitBudget <= 0) {
       this.metricsByClass[options.class].queueTimeout += 1;
-      return Promise.reject(new WorkloadCapacityBusyError());
+      const error = new WorkloadCapacityBusyError();
+      notifyTerminalError(options.onTerminalError, error);
+      return Promise.reject(error);
     }
 
     if (options.singletonKey) {
@@ -164,7 +205,9 @@ class HeavyWorkCapacityCoordinator {
       );
       if (exists) {
         this.metricsByClass[options.class].queueFull += 1;
-        return Promise.reject(new WorkloadCapacityBusyError());
+        const error = new WorkloadCapacityBusyError();
+        notifyTerminalError(options.onTerminalError, error);
+        return Promise.reject(error);
       }
     }
 
@@ -173,11 +216,15 @@ class HeavyWorkCapacityCoordinator {
     ).length;
     if (identityWaiting >= HEAVY_MAX_WAITING_PER_IDENTITY_CLASS) {
       this.metricsByClass[options.class].queueFull += 1;
-      return Promise.reject(new WorkloadCapacityBusyError());
+      const error = new WorkloadCapacityBusyError();
+      notifyTerminalError(options.onTerminalError, error);
+      return Promise.reject(error);
     }
     if (this.waiting.length >= HEAVY_MAX_WAITING) {
       this.metricsByClass[options.class].queueFull += 1;
-      return Promise.reject(new WorkloadCapacityBusyError());
+      const error = new WorkloadCapacityBusyError();
+      notifyTerminalError(options.onTerminalError, error);
+      return Promise.reject(error);
     }
 
     return new Promise<T>((resolve, reject) => {
@@ -197,7 +244,8 @@ class HeavyWorkCapacityCoordinator {
         revalidate: options.revalidate,
         cancelRequested: false,
         released: false,
-        abortController: new AbortController()
+        abortController: new AbortController(),
+        onTerminalError: options.onTerminalError
       };
 
       if (options.signal) {
@@ -246,7 +294,10 @@ class HeavyWorkCapacityCoordinator {
     return {
       audit_rebuild: { ...this.metricsByClass.audit_rebuild },
       audit_export: { ...this.metricsByClass.audit_export },
-      schema_discovery: { ...this.metricsByClass.schema_discovery }
+      schema_discovery: { ...this.metricsByClass.schema_discovery },
+      audit_summary: { ...this.metricsByClass.audit_summary },
+      audit_trace_read: { ...this.metricsByClass.audit_trace_read },
+      diagnostic_bundle: { ...this.metricsByClass.diagnostic_bundle }
     };
   }
 
@@ -255,7 +306,10 @@ class HeavyWorkCapacityCoordinator {
     const byClass = {
       audit_rebuild: { running: 0, waiting: 0 },
       audit_export: { running: 0, waiting: 0 },
-      schema_discovery: { running: 0, waiting: 0 }
+      schema_discovery: { running: 0, waiting: 0 },
+      audit_summary: { running: 0, waiting: 0 },
+      audit_trace_read: { running: 0, waiting: 0 },
+      diagnostic_bundle: { running: 0, waiting: 0 }
     };
     for (const task of this.running.values()) byClass[task.class].running += 1;
     for (const task of this.waiting) byClass[task.class].waiting += 1;
@@ -383,13 +437,17 @@ class HeavyWorkCapacityCoordinator {
       if (task.revalidate) await task.revalidate();
       if (task.cancelRequested || task.signal?.aborted || task.abortController.signal.aborted) {
         task.state = task.cancelRequested ? "cancelled" : "rejected";
-        task.reject(Object.assign(new Error("heavy work aborted"), { code: "HEAVY_WORK_ABORTED", statusCode: 499 }));
+        const error = Object.assign(new Error("heavy work aborted"), { code: "HEAVY_WORK_ABORTED", statusCode: 499 });
+        notifyTerminalError(task.onTerminalError, error);
+        task.reject(error);
         return;
       }
       if (this.now() > task.waitDeadlineAt + HEAVY_SCHEDULE_TOLERANCE_MS) {
         this.metricsByClass[task.class].queueTimeout += 1;
         task.state = "expired";
-        task.reject(new WorkloadCapacityBusyError());
+        const error = new WorkloadCapacityBusyError();
+        notifyTerminalError(task.onTerminalError, error);
+        task.reject(error);
         return;
       }
 
@@ -480,6 +538,7 @@ class HeavyWorkCapacityCoordinator {
     if (task.timer) clearTimeout(task.timer);
     this.detachAbort(task);
     task.state = error instanceof WorkloadCapacityBusyError ? "expired" : "cancelled";
+    notifyTerminalError(task.onTerminalError, error);
     task.reject(error);
   }
 

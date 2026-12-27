@@ -4,13 +4,14 @@
 |---|---|
 | 文档类型 | Plan |
 | 架构对齐 | MCP §2.2 · MCP §4.4 · MCP §6.3 · MCP ADR-01 · MCP ADR-02 · MCP ADR-03 · MCP ADR-04 · AUTH-06 · AR-04 · AR-05 · ADJ-002 · ADJ-004 · ADJ-005 |
-| 版本 | v0.3-draft |
-| 日期 | 2026-12-17 |
-| 状态 | S1｜配对Spec草案；2026-12-17 委托人确认 v0.44.0 排期与正交代表格／门禁联动裁决并完成套件修订；终稿未确权；未获本功能运行开发授权；UAT：NOT RUN |
+| 版本 | v1.0 |
+| 日期 | 2026-12-19 |
+| 状态 | S5｜功能合同已收口（2026-12-19 委托人确认；[收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md)；≠ 可上线；≠ 发布取证） |
 | 本次优化计划版本 | v0.44.0 |
 | 本次优化批次 | P0 |
-| 授权边界 | 本轮仅创建文档，不改产品／冒烟／readiness／聚合器，不运行产品门禁或UAT；以下均为后续设计 |
-| 验收 | [Spec](../specs/lucy-20261212-mcp-contract-profile-validation-spec.md) SC-01–SC-10；本轮只逐文件文档严格校验 |
+| 授权边界 | 委托人批准终稿与开发落地至 S5，并于 2026-12-19 明示确认 S5 收口 |
+| 测试台 | [UAT-SUITE-MCP-CONTRACT-PROFILE-VALIDATION](../qa/uat/suites/mcp-contract-profile-validation/suite.md)（PASS WITH FINDINGS） |
+| 验收 | [Spec](../specs/lucy-20261212-mcp-contract-profile-validation-spec.md) SC-01–SC-10；见 [S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md) |
 | 需求正文 | [REQ-0205](../backlog/entries/REQ-0205-r1-smoke-contract-drift.md) |
 
 ## 目标与 Before／After
@@ -28,9 +29,9 @@
 
 | 步骤 | 范围与责任 | 后续验收 |
 |---|---|---|
-| P1 | 测试契约维护者建立独立版本化 manifest 与评审冻结机制；`r1-frozen-v1` 绑定 `X-MCP-Tool-Profile: legacy` 锁定原六项不换名，`current-v*` 收敛为 8～12 个高判别力正交代表格（含默认 `canonical`、存量部分授权只读角色、预算续查回执同源、分域探针空参裁剪与多态写工具子动作前置拒绝） | SC-01–04 |
+| P1 | 测试契约维护者建立独立版本化 manifest 与评审冻结机制；`r1-frozen-v1` 绑定 `X-MCP-Tool-Profile: legacy` 锁定原六项不换名（`v0.44.0` 运行态断言 `serverInfo.name === "semantic-mcp-gateway"`），`current-v*` 收敛为 8～12 个高判别力正交代表格（含默认 `canonical` 23 默认 + 1 条件工具面、存量部分授权只读角色、预算续查回执同源、分域探针空参裁剪与空集 fail-closed、多态写工具子动作前置拒绝） | SC-01–04 |
 | P2 | 冒烟支持显式 profile／case、前置诊断、完整 list/schema/action、`serverInfo.name`（`"semantic-mcp-gateway"`）与错误层 `originLayer`（`"mcp_gateway"`）对照、业务正控及原安全负控；在 `REQ-0252` Step B 切名前先锁住基线 | SC-05–07／09 |
-| P3 | `readiness`、`release-bundle` 与 `webui/server/observability.ts`（`targetIdentityGate`）读取同一测试契约和证据版本，并与 `REQ-0260` `codename-freeze-baseline.json` 单调缩减衔接；原历史证据走显式旧版本 reader，不能自动升级 | SC-08／10 |
+| P3 | `readiness`、`release-bundle` 与 `webui/server/observability.ts` 消费同一测试契约和证据版本，显式区分 MCP `serverInfo.name`（新版 `serverInfoName` 字段）与历史 R1 Hermes 报告 `target === "lucy-mcp-proxy"`；并与 `REQ-0252` Step B 同步更新后的 `lint-codename-freeze.mjs`／`codename-freeze-baseline.json`（`listedTools` 清零＋总并集单调非增）衔接；原历史证据走显式旧版本 reader，不能自动升级 | SC-08／10 |
 | P4 | 候选无副作用的独立假证据矩阵打假：extra、错alias、错schema、任意拒绝码、漏检查、错profile／摘要等 | SC-04／07／08／10 |
 | P5 | 后续获授权后Day-0先R1合法六项、current合法问数／续查与意外多暴露反例，再补全部真实MCP矩阵 | SC-01–10 |
 
@@ -54,4 +55,4 @@
 
 ## 完成定义
 
-本轮交付为可审阅Spec／Plan、S1／v0.44.0／P0标签与严格文档校验，UAT仍NOT RUN。后续基建实施及SC-01–10真实证据齐备才能按治理推进，不能把修订断言或工程单测当产品已过；本条收口不表示可上线。
+本轮交付为经两轮对抗性评审并获委托人批准定稿的 `v1.0` Spec／Plan（`S2`／UAT `NOT RUN`）。后续基建实施及SC-01–10真实证据齐备才能按治理推进，不能把修订断言或工程单测当产品已过；本条收口不表示可上线。

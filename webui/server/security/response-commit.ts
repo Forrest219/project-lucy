@@ -290,8 +290,10 @@ class ResponseGate {
     };
     // Early header flushes would bypass the gate.
     target.flushHeaders = () => undefined;
-    res.once("close", () => this.onClose());
+    res.once("close", this.beforeDeliveryClose);
   }
+
+  private readonly beforeDeliveryClose = () => this.onClose();
 
   private startClock(): void {
     if (this.timer) return;
@@ -468,9 +470,16 @@ class ResponseGate {
 
   /** `finish` = fully handed to the transport. Not a client acknowledgement. */
   private watchDelivery(): void {
-    this.res.once("finish", () => void this.terminal("delivered"));
-    this.res.once("close", () => {
+    // Transfer close ownership synchronously. The pre-commit listener is inert
+    // after settled=true and retaining both exhausts the response listener budget.
+    this.res.off("close", this.beforeDeliveryClose);
+    const onFinish = () => {
+      this.res.off("close", onClose);
+      void this.terminal("delivered");
+    };
+    const onClose = () => {
       if (!this.res.writableFinished) {
+        this.res.off("finish", onFinish);
         try {
           this.input.onDiagnosticEvent?.({ kind: "client_closed_before_finish" });
         } catch {
@@ -478,7 +487,9 @@ class ResponseGate {
         }
         void this.terminal("failed", "client_closed_before_finish");
       }
-    });
+    };
+    this.res.once("finish", onFinish);
+    this.res.once("close", onClose);
   }
 
   private terminalWritten = false;
@@ -491,6 +502,7 @@ class ResponseGate {
 
   private async terminal(kind: "delivered" | "failed", reason?: string): Promise<void> {
     if (this.terminalWritten) return;
+    this.res.off("close", this.beforeDeliveryClose);
     this.terminalWritten = true;
     const denial = externalDenials.get(this.res);
     if (denial) {

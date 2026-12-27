@@ -1,0 +1,44 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "name": "branding update succeeds",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "name": "version field keys/values unchanged after branding update",
+      "pass": true,
+      "detail": {
+        "productVersion": "0.44.2",
+        "lucyVersion": "0.44.2"
+      }
+    },
+    {
+      "name": "session cookie name unchanged after branding update",
+      "pass": true,
+      "detail": {
+        "cookieNames": [
+          "console_admin_session"
+        ]
+      }
+    },
+    {
+      "name": "existing session still accepted after branding update",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "name": "protocol header conflict envelope unchanged after branding update",
+      "pass": true,
+      "detail": {
+        "status": 400,
+        "code": "AMBIGUOUS_PROTOCOL_HEADER"
+      }
+    }
+  ]
+}

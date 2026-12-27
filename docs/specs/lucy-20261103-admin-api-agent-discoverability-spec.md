@@ -10,7 +10,7 @@
 | 需求来源 | 运维 Agent 反解 WebUI JS 才还原 Admin API 契约，耗时主要在不可发现而非治理内核不足 |
 | 实施主体 | WebUI Admin Fastify：OpenAPI、路由诊断序、错误信封、Agent 写响应 `after`、Token 签发入参；配套测试与索引 |
 | 落位依据 | [`docs/governance/DEVELOPMENT.md`](../governance/DEVELOPMENT.md) |
-| 与既有 Spec 的关系 | **不削弱** L25-16 D1 方案 C。**不替代** `lucy_ops_token_issue`／`lucy_ops_agent_apply`。本条**显式修订** Token 签发 REST（相对 [`lucy-20261101-new-token-expiry-preset-ux-spec.md`](lucy-20261101-new-token-expiry-preset-ux-spec.md)「不改签发 API」）：以本条为准增加 `expires_in`／可选 `clientConfigs`；**不统一修改**各写操作既有 dryRun 默认值 |
+| 与既有 Spec 的关系 | **不削弱** L25-16 D1 方案 C。**不替代** `ops_token_issue`／`lucy_ops_agent_apply`。本条**显式修订** Token 签发 REST（相对 [`lucy-20261101-new-token-expiry-preset-ux-spec.md`](lucy-20261101-new-token-expiry-preset-ux-spec.md)「不改签发 API」）：以本条为准增加 `expires_in`／可选 `clientConfigs`；**不统一修改**各写操作既有 dryRun 默认值 |
 | 实施计划 | [`docs/plans/lucy-20261103-admin-api-agent-discoverability-plan.md`](../plans/lucy-20261103-admin-api-agent-discoverability-plan.md) |
 | 审阅 | [`docs/reviews/2026-11-03-codex-review-admin-api-agent-discoverability.md`](../reviews/2026-11-03-codex-review-admin-api-agent-discoverability.md) |
 | 收口记录 | [`docs/reviews/2026-11-03-admin-api-agent-discoverability-closure.md`](../reviews/2026-11-03-admin-api-agent-discoverability-closure.md) |
@@ -216,7 +216,7 @@ on POST tokens(body):
 
 ## 5. 非目标
 
-- 不引入 Admin Bearer；不新增 `lucy_admin_*`／本条实现 `lucy_ops_token_issue`／`lucy_ops_agent_apply`。
+- 不引入 Admin Bearer；不新增 `lucy_admin_*`／本条实现 `ops_token_issue`／`lucy_ops_agent_apply`。
 - 不实现 REST batch members、分页、gate finding 扩展、health hint。
 - 不要求 Swagger UI；不要求全站 `/api/*` 进入 OpenAPI（下限＝D2 枚举）。
 - 不统一修改 Token／Agent 既有 dryRun 默认语义。
@@ -224,7 +224,7 @@ on POST tokens(body):
 
 ## 6. 后续衔接（不在本条出口）
 
-提升 L25-16 后续期 `lucy_ops_token_issue`（含 revoke）／`lucy_ops_agent_apply` 时另开或修订该 Spec：复用本条 REST 契约与错误形状，走 `allow.ops`＋委托＋confirm 门禁，**不得**借本条开管理员 Token 平面。
+提升 L25-16 后续期 `ops_token_issue`（含 revoke）／`lucy_ops_agent_apply` 时另开或修订该 Spec：复用本条 REST 契约与错误形状，走 `allow.ops`＋委托＋confirm 门禁，**不得**借本条开管理员 Token 平面。
 
 ## 7. 风险与缓解
 

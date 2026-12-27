@@ -127,3 +127,38 @@ describe("REQ-0166 table-list statement", () => {
     channel.close();
   });
 });
+
+describe("LUCY-049 REQ-0293 BASE TABLE + VIEW whitelist alignment", () => {
+  it("allows all three information_schema.tables forms with table_type IN ('BASE TABLE', 'VIEW')", async () => {
+    const root = await fixture();
+    const { conn, createConnectionImpl } = driver();
+    const channel = await openMetadataChannel(root, "db-1", { createConnectionImpl });
+    await channel.run(
+      "SELECT table_name FROM information_schema.tables WHERE table_schema = 'dm' AND table_type IN ('BASE TABLE', 'VIEW') ORDER BY table_name",
+      { maxRows: 100, timeoutMs: 1000 }
+    );
+    await channel.run(
+      "SELECT table_name FROM information_schema.tables WHERE table_schema = 'dm' AND table_type IN ('BASE TABLE', 'VIEW') AND LOWER(table_name) IN ('a','b')",
+      { maxRows: 100, timeoutMs: 1000 }
+    );
+    await channel.run(
+      "SELECT table_name, table_type, COALESCE(table_comment, '') FROM information_schema.tables WHERE table_schema = 'dm' AND table_type IN ('BASE TABLE', 'VIEW') ORDER BY table_name",
+      { maxRows: 100, timeoutMs: 1000 }
+    );
+    expect(conn.query).toHaveBeenCalledTimes(3);
+    channel.close();
+  });
+
+  it.each([
+    "SELECT table_name FROM information_schema.tables WHERE table_schema = 'dm' AND table_type IN ('BASE TABLE', 'SYSTEM VIEW') ORDER BY table_name",
+    "SELECT table_name FROM information_schema.tables WHERE table_schema = 'dm' AND table_type IN ('VIEW') ORDER BY table_name",
+    "SELECT table_name FROM information_schema.tables WHERE table_schema = 'dm' AND table_type IN ('BASE TABLE', 'VIEW'); DROP TABLE x"
+  ])("rejects unauthorized table_type predicate or trailing SQL: %s", async (sql) => {
+    const root = await fixture();
+    const { conn, createConnectionImpl } = driver();
+    const channel = await openMetadataChannel(root, "db-1", { createConnectionImpl });
+    await expect(channel.run(sql, { maxRows: 10, timeoutMs: 1000 })).rejects.toThrow("Unsupported catalog statement");
+    expect(conn.query).not.toHaveBeenCalled();
+    channel.close();
+  });
+});

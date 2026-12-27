@@ -1,7 +1,12 @@
 import { readConnections } from "../project.js";
 import { compileCheckedDorisDetail } from "./doris-detail-compile.js";
 import { readDorisDetailRows } from "./detail-fetch-doris.js";
-import { detailGrainViewIsCurrent, publishedPlainDetailCompileSource, type DetailGrainView } from "./detail-grain.js";
+import {
+  detailGrainViewIsCurrent,
+  publishedPlainDetailCompileSource,
+  type DetailGrainView
+} from "./detail-grain.js";
+import { extractPlainDetailReferencedColumns } from "./detail-query-refs.js";
 import { resolvePlainDorisDetailRoute } from "./plain-detail-source-routing.js";
 import type { HiveRequiredPredicate } from "../hive/ast-check.js";
 
@@ -32,7 +37,15 @@ export async function readPublishedPlainDorisDetail(input: {
     if (!input.leaseCurrent() || (await detailGrainViewIsCurrent(view)) !== "current") return notApplicable;
     const segments = input.query.segments;
     const allowPlan = segments == null || (Array.isArray(segments) && !segments.length);
-    const candidate = await publishedPlainDetailCompileSource(view, allowPlan ? input.upstreamPlan : undefined);
+    const referencedColumns = extractPlainDetailReferencedColumns({
+      query: input.query,
+      sqlExpressions: input.requiredPredicates.map((predicate) => predicate.expression)
+    });
+    const candidate = await publishedPlainDetailCompileSource(
+      view,
+      allowPlan ? input.upstreamPlan : undefined,
+      { referencedColumns }
+    );
     if (!candidate) return notApplicable;
     const { requiredPlan, ...source } = candidate;
     const connection = (await readConnections(view.projectRoot)).find(({ id }) => id === view.executionSource.connectionId);

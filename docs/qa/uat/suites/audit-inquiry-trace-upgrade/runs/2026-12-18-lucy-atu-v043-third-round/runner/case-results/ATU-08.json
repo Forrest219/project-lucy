@@ -1,0 +1,22 @@
+{
+  "caseId": "ATU-08",
+  "status": "BLOCKED",
+  "reason": "no_case_level_export_execution: EXP 7 turns/12 access rows seeded and frozen Base CSV hashes exist (turns sha256 5fb25361..., calls sha256 5d4ae1e9...), but export UI/browser flows (N+1 hint, N boundary, late rows, cursor, filename pattern) were not executed",
+  "browserTimingMs": null,
+  "apiTimingMs": null,
+  "evidenceRefs": [
+    "expected.json",
+    "oracle/resolved-manifest.json",
+    "preflight/preflight.json",
+    "audit/expected-resolved-audit.md",
+    "audit/expected-resolved-audit.json",
+    "fixture-output/seed-receipt.json",
+    "fixture-output/object-bindings.json",
+    "environment/identities-verification.json",
+    "environment/scale-check.txt",
+    "browser/atu-v043-browser-evidence.json",
+    "baseline/csv-base-hashes.json",
+    "baseline/csv/turns-base.csv",
+    "baseline/csv/calls-base.csv"
+  ]
+}

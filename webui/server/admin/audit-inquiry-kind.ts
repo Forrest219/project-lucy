@@ -1,4 +1,4 @@
-import { SESSION_VISIT_SUMMARY_PREFIX } from "../proxy/audit.js";
+import { SESSION_VISIT_SUMMARY_PREFIX } from "../audit-session-visit-summary.js";
 
 export type InquiryKind = "real" | "unreported_query" | "session_visit";
 

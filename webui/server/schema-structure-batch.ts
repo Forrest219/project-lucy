@@ -7,6 +7,7 @@ import {
 } from "./hive/doris-partition-profile";
 import type { SqlResult } from "./ktx";
 import type { MetadataChannel } from "./metadata-channel";
+import { objectTypeWhitelist } from "./object-types";
 import type { SchemaColumnRow } from "./schema-structure";
 import {
   allocateSourceNames,
@@ -79,7 +80,7 @@ export async function probePartitionProfiles(
   return results;
 }
 
-export type BatchRejectionReason = "missing" | "ambiguous" | "unreadable" | "permission" | "timeout" | "too_wide";
+export type BatchRejectionReason = "missing" | "ambiguous" | "unreadable" | "permission" | "timeout" | "too_wide" | "type_unsupported" | "unknown";
 export type BatchRejection = { table: string; reason: BatchRejectionReason };
 export type BatchRead = { columns: SchemaColumnRow[]; rejections: BatchRejection[]; deferred: string[] };
 
@@ -127,16 +128,18 @@ function literalList(values: string[]): string {
 }
 
 function tablesSql(schema: string, names: string[]): string {
+  const typeIn = objectTypeWhitelist("mysql").sqlTableTypeIn;
   return (
     `SELECT table_name FROM information_schema.tables WHERE table_schema = ${literal(schema)} ` +
-    `AND table_type = 'BASE TABLE' AND LOWER(table_name) IN (${literalList(names.map((name) => name.toLowerCase()))})`
+    `AND table_type IN ${typeIn} AND LOWER(table_name) IN (${literalList(names.map((name) => name.toLowerCase()))})`
   );
 }
 
 function allTablesSql(schema: string): string {
+  const typeIn = objectTypeWhitelist("mysql").sqlTableTypeIn;
   return (
     `SELECT table_name FROM information_schema.tables WHERE table_schema = ${literal(schema)} ` +
-    "AND table_type = 'BASE TABLE' ORDER BY table_name"
+    `AND table_type IN ${typeIn} ORDER BY table_name`
   );
 }
 

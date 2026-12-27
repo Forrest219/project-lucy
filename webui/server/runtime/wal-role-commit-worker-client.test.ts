@@ -10,7 +10,9 @@
  * 不覆盖：真实 UDS 数据面、生产 `prepareCommittedPolicy`、跨进程崩溃重放
  * （由 HWS-01 集成跑次与 `split-wal-write-runtime.test.ts` 覆盖）。
  */
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import Database from "better-sqlite3";
+import { acquireRecoveryFreeze, FREEZE_DATABASE, participateInFreeze } from "../recovery/write-freeze.js";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -102,6 +104,57 @@ function wideningOp(operationId: string, baselineDigest: string): WalWriteOperat
 }
 
 describe("W1 forked wal-role-commit worker RPC", () => {
+  it("drains a forked commit, rejects work during recovery and accepts the same operation after release", async () => {
+    const authority = await seedAuthority();
+    const { root, baselineDigest } = authority;
+    vi.stubEnv("LUCY_RECOVERY_ONLINE", "1");
+    const close: Array<() => void> = [];
+    let resume!: () => void;
+    const blocked = new Promise<void>(resolve => { resume = resolve; });
+    const analyzeNarrowing = vi.fn(async () => { await blocked; return null; });
+    try {
+      for (const ingress of ["control", "proxy", "ktx"] as const) {
+        const member = await participateInFreeze(root, ingress, { canAcknowledge: () => true });
+        close.push(member.close);
+      }
+      const db = new Database(join(root, FREEZE_DATABASE), { readonly: true });
+      close.push(() => db.close());
+      const client = createWalRoleCommitWorkerClient({ projectRoot: root, dataPlane: makeDataPlane(), analyzeNarrowing });
+      close.push(() => client.close());
+      const operation = wideningOp("ir01-fork", baselineDigest);
+      await expect(client.lookup(operation.operationId)).resolves.toEqual({ status: "unknown" });
+      const claim = () => acquireRecoveryFreeze(root, Date.now() + 5000, true);
+      const hold = await claim();
+      close.push(hold.release);
+      await expect(client.submit(OWNER, operation)).rejects.toThrow("recovery_write_deferred");
+      expect(analyzeNarrowing).not.toHaveBeenCalled();
+      hold.check();
+      hold.release();
+      await expect(client.lookup(operation.operationId)).resolves.toEqual({ status: "unknown" });
+      const result = client.submit(OWNER, operation);
+      void result.catch(() => {});
+      await vi.waitFor(() => expect(analyzeNarrowing).toHaveBeenCalledTimes(1));
+      const pending = claim();
+      void pending.catch(() => {});
+      await vi.waitFor(() => expect(db.prepare("SELECT 1 FROM freeze").get()).toBeDefined());
+      expect(db.prepare("SELECT role FROM recovery_writes").pluck().all()).toEqual(["wal-role-commit"]);
+      expect(db.prepare("SELECT ack FROM participants WHERE ingress='ktx'").pluck().get()).toBeNull();
+      resume();
+      await expect(result).resolves.toMatchObject({ status: "committed", receipt: { policyRev: 2, persisted: true } });
+      const drained = await pending;
+      close.push(drained.release);
+      expect(db.prepare("SELECT 1 FROM recovery_writes").get()).toBeUndefined();
+      drained.check();
+      drained.release();
+      await expect(client.submit(OWNER, operation)).resolves.toMatchObject({ status: "replayed" });
+    } finally {
+      resume();
+      for (const release of close.reverse()) release();
+      vi.unstubAllEnvs();
+      await authority.cleanup();
+    }
+  }, 20000);
+
   it("commits through the worker, replays idempotently, and reports the exact receipt", async () => {
     const authority = await seedAuthority();
     const dataPlane = makeDataPlane();
@@ -136,6 +189,14 @@ describe("W1 forked wal-role-commit worker RPC", () => {
       await expect(client.replay({
         operationId: "op-w1-worker", actor: "owner-a", requestDigest: "1".repeat(64)
       })).resolves.toMatchObject({ status: "committed" });
+
+      // REQ-0174: diagnostics land under the project root, never a hard-coded container path.
+      const logPath = join(authority.root, ".ktx-ui", "wal-worker.log");
+      await vi.waitFor(async () => {
+        const logText = await readFile(logPath, "utf8");
+        expect(logText).toContain("boot");
+        expect(logText).toContain("submit done op=op-w1-worker");
+      });
     } finally {
       client.close();
       await authority.cleanup();

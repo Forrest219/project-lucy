@@ -1,0 +1,415 @@
+{
+  "capturedAt": "2026-12-20T06:32:04.593Z",
+  "injection": {
+    "ktxDigestOriginal": "f7137b9162cbbe86b0b507719b56b12b5a1c795638ca59dbaf0a5a564805e664",
+    "ktxDigestModified": "6a5acabab9b84397950fcfc00b921eec96b5127aaf3a5c7f7d9a37ee6383bad4",
+    "extraConnection": "demo-mysql-pending",
+    "reloadState": {
+      "activation": "current",
+      "activationDigest": "f7137b9162cbbe86b0b507719b56b12b5a1c795638ca59dbaf0a5a564805e664",
+      "reload": {
+        "state": "succeeded",
+        "requestId": "uat-stale-2",
+        "digest": "f7137b9162cbbe86b0b507719b56b12b5a1c795638ca59dbaf0a5a564805e664",
+        "startedAt": "2026-12-14T08:28:00Z",
+        "finishedAt": "2026-12-14T08:28:12Z"
+      },
+      "verification": {
+        "state": "verified",
+        "digest": "f7137b9162cbbe86b0b507719b56b12b5a1c795638ca59dbaf0a5a564805e664",
+        "checkedAt": "2026-12-14T08:28:12Z",
+        "detail": "stale fixture old digest"
+      },
+      "verifiedDigest": "f7137b9162cbbe86b0b507719b56b12b5a1c795638ca59dbaf0a5a564805e664"
+    }
+  },
+  "warmQuery": {
+    "demoMysql": {
+      "isError": false,
+      "parsedText": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "sourceName": "superstore_orders",
+              "table": "dataforai.superstore_orders",
+              "display": "demo-mysql.dataforai.superstore_orders"
+            }
+          ],
+          "caliber": {
+            "measures": [
+              "superstore_orders.total_sales"
+            ],
+            "dimensions": [
+              "superstore_orders.region"
+            ],
+            "segments": [
+              "superstore_orders.active_rows"
+            ],
+            "orderBy": [],
+            "userFilters": [],
+            "systemConstraints": [],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "rowCap": {
+            "requestedLimit": 5,
+            "effectiveLimit": 5,
+            "maxLimit": 1000,
+            "workloadClass": "interactive",
+            "clamped": false,
+            "returnedRows": 4,
+            "mayHaveMore": false
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "demo-mysql",
+        "dialect": "mysql",
+        "headers": [
+          "region",
+          "total_sales"
+        ],
+        "rows": [
+          [
+            "Central South",
+            "363958.9831"
+          ],
+          [
+            "East",
+            "550670.8159"
+          ],
+          [
+            "Northeast",
+            "302200.0925"
+          ],
+          [
+            "Southwest",
+            "242646.2038"
+          ]
+        ],
+        "totalRows": 4,
+        "sql": "SELECT superstore_orders.region AS region, SUM(CASE WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.sales END) AS total_sales FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.region ORDER BY 1 LIMIT 5"
+      },
+      "structured": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "sourceName": "superstore_orders",
+              "table": "dataforai.superstore_orders",
+              "display": "demo-mysql.dataforai.superstore_orders"
+            }
+          ],
+          "caliber": {
+            "measures": [
+              "superstore_orders.total_sales"
+            ],
+            "dimensions": [
+              "superstore_orders.region"
+            ],
+            "segments": [
+              "superstore_orders.active_rows"
+            ],
+            "orderBy": [],
+            "userFilters": [],
+            "systemConstraints": [],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "rowCap": {
+            "requestedLimit": 5,
+            "effectiveLimit": 5,
+            "maxLimit": 1000,
+            "workloadClass": "interactive",
+            "clamped": false,
+            "returnedRows": 4,
+            "mayHaveMore": false
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "demo-mysql",
+        "dialect": "mysql",
+        "headers": [
+          "region",
+          "total_sales"
+        ],
+        "rows": [
+          [
+            "Central South",
+            "363958.9831"
+          ],
+          [
+            "East",
+            "550670.8159"
+          ],
+          [
+            "Northeast",
+            "302200.0925"
+          ],
+          [
+            "Southwest",
+            "242646.2038"
+          ]
+        ],
+        "totalRows": 4,
+        "sql": "SELECT superstore_orders.region AS region, SUM(CASE WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.sales END) AS total_sales FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.region ORDER BY 1 LIMIT 5"
+      },
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.total_sales\"],\"dimensions\":[\"superstore_orders.region\"],\"segments\":[\"superstore_orders.active_rows\"],\"orderBy\":[],\"userFilters\""
+    },
+    "lucyOps": {
+      "isError": true,
+      "parsedText": null,
+      "structured": {
+        "reason": "OPS_EVIDENCE_RUNTIME_NOT_READY",
+        "failureDimension": "权限拒绝",
+        "connections": [
+          "lucy-ops"
+        ],
+        "sources": [
+          "ops_access_paths",
+          "ops_agent_activity",
+          "ops_agents",
+          "ops_call_tables",
+          "ops_calls",
+          "ops_edge_signals",
+          "ops_grant_paths",
+          "ops_map_meta",
+          "ops_map_nodes",
+          "ops_question_kpi_agents",
+          "ops_table_adoption",
+          "ops_tokens"
+        ],
+        "feedback": {
+          "version": 1,
+          "category": "authorization",
+          "userMessage": "当前身份不具备完成本次问询所需的访问权限。",
+          "impact": "本次问询受影响的部分未返回数据结果。",
+          "userAction": "请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+        }
+      },
+      "text": "可用连接：lucy-ops。 可用来源：ops_access_paths、ops_agent_activity、ops_agents、ops_call_tables、ops_calls、ops_edge_signals、ops_grant_paths、ops_map_meta、ops_map_nodes、ops_question_kpi_agents、ops_table_adoption、ops_tokens。 请改用当前角色已授权的来源：ops_access_paths、ops_agent_activity、ops_agents、ops_call_tables、ops_calls、ops_edge_signals、ops_grant_paths、ops_map_meta、ops_map_nodes、ops_question_kpi_agents、ops_table_adoption、op"
+    }
+  },
+  "beforeReindex": {
+    "publishAuthority": {
+      "status": 200,
+      "data": {
+        "state": "proven",
+        "generation": 5,
+        "detailStatus": "no_pending_change",
+        "detailBlocked": false,
+        "servingPreviousRelease": false,
+        "action": "none",
+        "hint": "当前发布权威已证明，无待同步的语义变更。",
+        "globalPendingDigest": "01c215d6e4a456a5338c3befec0562257dfb9e345a741408afc50663a9cff2b8",
+        "sourcePendingDigest": "sha256:1f2d2c9cf86e85bd079dddf9f5ee5f7c738a269e905b2e0337ffbd9204e0fb17",
+        "pendingChanges": [],
+        "totalPendingCount": 0,
+        "affectedSources": [],
+        "detailReadinessReport": {
+          "selfCheckCheckedAt": "2026-12-20T06:32:03.533Z",
+          "detailReadiness": "degraded_unverified",
+          "detailImpact": {
+            "aggregateAvailable": true,
+            "detailBlockedSourcesCount": 0,
+            "blockedReasonCodes": []
+          },
+          "publishAuthoritySummary": {
+            "baselineState": "ready",
+            "baselineGeneration": 5,
+            "servingGeneration": 5,
+            "proofState": "proven",
+            "recoveryOpen": false
+          },
+          "executionReloadSummary": {
+            "status": "reload_required",
+            "configuredConnections": 3,
+            "loadedConnections": 1,
+            "unknownConnections": 2,
+            "reloadReasonCode": "unknown_connections_pending_reload",
+            "verificationCheckedAt": "2026-12-14T08:28:12Z",
+            "reloadFinishedAt": "2026-12-14T08:28:12Z",
+            "timestampStale": true,
+            "staleReason": "存在未加载/未验证连接（已加载 1 / 配置 3，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+          },
+          "recommendedAction": "trigger_execution_reload_verify"
+        }
+      }
+    },
+    "healthDetailReadiness": {
+      "selfCheckCheckedAt": "2026-12-20T06:32:03.533Z",
+      "detailReadiness": "degraded_unverified",
+      "detailImpact": {
+        "aggregateAvailable": true,
+        "detailBlockedSourcesCount": 0,
+        "blockedReasonCodes": []
+      },
+      "publishAuthoritySummary": {
+        "baselineState": "ready",
+        "baselineGeneration": 5,
+        "servingGeneration": 5,
+        "proofState": "proven",
+        "recoveryOpen": false
+      },
+      "executionReloadSummary": {
+        "status": "reload_required",
+        "configuredConnections": 3,
+        "loadedConnections": 1,
+        "unknownConnections": 2,
+        "reloadReasonCode": "unknown_connections_pending_reload",
+        "verificationCheckedAt": "2026-12-14T08:28:12Z",
+        "reloadFinishedAt": "2026-12-14T08:28:12Z",
+        "timestampStale": true,
+        "staleReason": "存在未加载/未验证连接（已加载 1 / 配置 3，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+      },
+      "recommendedAction": "trigger_execution_reload_verify"
+    }
+  },
+  "reindex": {
+    "status": 200,
+    "data": {
+      "id": "idx_20261220_063204_574_c44dc5a1",
+      "force": false,
+      "startedAt": "2026-12-20T06:32:03.555Z",
+      "finishedAt": "2026-12-20T06:32:04.573Z",
+      "reindex": {
+        "ok": true,
+        "exitCode": 0,
+        "stdout": "reindex\tscopes=3\tscanned=16\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=59\n",
+        "stderr": "Project: /data/lucy\nEmbeddings: not configured — indexing lexical only\nwiki/global\tscanned=1\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=2\nsl/demo-mysql\tscanned=3\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=19\nsl/lucy-ops\tscanned=12\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=36\n"
+      },
+      "pendingDigest": "69617e388bdcd0210e6274cd37bc5674be0c4c611a0200e133f6fd0555af42e8",
+      "baselineState": "ready",
+      "baselineGeneration": 6,
+      "reconfirmationMode": "generation_reconfirmed_no_content_change",
+      "summaryMessage": "已重新确认代次；无内容变更",
+      "updatedCount": 0,
+      "deletedCount": 0,
+      "previousGeneration": 5,
+      "newGeneration": 6,
+      "readinessReport": {
+        "selfCheckCheckedAt": "2026-12-20T06:32:04.587Z",
+        "detailReadiness": "degraded_unverified",
+        "detailImpact": {
+          "aggregateAvailable": true,
+          "detailBlockedSourcesCount": 0,
+          "blockedReasonCodes": []
+        },
+        "publishAuthoritySummary": {
+          "baselineState": "ready",
+          "baselineGeneration": 6,
+          "servingGeneration": 6,
+          "proofState": "proven",
+          "recoveryOpen": false
+        },
+        "executionReloadSummary": {
+          "status": "reload_required",
+          "configuredConnections": 3,
+          "loadedConnections": 1,
+          "unknownConnections": 2,
+          "reloadReasonCode": "unknown_connections_pending_reload",
+          "verificationCheckedAt": "2026-12-20T06:32:04.573Z",
+          "reloadFinishedAt": "2026-12-14T08:28:12Z",
+          "timestampStale": false,
+          "staleReason": "存在未加载/未验证连接（已加载 1 / 配置 3，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+        },
+        "recommendedAction": "trigger_execution_reload_verify"
+      }
+    }
+  },
+  "afterReindex": {
+    "publishAuthority": {
+      "status": 200,
+      "data": {
+        "state": "proven",
+        "generation": 6,
+        "detailStatus": "no_pending_change",
+        "detailBlocked": false,
+        "servingPreviousRelease": false,
+        "action": "none",
+        "hint": "当前发布权威已证明，无待同步的语义变更。",
+        "globalPendingDigest": "69617e388bdcd0210e6274cd37bc5674be0c4c611a0200e133f6fd0555af42e8",
+        "sourcePendingDigest": "sha256:f56186be278161c8595610d22cc01e77f4c347bda39a385049e4b78a98774632",
+        "pendingChanges": [],
+        "totalPendingCount": 0,
+        "affectedSources": [],
+        "detailReadinessReport": {
+          "selfCheckCheckedAt": "2026-12-20T06:32:04.590Z",
+          "detailReadiness": "degraded_unverified",
+          "detailImpact": {
+            "aggregateAvailable": true,
+            "detailBlockedSourcesCount": 0,
+            "blockedReasonCodes": []
+          },
+          "publishAuthoritySummary": {
+            "baselineState": "ready",
+            "baselineGeneration": 6,
+            "servingGeneration": 6,
+            "proofState": "proven",
+            "recoveryOpen": false
+          },
+          "executionReloadSummary": {
+            "status": "reload_required",
+            "configuredConnections": 3,
+            "loadedConnections": 1,
+            "unknownConnections": 2,
+            "reloadReasonCode": "unknown_connections_pending_reload",
+            "verificationCheckedAt": "2026-12-20T06:32:04.573Z",
+            "reloadFinishedAt": "2026-12-14T08:28:12Z",
+            "timestampStale": false,
+            "staleReason": "存在未加载/未验证连接（已加载 1 / 配置 3，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+          },
+          "recommendedAction": "trigger_execution_reload_verify"
+        }
+      }
+    },
+    "healthDetailReadiness": {
+      "selfCheckCheckedAt": "2026-12-20T06:32:04.590Z",
+      "detailReadiness": "degraded_unverified",
+      "detailImpact": {
+        "aggregateAvailable": true,
+        "detailBlockedSourcesCount": 0,
+        "blockedReasonCodes": []
+      },
+      "publishAuthoritySummary": {
+        "baselineState": "ready",
+        "baselineGeneration": 6,
+        "servingGeneration": 6,
+        "proofState": "proven",
+        "recoveryOpen": false
+      },
+      "executionReloadSummary": {
+        "status": "reload_required",
+        "configuredConnections": 3,
+        "loadedConnections": 1,
+        "unknownConnections": 2,
+        "reloadReasonCode": "unknown_connections_pending_reload",
+        "verificationCheckedAt": "2026-12-20T06:32:04.573Z",
+        "reloadFinishedAt": "2026-12-14T08:28:12Z",
+        "timestampStale": false,
+        "staleReason": "存在未加载/未验证连接（已加载 1 / 配置 3，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+      },
+      "recommendedAction": "trigger_execution_reload_verify"
+    }
+  }
+}

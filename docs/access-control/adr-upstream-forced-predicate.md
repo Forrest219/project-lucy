@@ -318,4 +318,10 @@ AC-P0 预留码不得在 P0 成功路径出现；P1 Spec 将其标为正式成�
 
 本附录满足 ADR §5「包装路径对齐」的 **Lucy 侧**证据门槛；**不**单独构成 Gate C 总签或 proven 置真。
 
+## 11. REQ-0137 受控分析形态载体补充（默认关闭）
+
+- 所有受限源字面量序列化统一收口至 `webui/server/proxy/scoped-sql-literal.ts`；受控过滤树与受控字符串过滤均先归一化为 `CanonicalFilterTree`，再编译为带外层括号的 SQL 字符串送入上游 `filters[]`，禁止向 KTX/Hive 直传原始字符串或对象过滤树。
+- Mode B（双受保护源语义 JOIN，受 `LUCY_RLS_CONTROLLED_MULTI_SOURCE_JOIN_ENABLED && LUCY_RLS_PHASE0_C_PROVEN` 门控）为两个受保护源各自构造带规范 `source.col` 前缀的强制谓词并同时前置到 `filters[]`。
+- 详细验证状态与 Phase 0 待实测项见 [`evidence-scoped-analytical-shapes.md`](evidence-scoped-analytical-shapes.md)。
+
 — 完

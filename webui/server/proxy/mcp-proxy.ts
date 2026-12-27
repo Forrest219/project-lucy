@@ -1,9 +1,17 @@
+import { aggregateFailureReason, aggregateHints } from "./aggregate-recovery.js";
+import { freezeDenied, permitsMcp, recoveryDenied, recoveryIngress } from "../recovery/admission.js";
 import { preserveDorisDetailRows } from "./doris-detail-compile.js";
+import { registerInFlight, unregisterInFlight } from "../runtime/in-flight-requests.js";
+import { buildAccessLogEntry, writeAccessLogEntry } from "../runtime/http-access-log.js";
 import { readPublishedPlainDorisDetail } from "./published-plain-doris-detail.js";
 import { planPublishedPlainMysqlDetail, readPublishedPlainMysqlDetail } from "./published-plain-mysql-detail.js";
 import {
+  attachDetailExecutionToArgsSummary,
   attachSuccessfulDetailExecutionToArgsSummary,
-  unknownDetailExecution
+  buildFieldExposureRejectionDetailExecution,
+  isDetailSyncMappedReason,
+  unknownDetailExecution,
+  type FieldExposureRejectionDetailExecution
 } from "./detail-execution-diagnostics.js";
 import { buildRawDetailUnavailableRpc } from "./raw-detail-unavailable-rpc.js";
 import { detailFetchAudit } from "./detail-fetch-audit.js";
@@ -11,6 +19,8 @@ import { DETAIL_FETCH_TOOL, detailFetchMcpResult, detailFetchTool, parseDetailFe
 import { detailFetchIncomplete, DetailFetchSessions } from "./detail-fetch-session.js";
 import { prepareFrozenDorisDetail } from "./detail-fetch-source.js";
 import { frozenDetailConfigured } from "./detail-fetch-source-config.js";
+import { DATA_HANDOFF_PREPARE_TOOL, isDataModelingEnabled } from "../modules/data-modeling/config.js";
+import { dataHandoffPrepareToolDescriptor, executeDataHandoffPrepare } from "../modules/data-modeling/handoff.js";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, stat } from "node:fs/promises";
 import { createServer, request as httpRequest, type ClientRequest, type IncomingMessage, type ServerResponse } from "node:http";
@@ -27,12 +37,13 @@ import {
   resolveUpstreamBodyCaps,
   UpstreamBodyLimitError
 } from "./upstream-body-limit.js";
-import { stringifyInquiryResponse, isFailurePayload, type InquiryFeedbackContext } from "./inquiry-feedback.js";
+import { stringifyInquiryResponse, isFailurePayload, classifyLocalReasonCategory, SEGMENT_REPAIR, UNQUALIFIED_SEGMENT, type InquiryFeedbackContext } from "./inquiry-feedback.js";
 import {
   integrationQuestionBudgetExemptEnabled,
   resolveWorkloadClass
 } from "../runtime/workload-class.js";
 import { probeArgsFeature } from "./usage-classification.js";
+import { noteMcpGet404 } from "./mcp-get-404-counter.js";
 import {
   numericLimitForWorkload,
   resolveQueryLimitPolicy,
@@ -91,9 +102,19 @@ import {
   upstreamSessionOwner
 } from "./upstream-session.js";
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
+import { canonicalizeToolName, formatToolNameForSession, type ToolProfile } from "../mcp/tool-registry.js";
+import {
+  MCP_TOOL_PROFILE_HEADER,
+  appendLegacySkillAliasBridge,
+  bindSessionToolProfile,
+  projectToolsListForProfile,
+  resolveRequestToolProfile,
+  translateIncomingToolCall,
+  type WireToolDef
+} from "../mcp/tool-profile.js";
 import { ensureAttributionJournalBaseline, ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type AuditAttemptRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
-import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
+import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, checkToolChannelOnly, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
 import {
   canonicalMetricToolName,
   executeMetricRead,
@@ -127,6 +148,20 @@ import { redactAuditText } from "../security/redaction.js";
 import { PREVIEW_VERSION_V2P5, executionEvidenceFromObservation } from "./audit-classification.js";
 import { buildAccessLogAuditMeta } from "./audit-meta.js";
 import { canAccessWikiKey, canonicalWikiKey, searchAccessibleWikiPages } from "./wiki-acl.js";
+import {
+  buildBusinessContextBlock,
+  buildDirectoryBlock,
+  CONTEXT_DELIVERY_BUDGETS,
+  contextBlocksVersionFromCapabilities,
+  getSessionContextBlocks,
+  loadTasks,
+  readSemanticMeasureDescription,
+  resolveContextTask,
+  setSessionContextBlocks,
+  type ContextTask,
+  type ContextTaskObjectBody
+} from "./context-delivery.js";
+import { parseDocument } from "yaml";
 import { CONTEXT_NOT_AVAILABLE, CONTEXT_ROLE_REQUIRED } from "./context-acl.js";
 import { loadAllSkillsFresh, getSkillByUri, getSkillByName } from "../skills/loader.js";
 import { readSkillDiscovery, skillDiscoveryMetrics, verifySkillDiscovery, type SkillDiscoveryAsset, type SkillDiscoveryMetrics, type SkillDiscoverySnapshot } from "../skills/discovery.js";
@@ -149,6 +184,7 @@ import {
   type StarterQuestionsResult
 } from "./starter-questions.js";
 import { readConnections, readPartitionGuardMode, readProject, resolveProjectRoot } from "../project.js";
+import { readSourcePendingFlagCached } from "../publish-authority-source.js";
 import {
   buildPartitionScanDisclosure,
   type PartitionScanDisclosure
@@ -171,6 +207,12 @@ import {
   captureDetailGrainView, detailGrainViewIsCurrent, resolvePublishedDetailGrain, publishedPartitionProfile, publishedPartitionKeysVisible,
   type DetailGrainView, type DetailGrainOrigin, type DetailGrainFailure
 } from "./detail-grain.js";
+import {
+  buildDetailSyncGuidanceReceipt,
+  isPublishSyncDetailReason,
+  mapDetailUnavailableToGuidance,
+  type PublishSyncDetailReason
+} from "./detail-sync-guidance.js";
 import {
   recoveryForDispatchFailure,
   recoveryForPlanningDenial,
@@ -208,6 +250,7 @@ import {
   OPS_EVIDENCE_CONNECTION_ID,
   OPS_EVIDENCE_GOVERNANCE_UNREADY
 } from "../ops-evidence/contract.js";
+import { isTelemetryConnectionId } from "../../src/lib/builtinIds.js";
 import {
   applyStrippedGovFilters,
   isGovFilterError,
@@ -221,6 +264,16 @@ import {
   rebuildGovernanceSnapshotAtomic,
   releaseGovernanceMaterializationBind
 } from "../ops-evidence/governance-snapshot.js";
+import {
+  assertTopLevelSnapshotConjunct,
+  canonicalizeAllConnectionAliases,
+  clientSuppliedSnapshotIdAnywhere,
+  makeGovernanceBindId,
+  OPS_GOVERNANCE_SNAPSHOT_FILTER_FORBIDDEN,
+  opsGovernanceRecoveryHint,
+  redactGovernanceSnapshotIdFromReadSource,
+  resolveOpsGovernanceQuery
+} from "../ops-evidence/ops-governance-query.js";
 import { readAccessYamlVersion } from "../admin/access-config.js";
 import { readKtxYamlDigest, recordExecutionRuntimeObservation } from "../mcp-runtime-state.js";
 import {
@@ -233,10 +286,19 @@ import {
 import { getAuditDb as getAdminAuditDb } from "../admin/audit.js";
 import { extractSqlFromToolResult, mergeIncludeSql, observeSqlFields } from "../audit/query-artifact-capture.js";
 import { extractOutputSummaryFields, extractOutputSummaryFromBody } from "../audit/output-summary.js";
-import { canonicalizeLucyQueryArgs } from "./lucy-query-normalization.js";
+import { canonicalizeLucyQueryArgs, normalizeWhereAliasToFilters } from "./lucy-query-normalization.js";
+import {
+  collectDeclaredOrderByAliasKeys,
+  collectOrderByDeclarations,
+  decideOrderByBindings,
+  revalidateBoundOrderBy
+} from "./order-by-alias.js";
 import { recallObservedToolNames, rememberObservedToolNames } from "./observed-tool-names.js";
 import { REPEAT_REJECTION_HINT, computeRejectionFingerprint, repeatRejections } from "./rejection-guard.js";
-import { applyLucyQueryForcedFilters, buildExplainForcedPredicateDiagnostics, compileForcedFiltersToUpstreamFilterExprs, isScopeIntersectionEmpty, type ForcedFiltersPayload } from "./row-policy.js";
+import { applyLucyQueryForcedFilters, buildExplainForcedPredicateDiagnostics, compileForcedFiltersToUpstreamFilterExprs, hasForbiddenQueryShapeKey, isScopeIntersectionEmpty, validateAndPrepareProtectedLucyQueryArgs, validateControlledMultiSourceJoin, type ForcedFiltersPayload, type RlsAnalyticalShapeMode, type RowGrant } from "./row-policy.js";
+import { lookupFinalRows } from "./agent-constraints.js";
+import { resolveRlsAnalyticalFlags } from "./scoped-sql-literal.js";
+import { buildRlsGuardContext } from "./rls-guard-context.js";
 import { TurnCorrelationRegistry } from "./turn-correlation.js";
 import { splitInquiryCaptureArgs, type InquiryCapture } from "./inquiry-capture.js";
 import { beginAuditWrite, completeAuditWrite, failAuditWrite } from "./audit-write-health.js";
@@ -294,8 +356,10 @@ import {
   type BudgetAutoEscapeRound,
 } from "./question-experience.js";
 import { bindQuestionBudgetSettlement } from "./question-budget-lifecycle.js";
-import { applyLucyCallGuard, buildVisibleSourceGrant, countWithoutSourceBeforeAcl, loadAmbiguityCatalogFromDir, queryGuardrailsEnabled, type LucyCallFailureDimension, type LucyCallGuard } from "./query-guardrails.js";
-import { resolveAmbiguityCatalogForGuard, type GuardCatalogOutcome } from "./ambiguity-catalog-share.js";
+import { applyLucyCallGuard, buildVisibleSourceGrant, countWithoutSourceBeforeAcl, QUERY_GUARD_INPUT_REASONS, loadAmbiguityCatalogFromDir, queryGuardrailsEnabled, type LucyCallFailureDimension, type LucyCallGuard } from "./query-guardrails.js";
+import { applySegmentNullMeasureRowFilter } from "./segment-null-row-guard.js";
+import { getCachedManagedContentFenceVerifier, resolveAmbiguityCatalogForGuard, type GuardCatalogOutcome } from "./ambiguity-catalog-share.js";
+import { offResponseCleanup, onResponseCleanup } from "./response-cleanup.js";
 import {
   renderReadSourceFailure,
   resolveReadSourceRequest,
@@ -357,6 +421,7 @@ import {
   buildMatchableSourcesForGate,
   checkSourceAmbiguityGate,
   admitHostConfirmRequest,
+  GATEWAY_HOST_ATTESTATION_HEADER,
   LUCY_HOST_ATTESTATION_HEADER,
   repairEvidenceIdentityKey,
   sourceAmbiguityGateAppliesToTool,
@@ -367,12 +432,20 @@ import {
 } from "./source-ambiguity-gate.js";
 import { SOURCE_COUNT_CAP, toSelectionDisclosure, type SourceSelectionDisclosure } from "./source-selection-tolerance.js";
 import { notePublicEntryHeavyWork } from "../public-entry-surface.js";
+import {
+  AMBIGUOUS_PROTOCOL_HEADER,
+  AmbiguousProtocolHeaderError,
+  ambiguousHeaderLogFields,
+  assertNoAmbiguousInboundGatewayHeaders,
+  resolveHeaderPairOrReject400
+} from "../http-protocol-headers.js";
 
 export { registerPublishedVersion };
 export {
   admitHostConfirmRequest,
   attestSourceConfirmation,
   hostConfirmCallerAllowed,
+  GATEWAY_HOST_ATTESTATION_HEADER,
   LUCY_HOST_ATTESTATION_HEADER
 } from "./source-ambiguity-gate.js";
 
@@ -434,8 +507,7 @@ function releaseOnResponseEnd(res: ServerResponse, release: () => void): void {
     released = true;
     release();
   };
-  res.once("finish", once);
-  res.once("close", once);
+  onResponseCleanup(res, once);
 }
 
 class BodyTooLargeError extends Error {
@@ -696,15 +768,15 @@ function forwardToUpstream(
         if (diag) {
           diag.markDeadlineFired("upstream_inactivity_timeout");
           diag.recordTrigger({
-            kind: "lucy_inactivity_timeout",
-            originLayer: "lucy_proxy",
+            kind: "gateway_inactivity_timeout",
+            originLayer: "mcp_gateway",
             detail: `${label} upstream inactivity timeout after ${UPSTREAM_TIMEOUT_MS}ms`,
             trustedDetail: true,
             proven: true
           });
           diag.recordObservedError({
             category: "timeout",
-            originLayer: "lucy_proxy",
+            originLayer: "mcp_gateway",
             code: "upstream_inactivity_timeout",
             rawSource: "local_timer",
             trustedMessage: `${label} upstream timeout after ${UPSTREAM_TIMEOUT_MS}ms`
@@ -723,15 +795,15 @@ function forwardToUpstream(
           if (diag) {
             diag.markDeadlineFired("upstream_hard_deadline");
             diag.recordTrigger({
-              kind: "lucy_hard_deadline",
-              originLayer: "lucy_proxy",
+              kind: "gateway_hard_deadline",
+              originLayer: "mcp_gateway",
               detail: `${label} upstream hard deadline after ${UPSTREAM_HARD_DEADLINE_MS}ms`,
               trustedDetail: true,
               proven: true
             });
             diag.recordObservedError({
               category: "timeout",
-              originLayer: "lucy_proxy",
+              originLayer: "mcp_gateway",
               code: "upstream_hard_deadline",
               rawSource: "local_timer",
               trustedMessage: `${label} upstream hard deadline after ${UPSTREAM_HARD_DEADLINE_MS}ms`
@@ -863,7 +935,7 @@ async function handshakeUpstreamSessionUnsafe(identity: Identity, parent?: SpanH
     params: {
       protocolVersion: UPSTREAM_PROTOCOL_VERSION,
       capabilities: {},
-      clientInfo: { name: "lucy-mcp-proxy", version: UPSTREAM_HANDSHAKE_CLIENT_VERSION }
+      clientInfo: { name: "semantic-mcp-gateway", version: UPSTREAM_HANDSHAKE_CLIENT_VERSION }
     }
   }));
 
@@ -1621,8 +1693,10 @@ async function auditMeta(
 
 function correlationMeta(headers: IncomingMessage["headers"]): Partial<Parameters<typeof writeLog>[0]> {
   return {
-    lucySessionId: normalizeHeader(headers["x-lucy-session-id"]) || normalizeHeader(headers["mcp-session-id"]),
-    lucyPlatform: normalizeHeader(headers["x-lucy-platform"])
+    lucySessionId:
+      resolveHeaderPairOrReject400(headers, "X-Gateway-Session-Id", "x-lucy-session-id")
+      || normalizeHeader(headers["mcp-session-id"]),
+    lucyPlatform: resolveHeaderPairOrReject400(headers, "X-Gateway-Platform", "x-lucy-platform") ?? undefined
   };
 }
 
@@ -1953,12 +2027,28 @@ function semanticQueryInputProperties(maxLimit: number) {
 
   return {
     connectionId: { type: "string" },
-    measures: { type: "array", items: measureRef },
-    dimensions: { type: "array", items: semanticFieldRef },
+    measures: {
+      type: "array",
+      description: 'Use "source.measure" from the visible schema. For an ad hoc aggregate use {"expr":"sum(source.amount)","name":"amount_sum"}. Substitute exact source and column identifiers, never display labels. Use a distinct output name. Each expression must reference its source even if source is set above. For row counts use a declared row-count measure or count(source.non_null_key).',
+      items: measureRef
+    },
+    dimensions: {
+      type: "array",
+      description: 'Group by exact schema identifiers, e.g. [{"field":"source.event_date","granularity":"month"}]. Do not sort by a time-grain alias.',
+      items: semanticFieldRef
+    },
     filters: { anyOf: [filterRef, { type: "array", items: filterRef }] },
     segments: { type: "array", items: { type: "string", minLength: 1 } },
-    order_by: { type: "array", items: orderByRef },
-    orderBy: { type: "array", items: orderByRef },
+    order_by: {
+      type: "array",
+      description: "Sort items ({field, direction?: 'asc'|'desc'}). field accepts source.column, measures[].name, or non-granularity dimensions[].name (trimmed, case-sensitive exact match). Synonyms order_by/orderBy must match if both provided.",
+      items: orderByRef
+    },
+    orderBy: {
+      type: "array",
+      description: "Alias of order_by. Accepts source.column, measures[].name, or non-granularity dimensions[].name (trimmed, case-sensitive exact match). Must match order_by if both provided.",
+      items: orderByRef
+    },
     limit: { type: "number", minimum: 1, maximum: maxLimit }
   };
 }
@@ -1966,7 +2056,7 @@ function semanticQueryInputProperties(maxLimit: number) {
 function lucyQueryTool(maxLimit: number) {
   return {
     name: "lucy_query",
-    description: "Run an authorized semantic query through MCP gateway guardrails. This is the primary tool for factual data retrieval. Use source-qualified measures, dimensions, filters, segments, and order fields. dimensions/order_by must be arrays of objects, never strings.",
+    description: "Run an authorized semantic query through MCP gateway guardrails. This is the primary tool for factual data retrieval. Use source-qualified measures, dimensions, filters, segments, and order fields; order_by/orderBy also supports current-query measures[].name and non-granularity dimensions[].name aliases (case-sensitive exact match; conflicting or dotted aliases are rejected locally). dimensions/order_by must be arrays of objects, never strings.",
     inputSchema: {
       type: "object",
       properties: semanticQueryInputProperties(maxLimit),
@@ -1979,7 +2069,7 @@ function lucyQueryTool(maxLimit: number) {
 function lucyExplainQueryTool(maxLimit: number) {
   return {
     name: "lucy_explain_query",
-    description: "Diagnostic tool: explain how the MCP gateway would authorize and guardrail a semantic query without executing it. Use after a query is denied or when debugging permissions/guardrails; do not use as a routine dry-run before simple factual queries. dimensions/order_by must be arrays of objects, never strings.",
+    description: "Diagnostic tool: explain how the MCP gateway would authorize and guardrail a semantic query without executing it. Shares the same order_by/orderBy alias rules (source.column, measures[].name, non-granularity dimensions[].name) as lucy_query. Use after a query is denied or when debugging permissions/guardrails; do not use as a routine dry-run before simple factual queries. dimensions/order_by must be arrays of objects, never strings.",
     inputSchema: {
       type: "object",
       properties: semanticQueryInputProperties(maxLimit),
@@ -2198,6 +2288,9 @@ function localToolBuilders(
     { name: "lucy_report_template", build: lucyReportTemplateTool }
   ];
   if (frozenDetailConfigured()) builders.push({ name: DETAIL_FETCH_TOOL, build: detailFetchTool });
+  if (isDataModelingEnabled()) {
+    builders.push({ name: DATA_HANDOFF_PREPARE_TOOL, build: dataHandoffPrepareToolDescriptor });
+  }
   if (process.env.LUCY_ENABLE_QUESTION_TOOL !== "false") {
     builders.push({ name: "lucy_begin_question", build: lucyBeginQuestionTool });
     builders.push({ name: "lucy_continue_question", build: lucyContinueQuestionTool });
@@ -2370,10 +2463,12 @@ function pinnedReadSourceAuthority(
 }
 
 /**
- * REQ-030-113 (v1.5) — when exactly one source is visible for the connection,
- * infer `sourceName` and qualify bare field/measure refs. Ambiguous requests are
- * left untouched so the existing `explicit_table_required` / `ambiguous_field`
- * repair path still applies (no ACL widening, no silent source choice).
+ * REQ-030-113 — a single canonical candidate injects `sourceName` (even when no
+ * field changes) and qualifies bare field/measure refs. Candidates key on
+ * connection+schema+canonical name so same-named sources across connections or
+ * schemas never merge. Output aliases and explicit targets stay untouched, and
+ * ambiguous requests keep the existing `explicit_table_required` /
+ * `ambiguous_field` repair path (no ACL widening, no silent source choice).
  */
 export function inferSingleSourceQueryArgs(
   permissions: EffectivePermissions,
@@ -2382,22 +2477,63 @@ export function inferSingleSourceQueryArgs(
   const existingSourceName = firstStringValue(args, ["sourceName", "source_name", "source", "table"]);
   const connectionId = firstStringValue(args, ["connectionId", "connection_id", "connection"]);
   const sources = (permissions.sources ?? []).filter((source) => !connectionId || source.connectionId === connectionId);
-  const unique = new Map(sources.map((source) => [source.sourceName, source]));
-  const sourceName = existingSourceName ?? (unique.size === 1 ? [...unique.keys()][0] : undefined);
+  const unique = new Map(
+    sources.map((source) => [`${source.connectionId}::${source.schema}::${source.sourceName}`, source])
+  );
+  const sourceName = existingSourceName ?? (unique.size === 1 ? [...unique.values()][0].sourceName : undefined);
   if (!sourceName) return { args, normalizedCount: 0 };
   const qualify = (value: string) => (value.includes(".") ? value : `${sourceName}.${value}`);
   let normalizedCount = 0;
   const next: Record<string, unknown> = existingSourceName ? { ...args } : { ...args, sourceName };
-  const qualifyFields = (list: unknown) => {
+  const SEMANTIC_KEY = /^[A-Za-z_]\w*\.[A-Za-z_]\w*$/;
+  const QUALIFIED_DOTTED_KEY = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+$/;
+  const knownConnectionIds = new Set<string>(
+    [connectionId, ...sources.map((source) => source.connectionId)].filter(
+      (id): id is string => typeof id === "string" && id.trim().length > 0
+    )
+  );
+  const isAlreadyQualifiedMeasureKey = (value: string): boolean => {
+    const trimmed = value.trim();
+    if (QUALIFIED_DOTTED_KEY.test(trimmed)) return true;
+    for (const connId of knownConnectionIds) {
+      if (trimmed.startsWith(`${connId}.`)) {
+        const rest = trimmed.slice(connId.length + 1);
+        if (/^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*$/.test(rest)) return true;
+      }
+    }
+    return false;
+  };
+  const outputAliases = collectDeclaredOrderByAliasKeys(args);
+  if (Array.isArray(args.measures)) {
+    for (const measure of args.measures) {
+      if (typeof measure === "string") {
+        const inlineAlias = /(?:^|[\s)])as\s+([A-Za-z_][A-Za-z0-9_]*)\s*$/i.exec(measure.trim());
+        if (inlineAlias) outputAliases.add(inlineAlias[1]);
+        continue;
+      }
+      if (measure && typeof measure === "object" && !Array.isArray(measure)) {
+        const record = measure as Record<string, unknown>;
+        const name = typeof record.name === "string" ? record.name.trim() : "";
+        if (name && !SEMANTIC_KEY.test(name)) outputAliases.add(name);
+        const expr = typeof record.expr === "string" ? record.expr.trim() : "";
+        const inlineAlias = expr ? /(?:^|[\s)])as\s+([A-Za-z_][A-Za-z0-9_]*)\s*$/i.exec(expr) : null;
+        if (inlineAlias) outputAliases.add(inlineAlias[1]);
+      }
+    }
+  }
+  const qualifyFieldList = (list: unknown, allowAliases: boolean) => {
     if (!Array.isArray(list)) return list;
     return list.map((item) => {
       if (typeof item === "string") {
-        normalizedCount += 1;
-        return qualify(item);
+        if (allowAliases && outputAliases.has(item)) return item;
+        const value = qualify(item);
+        if (value !== item) normalizedCount += 1;
+        return value;
       }
       if (item && typeof item === "object" && typeof (item as { field?: unknown }).field === "string") {
         const field = (item as { field: string }).field;
         if (!field.includes(".")) {
+          if (allowAliases && outputAliases.has(field)) return item;
           normalizedCount += 1;
           return { ...(item as Record<string, unknown>), field: qualify(field) };
         }
@@ -2409,18 +2545,79 @@ export function inferSingleSourceQueryArgs(
     "count", "sum", "avg", "min", "max", "distinct", "case", "when", "then", "else", "end",
     "and", "or", "not", "null", "is", "in", "like", "between", "cast", "as", "date", "format",
     "coalesce", "ifnull", "round", "floor", "ceil", "abs", "lower", "upper", "trim", "substring",
-    "concat", "interval", "day", "month", "year"
+    "concat", "interval", "day", "month", "year",
+    "true", "false", "now", "current_date", "current_timestamp", "date_format", "str_to_date",
+    "unix_timestamp", "datediff", "timestampdiff", "extract", "substring_index", "instr",
+    "replace", "mod", "div", "xor", "regexp", "rlike", "asc", "desc", "limit", "offset",
+    "group", "by", "order", "having", "select", "from", "where", "union", "exists", "any",
+    "some", "all"
   ]);
-  const SEMANTIC_KEY = /^[A-Za-z_]\w*\.[A-Za-z_]\w*$/;
-  const qualifySqlExpr = (expr: string) => String(expr)
-    .split(/(\s*'(?:[^']|'')*'\s*)/)
-    .map((part, index) => (index % 2 === 1 ? part : part.replace(
-      /(?<![\w.])([A-Za-z_][A-Za-z0-9_]*)(?![\w.])/g,
-      (match) => (SQL_WORDS.has(match.toLowerCase()) ? match : `${sourceName}.${match}`)
-    )))
-    .join("");
+  // REQ-030-113 §合同2 — qualify only bindable column nodes; quoted literals,
+  // function calls, `as` aliases, qualifier-adjacent identifiers and SQL
+  // keywords are preserved so unknown expressions reach the original validation
+  // path unchanged.
+  const qualifySqlExpr = (expr: string): string => {
+    const tokens = String(expr).match(/'(?:[^']|'')*'|[A-Za-z_][A-Za-z0-9_]*|\s+|[^\s]/g) ?? [];
+    for (let index = 0; index < tokens.length; index += 1) {
+      const token = tokens[index];
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(token) || SQL_WORDS.has(token.toLowerCase())) continue;
+      let nextSignificant = "";
+      for (let ahead = index + 1; ahead < tokens.length; ahead += 1) {
+        if (!/^\s+$/.test(tokens[ahead])) {
+          nextSignificant = tokens[ahead];
+          break;
+        }
+      }
+      if (nextSignificant === "(") return String(expr);
+    }
+    let changed = false;
+    let previousSignificant = "";
+    const out: string[] = [];
+    for (let index = 0; index < tokens.length; index += 1) {
+      const token = tokens[index];
+      if (/^\s+$/.test(token)) {
+        out.push(token);
+        continue;
+      }
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(token)) {
+        previousSignificant = token;
+        out.push(token);
+        continue;
+      }
+      let nextSignificant = "";
+      for (let ahead = index + 1; ahead < tokens.length; ahead += 1) {
+        if (!/^\s+$/.test(tokens[ahead])) {
+          nextSignificant = tokens[ahead];
+          break;
+        }
+      }
+      const shouldQualify = !SQL_WORDS.has(token.toLowerCase())
+        && previousSignificant.toLowerCase() !== "as"
+        && previousSignificant !== "."
+        && nextSignificant !== "."
+        && nextSignificant !== "(";
+      if (shouldQualify) {
+        out.push(`${sourceName}.${token}`);
+        changed = true;
+      } else {
+        out.push(token);
+      }
+      previousSignificant = token;
+    }
+    return changed ? out.join("") : String(expr);
+  };
   const normalizeMeasure = (measure: unknown): unknown => {
     if (typeof measure === "string") {
+      // REQ-030-113 §合同2 — string measures are semantic keys OR ad-hoc SQL
+      // expressions; already-qualified keys (including connectionId.source.measure
+      // with hyphenated connection IDs) stay untouched instead of entering the
+      // SQL tokenizer.
+      if (isAlreadyQualifiedMeasureKey(measure)) return measure;
+      if (!SEMANTIC_KEY.test(measure.trim()) && /[A-Za-z_]/.test(measure)) {
+        const tokenized = qualifySqlExpr(measure);
+        if (tokenized !== measure) normalizedCount += 1;
+        return tokenized;
+      }
       const value = qualify(measure);
       if (value !== measure) normalizedCount += 1;
       return value;
@@ -2451,14 +2648,15 @@ export function inferSingleSourceQueryArgs(
     return measure;
   };
   next.measures = Array.isArray(args.measures) ? args.measures.map(normalizeMeasure) : args.measures;
-  next.dimensions = qualifyFields(args.dimensions);
-  next.order_by = qualifyFields(args.order_by);
-  next.orderBy = qualifyFields(args.orderBy);
+  next.dimensions = qualifyFieldList(args.dimensions, false);
+  next.order_by = qualifyFieldList(args.order_by, true);
+  next.orderBy = qualifyFieldList(args.orderBy, true);
   next.segments = Array.isArray(args.segments)
     ? args.segments.map((segment) => {
         if (typeof segment !== "string") return segment;
-        normalizedCount += 1;
-        return qualify(segment);
+        const value = qualify(segment);
+        if (value !== segment) normalizedCount += 1;
+        return value;
       })
     : args.segments;
   // Structured filters only; free-form strings keep the existing repair path.
@@ -2500,7 +2698,7 @@ function sqlLiteral(value: unknown): string {
   return `'${String(value).replaceAll("'", "''")}'`;
 }
 
-type LucyFilterOp = "=" | "!=" | ">" | ">=" | "<" | "<=" | "in" | "contains" | "like" | "starts_with" | "ends_with" | "is_null" | "is_not_null";
+type LucyFilterOp = "=" | "!=" | ">" | ">=" | "<" | "<=" | "in" | "not_in" | "contains" | "like" | "starts_with" | "ends_with" | "is_null" | "is_not_null";
 
 function normalizeLucyFilterOp(op: unknown): LucyFilterOp | undefined {
   const raw = op === undefined ? "=" : String(op).trim().toLowerCase().replaceAll("-", "_").replaceAll(" ", "_");
@@ -2536,6 +2734,10 @@ function normalizeLucyFilterOp(op: unknown): LucyFilterOp | undefined {
       return "<=";
     case "in":
       return "in";
+    case "not_in":
+    case "notin":
+    case "nin":
+      return "not_in";
     case "contains":
     case "include":
     case "includes":
@@ -2573,9 +2775,45 @@ function sqlLikeLiteral(value: unknown, mode: "contains" | "like" | "starts_with
   return `'${text}'`;
 }
 
+/**
+ * REQ-0137 §3.2.2 — compile a structured filter tree ({ and: [...] } / { or: [...] })
+ * into one parenthesized SQL string on the unprotected path. Returns undefined when
+ * the node is not a well-formed logical group.
+ */
+function compileUnprotectedFilterGroup(node: Record<string, unknown>): string | undefined {
+  const hasAnd = Object.prototype.hasOwnProperty.call(node, "and");
+  const hasOr = Object.prototype.hasOwnProperty.call(node, "or");
+  if (!hasAnd && !hasOr) return undefined;
+  if (hasAnd && hasOr) return undefined;
+  if (Object.keys(node).length !== 1) return undefined;
+  const key = hasOr ? "or" : "and";
+  const children = node[key];
+  if (!Array.isArray(children) || children.length === 0) return undefined;
+  const rendered: string[] = [];
+  for (const child of children) {
+    if (hasNonEmptyStringValue(child)) {
+      rendered.push(child);
+      continue;
+    }
+    if (!isPlainRecord(child)) return undefined;
+    const nested = compileUnprotectedFilterGroup(child);
+    if (nested !== undefined) {
+      rendered.push(nested);
+      continue;
+    }
+    const leaf = normalizeLucyFilterForUpstream(child);
+    if (typeof leaf !== "string" || !leaf.trim()) return undefined;
+    rendered.push(leaf);
+  }
+  return `(${rendered.join(key === "or" ? " OR " : " AND ")})`;
+}
+
 function normalizeLucyFilterForUpstream(item: unknown): unknown {
   if (hasNonEmptyStringValue(item)) return item;
-  if (!isPlainRecord(item) || !isSafeSemanticFieldRef(item.field)) return item;
+  if (!isPlainRecord(item)) return item;
+  const grouped = compileUnprotectedFilterGroup(item);
+  if (grouped !== undefined) return grouped;
+  if (!isSafeSemanticFieldRef(item.field)) return item;
 
   const field = String(item.field).trim();
   const op = normalizeLucyFilterOp(item.op);
@@ -2583,9 +2821,10 @@ function normalizeLucyFilterForUpstream(item: unknown): unknown {
   if (op === "is_null" || op === "is_not_null") {
     return `${field} ${op === "is_null" ? "IS NULL" : "IS NOT NULL"}`;
   }
-  if (op === "in") {
+  if (op === "in" || op === "not_in") {
     const rawValues = Array.isArray(item.values) ? item.values : Array.isArray(item.value) ? item.value : [];
-    return `${field} IN (${rawValues.map(sqlLiteral).join(", ")})`;
+    const rendered = `${field} IN (${rawValues.map(sqlLiteral).join(", ")})`;
+    return op === "not_in" ? `NOT (${rendered})` : rendered;
   }
   if (op === "contains" || op === "like" || op === "starts_with" || op === "ends_with") {
     const value = Object.prototype.hasOwnProperty.call(item, "value") ? item.value : Array.isArray(item.values) ? item.values[0] : "";
@@ -2790,35 +3029,130 @@ function invalidStringArrayFieldReason(toolName: string, record: Record<string, 
   return undefined;
 }
 
+/** REQ-0137 §3.5.3 Priority #2 — unconditional forbidden keys on any filter object. */
+const LUCY_FILTER_FORBIDDEN_KEYS = ["not", "expr", "sql"] as const;
+
+/**
+ * REQ-0137 §3.2.2 — validateLucyToolArgs only enforces FILTER STRUCTURE so that
+ * protected sources get the RLS guard's frozen codes (row_policy_query_shape_forbidden
+ * / filters_tree_unsafe_on_scoped) instead of generic shape errors, and
+ * unprotected sources stay on the legacy semantic codes checked after ACL.
+ *
+ * Structured `{ and: [...] }` / `{ or: [...] }` trees are accepted here (the
+ * `field` requirement applies to leaves only). Objects carrying forbidden keys
+ * are deferred to the ACL guard (protected) or to the post-ACL validator
+ * (unprotected) so they can never be forwarded as a filter object.
+ */
+function invalidFilterItemStructureReason(
+  toolName: string,
+  item: unknown,
+  depth: number
+): string | undefined {
+  if (hasNonEmptyStringValue(item)) return undefined;
+  if (!isPlainRecord(item)) {
+    return `invalid_arguments:${toolName}:filters_items_must_be_strings_or_objects`;
+  }
+  const hasAnd = Object.prototype.hasOwnProperty.call(item, "and");
+  const hasOr = Object.prototype.hasOwnProperty.call(item, "or");
+  if (hasAnd || hasOr) {
+    if (depth > 12) return `invalid_arguments:${toolName}:filters_items_must_be_strings_or_objects`;
+    for (const key of ["and", "or"] as const) {
+      if (!Object.prototype.hasOwnProperty.call(item, key)) continue;
+      const children = item[key];
+      if (!Array.isArray(children)) {
+        return `invalid_arguments:${toolName}:filters_items_must_be_strings_or_objects`;
+      }
+      for (const child of children) {
+        const nested = invalidFilterItemStructureReason(toolName, child, depth + 1);
+        if (nested) return nested;
+      }
+    }
+    return undefined;
+  }
+  if (LUCY_FILTER_FORBIDDEN_KEYS.some((key) => Object.prototype.hasOwnProperty.call(item, key))) {
+    return undefined;
+  }
+  if (!hasNonEmptyStringValue(item.field)) return `invalid_arguments:${toolName}:filters_field_required`;
+  if (!isSafeSemanticFieldRef(item.field)) return `invalid_arguments:${toolName}:filters_field_unsafe`;
+  return undefined;
+}
+
 function invalidFilterFieldReason(toolName: string, record: Record<string, unknown>): string | undefined {
   const value = record.filters;
   if (value === undefined) return undefined;
   const items = Array.isArray(value) ? value : [value];
   for (const item of items) {
-    if (hasNonEmptyStringValue(item)) continue;
-    if (isPlainRecord(item)) {
-      if (!hasNonEmptyStringValue(item.field)) return `invalid_arguments:${toolName}:filters_field_required`;
-      if (!isSafeSemanticFieldRef(item.field)) return `invalid_arguments:${toolName}:filters_field_unsafe`;
-      const op = normalizeLucyFilterOp(item.op);
-      if (!op) {
-        return `invalid_arguments:${toolName}:filters_op_unsupported`;
-      }
-      if (op === "is_null" || op === "is_not_null") {
-        if (item.value != null || item.values != null) {
-          return `invalid_arguments:${toolName}:filters_value_not_allowed`;
-        }
-        continue;
-      }
-      if (op === "in") {
-        const inValues = Array.isArray(item.values) ? item.values : Array.isArray(item.value) ? item.value : [];
-        if (inValues.length === 0) return `invalid_arguments:${toolName}:filters_values_required`;
-      }
-      if (op !== "in" && !Object.prototype.hasOwnProperty.call(item, "value") && !Object.prototype.hasOwnProperty.call(item, "values")) {
-        return `invalid_arguments:${toolName}:filters_value_required`;
-      }
-      continue;
+    const reason = invalidFilterItemStructureReason(toolName, item, 1);
+    if (reason) return reason;
+  }
+  return undefined;
+}
+
+/**
+ * REQ-0137 §3.2.2 — legacy filter semantics (op / value / group shape) for the
+ * unprotected path (FinalRows = TRUE). Runs AFTER the ACL decision so protected
+ * queries have already been judged by the RLS guard.
+ */
+function unprotectedFilterSemanticsReason(
+  toolName: string,
+  item: Record<string, unknown>,
+  depth: number
+): string | undefined {
+  if (LUCY_FILTER_FORBIDDEN_KEYS.some((key) => Object.prototype.hasOwnProperty.call(item, key))) {
+    return `invalid_arguments:${toolName}:filters_field_required`;
+  }
+  const hasAnd = Object.prototype.hasOwnProperty.call(item, "and");
+  const hasOr = Object.prototype.hasOwnProperty.call(item, "or");
+  if (hasAnd || hasOr) {
+    if (hasAnd && hasOr) return `invalid_arguments:${toolName}:filters_field_required`;
+    if (Object.keys(item).length !== 1) return `invalid_arguments:${toolName}:filters_field_required`;
+    if (depth > 3) return `invalid_arguments:${toolName}:filters_field_required`;
+    const children = item[hasOr ? "or" : "and"];
+    if (!Array.isArray(children) || children.length === 0) {
+      return `invalid_arguments:${toolName}:filters_field_required`;
     }
-    return `invalid_arguments:${toolName}:filters_items_must_be_strings_or_objects`;
+    for (const child of children) {
+      if (hasNonEmptyStringValue(child)) continue;
+      if (!isPlainRecord(child)) return `invalid_arguments:${toolName}:filters_items_must_be_strings_or_objects`;
+      const nested = unprotectedFilterSemanticsReason(toolName, child, depth + 1);
+      if (nested) return nested;
+    }
+    return undefined;
+  }
+  if (!hasNonEmptyStringValue(item.field)) return `invalid_arguments:${toolName}:filters_field_required`;
+  if (!isSafeSemanticFieldRef(item.field)) return `invalid_arguments:${toolName}:filters_field_unsafe`;
+  const op = normalizeLucyFilterOp(item.op);
+  if (!op) return `invalid_arguments:${toolName}:filters_op_unsupported`;
+  if (op === "is_null" || op === "is_not_null") {
+    if (item.value != null || item.values != null) {
+      return `invalid_arguments:${toolName}:filters_value_not_allowed`;
+    }
+    return undefined;
+  }
+  if (op === "in" || op === "not_in") {
+    const inValues = Array.isArray(item.values) ? item.values : Array.isArray(item.value) ? item.value : [];
+    if (inValues.length === 0 || inValues.length > 32) {
+      return `invalid_arguments:${toolName}:filters_values_required`;
+    }
+    return undefined;
+  }
+  if (!Object.prototype.hasOwnProperty.call(item, "value") && !Object.prototype.hasOwnProperty.call(item, "values")) {
+    return `invalid_arguments:${toolName}:filters_value_required`;
+  }
+  return undefined;
+}
+
+function validateUnprotectedLucyFilterSemantics(toolName: string, args: unknown): string | undefined {
+  if (!args || typeof args !== "object" || Array.isArray(args)) return undefined;
+  const record = args as Record<string, unknown>;
+  const value = record.filters;
+  if (value === undefined) return undefined;
+  const items = Array.isArray(value) ? value : [value];
+  for (const item of items) {
+    if (hasNonEmptyStringValue(item)) continue;
+    if (!isPlainRecord(item)) return `invalid_arguments:${toolName}:filters_items_must_be_strings_or_objects`;
+    const reason = unprotectedFilterSemanticsReason(toolName, item, 1);
+    if (reason) return reason;
   }
   return undefined;
 }
@@ -2853,11 +3187,12 @@ const LUCY_QUERY_DETAIL_OR_MEASURES_HINT =
 const LUCY_QUERY_DETAIL_TRUE_ROWS_HINT =
   "True detail retrieval requires a governed source grain (overlay grain or manifest primary-key grain). Declare grain on the source, or pass business measures for analysis. Legacy aggregate technical projection is available only with LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1.";
 
-const LUCY_DETAIL_COUNT_MEASURE_NAME = "_lucy_detail_count";
+/** REQ-0262 SC-08 — neutral compiled technical count column (stripped before response). */
+const DETAIL_ROW_COUNT_MEASURE_NAME = "_detail_row_count";
 
 type LucyDetailGrainOrigin = DetailGrainOrigin;
 
-type LucyDetailGrainDenyReason = DetailGrainFailure | "grain_not_exposed";
+type LucyDetailGrainDenyReason = DetailGrainFailure | "grain_not_exposed" | PublishSyncDetailReason;
 
 type LucyDetailQueryAdaptation = {
   mode: "grain_row_projection" | "technical_projection";
@@ -3046,7 +3381,7 @@ function prepareLucyQueryForUpstream(
   if (lucyDetailTechnicalProjectionEnabled()) {
     const injectedMeasure = {
       expr: `count(${parts.source}.${parts.column})`,
-      name: LUCY_DETAIL_COUNT_MEASURE_NAME
+      name: DETAIL_ROW_COUNT_MEASURE_NAME
     };
     return {
       args: {
@@ -3093,7 +3428,7 @@ function prepareLucyQueryForUpstream(
   const grainAnchor = grainFields[0]!;
   const injectedMeasure = {
     expr: `count(${grainAnchor})`,
-    name: LUCY_DETAIL_COUNT_MEASURE_NAME
+    name: DETAIL_ROW_COUNT_MEASURE_NAME
   };
   return {
     args: {
@@ -3113,9 +3448,34 @@ function prepareLucyQueryForUpstream(
   };
 }
 
-function hintForDetailGrainDenial(reason: LucyDetailGrainDenyReason): string {
+async function resolveSidecarObjectTypeForArgs(args: unknown): Promise<"BASE TABLE" | "VIEW" | "MATERIALIZED VIEW" | "UNKNOWN"> {
+  if (!isPlainRecord(args) || typeof args.connectionId !== "string") return "UNKNOWN";
+  const anchor = firstDetailAnchorField(args);
+  const parts = anchor ? semanticFieldRefParts(anchor) : null;
+  if (!parts) return "UNKNOWN";
+  try {
+    const projectRoot = await resolveProjectRoot();
+    const { findObjectTypeInConnectionSidecar } = await import("../object-types-sidecar.js");
+    return await findObjectTypeInConnectionSidecar(projectRoot, args.connectionId, parts.source);
+  } catch {
+    return "UNKNOWN";
+  }
+}
+
+function hintForDetailGrainDenial(
+  reason: LucyDetailGrainDenyReason,
+  objectType?: "BASE TABLE" | "VIEW" | "MATERIALIZED VIEW" | "UNKNOWN"
+): string {
+  if (isPublishSyncDetailReason(reason)) {
+    const receipt = buildDetailSyncGuidanceReceipt(reason);
+    return `${receipt.message} ${receipt.repair}`;
+  }
+  const isViewLike = objectType === "VIEW" || objectType === "MATERIALIZED VIEW";
   switch (reason) {
     case "row_identity_unproven":
+      if (isViewLike) {
+        return "This source is a database view/materialized view without a physical primary key, so the disclosed column set does not prove a row identity. Declare a governed grain in the semantic overlay and publish before requesting detail rows. This row request has not completed.";
+      }
       return "The disclosed column set does not prove a row identity. A governed grain or primary key must be published before row retrieval is available. This row request has not completed.";
     case "definition_invalid":
       return "Source grain definition is invalid. Correct and publish the complete grain; invalid members cannot be omitted or replaced by a fallback.";
@@ -3127,6 +3487,9 @@ function hintForDetailGrainDenial(reason: LucyDetailGrainDenyReason): string {
       return "The complete row grain is not available under the current field exposure policy. A safe complete grain must be published; do not drop grain columns or enable a compatibility mode to bypass it.";
     case "no_grain":
     default:
+      if (isViewLike) {
+        return "This source is a database view/materialized view without a physical primary key. Detail row queries require declaring a governed grain in the semantic overlay and publishing before retrying.";
+      }
       return LUCY_QUERY_DETAIL_TRUE_ROWS_HINT;
   }
 }
@@ -3140,14 +3503,21 @@ function formatDetailGrainAuditDetail(stage?: string, causeSummary?: string): st
   return redacted.length > 200 ? `${redacted.slice(0, 197)}...` : redacted;
 }
 
-function detailPlanDenial(args: unknown, detailReason: LucyDetailGrainDenyReason, auditDetail?: string) {
+function detailPlanDenial(
+  args: unknown,
+  detailReason: LucyDetailGrainDenyReason,
+  auditDetail?: string,
+  objectType?: "BASE TABLE" | "VIEW" | "MATERIALIZED VIEW" | "UNKNOWN"
+) {
   return {
     args, detailReason,
     denyReason: detailReason === "grain_not_exposed" ? "field_not_exposed"
-      : (detailReason === "definition_or_generation_unavailable" || detailReason === "detail_grain_internal_error")
+      : (detailReason === "definition_or_generation_unavailable"
+          || detailReason === "detail_grain_internal_error"
+          || isPublishSyncDetailReason(detailReason))
         ? "field_exposure_unavailable"
         : "invalid_arguments:lucy_query:detail_true_rows_unavailable",
-    hint: hintForDetailGrainDenial(detailReason),
+    hint: hintForDetailGrainDenial(detailReason, objectType),
     ...(auditDetail ? { auditDetail } : {})
   };
 }
@@ -3173,10 +3543,28 @@ async function planLucyDetailQuery(
   try {
     const captured = await captureDetailGrainView(args.connectionId, parts.source);
     if (!captured.ok) {
+      // REQ-0212 §2.1: consult generation-bound in-memory source pending cache (never full-scan per request; fail-closed on error).
+      let hasPendingChanges: boolean | undefined;
+      if (captured.reason !== "internal_error") {
+        try {
+          const projectRoot = await resolveProjectRoot();
+          const genKey = `${captured.stage}:${captured.proofReason ?? ""}`;
+          const cachedFlag = await readSourcePendingFlagCached(projectRoot, genKey, args.connectionId, parts.source);
+          if (cachedFlag !== null) hasPendingChanges = cachedFlag;
+        } catch {
+          hasPendingChanges = undefined;
+        }
+      }
+      const mapped = mapDetailUnavailableToGuidance({
+        stage: captured.stage,
+        proofReason: captured.proofReason,
+        hasPendingChanges,
+        isInternalError: captured.reason === "internal_error"
+      });
       return detailPlanDenial(
         args,
-        captured.reason === "internal_error" ? "detail_grain_internal_error" : "definition_or_generation_unavailable",
-        formatDetailGrainAuditDetail(captured.stage, captured.causeSummary)
+        mapped.detailReason,
+        formatDetailGrainAuditDetail(captured.stage, captured.proofReason ?? captured.causeSummary)
       );
     }
     const view = captured.view;
@@ -3184,7 +3572,11 @@ async function planLucyDetailQuery(
     if (!lucyDetailTechnicalProjectionEnabled()) {
       const grain = await resolvePublishedDetailGrain(view, args.connectionId, parts.source);
       if (grain.status === "deny") {
-        return detailPlanDenial(args, grain.detailReason, formatDetailGrainAuditDetail(grain.stage, grain.causeSummary));
+        const objectType =
+          grain.detailReason === "no_grain" || grain.detailReason === "row_identity_unproven"
+            ? await resolveSidecarObjectTypeForArgs(args)
+            : undefined;
+        return detailPlanDenial(args, grain.detailReason, formatDetailGrainAuditDetail(grain.stage, grain.causeSummary), objectType);
       }
       grainOptions = { grainColumnNames: grain.columns, grainOrigin: grain.grainOrigin };
     }
@@ -3209,10 +3601,27 @@ async function planLucyDetailQuery(
   }
 }
 
-async function detailFailureData(identity: Identity, args: unknown, reason: LucyDetailGrainDenyReason) {
+async function detailFailureData(identity: Identity, args: unknown, reason: LucyDetailGrainDenyReason, traceId?: string) {
   const record = isPlainRecord(args) ? args : {};
   const anchor = firstDetailAnchorField(record);
   const parts = anchor ? semanticFieldRefParts(anchor) : null;
+  if (isPublishSyncDetailReason(reason)) {
+    const receipt = buildDetailSyncGuidanceReceipt(reason, traceId);
+    return {
+      detail_reason: receipt.detail_reason,
+      message: receipt.message,
+      repair: receipt.repair,
+      retryable: receipt.retryable,
+      ...(traceId ? { trace_id: traceId } : {}),
+      recovery: receipt.recovery,
+      next_step: {
+        action: "contact_governance",
+        calls: [],
+        message: receipt.repair,
+        retryable: true
+      }
+    };
+  }
   const calls: Array<{ tool: string; arguments: Record<string, unknown> }> = [];
   const listed = new Set(await allowedToolNames(identity).catch(() => []));
   if (typeof record.connectionId === "string" && parts) {
@@ -3226,11 +3635,15 @@ async function detailFailureData(identity: Identity, args: unknown, reason: Lucy
       if (decision?.allowed) calls.push(candidate);
     }
   }
+  const objectType =
+    reason === "no_grain" || reason === "row_identity_unproven"
+      ? await resolveSidecarObjectTypeForArgs(args)
+      : undefined;
   return {
     detail_reason: reason,
     next_step: {
       action: calls.length ? "diagnose_source" : "contact_governance", calls,
-      message: hintForDetailGrainDenial(reason),
+      message: hintForDetailGrainDenial(reason, objectType),
       retryable: reason === "definition_or_generation_unavailable" || reason === "detail_grain_internal_error"
     }
   };
@@ -3268,13 +3681,21 @@ function validateLucyToolArgs(toolName: string, args: unknown): string | undefin
   if (!args || typeof args !== "object" || Array.isArray(args)) {
     return `invalid_arguments:${toolName}:arguments_object_required`;
   }
+  const record = args as Record<string, unknown>;
+  // REQ-030-114 — contextTask：可选非空字符串；格式错误沿原参数校验路径拒绝。
+  // 必须在 lucy_read_source 的严格校验早返回之前执行，否则该工具会绕过校验。
+  if ((toolName === "lucy_read_source" || toolName === "lucy_query") && "contextTask" in record) {
+    const value = record.contextTask;
+    if (typeof value !== "string" || value.trim().length === 0) {
+      return `invalid_arguments:${toolName}:context_task_invalid`;
+    }
+  }
   // REQ-0282 §3.4.1 — `lucy_read_source` runs the full strict validator
   // (required aliases, blank/null/non-string, conflicting keys, `nameKind`).
   if (toolName === "lucy_read_source") {
     const validation = validateAndNormalizeReadSourceInput(args);
     return validation.ok ? undefined : validation.reason;
   }
-  const record = args as Record<string, unknown>;
   if (!hasNonEmptyStringField(record, ["connectionId", "connection_id", "connection"])) {
     return `invalid_arguments:${toolName}:connection_required`;
   }
@@ -3286,6 +3707,14 @@ function validateLucyToolArgs(toolName: string, args: unknown): string | undefin
   }
 
   if (toolName === "lucy_query" || toolName === "lucy_explain_query") {
+    // REQ-0137 §3.3.4 / §3.5.3 table note ② — `groupBy`/`group_by` are not part of
+    // the governed query surface and must be rejected at the argument schema
+    // (never silently forwarded and ignored downstream).
+    for (const key of ["groupBy", "group_by"] as const) {
+      if (record[key] !== undefined && record[key] !== null) {
+        return `invalid_arguments:${toolName}:argument_not_supported`;
+      }
+    }
     const hasQueryShape = hasNonEmptyArrayField(record, [
       "measures",
       "dimensions",
@@ -3328,7 +3757,7 @@ async function lucyExplainQuery(identity: Identity, args: unknown, forcedFilters
     for (const table of tables) {
       const cap = permissions.permissions.capabilities.find(
         (item) =>
-          (item.tool === "lucy_explain_query" || item.tool === "lucy_query") &&
+          (item.tool === "lucy_explain_query" || item.tool === "lucy_query" || item.tool === "data_query_explain" || item.tool === "data_query_run") &&
           item.physicalTable === table
       );
       if (cap) {
@@ -3346,6 +3775,101 @@ async function lucyExplainQuery(identity: Identity, args: unknown, forcedFilters
     requestedSources,
     finalRowsBySource: permissions.ok ? permissions.permissions.finalRowsBySource : undefined
   });
+
+  // REQ-0137 §3.5.1 — explain runs the exact same AST / filter-tree / multi-source
+  // / dialect / visible-column chain as lucy_query on protected sources, locally,
+  // and reports the allowed shape label or the same denial code via wouldDeny.
+  // Zero upstream forwarding; hidden and unknown columns are indistinguishable.
+  let explainShapeMode: RlsAnalyticalShapeMode | undefined;
+  let explainDenyReason: string | undefined;
+  if (rowPolicy.finalRowsNonTrue && permissions.ok) {
+    const allExplainSources: Array<{ sourceName: string; connectionId: string; isProtected: boolean }> = [];
+    const protectedExplainSources: Array<{
+      sourceName: string;
+      connectionId: string;
+      grant: Extract<RowGrant, { kind: "scoped" }>;
+    }> = [];
+    for (const src of requestedSources) {
+      if (typeof src.sourceName !== "string" || typeof src.connectionId !== "string") continue;
+      const wantedName = src.sourceName.trim().toLowerCase();
+      const wantedConn = src.connectionId.trim().toLowerCase();
+      const cap = permissions.permissions.capabilities.find(
+        (item) =>
+          (item.tool === "lucy_query" || item.tool === "lucy_explain_query") &&
+          String(item.sourceName ?? "").trim().toLowerCase() === wantedName &&
+          String(item.connectionId ?? "").trim().toLowerCase() === wantedConn
+      );
+      if (!cap) continue;
+      const finalRows = lookupFinalRows(
+        permissions.permissions.finalRowsBySource,
+        cap.connectionId,
+        cap.sourceName,
+        cap.rowGrant
+      );
+      const isProtected = finalRows.kind === "scoped";
+      allExplainSources.push({
+        sourceName: cap.sourceName,
+        connectionId: cap.connectionId,
+        isProtected
+      });
+      if (isProtected) {
+        protectedExplainSources.push({
+          sourceName: cap.sourceName,
+          connectionId: cap.connectionId,
+          grant: finalRows
+        });
+      }
+    }
+    const flags = resolveRlsAnalyticalFlags();
+    const guardCtx = await buildRlsGuardContext({
+      sources: allExplainSources.map((source) => ({
+        connectionId: source.connectionId,
+        sourceName: source.sourceName
+      }))
+    });
+    if (!guardCtx.ok) {
+      explainDenyReason = guardCtx.reason;
+      explainShapeMode = "legacy_denied";
+    } else {
+      const prepared = validateAndPrepareProtectedLucyQueryArgs(args, {
+        flags,
+        dialect: guardCtx.dialect,
+        visibleColumnsBySource: guardCtx.visibleColumnsBySource,
+        ...(allExplainSources.length === 1 ? { defaultSource: allExplainSources[0]!.sourceName } : {})
+      });
+      if (!prepared.ok) {
+        explainDenyReason = prepared.reason;
+        explainShapeMode = prepared.shapeMode;
+      } else {
+        let joinShapeMode: RlsAnalyticalShapeMode | undefined;
+        if (protectedExplainSources.length > 1 || allExplainSources.length > 1) {
+          const isLegacyBy11Pair =
+            !flags.multiSourceJoinEnabled &&
+            protectedExplainSources.length === 1 &&
+            allExplainSources.length === 2 &&
+            new Set(allExplainSources.map((s) => s.connectionId)).size === 1 &&
+            new Set(allExplainSources.map((s) => s.sourceName.trim().toLowerCase())).size === 2;
+          if (!isLegacyBy11Pair) {
+            const joinCheck = validateControlledMultiSourceJoin({
+              protectedSources: protectedExplainSources,
+              allSources: allExplainSources,
+              flags
+            });
+            if (!joinCheck.ok) {
+              explainDenyReason = joinCheck.reason;
+              explainShapeMode = joinCheck.shapeMode;
+            } else if (joinCheck.mode) {
+              joinShapeMode = joinCheck.mode;
+            }
+          }
+        }
+        if (!explainDenyReason) {
+          explainShapeMode = joinShapeMode ?? prepared.shapeMode ?? "legacy_denied";
+        }
+      }
+    }
+  }
+
   // OQ-3 — 检测同名 standalone per-table 文件遮蔽 Schema Manifest 的冲突（仅冲突时输出加法字段）
   const sourceConflicts = await detectStandaloneOverlayConflicts(requestedSources).catch(() => []);
 
@@ -3403,6 +3927,16 @@ async function lucyExplainQuery(identity: Identity, args: unknown, forcedFilters
 
   return {
     ...rowPolicy,
+    ...(explainDenyReason
+      ? {
+          executionPath: {
+            ...rowPolicy.executionPath,
+            wouldDeny: true,
+            denyReason: explainDenyReason
+          }
+        }
+      : {}),
+    ...(explainShapeMode ? { shape_mode: explainShapeMode } : {}),
     allowed: true,
     executionMode: "plan_only",
     executed: false,
@@ -3477,16 +4011,39 @@ async function lucyFreshness(identity: Identity, args: unknown): Promise<Record<
     }
   }
   const semanticLayerUpdatedAt = mtimes.sort().at(-1);
+  let sidecarObjectType: "BASE TABLE" | "VIEW" | "MATERIALIZED VIEW" | "UNKNOWN" = "UNKNOWN";
+  try {
+    const { readObjectTypeFromSidecar } = await import("../object-types-sidecar.js");
+    const bareTable = source.table.includes(".")
+      ? source.table.slice(source.table.lastIndexOf(".") + 1)
+      : source.table;
+    const lookup = await readObjectTypeFromSidecar(
+      projectRoot,
+      source.connectionId,
+      source.schema || "main",
+      bareTable
+    );
+    sidecarObjectType = lookup.objectType;
+  } catch {
+    sidecarObjectType = "UNKNOWN";
+  }
+  const isMaterializedView = sidecarObjectType === "MATERIALIZED VIEW";
   return {
     connectionId: source.connectionId,
     schema: source.schema,
     sourceName: source.sourceName,
     table: source.table,
+    ...(sidecarObjectType === "VIEW" || sidecarObjectType === "MATERIALIZED VIEW"
+      ? { objectType: sidecarObjectType }
+      : {}),
     freshness: {
       mode: "metadata_only",
+      ...(isMaterializedView ? { freshnessStatus: "unknown" as const } : {}),
       semanticLayerUpdatedAt: semanticLayerUpdatedAt ?? null,
       physicalDataUpdatedAt: null,
-      note: "Physical data freshness is not available from the current source contract; the server reports this explicitly instead of inventing a timestamp."
+      note: isMaterializedView
+        ? "This source is a materialized view. Refresh schedule and physical data freshness are unknown; the server reports this explicitly instead of inventing a refresh timestamp."
+        : "Physical data freshness is not available from the current source contract; the server reports this explicitly instead of inventing a timestamp."
     }
   };
 }
@@ -3534,7 +4091,7 @@ async function connectionList(identity: Identity): Promise<{
 // call retries (a missing or temporarily-unreadable file must not poison the
 // proxy for its lifetime). Successes can be cached and tests can call
 // `invalidateDataQaInstructionsCache()` to force a re-read.
-type DataQaInstructionsSource = "project" | "mirror" | "missing";
+type DataQaInstructionsSource = "project" | "mirror" | "missing" | "builtin_fallback";
 
 interface DataQaInstructionsStatus {
   source: DataQaInstructionsSource;
@@ -3544,12 +4101,25 @@ interface DataQaInstructionsStatus {
   lastError: string | null;
   /** When the cached value was last successfully loaded. */
   loadedAt: string | null;
+  /** Times the loader fell through to the builtin template. */
+  fallbackTotal: number;
 }
 
 let cachedDataQaInstructions: string | undefined;
 let cachedDataQaInstructionsSource: DataQaInstructionsSource = "missing";
 let cachedDataQaInstructionsError: string | null = null;
 let cachedDataQaInstructionsLoadedAt: string | null = null;
+let dataQaInstructionsFallbackTotal = 0;
+
+const BUILTIN_DATA_QA_INSTRUCTIONS = `# Builtin data QA fallback (REQ-0316)
+
+Use only tools, connections and sources visible in the current MCP session.
+Confirm visible catalog scope before querying. Do not invent values when lucy_query / lucy_read_source did not return facts.
+Authorization is always decided by the MCP gateway.`;
+
+export function getDataQaInstructionsFallbackTotal(): number {
+  return dataQaInstructionsFallbackTotal;
+}
 
 const DEFAULT_DATA_QA_INSTRUCTIONS_MIRROR = "/app/webui/config/data-qa-instructions.md";
 let dataQaInstructionsMirrorOverride: string | null = null;
@@ -3571,8 +4141,31 @@ export function getDataQaInstructionsStatus(): DataQaInstructionsStatus {
     source: cachedDataQaInstructionsSource,
     length: cachedDataQaInstructions?.length ?? 0,
     lastError: cachedDataQaInstructionsError,
-    loadedAt: cachedDataQaInstructionsLoadedAt
+    loadedAt: cachedDataQaInstructionsLoadedAt,
+    fallbackTotal: dataQaInstructionsFallbackTotal
   };
+}
+
+async function dataQaInstructionsPathExists(filePath: string): Promise<boolean> {
+  try {
+    await stat(filePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function cachedDataQaInstructionsStillCurrent(): Promise<boolean> {
+  if (!cachedDataQaInstructions || !cachedDataQaInstructionsLoadedAt) return false;
+  const projectRoot = await resolveProjectRoot();
+  const projectFilePath = path.join(projectRoot, "webui", "config", "data-qa-instructions.md");
+  const mirrorFilePath = dataQaInstructionsMirrorOverride ?? DEFAULT_DATA_QA_INSTRUCTIONS_MIRROR;
+  const projectExists = await dataQaInstructionsPathExists(projectFilePath);
+  const mirrorExists = await dataQaInstructionsPathExists(mirrorFilePath);
+  if (cachedDataQaInstructionsSource === "project") return projectExists;
+  if (cachedDataQaInstructionsSource === "mirror") return !projectExists && mirrorExists;
+  if (cachedDataQaInstructionsSource === "builtin_fallback") return !projectExists && !mirrorExists;
+  return false;
 }
 
 async function readDataQaInstructionsFile(filePath: string): Promise<string> {
@@ -3582,7 +4175,7 @@ async function readDataQaInstructionsFile(filePath: string): Promise<string> {
 }
 
 export async function loadDataQaInstructions(): Promise<string | undefined> {
-  if (cachedDataQaInstructions && cachedDataQaInstructionsLoadedAt) return cachedDataQaInstructions;
+  if (await cachedDataQaInstructionsStillCurrent()) return cachedDataQaInstructions;
   const projectRoot = await resolveProjectRoot();
   const projectFilePath = path.join(projectRoot, "webui", "config", "data-qa-instructions.md");
   const mirrorFilePath = dataQaInstructionsMirrorOverride ?? DEFAULT_DATA_QA_INSTRUCTIONS_MIRROR;
@@ -3612,12 +4205,13 @@ export async function loadDataQaInstructions(): Promise<string | undefined> {
       if (!isFileNotFound(mirrorErr)) {
         console.error("[lucy-proxy] failed to read mirror data-qa-instructions.md", mirrorErr);
       }
-      cachedDataQaInstructions = undefined;
-      cachedDataQaInstructionsSource = "missing";
+      cachedDataQaInstructions = BUILTIN_DATA_QA_INSTRUCTIONS;
+      cachedDataQaInstructionsSource = "builtin_fallback";
       cachedDataQaInstructionsError = message;
-      cachedDataQaInstructionsLoadedAt = null;
-      console.error("[lucy-proxy] data-qa-instructions unavailable; initialize will pass through", mirrorErr);
-      return undefined;
+      cachedDataQaInstructionsLoadedAt = new Date().toISOString();
+      dataQaInstructionsFallbackTotal += 1;
+      console.warn("[lucy-proxy] data-qa-instructions fallback source=builtin_fallback", mirrorErr);
+      return cachedDataQaInstructions;
     }
   }
 }
@@ -3824,6 +4418,7 @@ export function staticCoreRuleLines(options: {
     "- When a failed response carries `feedback`, it is the server's own failure explanation: `category` classifies the failure (authentication / authorization / input / governance / budget / capacity / availability / unsupported / unknown) and `userMessage` / `impact` / `userAction` state what happened, what it affects and what to do next. Read `feedback` before deciding to retry, never invent a failure cause and never rewrite `category`; when `feedback` disagrees with the existing `recovery` or a structured `next_step`, those stay authoritative. In the final answer, explain the cause, impact and next step in the user's language; do not only echo English or codes. Preserve verified authorized partial results, disclose unconfirmed execution, and add no tool, Skill or WebUI prerequisites.",
     "- `upstream_dialect_error:starrocks_*` is a usage/semantic failure: quote non-ASCII identifiers with backticks and simplify parenthesized functions. The first two hints are retryable; the third stops with a governance hint. `upstream_dialect_error:sqlserver_missing_schema` is a governance handoff, not a retry.",
     "- Fingerprint failures by tool, source, normalized reason, and relevant argument shape. Retry the same fingerprint at most once and only with an information-gaining correction; cycling among eq, =, and in is not a correction.",
+    "- On unknown fields or measures, stop guessing names. Reuse the visible source definition or read it with lucy_read_source only if listed in this session's tools/list. Retry only with returned identifiers. Otherwise report the gap.",
     // REQ-0122／原 SC-T4：数字取自代理实际执行的预算解析值，避免与 md／运行时分叉。
     `- Per question, use at most ${QUESTION_BUDGET_MAX_CALLS} query-tier tool calls (\`lucy_query\` / \`lucy_certified_route\` / \`lucy_report_template\`) or ${questionBudgetMaxBusyMs() / 1000} seconds of settled query-tier processing time (thinking time excluded), whichever comes first. Metadata/Wiki tools use a separate higher limit and do not consume the query-tier call/busy budget. Repeat the same input at most once, do not re-read a successful source, and retry only transient errors once. Protocol methods (question declaration and continuation) do not count toward this budget.`,
     budgetExhaustedLine,
@@ -3831,8 +4426,9 @@ export function staticCoreRuleLines(options: {
     "- When rows are missing, fields are NULL, a tool failed, or a value is inferred, qualify the answer with phrases such as 基于当前可查询数据 or 按累计差额推算; do not claim the data is complete or fully reconciled.",
     "- For `lucy_query`, use source-qualified semantic keys such as `source.measure`, `source.dimension`, and `source.segment`. Do not shorten them after an error; unqualified keys may be rejected by ACL before reaching the semantic layer.",
     "- To count rows, never write `count(*)` / `count(1)` without a source. Use `source.row_count` when the source declares that measure; otherwise use `count(source.column)` on a primary-key or non-null column. Measure names need the source prefix too: `source.row_count`, not `row_count`.",
-    "- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; the server expands the source grain into dimensions and injects a technical `_lucy_detail_count` so results stay at row grain (REQ-0124). `_meta.lucy.detailMode.mode=grain_row_projection` discloses the adaptation (not a business caliber). Legacy aggregate technical projection requires `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`. For metric analysis, pass real business measures.",
+    "- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; the server expands the source grain into dimensions and injects a technical `_detail_row_count` so results stay at row grain (REQ-0124). `_meta.lucy.detailMode.mode=grain_row_projection` discloses the adaptation (not a business caliber). Legacy aggregate technical projection requires `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`. For metric analysis, pass real business measures.",
     "- In `lucy_query.measures`, use string semantic measure keys when the measure exists. Use `{expr,name}` objects only for ad hoc aggregate expressions.",
+    '- Use exact field identifiers from the visible schema, not display labels. Each expression needs its own source even with a top-level source or dimensions. For example {"expr":"sum(source.amount)","name":"amount_sum"} uses a distinct output name to avoid self-reference. Never order by a time-grain alias. For a follow-up retain the verified identifiers, filters and grain unless the question changes them.',
     "- In `lucy_query.dimensions` and `lucy_query.order_by`, use object entries such as `{field:\"source.field\"}`; do not use bare string arrays.",
     "- `lucy_query.filters` supports string filters and structured filters such as `{field:\"source.field\",op:\"contains\",value:\"<entity keyword>\"}`. Prefer semantic segments such as `source.segment` for common filters when available.",
     "- Some clients may serialize the whole `filters` value as JSON text; the MCP gateway strictly restores that compatibility shape. Do not generate it deliberately. `orderBy` is accepted only as an alias for canonical `order_by`; conflicting aliases fail closed.",
@@ -4000,6 +4596,9 @@ async function decideInitializeInstructions(
   );
 
   if (ctx.clientSignal.aborted) return conclude({ kind: "disconnected" });
+  // SC-06: initialize must refresh loader status even when the role-aware
+  // path serves generated guidance and never reads the markdown body.
+  await loadDataQaInstructions();
   // 既有本地协议回退（上游握手不可用）走同一决策：不起动态工作，直接基础指引。
   if (ctx.protocolFallback) return basic("protocol_fallback");
   const remainingMs = deadlineMonoMs - questionBudget.monoNow();
@@ -4207,25 +4806,57 @@ async function buildRoleAwareInstructionsUntimed(
   }
 }
 
-const INSTRUCTION_TOOL_NAME_RE = /\b(?:lucy_[a-z0-9_]+|metric_search|metric_get|wiki_search|wiki_read|connection_list|kx_catalog|sl_read_source|sl_query)\b/g;
+const INSTRUCTION_TOOL_NAME_RE = /\b(?:lucy_[a-z0-9_]+|data_[a-z0-9_]+|gov_[a-z0-9_]+|obs_[a-z0-9_]+|skill_[a-z0-9_]+|metric_search|metric_get|wiki_search|wiki_read|wiki_get|connection_list|kx_catalog|sl_read_source|sl_query|sl_validate)\b/g;
 
-/** REQ-0260 SC-04: instructions may name only tools present in this session's tools/list. */
-export function filterInstructionToolReferences(text: string, visibleTools: ReadonlySet<string>): string {
-  return text.replace(INSTRUCTION_TOOL_NAME_RE, (name) => (visibleTools.has(name) ? name : "a tool listed in tools/list"));
+/** REQ-0260 SC-04 + REQ-0252 §5.2: instructions may name only tools present in this session's tools/list (derived per profile). */
+export function filterInstructionToolReferences(
+  text: string,
+  visibleTools: ReadonlySet<string>,
+  profile: ToolProfile = "canonical"
+): string {
+  return text.replace(INSTRUCTION_TOOL_NAME_RE, (name) => {
+    const sessionName = formatToolNameForSession(name, profile);
+    if (visibleTools.has(sessionName)) return sessionName;
+    if (visibleTools.has(name)) return formatToolNameForSession(name, profile);
+    return "a tool listed in tools/list";
+  });
 }
 
-export async function sessionListedToolNames(identity: Identity, sessionId?: string | null): Promise<Set<string>> {
-  const visibleTools = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
+export async function sessionListedToolNames(
+  identity: Identity,
+  sessionId?: string | null,
+  profile: ToolProfile = "canonical"
+): Promise<Set<string>> {
+  const rawVisible = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
   const beginVisibility = await resolveBeginListVisibility(identity, sessionId, undefined).catch(() => ({ hideBegin: true, canRegister: false }));
-  if (beginVisibility.hideBegin) visibleTools.delete(BEGIN_QUESTION_TOOL);
-  if (beginVisibility.canRegister) visibleTools.add(BEGIN_QUESTION_TOOL);
-  if (budgetEscapeToolReachable(visibleTools)) visibleTools.add("lucy_continue_question");
-  return visibleTools;
+  if (beginVisibility.hideBegin) rawVisible.delete(BEGIN_QUESTION_TOOL);
+  if (beginVisibility.canRegister) rawVisible.add(BEGIN_QUESTION_TOOL);
+  if (budgetEscapeToolReachable(rawVisible)) rawVisible.add("lucy_continue_question");
+  if (profile === "legacy") return rawVisible;
+  const projected = new Set<string>();
+  for (const name of rawVisible) {
+    projected.add(formatToolNameForSession(name, "canonical"));
+  }
+  return projected;
 }
 
-async function instructionsForSession(identity: Identity, sessionId: string | null | undefined, text: string | undefined): Promise<string | undefined> {
+export function databaseQueryGuide(visible: ReadonlySet<string>, profile: ToolProfile): string {
+  if (profile !== "canonical" || !visible.has("data_query_run")) return "";
+  // Freshness alone can expose data_schema_get, so schema visibility is
+  // insufficient to recommend a definition read.
+  return "\n数据库查询使用已授权定义中的完整名称。measures 使用 source.measure，segments 使用 source.segment。"
+    + "即使定义里只列出分段短名，也要在每个分段前加上所属来源和点号。跨表和追问时保留筛选条件及关联路径。";
+}
+
+async function instructionsForSession(
+  identity: Identity,
+  sessionId: string | null | undefined,
+  text: string | undefined,
+  profile: ToolProfile = "canonical"
+): Promise<string | undefined> {
   if (!text) return text;
-  return filterInstructionToolReferences(text, await sessionListedToolNames(identity, sessionId));
+  const visible = await sessionListedToolNames(identity, sessionId, profile);
+  return filterInstructionToolReferences(text + databaseQueryGuide(visible, profile), visible, profile);
 }
 
 function instructionsInjectionEnabled(): boolean {
@@ -4331,8 +4962,32 @@ const OPS_NO_EFFECT_DENIAL_CODES = new Set<string>([
   "ops_operation_in_flight",
   "ops_operation_scope_mismatch",
   "ops_state_corrupt",
-  "ops_claim_failed"
+  "ops_claim_failed",
+  // REQ-0264 — Schema Manifest 追加（P1-90）写前拒绝码。
+  "INVALID_SCHEMA_APPEND_BODY",
+  "SCHEMA_MANIFEST_NOT_FOUND",
+  "AMBIGUOUS_SCHEMA",
+  "TABLE_ALREADY_EXISTS",
+  "TABLE_NAME_MISMATCH",
+  "OVERLAY_ONLY_KEY",
+  "SCHEMA_APPEND_UNKNOWN_KEY",
+  "YAML_PARSE_ERROR",
+  "SOURCE_NOT_FOUND",
+  // REQ-0264 F-05 — 同连接跨 Schema 短表名冲突写前拒绝（source_ambiguous）。
+  "source_ambiguous",
+  // REQ-0264 — 控制面写前拒绝码（权威契约 / 外部修改 / 单表语义只读）。
+  "ops_external_modification_detected",
+  "ops_authority_contract_unsupported",
+  "ops_semantic_target_not_found",
+  "ops_invalid_view",
+  "ops_invalid_pagination",
+  "ops_candidate_too_large",
+  "ops_yaml_parse_error"
 ]);
+
+function isOpsNoEffectDenialCode(code: string): boolean {
+  return OPS_NO_EFFECT_DENIAL_CODES.has(code) || code.startsWith("ops_not_granted:");
+}
 
 type SemanticReadWaitContext = {
   ingressId: string;
@@ -4358,10 +5013,10 @@ function createSemanticReadWaitContext(
     waitDeadlineMonoMs: ingressMonoMs + 20_000,
     signal: controller.signal, waited: false,
     close() {
-      req.off("aborted", cancel); res.off("close", cancel); req.socket?.off("timeout", cancel);
+      req.off("aborted", cancel); offResponseCleanup(res, cancel); req.socket?.off("timeout", cancel);
     }
   };
-  req.once("aborted", cancel); res.once("close", cancel); req.socket?.on("timeout", cancel);
+  req.once("aborted", cancel); onResponseCleanup(res, cancel); req.socket?.on("timeout", cancel);
   // req.close/destroyed also describe a normally consumed request body.
   if (req.aborted || res.destroyed || res.writableEnded) cancel();
   return context;
@@ -4592,8 +5247,26 @@ function parseJsonObject(text: string): Record<string, unknown> | undefined {
  *
  * 只搬运两样东西：承载节点的中文可见文本与唯一一份 `feedback` 对象；
  * 其余机器字段一律沿用生产者原值（含反馈白名单之外的已授权修复参数，
- * 例如 ACL 拒绝的 `nextTools` / `sources` / `connections`）。
+ * 例如 ACL 拒绝的 `nextTools`）。失败信封不附带全量连接清单与全量 source 清单，
+ * 以免无关全量列表造成上下文膨胀；与当前错误相关的定位字段（如 `usableTargets`、
+ * `requiredFilterColumns`、`repair`、`examples`）仍保留。
  */
+const FULL_SCOPE_LIST_KEYS: ReadonlySet<string> = new Set([
+  "connections",
+  "sources",
+  "allowedConnections",
+  "allowedSources"
+]);
+
+function stripFullScopeLists(data: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(data)) {
+    if (FULL_SCOPE_LIST_KEYS.has(key)) continue;
+    out[key] = data[key];
+  }
+  return out;
+}
+
 function mergeRenderedFailure(original: unknown, rendered: unknown, visiblePrefix?: string): unknown {
   if (!isPlainRecord(original) || !isPlainRecord(rendered)) return rendered;
   const carrierKey = failureCarrierKey(original);
@@ -4625,7 +5298,7 @@ function mergeRenderedFailure(original: unknown, rendered: unknown, visiblePrefi
   const renderedData = renderedCarrier.data;
   if (isPlainRecord(renderedData) && "feedback" in renderedData) {
     const feedback = renderedData.feedback;
-    if (isPlainRecord(originalData)) mergedCarrier.data = { ...originalData, feedback };
+    if (isPlainRecord(originalData)) mergedCarrier.data = { ...stripFullScopeLists(originalData), feedback };
     else if (originalData === undefined) mergedCarrier.data = { feedback };
     else {
       // `data` 已被非对象占用：原样保留，`feedback` 落在承载节点平级。
@@ -4900,11 +5573,28 @@ function noteHiveTargetAttempt(
  * L25-10 execution wave — after Lucy ACL, divert Hive connections away from KTX.
  * Returns true when the response was already written.
  */
+/** REQ-0137 §3.4.3 #3 — does the request carry controlled `measures[].expr`? */
+function hiveArgsContainExprMeasure(args: unknown): boolean {
+  if (!args || typeof args !== "object" || Array.isArray(args)) return false;
+  const measures = (args as { measures?: unknown }).measures;
+  if (!Array.isArray(measures)) return false;
+  return measures.some(
+    (item) =>
+      item &&
+      typeof item === "object" &&
+      !Array.isArray(item) &&
+      Object.prototype.hasOwnProperty.call(item, "expr") &&
+      (item as { expr?: unknown }).expr !== undefined &&
+      (item as { expr?: unknown }).expr !== null
+  );
+}
+
 async function hiveQueryAuthority(
   identity: Identity,
   connectionId: string,
   tool: HiveExecutionTool,
-  forcedFilters?: ForcedFiltersPayload
+  forcedFilters?: ForcedFiltersPayload,
+  hiveArgs?: unknown
 ) {
   const result = await effectivePermissions(identity);
   if (!result.ok) return undefined;
@@ -4913,11 +5603,19 @@ async function hiveQueryAuthority(
   )) ?? []);
   const physicalTables = result.permissions.capabilities
     .filter((entry) => entry.connectionId === connectionId
-      && (entry.tool === tool || (tool === "lucy_explain_query" && entry.tool === "lucy_query"))
+      && (entry.tool === tool || canonicalizeToolName(entry.tool) === canonicalizeToolName(tool) || (tool === "lucy_explain_query" && (entry.tool === "lucy_query" || entry.tool === "data_query_run")))
       && (tool === "lucy_read_source" || entry.rowGrant.kind === "all" || filteredSources.has(entry.sourceName)))
     .map((entry) => entry.physicalTable);
   if (physicalTables.length === 0) return undefined;
-  return { physicalTables, forcedFilters, predefinedMeasuresOnly: true };
+  // REQ-0137 §3.4.3 #3 — relax `predefinedMeasuresOnly` ONLY when the controlled
+  // expr capability is enabled, Phase 0D is proven, and the request carries
+  // `measures[].expr` that already passed the whitelist AST guard upstream
+  // (normalizeHiveQueryArgs runs before the compiler bridge). Otherwise keep
+  // the v0.43.0 fail-closed default.
+  const flags = resolveRlsAnalyticalFlags();
+  const allowControlledExpr =
+    flags.exprEnabled && flags.phase0DProven && hiveArgsContainExprMeasure(hiveArgs);
+  return { physicalTables, forcedFilters, predefinedMeasuresOnly: !allowControlledExpr };
 }
 
 async function maybeWriteHiveDivertedResponse(input: {
@@ -4977,7 +5675,7 @@ async function maybeWriteHiveDivertedResponse(input: {
       clientGone.abort();
     }
   };
-  input.res.once("close", onClose);
+  onResponseCleanup(input.res, onClose);
   let decision: Awaited<ReturnType<typeof resolveAndMaybeServeHiveTool>>;
   try {
     decision = await resolveAndMaybeServeHiveTool({
@@ -4987,7 +5685,14 @@ async function maybeWriteHiveDivertedResponse(input: {
       // REQ-0282 §3.4.2 — `lucy_read_source` Hive diversion uses the canonical
       // execution arguments; `argsBeforeRewrite` is diagnostics/audit only.
       args: input.toolName === "lucy_read_source" ? args : (input.argsBeforeRewrite ?? args),
-      authorize: (id) => hiveQueryAuthority(input.identity, id, input.toolName, input.forcedFilters as ForcedFiltersPayload | undefined),
+      authorize: (id) =>
+        hiveQueryAuthority(
+          input.identity,
+          id,
+          input.toolName,
+          input.forcedFilters as ForcedFiltersPayload | undefined,
+          input.toolName === "lucy_read_source" ? args : (input.argsBeforeRewrite ?? args)
+        ),
       beforeExecution: () => (currentBarrierHandle()?.sendAdmission() ?? "allow") === "allow",
       correlationId: typeof input.requestId === "string" ? input.requestId : String(input.requestId),
       maxRows: resolveQueryLimitPolicy(input.identity.workloadClass).maxLimit,
@@ -5118,7 +5823,16 @@ async function maybeWriteHiveDivertedResponse(input: {
   }
 
   const isError = payload.ok === false;
-  const hiveReason = typeof payload.reason === "string" ? publicFailureCode(payload.reason) : "unknown";
+  const rawHiveReason = typeof payload.reason === "string" ? payload.reason : undefined;
+  const hiveReason = rawHiveReason !== undefined ? publicFailureCode(rawHiveReason) : "unknown";
+  // REQ-0137 §3.5.2 — registered `invalid_arguments:lucy_query:*` codes keep their
+  // exact form in the feedback context so `inquiry-feedback` resolves the dedicated
+  // input-category Chinese envelope; the public `reason` stays folded.
+  const hiveFeedbackReason =
+    rawHiveReason !== undefined && rawHiveReason.startsWith("invalid_arguments:lucy_query:")
+      ? rawHiveReason
+      : hiveReason;
+  const mappedHiveCategory = classifyLocalReasonCategory(hiveFeedbackReason);
   const hiveCategory = ({
     hive_jdbc_timeout: "availability", hive_jdbc_not_configured: "governance",
     hive_connection_id_conflict: "governance", missing_compiled_sql: "governance",
@@ -5126,7 +5840,7 @@ async function maybeWriteHiveDivertedResponse(input: {
     hive_partition_status_unknown: "governance",
     hive_partition_predicate_required: "input", hive_partition_predicate_skip_level: "input",
     table_forbidden: "authorization", authorization_revoked: "authorization"
-  } as Record<string, string>)[hiveReason] ?? "unknown";
+  } as Record<string, string>)[hiveReason] ?? (mappedHiveCategory !== "unknown" ? mappedHiveCategory : "unknown");
   // The bridge's JDBC detail is external text. Keep only its declared public facts.
   const publicHivePayload = isError ? {
     ok: false, reason: hiveReason,
@@ -5138,7 +5852,7 @@ async function maybeWriteHiveDivertedResponse(input: {
   let responseBody = jsonRpcToolResult(input.requestId, JSON.stringify(publicHivePayload, null, 2), {
     isError,
     ...(isError ? { feedback: {
-      origin: "local", reason: hiveReason, category: hiveCategory, traceId: input.traceId,
+      origin: "local", reason: hiveFeedbackReason, category: hiveCategory, traceId: input.traceId,
       ...(payload.upstreamMayHaveExecuted === true ? { recovery: { executionStatus: "unknown" } } : {})
     } } : {})
   });
@@ -5244,6 +5958,18 @@ async function maybeWriteHiveDivertedResponse(input: {
     // REQ-0219 D10 — 列名类型、Lucy 自生成 next_step 类型
     ...(!hiveOutcomeError ? extractOutputSummaryFromBody(responseBody) : {})
   });
+  const hiveTraceReason =
+    hiveAvFailedReason
+    ?? (isError && typeof payload.reason === "string" ? payload.reason : "allowed");
+  const hiveTraceArgsSummary = hiveTraceReason === "field_exposure_unavailable"
+    ? attachDetailExecutionToArgsSummary(input.argsSummary, buildFieldExposureRejectionDetailExecution({
+        stage: "shape",
+        dispatch: {
+          upstreamRequest: "not_sent",
+          directRead: jdbcInvokeCount > 0 ? "sent" : "not_sent"
+        }
+      }))
+    : input.argsSummary;
   recordMcpTraceForTool({
     traceId: input.traceId,
     identity: input.identity,
@@ -5253,11 +5979,9 @@ async function maybeWriteHiveDivertedResponse(input: {
     turnId: (input.requestMeta.lucyTurnId as string | null | undefined) ?? null,
     sessionId: (input.requestMeta.lucySessionId as string | null | undefined) ?? null,
     requestId: input.requestId,
-    argsSummary: input.argsSummary,
+    argsSummary: hiveTraceArgsSummary,
     allowed: !hiveOutcomeError,
-    reason:
-      hiveAvFailedReason
-      ?? (isError && typeof payload.reason === "string" ? payload.reason : "allowed"),
+    reason: hiveTraceReason,
     policySource: "other"
   });
   return true;
@@ -5913,6 +6637,36 @@ function rowCapBatchContextFromDetail(
     // 明细 grain 已在 plan／暴露复查通过后才进入成交路径；此处视为可过滤。
     fieldFilterable: detailAdaptation.mode === "grain_row_projection" && Boolean(grainFields?.length)
   };
+}
+
+/** Project only the tool slots produced by acl.buildCatalogExamples. The cached
+ * examples and their source names, JSON arguments and descriptions stay intact. */
+async function projectCatalogExamples(identity: Identity, data: unknown, profile: ToolProfile): Promise<unknown> {
+  if (!isPlainRecord(data) || !Array.isArray(data.examples) || !data.examples.length) return data;
+  // Check the handler before projecting: freshness alone also maps to data_schema_get.
+  const visible = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
+  const query = visible.has("lucy_query") ? formatToolNameForSession("lucy_query", profile) : undefined;
+  const examples = data.examples.flatMap((line: string) => {
+    if (line.startsWith("Call lucy_read_source with {") && line.endsWith(" before choosing fields.")) {
+      if (visible.has("lucy_read_source")) {
+        return [line.replace(/^Call lucy_read_source /, `Call ${formatToolNameForSession("lucy_read_source", profile)} `)];
+      }
+      return query ? [
+        `Use ${query} only with already verified source and field identifiers from authorized definitions. ` +
+        "If a field is unknown, ask for its governed identifier. Do not guess or repeat this catalog request."
+      ] : [];
+    }
+    if (line.startsWith("For questions about ")) {
+      // Anchor at the generated JSON boundary, even if the source itself resembles a tool name.
+      const marker = line.lastIndexOf(', call lucy_query with exactly this shape: {"connectionId":');
+      if (marker >= 0) {
+        const start = marker + ", call ".length;
+        return query ? [line.slice(0, start) + query + line.slice(start + "lucy_query".length)] : [];
+      }
+    }
+    return [line];
+  });
+  return { ...data, examples };
 }
 
 /**
@@ -6773,6 +7527,143 @@ async function maybeWritePlainMysqlDetailResponse(input: {
   return true;
 }
 
+/** REQ-030-114 — 对象正文收集：逐对象 ACL 复核（严格：任一必需对象无权 → 整任务不可用）。 */
+interface ContextDeliveryItem {
+  ref: string;
+  kind: "wiki" | "skill" | "semantic";
+  version: string | null;
+  body: string;
+}
+
+function contextBodyFingerprint(body: string): string {
+  return createHash("sha256").update(body).digest("hex").slice(0, 12);
+}
+
+/** 目录仅暴露当前身份有权发现且引用存在的任务（逐对象独立发现权限，不泄露隐藏任务）。 */
+async function filterDiscoverableContextTasks(input: {
+  identity: Identity;
+  tasks: ContextTask[];
+  contentRoot: string;
+  connectionId: string;
+  sourceName: string;
+}): Promise<ContextTask[]> {
+  const visible: ContextTask[] = [];
+  for (const task of input.tasks) {
+    if (!Array.isArray(task.objects) || task.objects.length === 0) continue;
+    let ok = true;
+    for (const object of task.objects) {
+      if (object.kind === "wiki") {
+        const { decision } = await canAccessWikiKey(input.identity, object.ref, "discover");
+        if (!decision.allowed) { ok = false; break; }
+      } else if (object.kind === "skill") {
+        const skill = await getSkillByUri(`lucy-skill://${object.ref}`, undefined, undefined, { fresh: true });
+        if (!skill || !(await canAccessSkill(input.identity, skill, "discover")).allowed) { ok = false; break; }
+      } else {
+        const body = await readSemanticMeasureDescription(input.contentRoot, input.connectionId, input.sourceName, object.ref);
+        if (body === null) { ok = false; break; }
+      }
+    }
+    if (ok) visible.push(task);
+  }
+  return visible;
+}
+
+/**
+ * REQ-030-114 — 主调用成功后的附带投递（fail-open：任何内部异常→原文返回，
+ * 即「省略新增内容」，不阻断主结果）。
+ *
+ * 门：会话显式声明 `lucy/contextBlocks` v1。预算：B=8192 增量字节、N=2、
+ * D=500ms（t0=主结果就绪即本函数入口；超时→省略新增）。
+ * lucy_query：有效任务→businessContext（无任务/未知→基集，本切片无来源级
+ * 绑定注册→省略）；永无目录。
+ * lucy_read_source：absent/unknown→contextTasks 目录（放不下整块省略）；
+ * 有效任务→businessContext，不返回目录。
+ */
+async function maybeAppendContextDelivery(input: {
+  identity: Identity;
+  toolName: string;
+  toolArgs: Record<string, unknown>;
+  contextTask: string | undefined;
+  sessionId: string | undefined;
+  currentBody: string;
+}): Promise<string> {
+  try {
+    if (getSessionContextBlocks(input.sessionId) !== 1) return input.currentBody;
+    const envelope = JSON.parse(input.currentBody) as Record<string, unknown>;
+    const result = envelope.result as Record<string, unknown> | undefined;
+    if (!result || typeof result !== "object" || result.isError === true) return input.currentBody;
+    const content = result.content;
+    if (!Array.isArray(content)) return input.currentBody;
+    const t0 = Date.now();
+    const deadline = t0 + CONTEXT_DELIVERY_BUDGETS.D_MS;
+    const sourceRefs = await extractSourceRefs(input.toolName, input.toolArgs).catch(() => [] as SourceRef[]);
+    const first = sourceRefs[0];
+    if (!first?.connectionId || !first?.sourceName) return input.currentBody;
+    const contentRoot = (await loadContentPaths()).configDir;
+    const tasks = await loadTasks(contentRoot, first.connectionId, first.sourceName);
+    const resolved = resolveContextTask(tasks, input.contextTask, first.sourceName);
+    if (Date.now() > deadline) return input.currentBody;
+
+    if (resolved.kind === "ok") {
+      const items: ContextDeliveryItem[] = [];
+      let unavailable = false;
+      let timedOut = false;
+      for (const object of resolved.task.objects) {
+        if (Date.now() > deadline) { timedOut = true; break; }
+        if (object.kind === "wiki") {
+          const { page, decision } = await canAccessWikiKey(input.identity, object.ref);
+          if (!decision.allowed || !page) { unavailable = true; break; }
+          items.push({ ref: object.ref, kind: "wiki", version: contextBodyFingerprint(page.body), body: page.body });
+        } else if (object.kind === "skill") {
+          const skill = await getSkillByUri(`lucy-skill://${object.ref}`, undefined, undefined, { fresh: true });
+          if (!skill) { unavailable = true; break; }
+          const decision = await canAccessSkill(input.identity, skill, "read");
+          if (!decision.allowed) { unavailable = true; break; }
+          items.push({ ref: object.ref, kind: "skill", version: contextBodyFingerprint(skill.content), body: skill.content });
+        } else {
+          const body = await readSemanticMeasureDescription(contentRoot, first.connectionId, first.sourceName, object.ref);
+          if (body === null) { unavailable = true; break; }
+          items.push({ ref: object.ref, kind: "semantic", version: contextBodyFingerprint(body), body });
+        }
+      }
+      if (timedOut || Date.now() > deadline) {
+        // 已获授权任务正文超时：按正文状态处理，省略新增内容，不得回退返回目录。
+        return input.currentBody;
+      }
+      if (!unavailable) {
+        const built = buildBusinessContextBlock(items);
+        if (built.block) return appendBlockToResult(input.currentBody, built.block);
+      }
+      // 任务不可用（无正文权/引用缺失等）：按省略任务处理（query→原响应；read_source→按发现权限的目录）。
+    }
+
+    if (input.toolName !== "lucy_read_source") return input.currentBody;
+    const visibleTasks = await filterDiscoverableContextTasks({
+      identity: input.identity,
+      tasks,
+      contentRoot,
+      connectionId: first.connectionId,
+      sourceName: first.sourceName
+    });
+    if (Date.now() > deadline) return input.currentBody;
+    const directory = buildDirectoryBlock(visibleTasks);
+    if (!directory.block || directory.bytes > CONTEXT_DELIVERY_BUDGETS.B_BYTES) return input.currentBody;
+    return appendBlockToResult(input.currentBody, directory.block);
+  } catch {
+    return input.currentBody;
+  }
+}
+
+function appendBlockToResult(currentBody: string, block: string): string {
+  const envelope = JSON.parse(currentBody) as Record<string, unknown>;
+  const result = envelope.result && typeof envelope.result === "object" && !Array.isArray(envelope.result)
+    ? (envelope.result as Record<string, unknown>)
+    : {};
+  const existingContent = Array.isArray(result.content) ? result.content : [];
+  envelope.result = { ...result, content: [...existingContent, { type: "text", text: block }] };
+  return JSON.stringify(envelope);
+}
+
 async function writeLucySemanticResponse(
   identity: Identity,
   upstream: IncomingMessage,
@@ -6814,6 +7705,8 @@ async function writeLucySemanticResponse(
     rowPolicyScopedReadSource?: boolean;
     /** REQ-0282 §3.2.3 — pinned downlink projection snapshot. */
     readSourceBundle?: CoherentReadSourceBundle;
+    /** REQ-030-114 — 校验后捕获的任务标识（代理消费，不传 KTX）。 */
+    contextTask?: string;
   } = {}
 ): Promise<void> {
   const originalBody = upstreamBody;
@@ -6973,14 +7866,24 @@ async function writeLucySemanticResponse(
     if (contentType.includes("text/event-stream")) {
       const payload = decodeSseMessage(originalBody, requestId);
       if (!payload) throw new Error("missing SSE data frame");
-      const enriched = await enrichWithNextStep(payload);
+      // LUCY-037 C-02 — drop segment conditional-aggregation rows whose every
+      // measure is null before enrichment; AV must project onto the filtered wire.
+      const segmentRows = applySegmentNullMeasureRowFilter({
+        toolName,
+        args: options.argsBeforeRewrite ?? toolArgs,
+        payload
+      });
+      const wireForAnswerVerifiability = segmentRows.disclosure
+        ? JSON.stringify(segmentRows.payload)
+        : originalEnvelopeWire;
+      const enriched = await enrichWithNextStep(segmentRows.payload);
       body = JSON.stringify(enriched);
       forceJson = true;
       // P0-4／SC-21／C2 — SSE 最终写回与 JSON 同一装配合同；缺 raw → B-ASSEMBLE。
       const beforeAnswerVerifiability = body;
       body = applyLucyQueryAnswerVerifiabilityOrFailClosed({
         toolName,
-        originalEnvelopeWire,
+        originalEnvelopeWire: wireForAnswerVerifiability,
         enriched,
         requestId,
         sourceRefs,
@@ -6992,13 +7895,21 @@ async function writeLucySemanticResponse(
         origin: "local", reason: "answer_verifiability_assemble_failed", category: "governance", traceId
       };
     } else if (contentType.includes("application/json")) {
-      const enriched = await enrichWithNextStep(JSON.parse(originalBody));
+      const segmentRows = applySegmentNullMeasureRowFilter({
+        toolName,
+        args: options.argsBeforeRewrite ?? toolArgs,
+        payload: JSON.parse(originalBody)
+      });
+      const wireForAnswerVerifiability = segmentRows.disclosure
+        ? JSON.stringify(segmentRows.payload)
+        : originalEnvelopeWire;
+      const enriched = await enrichWithNextStep(segmentRows.payload);
       body = JSON.stringify(enriched);
       forceJson = true;
       const beforeAnswerVerifiability = body;
       body = applyLucyQueryAnswerVerifiabilityOrFailClosed({
         toolName,
-        originalEnvelopeWire,
+        originalEnvelopeWire: wireForAnswerVerifiability,
         enriched,
         requestId,
         sourceRefs,
@@ -7015,7 +7926,10 @@ async function writeLucySemanticResponse(
     if (toolName === "lucy_query" && options.detailAdaptation?.mode === "grain_row_projection") {
       const originalArgs = options.argsBeforeRewrite ?? toolArgs;
       const dimensions = isPlainRecord(originalArgs) ? originalArgs.dimensions : undefined;
-      const projected = projectDetailResult(body, dimensions);
+      const projected = projectDetailResult(body, dimensions, {
+        injectedCountColumn: options.detailAdaptation.injectedMeasure?.name,
+        isDirectRawDetail: Boolean(options.directRawDetailAdapter)
+      });
       if (projected === null) throw new Error("detail_result_projection_unavailable");
       body = projected;
     }
@@ -7098,7 +8012,20 @@ async function writeLucySemanticResponse(
         }, { origin: "local", reason: trimmed.reason, category: "governance", traceId });
         forceJson = true;
       } else {
-        body = JSON.stringify(trimmed.payload);
+        const argsRecordForRedact = toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)
+          ? (toolArgs as Record<string, unknown>)
+          : {};
+        const redactConn =
+          primary?.connectionId ??
+          (typeof argsRecordForRedact.connectionId === "string" ? argsRecordForRedact.connectionId : undefined);
+        const redactSource =
+          primary?.sourceName ??
+          (typeof argsRecordForRedact.sourceName === "string" ? argsRecordForRedact.sourceName : undefined);
+        const payload =
+          redactConn === OPS_EVIDENCE_CONNECTION_ID && isOpsEvidenceGovernanceSource(redactSource)
+            ? redactGovernanceSnapshotIdFromReadSource(trimmed.payload)
+            : trimmed.payload;
+        body = JSON.stringify(payload);
         forceJson = true;
       }
     } catch {
@@ -7235,12 +8162,19 @@ async function writeLucySemanticResponse(
 
   // A local failure already carries the reader's decision, including the
   // deliberate absence of recovery on revocation. Never infer a KTX retry.
-  const recovery = toolName === "lucy_query" && !options.directRawDetailAdapter ? recoveryForUpstreamResponse({
+  const observedRecovery = toolName === "lucy_query" && !options.directRawDetailAdapter ? recoveryForUpstreamResponse({
     payload: observedUpstreamPayload,
     upstreamStatus: upstreamHttpStatus,
     notExecuted: Boolean(compilerReason),
     traceId
   }) : undefined;
+  // Keep local, authorization, dialect, transport and unknown-execution decisions authoritative.
+  const aggregateReason = observedRecovery?.executionStatus === "failed" && upstreamHttpStatus === 200
+    && !semanticFailureContext && !dialectClassification && !options.directRead
+    ? aggregateFailureReason(observedUpstreamPayload, toolArgs) : undefined;
+  const recovery: DetailRecovery | undefined = aggregateReason && observedRecovery
+    ? { ...observedRecovery, owner: "asker", action: "fix_input", hint: aggregateHints[aggregateReason].action }
+    : observedRecovery;
   if (recovery) {
     const rewritten = withRecovery(body, recovery);
     if (rewritten !== body) {
@@ -7251,6 +8185,7 @@ async function writeLucySemanticResponse(
 
   const finalized = finalizeDecodedFailure(body, semanticFailureContext ?? {
     origin: "upstream",
+    ...(aggregateReason ? { category: "input" as const, reason: aggregateReason } : {}),
     ...(dialectClassification ? { category: dialectClassification.owner === "governance" ? "governance" : "input" } : {}),
     traceId
   }, semanticDialectRecovery ?? recovery, semanticDialectRetryable, Boolean(semanticDialectRecovery), upstreamHttpStatus >= 400);
@@ -7283,6 +8218,25 @@ async function writeLucySemanticResponse(
     const failedBody = finalizeDecodedFailure(built.body, built.failureFeedback);
     return { reason: "raw_detail_execution_unavailable", status: 200, body: Buffer.from(failedBody) };
   } : undefined) : undefined;
+
+  // REQ-030-114 — 主调用成功后的附带投递（fail-open；能力门＋D 预算在 helper 内）。
+  if ((toolName === "lucy_query" || toolName === "lucy_read_source")
+      && (upstream.statusCode ?? 200) === 200
+      && !metaFailed
+      && toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)) {
+    const deliveredBody = await maybeAppendContextDelivery({
+      identity,
+      toolName,
+      toolArgs: toolArgs as Record<string, unknown>,
+      contextTask: options.contextTask,
+      sessionId: requestMeta.lucySessionId,
+      currentBody: body
+    });
+    if (deliveredBody !== body) {
+      body = deliveredBody;
+      forceJson = true;
+    }
+  }
 
   const headers = forceJson ? bufferedJsonHeaders(upstream) : passthroughBodyHeaders(upstream);
   const responseBytes = Buffer.byteLength(body);
@@ -7450,6 +8404,12 @@ async function writeLucySemanticResponse(
     ...(outcome === "ok" ? extractOutputSummaryFields(parsedBody) : {})
   };
   recordAudit(baseEntry, sourceRefs, canonicalExecutionArgsRecord(toolArgs));
+  const traceArgsSummary = semanticFailureContext?.reason === "field_exposure_unavailable"
+    ? attachDetailExecutionToArgsSummary(argsSummary, buildFieldExposureRejectionDetailExecution({
+        stage: "shape",
+        dispatch: { upstreamRequest: "sent", directRead: "not_sent" }
+      }))
+    : argsSummary;
   recordMcpTraceForTool({
     traceId,
     identity,
@@ -7459,7 +8419,7 @@ async function writeLucySemanticResponse(
     turnId: requestMeta.lucyTurnId ?? null,
     sessionId: requestMeta.lucySessionId ?? null,
     requestId,
-    argsSummary,
+    argsSummary: traceArgsSummary,
     allowed: true,
     reason: withUpstreamSessionNote(decisionReason, session),
     resultSnapshot: resultSnapshotFromAuditMeta(responseMeta),
@@ -7588,7 +8548,7 @@ function localInitializePayload(requestId: string | number, instructions: string
         tools: { listChanged: false }
       },
       serverInfo: {
-        name: "lucy-mcp-proxy",
+        name: "semantic-mcp-gateway",
         version: "local-fallback"
       },
       instructions: instructions ?? "MCP gateway is available, but role-aware instructions could not be loaded."
@@ -7600,7 +8560,8 @@ async function localToolsListPayload(
   identity: Identity,
   requestId: string | number,
   sessionId?: string | null,
-  turnId?: string
+  turnId?: string,
+  profile: ToolProfile = "canonical"
 ): Promise<Record<string, unknown>> {
   const visibleTools = new Set(await allowedToolNames(identity));
   // REQ-0218 D2：inactive 且「可登记」时列出 begin；其余非 active 情形维持隐藏。
@@ -7609,9 +8570,10 @@ async function localToolsListPayload(
   if (beginVisibility.canRegister) visibleTools.add(BEGIN_QUESTION_TOOL);
   // P1-74 / D7：计费问数身份必须可达逃生工具（不新增数据权限）。
   if (budgetEscapeToolReachable(visibleTools)) visibleTools.add("lucy_continue_question");
-  const tools = localToolBuilders(resolveQueryLimitPolicy(identity.workloadClass))
+  const rawTools = localToolBuilders(resolveQueryLimitPolicy(identity.workloadClass))
     .filter((local) => visibleTools.has(local.name))
-    .map((local) => local.build());
+    .map((local) => local.build()) as WireToolDef[];
+  const tools = projectToolsListForProfile(rawTools, profile);
   return {
     jsonrpc: "2.0",
     id: requestId,
@@ -7627,7 +8589,8 @@ async function writeToolsListResponse(
   requestId: string | number,
   session: UpstreamSessionState | undefined,
   sessionId?: string | null,
-  turnId?: string
+  turnId?: string,
+  profile: ToolProfile = "canonical"
 ): Promise<{
   filterFailed: boolean;
   errorDetail?: string;
@@ -7683,13 +8646,20 @@ async function writeToolsListResponse(
   let errorDetail: string | undefined;
   let forceJson = false;
   try {
+    const applyProfileProjection = (envelope: Record<string, unknown>): Record<string, unknown> => {
+      const result = envelope.result as { tools?: WireToolDef[] } | undefined;
+      if (result && Array.isArray(result.tools)) {
+        return { ...envelope, result: { ...result, tools: projectToolsListForProfile(result.tools, profile) } };
+      }
+      return envelope;
+    };
     if (contentType.includes("text/event-stream")) {
       const payload = decodeSseMessage(originalBody, requestId);
       if (!payload) throw new Error("missing SSE data frame");
-      body = JSON.stringify(filterAndAddAllowedTools(payload, visibleTools, requestId, identity.workloadClass));
+      body = JSON.stringify(applyProfileProjection(filterAndAddAllowedTools(payload, visibleTools, requestId, identity.workloadClass) as Record<string, unknown>));
       forceJson = true;
     } else if (contentType.includes("application/json")) {
-      body = JSON.stringify(filterAndAddAllowedTools(JSON.parse(originalBody), visibleTools, requestId, identity.workloadClass));
+      body = JSON.stringify(applyProfileProjection(filterAndAddAllowedTools(JSON.parse(originalBody), visibleTools, requestId, identity.workloadClass) as Record<string, unknown>));
       forceJson = true;
     } else {
       throw new Error(`unsupported content-type:${contentType || "<missing>"}`);
@@ -7747,6 +8717,16 @@ async function writeInitializeResponse(
   let errorDetail: string | undefined;
   let forceJson = false;
 
+  const rewriteGatewayServerInfo = (result: Record<string, unknown>): Record<string, unknown> => {
+    const prevServerInfo = (result.serverInfo && typeof result.serverInfo === "object")
+      ? (result.serverInfo as Record<string, unknown>)
+      : {};
+    return {
+      ...result,
+      serverInfo: { ...prevServerInfo, name: "semantic-mcp-gateway" },
+      instructions
+    };
+  };
   try {
     if (isSse) {
       const payload = decodeSseMessage(originalBody, requestId);
@@ -7754,14 +8734,14 @@ async function writeInitializeResponse(
       const record = payload as Record<string, unknown>;
       const result = record.result as Record<string, unknown> | undefined;
       if (!result || typeof result !== "object") throw new Error("missing result object");
-      const rewritten = ensureJsonRpcEnvelope({ ...record, result: { ...result, instructions } }, requestId);
+      const rewritten = ensureJsonRpcEnvelope({ ...record, result: rewriteGatewayServerInfo(result) }, requestId);
       body = JSON.stringify(rewritten);
       forceJson = true;
     } else if (contentType.includes("application/json")) {
       const parsed = JSON.parse(originalBody) as Record<string, unknown>;
       const result = parsed.result as Record<string, unknown> | undefined;
       if (!result || typeof result !== "object") throw new Error("missing result object");
-      const rewritten = ensureJsonRpcEnvelope({ ...parsed, result: { ...result, instructions } }, requestId);
+      const rewritten = ensureJsonRpcEnvelope({ ...parsed, result: rewriteGatewayServerInfo(result) }, requestId);
       body = JSON.stringify(rewritten);
       forceJson = true;
     } else {
@@ -7864,7 +8844,7 @@ async function handlePost(
     ingressMonoMs: readWait.ingressMonoMs
   });
   responseGateRecorders.set(res, timeoutDiagnostics);
-  res.once("close", () => {
+  onResponseCleanup(res, () => {
     if (!res.writableEnded) {
       try {
         timeoutDiagnostics.recordTrigger({
@@ -7940,8 +8920,9 @@ async function handlePostTraced(
   circuitAttempt: { permit?: ConnectionCircuitPermit }
 ): Promise<void> {
   const sessionId = normalizeHeader(req.headers["mcp-session-id"]);
-  const explicitTurnId = normalizeHeader(req.headers["x-lucy-turn-id"]);
+  const explicitTurnId = resolveHeaderPairOrReject400(req.headers, "X-Gateway-Turn-Id", "x-lucy-turn-id") ?? undefined;
   const { identity, body } = admitted;
+  let requestContextTask: string | undefined;
   const networkMeta = extractRequestClientMeta(req);
   const requestMeta: Partial<Parameters<typeof writeLog>[0]> = {
     ...correlationMeta(req.headers),
@@ -7986,7 +8967,14 @@ async function handlePostTraced(
   let queryTables: string[] = [];
   let parsedRpc: Record<string, unknown> | undefined;
   let initializeClientInfo: { name: string; version?: string } | undefined;
+  let initializeContextBlocksVersion: number | undefined;
   let queryNormalizationReason: string | undefined;
+  /**
+   * REQ-0137 §3.2.2 — pre-normalization request keys for lucy_query /
+   * lucy_explain_query. `where` is normalized into `filters` before ACL, but
+   * the caliber-binding D12 gate must still judge the keys the Agent sent.
+   */
+  let caliberBindingRawArgs: Record<string, unknown> | undefined;
   /** REQ-0218 T08 — prevents a second body-limit row for the same request. */
   let requestAuditWritten = false;
   // Spec 162 §6.2 / SC-13：在途上游请求句柄。客户端断开时据此取消上游。
@@ -8136,7 +9124,10 @@ async function handlePostTraced(
             semanticLayerDir,
             signal: readWait.signal,
             deadlineMs: readWait.budgetDeadlineMonoMs,
-            now: questionBudget.monoNow
+            now: questionBudget.monoNow,
+            ...(getCachedManagedContentFenceVerifier()
+              ? { verifyManagedContentFence: getCachedManagedContentFenceVerifier() }
+              : {})
           });
       if ("cancelled" in resolution) {
         return { code: "semantic_recovery_required", message: "本次等待已结束，请在维护完成后重试原问题。" };
@@ -8188,6 +9179,25 @@ async function handlePostTraced(
   const revalidateSemanticRead = async (): Promise<{ code: string; message: string } | null> =>
     runSemanticReadRevalidation();
 
+  let canonicalDatabaseQuery = false;
+  let requestToolProfile: ToolProfile = "canonical";
+  const profileCheck = resolveRequestToolProfile(sessionId, req.headers[MCP_TOOL_PROFILE_HEADER]);
+  if (!profileCheck.ok) {
+    const errPayload = JSON.stringify({
+      jsonrpc: "2.0",
+      id: null,
+      error: {
+        code: -32602,
+        message: profileCheck.message,
+        data: { code: profileCheck.code }
+      }
+    });
+    res.writeHead(400, { "content-type": "application/json", "content-length": Buffer.byteLength(errPayload) });
+    res.end(errPayload);
+    return;
+  }
+  requestToolProfile = profileCheck.profile;
+
   try {
     const parsed = JSON.parse(body.toString()) as Record<string, unknown>;
     parsedRpc = parsed;
@@ -8204,6 +9214,13 @@ async function handlePostTraced(
     requestId = (parsed.id as string | number | undefined) ?? "";
 
     if (rpcMethod === "initialize") {
+      if (sessionId) bindSessionToolProfile(sessionId, requestToolProfile);
+      const initializeParams = (parsed.params ?? {}) as Record<string, unknown>;
+      const contextBlocksVersion = contextBlocksVersionFromCapabilities(initializeParams.capabilities);
+      if (contextBlocksVersion === 1) {
+        initializeContextBlocksVersion = 1;
+        if (sessionId) setSessionContextBlocks(sessionId, contextBlocksVersion);
+      }
       const clientInfo = (parsed.params as Record<string, unknown> | undefined)?.clientInfo as Record<string, unknown> | undefined;
       if (clientInfo?.name) {
         const version = clientInfo.version != null ? String(clientInfo.version) : undefined;
@@ -8218,12 +9235,33 @@ async function handlePostTraced(
 
     if (rpcMethod === "tools/call") {
       const params = parsed.params as Record<string, unknown> | undefined;
-      toolName = canonicalMetricToolName(params?.name as string | undefined);
+      const rawRequestedTool = canonicalMetricToolName(params?.name as string | undefined);
       // REQ-0218 D5：入参解析后、任何摘要／指纹／ACL／规范化／日志／转发之前分流。
       const split = splitInquiryCaptureArgs(params?.arguments);
+      canonicalDatabaseQuery = requestToolProfile === "canonical" && rawRequestedTool === "data_query_run";
+      if (rawRequestedTool) {
+        const translated = translateIncomingToolCall(rawRequestedTool, split.execArgs);
+        if (!translated.ok) {
+          toolName = rawRequestedTool;
+          queryNormalizationReason = translated.auditReasonParam;
+        } else {
+          toolName = translated.executionToolName;
+          split.execArgs = translated.executionArgs;
+          if (params) {
+            params.name = translated.executionToolName;
+            params.arguments = translated.executionArgs;
+          }
+        }
+      } else {
+        toolName = rawRequestedTool;
+      }
       inquiryCapture = split.capture;
       if (split.capture && params) params.arguments = split.execArgs;
       if (toolName === "lucy_query" || toolName === "lucy_explain_query") {
+        caliberBindingRawArgs =
+          split.execArgs && typeof split.execArgs === "object" && !Array.isArray(split.execArgs)
+            ? { ...(split.execArgs as Record<string, unknown>) }
+            : undefined;
         const normalized = canonicalizeLucyQueryArgs(split.execArgs, toolName);
         if (normalized.ok) {
           toolArgs = normalized.args;
@@ -8533,23 +9571,156 @@ async function handlePostTraced(
     return;
   }
 
+  // Spec 162 §7.3 / SC-14 — the tools whose permission-denial payload carries
+  // the shared allow list. Declared before REQ-0200 pre-arg check so both
+  // pre-arg and post-arg denial branches share the exact same set.
+  const DENIAL_REPAIR_TOOLS = new Set([
+    "discover_data",
+    "entity_details",
+    "dictionary_search",
+    "sl_validate",
+    "lucy_query",
+    "lucy_read_source"
+  ]);
+
+  // REQ-0200 D1/D2 — Tool-level channel check runs BEFORE argument validation
+  // (`validateLucyToolArgs` / `queryNormalizationReason`) and any target lookup,
+  // preserving REQ-0218 begin registration and budget escape exceptions.
+  if (rpcMethod === "tools/call" && toolName) {
+    const preBeginVisibility = toolName === BEGIN_QUESTION_TOOL
+      ? await resolveBeginListVisibility(
+          identity,
+          requestMeta.lucySessionId,
+          explicitTurnId ?? requestMeta.lucyTurnId
+        )
+      : null;
+    const preRegisterBegin = preBeginVisibility?.canRegister === true;
+    const preBudgetEscape = toolName === "lucy_continue_question"
+      && budgetEscapeToolReachable(await allowedToolNames(identity).catch(() => [] as string[]));
+    if (!preRegisterBegin && !preBudgetEscape) {
+      const preChannel = await checkToolChannelOnly(identity, toolName);
+      if (!preChannel.allowed) {
+        circuitAttempt.permit?.cancel();
+        const errorMsg = preChannel.reason ?? "denied";
+        const compiled = await effectivePermissions(identity).catch(() => null);
+        const compilerReason = compiled && !compiled.ok
+          ? formatIdentityCompilerReason(compiled.diagnostic)
+          : undefined;
+        const meta = await auditMeta(identity, errorMsg, compilerReason ? { compilerReason } : undefined);
+        const denial = DENIAL_REPAIR_TOOLS.has(toolName)
+          ? await buildDenialRepairPayload(identity, errorMsg, toolName, toolArgs as Record<string, unknown> | undefined)
+          : null;
+        const tracked = await trackRejection(traceContext, errorMsg);
+        const unknownTool = errorMsg.startsWith("tool_unclassified:")
+          ? await unknownToolGuidance(identity, toolName)
+          : null;
+        const repeatText = tracked.repeated ? ` ${REPEAT_REJECTION_HINT}` : "";
+        const probeDenialData = probeAclDenialData(toolName, errorMsg);
+        const visibleDenial = `Access denied: ${errorMsg}${denial?.text ?? ""}${unknownTool?.text ?? ""}${repeatText}`;
+        const rawDenialData = denial?.payload ?? unknownTool?.payload ?? probeDenialData ?? {};
+        const { unknownTool: _untrustedToolEcho, ...safeDenialData } = rawDenialData;
+        const denialData = { ...safeDenialData, reason: publicFailureCode(errorMsg) };
+        const mappedDenialCategory = classifyLocalReasonCategory(errorMsg);
+        const denialCategory: "input" | "governance" | "authorization" = unknownTool
+          ? "input"
+          : mappedDenialCategory === "input" || mappedDenialCategory === "governance"
+          ? mappedDenialCategory
+          : "authorization";
+        const responseBody = renderFailureBody(
+          {
+            jsonrpc: "2.0",
+            id: requestId,
+            result: {
+              isError: true,
+              content: [{ type: "text", text: visibleDenial }],
+              data: denialData
+            }
+          },
+          {
+            origin: "local",
+            reason: errorMsg,
+            category: denialCategory
+          },
+          {
+            visiblePrefix: [
+              denial?.text?.trim(),
+              unknownTool ? "请使用本回复 availableTools 中的可用工具名称，不要猜测工具名。" : undefined,
+              repeatText.trim()
+            ].filter(Boolean).join(" ") || undefined
+          }
+        );
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(responseBody);
+        recordRequestAudit({
+          ts: new Date().toISOString(),
+          userId: identity.userId,
+          client: identity.client,
+          tool: toolName,
+          tables: queryTables.length > 0 ? queryTables : undefined,
+          argsSummary,
+          ...queryMeta,
+          outcome: "denied",
+          errorDetail: errorMsg,
+          executionEvidence: executionEvidenceFromObservation({
+            authorizationDenied: true,
+            notExecuted: true
+          }),
+          durationMs: Date.now() - start,
+          responseBytes: Buffer.byteLength(responseBody),
+          requestId,
+          ...requestMeta,
+          ...meta,
+        });
+        recordMcpTraceForTool({
+          traceId,
+          identity,
+          toolName,
+          status: "denied",
+          startedAt: new Date(start).toISOString(),
+          turnId: requestMeta.lucyTurnId ?? null,
+          sessionId: requestMeta.lucySessionId ?? null,
+          requestId,
+          argsSummary,
+          allowed: false,
+          reason: errorMsg,
+          matchedRule: preChannel.reason
+        });
+        return;
+      }
+    }
+  }
+
   const invalidArgumentsReason = queryNormalizationReason ?? (
     rpcMethod === "tools/call" && toolName
       ? validateLucyToolArgs(toolName, toolArgs)
       : undefined
   );
+  // REQ-030-114 — 校验通过后捕获并剥离 contextTask：代理消费，不传给 KTX。
+  if (rpcMethod === "tools/call" && (toolName === "lucy_read_source" || toolName === "lucy_query")
+      && toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)) {
+    const record = toolArgs as Record<string, unknown>;
+    if ("contextTask" in record) {
+      const value = record.contextTask;
+      requestContextTask = typeof value === "string" && value.trim() ? value.trim() : undefined;
+      delete record.contextTask;
+    }
+  }
+
   const respondInvalidArguments = async (
     invalidArgumentsReason: string,
     baseHint?: string,
     data?: Record<string, unknown>,
-    audit?: { reason: string; detail?: string }
+    audit?: { reason: string; detail?: string },
+    traceDetailExecution?: FieldExposureRejectionDetailExecution
   ): Promise<void> => {
     circuitAttempt.permit?.cancel();
     const auditReason = audit?.reason ?? invalidArgumentsReason;
     const auditErrorDetail = audit?.detail ? `${auditReason}: ${audit.detail}` : auditReason;
     const tracked = await trackRejection(traceContext, auditReason);
-    const hint = [baseHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
-    const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
+    const queryName = formatToolNameForSession("lucy_query", requestToolProfile);
+    const visibleHint = baseHint === LUCY_QUERY_MEASURES_HINT ? baseHint.replace(/^lucy_query /, `${queryName} `) : baseHint;
+    const hint = [visibleHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
+    const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") && !QUERY_GUARD_INPUT_REASONS.has(invalidArgumentsReason) ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
     const detailReason = typeof data?.detail_reason === "string" ? data.detail_reason : undefined;
     const recovery = toolName === "lucy_query"
       || (toolName === "lucy_explain_query" && invalidArgumentsReason.endsWith(`:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`))
@@ -8559,7 +9730,16 @@ async function handlePostTraced(
     // REQ-0259 —— 既有机器理由码必须留在公开信封里（它本来就在可见文本中），
     // 否则中文文案会把它整体丢掉。
     const publicPayload = { ...(payload ?? {}), reason: ["no_grain", "row_identity_unproven", "definition_invalid"].includes(detailReason ?? "") ? "detail_true_rows_unavailable" : publicFailureCode(invalidArgumentsReason) };
-    const governanceReasons = new Set(["no_grain", "row_identity_unproven", "definition_invalid", "definition_or_generation_unavailable"]);
+    const governanceReasons = new Set([
+      "no_grain",
+      "row_identity_unproven",
+      "definition_invalid",
+      "definition_or_generation_unavailable",
+      "index_not_synced",
+      "recovery_pending",
+      "execution_unconfirmed",
+      "generation_mismatch"
+    ]);
     const authorizationReasons = new Set(["grain_not_exposed", "field_not_exposed", "row_policy", "acl_denied", "authorization"]);
     const denialCategory = recovery?.owner === "governance" || governanceReasons.has(detailReason ?? "")
       ? "governance" : authorizationReasons.has(detailReason ?? "") ? "authorization" : "input";
@@ -8573,7 +9753,7 @@ async function handlePostTraced(
         traceId
       },
       // 仅保留已授权修复提示；原始理由后缀只进审计。
-      { visiblePrefix: [denialCategory === "input" && toolName === "lucy_query" ? "请按 lucy_query 的参数合同补充 measures 或明细字段。" : undefined, hint].filter(Boolean).join(" ") || undefined }
+      { visiblePrefix: [denialCategory === "input" && invalidArgumentsReason === "invalid_arguments:lucy_query:measures_required" ? `请按 ${queryName} 的参数合同补充 measures 或明细字段。` : undefined, hint].filter(Boolean).join(" ") || undefined }
     );
     const fieldDenied = data?.detail_reason === "grain_not_exposed";
     res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
@@ -8601,6 +9781,13 @@ async function handlePostTraced(
       ...requestMeta,
       ...(await auditMeta(identity, auditReason)),
     });
+    const traceDetailExecutionForRejection = invalidArgumentsReason === "field_exposure_unavailable"
+      || isDetailSyncMappedReason(detailReason)
+      ? (traceDetailExecution ?? buildFieldExposureRejectionDetailExecution({ detailReason }))
+      : undefined;
+    const traceArgsSummary = traceDetailExecutionForRejection
+      ? attachDetailExecutionToArgsSummary(argsSummary, traceDetailExecutionForRejection)
+      : argsSummary;
     recordMcpTraceForTool({
       traceId,
       identity,
@@ -8610,7 +9797,7 @@ async function handlePostTraced(
       turnId: requestMeta.lucyTurnId ?? null,
       sessionId: requestMeta.lucySessionId ?? null,
       requestId,
-      argsSummary,
+      argsSummary: traceArgsSummary,
       allowed: false,
       reason: auditReason,
       policySource: "other"
@@ -8625,19 +9812,152 @@ async function handlePostTraced(
     return;
   }
 
-  // Spec 20261101 §4.1 / D27 — lucy-ops：剥离 gov.*；治理源绑定 snapshot；旧源拒 gov。
+  // REQ-0137 §3.2.2 — `where` compatibility alias → `filters`, normalized AFTER
+  // validateLucyToolArgs and BEFORE the ACL check so the protected-source guard
+  // judges `filters` and `where` is never forwarded as a raw SQL fragment.
+  // (The caliber-binding D12 gate judges `caliberBindingRawArgs` instead.)
+  if (rpcMethod === "tools/call" && (toolName === "lucy_query" || toolName === "lucy_explain_query")) {
+    const aliasResult = normalizeWhereAliasToFilters(toolName, toolArgs);
+    if (!aliasResult.ok) {
+      await respondInvalidArguments(aliasResult.reason);
+      return;
+    }
+    if (aliasResult.args !== toolArgs) {
+      toolArgs = aliasResult.args;
+      setAuditExecArgs(toolArgs);
+    }
+  }
+
+  // REQ-0230 — lucy-ops：连接别名、Pre-parse ACL、严格来源解析；物化延后到细粒度 ACL 之后。
+  const respondExistingAclDeny = async (reason: string): Promise<void> => {
+    const denial = toolName && DENIAL_REPAIR_TOOLS.has(toolName)
+      ? await buildDenialRepairPayload(identity, reason, toolName, toolArgs as Record<string, unknown> | undefined)
+      : null;
+    const tracked = await trackRejection(traceContext, reason);
+    const repeatText = tracked.repeated ? ` ${REPEAT_REJECTION_HINT}` : "";
+    const visibleDenial = `Access denied: ${reason}${denial?.text ?? ""}${repeatText}`;
+    const denialData = { ...(denial?.payload ?? {}), reason: publicFailureCode(reason) };
+    const mappedDenialCategory = classifyLocalReasonCategory(reason);
+    const denialCategory: "input" | "governance" | "authorization" =
+      mappedDenialCategory === "input" || mappedDenialCategory === "governance"
+        ? mappedDenialCategory
+        : "authorization";
+    const responseBody = renderFailureBody(
+      {
+        jsonrpc: "2.0",
+        id: requestId,
+        result: {
+          isError: true,
+          content: [{ type: "text", text: visibleDenial }],
+          data: denialData
+        }
+      },
+      {
+        origin: "local",
+        reason,
+        category: denialCategory,
+        traceId
+      },
+      {
+        visiblePrefix: [denial?.text?.trim(), repeatText.trim()].filter(Boolean).join(" ") || undefined
+      }
+    );
+    res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+    res.end(responseBody);
+    recordRequestAudit({
+      ts: new Date().toISOString(),
+      userId: identity.userId,
+      client: identity.client,
+      tool: toolName ?? "lucy_query",
+      tables: queryTables.length > 0 ? queryTables : undefined,
+      argsSummary,
+      ...queryMeta,
+      outcome: "denied",
+      decisionReason: reason,
+      errorDetail: reason,
+      executionEvidence: executionEvidenceFromObservation({
+        notExecuted: true,
+        authorizationDenied: true
+      }),
+      durationMs: Date.now() - start,
+      responseBytes: Buffer.byteLength(responseBody),
+      requestId,
+      ...requestMeta,
+      ...(await auditMeta(identity, reason))
+    });
+  };
   let governanceBindId: string | undefined;
+  let pendingOpsGovernance:
+    | {
+        sourceName: string;
+        parsed: Exclude<ReturnType<typeof parseAndStripGovFilters>, { code: string }>;
+        sourceWasOmitted: boolean;
+      }
+    | undefined;
+  let boundGovernanceMaterializationId: string | undefined;
+  let boundGovernanceSourceName: string | undefined;
+  const releaseGovernanceBind = (): void => {
+    if (!governanceBindId) return;
+    releaseGovernanceMaterializationBind(governanceBindId);
+    governanceBindId = undefined;
+  };
+  const respondOpsGovernanceError = async (
+    code: string,
+    category: "input" | "governance",
+    text: string
+  ): Promise<void> => {
+    const publicCode = publicFailureCode(code);
+    const hint = opsGovernanceRecoveryHint(publicCode, requestToolProfile);
+    const responseBody = renderFailureBody(
+      {
+        jsonrpc: "2.0",
+        id: requestId,
+        result: {
+          isError: true,
+          content: [{ type: "text", text }],
+          data: { reason: publicCode, hint, next_step: hint }
+        }
+      },
+      { origin: "local", category, reason: publicCode, traceId },
+      { visiblePrefix: hint }
+    );
+    res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+    res.end(responseBody);
+    recordRequestAudit({
+      ts: new Date().toISOString(),
+      userId: identity.userId,
+      client: identity.client,
+      tool: toolName ?? "lucy_query",
+      tables: queryTables.length > 0 ? queryTables : undefined,
+      argsSummary,
+      ...queryMeta,
+      outcome: "error",
+      errorDetail: code,
+      executionEvidence: executionEvidenceFromObservation({
+        notExecuted: true,
+        authorizationAllowed: true
+      }),
+      durationMs: Date.now() - start,
+      responseBytes: Buffer.byteLength(responseBody),
+      requestId,
+      ...requestMeta,
+      ...(await auditMeta(identity, publicFailureCode(code)))
+    });
+  };
   if (rpcMethod === "tools/call" && toolName === "lucy_query" && toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)) {
     const record = toolArgs as Record<string, unknown>;
-    const connectionId =
-      typeof record.connectionId === "string"
-        ? record.connectionId
-        : typeof record.connection_id === "string"
-          ? record.connection_id
-          : typeof record.connection === "string"
-            ? record.connection
-            : undefined;
-    const sourceName =
+    const connCanon = canonicalizeAllConnectionAliases(record);
+    if (!connCanon.ok) {
+      await respondInvalidArguments(
+        connCanon.reason === "invalid"
+          ? "invalid_arguments:lucy_query:connection_alias_invalid"
+          : "invalid_arguments:lucy_query:connection_alias_conflict",
+        "请统一 connectionId／connection_id／connection 为同一非空连接后重试。"
+      );
+      return;
+    }
+    const connectionId = connCanon.ok && !connCanon.omitted ? connCanon.value : undefined;
+    const sourceNameHint =
       typeof record.sourceName === "string"
         ? record.sourceName
         : typeof record.source_name === "string"
@@ -8649,7 +9969,31 @@ async function handlePostTraced(
               : undefined;
 
     if (connectionId === OPS_EVIDENCE_CONNECTION_ID || (typeof record.filters !== "undefined" && connectionId)) {
-      const parsed = parseAndStripGovFilters(record.filters, { connectionId, sourceName });
+      if (connectionId === OPS_EVIDENCE_CONNECTION_ID) {
+        const channel = await checkToolChannelOnly(identity, toolName);
+        if (!channel.allowed) {
+          await respondExistingAclDeny(channel.reason ?? "denied");
+          return;
+        }
+        const perms = await effectivePermissions(identity).catch(() => null);
+        const connections = perms?.ok ? perms.permissions.connections : [];
+        const sources = perms?.ok ? perms.permissions.sources : [];
+        // Spec 149：lucy-ops 只认显式列出，`*` 不算授权。
+        const hasOpsConnection = connections.includes(OPS_EVIDENCE_CONNECTION_ID);
+        const hasOpsSource = sources.some((entry) => entry.connectionId === OPS_EVIDENCE_CONNECTION_ID);
+        if (!hasOpsConnection || !hasOpsSource) {
+          const reason = !hasOpsConnection
+            ? `unknown_or_forbidden_connection:${OPS_EVIDENCE_CONNECTION_ID}`
+            : "explicit_table_required:<empty>";
+          await respondExistingAclDeny(reason);
+          return;
+        }
+      }
+
+      const parsed = parseAndStripGovFilters(record.filters, {
+        connectionId,
+        sourceName: connectionId === OPS_EVIDENCE_CONNECTION_ID ? undefined : sourceNameHint
+      });
       if (isGovFilterError(parsed)) {
         const reason = parsed.reason;
         const responseBody = jsonRpcToolResult(requestId, `Invalid arguments: ${reason}`, { isError: true, feedback: { origin: "local", category: "input", reason: publicFailureCode(reason), traceId } });
@@ -8659,7 +10003,7 @@ async function handlePostTraced(
           ts: new Date().toISOString(),
           userId: identity.userId,
           client: identity.client,
-          tool: toolName,
+          tool: toolName ?? "lucy_query",
           tables: queryTables.length > 0 ? queryTables : undefined,
           argsSummary,
           ...queryMeta,
@@ -8680,63 +10024,43 @@ async function handlePostTraced(
 
       if (connectionId === OPS_EVIDENCE_CONNECTION_ID) {
         let stripped = applyStrippedGovFilters(record, parsed);
-        if (isOpsEvidenceGovernanceSource(sourceName)) {
-          try {
-            const projectRoot = await resolveProjectRoot();
-            const accessVer = await readAccessYamlVersion(projectRoot).catch(() => ({ version: "unknown", raw: "" }));
-            const ktxDigest = await readKtxYamlDigest(projectRoot).catch(() => "unknown");
-            const filtersDigest = digestGovFiltersForKey({
-              trust: parsed.trust,
-              focus: parsed.focus,
-              rowFilters: parsed.rowFilters
-            });
-            const database = await getAdminAuditDb();
-            const bound = await rebuildGovernanceSnapshotAtomic(database, {
-              window: parsed.window,
-              trust: parsed.trust,
-              focus: parsed.focus,
-              filtersDigest,
-              versions: {
-                accessConfigVersion: accessVer.version,
-                policyVersion: ktxDigest,
-                sourceMapVersion: ktxDigest,
-                capabilityDigest: ktxDigest
-              },
-              projectRoot
-            });
-            governanceBindId = `${requestId}:${bound.materializationId}`;
-            bindGovernanceMaterialization(governanceBindId, bound.materializationId);
-            stripped = injectSnapshotIdFilter(stripped, bound.materializationId, sourceName!);
-          } catch (error) {
-            // REQ-0219 §2.1 — GovernanceSnapshotUnreadyError.message 可能含库错误文本，替换。
-            const reason = error instanceof GovernanceSnapshotUnreadyError
-              ? formatAuditErrorWithExternal(OPS_EVIDENCE_GOVERNANCE_UNREADY, error.message)
-              : `${OPS_EVIDENCE_GOVERNANCE_UNREADY}:rebuild_failed`;
-            const responseBody = jsonRpcToolResult(requestId, reason, { isError: true, feedback: { origin: "local", category: "governance", reason: OPS_EVIDENCE_GOVERNANCE_UNREADY, traceId } });
-            res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
-            res.end(responseBody);
-            recordRequestAudit({
-              ts: new Date().toISOString(),
-              userId: identity.userId,
-              client: identity.client,
-              tool: toolName,
-              tables: queryTables.length > 0 ? queryTables : undefined,
-              argsSummary,
-              ...queryMeta,
-              outcome: "error",
-              errorDetail: reason,
-              executionEvidence: executionEvidenceFromObservation({
-                notExecuted: true,
-                authorizationAllowed: true
-              }),
-              durationMs: Date.now() - start,
-              responseBytes: Buffer.byteLength(responseBody),
-              requestId,
-              ...requestMeta,
-              ...(await auditMeta(identity, reason))
-            });
+        const sourceMap = await committedSourceMap().catch(() => null);
+        const resolved = await resolveOpsGovernanceQuery({
+          args: stripped,
+          resolve: async (conn, source) => {
+            if (!sourceMap || sourceMap.compileError) return null;
+            return resolveCanonicalSourceKey(conn, source, { sourceMap });
+          }
+        });
+        if (resolved.kind === "error") {
+          if (resolved.code === "invalid_arguments") {
+            await respondInvalidArguments(resolved.message, opsGovernanceRecoveryHint(resolved.code, requestToolProfile));
             return;
           }
+          await respondOpsGovernanceError(
+            resolved.code,
+            "input",
+            `${resolved.code}: ${opsGovernanceRecoveryHint(resolved.code, requestToolProfile)}`
+          );
+          return;
+        }
+        if (resolved.kind === "legacy") {
+          const legacyParsed = parseAndStripGovFilters(record.filters, {
+            connectionId,
+            sourceName: resolved.sourceName
+          });
+          if (isGovFilterError(legacyParsed)) {
+            await respondInvalidArguments(legacyParsed.reason);
+            return;
+          }
+          stripped = applyStrippedGovFilters({ ...stripped, sourceName: resolved.sourceName }, legacyParsed);
+        } else if (resolved.kind === "governance") {
+          const omitted = !["sourceName", "source_name", "source", "table"].some((key) => {
+            const value = stripped[key];
+            return typeof value === "string" && value.trim().length > 0;
+          });
+          stripped = { ...resolved.args };
+          pendingOpsGovernance = { sourceName: resolved.sourceName, parsed, sourceWasOmitted: omitted };
         }
         toolArgs = stripped;
         const params =
@@ -8746,11 +10070,6 @@ async function handlePostTraced(
         if (params) params.arguments = stripped;
       }
     }
-  }
-  if (governanceBindId) {
-    res.on("close", () => {
-      if (governanceBindId) releaseGovernanceMaterializationBind(governanceBindId);
-    });
   }
 
   /**
@@ -8915,14 +10234,9 @@ async function writeCertifiedRouteResponse(
 
   if (!gate.ok) {
     const failureDimension = gate.decision === "permission_denied" ? "权限拒绝" : "用法与语义";
+    // 拒绝响应只保留错误定位，不附带全量连接/来源清单（避免上下文膨胀）。
     await respond(
-      {
-        error: gate.reason,
-        failureDimension,
-        ...(gate.decision === "permission_denied" && gate.repair
-          ? { allowedConnections: gate.repair.connections, allowedSources: gate.repair.sources }
-          : {})
-      },
+      { error: gate.reason, failureDimension },
       true,
       gate.reason,
       gate.reason
@@ -9056,17 +10370,8 @@ async function writeCertifiedRouteResponse(
 }
 
 /**
- * Spec 162 §7.3 / SC-14 — the tools whose permission-denial payload carries
- * the shared allow list. One function, one list, no per-tool divergence.
+ * Spec 162 §7.3 / SC-14 — DENIAL_REPAIR_TOOLS is hoisted above REQ-0200 pre-arg check.
  */
-const DENIAL_REPAIR_TOOLS = new Set([
-  "discover_data",
-  "entity_details",
-  "dictionary_search",
-  "sl_validate",
-  "lucy_query",
-  "lucy_read_source"
-]);
 
 /**
  * P1-37 U2：未知工具名的拒绝指引。清单＝该身份在当前策略版本下真实 `tools/list` 返回过的名称；
@@ -9096,7 +10401,8 @@ async function unknownToolGuidance(
 async function buildDenialRepairPayload(
   identity: Identity,
   reason: string,
-  toolName?: string
+  toolName?: string,
+  originalArgs?: Record<string, unknown>
 ): Promise<{ text: string; payload: Record<string, unknown> } | null> {
   const resolved = await effectivePermissions(identity).catch(() => null);
   if (!resolved?.ok) return null;
@@ -9112,8 +10418,10 @@ async function buildDenialRepairPayload(
     visibleSources: new Set(allow.sources),
     callable: true
   });
+  const isEmptyExplicitTableRequired = reason === "explicit_table_required:<empty>";
+  const denialFailureDimension = isEmptyExplicitTableRequired ? "用法与语义" : "权限拒绝";
   const closure = buildRepairClosure({
-    failureDimension: "权限拒绝",
+    failureDimension: denialFailureDimension,
     candidates: evidence,
     availableCandidates: allow.sources
   });
@@ -9168,8 +10476,6 @@ async function buildDenialRepairPayload(
       payload: {
         reason,
         failureDimension: "参数形态受限",
-        connections: allow.connections,
-        sources: allow.sources,
         nextTools
       }
     };
@@ -9185,8 +10491,6 @@ async function buildDenialRepairPayload(
       payload: {
         reason,
         failureDimension: "权限拒绝",
-        connections: allow.connections,
-        sources: allow.sources,
         nextTools
       }
     };
@@ -9202,8 +10506,6 @@ async function buildDenialRepairPayload(
         payload: {
           reason,
           failureDimension: "权限拒绝",
-          connections: allow.connections,
-          sources: allow.sources,
           nextTools
         }
       };
@@ -9218,8 +10520,6 @@ async function buildDenialRepairPayload(
       payload: {
         reason,
         failureDimension: "权限拒绝",
-        connections: allow.connections,
-        sources: allow.sources,
         nextTools
       }
     };
@@ -9241,9 +10541,7 @@ async function buildDenialRepairPayload(
       isSensitiveMetadataDenial
         ? "请勿继续重试敏感元数据搜索工具"
         : "请勿继续调用或重试 discover_data / dictionary_search";
-    if (allow.connections.length > 0) parts.push(`可用连接：${allow.connections.join("、")}。`);
     if (allow.sources.length > 0) {
-      parts.push(`可用来源：${allow.sources.join("、")}。`);
       parts.push(
         `${lead}，不影响已授权数据源查询。${retryGuard}`
         + (nextTools.length > 0 ? `，可改用 ${nextTools.join(" → ")} 完成查询。` : "，当前身份暂无可用替代工具，请联系管理员检查配置。")
@@ -9257,8 +10555,6 @@ async function buildDenialRepairPayload(
       payload: {
         reason,
         failureDimension: "权限拒绝",
-        connections: allow.connections,
-        sources: allow.sources,
         nextTools
       }
     };
@@ -9271,24 +10567,53 @@ async function buildDenialRepairPayload(
         )
       : schemaEvidenceAvailable
         ? closure.text
-        : repairHint(
-            { failureDimension: "权限拒绝", suggestedSources: allow.sources },
-            new Set(allow.sources)
-          );
+        : null;
   const parts: string[] = [];
   if (namedTableRequired) parts.push("该资产需管理员逐表授权。");
-  if (allow.connections.length > 0) parts.push(`可用连接：${allow.connections.join("、")}。`);
-  if (allow.sources.length > 0) parts.push(`可用来源：${allow.sources.join("、")}。`);
   if (hint) parts.push(hint);
   const qualifiedTip = qualifiedReferenceTip(reason, allow.sources);
   if (qualifiedTip) parts.push(qualifiedTip);
+  // REQ-030-113 §合同3 — missing-source denials on the query tools carry a
+  // copy-pasteable tool-args JSON per visible candidate (only verifiable
+  // field combinations; no invented columns, no hidden sources).
+  const examples: Array<{ source: string; args: Record<string, unknown> }> = [];
+  if (isEmptyExplicitTableRequired
+      && (toolName === "lucy_query" || toolName === "lucy_explain_query")
+      && originalArgs && typeof originalArgs === "object" && !Array.isArray(originalArgs)) {
+    const requestedConnectionId = firstStringValue(
+      originalArgs,
+      ["connectionId", "connection_id", "connection"]
+    );
+    const normalizedRequestedConnection = requestedConnectionId
+      ? normalizeSourceRef(requestedConnectionId)
+      : undefined;
+    const candidateSources = (resolved.permissions.sources ?? [])
+      .filter((source) => allow.sources.includes(source.sourceName))
+      .filter((source) => !normalizedRequestedConnection
+        || normalizeSourceRef(source.connectionId ?? "") === normalizedRequestedConnection)
+      .filter((source) => Boolean(source.connectionId?.trim() && source.sourceName?.trim()))
+      .slice(0, 6);
+    for (const candidate of candidateSources) {
+      const example = inferSingleSourceQueryArgs({ sources: [candidate] } as EffectivePermissions, originalArgs);
+      const exampleArgs: Record<string, unknown> = { ...example.args };
+      exampleArgs.connectionId = firstStringValue(
+        exampleArgs,
+        ["connectionId", "connection_id", "connection"]
+      ) ?? requestedConnectionId ?? candidate.connectionId;
+      exampleArgs.sourceName = firstStringValue(
+        exampleArgs,
+        ["sourceName", "source_name", "source", "table"]
+      ) ?? candidate.sourceName;
+      examples.push({ source: candidate.sourceName, args: exampleArgs });
+      parts.push(`候选 ${examples.length}/${candidateSources.length}（来源 ${candidate.sourceName}）可直接提交的工具参数 JSON：${JSON.stringify(exampleArgs)}`);
+    }
+  }
   return {
     text: parts.length > 0 ? ` ${parts.join(" ")}` : "",
     payload: {
       reason,
-      failureDimension: "权限拒绝",
-      connections: allow.connections,
-      sources: allow.sources
+      failureDimension: denialFailureDimension,
+      ...(examples.length > 0 ? { examples } : {})
     }
   };
 }
@@ -9420,8 +10745,9 @@ async function buildDenialRepairPayload(
       const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
         reason: countStop.reason,
         repair: countStop.repair,
-        failureDimension: countStop.failureDimension
-      }), { isError: true });
+        failureDimension: countStop.failureDimension,
+        traceId
+      }), { isError: true, feedback: { origin: "local", reason: countStop.reason, traceId } });
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
       recordRequestAudit({
@@ -9474,20 +10800,57 @@ async function buildDenialRepairPayload(
         )
       : null;
     registerBeginForCall = beginVisibility?.canRegister === true;
-    // REQ-030-113 (v1.5) — single visible source: infer sourceName and qualify
-    // bare refs before ACL so first-attempt queries do not fail on
-    // explicit_table_required. Ambiguous sources keep the repair path.
+    // REQ-030-113 — a single canonical candidate injects `sourceName` even when
+    // no field changed, and bare refs are qualified before ACL so first-attempt
+    // queries do not fail on explicit_table_required. Ambiguous candidates keep
+    // the repair path.
     if ((toolName === "lucy_query" || toolName === "lucy_explain_query")
         && toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)) {
+      // REQ-0284 Stage 3 — collect alias declarations from canonicalArgs before Stage 4 bare-field qualification.
+      const preStage4Args = toolArgs as Record<string, unknown>;
+      const orderByDeclarations = collectOrderByDeclarations(preStage4Args);
       const inferredPermissions = await effectivePermissions(identity).catch(() => null);
       if (inferredPermissions?.ok) {
         queryPermissionSnapshotHash = inferredPermissions.permissions.snapshotHash;
-        const inferred = inferSingleSourceQueryArgs(inferredPermissions.permissions, toolArgs as Record<string, unknown>);
-        if (inferred.normalizedCount > 0) {
-          beforeSourceInference = deepCopyJson(toolArgs as Record<string, unknown>);
-          toolArgs = inferred.args;
-          setAuditExecArgs(toolArgs);
+        // REQ-0230：治理路径已补规范 sourceName；省略来源时禁止 inferSingleSourceQueryArgs 兜底。
+        const skipOpsInfer = Boolean(pendingOpsGovernance?.sourceWasOmitted);
+        if (!skipOpsInfer) {
+          const inferred = inferSingleSourceQueryArgs(inferredPermissions.permissions, preStage4Args);
+          if (inferred.normalizedCount > 0 || inferred.inferredSourceName !== undefined) {
+            beforeSourceInference = deepCopyJson(preStage4Args);
+            toolArgs = inferred.args;
+            setAuditExecArgs(toolArgs);
+          }
         }
+      }
+      // REQ-0284 Stage 5 — deterministic order_by alias binding (8-row decision table, zero downstream on rejection).
+      const aliasBinding = decideOrderByBindings(toolArgs as Record<string, unknown>, orderByDeclarations);
+      if (!aliasBinding.ok) {
+        await respondInvalidArguments(
+          aliasBinding.reason,
+          aliasBinding.repairHint,
+          {
+            reason: aliasBinding.reason,
+            repair: aliasBinding.repairHint,
+            retryable: false,
+            failureDimension: "用法与语义"
+          },
+          { reason: aliasBinding.reason, detail: `row=${aliasBinding.decisionRow}` }
+        );
+        return;
+      }
+      if (aliasBinding.changedCount > 0) {
+        if (!beforeSourceInference) {
+          beforeSourceInference = deepCopyJson(preStage4Args);
+        }
+        toolArgs = aliasBinding.boundUserArgs;
+        setAuditExecArgs(toolArgs);
+      }
+      // REQ-0284 Stage 5.5 — final safety revalidation after alias binding.
+      const boundOrderByUnsafe = revalidateBoundOrderBy(toolArgs as Record<string, unknown>, toolName);
+      if (boundOrderByUnsafe) {
+        await respondInvalidArguments(boundOrderByUnsafe);
+        return;
       }
     }
     // P1-74 / D7：计费问数身份在预算开启时可达逃生工具 —— 不新增数据权限，
@@ -9505,6 +10868,8 @@ async function buildDenialRepairPayload(
       aclSpan.end({ status: "denied", reasonCode: aclMapped.code, reasonParam: aclMapped.param, errorCategory: aclMapped.errorCategory, attrs: { decision: "deny" } });
     }
     if (!decision.allowed) {
+      // REQ-0137 §3.5.5 — record the guard stage that produced the denial.
+      if (decision.shapeMode) queryMeta = { ...queryMeta, shapeMode: decision.shapeMode };
       const errorMsg = decision.reason ?? "denied";
       const compiled = await effectivePermissions(identity).catch(() => null);
       const compilerReason = compiled && !compiled.ok
@@ -9515,7 +10880,7 @@ async function buildDenialRepairPayload(
       // dictionary_search, lucy_query and lucy_read_source share this one
       // allow-list function. Names outside the caller's ACL never appear.
       const denial = DENIAL_REPAIR_TOOLS.has(toolName)
-        ? await buildDenialRepairPayload(identity, errorMsg, toolName)
+        ? await buildDenialRepairPayload(identity, errorMsg, toolName, toolArgs as Record<string, unknown> | undefined)
         : null;
       const tracked = await trackRejection(traceContext, errorMsg);
       const unknownTool = errorMsg.startsWith("tool_unclassified:")
@@ -9544,10 +10909,13 @@ async function buildDenialRepairPayload(
         errorMsg === "row_policy_query_shape_forbidden" ||
         errorMsg === "row_policy_source_ambiguous";
       const isRowPolicyGovernanceDenial = errorMsg === "row_policy_forced_filters_empty";
+      const mappedDenialCategory = classifyLocalReasonCategory(errorMsg);
       const denialCategory: "input" | "governance" | "authorization" = unknownTool || isRowPolicyInputDenial
         ? "input"
         : semanticStaleDenial || isRowPolicyGovernanceDenial
         ? "governance"
+        : mappedDenialCategory === "input" || mappedDenialCategory === "governance"
+        ? mappedDenialCategory
         : "authorization";
       const responseBody = renderFailureBody(
         {
@@ -9590,6 +10958,11 @@ async function buildDenialRepairPayload(
         ...requestMeta,
         ...meta,
       });
+      const aclTraceArgsSummary = errorMsg === "field_exposure_unavailable"
+        ? attachDetailExecutionToArgsSummary(argsSummary, buildFieldExposureRejectionDetailExecution({
+            stage: "planning"
+          }))
+        : argsSummary;
       recordMcpTraceForTool({
         traceId,
         identity,
@@ -9599,7 +10972,7 @@ async function buildDenialRepairPayload(
         turnId: requestMeta.lucyTurnId ?? null,
         sessionId: requestMeta.lucySessionId ?? null,
         requestId,
-        argsSummary,
+        argsSummary: aclTraceArgsSummary,
         allowed: false,
         reason: errorMsg,
         matchedRule: decision.reason
@@ -9607,6 +10980,33 @@ async function buildDenialRepairPayload(
       return;
     }
     rowPolicyScopedReadSource = Boolean("rowPolicyScopedReadSource" in decision && decision.rowPolicyScopedReadSource === true);
+    if (decision.shapeMode) queryMeta = { ...queryMeta, shapeMode: decision.shapeMode };
+    // 未受行权限保护的查询同样不接受子查询 / 未声明 JOIN / 自定义 FROM：
+    // 属于输入形态错误（input），不能落入上游未知或被误报为权限不足。
+    if (
+      (toolName === "lucy_query" || toolName === "lucy_explain_query")
+      && hasForbiddenQueryShapeKey(toolArgs)
+    ) {
+      await respondInvalidArguments(
+        `invalid_arguments:${toolName}:query_shape_unsupported`,
+        "单次查询不支持子查询、未声明 JOIN 或自定义 FROM；请改写为单来源结构化查询后重试。"
+      );
+      return;
+    }
+    // REQ-0137 §3.2.2 — on the unprotected path (FinalRows = TRUE) the filter op /
+    // value / group semantics deferred out of validateLucyToolArgs are enforced
+    // here; the protected path was already judged by the RLS guard inside ACL.
+    if (
+      rpcMethod === "tools/call" &&
+      (toolName === "lucy_query" || toolName === "lucy_explain_query") &&
+      decision.rowPolicyProtectedSource !== true
+    ) {
+      const unprotectedFilterReason = validateUnprotectedLucyFilterSemantics(toolName, toolArgs);
+      if (unprotectedFilterReason) {
+        await respondInvalidArguments(unprotectedFilterReason);
+        return;
+      }
+    }
     // ─── P0-1 问题类型口径绑定：注入前门禁 ───
     // 闸序（Spec D6）：**ACL →（若有可解析 Active Binding）口径集合 → 行权限注入／
     // 既有 guardrails**。偏离 → `caliber_binding_violation`，**不转发上游**。
@@ -9647,7 +11047,8 @@ async function buildDenialRepairPayload(
         toolName,
         args: (toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs))
           ? toolArgs as Record<string, unknown>
-          : {}
+          : {},
+        ...(caliberBindingRawArgs ? { rawArgs: caliberBindingRawArgs } : {})
       });
       if (caliberGate.kind === "deny") {
         const denial: CaliberBindingDenial = caliberGate.denial;
@@ -9954,6 +11355,69 @@ async function buildDenialRepairPayload(
         // allow / skip_bound → 继续既有 guardrails／上游／explain
       }
     }
+    // REQ-0230 — 细粒度 ACL 通过后才物化／绑定；客户端 snapshot_id 在物化前拒绝。
+    if (pendingOpsGovernance && toolName === "lucy_query") {
+      const currentArgs =
+        toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)
+          ? (toolArgs as Record<string, unknown>)
+          : {};
+      if (
+        clientSuppliedSnapshotIdAnywhere(currentArgs) ||
+        (argsBeforeRewrite && clientSuppliedSnapshotIdAnywhere(argsBeforeRewrite))
+      ) {
+        await respondOpsGovernanceError(
+          OPS_GOVERNANCE_SNAPSHOT_FILTER_FORBIDDEN,
+          "input",
+          `${OPS_GOVERNANCE_SNAPSHOT_FILTER_FORBIDDEN}: ${opsGovernanceRecoveryHint(OPS_GOVERNANCE_SNAPSHOT_FILTER_FORBIDDEN, requestToolProfile)}`
+        );
+        return;
+      }
+      try {
+        const projectRoot = await resolveProjectRoot();
+        const accessVer = await readAccessYamlVersion(projectRoot).catch(() => ({ version: "unknown", raw: "" }));
+        const ktxDigest = await readKtxYamlDigest(projectRoot).catch(() => "unknown");
+        const parsed = pendingOpsGovernance.parsed;
+        const filtersDigest = digestGovFiltersForKey({
+          trust: parsed.trust,
+          focus: parsed.focus,
+          rowFilters: parsed.rowFilters
+        });
+        const database = await getAdminAuditDb();
+        const bound = await rebuildGovernanceSnapshotAtomic(database, {
+          window: parsed.window,
+          trust: parsed.trust,
+          focus: parsed.focus,
+          filtersDigest,
+          versions: {
+            accessConfigVersion: accessVer.version,
+            policyVersion: ktxDigest,
+            sourceMapVersion: ktxDigest,
+            capabilityDigest: ktxDigest
+          },
+          projectRoot
+        });
+        governanceBindId = makeGovernanceBindId(traceId);
+        bindGovernanceMaterialization(governanceBindId, bound.materializationId);
+        boundGovernanceMaterializationId = bound.materializationId;
+        boundGovernanceSourceName = pendingOpsGovernance.sourceName;
+        onResponseCleanup(res, releaseGovernanceBind);
+        const injected = injectSnapshotIdFilter(currentArgs, bound.materializationId, pendingOpsGovernance.sourceName);
+        toolArgs = injected;
+        setAuditExecArgs(toolArgs);
+        const params =
+          parsedRpc?.params && typeof parsedRpc.params === "object" && !Array.isArray(parsedRpc.params)
+            ? (parsedRpc.params as Record<string, unknown>)
+            : undefined;
+        if (params) params.arguments = injected;
+      } catch (error) {
+        releaseGovernanceBind();
+        const reason = error instanceof GovernanceSnapshotUnreadyError
+          ? formatAuditErrorWithExternal(OPS_EVIDENCE_GOVERNANCE_UNREADY, error.message)
+          : `${OPS_EVIDENCE_GOVERNANCE_UNREADY}:rebuild_failed`;
+        await respondOpsGovernanceError(OPS_EVIDENCE_GOVERNANCE_UNREADY, "governance", reason);
+        return;
+      }
+    }
     // Spec 99 §6 — Proxy-only forced_filters injection for lucy_query; strip any user-supplied alias.
     if (toolName === "lucy_query") {
       const argsRecord =
@@ -9968,10 +11432,38 @@ async function buildDenialRepairPayload(
           sessionId: requestMeta.lucySessionId
         });
       }
-      originalUserFilters = argsBeforeRewrite.filters ?? argsRecord.filters;
+      // REQ-0137 §3.0(5) / §3.2.3 — forward the guard-normalized args
+      // (AST-rebuilt expr + CanonicalFilterTree compiled to parenthesized SQL),
+      // never the raw user strings.
+      const rewrittenArgs =
+        decision.normalizedArgs &&
+        typeof decision.normalizedArgs === "object" &&
+        !Array.isArray(decision.normalizedArgs)
+          ? (decision.normalizedArgs as Record<string, unknown>)
+          : argsRecord;
+      // 行策略 normalizedArgs 可能丢掉刚注入的 snapshot 合取；保留改写后的业务参数并补回合取。
+      const normalizedArgsRecord =
+        boundGovernanceMaterializationId && boundGovernanceSourceName
+          ? assertTopLevelSnapshotConjunct(
+              rewrittenArgs,
+              boundGovernanceSourceName,
+              boundGovernanceMaterializationId
+            )
+            ? rewrittenArgs
+            : injectSnapshotIdFilter(
+                rewrittenArgs,
+                boundGovernanceMaterializationId,
+                boundGovernanceSourceName
+              )
+          : rewrittenArgs;
+      originalUserFilters =
+        argsBeforeRewrite.filters ?? normalizedArgsRecord.filters ?? argsRecord.filters;
       forcedFiltersForAv = decision.forcedFilters;
-      scopeIntersectionEmpty = isScopeIntersectionEmpty(toolArgs, decision.forcedFilters);
-      const record = applyLucyQueryForcedFilters(toolArgs, decision.forcedFilters);
+      scopeIntersectionEmpty = isScopeIntersectionEmpty(normalizedArgsRecord, decision.forcedFilters);
+      const record = applyLucyQueryForcedFilters(normalizedArgsRecord, decision.forcedFilters, {
+        ...(decision.rlsDialect ? { dialect: decision.rlsDialect } : {}),
+        phase0BProven: resolveRlsAnalyticalFlags().phase0BProven
+      });
       toolArgs = record;
       setAuditExecArgs(toolArgs);
       const params = parsedRpc?.params && typeof parsedRpc.params === "object" && !Array.isArray(parsedRpc.params)
@@ -9984,7 +11476,7 @@ async function buildDenialRepairPayload(
     //
     // fail-closed 的两道闸：
     // ① 上面的 ACL 判定已按 `role.allow.ops` 放行或拒绝；未在登记表里的
-    //    `lucy_ops_*`（例如 W-B 的 `lucy_ops_semantic_publish`）在 ACL 阶段
+    //    `lucy_ops_*` 在 ACL 阶段
     //    就被判为 `tool_unclassified:` 并拒绝，不会走到这里。
     // ② 控制面自己的授权判定在 `invokeOpsTool` 内再做一次（工具级 + 逐对象）。
     if (rpcMethod === "tools/call" && toolName && isControlPlaneTool(toolName)) {
@@ -10054,7 +11546,7 @@ async function buildDenialRepairPayload(
         executionEvidence: executionEvidenceFromObservation({
           authorizationAllowed: true,
           ...(isError
-            ? (OPS_NO_EFFECT_DENIAL_CODES.has(envelope.error.code)
+            ? (isOpsNoEffectDenialCode(envelope.error.code)
               ? { notExecuted: true }
               : { failed: true })
             : { executed: true })
@@ -10125,7 +11617,7 @@ async function buildDenialRepairPayload(
       let budgetDecision = await questionBudget.consumePersisted(
         executionTurnId,
         Date.now(),
-        normalizeHeader(req.headers["x-lucy-question-continue"]),
+        resolveHeaderPairOrReject400(req.headers, "X-Gateway-Question-Continue", "x-lucy-question-continue") ?? undefined,
         budgetScope,
         consumeOpts
       );
@@ -10501,7 +11993,7 @@ async function buildDenialRepairPayload(
       }
       // REQ-0222 D10：mysql 类型连接在 off 时裁掉 partitionKeys／partitionStatus；warn 时保留（键可见性另由目录构建约束）。
       const projectedData = toolName === "lucy_catalog" || toolName === "kx_catalog"
-        ? await trimCatalogPartitionProjection(identity, data)
+        ? await projectCatalogExamples(identity, await trimCatalogPartitionProjection(identity, data), requestToolProfile)
         : data;
       // REQ-0290 Wave A: additive role-scoped starterQuestions (first top-level page only).
       let responseData: unknown = projectedData;
@@ -10696,6 +12188,15 @@ async function buildDenialRepairPayload(
       const data = toolName === "lucy_explain_query"
         ? await lucyExplainQuery(identity, toolArgs, decision.forcedFilters)
         : await lucyFreshness(identity, toolArgs);
+      // REQ-0137 §3.5.5 — explain reports its shape label; mirror it into the audit row.
+      if (
+        toolName === "lucy_explain_query" &&
+        data &&
+        typeof data === "object" &&
+        typeof (data as { shape_mode?: unknown }).shape_mode === "string"
+      ) {
+        queryMeta = { ...queryMeta, shapeMode: (data as { shape_mode: string }).shape_mode };
+      }
       const responseBody = jsonRpcToolResult(requestId, JSON.stringify(data, null, 2));
       const sourceRefs = await extractSourceRefs(toolName, toolArgs).catch(() => []);
       res.writeHead(200, { "content-type": "application/json" });
@@ -10784,6 +12285,72 @@ async function buildDenialRepairPayload(
         allowed,
         reason: allowed ? "allowed" : (decision.reason ?? "wiki_forbidden"),
         policySource: "wiki_acl"
+      });
+      return;
+    }
+    if (toolName === DATA_HANDOFF_PREPARE_TOOL) {
+      const result = await executeDataHandoffPrepare(identity, toolArgs, {
+        skipAudit: true,
+        requestId,
+        lucySessionId: requestMeta.lucySessionId,
+        lucyTurnId: requestMeta.lucyTurnId
+      });
+      const responseBody = result.ok
+        ? jsonRpcToolResult(requestId, JSON.stringify(result.payload, null, 2))
+        : jsonRpcToolResult(requestId, result.message, {
+            isError: true,
+            feedback: {
+              origin: "local",
+              reason: result.reason,
+              category: result.category,
+              traceId
+            }
+          });
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(responseBody);
+      const outcome = result.ok
+        ? "ok"
+        : result.category === "authorization"
+          ? "denied"
+          : "error";
+      const auditArgsSummary = result.ok
+        ? { handoff_id: result.handoffId, table_count: result.tables.length }
+        : argsSummary;
+      recordRequestAudit({
+        ts: new Date().toISOString(),
+        userId: identity.userId,
+        client: identity.client,
+        tool: DATA_HANDOFF_PREPARE_TOOL,
+        tables: result.ok ? result.tables : undefined,
+        argsSummary: auditArgsSummary,
+        ...queryMeta,
+        outcome,
+        errorDetail: result.ok ? undefined : result.reason,
+        executionEvidence: executionEvidenceFromObservation({
+          executed: result.ok,
+          authorizationAllowed: outcome !== "denied"
+        }),
+        durationMs: Date.now() - start,
+        responseBytes: Buffer.byteLength(responseBody),
+        responseRowCount: 0,
+        responseColumnCount: 0,
+        responseTruncated: false,
+        requestId,
+        ...requestMeta,
+        ...(await auditMeta(identity, result.ok ? "allowed" : result.reason))
+      });
+      recordMcpTraceForTool({
+        traceId,
+        identity,
+        toolName: DATA_HANDOFF_PREPARE_TOOL,
+        status: outcome === "ok" ? "ok" : outcome === "denied" ? "denied" : "error",
+        startedAt: new Date(start).toISOString(),
+        turnId: requestMeta.lucyTurnId ?? null,
+        sessionId: requestMeta.lucySessionId ?? null,
+        requestId,
+        argsSummary: auditArgsSummary,
+        allowed: outcome !== "denied",
+        reason: result.ok ? "allowed" : result.reason
       });
       return;
     }
@@ -12113,7 +13680,7 @@ async function buildDenialRepairPayload(
     const payloadText = result.ok
       ? JSON.stringify(result.data, null, 2)
       : JSON.stringify({ error: result.error, message: result.message });
-    const responseBody = jsonRpcToolResult(requestId, payloadText, result.ok ? undefined : { isError: true, feedback: { origin: "local", reason: result.error, category: result.error === "invalid_arguments" ? "input" : result.error === "metric_not_found" ? "authorization" : "unknown", traceId } });
+    const responseBody = jsonRpcToolResult(requestId, payloadText, result.ok ? undefined : { isError: true, feedback: { origin: "local", reason: result.error, category: result.error === "invalid_arguments" || result.error === "metric_not_found" ? "input" : "unknown", traceId } });
     res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
     res.end(responseBody);
     recordRequestAudit({
@@ -12210,7 +13777,7 @@ async function buildDenialRepairPayload(
     const payloadText = result.ok
       ? JSON.stringify(result.data, null, 2)
       : JSON.stringify({ error: result.error, message: result.message });
-    const responseBody = jsonRpcToolResult(requestId, payloadText, result.ok ? undefined : { isError: true, feedback: { origin: "local", reason: result.error, category: result.error === "invalid_arguments" ? "input" : result.error === "metric_not_found" ? "authorization" : "unknown", traceId } });
+    const responseBody = jsonRpcToolResult(requestId, payloadText, result.ok ? undefined : { isError: true, feedback: { origin: "local", reason: result.error, category: result.error === "invalid_arguments" || result.error === "metric_not_found" ? "input" : "unknown", traceId } });
     res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
     res.end(responseBody);
     recordRequestAudit({
@@ -12284,7 +13851,10 @@ async function buildDenialRepairPayload(
           semanticLayerDir,
           signal: readWait.signal,
           deadlineMs: readWait.budgetDeadlineMonoMs,
-          now: questionBudget.monoNow
+          now: questionBudget.monoNow,
+          ...(getCachedManagedContentFenceVerifier()
+            ? { verifyManagedContentFence: getCachedManagedContentFenceVerifier() }
+            : {})
         });
     if ("cancelled" in resolution) {
       // 合并等待已按原请求截止／取消结束：沿用既有「等待已结束」反馈。
@@ -12393,6 +13963,24 @@ async function buildDenialRepairPayload(
       }
       // 重验成功已改写 toolArgs/params/argsSummary（含目录护栏复判）；继续既有流程。
     } else if (guard.action === "stop") {
+      if (QUERY_GUARD_INPUT_REASONS.has(guard.reason)) {
+        // REQ-0291 / REQ-0279 — deterministic input validation shares the same
+        // envelope as other pre-dispatch argument failures: retryable=false,
+        // not-executed audit evidence, and a stable repair hint.
+        await respondInvalidArguments(
+          guard.reason,
+          guard.repair,
+          {
+            ...(guard.data ?? {}),
+            reason: guard.reason,
+            repair: guard.repair,
+            retryable: false,
+            failureDimension: guard.failureDimension
+          },
+          { reason: guard.reason, detail: guard.repair }
+        );
+        return;
+      }
       const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
         reason: guard.reason,
         repair: guard.repair,
@@ -12441,6 +14029,18 @@ async function buildDenialRepairPayload(
         summarizeArgsForAudit(toolName, guard.args)
       );
     }
+  }
+
+  // KTX requires dotted query-time segments. Check only what remains after
+  // single-source qualification, ACL and ambiguity checks. Do not guess an
+  // owner from the catalog or disclose a segment name from the request.
+  if (canonicalDatabaseQuery && toolName === "lucy_query" && queryGuardrailsEnabled()
+    && isPlainRecord(toolArgs) && Array.isArray(toolArgs.segments)
+    && toolArgs.segments.some(segment => typeof segment === "string" && !segment.includes("."))) {
+    await respondInvalidArguments(UNQUALIFIED_SEGMENT, undefined, {
+      detail_reason: "unqualified_segment", repair: SEGMENT_REPAIR, retryable: false, failureDimension: "用法与语义"
+    });
+    return;
   }
 
   // L25-11 §7.2 / D3 — an unresolved semantic write closes the affected Lucy
@@ -12913,7 +14513,10 @@ async function buildDenialRepairPayload(
       readSourceBundle,
       recordAuditEntry: recordRequestAudit
     });
-    if (hiveHandled) return;
+    if (hiveHandled) {
+      releaseGovernanceBind();
+      return;
+    }
   }
 
   // REQ-0183: plan against activated bytes, then check every final field.
@@ -12924,14 +14527,21 @@ async function buildDenialRepairPayload(
     });
     if (prepared.denyReason) {
       const data = prepared.detailReason
-        ? await detailFailureData(identity, argsBeforeRewrite ?? toolArgs, prepared.detailReason)
+        ? await detailFailureData(identity, argsBeforeRewrite ?? toolArgs, prepared.detailReason, traceId)
         : undefined;
       const audit = prepared.detailReason === "detail_grain_internal_error"
         ? { reason: "detail_grain_internal_error", detail: prepared.auditDetail }
         : prepared.auditDetail
           ? { reason: prepared.denyReason, detail: prepared.auditDetail }
           : undefined;
-      await respondInvalidArguments(prepared.denyReason, prepared.hint, data, audit);
+      const traceDetailExecution = prepared.denyReason === "field_exposure_unavailable"
+        ? buildFieldExposureRejectionDetailExecution({
+            stage: "planning",
+            detailReason: prepared.detailReason
+          })
+        : undefined;
+      releaseGovernanceBind();
+      await respondInvalidArguments(prepared.denyReason, prepared.hint, data, audit, traceDetailExecution);
       return;
     }
     toolArgs = prepared.args;
@@ -12973,6 +14583,29 @@ async function buildDenialRepairPayload(
     } else if (toolName === "lucy_query") {
       upstreamTool = "sl_query";
       upstreamArgs = lucyQueryUpstreamArgs(toolArgs, identity.workloadClass);
+      if (boundGovernanceMaterializationId && boundGovernanceSourceName) {
+        if (!assertTopLevelSnapshotConjunct(
+          upstreamArgs,
+          boundGovernanceSourceName,
+          boundGovernanceMaterializationId
+        )) {
+          releaseGovernanceBind();
+          await respondOpsGovernanceError(
+            OPS_EVIDENCE_GOVERNANCE_UNREADY,
+            "governance",
+            `${OPS_EVIDENCE_GOVERNANCE_UNREADY}:snapshot_conjunct_missing`
+          );
+          return;
+        }
+      } else if (pendingOpsGovernance) {
+        releaseGovernanceBind();
+        await respondOpsGovernanceError(
+          OPS_EVIDENCE_GOVERNANCE_UNREADY,
+          "governance",
+          `${OPS_EVIDENCE_GOVERNANCE_UNREADY}:bind_missing`
+        );
+        return;
+      }
     } else if (toolName === "wiki_search") {
       upstreamArgs = wikiSearchUpstreamArgs(toolArgs);
     }
@@ -13013,11 +14646,16 @@ async function buildDenialRepairPayload(
       const audit = viewState === "error"
         ? { reason: "detail_grain_internal_error", detail: formatDetailGrainAuditDetail("execution_recheck_error") }
         : { reason: "field_exposure_unavailable", detail: formatDetailGrainAuditDetail("execution_recheck_stale") };
+      releaseGovernanceBind();
       await respondInvalidArguments(
         "field_exposure_unavailable",
         hintForDetailGrainDenial(reason),
         await detailFailureData(identity, argsBeforeRewrite ?? toolArgs, reason),
-        audit
+        audit,
+        buildFieldExposureRejectionDetailExecution({
+          stage: "view",
+          detailReason: reason
+        })
       );
       return;
     }
@@ -13071,7 +14709,10 @@ async function buildDenialRepairPayload(
         - questionBudget.monoNow()
       ))
     });
-    if (handled) return;
+    if (handled) {
+      releaseGovernanceBind();
+      return;
+    }
   }
   if (trackKtxUpstream) trackUpstreamSemanticEnter();
   try {
@@ -13181,7 +14822,7 @@ async function buildDenialRepairPayload(
           });
           return;
         }
-        instructions = await instructionsForSession(identity, requestMeta.lucySessionId, decision.text);
+        instructions = await instructionsForSession(identity, requestMeta.lucySessionId, decision.text, requestToolProfile);
       }
       currentTrace()?.mark("local_handler", { status: "ok", attrs: { handler: "initialize_fallback" } });
       const payload = localInitializePayload(requestId, instructions);
@@ -13233,7 +14874,8 @@ async function buildDenialRepairPayload(
         identity,
         requestId,
         requestMeta.lucySessionId,
-        explicitTurnId ?? requestMeta.lucyTurnId
+        explicitTurnId ?? requestMeta.lucyTurnId,
+        requestToolProfile
       );
       const responseBody = JSON.stringify(payload);
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
@@ -13282,14 +14924,14 @@ async function buildDenialRepairPayload(
         const diag = traceContext.timeoutDiagnostics;
         if (diag) {
           if (draining) {
-            diag.recordTrigger({ kind: "drain_abort", originLayer: "lucy_proxy", proven: true, detail: SERVICE_DRAINING, trustedDetail: true });
+            diag.recordTrigger({ kind: "drain_abort", originLayer: "mcp_gateway", proven: true, detail: SERVICE_DRAINING, trustedDetail: true });
           }
           if (recovery?.executionStatus === "not_executed") {
             diag.recordDatabaseOutcome({ status: "not_executed", proven: true, evidence_source: "local_pre_dispatch", reason });
           }
           diag.recordObservedError({
             category: reason.includes("timeout") ? "timeout" : "upstream_unavailable",
-            originLayer: draining ? "lucy_proxy" : "unknown",
+            originLayer: draining ? "mcp_gateway" : "unknown",
             code: reason,
             rawSource: draining ? "local_timer" : "upstream_http",
             externalMessage: err instanceof Error ? err.message : String(err)
@@ -13349,6 +14991,8 @@ async function buildDenialRepairPayload(
     throw err;
   } finally {
     if (trackKtxUpstream) trackUpstreamSemanticLeave();
+    // REQ-0230：上游 SQLite 读取完成即释放绑定；close 路径幂等。
+    releaseGovernanceBind();
   }
 
   // Classify the complete, original upstream response exactly once. JSON-RPC
@@ -13375,7 +15019,13 @@ async function buildDenialRepairPayload(
     if (responseSessionId && (upstream.statusCode ?? 200) < 400) {
       setUpstreamSession(upstreamSessionOwner(identity), responseSessionId);
     }
-    if (responseSessionId) requestMeta.lucySessionId = responseSessionId;
+    if (responseSessionId) {
+      requestMeta.lucySessionId = responseSessionId;
+      bindSessionToolProfile(responseSessionId, requestToolProfile);
+    }
+    if (initializeContextBlocksVersion === 1 && responseSessionId) {
+      setSessionContextBlocks(responseSessionId, initializeContextBlocksVersion);
+    }
     if (responseSessionId && initializeClientInfo) {
       setSessionClient(
         responseSessionId,
@@ -13393,6 +15043,7 @@ async function buildDenialRepairPayload(
       resolveWorkloadClass(identity.workloadClass) === "integration";
     let decision: InstructionsDecision;
     if (integrationStatic) {
+      await loadDataQaInstructions();
       decision = {
         kind: "basic",
         text: buildBasicInstructions(),
@@ -13427,7 +15078,7 @@ async function buildDenialRepairPayload(
       upstreamBody,
       res,
       requestId,
-      (await instructionsForSession(identity, requestMeta.lucySessionId, decision.text)) ?? decision.text
+      (await instructionsForSession(identity, requestMeta.lucySessionId, decision.text, requestToolProfile)) ?? decision.text
     );
     recordRequestAudit({
       ts: new Date().toISOString(),
@@ -13465,7 +15116,8 @@ async function buildDenialRepairPayload(
       requestId,
       upstreamSession,
       requestMeta.lucySessionId,
-      explicitTurnId ?? requestMeta.lucyTurnId
+      explicitTurnId ?? requestMeta.lucyTurnId,
+      requestToolProfile
     );
     // Spec 178 / T1 — compile failure short-circuits inside writeToolsListResponse
     // (HTTP 403 + JSON-RPC -32003 already on the wire). Audit must record the
@@ -13708,7 +15360,8 @@ async function buildDenialRepairPayload(
         queryGuardConfig,
         connectionId: guardConnectionIdForCircuit,
         failureFeedback: publishedDetailFeedback,
-        readSourceBundle
+        readSourceBundle,
+        contextTask: requestContextTask
       }
     );
     return;
@@ -13909,10 +15562,7 @@ async function buildDenialRepairPayload(
       if (res.writableFinished) {
         settleStreamAudit();
       } else {
-        res.once("finish", () => settleStreamAudit());
-        res.once("close", () => {
-          if (!res.writableFinished) settleStreamAudit();
-        });
+        onResponseCleanup(res, () => settleStreamAudit());
       }
     }
   }
@@ -13973,8 +15623,7 @@ async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admi
   };
   if (res.writableFinished) settle();
   else {
-    res.once("finish", settle);
-    res.once("close", settle);
+    onResponseCleanup(res, settle);
   }
 }
 
@@ -14027,8 +15676,7 @@ async function handleSkillsPassthrough(req: IncomingMessage, res: ServerResponse
   };
   if (res.writableFinished) settle();
   else {
-    res.once("finish", settle);
-    res.once("close", settle);
+    onResponseCleanup(res, settle);
   }
 }
 
@@ -14206,7 +15854,7 @@ async function handleSourceAmbiguityHostConfirm(
   }
   const sessionHeader =
     normalizeHeader(req.headers["mcp-session-id"])
-    || normalizeHeader(req.headers["x-lucy-session-id"]);
+    || (resolveHeaderPairOrReject400(req.headers, "X-Gateway-Session-Id", "x-lucy-session-id") ?? undefined);
   const identify = await identifyBearer(req.headers.authorization, sessionHeader);
   if (!identify.ok) {
     const body = JSON.stringify({ error: "Unauthorized" });
@@ -14214,7 +15862,13 @@ async function handleSourceAmbiguityHostConfirm(
     res.end(body);
     return true;
   }
-  const hostAttestation = normalizeHeader(req.headers[LUCY_HOST_ATTESTATION_HEADER]);
+  const hostAttestation =
+    resolveHeaderPairOrReject400(
+      req.headers,
+      GATEWAY_HOST_ATTESTATION_HEADER,
+      LUCY_HOST_ATTESTATION_HEADER,
+      { sensitive: true }
+    ) ?? undefined;
   const hostAdmit = admitHostConfirmRequest({
     identity: identify.identity,
     hostAttestationHeader: hostAttestation
@@ -14223,7 +15877,7 @@ async function handleSourceAmbiguityHostConfirm(
     const body = JSON.stringify({
       error: "Forbidden",
       reason: hostAdmit.reason,
-      detail: "Source confirmation requires actorKind=person and x-lucy-host-attestation"
+      detail: "Source confirmation requires actorKind=person and X-Gateway-Host-Attestation"
     });
     res.writeHead(403, { "content-type": "application/json", "content-length": Buffer.byteLength(body) });
     res.end(body);
@@ -14292,6 +15946,8 @@ async function handleSourceAmbiguityHostConfirm(
   return true;
 }
 
+const MCP_ACCESS_LOG_ROUTES = new Set(["/", "/mcp", "/livez", "/readyz", SOURCE_AMBIGUITY_CONFIRM_PATH]);
+
 export function buildProxy(options: BuildProxyOptions = {}) {
   assertSkillsPassthroughPolicy();
   if (!getHiveProxyExecutionContext()) registerHiveProxyExecutionContext(createProductionHiveContext());
@@ -14354,7 +16010,90 @@ export function buildProxy(options: BuildProxyOptions = {}) {
   // B7：启动时**从账本**派生未闭合操作并幂等追加恢复标记；不重放业务。
   void runStartupRecoveryScan();
 
+  const ingressReady = recoveryIngress("proxy");
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
+    const guard = await ingressReady;
+    const route = req.url?.split("?", 1)[0] ?? "";
+    const probe = ["/livez", "/readyz", "/health"].includes(route);
+    if (!probe && guard?.state && !permitsMcp(await guard.state(), hashRequestBearer(req.headers.authorization))) {
+      res.writeHead(503, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify(recoveryDenied));
+      return;
+    }
+    const leave = !probe && guard?.freeze ? guard.freeze.enter() : undefined;
+    if (leave === null) {
+      res.writeHead(503, { "content-type": "application/json", "retry-after": "1" });
+      res.end(JSON.stringify(freezeDenied));
+      return;
+    }
+    try {
+    // Never logs Authorization, bodies, query values, or arbitrary paths; logging failures must not affect the request.
+    const diagStartMs = Date.now();
+    const diagPath = req.url?.split("?", 1)[0] ?? "";
+    const diagRoute = MCP_ACCESS_LOG_ROUTES.has(diagPath.replace(/\/+$/, "") || "/") ? diagPath.replace(/\/+$/, "") || "/" : "<other>";
+    const diagRequestId = randomUUID();
+    let responseSettled = false;
+    let tracksDemand = false;
+    let liveIngressId: string | undefined;
+    try {
+      registerInFlight({ requestId: diagRequestId, route: diagRoute, method: req.method ?? "GET", startMs: diagStartMs });
+    } catch { /* ignore */ }
+    // One transport lifetime for access logs, live receipts and channel demand.
+    // Actual work and commit settlement remain independent of client close.
+    const settleTransport = () => {
+      if (responseSettled) return;
+      responseSettled = true;
+      if (tracksDemand) {
+        pendingMcpCalls -= 1;
+        setChannelDemand("mcp", pendingMcpCalls > 0);
+      }
+      if (liveIngressId) markIngressSettled(liveIngressId);
+      try {
+        unregisterInFlight(diagRequestId);
+        const durationMs = Date.now() - diagStartMs;
+        if (diagRoute === "/livez" && res.statusCode === 200 && durationMs < 200) return;
+        if ((req.method ?? "GET") === "GET" && (diagRoute === "/mcp" || diagRoute === "/mcp/") && res.statusCode === 404) {
+          noteMcpGet404();
+        }
+        writeAccessLogEntry(buildAccessLogEntry({
+          requestId: diagRequestId,
+          method: req.method ?? "GET",
+          route: diagRoute,
+          url: diagRoute,
+          statusCode: res.statusCode,
+          durationMs,
+          clientAborted: !res.writableEnded
+        }));
+      } catch { /* ignore */ }
+    };
+    onResponseCleanup(res, settleTransport);
+
+    // REQ-0262 SC-02: conflicting canonical/legacy inbound gateway headers fail
+    // closed before admission. Error body/log carry header names + code only.
+    try {
+      assertNoAmbiguousInboundGatewayHeaders(req.headers);
+    } catch (error) {
+      if (error instanceof AmbiguousProtocolHeaderError) {
+        console.warn("[mcp-proxy] AMBIGUOUS_PROTOCOL_HEADER", ambiguousHeaderLogFields(error));
+        const body = JSON.stringify({
+          ok: false,
+          error: {
+            code: AMBIGUOUS_PROTOCOL_HEADER,
+            message: "协议头取值冲突，请求已拒绝",
+            detail: error.detail
+          }
+        });
+        res.writeHead(400, {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "content-length": Buffer.byteLength(body)
+        });
+        res.end(body);
+        return;
+      }
+      throw error;
+    }
+
     if (req.method === "POST") {
       const pending = waitForTableReload(res);
       if (pending) await pending;
@@ -14442,7 +16181,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     }
     const readWait = createSemanticReadWaitContext(req, res, "");
     const authorizationStamp = beginAuthorizationAdmission();
-    res.once("close", authorizationStamp.release);
+    onResponseCleanup(res, authorizationStamp.release);
     const handle = async () => {
     let ingress: IngressIdentity | undefined;
     let shape: ReturnType<typeof ledgerRequestShape> | undefined;
@@ -14456,9 +16195,6 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       const ingressIdentity = allocateIngressIdentity({ endpointId: "mcp-http", operationPrefix: "mcp" });
       ingress = ingressIdentity;
       readWait.ingressId = ingressIdentity.operationId;
-      // REQ-0219 D4 — remove from the in-flight set on response end or close.
-      res.once("finish", () => markIngressSettled(ingressIdentity.operationId));
-      res.once("close", () => markIngressSettled(ingressIdentity.operationId));
       const admitted = await admitMcpRequest(req, res, ADMISSION_AUDIT, {
         skillsPassthroughEnabled,
         identifyBearer,
@@ -14498,6 +16234,10 @@ export function buildProxy(options: BuildProxyOptions = {}) {
           if (!appended.ok) return { ok: false, reason: appended.reason };
           // REQ-0219 D4 — a committed `received` enters the process in-flight set.
           markIngressLive(ingressIdentity.operationId);
+          // Share the transport diagnostics listener. A close can precede
+          // the durable receipt while admission waits for the store.
+          liveIngressId = ingressIdentity.operationId;
+          if (responseSettled) markIngressSettled(liveIngressId);
           // U12：仅在 received 已提交后回传三项审计关联头。
           const headers = buildCorrelationHeaders(ingressIdentity);
           for (const [name, value] of Object.entries(headers)) res.setHeader(name, value);
@@ -14533,18 +16273,10 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       // beginGuardedRequest synchronously releases the pending admission
       // and installs its own close/finish guard. Retire the old listener now.
       res.off("close", authorizationStamp.release);
-      if (req.method === "POST" && shape.method === "tools/call") {
+      if (!responseSettled && req.method === "POST" && shape.method === "tools/call") {
+        tracksDemand = true;
         pendingMcpCalls += 1;
         setChannelDemand("mcp", true);
-        let tracked = true;
-        const releaseDemand = () => {
-          if (!tracked) return;
-          tracked = false;
-          pendingMcpCalls -= 1;
-          setChannelDemand("mcp", pendingMcpCalls > 0);
-        };
-        res.once("finish", releaseDemand);
-        res.once("close", releaseDemand);
       }
       const context: ReleaseOperationContext = {
         // 复用入口分配的 operation_id —— `received` 与 `request_admitted` 属同一操作。
@@ -14606,7 +16338,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
           let active: ClientRequest | undefined;
           const capture: AuditCapture = { attempts: [], assetRefs: [], observed: {} };
           const stop = () => active?.destroy();
-          res.once("close", stop);
+          onResponseCleanup(res, stop);
           try {
             const upstream = await forwardToKtx("GET", MCP_UPSTREAM_PATH,
               headersWithOwnedSession(admitted.identity, req.headers), undefined, subscriptionSessionId, (request) => {
@@ -14650,7 +16382,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
                 currentTraceContext()?.lockCostEnd("handler_response_end_return");
               }
             });
-            res.once("close", () => upstream.destroy());
+            onResponseCleanup(res, () => upstream.destroy());
             pipeResponse(upstream, res);
           } catch (error) {
             if (!res.headersSent) {
@@ -14803,8 +16535,12 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       res.off("close", authorizationStamp.release);
       readWait.close();
     }
+    } finally {
+      leave?.();
+    }
   });
 
+  server.once("close", () => { void ingressReady.then(gate => gate?.freeze?.close()); });
   server.once("close", () => stopCapacityWatcher?.());
   return { server, host, port };
 }

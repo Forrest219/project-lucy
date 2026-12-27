@@ -1,0 +1,5651 @@
+{
+  "suite": "UAT-SUITE-REQ0314-AUDIT-SQL-PAGINATION",
+  "scope": "REQ-0314 PR2 (Wave 3: T6-T9) — ASPG-08, ASPG-09, ASPG-10, ASPG-11 in isolated Docker scale tier (2C/2Gi, reused 1,000,000-row volume) + real foreground Chrome 1920x1080 (E10-E18)",
+  "runId": "2026-12-25-req0314-pr2-scale-day0",
+  "generatedAt": "2026-12-25T00:57:05.449150+00:00",
+  "verdict": "FAIL",
+  "verdictNote": "ASPG-08/09/10/11 all hit genuine product defects in the isolated 2C/2Gi scale tier: cold 30d access-map 503 ACCESS_MAP_READ_TIMEOUT; audit/sources default-window P95 6431ms; streaming exports and governance/reconciliation/monitor-field stall the main event loop and triggered 4 WebUI confirmed_stall process replacements, leaving a leaked temp ZIP and taking WebUI down after replacement budget denial. Per Hard Constraint 8 reported honestly as FAIL (not PASS WITH GAP).",
+  "candidate": {
+    "branch": "feat/req0314-pr2-site-wide-large-window",
+    "headCommit": "d561b96bb659d21626264db11491a942a6b4a301",
+    "shortSha": "d561b96b",
+    "gitDirty": false,
+    "lucyVersion": "0.44.2",
+    "image": "project-lucy:uat-req0314-pr2-d561b96b",
+    "imageId": "sha256:648d93a1589defedc7021f1cbe620b33687f422809cdf11258478fc2c74db549",
+    "imageSizeBytes": 5694986681,
+    "imageArchitecture": "arm64",
+    "buildRevisionFile": "d561b96bb659d21626264db11491a942a6b4a301",
+    "buildArgs": "BUILDX_BUILDER=default (via docker --context=default buildx --builder default) TARGETPLATFORM=linux/arm64 TARGETARCH=arm64 LUCY_GIT_SHA=d561b96bb659d21626264db11491a942a6b4a301 LUCY_GIT_DIRTY=0",
+    "buildNote": "Initial build with BUILDX_BUILDER=default under active orbstack context failed with \"use docker --context=default buildx\"; rebuilt successfully with DOCKER_CONTEXT=default / --context=default --builder default."
+  },
+  "isolatedStack": {
+    "composeProject": "lucy-uat-req0314",
+    "baseCompose": "deploy/compose/docker-compose.sqlite-demo.yml",
+    "overrideCompose": "inbox/docker-compose.req0314-scale.override.yml",
+    "webuiHostPort": 55291,
+    "proxyHostPort": 57991,
+    "volume": "lucy-uat-req0314_lucy-sqlite-demo-data",
+    "volumeReusedNotReseeded": true,
+    "authResetBeforeStart": "Removed /data/lucy/webui/config/admins.yaml; reset security.sqlite bootstrap_state=open, cleared admin_sessions/pending_operations/auth_rate_buckets; audit.sqlite untouched; bootstrapped ephemeral owner uatowner-pr2.",
+    "containerStartedAt": "2026-12-25T00:29:23.610225788Z"
+  },
+  "startup": {
+    "startedPollAt": "2026-12-25T00:29:24.313Z",
+    "firstLivezMs": 43818,
+    "firstReadyzMs": 45125,
+    "transitions": [
+      {
+        "t": 0,
+        "l": "err:TypeError",
+        "r": "err:TypeError",
+        "at": "2026-12-25T00:29:24.443Z"
+      },
+      {
+        "t": 43818,
+        "l": 200,
+        "r": 503,
+        "at": "2026-12-25T00:30:08.215Z"
+      },
+      {
+        "t": 45125,
+        "l": 200,
+        "r": 200,
+        "at": "2026-12-25T00:30:09.775Z"
+      }
+    ],
+    "indexScheduledAt": "2026-12-25T00:29:29.569651065Z",
+    "indexStartAt": "2026-12-25T00:29:29.997755001Z",
+    "indexReadyAt": "2026-12-25T00:29:30.604780132Z",
+    "backgroundIndexCreationMs": 623,
+    "backgroundIndexCreated": "idx_als_ts",
+    "serverListeningAt": "2026-12-25T00:30:08.145050130Z",
+    "startupNotBlockedByCreateIndex": true,
+    "startupNote": "idx_als_ts creation finished 37.54s before Fastify WebUI listening and 39.4s before first readyz 200; startup/livez were not blocked by CREATE INDEX."
+  },
+  "containerLimits": {
+    "name": "lucy-uat-req0314-lucy-1",
+    "NanoCpus": 2000000000,
+    "Memory": 2147483648,
+    "MemorySwap": 4294967296,
+    "cgroupCpuMax": "200000 100000",
+    "OOMKilled": false,
+    "RestartCount": 0,
+    "StartedAt": "2026-12-25T00:29:23.610225788Z",
+    "finalStatus": "running (unhealthy); WebUI child stopped after 4th confirmed_stall replacement-budget denial",
+    "note": "Container-level RestartCount stayed 0 / OOMKilled false; the WebUI child process was SIGKILLed/TERMed by the in-container webui-replace supervisor 4 times (confirmed_stall)."
+  },
+  "fixture": {
+    "watermarks": {
+      "access_log_total": 1000000,
+      "access_log_30d": 250000,
+      "access_log_sources_total": 83467,
+      "conversation_turns_total": 30000,
+      "conversation_turns_30d": 30000,
+      "inferred_turns_total": 3773,
+      "inferred_turns_30d": 3773,
+      "sqlite_stat1_rows": 54
+    },
+    "indexes": {
+      "idx_als_ts_present_after_startup": true,
+      "index_count_on_access_log_access_log_sources_turns": 35
+    },
+    "auditSqliteSizeBytesBeforeIndex": 1288257536,
+    "auditSqliteSizeBytesAfterIndex": 1291014144,
+    "grantFixtureObservation": {
+      "metaGrantState": "partial",
+      "failures": [
+        {
+          "subjectId": "demo_agent",
+          "reason": "role_resolution_failed:sqlite_full"
+        },
+        {
+          "subjectId": "east_agent",
+          "reason": "role_resolution_failed:sqlite_east"
+        }
+      ],
+      "nodes": 0,
+      "rootCause": "Preserved volume ktx.yaml contains only connections.lucy-ops; access.yaml roles reference sqlite-demo and semantic-layer/sqlite-demo/_schema/main.yaml has tables:{} placeholder. Role selector matches zero, so access-map topology/detail are empty on this volume.",
+      "note": "Volume was not re-seeded or reconfigured; recorded as fixture precondition/observation affecting E10/E15/E18 live non-empty topology."
+    }
+  },
+  "explainQueryPlan": {
+    "auditSourcesRecorded": {
+      "sqlConstant": "AUDIT_SOURCES_RECORDED_SQL",
+      "plan": [
+        "SEARCH als USING INDEX idx_als_ts (ts>? AND ts<?)",
+        "SEARCH al USING INTEGER PRIMARY KEY (rowid=?)",
+        "USE TEMP B-TREE FOR GROUP BY"
+      ],
+      "resultRows": 2,
+      "sqlMs": 722.7,
+      "usesIdxAlsTs": true,
+      "fullScanAccessLog": false
+    },
+    "auditSourcesLegacy": {
+      "sqlConstant": "AUDIT_SOURCES_LEGACY_SQL",
+      "plan": [
+        "SEARCH al USING INDEX idx_al_trace_cover (ts>? AND ts<?)",
+        "CORRELATED SCALAR SUBQUERY 1",
+        "SEARCH als USING INDEX idx_als_log (access_log_id=?)",
+        "USE TEMP B-TREE FOR GROUP BY"
+      ],
+      "resultRows": 8,
+      "sqlMs": 790.7,
+      "indexedRange": true,
+      "fullScanAccessLog": false
+    },
+    "accessMapReadWorkerProfile2C2Gi": {
+      "workerReadyMs": 3654.1,
+      "workerCore30dJobMs": 6528.4,
+      "workerCore7dJobMs": 1081.1,
+      "inProcessCore30dMs": 3189.8,
+      "standaloneWorkerClient30dMs": 16552.2,
+      "note": "Worker thread tsx transpile/ready ~3.65s plus 30d read core ~6.5s exceeds default 10s LUCY_ACCESS_MAP_WORKER_TIMEOUT_MS on 2C/2Gi."
+    }
+  },
+  "localRegression": {
+    "command": "cd webui && npx vitest run --maxWorkers=1 server/__tests__/req0314-pr2-site-wide-guardrails.test.ts src/__tests__/req0314-access-map-truncation.test.tsx",
+    "testFilesPassed": 2,
+    "testFilesTotal": 2,
+    "testsPassed": 19,
+    "testsTotal": 19,
+    "testsFailed": 0,
+    "duration": "5.59s",
+    "proofs": [
+      "T6 access-map resolveTurnsBatch equivalence / batch (no per-row resolveTurn N+1) / read-only worker (readonly+fileMustExist) / detail & column truncation",
+      "T7 audit sources EXPLAIN QUERY PLAN idx_als_ts + PK/index lookups, HTTP default window/cache/32d guard",
+      "T8 streaming ZIP valid STORE ZIP + SHA-256 + cleanup; v1 >10k rows; v2 >10k SHA-256 + 413 on size limit; turns CSV keyset stream",
+      "T9 eval monitor field SQL GROUP BY folding equivalent to original JS; governance overview windowClamped/effectiveHours + p95 worker/cache; reconciliation batched keyset as-of S proof",
+      "REQ-0314 E16 AccessMap truncation disclosure + error banner UI tests"
+    ]
+  },
+  "cases": {
+    "ASPG-08": {
+      "status": "FAIL",
+      "reasons": [
+        "Cold 30d access-map GET /api/admin/access-map?window=720h returned 503 ACCESS_MAP_READ_TIMEOUT on all 3 consecutive runs (10,635.1ms / 15,860.3ms / 12,885.7ms); empty-scope and detailLimit=2000 30d probes also failed (503 timeout / 503 AUDIT_QUERY_BUSY).",
+        "While these ran, independent 100ms /api/livez sampler: 390 samples, p50 25.4ms, p95 126.1ms, P99 356.7ms (>=200ms), max 453ms, 0 non-200. SC-08 requires P99 < 200ms.",
+        "Warm 30d builds were borderline: 8,183ms / 9,801ms / 9,940.8ms (response 200 once worker was warm), still near the 10s timeout; later warm retest 2,955ms/build 3.1s total.",
+        "Preserved volume grant side is partial (sqlite-demo connection/schema absent), so even successful 30d/default responses had nodes=0 and hourly detail rows=0."
+      ],
+      "apiThreeRuns": [
+        {
+          "label": "cold_map_720h",
+          "status": 503,
+          "ms": 10635.1,
+          "bytes": 161,
+          "ok": false,
+          "error": {
+            "code": "ACCESS_MAP_READ_TIMEOUT",
+            "message": "访问关系图计算超时，请缩小时间窗后重试。",
+            "detail": {
+              "retryAfterSeconds": 3
+            }
+          },
+          "window": null,
+          "nodes": null,
+          "edges": null,
+          "truncated": null,
+          "metaTruncation": null,
+          "counts": null,
+          "signals": null,
+          "access": null,
+          "echo": null,
+          "detail": null
+        },
+        {
+          "label": "warm_map_720h",
+          "status": 503,
+          "ms": 15860.3,
+          "bytes": 161,
+          "ok": false,
+          "error": {
+            "code": "ACCESS_MAP_READ_TIMEOUT",
+            "message": "访问关系图计算超时，请缩小时间窗后重试。",
+            "detail": {
+              "retryAfterSeconds": 3
+            }
+          },
+          "window": null,
+          "nodes": null,
+          "edges": null,
+          "truncated": null,
+          "metaTruncation": null,
+          "counts": null,
+          "signals": null,
+          "access": null,
+          "echo": null,
+          "detail": null
+        },
+        {
+          "label": "hourly_detail_table_720h",
+          "status": 503,
+          "ms": 12885.7,
+          "bytes": 161,
+          "ok": false,
+          "error": {
+            "code": "ACCESS_MAP_READ_TIMEOUT",
+            "message": "访问关系图计算超时，请缩小时间窗后重试。",
+            "detail": {
+              "retryAfterSeconds": 3
+            }
+          },
+          "window": null,
+          "nodes": null,
+          "edges": null,
+          "truncated": null,
+          "metaTruncation": null,
+          "counts": null,
+          "signals": null,
+          "access": null,
+          "echo": null,
+          "detail": null
+        }
+      ],
+      "livez": {
+        "intervalMs": 100,
+        "totalSamples": 390,
+        "non200": 0,
+        "latencyMs": {
+          "n": 390,
+          "min": 2.4,
+          "p50": 25.4,
+          "p95": 126.1,
+          "p99": 356.7,
+          "max": 453,
+          "avg": 42.4
+        },
+        "rawSamples": [
+          {
+            "t": 145.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:16.710Z"
+          },
+          {
+            "t": 45.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:16.810Z"
+          },
+          {
+            "t": 30.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:16.912Z"
+          },
+          {
+            "t": 111.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:17.014Z"
+          },
+          {
+            "t": 76,
+            "s": 200,
+            "at": "2026-12-25T00:31:17.117Z"
+          },
+          {
+            "t": 28.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:17.217Z"
+          },
+          {
+            "t": 39.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:17.318Z"
+          },
+          {
+            "t": 43.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:17.420Z"
+          },
+          {
+            "t": 24.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:17.521Z"
+          },
+          {
+            "t": 95.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:17.624Z"
+          },
+          {
+            "t": 11.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:17.724Z"
+          },
+          {
+            "t": 12.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:17.825Z"
+          },
+          {
+            "t": 18.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:17.927Z"
+          },
+          {
+            "t": 9.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:18.028Z"
+          },
+          {
+            "t": 117.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:18.127Z"
+          },
+          {
+            "t": 66.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:18.227Z"
+          },
+          {
+            "t": 13.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:18.328Z"
+          },
+          {
+            "t": 86,
+            "s": 200,
+            "at": "2026-12-25T00:31:18.430Z"
+          },
+          {
+            "t": 11.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:18.532Z"
+          },
+          {
+            "t": 2.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:18.634Z"
+          },
+          {
+            "t": 7.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:18.735Z"
+          },
+          {
+            "t": 4.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:18.837Z"
+          },
+          {
+            "t": 47.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:18.939Z"
+          },
+          {
+            "t": 12.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:19.042Z"
+          },
+          {
+            "t": 50.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:19.142Z"
+          },
+          {
+            "t": 67.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:19.244Z"
+          },
+          {
+            "t": 44.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:19.346Z"
+          },
+          {
+            "t": 50.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:19.447Z"
+          },
+          {
+            "t": 50.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:19.548Z"
+          },
+          {
+            "t": 38.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:19.650Z"
+          },
+          {
+            "t": 80.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:19.750Z"
+          },
+          {
+            "t": 65.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:19.852Z"
+          },
+          {
+            "t": 69.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:19.952Z"
+          },
+          {
+            "t": 4.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:20.054Z"
+          },
+          {
+            "t": 55,
+            "s": 200,
+            "at": "2026-12-25T00:31:20.154Z"
+          },
+          {
+            "t": 36,
+            "s": 200,
+            "at": "2026-12-25T00:31:20.256Z"
+          },
+          {
+            "t": 38.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:20.358Z"
+          },
+          {
+            "t": 33,
+            "s": 200,
+            "at": "2026-12-25T00:31:20.460Z"
+          },
+          {
+            "t": 27.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:20.563Z"
+          },
+          {
+            "t": 28.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:20.665Z"
+          },
+          {
+            "t": 27.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:20.766Z"
+          },
+          {
+            "t": 41.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:20.867Z"
+          },
+          {
+            "t": 25.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:20.969Z"
+          },
+          {
+            "t": 6.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:21.071Z"
+          },
+          {
+            "t": 20.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:21.172Z"
+          },
+          {
+            "t": 21.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:21.273Z"
+          },
+          {
+            "t": 23.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:21.374Z"
+          },
+          {
+            "t": 96.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:21.476Z"
+          },
+          {
+            "t": 53.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:21.577Z"
+          },
+          {
+            "t": 36.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:21.678Z"
+          },
+          {
+            "t": 20.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:21.780Z"
+          },
+          {
+            "t": 14,
+            "s": 200,
+            "at": "2026-12-25T00:31:21.881Z"
+          },
+          {
+            "t": 66.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:21.984Z"
+          },
+          {
+            "t": 26.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:22.084Z"
+          },
+          {
+            "t": 68.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:22.185Z"
+          },
+          {
+            "t": 49,
+            "s": 200,
+            "at": "2026-12-25T00:31:22.287Z"
+          },
+          {
+            "t": 28,
+            "s": 200,
+            "at": "2026-12-25T00:31:22.387Z"
+          },
+          {
+            "t": 26.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:22.488Z"
+          },
+          {
+            "t": 9.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:22.590Z"
+          },
+          {
+            "t": 132,
+            "s": 200,
+            "at": "2026-12-25T00:31:22.692Z"
+          },
+          {
+            "t": 58.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:22.794Z"
+          },
+          {
+            "t": 7,
+            "s": 200,
+            "at": "2026-12-25T00:31:22.896Z"
+          },
+          {
+            "t": 12.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:22.998Z"
+          },
+          {
+            "t": 20.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:23.101Z"
+          },
+          {
+            "t": 21.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:23.202Z"
+          },
+          {
+            "t": 28.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:23.302Z"
+          },
+          {
+            "t": 10.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:23.403Z"
+          },
+          {
+            "t": 11.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:23.505Z"
+          },
+          {
+            "t": 22.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:23.608Z"
+          },
+          {
+            "t": 14.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:23.710Z"
+          },
+          {
+            "t": 7.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:23.811Z"
+          },
+          {
+            "t": 14.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:23.913Z"
+          },
+          {
+            "t": 27.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:24.014Z"
+          },
+          {
+            "t": 25.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:24.117Z"
+          },
+          {
+            "t": 10.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:24.218Z"
+          },
+          {
+            "t": 67.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:24.318Z"
+          },
+          {
+            "t": 6.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:24.418Z"
+          },
+          {
+            "t": 19.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:24.520Z"
+          },
+          {
+            "t": 20.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:24.622Z"
+          },
+          {
+            "t": 8.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:24.724Z"
+          },
+          {
+            "t": 30.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:24.826Z"
+          },
+          {
+            "t": 20.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:24.928Z"
+          },
+          {
+            "t": 18.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:25.031Z"
+          },
+          {
+            "t": 10.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:25.130Z"
+          },
+          {
+            "t": 30.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:25.232Z"
+          },
+          {
+            "t": 22.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:25.334Z"
+          },
+          {
+            "t": 19.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:25.434Z"
+          },
+          {
+            "t": 16.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:25.537Z"
+          },
+          {
+            "t": 36.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:25.637Z"
+          },
+          {
+            "t": 19.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:25.738Z"
+          },
+          {
+            "t": 10.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:25.839Z"
+          },
+          {
+            "t": 68.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:25.941Z"
+          },
+          {
+            "t": 108.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:26.043Z"
+          },
+          {
+            "t": 26.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:26.143Z"
+          },
+          {
+            "t": 55.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:26.246Z"
+          },
+          {
+            "t": 54.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:26.346Z"
+          },
+          {
+            "t": 49.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:26.448Z"
+          },
+          {
+            "t": 8.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:26.549Z"
+          },
+          {
+            "t": 14,
+            "s": 200,
+            "at": "2026-12-25T00:31:26.649Z"
+          },
+          {
+            "t": 15.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:26.750Z"
+          },
+          {
+            "t": 9.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:26.852Z"
+          },
+          {
+            "t": 24.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:26.954Z"
+          },
+          {
+            "t": 41.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:27.056Z"
+          },
+          {
+            "t": 16.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:27.157Z"
+          },
+          {
+            "t": 9.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:27.258Z"
+          },
+          {
+            "t": 24.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:27.360Z"
+          },
+          {
+            "t": 73.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:27.461Z"
+          },
+          {
+            "t": 193,
+            "s": 200,
+            "at": "2026-12-25T00:31:27.563Z"
+          },
+          {
+            "t": 111.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:27.664Z"
+          },
+          {
+            "t": 23.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:27.765Z"
+          },
+          {
+            "t": 453,
+            "s": 200,
+            "at": "2026-12-25T00:31:27.867Z"
+          },
+          {
+            "t": 356.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:27.969Z"
+          },
+          {
+            "t": 331.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:28.071Z"
+          },
+          {
+            "t": 274.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:28.172Z"
+          },
+          {
+            "t": 73,
+            "s": 200,
+            "at": "2026-12-25T00:31:28.374Z"
+          },
+          {
+            "t": 240.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:28.272Z"
+          },
+          {
+            "t": 43,
+            "s": 200,
+            "at": "2026-12-25T00:31:28.475Z"
+          },
+          {
+            "t": 96.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:28.577Z"
+          },
+          {
+            "t": 59.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:28.677Z"
+          },
+          {
+            "t": 45.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:28.780Z"
+          },
+          {
+            "t": 34,
+            "s": 200,
+            "at": "2026-12-25T00:31:28.880Z"
+          },
+          {
+            "t": 31.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:28.981Z"
+          },
+          {
+            "t": 38.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:29.084Z"
+          },
+          {
+            "t": 10.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:29.186Z"
+          },
+          {
+            "t": 12.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:29.286Z"
+          },
+          {
+            "t": 15.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:29.388Z"
+          },
+          {
+            "t": 12.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:29.488Z"
+          },
+          {
+            "t": 117.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:29.590Z"
+          },
+          {
+            "t": 51.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:29.692Z"
+          },
+          {
+            "t": 27.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:29.794Z"
+          },
+          {
+            "t": 38.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:29.894Z"
+          },
+          {
+            "t": 102.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:29.996Z"
+          },
+          {
+            "t": 28.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:30.099Z"
+          },
+          {
+            "t": 31.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:30.199Z"
+          },
+          {
+            "t": 7.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:30.300Z"
+          },
+          {
+            "t": 14.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:30.401Z"
+          },
+          {
+            "t": 12.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:30.501Z"
+          },
+          {
+            "t": 11.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:30.603Z"
+          },
+          {
+            "t": 27,
+            "s": 200,
+            "at": "2026-12-25T00:31:30.705Z"
+          },
+          {
+            "t": 13.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:30.807Z"
+          },
+          {
+            "t": 15.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:30.908Z"
+          },
+          {
+            "t": 8.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:31.010Z"
+          },
+          {
+            "t": 10.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:31.112Z"
+          },
+          {
+            "t": 10.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:31.214Z"
+          },
+          {
+            "t": 82.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:31.316Z"
+          },
+          {
+            "t": 27.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:31.418Z"
+          },
+          {
+            "t": 110.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:31.519Z"
+          },
+          {
+            "t": 34.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:31.622Z"
+          },
+          {
+            "t": 18.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:31.723Z"
+          },
+          {
+            "t": 62.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:31.825Z"
+          },
+          {
+            "t": 9.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:31.926Z"
+          },
+          {
+            "t": 17.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:32.026Z"
+          },
+          {
+            "t": 10.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:32.128Z"
+          },
+          {
+            "t": 109.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:32.229Z"
+          },
+          {
+            "t": 22.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:32.330Z"
+          },
+          {
+            "t": 67.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:32.430Z"
+          },
+          {
+            "t": 25.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:32.532Z"
+          },
+          {
+            "t": 57.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:32.635Z"
+          },
+          {
+            "t": 55,
+            "s": 200,
+            "at": "2026-12-25T00:31:32.738Z"
+          },
+          {
+            "t": 78.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:32.839Z"
+          },
+          {
+            "t": 59.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:32.941Z"
+          },
+          {
+            "t": 65.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:33.044Z"
+          },
+          {
+            "t": 54,
+            "s": 200,
+            "at": "2026-12-25T00:31:33.145Z"
+          },
+          {
+            "t": 11.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:33.246Z"
+          },
+          {
+            "t": 20.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:33.348Z"
+          },
+          {
+            "t": 46.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:33.451Z"
+          },
+          {
+            "t": 70.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:33.552Z"
+          },
+          {
+            "t": 63.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:33.654Z"
+          },
+          {
+            "t": 26.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:33.756Z"
+          },
+          {
+            "t": 50.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:33.858Z"
+          },
+          {
+            "t": 38.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:33.960Z"
+          },
+          {
+            "t": 75.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:34.062Z"
+          },
+          {
+            "t": 16.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:34.164Z"
+          },
+          {
+            "t": 28,
+            "s": 200,
+            "at": "2026-12-25T00:31:34.266Z"
+          },
+          {
+            "t": 7.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:34.368Z"
+          },
+          {
+            "t": 84.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:34.470Z"
+          },
+          {
+            "t": 17.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:34.572Z"
+          },
+          {
+            "t": 18.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:34.673Z"
+          },
+          {
+            "t": 49.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:34.775Z"
+          },
+          {
+            "t": 36.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:34.877Z"
+          },
+          {
+            "t": 6.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:34.980Z"
+          },
+          {
+            "t": 33,
+            "s": 200,
+            "at": "2026-12-25T00:31:35.081Z"
+          },
+          {
+            "t": 117.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:35.183Z"
+          },
+          {
+            "t": 39.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:35.284Z"
+          },
+          {
+            "t": 19.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:35.386Z"
+          },
+          {
+            "t": 13.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:35.489Z"
+          },
+          {
+            "t": 4.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:35.589Z"
+          },
+          {
+            "t": 20.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:35.691Z"
+          },
+          {
+            "t": 18.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:35.790Z"
+          },
+          {
+            "t": 16.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:35.893Z"
+          },
+          {
+            "t": 164,
+            "s": 200,
+            "at": "2026-12-25T00:31:35.994Z"
+          },
+          {
+            "t": 66.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:36.096Z"
+          },
+          {
+            "t": 14.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:36.197Z"
+          },
+          {
+            "t": 19.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:36.299Z"
+          },
+          {
+            "t": 15.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:36.400Z"
+          },
+          {
+            "t": 83.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:36.502Z"
+          },
+          {
+            "t": 48.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:36.603Z"
+          },
+          {
+            "t": 15.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:36.704Z"
+          },
+          {
+            "t": 126.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:36.805Z"
+          },
+          {
+            "t": 133.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:37.010Z"
+          },
+          {
+            "t": 379.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:36.907Z"
+          },
+          {
+            "t": 233.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:37.212Z"
+          },
+          {
+            "t": 176.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:37.313Z"
+          },
+          {
+            "t": 418.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:37.110Z"
+          },
+          {
+            "t": 137.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:37.413Z"
+          },
+          {
+            "t": 37,
+            "s": 200,
+            "at": "2026-12-25T00:31:37.515Z"
+          },
+          {
+            "t": 36,
+            "s": 200,
+            "at": "2026-12-25T00:31:37.617Z"
+          },
+          {
+            "t": 31.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:37.719Z"
+          },
+          {
+            "t": 71.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:37.820Z"
+          },
+          {
+            "t": 28.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:37.920Z"
+          },
+          {
+            "t": 16,
+            "s": 200,
+            "at": "2026-12-25T00:31:38.021Z"
+          },
+          {
+            "t": 26.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:38.122Z"
+          },
+          {
+            "t": 92.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:38.224Z"
+          },
+          {
+            "t": 20.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:38.327Z"
+          },
+          {
+            "t": 17.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:38.428Z"
+          },
+          {
+            "t": 14,
+            "s": 200,
+            "at": "2026-12-25T00:31:38.530Z"
+          },
+          {
+            "t": 45.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:38.632Z"
+          },
+          {
+            "t": 10.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:38.733Z"
+          },
+          {
+            "t": 12.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:38.835Z"
+          },
+          {
+            "t": 4.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:38.935Z"
+          },
+          {
+            "t": 8.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:39.037Z"
+          },
+          {
+            "t": 49.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:39.139Z"
+          },
+          {
+            "t": 5.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:39.241Z"
+          },
+          {
+            "t": 22.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:39.343Z"
+          },
+          {
+            "t": 12.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:39.444Z"
+          },
+          {
+            "t": 7.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:39.547Z"
+          },
+          {
+            "t": 47.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:39.646Z"
+          },
+          {
+            "t": 72.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:39.748Z"
+          },
+          {
+            "t": 59.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:39.851Z"
+          },
+          {
+            "t": 74.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:39.952Z"
+          },
+          {
+            "t": 53.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:40.053Z"
+          },
+          {
+            "t": 39.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:40.153Z"
+          },
+          {
+            "t": 7.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:40.253Z"
+          },
+          {
+            "t": 39.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:40.353Z"
+          },
+          {
+            "t": 34.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:40.455Z"
+          },
+          {
+            "t": 4.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:40.557Z"
+          },
+          {
+            "t": 32,
+            "s": 200,
+            "at": "2026-12-25T00:31:40.659Z"
+          },
+          {
+            "t": 27,
+            "s": 200,
+            "at": "2026-12-25T00:31:40.761Z"
+          },
+          {
+            "t": 26.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:40.864Z"
+          },
+          {
+            "t": 34.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:40.965Z"
+          },
+          {
+            "t": 25.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:41.067Z"
+          },
+          {
+            "t": 28.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:41.167Z"
+          },
+          {
+            "t": 149.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:41.269Z"
+          },
+          {
+            "t": 51.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:41.371Z"
+          },
+          {
+            "t": 52.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:41.473Z"
+          },
+          {
+            "t": 22,
+            "s": 200,
+            "at": "2026-12-25T00:31:41.575Z"
+          },
+          {
+            "t": 15.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:41.677Z"
+          },
+          {
+            "t": 23.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:41.780Z"
+          },
+          {
+            "t": 10.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:41.881Z"
+          },
+          {
+            "t": 11.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:41.982Z"
+          },
+          {
+            "t": 22.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:42.084Z"
+          },
+          {
+            "t": 104.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:42.186Z"
+          },
+          {
+            "t": 15.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:42.289Z"
+          },
+          {
+            "t": 42.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:42.391Z"
+          },
+          {
+            "t": 56.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:42.491Z"
+          },
+          {
+            "t": 48,
+            "s": 200,
+            "at": "2026-12-25T00:31:42.593Z"
+          },
+          {
+            "t": 21.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:42.695Z"
+          },
+          {
+            "t": 201.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:42.796Z"
+          },
+          {
+            "t": 115.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:42.897Z"
+          },
+          {
+            "t": 115.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:42.997Z"
+          },
+          {
+            "t": 28.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:43.099Z"
+          },
+          {
+            "t": 23.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:43.200Z"
+          },
+          {
+            "t": 13,
+            "s": 200,
+            "at": "2026-12-25T00:31:43.302Z"
+          },
+          {
+            "t": 53.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:43.404Z"
+          },
+          {
+            "t": 196.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:43.506Z"
+          },
+          {
+            "t": 120.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:43.608Z"
+          },
+          {
+            "t": 28.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:43.709Z"
+          },
+          {
+            "t": 14.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:43.812Z"
+          },
+          {
+            "t": 11.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:43.913Z"
+          },
+          {
+            "t": 11,
+            "s": 200,
+            "at": "2026-12-25T00:31:44.015Z"
+          },
+          {
+            "t": 10.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:44.117Z"
+          },
+          {
+            "t": 20.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:44.219Z"
+          },
+          {
+            "t": 9.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:44.320Z"
+          },
+          {
+            "t": 48.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:44.423Z"
+          },
+          {
+            "t": 11.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:44.524Z"
+          },
+          {
+            "t": 39.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:44.626Z"
+          },
+          {
+            "t": 20,
+            "s": 200,
+            "at": "2026-12-25T00:31:44.727Z"
+          },
+          {
+            "t": 10.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:44.829Z"
+          },
+          {
+            "t": 10.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:44.930Z"
+          },
+          {
+            "t": 11.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:45.031Z"
+          },
+          {
+            "t": 18.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:45.132Z"
+          },
+          {
+            "t": 13.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:45.234Z"
+          },
+          {
+            "t": 11.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:45.334Z"
+          },
+          {
+            "t": 25.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:45.434Z"
+          },
+          {
+            "t": 17,
+            "s": 200,
+            "at": "2026-12-25T00:31:45.537Z"
+          },
+          {
+            "t": 12.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:45.637Z"
+          },
+          {
+            "t": 19.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:45.738Z"
+          },
+          {
+            "t": 8.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:45.840Z"
+          },
+          {
+            "t": 9.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:45.942Z"
+          },
+          {
+            "t": 21.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:46.044Z"
+          },
+          {
+            "t": 11.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:46.143Z"
+          },
+          {
+            "t": 9.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:46.246Z"
+          },
+          {
+            "t": 11.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:46.347Z"
+          },
+          {
+            "t": 4.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:46.447Z"
+          },
+          {
+            "t": 12.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:46.549Z"
+          },
+          {
+            "t": 6.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:46.650Z"
+          },
+          {
+            "t": 35.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:46.753Z"
+          },
+          {
+            "t": 36.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:46.852Z"
+          },
+          {
+            "t": 13.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:46.954Z"
+          },
+          {
+            "t": 4.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:47.056Z"
+          },
+          {
+            "t": 31.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:47.159Z"
+          },
+          {
+            "t": 13.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:47.261Z"
+          },
+          {
+            "t": 26.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:47.362Z"
+          },
+          {
+            "t": 4.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:47.464Z"
+          },
+          {
+            "t": 12,
+            "s": 200,
+            "at": "2026-12-25T00:31:47.566Z"
+          },
+          {
+            "t": 23.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:47.669Z"
+          },
+          {
+            "t": 25.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:47.769Z"
+          },
+          {
+            "t": 29.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:47.871Z"
+          },
+          {
+            "t": 17.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:47.973Z"
+          },
+          {
+            "t": 19.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:48.075Z"
+          },
+          {
+            "t": 16.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:48.175Z"
+          },
+          {
+            "t": 28.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:48.278Z"
+          },
+          {
+            "t": 16,
+            "s": 200,
+            "at": "2026-12-25T00:31:48.379Z"
+          },
+          {
+            "t": 11.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:48.481Z"
+          },
+          {
+            "t": 17.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:48.584Z"
+          },
+          {
+            "t": 19.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:48.686Z"
+          },
+          {
+            "t": 39.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:48.787Z"
+          },
+          {
+            "t": 37.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:48.887Z"
+          },
+          {
+            "t": 50.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:48.989Z"
+          },
+          {
+            "t": 39.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:49.089Z"
+          },
+          {
+            "t": 43.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:49.191Z"
+          },
+          {
+            "t": 11.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:49.292Z"
+          },
+          {
+            "t": 18.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:49.394Z"
+          },
+          {
+            "t": 11.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:49.496Z"
+          },
+          {
+            "t": 28.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:49.597Z"
+          },
+          {
+            "t": 7.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:49.698Z"
+          },
+          {
+            "t": 27.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:49.800Z"
+          },
+          {
+            "t": 13.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:49.902Z"
+          },
+          {
+            "t": 15,
+            "s": 200,
+            "at": "2026-12-25T00:31:50.002Z"
+          },
+          {
+            "t": 9.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:50.102Z"
+          },
+          {
+            "t": 14.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:50.203Z"
+          },
+          {
+            "t": 12.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:50.304Z"
+          },
+          {
+            "t": 13.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:50.407Z"
+          },
+          {
+            "t": 42.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:50.507Z"
+          },
+          {
+            "t": 17.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:50.610Z"
+          },
+          {
+            "t": 8.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:50.710Z"
+          },
+          {
+            "t": 15.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:50.811Z"
+          },
+          {
+            "t": 45.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:50.910Z"
+          },
+          {
+            "t": 9.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:51.011Z"
+          },
+          {
+            "t": 9.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:51.114Z"
+          },
+          {
+            "t": 12.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:51.215Z"
+          },
+          {
+            "t": 9.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:51.318Z"
+          },
+          {
+            "t": 6.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:51.419Z"
+          },
+          {
+            "t": 14.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:51.521Z"
+          },
+          {
+            "t": 13.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:51.623Z"
+          },
+          {
+            "t": 5.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:51.725Z"
+          },
+          {
+            "t": 8.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:51.826Z"
+          },
+          {
+            "t": 11.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:51.929Z"
+          },
+          {
+            "t": 56.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:52.030Z"
+          },
+          {
+            "t": 78.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:52.133Z"
+          },
+          {
+            "t": 67.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:52.234Z"
+          },
+          {
+            "t": 14.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:52.335Z"
+          },
+          {
+            "t": 9.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:52.438Z"
+          },
+          {
+            "t": 8.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:52.540Z"
+          },
+          {
+            "t": 23.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:52.642Z"
+          },
+          {
+            "t": 6.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:52.744Z"
+          },
+          {
+            "t": 6.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:52.847Z"
+          },
+          {
+            "t": 46.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:52.948Z"
+          },
+          {
+            "t": 61.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:53.050Z"
+          },
+          {
+            "t": 49.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:53.151Z"
+          },
+          {
+            "t": 49.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:53.253Z"
+          },
+          {
+            "t": 41.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:53.354Z"
+          },
+          {
+            "t": 13.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:53.454Z"
+          },
+          {
+            "t": 15.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:53.555Z"
+          },
+          {
+            "t": 41,
+            "s": 200,
+            "at": "2026-12-25T00:31:53.656Z"
+          },
+          {
+            "t": 37.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:53.757Z"
+          },
+          {
+            "t": 44.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:53.860Z"
+          },
+          {
+            "t": 95.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:54.062Z"
+          },
+          {
+            "t": 196.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:53.962Z"
+          },
+          {
+            "t": 49.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:54.163Z"
+          },
+          {
+            "t": 29.8,
+            "s": 200,
+            "at": "2026-12-25T00:31:54.265Z"
+          },
+          {
+            "t": 37.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:54.365Z"
+          },
+          {
+            "t": 16.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:54.467Z"
+          },
+          {
+            "t": 35.6,
+            "s": 200,
+            "at": "2026-12-25T00:31:54.569Z"
+          },
+          {
+            "t": 106.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:54.670Z"
+          },
+          {
+            "t": 30.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:54.771Z"
+          },
+          {
+            "t": 36.2,
+            "s": 200,
+            "at": "2026-12-25T00:31:54.873Z"
+          },
+          {
+            "t": 31,
+            "s": 200,
+            "at": "2026-12-25T00:31:54.974Z"
+          },
+          {
+            "t": 21.5,
+            "s": 200,
+            "at": "2026-12-25T00:31:55.075Z"
+          },
+          {
+            "t": 13.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:55.177Z"
+          },
+          {
+            "t": 16,
+            "s": 200,
+            "at": "2026-12-25T00:31:55.277Z"
+          },
+          {
+            "t": 17.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:55.380Z"
+          },
+          {
+            "t": 11,
+            "s": 200,
+            "at": "2026-12-25T00:31:55.482Z"
+          },
+          {
+            "t": 64.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:55.583Z"
+          },
+          {
+            "t": 9.9,
+            "s": 200,
+            "at": "2026-12-25T00:31:55.683Z"
+          },
+          {
+            "t": 20.3,
+            "s": 200,
+            "at": "2026-12-25T00:31:55.784Z"
+          },
+          {
+            "t": 20.7,
+            "s": 200,
+            "at": "2026-12-25T00:31:55.886Z"
+          },
+          {
+            "t": 9.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:55.988Z"
+          },
+          {
+            "t": 11.4,
+            "s": 200,
+            "at": "2026-12-25T00:31:56.089Z"
+          },
+          {
+            "t": 26.1,
+            "s": 200,
+            "at": "2026-12-25T00:31:56.192Z"
+          }
+        ]
+      },
+      "probes": {
+        "empty_scope_map": {
+          "status": 503,
+          "ms": 10912.6,
+          "ok": false,
+          "error": {
+            "code": "ACCESS_MAP_READ_TIMEOUT",
+            "message": "访问关系图计算超时，请缩小时间窗后重试。",
+            "detail": {
+              "retryAfterSeconds": 3
+            }
+          },
+          "window": null,
+          "nodes": null,
+          "detail": null
+        },
+        "empty_scope_table": {
+          "status": 503,
+          "ms": 12738.6,
+          "ok": false,
+          "error": {
+            "code": "ACCESS_MAP_READ_TIMEOUT",
+            "message": "访问关系图计算超时，请缩小时间窗后重试。",
+            "detail": {
+              "retryAfterSeconds": 3
+            }
+          },
+          "window": null,
+          "nodes": null,
+          "detail": null
+        },
+        "truncation_detailLimit2000": {
+          "status": 503,
+          "ms": 6161.9,
+          "ok": false,
+          "error": {
+            "code": "AUDIT_QUERY_BUSY",
+            "message": "访问关系图计算任务较多，请稍后重试。",
+            "detail": {
+              "retryAfterSeconds": 3
+            }
+          },
+          "window": null,
+          "nodes": null,
+          "detail": null
+        },
+        "invalid_window": {
+          "status": 400,
+          "ms": 147.2,
+          "ok": false,
+          "error": {
+            "code": "INVALID_ACCESS_MAP_PARAMETER",
+            "message": "统计窗口只能是 24h、168h 或 720h"
+          },
+          "window": null,
+          "nodes": null,
+          "detail": null
+        },
+        "literal_hours_param": {
+          "status": 200,
+          "ms": 6994.5,
+          "ok": true,
+          "error": null,
+          "window": {
+            "startIso": "2026-12-18T00:32:26.636Z",
+            "endIso": "2026-12-25T00:32:26.636Z",
+            "asOf": "2026-12-25T00:32:26.636Z"
+          },
+          "nodes": 0,
+          "edges": 0,
+          "truncated": false,
+          "counts": {
+            "agents": 0,
+            "roles": 0,
+            "connections": 0,
+            "schemas": 0,
+            "tables": 0,
+            "tokens": 0,
+            "edges": 0,
+            "grantPaths": 0,
+            "grantUsers": 0,
+            "accessPaths": 0,
+            "accessUsers": 0
+          },
+          "detail": null,
+          "access": {
+            "state": "ok",
+            "trust": "confirmed",
+            "deniedCalls": 0,
+            "rawCalls": 0,
+            "unconfirmedCalls": 21717
+          }
+        }
+      },
+      "literalHoursParamNote": "GET /api/admin/access-map?hours=720 is not a supported query parameter (API accepts window=24h|168h|720h); it returned 200 in 6,994.5ms for the DEFAULT 168h window (2,153ms buildDuration; nodes=0), not 30d.",
+      "browser": {
+        "channel": "chrome",
+        "headless": false,
+        "viewport": {
+          "width": 1920,
+          "height": 1080
+        },
+        "deviceScaleFactor": 1,
+        "timezoneId": "Asia/Shanghai",
+        "observedEnv": {
+          "innerWidth": 1920,
+          "innerHeight": 1080,
+          "devicePixelRatio": 1,
+          "timezone": "Asia/Shanghai"
+        },
+        "pageErrors": [],
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+          "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+        ],
+        "consoleErrorClassification": "2 console errors are the intentional E13 invalid-param 400 network logs; 0 unexpected pageerrors in the focused pass; 0 unexpected console errors in focused pass.",
+        "elements": {
+          "E10": {
+            "label": "E10 default window load",
+            "url": "/admin/access-map",
+            "browserMs": 2343,
+            "apiStatus": 200,
+            "apiMs": 2341,
+            "contentWaitMs": 2,
+            "partialNotice": "2 个 Agent 授权未能解析，结果不完整。前往配置审计",
+            "emptyState": "尚无 Agent 授权关系。 前往 Agent 凭据",
+            "residentLine": null,
+            "snapshotId": null,
+            "errorBanner": null,
+            "windowButtons": [
+              "近 24 小时",
+              "近 7 天",
+              "近 30 天"
+            ],
+            "activeWindow": "近 7 天",
+            "independentApiCached": {
+              "status": 200,
+              "ms": 58.9,
+              "nodes": 0
+            }
+          },
+          "E11": {
+            "label": "E11 empty scope map",
+            "url": "/admin/access-map?window=168h&agent=__uat_nonexistent_agent__",
+            "browserMs": 2740,
+            "pageApiStatus": 200,
+            "waitMs": 2681,
+            "testids": [
+              "sidebar-brand",
+              "brand-mark-letter",
+              "brand-title",
+              "brand-tagline",
+              "sidebar-search-trigger",
+              "nav-group-runtime-status",
+              "nav-group-toggle-runtime-status",
+              "nav-group-items-runtime-status",
+              "nav-link-overview",
+              "nav-link-ops-calls",
+              "nav-link-admin-governance",
+              "nav-link-admin-ops-steps",
+              "nav-group-connections",
+              "nav-group-toggle-connections",
+              "nav-group-items-connections",
+              "nav-link-connections-overview",
+              "nav-link-connections-enabled-tables",
+              "nav-group-semantic-modeling",
+              "nav-group-toggle-semantic-modeling",
+              "nav-group-items-semantic-modeling",
+              "nav-link-semantic-catalog",
+              "nav-link-semantic-wiki",
+              "nav-link-semantic-skills",
+              "nav-link-semantic-metrics",
+              "nav-group-publish",
+              "nav-group-toggle-publish",
+              "nav-group-items-publish",
+              "nav-link-publish-workbench",
+              "nav-link-publish-history",
+              "nav-group-evaluation",
+              "nav-group-toggle-evaluation",
+              "nav-group-items-evaluation",
+              "nav-link-eval-cases",
+              "nav-link-eval-runs",
+              "nav-link-eval-monitor",
+              "nav-link-eval-field-questions",
+              "nav-link-eval-security-candidates",
+              "nav-group-governance",
+              "nav-group-toggle-governance",
+              "nav-group-items-governance",
+              "nav-link-admin-agents",
+              "nav-link-admin-tokens",
+              "nav-link-admin-roles",
+              "nav-link-admin-row-policies",
+              "nav-link-admin-access-map",
+              "nav-link-admin-audit",
+              "nav-link-admin-mcp-playground",
+              "nav-link-admin-config-audit",
+              "nav-group-system-settings",
+              "nav-group-toggle-system-settings",
+              "nav-group-items-system-settings",
+              "nav-link-admin-branding",
+              "nav-link-admin-accounts",
+              "nav-link-admin-version",
+              "sidebar-footer",
+              "sidebar-utility",
+              "page-header",
+              "access-map-toolbar",
+              "access-map-window",
+              "access-map-layer",
+              "access-map-inquiry-kind",
+              "access-map-access-grade",
+              "access-map-agent-filter",
+              "access-map-connection-filter",
+              "access-map-search",
+              "access-map-search-submit",
+              "access-map-clear-structure",
+              "access-map-audit-deeplink",
+              "access-map-partial-notice",
+              "access-map-view-map",
+              "access-map-view-table",
+              "access-map-echo-allow-calls",
+              "access-map-entering-allow-calls",
+              "access-map-projected-allow-calls",
+              "access-map-empty"
+            ],
+            "emptyState": "当前筛选范围内没有匹配的关系。",
+            "emptyAccess": null,
+            "partialNotice": "2 个 Agent 授权未能解析，结果不完整。前往配置审计",
+            "errorBanner": null,
+            "residentLine": null,
+            "independentApi": {
+              "status": 200,
+              "ms": 53.5,
+              "nodes": 0
+            }
+          },
+          "E12": {
+            "label": "E12/E15 30d switch",
+            "url": "/admin/access-map?window=720h",
+            "browserMs": 3107,
+            "apiStatus": 200,
+            "apiMs": 2955,
+            "contentWaitMs": 2,
+            "activeWindow": "近 30 天",
+            "partialNotice": "2 个 Agent 授权未能解析，结果不完整。前往配置审计",
+            "emptyState": "尚无 Agent 授权关系。 前往 Agent 凭据",
+            "errorBanner": null,
+            "residentLine": null,
+            "snapshotId": null,
+            "truncationNotice": null,
+            "detailTruncationNotice": null,
+            "controlsPresent": {
+              "windowButtons": [
+                "近 24 小时",
+                "近 7 天",
+                "近 30 天"
+              ],
+              "viewMap": 1,
+              "viewTable": 1,
+              "agentFilter": 1,
+              "connectionFilter": 1,
+              "layerSelect": 1,
+              "auditDeeplink": 1
+            },
+            "independentApiCached": {
+              "status": 200,
+              "ms": 325.6,
+              "nodes": 0,
+              "unconfirmed": 83467,
+              "window": {
+                "startIso": "2026-11-25T00:53:03.957Z",
+                "endIso": "2026-12-25T00:53:03.957Z",
+                "asOf": "2026-12-25T00:53:03.957Z"
+              }
+            }
+          },
+          "E12_table": {
+            "label": "E12 30d hourly detail (table)",
+            "url": "/admin/access-map?window=720h&view=table",
+            "browserMs": 1859,
+            "apiStatus": 200,
+            "apiMs": 1698,
+            "contentWaitMs": 11,
+            "emptyState": "当前窗口与筛选下没有调用明细。可调整统计窗口、问询种类或访问等级后再看。",
+            "errorBanner": null,
+            "residentLine": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接 窗口起止：2026-11-25T00:53:14.656Z ~ 2026-12-25T00:53:14.656Z 快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。 config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+            "windowRange": "窗口起止：2026-11-25T00:53:14.656Z ~ 2026-12-25T00:53:14.656Z",
+            "snapshotId": "config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+            "detailTruncationNotice": null,
+            "table": 0,
+            "independentApiCached": {
+              "status": 200,
+              "ms": 104.6,
+              "detail": {
+                "rows": 0,
+                "totalRowCount": 0,
+                "truncated": false,
+                "totalCount": 0,
+                "cap": 2000
+              }
+            }
+          },
+          "E13": {
+            "label": "E13 error state (invalid window param)",
+            "url": "/admin/access-map?window=bogus",
+            "browserMs": 139,
+            "pageApiStatus": 200,
+            "errorBanner": "统计窗口只能是 24h、168h 或 720h URL 参数非法时不会静默纠正；请修正参数后重试。 重试",
+            "retryButtonCount": 1,
+            "retryButtonText": "重试",
+            "testids": [
+              "sidebar-brand",
+              "brand-mark-letter",
+              "brand-title",
+              "brand-tagline",
+              "sidebar-search-trigger",
+              "nav-group-runtime-status",
+              "nav-group-toggle-runtime-status",
+              "nav-group-items-runtime-status",
+              "nav-link-overview",
+              "nav-link-ops-calls",
+              "nav-link-admin-governance",
+              "nav-link-admin-ops-steps",
+              "nav-group-connections",
+              "nav-group-toggle-connections",
+              "nav-group-items-connections",
+              "nav-link-connections-overview",
+              "nav-link-connections-enabled-tables",
+              "nav-group-semantic-modeling",
+              "nav-group-toggle-semantic-modeling",
+              "nav-group-items-semantic-modeling",
+              "nav-link-semantic-catalog",
+              "nav-link-semantic-wiki",
+              "nav-link-semantic-skills",
+              "nav-link-semantic-metrics",
+              "nav-group-publish",
+              "nav-group-toggle-publish",
+              "nav-group-items-publish",
+              "nav-link-publish-workbench",
+              "nav-link-publish-history",
+              "nav-group-evaluation",
+              "nav-group-toggle-evaluation",
+              "nav-group-items-evaluation",
+              "nav-link-eval-cases",
+              "nav-link-eval-runs",
+              "nav-link-eval-monitor",
+              "nav-link-eval-field-questions",
+              "nav-link-eval-security-candidates",
+              "nav-group-governance",
+              "nav-group-toggle-governance",
+              "nav-group-items-governance",
+              "nav-link-admin-agents",
+              "nav-link-admin-tokens",
+              "nav-link-admin-roles",
+              "nav-link-admin-row-policies",
+              "nav-link-admin-access-map",
+              "nav-link-admin-audit",
+              "nav-link-admin-mcp-playground",
+              "nav-link-admin-config-audit",
+              "nav-group-system-settings",
+              "nav-group-toggle-system-settings",
+              "nav-group-items-system-settings",
+              "nav-link-admin-branding",
+              "nav-link-admin-accounts",
+              "nav-link-admin-version",
+              "sidebar-footer",
+              "sidebar-utility",
+              "page-header",
+              "access-map-toolbar",
+              "access-map-window",
+              "access-map-layer",
+              "access-map-inquiry-kind",
+              "access-map-access-grade",
+              "access-map-agent-filter",
+              "access-map-connection-filter",
+              "access-map-search",
+              "access-map-search-submit",
+              "access-map-audit-deeplink",
+              "access-map-error",
+              "access-map-error-retry"
+            ],
+            "retryRequestFired": true,
+            "retryStatus": 400,
+            "retryNetworkEvents": 1,
+            "independentApi": {
+              "status": 400,
+              "ms": 5.6,
+              "errorCode": "INVALID_ACCESS_MAP_PARAMETER",
+              "errorMessage": "统计窗口只能是 24h、168h 或 720h"
+            }
+          },
+          "E14": {
+            "label": "E14 0-row hourly detail",
+            "url": "/admin/access-map?window=168h&view=table&agent=__uat_nonexistent_agent__",
+            "browserMs": 2554,
+            "pageApiStatus": 200,
+            "waitMs": 2487,
+            "testids": [
+              "sidebar-brand",
+              "brand-mark-letter",
+              "brand-title",
+              "brand-tagline",
+              "sidebar-search-trigger",
+              "nav-group-runtime-status",
+              "nav-group-toggle-runtime-status",
+              "nav-group-items-runtime-status",
+              "nav-link-overview",
+              "nav-link-ops-calls",
+              "nav-link-admin-governance",
+              "nav-link-admin-ops-steps",
+              "nav-group-connections",
+              "nav-group-toggle-connections",
+              "nav-group-items-connections",
+              "nav-link-connections-overview",
+              "nav-link-connections-enabled-tables",
+              "nav-group-semantic-modeling",
+              "nav-group-toggle-semantic-modeling",
+              "nav-group-items-semantic-modeling",
+              "nav-link-semantic-catalog",
+              "nav-link-semantic-wiki",
+              "nav-link-semantic-skills",
+              "nav-link-semantic-metrics",
+              "nav-group-publish",
+              "nav-group-toggle-publish",
+              "nav-group-items-publish",
+              "nav-link-publish-workbench",
+              "nav-link-publish-history",
+              "nav-group-evaluation",
+              "nav-group-toggle-evaluation",
+              "nav-group-items-evaluation",
+              "nav-link-eval-cases",
+              "nav-link-eval-runs",
+              "nav-link-eval-monitor",
+              "nav-link-eval-field-questions",
+              "nav-link-eval-security-candidates",
+              "nav-group-governance",
+              "nav-group-toggle-governance",
+              "nav-group-items-governance",
+              "nav-link-admin-agents",
+              "nav-link-admin-tokens",
+              "nav-link-admin-roles",
+              "nav-link-admin-row-policies",
+              "nav-link-admin-access-map",
+              "nav-link-admin-audit",
+              "nav-link-admin-mcp-playground",
+              "nav-link-admin-config-audit",
+              "nav-group-system-settings",
+              "nav-group-toggle-system-settings",
+              "nav-group-items-system-settings",
+              "nav-link-admin-branding",
+              "nav-link-admin-accounts",
+              "nav-link-admin-version",
+              "sidebar-footer",
+              "sidebar-utility",
+              "page-header",
+              "access-map-toolbar",
+              "access-map-window",
+              "access-map-layer",
+              "access-map-inquiry-kind",
+              "access-map-access-grade",
+              "access-map-agent-filter",
+              "access-map-connection-filter",
+              "access-map-search",
+              "access-map-search-submit",
+              "access-map-clear-structure",
+              "access-map-audit-deeplink",
+              "access-map-partial-notice",
+              "access-map-view-map",
+              "access-map-view-table",
+              "access-map-echo-allow-calls",
+              "access-map-entering-allow-calls",
+              "access-map-projected-allow-calls",
+              "access-map-resident-line",
+              "access-map-filter-status",
+              "access-map-window-range",
+              "access-map-snapshot-coverage",
+              "access-map-snapshot-id",
+              "access-map-table-empty"
+            ],
+            "tableEmpty": "当前窗口与筛选下没有调用明细。可调整统计窗口、问询种类或访问等级后再看。",
+            "errorBanner": null,
+            "residentLine": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接 窗口起止：2026-12-18T00:52:05.925Z ~ 2026-12-25T00:52:05.925Z 快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。 config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+            "independentApi": {
+              "status": 200,
+              "ms": 267.8,
+              "detailRows": 0
+            }
+          },
+          "E15": {
+            "label": "E12/E15 30d switch",
+            "url": "/admin/access-map?window=720h",
+            "browserMs": 3107,
+            "apiStatus": 200,
+            "apiMs": 2955,
+            "contentWaitMs": 2,
+            "activeWindow": "近 30 天",
+            "partialNotice": "2 个 Agent 授权未能解析，结果不完整。前往配置审计",
+            "emptyState": "尚无 Agent 授权关系。 前往 Agent 凭据",
+            "errorBanner": null,
+            "residentLine": null,
+            "snapshotId": null,
+            "truncationNotice": null,
+            "detailTruncationNotice": null,
+            "controlsPresent": {
+              "windowButtons": [
+                "近 24 小时",
+                "近 7 天",
+                "近 30 天"
+              ],
+              "viewMap": 1,
+              "viewTable": 1,
+              "agentFilter": 1,
+              "connectionFilter": 1,
+              "layerSelect": 1,
+              "auditDeeplink": 1
+            },
+            "independentApiCached": {
+              "status": 200,
+              "ms": 325.6,
+              "nodes": 0,
+              "unconfirmed": 83467,
+              "window": {
+                "startIso": "2026-11-25T00:53:03.957Z",
+                "endIso": "2026-12-25T00:53:03.957Z",
+                "asOf": "2026-12-25T00:53:03.957Z"
+              }
+            }
+          },
+          "E16": {
+            "label": "E16 truncation disclosure (controlled page.route injection)",
+            "injectionMode": "controlled-route",
+            "browserMs": 658,
+            "testids": [
+              "sidebar-brand",
+              "brand-mark-letter",
+              "brand-title",
+              "brand-tagline",
+              "sidebar-search-trigger",
+              "nav-group-runtime-status",
+              "nav-group-toggle-runtime-status",
+              "nav-group-items-runtime-status",
+              "nav-link-overview",
+              "nav-link-ops-calls",
+              "nav-link-admin-governance",
+              "nav-link-admin-ops-steps",
+              "nav-group-connections",
+              "nav-group-toggle-connections",
+              "nav-group-items-connections",
+              "nav-link-connections-overview",
+              "nav-link-connections-enabled-tables",
+              "nav-group-semantic-modeling",
+              "nav-group-toggle-semantic-modeling",
+              "nav-group-items-semantic-modeling",
+              "nav-link-semantic-catalog",
+              "nav-link-semantic-wiki",
+              "nav-link-semantic-skills",
+              "nav-link-semantic-metrics",
+              "nav-group-publish",
+              "nav-group-toggle-publish",
+              "nav-group-items-publish",
+              "nav-link-publish-workbench",
+              "nav-link-publish-history",
+              "nav-group-evaluation",
+              "nav-group-toggle-evaluation",
+              "nav-group-items-evaluation",
+              "nav-link-eval-cases",
+              "nav-link-eval-runs",
+              "nav-link-eval-monitor",
+              "nav-link-eval-field-questions",
+              "nav-link-eval-security-candidates",
+              "nav-group-governance",
+              "nav-group-toggle-governance",
+              "nav-group-items-governance",
+              "nav-link-admin-agents",
+              "nav-link-admin-tokens",
+              "nav-link-admin-roles",
+              "nav-link-admin-row-policies",
+              "nav-link-admin-access-map",
+              "nav-link-admin-audit",
+              "nav-link-admin-mcp-playground",
+              "nav-link-admin-config-audit",
+              "nav-group-system-settings",
+              "nav-group-toggle-system-settings",
+              "nav-group-items-system-settings",
+              "nav-link-admin-branding",
+              "nav-link-admin-accounts",
+              "nav-link-admin-version",
+              "sidebar-footer",
+              "sidebar-utility",
+              "page-header",
+              "access-map-toolbar",
+              "access-map-window",
+              "access-map-layer",
+              "access-map-inquiry-kind",
+              "access-map-access-grade",
+              "access-map-agent-filter",
+              "access-map-connection-filter",
+              "access-map-search",
+              "access-map-search-submit",
+              "access-map-audit-deeplink",
+              "access-map-partial-notice",
+              "access-map-truncation-notice",
+              "access-map-view-map",
+              "access-map-view-table",
+              "access-map-echo-allow-calls",
+              "access-map-entering-allow-calls",
+              "access-map-resident-line",
+              "access-map-filter-status",
+              "access-map-window-range",
+              "access-map-snapshot-coverage",
+              "access-map-snapshot-id",
+              "access-map-detail-truncation-notice",
+              "access-map-table",
+              "access-map-hourly-detail",
+              "access-map-detail-row-0",
+              "access-map-detail-inquiry-0",
+              "access-map-detail-pagination",
+              "access-map-detail-page-summary",
+              "access-map-detail-prev",
+              "access-map-detail-next",
+              "access-map-detail-has-more"
+            ],
+            "columnTruncationNotice": "图列节点超过上限（每列最多 24 个），已折叠并截断显示：Agent 实际 42 个，显示 24 个（上限 24 个）",
+            "detailTruncationNotice": "小时明细共匹配 2001 条，超过单页上限 2000 条，已按上限截断显示：当前页展示 1 条。",
+            "errorBanner": null,
+            "note": "Live 30d access-map returned 503 ACCESS_MAP_READ_TIMEOUT; preserved volume grant is partial so live hourly detail is 0 rows. UI truncation notices verified with controlled page.route payload + unit test."
+          },
+          "E17": {
+            "label": "E17 existing controls",
+            "controls": {
+              "windowButtons": [
+                "近 24 小时",
+                "近 7 天",
+                "近 30 天"
+              ],
+              "viewMap": 1,
+              "viewTable": 1,
+              "agentFilter": 1,
+              "connectionFilter": 1,
+              "layerSelect": 1,
+              "auditDeeplink": 1
+            },
+            "windowSwitchUrl": "/admin/access-map?window=720h",
+            "activeWindow": "近 30 天"
+          },
+          "E18": {
+            "label": "E18 decision info",
+            "mapViewResidentLine": null,
+            "mapViewSnapshotId": null,
+            "tableViewResidentLine": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接 窗口起止：2026-11-25T00:53:14.656Z ~ 2026-12-25T00:53:14.656Z 快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。 config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+            "tableViewWindowRange": "窗口起止：2026-11-25T00:53:14.656Z ~ 2026-12-25T00:53:14.656Z",
+            "tableViewSnapshotId": "config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+            "thirtyDayTruncationFlagShown": null,
+            "note": "Map view with 0 nodes does not render the resident decision line; table view renders window/snapshot info (E14 response captured the same resident line)."
+          }
+        },
+        "firstRunE10": {
+          "label": "E10 default window load",
+          "url": "/admin/access-map",
+          "browserMs": 4276,
+          "pageApiStatus": 200,
+          "pageApiMs": 3853,
+          "waitMs": 17,
+          "testids": [
+            "sidebar-brand",
+            "brand-mark-letter",
+            "brand-title",
+            "brand-tagline",
+            "sidebar-search-trigger",
+            "nav-group-runtime-status",
+            "nav-group-toggle-runtime-status",
+            "nav-group-items-runtime-status",
+            "nav-link-overview",
+            "nav-link-ops-calls",
+            "nav-link-admin-governance",
+            "nav-link-admin-ops-steps",
+            "nav-group-connections",
+            "nav-group-toggle-connections",
+            "nav-group-items-connections",
+            "nav-link-connections-overview",
+            "nav-link-connections-enabled-tables",
+            "nav-group-semantic-modeling",
+            "nav-group-toggle-semantic-modeling",
+            "nav-group-items-semantic-modeling",
+            "nav-link-semantic-catalog",
+            "nav-link-semantic-wiki",
+            "nav-link-semantic-skills",
+            "nav-link-semantic-metrics",
+            "nav-group-publish",
+            "nav-group-toggle-publish",
+            "nav-group-items-publish",
+            "nav-link-publish-workbench",
+            "nav-link-publish-history",
+            "nav-group-evaluation",
+            "nav-group-toggle-evaluation",
+            "nav-group-items-evaluation",
+            "nav-link-eval-cases",
+            "nav-link-eval-runs",
+            "nav-link-eval-monitor",
+            "nav-link-eval-field-questions",
+            "nav-link-eval-security-candidates",
+            "nav-group-governance",
+            "nav-group-toggle-governance",
+            "nav-group-items-governance",
+            "nav-link-admin-agents",
+            "nav-link-admin-tokens",
+            "nav-link-admin-roles",
+            "nav-link-admin-row-policies",
+            "nav-link-admin-access-map",
+            "nav-link-admin-audit",
+            "nav-link-admin-mcp-playground",
+            "nav-link-admin-config-audit",
+            "nav-group-system-settings",
+            "nav-group-toggle-system-settings",
+            "nav-group-items-system-settings",
+            "nav-link-admin-branding",
+            "nav-link-admin-accounts",
+            "nav-link-admin-version",
+            "sidebar-footer",
+            "sidebar-utility",
+            "page-header",
+            "access-map-toolbar",
+            "access-map-window",
+            "access-map-layer",
+            "access-map-inquiry-kind",
+            "access-map-access-grade",
+            "access-map-agent-filter",
+            "access-map-connection-filter",
+            "access-map-search",
+            "access-map-search-submit",
+            "access-map-audit-deeplink",
+            "access-map-partial-notice",
+            "access-map-view-map",
+            "access-map-view-table",
+            "access-map-echo-allow-calls",
+            "access-map-entering-allow-calls",
+            "access-map-empty"
+          ],
+          "residentLine": null,
+          "windowRange": null,
+          "snapshotId": null,
+          "partialNotice": "2 个 Agent 授权未能解析，结果不完整。前往配置审计",
+          "emptyState": "尚无 Agent 授权关系。 前往 Agent 凭据",
+          "errorBanner": null,
+          "countsText": null,
+          "windowButtons": [
+            "近 24 小时",
+            "近 7 天",
+            "近 30 天"
+          ],
+          "independentApi": {
+            "status": 200,
+            "ms": 81.6,
+            "nodes": 0,
+            "grantState": "partial"
+          }
+        },
+        "firstRunE12": {
+          "label": "E12/E15/E17/E18 switch to 30d",
+          "url": "/admin/access-map?window=720h",
+          "browserMs": 38425,
+          "pageApiStatus": 200,
+          "waitMs": 30041,
+          "testids": [
+            "sidebar-brand",
+            "brand-mark-letter",
+            "brand-title",
+            "brand-tagline",
+            "sidebar-search-trigger",
+            "nav-group-runtime-status",
+            "nav-group-toggle-runtime-status",
+            "nav-group-items-runtime-status",
+            "nav-link-overview",
+            "nav-link-ops-calls",
+            "nav-link-admin-governance",
+            "nav-link-admin-ops-steps",
+            "nav-group-connections",
+            "nav-group-toggle-connections",
+            "nav-group-items-connections",
+            "nav-link-connections-overview",
+            "nav-link-connections-enabled-tables",
+            "nav-group-semantic-modeling",
+            "nav-group-toggle-semantic-modeling",
+            "nav-group-items-semantic-modeling",
+            "nav-link-semantic-catalog",
+            "nav-link-semantic-wiki",
+            "nav-link-semantic-skills",
+            "nav-link-semantic-metrics",
+            "nav-group-publish",
+            "nav-group-toggle-publish",
+            "nav-group-items-publish",
+            "nav-link-publish-workbench",
+            "nav-link-publish-history",
+            "nav-group-evaluation",
+            "nav-group-toggle-evaluation",
+            "nav-group-items-evaluation",
+            "nav-link-eval-cases",
+            "nav-link-eval-runs",
+            "nav-link-eval-monitor",
+            "nav-link-eval-field-questions",
+            "nav-link-eval-security-candidates",
+            "nav-group-governance",
+            "nav-group-toggle-governance",
+            "nav-group-items-governance",
+            "nav-link-admin-agents",
+            "nav-link-admin-tokens",
+            "nav-link-admin-roles",
+            "nav-link-admin-row-policies",
+            "nav-link-admin-access-map",
+            "nav-link-admin-audit",
+            "nav-link-admin-mcp-playground",
+            "nav-link-admin-config-audit",
+            "nav-group-system-settings",
+            "nav-group-toggle-system-settings",
+            "nav-group-items-system-settings",
+            "nav-link-admin-branding",
+            "nav-link-admin-accounts",
+            "nav-link-admin-version",
+            "sidebar-footer",
+            "sidebar-utility",
+            "page-header",
+            "access-map-toolbar",
+            "access-map-window",
+            "access-map-layer",
+            "access-map-inquiry-kind",
+            "access-map-access-grade",
+            "access-map-agent-filter",
+            "access-map-connection-filter",
+            "access-map-search",
+            "access-map-search-submit",
+            "access-map-audit-deeplink",
+            "access-map-partial-notice",
+            "access-map-view-map",
+            "access-map-view-table",
+            "access-map-echo-allow-calls",
+            "access-map-entering-allow-calls",
+            "access-map-empty"
+          ],
+          "windowRange": null,
+          "errorBanner": null,
+          "retryButton": 0,
+          "truncationNotice": null,
+          "detailTruncationNotice": null,
+          "snapshotId": null,
+          "controls": {
+            "windowButtons": [
+              "近 24 小时",
+              "近 7 天",
+              "近 30 天"
+            ],
+            "viewMap": 1,
+            "viewTable": 1,
+            "agentFilter": 1,
+            "connectionFilter": 1,
+            "layerSelect": 1,
+            "auditDeeplink": 1
+          },
+          "independentApi": {
+            "status": 200,
+            "ms": 324.7
+          }
+        },
+        "network": [
+          {
+            "url": "/api/admin/access-map",
+            "status": 200,
+            "at": "2026-12-25T00:52:59.185Z"
+          },
+          {
+            "url": "/api/admin/access-map?window=720h",
+            "status": 200,
+            "at": "2026-12-25T00:53:06.816Z"
+          },
+          {
+            "url": "/api/admin/access-map?window=720h&view=table",
+            "status": 200,
+            "at": "2026-12-25T00:53:16.243Z"
+          }
+        ],
+        "screenshots": [
+          "01-access-map-default.png",
+          "02-access-map-30d.png",
+          "02b-access-map-30d-table.png",
+          "03-access-map-truncation.png",
+          "04-access-map-error.png"
+        ]
+      },
+      "observations": [
+        "E10 default load: 200 in 2,343ms browser (first run 4,276ms cold) via read-only worker, but grant partial yields 0 nodes + partial notice + empty state (no topology edges).",
+        "E11 empty scope: 200, shows \"当前筛选范围内没有匹配的关系。\" without error banner (browser 2,740ms / cached API 53.5ms).",
+        "E13 invalid window: 400 INVALID_ACCESS_MAP_PARAMETER Chinese message + retry button; retry re-fires 400 (browser 139ms / API 5.6ms).",
+        "E14 0-row hourly detail: 200 table-empty special message, no error banner (browser 2,554ms / cached API 267.8ms).",
+        "E16 truncation: live 30d unavailable/empty due cold 503 + partial grant; verified column + detail truncation notices with controlled page.route payload and unit tests (browser 658ms controlled).",
+        "E17 controls unchanged/present; E18 map-empty view omits resident decision line (resident line only renders in tableView when nodes=0), table view shows window range + config/policy snapshot; no truncation flag on live empty data."
+      ]
+    },
+    "ASPG-09": {
+      "status": "FAIL",
+      "reasons": [
+        "10 consecutive default-window calls all returned 200 with consistent non-empty {connections:2, schemas:1, topTables:4, deniedTables:4} and effectiveWindow.defaulted=true, but latencies were 1,627.1–6,431.0ms (P50 4,358.9ms, P95 6,431.0ms, avg 4,113.5ms), far above SC-09 P95 < 200ms.",
+        "Root cause observed: cache key is dbPath|since|until with millisecond-new Date() per default call, so calls 2–10 never hit the 30s TTL cache; each call re-runs the 30d SQL (direct SQL timings 722.7ms recorded + 790.7ms legacy) via Worker.",
+        "Explicit fixed since/until calls proved cache works on hit: 81.9ms, 25.6ms (later 32.4ms/16.8ms/13.9ms), but cold/worker warm calls 1–2 returned 503 at 8,184.2ms / 9,521.7ms and call 3 returned 200 at 7,776.5ms before cache hits."
+      ],
+      "defaultWindowCalls": [
+        {
+          "call": 1,
+          "status": 200,
+          "ms": 6431,
+          "ok": true,
+          "effectiveWindow": {
+            "since": "2026-11-25T00:39:45.795Z",
+            "until": "2026-12-25T00:39:45.795Z",
+            "defaulted": true
+          },
+          "connectionsCount": 2,
+          "schemasCount": 1,
+          "topTablesCount": 4,
+          "deniedTablesCount": 4,
+          "tablesAliasEqual": true,
+          "connections": [
+            {
+              "connection": "demo-sqlite",
+              "calls": 83467
+            },
+            {
+              "connection": "unknown",
+              "calls": 83238
+            }
+          ],
+          "schemas": [
+            {
+              "schema": "dataforai",
+              "calls": 166705
+            }
+          ],
+          "topTablesSample": [
+            {
+              "table": "demo-sqlite.dataforai.orders",
+              "calls": 41831,
+              "denied": 2543
+            },
+            {
+              "table": "unknown.dataforai.orders",
+              "calls": 41789,
+              "denied": 2456
+            },
+            {
+              "table": "demo-sqlite.dataforai.customers",
+              "calls": 41636,
+              "denied": 2546
+            }
+          ],
+          "deniedTablesSample": [
+            {
+              "table": "demo-sqlite.dataforai.customers",
+              "calls": 41636,
+              "denied": 2546
+            },
+            {
+              "table": "demo-sqlite.dataforai.orders",
+              "calls": 41831,
+              "denied": 2543
+            },
+            {
+              "table": "unknown.dataforai.customers",
+              "calls": 41449,
+              "denied": 2481
+            }
+          ],
+          "consistentWithCall1": true
+        },
+        {
+          "call": 2,
+          "status": 200,
+          "ms": 4773.7,
+          "ok": true,
+          "effectiveWindow": {
+            "since": "2026-11-25T00:39:52.012Z",
+            "until": "2026-12-25T00:39:52.012Z",
+            "defaulted": true
+          },
+          "connectionsCount": 2,
+          "schemasCount": 1,
+          "topTablesCount": 4,
+          "deniedTablesCount": 4,
+          "tablesAliasEqual": true,
+          "connections": [
+            {
+              "connection": "demo-sqlite",
+              "calls": 83467
+            },
+            {
+              "connection": "unknown",
+              "calls": 83238
+            }
+          ],
+          "schemas": [
+            {
+              "schema": "dataforai",
+              "calls": 166705
+            }
+          ],
+          "topTablesSample": [
+            {
+              "table": "demo-sqlite.dataforai.orders",
+              "calls": 41831,
+              "denied": 2543
+            },
+            {
+              "table": "unknown.dataforai.orders",
+              "calls": 41789,
+              "denied": 2456
+            },
+            {
+              "table": "demo-sqlite.dataforai.customers",
+              "calls": 41636,
+              "denied": 2546
+            }
+          ],
+          "deniedTablesSample": [
+            {
+              "table": "demo-sqlite.dataforai.customers",
+              "calls": 41636,
+              "denied": 2546
+            },
+            {
+              "table": "demo-sqlite.dataforai.orders",
+              "calls": 41831,
+              "denied": 2543
+            },
+            {
+              "table": "unknown.dataforai.customers",
+              "calls": 41449,
+              "denied": 2481
+            }
+          ],
+          "consistentWithCall1": true
+        },
+        {
+          "call": 3,
+          "status": 200,
+          "ms": 4920.1,
+          "ok": true,
+          "effectiveWindow": {
+            "since": "2026-11-25T00:39:56.724Z",
+            "until": "2026-12-25T00:39:56.724Z",
+            "defaulted": true
+          },
+          "connectionsCount": 2,
+          "schemasCount": 1,
+          "topTablesCount": 4,
+          "deniedTablesCount": 4,
+          "tablesAliasEqual": true,
+          "connections": [
+            {
+              "connection": "demo-sqlite",
+              "calls": 83467
+            },
+            {
+              "connection": "unknown",
+              "calls": 83238
+            }
+          ],
+          "schemas": [
+            {
+              "schema": "dataforai",
+              "calls": 166705
+            }
+          ],
+          "topTablesSample": [
+            {
+              "table": "demo-sqlite.dataforai.orders",
+              "calls": 41831,
+              "denied": 2543
+            },
+            {
+              "table": "unknown.dataforai.orders",
+              "calls": 41789,
+              "denied": 2456
+            },
+            {
+              "table": "demo-sqlite.dataforai.customers",
+              "calls": 41636,
+              "denied": 2546
+            }
+          ],
+          "deniedTablesSample": [
+            {
+              "table": "demo-sqlite.dataforai.customers",
+              "calls": 41636,
+              "denied": 2546
+            },
+            {
+              "table": "demo-sqlite.dataforai.orders",
+              "calls": 41831,
+              "denied": 2543
+            },
+            {
+              "table": "unknown.dataforai.customers",
+              "calls": 41449,
+              "denied": 2481
+            }
+          ],
+          "consistentWithCall1": true
+        },
+        {
+          "call": 4,
+          "status": 200,
+          "ms": 3257.5,
+          "ok": true,
+          "effectiveWindow": {
+            "since": "2026-11-25T00:40:01.687Z",
+            "until": "2026-12-25T00:40:01.687Z",
+            "defaulted": true
+          },
+          "connectionsCount": 2,
+          "schemasCount": 1,
+          "topTablesCount": 4,
+          "deniedTablesCount": 4,
+          "tablesAliasEqual": true,
+          "connections": [
+            {
+              "connection": "demo-sqlite",
+              "calls": 83467
+            },
+            {
+              "connection": "unknown",
+              "calls": 83238
+            }
+          ],
+          "schemas": [
+            {
+              "schema": "dataforai",
+              "calls": 166705
+            }
+          ],
+          "topTablesSample": [
+            {
+              "table": "demo-sqlite.dataforai.orders",
+              "calls": 41831,
+              "denied": 2543
+            },
+            {
+              "table": "unknown.dataforai.orders",
+              "calls": 41789,
+              "denied": 2456
+            },
+            {
+              "table": "demo-sqlite.dataforai.customers",
+              "calls": 41636,
+              "denied": 2546
+            }
+          ],
+          "deniedTablesSample": [
+            {
+              "table": "demo-sqlite.dataforai.customers",
+              "calls": 41636,
+              "denied": 2546
+            },
+            {
+              "table": "demo-sqlite.dataforai.orders",
+              "calls": 41831,
+              "denied": 2543
+            },
+            {
+              "table": "unknown.dataforai.customers",
+              "calls": 41449,
+              "denied": 2481
+            }
+          ],
+          "consistentWithCall1": true
+        },
+        {
+          "call": 5,
+          "status": 200,
+          "ms": 1825.6,
+          "ok": true,
+          "effectiveWindow": {
+            "since": "2026-11-25T00:40:04.912Z",
+            "until": "2026-12-25T00:40:04.912Z",
+            "defaulted": true
+          },
+          "connectionsCount": 2,
+          "schemasCount": 1,
+          "topTablesCount": 4,
+          "deniedTablesCount": 4,
+          "tablesAliasEqual": true,
+          "connections": [
+            {
+              "connection": "demo-sqlite",
+              "calls": 83467
+            },
+            {
+              "connection": "unknown",
+              "calls": 83238
+            }
+          ],
+          "schemas": [
+            {
+              "schema": "dataforai",
+              "calls": 166705
+            }
+          ],
+          "topTablesSample": [
+            {
+              "table": "demo-sqlite.dataforai.orders",
+              "calls": 41831,
+              "denied": 2543
+            },
+            {
+              "table": "unknown.dataforai.orders",
+              "calls": 41789,
+              "denied": 2456
+            },
+            {
+              "table": "demo-sqlite.dataforai.customers",
+              "calls": 41636,
+              "denied": 2546
+            }
+          ],
+          "deniedTablesSample": [
+            {
+              "table": "demo-sqlite.dataforai.customers",
+              "calls": 41636,
+              "denied": 2546
+            },
+            {
+              "table": "demo-sqlite.dataforai.orders",
+              "calls": 41831,
+              "denied": 2543
+            },
+            {
+              "table": "unknown.dataforai.customers",
+              "calls": 41449,
+              "denied": 2481
+            }
+          ],
+          "consistentWithCall1": true
+        },
+        {
+          "call": 6,
+          "status": 200,
+          "ms": 1627.1,
+          "ok": true,
+          "effectiveWindow": {
+            "since": "2026-11-25T00:40:06.709Z",
+            "until": "2026-12-25T00:40:06.709Z",
+            "defaulted": true
+          },
+          "connectionsCount": 2,
+          "schemasCount": 1,
+          "topTablesCount": 4,
+          "deniedTablesCount": 4,
+          "tablesAliasEqual": true,
+          "connections": [
+            {
+              "connection": "demo-sqlite",
+              "calls": 83467
+            },
+            {
+              "connection": "unknown",
+              "calls": 83238
+            }
+          ],
+          "schemas": [
+            {
+              "schema": "dataforai",
+              "calls": 166705
+            }
+          ],
+          "topTablesSample": [
+            {
+              "table": "demo-sqlite.dataforai.orders",
+              "calls": 41831,
+              "denied": 2543
+            },
+            {
+              "table": "unknown.dataforai.orders",
+              "calls": 41789,
+              "denied": 2456
+            },
+            {
+              "table": "demo-sqlite.dataforai.customers",
+              "calls": 41636,
+              "denied": 2546
+            }
+          ],
+          "deniedTablesSample": [
+            {
+              "table": "demo-sqlite.dataforai.customers",
+              "calls": 41636,
+              "denied": 2546
+            },
+            {
+              "table": "demo-sqlite.dataforai.orders",
+              "calls": 41831,
+              "denied": 2543
+            },
+            {
+              "table": "unknown.dataforai.customers",
+              "calls": 41449,
+              "denied": 2481
+            }
+          ],
+          "consistentWithCall1": true
+        },
+        {
+          "call": 7,
+          "status": 200,
+          "ms": 3483.4,
+          "ok": true,
+          "effectiveWindow": {
+            "since": "2026-11-25T00:40:08.340Z",
+            "until": "2026-12-25T00:40:08.340Z",
+            "defaulted": true
+          },
+          "connectionsCount": 2,
+          "schemasCount": 1,
+          "topTablesCount": 4,
+          "deniedTablesCount": 4,
+          "tablesAliasEqual": true,
+          "connections": [
+            {
+              "connection": "demo-sqlite",
+              "calls": 83467
+            },
+            {
+              "connection": "unknown",
+              "calls": 83238
+            }
+          ],
+          "schemas": [
+            {
+              "schema": "dataforai",
+              "calls": 166705
+            }
+          ],
+          "topTablesSample": [
+            {
+              "table": "demo-sqlite.dataforai.orders",
+              "calls": 41831,
+              "denied": 2543
+            },
+            {
+              "table": "unknown.dataforai.orders",
+              "calls": 41789,
+              "denied": 2456
+            },
+            {
+              "table": "demo-sqlite.dataforai.customers",
+              "calls": 41636,
+              "denied": 2546
+            }
+          ],
+          "deniedTablesSample": [
+            {
+              "table": "demo-sqlite.dataforai.customers",
+              "calls": 41636,
+              "denied": 2546
+            },
+            {
+              "table": "demo-sqlite.dataforai.orders",
+              "calls": 41831,
+              "denied": 2543
+            },
+            {
+              "table": "unknown.dataforai.customers",
+              "calls": 41449,
+              "denied": 2481
+            }
+          ],
+          "consistentWithCall1": true
+        },
+        {
+          "call": 8,
+          "status": 200,
+          "ms": 4358.9,
+          "ok": true,
+          "effectiveWindow": {
+            "since": "2026-11-25T00:40:11.833Z",
+            "until": "2026-12-25T00:40:11.833Z",
+            "defaulted": true
+          },
+          "connectionsCount": 2,
+          "schemasCount": 1,
+          "topTablesCount": 4,
+          "deniedTablesCount": 4,
+          "tablesAliasEqual": true,
+          "connections": [
+            {
+              "connection": "demo-sqlite",
+              "calls": 83467
+            },
+            {
+              "connection": "unknown",
+              "calls": 83238
+            }
+          ],
+          "schemas": [
+            {
+              "schema": "dataforai",
+              "calls": 166705
+            }
+          ],
+          "topTablesSample": [
+            {
+              "table": "demo-sqlite.dataforai.orders",
+              "calls": 41831,
+              "denied": 2543
+            },
+            {
+              "table": "unknown.dataforai.orders",
+              "calls": 41789,
+              "denied": 2456
+            },
+            {
+              "table": "demo-sqlite.dataforai.customers",
+              "calls": 41636,
+              "denied": 2546
+            }
+          ],
+          "deniedTablesSample": [
+            {
+              "table": "demo-sqlite.dataforai.customers",
+              "calls": 41636,
+              "denied": 2546
+            },
+            {
+              "table": "demo-sqlite.dataforai.orders",
+              "calls": 41831,
+              "denied": 2543
+            },
+            {
+              "table": "unknown.dataforai.customers",
+              "calls": 41449,
+              "denied": 2481
+            }
+          ],
+          "consistentWithCall1": true
+        },
+        {
+          "call": 9,
+          "status": 200,
+          "ms": 5784.4,
+          "ok": true,
+          "effectiveWindow": {
+            "since": "2026-11-25T00:40:16.252Z",
+            "until": "2026-12-25T00:40:16.252Z",
+            "defaulted": true
+          },
+          "connectionsCount": 2,
+          "schemasCount": 1,
+          "topTablesCount": 4,
+          "deniedTablesCount": 4,
+          "tablesAliasEqual": true,
+          "connections": [
+            {
+              "connection": "demo-sqlite",
+              "calls": 83467
+            },
+            {
+              "connection": "unknown",
+              "calls": 83238
+            }
+          ],
+          "schemas": [
+            {
+              "schema": "dataforai",
+              "calls": 166705
+            }
+          ],
+          "topTablesSample": [
+            {
+              "table": "demo-sqlite.dataforai.orders",
+              "calls": 41831,
+              "denied": 2543
+            },
+            {
+              "table": "unknown.dataforai.orders",
+              "calls": 41789,
+              "denied": 2456
+            },
+            {
+              "table": "demo-sqlite.dataforai.customers",
+              "calls": 41636,
+              "denied": 2546
+            }
+          ],
+          "deniedTablesSample": [
+            {
+              "table": "demo-sqlite.dataforai.customers",
+              "calls": 41636,
+              "denied": 2546
+            },
+            {
+              "table": "demo-sqlite.dataforai.orders",
+              "calls": 41831,
+              "denied": 2543
+            },
+            {
+              "table": "unknown.dataforai.customers",
+              "calls": 41449,
+              "denied": 2481
+            }
+          ],
+          "consistentWithCall1": true
+        },
+        {
+          "call": 10,
+          "status": 200,
+          "ms": 4673.6,
+          "ok": true,
+          "effectiveWindow": {
+            "since": "2026-11-25T00:40:22.187Z",
+            "until": "2026-12-25T00:40:22.187Z",
+            "defaulted": true
+          },
+          "connectionsCount": 2,
+          "schemasCount": 1,
+          "topTablesCount": 4,
+          "deniedTablesCount": 4,
+          "tablesAliasEqual": true,
+          "connections": [
+            {
+              "connection": "demo-sqlite",
+              "calls": 83467
+            },
+            {
+              "connection": "unknown",
+              "calls": 83238
+            }
+          ],
+          "schemas": [
+            {
+              "schema": "dataforai",
+              "calls": 166705
+            }
+          ],
+          "topTablesSample": [
+            {
+              "table": "demo-sqlite.dataforai.orders",
+              "calls": 41831,
+              "denied": 2543
+            },
+            {
+              "table": "unknown.dataforai.orders",
+              "calls": 41789,
+              "denied": 2456
+            },
+            {
+              "table": "demo-sqlite.dataforai.customers",
+              "calls": 41636,
+              "denied": 2546
+            }
+          ],
+          "deniedTablesSample": [
+            {
+              "table": "demo-sqlite.dataforai.customers",
+              "calls": 41636,
+              "denied": 2546
+            },
+            {
+              "table": "demo-sqlite.dataforai.orders",
+              "calls": 41831,
+              "denied": 2543
+            },
+            {
+              "table": "unknown.dataforai.customers",
+              "calls": 41449,
+              "denied": 2481
+            }
+          ],
+          "consistentWithCall1": true
+        }
+      ],
+      "stats": {
+        "n": 10,
+        "min": 1627.1,
+        "p50": 4358.9,
+        "p95": 6431,
+        "p99": 6431,
+        "max": 6431,
+        "avg": 4113.5
+      },
+      "p95Under200": false,
+      "allStatus200": true,
+      "allEffectiveWindowDefaulted": true,
+      "allNonEmpty": true,
+      "allConsistent": true,
+      "explicitWindowCalls": [
+        {
+          "call": 1,
+          "status": 503,
+          "ms": 8184.2
+        },
+        {
+          "call": 2,
+          "status": 503,
+          "ms": 9521.7
+        },
+        {
+          "call": 3,
+          "status": 200,
+          "ms": 7776.5,
+          "defaulted": false,
+          "connectionsCount": 2
+        },
+        {
+          "call": 4,
+          "status": 200,
+          "ms": 81.9,
+          "defaulted": false,
+          "connectionsCount": 2
+        },
+        {
+          "call": 5,
+          "status": 200,
+          "ms": 25.6,
+          "defaulted": false,
+          "connectionsCount": 2
+        }
+      ],
+      "explicitCacheDebug": [
+        {
+          "i": 1,
+          "status": 200,
+          "ms": 4471.9,
+          "conn": 2
+        },
+        {
+          "i": 2,
+          "status": 200,
+          "ms": 32.4,
+          "conn": 2
+        },
+        {
+          "i": 3,
+          "status": 200,
+          "ms": 16.8,
+          "conn": 2
+        },
+        {
+          "i": 4,
+          "status": 200,
+          "ms": 13.9,
+          "conn": 2
+        }
+      ],
+      "guard32d": {
+        "status": 400,
+        "ms": 41.7,
+        "errorCode": "AUDIT_TIME_RANGE_EXCEEDED",
+        "errorMessage": "单次审计查询时间窗不能超过 31 天，请缩小时间范围后重试。",
+        "detail": {
+          "maxDays": 31,
+          "requestedDays": 32
+        }
+      },
+      "assertions": {
+        "guard32dIs400": true
+      }
+    },
+    "ASPG-10": {
+      "status": "FAIL",
+      "reasons": [
+        "Turns CSV export GET /api/admin/audit/turns/export?hours=720 returned 200 with 33,773 data rows (26 columns, 12,974,037 bytes, 36,712.8ms), but the streaming export blocked the main event loop during its 36.6s run: /api/internal/liveness-progress probe gap 00:43:09.875Z→00:43:17.908Z (~8.0s) triggered confirmed_stall; supervisor TERMed/KILLed WebUI pid 379 during the subsequent v1 export.",
+        "v1 export-pack (72h window, 32,328 rows) client result status 0 after 6,872.1ms (connection killed mid-stream) — never returned 200; temp ZIP /tmp/lucy-audit-export-fbb5a034-ea6d-4eec-b04e-75b80a0edf83.zip (2,371,641 bytes) leaked in container.",
+        "Because WebUI was down/replacing (listening again 00:43:55.339Z), v2 export-pack-v2 (literal diagnostic and confirmDiagnostic=true), inquiry pack, and 30d 413 guard calls all returned client status 0; v1/v2 ZIP and manifest SHA-256 verification could not be completed live.",
+        "Lean 413 guard test passed in unit suite; live 413 path not reached after crash."
+      ],
+      "window": {
+        "since72": "2026-12-22T00:42:49.488Z",
+        "until": "2026-12-25T00:42:49.488Z",
+        "since48": "2026-12-23T00:42:49.488Z",
+        "since30d": "2026-11-25T00:42:49.488Z"
+      },
+      "turnId": "lucy_req0314_t_29999",
+      "downloads": {
+        "turnsCsv": {
+          "url": "/api/admin/audit/turns/export?hours=720",
+          "status": 200,
+          "ms": 36712.8,
+          "bytes": 12974037,
+          "contentType": "text/csv; charset=utf-8",
+          "contentDisposition": "attachment; filename=\"audit-turns-20261225-084251-000001.csv\"",
+          "sha256": "9aff61b987a1be4ae203966d3247f677a20d0aa2b8413d207f3e11bba17fa468",
+          "savedAs": "turns-30d.csv"
+        },
+        "v1Zip": {
+          "url": "/api/admin/audit/export-pack?since=2026-12-22T00%3A42%3A49.488Z&until=2026-12-25T00%3A42%3A49.488Z&includeProtocol=1",
+          "status": 0,
+          "ms": 6872.1,
+          "sha256": null,
+          "savedAs": null
+        },
+        "v2LiteralDiagnostic": {
+          "url": "/api/admin/audit/export-pack-v2?from=2026-12-22T00%3A42%3A49.488Z&until=2026-12-25T00%3A42%3A49.488Z&mode=diagnostic",
+          "status": 0,
+          "ms": 71.8
+        },
+        "v2Zip": {
+          "url": "/api/admin/audit/export-pack-v2?from=2026-12-22T00%3A42%3A49.488Z&until=2026-12-25T00%3A42%3A49.488Z&mode=diagnostic&confirmDiagnostic=true",
+          "status": 0,
+          "ms": 7.9,
+          "sha256": null,
+          "savedAs": null
+        },
+        "inquiryPack": {
+          "url": "/api/admin/audit/export-inquiry-pack?turnId=lucy_req0314_t_29999",
+          "status": 0,
+          "ms": 3.5,
+          "sha256": null,
+          "savedAs": null
+        },
+        "exportPack30d413": {
+          "url": "/api/admin/audit/export-pack?since=2026-11-25T00%3A42%3A49.488Z&until=2026-12-25T00%3A42%3A49.488Z&includeProtocol=1",
+          "status": 0,
+          "ms": 7.6
+        }
+      },
+      "turnsCsvVerification": {
+        "bytes": 12974037,
+        "sha256": "9aff61b987a1be4ae203966d3247f677a20d0aa2b8413d207f3e11bba17fa468",
+        "csvRowsIncludingHeader": 33774,
+        "dataRows": 33773,
+        "headerColumns": 26,
+        "expectedDataRows": 33773,
+        "matchesExpected": true
+      },
+      "expected72hRowCount": 32328,
+      "statsSnapshots": [
+        {
+          "at": "before",
+          "dockerStats": "lucy-uat-req0314-lucy-1|448.9MiB / 2GiB|264.28%|75",
+          "tempZipFiles": 0,
+          "inspect": "RestartCount=0 OOMKilled=false"
+        },
+        {
+          "at": "afterTurnsCsv",
+          "dockerStats": "lucy-uat-req0314-lucy-1|533.9MiB / 2GiB|163.26%|67",
+          "tempZipFiles": 0,
+          "inspect": "RestartCount=0 OOMKilled=false"
+        },
+        {
+          "at": "afterV1Zip",
+          "dockerStats": "lucy-uat-req0314-lucy-1|192.3MiB / 2GiB|252.45%|50",
+          "tempZipFiles": 1,
+          "inspect": "RestartCount=0 OOMKilled=false"
+        },
+        {
+          "at": "afterV2Zip",
+          "dockerStats": "lucy-uat-req0314-lucy-1|184.8MiB / 2GiB|343.70%|40",
+          "tempZipFiles": 1,
+          "inspect": "RestartCount=0 OOMKilled=false"
+        },
+        {
+          "at": "afterInquiryPack",
+          "dockerStats": "lucy-uat-req0314-lucy-1|213.8MiB / 2GiB|290.23%|40",
+          "tempZipFiles": 1,
+          "inspect": "RestartCount=0 OOMKilled=false"
+        },
+        {
+          "at": "after413Guard",
+          "dockerStats": "lucy-uat-req0314-lucy-1|232.6MiB / 2GiB|260.17%|40",
+          "tempZipFiles": 1,
+          "inspect": "RestartCount=0 OOMKilled=false"
+        }
+      ],
+      "tempFiles": {
+        "afterAll": 1
+      },
+      "leakedTempZip": {
+        "path": "/tmp/lucy-audit-export-fbb5a034-ea6d-4eec-b04e-75b80a0edf83.zip",
+        "sizeBytes": 2371641,
+        "createdAt": "2026-12-25 00:43"
+      },
+      "finalInspect": "RestartCount=0 OOMKilled=false",
+      "lean413Proof": "req0314-pr2-site-wide-guardrails.test.ts T8 \"v2 export-pack-v2 streams >10k rows with valid SHA-256 manifest and 413 on size limit\" passed in local unit regression"
+    },
+    "ASPG-11": {
+      "status": "FAIL",
+      "monitorField": {
+        "unboundDays365": {
+          "status": 200,
+          "ms": 129.2,
+          "ok": true,
+          "bound": false,
+          "message": "尚未为该评测域绑定角色",
+          "rows": []
+        },
+        "boundAttemptBeforeConfigVisible": {
+          "status": 200,
+          "ms": 74,
+          "ok": true,
+          "bound": false,
+          "rowsCount": 0,
+          "rows": [],
+          "responseShapeKeys": [
+            "bound",
+            "message",
+            "rows"
+          ]
+        },
+        "boundDays365WithTempDomain": {
+          "status": 200,
+          "ms": 15759.8,
+          "ok": true,
+          "bound": true,
+          "rowsCount": 0,
+          "rows": [],
+          "responseShapeKeys": [
+            "bound",
+            "rows"
+          ],
+          "note": "Returned 200 bound:true rows:[] (fixture access_log.role_ids is NULL for all 1M rows so LIKE match is empty), but the synchronous 365d query blocked the main loop for 15.6s and triggered the 4th confirmed_stall (WebUI TERM at 00:54:45.822Z before response completion; replacement budget denied → WebUI stopped)."
+        },
+        "tempDomainConfigCleanedUp": true,
+        "leanEquivalenceProof": "req0314-pr2-site-wide-guardrails.test.ts T9 \"eval monitor field SQL GROUP BY folding equals original clientFamily row aggregation\" passed"
+      },
+      "governance": {
+        "overview1000": {
+          "status": 0,
+          "ms": 26835.6
+        },
+        "agents720_first": {
+          "status": 0,
+          "ms": 116.9
+        },
+        "agents720_second": {
+          "status": 0,
+          "ms": 11.4
+        },
+        "overview720_after": {
+          "status": 0,
+          "ms": 11
+        },
+        "livez": {
+          "intervalMs": 100,
+          "totalSamples": 268,
+          "non200": 266,
+          "latencyMs": {
+            "n": 2,
+            "min": 15.5,
+            "p50": 15.5,
+            "p95": 41.5,
+            "p99": 41.5,
+            "max": 41.5,
+            "avg": 28.5
+          },
+          "rawSamples": [
+            {
+              "t": 41.5,
+              "s": 200,
+              "at": "2026-12-25T00:49:04.013Z"
+            },
+            {
+              "t": 15.5,
+              "s": 200,
+              "at": "2026-12-25T00:49:04.115Z"
+            },
+            {
+              "t": 5004.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:04.216Z"
+            },
+            {
+              "t": 5001.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:04.319Z"
+            },
+            {
+              "t": 5001.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:04.418Z"
+            },
+            {
+              "t": 5001.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:04.521Z"
+            },
+            {
+              "t": 5002.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:04.622Z"
+            },
+            {
+              "t": 5002.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:04.722Z"
+            },
+            {
+              "t": 5002.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:04.824Z"
+            },
+            {
+              "t": 5002.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:04.925Z"
+            },
+            {
+              "t": 5003.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:05.027Z"
+            },
+            {
+              "t": 5003.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:05.129Z"
+            },
+            {
+              "t": 5000.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:05.229Z"
+            },
+            {
+              "t": 5001.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:05.331Z"
+            },
+            {
+              "t": 5003.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:05.433Z"
+            },
+            {
+              "t": 5002.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:05.535Z"
+            },
+            {
+              "t": 5001.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:05.637Z"
+            },
+            {
+              "t": 5000.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:05.739Z"
+            },
+            {
+              "t": 5001.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:05.842Z"
+            },
+            {
+              "t": 5001.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:05.943Z"
+            },
+            {
+              "t": 5001.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:06.046Z"
+            },
+            {
+              "t": 5001.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:06.148Z"
+            },
+            {
+              "t": 5003,
+              "s": 0,
+              "at": "2026-12-25T00:49:06.249Z"
+            },
+            {
+              "t": 5003.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:06.351Z"
+            },
+            {
+              "t": 5002.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:06.453Z"
+            },
+            {
+              "t": 5001.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:06.554Z"
+            },
+            {
+              "t": 5002.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:06.657Z"
+            },
+            {
+              "t": 5001.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:06.759Z"
+            },
+            {
+              "t": 5003.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:06.861Z"
+            },
+            {
+              "t": 5002.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:06.963Z"
+            },
+            {
+              "t": 5003.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:07.066Z"
+            },
+            {
+              "t": 5003,
+              "s": 0,
+              "at": "2026-12-25T00:49:07.168Z"
+            },
+            {
+              "t": 5003.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:07.269Z"
+            },
+            {
+              "t": 5001.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:07.372Z"
+            },
+            {
+              "t": 5003.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:07.472Z"
+            },
+            {
+              "t": 5002.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:07.573Z"
+            },
+            {
+              "t": 5002.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:07.674Z"
+            },
+            {
+              "t": 5002.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:07.777Z"
+            },
+            {
+              "t": 5002.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:07.878Z"
+            },
+            {
+              "t": 5002,
+              "s": 0,
+              "at": "2026-12-25T00:49:07.980Z"
+            },
+            {
+              "t": 5003.7,
+              "s": 0,
+              "at": "2026-12-25T00:49:08.083Z"
+            },
+            {
+              "t": 5001.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:08.184Z"
+            },
+            {
+              "t": 5001.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:08.286Z"
+            },
+            {
+              "t": 5003.7,
+              "s": 0,
+              "at": "2026-12-25T00:49:08.388Z"
+            },
+            {
+              "t": 5001.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:08.491Z"
+            },
+            {
+              "t": 5002.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:08.593Z"
+            },
+            {
+              "t": 5001.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:08.694Z"
+            },
+            {
+              "t": 5002.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:08.795Z"
+            },
+            {
+              "t": 5002.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:08.896Z"
+            },
+            {
+              "t": 5001.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:08.998Z"
+            },
+            {
+              "t": 5003.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:09.100Z"
+            },
+            {
+              "t": 5003.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:09.201Z"
+            },
+            {
+              "t": 5000.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:09.301Z"
+            },
+            {
+              "t": 5001.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:09.404Z"
+            },
+            {
+              "t": 5002.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:09.506Z"
+            },
+            {
+              "t": 5002.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:09.606Z"
+            },
+            {
+              "t": 5001.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:09.706Z"
+            },
+            {
+              "t": 5003,
+              "s": 0,
+              "at": "2026-12-25T00:49:09.808Z"
+            },
+            {
+              "t": 5003.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:09.910Z"
+            },
+            {
+              "t": 5002.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:10.011Z"
+            },
+            {
+              "t": 5001.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:10.114Z"
+            },
+            {
+              "t": 5002.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:10.215Z"
+            },
+            {
+              "t": 5002,
+              "s": 0,
+              "at": "2026-12-25T00:49:10.317Z"
+            },
+            {
+              "t": 5003.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:10.417Z"
+            },
+            {
+              "t": 5002.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:10.518Z"
+            },
+            {
+              "t": 5003.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:10.620Z"
+            },
+            {
+              "t": 5003.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:10.722Z"
+            },
+            {
+              "t": 5002.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:10.823Z"
+            },
+            {
+              "t": 5001.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:10.925Z"
+            },
+            {
+              "t": 5002.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:11.027Z"
+            },
+            {
+              "t": 5002,
+              "s": 0,
+              "at": "2026-12-25T00:49:11.127Z"
+            },
+            {
+              "t": 5001.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:11.229Z"
+            },
+            {
+              "t": 5001.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:11.332Z"
+            },
+            {
+              "t": 5003.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:11.434Z"
+            },
+            {
+              "t": 5001.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:11.536Z"
+            },
+            {
+              "t": 5001.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:11.639Z"
+            },
+            {
+              "t": 5001.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:11.739Z"
+            },
+            {
+              "t": 5001.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:11.839Z"
+            },
+            {
+              "t": 5003.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:11.938Z"
+            },
+            {
+              "t": 5002.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:12.039Z"
+            },
+            {
+              "t": 5002.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:12.144Z"
+            },
+            {
+              "t": 5003.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:12.247Z"
+            },
+            {
+              "t": 5002.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:12.349Z"
+            },
+            {
+              "t": 5003,
+              "s": 0,
+              "at": "2026-12-25T00:49:12.450Z"
+            },
+            {
+              "t": 5001.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:12.550Z"
+            },
+            {
+              "t": 5002.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:12.653Z"
+            },
+            {
+              "t": 5002.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:12.753Z"
+            },
+            {
+              "t": 5003,
+              "s": 0,
+              "at": "2026-12-25T00:49:12.855Z"
+            },
+            {
+              "t": 5003.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:12.957Z"
+            },
+            {
+              "t": 5000.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:13.060Z"
+            },
+            {
+              "t": 5002.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:13.161Z"
+            },
+            {
+              "t": 5001.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:13.262Z"
+            },
+            {
+              "t": 5002.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:13.363Z"
+            },
+            {
+              "t": 5000.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:13.464Z"
+            },
+            {
+              "t": 5002.7,
+              "s": 0,
+              "at": "2026-12-25T00:49:13.566Z"
+            },
+            {
+              "t": 5002.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:13.666Z"
+            },
+            {
+              "t": 5003.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:13.767Z"
+            },
+            {
+              "t": 5001.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:13.869Z"
+            },
+            {
+              "t": 5000.7,
+              "s": 0,
+              "at": "2026-12-25T00:49:13.969Z"
+            },
+            {
+              "t": 5002.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:14.070Z"
+            },
+            {
+              "t": 5002.7,
+              "s": 0,
+              "at": "2026-12-25T00:49:14.173Z"
+            },
+            {
+              "t": 5001.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:14.274Z"
+            },
+            {
+              "t": 5002.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:14.376Z"
+            },
+            {
+              "t": 5001.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:14.478Z"
+            },
+            {
+              "t": 5001.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:14.579Z"
+            },
+            {
+              "t": 5002.7,
+              "s": 0,
+              "at": "2026-12-25T00:49:14.680Z"
+            },
+            {
+              "t": 5002,
+              "s": 0,
+              "at": "2026-12-25T00:49:14.782Z"
+            },
+            {
+              "t": 5002.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:14.883Z"
+            },
+            {
+              "t": 5002.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:14.984Z"
+            },
+            {
+              "t": 5003,
+              "s": 0,
+              "at": "2026-12-25T00:49:15.085Z"
+            },
+            {
+              "t": 5000.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:15.187Z"
+            },
+            {
+              "t": 5001,
+              "s": 0,
+              "at": "2026-12-25T00:49:15.288Z"
+            },
+            {
+              "t": 5003.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:15.389Z"
+            },
+            {
+              "t": 5003.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:15.492Z"
+            },
+            {
+              "t": 5002.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:15.591Z"
+            },
+            {
+              "t": 5000.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:15.692Z"
+            },
+            {
+              "t": 5003.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:15.791Z"
+            },
+            {
+              "t": 5002.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:15.894Z"
+            },
+            {
+              "t": 5003.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:15.996Z"
+            },
+            {
+              "t": 5001.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:16.097Z"
+            },
+            {
+              "t": 5003.7,
+              "s": 0,
+              "at": "2026-12-25T00:49:16.198Z"
+            },
+            {
+              "t": 5000.7,
+              "s": 0,
+              "at": "2026-12-25T00:49:16.300Z"
+            },
+            {
+              "t": 5000.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:16.401Z"
+            },
+            {
+              "t": 5001.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:16.502Z"
+            },
+            {
+              "t": 5001.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:16.603Z"
+            },
+            {
+              "t": 5002.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:16.704Z"
+            },
+            {
+              "t": 5001.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:16.806Z"
+            },
+            {
+              "t": 5002.7,
+              "s": 0,
+              "at": "2026-12-25T00:49:16.908Z"
+            },
+            {
+              "t": 5004.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:17.011Z"
+            },
+            {
+              "t": 5003.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:17.112Z"
+            },
+            {
+              "t": 4999.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:17.213Z"
+            },
+            {
+              "t": 5002.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:17.313Z"
+            },
+            {
+              "t": 5001.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:17.415Z"
+            },
+            {
+              "t": 5003.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:17.516Z"
+            },
+            {
+              "t": 5001.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:17.619Z"
+            },
+            {
+              "t": 5003.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:17.720Z"
+            },
+            {
+              "t": 5003.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:17.822Z"
+            },
+            {
+              "t": 5002.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:17.923Z"
+            },
+            {
+              "t": 5001,
+              "s": 0,
+              "at": "2026-12-25T00:49:18.026Z"
+            },
+            {
+              "t": 5002.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:18.127Z"
+            },
+            {
+              "t": 5001,
+              "s": 0,
+              "at": "2026-12-25T00:49:18.230Z"
+            },
+            {
+              "t": 5003.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:18.331Z"
+            },
+            {
+              "t": 5001.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:18.432Z"
+            },
+            {
+              "t": 5002.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:18.532Z"
+            },
+            {
+              "t": 5002.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:18.634Z"
+            },
+            {
+              "t": 5002.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:18.736Z"
+            },
+            {
+              "t": 5003.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:18.838Z"
+            },
+            {
+              "t": 5001.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:18.940Z"
+            },
+            {
+              "t": 5003.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:19.041Z"
+            },
+            {
+              "t": 5001.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:19.144Z"
+            },
+            {
+              "t": 5002.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:19.245Z"
+            },
+            {
+              "t": 5003.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:19.347Z"
+            },
+            {
+              "t": 5003.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:19.447Z"
+            },
+            {
+              "t": 5002.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:19.548Z"
+            },
+            {
+              "t": 5001.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:19.650Z"
+            },
+            {
+              "t": 5002.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:19.752Z"
+            },
+            {
+              "t": 5001,
+              "s": 0,
+              "at": "2026-12-25T00:49:19.854Z"
+            },
+            {
+              "t": 5002.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:19.957Z"
+            },
+            {
+              "t": 5002.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:20.057Z"
+            },
+            {
+              "t": 5002.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:20.160Z"
+            },
+            {
+              "t": 5002.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:20.263Z"
+            },
+            {
+              "t": 5002.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:20.363Z"
+            },
+            {
+              "t": 5003.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:20.466Z"
+            },
+            {
+              "t": 5001.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:20.567Z"
+            },
+            {
+              "t": 5003.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:20.667Z"
+            },
+            {
+              "t": 5002.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:20.770Z"
+            },
+            {
+              "t": 5002.7,
+              "s": 0,
+              "at": "2026-12-25T00:49:20.871Z"
+            },
+            {
+              "t": 5003,
+              "s": 0,
+              "at": "2026-12-25T00:49:20.972Z"
+            },
+            {
+              "t": 5001.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:21.072Z"
+            },
+            {
+              "t": 5002.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:21.174Z"
+            },
+            {
+              "t": 5002.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:21.276Z"
+            },
+            {
+              "t": 5001.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:21.377Z"
+            },
+            {
+              "t": 5001.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:21.479Z"
+            },
+            {
+              "t": 5001.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:21.579Z"
+            },
+            {
+              "t": 5002.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:21.679Z"
+            },
+            {
+              "t": 5000.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:21.780Z"
+            },
+            {
+              "t": 5003.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:21.881Z"
+            },
+            {
+              "t": 5003.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:21.982Z"
+            },
+            {
+              "t": 5002.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:22.085Z"
+            },
+            {
+              "t": 5001.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:22.186Z"
+            },
+            {
+              "t": 5002.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:22.288Z"
+            },
+            {
+              "t": 5002.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:22.390Z"
+            },
+            {
+              "t": 5002.7,
+              "s": 0,
+              "at": "2026-12-25T00:49:22.492Z"
+            },
+            {
+              "t": 5001.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:22.593Z"
+            },
+            {
+              "t": 5002.7,
+              "s": 0,
+              "at": "2026-12-25T00:49:22.694Z"
+            },
+            {
+              "t": 5001.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:22.796Z"
+            },
+            {
+              "t": 5001.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:22.898Z"
+            },
+            {
+              "t": 5000.7,
+              "s": 0,
+              "at": "2026-12-25T00:49:23.000Z"
+            },
+            {
+              "t": 5001.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:23.101Z"
+            },
+            {
+              "t": 5002.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:23.204Z"
+            },
+            {
+              "t": 5002.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:23.306Z"
+            },
+            {
+              "t": 5001.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:23.409Z"
+            },
+            {
+              "t": 5001.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:23.510Z"
+            },
+            {
+              "t": 5001.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:23.611Z"
+            },
+            {
+              "t": 5003.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:23.713Z"
+            },
+            {
+              "t": 5002.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:23.815Z"
+            },
+            {
+              "t": 5002.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:23.918Z"
+            },
+            {
+              "t": 5001.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:24.019Z"
+            },
+            {
+              "t": 5001.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:24.121Z"
+            },
+            {
+              "t": 5002.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:24.223Z"
+            },
+            {
+              "t": 5000.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:24.325Z"
+            },
+            {
+              "t": 5002.7,
+              "s": 0,
+              "at": "2026-12-25T00:49:24.427Z"
+            },
+            {
+              "t": 5002.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:24.529Z"
+            },
+            {
+              "t": 5003.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:24.631Z"
+            },
+            {
+              "t": 5002.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:24.731Z"
+            },
+            {
+              "t": 5003,
+              "s": 0,
+              "at": "2026-12-25T00:49:24.834Z"
+            },
+            {
+              "t": 5003.7,
+              "s": 0,
+              "at": "2026-12-25T00:49:24.936Z"
+            },
+            {
+              "t": 5001.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:25.038Z"
+            },
+            {
+              "t": 5002.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:25.139Z"
+            },
+            {
+              "t": 5001.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:25.241Z"
+            },
+            {
+              "t": 5002.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:25.343Z"
+            },
+            {
+              "t": 5002.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:25.444Z"
+            },
+            {
+              "t": 5002.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:25.545Z"
+            },
+            {
+              "t": 5002.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:25.647Z"
+            },
+            {
+              "t": 5001.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:25.750Z"
+            },
+            {
+              "t": 5002.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:25.851Z"
+            },
+            {
+              "t": 5001.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:25.953Z"
+            },
+            {
+              "t": 5002,
+              "s": 0,
+              "at": "2026-12-25T00:49:26.054Z"
+            },
+            {
+              "t": 785.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:30.316Z"
+            },
+            {
+              "t": 177.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:30.926Z"
+            },
+            {
+              "t": 278.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:30.825Z"
+            },
+            {
+              "t": 482.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:30.621Z"
+            },
+            {
+              "t": 585,
+              "s": 0,
+              "at": "2026-12-25T00:49:30.519Z"
+            },
+            {
+              "t": 686.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:30.418Z"
+            },
+            {
+              "t": 382.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:30.722Z"
+            },
+            {
+              "t": 78.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:31.027Z"
+            },
+            {
+              "t": 2416.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:28.692Z"
+            },
+            {
+              "t": 2213.7,
+              "s": 0,
+              "at": "2026-12-25T00:49:28.895Z"
+            },
+            {
+              "t": 2111.7,
+              "s": 0,
+              "at": "2026-12-25T00:49:28.997Z"
+            },
+            {
+              "t": 2315.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:28.793Z"
+            },
+            {
+              "t": 1910.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:29.200Z"
+            },
+            {
+              "t": 1706.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:29.404Z"
+            },
+            {
+              "t": 1809.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:29.301Z"
+            },
+            {
+              "t": 2012.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:29.098Z"
+            },
+            {
+              "t": 1605.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:29.505Z"
+            },
+            {
+              "t": 1505.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:29.606Z"
+            },
+            {
+              "t": 1403.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:29.708Z"
+            },
+            {
+              "t": 1303.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:29.809Z"
+            },
+            {
+              "t": 1202.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:29.910Z"
+            },
+            {
+              "t": 1102.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:30.011Z"
+            },
+            {
+              "t": 1000.7,
+              "s": 0,
+              "at": "2026-12-25T00:49:30.112Z"
+            },
+            {
+              "t": 3132.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:27.983Z"
+            },
+            {
+              "t": 2729.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:28.389Z"
+            },
+            {
+              "t": 4861.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:26.256Z"
+            },
+            {
+              "t": 4659.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:26.459Z"
+            },
+            {
+              "t": 4962.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:26.156Z"
+            },
+            {
+              "t": 2832.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:28.286Z"
+            },
+            {
+              "t": 4455.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:26.663Z"
+            },
+            {
+              "t": 905.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:30.214Z"
+            },
+            {
+              "t": 4354.7,
+              "s": 0,
+              "at": "2026-12-25T00:49:26.764Z"
+            },
+            {
+              "t": 4558.7,
+              "s": 0,
+              "at": "2026-12-25T00:49:26.560Z"
+            },
+            {
+              "t": 4760.9,
+              "s": 0,
+              "at": "2026-12-25T00:49:26.358Z"
+            },
+            {
+              "t": 4252.4,
+              "s": 0,
+              "at": "2026-12-25T00:49:26.867Z"
+            },
+            {
+              "t": 2527.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:28.592Z"
+            },
+            {
+              "t": 3034.7,
+              "s": 0,
+              "at": "2026-12-25T00:49:28.085Z"
+            },
+            {
+              "t": 4152.3,
+              "s": 0,
+              "at": "2026-12-25T00:49:26.967Z"
+            },
+            {
+              "t": 2936.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:28.185Z"
+            },
+            {
+              "t": 2630.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:28.491Z"
+            },
+            {
+              "t": 3346,
+              "s": 0,
+              "at": "2026-12-25T00:49:27.779Z"
+            },
+            {
+              "t": 3243.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:27.882Z"
+            },
+            {
+              "t": 3651.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:27.473Z"
+            },
+            {
+              "t": 3753.6,
+              "s": 0,
+              "at": "2026-12-25T00:49:27.372Z"
+            },
+            {
+              "t": 3955.7,
+              "s": 0,
+              "at": "2026-12-25T00:49:27.170Z"
+            },
+            {
+              "t": 3855.5,
+              "s": 0,
+              "at": "2026-12-25T00:49:27.270Z"
+            },
+            {
+              "t": 4057.1,
+              "s": 0,
+              "at": "2026-12-25T00:49:27.068Z"
+            },
+            {
+              "t": 3550.2,
+              "s": 0,
+              "at": "2026-12-25T00:49:27.575Z"
+            },
+            {
+              "t": 3447.8,
+              "s": 0,
+              "at": "2026-12-25T00:49:27.678Z"
+            },
+            {
+              "t": 7,
+              "s": 0,
+              "at": "2026-12-25T00:49:31.127Z"
+            }
+          ]
+        },
+        "assertions": {
+          "overview1000Status200": false,
+          "windowClampedTrue": false,
+          "effectiveHours720": false,
+          "agentsFirst200": false,
+          "agentsSecond200": false,
+          "agentsSecondCachedFaster": true,
+          "livezP99Under200": true,
+          "livezNon200Zero": false
+        },
+        "incident": "GET /api/admin/governance/overview?hours=1000 hung; client status 0 at 26,835.6ms; livez 266/268 samples failed (5s timeouts); supervisor confirmed_stall gen2 at 00:49:25.432Z; windowClamped/effectiveHours never observed; agents/overview follow-ups status 0 while process replaced."
+      },
+      "reconciliation": {
+        "usage168_complete": {
+          "status": 0,
+          "ms": 15935.9,
+          "snapshotIdLen": null
+        },
+        "statsBefore": "lucy-uat-req0314-lucy-1|383.1MiB / 2GiB|26.07%|46",
+        "statsAfter": "lucy-uat-req0314-lucy-1|269.1MiB / 2GiB|284.12%|66",
+        "usage720_complete": null,
+        "usage720_diagnostic": null,
+        "incident": "GET /api/admin/audit/reconciliation/usage?hours=168 client status 0 at 15,935.9ms; supervisor confirmed_stall gen3 at 00:53:54.724Z (KILL 00:54:00.206Z); 30d/diagnostic calls not reached; memory dropped 383.1MiB→269.1MiB during replacement."
+      }
+    }
+  },
+  "processIncidents": [
+    {
+      "generation": 1,
+      "pid": 379,
+      "trigger": "GET /api/admin/audit/turns/export?hours=720 (streaming export) / subsequent v1 export-pack",
+      "requestIncomingAt": "2026-12-25T00:42:51.188Z",
+      "livenessGap": "2026-12-25T00:43:09.875Z → 2026-12-25T00:43:17.908Z (~8.0s)",
+      "termAt": "2026-12-25T00:43:30.805108804Z",
+      "killAt": "2026-12-25T00:43:36.116775025Z",
+      "exitAt": "2026-12-25T00:43:36.356174250Z",
+      "exitStatus": 137,
+      "action": "confirmed_stall",
+      "parentSignal": "KILL",
+      "replacementStartedAt": "2026-12-25T00:43:36.428119326Z",
+      "replacementPid": 30564,
+      "replacementGeneration": 2,
+      "replacementListeningAt": "2026-12-25T00:43:55.339792513Z"
+    },
+    {
+      "generation": 2,
+      "pid": 30564,
+      "trigger": "GET /api/admin/governance/overview?hours=1000",
+      "requestIncomingAt": "2026-12-25T00:49:04.171Z",
+      "termAt": "2026-12-25T00:49:25.432996104Z",
+      "killAt": "2026-12-25T00:49:30.856038796Z",
+      "exitAt": "2026-12-25T00:49:31.123188492Z",
+      "exitStatus": 137,
+      "action": "confirmed_stall",
+      "parentSignal": "KILL",
+      "replacementStartedAt": "2026-12-25T00:49:31.150408772Z",
+      "replacementPid": 35088,
+      "replacementGeneration": 3,
+      "replacementListeningAt": "2026-12-25T00:49:46.886757468Z"
+    },
+    {
+      "generation": 3,
+      "pid": 35088,
+      "trigger": "GET /api/admin/audit/reconciliation/usage?hours=168",
+      "requestIncomingAt": "2026-12-25T00:53:44.396Z",
+      "termAt": "2026-12-25T00:53:54.724417695Z",
+      "killAt": "2026-12-25T00:54:00.206621961Z",
+      "exitAt": "2026-12-25T00:54:00.423012769Z",
+      "exitStatus": 137,
+      "action": "confirmed_stall",
+      "parentSignal": "KILL",
+      "replacementStartedAt": "2026-12-25T00:54:00.506090281Z",
+      "replacementPid": 46005,
+      "replacementGeneration": 4,
+      "replacementListeningAt": "2026-12-25T00:54:16.456825567Z"
+    },
+    {
+      "generation": 4,
+      "pid": 46005,
+      "trigger": "GET /api/eval/monitor/field?days=365&domain=uat-pr2-tmp",
+      "requestIncomingAt": "2026-12-25T00:54:33.692Z",
+      "requestCompletedAt": "2026-12-25T00:54:49.279Z",
+      "requestResponseStatus": 200,
+      "requestResponseTimeMs": 15589.8,
+      "termAt": "2026-12-25T00:54:45.822589543Z",
+      "budgetDeniedDiagnostics": {
+        "allowed": false,
+        "nextAllowedAtMs": 1798161210608,
+        "lastPid": 35088,
+        "lastReason": "confirmed_stall"
+      },
+      "exitAt": "2026-12-25T00:54:49.604830317Z",
+      "exitStatus": 0,
+      "action": "confirmed_stall",
+      "parentSignal": "TERM",
+      "replacement": "denied by budget; \"waiting for safe replacement; KTX retained\"; WebUI child stopped (livez 000)"
+    }
+  ],
+  "webuiEvidence": {
+    "mode": "前台",
+    "browser": {
+      "channel": "chrome",
+      "headless": false,
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "deviceScaleFactor": 1,
+      "timezoneId": "Asia/Shanghai"
+    },
+    "observedEnv": {
+      "innerWidth": 1920,
+      "innerHeight": 1080,
+      "devicePixelRatio": 1,
+      "timezone": "Asia/Shanghai"
+    },
+    "summaryTableRow": {
+      "label": "WebUI 证据",
+      "mode": "前台",
+      "browser": "139–4276 ms",
+      "api": "5.6–10635.1 ms"
+    },
+    "rows": [
+      {
+        "element": "E10",
+        "scenario": "默认 168h 首访（只读 Worker 200；授权面 partial→0 节点）",
+        "result": "PASS(加载)/OBS",
+        "browserMs": 2343,
+        "browserMsFirstRun": 4276,
+        "apiMs": "3,836 build (log); 58.9 cached",
+        "screenshot": "01-access-map-default.png"
+      },
+      {
+        "element": "E11",
+        "scenario": "空筛选范围（agent=__uat_nonexistent_agent__）",
+        "result": "PASS",
+        "browserMs": 2740,
+        "apiMs": "53.5 cached (build 2,406)",
+        "screenshot": "—"
+      },
+      {
+        "element": "E12",
+        "scenario": "切换 30 天（window=720h）；冷请求 503，暖态 200 空图",
+        "result": "FAIL",
+        "browserMs": 3107,
+        "browserMsFirstRunResponse": 8183,
+        "apiMs": "2,955 response (build 2,955); cold 10,635.1 503; warm 9,940.8 200",
+        "screenshot": "02-access-map-30d.png"
+      },
+      {
+        "element": "E12_table",
+        "scenario": "30 天数据表小时明细（0 行，截断 false）",
+        "result": "FAIL(空数据)",
+        "browserMs": 1859,
+        "apiMs": "1,698 response; 104.6 cached",
+        "screenshot": "02b-access-map-30d-table.png"
+      },
+      {
+        "element": "E13",
+        "scenario": "非法 window=bogus → 中文错误横幅 + 重试",
+        "result": "PASS",
+        "browserMs": 139,
+        "apiMs": "5.6 (400)",
+        "screenshot": "04-access-map-error.png"
+      },
+      {
+        "element": "E14",
+        "scenario": "小时明细 0 行空态（168h + 不存在 agent）",
+        "result": "PASS",
+        "browserMs": 2554,
+        "apiMs": "267.8 cached (build 2,297)",
+        "screenshot": "—"
+      },
+      {
+        "element": "E15",
+        "scenario": "30 天 >5 万行拓扑与小时明细",
+        "result": "FAIL",
+        "browserMs": 3107,
+        "apiMs": "cold 10,635.1 503; warm 9,940.8 200 但 0 节点/0 明细",
+        "screenshot": "02-access-map-30d.png / 02b-access-map-30d-table.png"
+      },
+      {
+        "element": "E16",
+        "scenario": "截断披露（受控 page.route 注入 truncated:true）",
+        "result": "PASS(受控+单测)",
+        "browserMs": 658,
+        "apiMs": "未发请求（受控注入）；base 168h table build 1,491",
+        "screenshot": "03-access-map-truncation.png"
+      },
+      {
+        "element": "E17",
+        "scenario": "时间窗切换与既有控件组",
+        "result": "PASS(控件/切换)",
+        "browserMs": 3107,
+        "apiMs": "同 E12",
+        "screenshot": "02-access-map-30d.png"
+      },
+      {
+        "element": "E18",
+        "scenario": "决定信息（窗口/计数/截断标志/上限）",
+        "result": "FAIL/部分",
+        "browserMs": 1859,
+        "apiMs": "104.6–325.6 cached",
+        "screenshot": "02b-access-map-30d-table.png"
+      }
+    ],
+    "pageErrors": 0,
+    "consoleErrors": [],
+    "consoleErrorNote": "Focused pass: 0 console errors. First pass: 2 expected console errors from intentional E13 400 responses.",
+    "screenshots": [
+      "01-access-map-default.png",
+      "02-access-map-30d.png",
+      "02b-access-map-30d-table.png",
+      "03-access-map-truncation.png",
+      "04-access-map-error.png"
+    ]
+  },
+  "observations": [
+    "OBS-PR2-01 (P0): Cold 30d /admin/access-map returns 503 ACCESS_MAP_READ_TIMEOUT on 2C/2Gi 1M volume; worker spawn/tsx ready ~3.65s + 30d read ~6.5s exceeds 10s timeout; livez P99 356.7ms.",
+    "OBS-PR2-02 (P1): /api/admin/audit/sources default window cache key includes millisecond `until`, so consecutive default calls always miss cache; P95 6,431ms vs SC-09 <200ms. Explicit fixed since/until cache hits are 13.9–81.9ms; cold explicit calls had 503 at 8.18s/9.52s.",
+    "OBS-PR2-03 (P0): Streaming exports block the main event loop on 2C/2Gi: turns CSV 33,773 rows took 36.7s with ~8s liveness probe gap; supervisor killed WebUI via confirmed_stall; v1 export was aborted (status 0) and left temp ZIP 2,371,641 bytes; v2/inquiry/413 live calls unreachable due process replacement.",
+    "OBS-PR2-04 (P0): /api/admin/governance/overview?hours=1000 hung >26.8s and caused confirmed_stall gen2; livez 266/268 failed; windowClamped/effectiveHours never returned.",
+    "OBS-PR2-05 (P0): /api/admin/audit/reconciliation/usage?hours=168 hung and caused confirmed_stall gen3; no 200/as-of-S output.",
+    "OBS-PR2-06 (P1): /api/eval/monitor/field?days=365 bound domain took 15,759.8ms (200 bound:true rows:[]), stalled liveness and caused 4th confirmed_stall; replacement budget denied → WebUI stopped.",
+    "OBS-PR2-07 (fixture): Preserved volume ktx.yaml lacks sqlite-demo connection and semantic-layer sqlite-demo schema is placeholder tables:{}; access-map grant state partial with role_resolution_failed for demo_agent/east_agent, so live topology and hourly detail are 0 nodes/0 rows. Volume was not re-seeded or altered.",
+    "OBS-PR2-08 (contract): GET /api/admin/access-map?hours=720 ignores unknown `hours` and serves default 168h; real 30d parameter is `window=720h`.",
+    "OBS-PR2-09 (contract): /api/admin/audit/export-pack-v2 mode=diagnostic additionally requires confirmDiagnostic=true (literal URL without it returns 400 DIAGNOSTIC_REQUIRES_CONFIRM; not reached live due process kill).",
+    "OBS-PR2-10 (UI): In empty map state (nodes=0), AccessMap does not render the resident decision line (window range/snapshot); only table view shows it. E18 decision info absent in default/30d map empty state.",
+    "OBS-PR2-11: WebUI replacement budget allowed only one confirmed_stall replacement inside the window; after 4 incidents the in-container supervisor stopped WebUI while keeping KTX container running (container RestartCount stayed 0)."
+  ],
+  "teardown": {
+    "composeDownExit": 0,
+    "containersAfterDown": 0,
+    "volumePreserved": "lucy-uat-req0314_lucy-sqlite-demo-data",
+    "volumeReseeded": false,
+    "tempInboxDeleted": [
+      "inbox/req0314-secrets",
+      "inbox/req0314-tmp",
+      "inbox/docker-compose.req0314-scale.override.yml"
+    ],
+    "redactionGate": {
+      "tool": "scripts/gates/evidence-redaction-gate.mjs scanBuffer",
+      "filesScanned": 7,
+      "findings": 0,
+      "note": "Scanned report.md, evidence.json and all 5 PNGs; re-scanned after this metadata update."
+    },
+    "containerCheckAfterDown": "docker ps -a --filter name=lucy-uat-req0314 => 0 containers"
+  }
+}

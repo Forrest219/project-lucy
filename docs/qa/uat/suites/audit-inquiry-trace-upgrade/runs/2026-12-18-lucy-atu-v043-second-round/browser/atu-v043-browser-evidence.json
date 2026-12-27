@@ -1,0 +1,41 @@
+{
+  "runAt": "2026-12-18T08:05:41.118Z",
+  "candidate": null,
+  "browser": {
+    "headed": true,
+    "channel": "chrome",
+    "viewport": {
+      "width": 1920,
+      "height": 1080
+    }
+  },
+  "foregroundTimingsMs": {
+    "auditPageLoad": 5963,
+    "turnsAllRender": 3,
+    "turnDrawerOpen": 15343,
+    "callsTabSwitch": 43
+  },
+  "steps": {
+    "initialLoad": {
+      "pass": true,
+      "url": "http://127.0.0.1:56120/admin/audit",
+      "navLinkCount": 29
+    },
+    "turnsAllList": {
+      "pass": true,
+      "rowCount": 1
+    },
+    "turnDrawerAndNoTableFlicker": {
+      "pass": false,
+      "drawerHasTraceContent": false
+    },
+    "callsTab": {
+      "pass": true,
+      "rowCount": 1
+    }
+  },
+  "overallPass": false,
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": []
+}

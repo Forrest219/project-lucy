@@ -12,10 +12,10 @@ import type { Identity } from "./identity.js";
 export type ContextAction = "discover" | "read";
 export type ContextAssetKind = "skill" | "wiki";
 
-/** Role tool that grants each (kind, action) channel. */
-export const CONTEXT_CHANNEL_TOOLS: Record<ContextAssetKind, Record<ContextAction, string>> = {
-  skill: { discover: "lucy_skill_search", read: "lucy_skill_read" },
-  wiki: { discover: "wiki_search", read: "wiki_read" }
+/** Role tools (legacy or canonical, REQ-0252) that grant each (kind, action) channel. */
+export const CONTEXT_CHANNEL_TOOLS: Record<ContextAssetKind, Record<ContextAction, readonly string[]>> = {
+  skill: { discover: ["lucy_skill_search", "skill_search"], read: ["lucy_skill_read", "skill_get"] },
+  wiki: { discover: ["wiki_search"], read: ["wiki_read", "wiki_get"] }
 };
 
 export type ObjectAcl =
@@ -116,13 +116,15 @@ export function authorizeContext(
   if (acl.state === "empty") return { allowed: false, action, reason: "acl_empty" };
   if (acl.state === "corrupt") return { allowed: false, action, reason: "acl_corrupt" };
 
-  const tool = CONTEXT_CHANNEL_TOOLS[asset.kind][action];
+  const tools = CONTEXT_CHANNEL_TOOLS[asset.kind][action];
   let sawObjectMatch = false;
   for (const roleId of snapshot.roleIds) {
     const objectMatch = acl.state === "all" || acl.roles.includes(roleId);
     if (!objectMatch) continue;
     sawObjectMatch = true;
-    if (snapshot.roleChannels[roleId]?.includes(tool)) return { allowed: true, action, matchedRoleId: roleId };
+    if (tools.some((tool) => snapshot.roleChannels[roleId]?.includes(tool))) {
+      return { allowed: true, action, matchedRoleId: roleId };
+    }
   }
   return { allowed: false, action, reason: sawObjectMatch ? "channel_not_granted" : "role_not_granted" };
 }

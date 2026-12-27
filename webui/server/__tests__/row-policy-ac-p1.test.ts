@@ -335,7 +335,7 @@ ${BASE_ROLE_TOOLS}`,
     await expect(authorizeAndRewrite(identity("scoped_agent"), "lucy_explain_query", {
       connectionId: "warehouse",
       measures: ["fin_ledger.total_sales"]
-    })).resolves.toEqual({ allowed: true });
+    })).resolves.toEqual({ allowed: true, rowPolicyProtectedSource: true });
   });
 
   it("SC-P1-01: OR grants across two roles yield merged scoped grant (or all)", async () => {
@@ -480,7 +480,13 @@ describe("AC-SEC-ROW / BYPASS", () => {
       connectionId: "warehouse",
       measures: ["fin_ledger.total_sales"]
     });
-    expect(decision).toEqual({ allowed: true, forcedFilters: eastForced });
+    expect(decision).toEqual({
+      allowed: true,
+      forcedFilters: eastForced,
+      rowPolicyProtectedSource: true,
+      rlsDialect: "mysql",
+      shapeMode: "legacy_denied"
+    });
   });
 
   it("BY-02/13: filter boolean tree {or:[...]} → row_policy_query_shape_forbidden", async () => {
@@ -489,7 +495,11 @@ describe("AC-SEC-ROW / BYPASS", () => {
       connectionId: "warehouse",
       measures: ["fin_ledger.total_sales"],
       filters: [{ or: [{ field: "fin_ledger.region", op: "eq", value: "West" }] }]
-    })).resolves.toEqual({ allowed: false, reason: "row_policy_query_shape_forbidden" });
+    })).resolves.toEqual({
+      allowed: false,
+      reason: "row_policy_query_shape_forbidden",
+      shapeMode: "legacy_denied"
+    });
   });
 
   it("BY-03: string filters deny on scoped", async () => {
@@ -500,7 +510,8 @@ describe("AC-SEC-ROW / BYPASS", () => {
       filters: ["region = 'West'"]
     })).resolves.toEqual({
       allowed: false,
-      reason: "invalid_arguments:lucy_query:filters_string_forbidden_on_scoped"
+      reason: "invalid_arguments:lucy_query:filters_string_forbidden_on_scoped",
+      shapeMode: "legacy_denied"
     });
   });
 
@@ -512,7 +523,8 @@ describe("AC-SEC-ROW / BYPASS", () => {
       measures: ["fin_ledger.total_sales", { expr: "sum(x)", name: "hack" }]
     })).resolves.toEqual({
       allowed: false,
-      reason: "invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped"
+      reason: "invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped",
+      shapeMode: "legacy_denied"
     });
   });
 
@@ -713,19 +725,35 @@ describe("AC-SEC-ROW / BYPASS", () => {
     await expect(authorizeAndRewrite(identity("mixed_agent"), "lucy_query", {
       connectionId: "warehouse",
       measures: ["fin_ledger.total_sales"]
-    })).resolves.toEqual({ allowed: true, forcedFilters: eastForced });
+    })).resolves.toEqual({
+      allowed: true,
+      forcedFilters: eastForced,
+      rowPolicyProtectedSource: true,
+      rlsDialect: "mysql",
+      shapeMode: "legacy_denied"
+    });
 
     // Both sources, one scoped → allow + inject (scopedSources.length === 1)
     await expect(authorizeAndRewrite(identity("mixed_agent"), "lucy_query", {
       connectionId: "warehouse",
       measures: ["fin_ledger.total_sales", "fin_budget.budget_amount"]
-    })).resolves.toEqual({ allowed: true, forcedFilters: eastForced });
+    })).resolves.toEqual({
+      allowed: true,
+      forcedFilters: eastForced,
+      rowPolicyProtectedSource: true,
+      rlsDialect: "mysql",
+      shapeMode: "legacy_denied"
+    });
 
     // Two scoped sources in one query → shape forbidden
     await expect(authorizeAndRewrite(identity("dual_agent"), "lucy_query", {
       connectionId: "warehouse",
       measures: ["fin_ledger.total_sales", "fin_budget.budget_amount"]
-    })).resolves.toEqual({ allowed: false, reason: "row_policy_query_shape_forbidden" });
+    })).resolves.toEqual({
+      allowed: false,
+      reason: "row_policy_query_shape_forbidden",
+      shapeMode: "legacy_denied"
+    });
   });
 
   it("BY-12/14/15/16: joins / subquery / having → shape forbidden", async () => {
@@ -748,7 +776,11 @@ describe("AC-SEC-ROW / BYPASS", () => {
       await expect(authorizeAndRewrite(identity("scoped_agent"), "lucy_query", {
         ...base,
         ...shape
-      })).resolves.toEqual({ allowed: false, reason: "row_policy_query_shape_forbidden" });
+      })).resolves.toEqual({
+        allowed: false,
+        reason: "row_policy_query_shape_forbidden",
+        shapeMode: "legacy_denied"
+      });
     }
   });
 
@@ -765,7 +797,7 @@ describe("AC-SEC-ROW / BYPASS", () => {
     await expect(authorizeAndRewrite(identity("scoped_agent"), "lucy_explain_query", {
       connectionId: "warehouse",
       measures: ["fin_ledger.total_sales"]
-    })).resolves.toEqual({ allowed: true });
+    })).resolves.toEqual({ allowed: true, rowPolicyProtectedSource: true });
 
     const { effectivePermissions } = await loadAcl();
     const resolved = await effectivePermissions(identity("scoped_agent"));

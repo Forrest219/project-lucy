@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 需求 | REQ-0200 · [Spec](../../../../specs/lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md) · [Plan](../../../../plans/lucy-20261212-mcp-tool-auth-guard-order-consistency-plan.md) |
-| 当前判定 | **NOT RUN** · v0.3-draft，套件初稿已登记，未执行（未获开发授权） |
+| 当前判定 | **NOT RUN** · v0.4-draft，套件已同步 REQ-0284 v0.6-draft 并登记，未执行（未获开发授权） |
 | 必做面 | MCP · strict · Docker lean |
 | 性能 | `mip exempt` · 本套件验证工具与子动作授权门禁前置顺序及零前置泄露，不主张热路径性能 |
 
@@ -11,7 +11,7 @@
 
 1. **R0 环境与基线冻结**：启动隔离 Docker lean 栈，准备无工具权角色、部分工具权角色、`action`-only 授权角色（如仅持 `set_canonical` 或仅持 `publish` 探针）、合法兼岗角色及停用身份夹具。
 2. **工具级拒绝前置与零副作用证明（SC-01～SC-05）**：对未获工具通道的 query/read_source/知识/ops 代表调用分别传空参、合法参数与哨兵目标，核验先返工具级拒绝且零 lookup/上游/预演/重票获取；对照合法通道缺参仍返 `invalid_arguments`、目标越权按原对象合同拒绝。
-3. **多态子动作前置、故障注入与审计归因（SC-06～SC-09）**：验证 `action`-only 授权请求未授子动作且缺必填目标参数时先返权限拒绝、聚合只读探针空参按已授裁剪标 `ungranted_omitted`、helper 故障注入时无权调用不触发故障点且合法调用如实暴露可重试故障。
+3. **多态子动作前置、故障注入与审计归因（SC-06～SC-09）**：验证 `action`-only 授权请求未授子动作且缺必填目标参数时先返权限拒绝、聚合只读探针空参按已授裁剪标 `ungranted_omitted`（已授集为空报 `ops_not_granted`、策略不可读报原可重试权威错误，绝不返回空体）、helper 故障注入时无权调用不触发故障点且合法调用如实暴露可重试故障。
 
 ## 用例清单
 

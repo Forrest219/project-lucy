@@ -1,9 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { parse } from "yaml";
 import type Database from "better-sqlite3";
-import { stringifySafe } from "../yaml-safe";
 import { beginConfigAuditIntent, auditedWriteFile, completeConfigAuditTerminal } from "./config-audit-write.js";
 import {
   registerInFlightAccessConfigIntent,
@@ -12,6 +10,7 @@ import {
 import { withPublishCoordinator, type PublishEntryKind } from "../publish-coordinator.js";
 import { safeRemove, safeWriteAtomic } from "../fs-safe.js";
 import { markPublishDurableBoundary } from "../runtime/publish-verification-timing.js";
+import { yieldToEventLoop } from "./yield-slices.js";
 import { loadContentPaths } from "../paths.js";
 import {
   AccessRecoveryRequiredError,
@@ -119,7 +118,8 @@ export async function reconcileInterruptedAccessWrite(projectRoot: string): Prom
     await safeWriteAtomic(await loadContentPaths(), projectRoot, ACCESS_YAML_REL, point.previous);
   }
   const { commitEffectivePolicy, computeAccessConfigDigest, evaluateRuntimeAck } = await import("../proxy/acl.js");
-  const digest = computeAccessConfigDigest(parse(point.previous));
+  const { parseAccessYamlDocument } = await import("../yaml-parse-async.js");
+  const digest = computeAccessConfigDigest(await parseAccessYamlDocument(point.previous) as Parameters<typeof computeAccessConfigDigest>[0]);
   const runtime = await commitEffectivePolicy();
   if (!evaluateRuntimeAck(runtime, digest)) return;
   await completeConfigAuditTerminal(row.id, {
@@ -241,10 +241,18 @@ export interface YamlRole {
 
 /** L25-16 — `allow.ops[]` 的单条 grant（Spec §3.2.1）。 */
 export interface YamlOpsGrant {
+  actions?: string[];
   tools: string[];
   asset_kinds: string[];
   connections?: string[];
   instance_scope?: "read_only";
+  /** REQ-0175 — 精确 Wiki key 集合（规范化）。 */
+  wiki_keys?: string[];
+  /** REQ-0175 — Wiki 目录段前缀集合（规范化，无尾部 `/`）。 */
+  wiki_path_prefixes?: string[];
+  /** REQ-0175 — `gov_wiki_access_apply` 可变更的目标角色上限。 */
+  allowed_target_roles?: string[];
+  wiki_initial_readers?: import("../ops/ops-grants.js").WikiInitialReaders;
 }
 
 export interface YamlAccessConfig {
@@ -276,7 +284,8 @@ export async function readAccessYaml(projectRoot: string): Promise<AccessFile> {
   const filePath = path.join(projectRoot, ACCESS_YAML_REL);
   const raw = await readFile(filePath, "utf-8");
   const s = await stat(filePath);
-  const config = parse(raw) as YamlAccessConfig;
+  const { parseAccessYamlDocument } = await import("../yaml-parse-async.js");
+  const config = await parseAccessYamlDocument(raw) as YamlAccessConfig;
   if (!config.users) config.users = [];
   return { config, raw, version: computeVersion(raw, s.mtimeMs), mtimeMs: s.mtimeMs };
 }
@@ -412,7 +421,8 @@ async function writeAccessYamlInBarrier(
   projectRoot: string,
   config: YamlAccessConfig,
   audit?: AccessConfigAuditIntent,
-  guardSync?: AccessWriteGuardSync
+  guardSync?: AccessWriteGuardSync,
+  writeOptions?: { content?: string; beforeFileWrite?: () => Promise<void> }
 ): Promise<AccessConfigWriteResult> {
   const toWrite: YamlAccessConfig = {
     ...config,
@@ -421,11 +431,15 @@ async function writeAccessYamlInBarrier(
       tokens: u.tokens.map(({ ...t }) => t)
     }))
   };
-  const content = stringifySafe(toWrite, { lineWidth: 0 });
+  const content = writeOptions?.content ?? await (async () => {
+    const { stringifyAccessYamlDocument } = await import("../yaml-parse-async.js");
+    return stringifyAccessYamlDocument(toWrite);
+  })();
   return writeAccessConfigFileWithAuditClosure(projectRoot, ACCESS_YAML_REL, content, audit, {
     source: audit?.source ?? "admin_access_config_api",
     expectedVersion: audit?.expectedVersion,
     guardSync: resolveAccessWriteGuardSync(guardSync),
+    beforeFileWrite: writeOptions?.beforeFileWrite,
     onCommitted: async () => {
       // REQ-0143 narrowing is applied inside the shared audit closure after guard activation.
       const { recordCommittedAccessWrite } = await import("./row-policy-recovery-runtime.js");
@@ -532,6 +546,8 @@ export async function writeAccessConfigFileWithAuditClosure(
     expectedVersion?: string;
     onCommitted?: (previousRaw: string | undefined) => Promise<void>;
     guardSync?: AccessWriteGuardSync;
+    /** Recheck a delegated writer immediately before the first file effect. */
+    beforeFileWrite?: () => Promise<void>;
     /**
      * P1-75 — synchronous hook run on any failure BEFORE the rollback / recovery
      * gate touches disk or runtime, so read eligibility is withdrawn first.
@@ -572,6 +588,8 @@ async function writeAccessConfigFileWithAuditClosureInner(
     onCommitted?: (previousRaw: string | undefined) => Promise<void>;
     onFailureBeforeRollback?: () => void;
     guardSync?: AccessWriteGuardSync;
+    /** Recheck a delegated writer immediately before the first file effect. */
+    beforeFileWrite?: () => Promise<void>;
   },
   writerPermit: WriterPermit
 ): Promise<AccessConfigWriteResult> {
@@ -609,8 +627,18 @@ async function writeAccessConfigFileWithAuditClosureInner(
     computeAccessConfigDigest,
     evaluateRuntimeAck
   } = await import("../proxy/acl.js");
+  // Parse the outgoing bytes ONCE and reuse that projection for the digest,
+  // the recovery point, the narrowing analysis and the policy commit. A large
+  // access document (hundreds of Roles) previously got parsed 4-5 times per
+  // write, each parse off-thread on 2C containers.
+  const { parseAccessYamlDocument } = await import("../yaml-parse-async.js");
+  const parsedContent = await parseAccessYamlDocument(content) as Parameters<typeof computeAccessConfigDigest>[0];
+  const parsedPrevious = previousRaw === undefined
+    ? undefined
+    : await parseAccessYamlDocument(previousRaw) as Parameters<typeof computeAccessConfigDigest>[0];
   // Digest of the exact YAML bytes we are about to persist (post-stringify parse).
-  const expectedDigest = computeAccessConfigDigest(parse(content) as Parameters<typeof computeAccessConfigDigest>[0]);
+  const expectedDigest = computeAccessConfigDigest(parsedContent);
+  await yieldToEventLoop();
 
   /**
    * Spec §14.3.1 — the recovery point.
@@ -620,17 +648,18 @@ async function writeAccessConfigFileWithAuditClosureInner(
    */
   const recoveryPoint = {
     raw: previousRaw,
-    accessConfigDigest: previousRaw === undefined
+    accessConfigDigest: parsedPrevious === undefined
       ? ""
-      : computeAccessConfigDigest(parse(previousRaw) as Parameters<typeof computeAccessConfigDigest>[0])
+      : computeAccessConfigDigest(parsedPrevious)
   };
+  await yieldToEventLoop();
 
   let narrowingAnalysis: AccessWriteNarrowingAnalysis = { scope: null, guard: null };
-  if (previousRaw !== undefined) {
+  if (previousRaw !== undefined && parsedPrevious !== undefined) {
     try {
       narrowingAnalysis = await analyzeAccessWriteNarrowing(
-        parse(previousRaw) as AccessConfigLike,
-        parse(content) as AccessConfigLike
+        parsedPrevious as AccessConfigLike,
+        parsedContent as AccessConfigLike
       );
     } catch {
       narrowingAnalysis = {
@@ -639,6 +668,7 @@ async function writeAccessConfigFileWithAuditClosureInner(
       };
     }
   }
+  await yieldToEventLoop();
 
   const pendingWriteOperationId = audit?.idempotencyKey?.startsWith("racs-v1:")
     ? audit.idempotencyKey
@@ -956,11 +986,16 @@ async function writeAccessConfigFileWithAuditClosureInner(
     }
     const status = await commitEffectivePolicy({
       content,
+      parsedConfig: parsedContent,
       candidateOperationId: currentAccessWriteCandidateOperationId(),
       beforePublish: async (candidateStatus) => {
         requirePermit();
         if (!evaluateRuntimeAck(candidateStatus, expectedDigest)) {
           throw new Error("runtime_ack_failed: 运行态策略未确认本次写入");
+        }
+        if (options.beforeFileWrite) {
+          await options.beforeFileWrite();
+          requirePermit();
         }
         markPublishDurableBoundary(projectRoot, "access_file_write");
         await auditedWriteFile(
@@ -1014,7 +1049,14 @@ async function writeAccessConfigFileWithAuditClosureInner(
     });
     releaseInFlightAccessConfigIntent(intentId);
     committedStatus = status;
-    const onDiskDigest = computeAccessConfigDigest(parse(await readFile(accessPath, "utf8")) as Parameters<typeof computeAccessConfigDigest>[0]);
+    // The file was written atomically from `content`: comparing the bytes on
+    // disk avoids re-parsing the whole document just to recompute a digest we
+    // already know from those exact bytes. Any byte difference still falls back
+    // to the parsed digest so the failure semantics are unchanged.
+    const onDiskRaw = await readFile(accessPath, "utf8");
+    const onDiskDigest = onDiskRaw === content
+      ? expectedDigest
+      : computeAccessConfigDigest(await parseAccessYamlDocument(onDiskRaw) as Parameters<typeof computeAccessConfigDigest>[0]);
     if (onDiskDigest !== expectedDigest || !evaluateRuntimeAck(committedStatus, expectedDigest)) {
       throw new Error("runtime_ack_failed: 运行态策略未确认本次写入");
     }

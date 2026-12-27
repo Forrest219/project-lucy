@@ -1,0 +1,12 @@
+name: orders_archive
+
+grain:
+  - archive_id
+
+measures:
+  - name: archive_amount
+    expr: sum(amount)
+    description: Sum of archived amount.
+  - name: archive_count
+    expr: count(order_id)
+    description: Archived order count.

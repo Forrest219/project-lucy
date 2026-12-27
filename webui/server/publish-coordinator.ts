@@ -640,7 +640,7 @@ export async function withPublishCoordinator<T>(
   return coordinatorHeld.run(lease, async () => {
     try {
       if (options.deadlineAt !== undefined && performance.now() >= options.deadlineAt) {
-        throw new PublishCoordinatorBusyError(null, kind);
+        throw new PublishCoordinatorBusyError(currentHolder, kind);
       }
       // The lock is already ours. A recovery journal opened between the previous
       // check and this one still closes the write, and the finally block drops

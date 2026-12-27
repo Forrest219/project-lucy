@@ -1,0 +1,60 @@
+{
+  "case": "R0",
+  "verdict": "PASS",
+  "startedAt": "2026-12-22T03:10:35.957Z",
+  "wallMs": 39,
+  "checks": [
+    {
+      "name": "health 200",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ms": 3,
+        "gitSha": "dfc0c8c41559505a5959de71425580fa3f5de9ed"
+      }
+    },
+    {
+      "name": "livez 200 ok",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ms": 1,
+        "body": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "heartbeat present, cleanExit=false",
+      "pass": true,
+      "detail": {
+        "processRunId": "af3b9e64-fd0b-4b77-bfd5-4733b11ea759",
+        "pid": 255,
+        "startedAt": "2026-12-22T03:10:27.998Z",
+        "updatedAt": "2026-12-22T03:10:33.417Z",
+        "uptimeS": 5.4,
+        "rssMb": 276.1,
+        "heapUsedMb": 65.5,
+        "cgroupMemoryLimitMb": 2048,
+        "eventLoopP99Ms": 25.215,
+        "eventLoopMaxMs": 91.292,
+        "inFlightRequests": [],
+        "cleanExit": false
+      }
+    },
+    {
+      "name": "cgroupMemoryLimitMb = 2048",
+      "pass": true,
+      "detail": {
+        "cgroupMemoryLimitMb": 2048
+      }
+    },
+    {
+      "name": "heartbeat fresh (<=10s)",
+      "pass": true,
+      "detail": {
+        "ageMs": 2584
+      }
+    }
+  ]
+}

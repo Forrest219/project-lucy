@@ -1,0 +1,935 @@
+{
+  "schema_version": 1,
+  "runId": "atu-v043-20261218-f55b9b68-r3",
+  "seedPrefix": "atu-atu-",
+  "generatedAt": "2026-12-18T11:44:08.499Z",
+  "groups": [
+    {
+      "group": "SRC",
+      "kind": "sql",
+      "affects": [
+        "ATU-01",
+        "ATU-02"
+      ],
+      "scenarios": [
+        {
+          "scenarioId": "atu-atu-SRC-I-01",
+          "baseId": "SRC-I-01",
+          "group": "SRC",
+          "ordinal": 0,
+          "dayOffset": 0
+        },
+        {
+          "scenarioId": "atu-atu-SRC-I-02",
+          "baseId": "SRC-I-02",
+          "group": "SRC",
+          "ordinal": 1,
+          "dayOffset": 7
+        },
+        {
+          "scenarioId": "atu-atu-SRC-I-03",
+          "baseId": "SRC-I-03",
+          "group": "SRC",
+          "ordinal": 2,
+          "dayOffset": 14
+        },
+        {
+          "scenarioId": "atu-atu-SRC-I-04",
+          "baseId": "SRC-I-04",
+          "group": "SRC",
+          "ordinal": 3,
+          "dayOffset": 21
+        },
+        {
+          "scenarioId": "atu-atu-SRC-I-05",
+          "baseId": "SRC-I-05",
+          "group": "SRC",
+          "ordinal": 4,
+          "dayOffset": 28
+        },
+        {
+          "scenarioId": "atu-atu-SRC-I-06",
+          "baseId": "SRC-I-06",
+          "group": "SRC",
+          "ordinal": 5,
+          "dayOffset": 5
+        },
+        {
+          "scenarioId": "atu-atu-SRC-G-01",
+          "baseId": "SRC-G-01",
+          "group": "SRC",
+          "ordinal": 6,
+          "dayOffset": 12
+        },
+        {
+          "scenarioId": "atu-atu-SRC-P-01",
+          "baseId": "SRC-P-01",
+          "group": "SRC",
+          "ordinal": 7,
+          "dayOffset": 19
+        },
+        {
+          "scenarioId": "atu-atu-SRC-P-02",
+          "baseId": "SRC-P-02",
+          "group": "SRC",
+          "ordinal": 8,
+          "dayOffset": 26
+        },
+        {
+          "scenarioId": "atu-atu-SRC-P-03",
+          "baseId": "SRC-P-03",
+          "group": "SRC",
+          "ordinal": 9,
+          "dayOffset": 3
+        },
+        {
+          "scenarioId": "atu-atu-SRC-P-04",
+          "baseId": "SRC-P-04",
+          "group": "SRC",
+          "ordinal": 10,
+          "dayOffset": 10
+        },
+        {
+          "scenarioId": "atu-atu-SRC-P-05",
+          "baseId": "SRC-P-05",
+          "group": "SRC",
+          "ordinal": 11,
+          "dayOffset": 17
+        },
+        {
+          "scenarioId": "atu-atu-SRC-MIX-01",
+          "baseId": "SRC-MIX-01",
+          "group": "SRC",
+          "ordinal": 12,
+          "dayOffset": 24
+        },
+        {
+          "scenarioId": "atu-atu-SRC-MIX-02",
+          "baseId": "SRC-MIX-02",
+          "group": "SRC",
+          "ordinal": 13,
+          "dayOffset": 1
+        },
+        {
+          "scenarioId": "atu-atu-SRC-LEGACY-01",
+          "baseId": "SRC-LEGACY-01",
+          "group": "SRC",
+          "ordinal": 14,
+          "dayOffset": 8
+        }
+      ]
+    },
+    {
+      "group": "FU",
+      "kind": "sql",
+      "affects": [
+        "ATU-04",
+        "ATU-06"
+      ],
+      "scenarios": [
+        {
+          "scenarioId": "atu-atu-FU-CHAIN-01",
+          "baseId": "FU-CHAIN-01",
+          "group": "FU",
+          "ordinal": 0,
+          "dayOffset": 0
+        },
+        {
+          "scenarioId": "atu-atu-FU-CHAIN-02",
+          "baseId": "FU-CHAIN-02",
+          "group": "FU",
+          "ordinal": 1,
+          "dayOffset": 7
+        },
+        {
+          "scenarioId": "atu-atu-FU-CHAIN-03",
+          "baseId": "FU-CHAIN-03",
+          "group": "FU",
+          "ordinal": 2,
+          "dayOffset": 14
+        },
+        {
+          "scenarioId": "atu-atu-FU-SUPPRESSED",
+          "baseId": "FU-SUPPRESSED",
+          "group": "FU",
+          "ordinal": 3,
+          "dayOffset": 21
+        },
+        {
+          "scenarioId": "atu-atu-FU-TRUNCATED",
+          "baseId": "FU-TRUNCATED",
+          "group": "FU",
+          "ordinal": 4,
+          "dayOffset": 28
+        },
+        {
+          "scenarioId": "atu-atu-FU-EXPIRED",
+          "baseId": "FU-EXPIRED",
+          "group": "FU",
+          "ordinal": 5,
+          "dayOffset": 5
+        }
+      ]
+    },
+    {
+      "group": "SH",
+      "kind": "sql",
+      "affects": [
+        "ATU-03"
+      ],
+      "scenarios": [
+        {
+          "scenarioId": "atu-atu-SH-01-A",
+          "baseId": "SH-01-A",
+          "group": "SH",
+          "ordinal": 0,
+          "dayOffset": 0
+        },
+        {
+          "scenarioId": "atu-atu-SH-01-B",
+          "baseId": "SH-01-B",
+          "group": "SH",
+          "ordinal": 1,
+          "dayOffset": 7
+        },
+        {
+          "scenarioId": "atu-atu-SH-02-A",
+          "baseId": "SH-02-A",
+          "group": "SH",
+          "ordinal": 2,
+          "dayOffset": 14
+        },
+        {
+          "scenarioId": "atu-atu-SH-02-B",
+          "baseId": "SH-02-B",
+          "group": "SH",
+          "ordinal": 3,
+          "dayOffset": 21
+        },
+        {
+          "scenarioId": "atu-atu-SH-03-A",
+          "baseId": "SH-03-A",
+          "group": "SH",
+          "ordinal": 4,
+          "dayOffset": 28
+        },
+        {
+          "scenarioId": "atu-atu-SH-03-B",
+          "baseId": "SH-03-B",
+          "group": "SH",
+          "ordinal": 5,
+          "dayOffset": 5
+        },
+        {
+          "scenarioId": "atu-atu-SH-04-A",
+          "baseId": "SH-04-A",
+          "group": "SH",
+          "ordinal": 6,
+          "dayOffset": 12
+        },
+        {
+          "scenarioId": "atu-atu-SH-04-B",
+          "baseId": "SH-04-B",
+          "group": "SH",
+          "ordinal": 7,
+          "dayOffset": 19
+        },
+        {
+          "scenarioId": "atu-atu-SH-05-A",
+          "baseId": "SH-05-A",
+          "group": "SH",
+          "ordinal": 8,
+          "dayOffset": 26
+        },
+        {
+          "scenarioId": "atu-atu-SH-05-B",
+          "baseId": "SH-05-B",
+          "group": "SH",
+          "ordinal": 9,
+          "dayOffset": 3
+        },
+        {
+          "scenarioId": "atu-atu-SH-06-A",
+          "baseId": "SH-06-A",
+          "group": "SH",
+          "ordinal": 10,
+          "dayOffset": 10
+        },
+        {
+          "scenarioId": "atu-atu-SH-06-B",
+          "baseId": "SH-06-B",
+          "group": "SH",
+          "ordinal": 11,
+          "dayOffset": 17
+        },
+        {
+          "scenarioId": "atu-atu-SH-07-A",
+          "baseId": "SH-07-A",
+          "group": "SH",
+          "ordinal": 12,
+          "dayOffset": 24
+        },
+        {
+          "scenarioId": "atu-atu-SH-07-B",
+          "baseId": "SH-07-B",
+          "group": "SH",
+          "ordinal": 13,
+          "dayOffset": 1
+        },
+        {
+          "scenarioId": "atu-atu-SH-08-A",
+          "baseId": "SH-08-A",
+          "group": "SH",
+          "ordinal": 14,
+          "dayOffset": 8
+        },
+        {
+          "scenarioId": "atu-atu-SH-08-B",
+          "baseId": "SH-08-B",
+          "group": "SH",
+          "ordinal": 15,
+          "dayOffset": 15
+        },
+        {
+          "scenarioId": "atu-atu-SH-09-A",
+          "baseId": "SH-09-A",
+          "group": "SH",
+          "ordinal": 16,
+          "dayOffset": 22
+        },
+        {
+          "scenarioId": "atu-atu-SH-09-B",
+          "baseId": "SH-09-B",
+          "group": "SH",
+          "ordinal": 17,
+          "dayOffset": 29
+        },
+        {
+          "scenarioId": "atu-atu-SH-10-A",
+          "baseId": "SH-10-A",
+          "group": "SH",
+          "ordinal": 18,
+          "dayOffset": 6
+        },
+        {
+          "scenarioId": "atu-atu-SH-10-B",
+          "baseId": "SH-10-B",
+          "group": "SH",
+          "ordinal": 19,
+          "dayOffset": 13
+        },
+        {
+          "scenarioId": "atu-atu-SH-11-A",
+          "baseId": "SH-11-A",
+          "group": "SH",
+          "ordinal": 20,
+          "dayOffset": 20
+        },
+        {
+          "scenarioId": "atu-atu-SH-11-B",
+          "baseId": "SH-11-B",
+          "group": "SH",
+          "ordinal": 21,
+          "dayOffset": 27
+        },
+        {
+          "scenarioId": "atu-atu-SH-NOQUERY-01",
+          "baseId": "SH-NOQUERY-01",
+          "group": "SH",
+          "ordinal": 22,
+          "dayOffset": 4
+        },
+        {
+          "scenarioId": "atu-atu-SH-NOQUERY-02",
+          "baseId": "SH-NOQUERY-02",
+          "group": "SH",
+          "ordinal": 23,
+          "dayOffset": 11
+        }
+      ]
+    },
+    {
+      "group": "STEP",
+      "kind": "sql",
+      "affects": [
+        "ATU-05",
+        "ATU-06",
+        "ATU-09"
+      ],
+      "scenarios": [
+        {
+          "scenarioId": "atu-atu-STEP-OK",
+          "baseId": "STEP-OK",
+          "group": "STEP",
+          "ordinal": 0,
+          "dayOffset": 0
+        },
+        {
+          "scenarioId": "atu-atu-STEP-DBFAIL",
+          "baseId": "STEP-DBFAIL",
+          "group": "STEP",
+          "ordinal": 1,
+          "dayOffset": 7
+        },
+        {
+          "scenarioId": "atu-atu-STEP-DENIED",
+          "baseId": "STEP-DENIED",
+          "group": "STEP",
+          "ordinal": 2,
+          "dayOffset": 14
+        },
+        {
+          "scenarioId": "atu-atu-STEP-RECOVER",
+          "baseId": "STEP-RECOVER",
+          "group": "STEP",
+          "ordinal": 3,
+          "dayOffset": 21
+        },
+        {
+          "scenarioId": "atu-atu-STEP-PRESEND",
+          "baseId": "STEP-PRESEND",
+          "group": "STEP",
+          "ordinal": 4,
+          "dayOffset": 28
+        },
+        {
+          "scenarioId": "atu-atu-STEP-MIDSEND",
+          "baseId": "STEP-MIDSEND",
+          "group": "STEP",
+          "ordinal": 5,
+          "dayOffset": 5
+        },
+        {
+          "scenarioId": "atu-atu-STEP-PENDING",
+          "baseId": "STEP-PENDING",
+          "group": "STEP",
+          "ordinal": 6,
+          "dayOffset": 12
+        },
+        {
+          "scenarioId": "atu-atu-STEP-DIRECT",
+          "baseId": "STEP-DIRECT",
+          "group": "STEP",
+          "ordinal": 7,
+          "dayOffset": 19
+        },
+        {
+          "scenarioId": "atu-atu-STEP-LEGACY",
+          "baseId": "STEP-LEGACY",
+          "group": "STEP",
+          "ordinal": 8,
+          "dayOffset": 26
+        }
+      ]
+    },
+    {
+      "group": "GAP",
+      "kind": "sql",
+      "affects": [
+        "ATU-07"
+      ],
+      "scenarios": [
+        {
+          "scenarioId": "atu-atu-GAP-CURRENT",
+          "baseId": "GAP-CURRENT",
+          "group": "GAP",
+          "ordinal": 0,
+          "dayOffset": 0
+        },
+        {
+          "scenarioId": "atu-atu-GAP-HISTORICAL",
+          "baseId": "GAP-HISTORICAL",
+          "group": "GAP",
+          "ordinal": 1,
+          "dayOffset": 7
+        },
+        {
+          "scenarioId": "atu-atu-GAP-METADATA",
+          "baseId": "GAP-METADATA",
+          "group": "GAP",
+          "ordinal": 2,
+          "dayOffset": 14
+        },
+        {
+          "scenarioId": "atu-atu-GAP-PENDING",
+          "baseId": "GAP-PENDING",
+          "group": "GAP",
+          "ordinal": 3,
+          "dayOffset": 21
+        },
+        {
+          "scenarioId": "atu-atu-GAP-NOEVICTION",
+          "baseId": "GAP-NOEVICTION",
+          "group": "GAP",
+          "ordinal": 4,
+          "dayOffset": 28
+        },
+        {
+          "scenarioId": "atu-atu-GAP-EVICTION",
+          "baseId": "GAP-EVICTION",
+          "group": "GAP",
+          "ordinal": 5,
+          "dayOffset": 5
+        }
+      ]
+    },
+    {
+      "group": "EXP",
+      "kind": "sql",
+      "affects": [
+        "ATU-08"
+      ],
+      "scenarios": [
+        {
+          "scenarioId": "atu-atu-EXP-N",
+          "baseId": "EXP-N",
+          "group": "EXP",
+          "ordinal": 0,
+          "dayOffset": 0
+        },
+        {
+          "scenarioId": "atu-atu-EXP-N1",
+          "baseId": "EXP-N1",
+          "group": "EXP",
+          "ordinal": 1,
+          "dayOffset": 7
+        },
+        {
+          "scenarioId": "atu-atu-EXP-LARGE-MORE",
+          "baseId": "EXP-LARGE-MORE",
+          "group": "EXP",
+          "ordinal": 2,
+          "dayOffset": 14
+        },
+        {
+          "scenarioId": "atu-atu-EXP-LARGE-END",
+          "baseId": "EXP-LARGE-END",
+          "group": "EXP",
+          "ordinal": 3,
+          "dayOffset": 21
+        },
+        {
+          "scenarioId": "atu-atu-EXP-SAME-TIME",
+          "baseId": "EXP-SAME-TIME",
+          "group": "EXP",
+          "ordinal": 4,
+          "dayOffset": 28
+        },
+        {
+          "scenarioId": "atu-atu-EXP-LATE",
+          "baseId": "EXP-LATE",
+          "group": "EXP",
+          "ordinal": 5,
+          "dayOffset": 5
+        },
+        {
+          "scenarioId": "atu-atu-EXP-FILTER-CHANGE",
+          "baseId": "EXP-FILTER-CHANGE",
+          "group": "EXP",
+          "ordinal": 6,
+          "dayOffset": 12
+        }
+      ]
+    },
+    {
+      "group": "READ",
+      "kind": "live",
+      "affects": [
+        "ATU-02",
+        "ATU-03",
+        "ATU-D"
+      ],
+      "scenarios": [
+        {
+          "scenarioId": "atu-atu-READ-PROBE",
+          "baseId": "READ-PROBE",
+          "group": "READ",
+          "ordinal": 0,
+          "dayOffset": 0
+        },
+        {
+          "scenarioId": "atu-atu-READ-APPEND",
+          "baseId": "READ-APPEND",
+          "group": "READ",
+          "ordinal": 1,
+          "dayOffset": 7
+        },
+        {
+          "scenarioId": "atu-atu-READ-LATE-SOP",
+          "baseId": "READ-LATE-SOP",
+          "group": "READ",
+          "ordinal": 2,
+          "dayOffset": 14
+        },
+        {
+          "scenarioId": "atu-atu-READ-PURGE",
+          "baseId": "READ-PURGE",
+          "group": "READ",
+          "ordinal": 3,
+          "dayOffset": 21
+        },
+        {
+          "scenarioId": "atu-atu-READ-REBIND",
+          "baseId": "READ-REBIND",
+          "group": "READ",
+          "ordinal": 4,
+          "dayOffset": 28
+        },
+        {
+          "scenarioId": "atu-atu-READ-REBUILD",
+          "baseId": "READ-REBUILD",
+          "group": "READ",
+          "ordinal": 5,
+          "dayOffset": 5
+        },
+        {
+          "scenarioId": "atu-atu-READ-TWO-CONFLICTS",
+          "baseId": "READ-TWO-CONFLICTS",
+          "group": "READ",
+          "ordinal": 6,
+          "dayOffset": 12
+        },
+        {
+          "scenarioId": "atu-atu-READ-BASE",
+          "baseId": "READ-BASE",
+          "group": "READ",
+          "ordinal": 7,
+          "dayOffset": 19
+        },
+        {
+          "scenarioId": "atu-atu-READ-LEGACY-BASE",
+          "baseId": "READ-LEGACY-BASE",
+          "group": "READ",
+          "ordinal": 8,
+          "dayOffset": 26
+        },
+        {
+          "scenarioId": "atu-atu-READ-CLOSE-NORMAL",
+          "baseId": "READ-CLOSE-NORMAL",
+          "group": "READ",
+          "ordinal": 9,
+          "dayOffset": 3
+        },
+        {
+          "scenarioId": "atu-atu-READ-CLOSE-NO-TERMINAL",
+          "baseId": "READ-CLOSE-NO-TERMINAL",
+          "group": "READ",
+          "ordinal": 10,
+          "dayOffset": 10
+        },
+        {
+          "scenarioId": "atu-atu-READ-CLOSE-IDEMPOTENT",
+          "baseId": "READ-CLOSE-IDEMPOTENT",
+          "group": "READ",
+          "ordinal": 11,
+          "dayOffset": 17
+        },
+        {
+          "scenarioId": "atu-atu-READ-SETTLE-15M",
+          "baseId": "READ-SETTLE-15M",
+          "group": "READ",
+          "ordinal": 12,
+          "dayOffset": 24
+        },
+        {
+          "scenarioId": "atu-atu-READ-CUTOFF-365D",
+          "baseId": "READ-CUTOFF-365D",
+          "group": "READ",
+          "ordinal": 13,
+          "dayOffset": 1
+        },
+        {
+          "scenarioId": "atu-atu-READ-FUTURE-LIVE",
+          "baseId": "READ-FUTURE-LIVE",
+          "group": "READ",
+          "ordinal": 14,
+          "dayOffset": 8
+        },
+        {
+          "scenarioId": "atu-atu-READ-FUTURE-LEDGER",
+          "baseId": "READ-FUTURE-LEDGER",
+          "group": "READ",
+          "ordinal": 15,
+          "dayOffset": 15
+        },
+        {
+          "scenarioId": "atu-atu-READ-CROSS-BOUND",
+          "baseId": "READ-CROSS-BOUND",
+          "group": "READ",
+          "ordinal": 16,
+          "dayOffset": 22
+        },
+        {
+          "scenarioId": "atu-atu-READ-HISTORY-OVERFLOW",
+          "baseId": "READ-HISTORY-OVERFLOW",
+          "group": "READ",
+          "ordinal": 17,
+          "dayOffset": 29
+        },
+        {
+          "scenarioId": "atu-atu-READ-LONG-SSE",
+          "baseId": "READ-LONG-SSE",
+          "group": "READ",
+          "ordinal": 18,
+          "dayOffset": 6
+        },
+        {
+          "scenarioId": "atu-atu-READ-SOP-OLD-STATE",
+          "baseId": "READ-SOP-OLD-STATE",
+          "group": "READ",
+          "ordinal": 19,
+          "dayOffset": 13
+        },
+        {
+          "scenarioId": "atu-atu-READ-TAIL",
+          "baseId": "READ-TAIL",
+          "group": "READ",
+          "ordinal": 20,
+          "dayOffset": 20
+        },
+        {
+          "scenarioId": "atu-atu-READ-BUDGET",
+          "baseId": "READ-BUDGET",
+          "group": "READ",
+          "ordinal": 21,
+          "dayOffset": 27
+        },
+        {
+          "scenarioId": "atu-atu-READ-ADAPTER-COMBINED",
+          "baseId": "READ-ADAPTER-COMBINED",
+          "group": "READ",
+          "ordinal": 22,
+          "dayOffset": 4
+        },
+        {
+          "scenarioId": "atu-atu-READ-ADAPTER-MISSING",
+          "baseId": "READ-ADAPTER-MISSING",
+          "group": "READ",
+          "ordinal": 23,
+          "dayOffset": 11
+        },
+        {
+          "scenarioId": "atu-atu-READ-FIRST-FALLBACK",
+          "baseId": "READ-FIRST-FALLBACK",
+          "group": "READ",
+          "ordinal": 24,
+          "dayOffset": 18
+        }
+      ]
+    },
+    {
+      "group": "TOKEN",
+      "kind": "live",
+      "affects": [
+        "ATU-D"
+      ],
+      "scenarios": [
+        {
+          "scenarioId": "atu-atu-TOKEN-LENGTH",
+          "baseId": "TOKEN-LENGTH",
+          "group": "TOKEN",
+          "ordinal": 0,
+          "dayOffset": 0
+        },
+        {
+          "scenarioId": "atu-atu-TOKEN-FORGE",
+          "baseId": "TOKEN-FORGE",
+          "group": "TOKEN",
+          "ordinal": 1,
+          "dayOffset": 7
+        },
+        {
+          "scenarioId": "atu-atu-TOKEN-EXPIRE",
+          "baseId": "TOKEN-EXPIRE",
+          "group": "TOKEN",
+          "ordinal": 2,
+          "dayOffset": 14
+        },
+        {
+          "scenarioId": "atu-atu-TOKEN-WALL-JUMP",
+          "baseId": "TOKEN-WALL-JUMP",
+          "group": "TOKEN",
+          "ordinal": 3,
+          "dayOffset": 21
+        },
+        {
+          "scenarioId": "atu-atu-TOKEN-HISTORY-TTL",
+          "baseId": "TOKEN-HISTORY-TTL",
+          "group": "TOKEN",
+          "ordinal": 4,
+          "dayOffset": 28
+        },
+        {
+          "scenarioId": "atu-atu-TOKEN-BOOT",
+          "baseId": "TOKEN-BOOT",
+          "group": "TOKEN",
+          "ordinal": 5,
+          "dayOffset": 5
+        },
+        {
+          "scenarioId": "atu-atu-TOKEN-SUBJECT",
+          "baseId": "TOKEN-SUBJECT",
+          "group": "TOKEN",
+          "ordinal": 6,
+          "dayOffset": 12
+        },
+        {
+          "scenarioId": "atu-atu-TOKEN-FILTER",
+          "baseId": "TOKEN-FILTER",
+          "group": "TOKEN",
+          "ordinal": 7,
+          "dayOffset": 19
+        },
+        {
+          "scenarioId": "atu-atu-TOKEN-AUTH",
+          "baseId": "TOKEN-AUTH",
+          "group": "TOKEN",
+          "ordinal": 8,
+          "dayOffset": 26
+        }
+      ]
+    },
+    {
+      "group": "PERF",
+      "kind": "browser",
+      "affects": [
+        "ATU-10"
+      ],
+      "scenarios": [
+        {
+          "scenarioId": "atu-atu-PERF-BASE",
+          "baseId": "PERF-BASE",
+          "group": "PERF",
+          "ordinal": 0,
+          "dayOffset": 0
+        },
+        {
+          "scenarioId": "atu-atu-PERF-CANDIDATE",
+          "baseId": "PERF-CANDIDATE",
+          "group": "PERF",
+          "ordinal": 1,
+          "dayOffset": 7
+        },
+        {
+          "scenarioId": "atu-atu-PERF-DEFAULT",
+          "baseId": "PERF-DEFAULT",
+          "group": "PERF",
+          "ordinal": 2,
+          "dayOffset": 14
+        },
+        {
+          "scenarioId": "atu-atu-PERF-SHAPE",
+          "baseId": "PERF-SHAPE",
+          "group": "PERF",
+          "ordinal": 3,
+          "dayOffset": 21
+        }
+      ]
+    },
+    {
+      "group": "DEEPLINK",
+      "kind": "sql",
+      "affects": [
+        "ATU-13"
+      ],
+      "scenarios": [
+        {
+          "scenarioId": "atu-atu-DEEPLINK-KEY",
+          "baseId": "DEEPLINK-KEY",
+          "group": "DEEPLINK",
+          "ordinal": 0,
+          "dayOffset": 0
+        },
+        {
+          "scenarioId": "atu-atu-DEEPLINK-NO",
+          "baseId": "DEEPLINK-NO",
+          "group": "DEEPLINK",
+          "ordinal": 1,
+          "dayOffset": 7
+        },
+        {
+          "scenarioId": "atu-atu-DEEPLINK-EVENT",
+          "baseId": "DEEPLINK-EVENT",
+          "group": "DEEPLINK",
+          "ordinal": 2,
+          "dayOffset": 14
+        },
+        {
+          "scenarioId": "atu-atu-DEEPLINK-CONFLICT",
+          "baseId": "DEEPLINK-CONFLICT",
+          "group": "DEEPLINK",
+          "ordinal": 3,
+          "dayOffset": 21
+        },
+        {
+          "scenarioId": "atu-atu-DEEPLINK-MISSING",
+          "baseId": "DEEPLINK-MISSING",
+          "group": "DEEPLINK",
+          "ordinal": 4,
+          "dayOffset": 28
+        }
+      ]
+    },
+    {
+      "group": "MISC",
+      "kind": "mixed",
+      "affects": [
+        "ATU-11",
+        "ATU-12",
+        "ATU-13",
+        "ATU-E"
+      ],
+      "scenarios": [
+        {
+          "scenarioId": "atu-atu-READONLY-MCP",
+          "baseId": "READONLY-MCP",
+          "group": "MISC",
+          "ordinal": 0,
+          "dayOffset": 0
+        },
+        {
+          "scenarioId": "atu-atu-TRANSLATE-POSITIVE",
+          "baseId": "TRANSLATE-POSITIVE",
+          "group": "MISC",
+          "ordinal": 1,
+          "dayOffset": 7
+        },
+        {
+          "scenarioId": "atu-atu-EMPTY",
+          "baseId": "EMPTY",
+          "group": "MISC",
+          "ordinal": 2,
+          "dayOffset": 14
+        },
+        {
+          "scenarioId": "atu-atu-ZERO-MATCH",
+          "baseId": "ZERO-MATCH",
+          "group": "MISC",
+          "ordinal": 3,
+          "dayOffset": 21
+        },
+        {
+          "scenarioId": "atu-atu-FAULT-LIST",
+          "baseId": "FAULT-LIST",
+          "group": "MISC",
+          "ordinal": 4,
+          "dayOffset": 28
+        },
+        {
+          "scenarioId": "atu-atu-FAULT-FACET",
+          "baseId": "FAULT-FACET",
+          "group": "MISC",
+          "ordinal": 5,
+          "dayOffset": 5
+        },
+        {
+          "scenarioId": "atu-atu-FAULT-STEP",
+          "baseId": "FAULT-STEP",
+          "group": "MISC",
+          "ordinal": 6,
+          "dayOffset": 12
+        }
+      ]
+    }
+  ]
+}

@@ -449,6 +449,44 @@ export class SecurityStore {
     });
   }
 
+  /**
+   * REQ-0289 R4 — authoritative single-snapshot session + account read for
+   * read-only audit access (no touch, no revoke, no writes).
+   *
+   * Checks revoked / absolute expiry / idle expiry (`last_seen_at + idleMs <= now`)
+   * / account enabled / issued epoch in ONE joined query.
+   */
+  validateSessionForAuditRead(
+    jtiHash: string,
+    options: { now: number; idleMs: number }
+  ): SecurityResult<SessionValidation> {
+    return this.read((db) => {
+      const row = db
+        .prepare(
+          `SELECT s.*, a.status AS account_status, a.session_epoch AS account_epoch
+             FROM admin_sessions s
+             LEFT JOIN admin_account_state a ON a.account_uid = s.account_uid
+            WHERE s.jti_hash = ?`
+        )
+        .get(jtiHash) as Row | undefined;
+      if (!row) return { valid: false, reason: "unknown_session" } as const;
+      const session = sessionFromRow(row);
+      if (session.revokedAt !== null) return { valid: false, reason: "revoked" } as const;
+      if (session.absoluteExpiry <= options.now) return { valid: false, reason: "expired" } as const;
+      if (session.lastSeenAt + options.idleMs <= options.now) {
+        return { valid: false, reason: "idle_expired" } as const;
+      }
+      if (row.account_status === undefined || row.account_status === null) {
+        return { valid: false, reason: "account_inactive" } as const;
+      }
+      if (row.account_status !== "enabled") return { valid: false, reason: "account_inactive" } as const;
+      if (Number(row.account_epoch) !== session.issuedEpoch) {
+        return { valid: false, reason: "epoch_mismatch" } as const;
+      }
+      return { valid: true, session } as const;
+    });
+  }
+
   touchSession(jtiHash: string): SecurityResult<void> {
     return this.write((db) => {
       db.prepare("UPDATE admin_sessions SET last_seen_at = ? WHERE jti_hash = ? AND revoked_at IS NULL").run(

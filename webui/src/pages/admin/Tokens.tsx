@@ -13,6 +13,7 @@ import { RenewTokenDialog } from "../../components/admin/RenewTokenDialog";
 import {
   AsyncRegion,
   asyncStatus,
+  ConfirmDialog,
   DataGridShell,
   EmptyState,
   SortableTh,
@@ -56,7 +57,12 @@ export function Tokens() {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   useSlashFocusSearch(searchInputRef);
 
-  const [revokingToken, setRevokingToken] = useState<{ userId: string; label: string } | null>(null);
+  const [revokingToken, setRevokingToken] = useState<{
+    userId: string;
+    name: string;
+    label: string;
+    device: string;
+  } | null>(null);
   const [renewingToken, setRenewingToken] = useState<{ userId: string; label: string } | null>(null);
 
   const tokensQuery = useQuery({
@@ -138,7 +144,7 @@ export function Tokens() {
 
   function getExpiryDisplay(expiresAt: string | null, status: TokenInventoryItem["status"]) {
     if (!expiresAt) {
-      return { text: "存量永不过期，需轮换", badgeClass: "text-warning font-medium", isExpired: false };
+      return { text: "存量永不过期，需轮换", badgeClass: "text-warning-strong font-medium", isExpired: false };
     }
     const ts = Date.parse(expiresAt);
     if (Number.isNaN(ts)) {
@@ -150,10 +156,10 @@ export function Tokens() {
     const daysLeft = Math.ceil(diff / (24 * 60 * 60 * 1000));
 
     if (isExpired || status === "expired") {
-      return { text: `已过期 (${new Date(ts).toLocaleDateString("zh-CN")})`, badgeClass: "text-danger font-medium", isExpired: true };
+      return { text: `已过期 (${new Date(ts).toLocaleDateString("zh-CN")})`, badgeClass: "text-danger-strong font-medium", isExpired: true };
     }
     if (daysLeft <= 30) {
-      return { text: `${daysLeft} 天后到期 (${new Date(ts).toLocaleDateString("zh-CN")})`, badgeClass: "text-warning font-medium", isExpired: false };
+      return { text: `${daysLeft} 天后到期 (${new Date(ts).toLocaleDateString("zh-CN")})`, badgeClass: "text-warning-strong font-medium", isExpired: false };
     }
     return { text: new Date(ts).toLocaleDateString("zh-CN"), badgeClass: "text-fg-body", isExpired: false };
   }
@@ -295,7 +301,7 @@ export function Tokens() {
             }
             action={
               <Link to="/admin/tokens/new" className="pl-btn pl-btn--primary text-sm">
-                签发 Token
+                签发 <span className="notranslate" translate="no">Token</span>
               </Link>
             }
             data-testid="tokens-empty"
@@ -358,17 +364,17 @@ export function Tokens() {
                               {token.label}
                             </span>
                             {token.status === "available" && (
-                              <span className="pl-status-badge pl-status-done text-[10px] py-0 px-1.5">
+                              <span className="pl-status-badge pl-status-done text-xs py-0 px-1.5">
                                 可用
                               </span>
                             )}
                             {token.status === "expired" && (
-                              <span className="pl-status-badge pl-status-failed text-[10px] py-0 px-1.5">
+                              <span className="pl-status-badge pl-status-validation_failed text-xs py-0 px-1.5">
                                 已过期
                               </span>
                             )}
                             {token.status === "agent_disabled" && (
-                              <span className="pl-status-badge pl-status-neutral text-[10px] py-0 px-1.5">
+                              <span className="pl-status-badge pl-status-not_started text-xs py-0 px-1.5">
                                 <span className="notranslate" translate="no">Agent</span> 停用
                               </span>
                             )}
@@ -388,7 +394,7 @@ export function Tokens() {
                         <div className="grid gap-0.5">
                           <Link
                             to={`/admin/agents/${encodeURIComponent(token.agent.id)}`}
-                            className="font-medium text-brand hover:underline notranslate"
+                            className="pl-inline-link font-medium text-accent hover:underline notranslate"
                             translate="no"
                           >
                             {token.agent.name}
@@ -454,10 +460,10 @@ export function Tokens() {
                             </span>
                           )}
                           {token.last_ip && (
-                            <span className="text-[11px] text-fg-muted font-mono notranslate" translate="no">
+                            <span className="text-xs text-fg-muted font-mono notranslate" translate="no">
                               IP: {token.last_ip}
                               {token.distinct_ips_7d && token.distinct_ips_7d > 1 ? (
-                                <span className="text-warning ml-1">({token.distinct_ips_7d} IPs)</span>
+                                <span className="text-warning-strong ml-1">({token.distinct_ips_7d} IPs)</span>
                               ) : null}
                             </span>
                           )}
@@ -476,7 +482,7 @@ export function Tokens() {
                         <div className="flex items-center justify-end gap-2">
                           <Link
                             to={`/admin/audit?view=calls&range=7d&user=${encodeURIComponent(token.agent.id)}&tokenHashPrefix=${encodeURIComponent(token.hashPrefix)}`}
-                            className="pl-btn pl-btn--ghost text-xs p-1 notranslate"
+                            className="pl-btn pl-btn--ghost min-h-6 min-w-6 text-xs px-2 py-1 notranslate"
                             translate="no"
                             title="查看调用流水"
                             aria-label={`查看 ${token.label} 审计日志`}
@@ -485,7 +491,7 @@ export function Tokens() {
                           </Link>
                           <button
                             type="button"
-                            className="pl-btn pl-btn--ghost text-xs p-1"
+                            className="pl-btn pl-btn--ghost min-h-6 min-w-6 text-xs px-2 py-1"
                             data-testid={`token-renew-${token.label}`}
                             onClick={() => setRenewingToken({ userId: token.agent.id, label: token.label })}
                             aria-label={`续期 ${token.label}`}
@@ -495,10 +501,15 @@ export function Tokens() {
                           </button>
                           <button
                             type="button"
-                            className="pl-btn pl-btn--ghost text-xs text-danger p-1 notranslate"
+                            className="pl-icon-btn pl-btn pl-btn--ghost text-xs text-danger-strong p-1 notranslate"
                             translate="no"
-                            onClick={() => setRevokingToken({ userId: token.agent.id, label: token.label })}
-                            aria-label={`吊销 ${token.label}`}
+                            onClick={() => setRevokingToken({
+                              userId: token.agent.id,
+                              name: token.agent.name || token.agent.id,
+                              label: token.label,
+                              device: token.device_name || token.last_device_name_seen || "未记录"
+                            })}
+                            aria-label={`吊销 ${token.label}（${token.agent.id}）`}
                             title="定向吊销"
                           >
                             <Trash2 className="size-3.5" />
@@ -521,37 +532,31 @@ export function Tokens() {
         </AsyncRegion>
       </div>
 
-      {/* Revoke Confirmation Modal */}
-      {revokingToken && (
-        <div className="pl-modal-backdrop" role="dialog" aria-modal="true">
-          <div className="pl-modal-panel max-w-md">
-            <h3 className="text-lg font-semibold text-fg-default mb-2">
-              确认吊销 <span className="notranslate font-mono" translate="no">{revokingToken.label}</span>？
-            </h3>
-            <p className="text-sm text-fg-muted mb-4 leading-relaxed">
-              吊销后，使用此 <span className="notranslate" translate="no">Token</span> 的客户端请求将立即被 <span className="notranslate" translate="no">MCP Proxy</span> 拒绝（返回 401）。此操作不可撤销。
-            </p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                className="pl-btn pl-btn--ghost"
-                onClick={() => setRevokingToken(null)}
-                disabled={revokeMutation.isPending}
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                className="pl-btn pl-btn--danger"
-                onClick={() => revokeMutation.mutate(revokingToken)}
-                disabled={revokeMutation.isPending}
-              >
-                {revokeMutation.isPending ? "吊销中…" : "确认吊销"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Revoke Confirmation Modal — Radix dialog with focus trap / Esc / focus restore */}
+      <ConfirmDialog
+        open={Boolean(revokingToken)}
+        translate="no"
+        tone="danger"
+        title={<>确认吊销 <span className="notranslate break-all" translate="no">{revokingToken?.label}</span>？</>}
+        description={
+          <>
+            <span className="notranslate mb-2 block break-all" translate="no">
+              Agent：{revokingToken?.name}（{revokingToken?.userId}）<br />
+              设备：{revokingToken?.device}
+            </span>
+            吊销后，使用此 <span className="notranslate" translate="no">Token</span> 的客户端请求将立即被 <span className="notranslate" translate="no">MCP Proxy</span> 拒绝（返回 401）。此操作不可撤销。
+          </>
+        }
+        confirmLabel="确认吊销"
+        pending={revokeMutation.isPending}
+        onConfirm={() => {
+          if (revokingToken) revokeMutation.mutate(revokingToken);
+        }}
+        onOpenChange={(open) => {
+          if (!open && !revokeMutation.isPending) setRevokingToken(null);
+        }}
+        data-testid="revoke-token-dialog"
+      />
 
       {renewingToken && (
         <RenewTokenDialog

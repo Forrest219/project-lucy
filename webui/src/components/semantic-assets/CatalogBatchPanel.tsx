@@ -14,6 +14,7 @@ import type {
   SemanticTableIdentity
 } from "../../lib/types";
 import { ApiDownloadLink } from "../ApiDownloadLink";
+import { SideDrawer } from "../ui";
 
 /**
  * Lucy v0.25 / L25-11 §3.1 — the Catalog batch action panel.
@@ -164,35 +165,25 @@ export function CatalogBatchPanel(props: CatalogBatchPanelProps) {
 
   if (!open) return null;
 
+  const title = mode === "download" ? "批量下载语义资产" : "批量校验语义资产";
+
   return (
-    <div
-      className="pl-drawer-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-label={mode === "download" ? "批量下载语义资产" : "批量校验语义资产"}
+    <SideDrawer
+      open={open}
+      onClose={onClose}
+      size="lg"
+      title={title}
+      description={
+        <>已选择 {selection.length} 张表。目标路径由服务端按表身份解析，客户端不提供落盘路径。</>
+      }
+      footer={
+        <button type="button" className="pl-btn pl-btn--ghost" onClick={onClose}>
+          关闭
+        </button>
+      }
       data-testid="catalog-batch-panel"
     >
-      <div className="pl-drawer-panel" data-testid="catalog-batch-panel-body">
-        <header className="pl-drawer-header">
-          <div>
-            <p className="pl-eyebrow">语义资产</p>
-            <h2 className="pl-panel-title">
-              {mode === "download" ? "批量下载语义资产" : "批量校验语义资产"}
-            </h2>
-            <p className="pl-notice">
-              已选择 {selection.length} 张表。目标路径由服务端按表身份解析，客户端不提供落盘路径。
-            </p>
-          </div>
-          <button
-            className="pl-btn pl-btn--ghost"
-            onClick={onClose}
-            data-testid="catalog-batch-close"
-          >
-            关闭
-          </button>
-        </header>
-
-        <section className="pl-drawer-body" aria-label="批量对象预览">
+      <section className="grid gap-3" aria-label="批量对象预览" data-testid="catalog-batch-panel-body">
           {error ? (
             <div className="pl-drawer-error" role="alert" data-testid="catalog-batch-error">
               <strong>操作被阻断</strong>
@@ -291,14 +282,7 @@ export function CatalogBatchPanel(props: CatalogBatchPanelProps) {
               正在解析范围并提交任务…
             </p>
           ) : null}
-        </section>
-
-        <footer className="pl-drawer-footer">
-          <button className="pl-btn pl-btn--ghost" onClick={onClose}>
-            关闭
-          </button>
-        </footer>
-      </div>
-    </div>
+      </section>
+    </SideDrawer>
   );
 }

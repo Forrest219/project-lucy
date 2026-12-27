@@ -1,0 +1,4 @@
+image=sha256:25b340191bfcd8e3a40561c063480a8634892ed6c2bbb8e315051d3fa09a2a53
+runtime=project-lucy:lucy049-verify
+c08e3c7522f6c0cf489d0a5c5fcbd9000da41e19
+0.45.0

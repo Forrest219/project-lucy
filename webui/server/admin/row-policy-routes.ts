@@ -30,7 +30,7 @@ import {
   proofActorFields,
   type PreviewProofOperation
 } from "./row-policy-confirmation.js";
-import { parseAccessConfigText } from "../proxy/identity.js";
+import { parseAccessConfigTextAsync } from "../proxy/identity.js";
 import { resolveProjectRoot } from "../project.js";
 import { trustedActorFromRequest } from "../security/request-actor.js";
 
@@ -69,6 +69,8 @@ function previewOutcomeForRowPolicyReject(
     ...(confirmationOnly
       ? { failure: { table: first, error } }
       : {}),
+    disabledSkippedCount: 0,
+    disabledSkippedAgents: [],
     tables: tableOutcomes
   };
 }
@@ -137,7 +139,9 @@ export async function* serializeRowPolicyPreviewSuccessBody(
        * fully successful previews.
        */
       ...(outcome.failure ? { failure: outcome.failure } : {}),
-      ...(rowPolicyDiagnostics ? { rowPolicyDiagnostics } : {})
+      ...(rowPolicyDiagnostics ? { rowPolicyDiagnostics } : {}),
+      disabledSkippedCount: outcome.disabledSkippedCount,
+      disabledSkippedAgents: outcome.disabledSkippedAgents
     }
   });
   // Strip the closing `}}` of {"ok":true,"data":{...}} so the tables array can
@@ -336,7 +340,7 @@ export function registerRowPolicyRoutes(app: FastifyInstance, readAuthority?: Ro
           roleId, role, removeRole, tables, proof,
           confirmationOnly,
           requestedOnly,
-          authorityBaseline: authority ? { config: parseAccessConfigText(authority.raw), version: authority.version } : undefined,
+          authorityBaseline: authority ? { config: await parseAccessConfigTextAsync(authority.raw), version: authority.version } : undefined,
           window: previewWindow,
           clientGone: () => clientGone
         });

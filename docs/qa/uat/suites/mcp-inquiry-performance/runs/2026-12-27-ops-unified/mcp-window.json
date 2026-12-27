@@ -1,0 +1,628 @@
+{
+  "runId": "mip-my5fwwna-158tjn",
+  "groupSummary": [
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "samples": 20,
+      "correct": 20,
+      "verdict": "PASS",
+      "firstCorrectResultP95Ms": 752.7730000019073,
+      "maxMs": 831.569000005722
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "samples": 20,
+      "correct": 20,
+      "verdict": "PASS",
+      "firstCorrectResultP95Ms": 791.1129999756813,
+      "maxMs": 829.6209999918938
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "samples": 20,
+      "correct": 20,
+      "verdict": "PASS",
+      "firstCorrectResultP95Ms": 669.6480000019073,
+      "maxMs": 799.8799999952316
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "samples": 20,
+      "correct": 20,
+      "verdict": "PASS",
+      "firstCorrectResultP95Ms": 630.5469999909401,
+      "maxMs": 634.6069999933243
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "samples": 20,
+      "correct": 20,
+      "verdict": "PASS",
+      "firstCorrectResultP95Ms": 565.2050000429153,
+      "maxMs": 578.9629999995232
+    },
+    {
+      "scenarioId": "DENIAL_NO_QUERY_WARM",
+      "samples": 20,
+      "correct": 20,
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+      "samples": 20,
+      "correct": 20,
+      "verdict": "PASS",
+      "firstCorrectResultP95Ms": 566.6280000209808,
+      "maxMs": 635.6039999723434
+    },
+    {
+      "scenarioId": "DENIAL_READONLY_OPS_WARM",
+      "samples": 20,
+      "correct": 20,
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+      "samples": 20,
+      "correct": 20,
+      "verdict": "PASS",
+      "firstCorrectResultP95Ms": 798.2139999866486,
+      "maxMs": 1093.5889999866486
+    },
+    {
+      "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+      "samples": 20,
+      "correct": 20,
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+      "samples": 20,
+      "correct": 20,
+      "verdict": "PASS",
+      "firstCorrectResultP95Ms": 648.5879999995232,
+      "maxMs": 717.7969999909401
+    },
+    {
+      "scenarioId": "DENIAL_FROZEN_W0_WARM",
+      "samples": 20,
+      "correct": 20,
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+      "samples": 20,
+      "correct": 20,
+      "verdict": "PASS",
+      "firstCorrectResultP95Ms": 863.6299999952316,
+      "maxMs": 1323.7580000162125
+    },
+    {
+      "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+      "samples": 20,
+      "correct": 20,
+      "verdict": "FAIL"
+    },
+    {
+      "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+      "samples": 20,
+      "correct": 20,
+      "verdict": "FAIL",
+      "firstCorrectResultP95Ms": 5000.085999965668,
+      "maxMs": 6607.601000010967
+    },
+    {
+      "scenarioId": "DENIAL_CROSS_CONN_WARM",
+      "samples": 20,
+      "correct": 20,
+      "verdict": "PASS"
+    },
+    {
+      "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+      "samples": 20,
+      "correct": 20,
+      "verdict": "PASS",
+      "firstCorrectResultP95Ms": 2452.2800000309944,
+      "maxMs": 3674.6359999775887
+    }
+  ],
+  "sentinel": [
+    {
+      "ts": "2026-12-27T06:01:09.925Z",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": 200,
+      "readyz": 200,
+      "eventLoop": {
+        "p99Ms": 32.244,
+        "maxMs": 127.271
+      }
+    },
+    {
+      "ts": "2026-12-27T06:01:25.133Z",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": 200,
+      "readyz": 200,
+      "eventLoop": {
+        "p99Ms": 30.54,
+        "maxMs": 127.271
+      }
+    },
+    {
+      "ts": "2026-12-27T06:01:40.153Z",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": 200,
+      "readyz": 200,
+      "eventLoop": {
+        "p99Ms": 29.622,
+        "maxMs": 127.271
+      }
+    },
+    {
+      "ts": "2026-12-27T06:01:55.190Z",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": 200,
+      "readyz": 200,
+      "eventLoop": {
+        "p99Ms": 29.622,
+        "maxMs": 127.271
+      }
+    },
+    {
+      "ts": "2026-12-27T06:02:10.248Z",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": 200,
+      "readyz": 200,
+      "eventLoop": {
+        "p99Ms": 29.606,
+        "maxMs": 127.271
+      }
+    },
+    {
+      "ts": "2026-12-27T06:02:25.330Z",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": 200,
+      "readyz": 200,
+      "eventLoop": {
+        "p99Ms": 29.606,
+        "maxMs": 127.271
+      }
+    },
+    {
+      "ts": "2026-12-27T06:02:40.350Z",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": 200,
+      "readyz": 200,
+      "eventLoop": {
+        "p99Ms": 29.606,
+        "maxMs": 127.271
+      }
+    },
+    {
+      "ts": "2026-12-27T06:02:55.369Z",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": 200,
+      "readyz": 200,
+      "eventLoop": {
+        "p99Ms": 30.441,
+        "maxMs": 127.271
+      }
+    },
+    {
+      "ts": "2026-12-27T06:03:10.418Z",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": 200,
+      "readyz": 200,
+      "eventLoop": {
+        "p99Ms": 30.966,
+        "maxMs": 149.422
+      }
+    },
+    {
+      "ts": "2026-12-27T06:03:25.476Z",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": 200,
+      "readyz": 200,
+      "eventLoop": {
+        "p99Ms": 54.002,
+        "maxMs": 169.214
+      }
+    },
+    {
+      "ts": "2026-12-27T06:03:40.502Z",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": 200,
+      "readyz": 200,
+      "eventLoop": {
+        "p99Ms": 50.266,
+        "maxMs": 169.214
+      }
+    },
+    {
+      "ts": "2026-12-27T06:03:55.545Z",
+      "flags": [
+        "status_degraded",
+        "event_loop_max"
+      ],
+      "health": 200,
+      "readyz": 200,
+      "eventLoop": {
+        "p99Ms": 109.249,
+        "maxMs": 1544.552
+      }
+    },
+    {
+      "ts": "2026-12-27T06:04:12.168Z",
+      "flags": [
+        "status_degraded",
+        "event_loop_p99",
+        "event_loop_max"
+      ],
+      "health": 200,
+      "readyz": 200,
+      "eventLoop": {
+        "p99Ms": 1197.474,
+        "maxMs": 2720.006
+      }
+    },
+    {
+      "ts": "2026-12-27T06:04:31.771Z",
+      "flags": [
+        "status_degraded",
+        "event_loop_p99",
+        "event_loop_max"
+      ],
+      "health": 200,
+      "readyz": 200,
+      "eventLoop": {
+        "p99Ms": 1647.313,
+        "maxMs": 3181.38
+      }
+    },
+    {
+      "ts": "2026-12-27T06:04:46.823Z",
+      "flags": [
+        "status_degraded",
+        "event_loop_max"
+      ],
+      "health": 200,
+      "readyz": 200,
+      "eventLoop": {
+        "p99Ms": 174.195,
+        "maxMs": 3181.38
+      }
+    },
+    {
+      "ts": "2026-12-27T06:05:01.865Z",
+      "flags": [
+        "status_degraded",
+        "event_loop_max"
+      ],
+      "health": 200,
+      "readyz": 200,
+      "eventLoop": {
+        "p99Ms": 168.034,
+        "maxMs": 3181.38
+      }
+    },
+    {
+      "ts": "2026-12-27T06:05:16.986Z",
+      "flags": [
+        "status_degraded",
+        "event_loop_max"
+      ],
+      "health": 200,
+      "readyz": 200,
+      "eventLoop": {
+        "p99Ms": 92.34,
+        "maxMs": 3181.38
+      }
+    }
+  ],
+  "focus": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+  "firstCorrectResultBudgetMs": 5000,
+  "criticalGroup": [
+    {
+      "attemptId": "mip-my5fwwna-158tjn-DENIAL_UNKNOWN_JOIN_WARM-0001-control-r0",
+      "recordedUtc": "2026-12-27T06:03:39.718Z",
+      "firstCorrectResultMs": 608.1120000481606,
+      "aboveLimit": false,
+      "stageDurationMs": {
+        "initialize": 28.02300000190735,
+        "notifications_initialized": 13.087999999523163,
+        "tools_list": 36.38899999856949,
+        "catalog": 16.42500001192093,
+        "begin": 33.905000030994415,
+        "query": 480.25800001621246
+      }
+    },
+    {
+      "attemptId": "mip-my5fwwna-158tjn-DENIAL_UNKNOWN_JOIN_WARM-0002-control-r0",
+      "recordedUtc": "2026-12-27T06:03:40.677Z",
+      "firstCorrectResultMs": 958.6719999909401,
+      "aboveLimit": false,
+      "stageDurationMs": {
+        "initialize": 21.96399998664856,
+        "notifications_initialized": 29.87099999189377,
+        "tools_list": 38.14100003242493,
+        "catalog": 31.671000003814697,
+        "begin": 146.90500003099442,
+        "query": 690.0979999899864
+      }
+    },
+    {
+      "attemptId": "mip-my5fwwna-158tjn-DENIAL_UNKNOWN_JOIN_WARM-0003-control-r0",
+      "recordedUtc": "2026-12-27T06:03:41.648Z",
+      "firstCorrectResultMs": 970.2490000128746,
+      "aboveLimit": false,
+      "stageDurationMs": {
+        "initialize": 65.91200000047684,
+        "notifications_initialized": 144.06200003623962,
+        "tools_list": 72.94700002670288,
+        "catalog": 28.546000003814697,
+        "begin": 34.060000002384186,
+        "query": 624.6930000185966
+      }
+    },
+    {
+      "attemptId": "mip-my5fwwna-158tjn-DENIAL_UNKNOWN_JOIN_WARM-0004-control-r0",
+      "recordedUtc": "2026-12-27T06:03:42.796Z",
+      "firstCorrectResultMs": 1147.1790000200272,
+      "aboveLimit": false,
+      "stageDurationMs": {
+        "initialize": 46.9310000538826,
+        "notifications_initialized": 182.12700003385544,
+        "tools_list": 93.9210000038147,
+        "catalog": 23.651000022888184,
+        "begin": 279.59099996089935,
+        "query": 520.944000005722
+      }
+    },
+    {
+      "attemptId": "mip-my5fwwna-158tjn-DENIAL_UNKNOWN_JOIN_WARM-0005-control-r0",
+      "recordedUtc": "2026-12-27T06:03:43.635Z",
+      "firstCorrectResultMs": 837.7459999918938,
+      "aboveLimit": false,
+      "stageDurationMs": {
+        "initialize": 32.216000020504,
+        "notifications_initialized": 19.971000015735626,
+        "tools_list": 24.98600000143051,
+        "catalog": 29.39800000190735,
+        "begin": 42.16100001335144,
+        "query": 688.9920000433922
+      }
+    },
+    {
+      "attemptId": "mip-my5fwwna-158tjn-DENIAL_UNKNOWN_JOIN_WARM-0006-control-r0",
+      "recordedUtc": "2026-12-27T06:03:44.310Z",
+      "firstCorrectResultMs": 674.345999956131,
+      "aboveLimit": false,
+      "stageDurationMs": {
+        "initialize": 36.1240000128746,
+        "notifications_initialized": 22.26800000667572,
+        "tools_list": 26.743000030517578,
+        "catalog": 17.60400003194809,
+        "begin": 56.25999999046326,
+        "query": 515.3160000443459
+      }
+    },
+    {
+      "attemptId": "mip-my5fwwna-158tjn-DENIAL_UNKNOWN_JOIN_WARM-0007-control-r0",
+      "recordedUtc": "2026-12-27T06:03:48.064Z",
+      "firstCorrectResultMs": 3753.186999976635,
+      "aboveLimit": false,
+      "stageDurationMs": {
+        "initialize": 76.36199998855591,
+        "notifications_initialized": 56.17699998617172,
+        "tools_list": 798.222000002861,
+        "catalog": 40.37799996137619,
+        "begin": 496.8489999771118,
+        "query": 2285.175000011921
+      }
+    },
+    {
+      "attemptId": "mip-my5fwwna-158tjn-DENIAL_UNKNOWN_JOIN_WARM-0008-control-r0",
+      "recordedUtc": "2026-12-27T06:03:50.597Z",
+      "firstCorrectResultMs": 2531.8930000066757,
+      "aboveLimit": false,
+      "stageDurationMs": {
+        "initialize": 507.8210000395775,
+        "notifications_initialized": 470.96299999952316,
+        "tools_list": 92.83700001239777,
+        "catalog": 31.973999977111816,
+        "begin": 61.994000017642975,
+        "query": 1366.2629999518394
+      }
+    },
+    {
+      "attemptId": "mip-my5fwwna-158tjn-DENIAL_UNKNOWN_JOIN_WARM-0009-control-r0",
+      "recordedUtc": "2026-12-27T06:03:52.500Z",
+      "firstCorrectResultMs": 1902.0260000228882,
+      "aboveLimit": false,
+      "stageDurationMs": {
+        "initialize": 744.5590000152588,
+        "notifications_initialized": 25.906000018119812,
+        "tools_list": 22.198000013828278,
+        "catalog": 36.901999950408936,
+        "begin": 475.37700003385544,
+        "query": 597.0560000538826
+      }
+    },
+    {
+      "attemptId": "mip-my5fwwna-158tjn-DENIAL_UNKNOWN_JOIN_WARM-0010-control-r0",
+      "recordedUtc": "2026-12-27T06:03:53.825Z",
+      "firstCorrectResultMs": 1325.0200000405312,
+      "aboveLimit": false,
+      "stageDurationMs": {
+        "initialize": 290.8730000257492,
+        "notifications_initialized": 81.5019999742508,
+        "tools_list": 117.82700002193451,
+        "catalog": 271.6899999976158,
+        "begin": 74.89000004529953,
+        "query": 488.2189999818802
+      }
+    },
+    {
+      "attemptId": "mip-my5fwwna-158tjn-DENIAL_UNKNOWN_JOIN_WARM-0011-control-r0",
+      "recordedUtc": "2026-12-27T06:03:56.514Z",
+      "firstCorrectResultMs": 2688.180999994278,
+      "aboveLimit": false,
+      "stageDurationMs": {
+        "initialize": 84.21200001239777,
+        "notifications_initialized": 38.31099998950958,
+        "tools_list": 39.88499999046326,
+        "catalog": 115.68800002336502,
+        "begin": 142.341000020504,
+        "query": 2267.729999959469
+      }
+    },
+    {
+      "attemptId": "mip-my5fwwna-158tjn-DENIAL_UNKNOWN_JOIN_WARM-0012-control-r0",
+      "recordedUtc": "2026-12-27T06:03:58.711Z",
+      "firstCorrectResultMs": 2196.4079999923706,
+      "aboveLimit": false,
+      "stageDurationMs": {
+        "initialize": 1054.5699999928474,
+        "notifications_initialized": 528.4240000247955,
+        "tools_list": 79.29000002145767,
+        "catalog": 34.16499996185303,
+        "begin": 36.468000054359436,
+        "query": 463.4729999899864
+      }
+    },
+    {
+      "attemptId": "mip-my5fwwna-158tjn-DENIAL_UNKNOWN_JOIN_WARM-0013-control-r0",
+      "recordedUtc": "2026-12-27T06:03:59.322Z",
+      "firstCorrectResultMs": 610.3930000066757,
+      "aboveLimit": false,
+      "stageDurationMs": {
+        "initialize": 22.847000002861023,
+        "notifications_initialized": 18.41600000858307,
+        "tools_list": 23.651000022888184,
+        "catalog": 21.22299998998642,
+        "begin": 39.657999992370605,
+        "query": 484.5780000090599
+      }
+    },
+    {
+      "attemptId": "mip-my5fwwna-158tjn-DENIAL_UNKNOWN_JOIN_WARM-0014-control-r0",
+      "recordedUtc": "2026-12-27T06:04:02.333Z",
+      "firstCorrectResultMs": 3010.1019999980927,
+      "aboveLimit": false,
+      "stageDurationMs": {
+        "initialize": 1540.6579999923706,
+        "notifications_initialized": 17.317000031471252,
+        "tools_list": 141.76599997282028,
+        "catalog": 633.5140000581741,
+        "begin": 208.06099998950958,
+        "query": 468.7820000052452
+      }
+    },
+    {
+      "attemptId": "mip-my5fwwna-158tjn-DENIAL_UNKNOWN_JOIN_WARM-0015-control-r0",
+      "recordedUtc": "2026-12-27T06:04:08.941Z",
+      "firstCorrectResultMs": 6607.601000010967,
+      "aboveLimit": true,
+      "stageDurationMs": {
+        "initialize": 65.591000020504,
+        "notifications_initialized": 203.04499995708466,
+        "tools_list": 656.0400000214577,
+        "catalog": 33.93900001049042,
+        "begin": 331.77300000190735,
+        "query": 5317.195999979973
+      }
+    },
+    {
+      "attemptId": "mip-my5fwwna-158tjn-DENIAL_UNKNOWN_JOIN_WARM-0016-control-r0",
+      "recordedUtc": "2026-12-27T06:04:13.233Z",
+      "firstCorrectResultMs": 4291.193000018597,
+      "aboveLimit": false,
+      "stageDurationMs": {
+        "initialize": 98.73699998855591,
+        "notifications_initialized": 416.9490000009537,
+        "tools_list": 38.33199995756149,
+        "catalog": 26.84599995613098,
+        "begin": 53.10300004482269,
+        "query": 3657.20300000906
+      }
+    },
+    {
+      "attemptId": "mip-my5fwwna-158tjn-DENIAL_UNKNOWN_JOIN_WARM-0017-control-r0",
+      "recordedUtc": "2026-12-27T06:04:17.394Z",
+      "firstCorrectResultMs": 4159.180000007153,
+      "aboveLimit": false,
+      "stageDurationMs": {
+        "initialize": 1282.4269999861717,
+        "notifications_initialized": 40.439999997615814,
+        "tools_list": 177.75800001621246,
+        "catalog": 1990.3640000224113,
+        "begin": 60.90499997138977,
+        "query": 607.2630000114441
+      }
+    },
+    {
+      "attemptId": "mip-my5fwwna-158tjn-DENIAL_UNKNOWN_JOIN_WARM-0018-control-r0",
+      "recordedUtc": "2026-12-27T06:04:20.593Z",
+      "firstCorrectResultMs": 3199.1140000224113,
+      "aboveLimit": false,
+      "stageDurationMs": {
+        "initialize": 2308.7830000519753,
+        "notifications_initialized": 62.337000012397766,
+        "tools_list": 88.17299997806549,
+        "catalog": 69.70200002193451,
+        "begin": 41.37799996137619,
+        "query": 628.7129999995232
+      }
+    },
+    {
+      "attemptId": "mip-my5fwwna-158tjn-DENIAL_UNKNOWN_JOIN_WARM-0019-control-r0",
+      "recordedUtc": "2026-12-27T06:04:24.129Z",
+      "firstCorrectResultMs": 3534.139999985695,
+      "aboveLimit": false,
+      "stageDurationMs": {
+        "initialize": 66.55699998140335,
+        "notifications_initialized": 210.78999996185303,
+        "tools_list": 37.98600000143051,
+        "catalog": 28.14800000190735,
+        "begin": 96.18799996376038,
+        "query": 3094.40600001812
+      }
+    },
+    {
+      "attemptId": "mip-my5fwwna-158tjn-DENIAL_UNKNOWN_JOIN_WARM-0020-control-r0",
+      "recordedUtc": "2026-12-27T06:04:29.131Z",
+      "firstCorrectResultMs": 5000.085999965668,
+      "aboveLimit": true,
+      "stageDurationMs": {
+        "initialize": 3275.617999970913,
+        "notifications_initialized": 102.9549999833107,
+        "tools_list": 436.130999982357,
+        "catalog": 80.29900002479553,
+        "begin": 71.31400001049042,
+        "query": 1033.7400000095367
+      }
+    }
+  ],
+  "limitation": "Recorded UTC fields coincide. Stage timings use the monotonic clock. Sentinel samples are rolling observations and cannot establish request-level causation."
+}

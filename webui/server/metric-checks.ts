@@ -2,11 +2,13 @@ import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import type { MetricItem } from "../shared/metric-schema.js";
 import { readCatalogYaml } from "./catalog-yaml-cache.js";
+import { isTelemetryConnectionId } from "./metric-telemetry.js";
 import { loadMetricCatalog, resolveMetricsDir } from "./metric-store.js";
 import { resolveContentPaths } from "./paths.js";
 import { resolveProjectRoot } from "./project.js";
 
 export type MetricHealthCode =
+  | "METRIC_BINDING_UNVERIFIED"
   | "METRIC_SOURCE_MISSING"
   | "METRIC_MEASURE_REF_BROKEN"
   | "METRIC_SEGMENT_BROKEN"
@@ -184,7 +186,12 @@ async function computeFingerprint(metricsDir: string, semanticLayerDir: string):
     parts.push(`s:${semStat.mtimeMs}`);
     const connEntries = await readdir(semanticLayerDir, { withFileTypes: true });
     const connDirs = connEntries
-      .filter((e) => e.isDirectory() && !e.name.startsWith("."))
+      .filter(
+        (e) =>
+          e.isDirectory() &&
+          !e.name.startsWith(".") &&
+          !isTelemetryConnectionId(e.name)
+      )
       .map((e) => e.name)
       .sort();
     const connFingerprints = await Promise.all(
@@ -244,7 +251,12 @@ async function buildSemanticIndex(semanticLayerDir: string): Promise<SemanticInd
   }
 
   const connDirs = connEntries
-    .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
+    .filter(
+      (entry) =>
+        entry.isDirectory() &&
+        !entry.name.startsWith(".") &&
+        !isTelemetryConnectionId(entry.name)
+    )
     .sort((a, b) => a.name.localeCompare(b.name));
 
   await Promise.all(
@@ -489,7 +501,34 @@ export async function checkMetricCatalogHealth(projectRootArg?: string): Promise
     buildSemanticIndex(semanticLayerDir)
   ]);
 
-  const bindingIssues = evaluateMetricBindings(catalog.metrics, semanticIndex);
+  const report = summarizeMetricHealth(catalog.metrics, semanticIndex);
+  healthCache.set(projectRoot, { fingerprint, report });
+  return report;
+}
+
+/** Scoped callers cannot reuse a global report, even for synonym-only checks. */
+export function scopedMetricHealth(metrics: MetricItem[], connections: import("./metrics.js").BindingOptionConnection[]) {
+  const index:SemanticIndex = {byConnSource:new Map(),byConnTable:new Map()};
+  for (const {connection,sources} of connections) {
+    for (const s of sources) {
+      index.byConnSource.set(connection+"::"+s.source, {
+        connection,source:s.source,schema:s.schema,table:s.table,
+        measures:new Set(s.measures.map(m=>m.name)),segments:new Set(s.segments.map(seg=>seg.name)),
+        dimensions:new Set(s.dimensions)
+      });
+    }
+  }
+  return summarizeMetricHealth(metrics, index);
+}
+
+function summarizeMetricHealth(metrics: MetricItem[], semanticIndex: SemanticIndex) {
+  const catalog = { metrics };
+  const visible = metrics.filter(m => !("binding_restricted" in m));
+  const bindingIssues = evaluateMetricBindings(visible, semanticIndex);
+  for (const m of metrics) {
+    if ("binding_restricted" in m) bindingIssues.push({ metricId: m.id, code: "METRIC_BINDING_UNVERIFIED",
+      message: "来源范围未获授或无法核验，绑定健康状态未知", severity: "warning" });
+  }
   const synonymIssues = evaluateSynonymConflicts(catalog.metrics);
   const issues = [...bindingIssues, ...synonymIssues].sort((a, b) => {
     const idCmp = a.metricId.localeCompare(b.metricId);
@@ -529,7 +568,6 @@ export async function checkMetricCatalogHealth(projectRootArg?: string): Promise
     issues
   };
 
-  healthCache.set(projectRoot, { fingerprint, report });
   return report;
 }
 

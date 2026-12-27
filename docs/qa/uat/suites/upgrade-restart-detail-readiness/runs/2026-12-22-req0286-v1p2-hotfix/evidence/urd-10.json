@@ -1,0 +1,234 @@
+{
+  "cases": [
+    {
+      "id": "ready_overview",
+      "browserMs": 146,
+      "apiMs": null,
+      "cardCount": 0,
+      "coldHintCount": 0,
+      "actionRequiredCount": "2 项",
+      "screenshot": "urd10-ready-overview.png",
+      "network": {
+        "controlPlanePosts": [],
+        "api": [
+          {
+            "method": "GET",
+            "urlPath": "/api/diff-summary",
+            "status": 200,
+            "durationMs": 29,
+            "reloadStatus": null
+          }
+        ]
+      },
+      "refresh": {
+        "browserMs": 909,
+        "network": {
+          "controlPlanePosts": [],
+          "api": [
+            {
+              "method": "GET",
+              "urlPath": "/api/diff-summary",
+              "status": 200,
+              "durationMs": 29,
+              "reloadStatus": null
+            }
+          ]
+        },
+        "controlPlanePostCount": 0
+      }
+    },
+    {
+      "id": "cold_overview",
+      "fixture": {
+        "healthDetailReadiness": {
+          "selfCheckCheckedAt": "2026-12-22T17:06:59.427Z",
+          "detailReadiness": "degraded_unverified",
+          "detailImpact": {
+            "aggregateAvailable": true,
+            "detailBlockedSourcesCount": 0,
+            "blockedReasonCodes": []
+          },
+          "publishAuthoritySummary": {
+            "baselineState": "ready",
+            "baselineGeneration": 5,
+            "servingGeneration": 5,
+            "proofState": "proven",
+            "recoveryOpen": false
+          },
+          "executionReloadSummary": {
+            "status": "unverified",
+            "configuredConnections": 1,
+            "loadedConnections": 0,
+            "unknownConnections": 1,
+            "reloadReasonCode": "unknown_connections_pending_reload",
+            "verificationCheckedAt": null,
+            "reloadFinishedAt": null,
+            "timestampStale": true,
+            "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 1，未知 1），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+          },
+          "recommendedAction": "trigger_execution_reload_verify"
+        },
+        "reloadStatePresent": false
+      },
+      "apiReport": {
+        "selfCheckCheckedAt": "2026-12-22T17:07:00.367Z",
+        "detailReadiness": "degraded_unverified",
+        "detailImpact": {
+          "aggregateAvailable": true,
+          "detailBlockedSourcesCount": 0,
+          "blockedReasonCodes": []
+        },
+        "publishAuthoritySummary": {
+          "baselineState": "ready",
+          "baselineGeneration": 5,
+          "servingGeneration": 5,
+          "proofState": "proven",
+          "recoveryOpen": false
+        },
+        "executionReloadSummary": {
+          "status": "unverified",
+          "configuredConnections": 1,
+          "loadedConnections": 0,
+          "unknownConnections": 1,
+          "reloadReasonCode": "unknown_connections_pending_reload",
+          "verificationCheckedAt": "2026-12-22T17:06:59.416Z",
+          "reloadFinishedAt": null,
+          "timestampStale": false,
+          "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 1，未知 1），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+        },
+        "recommendedAction": "trigger_execution_reload_verify"
+      },
+      "browserMs": 259,
+      "apiMs": 45,
+      "coldHintText": "执行层连接待核验（明细可用）·前往发布历史核验",
+      "coldHintHref": "/publish/history",
+      "cardCount": 0,
+      "actionRequiredCount": "2 项",
+      "screenshot": "urd10-cold-overview.png",
+      "toastText": [],
+      "badResponses": [],
+      "preScreenshotDom": {
+        "toasts": [],
+        "bodyHasUnauthorized": false
+      },
+      "network": {
+        "controlPlanePosts": [],
+        "api": [
+          {
+            "method": "GET",
+            "urlPath": "/api/diff-summary",
+            "status": 200,
+            "durationMs": 45,
+            "reloadStatus": null
+          },
+          {
+            "method": "GET",
+            "urlPath": "/api/semantic-assets/publish-authority",
+            "status": 200,
+            "durationMs": 45,
+            "reloadStatus": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ready_overview_after_reload",
+      "browserMs": 197,
+      "apiMs": 25,
+      "cardCount": 0,
+      "coldHintCount": 0,
+      "screenshot": "urd10-ready-overview-after-reload.png",
+      "network": {
+        "controlPlanePosts": [],
+        "api": [
+          {
+            "method": "GET",
+            "urlPath": "/api/diff-summary",
+            "status": 200,
+            "durationMs": 19,
+            "reloadStatus": null
+          },
+          {
+            "method": "GET",
+            "urlPath": "/api/semantic-assets/publish-authority",
+            "status": 200,
+            "durationMs": 25,
+            "reloadStatus": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "recovery_history",
+      "fixture": {
+        "baselineReleaseId": "rel_20261222_161150_327_1bc29b71",
+        "recordId": "rel_20261222_161150_327_1bc29b71"
+      },
+      "browserMs": 158,
+      "apiMs": 26,
+      "card": {
+        "readiness": "protected_blocked",
+        "tone": "warning",
+        "className": "rounded-lg border px-4 py-3 text-sm border-warning bg-warning-soft text-warning-strong",
+        "statusLabel": "纯明细查询处于保护性拦截",
+        "text": "纯明细查询处于保护性拦截protected_blocked带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。基线/服务代次：5 / 5连接（已加载/配置/未知）：1/1/0自检时间（selfCheckCheckedAt）：2026-12-22T17:07:22.244Z核验时间（verificationCheckedAt）：2026-12-22T17:07:19.427Z上次真实重载（reloadFinishedAt）：2026-12-22T17:07:15.000Z重新只读自检前往关闭恢复流程"
+      },
+      "reconfirmCtaCount": 0,
+      "recoveryLinkCount": 1,
+      "screenshot": "urd10-recovery-history.png",
+      "network": {
+        "controlPlanePosts": [],
+        "api": [
+          {
+            "method": "GET",
+            "urlPath": "/api/semantic-assets/publish-authority",
+            "status": 200,
+            "durationMs": 26,
+            "reloadStatus": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "recovery_overview_collapsed_then_expand",
+      "browserMs": 133,
+      "apiMs": 17,
+      "card": {
+        "readiness": "protected_blocked",
+        "tone": "warning",
+        "className": "rounded-lg border px-4 py-3 text-sm border-warning bg-warning-soft text-warning-strong",
+        "statusLabel": "纯明细查询处于保护性拦截",
+        "text": "纯明细查询处于保护性拦截protected_blocked带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。收起诊断详情基线/服务代次：5 / 5连接（已加载/配置/未知）：1/1/0自检时间（selfCheckCheckedAt）：2026-12-22T17:07:23.131Z核验时间（verificationCheckedAt）：2026-12-22T17:07:19.427Z上次真实重载（reloadFinishedAt）：2026-12-22T17:07:15.000Z重新只读自检前往关闭恢复流程"
+      },
+      "position": {
+        "summaryBeforeCard": true,
+        "cardBeforeActions": true
+      },
+      "metricsBeforeExpand": 0,
+      "cardTextBeforeExpandHasTimestamp": false,
+      "metricsAfterExpand": "基线/服务代次：5 / 5连接（已加载/配置/未知）：1/1/0自检时间（selfCheckCheckedAt）：2026-12-22T17:07:23.131Z核验时间（verificationCheckedAt）：2026-12-22T17:07:19.427Z上次真实重载（reloadFinishedAt）：2026-12-22T17:07:15.000Z",
+      "actionCount": "待处理事项语义缺口、待发布变更、评测缺口。点击任一项进入处理页面。2 项待处理2 张表待补语义当前语义覆盖 13/15，仍有 2 张表缺少可用语义影响：Agent 可能无法回答相关表问题 · 证据来源：语义资产前往补全 ↗提醒近 30 天无评测数据尚未检测到近 30 天评测运行记录影响：缺少质量回归基线 · 证据来源：质量评测查看趋势监控 ↗",
+      "screenshotCollapsed": "urd10-recovery-overview-collapsed.png",
+      "screenshotExpanded": "urd10-recovery-overview-expanded.png",
+      "network": {
+        "controlPlanePosts": [],
+        "api": [
+          {
+            "method": "GET",
+            "urlPath": "/api/diff-summary",
+            "status": 200,
+            "durationMs": 15,
+            "reloadStatus": null
+          },
+          {
+            "method": "GET",
+            "urlPath": "/api/semantic-assets/publish-authority",
+            "status": 200,
+            "durationMs": 17,
+            "reloadStatus": null
+          }
+        ]
+      }
+    }
+  ]
+}

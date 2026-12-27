@@ -635,6 +635,12 @@ export async function checkCaliberBindingGate(input: {
   sessionId: string | null | undefined;
   toolName: "lucy_query" | "lucy_explain_query";
   args: Record<string, unknown>;
+  /**
+   * Pre-normalization request keys (REQ-0137 §3.2.2 normalizes `where` into
+   * `filters` before ACL). D12 must still judge the keys the Agent actually
+   * sent, otherwise `where` would silently slip past the forbidden-key list.
+   */
+  rawArgs?: Record<string, unknown>;
 }): Promise<CaliberGateOutcome> {
   const scopeKey = bindingScopeKey(input.identityKey, input.sessionId);
   const session = await readBindingSession(scopeKey);
@@ -674,8 +680,8 @@ export async function checkCaliberBindingGate(input: {
     };
   }
 
-  // ② D12 —— 额外参数一律 violation。
-  const forbiddenKey = findForbiddenExtraKey(input.args);
+  // ② D12 —— 额外参数一律 violation（judged on the raw request keys）。
+  const forbiddenKey = findForbiddenExtraKey(input.rawArgs ?? input.args);
   if (forbiddenKey) {
     return {
       kind: "deny",

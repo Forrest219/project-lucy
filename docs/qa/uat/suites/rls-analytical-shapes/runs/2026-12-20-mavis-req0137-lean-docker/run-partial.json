@@ -1,0 +1,246 @@
+{
+  "mode": "partial",
+  "at": "2026-12-19T17:35:51.465Z",
+  "mcp": "http://127.0.0.1:57947/mcp",
+  "total": 9,
+  "pass": 9,
+  "fail": 0,
+  "blocked": 0,
+  "results": [
+    {
+      "case": "RAS-R0",
+      "name": "unrestricted lucy_catalog",
+      "identity": "unrestricted",
+      "verdict": "PASS",
+      "note": "catalog ok",
+      "observed": {
+        "isError": false,
+        "reason": null,
+        "codes": [
+          "allowed",
+          "ok"
+        ],
+        "audit": {
+          "outcome": "ok",
+          "decisionReason": "allowed",
+          "errorDetail": null,
+          "sqlText": null,
+          "generatedSql": null,
+          "rowCount": null,
+          "shapeMode": null
+        },
+        "summary": "{\"connections\":[\"doris-uat\",\"hive-hs2\",\"mysql-uat\",\"pg-uat\",\"starrocks-uat\"],\"sources\":[{\"connectionId\":\"doris-uat\",\"schema\":\"lucy_uat\",\"sourceName\":\"dim_channel\",\"table\":\"lucy_uat.dim_channel\",\"description\":null,\"descriptionState\":\"missing\"},{\"connectionId\":\"mysql-uat\",\"schema\":\"lucy_uat\",\"sourceName\":\"dim_channel\",\"table\":\"lucy_uat.dim_channel\",\"description\":null,\"descriptionState\":\"missing\"},{\"connectionId\":\"pg-uat\",\"schema\":\"public\",\"sourceName\":\"dim_channel\",\"table\":\"public.dim_channel\",\"de"
+      }
+    },
+    {
+      "case": "RAS-R0",
+      "name": "unrestricted lucy_query mysql orders region totals",
+      "identity": "unrestricted",
+      "verdict": "PASS",
+      "note": "groups {\"East\":650,\"Northeast\":600,\"Southwest\":900}",
+      "observed": {
+        "isError": false,
+        "reason": null,
+        "codes": [
+          "allowed",
+          "ok"
+        ],
+        "audit": {
+          "outcome": "ok",
+          "decisionReason": "allowed",
+          "errorDetail": null,
+          "sqlText": "SELECT orders.region AS region, SUM(orders.sales) AS total_sales FROM lucy_uat.orders AS orders GROUP BY orders.region ORDER BY 1 LIMIT 100",
+          "generatedSql": "SELECT orders.region AS region, SUM(orders.sales) AS total_sales FROM lucy_uat.orders AS orders GROUP BY orders.region ORDER BY 1 LIMIT 100",
+          "rowCount": 3,
+          "shapeMode": null
+        },
+        "summary": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"mysql-uat\",\"schema\":\"lucy_uat\",\"sourceName\":\"orders\",\"table\":\"lucy_uat.orders\",\"display\":\"mysql-uat.lucy_uat.orders\"}],\"caliber\":{\"measures\":[\"orders.total_sales\"],\"dimensions\":[\"orders.region\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"rowCap\":{\"requestedLimit\":null,\"effectiveLimit\":100,\"maxLimi"
+      }
+    },
+    {
+      "case": "RAS-R0",
+      "name": "unrestricted lucy_read_source",
+      "identity": "unrestricted",
+      "verdict": "PASS",
+      "note": "read_source ok",
+      "observed": {
+        "isError": false,
+        "reason": null,
+        "codes": [
+          "allowed",
+          "ok"
+        ],
+        "audit": {
+          "outcome": "ok",
+          "decisionReason": "allowed",
+          "errorDetail": null,
+          "sqlText": null,
+          "generatedSql": null,
+          "rowCount": null,
+          "shapeMode": null
+        },
+        "summary": "{\"sourceName\":\"orders\",\"yaml\":\"name: orders\\ntable: lucy_uat.orders\\ngrain:\\n  - id\\ncolumns:\\n  - name: id\\n    type: number\\n  - name: region\\n    type: string\\n  - name: channel\\n    type: string\\n  - name: status\\n    type: string\\n  - name: amount\\n    type: number\\n  - name: profit\\n    type: number\\n  - name: sales\\n    type: number\\n  - name: uid\\n    type: number\\n  - name: order_id\\n    type: number\\n  - name: order_date\\n    type: time\\n    role: time\\njoins:\\n  - to: dim_channel\\n   "
+      }
+    },
+    {
+      "case": "RAS-R0",
+      "name": "unrestricted lucy_freshness",
+      "identity": "unrestricted",
+      "verdict": "PASS",
+      "note": "freshness mode=metadata_only",
+      "observed": {
+        "isError": false,
+        "reason": null,
+        "codes": [
+          "allowed",
+          "ok"
+        ],
+        "audit": {
+          "outcome": "ok",
+          "decisionReason": "allowed",
+          "errorDetail": null,
+          "sqlText": null,
+          "generatedSql": null,
+          "rowCount": 0,
+          "shapeMode": null
+        },
+        "summary": "{\"connectionId\":\"mysql-uat\",\"schema\":\"lucy_uat\",\"sourceName\":\"orders\",\"table\":\"lucy_uat.orders\",\"freshness\":{\"mode\":\"metadata_only\",\"semanticLayerUpdatedAt\":\"2026-12-19T16:44:24.802Z\",\"physicalDataUpdatedAt\":null,\"note\":\"Physical data freshness is not available from the current source contract; the server reports this explicitly instead of inventing a timestamp.\"}}  AUDIT {\"outcome\":\"ok\",\"decisionReason\":\"allowed\",\"errorDetail\":null,\"sqlText\":null,\"generatedSql\":null,\"rowCount\":0,\"shapeMode\":nul"
+      }
+    },
+    {
+      "case": "RAS-06",
+      "name": "partial: OR tree fail-closed (Phase 0A unproven)",
+      "identity": "scoped",
+      "verdict": "PASS",
+      "note": "denied filters_tree_unsafe_on_scoped (public=invalid_arguments) | shape_mode=deny:filters_tree",
+      "observed": {
+        "isError": true,
+        "reason": "invalid_arguments",
+        "codes": [
+          "invalid_arguments",
+          "input",
+          "当前数据源受行权限保护，filters 过滤树结构超出受控深度、叶子数量限制或包含无效/不可见字段。",
+          "invalid_arguments:lucy_query:filters_tree_unsafe_on_scoped",
+          "denied"
+        ],
+        "audit": {
+          "outcome": "denied",
+          "decisionReason": "invalid_arguments:lucy_query:filters_tree_unsafe_on_scoped",
+          "errorDetail": "invalid_arguments:lucy_query:filters_tree_unsafe_on_scoped",
+          "sqlText": null,
+          "generatedSql": null,
+          "rowCount": null,
+          "shapeMode": "deny:filters_tree"
+        },
+        "summary": "{\"reason\":\"invalid_arguments\",\"failureDimension\":\"权限拒绝\",\"connections\":[\"doris-uat\",\"hive-hs2\",\"mysql-uat\",\"pg-uat\",\"starrocks-uat\"],\"sources\":[\"dim_channel\",\"lucy_hive_uat_dim_channel\",\"lucy_hive_uat_orders\",\"lucy_hive_uat_orders_archive\",\"orders\",\"orders_archive\"],\"feedback\":{\"version\":1,\"category\":\"input\",\"userMessage\":\"当前数据源受行权限保护，filters 过滤树结构超出受控深度、叶子数量限制或包含无效/不可见字段。\",\"impact\":\"本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。\",\"userAction\":\"请简化 filters 过滤树（嵌套深度不超过 3、叶子总数不超过 20、仅引用 lucy_read_source 返回的可见"
+      }
+    },
+    {
+      "case": "RAS-06",
+      "name": "partial: OR string fail-closed (Phase 0A unproven)",
+      "identity": "scoped",
+      "verdict": "PASS",
+      "note": "denied filters_string_unsafe_on_scoped (public=invalid_arguments) | shape_mode=deny:filters_string",
+      "observed": {
+        "isError": true,
+        "reason": "invalid_arguments",
+        "codes": [
+          "invalid_arguments",
+          "input",
+          "当前数据源受行权限保护，字符串形态的 filters 条件未通过受控语法或可见字段安全校验。",
+          "invalid_arguments:lucy_query:filters_string_unsafe_on_scoped",
+          "denied"
+        ],
+        "audit": {
+          "outcome": "denied",
+          "decisionReason": "invalid_arguments:lucy_query:filters_string_unsafe_on_scoped",
+          "errorDetail": "invalid_arguments:lucy_query:filters_string_unsafe_on_scoped",
+          "sqlText": null,
+          "generatedSql": null,
+          "rowCount": null,
+          "shapeMode": "deny:filters_string"
+        },
+        "summary": "{\"reason\":\"invalid_arguments\",\"failureDimension\":\"权限拒绝\",\"connections\":[\"doris-uat\",\"hive-hs2\",\"mysql-uat\",\"pg-uat\",\"starrocks-uat\"],\"sources\":[\"dim_channel\",\"lucy_hive_uat_dim_channel\",\"lucy_hive_uat_orders\",\"lucy_hive_uat_orders_archive\",\"orders\",\"orders_archive\"],\"feedback\":{\"version\":1,\"category\":\"input\",\"userMessage\":\"当前数据源受行权限保护，字符串形态的 filters 条件未通过受控语法或可见字段安全校验。\",\"impact\":\"本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。\",\"userAction\":\"请改用受控结构化 filters 条件（field / op / value 或受控 and/or 组合），避免子查询、函数调用、列间"
+      }
+    },
+    {
+      "case": "RAS-09",
+      "name": "partial: Mode A join fail-closed (Phase 0C unproven)",
+      "identity": "scoped",
+      "verdict": "PASS",
+      "note": "denied row_policy_query_shape_forbidden (public=row_policy_query_shape_forbidden)",
+      "observed": {
+        "isError": true,
+        "reason": "row_policy_query_shape_forbidden",
+        "codes": [
+          "row_policy_query_shape_forbidden",
+          "input",
+          "当前数据源受行权限保护，单次 lucy_query 不支持跨多源或不受支持的查询形态。",
+          "denied"
+        ],
+        "audit": {
+          "outcome": "denied",
+          "decisionReason": "row_policy_query_shape_forbidden",
+          "errorDetail": "row_policy_query_shape_forbidden",
+          "sqlText": null,
+          "generatedSql": null,
+          "rowCount": null,
+          "shapeMode": "legacy_denied"
+        },
+        "summary": "{\"reason\":\"row_policy_query_shape_forbidden\",\"failureDimension\":\"参数形态受限\",\"connections\":[\"doris-uat\",\"hive-hs2\",\"mysql-uat\",\"pg-uat\",\"starrocks-uat\"],\"sources\":[\"dim_channel\",\"lucy_hive_uat_dim_channel\",\"lucy_hive_uat_orders\",\"lucy_hive_uat_orders_archive\",\"orders\",\"orders_archive\"],\"nextTools\":[\"lucy_query\"],\"feedback\":{\"version\":1,\"category\":\"input\",\"userMessage\":\"当前数据源受行权限保护，单次 lucy_query 不支持跨多源或不受支持的查询形态。\",\"impact\":\"本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规单源查询。\",\"userAction\":\"请将查询拆分为单源结构化 lucy_query（"
+      }
+    },
+    {
+      "case": "RAS-10",
+      "name": "partial: Mode B join fail-closed (Phase 0C unproven)",
+      "identity": "scoped",
+      "verdict": "PASS",
+      "note": "denied row_policy_query_shape_forbidden (public=row_policy_query_shape_forbidden)",
+      "observed": {
+        "isError": true,
+        "reason": "row_policy_query_shape_forbidden",
+        "codes": [
+          "row_policy_query_shape_forbidden",
+          "input",
+          "当前数据源受行权限保护，单次 lucy_query 不支持跨多源或不受支持的查询形态。",
+          "denied"
+        ],
+        "audit": {
+          "outcome": "denied",
+          "decisionReason": "row_policy_query_shape_forbidden",
+          "errorDetail": "row_policy_query_shape_forbidden",
+          "sqlText": null,
+          "generatedSql": null,
+          "rowCount": null,
+          "shapeMode": "legacy_denied"
+        },
+        "summary": "{\"reason\":\"row_policy_query_shape_forbidden\",\"failureDimension\":\"参数形态受限\",\"connections\":[\"doris-uat\",\"hive-hs2\",\"mysql-uat\",\"pg-uat\",\"starrocks-uat\"],\"sources\":[\"dim_channel\",\"lucy_hive_uat_dim_channel\",\"lucy_hive_uat_orders\",\"lucy_hive_uat_orders_archive\",\"orders\",\"orders_archive\"],\"nextTools\":[\"lucy_query\"],\"feedback\":{\"version\":1,\"category\":\"input\",\"userMessage\":\"当前数据源受行权限保护，单次 lucy_query 不支持跨多源或不受支持的查询形态。\",\"impact\":\"本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规单源查询。\",\"userAction\":\"请将查询拆分为单源结构化 lucy_query（"
+      }
+    },
+    {
+      "case": "RAS-01",
+      "name": "partial: controlled expr still validated",
+      "identity": "scoped",
+      "verdict": "PASS",
+      "note": "groups {\"East\":650}",
+      "observed": {
+        "isError": false,
+        "reason": null,
+        "codes": [
+          "allowed",
+          "ok"
+        ],
+        "audit": {
+          "outcome": "ok",
+          "decisionReason": "allowed",
+          "errorDetail": null,
+          "sqlText": "SELECT orders.region AS region, SUM(orders.amount) AS m FROM lucy_uat.orders AS orders WHERE (orders.region = 'East') GROUP BY orders.region ORDER BY 1 LIMIT 100",
+          "generatedSql": "SELECT orders.region AS region, SUM(orders.amount) AS m FROM lucy_uat.orders AS orders WHERE (orders.region = 'East') GROUP BY orders.region ORDER BY 1 LIMIT 100",
+          "rowCount": 1,
+          "shapeMode": "expr_ast"
+        },
+        "summary": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"mysql-uat\",\"schema\":\"lucy_uat\",\"sourceName\":\"orders\",\"table\":\"lucy_uat.orders\",\"display\":\"mysql-uat.lucy_uat.orders\"}],\"caliber\":{\"measures\":[\"m\"],\"dimensions\":[\"orders.region\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[{\"kind\":\"row_policy\",\"summary\":\"行权限注入 1 条强制过滤（值已省略）\",\"omitted\":true}],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"rowCap\":{"
+      }
+    }
+  ]
+}

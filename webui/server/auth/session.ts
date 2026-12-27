@@ -5,7 +5,8 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { resolveProjectRoot } from "../project.js";
 import { resolveCookieSecure } from "./deployment-mode.js";
 
-export const SESSION_COOKIE = "lucy_admin_session";
+export const SESSION_COOKIE = "console_admin_session";
+export const LEGACY_SESSION_COOKIE = "lucy_admin_session";
 /** Spec §3.2 proposal defaults (R3): sliding idle window, never extended past the absolute limit. */
 export const SESSION_IDLE_MS = 30 * 60 * 1000;
 export const SESSION_ABSOLUTE_MS = 12 * 60 * 60 * 1000;
@@ -157,12 +158,38 @@ function parseCookieHeader(header: string | undefined): Record<string, string> {
   return out;
 }
 
+export type SessionCookiePair = {
+  canonical?: string;
+  legacy?: string;
+};
+
 /**
- * Signature-verified claims from the request cookie, or null. Throws `SessionKeyError`
- * when the HMAC key itself is unusable (callers must answer 503, not "not logged in").
+ * Raw session cookie tokens carried by the request, without verifying anything.
+ * Dual-cookie validation happens in `authenticateSession` because it must also
+ * consult the durable session rows.
+ */
+export function readSessionCookiePair(request: FastifyRequest): SessionCookiePair {
+  const cookies = parseCookieHeader(request.headers.cookie);
+  // Presence is tracked separately from truthiness: an empty canonical cookie
+  // alongside a valid legacy cookie must still hit the fail-closed dual path.
+  const hasCanonical = Object.prototype.hasOwnProperty.call(cookies, SESSION_COOKIE);
+  const hasLegacy = Object.prototype.hasOwnProperty.call(cookies, LEGACY_SESSION_COOKIE);
+  return {
+    ...(hasCanonical ? { canonical: cookies[SESSION_COOKIE] ?? "" } : {}),
+    ...(hasLegacy ? { legacy: cookies[LEGACY_SESSION_COOKIE] ?? "" } : {})
+  };
+}
+
+/**
+ * Signature-verified claims from a single request cookie (canonical preferred),
+ * or null. Throws `SessionKeyError` when the HMAC key itself is unusable.
+ *
+ * Authentication guards must use `authenticateSession` so a conflicting
+ * dual-cookie request is fail-closed; this helper is for direct token callers.
  */
 export async function readSessionClaims(request: FastifyRequest): Promise<SessionClaims | null> {
-  const raw = parseCookieHeader(request.headers.cookie)[SESSION_COOKIE];
+  const pair = readSessionCookiePair(request);
+  const raw = pair.canonical ?? pair.legacy;
   if (!raw) return null;
   const secret = await loadOrCreateSecret();
   return unseal(raw, secret);
@@ -189,10 +216,19 @@ export function setSessionCookie(reply: FastifyReply, token: string, exp: number
   reply.header("Set-Cookie", buildSessionCookie(token, exp));
 }
 
-export function clearSessionCookie(reply: FastifyReply): void {
+function expiredSessionCookie(name: string): string {
   const secure = resolveCookieSecure().secure ? "; Secure" : "";
-  reply.header(
-    "Set-Cookie",
-    `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`
-  );
+  return `${name}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`;
+}
+
+/**
+ * REQ-0262 SC-03 — logout / dual-cookie fail-closed clears BOTH the canonical
+ * and legacy session cookies in one Set-Cookie array (prevents ghost sessions
+ * reviving through `lucy_admin_session`).
+ */
+export function clearSessionCookie(reply: FastifyReply): void {
+  reply.header("Set-Cookie", [
+    expiredSessionCookie(SESSION_COOKIE),
+    expiredSessionCookie(LEGACY_SESSION_COOKIE)
+  ]);
 }

@@ -7,7 +7,7 @@ alwaysApply: true
 
 当用户要求「重建 Docker／平滑升级／让最新代码生效」时，先读取：
 
-- [开发治理正文](../../docs/governance/DEVELOPMENT.md#本地-docker-demo-重建)：数据保留、host-native、日志、预算、验后检查与依赖缓存规则。
+- [开发治理正文](../../docs/runbooks/onboarding.md#本地-docker-demo-重建)：数据保留、host-native、日志、预算、验后检查与依赖缓存规则。
 - [本机 demo 重建操作步骤](../../docs/runbooks/deployment-docker.md#local-demo-rebuild)：实际 builder/socket 预检、带日志和前后快照的 Bash 命令、失败分流、有界真实 ready 检查。
 - [2026-12-04 错题](../../docs/lessons/2026-12-04-demo-rebuild-hidden-download-and-readiness.md)：31 分钟慢下载被 tail 遮住、builder/镜像站故障、健康提前成功，以及暂行依赖复用的边界。
 

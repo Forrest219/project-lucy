@@ -236,7 +236,8 @@ describe("REQ-0191 Finding 2: SQLite pure detail-mode needs a governed activatio
       for (const [id, args] of [["orders", ORDERS_DETAIL], ["people", PEOPLE_DETAIL]] as const) {
         const out = await call(proxy.port, `r3-${id}`, "lucy_query", args);
         expect(out.data?.reason).toBe("field_exposure_unavailable");
-        expect(out.data?.detail_reason).toBe("definition_or_generation_unavailable");
+        // REQ-0212 §2.2: never-published baseline with pending source overlays maps to index_not_synced.
+        expect(out.data?.detail_reason).toBe("index_not_synced");
       }
       expect(forwardedQueries(seen)).toHaveLength(0);
     } finally { await proxy.close(); }

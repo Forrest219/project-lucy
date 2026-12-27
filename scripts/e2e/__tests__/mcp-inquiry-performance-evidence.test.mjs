@@ -560,6 +560,41 @@ describe("atomic writes and private credentials", () => {
 });
 
 describe("public evidence redaction (Spec §4.3)", () => {
+  test("REQ-0329 keeps firstTokenMs usable after redaction and NDJSON archival", () => {
+    const attempts = redactEvidence([
+      agentAttempt({
+        firstTokenMs: 317.25,
+        turns: [
+          { firstTokenMs: 0, accessToken: "private" },
+          { firstTokenMs: "not_available", hostSessionId: "private" }
+        ]
+      }),
+      mcpAttempt()
+    ]);
+    const evidenceDir = tmpDir();
+    writeBundle(evidenceDir, { attempts, summary: buildSummary(attempts) });
+    const body = readFileSync(path.join(evidenceDir, "attempts.ndjson"), "utf8");
+    assert.deepEqual(scanEvidenceForLeaks(body, { secrets: ["private"] }), []);
+    const archived = body.trim().split("\n").map(line => JSON.parse(line));
+    assert.deepEqual(archived.map(a => a.firstTokenMs), [317.25, "not_available"]);
+    assert.deepEqual(archived[0].turns, [
+      { firstTokenMs: 0, accessToken: "[REDACTED]" },
+      { firstTokenMs: "not_available", hostSessionId: "[REDACTED]" }
+    ]);
+    assert.deepEqual(validateAttempts(archived).problems, []);
+  });
+
+  test("REQ-0329 rejects invalid timing payloads and lookalike token fields", () => {
+    for (const value of ["123", "private", { value: "private" }, ["private"], true, -1, NaN, Infinity]) {
+      assert.equal(redactEvidence({ firstTokenMs: value }).firstTokenMs, "[REDACTED]");
+    }
+    for (const key of ["firstToken", "firstTokenMsSecret", "firsttokenms", "accessToken", "refreshToken"]) {
+      assert.equal(redactEvidence({ [key]: 123 })[key], "[REDACTED]");
+    }
+    const masked = redactEvidence({ firstTokenMs: "not_available" }, { secrets: ["not_available"] });
+    assert.equal(masked.firstTokenMs, "[REDACTED]");
+  });
+
   test("redaction drops tokens, raw business rows, private prompts and customer object names", () => {
     const payload = {
       runId: RUN_ID,

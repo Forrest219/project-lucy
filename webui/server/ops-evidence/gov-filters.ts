@@ -15,6 +15,7 @@ import {
   isOpsEvidenceLegacySource,
   OPS_EVIDENCE_CONNECTION_ID
 } from "./contract.js";
+import { isTelemetryConnectionId } from "../../src/lib/builtinIds.js";
 
 export const GOV_WINDOW_HOURS = new Set([24, 168]);
 export const GOV_CALENDAR_DAYS = new Set([7, 30]);
@@ -135,7 +136,7 @@ export function parseAndStripGovFilters(
     typeof options.connectionId === "string" ? options.connectionId.trim() : "";
   const sourceName =
     typeof options.sourceName === "string" ? options.sourceName.trim() : "";
-  const isLucyOps = connectionId === OPS_EVIDENCE_CONNECTION_ID;
+  const isLucyOps = isTelemetryConnectionId(connectionId) || connectionId === OPS_EVIDENCE_CONNECTION_ID;
   const hasGov = govItems.length > 0;
 
   // 非 lucy-ops：若仍带 gov.* → invalid（避免泄漏到其它连接）。

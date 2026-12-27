@@ -8,8 +8,8 @@
 | 目标版本 | v0.44.0 |
 | 排期 | P1 · [0.44 范围单](../releases/v0.44.0-scope.md)。2026-12-17 自 v0.45.0 改挂。与 REQ-0143、REQ-0171 Wave 4a 的联合验收依赖仍在 |
 | 架构对齐 | 治理面 §2.4 · 治理面 §5.1 · 治理面 §7.1 |
-| 状态 | S2｜2026-12-17 改挂 v0.44.0，未重建、未复跑，专项未收口 |
-| 授权边界 | 本轮仅文档评审与验收设计，无镜像、运行代码或测试执行变更 |
+| 状态 | S4.1｜2026-12-19 PR #160 `c4cca01f` 已合入 `main`（缓存失效与宽角色编译优化及单测落地）；未重建复跑，共享 UAT 仍 FAIL，专项未收口 |
+| 授权边界 | 优化代码已随 PR #160（`c4cca01f`）合入 `main`；未重建复跑，共享 UAT 仍 FAIL，专项未收口 |
 | 验收 | AC-A1–A3、AC-B1–B4、AC-C1–C4 挂靠 AWL 分项判定 |
 | 关联 | [Spec](../specs/lucy-20261214-access-config-cache-and-wide-role-latency-spec.md) · [专项用例](../qa/uat/suites/authorization-write-liveness/req-0266.md) · [历史推进计划](lucy-20261213-s5-release-train-plan.md) |
 

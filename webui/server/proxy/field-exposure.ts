@@ -1,10 +1,10 @@
 /**
- * REQ-030-012 / P0-A — Source-level field exposure (库存 ≠ 暴露).
+ * REQ-030-012 / P0-A + P1-26 (REQ-030-047) — Source-level field exposure (库存 ≠ 暴露).
  *
- * 落点冻结（Plan 前置未齐时的可测最小实现，登记于此）：
- * - 台账：`semantic-layer/<conn>/_exposure/<source>.yaml`（Spec D3 首选）。
- *   发布种类 `field_exposure` 不参与 KTX 上传；KTX loader 对 `_exposure/` 未核实，
- *   若日后证实会当 source 加载，迁移到 contentRoot/exposure/（扩 CONTENT_DIR_NAMES）。
+ * 权威落点（P1-26 D1／D2）：
+ * - 台账：`<contentRoot>/exposure/<conn>/<source>.yaml`（逻辑路径 `exposure/<conn>/<source>.yaml`）。
+ *   发布种类 `field_exposure` 不参与 KTX 镜像、上传与 `ktx sl validate`；严禁将权威台账写回
+ *   `semantic-layer/<conn>/_exposure/`。
  * - 期望集合：`<projectRoot>/.ktx-ui/field-exposure/expected-ledgers.json`（Spec D19／S2c 候选）。
  * - 执行代次：`<projectRoot>/.ktx-ui/field-exposure/serving-generation.json`。
  * - 上游绑定：Strat-B（STOP_ADMISSION → DRAIN → mutate → RESUME／失败回滚或保持 STOP）。
@@ -16,7 +16,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { resolveProjectRoot } from "../project.js";
-import { loadContentPaths } from "../paths.js";
+import { EXPOSURE_DIR_NAME, exposurePath, isExposurePath, loadContentPaths } from "../paths.js";
 
 // ─── Reason codes (Spec D13) ────────────────────────────────────────────────
 
@@ -210,12 +210,7 @@ export async function fieldExposureUiDir(projectRoot?: string): Promise<string> 
 }
 
 export function ledgerRelPath(connectionId: string, sourceName: string): string {
-  return path.posix.join(
-    "semantic-layer",
-    connectionId,
-    "_exposure",
-    `${sourceName}.yaml`
-  );
+  return path.posix.join(EXPOSURE_DIR_NAME, connectionId, `${sourceName}.yaml`);
 }
 
 export async function ledgerAbsolutePath(
@@ -223,19 +218,10 @@ export async function ledgerAbsolutePath(
   sourceName: string
 ): Promise<string> {
   const paths = await loadContentPaths();
-  return path.join(paths.semanticLayer, connectionId, "_exposure", `${sourceName}.yaml`);
+  return path.join(exposurePath(paths), connectionId, `${sourceName}.yaml`);
 }
 
-export function isFieldExposureLogicalPath(logicalPath: string): boolean {
-  const parts = logicalPath.split("/");
-  // semantic-layer/<conn>/_exposure/<source>.yaml
-  return (
-    parts[0] === "semantic-layer" &&
-    parts.length >= 4 &&
-    parts[2] === "_exposure" &&
-    /\.ya?ml$/i.test(parts[parts.length - 1] ?? "")
-  );
-}
+export const isFieldExposureLogicalPath = isExposurePath;
 
 // ─── Expected set (D19／D25) ────────────────────────────────────────────────
 
@@ -1110,7 +1096,8 @@ export function applyDiscoveryTrim(
   }
   try {
     const root = payload as Record<string, unknown>;
-    // Common shapes: { columns: [...] } or nested result.content / structuredContent.
+    // Common shapes: { columns: [...] }, { sourceName, yaml } (KTX sl_read_source
+    // semantic-source YAML carrier), or nested result.content / structuredContent.
     const tryTrim = (obj: Record<string, unknown>): boolean => {
       if ("columns" in obj) {
         const trimmed = stripUnexposedColumnsFromArray(obj.columns, decision.excluded);
@@ -1118,40 +1105,75 @@ export function applyDiscoveryTrim(
         obj.columns = trimmed.columns;
         return true;
       }
+      // REQ-0137 — KTX returns the semantic source as `{ sourceName, yaml }`.
+      // Trim the YAML document's `columns` array and write the trimmed YAML back.
+      if (typeof obj.yaml === "string" && obj.yaml.trim().length > 0) {
+        let doc: unknown;
+        try {
+          doc = parseYaml(obj.yaml);
+        } catch {
+          throw new Error("yaml_carrier_invalid");
+        }
+        if (doc && typeof doc === "object" && !Array.isArray(doc)) {
+          const docRecord = doc as Record<string, unknown>;
+          if (Array.isArray(docRecord.columns)) {
+            const trimmed = stripUnexposedColumnsFromArray(docRecord.columns, decision.excluded);
+            if (!trimmed.ok) throw new Error(trimmed.reason);
+            docRecord.columns = trimmed.columns;
+            obj.yaml = stringifyYaml(docRecord);
+            return true;
+          }
+        }
+        return false;
+      }
       return false;
     };
-    if (tryTrim(root)) return { ok: true, payload: root };
-    // MCP tool result envelope
-    const result = root.result;
-    if (result && typeof result === "object" && !Array.isArray(result)) {
-      const r = result as Record<string, unknown>;
-      if (tryTrim(r)) return { ok: true, payload: root };
-      const structured = r.structuredContent;
-      if (structured && typeof structured === "object" && !Array.isArray(structured)) {
-        if (tryTrim(structured as Record<string, unknown>)) return { ok: true, payload: root };
-      }
-      // text content JSON blob
-      if (Array.isArray(r.content)) {
-        for (const item of r.content) {
-          if (!item || typeof item !== "object") continue;
-          const entry = item as Record<string, unknown>;
-          if (entry.type === "text" && typeof entry.text === "string") {
-            try {
-              const inner = JSON.parse(entry.text) as unknown;
-              if (inner && typeof inner === "object" && !Array.isArray(inner)) {
-                const copy = { ...(inner as Record<string, unknown>) };
-                if (tryTrim(copy)) {
-                  entry.text = JSON.stringify(copy);
-                  return { ok: true, payload: root };
-                }
+    const tryTrimContentArray = (content: unknown[]): boolean => {
+      let any = false;
+      for (const item of content) {
+        if (!item || typeof item !== "object") continue;
+        const entry = item as Record<string, unknown>;
+        if (entry.type === "text" && typeof entry.text === "string") {
+          try {
+            const inner = JSON.parse(entry.text) as unknown;
+            if (inner && typeof inner === "object" && !Array.isArray(inner)) {
+              const copy = { ...(inner as Record<string, unknown>) };
+              if (tryTrim(copy)) {
+                entry.text = JSON.stringify(copy);
+                any = true;
               }
-            } catch {
-              // fall through
             }
+          } catch {
+            // fall through
           }
         }
       }
+      return any;
+    };
+    const tryTrimEnvelope = (envelope: Record<string, unknown>): boolean => {
+      let any = false;
+      if (tryTrim(envelope)) any = true;
+      const structured = envelope.structuredContent;
+      if (structured && typeof structured === "object" && !Array.isArray(structured)) {
+        if (tryTrim(structured as Record<string, unknown>)) any = true;
+      }
+      if (Array.isArray(envelope.content)) {
+        if (tryTrimContentArray(envelope.content)) any = true;
+      }
+      return any;
+    };
+    let trimmedAny = false;
+    if (tryTrim(root)) trimmedAny = true;
+    // MCP tool result envelope
+    const result = root.result;
+    if (result && typeof result === "object" && !Array.isArray(result)) {
+      if (tryTrimEnvelope(result as Record<string, unknown>)) trimmedAny = true;
     }
+    // Bare tool payload carrying content/structuredContent without `result` wrapper
+    if (Array.isArray(root.content) || root.structuredContent) {
+      if (tryTrimEnvelope(root)) trimmedAny = true;
+    }
+    if (trimmedAny) return { ok: true, payload: root };
     // Unknown shape with trim required → fail-closed (D22); never pass original.
     void carrierKind;
     return { ok: false, reason: FIELD_EXPOSURE_UNAVAILABLE };

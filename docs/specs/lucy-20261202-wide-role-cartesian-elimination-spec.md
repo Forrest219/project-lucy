@@ -4,20 +4,23 @@
 |---|---|
 | 文档名称 | 宽角色行策略序列化去笛卡尔积与治理全链路乘法放大消除 |
 | 文档类型 | Spec（功能合同） |
-| 版本 | v2.0.2（实现计时修复与套件对齐，合同门槛不变） |
+| 版本 | v2.0.3（主干规范对齐、架构对齐补登、交互评审复评与残余闭环整理，合同门槛不变） |
+| 架构对齐 | AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · 治理面 §2 · 治理面 §3 · 治理面 §5 · AR-01 · AR-05 |
 | 撰写日期 | 2026-12-02（v2.0：2026-12-09） |
 | 撰写人 | Gemini（v1.0）；Claude（v2.0） |
 | 委托人 | xingchen |
-| 基于材料 | `lucy-v0.40` 初排 `5cee0617`、首次复核 `3c49472c`、二次复审基线 `8e04624b`；[REQ-0157](lucy-20261202-role-row-policy-webui-save-roundtrip-spec.md)；[REQ-0171](lucy-20261202-control-data-plane-decoupling-spec.md)；[错题本](../lessons/2026-12-02-role-row-policy-webui-save-predicate-multiply.md)；[规模基线](../qa/uat/scale-baseline.md)；v2.0：`lucy-v0.41` HEAD `60d2b7ae`（v2 正文源码行号以此为准；`acl.ts` 个别 ±4 行偏差以函数名为准）、[统一架构合同](../roadmap/lucy-20261209-governance-plane-unified-architecture.md)；历史来源（过程稿，不作规范依据）：REQ-0172 架构审阅报告、v0.41 Spec 对齐矩阵、Codex CLI 终审 v0.1 与复审 r2–r14（2026-12-09） |
-| 适用范围 | `lucy-v0.40` 分支宽角色行策略单写序列化契约、预览与发布锁校验、模板批量接口及治理读面乘法放大消除；不触及已锁定的 `lucy-v0.35`；v2.0 起扩至 `lucy-v0.41` 的权限编译内核、预览契约 v2 与 Agent／角色／令牌三页治理读模型（§2） |
+| 基于材料 | `lucy-v0.40` 初排 `5cee0617`、首次复核 `3c49472c`、二次复审基线 `8e04624b`；[REQ-0157](lucy-20261202-role-row-policy-webui-save-roundtrip-spec.md)；[REQ-0171](lucy-20261202-control-data-plane-decoupling-spec.md)；[错题本](../lessons/2026-12-02-role-row-policy-webui-save-predicate-multiply.md)；[规模基线](../qa/uat/scale-baseline.md)；v2.0：`lucy-v0.41` HEAD `60d2b7ae`（v2 正文源码行号以此为准；`acl.ts` 个别 ±4 行偏差以函数名为准）、[统一架构合同](../roadmap/lucy-20261209-governance-plane-unified-architecture.md)；v2.0.3：[产品架构框架](../roadmap/lucy-20261212-product-architecture-framework.md)与主干开发纪律（REQ-0275）；历史来源（过程稿，不作规范依据）：REQ-0172 架构审阅报告、v0.41 Spec 对齐矩阵、Codex CLI 终审 v0.1 与复审 r2–r14（2026-12-09） |
+| 适用范围 | 历史承接 `lucy-v0.40`/`lucy-v0.41` 宽角色行策略单写序列化契约、预览与发布锁校验、模板批量接口、治理读面乘法放大消除及 v2 权限编译内核、预览契约 v2 与三页治理读模型（§2）；按 REQ-0275 主干规范，现行残余收口与后续 W2 实施均以 `origin/main` 为唯一日常集成入口（独立 worktree 短分支提 PR，旧分支 `lucy-v0.42`/`lucy-v0.43` 已永久封存），不触及已锁定的 `lucy-v0.35` |
 | 输出位置 | docs/specs/lucy-20261202-wide-role-cartesian-elimination-spec.md |
 | 稳定 ID | REQ-0172 |
 | 阶段 | S4 |
-| 状态 | S4｜v2.0.2 实现修复与套件对齐（2026-12-12）：v2 架构正文为现值，旧补丁路线继续挂起；已修复共同锁计时起点、失效重入及首持久写边界观测，并通过本地回归与独立 CR；受保护载体及快确认权威签发／消费仍未实现。最近已登记候选 `dcadf9a` 的 WRC-01／02 与暖预览分项通过；快确认及 MCP 正向行集缺证、连续负载替换归因待复验，测试台仍 FAIL。本轮未做镜像验证或新 UAT，不启动整套 W2。 |
+| 状态 | S4｜v2.0.3 主干规范对齐与残余闭环整理（2026-12-19，看板投影 S4.2 UAT FAIL 返工）：v2 架构正文为现值，旧补丁路线继续挂起；已补齐头部架构对齐与 `origin/main` 主干集成口径（REQ-0275）、完成 v2 交互评审 Q1–Q6 复评、整理 v1 残余项闭环清单并登记 Day-0 前置与核心链路专项 MIP 要求；v2.0.2 已修共同锁计时起点、失效重入及首持久写观测，受保护载体与快确认权威签发／消费仍未实现。最近已登记候选 `dcadf9a` 仅在 `2C/4Gi` 通过 WRC-01／02 与暖预览分项，未覆盖 `2C/2Gi` 历史合同，快确认／MCP 正向行集缺证、连续负载 2 次 RSS 替换待复验，测试台仍 FAIL。本轮仅文档对齐，未做镜像验证或新 UAT，不启动整套 W2。 |
 | 授权边界 | v1 实施授权按[总实施计划](../plans/lucy-20261203-v040-architecture-integration-plan.md)保留。2026-12-12 前轮授权套件文档与 CR，后续明确授权「实现落地」，覆盖本轮确认的计时／锁重入 bug、诊断观测及本地回归；不做镜像验证，不启动整套 W2，不恢复已挂起的旧补丁，也不硬开 managed 权威证明。受保护载体和快确认接线仍按独立 Plan 的前置与授权执行；W2 仍按配对 Plan 开工前置单独申请。 |
 | 配对计划 | [Plan](../plans/lucy-20261202-wide-role-cartesian-elimination-plan.md) |
 
 ## 修订记录
+
+- v2.0.3（2026-12-19）。按新仓库主干规范（REQ-0275、2026-12-15 MIP 分级验收、Day-0 第一梯队前置及落盘清单第 24 条）对齐套件描述：头部补登「架构对齐」并更新 `origin/main` 主干集成与 `S4.2` 返工投影口径；重评交互评审 Q1–Q6；在 §9.1 与配对 Plan/Suite 补充 v1 残余项闭环清单、Day-0 强制前置与核心链路高风险专项 MIP 要求。本轮仅文档对齐，不改合同门槛、不做镜像验证或新 UAT、不启动 W2。
 
 - v2.0.2（2026-12-12）。按后续实现授权修复共同锁起点、项目绑定的活跃重入 lease、提交参数准备漏计及真实首持久写观测；`timingsMs.lockedVerifyMs` 仅由真实首写 marker 封存，路由预提交段另列 `lockedRouteVerifyMs`。本地回归不产生快路径样本或 UAT PASS，受保护载体／权威接线缺口和严格复算合法路径保持原状。前轮 v2.0.1「仅文档」为历史范围。
 
@@ -431,7 +434,12 @@ WRC2／GOV3 为既有 [UAT-SUITE-WIDE-ROLE-CARTESIAN](../qa/uat/suites/wide-role
 
 ### 9.1 验收阻塞的归属与出口
 
-最近已登记的 [fix6／fix7 独立候选跑次](../qa/uat/suites/wide-role-cartesian-elimination/runs/2026-12-07-dcadf9a-fix67-gate-a/report.md) 只证明对应提交、镜像、夹具和窗口的分项结果，不外推到当前 HEAD 或 v2 全量实现。WRC-01／02 及暖预览已有通过分项；快确认仍缺受保护载体、产品权威接线与激活夹具。本轮修复了计时观测：旧 `verifyMs` 保留局部语义，合同全段只读 `timingsMs.lockedVerifyMs`，路由段另读 `lockedRouteVerifyMs`；无真实首写 marker、重放或拒绝不能冒充有效 full／快样本。MCP 正向行集缺定义／指标夹具不得用拒绝负控替代。连续负载两次 RSS 替换发生在 Gate A 窗口之后，须用同编排对照归因，不能抹去，也不能倒写 Gate A 失败。具体前置、取证与分项判定见套件 cases／fixtures。v1 保留项、W2 独立项、W1b 门控项及 W3 联合项各列分母，不以一组通过替代另一组。
+最近已登记的 [fix6／fix7 独立候选跑次](../qa/uat/suites/wide-role-cartesian-elimination/runs/2026-12-07-dcadf9a-fix67-gate-a/report.md) 只证明对应提交、镜像、夹具和窗口的分项结果，不外推到当前 HEAD 或 v2 全量实现。WRC-01／02 及暖预览已有通过分项（但运行在 `2C/4Gi`，不能替代 v1 `2C/2Gi` 历史合同）；快确认仍缺受保护载体、产品权威接线与激活夹具。v2.0.2 修复了计时观测：旧 `verifyMs` 保留局部语义，合同全段只读 `timingsMs.lockedVerifyMs`，路由段另读 `lockedRouteVerifyMs`；无真实首写 marker、重放或拒绝不能冒充有效 full／快样本。MCP 正向行集缺定义／指标夹具不得用拒绝负控替代。连续负载两次 RSS 替换（653.23 MiB／646.37 MiB）发生在 Gate A 窗口之后，须用同编排对照归因，不能抹去，也不能倒写 Gate A 失败。具体前置、取证与分项判定见套件 cases／fixtures。v1 保留项、W2 独立项、W1b 门控项及 W3 联合项各列分母，不以一组通过替代另一组。
+
+**新主干规范执行约束与 v1 残余闭环要求（v2.0.3 补录）：**
+1. **Day-0 强制第一梯队**：后续任何修复进可跑镜像后，必须先在 `origin/main` 候选镜像上执行 5–10 分钟 Day-0（案发现场复现＋干净写窗内至少一笔加表或加 MCP 工具确认保存，并确认未打死运行时），Day-0 全绿后方可启动 `WRC2-05`/`06` 等长周期压测。
+2. **核心链路专项 MIP（2026-12-15 规则）**：本条直接改动权限编译内核与鉴权热路径，属核心链路高风险档，不可按普通项豁免；功能收口前须跑受影响场景的专项 [UAT-SUITE-MCP-INQUIRY-PERF](../qa/uat/suites/mcp-inquiry-performance/suite.md)，局部对照不可替代。
+3. **v1 残余项闭环清单**：① 同编排对照归因并消除连续负载后 2 次 `rss-replace`；② 在 `target-3m` **`2C/2Gi`**＋前台 Chrome 1920×1080 补跑 v1 保留项（`WRC-01/02/04/05/06` 及 `WRC-03` 严格复算完整矩阵）；③ 补齐 `WRC-07` 纯 MCP 已激活定义／具名指标夹具并验通正向受限行成交；④ `WRC-03` 锁内快确认新镜像实测计时口径（缺激活基线仍按规则记 BLOCKED，不阻断出口）；⑤ W2 独立出口（`WRC2-*`/`GOV3-*`）须待 W1a 交付、统一架构合同 §12 附录冻结与 W2 开发授权后另行启动。
 
 ## §V1 v1 正文处置（原地升级）
 
@@ -748,12 +756,12 @@ handleTemplateBatch(project, requestedTables):
 
 ## 交互评审
 
-- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：未评
-- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：未评
-- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：未评
-- Q4 决定信息是否足够；截断或隐藏时能否看见原因：未评
-- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：未评
-- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：未评
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
 
 ## Terminology Compliance
 

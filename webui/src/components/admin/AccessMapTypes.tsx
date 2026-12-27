@@ -124,6 +124,58 @@ export type AccessMapAccessGradeFilter =
   | "control"
   | "unclassified";
 
+/** 小时明细行问询种类：InquiryKind 或无关联（null）。不是筛选「全部／管理相关」。 */
+export type AccessMapDetailInquiryKind = "real" | "unreported_query" | "session_visit";
+
+export type AccessMapDetailAccessGrade =
+  | "connect"
+  | "browse"
+  | "prepare"
+  | "ask"
+  | "query"
+  | "control"
+  | "unclassified";
+
+/** Spec 20261104 §6.1：同投影小时明细行（公共响应不暴露调用 ID 列表）。 */
+export type AccessMapHourlyDetailRow = {
+  hour: string;
+  agentId: string;
+  roleId: string;
+  connectionId: string;
+  schema: string;
+  table: string;
+  inquiryKind: AccessMapDetailInquiryKind | null;
+  accessGrade: AccessMapDetailAccessGrade;
+  allowCalls: number;
+  denyCalls: number;
+};
+
+export type AccessMapHourlyDetail = {
+  rows: AccessMapHourlyDetailRow[];
+  hasMore: boolean;
+  totalRowCount: number;
+  limit: number;
+  offset: number;
+  /** REQ-0314 E16：超过单页明细上限（2,000 条）时的显式截断披露。 */
+  truncated?: boolean;
+  totalCount?: number;
+  cap?: number;
+  displayedCount?: number;
+};
+
+export type AccessMapColumnTruncation = {
+  column: string;
+  depth?: number;
+  totalCount: number;
+  displayedCount: number;
+  cap: number;
+};
+
+export type AccessMapTruncation = {
+  truncated: boolean;
+  columns: AccessMapColumnTruncation[];
+};
+
 export type AccessMapMeta = {
   window: { startIso: string; endIso: string; asOf: string };
   grant: {
@@ -167,45 +219,15 @@ export type AccessMapMeta = {
   snapshotCoverage: AccessMapCoverage;
   orphanGrants: number;
   folded: { nodes: number; edges: number };
+  /** REQ-0314 E16：图列节点上限（24）截断披露。 */
+  truncation?: AccessMapTruncation;
   countingNotes: string[];
-};
-
-/** 小时明细行问询种类：InquiryKind 或无关联（null）。不是筛选「全部／管理相关」。 */
-export type AccessMapDetailInquiryKind = "real" | "unreported_query" | "session_visit";
-
-export type AccessMapDetailAccessGrade =
-  | "connect"
-  | "browse"
-  | "prepare"
-  | "ask"
-  | "query"
-  | "control"
-  | "unclassified";
-
-/** Spec 20261104 §6.1：同投影小时明细行（公共响应不暴露调用 ID 列表）。 */
-export type AccessMapHourlyDetailRow = {
-  hour: string;
-  agentId: string;
-  roleId: string;
-  connectionId: string;
-  schema: string;
-  table: string;
-  inquiryKind: AccessMapDetailInquiryKind | null;
-  accessGrade: AccessMapDetailAccessGrade;
-  allowCalls: number;
-  denyCalls: number;
-};
-
-export type AccessMapHourlyDetail = {
-  rows: AccessMapHourlyDetailRow[];
-  hasMore: boolean;
-  totalRowCount: number;
-  limit: number;
-  offset: number;
 };
 
 export type AccessMapResponse = {
   meta: AccessMapMeta;
+  /** REQ-0314 E16：图列节点或小时明细触发截断时为 true。 */
+  truncated?: boolean;
   nodes: AccessMapNode[];
   edges: AccessMapEdge[];
   render: {

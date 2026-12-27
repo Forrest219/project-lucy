@@ -45,7 +45,7 @@ describe("scripts/eval/lucy-eval-runner.mjs", () => {
       expect(parsed.ok).toBe(true);
       if (parsed.ok) {
         expect(parsed.result).toMatchObject({
-          lucy_eval_result_version: 1,
+          eval_result_version: 1,
           suite_id: "kx_financial_v1",
           suite_hash: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           domain: "kx_financial",

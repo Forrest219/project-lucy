@@ -122,6 +122,24 @@ describe("lucy_query measure guard (SC-15)", () => {
 });
 
 describe("lucy_query disambiguation and lucy_read_source aliases (SC-23)", () => {
+  it("preserves lexical precedence and rejects a changed warm file during a mixed scan", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "req0310-order-"));
+    try {
+      const dir = path.join(root, "demo");
+      await mkdir(dir);
+      const warm = path.join(dir, "z.yaml");
+      await writeFile(warm, "name: last\n");
+      await loadAmbiguityCatalogFromDir(root);
+      await writeFile(path.join(dir, "a.yaml"), "name: first\n");
+      const catalog = await loadAmbiguityCatalogFromDir(root);
+      expect(catalog.sources.map(source => source.sourceName)).toEqual(["first", "last"]);
+      await writeFile(warm, "name: [");
+      await expect(loadAmbiguityCatalogFromDir(root)).rejects.toThrow("catalog_partial_load_error:demo/z.yaml");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it("returns ACL-scoped qualified names and does not generate a join", () => {
     const guard = applyLucyCallGuard({
       toolName: "lucy_query",

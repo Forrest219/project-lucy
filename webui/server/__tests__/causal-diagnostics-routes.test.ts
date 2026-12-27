@@ -135,4 +135,36 @@ describe("GET /api/admin/diagnostics/causal — HTTP gate (REQ-0141 SC-06)", () 
     expect(response.json().ok).toBe(true);
     await app.close();
   });
+
+  // F12: new kinds must be accepted as valid filter values
+  it("F12: accepts process_exit, unclean_exit_detected, event_loop_stall as valid kind filters", async () => {
+    trustedActorFromRequestMock.mockReturnValue(OWNER_ACTOR);
+    const app = makeApp();
+
+    for (const kind of ["process_exit", "unclean_exit_detected", "event_loop_stall"] as const) {
+      const response = await app.inject({
+        method: "GET",
+        url: `/api/admin/diagnostics/causal?kind=${kind}`,
+      });
+      expect(response.statusCode).toBe(200);
+      const body = response.json();
+      expect(body.ok).toBe(true);
+      // entries may be [] (ring is empty for this kind) but the route must not reject it
+      expect(Array.isArray(body.data.entries)).toBe(true);
+    }
+    await app.close();
+  });
+
+  it("F12: an unknown kind value is silently ignored (treated as no-kind filter)", async () => {
+    trustedActorFromRequestMock.mockReturnValue(OWNER_ACTOR);
+    const app = makeApp();
+    const response = await app.inject({
+      method: "GET",
+      url: "/api/admin/diagnostics/causal?kind=totally_unknown_kind",
+    });
+    // Should return 200 (unknown kind → kind filter not applied, returns all)
+    expect(response.statusCode).toBe(200);
+    expect(response.json().ok).toBe(true);
+    await app.close();
+  });
 });

@@ -80,8 +80,11 @@ export interface WikiAccessConfigSnapshot {
   role_channel_version: string;
 }
 
-function roleGrants(roleTools: string[] | undefined, tool: string): boolean {
-  return Array.isArray(roleTools) && roleTools.includes(tool);
+function roleGrants(roleTools: string[] | undefined, tools: string | readonly string[]): boolean {
+  if (!Array.isArray(roleTools)) return false;
+  return Array.isArray(tools)
+    ? (tools as readonly string[]).some((tool) => roleTools.includes(tool))
+    : roleTools.includes(tools as string);
 }
 
 /**

@@ -76,6 +76,21 @@ describe("ops step UAT guard", () => {
     await app.close();
   });
 
+  it("exposes the live diagnostic gate state for deterministic UAT timing", async () => {
+    const deps = {
+      ...dependencies(),
+      readDiagnosticState: vi.fn(() => ({ inFlight: false, cooldownRemainingMs: 0, skippedInFlight: 3 }))
+    };
+    const app = await build(true, deps);
+    const state = await app.inject({ method: "GET", url: "/api/admin/ops-step-uat/diagnostic-state" });
+    expect(state.statusCode).toBe(200);
+    expect(state.json()).toEqual({
+      ok: true,
+      data: { inFlight: false, cooldownRemainingMs: 0, skippedInFlight: 3 }
+    });
+    await app.close();
+  });
+
   it("keeps background and stdout controls behind the enabled registration", async () => {
     const deps = dependencies();
     const app = await build(true, deps);

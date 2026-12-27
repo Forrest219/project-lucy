@@ -110,10 +110,11 @@ function ensureWorker(): Worker {
 }
 
 function runInWorker<T>(payload: {
-  op: "parse" | "parseManifest" | "parseJson";
-  text: string;
+  op: "parse" | "parseManifest" | "parseJson" | "parseJsonSplitEntries" | "readJsonSplitEntries" | "stringify";
+  text?: string;
   json?: boolean;
   compiledMaxBytes?: number;
+  value?: unknown;
 }): Promise<T> {
   clearIdleTimer();
   const worker = ensureWorker();
@@ -145,6 +146,33 @@ export async function parseYamlOffMainThread(
   return res.value;
 }
 
+/** Parse access YAML off the event loop once the document reaches the large-file threshold. */
+export async function parseAccessYamlDocument(text: string): Promise<unknown> {
+  if (text.length >= OFF_THREAD_YAML_THRESHOLD_BYTES) {
+    return parseYamlOffMainThread(text);
+  }
+  const { parse } = await import("yaml");
+  return parse(text);
+}
+
+/**
+ * Stringify an access document off the event loop when the JSON estimate is
+ * already large. `stringifySafe` stays the small-document path so alias rules
+ * remain identical.
+ */
+export async function stringifyAccessYamlDocument(value: unknown): Promise<string> {
+  const estimate = JSON.stringify(value)?.length ?? 0;
+  if (estimate >= OFF_THREAD_YAML_THRESHOLD_BYTES / 2) {
+    const res = await runInWorker<{ ok: true; value: string }>({
+      op: "stringify",
+      value
+    });
+    return res.value;
+  }
+  const { stringifySafe } = await import("./yaml-safe.js");
+  return stringifySafe(value, { lineWidth: 0 });
+}
+
 /**
  * {@link parseYamlOffMainThread} that also returns the value's JSON text when it
  * survives a JSON round trip unchanged and stays within `maxBytes`, computed in
@@ -166,6 +194,30 @@ export async function parseYamlOffMainThreadCompiled(
 export async function parseJsonOffMainThread(text: string): Promise<unknown> {
   const res = await runInWorker<{ ok: true; value: unknown }>({ op: "parseJson", text });
   return res.value;
+}
+
+export type SplitJsonLedgerEntries = {
+  ok: true;
+  window: unknown;
+  checkpoint: unknown;
+  verifiedPlan: unknown;
+  ledger: {
+    latestSeq?: number;
+    latestHash?: string;
+    cutoverFrozen?: boolean;
+    seenOperations?: unknown;
+  };
+  entryJson: string[];
+};
+
+/** Parse a large JSON ledger off the event loop and return each entry as its own JSON text. */
+export async function parseJsonSplitEntriesOffMainThread(text: string): Promise<SplitJsonLedgerEntries> {
+  return runInWorker<SplitJsonLedgerEntries>({ op: "parseJsonSplitEntries", text });
+}
+
+/** Read and split a large JSON ledger in the worker so the file text never crosses onto the event loop. */
+export async function readJsonSplitEntriesOffMainThread(filePath: string): Promise<SplitJsonLedgerEntries> {
+  return runInWorker<SplitJsonLedgerEntries>({ op: "readJsonSplitEntries", text: filePath });
 }
 
 export async function parseManifestOffMainThread(

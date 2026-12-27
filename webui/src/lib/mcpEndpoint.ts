@@ -1,3 +1,6 @@
+import { DEFAULT_BRAND_SLUG } from "../../shared/brand-slug";
+export { DEFAULT_BRAND_SLUG };
+
 // Shared helpers for building ready-to-paste MCP config snippets.
 //
 // All WebUI surfaces (`/onboarding`, `/connections`, `/admin/agents`,
@@ -8,7 +11,6 @@
 // their Agent platform.
 
 export const MCP_TOKEN_PLACEHOLDER = "<LUCY_AGENT_TOKEN>";
-export const DEFAULT_BRAND_SLUG = "lucy";
 
 export function clientServerName(brandSlug: string = DEFAULT_BRAND_SLUG, connectionId?: string): string {
   const slug = brandSlug.trim() || DEFAULT_BRAND_SLUG;

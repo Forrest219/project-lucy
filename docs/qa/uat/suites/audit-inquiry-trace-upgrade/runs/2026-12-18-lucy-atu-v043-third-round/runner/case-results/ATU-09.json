@@ -1,0 +1,19 @@
+{
+  "caseId": "ATU-09",
+  "status": "BLOCKED",
+  "reason": "no_case_level_sql_or_browser_assertion: legacy fixture row seeded (SRC-LEGACY-01 expectedCounts turns=1 calls=0 verified in isolated DB) and Base legacy rows existed before switch, but no SQL/browser confirmation of 改造前 record placeholder/unclassified rendering and orphan-inquiry absence was executed",
+  "browserTimingMs": null,
+  "apiTimingMs": null,
+  "evidenceRefs": [
+    "expected.json",
+    "oracle/resolved-manifest.json",
+    "preflight/preflight.json",
+    "audit/expected-resolved-audit.md",
+    "audit/expected-resolved-audit.json",
+    "fixture-output/seed-receipt.json",
+    "fixture-output/object-bindings.json",
+    "environment/identities-verification.json",
+    "environment/scale-check.txt",
+    "browser/atu-v043-browser-evidence.json"
+  ]
+}

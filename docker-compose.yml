@@ -4,10 +4,13 @@ services:
       context: .
       args:
         KTX_VERSION: "${KTX_VERSION:-0.16.0}"
-        LUCY_VERSION: "${LUCY_VERSION:-0.43.0}"
+        LUCY_VERSION: "${LUCY_VERSION:-0.45.0}"
+        # Ordinary Compose builds are preview-only. Controlled/customer builds
+        # pass LUCY_RELEASE_CHANNEL=unknown through their own build command.
+        LUCY_RELEASE_CHANNEL: "preview"
         # Source commit for /app/BUILD_REVISION. Not a product version and not a
         # runtime env. Empty fails the image build — export via upgrade-lucy.sh
-        # or pass a full 40-hex sha explicitly.
+        # or pass a full 40-hex sha explicitly. Dirty must be the raw value 0 or 1.
         LUCY_GIT_SHA: "${LUCY_GIT_SHA:-}"
         LUCY_GIT_DIRTY: "${LUCY_GIT_DIRTY:-}"
         # Customer / production baseline is amd64. Override on arm64 hosts.
@@ -15,7 +18,7 @@ services:
         TARGETARCH: "${TARGETARCH:-amd64}"
         # Optional PyPI mirror (see Dockerfile ARG block). Empty = official pypi.org.
         UV_INDEX_URL: "${UV_INDEX_URL:-}"
-    image: project-lucy:local
+    image: "${LUCY_IMAGE:-project-lucy:local}"
     environment:
       KTX_PROJECT_ROOT: /data/lucy
       # Product version comes from the image ENV baked at build time (Dockerfile

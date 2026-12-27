@@ -1,3 +1,4 @@
+import { registerRecoveryIngress } from "./recovery/admission.js";
 import { createReadStream } from "node:fs";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
@@ -5,14 +6,20 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import Fastify, { type FastifyError, type FastifyReply, type FastifyRequest } from "fastify";
 import { parse, parseDocument } from "yaml";
-import { buildProxy, getDataQaInstructionsStatus } from "./proxy/mcp-proxy.js";
+import { buildProxy, getDataQaInstructionsStatus, loadDataQaInstructions } from "./proxy/mcp-proxy.js";
 import { setWebUiListeningForPolicy } from "./proxy/policy-warmup.js";
 import { serveStaticAsset } from "./static-assets";
 import { addTiming, registerEntryPerformanceTiming, withRequestTiming } from "./entry-performance-timing";
 import { displayGenerations, onDisplayGenerationChange, withDisplayWriteBarrier } from "./display-generation";
 import { withKtxYamlWriteLock } from "./ktx-yaml-write-lock";
 import { parseProbePurpose, ProbeScheduler, type ProbeTiming } from "./background-probes";
-import { automaticProbeFallback, displayBudgetFor, markProbeCacheOwner, rememberProbeResult, replyIfDegradedRead } from "./display-http";
+import { automaticProbeFallback, displayBudgetFor, markProbeCacheOwner, rememberProbeResult, replyIfDegradedRead, setBusyReasonHeaders } from "./display-http";
+import {
+  AMBIGUOUS_PROTOCOL_HEADER,
+  AmbiguousProtocolHeaderError,
+  ambiguousHeaderLogFields,
+  assertNoAmbiguousInboundGatewayHeaders
+} from "./http-protocol-headers.js";
 import {
   getDisplaySnapshot,
   prewarmDisplaySnapshots,
@@ -40,8 +47,12 @@ import { isSqlServerDriver, normalizeEnabledTableNames } from "../src/lib/enable
 import { joinCandidatesPath, readJoinCandidates, writeJoinCandidates, type JoinCandidate } from "./joins-sidecar";
 import { formatConnectionErrorMessage } from "./connection-errors";
 import { peekKtxRuntimeStatus, readKtxRuntimeStatusCached } from "./ktx-runtime";
-import { resolveLucyVersion } from "./lucy-version.js";
-import { loadRuntimeRevision } from "./lucy-revision.js";
+import {
+  resolveLucyIdentity,
+  toPublicLucyIdentity,
+  type LucyIdentityOptions,
+  type LucyProcessIdentity
+} from "./lucy-version.js";
 import { reindexProject, validateSource, testConnection, type ValidationResult } from "./ktx";
 import { applyColumnTypeContractToValidation } from "./publish-gate";
 import {
@@ -55,6 +66,11 @@ import { readSchemaTableRejection } from "../shared/schema-table-rejection.js";
 import { SCHEMA_REQUEST_TIMEOUT_MS } from "./schema-read-deadline.js";
 import { CALL_BUDGET_MS, parseRequestedTables } from "./schema-structure-batch";
 import { withHeavyWorkPermit, WorkloadCapacityBusyError } from "./runtime/heavy-work-capacity.js";
+import { serializeRequestForLog } from "./runtime/log-redaction.js";
+import {
+  reconciliationReservedBytes,
+  tryReserveBackgroundHelper
+} from "./admin/reconciliation-memory-budget.js";
 import { hashSessionJti } from "./security/store.js";
 import {
   addSchema,
@@ -72,6 +88,7 @@ import {
   updateConnectionEndpoint,
   updateSqliteConnectionPath
 } from "./project";
+import { migrateLegacyExposureLedgers } from "./exposure-migration.js";
 import { loadContentPaths, resolveContentPaths } from "./paths";
 // P0-1 问题类型口径绑定（Spec v0.9 O1）。
 import {
@@ -81,7 +98,7 @@ import {
 } from "./proxy/caliber-binding-registry";
 import { withCaliberBindingRegistryExclusion } from "./proxy/caliber-binding-lock";
 import { collectContentLayout, mirrorOnlySemanticRelPaths, type ContentLayoutStatus } from "./content-layout";
-import { buildSemanticModelIndex } from "./semantic-identity";
+import { buildSemanticModelIndex, createSemanticPhaseReadContext, SemanticIdentityError } from "./semantic-identity";
 import { applySharedSemanticLegality } from "./semantic-checks";
 import {
   // Ingest sidecar is M13 legacy. M14 keeps the helpers for the deprecated
@@ -186,13 +203,19 @@ import { registerRoleRoutes } from "./admin/roles.js";
 import { registerTokenRoutes } from "./admin/tokens.js";
 import { registerPolicyRuntimeRoutes } from "./admin/policy-runtime.js";
 import {
+  ackKtxWritePolicyRuntime,
   getPolicyRuntimeStatus,
   isPolicyRuntimeHealthy,
   runtimeConsistencyForInputs,
   warmPreviewSourceMap,
   type DisplayPolicyInputs
 } from "./proxy/acl.js";
-import { getAuditDb, recordConfigChange, registerAgentAuditRoutes, registerAuditRoutes } from "./admin/audit.js";
+import {
+  markPolicyDiskWrite,
+  readPolicySyncHealthSnapshot,
+  sanitizePolicySyncErrorSummary
+} from "./proxy/policy-sync-state.js";
+import { getAuditDb, prewarmAuditSourcesDefaultCache, recordConfigChange, registerAgentAuditRoutes, registerAuditRoutes } from "./admin/audit.js";
 import { registerAuditReconciliationRoutes } from "./admin/audit-reconciliation-routes.js";
 import { registerAuditTestFaultRoutes } from "./admin/routes/audit-test-faults.js";
 import { registerAuditTestReconcileRoutes } from "./admin/routes/audit-test-reconcile.js";
@@ -206,6 +229,7 @@ import { registerRowPolicySetupWizardRoutes } from "./admin/row-policy-setup-wiz
 // Lucy v0.25 / L25-14 R1 — 行策略模板与按表反查（P1-1）。
 import { registerRowPolicyTemplateRoutes } from "./admin/routes/row-policy.js";
 import { registerRowPolicyDowngradeRoutes } from "./admin/row-policy-downgrade-routes.js";
+import { registerSemanticTaskRoutes } from "./admin/semantic-tasks.js";
 // Lucy v0.25 / L25-01 — Agent 与角色授权摘要（P1-2）。
 import { registerAuthorizationSummaryRoutes } from "./admin/routes/authorization-summary.js";
 // Lucy v0.25 / L25-08 — 访问关系图（P1-3）。
@@ -214,11 +238,14 @@ import { makeWALAccessSnapshot } from "./admin/permission-display.js";
 import { beginGovernanceListRead, endGovernanceListRead, noteGovernanceReadServed, registerAccessWriteStatusRoutes } from "./admin/access-write-status.js";
 import type { WalOperationReceiptLookup } from "./access-store/wal-receipt-status.js";
 import { registerCausalDiagnosticsRoutes } from "./admin/causal-diagnostics-routes.js";
+import { registerDiagnosticsIncidentBundleRoutes } from "./admin/diagnostics-incident-bundle.js";
 // Lucy v0.25 / L25-10 — Hive 直连的配置面（P1-4，仅编译侧）。
 import { hivePublication } from "./hive/publication.js";
 import { updateHiveEnabledTables } from "./hive/enabled-tables.js";
 import { registerHiveConnectionRoutes } from "./admin/routes/hive.js";
 import { warmAuditDatabases } from "./admin/audit-warmup.js";
+import { prewarmGovernanceAuditWorker } from "./admin/governance-audit-worker-client.js";
+import { sweepStaleAuditExportTempZips } from "./proxy/zip-store.js";
 import { auditedWriteFile } from "./admin/config-audit-write.js";
 import { registerMcpToolsRoutes } from "./admin/mcp-tools.js";
 import { registerMcpPlaygroundRoutes } from "./admin/mcp-playground.js";
@@ -231,7 +258,14 @@ import {
 } from "./admin/mcp-runtime.js";
 import { markExecutionRuntimePending } from "./admin/mcp-runtime-reload.js";
 import { readKtxYamlDigest, snapshotExecutionRuntimeObservations } from "./mcp-runtime-state.js";
-import { collectDiagnosticIo, type DiagnosticStepHold } from "./runtime/diagnostic-collector.js";
+import {
+  collectDiagnosticIo,
+  diagnosticCollectCooldownRemainingMs,
+  noteDiagnosticCollectorSkip,
+  readDiagnosticCollectorGate,
+  type DiagnosticStepHold
+} from "./runtime/diagnostic-collector.js";
+import { getMcpGet404Total } from "./proxy/mcp-get-404-counter.js";
 import {
   createOpsStepId,
   getOpsStepJournal,
@@ -270,6 +304,7 @@ import { buildAdminOpenApiDocument } from "./admin/openapi-document.js";
 import { registerOidcRoutes } from "./auth/oidc-routes.js";
 import { registerBrandingRoutes } from "./branding.js";
 import { classifyPublicEntrySurface, publicEntryHeavyWorkCounters, runAsPublicEntry } from "./public-entry-surface.js";
+import { registerDutyHooks, visibleWiki, guardedWikiSave } from "./auth/duty-endpoints.js";
 import { actorIdFromRequest, requireWebuiAuthHook } from "./auth/guard.js";
 import { ActorUnresolvedError, auditActorFields, trustedActorFromRequest } from "./security/request-actor.js";
 import { assertStartupPolicy, resolveCookieSecure } from "./auth/deployment-mode.js";
@@ -305,10 +340,15 @@ import {
   installProcessDrainSignalHandlers,
   SERVICE_DRAINING,
   SERVICE_DRAINING_MESSAGE,
+  setProcessExitTestament,
   startWatchingParentDrainRequest,
   tryAdmitBusinessWork,
   type AdmitTicket
 } from "./runtime/process-drain.js";
+import { initRuntimeBlackbox, recordProcessExitTestament } from "./runtime/runtime-blackbox.js";
+import { initAccessLog, buildAccessLogEntry, writeAccessLogEntry } from "./runtime/http-access-log.js";
+import { registerInFlight, unregisterInFlight } from "./runtime/in-flight-requests.js";
+import { initEventLoopStallDetection } from "./runtime/event-loop-delay.js";
 import {
   bindDiagnosticSnapshotService,
   DiagnosticSnapshotService,
@@ -331,6 +371,9 @@ import { registerSuiteImportRoutes } from "./eval/suite-import.js";
 import { registerRunnerRoutes } from "./eval/runner.js";
 import { registerMonitorRoutes } from "./eval/monitor.js";
 import { registerFieldQuestionRoutes } from "./eval/field-questions.js";
+import { registerJourneyDraftRoutes } from "./eval/journey-drafts.js";
+import { mapImpactToEvalDomains } from "./eval/domain-mapping.js";
+import { enqueuePublishSmoke } from "./eval/publish-smoke.js";
 import { registerR1ObservabilityRoutes } from "./observability.js";
 import { registerCallMonitorRoutes } from "./ops/call-monitor.js";
 import { safeWrite } from "./fs-safe.js";
@@ -355,6 +398,7 @@ import {
   assertQueryBindAckForSourceWrite,
   type SemanticAssetPublishRequest,
   type SemanticAssetReleaseListQuery,
+  type SemanticAssetReleaseRecord,
   type SemanticAssetReleaseTrigger,
   type SemanticAssetValidateRequest,
   persistSemanticBatchSnapshot
@@ -375,9 +419,18 @@ import {
   readPublishEvidence,
   type PublishImpact
 } from "./publish-impact.js";
+import { checkDiffSize, PublishDiffError, runPublishDiff } from "./publish-impact-client.js";
 import { readPublishAuthority } from "./publish-authority.js";
+import { evaluateSourcePublishAuthority, invalidateSourcePendingCache } from "./publish-authority-source.js";
+import { buildZeroChangeReconfirmationMeta } from "./detail-readiness-self-check.js";
+import {
+  getCachedDetailReadinessReport,
+  parseReindexCounts,
+  recordReindexExecutionHealthRefresh,
+  runDetailReadinessSelfCheck
+} from "./detail-readiness-runtime.js";
 import { exportSemanticAssetPackage, recordSemanticAssetExport } from "./semantic-asset-export.js";
-import { recoverSemanticJournalsAtStartup, isRecoveryRequired } from "./semantic-recovery-journal.js";
+import { recoverSemanticJournalsAtStartup, isRecoveryRequired, latchSemanticRecoveryAdmission } from "./semantic-recovery-journal.js";
 import { setInMemoryRecoveryRequiredSync, verifyAccessRecoveryOnStartup } from "./access-recovery.js";
 import { rebuildNarrowingGuardsFromAudit, reconcileInterruptedAccessWrite } from "./admin/access-config.js";
 import { markWebuiReadyForSupervisor } from "./runtime/authorization-write-liveness.js";
@@ -402,7 +455,7 @@ import {
 import {
   buildPublishHistoryCsvRows,
   formatPublishHistoryExportFilenameStamp,
-  projectPublicRelease
+  projectPublicRelease as projectReleaseStatus
 } from "../src/lib/publishHistoryLabels.js";
 import {
   buildSemanticRestorePackage,
@@ -711,31 +764,26 @@ async function ktxDigestSnapshot(projectRoot: string): Promise<string> {
   return readKtxYamlDigest(projectRoot).catch(() => "");
 }
 
-/**
- * P1-64／REQ-030-085 D9 — narrow Policy ack for the two ktx.yaml write paths
- * (connection create + enabled-tables). Source Map compile failure must not
- * report policyRuntimeAck/runtimeAck=true. Does not change evaluateRuntimeAck
- * used by Access writes (D10).
- */
-function ackKtxWritePolicyRuntime(status: {
-  policyVersion: string;
-  degradedGlobal: boolean;
-  issues: Array<{ reason?: string }>;
-}): {
-  policyRuntimeAck: boolean;
-  runtimeAck: boolean;
-  policyRuntimeIssues: Array<{ reason?: string }>;
-} {
-  const sourceMapFailed = status.issues.some((issue) =>
-    (issue.reason ?? "").startsWith("source_map_compile_failed:")
-  );
-  const policyRuntimeAck =
-    status.policyVersion !== "" && !status.degradedGlobal && !sourceMapFailed;
-  return {
-    policyRuntimeAck,
-    runtimeAck: policyRuntimeAck,
-    policyRuntimeIssues: status.issues
-  };
+function isExecutionRuntimeNotLoaded(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { statusCode?: unknown; code?: unknown };
+  return candidate.statusCode === 503 || candidate.code === "EXECUTION_RUNTIME_NOT_LOADED";
+}
+
+function sanitizeWrittenFilePaths(files: Array<{ filePath: string }>, projectRoot: string): string[] {
+  return files.map(({ filePath }) => {
+    const normalized = filePath.replace(/\\/g, "/");
+    let relative = normalized;
+    if (path.isAbsolute(normalized)) {
+      const candidate = path.relative(projectRoot, normalized).replace(/\\/g, "/");
+      relative = candidate.startsWith("..") ? path.basename(normalized) : candidate;
+    } else {
+      relative = normalized.replace(/^\.\//, "");
+    }
+    return relative.startsWith(".ktx/secrets/")
+      ? `${relative.slice(0, relative.lastIndexOf("/") + 1)}<redacted>`
+      : relative;
+  });
 }
 
 async function executionAckForConnection(connectionId: string): Promise<{
@@ -831,19 +879,29 @@ function logProbeTiming(request: FastifyRequest, kind: string, purpose: string, 
 async function buildPendingChangedFiles(
   projectRoot: string,
   snapshot: PublishPendingSnapshot,
-  scan: PublishContentScan
+  scan: PublishContentScan,
+  contentPaths: Awaited<ReturnType<typeof resolveContentPaths>>,
+  signal: AbortSignal
 ): Promise<Array<{ filePath: string; status: string; diff: string }>> {
+  let payloadBytes = 0;
   return mapLimit(snapshot.changes, 4, async (change) => {
+    signal.throwIfAborted();
     const evidence = await readPublishEvidence(
       projectRoot,
       evidenceRefFor(change.logicalPath, "diff"),
-      scan
+      scan,
+      contentPaths
     );
-    return {
+    const row = {
       filePath: change.logicalPath,
       status: change.changeType,
       diff: evidence?.kind === "diff" ? evidence.content : ""
     };
+    // Never accumulate an unbounded list or return a truncated diff.
+    checkDiffSize(payloadBytes + Buffer.byteLength(row.diff));
+    payloadBytes += Buffer.byteLength(JSON.stringify(row));
+    checkDiffSize(payloadBytes);
+    return row;
   });
 }
 
@@ -889,24 +947,24 @@ async function buildPublishImpactSafely(
 async function resolvePendingValidationTargets(
   projectRoot: string,
   snapshot: PublishPendingSnapshot
-): Promise<Array<{ conn: string; schema: string; table: string }>> {
+) {
+  // PublishWorkbench automatically validates even a Wiki-only batch.
+  // Only live overlays can ever yield a table validation target.
+  const overlays = snapshot.changes.filter(change =>
+    change.changeType !== "deleted" && isOverlayLogicalPath(change.logicalPath)
+  );
+  if (overlays.length === 0) return null;
   const targets: Array<{ conn: string; schema: string; table: string }> = [];
   const seen = new Set<string>();
-  let modelIndex;
-  try {
-    modelIndex = await buildSemanticModelIndex(projectRoot);
-  } catch {
-    // An unreadable model blocks the impact, but it must not crash the
-    // validation route: the caller still gets an empty, honest result.
-    return targets;
-  }
-  for (const change of snapshot.changes) {
-    if (change.changeType === "deleted") continue;
-    if (!isOverlayLogicalPath(change.logicalPath)) continue;
+  const phase = await createSemanticPhaseReadContext(projectRoot, { offloadLargeYaml: true });
+  const modelIndex = await buildSemanticModelIndex(projectRoot, phase);
+  for (const change of overlays) {
     const owners = modelIndex.overlayOwners.get(change.logicalPath) ?? [];
-    if (owners.length !== 1) continue;
+    if (owners.length !== 1) {
+      throw new SemanticIdentityError("SEMANTIC_MODEL_UNREADABLE", "无法唯一确定待校验表。");
+    }
     const entry = modelIndex.byKey.get(owners[0]!);
-    if (!entry) continue;
+    if (!entry) throw new SemanticIdentityError("SEMANTIC_MODEL_UNREADABLE", "待校验表不存在。");
     const key = `${entry.identity.connectionId}/${entry.identity.schema}/${entry.identity.table}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -916,7 +974,7 @@ async function resolvePendingValidationTargets(
       table: entry.identity.table
     });
   }
-  return targets;
+  return { targets, index: modelIndex, readContext: phase };
 }
 
 let contentLayoutCache: { at: number; value: ContentLayoutStatus | null } | null = null;
@@ -928,7 +986,8 @@ const CONTENT_LAYOUT_TTL_MS = 30_000;
  */
 async function collectDependencyDiagnostics(
   signal: AbortSignal,
-  uatTrigger?: { opId: string; steps: DiagnosticStepHold["steps"]; holdMs: number }
+  uatTrigger: { opId: string; steps: DiagnosticStepHold["steps"]; holdMs: number } | undefined,
+  identity: LucyProcessIdentity
 ): Promise<DiagnosticData> {
   const policy = getPolicyRuntimeStatus();
   const reusedLayout = contentLayoutCache?.value && Date.now() - contentLayoutCache.at < CONTENT_LAYOUT_TTL_MS
@@ -951,9 +1010,11 @@ async function collectDependencyDiagnostics(
   return {
     status: healthy ? "ok" : "degraded",
     ...(resolveCookieSecure().insecureTestProfile ? { insecureTestProfile: true } : {}),
-    lucyVersion: resolveLucyVersion(),
-    ...loadRuntimeRevision(),
-    bundledKtxVersion: process.env.LUCY_BUNDLED_KTX_VERSION ?? "unknown",
+    productVersion: identity.productVersion,
+    lucyVersion: identity.lucyVersion,
+    gitSha: identity.gitSha,
+    gitDirty: identity.gitDirty,
+    bundledKtxVersion: identity.bundledKtxVersion,
     ktxRuntime: {
       ready: ktxRuntime.ready,
       status: ktxRuntime.status,
@@ -967,6 +1028,9 @@ async function collectDependencyDiagnostics(
     },
     execution: io.execution,
     dataQaInstructions: getDataQaInstructionsStatus(),
+    mcpGet404Total: getMcpGet404Total(),
+    mcp_get_404_total: getMcpGet404Total(),
+    diagnosticCollector: readDiagnosticCollectorGate(),
     ...(contentLayout ? { contentLayout } : {})
   };
 }
@@ -976,6 +1040,7 @@ async function collectDependencyDiagnostics(
  * Uses peeks / env / already-cached process identity — no diagnostic I/O.
  */
 function unknownDiagnosticData(processIdentity: {
+  productVersion: string;
   lucyVersion: string;
   gitSha: string;
   gitDirty: boolean;
@@ -999,6 +1064,7 @@ function unknownDiagnosticData(processIdentity: {
     // uncached and execution unverified, status stays degraded.
     status: healthy ? "ok" : "degraded",
     ...(resolveCookieSecure().insecureTestProfile ? { insecureTestProfile: true } : {}),
+    productVersion: processIdentity.productVersion,
     lucyVersion: processIdentity.lucyVersion,
     gitSha: processIdentity.gitSha,
     gitDirty: processIdentity.gitDirty,
@@ -1015,12 +1081,16 @@ function unknownDiagnosticData(processIdentity: {
       healthy: policyHealthy
     },
     execution,
-    dataQaInstructions: getDataQaInstructionsStatus()
+    dataQaInstructions: getDataQaInstructionsStatus(),
+    mcpGet404Total: getMcpGet404Total(),
+    mcp_get_404_total: getMcpGet404Total(),
+    diagnosticCollector: readDiagnosticCollectorGate()
   };
 }
 
 function probeDataFromMemory(
   processIdentity: {
+    productVersion: string;
     lucyVersion: string;
     gitSha: string;
     gitDirty: boolean;
@@ -1036,14 +1106,22 @@ function probeDataFromMemory(
 async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const results = new Array<R>(items.length);
   let next = 0;
+  let failed = false;
   const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (next < items.length) {
+    while (!failed && next < items.length) {
       const index = next;
       next += 1;
-      results[index] = await fn(items[index]);
+      try {
+        results[index] = await fn(items[index]);
+      } catch (error) {
+        failed = true;
+        throw error;
+      }
     }
   });
-  await Promise.all(workers);
+  // Account for outstanding evidence reads before handing the slot back.
+  const settled = await Promise.allSettled(workers);
+  for (const result of settled) if (result.status === "rejected") throw result.reason;
   return results;
 }
 
@@ -1060,6 +1138,8 @@ const SPLIT_GOVERNANCE_READ = /^\/api\/admin\/(roles|agents)(?:\/[A-Za-z0-9_-]+)
 const SPLIT_WAL_ROLE_DESCRIPTION_WRITE = /^\/api\/admin\/roles\/[A-Za-z0-9_-]+$/;
 const SPLIT_WAL_SUMMARY = /^\/api\/admin\/authorization-summary\/(agent|role)\/[A-Za-z0-9_-]+$/;
 const SPLIT_WAL_ADDITIONAL_READS = [
+  // Owner delegation setup reads the same WAL Agent snapshot as C3.
+  /^\/api\/admin\/admins(?:\/(?:duty-policy|mcp-delegations))?$/,
   /^\/api\/admin\/roles\/[A-Za-z0-9_-]+\/context-access$/,
   /^\/api\/admin\/agents\/[A-Za-z0-9_-]+\/effective-permissions$/,
   /^\/api\/admin\/tokens$/,
@@ -1077,6 +1157,8 @@ const SPLIT_WAL_ADDITIONAL_READS = [
 ];
 const SPLIT_WAL_MUTATIONS: Record<string, RegExp[]> = {
   POST: [
+    /^\/api\/admin\/admins\/duty-policy\/(?:resume|abort)$/,
+    /^\/api\/admin\/admins\/mcp-delegations\/(?:create|revoke)\/(?:preview|commit)$/,
     /^\/api\/admin\/(roles|agents)$/,
     /^\/api\/admin\/roles\/(?:_preview|[A-Za-z0-9_-]+\/copy)$/,
     /^\/api\/admin\/agents\/[A-Za-z0-9_-]+\/tokens(?:\/[^/]+\/renew)?$/,
@@ -1106,9 +1188,20 @@ export function buildServer(options: {
   splitWalRoleWrite?: import("./runtime/split-wal-role-write.js").SplitWalRoleWritePort;
   splitWalWrite?: import("./runtime/split-wal-write-runtime.js").SplitWalWriteRuntimePorts;
   hivePublicationRuntime?: import("./runtime/wal-ops-dependency-runtime.js").WalOpsDependencyRuntime;
+  /** Test seam for the frozen process identity sources (REQ-030-072 T4). */
+  buildIdentity?: LucyIdentityOptions;
 } = {}) {
   assertStartupPolicy(); // invalid mode, Chart-mode override or insecure customer cookie refuses to start
-  const app = Fastify({ logger: true });
+  // REQ-0289 R4 / SC-05a — request URL sanitizer at logger creation (first access record on):
+  // raw reconciliation cursors, credentials and raw filter values never reach logs.
+  const app = Fastify({
+    logger: {
+      serializers: {
+        req: serializeRequestForLog
+      }
+    }
+  });
+  registerRecoveryIngress(app);
   markProbeCacheOwner(); // REQ-0228 A2: this process owns the in-memory last-probe results.
   if (options.splitReadOnlyTest) {
     app.addHook("onRequest", (request, reply, done) => {
@@ -1166,14 +1259,69 @@ export function buildServer(options: {
     });
   }
   // Capture process identity once at server build so probe handlers never read VERSION/git.
-  const processIdentity = {
-    lucyVersion: resolveLucyVersion(),
-    ...loadRuntimeRevision(),
-    bundledKtxVersion: process.env.LUCY_BUNDLED_KTX_VERSION ?? "unknown"
-  };
+  // REQ-0262 SC-04 + REQ-030-072 §3.1/§3.2: one frozen snapshot feeds both probes.
+  const identityOptions: LucyIdentityOptions = options.buildIdentity ?? {};
+  const processIdentity = resolveLucyIdentity({
+    ...identityOptions,
+    warn: identityOptions.warn ?? ((message: string) => console.warn(message))
+  });
+  const publicProcessIdentity = Object.freeze(toPublicLucyIdentity(processIdentity));
+
+  // Global access log hooks — registered before auth hooks (note: splitReadOnlyTest hooks
+  // above are registered earlier) so they capture 401/403 rejections.
+  // Strictly sanitized: no headers/cookies/body/raw query values.
+  // Unmatched routes log a fixed label: raw paths may carry identifiers or secrets.
+  const diagRoute = (request: FastifyRequest) =>
+    (request.routeOptions as { url?: string } | undefined)?.url ?? "<unmatched>";
+  type DiagRequest = FastifyRequest & { _diagSettle?: (aborted: boolean) => void };
+  app.addHook("onRequest", (request, reply, done) => {
+    const startMs = Date.now();
+    const route = diagRoute(request);
+    registerInFlight({
+      requestId: request.id,
+      route,
+      method: request.method,
+      startMs,
+      hasSince: request.url.includes("since=") ? true : undefined,
+    });
+    // onResponse does not run when the client disconnects first, so the socket close also settles.
+    let settled = false;
+    const settle = (clientAborted: boolean) => {
+      if (settled) return;
+      settled = true;
+      try {
+        unregisterInFlight(request.id);
+        const durationMs = Date.now() - startMs;
+        if (route === "/api/livez" && reply.statusCode === 200 && durationMs < 200 && !clientAborted) return;
+        writeAccessLogEntry(buildAccessLogEntry({
+          requestId: request.id,
+          method: request.method,
+          route,
+          url: request.url,
+          statusCode: reply.statusCode,
+          durationMs,
+          clientAborted,
+        }));
+      } catch { /* diagnostics must not affect the request */ }
+    };
+    (request as DiagRequest)._diagSettle = settle;
+    reply.raw.once("close", () => settle(!reply.raw.writableEnded));
+    done();
+  });
+  app.addHook("onResponse", (request, _reply, done) => {
+    (request as DiagRequest)._diagSettle?.(false);
+    done();
+  });
   // P1-61 — background diagnostic snapshot; probe routes only read memory.
+  // REQ-0289: defer periodic diagnostic tsx forks while an active reconciliation
+  // page holds a memory reservation so 2C containers are not CPU-throttled by
+  // competing diagnostic collector forks (resumes immediately once the page finishes).
   const diagnosticSnapshot = new DiagnosticSnapshotService({
-    deferTick: options.splitReadOnlyTest ? backgroundSlotBusy : undefined,
+    deferTick: () =>
+      (Boolean(options.splitReadOnlyTest) && backgroundSlotBusy()) ||
+      reconciliationReservedBytes() > 0,
+    cooldownActive: () => diagnosticCollectCooldownRemainingMs() > 0,
+    onSkip: () => noteDiagnosticCollectorSkip(),
     async collect(signal, uatTrigger) {
       if (await options.controlAdmissionPaused?.()) throw new WorkloadCapacityBusyError();
       // Hold the shared slot while the collector child runs. The slot is the
@@ -1181,9 +1329,17 @@ export function buildServer(options: {
       // tick gate and here, do not fork a parallel helper; keep the last snapshot.
       const release = options.splitReadOnlyTest ? tryAcquireBackgroundSlot() : undefined;
       if (options.splitReadOnlyTest && !release) throw new WorkloadCapacityBusyError();
+      // REQ-0289 F09: the diagnostic helper always shares the single memory reserve
+      // table with reconciliation pages; no fork when admission is denied.
+      const admission = await tryReserveBackgroundHelper("diagnostic_collector");
+      if (!admission.ok) {
+        release?.();
+        throw new WorkloadCapacityBusyError();
+      }
       try {
-        return await collectDependencyDiagnostics(signal, uatTrigger);
+        return await collectDependencyDiagnostics(signal, uatTrigger, processIdentity);
       } finally {
+        admission.release();
         release?.();
       }
     }
@@ -1193,6 +1349,23 @@ export function buildServer(options: {
   let stopHealthObservability: () => void = () => undefined;
   app.addHook("onReady", async () => {
     stopHealthObservability = startHealthObservabilityRefresh();
+    // SC-06 startup self-check: publish loader status before the first initialize.
+    void loadDataQaInstructions().catch((error) => {
+      app.log.warn({ err: error }, "[lucy-proxy] data-qa-instructions startup load failed");
+    });
+  });
+  // REQ-0314 PR2 ASPG-10: async best-effort startup sweep of orphaned
+  // `lucy-audit-export-*.zip` temp files older than 1h (e.g. left by a killed
+  // process). Fire-and-forget, no sync I/O, never blocks readiness.
+  app.addHook("onReady", async () => {
+    try {
+      const removed = await sweepStaleAuditExportTempZips();
+      if (removed > 0) {
+        console.info(`[audit-export] swept ${removed} stale temp zip file(s)`);
+      }
+    } catch {
+      /* best-effort */
+    }
   });
   app.addHook("onClose", async () => {
     stopHealthObservability();
@@ -1349,9 +1522,34 @@ export function buildServer(options: {
     reply.raw.on("finish", retire);
   });
 
+  // REQ-0262 SC-02: reject conflicting canonical/legacy gateway headers at the edge.
+  app.addHook("onRequest", async (request) => {
+    assertNoAmbiguousInboundGatewayHeaders(request.headers);
+  });
+
   app.addHook("onRequest", requireWebuiAuthHook);
+  registerDutyHooks(app);
 
   app.setErrorHandler((error: SupportedError, request, reply) => {
+    // REQ-0262 SC-02: conflicting X-Gateway-* / x-lucy-* headers fail closed (names only, never values).
+    if (error instanceof AmbiguousProtocolHeaderError || error.code === AMBIGUOUS_PROTOCOL_HEADER) {
+      const ambiguous =
+        error instanceof AmbiguousProtocolHeaderError
+          ? ambiguousHeaderLogFields(error)
+          : { code: AMBIGUOUS_PROTOCOL_HEADER };
+      request.log.warn(ambiguous, "AMBIGUOUS_PROTOCOL_HEADER");
+      const detail =
+        error instanceof AmbiguousProtocolHeaderError ? error.detail : undefined;
+      reply.status(400).send({
+        ok: false,
+        error: {
+          code: AMBIGUOUS_PROTOCOL_HEADER,
+          message: "协议头取值冲突，请求已拒绝",
+          ...(detail ? { detail } : {})
+        }
+      } satisfies ErrorEnvelope);
+      return;
+    }
     // P1-75 §2.5.1: A-class display refusals are 200 `pending`, never a retryable 503.
     if (replyIfDegradedRead(error, request, reply)) return;
     if (error.code === "FST_ERR_CTP_BODY_TOO_LARGE") {
@@ -1399,7 +1597,7 @@ export function buildServer(options: {
     if (typeof retryAfter === "number") reply.header("Retry-After", String(retryAfter));
     // P0-1：忙碌原因（固定枚举，无敏感信息）随响应头返回，供现场与 UAT 归因。
     const busyReason = (error as { reason?: unknown }).reason;
-    if (code === "DISPLAY_SNAPSHOT_BUSY" && typeof busyReason === "string") reply.header("X-Lucy-Busy-Reason", busyReason);
+    if (code === "DISPLAY_SNAPSHOT_BUSY" && typeof busyReason === "string") setBusyReasonHeaders(reply, busyReason);
 
     reply.status(statusCode).send(payload);
   });
@@ -1429,18 +1627,23 @@ export function buildServer(options: {
   app.get("/api/health", async () => {
     const { data, diagnostics } = probeDataFromMemory(processIdentity, diagnosticSnapshot);
     const observability = readHealthObservabilitySnapshot();
+    const detailReadiness = getCachedDetailReadinessReport();
     return {
       ok: true,
       data: {
         ...data,
-        ...observability
+        ...observability,
+        policySync: readPolicySyncHealthSnapshot(),
+        ...(detailReadiness ? { detailReadiness } : {}),
+        // REQ-030-072 §3.2: frozen process identity overrides diagnostic data.
+        ...publicProcessIdentity
       },
       diagnostics
     };
   });
 
   app.get("/api/version", async () => {
-    return { ok: true, data: { ...processIdentity } };
+    return { ok: true, data: { ...publicProcessIdentity } };
   });
 
   // Test seam: same instance the probe routes close over (avoids ESM dual-bind flakes).
@@ -1987,35 +2190,62 @@ export function buildServer(options: {
     };
   });
 
-  app.get("/api/diff", async () => {
-    const projectRoot = await resolveProjectRoot();
-    let mirrorOnlySemanticFiles: string[] = [];
-    let mirrorDriftTruncated = false;
-    let contentPaths: Awaited<ReturnType<typeof resolveContentPaths>> | undefined;
-    try {
-      contentPaths = await resolveContentPaths(projectRoot);
-      const layout = await collectContentLayout(projectRoot, contentPaths);
-      mirrorOnlySemanticFiles = mirrorOnlySemanticRelPaths(layout);
-      mirrorDriftTruncated = layout.driftTruncated;
-    } catch {
-      // Spec 180: drift is advisory and must not fail the pending-change read.
-    }
-    // One content scan for the pending list and every per-file evidence read.
-    const scan = await scanPublishContent(projectRoot, contentPaths);
-    const snapshot = await readPublishPendingSnapshot(projectRoot, contentPaths, { scan });
-    const impact = await buildPublishImpactSafely(projectRoot, snapshot);
-    return {
-      ok: true,
-      data: {
-        files: await buildPendingChangedFiles(projectRoot, snapshot, scan),
-        pendingDigest: snapshot.pendingDigest,
-        baselineState: snapshot.baselineState,
-        baselineGeneration: snapshot.baselineGeneration,
-        impact,
-        mirrorOnlySemanticFiles,
-        mirrorDriftTruncated
-      }
+  app.get("/api/diff", async (request, reply) => {
+    const controller = new AbortController();
+    const ticket = (request as FastifyRequest & { lucyDrainTicket?: AdmitTicket }).lucyDrainTicket;
+    const close = () => {
+      if (reply.raw.writableFinished) return;
+      controller.abort();
+      void ticket?.retireWhenSettled();
     };
+    reply.raw.once("close", close);
+    const result = runPublishDiff(async (analyze, signal) => {
+      const projectRoot = await resolveProjectRoot();
+      const contentPaths = await resolveContentPaths(projectRoot);
+      let mirrorOnlySemanticFiles: string[] = [];
+      let mirrorDriftTruncated = false;
+      try {
+        const layout = await collectContentLayout(projectRoot, contentPaths);
+        mirrorOnlySemanticFiles = mirrorOnlySemanticRelPaths(layout);
+        mirrorDriftTruncated = layout.driftTruncated;
+      } catch {
+        // Spec 180: drift is advisory and must not fail the pending-change read.
+      }
+      signal.throwIfAborted();
+      // One shared scan for both snapshot and evidence. Only the worker's
+      // final drift check re-reads content independently of the scan cache.
+      const scan = await scanPublishContent(projectRoot, contentPaths);
+      if (scan.truncated || scan.problems.some(issue => issue.reason === "file_too_large")) {
+        throw new PublishDiffError("LIMIT");
+      }
+      if (scan.problems.length > 0) throw new PublishDiffError("UNAVAILABLE");
+      signal.throwIfAborted();
+      const snapshot = await readPublishPendingSnapshot(projectRoot, contentPaths, { scan });
+      const files = await buildPendingChangedFiles(projectRoot, snapshot, scan, contentPaths, signal);
+      const impact = await analyze({ projectRoot, configDir: contentPaths.configDir, snapshot });
+      if (await resolveProjectRoot() !== projectRoot ||
+          (await resolveContentPaths(projectRoot)).configDir !== contentPaths.configDir) {
+        throw new PublishDiffError("CHANGED");
+      }
+      const body = JSON.stringify({
+        ok: true,
+        data: {
+          files,
+          pendingDigest: snapshot.pendingDigest,
+          baselineState: snapshot.baselineState,
+          baselineGeneration: snapshot.baselineGeneration,
+          impact,
+          evalDomains: mapImpactToEvalDomains(impact),
+          mirrorOnlySemanticFiles,
+          mirrorDriftTruncated
+        }
+      });
+      checkDiffSize(Buffer.byteLength(body));
+      return body;
+    }, controller.signal, ticket);
+    if (reply.raw.destroyed) close();
+    const body = await result;
+    return reply.type("application/json; charset=utf-8").send(body);
   });
 
   /**
@@ -2049,26 +2279,48 @@ export function buildServer(options: {
     return { ok: true, data: evidence };
   });
 
-  app.post("/api/validate-changed", async () => {    const projectRoot = await resolveProjectRoot();
+  app.post("/api/validate-changed", async () => {
+    const projectRoot = await resolveProjectRoot();
     // Spec §6 — the validation scope is derived from the SAME content snapshot
     // the list and the confirmation use, not from an in-process set of written
     // files. A file edited outside this process is validated too.
     const snapshot = await readPublishPendingSnapshot(projectRoot);
     const results: Array<{ conn: string; schema: string; table: string; validation: ValidationResult }> = [];
-    for (const { conn, schema, table } of await resolvePendingValidationTargets(projectRoot, snapshot)) {
-      const validation = await validateSource(projectRoot, conn, schema, table);
-      const contracts = await readChangedSourceColumnContracts(projectRoot, conn, schema, table);
-      const withContract = applyColumnTypeContractToValidation(validation, contracts);
-      results.push({
-        conn,
-        schema,
-        table,
-        validation: await applySharedSemanticLegality(
-          projectRoot,
-          { connectionId: conn, schema, table },
-          withContract
-        )
-      });
+    if (!snapshot.complete || snapshot.baselineState === "needs_verification") {
+      throw new SemanticAssetValidationError("VALIDATION_GATE_FAILED", "待发布范围不完整，请核对基线后重试。", [], 422);
+    }
+    try {
+      const batch = await resolvePendingValidationTargets(projectRoot, snapshot);
+      if (batch) {
+        for (const { conn, schema, table } of batch.targets) {
+          const validation = await validateSource(projectRoot, conn, schema, table);
+          const contracts = await readChangedSourceColumnContracts(projectRoot, conn, schema, table);
+          const withContract = applyColumnTypeContractToValidation(validation, contracts);
+          results.push({
+            conn,
+            schema,
+            table,
+            validation: await applySharedSemanticLegality(
+              projectRoot,
+              { connectionId: conn, schema, table },
+              withContract,
+              batch
+            )
+          });
+        }
+        // One index per read-only batch. Never reuse it for a publish or a subsequent request.
+        const current = await readPublishPendingSnapshot(projectRoot, undefined, { bypassCache: true });
+        if (!current.complete || current.pendingDigest !== snapshot.pendingDigest ||
+            current.baselineState !== snapshot.baselineState) throw new PublishDiffError("CHANGED");
+      }
+    } catch (error) {
+      if (error instanceof PublishDiffError) throw error;
+      if (error instanceof SemanticIdentityError || (error instanceof Error && /YamlParseError|YAMLParseError/.test(error.name))) {
+        throw new SemanticAssetValidationError(
+          "VALIDATION_GATE_FAILED", "无法解析或唯一确定待校验表，请核对语义清单后重试。", [], 422
+        );
+      }
+      throw new PublishDiffError("UNAVAILABLE");
     }
     return {
       ok: true,
@@ -2080,7 +2332,7 @@ export function buildServer(options: {
     };
   });
 
-  app.get("/api/wiki", async () => {
+  app.get("/api/wiki", async (request) => {
     const projectRoot = await resolveProjectRoot();
     // One aggregate response: every row carries its authorization status and
     // the Role / Agent configuration is read exactly once (Spec 193 §6.1).
@@ -2095,8 +2347,7 @@ export function buildServer(options: {
     return {
       ok: true,
       data: {
-        pages,
-        directories,
+        ...visibleWiki(request, pages, directories),
         role_channel_version: snapshot.role_channel_version
       }
     };
@@ -2430,7 +2681,7 @@ export function buildServer(options: {
       expected_version: request.body?.expected_version
     };
     const preview = request.body?.dryRun === false
-      ? await writeWiki(projectRoot, request.params.key, writeInput, trustedActorFromRequest(request))
+      ? await guardedWikiSave(request, contentOnly => writeWiki(projectRoot, request.params.key, writeInput, trustedActorFromRequest(request), contentOnly))
       : await previewWikiWrite(projectRoot, request.params.key, writeInput);
     if (request.body?.dryRun === false) {
       writtenFiles.push({ filePath: preview.filePath });
@@ -2483,8 +2734,12 @@ export function buildServer(options: {
       }
     }
     const data = await readHelpPage(rawId);
-    if (applyHelpEtag(request, reply, `${data.etag}:${data.id}`)) return reply;
-    return { ok: true, data };
+    // JSON and raw Markdown used to share a validator. Keep the original
+    // Markdown tag and bind JSON to the envelope actually sent over the wire.
+    const body = JSON.stringify({ ok: true, data });
+    const digest = createHash("sha256").update(body).digest("hex");
+    if (applyHelpEtag(request, reply, `${data.etag}:${data.id}:json-v2:${digest}`)) return reply;
+    return reply.type("application/json; charset=utf-8").send(body);
   });
 
   app.get("/api/help/llms.txt", async (request, reply) => {
@@ -2593,7 +2848,7 @@ export function buildServer(options: {
       acknowledgeSeparateConnection?: boolean;
       acknowledgeDifferentDatabase?: boolean;
     };
-  }>("/api/connections", async (request) => {
+  }>("/api/connections", async (request, reply) => {
     const projectRoot = await resolveProjectRoot();
     const body = request.body ?? {};
     const dryRun = body.dryRun !== false;
@@ -2663,10 +2918,13 @@ export function buildServer(options: {
       }
     );
     if (!dryRun) {
-      writtenFiles.push({ filePath: "ktx.yaml" });
+      const connectionWrittenFiles: SessionWrittenFile[] = [{ filePath: "ktx.yaml" }];
       if ("secretRelPath" in result && result.secretRelPath) {
-        writtenFiles.push({ filePath: result.secretRelPath });
+        connectionWrittenFiles.push({ filePath: result.secretRelPath });
       }
+      writtenFiles.push(...connectionWrittenFiles);
+      markPolicyDiskWrite("connection_create");
+      const writtenFilePaths = sanitizeWrittenFilePaths(connectionWrittenFiles, projectRoot);
 
       let catalogRuntimeAck = false;
       try {
@@ -2678,20 +2936,75 @@ export function buildServer(options: {
         console.error("[connection-create] catalog reload failed", error);
       }
 
-      const executionRuntimePending = await settleExecutionRuntime(projectRoot, digestBefore, body.id);
+      let executionRuntimePending = false;
+      let reloadError: unknown = null;
+      let unexpectedError: unknown = null;
+      try {
+        executionRuntimePending = await settleExecutionRuntime(projectRoot, digestBefore, body.id);
+      } catch (error) {
+        if (isExecutionRuntimeNotLoaded(error)) {
+          reloadError = error;
+        } else {
+          unexpectedError = error;
+        }
+      }
 
+      let policyCompiled = false;
       let policyVersion = "";
       let policyRuntimeAck = false;
       let policyRuntimeIssues: Array<{ reason?: string }> = [];
+      let policyCompileError: string | null = null;
       try {
-        const { commitEffectivePolicy } = await import("./proxy/acl.js");
-        const status = await commitEffectivePolicy();
+        const { scheduleCoalescedPolicyCompile } = await import("./proxy/acl.js");
+        const status = await scheduleCoalescedPolicyCompile();
+        policyCompiled = true;
         policyVersion = status.policyVersion;
         const ack = ackKtxWritePolicyRuntime(status);
         policyRuntimeAck = ack.policyRuntimeAck;
         policyRuntimeIssues = ack.policyRuntimeIssues;
+        if (!policyRuntimeAck) {
+          policyCompileError = sanitizePolicySyncErrorSummary(
+            policyRuntimeIssues
+              .map((issue) => issue.reason)
+              .filter((reason): reason is string => typeof reason === "string" && reason.length > 0)
+              .slice(0, 3)
+              .join(", ") || "policy_runtime_ack_false"
+          );
+        }
       } catch (error) {
         console.error("[connection-create] policy runtime commit failed", error);
+        policyCompileError = sanitizePolicySyncErrorSummary(error);
+      }
+
+      if (unexpectedError !== null) {
+        throw unexpectedError;
+      }
+
+      if (reloadError !== null) {
+        return reply
+          .code(503)
+          .header("Retry-After", "3")
+          .send({
+            ok: false,
+            error: {
+              code: "EXECUTION_RUNTIME_NOT_LOADED",
+              message:
+                "连接配置已保存，但执行层重载忙或暂未就绪，请稍后刷新状态或重试重载（无需重复新建）。",
+              detail: {
+                connectionId: body.id,
+                written: true,
+                writtenFiles: writtenFilePaths,
+                policyCompiled,
+                policyVersion: policyVersion || null,
+                policyRuntimeAck,
+                retryable: true,
+                nextAction: "retry_reload_or_refresh",
+                reloadHint:
+                  "等待当前重载完成后刷新连接列表，或调用运行时重载入口使执行层加载最新配置。",
+                ...(policyCompileError ? { policyCompileError } : {})
+              }
+            }
+          });
       }
 
       const executionAck = await executionAckForConnection(body.id);
@@ -3624,6 +3937,7 @@ export function buildServer(options: {
             exportId: staged.exportId,
             instanceId,
             actor,
+            creatorUid: request.lucyAdmin?.admin?.account_uid,
             candidateDigest: staged.candidateDigest,
             planDigest: staged.planDigest,
             refs: staged.refs,
@@ -3650,6 +3964,9 @@ export function buildServer(options: {
           recovery: { recoveryRequired: false, activationStatus: "unknown" },
           details: {
             batchId: staged.batchId,
+            validationId: staged.validationId,
+            creatorUid: request.lucyAdmin?.admin?.account_uid,
+            instanceId,
             exportId: staged.exportId,
             status: staged.status,
             overwriteSet: staged.overwriteSet,
@@ -3776,6 +4093,13 @@ export function buildServer(options: {
     }
   });
 
+  // Keep delegated authority and the consumer's replay key on the server.
+  function projectPublicRelease(record: SemanticAssetReleaseRecord) {
+    if (!record.consumption && record.trigger !== "mcp_publish") return projectReleaseStatus(record);
+    const { consumption: _receipt, idempotencyKey: _clientKey, ...publicRecord } = record;
+    return projectReleaseStatus(publicRecord);
+  }
+
   function parseReleaseListQuery(q: {
     since?: string;
     until?: string;
@@ -3789,6 +4113,7 @@ export function buildServer(options: {
     const trigger =
       q.trigger === "webui_publish" ||
       q.trigger === "webui_manual_reindex" ||
+      q.trigger === "mcp_publish" ||
       q.trigger === "webui_restore"
         ? (q.trigger as SemanticAssetReleaseTrigger)
         : undefined;
@@ -3817,24 +4142,19 @@ export function buildServer(options: {
   // REQ-0225 P3 — read-only view of the publish authority's verdict. It only
   // names the reason and the recovery action; nothing here recovers or opens
   // the data plane (the fail-closed rule stays).
-  app.get("/api/semantic-assets/publish-authority", async () => {
+  app.get<{
+    Querystring: { connectionId?: string; sourceName?: string; schema?: string };
+  }>("/api/semantic-assets/publish-authority", async (request) => {
     const projectRoot = await resolveProjectRoot();
-    const verdict = await readPublishAuthority(projectRoot);
-    if (verdict.state === "proven") {
-      return { ok: true, data: { state: "proven", generation: verdict.generation } };
-    }
-    return {
-      ok: true,
-      data: {
-        state: "unavailable",
-        reason: verdict.reason,
-        ...(verdict.observedGeneration !== undefined
-          ? { observedGeneration: verdict.observedGeneration }
-          : {}),
-        action: "run_sync_index",
-        hint: "生效证据链未闭合，明细查询按保护策略暂不可用。请在低并发时段到「发布工作台」执行「同步索引」；系统不会自动恢复。"
-      }
-    };
+    const [data, detailReadinessReport] = await Promise.all([
+      evaluateSourcePublishAuthority(projectRoot, {
+        connectionId: typeof request.query?.connectionId === "string" ? request.query.connectionId : undefined,
+        sourceName: typeof request.query?.sourceName === "string" ? request.query.sourceName : undefined,
+        schema: typeof request.query?.schema === "string" ? request.query.schema : undefined
+      }),
+      runDetailReadinessSelfCheck(projectRoot)
+    ]);
+    return { ok: true, data: { ...data, detailReadinessReport } };
   });
 
   app.get<{
@@ -4113,6 +4433,19 @@ export function buildServer(options: {
     const consumedFiles = writtenFiles.slice();
     const consumedSourceEntries = [...changedSources.entries()];
     const attemptId = `att_manual_${randomUUID()}`;
+    // Capture the pre-sync Eval domain mapping BEFORE the index consumes the
+    // pending set. Mapping errors degrade to no smoke; they never affect sync.
+    let evalDomains: ReturnType<typeof mapImpactToEvalDomains> = [];
+    try {
+      const preSnapshot = await readPublishPendingSnapshot(projectRoot);
+      const preImpact = await buildPublishImpactSafely(projectRoot, preSnapshot);
+      evalDomains = mapImpactToEvalDomains(preImpact);
+      if (evalDomains.length === 0) {
+        evalDomains = mapImpactToEvalDomains(preSnapshot.changes.map((change) => change.logicalPath));
+      }
+    } catch {
+      evalDomains = mapImpactToEvalDomains(consumedFiles.map((file) => file.filePath));
+    }
     try {
       // The history record is part of the same critical section as the index
       // (L25-11 §7.2). Writing it after the coordinator returns would let
@@ -4237,7 +4570,14 @@ export function buildServer(options: {
               outcome: "index_failed"
             });
             admissionSettled = true;
-            return { historyRecord, finishedAt, reindexRecord };
+            return {
+              historyRecord,
+              finishedAt,
+              reindexRecord,
+              previousGeneration: pendingSnapshot.baselineGeneration,
+              pendingFilesCount: pending.files.length,
+              triggeredExecutionReload: false
+            };
           }
           // 索引 mutate 已成功：耐久拉开 upstream≠serving，激活／align 前禁 index_failed→OPEN。
           await markUpstreamIndexAdvanced({ projectRoot });
@@ -4338,7 +4678,15 @@ export function buildServer(options: {
             }
             throw error;
           }
-          return { historyRecord, finishedAt, reindexRecord };
+          invalidateSourcePendingCache(projectRoot);
+          return {
+            historyRecord,
+            finishedAt,
+            reindexRecord,
+            previousGeneration: pendingSnapshot.baselineGeneration,
+            pendingFilesCount: pending.files.length,
+            triggeredExecutionReload: executionSets.changed.length > 0 || executionSets.described.length > 0
+          };
         },
         { projectRoot }
       );
@@ -4347,6 +4695,44 @@ export function buildServer(options: {
       // reindexing and the baseline is re-read fresh, so the pending digest
       // reflects the new generation without a full re-hash.
       const after = await readPublishPendingSnapshot(projectRoot);
+      // REQ-0286 D1 & §2.2: explicit zero-change generation reconfirmation + honest timestamp refresh.
+      const counts = parseReindexCounts(outcome.reindexRecord.stdout, outcome.pendingFilesCount);
+      const reconfirmationMeta = buildZeroChangeReconfirmationMeta({
+        updatedCount: counts.updatedCount,
+        deletedCount: counts.deletedCount,
+        previousGeneration: outcome.previousGeneration,
+        newGeneration: after.baselineGeneration
+      });
+      if (outcome.reindexRecord.ok) {
+        await updateReleaseRecord(projectRoot, outcome.historyRecord.id, {
+          ...reconfirmationMeta,
+          updatedCount: counts.updatedCount,
+          deletedCount: counts.deletedCount
+        }).catch(() => undefined);
+        recordReindexExecutionHealthRefresh({
+          checkedAt: outcome.finishedAt,
+          triggeredExecutionReload: outcome.triggeredExecutionReload
+        });
+      }
+      const readinessReport = await runDetailReadinessSelfCheck(projectRoot);
+      // REQ-030-025 D5/D10/D14/O3 — post-publish advisory smoke enqueue.
+      // Failure here is recorded and never rolls back the successful sync.
+      let publishSmoke: Awaited<ReturnType<typeof enqueuePublishSmoke>> | null = null;
+      if (outcome.reindexRecord.ok && evalDomains.length > 0) {
+        try {
+          publishSmoke = await enqueuePublishSmoke({
+            projectRoot,
+            domains: evalDomains,
+            triggerReason: "post-publish advisory smoke",
+            triggeredBy: actorIdFromRequest(request)
+          });
+        } catch (smokeError) {
+          console.error(
+            "[lucy-eval] publish smoke enqueue failed (advisory; publish is not rolled back):",
+            smokeError instanceof Error ? smokeError.message : smokeError
+          );
+        }
+      }
       return {
         ok: true,
         data: {
@@ -4357,7 +4743,13 @@ export function buildServer(options: {
           reindex: outcome.reindexRecord,
           pendingDigest: after.pendingDigest,
           baselineState: after.baselineState,
-          baselineGeneration: after.baselineGeneration
+          baselineGeneration: after.baselineGeneration,
+          ...reconfirmationMeta,
+          updatedCount: counts.updatedCount,
+          deletedCount: counts.deletedCount,
+          readinessReport,
+          evalDomains,
+          ...(publishSmoke ? { publishSmoke } : {})
         }
       };
     } catch (error) {
@@ -4517,7 +4909,7 @@ export function buildServer(options: {
 
   app.get("/api/openapi.json", async () => buildAdminOpenApiDocument());
   registerAuthRoutes(app);
-  registerAdminAccountRoutes(app);
+  registerAdminAccountRoutes(app, options.splitWalWrite?.agents);
   registerOidcRoutes(app);
   registerBrandingRoutes(app);
   registerResponseCompression(app);
@@ -4543,6 +4935,8 @@ export function buildServer(options: {
   // Lucy v0.25 / L25-14 R1 — 行策略模板管理 + 按表反查（模板写入口走共享协调器）。
   registerRowPolicyTemplateRoutes(app, { walTemplateStore: options.splitWalWrite?.templates });
   registerRowPolicyDowngradeRoutes(app);
+  // REQ-030-114 — 任务绑定治理入口（Lane B 地基）。
+  registerSemanticTaskRoutes(app);
   // Lucy v0.25 / L25-01 — Agent 与角色授权摘要（只读）。
   const readGovernanceAuthority = options.rowPolicyPreviewAuthority;
   const governanceSnapshotSource = readGovernanceAuthority && (async () => {
@@ -4557,6 +4951,8 @@ export function buildServer(options: {
   registerAccessWriteStatusRoutes(app, options.accessWriteStatusWalLookup ?? null);
   // REQ-0141 SC-06 — persistent causal diagnostic ring (admin-only).
   registerCausalDiagnosticsRoutes(app);
+  // incident bundle export and runtime summary (admin-only).
+  registerDiagnosticsIncidentBundleRoutes(app);
   // Lucy v0.25 / L25-10 — Hive 连接配置面（凭据只存引用；本轮不含 JDBC 执行）。
   registerHiveConnectionRoutes(app, undefined, options.hivePublicationRuntime);
   // Lucy v0.25 / L25-02、L25-03 — 审计只读对账视图（三端点）。
@@ -4595,11 +4991,15 @@ export function buildServer(options: {
         opId,
         steps: input.steps,
         holdMs: input.holdMs
-      }).catch(() => undefined).finally(() => clearTimeout(cleanup));
+      }, processIdentity).catch(() => undefined).finally(() => clearTimeout(cleanup));
       return { opId };
     },
     setBackgroundEnabled: (enabled) => diagnosticSnapshot.setBackgroundEnabledForUat(enabled),
-    waitForIdle: () => diagnosticSnapshot.waitUntilIdle()
+    waitForIdle: () => diagnosticSnapshot.waitUntilIdle(),
+    readDiagnosticState: () => ({
+      ...readDiagnosticCollectorGate(),
+      backgroundEnabled: diagnosticSnapshot.isBackgroundEnabled()
+    })
   });
   registerGovernanceObservabilityRoutes(app);
   registerUiUsageRoutes(app);
@@ -4609,6 +5009,7 @@ export function buildServer(options: {
   registerRunnerRoutes(app);
   registerMonitorRoutes(app);
   registerFieldQuestionRoutes(app);
+  registerJourneyDraftRoutes(app);
   registerR1ObservabilityRoutes(app);
   registerCallMonitorRoutes(app);
   registerRiskReviewRoutes(app);
@@ -4775,6 +5176,14 @@ async function startColdControlPlane(options: {
   // window in which the API accepted writes on an unverified target.
   const auditStartupSince = performance.now();
   await recoverSemanticJournals();
+  // Move legacy ledgers only after journals referring to the old paths settle.
+  try {
+    const projectRoot = await resolveProjectRoot();
+    if (!(await isRecoveryRequired(projectRoot))) await migrateLegacyExposureLedgers(projectRoot);
+  } catch {
+    latchSemanticRecoveryAdmission();
+    console.error("[lucy-semantic] exposure migration needs verification; writes closed until repaired and restarted");
+  }
 
   // ★ Lucy v0.25 / L25-16 §6.2 (F6-01 / G33): the control plane's non-terminal
   // convergence entry. The operations that the previous process left in a
@@ -4812,6 +5221,15 @@ async function startColdControlPlane(options: {
   const port = Number(process.env.LUCY_WEBUI_PORT ?? DEFAULT_WEBUI_PORT);
   await app.listen({ host, port });
   setWebUiListeningForPolicy(true);
+  // REQ-0314 PR2 ASPG-11: warm the governance read-only worker off the listen
+  // path so the first overview/agents/tokens request skips the cold tsx spawn.
+  void prewarmGovernanceAuditWorker().catch(() => undefined);
+  // REQ-0314 PR2 ASPG-09: warm the audit-sources worker + default 30d cache off
+  // the listen path so the first default `/api/admin/audit/sources` call is a
+  // cache hit (cold worker spawn was 3.5 s). Skipped under Vitest.
+  if (!process.env.VITEST && process.env.NODE_ENV !== "test") {
+    void prewarmAuditSourcesDefaultCache().catch(() => undefined);
+  }
   // P1-46 (REQ-030-067): do NOT markWebuiWarmupComplete here.
   // /api/readyz must stay 503 until the MCP proxy port is also listening.
   const t3 = performance.now();
@@ -4937,10 +5355,28 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
   // P1-81 — start the stuck-state watchdog only once the instance is serving.
   if (process.env.VITEST !== "true") {
     try {
-      startSelfHeal(await resolveProjectRoot());
+      const projectRoot = await resolveProjectRoot();
+      startSelfHeal(projectRoot);
+      // REQ-0286 §2.1 — non-blocking read-only detail readiness self-check after startup (zero writes, zero auto-reindex).
+      void runDetailReadinessSelfCheck(projectRoot).catch((error) => {
+        console.warn("[detail-readiness] startup self-check failed:", error instanceof Error ? error.message : error);
+      });
     } catch (error) {
       console.warn("[self-heal] watchdog not started:", error instanceof Error ? error.message : error);
     }
+  }
+
+  // runtime blackbox init (heartbeat + autopsy) and stall detection.
+  try {
+    const projectRoot = await resolveProjectRoot();
+    initAccessLog(projectRoot);
+    await initRuntimeBlackbox(projectRoot);
+    initEventLoopStallDetection();
+    setProcessExitTestament(recordProcessExitTestament);
+    // Only orderly drains may mark a clean exit. The container's preloaded
+    // webui-exit-monitor records fatal errors before Node terminates.
+  } catch (error) {
+    console.warn("[runtime-blackbox] init skipped:", error instanceof Error ? error.message : error);
   }
 
   // P1-63 — whole-instance drain IPC + signals (parent entrypoint owns shutdown).
@@ -5053,6 +5489,8 @@ async function recoverOpsControlPlane(): Promise<void> {
     const projectRoot = await resolveProjectRoot();
     const database = await getOpsDatabase();
 
+    const { reconcileSemanticOperations } = await import("./ops/ops-semantic-publish.js");
+    await reconcileSemanticOperations(projectRoot, database);
     const recovery = await recoverNonTerminalOperations({
       adapterFor: opsAdapterFor,
       projectRoot,

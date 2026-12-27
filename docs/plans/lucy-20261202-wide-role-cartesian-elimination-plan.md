@@ -4,21 +4,24 @@
 |---|---|
 | 文档名称 | 宽角色权限编译架构升级实施计划（REQ-0172 v2.0） |
 | 文档类型 | Plan |
-| 版本 | v2.0.2 |
+| 版本 | v2.0.3 |
+| 架构对齐 | AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · 治理面 §2 · 治理面 §3 · 治理面 §5 · AR-01 · AR-05 |
 | 撰写日期 | 2026-12-02（v1.0）；2026-12-09（v2.0） |
 | 撰写人 | Gemini（v1.0）；Claude（v2.0） |
 | 委托人 | xingchen |
-| 基于材料 | 配对 [Spec](../specs/lucy-20261202-wide-role-cartesian-elimination-spec.md) v2.0；[统一架构合同](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) v1.0；HEAD `60d2b7ae`（行号经 Codex 终审抽查；`acl.ts` 个别 ±4 行偏差以函数名为准）。审阅报告与 Codex 复审结果只作历史来源，不作规范依据 |
-| 适用范围 | 原地取代本文件 v1.0（原文见 `60d2b7ae`）；`lucy-20261206-wrc01-agents-patch-rss-remediation-plan.md`、`lucy-20261206-wide-role-write-path-fix-plan.md` 标为被本 Plan 取代；`lucy-20261207-row-policy-fast-confirm-authority-plan.md` 保持独立 |
+| 基于材料 | 配对 [Spec](../specs/lucy-20261202-wide-role-cartesian-elimination-spec.md) v2.0.3；[统一架构合同](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) v1.1；[产品架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) v1.0；HEAD `60d2b7ae`（行号经 Codex 终审抽查；`acl.ts` 个别 ±4 行偏差以函数名为准）。审阅报告与 Codex 复审结果只作历史来源，不作规范依据 |
+| 适用范围 | 原地取代本文件 v1.0（原文见 `60d2b7ae`）；`lucy-20261206-wrc01-agents-patch-rss-remediation-plan.md`、`lucy-20261206-wide-role-write-path-fix-plan.md` 标为被本 Plan 取代；`lucy-20261207-row-policy-fast-confirm-authority-plan.md` 保持独立；按 REQ-0275，后续残余闭环与 W2 实施统一从最新 `origin/main` 建独立 worktree 短分支提 PR，不回并已封存的 `lucy-v0.42`/`lucy-v0.43` |
 | 输出位置 | docs/plans/lucy-20261202-wide-role-cartesian-elimination-plan.md |
 | 稳定 ID | REQ-0172 |
-| 状态 | S4｜v2.0.2 实现修复与套件对齐（2026-12-12）：v2 架构正文为现值，旧补丁路线继续挂起；已修复共同锁计时起点、失效重入及首持久写边界观测，并通过本地回归与独立 CR；受保护载体及快确认权威签发／消费仍未实现。最近已登记候选 `dcadf9a` 的 WRC-01／02 与暖预览分项通过；快确认及 MCP 正向行集缺证、连续负载替换归因待复验，测试台仍 FAIL。本轮未做镜像验证或新 UAT，不启动整套 W2。 |
+| 状态 | S4｜v2.0.3 主干规范对齐与残余闭环整理（2026-12-19，看板投影 S4.2 UAT FAIL 返工）：v2 架构正文为现值，旧补丁路线继续挂起；已补齐头部架构对齐与 `origin/main` 主干集成口径（REQ-0275）、完成 v2 交互评审 Q1–Q6 复评、整理 v1 残余项闭环清单并登记 Day-0 前置与核心链路专项 MIP 要求；v2.0.2 已修共同锁计时起点、失效重入及首持久写观测，受保护载体与快确认权威签发／消费仍未实现。最近已登记候选 `dcadf9a` 仅在 `2C/4Gi` 通过 WRC-01／02 与暖预览分项，未覆盖 `2C/2Gi` 历史合同，快确认／MCP 正向行集缺证、连续负载 2 次 RSS 替换待复验，测试台仍 FAIL。本轮仅文档对齐，未做镜像验证或新 UAT，不启动整套 W2。 |
 | 授权边界 | 前轮套件维护仅含文档与 CR；2026-12-12 后续「实现落地」授权覆盖本轮确认的计时／锁重入 bug、诊断观测与本地回归，不做镜像验证，不启动整套 W2。任何 W2 里程碑实施前仍须单独开发授权并满足开工前置。M1 的 memo 与 M3 的索引依赖 REQ-0173；IPC 字段及准入由 REQ-0171 交付。 |
 | 后续实现授权 | 已完成共同锁起点、活跃且项目绑定的重入 lease、提交参数准备及首持久写 marker 的计时修复；WAL 内部摘要／CAS／收窄分析计入 full，路由段单列。未实现新受保护载体或权威签发／消费，不伪造 managed 证明，保留严格复算合法保存。详 [实现修复记录](../reviews/2026-12-12-three-p0-implementation-fixes-cr.md)。 |
 | 验收 | 既有 [Suite](../qa/uat/suites/wide-role-cartesian-elimination/suite.md) 内 WRC、WRC2、GOV3 用例组：v1 保留 SC-01–SC-08、SC2-01–03／05–19；SC2-20 对应 WRC2-20 条件用例。生产者引用、W1b 门控与 W3 联合项分列，以 Spec 闭口出口为准；CR 不替代 UAT。 |
 | 跨 REQ 次序 | 按[统一架构合同](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §10 波次门禁：本条为 W2，前置 W1a；控制面治理路径在 W2 内消费 `committedCatalogIndex()`，不经 REQ-0173 T01；数据面零扫盘（INV-06）属 W1b 所管的 MCP 数据面共享消费路径，须三项缺一不可：`G-172-B2`（接口审查）、`G-171-FENCE`、I-171-CAT（W1c），门禁前数据面保留现状严格路径并把该分项记 BLOCKED。各波前置以统一架构合同 §10 为准 |
 
 ## 修订记录
+
+- v2.0.3（2026-12-19）。同步配对 Spec v2.0.3：补登头部「架构对齐」与 REQ-0275 `origin/main` 主干 worktree 短分支集成纪律；增补 v1 残余项闭环清单（执行次序）、Day-0 第一梯队强制前置及核心链路高风险专项 MIP 验收要求。本轮仅文档对齐，未改运行代码、不做镜像验证或新 UAT，不启动 W2。
 
 - v2.0.2（2026-12-12）。按后续实现授权修复已确认的锁与全段计时 bug，并同步 Spec／快确认 Plan／WRC 套件。合同 full 使用真实首写 marker 的 `lockedVerifyMs`，路由段与等待另列；无 marker、重放／拒绝不产生有效 full。完成本地回归与独立 CR；不做镜像验证或 UAT，不启动 W2，前轮「仅文档」范围留作历史。
 
@@ -54,9 +57,17 @@
 
 ### 本轮修复与将来执行门禁
 
-前轮交付一致的验收合同及 CR；本轮按后续授权修复已确认的计时／锁重入 bug，并完成独立 CR 与本地回归。`timingsMs.lockedVerifyMs` 从共同围栏取得、语义写 gate 前起算，到真实首持久写 marker 前封存，包含提交服务的摘要／CAS／收窄分析；路由预提交段为 `lockedRouteVerifyMs`，等待与总持锁段为 `publishWaitMs`／`lockedTotalMs`。兼容载体在恢复点临时文件首写前标记，WAL 在 fresh claim 的 INSERT 前标记；marker 仅观察、项目及 active 隔离，重放／拒绝不生成。权威签发／消费与受保护载体仍未实现，严格复算合法路径保留。
+前轮（v2.0.2）交付一致的验收合同、独立 CR 及锁／计时修复与本地回归。`timingsMs.lockedVerifyMs` 从共同围栏取得、语义写 gate 前起算，到真实首持久写 marker 前封存，包含提交服务的摘要／CAS／收窄分析；路由预提交段为 `lockedRouteVerifyMs`，等待与总持锁段为 `publishWaitMs`／`lockedTotalMs`。兼容载体在恢复点临时文件首写前标记，WAL 在 fresh claim 的 INSERT 前标记；marker 仅观察、项目及 active 隔离，重放／拒绝不生成。权威签发／消费与受保护载体仍未实现，严格复算合法路径保留。
 
-将来执行时先按 Suite 的阻塞分类表逐项核实产品权威接线、已激活发布基线、完整观测、MCP 正向数据夹具、连续混压同编排对照。每项记缺口归属、提交／证据和运行授权；产品缺陷为 FAIL、外部测试前置缺失为 BLOCKED、尚未执行为 NOT RUN，不以本地测试、补文档或旧分项通过结案。
+**v1 残余项闭环清单（按新主干规范排序，全部基于最新 `origin/main` 独立 worktree 短分支）：**
+1. **Day-0 第一梯队（强制前置，5–10 分钟）**：每次修复打进可跑镜像后立刻执行；在 `target-3m` 复用卷上复现宽角色预览／保存案发现场，并在干净写窗内完成至少一笔加表或加 MCP 工具确认保存，确认未触发运行时被杀或异常替换。Day-0 未绿前禁止开启 `WRC2-05`/`06` 长周期压测。
+2. **连续负载 2 次 `rss-replace` 同编排对照归因**：复现 Gate A 后暖预览密集批次接严格保存的组合负载（原跑次峰值 653.23 MiB／646.37 MiB 超 640 MiB 线），在相同脚本、到达节奏、夹具与限额下做基线／候选对照定位并闭环，不得抹去历史失败。
+3. **`2C/2Gi` 历史合同补测与 v1 保留项清零**：在 `target-3m` **`2C/2Gi`**＋前台 Chrome 1920×1080 独立补跑 `WRC-01/02/04/05/06` 及 `WRC-03` 严格复算完整矩阵（四入口／向导／409／RACS 重放）；同时实测 v2.0.2 锁内计时字段（缺已激活基线夹具时快路径分项仍记 BLOCKED）。
+4. **`WRC-07` 纯 MCP 正向行集解阻**：补齐已激活定义与执行代次证明及预定义 `row_count` 夹具，跑通受限行正向成交（禁止用拒绝负控替代）。
+5. **核心链路专项 MIP 验收（2026-12-15 规则）**：本条修改权限编译与鉴权热路径，属高风险档不可豁免；收口前须执行受影响场景的 [UAT-SUITE-MCP-INQUIRY-PERF](../qa/uat/suites/mcp-inquiry-performance/suite.md) 专项回归。
+6. **W2 独立出口前置**：交互评审 Q1–Q6 已在 Spec v2.0.3 复评通过；启动 M0–M5 前仍须满足 W1a 交付、统一架构合同 §12 附录（X-01–X-04/X-08/X-09）冻结及委托人 W2 独立开发授权。
+
+将来执行时先按 Suite 的阻塞分类表逐项核实产品权威接线、已激活发布基线、完整观测、MCP 正向数据夹具、连续混压同编排对照，并使用显式项目名 `docker compose -f ... -p <name>`，会话结束执行 `down`（保留 named volume）。每项记缺口归属、提交／证据和运行授权；产品缺陷为 FAIL、外部测试前置缺失为 BLOCKED、尚未执行为 NOT RUN，不以本地测试、补文档或旧分项通过结案。
 
 证据包至少含 `gitSha/gitDirty`、镜像摘要、Compose 项目／限额、夹具哈希和实际发布／WAL 代次、用例及子项分母、原始尝试与排除理由、请求／操作 ID、前台与 API 分列计时、进程树 RSS 和监督器事件；不落原始 Token／凭据。WRC v1 2C/2Gi 与 SC2 2C/4Gi 分档独立，快确认完整锁内段与 HTTP／运行 ACK 分列。
 

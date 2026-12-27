@@ -55,3 +55,16 @@
 ## 环境缺口
 
 执行器／配置资产包脚本／题库 YAML／双证据文件尚未落地；INDEX=**NOT RUN**。有题无配置 ≠ 可执行 PASS。
+
+## REQ-0174 关联实测的 P1-54 身份校准（2026-12-27）
+
+委托人独立批准以题库既有 `demo_readonly` 只读范围重新取得 PR 档双轨样本。沿用原题、原核对规则和预算。[既有专用身份跑次](../mcp-inquiry-performance/runs/2026-12-27-ops-perf-next/report.md)单独保留。新旧授权指纹不同，不做相对性能比较，不改正式规模档或客户权限。
+
+仅在独立 Compose 项目 `lucy-ops-accept-mip*`，以新卷、独立的仓外 `UAT_COMPAT_TOKEN_FILE`、显式 `MIP_STACK_PROJECT` 和 `UAT_COMPAT_P154_READONLY=1` 启动 `seed --trigger pr --lite`。先核对题库声明的配置摘要和模板，验证实际映射及权限范围，单列双身份摘要和运行中权限核对。不得将校准文件用于正式档。
+
+| 用途 | 环境引用 | 隔离身份 | 既有角色 |
+|---|---|---|---|
+| 两轨合法问数及原题拒绝对照 | `COMPAT_TOKEN_READONLY` | `uat_compat_p154_readonly` | `demo_readonly` |
+| 额外权限负控 | `COMPAT_TOKEN_QUERY_ONLY` | `uat_compat_demo_readonly` | `uat_compat_readonly_mysql` |
+
+两者均只准访问 demo-mysql 的三张 Superstore 表。分别确认同一合法查询可用、跨连接访问拒绝。来源定义只允许前者获得，后者须拒绝且无内容泄漏。两者均不允许运维写入。负控另计，不能替代任何一道原题。环境和角色有偏差即停测核查。

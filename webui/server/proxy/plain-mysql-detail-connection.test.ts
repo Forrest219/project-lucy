@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -110,16 +110,93 @@ describe("REQ-0267 plain MySQL connection snapshot", () => {
     }
   });
 
-  it.each([
-    ["inline password", baseLines().replace("password: file:.ktx/secrets/tblu-password", "password: plain"), "unsupported_option"],
-    ["missing password file", baseLines().replace(".ktx/secrets/tblu-password", ".ktx/secrets/missing-password"), "file_ref_missing"],
-    ["socket option", baseLines("    socket: /tmp/mysql.sock"), "unsupported_option"],
-    ["dsn option", baseLines("    url: mysql://db/tblu"), "unsupported_option"],
-    ["conflicting wire protocol", baseLines("    wire_protocol: postgres"), "config_conflict"],
-    ["invalid port", baseLines().replace("port: 3307", "port: 0"), "config_invalid"]
-  ])("rejects %s as a controlled configuration failure", async (_name, yaml, reason) => {
+  const rejectionCases: Array<[string, string, Record<string, unknown>]> = [
+    ["inline password", baseLines().replace("password: file:.ktx/secrets/tblu-password", "password: plain"), { status: "unavailable", reason: "unsupported_option", optionKey: "password" }],
+    ["missing password file", baseLines().replace(".ktx/secrets/tblu-password", ".ktx/secrets/missing-password"), { status: "unavailable", reason: "file_ref_missing" }],
+    ["socket option", baseLines("    socket: /tmp/mysql.sock"), { status: "unavailable", reason: "unsupported_option", optionKey: "socket" }],
+    ["socket_path option", baseLines("    socket_path: /tmp/mysql.sock"), { status: "unavailable", reason: "unsupported_option", optionKey: "socket" }],
+    ["url option", baseLines("    url: mysql://db/tblu"), { status: "unavailable", reason: "unsupported_option", optionKey: "url" }],
+    ["dsn option", baseLines("    dsn: mysql://db/tblu"), { status: "unavailable", reason: "unsupported_option", optionKey: "dsn" }],
+    ["insecure option", baseLines("    insecure: true"), { status: "unavailable", reason: "unsupported_option", optionKey: "insecure" }],
+    ["invalid charset", baseLines("    charset: bad-charset!"), { status: "unavailable", reason: "unsupported_option", optionKey: "charset" }],
+    ["conflicting wire protocol", baseLines("    wire_protocol: postgres"), { status: "unavailable", reason: "config_conflict" }],
+    ["invalid port", baseLines().replace("port: 3307", "port: 0"), { status: "unavailable", reason: "config_invalid" }]
+  ];
+  it.each(rejectionCases)("rejects %s as a controlled configuration failure", async (_name, yaml, expected) => {
     await writeConfig(yaml);
-    expect(await readPlainMysqlDetailConnection(input())).toEqual({ status: "unavailable", reason });
+    expect(await readPlainMysqlDetailConnection(input())).toEqual(expected);
+  });
+
+  it.each([
+    ["Asia/Shanghai", "+08:00"],
+    ["Asia/Hong_Kong", "+08:00"],
+    ["Asia/Macau", "+08:00"],
+    ["Asia/Taipei", "+08:00"],
+    ["Asia/Singapore", "+08:00"],
+    ["Asia/Kuala_Lumpur", "+08:00"],
+    ["Asia/Tokyo", "+09:00"],
+    ["Asia/Seoul", "+09:00"],
+    ["Asia/Kolkata", "+05:30"],
+    ["Asia/Calcutta", "+05:30"],
+    ["UTC", "Z"],
+    ["Etc/UTC", "Z"],
+    ["local", "local"],
+    ["+08:00", "+08:00"]
+  ])("maps controlled timezone %s to %s", async (zone, expected) => {
+    await writeConfig(baseLines(`    timezone: ${zone}`));
+    const result = await readPlainMysqlDetailConnection(input());
+    expect(result.status).toBe("ok");
+    if (result.status === "ok") expect(result.snapshot.timezone).toBe(expected);
+  });
+
+  it.each([
+    "America/New_York",
+    "Europe/London",
+    "GMT+8",
+    "local+8",
+    "asia/shanghai"
+  ])("rejects unsupported timezone %s with controlled optionKey", async (zone) => {
+    await writeConfig(baseLines(`    timezone: ${zone}`));
+    expect(await readPlainMysqlDetailConnection(input())).toEqual({
+      status: "unavailable",
+      reason: "unsupported_option",
+      optionKey: "timezone"
+    });
+  });
+
+  it("rejects weak TLS material paths, password traversal and symlinks with controlled optionKeys", async () => {
+    await writeConfig(baseLines("    ssl: true\n    ssl_ca: ../outside-ca.pem"));
+    expect(await readPlainMysqlDetailConnection(input())).toEqual({
+      status: "unavailable",
+      reason: "unsupported_option",
+      optionKey: "tls_material"
+    });
+
+    await symlink(path.join(root, "certs", "ca.pem"), path.join(root, "certs", "link.pem"));
+    await writeConfig(baseLines("    ssl: true\n    ssl_ca: certs/link.pem"));
+    expect(await readPlainMysqlDetailConnection(input())).toEqual({
+      status: "unavailable",
+      reason: "unsupported_option",
+      optionKey: "tls_material"
+    });
+
+    await writeConfig(baseLines().replace("file:.ktx/secrets/tblu-password", "file:../outside-secret"));
+    expect(await readPlainMysqlDetailConnection(input())).toEqual({
+      status: "unavailable",
+      reason: "unsupported_option",
+      optionKey: "password"
+    });
+
+    await symlink(
+      path.join(root, ".ktx", "secrets", "tblu-password"),
+      path.join(root, ".ktx", "secrets", "link-password")
+    );
+    await writeConfig(baseLines().replace("file:.ktx/secrets/tblu-password", "file:.ktx/secrets/link-password"));
+    expect(await readPlainMysqlDetailConnection(input())).toEqual({
+      status: "unavailable",
+      reason: "unsupported_option",
+      optionKey: "password"
+    });
   });
 
   it("keeps explicit other engines and legacy catalog scopes not applicable", async () => {
@@ -163,16 +240,21 @@ describe("REQ-0267 plain MySQL connection snapshot", () => {
     expect(mode.status).toBe("ok");
     if (mode.status === "ok") expect(mode.snapshot.ssl).not.toBeNull();
 
-    for (const [extra, reason] of [
-      ["    ssl: false\n    sslmode: require", "config_conflict"],
-      ["    ssl: true\n    rejectUnauthorized: false", "unsupported_option"],
-      ["    ssl: true\n    ssl_unknown: 1", "unsupported_option"],
-      ["    ssl: true\n    ca: missing-ca.pem", "file_ref_missing"],
-      ["    ssl: false\n    sslmode: insecure", "unsupported_option"],
-      ["    timezone: Asia/Shanghai", "unsupported_option"]
-    ] as const) {
+    const tlsFailures: Array<[string, Record<string, unknown>]> = [
+      ["    ssl: false\n    sslmode: require", { status: "unavailable", reason: "config_conflict" }],
+      ["    ssl: true\n    rejectUnauthorized: false", { status: "unavailable", reason: "unsupported_option", optionKey: "reject_unauthorized" }],
+      ["    ssl: true\n    ssl_unknown: 1", { status: "unavailable", reason: "unsupported_option", optionKey: "ssl_option" }],
+      ["    ssl: true\n    ca: missing-ca.pem", { status: "unavailable", reason: "file_ref_missing" }],
+      ["    ssl: false\n    sslmode: insecure", { status: "unavailable", reason: "unsupported_option", optionKey: "sslmode" }],
+      ["    ssl:\n      ca: certs/ca.pem\n      bogus: 1", { status: "unavailable", reason: "unsupported_option", optionKey: "ssl_option" }],
+      ["    ssl: true\n    ssl_min_version: TLSv9", { status: "unavailable", reason: "unsupported_option", optionKey: "ssl_option" }],
+      ["    ssl: true\n    ssl_max_version: v1.2", { status: "unavailable", reason: "unsupported_option", optionKey: "ssl_option" }],
+      ["    ssl: 123", { status: "unavailable", reason: "unsupported_option", optionKey: "ssl" }],
+      ["    tls: 123", { status: "unavailable", reason: "unsupported_option", optionKey: "tls" }]
+    ];
+    for (const [extra, expected] of tlsFailures) {
       await writeConfig(baseLines(extra));
-      expect(await readPlainMysqlDetailConnection(input())).toEqual({ status: "unavailable", reason });
+      expect(await readPlainMysqlDetailConnection(input())).toEqual(expected);
     }
   });
 });

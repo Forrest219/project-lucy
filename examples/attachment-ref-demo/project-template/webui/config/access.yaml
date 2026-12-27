@@ -24,15 +24,14 @@ roles:
                 op: eq
                 value: att:full
       tools:
-        - lucy_catalog
-        - lucy_query
-        - lucy_read_source
-        - lucy_explain_query
-        - lucy_begin_question
-        - lucy_continue_question
+        - data_catalog_list
+        - data_query_run
+        - data_schema_get
+        - data_query_explain
+        - data_session_begin
+        - data_session_continue
         - wiki_search
-        - wiki_read
-        - connection_list
+        - wiki_get
 
   att_restricted:
     description: REQ-0201 受限角色（仅见 att:restricted 主体的 3 行，即 maycur:WF-C-001）
@@ -57,14 +56,13 @@ roles:
                 op: eq
                 value: att:restricted
       tools:
-        - lucy_catalog
-        - lucy_query
-        - lucy_read_source
-        - lucy_explain_query
-        - lucy_begin_question
+        - data_catalog_list
+        - data_query_run
+        - data_schema_get
+        - data_query_explain
+        - data_session_begin
         - wiki_search
-        - wiki_read
-        - connection_list
+        - wiki_get
 
   att_denied:
     description: REQ-0201 越权探针（无任何数据面授权；lucy_query 必须被拒并记 access_log outcome=denied）
@@ -74,8 +72,8 @@ roles:
       tableSelectors: []
       tools:
         - wiki_search
-        - wiki_read
-        - connection_list
+        - wiki_get
+        - data_catalog_list
 
   att_treasury:
     description: REQ-0201 资金域角色（第二类提供方等价接入；可见 att:treasury 主体的 2 行）
@@ -100,14 +98,13 @@ roles:
                 op: eq
                 value: att:treasury
       tools:
-        - lucy_catalog
-        - lucy_query
-        - lucy_read_source
-        - lucy_explain_query
-        - lucy_begin_question
+        - data_catalog_list
+        - data_query_run
+        - data_schema_get
+        - data_query_explain
+        - data_session_begin
         - wiki_search
-        - wiki_read
-        - connection_list
+        - wiki_get
 
 users:
   - id: att_full_agent

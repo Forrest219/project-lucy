@@ -205,11 +205,11 @@ describe("context channel parity (Spec §4.2/§4.4)", () => {
     ]) {
       expect(res.text).not.toContain(CANARY);
     }
-    // wiki_read / lucy_skill_read are not even listed for this role
+    // wiki_get / skill_get are not even listed for this role
     const tools = (await rpc(t, "tools/list")).json.result.tools.map((tool: any) => tool.name);
-    expect(tools).toEqual(expect.arrayContaining(["wiki_search", "lucy_skill_search"]));
-    expect(tools).not.toContain("wiki_read");
-    expect(tools).not.toContain("lucy_skill_read");
+    expect(tools).toEqual(expect.arrayContaining(["wiki_search", "skill_search"]));
+    expect(tools).not.toContain("wiki_get");
+    expect(tools).not.toContain("skill_get");
   });
 
   it("a legacy direct-allow agent is told context_role_required on every context channel", async () => {

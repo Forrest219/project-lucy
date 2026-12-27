@@ -5,8 +5,7 @@ grain:
 
 columns:
   - name: order_year
-    type: time
-    role: time
+    type: number
     expr: YEAR(order_date)
     descriptions:
       db: 订单年份

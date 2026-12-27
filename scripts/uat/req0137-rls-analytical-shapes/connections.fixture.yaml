@@ -1,0 +1,70 @@
+# REQ-0137 UAT — isolated Compose network only. UAT-only demo credentials.
+# KTX 0.16 uses the mysql wire format for Doris/StarRocks (engine tag keeps the dialect).
+connections:
+  mysql-uat:
+    driver: mysql
+    host: mysql-db
+    port: 3306
+    database: lucy_uat
+    username: lucy
+    password: env:LUCY_UAT_DB_PASSWORD
+    schemas: [lucy_uat]
+    enabled_tables: [lucy_uat.orders, lucy_uat.dim_channel, lucy_uat.orders_archive]
+  pg-uat:
+    driver: postgres
+    host: postgres-db
+    port: 5432
+    database: lucy_uat
+    username: lucy
+    password: env:LUCY_UAT_DB_PASSWORD
+    schemas: [public]
+    enabled_tables: [public.orders, public.dim_channel, public.orders_archive]
+  doris-uat:
+    driver: mysql
+    engine: doris
+    host: doris-fe
+    port: 9030
+    database: lucy_uat
+    username: lucy_ro
+    password: env:LUCY_UAT_DB_PASSWORD
+    schemas: [lucy_uat]
+    enabled_tables: [lucy_uat.orders, lucy_uat.dim_channel, lucy_uat.orders_archive]
+  starrocks-uat:
+    driver: mysql
+    engine: starrocks
+    host: starrocks
+    port: 9030
+    database: lucy_uat
+    username: lucy_ro
+    password: env:LUCY_UAT_DB_PASSWORD
+    schemas: [lucy_uat]
+    enabled_tables: [lucy_uat.orders, lucy_uat.dim_channel, lucy_uat.orders_archive]
+storage:
+  state: sqlite
+  search: sqlite-fts5
+  git:
+    author: ktx <ktx@example.invalid>
+llm:
+  provider:
+    backend: claude-code
+  models:
+    default: sonnet
+    triage: haiku
+    candidateExtraction: sonnet
+    curator: sonnet
+    reconcile: sonnet
+    repair: sonnet
+agent:
+  run_research:
+    enabled: false
+    max_iterations: 20
+    default_toolset:
+      - sl_query
+      - wiki_search
+      - sl_read_source
+setup:
+  database_connection_ids:
+    - mysql-uat
+    - pg-uat
+    - doris-uat
+    - starrocks-uat

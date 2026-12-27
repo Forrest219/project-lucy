@@ -1,0 +1,117 @@
+{
+  "case": "AAGC-07",
+  "verdict": "FAIL",
+  "startedAt": "2026-12-22T03:10:36.600Z",
+  "wallMs": 19113,
+  "checks": [
+    {
+      "name": "observed: 100ms burst outcome (existing reload single-flight; not a pass criterion)",
+      "pass": true,
+      "detail": {
+        "statuses": [
+          503,
+          503,
+          503,
+          503,
+          503
+        ],
+        "codes": [
+          "EXECUTION_RUNTIME_NOT_LOADED",
+          "EXECUTION_RUNTIME_NOT_LOADED",
+          "EXECUTION_RUNTIME_NOT_LOADED",
+          "EXECUTION_RUNTIME_NOT_LOADED",
+          "EXECUTION_RUNTIME_NOT_LOADED"
+        ]
+      }
+    },
+    {
+      "name": "5 spaced connection creates accepted",
+      "pass": true,
+      "detail": {
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "ms": [
+          2674,
+          2338,
+          2267,
+          2371,
+          2351
+        ],
+        "errors": []
+      }
+    },
+    {
+      "name": "each compile records requests/runs/compileMs in causal-diagnostics",
+      "pass": true,
+      "detail": {
+        "entries": [
+          {
+            "ts": "2026-12-22T03:10:44.711Z",
+            "compileMs": 21,
+            "requests": 1,
+            "runs": 1,
+            "policyVersion": "7254e791930cbd74fab87704f49e8a831689c791901b6d994722d79794891b84"
+          },
+          {
+            "ts": "2026-12-22T03:10:47.153Z",
+            "compileMs": 18,
+            "requests": 2,
+            "runs": 2,
+            "policyVersion": "9a5938ad205b0dd125b07a7419c670b33ed5a21c27c9250bc25a9a49b4b15dab"
+          },
+          {
+            "ts": "2026-12-22T03:10:49.536Z",
+            "compileMs": 3,
+            "requests": 3,
+            "runs": 3,
+            "policyVersion": "d00b197bb6687ee120e4730cc940e75f70b97a7d65c4ea5d3b47828e80e5c132"
+          },
+          {
+            "ts": "2026-12-22T03:10:51.992Z",
+            "compileMs": 17,
+            "requests": 4,
+            "runs": 4,
+            "policyVersion": "6de1a46b8fb640bd22e0904231c88d7b0300987b1994a9ebf3477f6936d74f39"
+          },
+          {
+            "ts": "2026-12-22T03:10:54.454Z",
+            "compileMs": 6,
+            "requests": 5,
+            "runs": 5,
+            "policyVersion": "f7d052d226385679c72315ab88cf7113559053e431882abbd1e45c64fd800078"
+          }
+        ]
+      }
+    },
+    {
+      "name": "runtime policy equals the last write's receipt and the last compile",
+      "pass": false,
+      "detail": {
+        "lastReceipt": "f7d052d226385679c72315ab88cf7113559053e431882abbd1e45c64fd800078",
+        "runtimeVersion": "9a5938ad205b0dd125b07a7419c670b33ed5a21c27c9250bc25a9a49b4b15dab",
+        "lastCompile": "f7d052d226385679c72315ab88cf7113559053e431882abbd1e45c64fd800078"
+      }
+    },
+    {
+      "name": "final state contains all 10 connections",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "name": "livez 200 throughout",
+      "pass": true,
+      "detail": {
+        "samples": 185,
+        "maxMs": 39,
+        "non200": 0
+      }
+    }
+  ]
+}

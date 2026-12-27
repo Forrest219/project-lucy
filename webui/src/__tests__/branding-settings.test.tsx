@@ -12,7 +12,7 @@ const baseBranding: BrandingInfo = {
   productName: "Lucy",
   productTitle: "Lucy WebUI",
   tagline: "可信 Agent 数据层",
-  brandSlug: "lucy",
+  brandSlug: "semantic",
   productNameOverride: "",
   productTitleOverride: "",
   taglineOverride: "",
@@ -27,7 +27,7 @@ const baseBranding: BrandingInfo = {
     productName: "Lucy",
     productTitle: "Lucy WebUI",
     tagline: "可信 Agent 数据层",
-    brandSlug: "lucy"
+    brandSlug: "semantic"
   }
 };
 
@@ -105,7 +105,7 @@ describe("BrandingSettings", () => {
     expect(screen.getByTestId("branding-product-title-help")).toHaveTextContent(
       "默认值：Lucy WebUI"
     );
-    expect(screen.getByTestId("branding-slug-help")).toHaveTextContent("lucy-data-agent");
+    expect(screen.getByTestId("branding-slug-help")).toHaveTextContent("semantic-data-agent");
     expect(screen.getByTestId("branding-tagline-help")).toHaveTextContent(
       "默认值：可信 Agent 数据层"
     );
@@ -113,6 +113,17 @@ describe("BrandingSettings", () => {
     expect(saveButton.className).toMatch(/pl-btn--primary/);
     expect(saveButton).toBeDisabled();
     expect(saveButton).toHaveAccessibleDescription("当前没有待保存的更改");
+  });
+
+  it("previews the connection name after clearing an existing prefix", async () => {
+    renderPage({ ...baseBranding, brandSlug: "mj", brandSlugOverride: "mj" });
+    const slug = await screen.findByDisplayValue("mj");
+    const help = screen.getByTestId("branding-slug-help");
+    expect(help).toHaveTextContent("mj-data-agent");
+    fireEvent.change(slug, { target: { value: "" } });
+    expect(help).toHaveTextContent("semantic-data-agent");
+    fireEvent.change(screen.getByTestId("branding-product-title"), { target: { value: "Acme Console" } });
+    expect(help).toHaveTextContent("acme-data-agent");
   });
 
   it("keeps the editor and preview in the default desktop two-column layout", () => {

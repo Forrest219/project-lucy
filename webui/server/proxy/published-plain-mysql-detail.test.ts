@@ -223,6 +223,36 @@ describe("REQ-0267 published plain MySQL detail planning", () => {
     expect(state.readCalls).toEqual([]);
   });
 
+  it("REQ-0308: passes controlled optionKey only into internal detailExecution and never the payload", async () => {
+    state.snapshotResults.push({ status: "unavailable", reason: "unsupported_option", optionKey: "timezone" });
+    const result = await readPublishedPlainMysqlDetail(input());
+    expect(result).toMatchObject({
+      status: "unavailable",
+      connectionAttempted: false,
+      detailExecution: {
+        stage: "config",
+        cause: "unsupported_option",
+        dispatch: { directRead: "not_sent" },
+        unsupportedOptionKey: "timezone"
+      }
+    });
+    expect(detailExecutionContainsSensitive((result as { detailExecution?: unknown }).detailExecution)).toBe(false);
+    expect(JSON.stringify(result)).not.toMatch(/SELECT |db\.internal|reader|secret|_lucy_detail_count/);
+    expect(result).not.toHaveProperty("payload");
+    expect(state.readCalls).toEqual([]);
+
+    state.snapshotResults.push({ status: "unavailable", reason: "unsupported_option", optionKey: "raw_ssl_key" });
+    expect(await readPublishedPlainMysqlDetail(input())).toMatchObject({
+      status: "unavailable",
+      detailExecution: { stage: "config", cause: "unsupported_option", unsupportedOptionKey: "unknown" }
+    });
+
+    state.snapshotResults.push({ status: "unavailable", reason: "unsupported_option", optionKey: "password" });
+    const noTrace = await readPublishedPlainMysqlDetail(input({ traceId: undefined }));
+    expect(noTrace).toEqual({ status: "unavailable", connectionAttempted: false });
+    expect(JSON.stringify(noTrace)).not.toContain("unsupportedOptionKey");
+  });
+
   it("exposes the shared static plan for explain without any database execution", async () => {
     const plan = await planPublishedPlainMysqlDetail({
       view,

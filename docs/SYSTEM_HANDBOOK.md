@@ -14,9 +14,9 @@
 
 | 字段 | 当前值 | 来源 |
 | --- | --- | --- |
-| 产品版本（`VERSION`） | 0.43.0 | `VERSION` |
-| 产品版本标签 | 0.43.0 | `webui/src/lib/lucyVersion.ts` FALLBACK |
-| Helm `appVersion` | 0.43.0 | `deploy/k8s/helm/lucy/Chart.yaml` `appVersion` |
+| 产品版本（`VERSION`） | 0.45.0 | `VERSION` |
+| 产品版本标签 | 0.45.0 | `webui/src/lib/lucyVersion.ts` FALLBACK |
+| Helm `appVersion` | 0.45.0 | `deploy/k8s/helm/lucy/Chart.yaml` `appVersion` |
 | 捆绑 KTX 版本 | 0.16.0 | `Dockerfile` `LUCY_BUNDLED_KTX_VERSION` |
 | 上次手册审计 | 2026-11-09 | 人工维护；下次审计由治理 PR 触发 |
 | 版本号规则 | `0.42.x`（同一版本线按数值递增，见 `docs/governance/version-matrix.md` §1.1） | `docs/governance/version-matrix.md` |
@@ -37,25 +37,27 @@
 
 2026-12-08 起产品版本曾对齐为 **`0.41.1`**（分支 `lucy-v0.41`）。本次补丁基于已发布 `v0.41.0`；`v0.41.1` 的发布事实以版本台账为准。
 
-主干 `main` 的开发版本为 **`0.43.0`**。界面显示 `0.43.0`，捆绑 KTX 为 `0.16.0`，Helm Chart 包版本为 `0.2.10`（`appVersion` 为 `0.43.0`，存活探针 `/api/livez`，启动与就绪探针 `/api/readyz`）。0.42 的维护入口为 `release/0.42`。Latest 以 GitHub Release 为准。
+主干 `main` 的开发版本为 **`0.44.2`**。界面显示 `0.44.2`，捆绑 KTX 为 `0.16.0`，Helm Chart 包版本为 `0.2.10`（`appVersion` 为 `0.44.2`，存活探针 `/api/livez`，启动与就绪探针 `/api/readyz`）。0.42 的维护入口为 `release/0.42`。Latest 以 GitHub Release 为准。
 
-**更正原因**：`2.0.0` 是与 Helm Chart 版本线容易混淆的错误切线；`0.2.0` 又错误地低于历史 `0.17.0`。`0.20.0` 恢复当时 `0.x` 版本线的数值顺序：`0.20.0 > 0.17.0 > 0.2.0`。`v2.0.0` 是已废止的历史切线，不作为当前版本线的承接基准。现行顺序是 `0.43.0 > 0.42.3 > 0.42.2 > 0.42.1 > 0.42.0 > 0.41.1 > 0.41.0 > 0.40.0 > 0.35.0 > 0.30.0 > 0.25.0 > 0.20.0 > 0.17.0 > 0.2.0`。
+**更正原因**：`2.0.0` 是与 Helm Chart 版本线容易混淆的错误切线；`0.2.0` 又错误地低于历史 `0.17.0`。`0.20.0` 恢复当时 `0.x` 版本线的数值顺序：`0.20.0 > 0.17.0 > 0.2.0`。`v2.0.0` 是已废止的历史切线，不作为当前版本线的承接基准。现行顺序是 `0.44.2 > 0.44.1 > 0.44.0 > 0.43.0 > 0.42.3 > 0.42.2 > 0.42.1 > 0.42.0 > 0.41.1 > 0.41.0 > 0.40.0 > 0.35.0 > 0.30.0 > 0.25.0 > 0.20.0 > 0.17.0 > 0.2.0`。
 
 **版本号规则**（详见 `docs/governance/version-matrix.md`）：产品版本按产品线确定，部署制品各自编号，互不推导。
 
 | 身份 | 何时改变 | 当前 |
 | --- | --- | --- |
-| 产品版本（`VERSION`） | 产品线换代 | `0.43.0`（主干 `main`，开发中） |
-| Helm Chart 包版本 | 安装行为变化 | `0.2.10`。探针改挂 `/api/livez` 与 `/api/readyz`；产品版本是 `0.43.0` |
+| 产品版本（`VERSION`） | 产品线换代 | `0.45.0`（主干 `main`，开发中） |
+| Helm Chart 包版本 | 安装行为变化 | `0.2.10`。探针改挂 `/api/livez` 与 `/api/readyz`；产品版本是 `0.45.0` |
 | 捆绑 KTX | 运行时升级 | `0.16.0` |
-| 客户镜像 tag / 交付包修订号 | 真正构建或交付时才有 | `0.43.0` 尚无交付包。形式是 `customer-amd64-<产品版本>-<日期>-<提交>` |
-| 补丁段 | 对应维护线发补丁时递增 | 主干开发版为 `0.43.0` |
+| 客户镜像 tag / 交付包修订号 | 真正构建或交付时才有 | `0.45.0` 尚无交付包。形式是 `customer-amd64-<产品版本>-<日期>-<提交>` |
+| 补丁段 | 对应维护线发补丁时递增 | 主干开发版为 `0.45.0` |
 
 > **同一产品版本线必须按数值递增。** 不得通过降低版本号表示最新发布。构建提交用于识别具体构建及其与 `main` 的关系，是对产品版本的补充，不能用来允许版本号倒退。
 
-**客户镜像 tag 形式**：`customer-amd64-0.43.0-YYYYMMDD-<gitSha>`。
+**客户镜像 tag 形式**：`customer-amd64-0.45.0-YYYYMMDD-<gitSha>`。
 
 登录后，侧栏左下角只保留一个账户入口；点击可查看完整账户信息、打开「系统手册」或「退出登录」。开放模式或未登录时仍可直接打开系统手册。产品版本、构建提交和随包 KTX 版本常驻在「系统设置 / 版本信息」（`/admin/version`）。产品版本显示为纯数字 `X.Y.Z`，不带 `v` 前缀。构建提交的可见文本是前 12 位；复制内容或 `/api/health` 的 `gitSha` 才是完整 40 位。这不是产品版本，也不能在 Helm 或 `LUCY_VERSION` 里手改；构建时没有写入则显示 `unknown`。工作区脏状态不在客户可见页面展示。对照客户正在跑的 `main` 提交时看这一页的构建提交，而不是只看产品版本号。
+
+日常 Docker 构建在数字旁显示 `Preview`。看到「阶段未记录」时，请结合构建提交和运维留存的镜像摘要核对来源。看到「版本信息不一致」时，请先刷新，再请运维比对实际容器和安装记录。两种提示均不能证明已经正式发布。安装后不会随开发计划自动换号，需要用目标提交重建并替换实例。
 
 本次版本更正**不**涉及的事项：
 
@@ -2543,7 +2545,7 @@ POST /api/eval/runs
 | 预检 | `claude auth status` 必须通过 |
 | 并发 | 同一时间只允许一个 queued/running eval |
 | 执行 | 后端 spawn eval runner，并通过 SSE 提供 run stream |
-| 入库 | `.ktx-ui/eval/runs.sqlite` 或 `LUCY_EVAL_DB`（与审计库隔离；runner 捕获的 `SQL` 可写入 run case。生产访问日志的生成 SQL 见 Spec 125 / [审计热库与冷库（SQL 留存边界）](#审计热库与冷库sql-留存边界)） |
+| 入库 | `.ktx-ui/eval/runs.sqlite` 或 `LUCY_EVAL_DB`（与审计库隔离；runner 捕获的 `SQL` 可写入 run case。生产访问日志的生成 SQL 见 Spec 125 / [审计热库与冷库（SQL 留存边界）](#admin-audit-hot-cold-store)） |
 | 产物 | run artifact 和 markdown summary |
 | 分类 | `pass`、`logic_regression`、`tool_error`、`schema_drift`、`data_drift` |
 
@@ -3320,7 +3322,7 @@ Agent **不得**：
 
 **双轨关系**：向导负责「按顺序做对」，工作台负责「深入修改」。跳过第 4、5 步不会阻断后续步骤，业务仍可通过 `/catalog`、`/wiki` 等工作台补齐。
 
-第 6 步是终点验证：提供 Cursor / Claude Code / Codex 的 `MCP` 配置一键复制，以及首问验证提示词。配置格式详见 [4. Agent / 客户端接入指南](#4-agent--客户端接入指南)。
+第 6 步是终点验证：提供 Cursor / Claude Code / Codex 的 `MCP` 配置一键复制，以及首问验证提示词。配置格式详见 [4. Agent / 客户端接入指南](#mcp-integration)。
 
 向导支持**断点续配**：中途离开后从连接概览的卡片继续，状态按连接保留，不必从头再来。
 
@@ -3857,6 +3859,19 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | `lucy_ops_semantic_inventory` | 控制面·可观测探针 | 只读语义层 Manifest／overlay 文件计数（ODC）；不含名称、路径或内容 |
 | `lucy_ops_skill_inventory` | 控制面·可观测探针 | 只读 Skill 文件计数（ODC）；不含名称、路径或正文 |
 | `lucy_ops_wiki_inventory` | 控制面·可观测探针 | 只读 Wiki 页面清单元数据（键／目录／更新／ACL 类别等，ODC）；无正文；需 wiki 域授权 |
+| `ops_semantic_publish` | 控制面·语义发布 | 规范名 `gov_semantic_publish`。建批人在发布工作台核对一并生效的变更，所有者在角色权限页勾选发布连接，再在账户管理委托指定批次和期限。助手必须先预演，再整批确认。重试沿用原操作键，先查发布记录和问数装载，再由原用户复问 |
+| `gov_role_apply` | 控制面·受托授权角色维护 | 仅在受托范围内创建、复制或更新普通窄包授权角色。先预演影响助手与数据范围，再原样附确认信息提交。行策略另行维护。仅支持本地文件权限模式。 |
+| `gov_row_policy_apply` | 控制面·受托行策略绑定 | 仅在受托授权角色的指定表绑定或解绑已批准的静态模板。先预演再确认。模板定义与内联谓词不可修改。仅支持本地文件权限模式。 |
+| `gov_role_read` | 控制面·授权角色 | 查看获授角色的范围与影响。须有对应工具授权和所有者委托，不能用于修改 |
+| `gov_row_policy_read` | 控制面·行策略 | 查看获授角色的静态行策略模板引用。须有对应工具授权和所有者委托，不能用于修改 |
+| `gov_agent_apply` | 控制面·助手管理 | 受托启停、设置普通助手完整角色集或追加个人行限制。每个动作须单独授权，不能解除原有限制。高危目标由所有者办理 |
+| `gov_token_apply` | 控制面·凭据管理 | 分别授予签发、仅延长有效期或吊销权限。签发前须核实本人私有接收端，助手只获脱敏回执。未收到时先核实状态，确认丢失后吊销并重新签发。由本人完成首问验活 |
+| `gov_agent_read` | 控制面·助手身份 | 查看指定助手的启用状态与授权角色。须有对应工具授权和所有者委托，不能用于修改 |
+| `gov_token_read` | 控制面·凭证 | 查看指定助手的脱敏凭证标识与有效期。须有对应工具授权和所有者委托，不能用于修改 |
+| `gov_wiki_content_apply` | 控制面·Wiki 正文 | 预览→提交批量上传／新建／更新／恢复 Wiki 正文；严禁改 ACL；`allow.ops`＋精确 `wiki_keys` 或 `wiki_path_prefixes` |
+| `gov_wiki_access_apply` | 控制面·Wiki 访问范围 | 预览→提交批量变更 Wiki 对象级 `allowed_roles`；严禁改正文；`allow.ops`＋Wiki 范围＋`allowed_target_roles` |
+| `gov_schema_manifest_apply` | 控制面·Schema Manifest | 单表 create-only 追加（preview→commit，省略 `dry_run` 默认预演）；复用 P1-90 校验与无锁内层；`allow.ops`＋精确连接 |
+| `gov_source_semantic_get` | 控制面·语义只读 | 只读单表语义资产（`list` / `detail` / `history` 仅 overlay / `diff`）；`allow.ops`＋精确连接 |
 | `lucy_ops_diagnose` | 控制面·可观测探针 | 只读按 request_id 或有界 time_window 查因果诊断记录（ODC）；无记录披露 coverage unknown |
 
 > **这张表是机器校验的。** 运行时新增或下线工具而本表未同步，`npm run lint:handbook-tool-surface` 会失败。事实源是 `webui/server/proxy/acl.ts` 的 `DATA_PLANE_TOOLS` / `META_TOOLS` / `CONTEXT_TOOLS` 与 `webui/server/ops/control-plane.ts` 的 `CONTROL_PLANE_TOOLS`。

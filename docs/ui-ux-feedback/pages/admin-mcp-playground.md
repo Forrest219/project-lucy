@@ -122,3 +122,19 @@ Route: /admin/mcp-playground
 Feedback: 2026-10-30 走查。未选择 Agent 时主工作区是空的。选择后，状态芯片是 Config、Catalog、Policy Runtime、MCP Execution。主按钮是「重载执行层」。
 Expected: 未选择时，空态在面板内并指出要先选择 Agent。状态芯片使用中文产品文案。
 Browser Check: 发版走查打开调试台并选择已有 Agent。不粘贴 Token，不执行检查。
+
+## UX-ADMIN-MCP-PLAYGROUND-007 · Agent 清单失败时只有无法完成选择的下拉框
+
+Status: Verified
+Route: `/admin/mcp-playground`
+Reported: 2026-12-27 · REQ-0214 交互排查 · `282c0aefb`
+
+Feedback: 正常响应下有 3 个可选 Agent。让列表返回 500 后只剩「选择 Agent」占位项，没有错误或重试。区别于 UX-ADMIN-MCP-PLAYGROUND-006 的正常未选状态。
+
+Expected: 列表读取失败可重试。成功但无可用 Agent 时给出说明，正常未选时保留选择指引。仅显示已授权对象。
+
+Browser Check: 对照列表失败、成功为空、正常可选三类状态。不要粘贴凭据或执行真实调试。
+
+Evidence: [选择框无选项](../assets/admin-mcp-playground/UX-ADMIN-MCP-PLAYGROUND-007.png) · [复现条件及计时](../../reviews/2026-12-27-v045-ui-interaction-audit.md)
+
+**2026-12-27 复测**　已修复并通过[前台浏览器复核](../../qa/uat/suites/req0214-ui-interactions/runs/2026-12-27-nine-pages/report.md)。

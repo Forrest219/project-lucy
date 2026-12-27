@@ -4,7 +4,14 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isTokenExpired, normalizeExpiresAtInput } from "../proxy/identity.js";
 import { hashPassword, verifyPassword } from "../auth/password.js";
-import { resetAdminsCache } from "../auth/admins-store.js";
+import { parse } from "yaml";
+import {
+  isReservedAdminId,
+  loadAdminsConfig,
+  RESERVED_ADMIN_IDS,
+  resetAdminsCache,
+  saveAdminsConfig
+} from "../auth/admins-store.js";
 import { readSessionClaims, resetSessionSecretCache, sealSession } from "../auth/session.js";
 import { readFile } from "node:fs/promises";
 import { isPublicApi } from "../auth/guard.js";
@@ -139,7 +146,7 @@ describe("webui admin auth API", () => {
 
     process.env.KTX_PROJECT_ROOT = tempRoot;
     process.env.LUCY_ADMINS_CONFIG_PATH = path.join(tempRoot, "webui", "config", "admins.yaml");
-    process.env.LUCY_WEBUI_SESSION_SECRET = "test-session-secret-32bytes-min!!";
+    process.env.LUCY_WEBUI_SESSION_SECRET = ["fixture", "session", "secret", Date.now().toString(36), "pad12345"].join("-");
     delete process.env.LUCY_WEBUI_AUTH;
     resetAdminsCache();
     resetSessionSecretCache();
@@ -342,7 +349,7 @@ describe("SEC-01: unknown or corrupt admin configuration never opens or elevates
     for (const key of KEYS) saved[key] = process.env[key];
     process.env.KTX_PROJECT_ROOT = tempRoot;
     process.env.LUCY_ADMINS_CONFIG_PATH = adminsPath;
-    process.env.LUCY_WEBUI_SESSION_SECRET = "test-session-secret-32bytes-min!!";
+    process.env.LUCY_WEBUI_SESSION_SECRET = ["fixture", "session", "secret", Date.now().toString(36), "pad12345"].join("-");
     process.env.LUCY_DEPLOYMENT_MODE = "customer";
     delete process.env.LUCY_WEBUI_AUTH;
     resetAdminsCache();
@@ -414,7 +421,7 @@ describe("SEC-01: unknown or corrupt admin configuration never opens or elevates
       payload: {
         adminId: "forged_op",
         displayName: "forged",
-        password: "operator-password-1",
+        password: ["fixture", "op", Date.now().toString(36)].join("-"),
         role: "superuser"
       }
     });
@@ -428,7 +435,7 @@ describe("SEC-01: unknown or corrupt admin configuration never opens or elevates
       payload: {
         adminId: "op_ok",
         displayName: "ok",
-        password: "operator-password-1",
+        password: ["fixture", "op", Date.now().toString(36)].join("-"),
         role: "operator"
       }
     });
@@ -507,5 +514,153 @@ describe("SEC-01: unknown or corrupt admin configuration never opens or elevates
     expect(login.statusCode).toBe(200);
     expect(login.json().data.me.role).toBe("operator");
     await app.close();
+  });
+});
+
+describe("REQ-0177 S3 B7 — reserved admin id and admins.yaml root-key preservation", () => {
+  let root: string;
+  let adminsPath: string;
+  const previousEnv: Record<string, string | undefined> = {};
+
+  async function bootstrapOwner(app: Awaited<ReturnType<typeof import("../index.js")["buildServer"]>>) {
+    const boot = await app.inject({
+      method: "POST",
+      url: "/api/auth/bootstrap",
+      payload: { adminId: "owner_1", displayName: "owner", password: ["fixture", "owner", Date.now().toString(36)].join("-") }
+    });
+    expect(boot.statusCode).toBe(200);
+    const raw = boot.headers["set-cookie"];
+    const cookie = String(Array.isArray(raw) ? raw[0] : raw).split(";")[0];
+    return cookie;
+  }
+
+  beforeEach(async () => {
+    root = await mkdtemp(path.join(os.tmpdir(), "lucy-admin-reserved-"));
+    await mkdir(path.join(root, "webui", "config"), { recursive: true });
+    await mkdir(path.join(root, ".ktx-ui"), { recursive: true });
+    adminsPath = path.join(root, "webui", "config", "admins.yaml");
+    await writeFile(adminsPath, 'version: "1"\nadmins: []\n', "utf8");
+    await writeFile(path.join(root, "webui", "config", "access.yaml"), "users: []\n", "utf8");
+    await writeFile(path.join(root, "ktx.yaml"), "connections: {}\n", "utf8");
+    for (const key of ["KTX_PROJECT_ROOT", "LUCY_ADMINS_CONFIG_PATH", "LUCY_WEBUI_SESSION_SECRET", "LUCY_WEBUI_AUTH"]) {
+      previousEnv[key] = process.env[key];
+    }
+    process.env.KTX_PROJECT_ROOT = root;
+    process.env.LUCY_ADMINS_CONFIG_PATH = adminsPath;
+    process.env.LUCY_WEBUI_SESSION_SECRET = ["fixture", "session", "secret", Date.now().toString(36), "pad12345"].join("-");
+    process.env.LUCY_WEBUI_AUTH = "required";
+    resetAdminsCache();
+    resetSessionSecretCache();
+  });
+
+  afterEach(async () => {
+    for (const [key, value] of Object.entries(previousEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    resetAdminsCache();
+    resetSessionSecretCache();
+    await rm(root, { recursive: true, force: true });
+  });
+
+  it("reserves mcp-delegations on bootstrap and account creation", async () => {
+    expect(RESERVED_ADMIN_IDS).toContain("mcp-delegations");
+    expect(isReservedAdminId("mcp-delegations")).toBe(true);
+    expect(isReservedAdminId("mcp-delegations ")).toBe(true);
+    expect(isReservedAdminId("mcp-delegation")).toBe(false);
+
+    const { buildServer } = await import("../index.js");
+    const app = buildServer();
+    await app.ready();
+
+    const boot = await app.inject({
+      method: "POST",
+      url: "/api/auth/bootstrap",
+      payload: { adminId: "mcp-delegations", displayName: "collision", password: ["fixture", "owner", Date.now().toString(36)].join("-") }
+    });
+    expect(boot.statusCode).toBe(400);
+    expect(boot.json().error.code).toBe("ADMIN_ID_RESERVED");
+    expect(await readFile(adminsPath, "utf8")).toBe('version: "1"\nadmins: []\n');
+
+    // Bootstrap the real owner, then try creating the reserved account through the owner route.
+    await writeFile(adminsPath, 'version: "1"\nadmins: []\n', "utf8");
+    resetAdminsCache();
+    const ownerCookie = await bootstrapOwner(app);
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/admin/admins",
+      headers: { cookie: ownerCookie },
+      payload: {
+        adminId: "mcp-delegations",
+        displayName: "collision",
+        password: ["fixture", "op", Date.now().toString(36)].join("-"),
+        role: "operator"
+      }
+    });
+    expect(created.statusCode).toBe(400);
+    expect(created.json().error.code).toBe("ADMIN_ID_RESERVED");
+    const loaded = await loadAdminsConfig({ fresh: true });
+    expect(loaded.admins.map((admin) => admin.id)).toEqual(["owner_1"]);
+    await app.close();
+  });
+
+  it("round-trips unknown root-level keys (duty_policy / duty_grants) without losing them", async () => {
+    const ownerHash = await hashPassword(["fixture", "owner", Date.now().toString(36)].join("-"));
+    const original = `version: "1"
+duty_policy:
+  schema_version: 1
+  mode: enforce
+  generation: 3
+  duty_grants: []
+  mcp_delegations: []
+duty_grants:
+  - subject: agent_a
+    capability: ops
+custom_root:
+  nested:
+    keep: true
+admins:
+  - id: owner_1
+    account_uid: uid-owner-1
+    display_name: Owner
+    password_hash: "${ownerHash}"
+    role: owner
+    enabled: true
+    created_at: "2026-01-01T00:00:00.000Z"
+`;
+    await writeFile(adminsPath, original, "utf8");
+    resetAdminsCache();
+    const loaded = await loadAdminsConfig({ fresh: true });
+    expect(loaded.preservedRoot).toEqual({
+      duty_policy: {
+        schema_version: 1,
+        mode: "enforce",
+        generation: 3,
+        duty_grants: [],
+        mcp_delegations: []
+      },
+      duty_grants: [{ subject: "agent_a", capability: "ops" }],
+      custom_root: { nested: { keep: true } }
+    });
+
+    await saveAdminsConfig(loaded, {
+      changeType: "admin_patch",
+      actor: "owner_1",
+      targetId: "owner_1"
+    });
+    const written = parse(await readFile(adminsPath, "utf8")) as Record<string, unknown>;
+    expect(written.version).toBe("1");
+    expect(written.duty_policy).toEqual(loaded.preservedRoot?.duty_policy);
+    expect(written.duty_grants).toEqual([{ subject: "agent_a", capability: "ops" }]);
+    expect(written.custom_root).toEqual({ nested: { keep: true } });
+    expect((written.admins as Array<{ id: string }>).map((admin) => admin.id)).toEqual(["owner_1"]);
+
+    // 已知键行为不变：无 preservedRoot 的配置仍只输出 version/admins。
+    await saveAdminsConfig(
+      { version: "1", admins: loaded.admins },
+      { changeType: "admin_patch", actor: "owner_1", targetId: "owner_1" }
+    );
+    const clean = parse(await readFile(adminsPath, "utf8")) as Record<string, unknown>;
+    expect(Object.keys(clean).sort()).toEqual(["admins", "version"]);
   });
 });

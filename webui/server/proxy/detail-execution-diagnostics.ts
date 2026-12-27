@@ -1,8 +1,11 @@
 /**
  * REQ-0270 — bounded raw-detail execution diagnostics.
+ * REQ-0309 — allowlisted field_exposure_unavailable rejection trace parity.
  * First failure is latched once; public responses never carry detailExecution.
  * Audit payloads are allowlisted enums/numbers only (no SQL, paths, stacks, rows).
  */
+
+import type { DetailSyncMappedReason } from "./detail-sync-guidance.js";
 
 export const DETAIL_EXECUTION_STAGES = [
   "planning",
@@ -38,9 +41,27 @@ export const DETAIL_EXECUTION_CAUSES = [
 
 export const DETAIL_DISPATCH_STATES = ["not_sent", "sent", "unconfirmed"] as const;
 
+export const DETAIL_UNSUPPORTED_OPTION_KEYS = [
+  "timezone",
+  "charset",
+  "ssl",
+  "tls",
+  "sslmode",
+  "ssl_option",
+  "tls_material",
+  "reject_unauthorized",
+  "password",
+  "socket",
+  "url",
+  "dsn",
+  "insecure",
+  "unknown"
+] as const;
+
 export type DetailExecutionStage = (typeof DETAIL_EXECUTION_STAGES)[number];
 export type DetailExecutionCause = (typeof DETAIL_EXECUTION_CAUSES)[number];
 export type DetailDispatchState = (typeof DETAIL_DISPATCH_STATES)[number];
+export type DetailExecutionUnsupportedOptionKey = (typeof DETAIL_UNSUPPORTED_OPTION_KEYS)[number];
 
 export type DetailExecutionDispatch = {
   upstreamRequest: DetailDispatchState;
@@ -56,11 +77,76 @@ export type DetailExecutionRecord = {
   dispatch: DetailExecutionDispatch;
   expectedColumns?: number;
   actualColumns?: number;
+  /** Controlled option-key enum, only when cause is `unsupported_option`. */
+  unsupportedOptionKey?: DetailExecutionUnsupportedOptionKey;
 };
+
+/** REQ-0309 §2.3 — allowlisted trace-only extension for field_exposure_unavailable rejections. */
+export type FieldExposureRejectionDetailExecution = {
+  stage: DetailExecutionStage;
+  cause: DetailExecutionCause;
+  reason: "field_exposure_unavailable";
+  detailReason?: DetailSyncMappedReason;
+  dispatch: DetailExecutionDispatch;
+};
+
+export type DetailExecutionAuditRecord = DetailExecutionRecord & {
+  reason?: "field_exposure_unavailable";
+  detailReason?: DetailSyncMappedReason;
+};
+
+function allowlistedDetailReason(candidate: unknown): DetailSyncMappedReason | undefined {
+  if (candidate === undefined || candidate === null || candidate === "") return undefined;
+  return isDetailSyncMappedReason(candidate)
+    ? candidate
+    : "definition_or_generation_unavailable";
+}
+
+function causeForFieldExposureRejection(
+  detailReason: DetailSyncMappedReason | undefined
+): DetailExecutionCause {
+  if (!detailReason || detailReason === "detail_grain_internal_error") return "unknown";
+  return "view_stale";
+}
+
+/**
+ * REQ-0309 §2.3 — deterministic allowlisted projection for local
+ * `field_exposure_unavailable` rejections. Never accepts free-form text.
+ */
+export function buildFieldExposureRejectionDetailExecution(input: {
+  stage?: DetailExecutionStage;
+  detailReason?: unknown;
+  dispatch?: Partial<DetailExecutionDispatch>;
+} = {}): FieldExposureRejectionDetailExecution {
+  const detailReason = allowlistedDetailReason(input.detailReason);
+  return {
+    stage: allowlistedStage(input.stage),
+    cause: causeForFieldExposureRejection(detailReason),
+    reason: "field_exposure_unavailable",
+    ...(detailReason ? { detailReason } : {}),
+    dispatch: {
+      upstreamRequest: allowlistedDispatch(input.dispatch?.upstreamRequest),
+      directRead: allowlistedDispatch(input.dispatch?.directRead)
+    }
+  };
+}
 
 const STAGE_SET = new Set<string>(DETAIL_EXECUTION_STAGES);
 const CAUSE_SET = new Set<string>(DETAIL_EXECUTION_CAUSES);
 const DISPATCH_SET = new Set<string>(DETAIL_DISPATCH_STATES);
+const UNSUPPORTED_OPTION_KEY_SET = new Set<string>(DETAIL_UNSUPPORTED_OPTION_KEYS);
+const DETAIL_SYNC_MAPPED_REASON_SET = new Set<string>([
+  "index_not_synced",
+  "recovery_pending",
+  "execution_unconfirmed",
+  "generation_mismatch",
+  "definition_or_generation_unavailable",
+  "detail_grain_internal_error"
+]);
+
+export function isDetailSyncMappedReason(value: unknown): value is DetailSyncMappedReason {
+  return typeof value === "string" && DETAIL_SYNC_MAPPED_REASON_SET.has(value);
+}
 
 const CONFIG_PUBLIC_MESSAGES: Record<string, DetailExecutionCause> = {
   "Catalog password must use a file reference": "unsupported_option",
@@ -79,6 +165,12 @@ export function allowlistedCause(candidate: unknown): DetailExecutionCause {
 export function allowlistedStage(candidate: unknown): DetailExecutionStage {
   return typeof candidate === "string" && STAGE_SET.has(candidate)
     ? (candidate as DetailExecutionStage)
+    : "unknown";
+}
+
+export function allowlistedUnsupportedOptionKey(candidate: unknown): DetailExecutionUnsupportedOptionKey {
+  return typeof candidate === "string" && UNSUPPORTED_OPTION_KEY_SET.has(candidate)
+    ? (candidate as DetailExecutionUnsupportedOptionKey)
     : "unknown";
 }
 
@@ -137,19 +229,23 @@ export class DetailExecutionDiagnostic {
   captureFirst(
     stage: DetailExecutionStage,
     cause: DetailExecutionCause,
-    extras?: { expectedColumns?: number; actualColumns?: number }
+    extras?: { expectedColumns?: number; actualColumns?: number; unsupportedOptionKey?: unknown }
   ): DetailExecutionRecord | null {
     if (this.closed) return this.latched;
     if (this.latched) return this.latched;
     const now = this.clock.now();
+    const allowedCause = allowlistedCause(cause);
     const record: DetailExecutionRecord = {
       stage: allowlistedStage(stage),
-      cause: allowlistedCause(cause),
+      cause: allowedCause,
       elapsedMs: Math.max(0, Math.floor(now - this.startedAt)),
       stageMs: Math.max(0, Math.floor(now - this.stageStartedAt)),
       dispatch: { ...this.dispatch },
       ...(typeof extras?.expectedColumns === "number" ? { expectedColumns: extras.expectedColumns } : {}),
-      ...(typeof extras?.actualColumns === "number" ? { actualColumns: extras.actualColumns } : {})
+      ...(typeof extras?.actualColumns === "number" ? { actualColumns: extras.actualColumns } : {}),
+      ...(allowedCause === "unsupported_option"
+        ? { unsupportedOptionKey: allowlistedUnsupportedOptionKey(extras?.unsupportedOptionKey) }
+        : {})
     };
     this.latched = record;
     return record;
@@ -187,7 +283,7 @@ function advanceDispatch(current: DetailDispatchState, next: DetailDispatchState
  */
 export function serializeDetailExecutionForAudit(
   input: unknown
-): DetailExecutionRecord | { stage: "unknown"; cause: "unknown"; dispatch: DetailExecutionDispatch } {
+): DetailExecutionAuditRecord {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return unknownDetailExecution();
   }
@@ -195,7 +291,7 @@ export function serializeDetailExecutionForAudit(
   const dispatchRaw = raw.dispatch && typeof raw.dispatch === "object" && !Array.isArray(raw.dispatch)
     ? (raw.dispatch as Record<string, unknown>)
     : {};
-  const out: DetailExecutionRecord = {
+  const out: DetailExecutionAuditRecord = {
     stage: allowlistedStage(raw.stage),
     cause: allowlistedCause(raw.cause),
     dispatch: {
@@ -211,6 +307,15 @@ export function serializeDetailExecutionForAudit(
   if (stageMs !== undefined) out.stageMs = stageMs;
   if (expected !== undefined) out.expectedColumns = expected;
   if (actual !== undefined) out.actualColumns = actual;
+  if (out.cause === "unsupported_option" && raw.unsupportedOptionKey !== undefined) {
+    out.unsupportedOptionKey = allowlistedUnsupportedOptionKey(raw.unsupportedOptionKey);
+  }
+  if (raw.reason === "field_exposure_unavailable") {
+    out.reason = "field_exposure_unavailable";
+  }
+  if (isDetailSyncMappedReason(raw.detailReason)) {
+    out.detailReason = raw.detailReason;
+  }
   return out;
 }
 
@@ -276,13 +381,24 @@ export function assertPublicBodyHasNoDetailExecution(body: string): boolean {
   }
 }
 
+/** Structural check: public JSON-RPC must not carry detailExecution or option diagnostics keys. */
+export function assertPublicBodyHasNoOptionDiagnostics(body: string): boolean {
+  try {
+    const parsed = JSON.parse(body);
+    return !objectTreeHasOwnKey(parsed, "detailExecution")
+      && !objectTreeHasOwnKey(parsed, "unsupportedOptionKey");
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Merge detailExecution into an args_summary object for authorized audit readers.
  * Does not mutate the public tool result.
  */
 export function attachDetailExecutionToArgsSummary(
   argsSummary: Record<string, unknown> | undefined,
-  detailExecution: DetailExecutionRecord | null | undefined
+  detailExecution: DetailExecutionRecord | FieldExposureRejectionDetailExecution | null | undefined
 ): Record<string, unknown> {
   const base = { ...(argsSummary ?? {}) };
   if (!detailExecution) return base;

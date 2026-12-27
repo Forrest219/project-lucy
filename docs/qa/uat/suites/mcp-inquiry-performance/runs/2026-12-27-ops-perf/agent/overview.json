@@ -1,0 +1,159 @@
+{
+  "agentRunId": "du-9d58d487-a2bd-4189-ac2c-27a27a9086e0",
+  "pairedMcpRunId": "mip-my5i32f7-4ei8f5",
+  "mcpStatus": "SEED_ONLY",
+  "mcpSamples": 340,
+  "mcpExpected": 340,
+  "mcpSentinel": "PASS",
+  "agentStatus": "BLOCKED",
+  "agentRecomputed": "BLOCKED",
+  "sha": "55ef8138e4fabdbc16bbc7d5068149f27f2296f7",
+  "image": "sha256:90fdea7b04021da61e16eb0a71626e4bb800e00ff93b7f995c97aa56514a0e0c",
+  "client": "claude:2.1.346 (Claude Code)",
+  "model": "model:DeepSeek-Flash",
+  "attempts": 15,
+  "turns": 33,
+  "answersReceived": 33,
+  "verifiedByRunner": 27,
+  "directIndependentConfirmations": 22,
+  "batchConfirmations": 0,
+  "independentConfirmations": 22,
+  "unconfirmed": 11,
+  "firstTokenSamples": 33,
+  "maxTurnWallClockMs": 50285.61962500005,
+  "over120s": 0,
+  "groups": [
+    {
+      "id": "SIMPLE_WARM",
+      "expected": 3,
+      "attempts": 3,
+      "deterministic": 20,
+      "mismatches": [],
+      "turns": 3,
+      "correct": 3,
+      "oracleOK": 3,
+      "answers": 3,
+      "toolResults": 12,
+      "singleSession": true,
+      "medianMs": 16574.523792,
+      "maxMs": 21047.592625,
+      "verdict": "PASS",
+      "reasons": []
+    },
+    {
+      "id": "FOLLOW_WARM",
+      "expected": 3,
+      "attempts": 3,
+      "deterministic": 20,
+      "mismatches": [],
+      "turns": 9,
+      "correct": 3,
+      "oracleOK": 9,
+      "answers": 9,
+      "toolResults": 10,
+      "singleSession": true,
+      "medianMs": 3931.498584000001,
+      "maxMs": 4129.914083000011,
+      "verdict": "PASS",
+      "reasons": []
+    },
+    {
+      "id": "FOLLOW_REGION_WARM",
+      "expected": 3,
+      "attempts": 3,
+      "deterministic": 20,
+      "mismatches": [],
+      "turns": 9,
+      "correct": 1,
+      "oracleOK": 5,
+      "answers": 9,
+      "toolResults": 19,
+      "singleSession": true,
+      "medianMs": 7348.140874999983,
+      "maxMs": 7348.140874999983,
+      "verdict": "BLOCKED",
+      "reasons": [
+        "attempt du-9d58d487-a2bd-4189-ac2c-27a27a9086e0#FOLLOW_REGION_WARM#plan-002#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)",
+        "attempt du-9d58d487-a2bd-4189-ac2c-27a27a9086e0#FOLLOW_REGION_WARM#plan-003#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)"
+      ]
+    },
+    {
+      "id": "FOLLOW_JOIN_WARM",
+      "expected": 3,
+      "attempts": 3,
+      "deterministic": 20,
+      "mismatches": [],
+      "turns": 9,
+      "correct": 1,
+      "oracleOK": 7,
+      "answers": 9,
+      "toolResults": 48,
+      "singleSession": true,
+      "medianMs": 16861.721332999994,
+      "maxMs": 16861.721332999994,
+      "verdict": "BLOCKED",
+      "reasons": [
+        "attempt du-9d58d487-a2bd-4189-ac2c-27a27a9086e0#FOLLOW_JOIN_WARM#plan-002#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)",
+        "attempt du-9d58d487-a2bd-4189-ac2c-27a27a9086e0#FOLLOW_JOIN_WARM#plan-003#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)"
+      ]
+    },
+    {
+      "id": "JOIN_WARM",
+      "expected": 3,
+      "attempts": 3,
+      "deterministic": 20,
+      "mismatches": [],
+      "turns": 3,
+      "correct": 3,
+      "oracleOK": 3,
+      "answers": 3,
+      "toolResults": 22,
+      "singleSession": true,
+      "medianMs": 28702.188208999927,
+      "maxMs": 50271.995250000036,
+      "verdict": "PASS",
+      "reasons": []
+    }
+  ],
+  "traceSummary": {
+    "answerDigestsMatched": 33,
+    "timeouts": 0,
+    "toolErrors": 33,
+    "issuesByTurnCase": {
+      "QB-FOLLOW-03": 6,
+      "QB-FOLLOW-02": 2,
+      "QB-FOLLOW-01": 3,
+      "QB-JOIN-01": 3,
+      "QB-BIZ-01": 2
+    },
+    "toolErrorsWithoutTrace": 0,
+    "records": 33,
+    "errors": {
+      "client_schema_failure": 9,
+      "upstream_failed": 13,
+      "validation_failed": 11
+    },
+    "publicFeedback": {
+      "other": 23,
+      "failed_unconfirmed": 6,
+      "missing_column": 3,
+      "count_without_source": 1
+    },
+    "includingAvailableList": 0,
+    "authorizationCounts": {
+      "allowed": 32,
+      "unknown": 1
+    }
+  },
+  "agentSentinel": {
+    "verdict": "FAIL",
+    "sampleCount": 41,
+    "continuityVerified": false,
+    "httpErrors": 1,
+    "loginFailures": 0,
+    "restartSignals": 27,
+    "maxObservedP99Ms": 40.829,
+    "maxObservedEventLoopMs": 368.574
+  },
+  "scope": "PR selector only. Absolute and median observations. No accepted reference baseline and no formal P95 claim."
+}

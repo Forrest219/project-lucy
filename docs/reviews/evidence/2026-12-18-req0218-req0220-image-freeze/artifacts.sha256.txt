@@ -1,0 +1,21 @@
+# Q5 image freeze artifacts and checksums (2026-12-18)
+# Repo Dockerfiles (unmodified; built in detached clean worktrees):
+511bab6f811dfffe775c49a7feb3d4789ea00c6a7dc90ad4af2907f79ce10cdb  .worktrees/image-v0430-f55b9b68/Dockerfile (f55b9b68)
+7f1ab50cebbde0bd26d69a66ccc71858c4c79a5640dcee0c65f51b8219895c41  .worktrees/image-iqc-base-954e7d14/Dockerfile (954e7d14)
+b064fa971133c2523a0f6fb101fb8a9eef474fde0f16f8cc7faf5574bbde54fd  .worktrees/image-atu-base-v0423-cdca3651/Dockerfile (cdca3651)
+# Overlay Dockerfiles (-f only; identical two deltas, see overlay-dockerfile-diff.patch):
+68c82d8a2a5967e0bd872f7eb600a4bdb150c647293c61cdbcfadcddd1fb7b18  /tmp/lucy-q5-build/overlay/Dockerfile-f55b9b68
+a94ec2514a647c791b41cca7a78fd729a2bb1427dd0869e4aba4c2215cc51028  /tmp/lucy-q5-build/overlay/Dockerfile-954e7d14
+a752d2e41eadf384ccc7f9886181f6f4e2feec6784357cb5ca703ee8d419d493  /tmp/lucy-q5-build/overlay/Dockerfile-cdca3651
+# Local build artifacts served over http://host.docker.internal:8899 (ephemeral, /tmp):
+8aac667fd58e05e2724e25378ebece7ba93b34b19e337ddebd1c884204c0bcfd  uv-aarch64-unknown-linux-musl.tar.gz (uv+uvx from PyPI wheel below, tar root uv-aarch64-unknown-linux-musl/)
+b9846a2969dee1fb37508c36b64955f9e63c0d424cfea253b019062fe659daa7  uv-python-dir.tar.gz (from project-lucy:req0283-lean /home/lucy/.local/share/uv/python)
+00193e4e077c27ee3d66da356744dbf0b3aa59356dfbd9a9efb1dc8469af8ad7  uv-0.11.21-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.musllinux_1_1_aarch64.whl (Tencent PyPI mirror; matches PyPI simple index sha256)
+4e29559ed3f6ab73d5ad58962c32e155e8966a4b720f39cb19d284195dc6e724  uv binary (also identical in project-lucy:req0283-lean and project-lucy:v0430-rel-93c5a3c8)
+27367b56cce30195d64b672f1a07cacf23484a6c0b73ed89b3acdded7b0cdf89  uvx binary (also identical in project-lucy:req0283-lean and project-lucy:v0430-rel-93c5a3c8)
+# uv built-in expected sha256 for python-build-standalone 20260610 cpython-3.13.14 aarch64-unknown-linux-gnu install_only_stripped tar.gz (not downloadable on this network; hash mismatch observed when reconstructing):
+6f45030255928d210fe2963a769c53b9f99827779557d117d2b97332ad06f943
+# Source image for uv-managed Python tree:
+sha256:376e43c55577ecf27cca45bd870f38e0bcaf404f9ae9699b85758abd6524fa9d  project-lucy:req0283-lean (arm64, Id 376e43c55577)
+# Installed runtime wheel inside image (kaelio_ktx-0.16.0-py3-none-any.whl, sha256 in each image's runtime manifest.json):
+60c7240bd7b66ec27f9d95b47315d6e41bc1fd2da2660b381800553a8eea7a9d

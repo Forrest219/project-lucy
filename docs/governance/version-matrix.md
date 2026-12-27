@@ -8,14 +8,16 @@
 | 撰写日期 | 2026-06-21；2026-07-06；2026-08-03（增补：Helm/K8s single-replica supported baseline）；2026-09-02（拆分 Lucy 产品版本与 KTX；基线 0.17.0）；2026-10-19（批准切线到 `2.0.0`）；2026-10-21（§4 Database Matrix 状态值改为引用 `docs/governance/database-support-matrix.md`，补齐 StarRocks / Doris / SQL Server / Oracle / SQLite / Athena）；2026-10-24（产品版本由 `2.0.0` 经 `0.2.0` 更正为 `0.20.0`；§1.1.1 改为同一版本线按数值递增；登记产品版本与部署制品解耦原则）；2026-10-29（客户镜像 CI 改为原生 linux/amd64 单架构，不再写 QEMU 多架构清单）；2026-11-01（产品版本对齐分支 `lucy-v0.25`，基线 `0.25.0`；§1.1 改为产品线与部署制品各自编号）；2026-11-07（开产品线 `lucy-v0.30`，基线 `0.30.0`；`lucy-v0.25` / `v0.25.0` 只接 hotfix）；2026-11-24（tag `v0.30.0` scoped Git 发版；Chart `0.2.10`；无客户包；开产品线 `lucy-v0.35`，基线 `0.35.0`；`v0.30.0` / `lucy-v0.30` 只接 hotfix）；2026-11-26（main 的 v0.30.0 发版事实并入 0.35 产品线矩阵）；2026-12-03（tag `v0.35.0` scoped Git 发版；无客户包；开产品线 `lucy-v0.40`，基线 `0.40.0`；`v0.35.0` / `lucy-v0.35` 只接 hotfix）；2026-12-08（tag `v0.40.0` scoped Git 发版；客户包 `20261208-r1`／`productionReady=false`；开产品线 `lucy-v0.41`，基线 `0.41.0`；`v0.40.0` / `lucy-v0.40` 只接 hotfix）；2026-12-11（tag `v0.41.0` scoped Git Latest；客户包 `20261211-r1`／`productionReady=false`；开产品线 `lucy-v0.42`，基线 `0.42.0`；`v0.41.0` / `lucy-v0.41` 只接 hotfix；Latest 仍为 `v0.41.0`） |
 | 适用范围 | Lucy release、Docker image、bundled KTX runtime 和 MCP client 兼容性追踪 |
 
+For schema 1 images, `VERSION` is numeric. `releaseChannel` is `preview` for daily builds and `unknown` for controlled builds. Both public version responses use the same process identity. Compare the image ID and full revision with the build receipt before accepting an installation. GitHub preview tags and any future image candidate numbers are independent. See the [version contract](../specs/lucy-20261118-version-axis-naming-spec.md).
+
 ## 1. Current Baseline
 
 | Component | Current Baseline | Evidence |
 |---|---|---|
-| **Lucy product version** | **`0.43.0`** | repo-root `VERSION`, `Chart.yaml` `appVersion`, `/api/health.data.lucyVersion`, WebUI 版本信息页 |
+| **Lucy product version** | **`0.45.0`** | repo-root `VERSION`, `Chart.yaml` `appVersion`, `/api/health.data.lucyVersion`, WebUI 版本信息页 |
 | Lucy source | Daily integration on `main`. Maintenance on `release/0.42` from `v0.42.3`. | [Release ledger](../releases/README.md) |
 | Archived branches | `lucy-v0.42` and `lucy-v0.43` permanently read-only since 2026-12-16. | [Archive record](../reviews/2026-12-15-req0275-cutover.md#legacy-branch-archive) |
-| Lucy package | `project-lucy-eval@0.43.0` | `package.json` (aligned with product version) |
+| Lucy package | `project-lucy-eval@0.45.0` | `package.json` (aligned with product version) |
 | WebUI package | `webui@1.0.0` | `webui/package.json` (npm package only; not customer-facing) |
 | Bundled KTX npm package | `@kaelio/ktx@0.16.0` | `Dockerfile`, `docker-compose.yml`, `npm run smoke:p0:docker` |
 | KTX Python runtime | `0.16.0`, feature `core` | `Dockerfile` runs `ktx admin runtime install --yes --feature core` |
@@ -37,15 +39,15 @@ The branch-local `VERSION` determines product identity. Only dedicated version c
 
 | Identity | When it changes | Current |
 |---|---|---|
-| Lucy product version (`VERSION`) | The product line changes | `0.43.0` |
-| Helm Chart package (`Chart.version`) | The install package's behavior changes | `0.2.10` (livez/readyz probes). Product version is `0.43.0` on this branch |
+| Lucy product version (`VERSION`) | The product line changes | `0.45.0` |
+| Helm Chart package (`Chart.version`) | The install package's behavior changes | `0.2.10` (livez/readyz probes). Product version is `0.45.0` on this branch |
 | Bundled KTX | The bundled runtime is upgraded | `0.16.0` |
 | Customer image tag / delivery-package revision | A real build or handoff exists | [0.42.3 integration package](../releases/v0.42.3.json) `20261215-r5`, `productionReady=false`. |
 | Docs-only or demo rebuild | No product bump and no chart bump | `npm run demo:upgrade` |
 
 ### 1.1.1 Active product lines use numeric ordering
 
-**Versions within one Lucy product line increase numerically.** The active `0.x` line is ordered `0.43.0 > 0.42.3 > 0.42.2 > 0.42.1 > 0.42.0 > 0.41.1 > 0.41.0 > 0.40.0 > 0.35.0 > 0.30.0 > 0.25.0 > 0.20.0 > 0.17.0 > 0.2.0`; a later release must not reuse a lower number to represent newer contents.
+**Versions within one Lucy product line increase numerically.** The active `0.x` line is ordered `0.45.0 > 0.44.2 > 0.44.1 > 0.44.0 > 0.43.0 > 0.42.3 > 0.42.2 > 0.42.1 > 0.42.0 > 0.41.1 > 0.41.0 > 0.40.0 > 0.35.0 > 0.30.0 > 0.25.0 > 0.20.0 > 0.17.0 > 0.2.0`; a later release must not reuse a lower number to represent newer contents.
 
 Two consequences:
 

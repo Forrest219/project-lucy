@@ -7,11 +7,16 @@ import { parse as parseYaml } from "yaml";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const QUESTION_TOOL = "lucy_begin_question";
+const QUESTION_TOOLS = new Set(["lucy_begin_question", "data_session_begin"]);
 const LUCY_DATA_TOOLS = new Set([
   "lucy_query",
   "lucy_read_source",
   "lucy_explain_query",
-  "lucy_freshness"
+  "lucy_freshness",
+  "data_query_run",
+  "data_schema_get",
+  "data_query_explain",
+  "data_detail_fetch"
 ]);
 const PUBLISHED_ACCESS_TEMPLATES = [
   "webui/config/access.yaml.example",
@@ -27,9 +32,12 @@ for (const relativePath of PUBLISHED_ACCESS_TEMPLATES) {
     const knownTools = config.defaults?.known_tools ?? [];
     const tableTouchingTools = config.defaults?.table_touching_tools ?? [];
 
-    assert.ok(knownTools.includes(QUESTION_TOOL), `${relativePath}: defaults.known_tools is missing ${QUESTION_TOOL}`);
     assert.ok(
-      !tableTouchingTools.includes(QUESTION_TOOL),
+      [...QUESTION_TOOLS].some((tool) => knownTools.includes(tool)),
+      `${relativePath}: defaults.known_tools is missing ${QUESTION_TOOL}`
+    );
+    assert.ok(
+      ![...QUESTION_TOOLS].some((tool) => tableTouchingTools.includes(tool)),
       `${relativePath}: ${QUESTION_TOOL} is Meta and must not be table-touching`
     );
 
@@ -37,7 +45,7 @@ for (const relativePath of PUBLISHED_ACCESS_TEMPLATES) {
       const tools = Array.isArray(role?.allow?.tools) ? role.allow.tools : [];
       if (!tools.some((tool) => LUCY_DATA_TOOLS.has(tool))) continue;
       assert.ok(
-        tools.includes(QUESTION_TOOL),
+        [...QUESTION_TOOLS].some((tool) => tools.includes(tool)),
         `${relativePath}: data role ${roleId} is missing ${QUESTION_TOOL}`
       );
     }
@@ -51,5 +59,5 @@ test("PostgreSQL demo declares its effective question continuation tool", async 
   const config = parseYaml(await readFile(path.join(ROOT, relativePath), "utf8"));
   assert.ok(config.defaults.known_tools.includes("lucy_continue_question"));
   assert.ok(!config.defaults.table_touching_tools.includes("lucy_continue_question"));
-  assert.ok(config.roles.demo_readonly.allow.tools.includes("lucy_continue_question"));
+  assert.ok(config.roles.demo_readonly.allow.tools.includes("data_session_continue"));
 });

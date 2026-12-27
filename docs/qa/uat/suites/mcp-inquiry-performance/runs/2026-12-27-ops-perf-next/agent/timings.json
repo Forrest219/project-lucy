@@ -1,0 +1,81 @@
+{
+  "unit": "ms",
+  "interpretation": "Original PR median uses eligible finalCorrectAnswerMs only. Max turn includes failed or unanswered turns. First token >10s shown as counts only. No formal P95 claim.",
+  "groups": [
+    {
+      "group": "SIMPLE_WARM",
+      "original": "PASS",
+      "absoluteTime": "PASS",
+      "planned": 3,
+      "eligible": 3,
+      "medianMs": 22864.34025,
+      "medianBudgetMs": 30000,
+      "turns": 3,
+      "correctTurns": 3,
+      "maxTurnMs": 26153.237917,
+      "maxFirstToken": 25149.879125,
+      "firstTokenSamples": 3,
+      "over10sFirstToken": 3
+    },
+    {
+      "group": "FOLLOW_WARM",
+      "original": "BLOCKED",
+      "absoluteTime": "PASS",
+      "planned": 3,
+      "eligible": 2,
+      "medianMs": 3472.402417000012,
+      "medianBudgetMs": 30000,
+      "turns": 9,
+      "correctTurns": 6,
+      "maxTurnMs": 45306.623958,
+      "maxFirstToken": 43158.814792000005,
+      "firstTokenSamples": 9,
+      "over10sFirstToken": 3
+    },
+    {
+      "group": "FOLLOW_REGION_WARM",
+      "original": "BLOCKED",
+      "absoluteTime": "PASS",
+      "planned": 3,
+      "eligible": 2,
+      "medianMs": 9488.249333499989,
+      "medianBudgetMs": 30000,
+      "turns": 9,
+      "correctTurns": 6,
+      "maxTurnMs": 33613.351999999984,
+      "maxFirstToken": 32402.647415999993,
+      "firstTokenSamples": 9,
+      "over10sFirstToken": 3
+    },
+    {
+      "group": "FOLLOW_JOIN_WARM",
+      "original": "BLOCKED",
+      "absoluteTime": "PASS",
+      "planned": 3,
+      "eligible": 2,
+      "medianMs": 27687.796395499987,
+      "medianBudgetMs": 60000,
+      "turns": 9,
+      "correctTurns": 8,
+      "maxTurnMs": 42546.50466600008,
+      "maxFirstToken": 39841.66837500001,
+      "firstTokenSamples": 9,
+      "over10sFirstToken": 9
+    },
+    {
+      "group": "JOIN_WARM",
+      "original": "PASS",
+      "absoluteTime": "PASS",
+      "planned": 3,
+      "eligible": 3,
+      "medianMs": 42353.161500000046,
+      "medianBudgetMs": 60000,
+      "turns": 3,
+      "correctTurns": 3,
+      "maxTurnMs": 110693.93941700005,
+      "maxFirstToken": 109370.50345800002,
+      "firstTokenSamples": 3,
+      "over10sFirstToken": 3
+    }
+  ]
+}

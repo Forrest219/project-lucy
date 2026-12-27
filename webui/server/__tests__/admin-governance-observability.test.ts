@@ -691,7 +691,7 @@ describe("REQ-0173 T06 — governance/agents single-statement grouped p95", () =
     await app.close();
   });
 
-  it("runs exactly 1 p95 statement on cold full agents, 0 on cached warm and 0 on rank projection", async () => {
+  it("offloads p95 to the read-only worker (0 main-thread statements) and caches warm/rank", async () => {
     resetGovernanceUsageCachesForTests();
     const db = await getAuditDb();
     // 语句计数探针：新 P95 语句是唯一同时含 duration_ms 与
@@ -707,10 +707,10 @@ describe("REQ-0173 T06 — governance/agents single-statement grouped p95", () =
       const app = buildServer();
       await app.ready();
 
-      // 冷 miss 完整 API：P95 统计 SQL 恰好 1 条（SC-06）。
+      // REQ-0314 T9：冷 miss 完整 API 的 P95 统计 SQL 已迁入只读 Worker，主线程 0 条。
       const cold = await app.inject({ method: "GET", url: "/api/admin/governance/agents?hours=168" });
       expect(cold.statusCode).toBe(200);
-      expect(p95Statements).toBe(1);
+      expect(p95Statements).toBe(0);
       // 夹具锚点：agent-a [20, 120] → rank=ceil(2*0.95)=2 → 120。
       const coldAgents = JSON.parse(cold.payload).data.agents as Array<{ id: string; p95LatencyMs: number }>;
       expect(coldAgents.find((row) => row.id === "agent-a")?.p95LatencyMs).toBe(120);

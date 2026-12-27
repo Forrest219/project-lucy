@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "slot": "ATU-v043",
+  "runId": "atu-v043-20261218-f55b9b68-r3",
+  "resolvedManifestSha256": "14be635e4037f5e7264864405484f8cd6cd1f51b74b55fe39ce5a832107525c7",
+  "expectedSha256": "6f15727e5d73b041102cccb577eff9066a0482597d6707337a77caf5d4c0e66d",
+  "resultPath": "/Users/zhangxingchen/Projects/project-lucy/.worktrees/docs-trace-closure-req0218-req0220/docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/runner/result.json",
+  "reportPath": "/Users/zhangxingchen/Projects/project-lucy/.worktrees/docs-trace-closure-req0218-req0220/docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/runner/report.md",
+  "caseResultPaths": [
+    "/Users/zhangxingchen/Projects/project-lucy/.worktrees/docs-trace-closure-req0218-req0220/docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/runner/case-results/ATU-R0.json",
+    "/Users/zhangxingchen/Projects/project-lucy/.worktrees/docs-trace-closure-req0218-req0220/docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/runner/case-results/ATU-01.json",
+    "/Users/zhangxingchen/Projects/project-lucy/.worktrees/docs-trace-closure-req0218-req0220/docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/runner/case-results/ATU-02.json",
+    "/Users/zhangxingchen/Projects/project-lucy/.worktrees/docs-trace-closure-req0218-req0220/docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/runner/case-results/ATU-03.json",
+    "/Users/zhangxingchen/Projects/project-lucy/.worktrees/docs-trace-closure-req0218-req0220/docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/runner/case-results/ATU-04.json",
+    "/Users/zhangxingchen/Projects/project-lucy/.worktrees/docs-trace-closure-req0218-req0220/docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/runner/case-results/ATU-05.json",
+    "/Users/zhangxingchen/Projects/project-lucy/.worktrees/docs-trace-closure-req0218-req0220/docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/runner/case-results/ATU-06.json",
+    "/Users/zhangxingchen/Projects/project-lucy/.worktrees/docs-trace-closure-req0218-req0220/docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/runner/case-results/ATU-07.json",
+    "/Users/zhangxingchen/Projects/project-lucy/.worktrees/docs-trace-closure-req0218-req0220/docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/runner/case-results/ATU-08.json",
+    "/Users/zhangxingchen/Projects/project-lucy/.worktrees/docs-trace-closure-req0218-req0220/docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/runner/case-results/ATU-09.json",
+    "/Users/zhangxingchen/Projects/project-lucy/.worktrees/docs-trace-closure-req0218-req0220/docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/runner/case-results/ATU-11.json",
+    "/Users/zhangxingchen/Projects/project-lucy/.worktrees/docs-trace-closure-req0218-req0220/docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/runner/case-results/ATU-12.json",
+    "/Users/zhangxingchen/Projects/project-lucy/.worktrees/docs-trace-closure-req0218-req0220/docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/runner/case-results/ATU-13.json",
+    "/Users/zhangxingchen/Projects/project-lucy/.worktrees/docs-trace-closure-req0218-req0220/docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/runner/case-results/ATU-D.json",
+    "/Users/zhangxingchen/Projects/project-lucy/.worktrees/docs-trace-closure-req0218-req0220/docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/runner/case-results/ATU-E.json"
+  ],
+  "externalEvidence": {
+    "path": "/Users/zhangxingchen/Projects/project-lucy/.worktrees/docs-trace-closure-req0218-req0220/docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/case-evidence.json",
+    "sha256": "89917e39d901de85cb0aad4fc9063e8d6e41c3f96614c9df8db86ccb2775f60e"
+  }
+}
