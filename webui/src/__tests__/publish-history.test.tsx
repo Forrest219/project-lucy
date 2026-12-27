@@ -327,6 +327,83 @@ describe("PublishHistory", () => {
     expect(exportLink.getAttribute("href")).toContain("trigger=webui_publish");
   });
 
+  it("keeps CSV export actor immediate while the list request waits for debounce", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (isReleasesListUrl(url)) {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            data: { records: [makePublishRecord()], total: 1 }
+          })
+        );
+      }
+      return new Response(
+        JSON.stringify({ ok: false, error: { code: "NOT_FOUND", message: url } }),
+        { status: 404 }
+      );
+    });
+    vi.unstubAllGlobals();
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderHistory();
+    await screen.findByTestId("publish-history-table");
+    fireEvent.change(screen.getByTestId("publish-history-actor"), {
+      target: { value: "alice" }
+    });
+
+    const exportLink = screen.getByRole("link", { name: "导出 CSV" });
+    expect(exportLink.getAttribute("href")).toContain("actor=alice");
+
+    await waitFor(() => {
+      const urls = fetchMock.mock.calls.map((call) => String(call[0]));
+      expect(urls.some((url) => isReleasesListUrl(url) && url.includes("actor=alice"))).toBe(true);
+    });
+  });
+
+  it("does not fire an old-actor request when the actor changes from page 2", async () => {
+    const records = Array.from({ length: 21 }, (_, index) =>
+      makePublishRecord({ id: `rel_${index}`, actor: "alice" })
+    );
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (isReleasesListUrl(url)) {
+        const parsed = new URL(url, "http://lucy.test");
+        const offset = Number(parsed.searchParams.get("offset") ?? "0");
+        return new Response(JSON.stringify({
+          ok: true,
+          data: { records: records.slice(offset, offset + 20), total: records.length }
+        }));
+      }
+      return new Response(
+        JSON.stringify({ ok: false, error: { code: "NOT_FOUND", message: url } }),
+        { status: 404 }
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderHistory();
+    await screen.findByTestId("publish-history-table");
+    fireEvent.click(screen.getByTestId("publish-history-next"));
+    await waitFor(() => {
+      const urls = fetchMock.mock.calls.map(([url]) => String(url)).filter(isReleasesListUrl);
+      expect(urls.some((url) => url.includes("offset=20"))).toBe(true);
+    });
+    fetchMock.mockClear();
+
+    fireEvent.change(screen.getByTestId("publish-history-actor"), {
+      target: { value: "bob" }
+    });
+    expect(screen.getByTestId("publish-history-next")).toBeDisabled();
+    await waitFor(() => {
+      const urls = fetchMock.mock.calls.map(([url]) => String(url)).filter(isReleasesListUrl);
+      expect(urls.some((url) => url.includes("actor=bob") && url.includes("offset=0"))).toBe(true);
+    });
+    const duringEdit = fetchMock.mock.calls.map(([url]) => String(url)).filter(isReleasesListUrl);
+    expect(duringEdit.some((url) => url.includes("actor=alice"))).toBe(false);
+    expect(duringEdit.every((url) => url.includes("offset=0"))).toBe(true);
+  });
+
   it("expands the diff panel when 查看 Diff is clicked", async () => {
     renderHistory();
     const toggle = await screen.findByRole("button", { name: "查看 Diff" });

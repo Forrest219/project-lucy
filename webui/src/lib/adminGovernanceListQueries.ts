@@ -18,6 +18,40 @@ import type { RowPolicyFilterOptions, RowPolicyTableList } from "../../server/ad
 /** Shared cache key for role pickers (Agent／Wiki／Skill／Object ACL). */
 export const ASSIGNABLE_ROLES_QUERY_KEY = ["admin", "roles", "assignable"] as const;
 
+/**
+ * Short freshness for governance list reads: re-entering a list within 5 s
+ * reuses the just-loaded snapshot instead of firing a second request (hover
+ * prefetch + mount, or leave-and-return). Mutations invalidate these query
+ * families. Agent list statistics instead derive their remaining freshness
+ * from the server's statisticsAsOf timestamp (P1-58 D5).
+ */
+export const GOVERNANCE_LIST_STALE_TIME_MS = 5_000;
+
+/**
+ * P1-58 D5 — statistics display freshness is bounded by 5 s from the server's
+ * `statisticsAsOf`, not from the moment the browser received the response.
+ */
+export function remainingStatsFreshnessMs(asOf: string | undefined, dataUpdatedAt: number): number {
+  const asOfMs = asOf ? Date.parse(asOf) : NaN;
+  if (!Number.isFinite(asOfMs) || !Number.isFinite(dataUpdatedAt)) return 0;
+  return Math.max(0, GOVERNANCE_LIST_STALE_TIME_MS - Math.max(0, dataUpdatedAt - asOfMs));
+}
+
+type AgentListQueryLike = {
+  state: {
+    data?: AgentsListPageResponse;
+    dataUpdatedAt: number;
+  };
+};
+
+function agentListStaleTime(query: AgentListQueryLike): number {
+  const meta = query.state.data?.meta;
+  return remainingStatsFreshnessMs(
+    meta?.statisticsAsOf ?? meta?.generatedAt,
+    query.state.dataUpdatedAt
+  );
+}
+
 export type AgentsListPageResponse = {
   /** REQ-0145 v1.1 — list rows are list-level: no inline tokens[]/effectivePermissions. */
   agents: Array<AgentRosterSummaryRow & { stats?: import("./types").AgentStats }>;
@@ -58,6 +92,7 @@ export function adminAgentsListPageQueryOptions(input: {
     queryKey: ["admin", "agents", "list-page", input.range, input.page, search] as const,
     queryFn: ({ signal }: QueryFunctionContext) =>
       apiGet<AgentsListPageResponse>(path, { signal, displayRead: "agents" }),
+    staleTime: agentListStaleTime,
     ...displayRetryFor(DISPLAY_REGION_PATHS.agents)
   };
 }
@@ -76,6 +111,7 @@ export function adminTokensListQueryOptions(input: {
   return {
     queryKey: ["admin", "tokens", input] as const,
     queryFn: () => apiGet<TokensResponse>(path),
+    staleTime: GOVERNANCE_LIST_STALE_TIME_MS,
     // RWD-FUP-07 — 429 busy window self-heal; Token 页不是显示快照区域，无轮询。
     retry: displayRetryFor(DISPLAY_REGION_PATHS.agents).retry,
     retryDelay: displayRetryFor(DISPLAY_REGION_PATHS.agents).retryDelay
@@ -187,6 +223,7 @@ export function adminRolesListQueryOptions(input: {
     queryKey,
     queryFn: ({ signal }: QueryFunctionContext) =>
       apiGet<RolesListPageResponse>(path, { signal, displayRead: "sources" }),
+    staleTime: GOVERNANCE_LIST_STALE_TIME_MS,
     ...displayRetryFor(DISPLAY_REGION_PATHS.roles)
   };
 }
@@ -210,7 +247,9 @@ export function adminOpsStepsListQueryOptions(input: {
   const path = `/api/admin/ops-steps?${params.toString()}`;
   return {
     queryKey: ["admin", "ops-steps", input] as const,
-    queryFn: () => apiGet<OpsStepsResponse & { page?: AdminListPageMeta }>(path)
+    queryFn: () => apiGet<OpsStepsResponse & { page?: AdminListPageMeta }>(path),
+    staleTime: GOVERNANCE_LIST_STALE_TIME_MS,
+    refetchOnWindowFocus: false
   };
 }
 

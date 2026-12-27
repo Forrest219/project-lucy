@@ -301,6 +301,61 @@ function ActionRequiredRow({ item }: { item: ActionRequiredItem }) {
   );
 }
 
+/**
+ * Owns the 1 s relative-time ticker. Keeping `now` local to this badge means
+ * the timer only re-renders the badge instead of the whole overview page.
+ */
+function LastUpdatedBadge({
+  lastUpdatedAt,
+  consecutiveFailures
+}: {
+  lastUpdatedAt: Date | null;
+  consecutiveFailures: number;
+}) {
+  const [now, setNow] = useState<Date>(() => new Date());
+  useEffect(() => {
+    if (lastUpdatedAt === null) return;
+    const id = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(id);
+  }, [lastUpdatedAt]);
+
+  const label = (() => {
+    if (!lastUpdatedAt) return "未知";
+    const diffMs = now.getTime() - lastUpdatedAt.getTime();
+    if (diffMs < 5_000) return "刚刚";
+    if (diffMs < 60_000) return `${Math.floor(diffMs / 1000)} 秒前`;
+    if (diffMs < 15 * 60_000) return `${Math.floor(diffMs / 60_000)} 分钟前`;
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${pad(lastUpdatedAt.getHours())}:${pad(lastUpdatedAt.getMinutes())}:${pad(lastUpdatedAt.getSeconds())}`;
+  })();
+  const failureLabel = (() => {
+    if (consecutiveFailures <= 0) return "";
+    if (consecutiveFailures >= 3) return "刷新失败，连续 3 次以上未更新";
+    if (consecutiveFailures === 1) return "刷新失败，重试中";
+    return `刷新失败，连续 ${consecutiveFailures} 次未更新`;
+  })();
+  const badgeState: "ok" | "warning" | "danger" =
+    consecutiveFailures >= 3 ? "danger" : consecutiveFailures >= 1 ? "warning" : "ok";
+  const badgeClasses =
+    badgeState === "danger"
+      ? "text-xs text-danger-strong whitespace-nowrap font-medium"
+      : badgeState === "warning"
+        ? "text-xs text-warning-strong whitespace-nowrap"
+        : "text-xs text-fg-muted whitespace-nowrap";
+
+  return (
+    <span
+      className={badgeClasses}
+      data-testid="onboarding-last-updated"
+      data-state={badgeState}
+      aria-hidden="true"
+    >
+      上次更新：{label}
+      {failureLabel ? ` · ${failureLabel}` : ""}
+    </span>
+  );
+}
+
 export function Onboarding() {
   // M39 polish (SEVERE-4): auto-reset the main copy label after 1.5s so
   // the user sees a brief "已复制" flash before the label reverts.
@@ -327,11 +382,6 @@ export function Onboarding() {
   // only hears status changes (mount, refresh success, threshold crossing)
   // and never the per-second ticker — see UX-OVERVIEW-003.
   const [announceText, setAnnounceText] = useState<string>("");
-  // now: ticker that re-renders the relative-time label once per second so
-  // "刚刚 / xx 秒前 / xx 分钟前" stays current without forcing the queries
-  // to refetch. The interval is paused (via conditional effect below) when
-  // we have no timestamp to render — avoids burning a timer for nothing.
-  const [now, setNow] = useState<Date>(() => new Date());
   const detailReadinessController = useDetailReadinessSelfCheckController();
   const projectQuery = useQuery({
     ...projectQueryOptions()
@@ -429,50 +479,6 @@ export function Onboarding() {
     evalLastRunQuery.isSuccess
   ]);
 
-  // Tick `now` once per second so the relative-time label stays honest. We
-  // only run the interval while we have a timestamp to display — no-op
-  // otherwise. Cleaned up on unmount.
-  useEffect(() => {
-    if (lastUpdatedAt === null) return;
-    const id = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(id);
-  }, [lastUpdatedAt]);
-
-  // Render the relative-vs-absolute label. Within 15 minutes we show
-  // "刚刚 / xx 秒前 / xx 分钟前" so the operator sees freshness at a glance.
-  // Past 15 minutes the absolute HH:MM:SS is more useful for cross-referencing
-  // with logs / audit timestamps. "未知" sentinel renders before any query
-  // has settled.
-  const lastUpdatedLabel = (() => {
-    if (!lastUpdatedAt) return "未知";
-    const diffMs = now.getTime() - lastUpdatedAt.getTime();
-    if (diffMs < 5_000) return "刚刚";
-    if (diffMs < 60_000) return `${Math.floor(diffMs / 1000)} 秒前`;
-    if (diffMs < 15 * 60_000) return `${Math.floor(diffMs / 60_000)} 分钟前`;
-    const pad = (n: number) => String(n).padStart(2, "0");
-    return `${pad(lastUpdatedAt.getHours())}:${pad(lastUpdatedAt.getMinutes())}:${pad(lastUpdatedAt.getSeconds())}`;
-  })();
-
-  // failureLabel: appended to the badge when the user has tried to refresh
-  // and failed at least once since the last confirmed snapshot. Returns "" if
-  // there is nothing to say (no failure, or no confirmed snapshot yet).
-  // UX-OVERVIEW-005: a failure must NOT change lastUpdatedAt, but the badge
-  // has to make the failure visible inline so the operator doesn't have to
-  // rely on a transient toast.
-  const failureLabel = (() => {
-    if (consecutiveFailures <= 0) return "";
-    if (consecutiveFailures >= 3) return "刷新失败，连续 3 次以上未更新";
-    if (consecutiveFailures === 1) return "刷新失败，重试中";
-    return `刷新失败，连续 ${consecutiveFailures} 次未更新`;
-  })();
-  const badgeState: "ok" | "warning" | "danger" =
-    consecutiveFailures >= 3 ? "danger" : consecutiveFailures >= 1 ? "warning" : "ok";
-  const badgeClasses =
-    badgeState === "danger"
-      ? "text-xs text-danger-strong whitespace-nowrap font-medium"
-      : badgeState === "warning"
-        ? "text-xs text-warning-strong whitespace-nowrap"
-        : "text-xs text-fg-muted whitespace-nowrap";
   // Only a configured LUCY_PUBLIC_MCP_URL counts as MCP-ready for deployment.
   // Local fallback remains copyable for npm-run-dev, but is not "ready".
   const mcpEndpointReady = endpointInfo?.status === "configured";
@@ -605,7 +611,6 @@ export function Onboarding() {
       return;
     }
     setLastUpdatedAt(new Date());
-    setNow(new Date());
     setConsecutiveFailures(0);
     setAnnounceText("系统概览已刷新");
     toast.success("系统概览已刷新");
@@ -660,15 +665,10 @@ export function Onboarding() {
             className="flex items-center gap-3"
             data-testid="onboarding-refresh-controls"
           >
-            <span
-              className={badgeClasses}
-              data-testid="onboarding-last-updated"
-              data-state={badgeState}
-              aria-hidden="true"
-            >
-              上次更新：{lastUpdatedLabel}
-              {failureLabel ? ` · ${failureLabel}` : ""}
-            </span>
+            <LastUpdatedBadge
+              lastUpdatedAt={lastUpdatedAt}
+              consecutiveFailures={consecutiveFailures}
+            />
             <button
               type="button"
               className="pl-btn pl-btn--secondary text-sm"

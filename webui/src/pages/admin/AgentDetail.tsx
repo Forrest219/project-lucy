@@ -17,6 +17,7 @@ import {
   StatusPill
 } from "../../components/ui";
 import { apiGet, apiPatch, apiDelete, ApiError, userFacingApiErrorMessage } from "../../lib/apiClient";
+import { cancelAndInvalidateQueries } from "../../lib/queryInvalidation";
 import { adminAssignableRolesQueryOptions } from "../../lib/adminGovernanceListQueries";
 import { formatListLoadError } from "../../lib/displayQueryOptions";
 import { copyTextWithToast } from "../../lib/clipboard";
@@ -411,6 +412,15 @@ export function AgentDetail() {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  /**
+   * A hover prefetch of a list page may still be in flight; cancel it first so
+   * its pre-mutation response cannot clear the invalidation and become fresh.
+   */
+  function cancelAndInvalidate(queryKey: readonly unknown[]) {
+    void cancelAndInvalidateQueries(queryClient, queryKey);
+  }
+
   const [, setSearchParams] = useSearchParams();
   const activeTab: Tab = tabFromSearch(location.search);
   const [leaveConfirmVisible, setLeaveConfirmVisible] = useState(false);
@@ -576,11 +586,13 @@ export function AgentDetail() {
       void pollAccessWriteStatusBounded(inflight).then((status) => {
         setPendingOperation({ operationId: inflight, checking: false, status });
         if (isConfirmedAccessWriteStatus(status)) {
-          if (writeKindRef.current === "delete") { toast.success("Agent 已删除"); void queryClient.invalidateQueries({ queryKey: queryKeys.adminAgents }); navigate("/admin/agents"); return; }
+          if (writeKindRef.current === "delete") { toast.success("Agent 已删除"); cancelAndInvalidate(queryKeys.adminAgents); cancelAndInvalidate(["admin", "tokens"]); cancelAndInvalidate(["admin", "roles", "list-page"]); navigate("/admin/agents"); return; }
           const ack = accessWriteAckFromCommittedStatus(status);
           if (ack && userId && toastAccessWriteAck(ack)) {
-            void queryClient.invalidateQueries({ queryKey: ["admin", "agent", userId] });
-            void queryClient.invalidateQueries({ queryKey: queryKeys.adminAgents });
+            cancelAndInvalidate(["admin", "agent", userId]);
+            cancelAndInvalidate(queryKeys.adminAgents);
+            cancelAndInvalidate(["admin", "tokens"]);
+            cancelAndInvalidate(["admin", "roles", "list-page"]);
             clearWriteRecovery();
             clearEditForm();
           }
@@ -633,14 +645,18 @@ export function AgentDetail() {
     if (isConfirmedAccessWriteStatus(status)) {
       if (writeKindRef.current === "delete") {
         toast.success("Agent 已删除");
-        void queryClient.invalidateQueries({ queryKey: queryKeys.adminAgents });
+        cancelAndInvalidate(queryKeys.adminAgents);
+        cancelAndInvalidate(["admin", "tokens"]);
+        cancelAndInvalidate(["admin", "roles", "list-page"]);
         navigate("/admin/agents");
         return;
       }
       const ack = accessWriteAckFromCommittedStatus(status);
       if (ack && userId && toastAccessWriteAck(ack)) {
-        void queryClient.invalidateQueries({ queryKey: ["admin", "agent", userId] });
-        void queryClient.invalidateQueries({ queryKey: queryKeys.adminAgents });
+        cancelAndInvalidate(["admin", "agent", userId]);
+        cancelAndInvalidate(queryKeys.adminAgents);
+        cancelAndInvalidate(["admin", "tokens"]);
+        cancelAndInvalidate(["admin", "roles", "list-page"]);
         clearWriteRecovery();
         clearEditForm();
       }
@@ -695,8 +711,10 @@ export function AgentDetail() {
       void queryClient.invalidateQueries({ queryKey: ["admin", "policy-runtime"] });
       const confirmed = await confirmSavedActivation(result);
       if (!confirmed || !toastAccessWriteAck(confirmed)) return;
-      void queryClient.invalidateQueries({ queryKey: ["admin", "agent", userId] });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.adminAgents });
+      cancelAndInvalidate(["admin", "agent", userId]);
+      cancelAndInvalidate(queryKeys.adminAgents);
+      cancelAndInvalidate(["admin", "tokens"]);
+      cancelAndInvalidate(["admin", "roles", "list-page"]);
       setDiffPreview(null);
       setConfirmSave(null);
       clearWriteRecovery();
@@ -725,8 +743,10 @@ export function AgentDetail() {
       void queryClient.invalidateQueries({ queryKey: ["admin", "policy-runtime"] });
       const confirmed = await confirmSavedActivation(result);
       if (!confirmed || !toastAccessWriteAck(confirmed)) return;
-      void queryClient.invalidateQueries({ queryKey: ["admin", "agent", userId] });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.adminAgents });
+      cancelAndInvalidate(["admin", "agent", userId]);
+      cancelAndInvalidate(queryKeys.adminAgents);
+      cancelAndInvalidate(["admin", "tokens"]);
+      cancelAndInvalidate(["admin", "roles", "list-page"]);
       setDiffPreview(null);
       setConfirmSave(null);
       clearWriteRecovery();
@@ -757,7 +777,9 @@ export function AgentDetail() {
       if (!result || !(await confirmSavedActivation(result))) return;
       clearWriteRecovery();
       toast.success(`Agent ${userId} 已删除`);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.adminAgents });
+      cancelAndInvalidate(queryKeys.adminAgents);
+      cancelAndInvalidate(["admin", "tokens"]);
+      cancelAndInvalidate(["admin", "roles", "list-page"]);
       navigate("/admin/agents");
     },
     onError: (err: Error) => handleClassifiedWriteError(err)
@@ -768,7 +790,9 @@ export function AgentDetail() {
     onSuccess: (_, label) => {
       toast.success(`Token "${label}" 已撤销，新请求将立即拒绝。`);
       setSelectedTokenLabels((prev) => prev.filter((item) => item !== label));
-      void queryClient.invalidateQueries({ queryKey: ["admin", "agent", userId] });
+      cancelAndInvalidate(queryKeys.adminAgents);
+      cancelAndInvalidate(["admin", "agent", userId]);
+      cancelAndInvalidate(["admin", "tokens"]);
     },
     onError: (err: Error) => toast.error(err.message)
   });
@@ -779,15 +803,23 @@ export function AgentDetail() {
         await apiDelete<{ written: boolean; revokedAt: string }>(
           `/api/admin/agents/${userId}/tokens/${encodeURIComponent(label)}`
         );
+        // A later failure must not keep an already-revoked label selected.
+        setSelectedTokenLabels((prev) => prev.filter((item) => item !== label));
       }
       return labels;
     },
     onSuccess: (labels) => {
       toast.success(`已撤销 ${labels.length} 个 Token，新请求将立即拒绝。`);
       setSelectedTokenLabels([]);
-      void queryClient.invalidateQueries({ queryKey: ["admin", "agent", userId] });
     },
-    onError: (err: Error) => toast.error(err.message)
+    onError: (err: Error) => toast.error(err.message),
+    // A batch can fail after earlier deletions committed: always refresh so a
+    // partially revoked inventory never lingers in the cache.
+    onSettled: () => {
+      cancelAndInvalidate(queryKeys.adminAgents);
+      cancelAndInvalidate(["admin", "agent", userId]);
+      cancelAndInvalidate(["admin", "tokens"]);
+    }
   });
 
   async function handleDelete() {
@@ -1694,8 +1726,9 @@ export function AgentDetail() {
                 label={renewingTokenLabel}
                 onClose={() => setRenewingTokenLabel(null)}
                 onSuccess={() => {
-                  void queryClient.invalidateQueries({ queryKey: queryKeys.adminAgents });
-                  void queryClient.invalidateQueries({ queryKey: ["admin", "agent", userId] });
+                  cancelAndInvalidate(queryKeys.adminAgents);
+                  cancelAndInvalidate(["admin", "agent", userId]);
+                  cancelAndInvalidate(["admin", "tokens"]);
                 }}
               />
             ) : null}
