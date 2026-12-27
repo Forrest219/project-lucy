@@ -13,7 +13,7 @@ import Database from "better-sqlite3";
 
 const core = await import("./audit-inquiry-trace-query-core.ts");
 
-async function runJob(job) {
+async function runJob(job, requireClosed) {
   let auditDb;
   let securityDb;
   try {
@@ -90,23 +90,19 @@ async function runJob(job) {
     }
     throw new Error(`unknown audit trace read kind: ${String(job.kind)}`);
   } finally {
-    try {
-      securityDb?.close();
-    } catch {
-      /* ignore */
-    }
-    try {
-      auditDb?.close();
-    } catch {
-      /* ignore */
-    }
+    let closeFailed = false;
+    try { securityDb?.close(); } catch { closeFailed = true; }
+    try { auditDb?.close(); } catch { closeFailed = true; }
+    // On an uncertain close the client destroys the thread and keeps its
+    // online recovery ticket until exit instead of reusing the thread.
+    if (closeFailed && requireClosed) throw new Error("audit trace handle close failed");
   }
 }
 
 parentPort.on("message", async (message) => {
   const jobId = message?.jobId;
   try {
-    const outcome = await runJob(message?.job);
+    const outcome = await runJob(message?.job, message?.requireClosed);
     parentPort.postMessage({ type: "outcome", jobId, outcome });
   } catch (error) {
     parentPort.postMessage({
