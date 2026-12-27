@@ -1,0 +1,4 @@
+{"lane":"final","mode":"init","expected":"af7daa44f16aca05d1d2ddb189afd44331d4994f","date":"2026-12-27T04:01:40.304Z","items":[{"name":"ready","start":12.2,"status":200,"end":26.9,"ms":14.7},
+{"name":"reject","start":82.6,"status":401,"end":86.6,"ms":4},
+{"name":"bootstrap","start":87,"status":200,"end":141.2,"ms":54.2},
+{"name":"logout","start":141.3,"status":200,"end":148.9,"ms":7.6}],"probes":[],"errors":[],"sha":"af7daa44f16aca05d1d2ddb189afd44331d4994f","before":{"pid":390,"run":"899bc514c4095d2f","start":"2026-12-27T04:01:37.447Z","generation":1},"ok":true}
