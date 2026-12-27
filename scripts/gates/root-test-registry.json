@@ -1224,6 +1224,16 @@
       "reason": null
     },
     {
+      "path": "scripts/runtime/patch-ktx-sqlite-read-ipc.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only under a temporary directory",
+      "command": "node --test scripts/runtime/patch-ktx-sqlite-read-ipc.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/runtime/process-drain.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
