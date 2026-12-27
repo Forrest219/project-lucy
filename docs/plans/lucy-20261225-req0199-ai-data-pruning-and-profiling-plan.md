@@ -5,15 +5,15 @@
 | 文档名称 | 面向 AI 的数据修剪闭环与字段／行级快速数据探查实施计划 |
 | 文档类型 / 版本 | Plan / v1.0 |
 | 稳定 ID | `REQ-0199`（[需求正文](../backlog/entries/REQ-0199-ai-data-pruning-and-profiling.md)） |
-| 阶段 | S2 |
+| 阶段 | S3 |
 | 撰写日期 | 2026-12-25 |
 | 目标版本 | `v0.45.0`（`0.45-AI-W1` 第一顺位 `P1-0`） |
 | 架构对齐 | 治理面 §2 · 治理面 §3 · MCP §1.6 · MCP §6.1 · AUTH-02 |
-| 状态 | S2｜v1.0 终稿已确权（与配对 Spec 同码镜像；`OQ-1`–`OQ-3` 已关闭、术语已登记、交互评审 Q1–Q6 通过、UAT 套件已建、独立终审 READY；未获 S3 开发授权；未改运行代码；UAT：NOT RUN；≠ 可上线） |
-| 授权边界 | 仅完成 S2 终稿确权（设计冻结），**不构成** S3 开发授权或上线放行；开代码前须先独立合入 `P1-26` 最小修复 PR 并过复测，再另获委托人针对 `REQ-0199` 的 S3 开发授权 |
+| 状态 | S3｜v1.0 授权开发中。[P1-26](https://github.com/Forrest219/project-lucy/pull/266) 已独立合入，02-R、03、04 复测通过。 Wave 0 已复测，T1–T5 实施中，完整联验待执行。 |
+| 授权边界 | 2026-12-27 委托人指示 #266 合并复测通过后推进 REQ-0199 与 REQ-0116 至 S5 并本地提交，保持原有导航。 |
 | S2 终审 | [2026-12-25 S2 独立终审记录](../reviews/2026-12-25-req0199-s2-independent-review.md)（READY） |
 | 验收 | 对齐配对 Spec §3 `SC-01`–`SC-10` 与交互合同 `E1`–`E18`，见 [`UAT-SUITE-REQ0199-AI-DATA-PRUNING-PROFILING`](../qa/uat/suites/req0199-ai-data-pruning-profiling/suite.md)；隔离 Docker `lean`（含 MySQL／PostgreSQL／SQLite 宽表样本）＋Admin API＋控制面 MCP＋真实前台 Chrome `1920×1080` |
-| 配对 Spec | [REQ-0199 Spec](../specs/lucy-20261225-req0199-ai-data-pruning-and-profiling-spec.md)（`S2｜v1.0`） |
+| 配对 Spec | [REQ-0199 Spec](../specs/lucy-20261225-req0199-ai-data-pruning-and-profiling-spec.md)（`S3｜v1.0`） |
 
 ## 目标
 
@@ -24,8 +24,8 @@
 ## 开工前置
 
 1. **S2 设计与治理门禁（已闭环）**：`OQ-1`–`OQ-3`（全选方案 A）、4 条新术语登记（§4.2）、交互评审 `Q1–Q6`、测试台 `UAT-SUITE-REQ0199-AI-DATA-PRUNING-PROFILING` 与独立终审均已于 2026-12-25 闭环，同批完成 [`P1-26`（`REQ-030-047`）](../specs/lucy-20261114-field-exposure-ledger-landing-fix-spec.md) S2 终稿确权。
-2. **Wave 0 硬前置实施（待 S3 授权）**：先取得 `P1-26` 最小修复 PR 的 S3 开发授权，完成台账落点迁至 `<contentRoot>/exposure/<conn>/<source>.yaml` 并通过 `UAT-EXPOSURE-02-R`／`03`／`04` 复测。
-3. **`REQ-0199` 开发放行（待 S3 授权）**：在 `P1-26` 独立合入并复测绿灯后，再取得委托人针对 `REQ-0199` 功能 PR（`T1`–`T5`）的 S3 开发授权。
+2. **Wave 0 硬前置实施（已完成）**。[P1-26](https://github.com/Forrest219/project-lucy/pull/266) 已独立合入，02-R、03、04 复测通过。
+3. **`REQ-0199` 开发放行（已授权）**。2026-12-27 委托人指示 #266 合并复测通过后推进 REQ-0199 与 REQ-0116 至 S5 并本地提交，保持原有导航。
 
 ## 分波任务拆分（预估合计 3.5–4.5 人周）
 
