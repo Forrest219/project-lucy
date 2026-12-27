@@ -10,7 +10,8 @@
   .pl-docs-bar nav { @apply mr-auto flex items-center gap-5 text-sm text-fg-body; }
   .pl-docs-bar nav a { @apply py-2 no-underline hover:text-fg-default; }
   .pl-docs-bar nav [aria-current] { @apply font-semibold text-fg-default underline underline-offset-8; }
-  .pl-docs-site a:focus-visible { @apply outline-2 outline-offset-2 outline-primary; }
+  .pl-docs-site a:focus-visible,
+  .pl-docs-site button:focus-visible { @apply outline-2 outline-offset-2 outline-primary; }
 }
 
 @layer components {
@@ -27,8 +28,7 @@
   }
   .pl-docs-hero .pl-page-header { @apply m-0 border-0 p-0; }
   .pl-docs-hero .pl-page-header-title { @apply text-3xl font-semibold leading-tight tracking-tight; }
-  .pl-docs-hero .pl-page-header-description { @apply text-sm; }
-  .pl-docs-hero > p { @apply mt-3 text-xs text-fg-muted; }
+  .pl-docs-hero .pl-page-header-description { @apply text-sm leading-6; }
   .pl-docs-find { @apply flex w-[360px] items-center gap-3 rounded-lg border border-border-strong bg-bg-surface px-3 text-fg-muted; }
   .pl-docs-find:focus-within { @apply border-accent ring-2 ring-accent/15; }
   .pl-docs-find input { @apply h-10 min-w-0 flex-1 bg-transparent text-sm text-fg-default outline-none placeholder:text-fg-muted; }
@@ -59,16 +59,213 @@
   .pl-docs-directory[open] summary { @apply mb-5; }
   .pl-docs-directory[open] summary svg:last-child { transform: rotate(90deg); }
   .pl-docs-next { @apply flex flex-wrap items-center gap-5 border-t border-border-default pt-5; }
-  .pl-docs-site select { @apply ml-3 rounded-md border border-border-strong bg-bg-surface px-3 py-2 text-sm; }
+
+  /* Segmented Tabs (UX-HELP-010: replaces native <select> in troubleshooting & client matrix) */
+  .pl-docs-tabs-bar { @apply flex flex-wrap items-center gap-3; }
+  .pl-docs-tabs-label { @apply shrink-0 text-[13px] font-medium text-fg-muted; }
+  .pl-docs-tabs {
+    @apply inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-border-default bg-bg-base p-1;
+  }
+  .pl-docs-tab {
+    @apply cursor-pointer rounded-md border border-transparent bg-transparent px-3 py-1.5 text-[13px] font-medium leading-5 text-fg-body transition-colors;
+  }
+  .pl-docs-tab:hover { @apply bg-bg-subtle text-fg-default; }
+  .pl-docs-tab[aria-selected="true"] {
+    @apply border-border-default bg-bg-surface font-semibold text-fg-default shadow-xs;
+  }
+
   .pl-docs-site .pl-help-search-result-link[aria-current] { @apply border-accent bg-bg-selected underline underline-offset-4; }
   .pl-docs-site .pl-help-search-results-meta { overflow-wrap: anywhere; }
   .pl-docs-site .pl-help-article-body, .pl-docs-site .pl-help-section { @apply min-w-0; }
   .pl-docs-tools, .pl-docs-issues { @apply grid min-w-0 gap-4 text-sm leading-6; grid-template-columns: minmax(0, 1fr); }
-  .pl-docs-tools h2 { @apply text-xl font-semibold; }
+  .pl-docs-tools h2 { @apply text-xl font-semibold tracking-tight; }
   .pl-docs-tools h3 { @apply mt-2 text-base font-semibold; }
   .pl-docs-example, .pl-docs-issues { @apply rounded-lg border border-border-default bg-bg-subtle p-4; }
   .pl-docs-example pre { @apply mt-3 max-h-80 overflow-auto text-[13px]; }
   .pl-docs-issues a { @apply flex gap-3 text-fg-muted no-underline hover:text-accent; }
   .pl-docs-issues a b { @apply min-w-32 font-medium text-fg-default; }
   .pl-docs-issues a svg { @apply ml-auto self-center; }
+
+  /* Unified Chinese Docs Typography, Vertical Rhythm & Stepped TOC (UX-HELP-014, scoped to /help) */
+  .pl-docs-site .pl-help-nav-groups { @apply flex flex-col gap-5; }
+  .pl-docs-site .pl-help-nav-group-toggle {
+    @apply px-2 py-1 text-[13px] font-semibold tracking-normal normal-case text-fg-default;
+  }
+  .pl-docs-site .pl-help-nav-group-list { @apply mt-1 flex flex-col gap-0.5; }
+  .pl-docs-site .pl-help-toc-title {
+    @apply mb-2 px-2 text-[13px] font-semibold tracking-normal normal-case text-fg-default;
+  }
+  .pl-docs-site .pl-help-toc-link {
+    @apply py-1.5 pl-3 pr-2 text-[13.5px] leading-[1.55] text-fg-body;
+  }
+  .pl-docs-site .pl-help-toc-link--level-3 { @apply pl-6 text-[13px] text-fg-muted; }
+  .pl-docs-site .pl-help-toc-link--level-4 { @apply pl-9 text-[12.5px] text-fg-muted; }
+
+  .pl-docs-site .pl-help-otp-title {
+    @apply mb-2.5 text-[13px] font-semibold tracking-normal normal-case text-fg-default;
+  }
+  .pl-docs-site .pl-help-otp-nav { @apply flex flex-col gap-0.5; }
+  .pl-docs-site .pl-help-otp-link {
+    @apply py-1 pl-3 pr-2 text-[13px] leading-[1.55] text-fg-body;
+  }
+  .pl-docs-site .pl-help-otp-link--level-3 { @apply pl-6 text-[12.5px] text-fg-muted; }
+  .pl-docs-site .pl-help-otp-link--level-4 { @apply pl-9 text-[12px] text-fg-muted; }
+
+  .pl-docs-site .pl-help-article-body { @apply flex flex-col gap-6; }
+  .pl-docs-site .pl-help-section .pl-markdown-preview {
+    @apply flex flex-col gap-3.5 text-[15px] leading-[1.78] text-fg-default;
+  }
+  .pl-docs-site .pl-help-section .pl-markdown-preview > div {
+    @apply flex flex-col gap-3.5;
+  }
+  .pl-docs-site .pl-help-section .pl-markdown-preview h2 {
+    @apply mt-6 mb-1 border-b border-border-default pb-2 text-[20px] font-semibold leading-[1.35] tracking-tight text-fg-default;
+  }
+  .pl-docs-site .pl-help-section .pl-markdown-preview h2:first-child { @apply mt-0; }
+  .pl-docs-site .pl-help-section .pl-markdown-preview h3 {
+    @apply mt-5 mb-0.5 text-[17px] font-semibold leading-[1.4] text-fg-default;
+  }
+  .pl-docs-site .pl-help-section .pl-markdown-preview h3:first-child { @apply mt-0; }
+  .pl-docs-site .pl-help-section .pl-markdown-preview h4 {
+    @apply mt-4 mb-0 text-[15px] font-semibold leading-[1.45] text-fg-default;
+  }
+  .pl-docs-site .pl-help-section .pl-markdown-preview h4:first-child { @apply mt-0; }
+  .pl-docs-site .pl-help-section .pl-markdown-preview p {
+    @apply my-0 text-[15px] leading-[1.78] text-fg-body;
+  }
+  .pl-docs-site .pl-help-section .pl-markdown-preview ul,
+  .pl-docs-site .pl-help-section .pl-markdown-preview ol {
+    @apply my-0 space-y-2 pl-5 text-[15px] leading-[1.75] text-fg-body;
+  }
+  .pl-docs-site .pl-help-section .pl-markdown-preview li {
+    @apply text-[15px] leading-[1.75];
+  }
+  .pl-docs-site .pl-help-section .pl-markdown-preview blockquote {
+    @apply my-1 rounded-r-lg border-l-2 border-accent bg-bg-subtle px-4 py-2.5 text-[14px] leading-[1.7] text-fg-body;
+  }
+  .pl-docs-site .pl-help-section .pl-markdown-preview .pl-markdown-table-wrap { @apply my-1; }
+  .pl-docs-site .pl-help-section .pl-markdown-preview .pl-markdown-table th,
+  .pl-docs-site .pl-help-section .pl-markdown-preview .pl-markdown-table td {
+    @apply px-3.5 py-2.5 text-[13.5px] leading-[1.6];
+  }
+  .pl-docs-site .pl-help-section .pl-markdown-preview .pl-code-block { @apply my-1; }
+
+  /* Kaelio-inspired Declarative Architecture & Flow Diagrams (UX-HELP-011) */
+  .pl-help-diagram {
+    @apply my-2 overflow-hidden rounded-xl border border-border-default bg-bg-surface;
+  }
+  .pl-help-diagram-head {
+    @apply flex flex-wrap items-center gap-2.5 border-b border-border-default bg-bg-subtle px-4 py-2.5;
+  }
+  .pl-help-diagram-kicker {
+    @apply rounded-full border border-border-default bg-bg-surface px-2.5 py-0.5 text-[11px] font-semibold tracking-wider text-fg-muted;
+  }
+  .pl-help-diagram-title {
+    @apply text-[13.5px] font-semibold text-fg-default;
+  }
+  .pl-help-diagram-canvas {
+    @apply w-full overflow-x-auto px-3 py-4;
+    background-image: radial-gradient(var(--token-color-border-default, #e2e8f0) 1px, transparent 1px);
+    background-size: 16px 16px;
+  }
+  .pl-help-diagram-svg {
+    @apply mx-auto block h-auto w-full max-w-[880px];
+  }
+  .pl-help-diagram-caption {
+    @apply border-t border-border-default bg-bg-subtle px-4 py-2 text-[12.5px] leading-[1.55] text-fg-muted;
+  }
+  .pl-diagram-lane {
+    fill: var(--token-color-bg-subtle, #f8fafc);
+    stroke: var(--token-color-border-default, #e2e8f0);
+    stroke-width: 1;
+  }
+  .pl-diagram-lane--accent {
+    fill: var(--token-color-brand-soft, #eff6ff);
+    stroke: var(--token-color-border-default, #dbeafe);
+  }
+  .pl-diagram-lane-label {
+    fill: var(--token-color-fg-muted, #64748b);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .pl-diagram-node {
+    fill: var(--token-color-bg-surface, #ffffff);
+    stroke: var(--token-color-border-strong, #cbd5e1);
+    stroke-width: 1.25;
+  }
+  .pl-diagram-node--primary {
+    stroke: var(--token-color-border-strong, #94a3b8);
+  }
+  .pl-diagram-node--accent {
+    stroke: var(--token-color-accent, #2563eb);
+    stroke-width: 1.5;
+  }
+  .pl-diagram-node--foundation {
+    fill: var(--token-color-bg-surface, #ffffff);
+    stroke: var(--token-color-border-strong, #94a3b8);
+    stroke-width: 1.4;
+  }
+  .pl-diagram-node-title {
+    fill: var(--token-color-fg-default, #0f172a);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .pl-diagram-node-sub {
+    fill: var(--token-color-fg-muted, #64748b);
+    font-size: 11px;
+  }
+  .pl-diagram-node-bullet {
+    fill: var(--token-color-fg-body, #334155);
+    font-size: 11.5px;
+  }
+  .pl-diagram-pill {
+    fill: var(--token-color-bg-subtle, #f1f5f9);
+    stroke: var(--token-color-border-default, #cbd5e1);
+    stroke-width: 1;
+  }
+  .pl-diagram-pill--accent {
+    fill: var(--token-color-brand-soft, #dbeafe);
+    stroke: var(--token-color-accent, #2563eb);
+  }
+  .pl-diagram-pill-text {
+    fill: var(--token-color-fg-body, #334155);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .pl-diagram-pill-text--accent {
+    fill: var(--token-color-accent, #1d4ed8);
+  }
+  .pl-diagram-chip {
+    fill: var(--token-color-bg-subtle, #f8fafc);
+    stroke: var(--token-color-border-default, #cbd5e1);
+    stroke-width: 1;
+  }
+  .pl-diagram-chip-text {
+    fill: var(--token-color-fg-body, #334155);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+  }
+  .pl-diagram-edge {
+    stroke: var(--token-color-border-strong, #94a3b8);
+    stroke-width: 1.5;
+  }
+  .pl-diagram-edge--accent {
+    stroke: var(--token-color-accent, #2563eb);
+  }
+  .pl-diagram-edge--dashed {
+    stroke-dasharray: 4 3;
+  }
+  .pl-diagram-edge-label {
+    fill: var(--token-color-fg-muted, #64748b);
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .pl-diagram-step-badge {
+    fill: var(--token-color-accent, #2563eb);
+  }
+  .pl-diagram-step-num {
+    fill: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+  }
 }

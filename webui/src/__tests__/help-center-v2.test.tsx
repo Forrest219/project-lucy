@@ -286,7 +286,8 @@ it("starts with a portal without loading a default article", async () => {
 
 it("does not resolve the virtual tools route as an article", async () => {
   const { fetchMock } = renderHelpV2("/help/tools");
-  expect(await screen.findByLabelText("选择客户端")).toBeInTheDocument();
+  expect(await screen.findByRole("tablist", { name: "选择客户端" })).toBeInTheDocument();
+  expect(document.querySelector("select")).toBeNull();
   expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/api/help/pages/"))).toBe(false);
 });
 
@@ -338,12 +339,31 @@ it("keeps the last client selection free of stale copy feedback", async () => {
   const writeText = vi.fn(() => pending);
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
   renderHelpV2("/help/tools");
-  const client = await screen.findByLabelText("选择客户端");
+  const tablist = await screen.findByRole("tablist", { name: "选择客户端" });
   fireEvent.click(screen.getByRole("button", { name: "复制配置模板" }));
   expect(writeText).toHaveBeenCalledWith(expect.stringContaining("<LUCY_AGENT_TOKEN>"));
-  fireEvent.change(client, { target: { value: "2" } });
+  const cursorTab = within(tablist).getByRole("tab", { name: "Cursor" });
+  fireEvent.click(cursorTab);
   resolve();
   await pending;
-  expect(client).toHaveDisplayValue("Cursor");
+  expect(cursorTab).toHaveAttribute("aria-selected", "true");
   expect(screen.getByRole("button", { name: "复制配置模板" })).toBeInTheDocument();
+});
+
+it("supports keyboard navigation on client tabs and omits login/updated badges", async () => {
+  renderHelpV2("/help/tools");
+  const tablist = await screen.findByRole("tablist", { name: "选择客户端" });
+  const firstTab = within(tablist).getByRole("tab", { name: "Claude Code" });
+  const secondTab = within(tablist).getByRole("tab", { name: "Codex" });
+  const lastTab = within(tablist).getByRole("tab", { name: "Java" });
+
+  expect(firstTab).toHaveAttribute("aria-selected", "true");
+  fireEvent.keyDown(firstTab, { key: "ArrowRight" });
+  expect(secondTab).toHaveAttribute("aria-selected", "true");
+  fireEvent.keyDown(secondTab, { key: "End" });
+  expect(lastTab).toHaveAttribute("aria-selected", "true");
+  fireEvent.keyDown(lastTab, { key: "Home" });
+  expect(firstTab).toHaveAttribute("aria-selected", "true");
+  expect(screen.queryByText(/无需登录/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/更新时间/)).not.toBeInTheDocument();
 });

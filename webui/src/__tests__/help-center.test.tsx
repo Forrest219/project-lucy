@@ -554,13 +554,13 @@ describe("HelpCenter", () => {
     });
   });
 
-  it("renders the handbook header metadata cleanly without source path or 系统帮助 breadcrumb", async () => {
+  it("renders the handbook header metadata cleanly without login/updated badges, source path, or 系统帮助 breadcrumb", async () => {
     renderHelp();
 
     const header = await screen.findByTestId("page-header");
-    expect(within(header).getByText("无需登录即可查看")).toBeInTheDocument();
+    expect(within(header).queryByText("无需登录即可查看")).not.toBeInTheDocument();
     expect(within(header).queryByText("docs/SYSTEM_HANDBOOK.md")).not.toBeInTheDocument();
-    expect(within(header).getByText(/更新时间/)).toBeInTheDocument();
+    expect(within(header).queryByText(/更新时间/)).not.toBeInTheDocument();
     expect(within(header).queryByRole("link", { name: "返回系统概览" })).not.toBeInTheDocument();
     // Single-item breadcrumb matching title="系统手册" is suppressed by PageHeader.
     expect(within(header).queryByRole("navigation", { name: "面包屑" })).not.toBeInTheDocument();

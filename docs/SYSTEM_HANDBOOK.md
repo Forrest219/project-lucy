@@ -5,7 +5,7 @@
 | 文档类型 | System Handbook |
 | 适用对象 | 使用者、管理员、运维人员、接入 Agent 的协作者、开发者 |
 | 事实来源 | `webui/server/`、`webui/src/`、`semantic-layer/`、`webui/config/`、`ktx.yaml.example`、`webui/docs/`（全量 Spec 与 Plan） |
-| 当前日期 | 2026-10-19 |
+| 当前日期 | 2026-12-28 |
 | 文档基线（请勿手改） | 详见 §0.0 文档基线 |
 
 ### 0.0 文档基线（自动同步）
@@ -18,8 +18,8 @@
 | 产品版本标签 | 0.45.0 | `webui/src/lib/lucyVersion.ts` FALLBACK |
 | Helm `appVersion` | 0.45.0 | `deploy/k8s/helm/lucy/Chart.yaml` `appVersion` |
 | 捆绑 KTX 版本 | 0.16.0 | `Dockerfile` `LUCY_BUNDLED_KTX_VERSION` |
-| 上次手册审计 | 2026-11-09 | 人工维护；下次审计由治理 PR 触发 |
-| 版本号规则 | `0.42.x`（同一版本线按数值递增，见 `docs/governance/version-matrix.md` §1.1） | `docs/governance/version-matrix.md` |
+| 上次手册审计 | 2026-12-28 | 人工维护；下次审计由治理 PR 触发 |
+| 版本号规则 | `0.45.x`（同一版本线按数值递增，见 `docs/governance/version-matrix.md` §1.1） | `docs/governance/version-matrix.md` |
 
 > **不要**手改本表。改完事实源后跑 `npm run lint:handbook-baseline`；脚本会因更新而失败时，按报错提示同步本表，再跑一次。
 
@@ -37,9 +37,9 @@
 
 2026-12-08 起产品版本曾对齐为 **`0.41.1`**（分支 `lucy-v0.41`）。本次补丁基于已发布 `v0.41.0`；`v0.41.1` 的发布事实以版本台账为准。
 
-主干 `main` 的开发版本为 **`0.44.2`**。界面显示 `0.44.2`，捆绑 KTX 为 `0.16.0`，Helm Chart 包版本为 `0.2.10`（`appVersion` 为 `0.44.2`，存活探针 `/api/livez`，启动与就绪探针 `/api/readyz`）。0.42 的维护入口为 `release/0.42`。Latest 以 GitHub Release 为准。
+主干 `main` 的开发版本为 **`0.45.0`**。界面显示 `0.45.0`，捆绑 KTX 为 `0.16.0`，Helm Chart 包版本为 `0.2.10`（`appVersion` 为 `0.45.0`，存活探针 `/api/livez`，启动与就绪探针 `/api/readyz`）。0.42 的维护入口为 `release/0.42`。Latest 以 GitHub Release 为准。
 
-**更正原因**：`2.0.0` 是与 Helm Chart 版本线容易混淆的错误切线；`0.2.0` 又错误地低于历史 `0.17.0`。`0.20.0` 恢复当时 `0.x` 版本线的数值顺序：`0.20.0 > 0.17.0 > 0.2.0`。`v2.0.0` 是已废止的历史切线，不作为当前版本线的承接基准。现行顺序是 `0.44.2 > 0.44.1 > 0.44.0 > 0.43.0 > 0.42.3 > 0.42.2 > 0.42.1 > 0.42.0 > 0.41.1 > 0.41.0 > 0.40.0 > 0.35.0 > 0.30.0 > 0.25.0 > 0.20.0 > 0.17.0 > 0.2.0`。
+**更正原因**：`2.0.0` 是与 Helm Chart 版本线容易混淆的错误切线；`0.2.0` 又错误地低于历史 `0.17.0`。`0.20.0` 恢复当时 `0.x` 版本线的数值顺序：`0.20.0 > 0.17.0 > 0.2.0`。`v2.0.0` 是已废止的历史切线，不作为当前版本线的承接基准。现行顺序是 `0.45.0 > 0.44.2 > 0.44.1 > 0.44.0 > 0.43.0 > 0.42.3 > 0.42.2 > 0.42.1 > 0.42.0 > 0.41.1 > 0.41.0 > 0.40.0 > 0.35.0 > 0.30.0 > 0.25.0 > 0.20.0 > 0.17.0 > 0.2.0`。
 
 **版本号规则**（详见 `docs/governance/version-matrix.md`）：产品版本按产品线确定，部署制品各自编号，互不推导。
 
@@ -62,7 +62,7 @@
 本次版本更正**不**涉及的事项：
 
 - `webui/package.json` 的 `version`（npm 包版本）保持 `1.0.0`，与包无关。
-- Helm Chart `version` 在那次更正时是 `0.2.7`；图表包版本与 `appVersion` 分开。当前 Chart 包版本是 `0.2.9`。
+- Helm Chart `version` 在那次更正时是 `0.2.7`；图表包版本与 `appVersion` 分开。当前 Chart 包版本是 `0.2.10`。
 - `@kaelio/ktx` 仍为 `0.16.0`；本次未升级运行时。
 - 已发布的 `v2.0.0`、`v0.2.0` 标签与 GitHub Release 均作为历史事实保留，不删除、不移动。
 
@@ -139,7 +139,7 @@ Lucy 的两个核心身份：
 
 ### 1.2 架构拓扑
 
-```text
+```diagram:lucy-architecture
 浏览器 / WebUI 用户
   │
   │ http://127.0.0.1:5173  (dev Vite，/api 代理到 5174)
@@ -289,7 +289,7 @@ KTX CLI / MCP daemon
 | 数据库 | 按数据库账号权限执行 SQL，返回列与结果行；不会因为 Agent 的自然语言描述就自动授予更多权限 |
 | WebUI | 维护与检查连接、语义、Wiki、Skill、权限和审计；外部纯 MCP 问数不要求每次打开 WebUI |
 
-```text
+```diagram:mcp-query-flow
 用户 --自然语言--> Agent／宿主
                       |
                       | MCP：发现工具、读取上下文、提交结构化语义查询
@@ -1848,7 +1848,7 @@ Lucy 的权限不是「一个叫角色的开关」，而是两套概念叠在一
 
 #### 推荐操作顺序
 
-```text
+```diagram:access-setup-order
 连接 / 语义 / 启用表已就绪
         ↓
 ① 配置角色（权限边界）     →  /admin/roles
@@ -3807,27 +3807,35 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 
 #### 工具全集
 
-下表是运行时**可授予**的全部工具（37 个），按类别分组。
+下表是运行时**可授予**的全部工具（75 个：含 REQ-0252 规范名 38 个与兼容/历史工具名 37 个），按类别分组。
 
 **两轴授权（现行运行时）：**
 
 | 轴 | 字段 | 覆盖什么 |
 | --- | --- | --- |
 | 问数／元信息／上下文／认证路线 | 角色的 `allow.tools`（及全局 `defaults.deny_tools`） | 下表除控制面以外的工具；未显式列出则不授予 |
-| 控制面 | 角色的 `allow.ops` | 全部 `lucy_ops_*`；**只能**经此轴授予。写入 `allow.tools` 不会让控制面工具对 `Agent` 可见 |
+| 控制面 | 角色的 `allow.ops` | 全部控制面工具（`lucy_ops_*`、`ops_semantic_publish`、`gov_*`、`obs_*`；注：`gov_semantic_validate` 亦兼容历史 `allow.tools` 的 `sl_validate`）；**只能**经此轴授予。写入 `allow.tools` 不会让控制面工具对 `Agent` 可见 |
 
 过渡期允许同一 `Agent`／`Token` 同时具备问数授权与有效 `allow.ops`（单钥）；失窃＝读写同时暴露，靠少签发、短 TTL、泄露整钥吊销缓解。
 
 | 工具 | 类别 | 用途 |
 | --- | --- | --- |
-| `lucy_fetch_detail` | 数据面 | 对支持的 Hive 分区范围连续取全明细（可续页）；与 `lucy_query` 同 ACL，不替代普通预览查询 |
+| `data_query_run` | 数据面 | 规范名（兼容别名 `lucy_query`）：通过 MCP 网关 guardrail 执行受控语义查询，禁止原始 `SQL` |
+| `data_detail_fetch` | 数据面 | 规范名（兼容别名 `lucy_fetch_detail`）：按冻结快照与批次游标拉取受控明细数据 |
+| `data_schema_get` | 数据面 | 规范名（兼容别名 `lucy_read_source` / `lucy_freshness` / `entity_details`）：读取当前 agent 已授权 source 的语义定义与新鲜度元数据（支持单源或 1–4 批量读取） |
+| `data_query_explain` | 数据面 | 规范名（兼容别名 `lucy_explain_query`）：解释 MCP 网关对查询的权限与 guardrail 判断（不取数） |
+| `data_template_run` | 数据面 | 规范名（兼容别名 `lucy_certified_route` / `lucy_report_template`）：运行已发布的认证路径或报表模板（受 DataPlane 权限约束） |
 | `lucy_query` | 数据面 | 运行授权语义查询；上游内部工具名为 `sl_query`，禁止原始 `SQL` |
-| `lucy_fetch_detail` | 数据面 | 在已授权语义源上取无业务度量的分区／明细行（受治理的明细取数合同）；不是原始 `SQL` 旁路 |
+| `lucy_fetch_detail` | 数据面 | 在已授权语义源（含支持的 Hive 分区范围）上连续取无业务度量的分区／明细行（可续页，受治理的明细取数合同）；与 `lucy_query` 同 ACL，不是原始 `SQL` 旁路 |
 | `lucy_read_source` | 数据面 | 读取一个已授权 `semantic source` 的字段、指标与限制；上游内部工具名为 `sl_read_source` |
 | `lucy_explain_query` | 数据面 | 解释同一组参数会如何被授权与限流，**不执行查询**；排障用，不是常规 dry-run |
 | `lucy_freshness` | 数据面 | 返回 `source` 的语义层更新时间与物理数据 freshness 可用性 |
 | `entity_details` | 数据面 | 实体画像、维度详情与元数据核对 |
 | `sl_validate` | 数据面 | 语义配置校验（建模用），不读业务数据 |
+| `data_catalog_list` | 元信息面 | 规范名（兼容别名 `lucy_catalog` / `kx_catalog` / `connection_list` / `discover_data` / `dictionary_search`）：列出当前 agent 可访问的连接与数据资产目录（支持范围、连接、关键字筛选与分页） |
+| `data_session_begin` | 元信息面 | 规范名（兼容别名 `lucy_begin_question`）：记录一次业务问题，用于审计链路关联 |
+| `data_session_continue` | 元信息面 | 规范名（兼容别名 `lucy_continue_question`）：问询预算用尽后继续同一问询，再开一档数据额度 |
+| `data_handoff_prepare` | 元信息面 | 规范名（受 `modules.data_modeling.enabled` 开关门控）：导出已通过 ACL 校验的源表坐标、语义层裁剪视图、关联 Wiki 摘要与行级策略键，供外部数据加工模块立项消费 |
 | `lucy_catalog` | 元信息面 | 列出当前 `token` 可见的 connection / source 与安全示例；取数前首选 |
 | `lucy_begin_question` | 元信息面 | 上报一次自然语言问询，用于审计关联；可用 `LUCY_ENABLE_QUESTION_TOOL=false` 关闭 |
 | `lucy_continue_question` | 元信息面 | 问询预算用尽后凭 `continueToken` 续查；默认未显式 begin 可续至多 5 次、begin active 可续 3 次；是否继续／重开以响应的 `continuable` 和 `next_step` 为准 |
@@ -3836,7 +3844,10 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | `kx_catalog` | 元信息面 | 列出上游 `KTX` 侧可见的连接与源 |
 | `connection_list` | 元信息面 | 列出当前 `token` 可见的数据库连接 |
 | `wiki_search` | 上下文面 | 检索业务 wiki 页面；需角色显式授予 |
+| `wiki_get` | 上下文面 | 规范名（兼容别名 `wiki_read`）：读取业务 Wiki 文档；需角色显式授予 |
 | `wiki_read` | 上下文面 | 读取一篇业务 wiki 页面；需角色显式授予 |
+| `skill_search` | 上下文面 | 规范名（兼容别名 `lucy_skill_search`）：检索已发布的业务 `Skill`；需角色显式授予 |
+| `skill_get` | 上下文面 | 规范名（兼容别名 `lucy_skill_read`）：读取业务 `Skill` 的操作规范（支持 `skill://` 与 `lucy-skill://` URI）；需角色显式授予 |
 | `lucy_skill_search` | 上下文面 | 检索受治理的业务 `Skill`；需角色显式授予 |
 | `lucy_skill_read` | 上下文面 | 读取一篇业务 `Skill` 正文；需角色显式授予 |
 | `metric_search` | 元信息面 | 检索已认证指标清单（Feature Flag `LUCY_METRICS_MCP_ENABLED`；旁路只读，不改 `lucy_query`） |
@@ -3845,6 +3856,17 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | `lucy_metric_read` | 元信息面 | 仅兼容旧调用，权限与 `metric_get` 一致，不在工具列表中展示 |
 | `lucy_certified_route` | 认证路线 | 运行一条已发布的认证路线，产出与审计；其取数仍走 `lucy_query` 的授权 |
 | `lucy_report_template` | 认证路线 | 按已发布的报告模板产出报告；其取数仍走 `lucy_query` 的授权 |
+| `gov_semantic_validate` | 控制面·语义校验 | 规范名（兼容别名 `sl_validate`）：验证语义层定义（控制面与历史 `allow.tools` 的 `sl_validate` 兼容） |
+| `gov_connection_tables_apply` | 控制面·连接配置 | 规范名（兼容别名 `lucy_ops_connection_tables`）：批量维护连接的启用表范围；`allow.ops`＋精确连接 |
+| `gov_source_semantic_apply` | 控制面·连接配置 | 规范名（兼容别名 `lucy_ops_source_import`）：批量导入源表语义；`allow.ops`＋精确连接 |
+| `gov_semantic_publish` | 控制面·语义发布 | 规范名（兼容别名 `ops_semantic_publish`）：整批发布已交接的语义资产（先预演再整批确认，保持原幂等键） |
+| `gov_concept_get` | 控制面·概念只读 | 规范名（兼容别名 `lucy_ops_concept_list` / `lucy_ops_concept_show` / `lucy_ops_concept_summary`）：只读查看概念列表、详情或统计汇总；实例级 |
+| `gov_concept_scan` | 控制面·概念写入 | 规范名（兼容别名 `lucy_ops_concept_scan`）：预览→提交扫描概念候选绑定；实例级 |
+| `gov_concept_binding_apply` | 控制面·概念写入 | 规范名（兼容别名 `lucy_ops_concept_set_canonical` / `lucy_ops_concept_reject`）：设定概念权威绑定或拒绝概念绑定；实例级 |
+| `obs_status_get` | 控制面·可观测探针 | 规范名（兼容别名 `lucy_ops_runtime_status` / `lucy_ops_publish_status` / `lucy_ops_connection_status`）：只读探针，查看实例运行态、发布态与连接态（按已授权子域聚合返回） |
+| `obs_inventory_list` | 控制面·可观测探针 | 规范名（兼容别名 `lucy_ops_semantic_inventory` / `lucy_ops_skill_inventory`）：只读探针，查看语义层与 Skill 文件计数（按已授权子域聚合返回） |
+| `obs_wiki_inventory_list` | 控制面·可观测探针 | 规范名（兼容别名 `lucy_ops_wiki_inventory`）：只读探针，查看 Wiki 页面清单（独立 wiki 域授权） |
+| `obs_diagnose_run` | 控制面·可观测探针 | 规范名（兼容别名 `lucy_ops_diagnose`）：只读探针，按 `request_id` 或有界 `time_window` 查询实例因果诊断记录 |
 | `lucy_ops_connection_tables` | 控制面·连接配置 | 批量维护连接的启用表范围 / 移除 Schema；整批全成或全拒；`allow.ops`＋精确连接 |
 | `lucy_ops_source_import` | 控制面·连接配置 | 批量导入源表语义、校验与版本回滚；`allow.ops`＋精确连接 |
 | `lucy_ops_concept_list` | 控制面·概念只读 | 只读列出 `concepts/` 概念摘要（无计划机、不创建目录）；实例级 |
@@ -3874,15 +3896,15 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | `gov_source_semantic_get` | 控制面·语义只读 | 只读单表语义资产（`list` / `detail` / `history` 仅 overlay / `diff`）；`allow.ops`＋精确连接 |
 | `lucy_ops_diagnose` | 控制面·可观测探针 | 只读按 request_id 或有界 time_window 查因果诊断记录（ODC）；无记录披露 coverage unknown |
 
-> **这张表是机器校验的。** 运行时新增或下线工具而本表未同步，`npm run lint:handbook-tool-surface` 会失败。事实源是 `webui/server/proxy/acl.ts` 的 `DATA_PLANE_TOOLS` / `META_TOOLS` / `CONTEXT_TOOLS` 与 `webui/server/ops/control-plane.ts` 的 `CONTROL_PLANE_TOOLS`。
+> **这张表是机器校验的。** 运行时新增或下线工具而本表未同步，`npm run lint:handbook-tool-surface` 会失败。事实源是 `webui/server/proxy/acl.ts` 的 `DATA_PLANE_TOOLS` / `META_TOOLS` / `CONTEXT_TOOLS`、`webui/server/ops/control-plane.ts` 的 `CONTROL_PLANE_TOOLS` 与 `webui/server/mcp/tool-registry.ts` 的 `TOOL_REGISTRY`。
 
 #### 选工具时最容易踩的三条
 
-不要一上来就把 34 个全开。三个最容易踩的点：
+不要一上来就把 75 个全开。三个最容易踩的点：
 
-1. **上下文面必须显式授予。** `wiki_search` / `wiki_read` / `lucy_skill_search` / `lucy_skill_read` 不在角色里显式列出就没有——业务 `Skill` 明明已发布，`Agent` 却查不到。这是「配置了也不生效」的头号原因。
+1. **上下文面必须显式授予。** `wiki_search` / `wiki_read` / `lucy_skill_search` / `lucy_skill_read`（及规范名 `wiki_get` / `skill_search` / `skill_get`）不在角色里显式列出就没有——业务 `Skill` 明明已发布，`Agent` 却查不到。这是「配置了也不生效」的头号原因。
 2. **按任务补上下文通道。** 引用 Wiki 业务定义或 Skill 规程时，需要相应工具通道与对象 ACL；简单语义事实题不强制额外检索。`lucy_begin_question` 是可选问询上报，漏调不阻止查数；预算及推断关联仍按运行时规则处理，不应宣称未勾 begin 就没有审计。详见 [意图识别](#mcp-technical-intent) 与 [审计边界](#mcp-technical-audit)。
-3. **控制面走 `allow.ops`，且与问数分档。** 连接配置（Wave-1 两项）与概念只读／写入分授；概念工具是实例级，不被所选业务连接限域。过渡期可以把控制面授权角色绑到**同一**问数 `Agent`（单钥），但**不要**把 `lucy_ops_*` 写进普通问数角色的 `allow.tools`——那样不会生效。首次获得控制面写权时，须先持久吊销旧 Token 再签发（自动转换未交付前由所有者手工完成）。
+3. **控制面走 `allow.ops`，且与问数分档。** 连接配置（Wave-1 两项）与概念只读／写入分授；概念工具是实例级，不被所选业务连接限域。过渡期可以把控制面授权角色绑到**同一**问数 `Agent`（单钥），但**不要**把 `lucy_ops_*` / `gov_*` / `obs_*` 写进普通问数角色的 `allow.tools`——那样不会生效。首次获得控制面写权时，须先持久吊销旧 Token 再签发（自动转换未交付前由所有者手工完成）。
 
 `entity_details`、`discover_data`、`dictionary_search`、`kx_catalog`、`connection_list`、`sl_validate`、`lucy_certified_route`、`lucy_report_template` 属于按需工具，默认不开；每个工具的推荐开合档位见 [角色工具勾选速查](#role-tool-grant-matrix)。
 

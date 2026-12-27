@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ApiDownloadLink } from "../../components/ApiDownloadLink";
 import { Button } from "../../components/ui";
@@ -83,14 +83,51 @@ function Example({ label, text }: { label: string; text: string }) {
 
 export function HelpToolsMatrix({ nav }: { nav: HelpNavResponse }) {
   const [selected, setSelected] = useState(0);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [client, hint, text] = configurations[selected];
+  const selectClient = (index: number) => {
+    setSelected(index);
+    tabRefs.current[index]?.focus();
+  };
   return <section className="pl-docs-tools">
     <h2>客户端接入</h2>
-    <label>选择客户端
-      <select value={selected} onChange={event => setSelected(Number(event.target.value))} translate="no" className="notranslate">
-        {configurations.map(([name], index) => <option value={index} key={name}>{name}</option>)}
-      </select>
-    </label>
+    <div className="pl-docs-tabs-bar">
+      <span id="tools-client-label" className="pl-docs-tabs-label">选择客户端</span>
+      <div role="tablist" aria-labelledby="tools-client-label" className="pl-docs-tabs notranslate" translate="no">
+        {configurations.map(([name], index) => {
+          const isSelected = selected === index;
+          return (
+            <button
+              key={name}
+              ref={el => { tabRefs.current[index] = el; }}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              tabIndex={isSelected ? 0 : -1}
+              className="pl-docs-tab"
+              onClick={() => setSelected(index)}
+              onKeyDown={event => {
+                if (event.key === "ArrowRight") {
+                  event.preventDefault();
+                  selectClient((index + 1) % configurations.length);
+                } else if (event.key === "ArrowLeft") {
+                  event.preventDefault();
+                  selectClient((index - 1 + configurations.length) % configurations.length);
+                } else if (event.key === "Home") {
+                  event.preventDefault();
+                  selectClient(0);
+                } else if (event.key === "End") {
+                  event.preventDefault();
+                  selectClient(configurations.length - 1);
+                }
+              }}
+            >
+              {name}
+            </button>
+          );
+        })}
+      </div>
+    </div>
     <h3>1. 准备地址和令牌</h3>
     <p translate="no" className="notranslate">向管理员获取公开 MCP 地址和为你签发的 Agent 令牌。在本地替换占位符，妥善保管令牌。不要将真实令牌粘贴到搜索框。</p>
     <h3>2. 配置 <span className="notranslate" translate="no">{client}</span></h3>
