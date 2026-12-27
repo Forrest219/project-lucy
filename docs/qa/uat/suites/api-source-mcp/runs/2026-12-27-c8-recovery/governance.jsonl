@@ -1,0 +1,20 @@
+{"run":"gov-split","stage":"UAT-API-01","label":"JSON/YAML equivalence, disabled writes, six rejected inputs","elapsed_ms":1243,"outbound":0}
+{"run":"gov-split","stage":"UAT-API-02","label":"operator, offline, mode, override, no proof","elapsed_ms":2321,"outbound":0}
+{"run":"gov-split","stage":"UAT-API-02","label":"missing isolation, no prefilter, wrong CIDR, scheme and TLS","elapsed_ms":3794,"outbound":0}
+{"run":"gov-split","stage":"UAT-API-02","label":"missing_proof","elapsed_ms":4250,"trial":1,"business":0,"writes":0}
+{"run":"gov-split","stage":"UAT-API-02","label":"wrong_proof","elapsed_ms":4605,"trial":2,"business":0,"writes":0}
+{"run":"gov-split","stage":"UAT-API-02","label":"echo","elapsed_ms":4980,"trial":3,"business":0,"writes":0}
+{"run":"gov-split","stage":"UAT-API-02","label":"foreign","elapsed_ms":5304,"trial":4,"business":0,"writes":0}
+{"run":"gov-split","stage":"UAT-API-02","label":"401","elapsed_ms":5626,"trial":5,"business":0,"writes":0}
+{"run":"gov-split","stage":"UAT-API-02","label":"redirect","elapsed_ms":6088,"trial":6,"business":0,"writes":0}
+{"run":"gov-split","stage":"UAT-API-02","label":"formal credential generation rechecked","elapsed_ms":6484}
+{"run":"gov-split","stage":"UAT-API-03","label":"single generation, stale preview, replay, actor-bound receipt","elapsed_ms":8974,"revision":"6"}
+{"run":"gov-split","stage":"UAT-API-16","label":"fresh role, explicit grant, disable, rollback, stale grant denied, explicit regrant","elapsed_ms":15534,"revision":"8","requests":11,"trial":9,"business":2,"writes":0}
+{"run":"stages","stage":"UAT-API-03","label":"interrupted protect","elapsed_ms":3889,"state":"active","version":2}
+{"run":"stages","stage":"UAT-API-03","label":"interrupted activate","elapsed_ms":7754,"state":"active","version":3}
+{"run":"receipt-lost","at":"2026-12-27T08:53:32.447Z","mode":"discard","label":"receipt-lost","name":"ready","gitSha":"9be3846e0e97fe4fc5e24a26a13b4b75a7cf07f8","image":"sha256:16c6e35470d7b00f9be84241b9b4009156b1beea6aea8d56854ed4efee579654","split":true,"wal":true}
+{"run":"receipt-lost","at":"2026-12-27T08:53:33.221Z","mode":"discard","label":"receipt-lost","name":"discard-before-display","verified":true,"originalVersion":1,"finalVersion":2,"revision":"1","operationDigest":"c51eafaf3c43f2d3","count":{"n":1,"closed":1},"trial":1,"business":0,"writes":0}
+{"run":"publish-disable","at":"2026-12-27T08:53:33.427Z","mode":"race","label":"publish-disable","name":"ready","gitSha":"9be3846e0e97fe4fc5e24a26a13b4b75a7cf07f8","image":"sha256:16c6e35470d7b00f9be84241b9b4009156b1beea6aea8d56854ed4efee579654","split":true,"wal":true}
+{"run":"publish-disable","at":"2026-12-27T08:53:34.063Z","mode":"race","label":"publish-disable","name":"conflicting-actions","version":2,"final":3,"stale":409,"mismatch":409,"operationDigest":"ca3f3221cda35eed","verified":true}
+{"run":"proof-age","stage":"UAT-API-02","label":"waiting for actual proof age","elapsed_ms":123,"ttl_ms":299987}
+{"run":"proof-age","stage":"UAT-API-02","label":"interrupted expire","elapsed_ms":301478,"state":"aborted","version":1}
