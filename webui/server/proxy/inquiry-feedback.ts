@@ -17,6 +17,9 @@
  * - 任何内部异常都退回**最小固定中文**反馈，绝不抛出。
  */
 
+export const UNQUALIFIED_SEGMENT = "invalid_arguments:lucy_query:unqualified_segment";
+export const SEGMENT_REPAIR = "从已授权的定义核对分段所属来源，在 segments 中使用 source.segment 完整名。该来源须提供本次查询的基础指标。保留原有筛选和关联，无法确认时请联系数据治理方。";
+
 /** 失败类别（Spec §2.2）。 */
 export type InquiryFailureCategory =
   | "authentication"
@@ -326,6 +329,7 @@ const LOCAL_REASON_CATEGORY: Record<string, InquiryFailureCategory> = {
   persist_failed: "availability",
   // 指标不存在与无权限按既有合同统一返回同一错误（无侧信道），因此不能据此声称权限不足。
   metric_not_found: "input",
+  [UNQUALIFIED_SEGMENT]: "input",
   // REQ-0137: 受限行权限源受控分析查询形态新拒绝码（均属 input 类，不建议原样重试）
   "invalid_arguments:lucy_query:measures_expr_unsafe_on_scoped": "input",
   "invalid_arguments:lucy_query:measures_expr_function_unsupported_on_dialect": "input",
@@ -1086,6 +1090,11 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
       feedback.userMessage = "当前未启用问询上报。";
       feedback.impact = "本次上报未提交，已有授权查询仍可使用。";
       feedback.userAction = withTrace("可直接使用当前身份已获授权的数据工具继续原问询，无需先启用问询上报。", traceId);
+    } else if (rawReason === UNQUALIFIED_SEGMENT) {
+      feedback.category = "input";
+      feedback.userMessage = "查询分段缺少来源名称。";
+      feedback.impact = "本次查询未执行，未返回数据。";
+      feedback.userAction = withTrace(SEGMENT_REPAIR, traceId);
     } else if (rawReason === "invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped") {
       feedback.category = "input";
       feedback.userMessage = "当前数据源受行权限保护，查询不允许在 measures 中使用自定义表达式（expr）。";
@@ -1937,6 +1946,7 @@ function buildFeedbackForEnvelope(
     if (hasReason) {
       const rawReason = typeof base.reason === "string" ? base.reason.trim() : "";
       const preservedReason =
+        rawReason === UNQUALIFIED_SEGMENT ||
         rawReason === "invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped" ||
         rawReason === "invalid_arguments:lucy_query:measures_expr_unsafe_on_scoped" ||
         rawReason === "invalid_arguments:lucy_query:measures_expr_function_unsupported_on_dialect" ||

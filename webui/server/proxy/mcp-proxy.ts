@@ -35,7 +35,7 @@ import {
   resolveUpstreamBodyCaps,
   UpstreamBodyLimitError
 } from "./upstream-body-limit.js";
-import { stringifyInquiryResponse, isFailurePayload, classifyLocalReasonCategory, type InquiryFeedbackContext } from "./inquiry-feedback.js";
+import { stringifyInquiryResponse, isFailurePayload, classifyLocalReasonCategory, SEGMENT_REPAIR, UNQUALIFIED_SEGMENT, type InquiryFeedbackContext } from "./inquiry-feedback.js";
 import {
   integrationQuestionBudgetExemptEnabled,
   resolveWorkloadClass
@@ -4798,6 +4798,15 @@ export async function sessionListedToolNames(
   return projected;
 }
 
+export function databaseQueryGuide(visible: ReadonlySet<string>, profile: ToolProfile): string {
+  if (profile !== "canonical" || !visible.has("data_query_run")) return "";
+  const discovery = visible.has("data_schema_get")
+    ? "先用 data_schema_get 读取相关来源的定义，核实关联路径和分段归属。"
+    : "请依据已授权的定义核实关联路径和分段归属。";
+  return "\n数据库跨表查询前，" + discovery
+    + "measures 使用 source.measure，segments 使用 source.segment。分段只约束所属来源的基础指标，保留所有必要的筛选条件。";
+}
+
 async function instructionsForSession(
   identity: Identity,
   sessionId: string | null | undefined,
@@ -4809,7 +4818,7 @@ async function instructionsForSession(
   const api = profile==="canonical" && (await apiViews(identity,profile)).length
     ? "\nAPI 数据源先查 data_catalog_list，再把目录中 definition 对象原样传给 data_schema_get。API 只接受小写下划线控制键。按 examples 对应模式替换占位符后调用，单一范围省略 scope_id。回答保留来源、业务范围、上游声明的截止时间、暂估及缺口，不把请求时刻当水位。用户输入按隐私设置记录。"
     : "";
-  return filterInstructionToolReferences(text+api, visible, profile);
+  return filterInstructionToolReferences(text + databaseQueryGuide(visible, profile) + api, visible, profile);
 }
 
 function instructionsInjectionEnabled(): boolean {
@@ -9077,6 +9086,7 @@ async function handlePostTraced(
     runSemanticReadRevalidation();
 
   let apiCall: ApiRoute | undefined;
+  let canonicalDatabaseQuery = false;
   let requestToolProfile: ToolProfile = "canonical";
   const profileCheck = resolveRequestToolProfile(sessionId, req.headers[MCP_TOOL_PROFILE_HEADER]);
   if (!profileCheck.ok) {
@@ -9136,6 +9146,7 @@ async function handlePostTraced(
       // REQ-0218 D5：入参解析后、任何摘要／指纹／ACL／规范化／日志／转发之前分流。
       if (typeof rawRequestedTool==="string") {
         apiCall=await apiRoute(identity,requestToolProfile,rawRequestedTool,params?.arguments,body);
+        canonicalDatabaseQuery = !apiCall && requestToolProfile === "canonical" && rawRequestedTool === "data_query_run";
       }
       let input = params?.arguments;
       if (apiCall && input && typeof input==="object" && "follow_up" in input) {
@@ -9658,7 +9669,8 @@ async function handlePostTraced(
         traceId
       },
       // 仅保留已授权修复提示；原始理由后缀只进审计。
-      { visiblePrefix: [denialCategory === "input" && toolName === "lucy_query" ? "请按 lucy_query 的参数合同补充 measures 或明细字段。" : undefined, hint].filter(Boolean).join(" ") || undefined }
+      { visiblePrefix: [denialCategory === "input" && toolName === "lucy_query" && invalidArgumentsReason !== UNQUALIFIED_SEGMENT
+        ? "请按 lucy_query 的参数合同补充 measures 或明细字段。" : undefined, hint].filter(Boolean).join(" ") || undefined }
     );
     const fieldDenied = data?.detail_reason === "grain_not_exposed";
     res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
@@ -13784,6 +13796,18 @@ async function buildDenialRepairPayload(
         summarizeArgsForAudit(toolName, guard.args)
       );
     }
+  }
+
+  // KTX requires dotted query-time segments. Check only what remains after
+  // single-source qualification, ACL and ambiguity checks. Do not guess an
+  // owner from the catalog or disclose a segment name from the request.
+  if (canonicalDatabaseQuery && toolName === "lucy_query" && queryGuardrailsEnabled()
+    && isPlainRecord(toolArgs) && Array.isArray(toolArgs.segments)
+    && toolArgs.segments.some(segment => typeof segment === "string" && !segment.includes("."))) {
+    await respondInvalidArguments(UNQUALIFIED_SEGMENT, undefined, {
+      detail_reason: "unqualified_segment", repair: SEGMENT_REPAIR, retryable: false, failureDimension: "用法与语义"
+    });
+    return;
   }
 
   // L25-11 §7.2 / D3 — an unresolved semantic write closes the affected Lucy

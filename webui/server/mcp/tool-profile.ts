@@ -151,11 +151,18 @@ export function projectToolsListForProfile(
     const entry = resolved.entry;
     if (!isToolVisibleInRegistry(entry)) continue;
     if (!byCanonical.has(entry.canonicalName)) {
-      byCanonical.set(entry.canonicalName, {
+      const fields = tool.inputSchema?.properties as Record<string, unknown> | undefined;
+      const segments = fields?.segments;
+      const projected = {
         ...tool,
         name: entry.canonicalName,
         description: entry.description || tool.description
-      });
+      };
+      if (entry.canonicalName === "data_query_run" && segments && typeof segments === "object") {
+        const description = "数据库查询分段使用已声明的 source.segment 完整名，只作用于同一来源的基础指标。跨表时逐项核实来源，保留筛选条件。";
+        projected.inputSchema = { ...tool.inputSchema, properties: { ...fields, segments: { ...segments, description } } };
+      }
+      byCanonical.set(entry.canonicalName, projected);
     }
   }
   // Preserve deterministic registry ordering followed by any non-registry passthrough tools
