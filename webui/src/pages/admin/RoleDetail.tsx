@@ -780,6 +780,11 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   const toolsNeeded = activeSection === "tools" || isConfigCopy;
   const savedRole = mode === "edit" && detail?.source === "yaml";
   const apiSources = useApiSources(savedRole && (activeSection === "tools" || Boolean(draft.apiSources?.length)));
+  // A cached detail or an open review can outlive an owner session.
+  const canReadApiGrants = apiSources.owner && !apiSources.unavailable;
+  const hiddenApiGrants = !canReadApiGrants && Boolean(
+    baseline.apiSources?.length || draft.apiSources?.length || review?.payload?.allow.api_sources?.length
+  );
   const apiAssets = apiSources.visible ? apiSources.data!.assets.flatMap((a) =>
     a.active && !a.pending_operation_id ? [a.active] : []) : [];
   const apiChanged = JSON.stringify(draft.apiSources ?? []) !== JSON.stringify(baseline.apiSources ?? []);
@@ -1212,6 +1217,10 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   }, [deleteIntent, detail, searchParams, setSearchParams]);
 
   function requestSave() {
+    if (hiddenApiGrants) {
+      toast.error("当前身份无法修改此角色，请刷新页面后重试。");
+      return;
+    }
     // REQ-0161 §5.3 — 配置运维复制：沿用现有 copy API 与确认流程，载荷为
     // 固定两项工具＋资产种类＋所有者选择的精确授权连接。
     if (isConfigCopy) {
@@ -1286,7 +1295,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   }
 
   async function confirmReview() {
-    if (!review) return;
+    if (!review || hiddenApiGrants) return;
     if (review.kind !== "delete" && (rolePermissionDraftHash(draft) !== review.draftHash ||
         (apiChanged && (invalidApiGrant || !apiSources.visible || apiSources.isFetching || apiSources.isError)))) {
       setReview(null);
@@ -1444,7 +1453,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
         </div>
       ) : null}
 
-      {savedRole && apiSaved?.roleId === roleId && <section className="pl-card notranslate grid gap-2" translate="no" role="status" data-testid="api-grant-receipt">
+      {savedRole && canReadApiGrants && apiSaved?.roleId === roleId && <section className="pl-card notranslate grid gap-2" translate="no" role="status" data-testid="api-grant-receipt">
         <h3 className="text-sm font-semibold">API 数据源权限已保存，运行已确认</h3>
         {apiSaved.grants.length ? <GrantSummary grants={apiSaved.grants} active={apiAssets} /> : <p>已撤销全部只读操作授权。</p>}
         {detailQuery.isFetching ? <p className="text-xs text-fg-muted">展示待刷新…</p> : detailQuery.isError && <button type="button" className="pl-btn pl-btn--secondary" onClick={() => void detailQuery.refetch()}>重试刷新展示</button>}
@@ -1666,12 +1675,12 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
                   ) : null}
                 </>
               ) : null}
-              {savedRole && (baseline.apiSources?.length ?? 0) > 0 && <section className="notranslate grid gap-2" translate="no">
+              {savedRole && canReadApiGrants && (baseline.apiSources?.length ?? 0) > 0 && <section className="notranslate grid gap-2" translate="no">
                 <h3 className="text-sm font-semibold">已配置的 API 数据源授权</h3>
                 <GrantSummary grants={baseline.apiSources!} active={apiAssets} />
                 <button type="button" className="pl-btn pl-btn--secondary justify-self-start" onClick={() => setActiveSection("tools")}>管理只读操作授权</button>
               </section>}
-              {mode === "copy" && Boolean(detail?.role.allow.api_sources?.length) && <p className="notranslate text-xs text-fg-muted" translate="no">
+              {mode === "copy" && canReadApiGrants && Boolean(detail?.role.allow.api_sources?.length) && <p className="notranslate text-xs text-fg-muted" translate="no">
                 复制不包含 API 数据源授权。保存新角色后，请单独选择只读操作。
               </p>}
               {detailOpsGrants.length > 0 ? (
@@ -1792,11 +1801,11 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       ) : null}
 
       <RolePermissionReviewDrawer
-        open={Boolean(review)}
+        open={Boolean(review) && !hiddenApiGrants}
         impact={review?.impact ?? impact}
         diff={review?.diff ?? ""}
         proposedYaml={review?.proposedYaml}
-        apiGrantReview={savedRole && <ApiGrantReview before={baseline.apiSources ?? []}
+        apiGrantReview={savedRole && canReadApiGrants && <ApiGrantReview before={baseline.apiSources ?? []}
           after={review?.kind === "delete" ? [] : review?.payload?.allow.api_sources ?? []} active={apiAssets} />}
         stale={review?.kind === "patch" && (review.draftHash !== rolePermissionDraftHash(draft) ||
           (apiChanged && Boolean(invalidApiGrant || !apiSources.visible || apiSources.isFetching || apiSources.isError)))}

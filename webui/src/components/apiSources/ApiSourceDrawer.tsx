@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button, ConfirmDialog, DataGrid, SideDrawer, StatusPill, type OverlayReturnFocusTarget } from "../ui";
 import { ApiError } from "../../lib/apiClient";
-import { newRolesAgentOperationId } from "../../lib/rolesAgentAccessWrite";
 import {
-  sourceApi, sourceFailure, type ApiContract, type ApiInput, type ApiSource, type ImportedOperation,
+  semanticGrantIssue, sourceApi, sourceFailure, type ApiContract, type ApiInput, type ApiSource, type ImportedOperation,
   type SourceAction, type SourcePreview, type SourceReceipt, type SourceValidation
 } from "../../lib/apiSources";
 import { ApiContractForm, initialContract } from "./ApiContractForm";
@@ -34,7 +33,7 @@ function OperationSummary({ contract: c }: { contract: ApiContract }) {
           ["批准目标", c.target_id], ["只读操作", c.connection_id + "." + c.source],
           ["固定路径", `${c.method} ${c.path}`], ["接口版本", c.version],
           ["只读依据", c.read_only_evidence], ["负责人 / 复核人", c.owner + " / " + c.reviewer],
-          ["业务粒度", c.grain + " · " + c.keys.join("、")], ["可用模式", c.semantic ? "固定操作、语义问数" : "固定操作"],
+          ["业务粒度", c.grain + " · " + c.keys.join("、")], ["可用模式", semanticGrantIssue(c) ? "固定操作" : "固定操作、语义问数"],
           ["数据截止时间", c.response.data_as_of ?? "上游未声明"], ["隔离证明指针", c.trial.proof_pointer],
         ].map(([key, value]) => <div key={key}><dt className="text-xs text-fg-muted">{key}</dt><dd>{value}</dd></div>)}
       </dl>
@@ -75,7 +74,7 @@ export function ApiSourceDrawer({ asset: initial, targets, onClose, onRefresh, o
   const [dirty, setDirty] = useState(false);
   const [action, setAction] = useState<SourceAction>("publish");
   const [proof, setProof] = useState<SourceValidation>();
-  const [preview, setPreview] = useState<SourcePreview & { key: string }>();
+  const [preview, setPreview] = useState<SourcePreview>();
   const [receipt, setReceipt] = useState<SourceReceipt | undefined>(() => initial?.pending_operation_id
     ? { status: "pending", operation_id: initial.pending_operation_id, asset_id: initial.asset_id } : undefined);
   const [busy, setBusy] = useState("");
@@ -91,6 +90,7 @@ export function ApiSourceDrawer({ asset: initial, targets, onClose, onRefresh, o
   const contract = action === "rollback" ? asset?.previous : action === "disable" ? asset?.active?.contract ?? asset?.draft : asset?.draft;
   const proofOk = Boolean(proof?.expires_at && proof.expires_at > now);
   const expired = !preview || preview.expires_at <= now || (!danger && !proofOk);
+  const resumable = receipt?.status === "pending" && !receipt.revision && receipt.preview_id;
   const verb = actions[action];
 
   useEffect(() => {
@@ -186,7 +186,7 @@ export function ApiSourceDrawer({ asset: initial, targets, onClose, onRefresh, o
     if (!asset) return;
     void run("正在计算影响", async () => {
       const result = await sourceApi.preview(asset, action);
-      setPreview({ ...result, key: newRolesAgentOperationId() });
+      setPreview(result);
       setPhase("preview");
     });
   }
@@ -194,8 +194,7 @@ export function ApiSourceDrawer({ asset: initial, targets, onClose, onRefresh, o
   function commit() {
     if (!asset || !preview || expired) return;
     void run("正在提交", async () => {
-      // Keep the original key on transport failure. A replay cannot publish twice.
-      const result = await sourceApi.commit(asset, preview, preview.key);
+      const result = await sourceApi.commit(asset, preview.preview_id);
       setReceipt(result);
       setPhase("receipt");
       setPreview(undefined);
@@ -205,11 +204,35 @@ export function ApiSourceDrawer({ asset: initial, targets, onClose, onRefresh, o
   }
 
   function checkStatus() {
-    if (!receipt) return;
+    if (!receipt || !asset) return;
     void run("正在核对进度", async () => {
       const status = await sourceApi.status(receipt.operation_id);
+      if (status.asset_id !== asset.asset_id || status.operation_id !== receipt.operation_id) {
+        setFailure("操作回执不匹配。请关闭后刷新列表。");
+        return;
+      }
       setReceipt(status);
       await refreshList();
+    });
+  }
+
+  function resume() {
+    if (!asset || !receipt || !resumable) return;
+    void run("正在继续原提交", async () => {
+      try {
+        const result = await sourceApi.commit(asset, resumable);
+        if (result.asset_id !== asset.asset_id || result.operation_id !== receipt.operation_id) {
+          setFailure("操作回执不匹配。请关闭后刷新列表。");
+          return;
+        }
+        setReceipt(result);
+        await refreshList();
+      } catch (error) {
+        if (!(error instanceof ApiError && error.httpStatus === 409)) throw error;
+        // Pending operations created by an older client used a random key.
+        setReceipt({ ...receipt, preview_id: undefined });
+        setFailure("无法继续原提交。请按原操作号核对进度，待操作过期中止后重新核验并预览。");
+      }
     });
   }
 
@@ -229,9 +252,12 @@ export function ApiSourceDrawer({ asset: initial, targets, onClose, onRefresh, o
       : phase === "preview"
         ? <Button variant={danger ? "danger" : "primary"} loading={blocked} disabled={expired}
             onClick={() => danger ? setConfirm("commit") : commit()}>{danger ? verb : "确认" + verb}</Button>
-        : receipt?.status === "pending"
-          ? <Button variant="primary" loading={blocked} onClick={checkStatus}>查询进度</Button>
-          : null;
+        : resumable
+          ? <Button variant={receipt?.action === "disable" || receipt?.action === "delete" ? "danger" : "primary"}
+              loading={blocked} onClick={resume}>继续原提交</Button>
+          : receipt?.status === "pending"
+            ? <Button variant="primary" loading={blocked} onClick={checkStatus}>查询进度</Button>
+            : null;
 
   return <>
     <SideDrawer open size="lg" onClose={close} closeDisabled={blocked || Boolean(confirm)}
@@ -247,6 +273,7 @@ export function ApiSourceDrawer({ asset: initial, targets, onClose, onRefresh, o
         </>}
         {phase === "preview" && <Button disabled={blocked} onClick={() => { select(action); setPhase("verify"); }}>返回核验</Button>}
         {receipt?.status === "aborted" && <Button disabled={blocked} onClick={refresh}>重新核验</Button>}
+        {resumable && <Button disabled={blocked} onClick={checkStatus}>查询进度</Button>}
         <Button variant="ghost" disabled={blocked} onClick={close}>{phase === "receipt" ? "完成" : "取消"}</Button>
         {primary}
       </div>}>
@@ -312,7 +339,12 @@ export function ApiSourceDrawer({ asset: initial, targets, onClose, onRefresh, o
           <p className="text-xs text-fg-muted">上游业务结果不落库。查询请求和参数仍按审计与隐私规则留痕。</p>
         </>}
         {phase === "receipt" && receipt && <>
-          <p role="status">{outcomes[receipt.status]}</p>
+          {resumable && asset && receipt.action && <p className="break-all font-medium">
+            原变更 · {actions[receipt.action]} {asset.draft.connection_id}.{asset.draft.source}
+          </p>}
+          <p role="status">{resumable
+            ? "原操作尚未提交生效。继续原提交会重新核对权限、版本和影响范围。"
+            : outcomes[receipt.status]}</p>
           <p className="break-all">操作号 <code>{receipt.operation_id}</code></p>
           {receipt.revision && <p>操作版本 {receipt.revision}</p>}
           {receipt.status === "active" && <Link to="/admin/roles" className="justify-self-start underline">前往授权角色</Link>}

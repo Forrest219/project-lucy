@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useState } from "react";
 import { AsyncRegion, Button, StatusPill } from "../ui";
 import type { RoleApiGrant } from "../../lib/types";
-import { grantIssue, matchesBinding, newGrant, type ActiveSource, type useApiSources } from "../../lib/apiSources";
+import { grantIssue, matchesBinding, newGrant, semanticGrantIssue, type ActiveSource, type useApiSources } from "../../lib/apiSources";
 
 const modeLabel = { A: "固定操作", B: "语义问数" };
 const modeTool = { A: "data_api_run", B: "data_query_run" };
@@ -118,7 +118,7 @@ function GrantEditor({ value, asset, onChange, onRemove }: {
             }} />
         </label>
       </div>}
-      {contract.parameters.filter((p) => p.source === "user" && ![sem?.from, sem?.to].includes(p.name)).map((p) => {
+      {value.mode === "A" && contract.parameters.filter((p) => p.source === "user" && ![sem?.from, sem?.to].includes(p.name)).map((p) => {
         const domain = value.parameter_domains[p.name] ?? {};
         const update = (next: typeof domain) => patch({ parameter_domains: { ...value.parameter_domains, [p.name]: next } });
         return <fieldset key={p.name} className="grid gap-1 text-xs">
@@ -189,6 +189,7 @@ export function ApiRoleGrants({ query, active, grants, onChange, disabled }: {
           </div>)}
           {visible.map((a) => {
             const { contract } = a;
+            const semanticIssue = semanticGrantIssue(contract);
             return <div key={a.asset_id} className="grid min-w-0 gap-3 rounded-md border border-border-default p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <strong className="break-all text-sm">{contract.connection_id}.{contract.source}</strong>
@@ -199,11 +200,11 @@ export function ApiRoleGrants({ query, active, grants, onChange, disabled }: {
                 onChange={(next) => onChange(grants.map((other, j) => i === j ? next : other))} onRemove={() => remove(i)} />)}
               <div className="flex flex-wrap items-center gap-2">
                 {(["A", "B"] as const).map((mode) => <Button key={mode} size="sm"
-                  disabled={!a.scopes.length || (mode === "B" && !contract.semantic)}
+                  disabled={!a.scopes.length || (mode === "B" && Boolean(semanticIssue))}
                   onClick={() => onChange([...grants, newGrant(a, mode)])}>添加{modeLabel[mode]}授权</Button>)}
               </div>
               {!a.scopes.length ? <p className="text-xs text-warning-strong">没有可授予的业务范围，请核对批准目标。</p>
-                : !contract.semantic && <p className="text-xs text-fg-muted">此操作未声明语义查询，仅支持固定操作。</p>}
+                : semanticIssue && <p className="text-xs text-fg-muted">{semanticIssue}</p>}
             </div>;
           })}
         </fieldset>

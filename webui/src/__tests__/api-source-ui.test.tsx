@@ -157,8 +157,60 @@ describe("REQ-0207 existing connection surfaces", () => {
     expect(screen.getByRole("link", { name: "前往授权角色" })).toHaveAttribute("href", "/admin/roles");
     expect(requests.filter((r) => r.url.startsWith(root) && r.body).map((r) => r.body)).toEqual([
       { mode: "trial", action: "publish", version: 7 }, { version: 7, action: "publish" },
-      { preview_id: "p1", idempotency_key: expect.any(String) }
+      { preview_id: "p1", idempotency_key: "api-source-p1" }
     ]);
+  });
+
+  it("reopens a pending operation after reload and resumes the same commit only on explicit confirmation", async () => {
+    const pending = { operation_id: "op1", asset_id: asset.asset_id, status: "pending", preview_id: "p1", action: "publish" };
+    const requests = openPage("/connections", (url) => {
+      if (url === root) return ok({ enabled: true, assets: [{ ...asset, pending_operation_id: "op1" }], targets: ["approved"] });
+      if (url.endsWith("/operations/op1")) return ok(pending);
+      if (url.endsWith("/commit")) return ok({ ...pending, status: "active", revision: "3" });
+    });
+    await click("查看进度");
+    await click("查询进度");
+    const resume = await screen.findByRole("button", { name: "继续原提交" });
+    expect(screen.getByText("原变更 · 发布 sales.daily_net")).toBeVisible();
+    expect(requests.filter((r) => r.body)).toHaveLength(0);
+    fireEvent.click(resume);
+    await screen.findByText(/运行已生效，待授权/);
+    expect(requests.filter((r) => r.body)).toEqual([
+      { url: root + "/asset1/commit", body: { preview_id: "p1", idempotency_key: "api-source-p1" } }
+    ]);
+  });
+
+  it("keeps the original receipt on conflicts and never replays an operation already awaiting activation", async () => {
+    const pending = { operation_id: "op1", asset_id: asset.asset_id, status: "pending", preview_id: "p1" };
+    let reads = 0;
+    const requests = openPage("/connections", (url) => {
+      if (url === root) return ok({ enabled: true, assets: [{ ...asset, pending_operation_id: "op1" }], targets: ["approved"] });
+      if (url.endsWith("/operations/op1")) return ok(++reads === 1 ? pending : { ...pending, revision: "3" });
+      if (url.endsWith("/commit")) return failed(409);
+    });
+    await click("查看进度");
+    await click("查询进度");
+    await click("继续原提交");
+    await screen.findByText(/原操作号/);
+    expect(screen.getByText("op1")).toBeVisible();
+    await click("查询进度");
+    await screen.findByText("操作版本 3");
+    expect(screen.queryByRole("button", { name: "继续原提交" })).toBeNull();
+    expect(requests.filter((r) => r.body)).toHaveLength(1);
+  });
+
+  it("never resumes a different operation returned by a stale status read", async () => {
+    const requests = openPage("/connections", (url) => {
+      if (url === root) return ok({ enabled: true, assets: [{ ...asset, pending_operation_id: "op1" }], targets: ["approved"] });
+      if (url.endsWith("/operations/op1")) return ok({
+        operation_id: "op2", asset_id: asset.asset_id, status: "pending", preview_id: "p2", action: "delete"
+      });
+    });
+    await click("查看进度");
+    await click("查询进度");
+    await screen.findByText(/操作回执不匹配/);
+    expect(screen.queryByRole("button", { name: "继续原提交" })).toBeNull();
+    expect(requests.filter((r) => r.body)).toHaveLength(0);
   });
 
   it("retains a draft on conflict and never renders an upstream error", async () => {
@@ -174,6 +226,47 @@ describe("REQ-0207 existing connection surfaces", () => {
 });
 
 describe("REQ-0207 existing authorization surface", () => {
+  it("hides cached API grant details from an operator and never echoes them into a write", async () => {
+    const requests = openPage("/admin/roles/east", (url) => url === "/api/auth/status"
+      ? ok({ mode: "required", me: { id: "operator1", role: "operator", enabled: true } })
+      : undefined);
+    const description = await screen.findByDisplayValue("East");
+    expect(document.body).not.toHaveTextContent(/已配置的 API 数据源授权|管理只读操作授权|华东|sha1/);
+    fireEvent.change(description, { target: { value: "edited" } });
+    await click("保存权限配置");
+    expect(requests.some((r) => r.url === root || r.body?.dryRun)).toBe(false);
+    expect(screen.queryByTestId("role-permission-review-drawer")).toBeNull();
+  });
+
+  it("shows the saved grant on the owner overview", async () => {
+    openPage("/admin/roles/east");
+    await screen.findByText("已配置的 API 数据源授权");
+    expect(screen.getByRole("button", { name: "管理只读操作授权" })).toBeEnabled();
+    expect(document.body).toHaveTextContent("华东");
+  });
+
+  it.each([true, false])("checks semantic eligibility for non-date user inputs (required=%s)", async (required) => {
+    const extended = { ...contract, parameters: [...contract.parameters,
+      { name: "store", source: "user", type: "string", in: "query", required }] };
+    openPage(toolPath, (url) => url === root
+      ? ok({ enabled: true, assets: [{ ...asset, active: { ...asset.active, contract: extended } }], targets: ["approved"] })
+      : undefined);
+    const panel = await grantEditor();
+    const semantic = await within(panel).findByRole("button", { name: "添加语义问数授权" });
+    if (required) {
+      expect(semantic).toBeDisabled();
+      expect(panel).toHaveTextContent("必填参数 store");
+    } else {
+      expect(semantic).toBeEnabled();
+      fireEvent.click(semantic);
+      const editor = within(panel).getAllByRole("group", { name: "语义问数授权" }).at(-1)!;
+      expect(within(editor).queryByRole("button", { name: "添加允许值" })).toBeNull();
+    }
+    await click("添加固定操作授权");
+    const editor = within(panel).getByRole("group", { name: "固定操作授权" });
+    expect(within(editor).getByRole("button", { name: "添加允许值" })).toBeEnabled();
+  });
+
   it("preserves selections across search and sends exactly the previewed request with API-only permission", async () => {
     const requests = openPage(toolPath);
     const panel = await grantEditor();

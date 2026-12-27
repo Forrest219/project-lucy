@@ -32,6 +32,8 @@ export type SourceReceipt = {
   status: "pending" | "active" | "disabled" | "aborted" | "deleted";
   asset_id: string;
   revision?: string;
+  preview_id?: string;
+  action?: SourceAction;
 };
 export type SourceValidation = { ok: true; elapsed_ms: number; expires_at?: number };
 
@@ -46,8 +48,10 @@ export const sourceApi = {
     apiPost<SourceValidation>(path(asset) + "/validate", { version: asset.version, mode, action }),
   preview: (asset: ApiSource, action: SourceAction) =>
     apiPost<SourcePreview>(path(asset) + "/preview", { version: asset.version, action }),
-  commit: (asset: ApiSource, preview: SourcePreview, key: string) =>
-    apiPost<SourceReceipt>(path(asset) + "/commit", { preview_id: preview.preview_id, idempotency_key: key }),
+  // Reconstruct the same key after a reload from the actor-bound receipt.
+  // Neither credentials nor preview data need to be kept in browser storage.
+  commit: (asset: ApiSource, previewId: string) =>
+    apiPost<SourceReceipt>(path(asset) + "/commit", { preview_id: previewId, idempotency_key: "api-source-" + previewId }),
   status: (id: string) => apiGet<SourceReceipt>(`${root}/operations/${encodeURIComponent(id)}`),
   read: (asset: ApiSource) => apiGet<ApiSource>(path(asset)),
 };
@@ -111,18 +115,30 @@ export function newGrant(asset: ActiveSource, mode: RoleApiGrant["mode"]): RoleA
   };
 }
 
+export function semanticGrantIssue(contract: ApiContract): string | undefined {
+  const sem = contract.semantic;
+  if (!sem) return "此操作未声明语义查询，仅支持固定操作。";
+  const extra = contract.parameters.find((p) => p.source === "user" && p.required && p.name !== sem.from && p.name !== sem.to);
+  if (extra) return `语义问数无法传入必填参数 ${extra.name}，请添加固定操作授权。`;
+}
+
 export function grantIssue(grant: RoleApiGrant, asset?: ActiveSource): string | undefined {
   if (!asset || !matchesBinding(grant, asset)) return "操作已停用或版本已变化，请移除旧授权后重新选择。";
   if (!grant.scopes.length) return "至少选择一个业务范围。";
   if (grant.scopes.some((s) => !asset.scopes.includes(s) || s === asset.contract.trial.scope)) return "范围已不可用，请缩小范围或刷新。";
   if (!grant.fields.length) return "至少选择一个允许返回的字段。";
   const semantic = asset.contract.semantic;
-  if (grant.mode === "B" && (!semantic || !semantic.measures.some((m) => grant.fields.includes(m)))) {
-    return "语义问数需要业务日和至少一个度量。";
+  if (grant.mode === "B") {
+    const problem = semanticGrantIssue(asset.contract);
+    if (problem) return problem;
+    if (!semantic?.measures.some((m) => grant.fields.includes(m))) return "语义问数需要业务日和至少一个度量。";
   }
   for (const param of asset.contract.parameters.filter((p) => p.source === "user")) {
     const domain = grant.parameter_domains[param.name];
     if (!domain) return `请核对 ${param.name} 的请求约束。`;
+    if (grant.mode === "B" && param.name !== semantic?.from && param.name !== semantic?.to && Object.keys(domain).length) {
+      return `语义问数无法使用 ${param.name} 的请求约束。请移除这项授权，按需重新添加。`;
+    }
     const lower = param.min ?? -Infinity;
     const upper = param.max ?? Infinity;
     if ((domain.min !== undefined && (!Number.isSafeInteger(domain.min) || domain.min < lower || domain.min > upper))
