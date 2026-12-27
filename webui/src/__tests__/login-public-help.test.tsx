@@ -43,6 +43,8 @@ describe("LoginPage public help link", () => {
     );
 
     const helpLink = screen.getByRole("link", { name: "查看系统手册" });
+    expect(helpLink).toHaveAttribute("target", "_blank");
+    expect(helpLink).toHaveAttribute("rel", "noopener noreferrer");
     expect(helpLink).toHaveAttribute("href", "/help?section=admin-break-glass");
     expect(screen.getByLabelText("登录账户")).toHaveAttribute("placeholder", "例：lucy");
     expect(screen.queryByRole("heading", { name: "登录" })).not.toBeInTheDocument();

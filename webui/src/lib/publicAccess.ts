@@ -7,5 +7,9 @@
  * login creates a deadlock.
  */
 export function isPublicUiPath(pathname: string): boolean {
-  return pathname === "/login" || pathname === "/help";
+  return pathname === "/login" || isHelpUiPath(pathname);
+}
+
+export function isHelpUiPath(pathname: string): boolean {
+  return /^\/help(?:\/[A-Za-z0-9_-]+)?\/?$/.test(pathname);
 }

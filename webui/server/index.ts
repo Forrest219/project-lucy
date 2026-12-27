@@ -2729,8 +2729,12 @@ export function buildServer(options: {
       }
     }
     const data = await readHelpPage(rawId);
-    if (applyHelpEtag(request, reply, `${data.etag}:${data.id}`)) return reply;
-    return { ok: true, data };
+    // JSON and raw Markdown used to share a validator. Keep the original
+    // Markdown tag and bind JSON to the envelope actually sent over the wire.
+    const body = JSON.stringify({ ok: true, data });
+    const digest = createHash("sha256").update(body).digest("hex");
+    if (applyHelpEtag(request, reply, `${data.etag}:${data.id}:json-v2:${digest}`)) return reply;
+    return reply.type("application/json; charset=utf-8").send(body);
   });
 
   app.get("/api/help/llms.txt", async (request, reply) => {

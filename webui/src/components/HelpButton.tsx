@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 export function HelpButton({
   children = "?",
@@ -9,19 +9,15 @@ export function HelpButton({
   children?: ReactNode;
   className?: string;
 }) {
-  const location = useLocation();
-  const active = location.pathname === "/help";
-
   return (
     <Tooltip.Provider delayDuration={150}>
       <Tooltip.Root>
         <Tooltip.Trigger asChild>
           <Link
-            aria-current={active ? "page" : undefined}
             aria-label="打开系统手册"
             className={className}
-            title="系统手册"
-            to="/help"
+            title="系统手册（新标签页）"
+            to="/help" target="_blank" rel="noopener noreferrer" aria-description="在新标签页打开"
           >
             {children}
           </Link>
