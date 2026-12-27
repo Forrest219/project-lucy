@@ -5,15 +5,15 @@
 | 文档名称 | 面向 AI 的数据修剪闭环与字段／行级快速数据探查实施计划 |
 | 文档类型 / 版本 | Plan / v1.0 |
 | 稳定 ID | `REQ-0199`（[需求正文](../backlog/entries/REQ-0199-ai-data-pruning-and-profiling.md)） |
-| 阶段 | S4.2 |
+| 阶段 | S4.1 |
 | 撰写日期 | 2026-12-25 |
 | 目标版本 | `v0.45.0`（`0.45-AI-W1` 第一顺位 `P1-0`） |
 | 架构对齐 | 治理面 §2 · 治理面 §3 · MCP §1.6 · MCP §6.1 · AUTH-02 |
-| 状态 | S4.2｜v1.0 联验失败返工中。[P1-26](https://github.com/Forrest219/project-lucy/pull/266) 已独立合入，02-R、03、04 复测通过。 B 版问询时延超限，另有部分授权与页面编辑保护待修复。 |
+| 状态 | S4.1｜v1.0 候选交付验证。[P1-26](https://github.com/Forrest219/project-lucy/pull/266) 已独立合入，02-R、03、04 复测通过。 已修复独立授权与未保存修改保护，性能专项待分时复测。 |
 | 授权边界 | 2026-12-27 委托人指示 #266 合并复测通过后推进 REQ-0199 与 REQ-0116 至 S5 并本地提交，保持原有导航。 |
 | S2 终审 | [2026-12-25 S2 独立终审记录](../reviews/2026-12-25-req0199-s2-independent-review.md)（READY） |
 | 验收 | 对齐配对 Spec §3 `SC-01`–`SC-10` 与交互合同 `E1`–`E18`，见 [`UAT-SUITE-REQ0199-AI-DATA-PRUNING-PROFILING`](../qa/uat/suites/req0199-ai-data-pruning-profiling/suite.md)；隔离 Docker `lean`（含 MySQL／PostgreSQL／SQLite 宽表样本）＋Admin API＋控制面 MCP＋真实前台 Chrome `1920×1080` |
-| 配对 Spec | [REQ-0199 Spec](../specs/lucy-20261225-req0199-ai-data-pruning-and-profiling-spec.md)（`S4.2｜v1.0`） |
+| 配对 Spec | [REQ-0199 Spec](../specs/lucy-20261225-req0199-ai-data-pruning-and-profiling-spec.md)（`S4.1｜v1.0`） |
 
 ## 目标
 
