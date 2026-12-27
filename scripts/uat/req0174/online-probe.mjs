@@ -19,7 +19,7 @@ function note(name,facts={}){
 async function api(method,route,body,headers={}){
   const res=await fetch("http://127.0.0.1:5174/api/"+route,{
     method,redirect:"manual",headers:{...headers,...(cookie?{cookie}:{}),...(body?{"content-type":"application/json"}:{})},
-    body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(10000)
+    body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(step.startsWith("setup ")?60000:10000)
   });
   const json=await res.json().catch(()=>null);
   return {json,status:res.status,retry:res.headers.get("retry-after"),cookie:res.headers.getSetCookie().map(x=>x.split(";")[0]).join("; ")};
@@ -226,7 +226,7 @@ try { await run(); }
 catch(e){
   success=false;
   const reason=[e.code,e.detail?.cause,e.message].filter(x=>typeof x==="string"&&/^(?:recovery_|RECOVERY_|ERR_|SQLITE_)[a-zA-Z_]+$/.test(x));
-  report.failure={step,reason,line:e.stack?.match(/online-probe\.mjs:(\d+)/)?.[1]};
+  report.failure={step,reason,timeout:e.name==="TimeoutError",line:e.stack?.match(/online-probe\.mjs:(\d+)/)?.[1]};
 }
 if(credential){
   try {
