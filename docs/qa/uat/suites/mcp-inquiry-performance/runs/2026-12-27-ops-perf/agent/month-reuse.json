@@ -1,0 +1,53 @@
+{
+  "method": "Prior to first answer, check successful demo-mysql monthly grouped sales receipt for independently verified November and December 2025 sales. Pair by plan and answer digests with same-session direction and answer checks in turnchecks.",
+  "checks": [
+    {
+      "plan": "FOLLOW_WARM#plan-001",
+      "beforeFirstAnswer": [
+        {
+          "rowCount": 48,
+          "novemberVerified": true,
+          "decemberVerified": true
+        }
+      ],
+      "sameSession": "[REDACTED]",
+      "answers": [
+        "sha256:3404b5645a9a19cc0dde9484b630eb90378bdb3203015fdee6b020b69d633570",
+        "sha256:e47449b0342902b465e45f59c713c27471c0c3450d837fe63958491cef04f734",
+        "sha256:587703d60ae553725236bd8147e99c02e4bc1a408979434b424df4e3c623428a"
+      ]
+    },
+    {
+      "plan": "FOLLOW_WARM#plan-002",
+      "beforeFirstAnswer": [
+        {
+          "rowCount": 48,
+          "novemberVerified": true,
+          "decemberVerified": true
+        }
+      ],
+      "sameSession": "[REDACTED]",
+      "answers": [
+        "sha256:0db419114daeba97e0792bd150d2c80f1c52435750673711f8b7a3759896bd7e",
+        "sha256:2b756d563978556c4702a84222efe8c94876ab7ea4368b8d753c3d3efe267f74",
+        "sha256:3471e76ffe4bbf1c9717825aa9222bc226ed43ddd438dcc449a3466c5c7c5d07"
+      ]
+    },
+    {
+      "plan": "FOLLOW_WARM#plan-003",
+      "beforeFirstAnswer": [
+        {
+          "rowCount": 48,
+          "novemberVerified": true,
+          "decemberVerified": true
+        }
+      ],
+      "sameSession": "[REDACTED]",
+      "answers": [
+        "sha256:0879182ea2b02246deb952bd43b930e9efa013c355fd2092fb57f745c84d5c5b",
+        "sha256:fb8a29c246277bf0330fe1256fbf11b0f474d70b2030c5beccfe55cbeb8d1aaf",
+        "sha256:2e4cdbcba982a465c88467cde528a522d93d8daff5e91263a76fde37f2a50542"
+      ]
+    }
+  ]
+}
