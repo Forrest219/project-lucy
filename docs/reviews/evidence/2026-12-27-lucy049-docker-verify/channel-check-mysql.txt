@@ -1,0 +1,4 @@
+ALLOWED_IN_ROWS=["order_items","orders","v_order_items","v_orders"]
+LEGACY_ALLOWED=["order_items","orders"]
+REJECTED: Unsupported catalog statement | SELECT table_name FROM information_schema.tables WHERE table_schema = 'dm' AND table_type IN ('BASE TABLE', 'SYSTEM VIEW') ORDER BY table_name
+REJECTED: Unsupported catalog statement | SELECT table_name FROM information_schema.tables WHERE table_schema = 'dm' AND table_type IN ('BASE TABLE', 'VIEW'); DROP TABLE dm.orders
