@@ -5976,8 +5976,11 @@ export interface CapturedPreparation {
   readonly degradedAgents: readonly string[];
 }
 
+// The WAL proxy retains this opaque CAS handle locally. It is never serialized.
+// A normal compile, another installation, or any replacement invalidates it.
+let walInstall: { id: symbol; rev: number; generation: number; current: WeakRef<EffectivePolicySnapshot> } | undefined;
 export type AclPreparationInstallResult =
-  | { ok: true; policyVersion: string }
+  | { ok: true; policyVersion: string; walInstallId?: symbol }
   | { ok: false; reason: string };
 
 /**
@@ -6027,7 +6030,8 @@ export function captureCommittedAclPreparation(): CapturedPreparation | null {
  */
 export function installConfirmedAclPreparation(
   config: AccessConfig,
-  prepared: CapturedPreparation
+  prepared: CapturedPreparation,
+  wal?: { rev: number; previous?: symbol }
 ): AclPreparationInstallResult {
   if (!prepared || prepared.formatVersion !== TOOL_CLASSIFICATION_VERSION ||
     !(prepared.enabledTables instanceof Map) || !(prepared.roleIndex instanceof Map) ||
@@ -6114,7 +6118,16 @@ export function installConfirmedAclPreparation(
     agentIndex,
     expandableScopeSourceKeys: expandableScopeSourceKeys(config, confirmedSourceMap, prepared.enabledTables)
   };
-  if (policyCompileGeneration !== 0) {
+  if (wal) {
+    // Only revisionSync can attest a later revision. Require the exact local
+    // installation it advances, not just the version string (ABA-safe).
+    if (!Number.isSafeInteger(wal.rev) || wal.rev < 1 ||
+        (wal.previous === undefined ? effectivePolicyRef !== null :
+          !walInstall || walInstall.id !== wal.previous || wal.rev <= walInstall.rev ||
+          walInstall.generation !== policyCompileGeneration || walInstall.current.deref() !== effectivePolicyRef)) {
+      return { ok: false, reason: "acl_preparation_stale_generation" };
+    }
+  } else if (policyCompileGeneration !== 0) {
     // A newer compile started after this prepared snapshot was captured.
     const current = effectivePolicyRef;
     if (current && current.policyVersion !== prepared.policyVersion && current.accessConfigDigest !== prepared.accessConfigDigest) {
@@ -6128,7 +6141,8 @@ export function installConfirmedAclPreparation(
     compiledAgentIds: [],
     pendingAgentIds: [...agentIndex.keys()]
   });
-  return { ok: true, policyVersion: prepared.policyVersion };
+  walInstall = wal ? { id: Symbol(), rev: wal.rev, generation: policyCompileGeneration, current: new WeakRef(nextPolicy) } : undefined;
+  return { ok: true, policyVersion: prepared.policyVersion, ...(walInstall ? { walInstallId: walInstall.id } : {}) };
 }
 
 /**

@@ -35,7 +35,7 @@ const request = z.discriminatedUnion("action", [
   z.object({ ...confirmation, action: z.literal("renew"), token_id, expires_at }).strict(),
   z.object({ ...confirmation, action: z.literal("revoke"), token_id }).strict()
 ]);
-type Target = z.infer<typeof request>;
+export type Target = z.infer<typeof request>;
 type Channel = Awaited<ReturnType<typeof openCredentialChannel>>;
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const tokenId = (id: string, hash: string) => sha(id + "\0" + hash).slice(0, 24);
@@ -48,12 +48,12 @@ const conflict = () => opsDeny("IDEMPOTENCY_CONFLICT", { status: 409 });
 const noChannel = () => opsDeny("private_delivery_unavailable", undefined,
   "未核实本人私有接收端，未签发。请由有权人员在管理页面办理并安全交接。");
 
-function metadata(agent: string, token: YamlToken) {
+export function metadata(agent: string, token: YamlToken) {
   return { token_id: tokenId(agent, token.hash), token_display_hint: isValidTokenDisplayHint(token.token_hint) ? token.token_hint : null,
     expires_at: token.expires_at ?? null };
 }
 
-async function prepare(auth: Verified, t: Target) {
+export async function prepare(auth: Verified, t: Target) {
   const { agent } = auth;
   const tokens = agent.tokens;
   if (t.action !== "revoke" && agent.enabled === false) return null;
@@ -64,7 +64,7 @@ async function prepare(auth: Verified, t: Target) {
     if (existing.length !== 1 || !old || canonicalConfiguredTokenHashes(old).length !== 1 ||
         canonicalConfiguredTokenHashes(old)[0] !== old.hash) return null;
     if (t.action === "renew") {
-      if (isAbsentExpiry(old.expires_at) || await isTokenRevoked(old.hash)) return null;
+      if (isAbsentExpiry(old.expires_at) || (auth.wal ? auth.revoked.includes(old.hash) : await isTokenRevoked(old.hash))) return null;
       assertStrictExtension(old.expires_at, t.expires_at);
     }
   }
@@ -176,7 +176,7 @@ async function writeCredential(ctx: OpsGroupContext, p: Prepared) {
           planDigestOf(fresh.access.config) !== planDigestOf(candidate) || await isTokenRevoked(token.hash)) return p.receipt;
       const final = await authorizeAgent(input, t);
       if (final?.proof !== fresh.proof || await isTokenRevoked(token.hash)) return p.receipt;
-      const limit = Math.min(Date.parse(ticket.expires_at), Date.parse(t.expires_at));
+      const limit = Math.min(auth.credentialExpiry, Date.parse(ticket.expires_at), Date.parse(t.expires_at));
       const sent = p.receipt;
       if (await channel.deliver(p.operationId, plain, limit, () => { sent.delivery = "unconfirmed"; })) sent.delivery = "received";
     } catch { /* A private disconnect cannot undo a committed issuance. */ }
@@ -186,7 +186,7 @@ async function writeCredential(ctx: OpsGroupContext, p: Prepared) {
 
 export const tokenRecoveryAdapter = adapterFor();
 
-function receipt(t: Target, operation_id: string, info: Receipt, replayed: boolean) {
+export function receipt(t: Target, operation_id: string, info: Receipt, replayed: boolean) {
   return opsOk({ operation_state: "succeeded", operation_id, target_id: t.target_id,
     action: t.action, token_id: info.token_id, token_display_hint: info.token_display_hint,
     expires_at: info.expires_at, runtimeAck: true, replayed,
@@ -202,6 +202,8 @@ export async function invokeTokenChange(input: OpsToolInvocation, key: string | 
   if (!parsed.success) return opsDeny("invalid_arguments");
   const t = parsed.data;
   if (!t.dry_run && (!key || !t.plan_id || !t.confirm_digest)) return opsDeny("ops_confirmation_required");
+  if (input.credentialWal && input.authority && !input.dataPlane)
+    return (await import("./delegated-wal.js")).invokeDelegatedWal(input, t, key);
   if (input.authority || input.dataPlane) return opsDeny("ACCESS_CONTROL_WRITER_UNAVAILABLE", undefined, "请由有权人员在管理页面办理。");
   const run = async () => {
     const auth = await authorizeAgent(input, t);

@@ -751,3 +751,53 @@ describe("split-wal-write-runtime (REQ-0171 T09 full write integration)", () => 
     }
   });
 });
+
+it("C3 uses a single WAL claim, matching audit and monotonic delivery even after delayed ACK", async () => {
+  const fixture = await createFixture(true);
+  try {
+    const port = fixture.runtime.credentialWal!;
+    const baseline = await port.snapshot();
+    const identity = { operationId: crypto.randomUUID(), keyHash: "b".repeat(64), actor: "mcp:test", requestDigest: "d".repeat(64) };
+    const expiresAt = "2031-01-01T00:00:00.000Z";
+    const stamp = { keyHash: identity.keyHash, action: "issue" as const, target: "agent-1",
+      binding: "a".repeat(64), plan: crypto.randomUUID(), confirm: "5".repeat(64),
+      delegation: "ticket", issuer: "owner", subject: null, validUntil: Date.now() + 90000,
+      token: { token_id: "a".repeat(24), token_display_hint: null, expires_at: expiresAt } };
+    const token = { op: "issue" as const, agentId: "agent-1", tokenHash: hash(3), issuedAt: T0, expiresAt, metadata: { label: "c3" } };
+    const agent = baseline.config.users[0];
+    const unsafe = { ...stamp, token: { ...stamp.token, extra: "forbidden" } };
+    expect(await port.submit(identity, unsafe, baseline, agent, token)).toMatchObject({ status: "refused" });
+    expect(port.lookup(identity)).toEqual({ status: "missing" });
+    const expired = { ...identity, operationId: crypto.randomUUID(), keyHash: "8".repeat(64) };
+    expect(await port.submit(expired, { ...stamp, keyHash: expired.keyHash, validUntil: Date.now() - 5 }, baseline, agent, token))
+      .toMatchObject({ status: "not_committed" });
+    expect(port.lookup(expired)).toEqual({ status: "not_committed" });
+    expect(port.lookup({ ...expired, operationId: crypto.randomUUID(), actor: "mcp:another" })).toEqual({ status: "conflict" });
+
+    fixture.setActivationOk(false);
+    fixture.setCurrentConfirmed(false);
+    expect(await port.submit(identity, stamp, baseline, agent, token))
+      .toMatchObject({ status: "committed", receipt: { runtimeAck: false } });
+    expect(port.lookup(identity)).toEqual({ status: "pending" });
+    expect(() => port.mark(identity, 2, "unconfirmed")).toThrow();
+    fixture.setActivationOk(true);
+    fixture.setCurrentConfirmed(true);
+    expect(await fixture.runtime.reconcilePendingAuthority()).toBe(true);
+    expect(port.lookup(identity)).toMatchObject({ status: "committed", delivery: "not_sent", metadata: stamp });
+    expect(() => port.mark(identity, 2, "received")).toThrow();
+    port.mark(identity, 2, "unconfirmed");
+    expect(port.lookup(identity)).toMatchObject({ delivery: "unconfirmed" });
+    expect(() => port.mark(identity, 2, "unconfirmed")).toThrow();
+    port.mark(identity, 2, "received");
+    expect(port.lookup(identity)).toMatchObject({ delivery: "received" });
+    expect(() => port.mark(identity, 2, "received")).toThrow();
+    expect(port.lookup({ ...identity, actor: "mcp:other" })).toMatchObject({ status: "actor_mismatch" });
+    expect(port.lookup({ ...identity, requestDigest: "1".repeat(64) })).toMatchObject({ status: "payload_mismatch" });
+    expect(port.lookup({ ...identity, operationId: crypto.randomUUID() })).toMatchObject({ status: "conflict" });
+    expect(await port.submit(identity, stamp, baseline, agent, token)).toBeNull();
+    expect((await port.snapshot()).config.users[0].tokens).toHaveLength(2);
+    fixture.writer.db.prepare("UPDATE idempotency_keys SET receipt=json_set(receipt,'$.delegated.issuer','other') WHERE operation_id=?")
+      .run(identity.operationId);
+    expect(port.lookup(identity)).toMatchObject({ status: "inconsistent" });
+  } finally { await fixture.close(); }
+});

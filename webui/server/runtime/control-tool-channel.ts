@@ -103,6 +103,7 @@ export function createControlToolHandlers(input: {
           userId: resolved.userId,
           projectRoot: input.projectRoot,
           args,
+          ...(["gov_agent_apply", "gov_token_apply"].includes(toolName) ? { tokenHash } : {}),
           authority: resolved.authority
         });
       }

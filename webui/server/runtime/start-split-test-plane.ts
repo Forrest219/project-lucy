@@ -309,7 +309,8 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
     },
     beforeListen: async () => {
       const ops = splitWalWrite?.ops;
-      const writeTools = new Set(WAVE_A_OPS_WRITE_TOOL_NAMES);
+      const credentialWal = splitWalWrite?.credentialWal;
+      const writeTools = new Set([...WAVE_A_OPS_WRITE_TOOL_NAMES, ...(credentialWal ? ["gov_agent_apply", "gov_token_apply"] : [])]);
       const opsAuthorityBinding = await bindControlOpsAuthority({
         reader: dataPlane,
         ...(splitWalWrite ? { confirmActive: splitWalWrite.confirmActive } : {})
@@ -329,6 +330,9 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
             return active.ok ? active.identity.userId : null;
           },
           dispatch(invocation) {
+            if (credentialWal && ["gov_agent_apply", "gov_token_apply"].includes(invocation.toolName)) {
+              return invokeOpsTool({ ...invocation, credentialWal });
+            }
             if (!ops || !writeTools.has(invocation.toolName)) return invokeOpsTool(invocation);
             const { currentAccessConfig, runGuardedDependencyChange } = ops.hookForInvocation(invocation);
             const dataPlane = { currentAccessConfig, runGuardedDependencyChange };
@@ -371,6 +375,7 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
     socketPath: path.join(ipcDirectory, "control.sock"), timeoutMs: 3_000
   }));
   let activeRevision: number | undefined;
+  let walInstallId: symbol | undefined;
   /** Monotonic switch generation for legacy YAML authority (no policyRevision). */
   let legacySwitchSeq = 0;
   const epoch = randomUUID();
@@ -385,8 +390,10 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
         snapshot.policyRevision.deps.enabledTablesDigest !== prepared.enabledTablesDigest)) return false;
     const config = parseAccessConfigText(snapshot.raw);
     const nextIdentityResolver = createConfirmedBearerResolver(config, snapshot.revokedTokens.map((record) => record.tokenHash));
-    const installed = installConfirmedAclPreparation(config, prepared);
+    const installed = installConfirmedAclPreparation(config, prepared,
+      snapshot.policyRevision ? { rev: snapshot.policyRevision.rev, previous: walInstallId } : undefined);
     if (!installed.ok) return false;
+    walInstallId = installed.walInstallId;
     for (const guard of snapshot.guards) putNarrowingGuard(guard);
     identify = nextIdentityResolver;
     activeRevision = snapshot.policyRev;
