@@ -48,3 +48,25 @@ governance_split run --rm --no-deps --entrypoint node \
 ```
 
 仅在退出码为 0 时通过本项检查。缺失组件、未知部署状态或相关权限与发送模块有任一字节差异均保守阻断，退出码为 2。关闭直连仍保留治理状态，无法以关闭开关跳过本项。确认无 API 状态且仅有无直连授权的历史 YAML 时，可走常规回退流程。通过本项仍须满足既有权限库、WAL 和发布回退条件。预检独立于自动升级命令，需要在人工降级流程中显式执行。
+
+## 在途撤权与重启留痕补测
+
+仅用于独占的合成拆分环境。此验证会停用并重建 `paged_net`，临时轮换 QA 目标与服务密钥，隔离所有共享该目标的操作，并撤销测试身份。不要与前台验收或压测并行使用。先准备[合成夹具](README.md)，使用上文专属项目和原卷，确保没有其他业务。将以下命令中的 `governance_split` 限定在该环境。
+
+```sh
+export LUCY_API_UAT_GOVERNANCE=1
+node scripts/uat/api-source-mcp/governance-fence.mjs prepare
+governance_marker() {
+  governance_split -f inbox/uat-api-source-mcp/marker.yml "$@"
+}
+governance_marker up -d --no-build --pull never
+# 每次等待 Web 和 MCP 两个端口均可用。
+node scripts/uat/api-source-mcp/governance-fence.mjs fences
+node scripts/uat/api-source-mcp/governance-fence.mjs markers
+governance_marker exec -T -w /app/webui lucy node --input-type=module \
+  <scripts/uat/api-source-mcp/governance-retention.mjs
+```
+
+`fences` 在第一页已发出且结果未返回时依次解绑角色、吊销令牌、停用资产、撤销共享网络范围及轮换实际合成密钥。观察旧会话、在途行、后续页和重新授权。若测试进程被强制打断，应先确认 QA 目标策略和合成密钥已恢复，才能重新启用。
+
+`markers` 使用单独的合成游标、隐藏字段、可见结果、原话和输入标记。容器只读扫描仅输出计数和 SQL 字段名。另在此栈有一条合成分页请求处于活动状态时验证进程崩溃。观察客户端断开及上游请求计数，保留专属卷，重启同一候选。关闭态使用 `governance_marker -f inbox/uat-api-source-mcp/preview-off.yml up -d --no-deps --no-build --pull never lucy`，再依次运行 `governance-fence.mjs restored`、`governance-fence.mjs suppressed` 并重新扫描。恢复预览后运行 `governance-fence.mjs repeat`，这次把先前的可见结果显式作为新输入，独立核查问询原话的允许落点。各阶段证据分开保留。最后执行 `governance_marker down` 保卷。
