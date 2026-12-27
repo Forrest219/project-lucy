@@ -220,7 +220,8 @@ export function permitsMcp(state: RecoveryAdmission | false | null, hash: string
     : !!state.sourceDigest);
 }
 
-// Explicitly side-effect-free control reads. A GET may consume a login,
+// Control reads whose handlers are side-effect-free. The authentication
+// hook can still require a separate session write. A GET may consume a login,
 // trigger an export/audit or repair persisted state. New API routes must
 // participate until classified. Match router templates, never query values.
 const readableDuringFreeze = new Set([
@@ -269,7 +270,13 @@ export function registerRecoveryIngress(app: FastifyInstance, projectRoot?: stri
     if (!gate?.freeze) return;
     const route = req.routeOptions.url ?? req.url.split("?")[0];
     if ((req.method === "GET" || req.method === "HEAD") &&
-        (!route.startsWith("/api/") || readableDuringFreeze.has(route))) return;
+        (!route.startsWith("/api/") || readableDuringFreeze.has(route))) {
+      // Acquire only at the synchronous mutation, after asynchronous checks.
+      // All other requests already hold a ticket through their last write.
+      const freeze = gate.freeze;
+      req.lucySessionWrite = () => freeze.enterSessionWrite();
+      return;
+    }
     const leave = gate.freeze.enter();
     if (!leave) return reply.code(503).header("retry-after", "1").send(freezeDenied);
     const ticket = {

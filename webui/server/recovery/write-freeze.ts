@@ -241,6 +241,17 @@ export async function participateInFreeze(
         if (closing && !active) depart();
       };
     },
+    // Only a confirmed live hold permits the caller to skip a heartbeat.
+    // A lost registration, a closed handle or a coordinator error must not.
+    enterSessionWrite(): (() => void) | "frozen" | null {
+      if (closing || !db.open || ingress !== "control") return null;
+      try {
+        if (current.get(Date.now())) return registered.get(id, ingress) ? "frozen" : null;
+        // Release can precede the next periodic poll.
+        if (frozen) sync();
+        return this.enter();
+      } catch { return null; }
+    },
     close() {
       if (closing) return;
       closing = true;
