@@ -24,3 +24,18 @@ it("invalidates an old preview when an action changes or is explicitly removed",
   expect(new Set([draft,{...draft,assistantActions:[]},{...draft,assistantActions:["gov_role_apply/create"]}]
     .map(rolePermissionDraftHash)).size).toBe(3);
 });
+
+it("changes only dedicated publish connections and invalidates the role review", async () => {
+  const { withPublicationScope, publicationScope } = await import("./delegatedRoleActions");
+  const old = {tools:["lucy_ops_semantic_publish"],asset_kinds:["publish","semantic"],connections:["sales"]};
+  const combo = {...old, tools:[...old.tools,"gov_role_apply"]};
+  expect(publicationScope(old)).toEqual(["sales"]);
+  expect(publicationScope(combo)).toBeNull();
+  expect(withPublicationScope([combo,old],[])).toEqual([combo]);
+  const added = withPublicationScope([old],["other","people","other"]);
+  expect(added[0].connections).toEqual(["other","people"]);
+  expect(() => withPublicationScope([old],["*"])).toThrow();
+  const base: RolePermissionDraft = {roleId:"manager",description:"",scope:{mode:"names",tables:[]},tools:[]};
+  expect(new Set([base,{...base,publishConnections:[]},{...base,publishConnections:["sales"]}]
+    .map(rolePermissionDraftHash)).size).toBe(3);
+});

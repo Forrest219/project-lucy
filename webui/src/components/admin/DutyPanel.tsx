@@ -57,6 +57,7 @@ const choices = [
   ["数据治理 · 查看实例连接清单", "webui.connections", "get", "full", "instance"],
   ["数据治理 · 查看连接表清单", "webui.connections.:connId.tables", "get", "full", "connection"],
   ["数据治理 · 查看表语义", "webui.sources.:conn.:schema.:table", "get", "full", "connection"],
+  ["受托变更 · 发布语义批次", "semantic.publish", "consume", "change", "batch"],
   ...writeTasks
 ] as const;
 function describe(t: Tuple) {
@@ -126,7 +127,8 @@ function Editor({ actor, policy, reload }: { actor: string; policy: Policy; relo
   const roleWrite = writing && kind === "role";
   const limits = roleWrite || action === "constraints" ? buildLimits(rows, action === "constraints") : {};
   const needsTemplate = capability_id === "gov_row_policy_apply";
-  const scope: Scope = kind === "instance" ? { instance_read: true }
+  const scope: Scope = kind === "batch" ? { object_keys: target, connection_ids: list(connection) }
+    : kind === "instance" ? { instance_read: true }
     : kind === "runtime" ? { object_keys:["mcp-runtime"], connection_ids:target }
     : kind === "connection" ? { connection_ids:target } : {
     object_keys: target,
@@ -142,6 +144,8 @@ function Editor({ actor, policy, reload }: { actor: string; policy: Policy; relo
       const parts = key.split("|");
       return parts.length === 4 && parts.every(Boolean) && parts[0] === connection.trim();
     })))
+    && (kind !== "batch" || (target.length === 1 && /^val_[A-Za-z0-9_-]+:[a-f0-9]{64}$/.test(target[0]) &&
+        list(connection).length > 0 && !connection.includes("*")))
     && (kind !== "agent" || roles.length > 0) && limits !== null
     && (!needsTemplate || list(templates).length > 0));
   const edit = (next: Grant[]) => {
@@ -253,7 +257,13 @@ function Editor({ actor, policy, reload }: { actor: string; policy: Policy; relo
         }}>{choices.map(([text], i) => <option key={text} value={i}>{text}</option>)}</select></label>
       </div>
       {kind === "runtime" && <p>填写连接标识，另授同一账户查看运行状态即可在调试台操作。重载会影响整个执行层，仅可交给所有者。</p>}
-      {kind !== "instance" && <label>目标范围（逗号分隔）
+      {kind === "batch" && <div className="grid gap-2">
+        <p>请让建批人在发布工作台核对整批变更，提供交接标识和全部受影响连接。先核对助手的发布权限，再限定本次委托。校验报告不能用于发布。</p>
+        <label>批次交接标识<input translate="no" className="pl-input" value={scopeText} onChange={e => setScope(e.target.value)} /></label>
+        <label>完整影响连接（逗号分隔）<input translate="no" className="pl-input" value={connection} onChange={e => setConnection(e.target.value)} /></label>
+        {scopeText && !scopeReady && <p role="status">请核对批次交接标识和完整连接清单。</p>}
+      </div>}
+      {kind !== "instance" && kind !== "batch" && <label>目标范围（逗号分隔）
         <input className="pl-input" translate="no" value={scopeText} onChange={e => setScope(e.target.value)}
           placeholder={kind === "runtime" || kind === "connection" ? "连接标识" : kind === "wiki" ? "wiki/finance/" : kind === "metric" ? "sales/ 或 sales/revenue" : kind === "source" ? "sqlite-demo|main|orders|orders" : kind === "agent" ? "目标助手标识" : "目标授权角色标识"} />
       </label>}
@@ -307,7 +317,7 @@ function Editor({ actor, policy, reload }: { actor: string; policy: Policy; relo
       <details>
         <summary className="cursor-pointer font-medium">委托助手 · 按任务和范围授权</summary>
         <p>先选择上方的受托核对或受托变更任务。到<Link className="underline" to="/admin/agents">助手管理</Link>核对实际身份和已授工具。同一绑定可分别授予多项任务。更换绑定前须撤销全部原委托。</p>
-        {mcp && <div className="grid gap-2">
+        {(mcp || kind === "batch") && <div className="grid gap-2">
           <p translate="no" className="break-all">{title} · {scopeReady ? describeScope(scope) : "请先补全任务范围"}</p>
           {writing && kind === "agent" && target.includes(agent.trim()) && <p role="alert">受托助手不能变更自身，请另选助手。</p>}
           <label>受托助手标识<input translate="no" className="pl-input" list="enabled-delegates" value={agent} onChange={e => { setAgent(e.target.value); setRelationship(""); }} />

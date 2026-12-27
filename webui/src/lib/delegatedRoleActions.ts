@@ -26,3 +26,19 @@ export function applyRoleActions(original: RoleOpsGrant[], selected: string[]) {
   if (added.length !== selected.length) throw new Error("请重新核对助手任务");
   return [...keep, ...added];
 }
+
+// The editor owns only single-tool, exact-connection publication grants.
+export function publicationScope(grant: RoleOpsGrant): string[] | null {
+  if (grant.tools.length !== 1 || !["gov_semantic_publish", "lucy_ops_semantic_publish"].includes(grant.tools[0]) ||
+      grant.asset_kinds.length !== 2 || !grant.asset_kinds.includes("publish") || !grant.asset_kinds.includes("semantic") ||
+      Object.keys(grant).some(k => !["tools", "asset_kinds", "connections"].includes(k)) ||
+      !grant.connections?.length || grant.connections.some(id => !id.trim() || id.includes("*"))) return null;
+  return grant.connections;
+}
+
+export function withPublicationScope(original: RoleOpsGrant[], connections: string[]): RoleOpsGrant[] {
+  if (connections.some(id => !id.trim() || id.includes("*"))) throw new Error("请选择明确的发布连接");
+  const keep = original.filter(g => !publicationScope(g));
+  return connections.length ? [...keep, {tools:["gov_semantic_publish"], asset_kinds:["semantic","publish"],
+    connections:[...new Set(connections)].sort()}] : keep;
+}

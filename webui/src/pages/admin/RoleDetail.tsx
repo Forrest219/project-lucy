@@ -1,4 +1,4 @@
-import { applyRoleActions, assistantTasks, editableActions } from "../../lib/delegatedRoleActions";
+import { applyRoleActions, assistantTasks, editableActions, publicationScope, withPublicationScope } from "../../lib/delegatedRoleActions";
 import { useRolesAgentDraftGuard } from "../../lib/useRolesAgentDraftGuard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -880,14 +880,21 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
    * computed from. It is the in-memory draft, never the committed configuration.
    */
   const storedActions = detailOpsGrants.flatMap(g => editableActions(g) ?? []);
+  const storedPublish = [...new Set(detailOpsGrants.flatMap(g => publicationScope(g) ?? []))].sort();
+  const publishScope = draft.publishConnections ?? storedPublish;
   const selectedActions = draft.assistantActions ?? storedActions;
   const editableAssistant = canManageConfigCopy && (mode === "create" ||
     (mode === "edit" && detail?.source === "yaml" && !isLucyConfigRoleId(detail.id)));
   const changes = assistantTasks.filter(t => selectedActions.includes(t.id) !== storedActions.includes(t.id))
     .map(t => (selectedActions.includes(t.id) ? "新增 " : "撤回 ") + t.label);
+  if (draft.publishConnections) {
+    changes.push(...storedPublish.filter(id => !publishScope.includes(id)).map(id => "撤回语义发布 · " + id),
+      ...publishScope.filter(id => !storedPublish.includes(id)).map(id => "新增语义发布 · " + id));
+  }
   const rowPolicyPreviewRole = useMemo(() => {
     const role = serializeDraft(draft);
     if (draft.assistantActions) role.allow.ops = applyRoleActions(detail?.role.allow.ops ?? [], draft.assistantActions);
+    if (draft.publishConnections) role.allow.ops = withPublicationScope(role.allow.ops ?? detail?.role.allow.ops ?? [], draft.publishConnections);
     return role;
   }, [draft, detail]);
   const tables = draft.scope.mode === "names" ? draft.scope.tables : [];
@@ -1248,11 +1255,15 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       && (detail?.role.allow.tableSelectors?.length ?? 0) === 0
       && (detail?.role.allow.connections?.length ?? 0) === 0
       && detail?.role.allow.source_scope !== "catalog_bound";
-    if (draft.assistantActions && !editableAssistant) {
+    if ((draft.assistantActions || draft.publishConnections) && !editableAssistant) {
       toast.error("助手授权只允许所有者维护，请重新核对身份。");
       return;
     }
-    const assistantOnly = !!draft.assistantActions?.length && draft.scope.mode === "names" && !draft.scope.tables.length;
+    if (draft.publishConnections?.some(id => !connectionIds.includes(id))) {
+      toast.error("请核对当前可用的发布连接。");
+      return;
+    }
+    const assistantOnly = !!(draft.assistantActions?.length || draft.publishConnections?.length) && draft.scope.mode === "names" && !draft.scope.tables.length;
     const validation = validateDraft(draft, migrationBlocked, { allowEmptyGrantableTools: pureConfigRoleEdit || assistantOnly });
     if (validation) {
       setActiveSection(validation.section);
@@ -1297,6 +1308,9 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     }
     if (draft.assistantActions) {
       payload.allow.ops = applyRoleActions(payload.allow.ops ?? detailOpsGrants, draft.assistantActions);
+    }
+    if (draft.publishConnections) {
+      payload.allow.ops = withPublicationScope(payload.allow.ops ?? detailOpsGrants, draft.publishConnections);
     }
     const draftHash = rolePermissionDraftHash(draft);
     if (mode === "create") createMutation.mutate({ dryRun: true, roleId: draft.roleId, payload, draftHash, impact });
@@ -1681,10 +1695,10 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
               ) : null}
               {editableAssistant && (
                 <details className="rounded-md border border-border-default p-3 text-sm">
-                  <summary className="cursor-pointer font-medium">配置助手任务（已选 {selectedActions.length} 项）</summary>
+                  <summary className="cursor-pointer font-medium">配置助手任务（已选 {selectedActions.length + (publishScope.length ? 1 : 0)} 项）</summary>
                   <p className="my-2">仅所有者可授予。角色决定可用动作，还需在账户管理中单独委托目标和期限。首次获得写权限或失去全部写权限后重授，请先吊销旧凭证，完成授权后重新签发。</p>
-                  {detailOpsGrants.some(g => !editableActions(g)) &&
-                    <p className="text-fg-muted">下方授权摘要中的其他授权会保留。带连接范围或包含多种工具的授权不在此处编辑。</p>}
+                  {detailOpsGrants.some(g => !editableActions(g) && !publicationScope(g)) &&
+                    <p className="text-fg-muted">下方授权摘要中的其他授权会保留。包含多种工具或额外限制的授权不在此处编辑。</p>}
                   <div className="grid gap-2 sm:grid-cols-2">
                     {assistantTasks.map(t => <label className="flex items-center gap-2" key={t.id}>
                       <input type="checkbox" checked={selectedActions.includes(t.id)} onChange={e => {
@@ -1695,7 +1709,23 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
                       {t.label}
                     </label>)}
                   </div>
-                  {mode === "create" && selectedActions.length > 0 && draft.tools.length > 0 &&
+                  <fieldset className="mt-3 grid gap-1">
+                    <legend className="font-medium">语义发布 · 按连接授权</legend>
+                    <p>仅允许发布另行委托的完整批次。请核对所有一并生效的连接。取消勾选可撤回对应连接的单项授权。</p>
+                    {connectionsQuery.isError ? <p role="alert">发布连接加载失败，请重新加载后再授权。</p>
+                      : connectionsQuery.isLoading ? <p>正在读取连接…</p>
+                      : !connectionIds.length && <p>当前没有可选连接。</p>}
+                    {[...new Set([...connectionIds, ...storedPublish])].filter(id => !id.includes("*")).map(id =>
+                      <label key={id} className="flex items-center gap-2">
+                        <input type="checkbox" checked={publishScope.includes(id)} onChange={e => {
+                          const next = e.target.checked ? [...publishScope, id].sort() : publishScope.filter(item => item !== id);
+                          updateDraft({ ...draft, publishConnections: JSON.stringify(next) === JSON.stringify(storedPublish) ? undefined : next });
+                        }} />
+                        发布语义批次 · <span translate="no">{id}</span>
+                        {!connectionIds.includes(id) && <span>当前列表不可见</span>}
+                      </label>)}
+                  </fieldset>
+                  {mode === "create" && (selectedActions.length > 0 || publishScope.length > 0) && draft.tools.length > 0 &&
                     <p className="mt-2">当前还选有 {draft.tools.length} 项业务工具。
                       <button type="button" className="pl-btn pl-btn--ghost" onClick={() => updateDraft({ ...draft, tools: [] })}>清空业务工具</button>
                     </p>}

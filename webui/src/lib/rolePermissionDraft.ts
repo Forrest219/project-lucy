@@ -182,6 +182,7 @@ export type RolePermissionDraft = {
    */
   opsConnections?: string[];
   assistantActions?: string[];
+  publishConnections?: string[];
   wikiPresetEdits?: Record<number, { mode: string; ids: string }>;
 };
 
@@ -661,6 +662,7 @@ export function normalizeRolePermissionDraft(draft: RolePermissionDraft): RolePe
     : [...new Set(draft.opsConnections.map((connection) => connection.trim()).filter(Boolean))].sort();
   const opsPart = {
     ...(opsConnections === undefined ? {} : { opsConnections }),
+    ...(draft.publishConnections ? { publishConnections: [...new Set(draft.publishConnections)].sort() } : {}),
     ...(draft.assistantActions ? { assistantActions: [...draft.assistantActions].sort() } : {}),
     ...(draft.wikiPresetEdits ? { wikiPresetEdits: draft.wikiPresetEdits } : {})
   };
