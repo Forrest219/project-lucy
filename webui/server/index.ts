@@ -193,6 +193,7 @@ import {
 } from "./help-pages.js";
 import { registerResponseCompression } from "./response-compression.js";
 import { registerAgentRoutes } from "./admin/agents.js";
+import { registerApiSourceRoutes } from "./modules/api-sources/admin.js";
 import { registerRoleRoutes } from "./admin/roles.js";
 import { registerTokenRoutes } from "./admin/tokens.js";
 import { registerPolicyRuntimeRoutes } from "./admin/policy-runtime.js";
@@ -1129,6 +1130,7 @@ const SPLIT_GOVERNANCE_READ = /^\/api\/admin\/(roles|agents)(?:\/[A-Za-z0-9_-]+)
 const SPLIT_WAL_ROLE_DESCRIPTION_WRITE = /^\/api\/admin\/roles\/[A-Za-z0-9_-]+$/;
 const SPLIT_WAL_SUMMARY = /^\/api\/admin\/authorization-summary\/(agent|role)\/[A-Za-z0-9_-]+$/;
 const SPLIT_WAL_ADDITIONAL_READS = [
+  /^\/api\/admin\/api-sources(?:\/(?:operations\/)?[a-zA-Z0-9_-]+)?$/,
   /^\/api\/admin\/roles\/[A-Za-z0-9_-]+\/context-access$/,
   /^\/api\/admin\/agents\/[A-Za-z0-9_-]+\/effective-permissions$/,
   /^\/api\/admin\/tokens$/,
@@ -1145,7 +1147,9 @@ const SPLIT_WAL_ADDITIONAL_READS = [
   /^\/api\/sources(?:\/[^/]+\/[^/]+\/[^/]+(?:\/versions(?:\/[^/]+)?)?)?$/
 ];
 const SPLIT_WAL_MUTATIONS: Record<string, RegExp[]> = {
+  PUT: [/^\/api\/admin\/api-sources\/[a-zA-Z0-9_-]+\/draft$/],
   POST: [
+    /^\/api\/admin\/api-sources\/(?:drafts|import|[a-zA-Z0-9_-]+\/(?:validate|preview|commit))$/,
     /^\/api\/admin\/(roles|agents)$/,
     /^\/api\/admin\/roles\/(?:_preview|[A-Za-z0-9_-]+\/copy)$/,
     /^\/api\/admin\/agents\/[A-Za-z0-9_-]+\/tokens(?:\/[^/]+\/renew)?$/,
@@ -4884,6 +4888,7 @@ export function buildServer(options: {
   registerBrandingRoutes(app);
   registerResponseCompression(app);
   registerAgentRoutes(app, options.splitWalWrite?.agents);
+  registerApiSourceRoutes(app, options.splitWalWrite?.roles);
   registerRoleRoutes(app, {
     splitWalRoleWrite: options.splitWalRoleWrite,
     walRoleRoutes: options.splitWalWrite?.roles

@@ -2027,6 +2027,12 @@ export async function createConnection(
     );
   }
   const input = validateCreateConnectionInput(rawInput);
+  if (process.env.LUCY_API_SOURCES_ENABLED === "1") {
+    const { inspectAssets } = await import("./modules/api-sources/store.js");
+    if (inspectAssets().some(a => a.draft.connection_id.toLowerCase() === input.id.toLowerCase())) {
+      throw new ConnectionAlreadyExistsError("该连接 ID 已被 API 数据源使用。");
+    }
+  }
   const skipsPassword = input.driver === "sqlite" || input.driver === "duckdb" || input.driver === "athena";
   const hasPasswordInput = typeof input.password === "string" && input.password.length > 0;
   // REQ-0191 D1 / REQ-0115 D2 — local file db path must pass its sandbox before any yaml write.

@@ -217,9 +217,13 @@ export type WalJointRowsOutcome =
   | { readonly status: "refused"; readonly reason: WalJointRowsRefusalReason; readonly detail: string };
 
 /** Legacy `roleCarriesOpsGrant` parity: a non-empty `allow.ops` array, independent of enablement. */
+function specCarriesApiGrants(spec: Record<string, unknown>): boolean {
+  const grants = (spec as { allow?: { api_sources?: unknown } }).allow?.api_sources;
+  return Array.isArray(grants) && grants.length > 0;
+}
 function specCarriesOpsGrants(spec: Record<string, unknown>): boolean {
   const ops = (spec as { allow?: { ops?: unknown } }).allow?.ops;
-  return Array.isArray(ops) && ops.length > 0;
+  return (Array.isArray(ops) && ops.length > 0) || specCarriesApiGrants(spec);
 }
 
 
@@ -698,6 +702,7 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
       ? roleIsStructurallyAllEnabledWidePackage(id, role.spec)
       : isCatalogExplorerRoleId(id);
   });
+  const touchesApi = (ids: string[], view: RoleView) => ids.some(id => specCarriesApiGrants(view.get(id)?.spec ?? {}));
   const ownerViolations: string[] = [];
   for (const row of preparedTokens) {
     const agentId = row.change.op === "issue" ? row.change.agentId : row.prior!.agentId;
@@ -710,6 +715,7 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
       ? agentOverlay.get(agentId)
       : (current && { enabled: current.enabled === 1, bindings: parseRecord(current.bindings) });
     const afterIds = afterBindings ? agentRoleIds(afterBindings.bindings) : [];
+    if (touchesApi(afterIds, rolesAfter)) ownerViolations.push("token mutation on API grant");
     if (touchStructuralWide(afterIds, rolesAfter)) {
       ownerViolations.push("token mutation on an all-enabled wide package agent");
     }
@@ -737,6 +743,7 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
         ownerViolations.push("agent binding change affecting all-enabled wide package");
       }
     }
+    if (touchesApi(agentRoleIds(row.change.bindings), rolesAfter)) ownerViolations.push("agent mutation on API grant");
     const enabledFlipped = row.prior !== undefined && (row.prior.enabled === 1) !== row.change.enabled;
     if (enabledFlipped && (wa?.before || wa?.after)) {
       ownerViolations.push("agent enable/disable on a write-authorized agent");

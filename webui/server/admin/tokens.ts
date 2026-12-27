@@ -77,7 +77,8 @@ function applyTokenCredentialNoStoreHeaders(reply: FastifyReply): void {
 function agentHoldsControlPlaneWriteGrant(config: YamlAccessConfig, user: YamlUser): boolean {
   const resolved = resolveRoleIds(user);
   if (!resolved.ok || resolved.roleIds.length === 0) return false;
-  return roleSetHasControlPlaneWriteBinding(config, resolved.roleIds);
+  return roleSetHasControlPlaneWriteBinding(config, resolved.roleIds)
+    || resolved.roleIds.some(id => (config.roles?.[id]?.allow?.api_sources?.length ?? 0) > 0);
 }
 
 /** REQ-0170 SC-06 — Agent 是否绑定全启用表／等价宽包。 */
@@ -240,6 +241,7 @@ export interface WalTokenSnapshotAgent {
   readonly delegated_from?: string;
   /** 见 `WalTokenRoutePort` 合同：§5.2.1 统一控制面写权谓词的求值结论。 */
   readonly holdsWaveAWrite: boolean;
+  readonly holdsApiAccess?: boolean;
   /**
    * REQ-0170 SC-06 — 绑定全启用表／等价宽包。端口合同必填；路由侧缺失即 503
    * fail-closed，不得当作 false。
@@ -784,7 +786,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
         ? await readWalHoldsWaveAWrite(reply, walAgent)
         : agentHoldsControlPlaneWriteGrant(config, user);
       if (holdsControlPlaneWrite === null) return;
-      if (holdsControlPlaneWrite) {
+      if (holdsControlPlaneWrite || walAgent?.holdsApiAccess) {
         if (!(await requireOwnerForOps(request, reply, "仅所有者可为绑定控制面写授权的 Agent 签发 Token"))) return;
       }
       const holdsWide = walPort
@@ -1165,7 +1167,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
         ? await readWalHoldsWaveAWrite(reply, walAgent)
         : agentHoldsControlPlaneWriteGrant(config, user);
       if (holdsControlPlaneWrite === null) return;
-      if (holdsControlPlaneWrite) {
+      if (holdsControlPlaneWrite || walAgent?.holdsApiAccess) {
         if (!(await requireOwnerForOps(request, reply, "仅所有者可吊销绑定控制面写授权的 Agent 的 Token"))) return;
       }
       const holdsWide = walPort
@@ -1525,7 +1527,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
         ? await readWalHoldsWaveAWrite(reply, walAgent)
         : agentHoldsControlPlaneWriteGrant(config, user);
       if (holdsControlPlaneWrite === null) return;
-      if (holdsControlPlaneWrite) {
+      if (holdsControlPlaneWrite || walAgent?.holdsApiAccess) {
         if (!(await requireOwnerForOps(request, reply, "仅所有者可续期绑定控制面写授权的 Agent 的 Token"))) return;
       }
       const holdsWide = walPort

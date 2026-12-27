@@ -229,6 +229,7 @@ export interface YamlRole {
   allow?: {
     connections?: string[];
     source_scope?: "catalog_bound";
+    api_sources?: import("../modules/api-sources/grants.js").ApiGrant[];
     tableSelectors?: YamlTableSelector[];
     tools?: string[];
     /**

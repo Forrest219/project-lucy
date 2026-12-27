@@ -204,6 +204,15 @@ POST   /api/admin/agents/:userId/tokens
 POST   /api/admin/agents/:userId/tokens/:label/renew
 DELETE /api/admin/agents/:userId/tokens/:label
 GET    /api/admin/access-write-status/:operationId
+GET    /api/admin/api-sources
+GET    /api/admin/api-sources/:asset_id
+POST   /api/admin/api-sources/import
+POST   /api/admin/api-sources/drafts
+PUT    /api/admin/api-sources/:asset_id/draft
+POST   /api/admin/api-sources/:asset_id/validate
+POST   /api/admin/api-sources/:asset_id/preview
+POST   /api/admin/api-sources/:asset_id/commit
+GET    /api/admin/api-sources/operations/:id
 GET    /api/admin/roles
 GET    /api/admin/roles/:roleId
 GET    /api/admin/roles/:roleId/context-access
@@ -1666,3 +1675,22 @@ type WikiUploadAccessSelection =
 - 本端点不改变 `/api/health` 的主服务健康定义：`degraded` 只表示通知队列或发信异常。
 - S2 起具备发送能力：投递由 outbox worker 异步执行，**本轮请求不等待 SMTP**。SMTP 服务器接受信件**不等于**最终送达收件箱——Lucy 只记录 SMTP 提交结果，不追踪退信、阅读或外部投递回执。
 - 不提供重新发送同一行的写接口；owner 通过状态接口与单行查询观察 `queued`／`sending`／`sent`／`dead`。
+
+## Lucy 0.45 API 数据源管理（REQ-0207）
+
+以下接口前缀为 `/api/admin/api-sources`，使用既有站点会话、所有者权限和写入来源校验，响应沿用 §1 信封，禁止缓存。只有 `LUCY_API_SOURCES_ENABLED=1` 时开放。部署方在独立的 `LUCY_API_TARGETS_FILE` 配置核准的目标、操作、凭据文件和隔离依据。站点不能提交网址、认证头或密钥。
+
+| 方法与相对路径 | 请求 | 成功时的 data |
+|---|---|---|
+| GET 根路径 | 无 | `enabled`、`assets`、`targets`（目标标识）。功能关闭时仅此入口返回关闭状态和空数组 |
+| GET `/:asset_id` | 无 | 资产包含 `asset_id`、`version`、`draft`、`active`、`can_disable`、`previous` 和待确认时的 `pending_operation_id` |
+| POST `/import` | `{raw}` 本地 OpenAPI 文本 | `operations` 候选操作，不自动启用 |
+| POST `/drafts`、PUT `/:asset_id/draft` | 新建传 `{contract}`，编辑另传 `version` | 最新资产。连接与操作名不可原地改名 |
+| POST `/:asset_id/validate` | `{version, mode, action?}`，mode 必填且为 `offline` 或 `trial`，action 默认 `publish`，回退指定 `rollback` | `ok`、`elapsed_ms`，试查另含 `expires_at`（Unix 毫秒）。仅返回摘要，不返回业务数据 |
+| POST `/:asset_id/preview` | `{version,action}`，支持 `publish`、`disable`、`rollback`、`delete` | `preview_id`、`expires_at`、`affected_roles`、`affected_subjects` |
+| POST `/:asset_id/commit` | `{preview_id,idempotency_key}` | 回执含 `operation_id`、`asset_id`、`status` 和已提交时的 `revision` |
+| GET `/operations/:id` | 原操作人查询自己的操作号 | 同提交回执。状态为 `pending`、`active`、`disabled`、`deleted` 或 `aborted` |
+
+发布和回退须在同一操作人试查通过后 5 分钟内提交。过期、基版变化、授权影响变化或同键异载返回 409，须刷新并重新核验。停用和删除无需试查，活跃操作须先停用再删除。凭据失信后 `active` 为空，仍可按 `can_disable` 停用。待确认时按原号查询，必要时用原键和相同预览继续。原意图未提交且过期时终止，已提交只补运行确认和审计。普通与拆分部署的治理进程和运行进程共享同一实例本地权限受限的 `.ktx-ui/api-sources.sqlite`（可用绝对路径 `LUCY_API_SOURCES_DB` 覆盖）。
+
+在已保存角色的 `PATCH /api/admin/roles/:roleId` 中使用 `patch.allow.api_sources` 全量预览和保存。每项绑定已确认的 `asset_id`、`contract_digest`、`grant_epoch`，声明 `mode`（A 或 B）、`scopes`、`fields`、`filter_fields`、`sort_fields` 和按普通入参列出的 `parameter_domains`。每项参数域可用空对象继承合同，或用 `values`、`min`、`max`、`max_days` 收窄。新建或复制角色不继承该授权。替换已有授权的 allow 时省略键会被拒绝，显式传空数组可撤销全部 API 授权。
