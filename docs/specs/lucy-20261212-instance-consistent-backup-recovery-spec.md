@@ -6,24 +6,24 @@
 | 文档类型 / 版本 | 功能 Spec／v0.3 |
 | 日期 | 2026-12-25 |
 | 稳定 ID / 台账号 | REQ-0174／无 |
-| 阶段 | S3 |
-| 状态 | S3｜开发授权已获得（v0.3）。已接入恢复命令、跨进程冻结和独立卷隔离，真实执行代复核见跑次。已演练局部准入、全局接手、真实 WAL 恢复与中断查回。仍缺完整在线写者确认，关联 MIP 未通过。[集成裁决](../reviews/2026-12-27-ops-phase2-decision.md)。正式 UAT **NOT RUN** |
+| 阶段 | S4.2 |
+| 状态 | S4.2｜UAT FAIL 返工，v0.3。单体、分进程 WAL 在线冻结及独立卷恢复实测通过。关联 MIP 的真实问数未完整交付，保留原判并返工。[集成裁决](../reviews/2026-12-27-req0174-integration.md) · [UAT FAIL](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-candidate/report.md) |
 | 架构对齐 | AUTH-01 · AUTH-03 · AUTH-05 · AUTH-07 · 治理面 §2 · AR-01 · AR-02 · AR-04 · AR-05 |
 | 目标版本 | v0.45.0（计划） |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-C |
 | 授权边界 | 保留 2026-12-25 S3 开发授权。12 月 27 日获准继续开发与本机隔离验收，限合成身份及专属卷，不涉及客户环境或发布。 |
-| 评估补遗 | 2026-12-27 [收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) F05，[UAT-SUITE-INSTANCE-CONSISTENT-BACKUP-RECOVERY](../qa/uat/suites/instance-consistent-backup-recovery/suite.md) · NOT RUN |
+| 评估补遗 | 2026-12-27 [收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) F05，[UAT-SUITE-INSTANCE-CONSISTENT-BACKUP-RECOVERY](../qa/uat/suites/instance-consistent-backup-recovery/suite.md) · FAIL |
 | 需求正文 | [REQ-0174](../backlog/entries/REQ-0174-instance-consistent-backup-recovery.md) |
 | 配对 Plan | [实施计划](../plans/lucy-20261212-instance-consistent-backup-recovery-plan.md) |
 | 设计依据 | [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) STORY-05／08、SYS-02／03；[REQ-0251 v0.2 (S2)](lucy-20261212-ops-duty-separation-spec.md)；[REQ-0262 v0.4 (S2)](lucy-20261212-system-contracts-decodenaming-spec.md) |
-| 测试台 | 正式 UAT NOT RUN。[既有工程核验](../reviews/2026-12-25-v045-batch2-s3-wave3-uat-evidence.md)之后追加[在线冻结](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-online/report.md)、[中断](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-interruption/report.md)和[分离权限库](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-wal/report.md)专项。 |
+| 测试台 | [正式验收 FAIL](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-candidate/report.md)。[既有工程核验](../reviews/2026-12-25-v045-batch2-s3-wave3-uat-evidence.md)之后追加[在线冻结](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-online/report.md)、[中断](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-interruption/report.md)和[分离权限库](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-wal/report.md)专项。 |
 
 ## 闭口层级
 
 - 层级：功能合同
 - 本条承诺：单实例可生成一份具有可校验状态边界的恢复点，并在独立目标卷上按安全状态新鲜度决定恢复准入；无法证明安全状态时不重新放行历史凭据，同时给合法恢复操作者可执行的隔离核验与重签路径。
-- 本条出口：SC-01–SC-08，覆盖本条备份／恢复状态机的真实进程、独立卷、局部故障、安全负控与合法 MCP 对照；本轮仅设计，全部未执行。
+- 本条出口：SC-01–SC-08，覆盖本条备份／恢复状态机的真实进程、独立卷、局部故障、安全负控与合法 MCP 对照。同候选证据见测试台。
 - 不在本条出口：整版本升级旅程、跨模块系统故障演练、客户现场恢复及发布证据等级；多副本接管、PostgreSQL 外置、KTX 池化、自动灾备切换、重新设计管理员认领或密码找回。
 - 上线关系：本条收口不表示可上线。
 
@@ -176,7 +176,7 @@ proveUsable(receipt, authorizedMcpCaller, revokedCaller):
   persistMeasuredOutcomeWithoutClaimingGlobalReleaseReady()
 ```
 
-## 4. 验收标准（全部为未来设计）
+## 4. 验收标准
 
 | 编号 | 可打假的正向与负向判据 | 验证面 |
 |---|---|---|
@@ -191,7 +191,7 @@ proveUsable(receipt, authorizedMcpCaller, revokedCaller):
 
 ## 受影响画像
 
-事实源：[user-personas.md](../governance/user-personas.md)。四类核心读者映射回既有四画像，不修改画像定义；下表为实现后的预期，未实测。
+事实源：[user-personas.md](../governance/user-personas.md)。四类核心读者映射回既有四画像，不修改画像定义；对应验收证据与局限见测试台。
 
 | 画像 | 变更前体验 | 变更后体验 | 判定 | 依据（验收编号／证据） | 负向时的补偿路径 |
 |---|---|---|---|---|---|
@@ -204,11 +204,11 @@ P2／P3 的负向是安全核验和维护步骤增加，不得以安全收益抵
 
 ## 5. 夹具与验证策略
 
-最低充分档为 **lean**，小批量专属业务／安全状态夹具；复用已有 Docker named volume 底座，恢复目标用独立新卷，禁止清空共享卷或默认 seed target-10k。水位只引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。后续最低场景包括已确认合法所有者、离职旧Token、较新撤权、真实空表和非空业务哨兵、未完成写任务、WAL与文件代次变化。
+最低充分档为 **lean**，小批量专属业务／安全状态夹具；复用已有 Docker named volume 底座，恢复目标用独立新卷，禁止清空共享卷或默认 seed target-10k。水位只引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。最低场景包括已确认合法所有者、离职旧Token、较新撤权、真实空表和非空业务哨兵、未完成写任务、WAL与文件代次变化。
 
-先设计约5–10分钟 Day-0（正常恢复、过期安全状态、未知状态补偿与原身份问数），再做局部中断；整版本升级／整实例系统级演练归发布取证。私有备份不进inbox，临时脱敏过程报告可以进inbox；本轮不创建任何备份或运行环境。
+先设计约5–10分钟 Day-0（正常恢复、过期安全状态、未知状态补偿与原身份问数），再做局部中断；整版本升级／整实例系统级演练归发布取证。私有备份不进inbox，临时脱敏过程报告可以进inbox；隔离卷不得复用为服务实例。
 
-本条只设计运维内部任务与纯MCP消费，不新增WebUI页面；浏览器默认不适用。若后续实施改动现有登录／恢复可见面，须先修范围、交互合同并安排前台浏览器＋即时计时，不能只用API宣称页面通过。未来Compose会话显式项目名、一次性任务run --rm、会话结束down保卷；弃用专属恢复卷按当次清单清理。
+本条覆盖运维内部任务与纯MCP消费，不新增WebUI页面；浏览器默认不适用。若后续实施改动现有登录／恢复可见面，须先修范围、交互合同并安排前台浏览器＋即时计时，不能只用API宣称页面通过。Compose会话显式项目名、一次性任务run --rm、会话结束down保卷；弃用专属恢复卷按当次清单清理。
 
 ## 交互合同豁免
 
@@ -234,11 +234,11 @@ New terms:
 | 核心流程／闭口层级 | 已定义 D1–D5、伪代码和 SC-01–08；仅本功能局部证伪，发布组合另列 |
 | 画像／主路径 | 四画像及 P2／P3 负向补偿已挂 SC；核心读者故事不新建画像 |
 | 术语／交互／导航 | 新术语登记于本节；有效豁免，无导航改动 |
-| 测试台／证据 | 套件已登记，原工程证据独立保留，SC-01–08 待正式执行 |
+| 测试台／证据 | 套件已登记，原工程证据独立保留，SC-01–08 已执行，套件 FAIL |
 | 夹具与复用 | lean、独立目标卷、复用底座；不重灌规模数据 |
 | 设计冻结项（v0.3 已闭合全部源码核验缺口） | ① 全量权威载体与 6 个 SQLite 库闭环分类（补齐 `.ktx-ui/security.sqlite`、`ktx.yaml`、密码文件、内容根、发布状态文件与 `eval/runs.sqlite`，修正 3 处错误代码锚点）；② 统一复用 `.ktx-ui/semantic-instance-id` 与多进程／worker 统一冻结屏障；③ 历史 WebUI Session 零复活双保险（禁继承/轮换密钥 + 离线吊销 `admin_sessions` 与递增 `session_epoch`）＋本地密码 Owner 新鲜登录 SC-05 恢复路径＋操作账本 `restore_epoch` 隔离；④ 恢复落盘 `0700`/`0600`/`nlink===1`、清 `-wal`/`-shm` 与 `sync_runtime_mirror` + KTX reload 闭环 |
 
-当前 S3 部分实现。职责策略及绑定关系适用时须对接 REQ-0251 现行权威，在独立卷核对 SC-01–08。既有实例未启用职责时按原权威验证，不能把缺失或损坏的新策略降格成旧模式。
+已验收范围为独占卷的单实例，在线冻结须显式启用。职责策略及绑定关系适用时须对接 REQ-0251 现行权威，在独立卷核对 SC-01–08。既有实例未启用职责时按原权威验证，不能把缺失或损坏的新策略降格成旧模式。
 
 ## 修订记录
 

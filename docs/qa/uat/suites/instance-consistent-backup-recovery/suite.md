@@ -3,11 +3,11 @@
 | 元数据 | 内容 |
 |---|---|
 | Suite ID | `UAT-SUITE-INSTANCE-CONSISTENT-BACKUP-RECOVERY` |
-| 总账 | REQ-0174 · S3，完整冻结与恢复准入待验证 |
+| 总账 | REQ-0174 · S4.2，v0.3 |
 | 关联 | [Spec](../../../../specs/lucy-20261212-instance-consistent-backup-recovery-spec.md) · [Plan](../../../../plans/lucy-20261212-instance-consistent-backup-recovery-plan.md) · [收口评估](../../../../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) |
 | 环境 | 隔离 Docker Compose [lean](../../scale-baseline.md#0-环境档位选型leanscale)，运维受控入口、API、纯 MCP。按 Plan 不改 WebUI 时豁免页面验证。若变更登录或恢复界面，先补交互合同、登记 WebUI 并做真实前台浏览器与 API 分列计时 |
 | MIP | `mip linked`。跨进程冻结、恢复准入与凭据检查可能影响并发问询，关联 [UAT-MIP](../mcp-inquiry-performance/suite.md) 受影响的合法请求与拒绝对照，保留同候选实测。冻结耗时单列。 |
-| 结果 | **NOT RUN**（正式全套未执行，局部工程验证见记录，[2026-12-27 记录](runs/2026-12-27-partial/report.md)） |
+| 结果 | **FAIL**（[12 月 27 日验收](runs/2026-12-27-candidate/report.md)）。单体、分进程 WAL 在线冻结及独立卷恢复实测通过。关联 MIP 的真实问数未完整交付，保留原判并返工。 |
 
 ## 起点与独立依据
 
@@ -38,4 +38,4 @@
 
 ## 跑次
 
-[2026-12-27 工程核验](runs/2026-12-27-partial/report.md)。已接入恢复命令、跨进程冻结和独立卷隔离，真实执行代复核见跑次。已演练局部准入、全局接手、真实 WAL 恢复与中断查回。仍缺完整在线写者确认，关联 MIP 未通过。
+[2026-12-27 工程核验](runs/2026-12-27-partial/report.md)保留早先缺口与失败。[候选 55ef8138e 与 6643cbac4](runs/2026-12-27-candidate/report.md)已执行 IR-01–08。[关联双轨](../mcp-inquiry-performance/runs/2026-12-27-ops-perf-next/report.md)与原始判定分列。

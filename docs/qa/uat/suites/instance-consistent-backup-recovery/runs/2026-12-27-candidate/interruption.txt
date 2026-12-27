@@ -1,0 +1,5 @@
+IR06 interrupt-copy stopped as requested
+IR06 interrupt-publish stopped as requested
+IR06 interrupt-install stopped as requested
+IR06 interrupt-reply stopped as requested
+{"result":"PASS","task":"ir06","point":"rp_e2feb472-5962-4777-9faf-2caa1949432a","crashCuts":4,"capture":"capture_completed","alternate":"RECOVERY_OUTPUT_NOT_EMPTY","partial":"capture_intent","claimed":"restoring","overwrite":"RECOVERY_TARGET_NOT_EMPTY","first":"pending_execution","afterRevocation":"isolated","replayed":"isolated","verify":"RECOVERY_NOT_CONFIRMED","epochs":1,"freezeRows":0}

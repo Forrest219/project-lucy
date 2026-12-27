@@ -2,7 +2,7 @@
 // security stores or archives. Only non-secret observations go to the report.
 import { mkdtempSync, chmodSync, writeFileSync, unlinkSync, rmdirSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { setTimeout as pause } from "node:timers/promises";
 import { reconciliation, negativeControls, rejectStaleExecution, sessionContrast } from "./reconcile.mjs";
@@ -355,7 +355,12 @@ function measuredCapture(){
   observe(wal?"split WAL online freeze":"offline freeze observed",{confirmedSamples:capture.confirmed,first:new Date(capture.first).toISOString(),last:new Date(capture.last).toISOString(),
     lowerBoundMs:capture.last-capture.first,samples:capture.n});
   observe("captured files and database reconciliation",{...capture.independent,ms:capture.verifyMs});
-  inspectRedaction("manifest",rec("run","--rm","--no-deps","--entrypoint","cat","restore",backup+"/manifest.json"));
+  const raw=rec("run","--rm","--no-deps","--entrypoint","cat","restore",backup+"/manifest.json");
+  inspectRedaction("manifest",raw);
+  const references=JSON.parse(raw).external_references;
+  assert.equal(Object.keys(references).length,1);
+  assert(references.LUCY_WEBUI_BOOTSTRAP_TOKEN_FILE===createHash("sha256").update(bootstrap).digest("hex"));
+  observe("external reference matched",{count:1});
   return capture;
 }
 function restoreWithoutBaseline(owner){
@@ -487,6 +492,14 @@ async function scenario(){
   assert.equal(docker(["image","inspect",IR_IMAGE,"--format","{{.Id}}"]),IR_IMAGE_ID);
   assert.equal(docker(["volume","inspect",settings.LUCY_RECOVERY_OFFLINE_FIXTURE],undefined,true),null);
   src("run","--rm","--no-deps","lucy-data-init");
+  stage="read-only reference preflight";
+  const preflight=rec("run","--rm","--no-deps","--entrypoint","node","capture","-e",`
+    const fs=require("node:fs"), f=process.env.LUCY_WEBUI_BOOTSTRAP_TOKEN_FILE;
+    const st=fs.lstatSync(f);
+    if(!st.isFile()||st.nlink!==1||![0o400,0o440,0o600,0o640].includes(st.mode&0o777)||!fs.readFileSync(f).length)process.exit(1);
+    console.log("verified")`);
+  assert.equal(preflight,"verified");
+  observe(stage,{private:true});
   await start(source);
   login(true);
   seed();
@@ -564,6 +577,7 @@ async function scenario(){
   await start(recovery);
   oldSession();
   for(const id of accounts)probe(recovery,id,true);
+  inspectLogs(recovery);
   rec("stop","runtime");
   branch="partial";job("prepare-target");
   restore("fresh","partial");
@@ -574,11 +588,13 @@ async function scenario(){
   adopt();
   oldSession();
   for(const id of accounts)probe(recovery,id,!["ir_east","ir_south"].includes(id));
+  inspectLogs(recovery);
   await start(recovery,true);
   assert.equal(status().phase,"pending_execution");
   probe(recovery,"ir_south",true);
   adopt();
   probe(recovery,"ir_east");probe(recovery,"ir_south");probe(recovery,"ir_departed",true);
+  inspectLogs(recovery);
   rec("stop","runtime");readerOff();
   stage="new revocation";
   await start(source);
@@ -589,6 +605,7 @@ async function scenario(){
   assert.equal(status().phase,"isolated");
   assert.equal(docker(runtime(recovery,"node","--import","tsx","server/recovery/cli.ts","verify","--target","/data/lucy","--current","/current"),undefined,true),null);
   probe(recovery,"ir_east",true);probe(recovery,"ir_south",true);
+  inspectLogs(recovery);
   rec("stop","runtime");readerOff();
   stage="shared change";branch="shared";
   await start(source);
@@ -598,6 +615,7 @@ async function scenario(){
   job("prepare-target");checkpoint("shared");
   restore("shared","isolated");await start(recovery);
   probe(recovery,"ir_south",true);probe(recovery,"ir_ops",true);
+  inspectLogs(recovery);
   rec("stop","runtime");readerOff();
   stage="retire synthetic credentials";
   await start(source);login();

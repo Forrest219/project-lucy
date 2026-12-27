@@ -216,6 +216,17 @@ export async function negativeControls(require,stale) {
     fs.mkdirSync(wrong+"/.ktx-ui",{recursive:true,mode:0o700});
     fs.writeFileSync(wrong+"/.ktx-ui/semantic-instance-id","not-the-source",{mode:0o600});
     const rejected={};
+    const saved=process.env.LUCY_WEBUI_BOOTSTRAP_TOKEN_FILE;
+    if(!saved)throw Error("ir_reference_unconfigured");
+    try {
+      delete process.env.LUCY_WEBUI_BOOTSTRAP_TOKEN_FILE;
+      try { await restore(original,current,checkpoint); }
+      catch(error) {
+        if(error.code!=="RECOVERY_RESTORE_FAILED"||!error.message.includes("私有材料"))throw error;
+        rejected.externalMissing=error.code;
+      }
+      if(!rejected.externalMissing||fs.existsSync(target))throw Error("ir_external_missing");
+    } finally { process.env.LUCY_WEBUI_BOOTSTRAP_TOKEN_FILE=saved; }
     for(const [label,name] of [["corrupted","ktx.yaml"],["missing","webui/config/admins.yaml"],
       ["privateMissing",".ktx/secrets/ir-material-password"],["wrongInstance",null]]){
       const copy=tmp+"/copy";

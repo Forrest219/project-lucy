@@ -6,10 +6,10 @@
 | 稳定 ID | `REQ-0174` |
 | 类型 | 概念 |
 | 优先级 | P0（0.40 架构盘点建议） |
-| 阶段 | S3｜v0.3。已接入恢复命令、跨进程冻结和独立卷隔离，真实执行代复核见跑次。已演练局部准入、全局接手、真实 WAL 恢复与中断查回。仍缺完整在线写者确认，关联 MIP 未通过。[集成裁决](../../reviews/2026-12-27-ops-phase2-decision.md) |
+| 阶段 | S4.2｜v0.3。单体、分进程 WAL 在线冻结及独立卷恢复实测通过。关联 MIP 的真实问数未完整交付，保留原判并返工。[集成裁决](../../reviews/2026-12-27-req0174-integration.md) |
 | 目标版本 | v0.45.0（计划标签） |
-| 授权边界 | 2026-12-25 已获 S3 开发授权，工程核验见 [Wave-3](../../reviews/2026-12-25-v045-batch2-s3-wave3-uat-evidence.md)。正式 UAT NOT RUN，2026-12-27 已授权继续开发与隔离验收。 |
-| 测试台 | [套件](../../qa/uat/suites/instance-consistent-backup-recovery/suite.md) · NOT RUN |
+| 授权边界 | 2026-12-25 已获 S3 开发授权，工程核验见 [Wave-3](../../reviews/2026-12-25-v045-batch2-s3-wave3-uat-evidence.md)。2026-12-27 已授权继续开发与隔离验收。 |
+| 测试台 | [套件](../../qa/uat/suites/instance-consistent-backup-recovery/suite.md) · [FAIL](../../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-candidate/report.md) |
 
 ## 背景与方向
 
