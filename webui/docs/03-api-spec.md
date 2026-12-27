@@ -1742,3 +1742,5 @@ type WikiUploadAccessSelection =
 `gov_semantic_publish` 和兼容名 `lucy_ops_semantic_publish` 共用同一操作。限本机文件权威。每个受影响连接必须有同时覆盖工具、连接、`semantic` 与 `publish` 两类资产的授权。另由所有者委托 `semantic.publish / consume / change`，范围只含一个 `object_keys` 项（暂存计划的 `validationId:planDigest`）与完整 `connection_ids`。校验报告不能代替暂存计划。
 
 预演提交 `validation_id` 和非空 `targets`（各含 `connection_id`、`schema` 和 `table`）。核对完整影响后保持原参数，另加 `dry_run: false`、原 `plan_id`、`confirm_digest`、`authorization_digest` 及一次生成的 `idempotency_key`。受理后沿用原键和相同参数复核，不缩小实际执行集。先处理 `recovery_required`，遇到 `pending_activation` 或执行层正在重载时等待并复查。实际问数还要核对 `query_ready`、发布记录和原用户复问。来源筛选和 CSV 均使用 `mcp_publish` 对应的助手发布。
+
+仅当原发布显示 `reindex_failed` 且已排除恢复义务，才可在原提交上增加 `retry_index: {release_id, failed_attempt_id}` 明确发起索引重试。使用原发布及其失败尝试标识，保留原始键、批次及全部摘要。受理后只用原提交参数复查，不再次附带重试指令。状态、权限、候选内容或完整范围变化时须重新核实，不能用手工同步产生的其他发布替代原回执。
