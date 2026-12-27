@@ -8,13 +8,13 @@
 | 稳定 ID | REQ-0251 |
 | 版本 | v0.2 |
 | 日期 | 2026-12-25 |
-| 阶段 | S3 |
-| 状态 | S3｜开发授权已获得。终稿已确权（v0.2，2026-12-25 独立终审闭合 4 项 Major 后裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0251-s2-independent-review.md)）。已接入账户职责、有限委托、预检和待激活处理。部分普通任务仍无可委派入口，完整交接及 MIP 待验证。[集成裁决](../reviews/2026-12-27-ops-s5-integration.md)。正式 UAT NOT RUN |
+| 阶段 | S4.2 |
+| 状态 | S4.2｜v0.2。职责交接、诊断隔离与重启恢复已实测。本体功能路径已核对，关联真实问数首链未完成。有限委托跨条联验另列。[裁决](../qa/uat/suites/ops-duty-separation/runs/2026-12-27-du2/decision.md) |
 | 架构对齐 | MCP §6.3 · AUTH-01 · AUTH-02 · AUTH-03 · AUTH-04 · AUTH-05 · AUTH-06 · AUTH-07 · AUTH-08 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 · ADJ-004 · ADJ-005 |
 | 目标版本 | v0.45.0（计划标签） |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P0 |
-| 评估补遗 | 2026-12-27 [收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) · [UAT 套件](../qa/uat/suites/ops-duty-separation/suite.md) NOT RUN。保留已确权版本及原阶段，补遗不代替正式签字或运行证据 |
+| 评估补遗 | [收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) · [UAT 套件](../qa/uat/suites/ops-duty-separation/suite.md) · [本体实测](../qa/uat/suites/ops-duty-separation/runs/2026-12-27-du2/decision.md) |
 | 台账号 | 无 |
 | 授权边界 | 2026-12-27 委托人批准整体开发、隔离验收及集成，以 S5 为目标。开发授权已获得，保留语义发布技术前置。导航、客户环境和发布不在本次范围 |
 | 需求正文 | [REQ-0251](../backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md) |
@@ -25,7 +25,7 @@
 
 - 层级：功能合同
 - 本条承诺：系统运维与数据治理职责分授在本条定义接口上成立，旧合法主路径仍可完成。
-- 本条出口：SC-01–SC-10，含能证伪本条的不变量、正反对照与局部故障检查；本次仅设计。
+- 本条出口：SC-01–SC-10，含能证伪本条的不变量、正反对照与局部故障检查。
 - 不在本条出口：整候选发布取证、多副本高可用、第三方模型合规或任意客户环境上线证明。
 - 上线关系：本条收口不表示可上线。
 
@@ -119,7 +119,7 @@ activation:
 
 ## 验收与完成定义
 
-| ID | 后续必须核对的行为（本次未执行） |
+| ID | 分期核对的行为 |
 |---|---|
 | SC-01 | 同样Ops站点档的李四只有技术读取，王五只有指定数据治理；各自合法任务成交，越界读取／写入／发权拒绝且无业务副作用。 |
 | SC-02 | **Phase 1 本体**：新实例空duty的合法首位Owner可经可信治理支路给本人／他人明确授范围，该支路不再要求普通duty；普通业务调用仍无自动豁免；本人MCP无业务grant不能全库查询，明确授予后可完成原任务。**Phase 2 跨条联验（解耦于 `REQ-0177`）**：Owner 有限委托创建／撤销及受托 Agent 正向路径按 `REQ-0177 SC-16／18` 联验，覆盖无绑定 → 已绑定 → 解除、账户停用与同名重建、旧预演拒绝、新关系重授与无关任务继续。Phase 2 不阻塞本条 Phase 1 本体交付与收口。 |

@@ -22,6 +22,7 @@
 |---|---|
 | 阶段 | **S3** |
 | 状态 | S3｜开发授权已获得。v0.3 终稿已确权（2026-12-25 独立对抗评审通过，报告见 [`2026-12-25-req0176-s2-independent-review.md`](../reviews/2026-12-25-req0176-s2-independent-review.md)）。**§3 发布 MCP S3 开发前置（W-B／G31／D8／合法 staged 计划）不因 S2 定稿自动关闭**；UAT：NOT RUN。 |
+| 前置复核 | [2026-12-27 五组隔离验证](../reviews/2026-12-27-req0176-publish-prerequisites.md)。G31 锁内证据已取得，影响集漂移、精简覆盖文件与 D8 仍阻断发布入口 |
 | 关联需求 | [REQ-0176](../backlog/entries/REQ-0176-ops-config-assistant-semantic-publish.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-config-assistant-semantic-publish-plan.md) |
 | 产品线 | [REQ-0182 Program](lucy-20261203-ops-full-config-assistant-program-spec.md) |

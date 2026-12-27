@@ -3,11 +3,11 @@
 | 元数据 | 内容 |
 |---|---|
 | Suite ID | `UAT-SUITE-OPS-DUTY-SEPARATION` |
-| 总账 | REQ-0251 · S3，2026-12-27 开发授权已获得 |
+| 总账 | REQ-0251 · S4.2，职责交接、诊断与恢复已实测 |
 | 关联 | [Spec](../../../../specs/lucy-20261212-ops-duty-separation-spec.md) · [Plan](../../../../plans/lucy-20261212-ops-duty-separation-plan.md) · [收口评估](../../../../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) |
 | 环境 | 隔离 Docker Compose [lean](../../scale-baseline.md#0-环境档位选型leanscale)，真实前台浏览器（1920×1080，页面可见且聚焦）、API、纯 MCP。页面导航至关键内容、动作至回执、同窗 API 与人工等待分别计时 |
 | MIP | `mip linked`。权限切换、撤权及输出前复核影响共享授权热路径。关联 [UAT-MIP](../mcp-inquiry-performance/suite.md) 受影响的合法问询、拒绝与合法对照，记录实际候选和跑次。缺适用实测不收口。 |
-| 结果 | **NOT RUN**（正式全套未执行，局部工程验证见记录，[2026-12-27 记录](runs/2026-12-27-integration/report.md)） |
+| 结果 | **FAIL** · [2026-12-27 裁决](runs/2026-12-27-du2/decision.md) · 本体功能路径已核对，关联真实问数首链未完成 |
 
 ## 起点与独立依据
 
@@ -40,3 +40,5 @@
 ## 跑次
 
 [2026-12-27 工程核验](runs/2026-12-27-integration/report.md)。已接入账户职责、有限委托、预检和待激活处理。部分普通任务仍无可委派入口，完整交接及 MIP 待验证。
+
+[两套实例的功能验证](runs/2026-12-27-du2/report.md)与[关联性能判定](runs/2026-12-27-du2/decision.md)分列。

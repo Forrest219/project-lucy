@@ -6,12 +6,12 @@
 | 版本 | v0.2 |
 | 日期 | 2026-12-25 |
 | 架构对齐 | MCP §6.3 · AUTH-01 · AUTH-02 · AUTH-03 · AUTH-04 · AUTH-05 · AUTH-06 · AUTH-07 · AUTH-08 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 · ADJ-004 · ADJ-005 |
-| 状态 | S3｜开发授权已获得。终稿已确权（配对 Spec v0.2，见[独立终审记录](../reviews/2026-12-25-req0251-s2-independent-review.md)）。已接入账户职责、有限委托、预检和待激活处理。部分普通任务仍无可委派入口，完整交接及 MIP 待验证。[集成裁决](../reviews/2026-12-27-ops-s5-integration.md)。正式 UAT NOT RUN |
+| 状态 | S4.2｜v0.2。职责交接、诊断隔离与重启恢复已实测。本体功能路径已核对，关联真实问数首链未完成。有限委托跨条联验另列。[裁决](../qa/uat/suites/ops-duty-separation/runs/2026-12-27-du2/decision.md) |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P0 |
-| 评估补遗 | 2026-12-27 [收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) · [UAT 套件](../qa/uat/suites/ops-duty-separation/suite.md) NOT RUN。保留已确权版本及原阶段，补遗不代替正式签字或运行证据 |
+| 评估补遗 | [收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) · [UAT 套件](../qa/uat/suites/ops-duty-separation/suite.md) · [本体实测](../qa/uat/suites/ops-duty-separation/runs/2026-12-27-du2/decision.md) |
 | 授权边界 | 2026-12-27 委托人批准整体开发、隔离验收及集成，以 S5 为目标。开发授权已获得，保留语义发布技术前置。导航、客户环境和发布不在本次范围 |
-| 验收 | [Spec](../specs/lucy-20261212-ops-duty-separation-spec.md) SC-01–SC-10；全部未执行 |
+| 验收 | SC-01–SC-10 按 Phase 1 本体与 Phase 2 跨条联验区分，见[实测及限制](../qa/uat/suites/ops-duty-separation/runs/2026-12-27-du2/decision.md) |
 
 ## 目标
 
@@ -26,7 +26,7 @@
    - **测试台与分波解耦**：核对独立套件、测试台与勾连台账，按 **Phase 1 本体 / Phase 2 联验**解耦实施。REQ-0177 已进入 S3，联验未完成不阻塞本条本体。
 3. 最低充分夹具 `lean`、复用已有卷；已有 S4／S5 历史证据不冒充本增量证据。
 
-## 后续实施步骤（本次不执行；S3 按 Phase 1 本体 → Phase 2 联验分波）
+## 实施步骤（Phase 1 本体与 Phase 2 联验分列）
 
 1. **Phase 1-A（数据权威与双入口分类）**：冻结 `account_uid`、不可拆 `(capability_id, action, view)` 元组、`scope` schema 与独立站点注册表的全量受保护端点分类清单，对照 MCP 工具注册表验证同能力的动作、视图、范围语义及站点专有能力不外露，落实新增端点及未分类 fail-closed 门禁单测；从可信路由和动作区分原 Owner 治理 return 支路（含禁停用最后一位 Owner）与普通 duty 检查。
 2. **Phase 1-B（统一写网关与双轨复核）**：实现 `admins.yaml` 统一 `duty_policy`/`duty_grants` 安全写网关、统一 `digest`＋CAS 乐观并发控制、以及 WebUI／MCP 分别复核，保留原 Owner 高危门禁。
@@ -43,18 +43,18 @@
 
 ## 验收
 
-按Spec SC-01–SC-10逐项记录正反结果、实际身份／范围／候选及请求关联，未知不能冒充通过。工程门禁和功能合同出口分别保留，整候选旅程归发布取证。无运行代码的本轮只做strict文档校验、术语与链接检查。
+按Spec SC-01–SC-10逐项记录正反结果、实际身份／范围／候选及请求关联，未知不能冒充通过。工程门禁和功能合同出口分别保留，整候选旅程归发布取证。
 
 ## 浏览器验证
 
 - 路由：/admin/accounts
 - 视口：1920×1080
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9
-- 证据：未执行
+- 证据：docs/reviews/2026-12-27-req0251-browser.md
 
 ## 完成定义
 
-本次交付为可评审的Spec／Plan与v0.45.0标签，既有阶段与测试结果不抬升。未来开发完成须有相同候选上的合同出口、必要局部故障证明和真实用户入口证据，方按治理推进阶段；本条收口不表示可上线。
+本体交付以职责端点、交接、恢复和关联问询四项证据共同裁决。Phase 2 有限委托按 C2 和 C3 合同独立验收。
 
 ## 风险
 

@@ -43,7 +43,7 @@
 
 - [MCP P0／P1 Spec 套件优化清单](reviews/2026-12-12-mcp-p0-p1-spec-suite-optimization.md)：v0.45.0 计划标签；29 组 Spec／Plan（6 组新建、23 组修订或增量关联），仅文档优化，未实现、未执行 UAT。
 
-- [系统运维与数据治理职责分授 Spec](specs/lucy-20261212-ops-duty-separation-spec.md)：REQ-0251，S3｜v0.2，v0.45.0 目标版本；2026-12-25 独立终审闭合 4 项 Major 后终稿已确权（[独立终审](reviews/2026-12-25-req0251-s2-independent-review.md)）；开发授权已获得，未执行 UAT；≠ 可上线；[Plan](plans/lucy-20261212-ops-duty-separation-plan.md)。
+- [系统运维与数据治理职责分授 Spec](specs/lucy-20261212-ops-duty-separation-spec.md)：REQ-0251，S4.2｜v0.2，v0.45.0 目标版本。[Plan](plans/lucy-20261212-ops-duty-separation-plan.md) · [本体裁决](qa/uat/suites/ops-duty-separation/runs/2026-12-27-du2/decision.md)。
 - [单一工具注册表与持久操作兼容迁移 Spec](specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md)：REQ-0252，**S2｜v1.0**，v0.44.0 计划（2026-12-19 经两轮对抗性评审并获委托人批准定稿）；[Plan](plans/lucy-20261212-mcp-tool-registry-and-compatibility-plan.md) · [UAT](qa/uat/suites/mcp-tool-registry-and-compatibility/suite.md) · [S2 确权](reviews/2026-12-19-tier2-mcp-s2-final-confirmation.md)。
 - [指标日常维护职责分授与受控状态变更 Spec](specs/lucy-20261212-delegated-metric-maintenance-spec.md)：REQ-0253，S5｜v0.3，v0.45.0 目标版本。[Plan](plans/lucy-20261212-delegated-metric-maintenance-plan.md) · [验收记录](qa/uat/suites/delegated-metric-maintenance/runs/2026-12-27-delegated/report.md)。
 - [MCP 工具授权门禁与参数校验顺序一致性 Spec](specs/lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md)：REQ-0200，**S2｜v1.0**，v0.44.0 计划（2026-12-19 经两轮对抗性评审并获委托人批准定稿）；[Plan](plans/lucy-20261212-mcp-tool-auth-guard-order-consistency-plan.md) · [UAT](qa/uat/suites/mcp-tool-auth-guard-order/suite.md) · [S2 确权](reviews/2026-12-19-tier2-mcp-s2-final-confirmation.md)。

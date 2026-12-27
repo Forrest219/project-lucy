@@ -363,7 +363,17 @@ async function restart(){
  }
  const after=docker("inspect","--format","{{.State.StartedAt}}",CONTAINER).trim();
  report.restart={before,after,ms:Math.round(performance.now()-t),previous};
- processStart=heartbeat();
+ // The service can answer before the replacement heartbeat becomes visible.
+ // Keep every sample. Never retry a failed or unclean new process.
+ report.restart.samples=[];
+ for(let i=0;i<16;i++){
+  processStart=heartbeat();
+  const {processRunId,startedAt,uncleanExitCount,causalFileState,causalParseErrors,prevHeartbeatUnclean}=processStart;
+  report.restart.samples.push({processRunId,startedAt,uncleanExitCount,causalFileState,causalParseErrors,prevHeartbeatUnclean});
+  if(uncleanExitCount>0||prevHeartbeatUnclean||causalParseErrors||
+     (processRunId&&processRunId!==previous.processRunIdAfter))break;
+  await new Promise(resolve=>setTimeout(resolve,500));
+ }
  check(processStart.processRunId&&processStart.processRunId!==previous.processRunIdAfter&&
    !processStart.prevHeartbeatUnclean&&processStart.uncleanExitCount===0,"one deliberate clean restart");
  check(ready&&before!==after,"container restarted and original account session resumed");
