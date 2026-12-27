@@ -1,0 +1,168 @@
+{
+  "start": 1798333529.9551103,
+  "end": 1798333552.4956777,
+  "owner": true,
+  "connections": [
+    10,
+    10
+  ],
+  "matchingIds": true,
+  "sources": [
+    3400,
+    3400
+  ],
+  "simRolePresent": true,
+  "toolCount": 11,
+  "queryTool": "data_query_run",
+  "query": {
+    "ok": true,
+    "rows": 10,
+    "digest": "f9781c2eb32473944839e2cc19b146c8974f7f5d30a8eb201694928379ee0e7a"
+  },
+  "requests": [
+    {
+      "label": "version",
+      "at": 1798333529.9551146,
+      "port": 5174,
+      "status": 200,
+      "ok": true,
+      "ms": 4
+    },
+    {
+      "label": "health",
+      "at": 1798333529.9591794,
+      "port": 5174,
+      "status": 200,
+      "ok": true,
+      "ms": 2
+    },
+    {
+      "label": "version",
+      "at": 1798333529.9613287,
+      "port": 18080,
+      "status": 200,
+      "ok": true,
+      "ms": 2
+    },
+    {
+      "label": "health",
+      "at": 1798333529.9630742,
+      "port": 18080,
+      "status": 200,
+      "ok": true,
+      "ms": 2
+    },
+    {
+      "label": "login",
+      "at": 1798333529.9651768,
+      "port": 5174,
+      "status": 200,
+      "ok": true,
+      "ms": 109
+    },
+    {
+      "label": "auth",
+      "at": 1798333530.074101,
+      "port": 5174,
+      "status": 200,
+      "ok": true,
+      "ms": 7
+    },
+    {
+      "label": "connections",
+      "at": 1798333530.0807226,
+      "port": 5174,
+      "status": 200,
+      "ok": true,
+      "ms": 10
+    },
+    {
+      "label": "sources",
+      "at": 1798333530.09048,
+      "port": 5174,
+      "status": 200,
+      "ok": true,
+      "ms": 82
+    },
+    {
+      "label": "admin/roles",
+      "at": 1798333530.1731622,
+      "port": 5174,
+      "status": 200,
+      "ok": true,
+      "ms": 122
+    },
+    {
+      "label": "initialize",
+      "at": 1798333530.3021863,
+      "port": 18080,
+      "status": 200,
+      "ok": true,
+      "ms": 955
+    },
+    {
+      "label": "initialized",
+      "at": 1798333531.2576706,
+      "port": 18080,
+      "status": 202,
+      "ok": true,
+      "ms": 75
+    },
+    {
+      "label": "tools/list",
+      "at": 1798333531.332935,
+      "port": 18080,
+      "status": 200,
+      "ok": true,
+      "ms": 448
+    },
+    {
+      "label": "live-overlap",
+      "at": 1798333531.7848926,
+      "port": 5174,
+      "status": 200,
+      "ok": true,
+      "ms": 31
+    },
+    {
+      "label": "admin-overlap",
+      "at": 1798333531.7839072,
+      "port": 5174,
+      "status": 200,
+      "ok": true,
+      "ms": 603
+    },
+    {
+      "label": "tools/call",
+      "at": 1798333531.7835617,
+      "port": 18080,
+      "status": 200,
+      "ok": true,
+      "ms": 20434
+    },
+    {
+      "label": "admin-recovery",
+      "at": 1798333552.2192159,
+      "port": 5174,
+      "status": 200,
+      "ok": true,
+      "ms": 202
+    },
+    {
+      "label": "mcp-close",
+      "at": 1798333552.4208739,
+      "port": 18080,
+      "status": 200,
+      "ok": true,
+      "ms": 32
+    },
+    {
+      "label": "logout",
+      "at": 1798333552.4531093,
+      "port": 5174,
+      "status": 200,
+      "ok": true,
+      "ms": 43
+    }
+  ]
+}

@@ -1,0 +1,989 @@
+{
+  "method": "Match host error receipts to unique tool-use IDs. Classify by message fragments and count query members. No attribution to underlying datastore, permission or concurrent execution from wording alone.",
+  "receipts": [
+    {
+      "caseId": "QB-FOLLOW-03",
+      "plan": 1,
+      "atUtc": "2026-12-27T08:44:22.495Z",
+      "tool": "data_query_run",
+      "category": "source_scope_hint",
+      "traceDigests": [],
+      "bareSegment": true,
+      "dimensions": 0,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": false,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-03",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:45:22.692Z",
+      "tool": "data_query_run",
+      "category": "source_scope_hint",
+      "traceDigests": [],
+      "bareSegment": true,
+      "dimensions": 0,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": false,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-03",
+      "plan": 3,
+      "atUtc": "2026-12-27T08:46:20.516Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "41b8ad8caf2a69d92bdbf025a8b45b93f4a72c67bae8a671c5408a3d21a43135"
+      ],
+      "bareSegment": true,
+      "dimensions": 0,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-03",
+      "plan": 3,
+      "atUtc": "2026-12-27T08:46:22.716Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "3381f1be9d30781cef5b591846e5d2dfd29ae6958dbcd99dc671700ace7667ef"
+      ],
+      "bareSegment": true,
+      "dimensions": 0,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-03",
+      "plan": 3,
+      "atUtc": "2026-12-27T08:46:26.854Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "0c88500a71aaa5e8fa2dd8728f4a935f24668dd426a5cb695a4eb71c734b0334"
+      ],
+      "bareSegment": true,
+      "dimensions": 0,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-03",
+      "plan": 3,
+      "atUtc": "2026-12-27T08:46:33.918Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "770ac5070516fc370d8f3b316894bba7fb77cbac4c2498cac09954fce7bc7cf1"
+      ],
+      "bareSegment": true,
+      "dimensions": 0,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": 1,
+      "atUtc": "2026-12-27T08:41:43.233Z",
+      "tool": "data_query_run",
+      "category": "incomplete_input",
+      "traceDigests": [
+        "327417b9ccdc3188c6b8e53a0a6c7bc0421e1018e68fba4604d7343db47c2d80"
+      ],
+      "bareSegment": true,
+      "dimensions": 0,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": false,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": 1,
+      "atUtc": "2026-12-27T08:41:46.289Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "1285de3330e9907c55ae64d1fac079541a73c05df395f666b6eb58da66090a5a"
+      ],
+      "bareSegment": true,
+      "dimensions": 0,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": 1,
+      "atUtc": "2026-12-27T08:41:49.200Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "4b245ec0e61f1cd016c54b8501201ad7f4308edf19761a3707aa43c0eab1964f"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": 1,
+      "atUtc": "2026-12-27T08:41:54.594Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "53ce62fe03e278d185d64fdd4f18363e79dea3f5346daa9c0103e6c5f39dde66"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": 1,
+      "atUtc": "2026-12-27T08:42:00.989Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "00889010b1fe084f46255a6564a8947af040e0926eb275c9a1d49084ef0b6217"
+      ],
+      "bareSegment": true,
+      "dimensions": 0,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:42:35.344Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "42e639d38294fad6260d7c4aa9f803c702244a4d664e6a0aa337cda8280907a6"
+      ],
+      "bareSegment": true,
+      "dimensions": 0,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:42:37.837Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "12c3d3e6f6d1179db7b22f4bac2e7821f87557c41bf6c13db29fc0e89d144d9b"
+      ],
+      "bareSegment": true,
+      "dimensions": 0,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:42:41.074Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "43a61ef4265fe7ae89627317624c59217bdebc6ce22c0e88b880eba43ecdde02"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:42:49.617Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "3b100af11775abd64b42d5a02ab8f29c42fe02ca95dd7968c0a2296263d7f770"
+      ],
+      "bareSegment": true,
+      "dimensions": 0,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": 3,
+      "atUtc": "2026-12-27T08:43:32.805Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "fad2bdb8563a17325715bba848bf806b85f8fab8c4bd099c48c9329c948f14ec"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": 3,
+      "atUtc": "2026-12-27T08:43:35.871Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "00e76ff6f73a77162d83ab5c5cc0b9e46eef846817625036e8b053870b580f71"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": 3,
+      "atUtc": "2026-12-27T08:43:44.859Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "0ac50fd92357b09f61b778d40d18f85f377473e2fe49293d3c13fd17d15f6b3b"
+      ],
+      "bareSegment": true,
+      "dimensions": 0,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": 3,
+      "atUtc": "2026-12-27T08:43:49.583Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "6c597381fcd4170081cf2171321bc89d0e7b944742332007c40244dabf80e5a7"
+      ],
+      "bareSegment": true,
+      "dimensions": 0,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 1,
+      "atUtc": "2026-12-27T08:39:57.490Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "67819fa7597a6db33d47b97f30da537cbfb65188bdca6d85d4bf217da556839a"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 1,
+      "atUtc": "2026-12-27T08:39:59.701Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "bf7cf06effc6049b057fd5f19269ba9c9509f820850e2698e92c54c596f7e1d0"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 1,
+      "atUtc": "2026-12-27T08:40:07.349Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "af6da19ee1fb73db707fb31868ba680fb2efe8fc15451002ac45e395b73ca89d"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 1,
+      "atUtc": "2026-12-27T08:40:09.777Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "5301069af5d19cf40087cde917ae11072ca4b28731513f0ff4bce03e972b0f97"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 1,
+      "atUtc": "2026-12-27T08:40:20.763Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "01753ce5cc0631a5a424ad0017b566f44bfe92154f5d038f967f5b28b45bf6d2"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 1,
+      "atUtc": "2026-12-27T08:40:23.389Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "6284e59824a7e8507471b75487036e11911aa27c58cb8986c00009dac76c44e1"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:40:36.367Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "ec4220c76437ab3d2b779834c26dafc65e3ea2774f494e7a0970f3469a022c57"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:40:38.946Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "61fb6ef1a6219f3aee4ebbadfb00508eaa3402d7089648fac89d8ab46826060c"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:40:42.303Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "586c7495474d718b47789ca3de3cc10454ca8798462cb9d9f88f429e43a3f233"
+      ],
+      "bareSegment": true,
+      "dimensions": 0,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:40:48.993Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "0093b09fb1e9ee668852359e01d4af0351bedd4bf60602656973293db221a44e"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:40:51.393Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "ba6896cc35467214d47972fbea3c4cb7d873164b2af20c70eddec3772fc452aa"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:40:57.003Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "a088dd57de9eee51e28634551bb08ae9e25b01c4f54671b7aa3699e853e739c7"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:40:59.184Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "1bc027581c37ca591c4cc9abc833d271d35d0ec501916884ab433c8f40e7b95b"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 3,
+      "atUtc": "2026-12-27T08:41:08.438Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "f1aff2444072887d1293cd002f064609024077b01d218bcc97cdcea4671745e5"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 3,
+      "atUtc": "2026-12-27T08:41:10.652Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "a8bb6fe9049362b548ef30c84d8356f78429b390e90a2c0afe03d8564216ab85"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 3,
+      "atUtc": "2026-12-27T08:41:20.981Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "c6116e78112b660fda83593dd79e9cb1b5e5c070a8e8908034157e5bac677b81"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 3,
+      "atUtc": "2026-12-27T08:41:24.102Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "00c5f24d8986df6090c314448c435d9a3f76ae8dd96bb6a6598829fcfb635d6c"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 3,
+      "atUtc": "2026-12-27T08:41:30.972Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "be1979c3643b9361f7859689ba49469375fc19e0ebc5cfb2e68aab970dee35ee"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 3,
+      "atUtc": "2026-12-27T08:41:33.876Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "55e36322ad87d25cc4719c44bfe1bdbc871a4f2810e41b0db70706b7c1ca77d1"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 1,
+      "atUtc": "2026-12-27T08:47:34.303Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "a2fb5cd2454fccc1515d7b5fd94f2477c778a0f4ce7d970b42270a3ae6b4234e"
+      ],
+      "bareSegment": true,
+      "dimensions": 2,
+      "measures": 2,
+      "sourcePeople": true,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 1,
+      "atUtc": "2026-12-27T08:47:37.320Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "15bc068684f21f675dd9b5064f31f785adc93cac5188efeee459d0644bfe551b"
+      ],
+      "bareSegment": true,
+      "dimensions": 2,
+      "measures": 2,
+      "sourcePeople": true,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 1,
+      "atUtc": "2026-12-27T08:47:40.009Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "3a50bbde1d298004ecb31f79f8f9a548718a5c66384c399de4cbfc1276d2d6d1"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 1,
+      "atUtc": "2026-12-27T08:47:44.426Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "edffa2f1ed9bda0d3977fb36e9016d2f7b0a44954e9ffb33acde68e72d852f7f"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:48:10.171Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "c3420f790c1a2295e2b8627f67666e4ae7fd22a0f2a585a6e24e39fd57825890"
+      ],
+      "bareSegment": true,
+      "dimensions": 2,
+      "measures": 1,
+      "sourcePeople": true,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:48:10.245Z",
+      "tool": "data_query_run",
+      "category": "detail_definition_or_generation_unavailable",
+      "traceDigests": [
+        "2d6ccb6ee162d4e3df8daa3ecb817b8e4a2ef9ebdf4d03076bb97ca1ae2ad71d"
+      ],
+      "bareSegment": false,
+      "dimensions": 3,
+      "measures": 0,
+      "sourcePeople": true,
+      "retryUnchanged": false,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:48:13.429Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "8645244b41a2ee163500ca708b6ed5b2dac6608b1ea47b4e0cb31a1d185881bf"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:48:13.458Z",
+      "tool": "data_query_run",
+      "category": "detail_definition_or_generation_unavailable",
+      "traceDigests": [
+        "f481a9344201e88623d4d19931baf6c31af8160350a3e5a915f8f28a6d851e33"
+      ],
+      "bareSegment": false,
+      "dimensions": 2,
+      "measures": 0,
+      "sourcePeople": true,
+      "retryUnchanged": false,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:48:18.505Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "621bd6796eba5866ad87dc3ba631e46fa7e98164d690c5906017f99155d93d82"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:48:26.912Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "bd30d3e0dc471bf408cc85ea8a25dc6d64d11113a0e71783a4a24dc92e321838"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 1,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:48:26.984Z",
+      "tool": "data_query_run",
+      "category": "detail_definition_or_generation_unavailable",
+      "traceDigests": [
+        "95c3e1bc87d6023b660f4187f0566461f07cbc8a195e952d228cb03518b2afa3"
+      ],
+      "bareSegment": false,
+      "dimensions": 2,
+      "measures": 0,
+      "sourcePeople": true,
+      "retryUnchanged": false,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:48:30.391Z",
+      "tool": "data_query_run",
+      "category": "detail_definition_or_generation_unavailable",
+      "traceDigests": [
+        "3b4bdd66b949606065ff2154708744325092e1a5a359089a7e6cd02c34482b4c"
+      ],
+      "bareSegment": false,
+      "dimensions": 1,
+      "measures": 0,
+      "sourcePeople": true,
+      "retryUnchanged": false,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:48:34.066Z",
+      "tool": "data_query_run",
+      "category": "detail_definition_or_generation_unavailable",
+      "traceDigests": [
+        "99a15ed9e45c22d25e0a2ea91a7596a833714df8bc2e8a455d4bcef6c2eea632"
+      ],
+      "bareSegment": false,
+      "dimensions": 1,
+      "measures": 0,
+      "sourcePeople": true,
+      "retryUnchanged": false,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 3,
+      "atUtc": "2026-12-27T08:48:50.095Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "e7ffb84e7f287aefde1f1f9691d9a0f3661533cb543b1c628bae6a2ffc363265"
+      ],
+      "bareSegment": true,
+      "dimensions": 2,
+      "measures": 2,
+      "sourcePeople": true,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 3,
+      "atUtc": "2026-12-27T08:48:52.398Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "82eda47350842c6a3b86e578a9b8d27adb31deed5dead931aa482e1688ccb576"
+      ],
+      "bareSegment": true,
+      "dimensions": 2,
+      "measures": 2,
+      "sourcePeople": true,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 3,
+      "atUtc": "2026-12-27T08:48:54.662Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "e70bc4b59918aada475193cd23d2de16a358e97edd873e2d214a638caf142b49"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 3,
+      "atUtc": "2026-12-27T08:48:54.719Z",
+      "tool": "data_query_run",
+      "category": "detail_definition_or_generation_unavailable",
+      "traceDigests": [
+        "f813bfc622422760b58fe6efa00d840165e45e72bb3d73f53d5107424024bd15"
+      ],
+      "bareSegment": false,
+      "dimensions": 2,
+      "measures": 0,
+      "sourcePeople": true,
+      "retryUnchanged": false,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 3,
+      "atUtc": "2026-12-27T08:48:57.625Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "e892bd01f154823e7e8a27c829ae7f40a567bd2dbc852c1568ff8afb90a85ae1"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 3,
+      "atUtc": "2026-12-27T08:49:02.710Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "38fa8ebd3d07e3b474711a52686d602beb16fe21fc4794a36bdee32a81131480"
+      ],
+      "bareSegment": true,
+      "dimensions": 1,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 3,
+      "atUtc": "2026-12-27T08:49:07.608Z",
+      "tool": "data_query_run",
+      "category": "detail_definition_or_generation_unavailable",
+      "traceDigests": [
+        "4962ec7e2d91cd0629d5300093445680ff7b19d83fa713ca1a6895f563bb9d55"
+      ],
+      "bareSegment": false,
+      "dimensions": 2,
+      "measures": 0,
+      "sourcePeople": true,
+      "retryUnchanged": false,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-BIZ-01",
+      "plan": 1,
+      "atUtc": "2026-12-27T08:39:26.278Z",
+      "tool": "data_query_run",
+      "category": "source_scope_hint",
+      "traceDigests": [],
+      "bareSegment": true,
+      "dimensions": 0,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": false,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-BIZ-01",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:39:35.109Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "737303af472961995b244cc578a91e8242e4a9442c8fe758959aafdb6ec9725f"
+      ],
+      "bareSegment": true,
+      "dimensions": 0,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-BIZ-01",
+      "plan": 2,
+      "atUtc": "2026-12-27T08:39:36.602Z",
+      "tool": "data_query_run",
+      "category": "unconfirmed",
+      "traceDigests": [
+        "7d9618fb5c4f1accee4aeb6e120aeb3c666497942cb2a4ed47b0bb6d198058cc"
+      ],
+      "bareSegment": true,
+      "dimensions": 0,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": true,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-BIZ-01",
+      "plan": 3,
+      "atUtc": "2026-12-27T08:39:47.747Z",
+      "tool": "data_query_run",
+      "category": "source_scope_hint",
+      "traceDigests": [],
+      "bareSegment": true,
+      "dimensions": 0,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": false,
+      "sourceSegmentHint": false
+    }
+  ]
+}

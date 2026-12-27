@@ -12,6 +12,7 @@ describe("data QA fallback instructions contract", () => {
     expect(text).toContain("标记为 `hybrid`");
     expect(text).toContain("只能称为“实现单价”");
     expect(text).toContain("同一指纹最多做一次");
+    expect(text).toContain("停止猜测名称");
     // REQ-0122 D1／D7：重查询主桶 60／900s；轻元数据独立高额度。
     // Spec 162 修订（D8 / SC-40）：口径改为「已结算数据处理时长」，不含思考时间。
     expect(text).toContain("同一问询最多 60 次**重查询**工具调用");

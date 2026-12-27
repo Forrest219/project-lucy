@@ -1,0 +1,1304 @@
+{
+  "commit": "a3ae397fbe258bf603d4635223f5ecfd5f5bb276",
+  "apiTimingsColumns": [
+    "method",
+    "path",
+    "status",
+    "ms"
+  ],
+  "attempts": [
+    {
+      "apiTimings": [
+        ["GET", "/api/connections", 200, 6.91],
+        ["POST", "/api/connections", 200, 18.38],
+        ["POST", "/api/connections", 200, 2283.02],
+        ["POST", "/api/connections/sqlite-demo/schema-structure", 200, 10.27],
+        ["POST", "/api/catalog/assets/validate", 200, 4.44],
+        ["POST", "/api/catalog/assets/upload", 200, 18.8],
+        ["PUT", "/api/connections/sqlite-demo/enabled-tables", 200, 1391.55],
+        ["POST", "/api/semantic-assets/reindex", 200, 1178.88],
+        ["GET", "/api/admin/admins/duty-policy", 200, 11.47],
+        ["POST", "/api/admin/agents", 200, 107.15],
+        ["POST", "/api/admin/agents", 200, 78.34],
+        ["POST", "/api/admin/agents", 200, 97],
+        ["GET", "/api/admin/admins/duty-policy", 200, 12.07],
+        ["POST", "/api/admin/admins", 200, 43.42],
+        ["GET", "/api/admin/admins/duty-policy", 200, 6.99],
+        ["POST", "/api/admin/admins", 200, 32.96],
+        ["GET", "/api/admin/admins/duty-policy", 200, 9.02],
+        ["POST", "/api/admin/admins", 200, 34.36],
+        ["GET", "/api/metrics", 200, 3.58],
+        ["POST", "/api/metrics", 201, 113.24],
+        ["POST", "/api/admin/agents/full_du/tokens", 200, 38.69],
+        ["POST", "/api/admin/agents/east_du/tokens", 200, 32.25],
+        ["POST", "/api/admin/agents/none_du/tokens", 200, 18.63],
+        ["DELETE", "/api/admin/agents/full_du/tokens/<redacted>", 200, 36.78],
+        ["DELETE", "/api/admin/agents/east_du/tokens/<redacted>", 200, 36.54],
+        ["DELETE", "/api/admin/agents/none_du/tokens/<redacted>", 200, 27.72]
+      ],
+      "fixtures": {
+        "roles": [],
+        "agents": [
+          "full_du",
+          "east_du",
+          "none_du"
+        ]
+      },
+      "checks": [
+        {
+          "label": "full",
+          "ms": 1947,
+          "expected": [
+            6,
+            600
+          ],
+          "actual": [
+            6,
+            600
+          ],
+          "denied": false
+        },
+        {
+          "label": "east",
+          "ms": 592,
+          "expected": [
+            3,
+            300
+          ],
+          "actual": [
+            3,
+            300
+          ],
+          "denied": false
+        },
+        {
+          "label": "none",
+          "ms": 67,
+          "expected": null,
+          "actual": [],
+          "denied": true,
+          "reason": "tool_forbidden"
+        }
+      ],
+      "start": "2026-12-27T02:03:20.596Z",
+      "image": "sha256:f9f031c5bbd16115dadded35961a18d6460888e49f8f44adb17fa0e1b72cfa54",
+      "limits": [
+        "2000000000",
+        "4294967296"
+      ],
+      "phase": "prepare",
+      "outcome": "passed",
+      "end": "2026-12-27T02:03:29.125Z",
+      "credentialsIssued": 3
+    },
+    {
+      "apiTimings": [
+        ["GET", "/api/admin/admins/duty-policy", 200, 13.76],
+        ["GET", "/api/admin/admins/duty-policy", 200, 9.27],
+        ["GET", "/api/admin/admins/duty-policy", 200, 9.29],
+        ["GET", "/api/admin/admins/duty-policy", 200, 7.23],
+        ["GET", "/api/metrics", 200, 6.24],
+        ["GET", "/api/admin/admins/duty-policy", 200, 9.98],
+        ["POST", "/api/admin/agents/full_du/tokens", 200, 21.46],
+        ["POST", "/api/admin/agents/east_du/tokens", 200, 28.99],
+        ["POST", "/api/admin/agents/none_du/tokens", 200, 23.81],
+        ["GET", "/api/metrics", 200, 7.45],
+        ["GET", "/api/admin/mcp-runtime/status", 200, 3.53],
+        ["DELETE", "/api/admin/agents/full_du/tokens/<redacted>", 200, 26.38],
+        ["DELETE", "/api/admin/agents/east_du/tokens/<redacted>", 200, 15.1],
+        ["DELETE", "/api/admin/agents/none_du/tokens/<redacted>", 200, 25.07]
+      ],
+      "checks": [
+        {
+          "label": "before-full",
+          "ms": 460,
+          "expected": [
+            6,
+            600
+          ],
+          "actual": [
+            6,
+            600
+          ],
+          "denied": false
+        },
+        {
+          "label": "before-east",
+          "ms": 401,
+          "expected": [
+            3,
+            300
+          ],
+          "actual": [
+            3,
+            300
+          ],
+          "denied": false
+        },
+        {
+          "label": "before-none",
+          "ms": 42,
+          "expected": null,
+          "actual": [],
+          "denied": true,
+          "reason": "tool_forbidden"
+        }
+      ],
+      "start": "2026-12-27T02:04:42.786Z",
+      "image": "sha256:f9f031c5bbd16115dadded35961a18d6460888e49f8f44adb17fa0e1b72cfa54",
+      "limits": [
+        "2000000000",
+        "4294967296"
+      ],
+      "phase": "browser",
+      "loadingIndependent": true,
+      "foreground": [
+        {
+          "label": "/admin/accounts",
+          "elapsed": 1747,
+          "injected": 1200,
+          "visible": true,
+          "focus": true,
+          "viewport": [
+            1920,
+            1080
+          ],
+          "api": [
+            ["/api/auth/status", 35],
+            ["/api/branding", 12],
+            ["/api/admin/ui-usage/page-view", 12],
+            ["/api/admin/admins/duty-policy", 1218],
+            ["/api/admin/admins", 18]
+          ]
+        }
+      ],
+      "outcome": "failed",
+      "stage": "DU-09 E1,E2,E3",
+      "failure": "locator.selectOption: Timeout 9000ms exceeded.",
+      "end": "2026-12-27T02:04:56.879Z",
+      "credentialsIssued": 3
+    },
+    {
+      "apiTimings": [
+        ["GET", "/api/admin/admins/duty-policy", 200, 13.91],
+        ["GET", "/api/admin/admins/duty-policy", 200, 9.7],
+        ["GET", "/api/admin/admins/duty-policy", 200, 10.6],
+        ["GET", "/api/admin/admins/duty-policy", 200, 7.52],
+        ["GET", "/api/metrics", 200, 5.08],
+        ["GET", "/api/admin/admins/duty-policy", 200, 7.75],
+        ["POST", "/api/admin/agents/full_du/tokens", 200, 22.07],
+        ["POST", "/api/admin/agents/east_du/tokens", 200, 25.89],
+        ["POST", "/api/admin/agents/none_du/tokens", 200, 22.08],
+        ["GET", "/api/metrics", 200, 6.3],
+        ["GET", "/api/admin/mcp-runtime/status", 200, 2.66],
+        ["POST", "/api/admin/admins/duty-policy/preview", 409, 26.61],
+        ["GET", "/api/admin/admins/duty-policy", 200, 13.54],
+        ["POST", "/api/admin/admins/duty-policy/preview", 200, 7.46],
+        ["POST", "/api/admin/admins/duty-policy/preview", 200, 6.97],
+        ["POST", "/api/admin/admins/duty-policy/commit", 409, 8.35],
+        ["GET", "/api/admin/admins/duty-policy", 200, 5.98],
+        ["POST", "/api/admin/admins/duty-policy/commit", 200, 8.79],
+        ["GET", "/api/admin/admins/duty-policy", 200, 10.81],
+        ["GET", "/api/admin/mcp-runtime/status", 200, 5.92],
+        ["GET", "/api/metrics", 200, 9.11],
+        ["DELETE", "/api/admin/agents/full_du/tokens/<redacted>", 200, 25.47],
+        ["DELETE", "/api/admin/agents/east_du/tokens/<redacted>", 200, 24.26],
+        ["DELETE", "/api/admin/agents/none_du/tokens/<redacted>", 200, 19.41]
+      ],
+      "checks": [
+        {
+          "label": "before-full",
+          "ms": 469,
+          "expected": [
+            6,
+            600
+          ],
+          "actual": [
+            6,
+            600
+          ],
+          "denied": false
+        },
+        {
+          "label": "before-east",
+          "ms": 495,
+          "expected": [
+            3,
+            300
+          ],
+          "actual": [
+            3,
+            300
+          ],
+          "denied": false
+        },
+        {
+          "label": "before-none",
+          "ms": 61,
+          "expected": null,
+          "actual": [],
+          "denied": true,
+          "reason": "tool_forbidden"
+        },
+        {
+          "label": "after-full",
+          "ms": 523,
+          "expected": [
+            6,
+            600
+          ],
+          "actual": [
+            6,
+            600
+          ],
+          "denied": false
+        },
+        {
+          "label": "after-east",
+          "ms": 463,
+          "expected": [
+            3,
+            300
+          ],
+          "actual": [
+            3,
+            300
+          ],
+          "denied": false
+        },
+        {
+          "label": "after-none",
+          "ms": 22,
+          "expected": null,
+          "actual": [],
+          "denied": true,
+          "reason": "tool_forbidden"
+        }
+      ],
+      "start": "2026-12-27T02:05:09.156Z",
+      "image": "sha256:f9f031c5bbd16115dadded35961a18d6460888e49f8f44adb17fa0e1b72cfa54",
+      "limits": [
+        "2000000000",
+        "4294967296"
+      ],
+      "phase": "browser",
+      "loadingIndependent": true,
+      "foreground": [
+        {
+          "label": "/admin/accounts",
+          "elapsed": 1612,
+          "injected": 1200,
+          "visible": true,
+          "focus": true,
+          "viewport": [
+            1920,
+            1080
+          ],
+          "api": [
+            ["/api/auth/status", 21],
+            ["/api/branding", 11],
+            ["/api/admin/admins/duty-policy", 1215],
+            ["/api/admin/admins", 7],
+            ["/api/admin/ui-usage/page-view", 4]
+          ]
+        },
+        {
+          "label": "preview",
+          "elapsed": 62,
+          "injected": 0,
+          "visible": true,
+          "focus": true,
+          "viewport": [
+            1920,
+            1080
+          ],
+          "api": [
+            ["/api/admin/admins/duty-policy/preview", 4],
+            ["/api/admin/admins/duty-policy/preview", 13]
+          ]
+        },
+        {
+          "label": "activation",
+          "elapsed": 114,
+          "injected": 0,
+          "visible": true,
+          "focus": true,
+          "viewport": [
+            1920,
+            1080
+          ],
+          "api": [
+            ["/api/admin/admins/duty-policy/commit", 43],
+            ["/api/admin/admins/duty-policy", 15]
+          ]
+        }
+      ],
+      "taskCount": 27,
+      "decisionWaitMs": 69,
+      "activation": {
+        "id": "0761e049-fb53-4177-ac5a-1dee898d2238",
+        "phase": "active",
+        "generation": 1
+      },
+      "outcome": "passed",
+      "end": "2026-12-27T02:05:16.015Z",
+      "credentialsIssued": 3
+    },
+    {
+      "apiTimings": [
+        ["GET", "/api/admin/admins/duty-policy", 200, 18.86],
+        ["GET", "/api/admin/admins/duty-policy", 200, 14.27],
+        ["POST", "/api/admin/agents/full_du/tokens", 200, 30.61],
+        ["POST", "/api/admin/agents/east_du/tokens", 200, 26.13],
+        ["GET", "/api/admin/mcp-runtime/status", 200, 6.85],
+        ["GET", "/api/admin/mcp-runtime/status", 403, 3.74],
+        ["GET", "/api/metrics", 403, 3.58],
+        ["GET", "/api/metrics", 200, 6.97],
+        ["POST", "/api/metrics", 403, 4.09],
+        ["POST", "/api/admin/admins", 403, 3.65],
+        ["GET", "/api/admin/admins", 403, 4.53],
+        ["GET", "/api/metrics/finance.revenue", 404, 3.96],
+        ["GET", "/api/metrics", 200, 6.66],
+        ["GET", "/api/admin/admins/duty-policy", 200, 6.16],
+        ["POST", "/api/metrics", 200, 36.62],
+        ["GET", "/api/admin/mcp-runtime/status", 200, 6.44],
+        ["GET", "/api/metrics", 200, 17.91],
+        ["GET", "/api/metrics/sales.revenue", 404, 5.42],
+        ["DELETE", "/api/admin/agents/full_du/tokens/<redacted>", 200, 38.02],
+        ["DELETE", "/api/admin/agents/east_du/tokens/<redacted>", 200, 19.03]
+      ],
+      "checks": [],
+      "start": "2026-12-27T02:06:02.684Z",
+      "image": "sha256:f9f031c5bbd16115dadded35961a18d6460888e49f8f44adb17fa0e1b72cfa54",
+      "limits": [
+        "2000000000",
+        "4294967296"
+      ],
+      "phase": "verify",
+      "outcome": "failed",
+      "stage": "DU-03 combined and independent",
+      "failure": "metrics/sales.revenue returned 404 METRIC_NOT_FOUND",
+      "end": "2026-12-27T02:06:03.157Z",
+      "credentialsIssued": 2
+    },
+    {
+      "apiTimings": [
+        ["GET", "/api/admin/admins/duty-policy", 200, 9.01],
+        ["GET", "/api/admin/admins/duty-policy", 200, 8.04],
+        ["POST", "/api/admin/agents/full_du/tokens", 200, 24.13],
+        ["POST", "/api/admin/agents/east_du/tokens", 200, 21.05],
+        ["GET", "/api/admin/mcp-runtime/status", 200, 6.04],
+        ["GET", "/api/admin/mcp-runtime/status", 403, 4.21],
+        ["GET", "/api/metrics", 403, 3.63],
+        ["GET", "/api/metrics", 200, 7.78],
+        ["POST", "/api/metrics", 403, 3.92],
+        ["POST", "/api/admin/admins", 403, 4.33],
+        ["GET", "/api/admin/admins", 403, 3.42],
+        ["GET", "/api/metrics/finance.revenue", 404, 3.72],
+        ["GET", "/api/metrics", 200, 9.33],
+        ["GET", "/api/admin/admins/duty-policy", 200, 9.33],
+        ["POST", "/api/metrics", 200, 27.11],
+        ["GET", "/api/admin/mcp-runtime/status", 200, 5.9],
+        ["GET", "/api/metrics", 200, 21.3],
+        ["GET", "/api/metrics/sales.revenue", 404, 3.79],
+        ["POST", "/api/admin/admins/duty-policy/preview", 400, 126.35],
+        ["POST", "/api/admin/admins/duty-policy/preview", 400, 5.75],
+        ["POST", "/api/admin/admins/duty-policy/preview", 400, 8.41],
+        ["POST", "/api/admin/admins/duty-policy/preview", 400, 6.01],
+        ["POST", "/api/admin/admins/duty-policy/preview", 400, 6.81],
+        ["POST", "/api/admin/admins/duty-policy/preview", 400, 7.1],
+        ["GET", "/api/admin/diagnostics/runtime-summary", 200, 12.77],
+        ["POST", "/api/admin/mcp-runtime/canary", 403, 4.33],
+        ["POST", "/api/admin/mcp-runtime/reload", 403, 6.26],
+        ["GET", "/api/admin/ui-usage/overview", 403, 4.95],
+        ["POST", "/api/admin/admins/duty-policy/preview", 200, 13.46],
+        ["POST", "/api/admin/admins/duty-policy/preview", 200, 7.89],
+        ["POST", "/api/admin/admins/duty-policy/commit", 200, 41.98],
+        ["POST", "/api/admin/admins/duty-policy/commit", 409, 11.03],
+        ["POST", "/api/admin/mcp-runtime/canary", 403, 5.93],
+        ["POST", "/api/admin/mcp-runtime/canary", 403, 6.12],
+        ["POST", "/api/admin/mcp-runtime/reload", 403, 8.79],
+        ["GET", "/api/admin/ui-usage/overview", 200, 16.08],
+        ["GET", "/api/admin/ui-usage/overview", 403, 7.88],
+        ["DELETE", "/api/admin/agents/full_du/tokens/<redacted>", 200, 25.64],
+        ["DELETE", "/api/admin/agents/east_du/tokens/<redacted>", 200, 20.37]
+      ],
+      "checks": [
+        {
+          "label": "independent full",
+          "ms": 461,
+          "expected": [
+            6,
+            600
+          ],
+          "actual": [
+            6,
+            600
+          ],
+          "denied": false
+        },
+        {
+          "label": "independent east",
+          "ms": 520,
+          "expected": [
+            3,
+            300
+          ],
+          "actual": [
+            3,
+            300
+          ],
+          "denied": false
+        },
+        {
+          "label": "same session after expansion",
+          "ms": 498,
+          "expected": [
+            3,
+            300
+          ],
+          "actual": [
+            3,
+            300
+          ],
+          "denied": false
+        }
+      ],
+      "start": "2026-12-27T02:06:12.242Z",
+      "image": "sha256:f9f031c5bbd16115dadded35961a18d6460888e49f8f44adb17fa0e1b72cfa54",
+      "limits": [
+        "2000000000",
+        "4294967296"
+      ],
+      "phase": "verify",
+      "transitions": [
+        {
+          "operation": "9a59f703-6520-49c6-a2f4-bc55787221d2",
+          "phase": "active",
+          "generation": 2
+        }
+      ],
+      "outcome": "passed",
+      "end": "2026-12-27T02:06:14.488Z",
+      "credentialsIssued": 2
+    },
+    {
+      "apiTimings": [
+        ["GET", "/api/admin/admins/duty-policy", 200, 13.38],
+        ["POST", "/api/admin/agents/full_du/tokens", 200, 111.05],
+        ["POST", "/api/admin/agents/east_du/tokens", 200, 32.09],
+        ["POST", "/api/admin/admins", 200, 59.97],
+        ["GET", "/api/admin/admins/duty-policy", 200, 12.76],
+        ["POST", "/api/admin/admins/duty-policy/preview", 200, 9.33],
+        ["POST", "/api/admin/admins/duty-policy/commit", 200, 43.35],
+        ["GET", "/api/admin/mcp-runtime/status", 200, 8.64],
+        ["PATCH", "/api/admin/admins/former7247550", 200, 25.5],
+        ["GET", "/api/admin/mcp-runtime/status", 401, 2.94],
+        ["DELETE", "/api/admin/admins/former7247550", 200, 16.54],
+        ["POST", "/api/admin/admins", 200, 48.62],
+        ["GET", "/api/admin/admins/duty-policy", 200, 8.57],
+        ["GET", "/api/admin/mcp-runtime/status", 403, 4.72],
+        ["DELETE", "/api/admin/admins/former7247550", 200, 94.09],
+        ["POST", "/api/admin/agents", 200, 97.81],
+        ["POST", "/api/admin/agents/agent7247550/tokens", 200, 72.71],
+        ["PATCH", "/api/admin/agents/agent7247550", 200, 81.6],
+        ["POST", "/api/admin/agents/full_du/tokens", 200, 114.99],
+        ["DELETE", "/api/admin/agents/full_du/tokens/<redacted>", 200, 51.61],
+        ["GET", "/api/admin/mcp-runtime/status", 503, 17.98],
+        ["GET", "/api/admin/admins/duty-policy", 503, 38.96],
+        ["GET", "/api/admin/admins", 200, 37.39],
+        ["GET", "/api/admin/mcp-runtime/status", 200, 7.16],
+        ["DELETE", "/api/admin/agents/full_du/tokens/<redacted>", 200, 46.45],
+        ["DELETE", "/api/admin/agents/east_du/tokens/<redacted>", 200, 25.17],
+        ["DELETE", "/api/admin/agents/agent7247550/tokens/<redacted>", 200, 21.75]
+      ],
+      "fixtures": {
+        "roles": [],
+        "agents": [
+          "agent7247550"
+        ]
+      },
+      "checks": [
+        {
+          "label": "unrelated before disable",
+          "ms": 822,
+          "expected": [
+            3,
+            300
+          ],
+          "actual": [
+            3,
+            300
+          ],
+          "denied": false
+        },
+        {
+          "label": "account action not revocation",
+          "ms": 559,
+          "expected": [
+            6,
+            600
+          ],
+          "actual": [
+            6,
+            600
+          ],
+          "denied": false
+        },
+        {
+          "label": "agent before disable",
+          "ms": 602,
+          "expected": [
+            3,
+            300
+          ],
+          "actual": [
+            3,
+            300
+          ],
+          "denied": false
+        },
+        {
+          "label": "agent disabled",
+          "status": 403,
+          "denied": true
+        },
+        {
+          "label": "unrelated after disable",
+          "ms": 429,
+          "expected": [
+            3,
+            300
+          ],
+          "actual": [
+            3,
+            300
+          ],
+          "denied": false
+        },
+        {
+          "label": "before token revoke",
+          "ms": 454,
+          "expected": [
+            6,
+            600
+          ],
+          "actual": [
+            6,
+            600
+          ],
+          "denied": false
+        },
+        {
+          "label": "token revoked",
+          "status": 401,
+          "denied": true
+        },
+        {
+          "label": "other token active",
+          "ms": 416,
+          "expected": [
+            6,
+            600
+          ],
+          "actual": [
+            6,
+            600
+          ],
+          "denied": false
+        },
+        {
+          "label": "unrelated after repair",
+          "ms": 405,
+          "expected": [
+            6,
+            600
+          ],
+          "actual": [
+            6,
+            600
+          ],
+          "denied": false
+        }
+      ],
+      "start": "2026-12-27T02:07:27.588Z",
+      "image": "sha256:f9f031c5bbd16115dadded35961a18d6460888e49f8f44adb17fa0e1b72cfa54",
+      "limits": [
+        "2000000000",
+        "4294967296"
+      ],
+      "phase": "lifecycle",
+      "transitions": [
+        {
+          "operation": "d9d6fda8-45b5-4c77-8b36-d78c5da6dcc1",
+          "phase": "active",
+          "generation": 3
+        }
+      ],
+      "outcome": "passed",
+      "end": "2026-12-27T02:07:32.791Z",
+      "credentialsIssued": 4
+    },
+    {
+      "apiTimings": [
+        ["GET", "/api/admin/admins/duty-policy", 200, 19.82],
+        ["POST", "/api/admin/agents/east_du/tokens", 200, 48.49],
+        ["DELETE", "/api/admin/agents/east_du/tokens/<redacted>", 200, 42.19]
+      ],
+      "checks": [
+        {
+          "label": "before reload",
+          "ms": 474,
+          "expected": [
+            3,
+            300
+          ],
+          "actual": [
+            3,
+            300
+          ],
+          "denied": false
+        },
+        {
+          "label": "after reload",
+          "ms": 507,
+          "expected": [
+            3,
+            300
+          ],
+          "actual": [
+            3,
+            300
+          ],
+          "denied": false
+        }
+      ],
+      "start": "2026-12-27T02:08:00.952Z",
+      "image": "sha256:f9f031c5bbd16115dadded35961a18d6460888e49f8f44adb17fa0e1b72cfa54",
+      "limits": [
+        "2000000000",
+        "4294967296"
+      ],
+      "phase": "runtime",
+      "foreground": [
+        {
+          "label": "/admin/mcp-playground",
+          "elapsed": 893,
+          "injected": 0,
+          "visible": true,
+          "focus": true,
+          "viewport": [
+            1920,
+            1080
+          ],
+          "api": [
+            ["/api/auth/status", 4],
+            ["/api/branding", 11],
+            ["/api/admin/ui-usage/page-view", 17],
+            ["/api/admin/agents", 19],
+            ["/api/admin/mcp-runtime/status", 23]
+          ]
+        },
+        {
+          "label": "canary",
+          "elapsed": 218,
+          "injected": 0,
+          "visible": true,
+          "focus": true,
+          "viewport": [
+            1920,
+            1080
+          ],
+          "api": [
+            ["/api/admin/mcp-runtime/canary", 100],
+            ["/api/admin/mcp-runtime/status", 10]
+          ]
+        },
+        {
+          "label": "/admin/mcp-playground",
+          "elapsed": 122,
+          "injected": 0,
+          "visible": true,
+          "focus": true,
+          "viewport": [
+            1920,
+            1080
+          ],
+          "api": [
+            ["/api/auth/status", 5],
+            ["/api/branding", 10],
+            ["/api/admin/mcp-runtime/status", 16]
+          ]
+        },
+        {
+          "label": "reload",
+          "elapsed": 1827,
+          "injected": 0,
+          "visible": true,
+          "focus": true,
+          "viewport": [
+            1920,
+            1080
+          ],
+          "api": [
+            ["/api/admin/agents", 47],
+            ["/api/admin/mcp-runtime/reload", 1473],
+            ["/api/admin/ui-usage/page-view", 7],
+            ["/api/admin/mcp-runtime/status", 7]
+          ]
+        }
+      ],
+      "canary": "主动检查结果 · 已通过",
+      "outcome": "passed",
+      "end": "2026-12-27T02:08:06.841Z",
+      "credentialsIssued": 1
+    },
+    {
+      "apiTimings": [
+        ["GET", "/api/admin/admins/duty-policy", 200, 9.02],
+        ["GET", "/api/admin/admins/duty-policy", 200, 8.5],
+        ["POST", "/api/admin/admins/duty-policy/preview", 200, 7.53],
+        ["POST", "/api/admin/admins/duty-policy/commit", 503, 57.87],
+        ["GET", "/api/admin/admins/duty-policy", 200, 47.92],
+        ["POST", "/api/admin/admins/duty-policy/commit", 200, 103.45],
+        ["POST", "/api/admin/mcp-runtime/canary", 403, 39.19],
+        ["GET", "/api/admin/mcp-runtime/status", 200, 51.72],
+        ["GET", "/api/metrics", 200, 75.36],
+        ["POST", "/api/admin/admins/duty-policy/resume", 409, 30.31],
+        ["GET", "/api/admin/admins/duty-policy", 200, 26.81],
+        ["POST", "/api/admin/mcp-runtime/canary", 403, 16.86],
+        ["GET", "/api/metrics", 200, 54.02],
+        ["GET", "/api/admin/admins/duty-policy", 200, 29.87],
+        ["POST", "/api/admin/admins/duty-policy/resume", 409, 22.14],
+        ["POST", "/api/admin/mcp-runtime/canary", 200, 34.18],
+        ["GET", "/api/metrics", 200, 12.11]
+      ],
+      "checks": [],
+      "start": "2026-12-27T02:08:07.205Z",
+      "image": "sha256:f9f031c5bbd16115dadded35961a18d6460888e49f8f44adb17fa0e1b72cfa54",
+      "limits": [
+        "2000000000",
+        "4294967296"
+      ],
+      "phase": "abort",
+      "foreground": [
+        {
+          "label": "/admin/accounts",
+          "elapsed": 937,
+          "injected": 0,
+          "visible": true,
+          "focus": true,
+          "viewport": [
+            1920,
+            1080
+          ],
+          "api": [
+            ["/api/auth/status", 17],
+            ["/api/branding", 31],
+            ["/api/admin/ui-usage/page-view", 22],
+            ["/api/admin/admins/duty-policy", 40],
+            ["/api/admin/admins", 35]
+          ]
+        },
+        {
+          "label": "abort",
+          "elapsed": 825,
+          "injected": 0,
+          "visible": true,
+          "focus": true,
+          "viewport": [
+            1920,
+            1080
+          ],
+          "api": [
+            ["/api/admin/admins/duty-policy/abort", 380],
+            ["/api/admin/admins/duty-policy", 15]
+          ]
+        }
+      ],
+      "restarts": [
+        {
+          "decision": "abort",
+          "operation_id": "dbb00ad9-ddd6-47e6-9285-d617996dc777",
+          "target_generation": 5,
+          "phase": "aborted",
+          "generation": 6
+        }
+      ],
+      "outcome": "passed",
+      "end": "2026-12-27T02:08:21.786Z",
+      "credentialsIssued": 0
+    },
+    {
+      "apiTimings": [
+        ["GET", "/api/admin/admins/duty-policy", 200, 12.49],
+        ["GET", "/api/admin/admins/duty-policy", 200, 11.36],
+        ["POST", "/api/admin/admins/duty-policy/preview", 200, 9.38],
+        ["POST", "/api/admin/admins/duty-policy/commit", 503, 68.8],
+        ["GET", "/api/admin/admins/duty-policy", 200, 11.16],
+        ["POST", "/api/admin/admins/duty-policy/commit", 200, 49.38],
+        ["POST", "/api/admin/mcp-runtime/canary", 403, 8.8],
+        ["GET", "/api/admin/mcp-runtime/status", 200, 19.61],
+        ["GET", "/api/metrics", 200, 22.89],
+        ["POST", "/api/admin/admins/duty-policy/resume", 409, 20.14],
+        ["GET", "/api/admin/admins/duty-policy", 200, 23.45],
+        ["POST", "/api/admin/mcp-runtime/canary", 403, 60.92],
+        ["GET", "/api/metrics", 200, 29.97],
+        ["GET", "/api/admin/admins/duty-policy", 200, 9.04],
+        ["POST", "/api/admin/admins/duty-policy/resume", 409, 7.7],
+        ["POST", "/api/admin/mcp-runtime/canary", 403, 3.81],
+        ["GET", "/api/metrics", 200, 8.85]
+      ],
+      "checks": [],
+      "start": "2026-12-27T02:08:22.181Z",
+      "image": "sha256:f9f031c5bbd16115dadded35961a18d6460888e49f8f44adb17fa0e1b72cfa54",
+      "limits": [
+        "2000000000",
+        "4294967296"
+      ],
+      "phase": "resume",
+      "foreground": [
+        {
+          "label": "/admin/accounts",
+          "elapsed": 251,
+          "injected": 0,
+          "visible": true,
+          "focus": true,
+          "viewport": [
+            1920,
+            1080
+          ],
+          "api": [
+            ["/api/auth/status", 6],
+            ["/api/branding", 25],
+            ["/api/admin/admins/duty-policy", 22],
+            ["/api/admin/admins", 25]
+          ]
+        },
+        {
+          "label": "resume",
+          "elapsed": 839,
+          "injected": 0,
+          "visible": true,
+          "focus": true,
+          "viewport": [
+            1920,
+            1080
+          ],
+          "api": [
+            ["/api/admin/admins/duty-policy/resume", 361],
+            ["/api/admin/ui-usage/page-view", 190],
+            ["/api/admin/admins/duty-policy", 7]
+          ]
+        }
+      ],
+      "restarts": [
+        {
+          "decision": "resume",
+          "operation_id": "7206ba27-9238-4686-af1c-c1ce5e48dfff",
+          "target_generation": 7,
+          "phase": "active",
+          "generation": 7
+        }
+      ],
+      "outcome": "passed",
+      "end": "2026-12-27T02:08:35.176Z",
+      "credentialsIssued": 0
+    },
+    {
+      "apiTimings": [
+        ["GET", "/api/admin/admins/duty-policy", 200, 14.85],
+        ["POST", "/api/admin/roles", 200, 36.58],
+        ["POST", "/api/admin/roles", 200, 309.04],
+        ["POST", "/api/admin/roles", 200, 43.32],
+        ["POST", "/api/admin/roles", 409, 49.87]
+      ],
+      "fixtures": {
+        "roles": [
+          "people7327297"
+        ],
+        "agents": []
+      },
+      "checks": [],
+      "start": "2026-12-27T02:08:47.330Z",
+      "image": "sha256:f9f031c5bbd16115dadded35961a18d6460888e49f8f44adb17fa0e1b72cfa54",
+      "limits": [
+        "2000000000",
+        "4294967296"
+      ],
+      "phase": "dual",
+      "outcome": "failed",
+      "stage": "DU-03 separate Agent grants",
+      "failure": "create role orders7327297 failed: 409 ROW_POLICY_PREVIEW_REQUIRED",
+      "end": "2026-12-27T02:08:47.894Z",
+      "credentialsIssued": 0
+    },
+    {
+      "apiTimings": [
+        ["GET", "/api/admin/admins/duty-policy", 200, 23.38],
+        ["POST", "/api/admin/roles", 200, 41.65],
+        ["POST", "/api/admin/roles", 200, 89.75],
+        ["POST", "/api/admin/roles", 200, 31.5],
+        ["POST", "/api/admin/roles/preview-row-policy", 200, 26.24],
+        ["POST", "/api/admin/roles", 200, 196.02],
+        ["POST", "/api/admin/agents", 200, 104.32],
+        ["POST", "/api/admin/agents/dual7359171/tokens", 200, 51.61],
+        ["DELETE", "/api/admin/agents/dual7359171/tokens/<redacted>", 200, 46.06]
+      ],
+      "fixtures": {
+        "roles": [
+          "people7359171",
+          "orders7359171"
+        ],
+        "agents": [
+          "dual7359171"
+        ]
+      },
+      "checks": [
+        {
+          "label": "same Agent query",
+          "ms": 609,
+          "expected": [
+            3,
+            300
+          ],
+          "actual": [
+            3,
+            300
+          ],
+          "denied": false
+        },
+        {
+          "label": "no cross-grant query",
+          "ms": 48,
+          "expected": null,
+          "actual": [],
+          "denied": true,
+          "reason": "capability_forbidden"
+        }
+      ],
+      "start": "2026-12-27T02:09:19.208Z",
+      "image": "sha256:f9f031c5bbd16115dadded35961a18d6460888e49f8f44adb17fa0e1b72cfa54",
+      "limits": [
+        "2000000000",
+        "4294967296"
+      ],
+      "phase": "dual",
+      "outcome": "passed",
+      "end": "2026-12-27T02:09:20.857Z",
+      "credentialsIssued": 1
+    },
+    {
+      "apiTimings": [
+        ["GET", "/api/admin/admins/duty-policy", 200, 12.7],
+        ["POST", "/api/admin/agents/full_du/tokens", 200, 45.54],
+        ["GET", "/api/admin/roles", 200, 21.69],
+        ["POST", "/api/admin/agents", 200, 78.57],
+        ["POST", "/api/admin/agents/telemetry7392569/tokens", 200, 26.6],
+        ["DELETE", "/api/admin/agents/full_du/tokens/<redacted>", 200, 27.26],
+        ["DELETE", "/api/admin/agents/telemetry7392569/tokens/<redacted>", 200, 18.51]
+      ],
+      "fixtures": {
+        "roles": [],
+        "agents": [
+          "telemetry7392569"
+        ]
+      },
+      "checks": [
+        {
+          "label": "platform usage denied before grant",
+          "ms": 54,
+          "expected": null,
+          "actual": [],
+          "denied": true,
+          "reason": "unknown_or_forbidden_connection"
+        },
+        {
+          "label": "usage only",
+          "ms": 561,
+          "rows": 1,
+          "denied": false
+        },
+        {
+          "label": "usage does not authorize business",
+          "ms": 38,
+          "expected": null,
+          "actual": [],
+          "denied": true,
+          "reason": "unknown_or_forbidden_connection"
+        },
+        {
+          "label": "ordinary query continues",
+          "ms": 379,
+          "expected": [
+            6,
+            600
+          ],
+          "actual": [
+            6,
+            600
+          ],
+          "denied": false
+        }
+      ],
+      "start": "2026-12-27T02:09:52.596Z",
+      "image": "sha256:f9f031c5bbd16115dadded35961a18d6460888e49f8f44adb17fa0e1b72cfa54",
+      "limits": [
+        "2000000000",
+        "4294967296"
+      ],
+      "phase": "usage",
+      "outcome": "passed",
+      "end": "2026-12-27T02:09:53.975Z",
+      "credentialsIssued": 2
+    },
+    {
+      "apiTimings": [
+        ["GET", "/api/admin/admins/duty-policy", 200, 12.01],
+        ["POST", "/api/admin/agents/full_du/tokens", 200, 57.57],
+        ["DELETE", "/api/admin/agents/full_du/tokens/<redacted>", 200, 61.55]
+      ],
+      "checks": [],
+      "start": "2026-12-27T02:12:26.959Z",
+      "image": "sha256:f9f031c5bbd16115dadded35961a18d6460888e49f8f44adb17fa0e1b72cfa54",
+      "limits": [
+        "2000000000",
+        "4294967296"
+      ],
+      "phase": "surface",
+      "outcome": "failed",
+      "stage": "DU-05 tool registration / DU-10 audit",
+      "failure": "The expression evaluated to a falsy value:",
+      "end": "2026-12-27T02:12:27.263Z",
+      "credentialsIssued": 1
+    },
+    {
+      "apiTimings": [
+        ["GET", "/api/admin/admins/duty-policy", 200, 9.68],
+        ["POST", "/api/admin/agents/full_du/tokens", 200, 25.63],
+        ["DELETE", "/api/admin/agents/full_du/tokens/<redacted>", 200, 28.62]
+      ],
+      "checks": [],
+      "start": "2026-12-27T02:12:38.125Z",
+      "image": "sha256:f9f031c5bbd16115dadded35961a18d6460888e49f8f44adb17fa0e1b72cfa54",
+      "limits": [
+        "2000000000",
+        "4294967296"
+      ],
+      "phase": "surface",
+      "tools": [
+        "data_catalog_list",
+        "data_query_explain",
+        "data_query_run",
+        "data_schema_get",
+        "data_session_begin",
+        "data_session_continue",
+        "wiki_get",
+        "wiki_search"
+      ],
+      "outcome": "failed",
+      "stage": "DU-05 tool registration / DU-10 audit",
+      "failure": "The expression evaluated to a falsy value:",
+      "end": "2026-12-27T02:12:38.346Z",
+      "credentialsIssued": 1
+    },
+    {
+      "apiTimings": [
+        ["GET", "/api/admin/admins/duty-policy", 200, 10.52],
+        ["POST", "/api/admin/agents/full_du/tokens", 200, 25.23],
+        ["GET", "/api/admin/admins/duty-policy", 200, 8.33],
+        ["DELETE", "/api/admin/agents/full_du/tokens/<redacted>", 200, 30.36]
+      ],
+      "checks": [
+        {
+          "label": "same legal query after restart and revocation",
+          "ms": 443,
+          "expected": [
+            6,
+            600
+          ],
+          "actual": [
+            6,
+            600
+          ],
+          "denied": false
+        }
+      ],
+      "start": "2026-12-27T02:12:50.898Z",
+      "image": "sha256:f9f031c5bbd16115dadded35961a18d6460888e49f8f44adb17fa0e1b72cfa54",
+      "limits": [
+        "2000000000",
+        "4294967296"
+      ],
+      "phase": "surface",
+      "tools": [
+        "data_catalog_list",
+        "data_query_explain",
+        "data_query_run",
+        "data_schema_get",
+        "data_session_begin",
+        "data_session_continue",
+        "wiki_get",
+        "wiki_search"
+      ],
+      "audit": [
+        {
+          "change_type": "duty_policy",
+          "actor": "suite_owner",
+          "target_id": "0761e049-fb53-4177-ac5a-1dee898d2238",
+          "write_status": "committed"
+        },
+        {
+          "change_type": "duty_active",
+          "actor": "suite_owner",
+          "target_id": "0761e049-fb53-4177-ac5a-1dee898d2238",
+          "write_status": "committed"
+        },
+        {
+          "change_type": "duty_policy",
+          "actor": "suite_owner",
+          "target_id": "9a59f703-6520-49c6-a2f4-bc55787221d2",
+          "write_status": "committed"
+        },
+        {
+          "change_type": "duty_active",
+          "actor": "suite_owner",
+          "target_id": "9a59f703-6520-49c6-a2f4-bc55787221d2",
+          "write_status": "committed"
+        },
+        {
+          "change_type": "duty_policy",
+          "actor": "suite_owner",
+          "target_id": "d9d6fda8-45b5-4c77-8b36-d78c5da6dcc1",
+          "write_status": "committed"
+        },
+        {
+          "change_type": "duty_active",
+          "actor": "suite_owner",
+          "target_id": "d9d6fda8-45b5-4c77-8b36-d78c5da6dcc1",
+          "write_status": "committed"
+        },
+        {
+          "change_type": "duty_policy",
+          "actor": "suite_owner",
+          "target_id": "dbb00ad9-ddd6-47e6-9285-d617996dc777",
+          "write_status": "committed"
+        },
+        {
+          "change_type": "duty_aborted",
+          "actor": "suite_owner",
+          "target_id": "dbb00ad9-ddd6-47e6-9285-d617996dc777",
+          "write_status": "committed"
+        },
+        {
+          "change_type": "duty_policy",
+          "actor": "suite_owner",
+          "target_id": "7206ba27-9238-4686-af1c-c1ce5e48dfff",
+          "write_status": "committed"
+        },
+        {
+          "change_type": "duty_active",
+          "actor": "suite_owner",
+          "target_id": "7206ba27-9238-4686-af1c-c1ce5e48dfff",
+          "write_status": "committed"
+        }
+      ],
+      "outcome": "passed",
+      "end": "2026-12-27T02:12:51.616Z",
+      "credentialsIssued": 1
+    },
+    {
+      "apiTimings": [
+        ["GET", "/api/connections", 200, 4.38],
+        ["POST", "/api/connections", 200, 10.14],
+        ["POST", "/api/connections", 200, 2177.18],
+        ["POST", "/api/connections/sqlite-demo/schema-structure", 200, 16.83],
+        ["POST", "/api/catalog/assets/validate", 200, 6.36],
+        ["POST", "/api/catalog/assets/upload", 200, 29.63],
+        ["PUT", "/api/connections/sqlite-demo/enabled-tables", 200, 1371.14],
+        ["POST", "/api/semantic-assets/reindex", 200, 1033.07],
+        ["GET", "/api/admin/admins/duty-policy", 200, 11.32],
+        ["POST", "/api/admin/agents", 200, 55.11],
+        ["POST", "/api/admin/agents", 200, 60.17],
+        ["POST", "/api/admin/agents", 200, 46.46],
+        ["GET", "/api/admin/admins/duty-policy", 200, 5.62],
+        ["POST", "/api/admin/admins/duty-policy/preview", 200, 7.73],
+        ["POST", "/api/admin/admins/duty-policy/commit", 200, 15.08],
+        ["GET", "/api/admin/admins/duty-policy", 200, 3.54],
+        ["POST", "/api/admin/agents", 200, 48.13],
+        ["POST", "/api/admin/agents/owner7592778/tokens", 200, 15.88],
+        ["PATCH", "/api/admin/admins/suite_owner", 400, 6.74],
+        ["GET", "/api/admin/mcp-runtime/status", 403, 2.24],
+        ["POST", "/api/metrics", 403, 2.96],
+        ["POST", "/api/admin/admins/duty-policy/preview", 200, 3.63],
+        ["POST", "/api/admin/admins/duty-policy/commit", 200, 11.73],
+        ["GET", "/api/admin/mcp-runtime/status", 200, 3.52],
+        ["POST", "/api/metrics", 200, 36.36],
+        ["PATCH", "/api/admin/agents/owner7592778", 200, 49.65],
+        ["DELETE", "/api/admin/agents/owner7592778/tokens/<redacted>", 200, 28.71]
+      ],
+      "fixtures": {
+        "roles": [],
+        "agents": [
+          "full_du",
+          "east_du",
+          "none_du",
+          "owner7592778"
+        ]
+      },
+      "checks": [
+        {
+          "label": "owner before independent business permission",
+          "ms": 71,
+          "expected": null,
+          "actual": [],
+          "denied": true,
+          "reason": "tool_forbidden"
+        },
+        {
+          "label": "site permission alone",
+          "ms": 14,
+          "expected": null,
+          "actual": [],
+          "denied": true,
+          "reason": "tool_forbidden"
+        },
+        {
+          "label": "same actor after explicit business grant",
+          "ms": 1487,
+          "expected": [
+            6,
+            600
+          ],
+          "actual": [
+            6,
+            600
+          ],
+          "denied": false
+        }
+      ],
+      "start": "2026-12-27T02:13:12.803Z",
+      "image": "sha256:f9f031c5bbd16115dadded35961a18d6460888e49f8f44adb17fa0e1b72cfa54",
+      "limits": [
+        "2000000000",
+        "4294967296"
+      ],
+      "phase": "fresh",
+      "transitions": [
+        {
+          "operation": "3982d091-ea2e-4b6a-be1c-f59d4cc6ff94",
+          "phase": "active",
+          "generation": 1
+        },
+        {
+          "operation": "8d8fc929-de66-4afa-aeea-eff7dd4d309b",
+          "phase": "active",
+          "generation": 2
+        }
+      ],
+      "outcome": "passed",
+      "end": "2026-12-27T02:13:19.681Z",
+      "credentialsIssued": 1
+    }
+  ]
+}

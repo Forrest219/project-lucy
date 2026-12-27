@@ -1,0 +1,511 @@
+{
+  "run": "my5fmmea",
+  "started": "2026-12-27T05:53:10.114Z",
+  "apiTimings": [
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 175.77
+    },
+    {
+      "method": "GET",
+      "route": "/api/connections",
+      "status": 200,
+      "ms": 143.4
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 152.02
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 613.23
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 220.91
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 471.79
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 95.33
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 1210.99
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 1651.5
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/delegate_my5fmmea/tokens",
+      "status": 200,
+      "ms": 654.92
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 1018.04
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/sales_my5fmmea/tokens",
+      "status": 200,
+      "ms": 532.19
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 1534.03
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/other_my5fmmea/tokens",
+      "status": 200,
+      "ms": 401.14
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 175.26
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/preview",
+      "status": 200,
+      "ms": 85.25
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/commit",
+      "status": 200,
+      "ms": 423.55
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 91.77
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/preview",
+      "status": 200,
+      "ms": 48.96
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+      "status": 200,
+      "ms": 250.64
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 446.38
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/preview",
+      "status": 200,
+      "ms": 90.02
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/commit",
+      "status": 200,
+      "ms": 402.61
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 126.36
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/preview",
+      "status": 200,
+      "ms": 27.75
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+      "status": 200,
+      "ms": 162.67
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 68.67
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/preview",
+      "status": 200,
+      "ms": 47.59
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/commit",
+      "status": 200,
+      "ms": 229.46
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 373.04
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/preview",
+      "status": 200,
+      "ms": 147.4
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+      "status": 200,
+      "ms": 363.79
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 83.36
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/preview",
+      "status": 200,
+      "ms": 83.13
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/commit",
+      "status": 200,
+      "ms": 2493.07
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 560.59
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/preview",
+      "status": 200,
+      "ms": 83.24
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+      "status": 200,
+      "ms": 1659.77
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 440.84
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/preview",
+      "status": 200,
+      "ms": 244.22
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/commit",
+      "status": 200,
+      "ms": 3045.36
+    }
+  ],
+  "checks": [
+    {
+      "check": "before control",
+      "identities": [
+        {
+          "id": "delegate_my5fmmea",
+          "roles": [
+            "role_my5fmmea"
+          ],
+          "generation": "041ae536",
+          "enabled": true,
+          "tokens": 1
+        },
+        {
+          "id": "sales_my5fmmea",
+          "roles": [
+            "reader_my5fmmea"
+          ],
+          "generation": "8ed4be81",
+          "enabled": true,
+          "tokens": 1
+        },
+        {
+          "id": "other_my5fmmea",
+          "roles": [
+            "reader_my5fmmea"
+          ],
+          "generation": "61bf59a9",
+          "enabled": true,
+          "tokens": 1
+        }
+      ],
+      "digest": "e77a479044401105"
+    },
+    {
+      "check": "consumer baseline",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "missing delegation",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 430.59
+    },
+    {
+      "check": "consumer direct denied",
+      "name": "gov_agent_apply"
+    },
+    {
+      "check": "consumer direct denied",
+      "name": "gov_token_apply"
+    },
+    {
+      "check": "out of scope",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 80.09
+    },
+    {
+      "check": "preview false",
+      "code": "ok",
+      "ok": true,
+      "ms": 218.63
+    },
+    {
+      "check": "withdrawal after preview",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 86.74
+    },
+    {
+      "check": "after rejected commit",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "forbid privileged assignment",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 375.43
+    },
+    {
+      "check": "refused controls unchanged",
+      "identities": [
+        {
+          "id": "delegate_my5fmmea",
+          "roles": [
+            "role_my5fmmea"
+          ],
+          "generation": "041ae536",
+          "enabled": true,
+          "tokens": 1
+        },
+        {
+          "id": "sales_my5fmmea",
+          "roles": [
+            "reader_my5fmmea"
+          ],
+          "generation": "8ed4be81",
+          "enabled": true,
+          "tokens": 1
+        },
+        {
+          "id": "other_my5fmmea",
+          "roles": [
+            "reader_my5fmmea"
+          ],
+          "generation": "61bf59a9",
+          "enabled": true,
+          "tokens": 1
+        }
+      ],
+      "digest": "e77a479044401105"
+    },
+    {
+      "check": "bind preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 813.63
+    },
+    {
+      "check": "bind",
+      "code": "ok",
+      "ok": true,
+      "ms": 1450.07
+    },
+    {
+      "check": "read roles",
+      "code": "ok",
+      "ok": true,
+      "ms": 595.15
+    },
+    {
+      "check": "read tokens",
+      "code": "ok",
+      "ok": true,
+      "ms": 456.65
+    },
+    {
+      "check": "post binding query",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "after ordinary bind",
+      "identities": [
+        {
+          "id": "delegate_my5fmmea",
+          "roles": [
+            "role_my5fmmea"
+          ],
+          "generation": "041ae536",
+          "enabled": true,
+          "tokens": 1
+        },
+        {
+          "id": "sales_my5fmmea",
+          "roles": [
+            "also_my5fmmea"
+          ],
+          "generation": "8ed4be81",
+          "enabled": true,
+          "tokens": 1
+        },
+        {
+          "id": "other_my5fmmea",
+          "roles": [
+            "reader_my5fmmea"
+          ],
+          "generation": "61bf59a9",
+          "enabled": true,
+          "tokens": 1
+        }
+      ],
+      "digest": "d89ccc86a2757181"
+    },
+    {
+      "check": "missing receiver",
+      "code": "private_delivery_unavailable",
+      "ok": false,
+      "ms": 619.76
+    },
+    {
+      "check": "read tokens",
+      "code": "ok",
+      "ok": true,
+      "ms": 1576.3
+    },
+    {
+      "check": "metadata cannot issue",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 276.25
+    },
+    {
+      "check": "metadata cannot revoke",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 202.25
+    },
+    {
+      "check": "issue cannot revoke",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 261.13
+    },
+    {
+      "check": "wrong recipient",
+      "code": "private_delivery_unavailable",
+      "ok": false,
+      "ms": 5535.41
+    }
+  ],
+  "fixtures": {
+    "roles": [
+      "role_my5fmmea",
+      "reader_my5fmmea",
+      "also_my5fmmea"
+    ],
+    "agents": [
+      "delegate_my5fmmea",
+      "sales_my5fmmea",
+      "other_my5fmmea"
+    ],
+    "tokens": [
+      {
+        "agentId": "delegate_my5fmmea",
+        "label": "delegate_my5fmmea"
+      },
+      {
+        "agentId": "sales_my5fmmea",
+        "label": "sales_my5fmmea"
+      },
+      {
+        "agentId": "other_my5fmmea",
+        "label": "other_my5fmmea"
+      }
+    ]
+  },
+  "cleanup": [
+    "delegation not revoked",
+    "/api/admin/agents/delegate_my5fmmea/tokens/delegate_my5fmmea",
+    "/api/admin/agents/sales_my5fmmea/tokens/sales_my5fmmea",
+    "/api/admin/agents/other_my5fmmea/tokens/other_my5fmmea",
+    "/api/admin/agents/delegate_my5fmmea",
+    "/api/admin/agents/sales_my5fmmea",
+    "/api/admin/agents/other_my5fmmea",
+    "/api/admin/roles/role_my5fmmea",
+    "/api/admin/roles/reader_my5fmmea",
+    "/api/admin/roles/also_my5fmmea"
+  ],
+  "image": "sha256:3f7b947adcb767d30c91d6f5a20741da2d02d400eab3a7172c8ed45c909fff9a",
+  "failure": {
+    "step": "issue preview",
+    "reason": "fetch failed"
+  },
+  "verdict": "FAIL",
+  "finished": "2026-12-27T05:54:19.424Z"
+}

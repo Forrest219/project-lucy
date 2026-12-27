@@ -19,13 +19,39 @@
  * 仅走 `user.allow` 旧式直配的用户（`hasLegacyDirectAllow`）**不获得任何 ops 授权**。
  */
 
+import { resolveToolOrAlias } from "../mcp/tool-registry.js";
 import { normalizeWikiDirectoryPathCore, normalizeWikiKey } from "../wiki-key.js";
 import {
   CONTROL_PLANE_TOOLS, getOpsToolSpec, isOpsAssetKind, type OpsAssetKind, type OpsToolSpec
 } from "./control-plane.js";
 
+/** 新建文档的初始受众，绑定同一条正文 grant；版本和变更人由所有者写入路径签注。 */
+export interface WikiInitialReaders {
+  roles: string[];
+  expires_at?: string;
+  version?: string;
+  approved_by?: string;
+}
+
+export function normalizeWikiInitialReaders(raw: unknown): WikiInitialReaders | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const record = raw as Record<string, unknown>;
+  if (Object.keys(record).some(key => !["roles", "expires_at", "version", "approved_by"].includes(key))) return null;
+  const roles = Array.isArray(record.roles) && !record.roles.length ? [] : normalizeOpsTargetRoles(record.roles);
+  if (!roles) return null;
+  const { expires_at, version, approved_by } = record;
+  if (expires_at !== undefined && (typeof expires_at !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(expires_at) ||
+    !Number.isFinite(Date.parse(expires_at)) ||
+    new Date(expires_at).toISOString() !== (expires_at.includes(".") ? expires_at : expires_at.replace("Z", ".000Z")))) return null;
+  if (version !== undefined && (typeof version !== "string" || !version.trim())) return null;
+  if (approved_by !== undefined && (typeof approved_by !== "string" || !approved_by.trim())) return null;
+  return { roles, ...(expires_at ? { expires_at } : {}), ...(version ? { version } : {}), ...(approved_by ? { approved_by } : {}) };
+}
+
 export interface OpsGrant {
   tools: string[];
+  actions?: string[];
   asset_kinds: OpsAssetKind[];
   /** 连接域约束；`undefined` / 空数组 = 不允许任何连接域目标（fail-closed）。 */
   connections?: string[];
@@ -47,6 +73,7 @@ export interface OpsGrant {
    * 仅 Owner/Admin 可授予该 grant；提交端仍强制 `confirmed_all`）。
    */
   allowed_target_roles?: string[];
+  wiki_initial_readers?: WikiInitialReaders;
 }
 
 export type OpsGrantRejectReason =
@@ -57,6 +84,7 @@ export type OpsGrantRejectReason =
   | "ops_grant_instance_scope_invalid"
   | "ops_grant_wiki_keys_invalid"
   | "ops_grant_wiki_path_prefixes_invalid"
+  | "ops_grant_wiki_initial_readers_invalid"
   | "ops_grant_allowed_target_roles_invalid";
 
 export type OpsGrantNormalization =
@@ -211,13 +239,32 @@ export function grantCoversWikiKey(
 /**
  * 规范化一条 `allow.ops[]` grant。`ops.tools` **不允许 `*`**（与 `allow.tools` 的 `*` 禁令一致）。
  */
+// Keep the internal names for older tools (some canonical entries fan out by view).
+export function normalizeGovernanceTool(tool: string): string {
+  const entry = resolveToolOrAlias(tool)?.entry;
+  if (entry?.canonicalName === "gov_semantic_publish") return "ops_semantic_publish";
+  const spec = entry && getOpsToolSpec(entry.canonicalName);
+  return entry && (spec?.delegatedRead || spec?.delegatedAction) ? entry.canonicalName : tool;
+}
+
 export function normalizeOpsGrant(raw: unknown): OpsGrantNormalization {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return { ok: false, reason: "ops_grant_tools_invalid" };
   }
   const source = raw as Record<string, unknown>;
 
-  const tools = stringList(source.tools);
+  const tools = stringList(source.tools)?.map(normalizeGovernanceTool);
+  const actions = source.actions === undefined ? undefined : stringList(source.actions);
+  const needsAction = tools?.some(tool => getOpsToolSpec(tool)?.delegatedAction);
+  if (needsAction && source.instance_scope !== undefined) {
+    return { ok: false, reason: "ops_grant_instance_scope_invalid" };
+  }
+  if ((source.actions !== undefined || needsAction) && (!actions?.length || !tools?.every(tool => {
+    const spec = getOpsToolSpec(tool);
+    return actions.every(action => spec?.delegatedRead ? action === "read" : spec?.delegatedAction?.includes(action));
+  }))) {
+    return { ok: false, reason: "ops_grant_tools_invalid" };
+  }
   if (!tools) return { ok: false, reason: "ops_grant_tools_invalid" };
   if (tools.includes("*")) return { ok: false, reason: "ops_grant_tools_wildcard_forbidden" };
 
@@ -286,11 +333,18 @@ export function normalizeOpsGrant(raw: unknown): OpsGrantNormalization {
     allowedTargetRoles = roles;
   }
 
+  const initial = normalizeWikiInitialReaders(source.wiki_initial_readers);
+  if (source.wiki_initial_readers !== undefined && (!initial || !tools.includes("gov_wiki_content_apply")
+    || !kinds.includes("wiki") || !(wikiKeys || wikiPrefixes))) {
+    return { ok: false, reason: "ops_grant_wiki_initial_readers_invalid" };
+  }
   return {
     ok: true,
     value: {
+      ...(initial ? { wiki_initial_readers: initial } : {}),
       tools,
       asset_kinds: kinds as OpsAssetKind[],
+      ...(actions ? { actions } : {}),
       ...(connections ? { connections } : {}),
       ...(instanceScope ? { instance_scope: instanceScope } : {}),
       ...(wikiKeys ? { wiki_keys: wikiKeys } : {}),
@@ -351,6 +405,7 @@ export type OpsGrantMismatchReason =
   | "wiki_scope_absent"
   | "wiki_scope_out_of_scope"
   | "access_role_scope_absent"
+  | "wiki_initial_readers_stale"
   | "target_role_out_of_scope";
 
 export interface OpsGrantMatch {
@@ -381,7 +436,7 @@ export function matchOpsGrantForTarget(
 ): OpsGrantMatch {
   const reasons: OpsGrantMismatchReason[] = [];
   for (const grant of grants) {
-    if (!grant.tools.includes(tool.name)) {
+    if (!grant.tools.includes(tool.name) || (tool.delegatedAction && !grant.actions?.some(action => tool.delegatedAction!.includes(action)))) {
       reasons.push("tool_not_listed");
       continue;
     }
@@ -451,7 +506,20 @@ export interface OpsAuthorizationDecision {
   denied: Array<{ targetId: string; reasons: OpsGrantMismatchReason[] }>;
 }
 
+/** 拒绝多条匹配的预设，即使两条当前恰好批准相同受众。 */
+export function resolveWikiInitialReaders(grants: readonly OpsGrant[], key: string) {
+  const tool = getOpsToolSpec("gov_wiki_content_apply");
+  if (!tool) return null;
+  const matches = grants.filter(grant => grant.wiki_initial_readers &&
+    matchOpsGrantForTarget([grant], tool, "", { wikiKey: key }).matched);
+  const preset = matches.length === 1 ? matches[0]!.wiki_initial_readers : null;
+  if (!preset?.version || !preset.approved_by || (preset.expires_at && Date.parse(preset.expires_at) <= Date.now())) return null;
+  return { version: preset.version, roles: preset.roles, expires_at: preset.expires_at ?? null };
+}
+
 export interface OpsAuthorizationTarget {
+  /** 仅用于正文新建，计划摘要绑定的预设须与当前权威一致。 */
+  wikiInitialReaders?: string;
   id: string;
   connectionId: string;
   wikiKey?: string;
@@ -470,6 +538,12 @@ export function authorizeOpsTargets(
       ...(target.targetRoles === undefined ? {} : { targetRoles: target.targetRoles })
     });
     if (!match.matched) denied.push({ targetId: target.id, reasons: match.reasons });
+    else if (target.wikiInitialReaders !== undefined) {
+      const preset = target.wikiKey && resolveWikiInitialReaders(grants, target.wikiKey);
+      if (!preset || JSON.stringify(preset) !== target.wikiInitialReaders) {
+        denied.push({ targetId: target.id, reasons: ["wiki_initial_readers_stale"] });
+      }
+    }
   }
   return { ok: denied.length === 0, denied };
 }

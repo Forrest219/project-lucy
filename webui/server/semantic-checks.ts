@@ -38,6 +38,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parseDocument } from "yaml";
+import { OFF_THREAD_YAML_THRESHOLD_BYTES, parseYamlOffMainThread } from "./yaml-parse-async";
 import { readConnections } from "./project";
 import { validateSource, type ValidationResult } from "./ktx";
 import {
@@ -144,7 +145,11 @@ function valueAsRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
-function parseYamlRecord(text: string): Record<string, unknown> | null {
+async function parseYamlRecord(text: string, offload = false): Promise<Record<string, unknown> | null> {
+  if (offload && Buffer.byteLength(text) >= OFF_THREAD_YAML_THRESHOLD_BYTES) {
+    // Never translate parser failures to a manifest with no columns.
+    return valueAsRecord(await parseYamlOffMainThread(text, { json: true }));
+  }
   try {
     const doc = parseDocument(text, { prettyErrors: true });
     if (doc.errors.length > 0) return null;
@@ -237,6 +242,7 @@ export interface SemanticTableCheckOptions {
    * of this check are write-validation evidence and stay uncached on purpose.
    */
   readContext?: SemanticPhaseReadContext;
+  offloadLargeYaml?: boolean;
 }
 
 export {
@@ -341,7 +347,7 @@ export async function runSemanticTableCheck(
     options.candidateOverlay !== undefined
       ? options.candidateOverlay
       : await readOverlayContent(options.projectRoot, identity);
-  const overlay = overlayText === null ? null : parseYamlRecord(overlayText);
+  const overlay = overlayText === null ? null : await parseYamlRecord(overlayText, options.offloadLargeYaml);
   if (overlayText !== null && overlay === null) {
     semanticReasons.push({
       code: "YAML_PARSE_FAILED",
@@ -350,7 +356,7 @@ export async function runSemanticTableCheck(
     });
   }
 
-  const manifestRecord = manifestText === null ? null : parseYamlRecord(manifestText);
+  const manifestRecord = manifestText === null ? null : await parseYamlRecord(manifestText, options.offloadLargeYaml);
   const manifestTable = manifestRecord
     ? valueAsRecord(valueAsRecord(manifestRecord.tables)[identity.table])
     : {};
@@ -495,14 +501,15 @@ export async function runSemanticTableCheck(
 export async function applySharedSemanticLegality<T extends ValidationResult>(
   projectRoot: string,
   identity: SemanticTableIdentity,
-  validation: T
+  validation: T,
+  batch?: { index: SemanticModelIndex; readContext: SemanticPhaseReadContext }
 ): Promise<T> {
   // REQ-0173 SC-02 — the index build and the closure inside the per-table
   // check are one operation phase (one read/parse per shared path).
-  const readContext = await createSemanticPhaseReadContext(projectRoot);
-  const index = await buildSemanticModelIndex(projectRoot, readContext);
+  const readContext = batch?.readContext ?? await createSemanticPhaseReadContext(projectRoot);
+  const index = batch?.index ?? await buildSemanticModelIndex(projectRoot, readContext);
   if (!index.byKey.has(semanticIdentityKey(identity))) return validation;
-  const check = await runSemanticTableCheck({ projectRoot, index, identity, readContext });
+  const check = await runSemanticTableCheck({ projectRoot, index, identity, readContext, offloadLargeYaml: Boolean(batch) });
   if (check.verdict === "passed") return validation;
   const existing = new Set((validation.issues ?? []).map((issue) => issue.message));
   const extra = check.reasons

@@ -1,0 +1,48 @@
+{
+  "mode": "UAT_COMPAT_P154_READONLY=1",
+  "seedPairDigest": "sha256:b19cddc6c0e71591e6f40a5227dc1f6902bc6049260eae5064f85dbe02e57f6e",
+  "roles": [
+    {
+      "id": "uat_compat_p154_readonly",
+      "role": "demo_readonly",
+      "roleDigest": "sha256:de0e8d5bf5bacaa97499ce4f85e6e2357891ff48f23a4cf9c4efab7af7b358e2",
+      "slot": "P154",
+      "bound": true
+    },
+    {
+      "id": "uat_compat_demo_readonly",
+      "role": "uat_compat_readonly_mysql",
+      "roleDigest": "sha256:f56e12f11ac049b63b1f1d64dd94e8f7ae8b36429d2a6cb1f95f0e38fb0b6996",
+      "slot": "queryOnly",
+      "bound": true
+    }
+  ],
+  "clientCommit": "04569b3934c3003c3e5d0aa537e11756fa38b556",
+  "serviceCommit": "04569b3934c3003c3e5d0aa537e11756fa38b556",
+  "serviceImage": "sha256:16746430c5c33ff1cf09fc6d46940f69e9c197bfc8186e08c93ca5af21325dc5",
+  "mcp": "mip-my5lg2g2-it2p31",
+  "agent": "du-f6f28f2f-ec6e-450c-8581-e9b31224744d",
+  "candidateMatched": true,
+  "previousCandidate": "6643cbac4ee0c555ecfe48c9b7d14f2dd936358a",
+  "sameDigests": {
+    "contractDigest": true,
+    "questionSetDigest": true,
+    "configDigest": true,
+    "fixtureDigest": true,
+    "budgetDigest": true,
+    "environmentFingerprint": true
+  },
+  "sameToolingAsPrevious": {
+    "lane.mjs": "sha256:5a22451f2fe1562b41bf08a9256fde1151787a7f578d3f40c353d70a676d7065",
+    "verify.mjs": "sha256:ebdb7497dd692ad097832abd5abf9275fe27c21b42c001942fad56ca0450fed9",
+    "mcp-review.mjs": "sha256:3724a13ec48c157998bd17166711dc6baec7f4c50dc05d4c5df3ec8cea79a811",
+    "reference-plan.json": "sha256:98ea5b12cb9bd33c14a36c90c93ac33988b356e8a7e92b10b594533ab83cc2f4",
+    "probe.yml": "sha256:eff752ea207ffe1310d41675f592932b36114196032b877cdf8945472e526c56"
+  },
+  "priorQueryOnlyControlToolAndScopeCountsMatch": true,
+  "modelAndClientMatch": true,
+  "caseSelectionMatches": true,
+  "roleProbeAfterSamples": true,
+  "comparability": "Same scenario contract and fixtures. Different effective agent role, measured on a new candidate. Do not pool samples or infer that any change arose from identity alone. No raw credential or credential hashes.",
+  "previousMcp": "mip-my5ir9g5-p9jdip"
+}

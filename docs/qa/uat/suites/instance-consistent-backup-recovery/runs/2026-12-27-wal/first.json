@@ -1,0 +1,149 @@
+{
+  "task": "ir05-my5g34g2-3bdd5e",
+  "storage": "wal",
+  "image": "sha256:3f7b947adcb767d30c91d6f5a20741da2d02d400eab3a7172c8ed45c909fff9a",
+  "revision": "5e129ce0a93486d14e55972d1c9602eacf276430",
+  "started": "2026-12-27T06:06:00.002Z",
+  "checks": [
+    {
+      "label": "source ready",
+      "branch": "matched",
+      "at": "2026-12-27T06:06:23.367Z",
+      "restart": false,
+      "ms": 21402
+    },
+    {
+      "label": "access WAL",
+      "branch": "matched",
+      "at": "2026-12-27T06:07:19.086Z",
+      "completed": true,
+      "area": "source"
+    },
+    {
+      "label": "source ready",
+      "branch": "matched",
+      "at": "2026-12-27T06:07:19.086Z",
+      "restart": false,
+      "ms": 32919
+    },
+    {
+      "label": "source ir_east",
+      "branch": "matched",
+      "at": "2026-12-27T06:07:27.371Z",
+      "status": 200,
+      "proven": 2,
+      "firstLegal": "2026-12-27T06:07:24.584Z",
+      "callMs": [
+        4033,
+        1464
+      ],
+      "empty": true,
+      "crossDenied": true,
+      "reason": "table_forbidden",
+      "ms": 7247
+    },
+    {
+      "label": "source ir_south",
+      "branch": "matched",
+      "at": "2026-12-27T06:07:30.895Z",
+      "status": 200,
+      "proven": 2,
+      "firstLegal": "2026-12-27T06:07:28.767Z",
+      "callMs": [
+        1093,
+        1087
+      ],
+      "empty": true,
+      "crossDenied": true,
+      "reason": "table_forbidden",
+      "ms": 3523
+    },
+    {
+      "label": "source ir_departed",
+      "branch": "matched",
+      "at": "2026-12-27T06:07:33.655Z",
+      "status": 200,
+      "proven": 2,
+      "firstLegal": "2026-12-27T06:07:32.116Z",
+      "callMs": [
+        926,
+        849
+      ],
+      "empty": true,
+      "crossDenied": true,
+      "reason": "table_forbidden",
+      "ms": 2759
+    },
+    {
+      "label": "source ir_revoke",
+      "branch": "matched",
+      "at": "2026-12-27T06:07:36.525Z",
+      "status": 200,
+      "proven": 2,
+      "firstLegal": "2026-12-27T06:07:34.715Z",
+      "callMs": [
+        875,
+        916
+      ],
+      "empty": true,
+      "crossDenied": true,
+      "reason": "table_forbidden",
+      "ms": 2870
+    },
+    {
+      "label": "source ir_ops",
+      "branch": "matched",
+      "at": "2026-12-27T06:07:36.825Z",
+      "status": 200,
+      "visible": true,
+      "ms": 299
+    },
+    {
+      "label": "offline freeze observed",
+      "branch": "matched",
+      "at": "2026-12-27T06:07:42.572Z",
+      "first": "2026-12-27T06:07:41.474Z",
+      "last": "2026-12-27T06:07:42.384Z",
+      "lowerBoundMs": 910,
+      "samples": 560
+    },
+    {
+      "label": "redaction",
+      "branch": "matched",
+      "at": "2026-12-27T06:07:45.406Z",
+      "surface": "manifest",
+      "clear": true
+    },
+    {
+      "label": "capture",
+      "branch": "matched",
+      "at": "2026-12-27T06:07:45.407Z",
+      "ms": 999
+    },
+    {
+      "label": "checkpoint old",
+      "branch": "matched",
+      "at": "2026-12-27T06:07:49.095Z"
+    },
+    {
+      "label": "restore old",
+      "branch": "matched",
+      "at": "2026-12-27T06:07:51.912Z",
+      "ms": 386,
+      "security": "restored",
+      "throughIntegrityAndClaimMs": 54,
+      "installAndVerifyMs": 71,
+      "securityMs": 261,
+      "ownerInstructions": false
+    }
+  ],
+  "point": "rp_02deb4eb-bfb7-4369-ad30-f5a0cf0ef8ae",
+  "result": "FAIL",
+  "stage": "restore old",
+  "reason": "startup_unconfirmed",
+  "down": [
+    true,
+    true
+  ],
+  "ended": "2026-12-27T06:08:46.129Z"
+}

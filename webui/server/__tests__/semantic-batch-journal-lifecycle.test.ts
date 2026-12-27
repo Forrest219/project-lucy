@@ -179,42 +179,41 @@ grain:
 `;
 
 describe("D19/D20 — the activation state of a release", () => {
+  let buildServer: typeof import("../index").buildServer;
+  let reindex = vi.fn(async () => ({ exitCode: 0, stdout: "indexed", stderr: "" }));
+
   beforeEach(async () => {
     previousKtxRoot = process.env.KTX_PROJECT_ROOT;
     restoreKtxRoot = true;
     await writeFileAt("ktx.yaml", KTX_YAML);
     await writeFileAt("semantic-layer/shop-db/_schema/public.yaml", MANIFEST);
     await writeFileAt("semantic-layer/shop-db/orders.yaml", "name: orders\ntable: public.orders\n");
-  });
-
-  it("keeps the journal open and the activation unconfirmed until the index is done", async () => {
+    // Isolate the server graph before timing journal transitions. Keep the
+    // listener, all real requests and the original deadlines in the test.
     vi.resetModules();
     process.env.KTX_PROJECT_ROOT = projectRoot;
+    reindex = vi.fn(async () => ({ exitCode: 0, stdout: "indexed", stderr: "" }));
+    vi.doMock("../ktx", async () => ({
+      ...await vi.importActual<typeof import("../ktx")>("../ktx"),
+      validateSource: vi.fn(async () => ({
+        ok: true, exitCode: 0, stdout: "", stderr: "", issues: []
+      })),
+      reindexProject: reindex
+    }));
+    buildServer = (await import("../index")).buildServer;
+  }, 60_000); // Cold transforms of the full server graph can exceed 10s.
+
+  it("keeps the journal open and the activation unconfirmed until the index is done", async () => {
     let resolveReindex: () => void = () => undefined;
     const reindexDone = new Promise<void>((r) => {
       resolveReindex = r;
     });
-    vi.doMock("../ktx", async () => {
-      const actual = await vi.importActual<typeof import("../ktx")>("../ktx");
-      return {
-        ...actual,
-        validateSource: vi.fn(async () => ({
-          ok: true,
-          exitCode: 0,
-          stdout: "",
-          stderr: "",
-          issues: []
-        })),
-        reindexProject: vi.fn(async () => {
-          await reindexDone;
-          return { exitCode: 0, stdout: "indexed", stderr: "" };
-        })
-      };
+    reindex.mockImplementation(async () => {
+      await reindexDone;
+      return { exitCode: 0, stdout: "indexed", stderr: "" };
     });
-
-    const { buildServer } = await import("../index");
     const app = buildServer();
-    await app.ready();
+    await app.listen({ host: "127.0.0.1", port: 0 });
 
     const validate = await request(app.server)
       .post("/api/semantic-assets/validate")
@@ -238,6 +237,10 @@ describe("D19/D20 — the activation state of a release", () => {
     expect(openDuringReindex).toHaveLength(1);
     expect(openDuringReindex[0]?.phase).toBe("files_saved");
 
+    const { readPublishCoordinatorLock } = await import("../publish-coordinator");
+    expect(await readPublishCoordinatorLock(projectRoot)).not.toBeNull();
+    const journalId = openDuringReindex[0]!.journalId;
+
     // Let the index finish.
     resolveReindex();
     const deadline = Date.now() + 5_000;
@@ -253,33 +256,28 @@ describe("D19/D20 — the activation state of a release", () => {
 
     expect(record?.status).toBe("published");
     expect(record?.activationStatus).toBe("confirmed");
-    // Only now is the journal closed.
+    expect(record?.terminalAuditPending).toBe(false);
+
+    // L25-15 §8.1 steps 3–4 persist the release and close its journal in
+    // separate writes. Both must be complete when the publisher unlocks.
+    // Share the original polling deadline and verify the very same journal.
+    while ((await readPublishCoordinatorLock(projectRoot)) && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    expect(await readPublishCoordinatorLock(projectRoot)).toBeNull();
+    expect(await readRecoveryJournal(projectRoot, journalId)).toMatchObject({
+      releaseId,
+      status: "completed",
+      phase: "completed"
+    });
     expect(await listOpenRecoveryJournals(projectRoot)).toHaveLength(0);
     await app.close();
   });
 
   it("does not release the publish lock until the release is published", async () => {
-    vi.resetModules();
-    process.env.KTX_PROJECT_ROOT = projectRoot;
-    vi.doMock("../ktx", async () => {
-      const actual = await vi.importActual<typeof import("../ktx")>("../ktx");
-      return {
-        ...actual,
-        validateSource: vi.fn(async () => ({
-          ok: true,
-          exitCode: 0,
-          stdout: "",
-          stderr: "",
-          issues: []
-        })),
-        reindexProject: vi.fn(async () => ({ exitCode: 0, stdout: "indexed", stderr: "" }))
-      };
-    });
-
-    const { buildServer } = await import("../index");
     const { publishSemanticAssets, readSemanticAssetRelease } = await import("../semantic-assets");
     const app = buildServer();
-    await app.ready();
+    await app.listen({ host: "127.0.0.1", port: 0 });
 
     const validate = await request(app.server)
       .post("/api/semantic-assets/validate")
@@ -312,27 +310,10 @@ describe("D19/D20 — the activation state of a release", () => {
   });
 
   it("persists reindex_failed before releasing the publish lock", async () => {
-    vi.resetModules();
-    process.env.KTX_PROJECT_ROOT = projectRoot;
-    vi.doMock("../ktx", async () => {
-      const actual = await vi.importActual<typeof import("../ktx")>("../ktx");
-      return {
-        ...actual,
-        validateSource: vi.fn(async () => ({
-          ok: true,
-          exitCode: 0,
-          stdout: "",
-          stderr: "",
-          issues: []
-        })),
-        reindexProject: vi.fn(async () => ({ exitCode: 1, stdout: "", stderr: "index down" }))
-      };
-    });
-
-    const { buildServer } = await import("../index");
+    reindex.mockResolvedValue({ exitCode: 1, stdout: "", stderr: "index down" });
     const { publishSemanticAssets, readSemanticAssetRelease } = await import("../semantic-assets");
     const app = buildServer();
-    await app.ready();
+    await app.listen({ host: "127.0.0.1", port: 0 });
 
     const validate = await request(app.server)
       .post("/api/semantic-assets/validate")
@@ -373,28 +354,10 @@ describe("D19/D20 — the activation state of a release", () => {
   });
 
   it("marks recovery required before releasing the lock when the digest restore throws", async () => {
-    vi.resetModules();
-    process.env.KTX_PROJECT_ROOT = projectRoot;
-    vi.doMock("../ktx", async () => {
-      const actual = await vi.importActual<typeof import("../ktx")>("../ktx");
-      return {
-        ...actual,
-        validateSource: vi.fn(async () => ({
-          ok: true,
-          exitCode: 0,
-          stdout: "",
-          stderr: "",
-          issues: []
-        })),
-        reindexProject: vi.fn(async () => ({ exitCode: 0, stdout: "indexed", stderr: "" }))
-      };
-    });
-
-    const { buildServer } = await import("../index");
     const { publishSemanticAssets } = await import("../semantic-assets");
     const { isRecoveryRequired } = await import("../semantic-recovery-journal");
     const app = buildServer();
-    await app.ready();
+    await app.listen({ host: "127.0.0.1", port: 0 });
 
     const validate = await request(app.server)
       .post("/api/semantic-assets/validate")
@@ -438,27 +401,9 @@ describe("D19/D20 — the activation state of a release", () => {
   });
 
   it("leaves the journal open when the catalog reload fails", async () => {
-    vi.resetModules();
-    process.env.KTX_PROJECT_ROOT = projectRoot;
-    vi.doMock("../ktx", async () => {
-      const actual = await vi.importActual<typeof import("../ktx")>("../ktx");
-      return {
-        ...actual,
-        validateSource: vi.fn(async () => ({
-          ok: true,
-          exitCode: 0,
-          stdout: "",
-          stderr: "",
-          issues: []
-        })),
-        reindexProject: vi.fn(async () => ({ exitCode: 0, stdout: "indexed", stderr: "" }))
-      };
-    });
-
-    const { buildServer } = await import("../index");
     const { publishSemanticAssets, readSemanticAssetRelease } = await import("../semantic-assets");
     const app = buildServer();
-    await app.ready();
+    await app.listen({ host: "127.0.0.1", port: 0 });
 
     const validate = await request(app.server)
       .post("/api/semantic-assets/validate")
@@ -500,27 +445,9 @@ describe("D19/D20 — the activation state of a release", () => {
   });
 
   it("closes publishing when terminal evidence throws after the index succeeds", async () => {
-    vi.resetModules();
-    process.env.KTX_PROJECT_ROOT = projectRoot;
-    vi.doMock("../ktx", async () => {
-      const actual = await vi.importActual<typeof import("../ktx")>("../ktx");
-      return {
-        ...actual,
-        validateSource: vi.fn(async () => ({
-          ok: true,
-          exitCode: 0,
-          stdout: "",
-          stderr: "",
-          issues: []
-        })),
-        reindexProject: vi.fn(async () => ({ exitCode: 0, stdout: "indexed", stderr: "" }))
-      };
-    });
-
-    const { buildServer } = await import("../index");
     const { publishSemanticAssets, readSemanticAssetRelease } = await import("../semantic-assets");
     const app = buildServer();
-    await app.ready();
+    await app.listen({ host: "127.0.0.1", port: 0 });
 
     const validate = await request(app.server)
       .post("/api/semantic-assets/validate")
@@ -561,28 +488,10 @@ describe("D19/D20 — the activation state of a release", () => {
   });
 
   it("rechecks recovery after the lock is held and releases the window on reject", async () => {
-    vi.resetModules();
-    process.env.KTX_PROJECT_ROOT = projectRoot;
-    vi.doMock("../ktx", async () => {
-      const actual = await vi.importActual<typeof import("../ktx")>("../ktx");
-      return {
-        ...actual,
-        validateSource: vi.fn(async () => ({
-          ok: true,
-          exitCode: 0,
-          stdout: "",
-          stderr: "",
-          issues: []
-        })),
-        reindexProject: vi.fn(async () => ({ exitCode: 0, stdout: "indexed", stderr: "" }))
-      };
-    });
-
-    const { buildServer } = await import("../index");
     const { publishSemanticAssets } = await import("../semantic-assets");
     const { readPublishCoordinatorLock } = await import("../publish-coordinator");
     const app = buildServer();
-    await app.ready();
+    await app.listen({ host: "127.0.0.1", port: 0 });
 
     const validate = await request(app.server)
       .post("/api/semantic-assets/validate")
@@ -612,27 +521,9 @@ describe("D19/D20 — the activation state of a release", () => {
   });
 
   it("retries a failed publish-window release on the next publish", async () => {
-    vi.resetModules();
-    process.env.KTX_PROJECT_ROOT = projectRoot;
-    vi.doMock("../ktx", async () => {
-      const actual = await vi.importActual<typeof import("../ktx")>("../ktx");
-      return {
-        ...actual,
-        validateSource: vi.fn(async () => ({
-          ok: true,
-          exitCode: 0,
-          stdout: "",
-          stderr: "",
-          issues: []
-        })),
-        reindexProject: vi.fn(async () => ({ exitCode: 0, stdout: "indexed", stderr: "" }))
-      };
-    });
-
-    const { buildServer } = await import("../index");
     const { publishSemanticAssets, readSemanticAssetRelease } = await import("../semantic-assets");
     const app = buildServer();
-    await app.ready();
+    await app.listen({ host: "127.0.0.1", port: 0 });
     const lockDir = path.join(projectRoot, ".ktx-ui");
 
     try {

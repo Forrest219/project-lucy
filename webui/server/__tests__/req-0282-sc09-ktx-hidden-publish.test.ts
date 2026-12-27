@@ -5,14 +5,15 @@
  * overlay & schema manifest:
  * 1. B1 negative control: hiding join-referenced `region` is rejected.
  * 2. Official `validateSemanticAssets` + `publishSemanticAssets` for
- *    unreferenced `customer_name` promotes `_exposure/superstore_orders.yaml`,
+ *    unreferenced `customer_name` promotes `exposure/demo-mysql/superstore_orders.yaml`,
  *    confirms a new `ServingGeneration` (`OPEN`), and strips `customer_name` +
  *    samples/enums under `rowPolicyScopedReadSource: true` across KTX payloads.
  * 3. Official restore (`excluded_columns: []`) restores `customer_name`.
  */
-import { cp, mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { invalidateContentPathsCache } from "../paths.js";
@@ -53,24 +54,39 @@ function buildLedgerYaml(excludedColumns: string[]): string {
   return lines.join("\n");
 }
 
-async function waitForReleaseConfirmed(
-  readRelease: (root: string, id: string) => Promise<{ status?: string; activationStatus?: string } | null>,
-  projectRoot: string,
-  releaseId: string
-): Promise<{ status?: string; activationStatus?: string } | null> {
-  const deadline = Date.now() + 10_000;
-  let last: { status?: string; activationStatus?: string } | null = null;
-  while (Date.now() < deadline) {
-    last = await readRelease(projectRoot, releaseId);
-    if (last && last.status === "published" && last.activationStatus === "confirmed") {
-      return last;
+// A confirmed record precedes closing the journal, writing consumption
+// evidence and releasing the coordinator. Read both locks from the same
+// module instance as the publisher (beforeEach resets the module cache).
+async function waitForPublishDrain(projectRoot: string, releaseId?: string, timeoutMs = 10_000) {
+  const deadline = Date.now() + timeoutMs;
+  const { readPublishCoordinatorLock, currentProcessPublishHolder } = await import("../publish-coordinator");
+  const read = releaseId ? (await import("../semantic-assets")).readSemanticAssetRelease : null;
+  for (;;) {
+    const inProcess = currentProcessPublishHolder();
+    // The publisher rewrites its lock file in place on phase changes.
+    // Avoid parsing a transient partial payload while it owns the window.
+    if (inProcess && Date.now() < deadline) {
+      await delay(40);
+      continue;
     }
-    if (last && (last.status === "failed" || last.status === "rolled_back")) {
-      return last;
+    const lock = await readPublishCoordinatorLock(projectRoot);
+    const record = read && releaseId ? await read(projectRoot, releaseId) : null;
+    const confirmed = record?.status === "published" && record.activationStatus === "confirmed"
+      && record.terminalAuditPending === false;
+    const failed = record?.status === "blocked" || record?.status === "promote_failed"
+      || record?.status === "reindex_failed";
+    if (!lock && !inProcess && (!releaseId || confirmed || failed)) return record;
+    if (Date.now() >= deadline) {
+      const entries: string[] = await readdir(path.join(projectRoot, ".ktx-ui/publish-workbench"))
+        .catch(() => []);
+      const categories = ["attempts", "baseline.json", "blobs"].filter(name => entries.includes(name));
+      throw new Error("SC09 publish drain timeout " + JSON.stringify({
+        status: record?.status, activation: record?.activationStatus, auditPending: record?.terminalAuditPending,
+        fileLocked: !!lock, processLocked: !!inProcess, categories, other: entries.length - categories.length
+      }));
     }
-    await new Promise((resolve) => setTimeout(resolve, 40));
+    await delay(40);
   }
-  return last;
 }
 
 describe("REQ-0282 SC-09 KTX hidden-column official validate+publish path", () => {
@@ -128,6 +144,9 @@ describe("REQ-0282 SC-09 KTX hidden-column official validate+publish path", () =
   });
 
   afterEach(async () => {
+    // An assertion may fail immediately after the asynchronous publish was
+    // accepted. Keep its mocks, environment and fixture intact until unlock.
+    if (projectRoot) await waitForPublishDrain(projectRoot);
     vi.doUnmock("../ktx");
     resetFieldExposureRuntimeForTests();
     invalidateContentPathsCache();
@@ -138,7 +157,7 @@ describe("REQ-0282 SC-09 KTX hidden-column official validate+publish path", () =
     if (projectRoot) {
       await rm(projectRoot, { recursive: true, force: true });
     }
-  });
+  }, 15_000);
 
   it("rejects hiding join-referenced column `region` via B1 publish gate", async () => {
     const { validateSemanticAssets, publishSemanticAssets } = await import("../semantic-assets");
@@ -163,12 +182,43 @@ describe("REQ-0282 SC-09 KTX hidden-column official validate+publish path", () =
     ).rejects.toThrow();
   });
 
+  it("blocks both the next publish and teardown while a confirmed release still owns the lock", async () => {
+    const { validateSemanticAssets, publishSemanticAssets, readSemanticAssetRelease } = await import("../semantic-assets");
+    const validated = await validateSemanticAssets(projectRoot, {
+      defaultConnectionId: CONNECTION,
+      files: [{ filename: `${SOURCE}.yaml`, content: buildLedgerYaml(["customer_name"]) }]
+    });
+    expect(validated.valid).toBe(true);
+    let unlock!: () => void;
+    const held = new Promise<void>(resolve => { unlock = resolve; });
+    let atUnlock = false;
+    const { release } = await publishSemanticAssets(projectRoot, {
+      validationId: validated.validationId!, confirmOverwrite: true
+    }, {
+      beforeLockRelease: () => { atUnlock = true; return held; }
+    });
+    try {
+      await vi.waitFor(() => expect(atUnlock).toBe(true), { timeout: 10_000 });
+      expect(await readSemanticAssetRelease(projectRoot, release.id)).toMatchObject({
+        status: "published", activationStatus: "confirmed", terminalAuditPending: false
+      });
+      // Zero budget permits exactly one observation. The same checks must
+      // fail with the gate closed and succeed immediately once drained.
+      const busy = /SC09 publish drain timeout .*"fileLocked":true,"processLocked":true/;
+      await expect(waitForPublishDrain(projectRoot, release.id, 0)).rejects.toThrow(busy);
+      await expect(waitForPublishDrain(projectRoot, undefined, 0)).rejects.toThrow(busy);
+    } finally {
+      unlock();
+    }
+    await waitForPublishDrain(projectRoot, release.id);
+    await expect(waitForPublishDrain(projectRoot, release.id, 0)).resolves.toMatchObject({
+      status: "published", activationStatus: "confirmed", terminalAuditPending: false
+    });
+    await expect(waitForPublishDrain(projectRoot, undefined, 0)).resolves.toBeNull();
+  }, 30_000);
+
   it("publishes unreferenced hidden column `customer_name`, strips it under scoped KTX projection, and restores cleanly", async () => {
-    const {
-      validateSemanticAssets,
-      publishSemanticAssets,
-      readSemanticAssetRelease
-    } = await import("../semantic-assets");
+    const { validateSemanticAssets, publishSemanticAssets } = await import("../semantic-assets");
 
     const validated = await validateSemanticAssets(projectRoot, {
       defaultConnectionId: CONNECTION,
@@ -187,16 +237,13 @@ describe("REQ-0282 SC-09 KTX hidden-column official validate+publish path", () =
       confirmOverwrite: true
     });
     expect(published.accepted).toBe(true);
-    const terminal = await waitForReleaseConfirmed(
-      readSemanticAssetRelease,
-      projectRoot,
-      published.release.id
-    );
+    const terminal = await waitForPublishDrain(projectRoot, published.release.id);
     expect(terminal?.status).toBe("published");
     expect(terminal?.activationStatus).toBe("confirmed");
+    expect(terminal?.terminalAuditPending).toBe(false);
 
     const ledgerOnDisk = await readFile(
-      path.join(projectRoot, "semantic-layer", CONNECTION, "_exposure", `${SOURCE}.yaml`),
+      path.join(projectRoot, "exposure", CONNECTION, `${SOURCE}.yaml`),
       "utf8"
     );
     expect(ledgerOnDisk).toContain("customer_name");
@@ -320,13 +367,10 @@ describe("REQ-0282 SC-09 KTX hidden-column official validate+publish path", () =
       validationId: restoreValidated.validationId!,
       confirmOverwrite: true
     });
-    const restoreTerminal = await waitForReleaseConfirmed(
-      readSemanticAssetRelease,
-      projectRoot,
-      restorePublished.release.id
-    );
+    const restoreTerminal = await waitForPublishDrain(projectRoot, restorePublished.release.id);
     expect(restoreTerminal?.status).toBe("published");
     expect(restoreTerminal?.activationStatus).toBe("confirmed");
+    expect(restoreTerminal?.terminalAuditPending).toBe(false);
 
     const restoredSnapshot = await loadServingGeneration({ projectRoot, forceReload: true });
     const restored = await trimDiscoveryPayload({

@@ -2,7 +2,10 @@
 /**
  * REQ-0175 — 配置助手 C1a Wiki 正文 MCP + 同波对象 ACL MCP 端到端 UAT 驱动脚本。
  *
- * 目标：隔离 Docker lean 实例（复用 named volume）；不启动/重建容器。
+ * 目标：仅隔离 Docker lean 实例（复用 named volume）。默认不启停容器。
+ * 新建 SQLite 项目首次运行指定 LUCY_UAT_PREPARE_SQLITE=1，仅替换模板的空占位清单。
+ * 故障及重启复验另指定 LUCY_UAT_RESTART_PROJECT=独立项目名，配套容器名及可复登录 Owner。
+ * 启用后只改变本次临时 Wiki 子目录权限并在 finally 恢复，且重启该测试项目的 lucy 服务。
  * 覆盖：
  *  - 纯 MCP 正反控：SC-01–SC-10、SC-13–SC-17（正文 upload/create/update/restore；
  *    精确 key / 目录前缀 / 相邻前缀碰撞 / 编码穿越 / zip-slip / 符号链接 /
@@ -22,7 +25,7 @@
  * 也可用 LUCY_UAT_ADMIN_ID / LUCY_UAT_ADMIN_PASSWORD 代替 bootstrap 文件。
  * 证据永不落盘 Token／Cookie／密码；仅保存非敏感结果、耗时、截图与清理残留。
  */
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -181,8 +184,8 @@ async function loginOwner() {
   }
   if (BOOTSTRAP_FILE) {
     const token = readFileSync(BOOTSTRAP_FILE, "utf8").trim();
-    const adminId = `req0175_owner_${RUN}`;
-    const password = `Rq0175-${RUN}-!Aa9`;
+    const adminId = envId || `req0175_owner_${RUN}`;
+    const password = envPassword || `Rq0175-${randomUUID()}-!Aa9`;
     const res = await http("POST", "/api/auth/bootstrap", {
       body: { adminId, displayName: "REQ-0175 UAT Owner", password },
       headers: { "x-lucy-bootstrap-token": token },
@@ -293,7 +296,7 @@ class McpClient {
         }
       }
     }
-    return { isError: result.isError === true, data: data ?? {} };
+    return { isError: result.isError === true, data: data ?? {}, structured: result.structuredContent };
   }
 
   async close() {
@@ -345,11 +348,6 @@ async function ensureRole(roleId, role) {
       return;
     }
     throw new Error(`create role ${roleId} failed: ${res.status} ${res.json?.error?.code}`);
-  }
-  // Role may already exist from a previous interrupted run; treat 409 as existing.
-  if (preview.json?.error?.code === "ROLE_ALREADY_EXISTS" || preview.status === 409) {
-    report.fixtures.roles.push(roleId);
-    return;
   }
   throw new Error(`role preview ${roleId} failed: ${preview.status} ${preview.json?.error?.code}`);
 }
@@ -529,7 +527,7 @@ async function mcpPreviewCommit(client, toolName, args, idempotencyKey) {
 
 async function createOperatorAccount() {
   const adminId = `req0175op_${RUN}`;
-  const password = `Op-${RUN}-!Aa9`;
+  const password = `Op-${randomUUID()}-!Aa9`;
   const create = await http("POST", "/api/admin/admins", {
     cookie: ownerCookie,
     body: { adminId, displayName: "REQ-0175 UAT Operator", password, role: "operator" }
@@ -587,7 +585,45 @@ async function runBrowserArm(readerClient) {
 
     const key = `${KEY_PREFIX}browser.md`;
     const baseMarker = `browser-base-${RUN}`;
-    await ownerCreatePage(key, [ROLE.reader], baseMarker);
+    const writer = await mcpFor(`req0175-${RUN}-writer`);
+    const initial = { dry_run: true, operation: "create", targets: [
+      { key, expected: null, content: baseMarker, frontmatter: { allowed_roles: [ROLE.reader] } }
+    ] };
+    const pending = await writer.call("gov_wiki_content_apply", initial);
+    assert(!pending.isError && pending.data.per_target[0].after.initial_readers?.version, "缺少预设版本");
+    async function clickAndCheck(step, button, matches) {
+      const started = performance.now();
+      const [response] = await Promise.all([page.waitForResponse(matches), button.click()]);
+      const result = await response.json();
+      const timing = response.request().timing();
+      details.networkTimings.push({ step, status: response.status(), ms: Math.round(timing.responseEnd - timing.requestStart) });
+      assert(response.ok() && result.ok && result.data?.runtimeAck !== false, step + " " + (result.error?.code ?? response.status()));
+      details.pageTimings.push({ step, ms: Math.round(performance.now() - started), ...await front() });
+    }
+    const roleRoute = "/api/admin/roles/" + ROLE.content;
+    async function changePreset(mode) {
+      const started = performance.now();
+      await page.goto(WEBUI + "/admin/roles/" + ROLE.content);
+      const summary = page.getByTestId("role-ops-summary");
+      await summary.waitFor();
+      details.pageTimings.push({ step: "owner-open-role", ms: Math.round(performance.now() - started), ...await front() });
+      assert((await summary.innerText()).includes("finance/"), "正文目录未展示");
+      await summary.locator("select").selectOption(mode);
+      if (mode === "roles") await summary.getByLabel("读者角色标识").fill(ROLE.reader);
+      await page.getByRole("button", { name: "保存权限配置" }).click();
+      await clickAndCheck("owner-preset-" + mode, page.getByTestId("role-review-confirm"), r =>
+        r.url().endsWith(roleRoute) && r.request().method() === "PATCH" && r.request().postDataJSON().dryRun === false);
+      const role = expectApiOk(await http("GET", roleRoute, { cookie: ownerCookie }), "owner preset");
+      return role.role.allow.ops[0].wiki_initial_readers;
+    }
+    const prior = pending.data.per_target[0].after.initial_readers;
+    assert(!await changePreset("off"), "未撤回预设");
+    const stale = { ...initial, dry_run: false, plan_id: pending.data.plan_id, confirm_digest: pending.data.confirm_digest };
+    expectToolError(await writer.call("gov_wiki_content_apply", { ...stale, idempotency_key: RUN + "-off" }),
+      ["ops_grant_unmatched"], "撤回后不得提交");
+    expectToolError(await writer.call("gov_wiki_content_apply", initial), ["ops_wiki_initial_readers_required"], "无预设新建");
+    assert(!await apiGetWiki(key), "撤回后有异常写入");
+    details.steps.push({ kind: "owner-revoke", staleBlocked: true, missingPresetBlocked: true });
 
     // Library mode hosts the create/upload entry (`wiki-upload-button`).
     const libStart = performance.now();
@@ -599,6 +635,24 @@ async function runBrowserArm(readerClient) {
     const uploadVisible = await page.getByTestId("wiki-upload-button").isVisible().catch(() => false);
     details.steps.push({ kind: "entry-visible", testid: "wiki-upload-button", visible: uploadVisible });
     assert(uploadVisible, "Wiki library entry missing/hidden: wiki-upload-button");
+
+    await page.getByTestId("wiki-upload-button").click();
+    await page.getByTestId("wiki-upload-input").setInputFiles({
+      name: path.basename(key), mimeType: "text/markdown", buffer: Buffer.from(markdown([ROLE.reader], baseMarker))
+    });
+    await page.getByTestId("wiki-upload-directory-input").fill("finance");
+    await page.getByTestId("wiki-upload-target-path").filter({ hasText: key }).waitFor();
+    await clickAndCheck("owner-precreate", page.getByTestId("wiki-upload-confirm"), r => r.url().endsWith("/api/wiki/upload/commit"));
+    const seed = await apiGetWiki(key);
+    assert(seed.acl.roles.join() === ROLE.reader, "预建读者不符");
+    const revised = await mcpPreviewCommit(writer, "gov_wiki_content_apply", { operation: "update",
+      targets: [{ key, expected: seed.file_version, content: baseMarker + "-updated" }] }, RUN + "-existing");
+    assert(revised.commit?.data?.operation_state === "succeeded", "无预设时更新现有文档失败 "+[revised.preview.data?.code, revised.preview.data?.reason,revised.commit?.data?.operation_state,revised.commit?.data?.code,revised.commit?.data?.reason].join("/"));
+    const renewed = await changePreset("roles");
+    assert(renewed?.version && renewed.version !== prior.version && renewed.roles.join() === ROLE.reader, "预设换版失败");
+    expectToolError(await writer.call("gov_wiki_content_apply", { ...stale, idempotency_key: RUN + "-renewed" }),
+      ["ops_grant_unmatched"], "换版后不得提交");
+    details.steps.push({ kind: "owner-precreate-and-rotate", legalUpdate: true, oldVersion: prior.version, newVersion: renewed.version });
 
     const navStart = performance.now();
     await page.goto(`${WEBUI}/wiki?key=${encodeURIComponent(key)}`, {
@@ -622,6 +676,19 @@ async function runBrowserArm(readerClient) {
     const bodyText = await page.locator("body").innerText();
     assert(bodyText.includes(baseMarker), "Wiki page did not render current body");
 
+    const rule = "有效销售额只统计 East 区。";
+    const ruleMarker = "orders-rule-" + RUN;
+    await page.getByTestId("wiki-edit-button").click();
+    await page.getByTestId("wiki-edit-textarea").fill("# " + ruleMarker + "\n\n" + rule);
+    await page.getByTestId("wiki-save-preflight-button").click();
+    await clickAndCheck("ui-edit-save", page.getByTestId("wiki-save-preflight-confirm"), r =>
+      r.request().method() === "PUT" && r.url().includes("/api/wiki/") && r.request().postDataJSON().dryRun === false);
+    await page.getByTestId("wiki-edit-button").waitFor();
+    const edited = await apiGetWiki(key);
+    assert(edited?.content?.includes(rule) && edited.acl.roles.join() === ROLE.reader, "编辑规则或读者不符");
+    const versions = expectApiOk(await http("GET", "/api/wiki/" + encodeURIComponent(key) + "/versions", { cookie: ownerCookie }), "版本列表");
+    const saved = versions.versions.find(v => v.contentHash === edited.file_version);
+    assert(saved?.versionId, "缺少刚编辑的历史版本");
     // Upload replace through the real foreground UI (preserve current ACL is the default).
     const marker = `browser-updated-${RUN}`;
     const md = markdown([ROLE.reader], marker);
@@ -635,7 +702,7 @@ async function runBrowserArm(readerClient) {
         (url.endsWith("/api/wiki/upload/preview") || url.endsWith("/api/wiki/upload/commit")) &&
         response.request().method() === "POST"
       ) {
-        networkEvents.push({ url, status: response.status() });
+        networkEvents.push({ url, status: response.status(), request: response.request() });
       }
     };
     page.on("response", onResponse);
@@ -667,7 +734,8 @@ async function runBrowserArm(readerClient) {
           : event.url.endsWith("/preview")
             ? "ui-upload-preview"
             : "ui-upload-other";
-        details.networkTimings.push({ step, url: new URL(event.url).pathname, status: event.status });
+        const timing = event.request.timing();
+        details.networkTimings.push({ step, url: new URL(event.url).pathname, status: event.status, ms: Math.round(timing.responseEnd - timing.requestStart) });
       }
       assert(commitResponse.status() === 200 && commitJson?.ok === true, "UI upload commit failed");
     } catch (error) {
@@ -678,7 +746,7 @@ async function runBrowserArm(readerClient) {
       page.off("response", onResponse);
     }
     const actionMs = Math.round((performance.now() - actionStart) * 100) / 100;
-    details.pageTimings.push({ step: "ui-upload-replace", ms: actionMs, ok: uploadUiOk });
+    details.pageTimings.push({ step: "ui-upload-replace", ms: actionMs, ok: uploadUiOk, ...await front() });
 
     // API read timing (separate from page timing) + MCP consumer verification.
     const apiStart = performance.now();
@@ -690,14 +758,36 @@ async function runBrowserArm(readerClient) {
     }
     assert(pageAfter?.acl?.state === "roles" && pageAfter.acl.roles.includes(ROLE.reader), "UI upload changed ACL unexpectedly");
 
+    assert(uploadUiOk, uploadUiError);
+    await page.getByTestId("wiki-manage-access-button").click();
+    const editor = page.getByTestId("wiki-access-drawer-editor-field");
+    await editor.locator("label.pl-acl-role").filter({ hasText: ROLE.other }).locator("input").check();
+    await clickAndCheck("ui-access-save", page.getByTestId("wiki-access-save"), r =>
+      r.request().method() === "PUT" && r.url().endsWith("/access"));
+    await page.getByTestId("wiki-access-drawer-close").click();
+    const granted = await apiGetWiki(key);
+    assert(granted.acl.roles.includes(ROLE.other), "读者调整未生效");
+    await page.getByTestId("wiki-version-button").click();
+    await page.getByTestId("wiki-version-restore-" + saved.versionId).click();
+    await clickAndCheck("ui-restore", page.getByTestId("wiki-restore-confirm"), r => r.url().endsWith("/restore"));
+    const restored = await apiGetWiki(key);
+    assert(restored.content.includes(rule) && restored.acl.roles.sort().join() === [ROLE.reader, ROLE.other].sort().join(),
+      "恢复未保留当前读者或缺少业务规则");
+    details.steps.push({ kind: "restore-current-audience", version: saved.versionId, roles: restored.acl.roles });
     // SC-16 independent consumer check via MCP search + read.
-    const search = await readerClient.call("wiki_search", { query: uploadUiOk ? marker : baseMarker });
+    const search = await readerClient.call("wiki_search", { query: ruleMarker });
     assert(!search.isError, "consumer wiki_search failed");
     const visibleKeys = (search.data?.results ?? []).map((item) => item.key);
     assert(visibleKeys.includes(key), "consumer cannot see updated page");
     const read = await readerClient.call("wiki_get", { key });
     assert(!read.isError, "consumer wiki_get failed");
-    const finalMarker = uploadUiOk ? marker : baseMarker;
+    const finalMarker = ruleMarker;
+    assert(JSON.stringify(read.data).includes(rule), "消费端缺少恢复后的规则");
+    const facts = await querySnapshot();
+    const eligible = facts.regions.filter(region => region === "East").length * 100;
+    assert(eligible === 300 && facts.amount === 600 && facts.managers === 3, "规则题或无关事实不符");
+    details.steps.push({ kind: "business-rule", source: key, rule, fixtureAnswer: eligible, independentQuestion: facts.managers,
+      evidence: "Wiki 消费者读取与独立问数身份回查，按冻结规则核算" });
     assert(JSON.stringify(read.data).includes(finalMarker), "consumer did not read updated body");
 
     // Unauthorized consumer still denied.
@@ -707,7 +797,7 @@ async function runBrowserArm(readerClient) {
     details.steps.push({ kind: "consumer-search-read", ok: true, marker: finalMarker });
     details.steps.push({ kind: "unauthorized-read-denied", ok: true });
     details.manualConfirmationPoint =
-      "独立消费者经原对象 ACL 搜索并读取修后正文；业务规则题采用需人工确认并记录于跑次报告";
+      "已确认角色预设、编辑、替换、授权与恢复。业务规则按两条 MCP 回查证据核算，独立自然语言 Agent 采用另验。";
 
     report.browserTimings.push({
       case: "CAW-11/16",
@@ -806,6 +896,164 @@ async function cleanup() {
 
 // ─── Main ────────────────────────────────────────────────────────────────
 
+// 新建隔离的 sqlite-demo 项目时显式选择 LUCY_UAT_PREPARE_SQLITE=1。
+// 仅在业务连接缺失时运行一次，不覆盖既有实例配置，后续复用具备订单查询能力的同一 named volume。
+async function prepareSQLite() {
+  verifyTestContainer();
+  const connectionId = "sqlite-demo";
+  const setup = async (method, route, body) => expectApiOk(await http(method, route, { body, cookie: ownerCookie }), route);
+  const connection = { id: connectionId, driver: "sqlite", database: "data/sqlite-demo-fixture.sqlite", schemas: ["main"] };
+  const connections = await setup("GET", "/api/connections");
+  if (!connections.connections?.some(item => item.id === connectionId)) {
+    for (const dryRun of [true, false]) await setup("POST", "/api/connections", { ...connection, dryRun });
+  }
+  const tables = ["orders", "people"];
+  const { yaml } = await setup("POST", "/api/connections/sqlite-demo/schema-structure", { schema: "main", tables });
+  assert(tables.every(name => yaml?.includes("table: " + name)), "SQLite 冻结样本不完整");
+  const asset = { connectionId, schema: "main", assetKind: "schema_manifest", filename: "main.yaml", content: yaml };
+  const checked = await setup("POST", "/api/catalog/assets/validate", asset);
+  assert(checked.valid === true, "清单预检失败");
+  // 仅覆盖项目附带的空占位清单，拒绝碰其他配置。先核对容器与宿主回环端口。
+
+  const placeholder = execFileSync("docker", ["exec", CONTAINER, "cat", "/data/lucy/config/semantic-layer/sqlite-demo/_schema/main.yaml"]);
+  assert(sha256(placeholder) === sha256(readFileSync("examples/sqlite-demo/project-template/semantic-layer/sqlite-demo/_schema/main.yaml")), "现有清单不是空占位文件");
+  await setup("POST", "/api/catalog/assets/upload", { ...asset, confirmOverwrite: true });
+  await setup("PUT", "/api/connections/sqlite-demo/enabled-tables", { enabledTables: tables, dryRun: false });
+  // 与 P0 SQLite 冻结样本相同的行粒度，用于检验重复业务明细不会被折叠。
+  for (const [table, grain] of [["orders", "order_id"], ["people", "region"]]) {
+    execFileSync("docker", ["exec", "-i", CONTAINER, "node", "-e",
+      'require("node:fs").writeFileSync(process.argv[1], require("node:fs").readFileSync(0), {flag:"wx"})',
+      "/data/lucy/config/semantic-layer/sqlite-demo/" + table + ".yaml"],
+      { input: "name: " + table + "\ngrain: [" + grain + "]\n" });
+  }
+  const reindex = await setup("POST", "/api/semantic-assets/reindex", { force: true });
+  assert(reindex.reindex?.ok, "语义发布失败");
+}
+
+async function querySnapshot() {
+  const query = await mcpFor(`req0175-${RUN}-query`);
+  const tools = (await query.listTools()).sort();
+  assert(tools.includes("data_query_run") && tools.includes("data_catalog_list"), "问数身份缺少业务工具");
+  const connectionId = "sqlite-demo";
+  const catalog = await query.call("data_catalog_list", { connectionId });
+  assert(!catalog.isError && JSON.stringify(catalog.data).includes("orders"), "问数身份不可见业务表");
+  const table = async fields => {
+    const result = await query.call("data_query_run", { connectionId, dimensions: fields.map(field => ({ field })), limit: 100 });
+    const { rows, headers } = result.structured ?? {};
+    assert(!result.isError && Array.isArray(rows) && Array.isArray(headers), "业务查询失败 " + (result.data?.code ?? fields[0]));
+    return rows.map(row => Object.fromEntries(headers.map((name, i) => [name, row[i]])));
+  };
+  // 参照 examples/sqlite-demo/fixture 的固定值，保留同地区同金额的重复明细。
+  const orders = await table(["orders.region", "orders.amount"]);
+  const regions = orders.map(row => row.region).sort();
+  assert(regions.join() === "East,East,East,North,West,West" && orders.every(row => Number(row.amount) === 100), "订单真值不符");
+  const people = await table(["people.region", "people.manager"]);
+  assert(people.map(row => row.region).sort().join() === "East,North,West" && people.every(row => row.manager === "Manager-" + row.region), "地区经理真值不符");
+  const forbidden = await query.call("gov_wiki_content_apply", { dry_run: true, operation: "create",
+    targets: [{ key: KEY_PREFIX + "overreach.md", expected: null, content: "no", frontmatter: { allowed_roles: [ROLE.reader] } }] });
+  expectToolError(forbidden, ["ops_not_granted"], "query identity write");
+  const detail = expectApiOk(await http("GET", "/api/admin/agents/" + encodeURIComponent(QUERY_AGENT_ID), { cookie: ownerCookie }), "query identity");
+  const roles = detail.roles ?? detail.agent?.roles;
+  assert(Array.isArray(roles) && roles.length, "缺少可验证的问数角色");
+  const grants = [];
+  for (const id of roles) {
+    const role = expectApiOk(await http("GET", "/api/admin/roles/" + encodeURIComponent(id), { cookie: ownerCookie }), "query role");
+    assert(role.role?.allow, "缺少可验证的问数授权");
+    grants.push({ id, allow: role.role.allow });
+  }
+  return { grantsDigest: sha256(JSON.stringify(grants)), tools, orders: orders.length, regions,
+    amount: orders.reduce((sum, row) => sum + Number(row.amount), 0), managers: people.length, writeDenied: true };
+}
+
+function verifyTestContainer() {
+  assert(/^[a-z0-9][a-z0-9_-]*-lucy-1$/.test(CONTAINER), "请指定隔离测试容器");
+  for (const [port, url] of [["5174/tcp", WEBUI], ["7879/tcp", MCP]]) {
+    const host = execFileSync("docker", ["port", CONTAINER, port], { encoding: "utf8" }).trim();
+    assert(host === new URL(url).host, "测试容器映射与目标端口不一致");
+  }
+  const profile = execFileSync("docker", ["exec", CONTAINER, "printenv", "LUCY_TEMPLATE_ROOT"], { encoding: "utf8" }).trim();
+  assert(profile === "/app/examples/sqlite-demo/project-template", "非 SQLite 夹具环境");
+}
+
+async function verifyRecovery(project) {
+  assert(/^[a-z0-9][a-z0-9_-]*$/.test(project) && CONTAINER === project + "-lucy-1", "重启项目名与指定容器不符");
+  assert(process.env.LUCY_UAT_ADMIN_ID && process.env.LUCY_UAT_ADMIN_PASSWORD, "重启需要可重新登录的测试 Owner");
+  verifyTestContainer();
+  const compose = (...args) => execFileSync("docker", ["compose", "-p", project, "-f", "deploy/compose/docker-compose.sqlite-demo.yml", ...args],
+    { encoding: "utf8", timeout: 120000 });
+  assert(compose("ps", "--format", "{{.Name}}", "lucy").trim() === CONTAINER, "独立项目容器不匹配");
+  const exec = (...args) => compose("exec", "-T", "lucy", ...args);
+  const tool = "gov_wiki_content_apply";
+  const key = KEY_PREFIX + "failure/check.md";
+  const folder = "/data/lucy/config/wiki/" + path.dirname(key);
+  const writer = await mcpFor(`req0175-${RUN}-writer`);
+  const versions = async () => expectApiOk(await http("GET", "/api/wiki/" + encodeURIComponent(key) + "/versions", { cookie: ownerCookie }), "故障版本").versions.length;
+  const state = (id, target = key) => JSON.parse(exec("node", "--no-warnings", "-e", `
+    const db = new (require("node:sqlite").DatabaseSync)("/data/lucy/.ktx-ui/audit.sqlite", {readOnly: true});
+    const row = db.prepare("SELECT o.status, t.status AS target, t.effect_phase, c.write_status AS audit FROM ops_operations o JOIN ops_targets t ON o.operation_key=t.operation_key JOIN config_change_log c ON c.id=t.audit_id WHERE o.actor=? AND o.operation_key=? AND t.target_id=?").get(...process.argv.slice(1));
+    console.log(JSON.stringify(row ?? {}));`, AGENT.writer, sha256("lucy.ops.operation\u0000" + id + "\u0000" + tool), target));
+  await ownerCreatePage(key, [ROLE.reader], "before-fault");
+  const before = await apiVersion(key);
+  const count = await versions();
+  const args = { operation: "update", targets: [{ key, content: "after-recovery-" + RUN, expected: before }] };
+  const mode = exec("stat", "-c", "%a", folder).trim();
+  const failedId = RUN + "-write-failed";
+  try {
+    exec("chmod", "0500", folder);
+    const blocked = await mcpPreviewCommit(writer, tool, args, failedId);
+    assert(!blocked.preview.isError && blocked.commit?.isError, "必须在预演通过后的实际写入阶段失败");
+  } finally {
+    exec("chmod", mode, folder);
+  }
+  const failed = state(failedId);
+  assert(failed.status === "failed" && failed.audit === "failed" && await apiVersion(key) === before && await versions() === count, "写失败后未回到原值");
+  const preview = await writer.call(tool, { ...args, dry_run: true });
+  assert(!preview.isError, "重新预演失败");
+  const commit = { ...args, dry_run: false, plan_id: preview.data.plan_id, confirm_digest: preview.data.confirm_digest, idempotency_key: RUN + "-lost" };
+  // 丢弃提交回包。复启前另经管理 API 查验落盘，复启后只使用原确认与原幂等键。
+  const response = await fetch(MCP, { method: "POST", headers: writer.headers(), body: JSON.stringify({
+    jsonrpc: "2.0", id: 12, method: "tools/call", params: { name: tool, arguments: commit }
+  }) });
+  await response.body?.cancel();
+  assert((await apiGetWiki(key))?.content.includes(args.targets[0].content), "丢回包后独立复读不符");
+  compose("restart", "lucy");
+  const start = Date.now();
+  for (;;) {
+    if (Date.now() - start > 120000) throw new Error("独立复启超时");
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    const health = await http("GET", "/api/health", { auth: false }).catch(() => null);
+    if (health?.json?.data?.ktxRuntime?.ready) break;
+  }
+  await loginOwner();
+  const replay = await (await mcpFor(`req0175-${RUN}-writer`)).call(tool, commit);
+  const succeeded = state(commit.idempotency_key);
+  const actual = await versions();
+  const reader = await (await mcpFor(`req0175-${RUN}-reader`)).call("wiki_get", { key });
+  assert(replay.data?.replayed && succeeded.status === "succeeded" && succeeded.audit === "committed" && actual === count + 1 &&
+    JSON.stringify(reader.data).includes(args.targets[0].content), "重启后回放、独立消费、版本数或终态不符");
+  let readback;
+  if (process.env.LUCY_UAT_WIKI_ACK === "1") {
+    const ackKey = KEY_PREFIX + "failure/ack.md";
+    await ownerCreatePage(ackKey, [ROLE.reader], "before-ack");
+    const ackId = RUN + "-readback";
+    const ackArgs = { operation: "update", targets: [{key:ackKey,content:"ack-write-"+RUN,expected:await apiVersion(ackKey)}] };
+    const versions = async () => expectApiOk(await http("GET", "/api/wiki/" + encodeURIComponent(ackKey) + "/versions", {cookie:ownerCookie}), "核对版本").versions.length;
+    const initial = await versions();
+    exec("touch", "/tmp/wiki-uat-ack");
+    const actor = await mcpFor(`req0175-${RUN}-writer`);
+    const attempted = await mcpPreviewCommit(actor, tool, ackArgs, ackId);
+    const result = attempted.commit?.data;
+    readback = state(ackId, ackKey);
+    assert(result?.operation_state === "recovery_required" && result.runtimeAck === false, "运行复读未进入待恢复 "+result?.operation_state);
+    assert(readback.status === "recovery_required" && readback.audit !== "committed");
+    assert((await apiGetWiki(ackKey))?.content.includes(ackArgs.targets[0].content));
+    const retried = await actor.call(tool,{...ackArgs,dry_run:false,plan_id:attempted.preview.data.plan_id,
+      confirm_digest:attempted.preview.data.confirm_digest,idempotency_key:ackId});
+    assert(retried.isError && await versions() === initial + 1, "复读故障不应重复写入");
+  }
+  return { failed, succeeded, readback, responseDiscarded: true, restarted: true, replayed: true, beforeVersions: count, afterVersions: actual };
+}
+
 async function main() {
   const health = await http("GET", "/api/health", { auth: false });
   const healthData = health.json?.data ?? health.json ?? {};
@@ -817,6 +1065,11 @@ async function main() {
   };
   const owner = await loginOwner();
   report.ownerVia = owner.via;
+  if (process.env.LUCY_UAT_PREPARE_SQLITE === "1") {
+    assert(healthData.insecureTestProfile === true && CONTAINER, "SQLite 初始化限隔离测试环境");
+    await prepareSQLite();
+    report.sqlitePrepared = true;
+  }
 
   // ── Fixture setup (SC-01 identities) ───────────────────────────────────
   await ensureRole(ROLE.content, {
@@ -826,6 +1079,7 @@ async function main() {
         {
           tools: ["gov_wiki_content_apply"],
           asset_kinds: ["wiki"],
+          wiki_initial_readers: { roles: [ROLE.reader] },
           wiki_path_prefixes: ["finance"]
         }
       ]
@@ -901,6 +1155,7 @@ async function main() {
         {
           tools: ["gov_wiki_content_apply"],
           asset_kinds: ["wiki"],
+          wiki_initial_readers: { roles: [ROLE.reader] },
           wiki_path_prefixes: ["finance"]
         }
       ]
@@ -924,29 +1179,13 @@ async function main() {
   await mintAndStore(AGENT.stitch, `req0175-${RUN}-stitch`);
   await mintAndStore(AGENT.combined, `req0175-${RUN}-combined`);
 
-  // Query agent token (existing demo data agent, or a self-contained catalog role on lean sqlite-demo).
-  let queryTokenAvailable = true;
+  let queryBaseline;
   try {
-    if (QUERY_AGENT_ID === "self") {
-      const selfRole = `uat0175_qry_${RUN}`;
-      await ensureRole(selfRole, {
-        description: "REQ-0175 UAT catalog query control",
-        allow: {
-          connections: ["lucy-ops"],
-          source_scope: "catalog_bound",
-          tools: ["lucy_catalog"]
-        }
-      });
-      const selfQueryId = ID("qry");
-      await createAgent(selfQueryId, [selfRole]);
-      await mintAndStore(selfQueryId, `req0175-${RUN}-query`);
-      report.queryAgent = { id: selfQueryId, available: true, via: "self_catalog_role" };
-    } else {
-      await mintAndStore(QUERY_AGENT_ID, `req0175-${RUN}-query`);
-    }
+    await mintAndStore(QUERY_AGENT_ID, `req0175-${RUN}-query`);
+    queryBaseline = await querySnapshot();
+    report.queryAgent = { id: QUERY_AGENT_ID, before: queryBaseline };
   } catch (error) {
-    queryTokenAvailable = false;
-    report.queryAgent = { id: QUERY_AGENT_ID, available: false, reason: safeError(error) };
+    report.queryAgent = { id: QUERY_AGENT_ID, unavailable: safeError(error) };
   }
 
   const operator = await createOperatorAccount();
@@ -958,10 +1197,16 @@ async function main() {
     assert(report.health.lucyVersion || report.health.gitSha, "health missing version metadata");
     const livez = await http("GET", "/api/livez", { auth: false });
     assert(livez.status === 200, `livez ${livez.status}`);
+    const writer = expectApiOk(await http("GET", "/api/admin/roles/" + ROLE.content, { cookie: ownerCookie }), "正文角色");
+    const preset = writer.role.allow.ops[0].wiki_initial_readers;
+    assert(preset?.roles?.[0] === ROLE.reader && preset.version && preset.approved_by, "授权人或初始读者版本未持久化");
+    const access = expectApiOk(await http("GET", "/api/admin/roles/" + ROLE.access, { cookie: ownerCookie }), "授权角色");
+    assert(access.role.allow.ops[0].allowed_target_roles.includes(ROLE.reader), "缺少目标角色上限");
     return {
       health: report.health,
       ownerVia: owner.via,
-      queryAgentAvailable: queryTokenAvailable,
+      grants: { content: writer.role.allow.ops, access: access.role.allow.ops },
+      queryAgentAvailable: Boolean(queryBaseline),
       operatorAvailable: !operator.skipped
     };
   });
@@ -1012,6 +1257,19 @@ async function main() {
     const writer = await mcpFor(`req0175-${RUN}-writer`);
     const reader = await mcpFor(`req0175-${RUN}-reader`);
     const marker = `content-create-${RUN}`;
+    const leak = KEY_PREFIX + "leak.md";
+    expectToolError(await writer.call("gov_wiki_content_apply", {
+      operation: "upload", dry_run: true, targets: [
+        { key: createdKey, markdown: markdown([ROLE.reader], marker), mode: "create", expected: null },
+        { key: leak, markdown: markdown(["*"], "no"), mode: "create", expected: null, confirmed_all: true }
+      ]
+    }), ["ops_wiki_initial_readers_required"], "批量新建越过预设");
+    expectToolError(await writer.call("gov_wiki_content_apply", {
+      operation: "create", dry_run: true, targets: [
+        { key: leak, content: "no", frontmatter: { allowed_roles: [ROLE.other] }, expected: null }
+      ]
+    }), ["ops_wiki_initial_readers_required"], "单篇改变预设");
+    assert(!await apiGetWiki(createdKey) && !await apiGetWiki(leak), "预设拒绝后出现意外写入");
     const args = {
       operation: "upload",
       targets: [
@@ -1066,6 +1324,8 @@ async function main() {
     assert(!read.isError && JSON.stringify(read.data).includes(marker), "MCP consumer reread failed");
     return {
       key: createdKey,
+      initialAudience: preview.data.per_target[0].after.initial_readers,
+      batchAndSingleRejectedWithoutWrite: true,
       versionsBefore,
       versionsAfterReplay,
       replayReplayed: replay.data.replayed,
@@ -1179,20 +1439,23 @@ async function main() {
       targets: [{ key: restoreKey, version_id: oldest.versionId }]
     });
     expectToolError(missingRestoreExpected, ["wiki_expected_version_required"], "restore missing expected");
+    const acl = await mcpPreviewCommit(await mcpFor(`req0175-${RUN}-access`), "gov_wiki_access_apply",
+      { items: [{ key: restoreKey, expected_version: v2 }], action: { mode: "replace", allowed_roles: [ROLE.other] } }, RUN + "-restore-acl");
+    assert(acl.commit?.data?.operation_state === "succeeded", "调整恢复前的读者失败");
     const restore = await mcpPreviewCommit(
       writer,
       "gov_wiki_content_apply",
       {
         operation: "restore",
-        targets: [{ key: restoreKey, version_id: oldest.versionId, expected: v2 }]
+        targets: [{ key: restoreKey, version_id: oldest.versionId, expected: await apiVersion(restoreKey) }]
       },
       `req0175-${RUN}-restore-do`
     );
     assert(!restore.preview.isError && restore.commit && !restore.commit.isError, "restore failed");
     const restored = await apiGetWiki(restoreKey);
     assert(restored?.content?.includes("restore-v1"), "restore content mismatch");
-    assert(restored.acl?.state === "roles" && restored.acl.roles.includes(ROLE.reader), "restore changed ACL");
-    return { key: restoreKey, restoredVersionId: oldest.versionId };
+    assert(restored.acl?.state === "roles" && restored.acl.roles.join() === ROLE.other, "restore changed ACL");
+    return { key: restoreKey, restoredVersionId: oldest.versionId, currentReaders: restored.acl.roles, historicalReaders: [ROLE.reader] };
   });
 
   // ── CAW-04 / CAW-13 scope fence, path safety, anti-enum, all-or-nothing ─
@@ -1551,18 +1814,13 @@ async function main() {
 
   // ── CAW-09 / CAW-17 query protection, roles & agency ───────────────────
   await runCase("CAW-09", ["SC-09"], async () => {
-    if (!queryTokenAvailable) throw new Error("query agent token unavailable");
-    const query = await mcpFor(`req0175-${RUN}-query`);
-    const before = await query.listTools();
-    assert(before.includes("data_catalog_list"), "query agent lost catalog tool");
-    const catalog = await query.call("data_catalog_list", {});
-    assert(!catalog.isError, "query agent catalog call failed");
-    // After wiki mutations already performed above, query surface remains unchanged.
-    const after = await query.listTools();
-    assert(JSON.stringify(after) === JSON.stringify(before), "query agent tools/list changed after wiki operations");
-    const catalogAfter = await query.call("data_catalog_list", {});
-    assert(!catalogAfter.isError, "query agent catalog call failed after wiki operations");
-    return { dataTools: before.filter((t) => t.startsWith("data_") || t.startsWith("metric_") || t.startsWith("wiki_")) };
+    assert(queryBaseline, "业务查询基线不可用 " + report.queryAgent.unavailable);
+    for (const id of ["CAW-02", "CAW-05"]) {
+      assert(report.cases.some(c => c.id === id && c.status === "PASS"), "缺少已完成的 Wiki 变更 " + id);
+    }
+    const after = await querySnapshot();
+    assert(JSON.stringify(after) === JSON.stringify(queryBaseline), "Wiki 写入或授权后业务查询、授权或可见工具有变化");
+    return { before: queryBaseline, after };
   });
 
   await runCase("CAW-17", ["SC-17"], async () => {
@@ -1659,9 +1917,38 @@ async function main() {
     const conversionClients = await mcpFor(`req0175-${RUN}-conv2`);
     const tools = await conversionClients.listTools();
     assert(tools.includes("gov_wiki_content_apply") && tools.includes("gov_wiki_access_apply"), "conversion agent final write surface incomplete");
+    const url = "/api/admin/agents/" + AGENT.conversion;
+    const change = roles => http("PATCH", url, { cookie: ownerCookie, body: { dryRun: false, patch: { roles } } });
+    expectApiOk(await change([ROLE.plain]), "撤回全部写权");
+    expectApiError(await change([ROLE.content]), "保留旧钥重授", ["FIRST_GRANT_TOKENS_NOT_REVOKED"]);
+    const oldLabel = `req0175-${RUN}-conv2`;
+    expectApiOk(await http("DELETE", url + "/tokens/" + oldLabel, { cookie: ownerCookie }), "吊销旧钥");
+    const index = tokenLabels.findIndex(item => item.label === oldLabel);
+    if (index >= 0) tokenLabels.splice(index, 1);
+    expectApiOk(await change([ROLE.content]), "吊销后重授");
+    const denied = [];
+    for (const client of [conversionClients, new McpClient(tokens.get(oldLabel))]) {
+      const res = await fetch(MCP, { method: "POST", headers: client.headers(), body: JSON.stringify({
+        jsonrpc: "2.0", id: 8, method: client.sessionId ? "tools/list" : "initialize",
+        params: client.sessionId ? {} : { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "revoked", version: "1" } }
+      }) });
+      await res.text();
+      assert([401, 403].includes(res.status), "旧钥未被拒绝 " + res.status);
+      denied.push(res.status);
+    }
+    const label = `req0175-${RUN}-conv3`;
+    await mintAndStore(AGENT.conversion, label);
+    const fresh = await mcpFor(label);
+    const renewedTools = await fresh.listTools();
+    assert(renewedTools.includes("gov_wiki_content_apply") && !renewedTools.includes("gov_wiki_access_apply"), "重授范围不符");
+    const target = { key: KEY_PREFIX + "renewed.md", content: "renewed", frontmatter: { allowed_roles: [ROLE.reader] }, expected: null };
+    const result = await mcpPreviewCommit(fresh, "gov_wiki_content_apply", { operation: "create", targets: [target] }, RUN + "-new");
+    assert(result.commit?.data?.operation_state === "succeeded" && (await apiGetWiki(target.key)).content.includes("renewed"), "新钥合法写入失败");
+    expectToolError(await fresh.call("gov_wiki_content_apply", { operation: "create", dry_run: true,
+      targets: [{ ...target, key: SIBLING_PREFIX + "denied.md" }] }), ["ops_grant_unmatched"], "重授后越界");
     return {
       firstGrantBlocked: report.cases.find((c) => c.id === "CAW-17")?.status === "PASS",
-      expansionNoReRevoke: tools.includes("gov_wiki_access_apply")
+      expansionNoReRevoke: true, regrantBlockedUntilRevoked: true, oldSessionStatuses: denied, freshWriteInScopeOnly: true
     };
   });
 
@@ -1707,16 +1994,22 @@ async function main() {
       targets: [{ key: staleKey, content: `recovered-${RUN}`, expected: after.file_version }]
     });
     assert(!freshPreview.isError, "re-preview after conflict failed");
-    return { staleConflictZeroWrite: true, rePreviewOk: true };
+    const recovered = await writer.call("gov_wiki_content_apply", {
+      operation: "update", dry_run: false,
+      targets: [{ key: staleKey, content: `recovered-${RUN}`, expected: after.file_version }],
+      plan_id: freshPreview.data.plan_id, confirm_digest: freshPreview.data.confirm_digest, idempotency_key: RUN + "-recovered"
+    });
+    assert(recovered.data.operation_state === "succeeded" && (await apiGetWiki(staleKey)).content.includes("recovered-"), "重新预演后提交失败");
+    return { staleConflictZeroWrite: true, rePreviewOk: true, recovered: true };
   });
 
   // ── CAW-12 term + basic doc gate evidence (static) ─────────────────────
   await runCase("CAW-12", ["SC-12"], async () => {
-    // Gate commands are executed by the orchestrator; record scope claim only.
+    execFileSync(process.execPath, ["webui/scripts/lint-terminology.mjs"], { stdio: "pipe" });
     return {
       scopeStatement:
         "本条为配置助手 C1a（Wiki 正文 MCP + 同波对象 ACL），不宣称完整配置助手已就绪",
-      terminologyGate: "run `node webui/scripts/lint-terminology.mjs`"
+      terminologyGate: "node webui/scripts/lint-terminology.mjs passed"
     };
   });
 
@@ -1733,6 +2026,12 @@ async function main() {
   console.log(`[${browserResult.status}] CAW-11/16`);
   persist();
 
+  if (process.env.LUCY_UAT_RESTART_PROJECT) {
+    await runCase("CAW-15-restart", ["SC-15"], async () => {
+      assert(healthData.insecureTestProfile === true, "故障复验仅限隔离测试环境");
+      return verifyRecovery(process.env.LUCY_UAT_RESTART_PROJECT);
+    });
+  }
   // ── Cleanup ────────────────────────────────────────────────────────────
   for (const client of clients) await client.close().catch(() => {});
   report.cleanup = await cleanup();
@@ -1752,6 +2051,8 @@ async function main() {
 
 main().catch(async (error) => {
   report.fatal = safeError(error);
+  for (const client of clients) await client.close().catch(() => {});
+  if (ownerCookie && !report.cleanup) report.cleanup = await cleanup();
   report.finishedAt = new Date().toISOString();
   persist();
   console.error(`FATAL: ${report.fatal}`);

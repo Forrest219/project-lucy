@@ -759,7 +759,12 @@ async function listedToolNames(_port: number, token: string = TOKEN): Promise<Se
 
 async function filteredBasicInstructions(port: number, token: string = TOKEN): Promise<string> {
   const mcp = await import("../proxy/mcp-proxy");
-  return mcp.filterInstructionToolReferences(mcp.buildBasicInstructions(), await listedToolNames(port, token));
+  const visible = await listedToolNames(port, token);
+  // Default-profile handshakes add the query guide only for a listed query tool.
+  const guide = mcp.databaseQueryGuide(visible, "canonical");
+  if (visible.has("data_query_run")) expect(guide).toMatch(/source\.measure.*source\.segment/);
+  else expect(guide).toBe("");
+  return mcp.filterInstructionToolReferences(mcp.buildBasicInstructions() + guide, visible);
 }
 
 const SOURCE_LINE = "mysql-aliyun.dataforai.superstore_orders";

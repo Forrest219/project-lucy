@@ -1,0 +1,192 @@
+{
+  "previousImage": "sha256:2d185dbcdd7b753afcf2f7092f7f9a2e6c37b107145325938d4016eb1f7d2201",
+  "currentImage": "sha256:090d9a93df0e823d6b4ecb0d2ef04ef1d3837552537500e3b7548f463ec0d358",
+  "status": "PASS",
+  "passed": 25,
+  "checks": [
+    {
+      "id": "sum-bare-same",
+      "pass": true,
+      "trace": true,
+      "authorized": "allowed",
+      "sameCause": true,
+      "expectation": "循环引用"
+    },
+    {
+      "id": "sum-bare-distinct",
+      "pass": true,
+      "trace": true,
+      "authorized": "allowed",
+      "sameCause": true,
+      "expectation": "没有引用数据来源"
+    },
+    {
+      "id": "sum-qualified-same",
+      "pass": true,
+      "trace": false,
+      "authorized": null,
+      "sameCause": true,
+      "expectation": "single row, numerical match"
+    },
+    {
+      "id": "sum-qualified-distinct",
+      "pass": true,
+      "trace": false,
+      "authorized": null,
+      "sameCause": true,
+      "expectation": "single row, numerical match"
+    },
+    {
+      "id": "count-wildcard-with-month",
+      "pass": true,
+      "trace": true,
+      "authorized": "unknown",
+      "sameCause": true,
+      "expectation": "count_without_source"
+    },
+    {
+      "id": "count-wildcard-no-dimension",
+      "pass": true,
+      "trace": true,
+      "authorized": "unknown",
+      "sameCause": true,
+      "expectation": "count_without_source"
+    },
+    {
+      "id": "count-explicit-source-with-month",
+      "pass": true,
+      "trace": true,
+      "authorized": "allowed",
+      "sameCause": true,
+      "expectation": "没有引用数据来源"
+    },
+    {
+      "id": "count-explicit-source-no-dimension",
+      "pass": true,
+      "trace": true,
+      "authorized": "allowed",
+      "sameCause": true,
+      "expectation": "没有引用数据来源"
+    },
+    {
+      "id": "count-explicit-source-no-filter",
+      "pass": true,
+      "trace": true,
+      "authorized": "allowed",
+      "sameCause": true,
+      "expectation": "没有引用数据来源"
+    },
+    {
+      "id": "count-sourced-with-month",
+      "pass": true,
+      "trace": false,
+      "authorized": null,
+      "sameCause": true,
+      "expectation": "single row, numerical match"
+    },
+    {
+      "id": "count-sourced-no-dimension",
+      "pass": true,
+      "trace": false,
+      "authorized": null,
+      "sameCause": true,
+      "expectation": "single row, numerical match"
+    },
+    {
+      "id": "label-as-column",
+      "pass": true,
+      "trace": true,
+      "authorized": "allowed",
+      "sameCause": true,
+      "expectation": "列与来源定义不匹配"
+    },
+    {
+      "id": "label-as-output-alias",
+      "pass": true,
+      "trace": false,
+      "authorized": null,
+      "sameCause": true,
+      "expectation": "single row, numerical match"
+    },
+    {
+      "id": "sort-granularity-alias",
+      "pass": true,
+      "trace": true,
+      "authorized": "allowed",
+      "sameCause": true,
+      "expectation": "粒度"
+    },
+    {
+      "id": "sort-measure-alias",
+      "pass": true,
+      "trace": false,
+      "authorized": null,
+      "sameCause": true,
+      "expectation": "single row, numerical match"
+    },
+    {
+      "id": "sort-removed",
+      "pass": true,
+      "trace": false,
+      "authorized": null,
+      "sameCause": true,
+      "expectation": "single row, numerical match"
+    },
+    {
+      "id": "declared-metric",
+      "pass": true,
+      "trace": false,
+      "authorized": null,
+      "sameCause": true,
+      "expectation": "single row, numerical match"
+    },
+    {
+      "id": "avg-bare-same",
+      "pass": true,
+      "trace": true,
+      "authorized": "allowed"
+    },
+    {
+      "id": "avg-qualified-distinct",
+      "pass": true,
+      "trace": false,
+      "authorized": null
+    },
+    {
+      "id": "min-bare-same",
+      "pass": true,
+      "trace": true,
+      "authorized": "allowed"
+    },
+    {
+      "id": "min-qualified-distinct",
+      "pass": true,
+      "trace": false,
+      "authorized": null
+    },
+    {
+      "id": "max-bare-same",
+      "pass": true,
+      "trace": true,
+      "authorized": "allowed"
+    },
+    {
+      "id": "max-qualified-distinct",
+      "pass": true,
+      "trace": false,
+      "authorized": null
+    },
+    {
+      "id": "count-bare-same",
+      "pass": true,
+      "trace": true,
+      "authorized": "allowed"
+    },
+    {
+      "id": "count-qualified-distinct",
+      "pass": true,
+      "trace": false,
+      "authorized": null
+    }
+  ]
+}

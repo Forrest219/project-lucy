@@ -5,6 +5,17 @@ const permissions = (sources: Array<{ sourceName: string; connectionId?: string;
   ({ sources: sources.map((source) => ({ connectionId: "demo-mysql", schema: "demo", ...source })) }) as never;
 
 describe("REQ-030-113 single-source query normalization", () => {
+  it("keeps single-source segments usable and never picks an owner from multiple sources", () => {
+    const args = { segments: ["approved"], measures: ["invoices.total"], filters: [{ field: "invoices.id", op: ">", value: 0 }] };
+    const one = inferSingleSourceQueryArgs(permissions([{ sourceName: "invoices" }]), args);
+    expect(one.args.segments).toEqual(["invoices.approved"]);
+    expect(one.args.filters).toEqual(args.filters);
+    const two = permissions([{ sourceName: "invoices" }, { sourceName: "vendors" }]);
+    expect(inferSingleSourceQueryArgs(two, args).args).toEqual(args);
+    const explicit = { ...args, segments: ["invoices.approved"] };
+    expect(inferSingleSourceQueryArgs(two, explicit).args).toEqual(explicit);
+  });
+
   it("infers sourceName and qualifies bare measures/dimensions/filters", () => {
     const result = inferSingleSourceQueryArgs(
       permissions([{ sourceName: "uat_ctx_orders_x" }]),

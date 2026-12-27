@@ -5,6 +5,7 @@
  * The proxy calls `applyLucyCallGuard` before it forwards. Customer YAML is
  * read from the published semantic layer at runtime and is not committed.
  */
+import { fieldDiscoveryAction } from "./field-discovery-action.js";
 import { glob, realpath } from "node:fs/promises";
 import path from "node:path";
 import { hasPlainCatalogSlot, readCatalogYaml } from "../catalog-yaml-cache.js";
@@ -667,7 +668,7 @@ function guardFilterFields(
       reason: "invalid_filter_field",
       repair:
         `字段「${field}」不在来源「${source.sourceName}」的可用列中；` +
-        "请先调用 lucy_read_source 或 lucy_catalog 查询可用列，再修正 filters 中的 field。",
+        fieldDiscoveryAction("filters[].field"),
       failureDimension: "用法与语义",
       data: {
         reason: "invalid_filter_field",
@@ -845,7 +846,7 @@ function guardDimensionFieldName(input: {
     reason: "invalid_dimension_field",
     repair:
       `维度字段「${input.field}」不在来源「${sourceLabel}」的可用列中；` +
-      "请先调用 lucy_read_source 或 lucy_catalog 查询可用列，再修正 dimensions[].field。",
+      fieldDiscoveryAction("dimensions[].field"),
     failureDimension: "用法与语义",
     data: {
       reason: "invalid_dimension_field",
@@ -878,7 +879,7 @@ function guardMeasureFieldName(input: {
     reason: "invalid_measure_field",
     repair:
       `指标「${input.measure}」不在来源「${sourceLabel}」已声明的 measures 中；` +
-      "请先调用 lucy_read_source 或 lucy_catalog 查看已声明指标名（measures），修正 measures 后重新发起 lucy_query。",
+      fieldDiscoveryAction("measures"),
     failureDimension: "用法与语义",
     data: {
       reason: "invalid_measure_field",

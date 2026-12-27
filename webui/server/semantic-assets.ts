@@ -68,6 +68,8 @@ import {
   readRecoveryJournal
 } from "./semantic-recovery-journal.js";
 import {
+  computeSemanticIdempotencyKey,
+  type SemanticIdempotencyRecord,
   listLiveIdempotencyReleaseIds,
   readSemanticIdempotencyKey,
   registerSemanticIdempotencyKey,
@@ -81,8 +83,11 @@ import {
 } from "./semantic-release-snapshots.js";
 import {
   recomputeSemanticPlanDigest,
+  readTargetDigest,
+  readSemanticScope,
   resolveSemanticInstanceId
 } from "./semantic-scopes.js";
+import type { BatchAuthority, BatchConsumptionReceipt, ConsumerIdentity } from "./semantic-batch-handoff.js";
 import { computeBatchPlanDigestInput } from "./semantic-batch-service.js";
 import { SEMANTIC_BATCH_LIMITS } from "./semantic-limits.js";
 import { buildSemanticModelIndex, semanticIdentityKey } from "./semantic-identity.js";
@@ -113,12 +118,21 @@ import {
 } from "./semantic-table-name";
 import { StarRocksIdentifierQuoteError } from "./starrocks-identifier-scan";
 import { runSemanticTableCheck } from "./semantic-checks.js";
-import { changedFiles } from "./diff.js";
-import { ForbiddenPathError } from "./fs-safe";
+import { batchImpactDigest, readBatchImpact } from "./semantic-batch-impact.js";
+import type { PublishPendingSnapshot } from "./publish-workbench-state.js";
+import { assertReadable, ForbiddenPathError } from "./fs-safe";
 import { reindexProject, validateSource, type Issue, type ValidationResult } from "./ktx";
 import { reloadCatalog } from "./catalog-reload";
 import { isExposureLedgerRelPath } from "./content-mirror.js";
-import { CALIBER_BINDINGS_DIR_NAME, caliberBindingsPath, resolveContentPaths } from "./paths";
+import { migrateLegacyExposureLedgers } from "./exposure-migration.js";
+import {
+  CALIBER_BINDINGS_DIR_NAME,
+  EXPOSURE_DIR_NAME,
+  caliberBindingsPath,
+  exposurePath,
+  isExposurePath,
+  resolveContentPaths
+} from "./paths";
 import { recordConfigChange } from "./admin/audit.js";
 import { mapImpactToEvalDomains } from "./eval/domain-mapping.js";
 import { enqueuePublishSmoke } from "./eval/publish-smoke.js";
@@ -144,6 +158,7 @@ import {
   activateExecutionGenerationStratB,
   alignServingGenerationAfterSharedIndexSuccess,
   armSharedIndexMutationBarrier,
+  ledgerRelPath,
   loadServingGeneration,
   markUpstreamIndexAdvanced,
   parseLedgerYaml,
@@ -349,7 +364,7 @@ export type SemanticAssetReindexRecord = {
   stderr?: string;
 };
 
-export type SemanticAssetReleaseTrigger = "webui_publish" | "webui_manual_reindex" | "webui_restore";
+export type SemanticAssetReleaseTrigger = "webui_publish" | "webui_manual_reindex" | "webui_restore" | "mcp_publish";
 
 export type SemanticAssetReleaseRecord = {
   id: string;
@@ -357,6 +372,9 @@ export type SemanticAssetReleaseRecord = {
   actor: string;
   status: SemanticAssetReleaseStatus;
   trigger?: SemanticAssetReleaseTrigger;
+  consumption?: BatchConsumptionReceipt;
+  /** Failed attempts remain attached to this release after explicit index retry. */
+  failedIndexAttempts?: Array<{ attemptId: string; exitCode: number }>;
   connectionIds: string[];
   files: SemanticAssetReleaseFile[];
   changedSources: SemanticAssetChangedSource[];
@@ -959,8 +977,10 @@ function buildOverlayTargetPath(connectionId: string, sourceName: string): strin
   return path.posix.join("semantic-layer", connectionId, `${sourceName}.yaml`);
 }
 
-function readExistingTextOrEmpty(projectRoot: string, relPath: string): Promise<string> {
-  return readFile(path.resolve(projectRoot, relPath), "utf8").catch((err: NodeJS.ErrnoException) => {
+async function readExistingTextOrEmpty(projectRoot: string, relPath: string): Promise<string> {
+  // A sibling ledger is never authoritative, even before the first publish.
+  const root = isExposurePath(relPath) ? (await resolveContentPaths(projectRoot)).configDir : projectRoot;
+  return readFile(path.resolve(root, relPath), "utf8").catch((err: NodeJS.ErrnoException) => {
     if (err.code === "ENOENT") return "";
     throw err;
   });
@@ -1335,6 +1355,7 @@ type SemanticBatchSnapshotState = {
   exportId: string;
   instanceId: string;
   actor: string;
+  creatorUid?: string;
   candidateDigest: string;
   planDigest: string;
   /** The selected identities — part of the plan digest. */
@@ -1392,9 +1413,11 @@ async function readSnapshot(
   projectRoot: string,
   validationId: string
 ): Promise<ValidationSnapshot | null> {
+  if (!/^[a-zA-Z0-9_-]{1,200}$/.test(validationId)) return null;
   try {
     const text = await readFile(snapshotPath(projectRoot, validationId), "utf8");
-    return JSON.parse(text) as ValidationSnapshot;
+    const snapshot = JSON.parse(text) as ValidationSnapshot;
+    return snapshot.validationId === validationId ? snapshot : null;
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw err;
@@ -1421,6 +1444,7 @@ export async function persistSemanticBatchSnapshot(
     exportId: string;
     instanceId: string;
     actor: string;
+    creatorUid?: string;
     candidateDigest: string;
     planDigest: string;
     refs: ReadonlyArray<{ connectionId: string; schema: string; table: string }>;
@@ -1476,6 +1500,7 @@ export async function persistSemanticBatchSnapshot(
       exportId: input.exportId,
       instanceId: input.instanceId,
       actor: input.actor,
+      creatorUid: input.creatorUid,
       candidateDigest: input.candidateDigest,
       planDigest: input.planDigest,
       refs: input.refs.map((ref) => ({ ...ref })),
@@ -1869,6 +1894,7 @@ function matchesReleaseQuery(
     const trigger =
       record.trigger === "webui_manual_reindex" ||
       record.trigger === "webui_publish" ||
+      record.trigger === "mcp_publish" ||
       record.trigger === "webui_restore"
         ? record.trigger
         : "webui_publish";
@@ -1989,10 +2015,11 @@ export type ManualReindexInput = {
   connectionIds?: string[];
 };
 
-const PENDING_REVIEW_PREFIXES = ["semantic-layer/", "wiki/", "evals/", "skills/", "caliber-bindings/"] as const;
+const PENDING_REVIEW_PREFIXES = ["semantic-layer/", "wiki/", "evals/", "skills/", "caliber-bindings/", `${EXPOSURE_DIR_NAME}/`] as const;
 
 function isPendingReviewPath(filePath: string): boolean {
   if (!filePath || filePath.includes("\0")) return false;
+  if (isExposureLedgerRelPath(filePath)) return isExposurePath(filePath);
   const parts = filePath.split("/");
   if (parts.includes("..") || parts.includes("")) return false;
   return PENDING_REVIEW_PREFIXES.some((prefix) => filePath.startsWith(prefix));
@@ -2003,9 +2030,9 @@ function kindForPendingPath(filePath: string): SemanticAssetKind {
   if (filePath.startsWith("evals/")) return "eval";
   // P0-1 —— 口径绑定是独立的一等发布种类，发布记录里必须有自己的 kind。
   if (filePath.startsWith(`${CALIBER_BINDINGS_DIR_NAME}/`)) return "caliberBinding";
+  // P1-26（REQ-030-047 D1／D3）—— 字段暴露台账权威目录为 exposure/<conn>/<source>.yaml。
+  if (isExposurePath(filePath)) return "fieldExposure";
   if (filePath.includes("/_schema/")) return "schemaManifest";
-  // REQ-030-012 — semantic-layer/<conn>/_exposure/<source>.yaml
-  if (filePath.includes("/_exposure/")) return "fieldExposure";
   return "semanticSource";
 }
 
@@ -2018,7 +2045,8 @@ function absoluteContentFile(
     ["wiki/", paths.wiki],
     ["evals/", paths.evals],
     ["skills/", paths.skills],
-    [`${CALIBER_BINDINGS_DIR_NAME}/`, caliberBindingsPath(paths)]
+    [`${CALIBER_BINDINGS_DIR_NAME}/`, caliberBindingsPath(paths)],
+    [`${EXPOSURE_DIR_NAME}/`, exposurePath(paths)]
   ];
   for (const [prefix, root] of roots) {
     if (!rel.startsWith(prefix)) continue;
@@ -2093,7 +2121,7 @@ export async function describePendingReleaseAssets(
     new Set([
       ...changedSources.map((source) => source.connectionId),
       ...files.flatMap((file) => {
-        const match = /^semantic-layer\/([^/]+)\//.exec(file.targetPath);
+        const match = /^(?:semantic-layer|exposure)\/([^/]+)\//.exec(file.targetPath);
         return match ? [match[1]] : [];
       })
     ])
@@ -2547,8 +2575,41 @@ async function buildStagingProject(
     }
   }
 
-  // Write the proposed files into semantic-layer/.
+  // A maintenance overlay may deliberately omit table and columns. Give KTX
+  // the same read-only Manifest and dependency context as the shared check.
+  // Never add these files to the staged candidates or promotion journal.
+  if (snapshot.batch) {
+    const paths = await resolveContentPaths(projectRoot);
+    const refs = new Set<string>();
+    const writes = new Set(snapshot.files.map(file => file.targetPath));
+    for (const ref of [...snapshot.batch.refs, ...snapshot.batch.dependencies]) {
+      if ([ref.connectionId, ref.schema, ref.table].some(part =>
+        !part || part === "." || part === ".." || /[\\/\0]/.test(part))) {
+        throw new SemanticAssetValidationError("PATH_NOT_ALLOWED", "无法核对依赖路径。", [], 403);
+      }
+      refs.add(buildManifestTargetPath(ref.connectionId, ref.schema));
+      refs.add(buildOverlayTargetPath(ref.connectionId, ref.table));
+    }
+    for (const rel of refs) {
+      if (writes.has(rel)) continue;
+      const dest = path.join(dir, rel);
+      try {
+        const src = await assertReadable(paths, projectRoot, rel);
+        await mkdir(path.dirname(dest), { recursive: true });
+        await copyFile(src, dest);
+      } catch (error) {
+        // A Manifest-backed table need not have its own overlay.
+        if (!rel.includes("/_schema/") && (error as NodeJS.ErrnoException).code === "ENOENT") continue;
+        throw new SemanticAssetValidationError("SEMANTIC_PLAN_DIGEST_MISMATCH",
+          "无法核对维护包依赖，请检查表结构和只读依赖后重新导入。", [], 409);
+      }
+    }
+  }
+
+  // Write the proposed semantic files into staging (P1-26 D2: fieldExposure
+  // ledgers never enter KTX staging or `ktx sl validate`).
   for (const file of snapshot.files) {
+    if (file.kind === "fieldExposure") continue;
     const targetAbs = path.resolve(dir, file.targetPath);
     if (!targetAbs.startsWith(path.resolve(dir) + path.sep) && targetAbs !== path.resolve(dir)) {
       throw new Error(`Refusing to write outside staging root: ${file.targetPath}`);
@@ -2765,11 +2826,10 @@ async function collectExposureReferenceViolations(
         file.sourceName,
         file.content
       );
-      // Existing ledger on disk for this source (if any).
+      // Existing ledger on disk for this source (P1-26 D1: <contentRoot>/exposure/<conn>/<source>.yaml).
       const ledgerAbs = path.join(
-        contentPaths.semanticLayer,
+        exposurePath(contentPaths),
         file.connectionId,
-        "_exposure",
         `${file.sourceName}.yaml`
       );
       const pendingLedger = snapshot.files.find(
@@ -3059,7 +3119,8 @@ async function promoteFile(
 ): Promise<{ overwritten: boolean }> {
   const errors: Array<{ code: string; message: string }> = [];
   const safety = await assertSafeTarget(projectRoot, targetRel, errors as never, {
-    createParent: true
+    createParent: true,
+    allowExposure: true
   });
   if (!safety) {
     throw new SemanticAssetValidationError(
@@ -3087,10 +3148,14 @@ async function promoteFile(
     if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
   }
   await rename(tempAbs, safety.targetAbs);
-  // A2: keep the ktx-facing sibling view in sync so MCP query execution sees
-  // the promoted overlay immediately (the async reindex below also syncs via
-  // prepareSemanticLayerForKtx, but the daemon reads per request).
-  await syncRuntimeMirror(projectRoot);
+  // P1-26 D2: exposure ledgers live only in <contentRoot>/exposure/ and never
+  // mirror to the ktx-facing sibling view.
+  if (!isExposureLedgerRelPath(targetRel)) {
+    // A2: keep the ktx-facing sibling view in sync so MCP query execution sees
+    // the promoted overlay immediately (the async reindex below also syncs via
+    // prepareSemanticLayerForKtx, but the daemon reads per request).
+    await syncRuntimeMirror(projectRoot);
+  }
   return { overwritten: safety.exists };
 }
 
@@ -3474,7 +3539,8 @@ export async function validateSemanticAssets(
         });
       }
     } else if (classification.kind === "fieldExposure") {
-      // REQ-030-012 — 台账写入 semantic-layer/<conn>/_exposure/<source>.yaml；不进 changedSources（不参与 KTX validate／上传）。
+      // P1-26（REQ-030-047 D1／D2）— 台账写入 <contentRoot>/exposure/<conn>/<source>.yaml；
+      // 不进 changedSources（不参与 KTX 镜像／validate／上传）。
       let schema = "";
       try {
         const root = parseDocument(content).toJSON() as Record<string, unknown> | null;
@@ -3494,7 +3560,7 @@ export async function validateSemanticAssets(
         });
         continue;
       }
-      const targetPath = `semantic-layer/${conn.id}/_exposure/${classification.sourceName}.yaml`;
+      const targetPath = ledgerRelPath(conn.id, classification.sourceName);
       const oldText = await readExistingTextOrEmpty(projectRoot, targetPath);
       const fileWarnings: SemanticAssetWarning[] = [...classification.warnings];
       if (oldText.length > 0) {
@@ -3732,12 +3798,108 @@ export async function assertQueryBindAckForSourceWrite(
   );
 }
 
+/** The service consumes an independently authorized batch, never a UI actor
+ * passed through a request body. Only this module can supply the private key. */
+const consumerKey = Symbol("verified batch consumption");
+type ConsumptionHooks = {
+  claim: (releaseId: string) => void;
+  settle: (release: SemanticAssetReleaseRecord) => void;
+};
+type Handoff = { identity: ConsumerIdentity; receipt: BatchConsumptionReceipt; hooks?: ConsumptionHooks };
+
+export async function readBatchAuthority(projectRoot: string, validationId: string): Promise<BatchAuthority> {
+  const { rejectHandoff } = await import("./semantic-batch-handoff.js");
+  const snapshot = await readSnapshot(projectRoot, validationId);
+  const batch = snapshot?.batch;
+  if (!snapshot || !batch || !batch.creatorUid || !snapshot.files.length) return rejectHandoff();
+  const instanceId = await resolveSemanticInstanceId(projectRoot);
+  const scope = await readSemanticScope(projectRoot, batch.scopeId);
+  if (!scope || scope.scopeId !== batch.scopeId || scope.instanceId !== instanceId ||
+      !(Date.parse(scope.expiresAt) > Date.now())) return rejectHandoff();
+  assertBatchOwner(batch, { actor: scope.actor, instanceId });
+  const rebuilt = await rebuildBatchPlan(projectRoot, snapshot, true);
+  if (rebuilt.changed.length || rebuilt.planDigest !== batch.planDigest) return rejectHandoff();
+  const effectiveTargets = [...new Set([
+    ...snapshot.files.map(file => file.targetPath),
+    ...rebuilt.pending.changes.map(change => change.logicalPath)
+  ])].sort();
+  return {
+    validationId, instanceId, batchId: batch.batchId, scopeId: batch.scopeId,
+    creator: batch.actor, creatorUid: batch.creatorUid, planDigest: batch.planDigest, effectiveTargets,
+    indexDigest: indexBinding(rebuilt.impactDigest, snapshot.files, batch.targetDigests),
+    refs: batch.refs, candidates: snapshot.files.map(file => file.targetPath).sort(), expiresAt: scope.expiresAt
+  };
+}
+
+export async function previewBatchConsumption(projectRoot: string, identity: ConsumerIdentity, validationId: string) {
+  const { authorizeBatchConsumption, rejectHandoff } = await import("./semantic-batch-handoff.js");
+  const plan = await readBatchAuthority(projectRoot, validationId).catch(rejectHandoff);
+  return authorizeBatchConsumption(projectRoot, identity, plan);
+}
+
+type ConsumptionRequest = {
+  validationId: string; planDigest: string; confirmationDigest: string; idempotencyKey: string;
+};
+
+/** A lookup hit does not establish ownership. Match the durable intent, the
+ * release and its original receipt, then recheck the current consumer. */
+async function replayBatchConsumption(
+  projectRoot: string, identity: ConsumerIdentity, input: ConsumptionRequest,
+  intent: SemanticIdempotencyRecord, release: SemanticAssetReleaseRecord | null
+) {
+  const { authorizeBatchConsumption, rejectHandoff } = await import("./semantic-batch-handoff.js");
+  const { stableJson } = await import("./config-digest.js");
+  const instanceId = await resolveSemanticInstanceId(projectRoot);
+  const actor = "mcp:" + identity.userId;
+  const clientKey = input.idempotencyKey;
+  const proof = release?.consumption;
+  if (!release || !proof || intent.key !== computeSemanticIdempotencyKey({ instanceId, actor, clientKey }) ||
+      intent.actor !== actor || intent.instanceId !== instanceId || intent.clientKey !== clientKey ||
+      intent.validationId !== input.validationId || intent.planDigest !== input.planDigest ||
+      release.id !== intent.releaseId || release.trigger !== "mcp_publish" || release.actor !== identity.userId ||
+      release.idempotencyKey !== clientKey || release.planDigest !== input.planDigest ||
+      release.batchId !== proof.batchId || release.scopeId !== proof.scopeId ||
+      proof.instanceId !== instanceId || proof.consumer !== identity.userId ||
+      proof.validationId !== input.validationId || proof.planDigest !== input.planDigest ||
+      proof.confirmationDigest !== input.confirmationDigest ||
+      stableJson(await authorizeBatchConsumption(projectRoot, identity, proof)) !== stableJson(proof)) return rejectHandoff();
+  return release;
+}
+
+/** The initial call and a retry use the same durable release key. Successful
+ * retries need the original receipt, never the consumed validation snapshot. */
+export async function consumeSemanticBatch(
+  projectRoot: string, identity: ConsumerIdentity,
+  input: ConsumptionRequest, hooks?: ConsumptionHooks | "replayOnly"
+): Promise<SemanticAssetReleaseRecord> {
+  const { rejectHandoff } = await import("./semantic-batch-handoff.js");
+  if (!input.idempotencyKey?.trim() || !input.confirmationDigest || !input.planDigest) return rejectHandoff();
+  const instanceId = await resolveSemanticInstanceId(projectRoot);
+  const prior = await readSemanticIdempotencyKey(projectRoot, {
+    instanceId, actor: "mcp:" + identity.userId, clientKey: input.idempotencyKey
+  });
+  if (prior) {
+    const release = await readSemanticAssetRelease(projectRoot, prior.releaseId);
+    return replayBatchConsumption(projectRoot, identity, input, prior, release);
+  }
+  if (hooks === "replayOnly") return rejectHandoff();
+  const receipt = await previewBatchConsumption(projectRoot, identity, input.validationId);
+  if (receipt.confirmationDigest !== input.confirmationDigest || receipt.planDigest !== input.planDigest)
+    return rejectHandoff();
+  const result = await publishSemanticAssets(projectRoot, {
+    validationId: receipt.validationId, planDigest: receipt.planDigest,
+    idempotencyKey: input.idempotencyKey, confirmOverwrite: true
+  }, { actor: identity.userId, instanceId, [consumerKey]: { identity, receipt, hooks } });
+  return result.release;
+}
+
 // ─── Public publish entry ───────────────────────────────────────────────
 
 export async function publishSemanticAssets(
   projectRoot: string,
   request: SemanticAssetPublishRequest,
   options: {
+    [consumerKey]?: Handoff;
     actor?: string;
     reindexImpl?: typeof reindexProject;
     now?: () => Date;
@@ -3776,7 +3938,25 @@ export async function publishSemanticAssets(
   } = {}
 ): Promise<SemanticAssetPublishResponse> {
   const actor = options.actor ?? "local-admin";
+  const handoff = options[consumerKey];
+  const consumption = handoff?.receipt;
+  const keyActor = consumption ? "mcp:" + actor : actor;
+  const trigger = consumption ? "mcp_publish" : "webui_publish";
+  const attribution = consumption
+    ? { actorType: "mcp_control_plane" as const, source: "semantic_batch_consumer", delegatedFrom: consumption.issuer }
+    : { actorType: "ui_admin" as const, source: "publish_workbench_api" };
   const instanceId = options.instanceId ?? (await resolveSemanticInstanceId(projectRoot));
+  const checkReplay = async (intent: SemanticIdempotencyRecord, release: SemanticAssetReleaseRecord) => {
+    if (handoff) {
+      await replayBatchConsumption(projectRoot, handoff.identity, {
+        validationId: request.validationId, planDigest: request.planDigest!,
+        confirmationDigest: handoff.receipt.confirmationDigest, idempotencyKey: request.idempotencyKey!
+      }, intent, release);
+    } else if (release.consumption || release.trigger === "mcp_publish" || release.actor !== actor) {
+      throw new SemanticAssetValidationError("SEMANTIC_IDEMPOTENCY_CONFLICT",
+        "该幂等键与原发布身份不符。", [], 409);
+    }
+  };
   // Lucy v0.25 / L25-11 §7.1–§7.2 (D3): publishing is closed while a semantic
   // recovery journal is unresolved. The check runs BEFORE the publish lock is
   // taken so a rejected publish does not leave a lock behind.
@@ -3801,12 +3981,14 @@ export async function publishSemanticAssets(
   if (request.idempotencyKey) {
     const existing = await readSemanticIdempotencyKey(projectRoot, {
       instanceId,
-      actor,
+      actor: keyActor,
       clientKey: request.idempotencyKey
     });
     if (existing) {
       const confirmedDigest = request.planDigest ?? existing.planDigest;
-      if (existing.planDigest !== confirmedDigest) {
+      if (existing.planDigest !== confirmedDigest ||
+          (existing.validationId && existing.validationId !== request.validationId) ||
+          (!request.planDigest && !existing.planDigest.startsWith("legacy:"))) {
         throw new SemanticAssetValidationError(
           "SEMANTIC_IDEMPOTENCY_CONFLICT",
           "该幂等键已绑定另一个计划；同一幂等键不能用于不同的发布计划。",
@@ -3821,6 +4003,7 @@ export async function publishSemanticAssets(
       }
       const release = await readSemanticAssetRelease(projectRoot, existing.releaseId);
       if (release) {
+        await checkReplay(existing, release);
         return {
           accepted: true,
           release,
@@ -3839,6 +4022,24 @@ export async function publishSemanticAssets(
       "validationId 已失效或不存在，请重新校验后再发布",
       [],
       404
+    );
+  }
+
+  if (consumption && (!snapshot.batch || snapshot.batch.batchId !== consumption.batchId ||
+      snapshot.batch.creatorUid !== consumption.creatorUid || actor !== consumption.consumer)) {
+    const { rejectHandoff } = await import("./semantic-batch-handoff.js");
+    return rejectHandoff();
+  }
+  if (snapshot.batch) assertBatchOwner(snapshot.batch, { actor: consumption?.creator ?? actor, instanceId });
+
+  // Pre-upgrade validation snapshots can still refer to the KTX-visible layout.
+  // A stale target must be revalidated, never rewritten under a different plan.
+  if (snapshot.files.some((file) => file.kind === "fieldExposure"
+    ? !file.sourceName || !isExposurePath(file.targetPath) ||
+      file.targetPath !== ledgerRelPath(file.connectionId, file.sourceName)
+    : isExposureLedgerRelPath(file.targetPath))) {
+    throw new SemanticAssetValidationError(
+      "VALIDATION_SNAPSHOT_NOT_FOUND", "字段暴露台账路径已变更，请重新校验后再发布。", [], 409
     );
   }
 
@@ -3881,6 +4082,7 @@ export async function publishSemanticAssets(
       );
     }
     await assertNoUnsettledContentRelease(projectRoot);
+    await migrateLegacyExposureLedgers(projectRoot);
     // REQ-0246 D1/D4 — 发布互斥临界区内、`openPromotingContentRelease`／
     // `createRecoveryJournal` 之前复跑同一门禁。任何 `acknowledgeQueryBindRisk`
     // 都不能越过 D1 拒绝；被拒绝的发布不会留下 promoting 记录或 journal。
@@ -3936,8 +4138,16 @@ export async function publishSemanticAssets(
   // and compared with the digest the operator confirmed. A global boolean
   // cannot express "the target set changed" — the digest can.
   let confirmedPlanDigest = request.planDigest;
+  let confirmedImpact: string | undefined;
   if (snapshot.batch) {
-    const rebuilt = await rebuildBatchPlan(projectRoot, snapshot);
+    let rebuilt;
+    try {
+      rebuilt = await rebuildBatchPlan(projectRoot, snapshot, true);
+      confirmedImpact = rebuilt.impactDigest;
+    } catch (error) {
+      await releasePublishLock(projectRoot);
+      throw error;
+    }
     if (!request.planDigest) {
       await releasePublishLock(projectRoot);
       throw new SemanticAssetValidationError(
@@ -3947,7 +4157,7 @@ export async function publishSemanticAssets(
         409
       );
     }
-    if (rebuilt.planDigest !== request.planDigest) {
+    if (rebuilt.planDigest !== request.planDigest || rebuilt.changed.length > 0) {
       await releasePublishLock(projectRoot);
       throw new SemanticAssetValidationError(
         "SEMANTIC_PLAN_DIGEST_MISMATCH",
@@ -4045,7 +4255,7 @@ export async function publishSemanticAssets(
       createdAt,
       actor,
       status: "blocked",
-      trigger: "webui_publish",
+      trigger, ...(consumption ? { consumption } : {}),
       connectionIds: Array.from(new Set(snapshot.files.map((f) => f.connectionId))),
       files: snapshot.files.map((f) => ({
         targetPath: f.targetPath,
@@ -4152,7 +4362,14 @@ export async function publishSemanticAssets(
   }
 
   // Re-run the gate (TOCTOU defense; never trust the client-only validation).
-  const gate = await runValidateGate(projectRoot, request.validationId, snapshot);
+  let gate: ValidateGateResult;
+  try {
+    gate = await runValidateGate(projectRoot, request.validationId, snapshot);
+  } catch (error) {
+    await cleanupSemanticPublishStaging(projectRoot, request.validationId).catch(() => undefined);
+    await releasePublishLock(projectRoot);
+    throw error;
+  }
   const issues = collectValidationIssues(gate.results);
 
   // Spec 162 §8 / SC-24 — the existing TS/Python contract check is the gate.
@@ -4187,7 +4404,7 @@ export async function publishSemanticAssets(
       createdAt,
       actor,
       status: "blocked",
-      trigger: "webui_publish",
+      trigger, ...(consumption ? { consumption } : {}),
       connectionIds: Array.from(new Set(snapshot.files.map((f) => f.connectionId))),
       files: snapshot.files.map((f) => ({
         targetPath: f.targetPath,
@@ -4234,754 +4451,914 @@ export async function publishSemanticAssets(
     );
   }
 
-  // ── Lucy v0.25 / L25-11 §7.2 (D15): reserve the idempotent intent ────────
-  //
-  // The intent is persisted BEFORE the journal and before the first write, so
-  // a crash between the write and the response still leaves a durable record
-  // of which release this idempotency key belongs to.
-  if (request.idempotencyKey) {
+  // Validation invokes KTX and can take time. Re-read both the plan and the
+  // authoritative pending set before reserving *any* durable intent.
+  if (snapshot.batch) {
     try {
-      const outcome = await registerSemanticIdempotencyKey(projectRoot, {
-        instanceId,
-        actor,
-        clientKey: request.idempotencyKey,
-        planDigest: confirmedPlanDigest ?? `legacy:${request.validationId}`,
-        releaseId,
-        validationId: request.validationId
-      });
-      if (outcome.kind === "replay") {
-        // Another request already reserved this key: return its release.
-        await releasePublishLock(projectRoot);
-        const existingRelease = await readSemanticAssetRelease(projectRoot, outcome.record.releaseId);
-        if (existingRelease) {
-          return { accepted: true, release: existingRelease };
-        }
-        throw new SemanticAssetValidationError(
-          "SEMANTIC_IDEMPOTENCY_CONFLICT",
-          "该幂等键已绑定另一个发布批次，请重试。",
-          [],
-          409
-        );
+      const latest = await readSnapshot(projectRoot, request.validationId);
+      if (!latest?.batch || JSON.stringify(latest) !== JSON.stringify(snapshot) ||
+          await resolveSemanticInstanceId(projectRoot) !== instanceId ||
+          (await rebuildBatchPlan(projectRoot, latest, true)).planDigest !== confirmedPlanDigest) {
+        throw new SemanticAssetValidationError("SEMANTIC_PLAN_DIGEST_MISMATCH",
+          "校验期间批次或影响范围已变化，请重新预览。", [], 409);
       }
     } catch (error) {
-      if (
-        error instanceof SemanticIdempotencyConflictError
-        || error instanceof SemanticIdempotencyCapacityError
-      ) {
-        await releasePublishLock(projectRoot);
-        throw new SemanticAssetValidationError(
-          error instanceof SemanticIdempotencyCapacityError
-            ? "SEMANTIC_IDEMPOTENCY_CAPACITY"
-            : "SEMANTIC_IDEMPOTENCY_CONFLICT",
-          error.message,
-          [],
-          409
-        );
-      }
+      await cleanupSemanticPublishStaging(projectRoot, request.validationId).catch(() => undefined);
       await releasePublishLock(projectRoot);
       throw error;
     }
   }
 
-  // L25-15 — promoting record, then the pre-write snapshot, then the journal.
-  // All three sit inside the publish window already held by this process.
-  // A snapshot failure leaves the release promote_failed and writes no target.
-  const promotingRecord: SemanticAssetReleaseRecord = {
-    id: releaseId,
-    createdAt,
-    actor,
-    status: "promoting",
-    trigger: "webui_publish",
-    connectionIds: Array.from(new Set(snapshot.files.map((file) => file.connectionId))),
-    files: [],
-    changedSources: snapshot.changedSources,
-    diff: snapshot.diff,
-    validation: { ok: true, results: gate.results },
-    recoveryRequired: false,
-    activationStatus: "unconfirmed",
-    attemptId,
-    ...(confirmedPlanDigest ? { planDigest: confirmedPlanDigest } : {}),
-    ...(snapshot.batch?.batchId ? { batchId: snapshot.batch.batchId } : {}),
-    ...(snapshot.batch?.scopeId ? { scopeId: snapshot.batch.scopeId } : {}),
-    ...(request.idempotencyKey ? { idempotencyKey: request.idempotencyKey } : {})
-  };
-  await appendReleaseRecord(projectRoot, promotingRecord);
-  try {
-    const written = await writeSemanticReleaseSnapshot({
-      projectRoot,
-      releaseId,
-      actor,
-      entries: snapshot.files.map((file, order) => ({
-        order,
-        targetPath: file.targetPath,
-        assetKind: file.kind === "schemaManifest" ? "manifest" : "overlay",
-        ...(file.connectionId && file.schema && file.sourceName
-          ? {
-              identity: {
-                connectionId: file.connectionId,
-                schema: file.schema,
-                table: file.sourceName
-              }
-            }
-          : {}),
-        expectedNewDigest: file.sha256
-      }))
-    });
-    const linked = await updateReleaseRecord(projectRoot, releaseId, {
-      snapshotId: written.snapshotId
-    });
-    if (!linked?.snapshotId) {
-      throw new SemanticReleaseSnapshotError(
-        "semantic_snapshot_unavailable",
-        "snapshotId 未能写入发布记录。"
-      );
-    }
-  } catch (error) {
-    await updateReleaseRecord(projectRoot, releaseId, {
-      status: "promote_failed",
-      activationStatus: "unconfirmed"
-    }).catch(() => undefined);
-    await releasePublishLock(projectRoot);
-    throw new SemanticAssetValidationError(
-      "semantic_snapshot_unavailable",
-      error instanceof Error ? error.message : "批次前快照未能落盘，本次没有写入正式文件。",
-      [],
-      409
-    );
-  }
-
-  // Promote: write each proposed file atomically. If any step fails we record
-  // promote_failed and return. We must NOT trigger reindex.
-  //
-  // Lucy v0.25 / L25-11 §7.2 (D16/D17): the recovery journal is persisted
-  // BEFORE the first target is written. Without it a failure in the middle of
-  // the batch would leave the already-written targets in place with no record
-  // of what the original content was — a partial publish that nobody can roll
-  // back. On failure the journal is restored in reverse order.
-  const releaseFiles: SemanticAssetReleaseFile[] = [];
-  // REQ-0148 — 写盘前抓取受影响文件的盘面原文，作为「发布前口径」。
-  // 确认集按单源度量定义比较（Schema Manifest 条目与独立源文件都参加），
-  // 不使用 changedSources 整表名单，也不用整文件哈希。
-  const executionBeforeFiles: SemanticExecutionFileText[] = [];
-  for (const file of snapshot.files) {
-    if (!file.targetPath.startsWith("semantic-layer/")) continue;
-    const text = await readExistingTextOrEmpty(projectRoot, file.targetPath);
-    executionBeforeFiles.push({ targetPath: file.targetPath, text: text.length > 0 ? text : null });
-  }
-  const executionSets = computeSemanticExecutionSets(
-    executionBeforeFiles,
-    snapshot.files
-      .filter((file) => file.targetPath.startsWith("semantic-layer/"))
-      .map((file) => ({ targetPath: file.targetPath, text: file.content }))
-  );
-  let promoteFailed = false;
-  let recoveryJournalId: string | null = null;
-  try {
-    const journal = await createRecoveryJournal(projectRoot, {
-      releaseId,
-      operationId: releaseId,
-      actor,
-      instanceId,
-      targets: snapshot.files.map((file) => ({
-        targetPath: file.targetPath,
-        newContent: file.content
-      }))
-    });
-    recoveryJournalId = journal.journalId;
-    await updateReleaseRecord(projectRoot, releaseId, { recoveryJournalId: journal.journalId });
-  } catch (error) {
-    // A journal that cannot be persisted means the batch cannot be rolled
-    // back: refuse to write anything at all. The promoting record must not
-    // stay open, or the next content write is blocked forever.
-    await updateReleaseRecord(projectRoot, releaseId, {
-      status: "promote_failed",
-      activationStatus: "unconfirmed"
-    }).catch(() => undefined);
-    await releasePublishLock(projectRoot);
-    throw new SemanticAssetValidationError(
-      "semantic_recovery_required",
-      "无法创建恢复日志，本批次未写入任何文件。",
-      [],
-      409
-    );
-  }
-  for (const [order, file] of snapshot.files.entries()) {
-    try {
-      // ★ L25-11 §7.2: re-check the target's baseline right before the
-      // replace. The plan digest was verified earlier in this same window,
-      // but the write itself must not land on a target that moved in between.
-      if (snapshot.batch) {
-        const expected = snapshot.batch.targetDigests.find(
-          (target) => target.path === file.targetPath
-        );
-        const current = await readExistingTextOrEmpty(projectRoot, file.targetPath);
-        const currentDigest = current.length > 0 ? sha256(current) : null;
-        if (expected && expected.digest !== currentDigest) {
+  // The publish coordinator already excludes access.yaml mutations. Keep
+  // admins.yaml serialized from the final duty check through all formal writes.
+  // Slow validation runs outside this section, as does asynchronous reindex.
+  const commit = async (): Promise<SemanticAssetPublishResponse> => {
+    // ── Lucy v0.25 / L25-11 §7.2 (D15): reserve the idempotent intent ────────
+    //
+    // The intent is persisted BEFORE the journal and before the first write, so
+    // a crash between the write and the response still leaves a durable record
+    // of which release this idempotency key belongs to.
+    if (request.idempotencyKey) {
+      try {
+        const clientKey = request.idempotencyKey;
+        const reserve = () => registerSemanticIdempotencyKey(projectRoot, {
+          instanceId,
+          actor: keyActor,
+          clientKey,
+          planDigest: confirmedPlanDigest ?? `legacy:${request.validationId}`,
+          releaseId,
+          validationId: request.validationId
+        });
+        if (handoff) {
+          const proof = await previewBatchConsumption(projectRoot, handoff.identity, request.validationId);
+          if (proof.confirmationDigest !== handoff.receipt.confirmationDigest) {
+            const { rejectHandoff } = await import("./semantic-batch-handoff.js");
+            return rejectHandoff();
+          }
+        }
+        handoff?.hooks?.claim(releaseId);
+        const outcome = await reserve();
+        if (outcome.kind === "replay") {
+          // Another request already reserved this key: return its release.
+          const existingRelease = await readSemanticAssetRelease(projectRoot, outcome.record.releaseId);
+          if (existingRelease) {
+            await checkReplay(outcome.record, existingRelease);
+            await releasePublishLock(projectRoot);
+            return { accepted: true, release: existingRelease };
+          }
           throw new SemanticAssetValidationError(
-            "SEMANTIC_PLAN_DIGEST_MISMATCH",
-            `目标 ${file.targetPath} 在写入前已被改动，本批次已停止。`,
-            [
-              {
-                code: "SEMANTIC_PLAN_DIGEST_MISMATCH",
-                message: `目标 ${file.targetPath} 的基线与预览不一致，请重新预览。`
-              }
-            ],
+            "SEMANTIC_IDEMPOTENCY_CONFLICT",
+            "该幂等键已绑定另一个发布批次，请重试。",
+            [],
             409
           );
         }
-      }
-      const { overwritten } = await promoteFile(projectRoot, file.targetPath, file.content);
-      releaseFiles.push({
-        targetPath: file.targetPath,
-        kind: file.kind,
-        sha256: file.sha256,
-        overwritten
-      });
-      if (recoveryJournalId) {
-        await markRecoveryEntryApplied(projectRoot, recoveryJournalId, order);
-      }
-    } catch (error) {
-      promoteFailed = true;
-      // Rollback first. A failure-record write must not be able to skip it
-      // (Spec §7.2). The window stays held until the restore finishes or
-      // `recovery_required` is persisted.
-      let restoreRequired = false;
-      if (recoveryJournalId) {
-        try {
-          const restore = options.restoreImpl ?? restoreRecoveryJournal;
-          const restored = await restore(projectRoot, recoveryJournalId);
-          if (!restored || restored.recoveryRequired) {
-            restoreRequired = true;
-            console.error(
-              `[lucy-semantic] recovery restore incomplete for release ${releaseId}; ` +
-                "publishing and manual reindex stay closed until it is resolved"
-            );
-          }
-        } catch (restoreError) {
-          restoreRequired = true;
-          const message = restoreError instanceof Error ? restoreError.message : String(restoreError);
-          console.error(
-            `[lucy-semantic] release ${releaseId} restore threw during promote failure. ${message}`
+      } catch (error) {
+        if (
+          error instanceof SemanticIdempotencyConflictError
+          || error instanceof SemanticIdempotencyCapacityError
+        ) {
+          await releasePublishLock(projectRoot);
+          throw new SemanticAssetValidationError(
+            error instanceof SemanticIdempotencyCapacityError
+              ? "SEMANTIC_IDEMPOTENCY_CAPACITY"
+              : "SEMANTIC_IDEMPOTENCY_CONFLICT",
+            error.message,
+            [],
+            409
           );
-          try {
-            await markRecoveryJournalBlocked(projectRoot, recoveryJournalId, message);
-          } catch (blockError) {
-            const blockMessage = blockError instanceof Error ? blockError.message : String(blockError);
-            console.error(
-              `[lucy-semantic] release ${releaseId} could not persist recovery_required. ${blockMessage}`
-            );
-          }
         }
-      }
-      try {
-        const failedRecord: SemanticAssetReleaseRecord = {
-          id: releaseId,
-          createdAt,
-          actor,
-          status: "promote_failed",
-          trigger: "webui_publish",
-          connectionIds: Array.from(new Set(snapshot.files.map((f) => f.connectionId))),
-          files: releaseFiles,
-          changedSources: snapshot.changedSources,
-          diff: snapshot.diff,
-          validation: { ok: true, results: gate.results },
-          recoveryRequired: restoreRequired,
-          activationStatus: "unconfirmed",
-          attemptId: attemptId,
-          ...(confirmedPlanDigest ? { planDigest: confirmedPlanDigest } : {}),
-          ...(snapshot.batch?.batchId ? { batchId: snapshot.batch.batchId } : {}),
-          ...(snapshot.batch?.scopeId ? { scopeId: snapshot.batch.scopeId } : {}),
-          ...(request.idempotencyKey ? { idempotencyKey: request.idempotencyKey } : {})
-        };
-        await updateReleaseRecord(projectRoot, releaseId, {
-          status: "promote_failed",
-          files: releaseFiles,
-          changedSources: snapshot.changedSources,
-          diff: snapshot.diff,
-          validation: { ok: true, results: gate.results },
-          recoveryRequired: restoreRequired,
-          activationStatus: "unconfirmed",
-          attemptId
-        });
-        if (options.recordPromoteFailureImpl) {
-          await options.recordPromoteFailureImpl(projectRoot, failedRecord);
-        }
-      } catch (recordError) {
-        const message = recordError instanceof Error ? recordError.message : String(recordError);
-        console.error(
-          `[lucy-semantic] release ${releaseId} could not persist promote_failed; rollback was not skipped. ${message}`
-        );
-      }
-      await cleanupSemanticPublishStaging(projectRoot, request.validationId).catch(() => undefined);
-      try {
+        if (handoff) await cleanupSemanticPublishStaging(projectRoot, request.validationId).catch(() => undefined);
         await releasePublishLock(projectRoot);
-      } catch (releaseError) {
-        const message = releaseError instanceof Error ? releaseError.message : String(releaseError);
-        console.error(
-          `[lucy-semantic] release ${releaseId} failed to release the publish window after promote rollback. ${message}`
-        );
+        throw error;
       }
-      await deleteSnapshot(projectRoot, request.validationId).catch(() => undefined);
-      throw error;
     }
-  }
 
-  // ★ L25-11 §7.2 (D16): the files are saved, but the journal is NOT closed.
-  // It stays open in the "files saved, activation not yet proven" phase until
-  // the mirror, the index, the final digest and the terminal evidence are all
-  // durable. Closing it here would declare the batch finished while its
-  // activation is still unknown.
-  if (recoveryJournalId) {
-    await markRecoveryJournalFilesSaved(projectRoot, recoveryJournalId);
-  }
-
-  // Promote succeeded — record `reindexing` and return immediately.
-  const reindexingRecord = await updateReleaseRecord(projectRoot, releaseId, {
-    status: "reindexing",
-    files: releaseFiles,
-    changedSources: snapshot.changedSources,
-    diff: snapshot.diff,
-    validation: { ok: true, results: gate.results },
-    recoveryRequired: false,
-    activationStatus: "unconfirmed",
-    attemptId,
-    // P1-91 D2 — 放行落盘后响应含 shadow 警示与清理指引（同名覆盖已确认）。
-    ...(sourceGateWarnings.length > 0 ? { warnings: sourceGateWarnings } : {}),
-    ...(shadowFiles.length > 0
-      ? {
-          shadowWarnings: shadowFiles.map((f) => ({
-            code: "MANIFEST_SHADOW" as const,
-            message: `已确认覆盖同名 Manifest 表 ${f.connectionId}/${f.sourceName}（standalone shadow）；如需回落 manifest 定义，可走 DELETE /api/semantic-assets/overlay/${f.connectionId}/${f.sourceName}`,
-            filePath: f.targetPath
-          }))
-        }
-      : {}),
-    ...(snapshotQueryBindRisks.length > 0 && request.acknowledgeQueryBindRisk
-      ? {
-          queryBindAcknowledged: true,
-          queryBindRiskDigest: snapshot.riskDigest
-        }
-      : {})
-  });
-  if (!reindexingRecord) {
-    await releasePublishLock(projectRoot);
-    throw new SemanticAssetValidationError(
-      "semantic_snapshot_unavailable",
-      "promoting 记录在转入重建索引前消失，本次没有继续写入。",
-      [],
-      409
-    );
-  }
-  await recordConfigChange({
-    filePath: "semantic-layer/",
-    changeType: "semantic_publish",
-    assetKind: "publish",
-    actor: actor,
-    actorType: "ui_admin",
-    source: "publish_workbench_api",
-    targetId: releaseId,
-    operation: "publish",
-    requestId: request.validationId,
-    oldSummary: { releaseId, changedSources: snapshot.changedSources.length },
-    newSummary: {
-      releaseId,
-      fileCount: releaseFiles.length,
-      connections: reindexingRecord.connectionIds,
-      validateOk: gate.ok,
-      warningCodes: sourceGateWarnings.map((warning) => warning.code)
-    },
-    diff: snapshot.diff
-  });
-
-  // Snapshot is consumed; clean it up.
-  await deleteSnapshot(projectRoot, request.validationId);
-  // Staging must be removed once the formal files are in place.
-  await cleanupSemanticPublishStaging(projectRoot, request.validationId).catch(() => undefined);
-
-  // Kick off async reindex; do NOT await. The publish lock stays held until
-  // the terminal evidence is durable (L25-11 §7.2 / D23). Releasing it when
-  // the index command returns would let another writer in before the digest
-  // check, the terminal audit, `published` and the journal completion.
-  const reindexImpl = options.reindexImpl ?? reindexProject;
-  const reloadImpl = options.reloadCatalogImpl ?? reloadCatalog;
-  const persistReindexFailure = async (
-    reindex: { ok: false; exitCode: number; stdout?: string; stderr?: string }
-  ) => {
-    if (recoveryJournalId) {
-      await markRecoveryJournalActivationPending(projectRoot, recoveryJournalId);
-    }
-    await updateReleaseRecord(projectRoot, releaseId, {
-      status: "reindex_failed",
-      reindex,
+    // L25-15 — promoting record, then the pre-write snapshot, then the journal.
+    // All three sit inside the publish window already held by this process.
+    // A snapshot failure leaves the release promote_failed and writes no target.
+    const promotingRecord: SemanticAssetReleaseRecord = {
+      id: releaseId,
+      createdAt,
+      actor,
+      status: "promoting",
+      trigger, ...(consumption ? { consumption } : {}),
+      connectionIds: Array.from(new Set(snapshot.files.map((file) => file.connectionId))),
+      files: [],
+      changedSources: snapshot.changedSources,
+      diff: snapshot.diff,
+      validation: { ok: true, results: gate.results },
       recoveryRequired: false,
       activationStatus: "unconfirmed",
-      attemptId
-    });
-    await reloadCatalog(projectRoot).catch(() => undefined);
-  };
-  const persistTerminalFailure = async (message: string) => {
-    console.error(
-      `[lucy-semantic] release ${releaseId} failed after the index succeeded; ` +
-        `publishing stays closed until the journal is resolved. ${message}`
-    );
-    if (recoveryJournalId) {
-      await markRecoveryJournalBlocked(projectRoot, recoveryJournalId, message);
-    }
-    await updateReleaseRecord(projectRoot, releaseId, {
-      status: "promote_failed",
-      recoveryRequired: true,
-      activationStatus: "unconfirmed",
-      attemptId
-    });
-    await reloadCatalog(projectRoot).catch(() => undefined);
-  };
-  const runReindex = async () => {
-    let settled = false;
-    // Index-command failure leaves the journal activation-pending so the index
-    // can be retried. Anything after a successful index (digest I/O, terminal
-    // audit, journal completion) closes publishing instead.
-    let stage: "index" | "after_index" = "index";
-    /** Strat-B: shared index mutate started after STOP／DRAIN; index failure may RESUME. */
-    let admissionStoppedForReindex = false;
+      attemptId,
+      ...(confirmedPlanDigest ? { planDigest: confirmedPlanDigest } : {}),
+      ...(snapshot.batch?.batchId ? { batchId: snapshot.batch.batchId } : {}),
+      ...(snapshot.batch?.scopeId ? { scopeId: snapshot.batch.scopeId } : {}),
+      ...(request.idempotencyKey ? { idempotencyKey: request.idempotencyKey } : {})
+    };
+    await appendReleaseRecord(projectRoot, promotingRecord);
     try {
-      await notePublishPhase(projectRoot, "reindexing");
-      // Spec §5.3 — capture the content version that is about to be consumed
-      // BEFORE the index reads the content root. Reading the disk after the
-      // index returns and calling that the consumed version would register
-      // whatever happens to be on disk at that moment, including a change
-      // that landed during the index and was never consumed.
-      const consumption = await beginPublishConsumptionEvidence(projectRoot, attemptId, releaseId);
-      // D23／SC-26 Strat-B：改写共享索引前必须 STOP →（可观测）DRAIN，禁止 OPEN 下混代。
-      // 与手动 reindex 共用 armSharedIndexMutationBarrier。
-      const armed = await armSharedIndexMutationBarrier({ projectRoot });
-      if (!armed) {
-        await persistReindexFailure({
-          ok: false,
-          exitCode: 1,
-          stderr: "admission_stop_failed:shared_index_barrier"
-        });
-        settled = true;
-        return;
+      const written = await writeSemanticReleaseSnapshot({
+        projectRoot,
+        releaseId,
+        actor,
+        entries: snapshot.files.map((file, order) => ({
+          order,
+          targetPath: file.targetPath,
+          assetKind: file.kind === "schemaManifest" ? "manifest" : "overlay",
+          ...(file.connectionId && file.schema && file.sourceName
+            ? {
+                identity: {
+                  connectionId: file.connectionId,
+                  schema: file.schema,
+                  table: file.sourceName
+                }
+              }
+            : {}),
+          expectedNewDigest: file.sha256
+        }))
+      });
+      const linked = await updateReleaseRecord(projectRoot, releaseId, {
+        snapshotId: written.snapshotId
+      });
+      if (!linked?.snapshotId) {
+        throw new SemanticReleaseSnapshotError(
+          "semantic_snapshot_unavailable",
+          "snapshotId 未能写入发布记录。"
+        );
       }
-      admissionStoppedForReindex = true;
-      let reindexResult;
-      try {
-        reindexResult = await reindexImpl(projectRoot, { force: false });
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        // The files stay saved; the activation is NOT confirmed. The journal
-        // stays open in the activation-pending phase so the index can be retried
-        // without rolling back a write that actually landed.
-        await persistReindexFailure({ ok: false, exitCode: 1, stderr: message });
-        // 索引失败：统一走 settle；仅当 upstream==serving 才 RESUME（SC-26）。
-        if (admissionStoppedForReindex) {
-          await settleSharedIndexMutationBarrier({
-            projectRoot,
-            outcome: "index_failed"
-          }).catch((resumeErr) => {
-            console.error(
-              `[lucy-semantic] field-exposure settle(index_failed) after reindex throw failed for ${releaseId}:`,
-              resumeErr instanceof Error ? resumeErr.message : resumeErr
-            );
-          });
-        }
-        settled = true;
-        return;
-      }
-      const ok = reindexResult.exitCode === 0;
-      if (!ok) {
-        await persistReindexFailure({
-          ok: false,
-          exitCode: reindexResult.exitCode,
-          stdout: redactText(reindexResult.stdout),
-          stderr: redactText(reindexResult.stderr)
-        });
-        if (admissionStoppedForReindex) {
-          await settleSharedIndexMutationBarrier({
-            projectRoot,
-            outcome: "index_failed"
-          }).catch((resumeErr) => {
-            console.error(
-              `[lucy-semantic] field-exposure settle(index_failed) after reindex fail failed for ${releaseId}:`,
-              resumeErr instanceof Error ? resumeErr.message : resumeErr
-            );
-          });
-        }
-        settled = true;
-        return;
-      }
+    } catch (error) {
+      await updateReleaseRecord(projectRoot, releaseId, {
+        status: "promote_failed",
+        activationStatus: "unconfirmed"
+      }).catch(() => undefined);
+      await releasePublishLock(projectRoot);
+      throw new SemanticAssetValidationError(
+        "semantic_snapshot_unavailable",
+        error instanceof Error ? error.message : "批次前快照未能落盘，本次没有写入正式文件。",
+        [],
+        409
+      );
+    }
 
-      stage = "after_index";
-      // 索引 mutate 已成功：耐久拉开 upstream≠serving，激活确认前禁任何 index_failed→OPEN。
-      await markUpstreamIndexAdvanced({ projectRoot }).catch(() => undefined);
-      await notePublishPhase(projectRoot, "verify_digest");
-      // The index succeeded — now the remaining evidence must be verified before
-      // `published` may be written (L25-11 §7.2). The lock is still held.
-      const digestCheck = await verifyFinalTargetDigests(projectRoot, snapshot.files);
-      if (!digestCheck.ok) {
-        // The formal files or the runtime mirror do not match the plan: stop,
-        // restore this batch and do NOT claim a success. A restore that throws
-        // before it can mark the journal must still leave `recovery_required`,
-        // not an activation-pending journal that the next publish would skip.
-        const restore = options.restoreImpl ?? restoreRecoveryJournal;
+    // Promote: write each proposed file atomically. If any step fails we record
+    // promote_failed and return. We must NOT trigger reindex.
+    //
+    // Lucy v0.25 / L25-11 §7.2 (D16/D17): the recovery journal is persisted
+    // BEFORE the first target is written. Without it a failure in the middle of
+    // the batch would leave the already-written targets in place with no record
+    // of what the original content was — a partial publish that nobody can roll
+    // back. On failure the journal is restored in reverse order.
+    const releaseFiles: SemanticAssetReleaseFile[] = [];
+    // REQ-0148 — 写盘前抓取受影响文件的盘面原文，作为「发布前口径」。
+    // 确认集按单源度量定义比较（Schema Manifest 条目与独立源文件都参加），
+    // 不使用 changedSources 整表名单，也不用整文件哈希。
+    const executionBeforeFiles: SemanticExecutionFileText[] = [];
+    for (const file of snapshot.files) {
+      if (!file.targetPath.startsWith("semantic-layer/")) continue;
+      const text = await readExistingTextOrEmpty(projectRoot, file.targetPath);
+      executionBeforeFiles.push({ targetPath: file.targetPath, text: text.length > 0 ? text : null });
+    }
+    const executionSets = computeSemanticExecutionSets(
+      executionBeforeFiles,
+      snapshot.files
+        .filter((file) => file.targetPath.startsWith("semantic-layer/"))
+        .map((file) => ({ targetPath: file.targetPath, text: file.content }))
+    );
+    let promoteFailed = false;
+    let recoveryJournalId: string | null = null;
+    try {
+      const journal = await createRecoveryJournal(projectRoot, {
+        releaseId,
+        operationId: releaseId,
+        actor,
+        instanceId,
+        targets: snapshot.files.map((file) => ({
+          targetPath: file.targetPath,
+          newContent: file.content
+        }))
+      });
+      recoveryJournalId = journal.journalId;
+      await updateReleaseRecord(projectRoot, releaseId, { recoveryJournalId: journal.journalId });
+    } catch (error) {
+      // A journal that cannot be persisted means the batch cannot be rolled
+      // back: refuse to write anything at all. The promoting record must not
+      // stay open, or the next content write is blocked forever.
+      await updateReleaseRecord(projectRoot, releaseId, {
+        status: "promote_failed",
+        activationStatus: "unconfirmed"
+      }).catch(() => undefined);
+      await releasePublishLock(projectRoot);
+      throw new SemanticAssetValidationError(
+        "semantic_recovery_required",
+        "无法创建恢复日志，本批次未写入任何文件。",
+        [],
+        409
+      );
+    }
+    for (const [order, file] of snapshot.files.entries()) {
+      try {
+        // ★ L25-11 §7.2: re-check the target's baseline right before the
+        // replace. The plan digest was verified earlier in this same window,
+        // but the write itself must not land on a target that moved in between.
+        if (snapshot.batch) {
+          const expected = snapshot.batch.targetDigests.find(
+            (target) => target.path === file.targetPath
+          );
+          const currentDigest = await readTargetDigest(projectRoot, file.targetPath);
+          if (expected && expected.digest !== currentDigest) {
+            throw new SemanticAssetValidationError(
+              "SEMANTIC_PLAN_DIGEST_MISMATCH",
+              `目标 ${file.targetPath} 在写入前已被改动，本批次已停止。`,
+              [
+                {
+                  code: "SEMANTIC_PLAN_DIGEST_MISMATCH",
+                  message: `目标 ${file.targetPath} 的基线与预览不一致，请重新预览。`
+                }
+              ],
+              409
+            );
+          }
+        }
+        const { overwritten } = await promoteFile(projectRoot, file.targetPath, file.content);
+        releaseFiles.push({
+          targetPath: file.targetPath,
+          kind: file.kind,
+          sha256: file.sha256,
+          overwritten
+        });
+        if (recoveryJournalId) {
+          await markRecoveryEntryApplied(projectRoot, recoveryJournalId, order);
+        }
+      } catch (error) {
+        promoteFailed = true;
+        // Rollback first. A failure-record write must not be able to skip it
+        // (Spec §7.2). The window stays held until the restore finishes or
+        // `recovery_required` is persisted.
+        let restoreRequired = false;
         if (recoveryJournalId) {
           try {
+            const restore = options.restoreImpl ?? restoreRecoveryJournal;
             const restored = await restore(projectRoot, recoveryJournalId);
             if (!restored || restored.recoveryRequired) {
+              restoreRequired = true;
               console.error(
-                `[lucy-semantic] release ${releaseId} failed its final digest check and could not be restored; ` +
+                `[lucy-semantic] recovery restore incomplete for release ${releaseId}; ` +
                   "publishing and manual reindex stay closed until it is resolved"
               );
             }
-          } catch (error) {
-            const message = error instanceof Error ? error.message : String(error);
+          } catch (restoreError) {
+            restoreRequired = true;
+            const message = restoreError instanceof Error ? restoreError.message : String(restoreError);
             console.error(
-              `[lucy-semantic] release ${releaseId} failed its final digest check and the restore threw; ` +
-                "the journal stays recovery_required"
+              `[lucy-semantic] release ${releaseId} restore threw during promote failure. ${message}`
             );
-            await markRecoveryJournalBlocked(projectRoot, recoveryJournalId, message);
+            try {
+              await markRecoveryJournalBlocked(projectRoot, recoveryJournalId, message);
+            } catch (blockError) {
+              const blockMessage = blockError instanceof Error ? blockError.message : String(blockError);
+              console.error(
+                `[lucy-semantic] release ${releaseId} could not persist recovery_required. ${blockMessage}`
+              );
+            }
           }
         }
-        await updateReleaseRecord(projectRoot, releaseId, {
-          status: "promote_failed",
-          recoveryRequired: true,
-          activationStatus: "unconfirmed",
-          attemptId
-        });
-        // 索引已成功消费新定义：STOP + upstream≠serving（SC-26）；禁后续误 OPEN。
-        await settleSharedIndexMutationBarrier({
-          projectRoot,
-          outcome: "index_succeeded_keep_stop"
-        }).catch(() => undefined);
-        await reloadCatalog(projectRoot).catch(() => undefined);
-        settled = true;
-        return;
+        try {
+          const failedRecord: SemanticAssetReleaseRecord = {
+            id: releaseId,
+            createdAt,
+            actor,
+            status: "promote_failed",
+            trigger, ...(consumption ? { consumption } : {}),
+            connectionIds: Array.from(new Set(snapshot.files.map((f) => f.connectionId))),
+            files: releaseFiles,
+            changedSources: snapshot.changedSources,
+            diff: snapshot.diff,
+            validation: { ok: true, results: gate.results },
+            recoveryRequired: restoreRequired,
+            activationStatus: "unconfirmed",
+            attemptId: attemptId,
+            ...(confirmedPlanDigest ? { planDigest: confirmedPlanDigest } : {}),
+            ...(snapshot.batch?.batchId ? { batchId: snapshot.batch.batchId } : {}),
+            ...(snapshot.batch?.scopeId ? { scopeId: snapshot.batch.scopeId } : {}),
+            ...(request.idempotencyKey ? { idempotencyKey: request.idempotencyKey } : {})
+          };
+          await updateReleaseRecord(projectRoot, releaseId, {
+            status: "promote_failed",
+            files: releaseFiles,
+            changedSources: snapshot.changedSources,
+            diff: snapshot.diff,
+            validation: { ok: true, results: gate.results },
+            recoveryRequired: restoreRequired,
+            activationStatus: "unconfirmed",
+            attemptId
+          });
+          if (options.recordPromoteFailureImpl) {
+            await options.recordPromoteFailureImpl(projectRoot, failedRecord);
+          }
+        } catch (recordError) {
+          const message = recordError instanceof Error ? recordError.message : String(recordError);
+          console.error(
+            `[lucy-semantic] release ${releaseId} could not persist promote_failed; rollback was not skipped. ${message}`
+          );
+        }
+        await cleanupSemanticPublishStaging(projectRoot, request.validationId).catch(() => undefined);
+        try {
+          await releasePublishLock(projectRoot);
+        } catch (releaseError) {
+          const message = releaseError instanceof Error ? releaseError.message : String(releaseError);
+          console.error(
+            `[lucy-semantic] release ${releaseId} failed to release the publish window after promote rollback. ${message}`
+          );
+        }
+        await deleteSnapshot(projectRoot, request.validationId).catch(() => undefined);
+        throw error;
       }
+    }
 
-      await notePublishPhase(projectRoot, "terminal");
-      // Reload the catalog before claiming published. A failed reload leaves
-      // the journal activation-pending so the index can be retried; it must
-      // not complete the journal or write `published`.
-      try {
-        await reloadImpl(projectRoot);
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        await persistReindexFailure({ ok: false, exitCode: 1, stderr: message });
-        // 索引已成功：保持 STOP，禁止失败后 OPEN 混代。
-        await settleSharedIndexMutationBarrier({
-          projectRoot,
-          outcome: "index_succeeded_keep_stop"
-        }).catch(() => undefined);
-        settled = true;
-        return;
+    // ★ L25-11 §7.2 (D16): the files are saved, but the journal is NOT closed.
+    // It stays open in the "files saved, activation not yet proven" phase until
+    // the mirror, the index, the final digest and the terminal evidence are all
+    // durable. Closing it here would declare the batch finished while its
+    // activation is still unknown.
+    if (recoveryJournalId) {
+      await markRecoveryJournalFilesSaved(projectRoot, recoveryJournalId);
+    }
+
+    // Promote succeeded — record `reindexing` and return immediately.
+    const reindexingRecord = await updateReleaseRecord(projectRoot, releaseId, {
+      status: "reindexing",
+      files: releaseFiles,
+      changedSources: snapshot.changedSources,
+      diff: snapshot.diff,
+      validation: { ok: true, results: gate.results },
+      recoveryRequired: false,
+      activationStatus: "unconfirmed",
+      attemptId,
+      // P1-91 D2 — 放行落盘后响应含 shadow 警示与清理指引（同名覆盖已确认）。
+      ...(sourceGateWarnings.length > 0 ? { warnings: sourceGateWarnings } : {}),
+      ...(shadowFiles.length > 0
+        ? {
+            shadowWarnings: shadowFiles.map((f) => ({
+              code: "MANIFEST_SHADOW" as const,
+              message: `已确认覆盖同名 Manifest 表 ${f.connectionId}/${f.sourceName}（standalone shadow）；如需回落 manifest 定义，可走 DELETE /api/semantic-assets/overlay/${f.connectionId}/${f.sourceName}`,
+              filePath: f.targetPath
+            }))
+          }
+        : {}),
+      ...(snapshotQueryBindRisks.length > 0 && request.acknowledgeQueryBindRisk
+        ? {
+            queryBindAcknowledged: true,
+            queryBindRiskDigest: snapshot.riskDigest
+          }
+        : {})
+    });
+    if (!reindexingRecord) {
+      await releasePublishLock(projectRoot);
+      throw new SemanticAssetValidationError(
+        "semantic_snapshot_unavailable",
+        "promoting 记录在转入重建索引前消失，本次没有继续写入。",
+        [],
+        409
+      );
+    }
+    await recordConfigChange({
+      filePath: "semantic-layer/",
+      changeType: "semantic_publish",
+      assetKind: "publish",
+      actor: actor,
+      ...attribution,
+      targetId: releaseId,
+      operation: "publish",
+      requestId: request.validationId,
+      oldSummary: { releaseId, changedSources: snapshot.changedSources.length },
+      newSummary: {
+        releaseId,
+        ...(consumption ? { batchId: consumption.batchId, creator: consumption.creator, delegationId: consumption.delegationId } : {}),
+        fileCount: releaseFiles.length,
+        connections: reindexingRecord.connectionIds,
+        validateOk: gate.ok,
+        warningCodes: sourceGateWarnings.map((warning) => warning.code)
+      },
+      diff: snapshot.diff
+    });
+
+    // Snapshot is consumed; clean it up.
+    await deleteSnapshot(projectRoot, request.validationId);
+    // Staging must be removed once the formal files are in place.
+    await cleanupSemanticPublishStaging(projectRoot, request.validationId).catch(() => undefined);
+
+    schedulePublishIndex({
+      projectRoot, releaseId, attemptId, actor, snapshot, releaseFiles, executionSets,
+      recoveryJournalId, options, confirmedImpact, confirmedPlanDigest, handoff
+    });
+    // `promoteFailed` is checked in case the await above threw — unreachable
+    // here but keeps the linter quiet.
+    void promoteFailed;
+
+    return {
+      accepted: true,
+      release: reindexingRecord,
+      ...(sourceGateWarnings.length > 0 ? { warnings: sourceGateWarnings } : {})
+    };
+  };
+  return handoff ? (await import("./auth/admins-store.js")).withAdminsWrite(commit) : commit();
+}
+
+/** A retry may activate exactly the original confirmed postimage. Nothing
+ * outside the promoted set, including the workbench baseline, can change. */
+function indexBinding(impact: string, files: readonly Pick<SemanticAssetReleaseFile, "targetPath" | "kind" | "sha256">[],
+  previous: readonly { path: string; digest: string | null }[]) {
+  const original = new Map(previous.map(t => [t.path, t.digest]));
+  return sha256(JSON.stringify([impact, files.map(f => [
+    f.targetPath, f.kind, original.get(f.targetPath), f.sha256
+  ])]));
+}
+
+/** W-B only. The single-use failed attempt id acts as CAS, never as a new
+ * publish key. Only the explicit retry path can start another index attempt.
+ * No staging, file promotion or grant inheritance from the builder. */
+export async function retryConsumedBatchIndex(
+  projectRoot: string, identity: ConsumerIdentity, input: ConsumptionRequest,
+  expected: { release_id: string; failed_attempt_id: string },
+  hooks: { verify: (record: SemanticAssetReleaseRecord) => void; settle: ConsumptionHooks["settle"] }
+) {
+  const { rejectHandoff } = await import("./semantic-batch-handoff.js");
+  const { withAdminsWrite } = await import("./auth/admins-store.js");
+  const load = () => consumeSemanticBatch(projectRoot, identity, input, "replayOnly");
+  const prior = await load();
+  if (prior.id !== expected.release_id || prior.status !== "reindex_failed" ||
+      prior.attemptId !== expected.failed_attempt_id) return rejectHandoff();
+  if (!await acquirePublishLock(projectRoot, { validationId: input.validationId, releaseId: prior.id }))
+    throw new SemanticAssetValidationError("PUBLISH_IN_PROGRESS", "发布窗口正忙。", [], 409);
+  let scheduled = false;
+  try {
+    if (await isRecoveryRequired(projectRoot))
+      throw new SemanticAssetValidationError("semantic_recovery_required", "请先核验未决恢复任务。", [], 409);
+    await assertNoUnsettledContentRelease(projectRoot);
+    const proof = prior.consumption!;
+    const journal = await readRecoveryJournal(projectRoot, prior.recoveryJournalId ?? "");
+    if (!proof.indexDigest || !journal || journal.journalId !== prior.recoveryJournalId ||
+        journal.actor !== identity.userId || journal.instanceId !== proof.instanceId ||
+        journal.operationId !== prior.id || journal.releaseId !== prior.id ||
+        journal.status !== "open" || journal.phase !== "activation_pending" || journal.recoveryRequired ||
+        prior.recoveryRequired !== false || prior.activationStatus !== "unconfirmed" || prior.terminalAuditPending ||
+        prior.reindex?.ok !== false || prior.files.length !== journal.entries.length ||
+        JSON.stringify(prior.files.map(f => f.targetPath).sort()) !== JSON.stringify(proof.candidates))
+      return rejectHandoff();
+    const impact = await readBatchImpact(projectRoot, true);
+    const confirmedImpact = batchImpactDigest(impact, prior.files);
+    const all = [...new Set([...proof.candidates, ...impact.changes.map(change => change.logicalPath)])].sort();
+    if (JSON.stringify(all) !== JSON.stringify(proof.effectiveTargets) ||
+        indexBinding(confirmedImpact, prior.files, journal.entries.map(e => ({
+          path: e.targetPath, digest: e.originalDigest
+        }))) !== proof.indexDigest || !(await verifyFinalTargetDigests(projectRoot, prior.files)).ok)
+      return rejectHandoff();
+    const before: SemanticExecutionFileText[] = [];
+    const files: ValidationSnapshot["files"] = [];
+    const { configDir } = await resolveContentPaths(projectRoot);
+    for (const [i, file] of prior.files.entries()) {
+      const entry = journal.entries[i];
+      const original = entry.originalBase64 === null ? null : Buffer.from(entry.originalBase64, "base64").toString("utf8");
+      const content = await readFile(path.join(configDir, file.targetPath), "utf8");
+      if (entry.targetPath !== file.targetPath || entry.expectedNewDigest !== file.sha256 ||
+          (original === null ? null : sha256(original)) !== entry.originalDigest ||
+          sha256(content) !== file.sha256 || file.kind === "fieldExposure") return rejectHandoff();
+      before.push({ targetPath: file.targetPath, text: original });
+      files.push({ ...file, content, connectionId: file.targetPath.split("/")[1], originalFilename: path.basename(file.targetPath) });
+    }
+    const snapshot = { files, changedSources: prior.changedSources, diff: prior.diff ?? "",
+      validationId: input.validationId, createdAt: prior.createdAt };
+    const executionSets = computeSemanticExecutionSets(before, files.map(f => ({ targetPath: f.targetPath, text: f.content })));
+    return await withAdminsWrite(async () => {
+      // Linearize the latest consumer authority, attempt and operation check
+      // with the durable transition. The original publish coordinator stays
+      // held by the scheduled indexer through terminal audit and activation.
+      const current = await load();
+      if (JSON.stringify(current) !== JSON.stringify(prior)) return rejectHandoff();
+      hooks.verify(current);
+      const attemptId = `att_${randomUUID()}`;
+      const accepted = await updateReleaseRecord(projectRoot, current.id, {
+        status: "reindexing", attemptId, reindex: undefined,
+        failedIndexAttempts: [...(current.failedIndexAttempts ?? []),
+          { attemptId: expected.failed_attempt_id, exitCode: current.reindex!.exitCode }]
+      });
+      if (!accepted) return rejectHandoff();
+      schedulePublishIndex({ projectRoot, releaseId: current.id, attemptId, actor: identity.userId,
+        snapshot, releaseFiles: current.files, executionSets, recoveryJournalId: journal.journalId,
+        options: {}, confirmedImpact, confirmedPlanDigest: input.planDigest,
+        handoff: { receipt: proof, hooks: { settle: hooks.settle } } });
+      scheduled = true;
+      return accepted;
+    });
+  } finally {
+    if (!scheduled) await releasePublishLock(projectRoot);
+  }
+}
+
+// Both initial publication and an explicitly authorized retry use the same
+// index, activation, terminal audit, execution settlement and release logic.
+function schedulePublishIndex({
+  projectRoot, releaseId, attemptId, actor, snapshot, releaseFiles, executionSets,
+  recoveryJournalId, options, confirmedImpact, confirmedPlanDigest, handoff
+}: {
+  projectRoot: string; releaseId: string; attemptId: string; actor: string;
+  snapshot: ValidationSnapshot; releaseFiles: SemanticAssetReleaseFile[];
+  executionSets: ReturnType<typeof computeSemanticExecutionSets>;
+  recoveryJournalId: string | null; options: NonNullable<Parameters<typeof publishSemanticAssets>[2]>;
+  confirmedImpact?: string; confirmedPlanDigest?: string;
+  handoff?: { receipt: BatchConsumptionReceipt; hooks?: Pick<ConsumptionHooks, "settle"> };
+}) {
+    const consumption = handoff?.receipt;
+    const attribution = consumption
+      ? { actorType: "mcp_control_plane" as const, source: "semantic_batch_consumer", delegatedFrom: consumption.issuer }
+      : { actorType: "ui_admin" as const, source: "publish_workbench_api" };
+    // Kick off async reindex; do NOT await. The publish lock stays held until
+    // the terminal evidence is durable (L25-11 §7.2 / D23). Releasing it when
+    // the index command returns would let another writer in before the digest
+    // check, the terminal audit, `published` and the journal completion.
+    const reindexImpl = options.reindexImpl ?? reindexProject;
+    const reloadImpl = options.reloadCatalogImpl ?? reloadCatalog;
+    const persistReindexFailure = async (
+      reindex: { ok: false; exitCode: number; stdout?: string; stderr?: string }
+    ) => {
+      if (recoveryJournalId) {
+        await markRecoveryJournalActivationPending(projectRoot, recoveryJournalId);
       }
-      if (options.beforeTerminalAudit) await options.beforeTerminalAudit();
-
-      // Terminal status stays unconfirmed until ServingGeneration activation succeeds
-      // (activationStatus 与激活成败同进退；禁止先写 confirmed 再激活失败)。
       await updateReleaseRecord(projectRoot, releaseId, {
-        status: "published",
-        reindex: {
-          ok: true,
-          exitCode: reindexResult.exitCode,
-          stdout: redactText(reindexResult.stdout),
-          stderr: redactText(reindexResult.stderr)
-        },
+        status: "reindex_failed",
+        reindex,
         recoveryRequired: false,
         activationStatus: "unconfirmed",
-        terminalAuditPending: true,
         attemptId
       });
-      // REQ-030-012 — 激活确认后原子切换 ServingGeneration（Strat-B）；台账仅此时生效。
-      // 失败则 STOP_ADMISSION（SC-26）：禁止索引已消费新定义却仍 OPEN 旧 serving。
-      let activationConfirmed = false;
-      try {
-        await activateFieldExposureServingFromSnapshot(projectRoot, snapshot, releaseId);
-        activationConfirmed = true;
-      } catch (err) {
-        console.error(
-          `[lucy-semantic] field-exposure serving activation failed for ${releaseId}:`,
-          err instanceof Error ? err.message : err
-        );
-        await settleSharedIndexMutationBarrier({
-          projectRoot,
-          outcome: "index_succeeded_keep_stop"
-        }).catch((stopErr) => {
-          console.error(
-            `[lucy-semantic] field-exposure settle(index_succeeded_keep_stop) failed for ${releaseId}:`,
-            stopErr instanceof Error ? stopErr.message : stopErr
-          );
-        });
+      await reloadCatalog(projectRoot).catch(() => undefined);
+    };
+    const persistTerminalFailure = async (message: string) => {
+      console.error(
+        `[lucy-semantic] release ${releaseId} failed after the index succeeded; ` +
+          `publishing stays closed until the journal is resolved. ${message}`
+      );
+      if (recoveryJournalId) {
+        await markRecoveryJournalBlocked(projectRoot, recoveryJournalId, message);
       }
-
-      if (activationConfirmed) {
-        // The terminal audit / history / status are persisted INSIDE the same
-        // critical section, before the journal is completed.
-        await recordConfigChange({
-          filePath: "semantic-layer/",
-          changeType: "semantic_publish_terminal",
-          assetKind: "publish",
-          actor: actor,
-          actorType: "ui_admin",
-          source: "publish_workbench_api",
-          targetId: releaseId,
-          operation: "publish_terminal",
-          // L25-15 §8.1 — the terminal audit identity of this attempt. The
-          // audit store refuses a duplicate key, so a startup replay cannot
-          // append a second success audit.
-          idempotencyKey: semanticTerminalAuditKey(releaseId, attemptId),
-          requestId: request.validationId,
-          oldSummary: { releaseId, attemptId },
-          newSummary: {
-            releaseId,
-            attemptId,
-            fileCount: releaseFiles.length,
-            activationStatus: "confirmed",
-            ...(confirmedPlanDigest ? { planDigest: confirmedPlanDigest } : {})
-          },
-          diff: snapshot.diff
-        });
-        await updateReleaseRecord(projectRoot, releaseId, {
-          activationStatus: "confirmed",
-          terminalAuditPending: false,
-          // REQ-0183 — grain-only or no-op overlay publishes carry no measure
-          // or description change: no execution settlement is needed, so the
-          // release must reach a confirmed execution status for the publish
-          // authority to serve queries.
-          ...(executionSets.changed.length === 0 && executionSets.described.length === 0
-            ? { semanticExecutionStatus: "confirmed" as const }
-            : {})
-        });
-        // Only now is every applicable evidence durable: close the journal.
-        if (recoveryJournalId) {
-          await completeRecoveryJournal(projectRoot, recoveryJournalId);
+      await updateReleaseRecord(projectRoot, releaseId, {
+        status: "promote_failed",
+        recoveryRequired: true,
+        activationStatus: "unconfirmed",
+        attemptId
+      });
+      await reloadCatalog(projectRoot).catch(() => undefined);
+    };
+    const runReindex = async () => {
+      let settled = false;
+      // Index-command failure leaves the journal activation-pending so the index
+      // can be retried. Anything after a successful index (digest I/O, terminal
+      // audit, journal completion) closes publishing instead.
+      let stage: "index" | "after_index" = "index";
+      /** Strat-B: shared index mutate started after STOP／DRAIN; index failure may RESUME. */
+      let admissionStoppedForReindex = false;
+      try {
+        await notePublishPhase(projectRoot, "reindexing");
+        // Spec §5.3 — capture the content version that is about to be consumed
+        // BEFORE the index reads the content root. Reading the disk after the
+        // index returns and calling that the consumed version would register
+        // whatever happens to be on disk at that moment, including a change
+        // that landed during the index and was never consumed.
+        const indexConsumption = await beginPublishConsumptionEvidence(projectRoot, attemptId, releaseId);
+        // D23／SC-26 Strat-B：改写共享索引前必须 STOP →（可观测）DRAIN，禁止 OPEN 下混代。
+        // 与手动 reindex 共用 armSharedIndexMutationBarrier。
+        const armed = await armSharedIndexMutationBarrier({ projectRoot });
+        if (!armed) {
+          await persistReindexFailure({
+            ok: false,
+            exitCode: 1,
+            stderr: "admission_stop_failed:shared_index_barrier"
+          });
+          settled = true;
+          return;
         }
-        // Spec §5.3 — the baseline advance belongs to the SAME serial window as
-        // the terminal verification, the terminal audit and the `published`
-        // record. It is a compare-and-swap: if the generation moved while the
-        // index ran, the newer evidence wins and this attempt is marked
-        // uncertain instead of overwriting it.
-        await commitPublishConsumptionEvidence(projectRoot, attemptId, releaseId, consumption);
-        // REQ-030-025 D5/D10/D14/O3 — 正式发布成功后的咨询性 publish smoke；
-        // 入队失败或 smoke FAIL 绝不回滚已发布 YAML。
+        admissionStoppedForReindex = true;
+        let reindexResult;
         try {
-          const smokeDomains = mapImpactToEvalDomains(releaseFiles.map((file) => file.targetPath));
-          if (smokeDomains.length > 0) {
-            void enqueuePublishSmoke({
+          reindexResult = await reindexImpl(projectRoot, { force: false });
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          // The files stay saved; the activation is NOT confirmed. The journal
+          // stays open in the activation-pending phase so the index can be retried
+          // without rolling back a write that actually landed.
+          await persistReindexFailure({ ok: false, exitCode: 1, stderr: message });
+          // 索引失败：统一走 settle；仅当 upstream==serving 才 RESUME（SC-26）。
+          if (admissionStoppedForReindex) {
+            await settleSharedIndexMutationBarrier({
               projectRoot,
-              domains: smokeDomains,
-              triggerReason: "post-publish advisory smoke",
-              triggeredBy: actor
-            }).catch((smokeError) => {
+              outcome: "index_failed"
+            }).catch((resumeErr) => {
               console.error(
-                "[lucy-eval] publish smoke enqueue failed (advisory; publish is not rolled back):",
-                smokeError instanceof Error ? smokeError.message : smokeError
+                `[lucy-semantic] field-exposure settle(index_failed) after reindex throw failed for ${releaseId}:`,
+                resumeErr instanceof Error ? resumeErr.message : resumeErr
               );
             });
           }
-        } catch (smokeError) {
-          console.error(
-            "[lucy-eval] publish smoke mapping failed (advisory; publish is not rolled back):",
-            smokeError instanceof Error ? smokeError.message : smokeError
-          );
+          settled = true;
+          return;
         }
-        // REQ-0148 — 正式发布终态：索引确认之后自动装载一次执行层。
-        // 重载窗从停止前握到内部读回结束；失败只留下问数面失败，不把索引
-        // 打回未确认，也不回滚已发布 YAML。无定义且无描述变化时不重载。
-        if (executionSets.changed.length > 0 || executionSets.described.length > 0) {
-          try {
-            await settleSemanticExecution({
+        const ok = reindexResult.exitCode === 0;
+        if (!ok) {
+          await persistReindexFailure({
+            ok: false,
+            exitCode: reindexResult.exitCode,
+            stdout: redactText(reindexResult.stdout),
+            stderr: redactText(reindexResult.stderr)
+          });
+          if (admissionStoppedForReindex) {
+            await settleSharedIndexMutationBarrier({
               projectRoot,
-              releaseId,
-              actor,
-              trigger: "publish",
-              changed: executionSets.changed,
-              acceptedBySource: executionSets.acceptedBySource,
-              described: executionSets.described,
-              describedTotal: executionSets.describedTotal,
-              readbackTruncated: executionSets.readbackTruncated,
-              updateReleaseRecord
+              outcome: "index_failed"
+            }).catch((resumeErr) => {
+              console.error(
+                `[lucy-semantic] field-exposure settle(index_failed) after reindex fail failed for ${releaseId}:`,
+                resumeErr instanceof Error ? resumeErr.message : resumeErr
+              );
             });
-          } catch (settleError) {
+          }
+          settled = true;
+          return;
+        }
+
+        stage = "after_index";
+        // 索引 mutate 已成功：耐久拉开 upstream≠serving，激活确认前禁任何 index_failed→OPEN。
+        await markUpstreamIndexAdvanced({ projectRoot }).catch(() => undefined);
+        await notePublishPhase(projectRoot, "verify_digest");
+        // The index succeeded — now the remaining evidence must be verified before
+        // `published` may be written (L25-11 §7.2). The lock is still held.
+        const digestCheck = await verifyFinalTargetDigests(projectRoot, snapshot.files);
+        if (confirmedImpact && batchImpactDigest(await readBatchImpact(projectRoot, true), snapshot.files) !== confirmedImpact) {
+          throw new Error("索引期间待发布内容发生变化，无法确认本次生效范围。");
+        }
+        if (!digestCheck.ok) {
+          // The formal files or the runtime mirror do not match the plan: stop,
+          // restore this batch and do NOT claim a success. A restore that throws
+          // before it can mark the journal must still leave `recovery_required`,
+          // not an activation-pending journal that the next publish would skip.
+          const restore = options.restoreImpl ?? restoreRecoveryJournal;
+          if (recoveryJournalId) {
+            try {
+              const restored = await restore(projectRoot, recoveryJournalId);
+              if (!restored || restored.recoveryRequired) {
+                console.error(
+                  `[lucy-semantic] release ${releaseId} failed its final digest check and could not be restored; ` +
+                    "publishing and manual reindex stay closed until it is resolved"
+                );
+              }
+            } catch (error) {
+              const message = error instanceof Error ? error.message : String(error);
+              console.error(
+                `[lucy-semantic] release ${releaseId} failed its final digest check and the restore threw; ` +
+                  "the journal stays recovery_required"
+              );
+              await markRecoveryJournalBlocked(projectRoot, recoveryJournalId, message);
+            }
+          }
+          await updateReleaseRecord(projectRoot, releaseId, {
+            status: "promote_failed",
+            recoveryRequired: true,
+            activationStatus: "unconfirmed",
+            attemptId
+          });
+          // 索引已成功消费新定义：STOP + upstream≠serving（SC-26）；禁后续误 OPEN。
+          await settleSharedIndexMutationBarrier({
+            projectRoot,
+            outcome: "index_succeeded_keep_stop"
+          }).catch(() => undefined);
+          await reloadCatalog(projectRoot).catch(() => undefined);
+          settled = true;
+          return;
+        }
+
+        await notePublishPhase(projectRoot, "terminal");
+        // Reload the catalog before claiming published. A failed reload leaves
+        // the journal activation-pending so the index can be retried; it must
+        // not complete the journal or write `published`.
+        try {
+          await reloadImpl(projectRoot);
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          await persistReindexFailure({ ok: false, exitCode: 1, stderr: message });
+          // 索引已成功：保持 STOP，禁止失败后 OPEN 混代。
+          await settleSharedIndexMutationBarrier({
+            projectRoot,
+            outcome: "index_succeeded_keep_stop"
+          }).catch(() => undefined);
+          settled = true;
+          return;
+        }
+        if (options.beforeTerminalAudit) await options.beforeTerminalAudit();
+
+        // Terminal status stays unconfirmed until ServingGeneration activation succeeds
+        // (activationStatus 与激活成败同进退；禁止先写 confirmed 再激活失败)。
+        await updateReleaseRecord(projectRoot, releaseId, {
+          status: "published",
+          reindex: {
+            ok: true,
+            exitCode: reindexResult.exitCode,
+            stdout: redactText(reindexResult.stdout),
+            stderr: redactText(reindexResult.stderr)
+          },
+          recoveryRequired: false,
+          activationStatus: "unconfirmed",
+          terminalAuditPending: true,
+          attemptId
+        });
+        // REQ-030-012 — 激活确认后原子切换 ServingGeneration（Strat-B）；台账仅此时生效。
+        // 失败则 STOP_ADMISSION（SC-26）：禁止索引已消费新定义却仍 OPEN 旧 serving。
+        let activationConfirmed = false;
+        try {
+          await activateFieldExposureServingFromSnapshot(projectRoot, snapshot, releaseId);
+          activationConfirmed = true;
+        } catch (err) {
+          console.error(
+            `[lucy-semantic] field-exposure serving activation failed for ${releaseId}:`,
+            err instanceof Error ? err.message : err
+          );
+          await settleSharedIndexMutationBarrier({
+            projectRoot,
+            outcome: "index_succeeded_keep_stop"
+          }).catch((stopErr) => {
             console.error(
-              `[lucy-semantic] release ${releaseId} semantic execution settlement threw:`,
-              settleError instanceof Error ? settleError.message : settleError
+              `[lucy-semantic] field-exposure settle(index_succeeded_keep_stop) failed for ${releaseId}:`,
+              stopErr instanceof Error ? stopErr.message : stopErr
+            );
+          });
+        }
+
+        if (activationConfirmed) {
+          // The terminal audit / history / status are persisted INSIDE the same
+          // critical section, before the journal is completed.
+          await recordConfigChange({
+            filePath: "semantic-layer/",
+            changeType: "semantic_publish_terminal",
+            assetKind: "publish",
+            actor: actor,
+            ...attribution,
+            targetId: releaseId,
+            operation: "publish_terminal",
+            // L25-15 §8.1 — the terminal audit identity of this attempt. The
+            // audit store refuses a duplicate key, so a startup replay cannot
+            // append a second success audit.
+            idempotencyKey: semanticTerminalAuditKey(releaseId, attemptId),
+            requestId: snapshot.validationId,
+            oldSummary: { releaseId, attemptId },
+            newSummary: {
+              releaseId,
+              attemptId,
+              ...(consumption ? { batchId: consumption.batchId, creator: consumption.creator, delegationId: consumption.delegationId } : {}),
+              fileCount: releaseFiles.length,
+              activationStatus: "confirmed",
+              ...(confirmedPlanDigest ? { planDigest: confirmedPlanDigest } : {})
+            },
+            diff: snapshot.diff
+          });
+          await updateReleaseRecord(projectRoot, releaseId, {
+            activationStatus: "confirmed",
+            terminalAuditPending: false,
+            // REQ-0183 — grain-only or no-op overlay publishes carry no measure
+            // or description change: no execution settlement is needed, so the
+            // release must reach a confirmed execution status for the publish
+            // authority to serve queries.
+            ...(executionSets.changed.length === 0 && executionSets.described.length === 0
+              ? { semanticExecutionStatus: "confirmed" as const }
+              : {})
+          });
+          // Only now is every applicable evidence durable: close the journal.
+          if (recoveryJournalId) {
+            await completeRecoveryJournal(projectRoot, recoveryJournalId);
+          }
+          // Spec §5.3 — the baseline advance belongs to the SAME serial window as
+          // the terminal verification, the terminal audit and the `published`
+          // record. It is a compare-and-swap: if the generation moved while the
+          // index ran, the newer evidence wins and this attempt is marked
+          // uncertain instead of overwriting it.
+          await commitPublishConsumptionEvidence(projectRoot, attemptId, releaseId, indexConsumption);
+          // REQ-030-025 D5/D10/D14/O3 — 正式发布成功后的咨询性 publish smoke；
+          // 入队失败或 smoke FAIL 绝不回滚已发布 YAML。
+          try {
+            const smokeDomains = mapImpactToEvalDomains(releaseFiles.map((file) => file.targetPath));
+            if (smokeDomains.length > 0) {
+              void enqueuePublishSmoke({
+                projectRoot,
+                domains: smokeDomains,
+                triggerReason: "post-publish advisory smoke",
+                triggeredBy: actor
+              }).catch((smokeError) => {
+                console.error(
+                  "[lucy-eval] publish smoke enqueue failed (advisory; publish is not rolled back):",
+                  smokeError instanceof Error ? smokeError.message : smokeError
+                );
+              });
+            }
+          } catch (smokeError) {
+            console.error(
+              "[lucy-eval] publish smoke mapping failed (advisory; publish is not rolled back):",
+              smokeError instanceof Error ? smokeError.message : smokeError
+            );
+          }
+          // REQ-0148 — 正式发布终态：索引确认之后自动装载一次执行层。
+          // 重载窗从停止前握到内部读回结束；失败只留下问数面失败，不把索引
+          // 打回未确认，也不回滚已发布 YAML。无定义且无描述变化时不重载。
+          if (executionSets.changed.length > 0 || executionSets.described.length > 0) {
+            try {
+              await settleSemanticExecution({
+                projectRoot,
+                releaseId,
+                actor,
+                trigger: "publish",
+                changed: executionSets.changed,
+                acceptedBySource: executionSets.acceptedBySource,
+                described: executionSets.described,
+                describedTotal: executionSets.describedTotal,
+                readbackTruncated: executionSets.readbackTruncated,
+                updateReleaseRecord
+              });
+            } catch (settleError) {
+              console.error(
+                `[lucy-semantic] release ${releaseId} semantic execution settlement threw:`,
+                settleError instanceof Error ? settleError.message : settleError
+              );
+            }
+          }
+        } else {
+          await updateReleaseRecord(projectRoot, releaseId, {
+            activationStatus: "unconfirmed",
+            terminalAuditPending: false
+          });
+          // Index already succeeded: keep journal activation-pending for retry; do not
+          // claim terminal success or advance baseline while STOP holds the mismatch.
+          if (recoveryJournalId) {
+            await markRecoveryJournalActivationPending(projectRoot, recoveryJournalId).catch(
+              () => undefined
             );
           }
         }
-      } else {
-        await updateReleaseRecord(projectRoot, releaseId, {
-          activationStatus: "unconfirmed",
-          terminalAuditPending: false
-        });
-        // Index already succeeded: keep journal activation-pending for retry; do not
-        // claim terminal success or advance baseline while STOP holds the mismatch.
-        if (recoveryJournalId) {
-          await markRecoveryJournalActivationPending(projectRoot, recoveryJournalId).catch(
-            () => undefined
-          );
-        }
-      }
-      settled = true;
-    } catch (error) {
-      if (!settled) {
-        const message = error instanceof Error ? error.message : String(error);
-        try {
-          if (stage === "index") {
-            await persistReindexFailure({ ok: false, exitCode: 1, stderr: message });
-            if (admissionStoppedForReindex) {
+        settled = true;
+      } catch (error) {
+        if (!settled) {
+          const message = error instanceof Error ? error.message : String(error);
+          try {
+            if (stage === "index") {
+              await persistReindexFailure({ ok: false, exitCode: 1, stderr: message });
+              if (admissionStoppedForReindex) {
+                await settleSharedIndexMutationBarrier({
+                  projectRoot,
+                  outcome: "index_failed"
+                }).catch(() => undefined);
+              }
+            } else {
+              await persistTerminalFailure(message);
+              // 索引成功后的任意失败：STOP + upstream≠serving，禁止 OPEN 混代。
               await settleSharedIndexMutationBarrier({
                 projectRoot,
-                outcome: "index_failed"
+                outcome: "index_succeeded_keep_stop"
               }).catch(() => undefined);
             }
-          } else {
-            await persistTerminalFailure(message);
-            // 索引成功后的任意失败：STOP + upstream≠serving，禁止 OPEN 混代。
-            await settleSharedIndexMutationBarrier({
-              projectRoot,
-              outcome: "index_succeeded_keep_stop"
-            }).catch(() => undefined);
+          } catch (persistError) {
+            const persistMessage = persistError instanceof Error ? persistError.message : String(persistError);
+            console.error(
+              `[lucy-semantic] release ${releaseId} could not persist its terminal state. ${persistMessage}`
+            );
           }
-        } catch (persistError) {
-          const persistMessage = persistError instanceof Error ? persistError.message : String(persistError);
-          console.error(
-            `[lucy-semantic] release ${releaseId} could not persist its terminal state. ${persistMessage}`
-          );
         }
-      }
-    } finally {
-      try {
-        if (options.beforeLockRelease) await options.beforeLockRelease();
       } finally {
         try {
-          await releasePublishLock(projectRoot);
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
-          console.error(
-            `[lucy-semantic] release ${releaseId} failed to release the publish window; ` +
-              `the holder is kept so a later attempt can retry. ${message}`
-          );
+          if (handoff?.hooks) {
+            try {
+              const current = await readSemanticAssetRelease(projectRoot, releaseId);
+              if (current) handoff.hooks.settle(current);
+            } catch {
+              console.error("[lucy-semantic] 发布回执等待同键重放或启动核实");
+            }
+          }
+          if (options.beforeLockRelease) await options.beforeLockRelease();
+        } finally {
+          try {
+            await releasePublishLock(projectRoot);
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            console.error(
+              `[lucy-semantic] release ${releaseId} failed to release the publish window; ` +
+                `the holder is kept so a later attempt can retry. ${message}`
+            );
+          }
         }
       }
-    }
-  };
-  const scheduleReindex =
-    typeof setImmediate === "function"
-      ? setImmediate
-      : (fn: () => void) => setTimeout(fn, 0);
-  scheduleReindex(() => {
-    void runReindex();
-  });
-  // `promoteFailed` is checked in case the await above threw — unreachable
-  // here but keeps the linter quiet.
-  void promoteFailed;
-
-  return {
-    accepted: true,
-    release: reindexingRecord,
-    ...(sourceGateWarnings.length > 0 ? { warnings: sourceGateWarnings } : {})
-  };
+    };
+    const scheduleReindex =
+      typeof setImmediate === "function"
+        ? setImmediate
+        : (fn: () => void) => setTimeout(fn, 0);
+    scheduleReindex(() => {
+      void runReindex();
+    });
 }
 
 /**
@@ -5032,9 +5409,15 @@ async function verifyFinalTargetDigests(
  */
 async function rebuildBatchPlan(
   projectRoot: string,
-  snapshot: ValidationSnapshot
-): Promise<{ planDigest: string; overwriteSet: string[]; changed: string[] }> {
+  snapshot: ValidationSnapshot,
+  bypassCache: boolean
+) {
   const batch = snapshot.batch!;
+  const pending = await readBatchImpact(projectRoot, bypassCache).catch(() => {
+    throw new SemanticAssetValidationError("SEMANTIC_PLAN_DIGEST_MISMATCH",
+      "无法核对完整待发布清单，请先在发布工作台核对基线和未解析的文件。", [], 409);
+  });
+  const impactDigest = batchImpactDigest(pending, snapshot.files);
   const digestInput = computeBatchPlanDigestInput({
     candidates: snapshot.files.map((file) => ({
       targetPath: file.targetPath,
@@ -5042,6 +5425,8 @@ async function rebuildBatchPlan(
     })),
     candidateDigest: batch.candidateDigest,
     scopeId: batch.scopeId,
+    binding: { batchId: batch.batchId, validationId: snapshot.validationId,
+      actor: batch.actor, instanceId: batch.instanceId, impactDigest },
     refs: batch.refs,
     dependencies: batch.dependencies,
     targetDigests: batch.targetDigests,
@@ -5059,12 +5444,12 @@ async function rebuildBatchPlan(
   // was created after the preview must show up as an overwrite now.
   const overwriteSet: string[] = [];
   for (const target of batch.targetDigests) {
-    const current = await readExistingTextOrEmpty(projectRoot, target.path);
-    if (current.length > 0) overwriteSet.push(target.path);
+    if (await readTargetDigest(projectRoot, target.path) !== null) overwriteSet.push(target.path);
   }
   overwriteSet.sort();
 
   return {
+    pending, impactDigest,
     planDigest: recomputed.planDigest,
     overwriteSet,
     changed: recomputed.changed
@@ -5116,11 +5501,38 @@ export type SemanticBatchPlanResponse = {
   riskDigest?: string;
 };
 
+function assertBatchOwner(batch: SemanticBatchSnapshotState, context: { actor: string; instanceId: string }) {
+  if (batch.actor !== context.actor) {
+    throw new SemanticAssetValidationError(
+      "VALIDATION_SNAPSHOT_NOT_FOUND",
+      "该批次属于其他操作者，不能直接消费。",
+      [],
+      403
+    );
+  }
+  if (batch.instanceId !== context.instanceId) {
+    throw new SemanticAssetValidationError(
+      "VALIDATION_SNAPSHOT_NOT_FOUND",
+      "该批次属于其他实例，不能直接消费。",
+      [],
+      403
+    );
+  }
+}
+
 export async function describeSemanticBatchPlan(
   projectRoot: string,
   validationId: string,
   context: { actor: string; instanceId: string }
 ): Promise<SemanticBatchPlanResponse> {
+  return (await describeSemanticBatchPlanWithPending(projectRoot, validationId, context)).plan;
+}
+
+export async function describeSemanticBatchPlanWithPending(
+  projectRoot: string,
+  validationId: string,
+  context: { actor: string; instanceId: string }
+): Promise<{ plan: SemanticBatchPlanResponse; pending: PublishPendingSnapshot }> {
   const snapshot = await readSnapshot(projectRoot, validationId);
   if (!snapshot) {
     throw new SemanticAssetValidationError(
@@ -5148,48 +5560,25 @@ export async function describeSemanticBatchPlan(
     );
   }
   const batch = snapshot.batch;
-  if (batch.actor !== context.actor) {
-    throw new SemanticAssetValidationError(
-      "VALIDATION_SNAPSHOT_NOT_FOUND",
-      "该批次属于其他操作者，不能直接消费。",
-      [],
-      403
-    );
-  }
-  if (batch.instanceId !== context.instanceId) {
-    throw new SemanticAssetValidationError(
-      "VALIDATION_SNAPSHOT_NOT_FOUND",
-      "该批次属于其他实例，不能直接消费。",
-      [],
-      403
-    );
-  }
+  assertBatchOwner(batch, context);
 
   const candidatePaths = new Set(snapshot.files.map((file) => file.targetPath));
-  const unrelatedDiskChanges: Array<{ targetPath: string; expectedDigest: string | null }> = [];
-  for (const changed of await changedFiles(projectRoot)) {
-    if (!changed.filePath.startsWith("semantic-layer/")) continue;
-    if (candidatePaths.has(changed.filePath)) continue;
-    const current = await readExistingTextOrEmpty(projectRoot, changed.filePath);
-    unrelatedDiskChanges.push({
-      targetPath: changed.filePath,
-      expectedDigest: current.length > 0 ? sha256(current) : null
-    });
-  }
-  unrelatedDiskChanges.sort((a, b) => a.targetPath.localeCompare(b.targetPath));
-
-  const rebuilt = await rebuildBatchPlan(projectRoot, snapshot);
+  const rebuilt = await rebuildBatchPlan(projectRoot, snapshot, false);
+  const { pending } = rebuilt;
+  const unrelatedDiskChanges = pending.changes.filter(change => !candidatePaths.has(change.logicalPath))
+    .map(change => ({ targetPath: change.logicalPath, expectedDigest: change.currentDigest }));
   const candidates = snapshot.files.map((file) => {
     const expected = batch.targetDigests.find((target) => target.path === file.targetPath);
     return {
       targetPath: file.targetPath,
-      identity: null,
+      identity: file.schema && file.sourceName
+        ? { connectionId: file.connectionId, schema: file.schema, table: file.sourceName } : null,
       expectedDigest: expected?.digest ?? null,
       overwrite: (expected?.digest ?? null) !== null
     };
   });
 
-  return {
+  const plan = {
     validationId,
     batchId: batch.batchId,
     scopeId: batch.scopeId,
@@ -5213,6 +5602,7 @@ export async function describeSemanticBatchPlan(
         }
       : {})
   };
+  return { plan, pending };
 }
 
 // ─── Internal test re-exports (intentionally not part of the public API) ──

@@ -6,6 +6,7 @@ type ApiDownloadLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"
   href: string;
   /** Used when the server sends no Content-Disposition filename. */
   fallbackFilename: string;
+  sourceFile?: boolean;
   /** Prefix of the failure toast, e.g. "导出失败". */
   failurePrefix?: string;
   /** Resolves the URL at click time (e.g. a frozen export snapshot). */
@@ -25,7 +26,7 @@ type ApiDownloadLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"
  * HTTP result is read first and a refusal becomes a visible error (P1-42).
  */
 export function ApiDownloadLink(props: ApiDownloadLinkProps) {
-  const { href, fallbackFilename, failurePrefix = "下载失败", resolveHref, onDownloaded, onClick, children, ...rest } = props;
+  const { href, fallbackFilename, sourceFile, failurePrefix = "下载失败", resolveHref, onDownloaded, onClick, children, ...rest } = props;
   const [busy, setBusy] = useState(false);
   const runningRef = useRef(false);
 
@@ -40,7 +41,7 @@ export function ApiDownloadLink(props: ApiDownloadLinkProps) {
     try {
       const target = resolveHref ? resolveHref() : href;
       if (!target) return;
-      const result = await downloadApiFile(target, fallbackFilename);
+      const result = await downloadApiFile(target, fallbackFilename, sourceFile);
       if (!result.ok) {
         toast.error(`${failurePrefix}：${result.message}`);
         return;

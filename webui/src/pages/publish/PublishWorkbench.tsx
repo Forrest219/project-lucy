@@ -308,7 +308,11 @@ export function PublishWorkbench() {
 
   const diffQuery = useQuery({
     queryKey: queryKeys.diff,
-    queryFn: () => apiGet<ChangedFilesResponse>("/api/diff")
+    queryFn: async () => {
+      const changes = await apiGet<ChangedFilesResponse>("/api/diff");
+      if (!Array.isArray(changes?.files)) throw new Error("未取得变更清单，请刷新。");
+      return changes;
+    }
   });
   /** REQ-0148／SPX-04：索引重建／settle 握窗轮询，直到问数面离开 unconfirmed。 */
   const [semanticSettleWatchUntil, setSemanticSettleWatchUntil] = useState(0);
@@ -421,6 +425,11 @@ export function PublishWorkbench() {
     pendingDigest !== null && validationVersion !== null && validationVersion !== pendingDigest;
 
   const publishGate = derivePublishGate(files.length, validateMutation.data, validationIsStale);
+  // A missing or failed snapshot cannot establish that direct sync is safe.
+  const pendingRequestFailed = diffQuery.isError;
+  const pendingUnknown = !diffQuery.isSuccess || diffQuery.isFetching;
+  const pendingHint = pendingRequestFailed ? "变更清单读取失败，请刷新后重试。" : "正在读取变更清单…";
+  const incomplete = baselineState === "needs_verification" || impact?.complete === false;
   const publishCtaDisabled = publishGate.state !== "ready";
   const classified = useMemo(
     () => classifyChangedSemanticFiles(files.map((file) => file.filePath)),
@@ -532,16 +541,17 @@ export function PublishWorkbench() {
       ? "同步索引并生效"
       : "同步索引";
 
-  const nextStepCopy = gateNextStepCopy(
-    publishGate,
-    failedCount,
-    Boolean(validateMutation.data)
-  );
+  const unknownCount = pendingRequestFailed || (!hasPendingFiles && (pendingUnknown || incomplete));
+  const nextStepCopy = pendingUnknown
+    ? pendingHint
+    : incomplete
+      ? "请先核对生效基线与影响范围，再刷新变更清单。"
+      : gateNextStepCopy(publishGate, failedCount, Boolean(validateMutation.data));
 
-  const stepReviewDone = hasPendingFiles;
-  const stepValidateDone = publishGate.state === "ready";
+  const stepReviewDone = !pendingUnknown && hasPendingFiles;
+  const stepValidateDone = !pendingUnknown && publishGate.state === "ready";
   const stepValidateActive = hasPendingFiles && publishGate.state === "pending";
-  const stepPublishActive = publishGate.state === "ready";
+  const stepPublishActive = !pendingUnknown && !incomplete && publishGate.state === "ready";
 
   const refreshAll = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.diff });
@@ -559,12 +569,7 @@ export function PublishWorkbench() {
     );
   }
 
-  const pendingRequestFailed = Boolean(diffQuery.error);
-  const confirmSubmitDisabled =
-    publishCtaDisabled ||
-    pendingRequestFailed ||
-    baselineState === "needs_verification" ||
-    (impact !== null && impact.complete === false);
+  const confirmSubmitDisabled = publishCtaDisabled || pendingUnknown || incomplete;
 
   const confirmDisabledReason =
     pendingRequestFailed
@@ -646,7 +651,7 @@ export function PublishWorkbench() {
           <div>
             <p className="pl-panel-title mb-1">待发布变更</p>
             <p className="text-xs text-fg-muted" data-testid="workbench-pending-count">
-              {hasPendingFiles ? `${files.length} 个待同步文件` : "无待同步文件"}
+              {unknownCount ? "待同步数量未知" : hasPendingFiles ? `${files.length} 个待同步文件` : "无待同步文件"}
             </p>
           </div>
 
@@ -678,7 +683,7 @@ export function PublishWorkbench() {
             </p>
           ) : null}
 
-          {files.length === 0 && !diffQuery.isLoading && !pendingRequestFailed ? (
+          {files.length === 0 && !pendingUnknown && !incomplete ? (
             <div className="pl-notice" data-testid="workbench-empty-state">
               <p className="font-medium">暂无待同步变更</p>
               <p className="mt-1">
@@ -773,7 +778,7 @@ export function PublishWorkbench() {
             className="grid gap-3"
             data-testid="publish-change-impact"
             data-impact-state={
-              files.length === 0
+              unknownCount ? "unknown" : files.length === 0
                 ? "empty"
                 : validationIsStale
                   ? "stale"
@@ -811,7 +816,7 @@ export function PublishWorkbench() {
                     审阅变更
                   </span>
                   <span className="pl-pipeline-step__sub">
-                    {files.length > 0 ? `${files.length} 项待同步` : "当前无变更"}
+                    {unknownCount ? "等待确认变更" : files.length > 0 ? `${files.length} 项待同步` : "当前无变更"}
                   </span>
                 </div>
               </li>
@@ -1061,7 +1066,7 @@ export function PublishWorkbench() {
                   type="button"
                   className="pl-btn pl-btn--secondary"
                   onClick={() => validateMutation.mutate()}
-                  disabled={validateMutation.isPending}
+                  disabled={pendingUnknown || validateMutation.isPending}
                   data-testid="workbench-validate"
                 >
                   {validateMutation.isPending ? "正在校验表语义…" : "校验变更"}
@@ -1090,7 +1095,7 @@ export function PublishWorkbench() {
                 type="button"
                 className="pl-btn pl-btn--secondary"
                 onClick={() => reindexMutation.mutate({ force: false })}
-                disabled={reindexMutation.isPending}
+                disabled={pendingUnknown || incomplete || reindexMutation.isPending}
                 data-testid="workbench-sync-index"
               >
                 {reindexMutation.isPending ? "同步中…" : "同步索引"}
@@ -1274,7 +1279,7 @@ export function PublishWorkbench() {
             </section>
           ) : null}
 
-          {(reindexFinished || reindexFailed) && !showPostPublishPrompt && !reindexFailed ? (
+          {!pendingUnknown && !incomplete && !hasPendingFiles && reindexFinished && !showPostPublishPrompt && !reindexFailed ? (
             <section className="grid gap-3">
               <p className="pl-panel-title">下一步</p>
               <p className="text-xs text-fg-muted">

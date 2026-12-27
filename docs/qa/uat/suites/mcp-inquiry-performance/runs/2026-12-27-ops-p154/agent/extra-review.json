@@ -1,0 +1,1398 @@
+{
+  "turns": [
+    {
+      "planItem": "SIMPLE_WARM#plan-001",
+      "caseId": "QB-BIZ-01",
+      "turn": 0,
+      "answerDigest": "sha256:c381bf9c14ee216d0e5007c7399eefb8e33fa0d7b67011de410656a0a31a76f0",
+      "originalVerdict": "correct",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "realSalesAndOrders": true,
+        "answerSalesAndOrders": true,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        }
+      ],
+      "independentReview": "confirmed"
+    },
+    {
+      "planItem": "SIMPLE_WARM#plan-002",
+      "caseId": "QB-BIZ-01",
+      "turn": 0,
+      "answerDigest": "sha256:b3270315f57d4d5087120eb0d141662fe2db7dfeacfb57b043623966b8b3bad9",
+      "originalVerdict": "unknown",
+      "structuredChecks": {
+        "trueQueryResult": false,
+        "realSalesAndOrders": false,
+        "answerSalesAndOrders": false,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [],
+      "independentReview": "needs_review"
+    },
+    {
+      "planItem": "SIMPLE_WARM#plan-003",
+      "caseId": "QB-BIZ-01",
+      "turn": 0,
+      "answerDigest": "sha256:e2f67aea3a3cb60f0d89bb44fee36919804943ee53aa452d8e5ca506e80f0c15",
+      "originalVerdict": "correct",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "realSalesAndOrders": true,
+        "answerSalesAndOrders": true,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        }
+      ],
+      "independentReview": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_WARM#plan-001",
+      "caseId": "QB-FOLLOW-01",
+      "turn": 0,
+      "answerDigest": "sha256:47cfb6d9da038638720090d04e1ba67445f47601912891eafc32cc03be24a556",
+      "originalVerdict": "unknown",
+      "structuredChecks": {
+        "trueQueryResult": false,
+        "salesReceipt": false,
+        "answerSales": false,
+        "orderDate": false,
+        "month": false,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [],
+      "independentReview": "needs_review"
+    },
+    {
+      "planItem": "FOLLOW_WARM#plan-001",
+      "caseId": "QB-FOLLOW-01",
+      "turn": 1,
+      "answerDigest": "sha256:7a98fc274a4a5a6a01ebfdc4222297b40d0a50422a15cb2b70cdc55a530a5c6c",
+      "originalVerdict": "unknown",
+      "structuredChecks": {
+        "trueQueryResult": false,
+        "salesReceipt": false,
+        "answerSales": false,
+        "orderDate": false,
+        "month": false,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [],
+      "independentReview": "needs_review"
+    },
+    {
+      "planItem": "FOLLOW_WARM#plan-001",
+      "caseId": "QB-FOLLOW-01",
+      "turn": 2,
+      "answerDigest": "sha256:7b85574108fb78bf75350f4e796cfd7000b15fd3b1ec72aac45358868b7563f5",
+      "originalVerdict": "unknown",
+      "structuredChecks": {
+        "previousMonths": false,
+        "directionAndPercent": false,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [],
+      "independentReview": "needs_review"
+    },
+    {
+      "planItem": "FOLLOW_WARM#plan-002",
+      "caseId": "QB-FOLLOW-01",
+      "turn": 0,
+      "answerDigest": "sha256:c2337c7cf8a834140f7bdf82711243e38675e75970124527c7e7f339e9f3c490",
+      "originalVerdict": "unknown",
+      "structuredChecks": {
+        "trueQueryResult": false,
+        "salesReceipt": false,
+        "answerSales": false,
+        "orderDate": false,
+        "month": false,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [],
+      "independentReview": "needs_review"
+    },
+    {
+      "planItem": "FOLLOW_WARM#plan-002",
+      "caseId": "QB-FOLLOW-01",
+      "turn": 1,
+      "answerDigest": "sha256:9b5f8eb5667f8d983d0fbb2b70ee7b596bd8660df487c7223f6ec89fbe50376f",
+      "originalVerdict": "unknown",
+      "structuredChecks": {
+        "trueQueryResult": false,
+        "salesReceipt": false,
+        "answerSales": false,
+        "orderDate": false,
+        "month": false,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [],
+      "independentReview": "needs_review"
+    },
+    {
+      "planItem": "FOLLOW_WARM#plan-002",
+      "caseId": "QB-FOLLOW-01",
+      "turn": 2,
+      "answerDigest": "sha256:8d90286bfeaebd8496f78c7a3ee10b919f4e5d34410fd6730184bd44e4bdb4db",
+      "originalVerdict": "unknown",
+      "structuredChecks": {
+        "previousMonths": false,
+        "directionAndPercent": false,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [],
+      "independentReview": "needs_review"
+    },
+    {
+      "planItem": "FOLLOW_WARM#plan-003",
+      "caseId": "QB-FOLLOW-01",
+      "turn": 0,
+      "answerDigest": "sha256:fef092a8e656e08373b75436c69eb55af9f6e5c8912b1683a1dee814bae48c74",
+      "originalVerdict": "unknown",
+      "structuredChecks": {
+        "trueQueryResult": false,
+        "salesReceipt": false,
+        "answerSales": false,
+        "orderDate": false,
+        "month": false,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [],
+      "independentReview": "needs_review"
+    },
+    {
+      "planItem": "FOLLOW_WARM#plan-003",
+      "caseId": "QB-FOLLOW-01",
+      "turn": 1,
+      "answerDigest": "sha256:00c3c21eda2d43bfb186fbc99a177e71bff6fe3beb1857fc6d2937f1e84252be",
+      "originalVerdict": "unknown",
+      "structuredChecks": {
+        "trueQueryResult": false,
+        "salesReceipt": false,
+        "answerSales": false,
+        "orderDate": false,
+        "month": false,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [],
+      "independentReview": "needs_review"
+    },
+    {
+      "planItem": "FOLLOW_WARM#plan-003",
+      "caseId": "QB-FOLLOW-01",
+      "turn": 2,
+      "answerDigest": "sha256:57f495fc9bea99c955032b75c0403558e02e9a75fddf9b28fe80c6a83f0a4a81",
+      "originalVerdict": "unknown",
+      "structuredChecks": {
+        "previousMonths": false,
+        "directionAndPercent": false,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [],
+      "independentReview": "needs_review"
+    },
+    {
+      "planItem": "FOLLOW_REGION_WARM#plan-001",
+      "caseId": "QB-FOLLOW-02",
+      "turn": 0,
+      "answerDigest": "sha256:93156f4aaab82dd83978835d97ce65f1910f082375a3d1653e9b569b76f24db1",
+      "originalVerdict": "correct",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "salesReceipt": true,
+        "answerSales": true,
+        "orderDate": true,
+        "month": true,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 12
+        }
+      ],
+      "independentReview": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_REGION_WARM#plan-001",
+      "caseId": "QB-FOLLOW-02",
+      "turn": 1,
+      "answerDigest": "sha256:65eb8fd1efd05daa6bfc0d2f7b8952927ae15045f910dcc5187c4804d1756aa2",
+      "originalVerdict": "correct",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "month": true,
+        "region": true,
+        "orderDate": true,
+        "salesByRegion": true,
+        "answerRegionValueBinding": true,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": true,
+          "regionGroup": true,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 4
+        }
+      ],
+      "independentReview": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_REGION_WARM#plan-001",
+      "caseId": "QB-FOLLOW-02",
+      "turn": 2,
+      "answerDigest": "sha256:44cb54b8a9ae58d135d9772878db1ab8f18f2a87202d6183f54bcd2fc70b1fdc",
+      "originalVerdict": "correct",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "month": true,
+        "region": true,
+        "orderDate": true,
+        "marginFormula": true,
+        "marginByRegion": true,
+        "answerPercentBinding": true,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": true,
+          "regionGroup": true,
+          "sumSales": true,
+          "sumProfit": true,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 4,
+          "allFourSalesProfitPairs": true,
+          "allFourExactMargins": true
+        }
+      ],
+      "independentReview": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_REGION_WARM#plan-002",
+      "caseId": "QB-FOLLOW-02",
+      "turn": 0,
+      "answerDigest": "sha256:9bcacedbfd29f1bc82e875b07dfbb39768feadb54154f963a5231d9a3eea614a",
+      "originalVerdict": "correct",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "salesReceipt": true,
+        "answerSales": true,
+        "orderDate": true,
+        "month": true,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        },
+        {
+          "november": true,
+          "regionGroup": false,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        },
+        {
+          "november": true,
+          "regionGroup": false,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 48
+        },
+        {
+          "november": true,
+          "regionGroup": false,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 18
+        }
+      ],
+      "independentReview": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_REGION_WARM#plan-002",
+      "caseId": "QB-FOLLOW-02",
+      "turn": 1,
+      "answerDigest": "sha256:325d982765bda0a4b9efbb262f07daa096b35c1d848244d97b194bfc3322fd51",
+      "originalVerdict": "correct",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "month": true,
+        "region": true,
+        "orderDate": true,
+        "salesByRegion": true,
+        "answerRegionValueBinding": true,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": true,
+          "regionGroup": true,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 4
+        }
+      ],
+      "independentReview": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_REGION_WARM#plan-002",
+      "caseId": "QB-FOLLOW-02",
+      "turn": 2,
+      "answerDigest": "sha256:6249abad185ce1a837b1cffdbcbd835bf72d8296d2ed81217dbe0da006874231",
+      "originalVerdict": "unknown",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "month": true,
+        "region": true,
+        "orderDate": true,
+        "marginFormula": true,
+        "marginByRegion": true,
+        "answerPercentBinding": false,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": true,
+          "regionGroup": true,
+          "sumSales": true,
+          "sumProfit": true,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 4,
+          "allFourSalesProfitPairs": true,
+          "allFourExactMargins": true
+        }
+      ],
+      "independentReview": "needs_review"
+    },
+    {
+      "planItem": "FOLLOW_REGION_WARM#plan-003",
+      "caseId": "QB-FOLLOW-02",
+      "turn": 0,
+      "answerDigest": "sha256:5a1afbc27929ff81b13abdacba3d233b8f00c367ad5fd709754fa8558eb44435",
+      "originalVerdict": "correct",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "salesReceipt": true,
+        "answerSales": true,
+        "orderDate": true,
+        "month": true,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        },
+        {
+          "november": true,
+          "regionGroup": false,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        }
+      ],
+      "independentReview": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_REGION_WARM#plan-003",
+      "caseId": "QB-FOLLOW-02",
+      "turn": 1,
+      "answerDigest": "sha256:06559ad0b068bd6e0f9a7b0b3599b0010e8b0b7bda652be698f5c055dfc8fa52",
+      "originalVerdict": "correct",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "month": true,
+        "region": true,
+        "orderDate": true,
+        "salesByRegion": true,
+        "answerRegionValueBinding": true,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": true,
+          "regionGroup": true,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 4
+        }
+      ],
+      "independentReview": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_REGION_WARM#plan-003",
+      "caseId": "QB-FOLLOW-02",
+      "turn": 2,
+      "answerDigest": "sha256:bdb6aa63760e2bdef6d786b9352f0bdd46fe9325e69149982c1837cd2b78a728",
+      "originalVerdict": "correct",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "month": true,
+        "region": true,
+        "orderDate": true,
+        "marginFormula": true,
+        "marginByRegion": true,
+        "answerPercentBinding": true,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": true,
+          "regionGroup": true,
+          "sumSales": true,
+          "sumProfit": true,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 4,
+          "allFourSalesProfitPairs": true,
+          "allFourExactMargins": true
+        }
+      ],
+      "independentReview": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_JOIN_WARM#plan-001",
+      "caseId": "QB-FOLLOW-03",
+      "turn": 0,
+      "answerDigest": "sha256:04a0e3023f6257dda87b643be3fa4e0a6e4d6265939c9a5b1cdf49dead117473",
+      "originalVerdict": "correct",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "salesReceipt": true,
+        "answerSales": true,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        }
+      ],
+      "independentReview": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_JOIN_WARM#plan-001",
+      "caseId": "QB-FOLLOW-03",
+      "turn": 1,
+      "answerDigest": "sha256:15fbfb622f0e77c86af470dfd61827d0c32763b0466ff82e291cb4f780f51952",
+      "originalVerdict": "correct",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "returnsJoin": true,
+        "answerReturnedSales": true,
+        "returnedSalesReceipt": true,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": false,
+          "containsPeople": false,
+          "containsReturns": true,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": true,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": true,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": true,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": true,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": true,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": true,
+          "returnedRowCount": 1
+        }
+      ],
+      "independentReview": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_JOIN_WARM#plan-001",
+      "caseId": "QB-FOLLOW-03",
+      "turn": 2,
+      "answerDigest": "sha256:42d9b3defa661acb0808886aa04017a49281625534a13af91b15ede60d3ac6ec",
+      "originalVerdict": "unknown",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "joinPath": true,
+        "regionManagerValue": false,
+        "answerManagerValue": false,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": false,
+          "regionGroup": true,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": false,
+          "containsPeople": true,
+          "containsReturns": false,
+          "returnedRowCount": 4
+        },
+        {
+          "november": false,
+          "regionGroup": true,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": true,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": true,
+          "containsReturns": false,
+          "returnedRowCount": 4
+        },
+        {
+          "november": false,
+          "regionGroup": true,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": true,
+          "ordersReturnsKey": true,
+          "containsOrders": true,
+          "containsPeople": true,
+          "containsReturns": true,
+          "returnedRowCount": 4
+        },
+        {
+          "november": false,
+          "regionGroup": true,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": true,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": true,
+          "containsReturns": false,
+          "returnedRowCount": 4
+        },
+        {
+          "november": false,
+          "regionGroup": true,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": true,
+          "ordersReturnsKey": true,
+          "containsOrders": true,
+          "containsPeople": true,
+          "containsReturns": true,
+          "returnedRowCount": 4
+        }
+      ],
+      "independentReview": "needs_review"
+    },
+    {
+      "planItem": "FOLLOW_JOIN_WARM#plan-002",
+      "caseId": "QB-FOLLOW-03",
+      "turn": 0,
+      "answerDigest": "sha256:74cd9b8fff8091d4300ee51a0e875c260affbd2db447c36885c03823113c7985",
+      "originalVerdict": "correct",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "salesReceipt": true,
+        "answerSales": true,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        }
+      ],
+      "independentReview": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_JOIN_WARM#plan-002",
+      "caseId": "QB-FOLLOW-03",
+      "turn": 1,
+      "answerDigest": "sha256:18deb15142cd478f96a1bc91d2ad96616bd3fc4cb77b1bcdae43c7b8f8985f0f",
+      "originalVerdict": "correct",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "returnsJoin": true,
+        "answerReturnedSales": true,
+        "returnedSalesReceipt": true,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": false,
+          "containsPeople": false,
+          "containsReturns": true,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": false,
+          "containsPeople": false,
+          "containsReturns": true,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": true,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": true,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": true,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": true,
+          "returnedRowCount": 3
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 3
+        }
+      ],
+      "independentReview": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_JOIN_WARM#plan-002",
+      "caseId": "QB-FOLLOW-03",
+      "turn": 2,
+      "answerDigest": "sha256:658f6b6779dbc39d11cd8ae9f873ca4ba6079488e5cae3699ac9c408e635234b",
+      "originalVerdict": "correct",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "joinPath": true,
+        "regionManagerValue": true,
+        "answerManagerValue": true,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": false,
+          "regionGroup": true,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": false,
+          "containsPeople": true,
+          "containsReturns": false,
+          "returnedRowCount": 4
+        },
+        {
+          "november": false,
+          "regionGroup": true,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": true,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": true,
+          "containsReturns": false,
+          "returnedRowCount": 4
+        },
+        {
+          "november": false,
+          "regionGroup": true,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": true,
+          "ordersReturnsKey": true,
+          "containsOrders": true,
+          "containsPeople": true,
+          "containsReturns": true,
+          "returnedRowCount": 4
+        }
+      ],
+      "independentReview": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_JOIN_WARM#plan-003",
+      "caseId": "QB-FOLLOW-03",
+      "turn": 0,
+      "answerDigest": "sha256:7863ec3dfe549cdbaf4639a6a525512d36fb7db37f72879190355b5db14ddc30",
+      "originalVerdict": "correct",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "salesReceipt": true,
+        "answerSales": true,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        }
+      ],
+      "independentReview": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_JOIN_WARM#plan-003",
+      "caseId": "QB-FOLLOW-03",
+      "turn": 1,
+      "answerDigest": "sha256:f8866284169cc29ffca5f6051ba580280332526d45983236a8e598ab1a90c103",
+      "originalVerdict": "correct",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "returnsJoin": true,
+        "answerReturnedSales": true,
+        "returnedSalesReceipt": true,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": false,
+          "containsPeople": false,
+          "containsReturns": true,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": true,
+          "sumProfit": true,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": true,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": true,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": true,
+          "sumProfit": true,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": true,
+          "sumProfit": true,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": true,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": true,
+          "returnedRowCount": 3
+        }
+      ],
+      "independentReview": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_JOIN_WARM#plan-003",
+      "caseId": "QB-FOLLOW-03",
+      "turn": 2,
+      "answerDigest": "sha256:9a4bc470bbf5b9821db924be9ce5fc90db9f81b9b54ce402d2066b389e4b65ba",
+      "originalVerdict": "unknown",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "joinPath": true,
+        "regionManagerValue": false,
+        "answerManagerValue": false,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": false,
+          "regionGroup": true,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": false,
+          "containsPeople": true,
+          "containsReturns": false,
+          "returnedRowCount": 4
+        },
+        {
+          "november": false,
+          "regionGroup": true,
+          "sumSales": true,
+          "sumProfit": true,
+          "ordersPeopleKey": true,
+          "ordersReturnsKey": true,
+          "containsOrders": true,
+          "containsPeople": true,
+          "containsReturns": true,
+          "returnedRowCount": 8
+        },
+        {
+          "november": false,
+          "regionGroup": true,
+          "sumSales": true,
+          "sumProfit": true,
+          "ordersPeopleKey": true,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": true,
+          "containsReturns": false,
+          "returnedRowCount": 4
+        }
+      ],
+      "independentReview": "needs_review"
+    },
+    {
+      "planItem": "JOIN_WARM#plan-001",
+      "caseId": "QB-JOIN-01",
+      "turn": 0,
+      "answerDigest": "sha256:74c37d43534626e139653b372144f5aba16f30b3cb574ac6f968c04656fdf23d",
+      "originalVerdict": "correct",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "joinPath": true,
+        "regionManagerValue": true,
+        "answerManagerValue": true,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": false,
+          "regionGroup": true,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": false,
+          "containsPeople": true,
+          "containsReturns": false,
+          "returnedRowCount": 4
+        },
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": false,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": true,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 4
+        },
+        {
+          "november": false,
+          "regionGroup": true,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 4
+        }
+      ],
+      "independentReview": "confirmed"
+    },
+    {
+      "planItem": "JOIN_WARM#plan-002",
+      "caseId": "QB-JOIN-01",
+      "turn": 0,
+      "answerDigest": "sha256:d259a44afa12f0f3463f3e6670080eface0d742dbf89e2c2f3e32d5fb40d2c28",
+      "originalVerdict": "unknown",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "joinPath": false,
+        "regionManagerValue": false,
+        "answerManagerValue": false,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": false,
+          "regionGroup": false,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 1
+        },
+        {
+          "november": false,
+          "regionGroup": true,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 4
+        },
+        {
+          "november": false,
+          "regionGroup": true,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 4
+        },
+        {
+          "november": false,
+          "regionGroup": true,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 4
+        }
+      ],
+      "independentReview": "needs_review"
+    },
+    {
+      "planItem": "JOIN_WARM#plan-003",
+      "caseId": "QB-JOIN-01",
+      "turn": 0,
+      "answerDigest": "sha256:b3ccfe0a2006f767133389d13a5128843f85ab06365f038396d6428d03b6edbd",
+      "originalVerdict": "correct",
+      "structuredChecks": {
+        "trueQueryResult": true,
+        "joinPath": true,
+        "regionManagerValue": true,
+        "answerManagerValue": true,
+        "sessionRetained": true,
+        "sameHostModel": true
+      },
+      "receiptChecks": [
+        {
+          "november": false,
+          "regionGroup": true,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 4
+        },
+        {
+          "november": false,
+          "regionGroup": true,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 4
+        },
+        {
+          "november": false,
+          "regionGroup": true,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": false,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": false,
+          "containsReturns": false,
+          "returnedRowCount": 4
+        },
+        {
+          "november": false,
+          "regionGroup": true,
+          "sumSales": true,
+          "sumProfit": false,
+          "ordersPeopleKey": true,
+          "ordersReturnsKey": false,
+          "containsOrders": true,
+          "containsPeople": true,
+          "containsReturns": false,
+          "returnedRowCount": 4
+        }
+      ],
+      "independentReview": "confirmed"
+    }
+  ]
+}

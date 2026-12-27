@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  copiableCommit,
   formatBundledKtxVersion,
   formatVisibleBuildCommit,
   isRecordedCommit
@@ -41,5 +42,14 @@ describe("version info revision text", () => {
     expect(formatVisibleBuildCommit("")).toBe("unknown");
     expect(formatVisibleBuildCommit(undefined)).toBe("unknown");
     expect(formatVisibleBuildCommit(null)).toBe("unknown");
+  });
+
+  it("copies only the original 40-hex commit, never a suffix", () => {
+    expect(copiableCommit(SHA)).toBe(SHA);
+    expect(copiableCommit(`${SHA}-dirty`)).toBeNull();
+    expect(copiableCommit(`${SHA} Preview`)).toBeNull();
+    expect(copiableCommit(SHA.toUpperCase())).toBeNull();
+    expect(copiableCommit("unknown")).toBeNull();
+    expect(copiableCommit(undefined)).toBeNull();
   });
 });

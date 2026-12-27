@@ -792,6 +792,7 @@ export function AgentDetail() {
 
   async function handleDelete() {
     const ok = await requestConfirm({
+      translate: "no",
       title: "确认删除 Agent",
       description: `确认删除 Agent ${userId}？其凭据将被撤销。`,
       impactItems: [`将删除 Agent ${userId}`, "其凭据将被撤销"],
@@ -804,6 +805,7 @@ export function AgentDetail() {
 
   async function handleRevokeToken(label: string) {
     const ok = await requestConfirm({
+      translate: "no",
       title: "确认撤销 Token",
       description: `确定要撤销 token "${label}" 吗？`,
       impactItems: [`将撤销 Token「${label}」`, "新请求将立即拒绝"],
@@ -818,6 +820,7 @@ export function AgentDetail() {
     if (selectedTokenLabels.length === 0) return;
     const count = selectedTokenLabels.length;
     const ok = await requestConfirm({
+      translate: "no",
       title: "确认批量撤销 Token",
       description: `确定要撤销选中的 ${count} 个 Token 吗？`,
       impactItems: [`将撤销 ${count} 个 Token`, "新请求将立即拒绝"],
@@ -1037,10 +1040,10 @@ export function AgentDetail() {
   return (
     <div className="pl-page-stack">
       <PageHeader
-        title={agent.name}
+        title={<span className="pl-page-header-title-text notranslate" translate="no" title={agent.name}>{agent.name}</span>}
         backAction={
           <Link to="/admin/agents" className="pl-page-header-back">
-            ‹ 返回 Agent
+            ‹ 返回 <span className="notranslate" translate="no">Agent</span>
           </Link>
         }
         description="编辑显示名、备注或启用状态后可一步保存；变更角色需确认变更 diff。Cmd+S / Ctrl+S 保存。"
@@ -1123,7 +1126,7 @@ export function AgentDetail() {
             className={`pl-admin-tab ${activeTab === tab.key ? "pl-admin-tab--active" : ""}`}
             onClick={() => goToTab(tab.key)}
           >
-            {tab.label}
+            {tab.key === "tokens" ? <span className="notranslate" translate="no">{tab.label}</span> : tab.label}
             {tab.key === "diff" && diffPreview && (
               <StatusPill tone="warning" variant="soft" size="xs" className="ml-2">
                 待保存
@@ -1139,12 +1142,13 @@ export function AgentDetail() {
             <div className="grid gap-4 max-w-md">
               <div className="grid gap-1">
                 <span className="text-sm text-fg-muted">用户 ID（不可改）</span>
-                <span className="font-mono text-sm">{agent.id}</span>
+                <span className="font-mono text-sm notranslate" translate="no">{agent.id}</span>
               </div>
               <label className="grid gap-1">
                 <span className="text-sm font-medium">显示名</span>
                 <input
-                  className="pl-input"
+                  className="pl-input notranslate"
+                  translate="no"
                   value={editName !== null ? editName : agent.name}
                   onChange={(e) => updateEditName(e.target.value)}
                 />
@@ -1544,7 +1548,7 @@ export function AgentDetail() {
           <div className="grid gap-4 max-w-3xl">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm text-fg-muted">
-                当前活跃 token：{agent.tokens.length} 个。按设备/客户端定向吊销；已撤销的 token 在此版本不展示历史，可在变更历史中查询。
+                <span className="notranslate" translate="no">当前活跃 token：{agent.tokens.length} 个</span>。可按设备或客户端吊销。已吊销的凭据可在变更历史中查询。
               </p>
               <div className="flex flex-wrap gap-2">
                 {selectedTokenLabels.length > 0 ? (
@@ -1570,7 +1574,7 @@ export function AgentDetail() {
               </div>
             </div>
             {agent.tokens.length === 0 ? (
-              <p className="text-sm text-fg-muted">暂无 token，点「生成新 <span className="notranslate" translate="no">Token</span>」创建。</p>
+              <p className="text-sm text-fg-muted">暂无凭据，点「生成新 <span className="notranslate" translate="no">Token</span>」创建。</p>
             ) : (
               <ul
                 className="m-0 list-none divide-y divide-border-default rounded-md border border-border-default bg-bg-surface p-0"
@@ -1636,7 +1640,7 @@ export function AgentDetail() {
                                 {token.last_ip ?? "—"}
                               </span>
                               {token.distinct_ips_7d != null && token.distinct_ips_7d > 1 ? (
-                                <span className="text-warning"> · 近 7 日 {token.distinct_ips_7d} 个 IP</span>
+                                <span className="text-warning"> · 近 7 日 {token.distinct_ips_7d} 个 <span className="notranslate" translate="no">IP</span></span>
                               ) : null}
                             </div>
                             {token.last_user_agent ? (

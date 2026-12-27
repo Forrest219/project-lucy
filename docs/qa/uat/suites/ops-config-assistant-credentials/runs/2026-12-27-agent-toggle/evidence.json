@@ -1,0 +1,911 @@
+{
+  "scope": "REQ-0178 agent toggle only",
+  "base": "bf299b180",
+  "dirty": true,
+  "runs": [
+    {
+      "run": "my57inxv",
+      "started": "2026-12-27T02:06:08.563Z",
+      "apiTimings": [
+        {
+          "method": "GET",
+          "route": "/api/connections",
+          "status": 200,
+          "ms": 6.87
+        },
+        {
+          "method": "POST",
+          "route": "/api/connections",
+          "status": 200,
+          "ms": 11.17
+        },
+        {
+          "method": "POST",
+          "route": "/api/connections",
+          "status": 200,
+          "ms": 2168.45
+        },
+        {
+          "method": "POST",
+          "route": "/api/connections/sqlite-demo/schema-structure",
+          "status": 200,
+          "ms": 7.73
+        },
+        {
+          "method": "POST",
+          "route": "/api/catalog/assets/validate",
+          "status": 200,
+          "ms": 4.16
+        },
+        {
+          "method": "POST",
+          "route": "/api/catalog/assets/upload",
+          "status": 200,
+          "ms": 13.89
+        },
+        {
+          "method": "PUT",
+          "route": "/api/connections/sqlite-demo/enabled-tables",
+          "status": 200,
+          "ms": 2039.51
+        },
+        {
+          "method": "POST",
+          "route": "/api/semantic-assets/reindex",
+          "status": 200,
+          "ms": 1180.89
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/roles",
+          "status": 400,
+          "ms": 8.18
+        }
+      ],
+      "checks": [],
+      "cleanup": [],
+      "image": "sha256:7335f9260ebac81139175e68016a3861a062e11b6931d33d072a04f27591a6a5",
+      "failure": {
+        "step": "create roles",
+        "reason": "role preview role_my57inxv failed: 400 INVALID_ROLE"
+      },
+      "verdict": "FAIL",
+      "finished": "2026-12-27T02:06:14.310Z",
+      "setupCounts": {
+        "roles": 0,
+        "agents": 0,
+        "tokens": 0
+      }
+    },
+    {
+      "run": "my57j4sx",
+      "started": "2026-12-27T02:06:30.417Z",
+      "apiTimings": [
+        {
+          "method": "POST",
+          "route": "/api/admin/roles",
+          "status": 200,
+          "ms": 31.58
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/roles",
+          "status": 200,
+          "ms": 66.3
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/roles",
+          "status": 200,
+          "ms": 36.25
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/roles",
+          "status": 200,
+          "ms": 64.34
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/agents",
+          "status": 200,
+          "ms": 66.28
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/agents/{delegate}/tokens",
+          "status": 200,
+          "ms": 26.1
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/agents",
+          "status": 200,
+          "ms": 63.23
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/agents/{sales}/tokens",
+          "status": 200,
+          "ms": 28.73
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/agents",
+          "status": 200,
+          "ms": 56.03
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/agents/{other}/tokens",
+          "status": 200,
+          "ms": 20.94
+        },
+        {
+          "method": "GET",
+          "route": "/api/admin/admins/mcp-delegations",
+          "status": 200,
+          "ms": 11.63
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/admins/mcp-delegations/create/preview",
+          "status": 200,
+          "ms": 6.54
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/admins/mcp-delegations/create/commit",
+          "status": 200,
+          "ms": 13.83
+        },
+        {
+          "method": "GET",
+          "route": "/api/admin/admins/mcp-delegations",
+          "status": 200,
+          "ms": 3.71
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/admins/mcp-delegations/revoke/preview",
+          "status": 200,
+          "ms": 3.06
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+          "status": 200,
+          "ms": 12.72
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/agents/{delegate}/tokens/{delegate}",
+          "status": 200,
+          "ms": 26.05
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/agents/{sales}/tokens/{sales}",
+          "status": 200,
+          "ms": 26.57
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/agents/{other}/tokens/{other}",
+          "status": 200,
+          "ms": 40.23
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/agents/{delegate}",
+          "status": 200,
+          "ms": 47.86
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/agents/{sales}",
+          "status": 200,
+          "ms": 38.79
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/agents/{other}",
+          "status": 200,
+          "ms": 35.36
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/roles/{role}",
+          "status": 200,
+          "ms": 17.72
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/roles/{reader}",
+          "status": 200,
+          "ms": 21.92
+        }
+      ],
+      "checks": [
+        {
+          "check": "consumer baseline",
+          "rows": 6,
+          "amount": 600
+        },
+        {
+          "check": "missing delegation",
+          "code": "ops_grant_unmatched",
+          "ok": false,
+          "ms": 26.85
+        }
+      ],
+      "cleanup": [
+        "delegation not revoked"
+      ],
+      "image": "sha256:7335f9260ebac81139175e68016a3861a062e11b6931d33d072a04f27591a6a5",
+      "failure": {
+        "step": "assignment",
+        "reason": "activation pending"
+      },
+      "verdict": "FAIL",
+      "finished": "2026-12-27T02:06:33.103Z",
+      "setupCounts": {
+        "roles": 2,
+        "agents": 3,
+        "tokens": 3
+      }
+    },
+    {
+      "run": "my57jkxj",
+      "started": "2026-12-27T02:06:51.319Z",
+      "apiTimings": [
+        {
+          "method": "GET",
+          "route": "/api/admin/admins/mcp-delegations",
+          "status": 200,
+          "ms": 8.28
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/roles",
+          "status": 200,
+          "ms": 23.56
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/roles",
+          "status": 200,
+          "ms": 135.37
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/roles",
+          "status": 200,
+          "ms": 18
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/roles",
+          "status": 200,
+          "ms": 51.33
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/agents",
+          "status": 200,
+          "ms": 51.81
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/agents/{delegate}/tokens",
+          "status": 200,
+          "ms": 23.04
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/agents",
+          "status": 200,
+          "ms": 95.03
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/agents/{sales}/tokens",
+          "status": 200,
+          "ms": 25.91
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/agents",
+          "status": 200,
+          "ms": 90.28
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/agents/{other}/tokens",
+          "status": 200,
+          "ms": 34.31
+        },
+        {
+          "method": "GET",
+          "route": "/api/admin/admins/mcp-delegations",
+          "status": 200,
+          "ms": 10.23
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/admins/mcp-delegations/create/preview",
+          "status": 200,
+          "ms": 18.77
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/admins/mcp-delegations/create/commit",
+          "status": 200,
+          "ms": 59.45
+        },
+        {
+          "method": "GET",
+          "route": "/api/admin/admins/mcp-delegations",
+          "status": 200,
+          "ms": 13.97
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/admins/mcp-delegations/revoke/preview",
+          "status": 200,
+          "ms": 5.36
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+          "status": 200,
+          "ms": 71.69
+        },
+        {
+          "method": "GET",
+          "route": "/api/admin/admins/mcp-delegations",
+          "status": 200,
+          "ms": 18.24
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/admins/mcp-delegations/create/preview",
+          "status": 200,
+          "ms": 13.55
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/admins/mcp-delegations/create/commit",
+          "status": 200,
+          "ms": 18.51
+        },
+        {
+          "method": "GET",
+          "route": "/api/admin/admins/mcp-delegations",
+          "status": 200,
+          "ms": 30.96
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/admins/mcp-delegations/revoke/preview",
+          "status": 200,
+          "ms": 8.18
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+          "status": 200,
+          "ms": 19.57
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/agents/{delegate}/tokens/{delegate}",
+          "status": 200,
+          "ms": 107.9
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/agents/{sales}/tokens/{sales}",
+          "status": 200,
+          "ms": 20.11
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/agents/{other}/tokens/{other}",
+          "status": 200,
+          "ms": 23.41
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/agents/{delegate}",
+          "status": 200,
+          "ms": 60.65
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/agents/{sales}",
+          "status": 200,
+          "ms": 50.8
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/agents/{other}",
+          "status": 200,
+          "ms": 42.86
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/roles/{role}",
+          "status": 200,
+          "ms": 15.46
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/roles/{reader}",
+          "status": 200,
+          "ms": 12.78
+        }
+      ],
+      "checks": [
+        {
+          "check": "prior grants withdrawn",
+          "count": 1
+        },
+        {
+          "check": "consumer baseline",
+          "rows": 6,
+          "amount": 600
+        },
+        {
+          "check": "missing delegation",
+          "code": "ops_grant_unmatched",
+          "ok": false,
+          "ms": 27.15
+        },
+        {
+          "check": "out of scope",
+          "code": "ops_grant_unmatched",
+          "ok": false,
+          "ms": 22.26
+        },
+        {
+          "check": "preview false",
+          "code": "ok",
+          "ok": true,
+          "ms": 70.31
+        },
+        {
+          "check": "withdrawal after preview",
+          "code": "ops_grant_unmatched",
+          "ok": false,
+          "ms": 36.29
+        },
+        {
+          "check": "after rejected commit",
+          "rows": 6,
+          "amount": 600
+        },
+        {
+          "check": "preview false",
+          "code": "ok",
+          "ok": true,
+          "ms": 26.49
+        },
+        {
+          "check": "disable",
+          "code": "ok",
+          "ok": true,
+          "ms": 78.22
+        },
+        {
+          "check": "original session disabled",
+          "status": 403,
+          "reason": "agent_disabled"
+        },
+        {
+          "check": "independent query",
+          "rows": 6,
+          "amount": 600
+        },
+        {
+          "check": "replay via alias",
+          "code": "ok",
+          "ok": true,
+          "ms": 35.8
+        },
+        {
+          "check": "conflicting payload",
+          "code": "ops_idempotency_conflict",
+          "ok": false,
+          "ms": 26.02
+        },
+        {
+          "check": "replay after restart",
+          "code": "ok",
+          "ok": true,
+          "ms": 106.37
+        },
+        {
+          "check": "preview true",
+          "code": "ok",
+          "ok": true,
+          "ms": 47.04
+        },
+        {
+          "check": "enable",
+          "code": "ok",
+          "ok": true,
+          "ms": 88.71
+        },
+        {
+          "check": "restored original consumer",
+          "rows": 6,
+          "amount": 600
+        },
+        {
+          "check": "revoked replay",
+          "code": "ops_grant_unmatched",
+          "ok": false,
+          "ms": 14.29
+        },
+        {
+          "check": "after delegation withdrawal",
+          "rows": 6,
+          "amount": 600
+        }
+      ],
+      "cleanup": [],
+      "image": "sha256:7335f9260ebac81139175e68016a3861a062e11b6931d33d072a04f27591a6a5",
+      "verdict": "PASS",
+      "finished": "2026-12-27T02:07:02.834Z",
+      "setupCounts": {
+        "roles": 2,
+        "agents": 3,
+        "tokens": 3
+      }
+    },
+    {
+      "run": "my57qtve",
+      "started": "2026-12-27T02:12:29.498Z",
+      "apiTimings": [
+        {
+          "method": "GET",
+          "route": "/api/admin/admins/mcp-delegations",
+          "status": 200,
+          "ms": 22.57
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/roles",
+          "status": 200,
+          "ms": 40.65
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/roles",
+          "status": 200,
+          "ms": 66.64
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/roles",
+          "status": 200,
+          "ms": 21.19
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/roles",
+          "status": 200,
+          "ms": 57.22
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/agents",
+          "status": 200,
+          "ms": 82.83
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/agents/{delegate}/tokens",
+          "status": 200,
+          "ms": 27.54
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/agents",
+          "status": 200,
+          "ms": 66.9
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/agents/{sales}/tokens",
+          "status": 200,
+          "ms": 22.79
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/agents",
+          "status": 200,
+          "ms": 61.9
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/agents/{other}/tokens",
+          "status": 200,
+          "ms": 23.85
+        },
+        {
+          "method": "GET",
+          "route": "/api/admin/admins/mcp-delegations",
+          "status": 200,
+          "ms": 8.72
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/admins/mcp-delegations/create/preview",
+          "status": 200,
+          "ms": 7.63
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/admins/mcp-delegations/create/commit",
+          "status": 200,
+          "ms": 22.23
+        },
+        {
+          "method": "GET",
+          "route": "/api/admin/admins/mcp-delegations",
+          "status": 200,
+          "ms": 9.97
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/admins/mcp-delegations/revoke/preview",
+          "status": 200,
+          "ms": 4.79
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+          "status": 200,
+          "ms": 17.51
+        },
+        {
+          "method": "GET",
+          "route": "/api/admin/admins/mcp-delegations",
+          "status": 200,
+          "ms": 15.58
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/admins/mcp-delegations/create/preview",
+          "status": 200,
+          "ms": 7.2
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/admins/mcp-delegations/create/commit",
+          "status": 200,
+          "ms": 18.53
+        },
+        {
+          "method": "GET",
+          "route": "/api/admin/admins/mcp-delegations",
+          "status": 200,
+          "ms": 19.68
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/admins/mcp-delegations/revoke/preview",
+          "status": 200,
+          "ms": 8.37
+        },
+        {
+          "method": "POST",
+          "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+          "status": 200,
+          "ms": 30.91
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/agents/{delegate}/tokens/{delegate}",
+          "status": 200,
+          "ms": 46.14
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/agents/{sales}/tokens/{sales}",
+          "status": 200,
+          "ms": 42.52
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/agents/{other}/tokens/{other}",
+          "status": 200,
+          "ms": 24.1
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/agents/{delegate}",
+          "status": 200,
+          "ms": 54.67
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/agents/{sales}",
+          "status": 200,
+          "ms": 50.1
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/agents/{other}",
+          "status": 200,
+          "ms": 46.2
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/roles/{role}",
+          "status": 200,
+          "ms": 17.37
+        },
+        {
+          "method": "DELETE",
+          "route": "/api/admin/roles/{reader}",
+          "status": 200,
+          "ms": 15.07
+        }
+      ],
+      "checks": [
+        {
+          "check": "prior grants withdrawn",
+          "count": 1
+        },
+        {
+          "check": "consumer baseline",
+          "rows": 6,
+          "amount": 600
+        },
+        {
+          "check": "missing delegation",
+          "code": "ops_grant_unmatched",
+          "ok": false,
+          "ms": 32.59
+        },
+        {
+          "check": "out of scope",
+          "code": "ops_grant_unmatched",
+          "ok": false,
+          "ms": 9.88
+        },
+        {
+          "check": "preview false",
+          "code": "ok",
+          "ok": true,
+          "ms": 29.5
+        },
+        {
+          "check": "withdrawal after preview",
+          "code": "ops_grant_unmatched",
+          "ok": false,
+          "ms": 18.74
+        },
+        {
+          "check": "after rejected commit",
+          "rows": 6,
+          "amount": 600
+        },
+        {
+          "check": "preview false",
+          "code": "ok",
+          "ok": true,
+          "ms": 22.17
+        },
+        {
+          "check": "disable",
+          "code": "ok",
+          "ok": true,
+          "ms": 87.72
+        },
+        {
+          "check": "original session disabled",
+          "status": 403,
+          "reason": "agent_disabled"
+        },
+        {
+          "check": "independent query",
+          "rows": 6,
+          "amount": 600
+        },
+        {
+          "check": "replay via alias",
+          "code": "ok",
+          "ok": true,
+          "ms": 18.23
+        },
+        {
+          "check": "conflicting payload",
+          "code": "ops_idempotency_conflict",
+          "ok": false,
+          "ms": 14.39
+        },
+        {
+          "check": "replay after restart",
+          "code": "ok",
+          "ok": true,
+          "ms": 42.27
+        },
+        {
+          "check": "preview true",
+          "code": "ok",
+          "ok": true,
+          "ms": 76.19
+        },
+        {
+          "check": "enable",
+          "code": "ok",
+          "ok": true,
+          "ms": 132.01
+        },
+        {
+          "check": "restored original consumer",
+          "rows": 6,
+          "amount": 600
+        },
+        {
+          "check": "revoked replay",
+          "code": "ops_grant_unmatched",
+          "ok": false,
+          "ms": 13.53
+        },
+        {
+          "check": "after delegation withdrawal",
+          "rows": 6,
+          "amount": 600
+        },
+        {
+          "check": "durable receipts",
+          "receipts": [
+            {
+              "status": "committed",
+              "enabled": false,
+              "scope": true
+            },
+            {
+              "status": "committed",
+              "enabled": true,
+              "scope": true
+            }
+          ],
+          "operations": [
+            {
+              "status": "succeeded",
+              "attempt": 1
+            },
+            {
+              "status": "succeeded",
+              "attempt": 1
+            }
+          ]
+        }
+      ],
+      "cleanup": [],
+      "image": "sha256:233d5f10e60af1e64375dbf17776dbb0e494099b4dfb4343f5aa6748c497cee5",
+      "verdict": "PASS",
+      "finished": "2026-12-27T02:12:41.370Z",
+      "setupCounts": {
+        "roles": 2,
+        "agents": 3,
+        "tokens": 3
+      }
+    }
+  ],
+  "browser": {
+    "ready_ms": 204,
+    "tab_ms": 76,
+    "api_ms": 9,
+    "focus": true,
+    "query": true,
+    "write_alias_catalog": true,
+    "write_candidates": 0
+  }
+}

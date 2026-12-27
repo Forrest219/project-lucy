@@ -1,0 +1,127 @@
+{
+  "list": [
+    "gov_role_read",
+    "gov_agent_read",
+    "gov_token_read",
+    "gov_row_policy_read"
+  ],
+  "checks": [
+    {
+      "tool": "gov_role_read",
+      "expected": false,
+      "observed": false,
+      "code": "ops_grant_unmatched",
+      "ms": 33
+    },
+    {
+      "tool": "gov_role_read",
+      "expected": true,
+      "observed": true,
+      "ms": 34
+    },
+    {
+      "tool": "gov_role_read",
+      "expected": false,
+      "observed": false,
+      "code": "ops_grant_unmatched",
+      "ms": 23
+    },
+    {
+      "tool": "ops_role_read",
+      "expected": true,
+      "observed": true,
+      "ms": 46
+    },
+    {
+      "tool": "gov_row_policy_read",
+      "expected": true,
+      "observed": true,
+      "ms": 35
+    },
+    {
+      "tool": "gov_row_policy_read",
+      "expected": false,
+      "observed": false,
+      "code": "ops_grant_unmatched",
+      "ms": 27
+    },
+    {
+      "tool": "ops_row_policy_read",
+      "expected": true,
+      "observed": true,
+      "ms": 39
+    },
+    {
+      "tool": "gov_agent_read",
+      "expected": false,
+      "observed": false,
+      "code": "ops_grant_unmatched",
+      "ms": 36
+    },
+    {
+      "tool": "gov_agent_read",
+      "expected": true,
+      "observed": true,
+      "ms": 38
+    },
+    {
+      "tool": "gov_agent_read",
+      "expected": false,
+      "observed": false,
+      "code": "ops_grant_unmatched",
+      "ms": 22
+    },
+    {
+      "tool": "ops_agent_read",
+      "expected": true,
+      "observed": true,
+      "ms": 34
+    },
+    {
+      "tool": "gov_token_read",
+      "expected": true,
+      "observed": true,
+      "ms": 35
+    },
+    {
+      "tool": "gov_token_read",
+      "expected": false,
+      "observed": false,
+      "code": "ops_grant_unmatched",
+      "ms": 22
+    },
+    {
+      "tool": "ops_token_read",
+      "expected": true,
+      "observed": true,
+      "ms": 37
+    },
+    {
+      "tool": "gov_role_read",
+      "expected": true,
+      "observed": true,
+      "ms": 39
+    },
+    {
+      "tool": "gov_role_read",
+      "expected": false,
+      "observed": false,
+      "code": "ops_grant_unmatched",
+      "ms": 33
+    },
+    {
+      "tool": "gov_agent_read",
+      "expected": true,
+      "observed": true,
+      "ms": 47
+    },
+    {
+      "tool": "gov_agent_read",
+      "expected": false,
+      "observed": false,
+      "code": "ops_grant_unmatched",
+      "ms": 19
+    }
+  ],
+  "outcome": "passed"
+}

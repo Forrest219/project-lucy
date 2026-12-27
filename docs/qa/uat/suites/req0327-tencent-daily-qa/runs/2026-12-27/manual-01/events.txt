@@ -1,0 +1,27 @@
+2026-12-27T09:03:51+08:00
+id=51eac6d5c8305bf38de9eb32ad7abd903b7c23ecdeead2cc78978a9060d5535f image=sha256:f86d2e95f879de224843413e6e83d28f1edaed2dc320f6dc1c0430f2e9e904ab status=running health=healthy restarts=0 oom=false
+2026-12-27T01:01:28.4941 /api/admin/ui-usage/ []
+2026-12-27T01:01:31.4995 /api/ops/call-monitor ['range=24h']
+2026-12-27T01:01:31.7949 /api/admin/ui-usage/ []
+2026-12-27T01:01:32.2070 /api/admin/ui-usage/ []
+2026-12-27T01:01:32.3066 /api/ops/call-monitor ['range=24h']
+2026-12-27T01:01:32.7689 /api/admin/ui-usage/ []
+2026-12-27T01:01:33.3274 /api/ops/call-monitor ['range=24h']
+2026-12-27T01:01:33.5787 /api/admin/ui-usage/ []
+2026-12-27T01:01:33.7330 /api/ops/call-monitor ['range=24h']
+2026-12-27T01:01:34.1007 /api/ops/call-monitor ['range=24h']
+2026-12-27T01:01:34.2828 /api/ops/call-monitor ['range=1h']
+2026-12-27T01:01:34.4161 /api/admin/ui-usage/ []
+2026-12-27T01:01:34.4162 /api/ops/call-monitor ['range=24h']
+2026-12-27T01:01:34.4978 /api/ops/call-monitor ['range=7d']
+2026-12-27T01:01:41.9949 webui-replace: TERM ['pid=446']
+2026-12-27T01:01:47.0333 webui-replace: KILL ['pid=446']
+2026-12-27T01:01:47.2361 webui-exit []
+2026-12-27T01:01:47.2367 webui-exit ['pid=446']
+2026-12-27T01:01:47.2487 webui-replace: start ['pid=2829528', 'reason=confirmed_stall']
+Counter({'200': 320, '503': 8, '403': 6})
+runtime-heartbeat.prev.json {'pid': 446, 'startedAt': '2026-12-26T09:31:01.170Z', 'generation': 1, 'uptimeS': 55833.1} process_hash 775ce646a7d47152
+runtime-heartbeat.json {'pid': 2829528, 'startedAt': '2026-12-27T01:01:49.668Z', 'generation': 2, 'uptimeS': 195.9} process_hash 1e428bef1c9326fc
+db_size 4677836800
+['2026-12-26T02:00:00.000Z', '2026-12-27T01:01:34.497Z'] aligned range rows 458
+['2026-12-20T16:00:00.000Z', '2026-12-27T01:01:34.497Z'] aligned range rows 66706

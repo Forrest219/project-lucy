@@ -178,7 +178,13 @@
         }
       ]
     },
-    "src/pages/HelpCenter.tsx": {
+    "src/pages/help/HelpToolsMatrix.tsx": {
+      "callSites": 1,
+      "surfaces": [
+        { "id": "help-config-example", "label": "复制模板与自检命令", "route": "/help/tools", "coverage": "helper-only", "reason": "HC-05 已点击并核对页面内写入载荷，未做非安全 HTTP 系统粘贴读回" }
+      ]
+    },
+    "src/pages/help/HelpArticleView.tsx": {
       "callSites": 1,
       "surfaces": [
         {
@@ -186,7 +192,7 @@
           "label": "系统手册：Copy as Markdown",
           "route": "/help/:pageId",
           "coverage": "helper-only",
-          "reason": "由 HelpCenter V2 组件测试覆盖并复用共享 copyTextWithToast 合同；待独立浏览器 UAT 探针补录"
+          "reason": "HC-04 已点击并核对页面内写入载荷，未做非安全 HTTP 系统粘贴读回"
         }
       ]
     },
@@ -198,7 +204,7 @@
           "label": "Markdown 预览：代码块一键复制",
           "route": "/help/:pageId",
           "coverage": "helper-only",
-          "reason": "由 HelpCenter V2 组件测试覆盖并复用共享 copyTextWithToast 合同；待独立浏览器 UAT 探针补录"
+          "reason": "HC-04 已点击并核对页面内写入载荷，未做非安全 HTTP 系统粘贴读回"
         }
       ]
     },

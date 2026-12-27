@@ -790,3 +790,21 @@ describe("登录账户页（lucy-20261030-login-accounts）", () => {
     );
   });
 });
+
+it("retries a failed roster read and restores focus after Escape", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 500 })));
+  renderAdminAccounts();
+  // The duty panel can fail independently and has its own retry control.
+  const roster = within(screen.getByTestId("admin-accounts-grid-frame"));
+  expect(await roster.findByTestId("async-region-error")).toHaveTextContent("登录账户列表加载失败");
+  stubAdminsFetch(ADMINS);
+  fireEvent.click(roster.getByTestId("async-region-retry"));
+  const trigger = await roster.findByTestId("admin-account-manage-admin_zhang");
+  expect(calls).toMatchObject([{ method: "GET", url: "/api/admin/admins" }]);
+  trigger.focus();
+  fireEvent.click(trigger);
+  const drawer = await screen.findByTestId("admin-account-drawer-admin_zhang");
+  expect(drawer.contains(document.activeElement)).toBe(true);
+  fireEvent.keyDown(document, { key: "Escape" });
+  await waitFor(() => expect(trigger).toHaveFocus());
+});

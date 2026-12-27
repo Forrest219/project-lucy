@@ -204,6 +204,10 @@ case "$(uname -m)" in
     ;;
 esac
 
+# Keep existing default tags for the default project, isolate named projects.
+if [[ -n "${COMPOSE_PROJECT_NAME:-}" && -z "${LUCY_IMAGE:-}" ]]; then
+  export LUCY_IMAGE="project-lucy:${COMPOSE_PROJECT_NAME}"
+fi
 COMPOSE=(docker compose)
 for compose_file in "${COMPOSE_FILES[@]}"; do
   COMPOSE+=(-f "${compose_file}")
@@ -275,7 +279,7 @@ ensure_bootstrap_token() {
   local compose_file
   for compose_file in "${COMPOSE_FILES[@]}"; do
     if [[ -f "${compose_file}" ]] && grep -q 'webui-bootstrap-token' "${compose_file}"; then
-      bash "${ROOT}/scripts/upgrade/ensure-bootstrap-token.sh" "${ROOT}/deploy/compose/secrets/webui-bootstrap-token"
+      bash "${ROOT}/scripts/upgrade/ensure-bootstrap-token.sh" "${LUCY_DEMO_SECRET_DIR:-${ROOT}/deploy/compose/secrets}/webui-bootstrap-token"
       return 0
     fi
   done
@@ -284,33 +288,138 @@ ensure_bootstrap_token() {
 export_product_version() {
   local repo_version
   repo_version="$(tr -d '[:space:]' < "${ROOT}/VERSION" 2>/dev/null || true)"
-  if [[ ! "${repo_version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    echo "[lucy-upgrade] FAIL: VERSION must use numeric X.Y.Z form; got: ${repo_version:-<empty>}" >&2
+  if [[ ! "${repo_version}" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+    echo "[lucy-upgrade] FAIL: VERSION must use numeric X.Y.Z form without leading zeros; got: ${repo_version:-<empty>}" >&2
     exit 1
   fi
-  if [[ -n "${LUCY_VERSION:-}" && "${LUCY_VERSION}" != "${repo_version}" ]]; then
-    echo "[lucy-upgrade] FAIL: host LUCY_VERSION=${LUCY_VERSION} does not match repo VERSION=${repo_version}" >&2
+  if [[ -n "${LUCY_VERSION+x}" && "${LUCY_VERSION:-}" != "${repo_version}" ]]; then
+    echo "[lucy-upgrade] FAIL: host LUCY_VERSION=${LUCY_VERSION:-<empty>} does not match repo VERSION=${repo_version}" >&2
+    exit 1
+  fi
+  if [[ -n "${LUCY_RELEASE_CHANNEL+x}" && "${LUCY_RELEASE_CHANNEL:-}" != "preview" ]]; then
+    echo "[lucy-upgrade] FAIL: ordinary upgrade entry only accepts LUCY_RELEASE_CHANNEL=preview; got: ${LUCY_RELEASE_CHANNEL:-<empty>}" >&2
     exit 1
   fi
   export LUCY_VERSION="${repo_version}"
-  echo "[lucy-upgrade] product version ${LUCY_VERSION}"
+  export LUCY_RELEASE_CHANNEL="preview"
+  echo "[lucy-upgrade] product version ${LUCY_VERSION} channel=${LUCY_RELEASE_CHANNEL}"
+}
+
+collect_build_source() {
+  local repo_root="$1" stage="${2:-build-source}"
+  local output line
+  local lines=()
+  if ! output="$(run_step "${stage}" 10 node "${ROOT}/scripts/release/lucy-build-revision.mjs" --print-build-source --repo-root "${repo_root}")"; then
+    echo "[lucy-upgrade] FAIL: cannot collect VERSION/git state from ${repo_root}" >&2
+    exit 1
+  fi
+  while IFS= read -r line; do lines+=("${line}"); done <<< "${output}"
+  COLLECTED_VERSION="${lines[0]:-}"
+  COLLECTED_GIT_SHA="${lines[1]:-}"
+  COLLECTED_GIT_DIRTY="${lines[2]:-}"
+  COLLECTED_DIGEST="${lines[4]:-}"
+  COLLECTED_RELEASE_CHANNEL="${lines[3]:-preview}"
+  local invalid=0
+  if [[ ! "${COLLECTED_VERSION}" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then invalid=1; fi
+  if [[ ! "${COLLECTED_GIT_SHA}" =~ ^[0-9a-f]{40}$ ]]; then invalid=1; fi
+  if [[ "${COLLECTED_GIT_DIRTY}" != "0" && "${COLLECTED_GIT_DIRTY}" != "1" ]]; then invalid=1; fi
+  if [[ "${invalid}" -ne 0 ]]; then
+    echo "[lucy-upgrade] FAIL: collected source values are invalid for ${repo_root}" >&2
+    exit 1
+  fi
 }
 
 export_source_revision() {
-  local sha
-  sha="$(git -C "${ROOT}" rev-parse HEAD 2>/dev/null || true)"
-  if [[ "${sha}" =~ ^[0-9a-f]{40}$ ]]; then
-    export LUCY_GIT_SHA="${sha}"
-    if [[ -n "$(git -C "${ROOT}" status --porcelain 2>/dev/null || true)" ]]; then
-      export LUCY_GIT_DIRTY=1
-    else
-      export LUCY_GIT_DIRTY=0
-    fi
-    echo "[lucy-upgrade] source revision ${sha} dirty=${LUCY_GIT_DIRTY}"
-  else
-    echo "[lucy-upgrade] FAIL: source git sha required to stamp BUILD_REVISION; got: ${sha:-<empty>}" >&2
+  collect_build_source "${ROOT}" build-source
+  if [[ "${COLLECTED_VERSION}" != "${LUCY_VERSION}" ]]; then
+    echo "[lucy-upgrade] FAIL: repo VERSION=${COLLECTED_VERSION} does not match LUCY_VERSION=${LUCY_VERSION}" >&2
     exit 1
   fi
+  if [[ -n "${LUCY_GIT_SHA+x}" ]]; then
+    if [[ ! "${LUCY_GIT_SHA:-}" =~ ^[0-9a-f]{40}$ ]]; then
+      echo "[lucy-upgrade] FAIL: host LUCY_GIT_SHA must be 40 lowercase hex; got: ${LUCY_GIT_SHA:-<empty>}" >&2
+      exit 1
+    fi
+    if [[ "${LUCY_GIT_SHA:-}" != "${COLLECTED_GIT_SHA}" ]]; then
+      echo "[lucy-upgrade] FAIL: host LUCY_GIT_SHA=${LUCY_GIT_SHA:-} does not match source HEAD=${COLLECTED_GIT_SHA}" >&2
+      exit 1
+    fi
+  fi
+  if [[ -n "${LUCY_GIT_DIRTY+x}" ]]; then
+    if [[ "${LUCY_GIT_DIRTY:-}" != "0" && "${LUCY_GIT_DIRTY:-}" != "1" ]]; then
+      echo "[lucy-upgrade] FAIL: host LUCY_GIT_DIRTY must be the raw value 0 or 1; got: ${LUCY_GIT_DIRTY:-<empty>}" >&2
+      exit 1
+    fi
+    if [[ "${LUCY_GIT_DIRTY:-}" != "${COLLECTED_GIT_DIRTY}" ]]; then
+      echo "[lucy-upgrade] FAIL: host LUCY_GIT_DIRTY=${LUCY_GIT_DIRTY:-} does not match source status=${COLLECTED_GIT_DIRTY}" >&2
+      exit 1
+    fi
+  fi
+  export LUCY_GIT_SHA="${COLLECTED_GIT_SHA}"
+  export LUCY_GIT_DIRTY="${COLLECTED_GIT_DIRTY}"
+  export LUCY_RELEASE_CHANNEL="preview"
+  EXPECTED_SOURCE_DIGEST="${COLLECTED_DIGEST}"
+  EXPECTED_SOURCE_VERSION="${COLLECTED_VERSION}"
+  EXPECTED_SOURCE_SHA="${COLLECTED_GIT_SHA}"
+  EXPECTED_SOURCE_DIRTY="${COLLECTED_GIT_DIRTY}"
+  echo "[lucy-upgrade] source revision ${LUCY_GIT_SHA} dirty=${LUCY_GIT_DIRTY} channel=${LUCY_RELEASE_CHANNEL}"
+}
+
+verify_source_unchanged_after_build() {
+  collect_build_source "${ROOT}" source-recheck
+  if [[ "${COLLECTED_DIGEST}" != "${EXPECTED_SOURCE_DIGEST}" \
+        || "${COLLECTED_VERSION}" != "${EXPECTED_SOURCE_VERSION}" \
+        || "${COLLECTED_GIT_SHA}" != "${EXPECTED_SOURCE_SHA}" \
+        || "${COLLECTED_GIT_DIRTY}" != "${EXPECTED_SOURCE_DIRTY}" ]]; then
+    echo "[lucy-upgrade] FAIL: source changed during build; recollect the source snapshot and rebuild" >&2
+    exit 1
+  fi
+}
+
+write_build_receipt() {
+  BUILD_RECEIPT_PATH="${LOG_DIR}/build-receipt.json"
+  run_step build-receipt 15 node "${ROOT}/scripts/release/lucy-build-receipt.mjs" \
+    --out "${BUILD_RECEIPT_PATH}" \
+    --entry upgrade \
+    --identity-format schema1 \
+    --image-ref "${IMAGE_REF}" \
+    --image-id "${EXPECTED_IMAGE}" \
+    --platform "${TARGETPLATFORM}" \
+    --product-version "${LUCY_VERSION}" \
+    --release-channel "${LUCY_RELEASE_CHANNEL}" \
+    --git-sha "${LUCY_GIT_SHA}" \
+    --git-dirty "${LUCY_GIT_DIRTY}"
+}
+
+verify_installed_identity() {
+  if [[ "${SKIP_HEALTH}" -eq 1 ]]; then
+    echo "[lucy-upgrade] install verification SKIPPED (--skip-health cannot record installation success)" >&2
+    return 0
+  fi
+  local data_args=()
+  local web_port="${LUCY_WEBUI_HOST_PORT:-}"
+  if [[ "${VOLUME_KIND}" == "named" ]]; then
+    data_args=(--data-volume "${VOLUME_FULL}")
+  else
+    data_args=(--data-bind "${VOLUME_BIND}")
+  fi
+  if is_demo; then
+    web_port="${LUCY_DEMO_WEBUI_HOST_PORT:-55176}"
+  else
+    web_port="${web_port:-5174}"
+  fi
+  run_step install-verify 60 node "${ROOT}/scripts/upgrade/lucy-install-verify.mjs" \
+    --image-ref "${IMAGE_REF}" \
+    --container "${UPGRADED_CONTAINER}" \
+    "${data_args[@]}" \
+    --webui-url "http://127.0.0.1:${web_port}" \
+    --receipt "${BUILD_RECEIPT_PATH}" \
+    --expected-format schema1 \
+    --product-version "${LUCY_VERSION}" \
+    --release-channel "${LUCY_RELEASE_CHANNEL}" \
+    --git-sha "${LUCY_GIT_SHA}" \
+    --git-dirty "${LUCY_GIT_DIRTY}" \
+    --out "${LOG_DIR}/install-verify.json"
 }
 
 # Local demo builds: prefer Tencent mirrors when unset, so a KTX cache miss
@@ -376,8 +485,22 @@ build_and_up() {
   else
     BUILDKIT_PROGRESS=plain run_step build "${TIMEOUT_SECONDS}" "${COMPOSE[@]}" --progress plain build "${SERVICE}"
   fi
+  verify_source_unchanged_after_build
   report_ktx_layer_status "${build_log}"
   EXPECTED_IMAGE="$(run_step image-id 10 docker image inspect "${IMAGE_REF}" --format '{{.Id}}')"
+  write_build_receipt
+  if is_demo; then
+    # Refresh the one-shot service without forcing the existing database to restart.
+    run_step demo-init 60 "${COMPOSE[@]}" up --no-build --no-deps --force-recreate \
+      --exit-code-from lucy-data-init lucy-data-init
+    local init_id init_result
+    init_id="$(run_step init-id 10 "${COMPOSE[@]}" ps -aq lucy-data-init)"
+    init_result="$(run_step init-identity 10 docker inspect --format '{{.Image}} {{.State.ExitCode}}' "$init_id")"
+    if [[ "$init_result" != "$EXPECTED_IMAGE 0" ]]; then
+      echo "[lucy-upgrade] demo init must complete with the built image" >&2
+      return 1
+    fi
+  fi
   run_step recreate 60 "${COMPOSE[@]}" up -d --force-recreate --no-deps --no-build "${SERVICE}"
   UPGRADED_CONTAINER="$(run_step container-id 10 "${COMPOSE[@]}" ps -q "${SERVICE}")"
   [[ -n "${UPGRADED_CONTAINER}" ]] || { echo "error: upgraded container is missing" >&2; return 1; }
@@ -503,6 +626,7 @@ wait_for_health
 # Preservation precedes compatibility/scale mutations and is also checked by
 # the EXIT trap after build/recreate/health failure, under a separate 30s cap.
 verify_preserved_state
+verify_installed_identity
 CORE_FINISHED_MS="$(node -e 'process.stdout.write(String(Date.now()))')"
 echo "[lucy-upgrade] core complete elapsed_ms=$((CORE_FINISHED_MS - UPGRADE_STARTED_MS))"
 # Optional full suites have their own budgets; never let them bypass preserve.
@@ -590,6 +714,10 @@ maybe_ensure_scale_baseline() {
 
 maybe_ensure_scale_baseline
 
+if [[ "$SKIP_HEALTH" -eq 1 ]]; then
+  echo "[lucy-upgrade] health and installation unverified" >&2
+  exit 0
+fi
 if [[ "${VOLUME_KIND}" == "named" ]]; then
   echo "[lucy-upgrade] ok volume=${VOLUME_FULL} preserved=$([[ "${FRESH}" -eq 1 ]] && echo false || echo true) scale=$([[ "${SCALE}" -eq 1 ]] && echo on || echo off)"
 else

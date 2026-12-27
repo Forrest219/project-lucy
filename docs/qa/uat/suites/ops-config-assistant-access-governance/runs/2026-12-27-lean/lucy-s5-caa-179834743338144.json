@@ -1,0 +1,341 @@
+{
+  "start": "2026-12-27T04:57:24.817Z",
+  "finished": "2026-12-27T04:57:38.794Z",
+  "result": "UI_ONLY",
+  "revision": "58589036d6a27ff2ad57d3d62653d9e79565a1d8",
+  "image": "sha256:4f222e3fcd72a618c6528a0335134e79df8daccc298eed31fd80e2be90232c6b",
+  "project": "lucy-s5-caa-179834743338144",
+  "limits": [
+    "2000000000",
+    "4294967296"
+  ],
+  "foreground": [
+    {
+      "label": "/admin/roles/new",
+      "elapsed": 296,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/auth/status",
+          64
+        ],
+        [
+          "/api/branding",
+          22
+        ]
+      ]
+    },
+    {
+      "label": "/admin/roles/caa_wide?tab=overview",
+      "elapsed": 284,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/auth/status",
+          47
+        ],
+        [
+          "/api/branding",
+          9
+        ],
+        [
+          "/api/admin/roles/caa_wide",
+          40
+        ],
+        [
+          "/api/connections",
+          14
+        ],
+        [
+          "/api/admin/authorization-summary/role/caa_wide",
+          30
+        ],
+        [
+          "/api/admin/roles/caa_wide/context-access",
+          37
+        ]
+      ]
+    },
+    {
+      "label": "10 injected preparation timeout",
+      "elapsed": 88,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/roles/caa_wide",
+          6
+        ]
+      ]
+    },
+    {
+      "label": "10 review",
+      "elapsed": 101,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/roles/caa_wide",
+          49
+        ],
+        [
+          "/api/admin/ui-usage/page-view",
+          7
+        ]
+      ]
+    },
+    {
+      "label": "17 confirmed wide role",
+      "elapsed": 213,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/roles/caa_wide",
+          160
+        ]
+      ]
+    },
+    {
+      "label": "10 re-read",
+      "elapsed": 131,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/auth/status",
+          25
+        ],
+        [
+          "/api/branding",
+          5
+        ],
+        [
+          "/api/admin/roles/caa_wide",
+          16
+        ],
+        [
+          "/api/connections",
+          5
+        ],
+        [
+          "/api/admin/authorization-summary/role/caa_wide",
+          11
+        ],
+        [
+          "/api/admin/roles/caa_wide/context-access",
+          7
+        ]
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "label": "09 owner audit",
+      "audit": [
+        {
+          "source": "admin_roles_api",
+          "actor_type": "ui_admin",
+          "change_type": "row_policy_update",
+          "write_status": "committed"
+        },
+        {
+          "source": "admin_roles_api",
+          "actor_type": "ui_admin",
+          "change_type": "row_policy_update",
+          "write_status": "committed"
+        },
+        {
+          "source": "admin_roles_api",
+          "actor_type": "ui_admin",
+          "change_type": "role_patch",
+          "write_status": "committed"
+        }
+      ]
+    }
+  ],
+  "requests": [
+    [
+      "GET",
+      "/api/connections",
+      200,
+      8.59
+    ],
+    [
+      "POST",
+      "/api/connections",
+      200,
+      18.91
+    ],
+    [
+      "POST",
+      "/api/connections",
+      200,
+      2555.86
+    ],
+    [
+      "POST",
+      "/api/connections/sqlite-demo/schema-structure",
+      200,
+      13.63
+    ],
+    [
+      "POST",
+      "/api/catalog/assets/validate",
+      200,
+      5.23
+    ],
+    [
+      "POST",
+      "/api/catalog/assets/upload",
+      200,
+      26.31
+    ],
+    [
+      "PUT",
+      "/api/connections/sqlite-demo/enabled-tables",
+      200,
+      1702.53
+    ],
+    [
+      "POST",
+      "/api/semantic-assets/reindex",
+      200,
+      1237.33
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      42.94
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      187.87
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      40.04
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      99.03
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      26.9
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      1841.57
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      37.81
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      95.37
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      37.57
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      2474.07
+    ],
+    [
+      "POST",
+      "/api/admin/agents",
+      200,
+      117.21
+    ],
+    [
+      "POST",
+      "/api/admin/agents",
+      200,
+      84.49
+    ],
+    [
+      "POST",
+      "/api/admin/agents",
+      200,
+      95.55
+    ],
+    [
+      "POST",
+      "/api/admin/agents",
+      200,
+      90.58
+    ],
+    [
+      "POST",
+      "/api/admin/row-policy/templates",
+      200,
+      9.34
+    ],
+    [
+      "POST",
+      "/api/admin/row-policy/templates",
+      200,
+      58.21
+    ],
+    [
+      "GET",
+      "/api/admin/roles/caa_wide",
+      200,
+      22.12
+    ]
+  ]
+}

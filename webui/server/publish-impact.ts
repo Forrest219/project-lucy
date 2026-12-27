@@ -29,7 +29,9 @@ import path from "node:path";
 import { parse } from "yaml";
 import {
   CALIBER_BINDINGS_DIR_NAME,
+  EXPOSURE_DIR_NAME,
   caliberBindingsPath,
+  exposurePath,
   resolveContentPaths,
   type ContentPaths
 } from "./paths";
@@ -163,7 +165,8 @@ export type PublishEvidence =
 export async function readPublishEvidence(
   projectRoot: string,
   reference: string,
-  scan?: PublishContentScan
+  scan?: PublishContentScan,
+  contentPaths?: ContentPaths
 ): Promise<PublishEvidence | null> {
   let kind: "diff" | "snapshot" | "baseline";
   let logicalPath: string;
@@ -196,13 +199,13 @@ export async function readPublishEvidence(
 
   if (kind === "snapshot") {
     if (!current) return null;
-    const bytes = await readCurrentContent(projectRoot, logicalPath);
+    const bytes = await readCurrentContent(projectRoot, logicalPath, contentPaths);
     if (!bytes) return null;
     return { kind, logicalPath, content: bytes.toString("utf8") };
   }
 
   const baselineBytes = baselineDigest ? await readPublishBlob(projectRoot, baselineDigest) : null;
-  const currentBytes = current ? await readCurrentContent(projectRoot, logicalPath) : null;
+  const currentBytes = current ? await readCurrentContent(projectRoot, logicalPath, contentPaths) : null;
 
   if (!currentBytes) {
     // The file is gone. The previous version still exists, so the honest
@@ -241,7 +244,9 @@ async function readCurrentContent(
     ["semantic-layer/", paths.semanticLayer],
     ["wiki/", paths.wiki],
     // P0-1 —— 绑定文件也要能取到当前字节（证据／差异用）。
-    [`${CALIBER_BINDINGS_DIR_NAME}/`, caliberBindingsPath(paths)]
+    [`${CALIBER_BINDINGS_DIR_NAME}/`, caliberBindingsPath(paths)],
+    // P1-26 —— 暴露台账也要能取到当前字节（证据／差异用）。
+    [`${EXPOSURE_DIR_NAME}/`, exposurePath(paths)]
   ];
   for (const [prefix, root] of roots) {
     if (!logicalPath.startsWith(prefix)) continue;

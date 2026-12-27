@@ -29,19 +29,20 @@ export type PublishHistoryReindexStatusFilter =
   | "running"
   | "not_run";
 
-export type TriggerLabel = "WebUI 发布" | "WebUI 强制重建索引" | "整批恢复" | "系统";
+export type TriggerLabel = "助手发布" | "WebUI 发布" | "WebUI 强制重建索引" | "整批恢复" | "系统";
 export type ReindexLabel = "成功" | "失败" | "进行中" | "未执行";
 
 export function coerceTrigger(
   raw: SemanticAssetReleaseTrigger | undefined
 ): SemanticAssetReleaseTrigger {
-  if (raw === "webui_manual_reindex" || raw === "webui_publish" || raw === "webui_restore") return raw;
+  if (raw === "mcp_publish" || raw === "webui_manual_reindex" || raw === "webui_publish" || raw === "webui_restore") return raw;
   return "webui_publish";
 }
 
 export function triggerLabelFor(record: SemanticAssetReleaseRecord): TriggerLabel {
   const trigger = coerceTrigger(record.trigger);
   if (trigger === "webui_manual_reindex") return "WebUI 强制重建索引";
+  if (trigger === "mcp_publish") return "助手发布";
   if (trigger === "webui_restore") return "整批恢复";
   if (trigger === "webui_publish") return "WebUI 发布";
   return "系统";

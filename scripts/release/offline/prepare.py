@@ -8,6 +8,7 @@ from pathlib import Path
 
 from control import HERE, baselines, current, d, env
 from release import render
+import proof
 
 sys.path.insert(0, str(Path("scripts/deploy").resolve()))
 from image_identity import archive_identity
@@ -44,11 +45,14 @@ def restore(p, source):
     original = d.plan(p["version"], p["commit"], state["origin"])
     src = ROOT / original["revision"]
     r = d.read(src / "image.json")
+    d.validate_build_proof(src, p, r, require_present=True)
     d.require(r["plan"] == original and d.sha(src / "image.log") == r["logSha256"]
               and state["sha256"] == d.sha(IMAGE) and state["identity"] == archive_identity(IMAGE)
               and r["dockerId"] == state["identity"]["configId"], "candidate receipt mismatch")
     run("docker", "load", "-i", IMAGE)
     d.require(d.image_id(original["image"]) == r["dockerId"], "wrong loaded image")
+    proof.check_image(original["image"], product_version=p["version"], git_sha=p["commit"],
+                      expected_config_id=r["dockerId"])
     return src
 
 
@@ -73,7 +77,10 @@ def candidate(p):
                             p["version"], p["ktxVersion"], p["commit"]], stdout=log, stderr=subprocess.STDOUT, check=True)
     shutil.move(pre, src / "precheck.log")
     identity = archive_identity(IMAGE)
-    d.require(d.read(src / "image.json")["dockerId"] == identity["configId"]
+    receipt = d.read(src / "image.json")
+    doc = d.validate_build_proof(src, p, receipt, require_present=True)
+    d.require(doc["configId"] == receipt["dockerId"] == identity["configId"]
+              and identity["platform"] == d.PLATFORM
               and identity["platformManifestDigest"], "need manifest and config")
     d.write(STATE, dict(run=env["GITHUB_RUN_ID"], commit=p["commit"], revision=p["revision"], origin=src.name,
                         identity=identity, sha256=d.sha(IMAGE), previous=env["SOURCE"]))
@@ -97,6 +104,10 @@ def validate_upgrade(path, p, old, image):
 
 
 def package(p, src, state):
+    receipt = d.read(src / "image.json")
+    doc = d.validate_build_proof(src, p, receipt, require_present=True)
+    d.require(doc["configId"] == receipt["dockerId"] == state["identity"]["configId"],
+              "candidate build proof mismatch")
     e = src / "evidence"
     e.mkdir()
     for i, old in enumerate(baselines(p)):
@@ -105,7 +116,8 @@ def package(p, src, state):
         shutil.move(path, e / old["revision"])
     log = (src / "image.log").read_text()
     d.require(all(k in log for k in ("builder=lucy-amd64", "ok offline python + sl validate",
-              "BUILD_REVISION=" + p["commit"], "ok source revision", "gate G8", "done image="))
+              "BUILD_REVISION=" + p["commit"], "ok source revision", "ok build identity",
+              "gate G8", "done image="))
               and (src / "build/buildx-metadata.json").stat().st_size and (src / "precheck.log").stat().st_size,
               "incomplete build or precheck")
     gates = d.read(src / "gates.json")
@@ -121,6 +133,8 @@ def package(p, src, state):
     (out / "evidence").mkdir(exist_ok=True)
     m = d.read(out / "delivery-manifest.json")
     d.require(all(m["image"][k] == v for k, v in state["identity"].items()), "package identity changed")
+    d.require(m["image"].get("releaseChannel") == "unknown" and
+              m["image"]["configId"] == doc["configId"], "package build proof mismatch")
     run("bash", "scripts/release/offline/recheck.sh")
     render(out, m)
 

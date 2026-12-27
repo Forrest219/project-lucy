@@ -1,0 +1,12 @@
+ir01-guardian-1798360524-55420 sha256:16746430c5c33ff1cf09fc6d46940f69e9c197bfc8186e08c93ca5af21325dc5
+ Volume ir01-guardian-1798360524-55420_private Creating
+ Volume ir01-guardian-1798360524-55420_archive Creating
+ Volume ir01-guardian-1798360524-55420_source Creating
+ Volume ir01-guardian-1798360524-55420_private Created
+ Volume ir01-guardian-1798360524-55420_source Created
+ Volume ir01-guardian-1798360524-55420_archive Created
+ Container ir01-guardian-1798360524-55420-lucy-run-b2b5fc7305ab Creating
+ Container ir01-guardian-1798360524-55420-lucy-run-b2b5fc7305ab Created
+PASS foreign listener rejected leader exit, descendant socket released, independent listener preserved
+PASS expired request, timed release and late duplicate leader exit, descendant socket released, independent listener preserved
+time="2026-12-27T16:35:34+08:00" level=warning msg="Warning: No resource found to remove for project \"ir01-guardian-1798360524-55420\"."

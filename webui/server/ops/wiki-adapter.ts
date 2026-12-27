@@ -56,6 +56,7 @@ import { withWikiWriteQueue } from "../wiki-write-queue.js";
 import { getOpsToolSpec } from "./control-plane.js";
 import {
   authorizeOpsTargets,
+  resolveWikiInitialReaders,
   normalizeOpsTargetRoles,
   normalizeOpsWikiKey
 } from "./ops-grants.js";
@@ -83,6 +84,7 @@ export const WIKI_OPS_WRITE_TOOL_NAMES: readonly string[] = [
 
 /** 幂等失败恢复时保留的稳定冲突/校验码。 */
 export const OPS_WIKI_CODES = {
+  initialReadersRequired: "ops_wiki_initial_readers_required",
   pathForbidden: "ops_wiki_path_forbidden",
   entryTypeForbidden: "ops_wiki_entry_type_forbidden",
   operationInvalid: "ops_wiki_operation_invalid",
@@ -162,7 +164,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 function canonicalAclKey(acl: { state: string; roles?: string[] }): string {
-  if (acl.state === "roles") return `roles:${[...(acl.roles ?? [])].sort().join(",")}`;
+  if (acl.state === "roles") return JSON.stringify([...(acl.roles ?? [])].sort());
   return acl.state;
 }
 
@@ -179,6 +181,7 @@ function memberMeta(member: { meta?: Record<string, unknown> }) {
   return {
     id: String(meta.wikiKey ?? ""),
     connectionId: "",
+    ...(typeof meta.wikiInitialReaders === "string" ? { wikiInitialReaders: meta.wikiInitialReaders } : {}),
     ...(typeof meta.wikiKey === "string" ? { wikiKey: meta.wikiKey } : {}),
     ...(Array.isArray(meta.targetRoles)
       ? { targetRoles: meta.targetRoles.filter((role): role is string => typeof role === "string") }
@@ -683,7 +686,7 @@ async function analyzeContentTarget(
       target_file_version: targetHash,
       acl: uploadPreview.access.final_acl,
       direction: uploadPreview.access.direction,
-      access_unchanged: true
+      access_unchanged: !isCreate
     };
   } else if (target.operation === "create" || target.operation === "update") {
     const isCreate = target.operation === "create";
@@ -861,6 +864,19 @@ export class OpsWikiContentAdapter implements OpsToolAdapter {
     const perTarget: OpsPlanTarget[] = [];
     for (const target of targets) {
       const analysis = await analyzeContentTarget(ctx.projectRoot, target);
+      let wikiInitialReaders: string | undefined;
+      if (target.expected === null) {
+        const preset = resolveWikiInitialReaders(ctx.grants ?? [], target.key);
+        const acl = analysis.after.acl as { state: string; roles?: string[] };
+        const roles = acl.state === "all" ? ["*"] : acl.state === "empty" ? [] : normalizeOpsTargetRoles(acl.roles);
+        if (!preset || !roles || JSON.stringify(preset.roles) !== JSON.stringify(roles)) {
+          throw new OpsWikiError(OPS_WIKI_CODES.initialReadersRequired,
+            "初始读者须与唯一有效的所有者预设完全一致。请保留草稿，联系所有者复核或由有权管理员在 Wiki 页面预建受限文档后更新。", 403);
+        }
+        wikiInitialReaders = JSON.stringify(preset);
+        analysis.after.initial_readers = preset;
+        analysis.after.visibility = acl.state === "empty" ? "无人可见" : acl.state === "all" ? "全部角色可见" : "仅指定角色可见";
+      }
       perTarget.push({
         id: target.key,
         groupId: "wiki-content-batch",
@@ -878,7 +894,7 @@ export class OpsWikiContentAdapter implements OpsToolAdapter {
           oldSummary: analysis.before,
           newSummary: analysis.after
         },
-        meta: { wikiKey: target.key }
+        meta: { wikiKey: target.key, ...(wikiInitialReaders ? { wikiInitialReaders } : {}) }
       });
     }
     return {
@@ -909,6 +925,10 @@ export class OpsWikiContentAdapter implements OpsToolAdapter {
             preview_digest?: string;
             target_hash: string;
           };
+          // 升级前已生成的创建计划没有预设版本，须重新预演。
+          if (payload.expected === null && !member.meta?.wikiInitialReaders) {
+            throw new OpsWikiError(OPS_WIKI_CODES.initialReadersRequired, "请按所有者预设重新预演新建。", 409);
+          }
           await analyzeContentTarget(ctx.projectRoot, payload, {
             expectedPreviewDigest: payload.preview_digest,
             expectedTargetHash: payload.target_hash
@@ -956,6 +976,8 @@ export class OpsWikiContentAdapter implements OpsToolAdapter {
                 payload.expected as string
               );
             }
+            written.push(payload.key);
+            ctx.setEffectPhase(member.id, "written");
             const stored = await readWikiBytes(ctx.projectRoot, payload.key);
             const storedHash = stored === null ? null : wikiContentHash(stored);
             if (storedHash !== payload.target_hash) {
@@ -965,10 +987,25 @@ export class OpsWikiContentAdapter implements OpsToolAdapter {
                 500
               );
             }
-            written.push(payload.key);
-            ctx.setEffectPhase(member.id, "written");
           } catch (error) {
             if (error instanceof OpsAuthorityRecheckDeniedError) throw error;
+            // Wiki 服务可能已替换文件，随后才在快照或审计阶段抛错。只有确认原值
+            // 未变才能报告无残留失败，首次写入也不得跳过该检查。
+            if (!written.includes(payload.key)) {
+              const bytes = await readWikiBytes(ctx.projectRoot, payload.key).catch(() => undefined);
+              if (bytes === undefined) {
+                throw recoveryOutcomeError(error, { written_targets: written, unverified_target: payload.key });
+              }
+              const actual = bytes === null ? null : wikiContentHash(bytes);
+              if (actual !== payload.expected) {
+                if (actual === payload.target_hash) {
+                  written.push(payload.key);
+                  ctx.setEffectPhase(member.id, "written");
+                } else {
+                  throw recoveryOutcomeError(error, { written_targets: written, unverified_target: payload.key });
+                }
+              }
+            }
             if (written.length > 0) {
               this.partialWrites.add(member.id);
               throw recoveryOutcomeError(error, { written_targets: written, failed_target: payload.key });

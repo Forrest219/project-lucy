@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FilePlus, FolderPlus } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "../components/PageHeader";
-import { requestConfirm } from "../components/ui";
+import { AsyncRegion, requestConfirm } from "../components/ui";
 import { TemplatePicker } from "../components/TemplatePicker";
 import { WikiAccessDrawer } from "../components/WikiAccessDrawer";
 import { WikiBatchAccessDrawer } from "../components/WikiBatchAccessDrawer";
@@ -168,19 +168,6 @@ export function WikiEditor() {
     return dirParam;
   }, [dirParam, key, mode]);
 
-  const batchDirectoryRef = useRef(dirParam);
-  // Spec 193 §7.1 — switching the directory clears the explicit selection so
-  // no hidden document stays selected.
-  useEffect(() => {
-    if (batchDirectoryRef.current === dirParam) {
-      return;
-    }
-    batchDirectoryRef.current = dirParam;
-    setBatchSelectedKeys([]);
-    setBatchSelectionMode(false);
-    setBatchNotice("切换目录已清空批量选择：选择范围只包含当前目录的具体文档。");
-  }, [dirParam]);
-
   // Local buffer for the frontmatter / body the user is editing.
   // The dirty flag tells us to skip applying loaded-page content
   // back over local edits on subsequent renders.
@@ -222,6 +209,18 @@ export function WikiEditor() {
   const [batchSelectionMode, setBatchSelectionMode] = useState(false);
   const [batchSelectedKeys, setBatchSelectedKeys] = useState<string[]>([]);
   const [batchNotice, setBatchNotice] = useState<string | null>(null);
+  const batchDirectoryRef = useRef(dirParam);
+  // Spec 193 §7.1 — switching the directory clears the explicit selection so
+  // no hidden document stays selected.
+  useEffect(() => {
+    if (batchDirectoryRef.current === dirParam) {
+      return;
+    }
+    batchDirectoryRef.current = dirParam;
+    setBatchSelectedKeys([]);
+    setBatchSelectionMode(false);
+    setBatchNotice(batchSelectedKeys.length > 0 ? "切换目录已清空批量选择：选择范围只包含当前目录的具体文档。" : null);
+  }, [dirParam, batchSelectedKeys.length]);
   const [batchDrawerOpen, setBatchDrawerOpen] = useState(false);
   const [batchOperationId, setBatchOperationId] = useState<string | null>(null);
   const [deleteDirectoryPath, setDeleteDirectoryPath] = useState<string | null>(null);
@@ -261,7 +260,12 @@ export function WikiEditor() {
     setIsDirty(false);
   }
   const sourceRef = useRef<string>(`${key}::${mode}::init`);
-  const preserveBufferForKeyRef = useRef<string | null>(null);
+  // The URL can change before the next document arrives. Bind the edit buffer
+  // to the response that populated it, including its optimistic write token.
+  const [bufferSource, setBufferSource] = useState<{ key: string; mode: PageMode; version?: string } | null>(null);
+  const previewRequest = useRef(0);
+  const newDraftKey = useRef<string | null>(null);
+  const queuedPreflight = useRef<string | null>(null);
   const lastResolvedKeyRef = useRef<string>(key);
   // Refs that always reflect the latest content / frontmatter. Updated
   // synchronously from the change handlers so the Save Preflight and
@@ -289,7 +293,18 @@ export function WikiEditor() {
       return;
     }
     lastResolvedKeyRef.current = key;
-    setUiMode("read");
+    // Reset the source marker too, so A → directory → A can hydrate again.
+    sourceRef.current = "";
+    previewRequest.current++;
+    setBufferSource(null);
+    setPreview(null);
+    setPreviewVersion(null);
+    setPreviewLoading(false);
+    setPreviewError(null);
+    setTemplatePickerOpen(false);
+    setAccessDrawerOpen(false);
+    setUiMode(newDraftKey.current === key ? "edit" : "read");
+    newDraftKey.current = null;
     setPreflightOpen(false);
     setVersionHistoryOpen(false);
     setSelectedVersionId(null);
@@ -314,18 +329,14 @@ export function WikiEditor() {
   // generated from the URL. We only do this on the transition into a
   // draft so existing pages are not overwritten.
   useEffect(() => {
-    if (mode !== "draft") {
-      return;
-    }
-    if (preserveBufferForKeyRef.current === key) {
-      preserveBufferForKeyRef.current = null;
-      sourceRef.current = `${key}::${mode}::preserved`;
+    if (mode !== "draft" || !listQuery.isSuccess) {
       return;
     }
     const sourceKey = `${key}::${mode}::seeded`;
     if (sourceRef.current === sourceKey) {
       return;
     }
+    setBufferSource({ key, mode });
     if (slRef) {
       frontmatterRef.current = { sl_refs: [slRef] };
       setFrontmatter({ sl_refs: [slRef] });
@@ -339,11 +350,15 @@ export function WikiEditor() {
     dirtyRef.current = false;
     setIsDirty(false);
     sourceRef.current = sourceKey;
-  }, [key, mode, slRef]);
+  }, [key, mode, slRef, listQuery.isSuccess]);
 
   const pageQuery = useQuery({
     queryKey: queryKeys.wikiPage(key),
-    queryFn: () => apiGet<WikiPage>(`/api/wiki/${encodeURIComponent(key)}`),
+    queryFn: async () => {
+      const page = await apiGet<WikiPage>(`/api/wiki/${encodeURIComponent(key)}`);
+      if (page.key !== key) throw new Error("文档与所选路径不一致，请重新读取。");
+      return page;
+    },
     enabled: Boolean(key) && mode === "loaded"
   });
 
@@ -381,17 +396,15 @@ export function WikiEditor() {
     if (!pageQuery.data) {
       return;
     }
-    // The buffer was hydrated for a draft on this key — keep that
-    // state unless the user explicitly starts editing. The dirty flag
-    // is set by every change handler, so once the user types anything
-    // we MUST NOT overwrite their input.
+    // Keep the draft and its original version together through background reads.
     if (dirtyRef.current) {
       return;
     }
-    const sourceKey = `${key}::${mode}::loaded`;
+    const sourceKey = `${key}::${mode}::${pageQuery.data.file_version}`;
     if (sourceRef.current === sourceKey) {
       return;
     }
+    setBufferSource({ key, mode, version: pageQuery.data.file_version });
     setFrontmatter(pageQuery.data.frontmatter);
     frontmatterRef.current = pageQuery.data.frontmatter;
     setContent(pageQuery.data.content);
@@ -400,6 +413,12 @@ export function WikiEditor() {
     sourceRef.current = sourceKey;
   }, [key, mode, pageQuery.data]);
 
+  const listReady = listQuery.isSuccess;
+  const bufferReady = bufferSource?.key === key && bufferSource.mode === mode &&
+    (mode === "draft" || (pageQuery.data?.key === key && !pageQuery.isError));
+  const workspaceReady = listReady && (mode === "library" || bufferReady);
+  const readQuery = listReady ? pageQuery : listQuery;
+
   const saveMutation = useMutation({
     mutationFn: () =>
       apiPut<WikiPreview>(`/api/wiki/${encodeURIComponent(key)}`, {
@@ -407,7 +426,7 @@ export function WikiEditor() {
         frontmatter,
         content,
         // Spec §4.3: content and ACL saves share one version token (428 missing / 409 stale).
-        expected_version: pageQuery.data?.file_version
+        expected_version: bufferSource?.version
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.wiki });
@@ -509,14 +528,14 @@ export function WikiEditor() {
 
   const restoreMutation = useMutation({
     mutationFn: () => {
-      if (!restorePreview) {
+      if (!restorePreview?.currentFileVersion || restorePreview.key !== key) {
         throw new Error("缺少恢复预检结果。");
       }
       return apiPost<WikiVersionRestoreResult>(
         `/api/wiki/${encodeURIComponent(key)}/versions/${encodeURIComponent(
           restorePreview.versionId
         )}/restore`,
-        {}
+        { expected_version: restorePreview.currentFileVersion }
       );
     },
     onSuccess: (result) => {
@@ -764,7 +783,7 @@ export function WikiEditor() {
   // edit before downstream consumers have a chance to read it.
   // Debounced dry-run preview. Only PUTs with dryRun: true.
   useEffect(() => {
-    if (!key.endsWith(".md")) {
+    if (!workspaceReady || !key.endsWith(".md")) {
       return;
     }
     const timeout = window.setTimeout(() => {
@@ -772,11 +791,11 @@ export function WikiEditor() {
     }, 350);
     return () => window.clearTimeout(timeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, previewBody]);
+  }, [key, previewBody, workspaceReady]);
 
   const runDryRunRef = useRef<() => void>(() => undefined);
   const runDryRun = useCallback(() => {
-    if (!key.endsWith(".md")) {
+    if (!workspaceReady || !key.endsWith(".md")) {
       return;
     }
     const body = {
@@ -784,6 +803,7 @@ export function WikiEditor() {
       frontmatter: frontmatterRef.current,
       content: contentRef.current
     };
+    const request = ++previewRequest.current;
     const startedVersion = wikiDraftVersion(body.frontmatter, body.content);
     setPreviewLoading(true);
     apiPut<WikiPreview>(`/api/wiki/${encodeURIComponent(key)}`, body)
@@ -792,7 +812,7 @@ export function WikiEditor() {
         // request was in flight. A later runDryRun will pick up the
         // current draft and the Save Preflight must never show a diff
         // that does not match the editor buffer.
-        if (currentDraftVersionRef.current !== startedVersion) {
+        if (request !== previewRequest.current || currentDraftVersionRef.current !== startedVersion) {
           return;
         }
         setPreview(data);
@@ -800,7 +820,7 @@ export function WikiEditor() {
         setPreviewError(null);
       })
       .catch((caught: unknown) => {
-        if (currentDraftVersionRef.current !== startedVersion) {
+        if (request !== previewRequest.current || currentDraftVersionRef.current !== startedVersion) {
           return;
         }
         setPreview(null);
@@ -808,11 +828,11 @@ export function WikiEditor() {
         setPreviewError(caught instanceof Error ? caught.message : "预览失败");
       })
       .finally(() => {
-        if (currentDraftVersionRef.current === startedVersion) {
+        if (request === previewRequest.current && currentDraftVersionRef.current === startedVersion) {
           setPreviewLoading(false);
         }
       });
-  }, [key]);
+  }, [key, workspaceReady]);
   runDryRunRef.current = runDryRun;
 
   function updateFrontmatter(next: WikiFrontmatter) {
@@ -962,6 +982,10 @@ export function WikiEditor() {
   }
 
   function startNewDirectory(input: { parent: string; name: string }) {
+    if (!listReady) {
+      setNewDirectoryError("请等待目录读取成功后再创建目录。");
+      return;
+    }
     const parent = normalizeOptionalDirectoryInput(input.parent);
     if (parent) {
       const parentError = validateDirectory(parent);
@@ -1185,6 +1209,10 @@ export function WikiEditor() {
   }
 
   function startNewWiki(input: { directory: string; fileName: string }) {
+    if (!listReady) {
+      setNewDocumentError("请等待目录读取成功后再创建文档。");
+      return;
+    }
     const directory = normalizeDirectoryInput(input.directory);
     const directoryError = validateDirectory(directory);
     if (directoryError) {
@@ -1210,6 +1238,7 @@ export function WikiEditor() {
     }
     setNewDocumentOpen(false);
     setNewDocumentError(null);
+    newDraftKey.current = draftKey;
     setSearchParams(next, { replace: true });
     markClean();
     sourceRef.current = `${draftKey}::navigated`;
@@ -1342,6 +1371,7 @@ export function WikiEditor() {
   function requestBackToRead() {
     const proceed = () => {
       if (mode === "loaded" && pageQuery.data) {
+        setBufferSource({ key, mode, version: pageQuery.data.file_version });
         setFrontmatter(pageQuery.data.frontmatter);
         frontmatterRef.current = pageQuery.data.frontmatter;
         setContent(pageQuery.data.content);
@@ -1636,6 +1666,11 @@ export function WikiEditor() {
         toast.error("请先选择或新建 Markdown 文档。");
         return;
       }
+      if (!workspaceReady) {
+        // A shortcut during the initial read may run only for that same document.
+        if (!listQuery.isError && !pageQuery.isError) queuedPreflight.current = key;
+        return;
+      }
       if (uiMode !== "edit") {
         setUiMode("edit");
       }
@@ -1644,7 +1679,17 @@ export function WikiEditor() {
     window.addEventListener("keydown", handle);
     return () => window.removeEventListener("keydown", handle);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uiMode, key, frontmatter, content]);
+  }, [uiMode, key, frontmatter, content, workspaceReady, listQuery.isError, pageQuery.isError]);
+
+  useEffect(() => {
+    if (queuedPreflight.current !== key || listQuery.isError || pageQuery.isError) {
+      queuedPreflight.current = null;
+    } else if (workspaceReady && key) {
+      queuedPreflight.current = null;
+      setUiMode("edit");
+      openSavePreflight();
+    }
+  }, [key, workspaceReady, listQuery.isError, pageQuery.isError]);
 
   /** Spec 193 §6.1 — the aggregate authorization entry of the open document. */
   const currentPageAccess = useMemo(
@@ -1725,11 +1770,12 @@ export function WikiEditor() {
         badges={null}
         actions={
           <div className="pl-wiki-header-actions" data-testid="wiki-header-actions">
-            {uiMode === "read" ? (
+            {!workspaceReady && mode !== "library" ? null : uiMode === "read" ? (
               mode === "library" ? (
                 <>
                   <button
                     className="pl-btn pl-btn--primary"
+                    disabled={!listReady}
                     data-testid="wiki-upload-button"
                     onClick={() => openUpload("create")}
                     type="button"
@@ -1738,6 +1784,7 @@ export function WikiEditor() {
                   </button>
                   <button
                     className="pl-btn pl-btn--ghost"
+                    disabled={listQuery.isError}
                     data-testid="wiki-new-button"
                     onClick={() => openNewDocumentDialog()}
                     type="button"
@@ -1883,6 +1930,7 @@ export function WikiEditor() {
               <button
                 aria-label="新建目录"
                 className="pl-wiki-sidebar-action"
+                disabled={listQuery.isError}
                 data-testid="wiki-sidebar-create-directory"
                 onClick={() => openNewDirectoryDialog()}
                 title="新建目录"
@@ -1893,6 +1941,7 @@ export function WikiEditor() {
               <button
                 aria-label="在当前目录新建文档"
                 className="pl-wiki-sidebar-action"
+                disabled={listQuery.isError}
                 data-testid="wiki-sidebar-create-document"
                 onClick={() => openNewDocumentDialog()}
                 title="新建文档"
@@ -1902,7 +1951,7 @@ export function WikiEditor() {
               </button>
             </div>
           </div>
-          {slRef ? (
+          {slRef && listReady ? (
             <p
               className="pl-notice pl-wiki-context-hint"
               data-testid="wiki-context-hint"
@@ -1935,7 +1984,15 @@ export function WikiEditor() {
             )}
             data-testid="wiki-body"
           >
-            {mode === "library" ? (
+            {!workspaceReady ? (
+              <AsyncRegion
+                status={readQuery.isError ? "error" : "pending"}
+                label={!listReady ? "文档目录" : "文档正文"}
+                error={readQuery.error}
+                onRetry={() => void readQuery.refetch()}
+                minHeight={160}
+              />
+            ) : mode === "library" ? (
               <WikiLibraryHome
                 accessFilter={accessFilter}
                 directories={serverDirectories}
@@ -1990,7 +2047,7 @@ export function WikiEditor() {
           setTemplatePickerOpen(false);
           toast.success("模板已填充，请补全高亮字段后保存预检。");
         }}
-        open={templatePickerOpen}
+        open={workspaceReady && templatePickerOpen}
       />
 
       <WikiNewDirectoryDialog
@@ -2027,7 +2084,7 @@ export function WikiEditor() {
         isSaving={saveMutation.isPending}
         onCancel={() => setPreflightOpen(false)}
         onConfirmSave={() => saveMutation.mutate()}
-        open={preflightOpen}
+        open={workspaceReady && preflightOpen}
         state={preflightState}
       />
 
@@ -2167,7 +2224,7 @@ export function WikiEditor() {
         onSaved={() => {
           queryClient.invalidateQueries({ queryKey: queryKeys.wiki });
         }}
-        open={accessDrawerOpen}
+        open={workspaceReady && accessDrawerOpen}
         title={wikiTitleFromKey(key)}
         wikiKey={key}
       />

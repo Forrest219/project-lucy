@@ -1,0 +1,3246 @@
+{
+  "run": "dmmy58hzsr",
+  "started": "2026-12-27T02:33:36.891Z",
+  "head": "bee344162102bd0ef35dd31a3396213b59288308",
+  "image": "sha256:5391965367ebc15426d73c00510650f0917e23f108f8770766096e053b7de4e6",
+  "api": [
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 11
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "admin/admins",
+      "method": "POST",
+      "status": 200,
+      "ms": 33
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "admin/admins",
+      "method": "POST",
+      "status": 200,
+      "ms": 27
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "admin/admins",
+      "method": "POST",
+      "status": 200,
+      "ms": 27
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "admin/admins",
+      "method": "POST",
+      "status": 200,
+      "ms": 33
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "admin/admins",
+      "method": "POST",
+      "status": 200,
+      "ms": 98
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "admin/admins",
+      "method": "POST",
+      "status": 200,
+      "ms": 30
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 19
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "connections",
+      "method": "GET",
+      "status": 200,
+      "ms": 4
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "connections",
+      "method": "POST",
+      "status": 200,
+      "ms": 8
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "connections",
+      "method": "POST",
+      "status": 200,
+      "ms": 2287
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "connections/sqlite-demo/schema-structure",
+      "method": "POST",
+      "status": 200,
+      "ms": 13
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "catalog/assets/validate",
+      "method": "POST",
+      "status": 200,
+      "ms": 7
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "catalog/assets/upload",
+      "method": "POST",
+      "status": 200,
+      "ms": 33
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "connections/sqlite-demo/enabled-tables",
+      "method": "PUT",
+      "status": 200,
+      "ms": 1375
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "semantic-assets/reindex",
+      "method": "POST",
+      "status": 200,
+      "ms": 1022
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "metrics",
+      "method": "GET",
+      "status": 200,
+      "ms": 4
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "metrics",
+      "method": "POST",
+      "status": 201,
+      "ms": 14
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "metrics",
+      "method": "GET",
+      "status": 200,
+      "ms": 4
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "metrics",
+      "method": "POST",
+      "status": 201,
+      "ms": 11
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "metrics",
+      "method": "GET",
+      "status": 200,
+      "ms": 4
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "metrics",
+      "method": "POST",
+      "status": 201,
+      "ms": 11
+    },
+    {
+      "phase": "setup",
+      "who": "ops",
+      "path": "metrics",
+      "method": "GET",
+      "status": 200,
+      "ms": 5
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "admin/agents/demo_agent/tokens",
+      "method": "POST",
+      "status": 200,
+      "ms": 23
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "admin/agents/east_agent/tokens",
+      "method": "POST",
+      "status": 200,
+      "ms": 25
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 17
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/preview",
+      "method": "POST",
+      "status": 200,
+      "ms": 10
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/commit",
+      "method": "POST",
+      "status": 200,
+      "ms": 27
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 9
+    },
+    {
+      "phase": "DM-01",
+      "who": "ops",
+      "path": "metrics",
+      "method": "GET",
+      "status": 403,
+      "code": "METRIC_DUTY_REQUIRED",
+      "ms": 5
+    },
+    {
+      "phase": "DM-01",
+      "who": "draft",
+      "path": "metrics",
+      "method": "GET",
+      "status": 200,
+      "ms": 11
+    },
+    {
+      "phase": "DM-01",
+      "who": "binder",
+      "path": "metrics/binding-options",
+      "method": "GET",
+      "status": 200,
+      "ms": 16
+    },
+    {
+      "phase": "DM-01",
+      "who": "draft",
+      "path": "metrics/binding-options",
+      "method": "GET",
+      "status": 200,
+      "ms": 10
+    },
+    {
+      "phase": "DM-01",
+      "who": "lead",
+      "path": "metrics/binding-options",
+      "method": "GET",
+      "status": 400,
+      "code": "METRIC_CONTEXT_REQUIRED",
+      "ms": 4
+    },
+    {
+      "phase": "DM-01",
+      "who": "ops",
+      "path": "metrics",
+      "method": "GET",
+      "status": 403,
+      "code": "METRIC_DUTY_REQUIRED",
+      "ms": 4
+    },
+    {
+      "phase": "DM-01",
+      "who": "anonymous",
+      "path": "metrics",
+      "method": "GET",
+      "status": 401,
+      "code": "AUTH_REQUIRED",
+      "ms": 1
+    },
+    {
+      "phase": "DM-01",
+      "who": "draft",
+      "path": "metrics/sales_old.revenue",
+      "method": "GET",
+      "status": 404,
+      "code": "METRIC_NOT_FOUND",
+      "ms": 4
+    },
+    {
+      "phase": "DM-01",
+      "who": "draft",
+      "path": "metrics/sales.never",
+      "method": "GET",
+      "status": 404,
+      "code": "METRIC_NOT_FOUND",
+      "ms": 4
+    },
+    {
+      "phase": "DM-01",
+      "who": "draft",
+      "path": "metrics",
+      "method": "GET",
+      "status": 200,
+      "ms": 8
+    },
+    {
+      "phase": "DM-01",
+      "who": "empty",
+      "path": "metrics",
+      "method": "GET",
+      "status": 200,
+      "ms": 8
+    },
+    {
+      "phase": "DM-01",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 18
+    },
+    {
+      "phase": "DM-01",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 13
+    },
+    {
+      "phase": "DM-01",
+      "who": "draft",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 35,
+      "operation": "00c2aae9-9344-4d3d-922a-3644911e2e1e"
+    },
+    {
+      "phase": "DM-01",
+      "who": "draft",
+      "path": "metrics",
+      "method": "GET",
+      "status": 200,
+      "ms": 9
+    },
+    {
+      "phase": "DM-01",
+      "who": "draft",
+      "path": "metrics/sales.dmmy58hzsrbound",
+      "method": "PUT",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 15
+    },
+    {
+      "phase": "DM-01",
+      "who": "binder",
+      "path": "metrics/sales.dmmy58hzsrbound",
+      "method": "PUT",
+      "status": 200,
+      "ms": 25,
+      "operation": "45bf088a-3a22-41eb-bb5f-63ce0ace373d"
+    },
+    {
+      "phase": "DM-01",
+      "who": "binder",
+      "path": "metrics/sales.dmmy58hzsrbound",
+      "method": "PUT",
+      "status": 200,
+      "ms": 34,
+      "operation": "45bf088a-3a22-41eb-bb5f-63ce0ace373d"
+    },
+    {
+      "phase": "DM-01",
+      "who": "binder",
+      "path": "metrics/sales.dmmy58hzsrbound",
+      "method": "GET",
+      "status": 200,
+      "ms": 8
+    },
+    {
+      "phase": "DM-01",
+      "who": "draft",
+      "path": "metrics/sales.dmmy58hzsrbound",
+      "method": "GET",
+      "status": 200,
+      "ms": 8
+    },
+    {
+      "phase": "DM-01",
+      "who": "draft",
+      "path": "metrics/health",
+      "method": "GET",
+      "status": 200,
+      "ms": 8
+    },
+    {
+      "phase": "DM-01",
+      "who": "binder",
+      "path": "metrics/health",
+      "method": "GET",
+      "status": 200,
+      "ms": 7
+    },
+    {
+      "phase": "DM-01",
+      "who": "draft",
+      "path": "metrics/health",
+      "method": "GET",
+      "status": 200,
+      "ms": 7
+    },
+    {
+      "phase": "DM-01",
+      "who": "draft",
+      "path": "metrics",
+      "method": "GET",
+      "status": 200,
+      "ms": 7
+    },
+    {
+      "phase": "DM-01",
+      "who": "draft",
+      "path": "metrics/sales.dmmy58hzsrbound",
+      "method": "PUT",
+      "status": 412,
+      "code": "METRIC_REVISION_STALE",
+      "ms": 12
+    },
+    {
+      "phase": "DM-01",
+      "who": "draft",
+      "path": "metrics/sales.dmmy58hzsrbound",
+      "method": "PUT",
+      "status": 200,
+      "ms": 34,
+      "operation": "4412f27d-43db-452f-ba80-038766feea56"
+    },
+    {
+      "phase": "DM-01",
+      "who": "binder",
+      "path": "metrics/sales.dmmy58hzsrbound",
+      "method": "GET",
+      "status": 200,
+      "ms": 7
+    },
+    {
+      "phase": "DM-01",
+      "who": "draft",
+      "path": "metrics/sales.dmmy58hzsrbound",
+      "method": "PUT",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 13
+    },
+    {
+      "phase": "DM-01",
+      "who": "binder",
+      "path": "metrics/sales.dmmy58hzsrbound",
+      "method": "PUT",
+      "status": 200,
+      "ms": 13,
+      "operation": "3d21cbe3-6397-4ccd-9bda-fac42f0cbe27"
+    },
+    {
+      "phase": "DM-01",
+      "who": "binder",
+      "path": "metrics/sales.dmmy58hzsrbound",
+      "method": "PUT",
+      "status": 200,
+      "ms": 33,
+      "operation": "3d21cbe3-6397-4ccd-9bda-fac42f0cbe27"
+    },
+    {
+      "phase": "DM-01",
+      "who": "binder",
+      "path": "metrics/sales.dmmy58hzsrbound",
+      "method": "GET",
+      "status": 200,
+      "ms": 7
+    },
+    {
+      "phase": "DM-02",
+      "who": "owner",
+      "path": "metrics",
+      "method": "POST",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 5
+    },
+    {
+      "phase": "DM-02",
+      "who": "lead",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 403,
+      "code": "DUTY_NOT_GRANTED",
+      "ms": 4
+    },
+    {
+      "phase": "DM-02",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 8
+    },
+    {
+      "phase": "DM-02",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/preview",
+      "method": "POST",
+      "status": 200,
+      "ms": 7
+    },
+    {
+      "phase": "DM-02",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/commit",
+      "method": "POST",
+      "status": 200,
+      "ms": 29
+    },
+    {
+      "phase": "DM-02",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 9
+    },
+    {
+      "phase": "DM-02",
+      "who": "owner",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 35,
+      "operation": "f1faca41-c4a6-44ef-aff4-af68190ac50a"
+    },
+    {
+      "phase": "DM-02",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 9
+    },
+    {
+      "phase": "DM-02",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/preview",
+      "method": "POST",
+      "status": 200,
+      "ms": 7
+    },
+    {
+      "phase": "DM-02",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/commit",
+      "method": "POST",
+      "status": 200,
+      "ms": 22
+    },
+    {
+      "phase": "DM-02",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 8
+    },
+    {
+      "phase": "DM-02",
+      "who": "owner",
+      "path": "metrics",
+      "method": "POST",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 4
+    },
+    {
+      "phase": "DM-03",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 8
+    },
+    {
+      "phase": "DM-03",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/preview",
+      "method": "POST",
+      "status": 200,
+      "ms": 9
+    },
+    {
+      "phase": "DM-03",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/commit",
+      "method": "POST",
+      "status": 200,
+      "ms": 44
+    },
+    {
+      "phase": "DM-03",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 28
+    },
+    {
+      "phase": "DM-03",
+      "who": "missing",
+      "path": "metrics",
+      "method": "POST",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 36
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt0",
+      "method": "GET",
+      "status": 404,
+      "code": "METRIC_NOT_FOUND",
+      "ms": 15
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 34,
+      "operation": "b1f10607-bc43-44f5-a27f-650e9c4d5ab2"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 62,
+      "operation": "b1f10607-bc43-44f5-a27f-650e9c4d5ab2"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt0",
+      "method": "GET",
+      "status": 200,
+      "ms": 23
+    },
+    {
+      "phase": "DM-03",
+      "who": "missing",
+      "path": "metrics",
+      "method": "POST",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 35
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt1",
+      "method": "GET",
+      "status": 404,
+      "code": "METRIC_NOT_FOUND",
+      "ms": 16
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 35,
+      "operation": "982ae0cd-d997-4240-a204-6a6b297dda1c"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 65,
+      "operation": "982ae0cd-d997-4240-a204-6a6b297dda1c"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt1",
+      "method": "GET",
+      "status": 200,
+      "ms": 24
+    },
+    {
+      "phase": "DM-03",
+      "who": "missing",
+      "path": "metrics",
+      "method": "POST",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 35
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt2",
+      "method": "GET",
+      "status": 404,
+      "code": "METRIC_NOT_FOUND",
+      "ms": 15
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 38,
+      "operation": "6795242b-1fe4-438a-8446-1ac81fa649d8"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 59,
+      "operation": "6795242b-1fe4-438a-8446-1ac81fa649d8"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt2",
+      "method": "GET",
+      "status": 200,
+      "ms": 23
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 34,
+      "operation": "231247a6-9cac-4bcc-9316-b22ef71c5aea"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 61,
+      "operation": "231247a6-9cac-4bcc-9316-b22ef71c5aea"
+    },
+    {
+      "phase": "DM-03",
+      "who": "missing",
+      "path": "metrics/sales.dmmy58hzsrt3",
+      "method": "PUT",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 44
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt3",
+      "method": "GET",
+      "status": 200,
+      "ms": 24
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt3",
+      "method": "PUT",
+      "status": 200,
+      "ms": 35,
+      "operation": "f4b60d8f-912c-449f-9ff2-768a6e697c34"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt3",
+      "method": "PUT",
+      "status": 200,
+      "ms": 61,
+      "operation": "f4b60d8f-912c-449f-9ff2-768a6e697c34"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt3",
+      "method": "GET",
+      "status": 200,
+      "ms": 23
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 37,
+      "operation": "6436e102-dc08-4041-abd6-f57c7facb8d3"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 61,
+      "operation": "6436e102-dc08-4041-abd6-f57c7facb8d3"
+    },
+    {
+      "phase": "DM-03",
+      "who": "missing",
+      "path": "metrics/sales.dmmy58hzsrt4",
+      "method": "PUT",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 34
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt4",
+      "method": "GET",
+      "status": 200,
+      "ms": 25
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt4",
+      "method": "PUT",
+      "status": 200,
+      "ms": 33,
+      "operation": "5cde8d99-30f6-4638-bd63-103ca3fa4021"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt4",
+      "method": "PUT",
+      "status": 200,
+      "ms": 71,
+      "operation": "5cde8d99-30f6-4638-bd63-103ca3fa4021"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt4",
+      "method": "GET",
+      "status": 200,
+      "ms": 24
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 34,
+      "operation": "c52ace3b-09d6-48c7-a5be-625682ba65d2"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 62,
+      "operation": "c52ace3b-09d6-48c7-a5be-625682ba65d2"
+    },
+    {
+      "phase": "DM-03",
+      "who": "missing",
+      "path": "metrics/sales.dmmy58hzsrt5",
+      "method": "PUT",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 34
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt5",
+      "method": "GET",
+      "status": 200,
+      "ms": 23
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt5",
+      "method": "PUT",
+      "status": 200,
+      "ms": 40,
+      "operation": "fda210cd-2da7-4313-a29b-6d205328e40a"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt5",
+      "method": "PUT",
+      "status": 200,
+      "ms": 64,
+      "operation": "fda210cd-2da7-4313-a29b-6d205328e40a"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt5",
+      "method": "GET",
+      "status": 200,
+      "ms": 24
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 35,
+      "operation": "67104917-37da-42c0-8049-422be9ece605"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 64,
+      "operation": "67104917-37da-42c0-8049-422be9ece605"
+    },
+    {
+      "phase": "DM-03",
+      "who": "missing",
+      "path": "metrics/sales.dmmy58hzsrt6",
+      "method": "DELETE",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 35
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt6",
+      "method": "GET",
+      "status": 200,
+      "ms": 24
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt6",
+      "method": "DELETE",
+      "status": 200,
+      "ms": 34,
+      "operation": "7aa7b0da-dacb-4144-aa1a-c346ac278466"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt6",
+      "method": "DELETE",
+      "status": 200,
+      "ms": 60,
+      "operation": "7aa7b0da-dacb-4144-aa1a-c346ac278466"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt6",
+      "method": "GET",
+      "status": 404,
+      "code": "METRIC_NOT_FOUND",
+      "ms": 16
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 36,
+      "operation": "ecbd056e-f812-4d75-bed3-16d9d60ece28"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 62,
+      "operation": "ecbd056e-f812-4d75-bed3-16d9d60ece28"
+    },
+    {
+      "phase": "DM-03",
+      "who": "missing",
+      "path": "metrics/sales.dmmy58hzsrt7",
+      "method": "PUT",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 35
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt7",
+      "method": "GET",
+      "status": 200,
+      "ms": 24
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt7",
+      "method": "PUT",
+      "status": 200,
+      "ms": 35,
+      "operation": "6e94170b-ddef-45cc-8953-05d5ff7e4be1"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt7",
+      "method": "PUT",
+      "status": 200,
+      "ms": 61,
+      "operation": "6e94170b-ddef-45cc-8953-05d5ff7e4be1"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt7",
+      "method": "GET",
+      "status": 200,
+      "ms": 24
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 34,
+      "operation": "6dd69573-9c1c-4fa8-b33d-988e3c2e764d"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 59,
+      "operation": "6dd69573-9c1c-4fa8-b33d-988e3c2e764d"
+    },
+    {
+      "phase": "DM-03",
+      "who": "missing",
+      "path": "metrics/sales.dmmy58hzsrt8",
+      "method": "PUT",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 35
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt8",
+      "method": "GET",
+      "status": 200,
+      "ms": 35
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt8",
+      "method": "PUT",
+      "status": 200,
+      "ms": 37,
+      "operation": "2f71be38-0aa1-4711-8cdc-b0f5e9bc4248"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt8",
+      "method": "PUT",
+      "status": 200,
+      "ms": 62,
+      "operation": "2f71be38-0aa1-4711-8cdc-b0f5e9bc4248"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt8",
+      "method": "GET",
+      "status": 200,
+      "ms": 23
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 34,
+      "operation": "c4c24737-14b1-4b9e-be6c-fdb3db6f180d"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 58,
+      "operation": "c4c24737-14b1-4b9e-be6c-fdb3db6f180d"
+    },
+    {
+      "phase": "DM-03",
+      "who": "missing",
+      "path": "metrics/sales.dmmy58hzsrt9",
+      "method": "PUT",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 36
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt9",
+      "method": "GET",
+      "status": 200,
+      "ms": 24
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt9",
+      "method": "PUT",
+      "status": 200,
+      "ms": 48,
+      "operation": "a5296215-44c4-4dbe-8ba8-865b8c6cbe89"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt9",
+      "method": "PUT",
+      "status": 200,
+      "ms": 60,
+      "operation": "a5296215-44c4-4dbe-8ba8-865b8c6cbe89"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt9",
+      "method": "GET",
+      "status": 200,
+      "ms": 23
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 35,
+      "operation": "be58c3b3-c390-43d1-9f20-655039be551a"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 63,
+      "operation": "be58c3b3-c390-43d1-9f20-655039be551a"
+    },
+    {
+      "phase": "DM-03",
+      "who": "missing",
+      "path": "metrics/sales.dmmy58hzsrt10",
+      "method": "DELETE",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 33
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt10",
+      "method": "GET",
+      "status": 200,
+      "ms": 24
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt10",
+      "method": "DELETE",
+      "status": 200,
+      "ms": 34,
+      "operation": "f1defc86-3551-422d-9ab5-12b74e264dda"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt10",
+      "method": "DELETE",
+      "status": 200,
+      "ms": 59,
+      "operation": "f1defc86-3551-422d-9ab5-12b74e264dda"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt10",
+      "method": "GET",
+      "status": 404,
+      "code": "METRIC_NOT_FOUND",
+      "ms": 16
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 36,
+      "operation": "0c34c68b-4541-4851-8772-462ff10ffc7f"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 59,
+      "operation": "0c34c68b-4541-4851-8772-462ff10ffc7f"
+    },
+    {
+      "phase": "DM-03",
+      "who": "missing",
+      "path": "metrics/sales.dmmy58hzsrt11",
+      "method": "PUT",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 33
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt11",
+      "method": "GET",
+      "status": 200,
+      "ms": 24
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt11",
+      "method": "PUT",
+      "status": 200,
+      "ms": 35,
+      "operation": "749553d1-8498-4be6-8a13-25b0ff47ee04"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt11",
+      "method": "PUT",
+      "status": 200,
+      "ms": 63,
+      "operation": "749553d1-8498-4be6-8a13-25b0ff47ee04"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt11",
+      "method": "GET",
+      "status": 200,
+      "ms": 23
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 34,
+      "operation": "828c37d2-c589-46e6-8ffe-1f8d6c1e214e"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 58,
+      "operation": "828c37d2-c589-46e6-8ffe-1f8d6c1e214e"
+    },
+    {
+      "phase": "DM-03",
+      "who": "missing",
+      "path": "metrics/sales.dmmy58hzsrt12",
+      "method": "PUT",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 34
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt12",
+      "method": "GET",
+      "status": 200,
+      "ms": 24
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt12",
+      "method": "PUT",
+      "status": 200,
+      "ms": 38,
+      "operation": "b4c47b1e-7e0f-47bf-955a-4551826bcf32"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt12",
+      "method": "PUT",
+      "status": 200,
+      "ms": 68,
+      "operation": "b4c47b1e-7e0f-47bf-955a-4551826bcf32"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt12",
+      "method": "GET",
+      "status": 200,
+      "ms": 30
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 38,
+      "operation": "2433086c-2302-4e30-98a8-5cee336c2c7c"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 66,
+      "operation": "2433086c-2302-4e30-98a8-5cee336c2c7c"
+    },
+    {
+      "phase": "DM-03",
+      "who": "missing",
+      "path": "metrics/sales.dmmy58hzsrt13",
+      "method": "PUT",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 55
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt13",
+      "method": "GET",
+      "status": 200,
+      "ms": 26
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt13",
+      "method": "PUT",
+      "status": 200,
+      "ms": 38,
+      "operation": "93d9c6d7-ea69-4ad8-8a74-b503d985301f"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt13",
+      "method": "PUT",
+      "status": 200,
+      "ms": 67,
+      "operation": "93d9c6d7-ea69-4ad8-8a74-b503d985301f"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt13",
+      "method": "GET",
+      "status": 200,
+      "ms": 23
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 38,
+      "operation": "89d148c2-e897-4d02-b372-d41a80bfafd5"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 76,
+      "operation": "89d148c2-e897-4d02-b372-d41a80bfafd5"
+    },
+    {
+      "phase": "DM-03",
+      "who": "missing",
+      "path": "metrics/sales.dmmy58hzsrt14",
+      "method": "DELETE",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 35
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt14",
+      "method": "GET",
+      "status": 200,
+      "ms": 24
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt14",
+      "method": "DELETE",
+      "status": 200,
+      "ms": 38,
+      "operation": "d65d2911-cd8a-4bd5-bfa9-8ff1f612cbea"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt14",
+      "method": "DELETE",
+      "status": 200,
+      "ms": 62,
+      "operation": "d65d2911-cd8a-4bd5-bfa9-8ff1f612cbea"
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrt14",
+      "method": "GET",
+      "status": 404,
+      "code": "METRIC_NOT_FOUND",
+      "ms": 16
+    },
+    {
+      "phase": "DM-03",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 400,
+      "code": "METRIC_SCHEMA_INVALID",
+      "ms": 37
+    },
+    {
+      "phase": "DM-03",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 30
+    },
+    {
+      "phase": "DM-03",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/preview",
+      "method": "POST",
+      "status": 200,
+      "ms": 23
+    },
+    {
+      "phase": "DM-03",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/commit",
+      "method": "POST",
+      "status": 200,
+      "ms": 125
+    },
+    {
+      "phase": "DM-03",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 8
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 38,
+      "operation": "b48c33f4-7f38-4273-9560-3a80eb8e7d28"
+    },
+    {
+      "phase": "DM-04",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 9
+    },
+    {
+      "phase": "DM-04",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/preview",
+      "method": "POST",
+      "status": 200,
+      "ms": 7
+    },
+    {
+      "phase": "DM-04",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/commit",
+      "method": "POST",
+      "status": 200,
+      "ms": 23
+    },
+    {
+      "phase": "DM-04",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 13
+    },
+    {
+      "phase": "DM-04",
+      "who": "missing",
+      "path": "metrics/sales.dmmy58hzsrsrc",
+      "method": "PUT",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 11
+    },
+    {
+      "phase": "DM-04",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 10
+    },
+    {
+      "phase": "DM-04",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/preview",
+      "method": "POST",
+      "status": 200,
+      "ms": 16
+    },
+    {
+      "phase": "DM-04",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/commit",
+      "method": "POST",
+      "status": 200,
+      "ms": 30
+    },
+    {
+      "phase": "DM-04",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 10
+    },
+    {
+      "phase": "DM-04",
+      "who": "missing",
+      "path": "metrics/sales.dmmy58hzsrsrc",
+      "method": "PUT",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 10
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrsrc",
+      "method": "PUT",
+      "status": 200,
+      "ms": 24,
+      "operation": "6a8ccd96-e67e-43e7-ab4b-730debbca64e"
+    },
+    {
+      "phase": "DM-04",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 13
+    },
+    {
+      "phase": "DM-04",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/preview",
+      "method": "POST",
+      "status": 200,
+      "ms": 8
+    },
+    {
+      "phase": "DM-04",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/commit",
+      "method": "POST",
+      "status": 200,
+      "ms": 27
+    },
+    {
+      "phase": "DM-04",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 8
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrsrc",
+      "method": "PUT",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 15
+    },
+    {
+      "phase": "DM-04",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 11
+    },
+    {
+      "phase": "DM-04",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/preview",
+      "method": "POST",
+      "status": 200,
+      "ms": 8
+    },
+    {
+      "phase": "DM-04",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/commit",
+      "method": "POST",
+      "status": 200,
+      "ms": 23
+    },
+    {
+      "phase": "DM-04",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 9
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrsrc",
+      "method": "PUT",
+      "status": 412,
+      "code": "METRIC_REVISION_STALE",
+      "ms": 17
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrsrc",
+      "method": "PUT",
+      "status": 200,
+      "ms": 16,
+      "operation": "11e50351-11ad-43ca-9f10-e5d93e98793b"
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 32,
+      "operation": "a98a5172-e59d-42e7-ad6b-fb9d61d35ab5"
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrsrc",
+      "method": "PUT",
+      "status": 409,
+      "code": "METRIC_OPERATION_CONFLICT",
+      "ms": 15
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrsrc",
+      "method": "PUT",
+      "status": 200,
+      "ms": 15,
+      "operation": "b743cac6-ad69-4373-9767-4a57c21b7898"
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrsrc",
+      "method": "PUT",
+      "status": 200,
+      "ms": 35,
+      "operation": "b743cac6-ad69-4373-9767-4a57c21b7898"
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrsrc",
+      "method": "PUT",
+      "status": 200,
+      "ms": 9,
+      "operation": "b743cac6-ad69-4373-9767-4a57c21b7898"
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrsrc",
+      "method": "DELETE",
+      "status": 409,
+      "code": "METRIC_OPERATION_CONFLICT",
+      "ms": 8
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrsrc",
+      "method": "GET",
+      "status": 404,
+      "code": "METRIC_NOT_FOUND",
+      "ms": 6
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrrenamed",
+      "method": "PUT",
+      "status": 200,
+      "ms": 16,
+      "operation": "344404cf-5960-4a5b-958a-e50d1ce157fe"
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrrenamed",
+      "method": "PUT",
+      "status": 200,
+      "ms": 44,
+      "operation": "344404cf-5960-4a5b-958a-e50d1ce157fe"
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics/finance.dmmy58hzsrrenamed",
+      "method": "GET",
+      "status": 200,
+      "ms": 7
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 13,
+      "operation": "352584d9-6937-4896-9602-526d3cb5fe24"
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 35,
+      "operation": "352584d9-6937-4896-9602-526d3cb5fe24"
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrchanged",
+      "method": "PUT",
+      "status": 200,
+      "ms": 18,
+      "operation": "f3aaceef-f545-436a-86aa-36dad57d9a66"
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrchanged",
+      "method": "PUT",
+      "status": 200,
+      "ms": 15,
+      "operation": "266444fe-ae93-4bf1-8ae8-5c93ff565f7e"
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrchanged",
+      "method": "PUT",
+      "status": 200,
+      "ms": 34,
+      "operation": "266444fe-ae93-4bf1-8ae8-5c93ff565f7e"
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrchanged",
+      "method": "PUT",
+      "status": 412,
+      "code": "METRIC_REVISION_STALE",
+      "ms": 15
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics/finance.dmmy58hzsrchanged",
+      "method": "GET",
+      "status": 404,
+      "code": "METRIC_NOT_FOUND",
+      "ms": 5
+    },
+    {
+      "phase": "DM-04",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrchanged",
+      "method": "GET",
+      "status": 200,
+      "ms": 8
+    },
+    {
+      "phase": "DM-05",
+      "who": "draft",
+      "path": "metrics/import-csv",
+      "method": "POST",
+      "status": 403,
+      "code": "METRIC_IMPORT_SCOPE_DENIED",
+      "ms": 12
+    },
+    {
+      "phase": "DM-05",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrimport",
+      "method": "GET",
+      "status": 404,
+      "code": "METRIC_NOT_FOUND",
+      "ms": 6
+    },
+    {
+      "phase": "DM-05",
+      "who": "draft",
+      "path": "metrics/import-csv",
+      "method": "POST",
+      "status": 200,
+      "ms": 16,
+      "operation": "0f550bd1-74a6-45e3-b721-bc3cd6c74583"
+    },
+    {
+      "phase": "DM-05",
+      "who": "draft",
+      "path": "metrics/import-csv",
+      "method": "POST",
+      "status": 200,
+      "ms": 41,
+      "operation": "649c828d-2618-49ad-be6d-e45025566e89"
+    },
+    {
+      "phase": "DM-05",
+      "who": "draft",
+      "path": "metrics/import-csv",
+      "method": "POST",
+      "status": 200,
+      "ms": 16,
+      "operation": "a59d85c0-1b03-4d73-8eb6-76e25187337a"
+    },
+    {
+      "phase": "DM-06",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 428,
+      "code": "METRIC_PREVIEW_REQUIRED",
+      "ms": 15
+    },
+    {
+      "phase": "DM-06",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 14,
+      "operation": "500e75c5-809b-45f4-934c-527951990b23"
+    },
+    {
+      "phase": "DM-06",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 428,
+      "code": "METRIC_PREVIEW_REQUIRED",
+      "ms": 14
+    },
+    {
+      "phase": "DM-06",
+      "who": "lead",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 37,
+      "operation": "500e75c5-809b-45f4-934c-527951990b23"
+    },
+    {
+      "phase": "DM-06",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrpre",
+      "method": "DELETE",
+      "status": 200,
+      "ms": 15,
+      "operation": "a3cbbe7d-115a-4af3-88a6-6f25ac2fc722"
+    },
+    {
+      "phase": "DM-06",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrpre",
+      "method": "DELETE",
+      "status": 428,
+      "code": "METRIC_PREVIEW_REQUIRED",
+      "ms": 15
+    },
+    {
+      "phase": "DM-06",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrpre",
+      "method": "DELETE",
+      "status": 412,
+      "code": "METRIC_REVISION_STALE",
+      "ms": 14
+    },
+    {
+      "phase": "DM-06",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrpre",
+      "method": "DELETE",
+      "status": 200,
+      "ms": 35,
+      "operation": "a3cbbe7d-115a-4af3-88a6-6f25ac2fc722"
+    },
+    {
+      "phase": "DM-06",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrpre",
+      "method": "GET",
+      "status": 200,
+      "ms": 10,
+      "operation": "a3cbbe7d-115a-4af3-88a6-6f25ac2fc722"
+    },
+    {
+      "phase": "DM-07",
+      "who": "draft",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 42,
+      "operation": "e309d156-5aed-4d9b-8fef-511d63507152"
+    },
+    {
+      "phase": "DM-07",
+      "who": "draft",
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 45,
+      "operation": "e309d156-5aed-4d9b-8fef-511d63507152"
+    },
+    {
+      "phase": "DM-07",
+      "who": "draft",
+      "path": "metrics",
+      "method": "POST",
+      "status": 409,
+      "code": "METRIC_OPERATION_CONFLICT",
+      "ms": 9
+    },
+    {
+      "phase": "DM-07",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 9
+    },
+    {
+      "phase": "DM-07",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/preview",
+      "method": "POST",
+      "status": 200,
+      "ms": 7
+    },
+    {
+      "phase": "DM-07",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/commit",
+      "method": "POST",
+      "status": 200,
+      "ms": 23
+    },
+    {
+      "phase": "DM-07",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 8
+    },
+    {
+      "phase": "DM-07",
+      "who": "draft",
+      "path": "metrics",
+      "method": "POST",
+      "status": 403,
+      "code": "METRIC_DUTY_DENIED",
+      "ms": 6
+    },
+    {
+      "phase": "DM-07",
+      "who": "draft",
+      "path": "metrics",
+      "method": "GET",
+      "status": 200,
+      "ms": 11,
+      "operation": "e309d156-5aed-4d9b-8fef-511d63507152"
+    },
+    {
+      "phase": "DM-07",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 9
+    },
+    {
+      "phase": "DM-07",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/preview",
+      "method": "POST",
+      "status": 200,
+      "ms": 7
+    },
+    {
+      "phase": "DM-07",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/commit",
+      "method": "POST",
+      "status": 200,
+      "ms": 35
+    },
+    {
+      "phase": "DM-07",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 10
+    },
+    {
+      "phase": "DM-08",
+      "who": "draft",
+      "path": "metrics/sales.dmmy58hzsrcsv",
+      "method": "GET",
+      "status": 200,
+      "ms": 15
+    },
+    {
+      "phase": "DM-08",
+      "who": "draft",
+      "path": "metrics/sales.dmmy58hzsrxlsx",
+      "method": "GET",
+      "status": 200,
+      "ms": 14
+    },
+    {
+      "phase": "DM-08",
+      "who": "lead",
+      "path": "metrics/sales.dmmy58hzsrui",
+      "method": "GET",
+      "status": 200,
+      "ms": 13
+    },
+    {
+      "phase": "DM-08",
+      "who": "owner",
+      "path": "admin/agents/demo_agent/tokens",
+      "method": "DELETE",
+      "status": 200,
+      "ms": 51
+    },
+    {
+      "phase": "DM-08",
+      "who": "owner",
+      "path": "admin/agents/east_agent/tokens",
+      "method": "DELETE",
+      "status": 200,
+      "ms": 30
+    }
+  ],
+  "mcp": [
+    {
+      "phase": "setup",
+      "agent": "demo_agent",
+      "fields": [
+        "orders.region",
+        "orders.amount"
+      ],
+      "regions": "East,East,East,North,West,West",
+      "total": 600,
+      "ms": 1572
+    },
+    {
+      "phase": "setup",
+      "agent": "demo_agent",
+      "fields": [
+        "people.region",
+        "people.manager"
+      ],
+      "regions": "East,North,West",
+      "total": 0,
+      "ms": 322
+    },
+    {
+      "phase": "setup",
+      "agent": "east_agent",
+      "fields": [
+        "orders.region",
+        "orders.amount"
+      ],
+      "regions": "East,East,East",
+      "total": 300,
+      "ms": 328
+    },
+    {
+      "phase": "DM-08",
+      "agent": "demo_agent",
+      "fields": [
+        "orders.region",
+        "orders.amount"
+      ],
+      "regions": "East,East,East,North,West,West",
+      "total": 600,
+      "ms": 334
+    },
+    {
+      "phase": "DM-08",
+      "agent": "demo_agent",
+      "fields": [
+        "people.region",
+        "people.manager"
+      ],
+      "regions": "East,North,West",
+      "total": 0,
+      "ms": 322
+    },
+    {
+      "phase": "DM-08",
+      "agent": "east_agent",
+      "fields": [
+        "orders.region",
+        "orders.amount"
+      ],
+      "regions": "East,East,East",
+      "total": 300,
+      "ms": 335
+    },
+    {
+      "agent": "demo_agent",
+      "requests": 6
+    },
+    {
+      "agent": "east_agent",
+      "requests": 4
+    }
+  ],
+  "browser": [
+    {
+      "label": "entry empty",
+      "ms": 238,
+      "visible": true,
+      "focused": true,
+      "api": [
+        [
+          "/api/auth/status",
+          13
+        ],
+        [
+          "/api/branding",
+          6
+        ],
+        [
+          "/api/metrics/health",
+          24
+        ],
+        [
+          "/api/metrics",
+          27
+        ]
+      ]
+    },
+    {
+      "label": "entry draft",
+      "ms": 182,
+      "visible": true,
+      "focused": true,
+      "api": [
+        [
+          "/api/auth/status",
+          21
+        ],
+        [
+          "/api/branding",
+          12
+        ],
+        [
+          "/api/metrics/health",
+          29
+        ],
+        [
+          "/api/metrics",
+          31
+        ]
+      ]
+    },
+    {
+      "label": "E4 retry",
+      "ms": 143,
+      "visible": true,
+      "focused": true,
+      "api": [
+        [
+          "/api/metrics/health",
+          44
+        ],
+        [
+          "/api/metrics",
+          47
+        ],
+        [
+          "/api/admin/ui-usage/page-view",
+          8
+        ]
+      ]
+    },
+    {
+      "label": "E5 clear",
+      "ms": 32,
+      "visible": true,
+      "focused": true,
+      "api": []
+    },
+    {
+      "label": "E6 save",
+      "ms": 211,
+      "visible": true,
+      "focused": true,
+      "api": [
+        [
+          "/api/metrics",
+          71
+        ],
+        [
+          "/api/metrics/health",
+          34
+        ],
+        [
+          "/api/metrics",
+          31
+        ]
+      ]
+    },
+    {
+      "label": "DM-07 lost response retry",
+      "ms": 203,
+      "visible": true,
+      "focused": true,
+      "api": [
+        [
+          "/api/metrics",
+          33
+        ],
+        [
+          "/api/metrics/health",
+          50
+        ],
+        [
+          "/api/metrics",
+          47
+        ],
+        [
+          "/api/metrics/binding-options",
+          28
+        ]
+      ]
+    },
+    {
+      "label": "DM-05 preview csv",
+      "ms": 148,
+      "visible": true,
+      "focused": true,
+      "api": [
+        [
+          "/api/metrics/import-csv",
+          43
+        ]
+      ]
+    },
+    {
+      "label": "DM-05 commit csv",
+      "ms": 103,
+      "visible": true,
+      "focused": true,
+      "api": [
+        [
+          "/api/metrics/import-csv",
+          68
+        ]
+      ]
+    },
+    {
+      "label": "DM-05 preview xlsx",
+      "ms": 146,
+      "visible": true,
+      "focused": true,
+      "api": [
+        [
+          "/api/metrics/import-csv",
+          46
+        ]
+      ]
+    },
+    {
+      "label": "DM-05 commit xlsx",
+      "ms": 102,
+      "visible": true,
+      "focused": true,
+      "api": [
+        [
+          "/api/metrics/import-csv",
+          72
+        ]
+      ]
+    },
+    {
+      "label": "entry lead",
+      "ms": 185,
+      "visible": true,
+      "focused": true,
+      "api": [
+        [
+          "/api/auth/status",
+          18
+        ],
+        [
+          "/api/branding",
+          4
+        ],
+        [
+          "/api/metrics/health",
+          31
+        ],
+        [
+          "/api/metrics",
+          27
+        ]
+      ]
+    },
+    {
+      "label": "E8 preview",
+      "ms": 43,
+      "visible": true,
+      "focused": true,
+      "api": [
+        [
+          "/api/metrics/binding-options",
+          11
+        ],
+        [
+          "/api/metrics/sales.dmmy58hzsrui",
+          22
+        ]
+      ]
+    },
+    {
+      "label": "E9 submit",
+      "ms": 102,
+      "visible": true,
+      "focused": true,
+      "api": [
+        [
+          "/api/metrics/sales.dmmy58hzsrui",
+          43
+        ],
+        [
+          "/api/metrics",
+          24
+        ],
+        [
+          "/api/metrics/health",
+          28
+        ]
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "phase": "setup",
+      "label": "dedicated test accounts",
+      "ok": true
+    },
+    {
+      "phase": "setup",
+      "label": "MCP initialize demo_agent",
+      "ok": true
+    },
+    {
+      "phase": "setup",
+      "label": "MCP initialize east_agent",
+      "ok": true
+    },
+    {
+      "phase": "setup",
+      "label": "Public MCP demo_agent orders.region",
+      "ok": true
+    },
+    {
+      "phase": "setup",
+      "label": "independent sales and scope",
+      "ok": true
+    },
+    {
+      "phase": "setup",
+      "label": "Public MCP demo_agent people.region",
+      "ok": true
+    },
+    {
+      "phase": "setup",
+      "label": "independent managers",
+      "ok": true
+    },
+    {
+      "phase": "setup",
+      "label": "Public MCP east_agent orders.region",
+      "ok": true
+    },
+    {
+      "phase": "setup",
+      "label": "independent sales and scope",
+      "ok": true
+    },
+    {
+      "phase": "setup",
+      "label": "enforced",
+      "ok": true
+    },
+    {
+      "phase": "DM-01",
+      "label": "raw YAML inventory",
+      "ok": true
+    },
+    {
+      "phase": "DM-01",
+      "label": "sales scope",
+      "ok": true
+    },
+    {
+      "phase": "DM-01",
+      "label": "source metadata",
+      "ok": true
+    },
+    {
+      "phase": "DM-01",
+      "label": "no ungranted sources or facts",
+      "ok": true
+    },
+    {
+      "phase": "DM-01",
+      "label": "no metadata inherited",
+      "ok": true
+    },
+    {
+      "phase": "DM-01",
+      "label": "scope before search",
+      "ok": true
+    },
+    {
+      "phase": "DM-01",
+      "label": "empty visible set",
+      "ok": true
+    },
+    {
+      "phase": "DM-01",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-01",
+      "label": "binding projection",
+      "ok": true
+    },
+    {
+      "phase": "DM-01",
+      "label": "isolated health draft",
+      "ok": true
+    },
+    {
+      "phase": "DM-01",
+      "label": "isolated health binder",
+      "ok": true
+    },
+    {
+      "phase": "DM-01",
+      "label": "isolated health draft",
+      "ok": true
+    },
+    {
+      "phase": "DM-01",
+      "label": "masked edit preserves binding",
+      "ok": true
+    },
+    {
+      "phase": "DM-01",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-01",
+      "label": "explicit clear",
+      "ok": true
+    },
+    {
+      "phase": "DM-02",
+      "label": "enforced",
+      "ok": true
+    },
+    {
+      "phase": "DM-02",
+      "label": "enforced",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "enforced",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "matrix null -> draft",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "state persisted",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "matrix null -> certified",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "state persisted",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "matrix null -> deprecated",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "state persisted",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "blocked write unchanged",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "matrix draft -> draft",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "state persisted",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "blocked write unchanged",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "matrix draft -> certified",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "state persisted",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "blocked write unchanged",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "matrix draft -> deprecated",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "state persisted",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "blocked write unchanged",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "matrix draft -> null",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "blocked write unchanged",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "matrix certified -> draft",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "state persisted",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "blocked write unchanged",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "matrix certified -> certified",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "state persisted",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "blocked write unchanged",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "matrix certified -> deprecated",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "state persisted",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "blocked write unchanged",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "matrix certified -> null",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "blocked write unchanged",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "matrix deprecated -> draft",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "state persisted",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "blocked write unchanged",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "matrix deprecated -> certified",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "state persisted",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "blocked write unchanged",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "matrix deprecated -> deprecated",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "state persisted",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "blocked write unchanged",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "matrix deprecated -> null",
+      "ok": true
+    },
+    {
+      "phase": "DM-03",
+      "label": "enforced",
+      "ok": true
+    },
+    {
+      "phase": "DM-04",
+      "label": "enforced",
+      "ok": true
+    },
+    {
+      "phase": "DM-04",
+      "label": "enforced",
+      "ok": true
+    },
+    {
+      "phase": "DM-04",
+      "label": "enforced",
+      "ok": true
+    },
+    {
+      "phase": "DM-04",
+      "label": "enforced",
+      "ok": true
+    },
+    {
+      "phase": "DM-04",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-04",
+      "label": "old alias replays original revision",
+      "ok": true
+    },
+    {
+      "phase": "DM-04",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-04",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-04",
+      "label": "effect matches preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-04",
+      "label": "stale move cannot undo certification",
+      "ok": true
+    },
+    {
+      "phase": "DM-05",
+      "label": "corrected CSV imported",
+      "ok": true
+    },
+    {
+      "phase": "DM-05",
+      "label": "non-drafts protected",
+      "ok": true
+    },
+    {
+      "phase": "DM-06",
+      "label": "post-delete receipt",
+      "ok": true
+    },
+    {
+      "phase": "DM-07",
+      "label": "single claim",
+      "ok": true
+    },
+    {
+      "phase": "DM-07",
+      "label": "enforced",
+      "ok": true
+    },
+    {
+      "phase": "DM-07",
+      "label": "read-only receipt",
+      "ok": true
+    },
+    {
+      "phase": "DM-07",
+      "label": "enforced",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "foreground entry empty",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "identity and scope empty",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "E2 no write, owner guidance",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "foreground entry draft",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "identity and scope draft",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "E3 foreground loading",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "foreground E4 retry",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "foreground E5 clear",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "certify unavailable",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "E4 edit retained",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "foreground E6 save",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "single POST",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "foreground DM-07 lost response retry",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "same claim after lost reply",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "foreground DM-05 preview csv",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "foreground DM-05 commit csv",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "import persisted csv",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "foreground DM-05 preview xlsx",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "foreground DM-05 commit xlsx",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "import persisted xlsx",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "foreground entry lead",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "identity and scope lead",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "foreground E8 preview",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "E9 impact and actor",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "foreground E9 submit",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "certification persisted",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "injected EIO on sales after finance write",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "Public MCP demo_agent orders.region",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "independent sales and scope",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "Public MCP demo_agent people.region",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "independent managers",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "Public MCP east_agent orders.region",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "independent sales and scope",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "process stable before deliberate restart",
+      "ok": true
+    },
+    {
+      "phase": "DM-08",
+      "label": "one deliberate clean restart",
+      "ok": false
+    }
+  ],
+  "cleanup": [
+    {
+      "agent": "demo_agent",
+      "ok": true
+    },
+    {
+      "agent": "east_agent",
+      "ok": true
+    }
+  ],
+  "inventory": {
+    "initial": 3
+  },
+  "partial": {
+    "operation": "fb0ac627-b1d1-4e3b-b229-e5498dcac568",
+    "inode": "19802613"
+  },
+  "restart": {
+    "before": "2026-12-27T02:33:24.561147215Z",
+    "after": "2026-12-27T02:33:59.240273257Z",
+    "ms": 6111,
+    "previous": {
+      "processRunIdBefore": "e1f79912-c6b7-4d82-9758-220b5fe1b435",
+      "processRunIdAfter": "e1f79912-c6b7-4d82-9758-220b5fe1b435",
+      "uncleanExitCount": 0,
+      "lastUncleanExit": null,
+      "effectiveSinceMs": 1798338816955
+    }
+  },
+  "outcome": "failed",
+  "stage": "DM-08",
+  "reason": "one deliberate clean restart",
+  "ended": "2026-12-27T02:34:03.688Z"
+}

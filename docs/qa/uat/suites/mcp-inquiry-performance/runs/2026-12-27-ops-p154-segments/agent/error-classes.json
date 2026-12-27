@@ -1,0 +1,67 @@
+{
+  "method": "Match host error receipts to unique tool-use IDs. Classify by message fragments and count query members. No attribution to underlying datastore, permission or concurrent execution from wording alone.",
+  "receipts": [
+    {
+      "caseId": "QB-FOLLOW-03",
+      "plan": 3,
+      "atUtc": "2026-12-27T09:09:18.213Z",
+      "tool": "data_query_run",
+      "category": "source_scope_hint",
+      "traceDigests": [],
+      "bareSegment": true,
+      "dimensions": 0,
+      "measures": 2,
+      "sourcePeople": false,
+      "retryUnchanged": false,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 3,
+      "atUtc": "2026-12-27T09:10:37.864Z",
+      "tool": "data_query_run",
+      "category": "detail_definition_or_generation_unavailable",
+      "traceDigests": [
+        "1ca7781e7a98aaf3247bf314d30c5941dcc65c0986dbc11b9330f866a2f57ecd"
+      ],
+      "bareSegment": false,
+      "dimensions": 2,
+      "measures": 0,
+      "sourcePeople": true,
+      "retryUnchanged": false,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 3,
+      "atUtc": "2026-12-27T09:10:39.733Z",
+      "tool": "data_query_run",
+      "category": "detail_definition_or_generation_unavailable",
+      "traceDigests": [
+        "8750fadd73c4b0033a17d02c35951d79d6d953b6307ff3d3ae60ecca8fbcb3fd"
+      ],
+      "bareSegment": false,
+      "dimensions": 3,
+      "measures": 0,
+      "sourcePeople": true,
+      "retryUnchanged": false,
+      "sourceSegmentHint": false
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 3,
+      "atUtc": "2026-12-27T09:10:44.849Z",
+      "tool": "data_query_run",
+      "category": "detail_definition_or_generation_unavailable",
+      "traceDigests": [
+        "4842e51b1992d202b13cba3d39c1a8eda4e0059cd8b450c141f4c0cbcb6ead28"
+      ],
+      "bareSegment": false,
+      "dimensions": 2,
+      "measures": 0,
+      "sourcePeople": true,
+      "retryUnchanged": false,
+      "sourceSegmentHint": false
+    }
+  ]
+}

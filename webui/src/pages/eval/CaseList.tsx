@@ -215,23 +215,22 @@ export function CaseList() {
     toast.success("Eval YAML 已准备，可在本地 runner 中运行");
   }
 
-  if (domainsQuery.isLoading && !domainsData) {
-    return <AsyncRegion status="pending" label="评测域" minHeight={240} />;
-  }
-
-  if (domains.length === 0) {
+  if (!domainsQuery.isSuccess || domains.length === 0) {
     return (
       <div className="pl-page-stack">
         <PageHeader
           title="评测用例"
           description="管理数据问答与语义质量的评测用例及预期结果。"
         />
-        <EmptyState
-          kind="no-data"
-          title="未找到评测域"
-          description="请确认 evals/ 目录下有对应的 cases yaml 文件。"
-          data-testid="eval-cases-no-domain"
-        />
+        <AsyncRegion status={domainsQuery.status} label="评测域" error={domainsQuery.error}
+          onRetry={() => void domainsQuery.refetch()} minHeight={160}>
+          <EmptyState
+            kind="no-data"
+            title="未找到评测域"
+            description="请确认 evals/ 目录下有对应的 cases yaml 文件。"
+            data-testid="eval-cases-no-domain"
+          />
+        </AsyncRegion>
       </div>
     );
   }

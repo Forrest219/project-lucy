@@ -27,6 +27,7 @@ import {
   type OpsPersistentState
 } from "./ops-outcome.js";
 import {
+  auditKey,
   finalizeOperationRow,
   finalizeTargetRow,
   loadOperationMembers,
@@ -224,7 +225,19 @@ export async function recoverPending(options: OpsRecoverPendingOptions): Promise
       options.members.map((member) => ({ state: stateOf(member), attempt: member.attempt }))
     );
     if (state === "succeeded" || state === "failed") {
-      finalizeOperationRow(database, opKey, state, opRec.result);
+      if (options.adapter.recoverReceipt) {
+        const receipt = options.adapter.recoverReceipt(state);
+        const audit = database.prepare(
+          "SELECT id FROM config_change_log WHERE idempotency_key = ? AND request_id = ? AND actor = ? AND actor_type = 'mcp_control_plane'"
+        ).get(auditKey(opKey, opRec.attempt), opKey, opRec.actor) as { id: number } | undefined;
+        if (!audit) return opsDeny(OPS_DENIAL_CODES.operationRecoveryRequired);
+        database.transaction(() => {
+          updateAuditById(database, audit.id, state === "succeeded" ? "committed" : "failed");
+          finalizeOperationRow(database, opKey, state, receipt);
+        })();
+      } else {
+        finalizeOperationRow(database, opKey, state, opRec.result);
+      }
     } else {
       upsertOperationRow(database, {
         operationKey: opKey,

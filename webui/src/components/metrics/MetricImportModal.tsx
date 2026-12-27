@@ -29,6 +29,7 @@ export type MetricImportModalProps = {
   open: boolean;
   onClose: () => void;
   onImported: () => Promise<void>;
+  onInterrupted?: (operationId:string) => void;
   domains?: MetricDomainSummary[];
 };
 const ACTION_META: Record<
@@ -61,6 +62,7 @@ export function MetricImportModal({
   open,
   onClose,
   onImported,
+  onInterrupted,
   domains = []
 }: MetricImportModalProps) {
   const [csvText, setCsvText] = useState("");
@@ -292,7 +294,8 @@ export function MetricImportModal({
       };
       assertImportRequestBudget(body);
       submitted = true;
-      const result = await importMetricsCsvApi(body);
+      const result = preview.preview ? await importMetricsCsvApi(body, preview.preview) : await importMetricsCsvApi(body);
+      if (result.partial_io_receipt && result.operation_id) onInterrupted?.(result.operation_id);
       setReceipt(result);
       setPreview(null);
       contextRef.current = null;
@@ -300,6 +303,7 @@ export function MetricImportModal({
         await onImported();
       } catch {
         setErrorMessage(
+          result.partial_io_receipt ? "请关闭弹窗核实操作状态，勿重复导入。" :
           "导入已完成，但列表刷新失败。请关闭弹窗后刷新列表核对，不要重复提交。"
         );
       }
@@ -337,7 +341,7 @@ export function MetricImportModal({
       setOutcomeUnknown(uncertain);
       setErrorMessage(
         uncertain
-          ? "导入结果待核对：服务端可能已写入，但没有收到完整回执。请刷新清单核对，勿重复提交；旧预检已作废。"
+          ? "导入结果待核对。请刷新清单核对，勿重复提交。" + (preview.preview ? " 操作号 " + preview.preview.operation_id : "")
           : userFacingApiErrorMessage(error)
       );
     } finally {
@@ -827,11 +831,18 @@ export function MetricImportModal({
           >
             <h3 className="text-sm font-medium">
               {receipt
-                ? receipt.receipt?.failedIds.length
+                ? receipt.partial_io_receipt || receipt.receipt?.failedIds.length
                   ? "4. 导入未全部完成，请核对实际回执"
                   : "4. 导入实际结果"
                 : "预检报告（尚未写入）"}
             </h3>
+            {receipt?.partial_io_receipt && <div role="status" className="grid gap-1 text-sm">
+              <p>操作号 <code translate="no">{receipt.operation_id}</code></p>
+              <p>已写入的业务域 <span translate="no">{receipt.partial_io_receipt.written_domains.join("、") || "无"}</span></p>
+              <p>写入失败的业务域 <span translate="no">{receipt.partial_io_receipt.failed_domains.join("、") || "无"}</span></p>
+              <p>待核实的业务域 <span translate="no">{receipt.partial_io_receipt.pending_domains.join("、") || "无"}</span></p>
+              <p>目录仍显示上次确认的内容。关闭后查回此操作，可继续完成或还原。请勿整批重试。</p>
+            </div>}
             <p className="text-xs text-fg-muted">
               服务端动作统计针对通过文件校验的候选行；本地文件行错误单独列出，不会静默丢行。
             </p>
@@ -941,7 +952,7 @@ export function MetricImportModal({
                                   {
                                     written: "已写入",
                                     failed: "写入失败",
-                                    pending: "尚未写入",
+                                    pending: receipt?.partial_io_receipt ? "待核实" : "尚未写入",
                                     not_written: "未写入"
                                   } as Record<string, string>
                                 )[row.writeStatus] ?? row.writeStatus}

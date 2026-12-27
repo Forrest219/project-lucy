@@ -188,7 +188,7 @@ roles:
       # —— 控制面维度（新增）——
       ops:
         - tools:
-            - lucy_ops_semantic_publish
+            - ops_semantic_publish
             - lucy_ops_connection_tables
           asset_kinds: [publish, governance]
           connections: [demo-mysql]     # 连接域约束；缺省 = 不允许任何连接域目标
@@ -255,7 +255,7 @@ users:
 
 | 工具 | 等价 WebUI 动作 | 复用端点 | 说明 |
 |---|---|---|---|
-| `lucy_ops_semantic_publish` | Catalog + 发布工作台 | `/api/semantic-assets/*` | 整批阻断。**D8 已签（(b) 显式批次交接）**；L25-11 审阅通过 + G30／G31 未关闭前不进入实现 |
+| `ops_semantic_publish` | Catalog + 发布工作台 | `/api/semantic-assets/*` | 整批阻断。**D8 已签（(b) 显式批次交接）**；L25-11 审阅通过 + G30／G31 未关闭前不进入实现 |
 
 **后续期（不在首期，工具清单待需求审查时确认是否保留）**
 
@@ -270,10 +270,10 @@ users:
 | `lucy_ops_catalog_scan` | Catalog 资产巡检 | `/api/connections`、`/api/catalog/assets`、`/api/sources` |
 | `lucy_ops_call_monitor` | 调用监控 | `/api/ops/call-monitor` |
 | `lucy_ops_row_policy_view` | 行策略反查 | `/api/admin/row-policy/views/tables` |
-| `lucy_ops_role_apply` | 角色列表 / 角色详情 | `/api/admin/roles`、`/api/admin/roles/:roleId` |
-| `lucy_ops_row_policy_apply` | 行策略模板 | `/api/admin/row-policy/templates`、`/validate` |
+| `ops_role_apply` | 角色列表 / 角色详情 | `/api/admin/roles`、`/api/admin/roles/:roleId` |
+| `ops_row_policy_apply` | 行策略模板 | `/api/admin/row-policy/templates`、`/validate` |
 | `lucy_ops_agent_apply` | Agent 列表 / 详情 | `/api/admin/agents`、`/api/admin/agents/:userId/tokens` |
-| `lucy_ops_token_issue` | 凭证 / 新建凭证 | `/api/admin/tokens`、`/api/admin/agents/:userId/tokens` |
+| `ops_token_issue` | 凭证 / 新建凭证 | `/api/admin/tokens`、`/api/admin/agents/:userId/tokens` |
 | `lucy_ops_admin_apply` | 登录账户（owner-only） | `/api/admin/admins` |
 | `lucy_ops_wiki_access_apply` | Wiki 访问授权 | `/api/wiki/access/batch/*`（已有批量） |
 | `lucy_ops_skill_publish` | 业务 Skill | `/api/skills/{preview,reload}` |
@@ -403,7 +403,7 @@ users:
 |---|---|---|
 | `lucy_ops_connection_tables` | **整批全成或全拒** | 全部 KTX 连接配置都在同一份 `ktx.yaml`。一次合并写就是一个原子组，组内不能报告部分成功 |
 | `lucy_ops_source_import` | **组内全成或全败，组间部分成功可重放** | 写集相交的目标合成一个原子组；写集不相交的组互不阻断 |
-| `lucy_ops_semantic_publish` | **整批阻断** | 沿用 L25-11 的 planDigest CAS。本版不交付开发，合同保留供 W-B 解锁后使用 |
+| `ops_semantic_publish` | **整批阻断** | 沿用 L25-11 的 planDigest CAS。本版不交付开发，合同保留供 W-B 解锁后使用 |
 
 **重放的正确顺序（R09，Normative）**：commit 时**先定位并核验已有幂等记录**，对已 `succeeded` 的目标直接返回原结果；**只有尚未执行的目标**才做基线比较与计划有效性检查。已成功目标改变了自身基线，若先做全量基线检查，原请求重试会被自己的变更阻断，永远到不了复用分支。连接表没有「组内部分成功后再重放其余连接」：整批失败则整批重放，整批成功则整批复用。
 
@@ -943,7 +943,7 @@ function runCommit(toolName, targets, args, actor, delegatedFrom, authorized):
 **重放子集规则（F05，Normative）**：
 
 - 本次执行集 = **原计划** ∩ **本次参数对象**；摘要仍绑定原计划（不因子集而改写 `planDigest`）；
-- **⚠️ 语义发布的执行集例外（F7-02，Normative）**：`lucy_ops_semantic_publish` 的执行集 = **整个已确认原子组**（= 完整实际影响集 `effectiveTargets`），**不是**「原计划 ∩ 本次参数」。原因：批次索引整批生效，附带的其他待生效磁盘变更与本批候选同批写入；只执行子集会造成组不完整而被拒。语义发布已在 §6.4 完成**完整影响集**的授权确认，故执行阶段不再按参数收窄。**这是本 Spec 的第二类执行集例外**（第一类是 D7 同写集原子组），必须在工具描述中写明；
+- **⚠️ 语义发布的执行集例外（F7-02，Normative）**：`ops_semantic_publish` 的执行集 = **整个已确认原子组**（= 完整实际影响集 `effectiveTargets`），**不是**「原计划 ∩ 本次参数」。原因：批次索引整批生效，附带的其他待生效磁盘变更与本批候选同批写入；只执行子集会造成组不完整而被拒。语义发布已在 §6.4 完成**完整影响集**的授权确认，故执行阶段不再按参数收窄。**这是本 Spec 的第二类执行集例外**（第一类是 D7 同写集原子组），必须在工具描述中写明；
 - 子集必须满足**组完整性**：若子集触及某组，则该组内全部未成功成员必须在子集内；
 - **此前已成功的成员**（幂等复用）**不进入**基线比较，也**不进入**效果执行。
 
@@ -1012,7 +1012,7 @@ function runCommit(toolName, targets, args, actor, delegatedFrom, authorized):
 |---|---|---|---|
 | `lucy_ops_connection_tables` | `withKtxYamlWriteLock` → `withDisplayWriteBarrier` | `ktx.yaml`（一次合并写，整批一个原子组） | catalog 重载 → 策略提交；任一目标失败则整批不写 |
 | `lucy_ops_source_import` | `withKtxYamlWriteLock`（如涉 ktx）→ `withDisplayWriteBarrier` → `withPublishCoordinator` | 语义目录文件（同组合并为单版本） | `validateSource` → 版本快照 → 索引 |
-| `lucy_ops_semantic_publish` | **控制面不取发布窗口**；由底层发布入口独占持有（见 F5-01） | 语义目录文件（整批） | L25-11 既有发布链路（窗口内重建计划并比对 `planDigest`） |
+| `ops_semantic_publish` | **控制面不取发布窗口**；由底层发布入口独占持有（见 F5-01） | 语义目录文件（整批） | L25-11 既有发布链路（窗口内重建计划并比对 `planDigest`） |
 
 **锁语义必须区分（N10）**：
 
@@ -1033,7 +1033,7 @@ function runCommit(toolName, targets, args, actor, delegatedFrom, authorized):
 |---|---|---|
 | `lucy_ops_connection_tables` | `withKtxYamlWriteLock → withDisplayWriteBarrier →（直接写 ktx.yaml）` | 锁内写 ktx.yaml 走 `writeKtxYaml(..., { lockHeld: true })`（`project.ts:445`） |
 | `lucy_ops_source_import` | `withKtxYamlWriteLock → withDisplayWriteBarrier → withPublishCoordinator → writeSourceYamlImport` | 改造后的 `writeSourceYamlImport` **必须提供已持锁调用入口**，控制面不得在其内部再次取非重入锁 |
-| `lucy_ops_semantic_publish` | **无控制面外层取锁**；底层发布入口独占 `acquirePublishCoordinatorLock`，覆盖「文件提升 + 后台 reindex 执行期间」（`semantic-assets.ts:1505,2692-2694`） | 复用 L25-11 既有链路，**不重复取锁**（低阶 API 不检查重入，外层再取会自冲突，见 §4.5 规则 12 / F5-01） |
+| `ops_semantic_publish` | **无控制面外层取锁**；底层发布入口独占 `acquirePublishCoordinatorLock`，覆盖「文件提升 + 后台 reindex 执行期间」（`semantic-assets.ts:1505,2692-2694`） | 复用 L25-11 既有链路，**不重复取锁**（低阶 API 不检查重入，外层再取会自冲突，见 §4.5 规则 12 / F5-01） |
 
 规则：**最外层一次性取得全部锁**，内层服务一律走「已持锁」入口；**禁止内层重复取非重入锁**；所有基线重读与比较都在**最终互斥窗口内**完成。
 
@@ -1120,7 +1120,7 @@ function semanticPlanAdapter(args, actor):
                               groups=[singleAtomicGroup(perTarget)],   # 整批一个原子组
                               per_target=perTarget,
                               execution_set=impactSet,     # ★ 执行集 = 整个已确认原子组（F7-02）
-                              actor=actor, toolName="lucy_ops_semantic_publish")
+                              actor=actor, toolName="ops_semantic_publish")
 
 # ---- 语义发布 commit：仍走 §6.2 的通用门禁 ----
 # §6.2 的 C1（计划校验）、C2（计划对象再授权）、C3（执行子集与组完整性）、
@@ -1211,7 +1211,7 @@ function executeSemanticGroup(group, claimed):
 | 期 | 范围 | 风险 | 前置 |
 |---|---|---|---|
 | **本版可交付开发（W-A）** | `lucy_ops_connection_tables`、`lucy_ops_source_import` | 中高（首批即含写） | 设计门禁已关闭。2026-10-29 已授权实现 S1–S4。G15、G22、G23、G28、G30、G31、G38 与 D8（已签）均不得阻塞 W-A |
-| **不在本版（W-B）** | `lucy_ops_semantic_publish` | 高 | **D8 已拍板 ✅（2026-10-29，(b) 显式批次交接）** + L25-11 的 B01／H01–H05 审阅通过 + G30／G31 关闭（⚠️ **PM 2026-10-29 决定：L25-11 暂不设 owner 会话，G30／G31 与 L25-15 S0 的外部工作项一并挂起、编号待定；恢复条件＝PM 重新指派 L25-11 owner（或授权复审）后方可推进**） |
+| **不在本版（W-B）** | `ops_semantic_publish` | 高 | **D8 已拍板 ✅（2026-10-29，(b) 显式批次交接）** + L25-11 的 B01／H01–H05 审阅通过 + G30／G31 关闭（⚠️ **PM 2026-10-29 决定：L25-11 暂不设 owner 会话，G30／G31 与 L25-15 S0 的外部工作项一并挂起、编号待定；恢复条件＝PM 重新指派 L25-11 owner（或授权复审）后方可推进**） |
 | 后续（Phase 2） | 角色 / 行策略 / 凭证治理 | 高（owner-only 与权限变更） | W-A 验收 + 委托语义落地 + G13 门禁补齐 |
 | 后续（Phase 3） | Wiki 访问、业务 Skill、评测相关读工具 | 中 | Phase 2 |
 
@@ -1219,7 +1219,7 @@ function executeSemanticGroup(group, claimed):
 
 ### 7.1 首期阻塞项：L25-11 当前状态
 
-`lucy_ops_semantic_publish` 包装 L25-11 既有服务，因此首期受其当前状态约束。**已核实的事实（git 定序）：**
+`ops_semantic_publish` 包装 L25-11 既有服务，因此首期受其当前状态约束。**已核实的事实（git 定序）：**
 
 | 时间 | 提交 | 事件 |
 |---|---|---|
@@ -1240,7 +1240,7 @@ function executeSemanticGroup(group, claimed):
 | 工作流 | 工具 | 依赖 | 解锁条件 |
 |---|---|---|---|
 | **W-A，本版可交付开发** | `lucy_ops_connection_tables`、`lucy_ops_source_import` | 无 L25-11 依赖；两者均为新建批量服务 | 2026-10-29 已授权实现 S1–S4 |
-| **W-B，本版不交付开发** | `lucy_ops_semantic_publish` | 包装 L25-11 既有服务 | **D8 已拍板 ✅（2026-10-29，(b)）** + **L25-11 的 B01／H01–H05 修复完成且审阅通过** + **G30／G31 已关闭**（⚠️ 当前无承接方：**PM 2026-10-29 决定：L25-11 暂不设 owner 会话，G30／G31 与 L25-15 S0 的外部工作项一并挂起、编号待定；恢复条件＝PM 重新指派 L25-11 owner（或授权复审）后方可推进**） |
+| **W-B，本版不交付开发** | `ops_semantic_publish` | 包装 L25-11 既有服务 | **D8 已拍板 ✅（2026-10-29，(b)）** + **L25-11 的 B01／H01–H05 修复完成且审阅通过** + **G30／G31 已关闭**（⚠️ 当前无承接方：**PM 2026-10-29 决定：L25-11 暂不设 owner 会话，G30／G31 与 L25-15 S0 的外部工作项一并挂起、编号待定；恢复条件＝PM 重新指派 L25-11 owner（或授权复审）后方可推进**） |
 
 **排除项**：不得包装当前 L25-11 服务——该服务已退回且存在 1 项阻塞缺陷（B01），包装它等于把阻塞缺陷带入控制面契约。
 
@@ -1345,7 +1345,7 @@ function executeSemanticGroup(group, claimed):
 | VOPS-25 | 用量统计能统计到控制面工具调用，且嵌套 `targets` 不被误判为评测探针 | 未执行 |
 | VOPS-26 | 控制面工具不出现在数据面行级策略强制过滤路径 | 未执行 |
 | VOPS-27 | **拆出。** `lint:spec` 通过是过程门禁。分类一致性若要打假，另用行为断言，不把退出码写回出口 | 拆出 |
-| VOPS-28 | `lucy_ops_semantic_publish` 为整批阻断语义，与部分成功工具族明确区分 | 未执行 |
+| VOPS-28 | `ops_semantic_publish` 为整批阻断语义，与部分成功工具族明确区分 | 未执行 |
 | VOPS-29 | 源表批量导入的失败目标不留下半写状态 | 未执行 |
 | VOPS-30 | **拆出。** 客户 linux/amd64 真实 Agent 调用归交付。原状态未执行，不改记为通过 | 拆出 |
 | **VOPS-31** | **commit 阶段对计划内全部对象重新授权**；权限收窄后旧计划不可提交（R01） | 未执行 |

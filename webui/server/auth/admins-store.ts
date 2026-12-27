@@ -97,7 +97,7 @@ export const ADMIN_ID_RE = /^[a-z][a-z0-9_-]{1,31}$/;
  * REQ-0177 §8.2.1.4 / REQ-0178 — reserved admin ids that collide with fixed
  * account-management routes/records. Creation and rename must reject them.
  */
-export const RESERVED_ADMIN_IDS: readonly string[] = ["mcp-delegations"];
+export const RESERVED_ADMIN_IDS: readonly string[] = ["mcp-delegations", "duty-policy"];
 
 export function isReservedAdminId(adminId: string): boolean {
   return RESERVED_ADMIN_IDS.includes(adminId.trim().toLowerCase());
@@ -251,15 +251,15 @@ function normalizeConfig(raw: unknown): AdminsConfig {
   };
 }
 
-export async function resolveAdminsConfigPath(): Promise<string> {
+export async function resolveAdminsConfigPath(root?: string): Promise<string> {
   const override = process.env.LUCY_ADMINS_CONFIG_PATH?.trim();
   if (override) return path.resolve(override);
-  const projectRoot = await resolveProjectRoot();
+  const projectRoot = root ?? await resolveProjectRoot();
   return path.join(projectRoot, ADMINS_YAML_REL);
 }
 
-export async function loadAdminsConfig(options: { fresh?: boolean } = {}): Promise<AdminsConfig> {
-  const configPath = await resolveAdminsConfigPath();
+export async function loadAdminsConfig(options: { fresh?: boolean; projectRoot?: string } = {}): Promise<AdminsConfig> {
+  const configPath = await resolveAdminsConfigPath(options.projectRoot);
   const now = Date.now();
   if (
     !options.fresh &&

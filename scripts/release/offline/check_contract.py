@@ -1,6 +1,9 @@
 """Hermetic replay of the delivery trust boundaries. No actual GitHub mutations."""
+import io
+import json
 import os
 import tempfile
+import tarfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -11,9 +14,11 @@ import release as r
 
 P = dict(revision="20260101-r2", commit="a"*40, package="package.tar.gz", helm="chart.tgz",
          releaseTags=["lucy-k8s-integration-20260101-r2", "20260101-r2"], version="1.2.3",
-         chartVersion="1.2.0", image="example", ktxVersion="0.12.0")
+         chartVersion="1.2.0", image="project-lucy:customer-amd64-1.2.3-20260101-aaaaaaaa",
+         ktxVersion="0.12.0")
 OLD = "20260101-r1"
 DIGEST = "sha256:" + "3"*64
+MDIGEST = "sha256:" + "4"*64
 
 
 class Contracts(unittest.TestCase):
@@ -21,10 +26,54 @@ class Contracts(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.folder = Path(tmp.name)
-        env = patch.dict(os.environ, PREVIOUS=OLD, GITHUB_RUN_ID="1234",
+        env = patch.dict(os.environ, PREVIOUS=OLD, GITHUB_RUN_ID="1234", SOURCE="1234",
                          GITHUB_STEP_SUMMARY=str(self.folder / "summary"))
         env.start()
         self.addCleanup(env.stop)
+
+    def proof_fixture(self, mutate_proof=None, mutate_info=None, proof_present=True,
+                      receipt_proof=True, mutate_state=None):
+        folder = self.folder
+        image = P["image"]
+        repo, tag = image.split(":", 1)
+        info = dict(git=dict(commit=P["commit"], dirty=False),
+                    chart=dict(version=P["chartVersion"], appVersion=P["version"]),
+                    dependencies=dict(lucy=P["version"], ktx=P["ktxVersion"]),
+                    image=dict(repository=repo, tag=tag, platform="linux/amd64", configId=DIGEST,
+                               releaseChannel="unknown"))
+        if mutate_info:
+            mutate_info(info)
+        pkg = folder / P["package"]
+        with tarfile.open(pkg, "w:gz") as tar:
+            data = json.dumps(info).encode()
+            entry = tarfile.TarInfo(P["package"][:-7] + "/BUILD-INFO.json")
+            entry.size = len(data)
+            entry.mtime = 0
+            tar.addfile(entry, io.BytesIO(data))
+        src = folder / "delivery" / P["revision"]
+        src.mkdir(parents=True, exist_ok=True)
+        doc = dict(schemaVersion=1, productVersion=P["version"], releaseChannel="unknown",
+                   gitSha=P["commit"], gitDirty=False, platform="linux/amd64", configId=DIGEST,
+                   digest=None, repository=repo)
+        if mutate_proof:
+            mutate_proof(doc)
+        proof_file = src / "build-proof.json"
+        if proof_present:
+            proof_file.write_text(json.dumps(doc), encoding="utf-8")
+        elif proof_file.exists():
+            proof_file.unlink()
+        receipt = dict(plan=P, dockerId=DIGEST, format=1, entry="direct-build",
+                       platform="linux/amd64", imageId=DIGEST,
+                       digests=dict(configId=DIGEST))
+        if proof_present and receipt_proof:
+            receipt["proofSha256"] = c.d.sha(proof_file)
+        (src / "image.json").write_text(json.dumps(receipt), encoding="utf-8")
+        state = dict(run="1234", commit=P["commit"], revision=P["revision"],
+                     origin=P["revision"], identity=dict(configId=DIGEST))
+        if mutate_state:
+            mutate_state(state)
+        (folder / "candidate.json").write_text(json.dumps(state), encoding="utf-8")
+        return src
 
     def test_permissions(self):
         for mode, source, fp, tag in [("prepare", "", "", ""), ("repack", "22", "", ""),
@@ -102,6 +151,7 @@ class Contracts(unittest.TestCase):
                 r.matching(dict(assets=assets), files, assets != [one])
 
     def test_publish_order_and_latest(self):
+        self.proof_fixture()
         files = {"one": dict(bytes=5, sha256="3"*64)}
         asset = dict(name="one", size=5, digest=DIGEST, state="uploaded")
         (self.folder/"RELEASE_NOTES.md").write_text("integration")
@@ -129,6 +179,7 @@ class Contracts(unittest.TestCase):
             return release
 
         with patch.object(r, "customer", side_effect=remote), patch.object(r, "PUBLIC", self.folder), \
+                patch.object(r, "HERE", self.folder), \
                 patch.object(r, "inventory", return_value=files), patch.object(r.subprocess, "run") as gh:
             releases[1]["assets"] = [dict(asset, size=6)]
             with self.assertRaises(ValueError):
@@ -146,6 +197,88 @@ class Contracts(unittest.TestCase):
             latest[0] = OLD
             r.promote(P, files)
             self.assertEqual(latest[0], P["revision"])
+
+    def test_publish_proof_rejects_preview_legacy_and_archive_mismatch(self):
+        patches = [patch.object(r, "HERE", self.folder), patch.object(r, "PUBLIC", self.folder)]
+        for p in patches:
+            p.start()
+            self.addCleanup(p.stop)
+        cases = [
+            (dict(), None),
+            (dict(mutate_proof=lambda d: d.update(releaseChannel="preview")), "releaseChannel"),
+            (dict(mutate_proof=lambda d: d.update(gitDirty=True)), "clean source"),
+            (dict(mutate_proof=lambda d: d.update(digest=MDIGEST)), "must not claim"),
+            (dict(mutate_proof=lambda d: d.update(repository="ghcr.io/other/lucy")), "repository"),
+            (dict(proof_present=False, receipt_proof=False), "missing build proof"),
+            (dict(mutate_info=lambda i: i["image"].update(releaseChannel="preview")), "image proof mismatch"),
+            (dict(mutate_info=lambda i: i["image"].update(configId=MDIGEST)), "image proof mismatch"),
+            (dict(mutate_info=lambda i: i["git"].update(dirty=True)), "source mismatch"),
+            (dict(mutate_state=lambda s: s.update(commit="b"*40)), "batch mismatch"),
+            (dict(mutate_state=lambda s: s.update(run="999")), "candidate run mismatch"),
+        ]
+        for args, error in cases:
+            with self.subTest(args=args):
+                self.proof_fixture(**args)
+                if error is None:
+                    r.verify_publish_proof(P)
+                else:
+                    with self.assertRaisesRegex(ValueError, error):
+                        r.verify_publish_proof(P)
+
+    def test_build_proof_validation_rejects_legacy_preview_and_digest_mix(self):
+        src = self.folder / "delivery" / P["revision"]
+        src.mkdir(parents=True, exist_ok=True)
+        local = dict(schemaVersion=1, productVersion=P["version"], releaseChannel="unknown",
+                     gitSha=P["commit"], gitDirty=False, platform="linux/amd64",
+                     configId=DIGEST, digest=None, repository="project-lucy")
+        receipt = dict(plan=P, dockerId=DIGEST, format=1, entry="direct-build",
+                       platform="linux/amd64", imageId=DIGEST, digests=dict(configId=DIGEST))
+        path = src / "build-proof.json"
+
+        def write(doc, rec):
+            path.write_text(json.dumps(doc), encoding="utf-8")
+            rec = dict(rec)
+            if rec.get("proofSha256") is not None:
+                rec["proofSha256"] = c.d.sha(path)
+            return rec
+
+        rec = write(local, dict(receipt, proofSha256="x"))
+        self.assertEqual(c.d.validate_build_proof(src, P, rec, require_present=True), local)
+        for change, error in [
+            (dict(releaseChannel="preview"), "releaseChannel must be unknown"),
+            (dict(gitDirty=True), "clean source"),
+            (dict(digest=MDIGEST), "must not claim"),
+            (dict(configId=MDIGEST), "configId mismatch"),
+            (dict(gitSha="b"*40), "gitSha mismatch"),
+            (dict(platform="linux/arm64"), "platform"),
+        ]:
+            bad = dict(local, **change)
+            rec = write(bad, dict(receipt, proofSha256="x"))
+            with self.assertRaisesRegex(ValueError, error):
+                c.d.validate_build_proof(src, P, rec, require_present=True)
+        rec = write(dict(local, digest=None), dict(receipt, proofSha256="x"))
+        self.assertEqual(c.d.validate_build_proof(src, P, rec, require_present=False), local)
+        path.unlink()
+        self.assertIsNone(c.d.validate_build_proof(src, P, receipt, require_present=False))
+        with self.assertRaisesRegex(ValueError, "missing build proof"):
+            c.d.validate_build_proof(src, P, receipt, require_present=True)
+        import_receipt = dict(plan=P, dockerId=DIGEST, format=1, entry="ci-import",
+                              platform="linux/amd64", imageId=DIGEST,
+                              digests=dict(configId=DIGEST, manifestDigest=MDIGEST),
+                              source=dict(registryRef="ghcr.io/example/lucy@" + MDIGEST,
+                                          manifestDigest=MDIGEST, configId=DIGEST))
+        imported = dict(local, digest=MDIGEST, repository="ghcr.io/example/lucy")
+        rec = write(imported, dict(import_receipt, proofSha256="x"))
+        self.assertEqual(c.d.validate_build_proof(src, P, rec, require_present=True), imported)
+        for change, error in [
+            (dict(digest=DIGEST), "digest mismatch"),
+            (dict(configId=MDIGEST), "configId mismatch"),
+            (dict(repository="project-lucy"), "repository mismatch"),
+        ]:
+            bad = dict(imported, **change)
+            rec = write(bad, dict(import_receipt, proofSha256="x"))
+            with self.assertRaisesRegex(ValueError, error):
+                c.d.validate_build_proof(src, P, rec, require_present=True)
 
 
 if __name__ == "__main__":

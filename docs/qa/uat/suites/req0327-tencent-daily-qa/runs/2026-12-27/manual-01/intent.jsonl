@@ -1,0 +1,1 @@
+{"trigger": "manual", "origin": "retrospective record of user authorization", "scope": "one in-place upgrade and regression subject to v0.4 gates", "decision": "retain serving image", "targetSha": "efbd44c94ae5382d01bdabcc1c5870048045f26d"}

@@ -126,6 +126,7 @@ import {
   type PublishAttempt,
   type PublishBaseline
 } from "./publish-workbench-state.js";
+import { isExposureLedgerRelPath } from "./content-mirror.js";
 import { resolveContentPaths, type ContentPaths } from "./paths.js";
 import {
   readAllSemanticAssetReleaseRecords,
@@ -388,9 +389,9 @@ function releaseTouchedSemanticLayer(record: SemanticAssetReleaseRecord): boolea
   return (record.files ?? []).some(
     (file) => typeof file.targetPath === "string"
       && file.targetPath.startsWith("semantic-layer/")
-      // REQ-0183 D-G8 — `_exposure` ledgers are WebUI-serving state, not
+      // REQ-0183 D-G8 / P1-26 — exposure ledgers are WebUI-serving state, not
       // semantic content: they carry no execution-settlement obligation.
-      && !file.targetPath.includes("/_exposure/")
+      && !isExposureLedgerRelPath(file.targetPath)
   );
 }
 

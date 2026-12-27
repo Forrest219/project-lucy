@@ -1,4 +1,5 @@
 import { Worker } from "node:worker_threads";
+import { admitAuditTask, holdAuditTask } from "./audit-worker-recovery.js";
 import { createHash } from "node:crypto";
 import type { YamlUser } from "./access-config.js";
 import type { AgentStatsRange, MetricWindow } from "./metric-window.js";
@@ -14,7 +15,7 @@ export type AgentStatisticsRead = {
   asOf: string;
 };
 type Input = { projectRoot: string; dbPath: string; key: string; users: YamlUser[]; range: AgentStatsRange; refresh: boolean };
-type Job = { id: number; key: string; input: Input; asOf: string; background: boolean;
+type Job = { readClosed?: () => void; id: number; key: string; input: Input; asOf: string; background: boolean;
   resolve: (value: AgentStatisticsRead) => void; reject: (error: Error) => void };
 type Slot = { worker: Worker; job?: Job; timer?: ReturnType<typeof setTimeout>;
   ready: Promise<void>; resolveReady: () => void; rejectReady: (error: Error) => void;
@@ -50,6 +51,12 @@ function workerSlot(): Slot {
     if (slot.job?.id !== message.id) return;
     clearTimeout(slot.timer);
     const job = slot.job!;
+    if (message.error && job.readClosed) {
+      // A failed close cannot be treated as an idle connection.
+      failSlot(slot);
+      return;
+    }
+    job.readClosed?.();
     slot.job = undefined;
     if (message.error) job.reject(new Error("Agent statistics unavailable"));
     else {
@@ -96,9 +103,30 @@ function pump() {
     const job = queue.shift()!;
     slot.job = job;
     slot.timer = setTimeout(() => failSlot(slot), 9500);
+    if (process.env.LUCY_RECOVERY_ONLINE === "1") {
+      void admitAuditTask("audit-read", job.input.projectRoot).then(release => {
+        if (closed || slot.job !== job) { release?.(); return; }
+        if (!release) {
+          clearTimeout(slot.timer);
+          slot.job = undefined;
+          job.reject(new Error("Agent statistics unavailable"));
+          pump();
+          return;
+        }
+        job.readClosed = holdAuditTask(slot.worker, release);
+        postRead(slot, job);
+      });
+    } else postRead(slot, job);
+  }
+}
+function postRead(slot: Slot, job: Job) {
+  try {
     jobsPosted += 1;
     slot.worker.postMessage({ id: job.id, dbPath: job.input.dbPath, users: job.input.users,
-      range: job.input.range, asOf: job.asOf, key: job.key, refresh: job.input.refresh });
+      range: job.input.range, asOf: job.asOf, key: job.key, refresh: job.input.refresh,
+      closeAfterRead: Boolean(job.readClosed) });
+  } catch {
+    failSlot(slot);
   }
 }
 function keyFor(input: Input) { return `${input.projectRoot}|${input.dbPath}|${input.key}|${input.range}`; }
@@ -165,6 +193,7 @@ export async function closeAgentStatisticsWorkers(): Promise<void> {
     clearTimeout(slot.bootstrapTimer);
     slot.rejectReady(new Error("Agent statistics closed"));
     slot.job?.reject(new Error("Agent statistics closed"));
+    slot.job = undefined;
     return slot.worker.terminate();
   });
   await Promise.allSettled(closing);
