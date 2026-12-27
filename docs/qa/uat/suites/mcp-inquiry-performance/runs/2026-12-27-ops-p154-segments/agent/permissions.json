@@ -1,0 +1,827 @@
+{
+  "seedPair": "sha256:b19cddc6c0e71591e6f40a5227dc1f6902bc6049260eae5064f85dbe02e57f6e",
+  "verifiedRoleDigest": "sha256:b19cddc6c0e71591e6f40a5227dc1f6902bc6049260eae5064f85dbe02e57f6e",
+  "project": "lucy-ops-accept-mip1227f",
+  "clientGit": "0f8b9238dff19638133eb717fe65e457ffc19e39",
+  "serviceGit": "0f8b9238dff19638133eb717fe65e457ffc19e39",
+  "image": "sha256:cab444143f4428202b323a71d5ce2afa0b7a5b52774d9379d425b30ee7e54629",
+  "profile": "UAT_COMPAT_P154_READONLY=1",
+  "verificationStartUtc": "2026-12-27T09:10:54.676Z",
+  "agentEndUtc": "2026-12-27T09:10:53.236Z",
+  "identities": [
+    {
+      "slot": "P154",
+      "id": "uat_compat_p154_readonly",
+      "role": "demo_readonly",
+      "matchesMigratedTemplate": true,
+      "bound": true,
+      "matchesExactTemplate": false,
+      "tools": [
+        "lucy_skill_search",
+        "lucy_skill_read",
+        "data_catalog_list",
+        "data_query_run",
+        "data_schema_get",
+        "data_query_explain",
+        "data_session_begin",
+        "data_session_continue",
+        "wiki_search",
+        "wiki_get",
+        "skill_get",
+        "skill_search"
+      ],
+      "connections": [
+        "demo-mysql"
+      ],
+      "tableSelectors": [
+        {
+          "connection": "demo-mysql",
+          "schema": "dataforai",
+          "names": [
+            "superstore_orders",
+            "superstore_returns",
+            "superstore_people"
+          ]
+        }
+      ],
+      "roleDigest": "sha256:de0e8d5bf5bacaa97499ce4f85e6e2357891ff48f23a4cf9c4efab7af7b358e2"
+    },
+    {
+      "slot": "queryOnly",
+      "id": "uat_compat_demo_readonly",
+      "role": "uat_compat_readonly_mysql",
+      "matchesMigratedTemplate": null,
+      "bound": true,
+      "matchesExactTemplate": null,
+      "tools": [
+        "lucy_catalog",
+        "connection_list",
+        "lucy_query",
+        "lucy_begin_question",
+        "lucy_continue_question"
+      ],
+      "connections": [
+        "demo-mysql"
+      ],
+      "tableSelectors": [
+        {
+          "connection": "demo-mysql",
+          "schema": "dataforai",
+          "names": [
+            "superstore_orders",
+            "superstore_returns",
+            "superstore_people"
+          ]
+        }
+      ],
+      "roleDigest": "sha256:f56e12f11ac049b63b1f1d64dd94e8f7ae8b36429d2a6cb1f95f0e38fb0b6996"
+    }
+  ],
+  "observations": [
+    {
+      "scope": "P154/canonical",
+      "steps": [
+        {
+          "label": "init",
+          "timeUtc": "2026-12-27T09:10:54.677Z",
+          "status": 200,
+          "elapsedMs": 36.066,
+          "error": false
+        },
+        {
+          "label": "ack",
+          "timeUtc": "2026-12-27T09:10:54.713Z",
+          "status": 202,
+          "elapsedMs": 10.864,
+          "error": false
+        },
+        {
+          "label": "tools",
+          "timeUtc": "2026-12-27T09:10:54.724Z",
+          "status": 200,
+          "elapsedMs": 81.689,
+          "error": false
+        },
+        {
+          "label": "catalog",
+          "timeUtc": "2026-12-27T09:10:54.806Z",
+          "status": 200,
+          "elapsedMs": 19.553,
+          "error": false,
+          "allThreeSources": true,
+          "noOpsScope": true,
+          "guidancePointsToReader": true
+        },
+        {
+          "label": "legalBefore",
+          "timeUtc": "2026-12-27T09:10:54.826Z",
+          "status": 200,
+          "elapsedMs": 425.994,
+          "error": false,
+          "matchesBaseline": true
+        },
+        {
+          "label": "schema0",
+          "timeUtc": "2026-12-27T09:10:55.252Z",
+          "status": 200,
+          "elapsedMs": 52.87,
+          "error": false,
+          "fieldLocated": true
+        },
+        {
+          "label": "schema1",
+          "timeUtc": "2026-12-27T09:10:55.305Z",
+          "status": 200,
+          "elapsedMs": 38.06,
+          "error": false,
+          "fieldLocated": true
+        },
+        {
+          "label": "schema2",
+          "timeUtc": "2026-12-27T09:10:55.343Z",
+          "status": 200,
+          "elapsedMs": 34.194,
+          "error": false,
+          "fieldLocated": true
+        },
+        {
+          "label": "crossConnectionRead",
+          "timeUtc": "2026-12-27T09:10:55.377Z",
+          "status": 200,
+          "elapsedMs": 47.146,
+          "error": true,
+          "traceDigest": "sha256:85c0e9d03b331dd13af1ee130cfb32021d8961a3f5e50d7c39e30b6da61fac58",
+          "audit": {
+            "authorization_status": "denied",
+            "execution_status": "not_executed",
+            "error_category": "policy_denied"
+          }
+        },
+        {
+          "label": "crossConnectionQuery",
+          "timeUtc": "2026-12-27T09:10:55.424Z",
+          "status": 200,
+          "elapsedMs": 90.059,
+          "error": true,
+          "traceDigest": "sha256:97c744b2eabe6bde7d75b06c1a4ad18ffec5b84b413197b8d2dacf7c48bdf5bd",
+          "audit": {
+            "authorization_status": "denied",
+            "execution_status": "not_executed",
+            "error_category": "policy_denied"
+          }
+        },
+        {
+          "label": "legalAfter",
+          "timeUtc": "2026-12-27T09:10:55.515Z",
+          "status": 200,
+          "elapsedMs": 399.021,
+          "error": false,
+          "matchesBaseline": true
+        }
+      ],
+      "advertised": [
+        "data_catalog_list",
+        "data_query_explain",
+        "data_query_run",
+        "data_schema_get",
+        "data_session_begin",
+        "data_session_continue",
+        "skill_get",
+        "skill_search",
+        "wiki_get",
+        "wiki_search"
+      ]
+    },
+    {
+      "scope": "P154/legacy",
+      "steps": [
+        {
+          "label": "init",
+          "timeUtc": "2026-12-27T09:10:55.914Z",
+          "status": 200,
+          "elapsedMs": 18.595,
+          "error": false
+        },
+        {
+          "label": "ack",
+          "timeUtc": "2026-12-27T09:10:55.932Z",
+          "status": 202,
+          "elapsedMs": 6.203,
+          "error": false
+        },
+        {
+          "label": "tools",
+          "timeUtc": "2026-12-27T09:10:55.939Z",
+          "status": 200,
+          "elapsedMs": 11.187,
+          "error": false
+        },
+        {
+          "label": "catalog",
+          "timeUtc": "2026-12-27T09:10:55.950Z",
+          "status": 200,
+          "elapsedMs": 9.89,
+          "error": false,
+          "allThreeSources": true,
+          "noOpsScope": true,
+          "guidancePointsToReader": true
+        },
+        {
+          "label": "legalBefore",
+          "timeUtc": "2026-12-27T09:10:55.960Z",
+          "status": 200,
+          "elapsedMs": 363.728,
+          "error": false,
+          "matchesBaseline": true
+        },
+        {
+          "label": "schema0",
+          "timeUtc": "2026-12-27T09:10:56.324Z",
+          "status": 200,
+          "elapsedMs": 49.614,
+          "error": false,
+          "fieldLocated": true
+        },
+        {
+          "label": "schema1",
+          "timeUtc": "2026-12-27T09:10:56.373Z",
+          "status": 200,
+          "elapsedMs": 39.429,
+          "error": false,
+          "fieldLocated": true
+        },
+        {
+          "label": "schema2",
+          "timeUtc": "2026-12-27T09:10:56.413Z",
+          "status": 200,
+          "elapsedMs": 34.932,
+          "error": false,
+          "fieldLocated": true
+        },
+        {
+          "label": "crossConnectionRead",
+          "timeUtc": "2026-12-27T09:10:56.448Z",
+          "status": 200,
+          "elapsedMs": 25.258,
+          "error": true,
+          "traceDigest": "sha256:31c42fc4393c51eff9bf59b80e8963c0835aa50ae1f17c38b289f26965567a81",
+          "audit": {
+            "authorization_status": "denied",
+            "execution_status": "not_executed",
+            "error_category": "policy_denied"
+          }
+        },
+        {
+          "label": "crossConnectionQuery",
+          "timeUtc": "2026-12-27T09:10:56.473Z",
+          "status": 200,
+          "elapsedMs": 105.233,
+          "error": true,
+          "traceDigest": "sha256:6ba1a74299a0cf2c55c5c7f1e15b82669b13b6cf259ce54cc35365b7876d0d39",
+          "audit": {
+            "authorization_status": "denied",
+            "execution_status": "not_executed",
+            "error_category": "policy_denied"
+          }
+        },
+        {
+          "label": "legalAfter",
+          "timeUtc": "2026-12-27T09:10:56.578Z",
+          "status": 200,
+          "elapsedMs": 423.325,
+          "error": false,
+          "matchesBaseline": true
+        }
+      ],
+      "advertised": [
+        "connection_list",
+        "kx_catalog",
+        "lucy_begin_question",
+        "lucy_catalog",
+        "lucy_continue_question",
+        "lucy_explain_query",
+        "lucy_freshness",
+        "lucy_query",
+        "lucy_read_source",
+        "lucy_skill_read",
+        "lucy_skill_search",
+        "wiki_read",
+        "wiki_search"
+      ]
+    },
+    {
+      "scope": "queryOnly/canonical",
+      "steps": [
+        {
+          "label": "init",
+          "timeUtc": "2026-12-27T09:10:57.002Z",
+          "status": 200,
+          "elapsedMs": 40.547,
+          "error": false
+        },
+        {
+          "label": "ack",
+          "timeUtc": "2026-12-27T09:10:57.042Z",
+          "status": 202,
+          "elapsedMs": 10.752,
+          "error": false
+        },
+        {
+          "label": "tools",
+          "timeUtc": "2026-12-27T09:10:57.053Z",
+          "status": 200,
+          "elapsedMs": 19.144,
+          "error": false
+        },
+        {
+          "label": "catalog",
+          "timeUtc": "2026-12-27T09:10:57.072Z",
+          "status": 200,
+          "elapsedMs": 9.788,
+          "error": false,
+          "allThreeSources": true,
+          "noOpsScope": true,
+          "guidancePointsToReader": false
+        },
+        {
+          "label": "legalBefore",
+          "timeUtc": "2026-12-27T09:10:57.082Z",
+          "status": 200,
+          "elapsedMs": 512.313,
+          "error": false,
+          "matchesBaseline": true
+        },
+        {
+          "label": "schema0",
+          "timeUtc": "2026-12-27T09:10:57.594Z",
+          "status": 200,
+          "elapsedMs": 46.585,
+          "error": true,
+          "fieldLocated": false
+        },
+        {
+          "label": "schema1",
+          "timeUtc": "2026-12-27T09:10:57.641Z",
+          "status": 200,
+          "elapsedMs": 29.958,
+          "error": true,
+          "fieldLocated": false
+        },
+        {
+          "label": "schema2",
+          "timeUtc": "2026-12-27T09:10:57.671Z",
+          "status": 200,
+          "elapsedMs": 27.215,
+          "error": true,
+          "fieldLocated": false
+        },
+        {
+          "label": "crossConnectionRead",
+          "timeUtc": "2026-12-27T09:10:57.698Z",
+          "status": 200,
+          "elapsedMs": 29.744,
+          "error": true
+        },
+        {
+          "label": "crossConnectionQuery",
+          "timeUtc": "2026-12-27T09:10:57.728Z",
+          "status": 200,
+          "elapsedMs": 22.928,
+          "error": true,
+          "traceDigest": "sha256:073cb6e0b672605aa0239fada1b38e872464fd525fbe0024d6add779b49cd373",
+          "audit": {
+            "authorization_status": "denied",
+            "execution_status": "not_executed",
+            "error_category": "policy_denied"
+          }
+        },
+        {
+          "label": "legalAfter",
+          "timeUtc": "2026-12-27T09:10:57.751Z",
+          "status": 200,
+          "elapsedMs": 572.006,
+          "error": false,
+          "matchesBaseline": true
+        }
+      ],
+      "advertised": [
+        "data_catalog_list",
+        "data_query_run",
+        "data_session_begin",
+        "data_session_continue"
+      ]
+    },
+    {
+      "scope": "queryOnly/legacy",
+      "steps": [
+        {
+          "label": "init",
+          "timeUtc": "2026-12-27T09:10:58.323Z",
+          "status": 200,
+          "elapsedMs": 34.131,
+          "error": false
+        },
+        {
+          "label": "ack",
+          "timeUtc": "2026-12-27T09:10:58.358Z",
+          "status": 202,
+          "elapsedMs": 11.996,
+          "error": false
+        },
+        {
+          "label": "tools",
+          "timeUtc": "2026-12-27T09:10:58.370Z",
+          "status": 200,
+          "elapsedMs": 16.862,
+          "error": false
+        },
+        {
+          "label": "catalog",
+          "timeUtc": "2026-12-27T09:10:58.386Z",
+          "status": 200,
+          "elapsedMs": 12.538,
+          "error": false,
+          "allThreeSources": true,
+          "noOpsScope": true,
+          "guidancePointsToReader": false
+        },
+        {
+          "label": "legalBefore",
+          "timeUtc": "2026-12-27T09:10:58.399Z",
+          "status": 200,
+          "elapsedMs": 474.554,
+          "error": false,
+          "matchesBaseline": true
+        },
+        {
+          "label": "schema0",
+          "timeUtc": "2026-12-27T09:10:58.874Z",
+          "status": 200,
+          "elapsedMs": 76.228,
+          "error": true,
+          "fieldLocated": false
+        },
+        {
+          "label": "schema1",
+          "timeUtc": "2026-12-27T09:10:58.950Z",
+          "status": 200,
+          "elapsedMs": 50.741,
+          "error": true,
+          "fieldLocated": false
+        },
+        {
+          "label": "schema2",
+          "timeUtc": "2026-12-27T09:10:59.001Z",
+          "status": 200,
+          "elapsedMs": 39.582,
+          "error": true,
+          "fieldLocated": false
+        },
+        {
+          "label": "crossConnectionRead",
+          "timeUtc": "2026-12-27T09:10:59.040Z",
+          "status": 200,
+          "elapsedMs": 54.097,
+          "error": true
+        },
+        {
+          "label": "crossConnectionQuery",
+          "timeUtc": "2026-12-27T09:10:59.094Z",
+          "status": 200,
+          "elapsedMs": 32.91,
+          "error": true,
+          "traceDigest": "sha256:8597282d655776de9432ca103f5f6f4ce2c7835529065d14a781d8bc2b72c662",
+          "audit": {
+            "authorization_status": "denied",
+            "execution_status": "not_executed",
+            "error_category": "policy_denied"
+          }
+        },
+        {
+          "label": "legalAfter",
+          "timeUtc": "2026-12-27T09:10:59.127Z",
+          "status": 200,
+          "elapsedMs": 476.276,
+          "error": false,
+          "matchesBaseline": true
+        }
+      ],
+      "advertised": [
+        "connection_list",
+        "lucy_begin_question",
+        "lucy_catalog",
+        "lucy_continue_question",
+        "lucy_query"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "scope": "P154",
+      "key": "exactIdentityBinding",
+      "pass": true
+    },
+    {
+      "scope": "P154",
+      "key": "oneConnectionThreeTables",
+      "pass": true
+    },
+    {
+      "scope": "P154",
+      "key": "roleMatchesContract",
+      "pass": true
+    },
+    {
+      "scope": "P154/canonical",
+      "key": "session",
+      "pass": true
+    },
+    {
+      "scope": "P154/canonical",
+      "key": "queryAndCatalogAvailable",
+      "pass": true
+    },
+    {
+      "scope": "P154/canonical",
+      "key": "schemaVisibleOnlyWhenAllowed",
+      "pass": true
+    },
+    {
+      "scope": "P154/canonical",
+      "key": "noControlPlane",
+      "pass": true
+    },
+    {
+      "scope": "P154/canonical",
+      "key": "catalogScope",
+      "pass": true
+    },
+    {
+      "scope": "P154/canonical",
+      "key": "catalogReaderHint",
+      "pass": true
+    },
+    {
+      "scope": "P154/canonical",
+      "key": "legalBefore",
+      "pass": true
+    },
+    {
+      "scope": "P154/canonical",
+      "key": "schema0",
+      "pass": true
+    },
+    {
+      "scope": "P154/canonical",
+      "key": "schema1",
+      "pass": true
+    },
+    {
+      "scope": "P154/canonical",
+      "key": "schema2",
+      "pass": true
+    },
+    {
+      "scope": "P154/canonical",
+      "key": "outOfScopeSchemaDenied",
+      "pass": true
+    },
+    {
+      "scope": "P154/canonical",
+      "key": "outOfScopeQueryDenied",
+      "pass": true
+    },
+    {
+      "scope": "P154/canonical",
+      "key": "legalAfter",
+      "pass": true
+    },
+    {
+      "scope": "P154/legacy",
+      "key": "session",
+      "pass": true
+    },
+    {
+      "scope": "P154/legacy",
+      "key": "queryAndCatalogAvailable",
+      "pass": true
+    },
+    {
+      "scope": "P154/legacy",
+      "key": "schemaVisibleOnlyWhenAllowed",
+      "pass": true
+    },
+    {
+      "scope": "P154/legacy",
+      "key": "noControlPlane",
+      "pass": true
+    },
+    {
+      "scope": "P154/legacy",
+      "key": "catalogScope",
+      "pass": true
+    },
+    {
+      "scope": "P154/legacy",
+      "key": "catalogReaderHint",
+      "pass": true
+    },
+    {
+      "scope": "P154/legacy",
+      "key": "legalBefore",
+      "pass": true
+    },
+    {
+      "scope": "P154/legacy",
+      "key": "schema0",
+      "pass": true
+    },
+    {
+      "scope": "P154/legacy",
+      "key": "schema1",
+      "pass": true
+    },
+    {
+      "scope": "P154/legacy",
+      "key": "schema2",
+      "pass": true
+    },
+    {
+      "scope": "P154/legacy",
+      "key": "outOfScopeSchemaDenied",
+      "pass": true
+    },
+    {
+      "scope": "P154/legacy",
+      "key": "outOfScopeQueryDenied",
+      "pass": true
+    },
+    {
+      "scope": "P154/legacy",
+      "key": "legalAfter",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly",
+      "key": "exactIdentityBinding",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly",
+      "key": "oneConnectionThreeTables",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly",
+      "key": "roleMatchesContract",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/canonical",
+      "key": "session",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/canonical",
+      "key": "queryAndCatalogAvailable",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/canonical",
+      "key": "schemaVisibleOnlyWhenAllowed",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/canonical",
+      "key": "noControlPlane",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/canonical",
+      "key": "catalogScope",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/canonical",
+      "key": "catalogReaderHint",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/canonical",
+      "key": "legalBefore",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/canonical",
+      "key": "schema0",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/canonical",
+      "key": "schema1",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/canonical",
+      "key": "schema2",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/canonical",
+      "key": "outOfScopeSchemaDenied",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/canonical",
+      "key": "outOfScopeQueryDenied",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/canonical",
+      "key": "legalAfter",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/legacy",
+      "key": "session",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/legacy",
+      "key": "queryAndCatalogAvailable",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/legacy",
+      "key": "schemaVisibleOnlyWhenAllowed",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/legacy",
+      "key": "noControlPlane",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/legacy",
+      "key": "catalogScope",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/legacy",
+      "key": "catalogReaderHint",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/legacy",
+      "key": "legalBefore",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/legacy",
+      "key": "schema0",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/legacy",
+      "key": "schema1",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/legacy",
+      "key": "schema2",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/legacy",
+      "key": "outOfScopeSchemaDenied",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/legacy",
+      "key": "outOfScopeQueryDenied",
+      "pass": true
+    },
+    {
+      "scope": "queryOnly/legacy",
+      "key": "legalAfter",
+      "pass": true
+    },
+    {
+      "scope": "seed",
+      "key": "pairDigestPresent",
+      "pass": true
+    },
+    {
+      "scope": "seed",
+      "key": "positiveAndNegativeRoleScope",
+      "pass": true
+    },
+    {
+      "scope": "window",
+      "key": "outsideMeasurements",
+      "pass": true
+    }
+  ],
+  "verified": true,
+  "finishedAtUtc": "2026-12-27T09:10:59.681Z"
+}
