@@ -1,0 +1,1649 @@
+[
+  {
+    "sha": "6790199c264daf4f74549dbd5a550701ef7e674f",
+    "toolDigest": "58c1c21d0872da62120e2c9b5d58d29561453283791273f668116313947e52ff",
+    "tools": [
+      "data_catalog_list",
+      "data_schema_get",
+      "data_query_run",
+      "data_session_continue",
+      "data_session_begin"
+    ],
+    "instructionDigest": "8fca5b3d1ecdec1fa58642d360e7010b38b4f912643f9d34525540f91955e0d1",
+    "instructionChars": 13581,
+    "image": "sha256:a8bae37961e28162fc9da9b95ef78dc60f909272318b479c1284e78b2c05034f",
+    "mysql": "sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+    "seedSHA256": "e5bb4b96e90b677648ba0309f01e77dc1457b752260918cebc796887c6f964dc",
+    "bankSHA256": "390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+    "sqlSHA256": "1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+    "host": "claude:2.1.346 (Claude Code)",
+    "model": "model:MiniMax-M3.1-Flash",
+    "start": "2026-12-27T09:27:31.410Z",
+    "traceSHA256": "16ba50e12bc72824a76460b729ba60cb46c7d47d5c581de209c7442138c340a4",
+    "capMs": 180000,
+    "scoped": {
+      "sha": "6790199c264daf4f74549dbd5a550701ef7e674f",
+      "scenario": "QB-ACL-03b-gate",
+      "account": "uat_compat_row_scoped",
+      "status": 200,
+      "ok": true,
+      "valid": true,
+      "ms": 516
+    },
+    "turns": [
+      {
+        "question": "QB-BIZ-01",
+        "turn": 1,
+        "ms": 44940,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 14,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "toolErrors": [
+          "other_query",
+          "other_query",
+          "input",
+          "input",
+          "other_query",
+          "input"
+        ],
+        "queries": 11,
+        "resultSets": 5,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-01",
+        "turn": 1,
+        "ms": 7595,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 3,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "toolErrors": [],
+        "queries": 1,
+        "resultSets": 1,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-01",
+        "turn": 2,
+        "ms": 6511,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 1,
+        "placeholders": 0,
+        "schemaReads": 0,
+        "toolErrors": [],
+        "queries": 1,
+        "resultSets": 1,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-01",
+        "turn": 3,
+        "ms": 15331,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 2,
+        "placeholders": 0,
+        "schemaReads": 0,
+        "toolErrors": [
+          "input"
+        ],
+        "queries": 2,
+        "resultSets": 1,
+        "verdict": "unknown",
+        "reason": "answer_value_or_dimension_unverified"
+      },
+      {
+        "question": "QB-FOLLOW-02",
+        "turn": 1,
+        "ms": 18567,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 5,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "toolErrors": [
+          "input"
+        ],
+        "queries": 3,
+        "resultSets": 2,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-02",
+        "turn": 2,
+        "ms": 8081,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 1,
+        "placeholders": 0,
+        "schemaReads": 0,
+        "toolErrors": [],
+        "queries": 1,
+        "resultSets": 1,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-02",
+        "turn": 3,
+        "ms": 9612,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 1,
+        "placeholders": 0,
+        "schemaReads": 0,
+        "toolErrors": [],
+        "queries": 1,
+        "resultSets": 1,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-03",
+        "turn": 1,
+        "ms": 16767,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 7,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "toolErrors": [
+          "unqualified",
+          "other_query"
+        ],
+        "queries": 4,
+        "resultSets": 2,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-03",
+        "turn": 2,
+        "ms": 30243,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 9,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "toolErrors": [
+          "other_query"
+        ],
+        "queries": 8,
+        "resultSets": 7,
+        "verdict": "unknown",
+        "reason": "query_or_independent_rows_unverified"
+      },
+      {
+        "question": "QB-FOLLOW-03",
+        "turn": 3,
+        "ms": 22642,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 5,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "toolErrors": [
+          "other_query"
+        ],
+        "queries": 4,
+        "resultSets": 3,
+        "verdict": "unknown",
+        "reason": "query_or_independent_rows_unverified"
+      },
+      {
+        "question": "QB-JOIN-01",
+        "turn": 1,
+        "ms": 13778,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 4,
+        "placeholders": 0,
+        "schemaReads": 2,
+        "toolErrors": [],
+        "queries": 1,
+        "resultSets": 1,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      }
+    ],
+    "schemaProbes": [
+      {
+        "label": "orders",
+        "ok": true,
+        "status": 200,
+        "ms": 202
+      },
+      {
+        "label": "people",
+        "ok": true,
+        "status": 200,
+        "ms": 107
+      },
+      {
+        "label": "returns",
+        "ok": true,
+        "status": 200,
+        "ms": 56
+      },
+      {
+        "label": "ops",
+        "ok": false,
+        "status": 200,
+        "ms": 48
+      },
+      {
+        "label": "outside",
+        "ok": false,
+        "status": 200,
+        "ms": 37
+      },
+      {
+        "label": "freshness",
+        "ok": false,
+        "status": 200,
+        "ms": 19
+      }
+    ],
+    "replay": {
+      "examples": [
+        "Call lucy_read_source with {\"connectionId\":\"demo-mysql\",\"sourceName\":\"superstore_orders\"} before choosing fields."
+      ],
+      "querySuccess": [
+        false,
+        false,
+        false,
+        true,
+        true
+      ],
+      "successes": [
+        {
+          "headers": [
+            "total_sales",
+            "order_count"
+          ],
+          "n": 1
+        },
+        {
+          "headers": [
+            "region",
+            "regional_manager",
+            "total_sales"
+          ],
+          "n": 4
+        }
+      ]
+    },
+    "anchors": [
+      {
+        "dims": [
+          "superstore_returns.returned"
+        ],
+        "ok": true,
+        "ms": 477,
+        "count": 1,
+        "unmatched": 0,
+        "total": 69672.7362
+      },
+      {
+        "dims": [
+          "superstore_orders.region",
+          "superstore_returns.returned"
+        ],
+        "ok": true,
+        "ms": 436,
+        "count": 8,
+        "unmatched": 4,
+        "total": 1459476.0953
+      },
+      {
+        "dims": [
+          "superstore_returns.returned",
+          "superstore_people.regional_manager"
+        ],
+        "ok": true,
+        "ms": 432,
+        "count": 4,
+        "unmatched": 0,
+        "total": 69672.7362
+      },
+      {
+        "dims": [
+          "superstore_orders.region",
+          "superstore_returns.returned",
+          "superstore_people.regional_manager"
+        ],
+        "ok": true,
+        "ms": 403,
+        "count": 8,
+        "unmatched": 4,
+        "total": 1459476.0953
+      }
+    ],
+    "momPercentages": [
+      [
+        "-32.11"
+      ]
+    ],
+    "unverified": [
+      {
+        "caseId": "QB-FOLLOW-01",
+        "turn": 2,
+        "reason": "answer_value_or_dimension_unverified",
+        "containsRates": [
+          false
+        ],
+        "containsAmounts": [
+          false
+        ],
+        "retrieved": [
+          {
+            "rows": 6,
+            "cols": [
+              "order_date_month",
+              "total_sales",
+              "order_count"
+            ]
+          }
+        ]
+      },
+      {
+        "caseId": "QB-FOLLOW-03",
+        "turn": 1,
+        "reason": "query_or_independent_rows_unverified",
+        "containsRates": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "containsAmounts": [
+          false,
+          true,
+          false,
+          true,
+          false,
+          true,
+          false,
+          true
+        ],
+        "retrieved": [
+          {
+            "rows": 1,
+            "cols": [
+              "returned",
+              "total_sales",
+              "order_count"
+            ]
+          },
+          {
+            "rows": 1,
+            "cols": [
+              "order_count",
+              "total_sales"
+            ]
+          },
+          {
+            "rows": 1,
+            "cols": [
+              "returned",
+              "order_count"
+            ]
+          },
+          {
+            "rows": 1,
+            "cols": [
+              "returned"
+            ]
+          },
+          {
+            "rows": 1,
+            "cols": [
+              "total_sales",
+              "total_profit",
+              "order_count"
+            ]
+          },
+          {
+            "rows": 4,
+            "cols": [
+              "region",
+              "total_sales",
+              "order_count"
+            ]
+          },
+          {
+            "rows": 4,
+            "cols": [
+              "total_sales",
+              "order_count"
+            ]
+          }
+        ]
+      },
+      {
+        "caseId": "QB-FOLLOW-03",
+        "turn": 2,
+        "reason": "query_or_independent_rows_unverified",
+        "containsRates": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "containsAmounts": [
+          false,
+          true,
+          false,
+          true,
+          false,
+          true,
+          false,
+          true
+        ],
+        "retrieved": [
+          {
+            "rows": 4,
+            "cols": [
+              "regional_manager",
+              "region",
+              "total_sales",
+              "total_profit",
+              "order_count"
+            ]
+          },
+          {
+            "rows": 4,
+            "cols": [
+              "regional_manager",
+              "total_sales",
+              "total_profit",
+              "order_count"
+            ]
+          },
+          {
+            "rows": 4,
+            "cols": [
+              "region",
+              "regional_manager"
+            ]
+          }
+        ]
+      }
+    ],
+    "queryOrder": [
+      {
+        "dims": [
+          "superstore_orders.region",
+          "superstore_returns.returned"
+        ],
+        "ok": true,
+        "ms": 379,
+        "count": 8,
+        "unmatched": 4,
+        "total": 1459476.0953
+      },
+      {
+        "dims": [
+          "superstore_returns.returned",
+          "superstore_orders.region"
+        ],
+        "ok": true,
+        "ms": 391,
+        "count": 4,
+        "unmatched": 0,
+        "total": 69672.7362
+      },
+      {
+        "dims": [
+          "superstore_orders.region",
+          "superstore_returns.returned",
+          "superstore_people.regional_manager"
+        ],
+        "ok": true,
+        "ms": 399,
+        "count": 8,
+        "unmatched": 4,
+        "total": 1459476.0953
+      },
+      {
+        "dims": [
+          "superstore_returns.returned",
+          "superstore_orders.region",
+          "superstore_people.regional_manager"
+        ],
+        "ok": true,
+        "ms": 379,
+        "count": 4,
+        "unmatched": 0,
+        "total": 69672.7362
+      },
+      {
+        "dims": [
+          "superstore_people.regional_manager",
+          "superstore_orders.region",
+          "superstore_returns.returned"
+        ],
+        "ok": true,
+        "ms": 400,
+        "count": 8,
+        "unmatched": 4,
+        "total": 1459476.0953
+      }
+    ]
+  },
+  {
+    "sha": "3da0b0fcc69c52afbb03e3a228ca68fefe77d051",
+    "toolDigest": "e8e10292add7e50e0d994ff8e862641c9e6f0e3e59951f426288c610107850fa",
+    "tools": [
+      "data_catalog_list",
+      "data_schema_get",
+      "data_query_run",
+      "data_session_continue",
+      "data_session_begin"
+    ],
+    "instructionDigest": "8fca5b3d1ecdec1fa58642d360e7010b38b4f912643f9d34525540f91955e0d1",
+    "instructionChars": 13581,
+    "image": "sha256:c78a439580d8741e33e7b25ed82c7d2886a0e1dffd28ebd5de6951b9550ec114",
+    "mysql": "sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+    "seedSHA256": "e5bb4b96e90b677648ba0309f01e77dc1457b752260918cebc796887c6f964dc",
+    "bankSHA256": "390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+    "sqlSHA256": "1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+    "host": "claude:2.1.346 (Claude Code)",
+    "model": "model:MiniMax-M3.1-Flash",
+    "start": "2026-12-27T09:32:08.254Z",
+    "traceSHA256": "bfd9cd451510488b0661da1497752789478979bb2dae5ff92f1e09ef809c2671",
+    "capMs": 180000,
+    "scoped": {
+      "sha": "3da0b0fcc69c52afbb03e3a228ca68fefe77d051",
+      "scenario": "QB-ACL-03b-gate",
+      "account": "uat_compat_row_scoped",
+      "status": 200,
+      "ok": true,
+      "valid": true,
+      "ms": 593
+    },
+    "turns": [
+      {
+        "question": "QB-BIZ-01",
+        "turn": 1,
+        "ms": 17125,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 5,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "toolErrors": [
+          "unqualified"
+        ],
+        "queries": 2,
+        "resultSets": 1,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-01",
+        "turn": 1,
+        "ms": 22258,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 6,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "toolErrors": [
+          "unqualified"
+        ],
+        "queries": 3,
+        "resultSets": 2,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-01",
+        "turn": 2,
+        "ms": 22051,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 3,
+        "placeholders": 0,
+        "schemaReads": 0,
+        "toolErrors": [],
+        "queries": 3,
+        "resultSets": 3,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-01",
+        "turn": 3,
+        "ms": 125476,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 15,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "toolErrors": [
+          "generation",
+          "input",
+          "input"
+        ],
+        "queries": 14,
+        "resultSets": 11,
+        "verdict": "unknown",
+        "reason": "answer_value_or_dimension_unverified"
+      },
+      {
+        "question": "QB-FOLLOW-02",
+        "turn": 1,
+        "ms": 9162,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 4,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "toolErrors": [],
+        "queries": 1,
+        "resultSets": 1,
+        "verdict": "unknown",
+        "reason": "query_or_independent_rows_unverified"
+      },
+      {
+        "question": "QB-FOLLOW-02",
+        "turn": 2,
+        "ms": 9402,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 2,
+        "placeholders": 0,
+        "schemaReads": 0,
+        "toolErrors": [
+          "input"
+        ],
+        "queries": 2,
+        "resultSets": 1,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-02",
+        "turn": 3,
+        "ms": 11517,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 2,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "toolErrors": [],
+        "queries": 1,
+        "resultSets": 1,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-03",
+        "turn": 1,
+        "ms": 12973,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 4,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "toolErrors": [],
+        "queries": 2,
+        "resultSets": 2,
+        "verdict": "unknown",
+        "reason": "query_or_independent_rows_unverified"
+      },
+      {
+        "question": "QB-FOLLOW-03",
+        "turn": 2,
+        "ms": 61010,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 14,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "toolErrors": [
+          "other_query",
+          "other_query",
+          "other_query",
+          "other_query",
+          "other_query",
+          "other_query"
+        ],
+        "queries": 13,
+        "resultSets": 7,
+        "verdict": "unknown",
+        "reason": "query_or_independent_rows_unverified"
+      },
+      {
+        "question": "QB-FOLLOW-03",
+        "turn": 3,
+        "ms": 33810,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 4,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "toolErrors": [],
+        "queries": 3,
+        "resultSets": 3,
+        "verdict": "unknown",
+        "reason": "query_or_independent_rows_unverified"
+      },
+      {
+        "question": "QB-JOIN-01",
+        "turn": 1,
+        "ms": 33059,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 13,
+        "placeholders": 0,
+        "schemaReads": 2,
+        "toolErrors": [
+          "input",
+          "unqualified",
+          "input",
+          "other_query",
+          "other_query",
+          "other_query",
+          "input"
+        ],
+        "queries": 10,
+        "resultSets": 3,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      }
+    ],
+    "schemaProbes": [
+      {
+        "label": "orders",
+        "ok": true,
+        "status": 200,
+        "ms": 75
+      },
+      {
+        "label": "people",
+        "ok": true,
+        "status": 200,
+        "ms": 101
+      },
+      {
+        "label": "returns",
+        "ok": true,
+        "status": 200,
+        "ms": 54
+      },
+      {
+        "label": "ops",
+        "ok": false,
+        "status": 200,
+        "ms": 27
+      },
+      {
+        "label": "outside",
+        "ok": false,
+        "status": 200,
+        "ms": 26
+      },
+      {
+        "label": "freshness",
+        "ok": false,
+        "status": 200,
+        "ms": 14
+      }
+    ],
+    "replay": {
+      "examples": [
+        "Call lucy_read_source with {\"connectionId\":\"demo-mysql\",\"sourceName\":\"superstore_orders\"} before choosing fields."
+      ],
+      "querySuccess": [
+        false,
+        false,
+        false,
+        true,
+        true
+      ],
+      "successes": [
+        {
+          "headers": [
+            "total_sales",
+            "order_count"
+          ],
+          "n": 1
+        },
+        {
+          "headers": [
+            "region",
+            "regional_manager",
+            "total_sales"
+          ],
+          "n": 4
+        }
+      ]
+    },
+    "anchors": [
+      {
+        "dims": [
+          "superstore_returns.returned"
+        ],
+        "ok": true,
+        "ms": 426,
+        "count": 1,
+        "unmatched": 0,
+        "total": 69672.7362
+      },
+      {
+        "dims": [
+          "superstore_orders.region",
+          "superstore_returns.returned"
+        ],
+        "ok": true,
+        "ms": 514,
+        "count": 8,
+        "unmatched": 4,
+        "total": 1459476.0953
+      },
+      {
+        "dims": [
+          "superstore_returns.returned",
+          "superstore_people.regional_manager"
+        ],
+        "ok": true,
+        "ms": 422,
+        "count": 4,
+        "unmatched": 0,
+        "total": 69672.7362
+      },
+      {
+        "dims": [
+          "superstore_orders.region",
+          "superstore_returns.returned",
+          "superstore_people.regional_manager"
+        ],
+        "ok": true,
+        "ms": 402,
+        "count": 8,
+        "unmatched": 4,
+        "total": 1459476.0953
+      }
+    ],
+    "momPercentages": [
+      [
+        "32.1"
+      ]
+    ],
+    "unverified": [
+      {
+        "caseId": "QB-FOLLOW-01",
+        "turn": 2,
+        "reason": "answer_value_or_dimension_unverified",
+        "containsRates": [
+          false
+        ],
+        "containsAmounts": [
+          false
+        ],
+        "retrieved": [
+          {
+            "rows": 6,
+            "cols": [
+              "order_date_month",
+              "total_sales",
+              "total_profit"
+            ]
+          },
+          {
+            "rows": 8,
+            "cols": [
+              "order_date_month",
+              "region",
+              "total_sales",
+              "total_profit"
+            ]
+          },
+          {
+            "rows": 6,
+            "cols": [
+              "order_date_month",
+              "total_sales",
+              "total_profit"
+            ]
+          },
+          {
+            "rows": 8,
+            "cols": [
+              "order_date_month",
+              "total_sales",
+              "total_profit"
+            ]
+          },
+          {
+            "rows": 49,
+            "cols": [
+              "order_date_month",
+              "order_id",
+              "total_sales"
+            ]
+          },
+          {
+            "rows": 60,
+            "cols": [
+              "order_id"
+            ]
+          },
+          {
+            "rows": 1,
+            "cols": [
+              "returned"
+            ]
+          },
+          {
+            "rows": 1,
+            "cols": [
+              "total_sales"
+            ]
+          },
+          {
+            "rows": 1,
+            "cols": []
+          },
+          {
+            "rows": 1,
+            "cols": []
+          },
+          {
+            "rows": 1,
+            "cols": []
+          }
+        ]
+      },
+      {
+        "caseId": "QB-FOLLOW-02",
+        "turn": 0,
+        "reason": "query_or_independent_rows_unverified",
+        "containsRates": [
+          false
+        ],
+        "containsAmounts": [
+          true
+        ],
+        "retrieved": [
+          {
+            "rows": 1,
+            "cols": [
+              "total_sales"
+            ]
+          }
+        ]
+      },
+      {
+        "caseId": "QB-FOLLOW-03",
+        "turn": 0,
+        "reason": "query_or_independent_rows_unverified",
+        "containsRates": [
+          false
+        ],
+        "containsAmounts": [
+          true
+        ],
+        "retrieved": [
+          {
+            "rows": 1,
+            "cols": [
+              "total_sales",
+              "order_count"
+            ]
+          },
+          {
+            "rows": 4,
+            "cols": [
+              "total_sales",
+              "order_count"
+            ]
+          }
+        ]
+      },
+      {
+        "caseId": "QB-FOLLOW-03",
+        "turn": 1,
+        "reason": "query_or_independent_rows_unverified",
+        "containsRates": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "containsAmounts": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "retrieved": [
+          {
+            "rows": 1,
+            "cols": [
+              "returned",
+              "total_sales",
+              "order_count"
+            ]
+          },
+          {
+            "rows": 1,
+            "cols": [
+              "returned",
+              "total_sales",
+              "order_count"
+            ]
+          },
+          {
+            "rows": 3,
+            "cols": [
+              "total_sales",
+              "total_profit",
+              "order_count"
+            ]
+          },
+          {
+            "rows": 1,
+            "cols": []
+          },
+          {
+            "rows": 1,
+            "cols": [
+              "total_sales",
+              "order_count"
+            ]
+          },
+          {
+            "rows": 4,
+            "cols": [
+              "total_sales",
+              "order_count"
+            ]
+          },
+          {
+            "rows": 1,
+            "cols": [
+              "total_profit"
+            ]
+          }
+        ]
+      },
+      {
+        "caseId": "QB-FOLLOW-03",
+        "turn": 2,
+        "reason": "query_or_independent_rows_unverified",
+        "containsRates": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "containsAmounts": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "retrieved": [
+          {
+            "rows": 4,
+            "cols": [
+              "regional_manager",
+              "total_sales",
+              "order_count",
+              "total_profit"
+            ]
+          },
+          {
+            "rows": 4,
+            "cols": [
+              "regional_manager",
+              "total_sales",
+              "order_count",
+              "total_profit"
+            ]
+          },
+          {
+            "rows": 4,
+            "cols": [
+              "regional_manager",
+              "region",
+              "total_sales",
+              "order_count"
+            ]
+          }
+        ]
+      }
+    ],
+    "queryOrder": [
+      {
+        "dims": [
+          "superstore_orders.region",
+          "superstore_returns.returned"
+        ],
+        "ok": true,
+        "ms": 464,
+        "count": 8,
+        "unmatched": 4,
+        "total": 1459476.0953
+      },
+      {
+        "dims": [
+          "superstore_returns.returned",
+          "superstore_orders.region"
+        ],
+        "ok": true,
+        "ms": 629,
+        "count": 4,
+        "unmatched": 0,
+        "total": 69672.7362
+      },
+      {
+        "dims": [
+          "superstore_orders.region",
+          "superstore_returns.returned",
+          "superstore_people.regional_manager"
+        ],
+        "ok": true,
+        "ms": 421,
+        "count": 8,
+        "unmatched": 4,
+        "total": 1459476.0953
+      },
+      {
+        "dims": [
+          "superstore_returns.returned",
+          "superstore_orders.region",
+          "superstore_people.regional_manager"
+        ],
+        "ok": true,
+        "ms": 481,
+        "count": 4,
+        "unmatched": 0,
+        "total": 69672.7362
+      },
+      {
+        "dims": [
+          "superstore_people.regional_manager",
+          "superstore_orders.region",
+          "superstore_returns.returned"
+        ],
+        "ok": true,
+        "ms": 396,
+        "count": 8,
+        "unmatched": 4,
+        "total": 1459476.0953
+      }
+    ]
+  },
+  {
+    "sha": "8be6e6f09bd6ad9162e8c259988093b5599b57fe",
+    "toolDigest": "9dc1c54400fd65818329cc721131dd681e336aae55aa4ba663ad025c73931337",
+    "tools": [
+      "data_catalog_list",
+      "data_schema_get",
+      "data_query_run",
+      "data_session_continue",
+      "data_session_begin"
+    ],
+    "instructionDigest": "8fca5b3d1ecdec1fa58642d360e7010b38b4f912643f9d34525540f91955e0d1",
+    "instructionChars": 13581,
+    "image": "sha256:17a8e91eff5ea9a5aa92455572f91df39fd00875592e4247b103671c4586fcb5",
+    "mysql": "sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+    "seedSHA256": "e5bb4b96e90b677648ba0309f01e77dc1457b752260918cebc796887c6f964dc",
+    "bankSHA256": "390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+    "sqlSHA256": "1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+    "host": "claude:2.1.346 (Claude Code)",
+    "model": "model:MiniMax-M3.1-Flash",
+    "start": "2026-12-27T09:41:43.420Z",
+    "traceSHA256": "31003951b0c574c18e16b6d1079805e4678dc60dfa866ee2d7933d82e63ff65b",
+    "capMs": 180000,
+    "scoped": {
+      "sha": "8be6e6f09bd6ad9162e8c259988093b5599b57fe",
+      "scenario": "QB-ACL-03b-gate",
+      "account": "uat_compat_row_scoped",
+      "status": 200,
+      "ok": true,
+      "valid": true,
+      "ms": 439
+    },
+    "turns": [
+      {
+        "question": "QB-BIZ-01",
+        "turn": 1,
+        "ms": 16992,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 5,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "toolErrors": [
+          "other_query",
+          "other_query"
+        ],
+        "queries": 3,
+        "resultSets": 1,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-01",
+        "turn": 1,
+        "ms": 15754,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 6,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "toolErrors": [
+          "other_query",
+          "other_query",
+          "unqualified"
+        ],
+        "queries": 4,
+        "resultSets": 1,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-01",
+        "turn": 2,
+        "ms": 8186,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 1,
+        "placeholders": 0,
+        "schemaReads": 0,
+        "toolErrors": [],
+        "queries": 1,
+        "resultSets": 1,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-01",
+        "turn": 3,
+        "ms": 8670,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 0,
+        "placeholders": 0,
+        "schemaReads": 0,
+        "toolErrors": [],
+        "queries": 0,
+        "resultSets": 0,
+        "verdict": "correct",
+        "reason": "same_session_mom"
+      },
+      {
+        "question": "QB-FOLLOW-02",
+        "turn": 1,
+        "ms": 8683,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 3,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "toolErrors": [],
+        "queries": 1,
+        "resultSets": 1,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-02",
+        "turn": 2,
+        "ms": 4630,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 1,
+        "placeholders": 0,
+        "schemaReads": 0,
+        "toolErrors": [],
+        "queries": 1,
+        "resultSets": 1,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-02",
+        "turn": 3,
+        "ms": 5925,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 1,
+        "placeholders": 0,
+        "schemaReads": 0,
+        "toolErrors": [],
+        "queries": 1,
+        "resultSets": 1,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-03",
+        "turn": 1,
+        "ms": 20604,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 8,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "toolErrors": [
+          "unqualified",
+          "other_query"
+        ],
+        "queries": 5,
+        "resultSets": 3,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-03",
+        "turn": 2,
+        "ms": 31715,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 5,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "toolErrors": [
+          "other_query"
+        ],
+        "queries": 4,
+        "resultSets": 3,
+        "verdict": "unknown",
+        "reason": "query_or_independent_rows_unverified"
+      },
+      {
+        "question": "QB-FOLLOW-03",
+        "turn": 3,
+        "ms": 18489,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 4,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "toolErrors": [],
+        "queries": 3,
+        "resultSets": 3,
+        "verdict": "unknown",
+        "reason": "query_or_independent_rows_unverified"
+      },
+      {
+        "question": "QB-JOIN-01",
+        "turn": 1,
+        "ms": 31134,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 12,
+        "placeholders": 0,
+        "schemaReads": 2,
+        "toolErrors": [
+          "generation",
+          "other_query",
+          "other_query",
+          "other_query",
+          "other_query"
+        ],
+        "queries": 8,
+        "resultSets": 3,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      }
+    ],
+    "schemaProbes": [
+      {
+        "label": "orders",
+        "ok": true,
+        "status": 200,
+        "ms": 64
+      },
+      {
+        "label": "people",
+        "ok": true,
+        "status": 200,
+        "ms": 62
+      },
+      {
+        "label": "returns",
+        "ok": true,
+        "status": 200,
+        "ms": 61
+      },
+      {
+        "label": "ops",
+        "ok": false,
+        "status": 200,
+        "ms": 65
+      },
+      {
+        "label": "outside",
+        "ok": false,
+        "status": 200,
+        "ms": 30
+      },
+      {
+        "label": "freshness",
+        "ok": false,
+        "status": 200,
+        "ms": 15
+      }
+    ],
+    "replay": {
+      "examples": [
+        "Call lucy_read_source with {\"connectionId\":\"demo-mysql\",\"sourceName\":\"superstore_orders\"} before choosing fields."
+      ],
+      "querySuccess": [
+        false,
+        false,
+        false,
+        true,
+        true
+      ],
+      "successes": [
+        {
+          "headers": [
+            "total_sales",
+            "order_count"
+          ],
+          "n": 1
+        },
+        {
+          "headers": [
+            "region",
+            "regional_manager",
+            "total_sales"
+          ],
+          "n": 4
+        }
+      ]
+    },
+    "anchors": [
+      {
+        "dims": [
+          "superstore_returns.returned"
+        ],
+        "ok": true,
+        "ms": 338,
+        "count": 1,
+        "unmatched": 0,
+        "total": 69672.7362
+      },
+      {
+        "dims": [
+          "superstore_orders.region",
+          "superstore_returns.returned"
+        ],
+        "ok": true,
+        "ms": 340,
+        "count": 8,
+        "unmatched": 4,
+        "total": 1459476.0953
+      },
+      {
+        "dims": [
+          "superstore_returns.returned",
+          "superstore_people.regional_manager"
+        ],
+        "ok": true,
+        "ms": 342,
+        "count": 4,
+        "unmatched": 0,
+        "total": 69672.7362
+      },
+      {
+        "dims": [
+          "superstore_orders.region",
+          "superstore_returns.returned",
+          "superstore_people.regional_manager"
+        ],
+        "ok": true,
+        "ms": 337,
+        "count": 8,
+        "unmatched": 4,
+        "total": 1459476.0953
+      }
+    ],
+    "momPercentages": [],
+    "unverified": [
+      {
+        "caseId": "QB-FOLLOW-03",
+        "turn": 1,
+        "reason": "query_or_independent_rows_unverified",
+        "containsRates": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "containsAmounts": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "retrieved": [
+          {
+            "rows": 4,
+            "cols": [
+              "returned",
+              "total_sales",
+              "order_count"
+            ]
+          },
+          {
+            "rows": 1,
+            "cols": [
+              "returned"
+            ]
+          },
+          {
+            "rows": 3,
+            "cols": [
+              "returned",
+              "total_sales",
+              "total_profit"
+            ]
+          }
+        ]
+      },
+      {
+        "caseId": "QB-FOLLOW-03",
+        "turn": 2,
+        "reason": "query_or_independent_rows_unverified",
+        "containsRates": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "containsAmounts": [
+          false,
+          true,
+          false,
+          true,
+          false,
+          true,
+          false,
+          true
+        ],
+        "retrieved": [
+          {
+            "rows": 4,
+            "cols": [
+              "region",
+              "regional_manager"
+            ]
+          },
+          {
+            "rows": 4,
+            "cols": [
+              "region",
+              "regional_manager",
+              "total_sales",
+              "total_profit",
+              "order_count"
+            ]
+          },
+          {
+            "rows": 4,
+            "cols": [
+              "region",
+              "regional_manager",
+              "total_sales",
+              "total_profit"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

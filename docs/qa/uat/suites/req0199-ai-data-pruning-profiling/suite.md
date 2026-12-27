@@ -11,7 +11,7 @@
 | 验收面 | `suite-faces.json`：`faces=[webui, api, mcp]`、`tier=strict`、`mip linked`（关联 [`UAT-SUITE-MCP-INQUIRY-PERFORMANCE`](../mcp-inquiry-performance/suite.md)，验证未裁剪表零回归及探查并发舱壁不拖慢数据面查数） |
 | 依赖夹具 | [fixtures.md](./fixtures.md) |
 | 用例清单 | [cases.md](./cases.md)（`ADPP-R0`、`ADPP-01`–`ADPP-10`） |
-| 当前状态 | **FAIL**。[执行记录](runs/2026-12-27-integration.md)。功能场景通过，关联问询专项中 Agent 会话 1 个正确、13 个失败、1 个未确认，未达 S5。 |
+| 当前状态 | **FAIL**。[执行记录](runs/2026-12-27-integration.md)。功能场景通过，[同模型复验](../auto-join-inference/runs/2026-12-27-agent-comparison.md)中 Agent 会话 6 个正确、5 个失败、4 个未核实，稳定性通过，未达 S5。 |
 
 ## 验收目标
 

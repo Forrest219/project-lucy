@@ -33,3 +33,7 @@
 - **曝光相关信号**。第一批 18 个 field_exposure_unavailable 中 11 个定义或代次不可用，7 个索引未同步。扩大到上述窗口后合计 25 个。通过 trace_id 对应 trace_events 的受控分类，17 个 definition_or_generation_unavailable，8 个 index_not_synced。均出现 planning 和 not_sent。此夹具的 serving-generation.json 与 expected-ledgers.json 均不存在。server/proxy/detail-execution-diagnostics.ts:96–109 将多类明细失败归入 view_stale。server/proxy/detail-grain.ts:87–123 在读暴露代次前也会因源解析、发布证明失败而拒绝。仅凭外层码不能断言修剪写坏台账，也不能排除产品问题。
 - **独立源码复核**。对比 eb00bfe3b 与 37cf7a435。server/proxy/question-experience.ts:1849–1893 与 query-guardrails.ts:423–425、532–538 对无来源计数给修正建议。server/proxy/mcp-proxy.ts:3048–3049、3095–3096、3133–3141 校验筛选标识和度量形状。与前置主干相同，数据问答指引未变。本次四个治理工具在 governance/pruning-tools.ts 识别，未改通用查询参数校验。合法对照成功不足以证明已有回退与候选无关，未做主干往返配对，未豁免。
 - **后续定位**。由问询与兼容测程负责人以同一题、同一权限和相同宿主指纹对照主干与候选，分开复核工具参数、定义与发布证明、上游错误以及会话续接。若定位到本批改动，按相应需求修复。重新满足绝对预算、连续性、正确性及证据要求后再判断功能收口。不得用宽松参数、替换身份或删掉失败轮次换取通过。
+
+## 2026-12-27 真实 Agent 专项复验
+
+[主干与候选同模型复验](../qa/uat/suites/auto-join-inference/runs/2026-12-27-agent-comparison.md)保留此前失败。只读夹具缺少语义定义读取，默认工具说明缺少字段限定指引，两项均在主干复现。独立静态复核 `e72e09959`、`6790199c2`、`8be6e6f09` 和 `bef77b936` 未发现代码阻断，范围限定为三表的合成只读夹具和默认工具描述。修复候选 MCP 340/340，正式 Agent 6 个会话正确、5 个失败、4 个未核实，两项稳定性监测均通过。主干两次 MCP 均 340/340，稳定性门槛拦截后续测程。合同仍为 S4.2，UAT FAIL。
