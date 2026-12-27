@@ -14,7 +14,7 @@
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
 | 基于材料 | [产品线 Spec](lucy-20261203-ops-full-config-assistant-program-spec.md)；[L25-16 §3.3 W-B](lucy-20261028-v0p25-lucy-ops-control-plane-spec.md)；L25-11 语义批量；[REQ-0251 v0.2 S2](lucy-20261212-ops-duty-separation-spec.md)；[REQ-0252 v1.0 S5](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md)；[REQ-0262 v0.4 S5](lucy-20261212-system-contracts-decodenaming-spec.md) |
-| 适用范围 | `ops_semantic_publish`（canonical 规范名 `gov_semantic_publish`，双轨别名按 `REQ-0252`）；S3 阻塞显式保留 |
+| 适用范围 | `ops_semantic_publish`（canonical 规范名 `gov_semantic_publish`，双轨别名按 `REQ-0252`）；单体文件权威，限已交接的 staged 维护包 |
 | 输出位置 | docs/specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md |
 | 台账号 | 无 |
 

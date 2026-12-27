@@ -19,8 +19,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | **S3** |
-| 状态 | S3｜开发授权已获得。v0.5 [终审](../reviews/2026-12-25-req0182-s2-independent-review.md)。0175 S5（PASS），0177 S5（单体 PASS），0176 S5、0178 S4.1。伞形无独立实现或 UAT，未满足完整助手宣称条件。 |
+| 阶段 | **S5** |
+| 状态 | S5｜开发授权已获得。v0.5 [终审](../reviews/2026-12-25-req0182-s2-independent-review.md)。0175、0176、0177、0178 均 S5，单体同候选四项 PASS。伞形不另设跑次，见[四项复核与边界](../reviews/2026-12-27-ops-phase2-decision.md)。 |
 | 稳定 ID | REQ-0182（REQ-0174 单独承接实例恢复） |
 | 关联需求 | [REQ-0182](../backlog/entries/REQ-0182-ops-full-config-assistant-mcp.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-full-config-assistant-program-plan.md) |
@@ -42,7 +42,7 @@ Wave-1 仅接通启用表与单表语义导入。运维上传 Wiki／改授权�
 
 ## 2. 共享协议（子条必须遵守）
 
-1. 子条当前工具 ID 作为既有接口身份保留；目标命名与统一注册表遵循 [MCP 总纲 v0.10-draft](../design/design-2026-12-11-mcp-capability-architecture-spec.md) 的兼容迁移合同，不能按 `lucy_ops_` 前缀推导授权，也不在本轮切名。写类仍 `preview → commit`；提交带 `plan_id`／`confirm_digest`／`idempotency_key`（沿用 L25-16）。
+1. 子条当前工具 ID 作为既有接口身份保留；目标命名与统一注册表遵循 [MCP 总纲 v0.10-draft](../design/design-2026-12-11-mcp-capability-architecture-spec.md) 的兼容迁移合同，不能按前缀推导授权。未发布的四项按[调用名裁定](../reviews/2026-12-27-ops-alias-decision.md)采用中性调用别名，保留规范名及已发布接口。写类仍 `preview → commit`；提交带 `plan_id`／`confirm_digest`／`idempotency_key`（沿用 L25-16）。
 2. 授权仅 `allow.ops` 精确 grant；禁止 `*` 连接通配；禁止跨 grant 拼接工具×域×连接。
 3. 身份与高危门禁引用 REQ-0170：窄包 vs 全启用表／`allow.ops`；过渡期单钥；首次控制面写权转换以 [REQ-0161 §5.2.1](lucy-20261202-lucy-config-control-plane-role-spec.md#521-协议复用边界) 三组统一预期为完整不变量，0170 §3.4／本产品线摘要不得替代该节。
 4. 审计须区分 MCP 控制面来源与委托人；不得硬编码为纯 `ui_admin` 冒充（W-B／发布类另遵 G15 阶段限定）。

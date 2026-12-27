@@ -303,6 +303,15 @@ describe("REQ-0174 consistent recovery point", () => {
       }
     }
 
+    // Offline archives stay self-contained, but the split authority must open
+    // its target as WAL without triggering a second legacy import.
+    for (const [dir, expected] of [[fixture.outputDir, "delete"], [fixture.targetDir, "wal"]] as const) {
+      const access = new Database(path.join(dir, ".lucy-access/access.sqlite"), { readonly: true, fileMustExist: true });
+      try {
+        expect(access.pragma("journal_mode", { simple: true })).toBe(expected);
+      } finally { access.close(); }
+    }
+
     // Zero-resurrection guard #2: every imported session is revoked and every epoch bumped.
     const targetSecurity = new Database(path.join(fixture.targetDir, ".ktx-ui/security.sqlite"), { readonly: true });
     try {
@@ -1142,5 +1151,70 @@ describe("REQ-0174 bounded online writer roster", () => {
       expect(swapped).toBe(true);
       await expect(lstat(path.join(f.outputDir, RECOVERY_MANIFEST_FILE))).rejects.toMatchObject({ code: "ENOENT" });
     } finally { spy.mockRestore(); }
+  });
+});
+
+describe("REQ-0174 online snapshot stability", () => {
+  it("refuses a reader pinning uncheckpointed WAL frames and retries after it releases", async () => {
+    const f = await buildSourceFixture();
+    const control = await participateInFreeze(f.root, "control");
+    const proxy = await participateInFreeze(f.root, "proxy");
+    const filename = path.join(f.root, ".ktx-ui/audit.sqlite");
+    const writer = new Database(filename, { fileMustExist: true });
+    writer.pragma("journal_mode = WAL");
+    const reader = new Database(filename, { readonly: true, fileMustExist: true });
+    try {
+      reader.exec("BEGIN");
+      const count = reader.prepare("SELECT COUNT(*) FROM revoked_tokens").pluck();
+      expect(count.get()).toBe(1);
+      writer.exec("INSERT INTO revoked_tokens VALUES ('fixture-only', 'test', 'disabled')");
+      const held = writer.pragma("wal_checkpoint(PASSIVE)")[0] as { log: number; checkpointed: number };
+      expect(held.log).toBeGreaterThan(held.checkpointed);
+      await expect(captureConsistentRecoveryPoint({
+        projectRoot: f.root, outputDir: f.outputDir, taskId: "reader", online: true, freezeTimeoutMs: 1000
+      })).rejects.toMatchObject({ detail: { cause: "recovery_wal_reader_pending" } });
+      await expect(lstat(path.join(f.outputDir, RECOVERY_MANIFEST_FILE))).rejects.toMatchObject({ code: "ENOENT" });
+      expect(reader.inTransaction).toBe(true);
+      expect(count.get()).toBe(1);
+      writer.exec("BEGIN IMMEDIATE; ROLLBACK");
+      reader.exec("ROLLBACK; BEGIN");
+      expect(count.get()).toBe(2);
+      const result = await captureConsistentRecoveryPoint({
+        projectRoot: f.root, outputDir: f.outputDir, taskId: "retry-reader", online: true
+      });
+      expect(reader.inTransaction).toBe(true);
+      expect(result.manifest.complete).toBe(true);
+      const copy = new Database(path.join(f.outputDir, ".ktx-ui/audit.sqlite"), { readonly: true, fileMustExist: true });
+      try { expect(copy.prepare("SELECT COUNT(*) FROM revoked_tokens").pluck().get()).toBe(2); }
+      finally { copy.close(); }
+    } finally { reader.close(); writer.close(); proxy.close(); control.close(); }
+  });
+
+  it.each(["source", "bundle"])("rejects changed %s bytes during snapshot construction", async (side) => {
+    const f = await buildSourceFixture();
+    const control = await participateInFreeze(f.root, "control");
+    const proxy = await participateInFreeze(f.root, "proxy");
+    const backup = Database.prototype.backup;
+    const file = path.join(side === "source" ? f.root : f.outputDir, "config/wiki/home.md");
+    const spy = vi.spyOn(Database.prototype, "backup").mockImplementationOnce(async function(
+      this: Database.Database, ...args: Parameters<typeof backup>
+    ) {
+      await writeFile(file, "# Text\n");
+      return backup.apply(this, args);
+    });
+    try {
+      await expect(captureConsistentRecoveryPoint({
+        projectRoot: f.root, outputDir: f.outputDir, taskId: "drift", online: true
+      })).rejects.toMatchObject({
+        code: side === "bundle" ? "RECOVERY_BUNDLE_INTEGRITY_FAILED" : "RECOVERY_CAPTURE_UNSTABLE"
+      });
+      await expect(lstat(path.join(f.outputDir, RECOVERY_MANIFEST_FILE))).rejects.toMatchObject({ code: "ENOENT" });
+      const retried = await captureConsistentRecoveryPoint({
+        projectRoot: f.root, outputDir: path.join(f.base, "retry"), taskId: "stable", online: true
+      });
+      expect(retried.manifest.complete).toBe(true);
+      expect(await readFile(path.join(f.base, "retry/config/wiki/home.md"), "utf8"))
+        .toBe(side === "source" ? "# Text\n" : "# Wiki\n");
+    } finally { spy.mockRestore(); proxy.close(); control.close(); }
   });
 });

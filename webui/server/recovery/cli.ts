@@ -80,7 +80,9 @@ main().then(receipt => console.log(JSON.stringify(receipt)), error => {
   const unsupported = cause === "recovery_writer_unregistered" || cause === "recovery_writer_online";
   console.error(JSON.stringify({
     code: error instanceof ConsistentRecoveryError ? error.code : "RECOVERY_NOT_CONFIRMED",
-    next: unsupported
+    next: cause === "recovery_wal_reader_pending"
+      ? "仍有读取事务阻挡数据库检查点。请等待相关查询结束，再从独立空目录重试。"
+      : unsupported
       ? "当前写入进程无法确认。请运维核对唯一实例和全部写入进程。分进程部署请先停妥所有写入进程，再用 --offline 和独立空目录重试。"
       : "按原任务核对隔离、写者、授权基线和执行代次。未完成产物请保留，另选空目录重试。"
   }));

@@ -16,7 +16,7 @@
 | 字段 | 内容 |
 |---|---|
 | 稳定 ID | REQ-0182（REQ-0174 单独承接实例恢复） |
-| 状态 | S3｜开发授权已获得。v0.5 [终审](../reviews/2026-12-25-req0182-s2-independent-review.md)。0175 S5（PASS），0177 S5（单体 PASS），0176 S5、0178 S4.1。伞形无独立实现或 UAT，未满足完整助手宣称条件。 |
+| 状态 | S5｜开发授权已获得。v0.5 [终审](../reviews/2026-12-25-req0182-s2-independent-review.md)。0175、0176、0177、0178 均 S5，单体同候选四项 PASS。伞形不另设跑次，见[四项复核与边界](../reviews/2026-12-27-ops-phase2-decision.md)。 |
 | 关联 Spec | [产品线 Spec](../specs/lucy-20261203-ops-full-config-assistant-program-spec.md) |
 | 关联需求 | [REQ-0182](../backlog/entries/REQ-0182-ops-full-config-assistant-mcp.md) |
 | 授权边界 | 2026-12-27 委托人批准整体开发、隔离验收及集成，以 S5 为目标。开发授权已获得，保留语义发布技术前置。导航、客户环境和发布不在本次范围 |

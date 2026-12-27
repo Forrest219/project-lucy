@@ -1,0 +1,245 @@
+// The harness supplies only synthetic test identities. The emitted JSON never
+// includes credentials, request bodies, query results or absolute paths.
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { readFile, writeFile, mkdir, access } from "node:fs/promises";
+import { setTimeout as delay } from "node:timers/promises";
+import Database from "better-sqlite3";
+import { captureConsistentRecoveryPoint } from "./server/recovery/consistent-recovery.ts";
+import { acquireRecoveryFreeze, participateInFreeze } from "./server/recovery/write-freeze.ts";
+const root="/data/lucy", archive="/backup", path=root+"/.ktx-ui/";
+const audit=path+"audit.sqlite";
+const user="ir01_operator", password=randomBytes(26).toString("hex")+"2Ab!";
+const tokenPath="admin/agents/east_agent/tokens", label="ir01-fresh";
+let cookie="", credential="", step="begin", success=true;
+const report={started:new Date().toISOString(),checks:[]};
+function note(name,facts={}){
+  report.checks.push({name,at:new Date().toISOString(),...facts});
+}
+async function api(method,route,body,headers={}){
+  const res=await fetch("http://127.0.0.1:5174/api/"+route,{
+    method,redirect:"manual",headers:{...headers,...(cookie?{cookie}:{}),...(body?{"content-type":"application/json"}:{})},
+    body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(step.startsWith("setup ")?60000:10000)
+  });
+  const json=await res.json().catch(()=>null);
+  return {json,status:res.status,retry:res.headers.get("retry-after"),cookie:res.headers.getSetCookie().map(x=>x.split(";")[0]).join("; ")};
+}
+async function mcp(){
+  const headers={"content-type":"application/json",authorization:"Bearer "+credential,accept:"application/json, text/event-stream"};
+  let id=0;
+  async function rpc(method,params){
+    const response=await fetch("http://127.0.0.1:7879/mcp",{
+      method:"POST",headers,
+      body:JSON.stringify({jsonrpc:"2.0",id:method.startsWith("notifications/")?undefined:++id,method,params}),
+      signal:AbortSignal.timeout(10000)
+    });
+    const session=response.headers.get("mcp-session-id");
+    if(session)headers["mcp-session-id"]=session;
+    const text=await response.text();
+    const data=text.trim().startsWith("{")?JSON.parse(text):text.split("\n")
+      .filter(v=>v.startsWith("data:")).map(v=>JSON.parse(v.slice(5).trim())).at(-1);
+    const tools=data?.result?.tools??[];
+    return {status:response.status,retry:response.headers.get("retry-after"),count:tools.length,
+      frozen:data?.error?.code==="RECOVERY_FREEZE",visible:tools.some(t=>t.name==="data_query_run"),queryName:tools.some(t=>t.name==="data_query_run")?"data_query_run":undefined};
+  }
+  const init=await rpc("initialize",{protocolVersion:"2025-03-26",capabilities:{},clientInfo:{name:"ir01",version:"1"}});
+  if(init.status!==200||!headers["mcp-session-id"])return init;
+  await rpc("notifications/initialized",{});
+  return rpc("tools/list",{});
+}
+async function waitFor(test){
+  for(let i=0;i<200;i++){
+    if(await test())return;
+    await delay(300);
+  }
+  throw Error("readiness_timeout");
+}
+const db=(file,readonly=false)=>new Database(file,{fileMustExist:true,readonly,timeout:0});
+const active=(coordinator)=>coordinator.prepare("SELECT COUNT(*) FROM freeze").pluck().get();
+const capture=(id,freezeTimeoutMs=10000)=>captureConsistentRecoveryPoint({
+  taskId:"ir01-"+id,projectRoot:root,outputDir:archive+"/"+id,online:true,freezeTimeoutMs
+});
+async function expectRefused(id,reason){
+  const t=Date.now();
+  await assert.rejects(capture(id,500),e=>e.detail?.cause===reason);
+  await assert.rejects(access(archive+"/"+id+"/manifest.json"),{code:"ENOENT"});
+  note(id,{cause:reason,ms:Date.now()-t,noManifest:true});
+}
+async function run(){
+  step="ready";
+  await waitFor(async()=>(await api("GET","readyz").catch(()=>null))?.status===200);
+  const coordinator=db(path+"recovery-coordinator.sqlite",true);
+  try {
+    const roster=()=>coordinator.prepare("SELECT ingress FROM participants ORDER BY ingress").pluck().all();
+    await waitFor(()=>roster().length===2);
+    assert.deepEqual(roster(),["control","proxy"]);
+    note("live roster",{ingress:roster()});
+    step="bootstrap";
+    const bootstrap=await readFile("/ir-secret/bootstrap","utf8");
+    const auth={adminId:user,password};
+    const first=await api("POST","auth/bootstrap",{...auth,displayName:"IR operator"},{"x-lucy-bootstrap-token":bootstrap});
+    assert(first.json?.ok);
+    cookie=first.cookie||(await api("POST","auth/login",auth)).cookie;
+    assert(cookie);
+    // sqlite-demo ships with an empty connections map. Provision the fixed
+    // fixture through the management API before checking the scoped identity.
+    const connection="sqlite-demo", tables=["orders","people"];
+    async function manage(method,route,body){
+      step="setup "+route;
+      const {json}=await api(method,route,body);
+      assert(json?.ok);
+      return json.data;
+    }
+    if(!(await manage("GET","connections")).connections.some(c=>c.id===connection)){
+      for(const dryRun of [true,false])await manage("POST","connections",{
+        id:connection,driver:"sqlite",database:"data/sqlite-demo-fixture.sqlite",schemas:["main"],dryRun
+      });
+    }
+    const structure=await manage("POST","connections/sqlite-demo/schema-structure",{schema:"main",tables});
+    const asset={connectionId:connection,schema:"main",assetKind:"schema_manifest",filename:"main.yaml",content:structure.yaml};
+    assert((await manage("POST","catalog/assets/validate",asset)).valid);
+    await manage("POST","catalog/assets/upload",{...asset,confirmOverwrite:true});
+    await manage("PUT","connections/sqlite-demo/enabled-tables",{enabledTables:tables,dryRun:false});
+    assert((await manage("POST","semantic-assets/reindex",{force:true})).reindex.ok);
+    step="issue";
+    const issue=await api("POST",tokenPath,{label,expires_at:new Date(Date.now()+3600000).toISOString(),device_name:"ir01"});
+    credential=issue.json?.data?.token??issue.json?.data?.plaintext;
+    assert(credential);
+    step="before";
+    const before=await mcp();
+    note("business MCP before",before);
+    assert(before.visible);
+    for(const participant of ["proxy","foreign"]){
+      step="extra "+participant;
+      const third=await participateInFreeze(root,participant);
+      try { await expectRefused(participant,"recovery_writer_unregistered"); }
+      finally { third.close(); }
+      assert.equal(active(coordinator),0);
+    }
+    step="unregistered active SQL writer";
+    const writer=db(audit);
+    try {
+      writer.exec("BEGIN IMMEDIATE");
+      await expectRefused("sql-busy","recovery_freeze_deadline");
+      writer.exec("ROLLBACK");
+      assert.equal(active(coordinator),0);
+    } finally { writer.close(); }
+    step="barrier";
+    const hold=await acquireRecoveryFreeze(root,Date.now()+10000,true);
+    try{
+      hold.check();
+      assert.equal(coordinator.prepare("SELECT COUNT(*) FROM participants WHERE ack=(SELECT owner FROM freeze)").pluck().get(),2);
+      const read=await api("GET","auth/me"),probe=await api("GET","readyz");
+      const login=await api("POST","auth/login",auth);
+      const oidc=await api("GET","auth/oidc/callback?state=synthetic");
+      const business=await mcp();
+      note("during freeze",{read:read.status,ready:probe.status,login:login.status,oidc:oidc.status,mcp:business.status});
+      assert.equal(read.json?.data?.me?.id,user);assert.equal(probe.status,200);
+      for(const r of [login,oidc,business]){assert.equal(r.status,503);assert.equal(r.retry,"1");}
+      assert(business.frozen&&!business.visible);
+      assert.equal(login.json?.error?.code,"RECOVERY_FREEZE");
+      step="external file writer";
+      const wiki=root+"/config/wiki";
+      await mkdir(wiki,{recursive:true});
+      // This process deliberately does not participate. This is a canary
+      // in a disposable volume, never a live account, policy or protected file.
+      await writeFile(wiki+"/ir01-canary.md","Synthetic frozen writer witness\n",{flag:"wx",mode:0o600});
+      hold.check();
+      note("unregistered direct fixture write",{writeSucceeded:true,barrierAccepted:true});
+    } finally {hold.release();}
+    step="after";
+    await waitFor(async()=> (await mcp()).visible);
+    const refreshed=await api("POST","auth/login",auth);
+    assert(refreshed.cookie);cookie=refreshed.cookie;
+    note("after release",{login:refreshed.status,visible:true});
+    await delay(350);
+    step="passive checkpoint";
+    const owner=db(audit);
+    const reader=db(audit,true);
+    try {
+      assert.equal(owner.pragma("journal_mode",{simple:true}),"wal");
+      owner.exec("CREATE TABLE ir01_fixture(marker INTEGER PRIMARY KEY); INSERT INTO ir01_fixture VALUES(1)");
+      owner.pragma("wal_checkpoint(PASSIVE)");
+      reader.exec("BEGIN");
+      const seen=reader.prepare("SELECT COUNT(*) FROM ir01_fixture").pluck();
+      assert.equal(seen.get(),1);
+      owner.exec("INSERT INTO ir01_fixture VALUES(2)");
+      const pinned=owner.pragma("wal_checkpoint(PASSIVE)")[0];
+      assert(pinned.log>pinned.checkpointed);
+      step="online capture with pinned reader";
+      const start=Date.now();
+      await assert.rejects(capture("pinned",2500),e=>e.detail?.cause==="recovery_wal_reader_pending");
+      await assert.rejects(access(archive+"/pinned/manifest.json"),{code:"ENOENT"});
+      assert.equal(active(coordinator),0);
+      owner.exec("BEGIN IMMEDIATE; ROLLBACK");
+      const after=owner.pragma("wal_checkpoint(PASSIVE)")[0];
+      assert(reader.inTransaction&&seen.get()===1&&after.log>after.checkpointed);
+      note(step,{ms:Date.now()-start,complete:false,noManifest:true,
+        pinnedBefore:pinned.log-pinned.checkpointed,pinnedAfter:after.log-after.checkpointed,
+        readerStillActive:true,writeResumed:true});
+      reader.exec("ROLLBACK");
+      const drained=owner.pragma("wal_checkpoint(PASSIVE)")[0];
+      assert.equal(drained.log,drained.checkpointed);
+      note("explicit release of reader",{remaining:drained.log-drained.checkpointed});
+    } finally {reader.close();owner.close();}
+    for(const side of ["source","bundle"]){
+      step="change "+side+" while snapshotting";
+      const output=archive+"/"+side;
+      const file="/config/wiki/ir01-canary.md";
+      const before=await readFile(root+file,"utf8");
+      const change=(async()=>{
+        for(let i=0;i<5000;i++){
+          if(await access(output+"/.ktx-ui/audit.sqlite").then(()=>true,()=>false))break;
+          await delay(2);
+        }
+        await access(output+file);
+        assert.equal(active(coordinator),1);
+        // Change an equal-length synthetic file after it was copied, while the
+        // product is collecting its databases. No runtime code instrumentation.
+        await writeFile((side==="bundle"?output:root)+file,(side==="source"?"X":"Z")+before.slice(1));
+      })();
+      await Promise.all([change,assert.rejects(capture(side),e=>{
+        return side==="bundle"?e.code==="RECOVERY_BUNDLE_INTEGRITY_FAILED":
+          e.code==="RECOVERY_CAPTURE_UNSTABLE"||e.detail?.cause==="recovery_file_changed";
+      })]);
+      await assert.rejects(access(output+"/manifest.json"),{code:"ENOENT"});
+      assert.equal(active(coordinator),0);
+      assert.equal(await readFile(root+file,"utf8"),side==="source"?"X"+before.slice(1):before);
+      note(step,{rejected:true,noManifest:true,released:true});
+    }
+    step="clean capture";
+    const start=Date.now();
+    const clean=await capture("clean");
+    assert(clean.manifest.complete&&active(coordinator)===0);
+    const copy=db(archive+"/clean/.ktx-ui/audit.sqlite",true);
+    try {
+      assert.equal(copy.prepare("SELECT COUNT(*) FROM ir01_fixture").pluck().get(),2);
+      assert.equal(copy.pragma("integrity_check",{simple:true}),"ok");
+    } finally {copy.close();}
+    assert.equal(await readFile(archive+"/clean/config/wiki/ir01-canary.md","utf8"),
+      await readFile(root+"/config/wiki/ir01-canary.md","utf8"));
+    await waitFor(async()=> (await mcp()).visible);
+    note(step,{backupHasLatestCommit:true,integrity:true,fileMatches:true,point:clean.manifest.recovery_point_id,ms:Date.now()-start,complete:true,visible:true});
+  } finally {coordinator.close();}
+}
+try { await run(); }
+catch(e){
+  success=false;
+  const reason=[e.code,e.detail?.cause,e.message].filter(x=>typeof x==="string"&&/^(?:recovery_|RECOVERY_|ERR_|SQLITE_)[a-zA-Z_]+$/.test(x));
+  report.failure={step,reason,timeout:e.name==="TimeoutError",line:e.stack?.match(/online-probe\.mjs:(\d+)/)?.[1]};
+}
+if(credential){
+  try {
+    await delay(200);
+    const revoked=await api("DELETE",tokenPath+"/"+label);
+    assert(revoked.json?.ok);
+    const denied=await mcp();
+    assert.equal(denied.status,401);
+    note("revoked",{status:denied.status});
+  } catch {success=false;report.cleanup="revocation unconfirmed";}
+}
+report.finished=new Date().toISOString();
+report.result=success?"SNAPSHOT_CHECKS_PASSED":"FAIL";
+report.fullWriterCoverage=false;
+console.log("IR01 "+JSON.stringify(report));
+if(!success)process.exitCode=1;

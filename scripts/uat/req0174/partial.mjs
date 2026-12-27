@@ -9,11 +9,14 @@ import assert from "node:assert/strict";
 
 const { IR_IMAGE, IR_REVISION, IR_IMAGE_ID } = process.env;
 assert(IR_IMAGE && /^[0-9a-f]{40}$/.test(IR_REVISION) && /^sha256:[0-9a-f]{64}$/.test(IR_IMAGE_ID));
+const wal=process.env.IR_WAL==="1";
 const takeover=process.env.IR_TAKEOVER==="1";
+assert(!wal || takeover, "WAL drill requires takeover and independent reissue");
+let migrated=false;
 const resultMarker="ir_probe_"+randomBytes(12).toString("hex");
 const task = "ir05-" + Date.now().toString(36) + "-" + randomBytes(3).toString("hex");
 const source = task+"-source", recovery = task+"-recovery";
-const report = { task, image:IR_IMAGE_ID, revision:IR_REVISION, started:new Date().toISOString(), checks:[] };
+const report = { task,storage:wal?"wal":"legacy", image:IR_IMAGE_ID, revision:IR_REVISION, started:new Date().toISOString(), checks:[] };
 let stage="prepare", branch=takeover?"matched":"stale";
 const observe=(label, facts={})=>{
   report.checks.push({label,branch,at:new Date().toISOString(),...facts});
@@ -40,7 +43,7 @@ function docker(args,input,soft=false){
 }
 const compose=(area,...args)=>["compose","-p",area,...(area===source ?
   ["-f","deploy/compose/docker-compose.sqlite-demo.yml","-f","scripts/uat/req0251/limits.yml"]:
-  ["-f","deploy/compose/docker-compose.req0174-integrated.yml","-f","scripts/uat/req0174/partial.yml"]),...args];
+  ["-f","deploy/compose/docker-compose.req0174-integrated.yml","-f","scripts/uat/req0174/partial.yml"]),...(migrated ? ["-f","scripts/uat/req0174/wal-"+(area===source?"source":"target")+".yml"] : []),...args];
 const src=(...args)=>docker(compose(source,...args));
 const rec=(...args)=>docker(compose(recovery,...args));
 const runtime=(area,...args)=>["exec","-i","-w","/app/webui",area+"-"+(area===source?"lucy":"runtime")+"-1",...args];
@@ -68,7 +71,17 @@ async function start(area,restart=false) {
   for(let i=0;i<60;i++) {
     const ready=docker(runtime(area,"node","-e",
       'fetch("http://127.0.0.1:5174/api/readyz").then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))'),undefined,true);
-    if(ready!==null) { observe(area===source?"source ready":"target ready",{restart,ms:Math.round(performance.now()-start)}); return; }
+    if(ready!==null) {
+      if(migrated) {
+        const state=safeResult(docker(runtime(area,"node","-e",`
+          const db=new(require('better-sqlite3'))('/data/lucy/.lucy-access/access.sqlite',{readonly:true,fileMustExist:true});
+          console.log(JSON.stringify(db.prepare('SELECT status FROM migration_state WHERE singleton=1').get()));
+          db.close();
+        `)));
+        assert.equal(state.status,"completed");
+        observe("access WAL",{completed:true,area:area===source?"source":"target"});
+      }
+      observe(area===source?"source ready":"target ready",{restart,ms:Math.round(performance.now()-start)}); return; }
     await pause(800);
   }
   throw Error("startup_unconfirmed");
@@ -412,6 +425,15 @@ async function scenario(){
   seed();
   const ownerUid=takeover?checked("GET","admin/admins/duty-policy").accounts.find(a=>a.id===adminId)?.account_uid:undefined;
   if(takeover) assert(ownerUid);
+  if(wal){
+    // Only the synthetic source is bootstrapped in file mode. The official
+    // entrypoint migrates it once. Both sides of every recovery use split WAL.
+    stage="source WAL migration";
+    src("stop","lucy");
+    migrated=true;
+    await start(source);
+    login();
+  }
   const capturedCookie=cookie;
   for(const id of accounts)probe(source,id);
   src("stop","lucy");

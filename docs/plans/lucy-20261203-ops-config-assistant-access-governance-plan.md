@@ -10,7 +10,7 @@
 | 撰写日期 | 2026-12-03（v0.4 修订：2026-12-25） |
 | 状态 | S5｜v0.4。单体授权角色与静态行策略通过[同镜像验收](../qa/uat/suites/ops-config-assistant-access-governance/runs/2026-12-27-lean/report.md)。UAT PASS |
 | 授权边界 | 2026-12-25 已获开发授权，2026-12-27 获批继续开发和隔离验收。单体授权角色与静态行策略通过[同镜像验收](../qa/uat/suites/ops-config-assistant-access-governance/runs/2026-12-27-lean/report.md) |
-| 验收 | [Spec](../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md) SC-01–19；[UAT-SUITE-OPS-CA-ACCESS](../qa/uat/suites/ops-config-assistant-access-governance/suite.md)；当前 NOT RUN |
+| 验收 | [Spec](../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md) SC-01–19；[UAT-SUITE-OPS-CA-ACCESS](../qa/uat/suites/ops-config-assistant-access-governance/suite.md)；当前 PASS |
 | 关联 Spec | [授权面 Spec](../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md) |
 
 ## 目标
@@ -39,7 +39,7 @@ Wave-1 已补强手工全表宽包判定、行模板管理、保留标识与顶�
 
 ## 验收
 
-收口要求 SC-01–SC-19 证据齐全。**MIP：** 本套件范围不含问数暖态热路径；MCP 功能收口不依赖 UAT-MIP（见 suite-faces 豁免）。若未来主张问数暖态性能，须另挂 [UAT-MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md) 与可比基线（[baselines](../qa/uat/suites/mcp-inquiry-performance/baselines/README.md)），缺证不得主张该性能收口。本套件仍 NOT RUN。
+收口要求 SC-01–SC-19 证据齐全。**MIP：** 本套件范围不含问数暖态热路径；MCP 功能收口不依赖 UAT-MIP（见 suite-faces 豁免）。若未来主张问数暖态性能，须另挂 [UAT-MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md) 与可比基线（[baselines](../qa/uat/suites/mcp-inquiry-performance/baselines/README.md)），缺证不得主张该性能收口。单体文件权威已复验 PASS。
 
 ## 风险
 
