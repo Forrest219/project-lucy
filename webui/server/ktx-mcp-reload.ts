@@ -124,6 +124,7 @@ async function reloadKtxMcpExecutionRuntimeUnqueued(
   let lease: ReturnType<typeof acquireMcpReloadWindow> | undefined;
   const { host, port } = mcpBind();
   const token = process.env.KTX_INTERNAL_TOKEN?.trim() || process.env.KTX_MCP_TOKEN?.trim();
+  let settledOk = false;
   try {
     remainingReloadMs(deadlineAt);
     const leaseOverride = options.leaseOverride;
@@ -219,6 +220,7 @@ async function reloadKtxMcpExecutionRuntimeUnqueued(
         );
       }
     }
+    settledOk = true;
     return {
       status: "reloaded",
       detail: scrubSecrets(started.stdout).trim() || `KTX MCP listening on ${host}:${port}`
@@ -228,7 +230,7 @@ async function reloadKtxMcpExecutionRuntimeUnqueued(
     return { status: "failed", detail: scrubSecrets(detail) };
   } finally {
     if (!options.leaseOverride) {
-      lease?.release(); // Runs on ACTUAL settlement, never on caller Promise.race timeout.
+      lease?.release(settledOk ? "ok" : "failed"); // Runs on ACTUAL settlement, never on caller Promise.race timeout.
     }
   }
 }

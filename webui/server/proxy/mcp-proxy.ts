@@ -27,6 +27,8 @@ import { mkdir, readFile, stat } from "node:fs/promises";
 import { createServer, request as httpRequest, type ClientRequest, type IncomingMessage, type ServerResponse } from "node:http";
 import {
   waitForReloadAdmission,
+  EXECUTION_RUNTIME_RELOADING,
+  EXECUTION_RUNTIME_RELOADING_MESSAGE,
   admitMcpProcessWork,
   mcpReloadAdmissionError,
   onMcpWorkSettled,
@@ -15857,7 +15859,23 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     const reloadPath = req.url?.split("?", 1)[0] ?? "";
     if ((req.method === "POST" || req.method === "GET") && (reloadPath === "/mcp" || reloadPath === "/mcp/")) {
       const pending = waitForReloadAdmission(res);
-      if (pending) await pending;
+      const admissionOutcome = pending ? await pending : undefined;
+      if (admissionOutcome === "reload_failed") {
+        const sent = sendUnavailableWithRetryAfter(res, {
+          code: EXECUTION_RUNTIME_RELOADING,
+          message: EXECUTION_RUNTIME_RELOADING_MESSAGE,
+          reloadGeneration: currentMcpReloadGeneration()
+        });
+        noteReload503Rejection();
+        recordDirectWriteRow({
+          httpMethod: req.method ?? "",
+          tool: req.method ?? "unknown",
+          outcome: "denied",
+          errorDetail: EXECUTION_RUNTIME_RELOADING,
+          responseBytes: sent.responseBytes
+        });
+        return;
+      }
       if (res.destroyed || req.aborted) return;
     }
     const phase = getProcessLifecyclePhase();
@@ -16128,17 +16146,24 @@ export function buildProxy(options: BuildProxyOptions = {}) {
             const type = normalizeHeader(upstream.headers["content-type"])?.split(";", 1)[0].trim().toLowerCase();
             if (upstream.statusCode === 200 && type === "text/event-stream") {
               active?.setTimeout(0);
-              registerReloadSseSubscription(res);
+              let reloadGraceful = false;
+              registerReloadSseSubscription(res, () => { reloadGraceful = true; });
               try {
-                await forwardDurableSubscription(upstream, res, { ledger, context, isCurrent, onSettled: options.onOperationSettled });
+                await forwardDurableSubscription(upstream, res, {
+                  ledger,
+                  context,
+                  isCurrent,
+                  onSettled: options.onOperationSettled,
+                  isGracefulReload: () => reloadGraceful
+                });
               } finally {
                 recordAudit({
                   ts: new Date().toISOString(),
                   userId: admitted.identity.userId,
                   client: admitted.identity.client,
                   tool: "GET",
-                  outcome: res.writableFinished ? "ok" : "error",
-                  errorDetail: res.writableFinished ? undefined : "subscription_closed_before_finish",
+                  outcome: res.writableFinished || reloadGraceful ? "ok" : "error",
+                  errorDetail: res.writableFinished || reloadGraceful ? undefined : "subscription_closed_before_finish",
                   durationMs: 0,
                   requestId: "",
                   operationId: ingressIdentity.operationId,

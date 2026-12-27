@@ -20,6 +20,7 @@ export class McpReloadInProgressError extends Error {
 const rpcSettles = new Set<Promise<void>>();
 type ReloadWindow = { requestId: string; deadlineAt: number; acquiredAt: string };
 type ReloadWindowWithGeneration = ReloadWindow & { generation: number };
+export type ReloadAdmissionOutcome = "ready" | "timeout" | "aborted" | "reload_failed";
 let reloadWindow: ReloadWindow | null = null;
 let reloadWindowWithGeneration: ReloadWindowWithGeneration | null = null;
 let reloadGenerationCounter = 0;
@@ -65,11 +66,11 @@ export function reloadInflightGraceMs(): number {
 }
 
 // Keep listeners off rpcSettles: the reload itself waits for that set to drain.
-const waitingAdmissions = new Map<number, (released: boolean) => void>();
+const waitingAdmissions = new Map<number, (outcome: ReloadAdmissionOutcome) => void>();
 let waitingAdmissionSeq = 0;
 let bufferedRequestsReleased = 0;
 let rejected503Count = 0;
-const sseSubscriptions = new Set<ServerResponse>();
+const sseSubscriptions = new Map<ServerResponse, (() => void) | undefined>();
 
 /**
  * REQ-0319 §2 — bounded generic admission wait for every reload window
@@ -77,39 +78,39 @@ const sseSubscriptions = new Set<ServerResponse>();
  * must be refused immediately (no active reload, stopping, queue full or
  * no remaining window budget) or the response is already gone.
  */
-export function waitForReloadAdmission(res: ServerResponse): Promise<void> | undefined {
+export function waitForReloadAdmission(res: ServerResponse): Promise<ReloadAdmissionOutcome> | undefined {
   if (!reloadWindow || instanceIsStopping() || res.destroyed) return undefined;
   if (waitingAdmissions.size >= reloadHoldMaxQueue()) return undefined;
   const ms = Math.min(reloadHoldTimeoutMs(), reloadWindow.deadlineAt - Date.now());
   if (ms <= 0) return undefined;
-  return new Promise<void>((resolve) => {
+  return new Promise<ReloadAdmissionOutcome>((resolve) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const entryId = ++waitingAdmissionSeq;
     let settled = false;
-    const finish = (released: boolean): void => {
+    const finish = (outcome: ReloadAdmissionOutcome): void => {
       if (settled) return;
       settled = true;
       if (timer) clearTimeout(timer);
       offResponseCleanup(res, onCleanup);
       waitingAdmissions.delete(entryId);
-      if (released) bufferedRequestsReleased += 1;
-      resolve();
+      if (outcome === "ready") bufferedRequestsReleased += 1;
+      resolve(outcome);
     };
-    const onCleanup = (): void => finish(false);
-    timer = setTimeout(() => finish(false), ms);
+    const onCleanup = (): void => finish("aborted");
+    timer = setTimeout(() => finish("timeout"), ms);
     onResponseCleanup(res, onCleanup);
     waitingAdmissions.set(entryId, finish);
   });
 }
 
 /** Backwards-compatible name used by existing call sites/tests. */
-export function waitForTableReload(res: ServerResponse): Promise<void> | undefined {
+export function waitForTableReload(res: ServerResponse): Promise<ReloadAdmissionOutcome> | undefined {
   return waitForReloadAdmission(res);
 }
 
-function releaseWaitingAdmissions(): void {
+function releaseWaitingAdmissions(outcome: "ready" | "reload_failed"): void {
   const entries = [...waitingAdmissions.values()];
-  for (const entry of entries) entry(true);
+  for (const entry of entries) entry(outcome);
 }
 
 /**
@@ -117,8 +118,8 @@ function releaseWaitingAdmissions(): void {
  * standard `lucy_runtime_reload` notice and end the stream gracefully instead
  * of letting the upstream reset cut it (`subscription_closed_before_finish`).
  */
-export function registerReloadSseSubscription(res: ServerResponse): () => void {
-  sseSubscriptions.add(res);
+export function registerReloadSseSubscription(res: ServerResponse, onNotify?: () => void): () => void {
+  sseSubscriptions.set(res, onNotify);
   const unregister = (): void => { sseSubscriptions.delete(res); };
   onResponseCleanup(res, unregister);
   return unregister;
@@ -136,13 +137,14 @@ export function notifyReloadSseSubscriptions(input: {
     retryAfterMs,
     ...(typeof input.generation === "number" ? { generation: input.generation } : {})
   };
-  for (const res of [...sseSubscriptions]) {
+  for (const [res, onNotify] of [...sseSubscriptions.entries()]) {
     if (res.destroyed || res.writableEnded) {
       sseSubscriptions.delete(res);
       continue;
     }
     if (!res.headersSent) continue;
     try {
+      onNotify?.();
       res.write(`event: lucy_runtime_reload\nretry: ${retryAfterMs}\ndata: ${JSON.stringify(payload)}\n\n`);
       res.end();
       notified += 1;
@@ -206,10 +208,10 @@ export function acquireMcpReloadWindow(requestId: string, deadlineAt: number, en
       }
       return rpcSettles.size === 0;
     },
-    release() {
+    release(outcome: "ok" | "failed" = "ok") {
       if (reloadWindow !== mine) return;
       console.info("[lucy-reload]", JSON.stringify({ event: "release", ...mine, generation, releasedAt: new Date().toISOString(), activeRpcCount: rpcSettles.size }));
-      releaseWaitingAdmissions();
+      releaseWaitingAdmissions(outcome === "ok" ? "ready" : "reload_failed");
       reloadWindow = null; // Never changes the irreversible whole-instance phase.
       reloadWindowWithGeneration = null;
     }
@@ -217,7 +219,7 @@ export function acquireMcpReloadWindow(requestId: string, deadlineAt: number, en
 }
 
 export function resetMcpReloadWorkForTests(): void {
-  for (const entry of [...waitingAdmissions.values()]) entry(false);
+  for (const entry of [...waitingAdmissions.values()]) entry("aborted");
   waitingAdmissions.clear();
   sseSubscriptions.clear();
   bufferedRequestsReleased = 0;

@@ -173,6 +173,8 @@ type ReloadOwner = {
    */
   leaseOverrideLease?: ReturnType<typeof acquireMcpReloadWindow>;
   reconcileTimer?: ReturnType<typeof setTimeout>;
+  /** Terminal outcome propagated to admission waiters when the lease is released. */
+  outcome?: "ok" | "failed";
 };
 
 /** REQ-0148 — 断言当前生效的重载窗租约（外部租约优先）仍然有效。 */
@@ -203,7 +205,7 @@ async function retireReloadOwner(owner: ReloadOwner): Promise<void> {
       return;
     }
   }
-  owner.lease?.release();
+  owner.lease?.release(owner.outcome ?? "failed");
   if (inflight === owner) inflight = null;
 }
 
@@ -770,8 +772,16 @@ export async function reloadExecutionRuntime(
   })();
   // Observe actual settlement separately from the caller deadline; never a bare finally release.
   const settledWork = actualWork.then(
-    async (result) => { await retireReloadOwner(owner); return result; },
-    async (error: unknown) => { await retireReloadOwner(owner); throw error; }
+    async (result) => {
+      owner.outcome = result.reloadStatus === "succeeded" ? "ok" : "failed";
+      await retireReloadOwner(owner);
+      return result;
+    },
+    async (error: unknown) => {
+      owner.outcome = "failed";
+      await retireReloadOwner(owner);
+      throw error;
+    }
   );
   try {
     return await awaitReloadDeadline(settledWork, deadlineAt);
@@ -1043,7 +1053,7 @@ async function runReload(
  */
 export function resetReloadControllerForTests(): void {
   if (inflight?.reconcileTimer) clearTimeout(inflight.reconcileTimer);
-  inflight?.lease?.release();
+  inflight?.lease?.release("ok");
   inflight = null;
 }
 

@@ -678,7 +678,7 @@ export async function settleSemanticExecution(
         auditError instanceof Error ? auditError.message : auditError
       );
     });
-    lease?.release(); // 重载窗只在读回与状态落盘结束后放开。
+    lease?.release(status === "confirmed" ? "ok" : "failed"); // 重载窗只在读回与状态落盘结束后放开。
     settlementInFlight = false;
   }
   return { status, detail, reloadRequestId, windowStartedAt, windowFinishedAt };

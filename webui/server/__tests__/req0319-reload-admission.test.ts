@@ -75,4 +75,14 @@ describe("REQ-0319 reload admission queue and SSE drain", () => {
     work.noteReload503Rejection();
     expect(work.getReloadAdmissionTelemetry().rejected503Count).toBe(1);
   });
+
+  it("wakes admission waiters with reload_failed when the reload fails", async () => {
+    markProcessServing();
+    const res = fakeResponse();
+    const lease = work.acquireMcpReloadWindow("reload-failed", Date.now() + 60_000);
+    const pending = work.waitForReloadAdmission(res);
+    lease.release("failed");
+    expect(await pending).toBe("reload_failed");
+    expect(work.getReloadAdmissionTelemetry().bufferedRequestsReleased).toBe(0);
+  });
 });

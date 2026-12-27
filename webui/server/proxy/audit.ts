@@ -1748,7 +1748,7 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
   }
   const guarded = dailyWriterEnabled();
   if (!guarded) writePermissionSnapshot(database, entry);
-  if (!insertStmt) {
+  if (guarded && !insertStmt) {
     // B8: 补写此前「声明了但没写」的列 —— attempt_id / parent_attempt_id /
     // event_type / instance_id / credential_principal_id / classification_version /
     // attribution_rule_version。生产真实行此前这些列全为 NULL。
@@ -1778,6 +1778,7 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
   const prepared = buildAccessLogRow(entry, resolvedLedgerSeq, classified);
   if (!guarded) return persistAccessLogOffThread(database, entry, prepared);
   const insert = insertStmt;
+  if (!insert) throw new Error("audit insert statement unavailable");
   return dailySqlite(database, "access-log", () => {
     writePermissionSnapshot(database, entry);
     return persistAccessLogSync(database, entry, prepared, insert);
@@ -2046,9 +2047,11 @@ function persistAccessLogSync(
     : null;
   const writeAll = database.transaction((): number => {
     const inserted = stmt.run(rowParams);
-    const accessLogId = inserted.changes === 0 && entry.operationId
-      ? Number((operationIdStmt?.get(entry.operationId) as { id: number } | undefined)?.id ?? 0)
-      : Number(inserted.lastInsertRowid);
+    if (inserted.changes === 0 && entry.operationId) {
+      const existing = operationIdStmt?.get(entry.operationId) as { id: number } | undefined;
+      if (existing) return Number(existing.id);
+    }
+    const accessLogId = Number(inserted.lastInsertRowid);
     if (accessLogId === 0) return 0;
     for (const span of spans) spanStmt!.run({ ...span, accessLogId });
     if (inquiryStmt && inquiryTurnId) {
