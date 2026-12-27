@@ -1,0 +1,20 @@
+# Last overlay after online.yml. No server code, credentials or ports on the host.
+services:
+  prepare:
+    cpus: 1
+    mem_limit: 256m
+  lucy:
+    cpus: 1
+    mem_limit: 2304m
+    volumes:
+      - sessions:/ir-run
+      - ../../scripts/uat/req0174/split-profiles.mjs:/app/webui/split-profiles.mjs:ro
+    environment:
+      LUCY_RECOVERY_ONLINE: "${IR_SPLIT:-0}"
+      LUCY_SPLIT_RUNTIME: "${IR_SPLIT:-0}"
+      LUCY_SPLIT_READONLY_TEST: "${IR_SPLIT:-0}"
+      LUCY_SPLIT_WAL_READONLY_TEST: "${IR_WAL:-0}"
+      LUCY_SPLIT_WAL_ROLE_DESCRIPTION_WRITE_TEST: "${IR_ROLE:-0}"
+      LUCY_SPLIT_WAL_WRITE_TEST: "${IR_WRITE:-0}"
+volumes:
+  sessions:
