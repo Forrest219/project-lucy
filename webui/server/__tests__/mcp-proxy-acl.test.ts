@@ -477,6 +477,18 @@ describe("MCP proxy ACL enforcement", () => {
     });
   });
 
+  it("renders source_not_found repair with canonical tool names in canonical sessions", async () => {
+    await withProxy(async (port) => {
+      const res = await callTool(port, TOKEN, "proxy-repair-canonical-catalog", "data_schema_get", {
+        connectionId: "mysql-aliyun", sourceName: "kx_fact_financial_amount"
+      });
+      expect(res.status).toBe(200);
+      const body = await res.json() as { result?: { data?: { repair?: string } } };
+      expect(body.result?.data?.repair).toContain("data_catalog_list");
+      expect(body.result?.data?.repair).not.toContain("lucy_catalog");
+    });
+  });
+
   it("attaches the no-source-list denial text with identity-filtered nextTools for an unscoped metadata denial (REQ-0147 SC-02)", async () => {
     await withProxy(async (port) => {
       const res = await callTool(port, TOKEN, "proxy-repair-sensitive", "dictionary_search", { query: "financial" });
@@ -501,7 +513,7 @@ describe("MCP proxy ACL enforcement", () => {
         failureDimension: "权限拒绝"
       });
       expect([...((body.result?.data?.nextTools ?? []) as string[])].sort())
-        .toEqual(["lucy_query", "lucy_read_source"]);
+        .toEqual(["data_query_run", "data_schema_get"]);
       // 不泄露未授权表名。
       expect(JSON.stringify(body)).not.toContain("kx_fact_financial_amount");
     });
@@ -516,8 +528,8 @@ describe("MCP proxy ACL enforcement", () => {
       };
       const text = body.result?.content?.[0]?.text ?? "";
       expectFailureFeedback(body, "unscoped_metadata_requires_full_inventory");
-      expect(text).not.toContain("lucy_read_source");
-      expect(body.result?.data).toMatchObject({ nextTools: ["lucy_query"] });
+      expect(text).not.toContain("data_schema_get");
+      expect(body.result?.data).toMatchObject({ nextTools: ["data_query_run"] });
     });
   });
 
@@ -579,11 +591,11 @@ describe("MCP proxy ACL enforcement", () => {
         expect(text).not.toContain("可用来源");
         expect(text).not.toContain("可用连接");
         expect(text).not.toContain("superstore_orders");
-        expect(text).toContain("lucy_catalog → lucy_read_source → lucy_query");
+        expect(text).toContain("data_catalog_list → data_schema_get → data_query_run");
         expect(body.result?.data).toMatchObject({
           reason: "tool_forbidden",
           failureDimension: "权限拒绝",
-          nextTools: ["lucy_catalog", "lucy_read_source", "lucy_query"]
+          nextTools: ["data_catalog_list", "data_schema_get", "data_query_run"]
         });
       }
     });
@@ -726,7 +738,7 @@ describe("MCP proxy ACL enforcement", () => {
       expect(text).not.toContain("field_exposure_unavailable");
       expect(text).toContain("不要调用 entity_details、sl_validate、discover_data、dictionary_search");
       expect(text).toContain("不影响已授权数据源查询");
-      expect(text).toContain("lucy_catalog → lucy_read_source → lucy_query");
+      expect(text).toContain("data_catalog_list → data_schema_get → data_query_run");
       expect(text).not.toContain("可用来源");
       expect(text).not.toContain("可用连接");
       // 结构化 connections／sources 里的名字不进正文。
@@ -735,7 +747,7 @@ describe("MCP proxy ACL enforcement", () => {
       expect(body.result?.data).toMatchObject({
         reason: "unscoped_metadata_requires_full_inventory",
         failureDimension: "权限拒绝",
-        nextTools: ["lucy_catalog", "lucy_read_source", "lucy_query"]
+        nextTools: ["data_catalog_list", "data_schema_get", "data_query_run"]
       });
       // 审计为拒绝且未执行，argsSummary 仍保留入参摘要。
       expect(testState.writeLogMock).toHaveBeenCalledWith(expect.objectContaining({
@@ -767,7 +779,7 @@ describe("MCP proxy ACL enforcement", () => {
       expect(text).not.toContain("superstore_orders");
       expect(body.result?.data).toMatchObject({
         reason: "unscoped_metadata_requires_full_inventory",
-        nextTools: ["lucy_catalog", "lucy_read_source", "lucy_query"]
+        nextTools: ["data_catalog_list", "data_schema_get", "data_query_run"]
       });
     });
   });
@@ -818,7 +830,7 @@ describe("MCP proxy ACL enforcement", () => {
       expect(deniedText).not.toContain("可用连接");
       expect(deniedBody.result?.data).toMatchObject({
         reason: "tool_forbidden",
-        nextTools: ["lucy_catalog", "lucy_read_source", "lucy_query"]
+        nextTools: ["data_catalog_list", "data_schema_get", "data_query_run"]
       });
     });
   });

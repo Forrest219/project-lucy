@@ -21,6 +21,7 @@ import { glob, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { parse as parseYaml } from "yaml";
 import { normalizeSourceRef } from "../source-name-registry.js";
+import { formatToolNameForSession, type ToolProfile } from "../mcp/tool-registry.js";
 import {
   authorizeAndRewrite,
   buildSourceMapFromParsed,
@@ -54,8 +55,10 @@ import {
   type LocalAuthoritativeSource
 } from "./scoped-read-source-projection.js";
 
-export const SOURCE_NOT_FOUND_MESSAGE =
-  "未找到可用的语义来源，或当前角色无权访问。请先调用 lucy_catalog 查看当前角色已授权的来源后重试。";
+export function sourceNotFoundMessage(profile: ToolProfile = "canonical"): string {
+  const catalogTool = formatToolNameForSession("lucy_catalog", profile);
+  return `未找到可用的语义来源，或当前角色无权访问。请先调用 ${catalogTool} 查看当前角色已授权的来源后重试。`;
+}
 
 const CONNECTION_KEYS = ["connectionId", "connection_id", "connection"] as const;
 const SOURCE_KEYS = ["sourceName", "source_name", "source", "table"] as const;
@@ -566,7 +569,10 @@ export type ReadSourceFailureRender = {
  * vocabulary. Internal reasons (catalog partial load, duplicate names,
  * unauthorized target names) never reach the caller.
  */
-export function renderReadSourceFailure(resolution: ReadSourceResolution): ReadSourceFailureRender {
+export function renderReadSourceFailure(
+  resolution: ReadSourceResolution,
+  profile: ToolProfile = "canonical"
+): ReadSourceFailureRender {
   switch (resolution.status) {
     case "invalid_arguments":
       return {
@@ -592,7 +598,7 @@ export function renderReadSourceFailure(resolution: ReadSourceResolution): ReadS
     case "source_not_found":
       return {
         reason: "source_not_found",
-        repair: SOURCE_NOT_FOUND_MESSAGE,
+        repair: sourceNotFoundMessage(profile),
         failureDimension: "用法与语义",
         detail: internalDenialReason(resolution.internalReason)
       };

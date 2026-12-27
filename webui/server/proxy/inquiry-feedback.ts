@@ -18,6 +18,7 @@
  */
 import { fieldDiscoveryAction } from "./field-discovery-action.js";
 import { aggregateHints } from "./aggregate-recovery.js";
+import type { ToolProfile } from "../mcp/tool-registry.js";
 
 
 export const UNQUALIFIED_SEGMENT = "invalid_arguments:lucy_query:unqualified_segment";
@@ -97,6 +98,8 @@ export interface InquiryNextStepLike {
 export interface InquiryFeedbackContext {
   /** Local canonical database query only. Never infer tool visibility from a payload. */
   canonicalQuerySchema?: "listed" | "unconfirmed";
+  /** Session wire profile for rendering tool names in fixed feedback copy. */
+  toolProfile?: ToolProfile;
   /** 生产者自产的理由码（本地可信）。仅做精确表查找，不做任意文本猜测。 */
   reason?: unknown;
   /** 生产者已判定的类别（可信显式覆盖；用于可信身份／撤权裁决优先）。 */
@@ -1214,7 +1217,11 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
       feedback.category = "authorization";
       feedback.userMessage = "当前数据源受行权限保护，不允许直接调用未包装的上游元数据工具。";
       feedback.impact = "本次调用在执行前被拦截，不影响已授权数据源的合规查询与受控元数据读取。";
-      feedback.userAction = withTrace("请改用受控元数据工具（lucy_catalog / lucy_read_source / lucy_freshness）或受控查询工具 lucy_query，不要继续重试未包装上游工具。", traceId);
+      feedback.userAction = withTrace(
+        context.toolProfile === "canonical"
+          ? "请改用受控元数据工具（data_catalog_list / data_schema_get）或受控查询工具 data_query_run，不要继续重试未包装上游工具。"
+          : "请改用受控元数据工具（lucy_catalog / lucy_read_source / lucy_freshness）或受控查询工具 lucy_query，不要继续重试未包装上游工具。",
+        traceId);
     } else if (normReason === "scoped_metadata_projection_failed") {
       feedback.category = "governance";
       feedback.userMessage = "受限数据源的只读元数据安全投影校验未通过，系统已按安全策略阻断本次响应。";

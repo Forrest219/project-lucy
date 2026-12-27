@@ -827,6 +827,16 @@ describe("LUCY-037 inquiry feedback — 错误归类不再误报权限或未知"
     expect(feedback.userAction).toContain("source.field");
   });
 
+  it("renders wrapped-tool recovery copy with the session profile tool names", () => {
+    const canonical = buildInquiryFeedback({ origin: "local", reason: "row_policy_requires_wrapped_tool", toolProfile: "canonical" });
+    expect(canonical.userAction).toContain("data_catalog_list");
+    expect(canonical.userAction).toContain("data_query_run");
+    expect(canonical.userAction).not.toContain("lucy_");
+    const legacy = buildInquiryFeedback({ origin: "local", reason: "row_policy_requires_wrapped_tool", toolProfile: "legacy" });
+    expect(legacy.userAction).toContain("lucy_catalog");
+    expect(legacy.userAction).toContain("lucy_query");
+  });
+
   it("keeps real ACL permission denials as authorization", () => {
     for (const reason of [
       "access_denied",

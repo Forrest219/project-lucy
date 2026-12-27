@@ -369,6 +369,9 @@ describe("REQ-0282 SC-03/SC-04 decision + escape", () => {
     expect(failure.reason).toBe("source_not_found");
     expect(failure.repair).not.toContain("daily");
     expect(failure.repair).not.toContain("conn-a");
+    expect(failure.repair).toContain("data_catalog_list");
+    expect(failure.repair).not.toContain("lucy_catalog");
+    expect(renderReadSourceFailure(resolution, "legacy").repair).toContain("lucy_catalog");
   });
 
   it("fails closed when the permission snapshot is unavailable", async () => {

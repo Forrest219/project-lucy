@@ -994,6 +994,13 @@ export function formatToolNameForSession(name: string, profile: ToolProfile): st
   return preferredLegacy?.alias ?? match.entry.canonicalName;
 }
 
+const SESSION_TOOL_TOKEN_RE = /\b(?:lucy_[a-z0-9_]+|data_[a-z0-9_]+|gov_[a-z0-9_]+|obs_[a-z0-9_]+|skill_[a-z0-9_]+|metric_search|metric_get|wiki_search|wiki_read|wiki_get|connection_list|kx_catalog|sl_read_source|sl_query|sl_validate)\b/g;
+
+/** Renders tool tokens in fixed public failure copy for the caller's wire profile. */
+export function formatToolNamesForSession(text: string, profile: ToolProfile): string {
+  return text.replace(SESSION_TOOL_TOKEN_RE, (name) => formatToolNameForSession(name, profile));
+}
+
 export function expandCanonicalGrantToLegacy(toolName: string): readonly string[] {
   const canonical = BY_CANONICAL.get(toolName);
   if (!canonical) return [toolName];

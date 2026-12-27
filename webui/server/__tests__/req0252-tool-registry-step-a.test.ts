@@ -9,6 +9,7 @@ import {
   canonicalizeToolName,
   expandCanonicalGrantToLegacy,
   formatToolNameForSession,
+  formatToolNamesForSession,
   getActiveToolRegistry,
   isToolVisibleInRegistry,
   normalizeWhitelistedToolArgs,
@@ -110,6 +111,12 @@ describe("REQ-0252 Wave 2 (Step A) — Declarative ToolRegistry & 5-Consumer Mig
     expect(formatToolNameForSession("data_query_run", "legacy")).toBe("lucy_query");
     expect(formatToolNameForSession("lucy_query", "canonical")).toBe("data_query_run");
     expect(formatToolNameForSession("lucy_query", "legacy")).toBe("lucy_query");
+    expect(formatToolNamesForSession("请先调用 lucy_catalog 查看来源", "canonical"))
+      .toBe("请先调用 data_catalog_list 查看来源");
+    expect(formatToolNamesForSession("请先调用 lucy_catalog 查看来源", "legacy"))
+      .toBe("请先调用 lucy_catalog 查看来源");
+    expect(formatToolNamesForSession("请先调用 lucy_read_source 与 lucy_query", "canonical"))
+      .toBe("请先调用 data_schema_get 与 data_query_run");
   });
 
   it("normalizes top-level whitelisted args only, rejects conflicts with structured audit reason, and preserves nested payloads", () => {

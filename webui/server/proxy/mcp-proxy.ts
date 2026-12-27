@@ -103,7 +103,7 @@ import {
   upstreamSessionOwner
 } from "./upstream-session.js";
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
-import { canonicalizeToolName, formatToolNameForSession, type ToolProfile } from "../mcp/tool-registry.js";
+import { canonicalizeToolName, formatToolNameForSession, formatToolNamesForSession, type ToolProfile } from "../mcp/tool-registry.js";
 import {
   MCP_TOOL_PROFILE_HEADER,
   appendLegacySkillAliasBridge,
@@ -3263,7 +3263,7 @@ function semanticFieldRefParts(field: string): { source: string; column: string 
 
 const DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED = "field_reference_format_unsupported";
 
-async function qualifiedDetailFieldHint(args: unknown): Promise<string | undefined> {
+async function qualifiedDetailFieldHint(args: unknown, profile: ToolProfile = "canonical"): Promise<string | undefined> {
   if (!isPlainRecord(args) || hasNonEmptyLucyMeasures(args)
     || !lucyDetailQueryEscapeEnabled() || !isFormedLucyDetailQuery(args)) return undefined;
   const filters = Array.isArray(args.filters) ? args.filters : [args.filters];
@@ -3279,7 +3279,7 @@ async function qualifiedDetailFieldHint(args: unknown): Promise<string | undefin
   const qualifiedSources = fieldRefs.map(({ source }) => source).filter((source) => source.includes("."));
   if (qualifiedSources.length === 0) return undefined;
 
-  const generalHint = "明细查询使用 sourceName.field。请从 lucy_catalog 选择有权访问且可唯一识别的来源。";
+  const generalHint = `明细查询使用 sourceName.field。请从 ${formatToolNameForSession("lucy_catalog", profile)} 选择有权访问且可唯一识别的来源。`;
   if (typeof args.connectionId !== "string") return generalHint;
   const [schema, name, extra] = qualifiedSources[0].toLowerCase().split(".");
   if (extra !== undefined || !name
@@ -9052,7 +9052,7 @@ async function handlePostTraced(
         signal: readWait.signal
       });
       if (readResolution.status !== "resolved") {
-        const failure = renderReadSourceFailure(readResolution);
+        const failure = renderReadSourceFailure(readResolution, requestToolProfile);
         return { code: failure.reason, message: failure.repair };
       }
       readSourceBundle = readResolution.bundle;
@@ -9143,11 +9143,13 @@ async function handlePostTraced(
       if (beforeSourceInference && toolName === "lucy_query") {
         const raw = applyLucyCallGuard({ toolName, args: beforeSourceInference, visibleGrant, catalog: resolution.catalog });
         if (raw.action === "stop" && raw.reason === "ambiguous_field") {
-          return { code: raw.reason, message: raw.repair };
+          return { code: raw.reason, message: formatToolNamesForSession(raw.repair, requestToolProfile) };
         }
       }
       const guard = applyLucyCallGuard({ toolName, args: next, visibleGrant, catalog: resolution.catalog });
-      if (guard.action === "stop") return { code: guard.reason, message: guard.repair };
+      if (guard.action === "stop") {
+        return { code: guard.reason, message: formatToolNamesForSession(guard.repair, requestToolProfile) };
+      }
       next = guard.args;
     }
     if (barrier && !barrier.isCurrent()) throw new AuthorizationRevokedError();
@@ -9615,7 +9617,7 @@ async function handlePostTraced(
           : undefined;
         const meta = await auditMeta(identity, errorMsg, compilerReason ? { compilerReason } : undefined);
         const denial = DENIAL_REPAIR_TOOLS.has(toolName)
-          ? await buildDenialRepairPayload(identity, errorMsg, toolName, toolArgs as Record<string, unknown> | undefined)
+          ? await buildDenialRepairPayload(identity, errorMsg, toolName, toolArgs as Record<string, unknown> | undefined, requestToolProfile)
           : null;
         const tracked = await trackRejection(traceContext, errorMsg);
         const unknownTool = errorMsg.startsWith("tool_unclassified:")
@@ -9646,6 +9648,7 @@ async function handlePostTraced(
           {
             origin: "local",
             reason: errorMsg,
+            toolProfile: requestToolProfile,
             category: denialCategory
           },
           {
@@ -9853,7 +9856,7 @@ async function handlePostTraced(
   // REQ-0230 — lucy-ops：连接别名、Pre-parse ACL、严格来源解析；物化延后到细粒度 ACL 之后。
   const respondExistingAclDeny = async (reason: string): Promise<void> => {
     const denial = toolName && DENIAL_REPAIR_TOOLS.has(toolName)
-      ? await buildDenialRepairPayload(identity, reason, toolName, toolArgs as Record<string, unknown> | undefined)
+      ? await buildDenialRepairPayload(identity, reason, toolName, toolArgs as Record<string, unknown> | undefined, requestToolProfile)
       : null;
     const tracked = await trackRejection(traceContext, reason);
     const repeatText = tracked.repeated ? ` ${REPEAT_REJECTION_HINT}` : "";
@@ -9877,6 +9880,7 @@ async function handlePostTraced(
       {
         origin: "local",
         reason,
+        toolProfile: requestToolProfile,
         category: denialCategory,
         traceId
       },
@@ -10424,7 +10428,8 @@ async function buildDenialRepairPayload(
   identity: Identity,
   reason: string,
   toolName?: string,
-  originalArgs?: Record<string, unknown>
+  originalArgs?: Record<string, unknown>,
+  profile: ToolProfile = "canonical"
 ): Promise<{ text: string; payload: Record<string, unknown> } | null> {
   const resolved = await effectivePermissions(identity).catch(() => null);
   if (!resolved?.ok) return null;
@@ -10468,12 +10473,13 @@ async function buildDenialRepairPayload(
     const actualAllowed = await allowedToolNames(identity).catch(() => [] as string[]);
     const { admitReadSourceDiscovery } = await import("./field-exposure-discovery.js");
     const exposureAdmit = await admitReadSourceDiscovery({}).catch(() => ({ allow: false as const }));
-    return filterReachableNextTools(candidates, {
+    const reachable = filterReachableNextTools(candidates, {
       allowedTools: actualAllowed,
       capabilities: resolved.permissions.capabilities,
       fieldExposureHealthy: exposureAdmit.allow,
       sourcePresentAndEnabled: allow.sources.length > 0
     });
+    return [...new Set(reachable.map((tool) => formatToolNameForSession(tool, profile)))];
   };
 
   // REQ-0278 §4.3 — Frozen denial contracts for row-policy protected sources:
@@ -10750,7 +10756,7 @@ async function buildDenialRepairPayload(
       signal: readWait.signal
     });
     if (readResolution.status !== "resolved") {
-      await respondGuardStop(renderReadSourceFailure(readResolution));
+      await respondGuardStop(renderReadSourceFailure(readResolution, requestToolProfile));
       return;
     }
     readSourceBundle = readResolution.bundle;
@@ -10908,7 +10914,7 @@ async function buildDenialRepairPayload(
       // dictionary_search, lucy_query and lucy_read_source share this one
       // allow-list function. Names outside the caller's ACL never appear.
       const denial = DENIAL_REPAIR_TOOLS.has(toolName)
-        ? await buildDenialRepairPayload(identity, errorMsg, toolName, toolArgs as Record<string, unknown> | undefined)
+        ? await buildDenialRepairPayload(identity, errorMsg, toolName, toolArgs as Record<string, unknown> | undefined, requestToolProfile)
         : null;
       const tracked = await trackRejection(traceContext, errorMsg);
       const unknownTool = errorMsg.startsWith("tool_unclassified:")
@@ -10958,6 +10964,7 @@ async function buildDenialRepairPayload(
         {
           origin: "local",
           reason: errorMsg,
+          toolProfile: requestToolProfile,
           canonicalQuerySchema: canonicalDatabaseQuery && errorMsg === "explicit_table_required:<empty>"
             ? observedQuerySchema() : undefined,
           category: denialCategory
@@ -11054,7 +11061,7 @@ async function buildDenialRepairPayload(
         : undefined;
       const normalizedRefs = await normalizeSchemaPrefixedFieldRefs(toolArgs, refConnectionId);
       if (normalizedRefs.unresolvable) {
-        const staleFormatHint = await qualifiedDetailFieldHint(toolArgs);
+        const staleFormatHint = await qualifiedDetailFieldHint(toolArgs, requestToolProfile);
         await respondInvalidArguments(
           `invalid_arguments:${toolName}:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`,
           staleFormatHint
@@ -11065,7 +11072,7 @@ async function buildDenialRepairPayload(
         toolArgs = normalizedRefs.args;
         setAuditExecArgs(toolArgs);
       }
-      const formatHint = await qualifiedDetailFieldHint(toolArgs);
+      const formatHint = await qualifiedDetailFieldHint(toolArgs, requestToolProfile);
       if (formatHint) {
         await respondInvalidArguments(`invalid_arguments:${toolName}:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`, formatHint);
         return;
@@ -13850,27 +13857,28 @@ async function buildDenialRepairPayload(
       }
       // 重验成功已改写 toolArgs/params/argsSummary（含目录护栏复判）；继续既有流程。
     } else if (guard.action === "stop") {
+      const guardRepair = formatToolNamesForSession(guard.repair, requestToolProfile);
       if (QUERY_GUARD_INPUT_REASONS.has(guard.reason)) {
         // REQ-0291 / REQ-0279 — deterministic input validation shares the same
         // envelope as other pre-dispatch argument failures: retryable=false,
         // not-executed audit evidence, and a stable repair hint.
         await respondInvalidArguments(
           guard.reason,
-          guard.repair,
+          guardRepair,
           {
             ...(guard.data ?? {}),
             reason: guard.reason,
-            repair: guard.repair,
+            repair: guardRepair,
             retryable: false,
             failureDimension: guard.failureDimension
           },
-          { reason: guard.reason, detail: guard.repair }
+          { reason: guard.reason, detail: guardRepair }
         );
         return;
       }
       const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
         reason: guard.reason,
-        repair: guard.repair,
+        repair: guardRepair,
         failureDimension: guard.failureDimension,
         ...(guard.data ?? {})
       }), { isError: true });
@@ -13886,7 +13894,7 @@ async function buildDenialRepairPayload(
         ...queryMeta,
         outcome: "error",
         decisionReason: guard.reason,
-        errorDetail: guard.repair,
+        errorDetail: guardRepair,
         failureDimension: guard.failureDimension,
         durationMs: Date.now() - start,
         responseBytes: Buffer.byteLength(responseBody),
