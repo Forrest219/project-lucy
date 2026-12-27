@@ -5,8 +5,8 @@
 | 文档类型 / 版本 | 功能 Spec / v1.0 |
 | 日期 / 目标版本 | 2026-12-27 / [v0.45.0](../releases/v0.45.0-scope.md) AI-W2 |
 | 功能编号 / 优先级 | [REQ-0116](../backlog/entries/REQ-0116-auto-join-graph-inference.md) / P1 |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0 开发授权已获得，UAT NOT RUN |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜v1.0 已交付验证，[实现复核](../reviews/2026-12-27-req0116-implementation-review.md)，验收结论见测试台 |
 | 授权边界 | 2026-12-27 委托人明确要求按 Spec 拆分多 Agent 分批推进至 S5 并提交，范围限本合同实现、验证与本地提交 |
 | S2 终审 | [独立终审 READY](../reviews/2026-12-27-req0116-s2-independent-review.md) |
 | 架构对齐 | 治理面 §2 · 治理面 §3 · AUTH-02 |
@@ -45,8 +45,8 @@
 ### D4 读写、并发和恢复
 
 - `GET /api/sources/:conn/:schema/:table/join-suggestions` 返回受限候选、依据、基数、风险、稳定边 ID 及版本。无建议返回空数组。仅在打开页签时按需请求，列表读取不写文件。
-- 同路径下 `POST .../ignore` 或 `.../accept` 只接收候选 ID 与版本，不能由客户端指定 SQL、关联表达式或操作者。服务端在协调锁内重读依据、校验版本和边、拒绝隐藏或过期项。过期返回 409 与刷新指引，不重放旧列表，不覆盖并发修改。
-- 忽略按连接、Schema、表和列对持久化到独立 `.ktx-ui/ignored-joins.json`。读时合并旧拒绝和新拒绝，写时在同一发布锁内合并增量并审计。既有 `PUT /api/joins/candidates` 全量更新不能清除独立拒绝记录。保留 `.ktx-ui/join-candidates.json` 的既有候选、拒绝与其他表数据。`semantic-layer.ts:992` 的 `writeSourcePatch` 已持有 `withPublishCoordinator`，采纳仅由这一个入口持锁，路由不得嵌套申请锁。新增受信任的锁内重建回调，在临界区内按 ID 和版本复核并重建补丁，再由源写管线追加单条正式声明，保留已有关系及同文件其他表。写路径复用可信身份与配置变更审计，失败返回可恢复错误，不自动重试写入。
+- 同路径下 `POST .../keep`、`.../ignore` 或 `.../accept` 只接收候选 ID 与版本，不能由客户端指定 SQL、关联表达式或操作者。服务端在协调锁内重读依据、校验版本和边、拒绝隐藏或过期项。过期返回 409 与刷新指引，不重放旧列表，不覆盖并发修改。
+- 保留候选和忽略按连接、Schema、表和列对持久化到独立 `.ktx-ui/ignored-joins.json`。读时合并旧拒绝和新拒绝，写时在同一发布锁内合并增量并审计。既有 `PUT /api/joins/candidates` 使用相同协调锁，全量更新不能清除独立记录。保留的边重新按当前可见列和基数校验，不能锁定陈旧关系。保留 `.ktx-ui/join-candidates.json` 的既有候选、拒绝与其他表数据。`semantic-layer.ts:992` 的 `writeSourcePatch` 已持有 `withPublishCoordinator`，采纳仅由这一个入口持锁，路由不得嵌套申请锁。新增受信任的锁内重建回调，在临界区内按 ID 和版本复核并重建补丁，再由源写管线追加单条正式声明，保留已有关系及同文件其他表。写路径复用可信身份与配置变更审计，失败返回可恢复错误，不自动重试写入。
 - 成功保存刷新表详情和推荐，提示前往既有发布工作台。发布前验证冲突和未暴露引用，激活确认后再验证连通性。验证或激活失败保留上次有效执行状态，不声称已生效。拒绝重复采纳，串行化同文件写入。手工编辑、原有候选和未采纳的纯 MCP 行为保持兼容。
 
 ## 核心流程（伪代码）
@@ -65,6 +65,7 @@ decide(scope, id, revision, action):
     underSinglePublishCoordinator(action):  # accept via writeSourcePatch, ignore via independent audited write
         current = suggest(scope)
         reject409Unless(current.revision == revision and current.contains(id))
+        if action == keep: persistAuditedCandidate(current.edge)
         if action == ignore: persistAuditedRejection(id)
         if action == accept: appendThroughSourceWritePipeline(current.admissible(id))
     return savedPendingPublicationOrIgnored
@@ -83,7 +84,7 @@ New terms:
 - 基准页：/catalog
 - 一件事：治理人员核对关联来源和汇总风险，采纳可信关系或忽略误报。
 - 状态：首访：进入既有「关联」页签按需加载；空：无依据说明；加载：不阻塞原有配置；错误：说明失败并可重试；0 条：已处理完说明；成功：显示已保存待发布；部分：部分依据不可用或冲突时明确原因和下一步。
-- 主动作：推荐行唯一 primary 主动作「采纳」，次动作「忽略」。不能判定基数时禁用采纳。不做新增菜单、页签或全局弹窗，不自动发布。
+- 主动作：推荐行唯一 primary 主动作「采纳」，次动作「保留为候选」和「忽略」。不能判定基数时禁用采纳。不做新增菜单、页签或全局弹窗，不自动发布。
 - 决定信息：目标表、两端列、证据及可信度、方向、推荐基数、重复汇总风险，指明样本局限。
 - 术语：已登记。推荐关联、重复汇总风险、字段画像、关联。
 - 台账：无新台账
@@ -96,7 +97,7 @@ New terms:
 - E3｜/catalog/:conn/:schema/:table｜错误｜表编辑器关联区｜加载失败可重试，错误中无 SQL、样本和凭据
 - E4｜/catalog/:conn/:schema/:table｜成功｜表编辑器关联区｜采纳后推荐消失，已配置区显示保存结果和发布提示，忽略后刷新仍不再推荐
 - E5｜/catalog/:conn/:schema/:table｜部分｜表编辑器关联区｜冲突可刷新，信号缺失标明降级，手工维护不受阻
-- E6｜/catalog/:conn/:schema/:table｜主动作｜表编辑器关联区｜每行一个采纳按钮与一个次级忽略按钮，写入中禁重复操作
+- E6｜/catalog/:conn/:schema/:table｜主动作｜表编辑器关联区｜每行一个采纳按钮与一个次级忽略按钮，未保留项还可点击保留。手工配置打开现有导入面板，写入中禁重复操作
 - E7｜/catalog/:conn/:schema/:table｜决定信息｜表编辑器关联区｜两端字段、依据、置信度、基数与重复汇总风险清晰可见，未知基数不可直接采纳
 - E8｜/catalog/:conn/:schema/:table｜首访｜表编辑器关联区｜打开关联页按需读取
 - E9｜/catalog/:conn/:schema/:table｜0 条｜表编辑器关联区｜候选处理完毕显示无待处理推荐
@@ -139,6 +140,8 @@ New terms:
 | SC-10 | 与 REQ-0199 D6 联验，已裁剪列不从任何来源复活，画像过期或缺失不得推定唯一，原候选兼容 |
 
 ## 修订记录
+
+- 2026-12-27 S4.1 交付复核，补记原有保留候选和手工配置路径。管理端只读字段暴露代次时复用了共享加载器，按实际差异关联[问询性能验证](../qa/uat/suites/mcp-inquiry-performance/suite.md)。
 
 - 2026-12-27 v1.0 独立终审通过，冻结单一持锁点、独立拒绝存储、外键和画像实证门槛。
 
