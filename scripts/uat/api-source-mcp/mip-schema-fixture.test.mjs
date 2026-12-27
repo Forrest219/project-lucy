@@ -1,4 +1,5 @@
 import test from "node:test";
+import {runInNewContext} from "node:vm";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {existsSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
@@ -84,7 +85,7 @@ test("offline deployment requires matching candidate, restarts only lucy once, r
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const file=join(dir,"dummy.json"),options={...env,UAT_COMPAT_TOKEN_FILE:file};
   writeFileSync(file,JSON.stringify(credentials),{mode:0o600});
-  let state=access,restarts=0,writes=0;
+  let state=access,restarts=0,writes=0,failOwner=true,cleaned=0;
   const calls=[];
   const fake={
     pause:async()=>{},
@@ -98,17 +99,45 @@ test("offline deployment requires matching candidate, restarts only lucy once, r
       if(cmd[0]==="ps")return "a".repeat(64);
       if(cmd[0]==="port")return "127.0.0.1:55217\n";
       if(cmd[0]==="restart"){assert.deepEqual(cmd,["restart","lucy"]);restarts++;return "";}
-      assert.deepEqual(cmd.slice(0,5),["exec","-T","lucy","node","-e"]);
+      assert.deepEqual(cmd.slice(0,-1),["exec","-T",...(opts.input?["--user","0"]:[]),"lucy","node","-e"]);
       if(!opts.input)return state;
       assert.ok(cmd.at(-1).includes(hash(state)));
       assert.ok(!opts.input.includes(dummy));
-      state=opts.input;
-      writes++;
+      const path="/data/lucy/webui/config/access.yaml",tmp=path+".test";
+      let closed=false,pending;
+      const fs={
+        readFileSync:p=>p===0?opts.input:state,
+        lstatSync:()=>({isFile:()=>true,mode:0o100644,uid:501,gid:20}),
+        openSync:(p,flags,mode)=>{assert.deepEqual([p,flags,mode],[tmp,"wx",0o600]);return 9;},
+        writeFileSync:(fd,text)=>{assert.equal(fd,9);pending=text;},
+        fchownSync:(fd,uid,gid)=>{
+          assert.deepEqual([fd,uid,gid],[9,501,20]);
+          if(failOwner)throw Error("owner_failure");
+        },
+        fchmodSync:(fd,mode)=>assert.deepEqual([fd,mode],[9,0o644]),
+        fsyncSync:fd=>assert.equal(fd,9),
+        closeSync:fd=>{assert.equal(fd,9);closed=true;},
+        rmSync:p=>{assert.ok(closed);assert.equal(p,tmp);cleaned++;},
+        renameSync:(p,dest)=>{
+          assert.ok(closed);
+          assert.deepEqual([p,dest],[tmp,path]);
+          state=pending;
+          writes++;
+        }
+      };
+      runInNewContext(cmd.at(-1),{require:id=>id==="node:fs"?fs:{createHash,randomUUID:()=>"test"}});
       return "";
     }
   };
   await assert.rejects(deploySchemaFixture({...options,UAT_EXPECTED_CANDIDATE:"a".repeat(40)},fake),/candidate_mismatch/);
   assert.equal(writes,0);
+  await assert.rejects(deploySchemaFixture(options,fake),/owner_failure/);
+  assert.equal(state,access);
+  assert.equal(cleaned,1);
+  assert.equal(restarts,0);
+  const generated=JSON.parse(readFileSync(file,"utf8")).COMPAT_TOKEN_SCHEMA_MYSQL;
+  assert.ok(generated);
+  failOwner=false;
   const a=await deploySchemaFixture(options,fake),b=await deploySchemaFixture(options,fake);
   assert.equal(a.changed,true);
   assert.deepEqual(b,{...a,at:b.at,changed:false});
@@ -119,6 +148,7 @@ test("offline deployment requires matching candidate, restarts only lucy once, r
   assert.equal(statSync(file).mode&0o777,0o600);
   const tokens=JSON.parse(readFileSync(file,"utf8"));
   assert.equal(tokens.COMPAT_TOKEN_READONLY,dummy);
+  assert.ok(tokens.COMPAT_TOKEN_SCHEMA_MYSQL===generated);
   for(const secret of Object.values(tokens)){
     assert.ok(!JSON.stringify([a,b,calls]).includes(secret));
     assert.ok(!JSON.stringify([a,b,calls]).includes(hash(secret)));

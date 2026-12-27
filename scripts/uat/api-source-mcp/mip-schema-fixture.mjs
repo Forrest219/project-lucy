@@ -111,7 +111,7 @@ export async function deploySchemaFixture(env,{executeFile=execFileSync,fetchHea
     return JSON.parse(readFileSync(file,"utf8"));
   };
   const accessPath="/data/lucy/webui/config/access.yaml";
-  const execute=(body,input)=>compose(["exec","-T","lucy","node","-e",
+  const execute=(body,input)=>compose(["exec","-T",...(input===undefined?[]:["--user","0"]),"lucy","node","-e",
     'const fs=require("node:fs"),p='+JSON.stringify(accessPath)+';'+body],input);
   const read=()=>execute('process.stdout.write(fs.readFileSync(p));');
   const original=read(),credentials=readCredentials();
@@ -126,11 +126,22 @@ export async function deploySchemaFixture(env,{executeFile=execFileSync,fetchHea
     renameSync(tmp,file);
     execute(`
       const {createHash,randomUUID}=require("node:crypto");
-      const previous=fs.readFileSync(p),stat=fs.statSync(p),tmp=p+"."+randomUUID();
+      const previous=fs.readFileSync(p),stat=fs.lstatSync(p),tmp=p+"."+randomUUID();
+      if(!stat.isFile())process.exit(2);
       if("sha256:"+createHash("sha256").update(previous).digest("hex")!==${JSON.stringify(digest(original))})process.exit(2);
-      fs.writeFileSync(tmp,fs.readFileSync(0),{mode:stat.mode&0o777,flag:"wx"});
-      fs.chownSync(tmp,stat.uid,stat.gid);
-      fs.renameSync(tmp,p);
+      const fd=fs.openSync(tmp,"wx",0o600);
+      try{
+        try{
+          fs.writeFileSync(fd,fs.readFileSync(0));
+          fs.fchownSync(fd,stat.uid,stat.gid);
+          fs.fchmodSync(fd,stat.mode&0o777);
+          fs.fsyncSync(fd);
+        }finally{fs.closeSync(fd);}
+        fs.renameSync(tmp,p);
+      }catch(e){
+        fs.rmSync(tmp,{force:true});
+        throw e;
+      }
     `,result.access);
     compose(["restart","lucy"]);
     let ok=false;
