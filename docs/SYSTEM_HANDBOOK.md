@@ -14,9 +14,9 @@
 
 | 字段 | 当前值 | 来源 |
 | --- | --- | --- |
-| 产品版本（`VERSION`） | 0.44.2 | `VERSION` |
-| 产品版本标签 | 0.44.2 | `webui/src/lib/lucyVersion.ts` FALLBACK |
-| Helm `appVersion` | 0.44.2 | `deploy/k8s/helm/lucy/Chart.yaml` `appVersion` |
+| 产品版本（`VERSION`） | 0.45.0 | `VERSION` |
+| 产品版本标签 | 0.45.0 | `webui/src/lib/lucyVersion.ts` FALLBACK |
+| Helm `appVersion` | 0.45.0 | `deploy/k8s/helm/lucy/Chart.yaml` `appVersion` |
 | 捆绑 KTX 版本 | 0.16.0 | `Dockerfile` `LUCY_BUNDLED_KTX_VERSION` |
 | 上次手册审计 | 2026-11-09 | 人工维护；下次审计由治理 PR 触发 |
 | 版本号规则 | `0.42.x`（同一版本线按数值递增，见 `docs/governance/version-matrix.md` §1.1） | `docs/governance/version-matrix.md` |
@@ -45,15 +45,15 @@
 
 | 身份 | 何时改变 | 当前 |
 | --- | --- | --- |
-| 产品版本（`VERSION`） | 产品线换代 | `0.44.2`（主干 `main`，开发中） |
-| Helm Chart 包版本 | 安装行为变化 | `0.2.10`。探针改挂 `/api/livez` 与 `/api/readyz`；产品版本是 `0.44.2` |
+| 产品版本（`VERSION`） | 产品线换代 | `0.45.0`（主干 `main`，开发中） |
+| Helm Chart 包版本 | 安装行为变化 | `0.2.10`。探针改挂 `/api/livez` 与 `/api/readyz`；产品版本是 `0.45.0` |
 | 捆绑 KTX | 运行时升级 | `0.16.0` |
-| 客户镜像 tag / 交付包修订号 | 真正构建或交付时才有 | `0.44.2` 尚无交付包。形式是 `customer-amd64-<产品版本>-<日期>-<提交>` |
-| 补丁段 | 对应维护线发补丁时递增 | 主干开发版为 `0.44.2` |
+| 客户镜像 tag / 交付包修订号 | 真正构建或交付时才有 | `0.45.0` 尚无交付包。形式是 `customer-amd64-<产品版本>-<日期>-<提交>` |
+| 补丁段 | 对应维护线发补丁时递增 | 主干开发版为 `0.45.0` |
 
 > **同一产品版本线必须按数值递增。** 不得通过降低版本号表示最新发布。构建提交用于识别具体构建及其与 `main` 的关系，是对产品版本的补充，不能用来允许版本号倒退。
 
-**客户镜像 tag 形式**：`customer-amd64-0.44.2-YYYYMMDD-<gitSha>`。
+**客户镜像 tag 形式**：`customer-amd64-0.45.0-YYYYMMDD-<gitSha>`。
 
 登录后，侧栏左下角只保留一个账户入口；点击可查看完整账户信息、打开「系统手册」或「退出登录」。开放模式或未登录时仍可直接打开系统手册。产品版本、构建提交和随包 KTX 版本常驻在「系统设置 / 版本信息」（`/admin/version`）。产品版本显示为纯数字 `X.Y.Z`，不带 `v` 前缀。构建提交的可见文本是前 12 位；复制内容或 `/api/health` 的 `gitSha` 才是完整 40 位。这不是产品版本，也不能在 Helm 或 `LUCY_VERSION` 里手改；构建时没有写入则显示 `unknown`。工作区脏状态不在客户可见页面展示。对照客户正在跑的 `main` 提交时看这一页的构建提交，而不是只看产品版本号。
 
