@@ -14,6 +14,35 @@ import { isLucySplitRuntimeEnabled } from "../runtime/split-runtime-gate.js";
 export const FREEZE_DATABASE = ".ktx-ui/recovery-coordinator.sqlite";
 export type Ingress = "control" | "proxy";
 
+export type RecoveryParticipant = Ingress | "ktx";
+export type RecoveryParticipantOptions = {
+  generation?: string;
+  /** KTX must attest its real hold on every poll. null asks for normal operation. */
+  canAcknowledge?: (owner: string | null) => boolean;
+};
+
+const writerRoles = [
+  "wal-role-commit", "trace-maintenance", "audit-rebuild", "notification", "discovery", "retention",
+  "security-projector", "audit-index", "inferred-turn", "wal-activation", "audit-read", "control-tool", "audit-log"
+] as const;
+export type RecoveryWriterRole = (typeof writerRoles)[number];
+
+const staleMs = 2500;
+const profiles = ["monolith", "split", "split-wal-read", "split-wal-write", "split-wal-role"];
+
+// Read the serving process profile, not the recovery CLI's environment.
+function topology() {
+  const env = process.env;
+  const split = isLucySplitRuntimeEnabled();
+  const walRead = env.LUCY_SPLIT_WAL_READONLY_TEST === "1";
+  const walWrite = env.LUCY_SPLIT_WAL_WRITE_TEST === "1";
+  const walRole = env.LUCY_SPLIT_WAL_ROLE_DESCRIPTION_WRITE_TEST === "1";
+  if (!split && (env.LUCY_SPLIT_RUNTIME === "1" || env.LUCY_SPLIT_READONLY_TEST === "1" || walRead) ||
+      !walRead && (walWrite || walRole) || walWrite && walRole) return "unsupported";
+  return walWrite ? "split-wal-write" : walRole ? "split-wal-role" : walRead ? "split-wal-read" :
+    split ? "split" : "monolith";
+}
+
 async function coordinator(root: string) {
   const filename = path.join(root, FREEZE_DATABASE);
   await mkdir(path.dirname(filename), { recursive: true, mode: 0o700 });
@@ -31,6 +60,32 @@ async function coordinator(root: string) {
       CREATE TABLE IF NOT EXISTS participants (
         id TEXT PRIMARY KEY, ingress TEXT NOT NULL, heartbeat INTEGER NOT NULL, ack TEXT
       );
+      CREATE TABLE IF NOT EXISTS freeze_members (
+        id TEXT PRIMARY KEY, profile TEXT NOT NULL, generation TEXT NOT NULL, pid INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS recovery_writes (
+        id TEXT PRIMARY KEY, role TEXT NOT NULL, heartbeat INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS roster_epoch (
+        singleton INTEGER PRIMARY KEY CHECK(singleton=1), epoch INTEGER NOT NULL
+      );
+      INSERT OR IGNORE INTO roster_epoch VALUES (1, 0);
+      CREATE TRIGGER IF NOT EXISTS registered AFTER INSERT ON participants BEGIN
+        UPDATE roster_epoch SET epoch=epoch+1;
+      END;
+      CREATE TRIGGER IF NOT EXISTS departed AFTER DELETE ON participants BEGIN
+        DELETE FROM freeze_members WHERE id=OLD.id;
+        UPDATE roster_epoch SET epoch=epoch+1;
+      END;
+      CREATE TRIGGER IF NOT EXISTS replaced AFTER UPDATE ON freeze_members BEGIN
+        UPDATE roster_epoch SET epoch=epoch+1;
+      END;
+      CREATE TRIGGER IF NOT EXISTS interrupted AFTER UPDATE ON participants
+        WHEN OLD.id<>NEW.id OR OLD.ingress<>NEW.ingress OR NEW.heartbeat-OLD.heartbeat>${staleMs}
+          OR (OLD.ack IS NOT NULL AND OLD.ack IS NOT NEW.ack AND EXISTS
+            (SELECT 1 FROM freeze WHERE owner=OLD.ack)) BEGIN
+        UPDATE roster_epoch SET epoch=epoch+1;
+      END;
     `);
     return db;
   } catch (error) {
@@ -57,58 +112,120 @@ export async function retireExpiredFreeze(root: string) {
   finally { db.close(); }
 }
 
-export async function participateInFreeze(root: string, ingress: Ingress) {
+/** An actual job holds its own row through terminal completion, even when
+ * its HTTP or IPC caller has gone away. Never infer completion from expiry. */
+export async function beginRecoveryWrite(root: string, role: RecoveryWriterRole): Promise<null | (() => void)> {
+  if (process.env.LUCY_RECOVERY_ONLINE !== "1") return () => {};
+  if (!writerRoles.includes(role)) throw new Error("recovery_writer_unregistered");
   const db = await coordinator(root);
   const id = randomUUID();
-  // Carry the unsupported profile from the running server, not the separate
-  // CLI environment. The split plane also schedules independent workers.
-  const registration = isLucySplitRuntimeEnabled() ? "split-" + ingress : ingress;
-  const current = db.prepare("SELECT owner FROM freeze WHERE deadline > ?");
-  // If a participant wakes up after timeout/release, it cannot ACK the old
-  // owner. Only one conditional statement publishes heartbeat + ownership.
-  const heartbeat = db.prepare(`INSERT OR REPLACE INTO participants(id, ingress, heartbeat, ack)
-    VALUES (?, ?, ?, (SELECT owner FROM freeze WHERE owner=? AND deadline>?))`);
+  try {
+    const now = Date.now();
+    const result = db.prepare(`INSERT INTO recovery_writes(id,role,heartbeat)
+      SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM freeze WHERE deadline>?)`).run(id, role, now, now);
+    if (!result.changes) { db.close(); return null; }
+    const beat = db.prepare("UPDATE recovery_writes SET heartbeat=? WHERE id=?");
+    const timer = setInterval(() => {
+      // An unreadable or stale ticket prevents signing. Do not discard it.
+      try { beat.run(Date.now(), id); } catch { /* retry on next heartbeat */ }
+    }, 500);
+    timer.unref();
+    return () => {
+      if (!db.open) return;
+      clearInterval(timer);
+      try { db.prepare("DELETE FROM recovery_writes WHERE id=?").run(id); }
+      finally { db.close(); }
+    };
+  } catch (error) { db.close(); throw error; }
+}
+
+export async function participateInFreeze(
+  root: string, ingress: RecoveryParticipant, options: RecoveryParticipantOptions = {}
+) {
+  const db = await coordinator(root);
+  const id = randomUUID();
+  const generation = options.generation ?? id;
+  const profile = topology();
+  const current = db.prepare("SELECT owner, deadline FROM freeze WHERE deadline > ?");
+  const registered = db.prepare("SELECT 1 FROM participants WHERE id=? AND ingress=?");
+  const drained = db.prepare(`SELECT 1 WHERE
+    NOT EXISTS (SELECT 1 FROM recovery_writes)
+    AND (SELECT COUNT(*) FROM participants)=3
+    AND (SELECT COUNT(DISTINCT ingress) FROM participants JOIN freeze_members USING(id)
+      WHERE ingress IN ('control','proxy') AND ack=? AND heartbeat>=? AND profile=?)=2`);
+  const heartbeat = db.prepare(`UPDATE participants SET heartbeat=?,
+    ack=(SELECT owner FROM freeze WHERE owner=? AND deadline>?) WHERE id=?`);
   let active = 0;
+  let closing = false;
   let frozen = true;
-  let previousAck: string | null | undefined;
   let lastBeat = 0;
+  let previousAck: string | null = null;
+  let held: { owner: string; deadline: number } | undefined;
+  const attest = (owner: string | null) => {
+    try { return options.canAcknowledge ? options.canAcknowledge(owner) === true : ingress !== "ktx"; }
+    catch { return false; }
+  };
+  try {
+    db.transaction(() => {
+      db.prepare("INSERT INTO freeze_members VALUES (?,?,?,?)").run(id, profile, generation, process.pid);
+      db.prepare("INSERT INTO participants VALUES (?,?,?,NULL)").run(id, ingress, Date.now());
+    }).immediate();
+  } catch (error) { db.close(); throw error; }
+
   function sync() {
     try {
       const now = Date.now();
-      const row = current.get(now) as { owner: string } | undefined;
+      const row = current.get(now) as typeof held;
       if (!row && frozen && lastBeat > 0) expireAbandonedLease(db, now);
-      frozen = Boolean(row);
-      const ack = !active && row ? row.owner : null;
+      // An in-flight proxy request may itself need KTX. Suspend the upstream
+      // only after both ingress queues AND all independent jobs have drained.
+      const ready = !closing && !active && row &&
+        (ingress !== "ktx" || drained.get(row.owner, now - staleMs, profile));
+      if (held && row && held.owner !== row.owner) attest(null);
+      held = ready ? row : undefined;
+      const ok = attest(held?.owner ?? null);
+      frozen = !!row || !ok;
+      const ack = ok && held ? held.owner : null;
       if (ack !== previousAck || now - lastBeat >= 500) {
-        heartbeat.run(id, registration, now, ack, Date.now());
+        if (!heartbeat.run(now, ack, Date.now(), id).changes) throw new Error("recovery_registration_lost");
         previousAck = ack;
         lastBeat = now;
       }
     } catch {
       frozen = true;
+      if (held && Date.now() >= held.deadline) { held = undefined; attest(null); }
     }
   }
   sync();
   const timer = setInterval(sync, 50);
   timer.unref();
+  function depart() {
+    clearInterval(timer);
+    try { db.prepare("DELETE FROM participants WHERE id=?").run(id); }
+    finally { db.close(); }
+    attest(null);
+  }
   return {
     enter(): (() => void) | null {
-      if (!db.open) return null;
-      if (Date.now() - lastBeat >= 500) sync();
-      if (frozen) return null;
+      if (closing || !db.open) return null;
+      // Never use the polling interval as an admission window. No ACK can
+      // be issued by this event loop between the lease read and active++.
+      try {
+        if (frozen || current.get(Date.now()) || !registered.get(id, ingress)) return null;
+      } catch { return null; }
       active++;
       let released = false;
       return () => {
         if (released) return;
         released = true;
         active--;
+        if (closing && !active) depart();
       };
     },
     close() {
-      if (!db.open) return;
-      clearInterval(timer);
-      try { db.prepare("DELETE FROM participants WHERE id=?").run(id); }
-      finally { db.close(); }
+      if (closing) return;
+      closing = true;
+      if (!active) depart();
     }
   };
 }
@@ -146,8 +263,11 @@ export async function acquireRecoveryFreeze(root: string, deadline: number, onli
   const db = await coordinator(root);
   const owner = randomUUID();
   const locks: Database.Database[] = [];
-  const participants = db.prepare("SELECT id, ingress, heartbeat, ack FROM participants");
-  const seen = new Map<string, string>();
+  const participants = db.prepare(`SELECT id,ingress,heartbeat,ack,profile,generation,pid
+    FROM participants LEFT JOIN freeze_members USING(id)`);
+  const tickets = db.prepare("SELECT role,heartbeat FROM recovery_writes");
+  const epoch = db.prepare("SELECT epoch FROM roster_epoch WHERE singleton=1").pluck();
+  let initialEpoch: unknown;
   let held = false;
   const release = () => {
     if (!db.open) return;
@@ -159,8 +279,10 @@ export async function acquireRecoveryFreeze(root: string, deadline: number, onli
         try { if (lock.open) lock.close(); } catch (error) { failure ??= error; }
       }
       if (held) {
-        db.prepare("DELETE FROM freeze WHERE owner=?").run(owner);
-        db.prepare("UPDATE participants SET ack=NULL WHERE ack=?").run(owner);
+        db.transaction(() => {
+          db.prepare("DELETE FROM freeze WHERE owner=?").run(owner);
+          db.prepare("UPDATE participants SET ack=NULL WHERE ack=?").run(owner);
+        }).immediate();
       }
       if (failure) throw failure;
     } finally { db.close(); }
@@ -169,50 +291,61 @@ export async function acquireRecoveryFreeze(root: string, deadline: number, onli
     if (Date.now() >= deadline) throw new Error("recovery_freeze_deadline");
   };
   function acknowledged() {
-    const cutoff = Date.now() - 2500;
-    const rows = participants.all() as { id: string; ingress: string; heartbeat: number; ack: string | null }[];
+    const now = Date.now();
+    const cutoff = now - staleMs;
+    const rows = participants.all() as {
+      id: string; ingress: string; heartbeat: number; ack: string | null;
+      profile: string | null; generation: string | null; pid: number | null;
+    }[];
+    const jobs = tickets.all() as { role: RecoveryWriterRole; heartbeat: number }[];
+    if (epoch.get() !== initialEpoch) throw new Error("recovery_writer_changed");
     if (!online) {
-      // Offline callers must have stopped all writers. A live member is
-      // contrary evidence. Preserve the existing stopped-source path after a crash.
-      if (rows.some(row => row.heartbeat >= cutoff)) throw new Error("recovery_writer_online");
-      return "";
-    }
-    const names = new Set<string>();
-    for (const row of rows) {
-      if (!row.id || !Number.isSafeInteger(row.heartbeat) ||
-          (row.ingress !== "control" && row.ingress !== "proxy") || names.has(row.ingress)) {
-        throw new Error("recovery_writer_unregistered");
+      // Only an explicit stopped-source run can retire a crashed roster.
+      if ([...rows, ...jobs].some(row => !Number.isSafeInteger(row.heartbeat) || row.heartbeat >= cutoff)) {
+        throw new Error("recovery_writer_online");
       }
-      names.add(row.ingress);
-      if (seen.has(row.ingress) && seen.get(row.ingress) !== row.id) throw new Error("recovery_writer_changed");
-      seen.set(row.ingress, row.id);
+      return true;
     }
-    if (seen.size !== names.size) throw new Error("recovery_writer_changed");
-    if (names.size !== 2 || rows.some(row => row.heartbeat < cutoff || row.ack !== owner)) return null;
-    return rows.map(row => row.id).sort().join(",");
+    const control = rows.find(row => row.ingress === "control");
+    const proxy = rows.find(row => row.ingress === "proxy");
+    if (!control || !proxy || rows.length !== 3 || !rows.some(row => row.ingress === "ktx") ||
+        !profiles.includes(control.profile ?? "") ||
+        (control.pid === proxy.pid) !== (control.profile === "monolith") ||
+        rows.some(row => !row.id || !row.generation || row.profile !== control.profile ||
+          !Number.isSafeInteger(row.pid) || !row.pid || row.pid < 1) ||
+        jobs.some(job => !writerRoles.includes(job.role))) {
+      throw new Error("recovery_writer_unregistered");
+    }
+    if ([...rows, ...jobs].some(row => !Number.isSafeInteger(row.heartbeat) ||
+        row.heartbeat < cutoff || row.heartbeat > now + staleMs)) {
+      throw new Error("recovery_writer_expired");
+    }
+    return jobs.length === 0 && rows.every(row => row.ack === owner);
   }
   try {
-    checkDeadline();
-    const result = db.prepare(`INSERT INTO freeze VALUES (1, ?, ?)
-      ON CONFLICT(singleton) DO UPDATE SET owner=excluded.owner, deadline=excluded.deadline
-      WHERE freeze.deadline <= ?`).run(owner, deadline, Date.now());
-    if (!result.changes) throw new Error("recovery_another_writer");
-    held = true;
-    let confirmed = acknowledged();
-    // Only the explicit stopped-source path can retire a crashed roster.
-    // A live heartbeat above already aborts this operation.
-    if (!online) db.prepare("DELETE FROM participants WHERE heartbeat < ?").run(Date.now() - 2500);
-    while (confirmed === null) {
+    db.transaction(() => {
       checkDeadline();
-      await delay(15);
-      confirmed = acknowledged();
-    }
-    checkDeadline();
-    const check = () => {
-      checkDeadline();
-      if (!db.prepare("SELECT 1 FROM freeze WHERE owner=?").get(owner) || acknowledged() !== confirmed) {
-        throw new Error("recovery_writer_changed");
+      const result = db.prepare(`INSERT INTO freeze VALUES (1, ?, ?)
+        ON CONFLICT(singleton) DO UPDATE SET owner=excluded.owner, deadline=excluded.deadline
+        WHERE freeze.deadline <= ?`).run(owner, deadline, Date.now());
+      if (!result.changes) throw new Error("recovery_another_writer");
+      initialEpoch = epoch.get();
+      if (!online) {
+        acknowledged();
+        db.exec("DELETE FROM participants; DELETE FROM recovery_writes");
+        initialEpoch = epoch.get();
       }
+    }).immediate();
+    held = true;
+    const owns = db.prepare("SELECT 1 FROM freeze WHERE owner=? AND deadline=?");
+    const ready = () => {
+      checkDeadline();
+      if (!owns.get(owner, deadline)) throw new Error("recovery_writer_changed");
+      return acknowledged();
+    };
+    while (!ready()) await delay(15);
+    const check = () => {
+      if (!ready()) throw new Error("recovery_writer_changed");
     };
     return {
       release, check,
@@ -234,7 +367,7 @@ export async function acquireRecoveryFreeze(root: string, deadline: number, onli
           const lock = new Database(file, { fileMustExist: true, timeout: 0 });
           locks.push(lock);
           for (;;) {
-            checkDeadline();
+            check();
             try {
               lock.exec("BEGIN IMMEDIATE");
               break;
