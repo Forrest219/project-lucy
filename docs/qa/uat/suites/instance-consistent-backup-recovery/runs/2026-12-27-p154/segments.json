@@ -1,0 +1,64 @@
+{
+  "task": "ir-seg-my5lt4qa-814133",
+  "revision": "0f8b9238dff19638133eb717fe65e457ffc19e39",
+  "digest": "sha256:cab444143f4428202b323a71d5ce2afa0b7a5b52774d9379d425b30ee7e54629",
+  "started": "2026-12-27T08:46:11.506Z",
+  "image": "project-lucy:ir174-p154-0f8b9238d",
+  "hashes": {
+    "seed": "1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+    "runner": "0c1adef915b2eb46cb789ef03d91d43d6bf782eb1c988fc7ccd377de8dc0c9a5",
+    "probe": "1ab646fe73b64369b552db5f2ced42ff08cdbeeb8c17bff58e6d00e6e6fecd1d",
+    "compose": "a2f0e549bcbdebc8363734e66c7e3bf866c95663c8fff9378ec3a98055203e6b"
+  },
+  "mysql": "sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+  "result": {
+    "pass": true,
+    "role": "demo_readonly",
+    "profile": "canonical",
+    "checks": [
+      "sole role",
+      "canonical tools/list",
+      "segment parameter guide",
+      "visible segment definition",
+      "repairable input",
+      "no echo or source disclosure",
+      "joined with active filter",
+      "full shape",
+      "seed totals managers distinct counts and sort",
+      "ACL takes precedence",
+      "no dispatch on input",
+      "repair dispatched",
+      "no dispatch on ACL denial"
+    ],
+    "initializeGuide": true,
+    "bare": "invalid_arguments",
+    "groups": 4,
+    "foreign": "unknown_or_forbidden_connection",
+    "audit": {
+      "bare": {
+        "auth": "allowed",
+        "exec": "not_executed",
+        "dispatch": 0
+      },
+      "fixed": {
+        "auth": "allowed",
+        "exec": "succeeded",
+        "dispatch": 1
+      },
+      "foreign": {
+        "auth": "denied",
+        "exec": "not_executed",
+        "dispatch": 0
+      }
+    },
+    "retiredStatus": 401,
+    "revoked": true,
+    "disabled": true,
+    "logout": true
+  },
+  "pass": true,
+  "down": true,
+  "volumesKept": true,
+  "secretRemoved": true,
+  "ended": "2026-12-27T08:47:09.527Z"
+}

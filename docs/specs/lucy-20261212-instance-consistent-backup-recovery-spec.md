@@ -6,18 +6,18 @@
 | 文档类型 / 版本 | 功能 Spec／v0.3 |
 | 日期 | 2026-12-25 |
 | 稳定 ID / 台账号 | REQ-0174／无 |
-| 阶段 | S4.2 |
-| 状态 | S4.2｜UAT FAIL 返工，v0.3。单体、分进程 WAL 在线冻结及独立卷恢复实测通过。关联 MIP 的真实问数未完整交付，保留原判并返工。[集成裁决](../reviews/2026-12-27-req0174-integration.md) · [UAT FAIL](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-candidate/report.md) |
+| 阶段 | S5 |
+| 状态 | S5｜UAT PASS 已收口，v0.3。五种在线拓扑及独立卷恢复通过。MCP 340/340，真实问数 33/33，权限检查 61/61。[集成裁决](../reviews/2026-12-27-req0174-p154.md) · [UAT PASS](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-p154/report.md) |
 | 架构对齐 | AUTH-01 · AUTH-03 · AUTH-05 · AUTH-07 · 治理面 §2 · AR-01 · AR-02 · AR-04 · AR-05 |
 | 目标版本 | v0.45.0（计划） |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-C |
-| 授权边界 | 保留 2026-12-25 S3 开发授权。12 月 27 日获准继续开发与本机隔离验收，限合成身份及专属卷，不涉及客户环境或发布。 |
-| 评估补遗 | 2026-12-27 [收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) F05，[UAT-SUITE-INSTANCE-CONSISTENT-BACKUP-RECOVERY](../qa/uat/suites/instance-consistent-backup-recovery/suite.md) · FAIL |
+| 授权边界 | 保留 2026-12-25 S3 开发授权。12 月 27 日获准继续开发与本机隔离验收，限合成身份及专属卷，不涉及客户环境或发布。委托人另批准使用 P1-54 现有只读角色独立复验，保留原专用角色负控。 |
+| 评估补遗 | 2026-12-27 [收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) F05，[UAT-SUITE-INSTANCE-CONSISTENT-BACKUP-RECOVERY](../qa/uat/suites/instance-consistent-backup-recovery/suite.md) · PASS |
 | 需求正文 | [REQ-0174](../backlog/entries/REQ-0174-instance-consistent-backup-recovery.md) |
 | 配对 Plan | [实施计划](../plans/lucy-20261212-instance-consistent-backup-recovery-plan.md) |
 | 设计依据 | [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) STORY-05／08、SYS-02／03；[REQ-0251 v0.2 (S2)](lucy-20261212-ops-duty-separation-spec.md)；[REQ-0262 v0.4 (S2)](lucy-20261212-system-contracts-decodenaming-spec.md) |
-| 测试台 | [正式验收 FAIL](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-candidate/report.md)。[既有工程核验](../reviews/2026-12-25-v045-batch2-s3-wave3-uat-evidence.md)之后追加[在线冻结](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-online/report.md)、[中断](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-interruption/report.md)和[分离权限库](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-wal/report.md)专项。 |
+| 测试台 | [正式验收 PASS](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-p154/report.md)。[既有工程核验](../reviews/2026-12-25-v045-batch2-s3-wave3-uat-evidence.md)之后追加[在线冻结](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-online/report.md)、[中断](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-interruption/report.md)和[分离权限库](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-wal/report.md)专项。 |
 
 ## 闭口层级
 
@@ -234,7 +234,7 @@ New terms:
 | 核心流程／闭口层级 | 已定义 D1–D5、伪代码和 SC-01–08；仅本功能局部证伪，发布组合另列 |
 | 画像／主路径 | 四画像及 P2／P3 负向补偿已挂 SC；核心读者故事不新建画像 |
 | 术语／交互／导航 | 新术语登记于本节；有效豁免，无导航改动 |
-| 测试台／证据 | 套件已登记，原工程证据独立保留，SC-01–08 已执行，套件 FAIL |
+| 测试台／证据 | 套件已登记，原工程证据独立保留，SC-01–08 已执行，套件 PASS |
 | 夹具与复用 | lean、独立目标卷、复用底座；不重灌规模数据 |
 | 设计冻结项（v0.3 已闭合全部源码核验缺口） | ① 全量权威载体与 6 个 SQLite 库闭环分类（补齐 `.ktx-ui/security.sqlite`、`ktx.yaml`、密码文件、内容根、发布状态文件与 `eval/runs.sqlite`，修正 3 处错误代码锚点）；② 统一复用 `.ktx-ui/semantic-instance-id` 与多进程／worker 统一冻结屏障；③ 历史 WebUI Session 零复活双保险（禁继承/轮换密钥 + 离线吊销 `admin_sessions` 与递增 `session_epoch`）＋本地密码 Owner 新鲜登录 SC-05 恢复路径＋操作账本 `restore_epoch` 隔离；④ 恢复落盘 `0700`/`0600`/`nlink===1`、清 `-wal`/`-shm` 与 `sync_runtime_mirror` + KTX reload 闭环 |
 

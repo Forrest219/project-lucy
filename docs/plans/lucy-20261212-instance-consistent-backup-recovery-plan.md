@@ -5,20 +5,20 @@
 | 文档类型 / 版本 | 配对实施 Plan／v0.3 |
 | 日期 | 2026-12-25 |
 | 稳定 ID / 台账号 | REQ-0174／无 |
-| 状态 | S4.2｜UAT FAIL 返工，v0.3。单体、分进程 WAL 在线冻结及独立卷恢复实测通过。关联 MIP 的真实问数未完整交付，保留原判并返工。[集成裁决](../reviews/2026-12-27-req0174-integration.md) · [UAT FAIL](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-candidate/report.md) |
+| 状态 | S5｜UAT PASS 已收口，v0.3。五种在线拓扑及独立卷恢复通过。MCP 340/340，真实问数 33/33，权限检查 61/61。[集成裁决](../reviews/2026-12-27-req0174-p154.md) · [UAT PASS](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-p154/report.md) |
 | 目标版本 | v0.45.0（计划） |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-C |
-| 授权边界 | 保留 2026-12-25 S3 开发授权。12 月 27 日获准继续开发与本机隔离验收，限合成身份及专属卷，不涉及客户环境或发布。 |
-| 验收 | [Spec](../specs/lucy-20261212-instance-consistent-backup-recovery-spec.md) SC-01–SC-08；整套实测判定 FAIL |
-| 评估补遗 | 2026-12-27 [收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) F05，[UAT-SUITE-INSTANCE-CONSISTENT-BACKUP-RECOVERY](../qa/uat/suites/instance-consistent-backup-recovery/suite.md) · FAIL |
+| 授权边界 | 保留 2026-12-25 S3 开发授权。12 月 27 日获准继续开发与本机隔离验收，限合成身份及专属卷，不涉及客户环境或发布。委托人另批准使用 P1-54 现有只读角色独立复验，保留原专用角色负控。 |
+| 验收 | [Spec](../specs/lucy-20261212-instance-consistent-backup-recovery-spec.md) SC-01–SC-08；整套实测判定 PASS |
+| 评估补遗 | 2026-12-27 [收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) F05，[UAT-SUITE-INSTANCE-CONSISTENT-BACKUP-RECOVERY](../qa/uat/suites/instance-consistent-backup-recovery/suite.md) · PASS |
 | 需求正文 | [REQ-0174](../backlog/entries/REQ-0174-instance-consistent-backup-recovery.md) |
 
 ## 目标
 
 让CIO能核对恢复后的权限和凭据边界，让系统运维拿到可证明一致的恢复点、独立卷恢复及明确终态，让数据部门核对同代语义和固定问题，让Explorer按原客户端完成合法任务。Before是复制卷不证明一致／安全；After是捕获、恢复、完整性、安全准入、执行层与业务结果分别有证。职责与故事以[总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md)和配对Spec为准，不新增站点角色。
 
-本轮交付包括恢复命令、隔离卷演练和专项故障证据。单体、分进程 WAL 在线冻结及独立卷恢复实测通过。关联 MIP 的真实问数未完整交付，保留原判并返工。
+本轮交付包括恢复命令、隔离卷演练和专项故障证据。五种在线拓扑及独立卷恢复通过。MCP 340/340，真实问数 33/33，权限检查 61/61。
 
 ## 开工前置
 
@@ -63,7 +63,7 @@
 
 ## 完成定义
 
-本轮完成定义是Spec／Plan、四类用户收益、D1–D5、SC-01–08和状态边界可逐项对照，文档门禁及独立CR完成；索引／需求阶段镜像由需求台同步。本轮套件 FAIL，不覆盖发布许可。
+本轮完成定义是Spec／Plan、四类用户收益、D1–D5、SC-01–08和状态边界可逐项对照，文档门禁及独立CR完成；索引／需求阶段镜像由需求台同步。本轮套件 PASS，不覆盖发布许可。
 
 功能收口须全部必做SC有独立跑次，特别SC-05不能因合法所有者恢复入口缺失只记BLOCKED后仍收口；整包发布取证仍独立。执行会话通过显式项目名Compose，任务run --rm、结束down保卷；专属目标卷弃用须确认并清理，不删共享底座。
 
