@@ -291,15 +291,27 @@ export const CONTROL_PLANE_TOOLS: readonly OpsToolSpec[] = [
   },
   {
     name: "gov_agent_apply",
-    title: "受托助手启停",
-    description: "预演或确认启停一名获准的普通助手。需显式启停委托，凭据及角色保持不变。仅支持本地文件权限模式。",
+    title: "受托助手管理",
+    description: "预演或确认普通助手启停（enabled）、完整角色绑定（role_ids）或追加个人行限制（constraint）。仅限获准的普通角色和约束值，本地文件模式。",
     managedAssetKinds: ["governance"],
     connectionScoped: false,
     ownerOnly: false,
     write: true,
     defaultDryRun: true,
     atomicity: "batch_all_or_nothing",
-    delegatedAction: ["toggle"]
+    delegatedAction: ["toggle", "bind", "constraints"]
+  },
+  {
+    name: "gov_token_apply",
+    title: "受托凭据管理",
+    description: "仅在本地文件模式预演或确认普通助手凭据的签发、续期或吊销。签发只交已核验的本人私有端，需 label、recipient_uid、channel_id、expires_at；续期需 token_id、expires_at；吊销需 token_id。",
+    managedAssetKinds: ["governance"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    defaultDryRun: true,
+    atomicity: "batch_all_or_nothing",
+    delegatedAction: ["issue", "renew", "revoke"]
   },
   {
     name: "gov_agent_read",

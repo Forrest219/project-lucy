@@ -1690,7 +1690,7 @@ type WikiUploadAccessSelection =
 
 ## 受托授权角色及行策略（REQ-0177）
 
-本地文件权限模式下，所有者先通过角色管理 API 为配置助手分别授予治理工具，再从登录账户页建立限时委托。工具授权须在一条 `allow.ops` 中同时具备指定工具、`asset_kinds:["governance"]` 和对应的 `actions`。首次获写或失权后重新获写，须先吊销旧凭据再重签。独立读取工具 `gov_role_read`、`gov_row_policy_read` 单独授权，读取不会产生写入确认。
+本地文件权限模式下，所有者先通过角色权限页或角色管理 API 为配置助手分别授予治理工具，再从登录账户页建立限时委托。工具授权须在一条 `allow.ops` 中同时具备指定工具、`asset_kinds:["governance"]` 和对应的 `actions`。首次获写或失权后重新获写，须先吊销旧凭据再重签。独立读取工具 `gov_role_read`、`gov_row_policy_read` 单独授权，读取不会产生写入确认。
 
 | MCP 工具 | 委托动作（view 为 change） | 预演参数 |
 |---|---|---|
@@ -1701,11 +1701,31 @@ type WikiUploadAccessSelection =
 
 核对预演中的受影响助手及数据范围后，在原请求中补齐 `dry_run:false`、`plan_id`、`confirm_digest` 和 `idempotency_key`。仅 `operation_state:"succeeded"` 且 `runtimeAck:true` 表示已生效。回包丢失先按原键、原参数重放，未确认时请所有者核实原操作。变更角色或委托后重新预演。最后用原问数凭据分别复验获授和未授数据。
 
-## 受托助手启停（REQ-0178）
+## 受托助手和凭据（REQ-0178）
 
 仅在本地文件权限模式提供单目标 MCP 工具 `gov_agent_apply`（兼容别名 `ops_agent_apply`）。所有者通过现有角色管理 API 授予一条完整的 `allow.ops`，其字段为 `tools: ["gov_agent_apply"]`、`asset_kinds: ["governance"]`、`actions: ["toggle"]`。首次获写遵守原凭据吊销与重签规则。再通过上述所有者委托入口授予 `(gov_agent_apply, toggle, change)`，`scope.object_keys` 与 `scope.agent_ids` 同时包含目标，`scope.role_ids` 覆盖其全部角色。受托人绑定站点账户时还须满足该账户的同一条有效职责范围。
 
 预演传 `{"action":"toggle","target_id":"shop_reader","enabled":false}`。核对目标、角色和影响提示后原参补充 `dry_run:false`、`plan_id`、`confirm_digest` 和 `idempotency_key`。凭据、角色及个人行限制保持不变。停用后如需永久撤销凭据，所有者仍须另行吊销。仅 `operation_state:"succeeded"` 且 `runtimeAck:true` 证明本次变更完成，响应丢失沿用原键原参核对。重放返回历史回执，不能代替当前状态核对。未确认时先核对原操作，禁止换键重复写入。变更范围、委托或授权后重新预演。高危对象、需要审批的动作和不支持的存储模式交有权人员按既有 WebUI 路径办理。
+
+同一工具可另授 `bind` 或 `constraints`，每项必须同时具备完整工具授权和同动作的有效委托。绑定传非空 `role_ids`，替换整个普通角色集。原角色和全部候选均须在当前一条委托内。个人限制传 `constraint: {connection_id,source,column,values}`，值为非空字符串列表，须落在同一条 `scope.allowed_constraints` 的 `allowed_values` 内。对该来源以 AND 追加等值或 IN 条件，保留其他条件，不能解除限制。
+
+### 受托凭据操作
+
+`gov_token_apply`（兼容 `lucy_ops_token_issue`）使用相同预演、确认、角色和目标核对。独立授予 `tools: ["gov_token_apply"]`、`asset_kinds: ["governance"]`、`actions` 及对应委托的 `change` 视图。仅支持具有生命周期标识的普通助手。在分离进程或 WAL 权威模式下不可回退文件写入，请由有权人员使用既有管理入口。
+
+| 动作 | 除 action、target_id 外的参数 | 结果 |
+|---|---|---|
+| issue | label、expires_at、recipient_uid、channel_id | 经私有端核实接收人，持久化且运行确认后仅首次发送。未配置或预检失败时停止签发 |
+| renew | token_id、expires_at | 仅延长已有有限有效期，不改变密钥 |
+| revoke | token_id | 预演不改变凭据，提交先持久化吊销。原会话和新请求均失效，已送达数据无法追回 |
+
+从 `gov_token_read` 取得脱敏 token_id。新有效期使用未来 ISO 时间，最长 365 天。响应丢失用原参数及原幂等键核对。回执中的 `plaintext_already_delivered` 仅表示不可再取明文。以 `delivery` 区分 `not_sent`（已创建，未交付）、`unconfirmed`（已创建，接收未确认）、`received`（已交付，待验证）。本人须以新身份完成首问和越界拒绝对照。确认无法领取时先显式吊销，确认旧钥失效后以新键重新预演和签发。
+
+### 仅可信宿主启用的本地私交协议
+
+部署方在与服务隔离于模型及会话记录的受信环境内，显式配置绝对路径 `LUCY_PRIVATE_CREDENTIAL_DIR`。该目录不可为符号链接。宿主和服务使用同一专用系统身份，目录和目录内的 Unix 域套接字 `receiver.sock` 均仅限该身份访问。宿主须自行认证本人、核实在场及当前授权，并从可信配置取得目标标识、目标代次、接收人和通道，禁止使用对话内容建立或重定向映射。无此能力时禁用该环境变量，由所有者经既有签发页安全交接。
+
+本地连接以换行分隔 JSON。服务发送 `verify`（type、challenge、target_id）。宿主仅在经核验的本人会话仍有效时回复原 challenge、verified 为 true 及预置的 target_id、target_generation、recipient_uid、channel_id。回复最长 2048 字节、等待上限 2 秒。预演和提交分别建连，提交在写入及发送前复核原连接。服务仅向该连接发送一次 `deliver`（type、operation_id、上述四个绑定字段及 token）。宿主收到后必须再次核对本人及绑定，任何变化立即丢弃。本人确认领取后返回 received 为 true、原 operation_id 和四个绑定字段。禁止写入模型上下文、会话、日志、遥测或公共通道。
 
 ## 受控指标写入（REQ-0253）
 
