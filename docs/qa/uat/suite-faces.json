@@ -605,6 +605,11 @@
         "reason": "本套件只证明行级策略查看范围收窄后，一次已授权纯 MCP 问数仍成交。范围不含问数暖态性能。若主张该性能，须另挂 mcp-inquiry-performance 与可比基线。"
       }
     },
+    "UAT-SUITE-HELP-CENTER-QUICK-WINS": {
+      "dir": "help-center-quick-wins",
+      "faces": ["webui", "api"],
+      "tier": "strict"
+    },
     "UAT-SUITE-HELP-AI-NATIVE-DOCS": {
       "dir": "help-center-ai-native-docs",
       "faces": [
@@ -1942,6 +1947,19 @@
       "mip": {
         "status": "linked",
         "reason": "REQ-0199 新增控制面只读探查与字段暴露草稿工具（gov_*）并衔接发布切代后的 MCP 查数暴露过滤，虽有独立只读通道与并发舱壁隔离，仍关联 UAT-MIP 复核未裁剪表零回归及探查并发期间数据面查数时延零退化。"
+      }
+    },
+    "UAT-SUITE-REQ0326-HELP-CENTER-MAJOR-UPGRADE": {
+      "dir": "req0326-help-center-major-upgrade",
+      "faces": [
+        "webui",
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0326 仅改同域独立手册子站、入口与检索展示，不改变问询执行行为。纯 MCP 做合法成交与拒绝回归，保留浏览器和 API 分列计时，不主张问询性能。"
       }
     },
     "UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO": {

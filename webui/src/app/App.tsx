@@ -1,5 +1,6 @@
+import { HelpLayout } from "./HelpLayout";
 import { Component, Suspense, useCallback, useEffect, useMemo, useState, type ErrorInfo, type ReactNode } from "react";
-import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import {
   ChartNoAxesCombined,
@@ -17,11 +18,11 @@ import {
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { LoginPage } from "../pages/Login";
 import { AuthProvider, useAuth, useAuthOptional } from "../lib/auth";
-import { ConfirmDialogHost } from "../components/ui";
+import { AsyncRegion, ConfirmDialogHost } from "../components/ui";
 import { useUiPageViewBeacon } from "./ui-usage-beacon";
 import { BrandMark } from "../components/BrandMark";
 import { useBranding, useBrandingDocumentHead } from "../lib/useBranding";
-import { isPublicUiPath } from "../lib/publicAccess";
+import { isHelpUiPath } from "../lib/publicAccess";
 import { HelpButton } from "../components/HelpButton";
 import { SidebarAccountMenu } from "../components/SidebarAccountMenu";
 import { CommandPalette } from "../components/CommandPalette";
@@ -76,7 +77,6 @@ const FieldQuestionsRoute = lazyRoute(() => import("../pages/eval/FieldQuestions
 const ConnectionOverviewRoute = lazyRoute(() => import("../pages/connections/ConnectionOverview"), "ConnectionOverview");
 const TableWhitelistRoute = lazyRoute(() => import("../pages/connections/TableWhitelist"), "TableWhitelist");
 const ConnectionTestRoute = lazyRoute(() => import("../pages/connections/ConnectionTest"), "ConnectionTest");
-const HelpCenterRoute = lazyRoute(() => import("../pages/HelpCenter"), "HelpCenter");
 const CallMonitorRoute = lazyRoute(() => import("../pages/ops/CallMonitor"), "CallMonitor");
 const ObjectDetailDrawerRoute = lazyRoute(() => import("../components/ObjectDetailDrawer"), "ObjectDetailDrawer");
 
@@ -120,7 +120,6 @@ const {
   ConnectionOverview,
   TableWhitelist,
   ConnectionTest,
-  HelpCenter,
   CallMonitor,
   ObjectDetailDrawer
 } = {
@@ -163,7 +162,6 @@ const {
   ConnectionOverview: ConnectionOverviewRoute.Component,
   TableWhitelist: TableWhitelistRoute.Component,
   ConnectionTest: ConnectionTestRoute.Component,
-  HelpCenter: HelpCenterRoute.Component,
   CallMonitor: CallMonitorRoute.Component,
   ObjectDetailDrawer: ObjectDetailDrawerRoute.Component
 };
@@ -190,7 +188,6 @@ const ROUTE_PRELOADS: Array<{ match: (path: string) => boolean; route: LazyRoute
   { match: (p) => p === "/admin/tokens", route: TokensRoute },
   { match: (p) => p === "/admin/audit", route: AuditRoute },
   { match: (p) => p === "/admin/audit-reconciliation", route: AuditReconciliationRoute },
-  { match: (p) => p === "/help" || p.startsWith("/help/"), route: HelpCenterRoute },
   { match: (p) => p === "/ops/calls", route: CallMonitorRoute },
   { match: (p) => p === "/wiki", route: WikiEditorRoute },
   { match: (p) => p === "/skills", route: SkillListRoute },
@@ -372,11 +369,6 @@ export function AppFrame() {
   useUiPageViewBeacon(location.pathname, auth?.status ?? null);
   const { data: branding } = useBranding();
   useBrandingDocumentHead(findPageLabelForPathname(location.pathname));
-  const isHelpRoute = location.pathname === "/help" || location.pathname.startsWith("/help/");
-  const appShellClass = [
-    "pl-app-shell",
-    isHelpRoute ? "pl-app-shell--help" : ""
-  ].filter(Boolean).join(" ");
   const productTitle = branding?.productTitle ?? "Lucy WebUI";
   const tagline = branding?.tagline ?? "可信 Agent 数据层";
   const logoUrl = branding?.logoUrl ?? null;
@@ -440,7 +432,7 @@ export function AppFrame() {
 
   return (
     <div className="pl-app-root">
-      <div className={appShellClass}>
+      <div className="pl-app-shell">
         <aside className="pl-sidebar">
         <Link
           to="/overview"
@@ -618,8 +610,6 @@ export function AppFrame() {
             <Route path="/eval/monitor" element={<Monitor />} />
             <Route path="/eval/field-questions" element={<FieldQuestions />} />
             <Route path="/eval/security-candidates" element={<SecurityCandidates />} />
-            <Route path="/help" element={<HelpCenter />} />
-            <Route path="/help/:pageId" element={<HelpCenter />} />
             </Routes>
             </Suspense>
             </RouteChunkBoundary>
@@ -673,11 +663,6 @@ function RequireAuth({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  // /help stays reachable without a session so login failures can still open
-  // the handbook (break-glass / MCP 401). Pair with public GET /api/help/*.
-  if (isPublicUiPath(location.pathname)) {
-    return <>{children}</>;
-  }
   if (status?.mode === "required" && !status.me) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
@@ -713,27 +698,47 @@ function DisplayWriteSync() {
   return null;
 }
 
-export function App() {
+// Mount the reader as soon as its chunk arrives. An initial Suspense reveal
+// otherwise delays the first handbook request even when the chunk is cached.
+function Reader() {
+  const module = useQuery({
+    queryKey: ["help", "reader-module"],
+    queryFn: () => import("../pages/HelpCenter"),
+    staleTime: Infinity,
+    throwOnError: true
+  });
+  if (!module.data) return <AsyncRegion status="pending" label="系统手册" minHeight={320} />;
+  const { HelpCenter } = module.data;
+  return <HelpCenter />;
+}
+
+export function AppSurface() {
+  const { pathname } = useLocation();
+  if (isHelpUiPath(pathname)) {
+    return (
+      <HelpLayout>
+        <Routes>
+          <Route path="/help" element={<Reader />} />
+          <Route path="/help/:pageId" element={<Reader />} />
+        </Routes>
+      </HelpLayout>
+    );
+  }
   return (
     <QueryClientProvider client={queryClient}>
       <DisplayWriteSync />
-      <BrowserRouter>
-        <AuthProvider>
-          <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route
-              path="/*"
-              element={
-                <RequireAuth>
-                  <AppFrame />
-                </RequireAuth>
-              }
-            />
-          </Routes>
-          <Toaster richColors position="bottom-right" />
-          <ConfirmDialogHost />
-        </AuthProvider>
-      </BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/*" element={<RequireAuth><AppFrame /></RequireAuth>} />
+        </Routes>
+        <Toaster richColors position="bottom-right" />
+        <ConfirmDialogHost />
+      </AuthProvider>
     </QueryClientProvider>
   );
+}
+
+export function App() {
+  return <BrowserRouter><AppSurface /></BrowserRouter>;
 }
