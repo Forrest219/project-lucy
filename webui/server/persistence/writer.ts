@@ -101,6 +101,7 @@ export function reserveIngress(kind: "post" | "stream" | "frame"): (() => void) 
 
 type Job = {
   kind: string;
+  streamLog: boolean;
   key?: string;
   payload: Uint8Array;
   size: number;
@@ -305,6 +306,14 @@ export class WriteLane {
     return new Promise((resolve, reject) => {
       const job: Job = {
         kind,
+        streamLog:
+          this.domain === "audit" &&
+          kind === "audit.log" &&
+          !!options.key &&
+          Array.isArray(payload) &&
+          payload[0]?.ingressKind === "stream" &&
+          payload[0]?.tool === "GET" &&
+          payload[0]?.operationId === options.key,
         key: options.key,
         payload: data,
         size,
@@ -444,10 +453,11 @@ export class WriteLane {
     }
     const jobs = [first];
     let bytes = jobs[0].size;
-    if (this.domain === "security" && jobs[0].kind === "append") {
+    if ((this.domain === "security" && first.kind === "append") || first.streamLog) {
       while (
         jobs.length < 16 &&
-        this.queue[0]?.kind === "append" &&
+        this.queue[0]?.kind === first.kind &&
+        (!first.streamLog || (this.queue[0].streamLog && !jobs.some(j => j.key === this.queue[0].key))) &&
         (!this.queue[0].key || !this.uncertain.has(this.queue[0].key!)) &&
         bytes + this.queue[0].size <= MiB &&
         this.queue[0].until > now()

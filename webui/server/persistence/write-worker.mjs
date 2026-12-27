@@ -25,6 +25,10 @@ async function handle({ kind, data, until }, times) {
     const remainingMs = Math.floor(until - performance.now());
     if (remainingMs <= 0) return data.map(() => ({ ok: false, code: "writer_deadline" }));
     times.started = performance.now();
+    // Stream logs return one envelope per savepoint, only after the outer commit.
+    if (domain === "audit" && kind === "audit.log" && args.length > 1) {
+      return await mod.execute("audit.streamLogs", args, root, remainingMs);
+    }
     const values =
       args.length > 1
         ? await mod.executeBatch(args, root, remainingMs)

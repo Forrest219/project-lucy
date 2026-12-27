@@ -55,6 +55,7 @@ export async function execute(kind: string, payload: unknown, root: string, rema
       if (!entry.operationId) throw new Error("audit_operation_required");
       return audit.persistLog(entry, sources, false, true);
     }
+    case "audit.streamLogs": return audit.persistStreamLogs(payload as Parameters<typeof audit.persistStreamLogs>[0]);
     case "audit.log": return audit.persistLog(...payload as Parameters<typeof audit.persistLog>);
     case "audit.ensureSkillAuditReady": return audit.ensureSkillAuditReady(...payload as Parameters<typeof audit.ensureSkillAuditReady>);
     case "audit.loadBudgetState": return audit.loadBudgetState(...payload as Parameters<typeof audit.loadBudgetState>);

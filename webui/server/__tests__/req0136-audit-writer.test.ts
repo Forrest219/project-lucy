@@ -35,6 +35,42 @@ afterEach(async () => {
 });
 
 describe("REQ-0136 audit writer", () => {
+  it("never acknowledges a stream row rolled back with the entire batch", async () => {
+    const main = await getAuditDatabase();
+    await writeLog(entry);
+    main.exec(`CREATE TRIGGER fail_stream BEFORE INSERT ON access_log
+      WHEN NEW.operation_id = 'rollback-1' BEGIN SELECT RAISE(ROLLBACK, 'stop'); END`);
+    const results = await Promise.allSettled([0, 1, 2].map(i =>
+      writeLog({ ...entry, tool: "GET", ingressKind: "stream", operationId: "rollback-" + i })));
+    expect(results.map(r => r.status)).toEqual(["rejected", "rejected", "rejected"]);
+    expect(main.prepare("SELECT count(*) FROM access_log WHERE operation_id LIKE 'rollback-%'").pluck().get()).toBe(0);
+    await expect(writeLog({ ...entry, operationId: "after-rollback" })).resolves.toBeTypeOf("number");
+  });
+
+  it("batches stream disconnect logs with per-entry rollback, real IDs and intact sources", async () => {
+    const main = await getAuditDatabase();
+    await writeLog(entry);
+    const before = writerStatus().audit.lastConfirmed;
+    const burst = Array.from({ length: 17 }, (_, i) => ({
+      ...entry, tool: "GET", ingressKind: "stream", outcome: "error",
+      errorDetail: "subscription_closed_before_finish", operationId: "stream-" + i
+    }));
+    const results = await Promise.allSettled(burst.map((row, i) =>
+      runWrite<number>("audit", "audit.log", [row, [source, source], i === 7], { key: row.operationId })));
+    expect(results[7]).toMatchObject({ status: "rejected", reason: { code: "audit_tx_abort_failure" } });
+    for (const [i, row] of burst.entries()) {
+      const stored = main.prepare("SELECT id FROM access_log WHERE operation_id = ?").pluck().get(row.operationId);
+      if (i === 7) {
+        expect(stored).toBeUndefined();
+        continue;
+      }
+      expect(stored).toBeTypeOf("number");
+      expect(results[i]).toEqual({ status: "fulfilled", value: stored });
+      expect(main.prepare("SELECT count(*) FROM access_log_sources WHERE access_log_id = ?").pluck().get(stored)).toBe(2);
+    }
+    expect(writerStatus().audit.lastConfirmed - before).toBe(2);
+  });
+
   it.each([false, true])("releases only the failed start marker after an ordered unchanged read (prior=%s)", async prior => {
     const Database = (await import("better-sqlite3")).default;
     const main = await getAuditDatabase();

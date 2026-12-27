@@ -1790,7 +1790,45 @@ export async function persistLog(
   entry: AccessLogEntry, sources: AccessLogSourceRecord[], abort: boolean, confirmOnly = false
 ): Promise<number> {
   if (!inAuditWriter) throw new Error("audit_writer_required");
+  return persistLogRow(await getDb(), entry, sources, abort, confirmOnly);
+}
+
+/** One commit for a burst of disconnected subscribers. Each existing row
+ * transaction becomes a savepoint, including sources, spans and snapshots. */
+export async function persistStreamLogs(rows: [AccessLogEntry, AccessLogSourceRecord[], boolean][]) {
+  if (!inAuditWriter || rows.length < 2 || rows.length > 16) throw new Error("audit_batch_invalid");
   const database = await getDb();
+  if (database.inTransaction || !writerRemainingMs()) throw new Error("audit_batch_unavailable");
+  let committing = false;
+  try {
+    return database.transaction(() => {
+      const results = rows.map(([entry, sources, abort]) => {
+        if (!writerRemainingMs()) return { ok: false, code: "writer_deadline" };
+        try {
+          return { ok: true, value: persistLogRow(database, entry, sources, abort, false) };
+        } catch (error) {
+          // SQLite may have rolled back the *entire* transaction on I/O
+          // failure. Never continue in autocommit or return earlier IDs.
+          if (!database.inTransaction) throw error;
+          const code = (error as { code?: string })?.code;
+          return { ok: false, code: typeof code === "string" && /^[A-Za-z0-9_]{1,64}$/.test(code)
+            ? code : "writer_command_failed" };
+        }
+      });
+      committing = true;
+      return results;
+    }).immediate();
+  } catch (error) {
+    if (committing) {
+      throw Object.assign(new Error("audit commit uncertain"), { code: "audit_commit_uncertain", writeUnconfirmed: true });
+    }
+    throw error;
+  }
+}
+
+function persistLogRow(
+  database: Database.Database, entry: AccessLogEntry, sources: AccessLogSourceRecord[], abort: boolean, confirmOnly: boolean
+): number {
   if (!insertStmt) {
     // B8: 补写此前「声明了但没写」的列 —— attempt_id / parent_attempt_id /
     // event_type / instance_id / credential_principal_id / classification_version /
