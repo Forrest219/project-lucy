@@ -1,0 +1,7 @@
+{"lane":"ref","mode":"clean","expected":"3e16bdedc2e281e0f8b0bf57818b3e7428796a85","date":"2026-12-27T03:48:14.062Z","items":[{"name":"ready","start":12.9,"status":200,"end":28.4,"ms":15.5},
+{"name":"reject","start":113.1,"status":401,"end":117.9,"ms":4.8},
+{"name":"auth","start":118.1,"status":200,"end":179.9,"ms":61.8},
+{"name":"inventory","start":180,"status":200,"end":193.3,"ms":13.3},
+{"name":"revoke","start":193.4,"status":200,"end":249.6,"ms":56.2},
+{"name":"inventory","start":249.6,"status":200,"end":254.6,"ms":5},
+{"name":"logout","start":254.6,"status":200,"end":260.4,"ms":5.8}],"probes":[],"errors":[],"sha":"3e16bdedc2e281e0f8b0bf57818b3e7428796a85","before":{"pid":6923,"run":"97856c66e2641214","start":"2026-12-27T03:47:26.275Z","generation":2},"pending":1,"remaining":0,"ok":true}

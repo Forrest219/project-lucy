@@ -5,7 +5,7 @@
 | 文档类型 | 测试合同 |
 | 版本 | v1.1 |
 | 需求 | REQ-0330 |
-| 测试结果 | 未评 |
+| 测试结果 | [PASS](runs/2026-12-27-docker/report.md) |
 
 [Spec](../../../../specs/lucy-20261227-req0330-workbench-stall-spec.md) · [Plan](../../../../plans/lucy-20261227-req0330-workbench-stall-plan.md) · [UAT](../../../../qa/uat/suites/req0330-workbench-stall/suite.md) · [用例](cases.md) · [夹具](fixtures.md)
 

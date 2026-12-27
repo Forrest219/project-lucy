@@ -5,11 +5,11 @@
 | 文档类型 | Plan |
 | 稳定 ID | REQ-0330 |
 | 版本 | v1.1 |
-| 阶段 | S3 |
-| 状态 | S3｜独立终审通过，开发授权已获得，实施中 |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同收口，本机 Docker 验收通过，升级和发布另验 |
 | 目标版本 | 待排期 |
 | 关联 | [需求](../backlog/entries/REQ-0330-workbench-stall.md) · [Spec](../specs/lucy-20261227-req0330-workbench-stall-spec.md) · [Plan](../plans/lucy-20261227-req0330-workbench-stall-plan.md) · [UAT](../qa/uat/suites/req0330-workbench-stall/suite.md) |
-| 验收 | [UAT-SUITE-REQ0330-WORKBENCH-STALL](../qa/uat/suites/req0330-workbench-stall/suite.md) · WB-01–06 · 未评 |
+| 验收 | [UAT-SUITE-REQ0330-WORKBENCH-STALL](../qa/uat/suites/req0330-workbench-stall/suite.md) · WB-01–06 · [PASS](../qa/uat/suites/req0330-workbench-stall/runs/2026-12-27-docker/report.md) |
 | 架构对齐 | AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AUTH-11 |
 | 架构对齐说明 | 沿用管理读鉴权，保留语义身份、证据与基线，失败显式返回，隔离并发读取，不改变写入和发布协议。 |
 | 授权边界 | 2026-12-27 已批准 A、B、C，独立终审通过后，仅实施本合同内的修复和隔离测试。 |
@@ -50,3 +50,7 @@ WB-01–06 有可复核证据，类型和治理门禁、独立 CR 通过后才�
 ## 同页自动校验补测
 
 首轮本机前台发现 Wiki 自动校验仍触发同步解析。A 同步处理自动读取链，C 延长非空场景至自动校验结束，保留首败。
+
+## 收口记录
+
+2026-12-27 · [代码复核](../reviews/2026-12-27-req0330-cr.md) · [系统盘点](../reviews/2026-12-27-req0330-blocking-audit.md)。WB-01–06 通过，保留旧版与首候选失败。小清单有启动成本，未证明全系统无卡顿或完成历史生产归因。
