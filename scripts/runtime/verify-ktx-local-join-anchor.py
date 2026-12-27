@@ -73,6 +73,11 @@ segment_plan, segment_sql = compile_query([returned], measures=["orders.sales", 
                                           segments=["orders.active_rows"])
 assert segment_plan.anchor_source == "orders" and not segment_plan.has_fan_out
 assert {(row[0], *row[-2:]) for row in db.execute(segment_sql)} == {(None, 18, 2), ("Y", 8, 1)}
+# Agents often send schema-qualified three-part names; KTX stores two-part qualified_ref.
+three_plan, three_sql = compile_query([returned], measures=["main.orders.sales", "main.orders.n_orders"],
+                                      segments=["orders.active_rows"])
+assert three_plan.anchor_source == "orders" and not three_plan.has_fan_out
+assert {(row[0], *row[-2:]) for row in db.execute(three_sql)} == {(None, 18, 2), ("Y", 8, 1)}
 
 
 def outcome(enabled, options):

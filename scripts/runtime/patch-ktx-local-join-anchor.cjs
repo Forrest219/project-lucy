@@ -20,7 +20,9 @@ const sites = [
             query.lucy_preserve_measure_source is True and query.include_empty
             and measures and dimensions
             and len(measures) == len(query.measures)
-            and all(not m.is_derived and m.qualified_ref in query.measures
+            and all(not m.is_derived
+                    and any(isinstance(q, str) and (q == m.qualified_ref or q.endswith("." + m.qualified_ref))
+                            for q in query.measures)
                     and (not m.filter or self.parser.extract_source_refs(m.filter) <= {m.source_name})
                     for m in measures)
             and len({m.source_name for m in measures}) == 1
