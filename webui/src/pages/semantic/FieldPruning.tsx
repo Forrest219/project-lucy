@@ -199,7 +199,8 @@ export function NoMatchingFields({ onClear }: { onClear: () => void }) {
 }
 
 // The enabled-table list remains scrollable while this drawer is loading (E12).
-export function QuickTablePreview({ scope, opener, onClose }: {
+export function QuickTablePreview({ scope, opener, onClose, hostPending }: {
+  hostPending: boolean;
   scope: ReturnType<typeof physicalTableScope>;
   opener: HTMLButtonElement;
   onClose: () => void;
@@ -207,7 +208,7 @@ export function QuickTablePreview({ scope, opener, onClose }: {
   const [search, setSearch] = useState("");
   const [confirm, setConfirm] = useState(false);
   const state = useFieldPruning(scope.url, true, true);
-  useRolesAgentDraftGuard(state.dirty || !!state.save.pending, false);
+  useRolesAgentDraftGuard(hostPending || state.dirty || !!state.save.pending, false);
   const focus = useOverlayFocusReturn(opener);
   const rows = [...state.fields.values()].filter(field =>
     (!state.accepted || state.accepted.has(field.name)) &&

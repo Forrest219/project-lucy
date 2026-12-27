@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TableWhitelist } from "../pages/connections/TableWhitelist";
+import { ConfirmDialogHost } from "../components/ui";
 import {
   applyVisibleRowsBatch,
   projectScannedTableEnabled,
@@ -1956,6 +1957,14 @@ describe("REQ-0199 quick preview on enabled and candidate tables", () => {
     expect(put).toHaveBeenCalledWith({mode:"replace", expectedRevision:"rev1", excludedColumns:["debug"], dryRun:false},
       expect.anything());
     expect(selected).toBeChecked();
+    // A saved pruning draft is independent from the unsaved whitelist.
+    expect(screen.getByTestId("whitelist-save-changes")).toBeEnabled();
+    render(<ConfirmDialogHost />);
+    fireEvent.click(drawer.getByRole("link", { name: "发布工作台" }));
+    const leave = await screen.findByRole("dialog", { name: "确认离开" });
+    fireEvent.click(within(leave).getByRole("button", { name: "取消" }));
+    expect(selected).toBeChecked();
+    expect(screen.getByTestId("whitelist-save-changes")).toBeEnabled();
     expect(fetch.mock.calls.some(([path, init]) => String(path).endsWith("/enabled-tables") && init?.method === "PUT")).toBe(false);
   });
 
