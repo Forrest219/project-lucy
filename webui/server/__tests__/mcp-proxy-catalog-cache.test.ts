@@ -184,6 +184,41 @@ async function withProxy(run: (port: number) => Promise<void>): Promise<void> {
 }
 
 describe("REQ-0133 Phase B lucy_catalog L1/L2 cache", () => {
+  it("uses the current canonical tools/list for count repairs and leaves legacy guidance alone", async () => {
+    await withProxy(async (port) => {
+      async function count(token: string, legacy = false) {
+        const res = await fetch(`http://127.0.0.1:${port}/mcp`, {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${token}`,
+            "x-mcp-tool-profile": legacy ? "legacy" : "canonical" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: randomUUID(), method: "tools/call", params: {
+            name: legacy ? "lucy_query" : "data_query_run",
+            arguments: { connectionId: "mysql-aliyun", measures: [{ expr: "count(*)", name: "n" }] }
+          } })
+        });
+        const body = await res.json() as { result: { isError?: boolean; content: Array<{ text: string }> } };
+        expect(body.result.isError).toBe(true);
+        expect(JSON.parse(body.result.content[0]!.text)).toMatchObject({
+          reason: "count_without_source", repair: expect.stringContaining("count(<来源>.<列>)")
+        });
+        return JSON.stringify(body);
+      }
+      expect(await count(TOKEN_A)).not.toMatch(/data_schema_get|lucy_read_source/);
+      expect(await listedTools(port, TOKEN_A)).toEqual(expect.arrayContaining(["data_schema_get", "data_query_run"]));
+      const visible = await count(TOKEN_A);
+      expect(visible).toMatch(/data_schema_get.*同一条查询/);
+      expect(visible).not.toMatch(/lucy_read_source|lucy_query/);
+      expect(await count(TOKEN_A, true)).toContain("lucy_read_source");
+      expect(await count(TOKEN_B)).not.toMatch(/data_schema_get|lucy_read_source/);
+      await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"),
+        accessYaml(["dataforai.cache_alpha_src"], false), "utf8");
+      await commitEffectivePolicy();
+      expect(await count(TOKEN_A)).not.toMatch(/data_schema_get|lucy_read_source/);
+      expect(await listedTools(port, TOKEN_B)).not.toContain("data_schema_get");
+      expect(await count(TOKEN_B)).not.toMatch(/data_schema_get|lucy_read_source/);
+    });
+  });
+
   it("projects catalog examples after L2 lookup for this identity, token, policy and profile only", async () => {
     await withProxy(async (port) => {
       const agent = "catalog_cache_agent_a";

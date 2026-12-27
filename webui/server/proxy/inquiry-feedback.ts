@@ -20,6 +20,17 @@
 export const UNQUALIFIED_SEGMENT = "invalid_arguments:lucy_query:unqualified_segment";
 export const SEGMENT_REPAIR = "从已授权的定义核对分段所属来源，在 segments 中使用 source.segment 完整名。该来源须提供本次查询的基础指标。保留原有筛选和关联，无法确认时请联系数据治理方。";
 
+/** Fixed public wording only. A catalog listing alone does not expose definitions. */
+export function databaseDefinitionGuide(schemaListed: boolean): string {
+  const discovery = schemaListed
+    ? "先用 data_schema_get 核对相关来源的授权定义。"
+    : "请核对已授权定义，可用工具以 tools/list 为准。";
+  return discovery + "measures 使用基础表声明的 source.measure，dimensions[].field 和筛选字段写成 source.field。"
+    + "保留原有筛选和分段，segments 写成 source.segment，所属来源须提供本次查询的基础指标。"
+    + "需要跨表且授权定义支持时，在同一条查询中提交基础指标和各表维度，按声明路径关联。"
+    + "不要手工拼接结果。没有可用关联路径时请联系数据治理方。";
+}
+
 /** 失败类别（Spec §2.2）。 */
 export type InquiryFailureCategory =
   | "authentication"
@@ -81,6 +92,8 @@ export interface InquiryNextStepLike {
 
 /** 可信上下文：全部字段都只能由**本地生产者**填写。 */
 export interface InquiryFeedbackContext {
+  /** Local canonical database query only. Never infer tool visibility from a payload. */
+  canonicalQuerySchema?: "listed" | "unconfirmed";
   /** 生产者自产的理由码（本地可信）。仅做精确表查找，不做任意文本猜测。 */
   reason?: unknown;
   /** 生产者已判定的类别（可信显式覆盖；用于可信身份／撤权裁决优先）。 */
@@ -1234,6 +1247,11 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
       feedback.userAction = withTrace("请改用 lucy_read_source 返回的已声明指标名，或改写为不含子查询的聚合表达式后再发起 lucy_query。", traceId);
     }
 
+  }
+  if (explicitOrigin(context.origin) === "local" && context.canonicalQuerySchema && category === "input" &&
+    (context.reason === "explicit_table_required" || context.reason === "invalid_dimension_field" ||
+      context.reason === "invalid_measure_field")) {
+    feedback.userAction = withTrace(databaseDefinitionGuide(context.canonicalQuerySchema === "listed"), traceId);
   }
   if (traceId) feedback.traceId = traceId;
   return freezeGeneratedFeedback(feedback);

@@ -35,7 +35,7 @@ import {
   resolveUpstreamBodyCaps,
   UpstreamBodyLimitError
 } from "./upstream-body-limit.js";
-import { stringifyInquiryResponse, isFailurePayload, classifyLocalReasonCategory, SEGMENT_REPAIR, UNQUALIFIED_SEGMENT, type InquiryFeedbackContext } from "./inquiry-feedback.js";
+import { stringifyInquiryResponse, isFailurePayload, classifyLocalReasonCategory, databaseDefinitionGuide, SEGMENT_REPAIR, UNQUALIFIED_SEGMENT, type InquiryFeedbackContext } from "./inquiry-feedback.js";
 import {
   integrationQuestionBudgetExemptEnabled,
   resolveWorkloadClass
@@ -4800,11 +4800,7 @@ export async function sessionListedToolNames(
 
 export function databaseQueryGuide(visible: ReadonlySet<string>, profile: ToolProfile): string {
   if (profile !== "canonical" || !visible.has("data_query_run")) return "";
-  const discovery = visible.has("data_schema_get")
-    ? "先用 data_schema_get 读取相关来源的定义，核实关联路径和分段归属。"
-    : "请依据已授权的定义核实关联路径和分段归属。";
-  return "\n数据库跨表查询前，" + discovery
-    + "measures 使用 source.measure，segments 使用 source.segment。分段只约束所属来源的基础指标，保留所有必要的筛选条件。";
+  return "\n数据库查询指引。" + databaseDefinitionGuide(visible.has("data_schema_get"));
 }
 
 async function instructionsForSession(
@@ -9624,6 +9620,13 @@ async function handlePostTraced(
     }
   }
 
+  // Only project local guidance. A stale listing or another profile is not
+  // evidence that the caller can use the canonical definition reader.
+  const observedQuerySchema = (): "listed" | "unconfirmed" => {
+    const names = recallObservedToolNames(identity.userId, identity.tokenHashPrefix ?? "", getPolicyRuntimeStatus().policyVersion);
+    return names?.includes("data_query_run") && names.includes("data_schema_get") ? "listed" : "unconfirmed";
+  };
+
   const respondInvalidArguments = async (
     invalidArgumentsReason: string,
     baseHint?: string,
@@ -9635,14 +9638,20 @@ async function handlePostTraced(
     const auditReason = audit?.reason ?? invalidArgumentsReason;
     const auditErrorDetail = audit?.detail ? `${auditReason}: ${audit.detail}` : auditReason;
     const tracked = await trackRejection(traceContext, auditReason);
-    const hint = [baseHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
+    const canonicalQuerySchema = canonicalDatabaseQuery &&
+      (invalidArgumentsReason === "invalid_measure_field" || invalidArgumentsReason === "invalid_dimension_field")
+      ? observedQuerySchema() : undefined;
+    const hint = [canonicalQuerySchema ? undefined : baseHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
     const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") && !QUERY_GUARD_INPUT_REASONS.has(invalidArgumentsReason) ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
     const detailReason = typeof data?.detail_reason === "string" ? data.detail_reason : undefined;
     const recovery = toolName === "lucy_query"
       || (toolName === "lucy_explain_query" && invalidArgumentsReason.endsWith(`:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`))
       ? recoveryForPlanningDenial({ detailReason, denyReason: invalidArgumentsReason, traceId })
       : undefined;
-    const payload = recovery ? { ...(data ?? {}), recovery } : data;
+    const publicData = canonicalQuerySchema
+      ? { ...data, repair: databaseDefinitionGuide(canonicalQuerySchema === "listed") }
+      : data;
+    const payload = recovery ? { ...(publicData ?? {}), recovery } : publicData;
     // REQ-0259 —— 既有机器理由码必须留在公开信封里（它本来就在可见文本中），
     // 否则中文文案会把它整体丢掉。
     const publicPayload = { ...(payload ?? {}), reason: ["no_grain", "row_identity_unproven", "definition_invalid"].includes(detailReason ?? "") ? "detail_true_rows_unavailable" : publicFailureCode(invalidArgumentsReason) };
@@ -9665,11 +9674,12 @@ async function handlePostTraced(
         origin: "local",
         reason: invalidArgumentsReason,
         category: denialCategory,
+        canonicalQuerySchema,
         recovery,
         traceId
       },
       // 仅保留已授权修复提示；原始理由后缀只进审计。
-      { visiblePrefix: [denialCategory === "input" && toolName === "lucy_query" && invalidArgumentsReason !== UNQUALIFIED_SEGMENT
+      { visiblePrefix: [denialCategory === "input" && toolName === "lucy_query" && !canonicalQuerySchema && invalidArgumentsReason !== UNQUALIFIED_SEGMENT
         ? "请按 lucy_query 的参数合同补充 measures 或明细字段。" : undefined, hint].filter(Boolean).join(" ") || undefined }
     );
     const fieldDenied = data?.detail_reason === "grain_not_exposed";
@@ -10659,9 +10669,15 @@ async function buildDenialRepairPayload(
   if (rpcMethod === "tools/call" && toolName && queryGuardrailsEnabled()) {
     const countStop = countWithoutSourceBeforeAcl(toolName, toolArgs);
     if (countStop) {
+      // Keep the executable count example, including any qualified source,
+      // and project only the static tool reference (never a field name).
+      const repair = canonicalDatabaseQuery
+        ? countStop.repair.replace("若 lucy_read_source 的 measures", "若已授权定义的 measures")
+          + databaseDefinitionGuide(observedQuerySchema() === "listed")
+        : countStop.repair;
       const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
         reason: countStop.reason,
-        repair: countStop.repair,
+        repair,
         failureDimension: countStop.failureDimension
       }), { isError: true });
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
@@ -10846,6 +10862,8 @@ async function buildDenialRepairPayload(
         {
           origin: "local",
           reason: errorMsg,
+          canonicalQuerySchema: canonicalDatabaseQuery && errorMsg === "explicit_table_required:<empty>"
+            ? observedQuerySchema() : undefined,
           category: denialCategory
         },
         { visiblePrefix: [semanticStaleDenial ? SEMANTIC_EXECUTION_STALE_MESSAGE : unknownTool ? "请使用本回复 availableTools 中的可用工具名称，不要猜测工具名。" : denial?.text?.trim(), repeatText.trim()].filter(Boolean).join(" ") || undefined }
