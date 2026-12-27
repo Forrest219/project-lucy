@@ -4,8 +4,8 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划 / v1.0 |
 | 日期 / 功能编号 | 2026-12-27／REQ-0116（P1，v0.45.0 AI-W2） |
-| 状态 | S2｜v1.0 终稿已确权，UAT NOT RUN |
-| 授权边界 | 委托人要求分批推进至 S5 并提交。完成独立终审和 S3 登记后开工 |
+| 状态 | S3｜v1.0 开发授权已获得，UAT NOT RUN |
+| 授权边界 | 2026-12-27 委托人明确要求按 Spec 拆分多 Agent 分批推进至 S5 并提交，范围限本合同实现、验证与本地提交 |
 | S2 终审 | [独立终审 READY](../reviews/2026-12-27-req0116-s2-independent-review.md) |
 | 架构对齐 | 治理面 §2 · 治理面 §3 · AUTH-02 |
 | 验收 | [Spec](../specs/lucy-20261126-auto-join-graph-inference-spec.md) SC-01–SC-10 · [UAT](../qa/uat/suites/auto-join-inference/suite.md) |

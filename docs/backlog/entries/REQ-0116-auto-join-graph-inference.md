@@ -4,7 +4,7 @@
 |---|---|
 | 类型与优先级 | 需求，P1，CoModel |
 | 目标版本 | [v0.45.0](../../releases/v0.45.0-scope.md) AI-W2，含基数、重复汇总风险提示 |
-| 阶段 | S2，v1.0 终稿已确权。测试台 NOT RUN |
+| 阶段 | S3，v1.0 开发授权已获得。测试台 NOT RUN |
 | 关联 | [Spec](../../specs/lucy-20261126-auto-join-graph-inference-spec.md) · [Plan](../../plans/lucy-20261126-auto-join-graph-inference-plan.md) · [UAT](../../qa/uat/suites/auto-join-inference/suite.md) |
 
 ## 用户任务
