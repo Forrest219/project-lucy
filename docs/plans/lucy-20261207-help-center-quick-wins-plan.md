@@ -4,8 +4,8 @@
 |---|---|
 | 文档类型 | 实施 Plan |
 | 版本 / 日期 | v0.3 / 2026-12-07 |
-| 状态 | S2｜v0.3 终稿已确权（2026-12-07，委托人复核通过；Spec 同批终稿确权）；未获开发授权；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 仅方案起草与评审；未获委托人开发授权前不得修改运行代码。按 `v0.40.0` 同列车非核心准入，波次 1 四条核心底座测试台全绿前不发放开发授权 |
+| 状态 | S5｜v0.3 终稿已确权（2026-12-07，委托人复核通过；Spec 同批终稿确权）；开发授权已获得，五项功能合同收口 · [收口](../reviews/2026-12-27-req0215-help-quick-wins.md) |
+| 授权边界 | 2026-12-27 委托人单独授权五项改动补齐与验证，再与 REQ-0326 集成。旧线四条底座未全绿，保留原判定，本次只对本条单列放行。 |
 | 验收 | 按配对 Spec 的 SC-01–SC-08 与 `UAT-SUITE-HELP-CENTER-QUICK-WINS` 验收；UAT PASS ≠ 功能合同收口 ≠ 可上线 |
 
 ## 目标
@@ -14,10 +14,10 @@
 
 ## 开工前置
 
-1. `REQ-0215` 已入常青池，目标版本为 `v0.40.0`，并进入同列车非核心跟踪。
+1. `REQ-0215` 已入常青池，目标版本为 `v0.45.0`，并进入同列车非核心跟踪。
 2. 配对 Spec 完成终稿确权；`REQ-0188` 的 E6/E7/SC-04 受控修订在同一终稿确认中明确批准。
-3. 按 `v0.40.0` 同列车非核心准入，波次 1 四条核心底座测试台已全绿，允许向本条发放开发授权。
-4. 委托人另发开发授权；授权范围只覆盖 `/help` 快赢五项，不扩到搜索筛选、角色卡或新页面。
+3. 单项授权仅覆盖 v0.45.0 非核心帮助功能，不改旧线底座结论。
+4. 委托人已单独发出开发授权；授权范围只覆盖 `/help` 快赢五项，不扩到搜索筛选、角色卡或新页面。
 5. `docs/ui-ux-feedback/pages/help.md` 的 `UX-HELP-005`–`009` 已登记为 Open；施工前只核对状态，不重复补录。
 
 ## 实施步骤
@@ -26,7 +26,7 @@
 2. QW-1：改 `HelpCenter.tsx` 文档视图与 legacy 视图，同步 `webui/src/lib/breadcrumbs.ts`；把“系统帮助”改为“系统手册”。明确 `PageHeader` 同名单项面包屑被抑制是预期行为，并更新原“系统帮助”断言。
 3. QW-2：在服务端构建 `HelpPage` 时用与 `extractPageDescription()` 相同的纯文本归一化口径比较首段；**不把 `page.description` 置空**，只补可选布尔位 `descriptionDuplicatesLead`，前端据此隐藏文章头导语。`llms.txt`、`GET /api/help/nav` 与 AI Resources 任务路由表继续使用完整 description。前端只隐藏与页面标题同名的首个展示标题，保留页面 id 锚点。
 4. QW-3：把清洗规则收窄为仅剥离“深链：/help?section=…”模板；保留“入口：/overview”等正常业务文案。`searchHelpSlicesV2()` 的匹配、计分、`firstIndex` 与摘要统一使用清洗后的文本。
-5. QW-4：把来源路径从所有页头移除，迁到 AI Resources 文章信息区；把 `ApiDownloadLink` 从全局页头迁到 AI Resources **文章操作区**（与 Copy as Markdown／.md 并列），不再放在任何页头。同步 `buildAiResourcesMarkdown()` 的来源说明、`download-surfaces.manifest.json` 的 `help-llms-txt` 路由为 `/help/ai-resources`、及其触发点与 `help-center-v2.test.tsx`。
+5. QW-4：把来源路径从所有页头移除，迁到 AI Resources 文章信息区；把 `ApiDownloadLink` 从全局页头迁到 AI Resources **文章操作区**（与 Copy as Markdown／.md 并列），不再放在任何页头。直接读取 nav.sourcePath 展示来源，保留原机器文档与校验器、`download-surfaces.manifest.json` 的 `help-llms-txt` 路由为 `/help/ai-resources`、及其触发点与 `help-center-v2.test.tsx`。
 6. QW-5：搜索空态补“清除关键词 / 查看常见问题速查 / 进入快速上手”三条互斥动作；不把 AI Resources 放进普通空态，AI Resources 仍留在左侧边栏底部。
 7. 对比度：只改帮助页 `mark` 与选中态；小号文字 ≥ 4.5:1，选中态同时有左侧指示条或下划线，不以颜色为唯一线索。
 8. 浏览器验证：1440×900 跑交互合同 E1–E14；1280×800 做结构补充复核；记录页面 ready 与 API 耗时。
@@ -70,7 +70,7 @@
 - 路由：/help、/help/:pageId
 - 视口：1440×900
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10、E11、E12、E13、E14
-- 证据：未执行
+- 证据：docs/reviews/2026-12-27-req0215-help-quick-wins.md
 
 ## 补充浏览器验证（1280×800）
 

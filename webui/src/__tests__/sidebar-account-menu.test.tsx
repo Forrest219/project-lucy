@@ -95,6 +95,8 @@ describe("sidebar account menu", () => {
     fireEvent.click(screen.getByRole("button", { name: "账户菜单：xingchen" }));
     const help = screen.getByRole("menuitem", { name: "打开系统手册" });
     expect(help).toHaveAttribute("href", "/help");
+    expect(help).toHaveAttribute("target", "_blank");
+    expect(help).toHaveAttribute("rel", "noopener noreferrer");
     fireEvent.click(help);
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });

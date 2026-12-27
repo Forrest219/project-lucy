@@ -356,7 +356,7 @@ export function AdminAccounts() {
             站点角色 vs 授权角色
           </h2>
           <Link
-            to="/help?section=site-role-vs-access-role"
+            to="/help?section=site-role-vs-access-role" target="_blank" rel="noopener noreferrer" aria-description="在新标签页打开"
             className="text-xs underline"
             data-testid="site-vs-access-role-help-link"
           >

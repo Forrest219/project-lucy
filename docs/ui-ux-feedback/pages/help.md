@@ -102,7 +102,7 @@ Spec 111 / `wo-202608-44` 已落地：`GET /api/help/search` + HelpCenter 搜索
 
 ## UX-HELP-005: 面包屑仍使用“系统帮助”，与 H1“系统手册”不一致
 
-Status: Open
+Status: Verified
 Route: `/help`
 Area: Header information hierarchy
 Severity: P2
@@ -119,11 +119,11 @@ H1 已统一为“系统手册”，但面包屑仍显示“系统帮助 / 快�
 2. Verify breadcrumb starts with “系统手册” and contains no “系统帮助”.
 
 ### Notes
-纳入 `REQ-0215` 快赢五项；当前只登记，未改代码。审阅补强：不能只改 `HelpCenter.tsx` 一处，须覆盖 `breadcrumbs.ts`、legacy 视图与测试断言。
+2026-12-27 [REQ-0215 双视口复核](../../qa/uat/suites/help-center-quick-wins/runs/2026-12-27/report.md)。审阅补强：不能只改 `HelpCenter.tsx` 一处，须覆盖 `breadcrumbs.ts`、legacy 视图与测试断言。
 
 ## UX-HELP-006: 文章标题与导语在文章头和正文中重复
 
-Status: Open
+Status: Verified
 Route: `/help`
 Area: Article header / content hierarchy
 Severity: P2
@@ -141,11 +141,11 @@ Reported: 2026-12-07
 3. Verify the lead paragraph is not repeated at the start of the body.
 
 ### Notes
-纳入 `REQ-0215` 快赢五项；当前只登记，未改代码。
+2026-12-27 [REQ-0215 双视口复核](../../qa/uat/suites/help-center-quick-wins/runs/2026-12-27/report.md)。
 
 ## UX-HELP-007: 搜索摘要以“深链：/help?section=…”开头
 
-Status: Open
+Status: Verified
 Route: `/help`
 Area: Search result snippet
 Severity: P2
@@ -162,11 +162,11 @@ Reported: 2026-12-07
 2. Verify result snippets contain no “深链：” or `/help?section=`, while normal “入口：/overview” guidance remains.
 
 ### Notes
-纳入 `REQ-0215` 快赢五项；当前只登记，未改代码。
+2026-12-27 [REQ-0215 双视口复核](../../qa/uat/suites/help-center-quick-wins/runs/2026-12-27/report.md)。
 
 ## UX-HELP-008: 页头并列来源路径与 llms.txt，信息密度偏高
 
-Status: Open
+Status: Verified
 Route: `/help`
 Area: Page header metadata
 Severity: P3
@@ -184,11 +184,11 @@ Reported: 2026-12-07
 3. Verify AI Resources article info area exposes the source path and its article action area has a clickable `llms.txt` download.
 
 ### Notes
-纳入 `REQ-0215` 快赢五项；当前只登记，未改代码。
+2026-12-27 [REQ-0215 双视口复核](../../qa/uat/suites/help-center-quick-wins/runs/2026-12-27/report.md)。
 
 ## UX-HELP-009: 搜索空态缺少可执行下一步
 
-Status: Open
+Status: Verified
 Route: `/help`
 Area: Search empty state
 Severity: P2
@@ -205,4 +205,4 @@ Reported: 2026-12-07
 2. Verify empty state offers clear-search, “查看常见问题速查”, and “进入快速上手” next steps; no AI Resources in the empty state.
 
 ### Notes
-纳入 `REQ-0215` 快赢五项；当前只登记，未改代码。
+2026-12-27 [REQ-0215 双视口复核](../../qa/uat/suites/help-center-quick-wins/runs/2026-12-27/report.md)。

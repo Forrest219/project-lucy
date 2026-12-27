@@ -2543,7 +2543,7 @@ POST /api/eval/runs
 | 预检 | `claude auth status` 必须通过 |
 | 并发 | 同一时间只允许一个 queued/running eval |
 | 执行 | 后端 spawn eval runner，并通过 SSE 提供 run stream |
-| 入库 | `.ktx-ui/eval/runs.sqlite` 或 `LUCY_EVAL_DB`（与审计库隔离；runner 捕获的 `SQL` 可写入 run case。生产访问日志的生成 SQL 见 Spec 125 / [审计热库与冷库（SQL 留存边界）](#审计热库与冷库sql-留存边界)） |
+| 入库 | `.ktx-ui/eval/runs.sqlite` 或 `LUCY_EVAL_DB`（与审计库隔离；runner 捕获的 `SQL` 可写入 run case。生产访问日志的生成 SQL 见 Spec 125 / [审计热库与冷库（SQL 留存边界）](#admin-audit-hot-cold-store)） |
 | 产物 | run artifact 和 markdown summary |
 | 分类 | `pass`、`logic_regression`、`tool_error`、`schema_drift`、`data_drift` |
 
@@ -3320,7 +3320,7 @@ Agent **不得**：
 
 **双轨关系**：向导负责「按顺序做对」，工作台负责「深入修改」。跳过第 4、5 步不会阻断后续步骤，业务仍可通过 `/catalog`、`/wiki` 等工作台补齐。
 
-第 6 步是终点验证：提供 Cursor / Claude Code / Codex 的 `MCP` 配置一键复制，以及首问验证提示词。配置格式详见 [4. Agent / 客户端接入指南](#4-agent--客户端接入指南)。
+第 6 步是终点验证：提供 Cursor / Claude Code / Codex 的 `MCP` 配置一键复制，以及首问验证提示词。配置格式详见 [4. Agent / 客户端接入指南](#mcp-integration)。
 
 向导支持**断点续配**：中途离开后从连接概览的卡片继续，状态按连接保留，不必从头再来。
 
