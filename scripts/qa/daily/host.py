@@ -232,6 +232,19 @@ class Controller:
               "ci-scope-narrowed")
         self.j["ci"].append(scope)
 
+    def archive_stamp(self, path):
+        st = path.lstat()
+        check(stat.S_ISREG(st.st_mode) and st.st_nlink == 1 and
+              st.st_uid == os.geteuid() and not st.st_mode & 0o077, "archive-mode")
+        return [st.st_dev, st.st_ino, st.st_size, st.st_ctime_ns, st.st_mtime_ns]
+
+    def verify_archives(self, starting):
+        stages = ("prestop", "stopped") if starting else ("prestop",)
+        for stage in stages:
+            name = "backup-%d-%s" % (self.p["epoch"], stage)
+            check(self.archive_stamp(self.root / name) == self.j["archives"][name],
+                  "archive-drift")
+
     def snapshot(self, stage):
         import backup
         key = self.p["challenges"][stage]
@@ -254,6 +267,9 @@ class Controller:
               and measured["policySha256"] == digest(encoded(p))
               and measured["switchAuthorized"] is False and "result" not in measured,
               "restore-failed")
+        stamp = self.archive_stamp(archive)
+        check(stamp[2] == measured["archiveBytes"], "archive-size")
+        self.j.setdefault("archives", {})[archive.name] = stamp
         self.j[stage] = measured["archiveSha256"]
         save(self.root / (archive.name + ".json"), p)
         if stage == "prestop":
@@ -295,6 +311,9 @@ class Controller:
             check(not old["running"], "overlap")
         if not self.j.get("rollback"):
             self.budget()
+            # Protect verified restore points from replacement during the
+            # maintenance checks. Recovery never restores over live data.
+            self.verify_archives(target is not None)
             # A signed prestop/stopped receipt must still be fresh at dispatch.
             now = guard.host_clock()[1]
             check(wall_ms() < self.receipt_expiry and now < self.receipt_mono_expiry
@@ -314,7 +333,8 @@ class Controller:
             check(actual == dict(old, running=False), "stop-not-observed")
         else:
             check(actual["running"] is True and actual["image"] == target, "start-not-observed")
-        self.record(name + "-done", actual=actual, **({"drain":stop} if stop else {}))
+        self.record(name + "-done", actual=actual, **(
+            {"drain": stop, "stopWindow": [begin[1], end[1]]} if stop else {}))
         return actual
 
     def open(self, current):

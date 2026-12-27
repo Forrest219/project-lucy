@@ -41,3 +41,17 @@ python3 -B scripts/qa/daily/test_host.py -v
 - 确认关闸后出错且旧程序仍在时先验证旧版再恢复入口。停止后封存失败或候选最低检查失败，仅在独立证明数据安全且未写入后允许一次回退。恢复旧程序也记 RED 并冻结下一轮。
 - recover 只接管同一 boot、相同策略与完全匹配实际身份的 fenced、stop-done、snapshot-intent、snapshot-done 或 start-done 状态。必须拿到独立恢复许可，禁止计时器自动放写。无法判明 docker 命令终态、重复回退、开闸后失败、系统重启或人工停机时，不盲发命令。ISOLATE-AND-ALERT 交独立守护和值守人员，先核实旧命令、写入、进程和快照，保留现场。
 - 现场与独立恢复证明缺失时不得据控制器测试签收真实切换。test_host.py 采用假控制面测状态机、故障与回执，未启动真实目标服务。
+
+## 独立见证与预检
+
+先执行 `python3 -I -B site_preflight.py`。仅核对约定位置的文件类型、属主和访问权限等元数据。返回 BLOCKED 时保留在服实例。INVENTORY_ONLY 也不授权停机。现场另须验收适配器来源、写入覆盖、独立只读快照、加密临时介质和恢复演练。不得为通过检查创建占位文件。
+
+在受信任的独立安装中，`python3 -I -B /opt/lucy-daily/observer.py` 使用专用 0700 目录 /run/lucy-daily，核对 observer.key 与 observer.pub 的原始 Ed25519 密钥配对，仅允许本机 root 发送请求。控制器和观察者属于同一个受信宿主，进程分离不防御已失陷的 root。轮换策略后须重新核对并启动对应轮次的见证服务。若遗留套接字，先查明原进程与交易状态，禁止自动抢占。
+
+固定执行文件 /opt/lucy-daily/site-collector 必须由站点独立提供、审查和固定摘要。通过标准输入接收上述请求，10 秒内输出单行 JSON。request 为规范请求摘要，at 为本次采集期间的 UTC Unix 毫秒，facts 为独立实测结果。guard 的 facts 是未签名的 restore_guard.check_receipt 正文，另含四路 coverage。见证端核对落盘策略、交易阶段、写闸、时间锚及实际停机区间，再签名。归档、恢复、维护窗口、CI 和外部副作用须从可信来源采集。不得让采集器将请求原样签回。snapshot 只引用已冻结、可验证的挂载，不在该调用中临时拷贝活库。
+
+仓库未提供面向旧版站点的全路径写入适配器和站点采集器。测试文件、临时目录、模拟器、SSH 登录权限和业务账号均不得代替上述信任来源。运行以下命令仅验证隔离合同。
+
+```sh
+python3 -B -m unittest discover -s scripts/qa/daily -v
+```

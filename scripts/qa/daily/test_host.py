@@ -96,6 +96,7 @@ class ControllerContract(unittest.TestCase):
                                                                 "affectedMonoMs": 1000}),
             patch.object(self.c, "snapshot", side_effect=self.snapshot),
             patch.object(self.c, "barrier"),
+            patch.object(self.c, "verify_archives"),
         ):
             replace.start()
             self.addCleanup(replace.stop)
