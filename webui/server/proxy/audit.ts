@@ -2,6 +2,8 @@ import Database from "better-sqlite3";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
+import type { AdmitTicket } from "../runtime/process-drain.js";
+import { runCallMonitor } from "../ops/call-monitor-client.js";
 import { resolveProjectRoot } from "../project.js";
 import { redactStorageDetail } from "../security/redaction.js";
 import { AUDIT_WAL_AUTOCHECKPOINT_PAGES, prepareTraceDatabase } from "../trace/evidence.js";
@@ -77,9 +79,6 @@ import {
   type RebuildTurnWrite
 } from "./audit-rebuild-write.js";
 import {
-  CALL_MONITOR_P95_MIN_SAMPLES,
-  callMonitorBucketIndex,
-  callMonitorWindow,
   parseCallMonitorRange,
   type CallMonitorRange
 } from "../../src/lib/callMonitorWindow.js";
@@ -2783,6 +2782,8 @@ export async function readCallMonitorSnapshot(options: {
   range?: CallMonitorRange;
   slowMs?: number;
   now?: Date;
+  signal?: AbortSignal;
+  ticket?: AdmitTicket;
 } = {}): Promise<CallMonitorSnapshot> {
   const range = parseCallMonitorRange(options.range);
   const slowMs = Math.max(
@@ -2790,176 +2791,18 @@ export async function readCallMonitorSnapshot(options: {
     1
   );
   const now = options.now ?? new Date();
-  const plan = callMonitorWindow(range, now);
-  const database = await getDb();
-
-  const rows = database.prepare(`
-    SELECT id, ts, user_id, tool, outcome, duration_ms, request_id, trace_id, decision_reason,
-           eval_mark, args_summary, ingress_kind, error_detail
-    FROM access_log
-    WHERE ts >= ? AND ts <= ?
-    ORDER BY ts DESC, id DESC
-  `).all(plan.since, plan.until) as Array<{
-    id: number;
-    ts: string;
-    user_id: string;
-    tool: string;
-    outcome: "ok" | "error" | "denied";
-    duration_ms: number;
-    request_id: string;
-    trace_id: string | null;
-    decision_reason: string | null;
-    eval_mark: number | null;
-    args_summary: string | null;
-    ingress_kind: string | null;
-    error_detail: string | null;
-  }>;
-
-  // Spec 189 §5.3 — every KPI, bucket, tool ranking, recent failure and
-  // recent denial on this page is computed from the SAME Default Usage set.
-  // Protocol events and default-view-excluded eval probes are excluded.
-  const businessRows = rows.filter((row) =>
-    classifyUsage({
-      tool: row.tool,
-      outcome: row.outcome,
-      ingressKind: row.ingress_kind,
-      errorDetail: row.error_detail,
-      evalMark: row.eval_mark === 1,
-      args: parseJsonObject(row.args_summary)
-    }) === "default_usage"
-    && callMonitorBucketIndex(row.ts, plan) >= 0
-  );
-
-  const bucketTotals = plan.buckets.map(() => ({
-    businessCalls: 0,
-    okCalls: 0,
-    errorCalls: 0,
-    deniedCalls: 0,
-    slowCalls: 0,
-    durations: [] as number[]
-  }));
-  const tools = new Map<string, { tool: string; calls: number; denied: number; errors: number }>();
-  const durations: number[] = [];
-  for (const row of businessRows) {
-    const index = callMonitorBucketIndex(row.ts, plan);
-    const bucket = bucketTotals[index];
-    if (!bucket) continue;
-    bucket.businessCalls += 1;
-    if (row.outcome === "ok") bucket.okCalls += 1;
-    if (row.outcome === "error") bucket.errorCalls += 1;
-    if (row.outcome === "denied") bucket.deniedCalls += 1;
-    if (row.duration_ms > slowMs) bucket.slowCalls += 1;
-    if (Number.isFinite(row.duration_ms)) {
-      bucket.durations.push(row.duration_ms);
-      durations.push(row.duration_ms);
+  return runCallMonitor(async () => ({
+    dbPath: db?.name ?? resolveAuditDbFilePath(
+      process.env.LUCY_AUDIT_DB?.trim() ? "" : await resolveProjectRoot()
+    ),
+    range,
+    now,
+    thresholds: {
+      p95LatencyMs: slowMs,
+      maxErrorRate: Number(process.env.LUCY_OBSERVABILITY_MAX_ERROR_RATE ?? 0.02),
+      maxDeniedRate: Number(process.env.LUCY_OBSERVABILITY_MAX_DENIED_RATE ?? 0.1)
     }
-
-    const tool = tools.get(row.tool) ?? { tool: row.tool, calls: 0, denied: 0, errors: 0 };
-    tool.calls += 1;
-    if (row.outcome === "denied") tool.denied += 1;
-    if (row.outcome === "error") tool.errors += 1;
-    tools.set(row.tool, tool);
-  }
-
-  const series = plan.buckets.map((bucket, index) => {
-    const totals = bucketTotals[index] ?? {
-      businessCalls: 0,
-      okCalls: 0,
-      errorCalls: 0,
-      deniedCalls: 0,
-      slowCalls: 0,
-      durations: []
-    };
-    const hasCalls = totals.businessCalls > 0;
-    return {
-      start: bucket.start,
-      businessCalls: totals.businessCalls,
-      okCalls: totals.okCalls,
-      errorCalls: totals.errorCalls,
-      deniedCalls: totals.deniedCalls,
-      successRate: hasCalls ? rate(totals.okCalls, totals.businessCalls) : null,
-      errorRate: hasCalls ? rate(totals.errorCalls, totals.businessCalls) : null,
-      deniedRate: hasCalls ? rate(totals.deniedCalls, totals.businessCalls) : null,
-      p95Ms: totals.businessCalls >= CALL_MONITOR_P95_MIN_SAMPLES
-        ? percentile(totals.durations, 0.95)
-        : null,
-      slowCalls: totals.slowCalls
-    };
-  });
-
-  const okCalls = series.reduce((sum, point) => sum + point.okCalls, 0);
-  const errorCalls = series.reduce((sum, point) => sum + point.errorCalls, 0);
-  const deniedCalls = series.reduce((sum, point) => sum + point.deniedCalls, 0);
-  const businessCalls = series.reduce((sum, point) => sum + point.businessCalls, 0);
-  // Spec 143: slow call is strictly greater than slowMs (not capped by preview slice).
-  const slowCalls = series.reduce((sum, point) => sum + point.slowCalls, 0);
-
-  const recentFailures = businessRows
-    .filter((row): row is typeof row & { outcome: "error" | "denied" } =>
-      row.outcome === "error" || row.outcome === "denied")
-    .slice(0, 20)
-    .map((row) => ({
-      id: row.id,
-      ts: row.ts,
-      tool: row.tool,
-      outcome: row.outcome,
-      durationMs: row.duration_ms,
-      userId: row.user_id,
-      decisionReason: row.decision_reason ?? undefined,
-      requestId: row.request_id,
-      traceId: row.trace_id ?? undefined
-    }));
-
-  const thresholds = {
-    p95LatencyMs: slowMs,
-    maxErrorRate: Number(process.env.LUCY_OBSERVABILITY_MAX_ERROR_RATE ?? 0.02),
-    maxDeniedRate: Number(process.env.LUCY_OBSERVABILITY_MAX_DENIED_RATE ?? 0.1)
-  };
-  const p95Ms = percentile(durations, 0.95);
-  const successRate = rate(okCalls, businessCalls);
-  const errorRate = rate(errorCalls, businessCalls);
-  const deniedRate = rate(deniedCalls, businessCalls);
-  const violations: Array<"latency_p95" | "error_rate" | "denied_rate"> = [];
-  let status: "ok" | "warn" | "no_data" = "ok";
-  if (businessCalls <= 0) {
-    status = "no_data";
-  } else {
-    if ((p95Ms ?? 0) > thresholds.p95LatencyMs) violations.push("latency_p95");
-    if (errorRate > thresholds.maxErrorRate) violations.push("error_rate");
-    if (deniedRate > thresholds.maxDeniedRate) violations.push("denied_rate");
-    if (violations.length > 0) status = "warn";
-  }
-
-  return {
-    generatedAt: now.toISOString(),
-    window: {
-      range: plan.range,
-      timeZone: plan.timeZone,
-      bucket: plan.bucket,
-      bucketCount: plan.bucketCount,
-      since: plan.since,
-      until: plan.until,
-      slowMs
-    },
-    series,
-    traffic: {
-      businessCalls,
-      okCalls,
-      errorCalls,
-      deniedCalls,
-      successRate,
-      errorRate,
-      deniedRate
-    },
-    latency: {
-      p50Ms: percentile(durations, 0.5),
-      p95Ms,
-      slowCalls
-    },
-    slo: { thresholds, status, violations },
-    topTools: [...tools.values()].sort((a, b) => b.calls - a.calls).slice(0, 10),
-    recentFailures
-  };
+  }), options.signal, options.ticket);
 }
 
 export async function searchAccessLogs(options: {
