@@ -817,7 +817,7 @@ try {
   }
   if (stageName === "owner") {
     const { ownerDelegation } = await import("./owner.mjs");
-    await ownerDelegation({ run: RUN, open: () => open(ownerCookie, "/admin/accounts", "当前版本"),
+    await ownerDelegation({ run: RUN, open: (path = "/admin/accounts", ready = "当前版本") => open(ownerCookie, path, ready),
       observed, account, ensureRole, createAgent, mcp, ask, truth, report, step: value => { stage = value; } });
   }
   if (stageName === "browser")

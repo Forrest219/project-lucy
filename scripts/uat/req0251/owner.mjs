@@ -6,9 +6,29 @@ export async function ownerDelegation({ run, open, observed, account, ensureRole
   const role = "manager_" + run, actor = "delegated_" + run, target = "consumer_" + run;
   const reader = "limited_" + run, tool = "gov_agent_apply";
   step("prepare explicit grants");
-  await ensureRole(role, { permission_model_version: 2, allow: {
-    ops: [{ tools: [tool], actions: ["toggle"], asset_kinds: ["governance"] }]
-  } });
+  step("owner grants a single action on a blank role");
+  const editor = await open("/admin/roles/new", "授权角色标识");
+  await editor.locator("#role-id-input").fill(role);
+  await editor.locator("summary").filter({ hasText: "配置助手任务" }).click();
+  await editor.getByLabel("受托变更 · 停用或启用助手").check();
+  await editor.getByRole("button", { name: "清空业务工具" }).click();
+  const start = performance.now();
+  await editor.getByRole("button", { name: "保存权限配置" }).click();
+  const confirmRole = editor.getByTestId("role-review-confirm");
+  await confirmRole.waitFor();
+  await editor.getByText("新增 受托变更 · 停用或启用助手", { exact: true }).waitFor();
+  await observed(editor, "role preview", start);
+  const commitRole = editor.waitForResponse(r => r.url().endsWith("/api/admin/roles") &&
+    r.request().method() === "POST" && r.request().postDataJSON().dryRun === false);
+  const saving = performance.now();
+  await confirmRole.click();
+  const saved = await commitRole;
+  assert.equal(saved.status(), 200);
+  const allow = saved.request().postDataJSON().role.allow;
+  assert.deepEqual(allow, {ops:[{ tools:[tool], asset_kinds:["governance"], actions:["toggle"] }]});
+  await confirmRole.waitFor({ state: "hidden" });
+  await observed(editor, "role saved", saving);
+  await editor.close();
   await ensureRole(reader, { permission_model_version: 2, allow: {
     connections: ["sqlite-demo"], tableSelectors: [{ connection: "sqlite-demo", schema: "main", names: ["orders"], row_access: "all" }],
     tools: ["data_query_run", "data_schema_get", "data_catalog_list", "data_session_begin"]
