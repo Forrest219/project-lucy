@@ -1,3 +1,4 @@
+import { appendSecurityEvent } from "../security/durable-append.js";
 /**
  * Lucy v0.25 — P0-4 审计只读对账展示：只读 API（E10 / E11）。
  *
@@ -305,25 +306,12 @@ async function requireAdminAuditRead(
     return { ok: false };
   }
 
-  const security = await getReconciliationSecurityStore();
-  if (!security.ok) {
-    reply.code(503);
-    await reply.send({
-      ok: false,
-      error: {
-        code: "RECONCILIATION_READ_REFUSED",
-        message: "无法确认管理员身份或无法记录 meta-audit，拒绝本次对账读取"
-      }
-    });
-    return { ok: false };
-  }
-
   // ★ D-25：meta-audit 的 event_id 必须**跨进程重启唯一**。
   // （原注释保留：request.id 是每进程计数器，重启后会撞唯一约束。）
   const readToken = randomUUID();
   const requestRef = String(request.id ?? "");
 
-  const meta = await security.value.appendEvent({
+  const meta = await appendSecurityEvent({
     eventId: `reconciliation-read-${readToken}`,
     operationId: `audit-reconciliation-read-${readToken}`,
     phase: "result",
@@ -345,6 +333,12 @@ async function requireAdminAuditRead(
         message: "无法确认管理员身份或无法记录 meta-audit，拒绝本次对账读取"
       }
     });
+    return { ok: false };
+  }
+  const fresh = await revalidateAuditReadAuthority(request);
+  if (!fresh.ok) {
+    reply.code(fresh.status);
+    await reply.send({ ok: false, error: { code: fresh.code, message: fresh.message } });
     return { ok: false };
   }
   return { ok: true, actor };

@@ -49,6 +49,13 @@ vi.mock("../security/projector.js", async () => ({
   runProjection: () => { ctx.clock += ctx.stepCostMs; }
 }));
 
+vi.mock("../security/durable-append.js", () => ({
+  readLedgerWatermark: async () => {
+    ctx.clock += ctx.captureCostMs;
+    return { ok: true, value: ctx.upperSeq };
+  }
+}));
+
 vi.mock("../security/instance.js", async () => ({
   ...await vi.importActual<typeof import("../security/instance.js")>("../security/instance.js"),
   getSecurityStore: async () => ({

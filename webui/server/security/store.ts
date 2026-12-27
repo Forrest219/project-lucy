@@ -606,18 +606,8 @@ export class SecurityStore {
     return this.write((db) => inputs.map((input) => this.insertEvent(db, input)));
   }
 
-  private insertEventStmt: Database.Statement | null = null;
-
-  private insertEvent(db: Database.Database, input: SecurityEventInput): SecurityEvent {
-    const stmt =
-      this.insertEventStmt ??
-      (this.insertEventStmt = db.prepare(
-        `INSERT INTO security_events
-           (event_id, operation_id, phase, actor, actor_type, network_info, session_fingerprint, trace_id,
-            policy_version, context_version, object_hash, verdict, result_summary, audit_event_kind, endpoint_id, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      ));
-    const event: Omit<SecurityEvent, "seq"> = {
+  private eventFields(input: SecurityEventInput): Omit<SecurityEvent, "seq" | "createdAt"> {
+    return {
       eventId: input.eventId,
       operationId: input.operationId,
       phase: input.phase,
@@ -632,9 +622,36 @@ export class SecurityStore {
       verdict: input.verdict ?? "",
       resultSummary: input.resultSummary ?? "",
       auditEventKind: input.auditEventKind ?? null,
-      endpointId: input.endpointId ?? null,
-      createdAt: this.now()
+      endpointId: input.endpointId ?? null
     };
+  }
+
+  /** The durable key alone is insufficient evidence after a lost acknowledgement. */
+  confirmEvent(input: SecurityEventInput): SecurityResult<SecurityEvent | null> {
+    return this.read(db => {
+      const row = db.prepare("SELECT * FROM security_events WHERE event_id = ?").get(input.eventId) as Row | undefined;
+      if (!row) return null;
+      const actual = eventFromRow(row);
+      const expected = this.eventFields(input);
+      for (const field of Object.keys(expected) as Array<keyof typeof expected>) {
+        if (expected[field] !== actual[field]) abort("SECURITY_CONFLICT", "duplicate_event", "event content mismatch");
+      }
+      return actual;
+    });
+  }
+
+  private insertEventStmt: Database.Statement | null = null;
+
+  private insertEvent(db: Database.Database, input: SecurityEventInput): SecurityEvent {
+    const stmt =
+      this.insertEventStmt ??
+      (this.insertEventStmt = db.prepare(
+        `INSERT INTO security_events
+           (event_id, operation_id, phase, actor, actor_type, network_info, session_fingerprint, trace_id,
+            policy_version, context_version, object_hash, verdict, result_summary, audit_event_kind, endpoint_id, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ));
+    const event = { ...this.eventFields(input), createdAt: this.now() };
     try {
       const info = stmt.run(
         event.eventId,
@@ -654,6 +671,7 @@ export class SecurityStore {
         event.endpointId,
         event.createdAt
       );
+      if (info.changes !== 1) throw new Abort(unavailable("io_error", "security event insert unconfirmed"));
       return { seq: Number(info.lastInsertRowid), ...event };
     } catch (error) {
       if (String((error as { code?: unknown }).code).startsWith("SQLITE_CONSTRAINT")) {
@@ -661,6 +679,22 @@ export class SecurityStore {
       }
       throw error;
     }
+  }
+
+  /** Only the boot scanner may append recovery records. Roll back the full page on read or write errors. */
+  writeRecoveryPage<T>(
+    apply: (append: (event: SecurityEventInput) => void) => SecurityResult<T>
+  ): SecurityResult<T> {
+    return this.write(db => {
+      const result = apply(event => {
+        const inserted = this.insertEvent(db, event);
+        const proof = this.confirmEvent(event);
+        if (!proof.ok) throw new Abort(proof);
+        if (proof.value?.seq !== inserted.seq) throw new Abort(unavailable("io_error", "recovery readback failed"));
+      });
+      if (!result.ok) throw new Abort(result);
+      return result.value;
+    });
   }
 
   listEventsAfter(seq: number, limit = 500): SecurityResult<SecurityEvent[]> {
@@ -811,7 +845,9 @@ export class SecurityStore {
   listUnterminatedOperations(
     startPhase: SecurityEvent["phase"],
     terminalPhases: readonly SecurityEvent["phase"][],
-    limit = 1000
+    limit = 1000,
+    after = 0,
+    through = Number.MAX_SAFE_INTEGER
   ): SecurityResult<SecurityEvent[]> {
     const marks = terminalPhases.map(() => "?").join(", ");
     return this.read((db) =>
@@ -819,14 +855,14 @@ export class SecurityStore {
         db
           .prepare(
             `SELECT a.* FROM security_events a
-              WHERE a.phase = ?
+              WHERE a.phase = ? AND a.seq > ? AND a.seq <= ?
                 AND NOT EXISTS (
                   SELECT 1 FROM security_events b
                    WHERE b.operation_id = a.operation_id AND b.phase IN (${marks})
                 )
               ORDER BY a.seq ASC LIMIT ?`
           )
-          .all(startPhase, ...terminalPhases, limit) as Row[]
+          .all(startPhase, after, through, ...terminalPhases, limit) as Row[]
       ).map(eventFromRow)
     );
   }

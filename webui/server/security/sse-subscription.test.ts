@@ -94,4 +94,30 @@ describe("authenticated SSE subscription frames", () => {
       await close(upstream);
     }
   });
+
+  it("stops before the next frame on a lost delivery ACK and never rewrites the sent frame as failed", async () => {
+    const { Readable } = await import("node:stream");
+    const { EventEmitter } = await import("node:events");
+    const frame = 'data: {"jsonrpc":"2.0","method":"notifications/tools/list_changed"}\n\n';
+    const source = Readable.from([Buffer.from(frame + frame)]);
+    const target = Object.assign(new EventEmitter(), {
+      writeHead() {}, statusCode: 200, flushHeaders() {},
+      write: vi.fn((_bytes: Buffer, done: () => void) => done()),
+      destroy: vi.fn()
+    });
+    const delivered = vi.fn(async () => ({ ok: false }));
+    const failed = vi.fn(async () => ({ ok: true }));
+    const ledger = {
+      prepare: async () => ({ ok: true }), admit: async () => ({ ok: true }), delivered, failed
+    } as unknown as ReleaseLedger;
+    await forwardDurableSubscription(
+      source as unknown as import("node:http").IncomingMessage,
+      target as unknown as ServerResponse,
+      { ledger, context, isCurrent: () => true }
+    );
+    expect(target.write).toHaveBeenCalledTimes(1);
+    expect(target.destroy).toHaveBeenCalledTimes(1);
+    expect(delivered).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ operationId: "sse-fixture.event.1" }));
+    expect(failed).toHaveBeenCalledExactlyOnceWith(context, "subscription_closed_before_finish");
+  });
 });

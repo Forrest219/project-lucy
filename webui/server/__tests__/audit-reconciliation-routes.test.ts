@@ -18,7 +18,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hashSessionJti, openSecurityStore, type SecurityStore } from "../security/store";
-import type { SecurityEvent, SecurityResult } from "../security/types";
+import type { SecurityEvent, SecurityEventInput, SecurityResult } from "../security/types";
 import {
   configureReconciliationPorts,
   resetReconciliationPortsForTests
@@ -34,6 +34,11 @@ let store: SecurityResult<SecurityStore>;
 
 /** 可被测试改写的账本句柄（默认是真实账本）。 */
 let storeResult: SecurityResult<SecurityStore>;
+
+vi.mock("../security/durable-append.js", () => ({
+  appendSecurityEvent: async (input: SecurityEventInput) =>
+    storeResult.ok ? storeResult.value.appendEvent(input) : storeResult
+}));
 
 const trustedActorFromRequestMock = vi.fn(() => ({
   actorId: "admin-1",

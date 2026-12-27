@@ -1,35 +1,39 @@
-import { getAuditDb } from "../admin/audit.js";
-import { getSecurityStore } from "../security/instance.js";
-import { recoverInterruptedOperations } from "../security/ledger.js";
-import { AUDIT_PROJECTOR_NAME, readTargetCursor } from "../security/projector.js";
-import { recoverProjectionCursor } from "../security/recovery.js";
+import { runWrite } from "../persistence/writer.js";
+import type { RecoveryPage } from "../security/recovery-page.js";
+import type { SecurityResult } from "../security/types.js";
 
-/** The process owning the MCP listener closes operations left by its predecessor. */
-export async function recoverProxyResponseLedger(): Promise<void> {
-  const store = await getSecurityStore();
-  if (!store.ok) {
-    console.error(`[lucy-audit] ledger recovery skipped: ${store.code}/${store.reason}`);
-    return;
-  }
-  const interrupted = await recoverInterruptedOperations(store.value);
-  if (!interrupted.ok) console.error(`[lucy-audit] interrupted-operation recovery failed: ${interrupted.code}`);
-  else if (interrupted.value.interrupted.length > 0) {
-    console.warn(
-      `[lucy-audit] closed ${interrupted.value.interrupted.length} operation(s) as interrupted ` +
-      `(${interrupted.value.preparedUnconfirmed.length} had a durable response_prepared)`
-    );
+type PageResult = { closed: number; prepared: number; skipped: number; next: number; done: boolean };
+
+/** Freeze once before opening business ingress. A worker restart never performs a boot scan. */
+export async function recoverProxyResponseLedger(): Promise<boolean> {
+  try {
+    const high = await runWrite<SecurityResult<number>>("security", "highWatermark", null, { recovery: true });
+    if (!high.ok || !Number.isSafeInteger(high.value) || high.value < 0) throw Error();
+    for (const phase of ["request_admitted", "received"] as const) {
+      let after = 0;
+      let closed = 0;
+      let prepared = 0;
+      for (;;) {
+        const page: RecoveryPage = { phase, after, through: high.value };
+        const result = await runWrite<SecurityResult<PageResult>>("security", "recover", page, { recovery: true });
+        if (!result.ok) throw Error();
+        const { value } = result;
+        if (value.skipped !== 0 || !Number.isSafeInteger(value.next) || value.next > high.value ||
+            value.next < after || (!value.done && value.next === after)) throw Error();
+        closed += value.closed;
+        prepared += value.prepared;
+        if (value.done) break;
+        after = value.next;
+      }
+      if (closed) console.warn("[lucy-audit] interrupted operations", { phase, closed, prepared });
+    }
+    return true;
+  } catch {
+    console.error("[lucy-audit] ledger recovery failed, business ingress blocked");
+    return false;
   }
 }
 
-/** The control process owns the audit display projection and its cursor. */
 export async function recoverControlProjectionCursor(): Promise<void> {
-  const store = await getSecurityStore();
-  if (!store.ok) return;
-  try {
-    const target = await getAuditDb();
-    const cursor = await recoverProjectionCursor(store.value, AUDIT_PROJECTOR_NAME, () => readTargetCursor(target));
-    if (!cursor.ok) console.error(`[lucy-audit] projection cursor recovery failed: ${cursor.code}`);
-  } catch (error) {
-    console.error("[lucy-audit] projection cursor recovery failed", error instanceof Error ? error.message : "unknown");
-  }
+  await import("../security/projector.js").then(p => p.recoverControlProjection());
 }

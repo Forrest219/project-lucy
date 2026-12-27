@@ -210,7 +210,9 @@ afterEach(async () => {
     server.closeAllConnections?.();
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
-  closeSecurityStore();
+  const { closeAuditDb } = await import("../proxy/audit.js");
+  await closeAuditDb();
+  await closeSecurityStore();
   for (const [key, value] of Object.entries(saved)) {
     if (value === undefined) delete process.env[key];
     else process.env[key] = value;

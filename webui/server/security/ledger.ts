@@ -1,7 +1,8 @@
+import { recoverPage } from "./recovery-page.js";
 import { createHash } from "node:crypto";
 import { recordLedgerAppend } from "../proxy/audit-write-health.js";
 import { consumeLedgerAdmitFailure, type AuditTestLedgerScope } from "../proxy/audit-test-faults.js";
-import { getSecurityStore } from "./instance.js";
+import { appendSecurityEvent } from "./durable-append.js";
 import type { SecurityStore } from "./store.js";
 import type { SecurityEvent, SecurityEventInput, SecurityResult } from "./types.js";
 
@@ -20,7 +21,7 @@ import type { SecurityEvent, SecurityEventInput, SecurityResult } from "./types.
  * arguments, filter values, credentials or response content.
  */
 
-export const RESPONSE_TERMINAL_PHASES = ["response_delivered", "response_failed", "interrupted"] as const;
+export { RESPONSE_TERMINAL_PHASES } from "./recovery-page.js";
 
 export type ReleaseOperationContext = {
   operationId: string;
@@ -53,24 +54,11 @@ function describe(ctx: ReleaseOperationContext): Record<string, unknown> {
   return { method: ctx.method, ...(ctx.tool ? { tool: ctx.tool } : {}) };
 }
 
-type Pending = {
-  input: SecurityEventInput;
-  resolve: (result: SecurityResult<SecurityEvent>) => void;
-};
-
 export class ReleaseLedger {
-  private queue: Pending[] = [];
-  private flushScheduled = false;
-  private cachedStore: SecurityStore | null = null;
+  /** Production always uses the worker. An explicit provider is a test seam. */
+  constructor(private readonly getStore?: LedgerStoreProvider) {}
 
-  constructor(private readonly getStore: LedgerStoreProvider = getSecurityStore) {}
-
-  /**
-   * Group commit (Spec §5.1 optimization, durability unchanged): appends issued
-   * in the same event-loop turn share one transaction and one fsync. Each caller
-   * is resolved only after its event is committed.
-   */
-  private append(
+  private async append(
     ctx: ReleaseOperationContext,
     phase: SecurityEvent["phase"],
     verdict: string,
@@ -90,50 +78,11 @@ export class ReleaseLedger {
       verdict,
       resultSummary: JSON.stringify(summary)
     };
-    return new Promise((resolve) => {
-      this.queue.push({ input, resolve });
-      if (this.flushScheduled) return;
-      this.flushScheduled = true;
-      setImmediate(() => void this.flush());
-    });
-  }
-
-  private async resolveStore(): Promise<SecurityResult<SecurityStore>> {
-    if (this.cachedStore) return { ok: true, value: this.cachedStore };
+    if (!this.getStore) return appendSecurityEvent(input);
     const store = await this.getStore();
-    if (store.ok) this.cachedStore = store.value;
-    return store;
-  }
-
-  private async flush(): Promise<void> {
-    const batch = this.queue.splice(0);
-    this.flushScheduled = false;
-    if (batch.length === 0) return;
-    const store = await this.resolveStore();
-    if (!store.ok) {
-      recordLedgerAppend(false);
-      for (const item of batch) item.resolve(store);
-      return;
-    }
-    let committed = store.value.appendEventsBatch(batch.map((item) => item.input));
-    if (!committed.ok && committed.code === "SECURITY_STORE_UNAVAILABLE" && committed.reason === "closed") {
-      // The shared handle was closed (restart / reopen): drop the cache and retry once on a fresh one.
-      this.cachedStore = null;
-      const fresh = await this.resolveStore();
-      if (fresh.ok) committed = fresh.value.appendEventsBatch(batch.map((item) => item.input));
-    }
-    if (committed.ok) {
-      recordLedgerAppend(true);
-      batch.forEach((item, index) => item.resolve({ ok: true, value: committed.value[index]! }));
-      return;
-    }
-    // One bad event must not fail its neighbours: settle each on its own.
-    const single = this.cachedStore ?? store.value;
-    for (const item of batch) {
-      const result = single.appendEvent(item.input);
-      recordLedgerAppend(result.ok);
-      item.resolve(result);
-    }
+    const result = store.ok ? store.value.appendEvent(input) : store;
+    recordLedgerAppend(result.ok);
+    return result;
   }
 
   /** Must succeed before any upstream work starts. */
@@ -177,8 +126,6 @@ export type InterruptedRecoveryReport = {
   preparedUnconfirmed: string[];
 };
 
-const RECOVERY_ACTOR = { actor: "recovery", actorType: "system" } as const;
-
 /**
  * Close operations a previous process left open. Call once at boot, before the
  * proxy listens — a live in-flight operation would otherwise be misclassified.
@@ -188,27 +135,15 @@ export async function recoverInterruptedOperations(
   store: SecurityStore
 ): Promise<SecurityResult<InterruptedRecoveryReport>> {
   const report: InterruptedRecoveryReport = { interrupted: [], preparedUnconfirmed: [] };
+  const high = store.maxEventSeq();
+  if (!high.ok) return high;
+  let after = 0;
   for (;;) {
-    const open = store.listUnterminatedOperations("request_admitted", RESPONSE_TERMINAL_PHASES, 500);
-    if (!open.ok) return open;
-    if (open.value.length === 0) return { ok: true, value: report };
-    for (const admitted of open.value) {
-      const trail = store.listEventsByOperation(admitted.operationId);
-      if (!trail.ok) return trail;
-      const prepared = trail.value.some((event) => event.phase === "response_prepared");
-      const appended = store.appendEvent({
-        eventId: `${admitted.operationId}:interrupted`,
-        operationId: admitted.operationId,
-        phase: "interrupted",
-        actor: RECOVERY_ACTOR.actor,
-        actorType: RECOVERY_ACTOR.actorType,
-        verdict: prepared ? "prepared_unconfirmed" : "before_prepare",
-        resultSummary: JSON.stringify({ reason: "process_restart", prepared })
-      });
-      // A duplicate event id means a concurrent recovery already closed it; any other failure aborts.
-      if (!appended.ok && appended.reason !== "duplicate_event") return appended;
-      report.interrupted.push(admitted.operationId);
-      if (prepared) report.preparedUnconfirmed.push(admitted.operationId);
-    }
+    const page = recoverPage(store, { phase: "request_admitted", through: high.value, after });
+    if (!page.ok) return page;
+    report.interrupted.push(...page.value.closed);
+    report.preparedUnconfirmed.push(...page.value.prepared);
+    if (page.value.done) return { ok: true, value: report };
+    after = page.value.next;
   }
 }

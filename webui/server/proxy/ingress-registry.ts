@@ -16,7 +16,7 @@
  */
 
 import { randomUUID } from "node:crypto";
-import { getSecurityStore } from "../security/instance.js";
+import { recoverPage } from "../security/recovery-page.js";
 import type { SecurityStore } from "../security/store.js";
 
 export const ENDPOINT_IDS = ["mcp-http", "admin-http", "agent-audit-ingest"] as const;
@@ -236,6 +236,29 @@ export type AppendIngressReceivedInput = {
   }) => { ok: true; seq: number } | { ok: false; reason: string };
 };
 
+export function buildIngressReceivedEvent(
+  input: Omit<AppendIngressReceivedInput, "appender">
+): Parameters<AppendIngressReceivedInput["appender"]>[0] {
+  const eventId = input.operationId + ":received";
+  return {
+    eventId,
+    operationId: input.operationId,
+    phase: "received",
+    actor: input.actor,
+    actorType: input.actorType,
+    networkInfo: input.networkInfo,
+    sessionFingerprint: input.sessionFingerprint,
+    endpointId: input.endpointId,
+    verdict: "received",
+    resultSummary: JSON.stringify({
+      endpoint_id: input.endpointId,
+      attempt_id: input.attemptId,
+      method: input.method,
+      session_id: input.sessionId ?? null
+    })
+  };
+}
+
 /**
  * 追加 `received` 事件到 canonical ledger。
  *
@@ -250,23 +273,7 @@ export function appendIngressReceived(
 ): IngressReceivedResult {
   const eventId = `${input.operationId}:received`;
   try {
-    const appended = input.appender({
-      eventId,
-      operationId: input.operationId,
-      phase: "received",
-      actor: input.actor,
-      actorType: input.actorType,
-      networkInfo: input.networkInfo,
-      sessionFingerprint: input.sessionFingerprint,
-      endpointId: input.endpointId,
-      verdict: "received",
-      resultSummary: JSON.stringify({
-        endpoint_id: input.endpointId,
-        attempt_id: input.attemptId,
-        method: input.method,
-        session_id: input.sessionId ?? null
-      })
-    });
+    const appended = input.appender(buildIngressReceivedEvent(input));
     if (!appended.ok) return appended;
     return { ok: true, eventId, seq: appended.seq };
   } catch (error) {
@@ -370,84 +377,15 @@ export async function recoverUnclosedReceivedOperations(
   store: SecurityStore
 ): Promise<{ ok: true; value: RecoveryScanReport } | { ok: false; reason: string }> {
   const report: RecoveryScanReport = { closed: [], alreadyClosed: [], skippedDispatched: [] };
-  const open = store.listUnterminatedOperations("received", LEDGER_TERMINAL_PHASES, 500);
-  if (!open.ok) return { ok: false, reason: `list_unterminated_failed:${open.reason}` };
-  if (open.value.length === 0) return { ok: true, value: report };
-
-  const trails: LedgerTrailEvent[][] = [];
-  for (const received of open.value) {
-    const trail = store.listEventsByOperation(received.operationId);
-    if (!trail.ok) return { ok: false, reason: `list_operation_failed:${trail.reason}` };
-    trails.push(
-      trail.value.map((event) => ({
-        eventId: event.eventId,
-        operationId: event.operationId,
-        phase: event.phase,
-        seq: event.seq,
-        createdAt: event.createdAt
-      }))
-    );
+  const high = store.maxEventSeq();
+  if (!high.ok) return { ok: false, reason: high.reason };
+  let after = 0;
+  for (;;) {
+    const page = recoverPage(store, { phase: "received", through: high.value, after });
+    if (!page.ok) return { ok: false, reason: page.reason };
+    report.closed.push(...page.value.closed);
+    report.skippedDispatched.push(...page.value.skipped);
+    if (page.value.done) return { ok: true, value: report };
+    after = page.value.next;
   }
-
-  const unclosed = deriveUnclosedReceivedOperations(trails);
-  for (const operation of unclosed) {
-    if (operation.dispatched) {
-      // 已有 admitted 凭据 → 归既有 `recoverInterruptedOperations` 负责。
-      report.skippedDispatched.push(operation.operationId);
-      continue;
-    }
-    const eventId = `${operation.operationId}:interrupted`;
-    const appended = store.appendEvent({
-      eventId,
-      operationId: operation.operationId,
-      phase: "interrupted",
-      actor: "lucy-recovery",
-      actorType: "system",
-      verdict: "received_only",
-      resultSummary: JSON.stringify({
-        reason: "process_restart",
-        stage: "received_only",
-        prepared: false,
-        ingress_event_id: operation.ingressEventId,
-        received_seq: operation.receivedSeq
-      })
-    });
-    if (!appended.ok) {
-      // 幂等：并发/重复扫描已写入同一 event_id → 吸收，不算失败。
-      if (appended.reason === "duplicate_event") {
-        report.alreadyClosed.push(operation.operationId);
-        continue;
-      }
-      return { ok: false, reason: `append_recovery_failed:${appended.reason}` };
-    }
-    report.closed.push(operation.operationId);
-  }
-  return { ok: true, value: report };
-}
-
-/**
- * 进程启动时的恢复扫描入口（供 `buildProxy` 调用）。
- *
- * 失败**不阻断**代理启动 —— 既有 `recoverInterruptedOperations` 也是同样的
- * 「记录并保持更严格状态」语义；请求侧仍按 U3 逐请求失败关闭。
- */
-export async function runStartupRecoveryScan(): Promise<RecoveryScanReport | null> {
-  const store = await getSecurityStore();
-  if (!store.ok) {
-    console.error(`[lucy-audit] received-operation recovery skipped: ${store.code}/${store.reason}`);
-    return null;
-  }
-  const scanned = await recoverUnclosedReceivedOperations(store.value);
-  if (!scanned.ok) {
-    console.error(`[lucy-audit] received-operation recovery failed: ${scanned.reason}`);
-    return null;
-  }
-  const { closed, alreadyClosed, skippedDispatched } = scanned.value;
-  if (closed.length > 0 || alreadyClosed.length > 0) {
-    console.warn(
-      `[lucy-audit] closed ${closed.length} received-only operation(s) as interrupted ` +
-        `(${alreadyClosed.length} already closed, ${skippedDispatched.length} dispatched)`
-    );
-  }
-  return scanned.value;
 }

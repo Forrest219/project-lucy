@@ -83,12 +83,12 @@ import {
   observeResponseRelease, responseDenied, type ResponseCommitConfig
 } from "../security/response-commit.js";
 import { forwardDurableSubscription } from "../security/sse-subscription.js";
-import { getSecurityStore } from "../security/instance.js";
+import { appendSecurityEvent, readLedgerWatermark } from "../security/durable-append.js";
+import { beginIngressContext, reserveIngress } from "../persistence/writer.js";
 import {
   allocateIngressIdentity,
-  appendIngressReceived,
+  buildIngressReceivedEvent,
   buildCorrelationHeaders,
-  runStartupRecoveryScan,
   type IngressIdentity
 } from "./ingress-registry.js";
 import {
@@ -15630,15 +15630,10 @@ export function buildProxy(options: BuildProxyOptions = {}) {
   // B25：装配账本序号解析器 —— `access_log.ledger_seq` 记录行写入时
   // canonical ledger 的已提交上界，供 as-of S 视图纳入。
   setLedgerSeqResolver(async () => {
-    const store = await getSecurityStore();
-    if (!store.ok) return null;
-    const max = store.value.maxEventSeq();
+    const max = await readLedgerWatermark();
     return max.ok ? max.value : null;
   });
   void ensureAttributionJournalBaseline();
-
-  // B7：启动时**从账本**派生未闭合操作并幂等追加恢复标记；不重放业务。
-  void runStartupRecoveryScan();
 
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
     // Never logs Authorization, bodies, query values, or arbitrary paths; logging failures must not affect the request.
@@ -15796,12 +15791,14 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     const readWait = createSemanticReadWaitContext(req, res, "");
     const authorizationStamp = beginAuthorizationAdmission();
     onResponseCleanup(res, authorizationStamp.release);
+    const persistence: { release?: () => void; settled?: Promise<void> } = {};
     const handle = async () => {
     let ingress: IngressIdentity | undefined;
     let shape: ReturnType<typeof ledgerRequestShape> | undefined;
     try {
       // 宿主 attested 确认：非 tools/call，先于 MCP 准入信封校验。
       if (await handleSourceAmbiguityHostConfirm(req, res, identifyBearer)) return;
+      beginIngressContext();
 
       // ─── Lucy v0.25 / L25-09 S02 / B6 / D3 ────────────────────────────────
       // 入口身份在**准入之前**分配：operation_id / attempt_id / ingress_event_id
@@ -15816,9 +15813,10 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         ingress: ingressIdentity,
         // 入口持久化屏障：`received` 写入成功才允许后续的授权 / 分派。
         onReceived: async ({ identity, sessionId }) => {
-          const store = await getSecurityStore();
-          if (!store.ok) return { ok: false, reason: "security_store_unavailable" };
-          const appended = appendIngressReceived({
+          const release = reserveIngress(req.method === "GET" ? "stream" : "post");
+          if (!release) return { ok: false, reason: "writer_capacity" };
+          persistence.release = release;
+          const appended = await appendSecurityEvent(buildIngressReceivedEvent({
             operationId: ingressIdentity.operationId,
             attemptId: ingressIdentity.attemptId,
             endpointId: ingressIdentity.endpointId,
@@ -15827,31 +15825,18 @@ export function buildProxy(options: BuildProxyOptions = {}) {
             networkInfo: req.socket?.remoteAddress,
             sessionFingerprint: identity.tokenHashPrefix,
             method: req.method ?? "",
-            sessionId,
-            appender: (event) => {
-              const committed = store.value.appendEvent({
-                eventId: event.eventId,
-                operationId: event.operationId,
-                phase: event.phase,
-                actor: event.actor,
-                actorType: event.actorType,
-                networkInfo: event.networkInfo,
-                sessionFingerprint: event.sessionFingerprint,
-                endpointId: event.endpointId,
-                verdict: event.verdict,
-                resultSummary: event.resultSummary
-              });
-              if (!committed.ok) return { ok: false, reason: committed.reason };
-              return { ok: true, seq: committed.value.seq };
-            }
-          });
+            sessionId
+          }));
           if (!appended.ok) return { ok: false, reason: appended.reason };
           // REQ-0219 D4 — a committed `received` enters the process in-flight set.
           markIngressLive(ingressIdentity.operationId);
           // Share the transport diagnostics listener. A close can precede
           // the durable receipt while admission waits for the store.
           liveIngressId = ingressIdentity.operationId;
-          if (responseSettled) markIngressSettled(liveIngressId);
+          if (responseSettled || req.aborted || res.destroyed || res.writableEnded) {
+            markIngressSettled(liveIngressId);
+            return { ok: true };
+          }
           // U12：仅在 received 已提交后回传三项审计关联头。
           const headers = buildCorrelationHeaders(ingressIdentity);
           for (const [name, value] of Object.entries(headers)) res.setHeader(name, value);
@@ -15986,6 +15971,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
             }
             installGatedResponseForAdmittedRequest(res, {
               ledger, context, requestId: null, isCurrent, config: options.responseCommit,
+              onWorkRegistered: settled => { persistence.settled = settled; },
               onSettled: options.onOperationSettled,
               onHandlerEnd: (handlerBufferBytes) => {
                 const capture = auditCaptureOf();
@@ -16026,13 +16012,18 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         });
         return;
       }
+      let admissionStop = "AUDIT_UNAVAILABLE";
       const gated = await beginGatedResponse(res, {
+        onAdmissionStopped: reason => { admissionStop = reason; },
         ledger,
         context,
         requestId: shape.requestId,
         isCurrent: () => barrier.isCurrent(),
         config: options.responseCommit,
-        onWorkRegistered: trackMcpResponseCommit,
+        onWorkRegistered: settled => {
+          persistence.settled = settled;
+          trackMcpResponseCommit(settled);
+        },
         onSettled: options.onOperationSettled,
         onHandlerEnd: (handlerBufferBytes) => {
           const capture = auditCaptureOf();
@@ -16068,8 +16059,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
           ingress,
           httpMethod: req.method ?? "",
           tool: shape?.tool ?? shape?.method ?? "unknown",
-          outcome: "error",
-          errorDetail: "AUDIT_UNAVAILABLE",
+          outcome: admissionStop === "authorization_revoked" ? "denied" : "error",
+          errorDetail: admissionStop,
           requestId: shape?.requestId ?? "",
           ingressKind: ingressKindOf(shape?.method, req.method ?? "")
         });
@@ -16148,6 +16139,11 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       authorizationStamp.release();
       res.off("close", authorizationStamp.release);
       readWait.close();
+      try {
+        await persistence.settled;
+      } finally {
+        persistence.release?.();
+      }
     }
   });
 

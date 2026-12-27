@@ -1,3 +1,4 @@
+import { closeWriter } from "../persistence/writer.js";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { resolveProjectRoot } from "../project.js";
@@ -33,7 +34,7 @@ export async function getSecurityStore(): Promise<SecurityResult<SecurityStore>>
     };
   }
   if (cached && cached.root === root) return { ok: true, value: cached.store };
-  closeSecurityStore();
+  closeCachedHandles();
   const opened = openSecurityStore(root, { now: () => Date.now() });
   if (!opened.ok) return opened;
   cached = { root, store: opened.value };
@@ -94,7 +95,12 @@ export async function securityStorePath(): Promise<string | null> {
 }
 
 /** Close the cached handle (server shutdown, and tests simulating a restart). */
-export function closeSecurityStore(): void {
+export function closeSecurityStore(): Promise<void> {
+  closeCachedHandles();
+  return closeWriter("security").catch(() => console.error("[lucy-audit] security writer close failed"));
+}
+
+function closeCachedHandles(): void {
   closeReconciliationSecurityStore();
   if (!cached) return;
   try {

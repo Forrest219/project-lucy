@@ -1,3 +1,4 @@
+import { reserveIngress } from "../persistence/writer.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { digestBody, type ReleaseLedger, type ReleaseOperationContext } from "./ledger.js";
 import { openDurableSseHandshake } from "./sse-handshake.js";
@@ -23,7 +24,24 @@ async function releaseFrame(
   bytes: Buffer,
   sequence: number
 ): Promise<boolean> {
+  // Enter a child async context. The parent stream keeps its reservation.
+  await Promise.resolve();
   if (!writable(res, parent) || bytes.byteLength > MAX_FRAME_BYTES) return false;
+  const release = reserveIngress("frame");
+  if (!release) return false;
+  try {
+    return await commitFrame(res, parent, bytes, sequence);
+  } finally {
+    release();
+  }
+}
+
+async function commitFrame(
+  res: ServerResponse,
+  parent: Subscription,
+  bytes: Buffer,
+  sequence: number
+): Promise<boolean> {
   const context = { ...parent.context, operationId: `${parent.context.operationId}.event.${sequence}`, method: "GET/SSE" };
   const { ledger } = parent;
   const admitted = await ledger.admit(context);
@@ -43,10 +61,9 @@ async function releaseFrame(
         resolve(!error && !res.destroyed);
       });
     });
-    return handoff;
+    return handoff && (await ledger.delivered(context)).ok;
   } finally {
-    if (handoff) await ledger.delivered(context);
-    else await ledger.failed(context, "subscription_frame_not_released");
+    if (!handoff) await ledger.failed(context, "subscription_frame_not_released");
   }
 }
 

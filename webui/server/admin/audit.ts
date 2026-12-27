@@ -1,3 +1,4 @@
+import { readLedgerWatermark } from "../security/durable-append.js";
 import { createHash } from "node:crypto";
 import Database from "better-sqlite3";
 import { createReadStream, mkdirSync, readFileSync } from "node:fs";
@@ -7193,13 +7194,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
     return runAuditExportHeavy(
       request,
       async () => {
-        const store = await getSecurityStore();
-        if (!store.ok) {
-          reply.code(503);
-          return { ok: false, error: { code: "SECURITY_STORE_UNAVAILABLE", message: "security store unavailable" } };
-        }
-        // B19 / E-2：`S` 的唯一正确来源是账本已提交上界。
-        const upperSeq = store.value.maxEventSeq();
+        const upperSeq = await readLedgerWatermark();
         if (!upperSeq.ok) {
           reply.code(503);
           return { ok: false, error: { code: "SECURITY_STORE_UNAVAILABLE", message: "ledger watermark unavailable" } };
@@ -7290,12 +7285,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
     return runAuditExportHeavy(
       request,
       async () => {
-        const store = await getSecurityStore();
-        if (!store.ok) {
-          reply.code(503);
-          return { ok: false, error: { code: "SECURITY_STORE_UNAVAILABLE", message: "security store unavailable" } };
-        }
-        const upperSeq = store.value.maxEventSeq();
+        const upperSeq = await readLedgerWatermark();
         if (!upperSeq.ok) {
           reply.code(503);
           return { ok: false, error: { code: "SECURITY_STORE_UNAVAILABLE", message: "ledger watermark unavailable" } };

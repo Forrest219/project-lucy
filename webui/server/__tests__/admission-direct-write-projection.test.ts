@@ -134,6 +134,31 @@ describe("REQ-0219 A1 — admission direct-write rows carry the operation ID", (
     });
   });
 
+  it("REQ-0136 received 已提交但连接先关闭时不读请求体，保留一行直接拒绝", async () => {
+    const { admitMcpRequest } = await import("../proxy/admission");
+    const response = makeRes(writes);
+    const readBody = vi.fn(async () => Buffer.alloc(0));
+    const admitted = await admitMcpRequest(makeReq({ method: "POST", url: "/mcp" }), response, audit, {
+      skillsPassthroughEnabled: false,
+      identifyBearer: async () => ({
+        ok: true,
+        identity: { userId: "agent-a", tokenLabel: "t", tokenHashPrefix: "sha256:a" }
+      }),
+      readBody,
+      onReceived: async () => {
+        Object.assign(response, { destroyed: true });
+        return { ok: true };
+      },
+      ingress: { operationId: "closed", endpointId: "mcp-http" }
+    });
+    expect(admitted.ok).toBe(false);
+    expect(writes).toHaveLength(0);
+    expect(readBody).not.toHaveBeenCalled();
+    expect(entries).toMatchObject([{
+      operationId: "closed", directWrite: true, errorDetail: "client_closed_before_dispatch"
+    }]);
+  });
+
   it("onReceived 失败 503 直接写出行带操作 ID", async () => {
     const { admitMcpRequest } = await import("../proxy/admission");
     await admitMcpRequest(makeReq({ method: "POST", url: "/mcp" }), makeRes(writes), audit, {

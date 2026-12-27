@@ -1,3 +1,4 @@
+import { AsyncResource } from "node:async_hooks";
 import type { ServerResponse } from "node:http";
 import {
   AuditTestFaultError,
@@ -83,6 +84,7 @@ export type GatedResponseInput = {
   /** False once a narrowing committed after admission (T04-3 barrier). */
   isCurrent: () => boolean;
   config?: ResponseCommitConfig;
+  onAdmissionStopped?: (reason: "client_closed_before_dispatch" | "authorization_revoked") => void;
   /** Called once the operation reached a terminal state (e.g. to schedule projection). */
   onSettled?: () => void;
   /** Registers real gate work: includes pending prepare AND terminal writes after transport close. */
@@ -199,15 +201,29 @@ export function writeAuditUnavailable(res: ServerResponse, requestId?: string | 
 }
 
 /**
- * Admit the request into the ledger and gate its response. Returns false (after
- * answering 503 `AUDIT_UNAVAILABLE`) when the request could not be admitted;
- * the handler must then not run.
+ * Admit the request into the ledger and gate its response. A missing receipt,
+ * client disconnect or revoked authorization stops dispatch.
  */
 export async function beginGatedResponse(res: ServerResponse, input: GatedResponseInput): Promise<boolean> {
   const admitted = await input.ledger.admit(input.context);
   if (!admitted.ok) {
     console.error(`[lucy-proxy] audit admit failed op=${input.context.operationId} reason=${admitted.code}`);
     writeAuditUnavailable(res, input.requestId);
+    return false;
+  }
+  // The close event may have already fired while waiting for the admission
+  // ACK. Installing a fresh listener then would both leak the slot and dispatch.
+  if (res.destroyed || res.writableEnded || !input.isCurrent()) {
+    const closed = res.destroyed || res.writableEnded;
+    const reason = closed ? "client_closed_before_dispatch" : "authorization_revoked";
+    if (!closed && !res.headersSent) {
+      const body = errorBody(input.requestId, -32003, "Access denied: authorization_revoked", "authorization_revoked");
+      res.writeHead(403, { "content-type": "application/json", "content-length": body.byteLength });
+      res.end(body);
+    }
+    input.onAdmissionStopped?.(reason);
+    await input.ledger.failed(input.context, reason);
+    input.onSettled?.();
     return false;
   }
   installGatedResponseForAdmittedRequest(res, input);
@@ -293,7 +309,7 @@ class ResponseGate {
     res.once("close", this.beforeDeliveryClose);
   }
 
-  private readonly beforeDeliveryClose = () => this.onClose();
+  private readonly beforeDeliveryClose = AsyncResource.bind(() => this.onClose());
 
   private startClock(): void {
     if (this.timer) return;
@@ -473,11 +489,11 @@ class ResponseGate {
     // Transfer close ownership synchronously. The pre-commit listener is inert
     // after settled=true and retaining both exhausts the response listener budget.
     this.res.off("close", this.beforeDeliveryClose);
-    const onFinish = () => {
+    const onFinish = AsyncResource.bind(() => {
       this.res.off("close", onClose);
       void this.terminal("delivered");
-    };
-    const onClose = () => {
+    });
+    const onClose = AsyncResource.bind(() => {
       if (!this.res.writableFinished) {
         this.res.off("finish", onFinish);
         try {
@@ -487,7 +503,7 @@ class ResponseGate {
         }
         void this.terminal("failed", "client_closed_before_finish");
       }
-    };
+    });
     this.res.once("finish", onFinish);
     this.res.once("close", onClose);
   }

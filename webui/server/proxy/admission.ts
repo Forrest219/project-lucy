@@ -497,7 +497,7 @@ export async function admitMcpRequest(
     }
     if (!received.ok) {
       console.error(`[lucy-proxy] ingress received append failed reason=${received.reason}`);
-      const responseBytes = writeJson(
+      const responseBytes = req.aborted || res.destroyed || res.writableEnded ? 0 : writeJson(
         res,
         503,
         {
@@ -519,6 +519,14 @@ export async function admitMcpRequest(
     }
   }
 
+  // A peer may disappear while the receipt is in the writer queue.
+  if (req.aborted || res.destroyed || res.writableEnded) {
+    recordDirectWrite(audit, req, 0, {
+      ingress: options.ingress, userId: identity.userId, client: identity.client,
+      tool: req.method ?? "unknown", outcome: "error", errorDetail: "client_closed_before_dispatch"
+    });
+    return { ok: false };
+  }
   const body = httpMethod === "POST" ? await options.readBody(req) : Buffer.alloc(0);
   const peeked = peekEnvelope(body);
 
