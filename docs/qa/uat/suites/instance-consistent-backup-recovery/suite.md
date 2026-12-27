@@ -7,7 +7,7 @@
 | 关联 | [Spec](../../../../specs/lucy-20261212-instance-consistent-backup-recovery-spec.md) · [Plan](../../../../plans/lucy-20261212-instance-consistent-backup-recovery-plan.md) · [收口评估](../../../../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) |
 | 环境 | 隔离 Docker Compose [lean](../../scale-baseline.md#0-环境档位选型leanscale)，运维受控入口、API、纯 MCP。按 Plan 不改 WebUI 时豁免页面验证。若变更登录或恢复界面，先补交互合同、登记 WebUI 并做真实前台浏览器与 API 分列计时 |
 | MIP | `mip linked`。跨进程冻结、恢复准入与凭据检查可能影响并发问询，关联 [UAT-MIP](../mcp-inquiry-performance/suite.md) 受影响的合法请求与拒绝对照，保留同候选实测。冻结耗时单列。 |
-| 结果 | **NOT RUN**（正式全套未执行，局部工程验证见记录，[2026-12-27 记录](runs/2026-12-27-integration/report.md)） |
+| 结果 | **NOT RUN**（正式全套未执行，局部工程验证见记录，[2026-12-27 记录](runs/2026-12-27-partial/report.md)） |
 
 ## 起点与独立依据
 
@@ -38,4 +38,4 @@
 
 ## 跑次
 
-[2026-12-27 工程核验](runs/2026-12-27-integration/report.md)。已接入恢复命令、跨进程冻结和独立卷隔离，真实执行代复核见跑次。仍缺全拓扑冻结、WAL 重签、局部准入与 MIP。
+[2026-12-27 工程核验](runs/2026-12-27-partial/report.md)。已接入恢复命令、跨进程冻结和独立卷隔离，真实执行代复核见跑次。局部准入及全局接手已演练，仍缺全拓扑冻结、真实 WAL 恢复和 MIP。

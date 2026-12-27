@@ -6,7 +6,7 @@
 | 稳定 ID | `REQ-0174` |
 | 类型 | 概念 |
 | 优先级 | P0（0.40 架构盘点建议） |
-| 阶段 | S3｜v0.3。已接入恢复命令、跨进程冻结和独立卷隔离，真实执行代复核见跑次。仍缺全拓扑冻结、WAL 重签、局部准入与 MIP。[集成裁决](../../reviews/2026-12-27-ops-s5-integration.md) |
+| 阶段 | S3｜v0.3。已接入恢复命令、跨进程冻结和独立卷隔离，真实执行代复核见跑次。局部准入及全局接手已演练，仍缺全拓扑冻结、真实 WAL 恢复和 MIP。[集成裁决](../../reviews/2026-12-27-ops-s5-integration.md) |
 | 目标版本 | v0.45.0（计划标签） |
 | 授权边界 | 2026-12-25 已获 S3 开发授权，工程核验见 [Wave-3](../../reviews/2026-12-25-v045-batch2-s3-wave3-uat-evidence.md)。正式 UAT NOT RUN，2026-12-27 已授权继续开发与隔离验收。 |
 | 测试台 | [套件](../../qa/uat/suites/instance-consistent-backup-recovery/suite.md) · NOT RUN |

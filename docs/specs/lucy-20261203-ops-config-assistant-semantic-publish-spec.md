@@ -20,8 +20,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | **S4.1** |
-| 状态 | S4.1｜v0.3。开发授权已获得，[终审](../reviews/2026-12-25-req0176-s2-independent-review.md)。双名发布与[前台复验](../qa/uat/suites/ops-config-assistant-semantic-publish/runs/2026-12-27-owner/report.md)已完成，整套 BLOCKED，原批次索引重试已修，待集成复验 |
+| 阶段 | **S5** |
+| 状态 | S5｜v0.3。开发授权已获得，[终审](../reviews/2026-12-25-req0176-s2-independent-review.md)。双名发布与[前台复验](../qa/uat/suites/ops-config-assistant-semantic-publish/runs/2026-12-27-owner/report.md)已完成，整套 PASS，单体语义发布、原批重试与原身份复问通过 |
 | 前置复核 | [2026-12-27 五组隔离验证](../reviews/2026-12-27-req0176-publish-prerequisites.md)。[§3 开发前置复核通过](../reviews/2026-12-27-req0176-publish-service-review.md)，双名发布已集成 |
 | 关联需求 | [REQ-0176](../backlog/entries/REQ-0176-ops-config-assistant-semantic-publish.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-config-assistant-semantic-publish-plan.md) |
@@ -193,7 +193,7 @@ recover/replay under existing idempotency -> verify original authorized query pl
 | SC-13 | 原身份纯 MCP 在发布确认后核对新规则及独立参考值；受影响暂不可用时有同入口恢复，恢复后原请求成交；无关合法问题同窗可用；维护人工步骤与确认点实记，不把 API 成功当答案正确 |
 | SC-14 | 仅系统运维身份不能发布或读未授业务正文；明确获授发布的兼岗／Explorer 身份合法成交；跨 grant 拼接、提交前撤权拒绝且无业务提升；高危发权仍走所有者既有 WebUI |
 
-最低充分档 **lean**，复用已有卷；专属小批量两表、一个业务规则改动、合法 staged 批次与独立消费者，既有卷不清空。水位只引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。后续先 Day-0 计划负控／整批正控／失败恢复，再补全部 SC。现有范围为纯 MCP，默认不强制浏览器；若扩大用户可见 WebUI 先修合同与前台计时。发布 MCP 前置未齐不实现；本次不启动夹具、不执行 UAT，测试台保持 NOT RUN，已有合法治理入口继续保留。
+最低充分档 **lean**，复用已有卷；专属小批量两表、一个业务规则改动、合法 staged 批次与独立消费者，既有卷不清空。水位只引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。后续先 Day-0 计划负控／整批正控／失败恢复，再补全部 SC。已补前台授权与交接的可见、聚焦和计时证据，见测试台。已有合法治理入口继续保留。
 
 ## 10. `main @ 2a8feae9` 代码基线校准与上游 S2 对齐
 

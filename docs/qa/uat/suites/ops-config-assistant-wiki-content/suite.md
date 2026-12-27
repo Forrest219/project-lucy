@@ -9,7 +9,7 @@
 | 环境 | 隔离 Docker `lean`（复用既有 named volume）；真实 Public MCP（`:7879`，Bearer token）；独立正文／ACL／消费者／问数对照身份；**WebUI 回归臂**须真实前台浏览器（`headless:false`，页面可见且聚焦）＋即时计时，页面与 API 耗时分列；缺证不得 PASS |
 | MIP | 豁免（suite-faces）：本套件验收配置助手控制面写／门禁与既有 WebUI 回归；**范围不含**问数暖态热路径。MCP 功能收口不依赖 [UAT-MIP](../mcp-inquiry-performance/suite.md)；若未来主张问数暖态性能，须另挂该套对照与可比基线（见其 [baselines](../mcp-inquiry-performance/baselines/README.md)），缺证不得主张该性能收口。本项不主张问询性能通过 |
 | 驱动脚本 | `scripts/uat/req0175-wiki-mcp-uat.mjs`（纯 MCP 正反控 + Playwright 前台浏览器回归 + 即时计时） |
-| 结果 | **PASS WITH FINDINGS**（集成镜像 17/17，历史 CAW-09 失败保留。初始授权由管理 API 准备，运行确认故障由集成测试注入，[2026-12-27 记录](runs/2026-12-27-integration/report.md)） |
+| 结果 | **PASS**（[联合复验](runs/2026-12-27-unified/report.md)，保留原批次失败及边界） |
 
 ## 夹具与执行前置
 

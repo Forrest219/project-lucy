@@ -647,7 +647,7 @@ async function runBrowserArm(readerClient) {
     assert(seed.acl.roles.join() === ROLE.reader, "预建读者不符");
     const revised = await mcpPreviewCommit(writer, "gov_wiki_content_apply", { operation: "update",
       targets: [{ key, expected: seed.file_version, content: baseMarker + "-updated" }] }, RUN + "-existing");
-    assert(revised.commit?.data?.operation_state === "succeeded", "无预设时更新现有文档失败");
+    assert(revised.commit?.data?.operation_state === "succeeded", "无预设时更新现有文档失败 "+[revised.preview.data?.code, revised.preview.data?.reason,revised.commit?.data?.operation_state,revised.commit?.data?.code,revised.commit?.data?.reason].join("/"));
     const renewed = await changePreset("roles");
     assert(renewed?.version && renewed.version !== prior.version && renewed.roles.join() === ROLE.reader, "预设换版失败");
     expectToolError(await writer.call("gov_wiki_content_apply", { ...stale, idempotency_key: RUN + "-renewed" }),
@@ -988,10 +988,10 @@ async function verifyRecovery(project) {
   const folder = "/data/lucy/config/wiki/" + path.dirname(key);
   const writer = await mcpFor(`req0175-${RUN}-writer`);
   const versions = async () => expectApiOk(await http("GET", "/api/wiki/" + encodeURIComponent(key) + "/versions", { cookie: ownerCookie }), "故障版本").versions.length;
-  const state = id => JSON.parse(exec("node", "--no-warnings", "-e", `
+  const state = (id, target = key) => JSON.parse(exec("node", "--no-warnings", "-e", `
     const db = new (require("node:sqlite").DatabaseSync)("/data/lucy/.ktx-ui/audit.sqlite", {readOnly: true});
     const row = db.prepare("SELECT o.status, t.status AS target, t.effect_phase, c.write_status AS audit FROM ops_operations o JOIN ops_targets t ON o.operation_key=t.operation_key JOIN config_change_log c ON c.id=t.audit_id WHERE o.actor=? AND o.operation_key=? AND t.target_id=?").get(...process.argv.slice(1));
-    console.log(JSON.stringify(row ?? {}));`, AGENT.writer, sha256("lucy.ops.operation\u0000" + id + "\u0000" + tool), key));
+    console.log(JSON.stringify(row ?? {}));`, AGENT.writer, sha256("lucy.ops.operation\u0000" + id + "\u0000" + tool), target));
   await ownerCreatePage(key, [ROLE.reader], "before-fault");
   const before = await apiVersion(key);
   const count = await versions();
@@ -1031,7 +1031,27 @@ async function verifyRecovery(project) {
   const reader = await (await mcpFor(`req0175-${RUN}-reader`)).call("wiki_get", { key });
   assert(replay.data?.replayed && succeeded.status === "succeeded" && succeeded.audit === "committed" && actual === count + 1 &&
     JSON.stringify(reader.data).includes(args.targets[0].content), "重启后回放、独立消费、版本数或终态不符");
-  return { failed, succeeded, responseDiscarded: true, restarted: true, replayed: true, beforeVersions: count, afterVersions: actual };
+  let readback;
+  if (process.env.LUCY_UAT_WIKI_ACK === "1") {
+    const ackKey = KEY_PREFIX + "failure/ack.md";
+    await ownerCreatePage(ackKey, [ROLE.reader], "before-ack");
+    const ackId = RUN + "-readback";
+    const ackArgs = { operation: "update", targets: [{key:ackKey,content:"ack-write-"+RUN,expected:await apiVersion(ackKey)}] };
+    const versions = async () => expectApiOk(await http("GET", "/api/wiki/" + encodeURIComponent(ackKey) + "/versions", {cookie:ownerCookie}), "核对版本").versions.length;
+    const initial = await versions();
+    exec("touch", "/tmp/wiki-uat-ack");
+    const actor = await mcpFor(`req0175-${RUN}-writer`);
+    const attempted = await mcpPreviewCommit(actor, tool, ackArgs, ackId);
+    const result = attempted.commit?.data;
+    readback = state(ackId, ackKey);
+    assert(result?.operation_state === "recovery_required" && result.runtimeAck === false, "运行复读未进入待恢复 "+result?.operation_state);
+    assert(readback.status === "recovery_required" && readback.audit !== "committed");
+    assert((await apiGetWiki(ackKey))?.content.includes(ackArgs.targets[0].content));
+    const retried = await actor.call(tool,{...ackArgs,dry_run:false,plan_id:attempted.preview.data.plan_id,
+      confirm_digest:attempted.preview.data.confirm_digest,idempotency_key:ackId});
+    assert(retried.isError && await versions() === initial + 1, "复读故障不应重复写入");
+  }
+  return { failed, succeeded, readback, responseDiscarded: true, restarted: true, replayed: true, beforeVersions: count, afterVersions: actual };
 }
 
 async function main() {

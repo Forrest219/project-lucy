@@ -20,8 +20,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S3 |
-| 状态 | S3｜开发授权已获得（v0.4）。已接入助手和凭据元数据受托只读工具及兼容别名。已验证单体文件模式普通助手受托启停、撤权和重启重放。其余写操作、凭据私密交付和自助开通待验。[启停实测](../qa/uat/suites/ops-config-assistant-credentials/runs/2026-12-27-agent-toggle/report.md)。[集成裁决](../reviews/2026-12-27-ops-s5-integration.md)。正式 UAT **NOT RUN** |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜开发授权已获得（v0.4）。已接入助手和凭据元数据受托只读工具及兼容别名。已验证单体文件模式普通助手受托启停、撤权和重启重放。受托绑定、私交、续期、吊销、分离写入与恢复已验证，CAC-11 前台复验待补。[分离及恢复](../qa/uat/suites/ops-config-assistant-credentials/runs/2026-12-27-credentials-wal/report.md)。[集成裁决](../reviews/2026-12-27-ops-s5-integration.md)。正式 UAT **BLOCKED** |
 | 关联需求 | [REQ-0178](../backlog/entries/REQ-0178-ops-config-assistant-credentials.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-config-assistant-credentials-plan.md) |
 | 产品线 | [REQ-0182 Program](lucy-20261203-ops-full-config-assistant-program-spec.md) |
