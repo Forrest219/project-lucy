@@ -26,7 +26,7 @@ if __name__ == '__main__':
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 import restore_guard as g
-from host import CONFIG, STATE, PREFIX, trusted, wall_ms, check_ci
+from host import CONFIG, STATE, PREFIX, trusted, wall_ms, check_ci_evidence
 from write_fence import Fence, ROUTES
 
 OPS = {'ci', 'attest', 'snapshot', 'maintenance', 'probe', 'guard', 'effect',
@@ -137,7 +137,7 @@ class Witness:
         elif op == 'ci':
             check(ctx['target'] == self.policy['target'] and
                   type(ctx['requireMain']) is bool, 'ci-target')
-            check_ci(facts, self.policy['target'], ctx['requireMain'])
+            check_ci_evidence(facts, self.policy['target'], ctx['requireMain'])
         now = wall_ms()
         return self.sign(dict(request=expected, issued=now, expires=now+15000,
                               ok=True, facts=facts), PREFIX)

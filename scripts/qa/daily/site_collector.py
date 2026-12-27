@@ -84,7 +84,7 @@ def summary(lines):
         if isinstance(event.get('req'), dict) and None not in pair:
             turns.discard(pair)
             ready.discard(pair)
-            if event['req'].get('url') == '/api/readyz' and event['req'].get('method') == 'GET':
+            if str(event['req'].get('url', '')).split('?', 1)[0] == '/api/readyz' and event['req'].get('method') == 'GET':
                 ready.add(pair)
             if str(event['req'].get('url', '')).split('?')[0] == '/api/admin/audit/turns':
                 turns.add(pair)
@@ -220,7 +220,7 @@ if __name__ == '__main__':
     sys.path.insert(0, str(HOME))
 
 import restore_guard as g
-from host import trusted, wall_ms, check_ci
+from host import trusted, wall_ms, check_ci_evidence
 from write_fence import ROUTES, Fence
 
 PREFIX = b'lucy-site-evidence-v1\n'
@@ -339,7 +339,7 @@ def site_check(op, ctx, policy):
     require(actual['image'] in (policy['oldImage'], policy['candidateImage']), 'unknown-image')
     if 'actual' in ctx:
         require(actual == ctx['actual'], 'drift')
-    if op in ('attest', 'maintenance', 'observe') or (
+    if op in ('attest', 'maintenance') or (
             op == 'effect' and ctx['effect'] == 'stop'):
         require(clean(site), 'unhealthy-or-incomplete')
     if op in ('snapshot', 'guard'):
@@ -378,12 +378,20 @@ def collect(request, policy):
             and {name: g.digest(key) for name, key in keys.items()} == policy['siteKeySha256'],
             'untrusted-issuer')
     site = site_check(op, ctx, policy)
+    if op == 'observe':
+        logs = site['logs']
+        # A confirmed local failure must survive a missing or pending E provider.
+        if (site['oom'] or site['restarts'] or logs['status502'] or logs['other5xx']
+                or logs['abnormal'] or logs['status503'] > len(logs['readyz503'])
+                or (logs['status503'] and ctx.get('mode') != 'CHANGE')):
+            return dict(request=g.digest(g.encoded(request)), at=wall_ms(),
+                        facts=dict(siteFailed=True, complete=False))
     query = dict(role=role, request=request, site=site)
     facts = signed(role, query, keys[role])
     if op == 'probe':
         facts = probe(policy, ctx, facts)
     elif op == 'ci':
-        check_ci(facts, policy['target'], ctx['requireMain'])
+        check_ci_evidence(facts, policy['target'], ctx['requireMain'])
     elif op == 'maintenance':
         if 'pendingRestore' in facts:
             measured = ctx['measured']
@@ -393,6 +401,11 @@ def collect(request, policy):
                         for k in ('archiveSha256', 'policySha256')), 'pending-binding')
         else:
             verify_restore(ctx, policy, facts, keys['offhost'])
+    elif op == 'observe' and not clean(site):
+        if ctx.get('mode') == 'CHANGE' and site['logs']['readyz503']:
+            controlled(site, policy, facts)
+        else:
+            facts = dict(facts, complete=False)
     elif op in ('minimum', 'entry'):
         controlled(site, policy, facts)
     elif (op == 'guard' and ctx['policy']['stage'] == 'stopped') or (

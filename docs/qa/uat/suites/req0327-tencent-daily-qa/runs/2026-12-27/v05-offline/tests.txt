@@ -1,0 +1,10 @@
+Ran 193 tests in 5.018s
+OK
+# tests 7
+# pass 7
+# fail 0
+# skipped 0
+# duration_ms 75.261125
+Test Files  2 passed (2)
+Tests  13 passed (13)
+Duration  19.11s (transform 5.95s, setup 367ms, import 121ms, tests 18.40s, environment 0ms)

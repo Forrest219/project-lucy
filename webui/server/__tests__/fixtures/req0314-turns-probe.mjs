@@ -20,11 +20,28 @@ import { mkdtempSync, rmSync, statfsSync, writeFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
 import { cpus, freemem, loadavg, tmpdir, totalmem } from "node:os";
 import { join } from "node:path";
+import { spawnSync } from "node:child_process";
 import Database from "better-sqlite3";
 import Fastify from "fastify";
 
 const flags = process.argv.slice(2);
-assert.ok(flags.every(f => ["--site-scale", "--pair", "--month", "--lazy-schema", "--profile-sql", "--wide", "--day", "--inject-event-lag"].includes(f)));
+assert.ok(flags.every(f => ["--daily-month", "--site-scale", "--pair", "--month", "--lazy-schema", "--profile-sql", "--wide", "--day", "--inject-event-lag"].includes(f)));
+const daily = flags.includes("--daily-month");
+assert.ok(!daily || flags.length === 1, "lean offline matrix runs alone");
+// One fresh process per arm. Independent copies of the same deterministic fixture.
+const matrix = ["trace", "legacy"].flatMap(b => ["interactive", "all"].map(c => ["month", c, b]));
+const arm = process.env.REQ0327_ARM;
+if (daily && arm === undefined) {
+  const watermark = Date.now();
+  for (const i of matrix.keys()) {
+    const child = spawnSync(process.execPath, [...process.execArgv, ...process.argv.slice(1)], {
+      stdio: "inherit", env: {...process.env, REQ0327_ARM: String(i), REQ0327_UNTIL: String(watermark)}
+    });
+    if (child.status !== 0) process.exitCode = 1;
+  }
+  process.exit(process.exitCode ?? 0);
+}
+if (daily) assert.match(arm, /^[0-3]$/);
 const scale = flags.includes("--site-scale");
 assert.ok(!flags.includes("--day") || scale, "24h requires --site-scale");
 const wide = flags.includes("--wide");
@@ -69,7 +86,7 @@ try {
     const db = await proxy.getAuditDatabase();
     assert.equal(db.name, process.env.LUCY_AUDIT_DB);
     assert.ok((await security.getSecurityStore()).ok);
-    const now = Date.now();
+    const now = daily ? Number(process.env.REQ0327_UNTIL) : Date.now();
     const since = now - 47_520_000;
     const { calls, inferred, events } = shape;
     const seedStart = performance.now();
@@ -124,6 +141,14 @@ try {
       seed(start, Math.min(calls, start + batch));
       if (wide) console.error("fixture rows", Math.min(calls, start + batch));
     }
+    // Match the optional base-class fixture in audit-inquiry-trace-contract.test.ts.
+    // NULL historical rows would leave the trace interactive arm empty.
+    if (daily) {
+      if (!db.pragma("table_info(inferred_turns)").some(r => r.name === "inquiry_base_access_class")) {
+        db.exec("ALTER TABLE inferred_turns ADD COLUMN inquiry_base_access_class TEXT");
+      }
+      db.exec("UPDATE inferred_turns SET inquiry_base_access_class='interactive'");
+    }
     const ledger = new Database(path, { fileMustExist: true });
     try {
       ledger.transaction(() => {
@@ -177,7 +202,10 @@ try {
     const { heavyWorkTicketCounts } = await import("../../runtime/heavy-work-capacity.ts");
     const permits = () => heavyWorkTicketCounts().byClass.audit_trace_read;
     let round = 0;
-    for (const [window, accessClass] of [
+    // REQ-0327. Same seeded DB, actor and immutable UTC watermark for both handlers.
+    for (const [window, accessClass, branch = "trace"] of daily
+      ? [matrix[Number(arm)]]
+      : [
       ...(injectLag ? [] : [["short", "interactive"]]), ["short", "all"],
       ...(flags.includes("--day") ? [["day", "all"]] : []),
       ...(flags.includes("--month") ? [["month", "all"]] : [])
@@ -190,6 +218,12 @@ try {
         traceSchema: "1", source: "all", since: new Date(span).toISOString(),
         hours: "24", limit: "50", offset: "0", accessClass
       });
+      if (daily) {
+        query.set("until", new Date(now).toISOString());
+        query.set("hours", "720");
+        if (branch === "legacy") query.delete("traceSchema");
+      }
+      let pageToken;
       for (const parallel of flags.includes("--pair") ? [1, 2] : [1]) {
         await worker.resetAuditTraceReadWorkerForTests();
         let terminated = false;
@@ -216,11 +250,14 @@ try {
               const res = await app.inject({ method: "GET", url: "/api/admin/audit/turns?" + query });
               const ms = Math.round(performance.now() - t);
               const { data, error } = res.json();
+              if (daily && branch === "trace") pageToken = data?.traceRead?.readToken;
               const rows = data?.entries?.length;
-              const valid = res.statusCode === 200 && !error && !data?.partialScan &&
+              const keysOk = !daily || data?.entries?.every((r, j) =>
+                r.id === "inf_turn_" + (calls - 1 - j - (j >= 34 ? 116 : 0)));
+              const valid = keysOk && res.statusCode === 200 && !error && !data?.partialScan &&
                 data?.totalExact !== false && data?.total === expected && rows === Math.min(expected, 50);
               answer.push({ n, status: res.statusCode, ms, code: error?.code,
-                retryAfter: res.headers["retry-after"], total: data?.total, rows, valid });
+                retryAfter: res.headers["retry-after"], total: data?.total, rows, valid, ...(daily && {keysOk, until:now}) });
               if (!valid || ms >= timeout) failures.push({ round, n });
             }));
           } finally {
@@ -237,7 +274,7 @@ try {
           // Host CPU tick counters are too coarse for very short intervals.
           const otherCpuPct = wallMs >= 100 && total > 0
             ? Math.round(100 * Math.max(0, busy - cpuMs) / total) : null;
-          if (created !== (phase === "cold" || terminated ? 1 : 0)) failures.push({ round, created });
+          if (branch === "trace" && created !== (phase === "cold" || terminated ? 1 : 0)) failures.push({ round, created });
           const jobs = readJobs?.();
           if (jobs && jobs.length !== answer.filter(a => a.code !== "AUDIT_QUERY_BUSY").length) {
             failures.push({ round, reason: "missing-profile" });
@@ -254,7 +291,7 @@ try {
           const settleMs = Math.round(performance.now() - settleStart);
           const observed = terminated ? "recovery" : phase;
           terminated = jobs?.some(j => j.terminal === "terminate") ?? false;
-          console.log(JSON.stringify({ jobs, round, window, accessClass, parallel, phase: observed, created, answer,
+          console.log(JSON.stringify({ jobs, round, branch, window, accessClass, parallel, phase: observed, created, answer,
             injectLag, beforeSettle, afterSettle, settleMs,
             lazySchema, indexes: indexes(),
             wallMs, maxLagMs: Math.round(lag),
@@ -262,6 +299,26 @@ try {
             rssMiB: Math.round(process.memoryUsage.rss() / 2**20),
             freeMiB: Math.round(freemem() / 2**20), load1: loadavg()[0].toFixed(2) }));
           round++;
+        }
+      }
+      if (daily) {
+        // Separate from the measured first-page arms. Check against the seed order,
+        // including the hole at ages 35..150, without trusting a previous response.
+        if (branch === "trace") {
+          assert.ok(typeof pageToken === "string" && pageToken.length > 0);
+          query.set("readToken", pageToken);
+        }
+        for (const offset of [50, inferred]) {
+          query.set("offset", String(offset));
+          const res = await app.inject({ method: "GET", url: "/api/admin/audit/turns?" + query });
+          const { ok, data } = res.json();
+          assert.equal(res.statusCode, 200);
+          assert.equal(ok, true);
+          assert.equal(data.total, inferred);
+          const ids = Array.from({length: offset === inferred ? 0 : 50},
+            (_, i) => "inf_turn_" + (calls - offset - i - 117));
+          assert.deepEqual(data.entries.map(entry => entry.id), ids);
+          console.log(JSON.stringify({ branch, accessClass, offset, keysMatched: true, rows: ids.length }));
         }
       }
     }

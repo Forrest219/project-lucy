@@ -46,7 +46,7 @@ class Passive(unittest.TestCase):
             self.assertFalse(c.clean(dict(site(ok), **{field: True})))
 
     def test_only_observed_controlled_readyz_eligible(self):
-        result = site(logs('/api/readyz', 503))
+        result = site(logs('/api/readyz?qa_check=opaque', 503))
         rows = result['logs']['readyz503']
         stamp = rows[0]['ms']
         rule = dict(reason='draining', limit=1, fromMs=stamp, untilMs=stamp+100)
@@ -126,6 +126,14 @@ class Integration(unittest.TestCase):
         request = dict(op=op, nonce=secrets.token_hex(32),
                        policy=g.digest(g.encoded(self.policy)), context=context)
         return c.collect(request, self.policy)['facts']
+
+    def test_site_failure_survives_missing_checks(self):
+        bad = site(logs('/api/health', 502))
+        bad['actual']['image'] = self.policy['oldImage']
+        with patch.object(c, 'inspect_site', return_value=bad), patch.object(
+                c, 'channel', side_effect=AssertionError):
+            self.assertEqual(self.ask('observe', mode='SAME', attempt=1),
+                             dict(siteFailed=True, complete=False))
 
     def test_real_dispatch_fence_and_reopen(self):
         db = sqlite3.connect(self.x.root/'data.sqlite')

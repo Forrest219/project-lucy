@@ -20,6 +20,7 @@ if __name__ == "__main__":
     sys.path.insert(0, "/opt/lucy-daily")
 
 import restore_guard as guard
+from scheduling import Dispatch, ColdBudget, abort_ms
 from restore_guard import check, digest, encoded, valid_hash, Blocked
 
 STATE = Path("/var/lib/lucy-daily")
@@ -185,8 +186,30 @@ def check_ci(proof, target, require_main=True):
           and all(type(proof[k]) is int and proof[k] > 0 for k in ("runId", "attempt")), "ci")
 
 
+def failed_ci(proof, target):
+    # Preserve a verified negative result across both RPCs. It never admits a change.
+    return (proof.get("sha") == target and proof.get("branch") == "main"
+            and proof.get("workflow") == ".github/workflows/lucy-ci.yml"
+            and proof.get("repository") == "Forrest219/project-lucy"
+            and proof.get("status") == "completed" and proof.get("conclusion") == "failure"
+            and proof.get("event") in ("push", "schedule")
+            and all(type(proof.get(k)) is int and proof[k] > 0 for k in ("runId","attempt")))
+
+
+def check_ci_evidence(proof, target, require_main):
+    if not failed_ci(proof, target):
+        check_ci(proof, target, require_main)
+
+
 class Controller:
-    def __init__(self, root, engine, hooks):
+    def __init__(self, root, engine, hooks, dispatch=None):
+        # Existing transaction fixtures inject a non-Docker engine. Both ways
+        # to reach a real site (Docker and the signed observer) require dispatch.
+        check(dispatch is not None or not isinstance(engine, Compose)
+              and not isinstance(hooks, Observer), "missing-dispatch")
+        self.dispatch = dispatch
+        self.report = self.summary = None
+        self.daily = isinstance(engine, Compose) or isinstance(hooks, Observer)
         self.root, self.engine, self.hooks = root, engine, hooks
         self.lock = root / "lock"
         self.state = root / "transaction.json"
@@ -224,8 +247,51 @@ class Controller:
         check(all(facts.get(key) is True for key in names.split()), op)
         return facts
 
+    @contextlib.contextmanager
+    def reporting(self, action):
+        self.report = self.summary = None
+        if self.dispatch is not None:
+            self.held()
+            self.dispatch.consume(self.root, save)
+            self.dispatch.check()
+        if not self.daily or action in ("inspect", "reconcile", "recover"):
+            yield
+            return
+        from verdict import Report
+        self.report = Report(self, save)
+        self.report.begin()
+        try:
+            yield
+        except BaseException:
+            self.summary = self.report.finish(True)
+            raise
+        else:
+            self.summary = self.report.finish(False)
+
+    def observe(self, actual, mode):
+        if self.report:
+            return self.report.collect(actual, mode)
+        if self.dispatch is None:
+            return self.require("observe", "complete", actual=actual)
+        self.dispatch.check()
+        return self.require("observe", "complete", actual=actual, mode=mode,
+                            attempt=self.dispatch.attempt)
+
+    def attest(self, old):
+        facts = self.require("attest", "approved exclusive knownState imageVerified cleanTarget "
+                             "noOutstanding trustedSource noManualStop", actual=old)
+        if self.dispatch is None:
+            check(facts["noFreeze"] is True, "freeze")
+        else:
+            self.dispatch.verify_attestation(facts)
+            if self.report and re.fullmatch("[a-f0-9]{40}", str(facts.get("currentSha"))):
+                self.report.before = facts["currentSha"]
+        return facts
+
     def ci(self, before):
         f = self.fact("ci", requireMain=before, target=self.p["target"])
+        if self.report and failed_ci(f, self.p["target"]):
+            self.report.failure = True
         check_ci(f, self.p["target"], before)
         scope = {k: f[k] for k in ("scope", "runId", "attempt", "selected")}
         check(not self.j["ci"] or set(self.j["ci"][-1]["selected"]) <= set(scope["selected"]),
@@ -295,11 +361,15 @@ class Controller:
         boot, now = guard.host_clock()
         check(boot == self.j["anchor"]["bootId"], "reboot")
         took = now - self.j["anchor"]["affectedMonoMs"]
-        t = self.p["timing"]
+        check(took >= 0, "clock-regression")
         if not rollback:
-            check(0 <= took < min(180000, 300000 - t["rollbackUpperMs"] - t["marginMs"]),
-                  "recovery-reserve")
+            check(took < abort_ms(self.p["timing"]), "recovery-reserve")
         return took
+
+    def estimate(self, stage):
+        if self.dispatch is not None and not self.j.get("rollback"):
+            self.dispatch.check()
+            self.dispatch.cold.check(stage, self.budget())
 
     def transition(self, name, old, target=None):
         self.require("effect", "unique locked noOrphans authorized writesClosed noBypass",
@@ -317,7 +387,8 @@ class Controller:
             # A signed prestop/stopped receipt must still be fresh at dispatch.
             now = guard.host_clock()[1]
             check(wall_ms() < self.receipt_expiry and now < self.receipt_mono_expiry
-                  and now <= self.receipt_latest, "expired-dispatch")
+                  and now < self.receipt_latest, "expired-dispatch")
+            self.estimate("drain" if target is None else "recreate")
         self.record(name + "-intent", expected=old)
         stop = None
         if target is None:
@@ -344,13 +415,16 @@ class Controller:
             self.ci(False)
             self.budget()
         check(self.engine.current() == current, "open-identity")
+        if not self.j.get("rollback") and current["image"] == self.p["candidateImage"]:
+            self.estimate("open")
         self.record("open-intent", actual=current)
         self.fence.reopen(self.pre)
         self.record("opened")
         self.require("entry", "allOpen authorized restricted reconnect healthy", actual=current)
-        check(self.budget(True) <= 300000, "outage-budget")
+        elapsed = self.budget(True)
+        check(elapsed <= 300000, "outage-budget")
         check(self.engine.current() == current, "entry-identity")
-        self.record("restored", actual=current)
+        self.record("restored", actual=current, entryRecoveryMs=elapsed)
 
     def rollback(self):
         check(not self.j.get("rollback") and self.j["phase"] in
@@ -404,17 +478,34 @@ class Controller:
         from write_fence import Fence
         self.engine.plan(self.p["oldImage"], self.grace)
         self.engine.plan(self.p["candidateImage"], self.grace)
+        if self.dispatch is not None:
+            self.dispatch.check()
         self.record("preparation")
         p, measured = self.snapshot("prestop")
         self.ci(True)
         self.maintenance(old, measured)
         check(self.engine.current() == old, "precondition")
+        if self.dispatch is not None:
+            # Re-attest the actual artifact, cold profile, remediation proof and
+            # latest main after preparation, immediately before closing writers.
+            facts = self.attest(old)
+            check(ColdBudget(self.p, facts).digest == self.dispatch.cold.digest, "cold-drift")
+            self.ci(True)
+            check(self.engine.current() == old, "precondition")
+            self.dispatch.check(impact=True)
         self.fence = Fence(self.root / "fence", p["instance"],
                            probe=lambda route, probe_id: self.fact(
                                "probe", route=route, probeId=probe_id)["result"])
         anchor = guard.create_anchor(p, self.fd)
         self.record("fence-intent", anchor=anchor,
-                    deadlines=[anchor["affectedMonoMs"] + ms for ms in (180000,300000)])
+                    deadlines=[anchor["affectedMonoMs"] + ms for ms in (abort_ms(self.p["timing"]), 300000)])
+        if self.dispatch is not None:
+            try:
+                self.estimate("fence")
+                self.dispatch.check(impact=True)
+            except Exception:
+                self.record("BLOCKED")
+                raise
         self.fence.fence(p, anchor)
         self.record("fenced")
         prestop = self.fence.observe(p, anchor)
@@ -423,28 +514,58 @@ class Controller:
         self.ci(True)
         self.barrier(p, measured, prestop)
         current = self.transition("stop", old)
+        self.estimate("sync")
         self.record("snapshot-intent")
         final, measured = self.snapshot("stopped")
         self.barrier(final, measured, later)
         self.record("snapshot-done")
         current = self.transition("start", current, self.p["candidateImage"])
+        self.estimate("startup")
         self.open(current)
+        if self.dispatch is not None:
+            self.record("observing", actual=current)
+            # Open writes are a point of no automatic return. Never replay a
+            # switch or overwrite candidate writes due to failed E checks.
+            try:
+                self.observe(current, "CHANGE")
+            except Exception:
+                self.record("RED", opened=True)
+                raise
         self.record("CHANGE", actual=current)
 
     def run(self, policy, action="apply"):
         self.p = dict(policy)
-        with self.lease():
-            old = self.engine.current()
+        dispatch = self.dispatch
+        if dispatch is not None:
+            dispatch.prepare(policy, action)
+        with self.lease(), self.reporting(action):
             last = guard.load(self.state) if self.state.exists() else None
+            old = self.engine.current()
             if action in ("inspect", "reconcile"):
                 return {"actual": old, "previous": last and last["phase"],
                         "result": "INSPECT" if action == "inspect" else self.reconcile(last, old)}
             if action == "recover":
                 return self.recover(last, old)
-            check(action == "apply", "invalid-action")
+            if dispatch and (action == "readonly" or dispatch.frozen and action != "correct"):
+                # No mutation journal, fence, recover(), reenabling or promotion.
+                check(not last or self.reconcile(last, old) in ("UNCHANGED", "RECOVERED-FROZEN"),
+                      "recovery-required")
+                check(old["running"] is True and old["image"] == policy["oldImage"] and
+                      old["container"] == policy.get("oldContainer", policy["instance"]), "identity")
+                self.attest(old)
+                mode = "DIAGNOSTIC" if dispatch.frozen else "READONLY"
+                self.observe(old, mode)
+                return {"result": mode, "actual": old, "promotable": False}
+            check(action == "apply" or dispatch and action in ("timer", "correct"), "invalid-action")
             if last:
-                check(last["phase"] in ("CHANGE", "SAME", "REVERIFY", "BLOCKED")
-                      and last["epoch"] < policy["epoch"], "recovery-required")
+                settled = last["phase"] in ("CHANGE", "SAME", "REVERIFY", "BLOCKED")
+                if dispatch and last["phase"] == "RED" and last["actual"] == old:
+                    # Only a demonstrably settled transaction can be superseded.
+                    settled = (last.get("recovered") is True or last.get("opened") is True)
+                    check(settled and (action == "correct" and
+                          (not last.get("incident") or dispatch.frozen == last["incident"])
+                          or dispatch.cleared(last)), "frozen")
+                check(settled and last["epoch"] < policy["epoch"], "recovery-required")
                 prior = self.root / ("transaction-%d.json" % last["epoch"])
                 if prior.exists():
                     check(guard.load(prior) == last, "history")
@@ -460,17 +581,31 @@ class Controller:
             self.j = {k: policy[k] for k in ("epoch", "runId", "target", "oldImage",
                                                "candidateImage", "mounts", "config")}
             self.j.update(events=[], ci=[], actual=old, policyId=digest(encoded(policy)))
+            if dispatch is not None:
+                self.j.update(trigger=action, attempt=dispatch.attempt,
+                              grantSha256=dispatch.signature, incident=dispatch.frozen)
             self.record("preflight")
             try:
                 self.ci(True)
-                facts = self.require("attest", "approved exclusive knownState imageVerified cleanTarget "
-                                     "noFreeze noOutstanding trustedSource noManualStop", actual=old)
+                facts = self.attest(old)
                 if old["image"] == policy["candidateImage"]:
                     check(facts["currentSha"] == policy["target"] and facts["currentClean"] is True,
                           "same-identity")
-                    self.require("observe", "complete", actual=old)
-                    self.record("SAME" if facts["accepted"] is True else "REVERIFY")
+                    check(type(facts["accepted"]) is bool, "same-acceptance")
+                    mode = "SAME" if facts["accepted"] else "REVERIFY"
+                    self.observe(old, mode)
+                    self.record(mode)
                 else:
+                    if dispatch is not None:
+                        check((facts["currentClean"] is True and
+                               re.fullmatch("[a-f0-9]{40}", facts["currentSha"]) and
+                               facts["currentSha"] != policy["target"]) or
+                              (facts["currentClean"] is False and facts.get("approvedDirty") is True),
+                              "same-sha-drift")
+                        dispatch.cold = ColdBudget(self.p, facts)
+                        self.j.update(coldSha256=dispatch.cold.digest,
+                                      abortAfterMs=dispatch.cold.abort)
+                        dispatch.check(impact=True)
                     self.grace = policy["timing"]["stopGraceMs"] // 1000
                     self.p["challenges"] = {s: secrets.token_hex(32) for s in ("prestop", "stopped")}
                     self.change(old)
@@ -496,6 +631,11 @@ class Controller:
               and last["actual"] == actual and not last.get("rollback")
               and last["policyId"] == digest(encoded(self.p))
               and last["anchor"]["bootId"] == guard.host_clock()[0], "unsafe-resume")
+        if self.dispatch is not None:
+            check(last.get("attempt") == self.dispatch.attempt and
+                  valid_hash(last.get("grantSha256")) and
+                  last["grantSha256"] == self.dispatch.grant["originalGrantSha256"],
+                  "recovery-intent")
         self.j = last
         self.require("recovery", "approved unique noOrphans writesClosed noManualStop "
                      "knownState", actual=actual, phase=last["phase"])
@@ -503,6 +643,8 @@ class Controller:
         check(guard.anchor_identity(self.pre) == last["anchor"]["identity"], "recovery-anchor")
         self.grace = self.p["timing"]["stopGraceMs"] // 1000
         self.fence = Fence(self.root / "fence", self.p["instance"])
+        if self.dispatch is not None:
+            self.dispatch.check()
         if last["phase"] == "fenced":
             self.record("release-protected-old")
             self.open(actual)
@@ -516,7 +658,7 @@ class Controller:
             return "UNMANAGED"
         if last["phase"] in ("CHANGE", "SAME", "REVERIFY", "BLOCKED") and last["actual"] == actual:
             return "UNCHANGED"
-        if last.get("recovered") and last["actual"] == actual:
+        if (last.get("recovered") or last.get("opened")) and last["actual"] == actual:
             return "RECOVERED-FROZEN"
         # Recovery never guesses whether a timed-out stop/up or reopen executed.
         return "ISOLATE-AND-ALERT"
@@ -530,7 +672,22 @@ def main():
     policy = guard.load(trusted(CONFIG / "policy.json"))
     key = trusted(CONFIG / "observer.pub").read_bytes()
     check(len(key) == 32, "public-key")
-    result = Controller(STATE, Compose(policy), Observer(policy, key)).run(policy, sys.argv[1])
+    action = sys.argv[1]
+    permit = CONFIG / ("recovery-dispatch.json" if action == "recover" else "dispatch.json")
+    dispatch = Dispatch(lambda: guard.load(trusted(permit)), wall_ms)
+    controller = Controller(STATE, Compose(policy), Observer(policy, key), dispatch)
+    try:
+        result = controller.run(policy, action)
+    except Exception:
+        if not controller.summary:
+            raise
+        print(json.dumps(dict(result=controller.summary["color"], promotion=False,
+                              runId=controller.summary["runId"])))
+        return 2
+    if controller.summary:
+        result.update(color=controller.summary["color"], promotion=controller.summary["promotion"])
+        print(json.dumps(result))
+        return 0 if result["color"] == "GREEN" else 2
     print(json.dumps(result))
     return 2 if result["result"] in ("ISOLATE-AND-ALERT", "UNMANAGED", "RECOVERED-FROZEN") else 0
 

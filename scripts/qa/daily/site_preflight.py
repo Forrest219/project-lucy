@@ -33,13 +33,15 @@ def inspect():
     checks = {label: private(path, stat.S_ISDIR) for label, path in (
         ('install', HOME), ('config', CONFIG), ('control', STATE), ('runtime', RUN),
         ('scratch', STATE/'scratch'), ('fence', fence))}
-    for module in ('host', 'observer', 'write_fence', 'backup', 'restore_guard',
+    for module in ('host', 'scheduling', 'verdict', 'replay', 'monitor', 'observer', 'write_fence', 'backup', 'restore_guard',
                    'media_restore', 'media_preflight', 'site_writer'):
         checks[module] = private(HOME/(module+'.py'))
     for label, path in (('policy', CONFIG/'policy.json'), ('admission', fence/'admission.sqlite')):
         checks[label] = private(path) and path.stat().st_size > 0
     for name in ('backup.key', 'observer.key', 'observer.pub'):
         checks[name] = private(CONFIG/name, size=32)
+    checks['manifest'] = private(HOME/'web-manifest.json')
+    checks['calibration'] = private(HOME/'fixtures', stat.S_ISDIR)
     collector = HOME/'site-collector'
     checks['siteCollector'] = private(collector) and bool(collector.stat().st_mode & stat.S_IXUSR)
     for route in ('gateway', 'direct-http', 'direct-mcp', 'background'):

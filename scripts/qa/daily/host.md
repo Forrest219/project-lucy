@@ -13,7 +13,32 @@ python3 -B scripts/qa/daily/test_host.py -v
 - /opt/lucy-daily 存放可信控制器、恢复验证器、备份和写闸模块。观察者独立部署并持有签名私钥。控制器只读 /etc/lucy-daily/observer.pub 的原始 32 字节公钥、backup.key 的 32 字节归档密钥与策略。禁止将宿主密钥注入候选。
 - /var/lib/lucy-daily 为持久化控制根。预置独立加密 scratch、已接入所有写者的 fence 账本、可用恢复介质与足够空间。不能用测试密钥、合成探针或空账本授权真实变更。
 - 宿主维护通知、值守、时窗、主机锁、受控旁路、外部依赖一致性、可恢复的旧镜像和已审目标镜像、独立只读快照、全入口写保护、独立签名观察与事故通知均须先验证。缺任何条件时停止。控制器不自动安装或修改系统服务、防火墙、网关和写入方，不提供内置信任豁免。旧程序未接入写闸时不能升级。
-- 仅允许固定宿主程序 `python3 -I -B /opt/lucy-daily/host.py inspect` 查询当前部署与最近阶段。`reconcile` 只比对持久意图与 Docker 事实。`apply` 由已获授权的可信调度者在批准时窗内调用。`recover` 仅由值守恢复者按下文处理。四种调用共用同一个 lock。此工具不执行每日全部日检，也不能签发 GREEN。
+- 仅允许固定宿主程序 `python3 -I -B /opt/lucy-daily/host.py inspect` 查询当前部署与最近阶段。`reconcile` 只比对持久意图与 Docker 事实。`apply` 由已获授权的可信调度者在批准时窗内调用。`recover` 仅由值守恢复者按下文处理。下文全部操作共用同一个 lock。宿主命令完成不代表日检 GREEN。
+
+## v0.5 调度与离线复核
+
+固定入口为受审安装的 `python3 -I -B /opt/lucy-daily/host.py <action>`。同时安装同批审查的 scheduling.py、回放模块和冻结输入。没有默认许可，不提供安装或启用定时器的命令。仅在另获启用授权后由受管调度者于上海时间 02:00 触发 timer，不补跑。apply、correct、timer 仅在 02:00 至 03:30 维护窗口内运行，首次影响不晚于 02:55:00，另须满足许可时窗、剩余预算与见证。人工只读按批准时窗执行。
+
+| action | 权限与结果 |
+|---|---|
+| readonly | 先分流，仅做身份、事务和未决写核验、获准的只读观察和本地留证。零实例、在途意图或未决写立即交接，不恢复、不改交易、不晋升。 |
+| apply、timer | 分别绑定单次人工和已启用的定时许可。主干、CI、受审镜像、旧实例与合格记录一致走 SAME，仅缺合格记录走 REVERIFY。两者原地观察。只有不同提交或经单批的首次 dirty 基线进入 CHANGE。冻结时须明确授权 diagnostics 才能降为 DIAGNOSTIC，不排队补换。 |
+| correct | 仅人工一次，须同时绑定活动故障及隔离修复证明。重取新目标时旧许可立即失效。 |
+| inspect、reconcile、recover | 分别用于查询、核对与独立值守恢复。前两者禁止修复，后者仅接续原意图，不能重放换版。 |
+
+受保护的 /etc/lucy-daily/dispatch.json 由独立授权者提供。recover 使用独立的 recovery-dispatch.json。缺失、撤销或不匹配即拒绝。授权文件由宿主 root 控制，授权管理方需原子替换或移除，禁止来自候选或命令行。字段如下。
+
+- enabled 必须为真，timerEnabled 仅对 timer 为真。action、instance、epoch、runId、正整数 attempt、policySha256 绑定本次和整份 policy.json 的规范摘要。startMs 含起点，endMs 不含终点，均为 Unix 毫秒。incident 为有效故障号或 null。诊断需 diagnostics 为真。
+- correct 还必须有 target、image、proofSha256。签名 attest 中的 correction 须匹配许可的实例、故障、runId、attempt、目标、镜像与证明摘要，并确认 reproduced、fixed、isolated、approved。无故障应答必须有 incident=null、noFreeze=true，故障时须为同一编号且 noFreeze=false。不得通过伪造无故障绕开纠正。恢复后 RED 的解冻材料 closure 绑定 failedRunId、incident、owner、fixSha、regressionSha256、continuitySha256 与 decision=released。恢复许可另需 originalGrantSha256 和原 attempt。
+- 首次访问实例前先做本地授权和判定器自检，持独占锁后写 dispatch 意图并刷盘。一次性任务按 runId 消费，timer 按上海日期消费。未完成也不重发。现场动作前重读授权，候选准备后再查主干、同一故障、证明与冷样本。CI 漂移阻断旧候选，受信取源端在原窗口最多重建一次，必须重新绑定策略、许可与证明。失锁或意图不明交值守，不自动重试。
+
+### CHANGE 的签名冷启动证据
+
+attest 中 profile 精确包含 bindDeltaBytes、walBytes、sqliteVersion、rowClass、missingIndexes、migrationsHash、ktxReindex、limitsHash。站点见证者独立核对数据档、资源与迁移清单。cold 绑定 profileSha256、target、image、rehearsal 及 rollbackMeasuredMs，要求 isolated 与 emptyCache 均为真。upperMs 为同一隔离冷演练的保守上界时间轴，各阶段用相对首次影响的毫秒区间表示。fence、drain、stop、sync、recreate 顺序执行，indexes、ktx、webui、mcp 可并行，全部结束后才是 minimum、open。缺索引时 indexes 必须有正耗时，未知档、热缓存及过期证明不得顶替。
+
+放弃线取 180000 与 300000 减 rollbackUpperMs 及 marginMs 两者中较小值。按首次影响的单调时钟重估，最低验证须严格早于放弃线，完整入口恢复最晚 300000 毫秒。开闸后观察失败保留 RED 和已放写事实，不自动回退。观察回执、首败与业务恢复仍须独立验证。
+
+离线执行 `python3 -B scripts/qa/daily/test_scheduling.py -v`。测试使用临时账本、假时钟、假 Compose 和假见证，覆盖许可、撤销、冻结、恢复及冷样本边界。测试结果不证明已部署调度、已取得现场授权、实机冷演练达标或完成真实回归。
 
 ## 策略和制品
 
@@ -61,3 +86,34 @@ python3 -B -m unittest discover -s scripts/qa/daily -v
 当前站点采集器实现见 `site_collector.py`，受审安装固定命名为 `site-collector`。只读身份和日志检查可先用 `python3 -I -B site_collector.py --inspect`。安装和维护窗口仍需独立站点凭证、操作方、检查器和四条实际写入路径。预检必须区分文件存在、真实请求接入和应用恢复。
 
 在可信策略 timing 里可设 restoreWaitMs。默认 0，最大 3,300,000 ms，现场剩余窗口和恢复预算另验。主控持锁并保持旧版开放。仅当采集器返回独立签名的 pendingRestore 为 true 且仅含一致的 archiveSha256 与 policySha256 时，才每五秒再次查询维护证明。等待限额从首次查询起算，使用同一启动周期的单调时钟。无回应、串轮、重启、超时、归档漂移或旧实例改变均阻断。完成后重新核验主干与 CI。实际恢复、传输与签发在独立受信恢复机执行，不能卡在单次见证 RPC 内。停服后没有此等待路径。
+
+## v0.5 日报接口与本地验收
+
+本版本仅交付代码、未启用的 [模板](templates/) 与本地验收。没有给任何主机派发。入口、备份、独立见证、授权签发与异机巡检分离，不能以本地工作树替代受审安装。
+
+### 运行前
+
+在固定安装目录加入 scheduling.py、replay.py、verdict.py、monitor.py 和 web-manifest.json。fixtures/ 下按 [历史目录](../../../docs/qa/uat/suites/req0327-tencent-daily-qa/runs/2026-12-27/) 原相对路径放 main-8443 全目录和 write-paths/turns-503.csv。自检固定 SHA-256、五段回放、日报正反例，失败不接触服务。策略必须提前冻结 monitorRounds（61–5400），覆盖整个观察窗口。授权与 main、镜像、冷启动和回退资格由受审的独立提供方给出。主干漂移只阻断本次，重建和重新绑定属于取源方职责。正式启用前，须由值守人验证冻结故障、策略生成、时钟、身份、独立介质及回执链。
+
+### E → F
+
+- [monitor](monitor.md) 两地采集，独立 checks 方执行 evaluate，保留原始配对证据。启动在影响用户之前，结束须覆盖业务、末次恢复及至少 60 秒观察。禁止把录制样本当作本轮数据。另用 [web](web.md) 在本轮代次的真实前台执行，故障由 guard 立即停止扩测。[faults](faults.md) 只验另案隔离回执。
+- 沿用 site-checks.sock 签名协议。observe 的请求含 actual、mode、attempt，按策略、runId、epoch、attempt 幂等取结果。长任务在提供方独立执行，处理中仅返回 `{"pending":true}`，每轮应答均按新请求重新签发。控制器每两秒重读，最多 25 分钟。必须由提供方独立检查撤销和截止，不能靠轮询驱动第二次执行。
+- 最终回执含 complete、generation、web（runWeb 输出）、monitor（evaluate 输出）、business。三部分均含 runId、整数 attempt、完整 sha、字符串 generation。business 另含 mode、result、startedMs、finishedMs、severity（none/P2/P1/P0）、firstFailure、ciFailure、ciPending、fluctuation，SHA-256 字段 sourceSha256、checksSha256、workloadSha256。指纹涵盖平台、工作负载、夹具和采集版本。CHANGE 另含 businessRecoveryMs。各独立证明按 [verdict.REQUIRED](verdict.py) 逐项给 PASS、FAIL 或 BLOCKED，原始身份、MCP、对账及日志的脱敏清单由 checksSha256 绑定，禁止仅签 complete。消息上限 1 MiB。
+- 事务 CHANGE 仅描述实际切换。日报在宿主锁内先持久化 intent，最后生成四件套和 SHA256SUMS，daily.json 单独记录冻结、未完轮次及 lastAccepted。只读不晋升。冻结解除需带与上次失败 runId 对应的 closure。已登记故障的纠正许可另带 failedRunId，不因修复部署而自动解冻。手动与定时共用当天唯一 attempt，重跑换 runId。主机外的 [watchdog](watchdog.md) 只检查独立镜像和心跳。模板不含自动安装动作。
+- 每日验收前仍需现场提供签名回执、前台浏览器、合法与拒绝身份、MCP、真实日志、备份与恢复资源、心跳镜像和告警值守。缺少这些依赖时只能做离线复核。
+
+### 离线命令
+
+在仓库根目录执行，临时 Unix 套接字与本地测试监听需可用。历史回放无需访问主机。
+
+```sh
+python3 -IB scripts/qa/daily/replay.py
+python3 -B -m unittest discover -s scripts/qa/daily -p 'test_*.py'
+node --test scripts/qa/daily/web.test.mjs
+cd webui
+./node_modules/.bin/vitest run server/__tests__/req0301-audit-trace-read-worker.test.ts server/__tests__/admin-audit-worker-permit.test.ts --maxWorkers=1 --no-file-parallelism
+node --import tsx server/__tests__/fixtures/req0314-turns-probe.mjs --daily-month
+```
+
+最后一项仅用临时合成数据库和进程内 Fastify 注入，无远端目标参数。每个分支与访问类别使用同水位重建独立夹具。冷指新进程，热指同进程重复查询，未清理操作系统缓存。不能由此推断生产规模、鉴权或现场故障关闭。
