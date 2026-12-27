@@ -30,17 +30,22 @@ export function aggregateFailureReason(payload: unknown, args: unknown): Aggrega
   if (!record(item) || item.type !== "text" || typeof item.text !== "string" || item.text.length > 8192) return;
   const text = item.text;
   for (const m of args.measures) {
-    if (!record(m) || typeof m.expr !== "string" || m.expr.length > 512) continue;
-    const expr = m.expr.trim();
+    const expr = typeof m === "string"
+      ? m.trim()
+      : record(m) && typeof m.expr === "string" ? m.expr.trim() : "";
+    if (!expr || expr.length > 512) continue;
+    const missingSource = text === `Measure '${expr}' does not reference any source`
+      || text === `Measure expr '${expr}' does not reference any source`;
     if (/^count\s*\(\s*(?:\*|1)\s*\)$/i.test(expr)
-      && text === `Measure expr '${expr}' does not reference any source`) return "aggregate_missing_source";
+      && missingSource) return "aggregate_missing_source";
     const match = /^(?:sum|avg|min|max|count)\s*\(\s*(?:([\p{L}_][\p{L}\p{N}_]*)\.)?([\p{L}_][\p{L}\p{N}_]*)\s*\)$/iu.exec(expr);
     if (!match) continue;
     const [, source, column] = match;
-    if (!source && text === `Measure expr '${expr}' does not reference any source`) {
+    if (!source && missingSource) {
       return "aggregate_missing_source";
     }
-    if (!source && column === m.name && text === `Circular dependency detected: ${column}`) {
+    const name = record(m) && typeof m.name === "string" ? m.name : undefined;
+    if (!source && name !== undefined && column === name && text === `Circular dependency detected: ${column}`) {
       return "aggregate_self_reference";
     }
     const missing = `Column '${column}' does not exist in source '${source}'. Available: `;

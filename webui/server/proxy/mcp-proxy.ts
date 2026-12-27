@@ -1,4 +1,5 @@
 import { aggregateFailureReason, aggregateHints } from "./aggregate-recovery.js";
+import { addCanonicalReadSourceReferences } from "./read-source-references.js";
 import { freezeDenied, permitsMcp, recoveryDenied, recoveryIngress } from "../recovery/admission.js";
 import { preserveDorisDetailRows } from "./doris-detail-compile.js";
 import { registerInFlight, unregisterInFlight } from "../runtime/in-flight-requests.js";
@@ -4820,7 +4821,8 @@ export function databaseQueryGuide(visible: ReadonlySet<string>, profile: ToolPr
   // Freshness alone can expose data_schema_get, so schema visibility is
   // insufficient to recommend a definition read.
   return "\n数据库查询使用已授权定义中的完整名称。measures 使用 source.measure，segments 使用 source.segment。"
-    + "即使定义里只列出分段短名，也要在每个分段前加上所属来源和点号。跨表和追问时保留筛选条件及关联路径。";
+    + "即使定义里只列出分段短名，也要在每个分段前加上所属来源和点号。跨表和追问时保留筛选条件及关联路径。"
+    + "优先使用定义中的已声明度量，不要直接把 SUM(...) 等字符串当度量；确需临时聚合时用 {\"expr\":\"sum(source.column)\",\"name\":\"唯一别名\"}，别名不要与列同名。";
 }
 
 async function instructionsForSession(
@@ -7636,6 +7638,7 @@ async function writeLucySemanticResponse(
   traceId: string,
   session: UpstreamSessionState | undefined,
   options: {
+    toolProfile?: ToolProfile;
     scopeIntersectionEmpty?: boolean;
     originalUserFilters?: unknown;
     argsBeforeRewrite?: Record<string, unknown>;
@@ -7999,6 +8002,9 @@ async function writeLucySemanticResponse(
       }, { origin: "local", reason: "field_exposure_unavailable", category: "governance", traceId });
       forceJson = true;
     }
+  }
+  if (toolName === "lucy_read_source" && !metaFailed && options.toolProfile === "canonical") {
+    body = addCanonicalReadSourceReferences(body);
   }
 
   // REQ-0246 D2/D4 — 方言归因必须先于过滤下推守卫。命中方言错误时不得
@@ -9699,7 +9705,8 @@ async function handlePostTraced(
     const queryName = formatToolNameForSession("lucy_query", requestToolProfile);
     const visibleHint = baseHint === LUCY_QUERY_MEASURES_HINT ? baseHint.replace(/^lucy_query /, `${queryName} `) : baseHint;
     const canonicalQuerySchema = canonicalDatabaseQuery &&
-      (invalidArgumentsReason === "invalid_measure_field" || invalidArgumentsReason === "invalid_dimension_field")
+      (invalidArgumentsReason === "invalid_measure_field" || invalidArgumentsReason === "invalid_dimension_field" ||
+        invalidArgumentsReason === "invalid_arguments:lucy_query:measures_required")
       ? observedQuerySchema() : undefined;
     const hint = [canonicalQuerySchema ? undefined : visibleHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
     const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") && !QUERY_GUARD_INPUT_REASONS.has(invalidArgumentsReason) ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
@@ -15195,6 +15202,7 @@ async function buildDenialRepairPayload(
       traceId,
       upstreamSession,
       {
+        toolProfile: requestToolProfile,
         scopeIntersectionEmpty,
         originalUserFilters,
         argsBeforeRewrite,

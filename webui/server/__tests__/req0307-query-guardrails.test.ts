@@ -313,6 +313,19 @@ describe("REQ-0307 SC-02 feedback / recovery / audit classification consistency"
       errorCategory: "validation_failed"
     });
   });
+
+  it("uses the listed canonical definition guide when canonical measures are missing", () => {
+    const feedback = buildInquiryFeedback({
+      origin: "local",
+      reason: "invalid_arguments:lucy_query:measures_required",
+      category: "input",
+      canonicalQuerySchema: "listed",
+      traceId: "trace-3"
+    });
+    expect(feedback.category).toBe("input");
+    expect(feedback.userAction).toContain("data_schema_get");
+    expect(feedback.userAction).toContain("source.segment");
+  });
 });
 
 const WIDE_TOKEN = "req0307-wide-token";

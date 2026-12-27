@@ -38,6 +38,20 @@ describe("REQ-0329 aggregate error feedback", () => {
     expect(aggregateHints[reason!].action).not.toContain("sum(");
   });
 
+  it("classifies string aggregate measures without inferring an alias", () => {
+    expect(aggregateFailureReason(error(count), { measures: ["COUNT(*)"] })).toBe("aggregate_missing_source");
+    expect(aggregateFailureReason(
+      error("Measure 'COUNT(*)' does not reference any source"),
+      { measures: ["COUNT(*)"] }
+    )).toBe("aggregate_missing_source");
+    expect(aggregateFailureReason(
+      error("Measure expr 'SUM(qty)' does not reference any source"),
+      { measures: ["SUM(qty)"] }
+    )).toBe("aggregate_missing_source");
+    expect(aggregateFailureReason(error(column), { measures: ["SUM(orders.金额)"] })).toBe("aggregate_missing_column");
+    expect(aggregateFailureReason(error(cycle), { measures: ["sum(amount)"] })).toBeUndefined();
+  });
+
   it.each([
     [error(cycle, false), query("sum(amount)")],
     [error(column, false), query("sum(orders.金额)")],

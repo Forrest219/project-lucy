@@ -125,12 +125,13 @@ let pending:Promise<void>|undefined;
 
 async function refresh() {
   const path=process.env.LUCY_API_TARGETS_FILE;
-  const next=new Map<string,Snapshot>();
+  let next=new Map<string,Snapshot>();
   const observed:FSWatcher[]=[];
   let changed=false;
+  let installed=false;
   function invalidate() {
     changed=true;
-    if (snapshots===next) snapshots.clear();
+    if (installed) void refreshTargets();
   }
   const watched=new Set<string>();
   function monitor(file:string) {
@@ -141,22 +142,39 @@ async function refresh() {
   try {
     if (!path || process.env.LUCY_API_SOURCES_ENABLED!=="1") deny();
     monitor(path);
-    const config=await configuration();
-    if (Object.keys(config).length>100) deny();
-    for (const [name,raw] of Object.entries(config)) {
-      if (!isIdentifier(name)) continue;
+    for (let attempt=0; attempt<3; attempt++) {
+      changed=false;
+      const candidate=new Map<string,Snapshot>();
       try {
-        const {operations,digest}=await loadTarget(name,raw,monitor);
-        next.set(name,{operations,digest});
-      } catch { /* isolate a malformed or revoked target */ }
+        const config=await configuration();
+        if (Object.keys(config).length>100) throw new Error("target_limit");
+        for (const [name,raw] of Object.entries(config)) {
+          if (!isIdentifier(name)) continue;
+          try {
+            const {operations,digest}=await loadTarget(name,raw,monitor);
+            candidate.set(name,{operations,digest});
+          } catch { /* isolate a malformed or revoked target */ }
+        }
+      } catch {
+        candidate.clear();
+        if ((changed || snapshots.size>0) && attempt<2) {
+          await new Promise(resolve=>setTimeout(resolve,25));
+          continue;
+        }
+        next.clear();
+        break;
+      }
+      if (!changed) { next=candidate; break; }
+      next.clear();
+      if (attempt<2) await new Promise(resolve=>setTimeout(resolve,25));
     }
   } catch { next.clear(); }
-  if (changed) next.clear();
   for (const watcher of watchers) watcher.close();
   watchers=observed;
   snapshots=next;
   activeFile=path;
   expires=Date.now()+10000;
+  installed=true;
 }
 
 export function refreshTargets():Promise<void> {

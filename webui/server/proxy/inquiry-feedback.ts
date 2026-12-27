@@ -1259,7 +1259,7 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
   }
   if (explicitOrigin(context.origin) === "local" && context.canonicalQuerySchema && category === "input" &&
     (context.reason === "explicit_table_required" || context.reason === "invalid_dimension_field" ||
-      context.reason === "invalid_measure_field")) {
+      context.reason === "invalid_measure_field" || context.reason === "invalid_arguments:lucy_query:measures_required")) {
     feedback.userAction = withTrace(databaseDefinitionGuide(context.canonicalQuerySchema === "listed"), traceId);
   }
   if (traceId) feedback.traceId = traceId;
