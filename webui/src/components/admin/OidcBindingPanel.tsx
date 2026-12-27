@@ -5,7 +5,7 @@
  * 把名册收成主画布，绑定分组改为在单个账户的抽屉里渲染（`OidcBindingSection`）。
  * 读侧工具（`readLoginMethods` / `readBinding`）保持原位不变。
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { requestConfirm } from "../ui";
 import { ApiError, apiDelete, apiPut } from "../../lib/apiClient";
@@ -91,6 +91,7 @@ export function OidcBindingSection({
   accountId,
   binding,
   oidcEnabled,
+  onBusyChange,
   onChanged
 }: {
   accountId: string;
@@ -98,6 +99,7 @@ export function OidcBindingSection({
   binding: OidcBindingDetail | null;
   /** Whether the deployment currently exposes the OIDC login method. */
   oidcEnabled: boolean;
+  onBusyChange?: (busy: boolean) => void;
   onChanged: () => void | Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
@@ -135,6 +137,9 @@ export function OidcBindingSection({
     },
     onError: (err) => setError(readBindingError(err))
   });
+
+  const busy = editing || bindingMutation.isPending || deleteMutation.isPending;
+  useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
 
   const bindingIssuer = binding?.issuer ?? "";
 

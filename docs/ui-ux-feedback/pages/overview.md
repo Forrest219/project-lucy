@@ -595,3 +595,27 @@ Reported: 2026-08-05
 
 ### Notes
 Spec 104 / `wo-202608-37` 已落地（本轮不做浏览器验证，待复核后升 Verified）。手册 FAQ 与 Catalog 默认启用范围同步。
+
+## UX-OVERVIEW-020 · 待办刷新失败后绿色零项仍像当前结论
+
+Status: Verified
+Route: `/overview`
+Reported: 2026-12-27 · REQ-0322 阶段 0 · `282c0aefb`
+
+### Feedback
+
+受控读响应先返回完整且无待办，后续手动刷新返回扫描不完整。页头和通知明确提示刷新失败，待办局部仍显示绿色“暂无高优先级待处理事项”，无局部重试。UX-OVERVIEW-005 处理的页头提示仍然有效。
+
+### Expected
+
+旧数据可保留。待办区域须能辨认上次可信结果、本次未知及如何重试，不能将旧零值解释为已确认的当前状态。
+
+### Browser Check
+
+先让初次读取不完整，核对局部重试和可用的接入区域。重试到可信零条，再模拟刷新不完整，检查当前值、旧值及恢复路径。恢复为三份待发布变更时核对事项数与文件数。
+
+### Evidence
+
+[旧值与刷新失败同屏](../assets/overview/UX-OVERVIEW-020.png) · [复现范围及计时](../../reviews/evidence/2026-12-27-v045-ui-interaction-audit/phase0-readouts.json)
+
+**2026-12-27 复测**　已修复并通过[前台浏览器复核](../../qa/uat/suites/req0214-ui-interactions/runs/2026-12-27-nine-pages/report.md)。
