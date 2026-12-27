@@ -147,6 +147,25 @@ async function readManifest(bundleDir: string): Promise<RecoveryManifest> {
   return JSON.parse(await readFile(path.join(bundleDir, RECOVERY_MANIFEST_FILE), "utf8")) as RecoveryManifest;
 }
 
+// Exercise the ordered release handshake without a live daemon. Refuse a
+// second owner until the fixture receives the corresponding resume signal.
+function registerTestKtx(root: string) {
+  let heldFor: string | null = null;
+  return participateInFreeze(root, "ktx", {
+    canAcknowledge(owner) {
+      if (heldFor && owner && heldFor !== owner) return false;
+      heldFor = owner;
+      return true;
+    }
+  });
+}
+
+async function registerTestControl(root: string) {
+  const control = await participateInFreeze(root, "control");
+  const ktx = await registerTestKtx(root);
+  return { enter: control.enter, close() { control.close(); ktx.close(); } };
+}
+
 beforeEach(() => {
   prevContentRoot = process.env.LUCY_CONTENT_ROOT;
   prevInstanceId = process.env.LUCY_SEMANTIC_INSTANCE_ID;
@@ -638,7 +657,7 @@ describe("REQ-0174 recovery boundary", () => {
 
   it("bounds incomplete acknowledgements and partial SQLite write locks, then resumes writes", async () => {
     const f = await buildSourceFixture();
-    const control = await participateInFreeze(f.root, "control");
+    const control = await registerTestControl(f.root);
     try {
       await expect(captureConsistentRecoveryPoint({
         projectRoot: f.root, outputDir: f.outputDir, taskId: "blocked", online: true, freezeTimeoutMs: 150
@@ -820,6 +839,8 @@ describe("REQ-0174 durable operations", () => {
 
   it("drains an independently running proxy participant and fences its writes", async () => {
     const f = await buildSourceFixture();
+    vi.stubEnv("LUCY_SPLIT_RUNTIME", "1");
+    vi.stubEnv("LUCY_SPLIT_READONLY_TEST", "1");
     const script = `
       import { participateInFreeze } from "./server/recovery/write-freeze.ts";
       const handle = await participateInFreeze(process.env.KTX_PROJECT_ROOT, "proxy");
@@ -835,7 +856,7 @@ describe("REQ-0174 durable operations", () => {
       env: { ...process.env, KTX_PROJECT_ROOT: f.root },
       stdio: ["ignore", "ignore", "inherit", "ipc"]
     });
-    const control = await participateInFreeze(f.root, "control");
+    const control = await registerTestControl(f.root);
     try {
       expect((await once(proxy, "message"))[0]).toBe("ready");
       const barrier = await acquireRecoveryFreeze(f.root, Date.now() + 10000, true);
@@ -882,7 +903,7 @@ it("serves a real MCP consumer before and after the bounded hold, with an explic
   vi.stubEnv("LUCY_RECOVERY_ONLINE", "1");
   vi.stubEnv("LUCY_PROXY_UPSTREAM_HOST", "127.0.0.1");
   vi.stubEnv("LUCY_PROXY_UPSTREAM_PORT", "1"); // no external upstream for local tool discovery
-  const control = await participateInFreeze(f.root, "control");
+  const control = await registerTestControl(f.root);
   const { buildProxy } = await import("../proxy/mcp-proxy.js");
   resetEffectivePolicyForTests();
   await commitEffectivePolicy();
@@ -1017,7 +1038,8 @@ describe("REQ-0174 admission on restart", () => {
 describe("REQ-0174 bounded online writer roster", () => {
   it("rejects an unregistered writer even when its heartbeat acknowledges the freeze", async () => {
     const f = await buildSourceFixture();
-    const control = await participateInFreeze(f.root, "control");
+    const control = await registerTestControl(f.root);
+    const proxy = await participateInFreeze(f.root, "proxy");
     // @ts-expect-error an untyped participant can present a foreign ingress
     const foreign = await participateInFreeze(f.root, "unknown");
     try {
@@ -1025,7 +1047,7 @@ describe("REQ-0174 bounded online writer roster", () => {
         projectRoot: f.root, outputDir: f.outputDir, taskId: "unregistered", online: true, freezeTimeoutMs: 2000
       })).rejects.toMatchObject({ code: "RECOVERY_CAPTURE_FAILED" });
       await expect(lstat(path.join(f.outputDir, RECOVERY_MANIFEST_FILE))).rejects.toMatchObject({ code: "ENOENT" });
-    } finally { foreign.close(); control.close(); }
+    } finally { foreign.close(); proxy.close(); control.close(); }
   });
 
   it("fences session-creating GET and writes, preserves ordinary reads, then allows retries", async () => {
@@ -1036,28 +1058,35 @@ describe("REQ-0174 bounded online writer roster", () => {
     let writes = 0;
     app.get("/api/auth/oidc/callback", async () => ({ writes: ++writes }));
     app.post("/api/change", async () => ({ writes: ++writes }));
-    app.get("/api/read", async () => ({ writes }));
+    app.get("/api/admin/roles", async () => ({ writes }));
+    app.get("/api/auth/me", async () => ({ writes }));
+    app.get("/api/admin/config-audit/export.csv", async () => ({ writes: ++writes }));
+    app.get("/api/new-handler", async () => ({ writes: ++writes }));
     await app.ready();
+    const ktx = await registerTestKtx(f.root);
     const proxy = await participateInFreeze(f.root, "proxy");
     try {
       const hold = await acquireRecoveryFreeze(f.root, Date.now() + 5000, true);
       try {
-        for (const url of ["/api/auth/oidc/callback?state=sample", "/api/change"]) {
+        for (const url of ["/api/auth/oidc/callback?state=sample", "/api/change", "/api/admin/config-audit/export.csv", "/api/new-handler"]) {
           const denied = await app.inject({ method: url === "/api/change" ? "POST" : "GET", url });
           expect(denied.statusCode).toBe(503);
           expect(denied.headers["retry-after"]).toBe("1");
           expect(denied.json().error).toMatchObject({ code: "RECOVERY_FREEZE", retryable: true });
         }
-        expect((await app.inject({ method: "GET", url: "/api/read" })).json()).toEqual({ writes: 0 });
+        expect((await app.inject({ method: "HEAD", url: "/api/new-handler" })).statusCode).toBe(503);
+        for (const url of ["/api/admin/roles", "/api/auth/me"]) {
+          expect((await app.inject({ method: "GET", url })).json()).toEqual({ writes: 0 });
+        }
       } finally { hold.release(); }
       await vi.waitFor(async () => expect((await app.inject({ method: "POST", url: "/api/change" })).statusCode).toBe(200));
       expect(writes).toBe(1);
-    } finally { await app.close(); proxy.close(); }
+    } finally { await app.close(); proxy.close(); ktx.close(); }
   });
 
   it("drains admitted writes and rejects substitution before publishing the point", async () => {
     const f = await buildSourceFixture();
-    const control = await participateInFreeze(f.root, "control");
+    const control = await registerTestControl(f.root);
     let proxy = await participateInFreeze(f.root, "proxy");
     const db = new Database(path.join(f.root, FREEZE_DATABASE), { readonly: true });
     try {
@@ -1109,7 +1138,7 @@ describe("REQ-0174 bounded online writer roster", () => {
 
   it("releases partial acknowledgements on timeout without cancelling a later lease", async () => {
     const f = await buildSourceFixture();
-    const control = await participateInFreeze(f.root, "control");
+    const control = await registerTestControl(f.root);
     const proxy = await participateInFreeze(f.root, "proxy");
     const db = new Database(path.join(f.root, FREEZE_DATABASE), { readonly: true });
     try {
@@ -1158,7 +1187,7 @@ describe("REQ-0174 bounded online writer roster", () => {
 describe("REQ-0174 online snapshot stability", () => {
   it("refuses a reader pinning uncheckpointed WAL frames and retries after it releases", async () => {
     const f = await buildSourceFixture();
-    const control = await participateInFreeze(f.root, "control");
+    const control = await registerTestControl(f.root);
     const proxy = await participateInFreeze(f.root, "proxy");
     const filename = path.join(f.root, ".ktx-ui/audit.sqlite");
     const writer = new Database(filename, { fileMustExist: true });
@@ -1193,7 +1222,7 @@ describe("REQ-0174 online snapshot stability", () => {
 
   it.each(["source", "bundle"])("rejects changed %s bytes during snapshot construction", async (side) => {
     const f = await buildSourceFixture();
-    const control = await participateInFreeze(f.root, "control");
+    const control = await registerTestControl(f.root);
     const proxy = await participateInFreeze(f.root, "proxy");
     const backup = Database.prototype.backup;
     const file = path.join(side === "source" ? f.root : f.outputDir, "config/wiki/home.md");

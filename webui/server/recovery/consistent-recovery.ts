@@ -1146,6 +1146,7 @@ async function captureClaimed(input: {
   const deadline = Date.now() + freezeTimeoutMs;
   try {
     freeze = await acquireRecoveryFreeze(projectRootAbs, deadline, input.online);
+    const lease = freeze;
     const logicalInstanceId = await readOrCreateSemanticInstanceId(projectRootAbs);
     const freezeDeadline = Math.min(deadline, Date.now() + pendingJournalBudgetMs);
     await waitForNoPendingMetricMoves(projectRootAbs, freezeDeadline);
@@ -1156,6 +1157,7 @@ async function captureClaimed(input: {
     const contentPaths = await resolveContentPaths(projectRootAbs);
     const contentRoot = contentPaths.configDir === projectRootAbs ? "." : toPosixRelative(projectRootAbs, contentPaths.configDir);
     const inventory = async () => {
+      lease.check();
       const files = new Map<string, SourceFileRef>();
       for (const name of ["ktx.yaml", LEGACY_ACCESS, "webui/config/admins.yaml", "webui/config/branding.yaml",
         RECOVERY_INSTANCE_ID_REL, ".ktx-ui/access-recovery.json", ".ktx-ui/access-write-recovery.json",
@@ -1167,6 +1169,7 @@ async function captureClaimed(input: {
         ".ktx-ui/publish-workbench", ".ktx-ui/semantic-release-snapshots", ".ktx-ui/field-exposure",
         ".ktx-ui/semantic-recovery-journals", ".ktx-ui/audit-cold/query-artifacts", ".ktx-ui/eval/runs",
         ...RECOVERY_CONTENT_SUBDIRS.map(dir => path.join(contentRoot, dir))]) {
+        lease.check();
         await collectDirectoryFiles(projectRootAbs, dir, outputDirAbs, files);
       }
       const databases: SourceFileRef[] = [];
@@ -1199,7 +1202,10 @@ async function captureClaimed(input: {
       return [info.dev, info.ino, info.ctimeMs, info.mtimeMs, info.size].join("/");
     };
     const pinned = new Map<string, string>();
-    for (const file of regularFiles.values()) pinned.set(file.rel, await fingerprint(file));
+    for (const file of regularFiles.values()) {
+      lease.check();
+      pinned.set(file.rel, await fingerprint(file));
+    }
 
     // Freeze boundary re-check: no new pending cross-domain move may appear
     // before we pin the fixed file generation and back up the databases.
@@ -1310,12 +1316,12 @@ async function captureClaimed(input: {
     // cannot vouch for a file changed later while another database was backed up.
     await verifyBundleIntegrity(outputDirAbs, manifest);
     const filesByPath = new Map(manifestFiles.map(entry => [entry.path, entry]));
-    const lease = freeze;
     await writePrivateFileAtomic(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, async publish => {
       // The manifest temp file is durable but not visible as a completed point.
       // Recheck the controlled source set as late as possible before renaming.
       lease.check();
       for (const file of regularFiles.values()) {
+        lease.check();
         if (pinned.get(file.rel) !== await fingerprint(file) ||
             filesByPath.get(file.rel)?.sha256 !== sha256(await readFile(file.abs))) {
           throw new Error("recovery_file_changed");
@@ -1331,6 +1337,7 @@ async function captureClaimed(input: {
         if (databaseIdentities.get(file.rel) !== await identifyDb(file)) throw new Error("recovery_database_changed");
       }
       for (const file of after.files.values()) {
+        lease.check();
         if (pinned.get(file.rel) !== await fingerprint(file)) throw new Error("recovery_file_changed");
       }
       await waitForNoPendingMetricMoves(projectRootAbs, Date.now());
