@@ -1437,6 +1437,10 @@ describe("PublishWorkbench", () => {
     // A failed pending request must NOT look like "there is nothing to publish".
     expect(screen.queryByTestId("workbench-empty-state")).not.toBeInTheDocument();
     expect(screen.queryByText("暂无待同步变更")).not.toBeInTheDocument();
+    expect(screen.getByTestId("workbench-sync-index")).toBeDisabled();
+    expect(screen.getByTestId("workbench-pending-count")).toHaveTextContent("未知");
+    expect(screen.getByTestId("publish-gate-next-step")).toHaveTextContent("刷新");
+    expect(screen.queryByText(/当前无变更|可直接同步索引/)).not.toBeInTheDocument();
     // The publish action is not offered while the pending range is unknown.
     expect(screen.queryByTestId("workbench-publish-and-reindex")).not.toBeInTheDocument();
   });
@@ -1679,4 +1683,20 @@ describe("PublishWorkbench", () => {
     expect(screen.queryByTestId("workbench-validation-stale")).not.toBeInTheDocument();
     expect(screen.queryByTestId("workbench-pending-error")).not.toBeInTheDocument();
   });
+});
+
+it("keeps direct sync disabled until an empty snapshot is trustworthy", async () => {
+  let verified = false;
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) =>
+    String(input) === "/api/diff"
+      ? okJson({ files: [], baselineState: verified ? "ready" : "needs_verification" })
+      : notFound(String(input))));
+  renderWorkbench();
+  await screen.findByTestId("workbench-baseline-needs-verification");
+  expect(screen.getByTestId("workbench-sync-index")).toBeDisabled();
+  expect(screen.queryByTestId("workbench-empty-state")).not.toBeInTheDocument();
+  verified = true;
+  fireEvent.click(screen.getByTestId("workbench-refresh"));
+  await screen.findByTestId("workbench-empty-state");
+  expect(screen.getByTestId("workbench-sync-index")).toBeEnabled();
 });
