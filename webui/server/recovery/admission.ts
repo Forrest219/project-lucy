@@ -220,19 +220,69 @@ export function permitsMcp(state: RecoveryAdmission | false | null, hash: string
     : !!state.sourceDigest);
 }
 
+// Explicitly side-effect-free control reads. A GET may consume a login,
+// trigger an export/audit or repair persisted state. New API routes must
+// participate until classified. Match router templates, never query values.
+const readableDuringFreeze = new Set([
+  "/api/livez", "/api/readyz", "/api/health", "/api/version", "/api/internal/liveness-progress",
+  "/api/auth/me", "/api/auth/status", "/api/branding", "/api/branding/logo", "/api/openapi.json",
+  "/api/help/diagrams/:id", "/api/help/guide/*", "/api/help/handbook", "/api/help/llms-full.txt",
+  "/api/help/llms.txt", "/api/help/nav", "/api/help/pages/:pageId", "/api/help/search",
+  "/api/admin/admins", "/api/admin/admins/duty-policy", "/api/admin/admins/mcp-delegations",
+  "/api/admin/roles", "/api/admin/roles/:roleId", "/api/admin/policy-runtime", "/api/wiki",
+  "/api/wiki/:key", "/api/wiki/:key/raw", "/api/wiki/:key/versions", "/api/wiki/:key/versions/:versionId"
+]);
+
 export function registerRecoveryIngress(app: FastifyInstance, projectRoot?: string) {
   let gate: Awaited<ReturnType<typeof recoveryIngress>>;
   app.addHook("onReady", async () => { gate = await recoveryIngress("control", projectRoot); });
   app.addHook("onClose", async () => { gate?.freeze?.close(); });
+  // A disconnected peer does not imply the write handler has stopped.
+  // Conversely, a handler may explicitly send a reply before its last await.
+  const tickets = new WeakMap<object, { running: number; finished: boolean; retire(): void }>();
+  if (process.env.LUCY_RECOVERY_ONLINE === "1") {
+    app.addHook("onRoute", route => {
+      const handler = route.handler;
+      route.handler = function(request, reply) {
+        const ticket = tickets.get(request);
+        if (!ticket) return handler.call(this, request, reply);
+        ticket.running++;
+        const settled = () => {
+          ticket.running--;
+          ticket.finished = true;
+          ticket.retire();
+        };
+        // Preserve Fastify's distinction between a callback handler (returns
+        // undefined) and an async handler (a promise may trigger auto-send).
+        try {
+          const result = handler.call(this, request, reply);
+          if (result && typeof (result as PromiseLike<unknown>).then === "function") {
+            return Promise.resolve(result).finally(settled);
+          }
+          settled();
+          return result;
+        } catch (error) { settled(); throw error; }
+      };
+    });
+  }
   app.addHook("onRequest", async (req, reply) => {
-    if (!gate?.freeze || req.method === "OPTIONS") return;
-    // OIDC redirects consume the login attempt and create a session on GET.
-    // Other reads continue under their normal admission and authorization.
+    if (!gate?.freeze) return;
+    const route = req.routeOptions.url ?? req.url.split("?")[0];
     if ((req.method === "GET" || req.method === "HEAD") &&
-        req.routeOptions.url !== "/api/auth/oidc/callback") return;
+        (!route.startsWith("/api/") || readableDuringFreeze.has(route))) return;
     const leave = gate.freeze.enter();
     if (!leave) return reply.code(503).header("retry-after", "1").send(freezeDenied);
-    reply.raw.once("finish", leave);
+    const ticket = {
+      running: 0, finished: false,
+      retire() {
+        if (!ticket.running && (reply.raw.writableFinished || (ticket.finished && reply.raw.destroyed))) leave();
+      }
+    };
+    tickets.set(req, ticket);
+    reply.raw.once("finish", ticket.retire);
+    reply.raw.once("close", ticket.retire);
+    // An incomplete request body never enters Fastify's route handler.
+    req.raw.once("aborted", () => { if (!req.raw.complete && !ticket.running) leave(); });
   });
   app.addHook("preHandler", async (req, reply) => {
     if (!gate?.state) return;

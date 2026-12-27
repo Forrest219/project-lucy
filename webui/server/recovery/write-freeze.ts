@@ -53,6 +53,7 @@ async function coordinator(root: string) {
     // two independent polling processes and a task waiting for their ACKs.
     db.pragma("journal_mode = WAL");
     db.pragma("synchronous = NORMAL");
+    if (db.pragma("user_version", { simple: true }) === 1) return db;
     db.exec(`
       CREATE TABLE IF NOT EXISTS freeze (
         singleton INTEGER PRIMARY KEY CHECK(singleton = 1), owner TEXT NOT NULL, deadline INTEGER NOT NULL
@@ -86,6 +87,7 @@ async function coordinator(root: string) {
             (SELECT 1 FROM freeze WHERE owner=OLD.ack)) BEGIN
         UPDATE roster_epoch SET epoch=epoch+1;
       END;
+      PRAGMA user_version=1;
     `);
     return db;
   } catch (error) {
@@ -112,6 +114,18 @@ export async function retireExpiredFreeze(root: string) {
   finally { db.close(); }
 }
 
+// Only terminal audit work for an already admitted proxy request can join
+// an active drain. A different process, instance or generation has no proof.
+const activeProxies = new Map<string, string>();
+const takeTicket = `INSERT INTO recovery_writes(id,role,heartbeat)
+  SELECT @id,@role,@now WHERE NOT EXISTS (SELECT 1 FROM freeze WHERE deadline>@now)
+  OR (@role='audit-log' AND EXISTS (
+    SELECT 1 FROM participants p JOIN participants k ON k.ingress='ktx'
+      JOIN freeze_members m ON p.id=m.id
+      WHERE p.id=@proxy AND m.pid=@pid AND p.ingress='proxy' AND p.ack IS NULL AND k.ack IS NULL
+        AND p.heartbeat>=@cutoff AND k.heartbeat>=@cutoff
+  ))`;
+
 /** An actual job holds its own row through terminal completion, even when
  * its HTTP or IPC caller has gone away. Never infer completion from expiry. */
 export async function beginRecoveryWrite(root: string, role: RecoveryWriterRole): Promise<null | (() => void)> {
@@ -121,8 +135,9 @@ export async function beginRecoveryWrite(root: string, role: RecoveryWriterRole)
   const id = randomUUID();
   try {
     const now = Date.now();
-    const result = db.prepare(`INSERT INTO recovery_writes(id,role,heartbeat)
-      SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM freeze WHERE deadline>?)`).run(id, role, now, now);
+    const result = db.prepare(takeTicket).run({
+      id, role, now, pid: process.pid, proxy: activeProxies.get(path.resolve(root)) ?? null, cutoff: now - staleMs
+    });
     if (!result.changes) { db.close(); return null; }
     const beat = db.prepare("UPDATE recovery_writes SET heartbeat=? WHERE id=?");
     const timer = setInterval(() => {
@@ -214,11 +229,15 @@ export async function participateInFreeze(
         if (frozen || current.get(Date.now()) || !registered.get(id, ingress)) return null;
       } catch { return null; }
       active++;
+      if (ingress === "proxy") activeProxies.set(path.resolve(root), id);
       let released = false;
       return () => {
         if (released) return;
         released = true;
         active--;
+        if (ingress === "proxy" && !active && activeProxies.get(path.resolve(root)) === id) {
+          activeProxies.delete(path.resolve(root));
+        }
         if (closing && !active) depart();
       };
     },
