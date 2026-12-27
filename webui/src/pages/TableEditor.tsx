@@ -12,6 +12,7 @@ import { DetailSyncGuidanceBanner } from "../components/semantic-assets/DetailSy
 import { RowMoreMenu } from "../components/RowMoreMenu";
 import { apiGet, apiPost, apiPut } from "../lib/apiClient";
 import { queryKeys } from "../lib/queryKeys";
+import { useRolesAgentDraftGuard } from "../lib/useRolesAgentDraftGuard";
 import { toast } from "sonner";
 import type {
   Join,
@@ -1244,7 +1245,8 @@ export function TableEditor() {
   const [form, setForm] = useState<EditorForm>(EMPTY_FORM);
   const [activeSection, setActiveSection] = useState<EditorSection>(initialTab);
   const physical = source && physicalTableScope(conn, schema, table, source.model.qualifiedName);
-  const pruning = useFieldPruning(physical?.url ?? "", activeSection === "columns");
+  const pruning = useFieldPruning(physical?.url ?? "", activeSection === "columns", false, source?.pendingJoins);
+  const pendingPruning = pruning.dirty || !!pruning.save.pending;
   const [fieldSearch, setFieldSearch] = useState("");
   const [fieldFilterMode, setFieldFilterMode] = useState<FieldFilterMode>("all");
   const [selectedFieldNames, setSelectedFieldNames] = useState<Set<string>>(() => new Set());
@@ -1293,7 +1295,20 @@ export function TableEditor() {
     onMutate: () => {
       setSaveError(null);
     },
-    onSuccess: (data) => {
+    onSuccess: (data, input) => {
+      // The header saves table semantics only. If a draft exists (including
+      // edits made while saving), stay here so the user can finish it.
+      if (pendingPruning) {
+        if (input.kind === "import" && importedYaml === input.yaml) {
+          setImportedYaml(null);
+          setImportedYamlName(null);
+          setRestoredFromVersionId(null);
+        }
+        void queryClient.invalidateQueries({ queryKey: queryKeys.source(conn, schema, table) });
+        const summary = data.noChanges ? "表语义无变更" : "表语义已保存";
+        toast.success(summary + "。请在字段页签确认裁剪草稿。", { id: "semantic-layer-save" });
+        return;
+      }
       // P1-89 D7 — 零写入诚实提示，与有写入分支区分，不再对无变更保存报成功。
       if (data?.noChanges) {
         toast.success("内容无变更，未写入", { id: "semantic-layer-save" });
@@ -1767,6 +1782,9 @@ export function TableEditor() {
   const hasUnsavedEdits = useMemo(() =>
     Boolean(importedYaml || (source && stableJson(form) !== stableJson(formFromSource(source)))),
     [form, importedYaml, source]);
+  // Cover the page header, sidebar links and browser unload. In-page tab
+  // changes keep the editor mounted and should never prompt the user.
+  useRolesAgentDraftGuard(pendingPruning || (!!pruning.save.saved && hasUnsavedEdits), false);
   // The preview can normalize empty lists even on a pristine form. An
   // accepted join has already been saved and is awaiting publication.
   const hasDraftChanges = source?.pendingJoins?.length
@@ -2113,7 +2131,7 @@ export function TableEditor() {
                             key={sourceUrl}
                             sourceUrl={sourceUrl}
                             sourceKey={queryKeys.source(conn, schema, table)}
-                            hasUnsavedChanges={hasUnsavedEdits || saveMutation.isPending || isRestoringVersion}
+                            hasUnsavedChanges={hasUnsavedEdits || pendingPruning || saveMutation.isPending || isRestoringVersion}
                             onManual={() => setIsImportDrawerOpen(true)}
                           />
                         </div>

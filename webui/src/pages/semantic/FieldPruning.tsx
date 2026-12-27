@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useRolesAgentDraftGuard } from "../../lib/useRolesAgentDraftGuard";
 import { Link } from "react-router-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AsyncRegion, Button, ConfirmDialog, DataGrid } from "../../components/ui";
@@ -206,6 +207,7 @@ export function QuickTablePreview({ scope, opener, onClose }: {
   const [search, setSearch] = useState("");
   const [confirm, setConfirm] = useState(false);
   const state = useFieldPruning(scope.url, true, true);
+  useRolesAgentDraftGuard(state.dirty || !!state.save.pending, false);
   const focus = useOverlayFocusReturn(opener);
   const rows = [...state.fields.values()].filter(field =>
     (!state.accepted || state.accepted.has(field.name)) &&

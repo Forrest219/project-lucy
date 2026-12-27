@@ -1959,6 +1959,23 @@ describe("REQ-0199 quick preview on enabled and candidate tables", () => {
     expect(fetch.mock.calls.some(([path, init]) => String(path).endsWith("/enabled-tables") && init?.method === "PUT")).toBe(false);
   });
 
+  it("lets a get/set-only operator save when automatic preview is forbidden", async () => {
+    const put = vi.fn(() => ok({ activated: false, dryRun: false,
+      results:[{ ...snapshot, draftExcluded: ["debug"], hasDraft:true, revision:"rev2" }] }));
+    setup({
+      ["POST " + root + "/preview"]: () => new Response(JSON.stringify({
+        ok:false, error:{code:"FORBIDDEN", message:"private"}
+      }), {status:403}),
+      ["PUT " + root + "/field-exposure"]: put
+    });
+    fireEvent.click(await screen.findByTestId("adpp-quick-mysql-aliyun-dbo-orders"));
+    expect(await screen.findByTestId("adpp-preview-error")).toHaveTextContent("没有查看样本预览的权限");
+    fireEvent.click(screen.getByTestId("adpp-toggle-debug"));
+    fireEvent.click(screen.getByRole("button", {name:"保存裁剪草稿"}));
+    expect(await screen.findByTestId("adpp-saved")).toBeInTheDocument();
+    expect(put).toHaveBeenCalledTimes(1);
+  });
+
   it("E11 E13 recovers a failed preview as a genuine zero-row result and confirms dirty dismissal", async () => {
     let requests = 0;
     setup({ ["POST " + root + "/preview"]: () => requests++ === 0
