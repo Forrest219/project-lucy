@@ -494,6 +494,28 @@ describe("批准的代次推进（真实 WAL 载体）：合法当前使用跨�
 });
 
 describe("写组后锁终判 confirmWrite：等锁窗口的重载复核", () => {
+  it("REQ-0199 无写者证明时治理读取复核最新授权，禁止写入和撤权后读取", async () => {
+    const raw = GRANTING_V1.replace("lucy_ops_concept_list", "gov_table_preview")
+      .replace("- governance", "- governance\n            - semantic");
+    await writeFile(accessPath, raw, "utf8");
+    const store = createLegacyAccessStore({ projectRoot });
+    try {
+      const binding = await bindControlOpsAuthority({ reader: store.dataPlane });
+      const resolved = await createChannelAuthorityResolver(binding)(TOKEN_HASH);
+      if (!resolved.ok) throw new Error("resolve expected");
+      expect(resolved.writeActiveProof).toBe(false);
+      const check = (tool: typeof WRITE_SPEC) =>
+        resolved.authority.confirmWrite!({ actor: ACTOR, tool, targets: GRANT_TARGETS });
+      const read = getOpsToolSpec("gov_table_preview")!;
+      await expect(check(read)).resolves.toEqual({ ok: true });
+      await expect(check(WRITE_SPEC)).resolves.toMatchObject({ ok: false, retryable: true });
+      await writeFile(accessPath, GRANTLESS_SNAPSHOT, "utf8");
+      await expect(check(read)).resolves.toMatchObject({ ok: false, retryable: false });
+    } finally {
+      await store.dataPlane.close();
+    }
+  });
+
   it("合法当前使用：最新已提交＋已激活、tokenHash→同一 Agent、精确授权 → 放行；确认端点随回调现查", async () => {
     const store = createLegacyAccessStore({ projectRoot });
     const mock = activationMock();

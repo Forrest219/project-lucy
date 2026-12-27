@@ -9132,19 +9132,20 @@ async function handlePostTraced(
       if (toolArgs !== params?.arguments && params) {
         params.arguments = toolArgs;
       }
-      setAuditExecArgs(toolArgs);
       const args = params?.arguments as Record<string, unknown> | undefined;
       if (args) {
         // Keep only a safe subset of args for logging (Spec 137 — no raw question)
         argsSummary = summarizeArgsForAudit(toolName, args);
       }
+      const pruning = isPruningTool(toolName);
+      setAuditExecArgs(pruning ? argsSummary ?? {} : toolArgs);
       traceContext.rejection = {
         identityId: identity.userId,
         tool: toolName ?? "",
-        args: toolArgs ?? null,
+        args: pruning ? argsSummary ?? null : toolArgs ?? null,
         sessionScope: sessionId || "default"
       };
-      const rawQueryAudit = queryAuditMeta(toolArgs, toolName);
+      const rawQueryAudit = queryAuditMeta(pruning ? undefined : toolArgs, toolName);
       const { queryTables: extractedQueryTables, ...safeQueryMeta } = rawQueryAudit;
       queryMeta = safeQueryMeta;
       queryTables = extractedQueryTables ?? [];
@@ -9160,7 +9161,7 @@ async function handlePostTraced(
     sources?: SourceRef[]
   ) => {
     if (toolArgs !== undefined || argsSummary !== undefined) {
-      setAuditExecArgs(toolArgs ?? parsedRpc?.params);
+      setAuditExecArgs(isPruningTool(toolName) ? argsSummary ?? {} : toolArgs ?? parsedRpc?.params);
     }
     // Spec 173 v0.3 / 2026-10-19 audit-trust: attribution is frozen at admission (line 3004-3014 below).
     // No re-resolution at write time. effective_* and original_* must already be set on entry.
@@ -11427,7 +11428,7 @@ async function buildDenialRepairPayload(
         sessionId: requestMeta.lucySessionId ?? null,
         requestId,
         argsSummary,
-        allowed: true,
+        allowed: !forbidden,
         reason: errorDetail ?? "ops_control_plane_call",
         policySource: "access_policy"
       });
