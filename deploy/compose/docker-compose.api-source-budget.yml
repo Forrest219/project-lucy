@@ -1,0 +1,5 @@
+# UAT-API-11 only. Keep the real call limit and exercise explicit continuation.
+services:
+  lucy:
+    environment:
+      LUCY_BUDGET_AUTO_ESCAPE: "0"

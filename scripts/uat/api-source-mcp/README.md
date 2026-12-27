@@ -38,3 +38,23 @@ node scripts/uat/api-source-mcp/load.mjs cancel
 - `deadlines` 可单独复测 3 秒与 8 秒的阈内、超时以及恢复。单次尝试从上游收包到断开独立计时，累计时间需实达第三页，另记包含 MCP 准入的端到端耗时。
 - `capacity` 和 `mixed` 按实际服务在途样本判定，并核对额外请求被快速拒绝时的发送次数及资源回落。混跑在 8 个慢请求期间核对 SQLite 合法、直连拒绝和管理读取，再取消一个请求，并验证其余 7 个仍在途时同一主体恢复。若未达压力则记录未能覆盖的场景。`rate` 用同一连接上两个主体同时翻三页，核对 5 次突发后下一页被限流，220ms 后单页恢复。`cancel` 单独验证客户端主动中止、上游断连及同主体立即恢复。
 - 上述结果仅属于 SC-09、15 的功能实验。专项 MIP 依原测程、真实 Agent 与基线分别判定。
+
+## 纯 MCP、撤权和审计
+
+已有测试卷复用同一套专用身份文件。若 Compose 明示重新创建了卷，先确认是空的合成实例，将旧身份文件在本机受限目录隔离保存，重新发放测试身份，不能宣称跨旧卷验证。不要对共享 demo 操作。
+
+```sh
+node scripts/uat/api-source-mcp/seed.mjs --db --roles
+node scripts/uat/api-source-mcp/journey.mjs
+node scripts/uat/api-source-mcp/fence.mjs
+node scripts/uat/api-source-mcp/audit.mjs
+node scripts/uat/api-source-mcp/load.mjs prepare
+node scripts/uat/api-source-mcp/compatibility.mjs
+node scripts/uat/api-source-mcp/expiry.mjs
+```
+
+每个脚本独占合成业务流量。撤权脚本交错修改专用 apifence，检查恢复前后上游发送数。若修改完成之前第二页已经发出，该臂不满足停点要求，保留并复测。审计脚本仅在这个隔离栈的测试卷内临时创建故障触发器，最后撤销。过期脚本实等五分钟。冻结 R1 必须另备问题类型绑定和冻结协议的运行配置。拆分治理、轮换和崩溃留痕见[治理夹具](governance.md)。
+
+预算臂在上述两个 Compose 文件之后再加 `-f deploy/compose/docker-compose.api-source-budget.yml`，以相同项目名重新执行 `up -d --no-build`。仅关闭自动续期，保持 60 次默认额度。新会话运行 `node scripts/uat/api-source-mcp/budget.mjs`。按相同文件和项目名执行 `down`。
+
+真实宿主路径分别为 `agent.mjs`（Kimi CLI，合成华东业务）和 `mip-agent.mjs`（独立 MIP PR 栈，Claude Code，原题五场景每组 3 样本）。调用宿主会把题目及合成结果送至配置的模型服务，应在获得相应授权后执行。后者使用仓库正式适配器，固定 55217／57217，以 `UAT_EXPECTED_CANDIDATE` 与当前实例交叉校验，使用栈专属 `UAT_MCP_PERF_TOKEN_FILE` 与 `UAT_COMPAT_TOKEN_FILE` 两个受限文件。只记录无原文的计时和判定。该分项不产生已接受基线，也不能自行替代关联专项的正式判定。

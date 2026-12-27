@@ -1,7 +1,7 @@
 import { expect, describe, it } from "vitest";
-import { includeApiTools, apiSchemas } from "../modules/api-sources/discovery.js";
+import { includeApiTools, apiSchemas, singleScopeFits } from "../modules/api-sources/discovery.js";
 import { compileBranches } from "../modules/api-sources/branches.js";
-import { compileApiQuery, apiProof, scopeOptions } from "../modules/api-sources/query.js";
+import { compileApiQuery, apiProof, scopeOptions, QueryError } from "../modules/api-sources/query.js";
 import { validateContract } from "../modules/api-sources/contract.js";
 import type { ActiveAsset } from "../modules/api-sources/store.js";
 import raw from "./fixtures/api-source-daily.json";
@@ -43,6 +43,30 @@ describe("API compiler and evidence",()=>{
     expect(()=>page(first.next_scope_cursor!,"other")).toThrow("cursor_expired");
     branches.pop();
     expect(()=>page(first.next_scope_cursor!)).toThrow("cursor_expired");
+  });
+  it("bounds both copies of a wide scope selection and keeps each option reachable",()=>{
+    const fields=Array.from({length:100},(_,i)=>"column_"+String(i).padStart(57,"0"));
+    const branches=Array.from({length:128},(_,n)=>({...grants[0],fields,scope:"S"+n,digest:String(n)}));
+    expect(singleScopeFits(asset,branches[0])).toBe(true);
+    let cursor:string|null=null;
+    const labels:string[]=[];
+    do {
+      const result=apiSchemas([{asset,branches}],{...target,...(cursor?{scope_cursor:cursor}:{})},"auth");
+      expect(Buffer.byteLength(JSON.stringify({structuredContent:result,
+        content:[{type:"text",text:JSON.stringify(result)}]}))).toBeLessThanOrEqual(256*1024);
+      const page=result.sources[0];
+      labels.push(...page.scope_options.map(item=>item.scope));
+      cursor=page.next_scope_cursor;
+    } while(cursor && labels.length<=128);
+    expect(labels).toEqual(branches.map(b=>b.scope));
+    expect(cursor).toBeNull();
+    let failure:unknown;
+    try { compileApiQuery(asset,branches,"A",{...target,parameters},"auth"); } catch(e) { failure=e; }
+    expect(failure).toBeInstanceOf(QueryError);
+    const hints=(failure as QueryError).hints!;
+    expect(hints).toMatchObject({has_more:true,definition:target});
+    expect(Buffer.byteLength(JSON.stringify({data:hints,content:[{type:"text",text:JSON.stringify(hints)}]})))
+      .toBeLessThan(256*1024);
   });
   it("maps A and B to identical authorized parameter and filter sets",()=>{
     const a = run({...target,parameters});
