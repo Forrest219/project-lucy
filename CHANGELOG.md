@@ -1,8 +1,16 @@
 # Changelog
 
-Lucy follows `<major>.<minor>.<patch>`. The development version on `main` is `0.44.2`. Maintenance releases for 0.42.x are tracked on `release/0.42`.
+Lucy follows `<major>.<minor>.<patch>`. The development version on `main` is `0.45.0`. Maintenance releases for 0.42.x are tracked on `release/0.42`.
 
 > Conventions: `**Breaking**` = action required on upgrade; `**Deprecated**` = still works, will be removed; `**Added**` / `**Changed**` / `**Fixed**` are self-describing.
+
+---
+
+## 0.45.0
+
+<!-- lucy:preview -->
+
+预览开发中，尚未发布。
 
 ---
 
