@@ -10,8 +10,15 @@ project="ir01-$(date +%s)-$(node -e 'process.stdout.write(require("crypto").rand
 mkdir -p inbox
 record="inbox/$project.txt"
 echo "$project"
+overlays=()
+if [[ "${IR_PREVIEW:-0}" == 1 ]]; then
+  overlays=(-f scripts/uat/req0174/online-preview.yml)
+else
+  test "$(git rev-parse HEAD)" = "$revision"
+  git diff --quiet HEAD -- webui/server scripts/runtime
+fi
 compose(){
-  docker compose -p "$project" -f deploy/compose/docker-compose.req0174-recovery.yml -f scripts/uat/req0174/online.yml "$@"
+  docker compose -p "$project" -f deploy/compose/docker-compose.req0174-recovery.yml -f scripts/uat/req0174/online.yml ${overlays[@]+"${overlays[@]}"} "$@"
 }
 cleanup(){
   compose down
@@ -24,11 +31,13 @@ compose run --rm --no-deps prepare
 compose up -d --no-deps --no-build --pull never lucy
 test "$(docker inspect --format '{{.Image}}' "$project-lucy-1")" = "$expected"
 test "$(docker inspect --format '{{.HostConfig.NetworkMode}}' "$project-lucy-1")" = none
-test "$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/app/webui/server"}}{{.RW}}{{end}}{{end}}' "$project-lucy-1")" = false
+mode=$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/app/webui/server"}}{{.RW}}{{end}}{{end}}' "$project-lucy-1")
+if [[ "${IR_PREVIEW:-0}" == 1 ]]; then test "$mode" = false; else test -z "$mode"; fi
+echo "preview=${IR_PREVIEW:-0}" >> "$record"
 test "$(compose exec -T lucy cat /app/BUILD_REVISION)" = "$revision"
 echo "baseRevision=$revision" >> "$record"
 echo "sourceRevision=$(git log -1 --format=%H -- webui/server)" >> "$record"
-for f in server/recovery/{admission,consistent-recovery,write-freeze}.ts; do
+for f in server/recovery/{admission,consistent-recovery,write-freeze,guard-job}.ts server/recovery/ktx-{guard.mjs,group.py}; do
   hash=$(compose exec -T -w /app/webui lucy sha256sum "$f")
   test "${hash%% *}" = "$(shasum -a 256 "webui/$f" | cut -d ' ' -f 1)"
   echo "$hash" >> "$record"

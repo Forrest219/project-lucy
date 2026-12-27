@@ -1,3 +1,4 @@
+import { guardRecoveryJob } from "./recovery/guard-job.js";
 /**
  * Spec 190 §8.2 — the continuous discovery worker.
  *
@@ -61,6 +62,11 @@ export function isConnectionDue(
   return false;
 }
 
+function scheduleRound() {
+  return guardRecoveryJob("discovery", tick, () => undefined)
+    .catch(() => console.warn("[live-table-discovery] recovery coordinator unavailable"));
+}
+
 async function tick(): Promise<void> {
   if (running) return;
   running = true;
@@ -115,11 +121,11 @@ export function startDiscoveryWorker(): () => void {
   consumers += 1;
   if (!timer) {
     timer = setInterval(() => {
-      void tick();
+      void scheduleRound();
     }, DISCOVERY_TICK_MS);
     timer.unref?.();
     firstTick = setTimeout(() => {
-      void tick();
+      void scheduleRound();
     }, FIRST_TICK_DELAY_MS);
     firstTick.unref?.();
   }

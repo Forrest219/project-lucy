@@ -1,0 +1,7 @@
+# Optional workstation diagnostic only. Never use for the final image run.
+services:
+  lucy:
+    volumes:
+      - ../../webui/server:/app/webui/server:ro
+      - ../../scripts/runtime/docker-entrypoint.sh:/app/scripts/runtime/docker-entrypoint.sh:ro
+      - ../../scripts/runtime/run-split-test-plane.sh:/app/scripts/runtime/run-split-test-plane.sh:ro

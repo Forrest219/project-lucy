@@ -6,6 +6,7 @@ import { readFile, writeFile, mkdir, access } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import Database from "better-sqlite3";
 import { captureConsistentRecoveryPoint } from "./server/recovery/consistent-recovery.ts";
+import { guardRecoveryJob } from "./server/recovery/guard-job.ts";
 import { acquireRecoveryFreeze, participateInFreeze } from "./server/recovery/write-freeze.ts";
 const root="/data/lucy", archive="/backup", path=root+"/.ktx-ui/";
 const audit=path+"audit.sqlite";
@@ -71,8 +72,17 @@ async function run(){
   const coordinator=db(path+"recovery-coordinator.sqlite",true);
   try {
     const roster=()=>coordinator.prepare("SELECT ingress FROM participants ORDER BY ingress").pluck().all();
-    await waitFor(()=>roster().length===2);
-    assert.deepEqual(roster(),["control","proxy"]);
+    await waitFor(()=>roster().length===3);
+    assert.deepEqual(roster(),["control","ktx","proxy"]);
+    const topology=coordinator.prepare("SELECT ingress,profile,pid,generation FROM participants JOIN freeze_members USING(id)").all();
+    assert(topology.every(t=>t.profile==="monolith"));
+    const daemon=topology.find(t=>t.ingress==="ktx");
+    assert.equal(new Set(topology.map(t=>t.pid)).size,2);
+    const state=async pid=>(await readFile("/proc/"+pid+"/stat","utf8")).split(") ").at(-1)[0];
+    const stopped=async()=>{
+      const tasks=await (await import("node:fs/promises")).readdir("/proc/"+daemon.generation+"/task");
+      return tasks.length>0 && (await Promise.all(tasks.map(state))).every(x=>x==="T");
+    };
     note("live roster",{ingress:roster()});
     step="bootstrap";
     const bootstrap=await readFile("/ir-secret/bootstrap","utf8");
@@ -124,11 +134,37 @@ async function run(){
       writer.exec("ROLLBACK");
       assert.equal(active(coordinator),0);
     } finally { writer.close(); }
+    step="drain pending background work";
+    let resolve;
+    const started=new Promise(ready=>{resolve=ready});
+    const job=guardRecoveryJob("discovery",async()=>{
+      resolve();
+      await waitFor(()=>active(coordinator)===1);
+      assert.equal(coordinator.prepare("SELECT COUNT(*) FROM recovery_writes WHERE role='discovery'").pluck().get(),1);
+      assert(!await stopped());
+    });
+    await started;
+    const drained=await acquireRecoveryFreeze(root,Date.now()+10000,true);
+    try {
+      await job;
+      drained.check();
+      assert(await stopped());
+      note(step,{upstreamRunningWhileBusy:true,stoppedAfterDrain:true});
+    } finally {drained.release()}
+    await waitFor(async()=>!await stopped());
     step="barrier";
     const hold=await acquireRecoveryFreeze(root,Date.now()+10000,true);
     try{
       hold.check();
-      assert.equal(coordinator.prepare("SELECT COUNT(*) FROM participants WHERE ack=(SELECT owner FROM freeze)").pluck().get(),2);
+      assert.equal(coordinator.prepare("SELECT COUNT(*) FROM participants WHERE ack=(SELECT owner FROM freeze)").pluck().get(),3);
+      assert(await stopped());
+      const deniedRoles=[];
+      for(const role of ["trace-maintenance","audit-rebuild","wal-role-commit","security-projector","audit-log",
+        "discovery","notification","retention","audit-index","inferred-turn","wal-activation","audit-read","control-tool"]){
+        await assert.rejects(guardRecoveryJob(role,async()=>assert.fail("admitted during hold")),/recovery_write_deferred/);
+        deniedRoles.push(role);
+      }
+      note("KTX threads stopped and new job tickets denied",{roles:deniedRoles});
       const read=await api("GET","auth/me"),probe=await api("GET","readyz");
       const login=await api("POST","auth/login",auth);
       const oidc=await api("GET","auth/oidc/callback?state=synthetic");
@@ -148,6 +184,7 @@ async function run(){
       note("unregistered direct fixture write",{writeSucceeded:true,barrierAccepted:true});
     } finally {hold.release();}
     step="after";
+    await waitFor(async()=>!await stopped());
     await waitFor(async()=> (await mcp()).visible);
     const refreshed=await api("POST","auth/login",auth);
     assert(refreshed.cookie);cookie=refreshed.cookie;

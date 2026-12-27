@@ -1,3 +1,4 @@
+import { guardRecoveryJob } from "../recovery/guard-job.js";
 import Database from "better-sqlite3";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
@@ -1690,7 +1691,7 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
   // REQ-0219 Wf — test-only projection fault gate; inert unless the fault switch is on.
   const settleTestFault = await enterAuditTestProjectionWrite(entry.operationId);
   try {
-    return await writeLogUnfaulted(entry);
+    return await guardRecoveryJob("audit-log", () => writeLogUnfaulted(entry));
   } finally {
     settleTestFault();
   }

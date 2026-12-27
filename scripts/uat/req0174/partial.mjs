@@ -231,9 +231,12 @@ function restore(id,expected) {
   stage="restore "+id;
   const result=safeResult(job("restore","restore","--bundle",backup,"--target","/data/lucy",
     "--current","/current","--baseline",checkpointName(id)));
-  if(takeover)return reportRestore(result);
-  observe(stage,{security:result.security,reason:result.reason,execution:result.execution,ms:result.duration_ms});
   assert.equal(result.task,task);assert.equal(result.point,report.point);
+  if(takeover){
+    assert.equal(result.security,expected);
+    return reportRestore(result);
+  }
+  observe(stage,{security:result.security,reason:result.reason,execution:result.execution,ms:result.duration_ms});
   assert.equal(result.security,expected);
 }
 function adopt(){
@@ -263,11 +266,12 @@ function inspectLogs(area) {
 }
 function measuredCapture(){
   // Poll the private coordinator read-only from a separate process while the
-  // unmodified product CLI captures. This is an observed hold, not an online ACK.
+  // unmodified product CLI captures. Count actual concurrent acknowledgements
+  // independently of the product receipt. Record no PIDs or lease secrets.
   const code=`
     const fs=require("node:fs"), DB=require("better-sqlite3");
     const file="/data/lucy/.ktx-ui/recovery-coordinator.sqlite";
-    let db, first, last, n=0;
+    let db, first, last, n=0, confirmed=0;
     const child=require("node:child_process").spawn(process.execPath,["--import","tsx","server/recovery/cli.ts",...process.argv.slice(1)]);
     let raw="";
     child.stdout.on("data",chunk=>raw+=chunk);
@@ -277,6 +281,11 @@ function measuredCapture(){
         db??=new DB(file,{readonly:true,fileMustExist:true,timeout:0});
         if(db.prepare("SELECT 1 FROM freeze").get()){
           first??=Date.now();last=Date.now();n++;
+          const votes=db.prepare("SELECT ingress,profile,pid FROM participants JOIN freeze_members USING(id) WHERE ack=(SELECT owner FROM freeze)").all();
+          if(votes.length===3 && votes.every(v=>v.profile==="split-wal-write") &&
+             new Set(votes.map(v=>v.pid)).size===3 &&
+             votes.map(v=>v.ingress).sort().join(",")==="control,ktx,proxy" &&
+             !db.prepare("SELECT 1 FROM recovery_writes").get()) confirmed++;
         }
       }catch{}
     },1);
@@ -284,10 +293,11 @@ function measuredCapture(){
       clearInterval(timer);
       db?.close();
       if(exit||!n)process.exit(1);
-      console.log(JSON.stringify({...JSON.parse(raw.trim().split("\\n").at(-1)),first,last,n}));
+      console.log(JSON.stringify({...JSON.parse(raw.trim().split("\\n").at(-1)),first,last,n,confirmed}));
     });`;
-  const capture=safeResult(rec("run","--rm","--no-deps","--entrypoint","node","capture","-e",code,"capture","--source","/data/lucy","--bundle",backup,"--task",task,"--offline"));
-  observe("offline freeze observed",{first:new Date(capture.first).toISOString(),last:new Date(capture.last).toISOString(),
+  const capture=safeResult(rec("run","--rm","--no-deps","--entrypoint","node","capture","-e",code,"capture","--source","/data/lucy","--bundle",backup,"--task",task,...(wal?[]:["--offline"])));
+  if(wal)assert(capture.confirmed>0);
+  observe(wal?"split WAL online freeze":"offline freeze observed",{confirmedSamples:capture.confirmed,first:new Date(capture.first).toISOString(),last:new Date(capture.last).toISOString(),
     lowerBoundMs:capture.last-capture.first,samples:capture.n});
   inspectRedaction("manifest",rec("run","--rm","--no-deps","--entrypoint","cat","restore",backup+"/manifest.json"));
   return capture;
@@ -436,13 +446,14 @@ async function scenario(){
   }
   const capturedCookie=cookie;
   for(const id of accounts)probe(source,id);
-  src("stop","lucy");
+  if(!wal)src("stop","lucy");
   rec("up","-d","--no-build","--pull","never","keep-volumes");
   job("prepare");
   job("copy-dataset");
   stage="capture";
   const capture=takeover?measuredCapture():safeResult(job("capture","capture","--source","/data/lucy","--bundle",backup,"--task",task,"--offline"));
   report.point=capture.point;assert.equal(capture.capture,"complete");observe(stage,{ms:capture.duration_ms});
+  if(wal)src("stop","lucy");
   await readerOn();checkpoint("old");
   if(takeover){
     restore("old","restored");

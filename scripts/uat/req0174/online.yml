@@ -33,7 +33,6 @@ services:
         source: private
         target: /ir-secret
         read_only: true
-      - ../../webui/server:/app/webui/server:ro
       - ../../scripts/uat/req0174/online-probe.mjs:/app/webui/online-probe.mjs:ro
     environment:
       LUCY_RECOVERY_ONLINE: "1"

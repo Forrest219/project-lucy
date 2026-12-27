@@ -1,3 +1,4 @@
+import { guardRecoveryJob } from "../recovery/guard-job.js";
 /**
  * P1-47 W1: off-thread inferred-turn write_slice + PASSIVE checkpoint.
  * Keeps better-sqlite3 sync I/O off the Fastify event loop so livez can answer.
@@ -104,6 +105,10 @@ function ensureWriter(): Writer {
 function postWorkerJob(
   payload: Record<string, unknown>
 ): Promise<WriteSliceOffThreadResult> {
+  return guardRecoveryJob("audit-rebuild", () => sendJob(payload));
+}
+
+function sendJob(payload: Record<string, unknown>): Promise<WriteSliceOffThreadResult> {
   const id = nextId;
   nextId += 1;
   return new Promise((resolve, reject) => {

@@ -1,3 +1,4 @@
+import { guardRecoveryJob } from "../recovery/guard-job.js";
 import { getOpsToolSpec } from "../ops/control-plane.js";
 import { opsDeny, type OpsEnvelope } from "../ops/ops-envelope.js";
 import type { OpsToolAuthority, OpsToolInvocation } from "../ops/ops-tools.js";
@@ -79,6 +80,10 @@ export function createControlToolHandlers(input: {
         return opsDeny("ops_actor_unconfirmed");
       }
       const { toolName, userId, tokenHash, args } = payload;
+      const dispatch = (invocation: OpsToolInvocation) => guardRecoveryJob(
+        "control-tool", () => signal.aborted ? Promise.resolve(unavailable(args, toolName)) : input.dispatch(invocation),
+        () => unavailable(args, toolName), input.projectRoot
+      );
       const spec = getOpsToolSpec(toolName);
       if (!spec || signal.aborted) return opsDeny("ops_tool_unregistered");
       const writeExcluded = spec.write && (input.excludeWrites ||
@@ -98,7 +103,7 @@ export function createControlToolHandlers(input: {
         if (writeExcluded) return unavailable(args, toolName);
         // 精确活跃证明缺失 → 只阻断写；授权读路径照常 dispatch。
         if (spec.write && !resolved.writeActiveProof) return unavailable(args, toolName);
-        return input.dispatch({
+        return dispatch({
           toolName,
           userId: resolved.userId,
           projectRoot: input.projectRoot,
@@ -111,7 +116,7 @@ export function createControlToolHandlers(input: {
       if (signal.aborted) return unavailable(args, toolName);
       if (verifiedUserId !== userId) return opsDeny("ops_actor_unconfirmed");
       if (writeExcluded) return unavailable(args, toolName);
-      return input.dispatch({ toolName, userId: verifiedUserId, projectRoot: input.projectRoot, args });
+      return dispatch({ toolName, userId: verifiedUserId, projectRoot: input.projectRoot, args });
     }
   };
 }
