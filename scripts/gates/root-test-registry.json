@@ -2074,6 +2074,16 @@
       "reason": null
     },
     {
+      "path": "scripts/uat/req0136-day0-judge.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "pure synthetic in-memory Day-0 judge assertions; no Docker, network or runtime data",
+      "command": "node --test scripts/uat/req0136-day0-judge.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/uat/req0251/reviews.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
