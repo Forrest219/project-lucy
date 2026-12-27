@@ -119,7 +119,7 @@ require_cmd node
 read_tree_source() {
   local repo_root="$1" output line
   local lines=()
-  if ! output="$(node "${ROOT}/scripts/release/lucy-build-revision.mjs" --print-build-source --repo-root "${repo_root}" 2>/dev/null)"; then
+  if ! output="$(node "${ROOT}/scripts/release/lucy-build-revision.mjs" --print-build-source --repo-root "${repo_root}")"; then
     return 1
   fi
   while IFS= read -r line; do lines+=("${line}"); done <<< "${output}"
@@ -134,6 +134,18 @@ read_tree_source() {
 
 capture_tree_source() {
   local repo_root="$1" label="$2"
+  # The UID-10001 baseline predates VERSION. Only this exact, clean N-1
+  # may report unknown in refs.txt. Never supply a synthetic image version.
+  if [[ "${repo_root}" == "${N1_WORKTREE}" && "${N1_REF}" == "3c4d06719bbc7803f81f861466da1b98fa45b4db" ]]; then
+    local changes
+    TREE_SHA="$(git -C "${repo_root}" rev-parse --verify HEAD)" || fail "cannot read ${label} HEAD"
+    [[ "${TREE_SHA}" == "${N1_REF}" ]] || fail "${label} HEAD differs from pinned baseline"
+    changes="$(git -C "${repo_root}" status --porcelain --untracked-files=all)" || fail "cannot read ${label} status"
+    [[ -z "${changes}" && ! -e "${repo_root}/VERSION" && ! -L "${repo_root}/VERSION" ]] || fail "unexpected changes in ${label}"
+    TREE_VERSION=unknown
+    TREE_DIRTY=0
+    return 0
+  fi
   read_tree_source "${repo_root}" || fail "cannot collect VERSION/git state from ${label} (${repo_root}); refusing build"
 }
 
@@ -180,6 +192,7 @@ if [[ "${SKIP_BUILD}" != "1" ]]; then
   # Old-format baseline keeps its original build call (no fabricated identity).
   # Once N-1 itself adopts the new identity format, pass explicit inputs too.
   if grep -qE 'LUCY_RELEASE_CHANNEL|write-build-identity|io\.lucy\.build\.schema' "${N1_WORKTREE}/Dockerfile"; then
+    [[ "${N1_VERSION}" != unknown ]] || fail "new-format N-1 requires VERSION"
     N1_BUILD_ARGS+=(
       --build-arg "LUCY_VERSION=${N1_VERSION}"
       --build-arg "LUCY_RELEASE_CHANNEL=preview"

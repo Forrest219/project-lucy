@@ -503,9 +503,11 @@ jobs:
             *) echo "unexpected candidate tag ${ADMITTED_CANDIDATE_TAG}" >&2; exit 1 ;;
           esac
           npm run lint:version
-          echo "lucy=${LUCY_VERSION}" >> "$GITHUB_OUTPUT"
-          echo "date=${ADMITTED_RUN_DATE}" >> "$GITHUB_OUTPUT"
-          echo "candidate_tag=${ADMITTED_CANDIDATE_TAG}" >> "$GITHUB_OUTPUT"
+          {
+            echo "lucy=${LUCY_VERSION}"
+            echo "date=${ADMITTED_RUN_DATE}"
+            echo "candidate_tag=${ADMITTED_CANDIDATE_TAG}"
+          } >> "$GITHUB_OUTPUT"
       - name: Build single-arch amd64 candidate archive locally (no login, no push)
         id: build
         env:
