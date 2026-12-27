@@ -143,6 +143,9 @@ describe("NewToken", () => {
     fireEvent.click(screen.getByRole("button", { name: "生成 Token" }));
 
     const token = await screen.findByTestId("plaintext-token");
+    expect(token).toHaveAttribute("translate", "no");
+    expect(screen.getByText("hermes-laptop")).toHaveAttribute("translate", "no");
+    expect(screen.getByTestId("token-handoff-next")).toHaveTextContent(/已签发.*确认领取.*首次问数.*接入成功/);
     expect(token).toHaveTextContent("lucy_oneshot_token");
     expect(token).toHaveClass("pl-secret-copy__value");
     expect(token.className).not.toContain("break-all");
@@ -166,6 +169,7 @@ describe("NewToken", () => {
     const warning = await screen.findByTestId("token-runtime-unconfirmed");
     expect(warning).toHaveTextContent("运行态");
     expect(warning).toHaveTextContent("未确认");
+    expect(screen.queryByTestId("token-handoff-next")).not.toBeInTheDocument();
     // The one-time plaintext must stay reachable: withholding it would strand the token.
     expect(screen.getByTestId("plaintext-token")).toHaveTextContent("lucy_oneshot_token");
   });

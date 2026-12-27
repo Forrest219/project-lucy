@@ -542,12 +542,12 @@ function NewAgentModal({
               <div className="pl-agent-create-basics" data-testid="new-agent-basics-row">
                 <label className="grid gap-1">
                   <span className="text-sm font-medium">用户 ID <span className="text-danger-strong">*</span></span>
-                  <input className="pl-input" placeholder="例：wangwu" value={id} onChange={(e) => setId(e.target.value)} />
+                  <input className="pl-input notranslate" translate="no" placeholder="例：wangwu" value={id} onChange={(e) => setId(e.target.value)} />
                   <span className="text-xs text-fg-muted">1-32 位，仅 A-Z a-z 0-9 _ -</span>
                 </label>
                 <label className="grid gap-1">
                   <span className="text-sm font-medium">显示名 <span className="text-danger-strong">*</span></span>
-                  <input className="pl-input" placeholder="例：王五" value={name} onChange={(e) => setName(e.target.value)} />
+                  <input className="pl-input notranslate" translate="no" placeholder="例：王五" value={name} onChange={(e) => setName(e.target.value)} />
                 </label>
                 <label className="grid gap-1">
                   <span className="text-sm font-medium">备注</span>
@@ -848,7 +848,7 @@ export function AgentList() {
             >
               刷新
             </button>
-            <button type="button" className="pl-btn pl-btn--primary" onClick={() => setShowNew(true)}>新建 Agent</button>
+            <button type="button" className="pl-btn pl-btn--primary notranslate" translate="no" onClick={() => setShowNew(true)}>新建 Agent</button>
           </div>
         }
       />
@@ -1123,7 +1123,8 @@ export function AgentList() {
                           <div className="flex items-center gap-1.5">
                             <Link
                               to={`?${mergeObjectDetailSearch(searchParams, { kind: "agent", agentId: agent.id }).toString()}`}
-                              className="font-medium pl-agent-list-table-name-link"
+                              className="font-medium pl-agent-list-table-name-link notranslate"
+                              translate="no"
                               aria-label={`查看 ${agent.name} 的对象详情`}
                               data-testid={`agent-name-link-${agent.id}`}
                             >
