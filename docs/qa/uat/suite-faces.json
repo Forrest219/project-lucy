@@ -9,6 +9,12 @@
       "mip": {"status": "linked", "reason": "共享准入、持久化并发、预算与权限热路径均受影响。AP-09 强制关联 UAT-SUITE-MCP-INQUIRY-PERF 的 optimization-ab。"},
       "tier": "strict"
     },
+    "UAT-SUITE-REQ0330-WORKBENCH-STALL": {
+      "dir": "req0330-workbench-stall",
+      "faces": ["webui", "api", "mcp"],
+      "mip": {"status": "local", "reason": "REQ-0330 仅管理只读查询，核对工作台大清单下同输入纯 MCP、管理读的真值、重叠与耗时。"},
+      "tier": "strict"
+    },
     "UAT-SUITE-REQ0328-CALL-MONITOR": {
       "dir": "req0328-call-monitor",
       "faces": ["webui", "api", "mcp"],
