@@ -4,8 +4,8 @@
 |---|---|
 | 文档类型 / 版本 | 功能 Spec / v1.1 |
 | 日期／需求／台账号 | 2026-12-27 · [REQ-0326](../backlog/entries/REQ-0326-help-center-major-upgrade.md) · P1 · 无 |
-| 阶段 | S3 |
-| 状态 | S3｜v1.1 终稿已确权，开发授权已获得 |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜v1.1 开发授权已获得，代码已交付 |
 | 目标版本 | v0.45.0 非核心跟踪，未承诺排期 |
 | 授权边界 | 2026-12-27 委托人授权本条开发，REQ-0215 另行授权。无管理导航、Docs MCP 或发布授权。 |
 | 架构对齐 | AUTH-01 · AUTH-06 · MCP §6.3 · ADJ-004 · ADJ-005 · AR-04 |
@@ -212,7 +212,7 @@ HelpLayout 复用 PageHeader、AsyncRegion、Button、文章三栏与设计令�
 
 ## 5. 验收标准
 
-每条 SC 对应 [用例](../qa/uat/suites/req0326-help-center-major-upgrade/cases.md) 同号 HC，HC-R0 为共同前置。交互评审只判设计，所有运行结果未评。
+每条 SC 对应 [用例](../qa/uat/suites/req0326-help-center-major-upgrade/cases.md) 同号 HC，HC-R0 为共同前置。[开发验证](../qa/uat/suites/req0326-help-center-major-upgrade/runs/2026-12-27-dev/report.md)已记录，正式验收因缺隔离 MCP 对照和三名首次使用者而阻塞。
 
 | 编号 | 成交与失败边界 |
 |---|---|

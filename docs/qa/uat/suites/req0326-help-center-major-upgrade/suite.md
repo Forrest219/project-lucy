@@ -4,9 +4,11 @@
 |---|---|
 | 需求 | [REQ-0326](../../../../backlog/entries/REQ-0326-help-center-major-upgrade.md) · v0.45.0 非核心 |
 | 合同 | [Spec](../../../../specs/lucy-20261227-help-center-major-upgrade-spec.md) · [Plan](../../../../plans/lucy-20261227-help-center-major-upgrade-plan.md) |
-| 状态 | S3｜v1.1 终稿已确权，开发授权已获得。NOT RUN |
+| 状态 | S4.1｜v1.1 开发授权已获得，代码已交付。BLOCKED |
 | 入口 | [用例](cases.md) · [夹具](fixtures.md) · [INDEX](../../INDEX.md) |
 | 验收面 | strict，webui、api、mcp。仅帮助面改版，mip exempt，保留纯 MCP 对照。匿名 HTTP 检索单列，不冒充 MCP 手册能力。 |
+
+[本地开发验证与待验清单](runs/2026-12-27-dev/report.md) · [前台检查](../../../../reviews/2026-12-27-req0326-help-subsite-browser.md)。缺隔离实例对照身份与首次任务受试者，保留 BLOCKED。
 
 ## 准入与退出
 

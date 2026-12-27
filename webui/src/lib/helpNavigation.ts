@@ -15,3 +15,11 @@ export function handbookTarget(book: HelpHandbook, id: string) {
   const alias = own(book.legacySectionMap, id);
   return alias && known(alias) ? alias : "";
 }
+
+export function helpHref(nav: HelpNavResponse, id: string) {
+  const target = helpTarget(nav, id);
+  if (!target) return undefined;
+  const { pageId, anchorId } = target;
+  return `/help/${encodeURIComponent(pageId)}` +
+    (anchorId && anchorId !== pageId ? `?section=${encodeURIComponent(anchorId)}` : "");
+}

@@ -7,12 +7,15 @@ import { ApiDownloadLink } from "../components/ApiDownloadLink";
 import { BrandMark } from "../components/BrandMark";
 import { useBrandingDocumentHead } from "../lib/useBranding";
 import { apiGet } from "../lib/apiClient";
+import { helpTarget } from "../lib/helpNavigation";
+import type { HelpNavResponse } from "../lib/types";
+import { queryKeys } from "../lib/queryKeys";
 import { useHelpPageView } from "./ui-usage-beacon";
 
 const topics = [
   ["quick-start", "使用指南"],
   ["access-governance", "管理指南"],
-  ["mcp-integration", "开发者接入"],
+  ["tools", "开发者接入"],
   ["troubleshooting", "排障"]
 ] as const;
 
@@ -30,7 +33,12 @@ class ReaderBoundary extends Component<{ children: ReactNode }> {
 }
 
 function HelpHeader() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const { data: nav } = useQuery<HelpNavResponse>({ queryKey: queryKeys.helpNav, enabled: false });
+  const pathId = pathname.split("/")[2] ?? "";
+  const sectionId = new URLSearchParams(search).get("section") ?? "";
+  const active = nav && (helpTarget(nav, sectionId) ?? helpTarget(nav, pathId));
+  const current = active?.pageId ?? pathId;
   const { data } = useBrandingDocumentHead("系统手册");
   const [brokenLogo, setBrokenLogo] = useState<string>();
   const { data: version } = useQuery({
@@ -45,7 +53,7 @@ function HelpHeader() {
   const brand = typeof data?.productTitle === "string" && data.productTitle.trim() || "Lucy";
   return <header className="pl-docs-header">
     <div className="pl-docs-bar">
-      <Link className="pl-docs-brand" to="/help" aria-current={pathname.replace(/\/$/, "") === "/help" ? "page" : undefined}>
+      <Link className="pl-docs-brand" to="/help" aria-current={!current ? "page" : undefined}>
         {logo && logo !== brokenLogo
           ? <img className="pl-brand-mark pl-brand-mark--image" src={logo} alt="" onError={() => setBrokenLogo(logo)} />
           : <BrandMark productTitle={brand} logoUrl={null} />}
@@ -54,7 +62,7 @@ function HelpHeader() {
       </Link>
       <nav aria-label="手册主题">
         {topics.map(([id, label]) => <Link key={id} to={`/help/${id}`}
-          aria-current={pathname.replace(/\/$/, "") === `/help/${id}` ? "page" : undefined}>{label}</Link>)}
+          aria-current={current === id ? "page" : undefined}>{label}</Link>)}
       </nav>
       {version && <span className="notranslate text-xs text-fg-muted" translate="no">{version}</span>}
       <a href="/overview" className="pl-btn pl-btn--secondary pl-btn--sm">返回系统概览</a>

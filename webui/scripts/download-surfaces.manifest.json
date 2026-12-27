@@ -123,10 +123,17 @@
     "src/app/HelpLayout.tsx": {
       "triggers": 1,
       "surfaces": [
-        { "id": "help-fallback-book", "label": "手册模块异常时下载整本原文", "route": "/help", "coverage": "not-run", "reason": "待 HC-12 阻断帮助模块并点击恢复入口" }
+        { "id": "help-fallback-book", "label": "手册模块异常时下载整本原文", "route": "/help", "coverage": "click", "case": "UAT-BTN-14" }
       ]
     },
-    "src/pages/HelpCenter.tsx": {
+    "src/pages/help/HelpToolsMatrix.tsx": {
+      "triggers": 2,
+      "surfaces": [
+        { "id": "help-python", "label": "下载 Python 源码", "route": "/help/tools", "coverage": "click", "case": "UAT-BTN-12" },
+        { "id": "help-java", "label": "下载 Java 源码", "route": "/help/tools", "coverage": "click", "case": "UAT-BTN-13" }
+      ]
+    },
+    "src/pages/help/HelpArticleView.tsx": {
       "triggers": 1,
       "surfaces": [
         {

@@ -85,3 +85,15 @@
 ## UAT-BTN-11
 
 从手册目录进入 AI Resources，点击文章操作区 llms.txt。检查下载非空且含 quick-start 索引。真实点击记录见 [REQ-0215](../help-center-quick-wins/runs/2026-12-27/report.md)。
+
+## UAT-BTN-12
+
+在 `/help/tools` 选择 Python，点击下载，核对文件名 `lucy_mcp_client.py`、纯文本类型及指南中对应代码。注入错误状态、空文件、中断或 HTML 均应提示失败，撤销后可重试。
+
+## UAT-BTN-13
+
+在同页切到 Java，对 `LucyMcpClient.java` 重复上述正常与故障验证，检查切换后下载目标同步更新。
+
+## UAT-BTN-14
+
+在冷启动时阻断手册分块，点下载整本手册原文，验证 JSON 包含非空 Markdown。撤销故障后重新加载。三项前台记录见 [REQ-0326](../req0326-help-center-major-upgrade/runs/2026-12-27-dev/report.md)。

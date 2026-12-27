@@ -2,7 +2,7 @@
 
 客户镜像与离线交付：[统一出包 SOP](runbooks/lucy-customer-image-delivery-sop.md) · [逐批执行清单](runbooks/lucy-customer-image-delivery-checklist.md) · [自动化入口](../scripts/release/delivery.py)。
 
-- [系统手册独立子站与免登录深链 Spec](specs/lucy-20261227-help-center-major-upgrade-spec.md) · REQ-0326（P1，v0.45.0 非核心）· S3｜v1.1 终稿已确权，开发授权已获得。[Plan](plans/lucy-20261227-help-center-major-upgrade-plan.md) · [UAT](qa/uat/suites/req0326-help-center-major-upgrade/suite.md) · [审阅](reviews/2026-12-27-req0326-help-subsite-v11-review.md)
+- [系统手册独立子站与免登录深链 Spec](specs/lucy-20261227-help-center-major-upgrade-spec.md) · REQ-0326（P1，v0.45.0 非核心）· S4.1｜v1.1 开发授权已获得，代码已交付。[Plan](plans/lucy-20261227-help-center-major-upgrade-plan.md) · [UAT](qa/uat/suites/req0326-help-center-major-upgrade/suite.md) · [审阅](reviews/2026-12-27-req0326-help-subsite-v11-review.md)
 
 - [公开 MCP 接入首页（`/start`）Spec](specs/lucy-20261225-req0320-public-mcp-start-intro-spec.md) · REQ-0320（P1，待排期）· S1｜v0.1 草案（待独立终审与 S2 确权；未获开发授权；未改运行代码）。[正文](backlog/entries/REQ-0320-public-mcp-start-intro.md) · [Plan](plans/lucy-20261225-req0320-public-mcp-start-intro-plan.md) · [UAT](qa/uat/suites/req0320-public-mcp-start-intro/suite.md)（NOT RUN）。
 

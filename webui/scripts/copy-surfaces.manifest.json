@@ -178,7 +178,13 @@
         }
       ]
     },
-    "src/pages/HelpCenter.tsx": {
+    "src/pages/help/HelpToolsMatrix.tsx": {
+      "callSites": 1,
+      "surfaces": [
+        { "id": "help-config-example", "label": "复制模板与自检命令", "route": "/help/tools", "coverage": "helper-only", "reason": "共用 Example 的复制入口，待 HC-05 验证剪贴板" }
+      ]
+    },
+    "src/pages/help/HelpArticleView.tsx": {
       "callSites": 1,
       "surfaces": [
         {

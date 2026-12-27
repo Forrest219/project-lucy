@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 实施 Plan / v1.1 · 2026-12-27 |
 | 需求／目标 | [REQ-0326](../backlog/entries/REQ-0326-help-center-major-upgrade.md) · P1 · v0.45.0 非核心跟踪 |
-| 状态 | S3｜v1.1 终稿已确权，开发授权已获得 |
+| 状态 | S4.1｜v1.1 开发授权已获得，代码已交付 |
 | 授权边界 | 独立子站设计已获批准。2026-12-27 委托人授权实施，REQ-0215 单独补齐与验证后集成。不改管理导航，不发布。 |
 | 架构对齐 | AUTH-01 · AUTH-06 · MCP §6.3 · ADJ-004 · ADJ-005 · AR-04 |
 | 验收 | [Spec](../specs/lucy-20261227-help-center-major-upgrade-spec.md) SC-01–13 · [HC-R0、HC-01–13](../qa/uat/suites/req0326-help-center-major-upgrade/cases.md) · [审阅](../reviews/2026-12-27-req0326-help-subsite-v11-review.md) |
@@ -46,11 +46,15 @@ W1a 与 REQ-0215 分支可分别开发，不互相代签。W1a 保留现有下�
 - 路由：/help、/help/:pageId
 - 视口：1440×900
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10、E11、E12、E13、E14、E15、E16、E17、E18
-- 证据：未执行
+- 证据：docs/reviews/2026-12-27-req0326-help-subsite-browser.md
 
 ## 补充视口与计时
 
 1280×800 补验全元素，右栏按现有断点可隐藏，门户完整目录可展开，文章左栏、搜索、正文和主动作仍可达。无移动窄屏承诺。前台 Chrome，导航至可操作及点击至目标可见用墙钟计时，与同窗各 API 分列。报告主视口各元素判定仅一次，补充视口单列。按 HC-10 区分系统加载与用户操作时间。
+
+## 开发交接
+
+W1a 为 `738900e94`，REQ-0215 独立交付为 `44cca72f6`，两者合并后门户切换前回滚点为 `55ee3f08f`。W2a、W2b 已实施。W2c 参考[开发验证](../qa/uat/suites/req0326-help-center-major-upgrade/runs/2026-12-27-dev/report.md)，当前 BLOCKED，保留完整环境和首次用户任务待验。
 
 ## 完成定义
 
