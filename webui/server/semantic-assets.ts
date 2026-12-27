@@ -81,6 +81,7 @@ import {
 } from "./semantic-release-snapshots.js";
 import {
   recomputeSemanticPlanDigest,
+  readTargetDigest,
   resolveSemanticInstanceId
 } from "./semantic-scopes.js";
 import { computeBatchPlanDigestInput } from "./semantic-batch-service.js";
@@ -113,8 +114,9 @@ import {
 } from "./semantic-table-name";
 import { StarRocksIdentifierQuoteError } from "./starrocks-identifier-scan";
 import { runSemanticTableCheck } from "./semantic-checks.js";
-import { changedFiles } from "./diff.js";
-import { ForbiddenPathError } from "./fs-safe";
+import { batchImpactDigest, readBatchImpact } from "./semantic-batch-impact.js";
+import type { PublishPendingSnapshot } from "./publish-workbench-state.js";
+import { assertReadable, ForbiddenPathError } from "./fs-safe";
 import { reindexProject, validateSource, type Issue, type ValidationResult } from "./ktx";
 import { reloadCatalog } from "./catalog-reload";
 import { isExposureLedgerRelPath } from "./content-mirror.js";
@@ -1392,9 +1394,11 @@ async function readSnapshot(
   projectRoot: string,
   validationId: string
 ): Promise<ValidationSnapshot | null> {
+  if (!/^[a-zA-Z0-9_-]{1,200}$/.test(validationId)) return null;
   try {
     const text = await readFile(snapshotPath(projectRoot, validationId), "utf8");
-    return JSON.parse(text) as ValidationSnapshot;
+    const snapshot = JSON.parse(text) as ValidationSnapshot;
+    return snapshot.validationId === validationId ? snapshot : null;
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw err;
@@ -2543,6 +2547,37 @@ async function buildStagingProject(
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
         // Non-fatal; staging can still proceed without wiki/evals.
+      }
+    }
+  }
+
+  // A maintenance overlay may deliberately omit table and columns. Give KTX
+  // the same read-only Manifest and dependency context as the shared check.
+  // Never add these files to the staged candidates or promotion journal.
+  if (snapshot.batch) {
+    const paths = await resolveContentPaths(projectRoot);
+    const refs = new Set<string>();
+    const writes = new Set(snapshot.files.map(file => file.targetPath));
+    for (const ref of [...snapshot.batch.refs, ...snapshot.batch.dependencies]) {
+      if ([ref.connectionId, ref.schema, ref.table].some(part =>
+        !part || part === "." || part === ".." || /[\\/\0]/.test(part))) {
+        throw new SemanticAssetValidationError("PATH_NOT_ALLOWED", "无法核对依赖路径。", [], 403);
+      }
+      refs.add(buildManifestTargetPath(ref.connectionId, ref.schema));
+      refs.add(buildOverlayTargetPath(ref.connectionId, ref.table));
+    }
+    for (const rel of refs) {
+      if (writes.has(rel)) continue;
+      const dest = path.join(dir, rel);
+      try {
+        const src = await assertReadable(paths, projectRoot, rel);
+        await mkdir(path.dirname(dest), { recursive: true });
+        await copyFile(src, dest);
+      } catch (error) {
+        // A Manifest-backed table need not have its own overlay.
+        if (!rel.includes("/_schema/") && (error as NodeJS.ErrnoException).code === "ENOENT") continue;
+        throw new SemanticAssetValidationError("SEMANTIC_PLAN_DIGEST_MISMATCH",
+          "无法核对维护包依赖，请检查表结构和只读依赖后重新导入。", [], 409);
       }
     }
   }
@@ -3806,7 +3841,9 @@ export async function publishSemanticAssets(
     });
     if (existing) {
       const confirmedDigest = request.planDigest ?? existing.planDigest;
-      if (existing.planDigest !== confirmedDigest) {
+      if (existing.planDigest !== confirmedDigest ||
+          (existing.validationId && existing.validationId !== request.validationId) ||
+          (!request.planDigest && !existing.planDigest.startsWith("legacy:"))) {
         throw new SemanticAssetValidationError(
           "SEMANTIC_IDEMPOTENCY_CONFLICT",
           "该幂等键已绑定另一个计划；同一幂等键不能用于不同的发布计划。",
@@ -3842,6 +3879,7 @@ export async function publishSemanticAssets(
     );
   }
 
+  if (snapshot.batch) assertBatchOwner(snapshot.batch, { actor, instanceId });
   if (!request.idempotencyKey && snapshot.batch) {
     // A batch import MUST carry an idempotency key: without it a retry after a
     // disconnect cannot be told apart from a second publish.
@@ -3936,8 +3974,16 @@ export async function publishSemanticAssets(
   // and compared with the digest the operator confirmed. A global boolean
   // cannot express "the target set changed" — the digest can.
   let confirmedPlanDigest = request.planDigest;
+  let confirmedImpact: string | undefined;
   if (snapshot.batch) {
-    const rebuilt = await rebuildBatchPlan(projectRoot, snapshot);
+    let rebuilt;
+    try {
+      rebuilt = await rebuildBatchPlan(projectRoot, snapshot, true);
+      confirmedImpact = rebuilt.impactDigest;
+    } catch (error) {
+      await releasePublishLock(projectRoot);
+      throw error;
+    }
     if (!request.planDigest) {
       await releasePublishLock(projectRoot);
       throw new SemanticAssetValidationError(
@@ -3947,7 +3993,7 @@ export async function publishSemanticAssets(
         409
       );
     }
-    if (rebuilt.planDigest !== request.planDigest) {
+    if (rebuilt.planDigest !== request.planDigest || rebuilt.changed.length > 0) {
       await releasePublishLock(projectRoot);
       throw new SemanticAssetValidationError(
         "SEMANTIC_PLAN_DIGEST_MISMATCH",
@@ -4152,7 +4198,14 @@ export async function publishSemanticAssets(
   }
 
   // Re-run the gate (TOCTOU defense; never trust the client-only validation).
-  const gate = await runValidateGate(projectRoot, request.validationId, snapshot);
+  let gate: ValidateGateResult;
+  try {
+    gate = await runValidateGate(projectRoot, request.validationId, snapshot);
+  } catch (error) {
+    await cleanupSemanticPublishStaging(projectRoot, request.validationId).catch(() => undefined);
+    await releasePublishLock(projectRoot);
+    throw error;
+  }
   const issues = collectValidationIssues(gate.results);
 
   // Spec 162 §8 / SC-24 — the existing TS/Python contract check is the gate.
@@ -4232,6 +4285,24 @@ export async function publishSemanticAssets(
       422,
       record
     );
+  }
+
+  // Validation invokes KTX and can take time. Re-read both the plan and the
+  // authoritative pending set before reserving *any* durable intent.
+  if (snapshot.batch) {
+    try {
+      const latest = await readSnapshot(projectRoot, request.validationId);
+      if (!latest?.batch || JSON.stringify(latest) !== JSON.stringify(snapshot) ||
+          await resolveSemanticInstanceId(projectRoot) !== instanceId ||
+          (await rebuildBatchPlan(projectRoot, latest, true)).planDigest !== confirmedPlanDigest) {
+        throw new SemanticAssetValidationError("SEMANTIC_PLAN_DIGEST_MISMATCH",
+          "校验期间批次或影响范围已变化，请重新预览。", [], 409);
+      }
+    } catch (error) {
+      await cleanupSemanticPublishStaging(projectRoot, request.validationId).catch(() => undefined);
+      await releasePublishLock(projectRoot);
+      throw error;
+    }
   }
 
   // ── Lucy v0.25 / L25-11 §7.2 (D15): reserve the idempotent intent ────────
@@ -4414,8 +4485,7 @@ export async function publishSemanticAssets(
         const expected = snapshot.batch.targetDigests.find(
           (target) => target.path === file.targetPath
         );
-        const current = await readExistingTextOrEmpty(projectRoot, file.targetPath);
-        const currentDigest = current.length > 0 ? sha256(current) : null;
+        const currentDigest = await readTargetDigest(projectRoot, file.targetPath);
         if (expected && expected.digest !== currentDigest) {
           throw new SemanticAssetValidationError(
             "SEMANTIC_PLAN_DIGEST_MISMATCH",
@@ -4718,6 +4788,9 @@ export async function publishSemanticAssets(
       // The index succeeded — now the remaining evidence must be verified before
       // `published` may be written (L25-11 §7.2). The lock is still held.
       const digestCheck = await verifyFinalTargetDigests(projectRoot, snapshot.files);
+      if (confirmedImpact && batchImpactDigest(await readBatchImpact(projectRoot, true), snapshot.files) !== confirmedImpact) {
+        throw new Error("索引期间待发布内容发生变化，无法确认本次生效范围。");
+      }
       if (!digestCheck.ok) {
         // The formal files or the runtime mirror do not match the plan: stop,
         // restore this batch and do NOT claim a success. A restore that throws
@@ -5032,9 +5105,15 @@ async function verifyFinalTargetDigests(
  */
 async function rebuildBatchPlan(
   projectRoot: string,
-  snapshot: ValidationSnapshot
-): Promise<{ planDigest: string; overwriteSet: string[]; changed: string[] }> {
+  snapshot: ValidationSnapshot,
+  bypassCache: boolean
+) {
   const batch = snapshot.batch!;
+  const pending = await readBatchImpact(projectRoot, bypassCache).catch(() => {
+    throw new SemanticAssetValidationError("SEMANTIC_PLAN_DIGEST_MISMATCH",
+      "无法核对完整待发布清单，请先在发布工作台核对基线和未解析的文件。", [], 409);
+  });
+  const impactDigest = batchImpactDigest(pending, snapshot.files);
   const digestInput = computeBatchPlanDigestInput({
     candidates: snapshot.files.map((file) => ({
       targetPath: file.targetPath,
@@ -5042,6 +5121,8 @@ async function rebuildBatchPlan(
     })),
     candidateDigest: batch.candidateDigest,
     scopeId: batch.scopeId,
+    binding: { batchId: batch.batchId, validationId: snapshot.validationId,
+      actor: batch.actor, instanceId: batch.instanceId, impactDigest },
     refs: batch.refs,
     dependencies: batch.dependencies,
     targetDigests: batch.targetDigests,
@@ -5059,12 +5140,12 @@ async function rebuildBatchPlan(
   // was created after the preview must show up as an overwrite now.
   const overwriteSet: string[] = [];
   for (const target of batch.targetDigests) {
-    const current = await readExistingTextOrEmpty(projectRoot, target.path);
-    if (current.length > 0) overwriteSet.push(target.path);
+    if (await readTargetDigest(projectRoot, target.path) !== null) overwriteSet.push(target.path);
   }
   overwriteSet.sort();
 
   return {
+    pending, impactDigest,
     planDigest: recomputed.planDigest,
     overwriteSet,
     changed: recomputed.changed
@@ -5116,11 +5197,38 @@ export type SemanticBatchPlanResponse = {
   riskDigest?: string;
 };
 
+function assertBatchOwner(batch: SemanticBatchSnapshotState, context: { actor: string; instanceId: string }) {
+  if (batch.actor !== context.actor) {
+    throw new SemanticAssetValidationError(
+      "VALIDATION_SNAPSHOT_NOT_FOUND",
+      "该批次属于其他操作者，不能直接消费。",
+      [],
+      403
+    );
+  }
+  if (batch.instanceId !== context.instanceId) {
+    throw new SemanticAssetValidationError(
+      "VALIDATION_SNAPSHOT_NOT_FOUND",
+      "该批次属于其他实例，不能直接消费。",
+      [],
+      403
+    );
+  }
+}
+
 export async function describeSemanticBatchPlan(
   projectRoot: string,
   validationId: string,
   context: { actor: string; instanceId: string }
 ): Promise<SemanticBatchPlanResponse> {
+  return (await describeSemanticBatchPlanWithPending(projectRoot, validationId, context)).plan;
+}
+
+export async function describeSemanticBatchPlanWithPending(
+  projectRoot: string,
+  validationId: string,
+  context: { actor: string; instanceId: string }
+): Promise<{ plan: SemanticBatchPlanResponse; pending: PublishPendingSnapshot }> {
   const snapshot = await readSnapshot(projectRoot, validationId);
   if (!snapshot) {
     throw new SemanticAssetValidationError(
@@ -5148,48 +5256,25 @@ export async function describeSemanticBatchPlan(
     );
   }
   const batch = snapshot.batch;
-  if (batch.actor !== context.actor) {
-    throw new SemanticAssetValidationError(
-      "VALIDATION_SNAPSHOT_NOT_FOUND",
-      "该批次属于其他操作者，不能直接消费。",
-      [],
-      403
-    );
-  }
-  if (batch.instanceId !== context.instanceId) {
-    throw new SemanticAssetValidationError(
-      "VALIDATION_SNAPSHOT_NOT_FOUND",
-      "该批次属于其他实例，不能直接消费。",
-      [],
-      403
-    );
-  }
+  assertBatchOwner(batch, context);
 
   const candidatePaths = new Set(snapshot.files.map((file) => file.targetPath));
-  const unrelatedDiskChanges: Array<{ targetPath: string; expectedDigest: string | null }> = [];
-  for (const changed of await changedFiles(projectRoot)) {
-    if (!changed.filePath.startsWith("semantic-layer/")) continue;
-    if (candidatePaths.has(changed.filePath)) continue;
-    const current = await readExistingTextOrEmpty(projectRoot, changed.filePath);
-    unrelatedDiskChanges.push({
-      targetPath: changed.filePath,
-      expectedDigest: current.length > 0 ? sha256(current) : null
-    });
-  }
-  unrelatedDiskChanges.sort((a, b) => a.targetPath.localeCompare(b.targetPath));
-
-  const rebuilt = await rebuildBatchPlan(projectRoot, snapshot);
+  const rebuilt = await rebuildBatchPlan(projectRoot, snapshot, false);
+  const { pending } = rebuilt;
+  const unrelatedDiskChanges = pending.changes.filter(change => !candidatePaths.has(change.logicalPath))
+    .map(change => ({ targetPath: change.logicalPath, expectedDigest: change.currentDigest }));
   const candidates = snapshot.files.map((file) => {
     const expected = batch.targetDigests.find((target) => target.path === file.targetPath);
     return {
       targetPath: file.targetPath,
-      identity: null,
+      identity: file.schema && file.sourceName
+        ? { connectionId: file.connectionId, schema: file.schema, table: file.sourceName } : null,
       expectedDigest: expected?.digest ?? null,
       overwrite: (expected?.digest ?? null) !== null
     };
   });
 
-  return {
+  const plan = {
     validationId,
     batchId: batch.batchId,
     scopeId: batch.scopeId,
@@ -5213,6 +5298,7 @@ export async function describeSemanticBatchPlan(
         }
       : {})
   };
+  return { plan, pending };
 }
 
 // ─── Internal test re-exports (intentionally not part of the public API) ──
