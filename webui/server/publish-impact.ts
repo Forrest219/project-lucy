@@ -29,7 +29,9 @@ import path from "node:path";
 import { parse } from "yaml";
 import {
   CALIBER_BINDINGS_DIR_NAME,
+  EXPOSURE_DIR_NAME,
   caliberBindingsPath,
+  exposurePath,
   resolveContentPaths,
   type ContentPaths
 } from "./paths";
@@ -242,7 +244,9 @@ async function readCurrentContent(
     ["semantic-layer/", paths.semanticLayer],
     ["wiki/", paths.wiki],
     // P0-1 —— 绑定文件也要能取到当前字节（证据／差异用）。
-    [`${CALIBER_BINDINGS_DIR_NAME}/`, caliberBindingsPath(paths)]
+    [`${CALIBER_BINDINGS_DIR_NAME}/`, caliberBindingsPath(paths)],
+    // P1-26 —— 暴露台账也要能取到当前字节（证据／差异用）。
+    [`${EXPOSURE_DIR_NAME}/`, exposurePath(paths)]
   ];
   for (const [prefix, root] of roots) {
     if (!logicalPath.startsWith(prefix)) continue;
