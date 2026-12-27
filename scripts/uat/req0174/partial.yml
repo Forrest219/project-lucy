@@ -1,5 +1,15 @@
 # Overlay for docker-compose.req0174-integrated.yml. Synthetic, offline authority.
 services:
+  # Retain references across serial service changes. No access to host ports,
+  # no write mounts and no activity in the process beyond waiting for stop.
+  keep-volumes:
+    image: ${LUCY_RECOVERY_CANDIDATE:?}
+    network_mode: none
+    pull_policy: never
+    read_only: true
+    entrypoint: ["node", "-e"]
+    command: ["process.once('SIGTERM',()=>process.exit());setInterval(()=>{},60000)"]
+    volumes: ["archive:/backup:ro", "baseline:/checkpoint:ro", "dataset:/dataset:ro", "source:/source:ro"]
   copy-dataset:
     image: ${LUCY_RECOVERY_CANDIDATE:?}
     network_mode: none

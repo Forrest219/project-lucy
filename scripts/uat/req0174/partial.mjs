@@ -9,10 +9,12 @@ import assert from "node:assert/strict";
 
 const { IR_IMAGE, IR_REVISION, IR_IMAGE_ID } = process.env;
 assert(IR_IMAGE && /^[0-9a-f]{40}$/.test(IR_REVISION) && /^sha256:[0-9a-f]{64}$/.test(IR_IMAGE_ID));
+const takeover=process.env.IR_TAKEOVER==="1";
+const resultMarker="ir_probe_"+randomBytes(12).toString("hex");
 const task = "ir05-" + Date.now().toString(36) + "-" + randomBytes(3).toString("hex");
 const source = task+"-source", recovery = task+"-recovery";
 const report = { task, image:IR_IMAGE_ID, revision:IR_REVISION, started:new Date().toISOString(), checks:[] };
-let stage="prepare", branch="stale";
+let stage="prepare", branch=takeover?"matched":"stale";
 const observe=(label, facts={})=>{
   report.checks.push({label,branch,at:new Date().toISOString(),...facts});
   console.log(label);
@@ -89,7 +91,7 @@ function login(first=false) {
     first?{"x-lucy-bootstrap-token":bootstrap}:{});
   if(first && !result.cookie && result.body.ok)return login();
   assert(result.body.ok&&result.cookie);
-  cookie=result.cookie;
+  cookie=result.cookie;secrets.push(cookie);
 }
 const accounts=["ir_east","ir_south","ir_departed","ir_revoke","ir_ops"];
 const issued=new Map();
@@ -99,7 +101,9 @@ function seed(){
   const code='const db=new (require("better-sqlite3"))("/data/lucy/data/sqlite-demo-fixture.sqlite",{fileMustExist:true});db.exec(require("node:fs").readFileSync(0,"utf8"));db.close()';
   docker(runtime(source,"node","-e",code),`
     CREATE TABLE ir_sales(order_id INTEGER PRIMARY KEY,region TEXT,amount INTEGER,paid INTEGER,refunded INTEGER);
-    INSERT INTO ir_sales VALUES(1,'East',100,1,0),(2,'East',40,1,1),(3,'East',20,0,0),(4,'South',70,1,0);`);
+    INSERT INTO ir_sales VALUES(1,'East',100,1,0),(2,'East',40,1,1),(3,'East',20,0,0),(4,'South',70,1,0);
+    ALTER TABLE ir_sales ADD COLUMN result_tag TEXT;
+    UPDATE ir_sales SET result_tag='${resultMarker}';`);
   if(!checked("GET","connections").connections.some(c=>c.id===connection)) {
     for(const dryRun of [true,false]) checked("POST","connections",{id:connection,driver:"sqlite",database:"data/sqlite-demo-fixture.sqlite",schemas:["main"],dryRun});
   }
@@ -141,7 +145,7 @@ function seed(){
 // Credential input on stdin, never Docker arguments. No result rows in output.
 async function publicClient() {
   const {readFileSync}=await import("node:fs");
-  const {token,control,expected}=JSON.parse(readFileSync(0,"utf8"));
+  const {token,control,expected,extended,marker}=JSON.parse(readFileSync(0,"utf8"));
   let sequence=0;
   const headers={"content-type":"application/json",authorization:"Bearer "+token,accept:"application/json, text/event-stream"};
   async function rpc(method,params) {
@@ -160,30 +164,44 @@ async function publicClient() {
   if(control)return {status:list.status,visible:tools.some(name=>["gov_role_read","ops_role_read"].includes(name))};
   const query={connectionId:"sqlite-demo",measures:["ir_sales.net_amount","ir_sales.raw_count"]};
   const call=async args=>rpc("tools/call",{name:"lucy_query",arguments:args});
+  if(extended)query.dimensions=[{field:"ir_sales.result_tag"}];
+  const callMs=[];
+  let firstLegal;
   let proven=0;
   for (let i=0;i<2;i++){
+    const started=Date.now();
     const out=await call(query);
+    callMs.push(Date.now()-started);
     const result=out.json?.result;
     const rows=result?.structuredContent?.rows??result?.data?.rows;
     if(out.status!==200||result?.isError||!Array.isArray(rows)||rows.length!==1) return {status:out.status,code:result?.data?.reason??result?.data?.code??"no_result"};
-    const totals=Object.values(rows[0]).map(Number).sort((a,b)=>a-b);
+    const data=Object.values(rows[0]);
+    if(extended&&!data.includes(marker))return {status:out.status,code:"marker_mismatch"};
+    const totals=data.filter(v=>v!==marker).map(Number).sort((a,b)=>a-b);
     if(JSON.stringify(totals)!==JSON.stringify(expected)) return {status:out.status,code:"ground_truth_mismatch"};
-    proven++;
+    proven++;firstLegal??=new Date().toISOString();
+  }
+  let empty;
+  if(extended){
+    const out=await call({...query,filters:[{field:"ir_sales.region",op:"eq",value:"NoSuchRegion"}]});
+    const result=out.json?.result,rows=result?.structuredContent?.rows??result?.data?.rows;
+    empty=out.status===200&&!result?.isError&&Array.isArray(rows)&&!rows.length;
   }
   const cross=await call({connectionId:"sqlite-demo",dimensions:[{field:"people.region"}]});
-  return {status:200,proven,crossDenied:cross.json?.result?.isError===true && !cross.json?.result?.structuredContent?.rows?.length,reason:cross.json?.result?.data?.reason};
+  return {status:200,proven,...(extended?{firstLegal,callMs,empty}:{}),crossDenied:cross.json?.result?.isError===true && !cross.json?.result?.structuredContent?.rows?.length,reason:cross.json?.result?.data?.reason};
 }
 
-function probe(area,id,deny=false) {
+function probe(area,id,deny=false,replacement) {
   stage=branch+" "+area+" "+id;
   const start=performance.now();
   const facts=JSON.parse(docker(runtime(area,"node","--input-type=module","-e",
     "console.log(JSON.stringify(await ("+publicClient.toString()+")()))"),
-    JSON.stringify({token:issued.get(id),control:id==="ir_ops",expected:id==="ir_south"?[1,70]:[3,100]})));
-  observe((area===source?"source ":"target ")+id,{...facts,ms:Math.round(performance.now()-start)});
+    JSON.stringify({token:replacement??issued.get(id),extended:takeover,marker:resultMarker,control:id==="ir_ops",expected:id==="ir_south"?[1,70]:[3,100]})));
+  observe((area===source?"source ":"target ")+id,{...facts,...(replacement?{replacement:true}:{}),ms:Math.round(performance.now()-start)});
+  if(deny==="retired"&&facts.status===401)return;
   if(deny) {assert.equal(facts.status,503);assert.equal(facts.code,"RECOVERY_ISOLATED");}
   else if(id==="ir_ops")assert(facts.visible);
-  else {assert.equal(facts.proven,2);assert(facts.crossDenied);}
+  else {assert.equal(facts.proven,2);assert(facts.crossDenied);if(takeover)assert(facts.empty);}
 }
 const backup="/backup/recovery", checkpointName=id=>"/checkpoint/"+id+".json";
 function checkpoint(id) {
@@ -200,6 +218,7 @@ function restore(id,expected) {
   stage="restore "+id;
   const result=safeResult(job("restore","restore","--bundle",backup,"--target","/data/lucy",
     "--current","/current","--baseline",checkpointName(id)));
+  if(takeover)return reportRestore(result);
   observe(stage,{security:result.security,reason:result.reason,execution:result.execution,ms:result.duration_ms});
   assert.equal(result.task,task);assert.equal(result.point,report.point);
   assert.equal(result.security,expected);
@@ -217,6 +236,173 @@ function oldSession(){
   assert([401,403,503].includes(check.code));
   observe("prior session denied",{status:check.code});
 }
+const nr=ms=>Math.round(ms);
+const secrets=[bootstrap,password];
+function inspectRedaction(surface, text){
+  const sessionValues=secrets.flatMap(s=>s.split("; ").map(pair=>pair.split("=")[1])).filter(v=>v?.length>20);
+  const clear=[...secrets,...sessionValues,...issued.values(),resultMarker].every(value=>!text.includes(value));
+  observe("redaction",{surface,clear});
+  assert(clear);
+}
+function inspectLogs(area) {
+  inspectRedaction(area===source?"source logs":"target logs",
+    docker(compose(area,"logs","--no-color",area===source?"lucy":"runtime")));
+}
+function measuredCapture(){
+  // Poll the private coordinator read-only from a separate process while the
+  // unmodified product CLI captures. This is an observed hold, not an online ACK.
+  const code=`
+    const fs=require("node:fs"), DB=require("better-sqlite3");
+    const file="/data/lucy/.ktx-ui/recovery-coordinator.sqlite";
+    let db, first, last, n=0;
+    const child=require("node:child_process").spawn(process.execPath,["--import","tsx","server/recovery/cli.ts",...process.argv.slice(1)]);
+    let raw="";
+    child.stdout.on("data",chunk=>raw+=chunk);
+    const timer=setInterval(()=>{
+      if(!fs.existsSync(file))return;
+      try{
+        db??=new DB(file,{readonly:true,fileMustExist:true,timeout:0});
+        if(db.prepare("SELECT 1 FROM freeze").get()){
+          first??=Date.now();last=Date.now();n++;
+        }
+      }catch{}
+    },1);
+    child.once("close",exit=>{
+      clearInterval(timer);
+      db?.close();
+      if(exit||!n)process.exit(1);
+      console.log(JSON.stringify({...JSON.parse(raw.trim().split("\\n").at(-1)),first,last,n}));
+    });`;
+  const capture=safeResult(rec("run","--rm","--no-deps","--entrypoint","node","capture","-e",code,"capture","--source","/data/lucy","--bundle",backup,"--task",task,"--offline"));
+  observe("offline freeze observed",{first:new Date(capture.first).toISOString(),last:new Date(capture.last).toISOString(),
+    lowerBoundMs:capture.last-capture.first,samples:capture.n});
+  inspectRedaction("manifest",rec("run","--rm","--no-deps","--entrypoint","cat","restore",backup+"/manifest.json"));
+  return capture;
+}
+function restoreWithoutBaseline(owner){
+  stage="restore without baseline";
+  const receipt=safeResult(job("restore","restore","--bundle",backup,"--target","/data/lucy",
+    "--current","/current",...(owner?["--owner",owner]:[])));
+  assert.equal(receipt.task,task);assert.equal(receipt.point,report.point);
+  assert.equal(receipt.restore,"files_verified");assert.equal(receipt.security,"isolated");
+  assert.equal(receipt.execution,"pending");assert.equal(receipt.business,"pending");
+  if(!owner)assert(receipt.next.some(step=>step.includes("Owner")&&step.includes("缺少")));
+  reportRestore(receipt);
+}
+function reportRestore(receipt){
+  // Times recorded in the volume by the unmodified CLI. The admission claim
+  // follows integrity checks. Rotation follows copy and per-file verification.
+  const times=safeResult(rec("run","--rm","--no-deps","--entrypoint","node","restore","-e",`
+    const info=f=>require("node:fs").statSync("/data/lucy/.ktx-ui/"+f);
+    console.log(JSON.stringify([info("recovery-admission").birthtimeMs,
+      info("webui-session-secret").mtimeMs,info("recovery-admission/state.json").mtimeMs]));
+  `));
+  const [claim,rotation,final]=times;
+  const throughClaim=nr(receipt.duration_ms-(final-claim));
+  assert(throughClaim>=0&&rotation>=claim&&final>=rotation);
+  observe(stage,{ms:receipt.duration_ms,security:receipt.security,reason:receipt.reason,
+    throughIntegrityAndClaimMs:throughClaim,installAndVerifyMs:nr(rotation-claim),securityMs:nr(final-rotation),
+    ownerInstructions:receipt.security==="isolated"});
+}
+async function globalTest(ownerUid,oldCookie) {
+  const checkOld=()=>{
+    const old=api(recovery,"GET","auth/me",undefined,{cookie:oldCookie});
+    observe("captured session denied",{status:old.code});
+    assert.equal(old.code,401);
+    const mode=api(recovery,"GET","auth/status",undefined,{cookie:oldCookie}).body?.data;
+    assert(mode?.mode==="required"&&mode.me===null);
+    const claim=api(recovery,"POST","auth/bootstrap",{adminId:"blocked_claim",password},{cookie:""});
+    observe("bootstrap closed",{status:claim.code});
+    assert([401,403,409,503].includes(claim.code));
+  };
+  for(const owner of [undefined,ownerUid]){
+    branch=owner?"owner":"noowner";
+    job("prepare-target");
+    restoreWithoutBaseline(owner);
+    await start(recovery);
+    const state=status();
+    assert.equal(state.ownerConfirmed,!!owner);
+    assert.equal(state.phase,"isolated");
+    checkOld();cookie="";
+    for(const id of accounts)probe(recovery,id,true);
+    stage="owner sign-in";
+    const login=api(recovery,"POST","auth/login",{adminId,password});
+    observe(stage,{status:login.code,ownerConfirmed:state.ownerConfirmed});
+    if(!owner){
+      assert.equal(login.code,503);
+      inspectLogs(recovery);
+      rec("stop","runtime");
+      continue;
+    }
+    assert(login.body.ok&&login.cookie);
+    cookie=login.cookie;
+    secrets.push(cookie);
+    const request=(method,route,body)=>{
+      const result=api(recovery,method,route,body);
+      if(!result.body?.ok)throw Error("owner_"+result.code+"_"+result.body?.error?.code);
+      return result.body.data;
+    };
+    assert.equal(request("GET","auth/me").me.id,adminId);
+    const forbidden=api(recovery,"GET","connections");
+    assert.equal(forbidden.code,503);
+    const route="admin/agents/ir_east", issue=route+"/tokens";
+    const payload={label:"ir-new",expires_at:new Date(Date.now()+3600000).toISOString(),device_name:"ir05"};
+    stage="premature issue denied";
+    const early=api(recovery,"POST",issue,payload);
+    observe(stage,{status:early.code,code:early.body?.error?.code,unrelated:forbidden.code});
+    assert.equal(early.code,409);assert.equal(early.body.error.code,"RECOVERY_REVOCATION_REQUIRED");
+    for(const [id,key] of [...accounts.map(id=>[id,label]),["demo_agent","p0-sqlite-demo-full"],["east_agent","p0-sqlite-demo-east"],["none_agent","p0-sqlite-demo-none"]]){
+      stage="retire "+id;
+      request("DELETE","admin/agents/"+id+"/tokens/"+key);
+      observe(stage);
+    }
+    stage="regrant";
+    for(const id of accounts)probe(recovery,id,true);
+    for(const enabled of [false,true]){
+      request("PATCH",route,{dryRun:false,patch:{enabled,roles:["ir_east_role"]}});
+      observe(enabled?"explicit scoped grant":"disable prior assignment");
+    }
+    stage="owner reissue";
+    const response=request("POST",issue,payload);
+    const token=response.token??response.accessToken??response.secret??response.plaintext;
+    assert(token && !Array.from(issued.values()).includes(token));
+    secrets.push(token);observe(stage);
+    probe(recovery,"ir_east",true,token);
+    const confirm=()=>{
+      stage="verify successor";
+      const start=performance.now();
+      const result=safeResult(cli("verify","--target","/data/lucy","--current","/current","--agent","ir_east"));
+      assert.equal(result.execution,"verified");assert.equal(result.business,"pending");
+      assert.equal(result.point,report.point);
+      const ms=nr(performance.now()-start);
+      assert.equal(status().phase,"verified");
+      observe(stage,{ms});
+    };
+    confirm();
+    probe(recovery,"ir_east",false,token);
+    for(const id of accounts)probe(recovery,id,true);
+    checkOld();
+    await start(recovery,true);
+    probe(recovery,"ir_east",true,token);
+    confirm();
+    probe(recovery,"ir_east",false,token);
+    probe(recovery,"ir_east",true);
+    stage="retire replacement";
+    request("DELETE",issue+"/"+payload.label);
+    observe(stage);
+    probe(recovery,"ir_east","retired",token);
+    inspectLogs(recovery);
+    rec("stop","runtime");
+  }
+  readerOff();
+  stage="retire synthetic credentials";
+  await start(source);login();
+  for(const id of accounts.filter(id=>id!=="ir_revoke"))checked("DELETE","admin/agents/"+id+"/tokens/"+label);
+  observe(stage);
+  inspectLogs(source);
+  inspectRedaction("report",JSON.stringify(report));
+}
+
 async function scenario(){
   assert.equal(docker(["image","inspect",IR_IMAGE,"--format","{{.Id}}"]),IR_IMAGE_ID);
   assert.equal(docker(["volume","inspect",settings.LUCY_RECOVERY_OFFLINE_FIXTURE],undefined,true),null);
@@ -224,14 +410,31 @@ async function scenario(){
   await start(source);
   login(true);
   seed();
+  const ownerUid=takeover?checked("GET","admin/admins/duty-policy").accounts.find(a=>a.id===adminId)?.account_uid:undefined;
+  if(takeover) assert(ownerUid);
+  const capturedCookie=cookie;
   for(const id of accounts)probe(source,id);
   src("stop","lucy");
+  rec("up","-d","--no-build","--pull","never","keep-volumes");
   job("prepare");
   job("copy-dataset");
   stage="capture";
-  const capture=safeResult(job("capture","capture","--source","/data/lucy","--bundle",backup,"--task",task,"--offline"));
+  const capture=takeover?measuredCapture():safeResult(job("capture","capture","--source","/data/lucy","--bundle",backup,"--task",task,"--offline"));
   report.point=capture.point;assert.equal(capture.capture,"complete");observe(stage,{ms:capture.duration_ms});
-  await readerOn();checkpoint("old");readerOff();
+  await readerOn();checkpoint("old");
+  if(takeover){
+    restore("old","restored");
+    await start(recovery);
+    oldSession();probe(recovery,"ir_east",true);
+    stage="verify unchanged readers";
+    const verifiedStart=performance.now(),result=verify();
+    assert.equal(result.execution,"verified");assert.equal(result.point,report.point);
+    observe(stage,{ms:nr(performance.now()-verifiedStart)});
+    for(const id of ["ir_east","ir_south"])probe(recovery,id);
+    inspectLogs(recovery);
+    rec("stop","runtime");
+  }
+  readerOff();
   stage="local change";
   await start(source);
   login();
@@ -240,6 +443,7 @@ async function scenario(){
   probe(source,"ir_east");probe(source,"ir_south");
   src("stop","lucy");await readerOn();
   checkpoint("fresh");
+  if(takeover)return globalTest(ownerUid,capturedCookie);
   restore("old","isolated");
   await start(recovery);
   oldSession();
