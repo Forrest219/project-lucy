@@ -49,6 +49,7 @@ export function unpack(source, testCase, model, start, end, calls) {
     .filter(e=>e.type==="user"||e.type==="assistant");
   check(events.length>0&&new Set(events.map(e=>e.sessionId)).size===1&&events[0].sessionId,"session_mismatch");
   const turns=[];
+  const discovery={catalogCalls:0,schemaCalls:0,legacyOnlyCatalogHints:0,legacyOnlyQueryErrorHints:0};
   const requests=new Map(), responses=new Set();
   let t;
   for(const e of events){
@@ -71,7 +72,10 @@ export function unpack(source, testCase, model, start, end, calls) {
       if(b.type==="tool_use"){
         const placeholder=b.name==="DeferredToolPlaceholder";
         check(e.type==="assistant"&&b.id&&!requests.has(b.id)&&(b.name.startsWith("mcp__lucy__")||placeholder),"tool_mismatch");
-        requests.set(b.id,{turn:t,placeholder,query:b.name==="mcp__lucy__data_query_run"});
+        const catalog=b.name==="mcp__lucy__data_catalog_list";
+        if(catalog)discovery.catalogCalls++;
+        if(b.name==="mcp__lucy__data_schema_get"||b.name==="mcp__lucy__lucy_read_source")discovery.schemaCalls++;
+        requests.set(b.id,{turn:t,placeholder,catalog,query:b.name==="mcp__lucy__data_query_run"});
       }
       if(b.type==="tool_result"){
         const req=requests.get(b.tool_use_id);
@@ -82,6 +86,13 @@ export function unpack(source, testCase, model, start, end, calls) {
           t.rejectedPlaceholders++;
         }
         if(!req.placeholder&&b.is_error)t.toolErrors++;
+        if(req.catalog||req.query&&b.is_error){
+          const body=JSON.stringify(b.content??null);
+          if(body.includes("lucy_read_source")&&!body.includes("data_schema_get")){
+            if(req.catalog&&!b.is_error)discovery.legacyOnlyCatalogHints++;
+            if(req.query)discovery.legacyOnlyQueryErrorHints++;
+          }
+        }
         if(req.query){
           t.attempted++;
           if(b.is_error){
@@ -99,16 +110,16 @@ export function unpack(source, testCase, model, start, end, calls) {
   }
   check(turns.length===testCase.turns.length,"missing_turn");
   check(requests.size===responses.size&&[...requests.values()].filter(r=>!r.placeholder).length===calls,"missing_tool_evidence");
-  return {turns,session:events[0].sessionId};
+  return {turns,discovery,session:events[0].sessionId};
 }
 
-function evaluate(){
+export function evaluate(onSample, fallback=oldWorkDir){
   const agent=text(agentFile), progress=text(progressFile);
   const [header,results,...other]=agent.trim().split(/\r?\n/).map(JSON.parse);
   check(other.length===0&&/^[0-9a-f]{40}$/.test(header.commit)&&/^api-0207-pr-[0-9a-f-]{36}$/.test(header.runId),"run_unbound");
   check(/^model:[-a-zA-Z0-9_.]+$/.test(header.model)&&header.model!=="model:default","model_unbound");
   check(/^claude:[0-9.]+ \(Claude Code\)$/.test(header.client),"invalid_client");
-  const base=header.workDir??oldWorkDir;
+  const base=header.workDir??fallback;
   check(/^api-0207-pr-[A-Za-z0-9]{6}$/.test(base),"invalid_workdir");
   const samples=progress.trim().split(/\r?\n/).filter(l=>l.startsWith("sample ")).map((l,i)=>{
     const [,number,time]=l.split(" ");
@@ -153,13 +164,15 @@ function evaluate(){
       check(files.length===1,"unexpected_session_files");
       const source=text(join(dir,files[0].name));
       const end=Math.min(samples[i+1]??(header.workDir?Date.parse(results.ended)+1:Infinity),samples[i]+journeyWallClockMs+2000);
-      const {turns,session}=unpack(source,testCase,header.model,samples[i],end,calls);
+      const {turns,discovery,session}=unpack(source,testCase,header.model,samples[i],end,calls);
       check(!sessions.has(session),"reused_session");
       sessions.add(session);
+      const verdict=grade(testCase.id,turns,truth.data);
+      onSample?.(record,turns,discovery,verdict,truth.data);
       return {...record,sourceSha256:digest(source),toolErrors:turns.reduce((n,t)=>n+t.toolErrors,0),
         queryFeedback:turns.map(t=>t.queryFeedback),
         rejectedPlaceholders:turns.reduce((n,t)=>n+t.rejectedPlaceholders,0),turnCounts:turns.map(t=>[t.attempted,t.errors,t.payloads.length]),
-        ...grade(testCase.id,turns,truth.data)};
+        ...verdict};
     }catch(e){
       return {...record,outcome:"BLOCKED",reason:/^[a-z_]+$/.test(e.message)?e.message:"invalid_evidence"};
     }
