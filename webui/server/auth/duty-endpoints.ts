@@ -47,6 +47,7 @@ async function check(req: FastifyRequest): Promise<RequestDuty | null | false> {
     }
     case "runtime": {
       const body = req.body as { connectionId?: string; mode?: string; agentId?: string; sourceName?: string };
+      if (endpoint.action === "reload" && account?.role !== "owner") return false;
       if (!body?.connectionId || body.agentId || body.sourceName || body.mode && body.mode !== "connection") return false;
       return match({ object_key: "mcp-runtime", connection_id: body.connectionId });
     }
@@ -79,10 +80,12 @@ export function registerDutyHooks(app: FastifyInstance) {
   });
 
   app.addHook("onSend", async (req, reply, payload) => {
-    if (!admitted.has(req) || reply.statusCode >= 400 || !["GET", "HEAD"].includes(req.method)) return payload;
-    const prior = admitted.get(req)!;
+    if (!admitted.has(req) || reply.statusCode >= 400) return payload;
     const e = dutyEndpoints.get(routeKey(req));
-    const aggregate = e?.scope_kind === "metric" || e?.route === "/api/wiki";
+    if (!["GET","HEAD"].includes(req.method) && e?.scope_kind !== "runtime") return payload;
+    const prior = admitted.get(req)!;
+    const aggregate = e?.scope_kind === "metric" || e?.route === "/api/wiki"
+      || e?.route === "/api/admin/mcp-runtime/status" && projected.has(req);
     try {
       const current = await check(req);
       if (current !== false && (!current || !!prior) && (!aggregate || (!prior || projected.has(req)) && subjectDigest(prior) === subjectDigest(current)))
@@ -116,5 +119,16 @@ export async function guardedWikiSave<T>(req: FastifyRequest, write: (contentOnl
     const duty = await check(req);
     if (duty === false) throw Object.assign(new Error(denied.error.message), { statusCode: 403, code: denied.error.code });
     return write(!!duty);
+  });
+}
+
+/** Serialize execution-layer mutation with the last authority read and the duty publication. */
+export async function guardedRuntimeAction<T>(req: FastifyRequest, run: () => Promise<T>) {
+  if (!admitted.has(req)) return run();
+  return withAdminsWrite(async () => {
+    const current = await check(req);
+    if (current === false || !!current !== !!admitted.get(req))
+      throw Object.assign(new Error(denied.error.message), { statusCode:403,code:denied.error.code });
+    return run();
   });
 }

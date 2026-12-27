@@ -1,3 +1,4 @@
+import { getRequestDuty } from "../auth/duty-endpoints.js";
 /**
  * REQ-0297 T4 — Admin-only incident bundle export and runtime summary.
  *
@@ -660,7 +661,7 @@ export function registerDiagnosticsIncidentBundleRoutes(app: FastifyInstance): v
           memoryUtilizationRatio: ev["memoryUtilizationRatio"] ?? null,
           lastEventLoopMaxMs: ev["lastEventLoopMaxMs"] ?? null,
           inFlightCount: ev["inFlightCount"] ?? null,
-          topInFlightRoute: ev["topInFlightRoute"] ?? null,
+          topInFlightRoute: getRequestDuty(request) ? null : ev["topInFlightRoute"] ?? null,
           topInFlightElapsedMs: ev["topInFlightElapsedMs"] ?? null,
         };
       }

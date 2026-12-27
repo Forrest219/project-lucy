@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { WalAgentRoutePort } from "../admin/agents.js";
 import { computePolicyDigest as digest } from "../config-digest.js";
-import { resolveProjectRoot } from "../project.js";
+import { readProject, resolveProjectRoot } from "../project.js";
 import {
   findAdminByUid, loadAdminsConfig, saveAdminsConfig, withAdminsWrite, type AdminsConfig
 } from "./admins-store.js";
@@ -12,16 +12,30 @@ import {
   validDuty, type DutyState, type DutyPolicy, type McpDelegation
 } from "./duty-policy.js";
 import { dutyEndpoints, isDelegatedTuple } from "./duty-registry.js";
+import { taskCheck } from "../../shared/duty-migration.js";
+import { migrationTasks } from "./duty-migration.js";
 import { requireOwner } from "./guard.js";
 
 const generation = z.number().int().nonnegative();
-function cutoverImpact() {
+async function cutoverImpact(ctx: Context) {
+  const migration_tasks = migrationTasks(ctx.state.policy);
+  if (ctx.state.policy.mode !== "legacy") return { migration_tasks, unavailable_routes:[], unavailable_digest:"", agents:[] };
+  const snapshot = await accessSnapshot(ctx);
+  const agents = snapshot.config.users.map(a => ({
+    id:a.id, enabled:a.enabled !== false, roles:[...new Set([...(a.role ? [a.role] : []), ...a.roles ?? []])],
+    direct_tools:a.allow?.tools ?? [], direct_connections:a.allow?.connections ?? []
+  }));
   const unavailable_routes = [...dutyEndpoints].filter(([, endpoint]) =>
     endpoint.scope_kind === "blocked").map(([key]) => key).sort();
-  return { unavailable_routes, unavailable_digest: digest(unavailable_routes) };
+  return { unavailable_routes, migration_tasks, agents, unavailable_digest: digest({
+    unavailable_routes, migration_tasks, access_version:snapshot.version, accounts:accounts(ctx.config)
+  }) };
 }
 const update = z.object({
   acknowledged_unavailable_digest: dutyId.optional(),
+  task_checks: z.array(z.object({
+    task_id:dutyId, grant_ids:z.array(dutyId).max(4096), stop_remaining:z.literal(true)
+  }).strict()).max(4096).default([]),
   mode: z.enum(["legacy", "enforced"]), expected_generation: generation,
   duty_grants: z.array(dutyGrant).max(4096), stopped_account_uids: z.array(dutyId).default([])
 }).strict();
@@ -57,11 +71,15 @@ function activeOwner(config: AdminsConfig, uid?: string) {
   return owner;
 }
 
-async function checkAssistant(context: Context, input: z.infer<typeof create>) {
+async function accessSnapshot(context: Context) {
   const root = await resolveProjectRoot();
   const snapshot = context.wal ? await context.wal.readSnapshot(root)
     : await (await import("../admin/access-config.js")).readAccessYaml(root);
   if (!snapshot) throw new DutyError("DUTY_ACCESS_UNAVAILABLE", "助手授权暂时不可用，请恢复后重试", 503);
+  return snapshot;
+}
+async function checkAssistant(context: Context, input: z.infer<typeof create>) {
+  const snapshot = await accessSnapshot(context);
   const { users, roles } = snapshot.config;
   const agents = users.filter(a => a.id === input.delegate_agent_id);
   const agent = agents[0];
@@ -115,8 +133,8 @@ async function prepare(ctx: Context, action: Action, raw: unknown, stamp: Stamp)
     if (old.mode === "enforced" && data.mode !== "enforced")
       throw new DutyError("DUTY_DOWNGRADE_FORBIDDEN", "不能直接关闭已生效的职责隔离");
     if (old.mode === "legacy" && data.mode === "enforced") {
-      const impact = cutoverImpact();
-      if (impact.unavailable_routes.length && data.acknowledged_unavailable_digest !== impact.unavailable_digest)
+      const impact = await cutoverImpact(ctx);
+      if (data.acknowledged_unavailable_digest !== impact.unavailable_digest)
         throw new DutyError("DUTY_CUTOVER_IMPACT", "请刷新并逐项核对启用后所有账户都将停用的操作。若仍需保留，请暂不启用");
     }
     const roster = accounts(ctx.config).filter(a => a.enabled);
@@ -126,11 +144,36 @@ async function prepare(ctx: Context, action: Action, raw: unknown, stamp: Stamp)
     next.duty_grants = data.duty_grants.map(g => {
       if (!findAdminByUid(ctx.config, g.subject_account_uid)?.enabled || seen.has(g.grant_id))
         throw new DutyError("DUTY_GRANT_INVALID", "职责标识重复或受托账户无效", 400);
+      if (g.capabilities.some(c => c.capability_id === "system.runtime" && c.action === "reload")
+          && findAdminByUid(ctx.config,g.subject_account_uid)?.role !== "owner")
+        throw new DutyError("DUTY_RELOAD_OWNER", "重载整个执行层需要所有者身份和明确的重载职责");
       seen.add(g.grant_id);
       const current = old.duty_grants.find(c => c.grant_id === g.grant_id);
       if (g.revision !== (current?.revision ?? 1) || current && current.subject_account_uid !== g.subject_account_uid) stale();
       return current && digest(current) !== digest(g) ? { ...g, revision: current.revision + 1 } : g;
     });
+    if (data.mode === "enforced") {
+      const runtime = next.duty_grants.filter(g => g.capabilities.some(c =>
+        c.capability_id === "system.runtime" && c.view === "change"));
+      if (runtime.length) {
+        const project = await readProject(await resolveProjectRoot());
+        for (const g of runtime) {
+          if (!matchesDuty(next.duty_grants,g.subject_account_uid,{capability_id:"system.runtime",action:"status",view:"summary"})
+            || g.scope.connection_ids!.some(id => !project.connections.some(c=>c.id===id)))
+            throw new DutyError("DUTY_RUNTIME_UNREACHABLE","请先授予同一账户查看运行状态，并核对当前有效的连接标识");
+        }
+      }
+      const tasks = migrationTasks(old).filter(t => !t.prior_grant_id || !next.duty_grants.some(g =>
+        g.grant_id === t.prior_grant_id && digest(g) === t.task_id));
+      const checks = new Map(data.task_checks.map(c => [c.task_id,c]));
+      if (checks.size !== data.task_checks.length || checks.size !== tasks.length || tasks.some(t => {
+        const submitted = checks.get(t.task_id);
+        return !submitted || digest(submitted) !== digest(taskCheck(t,next.duty_grants));
+      })) throw new DutyError("DUTY_TASK_UNCOVERED", "请逐项核对保留范围与接手人，并明确停止其余工作。仍需保留时请先补授");
+      if (data.stopped_account_uids.some(uid=>!roster.some(a=>a.account_uid===uid)
+          || next.duty_grants.some(g=>g.subject_account_uid===uid)))
+        throw new DutyError("DUTY_STOP_CONFLICT","请核对停工账户与接手人，不能同时停止和保留同一账户");
+    }
     if (data.mode === "enforced") uncovered_account_uids = roster.map(a => a.account_uid!)
       .filter(uid => !next.duty_grants.some(g => g.subject_account_uid === uid) && !data.stopped_account_uids.includes(uid));
   } else if (action === "create") {
@@ -171,12 +214,12 @@ async function prepare(ctx: Context, action: Action, raw: unknown, stamp: Stamp)
     changed: next.duty_grants.filter(g => old.duty_grants.some(o => o.grant_id === g.grant_id && digest(o) !== digest(g))) };
 }
 
-async function persist(req: FastifyRequest, ctx: Context, state: DutyState, changeType: string) {
+async function persist(req: FastifyRequest, ctx: Context, state: DutyState, changeType: string, checks?: z.infer<typeof update>["task_checks"]) {
   const actor = activeOwner(ctx.config, ctx.uid);
   await saveAdminsConfig(storeDutyState(ctx.config, state), {
     changeType, actor: actor.id, requestId: req.id, targetId: state.activation?.operation_id,
     oldSummary: { generation: ctx.state.policy.generation, digest: ctx.state.policy.digest },
-    newSummary: { generation: state.policy.generation, digest: state.policy.digest, phase: state.activation?.phase }
+    newSummary: { generation: state.policy.generation, digest: state.policy.digest, phase: state.activation?.phase, task_checks:checks }
   });
 }
 
@@ -220,7 +263,7 @@ export function registerDutyRoutes(app: FastifyInstance, wal?: WalAgentRoutePort
           const { policy, activation, receipts } = state;
           if (action === "list") {
             const { previous, ...summary } = activation ?? {};
-            return { ...policy, ...cutoverImpact(), accounts: accounts(config), endpoints: [...dutyEndpoints.values()],
+            return { ...policy, ...await cutoverImpact(ctx), accounts: accounts(config), endpoints: [...dutyEndpoints.values()],
               ...(activation ? { activation: summary } : {}) };
           }
           if (action === "abort" || action === "resume") return settle(req, ctx, action, transition.parse(req.body));
@@ -254,7 +297,7 @@ export function registerDutyRoutes(app: FastifyInstance, wal?: WalAgentRoutePort
           const result = { operation_id: pending.operation_id, generation: next.generation, digest: next.digest,
             ...(candidate.delegation_id ? { delegation_id: candidate.delegation_id } : {}) };
           await persist(req, ctx, { policy: next, activation: { ...pending, previous: policy },
-            receipts: [...receipts, { key_hash, request_hash, ...result }] }, "duty_" + action);
+            receipts: [...receipts, { key_hash, request_hash, ...result }] }, "duty_" + action, action === "policy" ? update.parse(raw).task_checks : undefined);
           plans.delete(plan_id);
           try {
             return { ...result, ...await settle(req, ctx, "resume", pending) };
