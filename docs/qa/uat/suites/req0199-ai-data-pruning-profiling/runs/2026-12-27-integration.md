@@ -69,3 +69,9 @@ C（fd8e8623d）R0、三库真值均通过。复核另发现快速探查点发�
 D 版首次 [问询性能实测](../../auto-join-inference/runs/2026-12-27-aj-adpp.md) 整体 FAIL。17 组 MCP 绝对线通过，稳定性哨兵的事件循环最大值超限。保留失败，按 S4.2 登记。
 
 E 与 D 的运行平台清单、配置及提交相同。[E 版复验](../../auto-join-inference/runs/2026-12-27-aj-adpp.md) 的 340 次 MCP 和 11 个稳定性采样达到绝对线，Agent 在产生有效答复前被认证阻断，记 S4.1 BLOCKED。
+
+## 最终判定 F
+
+**S4.2，FAIL。** 功能场景与两端回归已完成。关联 [UAT-MIP](../../mcp-inquiry-performance/suite.md) 在同一提交重新独立实测。[分组判定](../../auto-join-inference/runs/2026-12-27-aj-adpp.md) 与 [脱敏回执](../../auto-join-inference/runs/2026-12-27-aj-adpp-mip.json) 同时覆盖两项需求。
+
+17 组 MCP 340/340 正确，绝对线通过，缺已接受的基线，记 SEED_ONLY。MCP 与 Agent 哨兵分别 13、297 点通过。真实 Agent 15 个会话中仅 1 个正确，13 个失败，1 个未确认。33 轮中 24 轮超 120 秒，20 轮触发宿主超时。ADPP-09 的关联性能验收仍未通过，不能进入 S5。审计分类和复验条件见[实现复核](../../../../../reviews/2026-12-27-req0199-implementation-review.md)。
