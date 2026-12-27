@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { apiPost, isStaleResponseError } from "../../lib/apiClient";
 import { CLIPBOARD_COPY_FAILED_MESSAGE, copyTextToClipboard } from "../../lib/clipboard";
 import { queryKeys } from "../../lib/queryKeys";
+import { cancelAndInvalidateQueries } from "../../lib/queryInvalidation";
 import type { Agent, CreateTokenResponse, McpEndpointInfo } from "../../lib/types";
 import { buildCodexMcpToml, buildMcpConfig, clientServerName } from "../../lib/mcpEndpoint";
 import { useBranding } from "../../lib/useBranding";
@@ -158,10 +159,10 @@ export function NewToken() {
       apiPost<CreateTokenResponse>(`/api/admin/agents/${encodeURIComponent(targetUserId)}/tokens`, body),
     onSuccess: (data) => {
       setGeneratedToken(data);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.adminAgents });
-      void queryClient.invalidateQueries({ queryKey: ["admin", "tokens"] });
+      void cancelAndInvalidateQueries(queryClient, queryKeys.adminAgents);
+      void cancelAndInvalidateQueries(queryClient, ["admin", "tokens"]);
       if (targetUserId) {
-        void queryClient.invalidateQueries({ queryKey: ["admin", "agent", targetUserId] });
+        void cancelAndInvalidateQueries(queryClient, ["admin", "agent", targetUserId]);
       }
     },
     onError: (err: Error) => {
