@@ -26,6 +26,10 @@ const template = {
   connectionId, measures: qualified.map(m => m.name),
   dimensions: dimensions.map(({ field }) => ({ field })), filters: []
 };
+const earlyArms = {
+  needsSource: { connectionId, measures: ["total_sales"] },
+  needsCountSource: { connectionId, measures: ["count(*)"] }
+};
 const arms = {
   unqualified: original,
   measuresOnly: { ...original, measures: qualified },
@@ -141,6 +145,20 @@ async function attempt(fetcher, token, used, args, groups, truthActive, recover)
     names.every(n => needed.includes(n) || n === "data_session_begin" || n === "data_session_continue"));
   const result = await rpc("tools/call", { name: "data_query_run", arguments: args });
   if (result.isError) {
+    if (args === earlyArms.needsSource || args === earlyArms.needsCountSource) {
+      const visible = result.content?.[0]?.text ?? "";
+      const expected = args === earlyArms.needsSource ? "explicit_table_required" : "count_without_source";
+      let parsed;
+      try { parsed = JSON.parse(visible); } catch { /* rendered text response */ }
+      const reason = result.data?.reason ?? parsed?.reason;
+      const guided = reason === expected && visible.includes("source.segment") &&
+        visible.includes("关联") && visible.includes("同一") &&
+        !/lucy_query|lucy_read_source|lucy_catalog/.test(visible);
+      const retry = await rpc("tools/call", { name: "data_query_run", arguments: template });
+      const recovered = !retry.isError && correct(
+        retry.structuredContent ?? JSON.parse(retry.content[0].text), groups, false);
+      return { ok:false, reason: reason === expected ? expected : "unexpected", guided, recovered };
+    }
     const code = result.data?.reason;
     const failure = { ok: false, reason: publicReasons.has(code) ? code : "unknown", correct: false };
     if (recover && args === original) {
@@ -163,7 +181,7 @@ async function attempt(fetcher, token, used, args, groups, truthActive, recover)
   return outcome;
 }
 
-export async function diagnose({ candidate, file, fetcher = fetch, checkActive = false, recover = false }) {
+export async function diagnose({ candidate, file, fetcher = fetch, checkActive = false, recover = false, early = false }) {
   const report = { completed: false, templateCorrect: false, cases: {} };
   try {
     const health = await fetcher("http://127.0.0.1:55217/api/health", options());
@@ -183,7 +201,7 @@ export async function diagnose({ candidate, file, fetcher = fetch, checkActive =
       report.activeSeedSha256 = seedSha256;
     }
     const used = new Set();
-    for (const [key, args] of Object.entries(arms)) report.cases[key] = await attempt(fetcher, token.trim(), used, args, groups, truthActive, recover);
+    for (const [key, args] of Object.entries(early ? { ...arms, ...earlyArms } : arms)) report.cases[key] = await attempt(fetcher, token.trim(), used, args, groups, truthActive, recover);
     report.completed = true;
     report.templateCorrect = report.cases.template.correct;
   } catch {
@@ -193,8 +211,10 @@ export async function diagnose({ candidate, file, fetcher = fetch, checkActive =
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const result = await diagnose({ candidate: process.env.UAT_EXPECTED_CANDIDATE, file: process.env.UAT_COMPAT_TOKEN_FILE, checkActive: process.argv.includes("--active"), recover: process.argv.includes("--recover") });
+  const result = await diagnose({ candidate: process.env.UAT_EXPECTED_CANDIDATE, file: process.env.UAT_COMPAT_TOKEN_FILE, checkActive: process.argv.includes("--active"), recover: process.argv.includes("--recover"), early: process.argv.includes("--early") });
   console.log(JSON.stringify(result));
+  if (process.argv.includes("--early") && Object.keys(earlyArms).some(key =>
+    !result.cases[key]?.guided || !result.cases[key]?.recovered)) process.exitCode = 1;
   if (!result.completed || !result.templateCorrect || (process.argv.includes("--recover") &&
     (!result.cases.unqualified.guided || !result.cases.unqualified.recovered))) process.exitCode = 1;
 }
