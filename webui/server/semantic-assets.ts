@@ -115,6 +115,7 @@ import { StarRocksIdentifierQuoteError } from "./starrocks-identifier-scan";
 import { runSemanticTableCheck } from "./semantic-checks.js";
 import { changedFiles } from "./diff.js";
 import { ForbiddenPathError } from "./fs-safe";
+import { bindActivatedExposure, uploadExposureViolations } from "./governance/exposure-publish.js";
 import { manifestJoinExposureViolations } from "./manifest-join-exposure.js";
 import { reindexProject, validateSource, type Issue, type ValidationResult } from "./ktx";
 import { reloadCatalog } from "./catalog-reload";
@@ -2264,9 +2265,10 @@ export async function commitPublishConsumptionEvidence(
       return { advanced: false, drift };
     }
 
+    await bindActivatedExposure(projectRoot, base);
     await advancePublishBaseline(projectRoot, {
       expectedGeneration: capture.baselineGeneration,
-      files: capture.files,
+      files: base.consumedFiles,
       releaseId,
       attemptId
     });
@@ -2361,6 +2363,7 @@ export async function reconcilePublishWorkbenchAttempts(
     }
 
     try {
+      await bindActivatedExposure(projectRoot, attempt);
       await advancePublishBaseline(projectRoot, {
         expectedGeneration: attempt.expectedBaselineGeneration,
         files: attempt.consumedFiles ?? {},
@@ -2626,9 +2629,9 @@ function readSemanticSourceColumns(content: string): { columns?: unknown } {
  * Merges pending fieldExposure ledgers into serving；expectedSetRequired=true once any ledger activates.
  * No fieldExposure files: still align／advance generation then OPEN（禁止成功路径静默卡在 DRAINING）。
  */
-async function activateFieldExposureServingFromSnapshot(
+export async function activateFieldExposureServingFromSnapshot(
   projectRoot: string,
-  snapshot: ValidationSnapshot,
+  snapshot: { files: Pick<ValidationSnapshot["files"][number], "kind" | "sourceName" | "content" | "schema" | "connectionId">[] },
   releaseId: string
 ): Promise<void> {
   const exposureFiles = snapshot.files.filter((f) => f.kind === "fieldExposure" && f.sourceName);
@@ -2844,7 +2847,10 @@ async function collectExposureReferenceViolations(
     );
   }
 
-  const manifestViolations = await manifestJoinExposureViolations(projectRoot, snapshot.files);
+  const manifestViolations = [
+    ...await manifestJoinExposureViolations(projectRoot, snapshot.files),
+    ...await uploadExposureViolations(projectRoot, snapshot.files)
+  ];
   if (ledgers.length === 0) return manifestViolations;
   return [...manifestViolations, ...checkExposureReferenceContract({ semanticSources, ledgers })];
 }
@@ -3691,7 +3697,10 @@ export async function validateSemanticAssets(
       changedSources,
       diff: diffParts.join("\n")
     };
-    const conflicts = await manifestJoinExposureViolations(projectRoot, snapshot.files);
+    const conflicts = [
+      ...await manifestJoinExposureViolations(projectRoot, snapshot.files),
+      ...await uploadExposureViolations(projectRoot, snapshot.files)
+    ];
     for (const conflict of conflicts) {
       errors.push({ code: "CONTRACT_VIOLATION", message: conflict.message, filePath: conflict.filePath });
     }
