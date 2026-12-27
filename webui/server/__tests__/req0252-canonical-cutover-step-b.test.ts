@@ -82,6 +82,10 @@ describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wi
       expect(wire.inputSchema).toEqual(query.inputSchema);
       expect(wire.description).toContain('measures=["source.metric"]');
       expect(wire.description).toContain('dimensions=[{"field":"source.field"}]');
+      expect(wire.description).toContain("已有的主表分组字段放在首位");
+      expect(wire.description).toContain("不要擅自改变分组粒度");
+      expect(wire.description).toContain("基期为零或缺失时不报变化率");
+      expect(wire.description).not.toMatch(/superstore|demo-mysql|QB-|\d+\.\d+%/);
       expect(wire.description?.includes("data_schema_get")).toBe(read[0]?.name === "lucy_read_source");
       expect(projectToolsListForProfile(tools, "legacy")).toEqual(tools);
     }

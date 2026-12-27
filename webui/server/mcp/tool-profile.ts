@@ -125,9 +125,11 @@ const REGISTRY_BY_CANONICAL = new Map<string, ToolRegistryEntry>(
 const QUERY_GUIDE =
   '执行受控语义查询。使用已确认的 connectionId 和语义键，所有字段均带来源前缀。' +
   '优先直接使用已声明的指标 measures=["source.metric"]，不要把它改写成 SQL 或对指标重复聚合。' +
-  '按需分组 dimensions=[{"field":"source.field"}]，跨表时在同一次查询中使用各自来源的键，由语义层关联。' +
+  '按需分组 dimensions=[{"field":"source.field"}]，同一连接内跨表只用已发布的关联。' +
+  '首个分组字段可能决定关联起点。要保留主表未匹配行时，将已有的主表分组字段放在首位，核对空值组及关联前后总量。' +
+  '不要擅自改变分组粒度，无法保留主表范围时说明局限。' +
   '时间区间用 filters 中两个 {field,op,value} 条件，起点 gte，终点 lt。' +
-  '追问保留未变的范围和口径。已有结果足以回答时直接作答，比较时写明基期、变化量和变化率，保留足够精度。';
+  '追问保留未变的范围和口径。已有结果足以回答时直接作答，环比用未舍入的本期值与基期值，先算差额，再除以基期值，最后舍入并反算核对。基期为零或缺失时不报变化率。';
 
 /**
  * Projects a session's authorized tool definitions to the requested wire profile.
