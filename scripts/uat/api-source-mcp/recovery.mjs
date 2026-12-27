@@ -1,5 +1,5 @@
 import {spawnSync} from "node:child_process";
-import {createHash} from "node:crypto";
+import {createHash,randomUUID} from "node:crypto";
 import {readFileSync,writeFileSync,existsSync} from "node:fs";
 import {setTimeout as delay} from "node:timers/promises";
 import {admin,login,qa,call,sessionFor,ownerHeaders,provision,publish,grant,tokens} from "./client.mjs";
@@ -14,7 +14,7 @@ function compose(args,input){
   return result.stdout.trim();
 }
 const project=process.env.RECHECK_PROJECT,candidate=process.env.CANDIDATE;
-check(/^lucy0207recheckc8[a-z0-9]{0,6}$/.test(project) && /^[a-f0-9]{40}$/.test(candidate),"isolated project and full candidate required");
+check(/^lucy0207recheckc[89][a-z0-9]{0,6}$/.test(project) && /^[a-f0-9]{40}$/.test(candidate),"isolated project and full candidate required");
 const config=JSON.parse(compose(["config","--format","json"]));
 check(config.name===project && config.services.lucy.image===process.env.IMAGE &&
   config.volumes["lucy-sqlite-demo-data"].name===project+"_lucy-sqlite-demo-data" &&
@@ -58,30 +58,49 @@ const ask=()=>call("govsc12","data_api_run",page);
 const correct=r=>!r.isError && JSON.stringify(r.structuredContent?.rows?.map(x=>x.net_amount))==='["100.10","0.00"]';
 const journal=()=>live(`output(db.prepare("SELECT rowid AS n,trace_id,state,attempts,row_count FROM api_source_delivery ORDER BY rowid DESC LIMIT 1").get())`);
 const traceInfo=r=>({n:r.n,state:r.state,attempts:r.attempts,row_count:r.row_count,digest:sha(r.trace_id).slice(0,16)});
+function eventWitness(q){
+  return q.events.map(e=>{
+    check(e.route==="/sales/paged" && !e.trial && e.matched && e.identity==="fixture-reader","unexpected fixture caller");
+    return {page:e.page,received:e.received,ended:e.ended,status:e.status??"active",
+      requestDigest:sha(JSON.stringify([e.route,e.page,e.received])).slice(0,16)};
+  });
+}
+function clientFailure(err){
+  const known=["UND_ERR_SOCKET","ECONNRESET","EPIPE","ECONNABORTED"];
+  const code=[err?.code,err?.cause?.code].find(value=>known.includes(value));
+  // Only classify verified socket errors as disconnects. Never retain exception messages.
+  return {disconnected:!!code,transportError:code??"unclassified",observedAt:new Date().toISOString()};
+}
 async function crash(phase){
   const prepared=phase==="prepared";
   await qa({reset:true,delay_ms:prepared?0:2300});
-  const prior=journal();
+  const prior=journal(),observation=sha(randomUUID()).slice(0,16);
   const drop="DROP TRIGGER IF EXISTS uat0207_hold_c8";
   const sql=s=>live("db.exec("+JSON.stringify(s)+");output(true)");
   if(prepared)sql("CREATE TRIGGER uat0207_hold_c8 BEFORE UPDATE OF state ON api_source_delivery WHEN NEW.state='written' BEGIN SELECT RAISE(ABORT,'synthetic_terminal_gate'); END");
   let killed=false;
   try{
-    const response=ask().then(r=>({success:correct(r),error:!!r.isError}),()=>({disconnected:true}));
+    const response=ask().then(r=>{
+      const trace=r?._meta?.lucy?.traceId;
+      const dates=r.structuredContent?.rows?.map(row=>row.day);
+      const valid=correct(r) && JSON.stringify(dates)==='["2026-12-01","2026-12-02"]';
+      return {success:valid,error:!!r.isError,rows:r.structuredContent?.rows?.length,
+        traceDigest:trace?sha(trace).slice(0,16):null,observedAt:new Date().toISOString()};
+    },clientFailure);
     if(prepared)check((await response).success,"client expected prepared success");
     else {
       const start=Date.now();
       while((await qa()).active!==1 && Date.now()-start<1700)await delay(15);
     }
     const current=journal(), before=await qa();
-    record("kill_requested",{...traceInfo(current),active:before.active,sends:before.business});
+    record("kill_requested",{...traceInfo(current),observation,prior:prior.n,events:eventWitness(before),active:before.active,sends:before.business});
     check(current.n===prior.n+1 && current.state===phase && before.business===(prepared?2:1) &&
       before.active===(prepared?0:1),"wrong interruption boundary");
     compose(["kill","-s","SIGKILL","lucy"]);
     killed=true;
     const client=await response;
-    record("client",client);
-    check(prepared?client.success:client.disconnected,"client");
+    record("client",{observation,...client});
+    check(prepared?client.success && client.traceDigest===traceInfo(current).digest:client.disconnected,"client");
     check(!container(),"stopped");
     compose(["start","lucy"]);
     await ready();
@@ -89,7 +108,7 @@ async function crash(phase){
     await delay(2000);
     const resumed=journal(),after=await qa();
     const same=resumed.n===current.n && resumed.trace_id===current.trace_id && resumed.state===phase && current.attempts===resumed.attempts;
-    record("same_journal",{...traceInfo(resumed),same,sends:after.business,writes:after.writes,active:after.active});
+    record("same_journal",{...traceInfo(resumed),observation,events:eventWitness(after),same,sends:after.business,writes:after.writes,active:after.active});
     check(same && after.business===before.business && !after.writes && !after.active,"unknown delivery replayed");
     await qa({fault:"disconnect",delay_ms:0});
     const denied=await ask();

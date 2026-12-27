@@ -1,0 +1,21 @@
+{
+  "recordSource": "Manual redaction of console failure and subsequent status sample. Raw logs omitted.",
+  "phase": "phase_shutdown",
+  "stage": "warm enabled",
+  "precedingReadyAt": "2026-12-27T09:25:18.024Z",
+  "attemptOutputCreatedAt": "2026-12-27T09:25:19.566Z",
+  "step": "POST /api/admin/api-sources/[redacted]/validate",
+  "http": 503,
+  "code": "API_SOURCE_UNAVAILABLE",
+  "caller": "client.mjs:59:43",
+  "statusSampleAfterFailure": {"atUtcSecond": "2026-12-27T09:25:38Z", "dockerHealth": "starting"},
+  "rootCause": "undetermined",
+  "retry": {
+    "manual": true,
+    "stage": "phase_shutdown",
+    "dockerHealthBeforeRetry": "healthy",
+    "reconfigured": false,
+    "observation": "shutdown.jsonl",
+    "firstSuccessfulControlAt": "2026-12-27T09:25:50.088Z"
+  }
+}

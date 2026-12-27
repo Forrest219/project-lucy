@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Sourceable phase runner for the staged, loopback-only C8 tests.
+# Sourceable phase runner for the staged, loopback-only recovery tests.
 set -eo pipefail
-: "${RECHECK_PROJECT:?isolated project name (lucy0207recheckc8...)}"
+: "${RECHECK_PROJECT:?isolated project name (lucy0207recheckc8... or lucy0207recheckc9...)}"
 : "${CANDIDATE:?full candidate SHA}"
 : "${IMAGE:?local candidate image}"
 : "${NODE_PATH:?local webui/node_modules}"
@@ -19,7 +19,7 @@ flip(){
 }
 phase_setup(){
   export SPLIT=0
-  [[ $RECHECK_PROJECT =~ ^lucy0207recheckc8[a-z0-9]*$ ]]
+  [[ $RECHECK_PROJECT =~ ^lucy0207recheckc[89][a-z0-9]*$ ]]
   [[ -z $(docker volume ls -q --filter "label=com.docker.compose.project=$RECHECK_PROJECT") ]]
   [[ -z $(docker ps -aq --filter "label=com.docker.compose.project=$RECHECK_PROJECT") ]]
   compose up -d --no-build --pull never
@@ -112,7 +112,7 @@ phase_shutdown(){
   recovery still-unknown unknown
 }
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-  [[ $RECHECK_PROJECT =~ ^lucy0207recheckc8[a-z0-9]*$ ]]
+  [[ $RECHECK_PROJECT =~ ^lucy0207recheckc[89][a-z0-9]*$ ]]
   actual=$(compose config --format json | node -e 'let s="";process.stdin.on("data",v=>s+=v).on("end",()=>console.log(JSON.parse(s).name))')
   [[ $actual == "$RECHECK_PROJECT" ]]
   [[ -z $(docker ps -aq --filter "label=com.docker.compose.project=$RECHECK_PROJECT") ]]
