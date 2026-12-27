@@ -1,0 +1,281 @@
+{
+  "suite": "UAT-SUITE-API-SOURCE-MCP",
+  "phase": "mixed",
+  "at": "2026-12-27T09:29:27.124Z",
+  "clientHead": "95a7bf7117400d10e18a3471c70ad19d5f8afae4",
+  "clientDigest": "482514d35a8f3fa5bab3d899df32712375f31efdd5eab19933034fde1db0b75a",
+  "scriptHead": "95a7bf7117400d10e18a3471c70ad19d5f8afae4",
+  "scriptDigest": "3ebc43307c90c8ca106acac9de5f857ca300b4e26deb2d329ec82db634e432de",
+  "candidate": "4fd02befa1fc6204fbef10249528ca705ace93c4",
+  "deployment": "ordinary",
+  "mip": "separate",
+  "cases": [
+    {
+      "name": "mixed_unloaded",
+      "time": "2026-12-27T09:29:27.219Z",
+      "status": "PASS",
+      "baseline": {
+        "db": {
+          "ms": 570,
+          "ok": true
+        },
+        "negative": {
+          "ms": 123,
+          "ok": true
+        },
+        "owner": {
+          "ms": 116,
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "global_8_mixed",
+      "time": "2026-12-27T09:29:27.799Z",
+      "status": "PASS",
+      "excess": {
+        "kind": "rejected",
+        "ms": 105,
+        "alias": "apiload51",
+        "trace": "trace_bcd50bd1-fc8b-4db5-8f59-d41eec560b7b",
+        "bytes": 342,
+        "count": null,
+        "exact": false,
+        "reason": "source_busy",
+        "noRows": true
+      },
+      "parallel": {
+        "db": {
+          "ms": 510,
+          "ok": true
+        },
+        "negative": {
+          "ms": 40,
+          "ok": true
+        },
+        "owner": {
+          "ms": 27,
+          "ok": true
+        }
+      },
+      "mixedElapsed": 615,
+      "cancel": {
+        "kind": "cancelled",
+        "ms": 817,
+        "failure": "unclassified"
+      },
+      "cancelToDrained": 21,
+      "replacement": {
+        "kind": "success",
+        "ms": 95,
+        "alias": "apiload42",
+        "trace": "trace_c694d199-c399-4f2d-96b4-d91fb7109a4d",
+        "bytes": 2342,
+        "count": 2,
+        "exact": true,
+        "reason": null,
+        "noRows": false
+      },
+      "stillActive": 7,
+      "held": [
+        {
+          "kind": "success",
+          "ms": 2191,
+          "alias": "apiload11",
+          "trace": "trace_9382ad48-9d58-4800-a1f4-5ddc16441082",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "success",
+          "ms": 2163,
+          "alias": "apiload12",
+          "trace": "trace_0bd3b23b-f24b-4a54-92c1-cfb2c3138032",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "success",
+          "ms": 2235,
+          "alias": "apiload21",
+          "trace": "trace_82c7c6f3-98a1-4953-a910-ca9b7a33fcac",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "success",
+          "ms": 2235,
+          "alias": "apiload22",
+          "trace": "trace_840fa403-8cd0-41ef-bc57-2b62acd6b5d6",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "success",
+          "ms": 2190,
+          "alias": "apiload31",
+          "trace": "trace_3c05ef32-59b7-4d86-90c7-935b654b60b6",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "success",
+          "ms": 2209,
+          "alias": "apiload32",
+          "trace": "trace_a4ed2354-6478-4d30-a219-353d917eadff",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "success",
+          "ms": 2235,
+          "alias": "apiload41",
+          "trace": "trace_7c16536a-44a3-405e-9b65-cde87757277a",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "cancelled",
+          "ms": 817,
+          "failure": "unclassified"
+        }
+      ],
+      "upstream": {
+        "requests": 9,
+        "business": 9,
+        "trial": 0,
+        "peak": 8,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798363768998,
+        "events": [
+          {
+            "start": 0,
+            "end": 2003,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          },
+          {
+            "start": 6,
+            "end": 2007,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          },
+          {
+            "start": 12,
+            "end": 2013,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          },
+          {
+            "start": 17,
+            "end": 677,
+            "status": "disconnected",
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": null,
+            "matched": true
+          },
+          {
+            "start": 23,
+            "end": 2023,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          },
+          {
+            "start": 27,
+            "end": 2028,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          },
+          {
+            "start": 33,
+            "end": 2034,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          },
+          {
+            "start": 39,
+            "end": 2040,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          },
+          {
+            "start": 778,
+            "end": 779,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          }
+        ]
+      },
+      "after": {
+        "kind": "success",
+        "ms": 50,
+        "alias": "apiload51",
+        "trace": "trace_968e96fa-fd54-4826-8456-4176418fdcef",
+        "bytes": 2342,
+        "count": 2,
+        "exact": true,
+        "reason": null,
+        "noRows": false
+      }
+    }
+  ],
+  "restored": true,
+  "elapsedMs": 4001,
+  "ended": "2026-12-27T09:29:31.152Z"
+}

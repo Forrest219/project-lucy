@@ -1,0 +1,176 @@
+{
+  "scope": "diagnostic_only",
+  "originalReplaySha256": "50f748271a046144b2c8937a65e1c455ba23b11df53c776b6995b4c48432d459",
+  "originalStatus": "FAIL",
+  "samples": [
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "sample": 1,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 1,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 0
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "sample": 2,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 1,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 0
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "sample": 3,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 1,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 0
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "sample": 1,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 1,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 0
+      },
+      "equivalents": [
+        "mom_one_decimal"
+      ]
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "sample": 2,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 1,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 0
+      },
+      "equivalents": [
+        "mom_one_decimal"
+      ]
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "sample": 3,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 1,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 0
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "sample": 1,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 1,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 0
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "sample": 2,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 1,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 0
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "sample": 3,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 1,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 0
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "sample": 1,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 3,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 1
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "sample": 2,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 3,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 0
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "sample": 3,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 3,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 0
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "sample": 1,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 2,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 0
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "sample": 2,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 2,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 0
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "sample": 3,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 2,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 0
+      },
+      "equivalents": []
+    }
+  ]
+}

@@ -9,7 +9,7 @@
 | 状态 | S4.2｜v1.0 终稿已确权，开发授权已获得，UAT 返工 |
 | 授权边界 | 委托人授权完成 0.45 核心合同评审与 S2 定稿。2026-12-27 委托人授权多 Agent 开发及验收至 S5，不含导航变更和发布 |
 | 独立终审 | [S2 终审](../reviews/2026-12-27-req0207-api-source-mcp-s2-review.md) · Kimi CLI 三轮对抗评审与逐项处置 |
-| 实施与验收 | [Plan](../plans/lucy-20261227-api-source-mcp-plan.md) · [UAT](../qa/uat/suites/api-source-mcp/suite.md) · [用例](../qa/uat/suites/api-source-mcp/cases.md) · [集成跑次](../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-integration.md) · [C6–C7 返工](../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-rework.md) · [接入说明](../runbooks/api-source-mcp.md) |
+| 实施与验收 | [Plan](../plans/lucy-20261227-api-source-mcp-plan.md) · [UAT](../qa/uat/suites/api-source-mcp/suite.md) · [用例](../qa/uat/suites/api-source-mcp/cases.md) · [集成跑次](../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-integration.md) · [C8–C9 分段与恢复](../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-segments.md) · [C6–C7 返工](../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-rework.md) · [接入说明](../runbooks/api-source-mcp.md) |
 | 架构对齐 | MCP §6.2 · MCP §6.3 · MCP §6.5 · MCP ADR-04 · AUTH-01 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-07 · AUTH-08 · AUTH-09 · AUTH-10 · AUTH-11 · AUTH-12 · 治理面 §2 · 治理面 §4 · 治理面 §5 · AR-02 · AR-03 · AR-05 · ADJ-004 |
 
 交互合同适用

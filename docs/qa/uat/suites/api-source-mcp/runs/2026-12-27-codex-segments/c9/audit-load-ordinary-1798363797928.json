@@ -1,0 +1,1336 @@
+{
+  "at": "2026-12-27T09:29:57.927Z",
+  "mode": "ordinary",
+  "candidate": "4fd02befa1fc6204fbef10249528ca705ace93c4",
+  "total": 78,
+  "passed": 78,
+  "attempts": 106,
+  "probes": [
+    {
+      "file": "load-all-1798363442811.json",
+      "arm": "rows_500",
+      "point": "request",
+      "trace": "trace_4a306490-e3e8-452d-af98-bc33542f148d",
+      "expected": 3,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 3,
+        "bytes": 20689,
+        "recorded": 3,
+        "observedBytes": 20689
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363442811.json",
+      "arm": "rows_501",
+      "point": "request",
+      "trace": "trace_20976c8a-ddb4-48af-8ec4-0076381288f2",
+      "expected": 3,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 3,
+        "bytes": 20730,
+        "recorded": 3,
+        "observedBytes": 20730
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363442811.json",
+      "arm": "pages_3",
+      "point": "request",
+      "trace": "trace_a8550b50-3dca-48f1-893a-ea846cf89a9a",
+      "expected": 3,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 3,
+        "bytes": 414,
+        "recorded": 3,
+        "observedBytes": 414
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363442811.json",
+      "arm": "pages_4",
+      "point": "request",
+      "trace": "trace_56efcf4b-7bfb-4dc1-abcf-6058b547703b",
+      "expected": 3,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 3,
+        "bytes": 414,
+        "recorded": 3,
+        "observedBytes": 414
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363442811.json",
+      "arm": "cursor_loop",
+      "point": "request",
+      "trace": "trace_0192443f-ac6c-479e-bb70-2a3ce1849554",
+      "expected": 2,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 2,
+        "bytes": 276,
+        "recorded": 2,
+        "observedBytes": 276
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363442811.json",
+      "arm": "snapshot_changed",
+      "point": "request",
+      "trace": "trace_2775ac1e-aa85-4d20-b1ab-f4d43fba58c3",
+      "expected": 2,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 2,
+        "bytes": 281,
+        "recorded": 2,
+        "observedBytes": 281
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363442811.json",
+      "arm": "missing_page",
+      "point": "request",
+      "trace": "trace_308ef2ed-333d-428e-882e-f522de9d0d8a",
+      "expected": 1,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 1,
+        "bytes": 126,
+        "recorded": 1,
+        "observedBytes": 126
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363442811.json",
+      "arm": "late_failure",
+      "point": "request",
+      "trace": "trace_a7b54422-bf47-46bf-9ae7-cd8238489362",
+      "expected": 3,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 3,
+        "bytes": 138,
+        "recorded": 3,
+        "observedBytes": 138
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "rows_500",
+      "point": "request",
+      "trace": "trace_5eefcf0a-2f58-49c4-a735-47414223f06d",
+      "expected": 3,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 3,
+        "bytes": 20689,
+        "recorded": 3,
+        "observedBytes": 20689
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "rows_501",
+      "point": "request",
+      "trace": "trace_6dfe0020-c2ab-48cf-a8f6-2d394fd41c1b",
+      "expected": 3,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 3,
+        "bytes": 20730,
+        "recorded": 3,
+        "observedBytes": 20730
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "pages_3",
+      "point": "request",
+      "trace": "trace_5666028f-be2b-4822-8a40-41b667964513",
+      "expected": 3,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 3,
+        "bytes": 414,
+        "recorded": 3,
+        "observedBytes": 414
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "pages_4",
+      "point": "request",
+      "trace": "trace_e7948cbd-3289-4a13-a22a-ff250068840b",
+      "expected": 3,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 3,
+        "bytes": 414,
+        "recorded": 3,
+        "observedBytes": 414
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "cursor_loop",
+      "point": "request",
+      "trace": "trace_7bcef864-87ca-4e01-ad6d-b017494896de",
+      "expected": 2,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 2,
+        "bytes": 276,
+        "recorded": 2,
+        "observedBytes": 276
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "snapshot_changed",
+      "point": "request",
+      "trace": "trace_6978058c-5f96-4dd7-a556-e38a65cbb9af",
+      "expected": 2,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 2,
+        "bytes": 281,
+        "recorded": 2,
+        "observedBytes": 281
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "missing_page",
+      "point": "request",
+      "trace": "trace_917d912b-d47c-4fa1-a3b2-07bec8a37b18",
+      "expected": 1,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 1,
+        "bytes": 126,
+        "recorded": 1,
+        "observedBytes": 126
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "late_failure",
+      "point": "request",
+      "trace": "trace_9bda974a-aaa2-479b-ad22-00cc6468a943",
+      "expected": 3,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 3,
+        "bytes": 138,
+        "recorded": 3,
+        "observedBytes": 138
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "get_503_retries_once",
+      "point": "request",
+      "trace": "trace_7134aabd-24ee-455a-a470-8e38fb1b8442",
+      "expected": 4,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 4,
+        "bytes": 414,
+        "recorded": 4,
+        "observedBytes": 414
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "post_no_retry",
+      "point": "request",
+      "trace": "trace_ce6f1497-d180-47a0-8b75-50add86627c1",
+      "expected": 1,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 1,
+        "bytes": 0,
+        "recorded": 1,
+        "observedBytes": 0
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "throttle_no_retry",
+      "point": "request",
+      "trace": "trace_a5b0dda6-8a0d-44dd-8e43-582ad65c911a",
+      "expected": 1,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 1,
+        "bytes": 0,
+        "recorded": 1,
+        "observedBytes": 0
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "disconnect",
+      "point": "request",
+      "trace": "trace_dfc035d8-2d0e-42ab-9336-c360465ca882",
+      "expected": 1,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 1,
+        "bytes": 0,
+        "recorded": 1,
+        "observedBytes": 0
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "calibrate_bytes",
+      "point": "request",
+      "trace": "trace_56f56e06-2672-4351-bf4a-399f2389dd18",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 151,
+        "recorded": 1,
+        "observedBytes": 151
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "decoded_1048576",
+      "point": "request",
+      "trace": "trace_15b97146-5ea5-46be-8e19-78225adbb6da",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 1048576,
+        "recorded": 1,
+        "observedBytes": 1048576
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "result_262144",
+      "point": "request",
+      "trace": "trace_0828782e-e180-4aab-a551-dae4b3d44967",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 130286,
+        "recorded": 1,
+        "observedBytes": 130286
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "decoded_1048577",
+      "point": "request",
+      "trace": "trace_f5eb68a2-0042-4c62-b546-d0ceea6b1f0b",
+      "expected": 1,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 1,
+        "bytes": 1048577,
+        "recorded": 1,
+        "observedBytes": 1048577
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "result_262145",
+      "point": "request",
+      "trace": "trace_eba15e19-f885-4af2-859d-7caa68340fc3",
+      "expected": 1,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 1,
+        "bytes": 130287,
+        "recorded": 1,
+        "observedBytes": 130287
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "single_inside_3s",
+      "point": "request",
+      "trace": "trace_b18ae7f6-b453-4db1-b5c2-6a26997db882",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 138,
+        "recorded": 1,
+        "observedBytes": 138
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "single_over_3s",
+      "point": "request",
+      "trace": "trace_bc2488f4-28db-49f8-b25b-7c3bebfcb4f9",
+      "expected": 1,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 1,
+        "bytes": 0,
+        "recorded": 1,
+        "observedBytes": 0
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "cumulative_inside_8s",
+      "point": "request",
+      "trace": "trace_d7b50684-c218-4af5-b49f-8d743d8ffeb9",
+      "expected": 3,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 3,
+        "bytes": 414,
+        "recorded": 3,
+        "observedBytes": 414
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "cumulative_over_8s",
+      "point": "request",
+      "trace": "trace_446267f3-25eb-43d2-9f9f-46567710e15b",
+      "expected": 3,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 3,
+        "bytes": 276,
+        "recorded": 3,
+        "observedBytes": 276
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "recover",
+      "point": "request",
+      "trace": "trace_df62c8a6-6800-4578-99c7-b99e840fb527",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 138,
+        "recorded": 1,
+        "observedBytes": 138
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "subject_1",
+      "point": "excess",
+      "trace": "trace_e701e1ab-d9fb-4127-bb4a-7c98628e9ac8",
+      "expected": 0,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 0,
+        "bytes": 0,
+        "recorded": 0,
+        "observedBytes": 0
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "subject_1",
+      "point": "held",
+      "trace": "trace_9d4572d3-3473-474b-905c-0652a84adf22",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "subject_1",
+      "point": "after",
+      "trace": "trace_d18ba4ef-dbf8-44f2-89ae-9f16c7e63ef2",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "connection_2",
+      "point": "excess",
+      "trace": "trace_cb5d1b87-5b63-4f75-83a2-8ffc4d38f925",
+      "expected": 0,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 0,
+        "bytes": 0,
+        "recorded": 0,
+        "observedBytes": 0
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "connection_2",
+      "point": "held",
+      "trace": "trace_6ed5fea0-9e43-4c47-b902-4daf084fad6b",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "connection_2",
+      "point": "held",
+      "trace": "trace_195af9b5-9a77-409c-9eb8-5a0eefd7f426",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "connection_2",
+      "point": "after",
+      "trace": "trace_ee888225-f47a-45c8-a9a0-f9b4e327311b",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "global_8",
+      "point": "excess",
+      "trace": "trace_8bf27830-579c-4b21-be3c-6c4995f2fedf",
+      "expected": 0,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 0,
+        "bytes": 0,
+        "recorded": 0,
+        "observedBytes": 0
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "global_8",
+      "point": "held",
+      "trace": "trace_660f18c7-7190-4047-b8f0-9028c0e963d4",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "global_8",
+      "point": "held",
+      "trace": "trace_deb807fa-048b-4047-a9b9-d18798e3c4ef",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "global_8",
+      "point": "held",
+      "trace": "trace_1df6302a-1300-4aab-bcec-2d5ca777ed1a",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "global_8",
+      "point": "held",
+      "trace": "trace_cfc7c8b9-7ee9-4a05-a46e-7ba7613b7d90",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "global_8",
+      "point": "held",
+      "trace": "trace_4be38bdd-ed29-42aa-9d3e-52292dc92a60",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "global_8",
+      "point": "held",
+      "trace": "trace_2642e3ca-c150-4d00-ac44-27f968b9a151",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "global_8",
+      "point": "held",
+      "trace": "trace_c591ca50-6452-4e16-9fd2-d96ac678585a",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "global_8",
+      "point": "held",
+      "trace": "trace_5141c347-0af3-4088-9215-dc9a01ca6c41",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "global_8",
+      "point": "after",
+      "trace": "trace_6489d799-3366-42e5-9244-5c3e7979143d",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "global_8_mixed",
+      "point": "excess",
+      "trace": "trace_681a37e6-2356-46ad-8008-6825f3766f50",
+      "expected": 0,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 0,
+        "bytes": 0,
+        "recorded": 0,
+        "observedBytes": 0
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "global_8_mixed",
+      "point": "held",
+      "trace": "trace_269d1e02-9763-48b9-b4bc-d58f476fbb0e",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "global_8_mixed",
+      "point": "held",
+      "trace": "trace_5997fde8-824d-44f1-ae07-bcbdbbf1d455",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "global_8_mixed",
+      "point": "held",
+      "trace": "trace_25c3382b-5800-4c82-9877-55262e914ef7",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "global_8_mixed",
+      "point": "held",
+      "trace": "trace_c11a5ca4-336f-4066-a779-240debe94f3d",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "global_8_mixed",
+      "point": "held",
+      "trace": "trace_a92fca9d-d7ff-4697-8750-813893fcc89f",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "global_8_mixed",
+      "point": "held",
+      "trace": "trace_64bdcef9-f618-42ad-b08b-68e3ace6dfce",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "global_8_mixed",
+      "point": "held",
+      "trace": "trace_ef1eddf3-2fa4-4ef5-8fed-8f836d6cbf84",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "connection_token_bucket",
+      "point": "burst",
+      "trace": "trace_0982985f-2b60-4408-82c4-c5d83ad883c7",
+      "expected": 2,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 2,
+        "bytes": 466,
+        "recorded": 2,
+        "observedBytes": 466
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "connection_token_bucket",
+      "point": "burst",
+      "trace": "trace_83f306b5-1781-4a40-8b5e-b36bcba8ca8d",
+      "expected": 3,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 3,
+        "bytes": 697,
+        "recorded": 3,
+        "observedBytes": 697
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "connection_token_bucket",
+      "point": "replenished",
+      "trace": "trace_284a330a-e9d4-4973-94b7-8dbe0814e801",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 129,
+        "recorded": 1,
+        "observedBytes": 129
+      },
+      "ok": true
+    },
+    {
+      "file": "load-all-1798363498085.json",
+      "arm": "disconnect_releases_slot",
+      "point": "recovery",
+      "trace": "trace_0ea0579f-b613-4cb5-a4d8-ece33a6e5071",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-mixed-1798363584889.json",
+      "arm": "global_8_mixed",
+      "point": "excess",
+      "trace": "trace_169e16fa-d55d-4b5b-b60f-92477eddfa7e",
+      "expected": 0,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 0,
+        "bytes": 0,
+        "recorded": 0,
+        "observedBytes": 0
+      },
+      "ok": true
+    },
+    {
+      "file": "load-mixed-1798363584889.json",
+      "arm": "global_8_mixed",
+      "point": "held",
+      "trace": "trace_ca26a93f-b25e-4b91-97e3-8fab0f86eb5a",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-mixed-1798363584889.json",
+      "arm": "global_8_mixed",
+      "point": "held",
+      "trace": "trace_ed309896-3ec7-40e3-8bff-f6746ee13dbf",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-mixed-1798363584889.json",
+      "arm": "global_8_mixed",
+      "point": "held",
+      "trace": "trace_9ae592e0-81e3-403d-9fa1-49a4017e6fb4",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-mixed-1798363584889.json",
+      "arm": "global_8_mixed",
+      "point": "held",
+      "trace": "trace_1795fea1-f9a7-4c54-83da-6ca174996aaf",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-mixed-1798363584889.json",
+      "arm": "global_8_mixed",
+      "point": "held",
+      "trace": "trace_e2b603f8-1fd7-45d1-8ac4-ebf6563aec72",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-mixed-1798363584889.json",
+      "arm": "global_8_mixed",
+      "point": "held",
+      "trace": "trace_820b8448-5f8f-485d-9512-559cbf30f3d7",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-mixed-1798363584889.json",
+      "arm": "global_8_mixed",
+      "point": "held",
+      "trace": "trace_2fa1949a-08bf-4568-81e5-101fc6396765",
+      "expected": 1,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-mixed-1798363584889.json",
+      "arm": "global_8_mixed",
+      "point": "held",
+      "trace": "trace_978495ee-0c99-40df-8c0b-810561e4d3c1",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-mixed-1798363767124.json",
+      "arm": "global_8_mixed",
+      "point": "excess",
+      "trace": "trace_bcd50bd1-fc8b-4db5-8f59-d41eec560b7b",
+      "expected": 0,
+      "delivered": false,
+      "count": 1,
+      "receipt": {
+        "state": "failed",
+        "attempts": 0,
+        "bytes": 0,
+        "recorded": 0,
+        "observedBytes": 0
+      },
+      "ok": true
+    },
+    {
+      "file": "load-mixed-1798363767124.json",
+      "arm": "global_8_mixed",
+      "point": "held",
+      "trace": "trace_9382ad48-9d58-4800-a1f4-5ddc16441082",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-mixed-1798363767124.json",
+      "arm": "global_8_mixed",
+      "point": "held",
+      "trace": "trace_0bd3b23b-f24b-4a54-92c1-cfb2c3138032",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-mixed-1798363767124.json",
+      "arm": "global_8_mixed",
+      "point": "held",
+      "trace": "trace_82c7c6f3-98a1-4953-a910-ca9b7a33fcac",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-mixed-1798363767124.json",
+      "arm": "global_8_mixed",
+      "point": "held",
+      "trace": "trace_840fa403-8cd0-41ef-bc57-2b62acd6b5d6",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-mixed-1798363767124.json",
+      "arm": "global_8_mixed",
+      "point": "held",
+      "trace": "trace_3c05ef32-59b7-4d86-90c7-935b654b60b6",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-mixed-1798363767124.json",
+      "arm": "global_8_mixed",
+      "point": "held",
+      "trace": "trace_a4ed2354-6478-4d30-a219-353d917eadff",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-mixed-1798363767124.json",
+      "arm": "global_8_mixed",
+      "point": "held",
+      "trace": "trace_7c16536a-44a3-405e-9b65-cde87757277a",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-mixed-1798363767124.json",
+      "arm": "global_8_mixed",
+      "point": "after",
+      "trace": "trace_968e96fa-fd54-4826-8456-4176418fdcef",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    },
+    {
+      "file": "load-mixed-1798363767124.json",
+      "arm": "global_8_mixed",
+      "point": "replacement",
+      "trace": "trace_c694d199-c399-4f2d-96b4-d91fb7109a4d",
+      "expected": 1,
+      "delivered": true,
+      "count": 1,
+      "receipt": {
+        "state": "written",
+        "attempts": 1,
+        "bytes": 306,
+        "recorded": 1,
+        "observedBytes": 306
+      },
+      "ok": true
+    }
+  ]
+}

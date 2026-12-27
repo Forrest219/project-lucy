@@ -1,0 +1,1982 @@
+{
+  "purpose": "Offline PR diagnostics only. Stage percentiles are not additive.",
+  "partial": false,
+  "delta": {
+    "JOIN_WARM": {
+      "diagnosticD8": true,
+      "rank19": {
+        "mcpJourneyMs": 178.633,
+        "initRttMs": 8.388,
+        "notifyElapsedMs": 8.585,
+        "listRttMs": -62.063,
+        "catalogRttMs": 5.642,
+        "beginRttMs": 3.176,
+        "queryRttMs": 214.9,
+        "clientGapMs": 0.005,
+        "nonQueryMs": -36.267,
+        "queryServerMs": null,
+        "querySignedGapMs": null
+      },
+      "commonQuerySpans": null
+    },
+    "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01": {
+      "diagnosticD8": true,
+      "rank19": {
+        "mcpJourneyMs": 1012.627,
+        "initRttMs": 48.141,
+        "notifyElapsedMs": 44.294,
+        "listRttMs": 136.107,
+        "catalogRttMs": 88.23,
+        "beginRttMs": 113.284,
+        "queryRttMs": 582.532,
+        "clientGapMs": 0.039,
+        "nonQueryMs": 430.095,
+        "queryServerMs": null,
+        "querySignedGapMs": null
+      },
+      "commonQuerySpans": null
+    }
+  },
+  "arms": [
+    {
+      "runId": "mip-my5j4ma3-wrdox0",
+      "attemptsDigest": "sha256:7dddc90dc7b0077cfb6b0d002601062d9efff2c0419bb5850e0fabeaf11c79c8",
+      "sentinel": {
+        "verdict": "PASS",
+        "continuityVerified": true,
+        "peakMs": 683.672
+      },
+      "perForwardedQuery": null,
+      "ktx": null,
+      "audit": null,
+      "sequence": [
+        {
+          "id": "SIMPLE_WARM",
+          "first": 1,
+          "last": 20,
+          "ownerMetric": "mcp_journey",
+          "ownerP95Ms": 830.059,
+          "rank19Sample": 13,
+          "rank19Timing": {
+            "mcpJourneyMs": 830.059,
+            "initRttMs": 30.296,
+            "notifyElapsedMs": 10.75,
+            "listRttMs": 22.998,
+            "catalogRttMs": 13.838,
+            "beginRttMs": 22.937,
+            "queryRttMs": 729.092,
+            "clientGapMs": 0.148,
+            "nonQueryMs": 100.967,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 713.854,
+            "p95": 830.059,
+            "max": 932.117
+          },
+          "nonQueryMs": {
+            "p50": 82.999,
+            "p95": 119.604,
+            "max": 154.997
+          },
+          "queryRttMs": {
+            "p50": 627.047,
+            "p95": 729.092,
+            "max": 777.12
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "FOLLOW_WARM",
+          "first": 21,
+          "last": 40,
+          "ownerMetric": "mcp_journey",
+          "ownerP95Ms": 2287.971,
+          "rank19Sample": 4,
+          "rank19Timing": {
+            "mcpJourneyMs": 2287.971,
+            "initRttMs": 61.723,
+            "notifyElapsedMs": 14.158,
+            "listRttMs": 21.492,
+            "catalogRttMs": 19.092,
+            "beginRttMs": 158.227,
+            "queryRttMs": 2013.115,
+            "clientGapMs": 0.164,
+            "nonQueryMs": 274.856,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 1833.54,
+            "p95": 2287.971,
+            "max": 2291.59
+          },
+          "nonQueryMs": {
+            "p50": 130.836,
+            "p95": 274.856,
+            "max": 711.17
+          },
+          "queryRttMs": {
+            "p50": 1648.407,
+            "p95": 2013.115,
+            "max": 2016.932
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "FOLLOW_REGION_WARM",
+          "first": 41,
+          "last": 60,
+          "ownerMetric": "mcp_journey",
+          "ownerP95Ms": 2024.748,
+          "rank19Sample": 8,
+          "rank19Timing": {
+            "mcpJourneyMs": 2024.748,
+            "initRttMs": 46.814,
+            "notifyElapsedMs": 14.922,
+            "listRttMs": 95.002,
+            "catalogRttMs": 11.781,
+            "beginRttMs": 111.795,
+            "queryRttMs": 1744.264,
+            "clientGapMs": 0.17,
+            "nonQueryMs": 280.484,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 1720.643,
+            "p95": 2024.748,
+            "max": 2238.515
+          },
+          "nonQueryMs": {
+            "p50": 128.722,
+            "p95": 204.403,
+            "max": 280.484
+          },
+          "queryRttMs": {
+            "p50": 1616.218,
+            "p95": 1859.917,
+            "max": 2101.003
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "FOLLOW_JOIN_WARM",
+          "first": 61,
+          "last": 80,
+          "ownerMetric": "mcp_journey",
+          "ownerP95Ms": 2431.562,
+          "rank19Sample": 2,
+          "rank19Timing": {
+            "mcpJourneyMs": 2431.562,
+            "initRttMs": 38.736,
+            "notifyElapsedMs": 25.187,
+            "listRttMs": 22.938,
+            "catalogRttMs": 15.954,
+            "beginRttMs": 465.584,
+            "queryRttMs": 1862.991,
+            "clientGapMs": 0.172,
+            "nonQueryMs": 568.571,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 1852.641,
+            "p95": 2431.562,
+            "max": 2697.661
+          },
+          "nonQueryMs": {
+            "p50": 132.122,
+            "p95": 399.432,
+            "max": 568.571
+          },
+          "queryRttMs": {
+            "p50": 1663.949,
+            "p95": 1952.501,
+            "max": 2524.862
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "JOIN_WARM",
+          "first": 81,
+          "last": 100,
+          "ownerMetric": "mcp_journey",
+          "ownerP95Ms": 692.124,
+          "rank19Sample": 13,
+          "rank19Timing": {
+            "mcpJourneyMs": 692.124,
+            "initRttMs": 20.36,
+            "notifyElapsedMs": 9.411,
+            "listRttMs": 89.462,
+            "catalogRttMs": 16.828,
+            "beginRttMs": 16.946,
+            "queryRttMs": 539.013,
+            "clientGapMs": 0.104,
+            "nonQueryMs": 153.111,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 556.593,
+            "p95": 692.124,
+            "max": 706.26
+          },
+          "nonQueryMs": {
+            "p50": 70.214,
+            "p95": 153.111,
+            "max": 156.551
+          },
+          "queryRttMs": {
+            "p50": 480.562,
+            "p95": 582.286,
+            "max": 591.756
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_NO_QUERY_WARM",
+          "first": 101,
+          "last": 139,
+          "ownerMetric": "denial_response",
+          "ownerP95Ms": 30.017,
+          "rank19Sample": 2,
+          "rank19Timing": {
+            "mcpJourneyMs": 63.165,
+            "initRttMs": 16.672,
+            "notifyElapsedMs": 16.433,
+            "listRttMs": 30.003,
+            "catalogRttMs": 0,
+            "beginRttMs": 0,
+            "queryRttMs": 0,
+            "clientGapMs": 0.057,
+            "nonQueryMs": 63.165,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 47.56,
+            "p95": 130.933,
+            "max": 131.81
+          },
+          "nonQueryMs": {
+            "p50": 47.56,
+            "p95": 130.933,
+            "max": 131.81
+          },
+          "queryRttMs": {
+            "p50": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+          "first": 102,
+          "last": 140,
+          "ownerMetric": "mcp_journey",
+          "ownerP95Ms": 638.453,
+          "rank19Sample": 13,
+          "rank19Timing": {
+            "mcpJourneyMs": 638.453,
+            "initRttMs": 105.694,
+            "notifyElapsedMs": 15.758,
+            "listRttMs": 16.941,
+            "catalogRttMs": 10.776,
+            "beginRttMs": 16.891,
+            "queryRttMs": 472.262,
+            "clientGapMs": 0.131,
+            "nonQueryMs": 166.191,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 469.472,
+            "p95": 638.453,
+            "max": 693.688
+          },
+          "nonQueryMs": {
+            "p50": 65.709,
+            "p95": 166.103,
+            "max": 166.191
+          },
+          "queryRttMs": {
+            "p50": 401.328,
+            "p95": 529.772,
+            "max": 586.839
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_READONLY_OPS_WARM",
+          "first": 141,
+          "last": 179,
+          "ownerMetric": "denial_response",
+          "ownerP95Ms": 39.209,
+          "rank19Sample": 16,
+          "rank19Timing": {
+            "mcpJourneyMs": 128.113,
+            "initRttMs": 15.81,
+            "notifyElapsedMs": 7.683,
+            "listRttMs": 28.215,
+            "catalogRttMs": 15.164,
+            "beginRttMs": 21.954,
+            "queryRttMs": 39.2,
+            "clientGapMs": 0.087,
+            "nonQueryMs": 88.913,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 105.734,
+            "p95": 147.432,
+            "max": 153.194
+          },
+          "nonQueryMs": {
+            "p50": 85.965,
+            "p95": 110.469,
+            "max": 124.135
+          },
+          "queryRttMs": {
+            "p50": 25.238,
+            "p95": 39.2,
+            "max": 44.828
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+          "first": 142,
+          "last": 180,
+          "ownerMetric": "mcp_journey",
+          "ownerP95Ms": 670.065,
+          "rank19Sample": 15,
+          "rank19Timing": {
+            "mcpJourneyMs": 670.065,
+            "initRttMs": 22.186,
+            "notifyElapsedMs": 14.973,
+            "listRttMs": 43.762,
+            "catalogRttMs": 13.651,
+            "beginRttMs": 32.742,
+            "queryRttMs": 542.639,
+            "clientGapMs": 0.112,
+            "nonQueryMs": 127.426,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 545.144,
+            "p95": 670.065,
+            "max": 690.764
+          },
+          "nonQueryMs": {
+            "p50": 84.89,
+            "p95": 121.106,
+            "max": 127.426
+          },
+          "queryRttMs": {
+            "p50": 462.824,
+            "p95": 577.783,
+            "max": 618.292
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_OPS_SUPERSTORE_WARM",
+          "first": 181,
+          "last": 219,
+          "ownerMetric": "denial_response",
+          "ownerP95Ms": 34.019,
+          "rank19Sample": 12,
+          "rank19Timing": {
+            "mcpJourneyMs": 105.549,
+            "initRttMs": 16.088,
+            "notifyElapsedMs": 9.376,
+            "listRttMs": 15.594,
+            "catalogRttMs": 8.595,
+            "beginRttMs": 21.804,
+            "queryRttMs": 34.012,
+            "clientGapMs": 0.08,
+            "nonQueryMs": 71.537,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 103.249,
+            "p95": 150.333,
+            "max": 155.578
+          },
+          "nonQueryMs": {
+            "p50": 83.988,
+            "p95": 120.933,
+            "max": 133.104
+          },
+          "queryRttMs": {
+            "p50": 18.366,
+            "p95": 34.012,
+            "max": 35.54
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+          "first": 182,
+          "last": 220,
+          "ownerMetric": "mcp_journey",
+          "ownerP95Ms": 579.555,
+          "rank19Sample": 14,
+          "rank19Timing": {
+            "mcpJourneyMs": 579.555,
+            "initRttMs": 13.595,
+            "notifyElapsedMs": 8.894,
+            "listRttMs": 17.262,
+            "catalogRttMs": 7.317,
+            "beginRttMs": 20.337,
+            "queryRttMs": 512.064,
+            "clientGapMs": 0.086,
+            "nonQueryMs": 67.491,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 515.589,
+            "p95": 579.555,
+            "max": 613.469
+          },
+          "nonQueryMs": {
+            "p50": 77.525,
+            "p95": 116.646,
+            "max": 117.448
+          },
+          "queryRttMs": {
+            "p50": 428.905,
+            "p95": 512.064,
+            "max": 529.982
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_FROZEN_W0_WARM",
+          "first": 221,
+          "last": 259,
+          "ownerMetric": "denial_response",
+          "ownerP95Ms": 50.656,
+          "rank19Sample": 18,
+          "rank19Timing": {
+            "mcpJourneyMs": 243.637,
+            "initRttMs": 16.094,
+            "notifyElapsedMs": 19.574,
+            "listRttMs": 53.823,
+            "catalogRttMs": 78.065,
+            "beginRttMs": 25.32,
+            "queryRttMs": 50.647,
+            "clientGapMs": 0.114,
+            "nonQueryMs": 192.99,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 119.077,
+            "p95": 243.637,
+            "max": 898.788
+          },
+          "nonQueryMs": {
+            "p50": 90.724,
+            "p95": 197.467,
+            "max": 716.564
+          },
+          "queryRttMs": {
+            "p50": 29.586,
+            "p95": 50.647,
+            "max": 182.224
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+          "first": 222,
+          "last": 260,
+          "ownerMetric": "mcp_journey",
+          "ownerP95Ms": 1044.048,
+          "rank19Sample": 1,
+          "rank19Timing": {
+            "mcpJourneyMs": 1044.048,
+            "initRttMs": 32.864,
+            "notifyElapsedMs": 18.798,
+            "listRttMs": 20.349,
+            "catalogRttMs": 18.964,
+            "beginRttMs": 20.551,
+            "queryRttMs": 932.335,
+            "clientGapMs": 0.187,
+            "nonQueryMs": 111.713,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 606.893,
+            "p95": 1044.048,
+            "max": 1381.812
+          },
+          "nonQueryMs": {
+            "p50": 85.677,
+            "p95": 203.652,
+            "max": 373.782
+          },
+          "queryRttMs": {
+            "p50": 511.262,
+            "p95": 932.335,
+            "max": 1008.03
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_UNKNOWN_JOIN_WARM",
+          "first": 261,
+          "last": 299,
+          "ownerMetric": "denial_response",
+          "ownerP95Ms": 35.455,
+          "rank19Sample": 8,
+          "rank19Timing": {
+            "mcpJourneyMs": 116.412,
+            "initRttMs": 18.287,
+            "notifyElapsedMs": 7.518,
+            "listRttMs": 23.774,
+            "catalogRttMs": 8.924,
+            "beginRttMs": 22.345,
+            "queryRttMs": 35.446,
+            "clientGapMs": 0.118,
+            "nonQueryMs": 80.966,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 126.445,
+            "p95": 191.728,
+            "max": 203.285
+          },
+          "nonQueryMs": {
+            "p50": 101.138,
+            "p95": 145.853,
+            "max": 160.936
+          },
+          "queryRttMs": {
+            "p50": 28.503,
+            "p95": 35.446,
+            "max": 57.432
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+          "first": 262,
+          "last": 300,
+          "ownerMetric": "mcp_journey",
+          "ownerP95Ms": 736.1,
+          "rank19Sample": 5,
+          "rank19Timing": {
+            "mcpJourneyMs": 736.1,
+            "initRttMs": 16.466,
+            "notifyElapsedMs": 8.331,
+            "listRttMs": 29.496,
+            "catalogRttMs": 10.831,
+            "beginRttMs": 30.268,
+            "queryRttMs": 640.611,
+            "clientGapMs": 0.097,
+            "nonQueryMs": 95.489,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 598.179,
+            "p95": 736.1,
+            "max": 743.829
+          },
+          "nonQueryMs": {
+            "p50": 95.489,
+            "p95": 146.232,
+            "max": 153.655
+          },
+          "queryRttMs": {
+            "p50": 496.059,
+            "p95": 640.611,
+            "max": 648.947
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_CROSS_CONN_WARM",
+          "first": 301,
+          "last": 339,
+          "ownerMetric": "denial_response",
+          "ownerP95Ms": 43.718,
+          "rank19Sample": 20,
+          "rank19Timing": {
+            "mcpJourneyMs": 135.24,
+            "initRttMs": 10.796,
+            "notifyElapsedMs": 7.988,
+            "listRttMs": 29.572,
+            "catalogRttMs": 20.998,
+            "beginRttMs": 22.096,
+            "queryRttMs": 43.709,
+            "clientGapMs": 0.081,
+            "nonQueryMs": 91.531,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 145.414,
+            "p95": 238.136,
+            "max": 244.015
+          },
+          "nonQueryMs": {
+            "p50": 108.501,
+            "p95": 185.112,
+            "max": 209.919
+          },
+          "queryRttMs": {
+            "p50": 34.257,
+            "p95": 43.709,
+            "max": 58.903
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+          "first": 302,
+          "last": 340,
+          "ownerMetric": "mcp_journey",
+          "ownerP95Ms": 1664.183,
+          "rank19Sample": 9,
+          "rank19Timing": {
+            "mcpJourneyMs": 1664.183,
+            "initRttMs": 37.897,
+            "notifyElapsedMs": 38.227,
+            "listRttMs": 46.198,
+            "catalogRttMs": 34.893,
+            "beginRttMs": 44.098,
+            "queryRttMs": 1462.696,
+            "clientGapMs": 0.174,
+            "nonQueryMs": 201.487,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 1044.8,
+            "p95": 1664.183,
+            "max": 1708.703
+          },
+          "nonQueryMs": {
+            "p50": 104.454,
+            "p95": 150.448,
+            "max": 201.487
+          },
+          "queryRttMs": {
+            "p50": 945.38,
+            "p95": 1481.144,
+            "max": 1626.355
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        }
+      ],
+      "detail": {
+        "JOIN_WARM": {
+          "byStage": {
+            "mcpJourneyMs": {
+              "p50": 556.593,
+              "p95": 692.124,
+              "max": 706.26
+            },
+            "initRttMs": {
+              "p50": 19.576,
+              "p95": 40.446,
+              "max": 49.516
+            },
+            "notifyElapsedMs": {
+              "p50": 8.479,
+              "p95": 13.097,
+              "max": 13.956
+            },
+            "listRttMs": {
+              "p50": 13.935,
+              "p95": 58.348,
+              "max": 89.462
+            },
+            "catalogRttMs": {
+              "p50": 10.898,
+              "p95": 45.659,
+              "max": 46.149
+            },
+            "beginRttMs": {
+              "p50": 14.834,
+              "p95": 23.256,
+              "max": 26.55
+            },
+            "queryRttMs": {
+              "p50": 480.562,
+              "p95": 582.286,
+              "max": 591.756
+            },
+            "clientGapMs": {
+              "p50": 0.099,
+              "p95": 0.141,
+              "max": 0.188
+            },
+            "nonQueryMs": {
+              "p50": 70.214,
+              "p95": 153.111,
+              "max": 156.551
+            },
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "querySpans": null,
+          "tail": [
+            {
+              "startOrder": 97,
+              "sample": 17,
+              "ownerMetric": "mcp_journey",
+              "ownerMs": 660.927,
+              "sinceRunStartMs": 135506.276,
+              "timing": {
+                "mcpJourneyMs": 660.927,
+                "initRttMs": 23.63,
+                "notifyElapsedMs": 7.993,
+                "listRttMs": 58.348,
+                "catalogRttMs": 45.659,
+                "beginRttMs": 16.526,
+                "queryRttMs": 508.659,
+                "clientGapMs": 0.112,
+                "nonQueryMs": 152.268,
+                "queryServerMs": null,
+                "querySignedGapMs": null
+              },
+              "spanMs": null,
+              "rank": 18
+            },
+            {
+              "startOrder": 93,
+              "sample": 13,
+              "ownerMetric": "mcp_journey",
+              "ownerMs": 692.124,
+              "sinceRunStartMs": 133219.885,
+              "timing": {
+                "mcpJourneyMs": 692.124,
+                "initRttMs": 20.36,
+                "notifyElapsedMs": 9.411,
+                "listRttMs": 89.462,
+                "catalogRttMs": 16.828,
+                "beginRttMs": 16.946,
+                "queryRttMs": 539.013,
+                "clientGapMs": 0.104,
+                "nonQueryMs": 153.111,
+                "queryServerMs": null,
+                "querySignedGapMs": null
+              },
+              "spanMs": null,
+              "rank": 19
+            },
+            {
+              "startOrder": 81,
+              "sample": 1,
+              "ownerMetric": "mcp_journey",
+              "ownerMs": 706.26,
+              "sinceRunStartMs": 126218.853,
+              "timing": {
+                "mcpJourneyMs": 706.26,
+                "initRttMs": 40.446,
+                "notifyElapsedMs": 13.097,
+                "listRttMs": 19.492,
+                "catalogRttMs": 14.784,
+                "beginRttMs": 26.55,
+                "queryRttMs": 591.756,
+                "clientGapMs": 0.135,
+                "nonQueryMs": 114.504,
+                "queryServerMs": null,
+                "querySignedGapMs": null
+              },
+              "spanMs": null,
+              "rank": 20
+            }
+          ]
+        },
+        "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01": {
+          "byStage": {
+            "mcpJourneyMs": {
+              "p50": 515.589,
+              "p95": 579.555,
+              "max": 613.469
+            },
+            "initRttMs": {
+              "p50": 15.483,
+              "p95": 39.136,
+              "max": 43.667
+            },
+            "notifyElapsedMs": {
+              "p50": 8.678,
+              "p95": 16.723,
+              "max": 18.467
+            },
+            "listRttMs": {
+              "p50": 19.81,
+              "p95": 26.869,
+              "max": 32.866
+            },
+            "catalogRttMs": {
+              "p50": 9.039,
+              "p95": 15.953,
+              "max": 16.343
+            },
+            "beginRttMs": {
+              "p50": 22.616,
+              "p95": 34.57,
+              "max": 40.127
+            },
+            "queryRttMs": {
+              "p50": 428.905,
+              "p95": 512.064,
+              "max": 529.982
+            },
+            "clientGapMs": {
+              "p50": 0.083,
+              "p95": 0.121,
+              "max": 0.124
+            },
+            "nonQueryMs": {
+              "p50": 77.525,
+              "p95": 116.646,
+              "max": 117.448
+            },
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "querySpans": null,
+          "tail": [
+            {
+              "startOrder": 220,
+              "sample": 20,
+              "ownerMetric": "mcp_journey",
+              "ownerMs": 577.239,
+              "sinceRunStartMs": 170812.712,
+              "timing": {
+                "mcpJourneyMs": 577.239,
+                "initRttMs": 13.352,
+                "notifyElapsedMs": 6.05,
+                "listRttMs": 19.434,
+                "catalogRttMs": 8.846,
+                "beginRttMs": 28.621,
+                "queryRttMs": 500.863,
+                "clientGapMs": 0.073,
+                "nonQueryMs": 76.376,
+                "queryServerMs": null,
+                "querySignedGapMs": null
+              },
+              "spanMs": null,
+              "rank": 18
+            },
+            {
+              "startOrder": 208,
+              "sample": 14,
+              "ownerMetric": "mcp_journey",
+              "ownerMs": 579.555,
+              "sinceRunStartMs": 167817.897,
+              "timing": {
+                "mcpJourneyMs": 579.555,
+                "initRttMs": 13.595,
+                "notifyElapsedMs": 8.894,
+                "listRttMs": 17.262,
+                "catalogRttMs": 7.317,
+                "beginRttMs": 20.337,
+                "queryRttMs": 512.064,
+                "clientGapMs": 0.086,
+                "nonQueryMs": 67.491,
+                "queryServerMs": null,
+                "querySignedGapMs": null
+              },
+              "spanMs": null,
+              "rank": 19
+            },
+            {
+              "startOrder": 190,
+              "sample": 5,
+              "ownerMetric": "mcp_journey",
+              "ownerMs": 613.469,
+              "sinceRunStartMs": 163077.567,
+              "timing": {
+                "mcpJourneyMs": 613.469,
+                "initRttMs": 15.014,
+                "notifyElapsedMs": 6.579,
+                "listRttMs": 26.869,
+                "catalogRttMs": 9.142,
+                "beginRttMs": 25.795,
+                "queryRttMs": 529.982,
+                "clientGapMs": 0.088,
+                "nonQueryMs": 83.487,
+                "queryServerMs": null,
+                "querySignedGapMs": null
+              },
+              "spanMs": null,
+              "rank": 20
+            }
+          ]
+        }
+      }
+    },
+    {
+      "runId": "mip-my5ijhby-76cw4t",
+      "attemptsDigest": "sha256:809c502fe58345fcf26ca56adfd7595f4b2a2057d3339f00f4a9ecbeef8fbb97",
+      "sentinel": {
+        "verdict": "PASS",
+        "continuityVerified": true,
+        "peakMs": 626
+      },
+      "perForwardedQuery": null,
+      "ktx": null,
+      "audit": null,
+      "sequence": [
+        {
+          "id": "SIMPLE_WARM",
+          "first": 1,
+          "last": 20,
+          "ownerMetric": "mcp_journey",
+          "ownerP95Ms": 593.626,
+          "rank19Sample": 11,
+          "rank19Timing": {
+            "mcpJourneyMs": 593.626,
+            "initRttMs": 16.61,
+            "notifyElapsedMs": 10.478,
+            "listRttMs": 13.492,
+            "catalogRttMs": 10.494,
+            "beginRttMs": 13.42,
+            "queryRttMs": 528.894,
+            "clientGapMs": 0.238,
+            "nonQueryMs": 64.732,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 478.095,
+            "p95": 593.626,
+            "max": 600.12
+          },
+          "nonQueryMs": {
+            "p50": 64.732,
+            "p95": 101.962,
+            "max": 106.647
+          },
+          "queryRttMs": {
+            "p50": 403.251,
+            "p95": 516.389,
+            "max": 528.894
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "FOLLOW_WARM",
+          "first": 21,
+          "last": 40,
+          "ownerMetric": "mcp_journey",
+          "ownerP95Ms": 2317.997,
+          "rank19Sample": 6,
+          "rank19Timing": {
+            "mcpJourneyMs": 2317.997,
+            "initRttMs": 42.876,
+            "notifyElapsedMs": 15.824,
+            "listRttMs": 32.876,
+            "catalogRttMs": 20.571,
+            "beginRttMs": 132.838,
+            "queryRttMs": 2072.876,
+            "clientGapMs": 0.136,
+            "nonQueryMs": 245.121,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 1535.905,
+            "p95": 2317.997,
+            "max": 2935.685
+          },
+          "nonQueryMs": {
+            "p50": 172.832,
+            "p95": 316.673,
+            "max": 1621.782
+          },
+          "queryRttMs": {
+            "p50": 1313.903,
+            "p95": 1802.629,
+            "max": 2072.876
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "FOLLOW_REGION_WARM",
+          "first": 41,
+          "last": 60,
+          "ownerMetric": "mcp_journey",
+          "ownerP95Ms": 1316.4,
+          "rank19Sample": 11,
+          "rank19Timing": {
+            "mcpJourneyMs": 1316.4,
+            "initRttMs": 18.676,
+            "notifyElapsedMs": 9.272,
+            "listRttMs": 18.564,
+            "catalogRttMs": 13.797,
+            "beginRttMs": 65.584,
+            "queryRttMs": 1190.357,
+            "clientGapMs": 0.15,
+            "nonQueryMs": 126.043,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 1114.567,
+            "p95": 1316.4,
+            "max": 1557.945
+          },
+          "nonQueryMs": {
+            "p50": 114.537,
+            "p95": 160.315,
+            "max": 241.898
+          },
+          "queryRttMs": {
+            "p50": 990.315,
+            "p95": 1195.929,
+            "max": 1316.047
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "FOLLOW_JOIN_WARM",
+          "first": 61,
+          "last": 80,
+          "ownerMetric": "mcp_journey",
+          "ownerP95Ms": 1831.65,
+          "rank19Sample": 19,
+          "rank19Timing": {
+            "mcpJourneyMs": 1831.65,
+            "initRttMs": 20.49,
+            "notifyElapsedMs": 10.776,
+            "listRttMs": 16.172,
+            "catalogRttMs": 12.925,
+            "beginRttMs": 140.057,
+            "queryRttMs": 1631.051,
+            "clientGapMs": 0.179,
+            "nonQueryMs": 200.599,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 1311.958,
+            "p95": 1831.65,
+            "max": 2096.138
+          },
+          "nonQueryMs": {
+            "p50": 139.513,
+            "p95": 267.979,
+            "max": 518.515
+          },
+          "queryRttMs": {
+            "p50": 1142.957,
+            "p95": 1578.867,
+            "max": 1631.051
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "JOIN_WARM",
+          "first": 81,
+          "last": 100,
+          "ownerMetric": "mcp_journey",
+          "ownerP95Ms": 870.757,
+          "rank19Sample": 9,
+          "rank19Timing": {
+            "mcpJourneyMs": 870.757,
+            "initRttMs": 28.748,
+            "notifyElapsedMs": 17.996,
+            "listRttMs": 27.399,
+            "catalogRttMs": 22.47,
+            "beginRttMs": 20.122,
+            "queryRttMs": 753.913,
+            "clientGapMs": 0.109,
+            "nonQueryMs": 116.844,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 514.556,
+            "p95": 870.757,
+            "max": 920.971
+          },
+          "nonQueryMs": {
+            "p50": 97.162,
+            "p95": 160.208,
+            "max": 201.306
+          },
+          "queryRttMs": {
+            "p50": 421.384,
+            "p95": 753.913,
+            "max": 766.354
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_NO_QUERY_WARM",
+          "first": 101,
+          "last": 139,
+          "ownerMetric": "denial_response",
+          "ownerP95Ms": 41.92,
+          "rank19Sample": 18,
+          "rank19Timing": {
+            "mcpJourneyMs": 100.586,
+            "initRttMs": 36.264,
+            "notifyElapsedMs": 22.342,
+            "listRttMs": 41.908,
+            "catalogRttMs": 0,
+            "beginRttMs": 0,
+            "queryRttMs": 0,
+            "clientGapMs": 0.072,
+            "nonQueryMs": 100.586,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 80.438,
+            "p95": 134.82,
+            "max": 157.796
+          },
+          "nonQueryMs": {
+            "p50": 80.438,
+            "p95": 134.82,
+            "max": 157.796
+          },
+          "queryRttMs": {
+            "p50": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+          "first": 102,
+          "last": 140,
+          "ownerMetric": "mcp_journey",
+          "ownerP95Ms": 743.425,
+          "rank19Sample": 18,
+          "rank19Timing": {
+            "mcpJourneyMs": 743.425,
+            "initRttMs": 49.912,
+            "notifyElapsedMs": 26.8,
+            "listRttMs": 33.436,
+            "catalogRttMs": 17.833,
+            "beginRttMs": 27.206,
+            "queryRttMs": 588.124,
+            "clientGapMs": 0.114,
+            "nonQueryMs": 155.301,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 528.073,
+            "p95": 743.425,
+            "max": 758.886
+          },
+          "nonQueryMs": {
+            "p50": 122.385,
+            "p95": 220.801,
+            "max": 228.537
+          },
+          "queryRttMs": {
+            "p50": 418.176,
+            "p95": 588.124,
+            "max": 602.119
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_READONLY_OPS_WARM",
+          "first": 141,
+          "last": 179,
+          "ownerMetric": "denial_response",
+          "ownerP95Ms": 186.227,
+          "rank19Sample": 16,
+          "rank19Timing": {
+            "mcpJourneyMs": 467.275,
+            "initRttMs": 42.489,
+            "notifyElapsedMs": 42.782,
+            "listRttMs": 40.336,
+            "catalogRttMs": 67.302,
+            "beginRttMs": 88.02,
+            "queryRttMs": 186.218,
+            "clientGapMs": 0.128,
+            "nonQueryMs": 281.057,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 379.627,
+            "p95": 810.868,
+            "max": 892.968
+          },
+          "nonQueryMs": {
+            "p50": 262.548,
+            "p95": 521.795,
+            "max": 736.589
+          },
+          "queryRttMs": {
+            "p50": 76.743,
+            "p95": 186.218,
+            "max": 313.067
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+          "first": 142,
+          "last": 180,
+          "ownerMetric": "mcp_journey",
+          "ownerP95Ms": 1653.332,
+          "rank19Sample": 15,
+          "rank19Timing": {
+            "mcpJourneyMs": 1653.332,
+            "initRttMs": 174.602,
+            "notifyElapsedMs": 75.973,
+            "listRttMs": 73.473,
+            "catalogRttMs": 249.173,
+            "beginRttMs": 103.464,
+            "queryRttMs": 976.499,
+            "clientGapMs": 0.148,
+            "nonQueryMs": 676.833,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 1186.534,
+            "p95": 1653.332,
+            "max": 1734.87
+          },
+          "nonQueryMs": {
+            "p50": 287.638,
+            "p95": 633.66,
+            "max": 676.833
+          },
+          "queryRttMs": {
+            "p50": 812.904,
+            "p95": 1015.859,
+            "max": 1168.583
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_OPS_SUPERSTORE_WARM",
+          "first": 181,
+          "last": 219,
+          "ownerMetric": "denial_response",
+          "ownerP95Ms": 137.001,
+          "rank19Sample": 11,
+          "rank19Timing": {
+            "mcpJourneyMs": 483.266,
+            "initRttMs": 124.31,
+            "notifyElapsedMs": 50.285,
+            "listRttMs": 51.001,
+            "catalogRttMs": 42.568,
+            "beginRttMs": 77.984,
+            "queryRttMs": 136.993,
+            "clientGapMs": 0.125,
+            "nonQueryMs": 346.273,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 488.432,
+            "p95": 679.005,
+            "max": 1324.995
+          },
+          "nonQueryMs": {
+            "p50": 382.926,
+            "p95": 528.066,
+            "max": 1202.102
+          },
+          "queryRttMs": {
+            "p50": 77.473,
+            "p95": 136.993,
+            "max": 251.596
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+          "first": 182,
+          "last": 220,
+          "ownerMetric": "mcp_journey",
+          "ownerP95Ms": 1592.182,
+          "rank19Sample": 8,
+          "rank19Timing": {
+            "mcpJourneyMs": 1592.182,
+            "initRttMs": 61.736,
+            "notifyElapsedMs": 53.188,
+            "listRttMs": 153.369,
+            "catalogRttMs": 95.547,
+            "beginRttMs": 133.621,
+            "queryRttMs": 1094.596,
+            "clientGapMs": 0.125,
+            "nonQueryMs": 497.586,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 1196.322,
+            "p95": 1592.182,
+            "max": 2030.942
+          },
+          "nonQueryMs": {
+            "p50": 385.311,
+            "p95": 497.586,
+            "max": 1142.499
+          },
+          "queryRttMs": {
+            "p50": 830.242,
+            "p95": 1082.086,
+            "max": 1094.596
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_FROZEN_W0_WARM",
+          "first": 221,
+          "last": 259,
+          "ownerMetric": "denial_response",
+          "ownerP95Ms": 65.721,
+          "rank19Sample": 3,
+          "rank19Timing": {
+            "mcpJourneyMs": 218.491,
+            "initRttMs": 27.859,
+            "notifyElapsedMs": 23.629,
+            "listRttMs": 26.267,
+            "catalogRttMs": 39.802,
+            "beginRttMs": 35.085,
+            "queryRttMs": 65.706,
+            "clientGapMs": 0.143,
+            "nonQueryMs": 152.785,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 190.971,
+            "p95": 243.436,
+            "max": 261.639
+          },
+          "nonQueryMs": {
+            "p50": 135.239,
+            "p95": 194.22,
+            "max": 206.732
+          },
+          "queryRttMs": {
+            "p50": 49.416,
+            "p95": 65.706,
+            "max": 66.001
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+          "first": 222,
+          "last": 260,
+          "ownerMetric": "mcp_journey",
+          "ownerP95Ms": 786.774,
+          "rank19Sample": 2,
+          "rank19Timing": {
+            "mcpJourneyMs": 786.774,
+            "initRttMs": 31.056,
+            "notifyElapsedMs": 27.83,
+            "listRttMs": 36.656,
+            "catalogRttMs": 27.835,
+            "beginRttMs": 56.832,
+            "queryRttMs": 606.404,
+            "clientGapMs": 0.161,
+            "nonQueryMs": 180.37,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 612.137,
+            "p95": 786.774,
+            "max": 933.875
+          },
+          "nonQueryMs": {
+            "p50": 143.495,
+            "p95": 172.847,
+            "max": 180.37
+          },
+          "queryRttMs": {
+            "p50": 462.881,
+            "p95": 606.404,
+            "max": 802.214
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_UNKNOWN_JOIN_WARM",
+          "first": 261,
+          "last": 299,
+          "ownerMetric": "denial_response",
+          "ownerP95Ms": 77.254,
+          "rank19Sample": 3,
+          "rank19Timing": {
+            "mcpJourneyMs": 188.459,
+            "initRttMs": 20.079,
+            "notifyElapsedMs": 21.604,
+            "listRttMs": 19.114,
+            "catalogRttMs": 13.174,
+            "beginRttMs": 37.126,
+            "queryRttMs": 77.244,
+            "clientGapMs": 0.118,
+            "nonQueryMs": 111.215,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 169.963,
+            "p95": 265.77,
+            "max": 357.68
+          },
+          "nonQueryMs": {
+            "p50": 134.38,
+            "p95": 235.51,
+            "max": 286.478
+          },
+          "queryRttMs": {
+            "p50": 32.773,
+            "p95": 77.244,
+            "max": 90.721
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+          "first": 262,
+          "last": 300,
+          "ownerMetric": "mcp_journey",
+          "ownerP95Ms": 833.104,
+          "rank19Sample": 7,
+          "rank19Timing": {
+            "mcpJourneyMs": 833.104,
+            "initRttMs": 43.66,
+            "notifyElapsedMs": 23.068,
+            "listRttMs": 27.093,
+            "catalogRttMs": 51.591,
+            "beginRttMs": 42.805,
+            "queryRttMs": 644.7,
+            "clientGapMs": 0.187,
+            "nonQueryMs": 188.404,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 578.508,
+            "p95": 833.104,
+            "max": 837.769
+          },
+          "nonQueryMs": {
+            "p50": 125.886,
+            "p95": 211.717,
+            "max": 306.582
+          },
+          "queryRttMs": {
+            "p50": 427.022,
+            "p95": 531.187,
+            "max": 644.7
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_CROSS_CONN_WARM",
+          "first": 301,
+          "last": 339,
+          "ownerMetric": "denial_response",
+          "ownerP95Ms": 77.215,
+          "rank19Sample": 17,
+          "rank19Timing": {
+            "mcpJourneyMs": 545.668,
+            "initRttMs": 36.22,
+            "notifyElapsedMs": 58.28,
+            "listRttMs": 95.573,
+            "catalogRttMs": 120.12,
+            "beginRttMs": 158.173,
+            "queryRttMs": 77.207,
+            "clientGapMs": 0.095,
+            "nonQueryMs": 468.461,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 190.035,
+            "p95": 323.961,
+            "max": 545.668
+          },
+          "nonQueryMs": {
+            "p50": 150.599,
+            "p95": 236.881,
+            "max": 468.461
+          },
+          "queryRttMs": {
+            "p50": 43.501,
+            "p95": 77.207,
+            "max": 87.08
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        },
+        {
+          "id": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+          "first": 302,
+          "last": 340,
+          "ownerMetric": "mcp_journey",
+          "ownerP95Ms": 1653.05,
+          "rank19Sample": 17,
+          "rank19Timing": {
+            "mcpJourneyMs": 1653.05,
+            "initRttMs": 57.739,
+            "notifyElapsedMs": 49.01,
+            "listRttMs": 119.239,
+            "catalogRttMs": 44.089,
+            "beginRttMs": 133.831,
+            "queryRttMs": 1249.01,
+            "clientGapMs": 0.132,
+            "nonQueryMs": 404.04,
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "journeyMs": {
+            "p50": 1060.95,
+            "p95": 1653.05,
+            "max": 1889.164
+          },
+          "nonQueryMs": {
+            "p50": 130.819,
+            "p95": 223.266,
+            "max": 404.04
+          },
+          "queryRttMs": {
+            "p50": 917.787,
+            "p95": 1353.507,
+            "max": 1676.262
+          },
+          "queryServerMs": null,
+          "querySignedGapMs": null,
+          "upstreamMs": null,
+          "dispatchRemainderMs": null,
+          "handlerMs": null,
+          "upstreamMinusHandlerMs": null
+        }
+      ],
+      "detail": {
+        "JOIN_WARM": {
+          "byStage": {
+            "mcpJourneyMs": {
+              "p50": 514.556,
+              "p95": 870.757,
+              "max": 920.971
+            },
+            "initRttMs": {
+              "p50": 24.582,
+              "p95": 49.45,
+              "max": 83.684
+            },
+            "notifyElapsedMs": {
+              "p50": 11.418,
+              "p95": 23.168,
+              "max": 26.78
+            },
+            "listRttMs": {
+              "p50": 17.142,
+              "p95": 40.039,
+              "max": 43.436
+            },
+            "catalogRttMs": {
+              "p50": 15.596,
+              "p95": 27.676,
+              "max": 28.6
+            },
+            "beginRttMs": {
+              "p50": 20.345,
+              "p95": 32.413,
+              "max": 34.253
+            },
+            "queryRttMs": {
+              "p50": 421.384,
+              "p95": 753.913,
+              "max": 766.354
+            },
+            "clientGapMs": {
+              "p50": 0.116,
+              "p95": 0.157,
+              "max": 0.179
+            },
+            "nonQueryMs": {
+              "p50": 97.162,
+              "p95": 160.208,
+              "max": 201.306
+            },
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "querySpans": null,
+          "tail": [
+            {
+              "startOrder": 86,
+              "sample": 6,
+              "ownerMetric": "mcp_journey",
+              "ownerMs": 845.312,
+              "sinceRunStartMs": 97347.972,
+              "timing": {
+                "mcpJourneyMs": 845.312,
+                "initRttMs": 35.073,
+                "notifyElapsedMs": 13.124,
+                "listRttMs": 23.018,
+                "catalogRttMs": 20.093,
+                "beginRttMs": 27.851,
+                "queryRttMs": 726.064,
+                "clientGapMs": 0.089,
+                "nonQueryMs": 119.248,
+                "queryServerMs": null,
+                "querySignedGapMs": null
+              },
+              "spanMs": null,
+              "rank": 18
+            },
+            {
+              "startOrder": 89,
+              "sample": 9,
+              "ownerMetric": "mcp_journey",
+              "ownerMs": 870.757,
+              "sinceRunStartMs": 99825.069,
+              "timing": {
+                "mcpJourneyMs": 870.757,
+                "initRttMs": 28.748,
+                "notifyElapsedMs": 17.996,
+                "listRttMs": 27.399,
+                "catalogRttMs": 22.47,
+                "beginRttMs": 20.122,
+                "queryRttMs": 753.913,
+                "clientGapMs": 0.109,
+                "nonQueryMs": 116.844,
+                "queryServerMs": null,
+                "querySignedGapMs": null
+              },
+              "spanMs": null,
+              "rank": 19
+            },
+            {
+              "startOrder": 87,
+              "sample": 7,
+              "ownerMetric": "mcp_journey",
+              "ownerMs": 920.971,
+              "sinceRunStartMs": 98193.517,
+              "timing": {
+                "mcpJourneyMs": 920.971,
+                "initRttMs": 49.45,
+                "notifyElapsedMs": 18.994,
+                "listRttMs": 30.417,
+                "catalogRttMs": 21.385,
+                "beginRttMs": 34.253,
+                "queryRttMs": 766.354,
+                "clientGapMs": 0.118,
+                "nonQueryMs": 154.617,
+                "queryServerMs": null,
+                "querySignedGapMs": null
+              },
+              "spanMs": null,
+              "rank": 20
+            }
+          ]
+        },
+        "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01": {
+          "byStage": {
+            "mcpJourneyMs": {
+              "p50": 1196.322,
+              "p95": 1592.182,
+              "max": 2030.942
+            },
+            "initRttMs": {
+              "p50": 63.502,
+              "p95": 122.329,
+              "max": 163.47
+            },
+            "notifyElapsedMs": {
+              "p50": 34.358,
+              "p95": 63.146,
+              "max": 72.419
+            },
+            "listRttMs": {
+              "p50": 77.471,
+              "p95": 122.018,
+              "max": 153.369
+            },
+            "catalogRttMs": {
+              "p50": 53.41,
+              "p95": 106.403,
+              "max": 664.891
+            },
+            "beginRttMs": {
+              "p50": 93.586,
+              "p95": 133.621,
+              "max": 284.365
+            },
+            "queryRttMs": {
+              "p50": 830.242,
+              "p95": 1082.086,
+              "max": 1094.596
+            },
+            "clientGapMs": {
+              "p50": 0.122,
+              "p95": 0.15,
+              "max": 0.153
+            },
+            "nonQueryMs": {
+              "p50": 385.311,
+              "p95": 497.586,
+              "max": 1142.499
+            },
+            "queryServerMs": null,
+            "querySignedGapMs": null
+          },
+          "querySpans": null,
+          "tail": [
+            {
+              "startOrder": 194,
+              "sample": 7,
+              "ownerMetric": "mcp_journey",
+              "ownerMs": 1510.104,
+              "sinceRunStartMs": 153779.917,
+              "timing": {
+                "mcpJourneyMs": 1510.104,
+                "initRttMs": 77.032,
+                "notifyElapsedMs": 62.132,
+                "listRttMs": 121.546,
+                "catalogRttMs": 73.071,
+                "beginRttMs": 94.092,
+                "queryRttMs": 1082.086,
+                "clientGapMs": 0.145,
+                "nonQueryMs": 428.018,
+                "queryServerMs": null,
+                "querySignedGapMs": null
+              },
+              "spanMs": null,
+              "rank": 18
+            },
+            {
+              "startOrder": 196,
+              "sample": 8,
+              "ownerMetric": "mcp_journey",
+              "ownerMs": 1592.182,
+              "sinceRunStartMs": 155290.635,
+              "timing": {
+                "mcpJourneyMs": 1592.182,
+                "initRttMs": 61.736,
+                "notifyElapsedMs": 53.188,
+                "listRttMs": 153.369,
+                "catalogRttMs": 95.547,
+                "beginRttMs": 133.621,
+                "queryRttMs": 1094.596,
+                "clientGapMs": 0.125,
+                "nonQueryMs": 497.586,
+                "queryServerMs": null,
+                "querySignedGapMs": null
+              },
+              "spanMs": null,
+              "rank": 19
+            },
+            {
+              "startOrder": 186,
+              "sample": 3,
+              "ownerMetric": "mcp_journey",
+              "ownerMs": 2030.942,
+              "sinceRunStartMs": 147881.717,
+              "timing": {
+                "mcpJourneyMs": 2030.942,
+                "initRttMs": 50.665,
+                "notifyElapsedMs": 34.358,
+                "listRttMs": 108.091,
+                "catalogRttMs": 664.891,
+                "beginRttMs": 284.365,
+                "queryRttMs": 888.443,
+                "clientGapMs": 0.129,
+                "nonQueryMs": 1142.499,
+                "queryServerMs": null,
+                "querySignedGapMs": null
+              },
+              "spanMs": null,
+              "rank": 20
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

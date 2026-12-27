@@ -78,4 +78,4 @@
 
 ## 完成定义
 
-S2 已完成合同定稿与台账同步。多 Agent 已交付[集成候选](../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-integration.md)，追加[C6–C7 返工验证](../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-rework.md)，详见[接入说明](../runbooks/api-source-mcp.md)。据测试台真实跑次、必要 MIP、未解决缺陷与恢复证明判定功能收口，同批同步需求台、开发台和索引。缺证保留原判，不以局部验证代替整套或发布取证。
+S2 已完成合同定稿与台账同步。多 Agent 已交付[集成候选](../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-integration.md)，追加[C8–C9 分段与恢复](../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-segments.md) · [C6–C7 返工验证](../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-rework.md)，详见[接入说明](../runbooks/api-source-mcp.md)。据测试台真实跑次、必要 MIP、未解决缺陷与恢复证明判定功能收口，同批同步需求台、开发台和索引。缺证保留原判，不以局部验证代替整套或发布取证。
