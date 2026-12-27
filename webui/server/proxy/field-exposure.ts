@@ -16,7 +16,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { resolveProjectRoot } from "../project.js";
-import { EXPOSURE_DIR_NAME, exposurePath, loadContentPaths } from "../paths.js";
+import { EXPOSURE_DIR_NAME, exposurePath, isExposurePath, loadContentPaths } from "../paths.js";
 
 // ─── Reason codes (Spec D13) ────────────────────────────────────────────────
 
@@ -221,17 +221,7 @@ export async function ledgerAbsolutePath(
   return path.join(exposurePath(paths), connectionId, `${sourceName}.yaml`);
 }
 
-export function isFieldExposureLogicalPath(logicalPath: string): boolean {
-  const parts = logicalPath.split("/");
-  // P1-26 D1 / SC-06: strictly exposure/<conn>/<source>.yaml.
-  // Misplaced semantic-layer/<conn>/_exposure/<source>.yaml is NOT authoritative.
-  return (
-    parts[0] === EXPOSURE_DIR_NAME &&
-    parts.length === 3 &&
-    Boolean(parts[1]) &&
-    /\.ya?ml$/i.test(parts[2] ?? "")
-  );
-}
+export const isFieldExposureLogicalPath = isExposurePath;
 
 // ─── Expected set (D19／D25) ────────────────────────────────────────────────
 

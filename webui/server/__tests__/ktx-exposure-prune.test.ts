@@ -42,7 +42,7 @@ describe("prepareSemanticLayerForKtx via reindexProject", () => {
     await mkdir(path.join(connDir, "_exposure"), { recursive: true });
     await writeFile(path.join(connDir, "orders.yaml"), "name: orders\n", "utf8");
     const legacyLedgerPath = path.join(connDir, "_exposure", "orders.yaml");
-    const ledgerYaml = "version: 1\nexcluded_columns: [secret]\n";
+    const ledgerYaml = "version: 1\nsource: { connectionId: demo, schema: sales, sourceName: orders }\nexcluded_columns: [secret]\n";
     await writeFile(legacyLedgerPath, ledgerYaml, "utf8");
 
     const staleSiblingLedger = path.join(projectRoot, "semantic-layer", "demo", "_exposure", "orders.yaml");

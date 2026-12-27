@@ -17,7 +17,8 @@ import path from "node:path";
 import { parse } from "yaml";
 import { ProjectError } from "./project-error";
 
-const CONTENT_DIR_NAMES = ["semantic-layer", "wiki", "evals", "skills"] as const;
+export const EXPOSURE_DIR_NAME = "exposure";
+const CONTENT_DIR_NAMES = ["semantic-layer", "wiki", "evals", "skills", EXPOSURE_DIR_NAME] as const;
 export type ContentDirName = (typeof CONTENT_DIR_NAMES)[number];
 
 /**
@@ -32,11 +33,13 @@ export const CALIBER_BINDINGS_DIR_NAME = "caliber-bindings";
 /**
  * P1-26（REQ-030-047 D1／D2）—— 字段暴露台账在内容根下的子目录名。
  *
- * **刻意不在 `CONTENT_DIR_NAMES` 里**：台账是一等发布种类（`field_exposure`），
+ * 台账是一等发布种类（`field_exposure`），由 Lucy 初始化，
  * 但**不**进 KTX 内容镜像、不参与 KTX 上传与 `ktx sl validate`；Lucy 直接消费
  * 权威内容根 `<contentRoot>/exposure/<conn>/<source>.yaml`。
  */
-export const EXPOSURE_DIR_NAME = "exposure";
+export function isExposurePath(rel: string): boolean {
+  return /^exposure\/[^./\\\0][^/\\\0]*\/[A-Za-z_][A-Za-z0-9_-]*\.yaml$/.test(rel);
+}
 
 export interface ContentPaths {
   /** Resolved absolute path to the content root. */
@@ -73,7 +76,7 @@ let cached: ContentPaths | null = null;
 let cachedKey = "";
 
 /**
- * Resolve the four content directories for `projectRoot`. Pure function —
+ * Resolve the content directories for `projectRoot`. Pure function —
  * does not read disk beyond `ktx.yaml` and does not create any directories.
  */
 export async function resolveContentPaths(projectRoot: string): Promise<ContentPaths> {
@@ -94,7 +97,7 @@ export async function resolveContentPaths(projectRoot: string): Promise<ContentP
  * Cached entry point. Uses `resolveProjectRoot()` internally.
  * The cache key is the project root plus `LUCY_CONTENT_ROOT`, so a different
  * project does not keep the previous semantic-layer path.
- * On cache miss, also `ensureContentDirs` so the four subdirs exist before
+ * On cache miss, also `ensureContentDirs` so the content subdirs exist before
  * any consumer tries to read or write. Idempotent.
  *
  * Call `invalidateContentPathsCache()` from anywhere that mutates
@@ -119,7 +122,7 @@ export function invalidateContentPathsCache(): void {
   cachedKey = "";
 }
 
-/** mkdir -p the four subdirs under the resolved content root. Idempotent. */
+/** mkdir -p the content subdirs under the resolved content root. Idempotent. */
 export async function ensureContentDirs(paths: ContentPaths): Promise<void> {
   try {
     await Promise.all(

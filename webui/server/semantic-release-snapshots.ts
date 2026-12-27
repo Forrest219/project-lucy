@@ -18,7 +18,7 @@ import {
   type PublishLockHolder
 } from "./publish-coordinator.js";
 import { SEMANTIC_BATCH_LIMITS } from "./semantic-limits.js";
-import { EXPOSURE_DIR_NAME, resolveContentPaths } from "./paths.js";
+import { isExposurePath, resolveContentPaths } from "./paths.js";
 
 export const SEMANTIC_RELEASE_SNAPSHOT_SCHEMA = "semantic-release-snapshot/v1" as const;
 const SNAPSHOTS_DIR_REL = ".ktx-ui/semantic-release-snapshots";
@@ -102,7 +102,7 @@ export function assertSemanticTargetPath(targetPath: string): void {
     throw new SemanticReleaseSnapshotError("semantic_snapshot_unavailable", "批次前快照拒绝越界路径。");
   }
   if (
-    (!targetPath.startsWith("semantic-layer/") && !targetPath.startsWith(`${EXPOSURE_DIR_NAME}/`)) ||
+    (!targetPath.startsWith("semantic-layer/") && !isExposurePath(targetPath)) ||
     !targetPath.endsWith(".yaml")
   ) {
     throw new SemanticReleaseSnapshotError("semantic_snapshot_unavailable", "批次前快照只记录语义层或暴露台账 YAML。");

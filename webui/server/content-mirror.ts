@@ -170,6 +170,7 @@ export async function mirrorContentFileToProjectRoot(
   relPath: string,
   content: string | Buffer
 ): Promise<void> {
+  if (isExposureLedgerRelPath(relPath)) return;
   const destAbs = path.join(projectRootReal, relPath);
   const parts = relPath.split("/").filter((segment) => segment.length > 0);
   let current = projectRootReal;
@@ -282,6 +283,7 @@ async function collectContentRelPaths(
     if (entry.name === ".DS_Store") continue;
     const abs = path.join(dir, entry.name);
     const rel = `${prefix}/${entry.name}`;
+    if (isExposureLedgerRelPath(rel)) continue;
     if (entry.isDirectory()) {
       await collectContentRelPaths(contentRootReal, abs, rel, out);
       continue;
@@ -491,5 +493,5 @@ function isMirrorSafeRelPath(relPath: string): boolean {
   }
   const parts = relPath.split("/");
   if (parts.some((part) => part === "" || part === "." || part === "..")) return false;
-  return CONTENT_DIR_NAMES.includes(parts[0] as (typeof CONTENT_DIR_NAMES)[number]);
+  return !isExposureLedgerRelPath(relPath) && CONTENT_DIR_NAMES.includes(parts[0] as (typeof CONTENT_DIR_NAMES)[number]);
 }

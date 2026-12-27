@@ -17,12 +17,12 @@
  * - D5 / D6 / SC-03 / SC-04: trimmed ledger blocks excluded column (`field_not_exposed`) while
  *   allowing valid columns; restoring (`excluded_columns: []`) re-exposes the column cleanly.
  */
-import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { syncContentToProjectRoot, isExposureLedgerRelPath } from "../content-mirror.js";
-import { migrateLegacyExposureLedgers } from "../ktx.js";
+import { migrateLegacyExposureLedgers } from "../exposure-migration.js";
 import {
   EXPOSURE_DIR_NAME,
   exposurePath,
@@ -205,7 +205,12 @@ describe("P1-26 (REQ-030-047) — field exposure ledger landing under <contentRo
     );
     const scan = await scanPublishContent(projectRoot, paths, { bypassCache: true });
     const misplacedEntry = scan.files.find((f) => f.logicalPath === misplaced);
-    expect(misplacedEntry?.kind).not.toBe("field_exposure");
+    expect(misplacedEntry).toBeUndefined();
+    expect(scan.excluded).toContainEqual({ logicalPath: `semantic-layer/${CONNECTION}/_exposure`, reason: "legacy_exposure" });
+    for (const bad of ["exposure/x.yaml", "exposure/../x.yaml", "exposure/a/b/c.yaml", "exposure/a/.yaml"]) {
+      expect(isFieldExposureLogicalPath(bad)).toBe(false);
+      expect(kindForLogicalPath(bad)).not.toBe("field_exposure");
+    }
 
     // Both paths are still skipped by mirror guard.
     expect(isExposureLedgerRelPath(authoritative)).toBe(true);
@@ -302,7 +307,12 @@ describe("P1-26 (REQ-030-047) — field exposure ledger landing under <contentRo
       pendingAfterPublish.changes.find((c) => c.logicalPath === `exposure/${CONNECTION}/${SOURCE}.yaml`)
     ).toBeUndefined();
 
-    // D6 / SC-04: restore (excluded_columns: []) requires confirmOverwrite since target exists in config/exposure/.
+    // Bytes-only restoration must not silently split the ledger and serving state.
+    const { buildRestorePlan } = await import("../semantic-release-restore");
+    await expect(buildRestorePlan(projectRoot, published.release.id))
+      .rejects.toMatchObject({ code: "semantic_release_not_restorable", message: expect.stringContaining("excluded_columns") });
+
+    // D6 / SC-05: restore (excluded_columns: []) requires confirmOverwrite since target exists in config/exposure/.
     const restoreValidated = await validateSemanticAssets(projectRoot, {
       defaultConnectionId: CONNECTION,
       files: [{ filename: `${SOURCE}.yaml`, content: ledgerYaml([]) }]
@@ -347,7 +357,14 @@ describe("P1-26 (REQ-030-047) — field exposure ledger landing under <contentRo
     await mkdir(authDir, { recursive: true });
     await writeFile(path.join(authDir, `${SOURCE}.yaml`), ledgerYaml([]), "utf8");
 
+    await writeFile(path.join(legacyDir, "notes.txt"), "keep");
+    await writeFile(path.join(legacyDir, "not_a_ledger.yaml"), "name: x");
     const res = await migrateLegacyExposureLedgers(projectRoot);
+    const archive = (await readdir(exposurePath(paths))).find((name) => name.startsWith(".legacy-"))!;
+    expect(await readFile(path.join(exposurePath(paths), archive, "notes.txt"), "utf8")).toEqual("keep");
+    expect(await readFile(path.join(exposurePath(paths), archive, `${SOURCE}.yaml`), "utf8")).toContain("secret_col");
+    expect(await exists(path.join(authDir, "not_a_ledger.yaml"))).toBe(false);
+    expect(await migrateLegacyExposureLedgers(projectRoot)).toEqual({ migrated: [], removedDirs: [] });
     expect(res.migrated).toEqual([`exposure/${CONNECTION}/other_table.yaml`]);
     expect(res.removedDirs).toContain(legacyDir);
 
@@ -359,5 +376,32 @@ describe("P1-26 (REQ-030-047) — field exposure ledger landing under <contentRo
     );
     // Missing other_table ledger migrated cleanly.
     expect(await readFile(path.join(authDir, "other_table.yaml"), "utf8")).toContain("legacy_col");
+  });
+
+  it("refuses unsafe destination parents without discarding legacy files", async () => {
+    const paths = await resolveContentPaths(projectRoot);
+    const legacy = path.join(paths.semanticLayer, CONNECTION, "_exposure");
+    await mkdir(legacy, { recursive: true });
+    await writeFile(path.join(legacy, "orders.yaml"), ledgerYaml(["secret_col"]));
+    await mkdir(exposurePath(paths), { recursive: true });
+    await symlink(projectRoot, path.join(exposurePath(paths), CONNECTION));
+    await expect(migrateLegacyExposureLedgers(projectRoot)).rejects.toThrow("拒绝迁移");
+    expect(await exists(path.join(legacy, "orders.yaml"))).toBe(true);
+    expect(await exists(path.join(projectRoot, "orders.yaml"))).toBe(false);
+  });
+
+  it("requires revalidation of old snapshots and never writes back under _exposure", async () => {
+    const { validateSemanticAssets, publishSemanticAssets } = await import("../semantic-assets");
+    const result = await validateSemanticAssets(projectRoot, {
+      defaultConnectionId: CONNECTION,
+      files: [{ filename: "orders.yaml", content: ledgerYaml(["secret_col"]) }]
+    });
+    const file = path.join(projectRoot, ".ktx-ui", "semantic-asset-snapshots", `${result.validationId}.json`);
+    const snapshot = JSON.parse(await readFile(file, "utf8"));
+    snapshot.files[0].targetPath = `semantic-layer/${CONNECTION}/_exposure/orders.yaml`;
+    await writeFile(file, JSON.stringify(snapshot));
+    await expect(publishSemanticAssets(projectRoot, { validationId: result.validationId }))
+      .rejects.toMatchObject({ code: "VALIDATION_SNAPSHOT_NOT_FOUND", statusCode: 409 });
+    expect(await exists(path.join(projectRoot, "config", snapshot.files[0].targetPath))).toBe(false);
   });
 });

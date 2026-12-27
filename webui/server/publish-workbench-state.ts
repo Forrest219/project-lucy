@@ -38,6 +38,7 @@ import {
   EXPOSURE_DIR_NAME,
   caliberBindingsPath,
   exposurePath,
+  isExposurePath,
   resolveContentPaths,
   type ContentPaths
 } from "./paths";
@@ -547,6 +548,10 @@ async function walkContentDir(
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
     const childRel = relWithinRoot ? `${relWithinRoot}/${entry.name}` : entry.name;
     const logicalPath = `${root.prefix}/${childRel}`;
+    if (root.prefix === "semantic-layer" && entry.name === "_exposure") {
+      excluded.push({ logicalPath, reason: "legacy_exposure" });
+      continue;
+    }
     const reason = exclusionReason(childRel, entry.name);
     if (reason) {
       excluded.push({ logicalPath, reason });
@@ -564,6 +569,10 @@ async function walkContentDir(
     }
     if (!entry.isFile()) continue;
     if (!root.accept(entry.name)) continue;
+    if (root.prefix === EXPOSURE_DIR_NAME && !isExposurePath(logicalPath)) {
+      excluded.push({ logicalPath, reason: "invalid_exposure_path" });
+      continue;
+    }
     if (stop(files.length)) return;
 
     files.push({
@@ -1048,7 +1057,7 @@ export function kindForLogicalPath(logicalPath: string): PublishContentKind {
   // P0-1 —— 绑定文件的删除差异必须归到自己的种类，不能落到 semantic_overlay。
   if (logicalPath.startsWith(`${CALIBER_BINDINGS_DIR_NAME}/`)) return "caliber_binding";
   // P1-26 D1／D3 —— 字段暴露台账权威目录为 exposure/<conn>/<source>.yaml。
-  if (logicalPath.startsWith(`${EXPOSURE_DIR_NAME}/`)) return "field_exposure";
+  if (isExposurePath(logicalPath)) return "field_exposure";
   const parts = logicalPath.split("/");
   if (parts[0] === "semantic-layer" && parts[2] === "_schema") return "schema_manifest";
   return "semantic_overlay";

@@ -66,6 +66,7 @@ import {
 import {
   deleteMirrorTargetAndVerify,
   enumerateMirrorDrift,
+  isExposureLedgerRelPath,
   readMirrorDigest,
   upsertVerifiedMirrorFiles,
   type MirrorDriftEntry
@@ -341,6 +342,14 @@ export async function buildRestorePlan(
   const snapshot = await readSemanticReleaseSnapshot(projectRoot, sourceReleaseId);
   if (!snapshot || snapshot.snapshotId !== release.snapshotId) {
     throw new SemanticRestoreError("semantic_snapshot_unavailable", "批次前快照不可用。");
+  }
+  // D6: a bytes-only rollback would bypass the reference gate and leave the
+  // serving generation unchanged. Use the same validate + publish path as D5.
+  if (snapshot.entries.some((entry) => isExposureLedgerRelPath(entry.targetPath))) {
+    throw new SemanticRestoreError(
+      "semantic_release_not_restorable",
+      "本批次含字段暴露台账。请重新校验并发布原配置，恢复全暴露时发布 excluded_columns: []。"
+    );
   }
   const instanceId = await readOrCreateSemanticInstanceId(projectRoot);
   if (snapshot.instanceId !== instanceId) {

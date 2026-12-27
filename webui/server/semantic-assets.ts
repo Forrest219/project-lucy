@@ -118,11 +118,13 @@ import { ForbiddenPathError } from "./fs-safe";
 import { reindexProject, validateSource, type Issue, type ValidationResult } from "./ktx";
 import { reloadCatalog } from "./catalog-reload";
 import { isExposureLedgerRelPath } from "./content-mirror.js";
+import { migrateLegacyExposureLedgers } from "./exposure-migration.js";
 import {
   CALIBER_BINDINGS_DIR_NAME,
   EXPOSURE_DIR_NAME,
   caliberBindingsPath,
   exposurePath,
+  isExposurePath,
   resolveContentPaths
 } from "./paths";
 import { recordConfigChange } from "./admin/audit.js";
@@ -967,16 +969,9 @@ function buildOverlayTargetPath(connectionId: string, sourceName: string): strin
 }
 
 async function readExistingTextOrEmpty(projectRoot: string, relPath: string): Promise<string> {
-  const contentPaths = await resolveContentPaths(projectRoot);
-  const contentAbs = absoluteContentFile(contentPaths, relPath);
-  if (contentAbs) {
-    const fromContent = await readFile(contentAbs, "utf8").catch((err: NodeJS.ErrnoException) => {
-      if (err.code === "ENOENT") return null;
-      throw err;
-    });
-    if (fromContent !== null) return fromContent;
-  }
-  return readFile(path.resolve(projectRoot, relPath), "utf8").catch((err: NodeJS.ErrnoException) => {
+  // A sibling ledger is never authoritative, even before the first publish.
+  const root = isExposurePath(relPath) ? (await resolveContentPaths(projectRoot)).configDir : projectRoot;
+  return readFile(path.resolve(root, relPath), "utf8").catch((err: NodeJS.ErrnoException) => {
     if (err.code === "ENOENT") return "";
     throw err;
   });
@@ -2009,6 +2004,7 @@ const PENDING_REVIEW_PREFIXES = ["semantic-layer/", "wiki/", "evals/", "skills/"
 
 function isPendingReviewPath(filePath: string): boolean {
   if (!filePath || filePath.includes("\0")) return false;
+  if (isExposureLedgerRelPath(filePath)) return isExposurePath(filePath);
   const parts = filePath.split("/");
   if (parts.includes("..") || parts.includes("")) return false;
   return PENDING_REVIEW_PREFIXES.some((prefix) => filePath.startsWith(prefix));
@@ -2020,7 +2016,7 @@ function kindForPendingPath(filePath: string): SemanticAssetKind {
   // P0-1 —— 口径绑定是独立的一等发布种类，发布记录里必须有自己的 kind。
   if (filePath.startsWith(`${CALIBER_BINDINGS_DIR_NAME}/`)) return "caliberBinding";
   // P1-26（REQ-030-047 D1／D3）—— 字段暴露台账权威目录为 exposure/<conn>/<source>.yaml。
-  if (filePath.startsWith(`${EXPOSURE_DIR_NAME}/`)) return "fieldExposure";
+  if (isExposurePath(filePath)) return "fieldExposure";
   if (filePath.includes("/_schema/")) return "schemaManifest";
   return "semanticSource";
 }
@@ -2110,7 +2106,7 @@ export async function describePendingReleaseAssets(
     new Set([
       ...changedSources.map((source) => source.connectionId),
       ...files.flatMap((file) => {
-        const match = /^semantic-layer\/([^/]+)\//.exec(file.targetPath);
+        const match = /^(?:semantic-layer|exposure)\/([^/]+)\//.exec(file.targetPath);
         return match ? [match[1]] : [];
       })
     ])
@@ -3866,6 +3862,17 @@ export async function publishSemanticAssets(
     );
   }
 
+  // Pre-upgrade validation snapshots can still refer to the KTX-visible layout.
+  // A stale target must be revalidated, never rewritten under a different plan.
+  if (snapshot.files.some((file) => file.kind === "fieldExposure"
+    ? !file.sourceName || !isExposurePath(file.targetPath) ||
+      file.targetPath !== ledgerRelPath(file.connectionId, file.sourceName)
+    : isExposureLedgerRelPath(file.targetPath))) {
+    throw new SemanticAssetValidationError(
+      "VALIDATION_SNAPSHOT_NOT_FOUND", "字段暴露台账路径已变更，请重新校验后再发布。", [], 409
+    );
+  }
+
   if (!request.idempotencyKey && snapshot.batch) {
     // A batch import MUST carry an idempotency key: without it a retry after a
     // disconnect cannot be told apart from a second publish.
@@ -3905,6 +3912,7 @@ export async function publishSemanticAssets(
       );
     }
     await assertNoUnsettledContentRelease(projectRoot);
+    await migrateLegacyExposureLedgers(projectRoot);
     // REQ-0246 D1/D4 — 发布互斥临界区内、`openPromotingContentRelease`／
     // `createRecoveryJournal` 之前复跑同一门禁。任何 `acknowledgeQueryBindRisk`
     // 都不能越过 D1 拒绝；被拒绝的发布不会留下 promoting 记录或 journal。

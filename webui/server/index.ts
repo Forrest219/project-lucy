@@ -83,6 +83,7 @@ import {
   updateConnectionEndpoint,
   updateSqliteConnectionPath
 } from "./project";
+import { migrateLegacyExposureLedgers } from "./exposure-migration.js";
 import { loadContentPaths, resolveContentPaths } from "./paths";
 // P0-1 问题类型口径绑定（Spec v0.9 O1）。
 import {
@@ -5082,6 +5083,9 @@ async function startColdControlPlane(options: {
   // window in which the API accepted writes on an unverified target.
   const auditStartupSince = performance.now();
   await recoverSemanticJournals();
+  // Move legacy ledgers only after journals referring to the old paths settle.
+  const exposureRoot = await resolveProjectRoot();
+  if (!(await isRecoveryRequired(exposureRoot))) await migrateLegacyExposureLedgers(exposureRoot);
 
   // ★ Lucy v0.25 / L25-16 §6.2 (F6-01 / G33): the control plane's non-terminal
   // convergence entry. The operations that the previous process left in a

@@ -1,10 +1,10 @@
 import { execFile, type ExecFileException } from "node:child_process";
-import type { Dirent } from "node:fs";
-import { copyFile, lstat, mkdir, readdir, rm } from "node:fs/promises";
+import { readdir, realpath, rm } from "node:fs/promises";
 import path from "node:path";
 import { CATALOG_SCAN_TIMEOUT_MS } from "./catalog-database";
 import { syncContentToProjectRoot } from "./content-mirror";
-import { exposurePath, resolveContentPaths } from "./paths";
+import { migrateLegacyExposureLedgers } from "./exposure-migration.js";
+import { resolveContentPaths } from "./paths";
 import { scrubSemanticLayerJunk } from "./semantic-layer-junk";
 import { relocateTableYamlHistoryOutOfSemanticLayer } from "./table-yaml-history";
 
@@ -132,56 +132,6 @@ export async function runIngest(
   });
 }
 
-/**
- * P1-26（REQ-030-047 D4）— 历史遗留 `<contentRoot>/semantic-layer/<conn>/_exposure/*.yaml`
- * 一次性迁移与清理：若权威目录 `<contentRoot>/exposure/<conn>/<file>` 尚不存在则迁移过去，
- * 已存在则保留权威目录内容（禁止双写权威），随后清理遗留 `_exposure/` 目录。
- */
-export async function migrateLegacyExposureLedgers(projectRoot: string): Promise<{
-  migrated: string[];
-  removedDirs: string[];
-}> {
-  const migrated: string[] = [];
-  const removedDirs: string[] = [];
-  const contentPaths = await resolveContentPaths(projectRoot);
-  const semanticLayerRoot = contentPaths.semanticLayer;
-  const exposureRoot = exposurePath(contentPaths);
-  let connectionEntries;
-  try {
-    connectionEntries = await readdir(semanticLayerRoot, { withFileTypes: true });
-  } catch {
-    return { migrated, removedDirs };
-  }
-  for (const entry of connectionEntries) {
-    if (!entry.isDirectory()) continue;
-    const legacyDir = path.join(semanticLayerRoot, entry.name, "_exposure");
-    const legacyInfo = await lstat(legacyDir).catch(() => null);
-    if (!legacyInfo || legacyInfo.isSymbolicLink() || !legacyInfo.isDirectory()) continue;
-    let files: Dirent[] = [];
-    try {
-      files = await readdir(legacyDir, { withFileTypes: true });
-    } catch {
-      files = [];
-    }
-    for (const file of files) {
-      if (!file.isFile() || !/\.ya?ml$/i.test(file.name)) continue;
-      const srcAbs = path.join(legacyDir, file.name);
-      const srcInfo = await lstat(srcAbs).catch(() => null);
-      if (!srcInfo || srcInfo.isSymbolicLink()) continue;
-      const destAbs = path.join(exposureRoot, entry.name, file.name);
-      const destExists = await lstat(destAbs).then(() => true).catch(() => false);
-      if (!destExists) {
-        await mkdir(path.dirname(destAbs), { recursive: true });
-        await copyFile(srcAbs, destAbs);
-        migrated.push(path.posix.join("exposure", entry.name, file.name));
-      }
-    }
-    await rm(legacyDir, { recursive: true, force: true });
-    removedDirs.push(legacyDir);
-  }
-  return { migrated, removedDirs };
-}
-
 async function prepareSemanticLayerForKtx(projectRoot: string): Promise<void> {
   // P1-26 D4: migrate/clean any legacy `<contentRoot>/semantic-layer/<conn>/_exposure/`
   // into `<contentRoot>/exposure/<conn>/` before syncing or running ktx.
@@ -189,14 +139,22 @@ async function prepareSemanticLayerForKtx(projectRoot: string): Promise<void> {
   // A2: ktx reads the project-root sibling view, but WebUI writes land in the
   // content root. Push content-root drift to the sibling view before ktx
   // walks it, so validate/reindex see the same state the UI shows.
-  await syncContentToProjectRoot(projectRoot, await resolveContentPaths(projectRoot));
+  const paths = await resolveContentPaths(projectRoot);
+  await syncContentToProjectRoot(projectRoot, paths);
   // Spec 115: remove AppleDouble / .DS_Store before ktx walks semantic-layer.
   await scrubSemanticLayerJunk(projectRoot);
   // M54 leftover history under semantic-layer/ is not a connection; KTX rejects it.
   await relocateTableYamlHistoryOutOfSemanticLayer(projectRoot);
   // REQ-0183 D-G8 / P1-26 D4 — remove any stale sibling `_exposure` dirs left
   // by earlier versions or manual syncs so validate / reindex / compile stay loadable.
-  await pruneSiblingExposureLedgers(projectRoot);
+  const sibling = path.join(projectRoot, "semantic-layer");
+  const [mirrorRoot, contentRoot] = await Promise.all([sibling, paths.semanticLayer].map(
+    (dir) => realpath(dir).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT") return null;
+      throw error;
+    })
+  ));
+  if (mirrorRoot && mirrorRoot !== contentRoot) await pruneSiblingExposureLedgers(projectRoot);
 }
 
 async function pruneSiblingExposureLedgers(projectRoot: string): Promise<void> {
