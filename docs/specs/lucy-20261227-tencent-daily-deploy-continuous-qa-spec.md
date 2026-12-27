@@ -121,3 +121,7 @@ finally:
 
 - 原因：只涉及宿主执行与验收编排，不改变用户可见 WebUI 表面。
 - 不改变：导航、路由、术语或用户控件。日测仍要求真实前台浏览器和 API 分列。
+
+## 2026-12-27 升级保障验收进展
+
+[三项保障 CR 与实测](../qa/uat/suites/req0327-tencent-daily-qa/runs/2026-12-27/guard-integration/report.md) 记录本机和腾讯云隔离联测、旧服务 503 及预检阻断。S3，实际切换未执行，完整 UAT NOT RUN。

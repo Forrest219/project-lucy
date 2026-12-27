@@ -26,3 +26,5 @@ SC-01–08 仅验宿主编排与日测质量。真实腾讯云实例只做经授
 每轮在 runs/日期-候选/ 下收脱敏报告、独立预期清单、校验和及证据索引。按测试台标准分列 WebUI 前台浏览器与 API 实测毫秒，mip local 分列同输入基线与候选真实 MCP 耗时、成功数、错误和真值。无计算资源或基线仅记录缺口。本合同不豁免被测提交本身的 MIP 或发布要求。
 
 [2026-12-27 本地单项演练](runs/2026-12-27/local-rehearsal/report.md) 完成 SQLite 写锁、加密封存与恢复、隔离 Docker 原卷回退和重新换版。未执行腾讯云实际切换，完整套件 NOT RUN。
+
+[三项保障 CR 与实测](runs/2026-12-27/guard-integration/report.md) 记录两端隔离联测、旧版业务 RED 和现场升级 BLOCKED。完整 UAT NOT RUN。
