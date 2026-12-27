@@ -1,0 +1,171 @@
+{
+  "method": "Exact region label per row, independent SQL SUM(profit)/SUM(sales), multiply by 100 and round HALF_UP to the displayed precision. Original verdict unchanged. Source, formula, session and time must also be proved by the related turn checks.",
+  "confirmations": [
+    {
+      "answerDigest": "sha256:b6e0fdb23102dd747c8812f3ec687d864f3905b03e607897a83d797c6d863962",
+      "caseId": "QB-FOLLOW-02",
+      "plan": 1,
+      "turn": 2,
+      "rawVerdict": "correct",
+      "areaCount": 4,
+      "allRowsIncludingRepeatedMentionsMatch": true,
+      "singleMentionPerAreaAndCorrect": false,
+      "byArea": [
+        {
+          "distinctLabelRows": 1,
+          "rowsChecked": [
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0006259
+            }
+          ]
+        },
+        {
+          "distinctLabelRows": 1,
+          "rowsChecked": [
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0037978
+            }
+          ]
+        },
+        {
+          "distinctLabelRows": 2,
+          "rowsChecked": [
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0028978
+            },
+            {
+              "decimalPlaces": 1,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0071022
+            }
+          ]
+        },
+        {
+          "distinctLabelRows": 2,
+          "rowsChecked": [
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0037799
+            },
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0037799
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "answerDigest": "sha256:e06a968d069b3160a10abd48f39763bb76027455036efc8a0dc0fc7b69cfa451",
+      "caseId": "QB-FOLLOW-02",
+      "plan": 2,
+      "turn": 2,
+      "rawVerdict": "correct",
+      "areaCount": 4,
+      "allRowsIncludingRepeatedMentionsMatch": true,
+      "singleMentionPerAreaAndCorrect": true,
+      "byArea": [
+        {
+          "distinctLabelRows": 1,
+          "rowsChecked": [
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0006259
+            }
+          ]
+        },
+        {
+          "distinctLabelRows": 1,
+          "rowsChecked": [
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0037978
+            }
+          ]
+        },
+        {
+          "distinctLabelRows": 1,
+          "rowsChecked": [
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0028978
+            }
+          ]
+        },
+        {
+          "distinctLabelRows": 1,
+          "rowsChecked": [
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0037799
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "answerDigest": "sha256:28aabe0e659d4deea06cc5c6f10a2ad4be4476855161ba4e3aa607ac8035b1f8",
+      "caseId": "QB-FOLLOW-02",
+      "plan": 3,
+      "turn": 2,
+      "rawVerdict": "correct",
+      "areaCount": 4,
+      "allRowsIncludingRepeatedMentionsMatch": true,
+      "singleMentionPerAreaAndCorrect": true,
+      "byArea": [
+        {
+          "distinctLabelRows": 1,
+          "rowsChecked": [
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0006259
+            }
+          ]
+        },
+        {
+          "distinctLabelRows": 1,
+          "rowsChecked": [
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0037978
+            }
+          ]
+        },
+        {
+          "distinctLabelRows": 1,
+          "rowsChecked": [
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0028978
+            }
+          ]
+        },
+        {
+          "distinctLabelRows": 1,
+          "rowsChecked": [
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0037799
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
