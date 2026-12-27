@@ -15,10 +15,12 @@ export function permitsTableDuty(grants: unknown, uid: string, tool: PruningTool
   const capability = descriptor.capability;
   return grants.some(grant => record(grant) &&
     typeof grant.grant_id === "string" && grant.grant_id.trim().length > 0 &&
-    grant.subject_account_uid === uid && grant.enabled !== false &&
+    grants.filter(other => record(other) && other.grant_id === grant.grant_id).length === 1 &&
+    grant.subject_account_uid === uid && (grant.enabled === undefined || grant.enabled === true) &&
     typeof grant.revision === "number" && Number.isSafeInteger(grant.revision) && grant.revision > 0 &&
     record(grant.scope) && Object.keys(grant.scope).every(key => key === "connection_id") &&
     Array.isArray(grant.scope.connection_id) && grant.scope.connection_id.includes(connection) &&
+    grant.scope.connection_id.every(id => typeof id === "string" && id.trim() && id === id.trim() && id !== "*") &&
     Array.isArray(grant.capabilities) && grant.capabilities.some(entry => record(entry) &&
       entry.capability_id === "cap." + capability && entry.action === capability.split(".").at(-1) &&
       entry.view === "table"));
@@ -60,7 +62,9 @@ export function registerPruningRoutes(app: FastifyInstance, projectRoot: () => P
       if (auditId === undefined) throw new Error("audit unavailable");
       await authorize([request.params.conn]);
       const args = toArgs(request, tool);
-      const data = await dispatchPruning({ actor, projectRoot: await projectRoot(), authorize }, tool, args);
+      const data = await dispatchPruning({
+        actor: "webui:" + uid, projectRoot: await projectRoot(), authorize
+      }, tool, args);
       completed = true;
       await updateConfigChangeStatus({ id: auditId, writeStatus: "committed",
         newSummary: { targetCount: 1, dryRun: "dryRun" in args && args.dryRun === true } });

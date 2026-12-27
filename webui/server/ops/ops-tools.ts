@@ -903,7 +903,7 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     };
     try {
       return opsOk(await dispatchPruning(
-        { actor, projectRoot: invocation.projectRoot, authorize }, invocation.toolName, invocation.args
+        { actor: "ops:" + actor, projectRoot: invocation.projectRoot, authorize }, invocation.toolName, invocation.args
       ));
     } catch (cause) {
       const error = safeError(cause);

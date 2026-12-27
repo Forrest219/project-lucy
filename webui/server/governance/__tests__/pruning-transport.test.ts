@@ -122,13 +122,15 @@ describe("REQ-0199 · transport and authority", () => {
 
   it("never joins grants across subjects, actions, views, scopes or revisions", () => {
     const permits = (rows: unknown[]) => permitsTableDuty(rows, "uid", "gov_table_profile", "mysql");
-    const miss = { ...grant, scope: { connection_id: ["*"] } };
-    for (const bad of [{ revision: 0 }, { subject_account_uid: "other" }, { enabled: false },
+    const miss = { ...grant, grant_id: "miss", scope: { connection_id: ["*"] } };
+    for (const bad of [{ revision: 0 }, { subject_account_uid: "other" }, { enabled: false }, { enabled: "false" },
+      { scope: { connection_id: ["*", "mysql"] } },
       { capabilities: grant.capabilities.map(c => ({ ...c, view: "all" })) },
       { capabilities: grant.capabilities.map(c => ({ ...c, action: "get" })) },
       { scope: { connection_id: ["mysql"], schema_id: ["other"] } }]) {
       expect(permits([miss, { ...grant, ...bad }])).toBe(false);
     }
+    expect(permits([grant, grant])).toBe(false);
     expect(permits([grant])).toBe(true);
   });
 
@@ -158,6 +160,7 @@ describe("REQ-0199 · transport and authority", () => {
     const put = () => server.inject({ method: "PUT", url: base + "field-exposure",
       payload: { mode: "replace", excludedColumns: ["memo"], dryRun: true } });
     expect((await put()).json().data).toMatchObject({ activated: false, targets: [target], dryRun: true });
+    expect(mocks.write.mock.calls[0][0].actor).toBe("webui:uid");
     const conflicts = [{ column: "memo", kind: "dimension" }];
     mocks.write.mockRejectedValueOnce(new GovernanceError(409, "b1", "引用冲突", conflicts));
     const response = await put();
