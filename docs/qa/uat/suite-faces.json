@@ -1949,6 +1949,19 @@
         "reason": "REQ-0199 新增控制面只读探查与字段暴露草稿工具（gov_*）并衔接发布切代后的 MCP 查数暴露过滤，虽有独立只读通道与并发舱壁隔离，仍关联 UAT-MIP 复核未裁剪表零回归及探查并发期间数据面查数时延零退化。"
       }
     },
+    "UAT-SUITE-AGENT-WORKSPACE-DASHBOARDS": {
+      "dir": "agent-workspace-dashboards",
+      "faces": [
+        "mcp",
+        "api",
+        "webui"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "REQ-0304 涉及代理授权、凭据失效与批量提取并发，关联 UAT-MIP 的认证、拒绝、撤权、恢复与问数混合负载场景。"
+      }
+    },
     "UAT-SUITE-REQ0326-HELP-CENTER-MAJOR-UPGRADE": {
       "dir": "req0326-help-center-major-upgrade",
       "faces": [
