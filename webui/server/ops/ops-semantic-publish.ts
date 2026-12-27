@@ -155,6 +155,16 @@ export async function invokeSemanticPublish(
     if (code === "ops_batch_not_owned") return denied();
     if (code === "PUBLISH_IN_PROGRESS") return opsDeny("ops_publish_window_busy");
     if (code === "semantic_recovery_required") return opsDeny("ops_operation_recovery_required");
+    // A synchronous promote failure can already have a durable rollback
+    // verdict. Re-read with current authority, without attempting the write.
+    if (claimed) {
+      const release = await consumeSemanticBatch(root, identity, {
+        validationId: id, planDigest: args.confirm_digest, idempotencyKey: key,
+        confirmationDigest: plan.receipt.confirmationDigest
+      }, "replayOnly").catch(() => null);
+      if (release && release.status === "promote_failed")
+        return opsOk({ ...settle(db, opKey, release), replayed: false });
+    }
     if (claimed || existing) return opsDeny("ops_operation_recovery_required", { operation_id: opKey },
       "请保留原幂等键，核实发布记录和恢复状态，切勿另行提交。");
     return opsDeny("ops_plan_blocked", undefined, "整批提交未获准，请重新核实计划或由有权人员在工作台查看。");
