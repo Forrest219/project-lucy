@@ -20,8 +20,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S3 |
-| 状态 | S3｜开发授权已获得（v0.4）。已接入角色和行策略受托只读工具及兼容别名。角色写入与模板绑定、共同提交和恢复待完成。[集成裁决](../reviews/2026-12-27-ops-s5-integration.md)。正式 UAT **NOT RUN** |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜开发授权已获得（v0.4）。单体文件权限模式已接入受托角色新建、复制、修改与静态行策略绑定及解绑。首轮公共调用的连接字段映射已修复，集成候选待复验。[集成裁决](../reviews/2026-12-27-ops-s5-integration.md)。正式 UAT **NOT RUN** |
 | 关联需求 | [REQ-0177](../backlog/entries/REQ-0177-ops-config-assistant-access-governance.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-config-assistant-access-governance-plan.md) |
 | 产品线 | [REQ-0182 Program](lucy-20261203-ops-full-config-assistant-program-spec.md) |
