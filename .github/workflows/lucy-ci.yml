@@ -653,7 +653,7 @@ jobs:
 
   event-loop-gate:
     # Tier-1 daily event-loop & DISPLAY_SNAPSHOT_BUSY regression gate (SC-13/SC-14).
-    # Self-contained in-process SQLite scale fixture (~70-90s, no Docker/Playwright/privileged drop_caches).
+    # SQLite scale + REQ-0330 loopback HTTP with two large manifests. No Docker, KTX or browser.
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     needs: ci-scope
@@ -677,19 +677,30 @@ jobs:
       - run: npm ci
         if: env.ACTIVE == 'true'
         working-directory: webui
-      - name: Event-loop relief & livez p99/max gate
+      - name: Event-loop relief, livez p99/max and workbench HTTP gate
         id: required_check
         if: env.ACTIVE == 'true'
-        run: npm run gate:event-loop
+        run: |
+          npm run gate:event-loop
+          node --test scripts/uat/__tests__/req0330-workbench.test.mjs
+          webui/node_modules/.bin/tsx scripts/uat/req0330-workbench.mjs
+          test -s inbox/req0330-workbench.json
+      - name: Collect event-loop reports, including failures
+        if: env.ACTIVE == 'true' && always()
+        run: |
+          mkdir -p inbox/event-loop
+          for report in inbox/event-loop-relief-perf.json inbox/req0330-workbench.json; do
+            if [ -f "$report" ]; then mv "$report" inbox/event-loop/; fi
+          done
       - name: Check artifact for credentials
         id: evidence_check
         if: env.ACTIVE == 'true' && always()
-        run: node scripts/gates/evidence-redaction-gate.mjs --artifacts inbox/event-loop-relief-perf.json
+        run: node scripts/gates/evidence-redaction-gate.mjs --artifacts inbox/event-loop
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: env.ACTIVE == 'true' && always() && steps.evidence_check.outcome == 'success'
         with:
           name: event-loop-relief-report
-          path: inbox/event-loop-relief-perf.json
+          path: inbox/event-loop
           retention-days: 14
           if-no-files-found: warn
 
