@@ -5,11 +5,9 @@
  * security checkpoint mount, and an offline, empty target.
  */
 import { parseArgs } from "node:util";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import {
   captureConsistentRecoveryPoint, ConsistentRecoveryError, exportSecurityBaseline,
-  RECOVERY_TASK_LEDGER_REL, restoreToIndependentVolume, verifyRecoveryExecution
+  captureTaskStatus, restoreToIndependentVolume, verifyRecoveryExecution
 } from "./consistent-recovery.js";
 import { currentRecoveryAdmission } from "./admission.js";
 
@@ -62,13 +60,16 @@ async function main() {
     case "status": {
       if (values.target) {
         const state = await currentRecoveryAdmission(values.target);
-        return { task: state.task, point: state.point, phase: state.phase, ...(state.partialReaders ? { scope: "partial" } : {}), ownerConfirmed: !!state.owner, business: "pending" };
+        return {
+          task: state.task, point: state.point, phase: state.phase,
+          ...(state.partialReaders && state.phase !== "isolated" ? { scope: "partial" } : {}),
+          ownerConfirmed: !!state.owner, business: "pending",
+          ...(state.phase === "restoring" ? {
+            next: "恢复尚未完成。请确认原任务已停止并保留当前隔离卷，再用同一恢复点和独立空卷重试。"
+          } : {})
+        };
       }
-      const task = required(values.task);
-      const ledger = await readFile(path.join(required(values.source), RECOVERY_TASK_LEDGER_REL), "utf8");
-      const record = ledger.trim().split("\n").reverse().map(line => JSON.parse(line)).find(row => row.task_id === task);
-      if (!record) throw new Error("unknown_task");
-      return { task, point: record.recovery_point_id, phase: record.action, digest: record.integrity_digest };
+      return captureTaskStatus(required(values.source), required(values.task));
     }
     case "verify": return verifyRecoveryExecution(required(values.target), required(values.current), values.agent);
     default: return { usage };

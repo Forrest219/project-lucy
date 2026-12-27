@@ -65,6 +65,14 @@ export async function readRecoveryAdmission(root: string): Promise<RecoveryAdmis
   const info = await lstat(file);
   if (!info.isFile() || info.nlink !== 1 || (info.mode & 0o077)) throw new Error("recovery_state_unsafe");
   const state: RecoveryAdmission = JSON.parse(await readFile(file, "utf8"));
+  // The private claim is written before the first restored file. An
+  // interrupted install must remain discoverable even without the instance
+  // file. Return only identifying fields, never an owner or a reader permit.
+  if (state.phase === "restoring" && [state.point, state.manifestDigest, state.task, state.instance]
+      .every(value => typeof value === "string" && value.length > 0)) {
+    const { point, manifestDigest, task, instance } = state;
+    return { point, manifestDigest, task, instance, phase: "restoring" };
+  }
   if (!state.point || !state.manifestDigest || !state.task || !state.instance ||
       state.instance !== (await readFile(path.join(root, ".ktx-ui/semantic-instance-id"), "utf8")).trim() ||
       !["restoring", "isolated", "pending_execution", "verified"].includes(state.phase) ||
@@ -93,6 +101,12 @@ export async function currentRecoveryAdmission(root: string, verifiedBoot?: { bi
   if (state.owner) {
     const { verifyCurrentOwner } = await import("./authority.js");
     state.owner = await verifyCurrentOwner(root, source, state.owner.uid).catch(() => undefined);
+  }
+  if (state.phase === "pending_execution") {
+    const { recoverySecurityDigest } = await import("./consistent-recovery.js");
+    if (!state.sourceDigest || !state.targetDigest || state.sourceDigest !== await recoverySecurityDigest(source) ||
+        state.targetDigest !== await recoverySecurityDigest(root)) return { ...state, phase: "isolated" };
+    return state;
   }
   if (state.phase !== "verified") return state;
   // Revalidate durable proofs. No target is admitted by a status string alone.

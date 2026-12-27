@@ -39,6 +39,24 @@ async function coordinator(root: string) {
   }
 }
 
+// A capture can exit after publishing its manifest and never enter its
+// release handler. An expired row is already inert. Remove only that owner’s
+// acknowledgement set, even if another task has since obtained the lease.
+function expireAbandonedLease(db: Database.Database, now: number) {
+  const expired = db.prepare("SELECT owner FROM freeze WHERE deadline<=?").get(now) as { owner: string } | undefined;
+  if (!expired) return;
+  db.transaction(() => {
+    db.prepare("DELETE FROM freeze WHERE owner=? AND deadline<=?").run(expired.owner, now);
+    db.prepare("UPDATE participants SET ack=NULL WHERE ack=?").run(expired.owner);
+  }).immediate();
+}
+
+export async function retireExpiredFreeze(root: string) {
+  const db = await coordinator(root);
+  try { expireAbandonedLease(db, Date.now()); }
+  finally { db.close(); }
+}
+
 export async function participateInFreeze(root: string, ingress: Ingress) {
   const db = await coordinator(root);
   const id = randomUUID();
@@ -58,6 +76,7 @@ export async function participateInFreeze(root: string, ingress: Ingress) {
     try {
       const now = Date.now();
       const row = current.get(now) as { owner: string } | undefined;
+      if (!row && frozen && lastBeat > 0) expireAbandonedLease(db, now);
       frozen = Boolean(row);
       const ack = !active && row ? row.owner : null;
       if (ack !== previousAck || now - lastBeat >= 500) {
