@@ -240,7 +240,9 @@ async function ensurePrivateDir(dirPath: string): Promise<void> {
   await chmod(dirPath, 0o700);
 }
 
-async function writePrivateFileAtomic(filePath: string, content: string | Buffer): Promise<void> {
+async function writePrivateFileAtomic(
+  filePath: string, content: string | Buffer, publish?: (commit: () => Promise<void>) => Promise<void>
+): Promise<void> {
   const dir = path.dirname(filePath);
   await ensurePrivateDir(dir);
   const tmpPath = path.join(
@@ -254,7 +256,8 @@ async function writePrivateFileAtomic(filePath: string, content: string | Buffer
     await handle.sync();
     await handle.close();
     handle = undefined;
-    await rename(tmpPath, filePath);
+    if (publish) await publish(() => rename(tmpPath, filePath));
+    else await rename(tmpPath, filePath);
     await chmod(filePath, 0o600);
     await fsyncDirectory(dir);
   } catch (error) {
@@ -1112,6 +1115,15 @@ export async function captureConsistentRecoveryPoint(input: {
       return { files, databases };
     };
     const { files: regularFiles, databases: databaseRefs } = await inventory();
+    const databaseIdentities = new Map<string, string>();
+    const identifyDb = async (file: SourceFileRef) => {
+      const info = await optionalFile(file.abs);
+      if (!info || await realpath(file.abs) !== path.join(await realpath(projectRootAbs), file.rel)) {
+        throw new Error("recovery_source_unsafe");
+      }
+      return [info.dev, info.ino].join("/");
+    };
+    for (const file of databaseRefs) databaseIdentities.set(file.rel, await identifyDb(file));
     await freeze.lockDatabases(databaseRefs.map(db => db.abs));
     requireSettledWriters(projectRootAbs);
     const security = await computeSecurityStateSummary(projectRootAbs);
@@ -1202,6 +1214,9 @@ export async function captureConsistentRecoveryPoint(input: {
         stableJson(references) !== stableJson(await externalReferences())) {
       throw new Error("recovery_authority_changed");
     }
+    for (const file of after.databases) {
+      if (databaseIdentities.get(file.rel) !== await identifyDb(file)) throw new Error("recovery_database_changed");
+    }
     for (const file of after.files.values()) {
       if (pinned.get(file.rel) !== await fingerprint(file)) throw new Error("recovery_file_changed");
     }
@@ -1238,7 +1253,7 @@ export async function captureConsistentRecoveryPoint(input: {
     };
     const manifestPath = path.join(outputDirAbs, RECOVERY_MANIFEST_FILE);
     freeze.check();
-    await writePrivateFileAtomic(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+    await writePrivateFileAtomic(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, freeze.publish);
 
     await appendTaskLedger(projectRootAbs, {
       action: "capture_completed",
