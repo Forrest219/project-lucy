@@ -320,11 +320,20 @@ export type BudgetSettlementResult = {
   failedKind?: BudgetFailedKind;
 };
 
-export type BudgetTicket = {
+export type BudgetReceipt = {
   scopeKey: string;
   windowId: number;
   round: number;
+  generation?: number;
   requestId: string;
+};
+
+function sameWindow(a: BudgetState, b: BudgetState | BudgetReceipt): boolean {
+  return (a.round ?? 0) === (b.round ?? 0) && (a.windowId ?? 0) === (b.windowId ?? 0)
+    && (b.generation === undefined || (a.generation ?? 0) === b.generation);
+}
+
+export type BudgetTicket = BudgetReceipt & {
   startMonoMs: number;
   settled: boolean;
   /** 代理在结算前可写入；settle 优先读 flags.failedKind，其次本字段。 */
@@ -334,6 +343,7 @@ export type BudgetTicket = {
 export type BudgetAllow = {
   action: "allow";
   ticket?: BudgetTicket;
+  metaReceipt?: BudgetReceipt;
   continued?: boolean;
   /** P1-74：本次准入兑现了一个 mode=new_question 重开声明（新问询生命周期）。 */
   reopened?: boolean;
@@ -489,12 +499,17 @@ export type BudgetLoadResult = BudgetState | { row: BudgetState; appliedKeys?: s
  * 调用方把候选态当作已发布行。重复键不得覆盖已提交行。
  */
 export interface BudgetPersistence {
-  load(scopeKey: string): Promise<BudgetLoadResult>;
+  /** The SQLite adapter uses optimistic preconditions and a shared scope deadline. */
+  versioned?: boolean;
+  load(scopeKey: string, deadlineMs?: number, recovery?: boolean): Promise<BudgetLoadResult>;
   save(
     scopeKey: string,
     state: BudgetState,
-    idempotencyKey?: string
-  ): Promise<void | { row: BudgetState; appliedKeys: string[] }>;
+    idempotencyKey?: string,
+    expected?: BudgetState | null,
+    deadlineMs?: number,
+    recovery?: boolean
+  ): Promise<void | { row: BudgetState; appliedKeys: string[]; duplicate?: boolean }>;
   listScopes(): Promise<string[]>;
 }
 /**
@@ -516,6 +531,8 @@ export function isQuestionDataTool(tool: string | undefined): boolean {
   return Boolean(tool && DATA_TOOLS.has(tool));
 }
 
+class StaleBudgetSnapshot extends Error {}
+
 export class QuestionBudget {
   private readonly turns = new Map<string, BudgetState>();
   private persistence: BudgetPersistence | null = null;
@@ -532,9 +549,19 @@ export class QuestionBudget {
    * 边界，进程内串行即已封住这个窗口。
    */
   private readonly scopeQueues = new Map<string, Promise<void>>();
+  private readonly deadlines = new Map<string, number>();
+  private readonly durable = new Map<string, BudgetState | null>();
+  private readonly unconfirmed = new Map<string, BudgetState>();
+  private readonly pendingSettlements = new Map<string, Map<string, { ticket: BudgetTicket; billed: number }>>();
+  private readonly lastMeta = new Map<string, BudgetReceipt>();
+
+  private remaining(scopeKey: string): number {
+    return Math.max(0, (this.deadlines.get(scopeKey) ?? performance.now() + 2000) - performance.now());
+  }
 
   /** D-24：把 fn 排进 scopeKey 的串行队列（前一环失败不影响后一环）。 */
   private async withScopeSerialization<T>(scopeKey: string, fn: () => Promise<T>): Promise<T> {
+    const deadline = performance.now() + 2000;
     const previous = this.scopeQueues.get(scopeKey) ?? Promise.resolve();
     let release: () => void = () => {};
     const gate = new Promise<void>((resolve) => {
@@ -543,9 +570,22 @@ export class QuestionBudget {
     const tail = previous.then(() => gate);
     this.scopeQueues.set(scopeKey, tail);
     await previous;
+    this.deadlines.set(scopeKey, deadline);
     try {
-      return await fn();
+      for (;;) {
+        // Reload durable state before deciding. Worker replacement never ends
+        // an in-flight request; the main process keeps its live occupancy.
+        const state = this.turns.get(scopeKey);
+        if (state && this.persistence?.versioned && !state.commitUnverified) state.loaded = false;
+        try {
+          return await fn();
+        } catch (error) {
+          if (!(error instanceof StaleBudgetSnapshot)) throw error;
+          // Only CAS conflicts are safe to re-decide. The original deadline stays fixed.
+        }
+      }
     } finally {
+      this.deadlines.delete(scopeKey);
       release();
       // 只有仍是队尾时才清掉，避免把后来者的等待句柄删掉。
       if (this.scopeQueues.get(scopeKey) === tail) this.scopeQueues.delete(scopeKey);
@@ -635,6 +675,7 @@ export class QuestionBudget {
       canBegin?: boolean;
       /** REQ-0122 D1：工具分层；缺省按 query（旁路入口／旧调用方）。 */
       toolName?: string;
+      canDispatch?: () => boolean;
     }
   ): Promise<BudgetDecision> {
     const scopeKey = this.resolveScopeKey(turnId, fallbackScope, options);
@@ -655,6 +696,7 @@ export class QuestionBudget {
       if (decision.kind === "reject") {
         return budgetConcurrencyReject();
       }
+      if (options?.canDispatch?.() === false) return this.unavailableStop(state);
       const committed = await this.commit(scopeKey, decision.candidate, decision.idempotencyKey, now);
       if (!committed) return this.unavailableStop(state);
       if (decision.kind === "stop") {
@@ -667,19 +709,28 @@ export class QuestionBudget {
           decision.exhaustionSnapshot
         );
       }
+      // A confirmed debit can outlive its client. Reconcile this operation
+      // under the same key on the next scope read; never dispatch it late.
+      if (options?.canDispatch?.() === false || this.remaining(scopeKey) <= 0) {
+        this.markUnconfirmed(scopeKey, state, committed, decision.idempotencyKey);
+        return this.unavailableStop(state);
+      }
+      const receipt: BudgetReceipt = {
+        scopeKey, windowId: committed.windowId ?? 0, round: committed.round ?? 0,
+        generation: committed.generation ?? 0, requestId: decision.requestId
+      };
       if (decision.kind === "allow-meta") {
+        this.lastMeta.set(scopeKey, receipt);
         return {
           action: "allow",
+          metaReceipt: receipt,
           continued: decision.continued,
           reopened: decision.reopened,
           ...(decision.exhaustionSnapshot ? { budgetSnapshot: decision.exhaustionSnapshot } : {})
         };
       }
       const ticket: BudgetTicket = {
-        scopeKey,
-        windowId: committed.windowId ?? 0,
-        round: committed.round ?? 0,
-        requestId: decision.requestId,
+        ...receipt,
         startMonoMs: this.monoNow(),
         settled: false
       };
@@ -863,8 +914,6 @@ export class QuestionBudget {
     if (ticket.settled) return { settled: true };
     return this.withScopeSerialization(ticket.scopeKey, async () => {
       if (ticket.settled) return { settled: true };
-      const state = await this.loadState(ticket.scopeKey, Date.now());
-      if (state.commitUnverified || state.processUnavailable) return { settled: false };
       const rawDelta = Math.min(
         QUESTION_BUDGET_ABS_EXEC_MS,
         Math.max(0, endMonoMs - ticket.startMonoMs)
@@ -873,15 +922,11 @@ export class QuestionBudget {
       const billedDelta = isFailedKindCapEligible(failedKind)
         ? Math.min(rawDelta, questionBudgetFailedCallCapMs())
         : rawDelta;
-      const candidate = this.cloneState(state);
-      if ((state.round ?? 0) === ticket.round && (state.windowId ?? 0) === ticket.windowId) {
-        candidate.busyMs = (candidate.busyMs ?? 0) + billedDelta;
-      } else {
-        this.addArchived(candidate, ticket.round, ticket.windowId, billedDelta);
-      }
-      candidate.inflight = Math.max(0, (candidate.inflight ?? 0) - 1);
-      candidate.currentConcurrency = Math.max(0, (candidate.currentConcurrency ?? 0) - 1);
-      const committed = await this.commit(ticket.scopeKey, candidate, `settle:${ticket.requestId}`, Date.now());
+      const backlog = this.pendingSettlements.get(ticket.scopeKey) ?? new Map();
+      if (!backlog.has(ticket.requestId)) backlog.set(ticket.requestId, { ticket, billed: billedDelta });
+      this.pendingSettlements.set(ticket.scopeKey, backlog);
+      const state = await this.loadState(ticket.scopeKey, Date.now());
+      const committed = !state.processUnavailable && ticket.settled;
       if (!committed) {
         return {
           settled: false,
@@ -918,7 +963,7 @@ export class QuestionBudget {
       if (ticket.settled) return { refunded: false };
       const state = await this.loadState(ticket.scopeKey, Date.now());
       if (state.processUnavailable || state.commitUnverified) return { refunded: false };
-      if ((state.round ?? 0) !== ticket.round || (state.windowId ?? 0) !== ticket.windowId) {
+      if (!sameWindow(state, ticket) || this.memoryKeys.get(ticket.scopeKey)?.has(`settle:${ticket.requestId}`)) {
         return { refunded: false };
       }
       const candidate = this.cloneState(state);
@@ -935,20 +980,23 @@ export class QuestionBudget {
 
   /**
    * REQ-0122／UAT F1 修复：容量舱壁（元数据池）拒绝后的对称退账（meta 桶）。
-   * allow-meta 路径不产生 ticket（其内部 requestId 不上浮），退账键用独立
-   * 随机 UUID：单次请求内拒绝路径只走一次，键唯一即可；崩溃恢复语义由
-   * appliedKeys 幂等落库承担。
+   * Reuse the admission identity on every retry. Production always supplies
+   * the receipt; the single-request API can still use the last admission.
    */
-  async refundMetaAdmission(scopeKey: string): Promise<{ refunded: boolean }> {
+  async refundMetaAdmission(scopeKey: string, receipt = this.lastMeta.get(scopeKey)): Promise<{ refunded: boolean }> {
+    if (!receipt || receipt.scopeKey !== scopeKey) return { refunded: false };
     return this.withScopeSerialization(scopeKey, async () => {
       const state = await this.loadState(scopeKey, Date.now());
-      if (state.processUnavailable || state.commitUnverified) return { refunded: false };
+      const refundKey = `refund-meta:${receipt.requestId}`;
+      const keys = this.memoryKeys.get(scopeKey);
+      if (state.processUnavailable || state.commitUnverified || !sameWindow(state, receipt)
+          || !keys?.has(`admit-meta:${receipt.requestId}`) || keys.has(refundKey) || !state.metaCalls) {
+        return { refunded: false };
+      }
       const candidate = this.cloneState(state);
-      const before = candidate.metaCalls ?? 0;
-      if (before <= 0) return { refunded: false };
-      candidate.metaCalls = before - 1;
-      candidate.attempts = Math.max(0, (candidate.attempts ?? 0) - 1);
-      const committed = await this.commit(scopeKey, candidate, `refund-meta:${randomUUID()}`, Date.now());
+      candidate.metaCalls = state.metaCalls - 1;
+      candidate.attempts = Math.max(0, candidate.attempts - 1);
+      const committed = await this.commit(scopeKey, candidate, refundKey, Date.now());
       return { refunded: Boolean(committed) };
     });
   }
@@ -991,11 +1039,23 @@ export class QuestionBudget {
   /** 释放一次并发占用。稳定作用域下优先按票据结算，这里只服务旧的 `turn:` 键。 */
   async release(turnId: string | undefined, fallbackScope?: string): Promise<void> {
     const scopeKey = this.scopeKeyFor(turnId, fallbackScope);
-    const state = this.turns.get(scopeKey);
-    if (!state) return;
-    state.currentConcurrency = Math.max(0, (state.currentConcurrency ?? 0) - 1);
-    state.inflight = Math.max(0, (state.inflight ?? 0) - 1);
-    if (this.persistence) await this.persistence.save(scopeKey, state);
+    await this.withScopeSerialization(scopeKey, async () => {
+      if (!this.turns.has(scopeKey)) return;
+      const state = await this.loadState(scopeKey, Date.now());
+      if (state.processUnavailable) return;
+      const candidate = this.cloneState(state);
+      candidate.currentConcurrency = Math.max(0, candidate.currentConcurrency - 1);
+      candidate.inflight = Math.max(0, (candidate.inflight ?? 0) - 1);
+      try {
+        await this.persistence?.save(scopeKey, candidate, undefined, this.durable.get(scopeKey), this.remaining(scopeKey));
+        this.publish(candidate);
+      } catch (error) {
+        if (this.retryStale(scopeKey, error)) throw new StaleBudgetSnapshot();
+        // Legacy releases have no operation key. Only release the known local
+        // slot; a subsequent durable read is required before using this scope.
+        this.markUnconfirmed(scopeKey, candidate, candidate, null);
+      }
+    });
   }
 
   ensureTurn(turnId: string | undefined, now: number): void {
@@ -1029,6 +1089,10 @@ export class QuestionBudget {
   resetForTests(): void {
     this.turns.clear();
     this.memoryKeys.clear();
+    this.unconfirmed.clear();
+    this.lastMeta.clear();
+    this.pendingSettlements.clear();
+    this.durable.clear();
   }
 
   private resolveScopeKey(
@@ -1356,6 +1420,33 @@ export class QuestionBudget {
     };
   }
 
+  // Keep a bounded receipt for each already occupied slot, including when
+  // loading the durable state fails before we can issue the settlement.
+  private async flushSettlements(scopeKey: string, state: BudgetState): Promise<BudgetState> {
+    const backlog = this.pendingSettlements.get(scopeKey);
+    if (!backlog) return state;
+    for (const [id, { ticket, billed }] of backlog) {
+      const keys = this.memoryKeys.get(scopeKey);
+      if (!keys?.has(`settle:${id}`) && !keys?.has(`refund:${id}`)) {
+        const candidate = this.cloneState(state);
+        if (sameWindow(state, ticket)) candidate.busyMs = (candidate.busyMs ?? 0) + billed;
+        else this.addArchived(candidate, ticket.round, ticket.windowId, billed);
+        candidate.inflight = Math.max(0, (candidate.inflight ?? 0) - 1);
+        candidate.currentConcurrency = Math.max(0, candidate.currentConcurrency - 1);
+        const committed = await this.commit(scopeKey, candidate, `settle:${id}`, Date.now(), state);
+        if (!committed) {
+          state.processUnavailable = true;
+          return state;
+        }
+        state = committed;
+      }
+      ticket.settled = true;
+      backlog.delete(id);
+    }
+    this.pendingSettlements.delete(scopeKey);
+    return state;
+  }
+
   private async loadState(scopeKey: string, now: number, store = true): Promise<BudgetState> {
     if (!store) {
       const existing = this.turns.get(scopeKey);
@@ -1393,13 +1484,20 @@ export class QuestionBudget {
     if (this.persistence && !state.loaded) {
       let loaded: BudgetLoadResult;
       try {
-        loaded = await this.persistence.load(scopeKey);
+        if (this.remaining(scopeKey) <= 0) throw new Error("question_budget_deadline");
+        loaded = await this.persistence.load(scopeKey, this.remaining(scopeKey));
       } catch {
         state.processUnavailable = true;
         return state;
       }
       const normalized = this.normalizeLoad(loaded);
+      if (!normalized.row && this.durable.get(scopeKey)) {
+        state.processUnavailable = true;
+        return state;
+      }
+      this.durable.set(scopeKey, normalized.row);
       if (normalized.row) {
+        const live = state;
         state = this.cloneState({ ...this.freshState(scopeKey, now), ...normalized.row, scopeKey });
         // P1-74 / SC-E9b：旧行缺 continuationPolicy 时仅按持久 turnId 推导一次
         // （有 turn=active，否则 inactive）；推导值随下一次同事务提交落库。
@@ -1409,12 +1507,10 @@ export class QuestionBudget {
         }
         state.generation = normalized.row.generation ?? 0;
         if (normalized.row.pendingReopen === undefined) state.pendingReopen = null;
-        state.inflight = 0;
-        state.currentConcurrency = 0;
+        state.inflight = live.inflight ?? 0;
+        state.currentConcurrency = live.currentConcurrency ?? 0;
         this.turns.set(scopeKey, state);
-        const keys = this.memoryKeys.get(scopeKey) ?? new Set<string>();
-        for (const key of normalized.appliedKeys) keys.add(key);
-        this.memoryKeys.set(scopeKey, keys);
+        this.memoryKeys.set(scopeKey, new Set(normalized.appliedKeys));
       }
       state.loaded = true;
       state.processUnavailable = false;
@@ -1426,7 +1522,7 @@ export class QuestionBudget {
       if (!recovered) return state;
       state = recovered.row;
     }
-    return state;
+    return this.flushSettlements(scopeKey, state);
   }
 
   private normalizeLoad(raw: BudgetLoadResult): { row: BudgetState | null; appliedKeys: string[] } {
@@ -1438,17 +1534,74 @@ export class QuestionBudget {
     return { row: null, appliedKeys: [] };
   }
 
-  private async recover(current: BudgetState): Promise<{ row: BudgetState; keyApplied: boolean } | null> {
+  private retryStale(scopeKey: string, error: unknown): boolean {
+    return this.persistence?.versioned === true && this.remaining(scopeKey) > 0
+      && (error as { code?: string } | null)?.code === "question_budget_stale";
+  }
+
+  private markUnconfirmed(scopeKey: string, current: BudgetState, candidate: BudgetState, key: string | null): void {
+    this.unconfirmed.set(scopeKey, candidate);
+    current.commitUnverified = true;
+    current.processUnavailable = true;
+    current.unverifiedKey = key;
+    this.turns.set(scopeKey, current);
+  }
+
+  private async recover(current: BudgetState, abandoned = true): Promise<{ row: BudgetState; keyApplied: boolean } | null> {
     if (!current.commitUnverified) return { row: current, keyApplied: false };
-    if (!this.persistence) return null;
+    const scopeKey = current.scopeKey ?? "";
+    const pending = this.unconfirmed.get(scopeKey);
+    if (!this.persistence || !pending || this.remaining(scopeKey) <= 0) return null;
     let loaded: BudgetLoadResult;
     try {
-      loaded = await this.persistence.load(current.scopeKey ?? "");
+      loaded = await this.persistence.load(scopeKey, this.remaining(scopeKey), true);
     } catch {
       current.processUnavailable = true;
       return null;
     }
     const normalized = this.normalizeLoad(loaded);
+    if (!normalized.row && this.durable.get(scopeKey)) return null;
+    const key = current.unverifiedKey ?? "";
+    let keyApplied = normalized.appliedKeys.includes(key);
+    const compensated = key.replace(/^admit(-meta)?:/, "refund$1:");
+    const admission = key !== compensated;
+    if (abandoned && admission && keyApplied && normalized.row && sameWindow(normalized.row, pending)
+        && !normalized.appliedKeys.includes(compensated)) {
+      // Confirmed debit, no dispatch. Never transfer a refund to another window.
+      const refund = this.cloneState(normalized.row);
+      if (key.startsWith("admit-meta:")) {
+        if (!refund.metaCalls) return null;
+        refund.metaCalls -= 1;
+      } else {
+        if (!refund.calls) return null;
+        refund.calls -= 1;
+      }
+      refund.attempts = Math.max(0, refund.attempts - 1);
+      refund.currentConcurrency = current.currentConcurrency;
+      refund.inflight = current.inflight;
+      try {
+        const saved = await this.persistence.save(scopeKey, refund, compensated, normalized.row, this.remaining(scopeKey), true);
+        if (!saved || !saved.appliedKeys.includes(compensated)) return null;
+        normalized.row = saved.row;
+        normalized.appliedKeys = saved.appliedKeys;
+      } catch {
+        return null;
+      }
+    } else if (!keyApplied && /^(settle|refund|refund-meta):/.test(key) && this.persistence.versioned) {
+      // A completion is never re-issued against a newer snapshot.
+      try {
+        const saved = await this.persistence.save(scopeKey, pending, key, this.durable.get(scopeKey), this.remaining(scopeKey), true);
+        if (!saved || !saved.appliedKeys.includes(key)) return null;
+        normalized.row = saved.row;
+        normalized.appliedKeys = saved.appliedKeys;
+        keyApplied = true;
+      } catch {
+        return null;
+      }
+    }
+    this.durable.set(scopeKey, normalized.row);
+    this.memoryKeys.set(scopeKey, new Set(normalized.appliedKeys));
+    this.unconfirmed.delete(scopeKey);
     const row = normalized.row
       ? this.cloneState({ ...this.freshState(current.scopeKey ?? "", current.startedAt), ...normalized.row })
       : this.freshState(current.scopeKey ?? "", current.startedAt);
@@ -1465,10 +1618,10 @@ export class QuestionBudget {
     row.processUnavailable = false;
     row.commitUnverified = false;
     row.unverifiedKey = null;
-    row.inflight = 0;
-    row.currentConcurrency = 0;
-    this.turns.set(row.scopeKey ?? current.scopeKey ?? "", row);
-    const keyApplied = normalized.appliedKeys.includes(current.unverifiedKey ?? "");
+    const live = keyApplied && !(admission && abandoned) ? pending : current;
+    row.inflight = live.inflight ?? 0;
+    row.currentConcurrency = live.currentConcurrency ?? 0;
+    this.turns.set(scopeKey, row);
     return { row, keyApplied };
   }
 
@@ -1481,11 +1634,14 @@ export class QuestionBudget {
     if (published.scopeKey) this.turns.set(published.scopeKey, published);
   }
 
-  private async commit(scopeKey: string, candidate: BudgetState, idempotencyKey: string, now: number): Promise<BudgetState | null> {
-    const current = await this.loadState(scopeKey, now);
+  private async commit(
+    scopeKey: string, candidate: BudgetState, idempotencyKey: string, now: number, snapshot?: BudgetState
+  ): Promise<BudgetState | null> {
+    const current = snapshot ?? await this.loadState(scopeKey, now);
     if (current.processUnavailable || current.commitUnverified) return null;
     const known = this.memoryKeys.get(scopeKey);
-    if (known?.has(idempotencyKey)) return this.turns.get(scopeKey) ?? current;
+    const admission = /^admit(-meta)?:/.test(idempotencyKey);
+    if (known?.has(idempotencyKey)) return admission ? null : this.turns.get(scopeKey) ?? current;
     candidate.scopeKey = scopeKey;
     if (!this.persistence) {
       this.publish(candidate);
@@ -1495,8 +1651,12 @@ export class QuestionBudget {
       return this.turns.get(scopeKey) ?? candidate;
     }
     try {
-      const saved = await this.persistence.save(scopeKey, candidate, idempotencyKey);
+      const saved = await this.persistence.save(
+        scopeKey, candidate, idempotencyKey, this.durable.get(scopeKey), this.remaining(scopeKey)
+      );
+      if (saved?.duplicate && admission) return null;
       const row = saved && typeof saved === "object" && "row" in saved ? saved.row : candidate;
+      this.durable.set(scopeKey, this.cloneState(row));
       row.scopeKey = scopeKey;
       // REQ-0122／UAT F2：inflight／currentConcurrency 是进程本地并发占用计数，
       // 持久化表不含 `inflight` 列（currentConcurrency 虽有列但语义同为进程本地）。
@@ -1516,12 +1676,11 @@ export class QuestionBudget {
       }
       this.publish(row);
       return this.turns.get(scopeKey) ?? row;
-    } catch {
-      current.commitUnverified = true;
-      current.processUnavailable = true;
-      current.unverifiedKey = idempotencyKey;
-      this.turns.set(scopeKey, current);
-      const recovered = await this.recover(current);
+    } catch (error) {
+      if (this.retryStale(scopeKey, error)) throw new StaleBudgetSnapshot();
+      this.markUnconfirmed(scopeKey, current, candidate, idempotencyKey);
+      if ((error as { writeUnconfirmed?: boolean } | null)?.writeUnconfirmed || this.remaining(scopeKey) <= 0) return null;
+      const recovered = await this.recover(current, false);
       if (!recovered) return null;
       if (recovered.keyApplied) return recovered.row;
       return null;

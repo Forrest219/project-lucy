@@ -103,6 +103,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  await (await import("../proxy/audit.js")).closeAuditDb();
   if (previousProjectRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
   else process.env.KTX_PROJECT_ROOT = previousProjectRoot;
   if (previousContentRoot === undefined) delete process.env.LUCY_CONTENT_ROOT;

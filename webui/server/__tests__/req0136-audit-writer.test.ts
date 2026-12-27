@@ -1,0 +1,173 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  closeAuditDb, getAuditDatabase, writeLog, saveBudgetState, loadBudgetState, listBudgetScopes,
+  type AccessLogEntry, type AccessLogSourceRecord
+} from "../proxy/audit.js";
+import {
+  QuestionBudget, budgetScopeKey, type BudgetPersistence
+} from "../proxy/question-experience.js";
+
+import { openSecurityStore } from "../security/store.js";
+
+const entry: AccessLogEntry = {
+  ts: "2026-12-27T02:00:00Z", userId: "operator", tool: "lucy_query",
+  outcome: "ok", durationMs: 2, requestId: "request-01", operationId: "op-01"
+};
+const source: AccessLogSourceRecord = {
+  physicalTable: "orders", extractionMethod: "resolved", confidence: "high"
+};
+let root: string;
+beforeEach(() => {
+  root = mkdtempSync(path.join(os.tmpdir(), "audit-0136-"));
+  writeFileSync(path.join(root, "ktx.yaml"), "connections: {}\n");
+  vi.stubEnv("KTX_PROJECT_ROOT", root);
+  vi.stubEnv("LUCY_AUDIT_DB", path.join(root, "audit.sqlite"));
+});
+afterEach(async () => {
+  await closeAuditDb();
+  vi.unstubAllEnvs();
+  rmSync(root, { recursive: true, force: true });
+});
+
+describe("REQ-0136 audit writer", () => {
+  it("takes the ledger watermark after obtaining the SQLite writer lock, without blocking timers", async () => {
+    const opened = openSecurityStore(root);
+    if (!opened.ok) throw new Error(opened.reason);
+    const db = await getAuditDatabase();
+    try {
+      await listBudgetScopes(); // warm up the worker before holding the lock
+      db.exec("BEGIN IMMEDIATE");
+      const pending = writeLog({ ...entry, ledgerSeq: 999 }, [source]);
+      await new Promise(resolve => setTimeout(resolve, 80));
+      expect(opened.value.appendEvent({
+        eventId: "e1", operationId: "op1", phase: "decision", actor: "fixture", actorType: "admin"
+      }).ok).toBe(true);
+      db.exec("COMMIT");
+      const id = await pending;
+      expect(db.prepare("SELECT a.ledger_seq parent, s.ledger_seq child FROM access_log a JOIN access_log_sources s ON s.access_log_id=a.id WHERE a.id=?")
+        .get(id)).toEqual({ parent: 1, child: 1 });
+    } finally {
+      if (db.inTransaction) db.exec("ROLLBACK");
+      opened.value.close();
+    }
+  });
+  it("rolls back parent and sources together on a source failure", async () => {
+    const db = await getAuditDatabase();
+    db.exec("CREATE TRIGGER reject_source BEFORE INSERT ON access_log_sources BEGIN SELECT RAISE(ABORT,'source failed'); END;");
+    await expect(writeLog(entry, [source])).rejects.toMatchObject({ code: "SQLITE_CONSTRAINT_TRIGGER" });
+    expect(db.prepare("SELECT COUNT(*) n FROM access_log").get()).toEqual({ n: 0 });
+  });
+  it("checks immutable parent and source multiset on replay without appending duplicates", async () => {
+    const b = { ...source, physicalTable: "products" };
+    const id = await writeLog(entry, [source, b, source]);
+    expect(await writeLog(entry, [source, source, b])).toBe(id);
+    await expect(writeLog(entry, [source, b])).rejects.toMatchObject({ code: "audit_source_mismatch" });
+    await expect(writeLog({ ...entry, outcome: "error" }, [source, source, b])).rejects.toMatchObject({ code: "audit_log_mismatch" });
+    const db = await getAuditDatabase();
+    expect(db.prepare("SELECT COUNT(*) n FROM access_log_sources").get()).toEqual({ n: 3 });
+    db.prepare("DELETE FROM access_log_sources WHERE physical_table = ?").run("products");
+    await expect(writeLog(entry, [source, b, source])).rejects.toMatchObject({ code: "audit_source_mismatch" });
+  });
+  it("rejects a stale budget snapshot rather than overwriting an applied debit", async () => {
+    const row = { scopeKey: "s", startedAt: 1, originStartedAt: 1, calls: 1, attempts: 1,
+      continuations: 0, currentConcurrency: 0, peakConcurrency: 1, busyMs: 0, round: 0 };
+    const first = await saveBudgetState("s", row, "x");
+    await saveBudgetState("s", { ...row, calls: 2 }, "y", first.row);
+    await expect(saveBudgetState("s", { ...row, calls: 3 }, "z", first.row)).rejects.toMatchObject({ code: "question_budget_stale" });
+    expect((await saveBudgetState("s", row, "x", first.row)).row.calls).toBe(2);
+  });
+});
+
+describe("REQ-0136 budget recovery", () => {
+  const adapter: BudgetPersistence = {
+    versioned: true, load: loadBudgetState, listScopes: listBudgetScopes, save: saveBudgetState
+  };
+  const opts = { identityKey: "actor", sessionId: "sess", toolName: "lucy_query" };
+  const scopeKey = budgetScopeKey("actor", "sess");
+
+  it("re-decides on a real CAS conflict and does not overspend the final query", async () => {
+    const budget = new QuestionBudget();
+    let race = true;
+    budget.setPersistence({
+      ...adapter,
+      async save(...args) {
+        if (race) {
+          race = false;
+          await saveBudgetState(scopeKey, { ...args[1], calls: 60, attempts: 60 }, "competitor");
+        }
+        return saveBudgetState(...args);
+      }
+    });
+    expect((await budget.consumePersisted(undefined, 1, undefined, undefined, opts)).action).toBe("stop");
+    const saved = await loadBudgetState(scopeKey);
+    expect(saved?.row.calls).toBe(60);
+    expect(saved?.appliedKeys.some(key => key.startsWith("admit:"))).toBe(false);
+  });
+
+  it("retries the original settlement after a transient read failure without releasing a different slot", async () => {
+    const budget = new QuestionBudget();
+    let offline = false;
+    budget.setPersistence({
+      ...adapter,
+      async load(...args) {
+        if (offline) throw new Error("offline");
+        return loadBudgetState(...args);
+      }
+    });
+    const decision = await budget.consumePersisted(undefined, 1, undefined, undefined, opts);
+    if (decision.action !== "allow" || !decision.ticket) throw new Error("missing ticket");
+    const ticket = decision.ticket;
+    offline = true;
+    expect((await budget.settle(ticket, ticket.startMonoMs + 20)).settled).toBe(false);
+    offline = false;
+    await budget.preload("actor", "sess");
+    expect(budget.snapshotScope(scopeKey)).toMatchObject({ busyMs: 20, inflight: 0 });
+    expect((await budget.settle(ticket, ticket.startMonoMs + 40)).settled).toBe(true);
+    expect((await loadBudgetState(scopeKey))?.row.busyMs).toBe(20);
+  });
+
+  it("does not refund an old meta receipt in another generation", async () => {
+    const budget = new QuestionBudget();
+    budget.setPersistence(adapter);
+    const meta = { ...opts, toolName: "lucy_read_source" };
+    const first = await budget.consumePersisted(undefined, 1, undefined, undefined, meta);
+    if (first.action !== "allow" || !first.metaReceipt) throw new Error("missing meta receipt");
+    await budget.beginQuestion({ ...opts, now: 2, turnId: "other" });
+    await budget.consumePersisted(undefined, 3, undefined, undefined, meta);
+    expect(await budget.refundMetaAdmission(scopeKey, first.metaReceipt)).toEqual({ refunded: false });
+    expect((await loadBudgetState(scopeKey))?.row.metaCalls).toBe(1);
+  });
+
+  it.each(["lucy_query", "lucy_read_source"])("does not resurrect a timed out %s debit or lose A's active slot", async (toolName) => {
+    vi.stubEnv("QUESTION_BUDGET_MAX_INFLIGHT", "2");
+    let debits = 0;
+    const store: BudgetPersistence = {
+      ...adapter,
+      async save(...args) {
+        const saved = await saveBudgetState(...args);
+        if (++debits === 2) {
+          await closeAuditDb();
+          throw Object.assign(new Error("lost ACK"), { writeUnconfirmed: true });
+        }
+        return saved;
+      }
+    };
+    const budget = new QuestionBudget();
+    budget.setPersistence(store);
+    expect((await budget.consumePersisted(undefined, 1, undefined, undefined, opts)).action).toBe("allow");
+    const failed = await budget.consumePersisted(undefined, 2, undefined, undefined, { ...opts, toolName });
+    expect(failed).toMatchObject({ action: "stop", reason: "question_budget_unavailable" });
+    await budget.preload("actor", "sess", 3);
+    expect(budget.snapshotScope(scopeKey)).toMatchObject({ calls: 1, inflight: 1, currentConcurrency: 1, metaCalls: 0 });
+    await budget.preload("actor", "sess", 4);
+    const keys = (await loadBudgetState(scopeKey))!.appliedKeys;
+    const refunds = keys.filter(k => k.startsWith("refund"));
+    expect(refunds).toHaveLength(1);
+    expect(keys).toContain(refunds[0].replace("refund", "admit"));
+    expect((await budget.consumePersisted(undefined, 4, undefined, undefined, opts)).action).toBe("allow");
+    expect((await budget.consumePersisted(undefined, 5, undefined, undefined, opts)).action).toBe("reject");
+  });
+});

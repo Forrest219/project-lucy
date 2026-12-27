@@ -110,7 +110,7 @@ import {
   translateIncomingToolCall,
   type WireToolDef
 } from "../mcp/tool-profile.js";
-import { ensureAttributionJournalBaseline, ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type AuditAttemptRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
+import { ensureAttributionJournalBaseline, ensureSkillAuditReady, writeLog, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type AuditAttemptRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
 import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, checkToolChannelOnly, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
 import {
@@ -331,6 +331,7 @@ import {
   budgetAutoEscapeEnabled,
   type BudgetSnapshot,
   type BudgetTicket,
+  type BudgetReceipt,
   type BudgetState,
   type ContinuationMode,
   type BudgetAutoEscapeRound,
@@ -1418,11 +1419,9 @@ function recordAudit(
     : Promise.resolve(normalized)
   ).then((finalEntry) => withRejectionFingerprint(traceContext, attachCostDraft(finalEntry)));
   ready
-    .then((finalEntry) => writeLog(finalEntry).then((accessLogId) => {
-      if (sources && sources.length > 0) {
-        return writeAccessLogSources(accessLogId, finalEntry.ts, finalEntry.userId, finalEntry.tool, toSourceRecords(sources));
-      }
-    }))
+    .then((finalEntry) => sources?.length
+      ? writeLog(finalEntry, toSourceRecords(sources))
+      : writeLog(finalEntry))
     .then(() => {
       completeAuditWrite();
     })
@@ -8842,6 +8841,7 @@ async function handlePostTraced(
   let cancelUpstreamOnCapture = false;
   /** REQ-0122 D4：问询预算票据；响应落成时写入 failedKind 供 settle 封顶。 */
   let activeBudgetTicket: BudgetTicket | undefined;
+  let activeMetaReceipt: BudgetReceipt | undefined;
   /** REQ-0125：本请求内联自动续窗轮次（成功路径写入 `_meta`／审计）。 */
   let budgetAutoEscapes: BudgetAutoEscapeRound[] = [];
   /** REQ-0218 D2：本次 begin 走「仅登记」分支（不调 beginQuestion、不碰预算）。 */
@@ -10117,6 +10117,7 @@ async function writeCertifiedRouteResponse(
         sessionId: requestMeta.lucySessionId,
         canContinue,
         canBegin,
+        canDispatch: () => !res.destroyed && !res.writableEnded,
         toolName
       }
     );
@@ -11465,6 +11466,7 @@ async function buildDenialRepairPayload(
         sessionId: requestMeta.lucySessionId,
         canContinue,
         canBegin,
+        canDispatch: () => !res.destroyed && !res.writableEnded,
         toolName
       };
       let budgetDecision = await questionBudget.consumePersisted(
@@ -11711,6 +11713,7 @@ async function buildDenialRepairPayload(
         };
         if (executionTurnId) reportedTurns.forget(executionTurnId);
       }
+      activeMetaReceipt = budgetDecision.metaReceipt;
       if (budgetDecision.ticket) {
         const ticket = budgetDecision.ticket;
         activeBudgetTicket = ticket;
@@ -13913,11 +13916,9 @@ async function buildDenialRepairPayload(
       getMcpAgentUsageTracker().noteCapacityReject(identity.userId, workloadClass);
       const reason = "query_concurrency_exceeded";
       const capacityDetail = `scope=${workloadGate.scope}; retry_after_ms=${workloadGate.retryAfterMs}`;
-      if (questionBudgetEnabled() && isQuestionDataTool(toolName)) {
+      if (activeMetaReceipt && questionBudgetEnabled() && isQuestionDataTool(toolName)) {
         await questionBudget
-          .refundMetaAdmission(
-            budgetScopeKey(budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? ""), requestMeta.lucySessionId)
-          )
+          .refundMetaAdmission(activeMetaReceipt.scopeKey, activeMetaReceipt)
           .catch(() => undefined);
       }
       // REQ-0259 —— 并发容量闸是**容量**问题，不是权限拒绝：可见文本改为
@@ -14005,11 +14006,9 @@ async function buildDenialRepairPayload(
       // 保证「拒绝不扣 calls／busyMs」（busyMs 本就不结算，calls/metaCalls 在此退回）。
       // 退账提交完成后再响应，客户端立即重试时读到的是已退账状态。
       if (useMetaPool) {
-        if (questionBudgetEnabled() && isQuestionDataTool(toolName)) {
+        if (activeMetaReceipt && questionBudgetEnabled() && isQuestionDataTool(toolName)) {
           await questionBudget
-            .refundMetaAdmission(
-              budgetScopeKey(budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? ""), requestMeta.lucySessionId)
-            )
+            .refundMetaAdmission(activeMetaReceipt.scopeKey, activeMetaReceipt)
             .catch(() => undefined);
         }
       } else if (activeBudgetTicket) {
@@ -15447,8 +15446,10 @@ function createBudgetPersistence(): BudgetPersistence | null {
       return null;
     }
     return {
-      load: (scopeKey) => load(scopeKey),
-      save: (scopeKey, state, idempotencyKey) => save(scopeKey, state, idempotencyKey),
+      versioned: true,
+      load: (scopeKey, deadlineMs, recovery) => load(scopeKey, deadlineMs, recovery),
+      save: (scopeKey, state, idempotencyKey, expected, deadlineMs, recovery) =>
+        save(scopeKey, state, idempotencyKey, expected, deadlineMs, recovery),
       listScopes: () => list()
     };
   } catch {
@@ -15633,7 +15634,11 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     const max = await readLedgerWatermark();
     return max.ok ? max.value : null;
   });
-  void ensureAttributionJournalBaseline();
+  void ensureAttributionJournalBaseline().catch(() => {
+    // The database retries before the next write. Until then as-of proofs
+    // remain incomplete, even when the live business request can proceed.
+    console.warn("[lucy-proxy] attribution baseline unconfirmed");
+  });
 
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
     // Never logs Authorization, bodies, query values, or arbitrary paths; logging failures must not affect the request.

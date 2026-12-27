@@ -19,7 +19,7 @@ const state: PersistedBudgetState = {
 };
 
 beforeEach(async () => {
-  closeAuditDb();
+  await closeAuditDb();
   root = await mkdtemp(path.join(os.tmpdir(), "lucy-budget-sqlite-"));
   databasePath = path.join(root, "audit.sqlite");
   process.env.LUCY_AUDIT_DB = databasePath;
@@ -32,7 +32,7 @@ afterEach(async () => {
   await worker?.terminate();
   worker = undefined;
   control.close();
-  closeAuditDb();
+  await closeAuditDb();
   if (previousDb === undefined) delete process.env.LUCY_AUDIT_DB;
   else process.env.LUCY_AUDIT_DB = previousDb;
   await rm(root, { recursive: true, force: true });
@@ -66,7 +66,7 @@ it("waits for a real concurrent WAL writer before checking the idempotency key",
 it("rolls back a real storage failure without committing the idempotency key", async () => {
   control.exec(`CREATE TRIGGER reject_budget BEFORE INSERT ON question_budget_state
     WHEN NEW.scope_key = 'failed' BEGIN SELECT RAISE(FAIL, 'storage unavailable'); END`);
-  await expect(saveBudgetState("failed", state, "request-2")).rejects.toThrow("storage unavailable");
+  await expect(saveBudgetState("failed", state, "request-2")).rejects.toMatchObject({ code: "SQLITE_CONSTRAINT_TRIGGER" });
   expect(await loadBudgetState("failed")).toBeNull();
   expect(control.prepare("SELECT COUNT(*) AS n FROM question_budget_idempotency WHERE scope_key = 'failed'").get()).toEqual({ n: 0 });
   control.exec("DROP TRIGGER reject_budget");

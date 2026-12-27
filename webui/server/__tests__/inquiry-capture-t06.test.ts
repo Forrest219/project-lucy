@@ -34,7 +34,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   try {
-    audit.closeAuditDb();
+    await audit.closeAuditDb();
   } catch {
     // ignore teardown failures
   }
@@ -351,7 +351,7 @@ describe("REQ-0218 D15 — 问询级接入类别", () => {
       requestId: "t06-atomic",
       lucyTurnId: "lucy_t06_atomic",
       workloadClass: "integration"
-    }))).rejects.toThrow(/forced_t06_failure/);
+    }))).rejects.toMatchObject({ code: "SQLITE_CONSTRAINT_TRIGGER" });
 
     expect(readRow<{ n: number }>(
       "SELECT COUNT(*) AS n FROM access_log WHERE request_id = ?",

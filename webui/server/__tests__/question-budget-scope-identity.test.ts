@@ -607,6 +607,11 @@ caliber:
         }, "query-after-restart");
 
         const afterRestart = await import("../proxy/question-experience.js");
+        // Response completion schedules settlement. Wait for the same scope's
+        // durable acknowledgement before checking that no slot survived restart.
+        await afterRestart.questionBudget.preload(
+          afterRestart.budgetIdentityKey("restart_agent", tokenHash(TOKEN).slice(0, 19)), SESSION
+        );
         const stateAfter = afterRestart.questionBudget.snapshotScope(scopeKey);
         // 累计字段从持久层恢复：次数连续、轮次与窗口不变、归属恢复。
         expect(stateAfter?.calls).toBe(19);

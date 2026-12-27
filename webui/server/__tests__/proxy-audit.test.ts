@@ -25,6 +25,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  await (await import("../proxy/audit.js")).closeAuditDb();
   if (previousRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
   else process.env.KTX_PROJECT_ROOT = previousRoot;
     if (previousContentRoot === undefined) delete process.env.LUCY_CONTENT_ROOT;
@@ -208,7 +209,7 @@ describe("proxy audit log", () => {
     };
 
     inspect();
-    closeAuditDb();
+    await closeAuditDb();
     vi.resetModules();
 
     const reopened = await import("../proxy/audit");
@@ -304,7 +305,7 @@ describe("proxy audit log", () => {
     };
 
     assertLegacyUpgrade();
-    closeAuditDb();
+    await closeAuditDb();
     vi.resetModules();
     const reopened = await import("../proxy/audit");
     await reopened.openProxyAuditDb();
@@ -1275,7 +1276,7 @@ describe("proxy audit log", () => {
     await rebuildInferredTurns("serial-user", { lookbackHours: 24, gapMs: 120_000 });
     expect(readTurn()).toEqual(first);
 
-    closeAuditDb();
+    await closeAuditDb();
     vi.resetModules();
     const reopened = await import("../proxy/audit");
     await reopened.rebuildInferredTurns("serial-user", { lookbackHours: 24, gapMs: 120_000 });

@@ -13,6 +13,9 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { openSecurityStore, type SecurityStore } from "../security/store.js";
+
+let source: SecurityStore;
 let projectRoot: string;
 let auditDbPath: string;
 let previousRoot: string | undefined;
@@ -35,11 +38,25 @@ beforeEach(async () => {
   process.env.KTX_PROJECT_ROOT = projectRoot;
   process.env.LUCY_CONTENT_ROOT = ".";
   process.env.LUCY_AUDIT_DB = auditDbPath;
-  // 账本序号解析器：固定上界，便于断言。
   reconcile.setLedgerSeqResolver(async () => 7);
 });
 
+function seedLedger(): void {
+  // The audit worker must read the real ledger while holding the transaction.
+  // The main-process resolver remains separate for the cold-start proof.
+  const opened = openSecurityStore(projectRoot);
+  if (!opened.ok) throw new Error(opened.reason);
+  source = opened.value;
+  for (let i = 1; i <= 7; i++) {
+    expect(source.appendEvent({
+      eventId: "event-" + i, operationId: "op-" + i, phase: "decision", actor: "fixture", actorType: "admin"
+    }).ok).toBe(true);
+  }
+}
+
 afterEach(async () => {
+  await (await import("../proxy/audit")).closeAuditDb();
+  source?.close();
   resetLedgerSeqResolver?.(null);
   resetLedgerSeqResolver = null;
   if (previousRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
@@ -53,6 +70,7 @@ afterEach(async () => {
 
 describe("F-02 归属就地改写日志", () => {
   it("握手 attachment 留下前像、后像与账本序号", async () => {
+    seedLedger();
     const { writeLog, bindPriorSessionCalls } = await import("../proxy/audit");
     const initializeId = await writeLog({
       ts: new Date().toISOString(),
@@ -110,6 +128,7 @@ describe("F-02 归属就地改写日志", () => {
   });
 
   it("归属改写日志基线被登记为账本已提交上界", async () => {
+    seedLedger();
     const { writeLog } = await import("../proxy/audit");
     await writeLog({
       ts: new Date().toISOString(),
@@ -131,6 +150,7 @@ describe("F-02 归属就地改写日志", () => {
   });
 
   it("来源行写入账本序号", async () => {
+    seedLedger();
     const { writeLog, writeAccessLogSources } = await import("../proxy/audit");
     const accessLogId = await writeLog({
       ts: new Date().toISOString(),
@@ -162,6 +182,7 @@ describe("F-02 归属就地改写日志", () => {
   });
 
   it("审计行本身也带账本序号（as-of S 的基础事实凭据）", async () => {
+    seedLedger();
     const { writeLog } = await import("../proxy/audit");
     const accessLogId = await writeLog({
       ts: new Date().toISOString(),
@@ -209,7 +230,8 @@ describe("F-02 归属就地改写日志", () => {
     }
 
     // 解析器就绪后补登基线，应立即写入并使 as-of 证明通过。
-    reconcile.setLedgerSeqResolver(async () => 82842);
+    seedLedger();
+    reconcile.setLedgerSeqResolver(async () => 7);
     await ensureAttributionJournalBaseline();
 
     const dbAfter = new Database(auditDbPath, { readonly: true });
@@ -217,7 +239,7 @@ describe("F-02 归属就地改写日志", () => {
       const row = dbAfter
         .prepare(`SELECT value FROM access_log_asof_meta WHERE key = 'attribution_journal_baseline_seq'`)
         .get() as { value: string } | undefined;
-      expect(row?.value).toBe("82842");
+      expect(row?.value).toBe("7");
       const proofAfter = proveExactAsOfS({
         db: dbAfter,
         seqUpperBound: 82842,

@@ -181,7 +181,7 @@ describe("REQ-0257 capture contract", () => {
     expect(legacy.cost_capture_json).toBeNull();
     expect(legacy.duration_ms).toBe(0);
 
-    const first = await audit.writeLog({
+    const original = {
       ts: "2026-12-16T00:00:00.000Z",
       userId: "agent-a",
       tool: "lucy_query",
@@ -192,8 +192,10 @@ describe("REQ-0257 capture contract", () => {
       ingressKind: "tools_call",
       rpcMethod: "tools/call",
       costObserved: { requestEnvelopeBytes: 190, executionArgsBytes: 60, responsePreparedBytes: 1024 }
-    });
-    const replay = await audit.writeLog({
+    } as const;
+    const first = await audit.writeLog(original);
+    expect(await audit.writeLog(original)).toBe(first);
+    await expect(audit.writeLog({
       ts: "2026-12-16T00:00:01.000Z",
       userId: "agent-a",
       tool: "lucy_query",
@@ -202,8 +204,7 @@ describe("REQ-0257 capture contract", () => {
       requestId: "qcf-1-replay",
       operationId: "op-qcf-1",
       costObserved: { requestEnvelopeBytes: 1, executionArgsBytes: 1, responsePreparedBytes: 1 }
-    });
-    expect(replay).toBe(first);
+    })).rejects.toMatchObject({ code: "audit_log_mismatch" });
     const stored = db.prepare(`SELECT cost_capture_json FROM access_log WHERE id = ?`).get(first) as { cost_capture_json: string };
     const parsed = JSON.parse(stored.cost_capture_json);
     expect(parsed.requestEnvelopeBytes).toBe(190);

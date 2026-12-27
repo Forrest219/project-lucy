@@ -1,3 +1,5 @@
+import { workerData } from "node:worker_threads";
+import { runWrite, closeWriter } from "../persistence/writer.js";
 import Database from "better-sqlite3";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
@@ -251,7 +253,7 @@ export interface AccessLogEntry {
   directWrite?: boolean;
   /** 逻辑入口标识（mcp-http / admin-http / agent-audit-ingest）。 */
   endpointId?: string;
-  /** 账本提交序号（as-of S 视图用）。 */
+  /** 兼容旧调用方。写入时忽略入队值，取实际事务内的账本上界。 */
   ledgerSeq?: number;
   /** S03 标识字典。 */
   clientCallId?: string;
@@ -862,6 +864,7 @@ let auditSqliteStatus: AuditSqliteStatus = { foreignKeys: false, foreignKeyChild
 
 /** 只读：admin 审计状态接口据此报告服务连接的 `foreign_keys`（不另开连接自查）。 */
 export async function getAuditSqliteStatus(): Promise<AuditSqliteStatus> {
+  if (!inAuditWriter) return runWrite("audit", "audit.sqliteStatus", []);
   const database = await getDb();
   const live = database.pragma("foreign_keys", { simple: true });
   return { ...auditSqliteStatus, foreignKeys: Number(live) === 1 };
@@ -911,7 +914,22 @@ function enableForeignKeysWithInventory(database: Database.Database): void {
   }
 }
 
-export function closeAuditDb(): void {
+const inAuditWriter = workerData?.lucyPersistence === "audit";
+let readWriterSequence: () => number | null = () => null;
+let writerDeadline = 0;
+
+function writerRemainingMs(): number {
+  return Math.max(0, Math.floor(writerDeadline - performance.now()));
+}
+
+export function configureAuditWriter(readSequence: () => number | null, remainingMs: number): void {
+  if (!inAuditWriter) throw new Error("audit_writer_required");
+  readWriterSequence = readSequence;
+  writerDeadline = performance.now() + remainingMs;
+  db?.pragma(`busy_timeout = ${writerRemainingMs()}`);
+}
+
+export async function closeAuditDb(): Promise<void> {
   if (db) {
     try {
       db.close();
@@ -930,6 +948,7 @@ export function closeAuditDb(): void {
   // F-02：重开数据库后基线需重新核对（换一个库文件时基线不在旧库里）。
   asofBaselineResolved = false;
   budgetTableReady = false;
+  if (!inAuditWriter) await closeWriter("audit");
 }
 
 // ─── F-02：as-of S 证明的存储侧支撑 ─────────────────────────────────────────
@@ -962,12 +981,16 @@ async function ensureAsOfBaseline(database: Database.Database): Promise<void> {
       asofBaselineResolved = true;
       return;
     }
-    const seq = await resolveLedgerSeq();
-    if (seq === null) return;
-    database
-      .prepare(`INSERT OR REPLACE INTO access_log_asof_meta (key, value) VALUES (?, ?)`)
-      .run(ASOF_BASELINE_KEY, String(seq));
-    asofBaselineResolved = true;
+    // Only the writer records the baseline. Take its first available
+    // committed watermark while holding the same reservation as the insert.
+    if (!inAuditWriter) return;
+    asofBaselineResolved = database.transaction(() => {
+      const seq = readWriterSequence();
+      if (seq === null) return false;
+      database.prepare("INSERT OR IGNORE INTO access_log_asof_meta (key, value) VALUES (?, ?)")
+        .run(ASOF_BASELINE_KEY, String(seq));
+      return true;
+    }).immediate();
   } catch {
     // 基线不可得：as-of 证明保持「不可证明」（失败关闭），不静默放行。
   }
@@ -1048,6 +1071,10 @@ function hasAttributionMutationTable(database: Database.Database): boolean {
  * 不再落在首个请求或 onReady 钩子里（冷盘上整段同步执行会卡死 livez / 触发钩子超时）。
  */
 export async function openProxyAuditDb(): Promise<void> {
+  if (!inAuditWriter) {
+    foreignKeyCheckMs = await runWrite<number>("audit", "audit.open", []);
+    return;
+  }
   await getDb();
 }
 
@@ -1056,6 +1083,7 @@ export async function openProxyAuditDb(): Promise<void> {
  * 在解析器就绪后补登 `attribution_journal_baseline_seq`，避免对账路由持续 409。
  */
 export async function ensureAttributionJournalBaseline(): Promise<void> {
+  if (!inAuditWriter) return runWrite("audit", "audit.baseline", []);
   const database = await getDb();
   await ensureAsOfBaseline(database);
 }
@@ -1109,8 +1137,25 @@ async function getDb(): Promise<Database.Database> {
     mkdirSync(dir, { recursive: true });
     dbPath = path.join(dir, "audit.sqlite");
   }
-  db = new Database(dbPath);
-  prepareTraceDatabase(db);
+  db = new Database(dbPath, inAuditWriter ? { timeout: writerRemainingMs() } : {});
+  try {
+    initializeAuditSchema(db, dbPath);
+    await ensureAsOfBaseline(db);
+    return db;
+  } catch (error) {
+    // A failed migration must not leave cached statements or a partially
+    // initialized handle available to the next command.
+    await closeAuditDb();
+    throw error;
+  }
+}
+
+function initializeAuditSchema(db: Database.Database, dbPath: string): void {
+  prepareTraceDatabase(db, inAuditWriter ? writerRemainingMs() : undefined);
+  if (inAuditWriter) {
+    db.pragma(`busy_timeout = ${writerRemainingMs()}`);
+    db.pragma("synchronous = FULL");
+  }
   db.exec(`
     CREATE TABLE IF NOT EXISTS access_log (
       id           INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1426,9 +1471,6 @@ async function getDb(): Promise<Database.Database> {
   ensureAuditTraceIndexes(db, dbPath);
   ensureIngressReconcileSchema(db);
   enableForeignKeysWithInventory(db);
-  // F-02：归属改写日志基线必须在表建好之后登记（表不存在时无法登记）。
-  await ensureAsOfBaseline(db);
-  return db;
 }
 
 // ─── Spec 149 §8：运维问数连接的两张只读视图 ─────────────────────────────────
@@ -1686,17 +1728,20 @@ function encodeAuditCostCapture(entry: AccessLogEntry): string | null {
   }
 }
 
-export async function writeLog(entry: AccessLogEntry): Promise<number> {
+export async function writeLog(
+  entry: AccessLogEntry, sources: AccessLogSourceRecord[] = []
+): Promise<number> {
   // REQ-0219 Wf — test-only projection fault gate; inert unless the fault switch is on.
   const settleTestFault = await enterAuditTestProjectionWrite(entry.operationId);
   try {
-    return await writeLogUnfaulted(entry);
+    return await enqueueLog(entry, sources);
   } finally {
     settleTestFault();
   }
 }
 
-async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
+async function enqueueLog(entry: AccessLogEntry, sources: AccessLogSourceRecord[]): Promise<number> {
+  // Wall clock includes live turns and belongs to the main process.
   const slow = usageSlowMark({
     tool: entry.tool,
     durationMs: entry.durationMs,
@@ -1708,33 +1753,31 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
     isSlowCall: slow.isSlowCall,
     slowBasis: slow.slowBasis ?? undefined
   };
+  const abort = auditTestFaultsEnabled() && consumeAuditTxAbortFailure(entry.operationId);
+  return runWrite("audit", "audit.log", [entry, sources, abort], { key: entry.operationId });
+}
+
+function sourceIdentity(source: AccessLogSourceRecord): string {
+  return JSON.stringify([source.connectionId ?? null, source.schemaName ?? null, source.sourceName ?? null,
+    source.physicalTable, source.extractionMethod, source.confidence]);
+}
+
+function assertSameSources(database: Database.Database, id: number, expected: AccessLogSourceRecord[]): void {
+  const rows = database.prepare(`
+    SELECT connection_id AS connectionId, schema_name AS schemaName, source_name AS sourceName,
+      physical_table AS physicalTable, extraction_method AS extractionMethod, confidence
+    FROM access_log_sources WHERE access_log_id = ?
+  `).all(id) as AccessLogSourceRecord[];
+  const actual = rows.map(sourceIdentity).sort();
+  const wanted = expected.map(sourceIdentity).sort();
+  if (actual.length !== wanted.length || actual.some((value, i) => value !== wanted[i])) {
+    throw Object.assign(new Error("audit_source_mismatch"), { code: "audit_source_mismatch" });
+  }
+}
+
+export async function persistLog(entry: AccessLogEntry, sources: AccessLogSourceRecord[], abort: boolean): Promise<number> {
+  if (!inAuditWriter) throw new Error("audit_writer_required");
   const database = await getDb();
-  // REQ-0219 D1 — replaying the same ingress must not add a second row.
-  if (entry.operationId) {
-    operationIdStmt ??= database.prepare("SELECT id FROM access_log WHERE operation_id = ?");
-    const existing = operationIdStmt.get(entry.operationId) as { id: number } | undefined;
-    if (existing) return Number(existing.id);
-  }
-  if (entry.permissionSnapshot) {
-    if (!snapshotStmt) {
-      snapshotStmt = database.prepare(`
-        INSERT OR IGNORE INTO permission_snapshots
-          (hash, created_at, roles_json, resolved_json, capability_digest, tool_classification_version)
-        VALUES
-          (@hash, @createdAt, @rolesJson, @resolvedJson, @capabilityDigest, @toolClassificationVersion)
-      `);
-    }
-    snapshotStmt.run({
-      hash: entry.permissionSnapshot.hash,
-      createdAt: entry.ts,
-      rolesJson: JSON.stringify(entry.permissionSnapshot.rolesJson),
-      resolvedJson: JSON.stringify(entry.permissionSnapshot.resolvedJson),
-      capabilityDigest: entry.permissionSnapshot.capabilityDigest
-        ?? entry.capabilityDigest
-        ?? null,
-      toolClassificationVersion: entry.permissionSnapshot.toolClassificationVersion ?? null
-    });
-  }
   if (!insertStmt) {
     // B8: 补写此前「声明了但没写」的列 —— attempt_id / parent_attempt_id /
     // event_type / instance_id / credential_principal_id / classification_version /
@@ -1761,7 +1804,6 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
     authorizationStatusHint: entry.associationStatus === "conflict" ? "unknown" : undefined,
     evidence: entry.executionEvidence
   });
-  const resolvedLedgerSeq = entry.ledgerSeq ?? (await resolveLedgerSeq());
   // REQ-0218 D15 — the single call-level access-class write point.
   const callAccessClass = classifyAccessClass({
     evalMark: entry.evalMark === true,
@@ -1910,7 +1952,7 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
     ingressKind: entry.ingressKind ?? null,
     directWrite: entry.directWrite === true ? 1 : null,
     endpointId: entry.endpointId ?? null,
-    ledgerSeq: resolvedLedgerSeq,
+    ledgerSeq: null as number | null,
     clientCallId: entry.clientCallId ?? null,
     clientEventId: entry.clientEventId ?? null,
     upstreamOperationId: entry.upstreamOperationId ?? null,
@@ -1948,14 +1990,6 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
     ? entry.lucyTurnId.trim()
     : null;
   const spans = entry.spans ?? [];
-  if (spans.length === 0 && !inquiryTurnId && !auditTestFaultsEnabled()) {
-    const inserted = insertStmt.run(rowParams);
-    if (inserted.changes === 0 && entry.operationId) {
-      const existing = operationIdStmt!.get(entry.operationId) as { id: number } | undefined;
-      if (existing) return Number(existing.id);
-    }
-    return Number(inserted.lastInsertRowid);
-  }
   // P1-36 D4：行与全部 span 同一事务提交；任一失败整笔回滚（无孤儿行 / 孤儿 span）。
   // REQ-0218 D15：问询级接入类别与调用行在同一事务更新（probe 只升不降）。
   // REQ-0257 QCF-08：隔离故障点 auditTxAbortFailures 在 INSERT 后事务提交前触发异常，验证同事务原子回滚。
@@ -1973,17 +2007,64 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
       `))
     : null;
   const writeAll = database.transaction((): number => {
+    if (entry.operationId) {
+      // Compare normalized immutable inputs in SQL (NULL-safe). The timestamp,
+      // delivery route and current attribution can change on a replay.
+      if (!operationIdStmt) {
+        // The keys come exclusively from the literal rowParams above. Keep all
+        // persisted fields in the comparison by default, including new columns.
+        const mutable = new Set([
+          "ts", "directWrite", "ledgerSeq", "turnWallClockMs", "isSlowCall", "slowBasis",
+          "lucyTurnId", "turnAttributionMode", "turnAttributionConfidence", "turnAttributionReason", "associationStatus",
+          "effectiveTurnId", "effectiveAttributionMode", "effectiveAssociationStatus", "effectiveAttributionConfidence", "effectiveReason"
+        ]);
+        const equality = Object.keys(rowParams).filter(key => !mutable.has(key))
+          .map(key => key === "costCaptureJson"
+            ? "json_remove(cost_capture_json, '$.observedAt') IS json_remove(@costCaptureJson, '$.observedAt')"
+            : `${key.replace(/[A-Z]/g, c => "_" + c.toLowerCase())} IS @${key}`)
+          .join(" AND ");
+        operationIdStmt = database.prepare(
+          `SELECT id, (${equality}) AS matches FROM access_log WHERE operation_id = @operationId`
+        );
+      }
+      const existing = operationIdStmt.get(rowParams) as { id: number; matches: number } | undefined;
+      if (existing) {
+        if (!existing.matches) throw Object.assign(new Error("audit_log_mismatch"), { code: "audit_log_mismatch" });
+        assertSameSources(database, existing.id, sources);
+        return existing.id;
+      }
+    }
+    if (entry.permissionSnapshot) {
+      if (!snapshotStmt) {
+        snapshotStmt = database.prepare(`
+          INSERT OR IGNORE INTO permission_snapshots
+            (hash, created_at, roles_json, resolved_json, capability_digest, tool_classification_version)
+          VALUES
+            (@hash, @createdAt, @rolesJson, @resolvedJson, @capabilityDigest, @toolClassificationVersion)
+        `);
+      }
+      snapshotStmt.run({
+        hash: entry.permissionSnapshot.hash,
+        createdAt: entry.ts,
+        rolesJson: JSON.stringify(entry.permissionSnapshot.rolesJson),
+        resolvedJson: JSON.stringify(entry.permissionSnapshot.resolvedJson),
+        capabilityDigest: entry.permissionSnapshot.capabilityDigest
+          ?? entry.capabilityDigest
+          ?? null,
+        toolClassificationVersion: entry.permissionSnapshot.toolClassificationVersion ?? null
+      });
+    }
+    rowParams.ledgerSeq = readWriterSequence();
     const inserted = stmt.run(rowParams);
-    const accessLogId = inserted.changes === 0 && entry.operationId
-      ? Number((operationIdStmt!.get(entry.operationId) as { id: number } | undefined)?.id ?? 0)
-      : Number(inserted.lastInsertRowid);
-    if (accessLogId === 0) return 0;
+    if (inserted.changes !== 1) throw new Error("audit_insert_failed");
+    const accessLogId = Number(inserted.lastInsertRowid);
+    insertSourceRows(database, accessLogId, entry.ts, entry.userId, entry.tool, sources, rowParams.ledgerSeq);
     for (const span of spans) spanStmt!.run({ ...span, accessLogId });
     if (inquiryStmt && inquiryTurnId) {
       inquiryStmt.run({ accessClass: callAccessClass, turnId: inquiryTurnId });
     }
-    if (auditTestFaultsEnabled() && consumeAuditTxAbortFailure(entry.operationId)) {
-      throw new AuditTestFaultError("audit_tx_abort_failure");
+    if (abort) {
+      throw Object.assign(new AuditTestFaultError("audit_tx_abort_failure"), { code: "audit_tx_abort_failure" });
     }
     return accessLogId;
   });
@@ -1992,6 +2073,7 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
 
 /** Ensures the idempotent access-log migration completed before returning Skill bodies. */
 export async function ensureSkillAuditReady(): Promise<void> {
+  if (!inAuditWriter) return runWrite("audit", "audit.ensureSkillAuditReady", []);
   await getDb();
 }
 
@@ -2081,10 +2163,17 @@ async function ensureBudgetStateTable(database: Database.Database): Promise<void
 
 /** 读取某个作用域的预算状态；不存在返回 null。 */
 export async function loadBudgetState(
-  scopeKey: string
+  scopeKey: string, deadlineMs?: number, recovery = false
 ): Promise<{ row: PersistedBudgetState; appliedKeys: string[] } | null> {
+  if (!inAuditWriter) return runWrite("audit", "audit.loadBudgetState", [scopeKey], { key: scopeKey, deadlineMs, recovery });
   const database = await getDb();
   await ensureBudgetStateTable(database);
+  return readBudgetState(database, scopeKey);
+}
+
+function readBudgetState(database: Database.Database, scopeKey: string): {
+  row: PersistedBudgetState; appliedKeys: string[]
+} | null {
   const row = database
     .prepare(
       `SELECT started_at, origin_started_at, calls, continuations, attempts,
@@ -2175,14 +2264,26 @@ export async function loadBudgetState(
   };
 }
 
+// Compare only durable fields; live concurrency is owned by QuestionBudget.
+function budgetVersion(row: PersistedBudgetState | null): string {
+  return JSON.stringify(row && [
+    row.scopeKey, row.startedAt, row.originStartedAt, row.calls, row.attempts, row.continuations,
+    row.busyMs ?? 0, row.round ?? 0, row.turnId, row.windowId ?? 0, row.pendingToken, row.presentedToken,
+    row.archivedBusyMsByWindow ?? {}, row.continuationPolicy, row.generation ?? 0, row.pendingReopen, row.metaCalls ?? 0
+  ]);
+}
+
 /** 持久化预算状态。重复幂等键返回已提交行，不覆盖磁盘。 */
 export async function saveBudgetState(
   scopeKey: string,
   state: PersistedBudgetState,
-  idempotencyKey?: string
-): Promise<{ row: PersistedBudgetState; appliedKeys: string[] }> {
+  idempotencyKey?: string,
+  expected?: PersistedBudgetState | null, deadlineMs?: number, recovery = false
+): Promise<{ row: PersistedBudgetState; appliedKeys: string[]; duplicate?: boolean }> {
+  if (!inAuditWriter) return runWrite("audit", "audit.saveBudgetState", [scopeKey, state, idempotencyKey, expected], { key: scopeKey, deadlineMs, recovery });
   const database = await getDb();
   await ensureBudgetStateTable(database);
+  let duplicate = false;
   const write = database.transaction(() => {
     if (idempotencyKey) {
       const existing = database
@@ -2190,7 +2291,13 @@ export async function saveBudgetState(
           `SELECT 1 AS hit FROM question_budget_idempotency WHERE scope_key = ? AND idempotency_key = ?`
         )
         .get(scopeKey, idempotencyKey) as { hit: number } | undefined;
-      if (existing) return;
+      if (existing) {
+        duplicate = true;
+        return;
+      }
+    }
+    if (expected !== undefined && budgetVersion(readBudgetState(database, scopeKey)?.row ?? null) !== budgetVersion(expected)) {
+      throw Object.assign(new Error("question_budget_stale"), { code: "question_budget_stale" });
     }
     database
       .prepare(
@@ -2259,11 +2366,12 @@ export async function saveBudgetState(
   if (!loaded || !("row" in loaded)) {
     throw new Error("question_budget_state_missing_after_save");
   }
-  return loaded;
+  return duplicate ? { ...loaded, duplicate } : loaded;
 }
 
 /** 列出所有已知预算作用域键（恢复 / 重建用）。 */
 export async function listBudgetScopes(): Promise<string[]> {
+  if (!inAuditWriter) return runWrite("audit", "audit.listBudgetScopes", []);
   const database = await getDb();
   await ensureBudgetStateTable(database);
   const rows = database
@@ -2273,6 +2381,7 @@ export async function listBudgetScopes(): Promise<string[]> {
 }
 
 export async function writeAuthFailureLog(entry: AuthFailureLogEntry): Promise<number> {
+  if (!inAuditWriter) return runWrite("audit", "audit.writeAuthFailureLog", [entry]);
   const database = await getDb();
   const result = database
     .prepare(
@@ -2303,8 +2412,19 @@ export async function writeAccessLogSources(
   tool: string,
   sources: AccessLogSourceRecord[]
 ): Promise<void> {
+  if (!inAuditWriter) return runWrite("audit", "audit.writeAccessLogSources", [accessLogId, ts, userId, tool, sources]);
   if (sources.length === 0) return;
   const database = await getDb();
+  database.transaction(() => {
+    insertSourceRows(database, accessLogId, ts, userId, tool, sources, readWriterSequence());
+  }).immediate();
+}
+
+function insertSourceRows(
+  database: Database.Database, accessLogId: number, ts: string, userId: string, tool: string,
+  sources: AccessLogSourceRecord[], ledgerSeq: number | null
+): void {
+  if (sources.length === 0) return;
   if (!sourceInsertStmt) {
     sourceInsertStmt = database.prepare(`
       INSERT INTO access_log_sources
@@ -2313,9 +2433,6 @@ export async function writeAccessLogSources(
         (@accessLogId, @ts, @userId, @tool, @connectionId, @schemaName, @sourceName, @physicalTable, @extractionMethod, @confidence, @createdAt, @ledgerSeq)
     `);
   }
-  // F-02：来源行同样带账本序号 —— 没有它，晚于 S 写入的来源行会被当前视图
-  // 读到，成为混入的 >S 事实，关联维度就不可证明。
-  const ledgerSeq = await resolveLedgerSeq();
   const createdAt = new Date().toISOString();
   for (const source of sources) {
     sourceInsertStmt.run({
@@ -3088,6 +3205,7 @@ export function deriveInquiryRelation(
 }
 
 export async function writeConversationTurn(record: ConversationTurnRecord): Promise<void> {
+  if (!inAuditWriter) return runWrite("audit", "audit.writeConversationTurn", [record]);
   const database = await getDb();
   if (!conversationTurnInsertStmt) {
     conversationTurnInsertStmt = database.prepare(`
@@ -3298,6 +3416,7 @@ export interface RegisterInquiryResult {
  * 比较键、不按文本归并，请求签名改用原文码点长度。
  */
 export async function registerInquiry(input: RegisterInquiryInput): Promise<RegisterInquiryResult> {
+  if (!inAuditWriter) return runWrite("audit", "audit.registerInquiry", [input]);
   const database = await getDb();
   const now = input.now ?? Date.now();
   const sessionId = typeof input.sessionId === "string" && input.sessionId.trim()
@@ -3528,6 +3647,7 @@ export async function attributeInquiryCall(input: {
   workloadClass?: "interactive" | "integration";
   now?: number;
 }): Promise<InquiryCaptureAttribution> {
+  if (!inAuditWriter) return runWrite("audit", "audit.attributeInquiryCall", [input]);
   const now = input.now ?? Date.now();
   const sessionId = typeof input.sessionId === "string" && input.sessionId.trim()
     ? input.sessionId.trim()
@@ -3587,6 +3707,7 @@ export async function attributeInquiryCall(input: {
 export async function purgeExpiredConversationTurns(
   options: { retentionDays?: number; dryRun?: boolean } = {}
 ): Promise<{ scanned: number; purged: number }> {
+  if (!inAuditWriter) return runWrite("audit", "audit.purgeExpiredConversationTurns", [options]);
   const retentionDays = options.retentionDays ?? Number(process.env.LUCY_QUESTION_PREVIEW_RETENTION_DAYS ?? 30);
   const dryRun = options.dryRun ?? false;
   const database = await getDb();
@@ -4250,6 +4371,7 @@ export async function bindPriorSessionCalls(input: {
   sessionId?: string;
   at: string;
 }): Promise<number> {
+  if (!inAuditWriter) return runWrite("audit", "audit.bindPriorSessionCalls", [input]);
   if (!input.sessionId) return 0;
   const database = await getDb();
   const tokenHash = input.tokenHashPrefix ?? "";
@@ -4264,13 +4386,13 @@ export async function bindPriorSessionCalls(input: {
   // F-02：归属就地改写必须留下**前像**与账本序号，否则「归属有效值是否可按
   // S 精确重建」不可证明（Spec §18.10 F-02）。改写与登记在同一事务内：
   // 登记失败则改写一并回滚，不留「改写了却没有历史」的状态。
-  const ledgerSeq = await resolveLedgerSeq();
   const journaled = hasAttributionMutationTable(database);
 
   // Spec 162 §6.5 / SC-33：握手回填在**事务内**重新检查「仍未归属」，
   // 只为**实际被更新**的行记录前像。SELECT 与 UPDATE 带同一谓词且同事务，
   // 因此不会出现「查到的行已被别的轮次绑定，还要再绑一次」。
   const apply = database.transaction(() => {
+    const ledgerSeq = readWriterSequence();
     // v0.3: 不再按 PRIOR_CALL_BIND_MS 窗口回填非协议调用；保留 handshake attachment 但 candidate/low。
     const handshakeRows = database.prepare(`
       SELECT id, tool FROM access_log
@@ -4343,7 +4465,7 @@ export async function bindPriorSessionCalls(input: {
     }
     return beforeRows.length;
   });
-  return apply();
+  return apply.immediate();
 }
 
 // ─── T03a: association_status backfill (audit-trust-2026-10-19-r1) ─────────
