@@ -9182,9 +9182,17 @@ async function handlePostTraced(
           // Consume the optional presentation request locally. Keep every query constraint
           // intact for normalization, ACL, row policy, authorization rechecks and KTX.
           if (rawRequestedTool === "data_query_run" && Object.hasOwn(translated.executionArgs, "periodComparison")) {
+            const comparisonCanonical = canonicalizeLucyQueryArgs(translated.executionArgs);
+            if (!comparisonCanonical.ok) {
+              queryNormalizationReason = comparisonCanonical.reason;
+            } else if (comparisonCanonical.args && typeof comparisonCanonical.args === "object" && !Array.isArray(comparisonCanonical.args)) {
+              translated.executionArgs = comparisonCanonical.args as Record<string, unknown>;
+            }
             translated.executionArgs = qualifyReferencedComparisonArgs(translated.executionArgs);
             periodComparison = planMonthComparison(translated.executionArgs);
-            if (!periodComparison) queryNormalizationReason = "invalid_arguments:lucy_query:period_comparison";
+            if (!periodComparison && !queryNormalizationReason) {
+              queryNormalizationReason = "invalid_arguments:lucy_query:period_comparison";
+            }
             delete translated.executionArgs.periodComparison;
           }
           split.execArgs = translated.executionArgs;

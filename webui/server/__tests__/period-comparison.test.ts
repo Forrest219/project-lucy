@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { projectToolsListForProfile, translateIncomingToolCall } from "../mcp/tool-profile.js";
 import { applyAnswerVerifiabilityToLucyQuery } from "../proxy/answer-verifiability.js";
 import { buildRowCap } from "../proxy/row-cap-disclosure.js";
+import { canonicalizeLucyQueryArgs } from "../proxy/lucy-query-normalization.js";
 import { planMonthComparison, projectMonthComparison, qualifyReferencedComparisonArgs } from "../proxy/period-comparison.js";
 
 const dimension = { field: "usage.day", granularity: "month" };
@@ -98,6 +99,15 @@ describe("explicit previous-month query", () => {
     expect(qualifyReferencedComparisonArgs({
       ...bare, dimensions: [{ field: "usage.day", granularity: "month" }, { field: "other.day", granularity: "month" }]
     }).measures).toEqual(["volume"]);
+  });
+
+  it("plans a comparison after unwrapping XML item-wrapped filters", () => {
+    const wrapped = { ...args, filters: { item: [start, end] } };
+    expect(planMonthComparison(wrapped)).toBeUndefined();
+    const canonical = canonicalizeLucyQueryArgs(wrapped);
+    expect(canonical.ok).toBe(true);
+    if (!canonical.ok) return;
+    expect(planMonthComparison(canonical.args as Record<string, unknown>)).toEqual(plan);
   });
 
   it.each([

@@ -27,6 +27,18 @@ function serializedJsonCandidate(value: unknown): value is string {
   return first === "[" || first === "{";
 }
 
+// Official Agent XML tool calls serialize arrays as { item: [...] }.
+// Only unwrap that exact wrapper; mixed objects stay fail-closed.
+function unwrapXmlItemList(value: unknown): unknown {
+  if (!isPlainRecord(value)) return value;
+  const keys = Object.keys(value);
+  if (keys.length !== 1 || keys[0] !== "item") return value;
+  const item = value.item;
+  if (Array.isArray(item)) return item;
+  if (isPlainRecord(item)) return [item];
+  return value;
+}
+
 /**
  * Canonicalize client-side compatibility aliases before audit, ACL, validation,
  * and upstream rewriting. Structural validation remains in mcp-proxy so all
@@ -77,6 +89,7 @@ export function canonicalizeLucyQueryArgs(
       };
     }
   }
+  if (out.filters !== undefined) out.filters = unwrapXmlItemList(out.filters);
 
   const hasSnakeOrder = out.order_by !== undefined;
   const hasCamelOrder = out.orderBy !== undefined;
