@@ -71,6 +71,52 @@ describe("REQ-0136 audit writer", () => {
     expect(writerStatus().audit.lastConfirmed - before).toBe(2);
   });
 
+  it("batches 17 interleaved protocol logs with per-entry rollback, real IDs and intact sources", async () => {
+    const main = await getAuditDatabase();
+    await writeLog(entry);
+    const before = writerStatus().audit.lastConfirmed;
+    const combos = [
+      { ingressKind: "stream", tool: "GET" },
+      { ingressKind: "protocol", tool: "initialize" },
+      { ingressKind: "protocol", tool: "DELETE" },
+      { ingressKind: "notification", tool: "notifications/initialized" }
+    ];
+    const burst = Array.from({ length: 17 }, (_, i) => ({
+      ...entry, ...combos[i % combos.length], outcome: "error",
+      errorDetail: "subscription_closed_before_finish", operationId: "mixed-" + i
+    }));
+    const results = await Promise.allSettled(burst.map((row, i) =>
+      runWrite<number>("audit", "audit.log", [row, [source, source], i === 7], { key: row.operationId })));
+    expect(results[7]).toMatchObject({ status: "rejected", reason: { code: "audit_tx_abort_failure" } });
+    for (const [i, row] of burst.entries()) {
+      const stored = main.prepare("SELECT id FROM access_log WHERE operation_id = ?").pluck().get(row.operationId);
+      if (i === 7) {
+        expect(stored).toBeUndefined();
+        continue;
+      }
+      expect(stored).toBeTypeOf("number");
+      expect(results[i]).toEqual({ status: "fulfilled", value: stored });
+      expect(main.prepare("SELECT count(*) FROM access_log_sources WHERE access_log_id = ?").pluck().get(stored)).toBe(2);
+    }
+    expect(writerStatus().audit.lastConfirmed - before).toBe(2);
+  });
+
+  it.each([
+    ["protocol", "initialize"],
+    ["protocol", "DELETE"],
+    ["notification", "notifications/initialized"]
+  ] as const)("never acknowledges a %s/%s row rolled back with the entire batch", async (ingressKind, tool) => {
+    const main = await getAuditDatabase();
+    await writeLog(entry);
+    main.exec(`CREATE TRIGGER fail_protocol BEFORE INSERT ON access_log
+      WHEN NEW.operation_id = 'protocol-rollback-1' BEGIN SELECT RAISE(ROLLBACK, 'stop'); END`);
+    const results = await Promise.allSettled([0, 1, 2].map(i =>
+      writeLog({ ...entry, ingressKind, tool, operationId: "protocol-rollback-" + i })));
+    expect(results.map(r => r.status)).toEqual(["rejected", "rejected", "rejected"]);
+    expect(main.prepare("SELECT count(*) FROM access_log WHERE operation_id LIKE 'protocol-rollback-%'").pluck().get()).toBe(0);
+    await expect(writeLog({ ...entry, operationId: "after-protocol-rollback" })).resolves.toBeTypeOf("number");
+  });
+
   it.each([false, true])("releases only the failed start marker after an ordered unchanged read (prior=%s)", async prior => {
     const Database = (await import("better-sqlite3")).default;
     const main = await getAuditDatabase();

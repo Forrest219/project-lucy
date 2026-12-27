@@ -3,7 +3,7 @@ import { beginIngressContext, reserveIngress, writerStatus, WriteLane } from "./
 import { EventEmitter } from "node:events";
 import type { Worker } from "node:worker_threads";
 
-function stub() {
+function stub(domain: "security" | "audit" = "security") {
   const worker = Object.assign(new EventEmitter(), {
     sent: [] as any[],
     ref() {},
@@ -13,8 +13,26 @@ function stub() {
       if (m.close) setImmediate(() => worker.emit("exit", 0));
     },
   });
-  const lane = new WriteLane("security", async () => worker as unknown as Worker);
+  const lane = new WriteLane(domain, async () => worker as unknown as Worker);
   return { lane, worker };
+}
+
+async function nextBatch(worker: any, index: number) {
+  while (worker.sent.length <= index) await new Promise((r) => setImmediate(r));
+  return worker.sent[index];
+}
+
+function ack(worker: any, message: any, value: unknown = 1) {
+  worker.emit("message", { id: message.id, results: message.data.map(() => ({ ok: true, value })) });
+}
+
+async function expectSingleWrites(worker: any, sends: Promise<unknown>[]) {
+  for (let i = 0; i < sends.length; i++) {
+    const message = await nextBatch(worker, i);
+    expect(message.data).toHaveLength(1);
+    ack(worker, message, i);
+  }
+  await expect(Promise.all(sends)).resolves.toHaveLength(sends.length);
 }
 
 describe("isolated durable writes", () => {
@@ -125,6 +143,85 @@ describe("isolated durable writes", () => {
     await Promise.all(jobs);
     await lane.close();
     expect(worker.sent[8].kind).toBe("audit.log");
+  });
+
+  it("batches mixed audit protocol logs in batches of sixteen and a trailing single", async () => {
+    const { lane, worker } = stub("audit");
+    const combos = [
+      { ingressKind: "stream", tool: "GET" },
+      { ingressKind: "protocol", tool: "initialize" },
+      { ingressKind: "protocol", tool: "DELETE" },
+      { ingressKind: "notification", tool: "notifications/initialized" },
+    ];
+    const sends = Array.from({ length: 17 }, (_, i) => {
+      const operationId = "mixed-" + i;
+      return lane.submit("audit.log", [{ ...combos[i % combos.length], operationId }], { key: operationId });
+    });
+    const first = await nextBatch(worker, 0);
+    expect(first.kind).toBe("audit.log");
+    expect(first.data).toHaveLength(16);
+    ack(worker, first);
+    const second = await nextBatch(worker, 1);
+    expect(second.data).toHaveLength(1);
+    ack(worker, second, 2);
+    await expect(Promise.all(sends)).resolves.toHaveLength(17);
+    await lane.close();
+  });
+
+  it("keeps same-key audit protocol logs in separate batches from each other", async () => {
+    const { lane, worker } = stub("audit");
+    const row = (operationId: string) => [{ ingressKind: "protocol", tool: "initialize", operationId }];
+    const sends = [
+      lane.submit("audit.log", row("dup"), { key: "dup" }),
+      lane.submit("audit.log", row("other"), { key: "other" }),
+      lane.submit("audit.log", row("dup"), { key: "dup" }),
+    ];
+    const first = await nextBatch(worker, 0);
+    expect(first.data).toHaveLength(2);
+    ack(worker, first);
+    const second = await nextBatch(worker, 1);
+    expect(second.data).toHaveLength(1);
+    ack(worker, second, 2);
+    await expect(Promise.all(sends)).resolves.toHaveLength(3);
+    await lane.close();
+  });
+
+  it.each([
+    ["protocol", "tools/call"],
+    ["stream", "POST"],
+    ["protocol", "notifications/initialized"],
+  ])("keeps non-whitelisted %s/%s as single writes", async (ingressKind, tool) => {
+    const { lane, worker } = stub("audit");
+    const sends = [0, 1].map(i => {
+      const operationId = "op-" + i;
+      return lane.submit("audit.log", [{ ingressKind, tool, operationId }], { key: operationId });
+    });
+    await expectSingleWrites(worker, sends);
+    await lane.close();
+  });
+
+  it("keeps keyless audit protocol logs as single writes", async () => {
+    const { lane, worker } = stub("audit");
+    const sends = [0, 1].map(i => {
+      const operationId = "op-" + i;
+      return lane.submit("audit.log", [{
+        ingressKind: "notification", tool: "notifications/initialized", operationId
+      }]);
+    });
+    await expectSingleWrites(worker, sends);
+    await lane.close();
+  });
+
+  it("keeps audit protocol logs with mismatched keys as single writes", async () => {
+    const { lane, worker } = stub("audit");
+    const sends = [0, 1].map(i => {
+      const operationId = "op-" + i;
+      return lane.submit("audit.log", [{ ingressKind: "protocol", tool: "DELETE", operationId }], {
+        key: "other-" + i
+      });
+    });
+    await expectSingleWrites(worker, sends);
+    await lane.close();
   });
 
   it("does not traverse or encode a payload after capacity exhaustion", async () => {

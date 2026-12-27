@@ -7,9 +7,9 @@
 | 台账号 | 无 |
 | 版本 | v1.1（跨批容量补订已确权） |
 | 阶段 | S4.2 |
-| 状态 | S4.2｜验收返工，V9 冻结，V10 暂停，Day-0 尚未通过 |
+| 状态 | S4.2｜验收返工，V9 冻结，V10 限范围开发已授权，Day-0 尚未通过 |
 | 优先级 | P0，目标版本待排期 |
-| 授权边界 | 2026-12-27 委托人批准的 S3 受本次冻结约束。当前限 v1.1 确权、隔离原型比选和针对性验证。V9 冻结，V10 另行决策。未授权发布或部署。 |
+| 授权边界 | 2026-12-27 委托人批准 V10 限范围解冻。仅允许三类独立有键协议流水使用现有合批及相应测试。V9 冻结。完整 Day-0 通过后方可执行专项 MIP 和关联联验。未授权发布或部署。 |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-06 · AUTH-08 · AUTH-11 · 治理面 §4 · AR-01 · AR-02 · AR-03 |
 | 关联 | [需求](../backlog/entries/REQ-0136-audit-trace-async-writer-and-tiering.md) · [Spec](../specs/lucy-20261227-req0136-async-persistence-isolation-spec.md) · [Plan](../plans/lucy-20261227-req0136-async-persistence-isolation-plan.md) |
 | 验收 | [UAT-SUITE-REQ0136-ASYNC-PERSISTENCE-ISOLATION](../qa/uat/suites/req0136-async-persistence-isolation/suite.md) · SC-01 至 SC-10 · [专项 MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md) |
@@ -37,7 +37,7 @@
 
 ### 配对后的决策点
 
-[冻结期复核](../reviews/2026-12-27-req0136-v11-final.md)已给出限范围解冻建议，当前不实施。若委托人明确解冻，Claude Code 先固化 V9 跨批首拒及取消负控，再仅对 writer.ts 中独立有键的 protocol/initialize、protocol/DELETE 和 notification/notifications/initialized 放开既有合批资格并补回归。不得改变持久化顺序、权限、额度、截止或失败语义。主控复核源码和事务反例后锁定同一候选，执行完整 Day-0。任一合法请求新增拒绝或终态、账务、回收无法核对即停，不进入下一梯队。沿用正式 MIP 与关联验收门槛。
+[冻结期复核](../reviews/2026-12-27-req0136-v11-final.md)的限范围解冻建议已获委托人批准。Claude Code 先固化 V9 跨批首拒及取消负控，再仅对 writer.ts 中独立有键的 protocol/initialize、protocol/DELETE 和 notification/notifications/initialized 放开既有合批资格并补回归。不得改变持久化顺序、权限、额度、截止或失败语义。主控复核源码和事务反例后锁定同一候选，执行完整 Day-0。任一合法请求新增拒绝或终态、账务、回收无法核对即停，不进入下一梯队。沿用正式 MIP 与关联验收门槛。
 
 ## 实施顺序与验收
 
