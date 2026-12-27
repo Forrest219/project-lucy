@@ -3,7 +3,7 @@
 | 字段 | 内容 |
 |---|---|
 | 稳定 ID | [REQ-0136](../../../../backlog/entries/REQ-0136-audit-trace-async-writer-and-tiering.md) |
-| 版本 | v1.0 生效，v1.1 跨批补订待审 · [Spec](../../../../specs/lucy-20261227-req0136-async-persistence-isolation-spec.md) · [Plan](../../../../plans/lucy-20261227-req0136-async-persistence-isolation-plan.md) |
+| 版本 | [v1.1 跨批补订已确权](../../../../reviews/2026-12-27-req0136-v11-final.md) · [Spec](../../../../specs/lucy-20261227-req0136-async-persistence-isolation-spec.md) · [Plan](../../../../plans/lucy-20261227-req0136-async-persistence-isolation-plan.md) |
 | 状态 | **FAIL**，S4.2，V9 冻结，V10 暂停，[容量复审](../../../../reviews/2026-12-27-req0136-capacity.md)，[第九版复验](runs/2026-12-27-codex-disconnect.md)，[第八版](runs/2026-12-27-codex-streams.md)，[第七版](runs/2026-12-27-codex-trace.md)，[第五版](runs/2026-12-27-codex-day0.md)，[第四版](runs/2026-12-27-codex-expiry.md)，[前三版及首败](runs/2026-12-27-codex-writers.md)，专项 MIP 未执行。 |
 | 验证面 | strict · 真实前台 WebUI、API、纯 MCP、[UAT-MIP 专项](../mcp-inquiry-performance/suite.md)（linked） |
 | 入口 | [用例](cases.md) · [夹具](fixtures.md) · [判定真源](../../INDEX.md) |
