@@ -4,15 +4,16 @@
 | --- | --- |
 | 文档类型 | 常青需求池单条正文（一需一档）。**不是**功能 Spec，**不构成**开发授权 |
 | 稳定 ID | `REQ-0318` |
-| 阶段 | `S2`（终稿已确权，待 S3 开发授权；以配对 Spec 头部「阶段」格为唯一事实源） |
+| 阶段 | `S3`（2026-12-27 开发授权已获得，允许与 `REQ-0319` 并行；以配对 Spec 头部「阶段」格为唯一事实源） |
 | 优先级 | P1（目标版本 `v0.46.0`） |
 | 领域 | 大结果集治理 / 响应压缩 / 令牌级并发隔离 |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
-| Spec | [REQ-0318 Spec](../../specs/lucy-20261225-req0318-async-detail-export-and-concurrency-isolation-spec.md)（v1.0，S2） |
-| Plan | [REQ-0318 Plan](../../plans/lucy-20261225-req0318-async-detail-export-and-concurrency-isolation-plan.md)（v1.0，S2） |
+| Spec | [REQ-0318 Spec](../../specs/lucy-20261225-req0318-async-detail-export-and-concurrency-isolation-spec.md)（v1.1，S3） |
+| Plan | [REQ-0318 Plan](../../plans/lucy-20261225-req0318-async-detail-export-and-concurrency-isolation-plan.md)（v1.1，S3） |
 | UAT 套件 | [`UAT-SUITE-REQ0318-ASYNC-DETAIL-EXPORT`](../../qa/uat/suites/req0318-async-detail-export/suite.md) |
 | 规划路线图 | [2026-12-25 现场故障修复总纲](../../roadmap/lucy-20261225-field-gap-remediation-program.md) |
 | 独立终审 | [S2 独立终审记录](../../reviews/2026-12-25-req0316-0319-0318-s2-final-review.md) |
+| 授权与并行裁定 | [S3 开发授权与 REQ-0319 并行设计裁定记录](../../reviews/2026-12-27-req0318-s3-authorization-and-parallel-with-0319.md) |
 | 创建日期 | 2026-12-25 |
 
 ## 背景与现场证据

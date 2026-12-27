@@ -5,9 +5,9 @@
 | 文档类型 | 功能合同 Spec（重负载治理与并发隔离） |
 | 稳定 ID | `REQ-0318` |
 | 台账号 | 无 |
-| 版本 | `v1.0` |
-| 阶段 | S2 |
-| 状态 | S2｜终稿已确权（设计冻结，已通过源码级对抗评审，待 S3 开发授权；未改运行代码，≠ 可上线） |
+| 版本 | `v1.1` |
+| 阶段 | S3 |
+| 状态 | S3｜v1.1 开发授权已获得（2026-12-27 委托人明示授予 S3，允许与 `REQ-0319` 并行；按本版设计与配对 Plan 实施，以本地 Docker 收口为目标，≠ 可上线） |
 | 优先级 | P1（目标版本 `v0.46.0`） |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
 | 关联 Backlog | [REQ-0318](../backlog/entries/REQ-0318-async-detail-export-and-concurrency-isolation.md) |
@@ -15,7 +15,8 @@
 | 关联 UAT | [`UAT-SUITE-REQ0318-ASYNC-DETAIL-EXPORT`](../qa/uat/suites/req0318-async-detail-export/suite.md) |
 | 规划路线图 | [2026-12-25 现场故障修复总纲](../roadmap/lucy-20261225-field-gap-remediation-program.md) |
 | 独立终审 | [REQ-0316/0319/0318 S2 独立终审与 REQ-0317 协同评审记录](../reviews/2026-12-25-req0316-0319-0318-s2-final-review.md) |
-| 更新日期 | 2026-12-25 |
+| 授权与并行裁定 | [REQ-0318 S3 开发授权与 REQ-0319 并行设计裁定记录](../reviews/2026-12-27-req0318-s3-authorization-and-parallel-with-0319.md) |
+| 更新日期 | 2026-12-27 |
 
 ## 闭口层级
 
@@ -138,7 +139,8 @@ async function run_async_export_job(job):
 
 ## 非功能性约束与兼容性
 
-- **前置依赖**：依赖 [REQ-0316](lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-spec.md) 的 `onResponseCleanup` 清理注册器与事件循环让出基础；与 [REQ-0319](lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-spec.md) 共享标准 `Retry-After` 响应工具但语义完全独立（`503` 仅表重载/排空，`429` 仅表并发配额超限）。
+- **前置依赖**：依赖 [REQ-0316](lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-spec.md) 的 `onResponseCleanup` 清理注册器与事件循环让出基础（已 S5 合入 main）；与 [REQ-0319](lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-spec.md) 共享标准 `Retry-After` 响应工具但语义完全独立（`503` 仅表重载/排空，`429` 仅表并发配额超限）。
+- **并行边界（2026-12-27 授权裁定）**：与 `REQ-0319` 并行实施；不修改 `REQ-0319` 模块（`reload-coordinator.ts`、`unavailable-retry-after.ts` 的 503 合同/常量、`mcp-session-resilience.ts`、`orphan-execution-reconcile.ts`、`mcp-process-work.ts` 的 `ReloadAdmissionQueue`）及 `mcp-proxy.ts` 的 503/会话分支，429 独立实现；判定顺序为重载准入/503 先于并发泳道/429；启动孤儿仅管导出临时文件/TTL，不读写 `semantic-batch-tasks`；`REQ-0318` 实栈 UAT 排在 `REQ-0319` 并入镜像后。详见[并行裁定记录](../reviews/2026-12-27-req0318-s3-authorization-and-parallel-with-0319.md)。
 - **磁盘与内存保护**：在 2C/2Gi 容器下并发执行 2 个 `100,000` 行 CSV 导出任务时，Node 堆内存增量 `< 80MB`，临时磁盘占用受 `512 MiB` 上限约束。
 
 ## 开放问题与取舍裁定

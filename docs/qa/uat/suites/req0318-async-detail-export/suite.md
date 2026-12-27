@@ -5,12 +5,12 @@
 | 套件编号 | `UAT-SUITE-REQ0318-ASYNC-DETAIL-EXPORT` |
 | 目录 | `docs/qa/uat/suites/req0318-async-detail-export/` |
 | 对应需求 | [REQ-0318](../../../backlog/entries/REQ-0318-async-detail-export-and-concurrency-isolation.md) |
-| 对应 Spec | [REQ-0318 Spec](../../../specs/lucy-20261225-req0318-async-detail-export-and-concurrency-isolation-spec.md)（v1.0，S2） |
-| 对应 Plan | [REQ-0318 Plan](../../../plans/lucy-20261225-req0318-async-detail-export-and-concurrency-isolation-plan.md)（v1.0，S2） |
+| 对应 Spec | [REQ-0318 Spec](../../../specs/lucy-20261225-req0318-async-detail-export-and-concurrency-isolation-spec.md)（v1.1，S3） |
+| 对应 Plan | [REQ-0318 Plan](../../../plans/lucy-20261225-req0318-async-detail-export-and-concurrency-isolation-plan.md)（v1.1，S3） |
 | 目标版本 | `v0.46.0` |
 | 验证面 | `api` · `mcp`（`mip linked` 关联 [UAT-MIP](../mcp-inquiry-performance/suite.md)；不改变 WebUI 表面，免浏览器臂） |
 | 门禁协同 | 强制接入 `REQ-0317`（`ed58e5f6`）`process-continuity-gate` / `stability-sentinel --mode=gate` 与 `npm run lint:uat-anti-greenwash` |
-| 状态 | S2｜终稿已确权（NOT RUN，待 `REQ-0316`/`REQ-0319` 收口及 S3 开发授权后执行） |
+| 状态 | S3｜v1.1 开发授权已获得（2026-12-27，允许与 `REQ-0319` 并行；NOT RUN，纯模块/单测可先行，实栈 UAT 待在 `REQ-0319` 并入镜像后执行） |
 
 ## 套件文件
 

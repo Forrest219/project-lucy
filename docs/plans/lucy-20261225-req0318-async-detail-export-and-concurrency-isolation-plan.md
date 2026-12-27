@@ -4,31 +4,41 @@
 | --- | --- |
 | 文档类型 | 实施计划 Plan（重负载治理与并发隔离） |
 | 稳定 ID | `REQ-0318` |
-| 版本 | `v1.0` |
-| 阶段 | S2 |
-| 状态 | S2｜终稿已确权（设计冻结，待 S3 开发授权；未改运行代码，≠ 可上线） |
-| 授权边界 | 仅完成 S2 终稿确权与设计冻结；未获委托人明示 S3 开发授权前，禁止修改运行代码、禁止部署、禁止宣称可上线 |
+| 版本 | `v1.1` |
+| 阶段 | S3 |
+| 状态 | S3｜v1.1 开发授权已获得（2026-12-27 委托人明示授予 S3，允许与 `REQ-0319` 并行；按本版与 Spec v1.1 实施，目标本地 Docker 收口，≠ 可上线） |
+| 授权边界 | 2026-12-27 已获委托人明示 S3 开发授权并允许改写开工前置（与 `REQ-0319` 并行、实栈 UAT 排在 `REQ-0319` 并入镜像后），范围仅限本 Spec 与配对 Plan 的大明细异步导出、响应压缩与令牌级并发隔离；正式发布／客户交付另需授权；不得改变导航 IA 或宣称可上线 |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
 | 对应 Spec | [REQ-0318 Spec](../specs/lucy-20261225-req0318-async-detail-export-and-concurrency-isolation-spec.md) |
 | 对应 Backlog | [REQ-0318](../backlog/entries/REQ-0318-async-detail-export-and-concurrency-isolation.md) |
 | 验收 | [`UAT-SUITE-REQ0318-ASYNC-DETAIL-EXPORT`](../qa/uat/suites/req0318-async-detail-export/suite.md) + 导出流式压测、压缩协商单测、双泳道隔离压测与受影响场景 [UAT-MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md)（接入 `REQ-0317` 进程连续性门禁与 `lint:uat-anti-greenwash`） |
 | 目标版本 | `v0.46.0`（P1） |
 | 独立终审 | [S2 独立终审记录](../reviews/2026-12-25-req0316-0319-0318-s2-final-review.md) |
-| 更新日期 | 2026-12-25 |
+| 授权与并行裁定 | [REQ-0318 S3 开发授权与 REQ-0319 并行设计裁定记录](../reviews/2026-12-27-req0318-s3-authorization-and-parallel-with-0319.md) |
+| 更新日期 | 2026-12-27 |
 
 ## 目标
 
-面向 `v0.46.0`，在已完成 `v0.44.3` 运行时止血（`REQ-0316`）与 `v0.45.0` 热重载无损治理（`REQ-0319`）的基础上，补齐重负载长尾保护：
+面向 `v0.46.0`，在 `v0.44.3` 运行时止血（`REQ-0316`，已完成）与 `v0.45.0` 热重载无损治理（`REQ-0319`，2026-12-27 获 S3、并行推进中）的基础上，补齐重负载长尾保护：
 1. 落地大明细异步导出通道（`queued → running → ready/failed/expired`），支持流式 CSV/JSONL 写出、令牌级鉴权下载（跨令牌 `403`）、TTL 自动清理与启动期孤儿文件清理。
 2. 落地非 SSE 响应的 `br` / `gzip` 流式协商压缩中间件（复用 `REQ-0316` `onResponseCleanup` 防止监听器泄漏）。
 3. 落地令牌级 `interactive` / `batch` 双泳道并发隔离调度器，超限统一返回带 `Retry-After` 的 `429`（与 `REQ-0319` 的 `503` 及 `REQ-0317` 验证的 `/api/admin/audit` `503 AUDIT_QUERY_BUSY` 严格解耦）。
 
 ## 开工前置
 
-1. [REQ-0316](../specs/lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-spec.md)（`v0.44.3`）与 [REQ-0319](../specs/lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-spec.md)（`v0.45.0`）已稳定收口。
-2. 本 Spec 套件已完成 S2 终稿确权（见[终审记录](../reviews/2026-12-25-req0316-0319-0318-s2-final-review.md)），并取得委托人针对 `REQ-0318` 的明示 **S3 开发授权**。
-3. 协同确认 `REQ-0317`（`ed58e5f6`）防洗绿与进程连续性门禁已就绪，确保本条新增 UAT 脚本零违规接入。
-4. 确认容器临时存储挂载路径（`/tmp` 或受控持久卷子目录）的可用容量与权限满足 `512 MiB` 导出缓存上限；环境档位遵循 [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。
+1. [REQ-0316](../specs/lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-spec.md)（`v0.44.3`）已于 2026-12-26 S5 收口并合入 main，主线程防阻塞与 `onResponseCleanup` 清理注册器就绪。✅ 已满足
+2. 本 Spec 套件已完成 S2 终稿确权（见[终审记录](../reviews/2026-12-25-req0316-0319-0318-s2-final-review.md)），2026-12-27 获委托人明示 **S3 开发授权**，并允许改写本 Plan 开工前置（见[并行裁定记录](../reviews/2026-12-27-req0318-s3-authorization-and-parallel-with-0319.md)）。✅ 已满足
+3. `REQ-0317`（`ed58e5f6`）防洗绿与进程连续性门禁已在 main，`npm run lint:uat-anti-greenwash` 可用；本条新增 UAT 脚本须零违规接入。✅ 已满足
+4. 原「`REQ-0319` 稳定收口」前置于 2026-12-27 经委托人明示调整为并行：`REQ-0318` 开发不等待 `REQ-0319` 收口，但须遵守下方并行约束，实栈 UAT 排在 `REQ-0319` 并入镜像之后。✅ 已满足
+5. 确认容器临时存储挂载路径（`/tmp` 或受控持久卷子目录）的可用容量与权限满足 `512 MiB` 导出缓存上限；环境档位遵循 [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。⏳ 开工前确认
+
+## 并行约束（2026-12-27 授权裁定）
+
+- **写者隔离**：不修改 `reload-coordinator.ts`、`unavailable-retry-after.ts` 的 503 合同/常量、`mcp-session-resilience.ts`、`orphan-execution-reconcile.ts`、`mcp-process-work.ts` 的 `ReloadAdmissionQueue` 与 `mcp-proxy.ts` 的 503/会话分支；429 独立实现，最多复用纯时间计算函数。
+- **判定顺序**：`REQ-0319` 重载准入/`503` 先于 `REQ-0318` 并发泳道/`429`。
+- **启动孤儿边界**：仅处理导出任务临时文件/TTL/配额，不读写 `semantic-batch-tasks` 与 `REQ-0319` 孤儿收敛。
+- **合入顺序**：`REQ-0319` 收口/先合 → `REQ-0318` rebase 到最新 main 后合；共享台账行改动最后 rebase。
+- **验收顺序**：纯模块/单测可先行；`UAT-0318-R0` 与实栈 UAT 排在 `REQ-0319` 并入镜像后。
 
 ## 浏览器验证
 
@@ -70,3 +80,4 @@
 | `br` 压缩在 2C CPU 节流容器下消耗过多 CPU | 增加请求尾延迟 | 限制 Brotli 压缩质量为 `quality=4`（偏速度档位），并支持环境变量动态降级为仅 `gzip` |
 | 临时导出文件在异常重启后残留占满磁盘 | 后续导出创建失败 | 启动期扫描临时导出目录并清理过期/孤儿临时文件，结合 `512 MiB` 硬配额防止打满容器盘 |
 | 历史客户端未适配 `202` 异步导出句柄 | 调用方解析失败 | 保留可配置的同步兼容开关与显式 `mode: "async_export"` 渐进启用路径，小结果集零行为变化 |
+| 与 `REQ-0319` 并行同改 `mcp-proxy.ts` / `index.ts` | 合并冲突或 503/429 边界串扰 | 按并行裁定写者隔离与判定顺序执行；`REQ-0319` 先合、`REQ-0318` rebase 后合；联合回归覆盖压缩中间件下的 `Retry-After`/`Vary` 响应头 |
