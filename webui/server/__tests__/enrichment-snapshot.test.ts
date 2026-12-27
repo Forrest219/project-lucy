@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const dirs = vi.hoisted(() => ({ skillsDir: "", wikiDir: "" }));
 
-vi.mock("../paths.js", () => ({
+vi.mock("../paths.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../paths.js")>()),
   loadContentPaths: async () => ({ skills: dirs.skillsDir, wiki: dirs.wikiDir })
 }));
 

@@ -1405,7 +1405,11 @@
       "faces": [
         "mcp"
       ],
-      "tier": "legacy"
+      "tier": "legacy",
+      "mip": {
+        "status": "local",
+        "reason": "P1-26 修正台账路径、发布和启动恢复，不改每次查询的权限算法、执行引擎、并发或缓存。用同一 demo_agent 对照全暴露、隐藏期合法请求、拒绝和恢复，记录 MCP 计时及上游次数。"
+      }
     },
     "UAT-SUITE-ANSWER-VERIFIABILITY": {
       "dir": "answer-verifiability",
