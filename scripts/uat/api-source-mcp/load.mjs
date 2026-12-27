@@ -13,7 +13,7 @@ const root=fileURLToPath(new URL("../../../",import.meta.url));
 const clientRoot=resolve(process.env.LUCY_0207_UAT_ROOT || root);
 const {login,grant,publish,provision,admin,qa,call}=await import(pathToFileURL(join(clientRoot,"scripts/uat/api-source-mcp/client.mjs")));
 const phase=process.argv[2] ?? "all";
-if (!["all","prepare","limits","capacity","mixed","rate","cancel"].includes(phase)) throw new Error("unsupported phase");
+if (!["all","prepare","limits","deadlines","capacity","mixed","rate","cancel"].includes(phase)) throw new Error("unsupported phase");
 const out=join(root,"inbox/uat-api-source-mcp");
 mkdirSync(out,{recursive:true,mode:0o700});
 const file=join(out,"load-"+phase+"-"+Date.now()+".json");
@@ -52,6 +52,7 @@ async function observe(alias,args,signal) {
       && JSON.stringify(visible.answer_verifiability)===JSON.stringify(r?._meta?.lucy?.answer_verifiability);
     const exact=valid && (args.source==="items" ? rows.every((v,i)=>v.seq===i+1) :
       args.source==="order_state" ? rows.length===1 && rows[0].status==="已发货" :
+      args.source==="paged_net" ? rows.length===3 && rows.map(v=>v.net_amount).join("/")==="100.10/2.05/3.00" :
       rows.length===2 && rows[0].net_amount==="100.10" && rows[1].net_amount==="0.00");
     return {kind:valid ? "success" : r?.isError ? "rejected":"malformed",ms:runtime()-begin,
       alias,trace:typeof trace==="string" && /^[a-z0-9._:-]{8,64}$/i.test(trace) ? trace : null,
@@ -174,10 +175,24 @@ async function limits(){
       if (!over) assert(r.bytes===size,"wire_result_size");
     });
   }
+}
+
+async function deadlines(){
+  const small={total:1,page_rows:1};
+  const pages={total:3,page_rows:1};
   await boundary("single_inside_3s",{...small,delay_ms:2800},items(),1,1,r=>assert(r.ms>=2800,"slow_control"));
-  await boundary("single_over_3s",{...small,delay_ms:3100},items(),"source_timeout",1,r=>assert(r.ms>=2850&&r.ms<3300,"attempt_timeout"));
+  // The proxy also performs authorization and records audit outside each
+  // attempt. Measure disconnect from the independent HTTPS listener.
+  await boundary("single_over_3s",{...small,delay_ms:3100},items(),"source_timeout",1,(r,s)=>{
+    const e=s.events[0];
+    assert(r.ms>=2850 && e.status==="disconnected" && e.ended-e.received<3100,"attempt_timeout");
+  });
   await boundary("cumulative_inside_8s",{...pages,delay_ms:2500},items(),3,3,r=>assert(r.ms>=7500,"cumulative_control"));
-  await boundary("cumulative_over_8s",{...pages,delay_ms:2750},items(),"source_timeout",3,r=>assert(r.ms>=7800&&r.ms<8350,"total_timeout"));
+  await boundary("cumulative_over_8s",{...pages,delay_ms:2750},items(),"source_timeout",3,(r,s)=>{
+    const [first,second,last]=s.events;
+    assert(r.ms>=7800 && r.ms<8350 && first.status===200 && second.status===200 &&
+      last.status==="disconnected" && last.ended-last.received<2750 && last.ended-first.received<8100,"total_timeout");
+  });
   await boundary("recover",{...small},items(),1,1);
 }
 
@@ -279,24 +294,23 @@ async function cancellation() {
 async function rate(){
   await run("connection_token_bucket",async record=>{
     await sleep(1050);
-    await control();
+    await control({version:"V2"});
     const start=runtime();
-    const attempts=[];
-    // Two independent subjects keep the connection concurrency below its hard limit.
-    for(let i=0;i<3;i++) {
-      const group=await Promise.all([1,2].map(subject=>observe(identity(3,subject),request(3))));
-      attempts.push(...group);
-    }
+    // Two concurrent 3-page queries spend six tokens on the same connection.
+    // Counting HTTPS dispatches isolates the burst window from MCP admission.
+    const query={...daily,connection_id:"sales_live",source:"paged_net"};
+    const attempts=await Promise.all(["apilimits","apicatalog"].map(alias=>observe(alias,query)));
     record.attempts=attempts;
     record.elapsed=runtime()-start;
     record.upstream=statsForReport(await drained());
-    assert(record.elapsed<200,"burst_window_not_reached");
-    assert(attempts.filter(r=>r.kind==="success" && r.exact).length===5,"burst_five");
+    record.burstMs=record.upstream.events.at(-1)?.start;
+    assert(record.burstMs<200,"burst_window_not_reached");
+    assert(attempts.filter(r=>r.kind==="success" && r.exact).length===1,"one_query_complete");
     assert(attempts.filter(r=>r.reason==="source_busy" && r.noRows).length===1,"burst_sixth_denied");
     wire(record.upstream,5);
     await sleep(220);
-    record.replenished=await observe(identity(3,3),request(3));
-    positive(record.replenished,2);
+    record.replenished=await observe("apilimits",order);
+    positive(record.replenished,1);
     wire(await drained(),6);
   });
 }
@@ -308,6 +322,7 @@ try {
     assert(!process.exitCode,"provisioning_failed");
   }
   if (["limits","all"].includes(phase)) await limits();
+  if (["limits","deadlines","all"].includes(phase)) await deadlines();
   if (["capacity","all"].includes(phase)) {
     await concurrent("subject_1",[[1,1]],[1,1]);
     await concurrent("connection_2",[[1,1],[1,2]],[1,3]);
