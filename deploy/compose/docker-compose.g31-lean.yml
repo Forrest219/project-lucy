@@ -4,6 +4,7 @@ services:
     image: ${LUCY_G31_TEST_IMAGE:?Select a local image with ktx, tsx and WebUI dependencies}
     pull_policy: never
     network_mode: none
+    init: true
     cpus: 2
     mem_limit: 4g
     working_dir: /app/webui
