@@ -176,6 +176,7 @@ async function handle_mcp_request(req, res):
 | `OQ-02` | 会话自动重建能否自动重试所有失败的 MCP 工具调用？ | 裁定：**否**。仅对幂等读/查询类请求或尚未进入下游执行器的请求执行最多 1 次自动重建+重试；对可能产生副作用的写工具仅重建会话并上抛明确错误，防止重复写入。 |
 | `OQ-03` | 重启孤儿执行态以哪类持久化记录为准？ | 裁定：**A（2026-12-27 委托人）**：收敛 `semantic-batch-tasks` 的 `queued`/`running` 旧运行代次记录为 `interrupted_by_restart`，不新建 `execution_records` 表。 |
 | `OQ-04` | 写接口是否必须不等待实际重载先返回 receipt？ | 裁定：**否（2026-12-27 CR 后复核）**：保留 REQ-0162／REQ-0302／endpoint-edit 的同步结算与 `executionRuntimePending`／`503 EXECUTION_RUNTIME_NOT_LOADED` 合同；合批负责并发写合并与逐请求 `reloadScheduled`／`targetGeneration` 回执。 |
+| `OQ-05` | 裸客户端旧会话必须收到 `MCP_SESSION_EXPIRED` 与 P1-37 上游会话透明恢复是否冲突？ | 裁定：**保留 P1-37 现有合同**（2026-12-27 CR 后复核）：幂等读／查询类请求由代理先做一次上游重握手并重试（等价内置桥接层透明重建，UAT-05 观测为 `transparent_reinit`）；非幂等写工具绝不自动重放，并返回结构化 `MCP_SESSION_EXPIRED`（`retryable: true`、`action: "reinitialize"`、`sessionState: "expired_after_reload"`）。现有仓库未拆分裸客户端与桥接层的独立协议标识，不在本条内重开 P1-37 合同。 |
 
 ## 实施基线（2026-12-27）
 
