@@ -211,11 +211,31 @@ describe("API deployment and transport",()=>{
       expect(business.rows).toEqual([{net_amount:"100.10"},{net_amount:"0.00"}]);
       expect((await executeApi(contract,{...args,trial:true,parameters:{},fields:[],scope:""})).rows).toEqual([]);
       expect(calls).toBe(3);
+      // A local rate rejection must not advance the pre-send journal counter
+      // or create an HTTP-attempt record. Keep real TLS and freeze only the
+      // budget clock so unrelated scheduler pauses cannot replenish tokens.
+      const time=Date.now()+1001;
+      const clock=vi.spyOn(Date,"now").mockReturnValue(time);
+      try {
+        const limit=await acquireLease(contract.connection_id,"limiter",time+8000);
+        try { for(let i=0;i<5;i++) limit.charge(); } finally { limit.release(); }
+        const intent=vi.fn(), observe=vi.fn();
+        const audited={...args,beforeSend:intent,onAttempt:observe};
+        await expect(executeApi(contract,audited)).rejects.toThrow("source_busy");
+        expect(intent).not.toHaveBeenCalled();
+        expect(observe).not.toHaveBeenCalled();
+        expect(calls).toBe(3);
+        clock.mockReturnValue(time+200);
+        await executeApi(contract,audited);
+        expect(intent).toHaveBeenCalledExactlyOnceWith(1);
+        expect(observe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({attempt:1,status:"success"}));
+        expect(calls).toBe(4);
+      } finally { clock.mockRestore(); }
       writeFileSync(secret,"rotated");
       await refreshTargets();
       expect(targetDigest(contract)).not.toBe(digest);
       await expect(executeApi(contract,args)).rejects.toThrow("source_unavailable");
-      expect(calls).toBe(3);
+      expect(calls).toBe(4);
       vi.stubEnv("LUCY_API_SOURCES_ENABLED","0");
       expect(listTargetIds()).toEqual([]);
     } finally {

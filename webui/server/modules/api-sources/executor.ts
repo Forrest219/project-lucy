@@ -58,7 +58,7 @@ async function bounded<T>(task: Promise<T>, signal: AbortSignal): Promise<T> {
 // DNS approval covers the entire result set, then dials exactly one approved peer.
 // Disable pooling so a fresh DNS and certificate check precedes every send.
 async function exchange(c: ApiContract, target: Target, wire: WireRequest, opts: ExecuteOptions,
-    signal: AbortSignal, deadline: number, attempt:number, charge:()=>void): Promise<IncomingMessage> {
+    signal: AbortSignal, deadline: number, attempt:number, charge:()=>void, dispatched:()=>void): Promise<IncomingMessage> {
   const host=target.url.hostname;
   const addresses=await bounded(lookup(host,{all:true,verbatim:true}),signal);
   if (!addresses.length || addresses.some(a=>!target.allow(a.address))) fail("source_unavailable");
@@ -83,17 +83,22 @@ async function exchange(c: ApiContract, target: Target, wire: WireRequest, opts:
           assertTime(deadline,signal);
           const current=await bounded(resolveTarget(c),signal);
           if (target.digest!==current.digest) fail("source_unavailable");
-          const authorization=opts.beforeSend(attempt);
-          if (authorization) await bounded(authorization,signal);
           if (wire.body!==undefined) {
             req.setHeader("Content-Type","application/json");
             req.setHeader("Content-Length",Buffer.byteLength(wire.body));
           }
           req.setHeader(current.authHeader.name,current.authHeader.value);
+          // A local rate rejection is neither a delivery intent nor an HTTP
+          // attempt. Admit it before the durable pre-send journal entry.
+          assertTime(deadline,signal);
+          opts.checkCurrent?.();
           charge();
+          const authorization=opts.beforeSend(attempt);
+          if (authorization) await bounded(authorization,signal);
           assertTime(deadline,signal);
           opts.checkCurrent?.();
           req.end(wire.body);
+          dispatched();
         };
         void send().catch(err=>{ reject(err); req.destroy(); });
       });
@@ -151,9 +156,10 @@ async function execute(c:ApiContract, options:ExecuteOptions, deadline:number, s
       const callSignal=AbortSignal.any([signal,AbortSignal.timeout(3000)]);
       const priorBytes=counter.used;
       let status="source_error";
+      let sent=false;
       let response:IncomingMessage | undefined;
       try {
-        response=await exchange(c,target,wire,options,callSignal,cutoff,attempt,budget.charge);
+        response=await exchange(c,target,wire,options,callSignal,cutoff,attempt,budget.charge,()=>{sent=true;});
         const code=response.statusCode ?? 0;
         if (code===429) fail("source_busy");
         if (code!==200) {
@@ -185,7 +191,7 @@ async function execute(c:ApiContract, options:ExecuteOptions, deadline:number, s
       } finally {
         response?.destroy();
         if (callSignal.aborted || Date.now()>=cutoff) status="source_timeout";
-        if (options.onAttempt) {
+        if (sent && options.onAttempt) {
           try {
             const event=options.onAttempt({attempt,status,bytes:counter.used-priorBytes,elapsedMs:Date.now()-start});
             if (event) await bounded(event,signal);
