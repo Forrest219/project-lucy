@@ -455,6 +455,46 @@ describe("T07-1 — non-streaming JSON: admitted → prepared → send", () => {
 describe("T07-2 — SSE: bounded buffer, explicit failure, crash recovery", () => {
   const sseChunk = (text: string) => `event: message\ndata: ${JSON.stringify({ jsonrpc: "2.0", result: { text } })}\n\n`;
 
+  it("records a bound SSE disconnect once even when the upstream iterator throws", async () => {
+    const session = "session-disconnect";
+    await startUpstream((body, res) => {
+      if (body) {
+        res.writeHead(200, { "content-type": "application/json", "mcp-session-id": session });
+        res.end(JSON.stringify({ jsonrpc: "2.0", id: JSON.parse(body).id,
+          result: { protocolVersion: "2025-03-26", capabilities: {}, serverInfo: { name: "test", version: "1" } } }));
+        return;
+      }
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      res.flushHeaders();
+    });
+    const port = await startProxy();
+    const init = await post(port, { jsonrpc: "2.0", id: 1, method: "initialize",
+      params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "test", version: "1" } } });
+    expect(init.headers["mcp-session-id"]).toBe(session);
+    const { readAuditWriteHealth } = await import("../proxy/audit-write-health.js");
+    const { getAuditDatabase } = await import("../proxy/audit.js");
+    const db = await getAuditDatabase();
+    await until(() => readAuditWriteHealth().pendingWrites === 0);
+    const before = readAuditWriteHealth();
+    const status = await new Promise<number | undefined>((resolve, reject) => {
+      const request = http.get({ hostname: "127.0.0.1", port, path: "/mcp",
+        headers: { authorization: `Bearer ${TOKEN}`, "mcp-session-id": session, accept: "text/event-stream" }
+      }, res => {
+        resolve(res.statusCode);
+        res.destroy();
+      });
+      request.setTimeout(4000, () => request.destroy(new Error("handshake_timeout")));
+      request.on("error", reject);
+    });
+    expect(status).toBe(200);
+    await until(() => phasesOf().includes("response_failed"), 4000);
+    await until(() => readAuditWriteHealth().successfulWrites > before.successfulWrites &&
+      readAuditWriteHealth().pendingWrites === 0, 4000);
+    expect(db.prepare("SELECT error_detail FROM access_log WHERE ingress_kind='stream' AND tool='GET'").pluck().all())
+      .toEqual(["subscription_closed_before_finish"]);
+    expect(readAuditWriteHealth().failedWrites).toBe(before.failedWrites);
+  });
+
   it("delivers a streamed SSE response only after it is fully buffered and prepared", async () => {
     let finishStream!: () => void;
     const gate = new Promise<void>((resolve) => (finishStream = resolve));

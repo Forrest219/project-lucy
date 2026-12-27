@@ -15807,6 +15807,9 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     onResponseCleanup(res, authorizationStamp.release);
     const persistence: { release?: () => void; settled?: Promise<void> } = {};
     const handle = async () => {
+    // A bound GET owns its access row even if destroying the upstream
+    // causes the async iterator to throw after the handshake.
+    let subscriptionAuditRecorded = false;
     let ingress: IngressIdentity | undefined;
     let shape: ReturnType<typeof ledgerRequestShape> | undefined;
     try {
@@ -15983,6 +15986,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
                   ingressKind: "stream",
                   attempts: capture.attempts
                 });
+                subscriptionAuditRecorded = true;
               }
               return;
             }
@@ -16005,6 +16009,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
             if (!res.headersSent) {
               await ledger.failed(context, "subscription_upstream_unavailable");
               options.onOperationSettled?.();
+              if (subscriptionAuditRecorded) throw error;
               recordAudit({
                 ts: new Date().toISOString(),
                 userId: admitted.identity.userId,
@@ -16021,6 +16026,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
                 ingressKind: "stream",
                 attempts: capture.attempts
               });
+              subscriptionAuditRecorded = true;
             }
             throw error;
           } finally {
@@ -16099,6 +16105,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         const body = policyScopeUnverifiedBody(null);
         res.writeHead(403, { "content-type": "application/json", "content-length": Buffer.byteLength(body) });
         res.end(body);
+        if (subscriptionAuditRecorded) return;
         recordDirectWriteRow({
           ingress,
           httpMethod: req.method ?? "",
@@ -16118,6 +16125,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         const responseBody = renderFailureBody({ error: "Proxy error", detail }, { origin: "local", reason: detail, category: err instanceof BodyTooLargeError ? "unsupported" : "availability" });
         res.writeHead(statusCode, { "content-type": "application/json" });
         res.end(responseBody);
+        if (subscriptionAuditRecorded) return;
         recordDirectWriteRow({
           ingress,
           httpMethod: req.method ?? "",
@@ -16130,7 +16138,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
           ingressKind: shape ? ingressKindOf(shape.method, req.method ?? "") : "admission_reject",
           attempts: attemptsFromError(err)
         });
-      } else if (ingress) {
+      } else if (ingress && !subscriptionAuditRecorded) {
         recordAudit({
           ts: new Date().toISOString(),
           userId: "",
