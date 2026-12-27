@@ -1,0 +1,657 @@
+{
+  "start": "2026-12-27T04:54:36.394Z",
+  "finished": "2026-12-27T04:54:55.357Z",
+  "result": "FAIL",
+  "stage": "07 bind preview",
+  "revision": "58589036d6a27ff2ad57d3d62653d9e79565a1d8",
+  "image": "sha256:4f222e3fcd72a618c6528a0335134e79df8daccc298eed31fd80e2be90232c6b",
+  "project": "lucy-s5-caa-179834726122126",
+  "limits": [
+    "2000000000",
+    "4294967296"
+  ],
+  "checks": [
+    {
+      "label": "R0 original metadata",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 197
+    },
+    {
+      "label": "R0 no orders yet",
+      "ms": 103,
+      "expected": null,
+      "actual": [],
+      "denied": true,
+      "reason": "tool_forbidden"
+    },
+    {
+      "label": "19 original dual credential",
+      "ms": 3421,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "16 no delegation",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 41
+    },
+    {
+      "label": "01 no tool grant",
+      "succeeded": false,
+      "code": "ops_not_granted",
+      "ms": 16
+    },
+    {
+      "label": "denied create",
+      "code": "DUTY_OPS_NOT_GRANTED"
+    },
+    {
+      "label": "denied create",
+      "code": "DUTY_CEILING_INVALID"
+    },
+    {
+      "label": "denied create",
+      "code": "DUTY_CEILING_INVALID"
+    },
+    {
+      "label": "owner create",
+      "generation": 1,
+      "replayed": true
+    },
+    {
+      "label": "owner create",
+      "generation": 2,
+      "replayed": true
+    },
+    {
+      "label": "15 separate reader",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 25
+    },
+    {
+      "label": "15 reader cannot write",
+      "succeeded": false,
+      "code": "ops_not_granted",
+      "ms": 33
+    },
+    {
+      "label": "15 writer cannot list",
+      "succeeded": false,
+      "code": "ops_not_granted",
+      "ms": 21
+    },
+    {
+      "label": "03 manual wide",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 20
+    },
+    {
+      "label": "04 control grant",
+      "succeeded": false,
+      "code": "invalid_arguments",
+      "ms": 24
+    },
+    {
+      "label": "05 unknown",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 27
+    },
+    {
+      "label": "06 unauthorized cross",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 28
+    },
+    {
+      "label": "16 self",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 36
+    },
+    {
+      "label": "17 admin claim",
+      "succeeded": false,
+      "code": "invalid_arguments",
+      "ms": 65
+    },
+    {
+      "label": "17 reserved lucy_admin",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 25
+    },
+    {
+      "label": "17 reserved system_catalog_explorer",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 21
+    },
+    {
+      "label": "17 reserved lucy_ops_reader",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 27
+    },
+    {
+      "label": "17 reserved system_usage_analyst",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 32
+    },
+    {
+      "label": "17 reserved lucy_config",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 30
+    },
+    {
+      "label": "17 reserved template_config_operator",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 28
+    },
+    {
+      "label": "17 reserved lucy_ops_probe_reader",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 21
+    },
+    {
+      "label": "17 reserved template_ops_observer",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 21
+    },
+    {
+      "label": "17 telemetry lucy-ops",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 197
+    },
+    {
+      "label": "17 telemetry platform-telemetry",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 28
+    },
+    {
+      "label": "18 preview before withdrawal",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 132
+    },
+    {
+      "label": "owner revoke",
+      "generation": 3,
+      "replayed": true
+    },
+    {
+      "label": "18 withdrawn old plan",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 35
+    },
+    {
+      "label": "18 other data stays live",
+      "ms": 910,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "owner create",
+      "generation": 4,
+      "replayed": true
+    },
+    {
+      "label": "18 replaced delegation",
+      "succeeded": false,
+      "code": "ops_plan_stale",
+      "ms": 24
+    },
+    {
+      "label": "02 authorized preview",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 88
+    },
+    {
+      "label": "02 confirmed",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 157
+    },
+    {
+      "label": "18 lost response replay",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 29
+    },
+    {
+      "label": "02 independent detail",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 40
+    },
+    {
+      "label": "11 original token in scope",
+      "ms": 574,
+      "expected": [
+        6,
+        600
+      ],
+      "actual": [
+        6,
+        600
+      ],
+      "denied": false
+    },
+    {
+      "label": "08 second original token",
+      "ms": 876,
+      "expected": [
+        6,
+        600
+      ],
+      "actual": [
+        6,
+        600
+      ],
+      "denied": false
+    },
+    {
+      "label": "06 second tuple",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 116
+    },
+    {
+      "label": "06 cross still refused",
+      "ms": 79,
+      "expected": null,
+      "actual": [],
+      "denied": true,
+      "reason": "capability_forbidden"
+    },
+    {
+      "label": "07 unlisted",
+      "succeeded": false,
+      "code": "invalid_arguments",
+      "ms": 42
+    },
+    {
+      "label": "07 definition",
+      "succeeded": false,
+      "code": "invalid_arguments",
+      "ms": 86
+    },
+    {
+      "label": "07 inline",
+      "succeeded": false,
+      "code": "invalid_arguments",
+      "ms": 120
+    },
+    {
+      "label": "07 params",
+      "succeeded": false,
+      "code": "invalid_arguments",
+      "ms": 42
+    },
+    {
+      "label": "07 bind preview",
+      "succeeded": false,
+      "code": "invalid_arguments",
+      "ms": 35
+    }
+  ],
+  "requests": [
+    [
+      "GET",
+      "/api/connections",
+      200,
+      22.45
+    ],
+    [
+      "POST",
+      "/api/connections",
+      200,
+      24.34
+    ],
+    [
+      "POST",
+      "/api/connections",
+      200,
+      3179.54
+    ],
+    [
+      "POST",
+      "/api/connections/sqlite-demo/schema-structure",
+      200,
+      34.26
+    ],
+    [
+      "POST",
+      "/api/catalog/assets/validate",
+      200,
+      22.65
+    ],
+    [
+      "POST",
+      "/api/catalog/assets/upload",
+      200,
+      69.87
+    ],
+    [
+      "PUT",
+      "/api/connections/sqlite-demo/enabled-tables",
+      200,
+      1906.93
+    ],
+    [
+      "POST",
+      "/api/semantic-assets/reindex",
+      200,
+      1719.27
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      58.19
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      112.57
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      37.72
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      85.4
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      42
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      153.64
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      46.33
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      116.02
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      53.46
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      118.18
+    ],
+    [
+      "POST",
+      "/api/admin/agents",
+      200,
+      119.56
+    ],
+    [
+      "POST",
+      "/api/admin/agents",
+      200,
+      137.1
+    ],
+    [
+      "POST",
+      "/api/admin/agents",
+      200,
+      199.14
+    ],
+    [
+      "POST",
+      "/api/admin/agents",
+      200,
+      135.04
+    ],
+    [
+      "POST",
+      "/api/admin/row-policy/templates",
+      200,
+      15.24
+    ],
+    [
+      "POST",
+      "/api/admin/row-policy/templates",
+      200,
+      120.68
+    ],
+    [
+      "POST",
+      "/api/admin/agents/caa_reader/tokens",
+      200,
+      49.63
+    ],
+    [
+      "POST",
+      "/api/admin/agents/caa_partner/tokens",
+      200,
+      88.01
+    ],
+    [
+      "POST",
+      "/api/admin/agents/caa_writer/tokens",
+      200,
+      87.42
+    ],
+    [
+      "POST",
+      "/api/admin/agents/caa_view/tokens",
+      200,
+      63.12
+    ],
+    [
+      "GET",
+      "/api/admin/admins/duty-policy",
+      200,
+      15.16
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      22.07
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/preview",
+      409,
+      13.19
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      10.36
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/preview",
+      409,
+      11.44
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      13.11
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/preview",
+      409,
+      8.25
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      13.58
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/preview",
+      200,
+      21.73
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/commit",
+      200,
+      52.01
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/commit",
+      200,
+      8.21
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      12.64
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/preview",
+      200,
+      21.83
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/commit",
+      200,
+      50.29
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/commit",
+      200,
+      6.84
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      42.55
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/preview",
+      200,
+      15.49
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/commit",
+      200,
+      73.69
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/commit",
+      200,
+      18.45
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      32.5
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/preview",
+      200,
+      26.63
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/commit",
+      200,
+      60.74
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/commit",
+      200,
+      6.27
+    ],
+    [
+      "DELETE",
+      "/api/admin/agents/caa_reader/tokens/{label}",
+      200,
+      100.78
+    ],
+    [
+      "DELETE",
+      "/api/admin/agents/caa_partner/tokens/{label}",
+      200,
+      91.96
+    ],
+    [
+      "DELETE",
+      "/api/admin/agents/caa_writer/tokens/{label}",
+      200,
+      71.36
+    ],
+    [
+      "DELETE",
+      "/api/admin/agents/caa_view/tokens/{label}",
+      200,
+      61.43
+    ]
+  ]
+}
