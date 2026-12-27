@@ -6,6 +6,7 @@ import { PageHeader } from "../../components/PageHeader";
 import { AdminListPagination } from "../../components/AdminListPagination";
 import { parseAdminListPageParam } from "../../lib/adminListPagination";
 import { adminOpsStepsListQueryOptions } from "../../lib/adminGovernanceListQueries";
+import { useDebouncedSearchValue, useStablePage } from "../../lib/useDebouncedSearchValue";
 import { useUrlMirroredField } from "../../lib/useUrlMirroredField";
 
 export type OpsStepRow = {
@@ -225,6 +226,9 @@ export function OpsSteps() {
   // REQ-0145 — 搜索与状态筛选随请求发往服务端（作用于筛选后全集，不是当前页）。
   const search = searchParams.get("search") ?? "";
   const status = searchParams.get("status") ?? "all";
+  const debouncedSearch = useDebouncedSearchValue(search);
+  const searchPending = search !== debouncedSearch;
+  const queryPage = useStablePage(page, searchPending);
   const searchMirror = useUrlMirroredField({
     read: (sp) => sp.get("search") ?? "",
     write: (prev, raw) => {
@@ -237,7 +241,7 @@ export function OpsSteps() {
     history: "push"
   });
   const query = useQuery({
-    ...adminOpsStepsListQueryOptions({ page, search, status }),
+    ...adminOpsStepsListQueryOptions({ page: queryPage, search: debouncedSearch, status }),
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     placeholderData: (previous) => previous
@@ -416,7 +420,7 @@ export function OpsSteps() {
                 page={historyPage}
                 onPageChange={setPage}
                 testId="ops-steps-pagination"
-                busy={query.isFetching}
+                busy={query.isFetching || searchPending}
               />
             </>
           )}

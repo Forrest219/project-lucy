@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   adminAgentsListPageQueryOptions,
+  adminOpsStepsListQueryOptions,
   adminRolesListQueryOptions,
-  fetchAllFormalRoles
+  adminTokensListQueryOptions,
+  fetchAllFormalRoles,
+  remainingStatsFreshnessMs
 } from "../lib/adminGovernanceListQueries";
 
 const apiGet = vi.fn();
@@ -40,6 +43,39 @@ describe("adminGovernanceListQueries search", () => {
       "list-page",
       { includeTemplates: false, page: 1, search: "analyst" }
     ]);
+  });
+
+  it("keeps a short staleTime so hover prefetch / re-entry does not refetch twice", () => {
+    expect(typeof adminAgentsListPageQueryOptions({ range: "30d", page: 1, search: "" }).staleTime).toBe("function");
+    expect(adminTokensListQueryOptions({ page: 1, search: "", agent: "all", status: "all" }).staleTime).toBe(5_000);
+    expect(adminRolesListQueryOptions({ page: 1, includeTemplates: false, search: "" }).staleTime).toBe(5_000);
+    expect(adminOpsStepsListQueryOptions({ page: 1, search: "", status: "all" }).staleTime).toBe(5_000);
+  });
+
+  it("bounds Agent list freshness by statisticsAsOf instead of adding 5 s from arrival", () => {
+    const staleTime = adminAgentsListPageQueryOptions({ range: "30d", page: 1, search: "" })
+      .staleTime as unknown as (query: {
+        state: {
+          data?: { meta?: { statisticsAsOf?: string; generatedAt?: string } };
+          dataUpdatedAt: number;
+        };
+      }) => number;
+    const dataUpdatedAt = Date.parse("2026-12-27T12:00:05.000Z");
+    const received = (statisticsAsOf?: string) => ({
+      state: { data: statisticsAsOf ? { meta: { statisticsAsOf } } : undefined, dataUpdatedAt }
+    });
+
+    expect(staleTime(received("2026-12-27T12:00:01.000Z"))).toBe(1_000);
+    expect(staleTime(received("2026-12-27T12:00:05.000Z"))).toBe(5_000);
+    expect(staleTime(received(undefined))).toBe(0);
+    expect(remainingStatsFreshnessMs("not-a-date", dataUpdatedAt)).toBe(0);
+  });
+
+  it("keeps focus refetch enabled for stale Agent/Token/role lists while OpsSteps stays pinned", () => {
+    expect(Object.hasOwn(adminAgentsListPageQueryOptions({ range: "30d", page: 1, search: "" }), "refetchOnWindowFocus")).toBe(false);
+    expect(Object.hasOwn(adminTokensListQueryOptions({ page: 1, search: "", agent: "all", status: "all" }), "refetchOnWindowFocus")).toBe(false);
+    expect(Object.hasOwn(adminRolesListQueryOptions({ page: 1, includeTemplates: false, search: "" }), "refetchOnWindowFocus")).toBe(false);
+    expect(adminOpsStepsListQueryOptions({ page: 1, search: "", status: "all" }).refetchOnWindowFocus).toBe(false);
   });
 });
 
