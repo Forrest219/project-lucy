@@ -2134,6 +2134,26 @@
       "reason": null
     },
     {
+      "path": "scripts/uat/req0199/fixture.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "in-memory SQLite only",
+      "command": "node --test scripts/uat/req0199/fixture.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/seed-scale-compat-identities.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none",
+      "command": "node --test scripts/uat/seed-scale-compat-identities.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/uat/uat-read-res-09-matrix.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
