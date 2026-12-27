@@ -27,6 +27,7 @@ export function category(e) {
   if (/timeout|timed out|deadline/i.test(message)) return "timeout";
   if (/fetch failed|socket|ECONN[A-Z]+|terminated/i.test(message)) return "transport";
   if (/Unexpected end of JSON input/i.test(message)) return "empty_or_partial_json";
+  if (message==="mismatched JSON-RPC response") return "unmatched_id";
   if (/json|unexpected token/i.test(message)) return "invalid_json";
   if (/SSE response/i.test(message)) return "invalid_sse";
   if (/owner login failed/i.test(message)) return "owner_authentication";
@@ -38,7 +39,7 @@ export function category(e) {
 export function summarize(status, text, requestId) {
   const http = Number.isInteger(status) && status>=100 && status<=599 ? status : null;
   const result = {http,reason:null,category:null};
-  if (!text.length) return {...result,category:"empty_response"};
+  if (!text.length) return http===202 && requestId===undefined ? result : {...result,category:"empty_response"};
   const wire = text.startsWith("event:") ? text.split("\n").find(line=>line.startsWith("data: "))?.slice(6) : text;
   if (wire===undefined) return {...result,category:"invalid_sse"};
   let body;
@@ -65,7 +66,9 @@ export function observedFetch(send, mode, emit) {
     // session. The original session retains the exact bytes and all assertions.
     const parallel=packet.method==="tools/call" && packet.params?.name==="lucy_query" &&
       /^concurrency-\d+$/.test(packet.params?.arguments?.contractProbe);
-    if (parallel && mode==="unique_parallel") {
+    // The historical control rewrites only legacy method-name IDs. The
+    // patched smoke generates a unique ID per request and verifies the echo.
+    if (parallel && mode==="unique_parallel" && packet.id==="tools/call") {
       packet.id=randomUUID();
       options={...options,body:JSON.stringify(packet)};
     }

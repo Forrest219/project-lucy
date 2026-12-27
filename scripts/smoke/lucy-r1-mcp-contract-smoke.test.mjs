@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import http from "node:http";
@@ -10,6 +11,13 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../.
 const SCRIPT = path.join(ROOT, "scripts", "smoke", "lucy-r1-mcp-contract-smoke.mjs");
 
 function startProxyStub({
+  publicErrors = false,
+  leakRows = false,
+  fakeRejection = false,
+  refuseCorrectedQuery = false,
+  wrongArgumentReason = false,
+  notificationFailure = false,
+  mismatchedId = false,
   omitMeta = false,
   omitProvenance = false,
   omitTool = undefined,
@@ -27,6 +35,7 @@ function startProxyStub({
   concurrencyEnvelope = "access_denied"
 } = {}) {
   const sockets = new Set();
+  const ids = new Set();
   let activeQueries = 0;
   const maxConcurrentQueries = 4;
   // Hold only the concurrency probes until the excess request arrives. A fixed
@@ -75,17 +84,24 @@ function startProxyStub({
     for await (const chunk of req) text += chunk.toString();
     const body = JSON.parse(text);
     res.setHeader("content-type", "application/json");
+    if (body.method !== "notifications/initialized") {
+      if (!body.id || ids.has(body.id)) {
+        res.writeHead(400).end();
+        return;
+      }
+      ids.add(body.id);
+    }
     if (body.method === "initialize") {
       res.setHeader("mcp-session-id", "contract-test-session");
       res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: { protocolVersion: "2025-03-26", capabilities: {} } }));
       return;
     }
     if (body.method === "notifications/initialized") {
-      res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: {} }));
+      res.writeHead(notificationFailure || Object.hasOwn(body, "id") ? 400 : 202).end();
       return;
     }
     if (body.method === "tools/list") {
-      res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: { tools } }));
+      res.end(JSON.stringify({ jsonrpc: "2.0", id: mismatchedId ? "wrong" : body.id, result: { tools } }));
       return;
     }
     if (body.method === "tools/call") {
@@ -99,6 +115,14 @@ function startProxyStub({
         if (name === "lucy_freshness" && !args.sourceName) return "invalid_arguments:lucy_freshness:source_required";
         return undefined;
       })();
+      if (publicErrors && (invalidArgumentsReason || (name === "lucy_query" && args.limit === 10 && refuseCorrectedQuery))) {
+        const reason = wrongArgumentReason ? "invalid_arguments:lucy_query:connection_required" : "invalid_arguments";
+        res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: {
+          isError: !fakeRejection, data: { reason },
+          ...(leakRows ? { structuredContent: { rows: [[1]] } } : {})
+        } }));
+        return;
+      }
       if (invalidArgumentsReason) {
         res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: { isError: true, content: [{ type: "text", text: `Invalid arguments: ${invalidArgumentsReason}` }] } }));
         return;
@@ -157,6 +181,13 @@ function startProxyStub({
         return;
       }
       if (name === "lucy_query" && body.params?.arguments?.query) {
+        if (publicErrors) {
+          res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: {
+            isError: !fakeRejection, data: { reason: rawSqlReason },
+            ...(leakRows ? { content: [{ type: "text", text: JSON.stringify({ rows: [[1]] }) }] } : {})
+          } }));
+          return;
+        }
         res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: { isError: true, content: [{ type: "text", text: `Access denied: ${rawSqlReason}` }] } }));
         return;
       }
@@ -262,7 +293,7 @@ function runNodeAsync(args) {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, args, {
       cwd: ROOT,
-      env: process.env,
+      env: { ...process.env, LUCY_R1_PROXY_TOKEN: randomUUID() },
       stdio: ["ignore", "pipe", "pipe"]
     });
     let stdout = "";
@@ -294,7 +325,6 @@ test("MCP contract smoke passes against a contract-compatible proxy", async () =
       const result = await runNodeAsync([
         SCRIPT,
         "--proxy-url", proxy.url,
-        "--token", "test-token",
         "--connection", "doris-r1",
         "--source", "ceo_metric_snapshot",
         "--measure", "ceo_metric_snapshot.revenue",
@@ -358,7 +388,6 @@ for (const concurrencyEnvelope of ["access_denied", "budget_json"]) {
         const result = await runNodeAsync([
           SCRIPT,
           "--proxy-url", proxy.url,
-          "--token", "test-token",
           "--connection", "doris-r1",
           "--source", "ceo_metric_snapshot",
           "--measure", "ceo_metric_snapshot.revenue",
@@ -390,7 +419,6 @@ test("MCP contract smoke fails closed when AbsoluteDeny names a different tool t
       const result = await runNodeAsync([
         SCRIPT,
         "--proxy-url", proxy.url,
-        "--token", "test-token",
         "--connection", "doris-r1",
         "--source", "ceo_metric_snapshot",
         "--measure", "ceo_metric_snapshot.revenue",
@@ -418,7 +446,6 @@ test("MCP contract smoke fails closed when explain omits its non-execution contr
       const result = await runNodeAsync([
         SCRIPT,
         "--proxy-url", proxy.url,
-        "--token", "test-token",
         "--connection", "doris-r1",
         "--source", "ceo_metric_snapshot",
         "--measure", "ceo_metric_snapshot.revenue",
@@ -447,7 +474,6 @@ test("MCP contract smoke fails closed when Lucy query metadata lacks provenance"
       const result = await runNodeAsync([
         SCRIPT,
         "--proxy-url", proxy.url,
-        "--token", "test-token",
         "--connection", "doris-r1",
         "--source", "ceo_metric_snapshot",
         "--measure", "ceo_metric_snapshot.revenue",
@@ -475,7 +501,6 @@ test("MCP contract smoke fails closed when an R1 tool schema omits required fiel
       const result = await runNodeAsync([
         SCRIPT,
         "--proxy-url", proxy.url,
-        "--token", "test-token",
         "--connection", "doris-r1",
         "--source", "ceo_metric_snapshot",
         "--measure", "ceo_metric_snapshot.revenue",
@@ -505,7 +530,6 @@ test("MCP contract smoke fails closed when Lucy metadata is missing", async () =
       const result = await runNodeAsync([
         SCRIPT,
         "--proxy-url", proxy.url,
-        "--token", "test-token",
         "--connection", "doris-r1",
         "--source", "ceo_metric_snapshot",
         "--measure", "ceo_metric_snapshot.revenue",
@@ -532,7 +556,6 @@ test("MCP contract smoke fails closed when Lucy metadata has the wrong contract"
       const result = await runNodeAsync([
         SCRIPT,
         "--proxy-url", proxy.url,
-        "--token", "test-token",
         "--connection", "doris-r1",
         "--source", "ceo_metric_snapshot",
         "--measure", "ceo_metric_snapshot.revenue",
@@ -561,7 +584,6 @@ test("MCP contract smoke fails closed when a required R1 tool is absent", async 
       const result = await runNodeAsync([
         SCRIPT,
         "--proxy-url", proxy.url,
-        "--token", "test-token",
         "--connection", "doris-r1",
         "--source", "ceo_metric_snapshot",
         "--measure", "ceo_metric_snapshot.revenue",
@@ -588,7 +610,6 @@ test("MCP contract smoke fails closed when upstream semantic tools are exposed",
       const result = await runNodeAsync([
         SCRIPT,
         "--proxy-url", proxy.url,
-        "--token", "test-token",
         "--connection", "doris-r1",
         "--source", "ceo_metric_snapshot",
         "--measure", "ceo_metric_snapshot.revenue",
@@ -616,7 +637,6 @@ test("MCP contract smoke fails closed when non-R1 tools are exposed", async () =
       const result = await runNodeAsync([
         SCRIPT,
         "--proxy-url", proxy.url,
-        "--token", "test-token",
         "--connection", "doris-r1",
         "--source", "ceo_metric_snapshot",
         "--measure", "ceo_metric_snapshot.revenue",
@@ -644,7 +664,6 @@ test("MCP contract smoke fails closed when concurrency guardrail metadata is mis
       const result = await runNodeAsync([
         SCRIPT,
         "--proxy-url", proxy.url,
-        "--token", "test-token",
         "--connection", "doris-r1",
         "--source", "ceo_metric_snapshot",
         "--measure", "ceo_metric_snapshot.revenue",
@@ -671,7 +690,6 @@ test("MCP contract smoke fails closed when concurrency guardrail does not reject
       const result = await runNodeAsync([
         SCRIPT,
         "--proxy-url", proxy.url,
-        "--token", "test-token",
         "--connection", "doris-r1",
         "--source", "ceo_metric_snapshot",
         "--measure", "ceo_metric_snapshot.revenue",
@@ -699,7 +717,6 @@ test("MCP contract smoke fails closed when raw SQL rejection reason is not a gua
       const result = await runNodeAsync([
         SCRIPT,
         "--proxy-url", proxy.url,
-        "--token", "test-token",
         "--connection", "doris-r1",
         "--source", "ceo_metric_snapshot",
         "--measure", "ceo_metric_snapshot.revenue",
@@ -727,7 +744,6 @@ test("MCP contract smoke fails closed when runtime argument validation is missin
       const result = await runNodeAsync([
         SCRIPT,
         "--proxy-url", proxy.url,
-        "--token", "test-token",
         "--connection", "doris-r1",
         "--source", "ceo_metric_snapshot",
         "--measure", "ceo_metric_snapshot.revenue",
@@ -747,3 +763,43 @@ test("MCP contract smoke fails closed when runtime argument validation is missin
     }
   });
 });
+
+for (const [label, options, failures] of [
+  ["structured driver denial and paired controls", {}, []],
+  ["row-bearing negative results", { leakRows: true }, ["runtimeArgumentValidation", "rawSqlRejected"]],
+  ["success with error-like payload", { fakeRejection: true }, ["runtimeArgumentValidation", "rawSqlRejected"]],
+  ["blanket rejection of valid arguments", { refuseCorrectedQuery: true }, ["runtimeArgumentValidation"]],
+  ["different invalid parameter", { wrongArgumentReason: true }, ["runtimeArgumentValidation"]],
+  ["unrecognized driver reason", { rawSqlReason: "SQLITE_READONLY_VIOLATION_EXTRA" }, ["rawSqlRejected"]],
+  ["rejected notification", { notificationFailure: true }, ["initialize"]],
+  ["foreign response ID", { mismatchedId: true }, ["toolSurface"]]
+]) {
+  test("live MCP envelope: " + label, async () => {
+    await withTempDir(async dir => {
+      const proxy = await startProxyStub({ publicErrors: true, rawSqlReason: "SQLITE_READONLY_VIOLATION", ...options });
+      try {
+        const out = path.join(dir, "result.json");
+        const run = await runNodeAsync([SCRIPT, "--proxy-url", proxy.url,
+          "--connection", "sqlite", "--source", "ceo_metric_snapshot", "--measure", "ceo_metric_snapshot.revenue",
+          "--forbid-tool", "sql_execution", "--forbid-source", "hidden_source",
+          "--forbid-measure", "hidden_source.revenue", "--out", out]);
+        assert.equal(run.status, failures.length ? 1 : 0, run.stderr || run.stdout);
+        const evidence = JSON.parse(await readFile(out, "utf8"));
+        for (const key of failures) assert.equal(evidence.checks[key], "fail");
+        if (!failures.length) {
+          assert.equal(evidence.checkDetails.initialize.notificationAccepted, true);
+          assert.equal(evidence.checkDetails.rawSqlRejected.deniedWithoutRows, true);
+          const probes = evidence.checkDetails.runtimeArgumentValidation.probes;
+          assert.equal(probes.length, 4);
+          for (const probe of probes) {
+            assert.equal(probe.reason, "invalid_arguments");
+            assert.equal(probe.controlPassed, true);
+            assert.equal(probe.deniedWithoutRows, true);
+          }
+        }
+      } finally {
+        await proxy.close();
+      }
+    });
+  });
+}

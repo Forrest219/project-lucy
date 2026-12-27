@@ -38,7 +38,7 @@ writeFileSync(overlay,JSON.stringify({services:{lucy:settings}}));
 const observer=fileURLToPath(new URL("r1-diagnostics.mjs",import.meta.url));
 const smoke="scripts/smoke/lucy-r1-mcp-contract-smoke.mjs";
 const report={at:new Date().toISOString(),candidate,image,alias,profile:gold.profile,
-  originalDigest:sha(readFileSync(join(root,smoke))),observerDigest:sha(readFileSync(observer)),
+  originalDigest:sha(readFileSync(join(here,smoke))),observerDigest:sha(readFileSync(observer)),
   scriptDigest:sha(readFileSync(fileURLToPath(import.meta.url))),events:[]};
 const evidence=join(base,"frozen-r1-"+Date.now()+".json");
 const save=()=>writeFileSync(evidence,JSON.stringify(report,null,2)+"\n",{mode:0o600});
@@ -101,7 +101,7 @@ async function runSmoke(token,mode){
     "--profile",gold.profile,"--proxy-url","http://127.0.0.1:57207/mcp",
     "--connection",connectionId,"--source",source,"--measure",measure,"--dimension","orders.region",
     "--forbid-tool","sql_execution","--forbid-source","people","--forbid-measure","people.people_count","--out",pipe],
-    {cwd:root,env:{PATH:process.env.PATH,LUCY_R1_PROXY_TOKEN:token,LUCY_0207_R1_OBSERVE:mode},
+    {cwd:here,env:{PATH:process.env.PATH,LUCY_R1_PROXY_TOKEN:token,LUCY_0207_R1_OBSERVE:mode},
       stdio:["ignore","ignore","ignore","pipe"],timeout:240000});
   let pending="";
   child.stdio[3].setEncoding("utf8").on("data",chunk=>{
@@ -132,7 +132,8 @@ async function runSmoke(token,mode){
     fatalCategory:data.fatalError?category(data.fatalError):null,receivedChecks:expectedChecks.filter(k=>Object.hasOwn(details,k)),
     rawSqlReason:denial(raw?.reason),rawSqlStatus:Number.isInteger(raw?.httpStatus)?raw.httpStatus:null,
     probeCount:count(details.concurrencyGuardrail?.probeCount),denials:count(details.concurrencyGuardrail?.denialCount)});
-  lane.pass=status===0&&same(Object.keys(data.checks).sort(),[...expectedChecks].sort())&&
+  lane.goldChecks=Object.fromEntries(gold.requiredChecks.map(k=>[k,checks[k]]));
+  lane.pass=lane.exactTools&&lane.serverMatch&&status===0&&same(Object.keys(data.checks).sort(),[...expectedChecks].sort())&&
     Object.values(checks).every(s=>s==="pass")&&gold.requiredChecks.every(k=>checks[k]==="pass");
   note(mode+"_completed");
 }
