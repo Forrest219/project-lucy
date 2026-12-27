@@ -2054,6 +2054,16 @@
       "reason": null
     },
     {
+      "path": "scripts/upgrade/check-api-source-downgrade.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "creates and removes a temporary synthetic upgrade directory",
+      "command": "node --test scripts/upgrade/check-api-source-downgrade.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/upgrade/migrate-implicit-sensitive-prefix.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
@@ -2069,6 +2079,126 @@
       "environment": "deterministic",
       "sideEffects": "writes credential files only under a temporary directory",
       "command": "node --test scripts/uat/__tests__/mip-admin-bootstrap.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/api-source-mcp/mip-agent-active-segment.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads repository fixtures and checks synthetic data in memory without a live model or service",
+      "command": "node --test scripts/uat/api-source-mcp/mip-agent-active-segment.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/api-source-mcp/mip-agent-calendar-change.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads repository fixtures and checks synthetic data in memory without a live model or service",
+      "command": "node --test scripts/uat/api-source-mcp/mip-agent-calendar-change.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/api-source-mcp/mip-agent-equivalence.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads repository fixtures and checks synthetic data in memory without a live model or service",
+      "command": "node --test scripts/uat/api-source-mcp/mip-agent-equivalence.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/api-source-mcp/mip-agent-oracle.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads repository fixtures and checks synthetic data in memory without a live model or service",
+      "command": "node --test scripts/uat/api-source-mcp/mip-agent-oracle.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/api-source-mcp/mip-agent-supplement.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads repository fixtures and checks synthetic data in memory without a live model or service",
+      "command": "node --test scripts/uat/api-source-mcp/mip-agent-supplement.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/api-source-mcp/mip-join-diagnostic.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads repository fixtures and checks synthetic data in memory without a live model or service",
+      "command": "node --test scripts/uat/api-source-mcp/mip-join-diagnostic.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/api-source-mcp/mip-ktx-times.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "pipes synthetic timing data into a local Node subprocess",
+      "command": "node --test scripts/uat/api-source-mcp/mip-ktx-times.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/api-source-mcp/mip-schema-boundary.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads demo definitions and uses synthetic identities in a temporary directory",
+      "command": "node --test scripts/uat/api-source-mcp/mip-schema-boundary.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/api-source-mcp/mip-schema-fixture.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "tests synthetic role configuration in a temporary directory",
+      "command": "node --test scripts/uat/api-source-mcp/mip-schema-fixture.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/api-source-mcp/mip-segment-path.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads repository fixtures and checks synthetic data in memory without a live model or service",
+      "command": "node --test scripts/uat/api-source-mcp/mip-segment-path.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/api-source-mcp/mip-stage-tail.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "runs a local Node subprocess on synthetic timing files in a temporary directory",
+      "command": "node --test scripts/uat/api-source-mcp/mip-stage-tail.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/api-source-mcp/r1-diagnostics.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "checks synthetic R1 observations in memory without a running MCP host",
+      "command": "node --test scripts/uat/api-source-mcp/r1-diagnostics.test.mjs",
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null
