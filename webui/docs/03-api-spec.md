@@ -1691,3 +1691,9 @@ type WikiUploadAccessSelection =
 ## 受控指标写入（REQ-0253）
 
 职责隔离生效后，普通未绑定草稿可携带 `Idempotency-Key` 直接保存。高影响操作先预演，再携带同一份内容、幂等键、`X-Gateway-Operation-Id` 和 `X-Gateway-Confirm-Digest` 确认。操作号兼容存量请求头，两者不一致时拒绝。更新或删除使用强 `If-Match`，新建使用 `If-None-Match: *`。结果未知时以原操作号查回，避免生成新键重复提交。
+
+### 查回本人结果与接手未决变更
+
+- `GET /api/metrics?operation_id=<id>` 仅供原主体查回。每次按现有职责重新检查原目标的回执读取权或完整维护权限。所有者身份不会自动取得其他人的回执。
+- `GET /api/metrics?operation_id=<id>&recovery=inspect` 核对未决变更。仅当操作、跨域写入记录、代次与文件前后像均可核对时，按当前权限返回 `receipt.recovery_actions`。接手人看不到原人的身份、指标标识、导入行或原动作集合。此请求不执行恢复。
+- 具备全部目标和来源所需权限的接手人可继续完成或还原。所有者接手其他人的操作时只能还原。经确认后提交 `POST /api/metrics?operation_id=<id>&recovery=complete` 或 `recovery=rollback`，请求体为 `{}`。服务端在锁内重新核权。未获授、无法核实或已结束的跨人接手不返回原回执。预演有效期只约束首次认领。

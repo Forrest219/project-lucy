@@ -90,14 +90,18 @@ export async function applyMetricIntent(root: string, store: OperationStore, id:
 }
 
 /** Advancing only the receipt is safe when every postimage is already present. Mixed effects need an authorized direction. */
-async function reconcile(root: string, store: OperationStore, op: SharedOperation, direction?: "complete" | "rollback") {
+export async function reconcileMetricIntent(root: string, store: OperationStore, op: SharedOperation, review?: {
+  action: "inspect" | "complete" | "rollback";
+  authorize: () => Promise<void>;
+}) {
   const intent = JSON.parse(op.intent!) as WriteSet;
   const id = op.operation_id;
   if (intent.version !== 2 || id !== intent.operation_id) throw new Error("INVALID_METRIC_INTENT");
   const dir = await resolveMetricsDir(root);
   const { stage, journal } = paths(root, dir, id);
   const domains = intent.groups.map(g => g.domain);
-  await withMetricDomainLock(domains, async () => {
+  if (review) await checkJournals(root, dir, store, false);
+  return withMetricDomainLock(domains, async () => {
     const observed = await Promise.all(intent.groups.map(async g => {
       const bytes = await readImage(await resolveSafeDomainFilePath(dir, g.domain));
       const hash = bytes === null ? null : sha256Hex(bytes);
@@ -105,14 +109,35 @@ async function reconcile(root: string, store: OperationStore, op: SharedOperatio
     }));
     const written = () => domains.filter((_,i) => observed[i] === "after");
     const failed = op.failed_group && observed[domains.indexOf(op.failed_group)] === "before" ? op.failed_group : null;
-    store.mark(id,"recovery_required",written(),failed);
+    if (!review) store.mark(id,"recovery_required",written(),failed);
     const journalBytes = await readImage(journal);
     const marker = await readMetricCatalogGeneration(root);
     const verified = journalBytes && digest(JSON.parse(journalBytes)) === digest(intent);
+    if (review) {
+      // A handoff must still refer to this exact, unresolved mixed write. A preview's
+      // expiry only governs its initial claim. It cannot orphan a durable intent.
+      if (!verified || marker.in_flight_operation_id !== id || marker.in_flight_journal_digest !== digest(intent)
+          || observed.includes("unknown") || !observed.includes("after") || !observed.includes("before")
+          || new Set(domains).size !== domains.length) return false;
+      // Check every required image before changing even the first file.
+      for (const [i, group] of intent.groups.entries()) {
+        const side = observed[i] === "before" ? "after" : "before";
+        const expected = side === "before" ? group.before_digest : group.after_digest;
+        if (expected === null) continue;
+        const bytes = await readImage(path.join(stage, i + "." + side));
+        if (bytes === null || sha256Hex(bytes) !== expected) return false;
+      }
+      const current = store.get(id);
+      if (!current || current.status !== op.status || current.intent !== op.intent || current.plan !== op.plan
+          || current.original_actor_namespace !== op.original_actor_namespace) return false;
+      await review.authorize();
+      if (review.action === "inspect") return true;
+    }
     if (observed.includes("unknown") || (!verified && (journalBytes !== null || marker.in_flight_operation_id === id)))
       throw new Error("METRIC_UNVERIFIED_INTENT");
     if (verified && observed.every(v => v === "after")) return publish(root, store, intent, domains, true);
     if (observed.every(v => v === "before")) return publish(root, store, intent, [], false);
+    const direction = review?.action;
     if (!direction || !verified || marker.in_flight_operation_id !== id) throw new Error("METRIC_MIXED_EFFECT");
     const desired = direction === "complete" ? "after" : "before";
     for (const [i, g] of intent.groups.entries()) {
@@ -131,13 +156,11 @@ async function reconcile(root: string, store: OperationStore, op: SharedOperatio
       store.mark(id,"recovery_required",written());
     }
     await publish(root, store, intent, direction === "complete" ? domains : [], direction === "complete");
+    return true;
   }, {projectRoot:root});
 }
 
-export async function reconcileMetricIntents(root: string, store: OperationStore, authorized?: {
-  id: string; direction: "complete" | "rollback"
-}) {
-  const dir = await resolveMetricsDir(root);
+async function checkJournals(root: string, dir: string, store: OperationStore, cleanFinished: boolean) {
   const entries = await readdir(dir).catch(error => { if (error.code !== "ENOENT") throw error; return [] as string[]; });
   for (const name of entries) {
     if (/^\.metric-move-.*\.corrupt$/.test(name)) throw new Error("METRIC_CORRUPT_JOURNAL");
@@ -145,10 +168,14 @@ export async function reconcileMetricIntents(root: string, store: OperationStore
     const id = name.slice(".metric-move-shared-".length, -5);
     const op = store.get(id);
     if (!op?.intent) throw new Error("METRIC_ORPHAN_JOURNAL");
-    if (op.status === "completed" || op.status === "not_applied") await cleanup(root, dir, id);
+    if (cleanFinished && (op.status === "completed" || op.status === "not_applied")) await cleanup(root, dir, id);
   }
+}
+
+export async function reconcileMetricIntents(root: string, store: OperationStore) {
+  await checkJournals(root, await resolveMetricsDir(root), store, true);
   for (const op of store.unresolved()) {
-    try { await reconcile(root, store, op, authorized?.id === op.operation_id ? authorized.direction : undefined); }
+    try { await reconcileMetricIntent(root, store, op); }
     catch {
       const progress = store.get(op.operation_id);
       if (progress && !["completed","not_applied"].includes(progress.status))

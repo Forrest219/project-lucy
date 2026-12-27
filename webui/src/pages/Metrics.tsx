@@ -74,7 +74,15 @@ export function Metrics() {
   const [receipt,setReceipt] = useState<MetricReceipt | null>(null);
   const importProgress = receipt?.partial_io_receipt ?? receipt?.import_receipt;
   const [operationError,setOperationError] = useState("");
-  const [checking,setChecking] = useState(false);
+  const [checking,setChecking] = useState<"read" | "inspect" | "complete" | "rollback" | null>(null);
+  const operationRequest = useRef(0);
+  const selectOperation = (id: string) => {
+    operationRequest.current++;
+    setOperationId(id);
+    setChecking(null);
+    setReceipt(null);
+    setOperationError("");
+  };
   const pendingDraft = useRef<{ fingerprint:string; key:string } | null>(null);
   const bindingRequest = useRef(0);
   const [loading, setLoading] = useState(true);
@@ -192,21 +200,35 @@ export function Metrics() {
     });
   },[]);
 
-  const checkOperation = async (direction?:"complete"|"rollback") => {
-    if (!operationId.trim()) return;
-    if (direction && !await requestConfirm({
-      title:direction === "complete" ? "继续完成变更？" : "还原变更前的指标？",
-      description:"仅处理经授权且可完整核对前后内容的操作。请确认操作号和受影响目标。",
-      impactItems:receipt?.targets,confirmLabel:"确认恢复"
-    })) return;
-    setChecking(true);
+  const checkOperation = async (action: "read" | "inspect" | "complete" | "rollback" = "read") => {
+    const id = operationId.trim();
+    if (!id || checking) return;
+    const ticket = ++operationRequest.current;
+    if (action === "complete" || action === "rollback") {
+      if (receipt?.operation_id !== id || receipt.status !== "recovery_required") return;
+      if (!receipt.recovery_actions?.includes(action)) return;
+      const confirmed = await requestConfirm({
+        title: action === "complete" ? "继续完成变更？" : "还原变更前的指标？",
+        description: "请核对操作号和影响范围。接手他人的变更时，请先与交接人确认，此处不显示他人的指标明细。",
+        impactItems: [id, ...receipt.targets],
+        confirmLabel: action === "complete" ? "确认继续" : "确认还原"
+      });
+      if (!confirmed || ticket !== operationRequest.current) return;
+    }
+    setChecking(action);
+    setReceipt(null);
     setOperationError("");
     try {
-      const result = await metricReceipt(operationId.trim(),direction);
+      const result = await metricReceipt(id, action === "read" ? undefined : action);
+      if (ticket !== operationRequest.current) return;
+      if (result.receipt.operation_id !== id) throw new Error("操作号未匹配，请重新核对。");
       setReceipt(result.receipt);
       if (["completed","not_applied"].includes(result.receipt.status)) await loadData();
-    } catch (err) { setOperationError(userFacingApiErrorMessage(err)); }
-    finally { setChecking(false); }
+    } catch (err) {
+      if (ticket === operationRequest.current) setOperationError(userFacingApiErrorMessage(err));
+    } finally {
+      if (ticket === operationRequest.current) setChecking(null);
+    }
   };
 
   const mutate = async (input:MetricMutation) => {
@@ -233,9 +255,8 @@ export function Metrics() {
       }
       pendingDraft.current = null;
       if (response.receipt) {
+        selectOperation(response.receipt.operation_id);
         setReceipt(response.receipt);
-        setOperationId(response.receipt.operation_id);
-        setOperationError("");
       }
       if (response.receipt?.status !== "completed")
         throw new Error("草稿尚未确认，请查回操作 " + (response.receipt?.operation_id ?? key));
@@ -247,9 +268,8 @@ export function Metrics() {
       title:"确认指标变更", description:preview.required_actions.map(a => metricActions[a]).join("、"),
       impactItems:preview.targets,confirmLabel:"确认提交"
     })) throw new Error("已取消提交，编辑内容已保留。");
-    setOperationId(preview.operation_id);
-    setReceipt(null);
-    setOperationError("");
+    selectOperation(preview.operation_id);
+    const ticket = operationRequest.current;
     let result;
     try { result = await metricMutation(input,preview); }
     catch (err) {
@@ -257,7 +277,7 @@ export function Metrics() {
       try { result = await metricReceipt(preview.operation_id); }
       catch { throw new Error("未确认变更结果，请先查回操作 " + preview.operation_id + "，勿重复提交。"); }
     }
-    if (result.receipt) setReceipt(result.receipt);
+    if (result.receipt && ticket === operationRequest.current) setReceipt(result.receipt);
     if (result.receipt?.status !== "completed")
       throw new Error("操作尚未完成，请先核实回执。操作号 " + preview.operation_id);
   };
@@ -411,16 +431,26 @@ export function Metrics() {
 
       {(scoped || operationId || error) && <details className="mb-3 text-sm text-fg-muted" open={operationId ? true : undefined}>
         <summary className="cursor-pointer">核对指标变更回执</summary>
+        <p id="metric-operation-help" className="mt-2">
+          填写操作号查回本人的结果。处理未完成的变更前，请先核对恢复权限。接手他人的变更时只显示可执行的操作，核对不会修改指标。
+        </p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <input aria-label="操作号" className="pl-input max-w-sm" value={operationId} translate="no"
-            placeholder="填写操作号" onChange={e=>{ setOperationId(e.target.value); setReceipt(null); setOperationError(""); }} />
-          <Button size="sm" variant="secondary" loading={checking} disabled={!operationId.trim()} onClick={()=>void checkOperation()}>查回结果</Button>
+          <input aria-label="操作号" aria-describedby="metric-operation-help" className="pl-input max-w-sm"
+            value={operationId} translate="no" placeholder="填写操作号" disabled={!!checking}
+            onChange={e => selectOperation(e.target.value)} />
+          <Button size="sm" variant="secondary" loading={checking === "read"} aria-describedby="metric-operation-help"
+            disabled={!!checking || !operationId.trim()} onClick={() => void checkOperation()}>查回本人结果</Button>
+          <Button size="sm" variant="secondary" loading={checking === "inspect"} aria-describedby="metric-operation-help"
+            disabled={!!checking || !operationId.trim()} onClick={() => void checkOperation("inspect")}>核对恢复权限</Button>
           {receipt?.status === "recovery_required" && <>
-            <Button size="sm" disabled={checking} onClick={()=>void checkOperation("complete")}>继续完成</Button>
-            <Button size="sm" variant="secondary" disabled={checking} onClick={()=>void checkOperation("rollback")}>还原变更</Button>
+            {receipt.recovery_actions?.includes("complete") &&
+              <Button size="sm" disabled={!!checking} onClick={() => void checkOperation("complete")}>继续完成</Button>}
+            {receipt.recovery_actions?.includes("rollback") &&
+              <Button size="sm" variant="danger" disabled={!!checking} onClick={() => void checkOperation("rollback")}>还原变更</Button>}
           </>}
         </div>
-        {receipt && <p role="status" className="mt-2">{!importProgress && <span translate="no">{receipt.targets.join("、")} · </span>}{receipt.next}</p>}
+        {checking && <p role="status" className="mt-2">{checking === "read" || checking === "inspect" ? "正在核对操作…" : "正在处理变更，请勿重复提交。"}</p>}
+        {receipt && <p role="status" className="mt-2">{!importProgress && receipt.targets.length > 0 && <span translate="no">{receipt.targets.join("、")} · </span>}{receipt.next}</p>}
         {importProgress && <div className="mt-2 max-h-56 overflow-auto">
           <table aria-label="指标导入分组回执" className="pl-data-grid">
             <thead><tr><th>业务域</th><th>源行</th><th>指标标识</th><th>实际结果</th></tr></thead>
@@ -741,7 +771,7 @@ export function Metrics() {
           open={importOpen}
           domains={data?.domains ?? []}
           onClose={() => setImportOpen(false)}
-          onInterrupted={id => { setOperationId(id); setReceipt(null); setOperationError(""); }}
+          onInterrupted={selectOperation}
           onImported={async () => {
             if (!(await loadData())) throw new Error("刷新指标清单失败，请关闭弹窗后重试。");
           }}

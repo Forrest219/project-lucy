@@ -8,12 +8,12 @@ import { dutyState, effectiveDuty } from "./auth/duty-policy.js";
 import { findAdminByUid, loadAdminsConfig, withAdminsWrite } from "./auth/admins-store.js";
 import { computePolicyDigest as digest } from "./config-digest.js";
 import { stableWalOperationActorKey, trustedActorFromRequest, auditActorFields } from "./security/request-actor.js";
-import { sharedOperations, type SharedOperation } from "./shared-operations.js";
+import { sharedOperations, type OperationStore, type SharedOperation } from "./shared-operations.js";
 import {
   authorized, availableActions, checkSources, conflict, denied, invalid, metricCandidate, missing, mutationTargets,
   required, stale, MetricRefusal, type Duty, type ImportInput, type MetricPlan
 } from "./metric-candidate.js";
-import { applyMetricIntent, metricIntent, reconcileMetricIntents, type FaultProbe } from "./metric-intents.js";
+import { applyMetricIntent, metricIntent, reconcileMetricIntent, reconcileMetricIntents, type FaultProbe } from "./metric-intents.js";
 import { MetricStoreError, resolveMetricsDir, withMetricDomainLock, withMetricOperationsLock } from "./metric-store.js";
 import { clearMetricHealthCache } from "./metric-checks.js";
 import { resolveProjectRoot } from "./project.js";
@@ -45,6 +45,62 @@ async function refresh(root:string, uid:string) {
 async function permitted(duty:Duty, plan:MetricPlan) {
   if (!plan.targets.every(id => plan.required_actions.every(a => authorized(duty,a,id)))) return false;
   try { await checkSources(duty,plan.sources); return true; } catch { return false; }
+}
+type RecoveryAction = "complete" | "rollback";
+async function handleRecovery(
+  root: string, store: OperationStore, op: SharedOperation, actor: ReturnType<typeof trustedActorFromRequest>,
+  active: Awaited<ReturnType<typeof refresh>>, action: RecoveryAction | "inspect"
+): Promise<Outcome> {
+  if (!op.intent || !["claimed","persisted","recovery_required"].includes(op.status)) missing();
+  const actorKey = stableWalOperationActorKey(actor);
+  const own = op.original_actor_namespace === actorKey;
+  const plan = JSON.parse(op.plan) as MetricPlan;
+  if (!plan.targets.length || !plan.required_actions.length || plan.required_actions.includes("receipt.read")) missing();
+  const domains = new Set(plan.targets.map(id => id.split(".")[0]));
+  const groups = JSON.parse(op.intent).groups as {domain:string}[];
+  if (!groups.length || groups.some(g => !domains.has(g.domain))) missing();
+
+  async function allowed(current: typeof active): Promise<RecoveryAction[]> {
+    // Owner recovery confers no business write authority or access to the original receipt.
+    if (current.owner && !own) return ["rollback"];
+    if (await permitted(current, plan)) return ["complete","rollback"];
+    if (current.owner) return ["rollback"];
+    if (own && action !== "inspect") denied();
+    missing();
+  }
+  const actions = await allowed(active);
+  if (action !== "inspect" && !actions.includes(action)) missing();
+  if (action !== "inspect") store.beginRecovery(op.operation_id,action,{
+    ...auditActorFields(actor),changeType:"metric_recovery",filePath:"metrics",assetKind:"semantic",source:"webui"
+  });
+  try {
+    const verified = await reconcileMetricIntent(root,store,op,{
+      action,
+      authorize: async () => {
+        // Re-resolve the restore epoch and account after waiting for domain locks.
+        const bound = await sharedOperations(root,actorKey,namespace);
+        const current = await refresh(root,active.uid);
+        if (!bound.get(op.operation_id) || current.owner !== active.owner || current.policy.digest !== active.policy.digest
+            || digest(await allowed(current)) !== digest(actions)) missing();
+      }
+    });
+    if (!verified) missing();
+  } catch (error) {
+    store.failRecovery(op.operation_id);
+    throw error;
+  }
+  if (action !== "inspect") clearMetricHealthCache();
+  const result = store.get(op.operation_id)!;
+  if (own && action !== "inspect" && actions.includes("complete"))
+    return {status:200,data:{receipt:receipt(result)}};
+  // Build the handoff response from a strict allowlist. Import rows and the
+  // original subject's targets, actions and identity never cross this boundary.
+  return {status:200,data:{receipt:{
+    operation_id:result.operation_id, status:action === "inspect" ? "recovery_required" : result.status,
+    targets:[], required_actions:[], recovery_actions:action === "inspect" ? actions : [],
+    next:action === "inspect" ? "请核对操作号和交接记录，再选择获准的恢复方式。"
+      : result.status === "completed" ? "已完成变更。" : "已还原变更。"
+  }}};
 }
 function importProgress(op: SharedOperation, plan: MetricPlan): MetricImportProgress | undefined {
   if (!plan.import_rows || op.status === "prepared") return undefined;
@@ -120,26 +176,30 @@ async function dispatch(req:FastifyRequest, original?:string, batch?:ImportInput
   const query = req.query as Record<string,unknown>;
   const body = (req.body ?? {}) as Record<string, unknown>;
   const reading = ["GET","HEAD"].includes(req.method);
-  const recovery = !reading && req.method === "POST" && !batch && query.recovery !== undefined;
+  const recovery = query.recovery;
+  if (recovery !== undefined && (
+    original || batch || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length || Object.keys(query).some(key => !["operation_id","recovery"].includes(key))
+    || (reading ? recovery !== "inspect" : req.method !== "POST" || (recovery !== "complete" && recovery !== "rollback"))
+  )) invalid();
   if (!reading && !recovery && !availableActions(duty).some(a => a !== "receipt.read")) denied();
   return withAdminsWrite(() => withMetricOperationsLock(root, async () => {
     const active = await refresh(root,duty.uid);
-    if (reading && !availableActions(active).length) missing();
+    if (reading && !recovery && !availableActions(active).length) missing();
     const store = await sharedOperations(root,actorKey,namespace);
     if (reading || recovery) {
       if (typeof query.operation_id !== "string") invalid();
       const op = store.get(query.operation_id);
-      if (!op || op.original_actor_namespace !== actorKey && !(recovery && active.owner)) missing();
+      if (!op) missing();
+      if (recovery === "inspect" || recovery === "complete" || recovery === "rollback")
+        return handleRecovery(root,store,op,actor,active,recovery);
+      if (op.original_actor_namespace !== actorKey) missing();
       const plan = JSON.parse(op.plan) as MetricPlan;
       if (!plan.targets.length) missing();
       if (original && !plan.targets.includes(original)) missing();
-      if (recovery) {
-        if (!["complete","rollback"].includes(String(query.recovery)) || !op.intent || Object.keys(body).length) invalid();
-        if (!(active.owner && query.recovery === "rollback") && !await permitted(active,plan)) denied();
-      } else if (!plan.targets.every(id => authorized(active,"receipt.read",id)) && !await permitted(active,plan)) missing();
+      if (!plan.targets.every(id => authorized(active,"receipt.read",id)) && !await permitted(active,plan)) missing();
       if (op.status === "recovery_required" || op.status === "claimed" || op.status === "persisted") {
         try {
-          await reconcileMetricIntents(root,store,recovery ? {id:op.operation_id,direction:query.recovery as "complete"|"rollback"} : undefined);
+          await reconcileMetricIntents(root,store);
           clearMetricHealthCache();
         } catch {
           return {status:200,data:{receipt:{ ...receipt(op),status:"recovery_required",

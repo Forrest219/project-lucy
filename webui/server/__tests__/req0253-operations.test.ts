@@ -23,6 +23,7 @@ import type { FailurePoint } from "../metric-intents.js";
 let fixture:AuthFixture;
 let app:FastifyInstance;
 const uid = "writer-uid";
+let actorUid = uid;
 const draft = { name:"gmv",domain:"sales",display_name:"GMV",description:"订单总金额",
   governance:{owner:"张敏",status:"draft" as const},binding:{status:"unbound" as const} };
 const base = "/api/metrics";
@@ -37,14 +38,15 @@ async function authorize(actions = metricActionNames, generation = 1) {
 beforeEach(async () => {
   fixture = await createAuthFixture({secret:"env"});
   failure = undefined;
+  actorUid = uid;
   vi.stubEnv("LUCY_AUDIT_DB",path.join(fixture.root,".ktx-ui/audit.sqlite"));
   vi.stubEnv("LUCY_CONTENT_ROOT",".");
   invalidateContentPathsCache();
   await authorize();
   app = Fastify();
   app.addHook("onRequest",async req => {
-    req.lucyAdmin={admin:(await loadAdminsConfig({fresh:true})).admins[0],authMode:"required",stateUnavailable:false,
-      session:{uid,jti:"test"} as SessionClaims};
+    req.lucyAdmin={admin:(await loadAdminsConfig({fresh:true})).admins.find(a=>a.account_uid === actorUid)!,authMode:"required",stateUnavailable:false,
+      session:{uid:actorUid,jti:"test"} as SessionClaims};
   });
   registerDutyHooks(app);
   app.addHook("preHandler",async (req,reply) => {
@@ -264,4 +266,176 @@ it.each(["before_domain_write","after_domain_rename"] as const)("reports verifie
   expect(terminal.replayed).toBe(true);
   expect(terminal.summary.created).toBe(3);
   expect(terminal.partial_io_receipt).toBeUndefined();
+});
+
+async function handoff(role:"operator"|"owner", actions:typeof metricActionNames = [], keys = ["sales/","finance/"]) {
+  actorUid = "successor-uid";
+  const duty_grants = actions.length ? [{grant_id:"g2",revision:1,subject_account_uid:actorUid,scope:{object_keys:keys},
+    capabilities:actions.map(metricActionTuple)}] : [];
+  const { duty_grants: grants, ...duty_policy } = sealPolicy({schema_version:1,mode:"enforced",generation:2,duty_grants,mcp_delegations:[]});
+  await writeFile(fixture.adminsPath,stringify({version:"1",duty_policy,admins:[
+    { id:"writer",account_uid:uid,role:"operator",enabled:false,password_hash:"unused" },
+    { id:"successor",account_uid:actorUid,role,enabled:true,password_hash:"unused",duty_grants:grants }]}));
+}
+it("does not expose another actor's terminal receipt through owner rollback",async () => {
+  const saved = await request("POST","",draft,{"idempotency-key":"test-terminal"});
+  const query = "?operation_id="+saved.json().data.receipt.operation_id;
+  await handoff("owner");
+  const res = await request("POST",query+"&recovery=rollback",{});
+  expect(res.statusCode,res.body).toBe(404);
+  expect((await request("GET",query+"&recovery=inspect")).statusCode).toBe(404);
+});
+
+async function partialImport() {
+  const csv = "指标名称,英文标识,业务域,口径说明,负责人\nA,profit,finance,profit,Lin\nB,amount,sales,total,Lin";
+  failure = "before_domain_write";
+  const res = await request("POST","/import-csv",{csv,dryRun:false},{"idempotency-key":"handoff"});
+  failure = undefined;
+  expect(res.statusCode,res.body).toBe(202);
+  const id = res.json().data.receipt.operation_id as string;
+  return { id, query:"?operation_id="+id };
+}
+
+it.each(["owner","operator"] as const)("only offers scoped %s recovery for another account's pending import", async role => {
+  const { id,query } = await partialImport();
+  const actions = role === "owner" ? ["rollback"] : ["complete","rollback"];
+  const db = await getAuditDb();
+  // A durable intent outlives its preview's TTL.
+  db.prepare("UPDATE shared_operation_plans SET expires_at=? WHERE operation_id=?").run(Date.now()-600_000,id);
+  await handoff(role,role === "owner" ? [] : ["draft.import"]);
+  expect((await request("GET","")).statusCode).toBe(403);
+  expect((await request("GET",query)).statusCode).toBe(404);
+  expect((await request("GET","/finance.profit"+query+"&recovery=inspect")).statusCode).toBe(400);
+  const inspected = await request("GET",query+"&recovery=inspect");
+  expect(inspected.statusCode,inspected.body).toBe(200);
+  const expected = {operation_id:id, status:"recovery_required", targets:[],required_actions:[],
+    next:expect.any(String), recovery_actions:actions};
+  expect(inspected.json()).toEqual({ok:true,data:{receipt:expected}});
+  if (role === "owner") {
+    expect((await request("POST",query+"&recovery=complete",{})).statusCode).toBe(404);
+  }
+  const action = role === "owner" ? "rollback" : "complete";
+  const final = await request("POST",query+"&recovery="+action,{});
+  expect(final.statusCode,final.body).toBe(200);
+  expect(final.json()).toEqual({ok:true,data:{receipt:{...expected,
+    status:role === "owner" ? "not_applied" : "completed",recovery_actions:[]}}});
+  expect((await request("POST",query+"&recovery="+action,{})).statusCode).toBe(404);
+  expect((await request("GET",query+"&recovery=inspect")).statusCode).toBe(404);
+  expect((await request("GET",query)).statusCode).toBe(404);
+  expect((await loadMetricCatalog(fixture.root)).metrics.map(m=>m.id))
+    .toEqual(role === "owner" ? [] : ["finance.profit","sales.amount"]);
+  const rows = db.prepare("SELECT actor,operation,write_status,change_type,old_summary FROM config_change_log WHERE target_id=? ORDER BY id").all(id);
+  expect(rows).toEqual([
+    expect.objectContaining({actor:"writer",change_type:"metric_maintenance",write_status:role === "owner" ? "rolled_back" : "committed"}),
+    expect.objectContaining({actor:"successor",operation:action,change_type:"metric_recovery",write_status:"committed",
+      old_summary:expect.stringContaining("account:successor-uid")})
+  ]);
+});
+
+it("requires every target at handoff and checks authority again after inspection", async () => {
+  const {query} = await partialImport();
+  await handoff("operator",["draft.import"]);
+  expect((await request("GET",query+"&recovery=inspect")).statusCode).toBe(200);
+  for (const scope of [["finance/"],["sales/"],["finance/","sales_old/"]]) {
+    await handoff("operator",["draft.import","receipt.read"],scope);
+    const missing = await request("GET","?operation_id=unknown&recovery=inspect");
+    expect(missing.statusCode).toBe(404);
+    expect((await request("GET",query+"&recovery=inspect")).body).toBe(missing.body);
+    for (const action of ["rollback","complete"])
+      expect((await request("POST",query+"&recovery="+action,{})).body).toBe(missing.body);
+  }
+  await handoff("operator",["receipt.read"]);
+  expect((await request("GET",query)).statusCode).toBe(404);
+  expect((await request("GET",query+"&recovery=inspect")).statusCode).toBe(404);
+  expect((await request("POST",query+"&recovery=complete",{})).statusCode).toBe(404);
+  await handoff("owner",metricActionNames);
+  expect((await request("POST",query+"&recovery=complete",{})).statusCode).toBe(404);
+  expect((await request("POST",query+"&recovery=rollback",{})).statusCode).toBe(200);
+});
+
+it.each(["generation","image","staging","epoch"] as const)("refuses stale recovery after %s drift without another write",async drift=>{
+  const {id,query} = await partialImport();
+  await handoff("operator",["draft.import"]);
+  expect((await request("GET",query+"&recovery=inspect")).statusCode).toBe(200);
+  const dir = await resolveMetricsDir(fixture.root);
+  const file = path.join(dir,"finance.yaml");
+  const marker = path.join(fixture.root,".ktx-ui/metric-catalog-generation.json");
+  const generation = JSON.parse(await readFile(marker,"utf8"));
+  if (drift === "generation")
+    await writeFile(marker,JSON.stringify({...generation,in_flight_journal_digest:"other"}));
+  if (drift === "image") await writeFile(file,"changed");
+  if (drift === "staging") await writeFile(path.join(fixture.root,".ktx-ui/metric-intents",id,"1.after"),"changed");
+  if (drift === "epoch") (await getAuditDb()).exec("CREATE TABLE recovery_epochs(restore_epoch INTEGER); INSERT INTO recovery_epochs VALUES(1)");
+  const bytes = await readFile(file);
+  expect((await request("GET",query+"&recovery=inspect")).statusCode).toBe(404);
+  expect((await request("POST",query+"&recovery=complete",{})).statusCode).toBe(404);
+  await handoff("owner");
+  expect((await request("POST",query+"&recovery=rollback",{})).statusCode).toBe(404);
+  expect(await readFile(file)).toEqual(bytes);
+  await expect(stat(path.join(dir,"sales.yaml"))).rejects.toMatchObject({code:"ENOENT"});
+});
+
+it("rejects unclaimed previews and malformed recovery requests instead of falling back to list",async () => {
+  await create();
+  const headers = await preview("PUT",{...draft,domain:"finance"});
+  const query = "?operation_id="+headers["x-gateway-operation-id"];
+  expect((await request("GET","?recovery=inspect")).statusCode).toBe(400);
+  expect((await request("GET",query+"&recovery=complete")).statusCode).toBe(400);
+  expect((await request("GET",query+"&recovery=inspect&recovery=inspect")).statusCode).toBe(400);
+  expect((await request("POST",query+"&recovery=inspect",{})).statusCode).toBe(400);
+  expect((await request("POST",query+"&recovery=rollback",draft)).statusCode).toBe(400);
+  await handoff("owner");
+  expect((await request("GET",query+"&recovery=inspect")).statusCode).toBe(404);
+  expect((await request("POST",query+"&recovery=rollback",{})).statusCode).toBe(404);
+});
+
+it("rechecks current handoff authority after acquiring ordered domain locks",async () => {
+  const {query} = await partialImport();
+  await handoff("operator",["draft.import"]);
+  const store = await import("../metric-store.js");
+  const lock = store.withMetricDomainLock;
+  const spy = vi.spyOn(store,"withMetricDomainLock").mockImplementationOnce((domains,fn,options) =>
+    lock(domains,async () => {
+      await handoff("operator",["receipt.read"]);
+      return fn();
+    },options)
+  );
+  try {
+    expect((await request("POST",query+"&recovery=complete",{})).statusCode).toBe(404);
+    expect(spy).toHaveBeenCalledOnce();
+  } finally { spy.mockRestore(); }
+  await handoff("owner");
+  expect((await request("POST",query+"&recovery=rollback",{})).statusCode).toBe(200);
+  expect((await loadMetricCatalog(fixture.root)).metrics).toHaveLength(0);
+});
+
+it.each([".metric-move-shared-orphan.json",".metric-move-isolated.json.corrupt"])(
+  "keeps %s isolated and separately audits a failed handoff",async name => {
+    const {id,query} = await partialImport();
+    const dir = await resolveMetricsDir(fixture.root);
+    await handoff("owner");
+    expect((await request("GET",query+"&recovery=inspect")).statusCode).toBe(200);
+    await writeFile(path.join(dir,name),"{}");
+    expect((await request("GET",query+"&recovery=inspect")).statusCode).toBe(503);
+    const response = await request("POST",query+"&recovery=rollback",{});
+    expect(response.statusCode).toBe(503);
+    expect(response.body).not.toMatch(/finance|sales|writer|successor|profit|amount|targets/);
+    expect(await readFile(path.join(dir,"finance.yaml"),"utf8")).toContain("profit");
+    const db = await getAuditDb();
+    expect(db.prepare("SELECT actor,operation,write_status,error_reason FROM config_change_log WHERE target_id=? ORDER BY id").all(id))
+      .toEqual([
+        expect.objectContaining({actor:"writer",write_status:"pending"}),
+        {actor:"successor",operation:"rollback",write_status:"failed",error_reason:"METRIC_RECOVERY_UNCONFIRMED"}
+      ]);
+  });
+
+it("performs no recovery write when the attempt audit cannot be persisted",async () => {
+  const {query} = await partialImport();
+  const db = await getAuditDb();
+  db.exec("CREATE TRIGGER block_recovery BEFORE INSERT ON config_change_log WHEN NEW.change_type='metric_recovery' BEGIN SELECT RAISE(ABORT,'offline'); END");
+  await handoff("owner");
+  expect((await request("POST",query+"&recovery=rollback",{})).statusCode).toBe(503);
+  expect((await request("GET",query+"&recovery=inspect")).statusCode).toBe(200);
+  db.exec("DROP TRIGGER block_recovery");
+  expect((await request("POST",query+"&recovery=rollback",{})).statusCode).toBe(200);
 });

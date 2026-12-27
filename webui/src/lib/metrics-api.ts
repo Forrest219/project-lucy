@@ -27,6 +27,7 @@ export type MetricPreview = {
   targets:string[]; impact:{ high:boolean };
 };
 export type MetricReceipt = { operation_id:string; status:string; targets:string[]; next:string;
+  recovery_actions?: ("complete" | "rollback")[];
   partial_io_receipt?:MetricImportProgress; import_receipt?:MetricImportProgress };
 export type MetricListResponse = {
   duty_actions?:MetricAction[];
@@ -167,8 +168,9 @@ export function metricMutation(input:MetricMutation, plan?:MetricPreview, draftK
   return apiPut<Result>(path,input.body,{headers});
 }
 
-export function metricReceipt(id:string, recover?: "complete"|"rollback") {
+export function metricReceipt(id:string, recover?: "inspect"|"complete"|"rollback") {
   const path = "/api/metrics?operation_id="+encodeURIComponent(id);
+  if (recover === "inspect") return apiGet<{receipt:MetricReceipt}>(path+"&recovery=inspect");
   return recover ? apiPost<{receipt:MetricReceipt}>(path+"&recovery="+recover,{})
     : apiGet<{receipt:MetricReceipt}>(path);
 }

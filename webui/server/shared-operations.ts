@@ -1,4 +1,5 @@
 import type Database from "better-sqlite3";
+import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { getAuditDb, insertConfigChangeRow, updateConfigChangeRow, type ConfigChangeInput } from "./admin/audit.js";
@@ -63,8 +64,34 @@ export async function sharedOperations(root: string, actor: string, namespace: s
       .run(id, binding, actor, namespace, JSON.stringify(fields), confirmation, expires);
     return confirmation;
   };
+  // A store is request-scoped. Keep a recovery attempt separate from the
+  // original writer's audit row, and resolve both in the terminal transaction.
+  let recovery: { operationId: string; auditId: number } | undefined;
   return {
     get, plan,
+    beginRecovery(operationId: string, direction: "complete" | "rollback", audit: ConfigChangeInput) {
+      db.transaction(() => {
+        const current = get(operationId);
+        if (recovery || !current?.intent || !["claimed","persisted","recovery_required"].includes(current.status))
+          throw new Error("RECOVERY_NOT_PENDING");
+        const auditId = insertConfigChangeRow(db, {
+          ...audit, targetId:operationId, operation:direction, writeStatus:"pending",
+          oldSummary:{ actor_namespace:actor, status:current.status }, idempotencyKey:randomUUID()
+        });
+        if (!auditId || auditId === current.audit_id) throw new Error("RECOVERY_AUDIT_REQUIRED");
+        recovery = { operationId,auditId };
+      }).immediate();
+    },
+    failRecovery(operationId: string) {
+      if (recovery?.operationId !== operationId) return;
+      const id = recovery.auditId;
+      db.transaction(() => {
+        const current = get(operationId);
+        if (current?.status === "completed" || current?.status === "not_applied") return;
+        updateConfigChangeRow(db,{ id,writeStatus:"failed",errorReason:"METRIC_RECOVERY_UNCONFIRMED",
+          newSummary:{ status:current?.status ?? "unknown" } });
+      }).immediate();
+    },
     lookup(key: string) {
       return db.prepare(select + " AND p.original_actor_namespace=? AND o.idempotency_key=?")
         .get(binding, namespace, actor, digest(key)) as SharedOperation | undefined;
@@ -89,8 +116,11 @@ export async function sharedOperations(root: string, actor: string, namespace: s
         const failed = failedGroup === undefined ? current.failed_group : failedGroup;
         db.prepare("UPDATE shared_operations SET status=?,completed_groups=?,failed_group=? WHERE operation_id=?")
           .run(status, JSON.stringify(groups), status === "recovery_required" && failed && !groups.includes(failed) ? failed : null, id);
-        if (status === "completed" || status === "not_applied")
+        if (status === "completed" || status === "not_applied") {
           updateConfigChangeRow(db, { id: current.audit_id, writeStatus: status === "completed" ? "committed" : "rolled_back" });
+          if (recovery?.operationId === id)
+            updateConfigChangeRow(db,{id:recovery.auditId,writeStatus:"committed",newSummary:{ status }});
+        }
       }).immediate();
     }
   };

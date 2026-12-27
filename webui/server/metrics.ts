@@ -355,7 +355,7 @@ export function registerMetricRoutes(app: FastifyInstance): void {
     try {
       const projectRoot = await resolveProjectRoot();
       const duty = getRequestDuty(request);
-      if (duty && Object.hasOwn(request.query,"operation_id")) return metricOperation(request,reply);
+      if (duty && (Object.hasOwn(request.query,"operation_id") || Object.hasOwn(request.query,"recovery"))) return metricOperation(request,reply);
       if (duty && !hasMetricChannel(duty, "list")) return dutyDenied(reply);
       const raw = await loadMetricCatalog(projectRoot);
       const catalog = duty ? projectCatalog(raw, duty, "list", await metadataFor(duty)) : raw;
@@ -473,7 +473,8 @@ export function registerMetricRoutes(app: FastifyInstance): void {
     try {
       const projectRoot = await resolveProjectRoot();
       const duty = getRequestDuty(request);
-      if (duty && Object.hasOwn(request.query as object,"operation_id")) return metricOperation(request,reply,request.params.id);
+      if (duty && (Object.hasOwn(request.query as object,"operation_id") || Object.hasOwn(request.query as object,"recovery")))
+        return metricOperation(request,reply,request.params.id);
       const target = parseMetricId(request.params.id);
       const raw = !duty || (target && canReadMetric(duty, "get", target)) ?
         await getMetricById(projectRoot, request.params.id) : null;
