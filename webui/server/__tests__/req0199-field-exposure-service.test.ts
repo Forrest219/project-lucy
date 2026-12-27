@@ -265,6 +265,80 @@ users: []
     }
   }, 30_000);
 
+  it("accepts a versioned empty expected set after clearing the last ledger", async () => {
+    const { bootstrapEmptyServingGeneration, persistServingGeneration, readExposurePublicationBase } =
+      await import("../proxy/field-exposure.js");
+    const serving = bootstrapEmptyServingGeneration("gen-cleared");
+    serving.expectedSetLoad.expectedSetRequired = true;
+    await persistServingGeneration(serving, { projectRoot: root });
+    expect((await readExposurePublicationBase(root)).expectedSetLoad).toMatchObject({
+      state: "ready", generationId: "gen-cleared", expectedSetRequired: true, set: new Set()
+    });
+  });
+
+  it("refuses to overwrite a broken generation with an unrelated upload or manual draft, then recovers", async () => {
+    const { activateFieldExposureServingFromSnapshot } = await import("../semantic-assets.js");
+    const { armSharedIndexMutationBarrier, sourceKeyFromRef } = await import("../proxy/field-exposure.js");
+    const app = buildServer();
+    const request = async () => {
+      const { pendingDigest } = await readPublishPendingSnapshot(root);
+      return app.inject({ method: "POST", url: "/api/semantic-assets/reindex", payload: { pendingDigest } });
+    };
+    const servingPath = ".ktx-ui/field-exposure/serving-generation.json";
+    const expectedPath = ".ktx-ui/field-exposure/expected-ledgers.json";
+    const read = (rel: string) => readFile(file(rel), "utf8");
+    const b = { ...customers, kind: "fieldExposure" as const, targetPath: "exposure/demo/customers.yaml",
+      content: buildTestLedgerText(customers, ["tech"]) };
+    try {
+      await app.ready();
+      await setFieldExposureDraft(ctx(), { targets: [patch] });
+      expect((await request()).statusCode).toBe(200);
+      await setFieldExposureDraft(ctx(), { targets: [{ ...patch, ...customers, exclude: ["tech"] }] });
+      const draft = await read("config/" + b.targetPath);
+      const serving = await read(servingPath);
+      const expected = await read(expectedPath);
+      const original = JSON.parse(serving);
+      const previous = JSON.parse(expected);
+      const wrongLedger = { [sourceKeyFromRef(orders)]: b.content };
+      expect(Object.keys(original.ledgers)).toEqual([sourceKeyFromRef(orders)]);
+      const damaged: [string | null, string | null][] = [
+        [null, expected], ["{", expected], [serving, null], [serving, "{"],
+        [serving, JSON.stringify({ ...previous, generationId: "wrong" })],
+        [serving, JSON.stringify({ ...previous, sources: [] })],
+        [serving, JSON.stringify({ ...previous, sources: [orders, null] })],
+        [JSON.stringify({ ...original, ledgers: {} }), expected],
+        [JSON.stringify({ ...original, ledgers: wrongLedger }), expected]
+      ];
+      for (const [s, e] of damaged) {
+        for (const [rel, bytes] of [[servingPath, s], [expectedPath, e]] as const) {
+          if (bytes === null) await rm(file(rel), { force: true });
+          else await put(rel, bytes);
+        }
+        expect((await request()).statusCode).toBe(409);
+        expect(await uploadExposureViolations(root, [b])).toContainEqual(expect.objectContaining({ checkId: "exposure.unavailable" }));
+        expect(await armSharedIndexMutationBarrier({ projectRoot: root, waitMs: 0 })).toBe(false);
+        await expect(activateFieldExposureServingFromSnapshot(root, { files: [b] }, "unsafe")).rejects.toThrow("field_exposure_unavailable");
+        expect(await read(servingPath).catch(() => null)).toBe(s);
+        expect(await read(expectedPath).catch(() => null)).toBe(e);
+        expect(await read("config/" + b.targetPath)).toBe(draft);
+      }
+      expect(reindexProject).toHaveBeenCalledTimes(1);
+      await put(servingPath, serving);
+      await put(expectedPath, expected);
+      expect(await uploadExposureViolations(root, [b])).toEqual([]);
+      vi.mocked(reindexProject).mockResolvedValueOnce({ exitCode: 1, stdout: "", stderr: "index failed" });
+      expect((await request()).statusCode).toBe(200);
+      expect(await getFieldExposure(ctx(), orders)).toMatchObject({ activeExcluded: ["Empty"] });
+      expect(await getFieldExposure(ctx(), customers)).toMatchObject({ activeExcluded: [], draftExcluded: ["tech"] });
+      expect((await request()).statusCode).toBe(200);
+      expect(await getFieldExposure(ctx(), orders)).toMatchObject({ activeExcluded: ["Empty"] });
+      expect(await getFieldExposure(ctx(), customers)).toMatchObject({ activeExcluded: ["tech"], hasDraft: false });
+      expect((await readServingGenerationSnapshot(root)).expectedSetLoad.set.size).toBe(2);
+    } finally {
+      await app.close();
+    }
+  }, 30_000);
+
   it("retains an unrelated draft across formal publication and startup reconciliation", async () => {
     const {
       beginPublishConsumptionEvidence, commitPublishConsumptionEvidence,

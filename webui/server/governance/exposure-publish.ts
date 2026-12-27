@@ -3,7 +3,7 @@
 import { parse } from "yaml";
 import { isExposurePath, resolveContentPaths } from "../paths.js";
 import {
-  ledgerRelPath, normalizeColumnName as fold, parseLedgerYaml, readServingGenerationSnapshot, sourceKey
+  ledgerRelPath, normalizeColumnName as fold, parseLedgerYaml, readExposurePublicationBase, sourceKey
 } from "../proxy/field-exposure.js";
 import type { PublishGateViolation } from "../publish-gate.js";
 import {
@@ -71,7 +71,7 @@ export async function uploadExposureViolations(root: string, files: readonly Can
       const ledger = checkedLedger(file);
       ledgers.set(sourceKey(ledger.connectionId, ledger.schema, ledger.sourceName), ledger);
     }
-    const serving = await readServingGenerationSnapshot(root);
+    const serving = await readExposurePublicationBase(root);
     for (const [identity, content] of serving.exposureLedgersBySource) {
       const [conn] = identity.split("\0");
       if (!scopes.has(conn) || ledgers.has(identity)) continue;
@@ -115,6 +115,14 @@ export async function prepareExposurePublication(root: string, snapshot: Publish
   }
   conflicts.push(...await checkLedgers(root, candidates));
   const files = candidates.filter(f => changed.has(f.targetPath));
+  try {
+    await readExposurePublicationBase(root);
+  } catch {
+    const target = files[0] ?? candidates[0];
+    const { connectionId = "", schema = "", sourceName = "", targetPath = "exposure" } = target ?? {};
+    conflicts.push(problem({ connectionId, schema, sourceName },
+      targetPath, "生效字段暴露与期望台账不一致，请先恢复完整发布状态。"));
+  }
   return {
     files, conflicts,
     async verify() {
@@ -133,7 +141,7 @@ export async function prepareExposurePublication(root: string, snapshot: Publish
 export async function bindActivatedExposure(root: string, attempt: PublishAttempt): Promise<void> {
   const paths = Object.keys(attempt.consumedFiles).filter(isExposurePath);
   if (!paths.length) return;
-  const serving = await readServingGenerationSnapshot(root);
+  const serving = await readExposurePublicationBase(root);
   if (serving.admissionMode !== "OPEN" || serving.expectedSetLoad.state !== "ready" ||
       serving.generationId !== "gen-" + attempt.releaseId) throw unavailable();
   const byPath = new Map<string, string>();
