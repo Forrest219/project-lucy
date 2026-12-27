@@ -86,6 +86,7 @@ export const CONTROL_PLANE_TOOL_NAMES = [
   "gov_role_read",
   "gov_row_policy_read",
   "gov_agent_read",
+  "gov_agent_apply",
   "gov_token_read",
   "gov_schema_manifest_apply",
   "gov_source_semantic_get",

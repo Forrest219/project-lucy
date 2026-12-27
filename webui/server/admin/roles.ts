@@ -1254,7 +1254,8 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
         return { ok: false, reason: "allow.ops tools must be a non-empty string array" };
       }
       const grantTools = (raw.tools as string[]).map((item) => normalizeGovernanceTool(item.trim())).filter(Boolean);
-      const actionGrant = raw.actions === undefined ? undefined : normalizeOpsGrant(raw);
+      const actionGrant = raw.actions === undefined && !grantTools.some(tool => getOpsToolSpec(tool)?.delegatedAction)
+        ? undefined : normalizeOpsGrant(raw);
       if (actionGrant && !actionGrant.ok) return { ok: false, reason: "allow.ops actions invalid" };
       if (grantTools.includes("*")) {
         return { ok: false, reason: "allow.ops tools must not contain '*'" };

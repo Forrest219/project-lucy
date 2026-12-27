@@ -20,6 +20,7 @@
  * 显式提供即禁止 `getAccessConfig()` YAML 回落，不可用即 fail closed。
  */
 
+import { agentApplyName, agentRecoveryAdapter, invokeAgentToggle } from "./delegated-agent.js";
 import { CONTROL_PLANE_TOOLS, getOpsToolSpec, type OpsToolSpec } from "./control-plane.js";
 import {
   runOpsCommit,
@@ -114,6 +115,7 @@ export function normalizeOpsIdempotencyKey(raw: unknown): string | null {
 }
 
 const ADAPTERS = new Map<string, OpsToolAdapter>([
+  [agentApplyName, agentRecoveryAdapter],
   [OPS_TOOL_CONNECTION_TABLES, new OpsConnectionTablesAdapter()],
   [OPS_TOOL_SOURCE_IMPORT, new OpsSourceImportAdapter()],
   [OPS_TOOL_SCHEMA_MANIFEST_APPLY, new OpsSchemaManifestApplyAdapter()],
@@ -410,6 +412,18 @@ export function opsToolDescriptors(): Array<{ name: string; description: string;
         },
         required: ["connection_id"],
         additionalProperties: false
+      }
+    },
+    {
+      name: agentApplyName, description: getOpsToolSpec(agentApplyName)!.description,
+      inputSchema: {
+        type: "object", additionalProperties: false,
+        required: ["action", "target_id", "enabled"],
+        properties: {
+          action: { type: "string", enum: ["toggle"] }, target_id: { type: "string", minLength: 1 },
+          enabled: { type: "boolean" }, dry_run: { type: "boolean", default: true },
+          plan_id: { type: "string" }, confirm_digest: { type: "string" }, idempotency_key: { type: "string" }
+        }
       }
     },
     ...CONTROL_PLANE_TOOLS.filter(tool => tool.delegatedRead).map(({ name, description }) => ({
@@ -746,6 +760,8 @@ export function createOpsAuthorityGroupRecheck(
 // ─── 调用入口 ─────────────────────────────────────────────────────────────────
 
 export interface OpsToolInvocation {
+  /** Trusted transport metadata. Never accepted from tool arguments or persisted. */
+  tokenHash?: string;
   toolName: string;
   args: Record<string, unknown>;
   userId: string;
@@ -902,6 +918,9 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     return rootBlocked;
   }
 
+  if (invocation.toolName === agentApplyName) {
+    return invokeAgentToggle(invocation, normalizeOpsIdempotencyKey(args.idempotency_key));
+  }
   if (spec.delegatedRead) {
     const { readDelegatedGovernance } = await import("./delegated-governance.js");
     return readDelegatedGovernance(invocation);

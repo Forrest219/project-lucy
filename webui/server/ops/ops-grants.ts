@@ -242,7 +242,8 @@ export function grantCoversWikiKey(
 // Keep the internal names for older tools (some canonical entries fan out by view).
 export function normalizeGovernanceTool(tool: string): string {
   const entry = resolveToolOrAlias(tool)?.entry;
-  return entry && getOpsToolSpec(entry.canonicalName)?.delegatedRead ? entry.canonicalName : tool;
+  const spec = entry && getOpsToolSpec(entry.canonicalName);
+  return entry && (spec?.delegatedRead || spec?.delegatedAction) ? entry.canonicalName : tool;
 }
 
 export function normalizeOpsGrant(raw: unknown): OpsGrantNormalization {
@@ -253,8 +254,14 @@ export function normalizeOpsGrant(raw: unknown): OpsGrantNormalization {
 
   const tools = stringList(source.tools)?.map(normalizeGovernanceTool);
   const actions = source.actions === undefined ? undefined : stringList(source.actions);
-  if (source.actions !== undefined && (!actions?.length || actions.some(action => action !== "read")
-      || !tools?.every(tool => getOpsToolSpec(tool)?.delegatedRead))) {
+  const needsAction = tools?.some(tool => getOpsToolSpec(tool)?.delegatedAction);
+  if (needsAction && source.instance_scope !== undefined) {
+    return { ok: false, reason: "ops_grant_instance_scope_invalid" };
+  }
+  if ((source.actions !== undefined || needsAction) && (!actions?.length || !tools?.every(tool => {
+    const spec = getOpsToolSpec(tool);
+    return actions.every(action => spec?.delegatedRead ? action === "read" : spec?.delegatedAction === action);
+  }))) {
     return { ok: false, reason: "ops_grant_tools_invalid" };
   }
   if (!tools) return { ok: false, reason: "ops_grant_tools_invalid" };
@@ -428,7 +435,7 @@ export function matchOpsGrantForTarget(
 ): OpsGrantMatch {
   const reasons: OpsGrantMismatchReason[] = [];
   for (const grant of grants) {
-    if (!grant.tools.includes(tool.name)) {
+    if (!grant.tools.includes(tool.name) || (tool.delegatedAction && !grant.actions?.includes(tool.delegatedAction))) {
       reasons.push("tool_not_listed");
       continue;
     }

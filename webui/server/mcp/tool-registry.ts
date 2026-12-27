@@ -567,6 +567,24 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     accessGrade: "control"
   },
   {
+    capabilityId: "cap.gov.agent.apply",
+    canonicalName: "gov_agent_apply",
+    title: "受托助手启停",
+    description: "仅按所有者的显式委托，预演或确认启停一名普通助手。凭据及角色保持不变。仅支持本地文件权限模式。",
+    domain: "governance",
+    toolClass: "ControlPlane",
+    minLegacyGrant: ["gov_agent_apply"],
+    legacyAliases: [{ alias: "ops_agent_apply" }],
+    budgetTier: "none",
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    managedAssetKinds: ["governance"],
+    atomicity: "batch_all_or_nothing",
+    operationNamespaceId: "op.gov.agent_apply",
+    accessGrade: "control"
+  },
+  {
     capabilityId: "cap.gov.agent.read",
     canonicalName: "gov_agent_read",
     title: "助手身份核对",

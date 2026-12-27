@@ -1688,6 +1688,12 @@ type WikiUploadAccessSelection =
 
 首次从 legacy 切到 enforced 前，所有者须核对 GET 返回的 unavailable_routes。仍需清单内操作时应保留现状。确认可以停止后，预演和提交均须携带与当前清单一致的 acknowledged_unavailable_digest（取自 unavailable_digest）。缺失或过期返回 409 DUTY_CUTOVER_IMPACT。生效后不能直接降级为 legacy。
 
+## 受托助手启停（REQ-0178）
+
+仅在本地文件权限模式提供单目标 MCP 工具 `gov_agent_apply`（兼容别名 `ops_agent_apply`）。所有者通过现有角色管理 API 授予一条完整的 `allow.ops`，其字段为 `tools: ["gov_agent_apply"]`、`asset_kinds: ["governance"]`、`actions: ["toggle"]`。首次获写遵守原凭据吊销与重签规则。再通过上述所有者委托入口授予 `(gov_agent_apply, toggle, change)`，`scope.object_keys` 与 `scope.agent_ids` 同时包含目标，`scope.role_ids` 覆盖其全部角色。受托人绑定站点账户时还须满足该账户的同一条有效职责范围。
+
+预演传 `{"action":"toggle","target_id":"shop_reader","enabled":false}`。核对目标、角色和影响提示后原参补充 `dry_run:false`、`plan_id`、`confirm_digest` 和 `idempotency_key`。凭据、角色及个人行限制保持不变。停用后如需永久撤销凭据，所有者仍须另行吊销。仅 `operation_state:"succeeded"` 且 `runtimeAck:true` 证明本次变更完成，响应丢失沿用原键原参核对。重放返回历史回执，不能代替当前状态核对。未确认时先核对原操作，禁止换键重复写入。变更范围、委托或授权后重新预演。高危对象、需要审批的动作和不支持的存储模式交有权人员按既有 WebUI 路径办理。
+
 ## 受控指标写入（REQ-0253）
 
 职责隔离生效后，普通未绑定草稿可携带 `Idempotency-Key` 直接保存。高影响操作先预演，再携带同一份内容、幂等键、`X-Gateway-Operation-Id` 和 `X-Gateway-Confirm-Digest` 确认。操作号兼容存量请求头，两者不一致时拒绝。更新或删除使用强 `If-Match`，新建使用 `If-None-Match: *`。结果未知时以原操作号查回，避免生成新键重复提交。

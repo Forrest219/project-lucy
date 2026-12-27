@@ -57,6 +57,7 @@ export interface OpsToolSpec {
    */
   probe?: boolean;
   delegatedRead?: boolean;
+  delegatedAction?: "toggle";
   /**
    * REQ-0175：Wiki 目标域工具。授权除工具＋`wiki` 域外，还要求同一条 grant 的
    * 精确 `wiki_keys` / `wiki_path_prefixes` 覆盖目标；缺省即 fail-closed。
@@ -263,6 +264,18 @@ export const CONTROL_PLANE_TOOLS: readonly OpsToolSpec[] = [
     write: false,
     atomicity: "batch_all_or_nothing",
     delegatedRead: true
+  },
+  {
+    name: "gov_agent_apply",
+    title: "受托助手启停",
+    description: "预演或确认启停一名获准的普通助手。需显式启停委托，凭据及角色保持不变。仅支持本地文件权限模式。",
+    managedAssetKinds: ["governance"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    defaultDryRun: true,
+    atomicity: "batch_all_or_nothing",
+    delegatedAction: "toggle"
   },
   {
     name: "gov_agent_read",

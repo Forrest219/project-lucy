@@ -3859,6 +3859,7 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | `lucy_ops_wiki_inventory` | 控制面·可观测探针 | 只读 Wiki 页面清单元数据（键／目录／更新／ACL 类别等，ODC）；无正文；需 wiki 域授权 |
 | `gov_role_read` | 控制面·授权角色 | 查看获授角色的范围与影响。须有对应工具授权和所有者委托，不能用于修改 |
 | `gov_row_policy_read` | 控制面·行策略 | 查看获授角色的静态行策略模板引用。须有对应工具授权和所有者委托，不能用于修改 |
+| `gov_agent_apply` | 控制面·助手启停 | 本地文件权限模式下，须有 `toggle` 工具动作及对应目标和完整角色的有效委托。先预演再确认，单次启停一名普通助手。凭据和角色不变，高危助手或不支持的权限存储请由所有者在管理页面办理 |
 | `gov_agent_read` | 控制面·助手身份 | 查看指定助手的启用状态与授权角色。须有对应工具授权和所有者委托，不能用于修改 |
 | `gov_token_read` | 控制面·凭证 | 查看指定助手的脱敏凭证标识与有效期。须有对应工具授权和所有者委托，不能用于修改 |
 | `gov_wiki_content_apply` | 控制面·Wiki 正文 | 预览→提交批量上传／新建／更新／恢复 Wiki 正文；严禁改 ACL；`allow.ops`＋精确 `wiki_keys` 或 `wiki_path_prefixes` |

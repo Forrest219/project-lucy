@@ -291,6 +291,9 @@ export interface OpsToolAdapter {
   rollbackGroup(ctx: OpsGroupContext): Promise<OpsRollbackResult>;
   /** 崩溃恢复的核验（可选）。缺省视为不可判定。 */
   verifyGroup?(ctx: OpsGroupContext): Promise<OpsGroupVerifyResult>;
+  /** A single-target writer may reconstruct a sanitized terminal receipt after
+   * verifying the durable effect, even if the process died before finalization. */
+  recoverReceipt?(state: "succeeded" | "failed"): Record<string, unknown>;
   /** release 终态收敛（可选）。W-A 无语义发布，不提供。 */
   resolveActivation?(ctx: { target: OpsPlanTarget; record: unknown }): Promise<"confirmed" | "failed" | "unknown">;
   /**
