@@ -1,3 +1,5 @@
+import { aggregateFailureReason, aggregateHints } from "./aggregate-recovery.js";
+import { freezeDenied, permitsMcp, recoveryDenied, recoveryIngress } from "../recovery/admission.js";
 import { preserveDorisDetailRows } from "./doris-detail-compile.js";
 import { registerInFlight, unregisterInFlight } from "../runtime/in-flight-requests.js";
 import { buildAccessLogEntry, writeAccessLogEntry } from "../runtime/http-access-log.js";
@@ -35,7 +37,7 @@ import {
   resolveUpstreamBodyCaps,
   UpstreamBodyLimitError
 } from "./upstream-body-limit.js";
-import { stringifyInquiryResponse, isFailurePayload, classifyLocalReasonCategory, type InquiryFeedbackContext } from "./inquiry-feedback.js";
+import { stringifyInquiryResponse, isFailurePayload, classifyLocalReasonCategory, SEGMENT_REPAIR, UNQUALIFIED_SEGMENT, type InquiryFeedbackContext } from "./inquiry-feedback.js";
 import {
   integrationQuestionBudgetExemptEnabled,
   resolveWorkloadClass
@@ -2007,8 +2009,16 @@ function semanticQueryInputProperties(maxLimit: number) {
 
   return {
     connectionId: { type: "string" },
-    measures: { type: "array", items: measureRef },
-    dimensions: { type: "array", items: semanticFieldRef },
+    measures: {
+      type: "array",
+      description: 'Use "source.measure" from the visible schema. For an ad hoc aggregate use {"expr":"sum(source.amount)","name":"amount_sum"}. Substitute exact source and column identifiers, never display labels. Use a distinct output name. Each expression must reference its source even if source is set above. For row counts use a declared row-count measure or count(source.non_null_key).',
+      items: measureRef
+    },
+    dimensions: {
+      type: "array",
+      description: 'Group by exact schema identifiers, e.g. [{"field":"source.event_date","granularity":"month"}]. Do not sort by a time-grain alias.',
+      items: semanticFieldRef
+    },
     filters: { anyOf: [filterRef, { type: "array", items: filterRef }] },
     segments: { type: "array", items: { type: "string", minLength: 1 } },
     order_by: {
@@ -4389,6 +4399,7 @@ export function staticCoreRuleLines(options: {
     "- When a failed response carries `feedback`, it is the server's own failure explanation: `category` classifies the failure (authentication / authorization / input / governance / budget / capacity / availability / unsupported / unknown) and `userMessage` / `impact` / `userAction` state what happened, what it affects and what to do next. Read `feedback` before deciding to retry, never invent a failure cause and never rewrite `category`; when `feedback` disagrees with the existing `recovery` or a structured `next_step`, those stay authoritative. In the final answer, explain the cause, impact and next step in the user's language; do not only echo English or codes. Preserve verified authorized partial results, disclose unconfirmed execution, and add no tool, Skill or WebUI prerequisites.",
     "- `upstream_dialect_error:starrocks_*` is a usage/semantic failure: quote non-ASCII identifiers with backticks and simplify parenthesized functions. The first two hints are retryable; the third stops with a governance hint. `upstream_dialect_error:sqlserver_missing_schema` is a governance handoff, not a retry.",
     "- Fingerprint failures by tool, source, normalized reason, and relevant argument shape. Retry the same fingerprint at most once and only with an information-gaining correction; cycling among eq, =, and in is not a correction.",
+    "- On unknown fields or measures, stop guessing names. Reuse the visible source definition or read it with lucy_read_source only if listed in this session's tools/list. Retry only with returned identifiers. Otherwise report the gap.",
     // REQ-0122／原 SC-T4：数字取自代理实际执行的预算解析值，避免与 md／运行时分叉。
     `- Per question, use at most ${QUESTION_BUDGET_MAX_CALLS} query-tier tool calls (\`lucy_query\` / \`lucy_certified_route\` / \`lucy_report_template\`) or ${questionBudgetMaxBusyMs() / 1000} seconds of settled query-tier processing time (thinking time excluded), whichever comes first. Metadata/Wiki tools use a separate higher limit and do not consume the query-tier call/busy budget. Repeat the same input at most once, do not re-read a successful source, and retry only transient errors once. Protocol methods (question declaration and continuation) do not count toward this budget.`,
     budgetExhaustedLine,
@@ -4398,6 +4409,7 @@ export function staticCoreRuleLines(options: {
     "- To count rows, never write `count(*)` / `count(1)` without a source. Use `source.row_count` when the source declares that measure; otherwise use `count(source.column)` on a primary-key or non-null column. Measure names need the source prefix too: `source.row_count`, not `row_count`.",
     "- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; the server expands the source grain into dimensions and injects a technical `_detail_row_count` so results stay at row grain (REQ-0124). `_meta.lucy.detailMode.mode=grain_row_projection` discloses the adaptation (not a business caliber). Legacy aggregate technical projection requires `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`. For metric analysis, pass real business measures.",
     "- In `lucy_query.measures`, use string semantic measure keys when the measure exists. Use `{expr,name}` objects only for ad hoc aggregate expressions.",
+    '- Use exact field identifiers from the visible schema, not display labels. Each expression needs its own source even with a top-level source or dimensions. For example {"expr":"sum(source.amount)","name":"amount_sum"} uses a distinct output name to avoid self-reference. Never order by a time-grain alias. For a follow-up retain the verified identifiers, filters and grain unless the question changes them.',
     "- In `lucy_query.dimensions` and `lucy_query.order_by`, use object entries such as `{field:\"source.field\"}`; do not use bare string arrays.",
     "- `lucy_query.filters` supports string filters and structured filters such as `{field:\"source.field\",op:\"contains\",value:\"<entity keyword>\"}`. Prefer semantic segments such as `source.segment` for common filters when available.",
     "- Some clients may serialize the whole `filters` value as JSON text; the MCP gateway strictly restores that compatibility shape. Do not generate it deliberately. `orderBy` is accepted only as an alias for canonical `order_by`; conflicting aliases fail closed.",
@@ -4766,6 +4778,14 @@ export async function sessionListedToolNames(
   return projected;
 }
 
+export function databaseQueryGuide(visible: ReadonlySet<string>, profile: ToolProfile): string {
+  if (profile !== "canonical" || !visible.has("data_query_run")) return "";
+  // Freshness alone can expose data_schema_get, so schema visibility is
+  // insufficient to recommend a definition read.
+  return "\n数据库查询使用已授权定义中的完整名称。measures 使用 source.measure，segments 使用 source.segment。"
+    + "即使定义里只列出分段短名，也要在每个分段前加上所属来源和点号。跨表和追问时保留筛选条件及关联路径。";
+}
+
 async function instructionsForSession(
   identity: Identity,
   sessionId: string | null | undefined,
@@ -4774,7 +4794,7 @@ async function instructionsForSession(
 ): Promise<string | undefined> {
   if (!text) return text;
   const visible = await sessionListedToolNames(identity, sessionId, profile);
-  return filterInstructionToolReferences(text, visible, profile);
+  return filterInstructionToolReferences(text + databaseQueryGuide(visible, profile), visible, profile);
 }
 
 function instructionsInjectionEnabled(): boolean {
@@ -6557,6 +6577,36 @@ function rowCapBatchContextFromDetail(
   };
 }
 
+/** Project only the tool slots produced by acl.buildCatalogExamples. The cached
+ * examples and their source names, JSON arguments and descriptions stay intact. */
+async function projectCatalogExamples(identity: Identity, data: unknown, profile: ToolProfile): Promise<unknown> {
+  if (!isPlainRecord(data) || !Array.isArray(data.examples) || !data.examples.length) return data;
+  // Check the handler before projecting: freshness alone also maps to data_schema_get.
+  const visible = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
+  const query = visible.has("lucy_query") ? formatToolNameForSession("lucy_query", profile) : undefined;
+  const examples = data.examples.flatMap((line: string) => {
+    if (line.startsWith("Call lucy_read_source with {") && line.endsWith(" before choosing fields.")) {
+      if (visible.has("lucy_read_source")) {
+        return [line.replace(/^Call lucy_read_source /, `Call ${formatToolNameForSession("lucy_read_source", profile)} `)];
+      }
+      return query ? [
+        `Use ${query} only with already verified source and field identifiers from authorized definitions. ` +
+        "If a field is unknown, ask for its governed identifier. Do not guess or repeat this catalog request."
+      ] : [];
+    }
+    if (line.startsWith("For questions about ")) {
+      // Anchor at the generated JSON boundary, even if the source itself resembles a tool name.
+      const marker = line.lastIndexOf(', call lucy_query with exactly this shape: {"connectionId":');
+      if (marker >= 0) {
+        const start = marker + ", call ".length;
+        return query ? [line.slice(0, start) + query + line.slice(start + "lucy_query".length)] : [];
+      }
+    }
+    return [line];
+  });
+  return { ...data, examples };
+}
+
 /**
  * REQ-0222 D10：请求级裁剪目录投影中的分区字段。
  * `off`（缺省）→ 去掉 partitionKeys／partitionStatus；`warn` → 保留。
@@ -8028,12 +8078,19 @@ async function writeLucySemanticResponse(
 
   // A local failure already carries the reader's decision, including the
   // deliberate absence of recovery on revocation. Never infer a KTX retry.
-  const recovery = toolName === "lucy_query" && !options.directRawDetailAdapter ? recoveryForUpstreamResponse({
+  const observedRecovery = toolName === "lucy_query" && !options.directRawDetailAdapter ? recoveryForUpstreamResponse({
     payload: observedUpstreamPayload,
     upstreamStatus: upstreamHttpStatus,
     notExecuted: Boolean(compilerReason),
     traceId
   }) : undefined;
+  // Keep local, authorization, dialect, transport and unknown-execution decisions authoritative.
+  const aggregateReason = observedRecovery?.executionStatus === "failed" && upstreamHttpStatus === 200
+    && !semanticFailureContext && !dialectClassification && !options.directRead
+    ? aggregateFailureReason(observedUpstreamPayload, toolArgs) : undefined;
+  const recovery: DetailRecovery | undefined = aggregateReason && observedRecovery
+    ? { ...observedRecovery, owner: "asker", action: "fix_input", hint: aggregateHints[aggregateReason].action }
+    : observedRecovery;
   if (recovery) {
     const rewritten = withRecovery(body, recovery);
     if (rewritten !== body) {
@@ -8044,6 +8101,7 @@ async function writeLucySemanticResponse(
 
   const finalized = finalizeDecodedFailure(body, semanticFailureContext ?? {
     origin: "upstream",
+    ...(aggregateReason ? { category: "input" as const, reason: aggregateReason } : {}),
     ...(dialectClassification ? { category: dialectClassification.owner === "governance" ? "governance" : "input" } : {}),
     traceId
   }, semanticDialectRecovery ?? recovery, semanticDialectRetryable, Boolean(semanticDialectRecovery), upstreamHttpStatus >= 400);
@@ -9037,6 +9095,7 @@ async function handlePostTraced(
   const revalidateSemanticRead = async (): Promise<{ code: string; message: string } | null> =>
     runSemanticReadRevalidation();
 
+  let canonicalDatabaseQuery = false;
   let requestToolProfile: ToolProfile = "canonical";
   const profileCheck = resolveRequestToolProfile(sessionId, req.headers[MCP_TOOL_PROFILE_HEADER]);
   if (!profileCheck.ok) {
@@ -9095,6 +9154,7 @@ async function handlePostTraced(
       const rawRequestedTool = canonicalMetricToolName(params?.name as string | undefined);
       // REQ-0218 D5：入参解析后、任何摘要／指纹／ACL／规范化／日志／转发之前分流。
       const split = splitInquiryCaptureArgs(params?.arguments);
+      canonicalDatabaseQuery = requestToolProfile === "canonical" && rawRequestedTool === "data_query_run";
       if (rawRequestedTool) {
         const translated = translateIncomingToolCall(rawRequestedTool, split.execArgs);
         if (!translated.ok) {
@@ -9573,7 +9633,9 @@ async function handlePostTraced(
     const auditReason = audit?.reason ?? invalidArgumentsReason;
     const auditErrorDetail = audit?.detail ? `${auditReason}: ${audit.detail}` : auditReason;
     const tracked = await trackRejection(traceContext, auditReason);
-    const hint = [baseHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
+    const queryName = formatToolNameForSession("lucy_query", requestToolProfile);
+    const visibleHint = baseHint === LUCY_QUERY_MEASURES_HINT ? baseHint.replace(/^lucy_query /, `${queryName} `) : baseHint;
+    const hint = [visibleHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
     const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") && !QUERY_GUARD_INPUT_REASONS.has(invalidArgumentsReason) ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
     const detailReason = typeof data?.detail_reason === "string" ? data.detail_reason : undefined;
     const recovery = toolName === "lucy_query"
@@ -9607,7 +9669,7 @@ async function handlePostTraced(
         traceId
       },
       // 仅保留已授权修复提示；原始理由后缀只进审计。
-      { visiblePrefix: [denialCategory === "input" && toolName === "lucy_query" ? "请按 lucy_query 的参数合同补充 measures 或明细字段。" : undefined, hint].filter(Boolean).join(" ") || undefined }
+      { visiblePrefix: [denialCategory === "input" && invalidArgumentsReason === "invalid_arguments:lucy_query:measures_required" ? `请按 ${queryName} 的参数合同补充 measures 或明细字段。` : undefined, hint].filter(Boolean).join(" ") || undefined }
     );
     const fieldDenied = data?.detail_reason === "grain_not_exposed";
     res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
@@ -10599,8 +10661,9 @@ async function buildDenialRepairPayload(
       const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
         reason: countStop.reason,
         repair: countStop.repair,
-        failureDimension: countStop.failureDimension
-      }), { isError: true });
+        failureDimension: countStop.failureDimension,
+        traceId
+      }), { isError: true, feedback: { origin: "local", reason: countStop.reason, traceId } });
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
       recordRequestAudit({
@@ -11329,7 +11392,7 @@ async function buildDenialRepairPayload(
     //
     // fail-closed 的两道闸：
     // ① 上面的 ACL 判定已按 `role.allow.ops` 放行或拒绝；未在登记表里的
-    //    `lucy_ops_*`（例如 W-B 的 `lucy_ops_semantic_publish`）在 ACL 阶段
+    //    `lucy_ops_*` 在 ACL 阶段
     //    就被判为 `tool_unclassified:` 并拒绝，不会走到这里。
     // ② 控制面自己的授权判定在 `invokeOpsTool` 内再做一次（工具级 + 逐对象）。
     if (rpcMethod === "tools/call" && toolName && isControlPlaneTool(toolName)) {
@@ -11844,7 +11907,7 @@ async function buildDenialRepairPayload(
       }
       // REQ-0222 D10：mysql 类型连接在 off 时裁掉 partitionKeys／partitionStatus；warn 时保留（键可见性另由目录构建约束）。
       const projectedData = toolName === "lucy_catalog" || toolName === "kx_catalog"
-        ? await trimCatalogPartitionProjection(identity, data)
+        ? await projectCatalogExamples(identity, await trimCatalogPartitionProjection(identity, data), requestToolProfile)
         : data;
       const serializeStart = performance.now();
       const responseBody = JSON.stringify({
@@ -13671,6 +13734,18 @@ async function buildDenialRepairPayload(
         summarizeArgsForAudit(toolName, guard.args)
       );
     }
+  }
+
+  // KTX requires dotted query-time segments. Check only what remains after
+  // single-source qualification, ACL and ambiguity checks. Do not guess an
+  // owner from the catalog or disclose a segment name from the request.
+  if (canonicalDatabaseQuery && toolName === "lucy_query" && queryGuardrailsEnabled()
+    && isPlainRecord(toolArgs) && Array.isArray(toolArgs.segments)
+    && toolArgs.segments.some(segment => typeof segment === "string" && !segment.includes("."))) {
+    await respondInvalidArguments(UNQUALIFIED_SEGMENT, undefined, {
+      detail_reason: "unqualified_segment", repair: SEGMENT_REPAIR, retryable: false, failureDimension: "用法与语义"
+    });
+    return;
   }
 
   // L25-11 §7.2 / D3 — an unresolved semantic write closes the affected Lucy
@@ -15640,7 +15715,23 @@ export function buildProxy(options: BuildProxyOptions = {}) {
   // B7：启动时**从账本**派生未闭合操作并幂等追加恢复标记；不重放业务。
   void runStartupRecoveryScan();
 
+  const ingressReady = recoveryIngress("proxy");
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
+    const guard = await ingressReady;
+    const route = req.url?.split("?", 1)[0] ?? "";
+    const probe = ["/livez", "/readyz", "/health"].includes(route);
+    if (!probe && guard?.state && !permitsMcp(await guard.state(), hashRequestBearer(req.headers.authorization))) {
+      res.writeHead(503, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify(recoveryDenied));
+      return;
+    }
+    const leave = !probe && guard?.freeze ? guard.freeze.enter() : undefined;
+    if (leave === null) {
+      res.writeHead(503, { "content-type": "application/json", "retry-after": "1" });
+      res.end(JSON.stringify(freezeDenied));
+      return;
+    }
+    try {
     // Never logs Authorization, bodies, query values, or arbitrary paths; logging failures must not affect the request.
     const diagStartMs = Date.now();
     const diagPath = req.url?.split("?", 1)[0] ?? "";
@@ -16149,8 +16240,12 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       res.off("close", authorizationStamp.release);
       readWait.close();
     }
+    } finally {
+      leave?.();
+    }
   });
 
+  server.once("close", () => { void ingressReady.then(gate => gate?.freeze?.close()); });
   server.once("close", () => stopCapacityWatcher?.());
   return { server, host, port };
 }

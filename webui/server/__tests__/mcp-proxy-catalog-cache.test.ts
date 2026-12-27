@@ -119,15 +119,17 @@ type CatalogResponse = {
   examples: string[];
 };
 
-async function callLucyCatalog(port: number, token: string, id: string): Promise<CatalogResponse> {
+async function callLucyCatalog(
+  port: number, token: string, id: string, profile: "legacy" | "canonical" = "canonical", name = "lucy_catalog"
+): Promise<CatalogResponse> {
   const res = await fetch(`http://127.0.0.1:${port}/mcp`, {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}`, "x-mcp-tool-profile": profile },
     body: JSON.stringify({
       jsonrpc: "2.0",
       id,
       method: "tools/call",
-      params: { name: "lucy_catalog", arguments: {} }
+      params: { name, arguments: {} }
     })
   });
   expect(res.status).toBe(200);
@@ -149,6 +151,68 @@ async function withProxy(run: (port: number) => Promise<void>): Promise<void> {
 }
 
 describe("REQ-0133 Phase B lucy_catalog L1/L2 cache", () => {
+  it("projects the generated read guide per request without modifying the shared L2 payload", async () => {
+    await withProxy(async (port) => {
+      const canonical = await callLucyCatalog(port, TOKEN_A, "canonical", "canonical", "data_catalog_list");
+      const legacy = await callLucyCatalog(port, TOKEN_A, "legacy", "legacy");
+      const again = await callLucyCatalog(port, TOKEN_A, "canonical-via-alias");
+      expect(canonical.examples[0]).toMatch(/^Call data_schema_get with /);
+      expect(legacy.examples).toEqual([canonical.examples[0]!.replace(/^Call data_schema_get /, "Call lucy_read_source ")]);
+      expect(legacy.sources).toEqual(canonical.sources);
+      expect(again).toEqual(canonical);
+      expect(catalogCacheStats().l2.hits).toBe(2);
+    });
+  });
+
+  it.each(["query-only", "query-and-freshness", "freshness-only"])(
+    "does not advertise a source definition after read revocation (%s)", async (role) => {
+      await withProxy(async (port) => {
+        const before = await callLucyCatalog(port, TOKEN_A, "before-read-revocation");
+        expect(before.examples[0]).toContain("data_schema_get");
+        const tools = role === "query-only" ? ["lucy_query"] : role === "freshness-only"
+          ? ["lucy_freshness"] : ["lucy_query", "lucy_freshness"];
+        const yaml = accessYaml(["dataforai.cache_alpha_src", "dataforai.cache_beta_src"])
+          .replace("        - lucy_read_source\n        - lucy_query", tools.map(t => `        - ${t}`).join("\n"));
+        await writeFile(path.join(projectRoot, "webui/config/access.yaml"), yaml);
+        await commitEffectivePolicy();
+        for (const profile of ["canonical", "legacy"] as const) {
+          const result = await callLucyCatalog(port, TOKEN_A, role + profile, profile);
+          expect(result.sources).toEqual(before.sources);
+          expect(result.examples.join(" ")).not.toMatch(/lucy_read_source|data_schema_get/);
+          if (role === "freshness-only") {
+            expect(result.examples).toEqual([]);
+          } else {
+            const guide = result.examples.join(" ");
+            expect(guide).toContain(profile === "canonical" ? "data_query_run" : "lucy_query");
+            expect(guide).toContain("verified source and field identifiers");
+            expect(guide).toContain("Do not guess or repeat");
+          }
+        }
+      });
+    }
+  );
+
+  it("preserves business field names in a generated query and hides it when query is revoked", async () => {
+    const access = accessYaml(["dataforai.cache_alpha_src"]).replace("        - lucy_catalog", "        - kx_catalog");
+    const file = path.join(projectRoot, "webui/config/access.yaml");
+    await writeFile(file, access);
+    await writeFile(path.join(projectRoot, "semantic-layer/mysql-aliyun/cache_alpha_src.yaml"),
+      OVERLAY_YAML + "measures:\n  - name: lucy_query\ndimensions:\n  - name: lucy_read_source\n");
+    await commitEffectivePolicy();
+    await withProxy(async (port) => {
+      const canonical = await callLucyCatalog(port, TOKEN_A, "query-canonical", "canonical", "kx_catalog");
+      const legacy = await callLucyCatalog(port, TOKEN_A, "query-legacy", "legacy", "kx_catalog");
+      expect(canonical.examples[0]).toContain(", call data_query_run with exactly this shape:");
+      expect(canonical.examples[0]).toContain("cache_alpha_src.lucy_query");
+      expect(canonical.examples[0]).toContain("cache_alpha_src.lucy_read_source");
+      expect(legacy.examples[0]).toBe(canonical.examples[0]!.replace(", call data_query_run ", ", call lucy_query "));
+      await writeFile(file, access.replace("        - lucy_query\n", ""));
+      await commitEffectivePolicy();
+      const revoked = await callLucyCatalog(port, TOKEN_A, "query-revoked", "canonical", "kx_catalog");
+      expect(revoked.examples.join(" ")).not.toMatch(/lucy_query|data_query_run/);
+    });
+  });
+
   it("returns 100% identical payloads on cache hit and cache miss for the same agent (SC-02)", async () => {
     await withProxy(async (port) => {
       const first = await callLucyCatalog(port, TOKEN_A, "cache-hit-1");

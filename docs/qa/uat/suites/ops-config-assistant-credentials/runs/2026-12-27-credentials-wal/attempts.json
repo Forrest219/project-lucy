@@ -1,0 +1,145 @@
+[
+  {
+    "run": "my5ected",
+    "started": "2026-12-27T05:17:33.013Z",
+    "cleanup": [],
+    "image": "sha256:70b9c8f35e238450860c23ea39ed33a59b3f9801192314f6d2dfe705e3167828",
+    "failure": {
+      "step": "identity",
+      "reason": "/api/admin/admins/mcp-delegations: HTTP 503 ACCESS_GUARD_SYNC_UNAVAILABLE"
+    },
+    "verdict": "FAIL",
+    "finished": "2026-12-27T05:17:33.265Z",
+    "failedRequests": [
+      {
+        "method": "GET",
+        "route": "/api/admin/admins/mcp-delegations",
+        "status": 503,
+        "ms": 2.67
+      }
+    ],
+    "lastObservation": []
+  },
+  {
+    "run": "my5ee5t5",
+    "started": "2026-12-27T05:18:35.753Z",
+    "cleanup": [],
+    "image": "sha256:70b9c8f35e238450860c23ea39ed33a59b3f9801192314f6d2dfe705e3167828",
+    "failure": {
+      "step": "create roles",
+      "reason": "create role reader_my5ee5t5 failed: 503 RUNTIME_CONFIRMATION_PENDING"
+    },
+    "verdict": "FAIL",
+    "finished": "2026-12-27T05:18:37.817Z",
+    "failedRequests": [
+      {
+        "method": "POST",
+        "route": "/api/admin/roles",
+        "status": 503,
+        "ms": 170.11
+      }
+    ],
+    "lastObservation": [
+      {
+        "check": "prior grants withdrawn",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "run": "my5efuf5",
+    "started": "2026-12-27T05:19:54.305Z",
+    "cleanup": [],
+    "image": "sha256:70b9c8f35e238450860c23ea39ed33a59b3f9801192314f6d2dfe705e3167828",
+    "failure": {
+      "step": "identity",
+      "reason": "fetch failed"
+    },
+    "verdict": "FAIL",
+    "finished": "2026-12-27T05:19:54.468Z",
+    "failedRequests": [],
+    "lastObservation": []
+  },
+  {
+    "run": "my5eg35e",
+    "started": "2026-12-27T05:20:05.618Z",
+    "cleanup": [],
+    "image": "sha256:70b9c8f35e238450860c23ea39ed33a59b3f9801192314f6d2dfe705e3167828",
+    "failure": {
+      "step": "create roles",
+      "reason": "create role reader_my5eg35e failed: 503 RUNTIME_CONFIRMATION_PENDING"
+    },
+    "verdict": "FAIL",
+    "finished": "2026-12-27T05:20:06.705Z",
+    "failedRequests": [
+      {
+        "method": "POST",
+        "route": "/api/admin/roles",
+        "status": 503,
+        "ms": 339.36
+      }
+    ],
+    "lastObservation": [
+      {
+        "check": "prior grants withdrawn",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "run": "my5eh5hp",
+    "started": "2026-12-27T05:20:55.309Z",
+    "cleanup": [],
+    "image": "sha256:70b9c8f35e238450860c23ea39ed33a59b3f9801192314f6d2dfe705e3167828",
+    "failure": {
+      "step": "create roles",
+      "reason": "create role reader_my5eh5hp failed: 503 RUNTIME_CONFIRMATION_PENDING"
+    },
+    "verdict": "FAIL",
+    "finished": "2026-12-27T05:20:55.867Z",
+    "failedRequests": [
+      {
+        "method": "POST",
+        "route": "/api/admin/roles",
+        "status": 503,
+        "ms": 125.04
+      }
+    ],
+    "lastObservation": [
+      {
+        "check": "prior grants withdrawn",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "run": "my5emxcc",
+    "started": "2026-12-27T05:25:24.684Z",
+    "cleanup": [
+      "delegation not revoked"
+    ],
+    "image": "sha256:70b9c8f35e238450860c23ea39ed33a59b3f9801192314f6d2dfe705e3167828",
+    "failure": {
+      "step": "revoke preview",
+      "reason": "unexpected result ACCESS_CONTROL_WRITER_UNAVAILABLE"
+    },
+    "verdict": "FAIL",
+    "finished": "2026-12-27T05:26:30.974Z",
+    "failedRequests": [
+      {
+        "method": "POST",
+        "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+        "status": 503,
+        "ms": 538.01
+      }
+    ],
+    "lastObservation": [
+      {
+        "check": "revoke preview",
+        "code": "ACCESS_CONTROL_WRITER_UNAVAILABLE",
+        "ok": false,
+        "ms": 3274.73
+      }
+    ]
+  }
+]

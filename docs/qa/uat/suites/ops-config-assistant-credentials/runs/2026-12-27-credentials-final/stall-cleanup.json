@@ -1,0 +1,110 @@
+{
+  "run": "my5fmmea",
+  "image": "sha256:3f7b947adcb767d30c91d6f5a20741da2d02d400eab3a7172c8ed45c909fff9a",
+  "checked": "2026-12-27T05:55:11.849Z",
+  "verifiedActiveDelegations": 0,
+  "api": [
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/duty-policy",
+      "status": 200,
+      "ms": 323.11
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 214.08
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/preview",
+      "status": 200,
+      "ms": 152.91
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+      "status": 200,
+      "ms": 962.72
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/duty-policy",
+      "status": 200,
+      "ms": 465.71
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/delegate_my5fmmea/tokens/delegate_my5fmmea",
+      "status": 200,
+      "ms": 1568.22
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/sales_my5fmmea/tokens/sales_my5fmmea",
+      "status": 200,
+      "ms": 528.64
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/other_my5fmmea/tokens/other_my5fmmea",
+      "status": 200,
+      "ms": 281.53
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/delegate_my5fmmea",
+      "status": 200,
+      "ms": 635.6
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/sales_my5fmmea",
+      "status": 200,
+      "ms": 892.43
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/other_my5fmmea",
+      "status": 200,
+      "ms": 955.94
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/role_my5fmmea",
+      "status": 200,
+      "ms": 316.65
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/role_my5fmmea",
+      "status": 200,
+      "ms": 508.2
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/reader_my5fmmea",
+      "status": 200,
+      "ms": 203.5
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/reader_my5fmmea",
+      "status": 200,
+      "ms": 466.17
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/also_my5fmmea",
+      "status": 200,
+      "ms": 286.78
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/also_my5fmmea",
+      "status": 200,
+      "ms": 608.77
+    }
+  ]
+}

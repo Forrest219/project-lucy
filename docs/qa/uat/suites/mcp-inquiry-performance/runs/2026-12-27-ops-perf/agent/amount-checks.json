@@ -1,0 +1,46 @@
+{
+  "plan": "FOLLOW_REGION_WARM#plan-002",
+  "turn": 2,
+  "answerDigest": "sha256:98c979117f65c6a1e4340feca77169ed1ee518e119f63e359605932a04fda0c9",
+  "originalVerdict": "unknown",
+  "sameSession": "[REDACTED]",
+  "method": "Four distinct labels matched in the same row among November 2025 grouped receipt, independent SQL and answer. Amounts at displayed precision, margin percent = 100 * SUM(profit)/SUM(sales). HALF_UP rounding. No raw rows or labels.",
+  "checks": [
+    {
+      "receiptAgreesWithIndependentSales": true,
+      "receiptAgreesWithIndependentProfit": true,
+      "salesMatchesDisplayedUnits": true,
+      "profitMatchesDisplayedUnits": true,
+      "pctMatchesDisplayedUnits": true,
+      "displayedPercent": "22.9%",
+      "pctErrorPoints": 0.0106259
+    },
+    {
+      "receiptAgreesWithIndependentSales": true,
+      "receiptAgreesWithIndependentProfit": true,
+      "salesMatchesDisplayedUnits": true,
+      "profitMatchesDisplayedUnits": true,
+      "pctMatchesDisplayedUnits": true,
+      "displayedPercent": "23.0%",
+      "pctErrorPoints": 0.0237978
+    },
+    {
+      "receiptAgreesWithIndependentSales": true,
+      "receiptAgreesWithIndependentProfit": true,
+      "salesMatchesDisplayedUnits": true,
+      "profitMatchesDisplayedUnits": true,
+      "pctMatchesDisplayedUnits": true,
+      "displayedPercent": "21.7%",
+      "pctErrorPoints": 0.0071022
+    },
+    {
+      "receiptAgreesWithIndependentSales": true,
+      "receiptAgreesWithIndependentProfit": true,
+      "salesMatchesDisplayedUnits": true,
+      "profitMatchesDisplayedUnits": true,
+      "pctMatchesDisplayedUnits": true,
+      "displayedPercent": "13.2%",
+      "pctErrorPoints": 0.0362201
+    }
+  ]
+}

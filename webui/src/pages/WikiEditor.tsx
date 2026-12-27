@@ -528,14 +528,14 @@ export function WikiEditor() {
 
   const restoreMutation = useMutation({
     mutationFn: () => {
-      if (!restorePreview) {
+      if (!restorePreview?.currentFileVersion || restorePreview.key !== key) {
         throw new Error("缺少恢复预检结果。");
       }
       return apiPost<WikiVersionRestoreResult>(
         `/api/wiki/${encodeURIComponent(key)}/versions/${encodeURIComponent(
           restorePreview.versionId
         )}/restore`,
-        {}
+        { expected_version: restorePreview.currentFileVersion }
       );
     },
     onSuccess: (result) => {

@@ -3859,6 +3859,15 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | `lucy_ops_semantic_inventory` | 控制面·可观测探针 | 只读语义层 Manifest／overlay 文件计数（ODC）；不含名称、路径或内容 |
 | `lucy_ops_skill_inventory` | 控制面·可观测探针 | 只读 Skill 文件计数（ODC）；不含名称、路径或正文 |
 | `lucy_ops_wiki_inventory` | 控制面·可观测探针 | 只读 Wiki 页面清单元数据（键／目录／更新／ACL 类别等，ODC）；无正文；需 wiki 域授权 |
+| `ops_semantic_publish` | 控制面·语义发布 | 规范名 `gov_semantic_publish`。建批人在发布工作台核对一并生效的变更，所有者在角色权限页勾选发布连接，再在账户管理委托指定批次和期限。助手必须先预演，再整批确认。重试沿用原操作键，先查发布记录和问数装载，再由原用户复问 |
+| `gov_role_apply` | 控制面·受托授权角色维护 | 仅在受托范围内创建、复制或更新普通窄包授权角色。先预演影响助手与数据范围，再原样附确认信息提交。行策略另行维护。仅支持本地文件权限模式。 |
+| `gov_row_policy_apply` | 控制面·受托行策略绑定 | 仅在受托授权角色的指定表绑定或解绑已批准的静态模板。先预演再确认。模板定义与内联谓词不可修改。仅支持本地文件权限模式。 |
+| `gov_role_read` | 控制面·授权角色 | 查看获授角色的范围与影响。须有对应工具授权和所有者委托，不能用于修改 |
+| `gov_row_policy_read` | 控制面·行策略 | 查看获授角色的静态行策略模板引用。须有对应工具授权和所有者委托，不能用于修改 |
+| `gov_agent_apply` | 控制面·助手管理 | 受托启停、设置普通助手完整角色集或追加个人行限制。每个动作须单独授权，不能解除原有限制。高危目标由所有者办理 |
+| `gov_token_apply` | 控制面·凭据管理 | 分别授予签发、仅延长有效期或吊销权限。签发前须核实本人私有接收端，助手只获脱敏回执。未收到时先核实状态，确认丢失后吊销并重新签发。由本人完成首问验活 |
+| `gov_agent_read` | 控制面·助手身份 | 查看指定助手的启用状态与授权角色。须有对应工具授权和所有者委托，不能用于修改 |
+| `gov_token_read` | 控制面·凭证 | 查看指定助手的脱敏凭证标识与有效期。须有对应工具授权和所有者委托，不能用于修改 |
 | `gov_wiki_content_apply` | 控制面·Wiki 正文 | 预览→提交批量上传／新建／更新／恢复 Wiki 正文；严禁改 ACL；`allow.ops`＋精确 `wiki_keys` 或 `wiki_path_prefixes` |
 | `gov_wiki_access_apply` | 控制面·Wiki 访问范围 | 预览→提交批量变更 Wiki 对象级 `allowed_roles`；严禁改正文；`allow.ops`＋Wiki 范围＋`allowed_target_roles` |
 | `gov_schema_manifest_apply` | 控制面·Schema Manifest | 单表 create-only 追加（preview→commit，省略 `dry_run` 默认预演）；复用 P1-90 校验与无锁内层；`allow.ops`＋精确连接 |

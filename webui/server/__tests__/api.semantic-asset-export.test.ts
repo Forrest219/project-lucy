@@ -22,6 +22,7 @@ import { readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import request from "supertest";
+import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildServer } from "../index";
 
@@ -96,7 +97,12 @@ async function makeProject(): Promise<string> {
     "utf8"
   );
   await mkdir(path.join(root, ".ktx-ui"), { recursive: true });
-  await writeFile(path.join(root, ".ktx-ui", "audit.sqlite"), "binary", "utf8");
+  const audit = new Database(path.join(root, ".ktx-ui", "audit.sqlite"));
+  try {
+    audit.exec("CREATE TABLE private_audit_fixture (id INTEGER PRIMARY KEY)");
+  } finally {
+    audit.close();
+  }
   await mkdir(path.join(root, "node_modules", "lodash"), { recursive: true });
   await writeFile(path.join(root, "node_modules", "lodash", "index.js"), "x", "utf8");
   await mkdir(path.join(root, ".git"), { recursive: true });
@@ -169,6 +175,21 @@ function readZipEntry(buffer: Buffer, name: string): Buffer | null {
 }
 
 describe("POST /api/semantic-assets/export", () => {
+  it("keeps export isolated when the audit store cannot prove the recovery epoch", async () => {
+    projectRoot = await makeProject();
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    await writeFile(path.join(projectRoot, ".ktx-ui", "audit.sqlite"), "binary", "utf8");
+    const app = await buildFreshServer();
+    try {
+      const result = await app.inject({ method: "POST", url: "/api/semantic-assets/export", payload: {} });
+      expect(result.statusCode).toBe(503);
+      expect(result.json().error.code).toBe("RECOVERY_ISOLATED");
+    } finally {
+      await app.close();
+    }
+  });
+
   it("exports an 8 MiB YAML intact and refuses an extra byte", async () => {
     projectRoot = await makeProject();
     process.env.KTX_PROJECT_ROOT = projectRoot;

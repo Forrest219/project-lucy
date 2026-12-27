@@ -2229,3 +2229,44 @@ describe("REQ-0228 A1.4 — lucy_ops_probe_reader 模板", () => {
     await app.close();
   });
 });
+
+describe("REQ-0175 Wiki 初始读者预设", () => {
+  it("创建、复制、PATCH 都由服务端签注；保留原授权的普通编辑不换版", async () => {
+    const app = buildServer();
+    await app.ready();
+    try {
+      const grant = {
+        tools: ["gov_wiki_content_apply"], asset_kinds: ["wiki"], wiki_path_prefixes: ["finance"],
+        wiki_initial_readers: { roles: ["reader", "reader"], version: "forged", approved_by: "forged" }
+      };
+      const post = await app.inject({ method: "POST", url: "/api/admin/roles",
+        payload: { dryRun: false, roleId: "wiki_writer", role: { allow: { ops: [grant] } } } });
+      expect(post.statusCode).toBe(200);
+      const stored = async (id = "wiki_writer") => {
+        const allow = (await readPersistedRoleAllow(id))?.allow;
+        return (allow?.ops as Array<typeof grant>)[0]!.wiki_initial_readers;
+      };
+      const initial = await stored();
+      expect(initial.roles).toEqual(["reader"]);
+      expect(initial.version).toBeTruthy();
+      expect(initial.version).not.toBe("forged");
+      expect(initial.approved_by).toBeTruthy();
+      expect(initial.approved_by).not.toBe("forged");
+      const copy = await app.inject({ method: "POST", url: "/api/admin/roles/wiki_writer/copy",
+        payload: { dryRun: false, newRoleId: "wiki_writer_copy" } });
+      expect(copy.statusCode).toBe(200);
+      expect((await stored("wiki_writer_copy")).version).not.toBe(initial.version);
+      async function patch(value: object) {
+        const result = await app.inject({ method: "PATCH", url: "/api/admin/roles/wiki_writer", payload: { dryRun: false, patch: value } });
+        expect(result.statusCode).toBe(200);
+      }
+      await patch({ description: "keep" });
+      expect(await stored()).toEqual(initial);
+      await patch({ allow: { ops: [{ ...grant, wiki_initial_readers: { ...initial, roles: [] } }] } });
+      expect((await stored()).version).not.toBe(initial.version);
+      expect((await stored()).roles).toEqual([]);
+    } finally {
+      await app.close();
+    }
+  });
+});

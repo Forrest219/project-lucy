@@ -1,0 +1,21 @@
+# Lean, synthetic fixtures only. The target and source use independent volumes.
+# Run with an explicit project name and LUCY_RECOVERY_TEST_IMAGE; down without -v.
+services:
+  recovery:
+    image: ${LUCY_RECOVERY_TEST_IMAGE:?Set a local Lucy image with WebUI dev dependencies}
+    pull_policy: never
+    network_mode: none
+    working_dir: /app/webui
+    entrypoint: ["/app/webui/node_modules/.bin/vitest", "run", "--maxWorkers=1"]
+    command: ["server/__tests__/consistent-recovery.test.ts"]
+    environment:
+      NODE_ENV: test
+      TMPDIR: /data/lucy
+      LUCY_RECOVERY_TEST_TARGET: /home/lucy
+    volumes:
+      - ../../webui/server:/app/webui/server:ro
+      - source:/data/lucy
+      - target:/home/lucy
+volumes:
+  source:
+  target:

@@ -1,0 +1,137 @@
+{
+  "pairedRunId": "mip-my57x5mt-58nftb",
+  "runId": "du-d0ec0d09-ebd9-49c2-8cc7-20769c04fd7d",
+  "agentRunnerStatus": "BLOCKED",
+  "normalizedReplay": "BLOCKED",
+  "candidateImage": "sha256:53d8d38a8a1e3a7da9ce9f39e77b51fc34ecefd13d7bb1c376a1fcac2b49c702",
+  "agentModel": [
+    "DeepSeek-Flash"
+  ],
+  "answers": 33,
+  "verifiedFigures": 25,
+  "attempts": 15,
+  "turns": 33,
+  "maxTurnWallClockMs": 83847.04625000001,
+  "over120s": 0,
+  "scenarioResults": [
+    {
+      "id": "SIMPLE_WARM",
+      "expected": 3,
+      "attempts": 3,
+      "deterministic": 20,
+      "mismatches": [],
+      "turns": 3,
+      "correct": 3,
+      "oracleOK": 3,
+      "answers": 3,
+      "toolResults": 8,
+      "singleSession": true,
+      "medianMs": 9538.883541000001,
+      "maxMs": 10699.978542,
+      "verdict": "PASS",
+      "reasons": []
+    },
+    {
+      "id": "FOLLOW_WARM",
+      "expected": 3,
+      "attempts": 3,
+      "deterministic": 20,
+      "mismatches": [],
+      "turns": 9,
+      "correct": 2,
+      "oracleOK": 6,
+      "answers": 9,
+      "toolResults": 15,
+      "singleSession": true,
+      "medianMs": 4425.24537550001,
+      "maxMs": 5353.132958999995,
+      "verdict": "BLOCKED",
+      "reasons": [
+        "attempt du-d0ec0d09-ebd9-49c2-8cc7-20769c04fd7d#FOLLOW_WARM#plan-001#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)"
+      ]
+    },
+    {
+      "id": "FOLLOW_REGION_WARM",
+      "expected": 3,
+      "attempts": 3,
+      "deterministic": 20,
+      "mismatches": [],
+      "turns": 9,
+      "correct": 2,
+      "oracleOK": 6,
+      "answers": 9,
+      "toolResults": 19,
+      "singleSession": true,
+      "medianMs": 8419.424562500004,
+      "maxMs": 8762.318790999998,
+      "verdict": "BLOCKED",
+      "reasons": [
+        "attempt du-d0ec0d09-ebd9-49c2-8cc7-20769c04fd7d#FOLLOW_REGION_WARM#plan-001#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)"
+      ]
+    },
+    {
+      "id": "FOLLOW_JOIN_WARM",
+      "expected": 3,
+      "attempts": 3,
+      "deterministic": 20,
+      "mismatches": [],
+      "turns": 9,
+      "correct": 2,
+      "oracleOK": 7,
+      "answers": 9,
+      "toolResults": 46,
+      "singleSession": true,
+      "medianMs": 29964.67406249998,
+      "maxMs": 31214.906707999995,
+      "verdict": "BLOCKED",
+      "reasons": [
+        "attempt du-d0ec0d09-ebd9-49c2-8cc7-20769c04fd7d#FOLLOW_JOIN_WARM#plan-003#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)"
+      ]
+    },
+    {
+      "id": "JOIN_WARM",
+      "expected": 3,
+      "attempts": 3,
+      "deterministic": 20,
+      "mismatches": [],
+      "turns": 3,
+      "correct": 3,
+      "oracleOK": 3,
+      "answers": 3,
+      "toolResults": 18,
+      "singleSession": true,
+      "medianMs": 45288.425208,
+      "maxMs": 47852.00854199997,
+      "verdict": "PASS",
+      "reasons": []
+    }
+  ],
+  "sentinel": {
+    "verdict": "PASS",
+    "sampleCount": 48,
+    "continuityVerified": true,
+    "httpErrors": 0,
+    "loginFailures": 0,
+    "restartSignals": 0,
+    "maxObservedP99Ms": 25.608,
+    "maxObservedEventLoopMs": 68.551
+  },
+  "audit": {
+    "readOnlyRecheckedOnOriginalNamedVolume": 105,
+    "liveCorroborated": 96,
+    "turns": 33,
+    "matchedByAnswerDigest": 33,
+    "auditRows": 105,
+    "authorization": {
+      "allowed": 105
+    },
+    "errorCategory": {
+      "client_schema_failure": 17,
+      "validation_failed": 41,
+      "upstream_failed": 47
+    },
+    "unmatchedTraceCount": 0,
+    "toolErrorsWithoutTrace": 14
+  },
+  "linkedScope": "PR lite, paired fresh MIP MCP sample only. No accepted LATEST baseline. No release or formal P95 claim."
+}

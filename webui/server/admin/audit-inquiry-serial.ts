@@ -115,20 +115,29 @@ export function lookupInquiryNo(db: Database.Database, correlationKey: string): 
   return row?.inquiry_no ?? null;
 }
 
-export function allocateInquiryNo(db: Database.Database, correlationKey: string): number {
+/** Resolve one rebuild chunk in order. Schema probes and prepared statements
+ * are scoped to the chunk, never cached across migrations or rollbacks. */
+export function allocateInquiryNos(db: Database.Database, keys: readonly string[]): number[] {
   ensureInquirySerialSchema(db);
-  const issue = (): number => {
-    const existing = lookupInquiryNo(db, correlationKey);
-    if (existing != null) return existing;
-    const next = readHighWater(db) + 1;
-    db.prepare(`
-      INSERT INTO inquiry_correlation_serial (correlation_key, inquiry_no) VALUES (?, ?)
-    `).run(correlationKey, next);
-    setMeta(db, HIGH_WATER_KEY, String(next));
-    return next;
+  const issue = (): number[] => {
+    const lookup = db.prepare("SELECT inquiry_no FROM inquiry_correlation_serial WHERE correlation_key = ?");
+    return keys.map((key) => {
+      const existing = lookup.get(key) as { inquiry_no: number } | undefined;
+      if (existing) return existing.inquiry_no;
+      const next = readHighWater(db) + 1;
+      db.prepare(`
+        INSERT INTO inquiry_correlation_serial (correlation_key, inquiry_no) VALUES (?, ?)
+      `).run(key, next);
+      setMeta(db, HIGH_WATER_KEY, String(next));
+      return next;
+    });
   };
   if (db.inTransaction) return issue();
   return db.transaction(issue).immediate();
+}
+
+export function allocateInquiryNo(db: Database.Database, correlationKey: string): number {
+  return allocateInquiryNos(db, [correlationKey])[0]!;
 }
 
 export function resolveTurnCorrelationKey(db: Database.Database, turnIdOrSerial: string): string | null {

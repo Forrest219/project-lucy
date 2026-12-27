@@ -3,7 +3,7 @@ import type { McpToolInfo } from "../lib/types";
 import {
   ABSOLUTE_DENY_TOOL_NAMES,
   BUSINESS_QA_PRESET,
-  CONTROL_PLANE_TOOL_NAMES,
+  isControlPlaneCandidate,
   READONLY_QA_PRESET,
   matchingPresetName,
   stampPreset,
@@ -42,7 +42,6 @@ const META_TOOL_NAMES: readonly string[] = [
 const DATA_PLANE_SET = new Set<string>(DATA_PLANE_TOOL_NAMES);
 const META_SET = new Set<string>(META_TOOL_NAMES);
 const DENY_SET = new Set<string>(ABSOLUTE_DENY_TOOL_NAMES);
-const CONTROL_PLANE_SET = new Set<string>(CONTROL_PLANE_TOOL_NAMES);
 
 // ─── Props ──────────────────────────────────────────────────────────────────
 
@@ -68,7 +67,7 @@ export function RoleToolGrants({
 }: RoleToolGrantsProps) {
   // Exclude globalDenied + AbsoluteDeny from renderable candidates
   const grantableCandidates = useMemo(
-    () => candidates.filter((t) => !t.globalDenied && !DENY_SET.has(t.name) && !CONTROL_PLANE_SET.has(t.name)),
+    () => candidates.filter((t) => !t.globalDenied && !DENY_SET.has(t.name) && !isControlPlaneCandidate(t)),
     [candidates]
   );
 

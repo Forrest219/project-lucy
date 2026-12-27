@@ -1,0 +1,308 @@
+{
+  "mode": "gate",
+  "continuityMode": "http",
+  "baseUrl": "http://127.0.0.1:55545",
+  "startedAt": "2026-12-27T07:04:50.855Z",
+  "endedAt": "2026-12-27T07:14:58.951Z",
+  "verdict": "FAIL",
+  "sampleCount": 41,
+  "thresholds": {
+    "p99ThresholdMs": 250,
+    "p99Consecutive": 3,
+    "maxEventLoopMs": 1000
+  },
+  "continuityVerified": false,
+  "metrics": {
+    "httpErrors": 1,
+    "loginFailures": 0,
+    "restartSignals": 27,
+    "uncleanExitSignals": 26,
+    "continuityUnverifiedTicks": 1,
+    "observedProcessRunIds": [
+      "95391900-a3af-4afd-b788-aea950aec614",
+      "c205371b-0668-4026-9903-4f8f2820c49b"
+    ],
+    "selfHealTriggers": 0,
+    "degradedTicks": 40,
+    "maxObservedP99Ms": 40.829,
+    "maxObservedEventLoopMs": 368.574,
+    "maxConsecutiveP99Breach": 0
+  },
+  "violations": [
+    {
+      "rule": "http_availability",
+      "ts": "2026-12-27T07:08:21.531Z",
+      "detail": "livez=200 readyz=200(-) health=0 mcp=401"
+    },
+    {
+      "rule": "continuity_unverified",
+      "ts": "2026-12-27T07:08:21.531Z",
+      "detail": "processRunId=null uncleanExitCount=null summaryStatus=0 causalStatus=0"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:08:36.554Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:08:36.554Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "unexpected_restart",
+      "ts": "2026-12-27T07:08:36.554Z",
+      "detail": "uptimeS 回退：376s -> 9s"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:08:51.598Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:08:51.598Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:09:06.669Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:09:06.669Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:09:21.708Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:09:21.708Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:09:36.798Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:09:36.798Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:09:51.834Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:09:51.834Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:10:06.891Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:10:06.891Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:10:21.912Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:10:21.912Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:10:36.971Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:10:36.971Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:10:52.008Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:10:52.008Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:11:07.066Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:11:07.066Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:11:22.095Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:11:22.095Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:11:37.137Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:11:37.137Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:11:52.168Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:11:52.168Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:12:07.210Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:12:07.210Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:12:22.228Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:12:22.228Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:12:37.240Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:12:37.240Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:12:52.263Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:12:52.263Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:13:07.332Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:13:07.332Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:13:22.353Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:13:22.353Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:13:37.415Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:13:37.415Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:13:52.504Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:13:52.504Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:14:07.553Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:14:07.553Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:14:22.574Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:14:22.574Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:14:37.596Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:14:37.596Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    },
+    {
+      "rule": "process_run_id_changed",
+      "ts": "2026-12-27T07:14:52.614Z",
+      "detail": "processRunId 发生变更：95391900-a3af-4afd-b788-aea950aec614 -> c205371b-0668-4026-9903-4f8f2820c49b"
+    },
+    {
+      "rule": "unclean_exit_detected",
+      "ts": "2026-12-27T07:14:52.614Z",
+      "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+    }
+  ]
+}

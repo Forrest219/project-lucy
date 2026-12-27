@@ -31,7 +31,8 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { describe, expect, it, vi } from "vitest";
 import * as publishAuthority from "../publish-authority.js";
-import { sha256Hex } from "../config-digest.js";
+import { walScope, walBoundary, verifyWalReissue } from "../recovery/wal-reissue.js";
+import { sha256Hex, stableJson } from "../config-digest.js";
 import { stringifySafe } from "../yaml-safe.js";
 import { readEntryPerfCounters, resetEntryPerfCounters } from "../entry-performance-timing.js";
 import type { WalDataPlaneActivation } from "../access-store/guarded-wal-commit.js";
@@ -485,6 +486,75 @@ describe("split-wal-write-runtime (REQ-0171 T09 full write integration)", () => 
     }
   });
 
+  it("REQ-0174 retires a restored binding without overwriting a newer imported revocation", async () => {
+    const fixture = await createFixture();
+    try {
+      const { db } = fixture.writer;
+      const port = fixture.runtime.ports.tokens;
+      db.prepare("INSERT INTO revoked_tokens(token_hash,revoked_at,reason) VALUES(?,?,?)")
+        .run(hash(1), T0, "source_cutoff");
+      const change = { op:"revoke" as const, tokenHash:hash(1),
+        expect:{ agentId:"agent-1", issuedAt:T0, expiresAt:null }, reason:"manual_revoke" };
+      const request = { actor:"account:acc-1", actorIsOwner:true, operationId:"revoke-after-restore",
+        requestDigest:sha256Hex("revoke-after-restore"), expectedVersion:1, change };
+      expect(await port.mutateToken(request)).toMatchObject({ status:"committed", ack:{ policyRuntimeAck:true } });
+      expect(db.prepare("SELECT 1 FROM tokens WHERE token_hash=?").get(hash(1))).toBeUndefined();
+      expect((await port.mutateToken(request)).status).toBe("replayed");
+      expect(db.prepare("SELECT revoked_at,reason FROM revoked_tokens WHERE token_hash=?").all(hash(1)))
+        .toEqual([{ revoked_at:T0, reason:"source_cutoff" }]);
+    } finally { await fixture.close(); }
+  });
+
+  it("REQ-0174 requires post-restore WAL owner reissue, historical cutoff and activation for one unchanged scope", async () => {
+    const fixture = await createFixture();
+    try {
+      const { db } = fixture.writer;
+      const port = fixture.runtime.ports.tokens;
+      const boundary = walBoundary(db);
+      const agentId = "agent-1";
+      const scope = walScope(db, agentId);
+      const verify = () => verifyWalReissue(db, [hash(1)], boundary, "acc-1", agentId);
+      expect(verify).toThrow("recovery_historical_credentials_not_revoked");
+      const principal = { actor: "account:acc-1", actorIsOwner: true };
+      const revoked = await port.mutateToken({
+        ...principal, operationId:"revoke-original", requestDigest: sha256Hex("revoke-original"), expectedVersion:1,
+        change:{ op:"revoke", tokenHash:hash(1), expect:{ agentId, issuedAt:T0, expiresAt:null }, reason:"manual_revoke" }
+      });
+      expect(revoked.status).toBe("committed");
+      expect(verify).toThrow("recovery_replacement_ambiguous");
+      const expires_at = "2099-01-01T00:00:00.000Z";
+      const requestDigest = sha256Hex(stableJson({ scope:"lucy-admin-tokens", kind:"issue", agentId,
+        label:"after", device_name:null, expires_at, agentObjectVersion:2, committedTokenHashes:[] }));
+      const issued = await port.mutateToken({
+        ...principal, operationId:"issue-replacement", requestDigest, expectedVersion:2,
+        change:{ op:"issue", tokenHash:hash(2), agentId, issuedAt:T0, expiresAt:expires_at, metadata:{ label:"after" } }
+      });
+      expect(issued).toMatchObject({status:"committed",ack:{policyRuntimeAck:true}});
+      expect(walScope(db, agentId)).toEqual(scope);
+      expect(verify()).toEqual(hash(2));
+      expect(() => verifyWalReissue(db, [hash(1)], boundary, "other-owner", agentId)).toThrow();
+      expect(() => verifyWalReissue(db, [hash(1)], walBoundary(db), "acc-1", agentId)).toThrow();
+      for (const mutation of [
+        "UPDATE idempotency_keys SET runtime_ack=0",
+        "UPDATE idempotency_keys SET request_digest='renewal'",
+        "UPDATE idempotency_keys SET receipt='{}'",
+        "DELETE FROM config_change_log WHERE status='runtime_activated'",
+        "UPDATE agents SET enabled=0",
+        "UPDATE tokens SET expires_at='2020-01-01T00:00:00.000Z'",
+        "DELETE FROM revoked_tokens"
+      ]) {
+        db.exec("SAVEPOINT fault");
+        try {
+          db.exec(mutation);
+          expect(verify).toThrow();
+        } finally { db.exec("ROLLBACK TO fault; RELEASE fault"); }
+      }
+      expect(verify()).toEqual(hash(2));
+      db.exec("UPDATE roles SET enabled=0");
+      expect(walScope(db, agentId)).not.toEqual(scope);
+    } finally { await fixture.close(); }
+  });
+
   it("Token issue/renew/revoke keep expected Agent identity CAS, ordinal and renewal atomicity", async () => {
     const fixture = await createFixture();
     try {
@@ -750,4 +820,54 @@ describe("split-wal-write-runtime (REQ-0171 T09 full write integration)", () => 
       await fixture.close();
     }
   });
+});
+
+it("C3 uses a single WAL claim, matching audit and monotonic delivery even after delayed ACK", async () => {
+  const fixture = await createFixture(true);
+  try {
+    const port = fixture.runtime.credentialWal!;
+    const baseline = await port.snapshot();
+    const identity = { operationId: crypto.randomUUID(), keyHash: "b".repeat(64), actor: "mcp:test", requestDigest: "d".repeat(64) };
+    const expiresAt = "2031-01-01T00:00:00.000Z";
+    const stamp = { keyHash: identity.keyHash, action: "issue" as const, target: "agent-1",
+      binding: "a".repeat(64), plan: crypto.randomUUID(), confirm: "5".repeat(64),
+      delegation: "ticket", issuer: "owner", subject: null, validUntil: Date.now() + 90000,
+      token: { token_id: "a".repeat(24), token_display_hint: null, expires_at: expiresAt } };
+    const token = { op: "issue" as const, agentId: "agent-1", tokenHash: hash(3), issuedAt: T0, expiresAt, metadata: { label: "c3" } };
+    const agent = baseline.config.users[0];
+    const unsafe = { ...stamp, token: { ...stamp.token, extra: "forbidden" } };
+    expect(await port.submit(identity, unsafe, baseline, agent, token)).toMatchObject({ status: "refused" });
+    expect(port.lookup(identity)).toEqual({ status: "missing" });
+    const expired = { ...identity, operationId: crypto.randomUUID(), keyHash: "8".repeat(64) };
+    expect(await port.submit(expired, { ...stamp, keyHash: expired.keyHash, validUntil: Date.now() - 5 }, baseline, agent, token))
+      .toMatchObject({ status: "not_committed" });
+    expect(port.lookup(expired)).toEqual({ status: "not_committed" });
+    expect(port.lookup({ ...expired, operationId: crypto.randomUUID(), actor: "mcp:another" })).toEqual({ status: "conflict" });
+
+    fixture.setActivationOk(false);
+    fixture.setCurrentConfirmed(false);
+    expect(await port.submit(identity, stamp, baseline, agent, token))
+      .toMatchObject({ status: "committed", receipt: { runtimeAck: false } });
+    expect(port.lookup(identity)).toEqual({ status: "pending" });
+    expect(() => port.mark(identity, 2, "unconfirmed")).toThrow();
+    fixture.setActivationOk(true);
+    fixture.setCurrentConfirmed(true);
+    expect(await fixture.runtime.reconcilePendingAuthority()).toBe(true);
+    expect(port.lookup(identity)).toMatchObject({ status: "committed", delivery: "not_sent", metadata: stamp });
+    expect(() => port.mark(identity, 2, "received")).toThrow();
+    port.mark(identity, 2, "unconfirmed");
+    expect(port.lookup(identity)).toMatchObject({ delivery: "unconfirmed" });
+    expect(() => port.mark(identity, 2, "unconfirmed")).toThrow();
+    port.mark(identity, 2, "received");
+    expect(port.lookup(identity)).toMatchObject({ delivery: "received" });
+    expect(() => port.mark(identity, 2, "received")).toThrow();
+    expect(port.lookup({ ...identity, actor: "mcp:other" })).toMatchObject({ status: "actor_mismatch" });
+    expect(port.lookup({ ...identity, requestDigest: "1".repeat(64) })).toMatchObject({ status: "payload_mismatch" });
+    expect(port.lookup({ ...identity, operationId: crypto.randomUUID() })).toMatchObject({ status: "conflict" });
+    expect(await port.submit(identity, stamp, baseline, agent, token)).toBeNull();
+    expect((await port.snapshot()).config.users[0].tokens).toHaveLength(2);
+    fixture.writer.db.prepare("UPDATE idempotency_keys SET receipt=json_set(receipt,'$.delegated.issuer','other') WHERE operation_id=?")
+      .run(identity.operationId);
+    expect(port.lookup(identity)).toMatchObject({ status: "inconsistent" });
+  } finally { await fixture.close(); }
 });

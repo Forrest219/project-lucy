@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Tooltip from "@radix-ui/react-tooltip";
+import { DutyPanel } from "../../components/admin/DutyPanel";
 import { PageHeader } from "../../components/PageHeader";
 import { useOverlayFocusReturn } from "../../components/ui/useOverlayFocusReturn";
 import { AsyncRegion, requestConfirm } from "../../components/ui";
@@ -463,6 +464,7 @@ export function AdminAccounts() {
         </p>
       )}
 
+      {ownerView && authRequired && status?.me && <DutyPanel key={status.me.id} actor={status.me.id} />}
       {ownerView && !oidcEnabled && (
         <p className="text-xs text-fg-muted" data-testid="admin-accounts-oidc-disabled-notice">
           当前未启用单点登录；新增或替换绑定需要先启用身份源配置。

@@ -59,7 +59,17 @@ export type MetricImportRowResult = {
   writeStatus?: "written" | "failed" | "pending" | "not_written";
 };
 
+/** Safe for receipt.read: no spreadsheet contents, source metadata, SQL or metric definition. */
+export type MetricImportProgress = {
+  written_domains: string[];
+  failed_domains: string[];
+  pending_domains: string[];
+  rows: Array<Pick<MetricImportRowResult, "row" | "id" | "domain" | "action" | "writeStatus">>;
+};
+
 export type MetricImportResponse = {
+  operation_id?: string;
+  partial_io_receipt?: MetricImportProgress;
   dryRun: boolean;
   summary: {
     total: number;

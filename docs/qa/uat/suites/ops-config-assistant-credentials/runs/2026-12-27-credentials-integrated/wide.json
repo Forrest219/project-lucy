@@ -1,0 +1,359 @@
+{
+  "run": "my5e266p",
+  "started": "2026-12-27T05:09:16.369Z",
+  "apiTimings": [
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 170.56
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 275.14
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 116.65
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 311.54
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 90.11
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 393.24
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 125.96
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 554.34
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 507.9
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 185.67
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 745.15
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 446.64
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/delegate_my5e266p/tokens",
+      "status": 200,
+      "ms": 387.34
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 926.93
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/other_my5e266p/tokens",
+      "status": 200,
+      "ms": 586.92
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 258.13
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/preview",
+      "status": 200,
+      "ms": 229.48
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/commit",
+      "status": 200,
+      "ms": 460.95
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 94.58
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/preview",
+      "status": 200,
+      "ms": 84.7
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+      "status": 200,
+      "ms": 313.68
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/delegate_my5e266p/tokens/delegate_my5e266p",
+      "status": 200,
+      "ms": 207.82
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/other_my5e266p/tokens/other_my5e266p",
+      "status": 200,
+      "ms": 205.4
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/sales_my5e266p",
+      "status": 200,
+      "ms": 426.01
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/delegate_my5e266p",
+      "status": 200,
+      "ms": 469.39
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/other_my5e266p",
+      "status": 200,
+      "ms": 1025.44
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/reader_my5e266p",
+      "status": 200,
+      "ms": 725.56
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/also_my5e266p",
+      "status": 200,
+      "ms": 517.56
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/role_my5e266p",
+      "status": 200,
+      "ms": 297.44
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/writer2_my5e266p",
+      "status": 200,
+      "ms": 707.39
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/control_my5e266p",
+      "status": 200,
+      "ms": 591.55
+    }
+  ],
+  "checks": [
+    {
+      "check": "pre wide preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 467.5
+    },
+    {
+      "check": "delegated wide binding",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 226.43
+    },
+    {
+      "check": "old preview after owner bind",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 570.15
+    },
+    {
+      "check": "wide high issue",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 345.93
+    },
+    {
+      "check": "wide high bind",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 251.09
+    },
+    {
+      "check": "wide high toggle",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 462.74
+    },
+    {
+      "check": "wide high delete",
+      "code": "invalid_arguments",
+      "ok": false,
+      "ms": 175.79
+    },
+    {
+      "check": "wide independent peer",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "owner activated wide key",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "wide key revoked"
+    },
+    {
+      "check": "ordinary recovered",
+      "code": "ok",
+      "ok": true,
+      "ms": 582.52
+    }
+  ],
+  "fixtures": {
+    "roles": [
+      "reader_my5e266p",
+      "also_my5e266p",
+      "role_my5e266p",
+      "writer2_my5e266p",
+      "control_my5e266p"
+    ],
+    "agents": [
+      "sales_my5e266p",
+      "delegate_my5e266p",
+      "other_my5e266p"
+    ],
+    "tokens": [
+      {
+        "agentId": "delegate_my5e266p",
+        "label": "delegate_my5e266p"
+      },
+      {
+        "agentId": "other_my5e266p",
+        "label": "other_my5e266p"
+      }
+    ]
+  },
+  "cleanup": [],
+  "front": [
+    {
+      "title": "role tool filtering",
+      "ms": 2201,
+      "focus": true,
+      "api_ms": 161,
+      "hasQuery": true,
+      "excluded": true
+    },
+    {
+      "title": "agent detail",
+      "ms": 1502,
+      "focus": true,
+      "api_ms": 534,
+      "status": 200,
+      "code": "ok",
+      "ack": null
+    },
+    {
+      "title": "disable",
+      "ms": 2898,
+      "focus": true,
+      "api_ms": 878,
+      "status": 200,
+      "code": "ok",
+      "ack": true
+    },
+    {
+      "title": "enable",
+      "ms": 2962,
+      "focus": true,
+      "api_ms": 759,
+      "status": 200,
+      "code": "ok",
+      "ack": true
+    },
+    {
+      "title": "owner wide binding",
+      "ms": 4622,
+      "focus": true,
+      "api_ms": 1160,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "preview_ms": 902
+    },
+    {
+      "title": "issue wide",
+      "ms": 2326,
+      "focus": true,
+      "api_ms": 322,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "translationProtected": true
+    },
+    {
+      "title": "revoke wide",
+      "ms": 1525,
+      "focus": true,
+      "api_ms": 234,
+      "status": 200,
+      "code": "ok",
+      "ack": true
+    },
+    {
+      "title": "owner removes wide",
+      "ms": 2345,
+      "focus": true,
+      "api_ms": 784,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "preview_ms": 453
+    }
+  ],
+  "image": "sha256:70b9c8f35e238450860c23ea39ed33a59b3f9801192314f6d2dfe705e3167828",
+  "verdict": "PASS",
+  "finished": "2026-12-27T05:10:00.167Z"
+}

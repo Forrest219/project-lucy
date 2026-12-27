@@ -1,0 +1,36 @@
+{
+  "runId": "mip-my59ipc8-nuy3zc",
+  "sha": "git:d24b83cf1bbd5a6d649bc655e9acd82b126e4a44",
+  "prStatus": "SEED_ONLY",
+  "count": 340,
+  "correct": 340,
+  "outcomes": {
+    "correct": 220,
+    "denied": 120
+  },
+  "denials": 120,
+  "valid": true,
+  "schema": true,
+  "attemptDigest": "sha256:ee16ac9adf064a75cd84824de540228da26016e45072ef4eb7da0e831c1cb57b",
+  "digestMatched": true,
+  "sentinel": "PASS",
+  "continuity": true,
+  "samples": 10,
+  "maxEventLoopMs": 133.628,
+  "maxP99Ms": 29.049,
+  "rawScan": {
+    "attempts.ndjson": [
+      "raw-business-rows"
+    ],
+    "runner.json": [],
+    "stability-sentinel-summary.json": [],
+    "stability-sentinel.jsonl": []
+  },
+  "publishedScan": {
+    "attempts": []
+  },
+  "redactedAttemptDigest": "sha256:65012f426acb4b6fa058950d50e73ba2c85bf280a08b85a093786d5ee3ad09e1",
+  "redactedSchema": true,
+  "redactedValid": true,
+  "disclosure": "This is a redacted derivative. runner.json is unchanged and references the private raw attempt digest. The published attempt file omits payloads, responses, detailed oracle values and messages; trace identifiers are hashed."
+}

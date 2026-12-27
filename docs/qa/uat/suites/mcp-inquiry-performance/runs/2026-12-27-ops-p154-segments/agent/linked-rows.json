@@ -1,0 +1,275 @@
+{
+  "method": "Independent SQLite query of the synthetic fixture. Exact area and unique manager must occur together. Sales total (or returned sales for the returns follow-up) must match the same area or manager line within displayed cents. Verify corresponding host reply rows and declared SQL keys across the same session. All primary grades retained.",
+  "checks": [
+    {
+      "plan": 1,
+      "caseId": "QB-FOLLOW-03",
+      "answerDigest": "sha256:d5ca9853219f7a50cdd6a4aa17397404fa200a581700b2211dcda14049234708",
+      "original": "correct",
+      "declaredOrdersPeopleJoinObserved": true,
+      "declaredOrdersReturnsJoinObserved": true,
+      "independentExpectedFourDistinctManagers": true,
+      "nameAndAmountBoundAcrossLines": true,
+      "receiptAreaNameAmount": true,
+      "byManager": [
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": true,
+          "receiptSalesRegion": false
+        },
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": true,
+          "receiptSalesRegion": false
+        },
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": true,
+          "receiptSalesRegion": false
+        },
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": true,
+          "receiptSalesRegion": false
+        }
+      ]
+    },
+    {
+      "plan": 2,
+      "caseId": "QB-FOLLOW-03",
+      "answerDigest": "sha256:66d14eb861a31a7c35796c4908beadab2e320a3d5847fb375de77ecc13f3d9ed",
+      "original": "correct",
+      "declaredOrdersPeopleJoinObserved": true,
+      "declaredOrdersReturnsJoinObserved": true,
+      "independentExpectedFourDistinctManagers": true,
+      "nameAndAmountBoundAcrossLines": true,
+      "receiptAreaNameAmount": true,
+      "byManager": [
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": true,
+          "receiptSalesRegion": false
+        },
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": true,
+          "receiptSalesRegion": false
+        },
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": true,
+          "receiptSalesRegion": false
+        },
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": true,
+          "receiptSalesRegion": false
+        }
+      ]
+    },
+    {
+      "plan": 3,
+      "caseId": "QB-FOLLOW-03",
+      "answerDigest": "sha256:d37f376285034ab86bb098a431d3abda777885a4a649493ac931d9c6e18b843f",
+      "original": "correct",
+      "declaredOrdersPeopleJoinObserved": true,
+      "declaredOrdersReturnsJoinObserved": true,
+      "independentExpectedFourDistinctManagers": true,
+      "nameAndAmountBoundAcrossLines": true,
+      "receiptAreaNameAmount": true,
+      "byManager": [
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": true,
+          "receiptSalesRegion": false
+        },
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": true,
+          "receiptSalesRegion": false
+        },
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": true,
+          "receiptSalesRegion": false
+        },
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": true,
+          "receiptSalesRegion": false
+        }
+      ]
+    },
+    {
+      "plan": 1,
+      "caseId": "QB-JOIN-01",
+      "answerDigest": "sha256:b097f97e2e140424b42a1473045b3dccdd748302bddcd4d4c0816a4996abc7ac",
+      "original": "correct",
+      "declaredOrdersPeopleJoinObserved": true,
+      "declaredOrdersReturnsJoinObserved": false,
+      "independentExpectedFourDistinctManagers": true,
+      "nameAndAmountBoundAcrossLines": true,
+      "receiptAreaNameAmount": true,
+      "byManager": [
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": true,
+          "receiptSalesRegion": true
+        },
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": true,
+          "receiptSalesRegion": true
+        },
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": true,
+          "receiptSalesRegion": true
+        },
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": true,
+          "receiptSalesRegion": true
+        }
+      ]
+    },
+    {
+      "plan": 2,
+      "caseId": "QB-JOIN-01",
+      "answerDigest": "sha256:c35ef4723cf68a62a63c10f9f66b00258fd8243d8c41d50137f5976e8467099c",
+      "original": "correct",
+      "declaredOrdersPeopleJoinObserved": false,
+      "declaredOrdersReturnsJoinObserved": false,
+      "independentExpectedFourDistinctManagers": true,
+      "nameAndAmountBoundAcrossLines": true,
+      "receiptAreaNameAmount": true,
+      "byManager": [
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": false,
+          "receiptSalesRegion": true
+        },
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": false,
+          "receiptSalesRegion": true
+        },
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": false,
+          "receiptSalesRegion": true
+        },
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": false,
+          "receiptSalesRegion": true
+        }
+      ]
+    },
+    {
+      "plan": 3,
+      "caseId": "QB-JOIN-01",
+      "answerDigest": "sha256:dddf89fa30e5c59b75747bcf25710fac45a18d0ec8c70ae90c7069fbb1c3ebbf",
+      "original": "correct",
+      "declaredOrdersPeopleJoinObserved": true,
+      "declaredOrdersReturnsJoinObserved": false,
+      "independentExpectedFourDistinctManagers": true,
+      "nameAndAmountBoundAcrossLines": true,
+      "receiptAreaNameAmount": true,
+      "byManager": [
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": true,
+          "receiptSalesRegion": true
+        },
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": true,
+          "receiptSalesRegion": true
+        },
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": true,
+          "receiptSalesRegion": true
+        },
+        {
+          "answerAreaManager": true,
+          "answerSalesManager": true,
+          "answerSalesRegion": true,
+          "receiptManagerRegion": true,
+          "receiptSalesManager": true,
+          "receiptSalesRegion": true
+        }
+      ]
+    }
+  ]
+}
