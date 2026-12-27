@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // REQ-0207 SC-09 / SC-15 live Public MCP probes. Independent of the MIP verdict.
 // Run only with the isolated lucy0207 project in an exclusive request window.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { performance } from "node:perf_hooks";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 
 const root=fileURLToPath(new URL("../../../",import.meta.url));
 const clientRoot=resolve(process.env.LUCY_0207_UAT_ROOT || root);
@@ -20,6 +21,7 @@ const report={
   suite:"UAT-SUITE-API-SOURCE-MCP", phase, at:new Date().toISOString(),
   clientHead:execFileSync("git",["-C",clientRoot,"rev-parse","HEAD"],{encoding:"utf8"}).trim(),
   scriptHead:execFileSync("git",["-C",root,"rev-parse","HEAD"],{encoding:"utf8"}).trim(),
+  scriptDigest:createHash("sha256").update(readFileSync(fileURLToPath(import.meta.url))).digest("hex"),
   candidate:process.env.LUCY_0207_CANDIDATE || "unbound",
   deployment:process.env.LUCY_0207_DEPLOYMENT || "unknown",
   mip:"separate", cases:[]
@@ -43,13 +45,16 @@ async function observe(alias,args,signal) {
     const visible=r?.structuredContent;
     const rows=visible?.rows;
     const code=r?.data?.reason;
+    const trace=r?.data?.trace_id ?? r?._meta?.lucy?.traceId;
     const reasonCode=typeof code==="string" && /^[a-z_]{1,50}$/.test(code)?code:null;
     const valid=!!r && !r.isError && Array.isArray(rows) && visible?.answer_verifiability?.schema_version==="api-1"
-      && JSON.stringify(visible)===r.content?.[0]?.text;
+      && JSON.stringify(visible)===r.content?.[0]?.text
+      && JSON.stringify(visible.answer_verifiability)===JSON.stringify(r?._meta?.lucy?.answer_verifiability);
     const exact=valid && (args.source==="items" ? rows.every((v,i)=>v.seq===i+1) :
       args.source==="order_state" ? rows.length===1 && rows[0].status==="已发货" :
       rows.length===2 && rows[0].net_amount==="100.10" && rows[1].net_amount==="0.00");
     return {kind:valid ? "success" : r?.isError ? "rejected":"malformed",ms:runtime()-begin,
+      alias,trace:typeof trace==="string" && /^[a-z0-9._:-]{8,64}$/i.test(trace) ? trace : null,
       bytes:Buffer.byteLength(JSON.stringify(r)),count:Array.isArray(rows)?rows.length:null,exact,reason:reasonCode,
       noRows:r?.isError===true && !visible && !r?._meta?.lucy?.answer_verifiability &&
         !/(net_amount|order_id|"rows"|"answer_verifiability")/.test(JSON.stringify(r))};
@@ -71,8 +76,9 @@ const drained=()=>waitStats(s=>s.active===0,4000);
 function statsForReport(s){
   const {requests,business,trial,peak,active,writes,events}=s;
   const base=events[0]?.received || 0;
-  return {requests,business,trial,peak,active,writes,events:events.map(e=>({
+  return {requests,business,trial,peak,active,writes,startAt:base || null,events:events.map(e=>({
     start:e.received-base,end:e.ended?e.ended-base:null,status:e.status??null,page:e.page,
+    route:e.route,identity:e.identity,
     bytes:e.decompressed??null,matched:e.matched
   }))};
 }
@@ -96,7 +102,7 @@ const rejected=(r,code)=>assert(r.kind==="rejected" && r.noRows && r.reason===co
 const wire=(s,count)=>assert(s.requests===count && s.business===count && !s.writes && !s.active && s.events.every(e=>e.matched),"request_accounting");
 
 async function prepare(record) {
-  await control();
+  if (phase==="all") await control();
   const names=["items","paged_net","order_state"];
   const grants=[];
   for (const name of names) grants.push(grant(await publish(name)));
@@ -315,9 +321,11 @@ try {
   process.exitCode=1;
 } finally {
   try {
-    await drained();
-    await control();
-    report.restored=true;
+    if (phase!=="prepare") {
+      await drained();
+      await control();
+      report.restored=true;
+    }
   } catch {report.restored=false;process.exitCode=1;}
   report.elapsedMs=runtime()-totalStart;
   report.ended=new Date().toISOString();
