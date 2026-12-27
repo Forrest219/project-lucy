@@ -337,6 +337,12 @@ export async function runWithSentinel({ trigger, sentinel, env, args = ["scripts
 
 async function seed(options) {
   const stack = stackFromEnv();
+  const pair = process.env.UAT_COMPAT_P154_READONLY === "1";
+  if (pair && (!options.lite || options.trigger !== "pr" ||
+      !/^lucy-ops-accept-mip[a-z0-9-]+$/.test(process.env.MIP_STACK_PROJECT ?? "") ||
+      !process.env.UAT_COMPAT_TOKEN_FILE)) {
+    throw new Error("P1-54 calibration requires an isolated PR lite run");
+  }
   const tokenFile = process.env.UAT_MCP_PERF_TOKEN_FILE ||
     path.resolve(REPO_ROOT, "..", ".lucy-secrets", "mcp-perf-tokens-uat.json");
   const compatTokenFile = process.env.UAT_COMPAT_TOKEN_FILE ||
@@ -367,6 +373,7 @@ async function seed(options) {
     runStep("compat 专用身份（lite）",
       "node", ["scripts/uat/seed-scale-compat-identities.mjs"], seedEnv(stack, {
         UAT_COMPAT_TOKEN_FILE: compatTokenFile,
+        UAT_COMPAT_P154_LITE: pair ? "1" : "0",
       }));
   } else {
     runStep("大 Schema 夹具（P1-34，mysql 档）",
