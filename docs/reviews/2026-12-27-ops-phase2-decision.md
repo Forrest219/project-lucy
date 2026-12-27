@@ -54,3 +54,12 @@ bash scripts/uat/req0177/run.sh
 按 [Program Spec](../specs/lucy-20261203-ops-full-config-assistant-program-spec.md) 的四项交集判为 S5。四行测试台均为 PASS，分别回链同一产品 SHA 和镜像。已核对 Wiki 17 个执行单元、发布前台与 11 种服务模式、角色和行策略 105 项、凭据 8 轮结果。全程使用隔离测试实例，不复用历史候选的通过结果，不另设第五个 UAT。
 
 本结论适用于相同单体策略基线、独立授予的业务治理权限和可核验的本机接收端。Wiki 初始授权由所有者接口准备。语义发布需要合法维护包和指定批次交接。凭据私交不能保证时在签发前停止。操作人仍按各域分别预演、确认和查回结果。没有跨域原子提交或对任意企业接收端的承诺。分离权限库写入仅认可凭据报告列出的路径。备份恢复及整合 PR 性能门禁独立判定。
+
+## REQ-0174 仍为 S3
+
+- [在线冻结](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-online/report.md)覆盖两个已登记入口。持写锁、长读阻止 WAL 排空、源文件或归档等长改写都会拒签。释放后允许合法操作。尚不能证明 KTX、独立维护进程、工作线程及其他直接文件写者均已停写，最后一次校验后的竞争窗口仍在。分离进程在线捕获保持拒绝。
+- [进程中断](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-interruption/report.md)覆盖四个退出位置。同任务查回完成点，源端新增撤权后旧回执降为隔离。
+- [分离权限库接手](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-wal/report.md)先后发现恢复库日志模式冲突、重复撤权导致清退回滚。第三轮在原镜像上分别挂载离线恢复及目标写入修复，通过停机捕获、接管、重签、复问和重启复核。前两轮未完成全部凭据清退，合成数据卷保留隔离，不得重启提供服务。
+- 本地集成提交 `c4f704626` 已纳入主干 `eb00bfe3b`、上述演练和修复。修正了重读时丢失缺基线状态与测试类型问题，4 个文件 97 项、TypeScript 检查通过。联合助手候选和 WAL 挂载演练均不替代此提交的整镜像验收。
+
+完整 IR-01 缺证，整套 IR-01 至 IR-08 正式验收仍为 NOT RUN。必须先逐一确认写者清单、冻结及释放，以最终候选补齐整套验收和关联性能检查。保留[原始局部比对](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-partial/report.md)。

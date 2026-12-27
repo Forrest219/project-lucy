@@ -5,12 +5,12 @@
 | 文档类型 / 版本 | 配对实施 Plan／v0.3 |
 | 日期 | 2026-12-25 |
 | 稳定 ID / 台账号 | REQ-0174／无 |
-| 状态 | S3｜开发授权已获得（v0.3）。已接入恢复命令、跨进程冻结和独立卷隔离，真实执行代复核见跑次。局部准入及全局接手已演练，仍缺全拓扑冻结、真实 WAL 恢复和 MIP。[集成裁决](../reviews/2026-12-27-ops-s5-integration.md)。正式 UAT **NOT RUN** |
+| 状态 | S3｜开发授权已获得（v0.3）。已接入恢复命令、跨进程冻结和独立卷隔离，真实执行代复核见跑次。已演练局部准入、全局接手、真实 WAL 恢复与中断查回。仍缺完整在线写者确认，关联 MIP 未通过。[集成裁决](../reviews/2026-12-27-ops-phase2-decision.md)。正式 UAT **NOT RUN** |
 | 目标版本 | v0.45.0（计划） |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-C |
-| 授权边界 | 保留 2026-12-25 S3 开发授权。本轮仅作设计、验收对齐，不操作实例、卷、客户凭证或发布。 |
-| 验收 | [Spec](../specs/lucy-20261212-instance-consistent-backup-recovery-spec.md) SC-01–SC-08；测试台已登记，正式用例均未执行 |
+| 授权边界 | 保留 2026-12-25 S3 开发授权。12 月 27 日获准继续开发与本机隔离验收，限合成身份及专属卷，不涉及客户环境或发布。 |
+| 验收 | [Spec](../specs/lucy-20261212-instance-consistent-backup-recovery-spec.md) SC-01–SC-08；测试台已登记，部分场景已有专项证据，整套未运行 |
 | 评估补遗 | 2026-12-27 [收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) F05，[UAT-SUITE-INSTANCE-CONSISTENT-BACKUP-RECOVERY](../qa/uat/suites/instance-consistent-backup-recovery/suite.md) · NOT RUN |
 | 需求正文 | [REQ-0174](../backlog/entries/REQ-0174-instance-consistent-backup-recovery.md) |
 
@@ -18,7 +18,7 @@
 
 让CIO能核对恢复后的权限和凭据边界，让系统运维拿到可证明一致的恢复点、独立卷恢复及明确终态，让数据部门核对同代语义和固定问题，让Explorer按原客户端完成合法任务。Before是复制卷不证明一致／安全；After是捕获、恢复、完整性、安全准入、执行层与业务结果分别有证。职责与故事以[总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md)和配对Spec为准，不新增站点角色。
 
-本轮交付是可审阅的设计与证据计划，不是备份工具、恢复脚本、镜像、测试跑次或可上线制品。
+本轮交付包括恢复命令、隔离卷演练和专项故障证据。全拓扑冻结和整套验收仍待完成。
 
 ## 开工前置
 

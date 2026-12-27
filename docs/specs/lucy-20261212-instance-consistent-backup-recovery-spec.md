@@ -7,17 +7,17 @@
 | 日期 | 2026-12-25 |
 | 稳定 ID / 台账号 | REQ-0174／无 |
 | 阶段 | S3 |
-| 状态 | S3｜开发授权已获得（v0.3）。已接入恢复命令、跨进程冻结和独立卷隔离，真实执行代复核见跑次。局部准入及全局接手已演练，仍缺全拓扑冻结、真实 WAL 恢复和 MIP。[集成裁决](../reviews/2026-12-27-ops-s5-integration.md)。正式 UAT **NOT RUN** |
+| 状态 | S3｜开发授权已获得（v0.3）。已接入恢复命令、跨进程冻结和独立卷隔离，真实执行代复核见跑次。已演练局部准入、全局接手、真实 WAL 恢复与中断查回。仍缺完整在线写者确认，关联 MIP 未通过。[集成裁决](../reviews/2026-12-27-ops-phase2-decision.md)。正式 UAT **NOT RUN** |
 | 架构对齐 | AUTH-01 · AUTH-03 · AUTH-05 · AUTH-07 · 治理面 §2 · AR-01 · AR-02 · AR-04 · AR-05 |
 | 目标版本 | v0.45.0（计划） |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-C |
-| 授权边界 | 保留 2026-12-25 S3 开发授权。本轮仅作设计、验收对齐，不操作实例、卷、客户凭证或发布。 |
+| 授权边界 | 保留 2026-12-25 S3 开发授权。12 月 27 日获准继续开发与本机隔离验收，限合成身份及专属卷，不涉及客户环境或发布。 |
 | 评估补遗 | 2026-12-27 [收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) F05，[UAT-SUITE-INSTANCE-CONSISTENT-BACKUP-RECOVERY](../qa/uat/suites/instance-consistent-backup-recovery/suite.md) · NOT RUN |
 | 需求正文 | [REQ-0174](../backlog/entries/REQ-0174-instance-consistent-backup-recovery.md) |
 | 配对 Plan | [实施计划](../plans/lucy-20261212-instance-consistent-backup-recovery-plan.md) |
 | 设计依据 | [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) STORY-05／08、SYS-02／03；[REQ-0251 v0.2 (S2)](lucy-20261212-ops-duty-separation-spec.md)；[REQ-0262 v0.4 (S2)](lucy-20261212-system-contracts-decodenaming-spec.md) |
-| 测试台 | 正式 UAT NOT RUN。[既有工程核验](../reviews/2026-12-25-v045-batch2-s3-wave3-uat-evidence.md)仅证明样例捕获、函数返回与独立卷复启，缺少在线隔离、业务正控和全进程冻结证据。 |
+| 测试台 | 正式 UAT NOT RUN。[既有工程核验](../reviews/2026-12-25-v045-batch2-s3-wave3-uat-evidence.md)之后追加[在线冻结](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-online/report.md)、[中断](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-interruption/report.md)和[分离权限库](../qa/uat/suites/instance-consistent-backup-recovery/runs/2026-12-27-wal/report.md)专项。 |
 
 ## 闭口层级
 
