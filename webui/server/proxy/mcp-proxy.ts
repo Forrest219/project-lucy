@@ -2443,9 +2443,11 @@ function pinnedReadSourceAuthority(
  * REQ-030-113 — a single canonical candidate injects `sourceName` (even when no
  * field changes) and qualifies bare field/measure refs. Candidates key on
  * connection+schema+canonical name so same-named sources across connections or
- * schemas never merge. Output aliases and explicit targets stay untouched, and
- * ambiguous requests keep the existing `explicit_table_required` /
- * `ambiguous_field` repair path (no ACL widening, no silent source choice).
+ * schemas never merge. When permissions expose several sources, a request that
+ * already names one source may still qualify remaining bare measures/segments.
+ * Output aliases and explicit targets stay untouched, and ambiguous requests
+ * keep the existing `explicit_table_required` / `ambiguous_field` repair path
+ * (no ACL widening, no silent source choice).
  */
 export function inferSingleSourceQueryArgs(
   permissions: EffectivePermissions,
@@ -2457,11 +2459,56 @@ export function inferSingleSourceQueryArgs(
   const unique = new Map(
     sources.map((source) => [`${source.connectionId}::${source.schema}::${source.sourceName}`, source])
   );
-  const sourceName = existingSourceName ?? (unique.size === 1 ? [...unique.values()][0].sourceName : undefined);
+  const permittedSources = new Set([...unique.values()].map((source) => source.sourceName));
+  const sourceFromRef = (value: unknown): string | undefined => {
+    if (typeof value !== "string") return;
+    const parts = value.trim().split(".");
+    if (parts.length >= 2 && permittedSources.has(parts[0])) return parts[0];
+    if (parts.length >= 3 && permittedSources.has(parts[1])) return parts[1];
+  };
+  const collectSources = (values: unknown[]): Set<string> => {
+    const found = new Set<string>();
+    for (const value of values) {
+      const source = sourceFromRef(value);
+      if (source) found.add(source);
+    }
+    return found;
+  };
+  const measureRefs: unknown[] = [];
+  if (Array.isArray(args.measures)) {
+    for (const measure of args.measures) {
+      if (typeof measure === "string") measureRefs.push(measure);
+      else if (measure && typeof measure === "object" && !Array.isArray(measure)) {
+        const record = measure as Record<string, unknown>;
+        measureRefs.push(record.name, record.expr);
+      }
+    }
+  }
+  const fieldRefs: unknown[] = [...measureRefs];
+  if (Array.isArray(args.segments)) fieldRefs.push(...args.segments);
+  for (const key of ["dimensions", "filters", "order_by", "orderBy"] as const) {
+    const list = args[key];
+    if (!Array.isArray(list)) continue;
+    for (const item of list) {
+      if (typeof item === "string") fieldRefs.push(item);
+      else if (item && typeof item === "object" && typeof (item as { field?: unknown }).field === "string") {
+        fieldRefs.push((item as { field: string }).field);
+      }
+    }
+  }
+  const referencedSources = collectSources(fieldRefs);
+  const measureSources = collectSources(measureRefs);
+  const uniquePermissionSource = unique.size === 1 ? [...unique.values()][0].sourceName : undefined;
+  const uniqueReferencedSource = referencedSources.size === 1 ? [...referencedSources][0] : undefined;
+  const uniqueMeasureSource = measureSources.size === 1 ? [...measureSources][0] : undefined;
+  const sourceName = existingSourceName ?? uniquePermissionSource ?? uniqueReferencedSource ?? uniqueMeasureSource;
   if (!sourceName) return { args, normalizedCount: 0 };
+  const qualifyAll = Boolean(existingSourceName || uniquePermissionSource || uniqueReferencedSource);
   const qualify = (value: string) => (value.includes(".") ? value : `${sourceName}.${value}`);
   let normalizedCount = 0;
-  const next: Record<string, unknown> = existingSourceName ? { ...args } : { ...args, sourceName };
+  const next: Record<string, unknown> = existingSourceName || !uniquePermissionSource
+    ? { ...args }
+    : { ...args, sourceName };
   const SEMANTIC_KEY = /^[A-Za-z_]\w*\.[A-Za-z_]\w*$/;
   const QUALIFIED_DOTTED_KEY = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+$/;
   const knownConnectionIds = new Set<string>(
@@ -2625,9 +2672,6 @@ export function inferSingleSourceQueryArgs(
     return measure;
   };
   next.measures = Array.isArray(args.measures) ? args.measures.map(normalizeMeasure) : args.measures;
-  next.dimensions = qualifyFieldList(args.dimensions, false);
-  next.order_by = qualifyFieldList(args.order_by, true);
-  next.orderBy = qualifyFieldList(args.orderBy, true);
   next.segments = Array.isArray(args.segments)
     ? args.segments.map((segment) => {
         if (typeof segment !== "string") return segment;
@@ -2636,20 +2680,29 @@ export function inferSingleSourceQueryArgs(
         return value;
       })
     : args.segments;
-  // Structured filters only; free-form strings keep the existing repair path.
-  next.filters = Array.isArray(args.filters)
-    ? args.filters.map((filter) => {
-        if (filter && typeof filter === "object" && typeof (filter as { field?: unknown }).field === "string") {
-          const field = (filter as { field: string }).field;
-          if (!field.includes(".")) {
-            normalizedCount += 1;
-            return { ...(filter as Record<string, unknown>), field: qualify(field) };
+  if (qualifyAll) {
+    next.dimensions = qualifyFieldList(args.dimensions, false);
+    next.order_by = qualifyFieldList(args.order_by, true);
+    next.orderBy = qualifyFieldList(args.orderBy, true);
+    // Structured filters only; free-form strings keep the existing repair path.
+    next.filters = Array.isArray(args.filters)
+      ? args.filters.map((filter) => {
+          if (filter && typeof filter === "object" && typeof (filter as { field?: unknown }).field === "string") {
+            const field = (filter as { field: string }).field;
+            if (!field.includes(".")) {
+              normalizedCount += 1;
+              return { ...(filter as Record<string, unknown>), field: qualify(field) };
+            }
           }
-        }
-        return filter;
-      })
-    : args.filters;
-  return { args: next, inferredSourceName: existingSourceName ? undefined : sourceName, normalizedCount };
+          return filter;
+        })
+      : args.filters;
+  }
+  return {
+    args: next,
+    inferredSourceName: existingSourceName || !uniquePermissionSource ? undefined : sourceName,
+    normalizedCount
+  };
 }
 
 /** Normalize wiki_search args for KTX: prefer query, else lift q/text/keyword, drop aliases. */
