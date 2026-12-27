@@ -6,6 +6,7 @@ import { ApiDownloadLink } from "../components/ApiDownloadLink";
 import { PageHeader } from "../components/PageHeader";
 import { AsyncRegion, asyncStatus } from "../components/ui";
 import { MarkdownPreview } from "../components/MarkdownPreview";
+import { helpTarget, handbookTarget } from "../lib/helpNavigation";
 import { apiGet } from "../lib/apiClient";
 import { copyTextWithToast } from "../lib/clipboard";
 import { queryKeys } from "../lib/queryKeys";
@@ -243,43 +244,28 @@ export function HelpCenter() {
     staleTime: HELP_STALE_MS
   });
 
-  // Resolve active pageId + target anchor from route param + ?section=
-  const { resolvedPageId, resolvedAnchorId } = useMemo(() => {
-    const nav = navQuery.data;
-    if (!nav) {
-      return { resolvedPageId: routePageId ?? "", resolvedAnchorId: rawSection };
-    }
-    const mappedSection = rawSection
-      ? nav.sectionToPage[rawSection]
-        ? rawSection
-        : nav.legacySectionMap[rawSection] ?? rawSection
-      : "";
-    if (mappedSection && nav.sectionToPage[mappedSection]) {
-      const target = nav.sectionToPage[mappedSection]!;
-      return { resolvedPageId: target.pageId, resolvedAnchorId: target.anchorId };
-    }
-    if (routePageId) {
-      const direct = nav.sectionToPage[routePageId];
-      if (direct) return { resolvedPageId: direct.pageId, resolvedAnchorId: direct.anchorId };
-      const legacy = nav.legacySectionMap[routePageId];
-      if (legacy && nav.sectionToPage[legacy]) {
-        const t = nav.sectionToPage[legacy]!;
-        return { resolvedPageId: t.pageId, resolvedAnchorId: t.anchorId };
-      }
-      return { resolvedPageId: routePageId, resolvedAnchorId: "" };
-    }
-    return { resolvedPageId: nav.defaultPageId, resolvedAnchorId: "" };
-  }, [navQuery.data, routePageId, rawSection]);
+  const navigation = navQuery.data;
+  const section = navigation && helpTarget(navigation, rawSection);
+  const pathTarget = navigation && helpTarget(navigation, routePageId ?? "");
+  const resolvedPageId = section?.pageId ?? pathTarget?.pageId ?? (!routePageId ? navigation?.defaultPageId : "") ?? "";
+  const resolvedAnchorId = section?.anchorId ?? pathTarget?.anchorId ?? "";
+  const book = legacyHandbookQuery.data;
+  const legacySection = book && handbookTarget(book, rawSection);
+  const resolvedLegacySection = legacySection || (book && handbookTarget(book, routePageId ?? "")) || "";
+  const activeQuery = queryFromUrl.trim();
 
   // 3. Per-page content fetch (only the active page, ~5–15 KB)
   const pageQuery = useQuery({
     queryKey: queryKeys.helpPage(resolvedPageId),
-    queryFn: () => apiGet<HelpPage>(`/api/help/pages/${encodeURIComponent(resolvedPageId)}`),
-    enabled: Boolean(navQuery.data && resolvedPageId),
+    queryFn: async () => {
+      const article = await apiGet<HelpPage>(`/api/help/pages/${encodeURIComponent(resolvedPageId)}`);
+      if (article.id !== resolvedPageId) throw new Error("章节与请求不一致，请重试。");
+      return article;
+    },
+    enabled: Boolean(!activeQuery && navQuery.data && resolvedPageId),
     staleTime: HELP_STALE_MS
   });
 
-  const activeQuery = queryFromUrl.trim();
   const searchQuery = useQuery({
     queryKey: queryKeys.helpSearch(activeQuery),
     queryFn: () =>
@@ -309,11 +295,8 @@ export function HelpCenter() {
   useEffect(() => {
     if (activeQuery) return;
     if (useLegacyFallback) {
-      const hb = legacyHandbookQuery.data;
-      if (!hb || !rawSection) return;
-      const targetId = hb.toc.some((t) => t.id === rawSection)
-        ? rawSection
-        : hb.legacySectionMap?.[rawSection] ?? rawSection;
+      const targetId = resolvedLegacySection;
+      if (!targetId) return;
       const frame = window.requestAnimationFrame(() => {
         document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "start" });
       });
@@ -337,7 +320,7 @@ export function HelpCenter() {
     activeQuery,
     useLegacyFallback,
     legacyHandbookQuery.data,
-    rawSection,
+    resolvedLegacySection,
     pageQuery.data,
     resolvedAnchorId
   ]);
@@ -454,10 +437,7 @@ export function HelpCenter() {
       // 2. Otherwise check if it belongs to another page via nav.sectionToPage
       const nav = navQuery.data;
       if (!nav) return;
-      const resolved = nav.sectionToPage[anchorId]
-        ? anchorId
-        : nav.legacySectionMap[anchorId] ?? anchorId;
-      const target = nav.sectionToPage[resolved];
+      const target = helpTarget(nav, anchorId);
       if (target) {
         event.preventDefault();
         navigateToPage(target.pageId, target.anchorId);
@@ -468,7 +448,7 @@ export function HelpCenter() {
 
   const handleCopyMarkdown = useCallback(() => {
     const page = pageQuery.data;
-    if (!page) return;
+    if (!page || page.id !== resolvedPageId) return;
     const payload = [
       `# ${page.title}`,
       "",
@@ -514,11 +494,6 @@ export function HelpCenter() {
     const handbook = legacyHandbookQuery.data;
     const legacySections = splitLegacyHandbook(handbook.markdown, handbook.toc);
     const renderedIds = new Set(legacySections.map((s) => s.id));
-    const resolvedLegacySection = rawSection
-      ? handbook.toc.some((t) => t.id === rawSection)
-        ? rawSection
-        : handbook.legacySectionMap?.[rawSection] ?? rawSection
-      : "";
     const activeIdx = handbook.toc.findIndex((t) => t.id === resolvedLegacySection);
     const visibleLegacyToc = handbook.toc.filter((item, idx) => {
       if (!renderedIds.has(item.id)) return false;
@@ -546,11 +521,6 @@ export function HelpCenter() {
               </span>
               <span>更新时间 {formatUpdatedAt(handbook.updatedAt)}</span>
             </>
-          }
-          actions={
-            <Link className="pl-btn pl-btn--secondary" to="/overview">
-              返回系统概览
-            </Link>
           }
         />
         <div className="pl-help-layout">
@@ -602,6 +572,8 @@ export function HelpCenter() {
             </nav>
           </aside>
           <article className="pl-help-content" data-testid="help-content">
+            {!activeQuery && ((rawSection && !legacySection) || (routePageId && !resolvedLegacySection)) &&
+              <p className="pl-notice" role="status">未找到指定章节，请从整本目录重新选择。</p>}
             {activeQuery ? (
               <div className="pl-help-search-results" data-testid="help-search-results">
                 <div className="pl-help-search-results-header">
@@ -671,7 +643,7 @@ export function HelpCenter() {
   }
 
   const nav = navQuery.data;
-  const page = pageQuery.data;
+  const page = pageQuery.data?.id === resolvedPageId ? pageQuery.data : undefined;
   const searchItems = searchQuery.data?.items ?? [];
   const showSearchResults = activeQuery.length > 0;
   const onThisPageHeadings = page ? page.headings.filter((h) => h.id !== page.id || page.headings.length === 1) : [];
@@ -702,9 +674,6 @@ export function HelpCenter() {
               <Sparkles aria-hidden="true" className="size-3.5" />
               <span className="notranslate" translate="no">llms.txt</span>
             </ApiDownloadLink>
-            <Link className="pl-btn pl-btn--secondary pl-btn--sm" to="/overview">
-              返回系统概览
-            </Link>
           </div>
         }
       />
@@ -814,6 +783,7 @@ export function HelpCenter() {
 
         {/* Center Column: Focused Single Page OR Search Results */}
         <article className="pl-help-main" data-testid="help-content">
+          {!showSearchResults && rawSection && !section && <p className="pl-notice" role="status">未找到指定章节，请从目录重新选择。</p>}
           {showSearchResults ? (
             <div className="pl-help-search-results" data-testid="help-search-results">
               <div className="pl-help-search-results-header">
@@ -835,7 +805,7 @@ export function HelpCenter() {
               <ul className="pl-help-search-result-list">
                 {searchItems.map((item) => {
                   const targetPage =
-                    item.pageId ?? nav.sectionToPage[item.sectionId]?.pageId ?? nav.defaultPageId;
+                    item.pageId ?? helpTarget(nav, item.sectionId)?.pageId ?? nav.defaultPageId;
                   const href =
                     item.sectionId && item.sectionId !== targetPage
                       ? `/help/${encodeURIComponent(targetPage)}?section=${encodeURIComponent(item.sectionId)}`
@@ -865,6 +835,9 @@ export function HelpCenter() {
                 })}
               </ul>
             </div>
+          ) : !resolvedPageId ? (
+            <AsyncRegion status="error" label="文档" error={new Error("未找到该页面。请返回手册首页或搜索。")}
+              onRetry={() => void navQuery.refetch()} />
           ) : pageQuery.isLoading ? (
             <AsyncRegion status="pending" label="文档内容" minHeight={360} />
           ) : pageQuery.isError || !page ? (

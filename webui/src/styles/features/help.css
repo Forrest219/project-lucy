@@ -1,0 +1,14 @@
+@layer components {
+  .pl-docs-site { @apply min-h-screen bg-bg-base text-fg-default; }
+  .pl-docs-header { @apply border-b border-border-default bg-bg-surface; }
+  .pl-docs-bar, .pl-docs-body { @apply mx-auto w-full max-w-[1564px] px-8; }
+  .pl-docs-body { @apply py-6; }
+  .pl-docs-bar { @apply flex min-h-16 items-center gap-6; }
+  .pl-docs-brand { @apply flex min-w-0 items-center gap-2 font-semibold no-underline; }
+  .pl-docs-brand .notranslate { @apply max-w-48 truncate; }
+  .pl-docs-brand span:last-child { @apply ml-1 shrink-0 border-l border-border-default pl-3; }
+  .pl-docs-bar nav { @apply mr-auto flex items-center gap-5 text-sm text-fg-body; }
+  .pl-docs-bar nav a { @apply py-2 no-underline hover:text-fg-default; }
+  .pl-docs-bar nav [aria-current] { @apply font-semibold text-fg-default underline underline-offset-8; }
+  .pl-docs-site a:focus-visible { @apply outline-2 outline-offset-2 outline-primary; }
+}

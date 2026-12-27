@@ -562,7 +562,7 @@ describe("HelpCenter", () => {
     expect(within(header).getByText("来源")).toBeInTheDocument();
     expect(within(header).getByText("docs/SYSTEM_HANDBOOK.md")).toHaveAttribute("translate", "no");
     expect(within(header).getByText(/更新时间/)).toBeInTheDocument();
-    expect(within(header).getByRole("link", { name: "返回系统概览" })).toHaveAttribute("href", "/overview");
+    expect(within(header).queryByRole("link", { name: "返回系统概览" })).not.toBeInTheDocument();
     expect(within(header).getByRole("navigation", { name: "面包屑" })).toHaveTextContent("系统帮助");
     expect(within(header).queryByText(/\/\s*系统手册/)).not.toBeInTheDocument();
     // Source path and updated time must not be glued together without a separator.

@@ -5,9 +5,9 @@
 | 文档类型 | 常青需求池单条正文 |
 | 稳定 ID | REQ-0326 |
 | 类型／优先级 | 需求／P1 |
-| 阶段 | S2｜v1.1 终稿已确权 |
+| 阶段 | S3｜v1.1 终稿已确权 |
 | 目标版本 | v0.45.0 同列车非核心，沿用草稿目标，排期未承诺 |
-| 授权边界 | 未获开发授权。2026-12-27 委托人批准同域独立子站设计，仅修订文档与登记验收。 |
+| 授权边界 | 开发授权已获得。2026-12-27 委托人批准同域独立子站设计，授权分阶段开发，REQ-0215 单独验证。 |
 | 关联 | [Spec](../../specs/lucy-20261227-help-center-major-upgrade-spec.md) · [Plan](../../plans/lucy-20261227-help-center-major-upgrade-plan.md) · [测试套件](../../qa/uat/suites/req0326-help-center-major-upgrade/suite.md) · [审阅](../../reviews/2026-12-27-req0326-help-subsite-v11-review.md) |
 
 ## 谁遇到什么问题

@@ -4,7 +4,7 @@
 |---|---|
 | 需求 | [REQ-0326](../../../../backlog/entries/REQ-0326-help-center-major-upgrade.md) · v0.45.0 非核心 |
 | 合同 | [Spec](../../../../specs/lucy-20261227-help-center-major-upgrade-spec.md) · [Plan](../../../../plans/lucy-20261227-help-center-major-upgrade-plan.md) |
-| 状态 | S2｜v1.1 终稿已确权，未获开发授权。NOT RUN |
+| 状态 | S3｜v1.1 终稿已确权，开发授权已获得。NOT RUN |
 | 入口 | [用例](cases.md) · [夹具](fixtures.md) · [INDEX](../../INDEX.md) |
 | 验收面 | strict，webui、api、mcp。仅帮助面改版，mip exempt，保留纯 MCP 对照。匿名 HTTP 检索单列，不冒充 MCP 手册能力。 |
 

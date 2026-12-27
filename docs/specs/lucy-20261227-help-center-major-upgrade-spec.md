@@ -4,10 +4,10 @@
 |---|---|
 | 文档类型 / 版本 | 功能 Spec / v1.1 |
 | 日期／需求／台账号 | 2026-12-27 · [REQ-0326](../backlog/entries/REQ-0326-help-center-major-upgrade.md) · P1 · 无 |
-| 阶段 | S2 |
-| 状态 | S2｜v1.1 终稿已确权，未获开发授权 |
+| 阶段 | S3 |
+| 状态 | S3｜v1.1 终稿已确权，开发授权已获得 |
 | 目标版本 | v0.45.0 非核心跟踪，未承诺排期 |
-| 授权边界 | 仅文档。委托人已批准独立子站设计。未授权开发、其他需求或管理导航变更。 |
+| 授权边界 | 2026-12-27 委托人授权本条开发，REQ-0215 另行授权。无管理导航、Docs MCP 或发布授权。 |
 | 架构对齐 | AUTH-01 · AUTH-06 · MCP §6.3 · ADJ-004 · ADJ-005 · AR-04 |
 | 夹具档／复用 | lean，复用隔离项目已有 named volume。帮助改版免独立 MIP。 |
 | 配对文档 | [Plan](../plans/lucy-20261227-help-center-major-upgrade-plan.md) · [测试套件](../qa/uat/suites/req0326-help-center-major-upgrade/suite.md) · [审阅](../reviews/2026-12-27-req0326-help-subsite-v11-review.md) |

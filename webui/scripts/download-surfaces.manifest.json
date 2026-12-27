@@ -120,6 +120,12 @@
         }
       ]
     },
+    "src/app/HelpLayout.tsx": {
+      "triggers": 1,
+      "surfaces": [
+        { "id": "help-fallback-book", "label": "手册模块异常时下载整本原文", "route": "/help", "coverage": "not-run", "reason": "待 HC-12 阻断帮助模块并点击恢复入口" }
+      ]
+    },
     "src/pages/HelpCenter.tsx": {
       "triggers": 1,
       "surfaces": [

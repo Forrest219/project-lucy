@@ -54,7 +54,7 @@
 
 一次页面打开 = 地址路径变化并稳定约 300ms 后的一条记录。同一路径上只改查询串或 hash 不另记。
 
-身份取 `actorIdFromRequest`（未启用登录时为 `local-admin`）。`/login` 不记。未登录打开 `/help` 不记；已登录或未启用登录时打开帮助中心要记。
+身份取 `actorIdFromRequest`（未启用登录时为 `local-admin`）。`/login` 不记。独立手册路径稳定 300 ms 后异步判断上报资格，状态获取失败或 5 秒超时跳过。身份按 POST 受理时的会话判定，仅上传 pathname。根路径记 help，文章记 unknown，两者均不进入菜单排行。未登录打开 `/help` 不记；已登录或未启用登录时打开帮助中心要记。
 
 服务端把路径收成页面键。纯跳转路径不落库：`/`、`/onboarding`、`/admin/governance`、`/review`、`/connections/whitelist`、`/admin/audit-sources`、`/sources/:conn/:schema/:table`。
 
