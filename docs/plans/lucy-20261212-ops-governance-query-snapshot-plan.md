@@ -6,6 +6,7 @@
 | 日期 | 2026-12-19（v1.0 S2 终稿确权；v0.4-draft 2026-12-18；v0.3-draft 2026-12-18；v0.2-draft 2026-12-18；初稿 2026-12-12） |
 | 稳定 ID / 台账号 | REQ-0230／无 |
 | 状态 | S4.1｜开发授权已获得（2026-12-24）；运行代码与单测已交付并完成自 CR；UAT NOT RUN；Docker T1／T6 按委托人指示 SKIPPED；≠ 可上线 |
+| 交付安排 | 2026-12-28 [委托人批准](../backlog/README.md#offline-20261228)保留 v0.45.0 已合入修复，专项 UAT 独立跟进，不阻断 20261228-r1 出包。Docker 验证仍暂缓 |
 | 授权边界 | 委托人 2026-12-12 授权起草 Spec 套件；2026-12-18 授权修订至 v0.4-draft；2026-12-19 正式确权推进至 S2（v1.0）；2026-12-24 委托人授权 S3 运行代码开发，严格按 Spec／Plan 推进到 CR 并进入 UAT 状态，暂不进行 Docker 验证。T1／T6 Docker 本轮 SKIPPED |
 | 架构对齐 | MCP §6.3 · 治理面 §2 · AUTH-06 · AR-04 · ADJ-004 · ADJ-005 |
 | 验收 | 配对 Spec SC-01–SC-13；测试台 `UAT-SUITE-OPS-GOVERNANCE-QUERY-SNAPSHOT`（当前 NOT RUN） |

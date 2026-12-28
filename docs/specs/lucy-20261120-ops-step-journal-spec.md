@@ -3,11 +3,11 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能 Spec / v1.0 |
-| 日期 / 目标版本 | 2026-11-20 / 0.30.0 |
+| 日期 / 目标版本 | 2026-11-20 / v0.45.x（缺陷修复，原功能版本 0.30.0） |
 | 功能编号 / 优先级 | P1-68／REQ-030-089；P1（运行观察；建议）；不入核心分母 |
 | 台账号 | 无 |
 | 阶段 | S4 |
-| 状态 | S4｜v1.0。2026-11-22 曾按 scoped 收口记 S5（gitSha=88b2e9ea；跑次 [2026-11-22-cursor-ops-step](../qa/uat/suites/ops-step/runs/2026-11-22-cursor-ops-step.md)），2026-12-06 按 S5 准入硬门槛撤回：[前台补跑](../qa/uat/suites/ops-step/runs/2026-11-22-codex-ops-step-foreground.md)（`8fe7cebc`）测试台 **FAIL**，E4／SC-11 单次读失败后不显示错误区域与重试按钮；超过行数上限后晚到的终态，管理读模型查不到。终稿已确权；原开发授权已获得；两项缺陷修复排期转 0.45，见 [处置单 §5](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md)。不入核心分母 |
+| 状态 | S4｜v1.0。2026-11-22 曾按 scoped 收口记 S5（gitSha=88b2e9ea；跑次 [2026-11-22-cursor-ops-step](../qa/uat/suites/ops-step/runs/2026-11-22-cursor-ops-step.md)），2026-12-06 按 S5 准入硬门槛撤回：[前台补跑](../qa/uat/suites/ops-step/runs/2026-11-22-codex-ops-step-foreground.md)（`8fe7cebc`）测试台 **FAIL**，E4／SC-11 单次读失败后不显示错误区域与重试按钮；超过行数上限后晚到的终态，管理读模型查不到。终稿已确权；原开发授权已获得；2026-12-28 两项缺陷修复和前台复测顺延至 v0.45.x，不阻断 20261228-r1 出包，见 [处置单 §5](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md)。不入核心分母 |
 | 授权边界 | 2026-11-20 委托人要求按仓库规范起草、优化并定稿 Spec、Plan 与 UAT。本条只含需求规格。不含运行代码、不含测试执行、不含镜像或客户现场变更。 |
 | 需求 / 总账 | [REQ-030-089](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md) · [P1-68](../plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md) |
 | 计划 / 测试台 | [Plan](../plans/lucy-20261120-ops-step-journal-plan.md) · [UAT-SUITE-OPS-STEP](../qa/uat/suites/ops-step/suite.md) · [INDEX](../qa/uat/INDEX.md) |
