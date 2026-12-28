@@ -178,6 +178,8 @@ PR 入口在原进程通过 stream-json 发送初始化及状态控制消息。�
 
 [REQ-0348 真实问答归因与复验](runs/2026-12-28-req0348/report.md)保留各配置分母与两项产品阻断。
 
+[REQ-0349 判据校准与双需求复验](runs/2026-12-28-req0349/report.md)保留首判、四项独立判定、历史复算与原合同阻断。
+
 ### 判据版本与复算（REQ-0349）
 
 [全局四项判定](../../../../governance/spec-and-ledger-governance.md#uat-四项独立判定) · [专项 Spec](../../../../specs/lucy-20261228-req0349-uat-verdict-scope-spec.md) · [实现](../../../../../scripts/e2e/lib/mcp-inquiry-performance-scope.mjs)

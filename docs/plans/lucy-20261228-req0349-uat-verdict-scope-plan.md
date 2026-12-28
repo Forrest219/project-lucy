@@ -5,8 +5,8 @@
 | 文档类型 / 版本 | 独立工程治理 Plan / v1.0 |
 | 稳定 ID | [REQ-0349](../backlog/entries/REQ-0349-uat-verdict-scope.md) · P1 · 目标版本 — |
 | 日期 / 基线 | 2026-12-28 · main 9862407b4 · 同步后 9ac108944 |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0 已确权，2026-12-28 已获得判据修正、全局规范和双需求复验的开发授权 · [独立终审](../reviews/2026-12-28-req0349-independent-review.md) |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜v1.0 已实施，独立复核完成，待远端基线记录 · [工程验收](../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-req0349/report.md) |
 | 授权边界 | 委托人要求独立治理并恢复验证。终审确权后仅实施本项工程改动，不改变运行产品、权限、预算、版本目标或发布条件 |
 | 适用域 | 不适用 |
 | 原因 | 工程工具与验收取证，不改变公开功能、数据语义或页面 |
@@ -16,6 +16,8 @@
 | 夹具档／复用 | lean。复用 P1-54 lite 合成数据与身份模板，隔离项目核对镜像后使用。隔离 Compose PR lite，双身份与固定 kscc 1.3.8、glm-5.3-flash |
 
 [Spec](../specs/lucy-20261228-req0349-uat-verdict-scope-spec.md) · [首败](../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-req0348/report.md) · [分级判定](../governance/spec-and-ledger-governance.md#mip-分级验收)
+
+[独立终审与终稿确权](../reviews/2026-12-28-req0349-independent-review.md) · 2026-12-28 确权 v1.0，按委托人授权实施工程治理及双需求复验。
 
 ## 目标
 

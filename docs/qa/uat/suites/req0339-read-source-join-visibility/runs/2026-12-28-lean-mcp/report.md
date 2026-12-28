@@ -1,6 +1,6 @@
 # REQ-0339 关联定义可见性 · 2026-12-28
 
-> 2026-12-28 [最新复验](../../../mcp-inquiry-performance/runs/2026-12-28-req0348/report.md)。REQ-0341 SC-11 校准候选复验通过，SC-12 和 REQ-0339 SC-10 仍 FAIL。原跑次保留。
+> 2026-12-28 [最新复验](../../../mcp-inquiry-performance/runs/2026-12-28-req0349/report.md)。REQ-0341 SC-11 校准候选复验通过，SC-12 和 REQ-0339 SC-10 仍 FAIL。原跑次保留。
 
 **FAIL · S4.2**。SC-01～09 的来源读取断言通过。SC-10 有真实失败，保留首败、候选种子和复核结果，未收口。[REQ-0340 复验](../../../mcp-inquiry-performance/runs/2026-12-28-req0340/report.md)恢复了测程和受限来源验证，真实 Agent 仍有未查询即终答与计算错误。
 

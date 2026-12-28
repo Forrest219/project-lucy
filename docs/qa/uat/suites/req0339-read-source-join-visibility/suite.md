@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0339-READ-SOURCE-JOIN-VISIBILITY
 
-> 2026-12-28 [最新复验](../mcp-inquiry-performance/runs/2026-12-28-req0348/report.md)。REQ-0341 SC-11 校准候选复验通过，SC-12 和 REQ-0339 SC-10 仍 FAIL。原跑次保留。
+> 2026-12-28 [最新复验](../mcp-inquiry-performance/runs/2026-12-28-req0349/report.md)。REQ-0341 SC-11 校准候选复验通过，SC-12 和 REQ-0339 SC-10 仍 FAIL。原跑次保留。
 
 **FAIL** · [2026-12-28 候选验收](runs/2026-12-28-lean-mcp/report.md)。SC-01～09 来源读取通过，SC-10 [专项实测](runs/2026-12-28-lean-mcp/mip.md)中 MCP 复核为 SEED_ONLY，真实 Agent 失败。[校准复验](../mcp-inquiry-performance/runs/2026-12-28-req0340/report.md)仍未通过。 · [REQ-0341 联合复验](../mcp-inquiry-performance/runs/2026-12-28-req0341/report.md)仍未通过 SC-10。
 

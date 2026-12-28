@@ -5,7 +5,7 @@
 | 稳定 ID | REQ-0339 |
 | 类型 | 缺陷 |
 | 优先级 | P1（委托人确认，不入核心分母） |
-| 阶段 | S4.2｜v1.0 [独立终审通过](../../reviews/2026-12-28-req0339-s2-independent-review.md)，终稿已确权，2026-12-28 获授权并实施，[UAT 返工](../../qa/uat/suites/req0339-read-source-join-visibility/runs/2026-12-28-lean-mcp/report.md)，SC-10 [真实问答未通过](../../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-req0348/report.md) |
+| 阶段 | S4.2｜v1.0 [独立终审通过](../../reviews/2026-12-28-req0339-s2-independent-review.md)，终稿已确权，2026-12-28 获授权并实施，[UAT 返工](../../qa/uat/suites/req0339-read-source-join-visibility/runs/2026-12-28-lean-mcp/report.md)，SC-10 [真实问答未通过](../../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-req0349/report.md) |
 | 目标版本 | — |
 | 合同 | [Spec](../../specs/lucy-20261228-req0339-read-source-join-visibility-spec.md) · [实施计划](../../plans/lucy-20261228-req0339-read-source-join-visibility-plan.md) · [测试套件](../../qa/uat/suites/req0339-read-source-join-visibility/suite.md) |
 
@@ -22,3 +22,7 @@
 ### 2026-12-28 真实问答复验
 
 [REQ-0348 逐轮归因](../../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-req0348/report.md)中，直连 340/340、限权 6/6。取数轮均调用，完整业务实例 7/15，区域口径和多轮关联未通过。保留 S4.2 及原始失败，不跨配置补样。
+
+### REQ-0349 判据修订后复验
+
+[原判与独立复算](../../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-req0349/report.md)。v2 直连 340/340，真实问答完整 10/15。保留 SC-01～09 原结论，SC-10 真实问答未通过。限权本轮 5/6，一次缺少来源读取，不能判定该次可见性。 保留 S4.2。

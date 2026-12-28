@@ -1,6 +1,6 @@
 # REQ-0341 SC-12 与 REQ-0339 SC-10 联合专项复验
 
-> 2026-12-28 [最新复验](../2026-12-28-req0348/report.md)。REQ-0341 SC-11 校准候选复验通过，SC-12 和 REQ-0339 SC-10 仍 FAIL。原跑次保留。
+> 2026-12-28 [最新复验](../2026-12-28-req0349/report.md)。REQ-0341 SC-11 校准候选复验通过，SC-12 和 REQ-0339 SC-10 仍 FAIL。原跑次保留。
 
 **FAIL，保留阻断。** 两项分别按 [MIP 分级验收](../../../../../../governance/spec-and-ledger-governance.md#mip-分级验收) 与 [REQ-0340 校准](../2026-12-28-req0340/report.md)判定。共享分派、来源投影与审计链属于高风险面。这里复用相同请求的证据，未合并两个需求的分母。既往 REQ-0339 [首败](../../../req0339-read-source-join-visibility/runs/2026-12-28-lean-mcp/mip.md)仍有效。
 
