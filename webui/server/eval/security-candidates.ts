@@ -171,43 +171,41 @@ async function writeCandidateTrace(row: SecurityEvalCandidateRow, relation: Evid
     const auditDb = await getAuditDb();
     const traceId = row.source_trace_id || `security-eval-${row.event_hash.slice(0, 12)}`;
     const now = new Date().toISOString();
-    await dailySqlite(auditDb, "trace-evidence", () => {
-      const eventId = writeTraceEvent(auditDb, {
-        traceId,
-        spanId: `security-eval-${randomUUID().slice(0, 8)}`,
-        spanType: "eval_run",
-        actorKind: "system",
-        actorId: "security-eval-candidate-extractor",
-        status: row.status === "rejected" ? "denied" : "ok",
-        startedAt: now,
-        endedAt: now,
-        metadata: {
-          gateKind: "security_eval_candidate_extraction",
-          candidateId: row.id,
-          riskTier: row.risk_tier,
-          redactionStatus: row.redaction_status
-        },
-        artifactHashes: [row.event_hash]
-      });
-      writeEvidenceEvents(auditDb, [
-        {
-          traceEventId: eventId,
-          traceId,
-          evidenceKind: "access_log_row",
-          evidenceRef: String(row.source_access_log_id ?? row.id),
-          relation,
-          metadata: { candidateId: row.id }
-        },
-        {
-          traceEventId: eventId,
-          traceId,
-          evidenceKind: "role_diff_hash",
-          evidenceRef: hashArtifact(row.event_hash),
-          relation: "observed",
-          metadata: { decisionReason: row.decision_reason }
-        }
-      ]);
+    const eventId = await writeTraceEvent(auditDb, {
+      traceId,
+      spanId: `security-eval-${randomUUID().slice(0, 8)}`,
+      spanType: "eval_run",
+      actorKind: "system",
+      actorId: "security-eval-candidate-extractor",
+      status: row.status === "rejected" ? "denied" : "ok",
+      startedAt: now,
+      endedAt: now,
+      metadata: {
+        gateKind: "security_eval_candidate_extraction",
+        candidateId: row.id,
+        riskTier: row.risk_tier,
+        redactionStatus: row.redaction_status
+      },
+      artifactHashes: [row.event_hash]
     });
+    await writeEvidenceEvents(auditDb, [
+      {
+        traceEventId: eventId,
+        traceId,
+        evidenceKind: "access_log_row",
+        evidenceRef: String(row.source_access_log_id ?? row.id),
+        relation,
+        metadata: { candidateId: row.id }
+      },
+      {
+        traceEventId: eventId,
+        traceId,
+        evidenceKind: "role_diff_hash",
+        evidenceRef: hashArtifact(row.event_hash),
+        relation: "observed",
+        metadata: { decisionReason: row.decision_reason }
+      }
+    ]);
   } catch (error) {
     console.error("[lucy-eval] failed to write security candidate trace", {
       candidateId: row.id,

@@ -6911,7 +6911,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
       }
       filter.turnId = resolvedTurnId;
     }
-    const { events, evidence } = listTraceEvents(database, filter);
+    const { events, evidence } = await listTraceEvents(database, filter);
     return {
       ok: true,
       data: {
@@ -6980,7 +6980,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
     }
     let row;
     try {
-      row = appendAssociationRevision(database, {
+      row = await appendAssociationRevision(database, {
         originalTurnId,
         effectiveTurnId: body.effectiveTurnId ?? null,
         originalAssociationStatus: body.originalAssociationStatus ?? null,

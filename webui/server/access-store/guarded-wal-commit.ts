@@ -4,6 +4,7 @@ import { createOperationClaimWriter, type OperationClaimOutcome } from "./wal-op
 import { persistWalNarrowingGuard } from "./wal-guard-authority.js";
 import { commitPreparedWalRevision, currentReceiptRuntimeUnproved, type PreparedWalChange, type WalCommitBaseline } from "./wal-revision-commit.js";
 import { readPendingCutoffAtRevision, recordWalRuntimeAck, releaseWalGuardAfterCutoff, type WalRuntimeReceipt } from "./wal-runtime-receipts.js";
+import { admitWalWrite } from "./wal-admission.js";
 import type { PolicyRevisionNotice } from "./policy-revisions.js";
 import type { WalConnection } from "./wal-schema.js";
 
@@ -27,12 +28,14 @@ type Result =
   | { status: "recovery_required"; operationId: string; receipt?: WalRuntimeReceipt }
   | { status: "committed"; receipt: WalRuntimeReceipt };
 
-function closeClaimWithoutGuard(db: WalConnection["db"], identity: { operationId: string; actor: string; requestDigest: string }): boolean {
-  const { operationId, actor, requestDigest } = identity;
-  return db.transaction(() => db.prepare(`UPDATE idempotency_keys SET status = 'not_committed', updated_at = ?
-    WHERE operation_id = ? AND actor = ? AND request_digest = ? AND status = 'claimed'
-      AND NOT EXISTS (SELECT 1 FROM revocation_guards WHERE operation_id = ? AND state = 'pending')`)
-    .run(new Date().toISOString(), operationId, actor, requestDigest, operationId).changes === 1).immediate();
+function closeClaimWithoutGuard(db: WalConnection["db"], identity: { operationId: string; actor: string; requestDigest: string }): Promise<boolean> {
+  return admitWalWrite(db, "wal-claim", () => {
+    const { operationId, actor, requestDigest } = identity;
+    return db.transaction(() => db.prepare(`UPDATE idempotency_keys SET status = 'not_committed', updated_at = ?
+      WHERE operation_id = ? AND actor = ? AND request_digest = ? AND status = 'claimed'
+        AND NOT EXISTS (SELECT 1 FROM revocation_guards WHERE operation_id = ? AND state = 'pending')`)
+      .run(new Date().toISOString(), operationId, actor, requestDigest, operationId).changes === 1).immediate();
+  });
 }
 
 /** Commit an already authorized and compiled mutation through the sole writer and its independent data plane. */
@@ -57,7 +60,7 @@ export async function commitGuardedWalChange(connection: WalConnection, change: 
         return { status: "not_committed", operationId, reason: "GUARD_CUTOFF_PENDING" };
       }
     }
-    claim = operations.claim(change);
+    claim = await admitWalWrite(db, "wal-claim", () => operations.claim(change));
   } catch {
     return recovery();
   }
@@ -68,28 +71,32 @@ export async function commitGuardedWalChange(connection: WalConnection, change: 
   const confirmNoCommit = async (reason: string): Promise<Result> => {
     let confirmed = false;
     if (guard && installed) {
-      confirmed = operations.confirmNotCommitted({ operationId, writerGeneration: guard.writerGeneration }).status === "not_committed";
+      confirmed = (await admitWalWrite(db, "wal-claim", () =>
+        operations.confirmNotCommitted({ operationId, writerGeneration: guard.writerGeneration }))).status === "not_committed";
       if (confirmed) await dataPlane.reconcileGuard(guard).catch(() => undefined);
     } else {
-      confirmed = closeClaimWithoutGuard(db, change);
+      confirmed = await closeClaimWithoutGuard(db, change);
     }
     return confirmed ? { status: "not_committed", operationId, reason } : recovery();
   };
 
   try {
     if (guard) {
-      installed = persistWalNarrowingGuard(db, { guard, currentPolicyRev: change.expected.policyRev, actor, requestDigest });
+      installed = await admitWalWrite(db, "wal-guard", () =>
+        persistWalNarrowingGuard(db, { guard, currentPolicyRev: change.expected.policyRev, actor, requestDigest }));
       if (!installed) return await confirmNoCommit("GUARD_UNVERIFIED");
       const ack = await dataPlane.installGuard(guard).catch((): GuardAck => ({ status: "unknown" }));
       if (ack.status !== "active") return await confirmNoCommit("ACCESS_GUARD_SYNC_UNAVAILABLE");
     }
 
-    const outcome = commitPreparedWalRevision(db, { ...change, guardGeneration: guard?.writerGeneration });
+    const outcome = await admitWalWrite(db, "wal-commit", () =>
+      commitPreparedWalRevision(db, { ...change, guardGeneration: guard?.writerGeneration }));
     if (outcome.status === "not_committed") return await confirmNoCommit(outcome.code);
     if (outcome.status === "uncertain") {
-      db.prepare(`UPDATE idempotency_keys SET status = 'recovery_required', updated_at = ?
-        WHERE operation_id = ? AND actor = ? AND request_digest = ? AND status = 'claimed'`)
-        .run(new Date().toISOString(), operationId, actor, requestDigest);
+      await admitWalWrite(db, "wal-claim", () =>
+        db.prepare(`UPDATE idempotency_keys SET status = 'recovery_required', updated_at = ?
+          WHERE operation_id = ? AND actor = ? AND request_digest = ? AND status = 'claimed'`)
+          .run(new Date().toISOString(), operationId, actor, requestDigest));
       return recovery();
     }
 
@@ -98,12 +105,15 @@ export async function commitGuardedWalChange(connection: WalConnection, change: 
     persistedReceipt = pending;
     const active = await dataPlane.activatePolicy(outcome.notice).catch(() => false);
     if (!active) return { status: "committed", receipt: pending };
-    const receipt = recordWalRuntimeAck(db, { operationId, activePolicyRev: policyRev });
+    const receipt = await admitWalWrite(db, "wal-receipt", () =>
+      recordWalRuntimeAck(db, { operationId, activePolicyRev: policyRev }));
     if (!receipt) return recovery(pending);
     persistedReceipt = receipt;
     if (guard) {
       const downstreamCut = await dataPlane.confirmCutoff(guard, policyRev).catch(() => false);
-      if (!releaseWalGuardAfterCutoff(db, { operationId, writerGeneration: guard.writerGeneration, activePolicyRev: policyRev, downstreamCut, expectedAuthorityRev: policyRev })) {
+      const released = await admitWalWrite(db, "wal-release", () =>
+        releaseWalGuardAfterCutoff(db, { operationId, writerGeneration: guard.writerGeneration, activePolicyRev: policyRev, downstreamCut, expectedAuthorityRev: policyRev }));
+      if (!released) {
         return recovery(receipt);
       }
       await dataPlane.reconcileGuard(guard).catch(() => undefined);
@@ -193,7 +203,7 @@ export async function commitGuardedWalEffect(connection: WalConnection, identity
         return { status: "not_committed", operationId, reason: "GUARD_CUTOFF_PENDING" };
       }
     }
-    claim = operations.claim({ operationId, actor, requestDigest });
+    claim = await admitWalWrite(db, "wal-claim", () => operations.claim({ operationId, actor, requestDigest }));
   } catch {
     return recovery();
   }
@@ -203,21 +213,24 @@ export async function commitGuardedWalEffect(connection: WalConnection, identity
   let installed = false;
   const confirmNoCommit = async (reason: string): Promise<Result> => {
     const confirmed = installed
-      ? operations.confirmNotCommitted({ operationId, writerGeneration: guard.writerGeneration }).status === "not_committed"
-      : closeClaimWithoutGuard(db, identity);
+      ? (await admitWalWrite(db, "wal-claim", () =>
+          operations.confirmNotCommitted({ operationId, writerGeneration: guard.writerGeneration }))).status === "not_committed"
+      : await closeClaimWithoutGuard(db, identity);
     if (confirmed && installed) await dataPlane.reconcileGuard(guard).catch(() => undefined);
     return confirmed ? { status: "not_committed", operationId, reason } : recovery();
   };
   /** Queryable recovery point after the effect ran: guard kept pending, claim flipped, no fate claimed. */
-  const markRecovery = (): void => {
+  const markRecovery = (): Promise<void> => admitWalWrite(db, "wal-claim", () => {
     db.prepare(`UPDATE idempotency_keys SET status = 'recovery_required', updated_at = ?
       WHERE operation_id = ? AND actor = ? AND request_digest = ? AND status = 'claimed'`)
       .run(new Date().toISOString(), operationId, actor, requestDigest);
-  };
+    return undefined;
+  });
 
   let persistedReceipt: WalRuntimeReceipt | undefined;
   try {
-    installed = persistWalNarrowingGuard(db, { guard, currentPolicyRev: expected.policyRev, actor, requestDigest });
+    installed = await admitWalWrite(db, "wal-guard", () =>
+      persistWalNarrowingGuard(db, { guard, currentPolicyRev: expected.policyRev, actor, requestDigest }));
     if (!installed) return await confirmNoCommit("GUARD_UNVERIFIED");
     const ack = await dataPlane.installGuard(guard).catch((): GuardAck => ({ status: "unknown" }));
     if (ack.status !== "active") return await confirmNoCommit("ACCESS_GUARD_SYNC_UNAVAILABLE");
@@ -239,13 +252,14 @@ export async function commitGuardedWalEffect(connection: WalConnection, identity
       prepared = null;
     }
     if (prepared === null || !preparedChangeMatchesIdentity(prepared, identity)) {
-      markRecovery();
+      await markRecovery();
       return recovery();
     }
 
-    const outcome = commitPreparedWalRevision(db, { ...prepared, guardGeneration: guard.writerGeneration });
+    const outcome = await admitWalWrite(db, "wal-commit", () =>
+      commitPreparedWalRevision(db, { ...prepared, guardGeneration: guard.writerGeneration }));
     if (outcome.status === "not_committed" || outcome.status === "uncertain") {
-      markRecovery();
+      await markRecovery();
       return recovery();
     }
 
@@ -254,11 +268,14 @@ export async function commitGuardedWalEffect(connection: WalConnection, identity
     persistedReceipt = pending;
     const active = await dataPlane.activatePolicy(outcome.notice).catch(() => false);
     if (!active) return { status: "committed", receipt: pending };
-    const receipt = recordWalRuntimeAck(db, { operationId, activePolicyRev: policyRev });
+    const receipt = await admitWalWrite(db, "wal-receipt", () =>
+      recordWalRuntimeAck(db, { operationId, activePolicyRev: policyRev }));
     if (!receipt) return recovery(pending);
     persistedReceipt = receipt;
     const downstreamCut = await dataPlane.confirmCutoff(guard, policyRev).catch(() => false);
-    if (!releaseWalGuardAfterCutoff(db, { operationId, writerGeneration: guard.writerGeneration, activePolicyRev: policyRev, downstreamCut, expectedAuthorityRev: policyRev })) {
+    const released = await admitWalWrite(db, "wal-release", () =>
+      releaseWalGuardAfterCutoff(db, { operationId, writerGeneration: guard.writerGeneration, activePolicyRev: policyRev, downstreamCut, expectedAuthorityRev: policyRev }));
+    if (!released) {
       return recovery(receipt);
     }
     await dataPlane.reconcileGuard(guard).catch(() => undefined);

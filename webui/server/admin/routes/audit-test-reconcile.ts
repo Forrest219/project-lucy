@@ -83,7 +83,7 @@ export async function reconcileWindowForTest(
     liveOperationIds: new Set(input.liveOperationIds ?? [])
   };
   if (read.ok) {
-    const summary = runIngressReconcileWindow(database, {
+    const summary = await runIngressReconcileWindow(database, {
       ...common,
       ledgerEntries: read.value.entries,
       windowMaxLedgerSeq: read.value.maxLedgerSeq
@@ -91,7 +91,7 @@ export async function reconcileWindowForTest(
     return { ok: true, summary, nowMs, nowMsOverridden: input.nowMs !== undefined };
   }
   if (read.reason === "read_budget_exceeded" && read.resume) {
-    const summary = runIngressReconcileWindow(database, {
+    const summary = await runIngressReconcileWindow(database, {
       ...common,
       ledgerEntries: [],
       windowMaxLedgerSeq: read.resume.maxLedgerSeq,
@@ -113,26 +113,34 @@ function parseJsonObject(raw: string): Record<string, unknown> {
 }
 
 /** Backfill access-log rows from ledger-known fields only. */
-export function backfillOperationsForTest(
+export async function backfillOperationsForTest(
   database: Database.Database,
   store: SecurityStore,
   operationIds: ReadonlyArray<string>
-): TestBackfillItem[] {
-  return operationIds.slice(0, MAX_BACKFILL_KEYS).map((operationId) => {
+): Promise<TestBackfillItem[]> {
+  const items: TestBackfillItem[] = [];
+  for (const operationId of operationIds.slice(0, MAX_BACKFILL_KEYS)) {
     const events = store.listEventsByOperation(operationId);
-    if (!events.ok) return { operationId, inserted: false, reason: `ledger_read_failed:${events.reason}` };
+    if (!events.ok) {
+      items.push({ operationId, inserted: false, reason: `ledger_read_failed:${events.reason}` });
+      continue;
+    }
     const received = events.value.find((event) => event.phase === "received");
-    if (!received) return { operationId, inserted: false, reason: "ledger_received_event_not_found" };
+    if (!received) {
+      items.push({ operationId, inserted: false, reason: "ledger_received_event_not_found" });
+      continue;
+    }
     const summary = parseJsonObject(received.resultSummary);
-    const inserted = insertReconstructedIngressRow(database, {
+    const inserted = await insertReconstructedIngressRow(database, {
       operationId,
       receivedAt: received.createdAt,
       actor: received.actor,
       endpointId: typeof summary.endpoint_id === "string" ? summary.endpoint_id : received.endpointId ?? undefined,
       attemptId: typeof summary.attempt_id === "string" ? summary.attempt_id : undefined
     });
-    return inserted ? { operationId, inserted } : { operationId, inserted, reason: "access_row_already_exists" };
-  });
+    items.push(inserted ? { operationId, inserted } : { operationId, inserted, reason: "access_row_already_exists" });
+  }
+  return items;
 }
 
 function requireAdmin(request: FastifyRequest, reply: FastifyReply): boolean {
@@ -193,7 +201,7 @@ export function registerAuditTestReconcileRoutes(app: FastifyInstance, env: Node
       reply.code(400);
       return { ok: false, error: { code: "BACKFILL_TARGET_REQUIRED" } };
     }
-    return { ok: true, data: { items: backfillOperationsForTest(database, store.value, operationIds) } };
+    return { ok: true, data: { items: await backfillOperationsForTest(database, store.value, operationIds) } };
   });
 
   return true;

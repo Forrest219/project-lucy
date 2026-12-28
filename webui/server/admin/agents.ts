@@ -994,13 +994,13 @@ async function writeGateTrace(
 ): Promise<void> {
   try {
     const db = await getAuditDb();
-    await dailySqlite(db, "trace-evidence", () => recordAccessGovernanceGateEvent({
+    await recordAccessGovernanceGateEvent({
       database: db,
       decision,
       overrideEvaluation: override ? { ok: override.ok } : undefined,
       overrideRequest,
       actor
-    }));
+    });
   } catch (error) {
     // Hot store failure must never break MCP / admin traffic, but it must be
     // visible because a governance write without evidence is an audit gap.

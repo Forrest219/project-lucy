@@ -849,18 +849,18 @@ it("C3 uses a single WAL claim, matching audit and monotonic delivery even after
     expect(await port.submit(identity, stamp, baseline, agent, token))
       .toMatchObject({ status: "committed", receipt: { runtimeAck: false } });
     expect(port.lookup(identity)).toEqual({ status: "pending" });
-    expect(() => port.mark(identity, 2, "unconfirmed")).toThrow();
+    await expect(port.mark(identity, 2, "unconfirmed")).rejects.toThrow();
     fixture.setActivationOk(true);
     fixture.setCurrentConfirmed(true);
     expect(await fixture.runtime.reconcilePendingAuthority()).toBe(true);
     expect(port.lookup(identity)).toMatchObject({ status: "committed", delivery: "not_sent", metadata: stamp });
-    expect(() => port.mark(identity, 2, "received")).toThrow();
-    port.mark(identity, 2, "unconfirmed");
+    await expect(port.mark(identity, 2, "received")).rejects.toThrow();
+    await port.mark(identity, 2, "unconfirmed");
     expect(port.lookup(identity)).toMatchObject({ delivery: "unconfirmed" });
-    expect(() => port.mark(identity, 2, "unconfirmed")).toThrow();
-    port.mark(identity, 2, "received");
+    await expect(port.mark(identity, 2, "unconfirmed")).rejects.toThrow();
+    await port.mark(identity, 2, "received");
     expect(port.lookup(identity)).toMatchObject({ delivery: "received" });
-    expect(() => port.mark(identity, 2, "received")).toThrow();
+    await expect(port.mark(identity, 2, "received")).rejects.toThrow();
     expect(port.lookup({ ...identity, actor: "mcp:other" })).toMatchObject({ status: "actor_mismatch" });
     expect(port.lookup({ ...identity, requestDigest: "1".repeat(64) })).toMatchObject({ status: "payload_mismatch" });
     expect(port.lookup({ ...identity, operationId: crypto.randomUUID() })).toMatchObject({ status: "conflict" });

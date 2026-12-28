@@ -65,6 +65,7 @@ import { parseAccessConfigText } from "../proxy/identity.js";
 import { stringifySafe } from "../yaml-safe.js";
 import { commitGuardedWalChange, type WalDataPlaneActivation } from "./guarded-wal-commit.js";
 import { createOperationClaimWriter } from "./wal-operation-claims.js";
+import { admitWalWrite } from "./wal-admission.js";
 import type { PolicyDependencies } from "./policy-revisions.js";
 import { readWalAccessDocument } from "./wal-document.js";
 import type { PreparedWalChange, WalCommitBaseline } from "./wal-revision-commit.js";
@@ -511,7 +512,8 @@ export function createWalTemplateRowsPort(deps: WalTemplateRowsPortDeps): WalTem
     if (db.prepare("SELECT 1 FROM idempotency_keys WHERE operation_id = ?").get(input.operationId)) {
       let claim;
       try {
-        claim = operations.claim({ operationId: input.operationId, actor: input.actor, requestDigest });
+        claim = await admitWalWrite(db, "wal-claim", () =>
+          operations.claim({ operationId: input.operationId, actor: input.actor, requestDigest }));
       } catch {
         return { kind: "recovery_required", operationId: input.operationId };
       }

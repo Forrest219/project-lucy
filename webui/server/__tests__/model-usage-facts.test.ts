@@ -98,12 +98,12 @@ describe("REQ-0257 model usage port", () => {
       producerKey: "fixture-producer",
       producerCapability: capability
     });
-    expect(writeModelUsageFinal({ ...ctx }, snapshot(ctx, 0), db).status).toBe("invalid");
-    expect(writeModelUsageFinal(ctx, snapshot(ctx, 0, { snapshotKind: "delta" }), db).reason).toBe("invalid_snapshot_kind");
-    expect(writeModelUsageFinal(ctx, { ...snapshot(ctx, 0), extra: 1 } as ModelUsageFinal, db).reason).toBe("unknown_key");
-    expect(writeModelUsageFinal(ctx, snapshot(ctx, 0, { inputTokens: -1 }), db).status).toBe("invalid");
+    expect((await writeModelUsageFinal({ ...ctx }, snapshot(ctx, 0), db)).status).toBe("invalid");
+    expect((await writeModelUsageFinal(ctx, snapshot(ctx, 0, { snapshotKind: "delta" }), db)).reason).toBe("invalid_snapshot_kind");
+    expect((await writeModelUsageFinal(ctx, { ...snapshot(ctx, 0), extra: 1 } as ModelUsageFinal, db)).reason).toBe("unknown_key");
+    expect((await writeModelUsageFinal(ctx, snapshot(ctx, 0, { inputTokens: -1 }), db)).status).toBe("invalid");
     const tampered = { ...ctx, captureAnchorMs: ctx.captureAnchorMs + 1 };
-    expect(writeModelUsageFinal(tampered, snapshot(ctx, 0), db).status).toBe("invalid");
+    expect((await writeModelUsageFinal(tampered, snapshot(ctx, 0), db)).status).toBe("invalid");
   });
 
   it("SC-06: insert, replay, conflict, stale, higher revision replace, immutable identity", async () => {
@@ -120,15 +120,15 @@ describe("REQ-0257 model usage port", () => {
       nowMs: now
     });
     const first = snapshot(ctx, 1, { observedAt: now, finishedAt: now });
-    expect(writeModelUsageFinal(ctx, first, db, now).status).toBe("inserted");
-    expect(writeModelUsageFinal(ctx, first, db, now).status).toBe("replayed");
-    expect(writeModelUsageFinal(ctx, { ...first, inputTokens: 4 }, db, now).status).toBe("conflict");
-    expect(writeModelUsageFinal(ctx, snapshot(ctx, 0, { observedAt: now, finishedAt: now }), db, now).status).toBe("stale");
-    expect(writeModelUsageFinal(ctx, snapshot(ctx, 2, { observedAt: now, finishedAt: now, inputTokens: 9 }), db, now).status).toBe("updated");
+    expect((await writeModelUsageFinal(ctx, first, db, now)).status).toBe("inserted");
+    expect((await writeModelUsageFinal(ctx, first, db, now)).status).toBe("replayed");
+    expect((await writeModelUsageFinal(ctx, { ...first, inputTokens: 4 }, db, now)).status).toBe("conflict");
+    expect((await writeModelUsageFinal(ctx, snapshot(ctx, 0, { observedAt: now, finishedAt: now }), db, now)).status).toBe("stale");
+    expect((await writeModelUsageFinal(ctx, snapshot(ctx, 2, { observedAt: now, finishedAt: now, inputTokens: 9 }), db, now)).status).toBe("updated");
     const row = db.prepare(`SELECT revision, input_tokens FROM model_usage_facts`).get() as { revision: number; input_tokens: number };
     expect(row.revision).toBe(2);
     expect(row.input_tokens).toBe(9);
-    expect(writeModelUsageFinal(ctx, snapshot(ctx, 3, { observedAt: now, finishedAt: now, model: "other-model" }), db, now).status).toBe("invalid");
+    expect((await writeModelUsageFinal(ctx, snapshot(ctx, 3, { observedAt: now, finishedAt: now, model: "other-model" }), db, now)).status).toBe("invalid");
   });
 
   it("SC-06/08: live inquiry can confirm before access_log; candidate/op-only stay unassigned; later parent does not upgrade", async () => {
@@ -152,7 +152,7 @@ describe("REQ-0257 model usage port", () => {
       tokenHashPrefix: "tok-a",
       nowMs: now
     });
-    expect(writeModelUsageFinal(confirmed, snapshot(confirmed, 1, { observedAt: now, finishedAt: now }), db, now).status).toBe("inserted");
+    expect((await writeModelUsageFinal(confirmed, snapshot(confirmed, 1, { observedAt: now, finishedAt: now }), db, now)).status).toBe("inserted");
     expect((db.prepare(`SELECT association, inquiry_key FROM model_usage_facts WHERE model_call_key = ?`).get(confirmed.modelCallKey) as { association: string; inquiry_key: string }).association).toBe("confirmed");
 
     const candidate = createVerifiedCostContext({
@@ -166,14 +166,14 @@ describe("REQ-0257 model usage port", () => {
       operationId: "op-1",
       nowMs: now
     });
-    expect(writeModelUsageFinal(candidate, snapshot(candidate, 1, { observedAt: now, finishedAt: now }), db, now).status).toBe("inserted");
+    expect((await writeModelUsageFinal(candidate, snapshot(candidate, 1, { observedAt: now, finishedAt: now }), db, now)).status).toBe("inserted");
     const cand = db.prepare(`SELECT association, inquiry_key FROM model_usage_facts WHERE model_call_key = ?`).get(candidate.modelCallKey) as {
       association: string;
       inquiry_key: string | null;
     };
     expect(cand.association).toBe("unassigned");
     expect(cand.inquiry_key).toBeNull();
-    expect(writeModelUsageFinal(candidate, snapshot(candidate, 2, { observedAt: now, finishedAt: now }), db, now).status).toBe("updated");
+    expect((await writeModelUsageFinal(candidate, snapshot(candidate, 2, { observedAt: now, finishedAt: now }), db, now)).status).toBe("updated");
     const frozen = db.prepare(`SELECT association, inquiry_key FROM model_usage_facts WHERE model_call_key = ?`).get(candidate.modelCallKey) as {
       association: string;
       inquiry_key: string | null;
@@ -197,7 +197,7 @@ describe("REQ-0257 model usage port", () => {
       producerCapability: capability,
       nowMs: oldAnchor
     });
-    expect(writeModelUsageFinal(expiredCtx, snapshot(expiredCtx, 1, { observedAt: oldAnchor, finishedAt: oldAnchor }), db, now).status).toBe("expired");
+    expect((await writeModelUsageFinal(expiredCtx, snapshot(expiredCtx, 1, { observedAt: oldAnchor, finishedAt: oldAnchor }), db, now)).status).toBe("expired");
 
     db.prepare(
       `INSERT INTO conversation_turns (turn_id, session_id, user_id, token_hash_prefix, question_source, created_at)
@@ -228,7 +228,7 @@ describe("REQ-0257 model usage port", () => {
          1, 1, 1, NULL, NULL, NULL, 2, '{}')`
     ).run(liveCtx.producerKey, liveCtx.scopeKey, liveCtx.modelCallKey, now, now, liveCtx.captureAnchorMs);
     db.prepare(`DELETE FROM conversation_turns WHERE turn_id = 'turn-old'`).run();
-    expect(writeModelUsageFinal(liveCtx, snapshot(liveCtx, 2, { observedAt: now, finishedAt: now }), db, now).status).toBe("expired_parent");
+    expect((await writeModelUsageFinal(liveCtx, snapshot(liveCtx, 2, { observedAt: now, finishedAt: now }), db, now)).status).toBe("expired_parent");
 
     const fresh = createVerifiedCostContext({
       instanceKey: "inst-a",
@@ -238,10 +238,10 @@ describe("REQ-0257 model usage port", () => {
       producerCapability: capability,
       nowMs: now - 10
     });
-    expect(writeModelUsageFinal(fresh, snapshot(fresh, 1, { observedAt: now, finishedAt: now }), db, now).status).toBe("inserted");
+    expect((await writeModelUsageFinal(fresh, snapshot(fresh, 1, { observedAt: now, finishedAt: now }), db, now)).status).toBe("inserted");
     await runAuditRetention({ database: db, now: new Date(now + 366 * 24 * 60 * 60 * 1000), journeyStateDir: path.join(projectRoot, "journeys") });
     expect(db.prepare(`SELECT COUNT(*) AS c FROM model_usage_facts WHERE model_call_key = ?`).get(fresh.modelCallKey) as { c: number }).toEqual({ c: 0 });
-    expect(writeModelUsageFinal(fresh, snapshot(fresh, 2, { observedAt: now, finishedAt: now }), db, now + 366 * 24 * 60 * 60 * 1000).status).toBe("expired");
+    expect((await writeModelUsageFinal(fresh, snapshot(fresh, 2, { observedAt: now, finishedAt: now }), db, now + 366 * 24 * 60 * 60 * 1000)).status).toBe("expired");
   });
 
   it("batch over 32 is invalid and missing producer leaves table empty", async () => {
@@ -255,7 +255,7 @@ describe("REQ-0257 model usage port", () => {
       producerKey: "fixture-producer",
       producerCapability: capability
     });
-    const batch = writeModelUsageFinalBatch(
+    const batch = await writeModelUsageFinalBatch(
       Array.from({ length: 33 }, () => ({ ctx, input: snapshot(ctx, 1) })),
       db
     );

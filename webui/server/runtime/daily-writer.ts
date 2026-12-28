@@ -157,7 +157,19 @@ export type DailySqliteOperation =
   | "trace-evidence"
   | "token-revoke"
   | "discovery-audit"
-  | "governance-snapshot";
+  | "governance-snapshot"
+  | "wal-claim"
+  | "wal-guard"
+  | "wal-commit"
+  | "wal-receipt"
+  | "wal-release"
+  | "trace-write"
+  | "trace-purge"
+  | "association-revision"
+  | "ingress-reconcile"
+  | "detail-fetch"
+  | "model-usage"
+  | "shared-operation";
 
 export type DailyFileOperation =
   | "file-write"

@@ -145,7 +145,7 @@ export async function invokeDelegatedWal(input: OpsToolInvocation, t: Change | T
           !fresh.revoked.includes(mutation.tokenHash)) {
         try {
           if (await channel.deliver(operationId, plaintext, record.validUntil,
-            () => port.mark(identity, rev, "unconfirmed"))) port.mark(identity, rev, "received");
+            () => port.mark(identity, rev, "unconfirmed"))) await port.mark(identity, rev, "received");
         } catch { /* Keep the most recent durable dispatch state, never resend. */ }
       }
       const final = port.lookup(identity);

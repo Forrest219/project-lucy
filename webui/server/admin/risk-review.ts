@@ -715,7 +715,7 @@ export function deriveReviewId(candidateId: string, reviewerId: string, reviewed
   return `${CANDIDATE_ID_PREFIX}-review-${candidateId}-${reviewerHash}-${new Date(reviewedAt).getTime()}`;
 }
 
-export function recordRiskReviewEvidence(input: RecordRiskReviewEvidenceInput): number {
+export async function recordRiskReviewEvidence(input: RecordRiskReviewEvidenceInput): Promise<number> {
   const noteCheck = sanitizeReviewerNote(input.note);
   if (!noteCheck.ok) {
     throw new Error(`[risk-review] refused reviewer note: ${noteCheck.reason}`);
@@ -730,7 +730,7 @@ export function recordRiskReviewEvidence(input: RecordRiskReviewEvidenceInput): 
     throw new Error(`[risk-review] refused reviewerId: ${reviewerIdCheck.reason}`);
   }
   const traceId = `risk-review-${input.candidateId}`;
-  const ids = writeEvidenceEvents(input.database, [
+  const ids = await writeEvidenceEvents(input.database, [
     {
       traceId,
       evidenceKind: "candidate_review",
@@ -827,7 +827,7 @@ export function registerRiskReviewRoutes(app: FastifyInstance): void {
         };
       }
       const db = await getAuditDb();
-      evidenceEventId = recordRiskReviewEvidence({
+      evidenceEventId = await recordRiskReviewEvidence({
         database: db,
         candidateId,
         note: noteCheck.value,

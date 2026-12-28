@@ -37,6 +37,7 @@
 
 import type { WalConnection } from "./wal-schema.js";
 import { markWalPublishDurableBoundary } from "../runtime/publish-verification-timing.js";
+import { isWalAdmissionOpen } from "./wal-admission.js";
 
 /** `idempotency_keys.status` domain, mirroring the DDL CHECK exactly. */
 export type OperationStatus = "claimed" | "committed" | "not_committed" | "recovery_required";
@@ -385,13 +386,13 @@ export function createOperationClaimWriter(conn: WalConnection): OperationClaimW
     },
     claim(input: ClaimOperationInput): OperationClaimOutcome {
       validateClaimInput(input);
-      if (db.inTransaction) return { status: "recovery_required" };
+      if (db.inTransaction && !isWalAdmissionOpen(db)) return { status: "recovery_required" };
       claimAttempted = true;
       return claimInTransaction.immediate(input);
     },
     confirmNotCommitted(input: AbortOperationInput): OperationAbortOutcome {
       validateAbortInput(input);
-      if (db.inTransaction) return { status: "rejected", reason: "verification_failed" };
+      if (db.inTransaction && !isWalAdmissionOpen(db)) return { status: "rejected", reason: "verification_failed" };
       try {
         return abortInTransaction.immediate(input);
       } catch (error) {
