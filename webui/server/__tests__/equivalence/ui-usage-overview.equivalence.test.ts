@@ -30,8 +30,11 @@ describe("F-5 ui-usage overview equivalence", () => {
       const now = new Date("2026-11-15T12:00:00Z");
       await queryUiUsageOverview(hours, now); // creates the table
       const db = await getAuditDb();
-      // Keep the pre-fix sample population stable when the 0.42 metrics page is added.
-      const historicalPages = UI_USAGE_PAGES.filter(p => p.pageKey !== "metrics");
+      // Keep the seeded RNG population identical to the pre-fix catalog.
+      // Verify every later addition separately, without regenerating the golden.
+      const modelingPages = new Set(["modeling-products", "modeling-product", "modeling-runs", "modeling-run"]);
+      const modelingMenus = new Set(["modeling-products", "modeling-runs"]);
+      const historicalPages = UI_USAGE_PAGES.filter(p => p.pageKey !== "metrics" && !modelingPages.has(p.pageKey));
       const rand = rng(21);
       const ins = db.prepare("INSERT INTO ui_page_views (ts, admin_id, page_key, menu_id, group_id) VALUES (?,?,?,?,?)");
       db.transaction(() => {
@@ -45,10 +48,24 @@ describe("F-5 ui-usage overview equivalence", () => {
       const result = await queryUiUsageOverview(hours, now);
       expect(result.pages.filter(p => p.id === "metrics")).toEqual([{ id: "metrics", label: "指标清单", visits: 0 }]);
       expect(result.menus.filter(m => m.id === "semantic-metrics")).toEqual([{ id: "semantic-metrics", label: "指标清单", visits: 0 }]);
+      expect(result.groups.filter(g => g.id === "data-modeling")).toEqual([
+        { id: "data-modeling", label: "数据加工", visits: 0 }
+      ]);
+      const lists = [
+        { id: "modeling-runs", label: "加工运行", visits: 0 },
+        { id: "modeling-products", label: "数据产品", visits: 0 }
+      ];
+      expect(result.menus.filter(m => modelingMenus.has(m.id))).toEqual(lists);
+      expect(result.pages.filter(p => modelingPages.has(p.id))).toEqual([
+        { id: "modeling-product", label: "产品详情", visits: 0 },
+        ...lists,
+        { id: "modeling-run", label: "运行详情", visits: 0 }
+      ]);
       expectMatchesGolden(`ui-usage-overview-${hours}h`, {
         ...result,
-        pages: result.pages.filter(p => p.id !== "metrics"),
-        menus: result.menus.filter(m => m.id !== "semantic-metrics")
+        groups: result.groups.filter(g => g.id !== "data-modeling"),
+        pages: result.pages.filter(p => p.id !== "metrics" && !modelingPages.has(p.id)),
+        menus: result.menus.filter(m => m.id !== "semantic-metrics" && !modelingMenus.has(m.id))
       });
     });
   }
