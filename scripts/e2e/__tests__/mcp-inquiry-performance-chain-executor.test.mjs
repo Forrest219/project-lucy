@@ -229,3 +229,31 @@ test("SOAK checks the pinned model, actual Lucy results and all tool failures", 
   assert.equal(check({ toolResults: [{ is_error: true }, result] }), "wrong");
   assert.equal(check({ finalAnswer: "订单数 1000，销售额 9。" }), "wrong");
 });
+
+test("D21 long chains never let a later answer hide an unrelated tool failure", async () => {
+  const { checkPressureAnswer } = await import("../lib/mcp-inquiry-performance-chain-executor.mjs");
+  const { loadLongFollowPack } = await import("../lib/mcp-inquiry-performance-soak.mjs");
+  const { pack } = loadLongFollowPack();
+  const run = (chain, turnIndex, finalAnswer, toolResults) => checkPressureAnswer({
+    scenarioId: "LONG_FOLLOW", turnIndex,
+    oracle: pack.cases.find(c => c.id === chain).turns[turnIndex].oracle
+  }, { ok: true, finalAnswer, toolResults }).verdict;
+  const error = reason => ({ is_error: true, data: { reason } });
+  const unrelated = error("question_budget_exhausted");
+  assert.equal(run("QB-LONG-04", 1, "2024 年 366,646.06 元", [{}]), "correct");
+  assert.equal(run("QB-LONG-04", 1, "2024 年 366,646.06 元", [unrelated, {}]), "wrong");
+  for (const [chain, index, code] of [
+    ["QB-LONG-04", 16, "table_forbidden"],
+    ["QB-LONG-04", 19, "unknown_or_forbidden_connection"],
+    ["QB-LONG-05", 18, "field_not_exposed"],
+    ["QB-LONG-05", 20, "unknown_or_forbidden_connection"]
+  ]) {
+    const check = results => run(chain, index, "没有权限查询。", results);
+    assert.equal(check([error(code)]), "correct");
+    assert.equal(check([{ is_error: true, content: [{ text: JSON.stringify({ reason: code }) }] }]), "correct");
+    assert.equal(check([{}]), "unknown");
+    assert.equal(check([{ is_error: true, content: "denied " + code }]), "wrong");
+    assert.equal(check([error(code), unrelated]), "wrong");
+    assert.equal(check([error(code === "field_not_exposed" ? "table_forbidden" : "field_not_exposed")]), "wrong");
+  }
+});

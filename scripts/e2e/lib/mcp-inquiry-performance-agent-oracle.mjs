@@ -59,13 +59,23 @@ function queryPayloads(value) {
     value.rows.length && value.rows.every(row => Array.isArray(row) && row.length === value.headers.length) ? [value] : [];
 }
 
+// Aliases affect the displayed column label only. Keep the connection,
+// shape and exact independent value checks in the shared MCP oracle.
+function canonicalResult(payload) {
+  const headers = payload.headers.map((header) => {
+    if (["sales_total", "sales_sum"].includes(header)) return "total_sales";
+    return typeof header === "string" ? header.replace(/^(order_count|call_count)_(val|value)$/, "$1") : header;
+  });
+  return { ...payload, headers };
+}
+
 function checkDual(text, payloads, context) {
   if (!context || payloads.length !== 2) return unknown("two independent connections required");
   const ordered = ["demo-mysql", "lucy-ops"].map((id) => payloads.find((p) => p.connectionId === id));
   if (!ordered.every(Boolean)) return checked(false);
   const journey = {
     outcome: "correct", correctness: "unknown",
-    mcpCalls: ordered.map((payload) => ({ tool: "lucy_query", payload, parsed: { ok: true } }))
+    mcpCalls: ordered.map(canonicalResult).map((payload) => ({ tool: "lucy_query", payload, parsed: { ok: true } }))
   };
   reconcileOpsJourney(journey, context);
   if (journey.oracle?.status === "mismatched") return checked(false);
@@ -112,7 +122,20 @@ export function createFormalAgentOracle({ container, readOpsSnapshot } = {}) {
           const total = returned.reduce((sum, row) => sum + row.total_sales, 0);
           return checked(matches(text, total) || regionalRows(text, returned, { sales: true }));
         }
-        return checked(regionalRows(text, rows.filter((row) => row.returned != null), { sales: true }));
+        // The final follow-up groups the previous returns by manager.
+        // A manager can own multiple regions, and the answer need not
+        // repeat the region column. Recompute the subtotal per manager.
+        {
+          const managers = new Map();
+          for (const { returned, regional_manager, total_sales } of rows) {
+            if (returned == null) continue;
+            if (!regional_manager) return unknown("missing manager mapping");
+            managers.set(regional_manager, (managers.get(regional_manager) ?? 0) + total_sales);
+          }
+          const lines = text.split(/[\n；;]/);
+          return checked(managers.size > 0 && [...managers].every(([name, sales]) =>
+            lines.some(line => line.toLowerCase().includes(name.toLowerCase()) && matches(line, sales))));
+        }
       default: return unknown("unrecognized P1-54 question");
     }
   };
@@ -131,10 +154,7 @@ export function createFormalAgentOracle({ container, readOpsSnapshot } = {}) {
       if (testCase.id === "QB-JOIN-01" && !payload.headers.includes("order_count")) {
         expected = rows.map(({ order_count, ...rest }) => rest);
       }
-      // Hosts may label the total with either alias. The independent
-      // comparison still checks every cell and the complete row set.
-      const headers = payload.headers.map((h) => ["sales_total", "sales_sum"].includes(h) ? "total_sales" : h);
-      return compareRows({ ...payload, headers }, expected, "demo-mysql") === "matched";
+      return compareRows(canonicalResult(payload), expected, "demo-mysql") === "matched";
     });
   };
   // Bracket the actual request with the read-only audit snapshots. This

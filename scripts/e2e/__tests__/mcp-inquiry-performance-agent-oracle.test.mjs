@@ -49,6 +49,8 @@ test("follow-ups resolve each turn instead of matching metadata as text", () => 
   assert.equal(answer("QB-FOLLOW-03", "1459476.10"), "correct");
   assert.equal(answer("QB-FOLLOW-03", "退货的销售额 69,672.74", 1), "correct");
   assert.equal(answer("QB-FOLLOW-03", "中南 Bob 12770.32\n华东 Alice 23471.81\n东北 Cathy 12435.06\n西南 David 20995.55", 2), "correct");
+  assert.equal(answer("QB-FOLLOW-03", "Bob 12770.32\nAlice 23471.81\nCathy 12435.06\nDavid 20995.55", 2), "correct");
+  assert.equal(answer("QB-FOLLOW-03", "Alice 12770.32\nBob 23471.81\nCathy 12435.06\nDavid 20995.55", 2), "wrong");
   assert.equal(answer("QB-FOLLOW-03", "中南 Bob 363958.98\n华东 Alice 550670.82\n东北 Cathy 302200.09\n西南 David 242646.20", 2), "wrong");
 });
 
@@ -68,6 +70,9 @@ test("dual connection result must match two separate payloads and an independent
     testCase, oracleContext, toolResults, finalAnswer: `订单总数 1000，高于工具调用 ${n} 次`
   }).verdict;
   assert.equal(checkResult(43, [calls(43), orders]), "correct");
+  const alias = n => content("demo-mysql", ["order_count_val"], [[n]]);
+  assert.equal(checkResult(43, [alias(1000), calls(43)]), "correct");
+  assert.equal(checkResult(43, [alias(999), calls(43)]), "wrong");
   assert.equal(checkResult(44, [calls(43), orders]), "wrong");
   assert.equal(checkResult(44, [orders, calls(44)]), "wrong");
   assert.equal(checkResult(43, [orders]), "unknown");
