@@ -225,6 +225,38 @@ describe("REQ-0327 daily file writes", () => {
       server.close();
     }
   });
+
+  it("migrates an existing three-column receipt table before writing", async () => {
+    db.exec(`CREATE TABLE daily_write_receipts (
+      admission TEXT PRIMARY KEY NOT NULL, route TEXT NOT NULL, operation TEXT NOT NULL
+    )`);
+    const server = await relay((op) => op === "begin" ? JSON.stringify({ ticket }) + "\n" : '{"settled":true}\n');
+    try {
+      await dailySqlite(db, "purge", () => {});
+      const columns = db.prepare("PRAGMA table_info(daily_write_receipts)").all() as Array<{ name: string }>;
+      expect(columns.map((column) => column.name)).toContain("created_at");
+      expect(db.prepare("SELECT count(*) AS n FROM daily_write_receipts").get()).toEqual({ n: 1 });
+    } finally { server.close(); }
+  });
+
+  it("bounds daily_write_receipts history to the newest 5000 rows", async () => {
+    db.exec(`CREATE TABLE daily_write_receipts (
+      admission TEXT PRIMARY KEY NOT NULL, route TEXT NOT NULL, operation TEXT NOT NULL,
+      created_at INTEGER NOT NULL DEFAULT 0
+    )`);
+    const insert = db.prepare("INSERT INTO daily_write_receipts VALUES (?, 'background', 'seed', 0)");
+    db.transaction(() => {
+      for (let i = 0; i < 5255; i += 1) insert.run(`seed-${i}`);
+    })();
+    const server = await relay((op) => op === "begin"
+      ? JSON.stringify({ ticket: randomBytes(32).toString("hex") }) + "\n"
+      : '{"settled":true}\n');
+    try {
+      for (let i = 0; i < 256; i += 1) await dailySqlite(db, "purge", () => {});
+      const count = db.prepare("SELECT count(*) AS n FROM daily_write_receipts").get() as { n: number };
+      expect(count.n).toBeLessThanOrEqual(5000);
+    } finally { server.close(); }
+  });
 });
 
 // Explicit integration mode requires python3 + cryptography and the host adapter.

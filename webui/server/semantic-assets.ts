@@ -1408,7 +1408,8 @@ async function writeSnapshot(
   const sorted = entries.filter((e) => e.endsWith(".json")).sort();
   const toRemove = sorted.slice(0, Math.max(0, sorted.length - MAX_SNAPSHOTS));
   for (const old of toRemove) {
-    await dailyWrite("file-remove", () => rm(path.join(dir, old), { recursive: true, force: true }));
+    await dailyWrite("file-remove", () => rm(path.join(dir, old), { recursive: true, force: true }))
+      .catch(() => undefined);
   }
 }
 

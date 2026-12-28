@@ -178,12 +178,14 @@ export async function dailyWrite<T>(operation: DailyFileOperation, body: () => P
   return value;
 }
 
+const receiptCounters = new WeakMap<object, number>();
+const receiptTables = new WeakSet<object>();
+
 /**
  * The body may only use synchronous writes on this connection. No awaits,
  * external effects or nested transaction boundaries. Startup/migration work
  * and other stores require separate coverage before a switch is possible.
  */
-const receiptCounters = new WeakMap<object, number>();
 
 export async function dailySqlite<T>(
   db: Database.Database,
@@ -222,6 +224,13 @@ export async function dailySqlite<T>(
       admission TEXT PRIMARY KEY NOT NULL, route TEXT NOT NULL, operation TEXT NOT NULL,
       created_at INTEGER NOT NULL DEFAULT 0
     )`);
+    if (!receiptTables.has(db)) {
+      const columns = db.prepare("PRAGMA table_info(daily_write_receipts)").all() as Array<{ name: string }>;
+      if (!columns.some((column) => column.name === "created_at")) {
+        db.exec("ALTER TABLE daily_write_receipts ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0");
+      }
+      receiptTables.add(db);
+    }
     db.prepare("INSERT INTO daily_write_receipts VALUES (?, ?, ?, ?)").run(
       createHash("sha256").update(ticket).digest("hex"), target.route, operation, Date.now());
     const count = (receiptCounters.get(db) ?? 0) + 1;
