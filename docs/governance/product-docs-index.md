@@ -12,7 +12,7 @@
 
 The customer delivery is headless. Customer-facing docs start with Docker Compose or the single-replica Helm path, customer configuration, Lucy MCP Proxy, Agent MCP client config, and smoke/eval evidence.
 
-Lucy 的正式产品定位是 **data agent context compiler + governed MCP runtime + Agent Live Report plane**（见愿景 v1.6 §1）。差异化主张「口径、权限、语境是模型之外的资产，模型换代它们不变」及自建 / 外购判据见愿景 §1.2。定位与目标事实源如下：
+Lucy 面向企业 Data-for-AI，把数据与业务口径编译为模型无关的语义契约，为消费侧和治理侧 Agent 提供受治理的数据运行时。Agent Live Report 属于下游扩展。定位与取舍见[产品愿景](vision.md) §1、§5、§6，当前交付能力以专项合同和验证记录为准。
 
 | Source | Purpose |
 |---|---|

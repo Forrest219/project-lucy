@@ -357,6 +357,22 @@ Spec 自身「状态」行若带 `阶段:<CODE>` 或 `<CODE>｜` 前缀，须与
 
 既有机器门禁（`lint:spec` / `lint:terminology` / `lint:ia-boundary`）只覆盖**机器可判定项**（路由 / API / 术语 / 元数据），**几乎不覆盖文档形态**。门禁全绿**不等于**文档合规。2026-10-29 实测：一份按规范写就的 Spec／Plan 仍有两处形态不合规（Design System 小节未用规定模板、新增 lint 命令未在测试门禁文档登记），而当时三个机器门禁**全部全绿**。
 
+<a id="alignment"></a>
+### 总纲登记与退回规则
+
+适用时机见[开发总纲](DEVELOPMENT.md#core-standards)。新增标准名 Spec、Plan、Roadmap 按 [REQ-0334 §2–5](../specs/lucy-20261228-core-standards-spec.md) 在前 60 行首张元数据表登记。以下为写作示例，具体批准语义只在各总纲及裁定账维护。
+
+| 字段 | 示例 |
+|---|---|
+| 适用域 | 产品取舍、架构 |
+| 对齐依据 | [愿景](vision.md) |
+| 架构对齐 | AUTH-06 · AR-05 |
+
+- 适用域多选用顿号。产品取舍域在二级“产品取舍”标题下逐行写“任务：”“取舍：”“可验证结果：”。Plan 可链接同编号合规 Spec 继承这一节。WebUI 域另填“设计章节”，指向设计系统的编号文件。依据和设计章节使用仓内相对 Markdown 文件链接，节号另写。不适用须独占并另写“原因”，仍需依据。
+- 未登记存量仅限冻结清单。原架构行不得撤销，新增任一登记行即全检；实质变更必须补表。迁移和删除时同批从 `docs/governance/alignment-legacy.json` 移除路径，禁止扩张。单文件检查不因未跟踪而放行。
+- 总纲修订同批更新框架版本，作者核对变更报告，补查行内引用、需求与范围单，列出新增、变更、废止及受影响 REQ 和处置。已确权冲突按框架 §5 办理，保留旧证据。
+- 独立评审对照真实差异。声明不实、空泛理由、循环空引、草稿冒充批准、画像缺补偿或只有拒绝测试都须退回。无新文档的 PR 也要描述影响、依据、例外与实测。机器仅能证明结构和引用可定位。
+
 ### 落盘清单（逐条勾销）
 
 | # | 要求 | 出处 | 机器门禁 |
@@ -384,7 +400,7 @@ Spec 自身「状态」行若带 `阶段:<CODE>` 或 `<CODE>｜` 前缀，须与
 | 21 | **导航 IA 变更须委托人独立确认**：增删改一级分组、二级菜单项或二级页内分页 Tab 时，Spec／Plan 可提案，但改运行导航前必须有针对当次清单的明示确认；终稿确权／开发授权／功能收口均不代替。确认后同批更新 `06-navigation-ia.md` | 本文件「导航信息架构变更：委托人独立确认」 | 无（人工；`lint:ia-boundary` 不代替） |
 | 22 | **修复后验证优先级：Day-0 第一梯队，长时间高频第二梯队**：修复进可跑环境后先跑约 5～10 分钟 Day-0（核心逻辑快验＋高度还原案发现场；规模水位可保留）；长时间／高频／全量高压默认第二梯队，不抢先、不代替 Day-0。触及授权写／发布协调／展示快照时 Day-0 含加表或加 MCP 工具 | 本文件「修复后验证分层：Day-0 与长周期」 | 无（评审／收口出门人工；错题举一反三） |
 | 23 | **最低充分夹具档**：新功能 Spec／配对 Plan／UAT `fixtures.md` 须声明夹具档（`lean`｜`scale`｜`target-3m`｜`target-10k`）及复用策略（复用已有卷｜ensure 一次｜小批量自建）；禁止无故抬到 `target-10k` 重 seed；万表先 `check` 并区分数据水位 vs 2C／4Gi 资源 FAIL。水位数字只引用 [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)，不另抄一套 | 本文件「夹具档与复用」＋ [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)＋ Plan [`lucy-20261209-fixture-tier-reuse-guidance-plan.md`](../plans/lucy-20261209-fixture-tier-reuse-guidance-plan.md) | 无（评审／起草人工；本批不加 `lint:spec-docs` 机器规则） |
-| 24 | **架构对齐登记**：触及总纲管辖面（MCP 协议面／权限授权／治理面执行协议）的 Spec／Plan 头部必须含「架构对齐」字段，登记现行总纲规则编号（如 `MCP §6.3 · MCP ADR-04 · AUTH-06 · 治理面 §2 · AR-04 · ADJ-001`，分隔符 `·`／`、`／`；`）；总纲修订后，涉管 Spec 在终稿确权（S2）前须复核版本漂移。**门禁全绿 ≠ 架构对齐** | [`docs/roadmap/lucy-20261212-product-architecture-framework.md`](../roadmap/lucy-20261212-product-architecture-framework.md) §1／§4／§5 与 [`docs/governance/arch-decisions.md`](arch-decisions.md) | `lint:spec-docs`（规则 `arch-align`：引用无法识别或 ADJ 条目不存在 ⇒ 阻塞；触及管辖面但缺字段 ⇒ 提示不阻塞）＋评审人工 |
+| 24 | **架构对齐登记**：触及总纲管辖面（MCP 协议面／权限授权／治理面执行协议）的 Spec／Plan 头部必须含「架构对齐」字段，登记现行总纲规则编号（如 `MCP §6.3 · MCP ADR-04 · AUTH-06 · 治理面 §2 · AR-04 · ADJ-001`，分隔符 `·`／`、`／`；`）；总纲修订后，涉管 Spec 在终稿确权（S2）前须复核版本漂移。**门禁全绿 ≠ 架构对齐** | [`docs/roadmap/lucy-20261212-product-architecture-framework.md`](../roadmap/lucy-20261212-product-architecture-framework.md) §1／§4／§5 与 [`docs/governance/arch-decisions.md`](arch-decisions.md) | `lint:spec-docs`（规则 `arch-align`：引用无法定位、版本不符或已声明架构域却缺字段 ⇒ 阻塞；仅关键词疑似命中 ⇒ 提示，评审确认涉管后须补齐）＋评审人工 |
 
 ### 交互合同
 

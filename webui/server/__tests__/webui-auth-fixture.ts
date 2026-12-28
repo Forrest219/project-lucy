@@ -1,5 +1,6 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
+import { setTimeout as delay } from "node:timers/promises";
 import path from "node:path";
 import { parse } from "yaml";
 import { resetAdminsCache } from "../auth/admins-store.js";
@@ -42,6 +43,40 @@ export type AuthFixture = {
   readAdmins(): Promise<Array<Record<string, unknown>>>;
   restore(): Promise<void>;
 };
+
+// Run teardown in order even when stopping the server or closing a store fails.
+// Preserve the original error (or all errors if more than one stage failed).
+export async function runFixtureCleanup(...steps: (() => void | Promise<void>)[]): Promise<void> {
+  const errors: unknown[] = [];
+  for (const step of steps) {
+    try {
+      await step();
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  if (errors.length === 1) throw errors[0];
+  if (errors.length > 1) throw new AggregateError(errors, "Session fixture cleanup failed");
+}
+
+// A file can appear after recursive rm lists the directory but before rmdir.
+// Node's maxRetries also retries unrelated errors. Only re-scan on ENOTEMPTY.
+async function removeSessionRoot(root: string): Promise<void> {
+  const backoff = [10, 20];
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await rm(root, { recursive: true, force: true });
+      return;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code !== "ENOTEMPTY") throw error;
+      if (attempt === backoff.length) {
+        console.error("Session fixture root still non-empty after %d attempts", attempt + 1);
+        throw error;
+      }
+      await delay(backoff[attempt]);
+    }
+  }
+}
 
 export async function createAuthFixture(options: { secret: "env" | "file" }): Promise<AuthFixture> {
   const root = await mkdtemp(path.join(os.tmpdir(), "lucy-session-"));
@@ -101,14 +136,18 @@ export async function createAuthFixture(options: { secret: "env" | "file" }): Pr
       return doc.admins ?? [];
     },
     async restore() {
-      closeSecurityStore();
-      for (const key of ENV_KEYS) {
-        if (saved[key] === undefined) delete process.env[key];
-        else process.env[key] = saved[key];
-      }
-      resetAdminsCache();
-      resetSessionSecretCache();
-      await rm(root, { recursive: true, force: true });
+      await runFixtureCleanup(
+        closeSecurityStore,
+        () => {
+          for (const key of ENV_KEYS) {
+            if (saved[key] === undefined) delete process.env[key];
+            else process.env[key] = saved[key];
+          }
+        },
+        resetAdminsCache,
+        resetSessionSecretCache,
+        () => removeSessionRoot(root)
+      );
     }
   };
 }

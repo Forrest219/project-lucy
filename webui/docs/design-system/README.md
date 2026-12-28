@@ -4,8 +4,8 @@
 |---|---|
 | 文档名称 | Lucy WebUI Design System |
 | 文档类型 | Spec |
-| 版本 | v1.1 |
-| 撰写日期 | 2026-08-04（v1.1：2026-12-28） |
+| 版本 | v1.2 |
+| 撰写日期 | 2026-08-04（v1.2：2026-12-28） |
 | 撰写人 | Codex |
 | 委托人 | zhangxingchen |
 | 基于材料 | `docs/ui-ux-feedback/README.md`、`webui/src/app/app.css`、按钮一致性修复需求 |
@@ -33,7 +33,7 @@
 - `14-components-filter-input.md`：筛选栏文本输入框（`value` 源、URL 跟随、清除动作 `reset`、INV-1–INV-3）
 - `15-components-overlay.md`：浮层规范（Drawer / Dialog 选型、统一 Radix 基座与类名族、可达性；存量迁移目标见 §2）
 - `20-patterns-page-layout.md`：页面布局模式骨架（列表页/概览页/配置页；含 AsyncRegion、发布工作台三栏、侧栏账户菜单）
-- `21-patterns-docs-site.md`：公开文档站 `/help` 的布局、字阶、目录、表格、代码块、搜索、响应式与验收（v1.0，`REQ-0326`／`UX-HELP`；MiniMax Docs 对标）
+- `21-patterns-docs-site.md`：公开文档站 `/help` 的布局、字阶、目录、表格、代码块、搜索、响应式与验收（v1.1，`REQ-0326`／`UX-HELP`；MiniMax Docs 对标）
 - `16-patterns-states.md`：空状态、加载态、错误态
 - `25-new-page-blueprint.md`：新建／改版页蓝图（三类骨架、路由同步清单、提示词规范；`REQ-0123`）
 - `30-pr-compliance-template.md`：PR 的 Design System Compliance 模板
