@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { loadQuestionBank, parseCli } from "../run-mcp-inquiry-performance.mjs";
 import { demoTurnTruth, followControl } from "../lib/mcp-inquiry-performance-demo-oracle.mjs";
-import { createDemoAgentJudge } from "../lib/mcp-inquiry-performance-agent-oracle.mjs";
+import { createDemoAgentJudge, firstVerifiedQuery } from "../lib/mcp-inquiry-performance-agent-oracle.mjs";
 
 const { cases } = loadQuestionBank(parseCli(["--trigger", "pr"]).options.questionBankPath);
 const table = rows => ({ headers: Object.keys(rows[0]), rows: rows.map(row => Object.values(row)) });
@@ -19,11 +19,13 @@ function inputs(id) {
         { type: "tool", name: "mcp__lucy__data_query_run", hostToolId: "one", input },
         { type: "tool_result", hostToolId: "one", result: [{ type: "text",
           text: JSON.stringify({ ...answer, connectionId: "demo-mysql" }) }] },
-        ...turnIndex ? [] : [
-        { type: "tool", name: "mcp__lucy__data_schema_get", hostToolId: "schema",
-          input: { connectionId: "demo-mysql", sourceName: "superstore_orders" } },
-        { type: "tool_result", hostToolId: "schema", result: { sourceName: "superstore_orders", yaml: "name: superstore_orders" } }
-      ]] : [] };
+        ...(turnIndex ? [] : [
+          { type: "tool", name: "mcp__lucy__data_schema_get", hostToolId: "schema",
+            input: { connectionId: "demo-mysql", sourceName: "superstore_orders" } },
+          { type: "tool_result", hostToolId: "schema",
+            result: { sourceName: "superstore_orders", yaml: "name: superstore_orders" } }
+        ])
+      ] : [] };
   });
 }
 
@@ -120,4 +122,28 @@ test("supplemental numerator must itself match the independent aggregate", () =>
   answer.rows[0][answer.headers.indexOf("total_profit")] += 1;
   assert.equal(judge({ ...c, finalAnswer: JSON.stringify(answer) }).reason, "incorrect_final_answer");
   assert.equal(judge(c).verdict, "correct");
+});
+
+test("a successful schema receipt is distinct from a first correct query", () => {
+  const [r] = inputs("QB-FOLLOW-01");
+  assert.equal(firstVerifiedQuery({ ...r, event: r.events[3] }), false);
+  assert.equal(firstVerifiedQuery({ ...r, event: r.events[1] }), true);
+  r.events[0].input.filters[0].value = "2025-11-20";
+  assert.equal(firstVerifiedQuery({ ...r, event: r.events[1] }), false);
+});
+
+test("fact-side anchor and null groups are mandatory on both returns turns", () => {
+  const [a,b,c] = inputs("QB-FOLLOW-03");
+  const judge = createDemoAgentJudge();
+  judge(a);
+  const swapped = structuredClone(b);
+  swapped.events[0].input.dimensions.reverse();
+  assert.equal(judge(swapped).reason, "unverified_dimension");
+  for (const turn of [b,c]) {
+    const answer = JSON.parse(turn.finalAnswer);
+    answer.rows = answer.rows.filter(row => !row.includes(null));
+    turn.finalAnswer = JSON.stringify(answer);
+    turn.events[1].result = { connectionId: "demo-mysql", ...answer };
+    assert.equal(judge(turn).reason, "incomplete_join_groups");
+  }
 });

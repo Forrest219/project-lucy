@@ -12,6 +12,10 @@
 
 **增量复核**　日常功能按[实际影响分级](../../../../governance/DEVELOPMENT.md#mip-分级验收)。专项保留原始判定，逐项另附[配对归因](../../../../plans/lucy-20261216-mip-regression-attribution-plan.md)。PR lite 通过不覆盖真实 Agent。独立复核只针对绑定提交和场景。
 
+## PR 真实 Agent 与确定性对照
+
+[REQ-0340](../../../../specs/lucy-20261228-req0340-mip-oracle-spec.md) 使用[隔离双身份与判分规则](fixtures.md#pr-agent-pair)。[真实跑次](runs/2026-12-28-req0340/report.md)与全局历史分开登记。`seed --trigger pr --lite` 的直连结果不能代替 D11 真实宿主。涉及来源可见性时，另查实际命中的工具回执、受限身份与合法恢复，不能仅以题目名称推定覆盖。
+
 ## 目标
 
 验证 Spec SC-01–SC-15：真实用户自然提问到正确完整答复可计时、可按场景复算、可与已接受基线比较，并能通过持续门禁发现绝对越线和相对回退。套件只测性能与证据，不实施或验收某个具体产品优化。

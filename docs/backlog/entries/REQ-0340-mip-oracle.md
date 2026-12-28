@@ -4,8 +4,10 @@
 |---|---|
 | 稳定 ID | REQ-0340 |
 | 类型 | 跨版本工程治理 · P1 · 不入核心分母 |
-| 阶段 | S3｜v1.0 终稿已确权，依委托人 2026-12-28 明示治理及恢复验证授权实施 |
+| 阶段 | S4.1｜v1.0 测程已实施，工程验收及同候选复验进行中 |
 | 授权边界 | 2026-12-28 委托人明确要求独立治理真值缺口、核实真实 Agent 失败根因、明确阻断边界并恢复验证。范围为测程和验收治理，不更改产品权限、生产配置或发布条件。 |
+
+[Spec](../../specs/lucy-20261228-req0340-mip-oracle-spec.md) · [Plan](../../plans/lucy-20261228-req0340-mip-oracle-plan.md) · [独立终审](../../reviews/2026-12-28-req0340-independent-review.md) · [工程验收](../../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-req0340/report.md)
 
 ## 问题验证
 

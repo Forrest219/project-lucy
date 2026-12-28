@@ -1,0 +1,15 @@
+[
+  {
+    "profile": "canonical",
+    "tools": [
+      "data_schema_get"
+    ]
+  },
+  {
+    "profile": "legacy",
+    "tools": [
+      "lucy_read_source",
+      "lucy_freshness"
+    ]
+  }
+]
