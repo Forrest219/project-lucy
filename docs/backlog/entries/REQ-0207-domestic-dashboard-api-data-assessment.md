@@ -9,6 +9,7 @@
 | 阶段 | S4.2｜UAT 返工 |
 | 目标版本 | [v0.47.0](../../roadmap/README.md#req0207) |
 | 授权边界 | 2026-12-27 委托人批准原立项方向，授权与 Kimi CLI 最多三轮对抗评审并推进 S2。已完成[独立终审与处置](../../reviews/2026-12-27-req0207-api-source-mcp-s2-review.md)。2026-12-27 委托人授权多 Agent 开发并推进至 S5。[验收记录](../../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-integration.md) · [C8–C9 分段与恢复](../../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-segments.md) · [C6–C7 返工](../../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-rework.md) |
+| 版本评审 | [0.47 范围与 JTBD 三轮评审](../../reviews/2026-12-29-req0207-v047-ksxc-review.md) |
 | 合同 | [Spec](../../specs/lucy-20261227-api-source-mcp-spec.md) · [Plan](../../plans/lucy-20261227-api-source-mcp-plan.md) · [UAT](../../qa/uat/suites/api-source-mcp/suite.md) |
 
 ## 来源与背景
