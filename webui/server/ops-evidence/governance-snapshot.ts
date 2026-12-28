@@ -36,6 +36,7 @@ import {
   type MetricWindow
 } from "../admin/metric-window.js";
 import { ACCESS_YAML_REL } from "../admin/access-config.js";
+import { dailySqlite } from "../runtime/daily-writer.js";
 import {
   accessGradeSql,
   defaultUsageConditionSql,
@@ -866,14 +867,13 @@ export async function rebuildGovernanceSnapshotAtomic(
   }
 
   try {
-    const tx = database.transaction(() => {
+    await dailySqlite(database, "governance-snapshot", () => {
       materializeW1(database, mid, agents, input.window, input.focus, nowMs);
       materializeW2(database, mid, map, adoptionRows);
     });
-    tx();
   } catch (error) {
     try {
-      discardMaterialization(database, mid);
+      await dailySqlite(database, "governance-snapshot", () => discardMaterialization(database, mid));
     } catch {
       // ignore cleanup errors
     }
@@ -883,7 +883,7 @@ export async function rebuildGovernanceSnapshotAtomic(
 
   if ((await readAccessYamlText(input.projectRoot)) !== accessYamlAtStart) {
     try {
-      discardMaterialization(database, mid);
+      await dailySqlite(database, "governance-snapshot", () => discardMaterialization(database, mid));
     } catch {
       // ignore cleanup errors
     }
@@ -899,7 +899,7 @@ export async function rebuildGovernanceSnapshotAtomic(
   });
 
   // GC：无绑定读者且超过 TTL×2 的旧代可删。
-  gcStaleMaterializations(database, nowMs);
+  await gcStaleMaterializations(database, nowMs);
 
   return { queryKey, materializationId: mid, reused: false };
 }
@@ -913,7 +913,7 @@ export class GovernanceSnapshotUnreadyError extends Error {
   }
 }
 
-function gcStaleMaterializations(database: Database.Database, nowMs: number): void {
+async function gcStaleMaterializations(database: Database.Database, nowMs: number): Promise<void> {
   const liveMids = new Set<string>();
   for (const entry of pointerByQueryKey.values()) {
     liveMids.add(entry.materializationId);
@@ -930,7 +930,8 @@ function gcStaleMaterializations(database: Database.Database, nowMs: number): vo
     pointerByQueryKey.delete(key);
     if (!liveMids.has(entry.materializationId)) {
       try {
-        discardMaterialization(database, entry.materializationId);
+        await dailySqlite(database, "governance-snapshot", () =>
+          discardMaterialization(database, entry.materializationId));
       } catch {
         // ignore
       }

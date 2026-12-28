@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { FastifyInstance } from "fastify";
+import { dailySqlite } from "../runtime/daily-writer.js";
 import { getEvalDb } from "./db.js";
 import { INFERRED_TURN_SPLIT_THRESHOLD } from "./offline-batch.js";
 
@@ -153,25 +154,27 @@ export function registerFieldQuestionRoutes(app: FastifyInstance): void {
         last_seen_on = excluded.last_seen_on,
         summary = excluded.summary
     `);
-    for (const group of extracted.groups) {
-      const id = createHash("sha256").update(`${request.body.domain}|${group.sourceMapVersion}|${group.shapeHash}|${group.failureClass}`).digest("hex").slice(0, 16);
-      const measure = group.measures[0] ?? "指标";
-      upsert.run(
-        id,
-        now,
-        now,
-        request.body.domain,
-        group.sourceMapVersion,
-        group.shapeHash,
-        group.failureClass,
-        group.count,
-        group.firstSeen,
-        group.lastSeen,
-        JSON.stringify(group.roleIds),
-        `查 ${measure} 时，${group.failureClass}`,
-        JSON.stringify({ measures: group.measures })
-      );
-    }
+    await dailySqlite(db, "eval-field-question", () => {
+      for (const group of extracted.groups) {
+        const id = createHash("sha256").update(`${request.body.domain}|${group.sourceMapVersion}|${group.shapeHash}|${group.failureClass}`).digest("hex").slice(0, 16);
+        const measure = group.measures[0] ?? "指标";
+        upsert.run(
+          id,
+          now,
+          now,
+          request.body.domain,
+          group.sourceMapVersion,
+          group.shapeHash,
+          group.failureClass,
+          group.count,
+          group.firstSeen,
+          group.lastSeen,
+          JSON.stringify(group.roleIds),
+          `查 ${measure} 时，${group.failureClass}`,
+          JSON.stringify({ measures: group.measures })
+        );
+      }
+    });
     return { ok: true, data: { inserted: extracted.groups.length } };
   });
 

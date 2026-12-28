@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dailySqlite, dailyWrite, isDailyWriteUnavailable, registerDailyWriter } from "../runtime/daily-writer.js";
 import { safeRemove, safeWriteAtomic } from "../fs-safe.js";
 import { securityWrite } from "../security/daily-write.js";
+import type { AccessMapProvider } from "../admin/access-map.js";
 
 const useLoopback = process.platform === "linux";
 const gateway = useLoopback ? "127.0.0.2" : "192.0.2.14";
@@ -274,6 +275,196 @@ describe("REQ-0327 daily file writes", () => {
       const count = db.prepare("SELECT count(*) AS n FROM daily_write_receipts").get() as { n: number };
       expect(count.n).toBeLessThanOrEqual(5000);
     } finally { server.close(); }
+  });
+});
+
+describe("REQ-0327 batch 4 eval, ops and admin admissions", () => {
+  const evalSuiteYaml = `lucy_eval_schema_version: 1
+kind: lucy_eval_suite
+suite_id: sales_v1
+domain: sales
+title: 销售
+cases:
+  - id: spend-by-platform
+    case_type: single_turn
+    question: 各平台花费
+    expected_source: semantic_layer
+`;
+
+  function evalResult(suiteHash: string) {
+    return {
+      lucy_eval_result_version: 2,
+      complete: true,
+      role_id: "analyst",
+      as_of: "2026-10-11",
+      suite_id: "sales_v1",
+      suite_hash: suiteHash,
+      domain: "sales",
+      runner: { kind: "lucy_offline_batch", version: "2", model: "" },
+      started_at: "2026-10-11T00:00:00.000Z",
+      finished_at: "2026-10-11T00:01:00.000Z",
+      results: [{ case_id: "spend-by-platform", status: "PASS", outcome: "answered_ok" }]
+    };
+  }
+
+  function stubAccessMapProvider(): AccessMapProvider {
+    return {
+      loadGrantSide: async () => ({
+        state: "unavailable",
+        problem: "access_unreadable",
+        failures: [],
+        identity: {
+          configVersion: "stub",
+          policyVersion: "stub",
+          sourceMapVersion: "stub",
+          capabilityDigest: "stub"
+        },
+        agents: [],
+        contributions: [],
+        orphanGrants: 0,
+        enabledConnections: []
+      }),
+      loadAccessSide: async () => ({ state: "unavailable", reason: "stub" })
+    };
+  }
+
+  it("admits eval result import writes and fails closed without the relay", async () => {
+    const projectRoot = join(root, "project");
+    await mkdir(join(projectRoot, "evals/sales/eval"), { recursive: true });
+    await writeFile(join(projectRoot, "ktx.yaml"), "connections: {}\n", "utf8");
+    await writeFile(join(projectRoot, "evals/sales/eval/sales-eval-cases.yaml"), evalSuiteYaml, "utf8");
+    vi.stubEnv("KTX_PROJECT_ROOT", projectRoot);
+    vi.stubEnv("LUCY_CONTENT_ROOT", ".");
+    vi.stubEnv("LUCY_EVAL_DB", join(root, "eval.sqlite"));
+    const { getEvalDb, resetEvalDb } = await import("../eval/db.js");
+    const { importEvalResult, readCurrentEvalSuite } = await import("../eval/suite-import.js");
+    resetEvalDb();
+    try {
+      const content = JSON.stringify(evalResult((await readCurrentEvalSuite(projectRoot, "sales")).suite_hash!));
+      const server = await relay((op) => op === "begin" ? JSON.stringify({ ticket: randomBytes(32).toString("hex") }) + "\n" : '{"settled":true}\n');
+      let imported: Awaited<ReturnType<typeof importEvalResult>>;
+      try {
+        imported = await importEvalResult(projectRoot, { content, dryRun: false });
+        const evalDb = await getEvalDb();
+        expect(evalDb.prepare("SELECT operation FROM daily_write_receipts ORDER BY rowid").all())
+          .toEqual([{ operation: "eval-run" }, { operation: "eval-run" }, { operation: "eval-run-cases" }]);
+      } finally { server.close(); }
+      expect(imported.written).toBe(true);
+      await expect(importEvalResult(projectRoot, { content, dryRun: false })).rejects.toMatchObject({ statusCode: 503 });
+      const evalDb = await getEvalDb();
+      expect(evalDb.prepare("SELECT COUNT(*) AS n FROM eval_run").get()).toEqual({ n: 1 });
+    } finally {
+      resetEvalDb();
+    }
+  });
+
+  it("admits publish smoke events and drops them when the relay is closed", async () => {
+    await writeFile(join(root, "ktx.yaml"), "connections: {}\n", "utf8");
+    vi.stubEnv("KTX_PROJECT_ROOT", root);
+    vi.stubEnv("LUCY_EVAL_DB", join(root, "smoke.sqlite"));
+    const { recordPublishSmokeEvent } = await import("../eval/publish-smoke.js");
+    const { getEvalDb, resetEvalDb } = await import("../eval/db.js");
+    resetEvalDb();
+    try {
+      const event = { domain: "sales", trigger: "publish_smoke" as const, status: "enqueued" as const, detail: { runId: 7 } };
+      const server = await relay((op) => op === "begin" ? JSON.stringify({ ticket: randomBytes(32).toString("hex") }) + "\n" : '{"settled":true}\n');
+      try {
+        await recordPublishSmokeEvent(event);
+        const evalDb = await getEvalDb();
+        expect(evalDb.prepare("SELECT operation FROM daily_write_receipts").all())
+          .toEqual([{ operation: "eval-smoke-event" }]);
+      } finally { server.close(); }
+      await recordPublishSmokeEvent(event);
+      const evalDb = await getEvalDb();
+      expect(evalDb.prepare("SELECT COUNT(*) AS n FROM eval_publish_smoke_event").get()).toEqual({ n: 1 });
+    } finally {
+      resetEvalDb();
+    }
+  });
+
+  it("admits governance snapshot materialization and fails closed without the relay", async () => {
+    const projectRoot = join(root, "gov");
+    await mkdir(join(projectRoot, "webui/config"), { recursive: true });
+    await writeFile(join(projectRoot, "webui/config/access.yaml"), "roles: {}\nusers: []\n", "utf8");
+    vi.stubEnv("KTX_PROJECT_ROOT", projectRoot);
+    const { rebuildGovernanceSnapshotAtomic, resetGovernanceSnapshotStateForTests } =
+      await import("../ops-evidence/governance-snapshot.js");
+    const govDb = new Database(join(root, "gov.sqlite"));
+    govDb.exec(`
+      CREATE TABLE access_log (
+        id INTEGER PRIMARY KEY, ts TEXT, user_id TEXT, token_label TEXT, tool TEXT,
+        outcome TEXT, duration_ms INTEGER, eval_mark INTEGER, args_summary TEXT, tables TEXT,
+        request_id TEXT, decision_reason TEXT, error_detail TEXT, generated_sql TEXT, ingress_kind TEXT
+      );
+      CREATE TABLE access_log_sources (
+        access_log_id INTEGER, ts TEXT, user_id TEXT, tool TEXT, connection_id TEXT,
+        schema_name TEXT, source_name TEXT, physical_table TEXT, extraction_method TEXT,
+        confidence TEXT, created_at TEXT
+      );
+      CREATE TABLE conversation_turns (
+        turn_id TEXT PRIMARY KEY, session_id TEXT, user_id TEXT NOT NULL,
+        question_source TEXT NOT NULL, created_at TEXT NOT NULL
+      );
+    `);
+    const input = {
+      window: {
+        startIso: "2026-10-01T00:00:00.000Z",
+        endIso: "2026-11-01T00:00:00.000Z",
+        asOf: "2026-10-31T00:00:00.000Z"
+      },
+      trust: "confirmed" as const,
+      focus: {},
+      filtersDigest: "fixture",
+      versions: { accessConfigVersion: "v1", policyVersion: "v1", sourceMapVersion: "v1", capabilityDigest: "v1" },
+      projectRoot,
+      accessMapProvider: stubAccessMapProvider()
+    };
+    try {
+      const server = await relay((op) => op === "begin" ? JSON.stringify({ ticket: randomBytes(32).toString("hex") }) + "\n" : '{"settled":true}\n');
+      let bound: Awaited<ReturnType<typeof rebuildGovernanceSnapshotAtomic>>;
+      try {
+        bound = await rebuildGovernanceSnapshotAtomic(govDb, input);
+        expect(govDb.prepare("SELECT operation FROM daily_write_receipts").all())
+          .toEqual([{ operation: "governance-snapshot" }]);
+      } finally { server.close(); }
+      expect(bound.reused).toBe(false);
+      resetGovernanceSnapshotStateForTests();
+      await expect(rebuildGovernanceSnapshotAtomic(govDb, { ...input, filtersDigest: "closed" }))
+        .rejects.toMatchObject({ code: "OPS_EVIDENCE_GOVERNANCE_UNREADY" });
+    } finally {
+      govDb.close();
+      resetGovernanceSnapshotStateForTests();
+    }
+  });
+
+  it("admits discovery audit rows and refuses when the relay is closed", async () => {
+    vi.stubEnv("KTX_PROJECT_ROOT", root);
+    vi.stubEnv("LUCY_CONTENT_ROOT", ".");
+    vi.stubEnv("LUCY_AUDIT_DB", join(root, "audit.sqlite"));
+    const { recordDiscoveryAudit } = await import("../admin/discovery-audit.js");
+    const { getAuditDb, resetAuditDbForTests } = await import("../admin/audit.js");
+    try {
+      const server = await relay((op) => op === "begin" ? JSON.stringify({ ticket: randomBytes(32).toString("hex") }) + "\n" : '{"settled":true}\n');
+      let admitted: number | undefined;
+      try {
+        admitted = await recordDiscoveryAudit({
+          actor: "fixture", connectionId: "conn", schema: "main", action: "list",
+          outcome: "ok", latencyMs: 3, tableCount: 2
+        });
+        const auditDb = await getAuditDb();
+        expect(auditDb.prepare("SELECT operation FROM daily_write_receipts").all())
+          .toEqual([{ operation: "discovery-audit" }]);
+      } finally { server.close(); }
+      expect(admitted).toBeGreaterThan(0);
+      await expect(recordDiscoveryAudit({
+        actor: "fixture", connectionId: "conn", schema: "main", action: "list",
+        outcome: "ok", latencyMs: 3, tableCount: 2
+      })).resolves.toBeUndefined();
+      const auditDb = await getAuditDb();
+      expect(auditDb.prepare("SELECT COUNT(*) AS n FROM discovery_audit_log").get()).toEqual({ n: 1 });
+    } finally {
+      resetAuditDbForTests();
+    }
   });
 });
 

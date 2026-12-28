@@ -148,7 +148,16 @@ export type DailySqliteOperation =
   | "notifications"
   | "security-account"
   | "security-operation"
-  | "wiki-access";
+  | "wiki-access"
+  | "eval-run"
+  | "eval-run-cases"
+  | "eval-candidate"
+  | "eval-field-question"
+  | "eval-smoke-event"
+  | "trace-evidence"
+  | "token-revoke"
+  | "discovery-audit"
+  | "governance-snapshot";
 
 export type DailyFileOperation =
   | "file-write"
