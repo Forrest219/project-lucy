@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, cpSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -7,7 +8,11 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const id = "sha256:" + "a".repeat(64);
+const hash = value => "sha256:" + createHash("sha256").update(value).digest("hex");
+const config = JSON.stringify({ architecture: "amd64", os: "linux" });
+const id = hash(config);
+const manifest = JSON.stringify({ config: { digest: id, size: config.length } });
+const platform = hash(manifest);
 const digest = "sha256:" + "b".repeat(64);
 const image = "ghcr.io/example/lucy@" + digest;
 const rev = "20260102-r1";
@@ -27,7 +32,7 @@ function fixture(t) {
   put(".github/workflows/lucy-release.yml", "docker build --platform linux/amd64 --build-arg TARGETPLATFORM=linux/amd64 --build-arg TARGETARCH=amd64\n");
   put("Dockerfile", "# FROM must use TARGETPLATFORM, never BUILDPLATFORM\nFROM --platform=$TARGETPLATFORM scratch\n");
   put(".gitignore", "inbox/\n.fake-*\n");
-  put(".dockerignore", "inbox\ndocs/qa\ndocs/reviews\ndocs/plans\ndocs/specs\n");
+  put(".dockerignore", "inbox\ndocs/**\n!docs/SYSTEM_HANDBOOK.md\n!docs/user-guide\n!docs/user-guide/**\n");
   put("VERSION", version);
   put("docs/SYSTEM_HANDBOOK.md", "# Handbook");
   put("docs/user-guide/a", "help");
@@ -36,17 +41,22 @@ function fixture(t) {
   mkdirSync(join(dir, "scripts/release/offline"), {recursive:true});
   cpSync(join(root, "scripts/release/delivery.py"), join(dir, "scripts/release/delivery.py"));
   cpSync(join(root, "scripts/release/offline/proof.py"), join(dir, "scripts/release/offline/proof.py"));
+  put("scripts/deploy/image_identity.py", readFileSync(join(root, "scripts/deploy/image_identity.py")));
+  put(".fake-oci/index.json", JSON.stringify({ manifests: [{ digest: platform, size: manifest.length }] }));
+  for (const blob of [config, manifest]) put(".fake-oci/blobs/" + hash(blob).replace(":", "/"), blob);
   for (const tool of ["node", "npm", "sha256sum", "kubectl"]) put("bin/"+tool, "#!/bin/sh\nexit 95\n");
   put("bin/docker", `#!/bin/sh
 case "$1 $2" in
  "buildx inspect") echo linux/amd64 ;;
  "image ls") exit 0 ;;
+ "image save") tar -cf - -C .fake-oci index.json blobs ;;
  "image inspect")
+  runtime="$(cat .fake-docker-id 2>/dev/null || echo ${id})"
   channel="$(cat .fake-release-channel 2>/dev/null || echo unknown)"
   dirty="$(cat .fake-git-dirty 2>/dev/null || echo false)"
   label="$(cat .fake-schema-label 2>/dev/null || echo 1)"
   revision="$(cat .fake-build-revision 2>/dev/null || git rev-parse HEAD)"
-  echo "[{\\"Id\\":\\"${id}\\",\\"Os\\":\\"linux\\",\\"Architecture\\":\\"amd64\\",\\"RepoDigests\\":[\\"ghcr.io/example/lucy@${digest}\\"],\\"Config\\":{\\"Env\\":[\\"LUCY_VERSION=9.8.7\\"],\\"Labels\\":{\\"io.lucy.build.schema\\":\\"$label\\"}}}]"
+  echo "[{\\"Id\\":\\"$runtime\\",\\"Os\\":\\"linux\\",\\"Architecture\\":\\"amd64\\",\\"RepoDigests\\":[\\"ghcr.io/example/lucy@${digest}\\"],\\"Config\\":{\\"Env\\":[\\"LUCY_VERSION=9.8.7\\"],\\"Labels\\":{\\"io.lucy.build.schema\\":\\"$label\\"}}}]"
   ;;
  "create "*) echo cid ;;
  "cp "*)
@@ -57,13 +67,18 @@ case "$1 $2" in
   case "$2" in
    cid:/usr/share/lucy/build/VERSION) printf '9.8.7\\n' > "$3" ;;
    cid:/usr/share/lucy/build/BUILD_REVISION) printf '%s\\n' "$revision" > "$3" ;;
+   cid:/app/docs)
+    cp -R docs "$3"
+    if [ -e .fake-extra ]; then mkdir -p "$3/roadmap"; echo internal > "$3/roadmap/plan"; fi
+    if [ -e .fake-changed ]; then echo changed > "$3/user-guide/a"; fi
+    ;;
    cid:/app/VERSION) printf '9.8.7\\n' > "$3" ;;
    cid:/app/BUILD_REVISION) printf '%s\\n' "$revision" > "$3" ;;
    cid:/usr/share/lucy/build/BUILD_INFO.json)
     printf '{"schemaVersion":1,"productVersion":"9.8.7","releaseChannel":"%s","gitSha":"%s","gitDirty":%s}\\n' "$channel" "$revision" "$dirty" > "$3" ;;
    *) exit 1 ;;
   esac ;;
- "rm -f") exit 0 ;;
+ "rm -fv") exit 0 ;;
  "pull --platform"|"tag ghcr.io/example/lucy@${digest}") exit 0 ;;
  *) exit 96 ;;
 esac`);
@@ -87,7 +102,7 @@ from pathlib import Path
 import hashlib, json, os, sys, tarfile, subprocess
 out = Path(sys.argv[1]); base = out.parent/out.name[:-7]; base.mkdir()
 info = dict(git=dict(commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),dirty=False),
- image=dict(configId='${id}',indexDigest=None,platformManifestDigest=None,platform='linux/amd64',deliveryMode='offline',
+ image=dict(configId='${id}',indexDigest=None,platformManifestDigest='${platform}',platform='linux/amd64',deliveryMode='offline',
  repository='project-lucy',tag=os.environ['IMAGE'].split(':')[1],releaseChannel='unknown'),dependencies=dict(lucy='9.8.7',ktx='0.16.0'),
  chart=dict(version='1.2.3',appVersion='9.8.7'))
 (base/'BUILD-INFO.json').write_text(json.dumps(info))
@@ -185,6 +200,38 @@ test("simulated package, mandatory gates, digest binding, repackage and tamper d
   assert.deepEqual(run(["verify",version,sha,next,"--reuse",rev]),n);
   put(folder+m.plan.helm,"tampered");
   run(["verify",version,sha,rev],/checksum/);
+});
+
+test("containerd manifest ID stays distinct from config through build, package and verify", t => {
+  const { sha, put, run, get } = fixture(t);
+  const folder = "inbox/delivery/" + rev + "/";
+  put(".fake-docker-id", platform);
+  const step = name => [name, version, sha, rev, "--confirm", name + ":" + sha + ":" + rev];
+  const receipt = run(step("build"));
+  assert.equal(receipt.dockerId, platform);
+  assert.equal(receipt.digests.platformManifestDigest, platform);
+  assert.equal(receipt.digests.configId, id);
+  assert.equal(get(folder+"build-proof.json").configId, id);
+  const gates = get(folder+"gates.json");
+  for (const key of Object.keys(gates.evidence)) gates.evidence[key] = "PASS fixture";
+  put(folder+"gates.json", JSON.stringify(gates));
+  assert.equal(run(step("package")).image.configId, id);
+  assert.equal(run(["verify",version,sha,rev]).dockerId, platform);
+  receipt.digests.configId = platform;
+  put(folder+"image.json", JSON.stringify(receipt));
+  run(["verify",version,sha,rev], /invalid platformManifestDigest|configId mismatch/);
+});
+
+test("reject unrelated Docker IDs, process docs and altered customer help", t => {
+  for (const [flag, value, reason] of [
+    [".fake-docker-id", digest, /Docker ID not bound/],
+    [".fake-extra", "1", /unexpected image docs/],
+    [".fake-changed", "1", /changed image help/],
+  ]) {
+    const { sha, put, run } = fixture(t);
+    put(flag, value);
+    run(["build",version,sha,rev,"--confirm","build:"+sha+":"+rev], reason);
+  }
 });
 
 const importArgs = (sha, evidence, extra = []) =>

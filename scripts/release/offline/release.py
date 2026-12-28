@@ -120,7 +120,8 @@ def verify_publish_proof(p):
     src = HERE / "delivery" / state["origin"]
     receipt = d.read(src / "image.json")
     doc = d.validate_build_proof(src, p, receipt, require_present=True)
-    d.require(doc["configId"] == receipt["dockerId"] == state["identity"]["configId"],
+    proof.check_archive(receipt, state["identity"])
+    d.require(doc["configId"] == state["identity"]["configId"],
               "candidate build proof mismatch")
     archive = PUBLIC / p["package"]
     d.require(archive.is_file() and not archive.is_symlink(), "missing public package")
@@ -134,6 +135,7 @@ def verify_publish_proof(p):
               info["dependencies"]["lucy"] == p["version"], "public package source mismatch")
     d.require(image["configId"] == doc["configId"] and image["platform"] == proof.PLATFORM and
               image.get("releaseChannel") == "unknown", "public package image proof mismatch")
+    proof.check_archive(receipt, image)
     d.require(image["repository"] + ":" + image["tag"] == receipt["plan"]["image"],
               "public package image tag mismatch")
 

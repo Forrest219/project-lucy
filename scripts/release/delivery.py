@@ -97,7 +97,7 @@ def build_proof_doc(version, commit, config_id, repository, digest):
 def expected_proof_context(p, receipt):
     source = receipt.get("source")
     if source:
-        require(source.get("configId") == receipt["dockerId"] and
+        require(source.get("configId") == proof.receipt_config(receipt) and
                 re.fullmatch(r"ghcr\.io/[a-z0-9._/-]+@(" + DIGEST + r")", source.get("registryRef", "")),
                 "invalid image source")
         return repository_for(source["registryRef"]), source["manifestDigest"]
@@ -116,7 +116,7 @@ def validate_build_proof(directory, p, receipt, require_present=False):
         doc = read(path)
         repository, digest = expected_proof_context(p, receipt)
         proof.validate_proof(doc, product_version=p["version"], git_sha=p["commit"],
-                             config_id=receipt["dockerId"], repository=repository, digest=digest)
+                             config_id=proof.receipt_config(receipt), repository=repository, digest=digest)
         return doc
     require(recorded is None, "build proof file missing")
     require(not require_present,
@@ -269,11 +269,13 @@ def preflight(p):
         require(head == identity["packagingCommit"], "HEAD changed")
     status = output("git", "status", "--porcelain", "--untracked-files=all")
     require(not status, "dirty source: " + status[:160])
-    ignore = (ROOT / ".dockerignore").read_text().splitlines()
-    require(all(x in ignore for x in ("inbox", "docs/qa", "docs/plans", "docs/specs", "docs/reviews")),
-            "missing .dockerignore exclusions")
-    require((ROOT / "docs/SYSTEM_HANDBOOK.md").stat().st_size and
-            any(x.is_file() for x in (ROOT / "docs/user-guide").rglob("*")), "missing help content")
+    rules = [line.strip() for line in (ROOT / ".dockerignore").read_text().splitlines()
+             if line.strip() and not line.lstrip().startswith("#")]
+    allow = ["docs/**", "!docs/SYSTEM_HANDBOOK.md", "!docs/user-guide", "!docs/user-guide/**"]
+    require("inbox" in rules and "docs/**" in rules and
+            [r for r in rules[rules.index("docs/**"):] if r.startswith(("!", "docs/"))] == allow,
+            "missing or overridden .dockerignore help allowlist")
+    proof.help_files()
     for tool in ("bash", "docker", "helm", "kubectl", "node", "npm", "sha256sum"):
         require(shutil.which(tool), f"missing {tool}")
 
@@ -312,14 +314,15 @@ def build(p, out):
     write(out / "plan.json", p)
     run_gate(out, "image", ["bash", "scripts/release/build-customer-amd64-image.sh"], p)
     docker_id = image_id(p["image"])
-    proof.check_image(p["image"], product_version=p["version"], git_sha=p["commit"],
-                      expected_config_id=docker_id)
+    checked = proof.check_image(p["image"], product_version=p["version"], git_sha=p["commit"],
+                                expected_docker_id=docker_id)
+    digests = {k: v for k, v in checked["identity"].items() if k != "platform"}
     write(out / "build-proof.json",
-          build_proof_doc(p["version"], p["commit"], docker_id, repository_for(p["image"]), None))
+          build_proof_doc(p["version"], p["commit"], digests["configId"], repository_for(p["image"]), None))
     receipt = {"plan": p, "dockerId": docker_id, "logSha256": sha(out / "image.log"),
                "proofSha256": sha(out / "build-proof.json"),
                "format": 1, "entry": "direct-build", "platform": PLATFORM, "imageId": docker_id,
-               "digests": {"configId": docker_id}}
+               "digests": digests}
     write(out / "image.json", receipt)
     write(out / "gates.json", {"commit": p["commit"], "dockerId": receipt["dockerId"],
                                "evidence": {g: "" for g in GATES}})
@@ -391,11 +394,11 @@ def import_image(p, out, ref, evidence, run_id):
     require(info["Os"] + "/" + info["Architecture"] == PLATFORM, "pulled image is not linux/amd64")
     require(any(d.endswith("@" + digest) for d in info.get("RepoDigests", [])), "pulled manifest digest mismatch")
     docker_id = info["Id"]
-    require(docker_id == config_id, "pulled image does not match the CI config ID")
     require(not image_env(info).get("LUCY_GIT_SHA"),
             "LUCY_GIT_SHA must not be baked into the image environment")
-    proof.check_image(ref, product_version=p["version"], git_sha=p["commit"],
-                      expected_config_id=docker_id)
+    checked = proof.check_image(ref, product_version=p["version"], git_sha=p["commit"],
+                                expected_config_id=config_id, expected_docker_id=docker_id)
+    digests = {k: v for k, v in checked["identity"].items() if k != "platform"}
     out.mkdir(parents=True, exist_ok=False)
     write(out / "plan.json", p)
     ci = out / "evidence" / "ci"
@@ -414,7 +417,7 @@ def import_image(p, out, ref, evidence, run_id):
     receipt = {"plan": p, "dockerId": docker_id, "logSha256": sha(log),
                "proofSha256": sha(out / "build-proof.json"),
                "format": 1, "entry": "ci-import", "platform": PLATFORM, "imageId": docker_id,
-               "digests": {"configId": config_id, "manifestDigest": digest},
+               "digests": dict(digests, manifestDigest=digest),
                "source": {"registryRef": ref, "manifestDigest": digest, "configId": config_id, "ciRun": run_id,
                           "buildHost": text["build_host"],
                           "evidenceSha256": {rel: sha(ci / rel) for rel in files}}}
@@ -450,9 +453,11 @@ def load_receipt(p, source, require_proof=False):
 def package(p, out, source):
     r = load_receipt(p, source, require_proof=True)
     tag = r["plan"]["image"]
-    require(image_id(tag) == r["dockerId"], "image tag changed")
-    proof.check_image(tag, product_version=p["version"], git_sha=p["commit"],
-                      expected_config_id=r["dockerId"])
+    local_id = image_id(tag)
+    require(local_id in proof.trusted_digests(r["digests"]), "image tag changed")
+    checked = proof.check_image(tag, product_version=p["version"], git_sha=p["commit"],
+                                expected_config_id=proof.receipt_config(r), expected_docker_id=local_id)
+    proof.check_archive(r, checked["identity"])
     if source != out:
         out.mkdir(exist_ok=False)
         write(out / "plan.json", dict(p, image=tag))
@@ -461,7 +466,7 @@ def package(p, out, source):
     run_gate(out, "package", ["bash", "scripts/gates/build-k8s-delivery-package.sh",
                               "--image-tag", tag, "--version-suffix", p["revision"],
                               "--output", str(archive), "--public-release"], p)
-    require(image_id(tag) == r["dockerId"], "image changed during packaging")
+    require(image_id(tag) == local_id, "image changed during packaging")
     require(0 < archive.stat().st_size < MAX_SIZE, "package must be below 2 GiB")
     # Package the actual bundled Chart (the offline packager rewrites its example values).
     with tempfile.TemporaryDirectory(dir=out) as tmp:
@@ -536,7 +541,7 @@ def verify(p, out, r):
     if "proofSha256" in r:
         require(image.get("releaseChannel") == "unknown",
                 "package releaseChannel must be unknown; preview is not deliverable")
-        require(image["configId"] == r["dockerId"], "package config ID mismatch")
+        proof.check_archive(r, image)
     result = dict(plan=dict(p, image=tag), assets=artifacts, image=image, imageRevision=r["plan"]["revision"],
                   dockerId=r["dockerId"], gateRecordSha256=sha(out.parent / r["plan"]["revision"] / "gates.json"),
                   verificationSha256=sha(Path(str(archive)+".verification.json")))
