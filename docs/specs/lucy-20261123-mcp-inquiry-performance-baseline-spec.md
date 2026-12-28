@@ -6,21 +6,37 @@
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-B |
 | 本次优化授权边界 | 2026-12-12 委托人批准套件文档优化及计划标记。本次 P1-B 增量仅获 Spec／Plan 文档授权，不授权本增量开发、配置写入或 UAT；既有授权与证据仅覆盖原范围，不能推定本差集已实现。 |
-| 日期 / 目标版本 | 2026-11-23 / 产品线 `0.30.0`（分支 `lucy-v0.30`） |
-| 功能编号 / 优先级 | **P1-78／REQ-030-099**；**P0（核心体验／发布底线）**；独立出包／升级门禁，不改变 0.30 既有核心分母 |
+| 日期 / 目标版本 | 2026-11-23 立项，2026-12-28 续办 / v0.45.0（`main`，同列车非核心） |
+| 功能编号 / 优先级 | **P1-78／REQ-030-099**，P0，独立出包与升级性能门禁 |
 | 台账号 | 无 |
 | 阶段 | S4 |
-| 状态 | S4｜v1.0。实现已落地，待验收。正式流程接入真实 Agent，LONG_FOLLOW 复用同一 SOAK 跑次的证据，Docker 保留升级接入 PRE／POST 对照。本地隔离 Docker 的受限身份真实问询和同进程同会话两轮冒烟已验证。测试台总判定 [SEED_ONLY](../qa/uat/INDEX.md)。正式基线、完整压力与长追问跑次、无人值守证据及发布取证结论待验收。2026-12-09 委托人裁定 NO-GO：本轮维持暂不发跑次，本机 Docker 宿主干净窗口保留给批次 1／2，复跑与 Release Gate 指针时机另定。 |
-| 授权边界 | 2026-11-24 终稿已确权（[终审记录](../reviews/2026-11-24-p1-78-mcp-inquiry-performance-final-review.md)及委托人明示确认）。2026-11-26 已授权基建、基线跑次和持续调度。2026-12-02 委托人授权补齐正式真实 Agent、同跑次长链复用和 Docker 升级 PRE／POST 接线并验证。范围限测量、证据与门禁。 |
-| 需求 / 总账 | [REQ-030-099](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md#req-030-099mcp-问询端到端性能基准与持续门禁) · [P1-78](../plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md) |
-| 计划 / 测试台 | [Plan](../plans/lucy-20261123-mcp-inquiry-performance-baseline-plan.md) · [`UAT-SUITE-MCP-INQUIRY-PERF`](../qa/uat/suites/mcp-inquiry-performance/suite.md)（[INDEX](../qa/uat/INDEX.md) 当前为 SEED_ONLY） |
+| 状态 | S4｜[v0.45.0 同列车非核心](../backlog/README.md#mip-045)。A、B 类修复随本次变更提交，升级专项待复验，C 类仅归档。[正式性能验收 BLOCKED](../qa/uat/INDEX.md)，暂停真实 Agent 与 nightly，`releaseReady=false`。 |
+| 授权边界 | 2026-11-24 终稿已确权（[终审记录](../reviews/2026-11-24-p1-78-mcp-inquiry-performance-final-review.md)及委托人明示确认）。2026-11-26 已授权基建、基线跑次和持续调度。2026-12-02 委托人授权补齐正式真实 Agent、同跑次长链复用和 Docker 升级 PRE／POST 接线并验证。范围限测量、证据与门禁。当前按 2026-12-28 续办安排暂停真实 Agent 与 nightly。 |
+| 需求 / 总账 | [需求台 REQ-030-099](../backlog/README.md#mip-045) · [三台账勾连](../governance/e2e-ledger.md) · [原始登记](../plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md) |
+| 计划 / 测试台 | [Plan](../plans/lucy-20261123-mcp-inquiry-performance-baseline-plan.md) · [`UAT-SUITE-MCP-INQUIRY-PERF`](../qa/uat/suites/mcp-inquiry-performance/suite.md)（[INDEX](../qa/uat/INDEX.md) 当前为 BLOCKED） |
 | 实施主体 | `scripts/e2e/` 性能测程、判定器和证据校验器；`scripts/uat/` 隔离 Docker 测程；`.github/workflows/` 持续调度；测试台。不得修改 KTX 源码或 Lucy 产品运行路径。 |
 | 关联合同 | [P1-67 用户旅程性能门禁](lucy-20261120-user-journey-performance-gate-spec.md) · [P1-53 升级兼容](lucy-20261118-mcp-upgrade-compatibility-spec.md) · [**P1-54 题库（语义来源）**](lucy-20261118-mcp-upgrade-question-bank-spec.md) · [**P1-79 长追问题组（长链题目来源）**](lucy-20261123-long-followup-question-pack-spec.md) · [P1-34 大 Schema 接入（表夹具来源）](lucy-20261115-large-schema-ingestion-spec.md) · [全局规模基线（初始化数据来源，含 §1.1 MCP-PERF profile）](../qa/uat/scale-baseline.md) · [P1-37 体验韧性](lucy-20261116-mcp-ux-resilience-spec.md) · [P1-75 长尾治理](lucy-20261123-interactive-read-resilience-spec.md) · [P1-36 阶段记录](lucy-20261116-trace-span-ledger-spec.md) |
+
+<a id="mip-045-contract"></a>
+## 0.45 续办范围与验收条件（2026-12-28）
+
+委托人确认将 A、B 两类纳入[0.45 非核心范围](../releases/v0.45.0-scope.md#同列车非核心跟踪)，沿用 P1-78 的 P0 优先级和独立发布、升级门禁。以 v1.0 的 SC-01–15 为验收依据。下表 B 类指升级复验，12 月 12 日 P1-B 草案中的 SC-16–18 仍限设计。题库、预算、样本量及产品行为保持不变。
+
+| 范围 | 可核验条件 | 对应用例 |
+|---|---|---|
+| A · 执行与判定 | 预检固定宿主、模型及并发额度，错误仅输出脱敏类别。每次尝试保留计时、工具回执与重试关系。独立参照允许可证明的等价别名与分组。后续正确回答不能抹去先前工具错误，预期拒绝须命中相应原因。中断快照仅供排查。 | UAT-MIP-01–05、09、12 |
+| A · 基线与发布 | 区分 PR 轻量档与正式档。首次合格正式样本为 `SEED_ONLY`，以候选摘要绑定具名接受。后续独立跑次重算原始尝试、压力结果和 D12 全部负控。发布档核对实际镜像摘要、证据目录与基线指纹，拒绝错绑、缺样和伪造结论。 | UAT-MIP-06、08–10、13 |
+| B · 夹具与并发 | 先核验保留卷、容器名与端口、独立只读对照及受限 A/B 身份。验证合法查询与预期拒绝。源级字段裁剪只证明该源限制。20／50 路分别验证实际在途峰值、角色公平性和全分母。 | UAT-MIP-R0、03–05、07 |
+| B · 压力、长链与升级 | 50 个独立身份，至少 1,800 秒有效压力窗。50 个场景实例中至少 5 条长链，每链同进程、同会话且至少 21 轮。长链复用同一压力跑次证据。升级在同实例、同卷、同身份下分别取 PRE、POST，用 PRE 对照 POST。 | UAT-MIP-07、10、14、15 |
+
+**当前执行边界**　正式基线缺失，模型网关 HTTP 402，真实 Agent 诊断存在工具错误。委托人已暂停真实 Agent 和 nightly，额度恢复不自动启动。暂停期允许本次修复集成、离线核验和日常 CI，不执行依赖真实宿主的压力、发布或升级测程，不晋级基线或签发放行结论。独立的 PR 档按原规则处理。
+
+**C 类仅归档**　[诊断报告](../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-formal-diagnostic/report.md)与[脱敏观察](../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-formal-diagnostic/agent-observations.json)保留失败和未完成事实，不进入 A、B 类交付及正式验收分母。不得以离线回归、轻量档或历史样本替代正式证据。
 
 ## v0.45.0 P1-B 优化设计（2026-12-12）
 
 - 计划版本：**v0.45.0**；批次：**P1-B**；文档版本：**v1.1-draft**。2026-12-12 委托人批准套件文档优化及计划标记。本次 P1-B 增量仅获 Spec／Plan 文档授权，不授权本增量开发、配置写入或 UAT；既有授权与证据仅覆盖原范围，不能推定本差集已实现。
-- 现值与历史边界：阶段保持 S4，原测程实现及 SEED_ONLY 保留。2026-12-09 NO-GO／暂停新跑次继续有效；本批不解除暂停、不触发真实 Agent、并发、SOAK、LONG_FOLLOW 或 Release Gate，v1.1-draft 只为证据设计增量。
+- 现值与历史边界：阶段保持 S4，原测程实现及历史 SEED_ONLY 样本保留。本节记录 2026-12-09 暂停决定，当前执行边界见上方 0.45 续办安排；本批不解除暂停、不触发真实 Agent、并发、SOAK、LONG_FOLLOW 或 Release Gate，v1.1-draft 只为证据设计增量。
 - 设计依据：[MCP 能力体系总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §1.3–1.5、§3。既有四画像定义不变，下表是故事／异议与本条差集的映射，不表示新增角色权限。
 
 ### 四类核心用户与故事／异议
@@ -443,6 +459,8 @@ New terms: 「MCP 问询端到端性能」「首条正确查询结果」「正�
 - 本条落地需要测试基建开发与真实跑次授权；当前设计完成不代表门禁已经运行。
 
 ## 修订记录
+
+- 2026-12-28 按委托人决定登记 0.45 同列车非核心范围，明确 A、B 复验条件、C 类归档与正式验收暂停边界。
 
 - 2026-12-08 **D13 口径变更：并发档 initialize／C50 首条正确预算重冻**（委托人具名接受，见 [D13 修订记录](../reviews/2026-12-08-p1-78-d13-concurrent-budget-recalibration.md)）。首版 200ms initialize 为单并发设计值（§5 明示"非已测能力"），四次实测（234／316／401／730ms，跨 11-26／12-08 三个候选与两种环境）从未达标且 11-26 选项 2 已裁定其为优化目标；并发档绝对线改为实测校准值（C20 按排队比插值、C50 取实测上界×1.1），C50 simple 首条正确 p95 5000→8000ms 对齐已接受基线 journey p95 8.4s 量级。**相对闸（D8 双阈值）、30s outlier cap、正确性护栏、样本下限、全分母与证据合同全部不变**；本变更与产品优化提交分离，仅触及 §5.1 数值与判定器预算选择。
 - 2026-12-02 **S4 实现落地**。正式入口接入真实 Agent，压力窗内长链与其复核共享 `runId` 和题组指纹，Docker 保留升级的 PRE／POST 绑定同一数据卷、端点、身份和宿主配置。本机冒烟使用隔离栈、受限身份、kscc 1.3.8 和固定模型，真实 Agent 取得正确完整答复，长链执行器两轮同进程同会话答复均正确。自动化验证证据复用、PRE 指纹核验和回退判定。套件总判定仍为 SEED_ONLY。

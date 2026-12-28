@@ -1,0 +1,240 @@
+{
+  "diagnosticOnly": true,
+  "releaseReady": false,
+  "observations": [
+    {
+      "runId": "mip-agent-diagnostic-FCBD35B2-E77D-4342-BD72-857676F35BF7",
+      "client": "kscc:1.3.8",
+      "model": "model:glm-5.3-flash",
+      "observations": [
+        {
+          "at": "2026-12-28T14:07:09.892Z",
+          "id": "SIMPLE_WARM",
+          "status": "PASS",
+          "attempts": [
+            {
+              "outcome": "correct",
+              "toolErrors": 0,
+              "turns": [
+                {
+                  "verdict": "correct",
+                  "answerMs": 9787,
+                  "firstTokenMs": 8656
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "at": "2026-12-28T14:07:15.447Z",
+          "id": "FILTER_TIME_WARM",
+          "status": "FAIL",
+          "attempts": [
+            {
+              "outcome": "error",
+              "toolErrors": 1,
+              "turns": [
+                {
+                  "verdict": "correct",
+                  "answerMs": 15380,
+                  "firstTokenMs": 14142
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "at": "2026-12-28T14:07:32.114Z",
+          "id": "FILTER_VALUE_WARM",
+          "status": "FAIL",
+          "attempts": [
+            {
+              "outcome": "error",
+              "toolErrors": 3,
+              "turns": [
+                {
+                  "verdict": "correct",
+                  "answerMs": 32021,
+                  "firstTokenMs": 30308
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "at": "2026-12-28T14:07:58.119Z",
+          "id": "FOLLOW_WARM",
+          "status": "FAIL",
+          "attempts": [
+            {
+              "outcome": "error",
+              "toolErrors": 1,
+              "turns": [
+                {
+                  "verdict": "correct",
+                  "answerMs": 14026,
+                  "firstTokenMs": 12671
+                },
+                {
+                  "verdict": "correct",
+                  "answerMs": 6040,
+                  "firstTokenMs": 5463
+                },
+                {
+                  "verdict": "correct",
+                  "answerMs": 4979,
+                  "firstTokenMs": 2902
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "at": "2026-12-28T14:08:03.948Z",
+          "id": "JOIN_WARM",
+          "status": "FAIL",
+          "attempts": [
+            {
+              "outcome": "error",
+              "toolErrors": 7,
+              "turns": [
+                {
+                  "verdict": "correct",
+                  "answerMs": 31100,
+                  "firstTokenMs": 26885
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "at": "2026-12-28T14:08:04.078Z",
+          "id": "FILTER_GROUP_WARM",
+          "status": "FAIL",
+          "attempts": [
+            {
+              "outcome": "error",
+              "toolErrors": 5,
+              "turns": [
+                {
+                  "verdict": "correct",
+                  "answerMs": 31225,
+                  "firstTokenMs": 28978
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "at": "2026-12-28T14:08:41.663Z",
+          "id": "FOLLOW_JOIN_WARM",
+          "status": "FAIL",
+          "attempts": [
+            {
+              "outcome": "wrong_answer",
+              "toolErrors": 0,
+              "turns": [
+                {
+                  "verdict": "correct",
+                  "answerMs": 8783,
+                  "firstTokenMs": 7475
+                },
+                {
+                  "verdict": "correct",
+                  "answerMs": 14433,
+                  "firstTokenMs": 11809
+                },
+                {
+                  "verdict": "wrong",
+                  "answerMs": 13243,
+                  "firstTokenMs": 9293
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "at": "2026-12-28T14:09:05.813Z",
+          "id": "FOLLOW_REGION_WARM",
+          "status": "FAIL",
+          "attempts": [
+            {
+              "outcome": "error",
+              "toolErrors": 7,
+              "turns": [
+                {
+                  "verdict": "correct",
+                  "answerMs": 13738,
+                  "firstTokenMs": 12525
+                },
+                {
+                  "verdict": "correct",
+                  "answerMs": 35732,
+                  "firstTokenMs": 33404
+                },
+                {
+                  "verdict": "correct",
+                  "answerMs": 11195,
+                  "firstTokenMs": 8105
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "at": "2026-12-28T14:09:42.654Z",
+          "id": "MULTI_DB_WARM",
+          "status": "FAIL",
+          "attempts": [
+            {
+              "outcome": "error",
+              "toolErrors": 4,
+              "turns": [
+                {
+                  "verdict": "unknown",
+                  "answerMs": 27867,
+                  "firstTokenMs": 23133
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "runId": "mip-agent-diagnostic-484f4471-b5f4-4028-9bd7-aa0bb96f5160",
+      "client": "kscc:1.3.8",
+      "model": "model:glm-5.3-flash",
+      "observations": [
+        {
+          "at": "2026-12-28T14:16:25.543Z",
+          "id": "FOLLOW_JOIN_WARM",
+          "status": "FAIL",
+          "attempts": [
+            {
+              "outcome": "error",
+              "toolErrors": 3,
+              "turns": [
+                {
+                  "verdict": "correct",
+                  "answerMs": 9288,
+                  "firstTokenMs": 7662
+                },
+                {
+                  "verdict": "correct",
+                  "answerMs": 16501,
+                  "firstTokenMs": 14113
+                },
+                {
+                  "verdict": "wrong",
+                  "answerMs": 29362,
+                  "firstTokenMs": 25709
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
