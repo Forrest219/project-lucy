@@ -1,5 +1,7 @@
 # 端到端台账勾连（跨版本常青勾连 SOT）
 
+> **2026-12-28 在途交接**　[0207 暂停同条件整轮探索](../backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md#来源与背景)。阶段和跑次按各分支原记录保留。
+
 | 元数据 | 内容 |
 |---|---|
 | 角色 | **三台勾连表＋基准线追评**（不是第四套「总状态」）。规则正文在 [`DEVELOPMENT.md`](DEVELOPMENT.md)「端到端三台账」 |
