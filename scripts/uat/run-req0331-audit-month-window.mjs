@@ -46,6 +46,45 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+function assertPermitsCleared(snapshot, label) {
+  assert(snapshot && Number.isInteger(snapshot.running) && Number.isInteger(snapshot.waiting),
+    `${label}: permit snapshot fields missing`);
+  assert(snapshot.running === 0 && snapshot.waiting === 0,
+    `${label}: permit leak ${JSON.stringify(snapshot)}`);
+}
+
+function seedStackScaleAuditRows() {
+  const container = `${PROJECT}-lucy-1`;
+  const out = execFileSync("node", [
+    "scripts/uat/seed-scale-audit-rows.mjs", "--container", container, "--i-know-this-writes-container"
+  ], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    timeout: 900_000,
+    maxBuffer: 64 * 1024 * 1024,
+    env: { ...process.env, LUCY_DEMO_WEBUI_HOST_PORT: new URL(WEB).port, UAT_HEALTH_URL: `${WEB}/api/health` }
+  });
+  return out.split("\n").filter(Boolean).slice(-3).join(" | ");
+}
+
+async function queryStackMonthWindow(tag) {
+  const since = new Date(Date.now() - 30 * 86400000).toISOString();
+  const started = performance.now();
+  const response = await api(
+    `/api/admin/audit/turns?traceSchema=1&source=all&hours=720&accessClass=all&limit=50&offset=0&since=${encodeURIComponent(since)}`,
+    { timeoutMs: 30_000 }
+  );
+  return {
+    tag,
+    status: response.status,
+    ms: Math.round(performance.now() - started),
+    code: response.body?.error?.code ?? null,
+    total: response.body?.data?.total ?? null,
+    totalExact: response.body?.data?.totalExact ?? null,
+    partialScan: response.body?.data?.partialScan ?? null
+  };
+}
+
 function sanitizeLog(text) {
   return String(text ?? "")
     .replace(/readToken=[^&\s"]+/g, "readToken=<redacted>")
@@ -313,9 +352,17 @@ async function main() {
     assert(dailyAnswers.every((answer) => answer.status === 200 && answer.valid === true), "daily-month answer not 200/valid");
     const maxLagMs = Math.max(...[...siteScale.records, ...daily.records].map((record) => record.maxLagMs ?? 0));
     assert(maxLagMs <= 1_000, `probe maxLagMs=${maxLagMs} > 1000ms`);
+    const seedSummary = seedStackScaleAuditRows();
+    const stackCold = await queryStackMonthWindow("cold");
+    const stackWarm = await queryStackMonthWindow("warm");
+    assert(stackCold.status === 200 && stackCold.code === null, `stack 720h cold HTTP ${stackCold.status} code=${stackCold.code}`);
+    assert(stackWarm.status === 200 && stackWarm.code === null, `stack 720h warm HTTP ${stackWarm.status} code=${stackWarm.code}`);
+    assert(stackCold.ms <= 5_000 && stackWarm.ms <= 5_000, `stack 720h latency cold=${stackCold.ms} warm=${stackWarm.ms}`);
+    assert(typeof stackCold.total === "number" && typeof stackWarm.total === "number", "stack 720h total missing");
     return {
       siteScale: { exit: 0, monthColdMs: cold, monthWarmMs: warm, monthMaxMs: maxMs, answers: monthAnswers.length, sha256: siteScale.sha256 },
       dailyMonth: { exit: 0, answers: dailyAnswers.length, sha256: daily.sha256 },
+      stackScale720h: { seed: seedSummary, cold: stackCold, warm: stackWarm },
       maxLagMs
     };
   });
@@ -326,9 +373,13 @@ async function main() {
     const pairAnswers = answersOf(pair.records);
     assert(pairAnswers.length >= 8, `pair answers=${pairAnswers.length}`);
     assert(pairAnswers.every((answer) => answer.status === 200 && answer.valid === true), "pair answer not 200/valid");
+    assert(pairAnswers.every((answer) =>
+      answer.beforeSettle && Number.isInteger(answer.beforeSettle.running) && Number.isInteger(answer.beforeSettle.waiting) &&
+      answer.afterSettle && Number.isInteger(answer.afterSettle.running) && Number.isInteger(answer.afterSettle.waiting)
+    ), "pair permit snapshot fields missing");
     const leaked = pairAnswers.filter((answer) =>
-      (answer.beforeSettle?.running ?? 0) + (answer.beforeSettle?.waiting ?? 0) > 0 ||
-      (answer.afterSettle?.running ?? 0) + (answer.afterSettle?.waiting ?? 0) > 0
+      answer.beforeSettle.running + answer.beforeSettle.waiting > 0 ||
+      answer.afterSettle.running + answer.afterSettle.waiting > 0
     );
     assert(leaked.length === 0, `permit leak in ${leaked.length} pair answers`);
     let vitestStdout = "";
@@ -371,14 +422,22 @@ async function main() {
     assert(terminal.retryAfter === "3", `retryAfter=${terminal.retryAfter}`);
     assert(jobRound0?.injectedWaits >= 1 && jobRound0?.terminal === "terminate", `job round0=${JSON.stringify(jobRound0)}`);
     const round0 = negative.records.find((record) => record.round === 0);
-    assert(
-      (round0?.beforeSettle?.running ?? 0) + (round0?.beforeSettle?.waiting ?? 0) === 0 &&
-      (round0?.afterSettle?.running ?? 0) + (round0?.afterSettle?.waiting ?? 0) === 0,
-      `permit not cleared after timeout: ${JSON.stringify({ before: round0?.beforeSettle, after: round0?.afterSettle })}`
-    );
+    assertPermitsCleared(round0?.beforeSettle, "negative before");
+    assertPermitsCleared(round0?.afterSettle, "negative after");
     assert(recovery && recovery.status === 200 && recovery.valid === true, `recovery answer=${JSON.stringify(recovery)}`);
     const recoveryJob = negative.records.find((record) => record.phase === "recovery")?.jobs?.[0];
     assert(recoveryJob?.injectedWaits === 0, `recovery injectedWaits=${recoveryJob?.injectedWaits}`);
+    const cancel = await runProbe("probe-cancel", "--cancel");
+    assert(cancel.exitCode === 0, `cancel probe exit=${cancel.exitCode}`);
+    const cancelRecord = cancel.records.find((record) => record.phase === "cancel");
+    assert(cancelRecord?.aborted === true, `cancel was not observed: ${JSON.stringify(cancelRecord)}`);
+    assertPermitsCleared(cancelRecord?.permitsBefore, "cancel before");
+    assertPermitsCleared(cancelRecord?.permitsAfter, "cancel after");
+    assert(cancelRecord?.recovery?.status === 200 && cancelRecord?.recovery?.valid === true,
+      `cancel recovery invalid: ${JSON.stringify(cancelRecord?.recovery)}`);
+    assert(Array.isArray(cancelRecord?.recoveryJobs) && cancelRecord.recoveryJobs.length === 1 &&
+      cancelRecord.recoveryJobs[0].terminal === "outcome", "cancel recovery job missing");
+    assert(Array.isArray(cancelRecord?.cancelJobs) && cancelRecord.cancelJobs.length <= 1, "cancel triggered silent retry");
     return {
       negativeExit: 1,
       terminalStatus: terminal.status,
@@ -387,7 +446,18 @@ async function main() {
       injectedWaits: jobRound0.injectedWaits,
       recoveryStatus: recovery.status,
       permitsCleared: true,
-      sha256: negative.sha256
+      sha256: negative.sha256,
+      cancel: {
+        exit: 0,
+        aborted: cancelRecord.aborted,
+        observedStatus: cancelRecord.observedStatus,
+        settleMs: cancelRecord.settleMs,
+        permitsAfter: cancelRecord.permitsAfter,
+        recoveryStatus: cancelRecord.recovery.status,
+        recoveryJobs: cancelRecord.recoveryJobs.length,
+        cancelJobs: cancelRecord.cancelJobs.length,
+        sha256: cancel.sha256
+      }
     };
   });
 
