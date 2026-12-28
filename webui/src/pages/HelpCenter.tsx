@@ -6,7 +6,7 @@ import { HelpToolsMatrix } from "./help/HelpToolsMatrix";
 import { useHelpSearch } from "./help/HelpSearchPanel";
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Sparkles } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { PageHeader } from "../components/PageHeader";
 import { AsyncRegion, asyncStatus } from "../components/ui";
@@ -376,6 +376,15 @@ export function HelpCenter() {
                   </button>
                   {isOpen ? (
                     <div className="pl-help-nav-group-list">
+                      {group.id === "integration-ref" ? (
+                        <Link
+                          to="/help/tools"
+                          aria-current={!showSearchResults && tools ? "page" : undefined}
+                          className={`pl-help-toc-link${!showSearchResults && tools ? " pl-help-toc-link--active" : ""}`}
+                        >
+                          客户端接入矩阵
+                        </Link>
+                      ) : null}
                       {group.items.map((item) => {
                         const isActive = !showSearchResults && resolvedPageId === item.id;
                         return (
@@ -397,18 +406,6 @@ export function HelpCenter() {
               );
             })}
           </nav>
-
-          <div className="pl-help-sidebar-ai-footer">
-            <Link
-              to="/help/ai-resources"
-              className="pl-help-ai-pill"
-              onMouseEnter={() => prefetchPage("ai-resources")}
-              onFocus={() => prefetchPage("ai-resources")}
-            >
-              <Sparkles aria-hidden="true" className="size-3.5" />
-              <span translate="no" className="notranslate">AI Resources · 机器可读</span>
-            </Link>
-          </div>
         </aside>
 
         {/* Center Column: Focused Single Page OR Search Results */}

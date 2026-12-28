@@ -51,6 +51,16 @@ function HelpHeader() {
   });
   const logo = data?.logoUrl;
   const brand = typeof data?.productTitle === "string" && data.productTitle.trim() || "Lucy";
+  const activeGroupId = nav?.groups.find((g) => g.items.some((item) => item.id === current))?.id ?? "";
+  const isTopicActive = (topicId: string) => {
+    if (current === topicId) return true;
+    if (topicId === "quick-start") return activeGroupId === "getting-started";
+    if (topicId === "access-governance") return activeGroupId === "data-semantic" || activeGroupId === "ops-governance";
+    if (topicId === "tools") {
+      return current === "tools" || (activeGroupId === "integration-ref" && current !== "troubleshooting") || activeGroupId === "ai-resources";
+    }
+    return false;
+  };
   return <header className="pl-docs-header">
     <div className="pl-docs-bar">
       <Link className="pl-docs-brand" to="/help" aria-current={!current ? "page" : undefined}>
@@ -63,10 +73,10 @@ function HelpHeader() {
       <nav aria-label="手册主题">
         <Link to="/start" data-testid="help-start-link">接入首页</Link>
         {topics.map(([id, label]) => <Link key={id} to={`/help/${id}`}
-          aria-current={current === id ? "page" : undefined}>{label}</Link>)}
+          aria-current={isTopicActive(id) ? "page" : undefined}>{label}</Link>)}
       </nav>
       {version && <span className="notranslate text-xs text-fg-muted" translate="no">{version}</span>}
-      <a href="/overview" className="pl-btn pl-btn--secondary pl-btn--sm">返回系统概览</a>
+      <a href="/overview" className="pl-btn pl-btn--secondary pl-btn--sm" title="进入 Lucy 管理台（需管理员登录）">返回系统概览</a>
     </div>
   </header>;
 }

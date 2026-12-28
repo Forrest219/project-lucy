@@ -133,13 +133,15 @@ export function HelpToolsMatrix({ nav }: { nav: HelpNavResponse }) {
     <h3>2. 配置 <span className="notranslate" translate="no">{client}</span></h3>
     <p translate="no" className="notranslate">{hint}</p>
     <Example key={selected} label="配置模板" text={text} />
-    {selected >= 4 && <div className="pl-docs-links">
-      {client === "Python"
-        ? <ApiDownloadLink sourceFile href="/api/help/guide/lucy_mcp_client.py" fallbackFilename="lucy_mcp_client.py">下载 Python 源码</ApiDownloadLink>
-        : <ApiDownloadLink sourceFile href="/api/help/guide/LucyMcpClient.java" fallbackFilename="LucyMcpClient.java">下载 Java 源码</ApiDownloadLink>}
-      <Link to={integrationGuide}>完整接入指南与参数说明</Link>
-      <p>完整示例会执行实际查询。仅检查连接时使用下面的自检。</p>
-    </div>}
+    {selected >= 4 && <>
+      <div className="pl-docs-links">
+        {client === "Python"
+          ? <ApiDownloadLink sourceFile href="/api/help/guide/lucy_mcp_client.py" fallbackFilename="lucy_mcp_client.py">下载 Python 源码</ApiDownloadLink>
+          : <ApiDownloadLink sourceFile href="/api/help/guide/LucyMcpClient.java" fallbackFilename="LucyMcpClient.java">下载 Java 源码</ApiDownloadLink>}
+        <Link to={integrationGuide}>完整接入指南与参数说明</Link>
+      </div>
+      <p className="text-fg-muted">完整示例会执行实际查询。仅检查连接时使用下面的自检。</p>
+    </>}
     <h3>3. 检查连接</h3>
     <p>在本机设置 <code translate="no" className="notranslate">LUCY_MCP_URL</code> 和 <code translate="no" className="notranslate">LUCY_MCP_TOKEN</code>，用 Python 3 运行。预期返回当前身份可见的工具名，不执行问数。示例未覆盖所有客户端版本。</p>
     <Example label="自检命令" text={discoveryExample} />
