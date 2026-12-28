@@ -35,6 +35,7 @@
 - 现象或痛点：客户实例单页导出样本中 56% 的入参摘要带截断标记（进库前隐私收敛层摘要）、过滤取值不记；样本失败查询 1,287 次均无 SQL；返回列结构不记；送达状态全部为 `unknown`；投影写入失败只在进程内计数；缓冲读取超限分支不写调用流水；规模夹具清理留下孤儿推断问询。数字见 [基线证据记录](../../reviews/2026-12-09-inquiry-trace-baseline-evidence.md)，只代表该样本。
 
 - [第四批复核](../../qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-28-trace-wave1-b4-dto4/report.md) IOR-06／08 响应前断开存在间歇漏行。两条入口重启后仅有 received 与 interrupted，均无访问行。准入后再断开四次均有唯一访问行和失败终态。下一步固定准入前断点，验证唯一投影、无重放与正常查询。暂未修改运行代码。
+- [第五批复核](../../qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-28-trace-wave1-b5-flush/report.md) 代理已记录读体前与读体中断连，关闭回调沿用原 trace。写完成即断连（整段／缺 1 字节）均恰有 1 条访问行，终态 response_failed、原因 client_closed_before_send，投影 failed；准入后断连对照仍为 client_closed。IOR-06 仅剩缓冲上限夹具未配置，本批修订了三个客户端先返回步骤的落盘等待与 8 ms 断连类别口径。IOR-07 保留窗对账与真实跨整点在途均通过，进程停点仍需 kill 授权。MIP 绝对 PASS、相对 SEED_ONLY，哨兵 FAIL 待空闲复跑。未重冻候选。
 
 ## 期望方向（非实现承诺）
 

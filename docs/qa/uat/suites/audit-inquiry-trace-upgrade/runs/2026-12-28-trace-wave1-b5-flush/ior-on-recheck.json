@@ -1,0 +1,756 @@
+{
+  "manifestSha256": "8bd35e1d7ba99871bca5ed209122576fc31ce798444508faa213ad764d77c612",
+  "stage": "on4",
+  "image": "sha256:c9e99aa26478ccc4d35b85b45047caf421135c61dd43d534c3535cab59e625fc",
+  "volume": "lucy-ior-trace-b5r-1228_lucy-demo-data",
+  "route": 200,
+  "checks": [],
+  "cases": [
+    {
+      "id": "ior06",
+      "status": "BLOCKED",
+      "checks": [
+        {
+          "name": "buffer_overflow",
+          "status": "BLOCKED",
+          "reason": "fixture_X_buffer_overflow_unconfigured",
+          "detail": {
+            "hint": "IOR_F_BUFFER_OVERFLOW"
+          }
+        },
+        {
+          "name": "tools_call:exactly_one_ledger_ingress",
+          "status": "PASS",
+          "detail": {
+            "ops": 1
+          }
+        },
+        {
+          "name": "tools_call:exactly_one_projection_row",
+          "status": "PASS",
+          "detail": {
+            "rows": 1,
+            "ledgerOps": 1
+          }
+        },
+        {
+          "name": "tools_call:ingress_kind",
+          "status": "PASS",
+          "detail": {
+            "got": "tools_call",
+            "want": [
+              "tools_call"
+            ]
+          }
+        },
+        {
+          "name": "tools_call:has_operation_id",
+          "status": "PASS",
+          "detail": {
+            "row": "mcp_9e537564-e5fe-45cd-9194-d9bbe3df0ac4",
+            "ledger": "mcp_9e537564-e5fe-45cd-9194-d9bbe3df0ac4"
+          }
+        },
+        {
+          "name": "protocol:exactly_one_ledger_ingress",
+          "status": "PASS",
+          "detail": {
+            "ops": 1
+          }
+        },
+        {
+          "name": "protocol:exactly_one_projection_row",
+          "status": "PASS",
+          "detail": {
+            "rows": 1,
+            "ledgerOps": 1
+          }
+        },
+        {
+          "name": "protocol:ingress_kind",
+          "status": "PASS",
+          "detail": {
+            "got": "protocol",
+            "want": [
+              "protocol"
+            ]
+          }
+        },
+        {
+          "name": "protocol:has_operation_id",
+          "status": "PASS",
+          "detail": {
+            "row": "mcp_5ac62974-7c9b-4dd7-8e22-0e6190ce2827",
+            "ledger": "mcp_5ac62974-7c9b-4dd7-8e22-0e6190ce2827"
+          }
+        },
+        {
+          "name": "notification:exactly_one_ledger_ingress",
+          "status": "PASS",
+          "detail": {
+            "ops": 1
+          }
+        },
+        {
+          "name": "notification:exactly_one_projection_row",
+          "status": "PASS",
+          "detail": {
+            "rows": 1,
+            "ledgerOps": 1
+          }
+        },
+        {
+          "name": "notification:ingress_kind",
+          "status": "PASS",
+          "detail": {
+            "got": "notification",
+            "want": [
+              "notification"
+            ]
+          }
+        },
+        {
+          "name": "notification:has_operation_id",
+          "status": "PASS",
+          "detail": {
+            "row": "mcp_61ada9ee-83e6-48a0-ad92-8f49bc243003",
+            "ledger": "mcp_61ada9ee-83e6-48a0-ad92-8f49bc243003"
+          }
+        },
+        {
+          "name": "sse_stream:exactly_one_ledger_ingress",
+          "status": "PASS",
+          "detail": {
+            "ops": 1
+          }
+        },
+        {
+          "name": "sse_stream:exactly_one_projection_row",
+          "status": "PASS",
+          "detail": {
+            "rows": 1,
+            "ledgerOps": 1
+          }
+        },
+        {
+          "name": "sse_stream:ingress_kind",
+          "status": "PASS",
+          "detail": {
+            "got": "stream",
+            "want": [
+              "stream"
+            ]
+          }
+        },
+        {
+          "name": "sse_stream:has_operation_id",
+          "status": "PASS",
+          "detail": {
+            "row": "mcp_988e6815-0727-4c3f-a35d-2388b0bb61a6",
+            "ledger": "mcp_988e6815-0727-4c3f-a35d-2388b0bb61a6"
+          }
+        },
+        {
+          "name": "batch_envelope_rejected:exactly_one_ledger_ingress",
+          "status": "PASS",
+          "detail": {
+            "ops": 1
+          }
+        },
+        {
+          "name": "batch_envelope_rejected:exactly_one_projection_row",
+          "status": "PASS",
+          "detail": {
+            "rows": 1,
+            "ledgerOps": 1
+          }
+        },
+        {
+          "name": "batch_envelope_rejected:ingress_kind",
+          "status": "PASS",
+          "detail": {
+            "got": "admission_reject",
+            "want": [
+              "admission_reject"
+            ]
+          }
+        },
+        {
+          "name": "batch_envelope_rejected:has_operation_id",
+          "status": "PASS",
+          "detail": {
+            "row": "mcp_2fb6e6bb-4630-479e-ac09-2c8f10702c4d",
+            "ledger": "mcp_2fb6e6bb-4630-479e-ac09-2c8f10702c4d"
+          }
+        },
+        {
+          "name": "body_parse_failure:exactly_one_ledger_ingress",
+          "status": "PASS",
+          "detail": {
+            "ops": 1
+          }
+        },
+        {
+          "name": "body_parse_failure:exactly_one_projection_row",
+          "status": "PASS",
+          "detail": {
+            "rows": 1,
+            "ledgerOps": 1
+          }
+        },
+        {
+          "name": "body_parse_failure:ingress_kind",
+          "status": "PASS",
+          "detail": {
+            "got": "admission_reject",
+            "want": [
+              "admission_reject"
+            ]
+          }
+        },
+        {
+          "name": "body_parse_failure:has_operation_id",
+          "status": "PASS",
+          "detail": {
+            "row": "mcp_4f2b3f05-a75e-45fc-ac14-199c69bf440f",
+            "ledger": "mcp_4f2b3f05-a75e-45fc-ac14-199c69bf440f"
+          }
+        },
+        {
+          "name": "body_read_interrupted:exactly_one_ledger_ingress",
+          "status": "PASS",
+          "detail": {
+            "ops": 1
+          }
+        },
+        {
+          "name": "body_read_interrupted:exactly_one_projection_row",
+          "status": "PASS",
+          "detail": {
+            "rows": 1,
+            "ledgerOps": 1
+          }
+        },
+        {
+          "name": "body_read_interrupted:ingress_kind",
+          "status": "PASS",
+          "detail": {
+            "got": "admission_reject",
+            "want": [
+              "admission_reject"
+            ]
+          }
+        },
+        {
+          "name": "body_read_interrupted:has_operation_id",
+          "status": "PASS",
+          "detail": {
+            "row": "mcp_d9cbe881-8b5b-4b46-b831-85f99c9a71ee",
+            "ledger": "mcp_d9cbe881-8b5b-4b46-b831-85f99c9a71ee"
+          }
+        },
+        {
+          "name": "client_disconnect_before_response:exactly_one_ledger_ingress",
+          "status": "PASS",
+          "detail": {
+            "ops": 1
+          }
+        },
+        {
+          "name": "client_disconnect_before_response:exactly_one_projection_row",
+          "status": "PASS",
+          "detail": {
+            "rows": 1,
+            "ledgerOps": 1
+          }
+        },
+        {
+          "name": "client_disconnect_before_response:ingress_kind",
+          "status": "PASS",
+          "detail": {
+            "got": "tools_call",
+            "want": [
+              "tools_call",
+              "admission_reject"
+            ]
+          }
+        },
+        {
+          "name": "client_disconnect_before_response:has_operation_id",
+          "status": "PASS",
+          "detail": {
+            "row": "mcp_72780a12-16b0-42ff-8b02-92abf5e6fd45",
+            "ledger": "mcp_72780a12-16b0-42ff-8b02-92abf5e6fd45"
+          }
+        },
+        {
+          "name": "upstream_timeout:exactly_one_ledger_ingress",
+          "status": "PASS",
+          "detail": {
+            "ops": 1
+          }
+        },
+        {
+          "name": "upstream_timeout:exactly_one_projection_row",
+          "status": "PASS",
+          "detail": {
+            "rows": 1,
+            "ledgerOps": 1
+          }
+        },
+        {
+          "name": "upstream_timeout:ingress_kind",
+          "status": "PASS",
+          "detail": {
+            "got": "tools_call",
+            "want": [
+              "tools_call"
+            ]
+          }
+        },
+        {
+          "name": "upstream_timeout:has_operation_id",
+          "status": "PASS",
+          "detail": {
+            "row": "mcp_3e0163b8-00be-4bb1-af52-f3384d9f4445",
+            "ledger": "mcp_3e0163b8-00be-4bb1-af52-f3384d9f4445"
+          }
+        },
+        {
+          "name": "ledger_admit_failure_post:exactly_one_ledger_ingress",
+          "status": "PASS",
+          "detail": {
+            "ops": 1
+          }
+        },
+        {
+          "name": "ledger_admit_failure_post:exactly_one_projection_row",
+          "status": "PASS",
+          "detail": {
+            "rows": 1,
+            "ledgerOps": 1
+          }
+        },
+        {
+          "name": "ledger_admit_failure_post:ingress_kind",
+          "status": "PASS",
+          "detail": {
+            "got": "tools_call",
+            "want": [
+              "admission_reject",
+              "tools_call"
+            ]
+          }
+        },
+        {
+          "name": "ledger_admit_failure_post:has_operation_id",
+          "status": "PASS",
+          "detail": {
+            "row": "mcp_c370bb78-70df-439e-a8a6-fac8a0381db8",
+            "ledger": "mcp_c370bb78-70df-439e-a8a6-fac8a0381db8"
+          }
+        },
+        {
+          "name": "ledger_admit_failure_post:row_keyed_by_injected_operation_id",
+          "status": "PASS",
+          "detail": {
+            "injectedOp": "mcp_c370bb78-70df-439e-a8a6-fac8a0381db8"
+          }
+        },
+        {
+          "name": "ledger_admit_failure_sse:exactly_one_ledger_ingress",
+          "status": "PASS",
+          "detail": {
+            "ops": 1
+          }
+        },
+        {
+          "name": "ledger_admit_failure_sse:exactly_one_projection_row",
+          "status": "PASS",
+          "detail": {
+            "rows": 1,
+            "ledgerOps": 1
+          }
+        },
+        {
+          "name": "ledger_admit_failure_sse:ingress_kind",
+          "status": "PASS",
+          "detail": {
+            "got": "stream",
+            "want": [
+              "admission_reject",
+              "stream"
+            ]
+          }
+        },
+        {
+          "name": "ledger_admit_failure_sse:has_operation_id",
+          "status": "PASS",
+          "detail": {
+            "row": "mcp_e7a2163f-1547-4cc1-a2b3-94fd28eeb261",
+            "ledger": "mcp_e7a2163f-1547-4cc1-a2b3-94fd28eeb261"
+          }
+        },
+        {
+          "name": "ledger_admit_failure_sse:row_keyed_by_injected_operation_id",
+          "status": "PASS",
+          "detail": {
+            "injectedOp": "mcp_e7a2163f-1547-4cc1-a2b3-94fd28eeb261"
+          }
+        },
+        {
+          "name": "sse_frames_do_not_form_rows",
+          "status": "PASS",
+          "detail": {
+            "rows": 1
+          }
+        },
+        {
+          "name": "sse_at_least_3_frames_observed",
+          "status": "PASS",
+          "detail": {
+            "frames": 3
+          }
+        },
+        {
+          "name": "kinds_distinguishable",
+          "status": "PASS",
+          "detail": {
+            "seen": [
+              "tools_call",
+              "protocol",
+              "notification",
+              "stream",
+              "admission_reject"
+            ]
+          }
+        },
+        {
+          "name": "no_unmapped_ledger_ingress_in_window",
+          "status": "PASS",
+          "detail": {
+            "phantom": []
+          }
+        },
+        {
+          "name": "M_list",
+          "status": "INFO",
+          "detail": {
+            "entries": 13,
+            "sample": [
+              {
+                "kind": "protocol",
+                "status": 200,
+                "gotResponse": true
+              },
+              {
+                "kind": "notification",
+                "status": 202,
+                "gotResponse": true
+              },
+              {
+                "kind": "tools_call",
+                "status": 200,
+                "gotResponse": true
+              },
+              {
+                "kind": "protocol",
+                "status": 200,
+                "gotResponse": true
+              }
+            ]
+          }
+        }
+      ],
+      "calls": 13,
+      "responses": 10,
+      "idleAfterRunner": true,
+      "cleared": true,
+      "control": {
+        "http": 200,
+        "rows": 4,
+        "access": 1,
+        "ledger": "response_delivered",
+        "projection": "delivered"
+      }
+    },
+    {
+      "id": "ior08",
+      "status": "BLOCKED",
+      "checks": [
+        {
+          "name": "a_normal_delivered",
+          "status": "PASS",
+          "detail": {
+            "derived": {
+              "state": "delivered"
+            },
+            "clientGotResponse": true
+          }
+        },
+        {
+          "name": "b_client_closed_before_send_failed",
+          "status": "PASS",
+          "detail": {
+            "derived": {
+              "state": "failed",
+              "reason": "client_closed"
+            },
+            "ledger": {
+              "phase": "response_failed",
+              "verdict": "client_closed",
+              "summary": {
+                "method": "tools/call",
+                "tool": "lucy_query",
+                "reason": "client_closed"
+              }
+            },
+            "allowed": [
+              "client_closed",
+              "client_closed_before_send"
+            ]
+          }
+        },
+        {
+          "name": "b2_flush_disconnect_early_failed",
+          "status": "PASS",
+          "detail": {
+            "partial": false,
+            "flushed": true,
+            "responded": false,
+            "received": 1,
+            "op": "mcp_258cd901-45fc-4b38-b2a3-20605dfc5889",
+            "phases": [
+              "received",
+              "response_failed"
+            ],
+            "access": 1,
+            "direct": false,
+            "reconstructed": false,
+            "reason": "client_closed_before_send",
+            "projection": "failed",
+            "detail": "client_closed_before_send",
+            "pass": true
+          }
+        },
+        {
+          "name": "b2_partial_body_flush_disconnect_early_failed",
+          "status": "PASS",
+          "detail": {
+            "partial": true,
+            "flushed": true,
+            "responded": false,
+            "received": 1,
+            "op": "mcp_95f7986d-8882-49da-9e06-a5b007eed3c5",
+            "phases": [
+              "received",
+              "response_failed"
+            ],
+            "access": 1,
+            "direct": false,
+            "reconstructed": false,
+            "reason": "client_closed_before_send",
+            "projection": "failed",
+            "detail": "client_closed_before_send",
+            "pass": true
+          }
+        },
+        {
+          "name": "b3_admitted_disconnect_control",
+          "status": "PASS",
+          "detail": {
+            "trigger": "admitted",
+            "elapsed": 77,
+            "received": false,
+            "ingressCount": 1,
+            "op": "mcp_cd72be4d-6d0d-4aa2-b989-8bdf8a138beb",
+            "phases": [
+              "received",
+              "request_admitted",
+              "response_failed"
+            ],
+            "matchedAdmission": true,
+            "access": 1,
+            "matchedRequest": true,
+            "terminal": "response_failed",
+            "reason": "client_closed",
+            "projection": "failed",
+            "detail": "client_closed"
+          }
+        },
+        {
+          "name": "c_natural_mid_send_abort_not_reproducible",
+          "status": "INFO",
+          "detail": {
+            "bytes": 116408,
+            "derived": {
+              "state": "delivered"
+            },
+            "note": "自然断开被传输层缓冲吸收，未形成发送中断开"
+          }
+        },
+        {
+          "name": "c_client_closed_mid_send_failed",
+          "status": "PASS",
+          "detail": {
+            "via": "fault:responseWriteFailures",
+            "injectedOp": "mcp_2b3ffb1e-f0af-410c-8861-b200929b2700",
+            "op": "mcp_2b3ffb1e-f0af-410c-8861-b200929b2700",
+            "derived": {
+              "state": "failed",
+              "reason": "client_closed_before_finish"
+            },
+            "ledger": {
+              "phase": "response_failed",
+              "verdict": "client_closed_before_finish",
+              "summary": {
+                "method": "tools/call",
+                "tool": "lucy_query",
+                "reason": "client_closed_before_finish"
+              }
+            }
+          }
+        },
+        {
+          "name": "d_response_prepare_failed_with_actual_reason",
+          "status": "PASS",
+          "detail": {
+            "derived": {
+              "state": "failed",
+              "reason": "audit_prepare_failed"
+            },
+            "injectedOp": "mcp_3ffa24da-edae-4c60-9418-657a11966cf7",
+            "op": "mcp_3ffa24da-edae-4c60-9418-657a11966cf7"
+          }
+        },
+        {
+          "name": "j_both_write_orders_display_same",
+          "status": "PASS",
+          "detail": {
+            "terminalFirst": {
+              "state": "delivered"
+            },
+            "projectionFirst": {
+              "state": "delivered"
+            }
+          }
+        },
+        {
+          "name": "g_pending_cursor_lag",
+          "status": "PASS",
+          "detail": {
+            "derived": {
+              "state": "pending",
+              "reason": "cursor_lag"
+            }
+          }
+        },
+        {
+          "name": "e_sse_closed_midway_failed",
+          "status": "PASS",
+          "detail": {
+            "derived": {
+              "state": "failed",
+              "reason": "subscription_closed_before_finish"
+            },
+            "ledger": {
+              "phase": "response_failed",
+              "verdict": "subscription_closed_before_finish",
+              "summary": {
+                "method": "GET",
+                "reason": "subscription_closed_before_finish"
+              }
+            }
+          }
+        },
+        {
+          "name": "h_admission_reject_unknown_direct_write",
+          "status": "PASS",
+          "detail": {
+            "derived": {
+              "state": "unknown",
+              "reason": "admission_direct_write"
+            }
+          }
+        },
+        {
+          "name": "h_not_counted_as_no_terminal",
+          "status": "PASS",
+          "detail": {
+            "rec": {
+              "missing": [],
+              "duplicate": [],
+              "noTerminal": []
+            }
+          }
+        },
+        {
+          "name": "i_legacy_row_unknown_legacy",
+          "status": "BLOCKED",
+          "reason": "no_pre_change_rows_in_audit_db",
+          "detail": {}
+        },
+        {
+          "name": "f_restart_before_response_interrupted",
+          "status": "BLOCKED",
+          "reason": "kill_not_authorized",
+          "detail": {
+            "hint": "隔离栈上设 IOR_ALLOW_KILL=1（会 SIGKILL 目标容器内 Lucy 进程）"
+          }
+        },
+        {
+          "name": "in_flight_pending_reason",
+          "status": "INFO",
+          "detail": {
+            "note": "存活集合只在进程内存（D4），无读出面；读出面归 REQ-0220（Spec 闭口层级·不在本条出口、附录 A.1 要点 1）。脚本无法独立观测 in_flight，故不判定",
+            "status": "NOT_ASSERTED"
+          }
+        },
+        {
+          "name": "product_delivery_readout_vs_derived",
+          "status": "INFO",
+          "detail": {
+            "note": "交付终态读出面归 REQ-0220；本用例按 §2.3 由账本事实独立推导并逐场景比对（a–j），不与产品读数比对",
+            "status": "NOT_ASSERTED"
+          }
+        },
+        {
+          "name": "M_received_vs_delivered",
+          "status": "INFO",
+          "detail": {
+            "mEntries": 12,
+            "clientReceivedResponses": 9,
+            "note": "delivered＝交给传输层，不等于客户端确认；两清单分开列在表中"
+          }
+        }
+      ],
+      "calls": 12,
+      "responses": 9,
+      "idleAfterRunner": true,
+      "cleared": true,
+      "control": {
+        "http": 200,
+        "rows": 4,
+        "access": 1,
+        "ledger": "response_delivered",
+        "projection": "delivered"
+      }
+    }
+  ],
+  "cleared": true,
+  "legal": true,
+  "operations": [
+    {
+      "request": "normal",
+      "operation": "mcp_ece9562f-c2eb-49ca-b4d6-4e0906ae4f5d",
+      "client": 200,
+      "received": true,
+      "outcome": "ok",
+      "preparedRows": 4,
+      "ledger": "response_delivered",
+      "reason": null,
+      "projection": "delivered",
+      "rows": 1
+    }
+  ]
+}

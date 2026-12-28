@@ -1,0 +1,328 @@
+{
+  "manifestSha256": "8bd35e1d7ba99871bca5ed209122576fc31ce798444508faa213ad764d77c612",
+  "stage": "on5",
+  "image": "sha256:c9e99aa26478ccc4d35b85b45047caf421135c61dd43d534c3535cab59e625fc",
+  "volume": "lucy-ior-trace-b5r-1228_lucy-demo-data",
+  "route": 200,
+  "checks": [],
+  "cases": [
+    {
+      "id": "ior07",
+      "status": "BLOCKED",
+      "checks": [
+        {
+          "name": "A_all_queries_succeeded",
+          "status": "PASS",
+          "detail": {
+            "failed": 0
+          }
+        },
+        {
+          "name": "A_budget_normal",
+          "status": "PASS",
+          "detail": {}
+        },
+        {
+          "name": "A_injected_count_equals_N",
+          "status": "PASS",
+          "detail": {
+            "injected": 3,
+            "N": 3
+          }
+        },
+        {
+          "name": "A_current_health_shows_N_in_15min",
+          "status": "PASS",
+          "detail": {
+            "recentFailures": {
+              "windowMs": 900000,
+              "since": "2026-12-28T11:33:22.090Z",
+              "total": 3,
+              "byKind": {
+                "projection": 3,
+                "trace_events": 0
+              },
+              "lastFailureAt": "2026-12-28T11:48:17.514Z",
+              "lastFailureByKind": {
+                "projection": "2026-12-28T11:48:17.514Z"
+              }
+            }
+          }
+        },
+        {
+          "name": "A_missing_keys_equal_injected_list",
+          "status": "PASS",
+          "detail": {
+            "missing": [
+              "mcp_48a68c40-d0a9-400a-9d30-87cd35bdd108",
+              "mcp_66743722-c433-477c-8051-c961686af9dd",
+              "mcp_785c4a60-eec2-41d0-a565-cca3c973cfed"
+            ],
+            "injected": [
+              "mcp_48a68c40-d0a9-400a-9d30-87cd35bdd108",
+              "mcp_785c4a60-eec2-41d0-a565-cca3c973cfed",
+              "mcp_66743722-c433-477c-8051-c961686af9dd"
+            ]
+          }
+        },
+        {
+          "name": "A_product_window_missing_keys",
+          "status": "PASS",
+          "detail": {
+            "state": "settled",
+            "windowKeys": 4,
+            "injected": [
+              "mcp_48a68c40-d0a9-400a-9d30-87cd35bdd108",
+              "mcp_785c4a60-eec2-41d0-a565-cca3c973cfed",
+              "mcp_66743722-c433-477c-8051-c961686af9dd"
+            ]
+          }
+        },
+        {
+          "name": "A_manual_backfill_counts_metadata_only",
+          "status": "PASS",
+          "detail": {
+            "metadataOnlyCount": 7,
+            "stillMissing": []
+          }
+        },
+        {
+          "name": "B_paused_cursor_lags_and_delivery_pending",
+          "status": "PASS",
+          "detail": {
+            "derived": {
+              "state": "pending",
+              "reason": "cursor_lag"
+            },
+            "cursor": 1105,
+            "lastSeq": 1109
+          }
+        },
+        {
+          "name": "B_window_pending_cursor_lag",
+          "status": "PASS",
+          "detail": {
+            "state": "pending",
+            "reasons": [
+              "cursor_lag"
+            ]
+          }
+        },
+        {
+          "name": "B_resume_catches_up",
+          "status": "PASS",
+          "detail": {}
+        },
+        {
+          "name": "D_injected_no_terminal_key_detected",
+          "status": "PASS",
+          "detail": {
+            "dOp": "mcp_ee5a2eb9-6760-4949-9c6c-d65a0f1a4360",
+            "noTerminal": [
+              "mcp_ee5a2eb9-6760-4949-9c6c-d65a0f1a4360"
+            ]
+          }
+        },
+        {
+          "name": "D_connection_closed_after_complete_exchange",
+          "status": "PASS",
+          "detail": {
+            "status": 200
+          }
+        },
+        {
+          "name": "D_client_received_response",
+          "status": "INFO",
+          "detail": {
+            "gotResponse": true,
+            "status": 200,
+            "note": "终态缺失与客户端是否收到响应无关；客户端清单与交付终态分列"
+          }
+        },
+        {
+          "name": "D_delivery_unknown_no_terminal_after_settle",
+          "status": "PASS",
+          "detail": {
+            "state": "settled",
+            "inNoTerminalKeys": true,
+            "derived": {
+              "state": "unknown",
+              "reason": "no_terminal"
+            }
+          }
+        },
+        {
+          "name": "G_admission_reject_both_missing_and_no_terminal",
+          "status": "PASS",
+          "detail": {
+            "gOp": "mcp_3a8f6ee9-5400-4704-bb57-e8dc4f4a4896",
+            "rec": {
+              "missing": [
+                "mcp_3a8f6ee9-5400-4704-bb57-e8dc4f4a4896"
+              ],
+              "duplicate": [],
+              "noTerminal": [
+                "mcp_3a8f6ee9-5400-4704-bb57-e8dc4f4a4896"
+              ]
+            }
+          }
+        },
+        {
+          "name": "G_after_backfill_delivery_unknown_no_terminal",
+          "status": "PASS",
+          "detail": {
+            "derived": {
+              "state": "unknown",
+              "reason": "no_terminal"
+            },
+            "windowState": "settled"
+          }
+        },
+        {
+          "name": "C_kill_at_handoff_stop_point",
+          "status": "BLOCKED",
+          "reason": "kill_not_authorized",
+          "detail": {
+            "hint": "隔离栈上设 IOR_ALLOW_KILL=1（会 SIGKILL 目标容器内 Lucy 进程）"
+          }
+        },
+        {
+          "name": "E_sse_spans_two_windows_pending_in_flight",
+          "status": "PASS",
+          "detail": {
+            "op": "mcp_1a845d93-bbec-4da3-bae7-c72e2632a975",
+            "receivedAt": 1798459140849,
+            "observedAt": 1798459201636,
+            "open": true,
+            "before": {
+              "windowStartMs": 1798455600000,
+              "windowEndMs": 1798459200000,
+              "state": "pending",
+              "pendingReasons": [
+                "in_flight",
+                "cursor_lag"
+              ],
+              "oldestLiveAtMs": 1798459140849,
+              "ingressCount": 166,
+              "missingCount": 1,
+              "duplicateCount": 0,
+              "noTerminalCount": 2,
+              "missingKeys": [
+                "mcp_e81866f1-cadc-4049-bbcb-db852c234d12"
+              ],
+              "duplicateKeys": [],
+              "noTerminalKeys": [
+                "mcp_3a8f6ee9-5400-4704-bb57-e8dc4f4a4896",
+                "mcp_ee5a2eb9-6760-4949-9c6c-d65a0f1a4360"
+              ],
+              "lateCount": 8,
+              "metadataOnlyCount": 8,
+              "settledAtMs": 1798460101000,
+              "updatedAtMs": 1798460101000
+            },
+            "after": {
+              "windowStartMs": 1798455600000,
+              "windowEndMs": 1798459200000,
+              "state": "settled",
+              "pendingReasons": [],
+              "ingressCount": 166,
+              "missingCount": 1,
+              "duplicateCount": 0,
+              "noTerminalCount": 2,
+              "missingKeys": [
+                "mcp_e81866f1-cadc-4049-bbcb-db852c234d12"
+              ],
+              "duplicateKeys": [],
+              "noTerminalKeys": [
+                "mcp_3a8f6ee9-5400-4704-bb57-e8dc4f4a4896",
+                "mcp_ee5a2eb9-6760-4949-9c6c-d65a0f1a4360"
+              ],
+              "lateCount": 8,
+              "metadataOnlyCount": 8,
+              "settledAtMs": 1798460101000,
+              "updatedAtMs": 1798460101000
+            },
+            "terminal": "response_failed",
+            "reason": "subscription_closed_before_finish",
+            "rows": 1,
+            "frames": 4
+          }
+        },
+        {
+          "name": "F_backfilled_inquiry_not_counted_missing",
+          "status": "PASS",
+          "detail": {
+            "ids": [
+              "mcp_4a326e76-5f02-481e-a4fb-f60ea86af056"
+            ],
+            "cutoff": 1798459203034,
+            "controlTs": 1798459223591,
+            "control": "mcp_70d76d42-5928-4b47-b96a-d63f4651a359",
+            "settled": {
+              "windowStartMs": 1798459200000,
+              "windowEndMs": 1798462800000,
+              "state": "settled",
+              "pendingReasons": [],
+              "ingressCount": 1,
+              "missingCount": 0,
+              "duplicateCount": 0,
+              "noTerminalCount": 0,
+              "missingKeys": [],
+              "duplicateKeys": [],
+              "noTerminalKeys": [],
+              "lateCount": 0,
+              "metadataOnlyCount": 0,
+              "settledAtMs": 1829995203034,
+              "updatedAtMs": 1829995203034
+            },
+            "rerun": {
+              "windowStartMs": 1798459200000,
+              "windowEndMs": 1798462800000,
+              "state": "settled",
+              "pendingReasons": [],
+              "ingressCount": 1,
+              "missingCount": 0,
+              "duplicateCount": 0,
+              "noTerminalCount": 0,
+              "missingKeys": [],
+              "duplicateKeys": [],
+              "noTerminalKeys": [],
+              "lateCount": 0,
+              "metadataOnlyCount": 0,
+              "settledAtMs": 1829995203034,
+              "updatedAtMs": 1829995203034
+            },
+            "inserted": 0
+          }
+        }
+      ],
+      "calls": 18,
+      "responses": 18,
+      "idleAfterRunner": true,
+      "cleared": true,
+      "control": {
+        "http": 200,
+        "rows": 4,
+        "access": 1,
+        "ledger": "response_delivered",
+        "projection": "delivered"
+      }
+    }
+  ],
+  "cleared": true,
+  "legal": true,
+  "operations": [
+    {
+      "request": "normal",
+      "operation": "mcp_8ab0b48a-3ef5-4c2d-9f0e-3361f52d92bb",
+      "client": 200,
+      "received": true,
+      "outcome": "ok",
+      "preparedRows": 4,
+      "ledger": "response_delivered",
+      "reason": null,
+      "projection": "delivered",
+      "rows": 1
+    }
+  ]
+}

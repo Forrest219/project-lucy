@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { checkCrossing } from "../ior-ingress-windows.mjs";
 import { closeFacts, isEarlyFailure } from "../ior-admission-disconnect.mjs";
 import { checkRestartBinding } from "../iqc-live-cases.mjs";
 
 const HOUR = 3600000;
+const folder = new URL("../../../docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-28-trace-wave1-b5-flush/", import.meta.url);
+const read = async name => JSON.parse(await readFile(new URL(name + ".json", folder), "utf8"));
 const early = () => ({ partial: false, flushed: true, responded: false, received: 1, op: "op-early", access: 1,
   phases: ["received", "response_failed"], direct: false, reconstructed: false, projection: "failed",
   reason: "client_closed_before_send", detail: "client_closed_before_send" });
@@ -79,4 +82,69 @@ test("B5 restart binding accepts reuse or an explicit session-not-found, never a
   assert.deepEqual(networkError, { reused: false, expired: false, independent: true });
   const sameSession = checkRestartBinding({ original, sid, resumed: linked(original, sid), fresh: linked("turn-2", sid), freshSid: sid });
   assert.equal(sameSession.independent, false);
+});
+
+test("B5 IOR-08 early disconnects land before admission with exactly one access row", async () => {
+  const { cases } = await read("ior-on-recheck");
+  const ior08 = cases.find(c => c.id === "ior08");
+  assert.equal(ior08.status, "BLOCKED");
+  const byName = Object.fromEntries(ior08.checks.map(c => [c.name, c]));
+  for (const name of ["b2_flush_disconnect_early_failed", "b2_partial_body_flush_disconnect_early_failed"]) {
+    assert.equal(byName[name].status, "PASS", name);
+    assert.equal(isEarlyFailure(byName[name].detail), true, name);
+  }
+  const control = byName.b3_admitted_disconnect_control.detail;
+  assert.equal(byName.b3_admitted_disconnect_control.status, "PASS");
+  assert.deepEqual(control.phases, ["received", "request_admitted", "response_failed"]);
+  assert.ok(control.matchedAdmission && control.matchedRequest && control.access === 1 && control.reason === "client_closed");
+  assert.equal(isEarlyFailure({ ...control, direct: false, reconstructed: false, detail: control.reason }), false);
+  assert.equal(byName.e_sse_closed_midway_failed.status, "PASS");
+  assert.deepEqual(ior08.checks.filter(c => c.status === "BLOCKED").map(c => c.name).sort(), ["f_restart_before_response_interrupted", "i_legacy_row_unknown_legacy"]);
+});
+
+test("B5 IOR-06 timing steps settle before the step window closes and keep earlier false failures on record", async () => {
+  const recheck = await read("ior-on-recheck");
+  const ior06 = recheck.cases.find(c => c.id === "ior06");
+  assert.deepEqual(ior06.checks.filter(c => c.status !== "PASS" && c.status !== "INFO").map(c => c.name), ["buffer_overflow"]);
+  for (const name of ["body_read_interrupted:exactly_one_ledger_ingress", "client_disconnect_before_response:exactly_one_ledger_ingress", "upstream_timeout:exactly_one_ledger_ingress"]) {
+    assert.equal(ior06.checks.find(c => c.name === name).detail.ops, 1, name);
+  }
+  assert.equal(ior06.checks.find(c => c.name === "sse_at_least_3_frames_observed").detail.frames, 3);
+  assert.equal(recheck.cases.find(c => c.id === "ior06").cleared, true);
+  const first = await read("ior-first-on");
+  assert.equal(first.cases.find(c => c.id === "ior06").checks.find(c => c.name === "body_read_interrupted:exactly_one_ledger_ingress").reason, "ledger_ingress_missing");
+  const intermediate = await read("ior-on-intermediate");
+  assert.equal(intermediate.cases.find(c => c.id === "ior06").checks.find(c => c.name === "upstream_timeout:exactly_one_ledger_ingress").reason, "ledger_ingress_duplicated");
+  assert.equal(intermediate.cases.find(c => c.id === "ior08").checks.find(c => c.name === "e_sse_closed_midway_failed").status, "PASS");
+});
+
+test("B5 IOR-07 settles the retention window and keeps the kill and cross-hour gaps explicit", async () => {
+  const { cases } = await read("ior-on");
+  const byName = Object.fromEntries(cases.find(c => c.id === "ior07").checks.map(c => [c.name, c]));
+  assert.equal(byName.F_backfilled_inquiry_not_counted_missing.status, "PASS");
+  for (const name of ["A_all_queries_succeeded", "B_resume_catches_up", "D_delivery_unknown_no_terminal_after_settle", "G_after_backfill_delivery_unknown_no_terminal"]) {
+    assert.equal(byName[name].status, "PASS", name);
+  }
+  assert.equal(byName.C_kill_at_handoff_stop_point.reason, "kill_not_authorized");
+  assert.equal(byName.E_sse_spans_two_windows_pending_in_flight.reason, "cross_hour_wait_not_configured");
+  const cross = await read("ior-on-crosshour");
+  const e = cross.cases.find(c => c.id === "ior07").checks.find(c => c.name === "E_sse_spans_two_windows_pending_in_flight");
+  assert.equal(e.status, "PASS");
+  assert.equal(checkCrossing(e.detail), true);
+});
+
+test("B5 ATU-E observations cover every element group without page errors and pin the traceSchema separator fix", async () => {
+  const observed = await read("elements-observed");
+  assert.equal(observed.pageErrors, 0);
+  assert.equal(observed.steps.length, 14);
+  assert.ok(observed.steps.every(s => s.mcp === true));
+  assert.deepEqual(observed.steps.filter(s => s.error !== undefined).map(s => s.name), ["event"]);
+  assert.deepEqual([...new Set(observed.steps.flatMap(s => s.elements))].sort((a, b) => a - b), Array.from({ length: 20 }, (_, i) => i + 1));
+  const separator = await read("trace-schema-separator");
+  assert.equal(separator.find(s => s.sep === "??").trace, false);
+  assert.equal(separator.find(s => s.sep === "?").trace, true);
+  const mip = await read("mip-summary");
+  assert.equal(mip.mip.absolute.verdict, "PASS");
+  assert.equal(mip.mip.effectiveVerdict, "SEED_ONLY");
+  assert.equal(mip.sentinel.verdict, "FAIL");
 });

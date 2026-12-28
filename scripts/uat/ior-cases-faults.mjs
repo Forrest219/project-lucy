@@ -74,9 +74,15 @@ export async function ior06(ctx) {
   const T0 = tInit0 - 100;
   // 窗口只覆盖本步的发送期（动作返回即截止）；步间 700 ms 间隔保证相邻步的 [t0-100, t1+300] 不重叠，
   // 否则下一步的账本入口会被算进上一步（曾导致每步 ops:2 的假失败）。
-  const run = async (category, expectedKind, action) => {
+  const run = async (category, expectedKind, action, settleLedger = false) => {
     const t0 = Date.now();
     const meta = await action();
+    // 读体中断等由关闭回调补写入口的步骤：客户端在 destroy 时即返回，服务端感知关闭后才落盘。
+    // 先等入口出现再截止窗口，否则该入口会落到窗口外，同时触发 ledger_ingress_missing 与"幻影入口"。
+    if (settleLedger) {
+      const deadline = Date.now() + 5000;
+      while (opsIn(ctx, t0, Date.now()).length === 0 && Date.now() < deadline) await sleep(100);
+    }
     const t1 = Date.now();
     await sleep(700);
     steps.push({ category, expectedKind, t0, t1, meta });
@@ -101,12 +107,15 @@ export async function ior06(ctx) {
     const r = await rawTruncatedPost(cfg.mcp, cfg.token, client.sessionId);
     ctx.m.close(entry, { gotResponse: false });
     return r;
-  });
+  }, true);
   await run("client_disconnect_before_response", "tools_call", async () => {
     const ac = new AbortController();
     setTimeout(() => ac.abort(), 8);
     return client.call("lucy_query", { connectionId: cfg.connectionId, measures: [`${cfg.ordersSource}.order_count`], dimensions: [{ field: `${cfg.ordersSource}.region` }] }, { id: ctx.rid("p6-abort"), signal: ac.signal });
-  });
+  }, true);
+  // 8 ms 定时断开可能落在准入之前或之后（B4 已证不能按延时判定阶段）；Spec D1 只要求行带操作 ID，
+  // 入口类别取请求自身类别（POST＝tools_call）或 admission_reject 均可，与下方账本准入失败步骤同一口径。
+  steps.at(-1).acceptKinds = ["tools_call", "admission_reject"];
   const hookBuf = cfg.env.IOR_F_BUFFER_OVERFLOW;
   if (hookBuf) {
     const spec = safeJson(hookBuf);
@@ -116,7 +125,7 @@ export async function ior06(ctx) {
     await run("upstream_timeout", "tools_call", async () => {
       sh(cfg.env.IOR_X_PAUSE_UPSTREAM_CMD);
       try { return await client.call("lucy_query", { connectionId: cfg.connectionId, measures: [`${cfg.ordersSource}.order_count`] }, { id: ctx.rid("p6-timeout"), signal: AbortSignal.timeout(Number(cfg.env.IOR_X_UPSTREAM_TIMEOUT_MS || 90_000)) }); } finally { sh(cfg.env.IOR_X_RESUME_CMD); }
-    });
+    }, true);
   } else checks.push(blocked("upstream_timeout", "fixture_X_upstream_pause_unconfigured", { hint: "IOR_X_PAUSE_UPSTREAM_CMD／IOR_X_RESUME_CMD／IOR_X_UPSTREAM_TIMEOUT_MS" }));
   const faults = await ctx.faults();
   if (faults.available) {
