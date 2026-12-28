@@ -111,22 +111,33 @@ describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wi
   });
 
   it("keeps source and comparison guidance next to canonical input fields", () => {
-    const properties = { measures: { type: "array" }, filters: { anyOf: [] }, segments: { type: "array" },
-      dimensions: { type: "array" }, order_by: { description: "alias rules" } };
+    const properties = { measures: { type: "array", description: "old measures" },
+      filters: { anyOf: [], description: "old filters" }, segments: { type: "array", description: "old segments" },
+      dimensions: { type: "array", description: "old dimensions" },
+      order_by: { description: "alias rules" } };
     const query = { name: "lucy_query", inputSchema: { properties } };
     const [wire] = projectToolsListForProfile([query], "canonical");
     expect(wire.description).toContain('periodComparison="previous_month"');
     expect(wire.description).toContain("不要为计算而删改其他条件");
     expect(wire.inputSchema?.properties).toMatchObject({
-      measures: { description: expect.stringContaining("source.metric") },
-      filters: { anyOf: [], description: expect.stringContaining("source.date") },
-      dimensions: { description: expect.stringContaining("source.field") },
+      measures: { description: expect.stringContaining("count(*)/count(1)") },
+      filters: { anyOf: [], description: expect.stringContaining("between") },
+      dimensions: { description: expect.stringContaining("不能使用裸字符串") },
       segments: { description: expect.stringContaining("source.segment") },
-      order_by: properties.order_by,
+      order_by: { description: expect.stringContaining("带 granularity 的维度别名不可排序") },
       periodComparison: { enum: ["previous_month"] }
     });
-    expect(properties.measures).toEqual({ type: "array" });
+    expect(properties.measures).toEqual({ type: "array", description: "old measures" });
     expect(properties).not.toHaveProperty("periodComparison");
+    const core = staticCoreRuleLines({ catalogTool: "lucy_catalog", questionReportingLines: [], budgetExhaustedLine: "" });
+    expect(core.join("\n")).toMatch(/gte.*lt.*between is not supported/);
+    expect(core.join("\n")).toContain("never put a declared measure key or bare column name in `expr`");
+    expect(core.join("\n")).toContain("at least two decimal places");
+    const guide = databaseQueryGuide(new Set(["data_query_run", "data_schema_get"]), "canonical");
+    expect(guide).toContain("不要放进 expr");
+    expect(guide).toContain("至少保留两位小数");
+    expect(guide).toContain("order_by 只能引用本次请求已声明的度量别名");
+    expect(guide).toContain("不要用并行试探查询代替核对");
   });
 
   it("translates canonical calls to internal handlers, enforces data_schema_get sources[] 1..4, and rejects conflicts", () => {

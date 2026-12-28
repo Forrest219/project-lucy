@@ -60,7 +60,8 @@ import {
   resolveUpstreamBodyCaps,
   UpstreamBodyLimitError
 } from "./upstream-body-limit.js";
-import { stringifyInquiryResponse, isFailurePayload, classifyLocalReasonCategory, SEGMENT_REPAIR, UNQUALIFIED_SEGMENT, type InquiryFeedbackContext } from "./inquiry-feedback.js";
+import { stringifyInquiryResponse, isFailurePayload, classifyLocalReasonCategory, SEGMENT_REPAIR, UNQUALIFIED_SEGMENT, databaseDefinitionGuide, type InquiryFeedbackContext } from "./inquiry-feedback.js";
+import { addCanonicalReadSourceReferences } from "./read-source-references.js";
 import {
   integrationQuestionBudgetExemptEnabled,
   resolveWorkloadClass
@@ -2059,7 +2060,11 @@ function semanticQueryInputProperties(maxLimit: number) {
         type: "object",
         properties: {
           field: { type: "string", minLength: 1 },
-          op: { type: "string" },
+          op: {
+            type: "string",
+            description:
+              "Operator: eq, ne, gt, gte, lt, lte, in, not_in, contains, like, starts_with, ends_with, is_null, is_not_null. For a range use gte + lt (between is not supported)."
+          },
           value: {},
           values: { type: "array" }
         },
@@ -2073,24 +2078,24 @@ function semanticQueryInputProperties(maxLimit: number) {
     connectionId: { type: "string" },
     measures: {
       type: "array",
-      description: 'Use "source.measure" from the visible schema. For an ad hoc aggregate use {"expr":"sum(source.amount)","name":"amount_sum"}. Substitute exact source and column identifiers, never display labels. Use a distinct output name. Each expression must reference its source even if source is set above. For row counts use a declared row-count measure or count(source.non_null_key).',
+      description: 'Use "source.measure" from the visible schema as a string for declared measures. Use {"expr":"sum(source.amount)","name":"amount_sum"} only for ad hoc SQL aggregate expressions; never put a declared measure key (source.measure) or bare column name in expr. Substitute exact source and column identifiers, never display labels. Use a distinct output name. Each expression must reference its source even if source is set above. For row counts use a declared row-count measure or count(source.non_null_key).',
       items: measureRef
     },
     dimensions: {
       type: "array",
-      description: 'Group by exact schema identifiers, e.g. [{"field":"source.event_date","granularity":"month"}]. Do not sort by a time-grain alias.',
+      description: 'Group by exact schema identifiers, e.g. [{"field":"source.event_date","granularity":"month"}]. Entries must be objects; bare string entries are rejected. Do not sort by a time-grain alias.',
       items: semanticFieldRef
     },
     filters: { anyOf: [filterRef, { type: "array", items: filterRef }] },
     segments: { type: "array", items: { type: "string", minLength: 1 } },
     order_by: {
       type: "array",
-      description: "Sort items ({field, direction?: 'asc'|'desc'}). field accepts source.column, measures[].name, or non-granularity dimensions[].name (trimmed, case-sensitive exact match). Synonyms order_by/orderBy must match if both provided.",
+      description: "Sort items ({field, direction?: 'asc'|'desc'}). field accepts source.column, measures[].name, or non-granularity dimensions[].name (trimmed, case-sensitive exact match). A measure alias is sortable only when that same request declares it in measures; a dimension alias carrying granularity is never sortable. Synonyms order_by/orderBy must match if both provided.",
       items: orderByRef
     },
     orderBy: {
       type: "array",
-      description: "Alias of order_by. Accepts source.column, measures[].name, or non-granularity dimensions[].name (trimmed, case-sensitive exact match). Must match order_by if both provided.",
+      description: "Alias of order_by. Accepts source.column, measures[].name, or non-granularity dimensions[].name (trimmed, case-sensitive exact match); a measure alias must be declared in the same request and a granularity dimension alias is never sortable. Must match order_by if both provided.",
       items: orderByRef
     },
     limit: { type: "number", minimum: 1, maximum: maxLimit }
@@ -4472,13 +4477,14 @@ export function staticCoreRuleLines(options: {
     budgetExhaustedLine,
     "- Partial evidence still requires a final response. Give each subquestion an ok, no_data, unavailable, or partial status, plus period, batch/version, scenario, failure impact, and provenance.",
     "- When rows are missing, fields are NULL, a tool failed, or a value is inferred, qualify the answer with phrases such as 基于当前可查询数据 or 按累计差额推算; do not claim the data is complete or fully reconciled.",
+    "- In the final answer, display non-integer amounts and percentages with at least two decimal places so they remain independently verifiable.",
     "- For `lucy_query`, use source-qualified semantic keys such as `source.measure`, `source.dimension`, and `source.segment`. Do not shorten them after an error; unqualified keys may be rejected by ACL before reaching the semantic layer.",
     "- To count rows, never write `count(*)` / `count(1)` without a source. Use `source.row_count` when the source declares that measure; otherwise use `count(source.column)` on a primary-key or non-null column. Measure names need the source prefix too: `source.row_count`, not `row_count`.",
     "- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; the server expands the source grain into dimensions and injects a technical `_detail_row_count` so results stay at row grain (REQ-0124). `_meta.lucy.detailMode.mode=grain_row_projection` discloses the adaptation (not a business caliber). Legacy aggregate technical projection requires `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`. For metric analysis, pass real business measures.",
-    "- In `lucy_query.measures`, use string semantic measure keys when the measure exists. Use `{expr,name}` objects only for ad hoc aggregate expressions.",
-    '- Use exact field identifiers from the visible schema, not display labels. Each expression needs its own source even with a top-level source or dimensions. For example {"expr":"sum(source.amount)","name":"amount_sum"} uses a distinct output name to avoid self-reference. Never order by a time-grain alias. For a follow-up retain the verified identifiers, filters and grain unless the question changes them.',
+    "- In `lucy_query.measures`, pass declared measures as strings such as `source.measure`. Use `{expr,name}` objects only for ad hoc SQL aggregate expressions such as `sum(source.column)`; never put a declared measure key or bare column name in `expr`, and use a distinct output name.",
+    '- Use exact field identifiers from the visible schema, not display labels. Each expression needs its own source even with a top-level source or dimensions. For example {"expr":"sum(source.amount)","name":"amount_sum"} uses a distinct output name to avoid self-reference. A measure alias is sortable only when the same request declares it in measures; never order by a time-grain alias. For a follow-up retain the verified identifiers, filters and grain unless the question changes them.',
     "- In `lucy_query.dimensions` and `lucy_query.order_by`, use object entries such as `{field:\"source.field\"}`; do not use bare string arrays.",
-    "- `lucy_query.filters` supports string filters and structured filters such as `{field:\"source.field\",op:\"contains\",value:\"<entity keyword>\"}`. Prefer semantic segments such as `source.segment` for common filters when available.",
+    "- `lucy_query.filters` supports string filters and structured filters such as `{field:\"source.field\",op:\"contains\",value:\"<entity keyword>\"}`. Prefer semantic segments such as `source.segment` for common filters when available. Supported structured ops: eq, ne, gt, gte, lt, lte, in, not_in, contains, like, starts_with, ends_with, is_null, is_not_null; for a range use gte + lt (between is not supported).",
     "- Some clients may serialize the whole `filters` value as JSON text; the MCP gateway strictly restores that compatibility shape. Do not generate it deliberately. `orderBy` is accepted only as an alias for canonical `order_by`; conflicting aliases fail closed.",
     "- Interpret POC `DATE` / `DATETIME` values as Asia/Shanghai business dates when the visible source documentation says so."
   ];
@@ -4893,7 +4899,11 @@ export function databaseQueryGuide(visible: ReadonlySet<string>, profile: ToolPr
   // Freshness alone can expose data_schema_get, so schema visibility is
   // insufficient to recommend a definition read.
   return "\n数据库查询使用已授权定义中的完整名称。measures 使用 source.measure，segments 使用 source.segment。"
-    + "即使定义里只列出分段短名，也要在每个分段前加上所属来源和点号。跨表和追问时保留筛选条件及关联路径。";
+    + "即使定义里只列出分段短名，也要在每个分段前加上所属来源和点号。跨表和追问时保留筛选条件及关联路径。"
+    + "优先使用定义中的已声明度量，必须以字符串 source.measure 传入，不要放进 expr；确需临时聚合时用 {\"expr\":\"sum(source.column)\",\"name\":\"唯一别名\"}，别名不要与列同名。"
+    + "order_by 只能引用本次请求已声明的度量别名、非粒度维度别名或 source.column；按时间粒度分组时不要按该粒度别名排序。"
+    + "提交前逐项自检字段与别名，不确定时先核对来源定义，不要用并行试探查询代替核对。"
+    + "最终答复中的非整数金额和百分数至少保留两位小数。";
 }
 
 async function instructionsForSession(
@@ -7741,6 +7751,7 @@ async function writeLucySemanticResponse(
   traceId: string,
   session: UpstreamSessionState | undefined,
   options: {
+    toolProfile?: ToolProfile;
     scopeIntersectionEmpty?: boolean;
     originalUserFilters?: unknown;
     argsBeforeRewrite?: Record<string, unknown>;
@@ -8105,6 +8116,9 @@ async function writeLucySemanticResponse(
       }, { origin: "local", reason: "field_exposure_unavailable", category: "governance", traceId });
       forceJson = true;
     }
+  }
+  if (toolName === "lucy_read_source" && !metaFailed && options.toolProfile === "canonical") {
+    body = addCanonicalReadSourceReferences(body);
   }
 
   // REQ-0246 D2/D4 — 方言归因必须先于过滤下推守卫。命中方言错误时不得
@@ -9799,6 +9813,11 @@ async function handlePostTraced(
     }
   }
 
+  const observedQuerySchema = (): "listed" | "unconfirmed" => {
+    const names = recallObservedToolNames(identity.userId, identity.tokenHashPrefix ?? "", getPolicyRuntimeStatus().policyVersion);
+    return names?.includes("data_query_run") && names.includes("data_schema_get") ? "listed" : "unconfirmed";
+  };
+
   const respondInvalidArguments = async (
     invalidArgumentsReason: string,
     baseHint?: string,
@@ -9812,7 +9831,11 @@ async function handlePostTraced(
     const tracked = await trackRejection(traceContext, auditReason);
     const queryName = formatToolNameForSession("lucy_query", requestToolProfile);
     const visibleHint = baseHint === LUCY_QUERY_MEASURES_HINT ? baseHint.replace(/^lucy_query /, `${queryName} `) : baseHint;
-    const hint = [visibleHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
+    const canonicalQuerySchema = canonicalDatabaseQuery &&
+      (invalidArgumentsReason === "invalid_measure_field" || invalidArgumentsReason === "invalid_dimension_field" ||
+        invalidArgumentsReason === "invalid_arguments:lucy_query:measures_required")
+      ? observedQuerySchema() : undefined;
+    const hint = [canonicalQuerySchema ? undefined : visibleHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
     const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") && !QUERY_GUARD_INPUT_REASONS.has(invalidArgumentsReason) ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
     const detailReason = typeof data?.detail_reason === "string" ? data.detail_reason : undefined;
     const recovery = toolName === "lucy_query"
@@ -9843,10 +9866,11 @@ async function handlePostTraced(
         reason: invalidArgumentsReason,
         category: denialCategory,
         recovery,
+        canonicalQuerySchema,
         traceId
       },
       // 仅保留已授权修复提示；原始理由后缀只进审计。
-      { visiblePrefix: [denialCategory === "input" && invalidArgumentsReason === "invalid_arguments:lucy_query:measures_required" ? `请按 ${queryName} 的参数合同补充 measures 或明细字段。` : undefined, hint].filter(Boolean).join(" ") || undefined }
+      { visiblePrefix: [denialCategory === "input" && !canonicalQuerySchema && invalidArgumentsReason === "invalid_arguments:lucy_query:measures_required" ? `请按 ${queryName} 的参数合同补充 measures 或明细字段。` : undefined, hint].filter(Boolean).join(" ") || undefined }
     );
     const fieldDenied = data?.detail_reason === "grain_not_exposed";
     res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
@@ -10835,9 +10859,13 @@ async function buildDenialRepairPayload(
   if (rpcMethod === "tools/call" && toolName && queryGuardrailsEnabled()) {
     const countStop = countWithoutSourceBeforeAcl(toolName, toolArgs);
     if (countStop) {
+      const repair = canonicalDatabaseQuery
+        ? countStop.repair.replace("若 lucy_read_source 的 measures", "若已授权定义的 measures")
+          + databaseDefinitionGuide(observedQuerySchema() === "listed")
+        : countStop.repair;
       const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
         reason: countStop.reason,
-        repair: countStop.repair,
+        repair,
         failureDimension: countStop.failureDimension,
         traceId
       }), { isError: true, feedback: { origin: "local", reason: countStop.reason, traceId } });
@@ -10853,7 +10881,7 @@ async function buildDenialRepairPayload(
         ...queryMeta,
         outcome: "error",
         decisionReason: countStop.reason,
-        errorDetail: countStop.repair,
+        errorDetail: repair,
         failureDimension: countStop.failureDimension,
         durationMs: Date.now() - start,
         responseBytes: Buffer.byteLength(responseBody),
@@ -15465,6 +15493,7 @@ async function buildDenialRepairPayload(
       traceId,
       upstreamSession,
       {
+        toolProfile: requestToolProfile,
         scopeIntersectionEmpty,
         originalUserFilters,
         argsBeforeRewrite,

@@ -4,8 +4,8 @@
 |---|---|
 | 文档名称 | Lucy 产品愿景 |
 | 文档类型 | Design |
-| 版本 | v1.8 |
-| 撰写日期 | 2026-06-18；v1.3 更新 2026-09-29（纳入 Agent Live Report 与数据飞轮）；v1.4–v1.5 同日完成交叉对齐与 P0–P2 收口；v1.6 更新 2026-10-23（新增 §1.2 差异化主张：模型之外的语义契约层与自建/外购判据）；v1.7 更新 2026-12-12（补齐 v0.25–v0.42 能力基线与 v0.42–v0.50+ 演进路线）；v1.8 更新 2026-12-13（全面确立「Agent 一等公民 × 企业 Data for AI」战略主线：重构产品定位为面向 AI 的企业数据就绪与受治理 Agent 运行时；确立消费面与控制面双面 Agent-Native 及「高密度 MCP + 无状态 Semantic Data API」双模消费契约；升级一等 Agent 身份分类与配额治理；将主飞轮重构为「Trace → CoModel/质量评测 → Certified Query 语义记忆」闭环，并将 Agent Live Report 归位为 v0.50+ 扩展交付应用；明确版本带宽向 Data-for-AI 核心契约倾斜的裁决铁律） |
+| 版本 | v1.9 |
+| 撰写日期 | 2026-06-18；v1.3 更新 2026-09-29（纳入 Agent Live Report 与数据飞轮）；v1.4–v1.5 同日完成交叉对齐与 P0–P2 收口；v1.6 更新 2026-10-23（新增 §1.2 差异化主张：模型之外的语义契约层与自建/外购判据）；v1.7 更新 2026-12-12（补齐 v0.25–v0.42 能力基线与 v0.42–v0.50+ 演进路线）；v1.8 更新 2026-12-13（全面确立「Agent 一等公民 × 企业 Data for AI」战略主线：重构产品定位为面向 AI 的企业数据就绪与受治理 Agent 运行时；确立消费面与控制面双面 Agent-Native 及「高密度 MCP + 无状态 Semantic Data API」双模消费契约；升级一等 Agent 身份分类与配额治理；将主飞轮重构为「Trace → CoModel/质量评测 → Certified Query 语义记忆」闭环，并将 Agent Live Report 归位为 v0.50+ 扩展交付应用；明确版本带宽向 Data-for-AI 核心契约倾斜的裁决铁律）；v1.9 更新 2026-12-28（对齐 v0.45.0 收口范围裁决：REQ-0199、REQ-0116 与 REQ-0198 Phase 1 改挂 v0.46.0；REQ-0197 冻结） |
 | 撰写人 | Claude / Gemini |
 | 委托人 | zhangxingchen |
 | 基于材料 | 用户产品愿景输入、Anthropic 自助数据分析架构参考、《AtScale for AI: Technical Overview》（Version 274）、project-lucy 现状（v0.41.1 / v0.42.0 在途）、`docs/roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md`、`docs/design/design-agent-live-report.md` v1.5、The a16z Show 第 1159 期《How Enterprise AI Really Gets Deployed》、2026-12-13「Agent 一等公民 × 企业 Data for AI 主线」产品规划审阅与委托人拍板裁决，以及仓库发版范围单（`v0.42.0` / `v0.43.0` / `v0.45.0`） |
@@ -164,7 +164,7 @@ Lucy 的 context compiler 最小交付单元由「数据就绪契约 + 四类 Co
 |---|---|---|---|
 | 数据就绪、语义契约与指标资产 | 四类 Context Pack 架构、Manifest/Overlay 分层、业务 Wiki/Skill 管理、概念注册表只读发现、语义发布历史与整批恢复 | 独立指标清单 `/metrics`（支持原生 `.xlsx`/CSV 校验导入）、只读 MCP 指标发现（`metric_search` / `metric_get`）、Manifest 越界拦截与发布门禁受控逃生 | AI 数据修剪与字段快速画像（`REQ-0199`）、结构漂移影响映射、控制面无头写通道（`preview → diff → approve`）、CoModel 辅助建模与自动 Join 基数/防扇出标注、`CertifiedQueryContract` 语义记忆、指标评测回流与 OSI 导出 |
 | 可信度与防误报防线 | 问题类型口径绑定（偏离零上游拦截）、Catalog 业务语义暴露、Source 级字段裁剪、表级歧义门闩与钉选逃生、`answer_verifiability` 可核对块 | SQL Server / StarRocks 方言兼容与中文列名反引号校验、分区明细来源路由与配置作者兼容修复 | 质量评测选表正确性断言、去金标泄漏与五域日跑回归骨架（`0.45`）、指标级意图消歧与偏好自动沉淀、跨方言脱敏 SQL 可核对透出 |
-| 一等 Agent 身份、权限与执行护栏 | MCP Proxy 统一网关、Role-first 权限、表级 ACL、行级 Row Policy 模板与反查、禁用原始 SQL / `sl_query` 旁路、问询预算窗口、执行层热重载、单机控制面/数据面解耦底座 | 大表 `query_guard` 必选过滤列零上游拦截、按数据连接并发舱壁与短期熔断退避 | 企业 Agent 消费主体分类与计量底座（`0.43` `REQ-0257`）、受治理无状态只读 Semantic Data API（`0.45` `REQ-0198`，与 MCP 100% 共享 Policy Runtime）、控制面默认 WAL 与分道准入深化 |
+| 一等 Agent 身份、权限与执行护栏 | MCP Proxy 统一网关、Role-first 权限、表级 ACL、行级 Row Policy 模板与反查、禁用原始 SQL / `sl_query` 旁路、问询预算窗口、执行层热重载、单机控制面/数据面解耦底座 | 大表 `query_guard` 必选过滤列零上游拦截、按数据连接并发舱壁与短期熔断退避 | 企业 Agent 消费主体分类与计量底座（`0.43` `REQ-0257`）、受治理无状态只读 Semantic Data API Phase 1（原 `0.45`、2026-12-28 改挂 `v0.46.0` 的 `REQ-0198`，与 MCP 100% 共享 Policy Runtime）、控制面默认 WAL 与分道准入深化 |
 | 双面 Agent 交互与协议标准化 | 运行时 `initialize` 指令动态注入、空结果结构化 `next_step`、按角色动态过滤工具与目录、查数 `limit` 分档 | 客户端接入 Skill 与真实宿主首次问数破冰（`REQ-0254`）、协议冻名止血（禁新增项目代号前缀契约 `REQ-0260`）、语法报错自愈指引 | 纯 MCP 中文失败解释与恢复指引（`0.43` `REQ-0259`）、全链路可配置品牌外观 v2（`0.43` `REQ-0261`）、MCP 工具注册表与系统功能契约全面去代号标准化（`0.45` `REQ-0252` / `REQ-0262`） |
 | 规模与多引擎接入 | 单机万表级架构底座（宽角色去笛卡尔放大、冷路径去重）、MySQL / PostgreSQL `verified`、Docker & K8s 单副本交付 | SQLite / ClickHouse / DuckDB / SQL Server 实机 `verified` 认证轨与高水位 503/504 压测基线（StarRocks/Doris gated） | Hive 隔离 Docker 实机 `verified` 认证（`REQ-0197`，2026-12-27 冻结，暂不推进）、万表 B 档常用治理与观察页体验门禁闭环 |
 | 观测、评测飞轮与扩展交付面 | SQLite 热审计库、调用链故事线、访问关系图、用量口径统一（排除协议与探针）、只读平台审计自省连接 | 生产现场工单止血闭环与三批实测回归门禁 | 问询原文与追问采集 / 完整 IO 留痕 / 访问日志问询追踪升级（`0.43` `REQ-0218/0219/0220`）、Canary 单次正确答案成本记分卡（`0.45`）、固化语义端点与 Agent Live Report 托管刷新平面（`v0.50+`） |
@@ -283,7 +283,8 @@ WebUI `/help?section=product-architecture-diagrams` 同步入口。
 
 - **v0.42（当前主线｜生产止血 × 指标清单底座 × Agent 接入破冰）**：落地大表 `query_guard` 与按连接并发舱壁隔离、多引擎方言兼容与分区明细路由修复、语义发布受控逃生、SQLite / ClickHouse / DuckDB / SQL Server 实机 `verified` 认证轨、轻量指标清单 `/metrics`（原生 Excel/CSV 校验导入 + 只读 MCP 指标发现 `metric_search` / `metric_get`）、协议冻名止血，以及客户端接入 Skill 真实宿主首次问数体验。
 - **v0.43（下一列车｜全链路问询 Trace × 中文失败自愈 × Agent 消费计量底座）**：打通真实宿主与纯 MCP 的问询原文及追问采集、完整 IO 留痕与访问日志问询追踪视图；上线纯 MCP 中文失败解释与恢复指引；落地企业 Agent 数据消费计量采集底座与全链路可配置品牌外观 v2。
-- **v0.45（中期跃迁｜Data-for-AI 准确率主飞轮 × 双面/双模 Agent 契约 × 协议标准化）**：按「净表探查与宽表噪声修剪（`REQ-0199`）+ 控制面无头写通道 → Canary 质量评测飞轮（选表正确性、五域日跑、单次正确答案成本记分卡）+ CoModel 辅助建模与自动 Join 基数防扇出 → `CertifiedQueryContract` 语义记忆 + 指标级意图消歧」闭合核心 AI 准确率飞轮；完成 MCP 工具注册表与系统契约去代号标准化（`REQ-0252` / `REQ-0262`）、受治理无状态只读 Semantic Data API（`REQ-0198`）、Hive 实机 `verified` 认证，以及围绕高频治理与审批流的 WebUI 体验收敛统一。
+- **v0.45（中期跃迁｜UX/UI 全量统一 × 双面/双模 Agent 契约 × 协议标准化）**：落地 UX/UI 全量统一、Canary 质量评测飞轮（选表正确性、五域日跑、单次正确答案成本记分卡）、MCP 工具注册表与系统契约去代号标准化（`REQ-0252` / `REQ-0262`）、完整配置助手与职责分授，以及围绕高频治理与审批流的 WebUI 体验收敛。2026-12-28 范围裁决将净表探查与宽表噪声修剪（`REQ-0199`）、CoModel 辅助建模与自动 Join 基数防扇出（`REQ-0116`）及受治理无状态只读 Semantic Data API Phase 1（`REQ-0198`）改挂 `v0.46.0`；Hive 实机 `verified` 认证（`REQ-0197`）冻结。
+- **v0.46（AI 准确率闭环延续｜净表探查 × CoModel/Join × Semantic Data API Phase 1）**：承接 `REQ-0199`、`REQ-0116` 与 `REQ-0198` Phase 1，延续 `CertifiedQueryContract` 语义记忆与指标级意图消歧，闭合核心 AI 准确率飞轮。
 - **v0.50+（长期扩展｜固化语义端点 × 指标深层飞轮 × Live Report 托管交付）**：补齐指标评测自动回流与 OSI 标准导出、权限绑定的缓存加速与固化语义端点（Named Semantic Endpoints），并上线 Agent Live Report 托管与受控刷新平面，完成从「企业 Data-for-AI 标准运行时」向「全场景 Agent 数据交付生态」的扩展放大。
 
 ### 未决问题
