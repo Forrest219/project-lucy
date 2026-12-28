@@ -4,13 +4,23 @@
 |---|---|
 | Suite ID / 版本 | `UAT-SUITE-MCP-INQUIRY-PERF` / v1.0（设计随 Spec v1.0 定稿） |
 | 日期 | 2026-11-23 |
-| 总账 / 需求 | **P1-78／REQ-030-099**；P0 核心体验／发布底线，独立门禁，不改变 0.30 既有核心分母 |
+| 总账 / 需求 | **P1-78／REQ-030-099**，P0，[v0.45.0 同列车非核心](../../../../backlog/README.md#mip-045)，独立发布与升级性能门禁 |
 | 合同 | [Spec](../../../../specs/lucy-20261123-mcp-inquiry-performance-baseline-spec.md) · [Plan](../../../../plans/lucy-20261123-mcp-inquiry-performance-baseline-plan.md) |
 | 剧本 | [用例](cases.md) · [夹具](fixtures.md) · [跑次槽](runs/README.md) |
 | 运行环境 | 本机隔离 Docker compose、真实 KTX／数据库、Public MCP、≥1 真实 Agent；全局规模档须先通过规模基线断言 |
-| 当前判定 | [测试台](../../INDEX.md) **SEED_ONLY**，保留[正式 nightly 失败记录](runs/2026-12-08-kscc-nightly-record.md)。分级不改变跑次结论。GitHub PR 轻量档的[基线与独立复算](runs/2026-12-28-pr-baseline/report.md)单列。 |
+| 当前判定 | [测试台](../../INDEX.md) **BLOCKED**（2026-12-28）。[正式探针与本地诊断](runs/2026-12-28-formal-diagnostic/report.md)仅归档。保留[历史失败记录](runs/2026-12-08-kscc-nightly-record.md)及历史 SEED_ONLY。GitHub [PR 轻量档](runs/2026-12-28-pr-baseline/report.md)单列。 |
 
 **增量复核**　日常功能按[实际影响分级](../../../../governance/DEVELOPMENT.md#mip-分级验收)。专项保留原始判定，逐项另附[配对归因](../../../../plans/lucy-20261216-mip-regression-attribution-plan.md)。PR lite 通过不覆盖真实 Agent。独立复核只针对绑定提交和场景。
+
+## 0.45 验收安排
+
+**当前暂停真实 Agent 与 nightly**。下方触发档与用例供恢复后执行。额度恢复后仍待委托人确认。当前无正式认可基线，`releaseReady=false`，不得以归档记录补齐样本。
+
+| 类别 | 已有证据 | 仍需验证 |
+|---|---|---|
+| A 类工程修复 | 修复分支离线回归 487/487。GitHub 工作流两次在模型预检结束，复验定位 HTTP 402。 | 核对集成提交的错误留证、10 个负控、基线复算、发布制品目录与镜像绑定。 |
+| B 类升级复验 | 隔离栈 R0 自检 6/6。源级字段裁剪不证明角色间列权限差异。 | 按[续办计划](../../../../plans/lucy-20261123-mcp-inquiry-performance-baseline-plan.md#mip-045-plan)重新执行全套 R0／01–15，分别提交同卷 PRE／POST 与发布候选证据。 |
+| C 类历史诊断 | [跑次目录](runs/README.md)保留失败、中断和脱敏观察。 | 只供定位，未完成的 29 组 MCP 与 9 题 Agent 抽测均不作正式判定样本。 |
 
 ## 目标
 
