@@ -1,6 +1,6 @@
 # REQ-0339 关联定义可见性 · 2026-12-28
 
-**FAIL · S4.2**。SC-01～09 的来源读取断言通过。SC-10 有真实失败，保留首败、候选种子和复核结果，未收口。
+**FAIL · S4.2**。SC-01～09 的来源读取断言通过。SC-10 有真实失败，保留首败、候选种子和复核结果，未收口。[REQ-0340 复验](../../../mcp-inquiry-performance/runs/2026-12-28-req0340/report.md)恢复了测程和受限来源验证，真实 Agent 仍有未查询即终答与计算错误。
 
 [用例](../../cases.md) · [夹具](../../fixtures.md) · [Spec](../../../../../../specs/lucy-20261228-req0339-read-source-join-visibility-spec.md) · [实施计划](../../../../../../plans/lucy-20261228-req0339-read-source-join-visibility-plan.md) · [测试台](../../../../INDEX.md) · [性能跑次](mip.md)
 

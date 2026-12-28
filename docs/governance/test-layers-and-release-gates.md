@@ -77,6 +77,7 @@ P1-58／59 首批入口：`RACS_WEB=http://127.0.0.1:<port> RACS_CONTAINER=lucy-
 | `npm run smoke:p0:postgres-demo` | runtime + platform + customer path | PostgreSQL demo DB, KTX connection/reindex/validate/query, Lucy MCP Proxy bearer token, `sl_read_source`, `sl_query` |
 | `npm run smoke:p0:business-eval` | business eval catalog | verifies core eval suites can be read by runner |
 | `npm run uat:mcp-inquiry-performance -- --trigger <pr\|nightly\|release\|upgrade-pre\|upgrade-post\|optimization-ab\|soak\|long_follow>` | uat（P1-78 独立测程，供 PR、诊断和优化 A/B 对照） | MCP 问询端到端性能测程：隔离 compose 栈（`scripts/uat/lib/mcp-inquiry-performance-docker.mjs`，专用网络／卷／端口）＋真实 KTX／MySQL＋Public MCP；判定器／证据／独立 verifier 按 Spec §4–§6；SEED_ONLY／FAIL／BLOCKED／NOT RUN 均不得作为出包／升级性能 PASS（唯一例外 D22 有效 `waived`，只放行绑定候选） |
+| `node scripts/e2e/run-mcp-inquiry-performance-agent-pr.mjs` · `node scripts/e2e/verify-mcp-inquiry-performance-agent-pr.mjs <private.json>` | 真实宿主专项及离线核验（REQ-0340） | [双身份与判分](../qa/uat/suites/mcp-inquiry-performance/fixtures.md#pr-agent-pair)。本机显式启动，CI lite 不提供真实宿主证据。 |
 | `node scripts/e2e/run-mcp-inquiry-performance-formal.mjs --trigger nightly\|release` | uat（P1-78 正式流程） | 规模断言通过后运行真实 Agent、MCP 对照和 SOAK，LONG_FOLLOW 复用同一跑次链证据。正式验收缺口见端到端台账。 |
 | `bash scripts/upgrade/upgrade-lucy.sh --mcp-perf` | uat（P1-78 Docker 保留升级） | 原卷、端点、身份及宿主指纹绑定 PRE／POST，比较 MCP、Agent、SOAK 与长追问。 |
 | `node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger <t> [--lite] [--skip-runner] [--down]` | uat（P1-78 隔离栈编排） | 隔离栈 seed（大 Schema→access→MCP-PERF 身份→compat 身份→Wiki／Skill→审计行→WAL checkpoint）＋两档规模断言＋R0 自检；`--lite` 供 PR 档（PR 家族无规模档前置，compat 身份 only）；正式档必须全量 seed，不缩规模开跑 |
@@ -359,6 +360,7 @@ Full eval should run in an environment with:
 | postgres-demo-db-smoke | `npm run smoke:p0:postgres-demo`（同上） |
 | real-e2e | 受保护 runner：同一候选 digest 部署到隔离单副本 K8s 后执行 `e2e:real:security` / `e2e:real:management` / `e2e:real:agent`（Spec 20261018 §6） |
 | mcp-inquiry-performance-pr（lucy-ci.yml，ci-required 必过） | [风险筛选](../../scripts/gates/mip-pr-risk.mjs)按 PR 合并差异或 main 推送差异识别共享热路径和测程合同，普通项仅返回筛选结果，不产出 MIP PASS。未知基线保守选中，差异读取失败阻断。定时任务由独立 nightly 覆盖。评审须补判新增路径和性能承诺，自动筛选未覆盖时在 PR 同步前加 `mip-required` 标签或以同候选手动勾选 `mip_required`，核对实测后合入。选中才执行 `node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger pr --lite`，绝对 FAIL／BLOCKED 阻断，SEED_ONLY 只报告。专项 A/B 另验 |
+| REQ-0340 真实宿主 PR 补验 | CI 的 PR 直连与真实宿主分列。需要双测程时另外执行上述真实宿主入口并复核审计。离线负控收录于 `npm run test:e2e-harness`。 |
 | mcp-inquiry-performance（每日 workflow `lucy-mcp-inquiry-performance.yml`） | 全量 seed、两档断言及 R0 后执行正式入口 `--trigger nightly`。真实 Agent 与 MCP 各自计样，SOAK 与 LONG_FOLLOW 共享跑次和链证据。基线只读。 |
 | mcp-inquiry-performance-release（lucy-release.yml） | 对候选镜像执行正式入口 `--trigger release`，按实际 runId 和 digest 打包原始尝试与正式报告。发布聚合器按现行门禁复算。 |
 | customer-release-readiness | **客户发布唯一聚合门禁**：`npm run gate:customer-release`，由唯一 verifier 校验证据与签名归档；所有客户发布分支依赖它 |

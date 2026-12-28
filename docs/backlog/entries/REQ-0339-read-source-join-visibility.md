@@ -9,6 +9,10 @@
 | 目标版本 | — |
 | 合同 | [Spec](../../specs/lucy-20261228-req0339-read-source-join-visibility-spec.md) · [实施计划](../../plans/lucy-20261228-req0339-read-source-join-visibility-plan.md) · [测试套件](../../qa/uat/suites/req0339-read-source-join-visibility/suite.md) |
 
+## 验收复核
+
+[REQ-0340](../../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-req0340/report.md)已恢复真值与身份对照，受限验证通过。真实宿主仍有首轮未查询及环比错误，SC-10 继续阻断。后续复验条件见[专项明细](../../qa/uat/suites/req0339-read-source-join-visibility/runs/2026-12-28-lean-mcp/mip.md)。
+
 ## 来源与背景
 
 - 任务　[REQ-0338 纯 MCP 验收](../../qa/uat/suites/req0338-read-source-fastfail/runs/2026-12-28-lean-mcp/report.md)中，只获订单表权限的身份通过 `data_schema_get` 读取订单表结构。
