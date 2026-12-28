@@ -908,12 +908,20 @@ export function validateToolRegistry(
       errors.push(`empty_operation_namespace:${entry.canonicalName}`);
     }
 
+    const validName = /^[a-z][a-z0-9_]{0,63}$/;
+    if (!validName.test(entry.canonicalName)) errors.push("unsafe_canonical");
     for (const aliasSpec of entry.legacyAliases) {
+      if (!validName.test(aliasSpec.alias)) errors.push("unsafe_alias");
+      const locks = [aliasSpec.lockedScope, aliasSpec.lockedView, aliasSpec.lockedAction].filter(x => x !== undefined);
+      if (locks.some(x => !validName.test(x!)) ||
+          (aliasSpec.alias === entry.canonicalName && (locks.length || aliasSpec.callOnly))) {
+        errors.push(`ambiguous_action:${aliasSpec.alias}`);
+      }
       if (denySet.has(aliasSpec.alias)) {
         errors.push(`alias_overlaps_absolute_deny:${aliasSpec.alias}`);
       }
       const existingOwner = seenAliases.get(aliasSpec.alias);
-      if (existingOwner && existingOwner !== entry.canonicalName) {
+      if (existingOwner) {
         errors.push(`duplicate_legacy_alias:${aliasSpec.alias}:${existingOwner}:${entry.canonicalName}`);
       }
       seenAliases.set(aliasSpec.alias, entry.canonicalName);
@@ -926,6 +934,22 @@ export function validateToolRegistry(
     }
   }
 
+  for (const entry of entries) {
+    for (const target of entry.minLegacyGrant) {
+      if (!seenCanonical.has(target) && !seenAliases.has(target)) errors.push(`unknown_target:${target}`);
+    }
+    // A candidate may add aliases but cannot silently change a published binding.
+    if (entries !== TOOL_REGISTRY) {
+      const published = TOOL_REGISTRY.find(e => e.capabilityId === entry.capabilityId);
+      for (const old of published?.legacyAliases ?? []) {
+        const next = entry.legacyAliases.find(a => a.alias === old.alias);
+        if (!next || next.lockedScope !== old.lockedScope || next.lockedView !== old.lockedView ||
+            next.lockedAction !== old.lockedAction || !!next.callOnly !== !!old.callOnly) {
+          errors.push(`incompatible_binding:${old.alias}`);
+        }
+      }
+    }
+  }
   return { ok: errors.length === 0, errors };
 }
 
@@ -979,8 +1003,8 @@ export function formatToolNameForSession(name: string, profile: ToolProfile): st
   const match = resolveToolOrAlias(name);
   if (!match) return name;
   if (profile === "canonical") return match.entry.canonicalName;
-  if (match.matchedAs === "alias" && match.aliasSpec) return match.aliasSpec.alias;
-  const preferredLegacy = match.entry.legacyAliases.find((a) => !a.callOnly) ?? match.entry.legacyAliases[0];
+  if (match.matchedAs === "alias" && match.aliasSpec && !match.aliasSpec.callOnly) return match.aliasSpec.alias;
+  const preferredLegacy = match.entry.legacyAliases.find((a) => !a.callOnly);
   return preferredLegacy?.alias ?? match.entry.canonicalName;
 }
 

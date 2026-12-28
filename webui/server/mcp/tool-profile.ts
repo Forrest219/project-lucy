@@ -132,7 +132,7 @@ export function projectToolsListForProfile(
   if (profile === "legacy") {
     return tools.filter((tool) => {
       const resolved = resolveToolOrAlias(tool.name);
-      if (resolved && !isToolVisibleInRegistry(resolved.entry)) return false;
+      if (resolved && (resolved.aliasSpec?.callOnly || !isToolVisibleInRegistry(resolved.entry))) return false;
       return true;
     });
   }
@@ -147,6 +147,7 @@ export function projectToolsListForProfile(
       }
       continue;
     }
+    if (resolved.aliasSpec?.callOnly) continue;
     const entry = resolved.entry;
     if (!isToolVisibleInRegistry(entry)) continue;
     if (!byCanonical.has(entry.canonicalName)) {
@@ -163,6 +164,17 @@ export function projectToolsListForProfile(
       }
       byCanonical.set(entry.canonicalName, projected);
     }
+  }
+  const schema = byCanonical.get("data_schema_get");
+  if (schema && tools.some(t => t.name === "lucy_freshness")) {
+    const only = !tools.some(t => t.name === "lucy_read_source" || t.name === schema.name);
+    const base = schema.inputSchema ?? {};
+    const view = { type: "string", enum: ["freshness_only"], description: "仅查询新鲜度" };
+    schema.inputSchema = {
+      ...base, properties: { ...(base.properties as object), view },
+      ...(only ? { required: [...new Set([...(base.required as string[] ?? []), "view"])] } : {})
+    };
+    if (only) schema.description = "仅查询已授权来源的新鲜度，必须指定 view=freshness_only。";
   }
   // Preserve deterministic registry ordering followed by any non-registry passthrough tools
   const ordered: WireToolDef[] = [];
