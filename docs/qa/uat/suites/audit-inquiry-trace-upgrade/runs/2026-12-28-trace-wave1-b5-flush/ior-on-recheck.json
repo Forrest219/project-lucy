@@ -1,6 +1,6 @@
 {
   "manifestSha256": "8bd35e1d7ba99871bca5ed209122576fc31ce798444508faa213ad764d77c612",
-  "stage": "on4",
+  "stage": "on6",
   "image": "sha256:c9e99aa26478ccc4d35b85b45047caf421135c61dd43d534c3535cab59e625fc",
   "volume": "lucy-ior-trace-b5r-1228_lucy-demo-data",
   "route": 200,
@@ -47,8 +47,8 @@
           "name": "tools_call:has_operation_id",
           "status": "PASS",
           "detail": {
-            "row": "mcp_9e537564-e5fe-45cd-9194-d9bbe3df0ac4",
-            "ledger": "mcp_9e537564-e5fe-45cd-9194-d9bbe3df0ac4"
+            "row": "mcp_5de66b9b-d7fe-48e7-9f33-831ded5ffba3",
+            "ledger": "mcp_5de66b9b-d7fe-48e7-9f33-831ded5ffba3"
           }
         },
         {
@@ -80,8 +80,8 @@
           "name": "protocol:has_operation_id",
           "status": "PASS",
           "detail": {
-            "row": "mcp_5ac62974-7c9b-4dd7-8e22-0e6190ce2827",
-            "ledger": "mcp_5ac62974-7c9b-4dd7-8e22-0e6190ce2827"
+            "row": "mcp_2b71fcbe-e46a-4a7f-9f54-2ac877728180",
+            "ledger": "mcp_2b71fcbe-e46a-4a7f-9f54-2ac877728180"
           }
         },
         {
@@ -113,8 +113,8 @@
           "name": "notification:has_operation_id",
           "status": "PASS",
           "detail": {
-            "row": "mcp_61ada9ee-83e6-48a0-ad92-8f49bc243003",
-            "ledger": "mcp_61ada9ee-83e6-48a0-ad92-8f49bc243003"
+            "row": "mcp_c3d34bf0-2f99-4307-9f37-b05049ee679e",
+            "ledger": "mcp_c3d34bf0-2f99-4307-9f37-b05049ee679e"
           }
         },
         {
@@ -146,8 +146,8 @@
           "name": "sse_stream:has_operation_id",
           "status": "PASS",
           "detail": {
-            "row": "mcp_988e6815-0727-4c3f-a35d-2388b0bb61a6",
-            "ledger": "mcp_988e6815-0727-4c3f-a35d-2388b0bb61a6"
+            "row": "mcp_e0c9d459-1966-4f89-b5d1-4169ba7cdd7c",
+            "ledger": "mcp_e0c9d459-1966-4f89-b5d1-4169ba7cdd7c"
           }
         },
         {
@@ -179,8 +179,8 @@
           "name": "batch_envelope_rejected:has_operation_id",
           "status": "PASS",
           "detail": {
-            "row": "mcp_2fb6e6bb-4630-479e-ac09-2c8f10702c4d",
-            "ledger": "mcp_2fb6e6bb-4630-479e-ac09-2c8f10702c4d"
+            "row": "mcp_c74b02e7-d749-4e19-982b-202efaeba423",
+            "ledger": "mcp_c74b02e7-d749-4e19-982b-202efaeba423"
           }
         },
         {
@@ -212,8 +212,8 @@
           "name": "body_parse_failure:has_operation_id",
           "status": "PASS",
           "detail": {
-            "row": "mcp_4f2b3f05-a75e-45fc-ac14-199c69bf440f",
-            "ledger": "mcp_4f2b3f05-a75e-45fc-ac14-199c69bf440f"
+            "row": "mcp_092e9a71-6a70-4c8d-8af1-cbb7511d54fe",
+            "ledger": "mcp_092e9a71-6a70-4c8d-8af1-cbb7511d54fe"
           }
         },
         {
@@ -245,8 +245,8 @@
           "name": "body_read_interrupted:has_operation_id",
           "status": "PASS",
           "detail": {
-            "row": "mcp_d9cbe881-8b5b-4b46-b831-85f99c9a71ee",
-            "ledger": "mcp_d9cbe881-8b5b-4b46-b831-85f99c9a71ee"
+            "row": "mcp_b83f7c34-1ffd-41d5-b1b1-33e8761495c0",
+            "ledger": "mcp_b83f7c34-1ffd-41d5-b1b1-33e8761495c0"
           }
         },
         {
@@ -279,8 +279,8 @@
           "name": "client_disconnect_before_response:has_operation_id",
           "status": "PASS",
           "detail": {
-            "row": "mcp_72780a12-16b0-42ff-8b02-92abf5e6fd45",
-            "ledger": "mcp_72780a12-16b0-42ff-8b02-92abf5e6fd45"
+            "row": "mcp_763e759f-1109-46bd-b111-5116463cd742",
+            "ledger": "mcp_763e759f-1109-46bd-b111-5116463cd742"
           }
         },
         {
@@ -312,8 +312,8 @@
           "name": "upstream_timeout:has_operation_id",
           "status": "PASS",
           "detail": {
-            "row": "mcp_3e0163b8-00be-4bb1-af52-f3384d9f4445",
-            "ledger": "mcp_3e0163b8-00be-4bb1-af52-f3384d9f4445"
+            "row": "mcp_600c78e1-173c-46cf-9d61-167481e49415",
+            "ledger": "mcp_600c78e1-173c-46cf-9d61-167481e49415"
           }
         },
         {
@@ -346,15 +346,15 @@
           "name": "ledger_admit_failure_post:has_operation_id",
           "status": "PASS",
           "detail": {
-            "row": "mcp_c370bb78-70df-439e-a8a6-fac8a0381db8",
-            "ledger": "mcp_c370bb78-70df-439e-a8a6-fac8a0381db8"
+            "row": "mcp_9cdcfdb1-8f77-4c8e-9968-68d4536b6bd5",
+            "ledger": "mcp_9cdcfdb1-8f77-4c8e-9968-68d4536b6bd5"
           }
         },
         {
           "name": "ledger_admit_failure_post:row_keyed_by_injected_operation_id",
           "status": "PASS",
           "detail": {
-            "injectedOp": "mcp_c370bb78-70df-439e-a8a6-fac8a0381db8"
+            "injectedOp": "mcp_9cdcfdb1-8f77-4c8e-9968-68d4536b6bd5"
           }
         },
         {
@@ -387,15 +387,15 @@
           "name": "ledger_admit_failure_sse:has_operation_id",
           "status": "PASS",
           "detail": {
-            "row": "mcp_e7a2163f-1547-4cc1-a2b3-94fd28eeb261",
-            "ledger": "mcp_e7a2163f-1547-4cc1-a2b3-94fd28eeb261"
+            "row": "mcp_1bf790fe-3ef6-4162-95f1-587ca27122a3",
+            "ledger": "mcp_1bf790fe-3ef6-4162-95f1-587ca27122a3"
           }
         },
         {
           "name": "ledger_admit_failure_sse:row_keyed_by_injected_operation_id",
           "status": "PASS",
           "detail": {
-            "injectedOp": "mcp_e7a2163f-1547-4cc1-a2b3-94fd28eeb261"
+            "injectedOp": "mcp_1bf790fe-3ef6-4162-95f1-587ca27122a3"
           }
         },
         {
@@ -519,7 +519,7 @@
             "flushed": true,
             "responded": false,
             "received": 1,
-            "op": "mcp_258cd901-45fc-4b38-b2a3-20605dfc5889",
+            "op": "mcp_3e63f67a-2453-42ec-9890-25851a6b5eaf",
             "phases": [
               "received",
               "response_failed"
@@ -541,7 +541,7 @@
             "flushed": true,
             "responded": false,
             "received": 1,
-            "op": "mcp_95f7986d-8882-49da-9e06-a5b007eed3c5",
+            "op": "mcp_cca4f4e7-029d-4c9e-9495-a14b57544210",
             "phases": [
               "received",
               "response_failed"
@@ -560,10 +560,10 @@
           "status": "PASS",
           "detail": {
             "trigger": "admitted",
-            "elapsed": 77,
+            "elapsed": 72,
             "received": false,
             "ingressCount": 1,
-            "op": "mcp_cd72be4d-6d0d-4aa2-b989-8bdf8a138beb",
+            "op": "mcp_40081322-b6ad-4ec7-90f0-e2dcd1659bcc",
             "phases": [
               "received",
               "request_admitted",
@@ -572,6 +572,7 @@
             "matchedAdmission": true,
             "access": 1,
             "matchedRequest": true,
+            "ingressKind": "tools_call",
             "terminal": "response_failed",
             "reason": "client_closed",
             "projection": "failed",
@@ -594,8 +595,8 @@
           "status": "PASS",
           "detail": {
             "via": "fault:responseWriteFailures",
-            "injectedOp": "mcp_2b3ffb1e-f0af-410c-8861-b200929b2700",
-            "op": "mcp_2b3ffb1e-f0af-410c-8861-b200929b2700",
+            "injectedOp": "mcp_80fbe51b-856a-4d7f-89fc-53c63fea65c5",
+            "op": "mcp_80fbe51b-856a-4d7f-89fc-53c63fea65c5",
             "derived": {
               "state": "failed",
               "reason": "client_closed_before_finish"
@@ -619,8 +620,8 @@
               "state": "failed",
               "reason": "audit_prepare_failed"
             },
-            "injectedOp": "mcp_3ffa24da-edae-4c60-9418-657a11966cf7",
-            "op": "mcp_3ffa24da-edae-4c60-9418-657a11966cf7"
+            "injectedOp": "mcp_aa893121-e1ec-43ee-ba8c-7d1d970564f4",
+            "op": "mcp_aa893121-e1ec-43ee-ba8c-7d1d970564f4"
           }
         },
         {
@@ -742,7 +743,7 @@
   "operations": [
     {
       "request": "normal",
-      "operation": "mcp_ece9562f-c2eb-49ca-b4d6-4e0906ae4f5d",
+      "operation": "mcp_618ed09b-cd93-4c62-8e7a-d032b36ede5a",
       "client": 200,
       "received": true,
       "outcome": "ok",

@@ -32,7 +32,7 @@
 
 ## REQ-0219 · IOR-08 早断连矩阵
 
-[复核轮回执](ior-on-recheck.json) 中 b2 以传输层写完成触发断开，不再依赖延时；b3 先观察到 `request_admitted` 再断开作对照。
+[复核轮回执](ior-on-recheck.json) 中 b2 以传输层写完成触发断开，不再依赖延时，并显式断言写出已完成且响应未到达客户端；b3 先观察到 `request_admitted` 再断开作对照，并断言访问行入口类别为 `tools_call`，避免准入后断连被误标为 `admission_reject`。
 
 | 场景 | 账本阶段 | 访问行 | 直接写出 / 账本重建 | 终态原因 | 投影 |
 |---|---|---:|---|---|---|
@@ -40,11 +40,11 @@
 | b2 缺 1 字节写出即断连 | received → response_failed | 1 | 否 / 否 | `client_closed_before_send` | failed，明细同原因 |
 | b3 准入后断连（对照） | received → request_admitted → response_failed | 1，匹配请求 ID | — | `client_closed` | failed |
 
-第四批遗留的"只有 received 与 interrupted、无访问行"在两轮复跑中均未再出现；[上一会话的探针](early-disconnect-probe.json) 在 b5 栈上得到同样结论。b（6 ms 定时）仍按 `client_closed`／`client_closed_before_send` 两可判定。c 自然发送中断开仍被传输层缓冲吸收，改用响应写入故障点后 PASS。e SSE 中途关闭在第二轮 FAIL（`sse_close_reason_wrong`），首轮、中间轮与复核轮均 PASS 且原因 `subscription_closed_before_finish`，按间歇保留记录。`i_legacy_row_unknown_legacy` 因栈内无改造前行 BLOCKED；`f_restart_before_response_interrupted` 因未授权 kill BLOCKED。
+第四批遗留的"只有 received 与 interrupted、无访问行"在两轮复跑中均未再出现；[上一会话的探针](early-disconnect-probe.json)（b5 栈，镜像 `sha256:8b65bdc5…`，与本批 b5r 主回执的 `c9e99aa2…` 不同）在整段与缺 1 字节两组各 10 例均得到 1 条访问行；但其 full-delay 组有 2/10 在 `response_prepared` 后断连（`client_closed_before_finish`）仍为 0 条访问行，属于发送中断开路径，本批 c 场景只判定终态与原因、未断言访问行数，列为下一批待核。b（6 ms 定时）仍按 `client_closed`／`client_closed_before_send` 两可判定。c 自然发送中断开仍被传输层缓冲吸收，改用响应写入故障点后 PASS。e SSE 中途关闭在第二轮 FAIL（`sse_close_reason_wrong`），首轮、中间轮与复核轮均 PASS 且原因 `subscription_closed_before_finish`，按间歇保留记录。`i_legacy_row_unknown_legacy` 因栈内无改造前行 BLOCKED；`f_restart_before_response_interrupted` 因未授权 kill BLOCKED。
 
 ## REQ-0219 · IOR-06 入口类别
 
-复核轮 47 项中除 `buffer_overflow`（夹具未配置）外全部 PASS：`sse_at_least_3_frames_observed` 在 55 秒保持下观察到 3 帧；`upstream_timeout` 在 KTX 暂停、30 秒超时下恰有 1 条账本入口、类别 `tools_call`，恢复后控制查询正常；`body_read_interrupted` 与 `client_disconnect_before_response` 各恰有 1 条入口与 1 条投影行。`no_unmapped_ledger_ingress_in_window` 无幻影入口。
+复核轮 IOR-06 52 项中除 `buffer_overflow`（夹具未配置）外全部判定项 PASS；用例级结论仍为 BLOCKED（夹具未配置），IOR-08 用例级同为 BLOCKED（改造前行夹具与 kill 授权），以下"通过"均指检查项。`sse_at_least_3_frames_observed` 在 55 秒保持下观察到 3 帧；`upstream_timeout` 在 KTX 暂停、30 秒超时下恰有 1 条账本入口、类别 `tools_call`，恢复后控制查询正常；`body_read_interrupted` 与 `client_disconnect_before_response` 各恰有 1 条入口与 1 条投影行。`no_unmapped_ledger_ingress_in_window` 无幻影入口。
 
 本批对 IOR-06 oracle 做了两处修订，均为测试基建，不改产品：
 
@@ -85,4 +85,4 @@
 
 ## 环境与复核
 
-应用限额 2 CPU / 4 GiB，KTX 0.16.0 捆绑。四轮结束后 lucy 容器均以原 Compose 重建（无故障点、无上限与超时覆盖），故障路由 404、合法查询与 MCP 控制通过；命名卷保留。栈未 down，供后续批次复用。测试基建 `node --test scripts/uat/__tests__/{iqc-*,atu-*,ior-*,qcf-harness,trace-wave1*}.test.mjs` 通过，其中 [trace-wave1-b5.test.mjs](../../../../../../scripts/uat/__tests__/trace-wave1-b5.test.mjs) 回放本目录回执的正反例。
+应用限额 2 CPU / 4 GiB，KTX 0.16.0 捆绑。四轮结束后 lucy 容器均以原 Compose 重建（无故障点、无上限与超时覆盖），故障路由 404、合法查询与 MCP 控制通过；命名卷保留。栈未 down，供后续批次复用。测试基建 `node --test scripts/uat/__tests__/{iqc-*,atu-*,ior-*,qcf-harness,trace-wave1*}.test.mjs` 通过，其中 [trace-wave1-b5.test.mjs](../../../../../../../scripts/uat/__tests__/trace-wave1-b5.test.mjs) 回放本目录回执的正反例。

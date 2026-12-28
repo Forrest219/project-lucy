@@ -436,13 +436,14 @@ export async function ior08(ctx) {
     const flush = await probeFlushDisconnect(ctx, client, partial);
     const derived = flush.projection ? { state: flush.projection, reason: flush.reason } : null;
     checks.push(cond(partial ? "b2_partial_body_flush_disconnect_early_failed" : "b2_flush_disconnect_early_failed",
-      isEarlyFailure(flush), "flush_disconnect_not_early_failure", flush));
+      flush.flushed === true && flush.responded === false && isEarlyFailure(flush), "flush_disconnect_not_early_failure", flush));
     add(partial ? "写完成即断连（缺 1 字节）" : "写完成即断连", derived, { gotResponse: flush.responded }, { phases: flush.phases, access: flush.access });
   }
   // b3 对照：观察到 request_admitted 之后再断开，须与早断连区分，并按请求 ID 匹配到唯一访问记录。
   const admitted = await probeAdmissionDisconnect(ctx, client, "admitted");
   checks.push(cond("b3_admitted_disconnect_control", admitted.matchedAdmission && admitted.matchedRequest && admitted.access === 1
-    && admitted.terminal === "response_failed" && admitted.projection === "failed", "admitted_disconnect_control_mismatch", admitted));
+    && admitted.terminal === "response_failed" && admitted.projection === "failed" && admitted.ingressKind === "tools_call",
+    "admitted_disconnect_control_mismatch", admitted));
   add("准入后断连（对照）", admitted.projection ? { state: admitted.projection, reason: admitted.reason } : null, { gotResponse: admitted.received }, { phases: admitted.phases, access: admitted.access });
   // c 客户端在发送中断开：先试自然路径（响应 ≥ 64 KiB，首块后客户端销毁连接）。
   // 响应须小于隔离栈上游缓冲上限（1 MiB）；1000 行×4 维≈116 KB。

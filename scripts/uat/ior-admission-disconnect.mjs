@@ -42,6 +42,7 @@ export async function probeAdmissionDisconnect(ctx, client, trigger) {
   const access = facts.access[op] ?? [];
   return { ...sample, op, phases:facts.ledger[op].map(r => r.phase), matchedAdmission:admitted === op,
     access:access.length, matchedRequest:access.length === 1 && access[0].request_id === id,
+    ingressKind:access[0]?.ingress_kind,
     terminal:terminal?.phase, reason:terminal?.summary?.reason,
     projection:facts.sop[op]?.state, detail:facts.sop[op]?.detail };
 }

@@ -92,11 +92,14 @@ test("B5 IOR-08 early disconnects land before admission with exactly one access 
   for (const name of ["b2_flush_disconnect_early_failed", "b2_partial_body_flush_disconnect_early_failed"]) {
     assert.equal(byName[name].status, "PASS", name);
     assert.equal(isEarlyFailure(byName[name].detail), true, name);
+    assert.equal(byName[name].detail.flushed, true, name);
+    assert.equal(byName[name].detail.responded, false, name);
   }
   const control = byName.b3_admitted_disconnect_control.detail;
   assert.equal(byName.b3_admitted_disconnect_control.status, "PASS");
   assert.deepEqual(control.phases, ["received", "request_admitted", "response_failed"]);
   assert.ok(control.matchedAdmission && control.matchedRequest && control.access === 1 && control.reason === "client_closed");
+  assert.equal(control.ingressKind, "tools_call");
   assert.equal(isEarlyFailure({ ...control, direct: false, reconstructed: false, detail: control.reason }), false);
   assert.equal(byName.e_sse_closed_midway_failed.status, "PASS");
   assert.deepEqual(ior08.checks.filter(c => c.status === "BLOCKED").map(c => c.name).sort(), ["f_restart_before_response_interrupted", "i_legacy_row_unknown_legacy"]);
