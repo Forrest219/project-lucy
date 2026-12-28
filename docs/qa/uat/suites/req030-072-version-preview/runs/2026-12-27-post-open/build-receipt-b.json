@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "identityFormat": "schema1",
+  "entry": "demo",
+  "source": {
+    "productVersion": "0.45.0",
+    "releaseChannel": "preview",
+    "gitSha": "b352f3be7c9f12ee522d8b5e0d7530ec00d8aab4",
+    "gitDirty": false
+  },
+  "platform": "linux/arm64",
+  "imageId": "sha256:ce05294cc3483e636afd1b96e17a430c0f91fbb66a15e507b0c0c0dde1fe4c49",
+  "imageRef": "project-lucy:req030072-b352",
+  "digests": [
+    {
+      "type": "image-id",
+      "value": "sha256:ce05294cc3483e636afd1b96e17a430c0f91fbb66a15e507b0c0c0dde1fe4c49"
+    }
+  ],
+  "recordedAt": "2026-12-27T15:14:10.800Z"
+}

@@ -1,0 +1,31 @@
+{
+  "durationMs": 620596,
+  "sessions": 50,
+  "samples": 17000,
+  "ok200": 17000,
+  "missingResult200": 0,
+  "reload503": 0,
+  "reload503Invalid": 0,
+  "otherFailures": 0,
+  "otherSample": [],
+  "latencyMs": {
+    "p50": 171,
+    "p95": 443,
+    "max": 1371
+  },
+  "writes": 22,
+  "writeFailures": 0,
+  "coalescedReloads": 23,
+  "sentinel": {
+    "exit": 0,
+    "verdict": "PASS",
+    "samples": 122,
+    "maxP99": 90.505,
+    "maxLoop": 200.016,
+    "violations": []
+  },
+  "continuity": {
+    "violations": 0,
+    "processRunId": "c8d42c7f-9f3e-4a25-891d-0c2622ffa12b"
+  }
+}

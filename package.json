@@ -50,6 +50,8 @@
     "lint:version": "node scripts/release/lucy-version-governance.mjs",
     "version:open": "node scripts/release/version-open.mjs",
     "lint:version-target": "node scripts/release/version-target-check.mjs",
+    "lint:future-version-merge-gate": "node scripts/gates/future-version-merge-gate.mjs",
+    "lint:future-version-merge-gate:test": "node --test scripts/gates/future-version-merge-gate.test.mjs",
     "lint:ktx-rls-lock": "node scripts/gates/ktx-rls-version-lock.mjs",
     "lint:ktx-rls-lock:test": "node --test scripts/gates/ktx-rls-version-lock.test.mjs",
     "lint:version:test": "node --test scripts/release/lucy-version-governance.test.mjs scripts/release/lucy-build-revision.test.mjs",
@@ -240,5 +242,8 @@
     "better-sqlite3": "^12.11.1",
     "pg": "^8.13.1",
     "yaml": "^2.6.0"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
   }
 }

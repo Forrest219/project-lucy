@@ -1,0 +1,44 @@
+{
+  "ok": false,
+  "format": "schema1",
+  "errors": [
+    {
+      "code": "receipt_missing",
+      "message": "schema1 installation requires a build receipt"
+    },
+    {
+      "code": "container_image_mismatch",
+      "message": "running container does not reference the expected image ID"
+    },
+    {
+      "code": "identity_revision_mismatch",
+      "message": "BUILD_REVISION file does not match expected source revision"
+    },
+    {
+      "code": "identity_revision_mismatch",
+      "message": "BUILD_INFO revision does not match expected source revision"
+    },
+    {
+      "code": "compat_revision_mismatch",
+      "message": "compatibility BUILD_REVISION does not match the authoritative BUILD_REVISION"
+    },
+    {
+      "code": "version_api_revision_mismatch",
+      "message": "/api/version gitSha does not match expected"
+    },
+    {
+      "code": "health_api_revision_mismatch",
+      "message": "/api/health gitSha does not match expected"
+    }
+  ],
+  "warnings": [],
+  "summary": {
+    "format": "schema1",
+    "productVersion": "0.45.0",
+    "releaseChannel": "preview",
+    "gitSha": "95ec641b4321e764f6bf14942f43234fcaf636bc",
+    "gitDirty": false,
+    "imageId": "sha256:f8db85c48cd74ba97f658f26edfe9708d16994816158bb45b332d091e7cfbd54",
+    "containerId": "e825c6952f6beb3d770b6e4a7aa44ae262ea51658f11748f06a29bc608f6bf55"
+  }
+}

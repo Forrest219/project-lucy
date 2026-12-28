@@ -5,7 +5,6 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from decimal import Decimal
-from html.parser import HTMLParser
 import json
 import math
 import os
@@ -26,26 +25,6 @@ SHARD_END = 20501
 PAGE_SIZE = 1000
 WORKERS_PER_LANGUAGE = 3
 PRESSURE_SECONDS = 60
-
-
-class Examples(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.blocks = []
-        self.in_block = False
-
-    def handle_starttag(self, tag, attrs):
-        if tag == "pre":
-            self.blocks.append("")
-            self.in_block = True
-
-    def handle_endtag(self, tag):
-        if tag == "pre":
-            self.in_block = False
-
-    def handle_data(self, data):
-        if self.in_block:
-            self.blocks[-1] += data
 
 
 @dataclass
@@ -95,12 +74,10 @@ def mysql_rows(container, filename, schemas):
 
 
 def client_commands(directory, java, javac, gson):
-    parser = Examples()
-    parser.feed((GUIDE / "integration-mcp-python-java.html").read_text())
     python_source = directory / "lucy_mcp_client.py"
     java_source = directory / "LucyMcpClient.java"
-    python_source.write_text(next(block for block in parser.blocks if block.startswith("# lucy reference client")))
-    java_source.write_text(next(block for block in parser.blocks if block.startswith("package com.example.lucy.integration;")))
+    python_source.write_text((GUIDE / "lucy_mcp_client.py").read_text())
+    java_source.write_text((GUIDE / "LucyMcpClient.java").read_text())
     subprocess.run([javac, "--release", "11", "-cp", str(gson), "-d", str(directory), str(java_source)],
                    check=True, timeout=30)
     return {

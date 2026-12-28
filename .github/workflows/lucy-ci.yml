@@ -33,6 +33,8 @@ on:
 # packages:write, and they are not part of this workflow (Spec §5).
 permissions:
   contents: read
+  pull-requests: read
+  issues: read
 
 # A new commit on a pull request cancels the previous run of that pull request.
 # A push to main cancels older pushes only. Scheduled full coverage stays independent.
@@ -112,6 +114,30 @@ jobs:
             fi
           fi
           node "$checker"
+      - name: Future-version merge gate
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          GATE_APPROVERS: ${{ vars.FUTURE_VERSION_APPROVERS || github.repository_owner }}
+          REPO_FULL: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          gh api "repos/${REPO_FULL}/pulls/${PR_NUMBER}/reviews" --paginate --slurp > "$tmp/reviews.json"
+          gh api "repos/${REPO_FULL}/issues/${PR_NUMBER}/comments" --paginate --slurp > "$tmp/comments.json"
+          node scripts/gates/future-version-merge-gate.mjs \
+            --base-ref "$PR_BASE_REF" \
+            --base-sha "$PR_BASE_SHA" \
+            --head-sha "$PR_HEAD_SHA" \
+            --head-ref "$PR_HEAD_REF" \
+            --approvers "$GATE_APPROVERS" \
+            --reviews "$tmp/reviews.json" \
+            --comments "$tmp/comments.json"
       - run: npm ci
       - name: Install webui dependencies for TypeScript-backed lint gates
         run: npm ci
@@ -129,6 +155,7 @@ jobs:
       - run: npm run lint:version
       - run: npm run lint:version:test
       - run: npm run lint:version-target:test
+      - run: npm run lint:future-version-merge-gate:test
       - run: npm run lint:ktx-rls-lock
       - run: npm run lint:ktx-rls-lock:test
       - run: npm run lint:release-ledger
@@ -156,6 +183,8 @@ jobs:
             cp webui/config/access.yaml.example webui/config/access.yaml
           fi
       - run: npm run lint:spec-suite
+      - name: Core standards regression (including documentation-only PRs)
+        run: node --test --test-name-pattern=REQ-0334 scripts/lint-spec-docs.test.mjs
       - run: npm run security:baseline
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         if: needs.ci-scope.outputs.tier != 'docs'

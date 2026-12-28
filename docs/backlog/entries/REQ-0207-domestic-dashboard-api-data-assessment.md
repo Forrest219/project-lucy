@@ -1,23 +1,40 @@
-# REQ-0207 国内经营台只读接口数据接入评估
+# REQ-0207 上游只读 API 直连与 MCP 问数
 
 | 元数据 | 内容 |
 |---|---|
 | 稳定 ID | `REQ-0207` |
 | 原编号 | `REQ-0170`（与企业三档角色 `REQ-0170` 撞号；2026-12-06 委托人批准改号。改号前的历史记录保留原号） |
-| 类型 | 概念探索 |
-| 优先级 | `P2`（建议，不入既有核心分母） |
-| 阶段 | `S0`（可行性初评；无独立 Spec，按 v1.5 字典记 S0） |
-| 目标版本 | `—` |
-| 授权边界 | 入池供未来立项评估。当前暂不开发。 |
+| 类型 | 产品需求，沿用经营台只读接口接入评估的稳定 ID |
+| 优先级 | P1，0.47 核心候选 |
+| 阶段 | S4.2｜UAT 返工 |
+| 目标版本 | [v0.47.0](../../roadmap/README.md#req0207) |
+| 授权边界 | 2026-12-27 委托人批准原立项方向，授权与 Kimi CLI 最多三轮对抗评审并推进 S2。已完成[独立终审与处置](../../reviews/2026-12-27-req0207-api-source-mcp-s2-review.md)。2026-12-27 委托人授权多 Agent 开发并推进至 S5。[验收记录](../../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-integration.md) · [C8–C9 分段与恢复](../../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-segments.md) · [C6–C7 返工](../../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-rework.md) |
+| 合同 | [Spec](../../specs/lucy-20261227-api-source-mcp-spec.md) · [Plan](../../plans/lucy-20261227-api-source-mcp-plan.md) · [UAT](../../qa/uat/suites/api-source-mcp/suite.md) |
 
-## 来源与已核实事实
+## 来源与背景
+
+任务：管理员将已获准的上游只读操作交给原 Agent，问数方用原 MCP 身份查询日趋势和业务截止日。经营台是候选试点，历史样本见下文。
+
+证据：C9 真实宿主的 71 次查询中有 13 次拒绝、14 次错误。最终答案虽有旁证，SC-15 仍未满足 MIP D21。普通部署满载取消的时序、崩溃后两笔未决交付也需同候选复核。原始判定见[测试台](../../qa/uat/INDEX.md)。
+
+决定：2026-12-28 委托人批准移出 v0.45.0 核心及验收分母，解除本项发版阻断。v0.46.0 在独立分支验证和修复，v0.47.0 按[专项测试计划](../../qa/uat/suites/api-source-mcp/special-test-plan.md)复核核心候选资格。保留 v1.0、S4.2、UAT FAIL 和既有至 S5 的开发授权。[PR #271](https://github.com/Forrest219/project-lucy/pull/271) 维持草稿，暂缓合入。独立回归门禁、导航及发布授权边界不变。
+
+## 用户任务与取舍
+
+上游系统已经能按业务参数提供权威结果。管理员希望把一个只读操作配置、核验、发布后授权给现有 Agent。问数方希望用原 MCP 地址与凭据问到最新可用结果，看得出业务截止日、暂估和缺数，无需同步中间表或等待调度。
+
+- 0.47 候选保留两步完整合同。先从本地 OpenAPI 文件或手工配置生成可授权的只读操作，按请求执行，再让符合条件的结构化结果以同一资产参与有限的语义查询。两步共用权限、审计和资源上限。
+- Lucy 负责直连。Moz 负责需要历史留存、跨源加工或定时生产的独立路径。已有数据库、API Staging 和 Moz 发布合同保持原边界。对外开放 Lucy 数据由 REQ-0198 跟踪。
+- 经营台是候选场景。首轮以可核对的分区汇总、按日趋势和状态查询验证通用能力。保留下面的历史证据和未决接入条件，不承诺特定客户接口上线，也不批准用户画像、访问日志或写操作。
+
+## 历史初评依据（2026-12-02，保留原样本边界）
 
 - 2026-12-02 委托人提供 Lucy MCP 工具与 Python／Java 指南、Lucy 管理接口文档、国内经营台 API 地址及《看板拆解报告》。目标是评估 Lucy 将来能否在现有权限和语义治理下回答经营台数据问题。
-- [MCP 工具参考](../../user-guide/mcp-reference.html)与[接入指南](../../user-guide/integration-mcp-python-java.html)说明下游客户端怎样以 Agent Bearer Token 通过 MCP 调用 `lucy_query` 查已授权的语义数据。[管理 OpenAPI 生成器](../../../webui/server/admin/openapi-document.ts)描述登录与 Agent、Role、Token 等管理操作，受保护的操作使用管理会话 Cookie。当前 Lucy 数据源接入以已支持的数据库形态为基础，经营台 HTTP 接口暂无原生连接器。
+- [MCP 工具参考](https://github.com/Forrest219/project-lucy/blob/8076ffae50f446cb7b7c254df1947a20d7bf37b0/docs/user-guide/mcp-reference.html)与[接入指南](https://github.com/Forrest219/project-lucy/blob/8076ffae50f446cb7b7c254df1947a20d7bf37b0/docs/user-guide/integration-mcp-python-java.html)说明下游客户端怎样以 Agent Bearer Token 通过 MCP 调用 `lucy_query` 查已授权的语义数据。[管理 OpenAPI 生成器](../../../webui/server/admin/openapi-document.ts)描述登录与 Agent、Role、Token 等管理操作，受保护的操作使用管理会话 Cookie。当前 Lucy 数据源接入以已支持的数据库形态为基础，经营台 HTTP 接口暂无原生连接器。
 - 经营台离线快照为 v1.9.23，冻结于 2026-10-28 18:50（北京时间）。按 `snapshot_index.json` 实算有 326 条参数化响应、34 个路径模板（归并 UID 路径），其中 319 条 200、2 条 400、3 条 404、2 条 503。`/api/meta` 在快照标注数据源为 Doris。样例可验证返回结构和历史口径，在线鉴权、分页、刷新、限流和接口契约仍待确认。本次访问 Lucy 在线文档和经营台内网 API 均连接超时，Lucy 侧依据仓库文档与源码。
 - 同目录 FDE 89 项指标清单中，66 项留有 SQL。以 2026-10-19 为核对基准日，历史结论为 74 项一致、1 项规则复算一致、4 项已计算、10 项无法核对。原始取数证据未能在本工作区复跑。2026-11-19 Lucy 试运行记录了市场 QM 和 Doris 日获客 KPI 的 MCP 取数实例，也记录了口径和运行故障。两份材料支持优先查权威库表，整体覆盖率和数据一致性仍需按同口径重验。
 
-## 候选范围
+### 当时的候选范围
 
 | 数据 | 样例与初判 |
 |---|---|
@@ -29,7 +46,7 @@
 
 离线交叉核对以 2026-10-27 为业务日，`/api/insights` 和 `/api/trend` 的获客人数完全一致，花费、CAC 和 pROAS 的差异仅为浮点尾差。`/api/insights` 同时将该日标为暂估。这组样本可用于检验日期、数值容差和暂估状态的保留。
 
-## 后续评估路径
+### 初评时的备选路径（现行直连范围见上方合同）
 
 1. **优先验证权威库表或只读视图。** Doris 在 [Lucy 支持矩阵](../../governance/database-support-matrix.md)中为 `gated`，须按实际源举证。对驾驶舱、市场份额和一组 Cohort／渠道效能样本，固定业务日、时间范围、过滤条件、单位和容差，逐项对齐库表、看板快照和 Lucy `lucy_query`。对比例先验证分子、分母和聚合粒度。校验缺数、接口异常和滞后时能区分「无数据」「尚未更新」和真实 0。
 2. **仅能从接口取得时，评估在 Lucy 之外同步落库。** 请接口提供方确认服务身份、参数和可拉历史、错误及限流语义、刷新时间及版本；将稳定 JSON 映射到 MySQL／PostgreSQL 等受支持的表，保留业务日期、源截止日、同步批次与可回溯键，按业务键幂等更新。Lucy 复用数据库接入、语义层、角色授权与 MCP。现有 [API Staging 一期准入](../../specs/api-staging-admission-spec.md)只允许只读 POST 分页主表加 UID 扩展表，每次同步落库合计最多 10 万行。当前样本为看板参数化查询，许多含嵌套聚合结果，需独立评审这一形态；历史规范的 UID 样例不是本批看板接口。
@@ -38,4 +55,4 @@
 ## 关联
 
 - [常青需求池](../README.md)
-- 测试台 `not_registered`。本次为材料核查和可行性初评，正式 Spec、Plan 与验收随立项评审。
+- [测试台](../../qa/uat/INDEX.md) 已登记 `UAT-SUITE-API-SOURCE-MCP`。历史快照不作为本期实测证据。

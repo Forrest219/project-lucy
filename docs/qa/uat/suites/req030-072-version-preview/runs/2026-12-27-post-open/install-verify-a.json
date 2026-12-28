@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "format": "legacy",
+  "errors": [],
+  "warnings": [],
+  "summary": {
+    "format": "legacy",
+    "productVersion": "0.44.2",
+    "releaseChannel": "unknown",
+    "gitSha": "eb00bfe3b262aa063791fc5d0e478f2e08c71203",
+    "gitDirty": false,
+    "imageId": "sha256:b362b8cc98b7fae38c275a3e28a5bfa1b9b4f9e17ffb1143514ab55b7c6a36c4",
+    "containerId": "cb7709aa32c25ef61329f48b62a65985c4402a0677cccb821e24408df8ccce5c"
+  }
+}

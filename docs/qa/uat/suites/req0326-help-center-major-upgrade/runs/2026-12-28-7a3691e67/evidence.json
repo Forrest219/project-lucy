@@ -1,0 +1,272 @@
+{
+  "generatedAt": "2026-12-28T05:52:52.179Z",
+  "base": "http://127.0.0.1:55276",
+  "checks": [
+    {
+      "id": "E1",
+      "ok": true,
+      "detail": "portal, search, 3 task cards visible; no default page request; browser 108ms"
+    },
+    {
+      "id": "E5",
+      "ok": true,
+      "detail": "52 portal links, 24 full-directory links"
+    },
+    {
+      "id": "E6",
+      "ok": true,
+      "detail": "topbar /start and /overview links present; / and Ctrl+K focus help search"
+    },
+    {
+      "id": "E7",
+      "ok": true,
+      "detail": "page headers have no legacy login/mtime badges; search meta shows 本次结果"
+    },
+    {
+      "id": "E4",
+      "ok": true,
+      "detail": "empty search shows 3 actions and clears back to portal"
+    },
+    {
+      "id": "E2",
+      "ok": true,
+      "detail": "loading placeholder visible; portal ready after 1354ms"
+    },
+    {
+      "id": "E3",
+      "ok": true,
+      "detail": "dual failure showed recoverable error; retry restored portal"
+    },
+    {
+      "id": "E15",
+      "ok": true,
+      "detail": "legacy full-handbook fallback and retry navigation both work"
+    },
+    {
+      "id": "E4/search suggestions",
+      "ok": true,
+      "detail": "six suggestions reachable: 排查 MCP 401 / 令牌使用边界 / 排查权限拒绝 / 聚合粒度与关联 / 检查关联路径 / 会话排查参考"
+    },
+    {
+      "id": "E6/search keyboard",
+      "ok": true,
+      "detail": "ArrowDown selection, aria-live, Enter navigation and Escape clear all work"
+    },
+    {
+      "id": "HC-06",
+      "ok": true,
+      "detail": "results, group filter, snippets and 80/81-char boundaries verified"
+    },
+    {
+      "id": "HC-04",
+      "ok": true,
+      "detail": "no horizontal overflow at 1440/1280/1024/640; deduped article title; AI Resources metadata available"
+    },
+    {
+      "id": "E13/copy-markdown-success",
+      "ok": true,
+      "detail": "Copy Markdown writes real article payload and shows feedback"
+    },
+    {
+      "id": "E13/copy-markdown-failure",
+      "ok": true,
+      "detail": "blocked clipboard does not show false success"
+    },
+    {
+      "id": "E18",
+      "ok": true,
+      "detail": "direct /help/:pageId deep link and refresh render independently"
+    },
+    {
+      "id": "E17",
+      "ok": true,
+      "detail": "branding/version failures do not block independent help shell"
+    },
+    {
+      "id": "HC-01/positive",
+      "ok": true,
+      "detail": "all positive public help routes render without admin shell"
+    },
+    {
+      "id": "HC-01/negative",
+      "ok": true,
+      "detail": "negative paths do not receive public help exemption; /api/project remains protected"
+    },
+    {
+      "id": "HC-02/mappings",
+      "ok": true,
+      "detail": "191 section mappings and 39 legacy aliases resolve to real pages/anchors"
+    },
+    {
+      "id": "E8/deep-links",
+      "ok": true,
+      "detail": "legacy/section deep links resolve; /help/tools exposes six client tabs"
+    },
+    {
+      "id": "E12/article+depth",
+      "ok": true,
+      "detail": "TOC #local-startup, next steps 2, history push/back verified"
+    },
+    {
+      "id": "E12/troubleshooting-tabs",
+      "ok": true,
+      "detail": "troubleshooting filters and keyboard tab navigation work"
+    },
+    {
+      "id": "E9",
+      "ok": true,
+      "detail": "delayed article API shows local placeholder then content"
+    },
+    {
+      "id": "E10",
+      "ok": true,
+      "detail": "single page failure retries successfully; unknown page shows recoverable error"
+    },
+    {
+      "id": "E11",
+      "ok": true,
+      "detail": "article search empty state clears back to original article"
+    },
+    {
+      "id": "E16",
+      "ok": true,
+      "detail": "legacy mode resolves deep link against full handbook"
+    },
+    {
+      "id": "E14/tools+diagrams",
+      "ok": true,
+      "detail": "3 declarative SVGs render; raw .md preserves diagram fences; tool table has 98 named rows"
+    },
+    {
+      "id": "E13/tools-matrix",
+      "ok": true,
+      "detail": "six client tabs, keyboard switching, JSON template copy, and placeholder protection verified"
+    },
+    {
+      "id": "HC-05/self-check-and-downloads",
+      "ok": true,
+      "detail": "self-check discovers canonical tools; Python and Java source downloads succeed"
+    },
+    {
+      "id": "HC-05/no-auto-mcp",
+      "ok": true,
+      "detail": "tools page has no automatic MCP/page API requests, no storage writes, no real tokens"
+    },
+    {
+      "id": "HC-03/portal-navigation",
+      "ok": true,
+      "detail": "three card paths stay in same window; next steps 2; collapsible nav works"
+    },
+    {
+      "id": "HC-07/search-error",
+      "ok": true,
+      "detail": "search failure is distinguishable from empty results and retries"
+    },
+    {
+      "id": "HC-07/stale-navigation",
+      "ok": true,
+      "detail": "slow earlier article response does not overwrite the later navigation"
+    },
+    {
+      "id": "HC-08/public-api",
+      "ok": true,
+      "detail": "public API 200/304/302/404/400 and attachment behavior verified"
+    },
+    {
+      "id": "HC-09/pure-mcp",
+      "ok": true,
+      "detail": "MCP tools=10; legal query 1384ms; denied query 17ms"
+    },
+    {
+      "id": "HC-13/http-and-mcp-parity",
+      "ok": true,
+      "detail": "HTTP search -> troubleshooting.md readable; pure MCP has no handbook resources/tools"
+    },
+    {
+      "id": "HC-12/anonymous-auth-isolation",
+      "ok": true,
+      "detail": "portal rendered in 93ms despite 1500ms auth delay; no protected calls or page-view POST"
+    },
+    {
+      "id": "HC-12/brand-version-failure",
+      "ok": true,
+      "detail": "branding and version failure do not block help reading"
+    },
+    {
+      "id": "bootstrap",
+      "ok": true,
+      "detail": "owner bootstrapped and redirected to /overview"
+    },
+    {
+      "id": "E14/hc-11 admin-entry",
+      "ok": true,
+      "detail": "admin sidebar has no /start; account menu help opens new tab; login recovery and /start links present"
+    },
+    {
+      "id": "HC-12/required-page-view",
+      "ok": true,
+      "detail": "required page-view recorded once for /help and once for /help/quick-start; q changes did not re-post"
+    },
+    {
+      "id": "HC-11/admin-start",
+      "ok": true,
+      "detail": "logged-in admin can read /start; no sidebar; no live token leak"
+    }
+  ],
+  "measurements": {
+    "help": {
+      "help1440": {
+        "browserMs": 108,
+        "wallMs": 110,
+        "durations": [
+          {
+            "path": "/api/help/nav",
+            "durationMs": 14.1
+          }
+        ]
+      },
+      "help1280": {
+        "browserMs": 87,
+        "wallMs": 89,
+        "durations": [
+          {
+            "path": "/api/help/nav",
+            "durationMs": 7.6
+          }
+        ]
+      },
+      "article1440": {
+        "browserMs": 135,
+        "wallMs": 136,
+        "durations": [
+          {
+            "path": "/api/help/nav",
+            "durationMs": 3.8
+          },
+          {
+            "path": "/api/help/pages/quick-start",
+            "durationMs": 2.7
+          }
+        ]
+      },
+      "article1280": {
+        "browserMs": 93,
+        "wallMs": 97,
+        "durations": [
+          {
+            "path": "/api/help/nav",
+            "durationMs": 3.3
+          },
+          {
+            "path": "/api/help/pages/quick-start",
+            "durationMs": 2
+          }
+        ]
+      }
+    }
+  },
+  "screenshots": [
+    "/tmp/lucy-s5-shots/help-portal-1440.png",
+    "/tmp/lucy-s5-shots/help-diagrams-tools.png"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "ok": false,
+  "format": "schema1",
+  "errors": [
+    {
+      "code": "receipt_missing",
+      "message": "schema1 installation requires a build receipt"
+    },
+    {
+      "code": "container_not_running",
+      "message": "container is not running"
+    },
+    {
+      "code": "container_unhealthy",
+      "message": "container health is \"unhealthy\", not healthy"
+    },
+    {
+      "code": "identity_probe_failed",
+      "message": "identity probe failed: docker exec lucy030072r-lucy-1 failed: Error response from daemon: container 9fe1d73420cf48ba53194aa41b868a5d27cff07441c3ba2944c8510976a36d30 is not running"
+    },
+    {
+      "code": "version_api_invalid",
+      "message": "/api/version response is not a successful JSON envelope"
+    },
+    {
+      "code": "health_api_invalid",
+      "message": "/api/health response is not a successful JSON envelope"
+    }
+  ],
+  "warnings": [],
+  "summary": {
+    "format": "schema1",
+    "productVersion": "0.45.0",
+    "releaseChannel": "preview",
+    "gitSha": "b352f3be7c9f12ee522d8b5e0d7530ec00d8aab4",
+    "gitDirty": false,
+    "imageId": "sha256:ce05294cc3483e636afd1b96e17a430c0f91fbb66a15e507b0c0c0dde1fe4c49",
+    "containerId": "9fe1d73420cf48ba53194aa41b868a5d27cff07441c3ba2944c8510976a36d30"
+  }
+}

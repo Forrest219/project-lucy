@@ -32,6 +32,15 @@
 - **适用**：修改 `webui/`、`ktx.yaml`、`semantic-layer/`、`skills/`、`.ktx/` 等仓库源码与配置的任何会话
 - **不适用**：纯数据问答场景——那部分规则在 `webui/config/data-qa-instructions.md`（由 Lucy MCP Proxy 注入，见 `webui/docs/07-mcp-auth-proxy-spec.md` §4.4），不要把本文档内容同步进去
 
+<a id="problem-validation"></a>
+## 第一性原理 · 先验证问题，再扩大投入
+
+对已有能力提出缺陷、产品缺口或体验优化时，**先验证谁在什么条件下要完成什么任务、实际结果与期望有何差距，再决定是否投入产品改造**。在起草独立修复 Spec、扩大探索性测试或因验收失败追加改造前执行。所有团队成员适用，无需指定工具、模型或插件。
+
+优先复用可信记录。报错、合成用例失败、代码推演和模型判断可以触发调查。认定用户受影响要有任务依据和实际损失，认定技术根因还要有能区分主要解释的证据。先做最小对照，假设被推翻就停止据此追加投入，保留首败并重新定性。确认无需改产品也可结束本轮调查。
+
+按[准入与停止条件](spec-and-ledger-governance.md#problem-validation)执行，操作和交接见[问题验证手册](../runbooks/lucy-problem-validation/SKILL.md)。本原则不改变开发授权、安全与正确性要求、正式验收或发布门禁。
+
 ## 第一性原理：主路径可用性优先（迭代／新功能）
 
 > 触发：错题 [`docs/lessons/2026-11-16-source-ambiguity-gate-deadlock.md`](../lessons/2026-11-16-source-ambiguity-gate-deadlock.md)（P0-3 表级歧义门闩「拦得住」收口后，纯 MCP 主路径无逃生）。委托人 2026-11-16 批准写入本文件为**每一次迭代版本或功能分支开新功能时的第一性原理**。
@@ -151,6 +160,9 @@ UAT／压测造数水位以 [`docs/qa/uat/scale-baseline.md`](../qa/uat/scale-ba
 
 **版本与发布**　日常 PR 不改产品版本。开发线及维护线各自通过独立版本提交同步数字版本与投影。验收绑定最终提交及镜像摘要，证据回填不得移动标签。推标签前须单独确认具体标签、提交与工作流的镜像写入。预览标签同样可能触发写入。GitHub Release、Latest、交付与部署分别确认。预览、版本倒退或现值未知时禁止更新 Latest。遵守[双通道规则](../roadmap/lucy-20261211-github-releases-dual-channel.md)和[发版流程](../runbooks/lucy-release-train-workflow.md)。
 
+<a id="future-version-merge-gate"></a>
+**未来版本合并门禁（REQ-0331）**　以 `main` 为 base 的 PR 由 `spec-checks` 的 `Future-version merge gate` 检查：PR 新增或改动的目标版本声明（Spec／Plan「目标版本」元数据、常青池／路线图「目标版本」列、`docs/releases/v<X.Y.Z>-scope.md`、根 `VERSION`、分支名中带 `v`／`V` 前缀的 `vX.Y`／`vX.Y.Z`）任一 `major.minor` 高于 base `VERSION` 时，默认失败并阻断 `spec-and-webui`。如确需在本版合入，须由白名单账号提交带当前 head SHA 的 `APPROVED` review（`commit_id` 等于 head），或评论独立一行 `APPROVED: future-version <当前完整 head SHA>`，再重跑检查；确认绑定当前 head SHA，新提交自动失效。白名单默认取仓库所有者；组织仓库必须设置仓库变量 `FUTURE_VERSION_APPROVERS`（逗号分隔实际确认人登录名），单所有者仓库允许作者本人显式确认。版本开线 PR 同样需要该人工确认。本地复现：`npm run lint:future-version-merge-gate`（及 `:test`）。
+
 ## 强制流程：Plan Mode
 
 以下改动，必须先输出计划（Claude Code 用 Plan Mode / EnterPlanMode，Codex 用等价的"先列步骤"机制），经人工确认后才能落地：
@@ -200,6 +212,17 @@ Lucy 当前只支持**单实例、单副本**部署，不支持多个 WebUI / MC
 - `ktx.yaml` 中的数据库连接信息：改动前必须先确认，不能静默修改
 - 生产数据库（Aliyun RDS MySQL）：只读查询，禁止 DDL/DML 写操作
 - **主导航／二级菜单／页内分页 Tab 的增删改**：无委托人针对当次导航清单的独立明示确认前，禁止改运行导航或主张为已批准交付面（正文见「导航信息架构变更：委托人独立确认」）
+
+<a id="core-standards"></a>
+## 每次变更的依据与责任
+
+按实际影响取并集，修复与重构同样适用。仅修辞或无行为变化时引用原合同并说明原因。作者先查正文，按[专题登记要求](spec-and-ledger-governance.md#alignment)写入需求、设计或 PR，评审人对照差异判断是否漏项。
+
+| 触发条件 | 作者要给出的依据 | 评审和验收 |
+|---|---|---|
+| 新能力、重大改版、范围或容量取舍 | 需求作者对照[产品愿景](vision.md) §1、§5、§6，写清谁通过哪一侧 Agent 完成什么任务、保留和舍弃什么、如何验证 | 版本负责人在范围单回链批准记录和余量。受保护原件无法直接修订时，从其关联需求台核对[范围单勘误](../backlog/README.md#scope-errata-20261228)，保留批准记录、旧值和适用版本。方向变化或已批合同冲突由委托人裁定。愿景不能代替实现证据 |
+| 能力声明、权限、执行或跨域行为 | 逐项对照下节框架三接口，列出差异、兼容与迁移。新增工具逐答 MCP §6.5 四问 | 终审人复核正文版本、已决条款、例外范围和约束与合法成交两面，原客户端及纯 MCP 按部署实况验收 |
+| 全部 WebUI 可见面、共享原语和独立公开页 | [设计系统](../../webui/docs/design-system/README.md)对应章节、IA、术语及有期限的例外 | 评审人核对导航独立批准。验收人核对前台浏览器与 API 分列计时，公开页不因不在侧栏而免检 |
 
 ## 产品架构框架与迭代对齐
 
@@ -287,7 +310,7 @@ WebUI 的 UI/UX 约束分散在下表几处；**各自只有一份正文**，本
 
 | 约束 | 事实源（正文） | 机器检查 |
 |---|---|---|
-| 视觉与交互规范（颜色、网格、字体、按钮、数据网格、指标卡、Toast、筛选输入、浮层、页面布局、空／加载／错误态） | [`webui/docs/design-system/README.md`](../../webui/docs/design-system/README.md) | `lint:spec-docs` 规则 `ds-shape`（形态）、`ds-ref`（引用章节存在）、`ds-index`／`ds-meta`（章节入 README、头部有版本与日期）、「新模式」引用规则 |
+| 视觉与交互规范（颜色、网格、字体、按钮、数据网格、指标卡、Toast、筛选输入、浮层、页面布局、文档站布局、空／加载／错误态） | [`webui/docs/design-system/README.md`](../../webui/docs/design-system/README.md) | `lint:spec-docs` 规则 `ds-shape`（形态）、`ds-ref`（引用章节存在）、`ds-index`／`ds-meta`（章节入 README、头部有版本与日期）、「新模式」引用规则 |
 | 设计规范缺口与临时决策 | [`webui/docs/design-system/99-governance.md`](../../webui/docs/design-system/99-governance.md) | `lint:spec-docs` 规则 `ds-td-expiry`（每条须有「升级期限：YYYY-MM-DD」且未过期） |
 | 术语与浏览器翻译防御 | [`webui/docs/00-product-terminology-standard.md`](../../webui/docs/00-product-terminology-standard.md) | `lint:terminology` |
 | 信息架构边界（结构事实） | [`webui/docs/06-navigation-ia.md`](../../webui/docs/06-navigation-ia.md) | `lint:ia-boundary` |
@@ -297,6 +320,8 @@ WebUI 的 UI/UX 约束分散在下表几处；**各自只有一份正文**，本
 | 发版前界面检查 | [`docs/runbooks/webui-release-ux-checklist.md`](../runbooks/webui-release-ux-checklist.md) · [发版 UX 评审 Spec](../specs/lucy-20261030-webui-release-ux-review-spec.md) | `release-ux-invariants.test.ts` |
 | 页面级问题与验收事实 | [`docs/ui-ux-feedback/README.md`](../ui-ux-feedback/README.md) | 无 |
 | 浏览器测试边界（WebUI 强制含计时；非 WebUI 默认不测） | 本文件「验证策略：浏览器测试约束」 | 无 |
+
+> 全局边界：`webui/docs/design-system/` 是 Lucy WebUI 所有可见面的全局设计基线（含 `/help` 文档站，见 `21-patterns-docs-site.md`）；版本 Roadmap 与存量整改台账只引用它，不替代它。
 
 强约束如下：
 

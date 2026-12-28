@@ -6,9 +6,11 @@
 | 版本 / 日期 | v0.2 / 2026-12-06 |
 | 状态 | S1｜v0.2 审阅拍板修订稿。**不构成**单条立项、终稿确权或开发授权；**≠ 功能合同收口；≠ UAT PASS；≠ 可上线** |
 | 授权边界 | 本文件统一承载 P1（`v0.45.0`）与 P2（`v0.50.0+`）的战略蓝图、AtScale 原文对标映射、常青池 `REQ-*` 全景归位、0.40 衔接纪律及 ADR-1/ADR-2 架构裁决。任何单条功能进入实现前，须在对应迭代完成常青池挂号、独立 Spec 拆分、终稿确权与开发授权 |
-| 目标产品线 | P1：`lucy-v0.45`（`v0.45.0`，AI 准确率闭环飞轮版，控盘 16.5–21 人周）· P2：`v0.50.0+`（托管交付平面、算力加速与深层语义计算） |
+| 关联范围调整 | 2026-12-28 委托人批准[上游只读 API 直连 REQ-0207](README.md#req0207)不占用本轨道的 0.45 容量或验收分母，解除该项发版阻断。0.46 只验证与修复，0.47 列核心候选。REQ-0198 按上表独立规划。 |
+| 目标产品线 | P1：`lucy-v0.45`（`v0.45.0`）与 `v0.46.0` 延续（AI 准确率闭环飞轮版，控盘 16.5–21 人周）· P2：`v0.50.0+`（托管交付平面、算力加速与深层语义计算） |
+| 2026-12-28 范围调整 | 委托人批准 `REQ-0199`、`REQ-0116`、`REQ-0198`（Phase 1）自 `v0.45.0` 推迟至 `v0.46.0`；`REQ-030-025` 保留在 `v0.45.0` 收口。本路线图原文的 0.45 波次保留为历史规划依据，[v0.45.0 范围单](../releases/v0.45.0-scope.md)及 0.50 旧顺延条款按[需求台勘误](../backlog/README.md#scope-errata-20261228)核对 |
 | 外部参考源 | 《AtScale for AI: Technical Overview》（Version 274 · 2026-10-14，共 53 页，atscale.com） |
-| 关联 | [Lucy 产品愿景](../governance/vision.md)（v1.6）· [0.40 升级核心方向](lucy-20261204-lucy-0-40-core-direction.md)（v0.3）· [v0.40.0 发版范围](../releases/v0.40.0-scope.md)（v0.5）· [常青需求池](../backlog/README.md) · [Agent Live Report 设计](../design/design-agent-live-report.md)（v1.5）· [REQ-0198 语义数据 API Spec](../specs/lucy-20261206-governed-semantic-data-api-spec.md) · [REQ-0199 数据修剪与快速探查](../backlog/entries/REQ-0199-ai-data-pruning-and-profiling.md) |
+| 关联 | [Lucy 产品愿景](../governance/vision.md)（原始基线 v1.6，现行取舍见愿景 §6）· [0.40 升级核心方向](lucy-20261204-lucy-0-40-core-direction.md)（v0.3）· [v0.40.0 发版范围](../releases/v0.40.0-scope.md)（v0.5）· [常青需求池](../backlog/README.md) · [Agent Live Report 设计](../design/design-agent-live-report.md)（v1.5）· [REQ-0198 语义数据 API Spec](../specs/lucy-20261206-governed-semantic-data-api-spec.md) · [REQ-0199 数据修剪与快速探查](../backlog/entries/REQ-0199-ai-data-pruning-and-profiling.md) |
 | 变更 | v0.2（2026-12-06）：依多视角对抗审阅与委托人拍板修订——① 明确 `REQ-030-025`（Eval 选表正确性与日跑骨架）**整包留在 0.45（P1-3）**，不切碎进 0.40；② 补齐同批遗漏的 `REQ-0199`（含 `P1-26`，定为 `0.45` 第一顺位 `P1-0` 净表底座）与 `REQ-0198`（Phase 1 列为 `0.45-W3 Stretch`，Phase 2 移入 `0.50`）；③ 将体量最大的原 `P1-5 Agent Live Report MVP`（8–12 人周）工程编码后移至 `v0.50.0`（`0.45` 仅关闭产品未决项并统一 `CertifiedQueryContract`），消除 `0.45` 200%+ 容量超载；④ 拍定 **ADR-1＝方案 A**、**ADR-2＝方案 A**；⑤ 修正 §2/§2.1，设立 0.40 同车增量准入硬门禁（波次 1 转绿前禁发开发授权、锁仓未完自动滑入 0.45），叫停 0.40 盲写未冻结 `query_fingerprint` 物理列并严分模板指纹与缓存键。v0.1（2026-12-06）：首版起草 |
 
 ## 1. 一句话定位与战略对齐
@@ -48,7 +50,7 @@
 
 ## 3. P1：下一期 0.45 演进规划（AI 准确率闭环飞轮版 · 控盘 16.5–21 人周）
 
-> `v0.45.0` 同时承载 UX/UI 全量统一与体验升档核心轨道（[`REQ-0214`](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md)，见 [0.45 UX/UI Roadmap](lucy-20261207-lucy-0-45-ux-ui-unification.md)）。两条核心全量叠加约 31–41 人周；开线前须完成容量裁决，本文件不擅自改变 AI 飞轮条目。
+> 历史估算（2026-12-06）：两条轨道全量叠加约 31–41 人周。2026-12-28 复核时，[REQ-0214](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md) 只在 0.45.0 保留基座与壳层，旅程和精修余量转至 0.45.x。
 
 **版本核心主题**：在 0.40 单机架构与 7 类连接 `verified` 底座之上，按真实因果依赖分三小波打通 **Cleanse & Profile（净表探查与修剪）→ Measure & CoModel（Canary 评测与辅助建模）→ Compute（语义记忆 + 指标消歧）** 准确率飞轮。
 
@@ -88,7 +90,7 @@
 
 #### P1-Stretch（弹性跟车）：受治理语义数据 API Phase 1（`REQ-0198` 基础只读面）
 - **价值主张**：在 `:7879` 独立数据面进程挂出无状态只读 `/api/v1/data/catalog`、`/api/v1/data/query` 与 `/api/v1/data/openapi.json`（与 MCP 100% 共享 Policy Runtime、`forced_filters` 与 `authorization-barrier`，配独立并发/限流池保护 MCP 主路径），满足 Python / Java 业务脚本免接有状态 MCP 会话即可消费同一语义口径的诉求。
-- **排期纪律**：**弹性目标（约 2.5–3 人周）**——仅在 `P1-0`～`P1-4` 主干如期收敛时合入 `0.45`，否则随 Phase 2 一并于 `0.50` 交付。
+- **排期纪律**：**弹性目标（约 2.5–3 人周）**——Phase 1 经 2026-12-28 批准调至 0.46，Phase 2 仍为 0.50 规划，后续调整需另行裁定。
 
 ---
 
@@ -131,13 +133,13 @@
 
 | 路线图模块 | 目标版本 / 波次 | 复用常青池既有稳定 ID | 下期拆 Spec 前置挂号说明 |
 | :--- | :--- | :--- | :--- |
-| **P1-0** 数据修剪闭环与快速数据探查 | `v0.45.0` · W1 | `REQ-0199`（S1 方案草稿）、前置 `REQ-030-047 / P1-26`（S1） | 先确权落地 `P1-26`，再将 `REQ-0199` 拆为正式功能 Spec |
+| **P1-0** 数据修剪闭环与快速数据探查 | `v0.46.0` · W1（2026-12-28 自 `v0.45.0` 推迟） | `REQ-0199`、前置 `REQ-030-047 / P1-26` | 先确权落地 `P1-26`，再将 `REQ-0199` 拆为正式功能 Spec |
 | **P1-4a** 配置助手核心写通道（Wiki/语义发布） | `v0.45.0` · W1 | `REQ-0182` 伞形下 `REQ-0175`（S1）、`REQ-0176`（S1） | 依赖 `0.40 REQ-0171` 与 `REQ-0161` 收口 |
 | **P1-3** Lucy Canary 完整评测飞轮 + 成本记分卡 | `v0.45.0` · W2 | `REQ-030-025`（**整包留在 0.45**）、`REQ-030-029/020/021/030`（S1） | 激活升级 `REQ-030-025`，新挂「Canary 单次正确答案成本记分卡」子 Spec |
-| **P1-4b** Lucy CoModel 聚焦版（口径草稿+Join基数） | `v0.45.0` · W2 | `REQ-0113`（S1）、`REQ-0116`（S1）、联动 `REQ-0180` | 基于 `P1-0` 净表画像与 `P1-4a` 写通道收敛范围 |
+| **P1-4b** Lucy CoModel 聚焦版（口径草稿+Join基数） | `v0.46.0` · W2（2026-12-28 自 `v0.45.0` 推迟） | `REQ-0113`（S1）、`REQ-0116`（S1）、联动 `REQ-0180` | 基于 `P1-0` 净表画像与 `P1-4a` 写通道收敛范围 |
 | **P1-1** Certified Query 语义记忆层 | `v0.45.0` · W3 | —（源自 `vision.md` Query Pack） | 0.45 开线新挂 `Certified Query 语义记忆与 CertifiedQueryContract` |
 | **P1-2** 指标级意图消歧与偏好沉淀（Ava 升级版） | `v0.45.0` · W3 | `REQ-CAL-001`（S1 概念），承接 `REQ-030-024/027` | 将 `REQ-CAL-001` 升格为正式功能 Spec（覆盖人机与纯 Agent 双路径） |
-| **P1-Stretch** 受治理语义数据 API Phase 1 | `v0.45.0` · W3（弹性） | `REQ-0198`（S1 草案，Phase 1 部分） | 带宽不足则无损并入 `0.50 P2-0` |
+| **P1-Stretch** 受治理语义数据 API Phase 1 | `v0.46.0` · W3（弹性；2026-12-28 自 `v0.45.0` 推迟） | [REQ-0198](../backlog/entries/REQ-0198-governed-semantic-data-api.md)（Phase 1） | 如再顺延须另行裁定，Phase 2 独立规划 |
 | **P2-0** Agent Live Report MVP + 固化语义端点 | `v0.50.0` | `REQ-0198`（Phase 2 部分）+ `design-agent-live-report.md` v1.5 | `0.45` 先拍板 Live Report 9 个未决产品项，0.50 按 Phase 0A/0B/1 立 Spec |
 | **P2-1** 深层多遍计算与标准值映射 | `v0.50.0+` | —（依 ADR-1 方案 A 协同 KTX） | 待上游 KTX 图谱/多遍能力排期对齐后新挂 |
 | **P2-2** 确定性查询缓存与智能物化聚合推荐 | `v0.50.0+` | — | 新挂「权限与水位绑定查询缓存」与「只读物化聚合 DDL 推荐」 |

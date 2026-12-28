@@ -185,7 +185,8 @@ import {
 import { FRONTMATTER_ENGINE_FORBIDDEN } from "./markdown-frontmatter";
 import {
   readHelpDiagram,
-  readHelpGuideAsset
+  readHelpGuideAsset,
+  resolveHelpGuideRedirect
 } from "./help.js";
 import {
   HelpPageNotFoundError,
@@ -323,6 +324,7 @@ import { registerAuthRoutes, registerAdminAccountRoutes } from "./auth/routes.js
 import { buildAdminOpenApiDocument } from "./admin/openapi-document.js";
 import { registerOidcRoutes } from "./auth/oidc-routes.js";
 import { registerBrandingRoutes } from "./branding.js";
+import { registerPublicStartRoutes } from "./public-start.js";
 import { classifyPublicEntrySurface, publicEntryHeavyWorkCounters, runAsPublicEntry } from "./public-entry-surface.js";
 import { registerDutyHooks, visibleWiki, guardedWikiSave } from "./auth/duty-endpoints.js";
 import { actorIdFromRequest, requireWebuiAuthHook } from "./auth/guard.js";
@@ -2803,7 +2805,10 @@ export function buildServer(options: {
   });
 
   app.get<{ Params: { "*": string } }>("/api/help/guide/*", async (request, reply) => {
-    const asset = await readHelpGuideAsset(request.params["*"]);
+    const name = request.params["*"];
+    const redirectTarget = resolveHelpGuideRedirect(name);
+    if (redirectTarget) return reply.redirect(redirectTarget, 302);
+    const asset = await readHelpGuideAsset(name);
     reply.type(asset.contentType).header("x-content-type-options", "nosniff");
     if (asset.filename) reply.header("content-disposition", `attachment; filename="${asset.filename}"`);
     return reply.send(asset.body);
@@ -5065,6 +5070,7 @@ export function buildServer(options: {
   registerAdminAccountRoutes(app, options.splitWalWrite?.agents);
   registerOidcRoutes(app);
   registerBrandingRoutes(app);
+  registerPublicStartRoutes(app);
   registerResponseCompression(app);
   registerAgentRoutes(app, options.splitWalWrite?.agents);
   registerRoleRoutes(app, {

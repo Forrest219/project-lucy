@@ -80,7 +80,7 @@ export function HelpArticleView({ page, nav, missingAnchor, pageSections, handle
               ) : (
                 <>
                   <Copy aria-hidden="true" className="size-3.5" />
-                  <span translate="no" className="notranslate">Copy as Markdown</span>
+                  <span>复制 Markdown</span>
                 </>
               )}
             </button>

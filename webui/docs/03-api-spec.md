@@ -1065,7 +1065,7 @@ Journey Draft（REQ-030-020 最小面 / REQ-030-025 D9）：
 
 `GET /api/help/diagrams/:id` 返回一张产品架构图（HTML）。`:id` 只能取已登记的两个值之一：`lucy-architecture-diagram`（产品架构图）与 `lucy-docs-flows`（文档流转图）。未知 id 返回 404 `ERR_HELP_DIAGRAM_NOT_FOUND`；路径穿越尝试同样返回 404。该端点只读。
 
-`GET /api/help/guide/*` 从固定允许清单读取已发布的帮助资源。HTML 和样式表分别返回 `text/html` 和 `text/css`。Python／Java 代码以 `text/plain` 返回，查询参数以 `application/json` 返回，均通过 `Content-Disposition: attachment` 提供文件名。完整接入指引路径为 `/api/help/guide/integration-mcp-python-java.html`。清单之外的资源返回 HTTP 404 和 `ERR_HELP_GUIDE_ASSET_NOT_FOUND`。该端点为只读帮助入口。
+`GET /api/help/guide/*` 只提供已迁入 `/help` 的附件与旧链接兼容：旧版静态 HTML 页面（如 `integration-mcp-python-java.html`、`asking-better.html`、`mcp-reference.html`）返回 302 并重定向到对应的 `/help` 页面或 `/api/help/diagrams/:id`；Python／Java 代码以 `text/plain` 返回，查询参数以 `application/json` 返回，均通过 `Content-Disposition: attachment` 提供文件名。未登记的旧页面与样式表返回 HTTP 404 和 `ERR_HELP_GUIDE_ASSET_NOT_FOUND`。该端点为只读帮助入口。
 
 ### Admin / 访问治理
 

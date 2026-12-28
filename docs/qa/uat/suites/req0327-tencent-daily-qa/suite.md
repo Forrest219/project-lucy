@@ -5,11 +5,11 @@
 | 文档类型 | 测试合同 |
 | 版本 | v0.5 |
 | 需求 | REQ-0327 |
-| 测试结果 | NOT RUN |
+| 测试结果 | PASS WITH FINDINGS |
 
 [Spec](../../../../specs/lucy-20261227-tencent-daily-deploy-continuous-qa-spec.md) · [Plan](../../../../plans/lucy-20261227-tencent-daily-deploy-continuous-qa-plan.md) · [套件](suite.md) · [用例](cases.md) · [夹具](fixtures.md)
 
-[v0.5 本地 CR 与验收](runs/2026-12-27/v05-offline/report.md) · 调度、入口监测、浏览器检查、故障回放与日报已完成本地集成。现场复跑及定时启用待授权，整套 UAT NOT RUN。
+[v0.5 本地 CR 与验收](runs/2026-12-27/v05-offline/report.md) · 调度、入口监测、浏览器检查、故障回放与日报已完成本地集成。按委托人 2026-12-28 批准，以实测结果为准范围裁剪收口（v0.5 离线集成 + 腾讯云两轮升级实测）；控制器 CHANGE / SAME / REVERIFY / 7 日 GREEN 等现场重投入项为 accepted gap。
 
 ## 验收范围
 

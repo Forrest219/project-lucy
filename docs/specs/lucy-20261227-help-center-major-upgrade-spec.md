@@ -2,15 +2,15 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 功能 Spec / v1.1 |
-| 日期／需求／台账号 | 2026-12-27 · [REQ-0326](../backlog/entries/REQ-0326-help-center-major-upgrade.md) · P1 · 无 |
+| 文档类型 / 版本 | 功能 Spec / v1.2 |
+| 日期／需求／台账号 | 2026-12-28 · [REQ-0326](../backlog/entries/REQ-0326-help-center-major-upgrade.md) · P1 · 无 |
 | 阶段 | S5 |
-| 状态 | S5｜v1.1 开发授权已获得，功能合同已收口 · [S5 验收](../reviews/2026-12-27-req0326-s5.md) |
+| 状态 | S5｜v1.2 正式 UAT 通过并已收口（2026-12-28 候选 7a3691e67；v1.1 全量 + v1.2 增量；[UAT 报告](../qa/uat/suites/req0326-help-center-major-upgrade/runs/2026-12-28-7a3691e67/report.md) · [S5 复盘](../reviews/2026-12-28-req0326-0320-s5-closure.md)） |
 | 目标版本 | v0.45.0 非核心跟踪，未承诺排期 |
-| 授权边界 | 2026-12-27 委托人授权本条开发，REQ-0215 另行授权。无管理导航、Docs MCP 或发布授权。 |
+| 授权边界 | 2026-12-27 委托人授权本条开发，REQ-0215 另行授权；2026-12-28 委托人批准 UX-HELP-010..014 修复与文档对齐，并批准复盘与 S5 推进。无管理导航、Docs MCP 或发布授权。 |
 | 架构对齐 | AUTH-01 · AUTH-06 · MCP §6.3 · ADJ-004 · ADJ-005 · AR-04 |
 | 夹具档／复用 | lean，复用隔离项目已有 named volume。帮助改版免独立 MIP。 |
-| 配对文档 | [Plan](../plans/lucy-20261227-help-center-major-upgrade-plan.md) · [测试套件](../qa/uat/suites/req0326-help-center-major-upgrade/suite.md) · [审阅](../reviews/2026-12-27-req0326-help-subsite-v11-review.md) |
+| 配对文档 | [Plan](../plans/lucy-20261227-help-center-major-upgrade-plan.md) · [测试套件](../qa/uat/suites/req0326-help-center-major-upgrade/suite.md) · [v1.2 UAT 报告](../qa/uat/suites/req0326-help-center-major-upgrade/runs/2026-12-28-7a3691e67/report.md) · [S5 复盘](../reviews/2026-12-28-req0326-0320-s5-closure.md) · [v1.1 审阅](../reviews/2026-12-27-req0326-help-subsite-v11-review.md) |
 
 ## 闭口层级
 
@@ -48,11 +48,11 @@
 
 | 任务卡主链接 | 同卡直达 | 来源与边界 |
 |---|---|---|
-| 业务问数与口径理解 → 更好地提问 | 术语表、指标清单、业务 Wiki | `/api/help/guide/asking-better.html`、`glossary.html` 走同一前缀，后两项用 `metric-catalog`、`business-wiki` |
+| 业务问数与口径理解 → 更好地提问 | 术语表、指标清单、业务 Wiki | `asking-better`、`glossary` 为系统手册独立页，后两项用 `metric-catalog`、`business-wiki` |
 | 管理员部署与权限治理 → 快速上手 | 连接、权限、行策略、语义发布 | `quick-start`、`data-access-connections`、`access-governance`、`row-level-policy`、`semantic-publish` |
 | Agent / 客户端接入 → `/help/tools` | 可用工具、接入自检、技术问答 | `available-tools`、`onboarding-self-check` 属于 `mcp-integration`，`mcp-technical-faq` 属于 `system-overview`。按映射生成页和锚点 |
 
-- 高频任务包括忘记管理员密码（`admin-break-glass`）、排障、AI Resources、架构与文档流转。两张图从 `/api/help/guide/` 打开 `lucy-architecture-diagram.html`、`lucy-docs-flows.html`。指南标明新窗口并隔离 opener，原页保留。FAQ 用 `faq-developer`、`faq-admin`、`faq-agent-integration` 三组各 3 条问题短链，指向对应组，另给完整 `faq-quick-reference`。只维护问题标签与目标，答案留在手册。
+- 高频任务包括忘记管理员密码（`admin-break-glass`）、排障、AI Resources、架构与文档流转。两张图使用系统手册内部入口 `architecture-topology` 与 `product-architecture-diagrams`；全屏图继续由 `/api/help/diagrams/:id` 提供。旧 `/api/help/guide/*.html` 只做 302 兼容，不再作为门户链接。FAQ 用 `faq-developer`、`faq-admin`、`faq-agent-integration` 三组各 3 条问题短链，指向对应组，另给完整 `faq-quick-reference`。只维护问题标签与目标，答案留在手册。
 - 每篇 V2 文章保留上下篇、目录预取、跨页锚点、ScrollSpy、代码复制、Copy as Markdown 和 `.md`。底部「下一步」优先取同任务其他目标，再顺序补 `quick-start`、`mcp-integration`、`troubleshooting`、`faq-quick-reference`、`business-wiki`、`access-governance`。按解析后页去重，排除当前及上下篇，取前 2 项。客户端派生，不新增 `nextSteps` 网络字段。旧库不足时展示可用项和返回手册，禁止死链。
 - `troubleshooting` 继续展示完整文章。其顶部增加排障索引，条目含现象、可能原因和正文直跳。筛选只改变索引，默认「全部」，单选，无 URL 写入。最低映射为权限拒绝 → `json-rpc-access-denied-decision-reason`，连接失败 → `ktx-upstream-unavailable`，SQL 与口径 → `lucy-query-no-join-path`、`lucy-query-fanout-locality`，发布与索引 → `manifest-wiki-reindex-sync`，客户端接入 → `mcp-401`。切换文章或目标锚点重置。索引缺项不隐藏正文。
 
@@ -108,7 +108,7 @@ article(id, anchor):
 
 ### 阅读去噪与搜索
 
-1. 所有视图统一「系统手册」，同名单项面包屑允许抑制。内容页头只保留免登录提示与更新时间，secondary 返回系统概览移至子站顶栏，整页仅一个。登录要求沿用目标页。来源路径只在 AI Resources 文章信息区展示，`ApiDownloadLink` 位于该文操作区，保留 `/api/help/llms.txt`。不删原文内技术引用。
+1. 所有视图统一「系统手册」，同名单项面包屑允许抑制。首页、内容页与降级页头均不再展示「无需登录即可查看」与秒级「更新时间」角标（UX-HELP-012），secondary 返回系统概览移至子站顶栏，整页仅一个。登录要求沿用目标页。来源路径只在 AI Resources 文章信息区展示，`ApiDownloadLink` 位于该文操作区，保留 `/api/help/llms.txt`。不删原文内技术引用。
 2. 按 QW-2 在两端 HelpPage 保留 description，新增兼容可选 `descriptionDuplicatesLead?: boolean`。按 extractPageDescription 同源清洗首段首个有效内容行，折叠空白，按相同 140 截断规则比较，命中仅隐藏文章头摘要。缺位用同算法，标题回填不显示。按标题层级和归一标题仅去掉与文章题名相同的首个展示标题行（含模块 H3），不删首段、异名标题、围栏、标题锚点或原始 Markdown。首次改变页面 JSON 表示的提交（含 REQ-0215）同步更新该路由 HTTP ETag，保留原手册、品牌和页面区分，追加 ASCII 的 JSON 版本和实际序列化响应摘要。不得把后续门户提交当作修补窗口。Markdown 保持独立，输出未变不重标；其他有条件请求的资源若内容变化也须同批更新各自校验器。升级和回滚都须旧值换新 200、当前值复用 304。保持原内存缓存失效机制和正文真源。
 3. `searchHelpSlicesV2` 仅剥离手册深链模板（含反引号、独立裸链接及尾标点），保留正常入口和可见链接文案。标题和正文分别清洗一次，然后同源匹配、排名、摘要。沿用大小写不敏感、空白分词 AND、标题优先和原平局排序，trim 后上限 80，默认 20、最多 50。超长提示缩短，保留 `ERR_HELP_QUERY_TOO_LONG`。不改 search 响应结构。
 4. 分组仅筛本次返回项，显示「本次结果 x/y」，不声称全库总数。按原序筛选，清空筛选恢复全部。建议与命中分列，不混入 API 排名。单词精确匹配（忽略大小写）`401`、`token`、`权限`、`fanout`、`join`、`超时` 分别建议 `mcp-401`、`token-boundaries`、`json-rpc-access-denied-decision-reason`、`lucy-query-fanout-locality`、`lucy-query-no-join-path`、`mcp-session-troubleshooting`。最后一项标为会话排查参考。无目标不显示。零命中仍给清除、FAQ、快速上手三动作，建议独立，不展示 AI Resources。
@@ -175,9 +175,9 @@ HelpLayout 复用 PageHeader、AsyncRegion、Button、文章三栏与设计令�
 - 一件事：从当前问题找到可读说明、接入模板或排障步骤。
 - 状态：首访：门户或目标单页；空：不适用：手册随包提供，缺失走错误；加载：内容区占位；错误：失败原因与重试；0 条：搜索三动作；成功：门户、正文、模板或搜索结果；部分：整本降级提示
 - 主动作：本页不做 primary，搜索和普通链接为入口，返回系统概览为 secondary
-- 决定信息：位置、更新时间、当前筛选、返回条数、模板占位提示和失败原因
+- 决定信息：位置、当前筛选、返回条数、模板占位提示和失败原因
 - 术语：已登记系统手册、搜索、快速开始
-- 台账：UX-HELP-005 至 UX-HELP-009
+- 台账：UX-HELP-005 至 UX-HELP-014
 - 状态维度：同一状态维度不得互相否定，动作失败不得显示成功
 
 ## 元素清单
@@ -188,7 +188,7 @@ HelpLayout 复用 PageHeader、AsyncRegion、Button、文章三栏与设计令�
 - E4｜/help｜0 条｜搜索区｜清除、FAQ、快速上手
 - E5｜/help｜成功｜目录与结果｜可展开完整目录，任务、搜索和分组可用
 - E6｜/help｜主动作｜页头与检索｜返回系统概览与键盘搜索
-- E7｜/help｜决定信息｜元信息｜免登录提示、更新时间与命中计数
+- E7｜/help｜决定信息｜元信息｜位置面包屑、当前筛选与命中计数（移除免登录与秒级更新时间角标）
 - E8｜/help/:pageId｜首访｜阅读区｜旧链接定位或六类接入示例
 - E9｜/help/:pageId｜加载｜主栏｜占位，无旧页误显
 - E10｜/help/:pageId｜错误｜主栏｜未知页、单页失败可重试与返回
@@ -231,6 +231,10 @@ HelpLayout 复用 PageHeader、AsyncRegion、Button、文章三栏与设计令�
 | SC-13 | 同镜像及同源交付。无会话 HTTP 检索、原文和引用链接一致。纯 MCP 合法问数单独成立，不承诺 MCP 手册能力。 |
 
 ## 6. 变更记录
+
+2026-12-28，v1.2 收口回填：正式 UAT 通过（v1.1 全量 `7f96155c1` + v1.2 增量 `7a3691e67`，隔离 Docker lean + 前台 Chrome，见 [UAT 报告](../qa/uat/suites/req0326-help-center-major-upgrade/runs/2026-12-28-7a3691e67/report.md)），S5 功能合同收口；下条保留落地时记录。
+
+2026-12-28，v1.2。落地 UX-HELP-010 至 UX-HELP-014：排障筛选与客户端接入选择器由原生 `<select>` 升级为水平分段 Tabs（支持键盘方向键导航）；移除首页/文章页/降级页的「无需登录即可查看」与秒级「更新时间」角标并同步更新 E7；在 `MarkdownPreview` 中引入白名单声明式 SVG 架构图组件（`diagram:lucy-architecture`、`diagram:mcp-query-flow`、`diagram:access-setup-order`）并保留原始纯文本 `.md`/`llms.txt` 可读性；在 `.pl-docs-site` 作用域内统一中文排版字号、行高与阶梯目录缩进；按 `main`（`0.45.0`）重建 `4.3 工具全集`（75 个可授予工具）并加固 `handbook-tool-surface` 门禁；旧 `docs/user-guide` 中有价值内容迁移进系统手册（更好提问、术语表、数据源矩阵、质量评测、Python/Java 接入等），旧静态页面删除并保留 302 兼容与下载附件。
 
 2026-12-27，v1.1。按委托人批准的独立子站方案调整外壳、入口、快捷键和使用统计，新增 SC-11–13。保留 v1.0 的快赢前置、缓存迁移、深链、降级与证据要求。
 

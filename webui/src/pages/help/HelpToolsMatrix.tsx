@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ApiDownloadLink } from "../../components/ApiDownloadLink";
 import { Button } from "../../components/ui";
@@ -8,7 +8,7 @@ import { buildClientConfigs } from "../../lib/setupAssistant";
 import { helpHref } from "../../lib/helpNavigation";
 import type { HelpNavResponse } from "../../lib/types";
 
-const integrationGuide = "/api/help/guide/integration-mcp-python-java.html";
+const integrationGuide = "/help/mcp-integration?section=mcp-python-java-integration";
 const endpoint = "<LUCY_PUBLIC_MCP_URL>";
 const environment = `export LUCY_MCP_URL='${endpoint}'
 export LUCY_MCP_TOKEN='${MCP_TOKEN_PLACEHOLDER}'`;
@@ -83,26 +83,65 @@ function Example({ label, text }: { label: string; text: string }) {
 
 export function HelpToolsMatrix({ nav }: { nav: HelpNavResponse }) {
   const [selected, setSelected] = useState(0);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [client, hint, text] = configurations[selected];
+  const selectClient = (index: number) => {
+    setSelected(index);
+    tabRefs.current[index]?.focus();
+  };
   return <section className="pl-docs-tools">
     <h2>客户端接入</h2>
-    <label>选择客户端
-      <select value={selected} onChange={event => setSelected(Number(event.target.value))} translate="no" className="notranslate">
-        {configurations.map(([name], index) => <option value={index} key={name}>{name}</option>)}
-      </select>
-    </label>
+    <div className="pl-docs-tabs-bar">
+      <span id="tools-client-label" className="pl-docs-tabs-label">选择客户端</span>
+      <div role="tablist" aria-labelledby="tools-client-label" className="pl-docs-tabs notranslate" translate="no">
+        {configurations.map(([name], index) => {
+          const isSelected = selected === index;
+          return (
+            <button
+              key={name}
+              ref={el => { tabRefs.current[index] = el; }}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              tabIndex={isSelected ? 0 : -1}
+              className="pl-docs-tab"
+              onClick={() => setSelected(index)}
+              onKeyDown={event => {
+                if (event.key === "ArrowRight") {
+                  event.preventDefault();
+                  selectClient((index + 1) % configurations.length);
+                } else if (event.key === "ArrowLeft") {
+                  event.preventDefault();
+                  selectClient((index - 1 + configurations.length) % configurations.length);
+                } else if (event.key === "Home") {
+                  event.preventDefault();
+                  selectClient(0);
+                } else if (event.key === "End") {
+                  event.preventDefault();
+                  selectClient(configurations.length - 1);
+                }
+              }}
+            >
+              {name}
+            </button>
+          );
+        })}
+      </div>
+    </div>
     <h3>1. 准备地址和令牌</h3>
     <p translate="no" className="notranslate">向管理员获取公开 MCP 地址和为你签发的 Agent 令牌。在本地替换占位符，妥善保管令牌。不要将真实令牌粘贴到搜索框。</p>
     <h3>2. 配置 <span className="notranslate" translate="no">{client}</span></h3>
     <p translate="no" className="notranslate">{hint}</p>
     <Example key={selected} label="配置模板" text={text} />
-    {selected >= 4 && <div className="pl-docs-links">
-      {client === "Python"
-        ? <ApiDownloadLink sourceFile href="/api/help/guide/lucy_mcp_client.py" fallbackFilename="lucy_mcp_client.py">下载 Python 源码</ApiDownloadLink>
-        : <ApiDownloadLink sourceFile href="/api/help/guide/LucyMcpClient.java" fallbackFilename="LucyMcpClient.java">下载 Java 源码</ApiDownloadLink>}
-      <a target="_blank" rel="noopener noreferrer" href={integrationGuide}>指南与用例文件 integration-mcp-cases.json ↗</a>
-      <p>完整示例会执行实际查询。仅检查连接时使用下面的自检。</p>
-    </div>}
+    {selected >= 4 && <>
+      <div className="pl-docs-links">
+        {client === "Python"
+          ? <ApiDownloadLink sourceFile href="/api/help/guide/lucy_mcp_client.py" fallbackFilename="lucy_mcp_client.py">下载 Python 源码</ApiDownloadLink>
+          : <ApiDownloadLink sourceFile href="/api/help/guide/LucyMcpClient.java" fallbackFilename="LucyMcpClient.java">下载 Java 源码</ApiDownloadLink>}
+        <Link to={integrationGuide}>完整接入指南与参数说明</Link>
+      </div>
+      <p className="text-fg-muted">完整示例会执行实际查询。仅检查连接时使用下面的自检。</p>
+    </>}
     <h3>3. 检查连接</h3>
     <p>在本机设置 <code translate="no" className="notranslate">LUCY_MCP_URL</code> 和 <code translate="no" className="notranslate">LUCY_MCP_TOKEN</code>，用 Python 3 运行。预期返回当前身份可见的工具名，不执行问数。示例未覆盖所有客户端版本。</p>
     <Example label="自检命令" text={discoveryExample} />

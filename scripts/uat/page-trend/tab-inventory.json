@@ -156,6 +156,58 @@
         { "key": "yaml" },
         { "key": "validate" }
       ]
+    },
+    {
+      "source": "webui/src/pages/Start.tsx",
+      "tablist": "预览客户端切换",
+      "mode": "deferred",
+      "reason": "该 tablist 位于公开 /start 接入首页的配置预览卡，不属于管理台侧栏页面；v1 页面趋势只覆盖侧栏页面，延期。",
+      "tabs": [
+        { "key": "claude-code" },
+        { "key": "codex" },
+        { "key": "hermes" },
+        { "key": "generic" }
+      ]
+    },
+    {
+      "source": "webui/src/pages/Start.tsx",
+      "tablist": "接入配置客户端",
+      "mode": "deferred",
+      "reason": "该 tablist 位于公开 /start 接入首页的客户端配置片段卡，不属于管理台侧栏页面；v1 页面趋势只覆盖侧栏页面，延期。",
+      "tabs": [
+        { "key": "claude-code" },
+        { "key": "codex" },
+        { "key": "hermes" },
+        { "key": "generic" }
+      ]
+    },
+    {
+      "source": "webui/src/pages/help/HelpHomePortal.tsx",
+      "tablist": "按现象排查",
+      "mode": "deferred",
+      "reason": "该 tablist 位于公开 /help 文档站故障排查区块，不属于管理台侧栏页面；v1 页面趋势只覆盖侧栏页面，延期。",
+      "tabs": [
+        { "key": "全部" },
+        { "key": "权限拒绝" },
+        { "key": "连接失败" },
+        { "key": "SQL 与口径" },
+        { "key": "发布与索引" },
+        { "key": "客户端接入" }
+      ]
+    },
+    {
+      "source": "webui/src/pages/help/HelpToolsMatrix.tsx",
+      "tablist": "选择客户端",
+      "mode": "deferred",
+      "reason": "该 tablist 位于公开 /help/tools 客户端接入区块，不属于管理台侧栏页面；v1 页面趋势只覆盖侧栏页面，延期。",
+      "tabs": [
+        { "key": "Claude Code" },
+        { "key": "Codex" },
+        { "key": "Cursor" },
+        { "key": "Hermes / 通用 HTTP" },
+        { "key": "Python" },
+        { "key": "Java" }
+      ]
     }
   ]
 }

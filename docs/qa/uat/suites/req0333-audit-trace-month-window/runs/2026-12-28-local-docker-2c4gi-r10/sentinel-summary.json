@@ -1,0 +1,31 @@
+{
+  "mode": "gate",
+  "continuityMode": "http",
+  "baseUrl": "http://127.0.0.1:55192",
+  "startedAt": "2026-12-28T03:23:48.098Z",
+  "endedAt": "2026-12-28T03:25:26.402Z",
+  "verdict": "PASS",
+  "sampleCount": 97,
+  "thresholds": {
+    "p99ThresholdMs": 250,
+    "p99Consecutive": 3,
+    "maxEventLoopMs": 1000
+  },
+  "continuityVerified": true,
+  "metrics": {
+    "httpErrors": 0,
+    "loginFailures": 0,
+    "restartSignals": 0,
+    "uncleanExitSignals": 0,
+    "continuityUnverifiedTicks": 0,
+    "observedProcessRunIds": [
+      "21f9b13d-a0b5-449f-bd19-54788034a910"
+    ],
+    "selfHealTriggers": 0,
+    "degradedTicks": 97,
+    "maxObservedP99Ms": 38.765,
+    "maxObservedEventLoopMs": 156.5,
+    "maxConsecutiveP99Breach": 0
+  },
+  "violations": []
+}

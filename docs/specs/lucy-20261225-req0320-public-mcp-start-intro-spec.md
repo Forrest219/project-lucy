@@ -4,21 +4,21 @@
 | --- | --- |
 | 文档类型 | 功能合同 Spec |
 | 稳定 ID | `REQ-0320` |
-| 版本 | `v0.1` |
-| 阶段 | S1 |
-| 状态 | S1｜草案（委托人已确认设计并授权落盘套件；待独立终审与 S2 确权；未获开发授权；未改运行代码） |
+| 版本 | `v0.2` |
+| 阶段 | S5 |
+| 状态 | S5｜v0.2 正式 UAT 通过并已收口（2026-12-28 候选 7a3691e67；ST-R0 + ST-01–ST-10；[UAT 报告](../qa/uat/suites/req0320-public-mcp-start-intro/runs/2026-12-28-7a3691e67/report.md) · [S5 复盘](../reviews/2026-12-28-req0326-0320-s5-closure.md)） |
 | 目标版本 | 待排期 |
 | 架构对齐 | MCP §4.4 · ADJ-005 |
 | 关联 Backlog | [`REQ-0320`](../backlog/entries/REQ-0320-public-mcp-start-intro.md) |
 | 关联 Plan | [`lucy-20261225-req0320-public-mcp-start-intro-plan.md`](../plans/lucy-20261225-req0320-public-mcp-start-intro-plan.md) |
-| 关联 UAT | [`UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO`](../qa/uat/suites/req0320-public-mcp-start-intro/suite.md) |
-| 最后更新 | 2026-12-25 |
+| 关联 UAT | [`UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO`](../qa/uat/suites/req0320-public-mcp-start-intro/suite.md) · [UAT 报告](../qa/uat/suites/req0320-public-mcp-start-intro/runs/2026-12-28-7a3691e67/report.md) |
+| 最后更新 | 2026-12-28 |
 
 ## 闭口层级
 
 - 层级：功能合同
 - 本条承诺：提供免登录公开页 `/start`，让普通用户理解 Lucy MCP、看到本实例 Advertise 地址，并复制只含占位符的客户端配置；`/help` 继续承担详细手册。
-- 本条出口：SC-01–SC-12 有可复核证据。当前只完成 S1 套件落盘，功能验收待 S2／S3 之后执行。
+- 本条出口：SC-01–SC-12 有可复核证据。实现已交付，自动化门禁通过；2026-12-28 隔离 Docker lean 真实前台 Chrome 与公开 API 跑次通过（见 UAT 报告）。
 - 不在本条出口：MCP 问数语义、Token 签发与轮换、管理端导航 IA、第二套文档站、移动窄屏专项、客户环境发布取证。
 - 上线关系：本条收口不表示可上线。
 
@@ -62,7 +62,7 @@
 5. 场景：业务问数、先理解再取数、程序化接入。
 6. 安全：Token 是秘密；配置片段只用 `<LUCY_AGENT_TOKEN>`；生产环境把秘密放在客户端密钥存储。
 7. Agent 接入：展示 Advertise 地址、状态、JSON 与 Codex TOML 片段，提供复制。
-8. 深入阅读：`/help?section=mcp-technical-faq`、`/api/help/guide/mcp-reference.html`、`/api/help/guide/integration-mcp-python-java.html`、`/api/help/llms.txt`。这些入口当前已在公开帮助面上可达。本条不把 `/help/:pageId` 的公开范围扩成新合同。
+8. 深入阅读：`/help?section=mcp-technical-faq`、`/help?section=available-tools`、`/help/mcp-integration?section=mcp-python-java-integration`、`/api/help/llms.txt`。这些入口当前已在公开帮助面上可达。本条不把 `/help/:pageId` 的公开范围扩成新合同。
 
 ### 3.3 公开只读接口
 
@@ -89,7 +89,7 @@
 
 ### 3.5 视觉与实现边界
 
-本页采用独立落地页皮肤，高仿参考页的版式节奏。这是对 `webui/docs/design-system/25-new-page-blueprint.md` 管理台骨架的明示例外，须在实现前写入设计系统治理记录。按钮层级、对比度、加载与错误态仍遵守既有原则。`MCP`、工具名、URL、环境变量名与占位符加 `translate="no"` 与 `notranslate`。
+本页采用独立落地页皮肤，高仿参考页的版式节奏。这是对 `webui/docs/design-system/25-new-page-blueprint.md` 管理台骨架的明示例外，已在 `webui/docs/design-system/99-governance.md` 登记（2026-12-28）。按钮层级、对比度、加载与错误态仍遵守既有原则。`MCP`、工具名、URL、环境变量名与占位符加 `translate="no"` 与 `notranslate`。
 
 实现触及面限定为：新页面、公开 UI 路径、公开 GET、登录页与帮助页文字入口。不改 Token 签发、MCP Proxy、`/help` 正文结构或导航 IA。
 
@@ -129,7 +129,7 @@ This feature follows `webui/docs/00-product-terminology-standard.md`.
 
 New terms:
 
-- 接入首页：普通用户免登录理解并配置本实例 MCP 的主页面，路由 `/start`。实现获开发授权后，须同批写入术语标准。`MCP`、`MCP Endpoint`、`Token`、工具规范名、`llms.txt` 沿用已登记说法。用户可见文案不出现内部立项完整代号。
+- 接入首页：普通用户免登录理解并配置本实例 MCP 的主页面，路由 `/start`。已登记于 `webui/docs/00-product-terminology-standard.md` §4.19（2026-12-28）。`MCP`、`MCP Endpoint`、`Token`、工具规范名、`llms.txt` 沿用已登记说法。用户可见文案不出现内部立项完整代号。
 
 ## Design System Compliance
 
@@ -144,24 +144,23 @@ New terms:
 
 ### What This Change Follows
 
-- [ ] 主动作区至多一个 primary；复制成功仅在剪贴板返回成功后切换反馈。
-- [ ] 加载、错误、fallback、invalid 在面板内说明原因，并提供重试或下一步。
-- [ ] 正文对比度按既有原则复核，选中与焦点不只靠颜色。
-- [ ] 实现阶段跑 `npm run lint:design-system` 与术语门禁。
+- [x] 主动作区至多一个 primary；复制成功仅在剪贴板返回成功后切换反馈。
+- [x] 加载、错误、fallback、invalid 在面板内说明原因，并提供重试或下一步。
+- [x] 正文对比度按既有原则复核，选中与焦点不只靠颜色。
+- [x] 实现阶段跑 `npm run lint:design-system` 与术语门禁。
 
 ### Exceptions (If Any)
 
-- `/start` 是对外介绍落地页，不套管理台 `PageHeader` + 侧栏骨架。该例外须在开发授权后的首个实现变更中写入 `99-governance.md`，并限定只适用于 `/start`。
+- `/start` 是对外介绍落地页，不套管理台 `PageHeader` + 侧栏骨架。该例外已写入 `99-governance.md`「落地页例外」，限定只适用于 `/start`。
 
 ### Follow-up Needed
 
-- S2 前完成独立终审，六问从「未评」改为评审结论。
-- 开发授权后登记「接入首页」术语，并补落地页例外记录。
+- `UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO`（`ST-R0` + `ST-01`–`ST-10`）已于 2026-12-28 通过并回填 INDEX／勾连表。
 - 本条不代替导航 IA 独立确认；当前方案不改导航 IA。
 
 ## 交互合同
 
-- 路由：新路由：/start
+- 路由：/start
 - 基准页：/skills
 - 一件事：让未登录的普通用户在公开接入首页看懂 Lucy MCP，看到本实例地址，并复制只含占位符的客户端配置。
 - 状态：首访：无会话打开 /start 即可阅读八段结构，不跳转登录；空：不适用：本页没有用户自建列表，静态结构始终存在；加载：公开接口返回前，接入区保留结构并显示加载说明；错误：公开接口失败或地址非法时，在接入区写明原因并提供重试，不编造地址；0 条：不适用：本页没有搜索或筛选结果列表；成功：地址已配置时展示 Advertise 地址与可复制的占位符配置；部分：地址为本地开发回退时仍展示说明，但标明不能当作对外接入已完成。
@@ -183,12 +182,12 @@ New terms:
 
 ## 交互评审
 
-- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：未评
-- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：未评
-- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：未评
-- Q4 决定信息是否足够；截断或隐藏时能否看见原因：未评
-- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：未评
-- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：未评
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
 
 ## 核心流程（伪代码）
 
@@ -202,8 +201,8 @@ GET /api/public/start:
       url: endpoint.url,
       status: endpoint.status,
       configured: endpoint.configured,
-      protocol: "http-jsonrpc",
-      auth: "bearer",
+      protocol: "HTTP JSON-RPC",
+      auth: "Bearer",
       tokenPlaceholder: "<LUCY_AGENT_TOKEN>"
     }
   }
@@ -228,3 +227,8 @@ onPublicApiFailure:
   do not call /api/project
   do not infer url from window.location
 ```
+
+## 变更记录
+
+2026-12-28，v0.2。实现已落地于 `main` 并补齐术语标准 §4.19 与设计系统 `/start` 例外；台账阶段对齐为 `S4.1`，自动化门禁通过，UAT 仍 `NOT RUN`；修正交互合同与配对 Plan 的路由写法；旧 `docs/user-guide` 内容迁入 `/help` 后，深入阅读入口改为 `mcp-technical-faq`、`available-tools` 与 `mcp-python-java-integration` 页面锚点。
+2026-12-28，v0.2 收口回填：正式 UAT 通过（`ST-R0` + `ST-01`–`ST-10`，隔离 Docker lean + 前台 Chrome，见 [UAT 报告](../qa/uat/suites/req0320-public-mcp-start-intro/runs/2026-12-28-7a3691e67/report.md)），S5 功能合同收口；上条保留当时 `NOT RUN` 历史。
