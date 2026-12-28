@@ -175,6 +175,8 @@ jobs:
             cp webui/config/access.yaml.example webui/config/access.yaml
           fi
       - run: npm run lint:spec-suite
+      - name: Core standards regression (including documentation-only PRs)
+        run: node --test --test-name-pattern=REQ-0334 scripts/lint-spec-docs.test.mjs
       - run: npm run security:baseline
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         if: needs.ci-scope.outputs.tier != 'docs'
