@@ -32,7 +32,7 @@ Lucy 负责理解问题、裁剪权限、确认用户意图、核准消费和解
 | **0.50.0 · 已规划能力测试** | 一次问数可以交接，获批成品可以找回 | [REQ-0248](../specs/lucy-20261211-moz-handoff-export-spec.md) 移交、[REQ-0249](../specs/lucy-20261211-moz-publish-staging-and-acl-prefill-spec.md) 暂存与权限预填、[REQ-0250](../specs/lucy-20261211-moz-freshness-and-unified-journey-spec.md) 新鲜度与血缘。[REQ-0306](https://github.com/Forrest219/project-lucy/blob/1c64a121f2d4e5d5ad8d46950a60e64005351e46/docs/specs/lucy-20261223-data-modeling-async-orchestration-and-preview-spec.md) 为集成分支的预演候选，单独核验 | 交接不带凭据及原始明细。暂存不可见，审核后获准用户可查。关闭加工后禁止新建，已授权的既有问数仍可用。仅通过接口测试不能宣称故事完成 |
 | **0.51 · 建议新增** | 下一次晨会无需重述公式，可识别缺批并解释净额下降 | 建议引入 [REQ-0350](https://github.com/Forrest219/project-lucy/blob/621482c176639f8065d79785f316c30748321bf5/docs/specs/lucy-20261228-daily-completeness-spec.md)、[REQ-0351](https://github.com/Forrest219/project-lucy/blob/621482c176639f8065d79785f316c30748321bf5/docs/specs/lucy-20261228-recurring-intent-spec.md)。补齐 [REQ-0352](https://github.com/Forrest219/project-lucy/blob/621482c176639f8065d79785f316c30748321bf5/docs/backlog/entries/REQ-0352-published-product-reuse.md) 的成品发现与复用合同。先验证单一 PostgreSQL、一个成品、两个业务日，不引入新的导航依赖 | 按 [联合用例](https://github.com/Forrest219/project-moz/blob/b0da8996434bdbce26e716964367ef55dab2c224/docs/runbooks/lus001-joint-acceptance.md) T1～T7 同版复演。次日盲问命中已发布成品，能说清线上少 120、直营网点多 40。缺退款时不报净额，补齐后能恢复 |
 | **0.52 · 建议新增** | 增长分析师知道收入上涨为何仍不宜加价 | 用已发布的获准汇总，区分已兑现、原预测与外推。[REQ-0243](../specs/lucy-20261211-metric-flywheel-evals-spec.md) 是指标评测与审计反馈候选，沿用原 0.50／0.51 规划独立推进。建议按 REQ-0353 补齐预测快照、参数版本与模拟披露约定 | [LUS-002](https://github.com/Forrest219/project-lucy/blob/c98d46c0401baddd0d2832feb3c33724164f00f4/docs/stories/LUS-002-growth-monetization-platform.md) §3.1 同一批次展示三种回报。缺会员时保留授权分项。切换模拟情景后，历史实收和原预测均不变 |
-| **0.53+ · 条件性建议** | 管理层可通过固定入口复核获准汇总 | [REQ-0304](../specs/lucy-20261222-agent-workspace-and-dashboard-hosting-spec.md) 已有 S2 合同，未排版本。先做声明式快照与独立查看资格。[REQ-0198](../specs/lucy-20261206-governed-semantic-data-api-spec.md) Phase 2 固化端点需要另立 Spec。按人动态行权限、页内问答、台账写回分别评估 | 同一获准汇总快照与 MCP 在相同数据范围下可对账。撤销查看资格后不得继续分发。不能安全发布时保留受控 MCP 消费 |
+| **0.53+ · 条件性建议** | 管理层可通过固定入口复核获准汇总 | [REQ-0304](../specs/lucy-20261222-agent-workspace-and-dashboard-hosting-spec.md) 已有 S2 合同，未排版本。先做声明式快照与独立查看资格。[REQ-0198](../specs/lucy-20261206-governed-semantic-data-api-spec.md) Phase 2 固化语义端点沿用 0.50 规划，须另立 Spec。0.53+ 仅建议评估在此场景复用。按人动态行权限、页内问答、台账写回分别评估 | 同一获准汇总快照与 MCP 在相同数据范围下可对账。撤销查看资格后不得继续分发。不能安全发布时保留受控 MCP 消费 |
 
 **为什么不排满 0.48 和 0.49？** 现有范围没有为这两条故事单独指定这两个版本。可在 0.46～0.50 期间并行做单源数据对照和跨仓合同复核，暂不增设两次发布。若 0.50 联调未通过，后续先修复交接与权限问题，延后复杂模拟和托管。
 
@@ -53,7 +53,9 @@ Lucy 负责理解问题、裁剪权限、确认用户意图、核准消费和解
 | 0.53+ 条件候选 | [REQ-0354 获准汇总与查看授权](../backlog/entries/REQ-0354-governed-summary-delivery.md) · 新增 S0 | [SPEC-005](https://github.com/Forrest219/project-moz/blob/48c7c1709af0c10bf93a409b3c99bb1868138fb1/docs/specs/spec-005-row-policy-preservation-and-lucy-export.md) 的行隔离键检查不授予查看权。不能证明汇总可安全分发时，停止托管，保留原授权问数 |
 | 不预定版本 | [REQ-0355 情景假设与台账维护](../backlog/entries/REQ-0355-scenario-ledger-governance.md) · 新增 S0 | 先验证外部台账与只读模拟。只有明确的协作缺口才进入写回设计。看板内问答同样需先核实身份与授权，不预设新增入口 |
 
-第一条故事与 0350～0352 参照联合分支，第二条故事参照 Lucy #309 和 Moz #31 的固定提交。分支链接只用于回查，合入主干后按实际范围核验。以上建议均不修改原 Spec 的阶段、目标版本或发版分母。
+第一条故事与 0350～0352 参照联合分支，第二条故事参照 Lucy #309 和 Moz #31 的固定提交。以上建议均不修改原 Spec 的阶段、目标版本或发版分母。
+
+**合入主干后核对**　两条故事分别进入本仓主干后，将本页及 REQ-0353～0355 正文中已合入的仓内文档引用改为相对路径。跨仓引用和特定版本的评审证据保留固定提交。合并[需求池](../backlog/README.md)顶部新增行时按稳定 ID 保留各分支条目，确认 REQ-0350～0355 各有一行，阶段和正文链接一致。
 
 ## 4. 跨仓验收顺序
 
@@ -77,10 +79,12 @@ Lucy 负责理解问题、裁剪权限、确认用户意图、核准消费和解
 
 | 能力 | 建议配对 | 对照范围与待证问题 |
 |---|---|---|
-| 1 多源接入、2 大表和脏值 | Lucy 0.47 的查询候选 × Moz 0.14 | REQ-0207、0208、0222 与 SPEC-001、004、009。临时查询与持久化分别授权，两端读取指定大表前都要检查分区 |
-| 3 业务规则、4 模型和参数 | Lucy 0.52 × Moz 0.14～0.15 | REQ-0242、[REQ-030-114](../specs/lucy-20261214-query-context-delivery-spec.md) 与 SPEC-002、014 可对照。REQ-0353 待证。缺事件证据时只报差额，预测与外推分开核对 |
+| 1 多源接入、2 大表和脏值 | Lucy 0.47 的查询候选 × Moz 0.14 | [REQ-0207](../specs/lucy-20261227-api-source-mcp-spec.md) 负责上游只读查询，另对照 REQ-0208、0222 与 SPEC-001、004、009。临时查询与持久化分别授权，两端读取指定大表前都要检查分区 |
+| 3 业务规则、4 模型和参数 | Lucy 0.52 × Moz 0.14～0.15 | REQ-0242、[REQ-030-114](../specs/lucy-20261214-query-context-delivery-spec.md) 与 SPEC-002、014 可对照。REQ-0353 待证。预测与外推分开核对 |
 | 5 双节奏刷新、6 双向交接 | Lucy 0.50 × Moz 0.12 先测交接，Moz 0.16 再验多源 | REQ-0248～0250 与 SPEC-004～006、015、016。区分首次批准、日常刷新和版本变更，轻刷不得覆盖综合判断的完整日 |
-| 7 托管看板、8 台账与模拟、9 身份与追问 | Lucy 0.53+ × Moz 0.16，写回另议 | REQ-0304、[REQ-0251](../specs/lucy-20261212-ops-duty-separation-spec.md) 与 SPEC-005、011。隔离键、查看资格、问数授权分别核验。REQ-0354、0355 待证，先对比只读情景 |
+| 7 托管看板、8 台账与模拟、9 身份与追问 | Lucy 0.53+ × Moz 0.16，写回另议 | [REQ-0198](../specs/lucy-20261206-governed-semantic-data-api-spec.md) 面向下游只读消费，Phase 2 固化端点须另立 Spec。REQ-0304、[REQ-0251](../specs/lucy-20261212-ops-duty-separation-spec.md) 与 SPEC-005、011。隔离键、查看资格、问数授权分别核验。REQ-0354、0355 待证，先对比只读情景 |
+
+**R5 事件前置**　Moz 0.15～0.16 的候选验收不依赖 [REQ-0355](../backlog/entries/REQ-0355-scenario-ledger-governance.md) 的台账写回（P2 建议，未排期）。归因前可只读核查获准的外部台账，确认事件与对比期和影响范围匹配。证据不足或无权查看时，Lucy 只报告获准差额并标明「原因待核实」，不得推断原因或披露受限事件。
 
 ## 5. 下一次产品评审
 
