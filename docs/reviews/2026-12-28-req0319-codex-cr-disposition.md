@@ -90,3 +90,4 @@
 | [r6](../qa/uat/suites/req0319-reload-zero-disruption/runs/2026-12-27-local-docker-r6/report.md) | **6/6 PASS** | 中间全绿证据（50 握手、20 SSE 20 通知、12 写 2 合批、SIGTERM 62 个 503） |
 | [r7](../qa/uat/suites/req0319-reload-zero-disruption/runs/2026-12-27-local-docker-r7/report.md) | **6/6 PASS** | 最新证据（3 enabled-tables + 9 schema = 12 写、1 次合批、1 次物理重载、SIGTERM 50 个 503；B1/B2/M1/M3/m3 复验） |
 | [r8](../qa/uat/suites/req0319-reload-zero-disruption/runs/2026-12-27-local-docker-r8/report.md) | **6/6 PASS** | **2C/4Gi 门禁档**；M4/M5/m1 修复复验：UAT-01 `bufferedRequestsReleased=30`、POST 503=0、20/20 SSE 通知；UAT-03 12 写 1 合批 1 物理重载；UAT-02 SIGTERM GET/POST `SERVICE_DRAINING` 60 样本 |
+| [r9](../qa/uat/suites/req0319-reload-zero-disruption/runs/2026-12-28-local-docker-r9/report.md) | **6/6 PASS** | **2C/4Gi**；镜像 `13ee93ca0`（含 SSE pending 通知/去重与索引校验修复）：UAT-01 30 POST 503=0 / `bufferedRequestsReleased=30` / 20/20 SSE；UAT-02 68 个 `SERVICE_DRAINING`；UAT-03 12 写 1 合批 1 物理重载 |

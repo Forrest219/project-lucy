@@ -48,6 +48,13 @@
   - 其他：Vitest 回归容器未挂 2C/4Gi；`--skip` 之外的 Compose 生命周期建议统一。
 - 腾讯云第 1 轮 720h 实测（真实 4.5GB 库冷 3258ms/暖 1092ms、10/10 与并发 2 路均 200）仍有效，可作为性能改善的现场证据，但不能替代上述本地 scale 矩阵。
 
+## r6 补证进展（2026-12-28，镜像 `2bfcb5175`，驱动 `e6ead2d45`）
+
+- **M3 已补**：`--site-scale --day --month` 改为显式 `hours=720` 并覆盖 trace/legacy × interactive/all 四臂（共 8 条冷/暖）；r6 全部 200 且精确 `total=413246`：trace 冷/暖最大 533ms / 342ms；legacy 冷/暖最大 1925ms / 110ms（legacy 为既有同步读路径，不纳入 trace 事件循环门禁，单独记录 `legacyMonthMaxLagMs=1915`）。
+- **M4 已补**：新增 `--cancel` 真实 HTTP 取消臂——15ms abort 观测到客户端取消、许可 `{running:0,waiting:0}`（严格整数字段校验）、`cancelJobs=1`（无静默重试）、恢复请求 200 且 `recoveryJobs=1/outcome`；负控与 pair 的许可快照改为严格字段断言。
+- **M2 仍未闭合**：同进程 720h 负载 + 三探针证据仍缺。r5 曾尝试在 demo 栈用 `seed-scale-audit-rows` 灌 100 万行后发起 720h HTTP（[r5 失败记录](../qa/uat/suites/req0331-audit-trace-month-window/runs/2026-12-28-local-docker-2c4gi-r5/report.md)）：灌库期间栈事件循环 max 4.5s、p99 2.8s，720h 首请求 fetch 超时（30s）；该臂已从驱动移除并保留失败记录，不作为通过证据。需在合适 scale 栈夹具上重新取证。
+- **跑次链**：r1 5/5 → 第 3 轮复核 → r2 3/5（同进程夹具缺 base class）、r3 3/5（legacy profile 误判）、r4 4/5（legacy 同步读事件循环峰值）、r5 3/5（栈上灌库臂失败）→ **r6 5/5 PASS**（[report](../qa/uat/suites/req0331-audit-trace-month-window/runs/2026-12-28-local-docker-2c4gi-r6/report.md)）。全部失败 run 保留。
+
 ## 环境清理
 
 - 本地隔离栈 `lucy-uat-req0331` 已 `down`（复跑前因登录限流重置过隔离卷，最终 run 后保留卷）；临时 secret 目录已删除；残留容器 0。

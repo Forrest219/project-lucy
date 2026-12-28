@@ -10,7 +10,7 @@
 | 目标版本 | 待排期 |
 | 验证面 | `api`（管理端审计追踪；`mip exempt`，不影响 MCP 问询算法） |
 | 门禁协同 | 强制接入 `REQ-0317` `process-continuity-gate` / `stability-sentinel --mode=gate` 与 `npm run lint:uat-anti-greenwash` |
-| 状态 | S4.1｜`UAT-0331-R0` + `01`–`04` 本地 2C/4Gi r1 **5/5 PASS**（[report](runs/2026-12-28-local-docker-2c4gi/report.md)）；腾讯云第 1 轮实测 720h 200（[report](runs/2026-12-28-tencent-r1/report.md)）；首败 run 保留（[attempt1-fail](runs/2026-12-28-local-docker-2c4gi-attempt1-fail/report.md)）；第 3 轮 Codex 复核指出 SC-01/03/04 证据缺口（scale 720h 矩阵、真实 499 取消、同进程哨兵）待补证（[验证记录](../../../reviews/2026-12-28-req0331-uat-progress-record.md)） |
+| 状态 | S4.1｜`UAT-0331-R0` + `01`–`04` 本地 2C/4Gi **r6 5/5 PASS**（[report](runs/2026-12-28-local-docker-2c4gi-r6/report.md)）：scale 720h trace/legacy × interactive/all 矩阵 8 条（trace 冷/暖最大 533/342ms）、真实 499 取消臂（许可清零、恢复 200、无静默重试）、负控 503 合同、sentinel 88 采样 PASS；腾讯云第 1 轮 720h 200（[report](runs/2026-12-28-tencent-r1/report.md)）；同进程 SC-04 证据仍缺（r5 demo 栈灌库臂失败保留：[r5](runs/2026-12-28-local-docker-2c4gi-r5/report.md)） |
 
 ## 套件文件
 
