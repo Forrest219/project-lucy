@@ -4,11 +4,11 @@
 |---|---|
 | 需求 | [REQ-0326](../../../../backlog/entries/REQ-0326-help-center-major-upgrade.md) · v0.45.0 非核心 |
 | 合同 | [Spec](../../../../specs/lucy-20261227-help-center-major-upgrade-spec.md) · [Plan](../../../../plans/lucy-20261227-help-center-major-upgrade-plan.md) |
-| 状态 | S5｜v1.2 开发授权已获得，v1.1 功能合同已收口（UAT PASS）；2026-12-28 UX-HELP-010..014 增量待补复跑 |
+| 状态 | S5｜v1.2 正式 UAT 通过并已收口（2026-12-28 候选 7a3691e67；v1.1 全量 + v1.2 增量） |
 | 入口 | [用例](cases.md) · [夹具](fixtures.md) · [INDEX](../../INDEX.md) |
 | 验收面 | strict，webui、api、mcp。仅帮助面改版，mip exempt，保留纯 MCP 对照。匿名 HTTP 检索单列，不冒充 MCP 手册能力。 |
 
-[本地开发验证与待验清单](runs/2026-12-27-dev/report.md) · [前台检查](../../../../reviews/2026-12-27-req0326-help-subsite-browser.md)。首轮 1860925c8 实测 FAIL，冷开搜索框中位数 373 ms，基线 82 ms。S4.2 修复后回 S4.1，[7f96155c1 正式复验](runs/2026-12-27-7f96155c1/report.md)通过。HC-10 为授权代理首访。
+[2026-12-28 v1.2 增量跑次](runs/2026-12-28-7a3691e67/report.md) · [S5 收口复盘](../../../../reviews/2026-12-28-req0326-0320-s5-closure.md) · [本地开发验证与待验清单](runs/2026-12-27-dev/report.md) · [前台检查](../../../../reviews/2026-12-27-req0326-help-subsite-browser.md)。首轮 1860925c8 实测 FAIL，冷开搜索框中位数 373 ms，基线 82 ms。S4.2 修复后回 S4.1，[7f96155c1 正式复验](runs/2026-12-27-7f96155c1/report.md)通过。HC-10 为授权代理首访。
 
 ## 准入与退出
 
@@ -18,4 +18,4 @@
 
 | 证据项 | 模式 | 浏览器耗时 | API 耗时 |
 |---|---|---|---|
-| WebUI 证据 | 前台 | 待测 | 待测 |
+| WebUI 证据 | 前台 | 108 ms | 14.1 ms |

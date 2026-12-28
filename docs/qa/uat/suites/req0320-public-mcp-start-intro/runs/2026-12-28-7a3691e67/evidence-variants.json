@@ -1,0 +1,32 @@
+{
+  "generatedAt": "2026-12-28T05:59:02.591Z",
+  "fallbackBase": "http://127.0.0.1:55277",
+  "invalidBase": "http://127.0.0.1:55278",
+  "checks": [
+    {
+      "id": "ST-05/fallback",
+      "ok": true,
+      "detail": "fallback API/page agree on http://127.0.0.1:7879/mcp; browser 121ms"
+    },
+    {
+      "id": "ST-05/invalid",
+      "ok": true,
+      "detail": "invalid API/page show no URL, hide snippet, disable copy; browser 88ms"
+    },
+    {
+      "id": "HC-12/open-page-view",
+      "ok": true,
+      "detail": "open mode posts once for /help and once for /help/quick-start; q changes do not re-post"
+    },
+    {
+      "id": "HC-11/open-help-button",
+      "ok": true,
+      "detail": "open-mode overview help button opens /help in a new tab without changing the original page"
+    }
+  ],
+  "measurements": {},
+  "screenshots": [
+    "/tmp/lucy-s5-shots/start-fallback.png",
+    "/tmp/lucy-s5-shots/start-invalid.png"
+  ]
+}

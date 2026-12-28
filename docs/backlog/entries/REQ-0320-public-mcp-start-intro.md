@@ -6,12 +6,12 @@
 | Jira / 追踪号 | 待分配 |
 | 类型 | 需求 |
 | 优先级 | `P1`（待排期；不入既有核心分母） |
-| 阶段 | `S4.1` |
-| 状态 | `S4.1｜UAT 进行中（实现已在 main 落地；单测、类型检查、构建与 WebUI 门禁通过；UAT NOT RUN）` |
+| 阶段 | `S5` |
+| 状态 | `S5｜v0.2 正式 UAT 通过并已收口（2026-12-28 候选 7a3691e67；ST-R0 + ST-01–ST-10）` |
 | 目标版本 | `—` |
 | 关联 Spec | [`docs/specs/lucy-20261225-req0320-public-mcp-start-intro-spec.md`](../../specs/lucy-20261225-req0320-public-mcp-start-intro-spec.md) |
 | 关联 Plan | [`docs/plans/lucy-20261225-req0320-public-mcp-start-intro-plan.md`](../../plans/lucy-20261225-req0320-public-mcp-start-intro-plan.md) |
-| 关联 UAT 套件 | [`UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO`](../../qa/uat/suites/req0320-public-mcp-start-intro/suite.md) |
+| 关联 UAT 套件 | [`UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO`](../../qa/uat/suites/req0320-public-mcp-start-intro/suite.md) · [UAT 报告](../../qa/uat/suites/req0320-public-mcp-start-intro/runs/2026-12-28-7a3691e67/report.md) · [S5 复盘](../../reviews/2026-12-28-req0326-0320-s5-closure.md) |
 | 最后更新 | 2026-12-28 |
 
 ## 背景与痛点
@@ -38,6 +38,6 @@
 
 ## 治理状态
 
-- **S4.1 UAT 进行中**。实现已落地于 `main`（`91c3fb6c7` 及 2026-12-28 对齐修复），单测、类型检查、构建与 WebUI 门禁通过。
-- **UAT 待执行**：`UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO` 的 `ST-R0` 与 `ST-01`–`ST-10` 尚未执行；UAT 跑次通过前不标 `S5`。
+- **S5｜v0.2 正式 UAT 通过并已收口**。实现已落地于 `main`（`91c3fb6c7` 及 2026-12-28 对齐修复），单测、类型检查、构建与 WebUI 门禁通过。
+- **UAT 已通过**：`UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO` 的 `ST-R0` 与 `ST-01`–`ST-10` 于 2026-12-28 在隔离 Docker lean 与真实前台 Chrome 跑次通过，含 fallback／invalid 独立对照；见[报告](../../qa/uat/suites/req0320-public-mcp-start-intro/runs/2026-12-28-7a3691e67/report.md)与[复盘](../../reviews/2026-12-28-req0326-0320-s5-closure.md)。
 - **范围**：不改 MCP 问数、Token 签发或导航 IA；术语标准 §4.19 与设计系统治理 `/start` 例外已登记。
