@@ -9439,6 +9439,14 @@ async function handlePostTraced(
         if (!translated.ok) {
           toolName = rawRequestedTool;
           queryNormalizationReason = translated.auditReasonParam;
+          // No target has been authorized on a rejected definition request.
+          // Replace the source list before any audit/trace encoding, including
+          // the alias-conflict path where normalization produced no arguments.
+          if (traceContext.toolIdentity.canonicalTool === "data_schema_get" && isPlainRecord(split.execArgs)) {
+            const attempted = split.execArgs.sources ?? split.execArgs.sourceNames ?? split.execArgs.source_names;
+            split.execArgs = {batchSize:Array.isArray(attempted) ? attempted.length : 0};
+            if (params) params.arguments = split.execArgs;
+          }
         } else {
           toolName = translated.executionToolName;
           split.execArgs = translated.executionArgs;

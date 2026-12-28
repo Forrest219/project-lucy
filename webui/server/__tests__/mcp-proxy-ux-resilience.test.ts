@@ -279,6 +279,16 @@ it("REQ-0341 batches authorized definitions once per source under one ingress, s
     expect(refusal.outcome).not.toBe("ok");
     expect(JSON.stringify([refusal.args_summary,refusal.args_exec,refusal.tables])).not.toMatch(/forbidden_341|never_checked_341/);
     expect(seen.filter(s => s.toolName === "sl_read_source")).toHaveLength(3);
+    for (const key of ["sources","sourceNames","source_names"]) {
+      const id = "reject341-" + key;
+      const rejected = await call(proxy.port,TOKEN_A,id,"data_schema_get",{
+        connectionId:"mysql-aliyun", [key]:["never_checked_341"],view:"freshness_only"
+      });
+      expect(JSON.parse(rejected.wire).result.isError).toBe(true);
+      const log = await auditRow(id);
+      expect(log.execution_tool).toBeNull();
+      expect(JSON.stringify(log)).not.toContain("never_checked_341");
+    }
     const db = new Database(auditDbPath,{readonly:true});
     try {
       expect(db.prepare("SELECT count(*) AS n FROM access_log WHERE request_id LIKE 'batch341-%'").get()).toEqual({n:2});
