@@ -12,6 +12,12 @@
 
 ## 来源与背景
 
+任务：治理人员预览并控制字段暴露，问数者仍能使用合法指标。用[已有联验](https://github.com/Forrest219/project-lucy/blob/f84b8acfb138c48a7b64ef3ab83eaaeb27b39b9c/docs/qa/uat/suites/req0199-ai-data-pruning-profiling/runs/2026-12-27-integration.md#L48-L56)核对隐藏列拒绝、引用保护和合法查询。
+
+证据：[#278](https://github.com/Forrest219/project-lucy/pull/278) 候选 `718edc485` 的[同候选复验](https://github.com/Forrest219/project-lucy/blob/f84b8acfb138c48a7b64ef3ab83eaaeb27b39b9c/docs/qa/uat/suites/auto-join-inference/runs/2026-12-27-s5-retest.md)中，首次发布后明细拒绝从 4 次降至 0，两轮均 9/15，失败构成不同。与 REQ-0116 共用的六个失败只计一次，无法据此归因修剪。
+
+决定：2026-12-28 委托人确认停止按总分返工，维持明细拒绝规则。核对发布就绪后只改变目标列暴露，边界出错或合法指标受损才重开对应修复。要主张减少误选，先取得实际误选问句做前后对照。
+
 - **提出日期／来源**：2026-12-06／委托人（xingchen）；结合代码现状盘点形成 0.45 候选方案草稿。
 - **核心痛点**：当前连接数据表之后，无法直观隐藏无关字段，也无法快速预览对应的数据行数与样本／分布特征。换言之，Lucy 缺少两项紧密耦合的能力：
   1. **面向 AI 的数据修剪（字段暴露产品化闭环）**：

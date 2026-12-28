@@ -15,6 +15,8 @@
 | 验收 | 对齐配对 Spec §3 `SC-01`–`SC-10` 与交互合同 `E1`–`E18`，见 [`UAT-SUITE-REQ0199-AI-DATA-PRUNING-PROFILING`](../qa/uat/suites/req0199-ai-data-pruning-profiling/suite.md)；隔离 Docker `lean`（含 MySQL／PostgreSQL／SQLite 宽表样本）＋Admin API＋控制面 MCP＋真实前台 Chrome `1920×1080` |
 | 配对 Spec | [REQ-0199 Spec](../specs/lucy-20261225-req0199-ai-data-pruning-and-profiling-spec.md)（`S4.2｜v1.0`） |
 
+> **[2026-12-28 投入决定](../backlog/entries/REQ-0199-ai-data-pruning-and-profiling.md#来源与背景)**　停止按共享失败总数扩改。先核对发布和索引就绪，环比、退货和参数错误分别按复现原因处理。保留 ADPP-09 及 MIP。 [验证步骤](../qa/uat/suites/req0199-ai-data-pruning-profiling/cases.md#验证边界)
+
 ## 目标
 
 1. **解除字段暴露端到端断点**：以硬前置 `P1-26`（`REQ-030-047`）将台账迁出 `semantic-layer/<conn>/_exposure/` 至 `<contentRoot>/exposure/<conn>/<source>.yaml`，消除 KTX `reindex_failed`。

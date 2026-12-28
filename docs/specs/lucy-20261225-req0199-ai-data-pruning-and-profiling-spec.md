@@ -16,6 +16,8 @@
 | 测试台 | [`UAT-SUITE-REQ0199-AI-DATA-PRUNING-PROFILING`](../qa/uat/suites/req0199-ai-data-pruning-profiling/suite.md)（`FAIL`） |
 | 基于材料 | [REQ-0199 需求正文](../backlog/entries/REQ-0199-ai-data-pruning-and-profiling.md) · [AI 准确率飞轮路线图 v0.2](../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md)（`P1-0`） · [P0-A 字段暴露 Spec](lucy-20261107-semantic-source-field-exposure-spec.md) · [P1-26 台账落点修复 Spec](lucy-20261114-field-exposure-ledger-landing-fix-spec.md) · [REQ-0251 职责分授 Spec](lucy-20261212-ops-duty-separation-spec.md) · [REQ-0176 语义发布 MCP 正文](../backlog/entries/REQ-0176-ops-config-assistant-semantic-publish.md) · [REQ-0116 自动 Join 推断 Spec](lucy-20261126-auto-join-graph-inference-spec.md) |
 
+> **[2026-12-28 投入决定](../backlog/entries/REQ-0199-ai-data-pruning-and-profiling.md#来源与背景)**　字段暴露边界、引用保护和合法指标可用性分别验证。问数总分不能定位修剪缺陷，也不能量化误选改善。 [验证步骤](../qa/uat/suites/req0199-ai-data-pruning-profiling/cases.md#验证边界)
+
 ## 闭口层级
 
 - 层级：功能合同
