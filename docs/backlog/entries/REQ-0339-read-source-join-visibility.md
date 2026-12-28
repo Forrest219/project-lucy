@@ -5,7 +5,7 @@
 | 稳定 ID | REQ-0339 |
 | 类型 | 缺陷 |
 | 优先级 | P1（委托人确认，不入核心分母） |
-| 阶段 | S4.2｜v1.0 [独立终审通过](../../reviews/2026-12-28-req0339-s2-independent-review.md)，终稿已确权，2026-12-28 获授权并实施，[UAT 返工](../../qa/uat/suites/req0339-read-source-join-visibility/runs/2026-12-28-lean-mcp/report.md)，SC-10 未通过 |
+| 阶段 | S4.2｜v1.0 [独立终审通过](../../reviews/2026-12-28-req0339-s2-independent-review.md)，终稿已确权，2026-12-28 获授权并实施，[UAT 返工](../../qa/uat/suites/req0339-read-source-join-visibility/runs/2026-12-28-lean-mcp/report.md)，SC-10 未通过 · [REQ-0341 联合复验](../../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-req0341/report.md)仍未通过 SC-10 |
 | 目标版本 | — |
 | 合同 | [Spec](../../specs/lucy-20261228-req0339-read-source-join-visibility-spec.md) · [实施计划](../../plans/lucy-20261228-req0339-read-source-join-visibility-plan.md) · [测试套件](../../qa/uat/suites/req0339-read-source-join-visibility/suite.md) |
 

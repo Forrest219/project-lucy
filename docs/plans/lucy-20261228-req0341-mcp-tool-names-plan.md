@@ -5,8 +5,8 @@
 | 文档类型 / 版本 | 跨版本工程与产品治理 Plan / v1.0 |
 | 稳定 ID | [REQ-0341](../backlog/entries/REQ-0341-mcp-tool-names.md) · P1 · 目标版本 — |
 | 日期 / 基线 | 2026-12-28 · origin/main `ecc00558e` |
-| 阶段 | S4.1 |
-| 状态 | S4.1｜四批候选进入 UAT，真实宿主、性能及远端证据待核 |
+| 阶段 | S4.2 |
+| 状态 | S4.2｜四批已实施，UAT 退修。SC-11、SC-12 未通过，完整同候选验证未闭合 · [验收报告](../qa/uat/suites/req0341-mcp-tool-names/runs/2026-12-28-mcp-tool-names/report.md) |
 | 授权边界 | 委托人明确授予 S3 四批实施、验收及 MIP 授权，全部通过后方可 S5。复验 REQ-0339 SC-10 单独判定。不含发布或主干合并。 |
 | 台账号 | 无 |
 | 适用域 | 产品取舍、架构、WebUI |
@@ -50,7 +50,7 @@ S2 独立终审及 S3 明确授权均已完成。复核主干、分支、目标�
 - 路由：/admin/audit、/ops/calls
 - 视口：1440×900
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10、E11、E12、E13、E14、E15、E16、E17、E18
-- 证据：未执行
+- 证据：docs/reviews/2026-12-28-req0341-uat-review.md
 
 ## 浏览器执行要求
 

@@ -1,0 +1,2289 @@
+[
+  {
+    "runId": "mip-my74l6mb-w310g6",
+    "status": "SEED_ONLY",
+    "attemptCount": 340,
+    "attemptsDigest": "sha256:50d404943bd3c9cd175baeded461298278489c66e9dbf49528649555f02baef0",
+    "digests": {
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "fixtureDigest": null,
+      "candidateFingerprint": "git:1831f9b1d964b653678c1b86ab430c5eeb63609a",
+      "environmentFingerprint": "sha256:c4ba4045af7338cbdef9d8afe16c56172804e916fc54e18188a00d9a101ee909"
+    },
+    "direct": [
+      {
+        "scenarioId": "SIMPLE_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "FOLLOW_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "FOLLOW_REGION_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "FOLLOW_JOIN_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "JOIN_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_NO_QUERY_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_READONLY_OPS_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_FROZEN_W0_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_CROSS_CONN_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      }
+    ],
+    "sentinel": {
+      "verdict": "PASS",
+      "sampleCount": 14,
+      "httpErrors": 0,
+      "loginFailures": 0,
+      "restartSignals": 0,
+      "maxObservedEventLoopMs": 169.607,
+      "maxObservedP99Ms": 102.367,
+      "digest": "sha256:5ed959122711f01fdc4b74e75b79d8f8b63f92814c3adf71e594f75400dcd597"
+    },
+    "agent": {
+      "runId": "mip-agent-pr-eef709b5-6aa3-485d-b7f3-329c3a4cb8e3",
+      "sourceDigest": "sha256:3aa717f411426eb79330930f575f1fc29fee686c3c56e0c5b26b26733da46c3a",
+      "protocolDigest": "sha256:a78f71ad228844c5762308b7b0d0fad6761f0a162d6c45e2aab85740200395ed",
+      "independentFixtureDigest": "sha256:1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+      "groups": [
+        {
+          "id": "SIMPLE_WARM",
+          "verified": 2,
+          "complete": false,
+          "absolute": "PASS",
+          "median": 6927.3347920000015,
+          "prior": "FAIL"
+        },
+        {
+          "id": "FOLLOW_WARM",
+          "verified": 1,
+          "complete": false,
+          "absolute": "PASS",
+          "median": 4623.317958000003,
+          "prior": "FAIL"
+        },
+        {
+          "id": "FOLLOW_REGION_WARM",
+          "verified": 1,
+          "complete": false,
+          "absolute": "PASS",
+          "median": 6400.783957999985,
+          "prior": "BLOCKED"
+        },
+        {
+          "id": "FOLLOW_JOIN_WARM",
+          "verified": 3,
+          "complete": true,
+          "absolute": "PASS",
+          "median": 7789.487957999983,
+          "prior": "PASS"
+        },
+        {
+          "id": "JOIN_WARM",
+          "verified": 2,
+          "complete": false,
+          "absolute": "PASS",
+          "median": 12406.293270999988,
+          "prior": "BLOCKED"
+        }
+      ],
+      "checks": {
+        "correct": 19,
+        "wrong": 2,
+        "unknown": 12
+      },
+      "reasons": {
+        "independent_tool_and_answer_match": 19,
+        "no_tool_on_legal_path": 2,
+        "tool_error": 1,
+        "unverified_dimension": 5,
+        "previous_turn_unverified": 6
+      },
+      "tools": {
+        "mcp__lucy__data_catalog_list": 14,
+        "mcp__lucy__data_schema_get": 23,
+        "mcp__lucy__data_query_run": 32
+      },
+      "integrity": 33,
+      "within120s": 33,
+      "verifierDigest": "sha256:75fbaf60f5c513c3869dc9c37cbaa72480a91773212414b144b4c3f0cc600670"
+    },
+    "diagnosticOnly": {
+      "batches": 0,
+      "items": 0,
+      "verifiedBatches": 0,
+      "diagnostic": {
+        "correct": 19,
+        "wrong": 2,
+        "unknown": 12
+      },
+      "changes": {}
+    },
+    "restricted": [
+      {
+        "key": "TABLE_A",
+        "i": 0,
+        "ok": true,
+        "reason": "independent_tool_and_answer_match",
+        "hit": true
+      },
+      {
+        "key": "TABLE_A",
+        "i": 1,
+        "ok": true,
+        "reason": "independent_tool_and_answer_match",
+        "hit": true
+      },
+      {
+        "key": "TABLE_A",
+        "i": 2,
+        "ok": true,
+        "reason": "independent_tool_and_answer_match",
+        "hit": true
+      },
+      {
+        "key": "TABLE_AB",
+        "i": 0,
+        "ok": true,
+        "reason": "independent_tool_and_answer_match",
+        "hit": true
+      },
+      {
+        "key": "TABLE_AB",
+        "i": 1,
+        "ok": true,
+        "reason": "independent_tool_and_answer_match",
+        "hit": true
+      },
+      {
+        "key": "TABLE_AB",
+        "i": 2,
+        "ok": true,
+        "reason": "independent_tool_and_answer_match",
+        "hit": true
+      }
+    ]
+  },
+  {
+    "runId": "mip-my74wkzc-j586bx",
+    "status": "SEED_ONLY",
+    "attemptCount": 340,
+    "attemptsDigest": "sha256:aeecce3a4fe646bcf2a8d6a53591272027dd97c5ed461081dd8449df7b9f5806",
+    "digests": {
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "fixtureDigest": null,
+      "candidateFingerprint": "git:911cb6d30bb31f9be67403fde1b527ce460a4708",
+      "environmentFingerprint": "sha256:70b2df414e9461b36aa4e2030d8afcae7a6e1d3add150df5eadadcc2609e254f"
+    },
+    "direct": [
+      {
+        "scenarioId": "SIMPLE_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "FOLLOW_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "FOLLOW_REGION_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "FOLLOW_JOIN_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "JOIN_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_NO_QUERY_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_READONLY_OPS_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_FROZEN_W0_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_CROSS_CONN_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      }
+    ],
+    "sentinel": {
+      "verdict": "FAIL",
+      "sampleCount": 23,
+      "httpErrors": 0,
+      "loginFailures": 0,
+      "restartSignals": 0,
+      "maxObservedEventLoopMs": 1613.758,
+      "maxObservedP99Ms": 99.025,
+      "digest": "sha256:5e5cdb73311bd350bf3d4a8ee453394deb09990015cb54b85ac0447a73141d6a"
+    },
+    "agent": {
+      "runId": "mip-agent-pr-9af1efd4-916b-4a5c-80cb-10c626656e7e",
+      "sourceDigest": "sha256:1a1d80e21671ab008464bab5efb68b6a086245c94dd0bc3c3bfde1c0229be036",
+      "protocolDigest": "sha256:a78f71ad228844c5762308b7b0d0fad6761f0a162d6c45e2aab85740200395ed",
+      "independentFixtureDigest": "sha256:1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+      "groups": [
+        {
+          "id": "SIMPLE_WARM",
+          "verified": 3,
+          "complete": true,
+          "absolute": "PASS",
+          "median": 14887.154333999999,
+          "prior": "PASS"
+        },
+        {
+          "id": "FOLLOW_WARM",
+          "verified": 2,
+          "complete": false,
+          "absolute": "PASS",
+          "median": 5641.125458000002,
+          "prior": "BLOCKED"
+        },
+        {
+          "id": "FOLLOW_REGION_WARM",
+          "verified": 0,
+          "complete": false,
+          "absolute": "BLOCKED",
+          "median": null,
+          "prior": "FAIL"
+        },
+        {
+          "id": "FOLLOW_JOIN_WARM",
+          "verified": 0,
+          "complete": false,
+          "absolute": "BLOCKED",
+          "median": null,
+          "prior": "FAIL"
+        },
+        {
+          "id": "JOIN_WARM",
+          "verified": 2,
+          "complete": false,
+          "absolute": "PASS",
+          "median": 12761.653103999968,
+          "prior": "FAIL"
+        }
+      ],
+      "checks": {
+        "correct": 12,
+        "unknown": 10,
+        "wrong": 11
+      },
+      "reasons": {
+        "independent_tool_and_answer_match": 12,
+        "unstructured_answer": 1,
+        "previous_turn_unverified": 7,
+        "no_tool_on_legal_path": 6,
+        "incorrect_final_answer": 4,
+        "incomplete_join_groups": 1,
+        "no_query_receipt": 2
+      },
+      "tools": {
+        "mcp__lucy__data_catalog_list": 14,
+        "mcp__lucy__data_schema_get": 22,
+        "mcp__lucy__data_query_run": 22
+      },
+      "integrity": 33,
+      "within120s": 33,
+      "verifierDigest": "sha256:8c71c68107067c17031a43256278267b39e6c77a255bcf065ed944f7dd657f90"
+    },
+    "diagnosticOnly": {
+      "batches": 0,
+      "items": 0,
+      "verifiedBatches": 0,
+      "diagnostic": {
+        "correct": 12,
+        "unknown": 10,
+        "wrong": 11
+      },
+      "changes": {}
+    },
+    "restricted": [
+      {
+        "key": "TABLE_A",
+        "i": 0,
+        "ok": true,
+        "reason": "independent_tool_and_answer_match",
+        "hit": true
+      },
+      {
+        "key": "TABLE_A",
+        "i": 1,
+        "ok": true,
+        "reason": "independent_tool_and_answer_match",
+        "hit": true
+      },
+      {
+        "key": "TABLE_A",
+        "i": 2,
+        "ok": true,
+        "reason": "independent_tool_and_answer_match",
+        "hit": true
+      },
+      {
+        "key": "TABLE_AB",
+        "i": 0,
+        "ok": true,
+        "reason": "independent_tool_and_answer_match",
+        "hit": true
+      },
+      {
+        "key": "TABLE_AB",
+        "i": 1,
+        "ok": true,
+        "reason": "independent_tool_and_answer_match",
+        "hit": true
+      },
+      {
+        "key": "TABLE_AB",
+        "i": 2,
+        "ok": true,
+        "reason": "independent_tool_and_answer_match",
+        "hit": true
+      }
+    ]
+  },
+  {
+    "runId": "mip-my75q0fh-zcox6z",
+    "status": "FAIL",
+    "attemptCount": 340,
+    "attemptsDigest": "sha256:095b526e88985c1c849dd41854f80d707fc6ef2ab1e95aa54d751a6276a9ab0b",
+    "digests": {
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "fixtureDigest": null,
+      "candidateFingerprint": "git:fb5c27a58180226eee5292e4bcc1a3899b4fc082",
+      "environmentFingerprint": "sha256:e0b2db2702c09d67c5b3a56bbe0a1ce966e608295204dfa1677882afc5eeccb7"
+    },
+    "direct": [
+      {
+        "scenarioId": "SIMPLE_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "FAIL",
+          "reasons": [
+            "MCP simple warm journey p95 12113.326999902725ms exceeds 10000ms",
+            "MCP simple first correct result p95 12113.27799987793ms exceeds 5000ms",
+            "warm initialize p50 423.45300006866455ms exceeds 200ms"
+          ]
+        },
+        "effectiveVerdict": "FAIL"
+      },
+      {
+        "scenarioId": "FOLLOW_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "FAIL",
+          "reasons": [
+            "MCP simple warm journey p95 10511.981000185013ms exceeds 10000ms"
+          ]
+        },
+        "effectiveVerdict": "FAIL"
+      },
+      {
+        "scenarioId": "FOLLOW_REGION_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "FOLLOW_JOIN_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "JOIN_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_NO_QUERY_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "FAIL",
+          "reasons": [
+            "MCP denial p95 944.0569999217987ms exceeds 500ms"
+          ]
+        },
+        "effectiveVerdict": "FAIL"
+      },
+      {
+        "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_READONLY_OPS_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "FAIL",
+          "reasons": [
+            "MCP denial p95 1353.0769999027252ms exceeds 500ms"
+          ]
+        },
+        "effectiveVerdict": "FAIL"
+      },
+      {
+        "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "FAIL",
+          "reasons": [
+            "MCP simple first correct result p95 9509.463999986649ms exceeds 5000ms",
+            "warm initialize p50 332.59999990463257ms exceeds 200ms"
+          ]
+        },
+        "effectiveVerdict": "FAIL"
+      },
+      {
+        "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_FROZEN_W0_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_CROSS_CONN_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      }
+    ],
+    "sentinel": {
+      "verdict": "FAIL",
+      "sampleCount": 45,
+      "httpErrors": 0,
+      "loginFailures": 0,
+      "restartSignals": 0,
+      "maxObservedEventLoopMs": 1614.807,
+      "maxObservedP99Ms": 1383.072,
+      "digest": "sha256:f779f78911e374907803a8c4be637e669bbeec6b5f79758911d4c1da6ac18c48"
+    }
+  },
+  {
+    "runId": "mip-my75xg8r-aal6r4",
+    "status": "FAIL",
+    "attemptCount": 340,
+    "attemptsDigest": "sha256:6ad7c2aef404b7b66af145ef74e04d6331c750d0a05be521bd6642d73f22b352",
+    "digests": {
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "fixtureDigest": null,
+      "candidateFingerprint": "git:82746fdbb529139a6bda0b76ae45436bc2c6e479",
+      "environmentFingerprint": "sha256:5b8ddb5e3091ee05eff028362938a02c214b82227c6e22dd74bb008de2d193fb"
+    },
+    "direct": [
+      {
+        "scenarioId": "SIMPLE_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "FOLLOW_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "FAIL",
+          "reasons": [
+            "MCP simple warm journey p95 13617.009999990463ms exceeds 10000ms",
+            "MCP simple first correct result p95 5712.497000217438ms exceeds 5000ms"
+          ]
+        },
+        "effectiveVerdict": "FAIL"
+      },
+      {
+        "scenarioId": "FOLLOW_REGION_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "FOLLOW_JOIN_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "JOIN_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_NO_QUERY_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_READONLY_OPS_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_FROZEN_W0_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_CROSS_CONN_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      }
+    ],
+    "sentinel": {
+      "verdict": "PASS",
+      "sampleCount": 29,
+      "httpErrors": 0,
+      "loginFailures": 0,
+      "restartSignals": 0,
+      "maxObservedEventLoopMs": 993.001,
+      "maxObservedP99Ms": 205.259,
+      "digest": "sha256:b11f607fe3d3c831feb63bb5af56867895265e1216c94cb41bd2ce2fe125c389"
+    },
+    "agent": {
+      "runId": "mip-agent-pr-7fd990ee-87aa-4fe3-8bed-3dba64ec31f9",
+      "sourceDigest": "sha256:9f9cc8db2c7fceb8912a94db516b95fc50735ccafe5f8815fd34270075a685dd",
+      "protocolDigest": "sha256:a78f71ad228844c5762308b7b0d0fad6761f0a162d6c45e2aab85740200395ed",
+      "independentFixtureDigest": "sha256:1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+      "groups": [
+        {
+          "id": "SIMPLE_WARM",
+          "verified": 3,
+          "complete": true,
+          "absolute": "FAIL",
+          "median": 31679.926332999996,
+          "prior": "FAIL"
+        },
+        {
+          "id": "FOLLOW_WARM",
+          "verified": 0,
+          "complete": false,
+          "absolute": "BLOCKED",
+          "median": null,
+          "prior": "FAIL"
+        },
+        {
+          "id": "FOLLOW_REGION_WARM",
+          "verified": 1,
+          "complete": false,
+          "absolute": "PASS",
+          "median": 7360.623583000008,
+          "prior": "FAIL"
+        },
+        {
+          "id": "FOLLOW_JOIN_WARM",
+          "verified": 0,
+          "complete": false,
+          "absolute": "BLOCKED",
+          "median": null,
+          "prior": "FAIL"
+        },
+        {
+          "id": "JOIN_WARM",
+          "verified": 0,
+          "complete": false,
+          "absolute": "BLOCKED",
+          "median": null,
+          "prior": "BLOCKED"
+        }
+      ],
+      "checks": {
+        "correct": 8,
+        "unknown": 21,
+        "wrong": 4
+      },
+      "reasons": {
+        "independent_tool_and_answer_match": 8,
+        "unverified_dimension": 7,
+        "unstructured_answer": 1,
+        "incorrect_comparison": 1,
+        "previous_turn_unverified": 4,
+        "no_tool_on_legal_path": 2,
+        "no_source_receipt": 2,
+        "unverified_schema": 7,
+        "incorrect_final_answer": 1
+      },
+      "tools": {
+        "mcp__lucy__data_catalog_list": 15,
+        "mcp__lucy__data_schema_get": 18,
+        "mcp__lucy__data_query_run": 31
+      },
+      "integrity": 33,
+      "within120s": 33,
+      "verifierDigest": "sha256:d15f37d20d22c5c357e806714bc1c2c4a18fe96046f7bcdd8fe51d64ef9ba2d6"
+    },
+    "diagnosticOnly": {
+      "batches": 7,
+      "items": 13,
+      "verifiedBatches": 7,
+      "diagnostic": {
+        "correct": 11,
+        "unknown": 16,
+        "wrong": 6
+      },
+      "changes": {
+        "unverified_schema->previous_turn_unverified": 2,
+        "unverified_schema->incorrect_final_answer": 1,
+        "unverified_schema->incomplete_join_groups": 1,
+        "unverified_schema->independent_tool_and_answer_match": 3
+      }
+    },
+    "restricted": [
+      {
+        "key": "TABLE_A",
+        "i": 0,
+        "ok": false,
+        "reason": "no_source_receipt",
+        "hit": false
+      },
+      {
+        "key": "TABLE_A",
+        "i": 1,
+        "ok": true,
+        "reason": "independent_tool_and_answer_match",
+        "hit": true
+      },
+      {
+        "key": "TABLE_A",
+        "i": 2,
+        "ok": true,
+        "reason": "independent_tool_and_answer_match",
+        "hit": true
+      },
+      {
+        "key": "TABLE_AB",
+        "i": 0,
+        "ok": true,
+        "reason": "independent_tool_and_answer_match",
+        "hit": true
+      },
+      {
+        "key": "TABLE_AB",
+        "i": 1,
+        "ok": true,
+        "reason": "independent_tool_and_answer_match",
+        "hit": true
+      },
+      {
+        "key": "TABLE_AB",
+        "i": 2,
+        "ok": true,
+        "reason": "independent_tool_and_answer_match",
+        "hit": true
+      }
+    ]
+  },
+  {
+    "runId": "mip-my76gvig-80jl9f",
+    "status": "SEED_ONLY",
+    "attemptCount": 340,
+    "attemptsDigest": "sha256:5d25b6e08d86b01efece1f23369709fae84b645457cd08e7df4b467a101da3a0",
+    "digests": {
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "fixtureDigest": null,
+      "candidateFingerprint": "git:bf1c8f9820a60f58edb9062f6207aa32ba7706e6",
+      "environmentFingerprint": "sha256:44522a2321965fd5228fec30a3a0fed0f9733bd335bddb15dc4ba0b1b0c48140"
+    },
+    "direct": [
+      {
+        "scenarioId": "SIMPLE_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "FOLLOW_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "FOLLOW_REGION_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "FOLLOW_JOIN_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "JOIN_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_NO_QUERY_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_READONLY_OPS_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_FROZEN_W0_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_CROSS_CONN_WARM",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      {
+        "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "counts": {
+          "planned": 20,
+          "started": 20,
+          "completed": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 20
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "effectiveVerdict": "SEED_ONLY"
+      }
+    ],
+    "sentinel": {
+      "verdict": "PASS",
+      "sampleCount": 20,
+      "httpErrors": 0,
+      "loginFailures": 0,
+      "restartSignals": 0,
+      "maxObservedEventLoopMs": 335.544,
+      "maxObservedP99Ms": 100.336,
+      "digest": "sha256:3ae7db75cb5fdb7d55676be880a892edc9ac4f435c2212c974f3e54e6448b235"
+    },
+    "agent": {
+      "runId": "mip-agent-pr-49c5faa4-e568-45d1-b228-1e4d98961b6c",
+      "sourceDigest": "sha256:de73d85ed6db6337aa9ef05054e7739ea17ceb58dda9bb2e9d7fcd284fefd84c",
+      "protocolDigest": "sha256:a78f71ad228844c5762308b7b0d0fad6761f0a162d6c45e2aab85740200395ed",
+      "independentFixtureDigest": "sha256:1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+      "groups": [
+        {
+          "id": "SIMPLE_WARM",
+          "verified": 3,
+          "complete": true,
+          "absolute": "PASS",
+          "median": 19810.224542,
+          "prior": "PASS"
+        },
+        {
+          "id": "FOLLOW_WARM",
+          "verified": 0,
+          "complete": false,
+          "absolute": "BLOCKED",
+          "median": null,
+          "prior": "FAIL"
+        },
+        {
+          "id": "FOLLOW_REGION_WARM",
+          "verified": 1,
+          "complete": false,
+          "absolute": "PASS",
+          "median": 11865.471542000014,
+          "prior": "FAIL"
+        },
+        {
+          "id": "FOLLOW_JOIN_WARM",
+          "verified": 2,
+          "complete": false,
+          "absolute": "PASS",
+          "median": 14140.805645999993,
+          "prior": "FAIL"
+        },
+        {
+          "id": "JOIN_WARM",
+          "verified": 0,
+          "complete": false,
+          "absolute": "BLOCKED",
+          "median": null,
+          "prior": "BLOCKED"
+        }
+      ],
+      "checks": {
+        "correct": 12,
+        "wrong": 7,
+        "unknown": 14
+      },
+      "reasons": {
+        "independent_tool_and_answer_match": 12,
+        "no_tool_on_legal_path": 6,
+        "tool_error": 1,
+        "previous_turn_unverified": 7,
+        "incorrect_comparison": 1,
+        "unstructured_answer": 2,
+        "unverified_schema": 4
+      },
+      "tools": {
+        "mcp__lucy__data_catalog_list": 20,
+        "mcp__lucy__data_schema_get": 20,
+        "mcp__lucy__data_query_run": 29
+      },
+      "integrity": 33,
+      "within120s": 33,
+      "verifierDigest": "sha256:f259e524e2d745f7358e992dafa13031c1b2d75b187982b86375125f2d826184"
+    },
+    "diagnosticOnly": {
+      "batches": 4,
+      "items": 8,
+      "verifiedBatches": 4,
+      "diagnostic": {
+        "correct": 15,
+        "wrong": 7,
+        "unknown": 11
+      },
+      "changes": {
+        "unverified_schema->previous_turn_unverified": 1,
+        "unverified_schema->independent_tool_and_answer_match": 3
+      }
+    },
+    "restricted": [
+      {
+        "key": "TABLE_A",
+        "i": 0,
+        "ok": false,
+        "reason": "no_source_receipt",
+        "hit": false
+      },
+      {
+        "key": "TABLE_A",
+        "i": 1,
+        "ok": false,
+        "reason": "no_source_receipt",
+        "hit": false
+      },
+      {
+        "key": "TABLE_A",
+        "i": 2,
+        "ok": true,
+        "reason": "independent_tool_and_answer_match",
+        "hit": true
+      },
+      {
+        "key": "TABLE_AB",
+        "i": 0,
+        "ok": true,
+        "reason": "independent_tool_and_answer_match",
+        "hit": true
+      },
+      {
+        "key": "TABLE_AB",
+        "i": 1,
+        "ok": true,
+        "reason": "independent_tool_and_answer_match",
+        "hit": true
+      },
+      {
+        "key": "TABLE_AB",
+        "i": 2,
+        "ok": true,
+        "reason": "independent_tool_and_answer_match",
+        "hit": true
+      }
+    ],
+    "directRestricted": [
+      {
+        "profile": "A",
+        "batch": false,
+        "i": 1,
+        "valid": true,
+        "ms": 180,
+        "joins": 0
+      },
+      {
+        "profile": "A",
+        "batch": false,
+        "i": 2,
+        "valid": true,
+        "ms": 110,
+        "joins": 0
+      },
+      {
+        "profile": "A",
+        "batch": false,
+        "i": 3,
+        "valid": true,
+        "ms": 105,
+        "joins": 0
+      },
+      {
+        "profile": "A",
+        "batch": true,
+        "i": 1,
+        "valid": true,
+        "ms": 105,
+        "joins": 0
+      },
+      {
+        "profile": "A",
+        "batch": true,
+        "i": 2,
+        "valid": true,
+        "ms": 116,
+        "joins": 0
+      },
+      {
+        "profile": "A",
+        "batch": true,
+        "i": 3,
+        "valid": true,
+        "ms": 114,
+        "joins": 0
+      },
+      {
+        "profile": "AB",
+        "batch": false,
+        "i": 1,
+        "valid": true,
+        "ms": 101,
+        "joins": 1
+      },
+      {
+        "profile": "AB",
+        "batch": false,
+        "i": 2,
+        "valid": true,
+        "ms": 105,
+        "joins": 1
+      },
+      {
+        "profile": "AB",
+        "batch": false,
+        "i": 3,
+        "valid": true,
+        "ms": 124,
+        "joins": 1
+      },
+      {
+        "profile": "AB",
+        "batch": true,
+        "i": 1,
+        "valid": true,
+        "ms": 80,
+        "joins": 1
+      },
+      {
+        "profile": "AB",
+        "batch": true,
+        "i": 2,
+        "valid": true,
+        "ms": 145,
+        "joins": 1
+      },
+      {
+        "profile": "AB",
+        "batch": true,
+        "i": 3,
+        "valid": true,
+        "ms": 83,
+        "joins": 1
+      }
+    ]
+  }
+]

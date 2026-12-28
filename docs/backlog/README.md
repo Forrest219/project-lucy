@@ -53,7 +53,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
-| REQ-0341 | — | 工程治理 | P1（跨版本工程与产品治理，不入核心分母） | MCP 工具名称统一与调用防错治理 | S4.1｜ | — | [正文](entries/REQ-0341-mcp-tool-names.md) · [Spec](../specs/lucy-20261228-req0341-mcp-tool-names-spec.md) · [Plan](../plans/lucy-20261228-req0341-mcp-tool-names-plan.md) |
+| REQ-0341 | — | 工程治理 | P1（跨版本工程与产品治理，不入核心分母） | MCP 工具名称统一与调用防错治理 | S4.2｜ | — | [正文](entries/REQ-0341-mcp-tool-names.md) · [Spec](../specs/lucy-20261228-req0341-mcp-tool-names-spec.md) · [Plan](../plans/lucy-20261228-req0341-mcp-tool-names-plan.md) |
 | REQ-0340 | — | 工程治理 | P1（跨版本，不入核心分母） | MCP 性能测程真值与验收适用范围 | S5｜ | — | [正文](entries/REQ-0340-mip-oracle.md) · [Spec](../specs/lucy-20261228-req0340-mip-oracle-spec.md) · [Plan](../plans/lucy-20261228-req0340-mip-oracle-plan.md) |
 | REQ-0337 | — | 工程治理 | P1（测试夹具，不入核心分母） | 审计测试临时会话目录清理与失败诊断 | S5｜ | — | [正文](entries/REQ-0337-audit-fixture-cleanup.md) · [Spec](../specs/lucy-20261228-audit-fixture-cleanup-spec.md) · [Plan](../plans/lucy-20261228-audit-fixture-cleanup-plan.md) · [工程验收](../reviews/2026-12-28-req0337-independent-review.md) |
 | REQ-0334 | — | 工程治理 | P1（建议，跨版本工程治理，不入既有核心分母） | 核心总纲纳入全局开发规范与持续校验 | S5｜ | — | [正文](entries/REQ-0334-core-standards.md) · [Spec](../specs/lucy-20261228-core-standards-spec.md) · [Plan](../plans/lucy-20261228-core-standards-plan.md) · [独立终审](../reviews/2026-12-28-req0334-s2-independent-review.md) · [工程验收](../reviews/2026-12-28-req0334-engineering-acceptance.md) |

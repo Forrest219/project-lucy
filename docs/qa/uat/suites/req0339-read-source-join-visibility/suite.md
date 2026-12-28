@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0339-READ-SOURCE-JOIN-VISIBILITY
 
-**FAIL** · [2026-12-28 候选验收](runs/2026-12-28-lean-mcp/report.md)。SC-01～09 来源读取通过，SC-10 [专项实测](runs/2026-12-28-lean-mcp/mip.md)中 MCP 复核为 SEED_ONLY，真实 Agent 失败。[校准复验](../mcp-inquiry-performance/runs/2026-12-28-req0340/report.md)仍未通过。
+**FAIL** · [2026-12-28 候选验收](runs/2026-12-28-lean-mcp/report.md)。SC-01～09 来源读取通过，SC-10 [专项实测](runs/2026-12-28-lean-mcp/mip.md)中 MCP 复核为 SEED_ONLY，真实 Agent 失败。[校准复验](../mcp-inquiry-performance/runs/2026-12-28-req0340/report.md)仍未通过。 · [REQ-0341 联合复验](../mcp-inquiry-performance/runs/2026-12-28-req0341/report.md)仍未通过 SC-10。
 
 [REQ-0339](../../../../backlog/entries/REQ-0339-read-source-join-visibility.md) · [Spec](../../../../specs/lucy-20261228-req0339-read-source-join-visibility-spec.md) · [Plan](../../../../plans/lucy-20261228-req0339-read-source-join-visibility-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [INDEX](../../INDEX.md)
 

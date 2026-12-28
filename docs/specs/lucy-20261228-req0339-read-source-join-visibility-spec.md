@@ -5,7 +5,7 @@
 | 文档类型 / 版本 | 产品缺陷修复 Spec / v1.0 / 2026-12-28 |
 | 阶段 | S4.2 |
 | 稳定 ID | REQ-0339 · P1 · 目标版本 `—` · 不入核心分母 |
-| 状态 | S4.2｜v1.0 终稿已确权，2026-12-28 获授权并实施，[UAT 返工](../qa/uat/suites/req0339-read-source-join-visibility/runs/2026-12-28-lean-mcp/report.md)，SC-10 未通过 |
+| 状态 | S4.2｜v1.0 终稿已确权，2026-12-28 获授权并实施，[UAT 返工](../qa/uat/suites/req0339-read-source-join-visibility/runs/2026-12-28-lean-mcp/report.md)，SC-10 未通过 · [REQ-0341 联合复验](../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-req0341/report.md)仍未通过 SC-10 |
 | 独立终审 | [2026-12-28 R2 通过](../reviews/2026-12-28-req0339-s2-independent-review.md) · 遗留阻断 0 |
 | 授权边界 | 2026-12-28 委托人批准 P1 独立立项、排查、设计及终稿确权。同日获 S3 四批开发及验收授权，通过后才收口 |
 | 适用域 | 产品取舍、架构 |
