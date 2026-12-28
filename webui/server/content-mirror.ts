@@ -26,6 +26,7 @@ import { copyFile, lstat, mkdir, readFile, readdir, realpath, rm, stat, utimes, 
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { EXPOSURE_DIR_NAME, type ContentPaths } from "./paths";
+import { dailyWrite } from "./runtime/daily-writer.js";
 
 const CONTENT_DIR_NAMES = ["semantic-layer", "wiki", "evals", "skills"] as const;
 
@@ -182,8 +183,10 @@ export async function mirrorContentFileToProjectRoot(
   }
   const destInfo = await lstat(destAbs).catch(() => null);
   if (destInfo?.isSymbolicLink()) return;
-  await mkdir(path.dirname(destAbs), { recursive: true });
-  await writeFile(destAbs, content);
+  await dailyWrite("file-write", async () => {
+    await mkdir(path.dirname(destAbs), { recursive: true });
+    await writeFile(destAbs, content);
+  });
 }
 
 /**

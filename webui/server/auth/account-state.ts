@@ -22,6 +22,8 @@ import {
 import { getSecurityStore } from "../security/instance.js";
 import { hashSessionJti, type SecurityStore } from "../security/store.js";
 import type { SecurityFailure } from "../security/types.js";
+import { dailySqlite, dailyWriterEnabled, isDailyWriteUnavailable } from "../runtime/daily-writer.js";
+import { securityWrite } from "../security/daily-write.js";
 
 /**
  * Durable admin session + account state (Spec §3.2, §2 admin_account_state / admin_sessions).
@@ -74,7 +76,18 @@ async function validateSessionClaims(
     // Idle expiry is final: revoke so a later clock change cannot revive the cookie.
     const leave = request.lucySessionWrite?.();
     if (leave === null || leave === "frozen") return { kind: "unavailable" };
-    try { return store.revokeSession(jtiHash).ok ? { kind: "none" } : { kind: "unavailable" }; }
+    try {
+      if (dailyWriterEnabled()) {
+        const revoked = await dailySqlite(store.database, "auth-session", () => store.revokeSession(jtiHash))
+          .catch((error) => {
+            if (isDailyWriteUnavailable(error)) return null;
+            throw error;
+          });
+        if (revoked === null) return { kind: "unavailable" };
+        return revoked.ok ? { kind: "none" } : { kind: "unavailable" };
+      }
+      return store.revokeSession(jtiHash).ok ? { kind: "none" } : { kind: "unavailable" };
+    }
     finally { leave?.(); }
   }
 
@@ -92,7 +105,19 @@ async function validateSessionClaims(
     const leave = request.lucySessionWrite?.();
     if (leave === null) return { kind: "unavailable" };
     if (leave !== "frozen") {
-      try { if (!store.touchSession(jtiHash).ok) return { kind: "unavailable" }; }
+      try {
+        if (dailyWriterEnabled()) {
+          // A closed maintenance gate keeps the existing valid session but does not extend its idle deadline.
+          const touched = await dailySqlite(store.database, "auth-session", () => store.touchSession(jtiHash))
+            .catch((error) => {
+              if (isDailyWriteUnavailable(error)) return null;
+              throw error;
+            });
+          if (touched !== null && !touched.ok) return { kind: "unavailable" };
+        } else if (!store.touchSession(jtiHash).ok) {
+          return { kind: "unavailable" };
+        }
+      }
       finally { leave?.(); }
     }
   }
@@ -194,17 +219,18 @@ export async function issueSession(admin: WebuiAdminRecord, input: IssueSessionI
   const passwordHash = localPasswordHash(admin, input);
   // logoutHint stays off the cookie and out of schema v1. v2.5 can persist it on admin_sessions.
   void input.logoutHint;
-  const account = store.upsertAccount({
+  const account = await securityWrite(store, "security-account", () => store.upsertAccount({
     accountUid,
     displayId: admin.id,
     ...(passwordHash ? { credentialFingerprint: credentialFingerprint(passwordHash) } : {})
-  });
+  }));
   if (!account.ok) return refusal(account);
 
   const jti = newSessionJti();
   const jtiHash = hashSessionJti(jti);
   const absoluteExpiry = Date.now() + SESSION_ABSOLUTE_MS;
-  const created = store.createSession({ jtiHash, accountUid, absoluteExpiry });
+  const created = await securityWrite(store, "auth-session", () =>
+    store.createSession({ jtiHash, accountUid, absoluteExpiry }));
   if (!created.ok) return refusal(created);
 
   try {
@@ -219,7 +245,7 @@ export async function issueSession(admin: WebuiAdminRecord, input: IssueSessionI
     });
     return { ok: true, token, exp };
   } catch (error) {
-    store.revokeSession(jtiHash);
+    await securityWrite(store, "auth-session", () => store.revokeSession(jtiHash)).catch(() => undefined);
     if (error instanceof SessionKeyError) return { ok: false, status: 503 };
     throw error;
   }
@@ -241,7 +267,7 @@ export async function revokeUndeliveredSession(token: string): Promise<boolean> 
   if (!claims) return false;
   const store = await openStore();
   if (!store) return false;
-  return store.revokeSession(hashSessionJti(claims.jti)).ok;
+  return (await securityWrite(store, "auth-session", () => store.revokeSession(hashSessionJti(claims.jti)))).ok;
 }
 
 /** A tombstoned/disabled account is a refused login (401); everything else is store unavailability. */
@@ -283,7 +309,7 @@ export async function revokeRequestSession(request: FastifyRequest): Promise<Log
     const jtiHash = hashSessionJti(claims.jti);
     if (seen.has(jtiHash)) continue;
     seen.add(jtiHash);
-    if (!store.revokeSession(jtiHash).ok) return "unavailable";
+    if (!(await securityWrite(store, "auth-session", () => store.revokeSession(jtiHash))).ok) return "unavailable";
     revokedAny = true;
   }
   return revokedAny ? "revoked" : "none";
@@ -303,10 +329,15 @@ export async function narrowAccount(admin: WebuiAdminRecord, kind: NarrowKind): 
   if (!accountUid) return true; // never logged in → no session can exist for it
   const store = await openStore();
   if (!store) return false;
-  if (!store.upsertAccount({ accountUid, displayId: admin.id }).ok) return false;
-  if (kind === "disable") return store.setAccountStatus(accountUid, "disabled").ok;
-  if (kind === "tombstone") return store.tombstoneAccount(accountUid).ok;
-  return store.bumpSessionEpoch(accountUid).ok;
+  if (!(await securityWrite(store, "security-account", () =>
+    store.upsertAccount({ accountUid, displayId: admin.id }))).ok) return false;
+  if (kind === "disable") {
+    return (await securityWrite(store, "security-account", () => store.setAccountStatus(accountUid, "disabled"))).ok;
+  }
+  if (kind === "tombstone") {
+    return (await securityWrite(store, "security-account", () => store.tombstoneAccount(accountUid))).ok;
+  }
+  return (await securityWrite(store, "security-account", () => store.bumpSessionEpoch(accountUid))).ok;
 }
 
 /** Called AFTER the config write that enables an account; enabling never revives old sessions. */
@@ -315,8 +346,9 @@ export async function enableAccount(admin: WebuiAdminRecord): Promise<boolean> {
   if (!accountUid) return true;
   const store = await openStore();
   if (!store) return false;
-  if (!store.upsertAccount({ accountUid, displayId: admin.id }).ok) return false;
-  return store.setAccountStatus(accountUid, "enabled").ok;
+  if (!(await securityWrite(store, "security-account", () =>
+    store.upsertAccount({ accountUid, displayId: admin.id }))).ok) return false;
+  return (await securityWrite(store, "security-account", () => store.setAccountStatus(accountUid, "enabled"))).ok;
 }
 
 // ---- legacy uid migration -------------------------------------------------

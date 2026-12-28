@@ -169,6 +169,7 @@ import {
 } from "../proxy/context-inventory.js";
 import { computeContextPolicyVersion } from "../proxy/context-policy.js";
 import { getSecurityStore } from "../security/instance.js";
+import { securityWrite } from "../security/daily-write.js";
 import { generationKey, hasPendingDisplayWrite } from "../display-generation.js";
 import {
   AGENT_PERMISSION_SCOPES,
@@ -4148,7 +4149,10 @@ async function handleWalRoleDelete(
     // Spec §4.3: retire the id durably BEFORE the WAL commit; a failed commit
     // leaves the stricter state (id retired), never a reusable id.
     const retireStore = await getSecurityStore();
-    const retired = retireStore.ok ? retireStore.value.tombstoneRoleId(roleId, "role_deleted") : retireStore;
+    const retired = retireStore.ok
+      ? await securityWrite(retireStore.value, "security-account", () =>
+        retireStore.value.tombstoneRoleId(roleId, "role_deleted"))
+      : retireStore;
     if (!retireStore.ok || !retired.ok) {
       settleRowPolicyProof?.("confirmed_not_committed");
       return effectiveReply.status(503).send({
@@ -5653,7 +5657,10 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       // Spec §4.3: retire the id durably BEFORE the config write; a failed write leaves the
       // stricter state (id retired), never a reusable id.
       const retireStore = await getSecurityStore();
-      const retired = retireStore.ok ? retireStore.value.tombstoneRoleId(request.params.roleId, "role_deleted") : retireStore;
+      const retired = retireStore.ok
+        ? await securityWrite(retireStore.value, "security-account", () =>
+          retireStore.value.tombstoneRoleId(request.params.roleId, "role_deleted"))
+        : retireStore;
       if (!retireStore.ok || !retired.ok) {
         settleRowPolicyProof?.("confirmed_not_committed");
         return reply.status(503).send({

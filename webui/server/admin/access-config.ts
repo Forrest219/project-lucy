@@ -9,6 +9,7 @@ import {
 } from "./config-audit-intents.js";
 import { withPublishCoordinator, type PublishEntryKind } from "../publish-coordinator.js";
 import { safeRemove, safeWriteAtomic } from "../fs-safe.js";
+import { dailyWrite } from "../runtime/daily-writer.js";
 import { markPublishDurableBoundary } from "../runtime/publish-verification-timing.js";
 import { yieldToEventLoop } from "./yield-slices.js";
 import { loadContentPaths } from "../paths.js";
@@ -83,11 +84,13 @@ async function persistAccessWriteRecoveryPoint(
   const content = JSON.stringify({
     id, previous: previous ?? null, previousDigest: bytesDigest(previous), nextDigest: bytesDigest(next)
   });
-  await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
   try {
     markPublishDurableBoundary(projectRoot, "access_recovery_point");
-    await writeFile(temporary, content, { mode: 0o600, flag: "wx", flush: true });
-    await rename(temporary, file);
+    await dailyWrite("file-write", async () => {
+      await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
+      await writeFile(temporary, content, { mode: 0o600, flag: "wx", flush: true });
+      await rename(temporary, file);
+    });
   } finally {
     await rm(temporary, { force: true });
   }

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dailyWrite } from "../runtime/daily-writer.js";
 import path from "node:path";
 import { resolveProjectRoot } from "../project.js";
 import { resolveContentPaths } from "../paths.js";
@@ -91,17 +92,21 @@ export async function writeQueryArtifact(
   const contentPaths = await resolveContentPaths(projectRoot);
   const relDir = coldArtifactsRelDir(env);
   if (path.isAbsolute(relDir)) {
-    await mkdir(relDir, { recursive: true });
-    await writeFile(path.join(relDir, artifactFileName(ref)), `${JSON.stringify(record)}\n`, "utf8");
+    await dailyWrite("file-write", async () => {
+      await mkdir(relDir, { recursive: true });
+      await writeFile(path.join(relDir, artifactFileName(ref)), `${JSON.stringify(record)}\n`, "utf8");
+    });
   } else {
-    const absDir = await resolveWritable(contentPaths, projectRoot, relDir);
-    await mkdir(absDir, { recursive: true });
     const absFile = await resolveWritable(
       contentPaths,
       projectRoot,
       path.posix.join(relDir, artifactFileName(ref))
     );
-    await writeFile(absFile, `${JSON.stringify(record)}\n`, "utf8");
+    const absDir = await resolveWritable(contentPaths, projectRoot, relDir);
+    await dailyWrite("file-write", async () => {
+      await mkdir(absDir, { recursive: true });
+      await writeFile(absFile, `${JSON.stringify(record)}\n`, "utf8");
+    });
   }
   return { ref, queryHash };
 }

@@ -19,6 +19,7 @@
 import type Database from "better-sqlite3";
 import { runProjection, projectionStatus, type ProjectionStatus } from "../security/projector.js";
 import type { SecurityStore } from "../security/store.js";
+import { dailySqlite } from "../runtime/daily-writer.js";
 import { sha256Hex, stableJson } from "../config-digest.js";
 import type { NullReason } from "../proxy/audit-null-reasons.js";
 import type { AuditCoverageReport, MetricUnit as S05MetricUnit } from "../proxy/audit-reconcile.js";
@@ -492,7 +493,7 @@ export async function waitUntilProjectionCovers(input: {
     if (lastStatus.cursor < input.watermarkSeq) {
       const beforeCursor = lastStatus.cursor;
       try {
-        runProjection(input.store, input.target, { maxBatches: 1 });
+        await dailySqlite(input.target, "projection", () => runProjection(input.store, input.target, { maxBatches: 1 }));
       } catch {
         lastStatus = {
           ...lastStatus,

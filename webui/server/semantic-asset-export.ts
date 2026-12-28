@@ -23,6 +23,7 @@ import { parseDocument, stringify as stringifyYaml, Scalar } from "yaml";
 import { isMap, isSeq, isScalar, type Document, type Node } from "yaml";
 import { buildStoredZip } from "./proxy/zip-store.js";
 import { getSecurityStore } from "./security/instance.js";
+import { securityWrite } from "./security/daily-write.js";
 import { loadContentPaths } from "./paths.js";
 import type { ContentPaths } from "./paths.js";
 import { SEMANTIC_BATCH_LIMITS, assertSingleYamlLimit } from "./semantic-limits.js";
@@ -449,7 +450,7 @@ export async function recordSemanticAssetExport(
   if (request.includeWiki !== true && request.includeSkills !== true) return;
   const store = await getSecurityStore();
   const appended = store.ok
-    ? store.value.appendEvent({
+    ? await securityWrite(store.value, "security-events", () => store.value.appendEvent({
         eventId: randomUUID(),
         operationId: result.exportId,
         phase: "result",
@@ -462,7 +463,7 @@ export async function recordSemanticAssetExport(
           includeSkills: request.includeSkills === true,
           files: result.includedFiles.length
         })
-      })
+      }))
     : store;
   if (!store.ok || !appended.ok) {
     const error = new Error("export audit record unavailable") as Error & { statusCode: number; code: string };

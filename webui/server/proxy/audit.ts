@@ -2329,7 +2329,9 @@ export async function saveBudgetState(
   // Acquire the writer reservation before reading the idempotency key. A
   // deferred WAL transaction cannot wait when upgrading its read snapshot
   // while another audit writer holds the lock (SQLITE_BUSY).
-  write.immediate();
+  await dailySqlite(database, "question-budget", () => {
+    write.immediate();
+  });
   const loaded = await loadBudgetState(scopeKey);
   if (!loaded || !("row" in loaded)) {
     throw new Error("question_budget_state_missing_after_save");
@@ -3218,7 +3220,9 @@ export async function writeConversationTurn(record: ConversationTurnRecord): Pro
     });
     conversationTurnInsertStmt!.run(row);
   });
-  persist();
+  await dailySqlite(database, "conversation-turn", () => {
+    persist();
+  });
 }
 
 export interface RegisteredInquiryTurnRecord {
@@ -3477,13 +3481,12 @@ export async function registerInquiry(input: RegisterInquiryInput): Promise<Regi
 
   if (!sessionId) {
     // 无会话没有归并判定，但序号分配与插入仍须同一写事务提交。
-    const single = database.transaction((): RegisterInquiryResult => ({
+    return dailySqlite(database, "inquiry-registration", () => ({
       inquiry: insert(),
       merged: false,
       sessionMissing: true,
       replayed: false
     }));
-    return single.immediate();
   }
 
   const sessionKey = inquirySessionKey({ userId: input.userId, tokenHashPrefix, sessionId });
@@ -3542,7 +3545,7 @@ export async function registerInquiry(input: RegisterInquiryInput): Promise<Regi
     saveRegistration(inquiry.turnId);
     return { inquiry, merged: false, sessionMissing: false, replayed: false };
   });
-  return decide.immediate();
+  return dailySqlite(database, "inquiry-registration", () => decide.immediate());
 }
 
 /**
@@ -3748,7 +3751,7 @@ export async function scrubAccessLogArgsSummaries(
         afterDigest
       });
     });
-    const result = apply(updates);
+    const result = await dailySqlite(database, "audit-maintenance", () => apply(updates));
     maintenanceEventId = Number(result.lastInsertRowid);
   }
 
@@ -4429,7 +4432,7 @@ export async function bindPriorSessionCalls(input: {
     }
     return beforeRows.length;
   });
-  return apply();
+  return dailySqlite(database, "attribution-bind", () => apply());
 }
 
 // ─── T03a: association_status backfill (audit-trust-2026-10-19-r1) ─────────
@@ -4598,7 +4601,7 @@ export async function backfillAssociationStatus(
       bumpMembershipGeneration(database);
     }
   });
-  txn();
+  await dailySqlite(database, "association-backfill", () => txn());
 
   const schemaVersion = AUDIT_DB_SCHEMA_VERSION;
 
@@ -4626,7 +4629,7 @@ export async function recordBackfillRun(input: {
   runningActor: string;
   inputSha256: string;
 }): Promise<void> {
-  input.database.transaction(() => {
+  await dailySqlite(input.database, "audit-meta", () => {
     input.database
       .prepare(
         `INSERT OR REPLACE INTO audit_meta
@@ -4644,5 +4647,5 @@ export async function recordBackfillRun(input: {
         input.inputSha256,
         input.result.affectedRows
       );
-  })();
+  });
 }

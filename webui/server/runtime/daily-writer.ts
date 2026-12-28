@@ -21,6 +21,10 @@ class WriteUnavailable extends Error {
   constructor() { super(unavailable.message); }
 }
 
+export function isDailyWriteUnavailable(error: unknown): boolean {
+  return error instanceof WriteUnavailable;
+}
+
 export function dailyWriterEnabled() {
   return process.env.LUCY_DAILY_WRITER_DIR !== undefined || process.env.LUCY_DAILY_GATEWAY_PEER !== undefined;
 }
@@ -77,6 +81,18 @@ async function entry(request: IncomingMessage, direct: "direct-http" | "direct-m
   return source;
 }
 
+async function beginTicket(target: Writer): Promise<string> {
+  const match = /^\{"ticket":"([a-f0-9]{64})"\}\n$/.exec(await exchange(target, { op: "begin" }));
+  if (!match) throw new WriteUnavailable();
+  return match[1];
+}
+
+async function settleTicket(target: Writer, ticket: string, state: "aborted" | "committed"): Promise<void> {
+  if (await exchange(target, { op: "finish", state, ticket }) !== '{"settled":true}\n') {
+    throw new WriteUnavailable();
+  }
+}
+
 export function registerDailyWriter(app: FastifyInstance): void {
   if (!dailyWriterEnabled()) return;
   app.addHook("onRequest", (req, reply, done) => {
@@ -107,6 +123,61 @@ export function guardDailyMcp(dispatch: (req: IncomingMessage, res: ServerRespon
   };
 }
 
+export type DailySqliteOperation =
+  | "page-view"
+  | "navigation"
+  | "access-log"
+  | "access-sources"
+  | "mcp-ingress"
+  | "auth-failure"
+  | "purge"
+  | "projection"
+  | "projection-cursor"
+  | "question-budget"
+  | "conversation-turn"
+  | "inquiry-registration"
+  | "audit-maintenance"
+  | "audit-retention"
+  | "attribution-bind"
+  | "association-backfill"
+  | "audit-meta"
+  | "security-events"
+  | "config-audit"
+  | "auth-session"
+  | "auth-rate-limit"
+  | "notifications"
+  | "security-account"
+  | "security-operation"
+  | "wiki-access";
+
+export type DailyFileOperation =
+  | "file-write"
+  | "file-remove"
+  | "file-rename"
+  | "secret-write"
+  | "secret-remove";
+
+/**
+ * Admit one non-SQLite durable operation (for example an atomic file
+ * replacement). The body must contain only the durable effect: a resolved
+ * body reports committed, a rejected body reports aborted.
+ */
+export async function dailyWrite<T>(operation: DailyFileOperation, body: () => Promise<T>): Promise<T> {
+  void operation;
+  if (!dailyWriterEnabled()) return body();
+  const target = context.getStore() ?? writer("background");
+  const ticket = await beginTicket(target);
+  let value: T;
+  try {
+    value = await body();
+  } catch (error) {
+    await settleTicket(target, ticket, "aborted");
+    throw error;
+  }
+  await settleTicket(target, ticket, "committed");
+  return value;
+}
+
 /**
  * The body may only use synchronous writes on this connection. No awaits,
  * external effects or nested transaction boundaries. Startup/migration work
@@ -114,7 +185,7 @@ export function guardDailyMcp(dispatch: (req: IncomingMessage, res: ServerRespon
  */
 export async function dailySqlite<T>(
   db: Database.Database,
-  operation: "page-view" | "navigation" | "access-log" | "access-sources" | "mcp-ingress" | "auth-failure" | "purge" | "projection" | "projection-cursor",
+  operation: DailySqliteOperation,
   body: () => T & (T extends PromiseLike<unknown> ? never : unknown)
 ): Promise<T> {
   // The scheduler may have inherited an HTTP async context from its first trigger.
@@ -122,13 +193,9 @@ export async function dailySqlite<T>(
   if (!source && !dailyWriterEnabled()) return body();
   if (types.isAsyncFunction(body)) throw new WriteUnavailable();
   const target = source ?? writer("background");
-  const match = /^\{"ticket":"([a-f0-9]{64})"\}\n$/.exec(await exchange(target, { op: "begin" }));
-  if (!match) throw new WriteUnavailable();
-  const ticket = match[1];
+  const ticket = await beginTicket(target);
   const finish = async (state: "aborted" | "committed") => {
-    if (await exchange(target, { op: "finish", state, ticket }) !== '{"settled":true}\n') {
-      throw new WriteUnavailable();
-    }
+    await settleTicket(target, ticket, state);
   };
   const marker = "daily_" + randomBytes(16).toString("hex");
   try {

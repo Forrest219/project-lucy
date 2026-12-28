@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { chmod, mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { request as sendHttp, createServer as httpServer } from "node:http";
 import { createServer, type AddressInfo } from "node:net";
 import { once } from "node:events";
@@ -9,7 +9,9 @@ import { createInterface } from "node:readline";
 import Database from "better-sqlite3";
 import Fastify from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { dailySqlite, registerDailyWriter } from "../runtime/daily-writer.js";
+import { dailySqlite, dailyWrite, isDailyWriteUnavailable, registerDailyWriter } from "../runtime/daily-writer.js";
+import { safeRemove, safeWriteAtomic } from "../fs-safe.js";
+import { securityWrite } from "../security/daily-write.js";
 
 const useLoopback = process.platform === "linux";
 const gateway = useLoopback ? "127.0.0.2" : "192.0.2.14";
@@ -121,6 +123,77 @@ describe("REQ-0327 Lucy writer", () => {
       expect((await app.inject({ method: "POST", url: "/write" })).statusCode).toBe(503);
       expect(downstream).not.toHaveBeenCalled();
     } finally { await app.close(); }
+  });
+});
+
+describe("REQ-0327 daily file writes", () => {
+  it("admits and settles a durable file operation and aborts on failure", async () => {
+    const seen: string[] = [];
+    const server = await relay((op, state) => {
+      seen.push(op === "finish" ? "finish:" + state : op);
+      return op === "begin" ? JSON.stringify({ ticket }) + "\n" : '{"settled":true}\n';
+    });
+    try {
+      await expect(dailyWrite("file-write", async () => "done")).resolves.toBe("done");
+      expect(seen).toEqual(["begin", "finish:committed"]);
+      await expect(dailyWrite("file-write", async () => {
+        throw new Error("write failed");
+      })).rejects.toThrow("write failed");
+      expect(seen).toEqual(["begin", "finish:committed", "begin", "finish:aborted"]);
+    } finally { server.close(); }
+  });
+
+  it("fails closed before dispatch when the relay is missing or closed", async () => {
+    const body = vi.fn(async () => "never");
+    await expect(dailyWrite("file-write", body)).rejects.toMatchObject({ statusCode: 503 });
+    expect(body).not.toHaveBeenCalled();
+    const server = await relay(() => '{"ticket":null}\n');
+    try {
+      let failure: unknown;
+      try { await dailyWrite("file-write", body); } catch (error) { failure = error; }
+      expect(isDailyWriteUnavailable(failure)).toBe(true);
+      expect(body).not.toHaveBeenCalled();
+    } finally { server.close(); }
+  });
+
+  it("guards fs-safe writes and removals through the background route", async () => {
+    const paths = {
+      configDir: root,
+      semanticLayer: join(root, "semantic-layer"),
+      wiki: join(root, "wiki"),
+      evals: join(root, "evals"),
+      skills: join(root, "skills"),
+      source: "default"
+    } as const;
+    const target = ".ktx-ui/daily-write-probe.txt";
+    const server = await relay((op) => op === "begin" ? JSON.stringify({ ticket }) + "\n" : '{"settled":true}\n');
+    try {
+      await safeWriteAtomic(paths, root, target, "open\n");
+      await expect(readFile(join(root, target), "utf8")).resolves.toBe("open\n");
+    } finally { server.close(); }
+
+    await expect(safeWriteAtomic(paths, root, target, "blocked\n")).rejects.toMatchObject({ statusCode: 503 });
+    await expect(readFile(join(root, target), "utf8")).resolves.toBe("open\n");
+    await expect(safeRemove(paths, root, target)).rejects.toMatchObject({ statusCode: 503 });
+    await expect(readFile(join(root, target), "utf8")).resolves.toBe("open\n");
+
+    const reopened = await relay((op) => op === "begin" ? JSON.stringify({ ticket }) + "\n" : '{"settled":true}\n');
+    try {
+      await safeWriteAtomic(paths, root, target, "reopened\n");
+      await expect(readFile(join(root, target), "utf8")).resolves.toBe("reopened\n");
+      await safeRemove(paths, root, target);
+      await expect(readFile(join(root, target), "utf8")).rejects.toThrow();
+    } finally { reopened.close(); }
+  });
+
+  it("wraps SecurityStore results and converts a closed fence to an unavailable failure", async () => {
+    const server = await relay((op) => op === "begin" ? JSON.stringify({ ticket }) + "\n" : '{"settled":true}\n');
+    try {
+      await expect(securityWrite({ database: db }, "security-operation", () => ({ ok: true, value: 7 })))
+        .resolves.toEqual({ ok: true, value: 7 });
+    } finally { server.close(); }
+    await expect(securityWrite({ database: db }, "security-operation", () => ({ ok: true, value: 7 })))
+      .resolves.toMatchObject({ ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "busy" });
   });
 });
 

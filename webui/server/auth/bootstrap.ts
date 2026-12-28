@@ -14,6 +14,7 @@ import { checkBootstrapToken } from "./bootstrap-token.js";
 import { resolveDeploymentMode } from "./deployment-mode.js";
 import { assertPasswordPolicy, hashPassword } from "./password.js";
 import { getSecurityStore, securityStoreExists } from "../security/instance.js";
+import { securityWrite } from "../security/daily-write.js";
 import type { SecurityStore } from "../security/store.js";
 
 const BOOTSTRAP_KIND = "admin_bootstrap";
@@ -69,15 +70,18 @@ async function reconcilePending(store: SecurityStore): Promise<boolean> {
   const applied = enabledAdmins(config).length > 0;
   for (const op of stale) {
     if (!applied) {
-      if (!store.abortOperation(op.operationId, "recovered: admins were never written", "recovery").ok) return false;
+      if (!(await securityWrite(store, "security-operation", () =>
+        store.abortOperation(op.operationId, "recovered: admins were never written", "recovery"))).ok) return false;
       continue;
     }
-    const consumed = store.consumeBootstrap(config.admins[0].id);
+    const consumed = await securityWrite(store, "security-operation", () =>
+      store.consumeBootstrap(config.admins[0].id));
     // "bootstrap_consumed" means a previous run already consumed it; anything else is a store failure.
     if (!consumed.ok && !(consumed.code === "SECURITY_CONFLICT" && consumed.reason === "bootstrap_consumed")) {
       return false;
     }
-    if (!store.commitOperation(op.operationId, "recovery").ok) return false;
+    if (!(await securityWrite(store, "security-operation", () =>
+      store.commitOperation(op.operationId, "recovery"))).ok) return false;
   }
   return true;
 }
@@ -107,13 +111,13 @@ async function createOwner(
     created_at: new Date().toISOString()
   };
   const operationId = `bootstrap-${randomUUID()}`;
-  const prepared = store.prepareOperation({
+  const prepared = await securityWrite(store, "security-operation", () => store.prepareOperation({
     operationId,
     kind: BOOTSTRAP_KIND,
     direction: "widen",
     actor: "bootstrap",
     actorType: "bootstrap"
-  });
+  }));
   if (!prepared.ok) return stateUnavailable();
   try {
     await withAdminsWrite(() => saveAdminsConfig(
@@ -132,12 +136,16 @@ async function createOwner(
       }
     ));
   } catch (error) {
-    store.abortOperation(operationId, "admins write failed");
+    await securityWrite(store, "security-operation", () =>
+      store.abortOperation(operationId, "admins write failed")).catch(() => undefined);
     throw error;
   }
   // The owner exists now. If consume/commit fail the pending operation is reconciled on next start.
-  if (!store.consumeBootstrap(input.adminId).ok) return stateUnavailable();
-  if (!store.commitOperation(operationId).ok) return stateUnavailable();
+  if (!(await securityWrite(store, "security-operation", () =>
+    store.consumeBootstrap(input.adminId))).ok) return stateUnavailable();
+  if (!(await securityWrite(store, "security-operation", () => store.commitOperation(operationId))).ok) {
+    return stateUnavailable();
+  }
   return { ok: true, record };
 }
 

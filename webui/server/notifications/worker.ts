@@ -36,6 +36,7 @@ import { getSmtpRuntimeView, type SmtpRuntimeView } from "./runtime.js";
 import { sendSmtpMessage, type SmtpSender } from "./smtp-client.js";
 import { recordNotifierFailure } from "./state.js";
 import { renderNotificationTemplate, type NotificationTemplateEvent } from "./template.js";
+import { dailySqlite } from "../runtime/daily-writer.js";
 
 /** The poll interval (Spec §5.2). */
 export const NOTIFICATION_POLL_INTERVAL_MS = 5_000;
@@ -136,34 +137,40 @@ export async function claimDueNotifications(now: Date = new Date()): Promise<Not
     return claimed;
   });
 
-  return claim();
+  return dailySqlite(db, "notifications", () => claim());
 }
 
 async function markSent(id: number, now: Date): Promise<void> {
   const db = await getAuditDb();
-  db.prepare(
-    `UPDATE notification_outbox
-        SET status = 'sent', lease_until = NULL, updated_at = ?, last_error_code = NULL
-      WHERE id = ?`
-  ).run(now.toISOString(), id);
+  await dailySqlite(db, "notifications", () => {
+    db.prepare(
+      `UPDATE notification_outbox
+          SET status = 'sent', lease_until = NULL, updated_at = ?, last_error_code = NULL
+        WHERE id = ?`
+    ).run(now.toISOString(), id);
+  });
 }
 
 async function markRetry(id: number, errorCode: string, nextAttemptAt: Date, now: Date): Promise<void> {
   const db = await getAuditDb();
-  db.prepare(
-    `UPDATE notification_outbox
-        SET status = 'queued', next_attempt_at = ?, lease_until = NULL, updated_at = ?, last_error_code = ?
-      WHERE id = ?`
-  ).run(nextAttemptAt.toISOString(), now.toISOString(), errorCode, id);
+  await dailySqlite(db, "notifications", () => {
+    db.prepare(
+      `UPDATE notification_outbox
+          SET status = 'queued', next_attempt_at = ?, lease_until = NULL, updated_at = ?, last_error_code = ?
+        WHERE id = ?`
+    ).run(nextAttemptAt.toISOString(), now.toISOString(), errorCode, id);
+  });
 }
 
 async function markDead(id: number, errorCode: string, now: Date): Promise<void> {
   const db = await getAuditDb();
-  db.prepare(
-    `UPDATE notification_outbox
-        SET status = 'dead', lease_until = NULL, updated_at = ?, last_error_code = ?
-      WHERE id = ?`
-  ).run(now.toISOString(), errorCode, id);
+  await dailySqlite(db, "notifications", () => {
+    db.prepare(
+      `UPDATE notification_outbox
+          SET status = 'dead', lease_until = NULL, updated_at = ?, last_error_code = ?
+        WHERE id = ?`
+    ).run(now.toISOString(), errorCode, id);
+  });
 }
 
 /** Deliver one claimed row. Returns what happened to it. */

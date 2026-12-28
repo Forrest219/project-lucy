@@ -9,6 +9,7 @@
 import { appendFile, mkdir, readFile, rename, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import { PROCESS_RUN_ID } from "./causal-diagnostics.js";
+import { dailyWrite } from "./daily-writer.js";
 
 const ACCESS_LOG_FILE = "http-access.jsonl";
 const ACCESS_LOG_ROTATED_FILE = "http-access.jsonl.1";
@@ -242,10 +243,12 @@ function flushPending(): void {
       const filePath = path.join(dir, ACCESS_LOG_FILE);
       const rotatedPath = path.join(dir, ACCESS_LOG_ROTATED_FILE);
       try {
-        await mkdir(dir, { recursive: true });
-        await rotateIfNeeded(filePath, rotatedPath, bytes);
-        await appendFile(filePath, chunk, "utf8");
-        if (knownFileBytes !== null) knownFileBytes += bytes;
+        await dailyWrite("file-write", async () => {
+          await mkdir(dir, { recursive: true });
+          await rotateIfNeeded(filePath, rotatedPath, bytes);
+          await appendFile(filePath, chunk, "utf8");
+          if (knownFileBytes !== null) knownFileBytes += bytes;
+        });
       } catch {
         writeErrorCount += 1;
       } finally {

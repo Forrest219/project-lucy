@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { FastifyRequest } from "fastify";
 import { getSecurityStore } from "./instance.js";
+import { securityWrite } from "./daily-write.js";
 
 /**
  * Authentication and account-lifecycle events (Spec §5.2, T08-2).
@@ -114,7 +115,7 @@ export async function recordAuthEvent(input: {
   const store = await getSecurityStore();
   if (!store.ok) return false;
   const operationId = `auth-${randomUUID()}`;
-  const appended = store.value.appendEvent({
+  const appended = await securityWrite(store.value, "security-events", () => store.value.appendEvent({
     eventId: `${operationId}:result`,
     operationId,
     phase: "result",
@@ -123,6 +124,6 @@ export async function recordAuthEvent(input: {
     networkInfo: input.request.socket?.remoteAddress ?? "",
     verdict: input.kind,
     resultSummary: allowlisted(input.summary)
-  });
+  }));
   return appended.ok;
 }

@@ -16,6 +16,7 @@ import type { MetricImportField, MetricImportIssue, MetricImportResponse, Metric
 import { resolveContentPaths } from "./paths.js";
 import { computePolicyDigest, sha256Hex } from "./config-digest.js";
 import { stringifySafe } from "./yaml-safe.js";
+import { dailyWrite } from "./runtime/daily-writer.js";
 
 export const METRICS_DIR_NAME = "metrics";
 
@@ -156,12 +157,14 @@ export async function writeFileDurableAtomic(
   );
   let handle: Awaited<ReturnType<typeof open>> | undefined;
   try {
-    handle = await open(tmpPath, "wx", mode);
-    await handle.writeFile(content, typeof content === "string" ? { encoding: "utf8" } : undefined);
-    await handle.sync();
-    await handle.close();
-    handle = undefined;
-    await rename(tmpPath, targetPath);
+    await dailyWrite("file-write", async () => {
+      handle = await open(tmpPath, "wx", mode);
+      await handle.writeFile(content, typeof content === "string" ? { encoding: "utf8" } : undefined);
+      await handle.sync();
+      await handle.close();
+      handle = undefined;
+      await rename(tmpPath, targetPath);
+    });
     await fsyncDirectory(dir);
   } catch (error) {
     await handle?.close().catch(() => undefined);

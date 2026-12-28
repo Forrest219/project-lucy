@@ -663,7 +663,7 @@ export async function commitWikiAccessBatchUnlocked(
     }
 
     // 3. The durable journal AND the idempotency binding, atomically.
-    const journal = createWikiBatchJournal(store, {
+    const journal = await createWikiBatchJournal(store, {
       operationId,
       planDigest,
       idempotencyKey,
@@ -689,7 +689,7 @@ export async function commitWikiAccessBatchUnlocked(
     let systemicFailure = false;
     for (const item of plan.items) {
       if (systemicFailure) {
-        updateWikiBatchItem(store, {
+        await updateWikiBatchItem(store, {
           operationId,
           wikiKey: item.key,
           status: "not_run",
@@ -701,7 +701,7 @@ export async function commitWikiAccessBatchUnlocked(
 
       const currentText = await readBatchDocument(projectRoot, item.key);
       if (currentText === null) {
-        updateWikiBatchItem(store, {
+        await updateWikiBatchItem(store, {
           operationId,
           wikiKey: item.key,
           status: "conflict",
@@ -712,7 +712,7 @@ export async function commitWikiAccessBatchUnlocked(
       }
       const currentVersion = wikiContentHash(currentText);
       if (currentVersion !== item.file_version) {
-        updateWikiBatchItem(store, {
+        await updateWikiBatchItem(store, {
           operationId,
           wikiKey: item.key,
           status: "conflict",
@@ -725,7 +725,7 @@ export async function commitWikiAccessBatchUnlocked(
       const currentAcl = aclOfDeclaration(readAclDeclaration(currentText));
       const { nextAcl } = applyBatchAction(action, currentAcl);
       if (canonicalKeyOf(nextAcl) !== canonicalKeyOf(item.next_acl)) {
-        updateWikiBatchItem(store, {
+        await updateWikiBatchItem(store, {
           operationId,
           wikiKey: item.key,
           status: "failed",
@@ -735,7 +735,7 @@ export async function commitWikiAccessBatchUnlocked(
         continue;
       }
       if (canonicalKeyOf(nextAcl) === canonicalKeyOf(currentAcl)) {
-        updateWikiBatchItem(store, {
+        await updateWikiBatchItem(store, {
           operationId,
           wikiKey: item.key,
           status: "noop",
@@ -770,7 +770,7 @@ export async function commitWikiAccessBatchUnlocked(
             needsReview = true;
           }
         });
-        updateWikiBatchItem(store, {
+        await updateWikiBatchItem(store, {
           operationId,
           wikiKey: item.key,
           status: mutation.status === "noop" ? "noop" : "applied",
@@ -779,7 +779,7 @@ export async function commitWikiAccessBatchUnlocked(
         });
       } catch (error) {
         if (needsReview) {
-          updateWikiBatchItem(store, {
+          await updateWikiBatchItem(store, {
             operationId,
             wikiKey: item.key,
             status: "needs_review",
@@ -791,7 +791,7 @@ export async function commitWikiAccessBatchUnlocked(
           continue;
         }
         if (isItemFailure(error)) {
-          updateWikiBatchItem(store, {
+          await updateWikiBatchItem(store, {
             operationId,
             wikiKey: item.key,
             status: "conflict",
@@ -802,7 +802,7 @@ export async function commitWikiAccessBatchUnlocked(
         }
         if (isSystemicFailure(error)) {
           systemicFailure = true;
-          updateWikiBatchItem(store, {
+          await updateWikiBatchItem(store, {
             operationId,
             wikiKey: item.key,
             status: "failed",
@@ -811,7 +811,7 @@ export async function commitWikiAccessBatchUnlocked(
           });
           continue;
         }
-        updateWikiBatchItem(store, {
+        await updateWikiBatchItem(store, {
           operationId,
           wikiKey: item.key,
           status: "failed",
@@ -821,7 +821,7 @@ export async function commitWikiAccessBatchUnlocked(
       }
     }
 
-    setWikiBatchStatus(store, operationId, systemicFailure ? "failed" : "completed");
+    await setWikiBatchStatus(store, operationId, systemicFailure ? "failed" : "completed");
     const finalJournal = readWikiBatchJournal(store, operationId);
     if (!finalJournal) {
       throw new WikiAccessError(

@@ -2,6 +2,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { BlockList, isIP } from "node:net";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { getSecurityStore } from "../security/instance.js";
+import { dailySqlite, isDailyWriteUnavailable } from "../runtime/daily-writer.js";
+import { securityWrite } from "../security/daily-write.js";
 import { trustProxyEnabled } from "../web-security.js";
 
 const MINUTE_MS = 60_000;
@@ -87,31 +89,38 @@ const bootstrapKey = (source: string) => `boot:${source}`;
 async function hitBuckets(source: string, buckets: BucketSpec[]): Promise<AuthGateResult> {
   const store = await getSecurityStore();
   if (!store.ok) return { ok: false, status: 503 };
-  for (const bucket of buckets) {
-    const decision = store.value.hitRateBucket({
-      key: bucket.key,
-      limit: bucket.limit,
-      windowMs: bucket.windowMs,
-      maxBuckets: AUTH_RATE_LIMITS.maxBuckets
+  try {
+    return await dailySqlite(store.value.database, "auth-rate-limit", (): AuthGateResult => {
+      for (const bucket of buckets) {
+        const decision = store.value.hitRateBucket({
+          key: bucket.key,
+          limit: bucket.limit,
+          windowMs: bucket.windowMs,
+          maxBuckets: AUTH_RATE_LIMITS.maxBuckets
+        });
+        if (!decision.ok) return { ok: false, status: 503 };
+        if (decision.value.allowed) continue;
+        // Log once per bucket window (first refused attempt) so a flood cannot grow the ledger.
+        if (decision.value.count === bucket.limit + 1) {
+          store.value.appendEvent({
+            eventId: randomUUID(),
+            operationId: randomUUID(),
+            phase: "decision",
+            actor: "anonymous",
+            actorType: "anonymous",
+            networkInfo: source,
+            verdict: "rate_limited",
+            resultSummary: bucket.name
+          });
+        }
+        return { ok: false, status: 429, retryAfterSeconds: decision.value.retryAfterSeconds };
+      }
+      return { ok: true };
     });
-    if (!decision.ok) return { ok: false, status: 503 };
-    if (decision.value.allowed) continue;
-    // Log once per bucket window (first refused attempt) so a flood cannot grow the ledger.
-    if (decision.value.count === bucket.limit + 1) {
-      store.value.appendEvent({
-        eventId: randomUUID(),
-        operationId: randomUUID(),
-        phase: "decision",
-        actor: "anonymous",
-        actorType: "anonymous",
-        networkInfo: source,
-        verdict: "rate_limited",
-        resultSummary: bucket.name
-      });
-    }
-    return { ok: false, status: 429, retryAfterSeconds: decision.value.retryAfterSeconds };
+  } catch (error) {
+    if (isDailyWriteUnavailable(error)) return { ok: false, status: 503 };
+    throw error;
   }
-  return { ok: true };
 }
 
 /**
@@ -178,7 +187,7 @@ export function gateOidcCallbackAttempt(
 
 async function clearBucket(key: string): Promise<void> {
   const store = await getSecurityStore();
-  if (store.ok) store.value.clearRateBucket(key);
+  if (store.ok) await securityWrite(store.value, "auth-rate-limit", () => store.value.clearRateBucket(key));
 }
 
 export function clearLoginFailures(request: FastifyRequest, adminId: string): Promise<void> {
