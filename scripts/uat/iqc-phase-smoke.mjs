@@ -41,9 +41,9 @@ const PHASES = Object.freeze({
     description: "legacy budget scope: begin still succeeds"
   },
   ...Object.fromEntries(["stable", "legacy"].flatMap(scope =>
-    ["threshold", "automatic", "reopen"].map(kind => {
-      const auto = kind === "automatic";
-      const reopen = kind === "reopen";
+    ["threshold", "automatic", "reopen", "automatic-reopen"].map(kind => {
+      const auto = kind.startsWith("automatic");
+      const reopen = kind.endsWith("reopen");
       const name = scope === "stable" && kind === "threshold" ? "budget-threshold" : scope + "-" + kind;
       return [name, {
         scope, auto, expectedMode: reopen ? "new_question" : "continue",
@@ -311,7 +311,7 @@ export async function runPhaseSmoke({ manifest, phase, out }) {
       throw new Error("phase_environment_mismatch");
     }
     const caseResult = await runPhaseCase(manifest, phase, tokens);
-    result = { ok: caseResult.ok, status: caseResult.status ?? (caseResult.ok ? "PASS" : "BLOCKED"), health, ...caseResult, overridePath };
+    result = { projectName, imageDigest: active.Image, ok: caseResult.ok, status: caseResult.status ?? (caseResult.ok ? "PASS" : "BLOCKED"), health, ...caseResult, overridePath };
   } finally {
     await recreateLucy(manifest);
     const restored = dockerInspect(lucyContainerName(manifest));

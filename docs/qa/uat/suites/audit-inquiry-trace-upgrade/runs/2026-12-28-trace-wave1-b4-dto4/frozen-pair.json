@@ -1,0 +1,169 @@
+{
+  "project": "lucy-trace-pair-b4-1228",
+  "volume": "lucy-trace-pair-b4-1228_lucy-demo-data",
+  "base": "sha256:e12be06b5c07b7c13b71a05c250e9136946c6842a2aa3feab68c7149a60c9988",
+  "arms": {
+    "stable": {
+      "before": {
+        "image": "sha256:e12be06b5c07b7c13b71a05c250e9136946c6842a2aa3feab68c7149a60c9988",
+        "sha": "954e7d14b588faa990e0375dd75d1f38431320a5",
+        "dirty": false
+      },
+      "successes": 60,
+      "stop": {
+        "reason": "question_budget_exhausted",
+        "action": "lucy_continue_question",
+        "mode": "continue",
+        "issued": true
+      },
+      "original": {
+        "calls": 60,
+        "window_id": 0,
+        "continuations": 0,
+        "continuation_policy": "inactive"
+      },
+      "after": {
+        "image": "sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42",
+        "sha": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+        "dirty": false
+      },
+      "persisted": {
+        "calls": 60,
+        "window_id": 0,
+        "continuations": 0,
+        "continuation_policy": "inactive"
+      },
+      "newStop": {
+        "reason": "question_budget_exhausted",
+        "action": "lucy_continue_question",
+        "mode": "continue",
+        "issued": true
+      },
+      "declared": true,
+      "retry": true,
+      "final": {
+        "calls": 1,
+        "window_id": 1,
+        "continuations": 1,
+        "continuation_policy": "inactive"
+      },
+      "candidate": {
+        "scope": "stable",
+        "auto": false,
+        "expectedMode": "continue",
+        "keyKind": "bq",
+        "warm": 58,
+        "attempts": [
+          {
+            "calls": 59,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": false,
+            "exhausted": true
+          }
+        ],
+        "unchangedBegins": 5,
+        "nextMode": "continue",
+        "declaration": true,
+        "declarationError": null,
+        "retry": true,
+        "after": 1,
+        "windowChanged": true,
+        "continuous": true,
+        "stopOrdinal": 3,
+        "automatic": false,
+        "thirdStopped": true,
+        "recovered": true
+      }
+    },
+    "legacy": {
+      "before": {
+        "image": "sha256:e12be06b5c07b7c13b71a05c250e9136946c6842a2aa3feab68c7149a60c9988",
+        "sha": "954e7d14b588faa990e0375dd75d1f38431320a5",
+        "dirty": false
+      },
+      "successes": 60,
+      "stop": {
+        "reason": "question_budget_exhausted",
+        "action": "lucy_continue_question",
+        "mode": "continue",
+        "issued": true
+      },
+      "original": {
+        "calls": 60,
+        "window_id": 0,
+        "continuations": 0,
+        "continuation_policy": "inactive"
+      },
+      "after": {
+        "image": "sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42",
+        "sha": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+        "dirty": false
+      },
+      "persisted": {
+        "calls": 60,
+        "window_id": 0,
+        "continuations": 0,
+        "continuation_policy": "inactive"
+      },
+      "newStop": {
+        "reason": "question_budget_exhausted",
+        "action": "lucy_continue_question",
+        "mode": "continue",
+        "issued": true
+      },
+      "declared": false,
+      "retry": false,
+      "final": {
+        "calls": 60,
+        "window_id": 0,
+        "continuations": 0,
+        "continuation_policy": "inactive"
+      },
+      "candidate": {
+        "scope": "legacy",
+        "auto": false,
+        "expectedMode": "continue",
+        "keyKind": "scope",
+        "warm": 58,
+        "attempts": [
+          {
+            "calls": 59,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": false,
+            "exhausted": true
+          }
+        ],
+        "unchangedBegins": 5,
+        "nextMode": "continue",
+        "declaration": false,
+        "declarationError": "not_exhausted",
+        "retry": false,
+        "after": 60,
+        "windowChanged": false,
+        "continuous": true,
+        "stopOrdinal": 3,
+        "automatic": false,
+        "thirdStopped": true,
+        "recovered": false
+      }
+    }
+  }
+}

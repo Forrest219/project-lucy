@@ -10,10 +10,12 @@
  * Tokens are read from the private token file via iqc-driver-lib; plaintext
  * tokens never appear in evidence.
  */
-import { runAccessSequences } from "./iqc-access-sequences.mjs";
+import { checkBudgetUpgrade, checkBudgetPhases, checkBudgetRegression } from "./iqc-budget-upgrade.mjs";
+import { runAccessControls } from "./iqc-access-controls.mjs";
+import { checkIdentityChange, checkResponseBuffer, runAccessSequences } from "./iqc-access-sequences.mjs";
 import { runJointTraceChecks } from "./atu-iqc-joint.mjs";
 import { spawnSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import {
   IqcMcpClient,
   dockerExec,
@@ -1313,7 +1315,20 @@ async function case10(ctx) {
     for (const { name, ok, observed } of checks) rec.check(name, ok, observed);
     if (ctx.jointTrace.accessSequences) {
       for (const { name, ok, observed } of await runAccessSequences(ctx)) rec.check(name, ok, observed);
-      rec.missingFixture("identity_change_and_response_buffer_fixture_missing:IQC-10");
+      if (ctx.jointTrace.accessControls) {
+        try {
+          const controls = await runAccessControls(ctx);
+          rec.check("identity_change_preserves_original_and_restores", checkIdentityChange(controls.flip), controls.flip);
+          const { before, capped, restored, capBytes } = controls;
+          rec.check("response_buffer_limit_and_recovery", checkResponseBuffer(controls), { before, capped, restored, capBytes });
+        } catch (error) {
+          // Never persist subprocess diagnostics, YAML or private credentials.
+          const code = /^iqc_[a-z_]+$/.test(error?.message) ? error.message : "control_interrupted";
+          rec.check("access_controls_completed_and_restored", false, { code });
+        }
+      } else {
+        rec.missingFixture("identity_change_and_response_buffer_fixture_missing:IQC-10");
+      }
     } else {
       rec.missingFixture("probe_sequence_and_identity_change_fixtures_missing:IQC-10");
     }
@@ -1330,10 +1345,31 @@ async function case05(ctx) {
   const phaseResults = await loadArtifact(ctx.artifacts?.phaseResults);
   const evaluation = evaluatePhaseArtifacts(phaseResults, [
     "budget-off", "legacy", "budget-threshold", "legacy-threshold",
-    "stable-automatic", "legacy-automatic", "stable-reopen", "legacy-reopen"
+    "stable-automatic", "legacy-automatic", "stable-reopen", "legacy-reopen",
+    "stable-automatic-reopen", "legacy-automatic-reopen"
   ]);
+  const upgrade = phaseResults?.upgradeB1;
+  if (evaluation.status !== "FAIL" && upgrade && ctx.manifest?.base?.imageDigest && ctx.manifest?.candidate?.imageDigest) {
+    if (!checkBudgetUpgrade(upgrade, ctx.manifest)) {
+      return { status: "FAIL", reason: "budget_upgrade_or_prompt_mismatch:IQC-05", evidence: { phases: phaseResults.phases } };
+    }
+    if (evaluation.status === "PASS") {
+      if (!checkBudgetPhases(phaseResults.phases, upgrade)) {
+        return { status: "FAIL", reason: "budget_phase_observation_mismatch:IQC-05", evidence: { phases: phaseResults.phases } };
+      }
+      const evidence = { phases: phaseResults.phases, upgradeB1Verified: true };
+      const required = (await readdir(new URL("../../webui/server/__tests__/", import.meta.url)))
+        .filter(name => /^question-budget(?:-.*)?\.test\.ts$/.test(name));
+      const regression = phaseResults.regression;
+      if (!regression) return blocked("budget_regression_link_missing:IQC-05", evidence);
+      if (!checkBudgetRegression(regression, upgrade.arms.stable.after.sha, required)
+        || regression.sha !== upgrade.arms.legacy.after.sha) {
+        return { status: "FAIL", reason: "budget_regression_mismatch:IQC-05", evidence };
+      }
+      return { status: "PASS", reason: null, evidence: { ...evidence, upgrade, regression } };
+    }
+  }
   if (evaluation.status === "PASS") {
-    // Local phases cannot attest to a credential from the frozen Base.
     return blocked("budget_frozen_upgrade_and_prompt_comparison_missing:IQC-05", { phases: phaseResults.phases });
   }
   if (evaluation.status === "FAIL") {

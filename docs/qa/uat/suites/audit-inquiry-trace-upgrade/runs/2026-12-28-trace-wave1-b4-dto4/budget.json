@@ -1,0 +1,762 @@
+{
+  "phases": [
+    {
+      "phase": "budget-off",
+      "status": "PASS",
+      "env": {
+        "LUCY_QUESTION_BUDGET": "off"
+      },
+      "checks": [
+        {
+          "name": "begin_http_200",
+          "ok": true
+        },
+        {
+          "name": "question_stored",
+          "ok": true
+        },
+        {
+          "name": "original_length_recorded",
+          "ok": true
+        }
+      ],
+      "ms": 451,
+      "projectName": "lucy-trace-base-b4-1228",
+      "imageDigest": "sha256:e9f5eb42ef43ba13b7750ee06f86abadcca7bb46a73237c69f526f2576fefc40"
+    },
+    {
+      "phase": "legacy",
+      "status": "PASS",
+      "env": {
+        "LUCY_QUESTION_BUDGET_SCOPE": "legacy"
+      },
+      "checks": [
+        {
+          "name": "begin_http_200",
+          "ok": true
+        },
+        {
+          "name": "question_stored",
+          "ok": true
+        },
+        {
+          "name": "original_length_recorded",
+          "ok": true
+        }
+      ],
+      "ms": 379,
+      "projectName": "lucy-trace-base-b4-1228",
+      "imageDigest": "sha256:e9f5eb42ef43ba13b7750ee06f86abadcca7bb46a73237c69f526f2576fefc40"
+    },
+    {
+      "phase": "stable-automatic",
+      "status": "PASS",
+      "env": {
+        "LUCY_BUDGET_AUTO_ESCAPE": "1",
+        "LUCY_QUESTION_BUDGET_SCOPE": "stable"
+      },
+      "checks": [
+        {
+          "name": "five_registrations_preserve_window",
+          "ok": true
+        },
+        {
+          "name": "automatic_rollover_at_61",
+          "ok": true
+        }
+      ],
+      "ms": 37517,
+      "sample": {
+        "scope": "stable",
+        "auto": true,
+        "expectedMode": "continue",
+        "keyKind": "bq",
+        "warm": 58,
+        "attempts": [
+          {
+            "calls": 59,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 1,
+            "success": true,
+            "exhausted": false
+          }
+        ],
+        "unchangedBegins": 5,
+        "after": 1,
+        "windowChanged": true,
+        "continuous": false,
+        "stopOrdinal": null,
+        "automatic": true,
+        "thirdStopped": false,
+        "recovered": false
+      },
+      "projectName": "lucy-trace-base-b4-1228",
+      "imageDigest": "sha256:e9f5eb42ef43ba13b7750ee06f86abadcca7bb46a73237c69f526f2576fefc40"
+    },
+    {
+      "phase": "legacy-automatic",
+      "status": "PASS",
+      "env": {
+        "LUCY_BUDGET_AUTO_ESCAPE": "1",
+        "LUCY_QUESTION_BUDGET_SCOPE": "legacy"
+      },
+      "checks": [
+        {
+          "name": "five_registrations_preserve_window",
+          "ok": true
+        },
+        {
+          "name": "automatic_rollover_at_61",
+          "ok": true
+        }
+      ],
+      "ms": 52335,
+      "sample": {
+        "scope": "legacy",
+        "auto": true,
+        "expectedMode": "continue",
+        "keyKind": "scope",
+        "warm": 58,
+        "attempts": [
+          {
+            "calls": 59,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 1,
+            "success": true,
+            "exhausted": false
+          }
+        ],
+        "unchangedBegins": 5,
+        "after": 1,
+        "windowChanged": true,
+        "continuous": false,
+        "stopOrdinal": null,
+        "automatic": true,
+        "thirdStopped": false,
+        "recovered": false
+      },
+      "projectName": "lucy-trace-base-b4-1228",
+      "imageDigest": "sha256:e9f5eb42ef43ba13b7750ee06f86abadcca7bb46a73237c69f526f2576fefc40"
+    },
+    {
+      "phase": "stable-reopen",
+      "status": "PASS",
+      "env": {
+        "LUCY_BUDGET_AUTO_ESCAPE": "0",
+        "LUCY_QUESTION_BUDGET_SCOPE": "stable",
+        "QUESTION_BUDGET_MAX_CONTINUATIONS_WHEN_BEGIN_INACTIVE": "0"
+      },
+      "checks": [
+        {
+          "name": "five_registrations_preserve_window",
+          "ok": true
+        },
+        {
+          "name": "budget_scope_continuous",
+          "ok": true
+        },
+        {
+          "name": "third_call_budget_stop",
+          "ok": true
+        },
+        {
+          "name": "inactive_new_question_restores_query",
+          "ok": true
+        }
+      ],
+      "ms": 82712,
+      "sample": {
+        "scope": "stable",
+        "auto": false,
+        "expectedMode": "new_question",
+        "keyKind": "bq",
+        "warm": 58,
+        "attempts": [
+          {
+            "calls": 59,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": false,
+            "exhausted": true
+          }
+        ],
+        "unchangedBegins": 5,
+        "nextMode": "new_question",
+        "declaration": true,
+        "declarationError": null,
+        "retry": true,
+        "after": 1,
+        "windowChanged": true,
+        "continuous": true,
+        "stopOrdinal": 3,
+        "automatic": false,
+        "thirdStopped": true,
+        "recovered": true
+      },
+      "projectName": "lucy-trace-base-b4-1228",
+      "imageDigest": "sha256:e9f5eb42ef43ba13b7750ee06f86abadcca7bb46a73237c69f526f2576fefc40"
+    },
+    {
+      "phase": "legacy-reopen",
+      "status": "PASS",
+      "env": {
+        "LUCY_BUDGET_AUTO_ESCAPE": "0",
+        "LUCY_QUESTION_BUDGET_SCOPE": "legacy",
+        "QUESTION_BUDGET_MAX_CONTINUATIONS_WHEN_BEGIN_INACTIVE": "0"
+      },
+      "checks": [
+        {
+          "name": "five_registrations_preserve_window",
+          "ok": true
+        },
+        {
+          "name": "budget_scope_continuous",
+          "ok": true
+        },
+        {
+          "name": "third_call_budget_stop",
+          "ok": true
+        },
+        {
+          "name": "inactive_new_question_restores_query",
+          "ok": true
+        }
+      ],
+      "ms": 43108,
+      "sample": {
+        "scope": "legacy",
+        "auto": false,
+        "expectedMode": "new_question",
+        "keyKind": "scope",
+        "warm": 58,
+        "attempts": [
+          {
+            "calls": 59,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": false,
+            "exhausted": true
+          }
+        ],
+        "unchangedBegins": 5,
+        "nextMode": "new_question",
+        "declaration": true,
+        "declarationError": null,
+        "retry": true,
+        "after": 1,
+        "windowChanged": true,
+        "continuous": true,
+        "stopOrdinal": 3,
+        "automatic": false,
+        "thirdStopped": true,
+        "recovered": true
+      },
+      "projectName": "lucy-trace-base-b4-1228",
+      "imageDigest": "sha256:e9f5eb42ef43ba13b7750ee06f86abadcca7bb46a73237c69f526f2576fefc40"
+    },
+    {
+      "phase": "stable-automatic-reopen",
+      "status": "PASS",
+      "env": {
+        "LUCY_BUDGET_AUTO_ESCAPE": "1",
+        "LUCY_QUESTION_BUDGET_SCOPE": "stable",
+        "QUESTION_BUDGET_MAX_CONTINUATIONS_WHEN_BEGIN_INACTIVE": "0"
+      },
+      "checks": [
+        {
+          "name": "five_registrations_preserve_window",
+          "ok": true
+        },
+        {
+          "name": "automatic_rollover_at_61",
+          "ok": true
+        }
+      ],
+      "ms": 36928,
+      "sample": {
+        "scope": "stable",
+        "auto": true,
+        "expectedMode": "new_question",
+        "keyKind": "bq",
+        "warm": 58,
+        "attempts": [
+          {
+            "calls": 59,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 1,
+            "success": true,
+            "exhausted": false
+          }
+        ],
+        "unchangedBegins": 5,
+        "after": 1,
+        "windowChanged": true,
+        "continuous": false,
+        "stopOrdinal": null,
+        "automatic": true,
+        "thirdStopped": false,
+        "recovered": false
+      },
+      "projectName": "lucy-trace-base-b4-1228",
+      "imageDigest": "sha256:e9f5eb42ef43ba13b7750ee06f86abadcca7bb46a73237c69f526f2576fefc40"
+    },
+    {
+      "phase": "legacy-automatic-reopen",
+      "status": "PASS",
+      "env": {
+        "LUCY_BUDGET_AUTO_ESCAPE": "1",
+        "LUCY_QUESTION_BUDGET_SCOPE": "legacy",
+        "QUESTION_BUDGET_MAX_CONTINUATIONS_WHEN_BEGIN_INACTIVE": "0"
+      },
+      "checks": [
+        {
+          "name": "five_registrations_preserve_window",
+          "ok": true
+        },
+        {
+          "name": "automatic_rollover_at_61",
+          "ok": true
+        }
+      ],
+      "ms": 34810,
+      "sample": {
+        "scope": "legacy",
+        "auto": true,
+        "expectedMode": "new_question",
+        "keyKind": "scope",
+        "warm": 58,
+        "attempts": [
+          {
+            "calls": 59,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 1,
+            "success": true,
+            "exhausted": false
+          }
+        ],
+        "unchangedBegins": 5,
+        "after": 1,
+        "windowChanged": true,
+        "continuous": false,
+        "stopOrdinal": null,
+        "automatic": true,
+        "thirdStopped": false,
+        "recovered": false
+      },
+      "projectName": "lucy-trace-base-b4-1228",
+      "imageDigest": "sha256:e9f5eb42ef43ba13b7750ee06f86abadcca7bb46a73237c69f526f2576fefc40"
+    },
+    {
+      "phase": "budget-threshold",
+      "status": "PASS",
+      "sample": {
+        "scope": "stable",
+        "auto": false,
+        "expectedMode": "continue",
+        "keyKind": "bq",
+        "warm": 58,
+        "attempts": [
+          {
+            "calls": 59,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": false,
+            "exhausted": true
+          }
+        ],
+        "unchangedBegins": 5,
+        "nextMode": "continue",
+        "declaration": true,
+        "declarationError": null,
+        "retry": true,
+        "after": 1,
+        "windowChanged": true,
+        "continuous": true,
+        "stopOrdinal": 3,
+        "automatic": false,
+        "thirdStopped": true,
+        "recovered": true
+      },
+      "projectName": "lucy-trace-base-b4-1228",
+      "imageDigest": "sha256:e9f5eb42ef43ba13b7750ee06f86abadcca7bb46a73237c69f526f2576fefc40"
+    },
+    {
+      "phase": "legacy-threshold",
+      "status": "PASS",
+      "sample": {
+        "scope": "legacy",
+        "auto": false,
+        "expectedMode": "continue",
+        "keyKind": "scope",
+        "warm": 58,
+        "attempts": [
+          {
+            "calls": 59,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": false,
+            "exhausted": true
+          }
+        ],
+        "unchangedBegins": 5,
+        "nextMode": "continue",
+        "declaration": true,
+        "declarationError": null,
+        "retry": true,
+        "after": 1,
+        "windowChanged": true,
+        "continuous": true,
+        "stopOrdinal": 3,
+        "automatic": false,
+        "thirdStopped": true,
+        "recovered": true
+      },
+      "projectName": "lucy-trace-base-b4-1228",
+      "imageDigest": "sha256:e9f5eb42ef43ba13b7750ee06f86abadcca7bb46a73237c69f526f2576fefc40"
+    }
+  ],
+  "upgradeB1": {
+    "project": "lucy-trace-base-b4-1228",
+    "volume": "lucy-trace-base-b4-1228_lucy-demo-data",
+    "base": "sha256:e12be06b5c07b7c13b71a05c250e9136946c6842a2aa3feab68c7149a60c9988",
+    "arms": {
+      "stable": {
+        "before": {
+          "image": "sha256:e12be06b5c07b7c13b71a05c250e9136946c6842a2aa3feab68c7149a60c9988",
+          "sha": "954e7d14b588faa990e0375dd75d1f38431320a5",
+          "dirty": false
+        },
+        "successes": 60,
+        "stop": {
+          "reason": "question_budget_exhausted",
+          "action": "lucy_continue_question",
+          "mode": "continue",
+          "issued": true
+        },
+        "original": {
+          "calls": 60,
+          "window_id": 0,
+          "continuations": 0,
+          "continuation_policy": "inactive"
+        },
+        "after": {
+          "image": "sha256:e9f5eb42ef43ba13b7750ee06f86abadcca7bb46a73237c69f526f2576fefc40",
+          "sha": "485778460459f4d0061c610648e2b6a5e6a261c3",
+          "dirty": false
+        },
+        "persisted": {
+          "calls": 60,
+          "window_id": 0,
+          "continuations": 0,
+          "continuation_policy": "inactive"
+        },
+        "newStop": {
+          "reason": "question_budget_exhausted",
+          "action": "lucy_continue_question",
+          "mode": "continue",
+          "issued": true
+        },
+        "declared": true,
+        "retry": true,
+        "final": {
+          "calls": 1,
+          "window_id": 1,
+          "continuations": 1,
+          "continuation_policy": "inactive"
+        },
+        "candidate": {
+          "scope": "stable",
+          "auto": false,
+          "expectedMode": "continue",
+          "keyKind": "bq",
+          "warm": 58,
+          "attempts": [
+            {
+              "calls": 59,
+              "success": true,
+              "exhausted": false
+            },
+            {
+              "calls": 60,
+              "success": true,
+              "exhausted": false
+            },
+            {
+              "calls": 60,
+              "success": false,
+              "exhausted": true
+            }
+          ],
+          "unchangedBegins": 5,
+          "nextMode": "continue",
+          "declaration": true,
+          "declarationError": null,
+          "retry": true,
+          "after": 1,
+          "windowChanged": true,
+          "continuous": true,
+          "stopOrdinal": 3,
+          "automatic": false,
+          "thirdStopped": true,
+          "recovered": true
+        }
+      },
+      "legacy": {
+        "before": {
+          "image": "sha256:e12be06b5c07b7c13b71a05c250e9136946c6842a2aa3feab68c7149a60c9988",
+          "sha": "954e7d14b588faa990e0375dd75d1f38431320a5",
+          "dirty": false
+        },
+        "successes": 60,
+        "stop": {
+          "reason": "question_budget_exhausted",
+          "action": "lucy_continue_question",
+          "mode": "continue",
+          "issued": true
+        },
+        "original": {
+          "calls": 60,
+          "window_id": 0,
+          "continuations": 0,
+          "continuation_policy": "inactive"
+        },
+        "after": {
+          "image": "sha256:e9f5eb42ef43ba13b7750ee06f86abadcca7bb46a73237c69f526f2576fefc40",
+          "sha": "485778460459f4d0061c610648e2b6a5e6a261c3",
+          "dirty": false
+        },
+        "persisted": {
+          "calls": 60,
+          "window_id": 0,
+          "continuations": 0,
+          "continuation_policy": "inactive"
+        },
+        "newStop": {
+          "reason": "question_budget_exhausted",
+          "action": "lucy_continue_question",
+          "mode": "continue",
+          "issued": true
+        },
+        "declared": true,
+        "retry": true,
+        "final": {
+          "calls": 1,
+          "window_id": 1,
+          "continuations": 1,
+          "continuation_policy": "inactive"
+        },
+        "candidate": {
+          "scope": "legacy",
+          "auto": false,
+          "expectedMode": "continue",
+          "keyKind": "scope",
+          "warm": 58,
+          "attempts": [
+            {
+              "calls": 59,
+              "success": true,
+              "exhausted": false
+            },
+            {
+              "calls": 60,
+              "success": true,
+              "exhausted": false
+            },
+            {
+              "calls": 60,
+              "success": false,
+              "exhausted": true
+            }
+          ],
+          "unchangedBegins": 5,
+          "nextMode": "continue",
+          "declaration": true,
+          "declarationError": null,
+          "retry": true,
+          "after": 1,
+          "windowChanged": true,
+          "continuous": true,
+          "stopOrdinal": 3,
+          "automatic": false,
+          "thirdStopped": true,
+          "recovered": true
+        }
+      }
+    }
+  },
+  "restored": {
+    "image": "sha256:e9f5eb42ef43ba13b7750ee06f86abadcca7bb46a73237c69f526f2576fefc40",
+    "ready": true,
+    "dirty": false,
+    "sha": "485778460459f4d0061c610648e2b6a5e6a261c3",
+    "overrides": 0
+  },
+  "regression": {
+    "sha": "485778460459f4d0061c610648e2b6a5e6a261c3",
+    "digest": "c2b61329d6531441759ddf788c14a0d1583759122ac4d38ae48339fee5c6b2f7",
+    "files": [
+      {
+        "name": "mcp-proxy-instructions.test.ts",
+        "total": 36,
+        "passed": 36
+      },
+      {
+        "name": "mcp-proxy-smoke.test.ts",
+        "total": 36,
+        "passed": 36
+      },
+      {
+        "name": "question-budget-auto-escape.test.ts",
+        "total": 4,
+        "passed": 4
+      },
+      {
+        "name": "question-budget-bypass-scope.test.ts",
+        "total": 4,
+        "passed": 4
+      },
+      {
+        "name": "question-budget-closure.test.ts",
+        "total": 5,
+        "passed": 5
+      },
+      {
+        "name": "question-budget-continuation.test.ts",
+        "total": 17,
+        "passed": 17
+      },
+      {
+        "name": "question-budget-escape.test.ts",
+        "total": 13,
+        "passed": 13
+      },
+      {
+        "name": "question-budget-failed-cap.test.ts",
+        "total": 4,
+        "passed": 4
+      },
+      {
+        "name": "question-budget-incident-regression.test.ts",
+        "total": 4,
+        "passed": 4
+      },
+      {
+        "name": "question-budget-inflight-roundtrip.test.ts",
+        "total": 2,
+        "passed": 2
+      },
+      {
+        "name": "question-budget-refund.test.ts",
+        "total": 3,
+        "passed": 3
+      },
+      {
+        "name": "question-budget-retrospective-csv.test.ts",
+        "total": 2,
+        "passed": 2
+      },
+      {
+        "name": "question-budget-retrospective-snapshot.test.ts",
+        "total": 9,
+        "passed": 9
+      },
+      {
+        "name": "question-budget-scope-identity.test.ts",
+        "total": 8,
+        "passed": 8
+      },
+      {
+        "name": "question-budget-settlement.test.ts",
+        "total": 4,
+        "passed": 4
+      },
+      {
+        "name": "question-budget-tiering.test.ts",
+        "total": 5,
+        "passed": 5
+      },
+      {
+        "name": "question-budget-turn-supersede.test.ts",
+        "total": 9,
+        "passed": 9
+      },
+      {
+        "name": "question-budget-window-mode.test.ts",
+        "total": 15,
+        "passed": 15
+      },
+      {
+        "name": "question-budget.test.ts",
+        "total": 12,
+        "passed": 12
+      }
+    ],
+    "total": 192,
+    "success": true,
+    "runId": "vitest-1798451440918"
+  }
+}

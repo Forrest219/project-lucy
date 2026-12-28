@@ -87,8 +87,7 @@ export async function runAccessSequences(ctx) {
   return records;
 }
 
-// Engineering replay only. These observations come from separate restarts,
-// so they cannot promote the strict runner's single-run verdict.
+// Pure checks for both historical receipts and the opt-in same-run controls.
 export function checkIdentityChange(flip) {
   const matches = (row, cls) => row?.call === cls && row.base === cls && row.current === cls;
   return flip?.originalRestored === true && matches(flip.before, "integration")

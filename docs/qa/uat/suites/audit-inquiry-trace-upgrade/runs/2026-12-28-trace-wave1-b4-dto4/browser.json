@@ -1,0 +1,525 @@
+{
+  "wm": {
+    "initial": {
+      "status": 200,
+      "ms": 339,
+      "gen": 21708,
+      "rows": 50,
+      "total": 127
+    },
+    "change": {
+      "before": {
+        "generation": 21708,
+        "total": 127
+      },
+      "after": {
+        "generation": 21819,
+        "total": 75
+      }
+    },
+    "removedListed": 19,
+    "stale": {
+      "status": 409,
+      "ms": 6,
+      "code": "AUDIT_READ_VIEW_INVALIDATED"
+    },
+    "facet": {
+      "status": 409,
+      "ms": 6,
+      "code": "AUDIT_READ_VIEW_INVALIDATED"
+    },
+    "fresh": [
+      {
+        "status": 200,
+        "ms": 11,
+        "gen": 21819,
+        "rows": 50,
+        "total": 75
+      },
+      {
+        "status": 200,
+        "ms": 13,
+        "gen": 21819,
+        "rows": 25,
+        "total": 75
+      }
+    ],
+    "freshFacet": {
+      "status": 200,
+      "ms": 6
+    },
+    "matched": 75,
+    "ok": true,
+    "restore": {
+      "before": {
+        "generation": 21819,
+        "total": 75
+      },
+      "after": {
+        "generation": 21955,
+        "total": 127
+      }
+    }
+  },
+  "race7": {
+    "lists": [
+      {
+        "atMs": 571,
+        "status": 200,
+        "apiMs": 195,
+        "round": 1,
+        "sameFilter": true,
+        "generation": 21955,
+        "total": 127
+      },
+      {
+        "atMs": 3681,
+        "status": 200,
+        "apiMs": 554,
+        "round": 2,
+        "sameFilter": true,
+        "generation": 22066,
+        "total": 75
+      },
+      {
+        "atMs": 38921,
+        "status": 200,
+        "apiMs": 42,
+        "round": 3,
+        "sameFilter": true,
+        "generation": 22220,
+        "total": 127
+      }
+    ],
+    "facets": [
+      {
+        "atMs": 3126,
+        "status": 409,
+        "apiMs": 2539,
+        "round": 1,
+        "facet": "accessClass",
+        "error": "AUDIT_READ_VIEW_INVALIDATED"
+      },
+      {
+        "atMs": 6770,
+        "status": 409,
+        "apiMs": 3082,
+        "round": 2,
+        "facet": "outcome",
+        "error": "AUDIT_READ_VIEW_INVALIDATED"
+      },
+      {
+        "atMs": 38950,
+        "status": 200,
+        "apiMs": 17,
+        "round": 3,
+        "facet": "accessClass"
+      },
+      {
+        "atMs": 38952,
+        "status": 200,
+        "apiMs": 21,
+        "round": 3,
+        "facet": "outcome"
+      },
+      {
+        "atMs": 38975,
+        "status": 200,
+        "apiMs": 23,
+        "round": 3,
+        "facet": "tool"
+      },
+      {
+        "atMs": 38982,
+        "status": 200,
+        "apiMs": 25,
+        "round": 3,
+        "facet": "questionState"
+      },
+      {
+        "atMs": 38991,
+        "status": 200,
+        "apiMs": 14,
+        "round": 3,
+        "facet": "truncated"
+      },
+      {
+        "atMs": 39000,
+        "status": 200,
+        "apiMs": 14,
+        "round": 3,
+        "facet": "sqlSent"
+      },
+      {
+        "atMs": 39005,
+        "status": 200,
+        "apiMs": 14,
+        "round": 3,
+        "facet": "sqlExec"
+      },
+      {
+        "atMs": 39018,
+        "status": 200,
+        "apiMs": 17,
+        "round": 3,
+        "facet": "deliveryState"
+      }
+    ],
+    "changes": [
+      {
+        "before": {
+          "generation": 21955,
+          "total": 127
+        },
+        "after": {
+          "generation": 22066,
+          "total": 75
+        }
+      },
+      {
+        "before": {
+          "generation": 22066,
+          "total": 75
+        },
+        "after": {
+          "generation": 22220,
+          "total": 127
+        }
+      }
+    ],
+    "probes": [
+      true,
+      true
+    ],
+    "focus": true,
+    "staleMs": 6822,
+    "offered": true,
+    "heldMs": 32019,
+    "held": true,
+    "beforeManual": 2,
+    "stillOffered": true,
+    "focusHeld": true,
+    "manualMs": 113,
+    "focusEnd": true,
+    "client": "159.0.8154.113",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "mcpCalls": 2
+  },
+  "fallback": {
+    "lists": [
+      {
+        "atMs": 309,
+        "status": 200,
+        "apiMs": 86,
+        "round": 1,
+        "sameFilter": true,
+        "generation": 22256,
+        "total": 127
+      },
+      {
+        "atMs": 2529,
+        "status": 200,
+        "apiMs": 11,
+        "round": 2,
+        "sameFilter": true,
+        "generation": 22385,
+        "total": 75
+      },
+      {
+        "atMs": 36737,
+        "status": 200,
+        "apiMs": 31,
+        "round": null,
+        "sameFilter": false,
+        "total": 127
+      },
+      {
+        "atMs": 37454,
+        "status": 200,
+        "apiMs": 16,
+        "round": null,
+        "sameFilter": false,
+        "total": 127
+      },
+      {
+        "atMs": 38006,
+        "status": 200,
+        "apiMs": 25,
+        "round": 4,
+        "sameFilter": true,
+        "generation": 22521,
+        "total": 127
+      }
+    ],
+    "facets": [
+      {
+        "atMs": 2517,
+        "status": 409,
+        "apiMs": 2201,
+        "round": 1,
+        "facet": "accessClass",
+        "error": "AUDIT_READ_VIEW_INVALIDATED"
+      },
+      {
+        "atMs": 4600,
+        "status": 409,
+        "apiMs": 2062,
+        "round": 2,
+        "facet": "accessClass",
+        "error": "AUDIT_READ_VIEW_INVALIDATED"
+      },
+      {
+        "atMs": 38037,
+        "status": 200,
+        "apiMs": 9,
+        "round": 4,
+        "facet": "accessClass"
+      },
+      {
+        "atMs": 38037,
+        "status": 200,
+        "apiMs": 13,
+        "round": 4,
+        "facet": "outcome"
+      },
+      {
+        "atMs": 38047,
+        "status": 200,
+        "apiMs": 10,
+        "round": 4,
+        "facet": "questionState"
+      },
+      {
+        "atMs": 38052,
+        "status": 200,
+        "apiMs": 14,
+        "round": 4,
+        "facet": "tool"
+      },
+      {
+        "atMs": 38057,
+        "status": 200,
+        "apiMs": 9,
+        "round": 4,
+        "facet": "truncated"
+      },
+      {
+        "atMs": 38062,
+        "status": 200,
+        "apiMs": 9,
+        "round": 4,
+        "facet": "sqlSent"
+      },
+      {
+        "atMs": 38116,
+        "status": 200,
+        "apiMs": 58,
+        "round": 4,
+        "facet": "sqlExec"
+      },
+      {
+        "atMs": 38212,
+        "status": 200,
+        "apiMs": 149,
+        "round": 4,
+        "facet": "deliveryState"
+      }
+    ],
+    "changes": [
+      {
+        "before": {
+          "generation": 22256,
+          "total": 127
+        },
+        "after": {
+          "generation": 22385,
+          "total": 75
+        }
+      },
+      {
+        "before": {
+          "generation": 22385,
+          "total": 75
+        },
+        "after": {
+          "generation": 22521,
+          "total": 127
+        }
+      }
+    ],
+    "probes": [
+      true
+    ],
+    "focus": true,
+    "staleMs": 4656,
+    "offered": true,
+    "heldMs": 32016,
+    "held": true,
+    "beforeManual": 2,
+    "stillOffered": true,
+    "focusHeld": true,
+    "original": [
+      {
+        "offset": 0,
+        "status": 200,
+        "browserMs": 86,
+        "apiMs": 31,
+        "sameFilter": true,
+        "schema": null,
+        "accessClass": null,
+        "token": false,
+        "total": 127,
+        "rows": 50,
+        "distinct": 50,
+        "countsNotice": true,
+        "focus": true,
+        "parallelMcp": true
+      },
+      {
+        "offset": 50,
+        "status": 200,
+        "browserMs": 66,
+        "apiMs": 16,
+        "sameFilter": true,
+        "schema": null,
+        "accessClass": null,
+        "token": false,
+        "total": 127,
+        "rows": 50,
+        "distinct": 100,
+        "countsNotice": true,
+        "focus": true,
+        "parallelMcp": true
+      },
+      {
+        "offset": 0,
+        "status": 200,
+        "browserMs": 82,
+        "apiMs": 25,
+        "sameFilter": true,
+        "schema": "1",
+        "accessClass": "all",
+        "token": false,
+        "total": 127,
+        "rows": 50,
+        "distinct": 100,
+        "countsNotice": false,
+        "focus": true,
+        "parallelMcp": true
+      }
+    ],
+    "focusEnd": true,
+    "client": "159.0.8154.113",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "mcpCalls": 4
+  },
+  "paged": {
+    "runId": "trace-b4-1228-r1",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "version": "159.0.8154.113",
+    "pageErrors": 0,
+    "steps": [
+      {
+        "name": "open",
+        "filter": "interactive",
+        "offset": 0,
+        "focus": true,
+        "pass": true,
+        "status": 200,
+        "sentReadToken": false,
+        "pinned": false,
+        "apiMs": 29,
+        "total": 52,
+        "generation": 22220,
+        "browserMs": 235,
+        "rows": 50,
+        "elapsedMs": 235,
+        "focusEnd": true,
+        "parallelMcp": true
+      },
+      {
+        "name": "probe",
+        "filter": "probe",
+        "offset": 0,
+        "focus": true,
+        "pass": true,
+        "status": 200,
+        "sentReadToken": false,
+        "pinned": false,
+        "apiMs": 27,
+        "total": 2,
+        "generation": 22220,
+        "browserMs": 86,
+        "rows": 2,
+        "elapsedMs": 86,
+        "focusEnd": true,
+        "parallelMcp": true
+      },
+      {
+        "name": "integration",
+        "filter": "integration",
+        "offset": 0,
+        "focus": true,
+        "pass": true,
+        "status": 200,
+        "sentReadToken": false,
+        "pinned": false,
+        "apiMs": 28,
+        "total": 5,
+        "generation": 22238,
+        "browserMs": 62,
+        "rows": 5,
+        "elapsedMs": 62,
+        "focusEnd": true,
+        "parallelMcp": true
+      },
+      {
+        "name": "all",
+        "filter": "all",
+        "offset": 0,
+        "focus": true,
+        "pass": true,
+        "status": 200,
+        "sentReadToken": false,
+        "pinned": false,
+        "apiMs": 9,
+        "total": 60,
+        "generation": 22238,
+        "browserMs": 55,
+        "rows": 50,
+        "elapsedMs": 55,
+        "focusEnd": true,
+        "parallelMcp": true
+      },
+      {
+        "name": "next",
+        "filter": "all",
+        "offset": 50,
+        "focus": true,
+        "pass": true,
+        "status": 200,
+        "sentReadToken": true,
+        "pinned": true,
+        "apiMs": 9,
+        "total": 60,
+        "generation": 22238,
+        "browserMs": 54,
+        "rows": 10,
+        "distinctAcrossPages": 60,
+        "window": "complete",
+        "elapsedMs": 54,
+        "focusEnd": true,
+        "parallelMcp": true
+      }
+    ]
+  }
+}

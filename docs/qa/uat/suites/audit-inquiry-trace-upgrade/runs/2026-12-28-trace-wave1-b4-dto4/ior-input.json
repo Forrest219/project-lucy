@@ -1,0 +1,22 @@
+{
+  "purpose": "Wave 1 B4 isolated Wf, IOR-04/06/07/08",
+  "authorizationRefs": [
+    "docs/plans/lucy-20261209-lucy-io-full-record-plan.md#开工前置",
+    "docs/qa/uat/suites/lucy-io-full-record/fixtures-ior.md#基建差集与适用授权",
+    "docs/qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-narrow-2/2026-12-10-ior-suite-narrow.md",
+    "2026-12-28 委托人 Wave 1 授权，核对 REQ-0219 授权范围后同步推进",
+    "2026-12-28 委托人确认 Wave 1 第二批，主干候选复验与三套测试基建、联合验收",
+    "2026-12-28 委托人同意 Wave 1 第三批，明确授权范围后推进修复及 IOR 故障验收。沿用原 SC-04 Wf，排除 SC-23–26。",
+    "2026-12-28 委托人同意第四批，同步推进 IOR 剩余故障验收。沿用既有隔离测试点。"
+  ],
+  "scope": "Existing Wf only: commit gate, POST and SSE ledger admission, projection failure and catch-up, isolated reconciliation and backfill, terminal, prepare and transport failure, delivery ordering and disconnects. No kill, table rename, external routes or new bridges.",
+  "project": "lucy-ior-trace-b4-1228",
+  "image": "sha256:e9f5eb42ef43ba13b7750ee06f86abadcca7bb46a73237c69f526f2576fefc40",
+  "volumes": [
+    "lucy-ior-trace-b4-1228_lucy-demo-data"
+  ],
+  "webui": "http://127.0.0.1:56251",
+  "mcp": "http://127.0.0.1:58251/mcp",
+  "gitSha": "485778460459f4d0061c610648e2b6a5e6a261c3",
+  "restore": "clear+GET empty, recreate with original Compose, admin route absent, MCP control succeeds, down without -v"
+}
