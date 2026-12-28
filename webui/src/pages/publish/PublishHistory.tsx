@@ -12,6 +12,7 @@ import {
 } from "../../components/ui";
 import { apiGet } from "../../lib/apiClient";
 import { useUrlMirroredField } from "../../lib/useUrlMirroredField";
+import { useDebouncedSearchValue, useStablePage } from "../../lib/useDebouncedSearchValue";
 import {
   PUBLISH_HISTORY_PAGE_SIZE,
   coerceTrigger,
@@ -397,6 +398,7 @@ export function PublishHistory() {
   const trigger = searchParams.get("trigger") ?? "";
   const reindexStatus = searchParams.get("reindexStatus") ?? "";
   const actor = searchParams.get("actor") ?? "";
+  const debouncedActor = useDebouncedSearchValue(actor);
 
   // ── 局部状态镜像（Spec §5.2／§5.3）──────────────────────────────────────
   // 「操作人」输入框的 `value` 由本地 state 驱动，URL 作为下游事实源跟随。
@@ -488,10 +490,23 @@ export function PublishHistory() {
     [since, until, trigger, reindexStatus, actor]
   );
 
+  const actorPending = actor !== debouncedActor;
+  // Reset pagination together with the committed actor so editing from page 2
+  // never fires an intermediate page-1 request for the old actor.
+  const lastCommittedActorRef = useRef(debouncedActor);
+  const actorJustCommittedChange = lastCommittedActorRef.current !== debouncedActor;
+  const stablePage = useStablePage(page, actorPending);
+  const queryPage = actorPending ? stablePage : actorJustCommittedChange ? 0 : page;
+  useEffect(() => {
+    if (!actorJustCommittedChange) return;
+    lastCommittedActorRef.current = debouncedActor;
+    setPage(0);
+  }, [actorJustCommittedChange, debouncedActor]);
   const queryStr = buildQuery({
     ...filterParams,
+    actor: debouncedActor || undefined,
     limit: PUBLISH_HISTORY_PAGE_SIZE,
-    offset: page * PUBLISH_HISTORY_PAGE_SIZE
+    offset: queryPage * PUBLISH_HISTORY_PAGE_SIZE
   });
   const exportUrl = `/api/semantic-assets/releases/export.csv${buildQuery(filterParams)}`;
 
@@ -822,7 +837,7 @@ export function PublishHistory() {
                 <button
                   type="button"
                   className="pl-btn pl-btn--ghost text-sm"
-                  disabled={page === 0}
+                  disabled={page === 0 || actorPending}
                   onClick={() => setPage(page - 1)}
                   data-testid="publish-history-prev"
                 >
@@ -834,7 +849,7 @@ export function PublishHistory() {
                 <button
                   type="button"
                   className="pl-btn pl-btn--ghost text-sm"
-                  disabled={page >= totalPages - 1}
+                  disabled={page >= totalPages - 1 || actorPending}
                   onClick={() => setPage(page + 1)}
                   data-testid="publish-history-next"
                 >
