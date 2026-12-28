@@ -21,6 +21,13 @@ import { aggregateHints } from "./aggregate-recovery.js";
 import type { ToolProfile } from "../mcp/tool-registry.js";
 
 
+function filterValuesIssue(reason: string): "missing" | "overflow" | undefined {
+  if (reason === "invalid_arguments:lucy_query:filters_values_required" ||
+      reason === "invalid_arguments:lucy_explain_query:filters_values_required") return "missing";
+  if (reason === "invalid_arguments:lucy_query:filters_values_too_many" ||
+      reason === "invalid_arguments:lucy_explain_query:filters_values_too_many") return "overflow";
+}
+
 export const UNQUALIFIED_SEGMENT = "invalid_arguments:lucy_query:unqualified_segment";
 export const SEGMENT_REPAIR = "核对已授权定义，在 segments 的每个短名前加上所属来源和点号，改为 source.segment 后再查询。保留原有筛选和关联。分析指标时请核实分段与基础指标的来源一致。无法确认时请联系数据治理方。";
 
@@ -1155,7 +1162,15 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
       feedback.category = "input";
       feedback.userMessage = "当前数据源受行权限保护，filters 过滤树结构超出受控深度、叶子数量限制或包含无效/不可见字段。";
       feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
-      feedback.userAction = withTrace("请简化 filters 过滤树（嵌套深度不超过 3、叶子总数不超过 20、仅引用 lucy_read_source 返回的可见字段与合法运算符）后重新发起 lucy_query。", traceId);
+      feedback.userAction = withTrace("请简化 filters 过滤树（嵌套深度不超过 3、叶子总数不超过 20、in 和 not_in 每个条件限 1 至 32 项、仅引用 lucy_read_source 返回的可见字段与合法运算符）后重新发起 lucy_query。", traceId);
+    } else if (filterValuesIssue(rawReason)) {
+      const overflow = filterValuesIssue(rawReason) === "overflow";
+      feedback.category = "input";
+      feedback.userMessage = overflow ? "in 或 not_in 条件的值超过 32 项上限。" : "in 或 not_in 条件缺少非空值数组。";
+      feedback.impact = "本次查询在执行前被拦截，未返回数据结果。";
+      feedback.userAction = withTrace(overflow
+        ? "请保留完整筛选范围。若值来自同一连接内已声明的关联，请在同一查询中直接用关联表字段过滤。否则请确认可否缩小范围，不要截断或分批拼接。"
+        : "请用 values 数组提供 1 至 32 项，再发起查询。", traceId);
     } else if (rawReason === "invalid_arguments:lucy_query:filters_op_unsupported") {
       feedback.category = "input";
       feedback.userMessage = "filters 条件使用了不支持的过滤运算符。";
@@ -1991,6 +2006,7 @@ function buildFeedbackForEnvelope(
     if (hasReason) {
       const rawReason = typeof base.reason === "string" ? base.reason.trim() : "";
       const preservedReason =
+        filterValuesIssue(rawReason) !== undefined ||
         rawReason === UNQUALIFIED_SEGMENT ||
         rawReason === "invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped" ||
         rawReason === "invalid_arguments:lucy_query:measures_expr_unsafe_on_scoped" ||

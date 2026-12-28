@@ -1484,6 +1484,12 @@ describe("MCP proxy smoke", () => {
           reason: "invalid_arguments:lucy_query:filters_field_unsafe"
         },
         {
+          id: "lucy-query-invalid-filter-large-in",
+          tool: "lucy_query",
+          args: { connectionId: "mysql-aliyun", measures: ["superstore_orders.sales"], filters: [{ field: "superstore_orders.region", op: "in", values: Array(33).fill("do-not-echo") }], limit: 10 },
+          reason: "invalid_arguments:lucy_query:filters_values_too_many"
+        },
+        {
           id: "lucy-query-invalid-filter-empty-in",
           tool: "lucy_query",
           args: { connectionId: "mysql-aliyun", measures: ["superstore_orders.sales"], filters: [{ field: "superstore_orders.region", op: "in", values: [] }], limit: 10 },
@@ -1617,7 +1623,9 @@ describe("MCP proxy smoke", () => {
         expect(body.result.isError).toBe(true);
         expect(body.result.data?.reason).toBe("invalid_arguments");
         const expectedUserMessage =
-          call.reason === "invalid_arguments:lucy_query:filters_op_unsupported"
+          call.reason === "invalid_arguments:lucy_query:filters_values_required" ? "in 或 not_in 条件缺少非空值数组。"
+            : call.reason === "invalid_arguments:lucy_query:filters_values_too_many" ? "in 或 not_in 条件的值超过 32 项上限。"
+            : call.reason === "invalid_arguments:lucy_query:filters_op_unsupported"
             ? "filters 条件使用了不支持的过滤运算符。"
             : call.reason === "invalid_arguments:lucy_query:dimensions_items_must_be_objects"
               ? "dimensions 数组中的每一项必须是对象。"
@@ -1627,6 +1635,10 @@ describe("MCP proxy smoke", () => {
           category: "input",
           userMessage: expectedUserMessage
         });
+        if (call.reason.includes("filters_values_")) {
+          expect(body.result.data).toMatchObject({ detail_reason: call.reason.split(":").pop(), retryable: false });
+          expect(JSON.stringify(body)).not.toContain("do-not-echo");
+        }
         const invalidText = body.result.content?.[0]?.text ?? "";
         expect(invalidText).toMatch(/[一-龥]/);
         expect(invalidText).toContain("下一步");

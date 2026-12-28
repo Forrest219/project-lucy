@@ -60,6 +60,7 @@ import {
   resolveUpstreamBodyCaps,
   UpstreamBodyLimitError
 } from "./upstream-body-limit.js";
+import { MAX_SCOPED_FILTER_IN_ITEMS } from "./scoped-filter-guard.js";
 import { stringifyInquiryResponse, isFailurePayload, classifyLocalReasonCategory, databaseDefinitionGuide, SEGMENT_REPAIR, UNQUALIFIED_SEGMENT, type InquiryFeedbackContext } from "./inquiry-feedback.js";
 import {
   integrationQuestionBudgetExemptEnabled,
@@ -2103,7 +2104,7 @@ function semanticQueryInputProperties(maxLimit: number) {
               "Operator: eq, ne, gt, gte, lt, lte, in, not_in, contains, like, starts_with, ends_with, is_null, is_not_null. For a range use gte + lt (between is not supported)."
           },
           value: {},
-          values: { type: "array" }
+          values: { type: "array", description: `For in and not_in, supply 1 to ${MAX_SCOPED_FILTER_IN_ITEMS} items. Never truncate the list.` }
         },
         required: ["field"],
         additionalProperties: true
@@ -2123,7 +2124,10 @@ function semanticQueryInputProperties(maxLimit: number) {
       description: 'Group by exact schema identifiers, e.g. [{"field":"source.event_date","granularity":"month"}]. Entries must be objects; bare string entries are rejected. Do not sort by a time-grain alias.',
       items: semanticFieldRef
     },
-    filters: { anyOf: [filterRef, { type: "array", items: filterRef }] },
+    filters: {
+      description: `数据库结构化过滤：in、not_in 每个条件的 values 数组限 1 至 ${MAX_SCOPED_FILTER_IN_ITEMS} 项。关联分析时直接在同一查询中用关联表字段过滤，不要先列出关联键再分批查询。`,
+      anyOf: [filterRef, { type: "array", items: filterRef }]
+    },
     segments: { type: "array", items: { type: "string", minLength: 1 } },
     order_by: {
       type: "array",
@@ -3218,7 +3222,10 @@ function unprotectedFilterSemanticsReason(
   }
   if (op === "in" || op === "not_in") {
     const inValues = Array.isArray(item.values) ? item.values : Array.isArray(item.value) ? item.value : [];
-    if (inValues.length === 0 || inValues.length > 32) {
+    if (inValues.length > MAX_SCOPED_FILTER_IN_ITEMS) {
+      return `invalid_arguments:${toolName}:filters_values_too_many`;
+    }
+    if (inValues.length === 0) {
       return `invalid_arguments:${toolName}:filters_values_required`;
     }
     return undefined;
@@ -4933,7 +4940,7 @@ export function databaseQueryGuide(visible: ReadonlySet<string>, profile: ToolPr
   if (profile !== "canonical" || !visible.has("data_query_run")) return "";
   // Freshness alone can expose data_schema_get, so schema visibility is
   // insufficient to recommend a definition read.
-  return "\n数据库查询使用已授权定义中的完整名称。measures 使用 source.measure，segments 使用 source.segment。即使定义里只列出分段短名，也要在每个分段前加上所属来源和点号。跨表和追问时保留筛选条件及关联路径。优先使用定义中的已声明度量，必须以字符串 source.measure 传入，不要放进 expr；确需临时聚合时用 {\"expr\":\"sum(source.column)\",\"name\":\"唯一别名\"}，别名不要与列同名。order_by 只能引用本次请求已声明的度量别名、非粒度维度别名或 source.column；按时间粒度分组时不要按该粒度别名排序。提交前逐项自检字段与别名，不确定时先核对来源定义，不要用并行试探查询代替核对。最终答复中的非整数金额和百分数至少保留两位小数。";
+  return "\n数据库查询使用已授权定义中的完整名称。measures 使用 source.measure，segments 使用 source.segment。即使定义里只列出分段短名，也要在每个分段前加上所属来源和点号。跨表时先核对同一连接内已声明的关联。以基础表度量为起点，在同一次查询中直接引用关联表的筛选字段或分组维度，交由系统完成关联。不要先取明细键、再用 in 分批回查或手工拼接汇总。跨表和追问时保留筛选条件及关联路径。in、not_in 的 values 限 1 至 32 项。优先使用定义中的已声明度量，必须以字符串 source.measure 传入，不要放进 expr；确需临时聚合时用 {\"expr\":\"sum(source.column)\",\"name\":\"唯一别名\"}，别名不要与列同名。order_by 只能引用本次请求已声明的度量别名、非粒度维度别名或 source.column；按时间粒度分组时不要按该粒度别名排序。提交前逐项自检字段与别名，不确定时先核对来源定义，不要用并行试探查询代替核对。按组回答时，将每组的分组字段、对应属性和指标写在同一行。最终答复中的非整数金额和百分数至少保留两位小数。";
 }
 
 async function instructionsForSession(
@@ -11152,7 +11159,10 @@ async function buildDenialRepairPayload(
     ) {
       const unprotectedFilterReason = validateUnprotectedLucyFilterSemantics(toolName, toolArgs);
       if (unprotectedFilterReason) {
-        await respondInvalidArguments(unprotectedFilterReason);
+        const detail = unprotectedFilterReason.endsWith(":filters_values_too_many") ? "filters_values_too_many"
+          : unprotectedFilterReason.endsWith(":filters_values_required") ? "filters_values_required" : undefined;
+        await respondInvalidArguments(unprotectedFilterReason, undefined,
+          detail ? { detail_reason: detail, retryable: false } : undefined);
         return;
       }
     }
