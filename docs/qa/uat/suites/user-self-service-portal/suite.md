@@ -1,5 +1,7 @@
 # UAT-SUITE-USER-SELF-SERVICE-PORTAL
 
+> **[验证边界](cases.md#验证边界)**　继续定向审计复验。诊断对照不替代正式验收。
+
 | 字段 | 值 |
 | --- | --- |
 | 套件 ID | `UAT-SUITE-USER-SELF-SERVICE-PORTAL` |

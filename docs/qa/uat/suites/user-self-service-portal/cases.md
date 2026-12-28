@@ -1,5 +1,13 @@
 # UAT-SUITE-USER-SELF-SERVICE-PORTAL 用例清单
 
+## 验证边界
+
+**USP-01／15 审计复验**　记录最新候选、split WAL 模式、Owner 授权与约定入口。用隔离环境确认 alice 不存在，再创建、绑定、签发、停用。按同一操作号对照真实前台、API 与底层事件，核对时间、操作者、Agent、绑定、结果及适用的逐枚 token_id，证据不含明文凭证。
+
+入口未确认时记录缺口。停用事件缺失查生成，事件存在而 Owner 不可查则查授权与读取。双方可归因后结束该处返工。续期、吊销、解绑及原全套仍须执行，历史失败单列。 [投入决定与证据](../../../../backlog/entries/REQ-0311-user-self-service-portal.md#来源与背景)
+
+## 原验收用例
+
 S2 v0.2，前置与恢复见 [fixtures](fixtures.md)。
 
 最近跑次：[2026-12-24-cursor-req0311-lean-docker](runs/2026-12-24-cursor-req0311-lean-docker/report.md)。套件总判定 **FAIL**。

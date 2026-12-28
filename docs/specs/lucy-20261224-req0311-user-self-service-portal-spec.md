@@ -16,6 +16,8 @@
 | 最后更新 | 2026-12-24 |
 | 独立审阅 | [S1 v0.1 审阅记录](../reviews/2026-12-24-req0311-s1-review.md) · [v0.2 复审](../reviews/2026-12-24-req0311-s1-v02-review.md) |
 
+> **[2026-12-28 投入决定](../backlog/entries/REQ-0311-user-self-service-portal.md#来源与背景)**　Owner 须能通过约定路径追溯操作与凭证。底层有记录只证明事件已写入。先区分账号前提、事件生成与授权读取。 [验证步骤](../qa/uat/suites/user-self-service-portal/cases.md#验证边界)
+
 ## 闭口层级
 
 - 层级：功能合同
