@@ -22,6 +22,7 @@ import path from "node:path";
 import { parse as parseYaml } from "yaml";
 import { normalizeSourceRef } from "../source-name-registry.js";
 import {
+  ordinaryReadSourceGrants,
   authorizeAndRewrite,
   buildSourceMapFromParsed,
   effectivePermissions,
@@ -31,7 +32,7 @@ import {
   type SourceMapState
 } from "./acl.js";
 import type { Identity } from "./identity.js";
-import { loadServingGeneration, type ActivatedSnapshot } from "./field-exposure.js";
+import { admitSourceForDiscovery, loadServingGeneration, type ActivatedSnapshot } from "./field-exposure.js";
 import {
   AmbiguityCatalogLoadError,
   collectAmbiguityFacts,
@@ -154,6 +155,7 @@ export type SemanticSourceSnapshot = {
   readonly physicalTable?: string;
   readonly origin: "manifest" | "overlay" | "merged";
   /** Raw manifest/overlay documents from the same in-memory batch (REQ-0278 C). */
+  readonly joins?: unknown;
   readonly documents: ReadonlyArray<unknown>;
 };
 
@@ -205,7 +207,7 @@ function fingerprintOf(entries: readonly FenceEntry[], ktxDigest: string): strin
   return hash.digest("hex");
 }
 
-function snapshotKey(connectionId: string, sourceName: string): string {
+export function snapshotKey(connectionId: string, sourceName: string): string {
   return `${normalizeSourceRef(connectionId)}\0${normalizeSourceRef(sourceName)}`;
 }
 
@@ -388,14 +390,14 @@ async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOu
   }
   for (const source of catalog.sources) {
     const key = snapshotKey(source.connectionId ?? "", source.sourceName);
-    semanticYamlSnapshot.set(key, {
+    const snapshot: SemanticSourceSnapshot = {
       connectionId: source.connectionId ?? "",
       ...(source.schema ? { schema: source.schema } : {}),
       sourceName: source.sourceName,
       ...(source.physicalTable ? { physicalTable: source.physicalTable } : {}),
       origin: source.origin ?? "manifest",
       documents: documentsBySource.get(key) ?? []
-    });
+    };
 
     // Local authority: schema-level table definition (manifest) overridden by
     // the source overlay, both from the same in-memory batch.
@@ -408,6 +410,7 @@ async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOu
     const tableDef = tables ? asRecord(tables[source.sourceName]) : null;
     const overlayEntry = entries.find((entry) => entry.relative === `${connDir}/${source.sourceName}.yaml`);
     const overlayDoc = asRecord(overlayEntry?.parsed);
+    semanticYamlSnapshot.set(key, { ...snapshot, joins: overlayDoc?.joins ?? tableDef?.joins });
     authoritativeSources.set(
       key,
       buildLocalAuthoritativeSource(tableDef ?? null, overlayDoc)
@@ -471,6 +474,7 @@ export type ReadSourceResolution =
   | {
       readonly status: "resolved";
       readonly target: AuthorizedReadSourceTarget;
+      readonly permissions: Extract<RoleResolutionResult, { ok: true }>["permissions"];
       readonly bundle: CoherentReadSourceBundle;
       readonly input: NormalizedReadSourceInput;
     };
@@ -549,7 +553,7 @@ export async function resolveReadSourceRequest(
       hints: buildExactSourceEscapeHints(authorized.map((target) => target.candidate))
     };
   }
-  return { status: "resolved", target: authorized[0]!, bundle, input };
+  return { status: "resolved", target: authorized[0]!, bundle, input, permissions: permissions.permissions };
 }
 
 // ─── contract 5: public failure rendering ──────────────────────────────────
@@ -638,3 +642,51 @@ function internalDenialReason(reason: string): string {
 }
 
 export { AmbiguityCatalogLoadError, type ReadSourceNameKind };
+
+/** One permission snapshot, one stale-store read, no per-edge I/O. */
+export async function readRelationScope(
+  identity: Identity, resolution: Extract<ReadSourceResolution, { status: "resolved" }>
+): Promise<import("./read-source-joins.js").RelationScope | undefined> {
+  const { bundle, target, permissions } = resolution;
+  const { connectionId, sourceName } = target.candidate;
+  const main = bundle.semanticYamlSnapshot.get(snapshotKey(connectionId, sourceName));
+  if (!main?.joins || target.aclDecision.rowPolicyScopedReadSource) return;
+  const { semanticStaleKeysForDiscovery } = await import("../semantic-execution-settle.js");
+  const { bindMcpAuthorizationRefs } = await import("./authorization-barrier.js");
+  const [grantFor, stale] = await Promise.all([
+    ordinaryReadSourceGrants(identity, permissions, bundle.sourceMap), semanticStaleKeysForDiscovery()
+  ]);
+  const cache = new Map<string, Set<string> | undefined>();
+  const refs: Array<NonNullable<ReturnType<typeof grantFor>>> = [];
+  function resolve(name: string) {
+    const matches = collectReadSourceCandidates({
+      connectionId, requested: name, nameKind: "source", index: bundle.catalogIndex
+    });
+    if (matches.length !== 1) return;
+    const match = matches[0];
+    const key = snapshotKey(connectionId, name);
+    const source = bundle.semanticYamlSnapshot.get(key);
+    if (!source?.schema || !source.physicalTable || match.schema !== source.schema
+        || match.physicalTable !== source.physicalTable || stale.has(`${connectionId}/${source.sourceName}`)) return;
+    const ref = grantFor({
+      connectionId: normalizeSourceRef(connectionId), sourceName: normalizeSourceRef(source.sourceName),
+      schema: normalizeSourceRef(source.schema), physicalTable: normalizeSourceRef(source.physicalTable)
+    });
+    if (!ref) return;
+    const admitted = admitSourceForDiscovery({ connectionId, schema: source.schema, sourceName: source.sourceName },
+      bundle.fieldExposureSnapshot);
+    const columns = bundle.authoritativeSources.get(key)?.columns;
+    if (!admitted.allow || !columns) return;
+    refs.push(ref);
+    const excluded = admitted.decision.excluded;
+    return new Set([...columns.keys()].filter(col => !excluded?.has(col)));
+  }
+  return {
+    definitions: main.joins,
+    columns(name) {
+      if (!cache.has(name)) cache.set(name, resolve(name));
+      return cache.get(name);
+    },
+    bind() { if (refs.length) bindMcpAuthorizationRefs(refs); }
+  };
+}
