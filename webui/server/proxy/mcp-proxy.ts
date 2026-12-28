@@ -7752,6 +7752,7 @@ async function writeLucySemanticResponse(
     rowPolicyScopedReadSource?: boolean;
     /** REQ-0282 §3.2.3 — pinned downlink projection snapshot. */
     readSourceBundle?: CoherentReadSourceBundle;
+    readResolution?: Extract<ReadSourceResolution, { status: "resolved" }>;
     /** REQ-030-114 — 校验后捕获的任务标识（代理消费，不传 KTX）。 */
     contextTask?: string;
   } = {}
@@ -8040,6 +8041,16 @@ async function writeLucySemanticResponse(
         engine: dialectEngine,
         rowPolicyScopedReadSource: options.rowPolicyScopedReadSource,
         snapshot: options.readSourceBundle?.fieldExposureSnapshot,
+        relationScope: async () => {
+          const { readRelationScope } = await import("./read-source-resolution.js");
+          if (options.readResolution) return readRelationScope(identity, options.readResolution);
+          // Guard-off still needs an authoritative snapshot to disclose any edge.
+          const root = await resolveProjectRoot();
+          const paths = await loadContentPaths();
+          const resolution = await resolveReadSourceRequest({ identity, rawArgs: toolArgs,
+            projectRoot: root, semanticLayerDir: path.resolve(root, paths.semanticLayer) });
+          return resolution.status === "resolved" ? readRelationScope(identity, resolution) : undefined;
+        },
         ...pinnedReadSourceAuthority(
           options.readSourceBundle,
           primary?.connectionId ?? (typeof argsRecord.connectionId === "string" ? argsRecord.connectionId : undefined),
@@ -8990,6 +9001,7 @@ async function handlePostTraced(
   /** REQ-0282 §3.2.3 — bound once per `lucy_read_source` request; the
    *  downlink projection and Hive diversion consume only this snapshot. */
   let readSourceBundle: CoherentReadSourceBundle | undefined;
+  let pinnedReadResolution: Extract<ReadSourceResolution, { status: "resolved" }> | undefined;
   let scopeIntersectionEmpty = false;
   // Spec 20261107 D6 —— 行策略谓词会在下面被前插进 filters。先快照**原始用户
   // filter**，next_step 只回显它（且去值），策略谓词与强制表达式一律不出现。
@@ -9107,6 +9119,7 @@ async function handlePostTraced(
         const failure = renderReadSourceFailure(readResolution);
         return { code: failure.reason, message: failure.repair };
       }
+      pinnedReadResolution = readResolution;
       readSourceBundle = readResolution.bundle;
       const next = {
         ...(toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)
@@ -10778,6 +10791,7 @@ async function buildDenialRepairPayload(
       await respondGuardStop(renderReadSourceFailure(readResolution));
       return;
     }
+    pinnedReadResolution = readResolution;
     readSourceBundle = readResolution.bundle;
     toolArgs = {
       ...(toolArgs as Record<string, unknown>),
@@ -15428,6 +15442,7 @@ async function buildDenialRepairPayload(
         connectionId: guardConnectionIdForCircuit,
         failureFeedback: publishedDetailFeedback,
         readSourceBundle,
+        readResolution: pinnedReadResolution,
         contextTask: requestContextTask
       }
     );
