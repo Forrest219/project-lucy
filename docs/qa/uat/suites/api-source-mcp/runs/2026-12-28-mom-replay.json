@@ -1,0 +1,397 @@
+{
+  "before": "08c8d644d",
+  "after": "dd65153739e1ccd8e647d31688590cae0fba4340",
+  "originalVerifierAdapterSha256": "b1b0a0215e2ff2d31870d4cd44a39235181291ae23e59f20b42ef6e2d39aae8e",
+  "runs": {
+    "P6": {
+      "candidate": "1b545f73d9cb5d87393b6c0f70a738788d58527b",
+      "binding": {
+        "sessions": 15,
+        "turns": 33,
+        "modelCount": 33,
+        "toolResponses": 111,
+        "hostTools": 0,
+        "inputDigest": "cd882de73856ba97af0dc7fc0d70ff9eab4614e4e771933fd9f6ad882fd14002",
+        "agentDigest": "cff4ce237f7139f9816ccd919c5581f492eb81fc2952c78fd2630ced77ef4f16"
+      },
+      "originalRunner": "BLOCKED",
+      "summary": {
+        "before": 13,
+        "after": 13
+      },
+      "records": [
+        {
+          "scenario": "SIMPLE_WARM",
+          "sample": 1,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "SIMPLE_WARM",
+          "sample": 2,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "SIMPLE_WARM",
+          "sample": 3,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_WARM",
+          "sample": 1,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_WARM",
+          "sample": 2,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_WARM",
+          "sample": 3,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_REGION_WARM",
+          "sample": 1,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_REGION_WARM",
+          "sample": 2,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_REGION_WARM",
+          "sample": 3,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_JOIN_WARM",
+          "sample": 1,
+          "before": [
+            "returns_query",
+            "return_manager_query"
+          ],
+          "after": [
+            "returns_query",
+            "return_manager_query"
+          ],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_JOIN_WARM",
+          "sample": 2,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_JOIN_WARM",
+          "sample": 3,
+          "before": [
+            "return_manager_answer"
+          ],
+          "after": [
+            "return_manager_answer"
+          ],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "JOIN_WARM",
+          "sample": 1,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "JOIN_WARM",
+          "sample": 2,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "JOIN_WARM",
+          "sample": 3,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        }
+      ]
+    },
+    "P7": {
+      "candidate": "1e53bd7e8bdc528c87e86e3bfc8d279c7a0749c1",
+      "binding": {
+        "sessions": 15,
+        "turns": 33,
+        "modelCount": 33,
+        "toolResponses": 97,
+        "hostTools": 1,
+        "inputDigest": "cd882de73856ba97af0dc7fc0d70ff9eab4614e4e771933fd9f6ad882fd14002",
+        "agentDigest": "2f2e9ea1540b5602be499fa2e09c9ebb94b1b686c6a32ca89490f4a4f7c136c9"
+      },
+      "originalRunner": "BLOCKED",
+      "summary": {
+        "before": 14,
+        "after": 14
+      },
+      "records": [
+        {
+          "scenario": "SIMPLE_WARM",
+          "sample": 1,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "SIMPLE_WARM",
+          "sample": 2,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "SIMPLE_WARM",
+          "sample": 3,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_WARM",
+          "sample": 1,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_WARM",
+          "sample": 2,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_WARM",
+          "sample": 3,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_REGION_WARM",
+          "sample": 1,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_REGION_WARM",
+          "sample": 2,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_REGION_WARM",
+          "sample": 3,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_JOIN_WARM",
+          "sample": 1,
+          "before": [
+            "return_manager_answer"
+          ],
+          "after": [
+            "return_manager_answer"
+          ],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_JOIN_WARM",
+          "sample": 2,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_JOIN_WARM",
+          "sample": 3,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "JOIN_WARM",
+          "sample": 1,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "JOIN_WARM",
+          "sample": 2,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "JOIN_WARM",
+          "sample": 3,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        }
+      ]
+    },
+    "P8": {
+      "candidate": "f9373c3ca1123339eafe9a2aef871411cf2b7049",
+      "binding": {
+        "sessions": 15,
+        "turns": 33,
+        "modelCount": 33,
+        "toolResponses": 106,
+        "hostTools": 1,
+        "inputDigest": "cd882de73856ba97af0dc7fc0d70ff9eab4614e4e771933fd9f6ad882fd14002",
+        "agentDigest": "2983369d1a006b0b620d40cfe87778551dbf24e210f019dc5967bf5f577bffc3"
+      },
+      "originalRunner": "BLOCKED",
+      "summary": {
+        "before": 14,
+        "after": 15
+      },
+      "records": [
+        {
+          "scenario": "SIMPLE_WARM",
+          "sample": 1,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "SIMPLE_WARM",
+          "sample": 2,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "SIMPLE_WARM",
+          "sample": 3,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_WARM",
+          "sample": 1,
+          "before": [
+            "mom_answer"
+          ],
+          "after": [],
+          "addedEvidence": [
+            "mom_calendar_table"
+          ]
+        },
+        {
+          "scenario": "FOLLOW_WARM",
+          "sample": 2,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_WARM",
+          "sample": 3,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_REGION_WARM",
+          "sample": 1,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_REGION_WARM",
+          "sample": 2,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_REGION_WARM",
+          "sample": 3,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_JOIN_WARM",
+          "sample": 1,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_JOIN_WARM",
+          "sample": 2,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "FOLLOW_JOIN_WARM",
+          "sample": 3,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "JOIN_WARM",
+          "sample": 1,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "JOIN_WARM",
+          "sample": 2,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        },
+        {
+          "scenario": "JOIN_WARM",
+          "sample": 3,
+          "before": [],
+          "after": [],
+          "addedEvidence": []
+        }
+      ]
+    }
+  }
+}

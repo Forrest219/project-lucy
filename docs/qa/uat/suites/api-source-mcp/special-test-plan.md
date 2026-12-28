@@ -3,7 +3,7 @@
 | 项目 | 约定 |
 |---|---|
 | 计划日期与阶段 | 2026-12-28 · P1 · S4.2 · [版本安排](../../../../roadmap/README.md#req0207) |
-| 当前结论 | [UAT-SUITE-API-SOURCE-MCP](suite.md) **FAIL**。[P7 夹具与真实 Agent 复验](runs/2026-12-28-ksxc-p7.md)已重放 P6 两条首败。[P8 关联完整性与三轮对照](runs/2026-12-28-ksxc-p8.md)覆盖 5 个数据库问数场景，其他专项门禁保留 |
+| 当前结论 | [UAT-SUITE-API-SOURCE-MCP](suite.md) **FAIL**。[P7 夹具与真实 Agent 复验](runs/2026-12-28-ksxc-p7.md)已重放 P6 两条首败。[P8 关联完整性与三轮对照](runs/2026-12-28-ksxc-p8.md)覆盖 5 个数据库问数场景。[环比离线重放](runs/2026-12-28-mom-replay.md)仅补充 P8 回答证据，其他专项门禁保留 |
 | 测试依据 | [Spec v1.0](../../../../specs/lucy-20261227-api-source-mcp-spec.md) · [实施计划](../../../../plans/lucy-20261227-api-source-mcp-plan.md) · [逐项用例](cases.md) · [夹具与真值](fixtures.md) · [证据要求](runs/README.md) |
 | 责任 | 集成负责人冻结版本和记录差异，QA 维护真值、执行与复核，代理、治理、前台和运维负责人分别定位失败。数据所有者核对试点口径，产品负责人裁定核心候选是否纳入 |
 
