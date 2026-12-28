@@ -37,7 +37,7 @@ function LucyArchitectureSvg() {
       className="pl-help-diagram-svg notranslate"
       translate="no"
       role="img"
-      aria-label="Project Lucy 系统架构拓扑图"
+      aria-label="Lucy 系统架构拓扑图"
     >
       <defs>
         <marker
@@ -430,7 +430,7 @@ function AccessSetupOrderSvg() {
 const DIAGRAMS: Record<HelpDiagramId, DiagramMeta> = {
   "lucy-architecture": {
     kicker: "ARCHITECTURE",
-    title: "Project Lucy 架构拓扑",
+    title: "Lucy 架构拓扑",
     caption: "WebUI 管理面 (:5174) 与 Agent 问数代理 (:7879) 同进程协同，统一对接 KTX daemon (:7878) 与工作区配置。",
     render: () => <LucyArchitectureSvg />
   },
