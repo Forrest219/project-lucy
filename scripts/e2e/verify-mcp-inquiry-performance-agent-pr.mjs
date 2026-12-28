@@ -9,9 +9,12 @@ import { createDemoAgentJudge, inspectReceipts, firstVerifiedQuery, originalProt
   from "./lib/mcp-inquiry-performance-agent-oracle.mjs";
 import { judgeAbsolute } from "./lib/mcp-inquiry-performance.mjs";
 
+import { readinessVersion, checkReadiness, matchesHostClock } from "./lib/mcp-inquiry-performance-readiness.mjs";
+
 const sha = x => "sha256:" + createHash("sha256").update(x).digest("hex");
 const raw = readFileSync(process.argv[2]);
-const { result, protocolDigest: digest, fingerprints, traces } = JSON.parse(raw);
+const { result, protocolDigest: digest, fingerprints, traces, readinessVersion: mode } = JSON.parse(raw);
+assert.ok(mode === undefined || mode === readinessVersion);
 const { options } = parseCli(["--trigger", "pr"]);
 const questionBank = loadQuestionBank(options.questionBankPath);
 const contract = loadScenarioContract(options.contractPath);
@@ -20,7 +23,7 @@ const fixture = sha(readFileSync(new URL("../../examples/docker-demo/mysql/01-in
 const original = digest === sha(originalProtocol);
 assert.ok(original || digest === protocolDigest);
 for (const key of ["questionSetDigest", "contractDigest", "budgetDigest"]) assert.equal(fingerprints[key], expected[key]);
-assert.equal(fingerprints.configDigest, sha(JSON.stringify([expected.configDigest, digest, "P1-54-pair"])));
+assert.equal(fingerprints.configDigest, sha(JSON.stringify([expected.configDigest, digest, "P1-54-pair", ...(mode ? [mode] : [])])));
 if (!original || fingerprints.fixtureDigest) assert.equal(fingerprints.fixtureDigest, fixture);
 const scenarios = selectScenarios({ contract, trigger: "pr" }).scenarios.filter(s => s.lane.includes("agent"));
 const judge = createDemoAgentJudge(), groups = [], turns = [], sessions = new Set();
@@ -54,10 +57,13 @@ for (const s of scenarios) {
       const sessionValid = !!session && trace.sameHostSession && t.sessionId === session;
       const hostOk = t.ok && !t.timedOut && t.exitCode === 0 && !!t.model &&
         result.modelFingerprint === "model:" + t.model;
-      const integrity = sessionValid && hostOk && Number.isFinite(t.turnWallClockMs) &&
+      const integrity = sessionValid && hostOk && (!mode || matchesHostClock(trace.events, t, a.toolTrace)) &&
+        Number.isFinite(t.turnWallClockMs) &&
         Number.isFinite(t.finalAnswerMs) && t.turnWallClockMs <= 120000 &&
         t.finalAnswerMs >= 0 && t.finalAnswerMs <= t.turnWallClockMs;
-      const v = judge({ ...trace, testCase, sameHostSession: sessionValid, hostOk });
+      const ready = !mode || checkReadiness(trace.events, t.sessionId, t.questionStartedAt, t.turnWallClockMs);
+      const v = ready ? judge({ ...trace, testCase, sameHostSession: sessionValid, hostOk }) :
+        { verdict: "unknown", reason: "discovery_unverified" };
       const { events } = trace;
       const receipts = inspectReceipts(events);
       const first = events.find(event => event.type === "tool_result" &&
@@ -71,6 +77,7 @@ for (const s of scenarios) {
         attempt: a.attemptId, scenario: s.scenarioId, index, sessionValid, integrity, clockValid,
         names: events.filter(e => e.type === "tool").map(e => e.name),
         results: events.filter(e => e.type === "tool_result").length, pairing: receipts.reason,
+        discovery: mode ? { verified: ready, status: events.find(e=>e.type==="discovery")?.status ?? "missing" } : null,
         ordersRead: receipts.schemas.includes("superstore_orders"),
         ms: t.turnWallClockMs, firstTokenMs: t.firstTokenMs, firstCorrectResultMs: firstMs, answerMs: t.finalAnswerMs,
         answerDigest: sha(t.finalAnswer), traceDigest: sha(JSON.stringify(events)),

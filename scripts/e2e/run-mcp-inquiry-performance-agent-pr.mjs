@@ -13,6 +13,8 @@ import { firstVerifiedQuery, createDemoAgentJudge, protocol, protocolDigest } fr
 import { computeFingerprints, loadQuestionBank, loadScenarioContract, parseCli, selectScenarios }
   from "./run-mcp-inquiry-performance.mjs";
 
+import { readinessVersion, readyInvocation, readinessEvent, checkReadiness } from "./lib/mcp-inquiry-performance-readiness.mjs";
+
 const env = process.env;
 checkCalibrationStack(env);
 if (env.LUCY_E2E_TOKEN) throw Error("unexpected external token in calibration environment");
@@ -61,14 +63,21 @@ const judge = createDemoAgentJudge();
 const traces = [];
 selected.adapter.mod = {
   ...adapter,
+  requireContinuation: true,
   buildInvocation(args) {
     const inv = adapter.buildInvocation(args);
     inv.args.push("--append-system-prompt", protocol);
-    return inv;
+    return readyInvocation(inv, args.question);
   },
   parseStreamEvent(line) {
+    let discovery;
+    try { discovery = readinessEvent(JSON.parse(line)); } catch { return null; }
+    if (discovery) return discovery;
     const events = adapter.parseStreamEvent(line);
-    if (!Array.isArray(events)) return events;
+    if (!Array.isArray(events)) {
+      if (events?.type === "final") events.sessionId = JSON.parse(line).session_id;
+      return events;
+    }
     const blocks = JSON.parse(line).message.content;
     for (const block of blocks) {
       if (block.type === "tool_result" && block.is_error === true) {
@@ -76,6 +85,7 @@ selected.adapter.mod = {
       }
     }
     for (const e of events) {
+      e.sessionId = JSON.parse(line).session_id;
       if (e.type === "tool") e.input = blocks.find(b => b.type === "tool_use" && b.id === e.hostToolId)?.input;
     }
     return events;
@@ -86,7 +96,7 @@ console.log(runId, host.clientFingerprint, host.modelFingerprint, protocolDigest
 const fingerprints = computeFingerprints({ contractPath: options.contractPath,
   questionBankPath: options.questionBankPath, questionBank });
 fingerprints.configDigest = "sha256:" + createHash("sha256")
-  .update(JSON.stringify([fingerprints.configDigest, protocolDigest, "P1-54-pair"])).digest("hex");
+  .update(JSON.stringify([fingerprints.configDigest, protocolDigest, "P1-54-pair", readinessVersion])).digest("hex");
 const container = JSON.parse(execFileSync("docker", ["inspect", "--format",
   "{{json .Config.Labels}}", env.UAT_LUCY_CONTAINER], { encoding: "utf8" }));
 const sha = container["lucy.uat.source"] ?? container["org.opencontainers.image.revision"];
@@ -109,7 +119,8 @@ const result = await runAgentPerformanceJourneys({
     detection: host.detection,
     resultOracleChecker: firstVerifiedQuery,
     oracleChecker(input) {
-      const verdict = judge(input);
+      const ready = checkReadiness(input.events, input.hostSessionId, input.startedAt, input.duration);
+      const verdict = ready ? judge(input) : { verdict: "unknown", reason: "discovery_unverified" };
       const { attemptId, turnIndex, sameHostSession, events, finalAnswer } = input;
       // Private, synthetic evidence only. Public reports must omit answers and payloads.
       traces.push({ hostOk: input.hostOk, attemptId, turnIndex, sameHostSession, events, finalAnswer, verdict });
@@ -119,7 +130,7 @@ const result = await runAgentPerformanceJourneys({
   }
 });
 const output = path.join(workDir, "private.json");
-writeFileSync(output, JSON.stringify({ result, protocolDigest, fingerprints, traces }), {mode: 0o600, flag: "wx"});
+writeFileSync(output, JSON.stringify({ result, protocolDigest, fingerprints, traces, readinessVersion }), {mode: 0o600, flag: "wx"});
 console.log("Private result", output);
 console.log(result.status, result.attempts.length);
 if (result.status !== "PASS" || result.attempts.length !== 15) process.exitCode = 1;
