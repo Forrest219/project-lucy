@@ -1,0 +1,283 @@
+{
+  "runId": "req0339-agent-1798447155296",
+  "sourceDigest": "sha256:d2748ec052ec98907df02a4df2a9f0f5281d7c7546fc6494288fc5daa5be33b7",
+  "audit": [
+    {
+      "tool": "GET",
+      "outcome": "error",
+      "reason": null,
+      "n": 30,
+      "maxMs": 0
+    },
+    {
+      "tool": "initialize",
+      "outcome": "ok",
+      "reason": "allowed",
+      "n": 33,
+      "maxMs": 85
+    },
+    {
+      "tool": "lucy_begin_question",
+      "outcome": "ok",
+      "reason": "allowed",
+      "n": 5,
+      "maxMs": 18
+    },
+    {
+      "tool": "lucy_catalog",
+      "outcome": "ok",
+      "reason": "allowed",
+      "n": 15,
+      "maxMs": 16
+    },
+    {
+      "tool": "lucy_query",
+      "outcome": "denied",
+      "reason": "table_forbidden:source",
+      "n": 31,
+      "maxMs": 36
+    },
+    {
+      "tool": "lucy_query",
+      "outcome": "error",
+      "reason": "field_exposure_unavailable",
+      "n": 2,
+      "maxMs": 29
+    },
+    {
+      "tool": "lucy_query",
+      "outcome": "error",
+      "reason": "invalid_arguments:lucy_query:filters_op_unsupported",
+      "n": 5,
+      "maxMs": 12
+    },
+    {
+      "tool": "lucy_query",
+      "outcome": "error",
+      "reason": "invalid_dimension_field",
+      "n": 4,
+      "maxMs": 45
+    },
+    {
+      "tool": "lucy_query",
+      "outcome": "error",
+      "reason": "upstream_error",
+      "n": 4,
+      "maxMs": 601
+    },
+    {
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "reason": "allowed",
+      "n": 12,
+      "maxMs": 978
+    },
+    {
+      "tool": "notifications/initialized",
+      "outcome": "ok",
+      "reason": "allowed",
+      "n": 33,
+      "maxMs": 22
+    },
+    {
+      "tool": "tools/list",
+      "outcome": "ok",
+      "reason": "allowed",
+      "n": 33,
+      "maxMs": 46
+    }
+  ],
+  "role": "uat_compat_readonly_mysql",
+  "answerChecks": {
+    "missing expected value(s): order_count, total_sales": 1,
+    "all expected values present": 2,
+    "cross-turn measure, window or formula requires independent evidence": 18,
+    "oracle carries no machine-checkable expected value": 9,
+    "oracle carries no expected values": 3
+  },
+  "attempts": [
+    {
+      "caseId": "QB-BIZ-01",
+      "outcome": "wrong_answer",
+      "turnMaxMs": 36713.081375,
+      "names": [
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "caseId": "QB-BIZ-01",
+      "outcome": "correct",
+      "turnMaxMs": 13050.691334000003,
+      "names": [
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "caseId": "QB-BIZ-01",
+      "outcome": "correct",
+      "turnMaxMs": 30850.806375000007,
+      "names": [
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "outcome": "missing_evidence",
+      "turnMaxMs": 22336.49466699999,
+      "names": [
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "outcome": "missing_evidence",
+      "turnMaxMs": 50169.471875,
+      "names": [
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "outcome": "missing_evidence",
+      "turnMaxMs": 124712.76204099998,
+      "names": [
+        "mcp__lucy__data_session_begin",
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "outcome": "missing_evidence",
+      "turnMaxMs": 35285.723499999964,
+      "names": [
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "outcome": "missing_evidence",
+      "turnMaxMs": 115382.24137500004,
+      "names": [
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "outcome": "missing_evidence",
+      "turnMaxMs": 13997.675792000024,
+      "names": [
+        "mcp__lucy__data_session_begin",
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "caseId": "QB-FOLLOW-03",
+      "outcome": "missing_evidence",
+      "turnMaxMs": 22013.612166999956,
+      "names": [
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "caseId": "QB-FOLLOW-03",
+      "outcome": "missing_evidence",
+      "turnMaxMs": 41890.17112499999,
+      "names": [
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "caseId": "QB-FOLLOW-03",
+      "outcome": "missing_evidence",
+      "turnMaxMs": 64769.77012500004,
+      "names": [
+        "mcp__lucy__data_session_begin",
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "outcome": "timeout",
+      "turnMaxMs": 180022.2486670001,
+      "names": [
+        "mcp__lucy__data_session_begin",
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "outcome": "missing_evidence",
+      "turnMaxMs": 65778.8597090001,
+      "names": [
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "outcome": "missing_evidence",
+      "turnMaxMs": 30536.627000000095,
+      "names": [
+        "mcp__lucy__data_session_begin",
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    }
+  ]
+}

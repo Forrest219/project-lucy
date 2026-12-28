@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { devNull, tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
@@ -151,6 +151,18 @@ test("preview placeholder consistency accepts the exact placeholder and rejects 
   assert.ok(collectConsistencyErrors(duplicateHeading).some((e) => e.includes("重复")));
 });
 
+// Keep local Git URL rewrites (including credential-bearing ones) out of
+// fixture remotes, the runner subprocess and any assertion diagnostics.
+const isolatedGit = { GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_COUNT: "0" };
+const originalGit = Object.keys(isolatedGit).map(key => [key, process.env[key]]);
+test.before(() => { Object.assign(process.env, isolatedGit); });
+test.after(() => {
+  for (const [key, value] of originalGit) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+});
+
 const RUNNER_SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), "release-runner.mjs");
 
 function git(repo, ...args) {
@@ -204,7 +216,9 @@ function makeRunnerRepo(t, {
   git(dir, "add", "-A");
   git(dir, "commit", "-qm", "fixture");
   const head = git(dir, "rev-parse", "HEAD");
-  git(dir, "remote", "add", "origin", "https://github.com/example/project-lucy.git");
+  const origin = "https://github.com/example/project-lucy.git";
+  git(dir, "remote", "add", "origin", origin);
+  assert.ok(git(dir, "remote", "get-url", "origin") === origin, "unexpected Git rewrite of fixture origin");
   if (tag) git(dir, "tag", "v1.2.3", head);
   return { dir, head };
 }

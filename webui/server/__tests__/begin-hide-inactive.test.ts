@@ -884,7 +884,9 @@ describe("REQ-0218 T02 — 预算作用域续查策略", () => {
           next_step?: Record<string, unknown>;
         };
         expect(payload.reason).toBe("question_budget_exhausted");
-        expect(payload.next_step).toEqual({ action: "lucy_begin_question", then: "retry_data_tool" });
+        // A hidden begin must never be suggested back into this exhausted session.
+        expect(payload.next_step).toEqual({ action: "refresh_tools_list" });
+        expect(stopped.text).not.toContain("lucy_begin_question");
       } finally {
         if (previousAutoEscape === undefined) delete process.env.LUCY_BUDGET_AUTO_ESCAPE;
         else process.env.LUCY_BUDGET_AUTO_ESCAPE = previousAutoEscape;

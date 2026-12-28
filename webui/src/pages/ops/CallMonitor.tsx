@@ -60,6 +60,8 @@ type CallMonitorResponse = {
   };
   topTools: Array<{ tool: string; calls: number; errors: number; denied: number }>;
   recentFailures: Array<{
+    requestedTool?: string | null;
+    toolIdentityStatus?: string;
     id: number;
     ts: string;
     tool: string;
@@ -135,12 +137,14 @@ export function buildAuditCallsHref(options: {
   outcome?: "error" | "denied" | "ok";
   tool?: string;
   slowOnly?: boolean;
+  eventId?: number;
 }): string {
   const params = new URLSearchParams();
   params.set("view", "calls");
   params.set("range", options.range);
   if (options.outcome) params.set("outcome", options.outcome);
   if (options.tool) params.set("tool", options.tool);
+  if (options.eventId) params.set("eventId", String(options.eventId));
   if (options.slowOnly) params.set("slowOnly", "1");
   return `/admin/audit?${params.toString()}`;
 }
@@ -162,6 +166,7 @@ function FailureTimeLink({
       to={buildAuditCallsHref({
         range,
         outcome: row.outcome,
+        eventId: row.id,
         tool: row.tool
       })}
       data-testid={`call-monitor-failure-${row.id}`}
@@ -373,7 +378,7 @@ export function CallMonitor() {
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="pl-panel" data-testid="call-monitor-top-tools">
           <div className="pl-panel-header">
-            <h2 className="pl-panel-title">工具调用排行 · {windowText}</h2>
+            <h2 className="pl-panel-title">工具调用排行 · 按统计工具名 · {windowText}</h2>
           </div>
           {(data?.topTools.length ?? 0) === 0 ? (
             <p className="text-sm text-fg-muted">暂无排行数据</p>
@@ -436,7 +441,7 @@ export function CallMonitor() {
                 <thead>
                   <tr>
                     <th scope="col">时间</th>
-                    <th scope="col">工具</th>
+                    <th scope="col">请求名</th>
                     <th scope="col">结果</th>
                     <th scope="col">耗时</th>
                   </tr>
@@ -449,8 +454,9 @@ export function CallMonitor() {
                       </td>
                       <td>
                         <span className="notranslate" translate="no">
-                          {row.tool}
+                          {row.requestedTool ?? "请求名未记录"}
                         </span>
+                        {!row.requestedTool && (!row.toolIdentityStatus || row.toolIdentityStatus === "historical") && <div className="text-xs text-fg-muted">历史工具字段 <code className="notranslate" translate="no">{row.tool}</code></div>}
                       </td>
                       <td>{row.outcome === "denied" ? "拒绝" : "错误"}</td>
                       <td className="tabular-nums">{formatDurationMs(row.durationMs)}</td>

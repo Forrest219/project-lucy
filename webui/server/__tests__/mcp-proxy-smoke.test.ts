@@ -361,7 +361,7 @@ describe("MCP proxy smoke", () => {
       await readRequestBody(req);
       hits++;
       res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ jsonrpc: "2.0", id: "held", result: { content: [{ type: "text", text: "ok" }] } }));
+      res.end(JSON.stringify({ jsonrpc: "2.0", id: "held", result: { content: [{ type: "text", text: JSON.stringify({ columns: [], joins: [] }) }] } }));
     });
     await new Promise<void>(resolve => upstream.listen(0, "127.0.0.1", resolve));
     process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";
@@ -398,7 +398,7 @@ describe("MCP proxy smoke", () => {
         second.release();
         const response = await accepted;
         expect(response.status).toBe(200);
-        expect(await response.json()).toMatchObject({ result: { content: [{ text: "ok" }] } });
+        expect(await response.json()).toMatchObject({ result: { content: [{ text: JSON.stringify({ columns: [] }) }] } });
         expect(hits).toBe(1);
       } finally { second.release(); }
     } finally {
@@ -489,7 +489,7 @@ describe("MCP proxy smoke", () => {
       res.end(JSON.stringify({
         jsonrpc: "2.0",
         id: "proxy-smoke-allowed",
-        result: { content: [{ type: "text", text: "ok" }] }
+        result: { content: [{ type: "text", text: JSON.stringify({ columns: [], joins: [] }) }] }
       }));
     });
 
@@ -525,7 +525,7 @@ describe("MCP proxy smoke", () => {
       await expect(res.json()).resolves.toMatchObject({
         jsonrpc: "2.0",
         id: "proxy-smoke-allowed",
-        result: { content: [{ text: "ok" }] }
+        result: { content: [{ text: JSON.stringify({ columns: [] }) }] }
       });
       expect(upstreamSeen).toHaveLength(1);
       expect(upstreamSeen[0]?.authorization).toBe(`Bearer ${INTERNAL_TOKEN}`);
@@ -1003,7 +1003,7 @@ describe("MCP proxy smoke", () => {
         ],
         segments: ["superstore_orders.active_rows"],
         orderBy: [{ field: "superstore_orders.sales", direction: "desc" }],
-        freshness: { status: "not_checked", tool: "lucy_freshness" }
+        freshness: { status: "not_checked", tool: "data_schema_get", arguments: { view: "freshness_only" } }
       });
 
       expect(upstreamSeen.map((item) => ((item.body.params as Record<string, unknown>).name))).toEqual([
@@ -1815,7 +1815,7 @@ describe("MCP proxy smoke", () => {
         await firstCanFinish; // A downstream disconnect need not cancel work already dispatched.
       }
       res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: { content: [{ type: "text", text: "ok" }] } }));
+      res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: { content: [{ type: "text", text: JSON.stringify({ columns: [], joins: [] }) }] } }));
     });
     await new Promise<void>((resolve) => upstream.listen(0, "127.0.0.1", resolve));
     process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";
@@ -1915,7 +1915,7 @@ describe("MCP proxy smoke", () => {
       upstreamSeen.push(String(body.id));
       if (upstreamSeen.length === 1) await firstCanFinish;
       res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: { content: [{ type: "text", text: "ok" }] } }));
+      res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: { content: [{ type: "text", text: JSON.stringify({ columns: [], joins: [] }) }] } }));
     });
     await new Promise<void>((resolve) => upstream.listen(0, "127.0.0.1", resolve));
     process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";

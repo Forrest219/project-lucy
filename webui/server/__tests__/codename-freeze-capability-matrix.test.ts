@@ -294,7 +294,11 @@ describe("REQ-0260 SC-01 capability matrix", () => {
           const names = tools.map((tool) => tool.name);
           const visible = new Set(names.map((name) => name.toLowerCase()));
           const instructions = await initializeInstructions(port, session.token);
-          const dangling = referencedToolNames(instructions).filter((name) => !visible.has(name));
+          const bridge = instructions.split("\n").filter(line => line.startsWith("Legacy alias bridge:"));
+          expect(bridge).toHaveLength(1);
+          expect(bridge[0]).toMatch(/^Legacy alias bridge: old terms are references only\. Use only names in tools\/list\.(?: lucy_read_source → data_schema_get)?$/);
+          if (bridge[0].includes("lucy_read_source")) expect(visible.has("data_schema_get")).toBe(true);
+          const dangling = referencedToolNames(instructions.replace(bridge[0], "")).filter((name) => !visible.has(name));
           if (dangling.length > 0) danglingReports.push(`${session.token} metrics=${metrics}: ${dangling.join(",")}`);
           const lucy = lucyNames(names);
           for (const alias of baseline.callOnlyAliases) {

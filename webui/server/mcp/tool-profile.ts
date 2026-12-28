@@ -40,7 +40,7 @@ export function parseToolProfileHeader(
     return {
       ok: false,
       code: "INVALID_TOOL_PROFILE_HEADER",
-      message: `Conflicting ${MCP_TOOL_PROFILE_HEADER} values: ${nonEmpty.join(", ")}`
+      message: `Conflicting ${MCP_TOOL_PROFILE_HEADER} values`
     };
   }
   const value = normalized[0];
@@ -50,7 +50,7 @@ export function parseToolProfileHeader(
   return {
     ok: false,
     code: "INVALID_TOOL_PROFILE_HEADER",
-    message: `Invalid ${MCP_TOOL_PROFILE_HEADER} value "${nonEmpty[0]}"; expected "canonical" or "legacy"`
+    message: `Invalid ${MCP_TOOL_PROFILE_HEADER} value. Expected "canonical" or "legacy"`
   };
 }
 
@@ -81,7 +81,8 @@ export type SessionProfileResolution =
 
 export function resolveRequestToolProfile(
   sessionId: string | undefined | null,
-  rawHeader: string | string[] | undefined
+  rawHeader: string | string[] | undefined,
+  pinned?: ToolProfile
 ): SessionProfileResolution {
   const parsed = parseToolProfileHeader(rawHeader);
   if (!parsed.ok) return parsed;
@@ -96,7 +97,7 @@ export function resolveRequestToolProfile(
     }
     return { ok: true, profile: bound };
   }
-  return { ok: true, profile: parsed.profile };
+  return { ok: true, profile: parsed.explicit ? parsed.profile : pinned ?? parsed.profile };
 }
 
 export function appendLegacySkillAliasBridge(
@@ -132,7 +133,7 @@ export function projectToolsListForProfile(
   if (profile === "legacy") {
     return tools.filter((tool) => {
       const resolved = resolveToolOrAlias(tool.name);
-      if (resolved && !isToolVisibleInRegistry(resolved.entry)) return false;
+      if (resolved && (resolved.aliasSpec?.callOnly || !isToolVisibleInRegistry(resolved.entry))) return false;
       return true;
     });
   }
@@ -147,6 +148,7 @@ export function projectToolsListForProfile(
       }
       continue;
     }
+    if (resolved.aliasSpec?.callOnly) continue;
     const entry = resolved.entry;
     if (!isToolVisibleInRegistry(entry)) continue;
     if (!byCanonical.has(entry.canonicalName)) {
@@ -163,6 +165,44 @@ export function projectToolsListForProfile(
       }
       byCanonical.set(entry.canonicalName, projected);
     }
+  }
+  for (const name of ["data_catalog_list", "obs_status_get", "obs_inventory_list"]) {
+    const projected = byCanonical.get(name);
+    if (!projected) continue;
+    const bindings = REGISTRY_BY_CANONICAL.get(name)!.legacyAliases;
+    const available = bindings.filter(alias => tools.some(t => t.name === alias.alias));
+    const scopes = available.flatMap(alias => alias.lockedScope ? [alias.lockedScope] : []);
+    if (!scopes.length) continue;
+    const defaultBinding = bindings[0];
+    const hasDefault = available.includes(defaultBinding) || tools.some(t => t.name === name);
+    const base = tools.find(t => t.name === defaultBinding.alias)?.inputSchema ?? projected.inputSchema ?? {};
+    projected.inputSchema = { ...base, properties: { ...(base.properties as object),
+      scope: { type: "string", enum: scopes, description: "选择已授权的操作范围" } },
+      ...(!hasDefault ? { required: [...new Set([...(base.required as string[] ?? []), "scope"])] } : {}) };
+    if (!hasDefault) projected.description = "必须指定 scope，允许范围为 " + scopes.join(", ") + "。";
+  }
+  const schema = byCanonical.get("data_schema_get");
+  if (schema && tools.some(t => t.name === "lucy_freshness")) {
+    const only = !tools.some(t => t.name === "lucy_read_source" || t.name === schema.name);
+    const base = schema.inputSchema ?? {};
+    const view = { type: "string", enum: ["freshness_only"], description: "仅查询新鲜度" };
+    schema.inputSchema = {
+      ...base, properties: { ...(base.properties as object), view },
+      ...(only ? { required: [...new Set([...(base.required as string[] ?? []), "view"])] } : {})
+    };
+    if (only) schema.description = "仅查询已授权来源的新鲜度，必须指定 view=freshness_only。";
+  }
+  if (schema && tools.some(t => t.name === "lucy_read_source" || t.name === schema.name)) {
+    const base = schema.inputSchema ?? {};
+    schema.inputSchema = {
+      ...base, required: ((base.required ?? []) as string[]).filter(key => key !== "sourceName"),
+      properties: { ...(base.properties as object), sources: { type:"array", items:{type:"string", minLength:1},
+        minItems:1, maxItems:4, description:"批量读取定义，逐项检查授权。与 sourceName、仅新鲜度视图互斥。" } },
+      // Some hosts drop a tool with top-level allOf/oneOf/anyOf.
+      if: {required:["sources"]},
+      then: {properties:{sourceName:false, view:false}},
+      else: {required:["sourceName"]}
+    };
   }
   // Preserve deterministic registry ordering followed by any non-registry passthrough tools
   const ordered: WireToolDef[] = [];
@@ -274,7 +314,9 @@ export function translateIncomingToolCall(
 
   // Validate data_schema_get sources[] batch size (1..4)
   if (canonicalName === "data_schema_get" && args.sources !== undefined) {
-    if (!Array.isArray(args.sources) || args.sources.length < 1 || args.sources.length > 4) {
+    if (!Array.isArray(args.sources) || args.sources.length < 1 || args.sources.length > 4 ||
+        args.sources.some(name => typeof name !== "string" || !name.trim()) ||
+        args.source !== undefined || args.view !== undefined) {
       return {
         ok: false,
         reason: "invalid_arguments",
@@ -286,6 +328,14 @@ export function translateIncomingToolCall(
 
   const executionArgs = toInternalExecutionArgs(canonicalName, args);
 
+  const scoped = ["obs_status_get", "obs_inventory_list", "data_catalog_list"].includes(canonicalName);
+  if (scoped && args.scope !== undefined && incomingName !== "lucy_catalog") {
+    if (!resolved.entry.legacyAliases.some(a => a.lockedScope === args.scope)) {
+      return { ok: false, reason: "invalid_arguments", auditReasonParam: "invalid_arguments:scope",
+        message: "Use a scope listed for this tool" };
+    }
+    delete executionArgs.scope;
+  }
   if (resolved.matchedAs === "alias") {
     if (resolved.aliasSpec?.lockedScope && !Object.prototype.hasOwnProperty.call(plainArgs, "scope")) {
       delete executionArgs.scope;
@@ -310,7 +360,7 @@ export function translateIncomingToolCall(
   let executionToolName: string;
   switch (canonicalName) {
     case "data_catalog_list":
-      executionToolName = args.scope === "connections" ? "connection_list" : "lucy_catalog";
+      executionToolName = args.scope === "connections" ? "connection_list" : args.scope === "kx" ? "kx_catalog" : "lucy_catalog";
       break;
     case "data_schema_get":
       executionToolName = args.view === "freshness_only" ? "lucy_freshness" : "lucy_read_source";

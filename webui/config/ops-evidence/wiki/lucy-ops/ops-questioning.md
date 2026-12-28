@@ -90,8 +90,8 @@ ensure／升级只扩展 `lucy-ops.enabled_tables` 与标准语义／Skill／Wik
 
 问题同时要「历史统计」和「此刻状态」时（例：「最近调用量掉了，是不是实例有问题？」），拆成两问，各答各的：
 
-1. **统计子答案**：走本连接的 `lucy_query`（`ops_*` 源），带窗口与 `as_of`。
-2. **活态子答案**：走运维探针 `lucy_ops_runtime_status`（实例就绪、版本、执行层）／`lucy_ops_publish_status`（发布权威、同步待办、最近 catalog reload）。库存与连接类另有 `lucy_ops_connection_status`（连接清单、最近一次已存连通结果、已验证缓存中的列漂移；缓存项带 `stale`／`cache_age_seconds`，无缓存是 `unready`，不是正常）、`lucy_ops_semantic_inventory`／`lucy_ops_skill_inventory`（仅文件计数）、`lucy_ops_wiki_inventory`（页面清单，不含正文；`total:null` 表示枚举不完整，不得当作 0）。故障诊断另有 `lucy_ops_diagnose`（须单独授权，不在探针角色模板里）。只有 `tools/list` 里能看到才调用；看不到或被拒时答「活态这一半未取（未授权或未配置探针）」，不得用统计去猜活态。
+1. **统计子答案**：走本连接的 本次清单中的查询工具（`ops_*` 源），带窗口与 `as_of`。
+2. **活态子答案**：走运维探针 运行状态（实例就绪、版本、执行层）／发布状态（发布权威、同步待办、最近 catalog reload）。库存与连接类另有 连接状态（连接清单、最近一次已存连通结果、已验证缓存中的列漂移；缓存项带 `stale`／`cache_age_seconds`，无缓存是 `unready`，不是正常）、语义库存／规程库存（仅文件计数）、知识库存（页面清单，不含正文；`total:null` 表示枚举不完整，不得当作 0）。故障诊断另有 故障诊断（须单独授权，不在探针角色模板里）。只有 `tools/list` 里能看到才调用；看不到或被拒时答「活态这一半未取（未授权或未配置探针）」，不得用统计去猜活态。
 
 规则：
 
@@ -102,8 +102,8 @@ ensure／升级只扩展 `lucy-ops.enabled_tables` 与标准语义／Skill／Wik
 
 ### 诊断混合题（例：「最近异常从何时开始？」）
 
-1. **统计子答案**：`lucy_query` 查 `ops_*` 的失败／拒绝调用，按时间给出窗口内的分布与 `as_of`。
-2. **活态子答案**：`lucy_ops_diagnose`，入参 `request_id`（精确匹配，只返回该请求）或 `time_window: {since, until}`（必须有上下界，不超过 24 小时），至少给一个；同时给就取交集。每行只有 `kind`、`faultDomain`、`ts`、`requestId`，按时间降序。
+1. **统计子答案**：本次清单中的查询工具 查 `ops_*` 的失败／拒绝调用，按时间给出窗口内的分布与 `as_of`。
+2. **活态子答案**：故障诊断，入参 `request_id`（精确匹配，只返回该请求）或 `time_window: {since, until}`（必须有上下界，不超过 24 小时），至少给一个；同时给就取交集。每行只有 `kind`、`faultDomain`、`ts`、`requestId`，按时间降序。
 
 规则：
 
@@ -117,6 +117,8 @@ ensure／升级只扩展 `lucy-ops.enabled_tables` 与标准语义／Skill／Wik
 
 - 「业务用量」「调用量排行」＝既有**默认榜**（默认用量口径）。该榜**含控制面调用**（`lucy_ops_*` 调用同样计入，包括运维探针的轮询）。答复须披露「含控制面调用」，并提示可以问「不含控制面调用榜」。
 - 仅当用户**明确要求**排除控制面／运维调用时，才答「不含控制面调用榜」：对 `ops_calls` 明细要求 `tool` 不属于下列控制面登记工具。**使用显式名单，不用 `LIKE`**（`_` 是通配符，会误排除）。名单必须与实例的控制面登记表一致：
+
+以下名称仅用于匹配历史审计字段。执行时按当前 `tools/list` 的描述选择已授权动作，禁止把统计值当作调用名。
 
 <!-- control-plane-tools:start -->
 `lucy_ops_connection_tables`、`ops_semantic_publish`、`lucy_ops_source_import`、`lucy_ops_concept_list`、`lucy_ops_concept_show`、`lucy_ops_concept_summary`、`lucy_ops_concept_scan`、`lucy_ops_concept_set_canonical`、`lucy_ops_concept_reject`、`lucy_ops_runtime_status`、`lucy_ops_publish_status`、`lucy_ops_connection_status`、`lucy_ops_semantic_inventory`、`lucy_ops_skill_inventory`、`lucy_ops_wiki_inventory`、`lucy_ops_diagnose`、`gov_wiki_content_apply`、`gov_wiki_access_apply`、`gov_role_apply`、`gov_row_policy_apply`、`gov_role_read`、`gov_row_policy_read`、`gov_agent_read`、`gov_agent_apply`、`gov_token_read`、`gov_token_apply`、`gov_schema_manifest_apply`、`gov_source_semantic_get`

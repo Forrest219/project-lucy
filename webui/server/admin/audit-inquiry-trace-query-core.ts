@@ -74,6 +74,18 @@ import { SESSION_VISIT_SUMMARY_PREFIX, sessionVisitSummary } from "../audit-sess
 
 type AnyRow = Record<string, any>;
 
+function identityFields(row: AnyRow) {
+  return {
+    requestedTool: row.requested_tool ?? null,
+    canonicalTool: row.canonical_tool ?? null,
+    executionTool: row.execution_tool ?? null,
+    toolProfile: row.tool_profile ?? null,
+    aliasUsed: row.alias_used == null ? null : Boolean(row.alias_used),
+    toolIdentityStatus: row.tool_identity_status ?? "historical",
+    toolRegistryVersion: row.tool_registry_version ?? null,
+  };
+}
+
 export type CanonicalFilters = Record<string, unknown> & {
   since: string | null;
   until: string | null;
@@ -97,6 +109,13 @@ const TRACE_ACCESS_LOG_FIELDS = [
   "user_agent",
   "device_name",
   "tool",
+  "requested_tool",
+  "canonical_tool",
+  "execution_tool",
+  "tool_profile",
+  "alias_used",
+  "tool_identity_status",
+  "tool_registry_version",
   "tables",
   "args_summary",
   "args_exec",
@@ -797,6 +816,7 @@ export function turnAccessClassOf(base: "interactive" | "integration" | null, ca
 
 type CallFilterSet = {
   tool?: string;
+  requestedTool?: string;
   outcome?: string;
   truncated?: TraceTruncatedValue;
   sqlSent?: TraceSqlSentValue;
@@ -804,10 +824,11 @@ type CallFilterSet = {
   deliveryState?: string;
 };
 
-const CALL_FILTER_KEYS = ["tool", "outcome", "truncated", "sqlSent", "sqlExec", "deliveryState"] as const;
+const CALL_FILTER_KEYS = ["requestedTool", "tool", "outcome", "truncated", "sqlSent", "sqlExec", "deliveryState"] as const;
 type CallFilterKey = (typeof CALL_FILTER_KEYS)[number];
 
 function callMatchesFilters(call: CallLite, filters: CallFilterSet, omit?: string): boolean {
+  if (filters.requestedTool && call.row.requested_tool !== filters.requestedTool) return false;
   if (omit !== "tool" && filters.tool && call.tool !== filters.tool) return false;
   if (omit !== "outcome" && filters.outcome && call.effectiveOutcome !== filters.outcome) return false;
   if (omit !== "truncated" && filters.truncated && call.truncated !== filters.truncated) return false;
@@ -819,6 +840,7 @@ function callMatchesFilters(call: CallLite, filters: CallFilterSet, omit?: strin
 
 export function turnCallFilterSet(filters: CanonicalFilters): CallFilterSet {
   const set: CallFilterSet = {};
+  if (typeof filters.requestedTool === "string" && filters.requestedTool) set.requestedTool = filters.requestedTool;
   if (typeof filters.tool === "string" && filters.tool) set.tool = filters.tool;
   if (typeof filters.outcome === "string" && filters.outcome) set.outcome = filters.outcome;
   if (isOneOf(filters.truncated, TRACE_TRUNCATED_VALUES)) set.truncated = filters.truncated;
@@ -1416,6 +1438,10 @@ function buildCallFilterConditions(
   prefix: string
 ): string[] {
   const conditions: string[] = [];
+  if (set.requestedTool !== undefined) {
+    conditions.push(`${alias}.requested_tool = @${prefix}RequestedTool`);
+    params[`${prefix}RequestedTool`] = set.requestedTool;
+  }
   if (set.tool !== undefined) {
     conditions.push(`${alias}.tool = @${prefix}Tool`);
     params[`${prefix}Tool`] = set.tool;
@@ -1459,6 +1485,10 @@ function buildCallsWhere(
   if (typeof filters.tokenHashPrefix === "string" && filters.tokenHashPrefix) {
     conditions.push("access_log.token_hash_prefix = @tokenHashPrefix");
     params.tokenHashPrefix = filters.tokenHashPrefix;
+  }
+  if (typeof filters.requestedTool === "string" && filters.requestedTool) {
+    conditions.push("access_log.requested_tool = @requestedTool");
+    params.requestedTool = filters.requestedTool;
   }
   if (omit !== "tool" && typeof filters.tool === "string" && filters.tool) {
     conditions.push("access_log.tool = @tool");
@@ -1745,6 +1775,7 @@ function callMatchesTraceFilters(lite: CallLite, filters: CanonicalFilters, omit
   const outcome = typeof filters.outcome === "string" && filters.outcome ? filters.outcome : undefined;
   if (omit !== "outcome" && outcome && lite.effectiveOutcome !== outcome) return false;
   const tool = typeof filters.tool === "string" && filters.tool ? filters.tool : undefined;
+  if (filters.requestedTool && lite.row.requested_tool !== filters.requestedTool) return false;
   if (omit !== "tool" && tool && lite.tool !== tool) return false;
   return true;
 }
@@ -2218,6 +2249,7 @@ export function buildStepDTO(row: AnyRow, lite: CallLite, asOfIso: string): Trac
     accessLogId: lite.id,
     ts: lite.ts,
     tool: lite.tool,
+    ...identityFields(row),
     outcome: lite.outcomeRaw,
     accessClass: lite.accessClass,
     questionState: lite.questionState,
@@ -2286,6 +2318,7 @@ export function mapLegacyCallEntry(database: Database.Database, row: AnyRow): An
     userAgent: row.user_agent ?? undefined,
     deviceName: row.device_name ?? undefined,
     tool: row.tool,
+    ...identityFields(row),
     tables: row.tables ? safeParseJson(row.tables) ?? undefined : undefined,
     argsSummary: liteArgsSummary && typeof liteArgsSummary === "object"
       ? (redactValue(liteArgsSummary) as Record<string, unknown>)
@@ -2609,6 +2642,7 @@ export function mapDetailCallLog(
     id: row.id,
     ts: row.ts,
     tool: row.tool,
+    ...identityFields(row),
     outcome: row.outcome,
     decisionReason: row.decision_reason ?? undefined,
     durationMs,
@@ -3640,7 +3674,7 @@ function mergeCallsWithAuthFailures(
   limit: number,
   offset: number
 ): { authFailureCount: number; entries: AnyRow[] } {
-  const includeAuthFailures = filters.includeAuthFailures !== "0" && filters.includeAuthFailures !== "false";
+  const includeAuthFailures = !filters.requestedTool && filters.includeAuthFailures !== "0" && filters.includeAuthFailures !== "false";
   const auth = includeAuthFailures
     ? loadAuthFailuresPaged(database, filters, watermark, limit, offset)
     : { count: 0, entries: [] };

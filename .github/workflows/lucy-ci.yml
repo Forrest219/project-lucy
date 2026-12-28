@@ -90,9 +90,31 @@ jobs:
         with:
           node-version: "22"
           cache: npm
+      - name: Verify PR merge parents against the fetched target
+        id: pr_base
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          # Full checkout fetches the base repository refs independently of the event.
+          ref=$(jq -er '.pull_request.base.ref' "$GITHUB_EVENT_PATH")
+          old=$(jq -er '.pull_request.base.sha' "$GITHUB_EVENT_PATH")
+          tip=$(jq -er '.pull_request.head.sha' "$GITHUB_EVENT_PATH")
+          number=$(jq -er '.number' "$GITHUB_EVENT_PATH")
+          [[ "$number" =~ ^[0-9]+$ && "$GITHUB_REF" == "refs/pull/$number/merge" ]]
+          [[ "$old" =~ ^[0-9a-f]{40}$ && "$tip" =~ ^[0-9a-f]{40}$ ]]
+          git check-ref-format "refs/heads/$ref"
+          target=$(git rev-parse --verify "refs/remotes/origin/$ref^{commit}")
+          read -r actual first second extra <<< "$(git rev-list --parents -n 1 HEAD)"
+          [[ "$actual" == "$GITHUB_SHA" && "$first" == "$target" && "$second" == "$tip" && -z "$extra" ]]
+          git merge-base --is-ancestor "$old" "$target"
+          event=$(mktemp "$RUNNER_TEMP/lucy-pr-event.XXXXXXXX")
+          jq --arg sha "$target" '.pull_request.base.sha = $sha' "$GITHUB_EVENT_PATH" > "$event"
+          echo "PR #$number event=$old verified=$target tip=$tip merge=$actual"
+          printf 'sha=%s\nevent=%s\n' "$target" "$event" >> "$GITHUB_OUTPUT"
       - name: Version target state governance
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          VERIFIED_EVENT: ${{ steps.pr_base.outputs.event }}
+          BASE_SHA: ${{ steps.pr_base.outputs.sha || github.event.merge_group.base_sha || github.event.before }}
         run: |
           set -euo pipefail
           checker=scripts/release/version-target-check.mjs
@@ -106,18 +128,27 @@ jobs:
               done
               checker="$trusted/version-target-check.mjs"
             else
+              if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+                echo "Missing trusted target checker on PR base" >&2
+                exit 1
+              fi
               echo "First rollout on a legacy base. No registered targets may be introduced in this change."
               if git diff -U0 "$BASE_SHA" HEAD -- 'docs/releases/*-scope.md' | grep -E '^[+-]\| *(开发目标线|开发目标版本|目标状态) *\|'; then exit 1; fi
             fi
           fi
-          node "$checker"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            test -s "$VERIFIED_EVENT"
+            node "$checker" --event-json "$VERIFIED_EVENT"
+          else
+            node "$checker"
+          fi
       - name: Future-version merge gate
         if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_BASE_SHA: ${{ steps.pr_base.outputs.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
           GATE_APPROVERS: ${{ vars.FUTURE_VERSION_APPROVERS || github.repository_owner }}
@@ -140,7 +171,7 @@ jobs:
       - name: Evidence redaction gate
         env:
           LUCY_REDACTION_EVENT: ${{ github.event_name }}
-          LUCY_REDACTION_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          LUCY_REDACTION_BASE_SHA: ${{ steps.pr_base.outputs.sha || github.event.before }}
           LUCY_REDACTION_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: npm run lint:evidence-redaction
       - name: Evidence redaction gate regression tests
@@ -165,7 +196,7 @@ jobs:
       - run: npm run lint:handbook-anchors
       - name: Codename freeze gate
         env:
-          LUCY_CODENAME_FREEZE_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
+          LUCY_CODENAME_FREEZE_BASE: ${{ steps.pr_base.outputs.sha || github.sha }}
         run: npm run lint:codename-freeze
       - run: npm run lint:codename-freeze:test
       - run: npm run smoke:p0:delivery-isolation
@@ -187,8 +218,8 @@ jobs:
       - run: cp ktx.yaml.example ktx.yaml
         if: needs.ci-scope.outputs.tier != 'docs'
       - run: npm ci
-        if: needs.ci-scope.outputs.tier != 'docs'
         working-directory: webui
+      - run: npm run lint:mcp-tool-names
       - run: npm audit --omit=dev --audit-level=high
         if: needs.ci-scope.outputs.tier != 'docs'
         working-directory: webui
@@ -331,6 +362,8 @@ jobs:
       - name: Daily workflow DAG, aggregate gate and release anti-bypass contracts
         if: env.ACTIVE == 'true'
         run: npm run test:ci-workflow-contracts
+      - if: env.ACTIVE == 'true'
+        run: node scripts/gates/mcp-tool-names.mjs
       - name: Registered deterministic root tests
         id: required_check
         if: env.ACTIVE == 'true'

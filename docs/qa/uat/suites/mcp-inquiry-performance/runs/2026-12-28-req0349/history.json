@@ -1,0 +1,378 @@
+{
+  "seed": "1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+  "localDigests": {
+    "verify.py": "019941e67e0767362f9eef962a00b5a29763147542c1b60ea5d0b2e17b90c502",
+    "initial.csv": "3cfc81681020b7499b1cb0c239e3198a01ab0f9c993df91d0e9af3e73be1f7a5",
+    "runs.csv": "66b28d99228ddceac792147701417f48f3eb700d498d09acb87f67ec7bb02f47",
+    "turns.csv": "54b76cd15ba6c6ca7dfd3d596fbbb5e0d7ff06e71d03e7c9c6b7672184f660e8",
+    "numbers.csv": "8918acc955f7a29bb135211c2305e2f97c6f4839e79e80f76b6f606cab4dc2bd"
+  },
+  "natural": {
+    "turns": 11,
+    "values": 32,
+    "outcomes": {
+      "rounded": 20,
+      "exact": 12
+    },
+    "formal": {
+      "correct": 4,
+      "unknown": 28
+    }
+  },
+  "runs": [
+    {
+      "batch": "339-v1",
+      "candidate": "git:79e6fe81f",
+      "run_id": "mip-agent-pr-40649773-bb96-4426-9847-08cc7385600c",
+      "sha256": "sha256:800ec6a67d0574b0127eba469762ffeb8086826114cd9d5534fc8d93948e20bf",
+      "strict_replay": "replayed",
+      "complete": 11,
+      "answer_only_instances": 12,
+      "correct": 26,
+      "wrong": 6,
+      "unknown": 1,
+      "metric_and_groups_match": 27,
+      "nonpass_but_match": 1,
+      "display_only": 0,
+      "matchByOriginalReason": {
+        "unpaired_request": 1
+      },
+      "matchByOriginalVerdict": {
+        "unknown": 1
+      },
+      "diagnosticAxes": {
+        "numbers": {
+          "PASS": 32,
+          "BLOCKED": 1
+        },
+        "semantics": {
+          "PASS": 27,
+          "FAIL": 6
+        },
+        "format": {
+          "PASS": 29,
+          "FAIL": 4
+        }
+      }
+    },
+    {
+      "batch": "339-v2",
+      "candidate": "git:79e6fe81f",
+      "run_id": "mip-agent-pr-5e616bc7-d432-4528-8296-78e7e8d2f38a",
+      "sha256": "sha256:4ac0253d115eaadbeaf1f65e2645d1d3da75b6a5abaa87832f1fcfdde1063b09",
+      "strict_replay": "replayed",
+      "complete": 10,
+      "answer_only_instances": 10,
+      "correct": 18,
+      "wrong": 6,
+      "unknown": 9,
+      "metric_and_groups_match": 27,
+      "nonpass_but_match": 9,
+      "display_only": 0,
+      "matchByOriginalReason": {
+        "unverified_dimension": 1,
+        "previous_turn_unverified": 6,
+        "unstructured_answer": 2
+      },
+      "matchByOriginalVerdict": {
+        "unknown": 9
+      },
+      "diagnosticAxes": {
+        "numbers": {
+          "PASS": 25,
+          "BLOCKED": 7,
+          "FAIL": 1
+        },
+        "semantics": {
+          "PASS": 26,
+          "FAIL": 4,
+          "BLOCKED": 3
+        },
+        "format": {
+          "PASS": 25,
+          "BLOCKED": 4,
+          "FAIL": 4
+        }
+      }
+    },
+    {
+      "batch": "341-A",
+      "candidate": "git:1831f9b1d",
+      "run_id": "mip-agent-pr-eef709b5-6aa3-485d-b7f3-329c3a4cb8e3",
+      "sha256": "sha256:3aa717f411426eb79330930f575f1fc29fee686c3c56e0c5b26b26733da46c3a",
+      "strict_replay": "replayed",
+      "complete": 9,
+      "answer_only_instances": 12,
+      "correct": 19,
+      "wrong": 2,
+      "unknown": 12,
+      "metric_and_groups_match": 30,
+      "nonpass_but_match": 11,
+      "display_only": 0,
+      "matchByOriginalReason": {
+        "tool_error": 1,
+        "unverified_dimension": 4,
+        "previous_turn_unverified": 6
+      },
+      "matchByOriginalVerdict": {
+        "unknown": 11
+      },
+      "diagnosticAxes": {
+        "numbers": {
+          "PASS": 30,
+          "BLOCKED": 3
+        },
+        "semantics": {
+          "PASS": 30,
+          "FAIL": 3
+        },
+        "format": {
+          "PASS": 26,
+          "FAIL": 6,
+          "BLOCKED": 1
+        }
+      }
+    },
+    {
+      "batch": "341-B",
+      "candidate": "git:911cb6d30",
+      "run_id": "mip-agent-pr-9af1efd4-916b-4a5c-80cb-10c626656e7e",
+      "sha256": "sha256:1a1d80e21671ab008464bab5efb68b6a086245c94dd0bc3c3bfde1c0229be036",
+      "strict_replay": "replayed",
+      "complete": 7,
+      "answer_only_instances": 8,
+      "correct": 12,
+      "wrong": 11,
+      "unknown": 10,
+      "metric_and_groups_match": 24,
+      "nonpass_but_match": 12,
+      "display_only": 0,
+      "matchByOriginalReason": {
+        "unstructured_answer": 1,
+        "previous_turn_unverified": 7,
+        "incorrect_final_answer": 4
+      },
+      "matchByOriginalVerdict": {
+        "unknown": 8,
+        "wrong": 4
+      },
+      "diagnosticAxes": {
+        "numbers": {
+          "PASS": 24,
+          "BLOCKED": 9
+        },
+        "semantics": {
+          "PASS": 23,
+          "BLOCKED": 4,
+          "FAIL": 6
+        },
+        "format": {
+          "PASS": 19,
+          "FAIL": 9,
+          "BLOCKED": 5
+        }
+      }
+    },
+    {
+      "batch": "341-C",
+      "candidate": "git:82746fdbb",
+      "run_id": "mip-agent-pr-7fd990ee-87aa-4fe3-8bed-3dba64ec31f9",
+      "sha256": "sha256:9f9cc8db2c7fceb8912a94db516b95fc50735ccafe5f8815fd34270075a685dd",
+      "strict_replay": "clock_mismatch_archived",
+      "complete": 4,
+      "answer_only_instances": 12,
+      "correct": 8,
+      "wrong": 4,
+      "unknown": 21,
+      "metric_and_groups_match": 29,
+      "nonpass_but_match": 21,
+      "display_only": 0,
+      "matchByOriginalReason": {
+        "unverified_dimension": 7,
+        "unstructured_answer": 1,
+        "previous_turn_unverified": 4,
+        "no_source_receipt": 2,
+        "unverified_schema": 6,
+        "incorrect_final_answer": 1
+      },
+      "matchByOriginalVerdict": {
+        "unknown": 20,
+        "wrong": 1
+      },
+      "diagnosticAxes": {
+        "numbers": {
+          "PASS": 29,
+          "BLOCKED": 3,
+          "FAIL": 1
+        },
+        "semantics": {
+          "PASS": 29,
+          "BLOCKED": 1,
+          "FAIL": 3
+        },
+        "format": {
+          "PASS": 20,
+          "FAIL": 11,
+          "BLOCKED": 2
+        }
+      }
+    },
+    {
+      "batch": "341-D",
+      "candidate": "git:bf1c8f982",
+      "run_id": "mip-agent-pr-49c5faa4-e568-45d1-b228-1e4d98961b6c",
+      "sha256": "sha256:de73d85ed6db6337aa9ef05054e7739ea17ceb58dda9bb2e9d7fcd284fefd84c",
+      "strict_replay": "clock_mismatch_archived",
+      "complete": 6,
+      "answer_only_instances": 9,
+      "correct": 12,
+      "wrong": 7,
+      "unknown": 14,
+      "metric_and_groups_match": 25,
+      "nonpass_but_match": 13,
+      "display_only": 1,
+      "matchByOriginalReason": {
+        "tool_error": 1,
+        "previous_turn_unverified": 7,
+        "unstructured_answer": 1,
+        "unverified_schema": 4
+      },
+      "matchByOriginalVerdict": {
+        "unknown": 13
+      },
+      "diagnosticAxes": {
+        "numbers": {
+          "PASS": 24,
+          "BLOCKED": 8,
+          "FAIL": 1
+        },
+        "semantics": {
+          "PASS": 25,
+          "FAIL": 5,
+          "BLOCKED": 3
+        },
+        "format": {
+          "PASS": 24,
+          "BLOCKED": 5,
+          "FAIL": 4
+        }
+      }
+    },
+    {
+      "batch": "345-A",
+      "candidate": "git:bf1c8f982",
+      "run_id": "mip-agent-pr-6ad49123-5bfa-448a-842d-8c4ac14004fb",
+      "sha256": "sha256:b772dc7bc88d23cb38eba0ef5a611b2dacc0c67f51efaba9dc44cc347cb4bec0",
+      "strict_replay": "replayed",
+      "complete": 5,
+      "answer_only_instances": 10,
+      "correct": 11,
+      "wrong": 6,
+      "unknown": 16,
+      "metric_and_groups_match": 27,
+      "nonpass_but_match": 16,
+      "display_only": 0,
+      "matchByOriginalReason": {
+        "unverified_measure": 1,
+        "unverified_dimension": 3,
+        "previous_turn_unverified": 11,
+        "no_source_receipt": 1
+      },
+      "matchByOriginalVerdict": {
+        "unknown": 16
+      },
+      "diagnosticAxes": {
+        "numbers": {
+          "PASS": 28,
+          "BLOCKED": 4,
+          "FAIL": 1
+        },
+        "semantics": {
+          "PASS": 28,
+          "FAIL": 5
+        },
+        "format": {
+          "PASS": 25,
+          "FAIL": 6,
+          "BLOCKED": 2
+        }
+      }
+    },
+    {
+      "batch": "345-B",
+      "candidate": "git:0e62f0a83",
+      "run_id": "mip-agent-pr-c4a6118e-76cd-4c1c-ab03-5dc82fe8cb86",
+      "sha256": "sha256:211d6076bc88b35fb5ef2798369d85819a851b62c065c384d3e5d1d73d5b80f3",
+      "strict_replay": "replayed",
+      "complete": 6,
+      "answer_only_instances": 8,
+      "correct": 14,
+      "wrong": 7,
+      "unknown": 12,
+      "metric_and_groups_match": 24,
+      "nonpass_but_match": 10,
+      "display_only": 0,
+      "matchByOriginalReason": {
+        "unverified_dimension": 3,
+        "previous_turn_unverified": 7
+      },
+      "matchByOriginalVerdict": {
+        "unknown": 10
+      },
+      "diagnosticAxes": {
+        "numbers": {
+          "PASS": 25,
+          "BLOCKED": 4,
+          "FAIL": 4
+        },
+        "semantics": {
+          "PASS": 25,
+          "FAIL": 8
+        },
+        "format": {
+          "PASS": 24,
+          "BLOCKED": 4,
+          "FAIL": 5
+        }
+      }
+    },
+    {
+      "batch": "348",
+      "candidate": "git:95c26e745",
+      "run_id": "mip-agent-pr-6daa0412-0184-4d90-b6ed-a7a7a4b9711e",
+      "sha256": "sha256:1fb862574a0947742b44ccdf6f09eca88ff6552e11bb0f82b8b4cdd4f4dc96d3",
+      "strict_replay": "replayed",
+      "complete": 7,
+      "answer_only_instances": 11,
+      "correct": 17,
+      "wrong": 3,
+      "unknown": 13,
+      "metric_and_groups_match": 26,
+      "nonpass_but_match": 9,
+      "display_only": 0,
+      "matchByOriginalReason": {
+        "tool_error": 1,
+        "no_source_receipt": 3,
+        "previous_turn_unverified": 2,
+        "unverified_measure": 3
+      },
+      "matchByOriginalVerdict": {
+        "unknown": 9
+      },
+      "diagnosticAxes": {
+        "numbers": {
+          "PASS": 31,
+          "FAIL": 2
+        },
+        "semantics": {
+          "PASS": 27,
+          "FAIL": 6
+        },
+        "format": {
+          "PASS": 31,
+          "FAIL": 2
+        }
+      }
+    }
+  ]
+}

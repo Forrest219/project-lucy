@@ -424,7 +424,7 @@ describe("REQ-0301 audit trace read worker", () => {
       { signal: controller.signal }
     );
     controller.abort();
-    await expect(handle.result).rejects.toMatchObject({ code: "HEAVY_WORK_ABORTED" });
+    await expect(handle.result).rejects.toMatchObject({ code: "HEAVY_WORK_ABORTED", statusCode: 499 });
     await expect(handle.settled()).resolves.toBeUndefined();
     await resetAuditTraceReadWorkerForTests();
   });

@@ -112,7 +112,7 @@ async function startUpstream(handler: (body: string, res: http.ServerResponse) =
 }
 
 const canaryJson = (id: unknown) =>
-  JSON.stringify({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: CANARY }] } });
+  JSON.stringify({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: JSON.stringify({columns:[{name:CANARY,type:"string"}]}) }] } });
 
 function answerJson(body: string, res: http.ServerResponse): void {
   const parsed = JSON.parse(body || "{}") as { id?: unknown };

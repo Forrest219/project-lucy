@@ -95,7 +95,7 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     minLegacyGrant: ["lucy_catalog", "kx_catalog", "connection_list"],
     legacyAliases: [
       { alias: "lucy_catalog", description: "列出当前 agent 可访问的数据资产目录" },
-      { alias: "kx_catalog", description: "列出当前 agent 可访问的 KX 财务语义层 source" },
+      { alias: "kx_catalog", lockedScope: "kx", description: "列出当前 agent 可访问的 KX 财务语义层 source" },
       { alias: "connection_list", lockedScope: "connections", description: "列出可用数据库连接" },
       { alias: "discover_data", description: "发现可用数据源" },
       { alias: "dictionary_search", description: "搜索数据字典" }
@@ -908,24 +908,58 @@ export function validateToolRegistry(
       errors.push(`empty_operation_namespace:${entry.canonicalName}`);
     }
 
+    const validName = /^[a-z][a-z0-9_]{0,63}$/;
+    if (!validName.test(entry.canonicalName)) errors.push("unsafe_canonical");
     for (const aliasSpec of entry.legacyAliases) {
+      if (!validName.test(aliasSpec.alias)) errors.push("unsafe_alias");
+      const locks = [aliasSpec.lockedScope, aliasSpec.lockedView, aliasSpec.lockedAction].filter(x => x !== undefined);
+      if (locks.some(x => !validName.test(x!)) ||
+          (aliasSpec.alias === entry.canonicalName && (locks.length || aliasSpec.callOnly))) {
+        errors.push(`ambiguous_action:${aliasSpec.alias}`);
+      }
       if (denySet.has(aliasSpec.alias)) {
         errors.push(`alias_overlaps_absolute_deny:${aliasSpec.alias}`);
       }
       const existingOwner = seenAliases.get(aliasSpec.alias);
-      if (existingOwner && existingOwner !== entry.canonicalName) {
+      if (existingOwner) {
         errors.push(`duplicate_legacy_alias:${aliasSpec.alias}:${existingOwner}:${entry.canonicalName}`);
       }
       seenAliases.set(aliasSpec.alias, entry.canonicalName);
     }
   }
 
+  if (entries !== TOOL_REGISTRY) {
+    for (const published of TOOL_REGISTRY) {
+      const next = entries.find(e => e.capabilityId === published.capabilityId);
+      if (!next || next.canonicalName !== published.canonicalName)
+        errors.push(`missing_binding:${published.canonicalName}`);
+      else if (next.legacyAliases.some(a => !published.legacyAliases.some(old => old.alias === a.alias)))
+        errors.push(`unverified_alias:${published.canonicalName}`);
+    }
+  }
   for (const [alias, owner] of seenAliases.entries()) {
     if (seenCanonical.has(alias) && alias !== owner) {
       errors.push(`alias_collides_with_other_canonical:${alias}:${owner}`);
     }
   }
 
+  for (const entry of entries) {
+    for (const target of entry.minLegacyGrant) {
+      if (!seenCanonical.has(target) && !seenAliases.has(target)) errors.push(`unknown_target:${target}`);
+    }
+    // Reject candidates without a matching, reviewed dispatch binding.
+    if (entries !== TOOL_REGISTRY) {
+      const published = TOOL_REGISTRY.find(e => e.capabilityId === entry.capabilityId);
+      if (!published) errors.push(`unverified_capability:${entry.canonicalName}`);
+      for (const old of published?.legacyAliases ?? []) {
+        const next = entry.legacyAliases.find(a => a.alias === old.alias);
+        if (!next || next.lockedScope !== old.lockedScope || next.lockedView !== old.lockedView ||
+            next.lockedAction !== old.lockedAction || !!next.callOnly !== !!old.callOnly) {
+          errors.push(`incompatible_binding:${old.alias}`);
+        }
+      }
+    }
+  }
   return { ok: errors.length === 0, errors };
 }
 
@@ -979,8 +1013,8 @@ export function formatToolNameForSession(name: string, profile: ToolProfile): st
   const match = resolveToolOrAlias(name);
   if (!match) return name;
   if (profile === "canonical") return match.entry.canonicalName;
-  if (match.matchedAs === "alias" && match.aliasSpec) return match.aliasSpec.alias;
-  const preferredLegacy = match.entry.legacyAliases.find((a) => !a.callOnly) ?? match.entry.legacyAliases[0];
+  if (match.matchedAs === "alias" && match.aliasSpec && !match.aliasSpec.callOnly) return match.aliasSpec.alias;
+  const preferredLegacy = match.entry.legacyAliases.find((a) => !a.callOnly);
   return preferredLegacy?.alias ?? match.entry.canonicalName;
 }
 

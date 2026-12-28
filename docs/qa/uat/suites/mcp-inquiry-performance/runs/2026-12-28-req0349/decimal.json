@@ -1,0 +1,878 @@
+[
+  {
+    "sourceDigest": "sha256:98d5428ab37f8e9a5359fcbef2a4c120dcf0b75ce5303691b737fc21f38ab962",
+    "auditFiles": {
+      "numbers.csv": "16f950b8a7c478fb7d65034d5e0dd0e1519e1c028e2d2d1f2358ad6cac9518e9",
+      "turns.csv": "3bed69dc6c123d44ea220c618a3551c63590cebd55b85455ea877fd3ede35391"
+    },
+    "records": [
+      {
+        "traceDigest": "sha256:ca6f8d774a3529b019c6cb6bfd9462ea3845fce289ec46060b7cbe4d176fb103",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 2
+          },
+          "last_query": {
+            "exact": 2
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:53b18b56306e90776d6ff8fef9ef8c4ed6f72b24c8cab6ab2dc6ca88e7096e54",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 2
+          },
+          "last_query": {
+            "exact": 2
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:a369732d81363c9fe266789afede5eabf6cfe6f22aac9100669f4100d1335e8e",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 2
+          },
+          "last_query": {
+            "exact": 2
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:71fcc7824e024df9cc6dd1d0bb8ab84cf35af831a663991cabdadc86c55dad08",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:445356981410c497081b350b1b958d88c088c8a2c85848f7311da2bc5e922410",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:79ed846fb29c0a89850256b8f6ce47abcf95d9afb979ca86a62727585d9d7581",
+        "primaryAnswer": "match",
+        "lastQuery": "absent",
+        "cells": {
+          "answer": {
+            "exact": 2,
+            "tolerance": 1
+          },
+          "last_query": {}
+        }
+      },
+      {
+        "traceDigest": "sha256:2eac1ea2b87988c77a46d88341e09bc47e40a594ae0a495323867b42c5a99d0a",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:efd37c0f8f0cd2bb4d11d518cab724ac48a8f1508c9957b15d8662cfe2e8d478",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:f83a69befed6e721b92b271717acc141d9749569583254cf66499cc6931b73fa",
+        "primaryAnswer": "match",
+        "lastQuery": "absent",
+        "cells": {
+          "answer": {
+            "exact": 2,
+            "tolerance": 1
+          },
+          "last_query": {}
+        }
+      },
+      {
+        "traceDigest": "sha256:78cef2e69b7450414e00df396d6e20d677d79a2c6c5753a02cb8c676cbebce6f",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:b3b1ddbe93310ac302741f66f0b0d9bb7e55980c51c02b628e36f430d85ebd77",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:d94f4eb5ccc8846548a85c27be0bd3dac3f540cc79608e124e386e460eb84048",
+        "primaryAnswer": "match",
+        "lastQuery": "absent",
+        "cells": {
+          "answer": {
+            "exact": 2,
+            "tolerance": 1
+          },
+          "last_query": {}
+        }
+      },
+      {
+        "traceDigest": "sha256:328b2891474514f3fa8e1624f5ad0928b335b7d27ef4cae65958829ac243d8bd",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:3647e942f11d6167a6d061408029b7e52408ca5cd1b2e54271a419ddeb326ebf",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 4
+          },
+          "last_query": {
+            "exact": 4
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:0f50d588d305b00160b9e25abd316e2fb88c78b89497cddfb7b99bd1b2b78d9b",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "tolerance": 4
+          },
+          "last_query": {
+            "tolerance": 4
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:940a9998b0a2fd5794f41f6c749644480b405a3af0ecafdf7fbe0b1a0fdad98b",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:7ed9cd2107111d4487042ac36b4829763a8bbc1b00d9e069f5e51a21ba6ff0a3",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 4
+          },
+          "last_query": {
+            "exact": 4
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:ee9658db8d9c5603b7850eb2e6d33dddf5ebd5d5af2a6c6ff71c934d81e806d4",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "tolerance": 4,
+            "exact": 8
+          },
+          "last_query": {
+            "tolerance": 4,
+            "exact": 8
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:89a247b43035edd910ac59489c54e124539a242d309c21117a42ccc87a67ace8",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:cd4db6fb636aafa0cb1a768109c2bd8b914c12b86a568a87d5f5675c2d12b33a",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 4
+          },
+          "last_query": {
+            "exact": 4
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:883078afca9c7b62bb4728116e6b850db549acdd31821291dbf3ce8ae1ac2949",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "tolerance": 4,
+            "exact": 4
+          },
+          "last_query": {
+            "tolerance": 4,
+            "exact": 4
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:263d400332eb1ef340f74ab051494c60dc69087dd49ada497459bc8b522b0227",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:74c7a0be29e81d03a25033923f327e2b802d3b95c28bacd8a963084b5d3854da",
+        "primaryAnswer": "coarser",
+        "lastQuery": "partial",
+        "cells": {
+          "answer": {
+            "exact": 3,
+            "missing": 1
+          },
+          "last_query": {
+            "exact": 2
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:ad501b16ba4c7d905ccdeee5ebee012ea55d8dd3f270a70c0d95dd938a726e39",
+        "primaryAnswer": "coarser",
+        "lastQuery": "coarser",
+        "cells": {
+          "answer": {
+            "exact": 4
+          },
+          "last_query": {
+            "exact": 4
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:7803ab1906153d8a59cc486d718c23c5c042170d7454c44e3990f04fd340a41d",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:48f70a522bc0e700c6fe0a0e00ca82a30029b26c560bccc526120ccff5746e10",
+        "primaryAnswer": "coarser",
+        "lastQuery": "partial",
+        "cells": {
+          "answer": {
+            "exact": 2
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:fafdd77b41967fb834f35c2f4bd48c25c71a0b3d5550fc05cd2a96cc13a09f20",
+        "primaryAnswer": "coarser",
+        "lastQuery": "coarser",
+        "cells": {
+          "answer": {
+            "exact": 8
+          },
+          "last_query": {
+            "exact": 8
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:39b75326c373d65bf9bc2ad4b524f23d7f5a1471c82bdb55a4f268f69c74f7ea",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:612fea07f112c72d4f853fa6748a898c6512f2bb6650fc955009d7edab8d0f2d",
+        "primaryAnswer": "coarser",
+        "lastQuery": "partial",
+        "cells": {
+          "answer": {
+            "exact": 2
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:738d9c7be2a9890086c64eb289d0324ccdc23e9674a4cae071de25e7685f5c6a",
+        "primaryAnswer": "coarser",
+        "lastQuery": "coarser",
+        "cells": {
+          "answer": {
+            "exact": 4
+          },
+          "last_query": {
+            "exact": 4
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:ba9dc2f672d27b817745461bd365ee2d5bd45c95e28a62766f42478bc01c2a9f",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 4
+          },
+          "last_query": {
+            "exact": 4
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:10f726b62c3ba5836dc14946d7dac02d109eabd5e2964f697d96b950b10a0dee",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 4
+          },
+          "last_query": {
+            "exact": 4
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:af8792761afba2a85f62a9bd03f27bd9101cdfce895a3cfe4d545ee910f6f008",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 4
+          },
+          "last_query": {
+            "exact": 4
+          }
+        }
+      }
+    ]
+  },
+  {
+    "sourceDigest": "sha256:e0f3a9215952d8f47a7df3dee4a9942436c9884f3e1fea0d52db5b8015b55359",
+    "auditFiles": {
+      "numbers.csv": "cadd13f3270dea704fb17e0e9da030767736aa90b048a9363f1463c9a54bd486",
+      "turns.csv": "6b2bbce614d133bb03224a1a51a158e54c6b6321353d417fac9876b83cb461d7"
+    },
+    "records": [
+      {
+        "traceDigest": "sha256:edc9c9cf027e9f42ae5d82c3fa91b71efa0383d288db8cc6b692a1091f97c21c",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 2
+          },
+          "last_query": {
+            "exact": 2
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:8a3689afde6590c447eb624b5931a6a291eccc78c28f3a8bb2066f599681edf5",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 2
+          },
+          "last_query": {
+            "exact": 2
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:28d3da6a75ac613280bc6193f1e078d59393cc9f16c6a651e27a4e8a208600e4",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 2
+          },
+          "last_query": {
+            "exact": 2
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:1fb8e2af2aeaac1cff65d4f4be8ccac8d1201cdf0409ff6f75b81c17c163153f",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:3144dea1a67b1ead120eb2091ddf8adcd0b4ff4e7f5024e7f519ced8db17015d",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:e85a033a7d215392a9578d5aab80dc277b7bdf6e1a246a60e6b32c390c369542",
+        "primaryAnswer": "match",
+        "lastQuery": "absent",
+        "cells": {
+          "answer": {
+            "exact": 2,
+            "tolerance": 1
+          },
+          "last_query": {}
+        }
+      },
+      {
+        "traceDigest": "sha256:4ed3d68834fe10f1d8787c11518d22c58f4726525d146a3786b66217f00741b0",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:d2984f58a891e8d5a7a0aacce8fad7dc851bdf3acd007451ffd96ce2d7e3e4f2",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:8c43dfbfaf2779539d0d5cbd43b56e8aaff4bd442a890abd1433ef5ea1767372",
+        "primaryAnswer": "numeric",
+        "lastQuery": "absent",
+        "cells": {
+          "answer": {
+            "exact": 2,
+            "different": 1
+          },
+          "last_query": {}
+        }
+      },
+      {
+        "traceDigest": "sha256:e20d46943a1ee0f18a570051c308b146863061040233855b32d821d573d3f579",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:c78d9900264a99121531e295351ccdc862233dd3206c4109b8bffaf57e729570",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:d247992e76a933c5efefece60976ea1e38de44c4fd9363996c00b537514fa8a0",
+        "primaryAnswer": "match",
+        "lastQuery": "absent",
+        "cells": {
+          "answer": {
+            "exact": 2,
+            "tolerance": 1
+          },
+          "last_query": {}
+        }
+      },
+      {
+        "traceDigest": "sha256:ebc65169b60742add64b9314101f0b68ac076b698b1dda9c8087b12ef1102efc",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:b2dbb06f231fecf54fab9fa6aaf03639f78da4e19566c0cc15fb9c5726d74196",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 4
+          },
+          "last_query": {
+            "exact": 4
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:87173a44fcfccdac42a6051f82da3df7231d6d843a81e25a1579bb55f511d155",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "tolerance": 4,
+            "exact": 8
+          },
+          "last_query": {
+            "tolerance": 4,
+            "exact": 8
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:df0972d7a846c25470814fca2c4d595fc2a17c38dc4ad2435f46b96a70f795be",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:5fe4cde3093e154a52e023ba2d6f791be6974a26735fb2afc35596e22826c8ab",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 4
+          },
+          "last_query": {
+            "exact": 4
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:95c646379935a3413c5852f2d9320954ebc15b8b14294271293cc5cadc874b75",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "tolerance": 4
+          },
+          "last_query": {
+            "tolerance": 4
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:1934ff4d43c8c950b994576d613d13fd306171bfcb8c114c80aa0c70d92ddd53",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:ecfb4c5f114213d6e8473b320b3faef3ca1e7c07439ab2c71d3a4790ce90f526",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 4
+          },
+          "last_query": {
+            "exact": 4
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:b4df35532bf9d6c54d94057ade466420d5d86cea9ee38258fc2f3d5aee9797e7",
+        "primaryAnswer": "numeric",
+        "lastQuery": "verified_components",
+        "cells": {
+          "answer": {
+            "different": 4,
+            "exact": 8
+          },
+          "last_query": {
+            "exact": 8
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:de1125a256552d5651664eda8e4d3463c6f12e742ee49ebe93cff357c5ae0fff",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:7d74aa16b6cd350073421fe16fae6331913d84ec6fc15a46b051e15ed08e8260",
+        "primaryAnswer": "keys",
+        "lastQuery": "partial",
+        "cells": {
+          "answer": {},
+          "last_query": {
+            "exact": 2
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:6a3edd881cecb936c7e0b35d2d68ca2538d41895c0f1ef74f03cb17bdff98907",
+        "primaryAnswer": "coarser",
+        "lastQuery": "coarser",
+        "cells": {
+          "answer": {
+            "exact": 8
+          },
+          "last_query": {
+            "exact": 8
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:5c8e3801c4a95fd0549f56a20bb1a3fa8f226b5b3c852e08c92d3c5d4b7b360e",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:6d0a9ce1a2c00f563fbc8d1db111ec0ce2798fc9251a6977de0daef7df68a7fc",
+        "primaryAnswer": "partial",
+        "lastQuery": "partial",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:7eb8c6069ec66caa5255eb8004ea3a693aff11a2d95809a01f647f44b1dc5271",
+        "primaryAnswer": "partial",
+        "lastQuery": "partial",
+        "cells": {
+          "answer": {
+            "exact": 4
+          },
+          "last_query": {
+            "exact": 4
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:b3c763ba6eadc1df010dd8345aab60c3fb37be197c437337e772bba1ce981894",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:56839b239816ea08762da06eb8c9a1fb320f1be0a79d09475dd92aa897996689",
+        "primaryAnswer": "partial",
+        "lastQuery": "partial",
+        "cells": {
+          "answer": {
+            "exact": 1
+          },
+          "last_query": {
+            "exact": 1
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:8ade6b1d4f3bf45cf12722502f1ee038ffa297991668aa074f7def509cb07e8d",
+        "primaryAnswer": "partial",
+        "lastQuery": "partial",
+        "cells": {
+          "answer": {
+            "exact": 4
+          },
+          "last_query": {
+            "exact": 4
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:7c1b39955c1f3ed19bcf7d07dd18cf8465793faf852e56e1830220827b904beb",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 4
+          },
+          "last_query": {
+            "exact": 4
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:33459f22b879bd068f4a73a5225d3415af2ed6d80a196d02506a56884246ce29",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 4
+          },
+          "last_query": {
+            "exact": 4
+          }
+        }
+      },
+      {
+        "traceDigest": "sha256:9dab434f908227bd87178576fee20035b4eddc0cb3461eee61f3d1f08678fa74",
+        "primaryAnswer": "match",
+        "lastQuery": "match",
+        "cells": {
+          "answer": {
+            "exact": 4
+          },
+          "last_query": {
+            "exact": 4
+          }
+        }
+      }
+    ]
+  }
+]

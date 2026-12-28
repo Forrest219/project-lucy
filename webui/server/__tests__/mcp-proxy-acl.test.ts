@@ -437,7 +437,7 @@ describe("MCP proxy ACL enforcement", () => {
     }
     const expected = {
       userId: input.userId ?? "superstore_agent",
-      tool: input.name,
+      tool: input.name === "future_table_export" ? "unrecognized_tool" : input.name,
       ...(input.argsSummary ? { argsSummary: input.argsSummary } : {}),
       outcome: "denied",
       errorDetail: input.errorDetail ?? input.reason,
@@ -521,7 +521,7 @@ describe("MCP proxy ACL enforcement", () => {
         failureDimension: "权限拒绝"
       });
       expect([...((body.result?.data?.nextTools ?? []) as string[])].sort())
-        .toEqual(["lucy_query", "lucy_read_source"]);
+        .toEqual(["data_query_run", "data_schema_get"]);
       // 不泄露未授权表名。
       expect(JSON.stringify(body)).not.toContain("kx_fact_financial_amount");
     });
@@ -537,7 +537,7 @@ describe("MCP proxy ACL enforcement", () => {
       const text = body.result?.content?.[0]?.text ?? "";
       expectFailureFeedback(body, "unscoped_metadata_requires_full_inventory");
       expect(text).not.toContain("lucy_read_source");
-      expect(body.result?.data).toMatchObject({ nextTools: ["lucy_query"] });
+      expect(body.result?.data).toMatchObject({ nextTools: ["data_query_run"] });
     });
   });
 
@@ -599,11 +599,11 @@ describe("MCP proxy ACL enforcement", () => {
         expect(text).not.toContain("可用来源");
         expect(text).not.toContain("可用连接");
         expect(text).not.toContain("superstore_orders");
-        expect(text).toContain("lucy_catalog → lucy_read_source → lucy_query");
+        expect(text).toContain("data_catalog_list → data_schema_get → data_query_run");
         expect(body.result?.data).toMatchObject({
           reason: "tool_forbidden",
           failureDimension: "权限拒绝",
-          nextTools: ["lucy_catalog", "lucy_read_source", "lucy_query"]
+          nextTools: ["data_catalog_list", "data_schema_get", "data_query_run"]
         });
       }
     });
@@ -668,7 +668,7 @@ describe("MCP proxy ACL enforcement", () => {
         token: "wildcard-token",
         name: "future_table_export",
         args: {},
-        reason: "tool_unclassified:future_table_export",
+        reason: "tool_unclassified:unrecognized_tool",
         userId: "wildcard_agent"
       });
     });
@@ -746,7 +746,7 @@ describe("MCP proxy ACL enforcement", () => {
       expect(text).not.toContain("field_exposure_unavailable");
       expect(text).toContain("不要调用 entity_details、sl_validate、discover_data、dictionary_search");
       expect(text).toContain("不影响已授权数据源查询");
-      expect(text).toContain("lucy_catalog → lucy_read_source → lucy_query");
+      expect(text).toContain("data_catalog_list → data_schema_get → data_query_run");
       expect(text).not.toContain("可用来源");
       expect(text).not.toContain("可用连接");
       // 结构化 connections／sources 里的名字不进正文。
@@ -755,7 +755,7 @@ describe("MCP proxy ACL enforcement", () => {
       expect(body.result?.data).toMatchObject({
         reason: "unscoped_metadata_requires_full_inventory",
         failureDimension: "权限拒绝",
-        nextTools: ["lucy_catalog", "lucy_read_source", "lucy_query"]
+        nextTools: ["data_catalog_list", "data_schema_get", "data_query_run"]
       });
       // 审计为拒绝且未执行，argsSummary 仍保留入参摘要。
       expect(testState.writeLogMock).toHaveBeenCalledWith(expect.objectContaining({
@@ -787,7 +787,7 @@ describe("MCP proxy ACL enforcement", () => {
       expect(text).not.toContain("superstore_orders");
       expect(body.result?.data).toMatchObject({
         reason: "unscoped_metadata_requires_full_inventory",
-        nextTools: ["lucy_catalog", "lucy_read_source", "lucy_query"]
+        nextTools: ["data_catalog_list", "data_schema_get", "data_query_run"]
       });
     });
   });
@@ -838,7 +838,7 @@ describe("MCP proxy ACL enforcement", () => {
       expect(deniedText).not.toContain("可用连接");
       expect(deniedBody.result?.data).toMatchObject({
         reason: "tool_forbidden",
-        nextTools: ["lucy_catalog", "lucy_read_source", "lucy_query"]
+        nextTools: ["data_catalog_list", "data_schema_get", "data_query_run"]
       });
     });
   });

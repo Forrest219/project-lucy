@@ -12,6 +12,8 @@
 | 门禁协同 | 强制接入 `REQ-0317` `process-continuity-gate` / `stability-sentinel --mode=gate` 与 `npm run lint:uat-anti-greenwash` |
 | 状态 | S5｜`UAT-0333-R0` + `01`–`04` 本地 2C/4Gi **r10 5/5 PASS**（[report](runs/2026-12-28-local-docker-2c4gi-r10/report.md)）：scale 720h trace/legacy×interactive/all 8 条、同进程栈 200k 行 720h 冷 928ms/暖 198ms（覆盖索引计划）、真实 499 取消臂、负控 503 合同、sentinel 97 采样 PASS；腾讯云第 1 轮 720h 200；失败 run r2–r9 保留 |
 
+[REQ-0346 同预算隔离复验](runs/2026-12-28-req0346/report.md)单列于原跑次之外。
+
 ## 套件文件
 
 - [用例清单（cases.md）](cases.md)

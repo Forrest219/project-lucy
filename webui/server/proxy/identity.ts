@@ -89,6 +89,7 @@ interface UserConfig {
   constraints?: unknown;
   /** REQ-0119 — MCP workload identity; omit → interactive. */
   workloadClass?: "interactive" | "integration";
+  pinnedToolProfile?: "canonical" | "legacy";
 }
 
 interface Defaults {
@@ -118,6 +119,7 @@ export interface Identity {
   evalMark?: boolean;
   /** REQ-0119 — resolved from Agent config on each admission (hot-read). */
   workloadClass?: "interactive" | "integration";
+  pinnedToolProfile?: "canonical" | "legacy";
 }
 
 export type IdentifyFailureReason =
@@ -349,6 +351,7 @@ type IndexedToken = {
   userId: string;
   token: UserToken;
   workloadClass: Identity["workloadClass"];
+  pinnedToolProfile?: Identity["pinnedToolProfile"];
 };
 
 function bearerToken(authHeader: string | undefined): string | undefined {
@@ -361,7 +364,7 @@ export function hashRequestBearer(authHeader: string | undefined): string | unde
 }
 
 function identifyMatchedToken(
-  { userId, token, workloadClass }: IndexedToken,
+  { userId, token, workloadClass, pinnedToolProfile }: IndexedToken,
   tokenHashPrefix: string,
   sessionId?: string
 ): IdentifyResult {
@@ -382,6 +385,7 @@ function identifyMatchedToken(
       actorId: actor.actorId,
       actorKind: actor.actorKind,
       evalMark: evalMarkFromToken(token) || undefined,
+      ...(pinnedToolProfile === "canonical" || pinnedToolProfile === "legacy" ? { pinnedToolProfile } : {}),
       workloadClass: workloadClass === "integration" ? "integration" : "interactive"
     }
   };
@@ -402,7 +406,7 @@ export function createConfirmedTokenHashResolver(
         if (tokenIndex.has(hash)) continue;
         tokenIndex.set(hash, {
           userId: user.id,
-          workloadClass: user.workloadClass,
+          pinnedToolProfile: user.pinnedToolProfile, workloadClass: user.workloadClass,
           token: {
             label: token.label,
             expires_at: token.expires_at instanceof Date ? new Date(token.expires_at) : token.expires_at,
@@ -455,7 +459,7 @@ export async function identifyRequestDetailed(
       const legacyHit = !hashHit && plaintextTokenMatches(t.value, token);
       if (!hashHit && !legacyHit) continue;
       return identifyMatchedToken(
-        { userId: user.id, token: t, workloadClass: user.workloadClass },
+        { userId: user.id, token: t, pinnedToolProfile: user.pinnedToolProfile, workloadClass: user.workloadClass },
         tokenHashPrefix,
         sessionId
       );

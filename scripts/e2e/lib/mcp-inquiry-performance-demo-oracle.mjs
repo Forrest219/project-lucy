@@ -56,15 +56,26 @@ function loadReference() {
     const totalNov = rows(`SELECT ${sales} ${orders} ${nov}`);
     return {
       fixtureDigest: `sha256:${createHash("sha256").update(sql).digest("hex")}`,
+      // Only fixed fixture fields, never a query supplied by a client.
+      lines: rows(`SELECT o.region, r.returned, p.regional_manager, o.order_date,
+        ROUND(o.sales * 10000) AS sales, ROUND(o.profit * 10000) AS profit, o.order_id
+        ${orders} ${returns} ${people} WHERE o.is_deleted=0`),
       [GROUP]: [rows(`SELECT o.region, COUNT(DISTINCT o.order_id) AS order_count, SUM(o.profit)/SUM(o.sales) AS profit_margin ${orders} GROUP BY o.region`)],
       [YEAR]: [rows(`SELECT ${sales} ${orders} WHERE o.order_date >= '2025-01-01' AND o.order_date < '2026-01-01'`)],
       [CATEGORY]: [rows(`SELECT COUNT(DISTINCT o.order_id) AS order_count ${orders} WHERE o.category = 'Furniture'`)],
       [JOIN]: [rows(`SELECT o.region, p.regional_manager, ${sales}, COUNT(DISTINCT o.order_id) AS order_count
         ${orders} ${people} GROUP BY o.region, p.regional_manager`)],
       [MOM]: [totalNov, rows(`SELECT ${sales} ${orders} WHERE o.order_date >= '2025-12-01' AND o.order_date < '2026-01-01'`), totalNov],
+      regionProfit: rows(`SELECT o.region, ${sales}, ROUND(SUM(o.profit), 4) AS total_profit,
+        SUM(o.profit)/SUM(o.sales) AS profit_margin ${orders} ${nov} GROUP BY o.region`),
       [REGION]: [totalNov,
         rows(`SELECT o.region, ${sales} ${orders} ${nov} GROUP BY o.region`),
         rows(`SELECT o.region, ${sales}, SUM(o.profit)/SUM(o.sales) AS profit_margin ${orders} ${nov} GROUP BY o.region`)],
+      pathProfit: [null,
+        rows(`SELECT o.region, r.returned, ${sales}, ROUND(SUM(o.profit), 4) AS total_profit
+              ${orders} ${returns} GROUP BY o.region, r.returned`),
+        rows(`SELECT o.region, r.returned, p.regional_manager, ${sales}, ROUND(SUM(o.profit), 4) AS total_profit
+              ${orders} ${returns} ${people} GROUP BY o.region, r.returned, p.regional_manager`)],
       [PATH]: [rows(`SELECT ${sales} ${orders}`),
         rows(`SELECT o.region, r.returned, ${sales} ${orders} ${returns} GROUP BY o.region, r.returned`),
         rows(`SELECT r.returned, o.region, p.regional_manager, ${sales} ${orders} ${returns} ${people}
@@ -79,6 +90,25 @@ function sameValue(key, actual, value) {
   if (typeof value !== "number") return actual === value;
   if (typeof actual !== "number" && !(typeof actual === "string" && /^-?\d+(?:\.\d+)?$/.test(actual))) return false;
   return Math.abs(Number(actual) - value) <= (key === "profit_margin" ? 1e-8 : 0);
+}
+
+// Agent judgments use the same independent fixture as the direct controls.
+// Return a copy so a caller cannot change truth across attempts.
+export function demoTurnTruth(ref, index, withProfit = false) {
+  if (![JOIN, MOM, REGION, PATH].includes(ref)) return null;
+  expected ??= loadReference();
+  if (withProfit && ref === PATH && (index === 1 || index === 2)) return structuredClone(expected.pathProfit[index]);
+  if (withProfit && ref === REGION && index === 2) return structuredClone(expected.regionProfit);
+  const rows = expected[ref][index];
+  if (!rows) return null;
+  if (ref === MOM && index === 2) {
+    const [previous, current] = expected[MOM].map(group => group[0].total_sales);
+    return { previous, current, changeRatio: (current - previous) / previous };
+  }
+  // The natural question requests sales and manager, not the control count.
+  if (ref === JOIN) return rows.map(({ region, regional_manager, total_sales }) =>
+    ({ region, regional_manager, total_sales }));
+  return structuredClone(rows);
 }
 
 // Match a multiset, preserving duplicate rows and SQL NULLs.
@@ -121,4 +151,24 @@ export function checkDemoOracle(ref, payloads, sessionDigest) {
     details.monthOverMonth = (dec - nov) / nov;
   }
   return { status, reason: status === "matched" ? null : "demo_oracle_" + status, ref, details };
+}
+
+// Independent totals at the actual grain for diagnosing partial answers.
+// Completeness must still be checked against the original business dimensions.
+export function demoBreakdown(month, dimensions) {
+  expected ??= loadReference();
+  const groups = new Map();
+  for (const r of expected.lines) {
+    if (month && !r.order_date.startsWith(month + "-")) continue;
+    const key = JSON.stringify(dimensions.map(k => r[k]));
+    const g = groups.get(key) ?? { sales:0, profit:0, orders:new Set() };
+    g.sales += r.sales;
+    g.profit += r.profit;
+    g.orders.add(r.order_id);
+    groups.set(key, g);
+  }
+  return new Map(Array.from(groups, ([key,g]) => [key,{
+    total_sales:g.sales / 10000, total_profit:g.profit / 10000,
+    order_count:g.orders.size, profit_margin:g.profit / g.sales
+  }]));
 }

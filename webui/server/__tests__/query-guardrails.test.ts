@@ -212,7 +212,8 @@ describe("lucy_query disambiguation and lucy_read_source aliases (SC-23)", () =>
     expect(guard.reason).toBe("source_not_found");
     // REQ-0282 §3.5 — unauthorized and nonexistent are indistinguishable: the
     // public repair never echoes the requested name.
-    expect(guard.repair).toContain("lucy_catalog");
+    expect(guard.repair).toContain("清单中已授权的目录工具");
+    expect(guard.repair).not.toContain("lucy_catalog");
     expect(guard.repair).not.toContain("never_published_table");
   });
 });

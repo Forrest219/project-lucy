@@ -892,12 +892,12 @@ metrics:
     expect(text).not.toContain("superstore_orders");
   });
 
-  it("keeps catalog tool schema free of unimplemented scope/cursor params", async () => {
+  it("lists only granted catalog scopes and no unimplemented cursor", async () => {
     const res = await rpc(DATA_TOKEN, "tools/list");
     const tools = (res.json.result?.tools ?? []) as Array<{ name: string; inputSchema?: { properties?: Record<string, unknown> } }>;
     const catalog = tools.find((tool) => tool.name === "data_catalog_list");
     expect(catalog).toBeDefined();
-    expect(Object.keys(catalog?.inputSchema?.properties ?? {})).toEqual([]);
+    expect(catalog?.inputSchema?.properties).toEqual({scope:expect.objectContaining({enum:["kx"]})});
   });
 
   it("reuses the same catalog L2 cache entry for lucy_catalog {} and prompts/get starter", async () => {

@@ -1,0 +1,415 @@
+{
+  "base": [
+    {
+      "k": "full",
+      "name": "lucy_catalog",
+      "http": 200,
+      "ms": 29,
+      "err": false,
+      "fields": [
+        "connections",
+        "sources",
+        "examples",
+        "starterQuestions",
+        "starterQuestionsReason"
+      ],
+      "first": [
+        [
+          "lucy_hive_demo_flip_probe",
+          null
+        ],
+        [
+          "lucy_hive_demo_orders_part",
+          null
+        ],
+        [
+          "lucy_hive_demo_people_dim",
+          null
+        ]
+      ]
+    },
+    {
+      "k": "full",
+      "name": "lucy_read_source",
+      "http": 200,
+      "ms": 57,
+      "err": false,
+      "s": "lucy_hive_demo_orders_part",
+      "cols": 5,
+      "jdbc": 0,
+      "fields": [
+        "ok",
+        "connectionId",
+        "sourceName",
+        "physicalTable",
+        "columns",
+        "measures",
+        "partitionStatus",
+        "partitionKeys",
+        "jdbcInvokeCount",
+        "dialect"
+      ]
+    },
+    {
+      "k": "full",
+      "name": "data_schema_get",
+      "http": 200,
+      "ms": 41,
+      "err": false,
+      "s": "lucy_hive_demo_orders_part",
+      "cols": 5,
+      "jdbc": 0,
+      "fields": [
+        "ok",
+        "connectionId",
+        "sourceName",
+        "physicalTable",
+        "columns",
+        "measures",
+        "partitionStatus",
+        "partitionKeys",
+        "jdbcInvokeCount",
+        "dialect"
+      ]
+    },
+    {
+      "k": "east",
+      "name": "lucy_catalog",
+      "http": 200,
+      "ms": 19,
+      "err": false,
+      "fields": [
+        "connections",
+        "sources",
+        "examples",
+        "starterQuestions",
+        "starterQuestionsReason"
+      ],
+      "first": [
+        [
+          "lucy_hive_demo_orders_part",
+          null
+        ]
+      ]
+    },
+    {
+      "k": "east",
+      "name": "lucy_read_source",
+      "http": 200,
+      "ms": 60,
+      "err": false,
+      "s": "lucy_hive_demo_orders_part",
+      "cols": 5,
+      "jdbc": 0,
+      "fields": [
+        "ok",
+        "jdbcInvokeCount",
+        "dialect",
+        "connectionId",
+        "sourceName",
+        "schema",
+        "physicalTable",
+        "partitionStatus",
+        "partitionKeys",
+        "columns",
+        "measures"
+      ]
+    },
+    {
+      "k": "east",
+      "name": "data_schema_get",
+      "http": 200,
+      "ms": 31,
+      "err": false,
+      "s": "lucy_hive_demo_orders_part",
+      "cols": 5,
+      "jdbc": 0,
+      "fields": [
+        "ok",
+        "jdbcInvokeCount",
+        "dialect",
+        "connectionId",
+        "sourceName",
+        "schema",
+        "physicalTable",
+        "partitionStatus",
+        "partitionKeys",
+        "columns",
+        "measures"
+      ]
+    },
+    {
+      "k": "none",
+      "name": "lucy_catalog",
+      "http": 200,
+      "ms": 13,
+      "err": true,
+      "reason": "tool_forbidden"
+    },
+    {
+      "k": "none",
+      "name": "lucy_read_source",
+      "http": 200,
+      "ms": 39,
+      "err": true,
+      "reason": "tool_forbidden"
+    },
+    {
+      "k": "none",
+      "name": "data_schema_get",
+      "http": 200,
+      "ms": 15,
+      "err": true,
+      "reason": "tool_forbidden"
+    }
+  ],
+  "fixed": [
+    {
+      "k": "full",
+      "name": "lucy_catalog",
+      "http": 200,
+      "ms": 19,
+      "err": false,
+      "fields": [
+        "connections",
+        "sources",
+        "examples",
+        "starterQuestions",
+        "starterQuestionsReason"
+      ],
+      "first": [
+        [
+          "lucy_hive_demo_flip_probe",
+          null
+        ],
+        [
+          "lucy_hive_demo_orders_part",
+          null
+        ],
+        [
+          "lucy_hive_demo_people_dim",
+          null
+        ]
+      ]
+    },
+    {
+      "k": "full",
+      "name": "lucy_read_source",
+      "http": 200,
+      "ms": 51,
+      "err": false,
+      "s": "lucy_hive_demo_orders_part",
+      "cols": 5,
+      "jdbc": 0,
+      "fields": [
+        "ok",
+        "connectionId",
+        "sourceName",
+        "physicalTable",
+        "columns",
+        "measures",
+        "partitionStatus",
+        "partitionKeys",
+        "jdbcInvokeCount",
+        "dialect"
+      ]
+    },
+    {
+      "k": "full",
+      "name": "data_schema_get",
+      "http": 200,
+      "ms": 33,
+      "err": false,
+      "s": "lucy_hive_demo_orders_part",
+      "cols": 5,
+      "jdbc": 0,
+      "fields": [
+        "ok",
+        "connectionId",
+        "sourceName",
+        "physicalTable",
+        "columns",
+        "measures",
+        "partitionStatus",
+        "partitionKeys",
+        "jdbcInvokeCount",
+        "dialect"
+      ]
+    },
+    {
+      "k": "east",
+      "name": "lucy_catalog",
+      "http": 200,
+      "ms": 11,
+      "err": false,
+      "fields": [
+        "connections",
+        "sources",
+        "examples",
+        "starterQuestions",
+        "starterQuestionsReason"
+      ],
+      "first": [
+        [
+          "lucy_hive_demo_orders_part",
+          null
+        ]
+      ]
+    },
+    {
+      "k": "east",
+      "name": "lucy_read_source",
+      "http": 200,
+      "ms": 27,
+      "err": false,
+      "s": "lucy_hive_demo_orders_part",
+      "cols": 5,
+      "jdbc": 0,
+      "fields": [
+        "ok",
+        "jdbcInvokeCount",
+        "dialect",
+        "connectionId",
+        "sourceName",
+        "schema",
+        "physicalTable",
+        "partitionStatus",
+        "partitionKeys",
+        "columns",
+        "measures"
+      ]
+    },
+    {
+      "k": "east",
+      "name": "data_schema_get",
+      "http": 200,
+      "ms": 25,
+      "err": false,
+      "s": "lucy_hive_demo_orders_part",
+      "cols": 5,
+      "jdbc": 0,
+      "fields": [
+        "ok",
+        "jdbcInvokeCount",
+        "dialect",
+        "connectionId",
+        "sourceName",
+        "schema",
+        "physicalTable",
+        "partitionStatus",
+        "partitionKeys",
+        "columns",
+        "measures"
+      ]
+    },
+    {
+      "k": "none",
+      "name": "lucy_catalog",
+      "http": 200,
+      "ms": 13,
+      "err": true,
+      "reason": "tool_forbidden"
+    },
+    {
+      "k": "none",
+      "name": "lucy_read_source",
+      "http": 200,
+      "ms": 24,
+      "err": true,
+      "reason": "tool_forbidden"
+    },
+    {
+      "k": "none",
+      "name": "data_schema_get",
+      "http": 200,
+      "ms": 25,
+      "err": true,
+      "reason": "tool_forbidden"
+    }
+  ],
+  "alias": [
+    {
+      "id": "SC09-HIVE-initialize",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "SC09-HIVE-semantic",
+      "status": "PASS",
+      "detail": {
+        "ms": 38.78,
+        "sourceName": "lucy_hive_demo_orders_part"
+      }
+    },
+    {
+      "id": "SC09-HIVE-physical",
+      "status": "PASS",
+      "detail": {
+        "ms": 27,
+        "sourceName": "lucy_hive_demo_orders_part"
+      }
+    },
+    {
+      "id": "SC09-HIVE-conn-source",
+      "status": "PASS",
+      "detail": {
+        "ms": 40.27,
+        "sourceName": "lucy_hive_demo_orders_part"
+      }
+    },
+    {
+      "id": "SC09-HIVE-namekind-source",
+      "status": "PASS",
+      "detail": {
+        "ms": 19.42,
+        "sourceName": "lucy_hive_demo_orders_part"
+      }
+    },
+    {
+      "id": "SC09-HIVE-namekind-table",
+      "status": "PASS",
+      "detail": {
+        "ms": 21.11,
+        "sourceName": "lucy_hive_demo_orders_part"
+      }
+    },
+    {
+      "id": "SC09-HIVE-identical",
+      "status": "PASS",
+      "detail": {
+        "uniqueBodies": 1
+      }
+    },
+    {
+      "id": "SC09-HIVE-unknown",
+      "status": "PASS",
+      "detail": {
+        "reason": "source_not_found",
+        "category": "input"
+      }
+    },
+    {
+      "id": "SC09-HIVE-schema-miss",
+      "status": "PASS",
+      "detail": {
+        "reason": "source_not_found"
+      }
+    },
+    {
+      "id": "SC09-HIVE-bad-namekind",
+      "status": "PASS",
+      "detail": {
+        "reason": "invalid_arguments"
+      }
+    },
+    {
+      "id": "SC09-HIVE-unauthorized-tool",
+      "status": "PASS",
+      "detail": {
+        "reason": "tool_forbidden"
+      }
+    }
+  ]
+}

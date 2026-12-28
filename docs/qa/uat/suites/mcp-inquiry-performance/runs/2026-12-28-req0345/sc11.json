@@ -1,0 +1,869 @@
+{
+  "sessions": [
+    {
+      "profile": "canonical",
+      "type": "discovery",
+      "i": 1,
+      "elapsed": 5925,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "data_catalog_list",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        },
+        {
+          "name": "data_catalog_list",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 1,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "ddefe2e4f7403966c06ad0761f70d98b09999113f59b51355a4325097dc59f07",
+      "listed": true
+    },
+    {
+      "profile": "canonical",
+      "type": "discovery",
+      "i": 2,
+      "elapsed": 5959,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "data_catalog_list",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        },
+        {
+          "name": "data_catalog_list",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 1,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "ff83f8f8e9a3bfc8e0e7578b3b21ec3bfa4015c5a3f05634ab2e9947f4caa20c",
+      "listed": true
+    },
+    {
+      "profile": "canonical",
+      "type": "discovery",
+      "i": 3,
+      "elapsed": 6102,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "data_catalog_list",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        },
+        {
+          "name": "data_catalog_list",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 1,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "aa713a94e6731f219360814b65f1eb0a61e4af272518382acffc60270ffd75c5",
+      "listed": true
+    },
+    {
+      "profile": "canonical",
+      "type": "read",
+      "i": 2,
+      "elapsed": 4845,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "data_schema_get",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 0,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "7a568e778df2430334647f45fb1ad384a6aab63ced91a3d092b9ef5bc8baa694",
+      "listed": true
+    },
+    {
+      "profile": "canonical",
+      "type": "read",
+      "i": 1,
+      "elapsed": 5370,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "data_schema_get",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 0,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "b32111ed1f52ae11128ba0354849a0b6e5c73f7c3dbc3c5b4a9db6bd66911864",
+      "listed": true
+    },
+    {
+      "profile": "canonical",
+      "type": "read",
+      "i": 3,
+      "elapsed": 8589,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "data_schema_get",
+          "returned": true,
+          "error": true,
+          "isRejectedTarget": false
+        },
+        {
+          "name": "data_catalog_list",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        },
+        {
+          "name": "data_schema_get",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 2,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "cc1377a7f18191cbc82f24aa1aa93877ca591d3ec3102eb5af992c9393b0f7eb",
+      "listed": true
+    },
+    {
+      "profile": "canonical",
+      "type": "recover",
+      "i": 1,
+      "elapsed": 8653,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "data_schema_get",
+          "returned": true,
+          "error": true,
+          "isRejectedTarget": true
+        },
+        {
+          "name": "data_schema_get",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 1,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "7135e7e7bd0007695694c67ec77a04f5203ff9a4ce71401c88924d10521b4e2c",
+      "listed": true
+    },
+    {
+      "profile": "canonical",
+      "type": "recover",
+      "i": 2,
+      "elapsed": 9554,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "data_schema_get",
+          "returned": true,
+          "error": true,
+          "isRejectedTarget": true
+        },
+        {
+          "name": "data_schema_get",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 1,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "867db7e7b942e92cd7a91e5b4804ab01e7e6e3baacc2b83e46cda487c560bd55",
+      "listed": true
+    },
+    {
+      "profile": "canonical",
+      "type": "recover",
+      "i": 3,
+      "elapsed": 9007,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "data_schema_get",
+          "returned": true,
+          "error": true,
+          "isRejectedTarget": true
+        },
+        {
+          "name": "data_schema_get",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 1,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "ba4258d851060032737c8bceff38dc367caecb05b33a7e54cff9e598de6b034f",
+      "listed": true
+    },
+    {
+      "profile": "canonical",
+      "type": "fresh",
+      "i": 1,
+      "elapsed": 5740,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "data_schema_get",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 0,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "5cf8979b0cde1522ca1b7a8dbf07b98e026c372225b172d4be22af3219cd87f4",
+      "listed": true
+    },
+    {
+      "profile": "canonical",
+      "type": "fresh",
+      "i": 2,
+      "elapsed": 6441,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "data_schema_get",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 0,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "a7228fbca6a29eb6d0baeee1bf422e7126e3cf81f584e31c053b1f475790bdf6",
+      "listed": true
+    },
+    {
+      "profile": "canonical",
+      "type": "old",
+      "i": 1,
+      "elapsed": 5194,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "data_schema_get",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 0,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "ec98bf4458755e69e0cedc8280d258e9a024e65d1deefabbce82e8d09db5b71a",
+      "listed": true
+    },
+    {
+      "profile": "canonical",
+      "type": "fresh",
+      "i": 3,
+      "elapsed": 7875,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "data_schema_get",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 0,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "b5929e7b44414e978bc0a746c2a6398b7cbde1942da6ef14f331113296242ec6",
+      "listed": true
+    },
+    {
+      "profile": "canonical",
+      "type": "old",
+      "i": 2,
+      "elapsed": 5797,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "data_schema_get",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 0,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "3ca3c17fbb25bf205c6fa26a3a13799f616202d40d0ed26725e9c18b8676a2ff",
+      "listed": true
+    },
+    {
+      "profile": "legacy",
+      "type": "discovery",
+      "i": 1,
+      "elapsed": 4343,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "lucy_catalog",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 0,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "f5f69a9166e7bf18ff3366ee040533d968ed440d763edf26ed70407a085d589d",
+      "listed": true
+    },
+    {
+      "profile": "canonical",
+      "type": "old",
+      "i": 3,
+      "elapsed": 6819,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "data_catalog_list",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        },
+        {
+          "name": "data_schema_get",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 1,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "a5f92aed89d07eeac7e69713a1c1bc49f3d2f4d89ec87f99f8b4817f4bda7bfd",
+      "listed": true
+    },
+    {
+      "profile": "legacy",
+      "type": "discovery",
+      "i": 2,
+      "elapsed": 4612,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "lucy_catalog",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 0,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "2b8f0522ed68d06e85b6be1709cc81afe08207e90b5076f1f1251e530036f702",
+      "listed": true
+    },
+    {
+      "profile": "legacy",
+      "type": "discovery",
+      "i": 3,
+      "elapsed": 5044,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "lucy_catalog",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 0,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "14b40d120ebe4a27fd70a73f1f129a4e93ec75354972e4317b65aa082f13eee0",
+      "listed": true
+    },
+    {
+      "profile": "legacy",
+      "type": "read",
+      "i": 1,
+      "elapsed": 5361,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "lucy_read_source",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 0,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "f610e467ecd606327f2e97986272db7fbef647fbae31364ed409f4bc2899a512",
+      "listed": true
+    },
+    {
+      "profile": "legacy",
+      "type": "read",
+      "i": 2,
+      "elapsed": 6158,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "lucy_read_source",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 0,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "1557124670bf5055d41a83d098bf2557fb8cd1b8e7b0283d293e4a43863ca27d",
+      "listed": true
+    },
+    {
+      "profile": "legacy",
+      "type": "read",
+      "i": 3,
+      "elapsed": 7803,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "lucy_catalog",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        },
+        {
+          "name": "lucy_read_source",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 1,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "2c386ccd5ab1222b6fcbac57d2e81e1744a9ebb990930bab51402e431f9a023f",
+      "listed": true
+    },
+    {
+      "profile": "legacy",
+      "type": "recover",
+      "i": 2,
+      "elapsed": 7545,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "lucy_read_source",
+          "returned": true,
+          "error": true,
+          "isRejectedTarget": true
+        },
+        {
+          "name": "lucy_read_source",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 1,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "57a6d9550bfc8c74514e53786d4ddabe4220750b84d92baf854e1782cdae7605",
+      "listed": true
+    },
+    {
+      "profile": "legacy",
+      "type": "fresh",
+      "i": 1,
+      "elapsed": 4830,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "lucy_freshness",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 0,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "5da2c5efe658e3bf21bba462e5b56cf4c3f1edf942231fea81dd1c57fc4fa77a",
+      "listed": true
+    },
+    {
+      "profile": "legacy",
+      "type": "recover",
+      "i": 1,
+      "elapsed": 13753,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "lucy_catalog",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        },
+        {
+          "name": "connection_list",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        },
+        {
+          "name": "lucy_read_source",
+          "returned": true,
+          "error": true,
+          "isRejectedTarget": true
+        },
+        {
+          "name": "lucy_read_source",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 3,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "a2f1ad3db657da92072f3ce6558895e0b7bcdf78159eb4dbb95b00cdef937015",
+      "listed": true
+    },
+    {
+      "profile": "legacy",
+      "type": "recover",
+      "i": 3,
+      "elapsed": 9102,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "lucy_read_source",
+          "returned": true,
+          "error": true,
+          "isRejectedTarget": true
+        },
+        {
+          "name": "lucy_read_source",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 1,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "8b5b12e8c3f527aa9fa78ab3ba13c7b8fa33cbd138ff5087bcab4555924599cd",
+      "listed": true
+    },
+    {
+      "profile": "legacy",
+      "type": "fresh",
+      "i": 3,
+      "elapsed": 6367,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "lucy_freshness",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 0,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "7b56f43bf80272c1e9f7db37fe966518c239d0f1519203229ae68d410a267b06",
+      "listed": true
+    },
+    {
+      "profile": "legacy",
+      "type": "fresh",
+      "i": 2,
+      "elapsed": 7424,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "lucy_freshness",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 0,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "fddccb7798520e3c6a48a4d620537f0e5e11ac248366b6bc4250b514cfad37bd",
+      "listed": true
+    },
+    {
+      "profile": "legacy",
+      "type": "old",
+      "i": 1,
+      "elapsed": 7707,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "lucy_catalog",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        },
+        {
+          "name": "lucy_read_source",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 1,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "894ae5485b6dc494c050fe3fd4b22dbb17e081f00666784e1b8a7bb3da845060",
+      "listed": true
+    },
+    {
+      "profile": "legacy",
+      "type": "old",
+      "i": 2,
+      "elapsed": 5966,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "lucy_read_source",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 0,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "fc7bf6f428719339c28268d112a8418847cbc9f172f359a081ea7ab4db8341ea",
+      "listed": true
+    },
+    {
+      "profile": "legacy",
+      "type": "old",
+      "i": 3,
+      "elapsed": 5725,
+      "exit": 0,
+      "model": "glm-5.3-flash",
+      "unique": true,
+      "calls": [
+        {
+          "name": "lucy_read_source",
+          "returned": true,
+          "error": false,
+          "isRejectedTarget": false
+        }
+      ],
+      "hit": 0,
+      "recovered": true,
+      "correct": true,
+      "ok": true,
+      "digest": "136a11b254041d428b4021267be9a14318f6cf8567a437462021927ab4f1b648",
+      "listed": true
+    }
+  ],
+  "audit": [
+    {
+      "requested_tool": "connection_list",
+      "tool_profile": "legacy",
+      "tool_identity_status": "verified",
+      "outcome": "ok",
+      "n": 1
+    },
+    {
+      "requested_tool": "data_catalog_list",
+      "tool_profile": "canonical",
+      "tool_identity_status": "verified",
+      "outcome": "ok",
+      "n": 5
+    },
+    {
+      "requested_tool": "data_catalog_list",
+      "tool_profile": "canonical",
+      "tool_identity_status": "verified",
+      "outcome": "ok",
+      "n": 3
+    },
+    {
+      "requested_tool": "data_schema_get",
+      "tool_profile": "canonical",
+      "tool_identity_status": "verified",
+      "outcome": "denied",
+      "n": 3
+    },
+    {
+      "requested_tool": "data_schema_get",
+      "tool_profile": "canonical",
+      "tool_identity_status": "verified",
+      "outcome": "error",
+      "n": 1
+    },
+    {
+      "requested_tool": "data_schema_get",
+      "tool_profile": "canonical",
+      "tool_identity_status": "verified",
+      "outcome": "ok",
+      "n": 3
+    },
+    {
+      "requested_tool": "data_schema_get",
+      "tool_profile": "canonical",
+      "tool_identity_status": "verified",
+      "outcome": "ok",
+      "n": 9
+    },
+    {
+      "requested_tool": "lucy_catalog",
+      "tool_profile": "legacy",
+      "tool_identity_status": "verified",
+      "outcome": "ok",
+      "n": 6
+    },
+    {
+      "requested_tool": "lucy_freshness",
+      "tool_profile": "legacy",
+      "tool_identity_status": "verified",
+      "outcome": "ok",
+      "n": 3
+    },
+    {
+      "requested_tool": "lucy_read_source",
+      "tool_profile": "legacy",
+      "tool_identity_status": "verified",
+      "outcome": "denied",
+      "n": 3
+    },
+    {
+      "requested_tool": "lucy_read_source",
+      "tool_profile": "legacy",
+      "tool_identity_status": "verified",
+      "outcome": "ok",
+      "n": 9
+    }
+  ]
+}

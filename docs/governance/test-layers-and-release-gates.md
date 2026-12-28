@@ -28,6 +28,8 @@ Lucy 的测试分三层，不能互相替代：
 
 ## 2. Current Commands
 
+`npm run lint:mcp-tool-names` 校验 REQ-0341 注册与动作、兼容、恢复、审计写入和 CI 接线。先在根目录及 webui 安装依赖。真实宿主、授权与性能证据独立登记。
+
 分区明细续轮工具工程检查入口：`node --test scripts/uat/hezhou-042/engineering.test.mjs scripts/uat/hezhou-042/local-structure.test.mjs scripts/uat/hezhou-042/materialize-local.test.mjs scripts/uat/hezhou-042/fixed-views.test.mjs scripts/uat/hezhou-042/materialize-native.test.mjs scripts/uat/hezhou-042/materialize-text.test.mjs`。六文件均为 deterministic 并登记 workflow-contracts，不访问 Docker／网络；实际物化是单独的受控 Compose 执行。101 项工具测试、15 来源数据资格及四视图物理证明不代替新镜像 MCP UAT，见[续轮交接](../reviews/2026-12-12-h42-optimization-round2.md)。
 
 REQ-0255／0256 三线优化开发入口（统一镜像运行UAT后置）：`node --test scripts/uat/hezhou-042/engineering.test.mjs` 是无外部服务的前检／协议／夹具计划回归，登记 workflow-contracts；`node --test scripts/authoring-skills/partition-detail-compatibility.test.mjs` 运行 Python 3＋PyYAML 校验与现有 canonical Eval parser，本机依赖须齐备，当前CI未配PyYAML故不冒称daily已覆盖。作者CLI为 `python3 .cursor/skills/lucy-semantic-author/scripts/lint-semantic-yaml.py <path> [--mode upload|project] [--physical-manifest <json>] [--connection-id <id>] --json`，静态PASS不表示业务／运行验收。`node scripts/uat/hezhou-042/prepare.mjs --out <new-dir>`、`generate-fixtures.py`、`materialize-plan.mjs` 与显式local-only `preflight.mjs` 的详细参数见该目录README；准备和dry-run不物化原环境，不创建Lucy镜像。产品定向测试通过 `cd webui && ./node_modules/.bin/vitest run server/proxy/plain-detail-source-routing.test.ts server/proxy/published-plain-doris-detail.test.ts`，运行MCP／UAT-MIP另按测试台。[总Plan](../plans/lucy-20261212-partition-detail-three-track-remediation-plan.md)。
@@ -77,6 +79,7 @@ P1-58／59 首批入口：`RACS_WEB=http://127.0.0.1:<port> RACS_CONTAINER=lucy-
 | `npm run smoke:p0:postgres-demo` | runtime + platform + customer path | PostgreSQL demo DB, KTX connection/reindex/validate/query, Lucy MCP Proxy bearer token, `sl_read_source`, `sl_query` |
 | `npm run smoke:p0:business-eval` | business eval catalog | verifies core eval suites can be read by runner |
 | `npm run uat:mcp-inquiry-performance -- --trigger <pr\|nightly\|release\|upgrade-pre\|upgrade-post\|optimization-ab\|soak\|long_follow>` | uat（P1-78 独立测程，供 PR、诊断和优化 A/B 对照） | MCP 问询端到端性能测程：隔离 compose 栈（`scripts/uat/lib/mcp-inquiry-performance-docker.mjs`，专用网络／卷／端口）＋真实 KTX／MySQL＋Public MCP；判定器／证据／独立 verifier 按 Spec §4–§6；SEED_ONLY／FAIL／BLOCKED／NOT RUN 均不得作为出包／升级性能 PASS（唯一例外 D22 有效 `waived`，只放行绑定候选） |
+| `node scripts/e2e/run-mcp-inquiry-performance-agent-pr.mjs` · `node scripts/e2e/verify-mcp-inquiry-performance-agent-pr.mjs <private.json>` | 真实宿主专项及离线核验（REQ-0340） | [双身份与判分](../qa/uat/suites/mcp-inquiry-performance/fixtures.md#pr-agent-pair)。本机显式启动，CI lite 不提供真实宿主证据。 |
 | `node scripts/e2e/run-mcp-inquiry-performance-formal.mjs --trigger nightly\|release` | uat（P1-78 正式流程） | 规模断言通过后运行真实 Agent、MCP 对照和 SOAK，LONG_FOLLOW 复用同一跑次链证据。正式验收缺口见端到端台账。 |
 | `bash scripts/upgrade/upgrade-lucy.sh --mcp-perf` | uat（P1-78 Docker 保留升级） | 原卷、端点、身份及宿主指纹绑定 PRE／POST，比较 MCP、Agent、SOAK 与长追问。 |
 | `node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger <t> [--lite] [--skip-runner] [--down]` | uat（P1-78 隔离栈编排） | 隔离栈 seed（大 Schema→access→MCP-PERF 身份→compat 身份→Wiki／Skill→审计行→WAL checkpoint）＋两档规模断言＋R0 自检；`--lite` 供 PR 档（PR 家族无规模档前置，compat 身份 only）；正式档必须全量 seed，不缩规模开跑 |
@@ -341,6 +344,8 @@ Full eval should run in an environment with:
 
 ## 8. CI Mapping
 
+四档 `spec-checks` 无条件执行 `npm run lint:mcp-tool-names`，full 的 `workflow-contracts` 复查工作流及负控。失败由 `ci-required` 汇总。
+
 日常工作流执行范围见[日常 CI 分级](release-ci.md#日常-ci-分级req-0274)。下表列出各项选中后的命令。
 
 | Job | Commands |
@@ -359,6 +364,7 @@ Full eval should run in an environment with:
 | postgres-demo-db-smoke | `npm run smoke:p0:postgres-demo`（同上） |
 | real-e2e | 受保护 runner：同一候选 digest 部署到隔离单副本 K8s 后执行 `e2e:real:security` / `e2e:real:management` / `e2e:real:agent`（Spec 20261018 §6） |
 | mcp-inquiry-performance-pr（lucy-ci.yml，ci-required 必过） | [风险筛选](../../scripts/gates/mip-pr-risk.mjs)按 PR 合并差异或 main 推送差异识别共享热路径和测程合同，普通项仅返回筛选结果，不产出 MIP PASS。未知基线保守选中，差异读取失败阻断。定时任务由独立 nightly 覆盖。评审须补判新增路径和性能承诺，自动筛选未覆盖时在 PR 同步前加 `mip-required` 标签或以同候选手动勾选 `mip_required`，核对实测后合入。选中才执行 `node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger pr --lite --ci-baseline`，按同环境 [PR 认可基线](../qa/uat/suites/mcp-inquiry-performance/baselines/README.md) 逐组比较，绝对与相对判定均须 PASS。专项 A/B 另验 |
+| REQ-0340 真实宿主 PR 补验 | CI 的 PR 直连与真实宿主分列。需要双测程时另外执行上述真实宿主入口并复核审计。离线负控收录于 `npm run test:e2e-harness`。 |
 | mcp-inquiry-performance（每日 workflow `lucy-mcp-inquiry-performance.yml`） | 全量 seed、两档断言及 R0 后执行正式入口 `--trigger nightly`。真实 Agent 与 MCP 各自计样，SOAK 与 LONG_FOLLOW 共享跑次和链证据。基线只读。 |
 | mcp-inquiry-performance-release（lucy-release.yml） | 对候选镜像执行正式入口 `--trigger release`，按实际 runId 和 digest 打包原始尝试与正式报告。发布聚合器按现行门禁复算。 |
 | customer-release-readiness | **客户发布唯一聚合门禁**：`npm run gate:customer-release`，由唯一 verifier 校验证据与签名归档；所有客户发布分支依赖它 |

@@ -753,3 +753,75 @@ describe("MIP isolation and incremental attribution", () => {
     assert.equal(review(group).status, "REGRESSION");
   });
 });
+
+describe("REQ-0347 PR merge base", () => {
+  const steps = daily.workflow.jobs["spec-checks"].steps;
+  it("requires the checkout, both parents and an independently fetched target", () => {
+    const step = steps.find(step => step.id === "pr_base");
+    assert.equal(step?.if, "github.event_name == 'pull_request'");
+    const cwd = mkdtempSync(path.join(tmpdir(), "lucy-pr-base-"));
+    const git = (...args) => {
+      const result = spawnSync("git", args, { cwd, encoding: "utf8", env: {
+        PATH: process.env.PATH, HOME: cwd, GIT_AUTHOR_NAME: "fixture", GIT_AUTHOR_EMAIL: "fixture@localhost",
+        GIT_COMMITTER_NAME: "fixture", GIT_COMMITTER_EMAIL: "fixture@localhost"
+      } });
+      assert.equal(result.status, 0, result.stderr);
+      return result.stdout.trim();
+    };
+    try {
+      git("init", "-q");
+      const tree = git("write-tree");
+      const commit = (name, ...parents) => git("commit-tree", tree, "-m", name, ...parents.flatMap(p => ["-p", p]));
+      const old = commit("old"), target = commit("target", old), tip = commit("tip", old);
+      const merged = commit("candidate", target, tip), alternate = commit("unrelated");
+      const file = path.join(cwd, "event.json"), out = path.join(cwd, "output");
+      const check = (base, head, sha, accepted) => {
+        const event = JSON.stringify({ pull_request: {base: {ref:"main",sha:base}, head:{sha:head}}, number:293 });
+        writeFileSync(file, event);
+        writeFileSync(out, "");
+        const r = spawnSync("bash", ["-ec", step.run], {cwd,encoding:"utf8",env:{
+          PATH:process.env.PATH, HOME:cwd, GITHUB_SHA:sha, GITHUB_EVENT_PATH:file, GITHUB_OUTPUT:out,
+          RUNNER_TEMP:cwd, GITHUB_REF:"refs/pull/293/merge"
+        }});
+        assert.equal(r.status === 0, accepted, r.stderr);
+        assert.equal(readFileSync(file,"utf8"),event);
+        const values = Object.fromEntries(readFileSync(out,"utf8").trim().split("\n").map(line=>line.split("=")));
+        if (!accepted) return assert.equal(values.sha,undefined);
+        assert.equal(values.sha,target);
+        const expected = JSON.parse(event);
+        expected.pull_request.base.sha = target;
+        assert.deepEqual(JSON.parse(readFileSync(values.event,"utf8")),expected);
+      };
+      git("update-ref","HEAD",merged);
+      check(old,tip,merged,false);
+      git("update-ref","refs/remotes/origin/main",target);
+      check(old,tip,merged,true);
+      const policy = steps.find(s=>s.name === "Version target state governance");
+      const missing = spawnSync("bash",["-ec",policy.run],{cwd,encoding:"utf8",env:{
+        PATH:process.env.PATH,HOME:cwd,BASE_SHA:target,GITHUB_EVENT_NAME:"pull_request",VERIFIED_EVENT:file
+      }});
+      assert.notEqual(missing.status,0);
+      assert.match(missing.stderr,/Missing trusted target checker/);
+      check(target,tip,merged,true);
+      check(old,tip,target,false);
+      check(old,alternate,merged,false);
+      check(alternate,tip,merged,false);
+      check("0".repeat(40),tip,merged,false);
+      git("update-ref","refs/remotes/origin/main",old);
+      check(old,tip,merged,false);
+      git("update-ref","refs/remotes/origin/main",target);
+      for (const bad of [tip,commit("extra",target,tip,alternate)]) {
+        git("update-ref","HEAD",bad);
+        check(old,tip,bad,false);
+      }
+    } finally { rmSync(cwd,{recursive:true,force:true}); }
+  });
+  it("uses the same base for policy, version scope, redaction and codename freeze", () => {
+    const version = steps.find(s => s.name === "Version target state governance");
+    assert.ok(steps.findIndex(s=>s.id==="pr_base") < steps.indexOf(version));
+    assert.match(version.run,/--event-json/);
+    for (const key of ["BASE_SHA","PR_BASE_SHA","LUCY_REDACTION_BASE_SHA","LUCY_CODENAME_FREEZE_BASE"]) {
+      assert.match(steps.find(s=>s.env?.[key]).env[key],/steps\.pr_base\.outputs\.sha/);
+    }
+  });
+});

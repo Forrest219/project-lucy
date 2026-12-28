@@ -851,14 +851,15 @@ export function compareObservationOverhead({
 // real host execution path (never run by the unit tests)
 // ---------------------------------------------------------------------------
 
-function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine }) {
+function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine, openInput, record, beforeSpawn }) {
   return new Promise((resolve) => {
     let child;
     try {
+      beforeSpawn?.({command, args, cwd});
       child = spawn(command, args, {
         cwd,
         env: { ...process.env, ...env },
-        stdio: ["ignore", "pipe", "pipe"],
+        stdio: [openInput ? "pipe" : "ignore", "pipe", "pipe"],
         detached: true
       });
     } catch (error) {
@@ -874,6 +875,7 @@ function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine }) {
     }
     let stdout = "";
     let stderr = "";
+    const input = openInput?.(child.stdin, record);
     let buffer = "";
     let timedOut = false;
     const timer = setTimeout(
@@ -891,6 +893,7 @@ function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine }) {
       },
       Math.max(1_000, timeoutMs ?? 180_000)
     );
+    child.stdout.setEncoding("utf8");
     child.stdout.on("data", (chunk) => {
       stdout += chunk;
       buffer += chunk;
@@ -900,6 +903,7 @@ function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine }) {
         buffer = buffer.slice(index + 1);
         if (line.trim() !== "") {
           try {
+            input?.observe(line);
             onLine?.(line);
           } catch {
             /* an adapter event hook must never break the run */
@@ -912,6 +916,7 @@ function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine }) {
       stderr += chunk;
     });
     child.once("error", (error) => {
+      input?.close();
       clearTimeout(timer);
       resolve({
         completed: false,
@@ -922,10 +927,11 @@ function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine }) {
         timedOut
       });
     });
-    child.once("exit", (code) => {
+    child.once("close", (code) => {
+      input?.close();
       clearTimeout(timer);
       resolve({
-        completed: !timedOut,
+        completed: !timedOut && (!input || input.sent),
         reason: timedOut ? "timed_out" : undefined,
         exitCode: code ?? -1,
         stdout,
@@ -971,8 +977,9 @@ async function defaultRunTurn({
   const events = [];
   const result = await defaultRunProcess({
     ...invocation,
-    env: { ...invocation.env, [TOKEN_ENV]: token, ...(env ?? {}) },
+    env: { ...invocation.env, ...(env ?? {}), [TOKEN_ENV]: token },
     timeoutMs,
+    record(event) { events.push({ ...event, atMs: now() }); },
     onLine: (line) => {
       if (observation !== "detailed") return;
       if (typeof adapterMod.parseStreamEvent !== "function") return;
@@ -1678,6 +1685,9 @@ async function runOneAttempt({
 
     let turnResult;
     try {
+      if (adapterMod?.requireContinuation && sameSession && turnIndex > 0 && (!sessionId || sessionBroken)) {
+        throw Error("missing original host session");
+      }
       turnResult = await runTurn({
         adapterMod,
         probeInfo,
@@ -1767,6 +1777,11 @@ async function runOneAttempt({
     const oracle = oracleChecker({
       testCase,
       turnIndex,
+      attemptId,
+      events,
+      hostSessionId, startedAt, duration: endedAt - startedAt, answerMs: milestones.finalAnswerMs,
+      hostOk: Boolean(turnResult.ok && !turnResult.timedOut && turnResult.exitCode === 0),
+      sameHostSession: Boolean(turnResult.sessionId && turnResult.sessionId === hostSessionId && !sessionBroken),
       finalAnswer: turnResult.finalAnswer ?? "",
       toolResults
     });
@@ -1775,7 +1790,7 @@ async function runOneAttempt({
     if (firstCorrectResultMs === NOT_AVAILABLE) {
       for (const event of events.filter((e) => String(e.type) === "tool_result")) {
         const payload = event.result ?? event.payload ?? event.data ?? null;
-        const matched = resultOracleChecker({ testCase, toolResult: payload });
+        const matched = resultOracleChecker({ testCase, turnIndex, event, events, toolResult: payload });
         if (matched === true) {
           firstCorrectResultMs = event.atMs - startedAt;
           break;

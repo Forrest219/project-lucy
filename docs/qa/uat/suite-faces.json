@@ -9,6 +9,18 @@
       "tier": "strict",
       "mip": {"status": "exempt", "reason": "REQ-0342 仅扩展管理端只读观察，不改变问询执行。仍核验纯 MCP 合法、越权、关闭与恢复，若触及问询热路径则重新定级。"}
     },
+    "UAT-SUITE-REQ0341-MCP-TOOL-NAMES": {
+      "dir": "req0341-mcp-tool-names",
+      "faces": ["webui", "api", "mcp"],
+      "tier": "strict",
+      "mip": {"status": "linked", "reason": "覆盖会话工具投影、共享分派与审计采集，须执行适用 PR 双测程并独立核实真实宿主与可见清单。"}
+    },
+    "UAT-SUITE-REQ0339-READ-SOURCE-JOIN-VISIBILITY": {
+      "dir": "req0339-read-source-join-visibility",
+      "faces": ["mcp"],
+      "mip": {"status": "linked", "reason": "逐目标授权触及权限热路径，须核对 UAT-MIP 受影响场景真实结果。"},
+      "tier": "strict"
+    },
     "UAT-SUITE-API-SOURCE-MCP": {
       "dir": "api-source-mcp",
       "faces": ["webui", "api", "mcp"],

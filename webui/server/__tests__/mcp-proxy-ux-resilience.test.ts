@@ -117,7 +117,7 @@ function readBody(req: IncomingMessage): Promise<string> {
   });
 }
 
-type Seen = { rpcMethod?: string; toolName?: string; args?: unknown };
+type Seen = { rpcMethod?: string; toolName?: string; args?: unknown; memberId?:string };
 
 type UpstreamMode = "ok" | "status500" | "hang" | "drop" | "truncated" | "null" | "status504" | "legacy-error" | "refused" | "injected-error" | "injected-sse-error" | "injected-http-error";
 
@@ -128,7 +128,7 @@ async function startProxy(seen: Seen[] = [], options: { publish?: boolean; ledge
     let body: Record<string, unknown> | undefined;
     try { body = JSON.parse(raw) as Record<string, unknown>; } catch { body = undefined; }
     const params = body?.params as { name?: string; arguments?: unknown } | undefined;
-    seen.push({ rpcMethod: body?.method as string | undefined, toolName: params?.name, args: params?.arguments });
+    seen.push({ rpcMethod: body?.method as string | undefined, toolName: params?.name, args: params?.arguments, ...(String(body?.id).startsWith("schema-member-") ? {memberId:String(body?.id)} : {}) });
     if (body?.method === "initialize") {
       res.writeHead(200, { "content-type": "application/json", "mcp-session-id": "ktx-s1" });
       res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: { protocolVersion: "2024-11-05", serverInfo: { name: "ktx", version: "0" }, capabilities: { tools: {} } } }));
@@ -157,6 +157,12 @@ async function startProxy(seen: Seen[] = [], options: { publish?: boolean; ledge
       const sse = options.upstreamMode === "injected-sse-error";
       res.writeHead(options.upstreamMode === "injected-http-error" ? 500 : 200, { "content-type": sse ? "text/event-stream" : "application/json" });
       res.end(sse ? `event: message\ndata: ${JSON.stringify(failure)}\n\n` : JSON.stringify(failure));
+      return;
+    }
+    if (params?.name === "sl_read_source" && String(body?.id).startsWith("schema-member-")) {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ jsonrpc: "2.0", id: body?.id, result: {content: [{type:"text",
+        text: JSON.stringify({sourceName:(params.arguments as {sourceName:string}).sourceName, columns:[{name:"region",type:"string"}]})}]}}));
       return;
     }
     if (params?.name === "sl_query" && options.upstreamMode === "hang") return;
@@ -246,6 +252,49 @@ const VALID_QUERY = {
   measures: ["superstore_orders.sales"],
   dimensions: [{ field: "superstore_orders.region" }]
 };
+
+it("REQ-0341 batches authorized definitions once per source under one ingress, stopping on denial", async () => {
+  const seen: Seen[] = [];
+  const content = path.join(projectRoot,"semantic-layer","mysql-aliyun");
+  await writeFile(path.join(projectRoot,"webui","config","access.yaml"),
+    ACCESS_YAML.replace("- dataforai.superstore_orders","- dataforai.superstore_orders\n        - dataforai.superstore_returns"));
+  await writeFile(path.join(content,"_schema","dataforai.yaml"),SCHEMA_YAML + SCHEMA_YAML.slice(SCHEMA_YAML.indexOf("  superstore_orders:")).replaceAll("superstore_orders","superstore_returns"));
+  await writeFile(path.join(content,"superstore_returns.yaml"),"name: superstore_returns\ngrain:\n  - row_id\n");
+  const proxy = await startProxy(seen);
+  try {
+    const run = (id:string, sources:string[]) => call(proxy.port,TOKEN_A,id,"data_schema_get",
+      {connectionId:"mysql-aliyun", sources});
+    const ok = await run("batch341-ok",["superstore_orders","superstore_returns"]);
+    expect(JSON.parse(ok.wire).result.content).toHaveLength(2);
+    expect(JSON.parse(ok.wire).id).toBe("batch341-ok");
+    expect(new Set(seen.flatMap(s => s.memberId ? [s.memberId] : [])).size).toBe(2);
+    expect(await auditRow("batch341-ok")).toMatchObject({requested_tool:"data_schema_get",
+      execution_tool:"lucy_read_source", outcome:"ok"});
+    const tables = JSON.parse(String((await auditRow("batch341-ok")).tables));
+    expect(tables.sort()).toEqual(["dataforai.superstore_orders","dataforai.superstore_returns"]);
+    const denied = await run("batch341-no",["superstore_orders","forbidden_341","never_checked_341"]);
+    expect(JSON.parse(denied.wire).result.isError).toBe(true);
+    expect(denied.wire).not.toMatch(/superstore_orders|forbidden_341/);
+    const refusal = await auditRow("batch341-no");
+    expect(refusal.outcome).not.toBe("ok");
+    expect(JSON.stringify([refusal.args_summary,refusal.args_exec,refusal.tables])).not.toMatch(/forbidden_341|never_checked_341/);
+    expect(seen.filter(s => s.toolName === "sl_read_source")).toHaveLength(3);
+    for (const key of ["sources","sourceNames","source_names"]) {
+      const id = "reject341-" + key;
+      const rejected = await call(proxy.port,TOKEN_A,id,"data_schema_get",{
+        connectionId:"mysql-aliyun", [key]:["never_checked_341"],view:"freshness_only"
+      });
+      expect(JSON.parse(rejected.wire).result.isError).toBe(true);
+      const log = await auditRow(id);
+      expect(log.execution_tool).toBeNull();
+      expect(JSON.stringify(log)).not.toContain("never_checked_341");
+    }
+    const db = new Database(auditDbPath,{readonly:true});
+    try {
+      expect(db.prepare("SELECT count(*) AS n FROM access_log WHERE request_id LIKE 'batch341-%'").get()).toEqual({n:2});
+    } finally { db.close(); }
+  } finally { await proxy.close(); }
+}, 15000);
 
 describe("REQ-0259 Codex whole-response review probes", () => {
   it("scrubs an HTTP failure even when upstream omitted isError", async () => {
@@ -588,7 +637,7 @@ describe("SC-05 必然被拒的形状在转发前返回", () => {
         owner: "governance", action: "handoff", phase: "planning", executionStatus: "not_executed"
       });
       const next = out.data?.next_step as { calls: Array<{ tool: string }> };
-      expect(next.calls.map((c) => c.tool)).toEqual(["lucy_read_source"]);
+      expect(next.calls.map((c) => c.tool)).toEqual(["data_schema_get"]);
       expect(JSON.stringify(out)).not.toContain("lucy_explain_query");
       expect(seen.filter((s) => s.toolName === "sl_query")).toHaveLength(0);
       const row = await auditRow("s05-detail-no-grain");
@@ -732,7 +781,8 @@ describe("SC-04 未知工具名", () => {
         expect(out.text).toContain("不要猜测工具名");
         expect(out.wire).not.toContain("lucy_frobnicate");
         const row = await auditRow(id);
-        expect(row.decision_reason).toBe("tool_unclassified:lucy_frobnicate");
+        expect(row.decision_reason).toBe("tool_unclassified:unrecognized_tool");
+        expect(JSON.stringify(row)).not.toContain("lucy_frobnicate");
       }
       const namesA = (bare.data?.availableTools ?? []) as string[];
       const outB = await call(proxy.port, TOKEN_B, "s04-b", "lucy_frobnicate");

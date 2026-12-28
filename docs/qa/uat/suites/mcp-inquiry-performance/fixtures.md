@@ -147,3 +147,43 @@
 | 规模断言 | 默认档＋`--profile mcp-perf` 全 PASS（2 项 SKIPPED：Hive 未灌，WARN 归 P1-34 口径）；MySQL 夹具 1201 表（非 XL 档） |
 | 并发舱壁（裁定 B，2026-11-26 委托人明示） | 隔离栈 overlay `scripts/uat/lib/mcp-inquiry-performance-capacity-override.yml`：`LUCY_QUERY_MAX_INFLIGHT=50`／`LUCY_MCP_AGENT_MAX_INFLIGHT=50`／`LUCY_MCP_CONNECTION_MAX_INFLIGHT=50`／`LUCY_MCP_GLOBAL_MAX_INFLIGHT=64`（产品默认 4／8／16／24 不变，仅本隔离栈生效） |
 | 编排入口 | `scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger <t>`（lib：`scripts/uat/lib/mcp-inquiry-performance-docker.mjs`）；seed 顺序＝大 Schema→access→MCP-PERF 身份→compat 身份→Wiki／Skill→审计行→WAL checkpoint→两档断言→R0 自检；并发档身份池＝`mcp-perf-pool-uat.json`（49 token，排除 ops_reader） |
+
+<a id="pr-agent-pair"></a>
+
+## PR 双只读身份与逐轮真值（REQ-0340）
+
+[验收适用范围](../../../../governance/spec-and-ledger-governance.md#mip-分级验收) · [隔离校准前置检查](../../../../../scripts/uat/lib/p154-readonly.mjs) · [Agent PR 测程](../../../../../scripts/e2e/run-mcp-inquiry-performance-agent-pr.mjs)
+
+P1-54 的五个 PR Agent 场景声明的身份为 `demo_readonly`。默认 lite 的 `uat_compat_readonly_mysql` 只提供查询子集，不能作为该身份的读来源证据。两者均为本机合成只读身份，连接和三张表范围相同。禁止给原身份加权或使用管理员。
+
+1. 在独立工作树核对候选、镜像版本标签、项目名、回环端口、私有凭据路径和模型。使用专用 `lucy-ops-accept-mip…` Compose 项目及性能并发配置。设定 `MIP_STACK_PROJECT`、同值的 `COMPOSE_PROJECT_NAME`、`UAT_LUCY_CONTAINER`、`MIP_STACK_PROXY_PORT`、对应本机 `LUCY_MCP_URL`、私有 `UAT_COMPAT_TOKEN_FILE` 和 `UAT_MCP_PERF_TOKEN_FILE`。凭据目录 0700，文件 0600。
+2. 设 `UAT_COMPAT_P154_READONLY=1`，执行 `node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger pr --lite`。保留 seed 生成的角色指纹、R0、直连原始尝试与哨兵。默认 CI 的直连校验仍须执行。不得把校准跑次与默认 lite 合并。
+3. 使用同栈、同一批凭据。设 `UAT_COMPAT_P154_LITE=1`、`MIP_CHAIN_HOST_BIN` 与固定 `LUCY_E2E_CLAUDE_MODEL`，执行 `node scripts/e2e/run-mcp-inquiry-performance-agent-pr.mjs`。入口复核正反授权。默认公开名为 `data_schema_get`，`lucy_read_source` 是兼容别名及内部执行名，不能从审计名倒推宿主选择。现场另核对每组真实工具轨迹，按触达面取证。
+4. 原题和顺序取自 P1-54。测试宿主追加的格式协议有独立摘要，不向模型提供预期、工具返回或 SQL。按轮比对同会话、配对调用、实际字段、时间边界、按组金额与负责人、退货空值、SUM/SUM 及环比。题库自然问句不要求的控制查询列不强求写入终答。判据不支持的形态保留缺证，不能补写终答。原始记录仅保存在本地受限目录，归档只收脱敏判据和摘要。发生异常须保留原判，关闭隔离栈保留卷。此入口不代替正式全局档。
+5. 执行 `node scripts/e2e/verify-mcp-inquiry-performance-agent-pr.mjs <私有文件路径>`。只读复核 15 实例、33 轮、5 组完整性与判据。保留首判与非零退出。复核报告只供交叉检查，另核对服务审计、身份、配置、候选与适用门禁，禁止单独当作上线凭证。
+
+### REQ-0345 宿主就绪与计时
+
+PR 入口在原进程通过 stream-json 发送初始化及状态控制消息。仅 Lucy 为 connected 时提交一次原题，等待上限 12 秒计入原轮预算。拒绝、超时、初始化缺失、必要工具不可见、会话变化、时钟或回执不一致均保留失败，不能另开一轮补答。清单以宿主实际初始化为准。已就绪且必须调用却没有发包，按未覆盖判定。仅使用前两期结果计算的环比轮另核依赖和算术。
+
+使用[复验记录](runs/2026-12-28-req0345/report.md)的分项口径登记。诊断对照与业务原题分别取证，原跑次保留。
+
+### 真实问答与归因（REQ-0348）
+
+[Spec](../../../../specs/lucy-20261228-req0348-agent-answer-attribution-spec.md) · [问数协议与观察项](../../../../../scripts/e2e/lib/mcp-inquiry-performance-business.mjs)。PR 专用入口沿用正式宿主适配器的只读 MCP 工具范围，以统一问数角色代替编程角色附加指引。CLI 仍传原题，限定实际服务、工具范围、模型与会话。冻结启动参数指纹，每次握手单独核对，缺少或混用须阻断。旧协议按其原指纹重放。
+
+- 取数轮先调用，不能以无回执的不可用声明证明服务端拒绝。主机仅返回外置文件预览时标记 `host_preview_only` 并按缺证处理，不跟随结果中的文件路径。环比轮可以复用已核实的两期值。
+- 先执行原判据，再输出独立观察项。`date_as_group`、`key_as_group` 标记在维度不符时实际观察到的字段类别，`group_loss` 标记分组不全，`dependency_gap` 标记前轮依赖缺证。分类不改写原始判定，也不推断供应商内部原因。
+- 月总量首问 ABBA 只比较两种已冻结配置的实际行为。正式 17×20 直连、5×3 实例和 33 轮真实问答另起跑次。限制身份、合法恢复和影响面证据另列。分母不变，缺证不晋级，不能用此配置推断默认宿主或正式发布结果。
+
+[REQ-0348 真实问答归因与复验](runs/2026-12-28-req0348/report.md)保留各配置分母与两项产品阻断。
+
+[REQ-0349 判据校准与双需求复验](runs/2026-12-28-req0349/report.md)保留首判、四项独立判定、历史复算与原合同阻断。
+
+### 判据版本与复算（REQ-0349）
+
+[全局四项判定](../../../../governance/spec-and-ledger-governance.md#uat-四项独立判定) · [专项 Spec](../../../../specs/lucy-20261228-req0349-uat-verdict-scope-spec.md) · [实现](../../../../../scripts/e2e/lib/mcp-inquiry-performance-scope.mjs)
+
+PR 真实宿主使用 `uat-scope-v2`，独立纳入配置摘要，保留原模型和统一角色。旧记录无该标识按原版核验，缺失、混用、时钟不一致不得晋级。核对每轮 numbers、semantics、tools、performance、格式与依赖，同时看各场景绝对门禁和原始总判。核对当轮完整发现清单。目录、来源定义和查询是就绪下限，已列辅助工具成功配对后可用，不能替代实际查询。v1 保留原三项判据，禁止从审计名补造清单。声明为 JSON 的交付仍查模式，保留单个完整围栏兼容，不删改尾注或替答。
+
+QB-FOLLOW-02 末问要求同月同区域的 SUM/SUM。已核实预定义比率或同组利润与销售额均可独立验证，未要求终答重复销售额。可选金额给出时仍须有对应工具事实并逐项核实。QB-FOLLOW-03 保留原有左侧主来源、区域、退货状态含空值和追加的负责人，不能只保留已退货行。严格 JSON 金额及计数精确，展示型规则不得用于此入口。直连 CI 另用主干的 `--ci-baseline`，本地不同环境不得借用。

@@ -4,7 +4,7 @@
 |---|---|
 | 文档名称 | MCP Audit Source & Question Tracing Spec |
 | 文档类型 | Spec |
-| 版本 | v0.7 |
+| 版本 | v0.8（2026-12-28 REQ-0341 增补工具识别与证据边界，原问询归因合同不变） |
 | 撰写日期 | 2026-06-22；v0.2–v0.6 修订见 Git 历史；v0.7 修订 2026-09-03（真实并发串 Turn 证据推翻旧假设，改为 Session 优先归因并增加归因方式/置信度） |
 | 委托人 | 张星晨 |
 | 基于材料 | `webui/docs/07-mcp-auth-proxy-spec.md`、`webui/server/proxy/{mcp-proxy,acl,audit}.ts`、`semantic-layer/mysql-aliyun/_schema/dataforai.yaml`、2026-06-22 workhorse MCP 审计查询 |
@@ -12,6 +12,10 @@
 | 输出位置 | `webui/docs/08-mcp-audit-question-tracing-spec.md` |
 
 ---
+
+## 工具识别与证据边界（2026-12-28 增补）
+
+审计写入、查询、导出、监控、问题诊断与测试取证共同遵循 [MCP 总纲 §6.6](../../docs/design/design-2026-12-11-mcp-capability-architecture-spec.md#mcp-tool-names)。请求名描述线上输入，标准名对应能力，执行名描述内部分派。禁止把执行名或标准名当作客户端输入，缺值必须标明来源与局限。新增字段、存量兼容、筛选与取证见 [REQ-0341](../../docs/specs/lucy-20261228-req0341-mcp-tool-names-spec.md)。这是开发约束，旧记录和当前接口不由文档自动变更。
 
 ## 1. 背景与问题陈述
 

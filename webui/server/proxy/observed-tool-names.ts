@@ -10,6 +10,9 @@ const MAX_ENTRIES = 1024;
 type Observed = { policyVersion: string; names: string[] };
 
 const observed = new Map<string, Observed>();
+// After eviction, missing state cannot prove a session has never listed tools.
+// Require rediscovery for that session instead of broadening its recommendations.
+let hadEviction = false;
 
 function key(identityId: string, tokenHash: string): string {
   return JSON.stringify([identityId, tokenHash]);
@@ -27,6 +30,7 @@ export function rememberObservedToolNames(
   while (observed.size > MAX_ENTRIES) {
     const oldest = observed.keys().next().value;
     if (oldest === undefined) break;
+    hadEviction = true;
     observed.delete(oldest);
   }
 }
@@ -34,14 +38,17 @@ export function rememberObservedToolNames(
 export function recallObservedToolNames(
   identityId: string,
   tokenHash: string,
-  policyVersion: string
+  policyVersion: string,
+  invalidateOnChange = false
 ): string[] | undefined {
   const entry = observed.get(key(identityId, tokenHash));
-  if (!entry || entry.policyVersion !== policyVersion) return undefined;
+  if (!entry) return invalidateOnChange && hadEviction ? [] : undefined;
+  if (entry.policyVersion !== policyVersion) return invalidateOnChange ? [] : undefined;
   return entry.names;
 }
 
 /** 测试辅助。 */
 export function resetObservedToolNamesForTests(): void {
   observed.clear();
+  hadEviction = false;
 }

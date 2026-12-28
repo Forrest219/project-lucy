@@ -224,6 +224,7 @@ not for agents
     expect(res.status).toBe(200);
     const json = (await res.json()) as { result?: { instructions?: string } };
     expect(json.result?.instructions).toContain("Governed Domain Skills (SOPs)");
+    expect(json.result?.instructions).not.toContain("`lucy_skill_read`");
     expect(json.result?.instructions).toContain("mock-profit-skill");
   });
 
