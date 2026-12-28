@@ -5,7 +5,7 @@
 | 稳定 ID | REQ-0341 |
 | 类型 | 跨版本工程与产品治理，目标版本 — |
 | 优先级 | P1（委托人确认，不入核心分母） |
-| 阶段 | S1｜v1.0-draft 待独立终审，未获开发授权 |
+| 阶段 | S2｜v1.0 独立终审通过，2026-12-28 终稿已确权，待开发授权 |
 | 授权边界 | 2026-12-28 委托人明确立项、四项全局规范、独立 Spec、计划、终审和确权。本轮止于 S2，未授权开发、迁移、上线或合并主干。 |
 
 [Spec](../../specs/lucy-20261228-req0341-mcp-tool-names-spec.md) · [实施计划](../../plans/lucy-20261228-req0341-mcp-tool-names-plan.md) · [独立终审](../../reviews/2026-12-28-req0341-independent-review.md) · [专项验收](../../qa/uat/suites/req0341-mcp-tool-names/suite.md)

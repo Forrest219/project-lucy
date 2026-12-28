@@ -1256,7 +1256,12 @@ test("REQ-0334 SC-05/06 正式定义、诱饵、版本及双向反查", () => {
   const valid = metadata(intro334+"| 架构对齐 | mcp §6.3、MCP Phase 1；AUTH-06;AR-04 · ADJ-004 |\n\n| 架构对齐 | AR-99 |");
   assert.deepEqual(architecture(SPEC,valid,index).errors,[]);
   const defects = [
-    ["AR", s=>s.replace("v0.10-draft","v99.99")],
+    ["AR", s => {
+      // Mutate the MCP row even after the next charter revision.
+      const changed = s.replace(/^(\| \[MCP 能力体系总纲\]\([^)]+\) \| )v\d+\.\d+(?:\.\d+)?(?:-draft)?/m, "$1v99.99");
+      assert.notEqual(changed, s, "MCP version mismatch fixture must change the framework");
+      return changed;
+    }],
     ["MCP", s=>s+"\n## 6. 重复标题"],
     ["AUTH", ()=>""]
   ];
