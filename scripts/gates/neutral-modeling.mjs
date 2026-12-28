@@ -8,7 +8,8 @@ const bases = [...new Set([ref, process.env.IDENTIFIER_FREEZE].filter(Boolean)
 const scope = [
   "webui/server", "webui/config", "webui/src", "webui/shared", "webui/scripts",
   "client-skills", "skills", "schemas", "scripts", "agent-chat", "config", "deploy",
-  ".mcp.json", "customer-config.example", ".ktx/prompts",
+  ".github/workflows", ".env.example", "Dockerfile*", "docker-compose*.yml", "docker-compose*.yaml",
+  "compose*.yml", "compose*.yaml", "mcp.json", ".mcp.json", "customer-config.example", ".ktx/prompts",
   ":(exclude)scripts/gates/neutral-modeling.mjs", ":(exclude)**/__tests__/**",
   ...["ts", "tsx", "js", "jsx", "mjs", "cjs", "mts", "cts"].flatMap(ext =>
     [":(exclude)**/*.test." + ext, ":(exclude)**/*.spec." + ext]),
@@ -51,7 +52,9 @@ function paths(...args) {
 const inventories = bases.map(base => {
   const counts = new Map();
   for (const { key } of matches(base)) counts.set(key, (counts.get(key) || 0) + 1);
-  // REQ-0343 reviewed legacy boundaries. Never add this limit to the baseline.
+  // Only pre-rollout history gets a one-time allowance, even if the schema is later deleted.
+  const adopted = git("log", "-1", "--format=%H", base, "--",
+    "webui/server/modules/data-modeling/schemas/modeling.publish.v1.schema.json");
   for (const key of [
     "webui/server/modules/data-modeling/config.ts\u0000export const PREVIEW_SCHEMA_VERSION = \"moz.preview.v1\";",
     "webui/server/modules/data-modeling/config.ts\u0000export const ORIGINAL_NAMESPACE = \"moz\";",
@@ -62,7 +65,7 @@ const inventories = bases.map(base => {
     "webui/server/modules/data-modeling/schemas/preview.v1.schema.json\u0000\"const\": \"moz.preview.v1\"",
     "webui/server/modules/data-modeling/schemas/handoff-intake.v1.schema.json\u0000\"schema_version\": { \"enum\": [\"lucy-to-moz.handoff.v1\", \"modeling.handoff.v1\"] },",
     "deploy/compose/docker-compose.modeling.yml\u0000lucy:",
-  ]) counts.set(key, Math.max(counts.get(key) ?? 0, 1));
+  ]) counts.set(key, adopted ? Math.min(counts.get(key) ?? 0, 1) : 1);
   return { counts, paths: paths("ls-tree", "-rz", "--name-only", base) };
 });
 let errors = 0;

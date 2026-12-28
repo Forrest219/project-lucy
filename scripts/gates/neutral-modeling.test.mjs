@@ -57,6 +57,10 @@ test("REQ-0343 freezes legacy occurrences by file, including new schemas and cal
   writeFileSync(join(dir, "browser.css"), "input { -moz-appearance: none; }");
   assert.equal(check().status, 0);
   const cases = [
+    ["docker-compose.yaml", "name: moz-handoff"],
+    [".env.example", "MOZ_ENDPOINT=fixture"],
+    [".github/workflows/modeling.yml", "run: lucy_staging"],
+    ["Dockerfile", "ENV MOZ_STATE=state"],
     ["schemas/moz.preview.v2.schema.json", "{}"],
     ["webui/shared/bridge.ts", 'call("MoZ_publish")'],
     ["webui/server/modules/gov-staging/schema.ts", '"lucy.publish.v2"'],
@@ -80,6 +84,12 @@ test("REQ-0343 freezes legacy occurrences by file, including new schemas and cal
   assert.equal(check("").status, 1);
   assert.equal(check("HEAD^").status, 0);
   assert.equal(check("HEAD^", "HEAD^^").status, 1);
+  mkdirSync(join(dir, "schemas"), { recursive: true });
+  writeFileSync(join(dir, "schemas/modeling.publish.v1.schema.json"), "{}");
+  git("add", ".");
+  git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "retire");
+  writeFileSync(compat, frozen);
+  assert.equal(check("HEAD", "HEAD^").status, 1);
 });
 
 test("REQ-0343 runs the gate on the required CI path with full history", () => {

@@ -242,6 +242,42 @@ describe("REQ-0249 native revisions (US-030)", () => {
     expect(audit).toHaveBeenCalledTimes(1);
   });
 
+  it("SC-06 refuses an approved batch missing its committed approval audit", async () => {
+    const root = await makeTempDir();
+    const { closeAuditDb } = await import("../../../proxy/audit.js");
+    const { getOpsDatabase } = await import("../../../ops/ops-idempotency.js");
+    const { createDefaultStagingStore } = await import("../staging.js");
+    await writeFile(path.join(root, "ktx.yaml"), "connections: {}");
+    vi.stubEnv("KTX_PROJECT_ROOT", root);
+    vi.stubEnv("LUCY_AUDIT_DB", path.join(root, "test.sqlite"));
+    closeAuditDb();
+    try {
+      const store = await createDefaultStagingStore();
+      const db = await getOpsDatabase();
+      const submit = () => executeGovStagingSubmit(PUBLISHER_IDENTITY, { bundle: native(), ...drafts }, {
+        env, deps: { checkToolChannel: async () => ({ allowed: true }) }
+      });
+      const first = await submit();
+      if (!first.ok) throw Error(first.reason);
+      expect(await store.checkLegacyReplay(db)).toBe(1);
+      const index = path.join(root, ".ktx-ui/data-modeling-staging/index.json");
+      const original = await readFile(index, "utf8");
+      await writeFile(index, original.replace("{", '{"version":0,'));
+      await expect(store.checkLegacyReplay(db)).rejects.toThrow("index");
+      await writeFile(index, original);
+      const batch = (await store.getBatch(first.batchId))!;
+      await store.updateBatch({ ...batch, approvedAt: batch.createdAt, approvedBy: "reviewer",
+        status: "approved_published", settlement: {
+          publishedTables: ["sales"], reloaded: true, settledAt: batch.createdAt
+        } });
+      await expect(store.checkLegacyReplay(db)).rejects.toThrow("approval");
+      expect(await submit()).toMatchObject({ok:false,reason:"ops_state_corrupt"});
+    } finally {
+      closeAuditDb();
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("SC-02 keeps the legacy schema and accepts the full native identifier range", () => {
     const old = makeValidBundle();
     old.product.id = "legacy.product";

@@ -18,6 +18,7 @@ services:
       DW_NEUTRAL_WRITES: "${DW_NEUTRAL_WRITES:-0}"
       DW_SPI_TOKEN: "${DW_SPI_TOKEN:?Set an isolated SPI token}"
       DW_ROOT: /modeling-work
+      DW_STATE_LAYOUT: "${DW_STATE_LAYOUT:-}"
       DW_WORK_MODE: "${DW_WORK_MODE:-existing}"
       PYTHONPATH: /modeling-src
       PYTHONDONTWRITEBYTECODE: "1"
@@ -61,6 +62,8 @@ services:
   lucy:
     environment:
       DW_NEUTRAL_WRITES: "${DW_NEUTRAL_WRITES:-0}"
+      DW_AUTH_DOMAIN:
+      DW_CONFIG_GENERATION:
       DW_MODULE_ENABLED: "1"
       DW_MODULE_ENDPOINT: "http://modeling-spi:8788"
       DW_SPI_TOKEN: "${DW_SPI_TOKEN:?Set an isolated SPI token}"

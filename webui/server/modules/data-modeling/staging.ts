@@ -29,6 +29,7 @@ import {
   isDataModelingEnabled,
   type DataModelingConfigOptions
 } from "./config.js";
+import { repeatedFields } from "./contract-json.js";
 import { scanHandoffForForbiddenSecrets } from "./handoff.js";
 
 export const STAGING_DIR_REL = ".ktx-ui/data-modeling-staging";
@@ -525,6 +526,7 @@ export class FileStagingStore implements StagingStore {
     try {
       const raw = await readFile(this.indexPath, "utf-8");
       const parsed = JSON.parse(raw) as Partial<StagingIndexDocument>;
+      if (repeatedFields(raw)) throw new Error("Ambiguous staging index");
       if (parsed?.version === 1 && isPlainObject(parsed.byIdempotencyKey) &&
           Array.isArray(parsed.batchIds) && parsed.batchIds.every(id => typeof id === "string")) {
         const ids = new Set(parsed.batchIds);
@@ -551,7 +553,8 @@ export class FileStagingStore implements StagingStore {
         !batchIds.every(id => entries.includes(id))) throw Error("Incomplete staging inventory");
     for (const id of batchIds) {
       const row = await this.getBatch(id);
-      if (!row || row.bundle.schema_version !== PUBLISH_SCHEMA_VERSION ||
+      if (!row || row.batchId !== id || row.bundle.schema_version !== PUBLISH_SCHEMA_VERSION ||
+          row.idempotencyKey !== row.bundle.idempotency_key || row.publishId !== row.bundle.publish_id ||
           row.submissionAuditPending || row.approvalInFlight || row.approvalAuditPending ||
           (await this.findByIdempotencyKey(row.idempotencyKey))?.batchId !== id ||
           !validatePublishV1Bundle(row.bundle,row.overlayContents).ok ||
@@ -562,7 +565,7 @@ export class FileStagingStore implements StagingStore {
       if (!op || op.actor !== row.submittedBy || op.status !== "succeeded" || op.planId !== id ||
           op.planDigest !== stagingDigest(row.bundle,row.overlayContents,row.wikiContents) ||
           !hasSubmissionAudit(db,row)) throw Error("Unverified staging history");
-      if (row.status === "approved_published" && (!row.approvedBy || !row.approvedAt || !row.settlement)) {
+      if (!consistentApproval(db, row)) {
         throw Error("Unverified approval");
       }
     }
@@ -587,7 +590,9 @@ export class FileStagingStore implements StagingStore {
     }
     try {
       const raw = await readFile(this.batchFilePath(batchId), "utf-8");
-      return JSON.parse(raw) as StagedBatchRecord;
+      const row = JSON.parse(raw) as StagedBatchRecord;
+      if (repeatedFields(raw) || row.batchId !== batchId) return null;
+      return row;
     } catch {
       return null;
     }
@@ -916,6 +921,22 @@ function hasSubmissionAudit(db: Awaited<ReturnType<typeof getOpsDatabase>>, row:
     receipt[0].target_id === row.batchId && receipt[0].write_status === "committed";
 }
 
+function consistentApproval(db: Awaited<ReturnType<typeof getOpsDatabase>>, row: StagedBatchRecord) {
+  const records = db.prepare(`SELECT actor, idempotency_key, change_type FROM config_change_log
+    WHERE target_id = ? AND write_status = 'committed'
+      AND change_type IN ('data_modeling_staging_approve', 'data_modeling_staging_approve_waiver')`)
+    .all(row.batchId) as Array<{actor:string;idempotency_key:string;change_type:string}>;
+  if (row.status !== "approved_published") {
+    return (row.status === "staged" || row.status === "rejected") &&
+      !row.approvedBy && !row.approvedAt && !row.settlement && records.length === 0;
+  }
+  return Boolean(row.approvedBy && row.approvedAt && row.settlement && records.length === 1 &&
+    records[0].actor === row.approvedBy &&
+    records[0].idempotency_key === `staging_approve:${row.idempotencyKey}:${row.approvedBy}` &&
+    records[0].change_type === (row.waiverConfirmed
+      ? "data_modeling_staging_approve_waiver" : "data_modeling_staging_approve"));
+}
+
 async function persistSubmission(
   identity: Identity,
   store: StagingStore,
@@ -946,7 +967,9 @@ async function persistSubmission(
       (prior && ((existing && prior.planId !== existing.batchId) || (!existing && prior.status !== "pending")))) {
     return stagingFailure("ops_state_corrupt", "The staging record requires recovery.");
   }
-  if (db && existing && prior?.status === "succeeded" && !hasSubmissionAudit(db,existing)) {
+  if (db && existing && prior?.status === "succeeded" &&
+      (!hasSubmissionAudit(db, existing) || existing.approvalAuditPending ||
+        existing.approvalInFlight || !consistentApproval(db, existing))) {
     return stagingFailure("ops_state_corrupt","The original audit record requires recovery.");
   }
   // A pending claim without an artifact can only resume in its original format.
@@ -2058,7 +2081,13 @@ async function approveUnderLock(
       message: `Staged batch "${batchId}" was not found.`
     };
   }
-  if (batch.status === "approved_published") return finishApprovalAudit(batch, store, options);
+  if (batch.status === "approved_published") {
+    if (!options.deps?.store && !batch.approvalAuditPending &&
+        !consistentApproval(await getOpsDatabase(), batch)) {
+      return { ok: false, code: "approval_audit_failed", message: "Unverified approval audit." };
+    }
+    return finishApprovalAudit(batch, store, options);
+  }
   if (batch.status !== "staged" || batch.approvalInFlight) {
     return { ok: false, code: "staging_batch_not_approvable", message: "This batch is rejected or requires settlement recovery." };
   }

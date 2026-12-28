@@ -791,6 +791,11 @@ describe("I1 — data_handoff_prepare (SC-01..SC-10)", () => {
         const resume = {resume_handoff_id:a.handoffId};
         expect(await send(resume)).toMatchObject({ok:true, intake_status:"duplicate",job_id:"job_123",payload:a.payload});
         expect(await send({...resume,business_question:"new content"})).toMatchObject({ok:false});
+        for (const scope of [{DW_CONFIG_GENERATION:"next"},{DW_AUTH_DOMAIN:"other"}]) {
+          const changed = await executeDataHandoffPrepare(makeIdentity(),{...baseArgs,submit_async:true,...resume},
+            {...opts,env:{...opts.env,...scope}});
+          expect(changed).toMatchObject({ok:false,reason:"handoff_snapshot_conflict"});
+        }
         deps.checkToolChannel = async()=>({allowed:false,reason:"tool_forbidden"});
         expect(await send(resume)).toMatchObject({ok:false});
         expect(seen).toEqual(["POST","GET"]);
