@@ -209,7 +209,7 @@ Reported: 2026-12-07
 
 ## UX-HELP-010: 排障筛选与客户端模板切换使用原生 `<select>`，视觉不协调
 
-Status: Fixed
+Status: Verified
 Verified: 2026-12-28 (`HelpHomePortal.tsx` 与 `HelpToolsMatrix.tsx` 替换为水平分段 Tabs `role="tablist"`/`role="tab"`，支持 `ArrowLeft`/`ArrowRight`/`Home`/`End` 键盘导航；`help.css` 新增 `.pl-docs-tabs*` 样式)
 Route: `/help/troubleshooting`, `/help/mcp-integration`
 Area: Interactive selector / filter controls
@@ -234,7 +234,7 @@ Reported: 2026-12-28
 
 ## UX-HELP-011: 架构拓扑与流程仍为纯文本 ASCII 字符画，缺少可视化渲染
 
-Status: Fixed
+Status: Verified
 Verified: 2026-12-28 (新增零依赖声明式 SVG 组件 `HelpDiagram.tsx` 并接入 `MarkdownPreview.tsx` 白名单 `diagram:*` 围栏；`SYSTEM_HANDBOOK.md` 三处拓扑/流程图升级为 `diagram:lucy-architecture`、`diagram:mcp-query-flow`、`diagram:access-setup-order`，保留纯文本 `.md`/`llms.txt` 可读性)
 Route: `/help/system-overview`, `/help/access-governance`
 Area: Architecture diagram visualization
@@ -259,7 +259,7 @@ Reported: 2026-12-28
 
 ## UX-HELP-012: 顶部「无需登录即可查看」与精确到秒的「更新时间」角标冗余，不符合独立文档站 UI/UX
 
-Status: Fixed
+Status: Verified
 Verified: 2026-12-28 (移除 `HelpCenter.tsx` 与 `HelpLegacyFallback.tsx` 中「无需登录即可查看」与「更新时间 …」角标；同步修订 REQ-0326 Spec v1.2 与单测)
 Route: `/help`, `/help/:pageId`
 Area: Page header metadata
@@ -283,7 +283,7 @@ Reported: 2026-12-28
 
 ## UX-HELP-013: 手册「工具全集」与版本元数据失真，且工具面门禁存在规范工具名盲区
 
-Status: Fixed
+Status: Verified
 Verified: 2026-12-28 (按 `main`/`0.45.0` 重写 `SYSTEM_HANDBOOK.md` `§4.3 工具全集` 全部 75 个可授予工具并统一版本/日期元数据；升级 `scripts/gates/handbook-tool-surface.mjs` 纳入 `tool-registry.ts` 规范名、重复行检测与计数一致性校验，18/18 门禁单测通过)
 Route: `/help/mcp-integration`, `/help/handbook-baseline`
 Area: Handbook content accuracy & lint gate
@@ -311,7 +311,7 @@ Reported: 2026-12-28
 
 ## UX-HELP-014: 字体层级、目录缩进、行间距与段间距未统一，中文阅读节奏偏紧
 
-Status: Fixed
+Status: Verified
 Verified: 2026-12-28 (在 `webui/src/styles/features/help.css` 的 `.pl-docs-site` 作用域内统一中文正文、H2/H3/H4 层级间距、左右目录 L2/L3/L4 阶梯缩进并移除中文分组标题 `uppercase tracking-wider`；当轮初版为 15px / 1.78，同日经 MiniMax Docs 对标后的最终字阶与布局见 `UX-HELP-015` 与 `webui/docs/design-system/21-patterns-docs-site.md`)
 Route: `/help`, `/help/:pageId`
 Area: Chinese typography, TOC indentation & vertical rhythm

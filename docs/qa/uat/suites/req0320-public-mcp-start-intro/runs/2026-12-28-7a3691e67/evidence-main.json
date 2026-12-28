@@ -1,0 +1,139 @@
+{
+  "generatedAt": "2026-12-28T05:55:56.575Z",
+  "base": "http://127.0.0.1:55276",
+  "checks": [
+    {
+      "id": "ST-01",
+      "ok": true,
+      "detail": "all 8 sections visible; no login redirect; shell 107ms, data 110ms"
+    },
+    {
+      "id": "ST-02",
+      "ok": true,
+      "detail": "GET returns whitelisted brand+mcp only; POST is 405 with GET/HEAD only"
+    },
+    {
+      "id": "ST-03",
+      "ok": true,
+      "detail": "API, page and default snippet agree on http://127.0.0.1:57981/mcp"
+    },
+    {
+      "id": "ST-04",
+      "ok": true,
+      "detail": "JSON and Codex TOML copy include configured URL and placeholder, never real token"
+    },
+    {
+      "id": "ST-04/copy-failure",
+      "ok": true,
+      "detail": "blocked clipboard shows visible failure and never false copied state"
+    },
+    {
+      "id": "ST-06",
+      "ok": true,
+      "detail": "API failure leaves static intro readable, shows retry, recovers without /api/project"
+    },
+    {
+      "id": "ST-07",
+      "ok": true,
+      "detail": "all four deep-reading links reachable without login"
+    },
+    {
+      "id": "ST-08",
+      "ok": true,
+      "detail": "login page keeps handbook recovery + /start entry; help topbar links to /start"
+    },
+    {
+      "id": "ST-09",
+      "ok": true,
+      "detail": "canonical tools + authorization caveat + translate=no/notranslate protection verified"
+    },
+    {
+      "id": "ST-R0",
+      "ok": true,
+      "detail": "help 90ms, login 66ms, pure-MCP 330ms"
+    },
+    {
+      "id": "admin-session",
+      "ok": true,
+      "detail": "bootstrapped owner"
+    },
+    {
+      "id": "ST-10",
+      "ok": true,
+      "detail": "owner can read /start without shell/token leak; /admin/tokens loads; issued token queries MCP and is revoked"
+    },
+    {
+      "id": "ST-10/anonymous-after-bootstrap",
+      "ok": true,
+      "detail": "anonymous /start remains public after owner bootstrap"
+    }
+  ],
+  "measurements": {
+    "start": {
+      "start1440": {
+        "shellMs": 107,
+        "dataReadyMs": 110,
+        "wallMs": 117,
+        "durations": [
+          {
+            "path": "/api/branding",
+            "durationMs": 5.6
+          },
+          {
+            "path": "/api/public/start",
+            "durationMs": 4.9
+          }
+        ]
+      },
+      "start1280": {
+        "shellMs": 81,
+        "dataReadyMs": 84,
+        "wallMs": 90,
+        "durations": [
+          {
+            "path": "/api/branding",
+            "durationMs": 3.2
+          },
+          {
+            "path": "/api/public/start",
+            "durationMs": 3.5
+          }
+        ]
+      },
+      "r0": {
+        "help": {
+          "browserMs": 90,
+          "wallMs": 95,
+          "durations": [
+            {
+              "path": "/api/branding",
+              "durationMs": 7.5
+            },
+            {
+              "path": "/api/help/nav",
+              "durationMs": 15.3
+            }
+          ]
+        },
+        "login": {
+          "browserMs": 79,
+          "wallMs": 86,
+          "durations": [
+            {
+              "path": "/api/branding",
+              "durationMs": 4.2
+            },
+            {
+              "path": "/api/auth/status",
+              "durationMs": 2
+            }
+          ]
+        },
+        "mcpMs": 1332
+      }
+    }
+  },
+  "screenshots": [
+    "/tmp/lucy-s5-shots/start-1440.png"
+  ]
+}
