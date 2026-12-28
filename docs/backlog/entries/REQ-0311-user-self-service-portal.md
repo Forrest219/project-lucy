@@ -13,7 +13,15 @@
 | 关联 Plan | [`docs/plans/lucy-20261224-req0311-user-self-service-portal-plan.md`](../../plans/lucy-20261224-req0311-user-self-service-portal-plan.md) |
 | 关联 UAT 套件 | [`UAT-SUITE-USER-SELF-SERVICE-PORTAL`](../../qa/uat/suites/user-self-service-portal/suite.md) |
 | 确权依据 | 2026-12-24 · [S2 终稿确权与导航独立确认记录](../../reviews/2026-12-24-req0311-s2-final-review.md) |
-| 最后更新 | 2026-12-24 |
+| 最后更新 | 2026-12-28 |
+
+## 来源与背景
+
+任务：成员使用自助门户管理凭证，Owner 按已确认的审计合同追溯绑定、签发与停用的操作者和凭证归属。
+
+证据：[#225](https://github.com/Forrest219/project-lucy/pull/225) 候选 `599be490` 的[首轮记录](https://github.com/Forrest219/project-lucy/blob/bb67894753a267cb0fa407226d67ee235b1d2830/docs/qa/uat/suites/user-self-service-portal/runs/2026-12-24-cursor-req0311-lean-docker/report.md#L19-L36)中，alice 已存在，三个 Owner 探测入口均为 503，其中两个报 `ACCESS_GUARD_SYNC_UNAVAILABLE`，24 条底层事件无停用。[后续修订](https://github.com/Forrest219/project-lucy/commit/bb67894753a267cb0fa407226d67ee235b1d2830)调整 token_id 写入，旧失败不能证明新候选现状。
+
+决定：2026-12-28 委托人确认继续定向复验。先核实约定入口和访问前提，使用干净账号在同一最新候选复验。事件缺失查生成，有事件但不可读查读取。两端都能归因才停止该处返工，不根据探测 URL 新增页面或接口。
 
 ## S2 v0.2 确权范围
 

@@ -1,5 +1,7 @@
 # UAT-SUITE-SEMANTIC-MAP — 语义地图（只读 Canvas）
 
+> **[验证边界](cases.md#验证边界)**　待证，暂缓画布开发。诊断对照不替代正式验收。
+
 | 元数据 | 内容 |
 |---|---|
 | Suite ID | `UAT-SUITE-SEMANTIC-MAP` |

@@ -18,6 +18,8 @@
 | 设计章节 | [页面蓝图](../../webui/docs/design-system/25-new-page-blueprint.md) · [浮层](../../webui/docs/design-system/15-components-overlay.md) · [状态](../../webui/docs/design-system/16-patterns-states.md) · [配置页](../../webui/docs/design-system/20-patterns-page-layout.md) |
 | 架构对齐 | MCP §6.2 · MCP §6.3 · MCP §6.5 · MCP ADR-04 · AUTH-01 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-07 · AUTH-08 · AUTH-09 · AUTH-10 · AUTH-11 · AUTH-12 · 治理面 §2 · 治理面 §4 · 治理面 §5 · AR-02 · AR-03 · AR-05 · ADJ-004 |
 
+> **[2026-12-28 投入决定](../backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md#来源与背景)**　数据库 D21 保护共享链路，不能据此判定 HTTPS 上游 A/B 可用性。先验证获授权的真实读取与更新，再执行 SC-15，保留全部失败和必测分母。 [验证步骤](../qa/uat/suites/api-source-mcp/cases.md#验证边界)
+
 交互合同适用
 
 ## 产品取舍

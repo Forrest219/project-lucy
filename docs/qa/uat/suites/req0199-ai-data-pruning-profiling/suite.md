@@ -1,5 +1,7 @@
 # UAT-SUITE-REQ0199-AI-DATA-PRUNING-PROFILING
 
+> **[验证边界](cases.md#验证边界)**　停止按总失败数返工。诊断对照不替代正式验收。
+
 ## 套件元信息
 
 | 字段 | 值 |
