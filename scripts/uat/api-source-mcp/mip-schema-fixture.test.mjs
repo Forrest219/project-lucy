@@ -6,7 +6,7 @@ import {existsSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from 
 import {join} from "node:path";
 import {tmpdir} from "node:os";
 import {parse,stringify} from "yaml";
-import {deploySchemaFixture,deploymentOptions,extendFixture,schemaFixture,schemaFixtureFingerprint} from "./mip-schema-fixture.mjs";
+import {prepareDetailIndex,deploySchemaFixture,deploymentOptions,extendFixture,schemaFixture,schemaFixtureFingerprint} from "./mip-schema-fixture.mjs";
 import {EXTRA_ROLE_YAML} from "../lib/p154-readonly.mjs";
 
 const seed=readFileSync(new URL("../seed-scale-compat-identities.mjs",import.meta.url),"utf8");
@@ -154,4 +154,35 @@ test("offline deployment requires matching candidate, restarts only lucy once, r
     assert.ok(!JSON.stringify([a,b,calls]).includes(secret));
     assert.ok(!JSON.stringify([a,b,calls]).includes(hash(secret)));
   }
+});
+
+test("only canonical demo seed is published once, verified by its active generation",async t=>{
+  const dir=mkdtempSync(join(tmpdir(),"api0207-admin-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const file=join(dir,"admin.json");
+  writeFileSync(file,JSON.stringify({adminId:"mip_uat_admin",password:"fixture-only"}),{mode:0o600});
+  const opts={...env,LUCY_0207_MIP_ADMIN_FILE:file,LUCY_0207_SEED_DIGEST:dummy};
+  let applied=0,generation=1;
+  const request=async(url,init)=>{
+    assert.equal(init.redirect,"error");
+    if(url.endsWith("/auth/login"))return new Response(null,{headers:{"set-cookie":"test=1; HttpOnly"}});
+    assert.equal(init.headers.cookie,"test=1");
+    if(url.endsWith("/diff"))return Response.json({data:{pendingDigest:dummy,files:[{}],baselineState:"uninitialized",baselineGeneration:0}});
+    if(url.endsWith("/reindex")){
+      assert.deepEqual(JSON.parse(init.body),{pendingDigest:dummy,force:true});
+      applied++;
+      return Response.json({data:{reindex:{ok:true},baselineState:"ready",previousGeneration:0,newGeneration:1}});
+    }
+    assert.ok(url.endsWith("/publish-authority"));
+    return Response.json({data:applied?
+      {state:"proven",detailStatus:"no_pending_change",detailBlocked:false,generation,totalPendingCount:0}:
+      {state:"unavailable",detailStatus:"index_not_synced",reason:"baseline_missing",globalPendingDigest:dummy,totalPendingCount:1}});
+  };
+  await assert.rejects(prepareDetailIndex({...opts,LUCY_0207_SEED_DIGEST:undefined},request),/unexpected_pending_seed/);
+  assert.equal(applied,0);
+  assert.deepEqual(await prepareDetailIndex(opts,request),{ready:true,changed:true,generation:1});
+  assert.deepEqual(await prepareDetailIndex(opts,request),{ready:true,changed:false,generation:1});
+  assert.equal(applied,1);
+  applied=0;generation=2;
+  await assert.rejects(prepareDetailIndex(opts,request),/generation_mismatch/);
 });

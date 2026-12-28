@@ -159,8 +159,59 @@ export async function deploySchemaFixture(env,{executeFile=execFileSync,fetchHea
     changed:result.changed,control:view(control),positive:view(schemaFixture),verified:true};
 }
 
+// Called only after deploySchemaFixture has verified this isolated Compose service,
+// candidate and ACL. Never publish arbitrary changes discovered on a shared stack.
+export async function prepareDetailIndex(env, request=fetch){
+  deploymentOptions(env);
+  const file=env.LUCY_0207_MIP_ADMIN_FILE;
+  check(isAbsolute(file??"")&&lstatSync(file).isFile()&&(lstatSync(file).mode&0o777)===0o600,
+    "private_mip_admin_required");
+  const {adminId,password}=JSON.parse(readFileSync(file,"utf8"));
+  check(adminId==="mip_uat_admin"&&typeof password==="string"&&password,"mip_admin_required");
+  const origin="http://127.0.0.1:55217";
+  let cookie="";
+  async function api(path,body){
+    const res=await request(origin+"/api/"+path,{
+      method:body?"POST":"GET",redirect:"error",signal:AbortSignal.timeout(90000),
+      headers:{"content-type":"application/json",origin,...(cookie?{cookie}:{})},
+      body:body?JSON.stringify(body):undefined
+    });
+    check(res.ok,"mip_admin_http");
+    if(path==="auth/login"){
+      cookie=res.headers.getSetCookie().map(s=>s.split(";")[0]).join("; ");
+      check(cookie,"mip_admin_session");
+      return;
+    }
+    return (await res.json()).data;
+  }
+  await api("auth/login",{adminId,password});
+  const authority=()=>api("semantic-assets/publish-authority");
+  const before=await authority();
+  let after=before, changed=false;
+  if(before.detailStatus==="index_not_synced"&&before.reason==="baseline_missing"){
+    const diff=await api("diff");
+    check(diff.baselineState==="uninitialized"&&diff.baselineGeneration===0&&diff.files?.length>0&&
+      before.totalPendingCount===diff.files.length&&before.globalPendingDigest===diff.pendingDigest&&
+      /^[a-f0-9]{64}$/.test(diff.pendingDigest)&&diff.pendingDigest===env.LUCY_0207_SEED_DIGEST,
+      "unexpected_pending_seed");
+    const applied=await api("semantic-assets/reindex",{pendingDigest:diff.pendingDigest,force:true});
+    check(applied.reindex?.ok===true&&applied.baselineState==="ready"&&applied.previousGeneration===0&&
+      applied.newGeneration>0,"reindex_failed");
+    after=await authority();
+    check(after.generation===applied.newGeneration,"generation_mismatch");
+    changed=true;
+  }
+  check(after.state==="proven"&&after.detailStatus==="no_pending_change"&&after.detailBlocked===false&&
+    after.totalPendingCount===0&&Number.isInteger(after.generation)&&after.generation>0,"detail_not_ready");
+  return {ready:true,changed,generation:after.generation};
+}
+
 if(process.argv[1]===fileURLToPath(import.meta.url)){
-  try{console.log(JSON.stringify(await deploySchemaFixture(process.env)));}
+  try{
+    const receipt=await deploySchemaFixture(process.env);
+    receipt.detailIndex=await prepareDetailIndex(process.env);
+    console.log(JSON.stringify(receipt));
+  }
   catch(e){
     console.error(JSON.stringify({verified:false,reason:/^[a-z_]+$/.test(e.message)?e.message:"fixture_deployment_failed"}));
     process.exitCode=1;

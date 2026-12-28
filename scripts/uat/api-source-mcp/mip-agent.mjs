@@ -36,6 +36,7 @@ if(env.LUCY_0207_SCHEMA_FIXTURE==="1"){
   if(!/^sha256:[0-9a-f]{64}$/.test(schemaFixtureFingerprint)||
      receipt.project!=="lucy0207-mip"||receipt.candidate!==h.gitSha||!receipt.verified||
      receipt.fixtureDigest!==schemaFixtureFingerprint||boundary.candidate!==h.gitSha||
+     receipt.detailIndex?.ready!==true||boundary.positive?.detailAndAggregate!==true||
      boundary.status!=="PASS"||!compat.COMPAT_TOKEN_SCHEMA_MYSQL||
      compat.COMPAT_TOKEN_SCHEMA_MYSQL===compat.COMPAT_TOKEN_READONLY)
     throw Error("unverified test identity");

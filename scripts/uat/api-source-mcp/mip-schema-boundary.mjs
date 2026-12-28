@@ -174,6 +174,23 @@ export async function checkBoundary({ candidate, file, fetcher = fetch, bank = l
         Array.isArray(legal.rows[0]) && legal.rows[0].length === 1 && /^[+-]?\d+(?:\.\d+)?$/.test(String(legal.rows[0][0])), "query_recovery");
       checks.queryRecovered = true;
     }
+    result.stage = "positive_detail";
+    const args = { connection_id: connection, dimensions: [{field: returns + ".order_id"}],
+      filters: [{field: returns + ".is_deleted", op: "eq", value: 0},
+        {field: returns + ".returned", op: "eq", value: "是"}],
+      order_by: [{field: returns + ".order_id", direction: "asc"}], limit: 100 };
+    const detail = payload(await sessions.positive.call("data_query_run", args));
+    result.stage = "positive_detail_aggregate";
+    const aggregate = payload(await sessions.positive.call("data_query_run", {
+      ...args, measures: [{expr: "count(superstore_returns.id)", name: "return_rows"}]
+    }));
+    // The small demo seed contains exactly 60 distinct, non-deleted returns.
+    requireCheck(detail.connectionId === connection && aggregate.connectionId === connection &&
+      detail.rows?.length === 60 && aggregate.rows?.length === 60 &&
+      new Set(detail.rows.map(r => r[0])).size === 60 && detail.rows.every((r, i) =>
+        r.length === 1 && typeof r[0] === "string" && r[0] === aggregate.rows[i][0] &&
+        Number(aggregate.rows[i][1]) === 1), "detail_aggregate_mismatch");
+    result.positive.detailAndAggregate = true;
     result.status = "PASS";
     result.stage = "complete";
   } catch (error) {

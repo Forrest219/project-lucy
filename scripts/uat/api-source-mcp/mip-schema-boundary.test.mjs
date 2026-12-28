@@ -91,6 +91,13 @@ async function probe(t, fault) {
       return reply(source === overlay.name ? ok(carrier) : text(carrier));
     }
     assert.equal(name, "data_query_run");
+    if (args.dimensions) {
+      assert.ok(high);
+      if (fault === "not_synced") return reply(denied("field_exposure_unavailable"));
+      const rows = Array.from({length:60}, (_,i) => args.measures ?
+        [String(i), fault === "wrong_count" ? 2 : 1] : [String(i)]);
+      return reply(ok({connectionId, rows}));
+    }
     assert.deepEqual(args, { connection_id: connectionId, measures: ["superstore_orders.total_sales"], filters: [] });
     if (fault === "transport") throw Error(privateText);
     return reply(ok({ connectionId, headers: ["total_sales"], rows: fault === "empty" ? [] : [["12345.6789"]], sql: privateText }));
@@ -108,7 +115,8 @@ test("MIP paired inventory, protected denials and complete KTX YAML with stale c
   assert.equal(report.positive.definitions.superstore_orders.ordersReturns, true);
   assert.equal(report.readonly.queryRecovered && report.positive.queryRecovered, true);
   assert.equal(calls.filter(c => c.name === "data_schema_get").length, 8);
-  assert.deepEqual(calls.filter(c => c.name === "data_query_run").map(c => c.high), [false, true]);
+  assert.deepEqual(calls.filter(c => c.name === "data_query_run").map(c => c.high), [false, true, true, true]);
+  assert.equal(report.positive.detailAndAggregate, true);
 });
 
 for (const [fault, code] of Object.entries({
@@ -117,6 +125,7 @@ for (const [fault, code] of Object.entries({
   scope: "catalog_scope", low_read: "no_explicit_denial", bad_reason: "no_explicit_denial",
   leak: "denial_contains_data", candidate_edge: "incomplete_joins", predicate: "incomplete_joins",
   columns: "incomplete_columns", measure: "incomplete_measures", ops: "no_explicit_denial",
+  not_synced: "unexpected_tool_failure", wrong_count: "detail_aggregate_mismatch",
   empty: "query_recovery", transport: "invalid_response_or_transport"
 })) test("MIP preflight rejects " + fault + " without raw evidence", async t => {
   const { report } = await probe(t, fault);

@@ -30,3 +30,9 @@ LUCY_0207_SCHEMA_FIXTURE=1 LUCY_DEMO_WEBUI_HOST_PORT=55217 \
 设置 `umask 077`，用上述命令的输出文件作为 `LUCY_0207_FIXTURE_RECEIPT`。在相同环境下执行 `node "$runner/scripts/uat/api-source-mcp/mip-schema-boundary.mjs"`，将标准输出保存为 `LUCY_0207_BOUNDARY_RECEIPT`。仅在同一候选上取得 `verified=true`、相同夹具摘要、边界 `status=PASS` 及独立采样授权后，使用这两个指向私有文件的环境变量执行[宿主采样](mip-agent-replay.md)。脚本同时需要 `LUCY_0207_SCHEMA_FIXTURE=1`、原 `UAT_MCP_PERF_TOKEN_FILE`、私有副本 `UAT_COMPAT_TOKEN_FILE` 及固定模型。新凭据仅用于已核实的单身份、单连接、三表内的 PR 正向题。原身份仍单独走拒绝和恢复。每侧分别保存并核验版本、边界和问数文件。
 
 缺失指纹的历史跑次可彼此对照。单侧新增指纹或两侧新指纹不同会被比较器拒绝。题目、声明关联判据、查询真值及时间上限沿用原合同。仅有主干与候选相对样本不构成已接受的发布基线。
+
+## 正向明细就绪检查（P7）
+
+部署前另行导出 `LUCY_0207_MIP_ADMIN_FILE`（专用合成栈的 mip-uat-admin.json 绝对路径，0600）。只有首次建基线才需要 `LUCY_0207_SEED_DIGEST`，从独立核实的同版本种子清单取得。P6 固定演示卷 17 项的摘要为 `3324a8a02676ddd1314c654fba40c4652d0e2269ddfef0713c4eb2a3bfb3e413`。禁止把现场未知差异的散列直接作为批准依据。
+
+部署脚本仅在隔离服务、提交、角色绑定通过后核对发布状态。仅允许对未初始化且待处理内容完全匹配的演示种子执行一次同步，核对生效代次和零待处理。已有有效基线不重发。负控用未同步的独立卷执行只读边界探针，应在 positive_detail 失败。正控在纯 MCP 侧以相同筛选核对 60 条明细和按编号分组的 60 条计数。采样须同时取得 detailIndex.ready 和 positive.detailAndAggregate。两臂均不增加授权。保持原身份指纹，另记代次和夹具变化。
