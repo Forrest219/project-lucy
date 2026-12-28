@@ -2096,6 +2096,7 @@ function EntryRow({
 export function Audit() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [page, setPage] = useState(0);
+  const [listMode, setListMode] = useState<"enhanced" | "stale" | "legacy">("enhanced");
   const [reloadNonce, setReloadNonce] = useState(0);
   const [readTokenAnchor, setReadTokenAnchor] = useState<ReadTokenAnchor | null>(null);
   const [hasHydratedFromStorage, setHasHydratedFromStorage] = useState(false);
@@ -2590,7 +2591,7 @@ export function Audit() {
   const resolvedUserFilter = resolveAgentFilterParam(debouncedUser, agentRoster);
   const resolvedUserFilterCurrent = resolveAgentFilterParam(user, agentRoster);
 
-  const turnsBaseParams = {
+  const turnsLegacyParams = {
     user: resolvedUserFilter || undefined,
     source: turnSource === "inferred" || turnSource === "reported" ? turnSource : "all",
     hours,
@@ -2601,7 +2602,10 @@ export function Audit() {
     turnId: queryKeySearch.trim() || undefined,
     outcome: outcome || undefined,
     q: queryTurnSearch.trim() || undefined,
-    inquiryKind: inquiryKind && inquiryKind !== "management" ? inquiryKind : undefined,
+    inquiryKind: inquiryKind && inquiryKind !== "management" ? inquiryKind : undefined
+  };
+  const turnsBaseParams = {
+    ...turnsLegacyParams,
     tool: debouncedTool || undefined,
     // REQ-0220 D2/D4 — enhanced filters.
     accessClass,
@@ -2612,7 +2616,7 @@ export function Audit() {
     sqlExec: sqlExecParam || undefined,
     deliveryState: deliveryStateParam || undefined
   };
-  const callsFilterParams = {
+  const callsLegacyParams = {
     user: resolvedUserFilter || debouncedUser || undefined,
     tokenHashPrefix: tokenHashPrefix || undefined,
     tool: debouncedTool || undefined,
@@ -2630,7 +2634,10 @@ export function Audit() {
     // SC-29：深链 inquiryKind／accessGrade／user 须进调用流水列表请求。
     inquiryKind: inquiryKind && inquiryKind !== "management" ? inquiryKind : undefined,
     accessGrade: accessGrade && accessGrade !== "exclude_connect" ? accessGrade : undefined,
-    includeProtocol,
+    includeProtocol
+  };
+  const callsFilterParams = {
+    ...callsLegacyParams,
     // REQ-0220 D2/A.2 — calls default to all access classes.
     accessClass,
     questionState: questionStateParam || undefined,
@@ -2652,10 +2659,15 @@ export function Audit() {
   useEffect(() => {
     if (lastFilterSignatureRef.current === activeFilterSignature) return;
     lastFilterSignatureRef.current = activeFilterSignature;
+    setListMode("enhanced");
     setPage(0);
     setReadTokenAnchor(null);
   }, [activeFilterSignature]);
 
+  // DTO-4: disable the list observer as well as its timer. Focus, reconnect
+  // and background invalidation must not replace the last usable result.
+  const conflictPaused = !filterJustCommitted && listMode === "stale";
+  const useLegacyList = !filterJustCommitted && listMode === "legacy";
   const turnsAnchor = readTokenAnchor
     && readTokenAnchor.view === "turns"
     && readTokenAnchor.filterSignature === `turns|${turnsFilterSignature}`
@@ -2666,11 +2678,11 @@ export function Audit() {
     && readTokenAnchor.filterSignature === `calls|${callsFilterSignature}`
     ? readTokenAnchor
     : null;
-  const turnsRequestPage = turnsAnchor && queryPage > 0 ? queryPage : 0;
-  const callsRequestPage = callsAnchor && queryPage > 0 ? queryPage : 0;
+  const turnsRequestPage = (useLegacyList || turnsAnchor) && queryPage > 0 ? queryPage : 0;
+  const callsRequestPage = (useLegacyList || callsAnchor) && queryPage > 0 ? queryPage : 0;
 
   const turnsLegacyQueryStr = buildQuery({
-    ...turnsBaseParams,
+    ...turnsLegacyParams,
     limit: PAGE_SIZE,
     offset: turnsRequestPage * PAGE_SIZE
   });
@@ -2690,24 +2702,25 @@ export function Audit() {
       });
 
   const turnsQuery = useQuery({
-    queryKey: ["admin", "audit", "turns", turnsQueryStr, reloadNonce],
-    queryFn: ({ signal }) =>
-      fetchTraceWithLegacyFallback<TraceTurnsData>(
+    queryKey: ["admin", "audit", "turns", turnsQueryStr, reloadNonce, useLegacyList],
+    queryFn: ({ signal }) => useLegacyList
+      ? apiGet<TraceTurnsData>(`/api/admin/audit/turns${turnsLegacyQueryStr}`, { signal })
+      : fetchTraceWithLegacyFallback<TraceTurnsData>(
         `/api/admin/audit/turns${turnsQueryStr}`,
         `/api/admin/audit/turns${turnsLegacyQueryStr}`,
         signal
       ),
-    enabled: hasHydratedFromStorage && !auditTextPending && tab === "turns",
+    enabled: hasHydratedFromStorage && !auditTextPending && !conflictPaused && tab === "turns",
     retry: false,
     refetchInterval: (query) => {
-      if (refreshPaused) return false;
+      if (refreshPaused || conflictPaused) return false;
       if (isNonRetryableTraceError(query.state.error)) return false;
       return 30_000;
     }
   });
 
   const callsLegacyQueryStr = buildQuery({
-    ...callsFilterParams,
+    ...callsLegacyParams,
     limit: PAGE_SIZE,
     offset: callsRequestPage * PAGE_SIZE
   });
@@ -2727,17 +2740,18 @@ export function Audit() {
       });
 
   const callsQuery = useQuery({
-    queryKey: ["admin", "audit", "calls", callsQueryStr, slowOnly, reloadNonce],
-    queryFn: ({ signal }) =>
-      fetchTraceWithLegacyFallback<TraceCallsData>(
+    queryKey: ["admin", "audit", "calls", callsQueryStr, slowOnly, reloadNonce, useLegacyList],
+    queryFn: ({ signal }) => useLegacyList
+      ? apiGet<TraceCallsData>(`/api/admin/audit${callsLegacyQueryStr}`, { signal })
+      : fetchTraceWithLegacyFallback<TraceCallsData>(
         `/api/admin/audit${callsQueryStr}`,
         `/api/admin/audit${callsLegacyQueryStr}`,
         signal
       ),
-    enabled: hasHydratedFromStorage && !auditTextPending && tab === "calls",
+    enabled: hasHydratedFromStorage && !auditTextPending && !conflictPaused && tab === "calls",
     retry: false,
     refetchInterval: (query) => {
-      if (refreshPaused) return false;
+      if (refreshPaused || conflictPaused) return false;
       if (isNonRetryableTraceError(query.state.error)) return false;
       return 30_000;
     }
@@ -2781,19 +2795,26 @@ export function Audit() {
     queryKey: ["admin", "audit", "calls-summary", callsSummaryQueryStr],
     queryFn: ({ signal }) => apiGet<TraceCallsData>(`/api/admin/audit${callsSummaryQueryStr}`, { signal }),
     // 仅在列表查询成功后才触发（列表先行）且非直链模式
-    enabled: tab === "calls" && !isDirectEventMode && callsQuery.isSuccess,
+    enabled: tab === "calls" && !conflictPaused && !isDirectEventMode && callsQuery.isSuccess,
     staleTime: 30_000,
     retry: false,
   });
   const activeTraceRead: TraceReadBlock | undefined = tab === "turns"
     ? turnsQuery.data?.traceRead
     : callsQuery.data?.traceRead;
-  const activeTraceFallback = Boolean(tab === "turns" ? turnsQuery.data?.__traceFallback : callsQuery.data?.__traceFallback);
-  const facetState = useTraceFacets({
+  const activeTraceFallback = useLegacyList || Boolean(tab === "turns" ? turnsQuery.data?.__traceFallback : callsQuery.data?.__traceFallback);
+  const facets = useTraceFacets({
     view: tab,
     traceRead: activeTraceRead,
-    filterSignature: activeFilterSignature,
+    filterSignature: `${activeFilterSignature}|${reloadNonce}`,
+    onConflictLimit: () => setListMode("stale"),
     requestListRefresh: () => {
+      // A stale offset cannot be replayed with the old anchor.
+      if (page > 0) {
+        setReadTokenAnchor(null);
+        setPage(0);
+        return;
+      }
       if (tab === "turns") void turnsQuery.refetch();
       else void callsQuery.refetch();
     }
@@ -2883,7 +2904,17 @@ export function Audit() {
   );
   const canGoNext = activeListTotalExact ? page < totalPages - 1 : activeListHasMore === true;
 
+  function changeListPage(next: number) {
+    // A first-read fallback also has no enhanced pagination anchor.
+    if (activeTraceFallback) {
+      setReadTokenAnchor(null);
+      setListMode("legacy");
+    }
+    setPage(next);
+  }
+
   function resetPaginationToFirstPage() {
+    setListMode("enhanced");
     setReadTokenAnchor(null);
     setPage(0);
     setReloadNonce((value) => value + 1);
@@ -3100,11 +3131,11 @@ export function Audit() {
               type="button"
               className="pl-btn pl-btn--secondary pl-btn--sm"
               data-testid="audit-refresh-toggle"
-              aria-pressed={refreshPaused}
-              title={refreshPaused ? "恢复自动刷新" : "暂停自动刷新；筛选与序列上界已冻结"}
-              onClick={() => setRefreshPaused((v) => !v)}
+              aria-pressed={refreshPaused || conflictPaused}
+              title={conflictPaused ? "重新读取列表和筛选计数" : refreshPaused ? "恢复自动刷新" : "暂停自动刷新；筛选与序列上界已冻结"}
+              onClick={() => conflictPaused ? resetPaginationToFirstPage() : setRefreshPaused((v) => !v)}
             >
-              {refreshPaused ? "恢复刷新" : "暂停刷新"}
+              {conflictPaused ? "手动刷新列表" : refreshPaused ? "恢复刷新" : "暂停刷新"}
             </button>
             <ApiDownloadLink
               href={currentExport.href}
@@ -3693,17 +3724,29 @@ export function Audit() {
       })() : null}
 
       {activeTraceFallback ? (
-        <div className="pl-notice text-xs" data-testid="audit-trace-fallback-notice">
-          增强记录暂不可用，当前已回退原访问日志列表。
+        <div className="pl-notice text-xs flex flex-wrap items-center gap-2" data-testid="audit-trace-fallback-notice">
+          原访问日志列表仅应用原有筛选，增强筛选和计数暂不可用。
+          <button type="button" className="pl-btn pl-btn--secondary pl-btn--sm" data-testid="audit-trace-restore"
+            onClick={resetPaginationToFirstPage}>恢复增强列表</button>
+        </div>
+      ) : conflictPaused || paginationExpired || (activeQueryError instanceof ApiError && activeQueryError.httpStatus === 503) ? (
+        <div className="pl-notice text-xs flex flex-wrap items-center gap-2">
+          {conflictPaused ? "计数冲突，已暂停自动刷新。" : "增强列表暂不可用。"}
+          <button type="button" className="pl-btn pl-btn--secondary pl-btn--sm" data-testid="audit-trace-use-legacy"
+            onClick={() => {
+              setReadTokenAnchor(null);
+              setPage(0);
+              setListMode("legacy");
+            }}>查看原列表</button>
         </div>
       ) : null}
 
       <TraceCompletenessNotices completeness={activeTraceRead?.completeness} />
 
       <TraceFacetPanel
-        facets={facetState.facets}
-        stale={facetState.stale}
-        onManualRefresh={facetState.manualRefresh}
+        facets={facets}
+        stale={conflictPaused}
+        onManualRefresh={resetPaginationToFirstPage}
         selected={facetSelected}
         onSelect={handleFacetSelect}
       />
@@ -3958,7 +4001,7 @@ export function Audit() {
       )}
 
       <div className="flex justify-between items-center">
-        <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={page === 0 || auditTextPending} onClick={() => setPage(page - 1)}>
+        <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={page === 0 || auditTextPending || conflictPaused} onClick={() => changeListPage(page - 1)}>
           ‹ 上一页
         </button>
         <span className="text-sm text-fg-muted" data-testid="audit-pagination-summary">
@@ -3968,7 +4011,7 @@ export function Audit() {
               ? `${page + 1} / ${totalPages}`
               : `${page + 1} / 有界结果${activeListScannedRows != null ? `（已扫描 ${activeListScannedRows} 行）` : ""}`}
         </span>
-        <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={!canGoNext || auditTextPending} onClick={() => setPage(page + 1)}>
+        <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={!canGoNext || auditTextPending || conflictPaused} onClick={() => changeListPage(page + 1)}>
           下一页 ›
         </button>
       </div>
