@@ -2121,7 +2121,7 @@ function semanticQueryInputProperties(maxLimit: number) {
     },
     dimensions: {
       type: "array",
-      description: 'Group by exact schema identifiers, e.g. [{"field":"source.event_date","granularity":"month"}]. Entries must be objects; bare string entries are rejected. Do not sort by a time-grain alias.',
+      description: 'Group by exact schema identifiers, e.g. [{"field":"source.event_date","granularity":"month"}]. Entries must be objects; bare string entries are rejected. Do not sort by a time-grain alias. 跨表按归属关系分组时，dimensions 同时选择可见的业务关联键和展示属性（例如区域与区域负责人），避免同名合并。不要加入无关明细键或改变用户明确指定的汇总粒度。',
       items: semanticFieldRef
     },
     filters: {
@@ -4940,7 +4940,7 @@ export function databaseQueryGuide(visible: ReadonlySet<string>, profile: ToolPr
   if (profile !== "canonical" || !visible.has("data_query_run")) return "";
   // Freshness alone can expose data_schema_get, so schema visibility is
   // insufficient to recommend a definition read.
-  return "\n数据库查询使用已授权定义中的完整名称。measures 使用 source.measure，segments 使用 source.segment。即使定义里只列出分段短名，也要在每个分段前加上所属来源和点号。跨表时先核对同一连接内已声明的关联。以基础表度量为起点，在同一次查询中直接引用关联表的筛选字段或分组维度，交由系统完成关联。不要先取明细键、再用 in 分批回查或手工拼接汇总。跨表和追问时保留筛选条件及关联路径。in、not_in 的 values 限 1 至 32 项。优先使用定义中的已声明度量，必须以字符串 source.measure 传入，不要放进 expr；确需临时聚合时用 {\"expr\":\"sum(source.column)\",\"name\":\"唯一别名\"}，别名不要与列同名。order_by 只能引用本次请求已声明的度量别名、非粒度维度别名或 source.column；按时间粒度分组时不要按该粒度别名排序。提交前逐项自检字段与别名，不确定时先核对来源定义，不要用并行试探查询代替核对。按组回答时，将每组的分组字段、对应属性和指标写在同一行。最终答复中的非整数金额和百分数至少保留两位小数。";
+  return "\n数据库查询使用已授权定义中的完整名称。measures 使用 source.measure，segments 使用 source.segment。即使定义里只列出分段短名，也要在每个分段前加上所属来源和点号。跨表时先核对同一连接内已声明的关联。以基础表度量为起点，在同一次查询中直接引用关联表的筛选字段或分组维度，交由系统完成关联。不要先取明细键、再用 in 分批回查或手工拼接汇总。跨表和追问时保留筛选条件及关联路径。in、not_in 的 values 限 1 至 32 项。优先使用定义中的已声明度量，必须以字符串 source.measure 传入，不要放进 expr；确需临时聚合时用 {\"expr\":\"sum(source.column)\",\"name\":\"唯一别名\"}，别名不要与列同名。order_by 只能引用本次请求已声明的度量别名、非粒度维度别名或 source.column；按时间粒度分组时不要按该粒度别名排序。提交前逐项自检字段与别名，不确定时先核对来源定义，不要用并行试探查询代替核对。跨表按归属关系分组时，先在 dimensions 同时选择可见的业务关联键和展示属性。例如按区域负责人分析时，按区域和负责人共同分组，同名负责人在不同区域要分别列出。按用户明确指定的粒度汇总时不额外拆分。答复前核对结果列，将每组的分组字段、对应属性和指标写在同一行。缺列时先在授权范围内补查，无法核实时说明缺项，不凭名称推断归属。最终答复中的非整数金额和百分数至少保留两位小数。";
 }
 
 async function instructionsForSession(

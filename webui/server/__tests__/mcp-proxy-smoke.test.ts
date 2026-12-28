@@ -771,8 +771,9 @@ describe("MCP proxy smoke", () => {
         "lucy_begin_question",
         "lucy_continue_question"
       ]);
-      const lucyQuerySchema = listBody.result.tools.find((tool) => tool.name === "lucy_query")?.inputSchema as { properties?: Record<string, { items?: { type?: string } }> } | undefined;
+      const lucyQuerySchema = listBody.result.tools.find((tool) => tool.name === "lucy_query")?.inputSchema as { properties?: Record<string, { description?: string; items?: { type?: string } }> } | undefined;
       expect(lucyQuerySchema?.properties?.dimensions?.items?.type).toBe("object");
+      expect(lucyQuerySchema?.properties?.dimensions?.description).toMatch(/业务关联键和展示属性.*同名.*汇总粒度/);
       expect(lucyQuerySchema?.properties?.order_by?.items?.type).toBe("object");
 
       const lucyCatalogRes = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {

@@ -30,6 +30,10 @@ describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wi
     expect(databaseQueryGuide(visible, "canonical")).toContain("不要先取明细键");
     expect(databaseQueryGuide(visible, "canonical")).toContain("1 至 32 项");
     expect(databaseQueryGuide(visible, "canonical")).toContain("同一行");
+    const grouping = databaseQueryGuide(visible, "canonical");
+    expect(grouping).toMatch(/dimensions.*区域和负责人共同分组.*同名.*分别列出/);
+    expect(grouping).toMatch(/指定的粒度.*不额外拆分.*核对结果列.*授权范围内补查/);
+    expect(grouping).not.toContain("superstore_");
     expect(databaseQueryGuide(visible, "canonical")).toContain("至少保留两位小数");
     expect(databaseQueryGuide(visible, "canonical")).toContain("order_by 只能引用本次请求已声明的度量别名");
     expect(databaseQueryGuide(visible, "canonical")).toContain("不要用并行试探查询代替核对");
