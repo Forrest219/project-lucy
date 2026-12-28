@@ -5,14 +5,14 @@
 | 文档类型 | 功能合同 Spec |
 | 稳定 ID | REQ-0327 |
 | 版本 | v0.5 |
-| 阶段 | S3 |
-| 状态 | S3｜开发授权已获得（v0.5 套件开发与离线验收） |
+| 阶段 | S5 |
+| 状态 | S5｜v0.5 范围裁剪收口（工程治理不绑版本；实测结果为准：离线集成 + 本地演练 + 腾讯云两轮平滑升级/压测；现场重投入项按委托人批准取消/延后为 accepted gap） |
 | 范围裁定 | [2026-12-28 TL 必要性与范围裁剪裁定](../reviews/2026-12-28-tl-assessment-req0319-req0327-necessity.md)（委托人批准：测试机定位“每日轻量回归 + 低风险 CHANGE 自动化”；取消全量 seed／签名观察器／每日专人值守；7 日→3 日或后台；四路写闸 opt-in；异机恢复降级） |
 | 目标版本 | —（机制类，不绑版本列车） |
 | 授权边界 | v0.5 独立终审通过。委托人另批开发落地、CR 与离线验收。既往单次简化授权已用完。腾讯云复跑与启用定时均待另行授权。 [手动换版与 8443 实测 RED](../qa/uat/suites/req0327-tencent-daily-qa/runs/2026-12-27/main-8443/report.md)，完整 UAT NOT RUN。 |
 | 历史授权 | 委托人于 2026-12-27 批准完善单实例方案及使用指定 SSH 主机。随后批准一次手动升级及回归。[本次旧版检查 RED](../qa/uat/suites/req0327-tencent-daily-qa/runs/2026-12-27/manual-01/report.md)，未切换，未启用定时。2026-12-27 委托人批准三个并行专项，开发授权已获得，仅覆盖写保护、备份与隔离恢复演练。未解除实机变更冻结。 2026-12-27 追加授权三项升级保障开发、CR 和验收，包括宿主控制与回退。验收通过且现场保护条件成立后，获准一次腾讯云平滑升级及回归。未授权自动定时、正式发布或跳过现场保护要求。 2026-12-27 追加批准三项 P0 并行推进。A 先按 REQ-0314 复核问询追踪 503，B 接入宿主写入适配与独立证据采集，C 核对恢复介质并验证恢复。现场通过后再执行已批准的单次原地升级。
 | 关联 | [需求](../backlog/entries/REQ-0327-tencent-daily-deploy-continuous-qa.md) · [Spec](../specs/lucy-20261227-tencent-daily-deploy-continuous-qa-spec.md) · [Plan](../plans/lucy-20261227-tencent-daily-deploy-continuous-qa-plan.md) · [机制台账](../runbooks/lucy-tencent-daily-upgrade-and-continuous-qa-runbook.md) |
-| 验收 | [UAT-SUITE-REQ0327-TENCENT-DAILY-QA](../qa/uat/suites/req0327-tencent-daily-qa/suite.md) · TQ-01–24 · NOT RUN |
+| 验收 | [UAT-SUITE-REQ0327-TENCENT-DAILY-QA](../qa/uat/suites/req0327-tencent-daily-qa/suite.md) · TQ 裁剪版 · accepted gaps（见收口记录） |
 | 架构对齐 | AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AUTH-11 |
 | 架构对齐说明 | 只在宿主编排，保持权限、MCP 与配置治理边界，核对拒绝、恢复与证据，不改运行时协议。 |
 | 独立终审 | [v0.5 独立终审通过](../reviews/2026-12-27-req0327-v05-final.md) · [v0.4 终审记录](../reviews/2026-12-27-req0327-tencent-daily-s2.md) |
