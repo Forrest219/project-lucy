@@ -4,7 +4,7 @@ exec > >(tee "$OUT/evidence/G7.log") 2>&1
 tarball="$OUT/lucy-k8s-integration-delivery-$REV.tar.gz"
 bash scripts/gates/verify-k8s-package.sh --tar "$tarball" --outer-sha256 "$tarball.sha256"
 bash scripts/release/verify-customer-image.sh "$IMG" "$VERSION" "$KTX_VERSION" "$SHA"
-test "$(docker image inspect "$IMG" --format '{{.Id}}')" = "$(jq -r .dockerId "$SRC/image.json")"
+# check-proof binds the reloaded image to the receipt through its OCI identity.
 python3 -B scripts/release/offline/proof.py check-proof \
   --file "$SRC/build-proof.json" --receipt "$SRC/image.json" --image "$IMG" \
   --product-version "$VERSION" --git-sha "$SHA"

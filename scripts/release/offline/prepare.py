@@ -47,12 +47,12 @@ def restore(p, source):
     r = d.read(src / "image.json")
     d.validate_build_proof(src, p, r, require_present=True)
     d.require(r["plan"] == original and d.sha(src / "image.log") == r["logSha256"]
-              and state["sha256"] == d.sha(IMAGE) and state["identity"] == archive_identity(IMAGE)
-              and r["dockerId"] == state["identity"]["configId"], "candidate receipt mismatch")
+              and state["sha256"] == d.sha(IMAGE) and state["identity"] == archive_identity(IMAGE), "candidate receipt mismatch")
+    proof.check_archive(r, state["identity"])
     run("docker", "load", "-i", IMAGE)
-    d.require(d.image_id(original["image"]) == r["dockerId"], "wrong loaded image")
+    d.require(d.image_id(original["image"]) in proof.trusted_digests(state["identity"]), "wrong loaded image")
     proof.check_image(original["image"], product_version=p["version"], git_sha=p["commit"],
-                      expected_config_id=r["dockerId"])
+                      expected_config_id=proof.receipt_config(r))
     return src
 
 
@@ -79,7 +79,8 @@ def candidate(p):
     identity = archive_identity(IMAGE)
     receipt = d.read(src / "image.json")
     doc = d.validate_build_proof(src, p, receipt, require_present=True)
-    d.require(doc["configId"] == receipt["dockerId"] == identity["configId"]
+    proof.check_archive(receipt, identity)
+    d.require(doc["configId"] == identity["configId"]
               and identity["platform"] == d.PLATFORM
               and identity["platformManifestDigest"], "need manifest and config")
     d.write(STATE, dict(run=env["GITHUB_RUN_ID"], commit=p["commit"], revision=p["revision"], origin=src.name,
@@ -106,7 +107,8 @@ def validate_upgrade(path, p, old, image):
 def package(p, src, state):
     receipt = d.read(src / "image.json")
     doc = d.validate_build_proof(src, p, receipt, require_present=True)
-    d.require(doc["configId"] == receipt["dockerId"] == state["identity"]["configId"],
+    proof.check_archive(receipt, state["identity"])
+    d.require(doc["configId"] == state["identity"]["configId"],
               "candidate build proof mismatch")
     e = src / "evidence"
     e.mkdir()
@@ -152,7 +154,7 @@ def main(step):
                SRC=str(src), OUT=str(ROOT / p["revision"]))
     if step == "upgrade":
         old = baselines(p)[int(env["SLOT"])]
-        run("bash", "scripts/release/offline/baseline.sh", old["revision"], old["sha256"])
+        run("bash", "scripts/release/offline/baseline.sh", old["revision"], old["sha256"], old["image"]["configId"])
     elif step == "package":
         package(p, src, state)
     else:

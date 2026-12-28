@@ -22,3 +22,7 @@
    - `npm run pm:gaps:sync`：自动刷新 Roadmap Checklist 的受控快照区（`PM-AUTO-RADAR`）。
    - `npm run pm:gaps:check`：校验常青池 `目标版本` 与 `scope` 零漏挂、拦截在 `scope` 阻断表手抄易腐状态散文。
 3. **单测与门禁登记**：配套 `scripts/pm/release-gap-radar.test.mjs` 全绿，并在 `docs/governance/test-layers-and-release-gates.md` 登记命令。
+
+## 开发中范围单的非核心勘误
+
+巡检按[需求台非核心范围勘误](../README.md#offline-20261228)核对原列车、需求、处理、目标版本和依据。补列必须与本版需求池目标一致，顺延必须指向已登记的新目标。重复、冲突或试图变更阻断项均报错，验收结论仍以测试台为准。

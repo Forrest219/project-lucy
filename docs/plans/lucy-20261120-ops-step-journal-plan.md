@@ -4,8 +4,9 @@
 |---|---|
 | 文档类型 / 版本 | 实施计划 / v1.0 |
 | 日期 | 2026-11-20 |
+| 目标版本 | v0.45.x（缺陷修复及前台复测） |
 | 功能编号 | P1-68／REQ-030-089 |
-| 状态 | S4｜v1.0。2026-11-22 曾按 scoped 收口记 S5，2026-12-06 撤回：[前台补跑](../qa/uat/suites/ops-step/runs/2026-11-22-codex-ops-step-foreground.md)（`8fe7cebc`）测试台 **FAIL**（E4／SC-11 无错误区域与重试；超行数上限晚到终态管理读模型查不到）。两项缺陷修复排期转 0.45，见 [处置单 §5](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md)。不入核心分母 |
+| 状态 | S4｜v1.0。2026-11-22 曾按 scoped 收口记 S5，2026-12-06 撤回：[前台补跑](../qa/uat/suites/ops-step/runs/2026-11-22-codex-ops-step-foreground.md)（`8fe7cebc`）测试台 **FAIL**（E4／SC-11 无错误区域与重试；超行数上限晚到终态管理读模型查不到）。2026-12-28 两项缺陷修复和前台复测顺延至 v0.45.x，不阻断 20261228-r1 出包，见 [处置单 §5](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md)。不入核心分母 |
 | 授权边界 | 只写、评审、优化并定稿设计与登记。不改运行代码，不执行 UAT，不重建镜像，不改客户现场。开发与跑次须另行授权。 |
 | 验收 | Spec SC-01–SC-18 全部通过，且测试台 `UAT-SUITE-OPS-STEP` 必做项 PASS。本 Plan 落盘不等于上述验收已经发生。 |
 | 关联 | [Spec](../specs/lucy-20261120-ops-step-journal-spec.md) · [UAT](../qa/uat/suites/ops-step/suite.md) |
