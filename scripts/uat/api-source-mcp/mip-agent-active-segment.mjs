@@ -6,7 +6,7 @@ import {fileURLToPath} from "node:url";
 import {isDeepStrictEqual as same} from "node:util";
 import {evaluate} from "./mip-agent-replay.mjs";
 import {digest} from "./mip-agent-oracle.mjs";
-import {roundedChange} from "./mip-agent-supplement.mjs";
+import {salesChangeFragments,roundedChange} from "./mip-agent-supplement.mjs";
 import {schemaFixtureFingerprint} from "./mip-schema-fixture.mjs";
 
 const metrics="ROUND(SUM(o.sales),4) AS total_sales,COUNT(DISTINCT o.order_id) AS order_count,ROUND(SUM(o.profit),4) AS total_profit,ROUND(SUM(o.profit)/NULLIF(SUM(o.sales),0),8) AS profit_margin";
@@ -118,7 +118,7 @@ export function activeQuery(p,key,truth) {
 
 export function signedMoM(text,nov,dec){
   const change=(dec/nov-1)*100;
-  return /环比|上月/.test(text)&&text.split(/[\n，。；]/).some(line=>/销售|环比/.test(line)&&!/上升|增加|上浮|上涨/.test(line)&&
+  return salesChangeFragments(text).some(line=>/销售|环比/.test(line)&&!/上升|增加|上浮|上涨/.test(line)&&
     [...line.matchAll(/(?<![.\d])[-−](\d+\.\d)[%％]/g)].some(m=>
        Math.abs(-Number(m[1])-change)<=Math.min(0.05,Math.max(0.01,Math.abs(change)*0.0005))));
 }

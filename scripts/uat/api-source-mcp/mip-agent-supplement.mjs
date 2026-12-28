@@ -6,13 +6,33 @@ import { fileURLToPath } from "node:url";
 import { digest } from "./mip-agent-oracle.mjs";
 import { evaluate } from "./mip-agent-replay.mjs";
 
+// A short-form percentage has to belong to the same sales statement. When
+// months are rows, only calendarChange can bind the percentage to its column.
+// Preserve the original comma-level matching inside eligible statements.
+export function salesChangeFragments(answer){
+  if(!/环比|上月/.test(answer)||/^\s*\|\s*(?:\*\*)?(?:月份|\d{4}-\d{2})(?:\*\*)?\s*\|/m.test(answer))return [];
+  // A new named metric ends the current statement, but commas inside
+  // "sales amount, absolute decrease, rate" do not change its subject.
+  const candidates=answer.split(/[。；;\n]|，(?=\s*\**(?:订单数|订单量|客单价|平均|单均|每单|利润|销售额))/).filter(statement=>{
+    if(!/[%％]/.test(statement)||/同比|并未|不是|并非|没有|预计|可能|示例/.test(statement))return false;
+    if(/订单数|订单量|客单价|每单|单均|平均|利润|退货|数量|占比/.test(statement))return false;
+    const dates=[...statement.matchAll(/(?:(\d{4})\s*年\s*)?(\d{1,2})\s*月/g)];
+    if(dates.some(([,year])=>year&&year!=="2025")||(dates.length&&dates.at(-1)[2]!=="12"))return false;
+    if([...statement.matchAll(/\b\d{4}-\d{2}\b/g)].some(([month])=>month!=="2025-12"))return false;
+    if(/上升|增加|增长|涨幅|提高|上浮|上涨/.test(statement)&&/[-−]\d+\.\d[%％]/.test(statement))return false;
+    return /销售/.test(statement)||/^\s*环比/.test(statement);
+  });
+  if(candidates.length!==1||candidates[0].match(/[%％]/g).length!==1)return [];
+  return candidates[0].split("，");
+}
+
 // P1-54 §4 QB-FOLLOW-01 requires the independently computed change and
 // direction. Require both rounding to the displayed precision and the
 // checkTurnOracle numeric tolerance. One decimal only, as a percentage.
 export function roundedChange(answer,nov,dec) {
   const change=(dec/nov-1)*100;
-  if(!Number.isFinite(change)||!/(环比|上月)/.test(answer))return false;
-  return answer.split(/[，。；\n]/).some(line=>{
+  if(!Number.isFinite(change))return false;
+  return salesChangeFragments(answer).some(line=>{
     const down=/(下降|减少|下跌|下降幅度|跌幅|降幅|下滑|降低)/.test(line);
     const up=/(上升|增加|增长|涨幅|提高)/.test(line);
     if(down===up||down!==(change<0))return false;

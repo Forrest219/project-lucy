@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {owner} from "./mip-agent-active-segment.mjs";
+import {roundedChange} from "./mip-agent-supplement.mjs";
+import {owner,signedMoM} from "./mip-agent-active-segment.mjs";
 import {independentTruth} from "./mip-agent-oracle.mjs";
 import {calendarChange} from "./mip-agent-calendar-change.mjs";
 
@@ -68,5 +69,103 @@ test("no credit if either earlier turn lacks a matching monthly execution and am
     const turns=make();
     mutate(turns[index]);
     assert.equal(calendarChange(turns,data,truth),false);
+  }
+});
+
+// The host can orient its comparison by month instead of by metric. Keep the
+// other rates in the answer: a global search for the expected percent is unsafe.
+const byMonth=()=>{
+  const turns=make();
+  turns[2].answer=[
+    `按上月（11 月）比较，**12 月销售额为 ¥${fmt(dec)}，下降 ¥${fmt(nov-dec)}，降幅为 ${pct}%**；订单数降幅为 -18.5%。`,
+    "",
+    "| 月份 | 销售额 | 环比变化 | 订单数 | 客单价 |",
+    "| --- | --- | --- | --- | --- |",
+    "| 2025-10 | ¥1,000.00 | — | 10 | ¥100.00 |",
+    `| 2025-11 | ¥${fmt(nov)} | +17.3% | 27 | ¥1,000.00 |`,
+    `| 2025-12 | ¥${fmt(dec)} | ${pct}% | 22 | ¥900.00 |`,
+    "", "订单数减少（-18.5%）和客单价走低（-16.7%）。"
+  ].join("\n");
+  return turns;
+};
+
+test("month rows bind the sales header, target months, delta and signed rate across commas",()=>{
+  const turns=byMonth(),before=structuredClone(turns);
+  assert.equal(calendarChange(turns,data,truth),true);
+  assert.deepEqual(turns,before);
+  turns[2].answer=turns[2].answer.replaceAll("-"+pct.slice(1)+"%","−"+pct.slice(1)+"％")
+    .replaceAll("，",", ").replaceAll("¥","￥").replace("按上月（11 月）比较","与2025年11月相比");
+  assert.equal(calendarChange(turns,data,truth),true);
+});
+
+test("month rows cannot borrow rates from another metric, month, direction or invalid query",()=>{
+  const original=byMonth()[2].answer;
+  for(const [from,to] of [
+    ["11 月","10 月"],["12 月","11 月"],["上月","去年同期"],["按上月","不按上月"],
+    ["12 月销售额","12 月订单数"],["下降","上升"],["下降","并未下降"],["降幅为","涨幅为"],
+    [fmt(dec),fmt(nov)],[fmt(nov-dec),fmt(nov-dec+0.01)],
+    [pct+"%",pct.slice(1)+"%"],[pct+"%","+"+pct.slice(1)+"%"],
+    [pct+"%","-18.5%"],["销售额 | 环比变化","订单数 | 环比变化"],
+    ["环比变化","订单数环比"],["环比变化","同比变化"],["2025-11","2024-11"],
+    ["2025-12","2025-11"],["2025-10","2025-12"],["2025-12","2026-12"],
+    ["¥"+fmt(nov)+" |","¥"+fmt(nov+0.01)+" |"],["¥"+fmt(dec)+" |","¥"+fmt(nov)+" |"],
+    [pct+"% | 22","-18.5% | 22"],[pct+"% | 22","+"+pct.slice(1)+"% | 22"],
+    ["订单数降幅为","销售额降幅为"],["订单数减少","12 月销售额上升"],
+    ["| 订单数 |","| 环比变化 |"],["| 22 |","| 22 | 42 |"]
+  ]){
+    const turns=byMonth();
+    turns[2].answer=original.replace(from,to);
+    assert.notEqual(turns[2].answer,original,from);
+    assert.equal(calendarChange(turns,data,truth),false,from);
+    assert.equal(signedMoM(turns[2].answer,nov,dec),false,from);
+    assert.equal(roundedChange(turns[2].answer,nov,dec),false,from);
+  }
+  for(const index of [0,1]){
+    const turns=byMonth();
+    turns[index].payloads[0].sql=turns[index].payloads[0].sql.replace("is_deleted=0","is_deleted=1");
+    assert.equal(calendarChange(turns,data,truth),false);
+  }
+});
+
+test("wrong one-decimal sales rate fails even if the same rate occurs on orders",()=>{
+  const turns=byMonth();
+  turns[2].answer=turns[2].answer.replaceAll(pct+"%","-32.2%").replaceAll("-18.5%",pct+"%");
+  assert.equal(calendarChange(turns,data,truth),false);
+  assert.equal(signedMoM(turns[2].answer,nov,dec),false);
+  assert.equal(roundedChange(turns[2].answer,nov,dec),false);
+});
+
+test("the short-form checks cannot take a different metric, month or contradictory direction",()=>{
+  assert.ok(signedMoM("销售额环比 "+pct+"%，订单数环比 -18.5%",nov,dec));
+  assert.ok(roundedChange("销售额环比下降 "+pct.slice(1)+"%，订单数环比下降 18.5%",nov,dec));
+  for(const text of [
+    "订单数环比 "+pct+"%", "客单价环比下降 "+pct.slice(1)+"%",
+    "销售额环比下降 9.5%，订单数环比 "+pct+"%",
+    "销售额环比 -10.0%；平均每单销售额环比 "+pct+"%",
+    "销售额同比下降 "+pct.slice(1)+"%，环比待定",
+    "销售额环比并未下降 "+pct.slice(1)+"%", "11 月销售额环比 "+pct+"%",
+    "2025-11 销售额环比 "+pct+"%", "2024 年 12 月销售额环比 "+pct+"%", "销售额环比增长，环比 "+pct+"%",
+    "销售额环比下降 32.2%，订单数降幅为 "+pct.slice(1)+"%"
+  ]){
+    assert.equal(signedMoM(text,nov,dec),false,text);
+    assert.equal(roundedChange(text,nov,dec),false,text);
+  }
+});
+
+test("a valid one-decimal rounding still fails outside the independent numeric tolerance",()=>{
+  // Both 30.09% and 30.06% display as 30.1%. Only the first meets the tighter limit.
+  for(const [after,expected] of [[69.91,true],[69.94,false]]){
+    const amounts=structuredClone(truth),active=structuredClone(data);
+    amounts.nov[0].sales=active.november[0].total_sales=100;
+    amounts.dec[0].sales=active.december[0].total_sales=after;
+    const turns=[
+      monthly(100,"2025-11-01","2025-12-01"),monthly(after,"2025-12-01","2026-01-01"),
+      {payloads:[],answer:[
+        `与11月相比，12月销售额为${fmt(after)}，减少${fmt(100-after)}，降幅为-30.1%。`,
+        "|月份|销售额|环比变化|","|---|---|---|","|2025-11|100.00|—|",
+        `|2025-12|${fmt(after)}|-30.1%|`
+      ].join("\n")}
+    ];
+    assert.equal(calendarChange(turns,active,amounts),expected);
   }
 });

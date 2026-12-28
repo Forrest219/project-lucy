@@ -19,6 +19,38 @@ const cells=line=>line.slice(1,-1).split("|").map(c=>c.trim().replace(/^\*\*([^*
 const matches=(text,n,precision)=>Math.abs(Number(text.replaceAll(",",""))-n)
   <=Math.min(precision,Math.max(0.01,Math.abs(n)*0.0005));
 
+// Month rows need both the column binding and the time axis: a rate under
+// "订单数" or in an earlier month cannot substantiate the December sales claim.
+const currency=new RegExp("^[¥￥]?("+money+")$");
+const comparison=new RegExp(
+  "^(?:按上月[（(](?:2025年)?11月[）)]比较|与(?:2025年)?11月相比)[，,]"+
+  "(?:2025年)?12月(?:的)?销售额为[¥￥]?("+money+")"+
+  "[，,](?:下降|减少|下滑|下跌)[¥￥]?("+money+")[，,](?:降幅|跌幅)为(-\\d+\\.\\d)[%％]$"
+);
+function monthlySalesChange(lines,header,separator,rows,nov,dec){
+  const prefix=["月份","销售额","环比变化"];
+  if(!same(header.slice(0,3),prefix)||new Set(header).size!==header.length||
+    !header.slice(3).every(name=>["订单数","客单价"].includes(name))||
+    !separator.every(v=>/^:?-+:?$/.test(v))||
+    ![separator,...rows].every(row=>row.length===header.length))return false;
+  const months=rows.map(row=>row[0]);
+  if(!same(months.slice(-2),["2025-11","2025-12"])||
+    months.some((m,i)=>!/^\d{4}-(?:0[1-9]|1[0-2])$/.test(m)||i>0&&m<=months[i-1]))return false;
+  const before=currency.exec(rows.at(-2)[1]),after=currency.exec(rows.at(-1)[1]);
+  const rate=/^(-\d+\.\d)[%％]$/.exec(rows.at(-1)[2]);
+  if(!before||!after||!rate||!matches(before[1],nov,0.005)||!matches(after[1],dec,0.005)||
+    !matches(rate[1],(dec/nov-1)*100,0.05))return false;
+
+  // Keep clause boundaries. Verify the amounts between the metric and its
+  // percentage instead of joining unrelated fragments after stripping commas.
+  const statements=lines.filter(l=>!l.includes("|")).join("\n").replaceAll("**","")
+    .replaceAll("−","-").split(/[。；;\n]/).map(s=>s.replace(/\s/g,""))
+    .filter(s=>s.includes("销售额")&&/[%％]/.test(s));
+  if(statements.length!==1)return false;
+  const claim=comparison.exec(statements[0]);
+  return !!claim&&matches(claim[1],dec,0.005)&&matches(claim[2],nov-dec,0.005)&&claim[3]===rate[1];
+}
+
 export function calendarChange(turns,data,truth){
   if(turns.length!==3||turns.some(t=>!t?.answer||!Array.isArray(t.payloads)))return false;
   if(!["november","december"].every((key,i)=>turns[i].payloads.some(p=>activeQuery(p,key,data))))return false;
@@ -32,6 +64,7 @@ export function calendarChange(turns,data,truth){
   if(table.length<3||table.some(l=>!l.startsWith("|")||!l.endsWith("|"))||
     !same(lines.slice(lines.indexOf(table[0]),lines.indexOf(table[0])+table.length),table))return false;
   const [header,separator,...rows]=table.map(cells);
+  if(header[0]==="月份")return monthlySalesChange(lines,header,separator,rows,nov,dec);
   if(!same(header.slice(0,3),["指标","2025-11","2025-12"])||
     !/^(?:变化|增减|变动|差异|差额|对比|增量)$/.test(header[3])||
     !separator.every(v=>/^:?-+:?$/.test(v))||![header,separator,...rows].every(row=>row.length===4))return false;
