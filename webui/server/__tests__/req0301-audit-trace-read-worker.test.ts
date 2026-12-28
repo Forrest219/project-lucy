@@ -141,6 +141,11 @@ beforeEach(async () => {
   delete process.env.LUCY_AUDIT_TRACE_WORKER_MAX_HEAP_MB;
   delete process.env.LUCY_AUDIT_TRACE_WORKER_TIMEOUT_MS;
   await makeProject();
+
+  // Transform the application module graph against this case's isolated
+  // project before the test starts. Keep seeding, building the full server,
+  // a cold Worker and all requests inside the original test deadline.
+  await import("../index");
 });
 
 afterEach(async () => {

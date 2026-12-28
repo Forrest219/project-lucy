@@ -1,0 +1,69 @@
+{
+  "suite": "UAT-SUITE-REQ0319-RELOAD-ZERO-DISRUPTION",
+  "generatedAt": "2026-12-27T15:12:52.322Z",
+  "webui": "http://127.0.0.1:55191",
+  "image": "project-lucy:uat-req0319",
+  "enabledBefore": {
+    "reloadScheduled": true,
+    "targetGeneration": 2
+  },
+  "results": [
+    {
+      "caseId": "UAT-0319-R0",
+      "status": "PASS",
+      "durationMs": 17,
+      "detail": {
+        "livez": 200,
+        "readyz": 200,
+        "processRunId": "13b2d583-2f15-417d-bea8-025e4b39a6df",
+        "uncleanExitCount": 0
+      }
+    },
+    {
+      "caseId": "UAT-0319-01",
+      "status": "PASS",
+      "durationMs": 6948,
+      "detail": {
+        "posts": 30,
+        "posts503": 0,
+        "sse": 20,
+        "reloadEvents": 1,
+        "processRunId": "13b2d583-2f15-417d-bea8-025e4b39a6df",
+        "violations": 0
+      }
+    },
+    {
+      "caseId": "UAT-0319-03",
+      "status": "FAIL",
+      "durationMs": 6355,
+      "detail": "only 1/12 concurrent writes returned 200"
+    },
+    {
+      "caseId": "UAT-0319-04",
+      "status": "PASS",
+      "durationMs": 11657,
+      "detail": {
+        "recovered": [
+          "task-queued-old",
+          "task-running-old",
+          "task-legacy-old"
+        ],
+        "idempotent": true
+      }
+    },
+    {
+      "caseId": "UAT-0319-05",
+      "status": "PASS",
+      "durationMs": 5649,
+      "detail": {
+        "staleSessionOutcome": "transparent_reinit"
+      }
+    },
+    {
+      "caseId": "UAT-0319-02",
+      "status": "FAIL",
+      "durationMs": 9564,
+      "detail": "no 503 observed during SIGTERM drain window"
+    }
+  ]
+}

@@ -1,0 +1,429 @@
+{
+  "pages": {
+    "/admin/version": [
+      "version-info-product",
+      "health"
+    ],
+    "/overview": [
+      "ops-service-health-summary ops-service-health-critical",
+      "project",
+      "sources",
+      "admin/agents"
+    ],
+    "/connections": [
+      "connection-card-* connections-empty-state",
+      "project",
+      "sources"
+    ],
+    "/publish/workbench": [
+      "workbench-pending-count workbench-empty-state",
+      "diff",
+      "semantic-assets/releases"
+    ],
+    "/admin/audit": [
+      "audit-turns-table",
+      "admin/audit/turns"
+    ],
+    "/ops/calls": [
+      "call-monitor-kpi-volume-value call-monitor-empty",
+      "ops/call-monitor"
+    ],
+    "/admin/usage": [
+      "governance-usage-metrics",
+      "admin/governance/overview"
+    ],
+    "/admin/ops-steps": [
+      "ops-steps-list-total",
+      "admin/ops-steps"
+    ],
+    "/connections/enabled-tables": [
+      "pl-whitelist-table enabled-tables-empty",
+      "connections",
+      "sources"
+    ],
+    "/catalog": [
+      "catalog-table catalog-empty-state",
+      "sources"
+    ],
+    "/wiki": [
+      "wiki-body",
+      "wiki"
+    ],
+    "/skills": [
+      "skills-table skills-empty",
+      "skills"
+    ],
+    "/metrics": [
+      "metrics-table metrics-empty-no-data",
+      "metrics"
+    ],
+    "/publish/history": [
+      "publish-history-section",
+      "semantic-assets/releases"
+    ],
+    "/eval/cases": [
+      "eval-cases-table eval-cases-no-domain",
+      "eval/domains"
+    ],
+    "/eval/runs": [
+      "eval-runs-grid-frame eval-runs-empty",
+      "eval/runs"
+    ],
+    "/eval/monitor": [
+      "monitor-trend-chart monitor-trend-empty",
+      "eval/monitor/trend",
+      "eval/monitor/config"
+    ],
+    "/eval/field-questions": [
+      "field-questions-grid-frame field-questions-empty",
+      "eval/field-questions"
+    ],
+    "/eval/security-candidates": [
+      "security-candidates-empty",
+      "eval/security-candidates"
+    ],
+    "/admin/agents": [
+      "agent-list-table agent-list-empty",
+      "admin/agents"
+    ],
+    "/admin/tokens": [
+      "tokens-table tokens-empty",
+      "admin/tokens"
+    ],
+    "/admin/roles": [
+      "role-list-table role-clear-filters-empty",
+      "admin/roles"
+    ],
+    "/admin/row-policies": [
+      "row-policy-view-table-list row-policy-view-list-empty",
+      "admin/row-policy/views/tables"
+    ],
+    "/admin/access-map": [
+      "access-map-legend access-map-empty",
+      "admin/access-map"
+    ],
+    "/admin/mcp-playground": [
+      "mcp-playground-agent",
+      "admin/mcp-runtime/status",
+      "admin/agents"
+    ],
+    "/admin/config-audit": [
+      "config-audit-table config-audit-empty-state",
+      "admin/config-audit"
+    ],
+    "/admin/branding": [
+      "branding-product-name",
+      "branding"
+    ],
+    "/admin/accounts": [
+      "admin-accounts-table",
+      "admin/admins"
+    ],
+    "/help": [
+      "wiki-markdown-preview",
+      "help/nav",
+      "help/pages/*"
+    ],
+    "/admin/audit?view=calls": [
+      "audit-calls-table",
+      "admin/audit",
+      "admin/audit:summary"
+    ]
+  },
+  "tabs": [
+    {
+      "source": "webui/src/pages/ops/CallMonitor.tsx",
+      "tablist": "时间窗口",
+      "mode": "measure",
+      "owner": "/ops/calls",
+      "tabs": [
+        {
+          "key": "1h",
+          "select": "[data-testid=call-monitor-range-1h]"
+        },
+        {
+          "key": "24h",
+          "select": "[data-testid=call-monitor-range-24h]"
+        },
+        {
+          "key": "7d",
+          "select": "[data-testid=call-monitor-range-7d]"
+        },
+        {
+          "key": "30d",
+          "select": "[data-testid=call-monitor-range-30d]"
+        }
+      ]
+    },
+    {
+      "source": "webui/src/pages/admin/AgentList.tsx",
+      "tablist": "统计时间窗",
+      "mode": "measure",
+      "owner": "/admin/agents",
+      "tabs": [
+        {
+          "key": "7d",
+          "select": "[data-testid=agent-stats-range-7d]"
+        },
+        {
+          "key": "14d",
+          "select": "[data-testid=agent-stats-range-14d]"
+        },
+        {
+          "key": "30d",
+          "select": "[data-testid=agent-stats-range-30d]"
+        }
+      ]
+    },
+    {
+      "source": "webui/src/pages/admin/GovernanceOverview.tsx",
+      "tablist": "时间窗口",
+      "mode": "measure",
+      "owner": "/admin/usage",
+      "tabs": [
+        {
+          "key": "24h",
+          "select": "[data-testid=governance-window-24h]"
+        },
+        {
+          "key": "168h",
+          "select": "[data-testid=governance-window-7d]"
+        }
+      ]
+    },
+    {
+      "source": "webui/src/pages/admin/GovernanceOverview.tsx",
+      "tablist": "使用视图",
+      "mode": "measure",
+      "owner": "/admin/usage",
+      "tabs": [
+        {
+          "key": "access",
+          "select": "[data-testid=governance-view-access]"
+        },
+        {
+          "key": "interface",
+          "select": "[data-testid=governance-view-interface]"
+        }
+      ]
+    },
+    {
+      "source": "webui/src/pages/admin/AccessMap.tsx",
+      "tablist": "统计窗口",
+      "mode": "measure",
+      "owner": "/admin/access-map",
+      "tabs": [
+        {
+          "key": "24h",
+          "select": "xpath://div[@data-testid='access-map-window']//button[normalize-space()='近 24 小时']"
+        },
+        {
+          "key": "168h",
+          "select": "xpath://div[@data-testid='access-map-window']//button[normalize-space()='近 7 天']"
+        },
+        {
+          "key": "720h",
+          "select": "xpath://div[@data-testid='access-map-window']//button[normalize-space()='近 30 天']"
+        }
+      ]
+    },
+    {
+      "source": "webui/src/pages/admin/AccessMap.tsx",
+      "tablist": "访问关系图视图",
+      "mode": "measure",
+      "owner": "/admin/access-map",
+      "tabs": [
+        {
+          "key": "map",
+          "select": "[data-testid=access-map-view-map]"
+        },
+        {
+          "key": "table",
+          "select": "[data-testid=access-map-view-table]"
+        }
+      ]
+    },
+    {
+      "source": "webui/src/pages/admin/Audit.tsx",
+      "tablist": "访问日志视图",
+      "mode": "measure",
+      "owner": "/admin/audit",
+      "tabs": [
+        {
+          "key": "turns",
+          "select": "[data-testid=audit-tab-turns]"
+        },
+        {
+          "key": "calls",
+          "select": "[data-testid=audit-tab-calls]"
+        }
+      ]
+    },
+    {
+      "source": "webui/src/pages/eval/Monitor.tsx",
+      "tablist": "时间窗口",
+      "mode": "measure",
+      "owner": "/eval/monitor",
+      "tabs": [
+        {
+          "key": "7d",
+          "select": "xpath://div[@role='tablist'][@aria-label='时间窗口']//button[normalize-space()='7d']"
+        },
+        {
+          "key": "30d",
+          "select": "xpath://div[@role='tablist'][@aria-label='时间窗口']//button[normalize-space()='30d']"
+        },
+        {
+          "key": "90d",
+          "select": "xpath://div[@role='tablist'][@aria-label='时间窗口']//button[normalize-space()='90d']"
+        }
+      ]
+    },
+    {
+      "source": "webui/src/pages/admin/NewToken.tsx",
+      "tablist": "客户端接入配置",
+      "mode": "deferred",
+      "tabs": [
+        {
+          "key": "hermes"
+        },
+        {
+          "key": "claude-code"
+        },
+        {
+          "key": "codex"
+        },
+        {
+          "key": "generic"
+        }
+      ]
+    },
+    {
+      "source": "webui/src/components/WikiEditView.tsx",
+      "tablist": "wiki-edit-tab-toggle",
+      "mode": "deferred",
+      "tabs": [
+        {
+          "key": "markdown"
+        },
+        {
+          "key": "preview"
+        }
+      ]
+    },
+    {
+      "source": "webui/src/pages/admin/RoleDetail.tsx",
+      "tablist": "Role 权限编辑面",
+      "mode": "measure",
+      "detailOf": "/admin/roles",
+      "tabs": [
+        {
+          "key": "overview",
+          "select": "xpath://div[@role='tablist'][@aria-label='Role 权限编辑面']//button[normalize-space()='概览']"
+        },
+        {
+          "key": "tables",
+          "select": "xpath://div[@role='tablist'][@aria-label='Role 权限编辑面']//button[starts-with(normalize-space(),'可访问的表')]"
+        },
+        {
+          "key": "tools",
+          "select": "xpath://div[@role='tablist'][@aria-label='Role 权限编辑面']//button[starts-with(normalize-space(),'允许的 MCP 工具')]"
+        },
+        {
+          "key": "rowPolicy",
+          "select": "xpath://div[@role='tablist'][@aria-label='Role 权限编辑面']//button[starts-with(normalize-space(),'行级策略')]"
+        },
+        {
+          "key": "usage",
+          "select": "xpath://div[@role='tablist'][@aria-label='Role 权限编辑面']//button[normalize-space()='使用情况']"
+        }
+      ]
+    },
+    {
+      "source": "webui/src/pages/admin/AgentDetail.tsx",
+      "tablist": "agent-detail-tabbar",
+      "mode": "measure",
+      "detailOf": "/admin/agents",
+      "tabs": [
+        {
+          "key": "info",
+          "select": "#tab-info",
+          "panel": "#tab-panel-info"
+        },
+        {
+          "key": "tokens",
+          "select": "#tab-tokens",
+          "panel": "#tab-panel-tokens"
+        },
+        {
+          "key": "permissions",
+          "select": "#tab-permissions",
+          "panel": "#tab-panel-permissions"
+        },
+        {
+          "key": "diff",
+          "select": "#tab-diff",
+          "panel": "#tab-panel-diff"
+        }
+      ]
+    },
+    {
+      "source": "webui/src/pages/TableEditor.tsx",
+      "tablist": "在线编辑",
+      "mode": "measure",
+      "detailOf": "/catalog",
+      "tabs": [
+        {
+          "key": "overview",
+          "select": "xpath://div[@role='tablist'][@aria-label='在线编辑']//button[normalize-space()='基础语义']"
+        },
+        {
+          "key": "columns",
+          "select": "xpath://div[@role='tablist'][@aria-label='在线编辑']//button[starts-with(normalize-space(),'字段')]"
+        },
+        {
+          "key": "measures",
+          "select": "xpath://div[@role='tablist'][@aria-label='在线编辑']//button[starts-with(normalize-space(),'指标')]"
+        },
+        {
+          "key": "segments",
+          "select": "xpath://div[@role='tablist'][@aria-label='在线编辑']//button[starts-with(normalize-space(),'分群')]"
+        },
+        {
+          "key": "joins",
+          "select": "xpath://div[@role='tablist'][@aria-label='在线编辑']//button[starts-with(normalize-space(),'关联')]"
+        }
+      ]
+    },
+    {
+      "source": "webui/src/pages/TableEditor.tsx",
+      "tablist": "变更详情视图",
+      "mode": "deferred",
+      "tabs": [
+        {
+          "key": "diff"
+        },
+        {
+          "key": "yaml"
+        },
+        {
+          "key": "validate"
+        }
+      ]
+    }
+  ],
+  "details": {
+    "/admin/roles": {
+      "link": "[data-testid=\"role-list-table\"] a[href^=\"/admin/roles/\"]:not([href*=\"?\"])",
+      "ready": "[role=\"tablist\"][aria-label=\"Role 权限编辑面\"]"
+    },
+    "/admin/agents": {
+      "link": "[data-testid=\"agent-list-table\"] a[href^=\"/admin/agents/\"]:not([href*=\"?\"])",
+      "ready": "#tab-info"
+    },
+    "/catalog": {
+      "link": "a[data-testid^=\"catalog-row-edit-\"][href^=\"/catalog/\"]",
+      "ready": "[role=\"tablist\"][aria-label=\"在线编辑\"]"
+    }
+  }
+}

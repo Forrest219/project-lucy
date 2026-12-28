@@ -1,3 +1,4 @@
+import { dailySqlite } from "../runtime/daily-writer.js";
 /**
  * Spec 148 — WebUI page and menu visit recording.
  * Stores page keys only. Never persist raw pathnames, query strings, or business object names.
@@ -322,7 +323,7 @@ export function parseCatalogNavigationEvent(input: {
   return { visitId, eventType, contextLevel };
 }
 
-async function ensureUiPageViews(db: Awaited<ReturnType<typeof getAuditDb>>): Promise<void> {
+function ensureUiPageViews(db: Awaited<ReturnType<typeof getAuditDb>>): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS ui_page_views (
       id        INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -338,7 +339,7 @@ async function ensureUiPageViews(db: Awaited<ReturnType<typeof getAuditDb>>): Pr
   `);
 }
 
-async function ensureCatalogNavigationEvents(db: Awaited<ReturnType<typeof getAuditDb>>): Promise<void> {
+function ensureCatalogNavigationEvents(db: Awaited<ReturnType<typeof getAuditDb>>): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS ui_catalog_navigation_events (
       id             INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -361,19 +362,21 @@ export async function recordCatalogNavigationEvent(
   input: CatalogNavigationEventInput & { now?: Date }
 ): Promise<{ recorded: boolean }> {
   const db = await getAuditDb();
-  await ensureCatalogNavigationEvents(db);
-  const statement = input.eventType === "visit_start"
-    ? `INSERT OR IGNORE INTO ui_catalog_navigation_events
-         (ts, visit_id, event_type, context_level) VALUES (?, ?, ?, ?)`
-    : `INSERT INTO ui_catalog_navigation_events
-         (ts, visit_id, event_type, context_level) VALUES (?, ?, ?, ?)`;
-  const result = db.prepare(statement).run(
-    (input.now ?? new Date()).toISOString(),
-    input.visitId,
-    input.eventType,
-    input.contextLevel
-  );
-  return { recorded: result.changes > 0 };
+  return dailySqlite(db, "navigation", () => {
+    ensureCatalogNavigationEvents(db);
+    const statement = input.eventType === "visit_start"
+      ? `INSERT OR IGNORE INTO ui_catalog_navigation_events
+           (ts, visit_id, event_type, context_level) VALUES (?, ?, ?, ?)`
+      : `INSERT INTO ui_catalog_navigation_events
+           (ts, visit_id, event_type, context_level) VALUES (?, ?, ?, ?)`;
+    const result = db.prepare(statement).run(
+      (input.now ?? new Date()).toISOString(),
+      input.visitId,
+      input.eventType,
+      input.contextLevel
+    );
+    return { recorded: result.changes > 0 };
+  });
 }
 
 function quantile(values: number[], fraction: number): number {
@@ -391,7 +394,7 @@ function quantile(values: number[], fraction: number): number {
 export async function queryCatalogNavigationOverview(hours: 24 | 168, now = new Date()) {
   const window = buildMetricWindow(hours, now);
   const db = await getAuditDb();
-  await ensureCatalogNavigationEvents(db);
+  ensureCatalogNavigationEvents(db);
   const rows = db.prepare(`
     SELECT id, visit_id, event_type, context_level
     FROM ui_catalog_navigation_events
@@ -474,18 +477,20 @@ export async function recordUiPageView(input: {
     ? classification.page
     : { pageKey: UI_PAGE_VIEW_UNKNOWN, menuId: null, groupId: null };
   const db = await getAuditDb();
-  await ensureUiPageViews(db);
-  db.prepare(`
-    INSERT INTO ui_page_views (ts, admin_id, page_key, menu_id, group_id)
-    VALUES (?, ?, ?, ?, ?)
-  `).run(
-    (input.now ?? new Date()).toISOString(),
-    input.adminId,
-    page.pageKey,
-    page.menuId,
-    page.groupId
-  );
-  return { recorded: true };
+  return dailySqlite(db, "page-view", () => {
+    ensureUiPageViews(db);
+    db.prepare(`
+      INSERT INTO ui_page_views (ts, admin_id, page_key, menu_id, group_id)
+      VALUES (?, ?, ?, ?, ?)
+    `).run(
+      (input.now ?? new Date()).toISOString(),
+      input.adminId,
+      page.pageKey,
+      page.menuId,
+      page.groupId
+    );
+    return { recorded: true };
+  });
 }
 
 function rankByVisits(
@@ -654,7 +659,7 @@ export function queryPageViewSeriesBuckets(
 export async function queryUiUsageOverview(hours: 24 | 168, now = new Date()) {
   const window = buildMetricWindow(hours, now);
   const db = await getAuditDb();
-  await ensureUiPageViews(db);
+  ensureUiPageViews(db);
   const totals = db.prepare(`
     SELECT
       COUNT(*) AS page_views,

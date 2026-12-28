@@ -15,6 +15,12 @@
       "mip": {"status": "local", "reason": "REQ-0328 仅管理只读查询，核对长窗内同输入纯 MCP、管理读的真值、重叠与耗时。"},
       "tier": "strict"
     },
+    "UAT-SUITE-REQ0333-AUDIT-TRACE-MONTH-WINDOW": {
+      "dir": "req0333-audit-trace-month-window",
+      "faces": ["api"],
+      "mip": {"status": "exempt", "reason": "REQ-0333 仅管理端审计问询追踪月窗聚合/Worker 时间预算修复，不改变 MCP 问询执行、权限裁决或响应提交；套件内以隔离 scale 实栈探针与 720h 精确结果验收。"},
+      "tier": "strict"
+    },
     "UAT-SUITE-REQ0327-TENCENT-DAILY-QA": {
       "dir": "req0327-tencent-daily-qa",
       "faces": [

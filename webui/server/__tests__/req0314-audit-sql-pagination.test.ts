@@ -1700,3 +1700,49 @@ describe("REQ-0314 — read-only worker security boundary", () => {
     expect(coreSrc).not.toMatch(/audit-write-health|inferred-turn-maintainer|security\/instance|request-actor|createHmac/);
   });
 });
+
+// Tencent saw repeated /turns 503s even for a small time window. Assert actual
+// ledger fan-out rather than relying on CPU-dependent elapsed time thresholds.
+describe("REQ-0314 — turns ledger scope", () => {
+  it("reads operations only for visible page keys, with the captured ledger watermark", async () => {
+    const { now } = await seedGoldenFixture();
+    const core = await import("../admin/audit-inquiry-trace-query-core");
+    await withProxyDb((database) => {
+      database.exec("UPDATE access_log SET operation_id = 'op-' || id");
+      const asOfIso = new Date(now).toISOString();
+      const freshSeed = {
+        maxLedgerSeq: 91, bootId: "test", liveReadSeq: 1, asOfIso, issuedAt: asOfIso,
+        expiresAt: new Date(now + 60_000).toISOString()
+      };
+      const watermark = core.buildWatermarkFromFresh({
+        ...freshSeed, maxCallId: 13, maxInquiryNo: 7, maxAuthFailureId: 2,
+        sopCursor: 0, membershipGeneration: 0
+      });
+      for (const [accessClass, turnId, expected] of [
+        ["all", "inf_turn_session", ["op-13"]],
+        ["interactive", "lucy_turn_d", ["op-9", "op-10"]]
+      ] as const) {
+        const first = vi.fn((_ids: readonly string[]) => ({}));
+        const events = vi.fn((_ids: readonly string[], _maxSeq: number) => ({}));
+        const result = core.runTraceTurnsQueryCore({
+          database, asOfMs: now, asOfIso, fresh: true, freshSeed, watermark,
+          filters: {
+            since: new Date(now - 240_000).toISOString(), until: null,
+            hours: "24", source: "all", accessClass, inquiryKind: "all"
+          },
+          reader: {
+            firstSeqByOperations: first,
+            listEventsByOperationsAt: events,
+            projectionStatus: () => ({ complete: true, cursor: 91, latestSeq: 91, lag: 0, delayMs: 0 })
+          },
+          liveOperationIds: new Set(), writeHealthFailures: 0, inferredRebuild: null,
+          limit: 1, offset: 0, token: ""
+        });
+        expect(result).toMatchObject({ kind: "ok", data: { entries: [{ id: turnId }] } });
+        expect(first.mock.calls.flatMap(([ids]) => ids).sort()).toEqual([...expected].sort());
+        expect(events.mock.calls.flatMap(([ids]) => ids).sort()).toEqual([...expected].sort());
+        expect(events.mock.calls.every(([, seq]) => seq === freshSeed.maxLedgerSeq)).toBe(true);
+      }
+    });
+  });
+});

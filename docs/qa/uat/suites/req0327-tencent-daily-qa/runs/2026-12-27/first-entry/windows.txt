@@ -1,0 +1,11 @@
+UTC, /api/admin/audit/turns from 02:36Z, before and after. First ends before 05:13:57Z. Last boolean tracks overlap with a separate turns request taking >=8 s. 3100 = [3000,3300) ms.
+2026-12-27T05:44:19+00:00
+Counter({('first', 503, '3100', False): 36, ('later', 503, '3100', False): 26, ('first', 503, '8000+', False): 14, ('later', 503, '8000+', False): 13, ('first', 503, '3100', True): 8, ('later', 503, 'other', False): 1}) pending 0
+2026-12-27T05:51:55+00:00
+Counter({('first', 503, '3100', False): 36, ('later', 503, '3100', False): 26, ('first', 503, '8000+', False): 14, ('later', 503, '8000+', False): 13, ('first', 503, '3100', True): 8, ('later', 503, 'other', False): 1}) pending 0
+From 05:42Z, last count is kernel OOM matches.
+2026-12-27T05:51:58+00:00
+app {'since1342': Counter({200: 769, 401: 2})} 5xx {} events {}
+gateway {('since1342', 200): 289, ('since1342', 401): 1}
+errors {}
+0

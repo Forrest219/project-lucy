@@ -224,6 +224,7 @@ export class ReloadCoordinator {
         console.error("[lucy-reload] unexpected reload coordinator loop error:", err);
       });
     }, Math.max(0, delayMs));
+    this.timer.unref?.();
   }
 
   private async runReloadLoop(): Promise<void> {

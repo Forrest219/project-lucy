@@ -1,0 +1,93 @@
+{
+  "suite": "UAT-SUITE-REQ0319-RELOAD-ZERO-DISRUPTION",
+  "generatedAt": "2026-12-27T15:40:30.238Z",
+  "webui": "http://127.0.0.1:55191",
+  "image": "project-lucy:uat-req0319",
+  "enabledBefore": {
+    "reloadScheduled": true,
+    "targetGeneration": 1
+  },
+  "results": [
+    {
+      "caseId": "UAT-0319-R0",
+      "status": "PASS",
+      "durationMs": 13,
+      "detail": {
+        "livez": 200,
+        "readyz": 200,
+        "admins": [
+          "owner",
+          "lucy_admin"
+        ],
+        "processRunId": "63c59de2-6d11-4a0b-9aab-f8022353b818",
+        "uncleanExitCount": 0
+      }
+    },
+    {
+      "caseId": "UAT-0319-01",
+      "status": "PASS",
+      "durationMs": 7048,
+      "detail": {
+        "posts": 30,
+        "posts503": 0,
+        "sse": 20,
+        "reloadEvents": 1,
+        "processRunId": "63c59de2-6d11-4a0b-9aab-f8022353b818",
+        "violations": 0
+      }
+    },
+    {
+      "caseId": "UAT-0319-03",
+      "status": "PASS",
+      "durationMs": 13101,
+      "detail": {
+        "writes": 12,
+        "ok": 12,
+        "withReceipt": 12,
+        "reloadCoalesced": 2,
+        "mergedChangeCount": 12,
+        "actors": [
+          "lucy_admin",
+          "owner"
+        ],
+        "changeTypes": [
+          "enabled_tables_update",
+          "schema_add"
+        ],
+        "schemaCount": 11,
+        "processRunId": "63c59de2-6d11-4a0b-9aab-f8022353b818",
+        "violations": 0
+      }
+    },
+    {
+      "caseId": "UAT-0319-04",
+      "status": "PASS",
+      "durationMs": 11383,
+      "detail": {
+        "recovered": [
+          "task-queued-old",
+          "task-running-old",
+          "task-legacy-old"
+        ],
+        "terminalPreserved": [
+          "task-completed-old",
+          "task-cancelled-old",
+          "task-failed-old"
+        ],
+        "idempotent": true
+      }
+    },
+    {
+      "caseId": "UAT-0319-05",
+      "status": "FAIL",
+      "durationMs": 5348,
+      "detail": "stale session got neither transparent recovery nor MCP_SESSION_EXPIRED: HTTP 0 TypeError: fetch failed"
+    },
+    {
+      "caseId": "UAT-0319-02",
+      "status": "FAIL",
+      "durationMs": 34860,
+      "detail": "Command failed: docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-uat-req0319-r2 up -d --no-build lucy\n Image project-lucy:sqlite-demo Pulling \n Image project-lucy:sqlite-demo Pulling \n Image project-lucy:sqlite-demo error from registry: 🚫 👀-> https://github.com/DaoCloud/public-image-mirror/issues/2328 🔗 这镜像不在白名单. this image is not in the allowlist. \n Image project-lucy:sqlite-demo error from registry: 🚫 👀-> https://github.com/DaoCloud/public-image-mirror/issues/2328 🔗 这镜像不在白名单. this image is not in the allowlist. \n Container lucy-uat-req0319-r2-lucy-data-init-1 Recreate \n Container lucy-uat-req0319-r2-lucy-data-init-1 Error response from daemon: No such image: project-lucy:sqlite-demo \nError response from daemon: No such image: project-lucy:sqlite-demo\n"
+    }
+  ]
+}

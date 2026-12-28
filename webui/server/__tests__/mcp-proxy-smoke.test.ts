@@ -407,6 +407,46 @@ describe("MCP proxy smoke", () => {
     }
   }, 30_000);
 
+  it("REQ-0319 sends Retry-After and structured retry fields when reload admission times out", async () => {
+    const upstream = createServer(async (req, res) => {
+      await readRequestBody(req);
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ jsonrpc: "2.0", id: "reload-503", result: { content: [] } }));
+    });
+    await new Promise<void>(resolve => upstream.listen(0, "127.0.0.1", resolve));
+    process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";
+    process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
+    const { buildProxy } = await import("../proxy/mcp-proxy");
+    const { acquireMcpReloadWindow } = await import("../runtime/mcp-process-work");
+    const { server, host } = buildProxy();
+    await new Promise<void>(resolve => server.listen(0, host, resolve));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`;
+    const lease = acquireMcpReloadWindow("req0319-retry", Date.now() + 900);
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+        body: JSON.stringify({ jsonrpc: "2.0", id: "reload-503", method: "tools/call", params: {
+          name: "lucy_read_source", arguments: { connectionId: "mysql-aliyun", sourceName: "superstore_orders" }
+        } })
+      });
+      expect(response.status).toBe(503);
+      expect(Number(response.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);
+      expect(response.headers.get("cache-control")).toContain("no-store");
+      const body = await response.json() as { ok?: boolean; error?: Record<string, unknown> };
+      expect(body.ok).toBe(false);
+      expect(body.error).toMatchObject({
+        code: "EXECUTION_RUNTIME_RELOADING",
+        retryable: true
+      });
+      expect(Number(body.error?.retryAfterMs)).toBeGreaterThan(0);
+      expect(Number(body.error?.reloadGeneration)).toBeGreaterThan(0);
+    } finally {
+      lease.release();
+      await Promise.all([server, upstream].map(s => new Promise<void>(resolve => s.close(() => resolve()))));
+    }
+  }, 30_000);
+
   it("LTG-05 stops forwarding after five consecutive transport timeouts", async () => {
     let hits = 0;
     const upstream = createServer(req => { hits++; req.resume(); });
