@@ -56,7 +56,7 @@ export async function getReconciliationSecurityStore(): Promise<SecurityResult<S
       message: error instanceof Error ? error.message : "project root unavailable"
     };
   }
-  if (cachedReconciliation && cachedReconciliation.root === root) {
+  if (cachedReconciliation && cachedReconciliation.root === root && cachedReconciliation.store.database.open) {
     return { ok: true, value: cachedReconciliation.store };
   }
   closeReconciliationSecurityStore();

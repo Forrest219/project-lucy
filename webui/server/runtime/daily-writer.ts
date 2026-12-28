@@ -217,6 +217,7 @@ export async function dailySqlite<T>(
   let value: T;
   let marked = false;
   let ambiguous = false;
+  let schemaChecked = false;
   try {
     db.exec("SAVEPOINT " + marker);
     marked = true;
@@ -229,7 +230,7 @@ export async function dailySqlite<T>(
       if (!columns.some((column) => column.name === "created_at")) {
         db.exec("ALTER TABLE daily_write_receipts ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0");
       }
-      receiptTables.add(db);
+      schemaChecked = true;
     }
     db.prepare("INSERT INTO daily_write_receipts VALUES (?, ?, ?, ?)").run(
       createHash("sha256").update(ticket).digest("hex"), target.route, operation, Date.now());
@@ -270,5 +271,6 @@ export async function dailySqlite<T>(
     throw err;
   }
   await finish("committed");
+  if (schemaChecked) receiptTables.add(db);
   return value;
 }

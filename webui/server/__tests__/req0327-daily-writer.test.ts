@@ -239,6 +239,24 @@ describe("REQ-0327 daily file writes", () => {
     } finally { server.close(); }
   });
 
+  it("rechecks the receipt schema when a migrating transaction rolls back", async () => {
+    db.exec(`CREATE TABLE daily_write_receipts (
+      admission TEXT PRIMARY KEY NOT NULL, route TEXT NOT NULL, operation TEXT NOT NULL
+    )`);
+    const server = await relay((op) => op === "begin"
+      ? JSON.stringify({ ticket: randomBytes(32).toString("hex") }) + "\n"
+      : '{"settled":true}\n');
+    const columns = () => (db.prepare("PRAGMA table_info(daily_write_receipts)").all() as Array<{ name: string }>)
+      .map((column) => column.name);
+    try {
+      await expect(dailySqlite(db, "purge", () => { throw new Error("rollback me"); }))
+        .rejects.toThrow("rollback me");
+      expect(columns()).not.toContain("created_at");
+      await expect(dailySqlite(db, "purge", () => {})).resolves.toBeUndefined();
+      expect(columns()).toContain("created_at");
+    } finally { server.close(); }
+  });
+
   it("bounds daily_write_receipts history to the newest 5000 rows", async () => {
     db.exec(`CREATE TABLE daily_write_receipts (
       admission TEXT PRIMARY KEY NOT NULL, route TEXT NOT NULL, operation TEXT NOT NULL,
