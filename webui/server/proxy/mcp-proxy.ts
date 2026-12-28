@@ -35,10 +35,13 @@ import {
   trackMcpResponseCommit,
   trackMcpUpstreamWork,
   registerReloadSseSubscription,
+  flushPendingReloadSseNotice,
+  notifyReloadSseSubscription,
   noteReload503Rejection,
-  currentMcpReloadGeneration
+  currentMcpReloadGeneration,
+  currentMcpReloadWindow
 } from "../runtime/mcp-process-work.js";
-import { sendUnavailableWithRetryAfter } from "../runtime/unavailable-retry-after.js";
+import { computeRetryAfterMs, sendUnavailableWithRetryAfter } from "../runtime/unavailable-retry-after.js";
 import {
   MCP_SESSION_EXPIRED,
   MCP_SESSION_EXPIRED_ACTION,
@@ -121,7 +124,7 @@ import {
   upstreamSessionOwner
 } from "./upstream-session.js";
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
-import { canonicalizeToolName, formatToolNameForSession, type ToolProfile } from "../mcp/tool-registry.js";
+import { TOOL_REGISTRY, canonicalizeToolName, formatToolNameForSession, type ToolProfile } from "../mcp/tool-registry.js";
 import {
   MCP_TOOL_PROFILE_HEADER,
   appendLegacySkillAliasBridge,
@@ -212,7 +215,7 @@ import { semanticReadHintsFromArgs, semanticRecoveryReadState, type SemanticReco
 import { matchedActivePublishWriteStages } from "../publish-coordinator.js";
 // L25-16 — 控制面工具由代理**本地**服务，绝不转发给 KTX。
 // 工具名单与描述来自 `ops/control-plane.ts`（单一事实源）。
-import { isControlPlaneTool } from "../ops/control-plane.js";
+import { CONTROL_PLANE_TOOLS, isControlPlaneTool } from "../ops/control-plane.js";
 import { invokeOpsTool, opsToolDescriptors } from "../ops/ops-tools.js";
 import { isProbeToolName } from "../ops/probes/registry.js";
 import { WAVE_A_OPS_WRITE_TOOL_NAMES } from "../ops/ops-grants.js";
@@ -1030,6 +1033,15 @@ type SessionAwareUpstream = {
  * Only for buffered paths (`tools/list`, `tools/call`). Streaming passthrough
  * keeps using `forwardToKtx` directly.
  */
+/** Explicit allowlist of read/query tools that can be replayed after a session rebuild (REQ-0319 OQ-02). */
+const IDEMPOTENT_SESSION_REPLAY_TOOLS: ReadonlySet<string> = new Set([
+  ...TOOL_REGISTRY.filter((entry) => !entry.write).flatMap((entry) => [
+    entry.canonicalName,
+    ...entry.legacyAliases.map((alias) => alias.alias)
+  ]),
+  ...CONTROL_PLANE_TOOLS.filter((tool) => !tool.write).map((tool) => tool.name)
+]);
+
 async function forwardToKtxWithSession(
   identity: Identity,
   method: string,
@@ -1042,9 +1054,7 @@ async function forwardToKtxWithSession(
   const keepalive = upstreamSessionKeepaliveEnabled();
   const clientSessionId = normalizeHeader(incomingHeaders["mcp-session-id"]);
   const session = emptyUpstreamSessionState(Boolean(clientSessionId));
-  const idempotentReplay = !readOpts?.toolName || !WAVE_A_OPS_WRITE_TOOL_NAMES.includes(
-    readOpts.toolName as (typeof WAVE_A_OPS_WRITE_TOOL_NAMES)[number]
-  );
+  const idempotentReplay = !readOpts?.toolName || IDEMPOTENT_SESSION_REPLAY_TOOLS.has(readOpts.toolName);
   // Lazy on purpose: a client that completed `initialize` already has a cached
   // session, so the normal path costs no extra upstream round-trip. The
   // handshake only runs once KTX actually refuses the request.
@@ -16224,13 +16234,15 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       const denied = work && !work.ok ? work.error : null;
       const code = denied?.code ?? SERVICE_DRAINING;
       const deniedDetail = denied && typeof denied === "object" ? denied as {
-        message?: string; requestId?: string | number; deadlineAt?: number; rejectedAt?: number;
+        message?: string; requestId?: string | number; deadlineAt?: number;
+        deadlineMonoMs?: number; rejectedAt?: number;
       } : undefined;
       const sent = sendUnavailableWithRetryAfter(res, {
         code,
         message: denied?.message ?? SERVICE_DRAINING_MESSAGE,
         ...(deniedDetail?.requestId !== undefined ? { requestId: deniedDetail.requestId } : {}),
         ...(deniedDetail?.deadlineAt !== undefined ? { deadlineAt: deniedDetail.deadlineAt } : {}),
+        ...(deniedDetail?.deadlineMonoMs !== undefined ? { deadlineMonoMs: deniedDetail.deadlineMonoMs } : {}),
         ...(deniedDetail?.rejectedAt !== undefined ? { rejectedAt: deniedDetail.rejectedAt } : {}),
         ...(code === "EXECUTION_RUNTIME_RELOADING" ? { reloadGeneration: currentMcpReloadGeneration() } : {})
       });
@@ -16251,6 +16263,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         message: idleReloadError.message,
         requestId: idleReloadError.requestId,
         deadlineAt: idleReloadError.deadlineAt,
+        deadlineMonoMs: idleReloadError.deadlineMonoMs,
         rejectedAt: idleReloadError.rejectedAt,
         reloadGeneration: currentMcpReloadGeneration()
       });
@@ -16443,13 +16456,25 @@ export function buildProxy(options: BuildProxyOptions = {}) {
               active?.setTimeout(0);
               let reloadGraceful = false;
               registerReloadSseSubscription(res, () => { reloadGraceful = true; });
+              const notifyIfReloading = () => {
+                if (flushPendingReloadSseNotice(res)) return;
+                const window = currentMcpReloadWindow();
+                if (!window) return;
+                notifyReloadSseSubscription(res, {
+                  reason: EXECUTION_RUNTIME_RELOADING,
+                  retryAfterMs: computeRetryAfterMs(window.deadlineAt),
+                  generation: currentMcpReloadGeneration()
+                });
+              };
+              notifyIfReloading();
               try {
                 await forwardDurableSubscription(upstream, res, {
                   ledger,
                   context,
                   isCurrent,
                   onSettled: options.onOperationSettled,
-                  isGracefulReload: () => reloadGraceful
+                  isGracefulReload: () => reloadGraceful,
+                  onHandshakeOpen: notifyIfReloading
                 });
               } finally {
                 recordAudit({
@@ -16457,8 +16482,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
                   userId: admitted.identity.userId,
                   client: admitted.identity.client,
                   tool: "GET",
-                  outcome: res.writableFinished || reloadGraceful ? "ok" : "error",
-                  errorDetail: res.writableFinished || reloadGraceful ? undefined : "subscription_closed_before_finish",
+                  outcome: res.writableFinished ? "ok" : "error",
+                  errorDetail: res.writableFinished ? undefined : "subscription_closed_before_finish",
                   durationMs: 0,
                   requestId: "",
                   operationId: ingressIdentity.operationId,

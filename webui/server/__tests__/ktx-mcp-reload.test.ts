@@ -139,7 +139,7 @@ describe("reloadKtxMcpExecutionRuntime", () => {
     });
     try {
       const result = await reloadKtxMcpAfterConfigWrite("/tmp/lucy-project", "hive-jd");
-      expect(result).toEqual({ status: "reloaded", detail: "执行层已重读 ktx.yaml" });
+      expect(result).toMatchObject({ status: "reloaded", detail: "执行层已重读 ktx.yaml" });
       expect(supervisor.reloadExecutionRuntime).toHaveBeenCalledTimes(1);
       expect(supervisor.reloadExecutionRuntime).toHaveBeenCalledWith(expect.objectContaining({
         projectRoot: "/tmp/lucy-project",
@@ -163,7 +163,7 @@ describe("reloadKtxMcpExecutionRuntime", () => {
     });
     try {
       const result = await reloadKtxMcpAfterConfigWrite("/tmp/lucy-project", "hive-jd");
-      expect(result).toEqual({ status: "reloaded", detail: "执行层已重读 ktx.yaml" });
+      expect(result).toMatchObject({ status: "reloaded", detail: "执行层已重读 ktx.yaml" });
       expect(supervisor.reloadExecutionRuntime).toHaveBeenCalledWith(expect.objectContaining({
         projectRoot: "/tmp/lucy-project",
         connectionId: "hive-jd",
@@ -220,7 +220,7 @@ describe("reloadKtxMcpExecutionRuntime", () => {
     });
     try {
       const result = await reloadKtxMcpAfterConfigWrite("/tmp/lucy-project");
-      expect(result).toEqual({ status: "skipped", detail: "LUCY_KTX_MCP_RELOAD=0" });
+      expect(result).toMatchObject({ status: "skipped", detail: "LUCY_KTX_MCP_RELOAD=0" });
     } finally {
       if (previous === undefined) delete process.env.LUCY_KTX_MCP_RELOAD;
       else process.env.LUCY_KTX_MCP_RELOAD = previous;
@@ -237,7 +237,7 @@ describe("reloadKtxMcpExecutionRuntime", () => {
     );
     try {
       const result = await reloadKtxMcpAfterConfigWrite("/tmp/lucy-project");
-      expect(result).toEqual({ status: "skipped", detail: "LUCY_KTX_MCP_RELOAD=0" });
+      expect(result).toMatchObject({ status: "skipped", detail: "LUCY_KTX_MCP_RELOAD=0" });
     } finally {
       if (previous === undefined) delete process.env.LUCY_KTX_MCP_RELOAD;
       else process.env.LUCY_KTX_MCP_RELOAD = previous;

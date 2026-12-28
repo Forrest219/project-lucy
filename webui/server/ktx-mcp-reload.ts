@@ -4,7 +4,7 @@ import { createConnection } from "node:net";
 import { KtxCliError } from "./ktx.js";
 import { resetExecutionRuntimeProbeForTests } from "./admin/mcp-runtime.js";
 import { acknowledgeOpsEvidenceReload } from "./ops-evidence/readiness.js";
-import { acquireMcpReloadWindow, awaitReloadDeadline, McpReloadDeadlineError, remainingReloadMs, type McpReloadLease } from "./runtime/mcp-process-work.js";
+import { acquireMcpReloadWindow, awaitReloadDeadline, McpReloadDeadlineError, reloadInflightGraceMs, remainingReloadMs, type McpReloadLease } from "./runtime/mcp-process-work.js";
 import { scheduleConfigReload, type ConfigReloadResult } from "./runtime/config-reload-coalescer.js";
 
 type ExecFileImpl = typeof execFile;
@@ -12,6 +12,8 @@ type ExecFileImpl = typeof execFile;
 export type KtxMcpReloadResult = {
   status: "reloaded" | "started" | "skipped" | "failed";
   detail: string;
+  reloadScheduled?: boolean;
+  targetGeneration?: number;
 };
 
 export type ReloadKtxMcpOptions = {
@@ -133,7 +135,7 @@ async function reloadKtxMcpExecutionRuntimeUnqueued(
       lease = leaseOverride;
     } else {
       lease = acquireMcpReloadWindow(`cli-${randomUUID()}`, deadlineAt, options.enabledTables);
-      const drainMs = Math.min(20_000, Number(process.env.LUCY_KTX_RELOAD_DRAIN_TIMEOUT_MS) || 20_000);
+      const drainMs = Math.min(20_000, Number(process.env.LUCY_KTX_RELOAD_DRAIN_TIMEOUT_MS) || reloadInflightGraceMs());
       if (!await lease.waitForIdle(Math.min(drainMs, remainingReloadMs(deadlineAt)))) {
         return { status: "failed", detail: "执行层重载等待在途查询结束超时；未停止执行层，请待原查询结束后重试" };
       }
@@ -282,15 +284,25 @@ async function reloadKtxMcpAfterConfigWriteUncoalesced(
 export async function reloadKtxMcpAfterConfigWrite(
   projectRoot: string,
   connectionId?: string,
-  enabledTables = false
+  enabledTables = false,
+  options: { actor?: string; changeType?: string; targetScope?: string } = {}
 ): Promise<KtxMcpReloadResult> {
-  const changeType = enabledTables ? "enabled_tables_update" : "config_write";
+  const changeType = options.changeType ?? (enabledTables ? "enabled_tables_update" : "config_write");
   return scheduleConfigReload(
     projectRoot,
-    { changeType, targetScope: connectionId ?? projectRoot },
+    {
+      changeType,
+      ...(options.actor ? { actor: options.actor } : {}),
+      targetScope: options.targetScope ?? connectionId ?? projectRoot
+    },
     async (): Promise<ConfigReloadResult> => {
       const result = await reloadKtxMcpAfterConfigWriteUncoalesced(projectRoot, connectionId, enabledTables);
-      return { status: result.status, detail: result.detail };
+      return {
+        status: result.status,
+        detail: result.detail,
+        ...(result.reloadScheduled !== undefined ? { reloadScheduled: result.reloadScheduled } : {}),
+        ...(result.targetGeneration !== undefined ? { targetGeneration: result.targetGeneration } : {})
+      };
     }
   );
 }
@@ -311,7 +323,11 @@ async function reloadThroughSupervisor(
       reason: "ktx.yaml write"
     });
     if (channel.reloadStatus === "unsupported") return null;
-    if (channel.reloadStatus === "succeeded" && channel.configVerification === "verified") {
+    if (
+      channel.reloadStatus === "succeeded" &&
+      channel.configVerification === "verified" &&
+      (channel.activation ?? "current") === "current"
+    ) {
       return {
         status: "reloaded",
         detail: channel.detail?.trim() || "执行层已重读 ktx.yaml"

@@ -3,9 +3,9 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 | 路线图／治理编排文档（不是功能 Spec，不授权实现） |
-| 版本 / 日期 | v0.2 / 2026-12-27 |
+| 版本 / 日期 | v0.4 / 2026-12-27 |
 | 状态 | 生效中（2026-12-11 委托人指示：往下落；**只有委托人有资格打** Latest／Pre-release）。≠ 开发授权；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 仅约定源码仓 GitHub Releases 的双通道展示、命名、正文模板与打版资格。**不**授权改 CI、出包脚本、`VERSION` 门禁、客户交付仓流程；**不**宣称 `productionReady`；**不**代替 [版本轴 Spec](../specs/lucy-20261118-version-axis-naming-spec.md)（P1-51／REQ-030-072，仅一期定稿，二期另审） |
+| 授权边界 | 仅约定源码仓 GitHub Releases 的双通道展示、命名、正文模板与打版资格。**不**授权改 CI、出包脚本、`VERSION` 门禁、客户交付仓流程；**不**宣称 `productionReady`；**不**代替 [版本轴 Spec](../specs/lucy-20261118-version-axis-naming-spec.md)（P1-51／REQ-030-072）或 [REQ-0332](../specs/lucy-20261227-version-axis-candidate-delivery-spec.md)（暂缓开发） |
 | 委托人裁定 | 2026-12-11：借鉴 openai/codex Releases 的「Latest + Pre-release」并列；**只有 xingchen 可打** tag／GitHub Release |
 | 借鉴对象 | [openai/codex Releases](https://github.com/openai/codex/releases)（例：Latest `0.177.0` ＋ Pre-release `0.178.0-alpha.2`） |
 
@@ -27,7 +27,7 @@
 - 当前 Latest 事实：`v0.40.0`（正式 Release 已存在）。
 - 现行产品线：`lucy-v0.42`／`VERSION=0.42.0`；范围单见 [`v0.42.0-scope.md`](../releases/v0.42.0-scope.md)。Latest 仍为 `v0.41.0`（hotfix 自该 tag）。
 - 仓内已有受众双层文案（`user-facing`／`release-notes`／`CHANGELOG`）；本文件只加 **GitHub 通道** 约定，不合并三层职责。
-- 与版本轴分期的关系：预览通道用语采用 **`rc.N`**（不用 Codex 的 `alpha`），避免与已决「候选用 rc」口径打架；自动起号／`CANDIDATE_VERSION`／`candidate-amd64-…` 镜像轴仍等 P1-51 授权后再接，本文件不提前实现。
+- 与版本轴分期的关系：预览通道用语采用 **`rc.N`**（不用 Codex 的 `alpha`），避免与已决「候选用 rc」口径打架。自动起号／`CANDIDATE_VERSION`／`candidate-amd64-…` 镜像轴已拆至 REQ-0332 并暂缓开发，本文件不提前实现。
 
 ## 通道与命名（最小合同）
 
@@ -168,5 +168,7 @@ gh release create "v0.41.0" --title "0.41.0" --notes-file path/to/release-notes-
 
 | 版本 | 日期 | 内容 |
 |---|---|---|
+| v0.4 | 2026-12-27 | 原 REQ-030-072 第二阶段拆至 REQ-0332，暂缓开发。本通道打版权不变 |
+| v0.3 | 2026-12-27 | 回链 REQ-030-072 第二阶段冻结，暂不开发落地。本通道打版权不变 |
 | v0.2 | 2026-12-27 | 回链 REQ-030-072 一期编号对照。保留原打版权限，二期另审 |
 | v0.1 | 2026-12-11 | 初稿。委托人确认往下落；资格唯一＝xingchen；命名＝`vX.Y.Z`＋`vX.Y.Z-rc.N`；正式正文三节；与 P1-51／双层文案边界写清 |

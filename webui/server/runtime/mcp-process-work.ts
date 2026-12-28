@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { ClientRequest, ServerResponse } from "node:http";
-import { getProcessLifecyclePhase, tryAdmitBusinessWork } from "./process-drain.js";
+import { getProcessLifecyclePhase, registerDrainingSyncListener, tryAdmitBusinessWork } from "./process-drain.js";
 import { offResponseCleanup, onResponseCleanup } from "../proxy/response-cleanup.js";
 import { computeRetryAfterMs } from "./unavailable-retry-after.js";
 
@@ -12,15 +12,16 @@ export class McpReloadInProgressError extends Error {
   readonly statusCode = 503;
   readonly requestId = reloadWindow?.requestId;
   readonly deadlineAt = reloadWindow?.deadlineAt;
+  readonly deadlineMonoMs = reloadWindow?.deadlineMonoMs;
   readonly rejectedAt = Date.now();
   constructor() { super(EXECUTION_RUNTIME_RELOADING_MESSAGE); }
 }
 
 /** MCP-only work: the HTTP request that owns a reload must never wait for itself. */
 const rpcSettles = new Set<Promise<void>>();
-type ReloadWindow = { requestId: string; deadlineAt: number; acquiredAt: string };
+type ReloadWindow = { requestId: string; deadlineAt: number; deadlineMonoMs: number; acquiredAt: string };
 type ReloadWindowWithGeneration = ReloadWindow & { generation: number };
-export type ReloadAdmissionOutcome = "ready" | "timeout" | "aborted" | "reload_failed";
+export type ReloadAdmissionOutcome = "ready" | "timeout" | "aborted" | "reload_failed" | "draining";
 let reloadWindow: ReloadWindow | null = null;
 let reloadWindowWithGeneration: ReloadWindowWithGeneration | null = null;
 let reloadGenerationCounter = 0;
@@ -108,10 +109,14 @@ export function waitForTableReload(res: ServerResponse): Promise<ReloadAdmission
   return waitForReloadAdmission(res);
 }
 
-function releaseWaitingAdmissions(outcome: "ready" | "reload_failed"): void {
+function releaseWaitingAdmissions(outcome: "ready" | "reload_failed" | "draining"): void {
   const entries = [...waitingAdmissions.values()];
   for (const entry of entries) entry(outcome);
 }
+
+const wakeAdmissionsOnProcessDrain = () => {
+  releaseWaitingAdmissions("draining");
+};
 
 /**
  * Register an established GET /mcp SSE stream so a reload can send the
@@ -120,39 +125,90 @@ function releaseWaitingAdmissions(outcome: "ready" | "reload_failed"): void {
  */
 export function registerReloadSseSubscription(res: ServerResponse, onNotify?: () => void): () => void {
   sseSubscriptions.set(res, onNotify);
-  const unregister = (): void => { sseSubscriptions.delete(res); };
+  const unregister = (): void => {
+    sseSubscriptions.delete(res);
+    pendingReloadSseNotices.delete(res);
+  };
   onResponseCleanup(res, unregister);
   return unregister;
 }
 
-export function notifyReloadSseSubscriptions(input: {
+type ReloadSseNoticeInput = {
   reason: string;
   retryAfterMs?: number;
   generation?: number;
-}): number {
-  let notified = 0;
+};
+
+/** Notices that could not be written because the SSE handshake had not
+ * committed headers yet. Consumed once the handshake opens, even if the
+ * reload window has already closed by then. */
+const pendingReloadSseNotices = new Map<ServerResponse, ReloadSseNoticeInput>();
+const notifiedReloadSse = new WeakSet<ServerResponse>();
+
+function writeReloadSseNotice(
+  res: ServerResponse,
+  onNotify: (() => void) | undefined,
+  input: ReloadSseNoticeInput
+): boolean {
+  if (res.destroyed || res.writableEnded) {
+    sseSubscriptions.delete(res);
+    pendingReloadSseNotices.delete(res);
+    return false;
+  }
+  if (!res.headersSent) {
+    pendingReloadSseNotices.set(res, input);
+    return false;
+  }
+  if (notifiedReloadSse.has(res)) return false;
+  notifiedReloadSse.add(res);
+  pendingReloadSseNotices.delete(res);
   const retryAfterMs = Math.max(1, Math.round(input.retryAfterMs ?? 1_000));
   const payload = {
     reason: input.reason,
     retryAfterMs,
     ...(typeof input.generation === "number" ? { generation: input.generation } : {})
   };
-  for (const [res, onNotify] of [...sseSubscriptions.entries()]) {
-    if (res.destroyed || res.writableEnded) {
-      sseSubscriptions.delete(res);
-      continue;
-    }
-    if (!res.headersSent) continue;
-    try {
+  try {
+    const frame = `event: lucy_runtime_reload\nretry: ${retryAfterMs}\ndata: ${JSON.stringify(payload)}\n\n`;
+    res.write(frame, (error) => {
+      if (error || res.destroyed) {
+        sseSubscriptions.delete(res);
+        pendingReloadSseNotices.delete(res);
+        res.destroy();
+        return;
+      }
       onNotify?.();
-      res.write(`event: lucy_runtime_reload\nretry: ${retryAfterMs}\ndata: ${JSON.stringify(payload)}\n\n`);
       res.end();
-      notified += 1;
-    } catch {
-      sseSubscriptions.delete(res);
-    }
+    });
+    return true;
+  } catch {
+    sseSubscriptions.delete(res);
+    pendingReloadSseNotices.delete(res);
+    return false;
   }
-  return notified;
+}
+
+export function notifyReloadSseSubscriptions(input: ReloadSseNoticeInput): number {
+  let scheduled = 0;
+  for (const [res, onNotify] of [...sseSubscriptions.entries()]) {
+    if (writeReloadSseNotice(res, onNotify, input)) scheduled += 1;
+  }
+  return scheduled;
+}
+
+/** Re-check one stream after its handshake: a reload may have started while
+ * headers were not sent yet and the bulk notify could not write the frame. */
+export function notifyReloadSseSubscription(res: ServerResponse, input: ReloadSseNoticeInput): boolean {
+  if (!sseSubscriptions.has(res)) return false;
+  return writeReloadSseNotice(res, sseSubscriptions.get(res), input);
+}
+
+/** Flush a notice queued while the stream handshake was still pending. */
+export function flushPendingReloadSseNotice(res: ServerResponse): boolean {
+  if (!sseSubscriptions.has(res)) return false;
+  const pending = pendingReloadSseNotices.get(res);
+  if (!pending) return false;
+  return writeReloadSseNotice(res, sseSubscriptions.get(res), pending);
 }
 
 export function noteReload503Rejection(): void {
@@ -179,7 +235,9 @@ export type McpReloadLease = ReturnType<typeof acquireMcpReloadWindow>;
 export function acquireMcpReloadWindow(requestId: string, deadlineAt: number, enabledTables = false) {
   if (instanceIsStopping()) throw new Error("服务正在停止，不能重载执行层");
   if (reloadWindow) throw new McpReloadInProgressError();
-  const mine: ReloadWindow = { requestId, deadlineAt, acquiredAt: new Date().toISOString() };
+  registerDrainingSyncListener(wakeAdmissionsOnProcessDrain);
+  const deadlineMonoMs = performance.now() + Math.max(0, deadlineAt - Date.now());
+  const mine: ReloadWindow = { requestId, deadlineAt, deadlineMonoMs, acquiredAt: new Date().toISOString() };
   const generation = ++reloadGenerationCounter;
   reloadWindow = mine;
   reloadWindowWithGeneration = { ...mine, generation };
@@ -222,6 +280,7 @@ export function resetMcpReloadWorkForTests(): void {
   for (const entry of [...waitingAdmissions.values()]) entry("aborted");
   waitingAdmissions.clear();
   sseSubscriptions.clear();
+  pendingReloadSseNotices.clear();
   bufferedRequestsReleased = 0;
   rejected503Count = 0;
   reloadGenerationCounter = 0;

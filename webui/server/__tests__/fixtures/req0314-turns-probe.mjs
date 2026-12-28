@@ -6,7 +6,7 @@
 // --profile-sql observes Worker startup, completed reads and a running read
 // at termination. It adds timing overhead.
 // --inject-event-lag is an explicit lean-only negative control. It waits
-// 180ms per ledger batch on the first /turns job only. The CLI still exits
+// 180ms per read on the first /turns job's synthetic databases (ledger/audit). The CLI still exits
 // nonzero on *any* failed HTTP request, including a reproduced timeout.
 // --wide requires --site-scale and >=16 GiB scratch. It pads args_summary
 // to approximate the audit file size. No DB path can be supplied by callers.
@@ -25,7 +25,7 @@ import Database from "better-sqlite3";
 import Fastify from "fastify";
 
 const flags = process.argv.slice(2);
-assert.ok(flags.every(f => ["--daily-month", "--site-scale", "--pair", "--month", "--lazy-schema", "--profile-sql", "--wide", "--day", "--inject-event-lag"].includes(f)));
+assert.ok(flags.every(f => ["--daily-month", "--site-scale", "--pair", "--month", "--lazy-schema", "--profile-sql", "--wide", "--day", "--inject-event-lag", "--cancel"].includes(f)));
 const daily = flags.includes("--daily-month");
 assert.ok(!daily || flags.length === 1, "lean offline matrix runs alone");
 // One fresh process per arm. Independent copies of the same deterministic fixture.
@@ -48,6 +48,8 @@ const wide = flags.includes("--wide");
 assert.ok(!wide || scale, "wide rows require --site-scale");
 const injectLag = flags.includes("--inject-event-lag");
 assert.ok(!injectLag || (flags.length === 1), "negative control runs alone on lean synthetic data");
+const cancel = flags.includes("--cancel");
+assert.ok(!cancel || flags.length === 1, "--cancel runs alone on lean synthetic data");
 const shape = scale
   ? { calls: 470641, inferred: 454959, events: 820698 }
   : { calls: 21000, inferred: 20884, events: 42000 };
@@ -66,7 +68,7 @@ function hostTicks() {
 
 const root = mkdtempSync(join(tmpdir(), "req0314-turns-"));
 try {
-  const readJobs = (injectLag || flags.includes("--profile-sql"))
+  const readJobs = (injectLag || flags.includes("--profile-sql") || cancel)
     ? (await import("./req0314-turns-timing.mjs")).profileTurns(root, injectLag) : null;
   writeFileSync(join(root, "ktx.yaml"), "connections: {}\n");
   process.env.KTX_PROJECT_ROOT = root;
@@ -143,7 +145,7 @@ try {
     }
     // Match the optional base-class fixture in audit-inquiry-trace-contract.test.ts.
     // NULL historical rows would leave the trace interactive arm empty.
-    if (daily) {
+    if (daily || flags.includes("--month")) {
       if (!db.pragma("table_info(inferred_turns)").some(r => r.name === "inquiry_base_access_class")) {
         db.exec("ALTER TABLE inferred_turns ADD COLUMN inquiry_base_access_class TEXT");
       }
@@ -208,21 +210,28 @@ try {
       : [
       ...(injectLag ? [] : [["short", "interactive"]]), ["short", "all"],
       ...(flags.includes("--day") ? [["day", "all"]] : []),
-      ...(flags.includes("--month") ? [["month", "all"]] : [])
+      ...(flags.includes("--month")
+        ? [
+          ["month", "interactive", "trace"], ["month", "all", "trace"],
+          ["month", "interactive", "legacy"], ["month", "all", "legacy"]
+        ]
+        : [])
     ]) {
       const span = window === "short" ? since : now - (window === "day" ? 1 : 30) * 86400000;
       // Month contains 413438 calls; 292 lack an inferred turn, plus
       // the fixture's 100 reported turns. No estimate or partial page.
-      const expected = window === "month" ? (scale ? 413246 : inferred) : window === "day" ? 99 : (accessClass === "all" ? 34 : 0);
+      const baseClassSet = daily || flags.includes("--month");
+      const expected = window === "month" ? (scale ? 413246 : inferred)
+        : window === "day" ? 99
+        : (baseClassSet || accessClass === "all" ? 34 : 0);
       const query = new URLSearchParams({
         traceSchema: "1", source: "all", since: new Date(span).toISOString(),
-        hours: "24", limit: "50", offset: "0", accessClass
+        hours: window === "month" ? "720" : "24", limit: "50", offset: "0", accessClass
       });
-      if (daily) {
+      if (daily || window === "month") {
         query.set("until", new Date(now).toISOString());
-        query.set("hours", "720");
-        if (branch === "legacy") query.delete("traceSchema");
       }
+      if (window === "month" && branch === "legacy") query.delete("traceSchema");
       let pageToken;
       for (const parallel of flags.includes("--pair") ? [1, 2] : [1]) {
         await worker.resetAuditTraceReadWorkerForTests();
@@ -252,7 +261,7 @@ try {
               const { data, error } = res.json();
               if (daily && branch === "trace") pageToken = data?.traceRead?.readToken;
               const rows = data?.entries?.length;
-              const keysOk = !daily || data?.entries?.every((r, j) =>
+              const keysOk = !(daily || window === "month") || data?.entries?.every((r, j) =>
                 r.id === "inf_turn_" + (calls - 1 - j - (j >= 34 ? 116 : 0)));
               const valid = keysOk && res.statusCode === 200 && !error && !data?.partialScan &&
                 data?.totalExact !== false && data?.total === expected && rows === Math.min(expected, 50);
@@ -276,7 +285,7 @@ try {
             ? Math.round(100 * Math.max(0, busy - cpuMs) / total) : null;
           if (branch === "trace" && created !== (phase === "cold" || terminated ? 1 : 0)) failures.push({ round, created });
           const jobs = readJobs?.();
-          if (jobs && jobs.length !== answer.filter(a => a.code !== "AUDIT_QUERY_BUSY").length) {
+          if (jobs && branch === "trace" && jobs.length !== answer.filter(a => a.code !== "AUDIT_QUERY_BUSY").length) {
             failures.push({ round, reason: "missing-profile" });
           }
           if (injectLag && (jobs.length !== 1 ||
@@ -321,6 +330,46 @@ try {
           console.log(JSON.stringify({ branch, accessClass, offset, keysMatched: true, rows: ids.length }));
         }
       }
+    }
+    if (cancel) {
+      const query = new URLSearchParams({
+        traceSchema: "1", source: "all", since: new Date(now - 30 * 86400000).toISOString(),
+        hours: "720", limit: "50", offset: "0", accessClass: "all"
+      });
+      await worker.resetAuditTraceReadWorkerForTests();
+      const address = await app.listen({ port: 0, host: "127.0.0.1" });
+      const before = permits();
+      assert.ok(Number.isInteger(before.running) && Number.isInteger(before.waiting), "permit snapshot fields must be integers");
+      const controller = new AbortController();
+      const abortTimer = setTimeout(() => controller.abort(), 15);
+      let aborted = false;
+      let observedStatus = null;
+      try {
+        const res = await fetch(`${address}/api/admin/audit/turns?${query}`, { signal: controller.signal });
+        observedStatus = res.status;
+        await res.text();
+      } catch (error) {
+        aborted = controller.signal.aborted || error?.name === "AbortError";
+      } finally {
+        clearTimeout(abortTimer);
+      }
+      const settleStart = performance.now();
+      while (permits().running + permits().waiting && performance.now() - settleStart < 2000) await wait(10);
+      const after = permits();
+      const settleMs = Math.round(performance.now() - settleStart);
+      const cancelJobs = readJobs?.() ?? [];
+      const rec = await app.inject({ method: "GET", url: "/api/admin/audit/turns?" + query });
+      const { data, error } = rec.json();
+      const recoveryValid = rec.statusCode === 200 && !error && data?.total === inferred && data?.entries?.length === 50;
+      const recoveryJobs = readJobs?.() ?? [];
+      console.log(JSON.stringify({ phase: "cancel", aborted, observedStatus, permitsBefore: before, permitsAfter: after, settleMs,
+        cancelJobs, recovery: { status: rec.statusCode, total: data?.total, rows: data?.entries?.length, valid: recoveryValid }, recoveryJobs }));
+      assert.ok(aborted, "client abort was not observed");
+      assert.ok(Number.isInteger(after.running) && Number.isInteger(after.waiting), "permit snapshot fields must be integers");
+      assert.equal(after.running + after.waiting, 0, "permit leak after cancel");
+      assert.ok(cancelJobs.length <= 1, "cancel triggered a silent retry");
+      assert.ok(recoveryValid, "legal query did not recover after cancel");
+      assert.ok(recoveryJobs.length === 1 && recoveryJobs[0].terminal === "outcome", "recovery job missing");
     }
     assert.deepEqual(failures, []);
   } finally {

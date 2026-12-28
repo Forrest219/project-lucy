@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import type { ServerResponse } from "node:http";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as work from "../runtime/mcp-process-work.js";
-import { markProcessServing, resetProcessDrainForTests } from "../runtime/process-drain.js";
+import { beginInstanceShutdown, markProcessServing, resetProcessDrainForTests } from "../runtime/process-drain.js";
 
 type FakeResponse = ServerResponse & { writes: string[] };
 
@@ -13,8 +13,9 @@ function fakeResponse(): FakeResponse {
   mutable.headersSent = true;
   mutable.writableEnded = false;
   mutable.destroyed = false;
-  (res as unknown as { write: (chunk: unknown) => boolean }).write = (chunk) => {
+  (res as unknown as { write: (chunk: unknown, callback?: (error?: Error | null) => void) => boolean }).write = (chunk, callback) => {
     res.writes.push(String(chunk));
+    callback?.(null);
     return true;
   };
   (res as unknown as { end: () => FakeResponse }).end = () => {
@@ -40,7 +41,9 @@ describe("REQ-0319 reload admission queue and SSE drain", () => {
     const lease = work.acquireMcpReloadWindow("reload-sse", Date.now() + 2_000);
     const payload = res.writes.join("");
     expect(payload).toContain("event: lucy_runtime_reload");
-    expect(payload).toContain("retry: 19");
+    const retryMs = Number(payload.match(/retry: (\d+)/)?.[1]);
+    expect(retryMs).toBeGreaterThanOrEqual(1_000);
+    expect(retryMs).toBeLessThanOrEqual(2_000);
     expect(payload).toContain("EXECUTION_RUNTIME_RELOADING");
     expect(res.writableEnded).toBe(true);
     expect(res.listenerCount("close")).toBe(0);
@@ -84,5 +87,60 @@ describe("REQ-0319 reload admission queue and SSE drain", () => {
     lease.release("failed");
     expect(await pending).toBe("reload_failed");
     expect(work.getReloadAdmissionTelemetry().bufferedRequestsReleased).toBe(0);
+  });
+
+  it("wakes admission waiters with draining when the process enters DRAINING", async () => {
+    markProcessServing();
+    const res = fakeResponse();
+    const lease = work.acquireMcpReloadWindow("reload-draining", Date.now() + 60_000);
+    const pending = work.waitForReloadAdmission(res);
+    void beginInstanceShutdown({ drainBudgetMs: 50 });
+    expect(await pending).toBe("draining");
+    lease.release("failed");
+  });
+
+  it("re-checks a stream after handshake when reload starts before headers are sent", () => {
+    markProcessServing();
+    const res = fakeResponse();
+    const mutable = res as unknown as { headersSent: boolean };
+    mutable.headersSent = false;
+    let notified = 0;
+    work.registerReloadSseSubscription(res, () => { notified += 1; });
+    expect(work.notifyReloadSseSubscription(res, { reason: work.EXECUTION_RUNTIME_RELOADING })).toBe(false);
+    expect(res.writes).toHaveLength(0);
+    mutable.headersSent = true;
+    expect(work.notifyReloadSseSubscription(res, { reason: work.EXECUTION_RUNTIME_RELOADING })).toBe(true);
+    expect(res.writes.join("")).toContain("event: lucy_runtime_reload");
+    expect(notified).toBe(1);
+    expect(res.writableEnded).toBe(true);
+  });
+
+  it("flushes a notice queued before headers even after the reload window closed", () => {
+    markProcessServing();
+    const res = fakeResponse();
+    const mutable = res as unknown as { headersSent: boolean };
+    mutable.headersSent = false;
+    let notified = 0;
+    work.registerReloadSseSubscription(res, () => { notified += 1; });
+    const lease = work.acquireMcpReloadWindow("reload-pending", Date.now() + 60_000);
+    expect(work.notifyReloadSseSubscription(res, { reason: work.EXECUTION_RUNTIME_RELOADING, generation: 7 })).toBe(false);
+    lease.release();
+    expect(res.writes).toHaveLength(0);
+    mutable.headersSent = true;
+    expect(work.flushPendingReloadSseNotice(res)).toBe(true);
+    expect(res.writes.join("")).toContain("event: lucy_runtime_reload");
+    expect(res.writes.join("")).toContain('"generation":7');
+    expect(notified).toBe(1);
+    expect(res.writableEnded).toBe(true);
+    expect(work.flushPendingReloadSseNotice(res)).toBe(false);
+  });
+
+  it("writes only one reload notice per stream even if notified twice", () => {
+    markProcessServing();
+    const res = fakeResponse();
+    work.registerReloadSseSubscription(res);
+    expect(work.notifyReloadSseSubscription(res, { reason: work.EXECUTION_RUNTIME_RELOADING })).toBe(true);
+    expect(work.notifyReloadSseSubscription(res, { reason: work.EXECUTION_RUNTIME_RELOADING })).toBe(false);
+    expect(res.writes).toHaveLength(1);
   });
 });
