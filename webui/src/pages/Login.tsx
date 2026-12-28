@@ -286,6 +286,10 @@ export function LoginPage() {
           >
             查看系统手册
           </Link>
+          {" · "}
+          <Link className="underline underline-offset-2" to="/start" data-testid="login-start-link">
+            接入首页
+          </Link>
         </p>
       </div>
     </div>

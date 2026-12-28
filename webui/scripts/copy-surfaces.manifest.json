@@ -196,6 +196,18 @@
         }
       ]
     },
+    "src/pages/Start.tsx": {
+      "callSites": 1,
+      "surfaces": [
+        {
+          "id": "start-client-config",
+          "label": "接入首页：复制客户端配置（JSON／Codex TOML）",
+          "route": "/start",
+          "coverage": "click",
+          "case": "UAT-COPY-02m"
+        }
+      ]
+    },
     "src/components/MarkdownPreview.tsx": {
       "callSites": 1,
       "surfaces": [

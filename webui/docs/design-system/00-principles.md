@@ -4,13 +4,15 @@
 |---|---|
 | 文档名称 | Lucy WebUI 设计原则 |
 | 文档类型 | Spec |
-| 版本 | v1.0 |
-| 撰写日期 | 2026-08-04 |
+| 版本 | v1.1 |
+| 撰写日期 | 2026-08-04（v1.1：2026-12-28） |
 | 撰写人 | Codex |
 | 委托人 | zhangxingchen |
 | 基于材料 | `docs/ui-ux-feedback/README.md` 跨页面治理规则、近期 UI/UX Ledger 反馈 |
 | 适用范围 | Lucy WebUI 所有页面与组件的设计决策基线 |
 | 输出位置 | `webui/docs/design-system/00-principles.md` |
+
+> 全局范围：本目录是 Lucy WebUI 所有可见面的唯一全局设计基线，覆盖管理台、`/help` 文档站与公开页。`/help` 的专门规则见 `21-patterns-docs-site.md`；`/start` 的独立落地页例外见 `99-governance.md`。
 
 ## 目标
 

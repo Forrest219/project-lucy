@@ -17,6 +17,7 @@
  * 事实源（运行时，唯一）：
  *   - `webui/server/proxy/acl.ts` → `DATA_PLANE_TOOLS` / `META_TOOLS` / `CONTEXT_TOOLS`
  *   - `webui/server/ops/control-plane.ts` → `CONTROL_PLANE_TOOLS`（`name` 字段）
+ *   - `webui/server/mcp/tool-registry.ts` → `TOOL_REGISTRY`（`canonicalName` 字段）
  *
  * 手册侧：`docs/SYSTEM_HANDBOOK.md` 该节区间内的 markdown 表格**第一格**里
  * 被反引号包裹的小写 snake_case token。每个工具一行（允许一格多个，如
@@ -40,6 +41,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const HANDBOOK_PATH = "docs/SYSTEM_HANDBOOK.md";
 const ACL_PATH = "webui/server/proxy/acl.ts";
 const CONTROL_PLANE_PATH = "webui/server/ops/control-plane.ts";
+const TOOL_REGISTRY_PATH = "webui/server/mcp/tool-registry.ts";
 
 /**
  * Thrown when the handbook's 可用工具面 tool list and the runtime tool registry
@@ -137,7 +139,8 @@ function findArrayLiteralStart(sourceText, declIdx, constName, filePath) {
  * the result.
  */
 export function extractStringArray(sourceText, constName, filePath) {
-  const declIdx = sourceText.indexOf(`const ${constName}`);
+  const declMatch = new RegExp(`\\bconst\\s+${constName}\\b`).exec(sourceText);
+  const declIdx = declMatch ? declMatch.index : -1;
   if (declIdx === -1) {
     throw new ToolSurfaceError(
       `could not locate \`const ${constName}\` in ${filePath}; ` +
@@ -164,11 +167,13 @@ export function extractStringArray(sourceText, constName, filePath) {
 }
 
 /**
- * Extract the `name: "xxx"` fields of an array of tool-spec objects
- * (`CONTROL_PLANE_TOOLS` in `webui/server/ops/control-plane.ts`).
+ * Extract the `<fieldName>: "xxx"` fields of an array of tool-spec objects
+ * (`CONTROL_PLANE_TOOLS` in `webui/server/ops/control-plane.ts` or
+ * `TOOL_REGISTRY` in `webui/server/mcp/tool-registry.ts`).
  */
-export function extractObjectArrayNames(sourceText, constName, filePath) {
-  const declIdx = sourceText.indexOf(`const ${constName}`);
+export function extractObjectArrayNames(sourceText, constName, filePath, fieldName = "name") {
+  const declMatch = new RegExp(`\\bconst\\s+${constName}\\b`).exec(sourceText);
+  const declIdx = declMatch ? declMatch.index : -1;
   if (declIdx === -1) {
     throw new ToolSurfaceError(
       `could not locate \`const ${constName}\` in ${filePath}; ` +
@@ -179,7 +184,7 @@ export function extractObjectArrayNames(sourceText, constName, filePath) {
   const closeIdx = findClosingBracket(sourceText, openIdx);
   const body = sourceText.slice(openIdx + 1, closeIdx);
   const names = [];
-  const nameRe = /\bname:\s*"([A-Za-z_][A-Za-z0-9_]*)"/g;
+  const nameRe = new RegExp(`\\b${fieldName}:\\s*"([A-Za-z_][A-Za-z0-9_]*)"`, "g");
   let match;
   while ((match = nameRe.exec(body)) !== null) {
     names.push(match[1]);
@@ -196,16 +201,19 @@ export function extractObjectArrayNames(sourceText, constName, filePath) {
 /**
  * Read the **complete** set of grantable MCP tool names from the runtime.
  *
- * Four registries, unioned:
+ * Six registries, unioned:
  *   - `DATA_PLANE_TOOLS`   — query / read / validate tools
  *   - `META_TOOLS`         — catalog / discovery / question-trace tools
  *   - `CONTEXT_TOOLS`      — Wiki + Skill discover/read channels (subset of META today)
- *   - `CONTROL_PLANE_TOOLS` — `lucy_ops_*` control-plane tools
+ *   - `CONTROL_PLANE_TOOLS` — `lucy_ops_*` / `gov_*` / `ops_*` control-plane tools
+ *   - `TOOL_REGISTRY`      — REQ-0252 canonical MCP tool names (`canonicalName`)
+ *   - `PRUNING_TOOLS`      — REQ-0199 field exposure / table profiling tools
  */
 export function readRuntimeToolNames(root = ROOT) {
   const aclPath = path.join(root, ACL_PATH);
   const controlPlanePath = path.join(root, CONTROL_PLANE_PATH);
-  for (const p of [aclPath, controlPlanePath]) {
+  const toolRegistryPath = path.join(root, TOOL_REGISTRY_PATH);
+  for (const p of [aclPath, controlPlanePath, toolRegistryPath]) {
     if (!existsSync(p)) {
       throw new ToolSurfaceError(
         `runtime source not found at ${p}; expected \`${path.relative(root, p)}\` at repo root.`
@@ -214,11 +222,15 @@ export function readRuntimeToolNames(root = ROOT) {
   }
   const aclText = readFileSync(aclPath, "utf8");
   const controlPlaneText = readFileSync(controlPlanePath, "utf8");
+  const toolRegistryText = readFileSync(toolRegistryPath, "utf8");
   const names = new Set();
   for (const name of extractStringArray(aclText, "DATA_PLANE_TOOLS", ACL_PATH)) names.add(name);
   for (const name of extractStringArray(aclText, "META_TOOLS", ACL_PATH)) names.add(name);
   for (const name of extractStringArray(aclText, "CONTEXT_TOOLS", ACL_PATH)) names.add(name);
   for (const name of extractObjectArrayNames(controlPlaneText, "CONTROL_PLANE_TOOLS", CONTROL_PLANE_PATH)) {
+    names.add(name);
+  }
+  for (const name of extractObjectArrayNames(toolRegistryText, "TOOL_REGISTRY", TOOL_REGISTRY_PATH, "canonicalName")) {
     names.add(name);
   }
   if (controlPlaneText.includes("...PRUNING_TOOLS.map(")) {
@@ -251,7 +263,7 @@ const TOOL_NAME_RE = /^[a-z][a-z0-9_]*$/;
  * (e.g. the `sl_query` / `sl_read_source` absolute-deny note) are ignored
  * for the same reason — the canonical table is the single source of truth.
  */
-export function readHandbookToolNames(markdown) {
+function extractAvailableToolsSectionLines(markdown) {
   const lines = markdown.split("\n");
   let start = -1;
   for (let i = 0; i < lines.length; i += 1) {
@@ -287,11 +299,17 @@ export function readHandbookToolNames(markdown) {
     if (inFence) continue;
     sectionLines.push(trimmed);
   }
+  return sectionLines;
+}
+
+export function readHandbookToolNames(markdown) {
+  const sectionLines = extractAvailableToolsSectionLines(markdown);
 
   // Find the canonical tool table: the first table whose header first cell
   // is exactly 「工具」.
   const tableHeaderRe = /^\|\s*工具\s*\|/;
   let names = null;
+  const duplicates = new Set();
   for (let i = 0; i < sectionLines.length; i += 1) {
     const line = sectionLines[i];
     if (!/^\|.*\|$/.test(line)) continue;
@@ -306,7 +324,13 @@ export function readHandbookToolNames(markdown) {
       let match;
       while ((match = tokenRe.exec(firstCell)) !== null) {
         const name = match[1];
-        if (TOOL_NAME_RE.test(name)) names.add(name);
+        if (TOOL_NAME_RE.test(name)) {
+          if (names.has(name)) {
+            duplicates.add(name);
+          } else {
+            names.add(name);
+          }
+        }
       }
     }
     break;
@@ -319,7 +343,44 @@ export function readHandbookToolNames(markdown) {
         `list one grantable tool per row.`
     );
   }
+  if (duplicates.size > 0) {
+    throw new ToolSurfaceError(
+      `duplicate-in-handbook: ${duplicates.size} tool(s) appear more than once in §可用工具面 tool table: ` +
+        [...duplicates].sort().join(", ")
+    );
+  }
   return names;
+}
+
+/**
+ * Verify that explicit total tool counts stated in §可用工具面 prose
+ * match the actual runtime/table tool count.
+ */
+export function assertHandbookProseCounts(markdown, expectedCount) {
+  const sectionLines = extractAvailableToolsSectionLines(markdown);
+  const patterns = [
+    { label: "全部工具（N 个）", re: /全部工具（(\d+)\s*个/g },
+    { label: "把 N 个全开", re: /把\s*(\d+)\s*个全开/g }
+  ];
+  const mismatches = [];
+  for (const line of sectionLines) {
+    for (const { label, re } of patterns) {
+      re.lastIndex = 0;
+      let match;
+      while ((match = re.exec(line)) !== null) {
+        const stated = Number(match[1]);
+        if (stated !== expectedCount) {
+          mismatches.push(`${label} states ${stated}, expected ${expectedCount} (line: "${line}")`);
+        }
+      }
+    }
+  }
+  if (mismatches.length > 0) {
+    throw new ToolSurfaceError(
+      `prose-count-mismatch in §可用工具面 of ${HANDBOOK_PATH}:\n` +
+        mismatches.map((m) => `  - ${m}`).join("\n")
+    );
+  }
 }
 
 /* ------------------------------------------------------------------ *
@@ -354,8 +415,8 @@ export function assertToolSurfaceParity(runtimeNames, handbookNames) {
   throw new ToolSurfaceError(
     `${HANDBOOK_PATH} 可用工具面 tool list does not match the runtime tool registry:\n` +
       lines.map((l) => `  - ${l}`).join("\n") +
-      `\nRuntime truth lives in ${ACL_PATH} (DATA_PLANE_TOOLS / META_TOOLS / CONTEXT_TOOLS) ` +
-      `and ${CONTROL_PLANE_PATH} (CONTROL_PLANE_TOOLS).`
+      `\nRuntime truth lives in ${ACL_PATH} (DATA_PLANE_TOOLS / META_TOOLS / CONTEXT_TOOLS), ` +
+      `${CONTROL_PLANE_PATH} (CONTROL_PLANE_TOOLS), and ${TOOL_REGISTRY_PATH} (TOOL_REGISTRY).`
   );
 }
 
@@ -369,9 +430,11 @@ export function runToolSurfaceCheck(root = ROOT) {
       `handbook not found at ${handbookPath}; expected \`${HANDBOOK_PATH}\` at repo root.`
     );
   }
+  const markdown = readFileSync(handbookPath, "utf8");
   const runtimeNames = readRuntimeToolNames(root);
-  const handbookNames = readHandbookToolNames(readFileSync(handbookPath, "utf8"));
+  const handbookNames = readHandbookToolNames(markdown);
   const count = assertToolSurfaceParity(runtimeNames, handbookNames);
+  assertHandbookProseCounts(markdown, count);
   return { count, runtimeNames, handbookNames };
 }
 
