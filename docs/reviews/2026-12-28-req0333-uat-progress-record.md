@@ -6,7 +6,7 @@
 | Spec / Plan | [Spec v1.1](../specs/lucy-20261227-req0333-audit-trace-month-window-timeout-spec.md) · [Plan v1.1](../plans/lucy-20261227-req0333-audit-trace-month-window-timeout-plan.md) |
 | 来源授权 | [REQ-0333 来源与开发授权记录](../reviews/2026-12-27-req0333-origin-and-authorization.md) |
 | 候选提交 / 镜像 | 最终本地 UAT 镜像 `project-lucy:uat-req0319` @ 提交 `40c133f44215705ba8f0ff817c0269016795910e`（arm64，`gitDirty=false`，含 r7–r10 驱动/探针修正）；腾讯云第 1 轮实测镜像 `project-lucy:req0319-amd64-1e9e29b6adad5a06c200e9dfe3fb0b7c3011777c`（amd64，`sha256:b6f1bdaecc71832373a59d63da367e94405fefca4d1ae6790d23f7fa0a4ecd0c`，rev `1e9e29b6a`） |
-| UAT 套件与跑次 | `UAT-SUITE-REQ0333-AUDIT-TRACE-MONTH-WINDOW` · [最终本地 2C/4Gi r10 5/5](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-local-docker-2c4gi-r10/report.md) · [首败（夹具限流）](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-local-docker-2c4gi-attempt1-fail/report.md) · [腾讯云第 1 轮实测](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-tencent-r1/report.md) |
+| UAT 套件与跑次 | `UAT-SUITE-REQ0333-AUDIT-TRACE-MONTH-WINDOW` · [最终本地 2C/4Gi r10 5/5](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-local-docker-2c4gi-r10/report.md) · [首败（夹具限流）](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-local-docker-2c4gi-attempt1-fail/report.md) · [腾讯云第 1 轮实测](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-tencent-r1/report.md) · [腾讯云第 2 轮升级+压测](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-tencent-r2/report.md) |
 | 结论 | **S5｜功能合同已收口（PASS）**：本地 2C/4Gi r10 5/5（含 M2 同进程 SC-04 证据）与腾讯云第 1 轮 720h 实测通过；不构成可上线结论 |
 
 ## 收口依据
