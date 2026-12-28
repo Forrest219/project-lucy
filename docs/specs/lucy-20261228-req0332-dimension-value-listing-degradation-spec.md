@@ -7,7 +7,8 @@
 | 版本 / 日期 | v0.1（草案） / 2026-12-28 |
 | 需求台 | [REQ-0332](../backlog/entries/REQ-0332-dimension-value-listing-degradation.md) · P2 · 目标版本 `—` |
 | 阶段 | S1 |
-| 状态 | S1｜草案，设计未定稿，终稿未确权，未获开发授权 |
+| 状态 | S1｜草案，设计未定稿，终稿未确权，未获开发授权。2026-12-28 `tl` 独立终审 **BLOCK**（P0×4／P1×7／P2×7），阻断清零前不进入 S2 |
+| 关联评审 | [S1 草案独立终审（BLOCK）](../reviews/2026-12-28-req0332-s1-draft-review.md) |
 | 授权边界 | 委托人 2026-12-28 认可本方向并授权**起草 Spec**；未授权修改运行代码、未授权发版 |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-08 |
 | 关联合同 | [REQ-0212](lucy-20261218-detail-query-sync-index-guidance-spec.md)（`detail_reason` 白名单）· [REQ-0286](lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md)（fail-closed）· [REQ-0309](lucy-20261223-req0309-detail-readiness-reload-cache-and-trace-parity-spec.md)（`detailExecution` trace）· [REQ-0284](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md)（统一失败信封） |
