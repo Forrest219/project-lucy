@@ -540,7 +540,15 @@ export async function updatePublishCoordinatorLockPayload(
   };
   const current = await readPublishCoordinatorLock(projectRoot);
   if (current && !publishLockOwnedBy(current, holder)) return;
-  await writeFile(lockPath(projectRoot), JSON.stringify(next), "utf8");
+  const abs = lockPath(projectRoot);
+  const temp = `${abs}.update-${process.pid}-${randomUUID()}`;
+  try {
+    await writeFile(temp, JSON.stringify(next), { encoding: "utf8", flag: "wx" });
+    await rename(temp, abs);
+  } catch (err) {
+    await rm(temp, { force: true }).catch(() => undefined);
+    throw err;
+  }
   holder.validationId = next.validationId;
   holder.releaseId = next.releaseId;
   holder.phase = next.phase;

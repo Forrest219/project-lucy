@@ -1,0 +1,12 @@
+services:
+  proof:
+    image: ${TEST_IMAGE}
+    pull_policy: never
+    network_mode: none
+    read_only: true
+    cpus: "2.0"
+    mem_limit: 4g
+    tmpfs: ["/tmp"]
+    entrypoint: ["node"]
+    volumes:
+      - ./:/proof:ro
