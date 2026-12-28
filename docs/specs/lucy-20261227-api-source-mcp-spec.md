@@ -7,7 +7,7 @@
 | 需求台 | [REQ-0207](../backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md) · P1 |
 | 目标版本 | v0.47.0 |
 | 排期 | 2026-12-28 委托人批准移出 0.45 核心，解除本项发版阻断。0.46 专项验证与修复，0.47 [核心候选](../roadmap/README.md#req0207)。保留 UAT FAIL 与既有授权 |
-| 专项测试 | [分轮计划与准入条件](../qa/uat/suites/api-source-mcp/special-test-plan.md) |
+| 专项测试 | [分轮计划与准入条件](../qa/uat/suites/api-source-mcp/special-test-plan.md) · [P7 夹具与真实 Agent 复验](../qa/uat/suites/api-source-mcp/runs/2026-12-28-ksxc-p7.md) |
 | 阶段 | S4.2 |
 | 状态 | S4.2｜v1.0 终稿已确权，开发授权已获得，UAT 返工 |
 | 授权边界 | v1.0 已通过独立终审。2026-12-27 委托人授权多 Agent 开发及验收至 S5，不含导航变更和发布 |

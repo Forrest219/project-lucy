@@ -1,0 +1,1188 @@
+{
+  "P6": {
+    "commit": "1b545f73d9cb5d87393b6c0f70a738788d58527b",
+    "host": "ksxc:1.11.1 (KSXC CLI)",
+    "models": [
+      "deepseek-v4.1-flash-1214"
+    ],
+    "fixture": "sha256:ed9c95a66361dca011cbf6bfc5d6dbfac3b039c94271877596309e6532dd37d1",
+    "started": "2026-12-27T18:12:58.016Z",
+    "ended": "2026-12-27T18:18:21.152Z",
+    "runner": "BLOCKED",
+    "outcomes": {
+      "correct": 3,
+      "missing_evidence": 12
+    },
+    "audit": {
+      "initialize:ok:allowed": 33,
+      "notifications/initialized:ok:allowed": 33,
+      "tools/list:ok:allowed": 33,
+      "lucy_catalog:ok:allowed": 15,
+      "lucy_begin_question:ok:allowed": 10,
+      "lucy_read_source:ok:allowed": 24,
+      "lucy_query:ok:allowed": 60,
+      "GET:error:": 33,
+      "DELETE:ok:": 33,
+      "lucy_query:error:field_exposure_unavailable": 1,
+      "lucy_query:error:invalid_arguments:lucy_query:filters_values_required": 1
+    },
+    "summary": {
+      "sessions": 15,
+      "turns": 33,
+      "verified": 13,
+      "tools": 111,
+      "queries": 62,
+      "totalMs": 323122,
+      "medianMs": 15622
+    },
+    "scenarios": {
+      "SIMPLE_WARM": {
+        "sessions": 3,
+        "turns": 3,
+        "verified": 3,
+        "tools": 11,
+        "queries": 3,
+        "totalMs": 19531,
+        "medianMs": 6327
+      },
+      "FOLLOW_WARM": {
+        "sessions": 3,
+        "turns": 9,
+        "verified": 3,
+        "tools": 14,
+        "queries": 6,
+        "totalMs": 48240,
+        "medianMs": 16346
+      },
+      "FOLLOW_REGION_WARM": {
+        "sessions": 3,
+        "turns": 9,
+        "verified": 3,
+        "tools": 18,
+        "queries": 9,
+        "totalMs": 50485,
+        "medianMs": 16864
+      },
+      "FOLLOW_JOIN_WARM": {
+        "sessions": 3,
+        "turns": 9,
+        "verified": 1,
+        "tools": 53,
+        "queries": 40,
+        "totalMs": 169112,
+        "medianMs": 53698
+      },
+      "JOIN_WARM": {
+        "sessions": 3,
+        "turns": 3,
+        "verified": 3,
+        "tools": 15,
+        "queries": 4,
+        "totalMs": 35754,
+        "medianMs": 13200
+      }
+    },
+    "sessions": [
+      {
+        "scenario": "SIMPLE_WARM",
+        "sample": 1,
+        "runner": "correct",
+        "elapsedMs": 6327,
+        "turnsMs": [
+          6327
+        ],
+        "toolCalls": 4,
+        "queries": 1,
+        "supplement": [
+          "total_query_active_rows"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      },
+      {
+        "scenario": "SIMPLE_WARM",
+        "sample": 2,
+        "runner": "correct",
+        "elapsedMs": 7000,
+        "turnsMs": [
+          7000
+        ],
+        "toolCalls": 3,
+        "queries": 1,
+        "supplement": [
+          "total_query_active_rows"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      },
+      {
+        "scenario": "SIMPLE_WARM",
+        "sample": 3,
+        "runner": "correct",
+        "elapsedMs": 6204,
+        "turnsMs": [
+          6204
+        ],
+        "toolCalls": 4,
+        "queries": 1,
+        "supplement": [
+          "total_query_active_rows"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      },
+      {
+        "scenario": "FOLLOW_WARM",
+        "sample": 1,
+        "runner": "missing_evidence",
+        "elapsedMs": 17794,
+        "turnsMs": [
+          8200,
+          6446,
+          3147
+        ],
+        "toolCalls": 5,
+        "queries": 2,
+        "supplement": [
+          "november_query_active_rows",
+          "december_query_active_rows"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      },
+      {
+        "scenario": "FOLLOW_WARM",
+        "sample": 2,
+        "runner": "missing_evidence",
+        "elapsedMs": 14100,
+        "turnsMs": [
+          6460,
+          3660,
+          3980
+        ],
+        "toolCalls": 5,
+        "queries": 2,
+        "supplement": [
+          "november_query_active_rows",
+          "december_query_active_rows",
+          "mom_signed"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      },
+      {
+        "scenario": "FOLLOW_WARM",
+        "sample": 3,
+        "runner": "missing_evidence",
+        "elapsedMs": 16346,
+        "turnsMs": [
+          8237,
+          5486,
+          2623
+        ],
+        "toolCalls": 4,
+        "queries": 2,
+        "supplement": [
+          "november_query_active_rows",
+          "december_query_active_rows"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      },
+      {
+        "scenario": "FOLLOW_REGION_WARM",
+        "sample": 1,
+        "runner": "missing_evidence",
+        "elapsedMs": 18405,
+        "turnsMs": [
+          6656,
+          6273,
+          5476
+        ],
+        "toolCalls": 6,
+        "queries": 3,
+        "supplement": [
+          "november_query_active_rows",
+          "region_query_active_rows",
+          "margin_query_active_rows"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      },
+      {
+        "scenario": "FOLLOW_REGION_WARM",
+        "sample": 2,
+        "runner": "missing_evidence",
+        "elapsedMs": 16864,
+        "turnsMs": [
+          7318,
+          4795,
+          4751
+        ],
+        "toolCalls": 6,
+        "queries": 3,
+        "supplement": [
+          "november_query_active_rows",
+          "region_query_active_rows",
+          "margin_query_active_rows"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      },
+      {
+        "scenario": "FOLLOW_REGION_WARM",
+        "sample": 3,
+        "runner": "missing_evidence",
+        "elapsedMs": 15216,
+        "turnsMs": [
+          6127,
+          5093,
+          3996
+        ],
+        "toolCalls": 6,
+        "queries": 3,
+        "supplement": [
+          "november_query_active_rows",
+          "region_query_active_rows",
+          "margin_query_active_rows"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      },
+      {
+        "scenario": "FOLLOW_JOIN_WARM",
+        "sample": 1,
+        "runner": "missing_evidence",
+        "elapsedMs": 53698,
+        "turnsMs": [
+          6714,
+          28518,
+          18466
+        ],
+        "toolCalls": 21,
+        "queries": 17,
+        "supplement": [
+          "sales_query_active_rows"
+        ],
+        "unresolved": [
+          "returns_query",
+          "return_manager_query"
+        ],
+        "verified": false,
+        "setFilters": 8,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": [
+          "field_exposure_unavailable",
+          "invalid_arguments:lucy_query:filters_values_required"
+        ]
+      },
+      {
+        "scenario": "FOLLOW_JOIN_WARM",
+        "sample": 2,
+        "runner": "missing_evidence",
+        "elapsedMs": 43318,
+        "turnsMs": [
+          12884,
+          16368,
+          14065
+        ],
+        "toolCalls": 11,
+        "queries": 7,
+        "supplement": [
+          "sales_query_active_rows",
+          "returns_query_active_rows",
+          "return_manager_query_active_rows"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 2,
+        "allThree": 1,
+        "queryErrors": []
+      },
+      {
+        "scenario": "FOLLOW_JOIN_WARM",
+        "sample": 3,
+        "runner": "missing_evidence",
+        "elapsedMs": 72096,
+        "turnsMs": [
+          11019,
+          40846,
+          20231
+        ],
+        "toolCalls": 21,
+        "queries": 16,
+        "supplement": [
+          "sales_query_active_rows",
+          "returns_query_active_rows",
+          "return_manager_query_active_rows"
+        ],
+        "unresolved": [
+          "return_manager_answer"
+        ],
+        "verified": false,
+        "setFilters": 0,
+        "ordersReturns": 7,
+        "allThree": 1,
+        "queryErrors": []
+      },
+      {
+        "scenario": "JOIN_WARM",
+        "sample": 1,
+        "runner": "missing_evidence",
+        "elapsedMs": 13200,
+        "turnsMs": [
+          13200
+        ],
+        "toolCalls": 5,
+        "queries": 1,
+        "supplement": [
+          "manager_query_active_rows"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      },
+      {
+        "scenario": "JOIN_WARM",
+        "sample": 2,
+        "runner": "missing_evidence",
+        "elapsedMs": 6932,
+        "turnsMs": [
+          6932
+        ],
+        "toolCalls": 4,
+        "queries": 1,
+        "supplement": [
+          "manager_query_active_rows"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      },
+      {
+        "scenario": "JOIN_WARM",
+        "sample": 3,
+        "runner": "missing_evidence",
+        "elapsedMs": 15622,
+        "turnsMs": [
+          15622
+        ],
+        "toolCalls": 6,
+        "queries": 2,
+        "supplement": [
+          "manager_query_active_rows"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      }
+    ],
+    "streamClosed": 33,
+    "turnsMatchedByTimeAndToolCounts": 33
+  },
+  "P7": {
+    "commit": "1e53bd7e8bdc528c87e86e3bfc8d279c7a0749c1",
+    "host": "ksxc:1.11.1 (KSXC CLI)",
+    "models": [
+      "deepseek-v4.1-flash-1214"
+    ],
+    "fixture": "sha256:ed9c95a66361dca011cbf6bfc5d6dbfac3b039c94271877596309e6532dd37d1",
+    "started": "2026-12-28T09:47:03.637Z",
+    "ended": "2026-12-28T09:52:42.083Z",
+    "runner": "BLOCKED",
+    "outcomes": {
+      "correct": 3,
+      "missing_evidence": 12
+    },
+    "audit": {
+      "initialize:ok:allowed": 33,
+      "notifications/initialized:ok:allowed": 33,
+      "tools/list:ok:allowed": 33,
+      "lucy_catalog:ok:allowed": 15,
+      "lucy_read_source:ok:allowed": 24,
+      "lucy_begin_question:ok:allowed": 11,
+      "lucy_query:ok:allowed": 46,
+      "GET:error:": 33,
+      "DELETE:ok:": 33
+    },
+    "summary": {
+      "sessions": 15,
+      "turns": 33,
+      "verified": 13,
+      "tools": 96,
+      "queries": 46,
+      "totalMs": 338428,
+      "medianMs": 18673
+    },
+    "scenarios": {
+      "SIMPLE_WARM": {
+        "sessions": 3,
+        "turns": 3,
+        "verified": 3,
+        "tools": 10,
+        "queries": 3,
+        "totalMs": 25765,
+        "medianMs": 8370
+      },
+      "FOLLOW_WARM": {
+        "sessions": 3,
+        "turns": 9,
+        "verified": 3,
+        "tools": 15,
+        "queries": 6,
+        "totalMs": 57169,
+        "medianMs": 18864
+      },
+      "FOLLOW_REGION_WARM": {
+        "sessions": 3,
+        "turns": 9,
+        "verified": 3,
+        "tools": 18,
+        "queries": 9,
+        "totalMs": 57309,
+        "medianMs": 18238
+      },
+      "FOLLOW_JOIN_WARM": {
+        "sessions": 3,
+        "turns": 9,
+        "verified": 1,
+        "tools": 38,
+        "queries": 23,
+        "totalMs": 156871,
+        "medianMs": 45103
+      },
+      "JOIN_WARM": {
+        "sessions": 3,
+        "turns": 3,
+        "verified": 3,
+        "tools": 15,
+        "queries": 5,
+        "totalMs": 41314,
+        "medianMs": 12331
+      }
+    },
+    "sessions": [
+      {
+        "scenario": "SIMPLE_WARM",
+        "sample": 1,
+        "runner": "correct",
+        "elapsedMs": 9094,
+        "turnsMs": [
+          9094
+        ],
+        "toolCalls": 4,
+        "queries": 1,
+        "supplement": [
+          "total_query_active_rows"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      },
+      {
+        "scenario": "SIMPLE_WARM",
+        "sample": 2,
+        "runner": "correct",
+        "elapsedMs": 8301,
+        "turnsMs": [
+          8301
+        ],
+        "toolCalls": 3,
+        "queries": 1,
+        "supplement": [
+          "total_query_active_rows"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      },
+      {
+        "scenario": "SIMPLE_WARM",
+        "sample": 3,
+        "runner": "correct",
+        "elapsedMs": 8370,
+        "turnsMs": [
+          8370
+        ],
+        "toolCalls": 3,
+        "queries": 1,
+        "supplement": [
+          "total_query_active_rows"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      },
+      {
+        "scenario": "FOLLOW_WARM",
+        "sample": 1,
+        "runner": "missing_evidence",
+        "elapsedMs": 18673,
+        "turnsMs": [
+          9898,
+          4605,
+          4170
+        ],
+        "toolCalls": 5,
+        "queries": 2,
+        "supplement": [
+          "november_query_active_rows",
+          "december_query_active_rows",
+          "mom_one_decimal"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      },
+      {
+        "scenario": "FOLLOW_WARM",
+        "sample": 2,
+        "runner": "missing_evidence",
+        "elapsedMs": 19632,
+        "turnsMs": [
+          11143,
+          4721,
+          3768
+        ],
+        "toolCalls": 5,
+        "queries": 2,
+        "supplement": [
+          "november_query_active_rows",
+          "december_query_active_rows",
+          "mom_signed"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      },
+      {
+        "scenario": "FOLLOW_WARM",
+        "sample": 3,
+        "runner": "missing_evidence",
+        "elapsedMs": 18864,
+        "turnsMs": [
+          11581,
+          4288,
+          2995
+        ],
+        "toolCalls": 5,
+        "queries": 2,
+        "supplement": [
+          "november_query_active_rows",
+          "december_query_active_rows",
+          "mom_signed"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      },
+      {
+        "scenario": "FOLLOW_REGION_WARM",
+        "sample": 1,
+        "runner": "missing_evidence",
+        "elapsedMs": 18238,
+        "turnsMs": [
+          6878,
+          5260,
+          6100
+        ],
+        "toolCalls": 6,
+        "queries": 3,
+        "supplement": [
+          "november_query_active_rows",
+          "region_query_active_rows",
+          "margin_query_active_rows"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      },
+      {
+        "scenario": "FOLLOW_REGION_WARM",
+        "sample": 2,
+        "runner": "missing_evidence",
+        "elapsedMs": 17871,
+        "turnsMs": [
+          7366,
+          4966,
+          5539
+        ],
+        "toolCalls": 6,
+        "queries": 3,
+        "supplement": [
+          "november_query_active_rows",
+          "region_query_active_rows",
+          "margin_query_active_rows"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      },
+      {
+        "scenario": "FOLLOW_REGION_WARM",
+        "sample": 3,
+        "runner": "missing_evidence",
+        "elapsedMs": 21200,
+        "turnsMs": [
+          8174,
+          4876,
+          8151
+        ],
+        "toolCalls": 6,
+        "queries": 3,
+        "supplement": [
+          "november_query_active_rows",
+          "region_query_active_rows",
+          "margin_query_active_rows"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      },
+      {
+        "scenario": "FOLLOW_JOIN_WARM",
+        "sample": 1,
+        "runner": "missing_evidence",
+        "elapsedMs": 44459,
+        "turnsMs": [
+          7382,
+          26272,
+          10805
+        ],
+        "toolCalls": 10,
+        "queries": 5,
+        "supplement": [
+          "sales_query_active_rows",
+          "return_manager_query_active_rows"
+        ],
+        "unresolved": [
+          "returns_query",
+          "return_manager_answer"
+        ],
+        "verified": false,
+        "setFilters": 0,
+        "ordersReturns": 4,
+        "allThree": 1,
+        "queryErrors": []
+      },
+      {
+        "scenario": "FOLLOW_JOIN_WARM",
+        "sample": 2,
+        "runner": "missing_evidence",
+        "elapsedMs": 45103,
+        "turnsMs": [
+          11024,
+          23063,
+          11015
+        ],
+        "toolCalls": 14,
+        "queries": 9,
+        "supplement": [
+          "sales_query_active_rows",
+          "returns_query_active_rows",
+          "return_manager_query_active_rows"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 3,
+        "allThree": 1,
+        "queryErrors": []
+      },
+      {
+        "scenario": "FOLLOW_JOIN_WARM",
+        "sample": 3,
+        "runner": "missing_evidence",
+        "elapsedMs": 67309,
+        "turnsMs": [
+          13649,
+          29653,
+          24007
+        ],
+        "toolCalls": 14,
+        "queries": 9,
+        "supplement": [
+          "sales_query_active_rows",
+          "return_manager_query_active_rows"
+        ],
+        "unresolved": [
+          "returns_query"
+        ],
+        "verified": false,
+        "setFilters": 0,
+        "ordersReturns": 4,
+        "allThree": 1,
+        "queryErrors": []
+      },
+      {
+        "scenario": "JOIN_WARM",
+        "sample": 1,
+        "runner": "missing_evidence",
+        "elapsedMs": 21163,
+        "turnsMs": [
+          21163
+        ],
+        "toolCalls": 6,
+        "queries": 2,
+        "supplement": [
+          "manager_query_active_rows"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      },
+      {
+        "scenario": "JOIN_WARM",
+        "sample": 2,
+        "runner": "missing_evidence",
+        "elapsedMs": 12331,
+        "turnsMs": [
+          12331
+        ],
+        "toolCalls": 5,
+        "queries": 2,
+        "supplement": [
+          "manager_query_active_rows"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      },
+      {
+        "scenario": "JOIN_WARM",
+        "sample": 3,
+        "runner": "missing_evidence",
+        "elapsedMs": 7820,
+        "turnsMs": [
+          7820
+        ],
+        "toolCalls": 4,
+        "queries": 1,
+        "supplement": [
+          "manager_query_active_rows"
+        ],
+        "unresolved": [],
+        "verified": true,
+        "setFilters": 0,
+        "ordersReturns": 0,
+        "allThree": 0,
+        "queryErrors": []
+      }
+    ],
+    "streamClosed": 33,
+    "turnsMatchedByTimeAndToolCounts": 33,
+    "sqlCrossCheck": [
+      {
+        "sample": 1,
+        "returnedQuery": [
+          {
+            "columns": [
+              "returned",
+              "is_deleted",
+              "total_sales",
+              "order_count"
+            ],
+            "returned": true,
+            "amount": true,
+            "orders": true,
+            "extraCount": null,
+            "active": true
+          }
+        ],
+        "returnedAnswer": true,
+        "groups": 4,
+        "managerAmount": 4,
+        "regionManagerAmount": 0
+      },
+      {
+        "sample": 2,
+        "returnedQuery": [
+          {
+            "columns": [
+              "returned",
+              "total_sales",
+              "order_count"
+            ],
+            "returned": true,
+            "amount": true,
+            "orders": true,
+            "extraCount": null,
+            "active": null
+          }
+        ],
+        "returnedAnswer": true,
+        "groups": 4,
+        "managerAmount": 4,
+        "regionManagerAmount": 4
+      },
+      {
+        "sample": 3,
+        "returnedQuery": [
+          {
+            "columns": [
+              "returned",
+              "total_sales",
+              "order_count",
+              "returned_order_count"
+            ],
+            "returned": true,
+            "amount": true,
+            "orders": true,
+            "extraCount": true,
+            "active": null
+          }
+        ],
+        "returnedAnswer": true,
+        "groups": 4,
+        "managerAmount": 4,
+        "regionManagerAmount": 4
+      }
+    ]
+  },
+  "replay": {
+    "precheckBefore": "positive_detail",
+    "precheckApplied": {
+      "ready": true,
+      "changed": true,
+      "generation": 1
+    },
+    "precheckRepeat": {
+      "ready": true,
+      "changed": false,
+      "generation": 1
+    },
+    "candidateIndex": {
+      "ready": true,
+      "changed": true,
+      "generation": 1
+    },
+    "candidateBoundary": "PASS",
+    "cases": [
+      {
+        "replay": 5,
+        "rows": 60,
+        "pass": true
+      },
+      {
+        "profile": "canonical",
+        "op": "in",
+        "n": null,
+        "joins": true,
+        "schema": true,
+        "code": "filters_values_required",
+        "error": true,
+        "pass": true
+      },
+      {
+        "profile": "canonical",
+        "op": "in",
+        "n": 0,
+        "joins": true,
+        "schema": true,
+        "code": "filters_values_required",
+        "error": true,
+        "pass": true
+      },
+      {
+        "profile": "canonical",
+        "op": "in",
+        "n": 1,
+        "joins": true,
+        "schema": true,
+        "code": null,
+        "error": false,
+        "pass": true
+      },
+      {
+        "profile": "canonical",
+        "op": "in",
+        "n": 32,
+        "joins": true,
+        "schema": true,
+        "code": null,
+        "error": false,
+        "pass": true
+      },
+      {
+        "profile": "canonical",
+        "op": "in",
+        "n": 33,
+        "joins": true,
+        "schema": true,
+        "code": "filters_values_too_many",
+        "error": true,
+        "pass": true
+      },
+      {
+        "profile": "canonical",
+        "op": "in",
+        "n": 60,
+        "joins": true,
+        "schema": true,
+        "code": "filters_values_too_many",
+        "error": true,
+        "pass": true
+      },
+      {
+        "profile": "canonical",
+        "op": "not_in",
+        "n": null,
+        "joins": true,
+        "schema": true,
+        "code": "filters_values_required",
+        "error": true,
+        "pass": true
+      },
+      {
+        "profile": "canonical",
+        "op": "not_in",
+        "n": 0,
+        "joins": true,
+        "schema": true,
+        "code": "filters_values_required",
+        "error": true,
+        "pass": true
+      },
+      {
+        "profile": "canonical",
+        "op": "not_in",
+        "n": 1,
+        "joins": true,
+        "schema": true,
+        "code": null,
+        "error": false,
+        "pass": true
+      },
+      {
+        "profile": "canonical",
+        "op": "not_in",
+        "n": 32,
+        "joins": true,
+        "schema": true,
+        "code": null,
+        "error": false,
+        "pass": true
+      },
+      {
+        "profile": "canonical",
+        "op": "not_in",
+        "n": 33,
+        "joins": true,
+        "schema": true,
+        "code": "filters_values_too_many",
+        "error": true,
+        "pass": true
+      },
+      {
+        "profile": "canonical",
+        "op": "not_in",
+        "n": 60,
+        "joins": true,
+        "schema": true,
+        "code": "filters_values_too_many",
+        "error": true,
+        "pass": true
+      },
+      {
+        "profile": "legacy",
+        "op": "in",
+        "n": null,
+        "joins": false,
+        "schema": true,
+        "code": "filters_values_required",
+        "error": true,
+        "pass": true
+      },
+      {
+        "profile": "legacy",
+        "op": "in",
+        "n": 0,
+        "joins": false,
+        "schema": true,
+        "code": "filters_values_required",
+        "error": true,
+        "pass": true
+      },
+      {
+        "profile": "legacy",
+        "op": "in",
+        "n": 1,
+        "joins": false,
+        "schema": true,
+        "code": null,
+        "error": false,
+        "pass": true
+      },
+      {
+        "profile": "legacy",
+        "op": "in",
+        "n": 32,
+        "joins": false,
+        "schema": true,
+        "code": null,
+        "error": false,
+        "pass": true
+      },
+      {
+        "profile": "legacy",
+        "op": "in",
+        "n": 33,
+        "joins": false,
+        "schema": true,
+        "code": "filters_values_too_many",
+        "error": true,
+        "pass": true
+      },
+      {
+        "profile": "legacy",
+        "op": "in",
+        "n": 60,
+        "joins": false,
+        "schema": true,
+        "code": "filters_values_too_many",
+        "error": true,
+        "pass": true
+      },
+      {
+        "profile": "legacy",
+        "op": "not_in",
+        "n": null,
+        "joins": false,
+        "schema": true,
+        "code": "filters_values_required",
+        "error": true,
+        "pass": true
+      },
+      {
+        "profile": "legacy",
+        "op": "not_in",
+        "n": 0,
+        "joins": false,
+        "schema": true,
+        "code": "filters_values_required",
+        "error": true,
+        "pass": true
+      },
+      {
+        "profile": "legacy",
+        "op": "not_in",
+        "n": 1,
+        "joins": false,
+        "schema": true,
+        "code": null,
+        "error": false,
+        "pass": true
+      },
+      {
+        "profile": "legacy",
+        "op": "not_in",
+        "n": 32,
+        "joins": false,
+        "schema": true,
+        "code": null,
+        "error": false,
+        "pass": true
+      },
+      {
+        "profile": "legacy",
+        "op": "not_in",
+        "n": 33,
+        "joins": false,
+        "schema": true,
+        "code": "filters_values_too_many",
+        "error": true,
+        "pass": true
+      },
+      {
+        "profile": "legacy",
+        "op": "not_in",
+        "n": 60,
+        "joins": false,
+        "schema": true,
+        "code": "filters_values_too_many",
+        "error": true,
+        "pass": true
+      }
+    ]
+  }
+}
