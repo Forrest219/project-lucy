@@ -6,7 +6,7 @@
  * Plan: docs/plans/lucy-20261123-mcp-inquiry-performance-baseline-plan.md Task 4
  *
  * TDD: these tests were written against ../lib/mcp-inquiry-performance-agent.mjs
- * and drive it with an INJECTED fake adapter and a MANUAL clock only.
+ * and drive it with an injected adapter, manual clock and synthetic CLI.
  * No live host, no network, no Docker, no product code.
  * The real host execution path is wired in the module but runs in Task 5/7.
  */
@@ -17,7 +17,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, describe, test } from "node:test";
 
-import { validateAttempt } from "../lib/mcp-inquiry-performance-evidence.mjs";
+import { buildBaselineCandidate, scenarioGroupKey, validateAttempt } from "../lib/mcp-inquiry-performance-evidence.mjs";
 import {
   aggregatePerformance,
   checkAttemptOutcomes,
@@ -327,6 +327,18 @@ describe("computeTurnMilestones (Spec §4.2)", () => {
     assert.equal(m.firstTokenMs, 500);
     assert.equal(m.finalAnswerMs, 900);
     assert.equal(m.turnWallClockMs, 1_000);
+  });
+
+  test("a tool-use preamble does not count as the first final-answer token", () => {
+    const { firstObservableMs, firstTokenMs } = computeTurnMilestones({
+      questionStartedAt: 0, turnEndedAt: 55, finalAnswerAt: 54,
+      events: [
+        { type: "delta", atMs: 1 }, { type: "tool", atMs: 5 },
+        { type: "tool_result", atMs: 40 }, { type: "delta", atMs: 50 }
+      ]
+    });
+    assert.equal(firstObservableMs, 1);
+    assert.equal(firstTokenMs, 50);
   });
 
   test("first token is never fabricated from initialize/session or tool events", () => {
@@ -781,6 +793,9 @@ describe("provider error receipts (D21)", () => {
     ];
     const result = await runAgentPerformanceJourneys(baseOptions(clock, scripts, { samplesPerScenario: 20 }));
     assert.equal(result.attempts.length, 21); // 20 plan items + 1 bounded retry
+    assert.equal(result.scenarios[0].failedCount, 0); // D21⑧ excludes the proven transient
+    assert.equal(result.scenarios[0].correctCount, 20);
+    assert.equal(result.status, "PASS");
     const [failed, retried] = result.attempts;
     assert.equal(failed.outcome, "error");
     assert.equal(failed.statusCode, 429);
@@ -865,7 +880,31 @@ describe("provider error receipts (D21)", () => {
     const prov = classifyProviderErrors(result.attempts);
     assert.equal(prov.attempts[0].classification, "lucy_error");
     assert.equal(prov.scenarios.SIMPLE_WARM.verdict, "FAIL");
-    assert.ok(prov.problems.some((p) => p.includes("relabel rejected")));
+    assert.equal(result.attempts.length, 1);
+    assert.equal(result.attempts[0].claimedClass, null);
+    const forged = classifyProviderErrors([{ ...result.attempts[0], claimedClass: "providerError" }]);
+    assert.ok(forged.problems.some((p) => p.includes("relabel rejected")));
+  });
+
+  test("a failed Lucy tool result stays in evidence even when the answer and a later query are correct", async () => {
+    const options = baseOptions(manualClock(), [turnScript({
+      events: [
+        { type: "tool", hostToolId: "failed", name: "mcp__lucy__data_query_run" },
+        { type: "tool_result", hostToolId: "failed", isError: true },
+        { type: "tool", hostToolId: "good", name: "mcp__lucy__data_query_run" },
+        { type: "tool_result", hostToolId: "good", result: { order_count: 1000, total_sales: 1459476.0953 } }
+      ],
+      providerReceipt: { statusCode: 500, timestamp: "2026-11-26T00:00:02Z" }
+    })], { samplesPerScenario: 1 });
+    const result = await runAgentPerformanceJourneys(options);
+    assert.equal(result.status, "FAIL");
+    assert.equal(result.attempts.length, 1);
+    const [a] = result.attempts;
+    assert.equal(a.errorClass, "lucy_error");
+    assert.equal(a.mcpCalls[1].isError, true);
+    assert.equal(a.toolTrace[1].isError, true);
+    assert.equal(a.claimedClass, null);
+    assert.equal(a.finalCorrectAnswerMs, "not_available");
   });
 
   test("retries are bounded at 2 per plan item (D21①)", async () => {
@@ -1142,5 +1181,100 @@ describe("observation overhead A/B", () => {
   test("insufficient samples cannot judge the A/B (BLOCKED)", () => {
     const r = compareObservationOverhead({ detailedSamples: [1_000, 1_100], minimalSamples: [1_000] });
     assert.equal(r.verdict, "BLOCKED");
+  });
+});
+
+describe("formal Agent evidence", () => {
+  test("accepted groups compare by host, environment and lane including c20 and c50", async () => {
+    const scenarios = [simpleScenario(), concurrentScenario({ waves: 3 }),
+      concurrentScenario({ scenarioId: "CONCURRENT_C50_SIMPLE", concurrencyGroup: "c50", waves: 3 })];
+    const identities = Array.from({ length: 50 }, (_, i) => ({ identityId: "id-" + i, role: i % 2 ? "role-a" : "role-b" }));
+    const run = (runId) => runAgentPerformanceJourneys(baseOptions(manualClock(), [turnScript({
+      latencyMs: 20,
+      events: [
+        { type: "tool", name: "mcp__lucy__lucy_query", hostToolId: "host-1" },
+        { type: "tool_result", hostToolId: "host-1", result: { order_count: 1000, total_sales: 1459476.0953 } },
+        { type: "delta", offsetMs: 12 }
+      ]
+    })], {
+      contract: contractDoc(scenarios), identities, tokenForIdentity: id => "fixture-" + id,
+      runId, samplesPerScenario: 20
+    }));
+    const seed = await run("seed");
+    assert.equal(seed.status, "PASS", seed.reasons.join("\n"));
+    const baseline = buildBaselineCandidate({
+      attempts: seed.attempts, summary: { runId: "seed", tier: "formal" }, evidenceBodyDigest: "test-body-digest"
+    });
+    const current = await run("candidate");
+    const groups = current.judgeInput.groups.map(group => ({
+      ...group, baseline: baseline.scenarios.find(b => scenarioGroupKey(b) === scenarioGroupKey(group))
+    }));
+    assert.deepEqual(groups.map(g => g.baseline?.sampleCount), [20, 60, 150]);
+    assert.equal(current.attempts[0].roleClass, "demo_readonly");
+    for (const a of current.attempts) {
+      assert.equal(a.mcpCalls[1].name, "mcp__lucy__lucy_query");
+      assert.equal(a.mcpCalls[1].hostToolId, "host-1");
+      assert.equal(a.mcpCalls[1].rpcRequestId, null);
+      assert.ok(a.mcpCalls[1].rpcRequestIdMissingReason);
+      assert.equal(a.firstTokenMs, 12);
+      assert.ok(a.turns.length);
+      assert.equal(a.processId, 4242);
+    }
+    const verdict = aggregatePerformance({ tier: "formal", groups });
+    assert.equal(verdict.status, "PASS", verdict.reasons.join("\n"));
+    groups[2].baseline = null;
+    assert.equal(aggregatePerformance({ tier: "formal", groups }).status, "SEED_ONLY");
+  });
+
+  test("model drift, timeout and an unsuccessful host cannot pass on answer text alone", async () => {
+    for (const [overrides, error] of [
+      [{ model: "other" }, "model_fingerprint_switched"], [{ timedOut: true }, "host_timeout"],
+      [{ ok: false }, "host_error"], [{ exitCode: 2 }, "host_error"]
+    ]) {
+      const result = await runAgentPerformanceJourneys(baseOptions(manualClock(), [turnScript(overrides)], {
+        contract: contractDoc([simpleScenario(), concurrentScenario({ waves: 1 })]),
+        identities: [{ identityId: "id-1", role: "role-1" }], samplesPerScenario: 1
+      }));
+      assert.deepEqual(result.attempts.map(a => a.errorClass), [error, error]);
+      assert.ok(result.attempts.every(a => a.outcome !== "correct"));
+    }
+  });
+
+  test("missing continuation receipt cannot inherit the preceding session ID", async () => {
+    const options = baseOptions(manualClock(), [turnScript(), turnScript({ sessionId: null })], {
+      contract: contractDoc([followScenario()]), samplesPerScenario: 1
+    });
+    options.deps.oracleChecker = () => ({ verdict: "correct" });
+    const { attempts: [a] } = await runAgentPerformanceJourneys(options);
+    assert.equal(a.errorClass, "session_broken");
+    assert.equal(a.turns[1].sessionId, null);
+  });
+
+  test("CLI stream preserves partial UTF-8, final frame without newline and assigned fixture identity", async () => {
+    const options = baseOptions(manualClock(), [], {
+      samplesPerScenario: 1, env: { LUCY_E2E_TOKEN: "unrelated" }, token: "fixture-id"
+    });
+    delete options.deps.runTurn;
+    const adapter = options.deps.detection.ready[0].adapter.mod;
+    const answer = turnScript().finalAnswer;
+    const data = JSON.stringify({ type: "tool_result", result: answer });
+    adapter.buildInvocation = () => ({
+      command: process.execPath, cwd: options.workDir, env: {}, args: ["-e", `
+        if (process.env.LUCY_E2E_TOKEN !== "fixture-id") process.exit(1);
+        const bytes = Buffer.from(${JSON.stringify(data)});
+        const split = bytes.indexOf("订") + 1;
+        process.stdout.write(bytes.subarray(0, split));
+        setTimeout(() => process.stdout.write(bytes.subarray(split)), 20);
+      `]
+    });
+    adapter.parseStreamEvent = JSON.parse;
+    adapter.parseResult = ({ stdout, exitCode }) => ({
+      ok: exitCode === 0, model: "fake-model-1", finalAnswer: JSON.parse(stdout).result
+    });
+    const { attempts: [a] } = await runAgentPerformanceJourneys(options);
+    assert.equal(a.outcome, "correct");
+    assert.equal(a.turns[0].finalAnswer, answer);
+    assert.equal(a.mcpCalls[0].kind, "tool_result");
+    assert.ok(a.processId > 0);
   });
 });

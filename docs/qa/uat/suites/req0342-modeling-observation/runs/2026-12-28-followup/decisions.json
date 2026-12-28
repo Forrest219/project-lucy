@@ -1,0 +1,24 @@
+[
+  {
+    "side": "lucy",
+    "before": 1798458241980,
+    "after": 1798458241980,
+    "detect": 1798458244733,
+    "gone": 1798458244735,
+    "clearMs": 2755,
+    "detectionMs": 2753,
+    "uiMs": 2,
+    "elapsed": 2791
+  },
+  {
+    "side": "moz",
+    "before": 1798458245108,
+    "after": 1798458245109,
+    "detect": 1798458247964,
+    "gone": 1798458247965,
+    "clearMs": 2857,
+    "detectionMs": 2856,
+    "uiMs": 1,
+    "elapsed": 3295
+  }
+]

@@ -13,14 +13,17 @@
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { parse } from "yaml";
+import { simulatedPressure } from "./helpers/mcp-inquiry-performance-pressure.mjs";
+import { redactEvidence } from "../lib/mcp-inquiry-performance-evidence.mjs";
 import { prepareOpsControl, reconcileOpsJourney } from "../lib/mcp-inquiry-performance-ops-oracle.mjs";
+import { loadPrBaseline, PR_BASELINES, checkPrSample } from "../../uat/lib/mcp-inquiry-performance-pr-baseline.mjs";
 import { validateMipRun, runWithSentinel } from "../../uat/mcp-inquiry-performance-uat.mjs";
 
 import {
@@ -38,6 +41,9 @@ import {
   TRIGGER_DISPATCH,
   USAGE,
   buildSoakLanePlan,
+  comparePressureLane,
+  verifyPressureEvidence,
+  verifyMcpConcurrency,
   formatDryRunReport,
   parseCli,
   resolveScenarioPlan,
@@ -1081,6 +1087,37 @@ describe("P1-78 Task 3 — execution", () => {
     assert.equal(follow.verdict.perScenario.FOLLOW_WARM.counts.missingEvidence, 20);
   });
 
+  test("PR reference is named, digest-bound and reproduced from independent measurements", (t) => {
+    const dir = tmpDir();
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    assert.throws(() => loadPrBaseline(dir), /unaccepted PR baseline/);
+    const { baseline, pointer, file } = loadPrBaseline();
+    assert.equal(baseline.status, "PASS");
+    assert.equal(baseline.scenarios.length, 17);
+    const row = baseline.scenarios[0];
+    checkPrSample({ ...row, candidateFingerprint: "git:later" }, row);
+    for (const field of ["budgetDigest", "questionSetDigest", "fixtureDigest", "environmentFingerprint",
+      "configDigest", "clientModel", "modelFingerprint", "cacheState", "concurrencyGroup"]) {
+      assert.throws(() => checkPrSample({ ...row, [field]: "changed" }, row), /incomparable PR sample/);
+    }
+    const target = path.join(dir, pointer.baselineFile);
+    writeFileSync(path.join(dir, "LATEST.json"), JSON.stringify(pointer));
+    writeFileSync(target, readFileSync(file));
+    assert.throws(() => loadPrBaseline(dir), /ENOENT/); // no frozen attempts
+    writeFileSync(target, JSON.stringify({ ...baseline, status: "SEED_ONLY" }));
+    assert.throws(() => loadPrBaseline(dir), /unaccepted PR baseline/);
+    const signDigest = () => writeFileSync(path.join(dir, "LATEST.json"),
+      JSON.stringify({ ...pointer, baselineDigest: sha256FileDigest(target).slice(7) }));
+    signDigest();
+    assert.throws(() => loadPrBaseline(dir), /unaccepted PR baseline/);
+    const edited = structuredClone(baseline);
+    edited.scenarios[0].p95Ms += 10;
+    writeFileSync(target, JSON.stringify(edited));
+    signDigest();
+    cpSync(path.join(PR_BASELINES, "seed"), path.join(dir, "seed"), { recursive: true });
+    assert.throws(() => loadPrBaseline(dir), /differs from measured samples/);
+  });
+
   test("UAT requires matching process, sentinel, verdict and attempts evidence", async (t) => {
     const dir = tmpDir();
     t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -1105,6 +1142,14 @@ describe("P1-78 Task 3 — execution", () => {
       writeEvidence: ({ runId, attempts }) => writeAttemptsNdjson({ runId, attempts, evidenceDir: dir })
     }));
     assert.equal(check({ summary: pass }), "PASS");
+    const sample = JSON.parse(readFileSync(pass.evidencePath, "utf8").split("\n")[0]);
+    const baseline = { runId: "reference", scenarios: [{ ...sample, p95Ms: 40 }] };
+    assert.equal(check({ summary: pass, baseline }), "PASS");
+    assert.throws(() => check({ baseline }), /independent comparison/);
+    assert.throws(() => check({ summary: pass, baseline: { ...baseline, scenarios: [] } }), /independent comparison/);
+    assert.throws(() => check({ summary: pass, baseline: { ...baseline, runId: pass.runId } }), /independent comparison/);
+    baseline.scenarios[0].p95Ms = 41;
+    assert.throws(() => check({ summary: pass, baseline }), /comparison mismatch/);
     pass.perScenario.SIMPLE_WARM.relative.deltas = null;
     assert.throws(() => check({ summary: pass }), /comparison mismatch/);
     for (const child of [{ status: 1 }, { status: 2 }, { status: null, signal: "SIGTERM" }, { status: 0, error: "spawn" }]) {
@@ -1454,6 +1499,32 @@ describe("P1-78 Task 3 — execution", () => {
     assert.equal(report.achieved, true);
   });
 
+  test("formal C20 uses five complete waves of distinct roster identities and real role groups", async () => {
+    const clock = makeClock();
+    const { fetchImpl } = makeFakeMcp({ clock, latencyMs: 5 });
+    const concurrencyIdentities = Array.from({ length: 20 }, (_, i) =>
+      ({ identityId: `agent-${i}`, roleClass: i % 2 ? "restricted_A" : "restricted_B" }));
+    const concurrencyTokens = concurrencyIdentities.map(({ identityId }) => `fake-${identityId}`);
+    const options = { ...baseOptions, trigger: "nightly", scenarioIds: ["CONCURRENT_C20_SIMPLE"] };
+    const deps = { fetchImpl, now: clock.now, runId: "offline-concurrent", concurrencyIdentities, concurrencyTokens };
+    const result = await runMcpInquiryPerformance(options, deps);
+    assert.equal(result.concurrencyReports[0].plannedWaves, 5);
+    assert.equal(result.attempts.length, 100);
+    assert.equal(new Set(result.attempts.map(a => a.identityId)).size, 20);
+    assert.deepEqual(result.fairnessReports[0].groups.map(g => g.count), [50, 50]);
+    assert.deepEqual(result.attempts.slice(0, 20).map(a => a.roleClass), concurrencyIdentities.map(i => i.roleClass));
+    const scenario = parse(readFileSync(CONTRACT_PATH, "utf8")).scenarios.find(s => s.scenarioId === options.scenarioIds[0]);
+    const plan = resolveScenarioPlan({ scenario, questionBank: parse(readFileSync(QUESTION_BANK_PATH, "utf8")) });
+    assert.deepEqual(verifyMcpConcurrency(result.attempts, plan), { verdict: "PASS", reasons: [] });
+    result.attempts[0].concurrency.receipts[0].laneId = "wrong";
+    assert.equal(verifyMcpConcurrency(result.attempts, plan).verdict, "BLOCKED");
+    concurrencyTokens[1] = concurrencyTokens[0];
+    concurrencyTokens.push("unused-extra");
+    const blocked = await runMcpInquiryPerformance(options, deps);
+    assert.equal(blocked.status, "BLOCKED");
+    assert.equal(blocked.attempts.length, 0);
+  });
+
   test("an accepted baseline is read and the relative gate really runs", async () => {
     const dir = tmpDir();
     const baselinePath = path.join(dir, "baseline.json");
@@ -1610,9 +1681,12 @@ describe("P1-78 Task 3 — evidence contract", () => {
 
 describe("P1-78 formal flow", () => {
   test("the formal matrix shares one run ID and judges the SOAK chains without a second host execution", async () => {
-    const { buildFormalRoster, runFormalPerformance } = await import("../run-mcp-inquiry-performance-formal.mjs");
+    const { buildFormalRoster, buildPressureRoster, runFormalPerformance } = await import("../run-mcp-inquiry-performance-formal.mjs");
     const { runSoakLongFollowLane } = await import("../run-mcp-inquiry-performance.mjs");
-    const compat = { COMPAT_TOKEN_READONLY: "fixture-compat-distinct" };
+    const compat = {
+      COMPAT_TOKEN_READONLY: "fixture-compat-distinct", COMPAT_TOKEN_QUERY_ONLY: "five-tools",
+      COMPAT_TOKEN_CHAIN_A: "orders-only", COMPAT_TOKEN_CHAIN_B: "orders-with-people"
+    };
     const perf = { tokens: {}, identities: [] };
     for (let index = 1; index <= 50; index++) {
       const identityId = `uat_perf_${String(index).padStart(3, "0")}`;
@@ -1624,6 +1698,17 @@ describe("P1-78 formal flow", () => {
     const roster = buildFormalRoster(perf, compat);
     assert.equal(roster.identities.length, 50);
     assert.equal(new Set(roster.concurrencyTokens).size, 50);
+    assert.ok(roster.concurrencyTokens.includes(compat.COMPAT_TOKEN_QUERY_ONLY));
+    assert.ok(!roster.concurrencyTokens.includes(compat.COMPAT_TOKEN_READONLY));
+    const pressure = buildPressureRoster(perf, compat, roster);
+    assert.equal(new Set(Object.values(pressure.tokens)).size, 50);
+    assert.equal(pressure.identities[2].identityId, "uat_compat_chain_a");
+    assert.equal(pressure.identities[3].identityId, "uat_compat_chain_b");
+    assert.equal(roster.identities[2].identityId, "uat_perf_003");
+    assert.ok(!pressure.tokens.uat_perf_003);
+    for (const bad of ["", compat.COMPAT_TOKEN_CHAIN_B, "fixture-3"]) {
+      assert.throws(() => buildPressureRoster(perf, { ...compat, COMPAT_TOKEN_CHAIN_A: bad }, roster), /dedicated/);
+    }
     assert.throws(() => buildFormalRoster(perf, { COMPAT_TOKEN_READONLY: "fixture-1" }), /distinct/);
     const contract = parse(readFileSync(CONTRACT_PATH, "utf8"));
     const questionBank = parse(readFileSync(QUESTION_BANK_PATH, "utf8"));
@@ -1688,7 +1773,8 @@ describe("P1-78 formal flow", () => {
     assert.deepEqual(parseFormalHostEvent(JSON.stringify({ type: "user", message: { content: [
       { type: "tool_result", tool_use_id: "one", content: "fixture result" },
       { type: "tool_result", tool_use_id: "bad", is_error: true }
-    ] } })), [{ type: "tool_result", hostToolId: "one", result: "fixture result" }]);
+    ] } })), [{ type: "tool_result", hostToolId: "one", result: "fixture result" },
+      { type: "tool_result", hostToolId: "bad", isError: true, result: null }]);
     assert.deepEqual(parseFormalHostEvent(JSON.stringify({ type: "stream_event", event: { delta: { type: "text_delta", text: "done" } } })), { type: "delta" });
   });
 
@@ -1712,4 +1798,118 @@ describe("P1-78 formal flow", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+});
+
+describe("formal evidence and release decisions", () => {
+  test("sensitive answer text and tool bodies are absent in both attempt layouts", async () => {
+    const { safeAttempt } = await import("../run-mcp-inquiry-performance-formal.mjs");
+    const turn = { text: "private question", finalAnswer: "private response", toolResults: ["private payload"], wallClockMs: 300 };
+    const row = safeAttempt({ turns: [turn], turnRecords: [turn], finalAnswer: "private" }, {});
+    assert.deepEqual(row.turns, [{ wallClockMs: 300 }]);
+    assert.deepEqual(row.turnRecords, row.turns);
+    assert.doesNotMatch(JSON.stringify(row), /private/);
+  });
+
+  test("real answer requires one observed model, transport errors retain structured receipts only", async () => {
+    const { parseFormalResult } = await import("../run-mcp-inquiry-performance-formal.mjs");
+    const result = (...models) => parseFormalResult({ exitCode: 0, stdout: [
+      ...models.map((model) => JSON.stringify({ type: "assistant", message: { model } })),
+      JSON.stringify({ type: "result", result: "answer" })
+    ].join("\n") });
+    assert.equal(result("a", "a").ok, true);
+    assert.equal(result().ok, false);
+    assert.equal(result("a", "b").ok, false);
+    const bad = parseFormalResult({ exitCode: 1, stdout: JSON.stringify({
+      type: "result", api_error_status: 429, timestamp: "2026-12-28T00:00:00Z", is_error: true, result: "private"
+    }) });
+    assert.equal(bad.providerReceipt.statusCode, 429);
+    assert.doesNotMatch(JSON.stringify(bad), /private/);
+  });
+
+  test("only independent comparisons passing the controls and both pressure checks can release", async () => {
+    const { formalDecision } = await import("../run-mcp-inquiry-performance-formal.mjs");
+    const { EXIT_CODES } = await import("../lib/common.mjs");
+    const args = { trigger: "release", result: { status: "PASS" }, pressure: { verdict: "PASS" },
+      pressureComparison: { verdict: "PASS" }, controls: { controls: [{ detected: true }] }, baseline: { baselineDigest: "fixture" } };
+    assert.deepEqual(formalDecision(args), { status: "PASS", releaseReady: true, exitCode: EXIT_CODES.passed });
+    assert.equal(formalDecision({ ...args, trigger: "nightly" }).releaseReady, false);
+    for (const change of [{ pressureComparison: null }, { baseline: null }, { pressure: { verdict: "BLOCKED" } },
+      { pressureComparison: { verdict: "FAIL" } }, { result: { status: "SEED_ONLY" } }, { controls: { controls: [] } }]) {
+      const outcome = formalDecision({ ...args, ...change });
+      assert.equal(outcome.releaseReady, false);
+      assert.notEqual(outcome.exitCode, EXIT_CODES.passed);
+    }
+  });
+});
+
+describe("formal pressure evidence", () => {
+  test("SOAK and LONG_FOLLOW consume accepted samples and replay the complete redacted archive", async (t) => {
+    const baseline = await simulatedPressure(t, "offline-pre");
+    assert.equal(baseline.soakLane.status, "SEED_ONLY");
+    assert.equal(baseline.longFollowLane.status, "SEED_ONLY");
+    const runId = "offline-post";
+    const { soakLane, longFollowLane, soak, longFollow, packDigest } = await simulatedPressure(t, runId, baseline);
+    assert.equal(soakLane.status, "PASS", soakLane.reasons.join(", "));
+    assert.equal(longFollowLane.status, "PASS", longFollowLane.reasons.join(", "));
+    assert.equal(soakLane.pressureComparison.checks.length, 12 * 2 * 2);
+    assert.equal(longFollowLane.pressureComparison.checks.length, 5 * 2);
+    const report = JSON.parse(JSON.stringify(redactEvidence({ soak, longFollow }, { sessionScope: runId })));
+    const replay = () => verifyPressureEvidence(report, { runId, packDigest });
+    assert.deepEqual(replay(), { verdict: "PASS", reasons: [] });
+    assert.equal(verifyPressureEvidence(report, { runId: "other", packDigest }).verdict, "BLOCKED");
+    assert.equal(verifyPressureEvidence(report, { runId, packDigest: "other" }).verdict, "BLOCKED");
+    for (const [value, key, changed] of [
+      [report.soak, "finishedAtMs", soak.startedAtMs + 1_799_999],
+      [report.soak, "identityCount", 49],
+      [report.soak, "offeredCount", soak.offeredCount - 1],
+      [report.soak.turns[0], "offeredAtMs", soak.startedAtMs],
+      [report.soak.turns[0], "wallClockMs", null],
+      [report.soak.windowRecords[0].turns[0], "outcome", "wrong_answer"],
+      [report.soak.fairness, "fair", false],
+      [report.longFollow, "reused", false],
+      [report.longFollow, "plannedChainCount", 5],
+      [report.longFollow.chains[0].turns[0], "hostSessionId", "replaced"]
+    ]) {
+      const before = value[key];
+      value[key] = changed;
+      assert.equal(replay().verdict, "BLOCKED", key);
+      value[key] = before;
+    }
+    for (const lane of [report.soak, report.longFollow]) lane.chains[0].turns[0].turnIndex += 1;
+    assert.equal(replay().verdict, "BLOCKED", "tampering with both copies must not pass");
+  });
+
+  test("comparison enforces D8, N<20 fallback, exact denominators and distinct runs", () => {
+    const lane = (runId, ms, count = 19) => ({ runId, windowRecords: [
+      { windowIndex: 0, turns: Array.from({ length: count }, () => ({ outcome: "correct", budgetClass: "simple", wallClockMs: ms })) }
+    ] });
+    const baseline = { soak: lane("pre", 10_000) };
+    const compare = current => comparePressureLane("soak", baseline, current);
+    assert.equal(compare(lane("post", 12_000)).verdict, "PASS");
+    assert.deepEqual(compare(lane("post", 12_000)).checks.map(c => c.metric), ["median"]);
+    assert.equal(compare(lane("post", 12_001)).verdict, "FAIL");
+    assert.equal(compare(lane("post", 100, 18)).verdict, "BLOCKED");
+    assert.equal(compare(lane("post", -1)).verdict, "BLOCKED");
+    assert.equal(compare(lane("pre", 10_000)).verdict, "BLOCKED");
+    const duplicate = lane("post", 10_000);
+    duplicate.windowRecords.push(duplicate.windowRecords[0]);
+    assert.equal(compare(duplicate).verdict, "BLOCKED");
+    const sample = lane("post", 10_000);
+    sample.windowRecords[0].turns[0].outcome = "wrong_answer";
+    assert.notEqual(compare(sample).verdict, "PASS");
+  });
+});
+
+test("formal gateway preflight categorizes synthetic refusals without publishing provider output", async () => {
+  const { diagnoseFormalProbe } = await import("../run-mcp-inquiry-performance-formal.mjs");
+  const stdout = [
+    { type: "assistant", error: "authentication_failed", message: { model: "<synthetic>" } },
+    { type: "result", is_error: true, result: "API Error: 401 private response" }
+  ].map((event) => JSON.stringify(event)).join("\n");
+  const diagnosis = diagnoseFormalProbe({ stdout, status: 1 }, "expected");
+  assert.equal(diagnosis.http, 401);
+  assert.equal(diagnosis.reason, "authentication");
+  assert.doesNotMatch(JSON.stringify(diagnosis), /private/);
+  assert.equal(diagnoseFormalProbe({ stderr: "Unknown option --tools", status: 1 }, "model").reason, "client options");
+  assert.equal(diagnoseFormalProbe({ stdout: null, error: { code: "ETIMEDOUT" } }, "model").reason, "host timeout");
 });

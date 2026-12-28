@@ -5,7 +5,8 @@
 | 文档名称 | project-lucy 项目概览 |
 | 文档类型 | Overview |
 | P1-60／64合并候选更新 | 2026-11-20：30ec4ae0两套完整Docker各13项、782＋29回归与类型／浏览器取证完成；两项功能终审收口；整包因已纳入模块的版本与合同缺口未放行，现值见§9。 |
-| 版本 | v1.160 |
+| 版本 | v1.161 |
+| v1.161 更新 | 2026-12-28：登记 REQ-0342 菜单确认与数据加工观测联合终审，见 §9。 |
 | v1.160 更新 | 2026-12-21：REQ-0293 Spec/Plan 审阅优化升至 `v1.1` 并推进至 `S4`（代码合入 `f014b944`，单测 321/321 与 CR PASS，Docker 活库 `BLOCKED`、浏览器验证未执行）；同步修正 `database-support-matrix.md` §3.3 为 `gated` 六级词表口径与 §5 对象类型标注。 |
 | v1.159 更新 | 2026-12-21：REQ-0293「视图与物化视图作为一等可接入源（第一梯队五类连接）」Spec/Plan 定稿（v1.0）并进入 S3 开发与验证；同步更新数据库支持矩阵 §3.3 视图与物化视图口径。 |
 | v1.158 更新 | 2026-11-20：P1-60原四项复核通过；77e2ad84完整R＝12 PASS／1 FAIL，预算另行处理；Docker已重建、RC1实际4／100，未推送发布，非用户更新批准；现值见§9。 |
@@ -294,6 +295,7 @@ Lucy MCP Proxy 监听 `LUCY_PROXY_HOST:LUCY_PROXY_PORT`（默认容器内 `0.0.0
 
 | 新增条目 | 状态与指针 |
 |---|---|
+| REQ-0342 数据加工与运行追踪 | S5｜0.45 已撤回 #297，主干暂缓开发。S5 仅记录原隔离配对候选验收。[Spec](../specs/lucy-20261228-modeling-observation-spec.md) · [Plan](../plans/lucy-20261228-modeling-observation-plan.md) · [UAT](../qa/uat/suites/req0342-modeling-observation/suite.md) |
 | P1-66／REQ-030-087：Agent 名册摘要与按需详情 | v0.3。委托人2026-11-20批准分批收敛及本进程commit；批次A功能合同已收口；本机Docker最小验收PASS WITH GAP；批次B暂停，原v0.2完整矩阵FAIL保留；本批增量提交；未推送／发布；不入核心分母；本批收口不表示可上线。 [Spec](../specs/lucy-20261120-agent-roster-summary-projection-spec.md) · [Plan](../plans/lucy-20261120-agent-roster-summary-projection-plan.md) · [UAT](../qa/uat/suites/agent-roster-summary/suite.md) |
 | P1-61／REQ-030-082：存活／就绪探针纯内存响应与诊断隔离 | v0.1-draft。终稿已确权；开发授权已获得；2026-11-20授权修复及本机Docker全真复测已完成；CAV-01真实停止／自动恢复局部复测PASS WITH GAP；完整F61矩阵未完成；不入核心分母；≠ 功能合同收口；≠ 整套UAT PASS；≠ 可上线。  [Spec](../specs/lucy-20261119-memory-probe-diagnostics-isolation-spec.md) · [Plan](../plans/lucy-20261119-memory-probe-diagnostics-isolation-plan.md) · [UAT](../qa/uat/suites/core-availability/suite.md) |
 | P1-62／REQ-030-083：重任务跨模块容量控制与许可生命周期 | v0.1-draft。终稿已确权（委托人 2026-11-20 明示本提示词确权）；开发授权已获得；实现已落地（本机单元与组件测试通过）；本机 Docker 局部 UAT PASS WITH GAP（仅真实导出入口；完整 F62 未完成）；不入核心分母；≠ 功能合同收口；≠ UAT PASS；≠ 可上线。  [Spec](../specs/lucy-20261119-heavy-work-capacity-control-spec.md) · [Plan](../plans/lucy-20261119-heavy-work-capacity-control-plan.md) · [UAT](../qa/uat/suites/core-availability/suite.md) |

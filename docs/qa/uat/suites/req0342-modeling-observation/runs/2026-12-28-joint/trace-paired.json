@@ -1,0 +1,95 @@
+{
+  "pages": {
+    "/modeling/products": 1082,
+    "/modeling/products/p012": 195,
+    "/publish/workbench": 449,
+    "/publish/history": 1051,
+    "/admin/config-audit": 1151,
+    "/admin/ops-steps": 1065,
+    "/modeling/runs/run_7218e349680746dca8576b4bc5432eec": 234,
+    "/overview": 852,
+    "/modeling/runs/r_2800": 350
+  },
+  "calls": [
+    [
+      "/api/admin/data-modeling/observe/capabilities",
+      200,
+      240
+    ],
+    [
+      "/api/admin/data-modeling/observe/products",
+      200,
+      189
+    ],
+    [
+      "/api/admin/data-modeling/observe/products/p012",
+      200,
+      116
+    ],
+    [
+      "/api/admin/data-modeling/observe/products",
+      200,
+      184
+    ],
+    [
+      "/api/admin/data-modeling/observe/capabilities",
+      200,
+      60
+    ],
+    [
+      "/api/admin/data-modeling/observe/products",
+      200,
+      108
+    ],
+    [
+      "/api/admin/data-modeling/observe/capabilities",
+      200,
+      46
+    ],
+    [
+      "/api/admin/data-modeling/observe/products",
+      200,
+      205
+    ],
+    [
+      "/api/admin/data-modeling/observe/capabilities",
+      200,
+      95
+    ],
+    [
+      "/api/admin/data-modeling/observe/products",
+      200,
+      105
+    ],
+    [
+      "/api/admin/data-modeling/observe/capabilities",
+      200,
+      46
+    ],
+    [
+      "/api/admin/data-modeling/observe/runs/run_7218e349680746dca8576b4bc5432eec",
+      200,
+      83
+    ],
+    [
+      "/api/admin/data-modeling/observe/capabilities",
+      200,
+      127
+    ],
+    [
+      "/api/admin/data-modeling/observe/runs",
+      200,
+      90
+    ],
+    [
+      "/api/admin/data-modeling/observe/runs/r_2800",
+      200,
+      104
+    ],
+    [
+      "/api/admin/data-modeling/observe/runs/r_2800/tasks/unique_region/attempts/2/logs",
+      200,
+      101
+    ]
+  ]
+}

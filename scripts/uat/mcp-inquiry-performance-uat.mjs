@@ -10,9 +10,9 @@
  *   4. R0 测程自检：已知正常请求通过＋已知错误被检出（2× 延迟与受控慢请求
  *      归完整 R0 跑次执行）；
  *   5. baseline-seed 跑次：调用 `run-mcp-inquiry-performance.mjs --trigger <t>`，
- *      判定为 SEED_ONLY（首次基线未具名接受，永远不是 PASS）。
+ *      GitHub PR lite 档必须相对认可基线通过。独立采样仍可产出 SEED_ONLY。
  *
- * 用法：node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger nightly [--down] [--skip-runner]
+ * 用法：node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger nightly [--down] [--skip-runner] [--lite --ci-baseline]
  * 覆盖：MIP_STACK_PROJECT／MIP_STACK_WEBUI_PORT／MIP_STACK_PROXY_PORT／MIP_STACK_MYSQL_PORT、
  *       UAT_MCP_PERF_TOKEN_FILE（隔离栈 Token 文件，默认 <repo>/../.lucy-secrets/mcp-perf-tokens-uat.json）
  */
@@ -44,6 +44,8 @@ import {
   sampleFloorFor, validateAttemptRecord, sha256FileDigest
 } from "../e2e/run-mcp-inquiry-performance.mjs";
 import { judgeAbsolute, MCP_RELATIVE, SAMPLE_FLOORS } from "../e2e/lib/mcp-inquiry-performance.mjs";
+import { checkPrSample, loadPrBaseline } from "./lib/mcp-inquiry-performance-pr-baseline.mjs";
+import { isPressureProject, requiresPressureFixtures } from "./lib/mip-pressure-fixtures.mjs";
 import { RUN_ID_RE } from "../e2e/lib/common.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -56,6 +58,7 @@ function parseArgs(argv) {
     else if (a === "--trigger") options.trigger = argv[++i] ?? "";
     else if (a === "--down") options.down = true;
     else if (a === "--skip-runner") options.skipRunner = true;
+    else if (a === "--ci-baseline") options.ciBaseline = true;
     else if (a === "--lite") options.lite = true;
     else if (a === "--help" || a === "-h") options.command = "help";
     else {
@@ -105,7 +108,7 @@ function runStep(name, cmd, args, env, { optional = false } = {}) {
 }
 
 /** R0 测程自检：已知正常请求通过＋已知错误被检出。 */
-async function r0SelfCheck(stack, tokenFile) {
+export async function r0SelfCheck(stack, tokenFile, pressureTokens = null) {
   console.log("\n[mip-uat] ▶ R0 测程自检");
   const mcpUrl = `http://127.0.0.1:${stack.proxyPort}/mcp`;
   const tokens = JSON.parse((await import("node:fs")).readFileSync(tokenFile, "utf8")).tokens;
@@ -130,7 +133,8 @@ async function r0SelfCheck(stack, tokenFile) {
     });
     const j = await r.json();
     const res = j.result;
-    return { isError: res?.isError === true, text: res?.content?.[0]?.text ?? "", status: r.status };
+    return { isError: res?.isError === true, text: res?.content?.[0]?.text ?? "", status: r.status,
+      reason: res?.data?.reason ?? null };
   }
 
   // ① 已知正常请求通过：superstore total_sales 对 _baseline.json
@@ -155,6 +159,29 @@ async function r0SelfCheck(stack, tokenFile) {
   const deny = await callAs(adminToken, "lucy_query", { connectionId: "no-such-conn-perf", measures: ["x.y"] });
   const denyOk = deny.isError || /forbidden|denied|unknown/i.test(deny.text);
   results.push({ check: "已知错误被检出（未知连接拒绝）", ok: denyOk, detail: deny.text.slice(0, 80) });
+
+  if (pressureTokens) {
+    // Check both the permitted query and the specific refusal. A timeout,
+    // invalid token, or unrelated permission failure is not evidence.
+    const a = pressureTokens.COMPAT_TOKEN_CHAIN_A;
+    const b = pressureTokens.COMPAT_TOKEN_CHAIN_B;
+    if (!a || !b || a === b) throw new Error("P1-79 missing independent restricted users");
+    const cases = loadQuestionBank().cases;
+    const probe = (token, id) => callAs(token, "lucy_query", cases.find(c => c.id === id).mcpControls[0].query);
+    for (const [who, token, id, rows, refusal] of [
+      ["A", a, "QB-BIZ-01", 1], ["A", a, "QB-JOIN-01", 0, "table_forbidden"],
+      ["B", b, "QB-JOIN-01", 4], ["B", b, "QB-ACL-03c", 0, "field_not_exposed"]
+    ]) {
+      const result = await probe(token, id);
+      let count = null;
+      try { const payload = JSON.parse(result.text); count = (payload.data?.rows ?? payload.rows)?.length; }
+      catch { /* a denial can carry plain text */ }
+      const passed = result.status === 200 && (refusal
+        ? result.isError && result.reason === refusal
+        : !result.isError && count === rows);
+      results.push({ check: `P1-79 ${who} ${id}`, ok: passed, detail: refusal ? `expected=${refusal}, matched=${passed}` : `rows=${count ?? "n/a"}` });
+    }
+  }
 
   let failed = 0;
   for (const r of results) {
@@ -194,7 +221,7 @@ async function ensureMipStackAdmin(stack, paths) {
 }
 
 /** Only a complete PR seed may lack a relative baseline. It remains SEED_ONLY. */
-export function validateMipRun({ trigger, child, sentinel, summary, evidenceDir = DEFAULT_EVIDENCE_DIR, contract }) {
+export function validateMipRun({ trigger, child, sentinel, summary, evidenceDir = DEFAULT_EVIDENCE_DIR, contract, baseline }) {
   if (child?.error || child?.signal || child?.status !== 0) {
     throw new Error(`runner failed (exit=${child?.status}, signal=${child?.signal ?? "-"}, status=${summary?.status ?? "UNKNOWN"})`);
   }
@@ -228,6 +255,11 @@ export function validateMipRun({ trigger, child, sentinel, summary, evidenceDir 
       });
     }
   }
+  const reference = new Map(baseline?.scenarios.map(row => [row.scenarioId, row]));
+  if (baseline && (trigger !== "pr" || baseline.runId === summary.runId || baseline.evidenceBodyDigest === summary.attemptsDigest ||
+      baseline.scenarios.length !== expected.size || reference.size !== expected.size || summary.status !== "PASS")) {
+    throw new Error("PR requires a complete, independent comparison to the accepted baseline");
+  }
   const ids = new Map();
   const planned = new Set();
   const validTime = (ms) => Number.isFinite(ms) && ms >= 0;
@@ -241,6 +273,7 @@ export function validateMipRun({ trigger, child, sentinel, summary, evidenceDir 
         a.outcome !== (spec.deny ? "denied" : "correct") || !a.mcpCalls.length || !a.stages.length ||
         !validTime(a.initializeRttMs) || !validTime(a.journeyMs) || !validTime(a.turnWallClockMs) ||
         (!spec.deny && !validTime(a.firstCorrectResultMs))) throw new Error("invalid or conflicting attempt evidence");
+    if (baseline) checkPrSample(a, reference.get(a.scenarioId));
     ids.set(a.attemptId, { control: a.legalControlAttemptId, parent: a.pairedDenialAttemptId, deny: spec.deny });
     planned.add(a.planItemId);
     spec.samples.push({ journeyMs: a.journeyMs, turnWallClockMs: a.turnWallClockMs,
@@ -276,7 +309,8 @@ export function validateMipRun({ trigger, child, sentinel, summary, evidenceDir 
       seedOnly = true;
     } else {
       const p95 = group.relative.deltas?.p95Ms;
-      if (!validTime(p95?.baselineMs) || p95.currentMs !== recomputed.summary.p95Ms ||
+      if (!validTime(p95?.baselineMs) || (baseline && p95.baselineMs !== reference.get(id)?.p95Ms) ||
+          p95.currentMs !== recomputed.summary.p95Ms ||
           p95.deltaMs !== p95.currentMs - p95.baselineMs ||
           p95.ratio !== (p95.baselineMs > 0 ? p95.deltaMs / p95.baselineMs : 0) ||
           (p95.deltaMs > MCP_RELATIVE.absMs && p95.ratio > MCP_RELATIVE.ratio)) {
@@ -288,7 +322,10 @@ export function validateMipRun({ trigger, child, sentinel, summary, evidenceDir 
   return summary.status;
 }
 
-export async function runWithSentinel({ trigger, sentinel, env, args = ["scripts/e2e/run-mcp-inquiry-performance.mjs", "--trigger", trigger] }) {
+export async function runWithSentinel({ trigger, sentinel, env, reference, args = [
+  "scripts/e2e/run-mcp-inquiry-performance.mjs", "--trigger", trigger,
+  ...(reference ? ["--baseline", reference.file] : [])
+] }) {
   let proc, interrupted, timer, child, sentinelResult;
   let stdout = "";
   const abort = (signal) => {
@@ -327,17 +364,25 @@ export async function runWithSentinel({ trigger, sentinel, env, args = ["scripts
   if (summary && RUN_ID_RE.test(summary.runId ?? "")) {
     const dir = path.join(DEFAULT_EVIDENCE_DIR, summary.runId);
     if (summary.evidencePath === path.join(dir, "attempts.ndjson")) {
+      if (reference) writeFileSync(path.join(dir, "baseline.json"), JSON.stringify(reference.pointer), { flag: "wx" });
       writeFileSync(path.join(dir, "runner.json"), stdout, { flag: "wx" });
       writeFileSync(path.join(dir, "sentinel.json"), JSON.stringify(sentinelResult.summary ?? null), { flag: "wx" });
     }
     process.stdout.write(stdout);
   }
-  return validateMipRun({ trigger, child, sentinel: sentinelResult, summary });
+  return validateMipRun({ trigger, child, sentinel: sentinelResult, summary, baseline: reference?.baseline });
 }
 
 async function seed(options) {
+  if (options.ciBaseline && (options.trigger !== "pr" || !options.lite || options.skipRunner ||
+      process.platform !== "linux" || process.arch !== "x64" || process.env.GITHUB_ACTIONS !== "true")) {
+    throw new Error("--ci-baseline requires the GitHub Linux x64 PR lite job");
+  }
+  const reference = options.ciBaseline ? loadPrBaseline() : null;
+  if (reference) console.log("[mip-uat] PR baseline", reference.baseline.runId, reference.pointer.baselineDigest);
   const stack = stackFromEnv();
-  const pair = process.env.UAT_COMPAT_P154_READONLY === "1";
+  const pressure = requiresPressureFixtures({ ...options, project: stack.project });
+  const pair = !pressure && process.env.UAT_COMPAT_P154_READONLY === "1";
   if (pair && (!options.lite || options.trigger !== "pr" ||
       !/^lucy-ops-accept-mip[a-z0-9-]+$/.test(process.env.MIP_STACK_PROJECT ?? "") ||
       !process.env.UAT_COMPAT_TOKEN_FILE)) {
@@ -374,6 +419,8 @@ async function seed(options) {
       "node", ["scripts/uat/seed-scale-compat-identities.mjs"], seedEnv(stack, {
         UAT_COMPAT_TOKEN_FILE: compatTokenFile,
         UAT_COMPAT_P154_LITE: pair ? "1" : "0",
+        MIP_STACK_PROJECT: stack.project,
+        UAT_MIP_PRESSURE_FIXTURES: isPressureProject(stack.project) ? "0" : "",
       }));
   } else {
     runStep("大 Schema 夹具（P1-34，mysql 档）",
@@ -385,6 +432,11 @@ async function seed(options) {
     runStep("P1-54 题库 compat 专用身份＋Token 文件",
       "node", ["scripts/uat/seed-scale-compat-identities.mjs"], seedEnv(stack, {
         UAT_COMPAT_TOKEN_FILE: compatTokenFile,
+        MIP_STACK_PROJECT: stack.project,
+        UAT_COMPAT_P154_READONLY: pressure ? "1" : "0",
+        UAT_COMPAT_P154_LITE: "0",
+        UAT_MIP_PRESSURE_FIXTURES: pressure ? "1" :
+          isPressureProject(stack.project) ? "0" : "",
       }));
     runStep("Wiki 300 页＋Skill 100 个",
       "node", ["scripts/uat/seed-scale-wiki-skills.mjs"], env);
@@ -410,7 +462,7 @@ async function seed(options) {
   // 4) R0 自检
   // Identity seed scripts restart the service; HTTP 200 alone is insufficient.
   await waitHealthy(stack, { log: console.log });
-  await r0SelfCheck(stack, tokenFile);
+  await r0SelfCheck(stack, tokenFile, pressure ? readJsonTokens(compatTokenFile) : null);
 
   // 5) baseline-seed 跑次
   if (!options.skipRunner) {
@@ -424,10 +476,18 @@ async function seed(options) {
       const pool = Object.entries(perfTokens)
         .filter(([id]) => id !== "uat_perf_050")
         .map(([, plain]) => plain);
+      if (pressure) {
+        const independent = readJsonTokens(compatTokenFile).COMPAT_TOKEN_QUERY_ONLY;
+        if (!independent || pool.length !== 49 || new Set([...pool, independent]).size !== 50) {
+          throw new Error("the formal C50 pool requires 50 independent eligible identities");
+        }
+        pool.push(independent);
+      }
       writeFileSync(poolFile, JSON.stringify(pool, null, 2) + "\n", { mode: 0o600 });
       chmodSync(poolFile, 0o600);
       console.log(`[mip-uat] 并发身份池已写 ${poolFile}（${pool.length} token，0600）`);
     } catch (e) {
+      if (pressure) throw new Error("formal C50 identity pool unavailable");
       console.warn(`[mip-uat] 警告：并发池生成失败（${e?.message || e}），并发档将退回单 token`);
     }
     const runnerEnv = seedEnv(stack, {
@@ -454,7 +514,7 @@ async function seed(options) {
       logPath: path.join(sentinelDir, "stability-sentinel.jsonl"),
     });
     console.log(`[mip-uat] 伴随稳定性哨兵已启动 pid=${sentinel.pid} out=${sentinelDir}`);
-    await runWithSentinel({ trigger: options.trigger, sentinel, env: runnerEnv });
+    await runWithSentinel({ trigger: options.trigger, sentinel, env: runnerEnv, reference });
   } else {
     console.log("[mip-uat] --skip-runner：跳过 baseline-seed 跑次");
   }
@@ -463,7 +523,7 @@ async function seed(options) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const options = parseArgs(process.argv.slice(2));
   if (options.command === "help" || !options.command) {
-    console.log("用法：node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger <pr|nightly|release> [--down] [--skip-runner]");
+    console.log("用法：node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger <pr|nightly|release> [--down] [--skip-runner] [--lite --ci-baseline]");
     process.exitCode = options.command ? 0 : 2;
   } else {
     try {

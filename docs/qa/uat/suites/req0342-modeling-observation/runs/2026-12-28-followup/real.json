@@ -1,0 +1,122 @@
+{
+  "api": [
+    [
+      "/runs?product_id=p001&from=2026-12-26T00:00:00Z&to=2026-12-29T00:00:00Z",
+      200,
+      42,
+      "PASS"
+    ],
+    [
+      "/runs/git_c3b488fb7acb357ec667fb9d7e348833a7f2815632547595fb657aa829ffffed",
+      200,
+      34,
+      "PASS"
+    ],
+    [
+      "/runs/git_d123a6ba0833fcfb0bf24807a3d8c7c9ebef9a627e788ed39412a8fb51dad028",
+      200,
+      27,
+      "PASS"
+    ],
+    [
+      "/products/p901",
+      200,
+      31,
+      "PASS"
+    ],
+    [
+      "/products/p902",
+      200,
+      31,
+      "PASS"
+    ]
+  ],
+  "ui": [
+    [
+      "products/p901",
+      275,
+      [
+        [
+          "/api/admin/data-modeling/observe/capabilities",
+          40
+        ],
+        [
+          "/api/admin/data-modeling/observe/products/p901",
+          45
+        ]
+      ]
+    ],
+    [
+      "products/p902",
+      132,
+      [
+        [
+          "/api/admin/data-modeling/observe/capabilities",
+          27
+        ],
+        [
+          "/api/admin/data-modeling/observe/products/p902",
+          46
+        ]
+      ]
+    ],
+    [
+      "runs/git_c3b488fb7acb357ec667fb9d7e348833a7f2815632547595fb657aa829ffffed",
+      134,
+      [
+        [
+          "/api/admin/data-modeling/observe/capabilities",
+          23
+        ],
+        [
+          "/api/admin/data-modeling/observe/runs/git_c3b488fb7acb357ec667fb9d7e348833a7f2815632547595fb657aa829ffffed",
+          41
+        ]
+      ]
+    ],
+    [
+      "runs/git_d123a6ba0833fcfb0bf24807a3d8c7c9ebef9a627e788ed39412a8fb51dad028",
+      100,
+      [
+        [
+          "/api/admin/data-modeling/observe/capabilities",
+          21
+        ],
+        [
+          "/api/admin/data-modeling/observe/runs/git_d123a6ba0833fcfb0bf24807a3d8c7c9ebef9a627e788ed39412a8fb51dad028",
+          32
+        ]
+      ]
+    ]
+  ],
+  "scheduler": [
+    [
+      "git_c3b488fb7acb357ec667fb9d7e348833a7f2815632547595fb657aa829ffffed",
+      "322c388c561f1b76506b209b3bff71c492f1ae5a",
+      "succeeded",
+      "2026-12-28T11:19:31.856640Z",
+      "2026-12-28T11:21:05.137180Z"
+    ],
+    [
+      "git_d123a6ba0833fcfb0bf24807a3d8c7c9ebef9a627e788ed39412a8fb51dad028",
+      "322c388c561f1b76506b209b3bff71c492f1ae5a",
+      "succeeded",
+      "2026-12-28T11:21:06.707381Z",
+      "2026-12-28T11:21:58.637917Z"
+    ]
+  ],
+  "p901": {
+    "scope": "source_sync",
+    "source_ref": "maycur",
+    "data_as_of": "2026-12-28T11:21:10.809432Z",
+    "freshness_state": "fresh",
+    "threshold_minutes": 120
+  },
+  "p902": {
+    "scope": "unknown",
+    "source_ref": null,
+    "data_as_of": null,
+    "freshness_state": "unknown",
+    "threshold_minutes": null
+  }
+}

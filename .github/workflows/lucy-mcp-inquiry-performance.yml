@@ -50,6 +50,29 @@ jobs:
           CLAUDE_CODE_VERSION: ${{ vars.LUCY_E2E_CLAUDE_CODE_VERSION || '2.1.0' }}
         run: npm install --global "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
 
+      - name: Check the fixed host and model before the full matrix
+        env:
+          MIP_HOST_CONCURRENCY: ${{ vars.LUCY_MIP_HOST_CONCURRENCY }}
+          LUCY_E2E_CLAUDE_MODEL: ${{ vars.LUCY_E2E_CLAUDE_MODEL }}
+          ANTHROPIC_API_KEY: ${{ secrets.LUCY_E2E_ANTHROPIC_API_KEY }}
+          ANTHROPIC_BASE_URL: ${{ vars.LUCY_E2E_ANTHROPIC_BASE_URL }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import { spawnSync } from "node:child_process";
+          import { formalHost, diagnoseFormalProbe } from "./scripts/e2e/run-mcp-inquiry-performance-formal.mjs";
+          const env = process.env;
+          const model = env.LUCY_E2E_CLAUDE_MODEL?.trim();
+          if (!model || !(Number(env.MIP_HOST_CONCURRENCY) >= 50)) throw Error("Missing model or 50-host capacity");
+          const { binaryPath } = formalHost(env);
+          const host = spawnSync(binaryPath, ["-p", "Reply READY", "--tools", "", "--strict-mcp-config",
+            "--model", model, "--verbose", "--output-format", "stream-json"], {
+            cwd: env.RUNNER_TEMP, env, encoding: "utf8", timeout: 120000
+          });
+          const result = diagnoseFormalProbe(host, model);
+          if (!result.ok) throw Error("Fixed-model preflight failed " + JSON.stringify(result));
+          JS
+
       # Isolated stack + full scale fixtures + both scale-gate profiles + R0 self-check.
       # The compose build is the slow part on a cold runner; the uat entry waits for health.
       - name: Seed isolated stack (full fixtures, scale gates, R0 self-check)
@@ -64,22 +87,23 @@ jobs:
         env:
           LUCY_MCP_URL: http://127.0.0.1:57981/mcp
           MIP_SCALE_PROFILE_SATISFIED: "1"
+          MIP_ENVIRONMENT_PROFILE: github-ubuntu24-x64-capB
           MIP_HOST_CONCURRENCY: ${{ vars.LUCY_MIP_HOST_CONCURRENCY }}
           ANTHROPIC_API_KEY: ${{ secrets.LUCY_E2E_ANTHROPIC_API_KEY }}
           # Anthropic-compatible gateway endpoint (e.g. MiniMax); empty keeps the CLI default.
           ANTHROPIC_BASE_URL: ${{ vars.LUCY_E2E_ANTHROPIC_BASE_URL }}
           LUCY_E2E_CLAUDE_MODEL: ${{ vars.LUCY_E2E_CLAUDE_MODEL }}
-        run: node scripts/e2e/run-mcp-inquiry-performance-formal.mjs --trigger nightly
+        run: node scripts/e2e/run-mcp-inquiry-performance-formal.mjs --trigger nightly --evidence-dir inbox/nightly-evidence
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: mcp-inquiry-performance-evidence
           path: |
-            docs/qa/uat/suites/mcp-inquiry-performance/evidence/
+            inbox/nightly-evidence/
           retention-days: 30
           if-no-files-found: warn
 
       - name: Tear down the isolated stack
         if: always()
-        run: docker compose -p lucy-mip-uat -f deploy/compose/docker-compose.demo.yml -f scripts/uat/lib/mcp-inquiry-performance-capacity-override.yml down -v --remove-orphans
+        run: docker compose -p lucy-mip-uat -f deploy/compose/docker-compose.demo.yml -f scripts/uat/lib/mcp-inquiry-performance-capacity-override.yml down --remove-orphans
