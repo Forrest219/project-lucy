@@ -9,11 +9,12 @@ import { formalHost } from "./run-mcp-inquiry-performance-formal.mjs";
 import { checkCalibrationStack } from "../uat/lib/p154-readonly.mjs";
 import { runAgentPerformanceJourneys } from "./lib/mcp-inquiry-performance-agent.mjs";
 import { createMcpClient, resolveTokenRef } from "./lib/mcp-compatibility-client.mjs";
-import { firstVerifiedQuery, createDemoAgentJudge, protocol, protocolDigest } from "./lib/mcp-inquiry-performance-agent-oracle.mjs";
+import { firstVerifiedQuery, createDemoAgentJudge } from "./lib/mcp-inquiry-performance-agent-oracle.mjs";
 import { computeFingerprints, loadQuestionBank, loadScenarioContract, parseCli, selectScenarios }
   from "./run-mcp-inquiry-performance.mjs";
 
-import { readinessVersion, readyInvocation, readinessEvent, checkReadiness } from "./lib/mcp-inquiry-performance-readiness.mjs";
+import { businessInvocation, businessDigest as protocolDigest } from "./lib/mcp-inquiry-performance-business.mjs";
+import { readinessVersion, readinessEvent, checkReadiness } from "./lib/mcp-inquiry-performance-readiness.mjs";
 
 const env = process.env;
 checkCalibrationStack(env);
@@ -66,8 +67,7 @@ selected.adapter.mod = {
   requireContinuation: true,
   buildInvocation(args) {
     const inv = adapter.buildInvocation(args);
-    inv.args.push("--append-system-prompt", protocol);
-    return readyInvocation(inv, args.question);
+    return businessInvocation(inv, args.question, host, args);
   },
   parseStreamEvent(line) {
     let discovery;

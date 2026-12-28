@@ -851,10 +851,11 @@ export function compareObservationOverhead({
 // real host execution path (never run by the unit tests)
 // ---------------------------------------------------------------------------
 
-function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine, openInput, record }) {
+function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine, openInput, record, beforeSpawn }) {
   return new Promise((resolve) => {
     let child;
     try {
+      beforeSpawn?.({command, args, cwd});
       child = spawn(command, args, {
         cwd,
         env: { ...process.env, ...env },

@@ -9,6 +9,7 @@ import { createDemoAgentJudge, inspectReceipts, firstVerifiedQuery, originalProt
   from "./lib/mcp-inquiry-performance-agent-oracle.mjs";
 import { judgeAbsolute } from "./lib/mcp-inquiry-performance.mjs";
 
+import { businessDigest, verifyBusinessProfile, verifyBusinessTurn, attributeTurn } from "./lib/mcp-inquiry-performance-business.mjs";
 import { readinessVersion, checkReadiness, matchesHostClock } from "./lib/mcp-inquiry-performance-readiness.mjs";
 
 const sha = x => "sha256:" + createHash("sha256").update(x).digest("hex");
@@ -21,7 +22,9 @@ const contract = loadScenarioContract(options.contractPath);
 const expected = computeFingerprints({ contractPath: options.contractPath, questionBankPath: options.questionBankPath, questionBank });
 const fixture = sha(readFileSync(new URL("../../examples/docker-demo/mysql/01-init.sql", import.meta.url)));
 const original = digest === sha(originalProtocol);
-assert.ok(original || digest === protocolDigest);
+assert.ok(original || digest === protocolDigest || digest === businessDigest);
+if (digest === businessDigest) assert.equal(mode, readinessVersion);
+verifyBusinessProfile(traces, digest, result);
 for (const key of ["questionSetDigest", "contractDigest", "budgetDigest"]) assert.equal(fingerprints[key], expected[key]);
 assert.equal(fingerprints.configDigest, sha(JSON.stringify([expected.configDigest, digest, "P1-54-pair", ...(mode ? [mode] : [])])));
 if (!original || fingerprints.fixtureDigest) assert.equal(fingerprints.fixtureDigest, fixture);
@@ -52,6 +55,7 @@ for (const s of scenarios) {
       const [trace] = matched;
       assert.equal(t.turnIndex, index);
       assert.equal(t.text, testCase.turns[index].text);
+      if (digest === businessDigest) verifyBusinessTurn(trace.events[0], t.text, index);
       assert.equal(t.finalAnswer, trace.finalAnswer);
       assert.equal(t.oracleVerdict, trace.verdict.verdict);
       assert.equal(t.oracleReason, trace.verdict.reason);
@@ -82,7 +86,8 @@ for (const s of scenarios) {
         ordersRead: receipts.schemas.includes("superstore_orders"),
         ms: t.turnWallClockMs, firstTokenMs: t.firstTokenMs, firstCorrectResultMs: firstMs, answerMs: t.finalAnswerMs,
         answerDigest: sha(t.finalAnswer), traceDigest: sha(JSON.stringify(events)),
-        first: t.oracleReason, check: v.verdict, reason: v.reason
+        first: t.oracleReason, check: v.verdict, reason: v.reason,
+        observation: attributeTurn({events, ready: mode ? ready : false, integrity, reason: v.reason})
       });
     }
     if (ok) samples.push(a.turns.at(-1).finalAnswerMs);
