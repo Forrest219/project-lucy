@@ -220,7 +220,10 @@ try {
       const span = window === "short" ? since : now - (window === "day" ? 1 : 30) * 86400000;
       // Month contains 413438 calls; 292 lack an inferred turn, plus
       // the fixture's 100 reported turns. No estimate or partial page.
-      const expected = window === "month" ? (scale ? 413246 : inferred) : window === "day" ? 99 : (accessClass === "all" ? 34 : 0);
+      const baseClassSet = daily || flags.includes("--month");
+      const expected = window === "month" ? (scale ? 413246 : inferred)
+        : window === "day" ? 99
+        : (baseClassSet || accessClass === "all" ? 34 : 0);
       const query = new URLSearchParams({
         traceSchema: "1", source: "all", since: new Date(span).toISOString(),
         hours: window === "month" ? "720" : "24", limit: "50", offset: "0", accessClass
