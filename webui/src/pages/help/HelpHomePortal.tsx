@@ -1,12 +1,12 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, BookOpen, Braces, ChartNoAxesCombined, ChevronRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, BookOpen, Braces, ChartNoAxesCombined, ChevronRight, ShieldCheck } from "lucide-react";
 import { helpHref, helpTarget } from "../../lib/helpNavigation";
 import type { HelpNavResponse, HelpPage } from "../../lib/types";
 
 const tasks = [
-  { name: "业务问数与口径理解", icon: ChartNoAxesCombined, start: "更好地提问", id: "asking-better.html",
-    links: [["术语表", "glossary.html"], ["指标清单", "metric-catalog"], ["业务 Wiki", "business-wiki"]] },
+  { name: "业务问数与口径理解", icon: ChartNoAxesCombined, start: "更好地提问", id: "asking-better",
+    links: [["术语表", "glossary"], ["指标清单", "metric-catalog"], ["业务 Wiki", "business-wiki"]] },
   { name: "管理员部署与权限治理", icon: ShieldCheck, start: "快速上手", id: "quick-start",
     links: [["数据连接", "data-access-connections"], ["权限", "access-governance"], ["行策略", "row-level-policy"], ["语义发布", "semantic-publish"]] },
   { name: "Agent / 客户端接入", icon: Braces, start: "客户端接入", id: "tools",
@@ -14,7 +14,7 @@ const tasks = [
 ] as const;
 const frequent = [
   ["忘记管理员密码", "admin-break-glass"], ["排查故障", "troubleshooting"], ["AI Resources", "ai-resources"],
-  ["系统架构图", "lucy-architecture-diagram.html"], ["文档流转图", "lucy-docs-flows.html"]
+  ["系统架构图", "architecture-topology"], ["文档流转图", "product-architecture-diagrams"]
 ] as const;
 const questions = [
   ["开发者", "faq-developer", "在哪里新建数据库连接？", "数据库密码应该放在哪里？", "刷新目录后去哪里看表？"],
@@ -25,12 +25,9 @@ const questions = [
 type NavProps = { nav: HelpNavResponse };
 
 function Destination({ nav, id, label, main }: NavProps & { id: string; label: string; main?: boolean }) {
-  const guide = id.endsWith(".html") ? `/api/help/guide/${id}` : undefined;
   const href = id === "tools" ? "/help/tools" : helpHref(nav, id);
-  const content = <>{label}{guide ? <ArrowUpRight aria-hidden size={15} /> : main && <ArrowRight aria-hidden size={17} />}</>;
-  return guide
-    ? <a href={guide} target="_blank" rel="noopener noreferrer" aria-description="在新标签页打开">{content}</a>
-    : href ? <Link to={href}>{content}</Link> : null;
+  const content = <>{label}{main && <ArrowRight aria-hidden size={17} />}</>;
+  return href ? <Link to={href}>{content}</Link> : null;
 }
 
 export function HelpHomePortal({ nav }: NavProps) {

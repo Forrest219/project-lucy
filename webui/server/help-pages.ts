@@ -259,6 +259,7 @@ const HELP_GROUP_BLUEPRINTS: readonly GroupBlueprint[] = [
       "faq-quick-reference",
       "system-overview",
       "quick-start",
+      "asking-better",
       "onboarding-guide",
       "handbook-baseline"
     ]
@@ -271,6 +272,7 @@ const HELP_GROUP_BLUEPRINTS: readonly GroupBlueprint[] = [
       "semantic-layer",
       "business-wiki",
       "business-skill",
+      "metric-catalog",
       "semantic-publish",
       "yaml-delivery-standard"
     ]
@@ -293,6 +295,7 @@ const HELP_GROUP_BLUEPRINTS: readonly GroupBlueprint[] = [
     pageIds: [
       "mcp-integration",
       "configuration-reference",
+      "glossary",
       "troubleshooting"
     ]
   },

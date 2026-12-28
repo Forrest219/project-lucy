@@ -8,7 +8,7 @@ import { buildClientConfigs } from "../../lib/setupAssistant";
 import { helpHref } from "../../lib/helpNavigation";
 import type { HelpNavResponse } from "../../lib/types";
 
-const integrationGuide = "/api/help/guide/integration-mcp-python-java.html";
+const integrationGuide = "/help/mcp-integration?section=mcp-python-java-integration";
 const endpoint = "<LUCY_PUBLIC_MCP_URL>";
 const environment = `export LUCY_MCP_URL='${endpoint}'
 export LUCY_MCP_TOKEN='${MCP_TOKEN_PLACEHOLDER}'`;
@@ -137,7 +137,7 @@ export function HelpToolsMatrix({ nav }: { nav: HelpNavResponse }) {
       {client === "Python"
         ? <ApiDownloadLink sourceFile href="/api/help/guide/lucy_mcp_client.py" fallbackFilename="lucy_mcp_client.py">下载 Python 源码</ApiDownloadLink>
         : <ApiDownloadLink sourceFile href="/api/help/guide/LucyMcpClient.java" fallbackFilename="LucyMcpClient.java">下载 Java 源码</ApiDownloadLink>}
-      <a target="_blank" rel="noopener noreferrer" href={integrationGuide}>指南与用例文件 integration-mcp-cases.json ↗</a>
+      <Link to={integrationGuide}>完整接入指南与参数说明</Link>
       <p>完整示例会执行实际查询。仅检查连接时使用下面的自检。</p>
     </div>}
     <h3>3. 检查连接</h3>

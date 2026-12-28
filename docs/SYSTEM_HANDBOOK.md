@@ -85,7 +85,8 @@
 | 我应该改 `manifest` 还是 `overlay`？ | 物理表结构和物理列描述在 `manifest`；`grain`、`measures`、`segments`、派生列和业务补丁在 `overlay`。 | [3.3 业务上下文 · 语义层](#semantic-layer)、[3.7.1 YAML 类型总览](#yaml-type-overview) |
 | 新增指标怎样才算可以交付？ | 不能只看 `reindex` 或单个 `sl validate`；必须通过静态检查、`sl read`、真实 query、`MCP smoke` 和最终 `GO / NO-GO` 门槛。 | [3.7.6 GO / NO-GO 交付 checklist](#yaml-go-no-go-checklist) |
 | 可以用编码代理自动生成语义 / Wiki / 评测用例吗？ | 可以。用**配置作者 Skills**（Claude Code / Codex / Cursor）生成产物；生成后仍须过全包发布前检查与 [3.7.6 GO / NO-GO 交付 checklist](#yaml-go-no-go-checklist)。这不是 MCP 问答运行时 Skill。 | [配置作者 Skills](#config-author-skills) |
-| 如何用 Python／Java 程序化查数？ | 走 MCP HTTP + Agent Bearer。系统间任务把 Agent 标成 `workloadClass=integration` 再发 Token。 | [4.6 用 Python／Java 程序化查数](#mcp-python-java-integration) · [完整接入指引](/api/help/guide/integration-mcp-python-java.html) |
+| 如何用 Python／Java 程序化查数？ | 走 MCP HTTP + Agent Bearer。系统间任务把 Agent 标成 `workloadClass=integration` 再发 Token。 | [4.6 用 Python／Java 程序化查数](#mcp-python-java-integration) |
+| 支持哪些数据库？哪些是已验证支持？ | 以 [数据库支持矩阵](#database-support-matrix) 为准：MySQL、PostgreSQL、SQL Server、ClickHouse、DuckDB、SQLite 为 `verified`；StarRocks／Doris 为 `gated`；Oracle 为 `roadmap`，Athena 为 `experimental`。 | [3.2 数据库类型与只读账号](#database-support-matrix) · [数据库支持矩阵](governance/database-support-matrix.md) |
 | `lucy_query` 报 `No join path`？ | 跨 source 查询需要 Manifest/overlay 声明 `joins` + `relationship`，并完成索引重建；有物理外键不等于语义层已连通。 | [6.10 `lucy_query` 报 No join path / 跨表失败](#lucy-query-no-join-path)、[grain、join 与 fanout](#semantic-grain-fanout) |
 | 查询被 fanout / Aggregate locality 拒绝？ | measure 源与 filter/dimension 路径不能靠 `one_to_many` 扇出聚合；换 measure 源、改维度，或拆成多步半连接式查询。 | [6.11 fanout / Aggregate locality 拒绝查询](#lucy-query-fanout-locality) |
 | 评测用例和运行历史在哪里？ | 在 `/eval/cases` 维护套件，用离线跑批生成结果，再上传到 `/eval/runs`。通过率和没答出来的计数在 `/eval/monitor`。 | [3.6 质量评测](#quality-evaluation) |
@@ -123,6 +124,8 @@
 | 本地开发应该访问哪个端口？ | 页面端口以启动日志为准；常见开发入口是 `Vite 5173`，`API 5174`，`Lucy MCP Proxy 7879`。`Docker` / demo 宿主端口可能是 `55176` 等映射端口。 | [2.2 本地启动](#local-startup)、[4.1 接入地址](#mcp-endpoint) |
 | 为什么 Visible Scope 没有我刚启用的表？ | 检查 `enabled_tables`、`role` 的 `tableSelectors`、以及是否**新开** MCP session；扩权后旧 session 不会自动刷新 Scope。 | [Agent 可见性与 ACL 同步](#database-connection-acl-sync)、[6.2 JSON-RPC `Access denied` / `decision_reason` 怎么查？](#json-rpc-access-denied-decision-reason) |
 | `order_by` 为什么没按我想的降序？ | 结构化参数请用 `direction: desc|asc`；仅写 `dir` 可能被忽略，导致默认升序。 | [6.12 `order_by` 排序无效或排反](#lucy-query-order-by) |
+| 怎么向 Lucy 提好问题？ | 先说清时间范围、指标、维度与判断目标，并要求附上官方指标名、数据基准截止时间和是否走字典外探索。 | [7. 更好提问与常见任务](#asking-better) |
+| Lucy 的术语（语义层、Measure、Pack、权限角色等）在哪里查？ | 统一见术语表；与产品术语标准一致，不混用旧称。 | [8. 术语表](#glossary) |
 
 ## 1. 系统概述与架构拓扑
 
@@ -136,6 +139,20 @@ Lucy 的两个核心身份：
 | --- | --- | --- |
 | 本地语义补充工作台 | 数据/业务维护者 | 维护表描述、字段语义、grain、measures、segments、joins、Wiki、评测用例 |
 | MCP 访问治理代理 | Codex、Hermes、Claude Code 等 Agent | Bearer token 鉴权、工具/表级 ACL、审计日志、runtime instructions 注入 |
+
+用一句话概括：Lucy 是面向 Agent 的企业上下文编译器（context compiler）与受治理 MCP 运行时（governed MCP runtime）。它不直接替用户回答业务问题，而是在数据被 Agent 消费前，把数据库、语义层、业务知识、评测与权限编译成可授权、可审计、可回归的 MCP 数据服务。
+
+**为什么需要 Lucy**
+
+企业不敢把数据直接开放给 Agent，通常不是缺模型，而是缺上下文编译层与受治理运行时：
+
+| 根因 | 典型表现 | Lucy 的处理 |
+| --- | --- | --- |
+| 口径幻觉 | 字段成百上千，Agent 把业务问题映射到错误字段或错误计算方式 | 用语义层、指标清单与 `data_schema_get` 明确字段、指标与口径 |
+| 静默漂移 | Schema、语义定义或底层数据变化后，结果看似正常但已经偏离业务口径 | 用语义发布、版本化与质量评测区分数据漂移、Schema 漂移与逻辑回归 |
+| 分析主权流失 | 缺少企业自己的 Wiki、Skill 与分析路径，Agent 只能用通用推理代替领域判断 | 用业务 Wiki、业务 Skill、上下文资产与受控工具面固化企业判断 |
+
+**适用边界**：Lucy 不替代数据库或 BI，不开放写库或跨源联邦 Join，也不把 `KTX_INTERNAL_TOKEN` 或原始 SQL 执行权交给外部 Agent。Agent 负责提问与组织答案；口径、权限与来源注脚由 Lucy 侧治理。
 
 ### 1.2 架构拓扑
 
@@ -251,7 +268,7 @@ KTX CLI / MCP daemon
 
 ### 1.6 产品架构图（摄取与服务）
 
-这两张图是 Lucy 产品架构的**权威视图**（优先于帮助文档站 `product-intro.html` 内的简化示意）。在 `/help` 中可直接打开全屏图：
+这两张图是 Lucy 产品架构的**权威视图**。在 `/help` 中可直接打开全屏图：
 
 | 图 | 看什么 | 全屏打开 |
 | --- | --- | --- |
@@ -588,6 +605,18 @@ curl -s -X POST http://127.0.0.1:5174/api/catalog/reload \
   -H 'content-type: application/json' \
   -d '{"connectionId":"mysql-aliyun","schema":"dataforai"}'
 ```
+
+### 2.4 客户 Headless 部署
+
+客户交付采用 Docker Compose + `customer-config/` 配置包，目标是在不打开 WebUI 的情况下让 Agent 通过受治理的 MCP 端点查数。开始前确认：Docker Engine / Docker Compose v2 可用；目标数据库有只读账号；基于 `customer-config.example/` 准备了 `customer-config/`；Agent 客户端（Claude Code / Codex / Cursor 等）已就绪；语义层 YAML 与 Wiki 有可回溯的 Git 仓库。
+
+1. **连接数据源**：在 `customer-config/ktx.yaml` 配置只读连接；密码统一用 `file:/data/lucy/.ktx/secrets/<name>` 引用，不写明文。数据库类型与支持状态见 [数据库类型与只读账号](#database-support-matrix)。
+2. **Schema 扫描**：把物理表 manifest 放在 `customer-config/semantic-layer/<connection>/_schema/`，作为 overlay 的基础。
+3. **完善语义层**：在 `customer-config/semantic-layer/<connection>/<source>.yaml` 维护 `grain`、`measures`、`segments`、`joins` 和业务描述；在 `customer-config/wiki/` 维护口径文档（frontmatter 至少包含 `title` 与 `summary`）。
+4. **运行配置检查与质量评测**：执行 `npm run smoke:p0:headless-config -- --root customer-config --require-secret-files`；再在容器内执行 `ktx admin reindex --force`、`ktx sl validate <source-name> --connection-id <connection-id>` 和一条只读查询。SOW / UAT 场景还需运行对应 eval / evidence gate。
+5. **接入 Agent**：把 Lucy MCP Proxy 的完整 `/mcp` 地址与一次性 Token 明文交给接入方，写入 Agent 配置；不要把 `KTX_INTERNAL_TOKEN` 发给外部 Agent。
+
+上线前必须通过 headless config、reindex、semantic validate 与对应质量评测 gate。修改语义层或 Wiki 后必须重新 reindex；`customer-config` 变更也会影响交付包与离线核验范围。
 
 ## 3. 功能模块操作指南
 
@@ -937,6 +966,46 @@ PUT /api/connections/:connId/enabled-tables
 | PostgreSQL | `driver: postgres`，默认端口 `5432` | Schema 语义按 PostgreSQL 处理 |
 | Doris | `driver: mysql`、`engine: doris`、`wire_protocol: mysql` | MySQL wire protocol OLAP 源；R1 目标源需 `readonly: true`、`r1_target: true` |
 | StarRocks | `driver: mysql`、`engine: starrocks`、`wire_protocol: mysql` | MySQL wire protocol OLAP 源；当前仍是 gated support，需证据后才能写 release-verified |
+
+#### 数据库类型与只读账号
+
+支持状态以 [`docs/governance/database-support-matrix.md`](governance/database-support-matrix.md) 为唯一事实源；下表是手册侧的用户可读摘要，不另造状态口径。`WebUI` 与 `ktx.yaml` 共用同一套 driver。
+
+| 数据库 | UI driver | 默认端口 | 状态 | 说明 |
+| --- | --- | --- | --- | --- |
+| MySQL | `mysql` | 3306 | `verified` | 推荐，完整测试覆盖 |
+| PostgreSQL | `postgres` | 5432 | `verified` | 支持；语义按 PostgreSQL schema 处理 |
+| SQL Server | `sqlserver` | 1433 | `verified` | 支持；连接固定只读，支持 TDS TLS 与自签证书信任选项 |
+| ClickHouse | `clickhouse` | 8123 | `verified` | 支持；连接固定只读，走 HTTP/HTTPS 接口 |
+| DuckDB | `duckdb` | — | `verified` | 文件型；文件须位于受控目录（默认 `db/`、`data/`），连接固定只读 |
+| SQLite | `sqlite` | — | `verified` | 文件型；文件须位于受控目录（默认 `db/`、`data/`），连接固定只读；定位是本地文件场景，不是客户生产目标库 |
+| StarRocks | `mysql` | 9030 | `gated` | 复用 `mysql` driver、走 MySQL wire protocol；live certification 前不得写 `verified` |
+| Apache Doris | `mysql` | 9030 | `gated` | 复用 `mysql` driver、走 MySQL wire protocol；R1 默认目标源，每个环境需各自举证 |
+| Hive（直连） | — | — | `planned` | 编译与受控执行波次已落地，客户组合证据未齐前不开放为通用连接 |
+| Oracle | `oracle` | 1521 | `roadmap` | 候选；启用前还需额外评估 Oracle Instant Client，不得写「支持」 |
+| Amazon Athena | `athena` | — | `experimental` | 使用当前环境的 AWS 凭证，不保存数据库密码；无实机证据，不得写「支持」 |
+
+补充规则：
+
+- Doris / StarRocks 在 WebUI 中作为可选数据库类型提供，但复用 `mysql` driver，因此不单列 driver；连接配置见 [连接形态与配置字段](#database-connection-shapes) 与 [5.2 ktx.yaml](#ktx-yaml)。
+- 通过 Doris 外部目录查询已发布的 Hive 分区表时，可显式开启连接配置 `partition_guard: warn`。Lucy 会提示请求是否带分区条件或暂时无法判定；默认关闭提示，查询沿用原准入规则。存量连接可由管理员重新读取表结构并发布，以补充分区元数据。
+- 文件型（DuckDB / SQLite）只允许读受控目录下的文件，不接受任意路径；创建连接前先确认路径沙箱与只读约束。
+- 生产库必须使用只读账号；Lucy 的 SQL guardrail 会阻断写语句，但数据库账号权限仍是第一道防线。
+
+只读账号示例（按目标库实际版本与权限模型调整）：
+
+```sql
+-- MySQL
+CREATE USER 'lucy_readonly'@'%' IDENTIFIED BY '<strong-password>';
+GRANT SELECT ON your_database.* TO 'lucy_readonly'@'%';
+FLUSH PRIVILEGES;
+
+-- PostgreSQL
+CREATE USER lucy_readonly WITH PASSWORD '<strong-password>';
+GRANT CONNECT ON DATABASE your_database TO lucy_readonly;
+GRANT USAGE ON SCHEMA public TO lucy_readonly;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO lucy_readonly;
+```
 
 通用模板（本地开发路径）：
 
@@ -2492,6 +2561,16 @@ curl -fsS -b "$CK" -X POST "$BASE/api/admin/agents/<agentId>/tokens" \
 
 ### 3.6 质量评测
 
+#### 质量评测的元治理定位
+
+质量评测不是给模型打一个总分，而是防止「`SQL` 合法但业务错误」的元治理层。最危险的不是报错，而是看似正常却悄悄偏离口径：
+
+- **口径幻觉**：模型把利润率写成逐行 `AVG(profit / sales)` 等可执行但错误的口径；正确口径可能要求 `SUM(profit) / SUM(sales)`。
+- **静默漂移**：Schema、语义定义或 Wiki 变化后，字段仍存在、查询仍成功，但业务维度或关联路径已经串行。
+- **逻辑回归**：语义发布、模型或工具改写引入的回归，需要用评测在生产前拦住。
+
+质量评测由三类手段组成：**机器评测用例**（结构、SQL/结果断言与安全检查）、**人工 Quiz**（检验业务团队是否理解口径）、**Runner 失败分诊**（`pass` / `logic_regression` / `tool_error` / `schema_drift` / `data_drift`）。每条用例应声明结构化断言与期望绑定，不能只写一个结果数字；多轮用例要真实多轮；`Safety Contract` 类红线触发即阻断，不降级。覆盖矩阵按业务域与能力维度设计，不用题目数量代替覆盖。
+
 入口：
 
 | 页面 | 路径 | 用途 |
@@ -4029,19 +4108,19 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 
 用代码拉数时，Lucy **只支持 MCP HTTP + Agent Bearer**。没有官方 Python／Java SDK，也**没有**独立的 REST 查数 API。Admin OpenAPI 只用于建 Agent／发 Token（管控面）。
 
-[打开完整接入指引](/api/help/guide/integration-mcp-python-java.html) · [Lucy 运维开通与排错](/api/help/guide/integration-mcp-python-java.html#operations)
+> 规范工具名为 `data_catalog_list`、`data_schema_get`、`data_query_run`、`data_query_explain`、`data_detail_fetch` 等；本节中的 `lucy_catalog`、`lucy_query`、`lucy_read_source` 是仍可用的兼容别名。完整工具表见 [4.3 可用工具面](#available-tools)。
 
 - 下载代码：[Python](/api/help/guide/lucy_mcp_client.py) · [Java](/api/help/guide/LucyMcpClient.java)
 - 下载参数：[四个业务场景](/api/help/guide/integration-mcp-cases.json) · [分片拉数](/api/help/guide/integration-mcp-shards.json)
 
 **步骤摘要**
 
-1. 在 WebUI 建角色并授权连接、表、行范围与 `lucy_catalog`／`lucy_query` 等工具，再建独立 Agent。
+1. 在 WebUI 建角色并授权连接、表、行范围与 `data_catalog_list`／`data_query_run`（兼容别名 `lucy_catalog`／`lucy_query`）等工具，再建独立 Agent。
 2. 把系统 Agent 标为 `workloadClass=integration`，读回确认后签发 Token。将完整 `/mcp` 地址和连接信息提供给接入方，Token 通过私密渠道交付。
 3. 客户端发 `initialize`，记录 `Mcp-Session-Id` 和协商的协议版本。发送无 `id` 的 `notifications/initialized` 并处理空的 HTTP `202`，后续请求携带 `Mcp-Session-Id` 和 `MCP-Protocol-Version`。
-4. 先 `lucy_catalog`，再以 `tools/call` 调用 `lucy_query`／`lucy_read_source`。
+4. 先 `data_catalog_list`，再以 `tools/call` 调用 `data_query_run`／`data_schema_get`（兼容别名 `lucy_query`／`lucy_read_source`）。
 
-**`lucy_query` 参数（摘要）**
+**`data_query_run`（兼容别名 `lucy_query`）参数（摘要）**
 
 | 参数 | 必填 | 要点 |
 | --- | --- | --- |
@@ -4078,7 +4157,38 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 
 运行参考客户端后，先核对目录里的连接，再比较单表及跨表的明细和汇总。使用标准 demo 参数时，四个业务场景分别返回 4、3、4、3 行，单表和跨表分片各合并 1,000 行，金额合计为 1459476.0953。换用自己的数据时，以同一权限范围内的独立 SQL 核对行键、列、金额和去重计数。每段 `totalRows` 对应本次返回行数。
 
-[协议和工具参考](/api/help/guide/mcp-reference.html)
+#### 四个可复跑的查数场景
+
+下载参数文件 [integration-mcp-cases.json](/api/help/guide/integration-mcp-cases.json)，Python／Java 两个客户端读取同一份请求参数。使用本机 `demo-mysql` 合成数据时可按下表核对字段和行数；换到自己的环境时，替换连接、语义源、字段和筛选条件，并为 Agent 授权涉及的表。
+
+| 业务场景 | 查询形状 | 本机 demo 核对点 |
+| --- | --- | --- |
+| 单表汇总 | 按区域查询销售总额和去重订单数 | 4 个区域；East 销售总额 550670.8159，订单数 371 |
+| 单表明细 | 取 East 前 3 条有效订单明细，省略业务 `measures` | 3 个不同的 `row_id`；同时返回订单号、客户名和金额 |
+| 多表汇总 | 按区域和负责人查询销售总额及订单数，使用订单与区域负责人表之间已声明的关联 | 4 个区域、各有一名负责人；各区域销售额和订单数与单表汇总一致 |
+| 多表逐行结果 | 用订单行键 `row_id` 分组，返回前 3 条 East 订单、每行销售额和区域负责人 | 3 个不同行键；订单号、金额与单表明细对应，并返回负责人 |
+
+省略业务 `measures` 的自动行投影以单一语义源为粒度；跨表逐行场景显式给出行键、度量和已声明的关联字段，便于核对关联后行数和金额。
+
+#### 运行参考客户端
+
+两个示例都直接通过 MCP 读取目录并执行用例文件里的四种查询。运行时提供完整的 `LUCY_MCP_URL`（本机 demo 常为 `http://127.0.0.1:57881/mcp`）和已授权的 integration Agent Token（`LUCY_MCP_TOKEN`）。查询优先读取 `result.structuredContent`；目录等工具可从 `result.content` 的文本块读取 JSON。`headers` 与 `rows` 是表格结果；`totalRows` 是本次实际返回的行数，分片总数需由客户端累加。金额按十进制字符串解析，订单行键和计数为整数。
+
+```bash
+# Python 参考客户端（先替换真实地址与 Token 环境变量）
+python3 lucy_mcp_client.py integration-mcp-cases.json
+
+# Java 参考客户端（需要 Java 11+ 与 Gson）
+java -cp "out:<GSON_JAR>" com.example.lucy.integration.LucyMcpClient integration-mcp-cases.json
+
+# 分片拉数并合并（下载 integration-mcp-shards.json）
+python3 lucy_mcp_client.py integration-mcp-shards.json --merge
+java -cp "out:<GSON_JAR>" com.example.lucy.integration.LucyMcpClient integration-mcp-shards.json --merge
+```
+
+`integration-mcp-shards.json` 的示例按唯一整数订单行键 `row_id` 分成四段，每段使用左闭右开区间并按行键升序；单表和跨表各合并 1,000 行，标准 demo 两种结果的金额总计均为 1459476.0953。换用自己的数据时，把 `rowKeyField` 改成可见的唯一整数行键，设置区间、每段宽度、实例行数上限与独立 SQL 得到的 `expectedRows`、`expectedAmount`；段宽不得超过实例上限。示例会核对列顺序、每段 `totalRows`、行宽、行键范围与顺序、重复行键和总金额，任何不一致都会退出并报错。
+
+[协议与工具面参考](#available-tools) · [MCP 技术答疑](#mcp-technical-faq)
 
 ## 5. 配置与环境变量速查
 
@@ -4573,6 +4683,9 @@ Proxy 转发目标由 `LUCY_PROXY_UPSTREAM_HOST` / `LUCY_PROXY_UPSTREAM_PORT` �
 | 禁止读返回 | `.ktx/secrets/**` |
 | secret 预览 | `ktx.yaml` diff 会剥离 password/token/secret 类键 |
 | token 明文 | 只在创建 token 的 HTTP 响应出现一次 |
+| 数据访问只读 | 语义查询与明细取数走只读连接；写 SQL 被 ACL／guardrail 阻断，数据库账号仍应使用真只读账号 |
+| 答案来源注脚 | 数据回答应附带使用的指标名、数据基准截止时间／新鲜度、是否走字典外 fallback 及假设；只能由宿主在答复中复述，不得省略 |
+| 审计链路 | 每次 MCP 工具调用写 `.ktx-ui/audit.sqlite` 热库；热库可存 `generated_sql`（仅语义查询编译结果），仍有边界地禁止 raw 攻击载荷、结果行与 Token 明文 |
 | Role tools wildcard | `role.allow.tools` 为空或包含 `*` 会让整个 role fail-closed，返回 `role_resolution_failed:<role>` |
 | 外部 Agent | 只拿 Agent token，不拿 `KTX_INTERNAL_TOKEN` |
 | 原始 SQL | `lucy_query` raw `query`/`sql` 默认拒绝 |
@@ -4667,3 +4780,121 @@ ktx sl validate <source-name> --connection-id <connection-id>
 | reindex 部分 scope 失败、部分成功 | 日志里看清失败 scope（如仅 `wiki/global`） | 先修失败 scope，不要假设「有 failed=1 就等于语义层未更新」——以 `sl/<conn> scanned=…` 行为准 |
 
 生效时机总表见 [6.3 配置文件改动后什么时候生效？](#config-change-effective-timeline)。
+
+## 7. 更好提问与常见任务
+
+好问题会把 Lucy 从「回答机器」变成「分析伙伴」。问题越接近业务决策，Lucy 越容易选择正确口径、维度和解释方式；但具体口径仍以语义层、指标清单与来源注脚为准，问题描述不能替代标准定义。本节给出可复用的提问规则、会议场景与任务模板。
+
+### 7.1 五条提问规则
+
+1. **说清时间范围**：最近 30 天、2023–2026、当前快照。
+2. **说清指标**：销售额、订单数、利润率、客户数等。
+3. **说清维度**：按区域、品类、客户细分、年份等拆解。
+4. **说清判断目标**：找最高／最低、异常、差异来源或改善优先级。
+5. **要求说明口径和限制**：让回答附上使用的官方指标名、数据基准截止时间，以及是否走字典外探索。
+
+### 7.2 从模糊到可验证
+
+| 不要这样问 | 改成这样问 |
+| --- | --- |
+| 销售怎么样？ | 按年份和区域比较 2023–2026 年销售额、订单数和利润率，指出需要复盘的区域。 |
+| 客户好不好？ | 按客户细分比较总利润和利润率，并解释规模与效率的差异。 |
+| 折扣是不是太高？ | 用加权平均折扣率按品类排序，并说明是否影响利润率。 |
+
+### 7.3 四个高频会议场景
+
+| 场景 | 问法要点 |
+| --- | --- |
+| 老板问：这个数到底是多少？ | 说清指标名、时间范围和筛选条件，并要求回答使用的官方指标名和数据基准截止时间。 |
+| 团队争：问题到底出在哪？ | 指定拆解维度（区域、品类、年份、客户类型等），让 Agent 排序并解释差异来源。 |
+| 两张表对不上：谁的口径对？ | 询问该指标的公司官方计算方法，并要求指出常见误算方式。 |
+| 字典里没有：还能不能查？ | 明确要求先判断是否被官方语义字典覆盖；未覆盖时只做只读安全探索并列出假设与风险。 |
+
+### 7.4 可复制任务模板
+
+| 会议目标 | 推荐问法 |
+| --- | --- |
+| 快速确认核心数字 | 请统计 2023–2026 年总销售额、订单数和利润率。请在回答最后附上使用的【官方指标名】和【数据基准截止时间】，并诚实说明有没有走字典外安全探索。 |
+| 找出区域差异 | 请按区域拆分利润率，指出最高和最低区域，并判断差异是否可能由销售额规模、折扣或品类结构造成。请在回答最后附上【官方指标名】和【数据基准截止时间】。 |
+| 定位异常业务 | 请找出累计亏损最严重的子类别，解释它的销售额、折扣率和利润之间的关系，并给出优先复盘顺序。若涉及官方字典外的计算，请明确说明探索假设。 |
+| 复核口径争议 | 请解释公司口径下「订单数」和「利润率」分别怎么计算，并指出会议里最容易出现的误算方式。最后列出使用的【官方指标名】。 |
+| 处理字典未覆盖问题 | 请先判断这个问题是否已被企业官方语义字典覆盖。如果没有，请不要伪装成标准答案，只给出只读安全探索方案、计算假设和不可直接决策的风险提示。 |
+
+### 7.5 固定追加句与失败追问
+
+固定加在问题末尾的一句话：
+
+> 请在回答最后附上使用的【官方指标名】和【数据基准截止时间】，并诚实说明有没有走字典外安全探索。
+
+这句话让回答自动交代来源。若回答不符合预期，先判断是哪一类失败，再追问对应的证据：
+
+| 现象 | 可能原因 | 推荐追问 |
+| --- | --- | --- |
+| 给了数字但没有口径 | 问题没有要求说明 measure 或来源 | 请说明使用的指标、过滤条件、数据来源和是否 fallback。 |
+| 说语义层不覆盖 | 需要 cohort、窗口函数或尚未建模的指标 | 请给出 fallback 假设，并说明是否适合沉淀为新 measure 或 Skill。 |
+| 同一问题今天答案变了 | 可能是数据漂移或逻辑回归 | 请区分数据快照变化与口径／SQL 变化，并说明本次使用的数据基准时间。 |
+| 多轮追问口径变了 | 上下文继承失败 | 请沿用上一轮的指标、过滤条件与维度，并列出与上一轮不同的项。 |
+
+### 7.6 哪些问题要谨慎问
+
+| 场景 | 原因 | 正确处理 |
+| --- | --- | --- |
+| 公司还没定义过的指标（例如 LTV、复购间隔） | 官方语义字典没有收录，不应临时编造「标准答案」 | 要求明确说明字典未覆盖，再给出只读探索方案、计算假设和适用范围。 |
+| 想让 Agent 直接改数据 | Lucy 面向分析与核对，不提供写库能力 | 任何业务数据变更走人工审批和系统流程；Lucy 只读执行。 |
+| 模糊到无法落地的问题（「业务好不好」） | 没有指标、时间范围、对比对象和判断标准 | 补充指标、周期、分组，以及答案要支持什么决策。 |
+
+## 8. 术语表
+
+本表解释 Lucy 与 KTX 生态中的关键术语。产品文案与 UI 主术语以 [`webui/docs/00-product-terminology-standard.md`](webui/docs/00-product-terminology-standard.md) 为准；本表用于帮助理解，不另造主称。
+
+### 8.1 核心概念
+
+| 术语 | 全称 / 英文 | 解释 |
+| --- | --- | --- |
+| Lucy | — | 面向 Agent 的企业上下文编译器与受治理 MCP 运行时；不直接回答问题，而是治理 Agent 对数据的访问并保证可追溯、可审计、只读安全。 |
+| KTX | kaelio/ktx | 开源上下文层，把数据库 schema、指标定义、Wiki 等整理成 Agent 可读取、可执行的结构化上下文；Lucy 以 KTX 为核心引擎。 |
+| MCP | Model Context Protocol | Agent 与 Lucy 之间的标准接口协议；Agent 通过 MCP 工具访问授权目录、语义元数据与受控查询结果，不直接连接业务库。 |
+| 语义层 | Semantic Layer | 把数据库裸字段翻译为业务语言的配置层，以 YAML 存储字段描述、指标（Measures）、维度（Dimensions）、过滤与表关联（Joins）。 |
+| 业务上下文 | Context Packs | Lucy 服务侧治理的上下文资产集合：Semantic（语义）、Knowledge（Wiki／Skill）、Query（可信查询范式）与 Quality（评测／安全回归）四类 Pack。 |
+| 业务 Wiki | — | 以 Markdown 存储的业务口径说明（折扣政策、利润计算规则、退货逻辑等），供 Agent 检索解释「为什么这样算」。 |
+| 业务 Skill | Skill | 固化的分析规程（YAML），声明分析目标、输入参数、推理步骤与输出格式；Agent 按名称调用，减少每次重新推理导致的口径漂移。 |
+| 指标清单 | Metric Catalog | 在 `/metrics` 统一维护业务指标定义、计算口径、认证状态与数据绑定；是业务指标治理入口。 |
+| Agent | — | 要对审计负责的接入主体；通常一人／一个系统一条主 Agent，绑定授权角色后签发 Token。 |
+| Token | — | 某台设备或某个客户端的 Bearer 接入凭证；明文只在签发时出现一次，配置中保存 hash。 |
+| 站点角色 | Site Role | 管 WebUI 登录与高危发权，当前为所有者（Admin）／运维（Ops）；不等于授权角色。 |
+| 授权角色 | Access Role | 角色权限包，定义 Agent 能用的连接、表范围、行策略与工具清单；新建角色默认从只读问答工具开始。 |
+| 控制面 | Control Plane | 通过 `allow.ops` 授权的运维／配置工具（如连接配置、概念写入、可观测探针）；不能混入普通问数 `allow.tools`。 |
+| 全启用表 | All Enabled Tables | 在全部业务已启用表范围内只读问数的授权模板；不含平台用量，仍受 deny、行策略与对象 ACL 约束。 |
+| 语义发布 | Semantic Publish | 审阅并校验语义与 Wiki 变更、同步索引后使其对 Agent 生效的流程；入口在 `/publish/workbench`。 |
+
+### 8.2 查询与执行
+
+| 术语 | 解释 |
+| --- | --- |
+| `data_catalog_list` | 规范工具名（兼容别名 `lucy_catalog` 等）：列出当前身份可见的连接、源与目录；取数前先确认范围和连接。 |
+| `data_schema_get` | 规范工具名（兼容别名 `lucy_read_source` 等）：读取已授权语义源的字段、指标、限制与新鲜度元数据。 |
+| `data_query_run` | 规范工具名（兼容别名 `lucy_query`）：按语义模型与行策略执行受控聚合／明细查询；不接受原始完整 `SQL`。 |
+| `data_query_explain` | 规范工具名（兼容别名 `lucy_explain_query`）：解释同一组参数会如何被授权、过滤与限流，不执行查询。 |
+| `data_detail_fetch` | 规范工具名（兼容别名 `lucy_fetch_detail`）：在授权范围内按批次游标拉取受控明细样本；不替代聚合口径。 |
+| Measure（指标） | 语义层声明的聚合计算公式（如 `total_sales`、`profit_rate`）；是回答指标问题时唯一权威计算口径。 |
+| Dimension（维度） | 用于分组和筛选的字段，如区域、产品类目、客户类型。 |
+| Grain（粒度） | 语义表定义的最细分析单元（如「每条订单行」），决定 Measure 的聚合基础。 |
+| Raw SQL fallback | 语义层和 Wiki 均无法覆盖时的受控兜底路径（按环境与授权可用）；回答必须标注使用了 fallback、假设与限制，并提示不可直接用于决策。 |
+| 来源注脚（Provenance Footer） | 数据回答末尾附带的标准元数据：来源层级、表名、指标名、数据新鲜度／截止时间和假设；会话中常用固定追加句要求 Agent 复述。 |
+| MCP Session | `initialize` 建立、以 `Mcp-Session-Id` 维持的会话；后续请求需携带会话 ID 与协议版本，失效时重建会话。 |
+| 只读保证 | Lucy 只通过只读账号和只读查询访问业务库；写 SQL 被 guardrail 阻断，物理写操作不在产品能力内。 |
+
+### 8.3 质量与治理
+
+| 术语 | 解释 |
+| --- | --- |
+| 质量评测 | 对评测用例执行机器断言，验证 Agent 是否按正确口径、路径与边界回答；结果区分通过率、失败分类与回归。 |
+| Safety Contract | 质量评测中的强阻断红线，定义不可越过的访问、查询或结果行为；触发即阻断，不降级处理。 |
+| `data_drift`（数据漂移） | 源数据分布变化（空值、数值范围等）导致结果值变化，但 SQL 与业务逻辑本身没有错误。 |
+| `schema_drift`（Schema 漂移） | 源库字段改名、类型变化或表删除，导致原有语义定义失效。 |
+| `logic_regression`（逻辑回归） | 语义层、Wiki 或模型改动使原本正确的回答变错。 |
+| `tool_error`（工具错误） | 查询工具、连接、鉴权或运行时错误，不是业务口径变化。 |
+| ACL（访问清单） | 表级／行级／工具级访问控制；决定某个 Agent 在某个角色下能看到和调用什么。 |
+| 行级策略 | 在授权表范围内进一步限定可见行；不是数据库原生 RLS，也不是多租户隔离。 |
+| 审计日志 | 记录每次 MCP 工具调用与问询链路（时间、工具、身份、权限裁决、生成 SQL 或摘要等）；分为问询记录与调用流水两个粒度。 |
+| 配置审计 | 记录配置与内容资产的写入历史、变更内容与操作者，入口在 `/admin/config-audit`。 |

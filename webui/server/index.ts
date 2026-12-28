@@ -185,7 +185,8 @@ import {
 import { FRONTMATTER_ENGINE_FORBIDDEN } from "./markdown-frontmatter";
 import {
   readHelpDiagram,
-  readHelpGuideAsset
+  readHelpGuideAsset,
+  resolveHelpGuideRedirect
 } from "./help.js";
 import {
   HelpPageNotFoundError,
@@ -2801,7 +2802,10 @@ export function buildServer(options: {
   });
 
   app.get<{ Params: { "*": string } }>("/api/help/guide/*", async (request, reply) => {
-    const asset = await readHelpGuideAsset(request.params["*"]);
+    const name = request.params["*"];
+    const redirectTarget = resolveHelpGuideRedirect(name);
+    if (redirectTarget) return reply.redirect(redirectTarget, 302);
+    const asset = await readHelpGuideAsset(name);
     reply.type(asset.contentType).header("x-content-type-options", "nosniff");
     if (asset.filename) reply.header("content-disposition", `attachment; filename="${asset.filename}"`);
     return reply.send(asset.body);

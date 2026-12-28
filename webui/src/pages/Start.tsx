@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Check, Copy, RefreshCw, ArrowDown, ArrowUpRight, ShieldCheck, Terminal, BookOpen } from "lucide-react";
 import { BrandMark } from "../components/BrandMark";
 import { apiGet } from "../lib/apiClient";
+import { copyTextToClipboard } from "../lib/clipboard";
 import { DEFAULT_BRAND_SLUG } from "../../shared/brand-slug";
 import {
   MCP_TOKEN_PLACEHOLDER,
@@ -88,16 +89,16 @@ const DEEP_READ_LINKS = [
     external: false
   },
   {
-    title: "MCP 工具参考手册",
-    desc: "查看现行规范工具的参数说明、返回结构与使用建议。",
-    href: "/api/help/guide/mcp-reference.html",
-    external: true
+    title: "MCP 工具与协议参考",
+    desc: "查看规范工具的参数说明、返回结构与安全边界。",
+    href: "/help?section=available-tools",
+    external: false
   },
   {
     title: "Python / Java 接入示例",
     desc: "使用标准 HTTP JSON-RPC 客户端完成程序化集成。",
-    href: "/api/help/guide/integration-mcp-python-java.html",
-    external: true
+    href: "/help/mcp-integration?section=mcp-python-java-integration",
+    external: false
   },
   {
     title: "机器可读索引 llms.txt",
@@ -167,10 +168,12 @@ export function StartPage() {
     if (!canCopyConfig || !displayUrl) return;
     setCopyError(null);
     try {
-      if (!navigator?.clipboard?.writeText) {
-        throw new Error("当前浏览器环境不支持自动剪贴板写入，请手动选中复制。");
+      const result = await copyTextToClipboard(activeSnippet);
+      if (!result.ok) {
+        setCopyState("error");
+        setCopyError("复制失败，请手动选中配置片段复制。");
+        return;
       }
-      await navigator.clipboard.writeText(activeSnippet);
       setCopyState("copied");
       window.setTimeout(() => setCopyState("idle"), 2200);
     } catch (err) {
@@ -484,14 +487,14 @@ export function StartPage() {
         <section id="security" className="ls-section">
           <div className="ls-container">
             <div className="ls-security-box">
-              <div className="flex items-center gap-2 text-sky-300 text-xs font-bold tracking-wider uppercase">
+              <div className="flex items-center gap-2 text-terminal-fg text-xs font-bold tracking-wider uppercase">
                 <ShieldCheck className="size-4" aria-hidden="true" />
                 <span>安全与凭据规范</span>
               </div>
-              <h2 className="ls-section-title" style={{ color: "#ffffff", marginTop: 10 }}>
+              <h2 className="ls-section-title" style={{ marginTop: 10 }}>
                 安全承诺与密钥保管
               </h2>
-              <p className="ls-section-sub" style={{ color: "#cbd5e1", maxWidth: 720 }}>
+              <p className="ls-section-sub" style={{ maxWidth: 720 }}>
                 <span className="notranslate" translate="no">{brand.productName}</span>{" "}
                 把凭据安全作为公开接入体验的前提：本页永不返回、不保存、也不回显任何真实{" "}
                 <span className="notranslate" translate="no">Token</span>。
@@ -615,10 +618,10 @@ export function StartPage() {
               <div className="ls-panel">
                 <div className="flex items-center justify-between gap-3" style={{ marginBottom: 12 }}>
                   <div className="flex items-center gap-2">
-                    <Terminal className="size-4 text-slate-600" aria-hidden="true" />
+                    <Terminal className="size-4 text-fg-muted" aria-hidden="true" />
                     <h3 className="ls-card-title">客户端配置片段</h3>
                   </div>
-                  <span className="text-xs text-slate-500">{activeTabMeta.hint}</span>
+                  <span className="text-xs text-fg-muted">{activeTabMeta.hint}</span>
                 </div>
 
                 {canCopyConfig ? (
@@ -656,7 +659,7 @@ export function StartPage() {
                 )}
 
                 <div className="ls-connect-actions">
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-fg-muted">
                     仅包含占位符 <code className="notranslate" translate="no">{tokenPlaceholder}</code>，不含真实 <span className="notranslate" translate="no">Token</span>。
                   </span>
                   <button
@@ -709,10 +712,10 @@ export function StartPage() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="ls-card-title flex items-center gap-2">
-                      <BookOpen className="size-4 text-blue-700" aria-hidden="true" />
+                      <BookOpen className="size-4 text-accent" aria-hidden="true" />
                       <span>{item.title}</span>
                     </span>
-                    <ArrowUpRight className="size-4 text-slate-400" aria-hidden="true" />
+                    <ArrowUpRight className="size-4 text-fg-subtle" aria-hidden="true" />
                   </div>
                   <p className="ls-card-desc" style={{ marginTop: 2 }}>{item.desc}</p>
                   <span className="ls-doc-path notranslate" translate="no">{item.href}</span>
@@ -731,7 +734,7 @@ export function StartPage() {
               <strong className="notranslate" translate="no" style={{ color: "var(--ls-ink)" }}>
                 {brand.productTitle}
               </strong>
-              <span className="mx-2 text-slate-300">·</span>
+              <span className="mx-2 text-fg-subtle">·</span>
               <span className="notranslate" translate="no">{brand.tagline}</span>
             </div>
           </div>
