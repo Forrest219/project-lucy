@@ -1,0 +1,20 @@
+Counter({('switch', 'reset by peer'): 688, ('switch', 'Connection refused'): 162, ('switch', 'prematurely closed'): 158, ('after', 'reset by peer'): 25, ('after', 'prematurely closed'): 11})
+15:29:52 200 trace [('hours', ['24']), ('accessClass', ['interactive']), ('limit', ['50'])] custom True
+15:30:30 200 legacy [('hours', ['13']), ('accessClass', ['interactive']), ('limit', ['50'])] custom False
+15:30:31 200 legacy [('hours', ['13']), ('accessClass', ['all']), ('limit', ['50'])] custom False
+15:30:32 200 legacy [('hours', ['24']), ('accessClass', ['interactive']), ('limit', ['50'])] custom False
+15:30:33 200 legacy [('hours', ['24']), ('accessClass', ['all']), ('limit', ['50'])] custom False
+15:30:33 200 legacy [('hours', ['168']), ('accessClass', ['interactive']), ('limit', ['50'])] custom False
+15:30:34 200 legacy [('hours', ['168']), ('accessClass', ['all']), ('limit', ['50'])] custom False
+15:30:57 499 legacy [('hours', ['720']), ('accessClass', ['interactive']), ('limit', ['50'])] custom False
+15:32:20 200 trace [('hours', ['24']), ('accessClass', ['interactive']), ('limit', ['50'])] custom True
+15:32:21 200 trace [('hours', ['24']), ('accessClass', ['interactive']), ('limit', ['50'])] custom True
+15:32:22 200 trace [('hours', ['24']), ('accessClass', ['all']), ('limit', ['50'])] custom True
+15:32:24 200 trace [('hours', ['24']), ('accessClass', ['interactive']), ('limit', ['50'])] custom False
+15:32:25 200 trace [('hours', ['168']), ('accessClass', ['interactive']), ('limit', ['50'])] custom False
+15:32:49 499 trace [('hours', ['720']), ('accessClass', ['interactive']), ('limit', ['50'])] custom False
+2026-12-27T07:30:35.449525999Z req-lf start
+2026-12-27T07:31:02.035116590Z [lucy] webui-replace: TERM pid=737
+2026-12-27T07:31:07.101426713Z [lucy] webui-replace: KILL pid=737
+2026-12-27T07:31:07.304411771Z [lucy] webui-exit: pid=737 generation=000000001 status=137 action=confirmed_stall parentSignal=KILL
+2026-12-27T07:31:07.320765836Z [lucy] webui-replace: started pid=7962 generation=2 reason=confirmed_stall

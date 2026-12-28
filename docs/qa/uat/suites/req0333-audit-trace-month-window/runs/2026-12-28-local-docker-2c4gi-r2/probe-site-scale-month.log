@@ -1,0 +1,72 @@
+{"counts":{"calls":470641,"inferred":454959,"events":820698},"wide":false,"operationIndex":1,"plan":["SEARCH security_events USING INDEX idx_security_events_operation (operation_id=? AND rowid<?)","USE TEMP B-TREE FOR ORDER BY"],"seedMs":11456,"auditBytes":603574272,"securityBytes":355151872,"logicalCores":12,"hostMiB":12016,"node":"v22.23.5"}
+[lucy-audit] schema ready in 333ms (foreign_key_check 0ms)
+{"startup":{"totalMs":333,"foreignKeyCheckMs":0},"initialIndexes":2,"indexes":2,"afterWarmupBytes":648138752}
+{"jobs":[{"terminal":"outcome","injectedWaits":0,"elapsedMs":164,"readyMs":157,"running":null,"runningMs":0,"totals":{"priorOperations":{"calls":0,"rows":0,"ms":0},"firstSeq":{"calls":1,"rows":34,"ms":0.031},"events":{"calls":1,"rows":59,"ms":0.285},"projection":{"calls":0,"rows":0,"ms":0},"summary":{"calls":1,"rows":1,"ms":0.073},"page":{"calls":1,"rows":34,"ms":0.082},"windowTotal":{"calls":1,"rows":1,"ms":0.003},"slowCount":{"calls":1,"rows":1,"ms":0.005},"other":{"calls":57,"rows":852,"ms":0.462}}}],"round":0,"branch":"trace","window":"short","accessClass":"interactive","parallel":1,"phase":"cold","created":1,"answer":[{"n":0,"status":200,"ms":185,"total":34,"rows":34,"valid":false}],"injectLag":false,"beforeSettle":{"running":0,"waiting":0},"afterSettle":{"running":0,"waiting":0},"settleMs":0,"lazySchema":false,"indexes":2,"wallMs":186,"maxLagMs":6,"procCpuMs":325,"otherCpuPct":0,"rssMiB":298,"freeMiB":9858,"load1":"2.47"}
+{"jobs":[{"terminal":"outcome","injectedWaits":0,"elapsedMs":5,"readyMs":0,"running":null,"runningMs":0,"totals":{"priorOperations":{"calls":0,"rows":0,"ms":0},"firstSeq":{"calls":1,"rows":34,"ms":0.046},"events":{"calls":1,"rows":59,"ms":0.34},"projection":{"calls":0,"rows":0,"ms":0},"summary":{"calls":1,"rows":1,"ms":0.056},"page":{"calls":1,"rows":34,"ms":0.173},"windowTotal":{"calls":1,"rows":1,"ms":0.02},"slowCount":{"calls":1,"rows":1,"ms":0.009},"other":{"calls":54,"rows":824,"ms":0.746}}}],"round":1,"branch":"trace","window":"short","accessClass":"interactive","parallel":1,"phase":"warm","created":0,"answer":[{"n":0,"status":200,"ms":7,"total":34,"rows":34,"valid":false}],"injectLag":false,"beforeSettle":{"running":0,"waiting":0},"afterSettle":{"running":0,"waiting":0},"settleMs":0,"lazySchema":false,"indexes":2,"wallMs":7,"maxLagMs":0,"procCpuMs":8,"otherCpuPct":null,"rssMiB":298,"freeMiB":9858,"load1":"2.47"}
+{"jobs":[{"terminal":"outcome","injectedWaits":0,"elapsedMs":165,"readyMs":159,"running":null,"runningMs":0,"totals":{"priorOperations":{"calls":0,"rows":0,"ms":0},"firstSeq":{"calls":1,"rows":34,"ms":0.023},"events":{"calls":1,"rows":59,"ms":0.202},"projection":{"calls":0,"rows":0,"ms":0},"summary":{"calls":1,"rows":1,"ms":0.027},"page":{"calls":1,"rows":34,"ms":0.05},"windowTotal":{"calls":1,"rows":1,"ms":0.003},"slowCount":{"calls":1,"rows":1,"ms":0.004},"other":{"calls":57,"rows":852,"ms":0.449}}}],"round":2,"branch":"trace","window":"short","accessClass":"all","parallel":1,"phase":"cold","created":1,"answer":[{"n":0,"status":200,"ms":168,"total":34,"rows":34,"valid":true}],"injectLag":false,"beforeSettle":{"running":0,"waiting":0},"afterSettle":{"running":0,"waiting":0},"settleMs":0,"lazySchema":false,"indexes":2,"wallMs":168,"maxLagMs":2,"procCpuMs":303,"otherCpuPct":0,"rssMiB":300,"freeMiB":9823,"load1":"2.47"}
+{"jobs":[{"terminal":"outcome","injectedWaits":0,"elapsedMs":6,"readyMs":0,"running":null,"runningMs":0,"totals":{"priorOperations":{"calls":0,"rows":0,"ms":0},"firstSeq":{"calls":1,"rows":34,"ms":0.05},"events":{"calls":1,"rows":59,"ms":0.382},"projection":{"calls":0,"rows":0,"ms":0},"summary":{"calls":1,"rows":1,"ms":0.069},"page":{"calls":1,"rows":34,"ms":0.118},"windowTotal":{"calls":1,"rows":1,"ms":0.024},"slowCount":{"calls":1,"rows":1,"ms":0.01},"other":{"calls":54,"rows":824,"ms":0.875}}}],"round":3,"branch":"trace","window":"short","accessClass":"all","parallel":1,"phase":"warm","created":0,"answer":[{"n":0,"status":200,"ms":8,"total":34,"rows":34,"valid":true}],"injectLag":false,"beforeSettle":{"running":0,"waiting":0},"afterSettle":{"running":0,"waiting":0},"settleMs":0,"lazySchema":false,"indexes":2,"wallMs":8,"maxLagMs":0,"procCpuMs":8,"otherCpuPct":null,"rssMiB":300,"freeMiB":9822,"load1":"2.47"}
+{"jobs":[{"terminal":"outcome","injectedWaits":0,"elapsedMs":170,"readyMs":164,"running":null,"runningMs":0,"totals":{"priorOperations":{"calls":0,"rows":0,"ms":0},"firstSeq":{"calls":1,"rows":50,"ms":0.03},"events":{"calls":1,"rows":87,"ms":0.266},"projection":{"calls":0,"rows":0,"ms":0},"summary":{"calls":1,"rows":1,"ms":0.064},"page":{"calls":1,"rows":50,"ms":0.07},"windowTotal":{"calls":1,"rows":1,"ms":0.003},"slowCount":{"calls":1,"rows":1,"ms":0.007},"other":{"calls":57,"rows":884,"ms":0.451}}}],"round":4,"branch":"trace","window":"day","accessClass":"all","parallel":1,"phase":"cold","created":1,"answer":[{"n":0,"status":200,"ms":173,"total":99,"rows":50,"valid":true}],"injectLag":false,"beforeSettle":{"running":0,"waiting":0},"afterSettle":{"running":0,"waiting":0},"settleMs":0,"lazySchema":false,"indexes":2,"wallMs":173,"maxLagMs":3,"procCpuMs":300,"otherCpuPct":1,"rssMiB":299,"freeMiB":9806,"load1":"2.47"}
+{"jobs":[{"terminal":"outcome","injectedWaits":0,"elapsedMs":3,"readyMs":0,"running":null,"runningMs":0,"totals":{"priorOperations":{"calls":0,"rows":0,"ms":0},"firstSeq":{"calls":1,"rows":50,"ms":0.03},"events":{"calls":1,"rows":87,"ms":0.278},"projection":{"calls":0,"rows":0,"ms":0},"summary":{"calls":1,"rows":1,"ms":0.056},"page":{"calls":1,"rows":50,"ms":0.072},"windowTotal":{"calls":1,"rows":1,"ms":0.012},"slowCount":{"calls":1,"rows":1,"ms":0.008},"other":{"calls":54,"rows":856,"ms":0.387}}}],"round":5,"branch":"trace","window":"day","accessClass":"all","parallel":1,"phase":"warm","created":0,"answer":[{"n":0,"status":200,"ms":5,"total":99,"rows":50,"valid":true}],"injectLag":false,"beforeSettle":{"running":0,"waiting":0},"afterSettle":{"running":0,"waiting":0},"settleMs":0,"lazySchema":false,"indexes":2,"wallMs":5,"maxLagMs":0,"procCpuMs":5,"otherCpuPct":null,"rssMiB":300,"freeMiB":9818,"load1":"2.47"}
+{"jobs":[{"terminal":"outcome","injectedWaits":0,"elapsedMs":531,"readyMs":155,"running":null,"runningMs":0,"totals":{"priorOperations":{"calls":0,"rows":0,"ms":0},"firstSeq":{"calls":1,"rows":50,"ms":0.04},"events":{"calls":1,"rows":87,"ms":0.317},"projection":{"calls":0,"rows":0,"ms":0},"summary":{"calls":1,"rows":2,"ms":180.265},"page":{"calls":1,"rows":50,"ms":139.382},"windowTotal":{"calls":1,"rows":1,"ms":5.53},"slowCount":{"calls":1,"rows":1,"ms":9.321},"other":{"calls":57,"rows":884,"ms":32.423}}}],"round":6,"branch":"trace","window":"month","accessClass":"interactive","parallel":1,"phase":"cold","created":1,"answer":[{"n":0,"status":200,"ms":533,"total":413246,"rows":50,"valid":true}],"injectLag":false,"beforeSettle":{"running":0,"waiting":0},"afterSettle":{"running":0,"waiting":0},"settleMs":0,"lazySchema":false,"indexes":2,"wallMs":533,"maxLagMs":4,"procCpuMs":663,"otherCpuPct":0,"rssMiB":310,"freeMiB":9790,"load1":"2.47"}
+{"jobs":[{"terminal":"outcome","injectedWaits":0,"elapsedMs":335,"readyMs":0,"running":null,"runningMs":0,"totals":{"priorOperations":{"calls":0,"rows":0,"ms":0},"firstSeq":{"calls":1,"rows":50,"ms":0.033},"events":{"calls":1,"rows":87,"ms":0.283},"projection":{"calls":0,"rows":0,"ms":0},"summary":{"calls":1,"rows":2,"ms":183.752},"page":{"calls":1,"rows":50,"ms":130.871},"windowTotal":{"calls":1,"rows":1,"ms":5.431},"slowCount":{"calls":1,"rows":1,"ms":9.565},"other":{"calls":54,"rows":856,"ms":0.617}}}],"round":7,"branch":"trace","window":"month","accessClass":"interactive","parallel":1,"phase":"warm","created":0,"answer":[{"n":0,"status":200,"ms":336,"total":413246,"rows":50,"valid":true}],"injectLag":false,"beforeSettle":{"running":0,"waiting":0},"afterSettle":{"running":0,"waiting":0},"settleMs":0,"lazySchema":false,"indexes":2,"wallMs":336,"maxLagMs":3,"procCpuMs":338,"otherCpuPct":0,"rssMiB":311,"freeMiB":9789,"load1":"2.47"}
+{"jobs":[{"terminal":"outcome","injectedWaits":0,"elapsedMs":464,"readyMs":154,"running":null,"runningMs":0,"totals":{"priorOperations":{"calls":0,"rows":0,"ms":0},"firstSeq":{"calls":1,"rows":50,"ms":0.034},"events":{"calls":1,"rows":87,"ms":0.289},"projection":{"calls":0,"rows":0,"ms":0},"summary":{"calls":1,"rows":2,"ms":179.277},"page":{"calls":1,"rows":50,"ms":75.944},"windowTotal":{"calls":1,"rows":1,"ms":5.789},"slowCount":{"calls":1,"rows":1,"ms":9.253},"other":{"calls":57,"rows":884,"ms":33.016}}}],"round":8,"branch":"trace","window":"month","accessClass":"all","parallel":1,"phase":"cold","created":1,"answer":[{"n":0,"status":200,"ms":469,"total":413246,"rows":50,"valid":true}],"injectLag":false,"beforeSettle":{"running":0,"waiting":0},"afterSettle":{"running":0,"waiting":0},"settleMs":0,"lazySchema":false,"indexes":2,"wallMs":469,"maxLagMs":3,"procCpuMs":599,"otherCpuPct":2,"rssMiB":336,"freeMiB":9768,"load1":"2.47"}
+{"jobs":[{"terminal":"outcome","injectedWaits":0,"elapsedMs":317,"readyMs":0,"running":null,"runningMs":0,"totals":{"priorOperations":{"calls":0,"rows":0,"ms":0},"firstSeq":{"calls":1,"rows":50,"ms":0.052},"events":{"calls":1,"rows":87,"ms":0.38},"projection":{"calls":0,"rows":0,"ms":0},"summary":{"calls":1,"rows":2,"ms":194.386},"page":{"calls":1,"rows":50,"ms":101.711},"windowTotal":{"calls":1,"rows":1,"ms":6.938},"slowCount":{"calls":1,"rows":1,"ms":10.285},"other":{"calls":54,"rows":856,"ms":0.563}}}],"round":9,"branch":"trace","window":"month","accessClass":"all","parallel":1,"phase":"warm","created":0,"answer":[{"n":0,"status":200,"ms":318,"total":413246,"rows":50,"valid":true}],"injectLag":false,"beforeSettle":{"running":0,"waiting":0},"afterSettle":{"running":0,"waiting":0},"settleMs":0,"lazySchema":false,"indexes":2,"wallMs":348,"maxLagMs":15,"procCpuMs":287,"otherCpuPct":10,"rssMiB":336,"freeMiB":9649,"load1":"2.27"}
+{"jobs":[],"round":10,"branch":"legacy","window":"month","accessClass":"interactive","parallel":1,"phase":"cold","created":0,"answer":[{"n":0,"status":200,"ms":1882,"total":413246,"rows":50,"valid":true}],"injectLag":false,"beforeSettle":{"running":0,"waiting":0},"afterSettle":{"running":0,"waiting":0},"settleMs":0,"lazySchema":false,"indexes":2,"wallMs":1882,"maxLagMs":1872,"procCpuMs":1599,"otherCpuPct":1,"rssMiB":426,"freeMiB":9628,"load1":"2.27"}
+{"jobs":[],"round":11,"branch":"legacy","window":"month","accessClass":"interactive","parallel":1,"phase":"warm","created":0,"answer":[{"n":0,"status":200,"ms":110,"total":413246,"rows":50,"valid":true}],"injectLag":false,"beforeSettle":{"running":0,"waiting":0},"afterSettle":{"running":0,"waiting":0},"settleMs":0,"lazySchema":false,"indexes":2,"wallMs":110,"maxLagMs":100,"procCpuMs":110,"otherCpuPct":0,"rssMiB":426,"freeMiB":9628,"load1":"2.27"}
+{"jobs":[],"round":12,"branch":"legacy","window":"month","accessClass":"all","parallel":1,"phase":"cold","created":0,"answer":[{"n":0,"status":200,"ms":111,"total":413246,"rows":50,"valid":true}],"injectLag":false,"beforeSettle":{"running":0,"waiting":0},"afterSettle":{"running":0,"waiting":0},"settleMs":0,"lazySchema":false,"indexes":2,"wallMs":111,"maxLagMs":101,"procCpuMs":111,"otherCpuPct":0,"rssMiB":426,"freeMiB":9627,"load1":"2.27"}
+{"jobs":[],"round":13,"branch":"legacy","window":"month","accessClass":"all","parallel":1,"phase":"warm","created":0,"answer":[{"n":0,"status":200,"ms":113,"total":413246,"rows":50,"valid":true}],"injectLag":false,"beforeSettle":{"running":0,"waiting":0},"afterSettle":{"running":0,"waiting":0},"settleMs":0,"lazySchema":false,"indexes":2,"wallMs":113,"maxLagMs":103,"procCpuMs":113,"otherCpuPct":2,"rssMiB":426,"freeMiB":9628,"load1":"2.27"}
+
+[stderr]
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   {
++     n: 0,
++     round: 0
++   },
++   {
++     n: 0,
++     round: 1
++   },
++   {
++     reason: 'missing-profile',
++     round: 10
++   },
++   {
++     reason: 'missing-profile',
++     round: 11
++   },
++   {
++     reason: 'missing-profile',
++     round: 12
++   },
++   {
++     reason: 'missing-profile',
++     round: 13
++   }
++ ]
+- []
+
+    at <anonymous> (/app/webui/server/__tests__/fixtures/req0314-turns-probe.mjs:371:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    { round: 0, n: 0 },
+    { round: 1, n: 0 },
+    { round: 10, reason: 'missing-profile' },
+    { round: 11, reason: 'missing-profile' },
+    { round: 12, reason: 'missing-profile' },
+    { round: 13, reason: 'missing-profile' }
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.23.5

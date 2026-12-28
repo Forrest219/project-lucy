@@ -1,0 +1,13 @@
+ready-sample c452e1520b8812a4762c274b13b5e33296520b20 True
+state exited 143 2026-12-27T05:03:55.897695913Z ms 967.51
+[('kill', 1798347835237641933, {'signal': '15'}), ('stop', 1798347836066785681, {}), ('die', 1798347836072570455, {'exitCode': '143'})]
+2026-12-27T05:03:55.673485720Z [lucy] drain: begin pid=431 budget=20s
+2026-12-27T05:03:55.680976628Z [process-drain] draining pid=431 inFlight=0
+2026-12-27T05:03:55.681439755Z [process-drain] settled pid=431 inFlight=0
+2026-12-27T05:03:55.876822029Z [lucy] drain: ack received
+2026-12-27T05:03:55.878898455Z [lucy] webui-exit: pid=431 generation=000000001 status=0 action=instance_stop parentSignal=TERM
+2026-12-27T05:03:55.883958227Z [lucy] drain: lucy settled exit
+2026-12-27T05:03:55.883977227Z [lucy] drain: stopping supervisor pid=337
+verified {'drainAck': True, 'exitCode': 143, 'termNs': 1798347835237641933, 'ackNs': 1798347835876822029, 'settledNs': 1798347835883958227, 'dieNs': 1798347836072570455, 'zeroNs': 1798347836075934000, 'pid': 431}
+recovered
+down

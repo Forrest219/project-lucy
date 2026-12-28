@@ -1,0 +1,251 @@
+{
+  "install": [
+    {
+      "result": "INSTALLED",
+      "sha256": "b9d3c94ce08cc9f90dbe077357cc544e7da30ccecc471cd5ef16235fe152ffa1",
+      "switchAuthorized": false
+    },
+    {
+      "result": "UNCHANGED",
+      "sha256": "b9d3c94ce08cc9f90dbe077357cc544e7da30ccecc471cd5ef16235fe152ffa1",
+      "switchAuthorized": false
+    }
+  ],
+  "media": {
+    "result": "INVENTORY_ONLY",
+    "swap": {
+      "active": 1,
+      "bytes": 2084564992,
+      "dmCryptVerified": 0,
+      "unverified": 1
+    },
+    "unverifiedMappings": 0,
+    "switchAuthorized": false,
+    "encryptedVolumeCount": 0
+  },
+  "migration": [
+    {
+      "nested": false,
+      "legacyDirectories": 0,
+      "yamlCandidates": 0,
+      "newDir": false
+    },
+    {
+      "nested": true,
+      "legacyDirectories": 0,
+      "yamlCandidates": 0,
+      "newDir": false
+    }
+  ],
+  "observations": [
+    {
+      "phase": "result-inspect-stdin",
+      "started": "2026-12-26T09:29:45.082066811Z",
+      "generation": 5,
+      "healthy": "healthy",
+      "oom": false,
+      "restarts": 0,
+      "logs": {
+        "abnormal": 0,
+        "auditTurns503": 1,
+        "other5xx": 0,
+        "readyz503": [],
+        "responses": 745,
+        "status502": 0,
+        "status503": 1,
+        "truncated": false
+      },
+      "failed": [
+        "site_preflight",
+        "media_preflight",
+        "site_collector",
+        "first_admission"
+      ],
+      "switchAuthorized": false,
+      "media": {
+        "archiveFsFreeBytes": 18250768384,
+        "archiveFsNeededBytes": 10728678152,
+        "blockers": [
+          "shared-space",
+          "archive-directory",
+          "private-empty-scratch",
+          "backup-key-metadata",
+          "prestop-snapshot",
+          "cryptography-version"
+        ],
+        "logicalBytes": 5229282652,
+        "oneArchiveUpperBytes": 5230104964,
+        "scratchFsFreeBytes": 18250768384,
+        "scratchFsNeededBytes": 10733247160,
+        "sharedFs": true,
+        "sharedFsNeededBytes": 21193489856,
+        "sharedShortfallBytes": 2942721472
+      }
+    },
+    {
+      "phase": "postinstall",
+      "started": "2026-12-26T09:29:45.082066811Z",
+      "generation": 5,
+      "healthy": "healthy",
+      "oom": false,
+      "restarts": 0,
+      "logs": {
+        "abnormal": 0,
+        "auditTurns503": 0,
+        "other5xx": 0,
+        "readyz503": [],
+        "responses": 482,
+        "status502": 0,
+        "status503": 0,
+        "truncated": false
+      },
+      "failed": [
+        "site_preflight",
+        "media_preflight",
+        "first_admission"
+      ],
+      "switchAuthorized": false,
+      "media": {
+        "archiveFsFreeBytes": 18249805824,
+        "archiveFsNeededBytes": 10728935462,
+        "blockers": [
+          "shared-space",
+          "archive-directory",
+          "private-empty-scratch",
+          "backup-key-metadata",
+          "prestop-snapshot",
+          "cryptography-version"
+        ],
+        "logicalBytes": 5229411307,
+        "oneArchiveUpperBytes": 5230233619,
+        "scratchFsFreeBytes": 18249805824,
+        "scratchFsNeededBytes": 10733504470,
+        "sharedFs": true,
+        "sharedFsNeededBytes": 21194004476,
+        "sharedShortfallBytes": 2944198652
+      }
+    },
+    {
+      "phase": "result-inspect",
+      "started": "2026-12-26T09:29:45.082066811Z",
+      "generation": 5,
+      "healthy": "healthy",
+      "oom": false,
+      "restarts": 0,
+      "logs": {
+        "abnormal": 0,
+        "auditTurns503": 0,
+        "other5xx": 0,
+        "readyz503": [],
+        "responses": 932,
+        "status502": 0,
+        "status503": 0,
+        "truncated": false
+      },
+      "failed": [
+        "site_preflight",
+        "media_preflight",
+        "first_admission"
+      ],
+      "switchAuthorized": false,
+      "media": {
+        "archiveFsFreeBytes": 18248720384,
+        "archiveFsNeededBytes": 10729351046,
+        "blockers": [
+          "shared-space",
+          "archive-directory",
+          "private-empty-scratch",
+          "backup-key-metadata",
+          "prestop-snapshot",
+          "cryptography-version"
+        ],
+        "logicalBytes": 5229618994,
+        "oneArchiveUpperBytes": 5230441411,
+        "scratchFsFreeBytes": 18248720384,
+        "scratchFsNeededBytes": 10733919844,
+        "sharedFs": true,
+        "sharedFsNeededBytes": 21194835434,
+        "sharedShortfallBytes": 2946115050
+      }
+    }
+  ],
+  "admission": {
+    "blockers": [
+      "broker/gateway",
+      "provider/gateway",
+      "broker/direct-http",
+      "provider/direct-http",
+      "broker/direct-mcp",
+      "provider/direct-mcp",
+      "broker/background",
+      "provider/background",
+      "ledger-unavailable-or-unsafe"
+    ],
+    "coverageVerified": false,
+    "ledger": null,
+    "listeners": {
+      "background": {
+        "broker": false,
+        "provider": false
+      },
+      "direct-http": {
+        "broker": false,
+        "provider": false
+      },
+      "direct-mcp": {
+        "broker": false,
+        "provider": false
+      },
+      "gateway": {
+        "broker": false,
+        "provider": false
+      }
+    },
+    "result": "BLOCKED",
+    "switchAuthorized": false
+  },
+  "missingOrUnsafe": [
+    "admission",
+    "background",
+    "backup",
+    "backup.key",
+    "config",
+    "control",
+    "direct-http",
+    "direct-mcp",
+    "fence",
+    "gateway",
+    "install",
+    "media_preflight",
+    "media_restore",
+    "observer",
+    "observer.key",
+    "observer.pub",
+    "observerSocket",
+    "policy",
+    "provider/background",
+    "provider/checks",
+    "provider/ci",
+    "provider/direct-http",
+    "provider/direct-mcp",
+    "provider/gateway",
+    "provider/operator",
+    "provider/recovery",
+    "publicKey/background",
+    "publicKey/checks",
+    "publicKey/ci",
+    "publicKey/direct-http",
+    "publicKey/direct-mcp",
+    "publicKey/gateway",
+    "publicKey/offhost",
+    "publicKey/operator",
+    "publicKey/recovery",
+    "restore_guard",
+    "runtime",
+    "scratch",
+    "siteCollector",
+    "site_writer",
+    "write_fence"
+  ],
+  "systemCryptography": "41.0.7"
+}

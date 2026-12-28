@@ -1,0 +1,8 @@
+{"at":"2026-12-27T07:32:14.442Z","route":"login","statuses":[],"errors":0,"failed":0,"consoleErrors":0,"apiMaxMs":164,"apiCount":4,"loggedIn":true}
+{"at":"2026-12-27T07:32:18.649Z","route":"/admin/version","statuses":[],"errors":0,"failed":0,"consoleErrors":0,"apiMaxMs":57,"apiCount":4,"status":200,"visibleMs":1961,"settledMs":2698,"pending":0,"focus":true,"routeOK":true,"alerts":0,"errorText":false,"sha":"3da0b0fcc69c52afbb03e3a228ca68fefe77d051"}
+{"at":"2026-12-27T07:32:21.139Z","route":"/admin/audit","statuses":[],"errors":0,"failed":0,"consoleErrors":0,"apiMaxMs":1219,"apiCount":14,"status":200,"visibleMs":351,"settledMs":2485,"pending":0,"focus":true,"routeOK":true,"alerts":0,"errorText":false}
+{"at":"2026-12-27T07:32:21.282Z","traceSchema":1,"hours":13,"accessClass":"interactive","ms":143,"status":200,"ok":true,"rows":0,"total":0,"code":null}
+{"at":"2026-12-27T07:32:22.847Z","traceSchema":1,"hours":13,"accessClass":"all","ms":165,"status":200,"ok":true,"rows":27,"total":27,"code":null}
+{"at":"2026-12-27T07:32:24.298Z","traceSchema":1,"hours":24,"accessClass":"interactive","ms":50,"status":200,"ok":true,"rows":0,"total":0,"code":null}
+{"at":"2026-12-27T07:32:25.974Z","traceSchema":1,"hours":168,"accessClass":"interactive","ms":273,"status":200,"ok":true,"rows":0,"total":0,"code":null}
+{"at":"2026-12-27T07:32:49.379Z","traceSchema":1,"hours":720,"accessClass":"interactive","ms":22003,"status":0,"ok":false,"code":null}

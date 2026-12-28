@@ -1,0 +1,17 @@
+{"at":"2026-12-27T07:29:03.913Z","route":"login","statuses":[],"errors":0,"failed":0,"consoleErrors":0,"apiMaxMs":149,"apiCount":4,"loggedIn":true}
+{"at":"2026-12-27T07:29:08.226Z","route":"/admin/version","statuses":[],"errors":0,"failed":0,"consoleErrors":0,"apiMaxMs":56,"apiCount":4,"status":200,"visibleMs":2068,"settledMs":2809,"pending":0,"focus":true,"routeOK":true,"alerts":0,"errorText":false,"sha":"3da0b0fcc69c52afbb03e3a228ca68fefe77d051"}
+{"at":"2026-12-27T07:29:12.089Z","route":"/overview","statuses":[],"errors":0,"failed":0,"consoleErrors":0,"apiMaxMs":3067,"apiCount":9,"status":200,"visibleMs":347,"settledMs":3858,"pending":0,"focus":true,"routeOK":true,"alerts":0,"errorText":false}
+{"at":"2026-12-27T07:29:32.631Z","route":"/connections","statuses":[],"errors":0,"failed":0,"consoleErrors":0,"apiMaxMs":18682,"apiCount":41,"status":200,"visibleMs":847,"settledMs":20537,"pending":6,"focus":true,"routeOK":true,"alerts":0,"errorText":false}
+{"at":"2026-12-27T07:29:50.803Z","route":"/publish/workbench","statuses":[],"errors":0,"failed":0,"consoleErrors":0,"apiMaxMs":16879,"apiCount":12,"status":200,"visibleMs":868,"settledMs":18164,"pending":0,"focus":true,"routeOK":true,"alerts":0,"errorText":false}
+{"at":"2026-12-27T07:29:53.099Z","route":"/admin/audit","statuses":[],"errors":0,"failed":0,"consoleErrors":0,"apiMaxMs":1190,"apiCount":14,"status":200,"visibleMs":247,"settledMs":2292,"pending":0,"focus":true,"routeOK":true,"alerts":0,"errorText":false}
+{"at":"2026-12-27T07:29:56.810Z","route":"/overview","statuses":[],"errors":0,"failed":0,"consoleErrors":0,"apiMaxMs":2927,"apiCount":9,"status":200,"visibleMs":846,"settledMs":3708,"pending":0,"focus":true,"routeOK":true,"alerts":0,"errorText":false}
+{"at":"2026-12-27T07:30:10.570Z","route":"/connections","statuses":[],"errors":0,"failed":0,"consoleErrors":0,"apiMaxMs":12247,"apiCount":47,"status":200,"visibleMs":246,"settledMs":13755,"pending":0,"focus":true,"routeOK":true,"alerts":0,"errorText":false}
+{"at":"2026-12-27T07:30:28.665Z","route":"/publish/workbench","statuses":[],"errors":0,"failed":0,"consoleErrors":0,"apiMaxMs":17080,"apiCount":13,"status":200,"visibleMs":157,"settledMs":18088,"pending":0,"focus":true,"routeOK":true,"alerts":0,"errorText":false}
+{"at":"2026-12-27T07:30:29.848Z","route":"/admin/version","statuses":[],"errors":0,"failed":0,"consoleErrors":0,"apiMaxMs":53,"apiCount":4,"status":200,"visibleMs":277,"settledMs":1177,"pending":0,"focus":true,"routeOK":true,"alerts":0,"errorText":false,"sha":"3da0b0fcc69c52afbb03e3a228ca68fefe77d051"}
+{"at":"2026-12-27T07:30:30.778Z","hours":13,"accessClass":"interactive","ms":930,"status":200,"ok":true,"rows":50,"total":67311,"code":null}
+{"at":"2026-12-27T07:30:31.596Z","hours":13,"accessClass":"all","ms":115,"status":200,"ok":true,"rows":50,"total":67310,"code":null}
+{"at":"2026-12-27T07:30:32.345Z","hours":24,"accessClass":"interactive","ms":47,"status":200,"ok":true,"rows":50,"total":71,"code":null}
+{"at":"2026-12-27T07:30:33.091Z","hours":24,"accessClass":"all","ms":43,"status":200,"ok":true,"rows":50,"total":71,"code":null}
+{"at":"2026-12-27T07:30:33.906Z","hours":168,"accessClass":"interactive","ms":112,"status":200,"ok":true,"rows":50,"total":67310,"code":null}
+{"at":"2026-12-27T07:30:34.732Z","hours":168,"accessClass":"all","ms":116,"status":200,"ok":true,"rows":50,"total":67310,"code":null}
+{"at":"2026-12-27T07:30:57.438Z","hours":720,"accessClass":"interactive","ms":22003,"status":0,"ok":false,"code":null}
