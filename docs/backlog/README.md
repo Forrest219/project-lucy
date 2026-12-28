@@ -40,6 +40,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0335 | — | 工程治理 | P1（测试夹具，不入核心分母） | 审计测试临时会话目录清理与失败诊断 | S3｜ | — | [正文](entries/REQ-0335-audit-fixture-cleanup.md) · [Spec](../specs/lucy-20261228-audit-fixture-cleanup-spec.md) · [Plan](../plans/lucy-20261228-audit-fixture-cleanup-plan.md) |
 | REQ-0332 | — | 需求 | P1（暂缓开发，不入既有核心分母） | 版本轴候选号、晋级与交付追溯（暂缓开发） | S1｜ | — | [正文](entries/REQ-0332-version-axis-candidate-delivery.md) · [Spec](../specs/lucy-20261227-version-axis-candidate-delivery-spec.md) · [Plan](../plans/lucy-20261227-version-axis-candidate-delivery-plan.md) · [UAT](../qa/uat/suites/req0332-version-axis-candidate/suite.md)（NOT RUN）。自 REQ-030-072 第二阶段拆出；重启须重新终稿确权与开发授权 |
 | REQ-0331 | — | 工程治理 | P1（工程门禁，不入核心分母） | 未来版本合并门禁（PR 目标版本高于主干 VERSION 时默认拒绝） | S3｜ | — | [正文](entries/REQ-0331-future-version-merge-gate.md) |
 | REQ-0330 | — | 缺陷 | P0（待排期，不入核心分母） | 发布工作台阻塞隔离与 503 回归 | S5｜ | — | [正文](entries/REQ-0330-workbench-stall.md) · [Spec](../specs/lucy-20261227-req0330-workbench-stall-spec.md) · [Plan](../plans/lucy-20261227-req0330-workbench-stall-plan.md) · [UAT](../qa/uat/suites/req0330-workbench-stall/suite.md)（PASS） |
