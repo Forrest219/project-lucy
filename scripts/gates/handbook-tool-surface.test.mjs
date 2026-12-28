@@ -94,9 +94,9 @@ test("extractObjectArrayNames supports custom fieldName and ignores prefix-colli
   );
 });
 
-test("readRuntimeToolNames resolves the real repo registry to 78 grantable tools", () => {
+test("readRuntimeToolNames resolves the real repo registry to 75 grantable tools", () => {
   const names = readRuntimeToolNames(ROOT);
-  assert.equal(names.size, 78);
+  assert.equal(names.size, 75);
   for (const tool of [
     "ops_semantic_publish",
     "gov_role_apply",
@@ -109,9 +109,6 @@ test("readRuntimeToolNames resolves the real repo registry to 78 grantable tools
     "gov_token_apply",
     "data_query_run",
     "data_handoff_prepare",
-    "data_modeling_status",
-    "data_modeling_preview",
-    "gov_staging_submit",
     "gov_semantic_publish",
     "obs_status_get",
     "wiki_get",
@@ -335,5 +332,5 @@ test("assertHandbookProseCounts fails when prose count drifts from expectedCount
 
 test("runToolSurfaceCheck passes on the real repo", () => {
   const result = runToolSurfaceCheck(ROOT);
-  assert.equal(result.count, 78);
+  assert.equal(result.count, 75);
 });

@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { visibleNavGroups, type NavItem } from "../app/navigation";
+import { navGroups, type NavItem } from "../app/navigation";
 
 /**
  * M60 Sidebar Brand Navigation Polish — Command Palette MVP.
@@ -16,7 +16,6 @@ import { visibleNavGroups, type NavItem } from "../app/navigation";
  */
 
 export type CommandPaletteProps = {
-  groups?: ReturnType<typeof visibleNavGroups>;
   open: boolean;
   onClose: () => void;
 };
@@ -151,7 +150,7 @@ function toEntry(item: NavItem, groupTitle: string, breadcrumb: string[]): Comma
   };
 }
 
-function flattenEntries(navGroups = visibleNavGroups([])): CommandEntry[] {
+function flattenEntries(): CommandEntry[] {
   const entries: CommandEntry[] = [];
   for (const group of navGroups) {
     for (const item of group.items) {
@@ -300,7 +299,7 @@ function renderTextSegments(segments: TextSegment[], keyPrefix: string) {
   });
 }
 
-export function CommandPalette({ open, onClose, groups }: CommandPaletteProps) {
+export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -321,7 +320,7 @@ export function CommandPalette({ open, onClose, groups }: CommandPaletteProps) {
     }
   }, [open]);
 
-  const allEntries = useMemo(() => flattenEntries(groups), [groups]);
+  const allEntries = useMemo(() => flattenEntries(), []);
   // M61: cap the visible result list at 7 so the dialog stays a search
   // dialog. Empty input intentionally has no hidden first result; Enter
   // before typing must keep the user where they are.

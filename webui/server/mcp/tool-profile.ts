@@ -339,12 +339,6 @@ export function translateIncomingToolCall(
     case "data_handoff_prepare":
       executionToolName = "data_handoff_prepare";
       break;
-    case "data_modeling_status":
-      executionToolName = "data_modeling_status";
-      break;
-    case "data_modeling_preview":
-      executionToolName = "data_modeling_preview";
-      break;
     case "metric_search":
       executionToolName = "metric_search";
       break;
@@ -404,9 +398,6 @@ export function translateIncomingToolCall(
       break;
     case "gov_source_semantic_get":
       executionToolName = "gov_source_semantic_get";
-      break;
-    case "gov_staging_submit":
-      executionToolName = "gov_staging_submit";
       break;
     case "obs_status_get":
       if (args.scope === "publish") {

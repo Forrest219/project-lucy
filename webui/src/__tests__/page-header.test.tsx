@@ -3,7 +3,6 @@ import "@testing-library/jest-dom/vitest";
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { headerBadgeViolation } from "../../tests/release-ux/invariants";
 import { PageHeader } from "../components/PageHeader";
 
 function renderInRouter(ui: React.ReactElement) {
@@ -95,15 +94,6 @@ describe("PageHeader", () => {
   it("renders description with the standard text size", () => {
     renderInRouter(<PageHeader title="X" description="说明文案" />);
     expect(document.querySelector(".pl-page-header-description")).toHaveTextContent("说明文案");
-  });
-
-  it("flags a timezone rendered by a nested badge even with translation protection", () => {
-    function Updated() {
-      return <span translate="no">{Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai" }).resolvedOptions().timeZone}</span>;
-    }
-    renderInRouter(<PageHeader title="加工运行" badges={<Updated />} />);
-    const badges = screen.getByTestId("page-header-badges");
-    expect(headerBadgeViolation([badges.textContent ?? ""])).toMatch(/timezone/);
   });
 
   it("renders badges and actions inside the aside cell", () => {

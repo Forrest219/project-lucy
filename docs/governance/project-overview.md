@@ -295,7 +295,7 @@ Lucy MCP Proxy 监听 `LUCY_PROXY_HOST:LUCY_PROXY_PORT`（默认容器内 `0.0.0
 
 | 新增条目 | 状态与指针 |
 |---|---|
-| REQ-0342 数据加工与运行追踪 | S5｜已确认一个分组及两个菜单项。联合终审通过，开发授权已获得，隔离联合验收通过。[Spec](../specs/lucy-20261228-modeling-observation-spec.md) · [Plan](../plans/lucy-20261228-modeling-observation-plan.md) · [UAT](../qa/uat/suites/req0342-modeling-observation/suite.md) |
+| REQ-0342 数据加工与运行追踪 | S5｜0.45 已撤回 #297，主干暂缓开发。S5 仅记录原隔离配对候选验收。[Spec](../specs/lucy-20261228-modeling-observation-spec.md) · [Plan](../plans/lucy-20261228-modeling-observation-plan.md) · [UAT](../qa/uat/suites/req0342-modeling-observation/suite.md) |
 | P1-66／REQ-030-087：Agent 名册摘要与按需详情 | v0.3。委托人2026-11-20批准分批收敛及本进程commit；批次A功能合同已收口；本机Docker最小验收PASS WITH GAP；批次B暂停，原v0.2完整矩阵FAIL保留；本批增量提交；未推送／发布；不入核心分母；本批收口不表示可上线。 [Spec](../specs/lucy-20261120-agent-roster-summary-projection-spec.md) · [Plan](../plans/lucy-20261120-agent-roster-summary-projection-plan.md) · [UAT](../qa/uat/suites/agent-roster-summary/suite.md) |
 | P1-61／REQ-030-082：存活／就绪探针纯内存响应与诊断隔离 | v0.1-draft。终稿已确权；开发授权已获得；2026-11-20授权修复及本机Docker全真复测已完成；CAV-01真实停止／自动恢复局部复测PASS WITH GAP；完整F61矩阵未完成；不入核心分母；≠ 功能合同收口；≠ 整套UAT PASS；≠ 可上线。  [Spec](../specs/lucy-20261119-memory-probe-diagnostics-isolation-spec.md) · [Plan](../plans/lucy-20261119-memory-probe-diagnostics-isolation-plan.md) · [UAT](../qa/uat/suites/core-availability/suite.md) |
 | P1-62／REQ-030-083：重任务跨模块容量控制与许可生命周期 | v0.1-draft。终稿已确权（委托人 2026-11-20 明示本提示词确权）；开发授权已获得；实现已落地（本机单元与组件测试通过）；本机 Docker 局部 UAT PASS WITH GAP（仅真实导出入口；完整 F62 未完成）；不入核心分母；≠ 功能合同收口；≠ UAT PASS；≠ 可上线。  [Spec](../specs/lucy-20261119-heavy-work-capacity-control-spec.md) · [Plan](../plans/lucy-20261119-heavy-work-capacity-control-plan.md) · [UAT](../qa/uat/suites/core-availability/suite.md) |

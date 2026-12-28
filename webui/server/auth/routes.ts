@@ -24,7 +24,6 @@ import {
   type WebuiAdminRole
 } from "./admins-store.js";
 import { assertPasswordPolicy, hashPassword, verifyPassword } from "./password.js";
-import { isDataModelingEnabled } from "../modules/data-modeling/config.js";
 import { runBootstrap } from "./bootstrap.js";
 import {
   clearBootstrapFailures,
@@ -83,7 +82,6 @@ export function registerAuthRoutes(app: FastifyInstance): void {
         mode,
         me,
         authEnabled: mode !== "open",
-        ...(mode === "required" && me ? { dataModelingEnabled: isDataModelingEnabled() } : {}),
         methods
       }
     };
