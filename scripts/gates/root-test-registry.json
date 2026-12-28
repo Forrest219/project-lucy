@@ -2154,6 +2154,26 @@
       "reason": null
     },
     {
+      "path": "scripts/uat/api-source-mcp/mip-agent-conditional-returns.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads repository fixtures and checks synthetic data in memory without a live model or service",
+      "command": "node --test scripts/uat/api-source-mcp/mip-agent-conditional-returns.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/api-source-mcp/mip-agent-d21.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads repository fixtures and checks synthetic data in memory without a live model or service",
+      "command": "node --test scripts/uat/api-source-mcp/mip-agent-d21.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/uat/api-source-mcp/mip-agent-equivalence.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
@@ -2169,6 +2189,16 @@
       "environment": "deterministic",
       "sideEffects": "reads repository fixtures and checks synthetic data in memory without a live model or service",
       "command": "node --test scripts/uat/api-source-mcp/mip-agent-oracle.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/api-source-mcp/mip-agent-step-proof.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads repository fixtures and checks synthetic data in memory without a live model or service",
+      "command": "node --test scripts/uat/api-source-mcp/mip-agent-step-proof.test.mjs",
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null
