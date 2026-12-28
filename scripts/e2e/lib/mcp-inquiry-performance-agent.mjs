@@ -1767,6 +1767,9 @@ async function runOneAttempt({
     const oracle = oracleChecker({
       testCase,
       turnIndex,
+      attemptId,
+      events,
+      sameHostSession: Boolean(turnResult.sessionId && turnResult.sessionId === hostSessionId && !sessionBroken),
       finalAnswer: turnResult.finalAnswer ?? "",
       toolResults
     });

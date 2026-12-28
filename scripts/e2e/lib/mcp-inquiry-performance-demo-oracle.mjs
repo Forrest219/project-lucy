@@ -81,6 +81,23 @@ function sameValue(key, actual, value) {
   return Math.abs(Number(actual) - value) <= (key === "profit_margin" ? 1e-8 : 0);
 }
 
+// Agent judgments use the same independent fixture as the direct controls.
+// Return a copy so a caller cannot change truth across attempts.
+export function demoTurnTruth(ref, index) {
+  if (![JOIN, MOM, REGION, PATH].includes(ref)) return null;
+  expected ??= loadReference();
+  const rows = expected[ref][index];
+  if (!rows) return null;
+  if (ref === MOM && index === 2) {
+    const [previous, current] = expected[MOM].map(group => group[0].total_sales);
+    return { previous, current, changeRatio: (current - previous) / previous };
+  }
+  // The natural question requests sales and manager, not the control count.
+  if (ref === JOIN) return rows.map(({ region, regional_manager, total_sales }) =>
+    ({ region, regional_manager, total_sales }));
+  return structuredClone(rows);
+}
+
 // Match a multiset, preserving duplicate rows and SQL NULLs.
 export function compareRows(payload, truth, connectionId) {
   const { headers, rows, totalRows } = payload ?? {};
