@@ -6,6 +6,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [语义源单表故障隔离 Plan](lucy-20261228-source-fault-isolation-plan.md) | REQ-0343 · 事故修复 P0（目标版本 `—`，上线版本待定）· S1｜v0.1-draft，待独立评审与终稿确权；未授权实现。[需求](../backlog/entries/REQ-0343-source-fault-isolation.md) · [Spec](../specs/lucy-20261228-source-fault-isolation-spec.md) |
 | [上游只读 API 直连与 MCP 问数 Plan](lucy-20261227-api-source-mcp-plan.md) | REQ-0207 · v0.47.0 核心候选 · S4.2｜UAT 返工 · [S2 终审](../reviews/2026-12-27-req0207-api-source-mcp-s2-review.md) · [Spec](../specs/lucy-20261227-api-source-mcp-spec.md) · [UAT](../qa/uat/suites/api-source-mcp/suite.md) |
 | [数据加工与运行追踪计划](lucy-20261228-modeling-observation-plan.md) | REQ-0342 · S5｜[Spec](../specs/lucy-20261228-modeling-observation-spec.md)，0.45 已撤回 #297，主干暂缓开发。S5 仅记录原隔离配对候选验收 |
 | [审计测试夹具清理 Plan](lucy-20261228-audit-fixture-cleanup-plan.md) | REQ-0337 · S5｜v1.0 SC-01～05 通过，2026-12-28 工程合同已收口。[工程验收](../reviews/2026-12-28-req0337-independent-review.md) · [Spec](../specs/lucy-20261228-audit-fixture-cleanup-spec.md) |
