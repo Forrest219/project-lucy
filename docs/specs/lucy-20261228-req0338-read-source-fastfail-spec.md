@@ -7,8 +7,9 @@
 | 版本 / 日期 | v1.0 / 2026-12-28 |
 | 稳定 ID | REQ-0338 |
 | 需求台 | [REQ-0338](../backlog/entries/REQ-0338-read-source-fastfail.md) · P2 · 目标版本 `—` |
-| 阶段 | S3 |
-| 状态 | S3｜委托人 2026-12-28 批准修复；实现与单测已完成，待 UAT。委托人同日裁定：保留为 P2 文案修复，择机合入（PR #286） |
+| 阶段 | S5 |
+| 状态 | S5｜2026-12-28 功能合同已收口。按委托人授权，SC-01～03 及合法恢复通过后由 S3 经 S4 验收推进 S5，保留 P2，未排入版本 |
+| 测试台 | [UAT-SUITE-REQ0338-READ-SOURCE-FASTFAIL](../qa/uat/suites/req0338-read-source-fastfail/suite.md) · [纯 MCP 跑次](../qa/uat/suites/req0338-read-source-fastfail/runs/2026-12-28-lean-mcp/report.md) |
 | 授权边界 | 委托人批准修复「读取来源不存在时的反馈文案被通用信封覆盖」；不放宽任何权限或 fail-closed 语义 |
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [需求正文](../backlog/entries/REQ-0338-read-source-fastfail.md) · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) · [权限与授权总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) |
@@ -90,3 +91,7 @@ on read_source_failure(resolution):
 |---|---|---|
 | R-01 | 专属文案与通用信封同时出现，正文变长 | 接受；`visiblePrefix` 是既有模式（`filter_pushdown`、`measures_required` 同样使用） |
 | R-02 | 文案变更影响既有断言 | 已跑 `mcp-proxy-acl`、`req0282-read-source-resolution`、`query-guardrails`、`mcp-proxy-trace` 回归 |
+
+## 7. S5 收口记录
+
+2026-12-28，[PR #286](https://github.com/Forrest219/project-lucy/pull/286) 代理 ACL、来源解析、查询护栏和代理追踪四组测试 65/65 通过，类型检查通过。[Day-0](../qa/uat/suites/req0338-read-source-fastfail/runs/2026-12-28-lean-mcp/report.md) 复现主干通用文案覆盖问题，候选标准名与兼容名均恢复专属指引。SC-03 以完整拒绝响应、代理内原因和脱敏审计摘要核实。成功响应中关联元数据的独立观察见 [REQ-0339](../backlog/entries/REQ-0339-read-source-join-visibility.md)，本合同未修改该路径。

@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 稳定 ID | REQ-0338 |
-| 阶段 | S3｜实现与单测已完成，待 UAT |
+| 阶段 | S5｜2026-12-28 功能合同已收口，见[验收跑次](../../qa/uat/suites/req0338-read-source-fastfail/runs/2026-12-28-lean-mcp/report.md) |
 | 优先级 | P2（待排期，不入核心分母） |
 
 2026-12-28 Lucy KSC MCP 直接探针发现：`data_schema_get` 传入不存在的来源时，`reason` 已正确返回 `source_not_found`，但正文被渲染成通用「请求条件不完整／无法唯一确定目标」。该文案暗示「再精确一点」，而事实是来源不存在。

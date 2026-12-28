@@ -2,7 +2,7 @@
 
 客户镜像与离线交付：[统一出包 SOP](runbooks/lucy-customer-image-delivery-sop.md) · [逐批执行清单](runbooks/lucy-customer-image-delivery-checklist.md) · [自动化入口](../scripts/release/delivery.py)。
 
-- REQ-0338 · 读取来源失败时的确定性快速失败 · S3｜P2，待 UAT · [需求](backlog/entries/REQ-0338-read-source-fastfail.md) · [Spec](specs/lucy-20261228-req0338-read-source-fastfail-spec.md)
+- REQ-0338 · 读取来源失败时的确定性快速失败 · S5｜P2，功能合同已收口 · [验收](qa/uat/suites/req0338-read-source-fastfail/runs/2026-12-28-lean-mcp/report.md) · [需求](backlog/entries/REQ-0338-read-source-fastfail.md) · [Spec](specs/lucy-20261228-req0338-read-source-fastfail-spec.md)
 - REQ-0337 · 审计测试临时会话目录清理与失败诊断 · S5｜v1.0 SC-01～05 通过，2026-12-28 工程合同已收口。[工程验收](reviews/2026-12-28-req0337-independent-review.md) · [Spec](specs/lucy-20261228-audit-fixture-cleanup-spec.md) · [Plan](plans/lucy-20261228-audit-fixture-cleanup-plan.md)
 - REQ-0334 · 核心总纲纳入全局开发规范与持续校验 · 跨版本工程治理 · S5｜v0.3 四批完成，SC-01～12 通过，2026-12-28 工程合同已收口。[工程验收](reviews/2026-12-28-req0334-engineering-acceptance.md) · [Spec](specs/lucy-20261228-core-standards-spec.md) · [Plan](plans/lucy-20261228-core-standards-plan.md)
 - REQ-0332 · 版本轴候选号、晋级与交付追溯（暂缓开发） · S1｜[Spec](specs/lucy-20261227-version-axis-candidate-delivery-spec.md) · [Plan](plans/lucy-20261227-version-axis-candidate-delivery-plan.md) · [UAT](qa/uat/suites/req0335-version-axis-candidate/suite.md)（NOT RUN）

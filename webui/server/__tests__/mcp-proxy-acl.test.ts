@@ -477,11 +477,11 @@ describe("MCP proxy ACL enforcement", () => {
     });
   });
 
-  it("keeps the dedicated source-not-found repair text for a missing source (REQ-0333)", async () => {
+  it("keeps the dedicated source-not-found repair text for a missing source (REQ-0338)", async () => {
     await withProxy(async (port) => {
-      const res = await callTool(port, TOKEN, "proxy-missing-source-req0333", "lucy_read_source", {
+      const res = await callTool(port, TOKEN, "proxy-missing-source-req0338", "lucy_read_source", {
         connectionId: "mysql-aliyun",
-        sourceName: "no_such_source_req0333"
+        sourceName: "no_such_source_req0338"
       });
       expect(res.status).toBe(200);
       const body = await res.json() as {
@@ -490,7 +490,7 @@ describe("MCP proxy ACL enforcement", () => {
       expect(body.result?.isError).toBe(true);
       expect(body.result?.data?.reason).toBe("source_not_found");
       const text = body.result?.content?.[0]?.text ?? "";
-      // REQ-0333 — 专属修复文案必须进入正文，不能被通用 input 信封完全覆盖；
+      // REQ-0338 — 专属修复文案必须进入正文，不能被通用 input 信封完全覆盖；
       // 否则调用方会以为「再精确一点」而不是「该来源不存在」。
       expect(text).toContain("未找到与请求匹配的语义来源");
       expect(text).toContain("继续调整过滤条件或参数无法解决");
