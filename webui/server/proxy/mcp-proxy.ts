@@ -14877,6 +14877,11 @@ async function buildDenialRepairPayload(
     detailExecutionView = prepared.view;
   }
 
+  // Batch members share a client id across reads, sometimes across concurrent
+  // sessions. The pooled upstream needs distinct ids. Only the outer id is
+  // retained in audit, trace and the gateway reply.
+  const memberId = toolName === "lucy_read_source" && batchDrafts.has(traceContext)
+    ? "schema-member-" + randomUUID() : undefined;
   let outboundBody = body;
   if (rpcMethod === "tools/call" && parsedRpc && toolName) {
     // REQ-0218 D5：分流后 forwarded tools/call 一律用执行参数重建上游 body，
@@ -14936,7 +14941,7 @@ async function buildDenialRepairPayload(
     } else if (toolName === "wiki_search") {
       upstreamArgs = wikiSearchUpstreamArgs(toolArgs);
     }
-    outboundBody = rewriteToolCall(parsedRpc, upstreamTool, upstreamArgs);
+    outboundBody = rewriteToolCall(memberId ? { ...parsedRpc, id:memberId } : parsedRpc, upstreamTool, upstreamArgs);
   }
 
   // `initialize`, `tools/list` and `tools/call` responses are all buffered before
@@ -15072,6 +15077,15 @@ async function buildDenialRepairPayload(
       );
       upstream = forwarded.upstream;
       upstreamBody = forwarded.body;
+      if (memberId && upstream.statusCode === 200) {
+        const frame = decodeUpstreamPayload(upstreamBody, String(upstream.headers["content-type"] ?? ""), memberId);
+        if (!isPlainRecord(frame) || frame.id !== memberId) {
+          upstreamBody = jsonRpcToolResult(requestId, "未取得匹配的来源响应。", {isError:true});
+        } else {
+          upstreamBody = JSON.stringify({...frame, id:requestId});
+        }
+        upstream.headers["content-type"] = "application/json";
+      }
       upstreamSession = forwarded.session;
     } else {
       traceContext.enterTool(toolName);

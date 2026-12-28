@@ -352,7 +352,7 @@ describe("P1-36 真实代理链路 span", () => {
         return;
       }
       res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: { content: [{ type: "text", text: "ok" }] } }));
+      res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: { content: [{ type: "text", text: JSON.stringify({columns:[{name:"id",type:"string"}]}) }] } }));
     });
     try {
       await (await post(proxy.proxyPort, initializeBody("span-rec-init"))).json();

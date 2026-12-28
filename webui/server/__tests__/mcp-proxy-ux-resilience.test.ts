@@ -117,7 +117,7 @@ function readBody(req: IncomingMessage): Promise<string> {
   });
 }
 
-type Seen = { rpcMethod?: string; toolName?: string; args?: unknown };
+type Seen = { rpcMethod?: string; toolName?: string; args?: unknown; memberId?:string };
 
 type UpstreamMode = "ok" | "status500" | "hang" | "drop" | "truncated" | "null" | "status504" | "legacy-error" | "refused" | "injected-error" | "injected-sse-error" | "injected-http-error";
 
@@ -128,7 +128,7 @@ async function startProxy(seen: Seen[] = [], options: { publish?: boolean; ledge
     let body: Record<string, unknown> | undefined;
     try { body = JSON.parse(raw) as Record<string, unknown>; } catch { body = undefined; }
     const params = body?.params as { name?: string; arguments?: unknown } | undefined;
-    seen.push({ rpcMethod: body?.method as string | undefined, toolName: params?.name, args: params?.arguments });
+    seen.push({ rpcMethod: body?.method as string | undefined, toolName: params?.name, args: params?.arguments, ...(String(body?.id).startsWith("schema-member-") ? {memberId:String(body?.id)} : {}) });
     if (body?.method === "initialize") {
       res.writeHead(200, { "content-type": "application/json", "mcp-session-id": "ktx-s1" });
       res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: { protocolVersion: "2024-11-05", serverInfo: { name: "ktx", version: "0" }, capabilities: { tools: {} } } }));
@@ -159,7 +159,7 @@ async function startProxy(seen: Seen[] = [], options: { publish?: boolean; ledge
       res.end(sse ? `event: message\ndata: ${JSON.stringify(failure)}\n\n` : JSON.stringify(failure));
       return;
     }
-    if (params?.name === "sl_read_source" && String(body?.id).startsWith("batch341-")) {
+    if (params?.name === "sl_read_source" && String(body?.id).startsWith("schema-member-")) {
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ jsonrpc: "2.0", id: body?.id, result: {content: [{type:"text",
         text: JSON.stringify({sourceName:(params.arguments as {sourceName:string}).sourceName, columns:[{name:"region",type:"string"}]})}]}}));
@@ -266,6 +266,8 @@ it("REQ-0341 batches authorized definitions once per source under one ingress, s
       {connectionId:"mysql-aliyun", sources});
     const ok = await run("batch341-ok",["superstore_orders","superstore_returns"]);
     expect(JSON.parse(ok.wire).result.content).toHaveLength(2);
+    expect(JSON.parse(ok.wire).id).toBe("batch341-ok");
+    expect(new Set(seen.flatMap(s => s.memberId ? [s.memberId] : [])).size).toBe(2);
     expect(await auditRow("batch341-ok")).toMatchObject({requested_tool:"data_schema_get",
       execution_tool:"lucy_read_source", outcome:"ok"});
     const tables = JSON.parse(String((await auditRow("batch341-ok")).tables));
