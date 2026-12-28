@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能 Spec / v1.0 |
-| 日期 / 目标版本 | 2026-12-27 / v0.46.0 AI-W2 |
+| 日期 / 目标版本 | 2026-12-27 / v0.46.0 AI-W2（2026-12-28 自 v0.45.0 推迟） |
 | 功能编号 / 优先级 | [REQ-0116](../backlog/entries/REQ-0116-auto-join-graph-inference.md) / P1 |
 | 阶段 | S4.2 |
 | 状态 | S4.2｜v1.0 本地镜像保留主表行，[最新执行语义复测](../qa/uat/suites/auto-join-inference/runs/2026-12-27-s5-retest.md)在首次发布后真实 Agent 验收仍未通过，[实现复核](../reviews/2026-12-27-req0116-implementation-review.md)，验收结论见测试台。2026-12-28 委托人批准目标版本自 `v0.45.0` 推迟至 `v0.46.0` |

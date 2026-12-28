@@ -5,18 +5,18 @@
 | 文档类型 | 实施 Plan |
 | 版本 / 日期 | v0.3 / 2026-12-25 |
 | 状态 | S5｜功能合同已收口（v0.3，2026-12-25 隔离 Docker `lean` 真实 Chrome UAT [`UAT-SUITE-GLOBAL-SHELL`](../qa/uat/suites/global-shell-and-primitives/suite.md) 87/87 路由×视口与 10/10 浮层 PASS，见[S5 收口记录](../reviews/2026-12-25-req0214-global-shell-s5-closure-record.md)）；**≠ 伞形 REQ-0214 全量完成；≠ 可上线** |
-| 授权边界 | 委托人批准 0.45 第二批套件补齐缺口并终稿确权；未获 S3 开发授权前不得修改运行代码、导航 IA、设计系统正文或页面实现 |
-| 验收 | 按配对 Spec 的 SC-01–SC-08 与 `UAT-SUITE-GLOBAL-SHELL` 验收；UAT PASS ≠ 功能合同收口 ≠ 可上线 |
+| 授权边界 | 委托人已批准 2/4 的 S3 开发；本范围已完成实施与真实 Chrome UAT 收口。3/4、4/4 与导航 IA 仍须各自授权。 |
+| 验收 | 已按配对 Spec 的 SC-01–SC-08 与 [`UAT-SUITE-GLOBAL-SHELL`](../qa/uat/suites/global-shell-and-primitives/suite.md) 实跑通过（[2026-12-25 跑次](../qa/uat/suites/global-shell-and-primitives/runs/2026-12-25-batch2-s3-browser/report.md)）；≠ 伞形全量完成 ≠ 可上线 |
 
 ## 目标
 
-冻结 `webui/src/app/navigation.ts`（`main @ 2a8feae9`）现有 7 分组／28 入口 IA，承接已 S2 定稿的 `REQ-0214 (1/4)` v0.2 Token 合同，统一全局壳层与共享原语的使用方式。产出是逐页迁移清单、共享组件补齐和浏览器验收方案；本 Plan 当前不写运行代码。
+冻结现行 `webui/src/app/navigation.ts` 现有 7 分组／28 入口 IA，承接已 S5 收口的 `REQ-0214 (1/4)` v0.2 Token 合同，统一全局壳层与共享原语的使用方式。2/4 已完成共享壳层、5 个基准页原语收敛与全站结构门禁；其余页移交 3/4、4/4，余量目标为 `v0.45.x`。
 
 ## 开工前置
 
 1. `REQ-0214` 已入常青池，目标版本为 `v0.45.0`。
 2. 配对 Spec 完成 S2 终稿确权。
-3. 前置子项 `REQ-0214 (1/4)` 设计基座与 Token Spec（v0.2）已完成 S2 定稿，共享原语规则与 Token 契约已确认。
+3. 前置子项 `REQ-0214 (1/4)` 设计基座与 Token Spec（v0.2）已 S5 收口，共享原语规则与 Token 契约已确认。
 4. 委托人另发 S3 开发授权；任何导航 IA 变更另行取得独立确认（本 Plan 默认零 IA 变更）。
 
 ## 实施步骤
@@ -57,4 +57,4 @@
 
 ## 浏览器验证
 
-不适用：本 Plan 当前只做文档起草与规则定义，不实施运行代码；实际页面批次 Plan 另写浏览器验证。
+不适用：本 Plan 对应 Spec 走交互合同豁免；2/4 收口所用真实前台浏览器证据见[跑次报告](../qa/uat/suites/global-shell-and-primitives/runs/2026-12-25-batch2-s3-browser/report.md)，不把本豁免段改写成验收主张。

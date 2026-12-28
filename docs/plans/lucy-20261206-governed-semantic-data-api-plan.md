@@ -1,12 +1,12 @@
-# 受治理语义数据 API（Governed Semantic Data API）实施计划（0.45 草案）
+# 受治理语义数据 API（Governed Semantic Data API）实施计划（0.46 弹性目标）
 
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | 受治理语义数据 API（Governed Semantic Data API）实施计划 |
 | 文档类型 / 版本 | 实施 Plan／v1.0 |
-| 撰写日期 / 目标版本 | 2026-12-06（v0.3／v0.4 修订：2026-12-08；v1.0 S2 终稿确权：2026-12-25）／本 Plan 只覆盖 Phase 1：`v0.45.0`（W3 Stretch）；Phase 2 随 `v0.50.0` 另立 Spec 与 Plan |
+| 撰写日期 / 目标版本 | 2026-12-06（v0.3／v0.4 修订：2026-12-08；v1.0 S2 终稿确权：2026-12-25）／本 Plan 只覆盖 Phase 1：`v0.46.0`（弹性 Stretch，2026-12-28 自 `v0.45.0` 推迟）；Phase 2 随 `v0.50.0` 另立 Spec 与 Plan |
 | 稳定 ID | REQ-0198（[需求正文](../backlog/entries/REQ-0198-governed-semantic-data-api.md)） |
-| 状态 | S2｜终稿已确权（v1.0，与配对 Spec 同码镜像，见[S2 增量终审记录](../reviews/2026-12-25-req0198-s2-incremental-review.md)；本 Plan 只覆盖 Phase 1（0.45-W3 弹性目标），设计冻结，未获开发授权；未改运行代码；UAT：NOT RUN；≠ 可上线） |
+| 状态 | S2｜终稿已确权（v1.0，与配对 Spec 同码镜像，见[S2 增量终审记录](../reviews/2026-12-25-req0198-s2-incremental-review.md)；本 Plan 只覆盖 Phase 1（0.46 弹性目标），设计冻结，未获开发授权；2026-12-28 目标版本自 `v0.45.0` 推迟至 `v0.46.0`；未改运行代码；UAT：NOT RUN；≠ 可上线） |
 | 授权边界 | 本 Plan 已随配对 Spec 完成 S2 终稿确权与设计冻结，**不构成**开发授权或上线放行；正式开代码前须另获委托人 S3 开发授权 |
 | 验收 | 对齐配对 Spec §6 `SC-01`–`SC-09`（含 §7 Q4 冻结的初始配额与 SC-06 退化 ≤ 20% 门槛）；交互合同 E1–E32 浏览器验证（`1920×1080`） |
 | 配对 Spec | [Spec](../specs/lucy-20261206-governed-semantic-data-api-spec.md) v1.0 |
@@ -25,7 +25,7 @@
 ## 开工前置
 
 1. **0.40 核心底座就位**：REQ-0171（控制面／数据面隔离、Role 索引求值、SQLite WAL 权威存储、UDS 连续代次同步）及 0.40 五道闸完成。
-2. **版本范围拉取**：已完成常青需求池 `REQ-0198` 挂号并列入 `docs/releases/v0.45.0-scope.md` 的 `0.45-W3 Stretch`；仅当 `P1-0`～`P1-4` 主干如期收敛时开工，否则顺延至 `0.50`。
+2. **版本范围拉取**：2026-12-28 委托人批准将 `REQ-0198` Phase 1 自 `v0.45.0` 改挂 `v0.46.0`；不再列入 `v0.45.0` 拉取清单，容量不足时无损顺延至 `0.50`。
 3. **待裁定项闭合**：Spec §7 Q1 已裁定（WebUI 签发选择 + 列表只读标签；签发后不可修改），委托人另行裁定 Q2–Q3；Q4 的默认值在 S2 前按隔离 Docker 压测冻结。
 4. **术语与契约冻结**：将 Spec「Terminology Compliance」中的新术语登记至 `webui/docs/00-product-terminology-standard.md`，冻结 §2.3 错误码表、OpenAPI 3.1 契约与 `SC-01`–`SC-09` 硬门槛；交互评审六问在 S2 前改为「通过」。
 5. **终稿确权与开发授权**：经 Codex CLI 终审（或无 Codex 时委托人明示确权）完成 S2 终稿确权，并另获委托人明示开发授权后方可修改运行代码。

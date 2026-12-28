@@ -1,6 +1,8 @@
-# REQ-030-072 一期用例
+# REQ-030-072 用例
 
-[套件](suite.md) · [夹具](fixtures.md) · [判据](../../../../specs/lucy-20261118-version-axis-naming-spec.md) · **BLOCKED** · [2026-12-27 隔离验收](runs/2026-12-27-preview/report.md)
+[套件](suite.md) · [夹具](fixtures.md) · [判据](../../../../specs/lucy-20261118-version-axis-naming-spec.md) · **PASS WITH FINDINGS** · [2026-12-27 开线后复验](runs/2026-12-27-post-open/report.md) · [隔离验收](runs/2026-12-27-preview/report.md)
+
+主干已开线 `0.45.0`。下表判据不变。开线后复验已用主干提交重跑安装、回退与关键路径。隔离验收保留为历史。
 
 | 编号 | 操作与对照 | 预期和证据 |
 |---|---|---|
