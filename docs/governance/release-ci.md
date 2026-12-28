@@ -20,7 +20,7 @@ Workflow files:
 
 所有目标分支的 PR 都会触发日常 CI。维护线没有 push 自动验证，合并后选择对应分支手动运行 **Lucy CI**，核对 `head_sha`。不得选择有写权限的发布流程代替日常验证。旧产品线的临时 push 触发已移除。
 
-**Lucy CI 的 MIP 选项**。PR 和主干推送执行[风险筛选](test-layers-and-release-gates.md)，评审发现未覆盖的高风险变更时，在下次 PR 同步前加 `mip-required` 标签，或对同一候选手动运行 Lucy CI 并勾选 `mip_required`。单独加标签不会触发新的工作流。维护线合并后的手动验证如涉及高风险变更也须勾选。未经实测的筛选结果不得当作性能证据。[增量复核](test-layers-and-release-gates.md#mip-增量复核)只适用于日常 PR。执行器、结构化判定、原始尝试和哨兵须相符。PR 仅缺已接受基线时可报告 SEED_ONLY。正式发布和升级不接受增量结论替代原门禁。
+**Lucy CI 的 MIP 选项**。PR 和主干推送执行[风险筛选](test-layers-and-release-gates.md)，评审发现未覆盖的高风险变更时，在下次 PR 同步前加 `mip-required` 标签，或对同一候选手动运行 Lucy CI 并勾选 `mip_required`。单独加标签不会触发新的工作流。维护线合并后的手动验证如涉及高风险变更也须勾选。未经实测的筛选结果不得当作性能证据。[增量复核](test-layers-and-release-gates.md#mip-增量复核)只适用于日常 PR。执行器、结构化判定、原始尝试和哨兵须相符。选中实测的 GitHub PR 轻量档使用[独立认可基线](../qa/uat/suites/mcp-inquiry-performance/baselines/README.md)，须通过绝对与相对判定。缺失、不可比或仅有 SEED_ONLY 均阻断。正式发布和升级不接受增量结论替代原门禁。
 
 ### 日常 CI 分级（REQ-0274）
 

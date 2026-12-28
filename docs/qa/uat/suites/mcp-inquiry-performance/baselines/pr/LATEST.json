@@ -1,0 +1,11 @@
+{
+  "contract": "lucy-mcp-inquiry-performance-baseline-pointer-v1",
+  "baselineFile": "1-github-ubuntu24-amd64-pr-lite-5690cd361a32ef82-8a6d25be82eabed8e3481b3b97658a127fb6e388.json",
+  "baselineDigest": "dcf23f7f37e91424fe7b3deb05c3cd78f05df956d95fc2b2017e361d92c8ed52",
+  "acceptedBy": "Codex（受 forrest 委托建立 CI PR 档基线）",
+  "acceptedAt": "2026-12-28T13:01:27.396Z",
+  "questionSetVersion": 1,
+  "environmentProfile": "github-ubuntu24-amd64-pr-lite",
+  "clientModelHash": "5690cd361a32ef82",
+  "gitSha": "8a6d25be82eabed8e3481b3b97658a127fb6e388"
+}
