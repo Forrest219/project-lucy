@@ -350,7 +350,14 @@ async function main() {
     const dailyAnswers = answersOf(daily.records);
     assert(dailyAnswers.length >= 8, `daily-month answers=${dailyAnswers.length}`);
     assert(dailyAnswers.every((answer) => answer.status === 200 && answer.valid === true), "daily-month answer not 200/valid");
-    const maxLagMs = Math.max(...[...siteScale.records, ...daily.records].map((record) => record.maxLagMs ?? 0));
+    const allRecords = [...siteScale.records, ...daily.records];
+    // REQ-0331 covers the traceSchema=1 Worker path; legacy arms are recorded
+    // for coverage only and run the pre-existing synchronous reader.
+    const traceRecords = allRecords.filter((record) => record.window !== "month" || record.branch === "trace");
+    const legacyMonthLag = allRecords
+      .filter((record) => record.window === "month" && record.branch === "legacy")
+      .map((record) => record.maxLagMs ?? 0);
+    const maxLagMs = Math.max(...traceRecords.map((record) => record.maxLagMs ?? 0));
     assert(maxLagMs <= 1_000, `probe maxLagMs=${maxLagMs} > 1000ms`);
     const seedSummary = seedStackScaleAuditRows();
     const stackCold = await queryStackMonthWindow("cold");
@@ -363,7 +370,8 @@ async function main() {
       siteScale: { exit: 0, monthColdMs: cold, monthWarmMs: warm, monthMaxMs: maxMs, answers: monthAnswers.length, sha256: siteScale.sha256 },
       dailyMonth: { exit: 0, answers: dailyAnswers.length, sha256: daily.sha256 },
       stackScale720h: { seed: seedSummary, cold: stackCold, warm: stackWarm },
-      maxLagMs
+      maxLagMs,
+      legacyMonthMaxLagMs: legacyMonthLag.length ? Math.max(...legacyMonthLag) : 0
     };
   });
 
