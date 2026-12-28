@@ -1724,6 +1724,16 @@
       "reason": null
     },
     {
+      "path": "scripts/e2e/__tests__/mcp-inquiry-performance-scope.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads the fixed demo seed and synthetic traces in memory",
+      "command": "node --test scripts/e2e/__tests__/mcp-inquiry-performance-scope.test.mjs",
+      "gate": "k8s-static",
+      "gateCommand": "npm run test:e2e-harness",
+      "reason": null
+    },
+    {
       "path": "scripts/e2e/__tests__/req0333-window.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
