@@ -1402,14 +1402,14 @@ async function writeSnapshot(
   await dailyWrite("file-write", async () => {
     await mkdir(dir, { recursive: true });
     await writeFile(snapshotPath(projectRoot, snapshot.validationId), JSON.stringify(snapshot, null, 2), "utf8");
-    // Opportunistically prune the snapshot sidecar to avoid unbounded growth.
-    const entries = await readdir(dir).catch(() => [] as string[]);
-    const sorted = entries.filter((e) => e.endsWith(".json")).sort();
-    const toRemove = sorted.slice(0, Math.max(0, sorted.length - MAX_SNAPSHOTS));
-    for (const old of toRemove) {
-      await rm(path.join(dir, old), { recursive: true, force: true });
-    }
   });
+  // Opportunistically prune the snapshot sidecar to avoid unbounded growth.
+  const entries = await readdir(dir).catch(() => [] as string[]);
+  const sorted = entries.filter((e) => e.endsWith(".json")).sort();
+  const toRemove = sorted.slice(0, Math.max(0, sorted.length - MAX_SNAPSHOTS));
+  for (const old of toRemove) {
+    await dailyWrite("file-remove", () => rm(path.join(dir, old), { recursive: true, force: true }));
+  }
 }
 
 async function readSnapshot(

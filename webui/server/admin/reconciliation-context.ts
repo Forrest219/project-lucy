@@ -17,7 +17,12 @@
  */
 
 import type Database from "better-sqlite3";
-import { runProjection, projectionStatus, type ProjectionStatus } from "../security/projector.js";
+import {
+  AUDIT_PROJECTOR_NAME,
+  runProjection,
+  projectionStatus,
+  type ProjectionStatus
+} from "../security/projector.js";
 import type { SecurityStore } from "../security/store.js";
 import { dailySqlite } from "../runtime/daily-writer.js";
 import { sha256Hex, stableJson } from "../config-digest.js";
@@ -492,8 +497,10 @@ export async function waitUntilProjectionCovers(input: {
     // 避免单次追平长时间占住主线程。
     if (lastStatus.cursor < input.watermarkSeq) {
       const beforeCursor = lastStatus.cursor;
+      let run: ReturnType<typeof runProjection> | undefined;
       try {
-        await dailySqlite(input.target, "projection", () => runProjection(input.store, input.target, { maxBatches: 1 }));
+        run = await dailySqlite(input.target, "projection", () =>
+          runProjection(input.store, input.target, { maxBatches: 1, mirror: false }));
       } catch {
         lastStatus = {
           ...lastStatus,
@@ -510,6 +517,12 @@ export async function waitUntilProjectionCovers(input: {
           waitedMs: now() - startedAt,
           status: lastStatus
         };
+      }
+      if (run.projected > 0) {
+        await dailySqlite(input.store.database, "projection-cursor", () => {
+          const update = input.store.advanceProjectionCursor(AUDIT_PROJECTOR_NAME, run.status.cursor);
+          if (!update.ok) throw new Error("projection_cursor_failed");
+        }).catch(() => undefined);
       }
       lastStatus = projectionStatus(input.store, input.target, now);
       if (lastStatus.cursor < input.watermarkSeq) {

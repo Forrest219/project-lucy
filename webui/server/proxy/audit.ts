@@ -3481,12 +3481,14 @@ export async function registerInquiry(input: RegisterInquiryInput): Promise<Regi
 
   if (!sessionId) {
     // 无会话没有归并判定，但序号分配与插入仍须同一写事务提交。
-    return dailySqlite(database, "inquiry-registration", () => ({
+    const single = () => ({
       inquiry: insert(),
       merged: false,
       sessionMissing: true,
       replayed: false
-    }));
+    });
+    if (!dailyWriterEnabled()) return database.transaction(single).immediate();
+    return dailySqlite(database, "inquiry-registration", single);
   }
 
   const sessionKey = inquirySessionKey({ userId: input.userId, tokenHashPrefix, sessionId });

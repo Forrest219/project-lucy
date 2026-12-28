@@ -195,6 +195,36 @@ describe("REQ-0327 daily file writes", () => {
     await expect(securityWrite({ database: db }, "security-operation", () => ({ ok: true, value: 7 })))
       .resolves.toMatchObject({ ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "busy" });
   });
+
+  it("never acquires a ticket for closed, in-transaction, memory or readonly handles", async () => {
+    const seen: string[] = [];
+    const server = await relay((op) => {
+      seen.push(op);
+      return op === "begin" ? JSON.stringify({ ticket }) + "\n" : '{"settled":true}\n';
+    });
+    const closed = new Database(join(root, "closed.db"));
+    closed.close();
+    const tx = new Database(join(root, "tx.db"));
+    tx.exec("CREATE TABLE effects(i INTEGER); BEGIN");
+    const readonlyFile = join(root, "readonly.db");
+    const seed = new Database(readonlyFile);
+    seed.exec("CREATE TABLE effects(i INTEGER)");
+    seed.close();
+    const readonly = new Database(readonlyFile, { readonly: true, fileMustExist: true });
+    const memory = new Database(":memory:");
+    try {
+      for (const handle of [closed, tx, readonly, memory]) {
+        await expect(dailySqlite(handle, "purge", () => {})).rejects.toMatchObject({ statusCode: 503 });
+      }
+      expect(seen).toEqual([]);
+      await expect(securityWrite({ database: closed }, "security-operation", () => ({ ok: true, value: 1 })))
+        .resolves.toMatchObject({ ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "closed" });
+    } finally {
+      if (tx.inTransaction) tx.exec("ROLLBACK");
+      for (const handle of [tx, readonly, memory]) handle.close();
+      server.close();
+    }
+  });
 });
 
 // Explicit integration mode requires python3 + cryptography and the host adapter.

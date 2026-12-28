@@ -26,9 +26,15 @@ export async function securityWrite<T>(
   body: () => SecurityResult<T>
 ): Promise<SecurityResult<T>> {
   if (!dailyWriterEnabled()) return body();
+  if (!store.database.open) {
+    return { ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "closed", message: "security store is closed" };
+  }
   try {
     return await dailySqlite(store.database, operation, body);
   } catch (error) {
+    if (!store.database.open) {
+      return { ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "closed", message: "security store is closed" };
+    }
     if (isDailyWriteUnavailable(error)) return dailySecurityFailure();
     throw error;
   }

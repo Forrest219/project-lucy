@@ -64,9 +64,15 @@ async function appendEventsGuarded(
   inputs: SecurityEventInput[]
 ): Promise<SecurityResult<SecurityEvent[]>> {
   if (!dailyWriterEnabled()) return target.appendEventsBatch(inputs);
+  if (!target.database.open) {
+    return { ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "closed", message: "security store is closed" };
+  }
   try {
     return await dailySqlite(target.database, "security-events", () => target.appendEventsBatch(inputs));
   } catch (error) {
+    if (!target.database.open) {
+      return { ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "closed", message: "security store is closed" };
+    }
     if (isDailyWriteUnavailable(error)) {
       return { ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "busy", message: "daily_write_unavailable" };
     }
@@ -79,9 +85,15 @@ async function appendEventGuarded(
   input: SecurityEventInput
 ): Promise<SecurityResult<SecurityEvent>> {
   if (!dailyWriterEnabled()) return target.appendEvent(input);
+  if (!target.database.open) {
+    return { ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "closed", message: "security store is closed" };
+  }
   try {
     return await dailySqlite(target.database, "security-events", () => target.appendEvent(input));
   } catch (error) {
+    if (!target.database.open) {
+      return { ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "closed", message: "security store is closed" };
+    }
     if (isDailyWriteUnavailable(error)) {
       return { ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "busy", message: "daily_write_unavailable" };
     }

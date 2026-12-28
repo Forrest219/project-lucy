@@ -20,7 +20,13 @@ import { readAuditWriteHealth, recordProjectionStatus } from "../proxy/audit-wri
 import { getSecurityStore } from "../security/instance.js";
 import { securityWrite } from "../security/daily-write.js";
 import { dailySqlite } from "../runtime/daily-writer.js";
-import { projectionStatus, runProjection, triggerAuditProjection, type ProjectionStatus } from "../security/projector.js";
+import {
+  AUDIT_PROJECTOR_NAME,
+  projectionStatus,
+  runProjection,
+  triggerAuditProjection,
+  type ProjectionStatus
+} from "../security/projector.js";
 import { inferredRebuildStatus } from "./inferred-turn-maintainer.js";
 import { iterateInquiryPackCallRowsBatches } from "./audit-inquiry-pack-rows.js";
 import { ensureAuditTraceIndexes } from "./audit-index-maintenance.js";
@@ -4887,7 +4893,14 @@ async function waitForProjectionCatchUp(
     if (Date.now() - startedAt >= deadlineMs) {
       return { caughtUp: false, lag: Math.max(1, lag) };
     }
-    await dailySqlite(database, "projection", () => runProjection(store.value, database, { maxBatches: 1 }));
+    const run = await dailySqlite(database, "projection", () =>
+      runProjection(store.value, database, { maxBatches: 1, mirror: false }));
+    if (run.projected > 0) {
+      await dailySqlite(store.value.database, "projection-cursor", () => {
+        const update = store.value.advanceProjectionCursor(AUDIT_PROJECTOR_NAME, run.status.cursor);
+        if (!update.ok) throw new Error("projection_cursor_failed");
+      }).catch(() => undefined);
+    }
     await new Promise<void>((resolve) => setImmediate(resolve));
   }
 }

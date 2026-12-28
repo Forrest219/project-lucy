@@ -183,6 +183,8 @@ export async function dailyWrite<T>(operation: DailyFileOperation, body: () => P
  * external effects or nested transaction boundaries. Startup/migration work
  * and other stores require separate coverage before a switch is possible.
  */
+const receiptCounters = new WeakMap<object, number>();
+
 export async function dailySqlite<T>(
   db: Database.Database,
   operation: DailySqliteOperation,
@@ -192,6 +194,7 @@ export async function dailySqlite<T>(
   const source = operation === "projection" || operation === "projection-cursor" ? undefined : context.getStore();
   if (!source && !dailyWriterEnabled()) return body();
   if (types.isAsyncFunction(body)) throw new WriteUnavailable();
+  if (!db.open || db.inTransaction || db.memory || db.readonly) throw new WriteUnavailable();
   const target = source ?? writer("background");
   const ticket = await beginTicket(target);
   const finish = async (state: "aborted" | "committed") => {
@@ -199,7 +202,6 @@ export async function dailySqlite<T>(
   };
   const marker = "daily_" + randomBytes(16).toString("hex");
   try {
-    if (db.inTransaction || db.memory || db.readonly) throw new WriteUnavailable();
     if (Number(db.pragma("synchronous", { simple: true })) < 2) db.pragma("synchronous = FULL");
     if (Number(db.pragma("synchronous", { simple: true })) < 2 ||
         !["wal", "delete", "truncate", "persist"].includes(String(db.pragma("journal_mode", { simple: true })))) {
@@ -207,7 +209,7 @@ export async function dailySqlite<T>(
     }
     db.exec("BEGIN IMMEDIATE");
   } catch (err) {
-    if (db.open && !db.inTransaction) await finish("aborted");
+    await finish("aborted").catch(() => undefined);
     throw err;
   }
   let value: T;
@@ -217,10 +219,17 @@ export async function dailySqlite<T>(
     db.exec("SAVEPOINT " + marker);
     marked = true;
     db.exec(`CREATE TABLE IF NOT EXISTS daily_write_receipts (
-      admission TEXT PRIMARY KEY NOT NULL, route TEXT NOT NULL, operation TEXT NOT NULL
+      admission TEXT PRIMARY KEY NOT NULL, route TEXT NOT NULL, operation TEXT NOT NULL,
+      created_at INTEGER NOT NULL DEFAULT 0
     )`);
-    db.prepare("INSERT INTO daily_write_receipts VALUES (?, ?, ?)").run(
-      createHash("sha256").update(ticket).digest("hex"), target.route, operation);
+    db.prepare("INSERT INTO daily_write_receipts VALUES (?, ?, ?, ?)").run(
+      createHash("sha256").update(ticket).digest("hex"), target.route, operation, Date.now());
+    const count = (receiptCounters.get(db) ?? 0) + 1;
+    receiptCounters.set(db, count);
+    if (count % 256 === 0) {
+      db.exec("DELETE FROM daily_write_receipts WHERE rowid <= " +
+        "(SELECT COALESCE(MAX(rowid), 0) - 5000 FROM daily_write_receipts)");
+    }
     value = body();
     if (value != null && typeof (value as { then?: unknown }).then === "function") {
       ambiguous = true;

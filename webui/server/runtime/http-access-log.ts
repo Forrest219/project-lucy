@@ -201,7 +201,7 @@ async function rotateIfNeeded(filePath: string, rotatedPath: string, incomingByt
   try {
     const rotatedFirstTs = await readFirstEntryTsMs(rotatedPath);
     if (rotatedFirstTs !== null && rotatedFirstTs < cutoffMs) {
-      await unlink(rotatedPath);
+      await dailyWrite("file-remove", () => unlink(rotatedPath));
     }
   } catch { /* ignore */ }
 
@@ -221,9 +221,9 @@ async function rotateIfNeeded(filePath: string, rotatedPath: string, incomingByt
 
   if (size + incomingBytes < maxFileSizeBytes && !forceRotate) return;
 
-  try { await unlink(rotatedPath); } catch { /* ok if doesn't exist */ }
+  try { await dailyWrite("file-remove", () => unlink(rotatedPath)); } catch { /* ok if doesn't exist */ }
   try {
-    await rename(filePath, rotatedPath);
+    await dailyWrite("file-rename", () => rename(filePath, rotatedPath));
     knownFileBytes = 0;
   } catch { /* ignore */ }
 }
@@ -243,9 +243,9 @@ function flushPending(): void {
       const filePath = path.join(dir, ACCESS_LOG_FILE);
       const rotatedPath = path.join(dir, ACCESS_LOG_ROTATED_FILE);
       try {
+        await rotateIfNeeded(filePath, rotatedPath, bytes);
         await dailyWrite("file-write", async () => {
           await mkdir(dir, { recursive: true });
-          await rotateIfNeeded(filePath, rotatedPath, bytes);
           await appendFile(filePath, chunk, "utf8");
           if (knownFileBytes !== null) knownFileBytes += bytes;
         });

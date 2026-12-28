@@ -128,8 +128,10 @@ async function mirrorDir(srcDir: string, destDir: string, result: ContentMirrorR
       continue;
     }
     try {
-      await mkdir(path.dirname(destAbs), { recursive: true });
-      await copyFile(srcAbs, destAbs);
+      await dailyWrite("file-write", async () => {
+        await mkdir(path.dirname(destAbs), { recursive: true });
+        await copyFile(srcAbs, destAbs);
+      });
       // Preserve mtime so the cheap size+mtime `differs` check stays stable
       // across runs instead of re-copying every file on every sync.
       const srcStat = await stat(srcAbs);
