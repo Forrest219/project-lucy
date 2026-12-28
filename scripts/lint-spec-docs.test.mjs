@@ -1361,6 +1361,20 @@ test("REQ-0334 SC-11 真实 Git 快照验证四种事件与缺少基线", t => {
   for (const name of ["schedule","workflow_dispatch"]) assert.equal(run(name,merge).files.get(SPEC),"two");
   for (const name of ["push","pull_request"]) assert.equal(run(name,merge).files.get(SPEC),"one");
   assert.equal(eventBase("merge_group",{merge_group:{base_sha:second}}),second);
+  for (const before of [merge, "0".repeat(40), "1".repeat(40), "HEAD^1"]) {
+    writeFileSync(eventPath,JSON.stringify({before, pull_request:{base:{sha:before}}}));
+    for (const name of ["push","pull_request"]) assert.throws(()=>run(name,merge));
+  }
+  const tag = "refs/tags/v0.0.0-fixture";
+  git("update-ref", tag, merge);
+  const release = {GITHUB_ACTIONS:"true", GITHUB_EVENT_NAME:"push", GITHUB_SHA:merge, GITHUB_EVENT_PATH:eventPath,
+    GITHUB_REF:tag, GITHUB_REF_TYPE:"tag", GITHUB_WORKFLOW_REF:"fixture/repo/.github/workflows/lucy-release.yml@" + tag};
+  const creation = {created:true, ref:tag, before:"0".repeat(40), after:merge};
+  writeFileSync(eventPath,JSON.stringify(creation));
+  assert.throws(()=>run("push",merge));
+  assert.equal(snapshot(dir,release).sha,second);
+  writeFileSync(eventPath,JSON.stringify({...creation, after:third}));
+  assert.throws(()=>snapshot(dir,release));
   writeFileSync(eventPath,"{}");
   for (const name of ["push","pull_request"]) assert.throws(()=>run(name,merge));
 });

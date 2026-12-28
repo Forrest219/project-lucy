@@ -42,7 +42,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { checkAlignment } from "./governance/check-alignment.mjs";
-import { architecture, metadata, catalog } from "./governance/standards.mjs";
+import { navFile, iaFile, refinementFile } from "../webui/scripts/ia-inventory.mjs";
+import { architecture, metadata, catalog, sources, legacyFile } from "./governance/standards.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, "..");
@@ -695,7 +696,12 @@ export function lintSingleFile(inputPath) {
   const abs = path.isAbsolute(inputPath) ? inputPath : path.resolve(repoRoot, inputPath);
   const relPath = path.relative(repoRoot, abs).split(path.sep).join("/");
   const baseline = loadBaseline();
-  if (!existsSync(abs) || !relPath.endsWith(".md") || relPath.startsWith("..")) {
+  const requiredInput = [navFile, iaFile, refinementFile, legacyFile, ...Object.values(sources)].includes(relPath);
+  if (requiredInput && !existsSync(abs)) {
+    const missing = {file: relPath, rule: "alignment", message: "必需输入缺失，请恢复后再检查"};
+    return {violations:[missing], blocking:[missing], warnings:[], advisories:[], stale:[], baseline, scanned:0};
+  }
+  if (!existsSync(abs) || (!relPath.endsWith(".md") && !requiredInput) || relPath.startsWith("..")) {
     return { violations: [], blocking: [], warnings: [], advisories: [], stale: [], baseline, scanned: 0 };
   }
   const text = readFileSync(abs, "utf8");

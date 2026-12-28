@@ -11,7 +11,7 @@
 | 适用域 | 架构 |
 | 对齐依据 | [配对 Spec](../specs/lucy-20261228-core-standards-spec.md) |
 | 架构对齐 | AR-01 · AR-03 · AR-04 · AR-05 · AR-06 · MCP §6.3 · MCP §6.5 · AUTH-06 · 治理面 §2 · ADJ-004 · ADJ-005 |
-| 验收 | SC-01–SC-12 正反用例、三类真实变更回放、独立复核与 CI 回执。执行结果待实施后登记。 |
+| 验收 | SC-01–SC-12 正反用例、三类真实变更回放、独立复核与 CI 回执。见[工程验收](../reviews/2026-12-28-req0334-engineering-acceptance.md)，待远端复验。 |
 | 技术范围 | Markdown、Node.js、node:test、现有文档检查、WebUI 静态检查与 GitHub Actions。无产品运行时变更。 |
 
 ## 1. 目标
@@ -31,10 +31,10 @@
 
 ## 2. 开工前置
 
-- [ ] **基线复核**。起草基线为 `origin/main@7b2059f11`。实施时重新核对 `git status -sb`、`git worktree list`、最新主干和 PR 目标。独立工作区，PR 回 main。对并行变更逐项标明“已解决／仍需修／需裁定”，避免把已并入的调整改回去。
+- [x] **基线复核**。起草基线为 `origin/main@7b2059f11`。实施时重新核对 `git status -sb`、`git worktree list`、最新主干和 PR 目标。独立工作区，PR 回 main。对并行变更逐项标明“已解决／仍需修／需裁定”，避免把已并入的调整改回去。
 - [x] **明确边界**。计划已确认，独立 Spec 已登记。
 - [x] **开工条件**。独立终审已回链，2026-12-28 已获 S3。
-- [ ] **基准回执**。运行第 5 节命令，保存提交号、原有告警明细和已知失败。不得将旧审计数字设为固定阈值。夹具档 lean，小批量自建离线文本与 Git 快照，复用仓内样例，无需部署。若另立运行验证，默认复用 lean，按原套件和 Compose 生命周期执行。
+- [x] **基准回执**。运行第 5 节命令，保存提交号、原有告警明细和已知失败。不得将旧审计数字设为固定阈值。夹具档 lean，小批量自建离线文本与 Git 快照，复用仓内样例，无需部署。若另立运行验证，默认复用 lean，按原套件和 Compose 生命周期执行。
 
 ## 3. 分批实施
 
@@ -42,38 +42,38 @@
 
 ### A. 产品定位进入需求、设计与容量决策
 
-- [ ] **A1 复现**。从 AGENTS.md 出发模拟一次新能力评审。记录能否找到愿景、非目标、版本取舍和已批准的例外。对照 README.md、docs/governance/project-overview.md 与 docs/governance/product-docs-index.md 中的现行定位，保留历史修订记录。
-- [ ] **A2 统一入口**。AGENTS.md 增加按场景查阅的短指针。docs/governance/DEVELOPMENT.md 持有触发条件与责任分工。docs/governance/spec-and-ledger-governance.md 持有落盘与终审问题。产品索引移除 v1.6 现行定位，说明企业 Data-for-AI、Agent 消费和治理两侧、受治理运行时及 Live Report 扩展边界。长期目标与当前交付分别引用。
-- [ ] **A3 让作者实际用到**。更新 docs/backlog/entries/_template.md、scripts/new-doc.mjs 的 Plan 和 Roadmap 模板、.cursor/rules/lucy-spec-plan-shape.mdc 的入口指针及拟新增的 .github/pull_request_template.md。复用已有章节，Plan 可回链 Spec。生成样例验证无空占位、无重复全文。普通 PR 模板不替代发布模板。
-- [ ] **A4 消除排期差异**。以 [REQ-0198 批准记录](../backlog/entries/REQ-0198-governed-semantic-data-api.md) 为样例，Phase 1 已于 12 月 28 日获批顺延至 v0.46.0，仍为弹性目标。复核愿景 §2、§6、[AI 路线图](../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md)、[0.45](../releases/v0.45.0-scope.md)与[0.50](../releases/v0.50.0-scope.md)范围单中仍生效的旧表述。只同步已批准范围，历史快照标明日期，区分 Phase 1 与 Phase 2。若裁定无法定位，标明冲突交委托人判定，不擅自改排期或产品战略。
+- [x] **A1 复现**。从 AGENTS.md 出发模拟一次新能力评审。记录能否找到愿景、非目标、版本取舍和已批准的例外。对照 README.md、docs/governance/project-overview.md 与 docs/governance/product-docs-index.md 中的现行定位，保留历史修订记录。
+- [x] **A2 统一入口**。AGENTS.md 增加按场景查阅的短指针。docs/governance/DEVELOPMENT.md 持有触发条件与责任分工。docs/governance/spec-and-ledger-governance.md 持有落盘与终审问题。产品索引移除 v1.6 现行定位，说明企业 Data-for-AI、Agent 消费和治理两侧、受治理运行时及 Live Report 扩展边界。长期目标与当前交付分别引用。
+- [x] **A3 让作者实际用到**。更新 docs/backlog/entries/_template.md、scripts/new-doc.mjs 的 Plan 和 Roadmap 模板、.cursor/rules/lucy-spec-plan-shape.mdc 的入口指针及拟新增的 .github/pull_request_template.md。复用已有章节，Plan 可回链 Spec。生成样例验证无空占位、无重复全文。普通 PR 模板不替代发布模板。
+- [x] **A4 消除排期差异**。以 [REQ-0198 批准记录](../backlog/entries/REQ-0198-governed-semantic-data-api.md) 为样例，Phase 1 已于 12 月 28 日获批顺延至 v0.46.0，仍为弹性目标。复核愿景 §2、§6、[AI 路线图](../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md)、[0.45](../releases/v0.45.0-scope.md)与[0.50](../releases/v0.50.0-scope.md)范围单中仍生效的旧表述。只同步已批准范围，历史快照标明日期，区分 Phase 1 与 Phase 2。若裁定无法定位，标明冲突交委托人判定，不擅自改排期或产品战略。
 
 **评审样例**　REQ-0198 服务自动化工作流的受治理只读取数。依据愿景 §1、§6 和 AUTH-06，核对 MCP 与 API 同策略。正例为已授权主体能取数，反例为未授权主体切换通道仍被拒。目标列车引用 12 月 28 日批准记录。单写“符合愿景”应退回。
 
 **拟新增的最小登记格式**　新增标准命名的 Spec、Plan 或 Roadmap 在头部声明“适用域”（产品取舍、架构、WebUI，可多选）和“对齐依据”（仓内正文文件相对链接，评审节号另写）。适用产品取舍时，正文写明任务、取舍和可验证结果。架构域复用现有“架构对齐”，WebUI 域复用设计章节与交互合同。配对 Plan 可按 Spec §2 回链同编号 Spec 继承产品取舍小节，架构和设计行不省略。纯治理或不涉产品的文档写明理由，历史未改文档不补表。
 
-- [ ] **A5 固定检查边界**。在 scripts/lint-spec-docs.test.mjs 先构造新建、原文件正文修订、缺字段、空占位、错误路径、历史未改六组输入。再扩展 scripts/lint-spec-docs.mjs 的 Spec、Plan 与 Roadmap 检查，验证显式登记、链接目标和触发的条件字段。程序不推断战略优先级。对声明与改动内容矛盾的情况，由评审人记录原因并退回。
+- [x] **A5 固定检查边界**。在 scripts/lint-spec-docs.test.mjs 先构造新建、原文件正文修订、缺字段、空占位、错误路径、历史未改六组输入。再扩展 scripts/lint-spec-docs.mjs 的 Spec、Plan 与 Roadmap 检查，验证显式登记、链接目标和触发的条件字段。程序不推断战略优先级。对声明与改动内容矛盾的情况，由评审人记录原因并退回。
 
 ### B. 架构引用可以验证，批准范围可以追溯
 
-- [ ] **B1 锁定失败**。在 scripts/lint-spec-docs.test.mjs 增加 SC-04–SC-07。先验证当前检查器会放过不存在的章节。保留现有合法编号、混合分隔符、章节末尾标点、不同标题层级和无关文档回归。
-- [ ] **B2 核对正文**。在 scripts/lint-spec-docs.mjs 扩展现有 arch-align。按框架列出的路径读取正文，每次扫描只构建一次索引。MCP 与治理面取正式数字标题，ADR 和 Phase 取决策列表与路线表，AUTH、AR、ADJ 取对应规则表首列。避开代码围栏、历史日志与普通引用。AUTH 同号的溯源表不重复算定义。空字段、未知编号、正文不可读与相互矛盾的定义分别报文件、行、原值和目标正文。单文件模式与全量模式共用解析器。
-- [ ] **B3 修复真实合同**。对 [REQ-0176 Spec](../specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md)、[配对 Plan](lucy-20261203-ops-config-assistant-semantic-publish-plan.md) 和 [REQ-0182 Spec](../specs/lucy-20261203-ops-full-config-assistant-program-spec.md) 的 MCP §5.3 与治理面 §3.1，逐处列“旧引用、原意、现行条款、批准依据、受影响验收编号”。复核发布、授权、执行各自归属后替换或注明不适用。禁止猜测章节号、直接截短或改写 S5 历史结论。若发现实质语义变化，另走差异评审。
-- [ ] **B4 区分有效引用与有效批准**。核对框架版本列与各正文头部。MCP v0.10-draft 的已决 ADR、ADJ 与提案分别登记。新增工具按 §6.5 回答职责、复用、命名与协议原语四问。评审人核对实际授权范围、影响及正反路径，不能凭编号存在给出结论。
-- [ ] **B5 总纲升级**。章节删除、改号或版本变更时反查所有引用者，列受影响 REQ、责任正文和处置。旧编号无替代时显式报错。仅语义变化时由作者交代变更清单，评审核对受影响的在途合同，旧版本证据保留原基线。
+- [x] **B1 锁定失败**。在 scripts/lint-spec-docs.test.mjs 增加 SC-04–SC-07。先验证当前检查器会放过不存在的章节。保留现有合法编号、混合分隔符、章节末尾标点、不同标题层级和无关文档回归。
+- [x] **B2 核对正文**。在 scripts/lint-spec-docs.mjs 扩展现有 arch-align。按框架列出的路径读取正文，每次扫描只构建一次索引。MCP 与治理面取正式数字标题，ADR 和 Phase 取决策列表与路线表，AUTH、AR、ADJ 取对应规则表首列。避开代码围栏、历史日志与普通引用。AUTH 同号的溯源表不重复算定义。空字段、未知编号、正文不可读与相互矛盾的定义分别报文件、行、原值和目标正文。单文件模式与全量模式共用解析器。
+- [x] **B3 修复真实合同**。对 [REQ-0176 Spec](../specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md)、[配对 Plan](lucy-20261203-ops-config-assistant-semantic-publish-plan.md) 和 [REQ-0182 Spec](../specs/lucy-20261203-ops-full-config-assistant-program-spec.md) 的 MCP §5.3 与治理面 §3.1，逐处列“旧引用、原意、现行条款、批准依据、受影响验收编号”。复核发布、授权、执行各自归属后替换或注明不适用。禁止猜测章节号、直接截短或改写 S5 历史结论。若发现实质语义变化，另走差异评审。
+- [x] **B4 区分有效引用与有效批准**。核对框架版本列与各正文头部。MCP v0.10-draft 的已决 ADR、ADJ 与提案分别登记。新增工具按 §6.5 回答职责、复用、命名与协议原语四问。评审人核对实际授权范围、影响及正反路径，不能凭编号存在给出结论。
+- [x] **B5 总纲升级**。章节删除、改号或版本变更时反查所有引用者，列受影响 REQ、责任正文和处置。旧编号无替代时显式报错。仅语义变化时由作者交代变更清单，评审核对受影响的在途合同，旧版本证据保留原基线。
 
 ### C. UI/UX 全局标准与版本验收分开维护
 
-- [ ] **C1 核对集合**。在 webui/scripts/lint-ia-boundary.mjs 及 webui/src/__tests__/lint-ia-boundary.test.ts 中，对照 webui/src/app/navigation.ts 的顶层入口和各组路由、webui/docs/06-navigation-ia.md 当前表及[逐页精修清单](../specs/lucy-20261207-webui-visual-refinement-spec.md)。对只有名称的清单按分组与显示名映射，无法唯一匹配时报告差异。排除兼容重定向和独立公开页。用数量相同但路由替换的反例证明不会漏检。
-- [ ] **C2 修正现值**。以 [REQ-0214](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md) 和 [UI 路线图](../roadmap/lucy-20261207-lucy-0-45-ux-ui-unification.md) 为准，当前全量为 7 组 28 入口。0.45.0 只保留已收口的基座与壳层，旅程与逐页余量归 0.45.x。复核范围单、索引和验收分母，清理现行 27 项表述，保留历史快照。不把本次数量永久写进检查器，不调整任何菜单。
-- [ ] **C3 处理分支差异**。起草基线未含本地 `5afba785a` 的设计系统第 21 章。实施前核实其合入状态。已合入时核对 README、02、21、25、99 和开发总纲对管理台、/help、/start 的分工。未合入时在评审记录列出依赖及承接人，沿用已批准规范，不复制并行草案，不把缺少的页面验收报为通过。
-- [ ] **C4 明确断点**。对照 webui/src/styles/base.css、webui/src/styles/features/help.css 和经批准的 /help 规范。若沿用审计时 CSS，建议宽度 ≤1024 单栏、1024＜宽度≤1240 双栏、宽度＞1240 三栏。用 1024、1025、1240、1241 四个值验证覆盖且互斥。若设计意图不同，记录裁定并另立运行修改，本计划不改 CSS。
-- [ ] **C5 验收入口**。AGENTS.md 和蓝图给出根目录可执行的设计检查命令。普通 PR 模板链接 webui/docs/design-system/30-pr-compliance-template.md，记录章节、遵循点、例外、后续与证据。实际可见面变更须有真实前台浏览器、导航至关键内容耗时与独立 API 耗时。纯文档检查不产出浏览器验收结论。
+- [x] **C1 核对集合**。在 webui/scripts/lint-ia-boundary.mjs 及 webui/src/__tests__/lint-ia-boundary.test.ts 中，对照 webui/src/app/navigation.ts 的顶层入口和各组路由、webui/docs/06-navigation-ia.md 当前表及[逐页精修清单](../specs/lucy-20261207-webui-visual-refinement-spec.md)。对只有名称的清单按分组与显示名映射，无法唯一匹配时报告差异。排除兼容重定向和独立公开页。用数量相同但路由替换的反例证明不会漏检。
+- [x] **C2 修正现值**。以 [REQ-0214](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md) 和 [UI 路线图](../roadmap/lucy-20261207-lucy-0-45-ux-ui-unification.md) 为准，当前全量为 7 组 28 入口。0.45.0 只保留已收口的基座与壳层，旅程与逐页余量归 0.45.x。复核范围单、索引和验收分母，清理现行 27 项表述，保留历史快照。不把本次数量永久写进检查器，不调整任何菜单。
+- [x] **C3 处理分支差异**。起草基线未含本地 `5afba785a` 的设计系统第 21 章。实施前核实其合入状态。已合入时核对 README、02、21、25、99 和开发总纲对管理台、/help、/start 的分工。未合入时在评审记录列出依赖及承接人，沿用已批准规范，不复制并行草案，不把缺少的页面验收报为通过。
+- [x] **C4 明确断点**。对照 webui/src/styles/base.css、webui/src/styles/features/help.css 和经批准的 /help 规范。若沿用审计时 CSS，建议宽度 ≤1024 单栏、1024＜宽度≤1240 双栏、宽度＞1240 三栏。用 1024、1025、1240、1241 四个值验证覆盖且互斥。若设计意图不同，记录裁定并另立运行修改，本计划不改 CSS。
+- [x] **C5 验收入口**。AGENTS.md 和蓝图给出根目录可执行的设计检查命令。普通 PR 模板链接 webui/docs/design-system/30-pr-compliance-template.md，记录章节、遵循点、例外、后续与证据。实际可见面变更须有真实前台浏览器、导航至关键内容耗时与独立 API 耗时。纯文档检查不产出浏览器验收结论。
 
 ### D. 接入合并检查与持续复核
 
-- [ ] **D1 本地与 CI 同源**。复用 scripts/gates/run-spec-suite.sh、webui/package.json 的 pretest 和 .github/workflows/lucy-ci.yml。新增规则测试登记到 docs/governance/test-layers-and-release-gates.md。纯文档分支也须执行适用的正文引用及 IA 清单校验，不能仅依赖跳过的 WebUI 分片。若 IA 检查依赖 WebUI 构建环境，将文档集合核对提取为轻量公共函数。
-- [ ] **D2 分级启用**。先生成全量差异报告。已确认的六处空引用修完再启用阻断。对新增或变更的结构化记录、失效编号、正文版本不一致和现行清单差异强校验。历史遗留按路径、规则和原值精确识别，只减不增。同文件新增问题不得借旧豁免放行。无法取得比较基线时显式报告并执行完整校验。
-- [ ] **D3 保留人工责任**。仅关键词命中、业务取舍、引用是否真正适用、草稿批准范围、画像补偿和体验质量交独立评审。明确涉管但缺字段的合同在 S2 前退回。新增功能明确声明适用域或有依据的“不适用”，禁止无理由跳过。PR 作者记录适用域和证据，评审人签署差异结论。
+- [x] **D1 本地与 CI 同源**。复用 scripts/gates/run-spec-suite.sh、webui/package.json 的 pretest 和 .github/workflows/lucy-ci.yml。新增规则测试登记到 docs/governance/test-layers-and-release-gates.md。纯文档分支也须执行适用的正文引用及 IA 清单校验，不能仅依赖跳过的 WebUI 分片。若 IA 检查依赖 WebUI 构建环境，将文档集合核对提取为轻量公共函数。
+- [x] **D2 分级启用**。先生成全量差异报告。已确认的六处空引用修完再启用阻断。对新增或变更的结构化记录、失效编号、正文版本不一致和现行清单差异强校验。历史遗留按路径、规则和原值精确识别，只减不增。同文件新增问题不得借旧豁免放行。无法取得比较基线时显式报告并执行完整校验。
+- [x] **D3 保留人工责任**。仅关键词命中、业务取舍、引用是否真正适用、草稿批准范围、画像补偿和体验质量交独立评审。明确涉管但缺字段的合同在 S2 前退回。新增功能明确声明适用域或有依据的“不适用”，禁止无理由跳过。PR 作者记录适用域和证据，评审人签署差异结论。
 - [ ] **D4 验证后交接**。按同一提交回放 REQ-0198、REQ-0176/0182、REQ-0214。将失败样本、修复后输出、适用门禁和剩余风险落在 docs/reviews/ 并回链 Spec/Plan。按实际执行更新台账，新增或改动总纲时再次执行反查。
 
 ## 4. 验收矩阵
@@ -97,7 +97,7 @@
 
 ## 5. 验证与完成定义
 
-实施前后在仓库根目录执行并比较结果。以下是拟实施的验证步骤，不能根据计划文本宣称已经通过。
+实施前后在仓库根目录执行并比较结果。下列命令用于复现，结果以验收记录为准。
 
 ```bash
 node scripts/lint-spec-docs.mjs --file docs/plans/lucy-20261228-core-standards-plan.md

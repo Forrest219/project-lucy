@@ -18,9 +18,25 @@ function git(root, args, input) {
 }
 export function snapshot(root, env = process.env) {
   const ci = env.GITHUB_ACTIONS === "true";
-  const ref = ci ? eventBase(env.GITHUB_EVENT_NAME, JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8")))
-    : env.LUCY_ALIGNMENT_BASE || "origin/main";
-  if (!ref || (ci && ref !== "HEAD^1" && !/^[0-9a-f]{40}$/.test(ref))) throw new Error("缺少事件基线");
+  let ref = env.LUCY_ALIGNMENT_BASE || "origin/main";
+  if (ci) {
+    const event = env.GITHUB_EVENT_NAME;
+    const payload = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8"));
+    ref = eventBase(event, payload);
+    // lucy-release also invokes the suite. A newly created release tag labels
+    // an existing commit. Verify the actual tag before checking that snapshot.
+    const tag = env.GITHUB_REF;
+    if (event === "push" && env.GITHUB_REF_TYPE === "tag" && /^refs\/tags\/v/.test(tag) &&
+        env.GITHUB_WORKFLOW_REF?.endsWith("/.github/workflows/lucy-release.yml@" + tag) &&
+        payload.created === true && payload.ref === tag && /^0{40}$/.test(ref)) {
+      const target = git(root, ["rev-parse","--verify",tag + "^{commit}"]).toString().trim();
+      if (target !== env.GITHUB_SHA || payload.after !== target) throw new Error("发布标签与检出提交不匹配");
+      ref = target + "^1";
+    } else if (!["schedule","workflow_dispatch"].includes(event) &&
+               (!/^[0-9a-f]{40}$/.test(ref) || /^0+$/.test(ref))) {
+      throw new Error("缺少事件基线");
+    }
+  }
   const sha = git(root, ["rev-parse", "--verify", "--end-of-options", ref + "^{commit}"]).toString().trim();
   if (ci && (sha === env.GITHUB_SHA || env.GITHUB_SHA !== git(root, ["rev-parse","HEAD"]).toString().trim())) {
     throw new Error("事件与检出提交不匹配或基线等于候选");

@@ -29,6 +29,7 @@ export function checkAlignment(root, paths, tracked, only) {
   const state = migration(files, prior, raw);
   const relevant = file => !only || only === file;
   const dependencies = new Set();
+  if (ci && !tracked) errors.push({file: legacyFile, rule:"alignment-history", message:"无法验证 Git 跟踪文件，请恢复索引"});
   const options = {root, tracked: ci ? tracked : null};
   const validation = new Map();
   function validate(file) {
