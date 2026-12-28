@@ -4,15 +4,16 @@
 | --- | --- |
 | 文档类型 | 常青需求池单条正文（一需一档）。**不是**功能 Spec，**不构成**开发授权 |
 | 稳定 ID | `REQ-0319`（原 S1 草案曾暂编 `REQ-0317`，因 `ed58e5f6` 已先冻结 `REQ-0317` 为 UAT 防洗绿门禁，S2 评审重编为 `REQ-0319`） |
-| 阶段 | `S3`（2026-12-27 开发授权已获得；以配对 Spec 头部「阶段」格为唯一事实源） |
+| 阶段 | `S4.1`（UAT 进行中；2026-12-28 本地 2C/4Gi Day-0 r8 6/6 PASS；以配对 Spec 头部「阶段」格为唯一事实源） |
 | 优先级 | P0（目标版本 `v0.45.0`） |
 | 领域 | 运行时重载治理 / MCP 代理与会话韧性 / 多管理员变更合批 |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
-| Spec | [REQ-0319 Spec](../../specs/lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-spec.md)（v1.2，S3） |
-| Plan | [REQ-0319 Plan](../../plans/lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-plan.md)（v1.1，S3） |
+| Spec | [REQ-0319 Spec](../../specs/lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-spec.md)（v1.2，S4.1） |
+| Plan | [REQ-0319 Plan](../../plans/lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-plan.md)（v1.1，S4.1） |
 | UAT 套件 | [`UAT-SUITE-REQ0319-RELOAD-ZERO-DISRUPTION`](../../qa/uat/suites/req0319-reload-zero-disruption/suite.md) |
 | 规划路线图 | [2026-12-25 现场故障修复总纲](../../roadmap/lucy-20261225-field-gap-remediation-program.md) · [2026-12-27 502/503 稳定性收口总纲](../../roadmap/lucy-20261227-502-503-stability-closure-program.md) |
 | 独立终审 | [S2 独立终审记录](../../reviews/2026-12-25-req0316-0319-0318-s2-final-review.md) |
+| CR 处置 | [2026-12-28 Codex CLI CR 处置与收口复核](../../reviews/2026-12-28-req0319-codex-cr-disposition.md) |
 | 创建日期 | 2026-12-25 |
 
 ## 背景与现场证据

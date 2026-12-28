@@ -5,9 +5,9 @@
 | 文档类型 | 功能合同 Spec（审计问询追踪性能与可用性修复） |
 | 稳定 ID | `REQ-0331` |
 | 台账号 | 无 |
-| 版本 | `v1.0` |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0 开发授权已获得（2026-12-27 委托人批准按测试发现新建 Spec 套件并推进修复；本地 Docker 收口） |
+| 版本 | `v1.1` |
+| 阶段 | S5 |
+| 状态 | S5｜v1.1 功能合同已收口（2026-12-28 隔离 Docker 2C/4Gi `UAT-0331-R0` + `01`–`04` 5/5 PASS；腾讯云真实 4.5GB 审计库 720h 实测 200；≠ 可上线） |
 | 优先级 | P0（待排期，不入既有核心分母） |
 | 目标版本 | 待排期 |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
@@ -16,7 +16,8 @@
 | 关联 UAT | [`UAT-SUITE-REQ0331-AUDIT-TRACE-MONTH-WINDOW`](../qa/uat/suites/req0331-audit-trace-month-window/suite.md) |
 | 规划路线图 | [2026-12-27 502/503 稳定性收口总纲](../roadmap/lucy-20261227-502-503-stability-closure-program.md) |
 | 来源证据 | [REQ-0327 write-paths 报告](../qa/uat/suites/req0327-tencent-daily-qa/runs/2026-12-27/write-paths/report.md) |
-| 更新日期 | 2026-12-27 |
+| 收口记录 | [S3→S5 功能合同收口记录](../reviews/2026-12-28-req0331-s5-closure-record.md) |
+| 更新日期 | 2026-12-28 |
 
 ## 闭口层级
 

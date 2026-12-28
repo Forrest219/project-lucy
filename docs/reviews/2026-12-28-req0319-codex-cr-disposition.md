@@ -4,11 +4,11 @@
 | --- | --- |
 | 文档名称 | REQ-0319 Codex CLI CR 处置与收口复核 |
 | 文档类型 | Review |
-| 版本 | v1.0 |
+| 版本 | v1.1 |
 | 撰写日期 | 2026-12-28 |
 | 撰写人 | Codex |
 | 委托人 | 张兴晨 |
-| 基于材料 | REQ-0319 Spec v1.2 / Plan v1.1 / UAT suite；Codex CLI 只读 CR（`gpt-6.3-astra`）；本地 Docker UAT r2–r6 跑次 |
+| 基于材料 | REQ-0319 Spec v1.2 / Plan v1.1 / UAT suite；Codex CLI 只读 CR（`gpt-6.3-astra`）；本地 Docker UAT r2–r8 跑次 |
 | 适用范围 | REQ-0319 本地 Docker Day-0 收口评审；不替代腾讯云现场复测、第二梯队压测与 UAT-MIP |
 | 输出位置 | `docs/reviews/2026-12-28-req0319-codex-cr-disposition.md` |
 
@@ -60,11 +60,11 @@
 | M2 | 单批审计无法区分调度批次与物理重载 | UAT-03 增加统计 `[lucy-reload] {"event":"acquire"}` 物理重载次数并断言 `<=2`（r7=1）；协调器仍每调度批输出 1 条 `reload_coalesced` |
 | M3 | 语义回执未透传、连接创建 503 丢弃 receipt | `SettlementOutcome` 增加 `reloadScheduled`/`targetGeneration`；manual_reindex 响应透传；连接创建 503 错误体保留 receipt 字段 |
 | m3 | 锁外旧值仍用于校验与响应 | 锁定段内按最新旧值重新校验并通过 `persisted` 回传 `oldEnabledTables`/`newEnabledTables`/`warnings` |
-| M4 | SSE 在 GET 握手期间可能错过 reload 通知 | **未修复（遗留）**：注册发生在上游 200 之后，握手期间 acquire 的 reload 可能跳过 `headersSent=false` 连接 |
-| M5 | UAT-01 未证明 POST 实际进入重载等待队列 | **部分覆盖（遗留）**：r7 仍为固定时序压测，未断言 `bufferedRequestsReleased > 0` 与新代次快照 |
+| M4 | SSE 在 GET 握手期间可能错过 reload 通知 | **已修复**（`611aabbcb`）：`mcp-process-work.ts` 抽出单流 `notifyReloadSseSubscription`，`sse-subscription.ts` 增加 `onHandshakeOpen` 回调，`mcp-proxy.ts` 在握手打开后重查 `currentMcpReloadWindow()` 并补发 `lucy_runtime_reload`；单测 `req0319-reload-admission.test.ts` 覆盖 `headersSent=false→true` 重查 |
+| M5 | UAT-01 未证明 POST 实际进入重载等待队列 | **已闭合**（`611aabbcb`）：驱动先写 enabled-tables 等 1700ms 去抖打开 reload 窗，再发 30 POST；统计 `reload_coalesced.bufferedRequestsReleased` 并断言 `>0`；r8 实测 `bufferedRequestsReleased=30`、`posts503=0`、20/20 SSE 通知 |
 | M6 | UAT-02 缺 8s 长重载负控与 GET/POST 分别强断言 | **部分覆盖（遗留）**：r7 已强断言 `SERVICE_DRAINING` 完整信封并命中 GET/POST；8s 长重载注入未执行 |
 | M7 | UAT-05 未拆分读写与握手次数 | **部分覆盖（遗留）**：r7 仅验幂等 `tools/list` 透明恢复；非幂等写零重放由单测覆盖，未在 Docker 臂执行 |
-| m1 | `notifyReloadSseSubscriptions` 返回值同步为 0 | **遗留**：当前调用方未消费返回值 |
+| m1 | `notifyReloadSseSubscriptions` 返回值同步为 0 | **已闭合**（`611aabbcb`）：返回值改为「已提交写入数」（`scheduled`），并新增单流 API 供握手后补发 |
 | m2 | 白名单依赖可选 `write` 字段；非重放写记录 `recoveryFailed` | **遗留**：白名单已收紧，未新增显式 `replaySafe` 字段 |
 
 ## 保留取舍与剩余风险
@@ -73,9 +73,9 @@
 - **管理台手动 reload 与 recovery 验证直达**：`/api/admin/mcp-runtime/reload`（owner-only）与 `consistent-recovery` 恢复验证仍直接调用 `reloadExecutionRuntime`；config write 与 semantic publish 已统一接入 `ReloadCoordinator`。两者均为低频显式动作，且依赖 `reloadExecutionRuntime` 自身单飞与验证语义。
 - **P1-37 与 M06 合同张力**：保留幂等读透明重握手；仓库未拆分裸客户端与桥接层协议标识，不在 REQ-0319 内重开 P1-37。
 - **UAT-05 证据**：r7 观测 `transparent_reinit`（幂等 `tools/list`）；非幂等写工具零重放由 `req0319-mcp-session-resilience` 单测与白名单合同覆盖，未在 Docker 中新增写工具臂。
-- **二轮遗留 MAJOR/MINOR**：M4（SSE 握手竞态）、M5（POST 实际排队证据）、M6（8s 长重载注入）、M7（读写差异化 Docker 臂）、m1/m2（返回值与显式 `replaySafe`）保留为后续跟进，不阻塞本地 Day-0 证据留存，但影响完整 S5 收口。
-- **未验证范围**：第二梯队高频混部压测、`UAT-MIP`（`mip linked`）、腾讯云现场复测均 `NOT RUN`；REQ-0319 保持 S3，不宣称可上线。
-- **本机 UAT 入口**：r6/r7 为本地 Docker `lean`（未挂 2C/4Gi 资源门禁 overlay），复用独立项目名执行后已 `down` 保卷；正式 UAT 门禁需按仓库统一 **2C/4Gi** 档位补跑取证。
+- **二轮遗留 MAJOR/MINOR**：M4（SSE 握手竞态）、M5（POST 实际排队证据）、m1（返回值）已在 `611aabbcb` 闭合；**M6（8s 长重载注入）、M7（读写差异化 Docker 臂）、m2（显式 `replaySafe` 元数据）仍为遗留**，不阻塞本地 Day-0 证据留存，但影响完整 S5 收口。
+- **未验证范围**：第二梯队高频混部压测、`UAT-MIP`（`mip linked`）仍 `NOT RUN`；REQ-0319 更新为 **S4.1（UAT 进行中）**，不宣称可上线。
+- **本机 UAT 入口**：r8 已按仓库统一 **2C/4Gi** 档位取证（驱动 compose 叠加 `docker-compose.customer-stability.yml`，`HostConfig.Memory=4Gi`/`NanoCpus=2C` 已校验）；r6/r7 为未挂 overlay 的历史 `lean` 证据仍保留。
 
 ## 本地 Docker UAT 跑次链
 
@@ -88,3 +88,4 @@
 | [r5](../qa/uat/suites/req0319-reload-zero-disruption/runs/2026-12-27-local-docker-r5/report.md) | 5/6（03 FAIL） | 50 独立握手与 20 独立 SSE 通过；暴露 enabled-tables 并发丢写 |
 | [r6](../qa/uat/suites/req0319-reload-zero-disruption/runs/2026-12-27-local-docker-r6/report.md) | **6/6 PASS** | 中间全绿证据（50 握手、20 SSE 20 通知、12 写 2 合批、SIGTERM 62 个 503） |
 | [r7](../qa/uat/suites/req0319-reload-zero-disruption/runs/2026-12-27-local-docker-r7/report.md) | **6/6 PASS** | 最新证据（3 enabled-tables + 9 schema = 12 写、1 次合批、1 次物理重载、SIGTERM 50 个 503；B1/B2/M1/M3/m3 复验） |
+| [r8](../qa/uat/suites/req0319-reload-zero-disruption/runs/2026-12-27-local-docker-r8/report.md) | **6/6 PASS** | **2C/4Gi 门禁档**；M4/M5/m1 修复复验：UAT-01 `bufferedRequestsReleased=30`、POST 503=0、20/20 SSE 通知；UAT-03 12 写 1 合批 1 物理重载；UAT-02 SIGTERM GET/POST `SERVICE_DRAINING` 60 样本 |

@@ -4,16 +4,17 @@
 | --- | --- |
 | 文档类型 | 实施计划 Plan（审计问询追踪性能与可用性修复） |
 | 稳定 ID | `REQ-0331` |
-| 版本 | `v1.0` |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0 开发授权已获得（2026-12-27 委托人批准按测试发现新建 Spec 套件并推进修复；本地 Docker 收口） |
+| 版本 | `v1.1` |
+| 阶段 | S5 |
+| 状态 | S5｜v1.1 功能合同已收口（2026-12-28 隔离 Docker 2C/4Gi `UAT-0331-R0` + `01`–`04` 5/5 PASS；腾讯云真实 4.5GB 审计库 720h 实测 200） |
 | 授权边界 | 2026-12-27 委托人批准：按测试发现和主仓库规范新建必要 Spec 套件并推进功能落地或 bug 修复；仅限本 Spec 的审计月窗查询/聚合/Worker 路径；正式发布与客户交付另需授权 |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
 | 对应 Spec | [REQ-0331 Spec](../specs/lucy-20261227-req0331-audit-trace-month-window-timeout-spec.md) |
 | 对应 Backlog | [REQ-0331](../backlog/entries/REQ-0331-audit-trace-month-window-timeout.md) |
 | 验收 | [`UAT-SUITE-REQ0331-AUDIT-TRACE-MONTH-WINDOW`](../qa/uat/suites/req0331-audit-trace-month-window/suite.md) + 隔离 Docker `scale` 实栈、`req0314-turns-probe` 矩阵与回归 |
 | 目标版本 | 待排期 |
-| 更新日期 | 2026-12-27 |
+| 收口记录 | [S3→S5 功能合同收口记录](../reviews/2026-12-28-req0331-s5-closure-record.md) |
+| 更新日期 | 2026-12-28 |
 
 ## 目标
 

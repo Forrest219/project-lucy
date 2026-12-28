@@ -6,8 +6,8 @@
 | 稳定 ID | `REQ-0319`（原 S1 草案暂编 `REQ-0317`，因 `ed58e5f6` 已先冻结 `REQ-0317` 为 UAT 防洗绿门禁，S2 评审重编为 `REQ-0319`） |
 | 台账号 | 无 |
 | 版本 | `v1.2` |
-| 阶段 | S3 |
-| 状态 | S3｜v1.2 开发授权已获得（2026-12-27 委托人明示授予 S3；按本版设计与配对 Plan 实施，以本地 Docker 收口为目标，≠ 可上线） |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜v1.2 UAT 进行中（2026-12-28 本地 Docker 2C/4Gi Day-0 `UAT-0319-R0` + `01`–`05` r8 6/6 PASS；第二轮 CR M4/M5/m1 已闭合；M6/M7/m2 与第二梯队、UAT-MIP 待补；≠ 可上线） |
 | 优先级 | P0（目标版本 `v0.45.0`） |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
 | 关联 Backlog | [REQ-0319](../backlog/entries/REQ-0319-reload-zero-disruption-and-session-resilience.md) |
@@ -15,7 +15,8 @@
 | 关联 UAT | [`UAT-SUITE-REQ0319-RELOAD-ZERO-DISRUPTION`](../qa/uat/suites/req0319-reload-zero-disruption/suite.md) |
 | 规划路线图 | [2026-12-25 现场故障修复总纲](../roadmap/lucy-20261225-field-gap-remediation-program.md) · [2026-12-27 502/503 稳定性收口总纲](../roadmap/lucy-20261227-502-503-stability-closure-program.md) |
 | 独立终审 | [REQ-0316/0319/0318 S2 独立终审与 REQ-0317 协同评审记录](../reviews/2026-12-25-req0316-0319-0318-s2-final-review.md) |
-| 更新日期 | 2026-12-27 |
+| CR 处置 | [2026-12-28 Codex CLI CR 处置与收口复核](../reviews/2026-12-28-req0319-codex-cr-disposition.md) |
+| 更新日期 | 2026-12-28 |
 
 ## 闭口层级
 
