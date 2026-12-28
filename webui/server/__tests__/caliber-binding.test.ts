@@ -1023,7 +1023,7 @@ describe("O1 注册表提交与恢复", () => {
     const marker = "P0-1（O1 §4.1②／§4.1⑦）";
     const start = src.indexOf(marker);
     expect(start).toBeGreaterThan(0);
-    const window = src.slice(start, start + 5500);
+    const window = src.slice(start, start + 6500);
     const candidateIdx = window.indexOf("await loadCaliberBindingCandidate()");
     const reindexIdx = window.indexOf("await reindexProject(projectRoot");
     const commitIdx = window.indexOf("commitCaliberBindingRegistry(bindingCandidate");

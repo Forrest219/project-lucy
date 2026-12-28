@@ -364,8 +364,9 @@ describe("REQ-0156 mandatory bypass (SC-03)", () => {
     expect(source).toMatch(
       /readPublishPendingSnapshot\(projectRoot, undefined, \{ bypassCache: true \}\)/
     );
-    // Reindex window re-verification: bypassCache inside the write-gate block.
-    expect(source).toMatch(/if \(confirmedPendingDigest\) \{[\s\S]{0,400}?bypassCache: true/);
+    // Reindex window re-verification: the bypassed pending read feeds the
+    // confirmedPendingDigest comparison inside the write gate.
+    expect(source).toMatch(/readPublishPendingSnapshot\(projectRoot, undefined, \{ bypassCache: true \}\)[\s\S]{0,400}?pendingJoins\.pendingDigest !== confirmedPendingDigest/);
     // Four REQ-0156 anchors total: 2 mandatory bypasses + 2 explicit allows.
     expect(source.match(/REQ-0156/g)?.length).toBe(4);
   });

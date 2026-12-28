@@ -159,7 +159,7 @@ describe("REQ-0282 SC-09 KTX hidden-column official validate+publish path", () =
     }
   }, 15_000);
 
-  it("rejects hiding join-referenced column `region` via B1 publish gate", async () => {
+  it("rejects hiding join-referenced column `region` via B1 gate", async () => {
     const { validateSemanticAssets, publishSemanticAssets } = await import("../semantic-assets");
     const validated = await validateSemanticAssets(projectRoot, {
       defaultConnectionId: CONNECTION,
@@ -170,8 +170,14 @@ describe("REQ-0282 SC-09 KTX hidden-column official validate+publish path", () =
         }
       ]
     });
-    expect(validated.errors).toEqual([]);
-    expect(validated.valid).toBe(true);
+    expect(validated.valid).toBe(false);
+    expect(validated.errors).toEqual([
+      expect.objectContaining({
+        code: "CONTRACT_VIOLATION",
+        filePath: "semantic-layer/demo-mysql/superstore_orders.yaml",
+        message: expect.stringContaining("join superstore_people 引用了未暴露列 superstore_orders.region")
+      })
+    ]);
     expect(validated.validationId).toBeTruthy();
 
     await expect(
