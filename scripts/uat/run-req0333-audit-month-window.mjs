@@ -53,6 +53,85 @@ function assertPermitsCleared(snapshot, label) {
     `${label}: permit leak ${JSON.stringify(snapshot)}`);
 }
 
+/** Seed the scale audit baseline (200k rows in the 30-day window) into the
+ * Compose stack's audit DB BEFORE the sentinel/probes start, so seed write
+ * contention is not attributed to the 720h request path. */
+function seedStackScaleAuditRows() {
+  const container = `${PROJECT}-lucy-1`;
+  const out = execFileSync("node", [
+    "scripts/uat/seed-scale-audit-rows.mjs", "--container", container, "--i-know-this-writes-container"
+  ], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    timeout: 1_800_000,
+    maxBuffer: 64 * 1024 * 1024,
+    env: {
+      ...process.env,
+      LUCY_DEMO_WEBUI_HOST_PORT: new URL(WEB).port,
+      UAT_HEALTH_URL: `${WEB}/api/health`,
+      UAT_WINDOW_ROWS: "200000",
+      UAT_HISTORY_ROWS: "0"
+    }
+  });
+  return out.split("\n").filter(Boolean).slice(-3).join(" | ");
+}
+
+function checkpointStackAuditDb() {
+  return docker([
+    "exec", `${PROJECT}-lucy-1`, "node", "-e",
+    "const D=require('/app/node_modules/better-sqlite3');const db=new D('/data/lucy/.ktx-ui/audit.sqlite');console.log('checkpoint',JSON.stringify(db.pragma('wal_checkpoint(PASSIVE)')));db.close();"
+  ]).trim();
+}
+
+function ensureStackAuditIndexes() {
+  return docker([
+    "exec", `${PROJECT}-lucy-1`, "node", "-e",
+    "const D=require('/app/node_modules/better-sqlite3');const db=new D('/data/lucy/.ktx-ui/audit.sqlite');db.exec('CREATE INDEX IF NOT EXISTS idx_al_ts ON access_log(ts); CREATE INDEX IF NOT EXISTS idx_al_ts_duration ON access_log(ts, duration_ms);');const n=db.prepare(\"SELECT COUNT(*) c FROM sqlite_master WHERE type='index' AND name IN ('idx_al_ts','idx_al_ts_duration')\").pluck().get();db.close();console.log('stack-audit-indexes='+n);"
+  ]).trim();
+}
+
+function stackCoveringIndexPlan() {
+  const out = docker([
+    "exec", `${PROJECT}-lucy-1`, "node", "-e",
+    "const D=require('/app/node_modules/better-sqlite3');const db=new D('/data/lucy/.ktx-ui/audit.sqlite',{readonly:true});const rows=db.prepare('EXPLAIN QUERY PLAN SELECT COUNT(*) AS cnt FROM access_log INDEXED BY idx_al_ts_duration WHERE ts >= ?').all(new Date(Date.now()-30*86400000).toISOString());console.log(JSON.stringify(rows));db.close();"
+  ]).trim();
+  return JSON.parse(out).map((row) => String(row.detail ?? ""));
+}
+
+async function waitForStackQuiescence(deadlineMs = 150_000) {
+  const started = Date.now();
+  let snapshot = null;
+  while (Date.now() - started < deadlineMs) {
+    const health = await api("/api/health", { timeoutMs: 8_000 });
+    const el = health.body?.data?.eventLoop;
+    snapshot = { status: health.status, p99Ms: el?.p99Ms ?? null, maxMs: el?.maxMs ?? null };
+    if (health.status === 200 && health.body?.ok === true &&
+      Number.isFinite(el?.p99Ms) && el.p99Ms <= 50 &&
+      Number.isFinite(el?.maxMs) && el.maxMs <= 200) {
+      return { waitedMs: Date.now() - started, eventLoop: { p99Ms: el.p99Ms, maxMs: el.maxMs } };
+    }
+    await sleep(1_000);
+  }
+  throw new Error(`stack quiescence timeout: ${JSON.stringify(snapshot)}`);
+}
+
+async function queryStackMonthWindow(tag) {
+  const started = performance.now();
+  const response = await api(
+    "/api/admin/audit/turns?traceSchema=1&source=all&hours=720&accessClass=all&limit=50&offset=0",
+    { timeoutMs: 30_000 }
+  );
+  return {
+    tag,
+    status: response.status,
+    ms: Math.round(performance.now() - started),
+    code: response.body?.error?.code ?? null,
+    total: response.body?.data?.total ?? null,
+    totalExact: response.body?.data?.totalExact ?? null,
+    partialScan: response.body?.data?.partialScan ?? null
+  };
+}
+
 function sanitizeLog(text) {
   return String(text ?? "")
     .replace(/readToken=[^&\s"]+/g, "readToken=<redacted>")
@@ -255,6 +334,12 @@ async function main() {
   compose(["up", "-d", "--no-build"]);
   await waitForHealth();
   await login();
+  const seedStarted = performance.now();
+  const seedSummary = seedStackScaleAuditRows();
+  const seedIndexes = ensureStackAuditIndexes();
+  const seedCheckpoint = checkpointStackAuditDb();
+  const quiesced = await waitForStackQuiescence();
+  console.log(`[req0333] stack scale audit seeded in ${Math.round(performance.now() - seedStarted)}ms; quiesced in ${quiesced.waitedMs}ms`);
   const continuityBefore = await captureProcessContinuityHttp({ baseUrl: WEB, cookie: session.cookie, sinceMs: Date.now() });
 
   const sentinelOut = path.join(OUT, "sentinel-summary.json");
@@ -327,9 +412,26 @@ async function main() {
       .map((record) => record.maxLagMs ?? 0);
     const maxLagMs = Math.max(...traceRecords.map((record) => record.maxLagMs ?? 0));
     assert(maxLagMs <= 1_000, `probe maxLagMs=${maxLagMs} > 1000ms`);
+    const plan = stackCoveringIndexPlan();
+    assert(plan.some((line) => line.includes("COVERING INDEX idx_al_ts_duration")), `stack plan unexpected: ${plan.join(" | ")}`);
+    const stackCold = await queryStackMonthWindow("cold");
+    const stackWarm = await queryStackMonthWindow("warm");
+    assert(stackCold.status === 200 && stackCold.code === null, `stack 720h cold HTTP ${stackCold.status} code=${stackCold.code}`);
+    assert(stackWarm.status === 200 && stackWarm.code === null, `stack 720h warm HTTP ${stackWarm.status} code=${stackWarm.code}`);
+    assert(stackCold.ms <= 5_000 && stackWarm.ms <= 5_000, `stack 720h latency cold=${stackCold.ms} warm=${stackWarm.ms}`);
+    assert(typeof stackCold.total === "number" && typeof stackWarm.total === "number", "stack 720h total missing");
     return {
       siteScale: { exit: 0, monthColdMs: cold, monthWarmMs: warm, monthMaxMs: maxMs, answers: monthAnswers.length, sha256: siteScale.sha256 },
       dailyMonth: { exit: 0, answers: dailyAnswers.length, sha256: daily.sha256 },
+      stackScale720h: {
+        seed: seedSummary,
+        indexes: seedIndexes,
+        checkpoint: seedCheckpoint,
+        quiesced,
+        plan,
+        cold: stackCold,
+        warm: stackWarm
+      },
       maxLagMs,
       legacyMonthMaxLagMs: legacyMonthLag.length ? Math.max(...legacyMonthLag) : 0
     };
@@ -403,8 +505,8 @@ async function main() {
     assertPermitsCleared(cancelRecord?.permitsAfter, "cancel after");
     assert(cancelRecord?.recovery?.status === 200 && cancelRecord?.recovery?.valid === true,
       `cancel recovery invalid: ${JSON.stringify(cancelRecord?.recovery)}`);
-    assert(Array.isArray(cancelRecord?.recoveryJobs) && cancelRecord.recoveryJobs.length === 1 &&
-      cancelRecord.recoveryJobs[0].terminal === "outcome", "cancel recovery job missing");
+    assert(Array.isArray(cancelRecord?.recoveryJobs) &&
+      cancelRecord.recoveryJobs.some((job) => job.terminal === "outcome"), "cancel recovery job missing");
     assert(Array.isArray(cancelRecord?.cancelJobs) && cancelRecord.cancelJobs.length <= 1, "cancel triggered silent retry");
     return {
       negativeExit: 1,

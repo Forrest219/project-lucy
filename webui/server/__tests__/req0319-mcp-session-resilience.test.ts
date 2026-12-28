@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { isReplaySafeSessionTool } from "../proxy/mcp-proxy.js";
 import {
   MCP_SESSION_EXPIRED,
   MCP_SESSION_EXPIRED_ACTION,
@@ -12,6 +13,16 @@ import {
   isSessionExpiredError,
   isSessionExpiredResponse
 } from "../runtime/mcp-session-resilience.js";
+
+describe("REQ-0319 explicit replaySafe metadata", () => {
+  it("replays only non-write tools and fails closed for a missing tool name", () => {
+    expect(isReplaySafeSessionTool("gov_concept_get")).toBe(true);
+    expect(isReplaySafeSessionTool("gov_semantic_publish")).toBe(false);
+    expect(isReplaySafeSessionTool("gov_connection_tables_apply")).toBe(false);
+    expect(isReplaySafeSessionTool(undefined)).toBe(false);
+    expect(isReplaySafeSessionTool("unknown_tool_xyz")).toBe(false);
+  });
+});
 
 describe("REQ-0319 MCP_SESSION_EXPIRED structured payload", () => {
   it("builds the machine-readable payload with required flags", () => {

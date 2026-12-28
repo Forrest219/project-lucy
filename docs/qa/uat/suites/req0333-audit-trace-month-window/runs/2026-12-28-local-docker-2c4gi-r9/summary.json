@@ -1,0 +1,153 @@
+{
+  "suite": "UAT-SUITE-REQ0333-AUDIT-TRACE-MONTH-WINDOW",
+  "generatedAt": "2026-12-28T03:20:45.032Z",
+  "image": "project-lucy:uat-req0319",
+  "webui": "http://127.0.0.1:55192",
+  "mcp": "http://127.0.0.1:57912/mcp",
+  "results": [
+    {
+      "caseId": "UAT-0333-R0",
+      "status": "PASS",
+      "durationMs": 906,
+      "detail": {
+        "livez": 200,
+        "readyz": 200,
+        "memoryLimitBytes": 4294967296,
+        "nanoCpus": 2000000000,
+        "processRunId": "d0a7dc44-7049-4661-af05-053411488de4",
+        "uncleanExitCount": 0
+      }
+    },
+    {
+      "caseId": "UAT-0333-01",
+      "status": "PASS",
+      "durationMs": 36453,
+      "detail": {
+        "siteScale": {
+          "exit": 0,
+          "monthColdMs": [
+            637,
+            554,
+            2439,
+            109
+          ],
+          "monthWarmMs": [
+            382,
+            438,
+            100,
+            106
+          ],
+          "monthMaxMs": 2439,
+          "answers": 8,
+          "sha256": "867a6a57524243040bb104fd608f3cd349628ca32c756729ad5282423254c668"
+        },
+        "dailyMonth": {
+          "exit": 0,
+          "answers": 8,
+          "sha256": "0dfd5137db1d1d46410a3e2edbe123e7916f6d96438b32b48b03a6a68f66797f"
+        },
+        "stackScale720h": {
+          "seed": "{\"total\":201238,\"window30\":200567,\"hottest30\":40163,\"obligation\":365} | [seed-audit] 复核（视图口径）：窗内 200563／全历史 201238／30天活跃 Agent 500／最热 Agent 40161／义务问询 365／长入参原始 73242 字节／宽表来源 15121／对账窗口 365 | [seed-audit] 完成，基线达标",
+          "indexes": "stack-audit-indexes=2",
+          "checkpoint": "checkpoint [{\"busy\":0,\"log\":29,\"checkpointed\":29}]",
+          "quiesced": {
+            "waitedMs": 95468,
+            "eventLoop": {
+              "p99Ms": 25.461,
+              "maxMs": 54.002
+            }
+          },
+          "plan": [
+            "SEARCH access_log USING COVERING INDEX idx_al_ts_duration (ts>?)"
+          ],
+          "cold": {
+            "tag": "cold",
+            "status": 200,
+            "ms": 1151,
+            "code": null,
+            "total": 147405,
+            "totalExact": true,
+            "partialScan": false
+          },
+          "warm": {
+            "tag": "warm",
+            "status": 200,
+            "ms": 223,
+            "code": null,
+            "total": 148535,
+            "totalExact": true,
+            "partialScan": false
+          }
+        },
+        "maxLagMs": 50,
+        "legacyMonthMaxLagMs": 2430
+      }
+    },
+    {
+      "caseId": "UAT-0333-02",
+      "status": "PASS",
+      "durationMs": 66276,
+      "detail": {
+        "pair": {
+          "exit": 0,
+          "monthColdMs": [
+            706,
+            682,
+            1077,
+            614,
+            577,
+            886,
+            6188,
+            216,
+            216,
+            104,
+            207,
+            207
+          ],
+          "monthWarmMs": [
+            553,
+            411,
+            816,
+            343,
+            447,
+            851,
+            110,
+            204,
+            204,
+            106,
+            189,
+            189
+          ],
+          "answers": 42,
+          "permitLeaks": 0,
+          "sha256": "1643ca3cc6092a2d4e70c0fd8ace483b124f4a935ff57bcbf86a460d061af9a4"
+        },
+        "regressionVitestExit": 0,
+        "apiSmallWindow": 200,
+        "apiMonthWindow": 200
+      }
+    },
+    {
+      "caseId": "UAT-0333-03",
+      "status": "FAIL",
+      "durationMs": 18746,
+      "detail": "cancel probe exit=1"
+    },
+    {
+      "caseId": "UAT-0333-04",
+      "status": "PASS",
+      "durationMs": 26,
+      "detail": {
+        "sentinelDurationMs": 122416,
+        "sentinelSamples": 121,
+        "sentinelVerdict": "PASS",
+        "continuityVerified": true,
+        "processRunId": "d0a7dc44-7049-4661-af05-053411488de4",
+        "violations": 0,
+        "maxObservedP99Ms": 31.621,
+        "maxObservedEventLoopMs": 91.881,
+        "probeMaxLagMs": 50
+      }
+    }
+  ]
+}

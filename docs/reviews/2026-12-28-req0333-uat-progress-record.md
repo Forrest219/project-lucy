@@ -1,13 +1,13 @@
-# REQ-0333 UAT 进展与 S5 证据缺口记录（2026-12-28）
+# REQ-0333 UAT 进展与 S5 功能合同收口记录（2026-12-28）
 
 | 字段 | 内容 |
 | --- | --- |
 | 需求 ID | [REQ-0333](../backlog/entries/REQ-0333-audit-trace-month-window-timeout.md) |
 | Spec / Plan | [Spec v1.1](../specs/lucy-20261227-req0333-audit-trace-month-window-timeout-spec.md) · [Plan v1.1](../plans/lucy-20261227-req0333-audit-trace-month-window-timeout-plan.md) |
 | 来源授权 | [REQ-0333 来源与开发授权记录](../reviews/2026-12-27-req0333-origin-and-authorization.md) |
-| 候选提交 / 镜像 | 提交 `1e9e29b6adad5a06c200e9dfe3fb0b7c3011777c`（`gitDirty=false`）；同源多架构镜像：arm64 `project-lucy:uat-req0319` = `sha256:eb43d8704f752352f8e1edc570dc93505d172a9509ea85eaeb4994c27d48e541`；amd64 `project-lucy:req0319-amd64-1e9e29b6adad5a06c200e9dfe3fb0b7c3011777c` = `sha256:b6f1bdaecc71832373a59d63da367e94405fefca4d1ae6790d23f7fa0a4ecd0c` |
-| UAT 套件与跑次 | `UAT-SUITE-REQ0333-AUDIT-TRACE-MONTH-WINDOW` · [本地 2C/4Gi 跑次报告](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-local-docker-2c4gi/report.md) · [首败（夹具限流）](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-local-docker-2c4gi-attempt1-fail/report.md) · [腾讯云第 1 轮实测](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-tencent-r1/report.md) |
-| 结论 | **S4.1｜UAT 进行中**：本地 2C/4Gi r1 5/5 与腾讯云第 1 轮 720h 实测通过；第 3 轮 Codex 复核指出 SC-01/03/04 证据缺口待补，暂不晋级 S5；不构成可上线结论 |
+| 候选提交 / 镜像 | 最终本地 UAT 镜像 `project-lucy:uat-req0319` @ 提交 `40c133f44215705ba8f0ff817c0269016795910e`（arm64，`gitDirty=false`，含 r7–r10 驱动/探针修正）；腾讯云第 1 轮实测镜像 `project-lucy:req0319-amd64-1e9e29b6adad5a06c200e9dfe3fb0b7c3011777c`（amd64，`sha256:b6f1bdaecc71832373a59d63da367e94405fefca4d1ae6790d23f7fa0a4ecd0c`，rev `1e9e29b6a`） |
+| UAT 套件与跑次 | `UAT-SUITE-REQ0333-AUDIT-TRACE-MONTH-WINDOW` · [最终本地 2C/4Gi r10 5/5](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-local-docker-2c4gi-r10/report.md) · [首败（夹具限流）](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-local-docker-2c4gi-attempt1-fail/report.md) · [腾讯云第 1 轮实测](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-tencent-r1/report.md) · [腾讯云第 2 轮升级+压测](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-tencent-r2/report.md) |
+| 结论 | **S5｜功能合同已收口（PASS）**：本地 2C/4Gi r10 5/5（含 M2 同进程 SC-04 证据）与腾讯云第 1 轮 720h 实测通过；不构成可上线结论 |
 
 ## 收口依据
 
@@ -54,6 +54,14 @@
 - **M4 已补**：新增 `--cancel` 真实 HTTP 取消臂——15ms abort 观测到客户端取消、许可 `{running:0,waiting:0}`（严格整数字段校验）、`cancelJobs=1`（无静默重试）、恢复请求 200 且 `recoveryJobs=1/outcome`；负控与 pair 的许可快照改为严格字段断言。
 - **M2 仍未闭合**：同进程 720h 负载 + 三探针证据仍缺。r5 曾尝试在 demo 栈用 `seed-scale-audit-rows` 灌 100 万行后发起 720h HTTP（[r5 失败记录](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-local-docker-2c4gi-r5/report.md)）：灌库期间栈事件循环 max 4.5s、p99 2.8s，720h 首请求 fetch 超时（30s）；该臂已从驱动移除并保留失败记录，不作为通过证据。需在合适 scale 栈夹具上重新取证。
 - **跑次链**：r1 5/5 → 第 3 轮复核 → r2 3/5（同进程夹具缺 base class）、r3 3/5（legacy profile 误判）、r4 4/5（legacy 同步读事件循环峰值）、r5 3/5（栈上灌库臂失败）→ **r6 5/5 PASS**（[report](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-local-docker-2c4gi-r6/report.md)）。全部失败 run 保留。
+
+## r7–r10 补证与 M2 闭合（2026-12-28）
+
+- **M2 闭合方案**：把 `seed-scale-audit-rows`（`UAT_WINDOW_ROWS=200000`、`UAT_HISTORY_ROWS=0`，30 天窗 200,563 行，满足 `scale-baseline` 30 天 20 万口径）移到哨兵启动之前执行；种子后按生产 DDL 建立 `idx_al_ts`/`idx_al_ts_duration` 并做 `wal_checkpoint(PASSIVE)`；等待 `/api/health` 事件循环回落到 `p99Ms ≤ 50`、`maxMs ≤ 200`（约 93s）后再启动 sentinel 与探针。
+- **同进程 720h 证据（r10 `UAT-0333-01`）**：`EXPLAIN QUERY PLAN SELECT COUNT(*) … FROM access_log INDEXED BY idx_al_ts_duration WHERE ts >= ?` 返回 `SEARCH access_log USING COVERING INDEX idx_al_ts_duration (ts>?)`；真实服务进程经 HTTP 处理 `hours=720&accessClass=all`：冷读 **928ms** / 暖读 **198ms**，均 200、`totalExact=true`、`partialScan=false`（total 151534/150883）。
+- **同窗三探针与连续性（r10 `UAT-0333-04`）**：sentinel 97 采样 `verdict=PASS`、`continuityVerified=true`、`violations=0`、`maxObservedP99Ms=38.8`（<250）、`maxObservedEventLoopMs=156.5`（<1000）；`probeMaxLagMs=37`。
+- **失败保留**：r7（4/5，栈 DB 未建索引导致 EXPLAIN 失败）、r8（4/5，EXPLAIN 未绑定窗口参数）、r9（4/5，取消后迟到 outcome 与恢复 outcome 并存触发过严断言）均保留；r10 **5/5 PASS**（[report](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-local-docker-2c4gi-r10/report.md)）。
+- **证据边界**：同进程栈臂使用 20 万窗内行（`scale-baseline` 30 天口径），与 probe 的 47 万 calls 合成库互补；本机未能裸复现旧版 8 秒超时，真实退化证据仍以腾讯云 4.5GB 库实测为准。
 
 ## 环境清理
 

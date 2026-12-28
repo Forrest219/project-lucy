@@ -5,8 +5,8 @@
 | 文档类型 | 实施计划 Plan（运行时重载与会话韧性） |
 | 稳定 ID | `REQ-0319`（原 S1 草案暂编 `REQ-0317`，S2 评审重编为 `REQ-0319`） |
 | 版本 | `v1.1` |
-| 阶段 | S4.1 |
-| 状态 | S4.1｜v1.1 UAT 进行中（2026-12-28 本地 Docker 2C/4Gi Day-0 r8 6/6 PASS；第二轮 CR M4/M5/m1 已闭合；M6/M7/m2 与第二梯队、UAT-MIP 待补；≠ 可上线） |
+| 阶段 | S5 |
+| 状态 | S5｜v1.1 功能合同已收口（2C/4Gi r10 7/7 + 10 分钟混部压测 PASS；M7 Docker 臂与 UAT-MIP 为 accepted gap） |
 | 授权边界 | 2026-12-27 已获委托人明示 S3 开发授权，范围仅限本 Spec 与配对 Plan 的重载无损、合批重载、孤儿收敛与会话自愈；正式发布／客户交付另需授权；不得改变导航 IA 或宣称可上线 |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
 | 对应 Spec | [REQ-0319 Spec](../specs/lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-spec.md) |
@@ -15,6 +15,7 @@
 | 目标版本 | `v0.45.0`（P0） |
 | 独立终审 | [S2 独立终审记录](../reviews/2026-12-25-req0316-0319-0318-s2-final-review.md) |
 | CR 处置 | [2026-12-28 Codex CLI CR 处置与收口复核](../reviews/2026-12-28-req0319-codex-cr-disposition.md) |
+| 收口记录 | [S3→S5 功能合同收口记录](../reviews/2026-12-28-req0319-s5-closure-record.md) |
 | 更新日期 | 2026-12-28 |
 
 ## 目标

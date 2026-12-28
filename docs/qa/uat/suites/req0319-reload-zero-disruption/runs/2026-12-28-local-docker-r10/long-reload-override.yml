@@ -1,0 +1,4 @@
+services:
+  lucy:
+    environment:
+      LUCY_RELOAD_HOLD_TIMEOUT_MS: "1000"

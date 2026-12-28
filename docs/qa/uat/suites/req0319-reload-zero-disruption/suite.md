@@ -10,7 +10,7 @@
 | 目标版本 | `v0.45.0` |
 | 验证面 | `api` · `mcp`（`mip linked` 关联 [UAT-MIP](../mcp-inquiry-performance/suite.md)；不改变 WebUI 表面，免浏览器臂） |
 | 门禁协同 | 强制接入 `REQ-0317`（`ed58e5f6`）`process-continuity-gate` / `stability-sentinel --mode=gate` 与 `npm run lint:uat-anti-greenwash` |
-| 状态 | S4.1｜Day-0 本地 Docker **2C/4Gi** r8 `6/6 PASS`（[report](runs/2026-12-27-local-docker-r8/report.md)）；第二轮 CR 遗留 M4/M5/m1 已闭合（[CR 处置](../../../reviews/2026-12-28-req0319-codex-cr-disposition.md)）；第二梯队/MIP/M6/M7 仍 `NOT RUN`；≠ 可上线 |
+| 状态 | S5｜Day-0 本地 2C/4Gi r10 7/7 PASS + 10 分钟混部压测 PASS（17,000 请求全 200、23 次合批重载、sentinel PASS）+ 实测场景验证；M7 Docker 臂与 UAT-MIP 为 accepted gap（按实测结果降低投入）；≠ 可上线 |
 
 ## 套件文件
 
