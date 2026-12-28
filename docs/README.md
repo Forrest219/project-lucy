@@ -2,6 +2,7 @@
 
 客户镜像与离线交付：[统一出包 SOP](runbooks/lucy-customer-image-delivery-sop.md) · [逐批执行清单](runbooks/lucy-customer-image-delivery-checklist.md) · [自动化入口](../scripts/release/delivery.py)。
 
+- REQ-0334 · 核心总纲纳入全局开发规范与持续校验 · 跨版本工程治理 · S3｜v0.3 终稿已确权，开发授权已获得 · [独立终审](reviews/2026-12-28-req0334-s2-independent-review.md) · [Spec](specs/lucy-20261228-core-standards-spec.md) · [Plan](plans/lucy-20261228-core-standards-plan.md)
 - REQ-0332 · 版本轴候选号、晋级与交付追溯（暂缓开发） · S1｜[Spec](specs/lucy-20261227-version-axis-candidate-delivery-spec.md) · [Plan](plans/lucy-20261227-version-axis-candidate-delivery-plan.md) · [UAT](qa/uat/suites/req0332-version-axis-candidate/suite.md)（NOT RUN）
 - REQ-0330 · 发布工作台阻塞隔离与 503 回归 · S5｜[Spec](specs/lucy-20261227-req0330-workbench-stall-spec.md) · [Plan](plans/lucy-20261227-req0330-workbench-stall-plan.md) · [UAT](qa/uat/suites/req0330-workbench-stall/suite.md)（PASS）
 - REQ-0333 · 审计问询追踪月窗（720h）时间预算与 Worker 8 秒超时残留 503 · S4.1｜[Spec](specs/lucy-20261227-req0333-audit-trace-month-window-timeout-spec.md) · [Plan](plans/lucy-20261227-req0333-audit-trace-month-window-timeout-plan.md) · [UAT](qa/uat/suites/req0333-audit-trace-month-window/suite.md)（[2026-12-28 本地 2C/4Gi 5/5](qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-local-docker-2c4gi/report.md) · [腾讯云第 1 轮](qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-tencent-r1/report.md)；第 3 轮复核 SC-01/03/04 证据缺口待补）· [验证记录](reviews/2026-12-28-req0333-uat-progress-record.md)
