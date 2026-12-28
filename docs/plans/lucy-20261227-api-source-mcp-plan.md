@@ -7,6 +7,7 @@
 | 需求与配对 | [REQ-0207](../backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md) · [Spec](../specs/lucy-20261227-api-source-mcp-spec.md) |
 | 目标版本 | v0.47.0 |
 | 排期 | 2026-12-28 委托人批准移出 0.45 核心，解除本项发版阻断。0.46 专项验证与修复。2026-12-29 委托人指定为 [0.47 核心功能及发版阻断项](../roadmap/README.md#req0207)，见 [LUS-004](../stories/LUS-004-api-source-mcp.md)。保留 UAT FAIL 与既有授权 |
+| 范围与 JTBD 复核 | [KSXC CLI 三轮评审](../reviews/2026-12-29-req0207-v047-ksxc-review.md) · 仅复核 0.47 范围与验收设计，保留原功能合同和实测判定 |
 | 专项测试 | [分轮计划与准入条件](../qa/uat/suites/api-source-mcp/special-test-plan.md) |
 | 状态 | S4.2｜v1.0 终稿已确权，开发授权已获得，UAT 返工 |
 | 独立终审 | [S2 终审](../reviews/2026-12-27-req0207-api-source-mcp-s2-review.md) · 三轮意见、处置与授权边界 |

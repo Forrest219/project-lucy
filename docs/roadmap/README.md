@@ -25,7 +25,7 @@
 |---|---|---|
 | v0.45.0 | 移出核心、容量和验收分母，解除 REQ-0207 发版阻断。原有问数、权限及独立性能门禁照常执行 | [原范围单](../releases/v0.45.0-scope.md)未列此项。开发分支旧口径由本次裁定替代 |
 | v0.46.0 | 独立分支修复和专项验证，暂缓合入，不承诺交付。对外语义数据 API 仍按 [REQ-0198](../backlog/entries/REQ-0198-governed-semantic-data-api.md) 独立规划 | [实施计划](../plans/lucy-20261227-api-source-mcp-plan.md) · [专项测试计划](../qa/uat/suites/api-source-mcp/special-test-plan.md) |
-| v0.47.0 | 委托人于 12 月 29 日指定为 P1 核心功能及发版阻断项。固定操作和受限语义查询均须通过。见 [LUS-004](../stories/LUS-004-api-source-mcp.md) 与 `v0.47.0-scope.md` 草案 | [v1.0 合同](../specs/lucy-20261227-api-source-mcp-spec.md) · [测试台](../qa/uat/INDEX.md) · [套件](../qa/uat/suites/api-source-mcp/suite.md) |
+| v0.47.0 | 委托人于 12 月 29 日指定为 P1 核心功能及发版阻断项。固定操作和受限语义查询均须通过。见 [LUS-004](../stories/LUS-004-api-source-mcp.md) 与 [范围定稿记录](../reviews/2026-12-29-req0207-v047-ksxc-review.md) | [v1.0 合同](../specs/lucy-20261227-api-source-mcp-spec.md) · [测试台](../qa/uat/INDEX.md) · [套件](../qa/uat/suites/api-source-mcp/suite.md) |
 
 ## 索引
 
