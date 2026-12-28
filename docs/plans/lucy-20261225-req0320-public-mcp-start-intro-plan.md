@@ -4,16 +4,16 @@
 | --- | --- |
 | 文档类型 | 实施计划 Plan |
 | 稳定 ID | `REQ-0320` |
-| 版本 | `v0.1` |
-| 阶段 | S1 |
-| 状态 | S1｜草案（套件已落盘，待独立终审与 S2 确权；未获开发授权；未改运行代码） |
+| 版本 | `v0.2` |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜UAT 进行中（实现已落地；单测、类型检查、构建与 lint 门禁通过；UAT NOT RUN） |
 | 架构对齐 | MCP §4.4 · ADJ-005 |
 | 目标版本 | 待排期 |
-| 授权边界 | 本次只落盘 S1 文档套件与台账。未获 S3 开发授权前，禁止修改运行代码与配置 |
+| 授权边界 | 2026-12-28 委托人批准修复并对齐台账；实现已落地（`91c3fb6c7` 及后续门禁/治理修复）。UAT 未执行前不标 `S5` |
 | 验收 | 按配对 Spec 的 SC-01–SC-12 与 `UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO` 验收。套件登记 ≠ UAT PASS ≠ 可上线 |
 | 关联 Spec | [`lucy-20261225-req0320-public-mcp-start-intro-spec.md`](../specs/lucy-20261225-req0320-public-mcp-start-intro-spec.md) |
 | 关联 UAT | [`UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO`](../qa/uat/suites/req0320-public-mcp-start-intro/suite.md) |
-| 最后更新 | 2026-12-25 |
+| 最后更新 | 2026-12-28 |
 
 ## 目标
 
@@ -27,11 +27,11 @@
 4. 从最新主干建短分支。核对 `resolveMcpEndpoint()`、`mcpEndpoint.ts`、`isPublicUiPath`、`isPublicApi` 与帮助公开面无漂移。
 5. 夹具档 `lean`，复用隔离 named volume。
 
-以下波次均未启动。当前禁止改运行代码。
+2026-12-28：实现已按本计划落地并通过对齐门禁；以下步骤保留为实施记录，UAT 套件仍未执行。
 
 ## 实施步骤
 
-获 S3 后按测试先行实施：
+实施记录（已获开发授权，按测试先行实施）：
 
 1. 先写失败测试：公开 GET 白名单、响应字段白名单、禁止泄露、`/start` 免登录、配置片段只含占位符、fallback／invalid 文案、页面不调用 `/api/project`。
 2. 实现 `GET /api/public/start`，复用品牌读模型与 `resolveMcpEndpoint()`，`Cache-Control: no-store`。
@@ -63,11 +63,11 @@ SC-01–SC-12 均有证据，套件用例通过，元素清单由真实前台覆
 | fallback 被当成生产地址 | 部分态必须标明本地开发回退 |
 | 落地页皮肤突破设计系统 | 例外限定 `/start`，其余状态与按钮层级仍过门禁 |
 | 深入阅读链到当前未公开的手册子路径 | 本条只用已公开的 `/help?section=` 与 `/api/help/guide/*` |
-| 把 S1 套件当成已确权或已授权 | 状态行保持 S1，未获开发授权前不改运行代码 |
+| 把实现落地当成功能收口 | 阶段保持 S4.1，UAT 跑次通过前不标 S5 |
 
 ## 浏览器验证
 
-- 路由：新路由：/start
+- 路由：/start
 - 视口：1440×900
 - 状态：E1、E2、E3、E4、E5、E6、E7
 - 证据：未执行

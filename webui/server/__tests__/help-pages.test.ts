@@ -28,11 +28,18 @@ describe("Help pages & AI-Native endpoints", () => {
       "data-semantic",
       "ops-governance",
       "integration-ref",
-      "more",
       "ai-resources"
     ]);
-    expect(nav.groups.find((group) => group.id === "more")?.items.map((item) => item.id)).toEqual(["metric-catalog"]);
+    expect(nav.groups.find((group) => group.id === "getting-started")?.items.map((item) => item.id)).toContain("asking-better");
+    expect(nav.groups.find((group) => group.id === "data-semantic")?.items.map((item) => item.id)).toContain("metric-catalog");
+    expect(nav.groups.find((group) => group.id === "integration-ref")?.items.map((item) => item.id)).toContain("glossary");
     expect(nav.defaultPageId).toBe("faq-quick-reference");
+    expect(nav.sectionToPage["asking-better"]).toEqual({ pageId: "asking-better", anchorId: "asking-better" });
+    expect(nav.sectionToPage["glossary"]).toEqual({ pageId: "glossary", anchorId: "glossary" });
+    expect(nav.sectionToPage["database-support-matrix"]).toEqual({
+      pageId: "data-access-connections",
+      anchorId: "database-support-matrix"
+    });
     expect(nav.sectionToPage["database-connection-acl-sync"]).toEqual({
       pageId: "data-access-connections",
       anchorId: "database-connection-acl-sync"

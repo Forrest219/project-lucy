@@ -2,10 +2,10 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 分阶段实施计划／**v1.4** |
-| 日期 / 功能编号 | 2026-12-06／**REQ-0197**（P1，`v0.45.0`；原 0.40 核心·波次 4·连接闸，2026-12-08 委托人授权移至 `v0.45.0` 上线，不再要求 `0.40` 上线） |
-| 状态 | S3｜v1.4；2026-12-08 委托人授权移至 `v0.45.0` 上线，不再要求 `0.40` 上线及阻断 `0.40` 连接闸。2026-12-07 代码已提前合入 `lucy-v0.40`（`dd28cea5`），HS2 实机、前台浏览器、慢查询取消与正式 UAT 随 `v0.45.0` 列车推进。测试台 `NOT RUN`；支持矩阵 `planned`；功能合同未收口 |
-| 授权边界 | 2026-12-06 已获开发授权。2026-12-07 委托人批准 REQ-0197 本次提前合入，范围仅限代码集成。2026-12-08 委托人授权将本条移至 `v0.45.0` 上线，不再要求 `0.40` 上线及阻断 `REQ-0190`。 |
+| 文档类型 / 版本 | 分阶段实施计划／**v1.5** |
+| 日期 / 功能编号 | 2026-12-06／**REQ-0197**（P1，冻结，暂不推进；原 `v0.45.0`，2026-12-27 委托人指示冻结） |
+| 状态 | S3｜v1.5；冻结，暂不推进。2026-12-27 委托人指示冻结本 Spec，正式 UAT、矩阵晋级与收口暂停。2026-12-07 代码已提前合入 `lucy-v0.40`（`dd28cea5`），已合入代码保留。测试台 `NOT RUN`；支持矩阵 `planned`；功能合同未收口。重启须委托人重新明示 |
+| 授权边界 | 2026-12-06 已获开发授权。2026-12-07 委托人批准 REQ-0197 本次提前合入，范围仅限代码集成。2026-12-08 委托人授权将本条移至 `v0.45.0` 上线，不再要求 `0.40` 上线及阻断 `REQ-0190`。2026-12-27 委托人指示冻结本条，暂不推进正式 UAT、矩阵晋级与收口；已合入代码保留；不新开运行代码改动。 |
 | 验收 | Spec `SC-01`–`SC-12`；测试台 [`UAT-SUITE-HIVE-CONNECTION-VERIFIED-FULL-LOOP`](../qa/uat/suites/hive-connection-verified-full-loop/suite.md) |
 | 关联 | [Spec](../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) · [交叉审阅报告](../reviews/2026-12-06-req0197-hive-connection-cross-review.md) · [需求正文](../backlog/entries/REQ-0197-hive-connection-verified-full-loop.md) · [上游执行侧 Spec](../specs/lucy-20261030-hive-query-execution-spec.md) · [总册 REQ-0190](../backlog/entries/REQ-0190-data-connections-verified-support.md) · [数据库支持矩阵](../governance/database-support-matrix.md) |
 
@@ -13,6 +13,7 @@
 
 | 版本 | 变更 |
 |---|---|
+| v1.5 | 2026-12-27 委托人指示冻结本条，暂不推进。同步 Spec v1.5、常青池目标版本 `—` 及 `v0.45.0` 范围单解绑。已合入代码保留；测试台仍 `NOT RUN`。 |
 | v1.4 | 2026-12-08 依委托人授权将 `REQ-0197` 目标版本由 `v0.40.0` 移至 `v0.45.0` 上线，不再要求 `0.40` 上线及阻断 `0.40` 连接闸；同步更新 Spec v1.4、常青池及发版范围单。 |
 | v1.3 | 2026-12-07 落实 HIVE-05⑤及 D-E 裁定，补齐 Task 3／4 正文与排练出口。正式候选拓扑仍留 Phase 3 裁定。 |
 | v1.2 | 2026-12-07 接手复核：Task 2 目标文件与关键改动对齐 `HiveConnectionDrawer`／`HiveCardProbe`／`requestConfirm` 现实现；开工前置 1 的陈旧版本快照改为现值；Task 4 另增（排练候选前）：把 `inbox/` 内的夹具配置脚本入库为 `examples/hive-demo/provision`、冒烟自包含化并补窗口／DML／`unknown`／审计断言，再做一次非正式排练候选（不登记、不合入、与批 1／2A 容器错峰）；Task 3 批次出口的跨进程撤权证据按候选实际拓扑（单体／分进程）条件式取证。 |
@@ -27,7 +28,7 @@
 
 ## 开工前置
 
-1. 以 Spec 头部「阶段／状态」和测试台为现值。2026-12-06 已获开发授权，`6f513471` 已合入 Worker 三件套与 `hive-driver@1.0.1`。在 `61126d37` 工作区复跑了 Worker、协议、Wave A 执行链和配置共 69 项测试，全部通过。完整 Hive 套件仍为 `NOT RUN`，支持矩阵为 `planned`。现行状态以 Spec v1.3 为准。 [Spec](../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) · [测试台](../qa/uat/INDEX.md) · [数据库支持矩阵](../governance/database-support-matrix.md)
+1. 以 Spec 头部「阶段／状态」和测试台为现值。2026-12-06 已获开发授权，`6f513471` 已合入 Worker 三件套与 `hive-driver@1.0.1`。在 `61126d37` 工作区复跑了 Worker、协议、Wave A 执行链和配置共 69 项测试，全部通过。完整 Hive 套件仍为 `NOT RUN`，支持矩阵为 `planned`。现行状态以 Spec v1.5 为准：2026-12-27 委托人指示冻结，暂不推进。 [Spec](../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) · [测试台](../qa/uat/INDEX.md) · [数据库支持矩阵](../governance/database-support-matrix.md)
 2. 沿用已完成的真机协议核验结论（Node.js 路线 GO）。默认基线为 binary＋SASL PLAIN，HTTP 空密码会返回 401，`nosasl` 使用对应服务端认证配置。协议探测已确认元数据 RPC 和原始列数据保真，同时留下 one-shot Worker 的取消竞态。建夹具时把复跑所需的确认结果纳入正式跑次，按实际认证模式记录证据。 [Spec 变更记录](../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md#changelog)
 3. 从 `lucy-v0.40` 干净基线开独立分支和工作树，记录基线 SHA。先做 Task 4 的真实 HS2 夹具预检和 Task 1 的路由、凭据与三态采集，随后接 Task 2 前端及 Task 3 执行链。Phase 3 按正式候选实际拓扑裁定撤权取证范围。分进程预演使用 `REQ-0171` 候选的 UDS 代次同步与 WAL 写运行态。批 2A 的统一候选与判定按原计划执行。此次 Hive 代码提前合入已获单独批准，批 2A 继续使用原先固定的候选，不换用合入后的主线。 [0.40 S5 批次计划](../roadmap/lucy-20261206-v040-s5-batch-plan.md) · [测试台](../qa/uat/INDEX.md)
 
@@ -92,7 +93,7 @@
 
 1. **S3 → S4.1**。Task 1–4 实现齐备，回归绿，隔离 Docker 候选可验。正式候选使用批 2A 完成判定后的集成基线。将所有实际跑次落在 `docs/qa/uat/suites/hive-connection-verified-full-loop/runs/`。环境阻塞登记 `BLOCKED` 并保留 `S4.1`，断言失败登记 `FAIL`／`NOT PASS` 并退 `S4.2`，修复后以新候选回 `S4.1` 复验。
 2. **S4.1 → S5**。冒烟退出 0 且 `HIVE-R0`／`HIVE-01`–`HIVE-07` 落盘后，在同一收口改动中提交矩阵晋级 `verified`、用户手册认证范围与版本矩阵命令指针。`HIVE-08` 核对后，测试台登记严格 PASS，完成验收和 `docs/reviews/` 收口记录，同步 Spec 头部、配对 Plan、需求池阶段镜像、需求正文、测试台 INDEX 和三台勾连。客户专网 Kerberos／Knox 组合沿用 `HIV25` 取证范围。
-3. **发版列车交接**。2026-12-08 委托人已授权将本条由 `v0.40.0` 波次 4 连接闸移至 `v0.45.0` 上线，不再阻断 `0.40` 发版与 `REQ-0190` 闭口；本条随 `v0.45.0` 列车完成正式 UAT 严格 PASS 与矩阵晋级 `verified`。 [REQ-0190](../backlog/entries/REQ-0190-data-connections-verified-support.md) · [v0.45.0-scope.md](../releases/v0.45.0-scope.md)
+3. **发版列车交接**。2026-12-08 委托人已授权将本条由 `v0.40.0` 波次 4 连接闸移至 `v0.45.0`；2026-12-27 委托人指示冻结本条，暂不推进，已自 `v0.45.0` 拉取清单解绑。正式 UAT 严格 PASS 与矩阵晋级 `verified` 待重启后再排。 [REQ-0190](../backlog/entries/REQ-0190-data-connections-verified-support.md) · [v0.45.0-scope.md](../releases/v0.45.0-scope.md)
 
 ## 风险
 

@@ -26,7 +26,7 @@
 | `docs/governance/project-overview.md` L120 | 一行散文，缺 6 个 UI 类型 | 保留摘要，指向本文 | ✅ 已处理（2026-10-21） |
 | `docs/specs/lucy-platform-goal-checklist.md`（L120 / L170） | 散文两行 + 门禁规则 | 保留门禁规则，状态值改为引用本文 | ⬜ 待处理 |
 | `docs/specs/lucy-aicon-online-capability-scorecard.md` §5 | 最接近矩阵的一处，但缺 3 个类型 | 保留为对外演讲视图，状态值引用本文 | ⬜ 待处理 |
-| `docs/user-guide/data-sources.html`「支持的数据库」 | 6 种 driver 全部写为「支持」 | 属对外文案，表述须与本文状态一致（见 §5 冲突登记） | ⬜ 待处理（需产品确认口径） |
+| `docs/SYSTEM_HANDBOOK.md`「数据库类型与只读账号」（原 `docs/user-guide/data-sources.html`） | 原 6 种 driver 全部写为「支持」 | 2026-12-28 旧 guide 迁移进系统手册并改为状态摘要；`release-gap-radar` 自动对照本文 | ✅ 已处理（2026-12-28） |
 
 > 冲突时以本文为准。发现不一致 → 按 §7 更新规则修正，并在 §5 登记。
 
@@ -168,7 +168,7 @@ REQ-0222 一期承接 11 月验证的只读 `SHOW CREATE TABLE` 分区识别。�
 
 | # | 冲突 | 涉及文档 | 处理建议 | 状态 |
 |---|---|---|---|---|
-| C1 | Oracle 在用户手册中记为「支持」，在目标清单中是 roadmap candidate | `docs/user-guide/data-sources.html` vs `docs/specs/lucy-platform-goal-checklist.md` | 用户手册改为「计划支持」或删除该行 | ✅ 已处理（2026-12-09）：手册现记为「规划中，`roadmap`」 |
+| C1 | Oracle 在用户手册中记为「支持」，在目标清单中是 roadmap candidate | `docs/SYSTEM_HANDBOOK.md`「数据库类型与只读账号」（原 `docs/user-guide/data-sources.html`） vs `docs/specs/lucy-platform-goal-checklist.md` | 用户手册改为「计划支持」或删除该行 | ✅ 已处理（2026-12-28）：手册现记为「`roadmap`」 |
 | C2 | SQL Server 在用户手册中记为「支持」，原为 `experimental`（零实机证据） | 同上 | 已通过 `REQ-0196` 补齐隔离 Docker 冒烟与前台浏览器 UAT 晋级 `verified` | ✅ 已处理（2026-12-07） |
 | C3 | Athena 在用户手册中记为「支持」，实为 `experimental` | 同上 | 同上 | ✅ 已处理（2026-12-09）：手册现记为「实验性，`experimental`」 |
 | C4 | Doris 在能力评分卡中记为「方案/契约层」，在 R1 计划中是默认目标源且有独立 evidence 流程 | `docs/specs/lucy-aicon-online-capability-scorecard.md` §5 vs `docs/specs/lucy-r1-controlled-data-service-plan.md` | 以 R1 计划为准（`gated`），评分卡改为引用本文 | 未处理 |
@@ -219,7 +219,7 @@ Step 4 — 文档自检（人工；当前无自动化门禁）
   for D ∈ 全部已登记类型:
     assert D 在 §3 有行                       # 防漏登记
     assert D 在 §4 / §5 登记范围内            # 已知差异与冲突
-    assert 用户手册(data-sources.html)对 D 的表述
+    assert 系统手册数据库类型表对 D 的表述
            与本文状态不冲突                    # experimental/planned/
                                               # roadmap 不得写成「支持」
     assert 若 D = verified:
@@ -244,7 +244,7 @@ Step 4 — 文档自检（人工；当前无自动化门禁）
 - [ ] 状态按 §6 伪代码判定，不靠印象。
 - [ ] 证据命令**真实跑过一次**（不是「应该能跑」）。
 - [ ] §5 冲突登记已同步更新。
-- [ ] 对外文档表述与本文一致（`docs/user-guide/data-sources.html` 至少）。
+- [ ] 对外文档表述与本文一致（`docs/SYSTEM_HANDBOOK.md`「数据库类型与只读账号」至少）。
 - [ ] 若状态为 `verified`，已在 `docs/governance/version-matrix.md` §4 与 release bundle 的 `databases.verified` 同步。
 - [ ] 若涉及新协议差异，已在 §4 补一条「现象 / 根因 / 判定命令 / 规避 / 残余风险」。
 
@@ -277,5 +277,5 @@ New terms:
 | SQLite 为内部存储与文件型连接 | `customer-config.example/ktx.yaml` `storage.state: sqlite`；`npm run smoke:p0:demo`；通用连接闭环 `npm run smoke:p0:sqlite-demo` |
 | `max_execution_time` 触发点 | KTX 0.16.0 `dist/connectors/mysql/connector.js` `query()`；`testConnection()` / `executeReadOnly()` 均走该路径 |
 | 镜像补丁机制 | `scripts/runtime/patch-ktx-mysql-starrocks-compat.js`；`Dockerfile` 补丁步骤；`scripts/release/verify-ktx-starrocks-patch.cjs`（未挂门禁） |
-| 对外手册与本表冲突 | `docs/user-guide/data-sources.html`「支持的数据库」表；`docs/reviews/review-help-docs-wording-and-structure.md` |
+| 对外手册与本表冲突 | `docs/SYSTEM_HANDBOOK.md`「数据库类型与只读账号」表；`docs/reviews/review-help-docs-wording-and-structure.md` |
 | R1 证据环境变量 | `docs/specs/starrocks-r1-support-plan.md` §4：`LUCY_R1_STARROCKS_EVIDENCE` / `LUCY_R1_DORIS_EVIDENCE` |

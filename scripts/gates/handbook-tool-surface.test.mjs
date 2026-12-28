@@ -17,6 +17,7 @@ import {
   extractStringArray,
   readHandbookToolNames,
   readRuntimeToolNames,
+  assertHandbookProseCounts,
   assertToolSurfaceParity,
   runToolSurfaceCheck
 } from "./handbook-tool-surface.mjs";
@@ -72,10 +73,47 @@ test("extractObjectArrayNames reads the name field of tool-spec objects", () => 
   );
 });
 
-test("readRuntimeToolNames resolves the real repo registry to 52 grantable tools", () => {
+test("extractObjectArrayNames supports custom fieldName and ignores prefix-colliding consts", () => {
+  const src = [
+    'export const TOOL_REGISTRY_VERSION = "mcp-tool-registry-v1";',
+    'export const ALLOWED_PREFIXES = ["data_"] as const;',
+    "export const TOOL_REGISTRY: readonly ToolSpec[] = [",
+    "  {",
+    '    canonicalName: "data_query_run",',
+    '    domain: "data"',
+    "  },",
+    "  {",
+    '    canonicalName: "obs_status_get",',
+    '    domain: "observe"',
+    "  }",
+    "];"
+  ].join("\n");
+  assert.deepEqual(
+    extractObjectArrayNames(src, "TOOL_REGISTRY", "fixture.ts", "canonicalName"),
+    ["data_query_run", "obs_status_get"]
+  );
+});
+
+test("readRuntimeToolNames resolves the real repo registry to 75 grantable tools", () => {
   const names = readRuntimeToolNames(ROOT);
-  assert.equal(names.size, 52);
-  for (const tool of ["ops_semantic_publish", "gov_role_apply", "gov_row_policy_apply", "gov_role_read", "gov_row_policy_read", "gov_agent_read", "gov_agent_apply", "gov_token_read", "gov_token_apply"]) {
+  assert.equal(names.size, 75);
+  for (const tool of [
+    "ops_semantic_publish",
+    "gov_role_apply",
+    "gov_row_policy_apply",
+    "gov_role_read",
+    "gov_row_policy_read",
+    "gov_agent_read",
+    "gov_agent_apply",
+    "gov_token_read",
+    "gov_token_apply",
+    "data_query_run",
+    "data_handoff_prepare",
+    "gov_semantic_publish",
+    "obs_status_get",
+    "wiki_get",
+    "skill_get"
+  ]) {
     assert.ok(names.has(tool), tool);
   }
   for (const expected of [
@@ -236,7 +274,63 @@ test("assertToolSurfaceParity reports tools documented but not registered", () =
   );
 });
 
+test("readHandbookToolNames rejects duplicate tool rows", () => {
+  const markdown = [
+    "### 4.3 可用工具面",
+    "",
+    "| 工具 | 类别 | 用途 |",
+    "| --- | --- | --- |",
+    "| `lucy_fetch_detail` | 数据面 | 描述一 |",
+    "| `lucy_query` | 数据面 | 查询 |",
+    "| `lucy_fetch_detail` | 数据面 | 描述二 |",
+    "",
+    "## 5. 配置与环境变量速查"
+  ].join("\n");
+  assert.throws(
+    () => readHandbookToolNames(markdown),
+    (error) => {
+      assert.ok(error instanceof ToolSurfaceError);
+      assert.match(error.message, /duplicate-in-handbook/);
+      assert.match(error.message, /lucy_fetch_detail/);
+      return true;
+    }
+  );
+});
+
+test("assertHandbookProseCounts passes when prose counts match expectedCount", () => {
+  const markdown = [
+    "### 4.3 可用工具面",
+    "",
+    "下表是运行时**可授予**的全部工具（75 个：含规范名 38 个与兼容名 37 个），按类别分组。",
+    "不要一上来就把 75 个全开。",
+    "",
+    "## 5. 配置与环境变量速查"
+  ].join("\n");
+  assert.doesNotThrow(() => assertHandbookProseCounts(markdown, 75));
+});
+
+test("assertHandbookProseCounts fails when prose count drifts from expectedCount", () => {
+  const markdown = [
+    "### 4.3 可用工具面",
+    "",
+    "下表是运行时**可授予**的全部工具（37 个），按类别分组。",
+    "不要一上来就把 34 个全开。",
+    "",
+    "## 5. 配置与环境变量速查"
+  ].join("\n");
+  assert.throws(
+    () => assertHandbookProseCounts(markdown, 75),
+    (error) => {
+      assert.ok(error instanceof ToolSurfaceError);
+      assert.match(error.message, /prose-count-mismatch/);
+      assert.match(error.message, /states 37, expected 75/);
+      assert.match(error.message, /states 34, expected 75/);
+      return true;
+    }
+  );
+});
+
 test("runToolSurfaceCheck passes on the real repo", () => {
   const result = runToolSurfaceCheck(ROOT);
-  assert.equal(result.count, 52);
+  assert.equal(result.count, 75);
 });
