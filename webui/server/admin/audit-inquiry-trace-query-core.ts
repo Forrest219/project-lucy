@@ -384,10 +384,9 @@ export function readMaxInquiryNo(db: Database.Database): number {
  */
 function tsDurationIndexHint(database: Database.Database): string {
   try {
-    const found = database
-      .prepare("SELECT 1 AS found FROM sqlite_master WHERE type = 'index' AND name = 'idx_al_ts_duration' LIMIT 1")
-      .get();
-    return found ? "INDEXED BY idx_al_ts_duration" : "";
+    const indexes = database.prepare("PRAGMA index_list('access_log')").all() as Array<{ name?: string; partial?: number }>;
+    const usable = indexes.some((row) => row.name === "idx_al_ts_duration" && Number(row.partial ?? 0) === 0);
+    return usable ? "INDEXED BY idx_al_ts_duration" : "";
   } catch {
     return "";
   }

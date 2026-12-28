@@ -1,4 +1,4 @@
-# REQ-0331 S3→S5 功能合同收口记录（2026-12-28）
+# REQ-0331 UAT 进展与 S5 证据缺口记录（2026-12-28）
 
 | 字段 | 内容 |
 | --- | --- |
@@ -7,7 +7,7 @@
 | 来源授权 | [REQ-0331 来源与开发授权记录](../reviews/2026-12-27-req0331-origin-and-authorization.md) |
 | 候选提交 / 镜像 | 提交 `1e9e29b6adad5a06c200e9dfe3fb0b7c3011777c`（`gitDirty=false`）；同源多架构镜像：arm64 `project-lucy:uat-req0319` = `sha256:eb43d8704f752352f8e1edc570dc93505d172a9509ea85eaeb4994c27d48e541`；amd64 `project-lucy:req0319-amd64-1e9e29b6adad5a06c200e9dfe3fb0b7c3011777c` = `sha256:b6f1bdaecc71832373a59d63da367e94405fefca4d1ae6790d23f7fa0a4ecd0c` |
 | UAT 套件与跑次 | `UAT-SUITE-REQ0331-AUDIT-TRACE-MONTH-WINDOW` · [本地 2C/4Gi 跑次报告](../qa/uat/suites/req0331-audit-trace-month-window/runs/2026-12-28-local-docker-2c4gi/report.md) · [首败（夹具限流）](../qa/uat/suites/req0331-audit-trace-month-window/runs/2026-12-28-local-docker-2c4gi-attempt1-fail/report.md) · [腾讯云第 1 轮实测](../qa/uat/suites/req0331-audit-trace-month-window/runs/2026-12-28-tencent-r1/report.md) |
-| 结论 | **S5｜功能合同已收口（PASS）**；不构成可上线结论；不替代 Release Gate |
+| 结论 | **S4.1｜UAT 进行中**：本地 2C/4Gi r1 5/5 与腾讯云第 1 轮 720h 实测通过；第 3 轮 Codex 复核指出 SC-01/03/04 证据缺口待补，暂不晋级 S5；不构成可上线结论 |
 
 ## 收口依据
 
@@ -31,6 +31,22 @@
 1. 腾讯云 `accessClass=interactive` 在该库因缺 `inquiry_base_access_class` 列而归 `unclassified`（`total=0`），本轮以 `all`/`unclassified` 验证性能；该口径属旧库 schema 既有行为，不是本次回归。
 2. 负控 `--inject-event-lag` 仅在本地 2C/4Gi 隔离容器执行；腾讯云现场未注入故障。
 3. 本收口不包含 REQ-0319 重载排空、REQ-0327 维护写闸与腾讯云日测套件；不表示可上线，发布前仍需 Release Gate。
+
+## 第 3 轮 Codex 只读复核（2026-12-28，`gpt-6.3-astra`，只读）结论与处置
+
+- 复核范围 `1c2b3581a..766cb14e7`；结论 BLOCKING 1 / MAJOR 5 / MINOR 5，建议 REQ-0331 不晋级 S5。
+- **已修复**：
+  - `B1`：0331 驱动改为 `mkdtemp()` 独占密钥目录，仅清理本次创建的目录，外部 `UAT_SECRET_DIR` 不递归删除。
+  - `m1`：`req0314-turns-timing.mjs` 分类正则兼容可选 `INDEXED BY` 与多空白，`windowTotal` 不再落入 `other`。
+  - `m2`：`tsDurationIndexHint()` 改为 `PRAGMA index_list('access_log')` 校验索引属于 `access_log` 且非 partial，避免强制 partial 索引触发 `no query solution`。
+  - `m4`：负控注入按精确 `audit.sqlite` 路径匹配（替代文件名后缀），并同步探针 CLI 注释。
+  - `m5`：驱动统一脱敏探针/sentinel/Vitest 日志与错误正文，清理失败登记为 `UAT-0331-CLEANUP` 并使退出码非零。
+- **待补证（保留在 S4.1）**：
+  - `M2`：哨兵监控 Compose 栈，而 site-scale/负控探针在独立 `docker run` 容器执行，二者进程/许可池不同；需用 Compose `run --rm` 并使大窗负载接受同窗健康与连续性检查。
+  - `M3`：`--site-scale --day --month` 的 month 臂请求 `hours=24`（30 天 `since`），未显式命中 `hours=720` 的 `p95LatencyMs`/`totalSince`；需在 scale 夹具覆盖 trace/legacy × interactive/all 的 720h 冷/暖矩阵并断言 ≤5s。
+  - `M4`：缺真实客户端取消（499）臂与严格许可字段校验（当前 `?? 0` 可能掩盖缺失字段）。
+  - 其他：Vitest 回归容器未挂 2C/4Gi；`--skip` 之外的 Compose 生命周期建议统一。
+- 腾讯云第 1 轮 720h 实测（真实 4.5GB 库冷 3258ms/暖 1092ms、10/10 与并发 2 路均 200）仍有效，可作为性能改善的现场证据，但不能替代上述本地 scale 矩阵。
 
 ## 环境清理
 

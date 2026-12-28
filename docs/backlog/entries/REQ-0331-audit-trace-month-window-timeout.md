@@ -5,17 +5,17 @@
 | 文档类型 | 常青需求池单条正文（一需一档）。**不是**功能 Spec，**不构成**开发授权 |
 | 稳定 ID | `REQ-0331` |
 | 类型 | 缺陷修复 |
-| 阶段 | `S5`（2026-12-28 功能合同收口；本地 2C/4Gi UAT 5/5 PASS + 腾讯云第 1 轮实测 720h 200） |
+| 阶段 | `S4.1`（UAT 进行中；2026-12-28 本地 2C/4Gi r1 5/5 PASS + 腾讯云第 1 轮实测 720h 200；第 3 轮复核指出 SC-01/03/04 证据缺口待补） |
 | 优先级 | P0（待排期，不入既有核心分母） |
 | 目标版本 | 待排期 |
 | 领域 | 管理端审计问询追踪 / Worker 时间预算 / 大窗口稳定性 |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
-| Spec | [REQ-0331 Spec](../../specs/lucy-20261227-req0331-audit-trace-month-window-timeout-spec.md)（v1.1，S5） |
-| Plan | [REQ-0331 Plan](../../plans/lucy-20261227-req0331-audit-trace-month-window-timeout-plan.md)（v1.1，S5） |
+| Spec | [REQ-0331 Spec](../../specs/lucy-20261227-req0331-audit-trace-month-window-timeout-spec.md)（v1.1，S4.1） |
+| Plan | [REQ-0331 Plan](../../plans/lucy-20261227-req0331-audit-trace-month-window-timeout-plan.md)（v1.1，S4.1） |
 | UAT 套件 | [`UAT-SUITE-REQ0331-AUDIT-TRACE-MONTH-WINDOW`](../../qa/uat/suites/req0331-audit-trace-month-window/suite.md) |
 | 规划路线图 | [2026-12-27 502/503 稳定性收口总纲](../../roadmap/lucy-20261227-502-503-stability-closure-program.md) |
 | 来源证据 | [REQ-0327 write-paths 报告](../../qa/uat/suites/req0327-tencent-daily-qa/runs/2026-12-27/write-paths/report.md) |
-| 收口记录 | [S3→S5 功能合同收口记录](../../reviews/2026-12-28-req0331-s5-closure-record.md) |
+| 验证记录 | [UAT 进展与 S5 证据缺口记录](../../reviews/2026-12-28-req0331-uat-progress-record.md) |
 | 创建日期 | 2026-12-27 |
 
 ## 背景与测试发现

@@ -8,7 +8,8 @@
  */
 import { execFile, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { performance } from "node:perf_hooks";
@@ -26,7 +27,8 @@ const PROJECT = process.env.UAT_COMPOSE_PROJECT || "lucy-uat-req0331";
 const WEB = (process.env.UAT_WEBUI || "http://127.0.0.1:55192").replace(/\/+$/, "");
 const MCP = (process.env.UAT_MCP || "http://127.0.0.1:57912/mcp").replace(/\/+$/, "");
 const OUT = process.env.UAT_OUT || path.join(repoRoot, "inbox/req0331-uat");
-const SECRET_DIR = process.env.UAT_SECRET_DIR || `/tmp/req0331-secrets-${PROJECT}`;
+let secretDir = process.env.UAT_SECRET_DIR || "";
+let ownsSecretDir = false;
 const OWNER_ID = process.env.UAT_OWNER_ID || "owner";
 const OWNER_PASSWORD = process.env.UAT_OWNER_PASSWORD || "req0331-owner-password-1";
 const SENTINEL = path.join(here, "stability-sentinel.mjs");
@@ -44,11 +46,35 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+function sanitizeLog(text) {
+  return String(text ?? "")
+    .replace(/readToken=[^&\s"]+/g, "readToken=<redacted>")
+    .replace(/Bearer\s+[A-Za-z0-9._~+\/-]{16,}/g, "Bearer <redacted>")
+    .replace(/(cookie|set-cookie)\s*[:=]\s*[^\r\n]+/gi, "$1: <redacted>");
+}
+
+async function cleanupStackAndSecrets() {
+  let cleanupError = null;
+  try {
+    compose(["down"], { timeout: 120_000 });
+  } catch (error) {
+    cleanupError = error;
+  }
+  if (ownsSecretDir) {
+    try {
+      await rm(secretDir, { recursive: true, force: true });
+    } catch (error) {
+      cleanupError = cleanupError ?? error;
+    }
+  }
+  return cleanupError;
+}
+
 function composeEnv() {
   return {
     ...process.env,
     LUCY_SQLITE_DEMO_IMAGE: IMAGE,
-    LUCY_SQLITE_DEMO_SECRET_DIR: SECRET_DIR,
+    LUCY_SQLITE_DEMO_SECRET_DIR: secretDir,
     LUCY_SQLITE_DEMO_WEBUI_HOST_PORT: new URL(WEB).port,
     LUCY_SQLITE_DEMO_PROXY_HOST_PORT: new URL(MCP).port
   };
@@ -126,7 +152,7 @@ async function waitForHealth(deadlineMs = 180_000) {
 }
 
 async function login() {
-  const token = (await readFile(path.join(SECRET_DIR, "webui-bootstrap-token"), "utf8")).trim();
+  const token = (await readFile(path.join(secretDir, "webui-bootstrap-token"), "utf8")).trim();
   const bootstrap = await api("/api/auth/bootstrap", {
     method: "POST",
     headers: { "x-lucy-bootstrap-token": token },
@@ -171,7 +197,7 @@ async function runProbe(name, flags) {
     stdout = error.stdout ?? "";
     stderr = error.stderr ?? String(error);
   }
-  const logText = stdout + (stderr ? `\n[stderr]\n${stderr}` : "");
+  const logText = sanitizeLog(stdout + (stderr ? `\n[stderr]\n${stderr}` : ""));
   const logFile = `${name}.log`;
   await writeFile(path.join(OUT, logFile), logText, "utf8");
   const sha256 = createHash("sha256").update(logText).digest("hex");
@@ -206,7 +232,7 @@ async function record(caseId, fn) {
     results.push({ caseId, status: "PASS", durationMs: Math.round(performance.now() - started), detail });
     console.log(`[req0331] PASS ${caseId}`);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = sanitizeLog(error instanceof Error ? error.message : String(error));
     results.push({ caseId, status: "FAIL", durationMs: Math.round(performance.now() - started), detail: message });
     console.error(`[req0331] FAIL ${caseId}: ${message}`);
   }
@@ -214,7 +240,11 @@ async function record(caseId, fn) {
 
 async function main() {
   await mkdir(OUT, { recursive: true });
-  await ensureWebuiBootstrapToken(SECRET_DIR);
+  if (!secretDir) {
+    secretDir = await mkdtemp(path.join(os.tmpdir(), `req0331-secrets-${PROJECT}-`));
+    ownsSecretDir = true;
+  }
+  await ensureWebuiBootstrapToken(secretDir);
   compose(["up", "-d", "--no-build"]);
   await waitForHealth();
   await login();
@@ -313,7 +343,7 @@ async function main() {
       vitestExit = typeof error.code === "number" ? error.code : 1;
       vitestStdout = (error.stdout ?? "") + (error.stderr ?? "");
     }
-    const sanitizedVitest = vitestStdout.replace(/readToken=[^&\s"]+/g, "readToken=<redacted>");
+    const sanitizedVitest = sanitizeLog(vitestStdout);
     await writeFile(path.join(OUT, "regression-vitest.log"), sanitizedVitest, "utf8");
     assert(vitestExit === 0, `regression vitest exit=${vitestExit}`);
     const small = await api("/api/admin/audit/turns?traceSchema=1&hours=24&accessClass=all&limit=5&offset=0&source=all");
@@ -365,7 +395,7 @@ async function main() {
   sentinelExit = await sentinelDone;
   try { sentinelSummary = JSON.parse(await readFile(sentinelOut, "utf8")); } catch { sentinelSummary = null; }
   if (sentinelStderr.trim()) {
-    await writeFile(path.join(OUT, "sentinel.stderr.log"), sentinelStderr.slice(0, 16_384), "utf8");
+    await writeFile(path.join(OUT, "sentinel.stderr.log"), sanitizeLog(sentinelStderr.slice(0, 16_384)), "utf8");
   }
 
   await record("UAT-0331-04", async () => {
@@ -395,10 +425,15 @@ async function main() {
     };
   });
 
-  try {
-    compose(["down"], { timeout: 120_000 });
-  } catch { /* keep original failure */ }
-  await rm(SECRET_DIR, { recursive: true, force: true });
+  const cleanupError = await cleanupStackAndSecrets();
+  if (cleanupError) {
+    results.push({
+      caseId: "UAT-0331-CLEANUP",
+      status: "FAIL",
+      durationMs: 0,
+      detail: sanitizeLog(cleanupError instanceof Error ? cleanupError.message : String(cleanupError))
+    });
+  }
 
   const summary = {
     suite: "UAT-SUITE-REQ0331-AUDIT-TRACE-MONTH-WINDOW",
@@ -440,8 +475,7 @@ async function main() {
 }
 
 main().catch(async (error) => {
-  console.error(error instanceof Error ? error.message : String(error));
-  try { compose(["down"], { timeout: 120_000 }); } catch { /* ignore */ }
-  try { await rm(SECRET_DIR, { recursive: true, force: true }); } catch { /* ignore */ }
+  console.error(sanitizeLog(error instanceof Error ? error.message : String(error)));
+  await cleanupStackAndSecrets();
   process.exitCode = 2;
 });

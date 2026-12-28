@@ -18,7 +18,7 @@ function category(sql) {
   if (/FROM security_operation_projection/i.test(sql)) return 3;
   if (/SELECT k.source AS source, k.kind AS kind/i.test(sql)) return 4;
   if (/SELECT k.id AS id, k.source AS source/i.test(sql)) return 5;
-  if (/SELECT COUNT\(\*\) AS cnt FROM access_log WHERE ts >=/i.test(sql)) return 6;
+  if (/SELECT COUNT\(\*\) AS (?:cnt|total_cnt)/i.test(sql) && /FROM access_log/i.test(sql)) return 6;
   if (/SELECT COALESCE\(SUM\(CASE WHEN duration_ms >/i.test(sql)) return 7;
   return 8;
 }
@@ -30,11 +30,12 @@ if (!isMainThread && workerData?.probe === "req0314-timing") {
   Database.prototype.prepare = function (sql) {
     const statement = prepare.call(this, sql);
     const i = category(sql);
-    // Restricted to this CLI worker's first synthetic read-only database.
+    // Restricted to this CLI worker's first synthetic read-only databases
+    // (the fixture ledger and the synthetic audit.sqlite).
     // 180ms per read keeps the negative control above the 8s Worker deadline
     // even after the event path was optimized down to a single batch.
     const inject = workerData.inject && this.readonly &&
-      (this.name === workerData.ledger || this.name.endsWith("audit.sqlite"));
+      (this.name === workerData.ledger || this.name === workerData.auditDb);
     for (const key of ["all", "get"]) {
       const read = statement[key];
       statement[key] = function (...args) {
@@ -69,12 +70,13 @@ export function profileTurns(root, injectLag) {
   // Do not add a parentPort message listener in the worker. A listener
   // installed before the application module loads can consume its first job.
   const ledger = join(root, ".ktx-ui", "security.sqlite");
+  const auditDb = join(root, "audit.sqlite");
   let firstWorker = true;
   threads.Worker = class extends Worker {
     constructor(url, options) {
       if (url?.href !== entry.href) return new Worker(url, options);
       const counters = new Int32Array(new SharedArrayBuffer(slot(phases.length) * 4));
-      const flags = { probe: "req0314-timing", shared: counters.buffer, ledger, inject: firstWorker && injectLag };
+      const flags = { probe: "req0314-timing", shared: counters.buffer, ledger, auditDb, inject: firstWorker && injectLag };
       super(new URL(import.meta.url), { ...options, workerData: flags });
       firstWorker = false;
       let active;

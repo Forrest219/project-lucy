@@ -35,6 +35,7 @@ import {
   trackMcpResponseCommit,
   trackMcpUpstreamWork,
   registerReloadSseSubscription,
+  flushPendingReloadSseNotice,
   notifyReloadSseSubscription,
   noteReload503Rejection,
   currentMcpReloadGeneration,
@@ -16456,6 +16457,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
               let reloadGraceful = false;
               registerReloadSseSubscription(res, () => { reloadGraceful = true; });
               const notifyIfReloading = () => {
+                if (flushPendingReloadSseNotice(res)) return;
                 const window = currentMcpReloadWindow();
                 if (!window) return;
                 notifyReloadSseSubscription(res, {

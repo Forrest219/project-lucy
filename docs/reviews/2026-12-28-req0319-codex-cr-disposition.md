@@ -60,7 +60,7 @@
 | M2 | 单批审计无法区分调度批次与物理重载 | UAT-03 增加统计 `[lucy-reload] {"event":"acquire"}` 物理重载次数并断言 `<=2`（r7=1）；协调器仍每调度批输出 1 条 `reload_coalesced` |
 | M3 | 语义回执未透传、连接创建 503 丢弃 receipt | `SettlementOutcome` 增加 `reloadScheduled`/`targetGeneration`；manual_reindex 响应透传；连接创建 503 错误体保留 receipt 字段 |
 | m3 | 锁外旧值仍用于校验与响应 | 锁定段内按最新旧值重新校验并通过 `persisted` 回传 `oldEnabledTables`/`newEnabledTables`/`warnings` |
-| M4 | SSE 在 GET 握手期间可能错过 reload 通知 | **已修复**（`611aabbcb`）：`mcp-process-work.ts` 抽出单流 `notifyReloadSseSubscription`，`sse-subscription.ts` 增加 `onHandshakeOpen` 回调，`mcp-proxy.ts` 在握手打开后重查 `currentMcpReloadWindow()` 并补发 `lucy_runtime_reload`；单测 `req0319-reload-admission.test.ts` 覆盖 `headersSent=false→true` 重查 |
+| M4 | SSE 在 GET 握手期间可能错过 reload 通知 | **已修复**（`611aabbcb` + 第 3 轮复核后修正）：`sse-subscription.ts` 增加 `onHandshakeOpen`；`mcp-proxy.ts` 在握手后重查窗口；第 3 轮复核指出“窗口在握手完成前已关闭则仍遗漏”，已将未握手订阅的通知缓存为 pending，握手后由 `flushPendingReloadSseNotice` 消费（即使窗口已关闭），并对每条流只写一次通知帧；单测覆盖窗口先关后握手与重复通知两条路径 |
 | M5 | UAT-01 未证明 POST 实际进入重载等待队列 | **已闭合**（`611aabbcb`）：驱动先写 enabled-tables 等 1700ms 去抖打开 reload 窗，再发 30 POST；统计 `reload_coalesced.bufferedRequestsReleased` 并断言 `>0`；r8 实测 `bufferedRequestsReleased=30`、`posts503=0`、20/20 SSE 通知 |
 | M6 | UAT-02 缺 8s 长重载负控与 GET/POST 分别强断言 | **部分覆盖（遗留）**：r7 已强断言 `SERVICE_DRAINING` 完整信封并命中 GET/POST；8s 长重载注入未执行 |
 | M7 | UAT-05 未拆分读写与握手次数 | **部分覆盖（遗留）**：r7 仅验幂等 `tools/list` 透明恢复；非幂等写零重放由单测覆盖，未在 Docker 臂执行 |
@@ -73,7 +73,8 @@
 - **管理台手动 reload 与 recovery 验证直达**：`/api/admin/mcp-runtime/reload`（owner-only）与 `consistent-recovery` 恢复验证仍直接调用 `reloadExecutionRuntime`；config write 与 semantic publish 已统一接入 `ReloadCoordinator`。两者均为低频显式动作，且依赖 `reloadExecutionRuntime` 自身单飞与验证语义。
 - **P1-37 与 M06 合同张力**：保留幂等读透明重握手；仓库未拆分裸客户端与桥接层协议标识，不在 REQ-0319 内重开 P1-37。
 - **UAT-05 证据**：r7 观测 `transparent_reinit`（幂等 `tools/list`）；非幂等写工具零重放由 `req0319-mcp-session-resilience` 单测与白名单合同覆盖，未在 Docker 中新增写工具臂。
-- **二轮遗留 MAJOR/MINOR**：M4（SSE 握手竞态）、M5（POST 实际排队证据）、m1（返回值）已在 `611aabbcb` 闭合；**M6（8s 长重载注入）、M7（读写差异化 Docker 臂）、m2（显式 `replaySafe` 元数据）仍为遗留**，不阻塞本地 Day-0 证据留存，但影响完整 S5 收口。
+- **二轮遗留 MAJOR/MINOR**：M4（SSE 握手竞态）、M5（POST 实际排队证据）、m1（返回值）已闭合（M4 含第 3 轮复核后的 pending 通知修正）；**M6（8s 长重载注入）、M7（读写差异化 Docker 臂）、m2（显式 `replaySafe` 元数据）仍为遗留**，不阻塞本地 Day-0 证据留存，但影响完整 S5 收口。
+- **第 3 轮 Codex 只读复核（2026-12-28）**：0319 判定 S4.1 合理；另指出 UAT-01 未绑定目标 generation、SSE 未解析唯一帧/payload/审计失败数、配置恢复未放入 `finally`（MAJOR M5），需在后续补强。
 - **未验证范围**：第二梯队高频混部压测、`UAT-MIP`（`mip linked`）仍 `NOT RUN`；REQ-0319 更新为 **S4.1（UAT 进行中）**，不宣称可上线。
 - **本机 UAT 入口**：r8 已按仓库统一 **2C/4Gi** 档位取证（驱动 compose 叠加 `docker-compose.customer-stability.yml`，`HostConfig.Memory=4Gi`/`NanoCpus=2C` 已校验）；r6/r7 为未挂 overlay 的历史 `lean` 证据仍保留。
 

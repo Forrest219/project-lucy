@@ -114,4 +114,33 @@ describe("REQ-0319 reload admission queue and SSE drain", () => {
     expect(notified).toBe(1);
     expect(res.writableEnded).toBe(true);
   });
+
+  it("flushes a notice queued before headers even after the reload window closed", () => {
+    markProcessServing();
+    const res = fakeResponse();
+    const mutable = res as unknown as { headersSent: boolean };
+    mutable.headersSent = false;
+    let notified = 0;
+    work.registerReloadSseSubscription(res, () => { notified += 1; });
+    const lease = work.acquireMcpReloadWindow("reload-pending", Date.now() + 60_000);
+    expect(work.notifyReloadSseSubscription(res, { reason: work.EXECUTION_RUNTIME_RELOADING, generation: 7 })).toBe(false);
+    lease.release();
+    expect(res.writes).toHaveLength(0);
+    mutable.headersSent = true;
+    expect(work.flushPendingReloadSseNotice(res)).toBe(true);
+    expect(res.writes.join("")).toContain("event: lucy_runtime_reload");
+    expect(res.writes.join("")).toContain('"generation":7');
+    expect(notified).toBe(1);
+    expect(res.writableEnded).toBe(true);
+    expect(work.flushPendingReloadSseNotice(res)).toBe(false);
+  });
+
+  it("writes only one reload notice per stream even if notified twice", () => {
+    markProcessServing();
+    const res = fakeResponse();
+    work.registerReloadSseSubscription(res);
+    expect(work.notifyReloadSseSubscription(res, { reason: work.EXECUTION_RUNTIME_RELOADING })).toBe(true);
+    expect(work.notifyReloadSseSubscription(res, { reason: work.EXECUTION_RUNTIME_RELOADING })).toBe(false);
+    expect(res.writes).toHaveLength(1);
+  });
 });

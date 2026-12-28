@@ -6,7 +6,7 @@
 // --profile-sql observes Worker startup, completed reads and a running read
 // at termination. It adds timing overhead.
 // --inject-event-lag is an explicit lean-only negative control. It waits
-// 180ms per ledger batch on the first /turns job only. The CLI still exits
+// 180ms per read on the first /turns job's synthetic databases (ledger/audit). The CLI still exits
 // nonzero on *any* failed HTTP request, including a reproduced timeout.
 // --wide requires --site-scale and >=16 GiB scratch. It pads args_summary
 // to approximate the audit file size. No DB path can be supplied by callers.

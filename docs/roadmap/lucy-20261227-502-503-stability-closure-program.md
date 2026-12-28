@@ -5,7 +5,7 @@
 | 文档名称 | 502/503 稳定性收口总纲（REQ-0319 / REQ-0327 / 腾讯云日测套件） |
 | 文档类型 | 规划路线图（Program Roadmap，非功能 Spec） |
 | 版本 | `v1.1` |
-| 状态 | S4.1｜进行中（2026-12-28：W4/REQ-0331 已 S5 收口；W1/REQ-0319 本地 2C/4Gi Day-0 r8 6/6 PASS、S4.1；腾讯云第 1 轮改造实测完成，720h 审计 503 消除；W2/REQ-0327 与 W5 收口待续） |
+| 状态 | S4.1｜进行中（2026-12-28：W4/REQ-0331 本地 2C/4Gi 5/5 + 腾讯云第 1 轮 720h 503 消除、S4.1 待补 SC-01/03/04 证据；W1/REQ-0319 本地 2C/4Gi Day-0 r8 6/6 PASS、S4.1；W2/REQ-0327 与 W5 收口待续） |
 | 授权边界 | 2026-12-27 委托人明示：推进 REQ-0319（S3）、REQ-0327 v0.5 与腾讯云日测套件收口；本次放弃分阶段授权限制，以功能合同收口为核心；允许按主仓库规范在测试发现问题时新立必要 Spec 套件并推进落地。不包含导航 IA 变更、正式发布与客户交付放行 |
 | 撰写日期 | 2026-12-27 |
 | 撰写人 | KSXC 主会话（deepseek-v4.1-flash-1214） |
@@ -199,7 +199,7 @@ W5 总收口报告 + 三台账 S5 登记
 | 工作项 | 当前状态 | 证据 |
 | --- | --- | --- |
 | W0 治理基线 | 完成；0319 Spec/Plan/UAT、总纲与 v0.45 范围已登记 | `docs/roadmap/…`、`docs/releases/v0.45.0-scope.md` |
-| W4 / REQ-0331 审计月窗 | **S5 已收口**：`INDEXED BY idx_al_ts_duration` 修复规划器回表退化；本地 2C/4Gi `UAT-0331-R0` + `01`–`04` 5/5 PASS；腾讯云真实 4.5GB 库 720h 冷 3258ms/暖 1092ms、10/10 与并发 2 路均 200 | [收口记录](../reviews/2026-12-28-req0331-s5-closure-record.md)、[本地 2C/4Gi](../qa/uat/suites/req0331-audit-trace-month-window/runs/2026-12-28-local-docker-2c4gi/report.md)、[腾讯云第 1 轮](../qa/uat/suites/req0331-audit-trace-month-window/runs/2026-12-28-tencent-r1/report.md) |
+| W4 / REQ-0331 审计月窗 | **S4.1（UAT 进行中）**：`INDEXED BY idx_al_ts_duration` 修复规划器回表退化；本地 2C/4Gi `UAT-0331-R0` + `01`–`04` 5/5；腾讯云真实 4.5GB 库 720h 冷 3258ms/暖 1092ms、10/10 与并发 2 路均 200；第 3 轮 Codex 复核指出 SC-01/03/04 证据缺口（scale 720h 矩阵、真实 499 取消、同进程哨兵）待补 | [验证记录](../reviews/2026-12-28-req0331-uat-progress-record.md)、[本地 2C/4Gi](../qa/uat/suites/req0331-audit-trace-month-window/runs/2026-12-28-local-docker-2c4gi/report.md)、[腾讯云第 1 轮](../qa/uat/suites/req0331-audit-trace-month-window/runs/2026-12-28-tencent-r1/report.md) |
 | W1 / REQ-0319 重载无损 | **S4.1（UAT 进行中）**：2C/4Gi r8 Day-0 6/6 PASS（`bufferedRequestsReleased=30`、20/20 SSE 通知、12 写 1 合批 1 物理 reload、SIGTERM GET/POST `SERVICE_DRAINING`）；第二轮 CR M4/M5/m1 已闭合；**遗留**：M6 8s 长重载注入、M7 读写差异化 Docker 臂、m2 显式 `replaySafe`、第二梯队混部压测、`UAT-MIP (mip linked)` | [r8](../qa/uat/suites/req0319-reload-zero-disruption/runs/2026-12-27-local-docker-r8/report.md)、[CR 处置](../reviews/2026-12-28-req0319-codex-cr-disposition.md) |
 | W2 / REQ-0327 v0.5 | 集成分支 `feat/req0327-v05-integrate` 已同步 `origin/main`（PR #276 OPEN）；本地离线测试通过；现场 24 项 TQ 与 7 日连续证据未跑 | PR #276、`docs/qa/uat/suites/req0327-tencent-daily-qa/` |
 | W3 腾讯云实测 | 2026-12-28 委托人授权直接用分支镜像做实战复测（覆盖原“仅专人复测”口径）：第 1 轮平滑升级 `0.44.2 → 0.45.0 / 1e9e29b6`（amd64 同源镜像），保留回退标签；`verify_reuse.py --query` PASS；保留 3 轮上限，第 1 轮后 720h 503 已消除 | [腾讯云第 1 轮](../qa/uat/suites/req0331-audit-trace-month-window/runs/2026-12-28-tencent-r1/report.md) |

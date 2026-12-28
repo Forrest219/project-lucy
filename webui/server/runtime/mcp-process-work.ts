@@ -125,7 +125,10 @@ const wakeAdmissionsOnProcessDrain = () => {
  */
 export function registerReloadSseSubscription(res: ServerResponse, onNotify?: () => void): () => void {
   sseSubscriptions.set(res, onNotify);
-  const unregister = (): void => { sseSubscriptions.delete(res); };
+  const unregister = (): void => {
+    sseSubscriptions.delete(res);
+    pendingReloadSseNotices.delete(res);
+  };
   onResponseCleanup(res, unregister);
   return unregister;
 }
@@ -136,6 +139,12 @@ type ReloadSseNoticeInput = {
   generation?: number;
 };
 
+/** Notices that could not be written because the SSE handshake had not
+ * committed headers yet. Consumed once the handshake opens, even if the
+ * reload window has already closed by then. */
+const pendingReloadSseNotices = new Map<ServerResponse, ReloadSseNoticeInput>();
+const notifiedReloadSse = new WeakSet<ServerResponse>();
+
 function writeReloadSseNotice(
   res: ServerResponse,
   onNotify: (() => void) | undefined,
@@ -143,9 +152,16 @@ function writeReloadSseNotice(
 ): boolean {
   if (res.destroyed || res.writableEnded) {
     sseSubscriptions.delete(res);
+    pendingReloadSseNotices.delete(res);
     return false;
   }
-  if (!res.headersSent) return false;
+  if (!res.headersSent) {
+    pendingReloadSseNotices.set(res, input);
+    return false;
+  }
+  if (notifiedReloadSse.has(res)) return false;
+  notifiedReloadSse.add(res);
+  pendingReloadSseNotices.delete(res);
   const retryAfterMs = Math.max(1, Math.round(input.retryAfterMs ?? 1_000));
   const payload = {
     reason: input.reason,
@@ -157,6 +173,7 @@ function writeReloadSseNotice(
     res.write(frame, (error) => {
       if (error || res.destroyed) {
         sseSubscriptions.delete(res);
+        pendingReloadSseNotices.delete(res);
         res.destroy();
         return;
       }
@@ -166,6 +183,7 @@ function writeReloadSseNotice(
     return true;
   } catch {
     sseSubscriptions.delete(res);
+    pendingReloadSseNotices.delete(res);
     return false;
   }
 }
@@ -183,6 +201,14 @@ export function notifyReloadSseSubscriptions(input: ReloadSseNoticeInput): numbe
 export function notifyReloadSseSubscription(res: ServerResponse, input: ReloadSseNoticeInput): boolean {
   if (!sseSubscriptions.has(res)) return false;
   return writeReloadSseNotice(res, sseSubscriptions.get(res), input);
+}
+
+/** Flush a notice queued while the stream handshake was still pending. */
+export function flushPendingReloadSseNotice(res: ServerResponse): boolean {
+  if (!sseSubscriptions.has(res)) return false;
+  const pending = pendingReloadSseNotices.get(res);
+  if (!pending) return false;
+  return writeReloadSseNotice(res, sseSubscriptions.get(res), pending);
 }
 
 export function noteReload503Rejection(): void {
@@ -254,6 +280,7 @@ export function resetMcpReloadWorkForTests(): void {
   for (const entry of [...waitingAdmissions.values()]) entry("aborted");
   waitingAdmissions.clear();
   sseSubscriptions.clear();
+  pendingReloadSseNotices.clear();
   bufferedRequestsReleased = 0;
   rejected503Count = 0;
   reloadGenerationCounter = 0;
