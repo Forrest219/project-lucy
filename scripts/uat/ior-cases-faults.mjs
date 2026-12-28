@@ -2,6 +2,8 @@
  * REQ-0219 IOR-06（入口类别 X）／IOR-07（Wf 写入故障与对账）／IOR-08（交付终态矩阵）。
  * 期望由客户端清单 M、故障点注入清单与账本事实（security.sqlite 只读）独立得出，不读 Lucy 对账 API。
  */
+import { crossHour, retentionWindow } from "./ior-ingress-windows.mjs";
+import { isEarlyFailure, probeAdmissionDisconnect, probeFlushDisconnect } from "./ior-admission-disconnect.mjs";
 import http from "node:http";
 import { spawnSync } from "node:child_process";
 import {
@@ -72,9 +74,15 @@ export async function ior06(ctx) {
   const T0 = tInit0 - 100;
   // 窗口只覆盖本步的发送期（动作返回即截止）；步间 700 ms 间隔保证相邻步的 [t0-100, t1+300] 不重叠，
   // 否则下一步的账本入口会被算进上一步（曾导致每步 ops:2 的假失败）。
-  const run = async (category, expectedKind, action) => {
+  const run = async (category, expectedKind, action, settleLedger = false) => {
     const t0 = Date.now();
     const meta = await action();
+    // 读体中断等由关闭回调补写入口的步骤：客户端在 destroy 时即返回，服务端感知关闭后才落盘。
+    // 先等入口出现再截止窗口，否则该入口会落到窗口外，同时触发 ledger_ingress_missing 与"幻影入口"。
+    if (settleLedger) {
+      const deadline = Date.now() + 5000;
+      while (opsIn(ctx, t0, Date.now()).length === 0 && Date.now() < deadline) await sleep(100);
+    }
     const t1 = Date.now();
     await sleep(700);
     steps.push({ category, expectedKind, t0, t1, meta });
@@ -99,12 +107,15 @@ export async function ior06(ctx) {
     const r = await rawTruncatedPost(cfg.mcp, cfg.token, client.sessionId);
     ctx.m.close(entry, { gotResponse: false });
     return r;
-  });
+  }, true);
   await run("client_disconnect_before_response", "tools_call", async () => {
     const ac = new AbortController();
     setTimeout(() => ac.abort(), 8);
     return client.call("lucy_query", { connectionId: cfg.connectionId, measures: [`${cfg.ordersSource}.order_count`], dimensions: [{ field: `${cfg.ordersSource}.region` }] }, { id: ctx.rid("p6-abort"), signal: ac.signal });
-  });
+  }, true);
+  // 8 ms 定时断开可能落在准入之前或之后（B4 已证不能按延时判定阶段）；Spec D1 只要求行带操作 ID，
+  // 入口类别取请求自身类别（POST＝tools_call）或 admission_reject 均可，与下方账本准入失败步骤同一口径。
+  steps.at(-1).acceptKinds = ["tools_call", "admission_reject"];
   const hookBuf = cfg.env.IOR_F_BUFFER_OVERFLOW;
   if (hookBuf) {
     const spec = safeJson(hookBuf);
@@ -114,7 +125,7 @@ export async function ior06(ctx) {
     await run("upstream_timeout", "tools_call", async () => {
       sh(cfg.env.IOR_X_PAUSE_UPSTREAM_CMD);
       try { return await client.call("lucy_query", { connectionId: cfg.connectionId, measures: [`${cfg.ordersSource}.order_count`] }, { id: ctx.rid("p6-timeout"), signal: AbortSignal.timeout(Number(cfg.env.IOR_X_UPSTREAM_TIMEOUT_MS || 90_000)) }); } finally { sh(cfg.env.IOR_X_RESUME_CMD); }
-    });
+    }, true);
   } else checks.push(blocked("upstream_timeout", "fixture_X_upstream_pause_unconfigured", { hint: "IOR_X_PAUSE_UPSTREAM_CMD／IOR_X_RESUME_CMD／IOR_X_UPSTREAM_TIMEOUT_MS" }));
   const faults = await ctx.faults();
   if (faults.available) {
@@ -351,9 +362,14 @@ export async function ior07(ctx) {
       checks.push(cond("C_killed_key_detected_as_missing", kRec.missing.length >= 1, "killed_key_not_missing", { missing: kRec.missing }));
       ctx.faultsHandle = null;
     }
-    // E／F：依赖对账触发或小时窗口
-    checks.push(blocked("E_sse_spans_two_windows_pending_in_flight", "in_flight_set_not_in_product", { note: "对账触发入口已有；Spec D4 的进程内存活集合（在途）尚无产品实现，且需跨整点长连" }));
-    checks.push(blocked("F_backfilled_inquiry_not_counted_missing", "needs_T_fixture", { note: "见 IOR-09 T 夹具（t-seed／t-backfill＋purge）后再用 test-faults/reconcile 读数" }));
+    const active = await ctx.faults(true);
+    if (active.available) {
+      checks.push(await crossHour(ctx, active));
+      checks.push(await retentionWindow(ctx, active));
+    } else {
+      checks.push(blocked("E_sse_spans_two_windows_pending_in_flight", active.reason, {}));
+      checks.push(blocked("F_backfilled_inquiry_not_counted_missing", active.reason, {}));
+    }
   } finally {
     try { const f = await ctx.faults(true); if (f.available) await f.clear(); } catch { /* 容器可能仍在重启 */ }
   }
@@ -414,6 +430,21 @@ export async function ior08(ctx) {
   // 已准备完成、写出前发现连接已关＝`client_closed_before_send`。两者都是「发送前断开」，且都不是 `client_closed_before_finish`。
   checks.push(cond("b_client_closed_before_send_failed", b.derived?.state === "failed" && BEFORE_SEND_REASONS.has(b.derived.reason ?? ""), "before_send_reason_wrong", { derived: b.derived, ledger: b.ledgerTerm, allowed: [...BEFORE_SEND_REASONS] }));
   add("发送前断开", b.derived, b.out.entry);
+  // b2 写完成即断连：以传输层写完成（而非延时）固定在入口持久化之后、准入之前断开，响应不得到达客户端。
+  // B4 的 6 ms 定时曾落到准入之后并留下两条无 request_admitted 的漏行，故不以延时判定断连阶段。
+  for (const partial of [false, true]) {
+    const flush = await probeFlushDisconnect(ctx, client, partial);
+    const derived = flush.projection ? { state: flush.projection, reason: flush.reason } : null;
+    checks.push(cond(partial ? "b2_partial_body_flush_disconnect_early_failed" : "b2_flush_disconnect_early_failed",
+      flush.flushed === true && flush.responded === false && isEarlyFailure(flush), "flush_disconnect_not_early_failure", flush));
+    add(partial ? "写完成即断连（缺 1 字节）" : "写完成即断连", derived, { gotResponse: flush.responded }, { phases: flush.phases, access: flush.access });
+  }
+  // b3 对照：观察到 request_admitted 之后再断开，须与早断连区分，并按请求 ID 匹配到唯一访问记录。
+  const admitted = await probeAdmissionDisconnect(ctx, client, "admitted");
+  checks.push(cond("b3_admitted_disconnect_control", admitted.matchedAdmission && admitted.matchedRequest && admitted.access === 1
+    && admitted.terminal === "response_failed" && admitted.projection === "failed" && admitted.ingressKind === "tools_call",
+    "admitted_disconnect_control_mismatch", admitted));
+  add("准入后断连（对照）", admitted.projection ? { state: admitted.projection, reason: admitted.reason } : null, { gotResponse: admitted.received }, { phases: admitted.phases, access: admitted.access });
   // c 客户端在发送中断开：先试自然路径（响应 ≥ 64 KiB，首块后客户端销毁连接）。
   // 响应须小于隔离栈上游缓冲上限（1 MiB）；1000 行×4 维≈116 KB。
   const faults = await ctx.faults();

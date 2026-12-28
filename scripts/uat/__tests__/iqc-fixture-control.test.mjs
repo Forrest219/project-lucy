@@ -99,3 +99,42 @@ describe("REQ-0218 IQC-v043 fixture control", () => {
     assert.equal(sha256Hex("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
   });
 });
+
+describe("IQC-10 × ATU-02 read watermark", () => {
+  it("requires stable pages and a fresh classification change, including facets", async () => {
+    const { checkProbeWatermark } = await import("../atu-iqc-joint.mjs");
+    const before = { classes: { a:"interactive", b:"unclassified" }, total:2,
+      counts:{interactive:1,probe:0}, facets:{interactive:1,probe:0}, maxCallId:5 };
+    const fresh = { classes:{a:"probe", b:"unclassified"}, total:2,
+      counts:{interactive:0,probe:1}, facets:{interactive:0,probe:1}, maxCallId:7 };
+    const run = (old, next) => checkProbeWatermark(before, old, next, "a", 7);
+    assert.equal(run(before, fresh), true);
+    assert.equal(run(fresh, fresh), false);
+    assert.equal(run(before, before), false);
+    assert.equal(run(before, {...fresh, facets:before.facets}), false);
+    assert.equal(run(before, {...fresh, classes:{a:"probe",b:"interactive"}}), false);
+  });
+});
+
+it("legacy IQC seed leaves the serial unset and preserves it after product backfill", async () => {
+  const { default: Database } = await import("better-sqlite3");
+  const { insertLegacyTurnWithoutBaseClass } = await import("../iqc-fixture-control.mjs");
+  const db = new Database(":memory:");
+  try {
+    db.exec(`CREATE TABLE conversation_turns(turn_id TEXT PRIMARY KEY, session_id, user_id,
+      capture_path, question_source, question_text, question_truncated, question_original_length,
+      question_scrub_hits, relation, created_at, inquiry_no INTEGER, inquiry_base_access_class TEXT)`);
+    const seed = () => insertLegacyTurnWithoutBaseClass("isolated", {
+      turnId: "legacy", sessionId: "session", userId: "actor"
+    }, (_, schema, sql, params) => {
+      assert.equal(schema, "audit");
+      return db.prepare(sql).run(...params);
+    });
+    const row = db.prepare("SELECT inquiry_no, inquiry_base_access_class FROM conversation_turns");
+    seed();
+    assert.deepEqual(row.get(), { inquiry_no: null, inquiry_base_access_class: null });
+    db.exec("UPDATE conversation_turns SET inquiry_no=11");
+    seed();
+    assert.deepEqual(row.get(), { inquiry_no: 11, inquiry_base_access_class: null });
+  } finally { db.close(); }
+});

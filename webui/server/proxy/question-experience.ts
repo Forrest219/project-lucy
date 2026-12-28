@@ -1031,7 +1031,8 @@ export class QuestionBudget {
     this.memoryKeys.clear();
   }
 
-  private resolveScopeKey(
+  /** Consumption, policy reads and both continuation paths must address the same window. */
+  resolveScopeKey(
     turnId: string | undefined,
     fallbackScope: string | undefined,
     options?: { identityKey?: string; sessionId?: string | null }

@@ -71,6 +71,10 @@
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10、E11、E12、E13、E14、E15、E16、E17、E18、E19、E20
 - 证据：未执行
 
+## 2026-12-28 浏览器专项复验
+
+[第四批 DTO-4 前台分列计时](../qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-28-trace-wave1-b4-dto4/report.md) 已覆盖连续冲突、保留列表、手动重取、原列表翻页及返回。E1–E20 整套仍待验收。
+
 ## 验收
 
 以 Spec v1.3.2 对原 SC-01–SC-13 的补件为准，先交付 DTO-1～6（含DTO-2a／2b）的接口／类型／同owner接线／历史reader／契约测试／执行器，再在同一候选上执行测试台；0.43 必做 15 项＝ATU-R0、ATU-01–09、ATU-11–13、ATU-D、ATU-E，ATU-10 移出本版（延至 v0.44／独立任务）；后继 0.45 SC-14–SC-17 不进入此分母。UAT 在本机 Docker **scale 档**（`uat:scale-baseline` 退出 0 且默认 7 天 `inferred_turns ≥ 10,000`，不抬 target-10k）上执行真实前台浏览器（1920×1080）与分列计时，判据来自夹具预先生成的清单，不用被测接口作真值；并发场景下并行纯 MCP 问数只判成交。元素核对证据落入 `docs/reviews/`。单测通过不代替 UAT PASS。2026-12-17 两个 run 记录仅作非验收参考记录，不作为本验收依据。

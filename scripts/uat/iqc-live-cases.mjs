@@ -10,13 +10,18 @@
  * Tokens are read from the private token file via iqc-driver-lib; plaintext
  * tokens never appear in evidence.
  */
+import { checkBudgetUpgrade, checkBudgetPhases, checkBudgetRegression } from "./iqc-budget-upgrade.mjs";
+import { runAccessControls, verifyControlTarget } from "./iqc-access-controls.mjs";
+import { checkIdentityChange, checkResponseBuffer, runAccessSequences } from "./iqc-access-sequences.mjs";
+import { runJointTraceChecks } from "./atu-iqc-joint.mjs";
 import { spawnSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import {
   IqcMcpClient,
   dockerExec,
   dockerInspect,
   healthJson,
+  restartLucy,
   sqliteQuery,
   sqliteWrite,
   sha256Hex
@@ -1015,6 +1020,56 @@ async function case06(ctx) {
 
 // ─── IQC-07 ────────────────────────────────────────────────────────────────
 
+async function waitForCall(ctx, id) {
+  const deadline = Date.now() + 8000;
+  do {
+    const rows = accessRowsByRequestId(ctx, id);
+    if (rows.length) return rows;
+    await new Promise(resolve => setTimeout(resolve, 150));
+  } while (Date.now() < deadline);
+  return [];
+}
+
+export function checkRestartBinding({ original, sid, resumed, fresh, freshSid }) {
+  const linked = (sample, session) => sample.ok && sample.calls.length === 1 && sample.turns.length === 1
+    && sample.calls[0].lucy_turn_id === sample.turns[0].turn_id && sample.calls[0].lucy_session_id === session;
+  const reused = Boolean(original && sid) && linked(resumed, sid) && resumed.turns[0].turn_id === original;
+  // Only an explicit session-not-found response allows initialize as the sole
+  // positive branch. Network errors or application failures are not evidence.
+  const expired = resumed.status === 404 && resumed.turns.length === 1 &&
+    resumed.turns[0].turn_id === original && resumed.calls.every(row => !row.lucy_turn_id);
+  const independent = Boolean(original && sid && freshSid && sid !== freshSid) && linked(fresh, freshSid)
+    && fresh.turns[0].turn_id !== original && fresh.turns[0].prev_inquiry_id === null;
+  return { reused, expired, independent };
+}
+
+async function checkAfterRestart(ctx, rec, tag, session, question, original) {
+  const inspect = () => dockerInspect(ctx.lucyContainer);
+  const before = inspect();
+  verifyControlTarget(before, ctx, false);
+  const ready = await restartLucy(ctx.lucyContainer, ctx.webuiUrl);
+  const after = inspect();
+  verifyControlTarget(after, ctx, false);
+  if (!rec.check("proxy_restart_same_volume", ready.ok && after.Id === before.Id &&
+    after.State.StartedAt !== before.State.StartedAt)) return;
+  const observe = async (s, label) => {
+    const id = tag + label;
+    const result = await s.client.call("lucy_query", { ...QUERY_ARGS, question }, { id });
+    const calls = await waitForCall(ctx, id);
+    const turns = auditQuery(ctx, "SELECT turn_id, prev_inquiry_id FROM conversation_turns WHERE session_id=? AND question_text=?",
+      [s.sid, question]);
+    return { calls, turns, status: result.status, ok: result.status === 200 && !!result.json?.result && !result.payload.isError };
+  };
+  const resumed = await observe(session, "-resume");
+  const next = await freshSession(ctx, "ID-I");
+  if (!rec.check("restart_fresh_initialize", next.ok)) return;
+  const fresh = await observe(next, "-fresh");
+  const proof = checkRestartBinding({ original, sid: session.sid, resumed, fresh, freshSid: next.sid });
+  rec.check("restart_original_session", proof.reused || proof.expired,
+    { status: resumed.status, reused: proof.reused, expired: proof.expired, rows: resumed.calls.length });
+  rec.check("restart_new_session_independent", proof.independent, { status: fresh.status, rows: fresh.calls.length });
+}
+
 async function case07(ctx) {
   const rec = createRecorder();
   const tag = `IQC07-${Date.now().toString(36)}`;
@@ -1092,11 +1147,12 @@ async function case07(ctx) {
   backfillSessionActivity(ctx, sessB.sid, expiredIds, 25 * 60);
   const after24hId = `${tag}-after-24h`;
   const after24h = await sessB.client.call("lucy_query", QUERY_ARGS, { id: after24hId });
-  const after24hRow = accessRowsByRequestId(ctx, after24hId)[0];
+  const after24hRows = await waitForCall(ctx, after24hId);
+  const after24hRow = after24hRows[0];
   rec.check(
     "inquiry_over_24h_not_attached_for_plain_call",
     after24h.status === 200 && !after24h.payload.isError
-      && !expiredIds.includes(after24hRow?.lucy_turn_id),
+      && after24hRows.length === 1 && !expiredIds.includes(after24hRow.lucy_turn_id),
     { lucyTurnId: after24hRow?.lucy_turn_id ?? null, attributionMode: after24hRow?.turn_attribution_mode ?? null }
   );
 
@@ -1112,7 +1168,7 @@ async function case07(ctx) {
     "SELECT turn_id, session_id FROM conversation_turns WHERE user_id = ? AND question_text = ?",
     [userId, noSessText]
   );
-  const noSessAccess = ids.flatMap((id) => accessRowsByRequestId(ctx, id));
+  const noSessAccess = (await Promise.all(ids.map(id => waitForCall(ctx, id)))).flat();
   rec.check(
     "no_session_two_same_text_create_two_rows",
     noSessTurns.length === 2 && noSessTurns.every((t) => t.session_id === null),
@@ -1124,7 +1180,9 @@ async function case07(ctx) {
     { reasons: noSessAccess.map((r) => r.turn_attribution_reason) }
   );
 
-  rec.missingFixture("proxy_restart_flow_not_driven:IQC-07");
+  if (ctx.restartProxy === true && sessA.ok && sameRows.length === 1) {
+    await checkAfterRestart(ctx, rec, tag, sessA, sameText, sameRows[0].turn_id);
+  } else rec.missingFixture("proxy_restart_flow_not_driven:IQC-07");
   return rec.result();
 }
 
@@ -1281,7 +1339,57 @@ async function case10(ctx) {
     );
   }
 
-  rec.missingFixture("legacy_row_and_watermark_fixture_missing:IQC-10(legacy_null_rows,ATU-02_03_watermark,probe_sequence_source_fixture)");
+  if (ctx.jointTrace) {
+    const session = await freshSession(ctx, "ID-P");
+    if (!session.ok) return blocked("joint_probe_session_unavailable", { checks: rec.checks });
+    const checks = await runJointTraceChecks({
+      ...ctx.jointTrace,
+      readBase: turn => turnById(ctx, turn)?.inquiry_base_access_class,
+      async begin() {
+        const id = tag + "-wm-begin";
+        const r = await session.client.call("lucy_begin_question", { question: id, intentSummary: id }, { id });
+        const turn = r.payload.parsed?.correlationKey;
+        const rows = accessRowsByRequestId(ctx, id);
+        rec.check("wm_begin", r.status === 200 && !r.payload.isError && !!turn
+          && rows.length === 1 && rows[0].lucy_turn_id === turn && rows[0].call_access_class === "interactive");
+        // Scope by the actual correlation key, not by host/container clock skew.
+        if (!turn) throw new Error("joint_begin_missing_turn");
+        return { turn, query: { user: USER_ID["ID-P"], turnId: turn, source: "reported", traceSchema: 1, accessClass: "all" } };
+      },
+      async appendProbe(turn) {
+        const id = tag + "-wm-probe";
+        const r = await session.client.call("lucy_query", QUERY_ARGS, { id, headers: { "x-lucy-turn-id": turn } });
+        const rows = auditQuery(ctx, "SELECT id, lucy_turn_id, call_access_class, eval_mark FROM access_log WHERE request_id = ?", [id]);
+        rec.check("wm_real_probe_linked", r.status === 200 && !!r.json?.result && !r.payload.isError
+          && rows.length === 1 && rows[0].lucy_turn_id === turn
+          && rows[0].eval_mark === 1 && rows[0].call_access_class === "probe");
+        return rows[0]?.id;
+      }
+    });
+    for (const { name, ok, observed } of checks) rec.check(name, ok, observed);
+    if (ctx.jointTrace.accessSequences) {
+      for (const { name, ok, observed } of await runAccessSequences(ctx)) rec.check(name, ok, observed);
+      if (ctx.jointTrace.accessControls) {
+        try {
+          const controls = await runAccessControls(ctx);
+          rec.check("identity_change_preserves_original_and_restores", checkIdentityChange(controls.flip), controls.flip);
+          const { before, capped, restored, capBytes } = controls;
+          rec.check("response_buffer_limit_and_recovery", checkResponseBuffer(controls), { before, capped, restored, capBytes });
+        } catch (error) {
+          // Never persist subprocess diagnostics, YAML or private credentials.
+          const code = /^iqc_[a-z_]+$/.test(error?.message) ? error.message : "control_interrupted";
+          rec.check("access_controls_completed_and_restored", false, { code });
+        }
+      } else {
+        rec.missingFixture("identity_change_and_response_buffer_fixture_missing:IQC-10");
+      }
+    } else {
+      rec.missingFixture("probe_sequence_and_identity_change_fixtures_missing:IQC-10");
+    }
+    return rec.result({ atuRunId: ctx.jointTrace.runId, objectBindingsSha256: ctx.jointTrace.objectBindingsSha256 });
+  } else {
+    rec.missingFixture("legacy_row_and_watermark_fixture_missing:IQC-10(legacy_null_rows,ATU-02_03_watermark,probe_sequence_source_fixture)");
+  }
   return rec.result();
 }
 
@@ -1289,9 +1397,34 @@ async function case10(ctx) {
 
 async function case05(ctx) {
   const phaseResults = await loadArtifact(ctx.artifacts?.phaseResults);
-  const evaluation = evaluatePhaseArtifacts(phaseResults, ["budget-off", "legacy", "budget-threshold"]);
+  const evaluation = evaluatePhaseArtifacts(phaseResults, [
+    "budget-off", "legacy", "budget-threshold", "legacy-threshold",
+    "stable-automatic", "legacy-automatic", "stable-reopen", "legacy-reopen",
+    "stable-automatic-reopen", "legacy-automatic-reopen"
+  ]);
+  const upgrade = phaseResults?.upgradeB1;
+  if (evaluation.status !== "FAIL" && upgrade && ctx.manifest?.base?.imageDigest && ctx.manifest?.candidate?.imageDigest) {
+    if (!checkBudgetUpgrade(upgrade, ctx.manifest)) {
+      return { status: "FAIL", reason: "budget_upgrade_or_prompt_mismatch:IQC-05", evidence: { phases: phaseResults.phases } };
+    }
+    if (evaluation.status === "PASS") {
+      if (!checkBudgetPhases(phaseResults.phases, upgrade)) {
+        return { status: "FAIL", reason: "budget_phase_observation_mismatch:IQC-05", evidence: { phases: phaseResults.phases } };
+      }
+      const evidence = { phases: phaseResults.phases, upgradeB1Verified: true };
+      const required = (await readdir(new URL("../../webui/server/__tests__/", import.meta.url)))
+        .filter(name => /^question-budget(?:-.*)?\.test\.ts$/.test(name));
+      const regression = phaseResults.regression;
+      if (!regression) return blocked("budget_regression_link_missing:IQC-05", evidence);
+      if (!checkBudgetRegression(regression, upgrade.arms.stable.after.sha, required)
+        || regression.sha !== upgrade.arms.legacy.after.sha) {
+        return { status: "FAIL", reason: "budget_regression_mismatch:IQC-05", evidence };
+      }
+      return { status: "PASS", reason: null, evidence: { ...evidence, upgrade, regression } };
+    }
+  }
   if (evaluation.status === "PASS") {
-    return { status: "PASS", reason: null, evidence: { artifact: "phase-results", phases: phaseResults?.phases ?? [] } };
+    return blocked("budget_frozen_upgrade_and_prompt_comparison_missing:IQC-05", { phases: phaseResults.phases });
   }
   if (evaluation.status === "FAIL") {
     return { status: "FAIL", reason: evaluation.reason, evidence: { phases: phaseResults?.phases ?? [] } };

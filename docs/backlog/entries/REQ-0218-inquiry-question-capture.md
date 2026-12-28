@@ -19,6 +19,15 @@
 - 提出日期 / 来源：2026-12-09／委托人（xingchen）。委托人怀疑数据问答 trace 完整性，经现状摸底与客户实例导出分析后，计划把问询追踪作为 0.45 大版本能力，并给出两条原则：Lucy 不承担 Langfuse；Lucy 自己的输入和输出应记尽记。
 - 现象或痛点：客户实例单页导出样本中 1,036 条问询全部是推断问询、没有一条原文；`lucy_begin_question` 只被调用 2 次（该工具仅在口径参与度为 `active` 时列出）；有效调用 99.9% 归属为 `unassigned`；推断拼接出跨越 47.8 小时、494 次调用的「问询」；自动化管道与交互问询混在一起。数字见 [基线证据记录](../../reviews/2026-12-09-inquiry-trace-baseline-evidence.md)，只代表该样本。
 
+### 2026-12-28 · SC-05 合同内续查复核
+
+- 任务：仅登记的非参与身份通过纯 MCP 查询达到 60 次上限后，按提示续查并完成下一次合法查询。来源为 D11、SC-05 与委托人确认的 Wave 1 第三批，沿用原授权，不进入 P1-B。
+- 证据：[第二批回执](../../qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-28-trace-wave1-b2-main/budget.json) 中 stable 成交，legacy 两轮在同会话内先报耗尽、声明却报 not_exhausted。更正凭证参数后仍复现。无执行 turn 的代理回归在手动和自动两臂均失败。
+- 决定：按 [SC-T1](../../specs/lucy-20261111-question-budget-threshold-relax-spec.md) 和 [SC-E1](../../specs/lucy-20261122-question-budget-mainpath-escape-spec.md) 以第 61 次为首次停止点。补测预消耗 58 次后第 3 次停止，保留 57 次对照。续查与计费使用同一作用域，不改变凭证、门限、计费、归属或配额。异会话拒绝、原会话重试成交和自动续窗均须可验。若两侧作用域已一致仍失败，停止按本假设扩大改动。
+- [第三批复核](../../qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-28-trace-wave1-b3-legacy/report.md) 在同卷升级后用原凭证完成续查。stable、legacy 两种作用域的手动续查、自动续窗及加速重开均通过。冻结 Base 对照和完整 IQC-05 仍待执行。
+
+- [第四批复核](../../qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-28-trace-wave1-b4-dto4/report.md) IQC-05 冻结 Base 升级至修复候选后两种作用域均能续查，原冻结候选 legacy 仍失败。IQC-10 新跑次 22 项通过，保留首次控制组初始化失败。
+
 ## 期望方向（非实现承诺）
 
 - 委托人决策（2026-12-09）：采集方式 A＋B 并存——问数身份可见 `lucy_begin_question`，同时主工具增加可选参数 `question`；原文热库保留 365 天。

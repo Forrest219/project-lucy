@@ -1,7 +1,7 @@
 import Database from "better-sqlite3";
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { createServer, type IncomingMessage } from "node:http";
+import { createServer, request, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -355,6 +355,104 @@ afterEach(async () => {
 });
 
 describe("MCP proxy smoke", () => {
+  it.each(["partial", "full"])("IOR-06 records one %s POST closed before the body reader attaches", async (kind) => {
+    const { buildProxy } = await import("../proxy/mcp-proxy");
+    const identity = await import("../proxy/identity");
+    const identify = identity.identifyRequestDetailed;
+    const { ReleaseLedger } = await import("../security/ledger");
+    const ledger = new ReleaseLedger();
+    const failed = vi.spyOn(ledger, "failed");
+    const admit = vi.spyOn(ledger, "admit");
+    let closed!: () => void;
+    const disconnected = new Promise<void>(resolve => { closed = resolve; });
+    let disconnect!: () => void;
+    const auth = vi.spyOn(identity, "identifyRequestDetailed").mockImplementationOnce(async (...args) => {
+      const result = await identify(...args);
+      disconnect();
+      await disconnected;
+      return result;
+    });
+    const { server, host } = buildProxy({ ledger });
+    server.once("request", (req, res) => {
+      res.once("close", closed);
+      disconnect = () => req.socket.destroy();
+    });
+    await new Promise<void>(resolve => server.listen(0, host, resolve));
+    try {
+      const body = JSON.stringify({ jsonrpc: "2.0", id: "closed", method: "ping" });
+      const client = request({
+        hostname: "127.0.0.1", port: (server.address() as AddressInfo).port, method: "POST", path: "/mcp",
+        headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json", "content-length": Buffer.byteLength(body) }
+      });
+      client.on("error", () => {});
+      client.end(kind === "full" ? body : body.slice(0, -1));
+      await vi.waitFor(() => expect(auth).toHaveBeenCalledTimes(1));
+      await vi.waitFor(() => expect(failed).toHaveBeenCalledTimes(1), { timeout: 2000 });
+      const [context, reason] = failed.mock.calls[0]!;
+      expect(reason).toBe("client_closed_before_send");
+      await vi.waitFor(() => {
+        const db = new Database(auditDbPath, { readonly: true });
+        try {
+          expect(db.prepare("SELECT ingress_event_id, outcome, ingress_kind, direct_write FROM access_log WHERE operation_id=?")
+            .all(context.operationId)).toEqual([{
+              ingress_event_id: context.operationId + ":received", outcome: "error", ingress_kind: "admission_reject", direct_write: null
+            }]);
+        } finally { db.close(); }
+      });
+      expect(admit).not.toHaveBeenCalled();
+    } finally {
+      auth.mockRestore();
+      server.closeAllConnections();
+      await new Promise<void>(resolve => server.close(() => resolve()));
+    }
+  }, 15000);
+
+  it("IOR-06 keeps the ping receipt when the client closes during response preparation", async () => {
+    const upstream = createServer(async (req, res) => {
+      await readRequestBody(req);
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ jsonrpc: "2.0", id: "closing-ping", result: {} }));
+    });
+    await new Promise<void>(resolve => upstream.listen(0, "127.0.0.1", resolve));
+    process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";
+    process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
+    const { buildProxy } = await import("../proxy/mcp-proxy");
+    const { ReleaseLedger } = await import("../security/ledger");
+    const ledger = new ReleaseLedger();
+    const prepare = ledger.prepare.bind(ledger);
+    let release!: () => void;
+    const hold = new Promise<void>(resolve => { release = resolve; });
+    let ready!: (id: string) => void;
+    const prepared = new Promise<string>(resolve => { ready = resolve; });
+    vi.spyOn(ledger, "prepare").mockImplementation(async (ctx, summary) => {
+      const result = await prepare(ctx, summary);
+      ready(ctx.operationId);
+      await hold;
+      return result;
+    });
+    const { server, host } = buildProxy({ ledger });
+    await new Promise<void>(resolve => server.listen(0, host, resolve));
+    const controller = new AbortController();
+    try {
+      const call = fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`, {
+        method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+        body: JSON.stringify({ jsonrpc: "2.0", id: "closing-ping", method: "ping" }),
+        signal: controller.signal
+      }).catch(() => null);
+      const operationId = await prepared;
+      controller.abort();
+      expect(await call).toBeNull();
+      expect(await waitForAuditRow("closing-ping", 3000)).toMatchObject({
+        operation_id: operationId, ingress_kind: "protocol", trace_id: expect.stringMatching(/^trace_/)
+      });
+    } finally {
+      controller.abort();
+      release();
+      server.closeAllConnections();
+      await Promise.all([server, upstream].map(s => new Promise<void>(resolve => s.close(() => resolve()))));
+    }
+  }, 15000);
+
   it("HWS-07 holds HTTP before admission and applies current credentials exactly once", async () => {
     let hits = 0;
     const upstream = createServer(async (req, res) => {
@@ -3092,6 +3190,64 @@ describe("MCP proxy smoke", () => {
       await new Promise<void>((resolve, reject) => upstream.close((err) => err ? reject(err) : resolve()));
     }
   });
+
+  it.each(["manual", "auto"])("IQC-05 legacy fallback resumes the charged session (%s)", async (mode) => {
+    vi.stubEnv("LUCY_QUESTION_BUDGET_SCOPE", "legacy");
+    vi.stubEnv("LUCY_BUDGET_AUTO_ESCAPE", mode === "auto" ? "1" : "0");
+    const forwarded: string[] = [];
+    const upstream = createServer(async (req, res) => {
+      const { id } = JSON.parse(await readRequestBody(req));
+      forwarded.push(id);
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ jsonrpc: "2.0", id, result: {
+        content: [{ type: "text", text: JSON.stringify({ rows: [{ ok: true }], truncated: false }) }]
+      } }));
+    });
+    await new Promise<void>(resolve => upstream.listen(0, "127.0.0.1", resolve));
+    process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";
+    process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
+    const { buildProxy } = await import("../proxy/mcp-proxy");
+    const { server, host } = buildProxy();
+    await new Promise<void>(resolve => server.listen(0, host, resolve));
+    const port = (server.address() as AddressInfo).port;
+    const session = "fallback-" + mode;
+    async function call(id: string, name: string, args: Record<string, unknown>, sid = session) {
+      const response = await fetch(`http://127.0.0.1:${port}/mcp`, {
+        method: "POST", signal: AbortSignal.timeout(5000),
+        headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}`, "x-lucy-session-id": sid },
+        body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } })
+      });
+      expect(response.status).toBe(200);
+      const body = await response.json() as { result: { content: { text: string }[] } };
+      return JSON.parse(body.result.content[0].text);
+    }
+    const query = (id: string) => call(id, "lucy_query", {
+      connectionId: "mysql-aliyun", measures: ["superstore_orders.sales"],
+      dimensions: [{ field: "superstore_orders.region" }], limit: 5, question: id
+    });
+    try {
+      for (let i = 1; i <= 60; i++) expect((await query("charged-" + i)).rows).toHaveLength(1);
+      const next = await query("next");
+      if (mode === "manual") {
+        expect(next.reason).toBe("question_budget_exhausted");
+        expect(next.next_step.mode).toBe("continue");
+        expect(forwarded).not.toContain("next");
+        const args = { token: next.continueToken, mode: "continue" };
+        expect((await call("other", "lucy_continue_question", args, "other-session")).ok).toBe(false);
+        expect(await call("resume", "lucy_continue_question", args)).toMatchObject({ ok: true, declared: true });
+        expect(await call("duplicate", "lucy_continue_question", args)).toMatchObject({ ok: true, idempotent: true });
+        expect((await query("retry")).rows).toHaveLength(1);
+      } else {
+        expect(next.rows).toHaveLength(1);
+      }
+      expect(forwarded).toHaveLength(61);
+      expect(forwarded.at(-1)).toBe(mode === "auto" ? "next" : "retry");
+    } finally {
+      vi.unstubAllEnvs();
+      server.close();
+      upstream.close();
+    }
+  }, 60_000);
 
   // The budget boundary alone requires 60 sequential HTTP round trips plus
   // stop and resume. Bound each request separately from the whole scenario.

@@ -9,7 +9,7 @@
  *   1 = any selected case FAIL
  *   2 = any BLOCKED / SKIPPED / NOT_RUN, missing manifest/expected/evidence, invalid args
  */
-import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { realpath, mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -126,11 +126,53 @@ async function readOptionalJson(filePath) {
   }
 }
 
+// A status label is not a receipt. Only accept completed observations for this
+// frozen run. Keep recorded failures even if other evidence is incomplete.
+async function verifyPassEvidence(loaded, { runId, expectedSha256, resolvedManifestSha256 }) {
+  const hashes = {};
+  if (!loaded) return hashes;
+  const body = loaded.json;
+  const root = await realpath(path.dirname(loaded.path));
+  const matches = body?.runId === runId && body?.expectedSha256 === expectedSha256
+    && body?.resolvedManifestSha256 === resolvedManifestSha256;
+  async function valid(item, id) {
+    if (!matches || !Array.isArray(item.evidenceRefs) || !item.evidenceRefs.length) return false;
+    if (id !== "ATU-D" && ![item.browserTimingMs, item.apiTimingMs].every(t => Number.isFinite(t) && t >= 0)) return false;
+    for (const ref of item.evidenceRefs) {
+      if (typeof ref !== "string" || !ref || path.isAbsolute(ref)) return false;
+      try {
+        const file = await realpath(path.resolve(root, ref));
+        if (!file.startsWith(root + path.sep)) return false;
+        const info = await stat(file);
+        if (!info.isFile() || !info.size) return false;
+        const hash = sha256Hex(await readFile(file));
+        if (body.artifactHashes?.[ref] !== hash) return false;
+        hashes[ref] = hash;
+      } catch { return false; }
+    }
+    return true;
+  }
+  const records = Object.entries(body?.cases ?? {});
+  if (Array.isArray(body?.elements)) {
+    for (const item of body.elements) records.push([item?.id, item]);
+  }
+  for (const [id, item] of records) {
+    if (item?.status === "PASS" && !await valid(item, id)) {
+      item.status = "BLOCKED";
+      item.reason = "unverified_run_timing_or_artifact";
+    }
+  }
+  return hashes;
+}
+
 function evaluateElementSummary(elementsEvidence) {
   const byId = new Map();
   if (elementsEvidence && Array.isArray(elementsEvidence.elements)) {
     for (const item of elementsEvidence.elements) {
-      if (item && typeof item.id === "string") byId.set(item.id, item);
+      if (!item || typeof item.id !== "string") continue;
+      const previous = byId.get(item.id);
+      if (!previous || item.status === "FAIL") byId.set(item.id, item);
+      else if (previous.status !== "FAIL") byId.set(item.id, { status: "BLOCKED", reason: "duplicate_element" });
     }
   }
   const records = ATU_ELEMENT_IDS.map((id) => {
@@ -236,10 +278,17 @@ export async function runSuiteCli(argv = process.argv.slice(2)) {
   const startedAt = new Date().toISOString();
   const resolvedManifestSha256 = sha256Hex(manifestRaw);
   const expectedSha256 = sha256Hex(expectedRaw);
+  if (manifestJson.fixtures.expectedSha256 !== expectedSha256) {
+    console.error("expected.json hash differs from the frozen manifest");
+    return 2;
+  }
 
   // Read optional pre-collected runtime case evidence from outputSlots (if orchestrated externally)
   const slotEvidencePath = manifestJson.outputSlots?.caseEvidencePath;
   const loadedEvidence = await readOptionalJson(slotEvidencePath);
+  const artifactHashes = await verifyPassEvidence(loadedEvidence, {
+    runId: manifestJson.runId, resolvedManifestSha256, expectedSha256
+  });
   const evidenceByCase = loadedEvidence?.json?.cases && typeof loadedEvidence.json.cases === "object"
     ? loadedEvidence.json.cases
     : {};
@@ -270,6 +319,8 @@ export async function runSuiteCli(argv = process.argv.slice(2)) {
           status: provided.status,
           reason: provided.reason ?? null,
           probes: r0Probes,
+          browserTimingMs: provided.browserTimingMs,
+          apiTimingMs: provided.apiTimingMs,
           evidenceRefs: provided.evidenceRefs ?? []
         });
       } else if (r0Probes && r0Probes.health.status === 200 && r0Probes.readyz.status === 200 && r0Probes.mcp.reachable) {
@@ -369,6 +420,7 @@ export async function runSuiteCli(argv = process.argv.slice(2)) {
     runId: manifestJson.runId,
     resolvedManifestSha256,
     expectedSha256,
+    artifactHashes,
     resultPath: path.join(outDir, "result.json"),
     reportPath: path.join(outDir, "report.md"),
     caseResultPaths: caseResults.map((c) => path.join(caseDir, `${c.caseId}.json`)),

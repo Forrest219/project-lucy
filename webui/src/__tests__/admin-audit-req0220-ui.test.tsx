@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { focusManager, onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Audit } from "../pages/admin/Audit";
@@ -105,6 +105,8 @@ function buildTraceReadBlock(overrides: Record<string, unknown> = {}) {
 
 afterEach(() => {
   cleanup();
+  focusManager.setFocused(undefined);
+  onlineManager.setOnline(true);
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
@@ -223,6 +225,7 @@ describe("REQ-0220 Audit main list enhanced UI", () => {
   });
 
   it("shows direct-link notice and clear-filters action when deep-linked turn is excluded by active filters", async () => {
+    const details: URL[] = [];
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
@@ -231,6 +234,7 @@ describe("REQ-0220 Audit main list enhanced UI", () => {
           return new Response(JSON.stringify({ ok: true, data: { agents: [], version: 1, summary: {} } }));
         }
         if (url.includes("/api/admin/audit/turns/lucy_deep_1")) {
+          details.push(new URL(url, "http://localhost"));
           return new Response(
             JSON.stringify({
               ok: true,
@@ -271,7 +275,81 @@ describe("REQ-0220 Audit main list enhanced UI", () => {
       expect(screen.getByTestId("audit-direct-link-excluded")).toHaveTextContent("已按链接直达，当前筛选未包含该记录");
     });
     expect(screen.getByTestId("audit-access-class-all")).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(details.length).toBeGreaterThan(0));
+    expect(details[0]!.searchParams.getAll("traceSchema")).toEqual(["1"]);
+    expect(details[0]!.searchParams.get("stepOffset")).toBe("0");
+    expect(details[0]!.searchParams.get("nextOffset")).toBe("0");
     fireEvent.click(screen.getByTestId("audit-direct-link-clear-filters"));
     expect(screen.getByTestId("probe-location").getAttribute("data-search")).not.toContain("outcome=error");
+  });
+});
+
+describe("DTO-4 read conflicts", () => {
+  function conflictServer(view: string, failure = 409) {
+    const lists: URL[] = [];
+    const path = view === "turns" ? "/api/admin/audit/turns" : "/api/admin/audit";
+    const ok = (data: object) => new Response(JSON.stringify({ ok: true, data }));
+    const error = (status: number, code: string) =>
+      new Response(JSON.stringify({ ok: false, error: { code, message: code } }), { status });
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input), "http://localhost");
+      const q = url.searchParams;
+      if (url.pathname === "/api/admin/agents") return ok({ agents: [], version: 1, summary: {} });
+      if (url.pathname === "/api/admin/audit/facets") {
+        if (lists.length <= 2) return error(409, "AUDIT_READ_VIEW_INVALIDATED");
+        return ok({ status: "ready", values: [] });
+      }
+      if (url.pathname === path && !q.has("includeSummary")) {
+        lists.push(url);
+        const trace = q.has("traceSchema");
+        if (failure === 503 && trace) return error(503, "AUDIT_TRACE_READ_TIMEOUT");
+        return ok({ total: 0, entries: [], projection: { complete: true },
+          traceRead: trace ? buildTraceReadBlock({ readToken: "round-" + lists.length }) : undefined });
+      }
+      return ok({});
+    }));
+    renderAuditWithProbe("/admin/audit?view=" + view + "&range=7d&tool=lucy_query&outcome=ok&accessClass=all");
+    return lists;
+  }
+
+  it.each(["turns", "calls"])("holds %s after two conflicts until manual recovery", async view => {
+    const lists = conflictServer(view);
+    await screen.findByTestId("audit-trace-facets-stale");
+    expect(lists).toHaveLength(2);
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+      onlineManager.setOnline(false);
+      onlineManager.setOnline(true);
+      await new Promise(resolve => setTimeout(resolve, 50));
+    });
+    expect(lists).toHaveLength(2);
+    fireEvent.click(screen.getByTestId("audit-trace-facets-manual-refresh"));
+    await waitFor(() => expect(lists).toHaveLength(3));
+    expect(lists[2].searchParams.has("readToken")).toBe(false);
+    expect(lists[2].searchParams.get("tool")).toBe("lucy_query");
+    expect(screen.queryByTestId("audit-trace-facets-stale")).toBeNull();
+  });
+
+  it("starts a fresh read when the user changes the filter after conflicts", async () => {
+    const lists = conflictServer("turns");
+    await screen.findByTestId("audit-trace-facets-stale");
+    fireEvent.click(screen.getByTestId("audit-access-class-probe"));
+    await waitFor(() => expect(lists.at(-1)!.searchParams.get("accessClass")).toBe("probe"));
+    expect(screen.queryByTestId("audit-trace-facets-stale")).toBeNull();
+    expect(lists).toHaveLength(3);
+  });
+
+  it.each([409, 503])("offers the original paged list after %i and preserves the enhanced filters for return", async failure => {
+    const lists = conflictServer("turns", failure);
+    fireEvent.click(await screen.findByTestId("audit-trace-use-legacy"));
+    expect(await screen.findByTestId("audit-trace-fallback-notice")).toHaveTextContent("计数");
+    const q = lists.at(-1)!.searchParams;
+    expect(q.has("traceSchema") || q.has("readToken") || q.has("accessClass")).toBe(false);
+    expect(q.get("outcome")).toBe("ok");
+    expect(screen.getByTestId("probe-location").getAttribute("data-search")).toContain("accessClass=all");
+    fireEvent.click(screen.getByTestId("audit-trace-restore"));
+    await waitFor(() => expect(lists.at(-1)!.searchParams.get("traceSchema")).toBe("1"));
+    expect(lists.at(-1)!.searchParams.get("accessClass")).toBe("all");
   });
 });

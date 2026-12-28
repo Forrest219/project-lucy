@@ -1,0 +1,1096 @@
+{
+  "runId": "trace-b5-1228-r2",
+  "viewport": [
+    1920,
+    1080
+  ],
+  "version": "159.0.8154.113",
+  "pageErrors": 0,
+  "steps": [
+    {
+      "name": "access",
+      "elements": [
+        1,
+        6,
+        10,
+        11,
+        17
+      ],
+      "api": [
+        {
+          "kind": "turns",
+          "ms": 3617,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 135,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 147,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 98,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 134,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 100,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 56,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 81,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 88,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 127,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 261,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 344,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 98,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 37,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 381,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 384,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 71,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 89,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 869,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 101,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 116,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 39,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 71,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 82,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 102,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 97,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 15,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 20,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 821,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 102,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 779,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 22,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 29,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 18,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 21,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 23,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 24,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 29,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 48,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 131,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 946,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 665,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 22,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 35,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 28,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 37,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 33,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 26,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 20,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 28,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 14,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 19,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 16,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 15,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 19,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 36,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 739,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 40,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 59,
+          "trace": true
+        },
+        {
+          "kind": "audit",
+          "ms": 1065,
+          "trace": true
+        }
+      ],
+      "facts": {
+        "initial": true,
+        "hidden": true,
+        "evictions": true,
+        "counts": {
+          "interactive": true,
+          "integration": true,
+          "probe": true,
+          "unclassified": true
+        },
+        "classes": [
+          {
+            "key": "integration",
+            "count": 5,
+            "total": 5,
+            "selected": "true",
+            "aligned": true
+          },
+          {
+            "key": "unclassified",
+            "count": 1,
+            "total": 1,
+            "selected": "true",
+            "aligned": true
+          },
+          {
+            "key": "all",
+            "count": 50,
+            "total": 60,
+            "selected": "true",
+            "aligned": true
+          },
+          {
+            "key": "interactive",
+            "count": 50,
+            "total": 52,
+            "selected": "true",
+            "aligned": true
+          },
+          {
+            "key": "probe",
+            "count": 2,
+            "total": 2,
+            "selected": "true",
+            "aligned": true
+          }
+        ],
+        "newTab": true,
+        "callsAfterSwitch": false
+      },
+      "errors": 0,
+      "focus": true,
+      "browserMs": 16241,
+      "mcp": true
+    },
+    {
+      "name": "empty",
+      "elements": [
+        2,
+        17
+      ],
+      "api": [
+        {
+          "kind": "turns",
+          "ms": 335,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 147,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 100,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 45,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 1678,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 46,
+          "trace": true
+        }
+      ],
+      "facts": {
+        "status": 200,
+        "total": 0,
+        "empty": "暂无问询记录",
+        "adjustTime": false,
+        "noNotice": false
+      },
+      "errors": 0,
+      "focus": true,
+      "browserMs": 3178,
+      "mcp": true
+    },
+    {
+      "name": "zero-turns",
+      "elements": [
+        5,
+        10
+      ],
+      "api": [
+        {
+          "kind": "turns",
+          "ms": 1649,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 39,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 75,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 26,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 19,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 43,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 36,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 30,
+          "trace": true
+        }
+      ],
+      "facts": {
+        "noMatch": "暂无问询记录",
+        "clear": true,
+        "defaultClass": "true"
+      },
+      "errors": 0,
+      "focus": true,
+      "browserMs": 2212,
+      "mcp": true
+    },
+    {
+      "name": "zero-calls",
+      "elements": [
+        5,
+        10
+      ],
+      "api": [
+        {
+          "kind": "audit",
+          "ms": 315,
+          "trace": true
+        },
+        {
+          "kind": "audit",
+          "ms": 525,
+          "trace": false
+        },
+        {
+          "kind": "facets",
+          "ms": 545,
+          "trace": true
+        }
+      ],
+      "facts": {
+        "noMatch": "暂无记录",
+        "clear": true,
+        "defaultClass": "true"
+      },
+      "errors": 0,
+      "focus": true,
+      "browserMs": 1674,
+      "mcp": true
+    },
+    {
+      "name": "shapes",
+      "elements": [
+        12
+      ],
+      "api": [
+        {
+          "kind": "turns",
+          "ms": 4086,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 5716,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 493,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 7176,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 3817,
+          "trace": true
+        }
+      ],
+      "facts": {
+        "shapes": [
+          {
+            "key": "fail_then_ok",
+            "status": 200,
+            "count": 2,
+            "total": 2,
+            "selected": 1,
+            "aligned": true,
+            "tags": true,
+            "multiple": false
+          },
+          {
+            "key": "all_failed",
+            "status": 200,
+            "count": 9,
+            "total": 9,
+            "selected": 1,
+            "aligned": true,
+            "tags": true,
+            "multiple": false
+          },
+          {
+            "key": "budget_stop",
+            "status": 200,
+            "count": 2,
+            "total": 2,
+            "selected": 1,
+            "aligned": true,
+            "tags": true,
+            "multiple": false
+          },
+          {
+            "key": "truncated_delivery",
+            "status": 200,
+            "count": 0,
+            "total": 0,
+            "selected": 1,
+            "aligned": true,
+            "tags": true,
+            "multiple": false
+          }
+        ]
+      },
+      "errors": 0,
+      "focus": true,
+      "browserMs": 22756,
+      "mcp": true
+    },
+    {
+      "name": "drawer",
+      "elements": [
+        8,
+        9,
+        14,
+        15,
+        19,
+        20
+      ],
+      "api": [
+        {
+          "kind": "drawer",
+          "ms": 1604,
+          "trace": true
+        },
+        {
+          "kind": "association-revisions",
+          "ms": 1607,
+          "trace": false
+        },
+        {
+          "kind": "turns",
+          "ms": 2522,
+          "trace": true
+        },
+        {
+          "kind": "step",
+          "ms": 1420,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 1184,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 4239,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 93,
+          "trace": true
+        }
+      ],
+      "facts": {
+        "traceParam": true,
+        "traceReturned": true,
+        "direct": true,
+        "question": true,
+        "chain": true,
+        "inquiryId": true,
+        "sql": true,
+        "sqlSent": true,
+        "sqlExecuted": true,
+        "copySecondary": true,
+        "noExecute": true,
+        "headerPrimary": 0,
+        "output": true,
+        "delivery": false,
+        "attempt": true
+      },
+      "errors": 0,
+      "focus": true,
+      "browserMs": 4585,
+      "mcp": true
+    },
+    {
+      "name": "event",
+      "elements": [
+        16,
+        19
+      ],
+      "api": [
+        {
+          "kind": "step",
+          "ms": 3170,
+          "trace": true
+        },
+        {
+          "kind": "audit",
+          "ms": 4704,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 203,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 250,
+          "trace": true
+        },
+        {
+          "kind": "audit",
+          "ms": 2516,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 279,
+          "trace": true
+        }
+      ],
+      "facts": {},
+      "errors": 0,
+      "error": "TimeoutError",
+      "browserMs": 8961,
+      "mcp": true
+    },
+    {
+      "name": "missing",
+      "elements": [
+        19
+      ],
+      "api": [
+        {
+          "kind": "step",
+          "ms": 491,
+          "trace": true
+        },
+        {
+          "kind": "audit",
+          "ms": 871,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 92,
+          "trace": true
+        },
+        {
+          "kind": "audit",
+          "ms": 4396,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 236,
+          "trace": true
+        }
+      ],
+      "facts": {
+        "notice": true
+      },
+      "errors": 0,
+      "focus": true,
+      "browserMs": 1385,
+      "mcp": true
+    },
+    {
+      "name": "chain",
+      "elements": [
+        13
+      ],
+      "api": [
+        {
+          "kind": "drawer",
+          "ms": 371,
+          "trace": true
+        },
+        {
+          "kind": "association-revisions",
+          "ms": 440,
+          "trace": false
+        },
+        {
+          "kind": "association-revisions",
+          "ms": 669,
+          "trace": false
+        },
+        {
+          "kind": "drawer",
+          "ms": 687,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 2974,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 263,
+          "trace": true
+        }
+      ],
+      "facts": {
+        "previous": false,
+        "next": 0,
+        "expired": false
+      },
+      "errors": 0,
+      "focus": true,
+      "browserMs": 3051,
+      "mcp": true
+    },
+    {
+      "name": "delay",
+      "elements": [
+        3
+      ],
+      "api": [
+        {
+          "kind": "turns",
+          "ms": 2710,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 1300,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 64,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 1274,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 16,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 27,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 16,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 13,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 45,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 52,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 32,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 29,
+          "trace": true
+        },
+        {
+          "kind": "association-revisions",
+          "ms": 264,
+          "trace": false
+        },
+        {
+          "kind": "drawer",
+          "ms": 1745,
+          "trace": true
+        }
+      ],
+      "facts": {
+        "list": false,
+        "interactive": true,
+        "oldPending": 2,
+        "after": 2,
+        "active": "true",
+        "drawer": true
+      },
+      "errors": 0,
+      "focus": true,
+      "browserMs": 12643,
+      "mcp": true
+    },
+    {
+      "name": "listFailure",
+      "elements": [
+        4
+      ],
+      "api": [
+        {
+          "kind": "turns",
+          "ms": 4,
+          "trace": true
+        }
+      ],
+      "facts": {
+        "intercepted": 1,
+        "filter": "true",
+        "error": true,
+        "retry": true,
+        "grid": false
+      },
+      "errors": 0,
+      "focus": true,
+      "browserMs": 9725,
+      "mcp": true
+    },
+    {
+      "name": "facetAndStepFailure",
+      "elements": [
+        4,
+        7
+      ],
+      "api": [
+        {
+          "kind": "turns",
+          "ms": 195,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 2,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 389,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 4709,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 7,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 649,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 923,
+          "trace": true
+        },
+        {
+          "kind": "association-revisions",
+          "ms": 383,
+          "trace": false
+        },
+        {
+          "kind": "drawer",
+          "ms": 393,
+          "trace": true
+        },
+        {
+          "kind": "step",
+          "ms": 40,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 1807,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 8,
+          "trace": true
+        }
+      ],
+      "facts": {
+        "unavailable": true,
+        "siblings": 0,
+        "rows": 50,
+        "faults": 2,
+        "stepErrors": 1,
+        "local": true,
+        "drawer": true
+      },
+      "errors": 0,
+      "focus": true,
+      "browserMs": 10152,
+      "mcp": true
+    },
+    {
+      "name": "legacy",
+      "elements": [
+        7,
+        15
+      ],
+      "api": [
+        {
+          "kind": "association-revisions",
+          "ms": 132,
+          "trace": false
+        },
+        {
+          "kind": "drawer",
+          "ms": 138,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 246,
+          "trace": true
+        },
+        {
+          "kind": "step",
+          "ms": 183,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 160,
+          "trace": true
+        },
+        {
+          "kind": "turns",
+          "ms": 3987,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 257,
+          "trace": true
+        }
+      ],
+      "facts": {
+        "legacy": true
+      },
+      "errors": 0,
+      "focus": true,
+      "browserMs": 958,
+      "mcp": true
+    },
+    {
+      "name": "export",
+      "elements": [
+        8,
+        18
+      ],
+      "api": [
+        {
+          "kind": "audit",
+          "ms": 2493,
+          "trace": true
+        },
+        {
+          "kind": "audit",
+          "ms": 582,
+          "trace": false
+        },
+        {
+          "kind": "facets",
+          "ms": 600,
+          "trace": true
+        },
+        {
+          "kind": "export",
+          "ms": 3023,
+          "trace": false
+        },
+        {
+          "kind": "audit",
+          "ms": 2801,
+          "trace": true
+        },
+        {
+          "kind": "facets",
+          "ms": 9,
+          "trace": true
+        }
+      ],
+      "facts": {
+        "status": 200,
+        "download": true,
+        "more": false,
+        "large": false,
+        "secondary": true
+      },
+      "errors": 0,
+      "focus": true,
+      "browserMs": 7497,
+      "mcp": true
+    }
+  ]
+}

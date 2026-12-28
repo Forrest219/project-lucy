@@ -87,7 +87,7 @@ const NESTED_NULL_REASONS = {
   "setupInputs.questionText": "question text suppressed by fixture (questionTextSuppressed=true); null is the expected stored value",
   "expectedFields.questionText": "question text suppressed by fixture (questionTextSuppressed=true); expectedFields.questionText is null",
   "setupInputs.accessClass": "legacy unclassified fixture: access class is not stored on the legacy row; null is the expected state",
-  "setupInputs.deliveryTerminalState": "SQL-seeded shape fixture carries no REQ-0219 delivery terminal state (seed gap G2); shape derivation relies on outcome/truncated facts only",
+  "setupInputs.deliveryTerminalState": "No specific delivery terminal is required for this shape. SQL rows alone cannot establish delivery.",
   "expectedFields.deliveryStateRequiredForShape": "shape combination does not require delivery terminal state under D4; null means not required"
 };
 
@@ -337,12 +337,12 @@ function buildFuScenarios() {
 function buildShScenarios() {
   const FIXTURE_ID = "fixture:atu-atu-seed (SQL-seeded rows; user_id=atu_agent_001)";
   const tables = {
-    "SH-01": { label: "先失败后成功", shapeKey: "fail_then_ok", calls: [{ outcome: "failed", truncated: 0 }, { outcome: "ok", truncated: 0 }], delivery: null, shapes: ["fail_then_ok"], membership: ["fail_then_ok"] },
-    "SH-02": { label: "全部失败", shapeKey: "all_failed", calls: [{ outcome: "failed", truncated: 0 }, { outcome: "failed", truncated: 0 }], delivery: null, shapes: ["all_failed"], membership: ["all_failed"] },
-    "SH-03": { label: "最后一次预算终止", shapeKey: "budget_stop", calls: [{ outcome: "budget_exhausted", truncated: 0 }], delivery: null, shapes: ["budget_stop"], membership: ["budget_stop"] },
-    "SH-04": { label: "预算耗尽后续成功", shapeKey: null, calls: [{ outcome: "budget_exhausted", truncated: 0 }, { outcome: "ok", truncated: 0 }], delivery: null, shapes: [], membership: [] },
+    "SH-01": { label: "先失败后成功", shapeKey: "fail_then_ok", calls: [{ outcome: "error", truncated: 0 }, { outcome: "ok", truncated: 0 }], delivery: null, shapes: ["fail_then_ok"], membership: ["fail_then_ok"] },
+    "SH-02": { label: "全部失败", shapeKey: "all_failed", calls: [{ outcome: "error", truncated: 0 }, { outcome: "error", truncated: 0 }], delivery: null, shapes: ["all_failed"], membership: ["all_failed"] },
+    "SH-03": { label: "最后一次预算终止", shapeKey: "budget_stop", calls: [{ outcome: "budget_stop", truncated: 0 }], delivery: null, shapes: ["budget_stop"], membership: ["budget_stop"] },
+    "SH-04": { label: "预算耗尽后续成功", shapeKey: null, calls: [{ outcome: "budget_stop", truncated: 0 }, { outcome: "ok", truncated: 0 }], delivery: null, shapes: [], membership: [] },
     "SH-05": { label: "只有权限拒绝", shapeKey: "all_failed", calls: [{ outcome: "denied", truncated: 0 }], delivery: null, shapes: ["all_failed"], membership: ["all_failed"] },
-    "SH-06": { label: "只有数据库执行失败", shapeKey: "all_failed", calls: [{ outcome: "failed", truncated: 0 }], delivery: null, shapes: ["all_failed"], membership: ["all_failed"] },
+    "SH-06": { label: "只有数据库执行失败", shapeKey: "all_failed", calls: [{ outcome: "error", truncated: 0 }], delivery: null, shapes: ["all_failed"], membership: ["all_failed"] },
     "SH-07": { label: "成功且截断且交付终态 delivered", shapeKey: "truncated_delivery", calls: [{ outcome: "ok", truncated: 1 }], delivery: "delivered", shapes: ["truncated_delivery"], membership: ["truncated_delivery"] },
     "SH-08": { label: "成功且截断且交付终态 failed", shapeKey: null, calls: [{ outcome: "ok", truncated: 1 }], delivery: "failed", shapes: [], membership: [] },
     "SH-09": { label: "成功且截断且交付终态 pending", shapeKey: null, calls: [{ outcome: "ok", truncated: 1 }], delivery: "pending", shapes: [], membership: [] },
@@ -402,7 +402,7 @@ function buildShScenarios() {
       expectedError: null,
       nullReasons: { expectedError: "positive shape fixture; no request error expected" },
       shapeRuleNote: key === "SH-04"
-        ? "budget_exhausted 不是错误或拒绝 → fail_then_ok 不成立；保留为 SC-03 组合夹具，四快捷筛选均不命中"
+        ? "budget_stop 不是错误或拒绝 → fail_then_ok 不成立；保留为 SC-03 组合夹具，四快捷筛选均不命中"
         : key === "SH-08" || key === "SH-09"
           ? "截断但交付终态非 delivered → 不进入 truncated_delivery"
           : key === "SH-10"
@@ -428,10 +428,10 @@ function buildStepScenarios() {
     },
     "STEP-DBFAIL": {
       caseIds: ["ATU-05", "ATU-06"],
-      setupInputs: { stepClass: "database execution failure", outcome: "failed", sqlSent: true, sqlExec: "failed", externalErrorText: "UAT external error text (must not be shown raw on new rows)" },
+      setupInputs: { stepClass: "database execution failure", outcome: "error", sqlSent: true, sqlExec: "failed", externalErrorText: "UAT external error text (must not be shown raw on new rows)" },
       membership: { stepVisibleInDrawer: true, sharedWithCallsRowExpansion: true },
       counts: { steps: 1 },
-      fields: { outcome: "failed", sqlExec: "failed", sqlSent: true, externalErrorTextRendering: "placeholder (new row)", rawExternalErrorTextNotShown: true, resultCellValuesExposed: false }
+      fields: { outcome: "error", sqlExec: "failed", sqlSent: true, externalErrorTextRendering: "placeholder (new row)", rawExternalErrorTextNotShown: true, resultCellValuesExposed: false }
     },
     "STEP-DENIED": {
       caseIds: ["ATU-05", "ATU-06"],

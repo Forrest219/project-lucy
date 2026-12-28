@@ -1,0 +1,125 @@
+{
+  "baseline": {
+    "imageId": "sha256:470f08a94b8f2e74a7c20029141cd94c32255d7b7c108f9e7bf2ee7e07aed2ef",
+    "container": "eebbd0622276eaacc93f1d38c7bf6ccebfa3d35d782bf2dba9a2ec1262f81285",
+    "health": "healthy",
+    "gitSha": "ecc00558e0fdd4ec0e60cb3ddc76a7f9709b7d18",
+    "dirty": false,
+    "ready": true,
+    "version": "0.45.0",
+    "ktx": "0.16.0",
+    "volume": "lucy-trace-b3-1228_lucy-demo-data",
+    "inferred7d": 13490,
+    "cursor": 3275,
+    "maxSeq": 3275
+  },
+  "upgraded": {
+    "imageId": "sha256:9fd027b3a6b0e26f5f05761d52570823493a19e34e346e8c3ee1b11f2cb5facf",
+    "container": "0dd7c02479d0f10b8aba25dc0d9951b719a8df66d52163f56762418bef178da4",
+    "health": "healthy",
+    "gitSha": "dd14cc514d4da9f426a898c065e2c15944fe12cc",
+    "dirty": false,
+    "ready": true,
+    "version": "0.45.0",
+    "ktx": "0.16.0",
+    "volume": "lucy-trace-b3-1228_lucy-demo-data",
+    "inferred7d": 13496,
+    "cursor": 3834,
+    "maxSeq": 3834
+  },
+  "final": {
+    "imageId": "sha256:9fd027b3a6b0e26f5f05761d52570823493a19e34e346e8c3ee1b11f2cb5facf",
+    "container": "4be115e02a4456844a25cce628c21539a99d7a597c037d865895af1f606907d2",
+    "health": "healthy",
+    "gitSha": "dd14cc514d4da9f426a898c065e2c15944fe12cc",
+    "dirty": false,
+    "ready": true,
+    "version": "0.45.0",
+    "ktx": "0.16.0",
+    "volume": "lucy-trace-b3-1228_lucy-demo-data",
+    "inferred7d": 13520,
+    "cursor": 5763,
+    "maxSeq": 5763
+  },
+  "probe": {
+    "reachable": true,
+    "webui": true,
+    "mcp": true,
+    "webuiHealth": true,
+    "mcpEndpointReachable": true,
+    "mcpAuthenticated": true,
+    "faults": false,
+    "detail": {
+      "health": {
+        "endpoint": "/api/health",
+        "status": 200,
+        "ms": 2
+      },
+      "ping": {
+        "endpoint": "/mcp",
+        "status": 401,
+        "ms": 4
+      },
+      "initialize": {
+        "endpoint": "/mcp",
+        "status": 200,
+        "ms": 243
+      },
+      "toolsList": {
+        "endpoint": "/mcp",
+        "status": 200,
+        "ms": 16
+      },
+      "faults": {
+        "status": null,
+        "reason": "fault_hooks_disabled"
+      }
+    }
+  },
+  "scale": [
+    "",
+    "维度 | 下限 | 实测 | 判定 | 备注",
+    "--- | --- | --- | --- | ---",
+    "MySQL 夹具表数 | >=1200 | 1201 | PASS | uat_scale_mysql",
+    "MySQL 宽表 w_1000 列数 | >=1000 | 1000 | PASS |",
+    "业务种子 superstore_orders | >=1000 | 1000 | PASS |",
+    "业务种子 superstore_returns | >=60 | 60 | PASS |",
+    "业务种子 superstore_people | >=4 | 4 | PASS |",
+    "Hive 夹具表数 | >=600 | - | SKIPPED | lucy-uat-hive-hs2 未运行",
+    "Hive 宽表档 | 1500/1999/2000/3000/5000 列 | - | SKIPPED | 同上",
+    "正式角色数 | >=200 | 226 | PASS | access.yaml roles，模板另算",
+    "配置 Agent 人口 | >=500 | 575 | PASS | access.yaml users 全集，含未启用",
+    "足凭据 Agent（≥3） | >=500 | 563 | PASS | 总凭据 1701",
+    "凭据总量 | >=1500 | 1701 | PASS |",
+    "Wiki 页数 | >=300 | 501 | PASS |",
+    "Skill 数 | >=100 | 128 | PASS | frontmatter 含 name 的 .md/.markdown，递归口径同 loader",
+    "审计调用行（全历史） | >=1000000 | 1001935 | PASS | 未达标归 RACS 造数，不判 FAIL",
+    "审计调用行（30 天） | >=200000 | 155492 | WARN |",
+    "30 天活跃 Agent | >=100 | 504 | PASS | ops_calls 视图 distinct agent_id",
+    "",
+    "[scale-baseline] 已检查项全部达标（2 项 SKIPPED） → PASS"
+  ],
+  "seed": {
+    "slot": "ATU-v043",
+    "runId": "trace-b3-1228-r1",
+    "objectBindingsSha256": "5591d9395770dd2471b9a56b28c7273ad3be7086859130048e1d51d13b1ea455"
+  },
+  "writes": 185,
+  "bindings": 72,
+  "livePlaceholders": 45,
+  "cleanup": {
+    "receipt": "{ removed: 192, second: 0 }",
+    "remainingByTable": {
+      "access_log": 0,
+      "conversation_turns": 0,
+      "inferred_turns": 0,
+      "inquiry_correlation_serial": 0,
+      "trace_events": 0,
+      "evidence_events": 0,
+      "access_trace_span": 0,
+      "audit_maintenance_log": 0
+    },
+    "remainingProjectContainers": 0,
+    "volumesRetained": true
+  }
+}

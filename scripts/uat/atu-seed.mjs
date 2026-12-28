@@ -18,7 +18,7 @@
  *   AUDIT_DB=/tmp/atu.sqlite node scripts/uat/atu-seed.mjs cleanup --manifest <resolved.json> --out <dir>
  */
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { lstat, realpath, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -112,46 +112,66 @@ export function allScenarioIds() {
   return Object.values(SCENARIO_GROUPS).flatMap((g) => g.ids);
 }
 
-/**
- * 真实入口探针（切片 3）：探测 WebUI health、MCP ping 与故障钩子可达性。
- * 只有全部可达时，READ/TOKEN/FAULT/Wm 组才允许执行真实入口；否则由 oracle 记 BLOCKED。
- * 不伪造产品输出，只做可达性判定。
- */
-export async function probeLiveStack(environment) {
-  const result = { reachable: false, webui: false, mcp: false, faults: false, detail: {} };
-  if (!environment?.webuiUrl || !environment?.mcpUrl) {
-    result.detail.reason = "environment.webuiUrl/mcpUrl missing";
-    return result;
-  }
-  const webuiBase = String(environment.webuiUrl).replace(/\/$/, "");
+async function readProbeIdentity(dir) {
+  if (!dir) return null;
   try {
-    const health = await fetch(`${webuiBase}/api/health`, { signal: AbortSignal.timeout(3_000) });
-    result.webui = health.ok;
-    result.detail.webuiStatus = health.status;
-  } catch (error) {
-    result.detail.webuiError = String(error?.message ?? error);
+    const root = await realpath(dir);
+    const file = path.join(root, "identity-tokens.json");
+    const info = await lstat(file);
+    const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+    if (root === repo || root.startsWith(repo + path.sep) || !info.isFile()
+      || (info.mode & 0o777) !== 0o600 || ((await lstat(root)).mode & 0o077)) return null;
+    const identity = JSON.parse(await readFile(file, "utf8"))["ID-I"]?.token;
+    return typeof identity === "string" && identity.length ? identity : null;
+  } catch { return null; }
+}
+
+/** Reachability, authenticated protocol and fault control are independent facts. */
+export async function probeLiveStack(environment, {
+  dir = process.env.ATU_SECRETS_DIR, enableFaults = process.env.LUCY_AUDIT_TEST_FAULTS === "1"
+} = {}) {
+  const result = { reachable: false, webui: false, mcp: false, webuiHealth: false,
+    mcpEndpointReachable: false, mcpAuthenticated: false, faults: false, detail: {} };
+  const webui = environment?.webuiUrl?.replace(/\/$/, "");
+  const mcp = environment?.mcpUrl;
+  if (!webui || !mcp) return result;
+  async function observe(name, endpoint, run) {
+    const start = performance.now();
+    let response;
+    try { response = await run(); } catch { /* status 0, no credentials or raw URLs in the receipt */ }
+    result.detail[name] = { endpoint, status: response?.status ?? 0, ms: Math.round(performance.now() - start) };
+    return response;
   }
-  try {
-    const mcp = await fetch(String(environment.mcpUrl), {
-      method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: "atu-probe", method: "ping", params: {} }),
-      signal: AbortSignal.timeout(3_000)
-    });
-    result.mcp = mcp.ok;
-    result.detail.mcpStatus = mcp.status;
-  } catch (error) {
-    result.detail.mcpError = String(error?.message ?? error);
+  const get = url => fetch(url, { redirect: "error", signal: AbortSignal.timeout(3000) });
+  const health = await observe("health", "/api/health", () => get(webui + "/api/health"));
+  result.webuiHealth = result.webui = health?.status === 200;
+  const ping = await observe("ping", "/mcp", () => fetch(mcp, {
+    method: "POST", redirect: "error", signal: AbortSignal.timeout(3000),
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: "atu-probe", method: "ping", params: {} })
+  }));
+  result.mcpEndpointReachable = result.mcp = ping?.status === 401 || ping?.ok === true;
+  result.reachable = result.webuiHealth && result.mcpEndpointReachable;
+  const local = /^http:\/\/127\.0\.0\.1:\d+\/mcp$/.test(mcp) && /^http:\/\/127\.0\.0\.1:\d+$/.test(webui);
+  const project = environment.composeProject;
+  if (local && /^lucy-(atu-|trace-)/.test(project)) {
+    const token = await readProbeIdentity(dir);
+    if (token) {
+      const { IqcMcpClient } = await import("./iqc-driver-lib.mjs");
+      const client = new IqcMcpClient({ mcpUrl: mcp, token, label: "atu-probe" });
+      const init = await observe("initialize", "/mcp", () => client.init());
+      if (init?.status === 200 && init.json?.result?.protocolVersion) {
+        const list = await observe("toolsList", "/mcp", () => client.listTools());
+        result.mcpAuthenticated = list?.status === 200 && Array.isArray(list.json?.result?.tools);
+      }
+    }
+    if (enableFaults && project === "lucy-atu-v043-iso-20261218") {
+      const endpoint = "/api/admin/audit/test-faults";
+      const faults = await observe("faults", endpoint, () => get(webui + endpoint));
+      result.faults = faults?.status === 200;
+    }
   }
-  // 故障钩子仅在 LUCY_AUDIT_TEST_FAULTS=1 时可达；生产默认 404。
-  try {
-    const faults = await fetch(`${webuiBase}/api/admin/audit/test-faults`, { signal: AbortSignal.timeout(2_000) });
-    result.faults = faults.ok;
-    result.detail.faultsStatus = faults.status;
-  } catch (error) {
-    result.detail.faultsError = String(error?.message ?? error);
-  }
-  result.reachable = Boolean(result.webui && result.mcp);
+  result.detail.faults ??= { status: null, reason: "fault_hooks_disabled" };
   return result;
 }
 
@@ -214,23 +234,31 @@ function insertRow(db, table, row) {
 
 /**
  * 把场景计划真实写入 audit.sqlite。
- * @returns {{ seeded: number, live: number, blocked: string[] }}
+ * liveScenarios 仅记录执行前置。真实验收由独立驱动完成。
  */
 export function seedDatabase(db, { scenarioPlan, expected, probe }) {
-  const now = Date.now();
-  const runTag = scenarioPlan.runId || "atu-run";
+  const now = Date.parse(scenarioPlan.generatedAt);
+  const runTag = seedRunTag(scenarioPlan);
   const seedPrefix = scenarioPlan.seedPrefix || ATU_SEED_PREFIX;
   let seeded = 0;
-  let live = 0;
+  const liveScenarios = [];
   const blocked = [];
 
   const rowTime = (dayOffset) => iso(now - dayOffset * MS_DAY);
-  const reqId = (baseId) => `${seedPrefix}${baseId}-${sha256(`${runTag}:${baseId}`).slice(0, 8)}`;
+  const reqId = (baseId) => `${seedPrefix}${baseId}-${runTag}`;
 
-  // 场景 → 期望形态（供 oracle 独立核对；不从被测接口回填）。
-  const expectedById = new Map(
-    (expected?.scenarios ?? []).map((s) => [s.scenarioId, s])
-  );
+  // Track actual row identifiers independently of the prewritten oracle.
+  const bindings = {};
+  let binding;
+  function* scenarios(group) {
+    for (const item of scenarioGroup(scenarioPlan, group)) {
+      binding = { scenarioId: item.baseId, status: "seeded", turnIds: [], calls: [], maintenanceIds: [] };
+      yield item;
+      if (binding.turnIds.length || binding.calls.length || binding.maintenanceIds.length) {
+        bindings[item.baseId] = binding;
+      }
+    }
+  }
 
   const insertTurn = (turn, meta) => {
     if (!hasTable(db, "conversation_turns")) return null;
@@ -251,8 +279,8 @@ export function seedDatabase(db, { scenarioPlan, expected, probe }) {
     if (columnExists(db, "conversation_turns", "question_hash") && turn.question_hash !== undefined) {
       row.question_hash = turn.question_hash;
     }
-    if (columnExists(db, "conversation_turns", "inquiry_base_access_class") && turn.accessClass !== undefined) {
-      row.inquiry_base_access_class = turn.accessClass;
+    if (columnExists(db, "conversation_turns", "inquiry_base_access_class")) {
+      row.inquiry_base_access_class = turn.accessClass === undefined ? "interactive" : turn.accessClass;
     }
     if (columnExists(db, "conversation_turns", "question_text") && turn.questionText !== undefined) {
       row.question_text = turn.questionText;
@@ -264,6 +292,7 @@ export function seedDatabase(db, { scenarioPlan, expected, probe }) {
       row.question_truncated = turn.truncated;
     }
     insertRow(db, "conversation_turns", row);
+    binding.turnIds.push(row.turn_id);
     seeded += 1;
     return meta;
   };
@@ -299,18 +328,30 @@ export function seedDatabase(db, { scenarioPlan, expected, probe }) {
       request_id: log.request_id,
       response_row_count: log.response_row_count ?? 1,
       role_ids: JSON.stringify(log.role_ids ?? ["atu_role_001"]),
-      eval_mark: log.eval_mark ?? 0
+      eval_mark: log.eval_mark ?? (log.accessClass === "probe" ? 1 : 0)
     };
     if (columnExists(db, "access_log", "lucy_turn_id") && log.lucy_turn_id) row.lucy_turn_id = log.lucy_turn_id;
     if (columnExists(db, "access_log", "tool") && log.args_summary !== undefined) row.args_summary = log.args_summary;
     if (columnExists(db, "access_log", "tables") && log.tables !== undefined) row.tables = log.tables;
-    if (columnExists(db, "access_log", "access_class") && log.accessClass !== undefined) {
-      row.access_class = log.accessClass;
+    // Raw audit status fields do not establish an ingress delivery terminal.
+    // The latter requires an operation in the actual ledger and projection.
+    if (!log.legacy) {
+      const denied = row.outcome === "denied";
+      const budget = row.outcome === "budget_stop";
+      const ok = row.outcome === "ok";
+      row.call_access_class = log.accessClass ?? "interactive";
+      row.primary_status = denied ? "denied" : budget ? "budget_stopped" : ok ? "succeeded" : "failed";
+      row.authorization_status = denied ? "denied" : "allowed";
+      row.execution_status = denied || budget ? "not_executed" : ok ? "succeeded" : "failed";
+      row.transport_status = log.transportStatus ?? "succeeded";
+      row.usability_status = ok ? (log.response_truncated ? "partial" : "usable") : "not_applicable";
+      row.delivery_status = log.deliveryStatus ?? "sent";
     }
     if (columnExists(db, "access_log", "response_truncated") && log.response_truncated !== undefined) {
       row.response_truncated = log.response_truncated;
     }
     const info = insertRow(db, "access_log", row);
+    binding.calls.push({ id: Number(info.lastInsertRowid), requestId: row.request_id });
     seeded += 1;
     return info?.lastInsertRowid ?? null;
   };
@@ -349,7 +390,7 @@ export function seedDatabase(db, { scenarioPlan, expected, probe }) {
 
   const insertMaintenance = (row) => {
     if (!hasTable(db, "audit_maintenance_log")) return;
-    insertRow(db, "audit_maintenance_log", {
+    const info = insertRow(db, "audit_maintenance_log", {
       ts: row.ts,
       event_type: row.event_type ?? "atu-seed",
       actor: ATU_SEED_ACTOR,
@@ -362,12 +403,13 @@ export function seedDatabase(db, { scenarioPlan, expected, probe }) {
       after_digest: row.after_digest ?? "",
       request_id: row.request_id ?? null
     });
+    binding.maintenanceIds.push(Number(info.lastInsertRowid));
     seeded += 1;
   };
 
   db.transaction(() => {
     // ---- SRC 接入类别（交互式 6 / 集成 30 调用 / 探针 5 / 混合 2 / 未分类）----
-    for (const s of scenarioGroup(scenarioPlan, "SRC")) {
+    for (const s of scenarios("SRC")) {
       const t = rowTime(s.dayOffset);
       if (s.baseId === "SRC-G-01") {
         // 集成身份 1 个会话 30 次调用
@@ -397,6 +439,7 @@ export function seedDatabase(db, { scenarioPlan, expected, probe }) {
             created_at: t,
             question_source: unreported ? "unreported" : "reported_tool",
             accessClass: "interactive",
+            suppressed: 0,
             questionText: unreported ? null : `交互式问询 ${s.baseId}`
           },
           { scenarioId: s.scenarioId }
@@ -407,7 +450,7 @@ export function seedDatabase(db, { scenarioPlan, expected, probe }) {
 
     // ---- FU 追问链（同会话 3 条 / 换行连续空格 / 隐私关闭 / 截断 / 前序过期）----
     const fuChain01 = reqId("FU-CHAIN-01");
-    for (const s of scenarioGroup(scenarioPlan, "FU")) {
+    for (const s of scenarios("FU")) {
       const t = rowTime(s.dayOffset);
       const turnId = reqId(s.baseId);
       const base = { turn_id: turnId, created_at: t, question_source: "reported_tool", accessClass: "interactive" };
@@ -429,12 +472,12 @@ export function seedDatabase(db, { scenarioPlan, expected, probe }) {
 
     // ---- SH 结果形态（十一形态 A/B + 无查数负控；SC-03）----
     const SHAPE_SEQUENCES = {
-      "SH-01": [["failed"], ["ok"]],           // 先失败后成功
-      "SH-02": [["failed"], ["failed"]],        // 全部失败
-      "SH-03": [["budget_exhausted"]],          // 最后一次预算终止
-      "SH-04": [["budget_exhausted"], ["ok"]],  // 预算耗尽后续成功
+      "SH-01": [["error"], ["ok"]],           // 先失败后成功
+      "SH-02": [["error"], ["error"]],        // 全部失败
+      "SH-03": [["budget_stop"]],          // 最后一次预算终止
+      "SH-04": [["budget_stop"], ["ok"]],  // 预算耗尽后续成功
       "SH-05": [["denied"]],                    // 只有权限拒绝
-      "SH-06": [["failed"]],                    // 只有数据库执行失败
+      "SH-06": [["error"]],                    // 只有数据库执行失败
       "SH-07": [["ok"]],                        // 成功且截断且交付 delivered
       "SH-08": [["ok"]],                        // 成功且截断但交付 failed
       "SH-09": [["ok"]],                        // 成功且截断且交付 pending
@@ -442,7 +485,7 @@ export function seedDatabase(db, { scenarioPlan, expected, probe }) {
       "SH-11": [["ok"]]                         // 跨时间范围的问询
     };
     const TRUNCATED_SHAPES = new Set(["SH-07", "SH-08", "SH-09"]);
-    for (const s of scenarioGroup(scenarioPlan, "SH")) {
+    for (const s of scenarios("SH")) {
       const t = rowTime(s.dayOffset);
       const turnId = reqId(s.baseId);
       const shapeKey = s.baseId.split("-").slice(0, 2).join("-");
@@ -464,6 +507,8 @@ export function seedDatabase(db, { scenarioPlan, expected, probe }) {
           request_id: `${reqId(s.baseId)}-${i}`,
           lucy_turn_id: turnId,
           outcome,
+          deliveryStatus: shapeKey === "SH-09" || shapeKey === "SH-08" ? "prepared" : "sent",
+          transportStatus: shapeKey === "SH-08" ? "failed" : "succeeded",
           response_truncated: truncated
         });
       });
@@ -472,16 +517,16 @@ export function seedDatabase(db, { scenarioPlan, expected, probe }) {
     // ---- STEP 步骤（四类查数 + 交付终态样本 + 改造前行）----
     const STEP_OUTCOME = {
       "STEP-OK": "ok",
-      "STEP-DBFAIL": "failed",
+      "STEP-DBFAIL": "error",
       "STEP-DENIED": "denied",
       "STEP-RECOVER": "ok",
-      "STEP-PRESEND": "failed",
-      "STEP-MIDSEND": "failed",
+      "STEP-PRESEND": "ok",
+      "STEP-MIDSEND": "ok",
       "STEP-PENDING": "ok",
-      "STEP-DIRECT": "ok",
+      "STEP-DIRECT": "denied",
       "STEP-LEGACY": "ok"
     };
-    for (const s of scenarioGroup(scenarioPlan, "STEP")) {
+    for (const s of scenarios("STEP")) {
       const t = rowTime(s.dayOffset);
       const turnId = reqId(s.baseId);
       insertTurn({ turn_id: turnId, created_at: t, question_source: "reported_tool", accessClass: "interactive" }, { scenarioId: s.scenarioId });
@@ -489,6 +534,9 @@ export function seedDatabase(db, { scenarioPlan, expected, probe }) {
         ts: t,
         request_id: reqId(s.baseId),
         lucy_turn_id: turnId,
+        legacy: s.baseId === "STEP-LEGACY",
+        deliveryStatus: ["STEP-PRESEND", "STEP-MIDSEND", "STEP-PENDING"].includes(s.baseId) ? "prepared" : "sent",
+        transportStatus: ["STEP-PRESEND", "STEP-MIDSEND"].includes(s.baseId) ? "failed" : "succeeded",
         outcome: STEP_OUTCOME[s.baseId] ?? "ok"
       });
       insertSpan({ span_id: reqId(s.baseId), trace_id: reqId(s.baseId), access_log_id: logId, stage: "admission", started_at_ms: now - s.dayOffset * MS_DAY });
@@ -504,10 +552,11 @@ export function seedDatabase(db, { scenarioPlan, expected, probe }) {
       "GAP-NOEVICTION": { event_type: "no_eviction", scanned: 30, matched: 0, updated: 0 },
       "GAP-EVICTION": { event_type: "eviction_reached", scanned: 366, matched: 12, updated: 12 }
     };
-    for (const s of scenarioGroup(scenarioPlan, "GAP")) {
+    for (const s of scenarios("GAP")) {
       const spec = GAP_SPEC[s.baseId] ?? { event_type: s.baseId, scanned: 0, matched: 0, updated: 0 };
       insertMaintenance({
         ts: rowTime(s.dayOffset),
+        request_id: reqId(s.baseId),
         event_type: spec.event_type,
         reason: s.baseId,
         scanned: spec.scanned,
@@ -526,7 +575,7 @@ export function seedDatabase(db, { scenarioPlan, expected, probe }) {
       "EXP-LATE": 1,         // 迟到行
       "EXP-FILTER-CHANGE": 1
     };
-    for (const s of scenarioGroup(scenarioPlan, "EXP")) {
+    for (const s of scenarios("EXP")) {
       const t = rowTime(s.dayOffset);
       const turnId = reqId(s.baseId);
       insertTurn({ turn_id: turnId, created_at: t, question_source: "reported_tool", accessClass: "interactive" }, { scenarioId: s.scenarioId });
@@ -546,7 +595,7 @@ export function seedDatabase(db, { scenarioPlan, expected, probe }) {
       "DEEPLINK-CONFLICT": { prefix: "lucy_", deleted: false },
       "DEEPLINK-MISSING": { prefix: "lucy_", deleted: true }
     };
-    for (const s of scenarioGroup(scenarioPlan, "DEEPLINK")) {
+    for (const s of scenarios("DEEPLINK")) {
       const t = rowTime(s.dayOffset);
       const spec = DEEPLINK_SPEC[s.baseId] ?? { prefix: "lucy_", deleted: false };
       const turnId = reqId(s.baseId);
@@ -554,7 +603,7 @@ export function seedDatabase(db, { scenarioPlan, expected, probe }) {
       if (!spec.deleted) {
         insertTurn({ turn_id: turnId, created_at: t, question_source: "reported_tool", accessClass: "integration" }, { scenarioId: s.scenarioId });
       }
-      insertAccessLog({ ts: t, request_id: reqId(s.baseId), lucy_turn_id: spec.deleted ? null : turnId, tool: "lucy_query" });
+      insertAccessLog({ ts: t, request_id: reqId(s.baseId), lucy_turn_id: spec.deleted ? null : turnId, tool: "lucy_query", accessClass: "integration" });
     }
 
     // ---- EMPTY / ZERO-MATCH（空态）----
@@ -564,57 +613,62 @@ export function seedDatabase(db, { scenarioPlan, expected, probe }) {
     // 只写场景计划 + 入口探针；入口不可达记 BLOCKED，不伪造。
     for (const groupName of ["READ", "TOKEN", "MISC", "PERF"]) {
       for (const s of scenarioGroup(scenarioPlan, groupName)) {
-        if (probe?.reachable === true) {
-          live += 0; // 真实入口执行由 atu-suite-runner 负责；此处仅登记。
-        } else if (!blocked.includes(s.scenarioId)) {
-          blocked.push(s.scenarioId);
-        }
+        const blockedBy = s.baseId.startsWith("FAULT-") && !probe?.faults ? "fault_hooks_disabled"
+          : !probe?.mcpAuthenticated ? (probe?.detail?.initialize ? "identity_auth_failed" : "missing_identity_token")
+          : !probe.webuiHealth ? "webui_unavailable" : "live_driver_not_run";
+        liveScenarios.push({ scenarioId: s.scenarioId, status: "blocked", blockedBy });
+        blocked.push(s.scenarioId);
       }
     }
   })();
 
-  return { seeded, live, blocked };
+  return { seeded, live: 0, blocked, liveScenarios, bindings };
 }
 
 function scenarioGroup(scenarioPlan, group) {
   return scenarioPlan.groups.find((g) => g.group === group)?.scenarios ?? [];
 }
 
-/** 幂等清理：仅删本模块造数行（atu-atu- 前缀 / actor）。 */
-export function cleanupSeededRows(db) {
-  const prefix = ATU_SEED_PREFIX;
-  const like = `${prefix}%`;
+function seedRunTag(plan) {
+  if (!plan?.runId?.trim() || !/^atu-[a-zA-Z0-9-]*$/.test(plan.seedPrefix)) throw new Error("invalid ATU run namespace");
+  return sha256(plan.runId).slice(0, 16);
+}
+
+/** Only remove rows written by this run, never a shared actor or another run's seed. */
+export function cleanupSeededRows(db, plan) {
+  const tag = seedRunTag(plan);
+  const match = `${plan.seedPrefix}*-${tag}*`;
   const tables = [
-    ["access_log_sources", "access_log_id IN (SELECT id FROM access_log WHERE request_id LIKE ?)"],
-    ["access_trace_span", "trace_id LIKE ?"],
-    ["access_log_attribution_mutations", "access_log_id IN (SELECT id FROM access_log WHERE request_id LIKE ?)"],
-    ["query_artifact_access_log", "access_log_id IN (SELECT id FROM access_log WHERE request_id LIKE ?)"],
-    ["inferred_turn_access_logs", "inferred_turn_id LIKE ?"],
-    ["association_revisions", "original_turn_id LIKE ?"],
-    ["permission_snapshots", "hash LIKE ?"],
-    ["security_operation_projection", "operation_id LIKE ?"],
-    ["inquiry_registration_requests", "session_key LIKE ?"],
-    ["audit_maintenance_log", "actor = ?"],
-    ["evidence_events", "trace_id LIKE ?"],
-    ["trace_events", "trace_id LIKE ?"],
-    ["conversation_turns", "turn_id LIKE ?"],
-    ["inferred_turns", "inferred_turn_id LIKE ?"],
-    ["inquiry_correlation_serial", "correlation_key LIKE ?"],
-    ["access_log", "request_id LIKE ?"]
+    ["access_log_sources", "access_log_id IN (SELECT id FROM access_log WHERE request_id GLOB ?)"],
+    ["access_trace_span", "trace_id GLOB ?"],
+    ["audit_maintenance_log", "request_id GLOB ?"],
+    ["evidence_events", "trace_id GLOB ?"],
+    ["trace_events", "trace_id GLOB ?"],
+    ["access_log", "request_id GLOB ?"],
+    ["inquiry_correlation_serial", "correlation_key GLOB ?"],
+    ["conversation_turns", "turn_id GLOB ?"],
+    ["inferred_turns", "inferred_turn_id GLOB ?"]
   ];
-  let removed = 0;
-  db.transaction(() => {
-    for (const [table, where] of tables) {
-      if (!hasTable(db, table)) continue;
-      const arg = table === "audit_maintenance_log" ? ATU_SEED_ACTOR : like;
-      try {
-        removed += db.prepare(`DELETE FROM ${table} WHERE ${where}`).run(arg).changes || 0;
-      } catch {
-        /* 列不存在时跳过，不阻断清理 */
+  return db.transaction(() => {
+    let removed = 0;
+    if (hasTable(db, "inferred_turn_access_logs") && hasTable(db, "access_log")) {
+      const ids = db.prepare(`DELETE FROM inferred_turn_access_logs
+        WHERE access_log_id IN (SELECT id FROM access_log WHERE request_id GLOB ?)
+        RETURNING inferred_turn_id`).all(match);
+      removed += ids.length;
+      if (hasTable(db, "inferred_turns")) {
+        const dropEmpty = db.prepare(`DELETE FROM inferred_turns WHERE inferred_turn_id = ?
+          AND NOT EXISTS (SELECT 1 FROM inferred_turn_access_logs WHERE inferred_turn_id = ?)`);
+        for (const id of new Set(ids.map(row => row.inferred_turn_id))) {
+          removed += dropEmpty.run(id, id).changes;
+        }
       }
     }
+    for (const [table, where] of tables) {
+      if (hasTable(db, table)) removed += db.prepare(`DELETE FROM ${table} WHERE ${where}`).run(match).changes;
+    }
+    return removed;
   })();
-  return removed;
 }
 
 function parseFlags(argv) {
@@ -659,8 +713,13 @@ export async function runSeedCli(argv = process.argv.slice(2)) {
     const { default: Database } = await import("better-sqlite3");
   const db = new Database(auditDb, { fileMustExist: true });
   try {
+    const manifest = await readJsonFile(flags.manifest);
+    const scenarioPlan = buildScenarioPlan({
+      seedPrefix: manifest.json.scenarioPlan?.seedPrefix ?? manifest.json.fixtures?.seedPrefix ?? ATU_SEED_PREFIX,
+      runId: manifest.json.runId
+    });
     if (command === "cleanup") {
-      const removed = cleanupSeededRows(db);
+      const removed = cleanupSeededRows(db, scenarioPlan);
       await writeJson(path.join(flags.out, "cleanup-receipt.json"), {
         schema_version: 1,
         slot: "ATU-v043",
@@ -671,17 +730,15 @@ export async function runSeedCli(argv = process.argv.slice(2)) {
       return 0;
     }
 
-    const manifest = await readJsonFile(flags.manifest);
     const expected = flags.expected ? await readJsonFile(flags.expected) : null;
-    const scenarioPlan = buildScenarioPlan({
-      seedPrefix: manifest.json.scenarioPlan?.seedPrefix || ATU_SEED_PREFIX,
-      runId: manifest.json.runId || "atu-run"
-    });
-    const removedBefore = cleanupSeededRows(db);
-    const probe = flags["skip-network-probes"] === true ? null : await probeLiveStack(manifest.json.environment);
-    const result = seedDatabase(db, { scenarioPlan, expected: expected?.json, probe });
+    if (!expected || expected.json.runId !== scenarioPlan.runId) return 2;
     const planPath = path.join(flags.out, "scenario-plan.json");
     await writeJson(planPath, scenarioPlan);
+    const probe = flags["skip-network-probes"] === true ? null : await probeLiveStack(manifest.json.environment);
+    const { removedBefore, result } = db.transaction(() => ({
+      removedBefore: cleanupSeededRows(db, scenarioPlan),
+      result: seedDatabase(db, { scenarioPlan, expected: expected.json, probe })
+    }))();
     if (probe) await writeJson(path.join(flags.out, "live-probe.json"), probe);
     await writeJson(path.join(flags.out, "seed-receipt.json"), {
       schema_version: 1,
@@ -689,11 +746,13 @@ export async function runSeedCli(argv = process.argv.slice(2)) {
       runId: scenarioPlan.runId,
       seedPrefix: scenarioPlan.seedPrefix,
       scenarioPlanPath: planPath,
-      scenarioPlanSha256: sha256(JSON.stringify(scenarioPlan)),
+      scenarioPlanSha256: sha256(await readFile(planPath)),
       removedBefore,
+      bindings: result.bindings,
       seeded: result.seeded,
       live: result.live,
       blocked: result.blocked,
+      liveScenarios: result.liveScenarios,
       probeReachable: probe?.reachable ?? false,
       seededAt: new Date().toISOString()
     });

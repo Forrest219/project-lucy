@@ -239,6 +239,38 @@ export async function ior02(ctx) {
 
 // ── IOR-04：输出摘要对照 ─────────────────────────────────────────────────────
 
+// Tool names such as data_query_run are also snake_case. Free-form
+// messages cannot establish a code. Audit reasons may append :tool:detail.
+export function compareClientError(call, row) {
+  const result = call.json?.result;
+  const value = result?.data?.reason ?? call.payload?.parsed?.reason
+    ?? result?.structuredContent?.reason ?? call.json?.error?.data?.reason;
+  const code = typeof value === "string" && /^[a-z][a-z0-9_]{0,79}$/.test(value) ? value : null;
+  const matches = code !== null && [row?.decision_reason, row?.compiler_reason, row?.error_detail]
+    .some(reason => typeof reason === "string" && reason.split(":")[0] === code);
+  return { code, matches };
+}
+
+export function isCommitGateError(call) {
+  return call.status === 502 && call.json?.error?.data?.code === "RESPONSE_TOO_LARGE"
+    && !Object.hasOwn(call.json, "result");
+}
+
+export async function withCommitGateOversize(faults, send) {
+  const idle = state => state?.ok === true && state.config && !Object.keys(state.config).length
+    && state.events?.length === 0;
+  if (!idle(await faults.get())) throw new Error("ior_faults_not_idle");
+  try {
+    const armed = await faults.put({ commitGateOversize: 1 });
+    if (!armed?.ok || armed.config?.commitGateOversize !== 1) throw new Error("ior_fault_not_armed");
+    const call = await send();
+    return { call, state: await faults.get() };
+  } finally {
+    await faults.clear();
+    if (!idle(await faults.get())) throw new Error("ior_fault_restore_failed");
+  }
+}
+
 export async function ior04(ctx) {
   const { cfg } = ctx;
   const client = ctx.client();
@@ -283,13 +315,15 @@ export async function ior04(ctx) {
   } else checks.push(fail("ok_audit_row_present", "no_access_log_row", { requestId: ok }));
   // 失败行
   const clientErr = badCall.payload.text;
-  const code = (clientErr.match(/\b([a-z]+(?:_[a-z]+)+)\b/) ?? [])[1] ?? null;
+  const clientError = compareClientError(badCall, rBad);
   checks.push(cond("bad_client_received_error", badCall.payload.isError || /error|invalid|必须|required/i.test(clientErr), "bad_call_not_rejected", { text: clientErr.slice(0, 160) }));
   if (rBad) {
     checks.push(cond("bad_outcome_not_ok", rBad.outcome !== "ok", "bad_call_outcome_ok", { outcome: rBad.outcome }));
-    checks.push(cond("bad_error_code_equals_client", Boolean(code) && `${rBad.error_detail ?? ""} ${rBad.decision_reason ?? ""} ${rBad.compiler_reason ?? ""}`.includes(code), "error_code_mismatch", { clientCode: code, errorDetail: rBad.error_detail, decisionReason: rBad.decision_reason }));
+    checks.push(clientError.code === null
+      ? blocked("bad_error_code_equals_client", "structured_client_reason_unavailable")
+      : cond("bad_error_code_equals_client", clientError.matches, "error_code_mismatch", { clientCode: clientError.code }));
     const nsField = cols.find((c) => /next_step/i.test(c));
-    const clientKind = badCall.payload.parsed?.next_step?.kind ?? null;
+    const clientKind = badCall.json?.result?.data?.next_step?.kind ?? badCall.payload.parsed?.next_step?.kind ?? null;
     const lucyKinds = new Set(["empty_result", "scope_intersection_empty"]);
     if (!nsField) checks.push(fail("bad_next_step_kind_recorded", "next_step_kind_not_recorded_field_absent_in_schema", { clientNextStepKind: clientKind }));
     else if (!lucyKinds.has(clientKind)) checks.push(pass("bad_next_step_kind_not_lucy_generated", { field: nsField, clientKind }));
@@ -300,23 +334,27 @@ export async function ior04(ctx) {
   if (!faults.available) {
     checks.push(blocked("commit_gate_oversize_delivery_failed", faults.reason, { hint: "容器需 LUCY_AUDIT_TEST_FAULTS=1 且提供 LUCY_ADMIN_ID／LUCY_ADMIN_PASSWORD" }));
   } else {
-    await faults.clear();
-    await faults.put({ commitGateOversize: 1 });
     const ov = ctx.rid("s-oversize");
-    const call = await client.call("lucy_query", okArgs, { id: ov });
-    const state = await faults.get();
-    await faults.clear();
-    const ev = (state?.events ?? []).find((e) => e.kind === "commit_gate_oversize");
-    const [r] = await waitAuditRows(cfg.container, [ov]);
-    checks.push(cond("oversize_fault_injected", Boolean(ev?.operationId), "fault_not_injected", { events: state?.events?.length }));
-    checks.push(cond("oversize_client_got_error_not_prepared_content", call.payload.isError || !(call.payload.parsed?.rows?.length), "client_received_prepared_content", { text: call.payload.text.slice(0, 120) }));
+    const { call, state } = await withCommitGateOversize(faults, () => client.call("lucy_query", okArgs, { id: ov }));
+    const events = (state?.events ?? []).filter(e => e.kind === "commit_gate_oversize");
+    const [ev] = events;
+    const rows = await waitAuditRows(cfg.container, [ov]);
+    const [r] = rows;
+    checks.push(cond("oversize_fault_injected", events.length === 1 && !!ev.operationId
+      && rows.length === 1 && ev.operationId === r.operation_id, "fault_target_mismatch",
+      { events: events.length, rows: rows.length }));
+    checks.push(cond("oversize_client_got_error_not_prepared_content", isCommitGateError(call),
+      "unexpected_commit_gate_response", { status: call.status }));
     checks.push(cond("oversize_summary_keeps_prepared_content", Number(r?.response_row_count) === dataRows.length && Number(r?.response_row_count) > 0, "output_summary_lost_prepared_content", { auditRows: r?.response_row_count, expectedRows: dataRows.length }));
     if (ev?.operationId) {
       await sleep(1500);
       const f = readOperationFacts(cfg.container, [ev.operationId]);
       const d = deriveDelivery({ ledgerEvents: f.ledger[ev.operationId], sop: f.sop[ev.operationId], accessRows: f.access[ev.operationId], sopCursor: f.cursor });
       const lt = ledgerTerminal(f.ledger[ev.operationId]);
-      checks.push(cond("oversize_delivery_terminal_failed_with_actual_reason", d.state === "failed" && Boolean(d.reason) && d.reason !== "failed", "delivery_terminal_not_failed_with_reason", { derived: d, ledgerTerminal: lt, clientError: call.payload.text.slice(0, 120) }));
+      checks.push(cond("oversize_delivery_terminal_failed_with_actual_reason", d.state === "failed"
+        && d.reason === "response_too_large" && lt?.phase === "response_failed"
+        && lt.summary?.reason === d.reason, "delivery_terminal_not_failed_with_reason",
+        { derived: d, ledgerPhase: lt?.phase, ledgerReason: lt?.summary?.reason }));
     }
   }
   return caseResult("IOR-04", checks);
@@ -367,4 +405,40 @@ export async function ior11(ctx) {
 
 export async function ior12() {
   return skippedCase("IOR-12", IOR12_SKIP_REASON);
+}
+
+/** Read-only Day-0 cross-check of a normal MCP call. No IOR-01 wide-fixture verdict. */
+export async function inspectNormalQuery({ container, id, args, init, response }) {
+  const columns = auditColumns(container);
+  const missing = REQUIRED_NEW_COLUMNS.filter(name => !columns.includes(name));
+  if (missing.length) return { missing };
+  const rows = await waitAuditRows(container, [id], {
+    columns: "id,operation_id,request_id,tool,outcome,sql_text,sql_sha256,args_exec,attempts,call_access_class"
+  });
+  const row = rows[0];
+  const op = row?.operation_id;
+  if (!op) return { missing, rows: rows.length, reason: "missing_operation" };
+  let facts;
+  for (let i = 0; i < 12; i++) {
+    if (i) await sleep(250);
+    facts = readOperationFacts(container, [op]);
+    if (facts.sop[op]?.state === "delivered" && facts.cursor >= facts.lastSeq) break;
+  }
+  const events = facts.ledger[op] ?? [];
+  const sop = facts.sop[op];
+  const [ledger] = sqliteRows(container, "security", "SELECT MAX(seq) AS n FROM security_events");
+  return {
+    columns: REQUIRED_NEW_COLUMNS.length, missing,
+    initialized: init.status === 200 && !!init.json?.result?.protocolVersion,
+    requestId: id, operationId: op,
+    clientResult: response.status === 200 && response.json?.id === id && !!response.json?.result && !response.payload.isError,
+    clientSha256: response.entry.responseSha256,
+    rows: rows.length, tool: row.tool, outcome: row.outcome, accessClass: row.call_access_class,
+    argsMatch: expectedExecArgs(args).stored === row.args_exec,
+    sqlHash: !!row.sql_text && sha256Hex(row.sql_text) === row.sql_sha256,
+    attempt: safeJson(row.attempts)?.[0]?.result ?? null,
+    phases: events.map(e => e.phase), terminal: ledgerTerminal(events)?.phase ?? null,
+    projection: sop?.state ?? null, projectionSeq: sop?.last_seq ?? null,
+    accessRows: facts.access[op]?.length ?? 0, cursor: facts.cursor, lastSeq: facts.lastSeq, maxSeq: ledger.n
+  };
 }
