@@ -15607,7 +15607,10 @@ async function buildDenialRepairPayload(
       const statusCode = upstream.statusCode ?? 200;
       const reason = bodyLimitError?.reason
         ?? (statusCode >= 400 ? "upstream_error" : "allowed");
-      void auditMeta(identity, reason).then((meta) => {
+      // A socket close can run outside the request AsyncLocalStorage scope.
+      // Re-enter the owner context before resolving metadata and claiming its row.
+      void runWithTrace(traceContext, async () => {
+        const meta = await auditMeta(identity, reason);
         recordRequestAudit({
           ts: new Date().toISOString(),
           userId: identity.userId,

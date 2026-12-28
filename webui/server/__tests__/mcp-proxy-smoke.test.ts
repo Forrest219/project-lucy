@@ -407,6 +407,52 @@ describe("MCP proxy smoke", () => {
     }
   }, 15000);
 
+  it("IOR-06 keeps the ping receipt when the client closes during response preparation", async () => {
+    const upstream = createServer(async (req, res) => {
+      await readRequestBody(req);
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ jsonrpc: "2.0", id: "closing-ping", result: {} }));
+    });
+    await new Promise<void>(resolve => upstream.listen(0, "127.0.0.1", resolve));
+    process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";
+    process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
+    const { buildProxy } = await import("../proxy/mcp-proxy");
+    const { ReleaseLedger } = await import("../security/ledger");
+    const ledger = new ReleaseLedger();
+    const prepare = ledger.prepare.bind(ledger);
+    let release!: () => void;
+    const hold = new Promise<void>(resolve => { release = resolve; });
+    let ready!: (id: string) => void;
+    const prepared = new Promise<string>(resolve => { ready = resolve; });
+    vi.spyOn(ledger, "prepare").mockImplementation(async (ctx, summary) => {
+      const result = await prepare(ctx, summary);
+      ready(ctx.operationId);
+      await hold;
+      return result;
+    });
+    const { server, host } = buildProxy({ ledger });
+    await new Promise<void>(resolve => server.listen(0, host, resolve));
+    const controller = new AbortController();
+    try {
+      const call = fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`, {
+        method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+        body: JSON.stringify({ jsonrpc: "2.0", id: "closing-ping", method: "ping" }),
+        signal: controller.signal
+      }).catch(() => null);
+      const operationId = await prepared;
+      controller.abort();
+      expect(await call).toBeNull();
+      expect(await waitForAuditRow("closing-ping", 3000)).toMatchObject({
+        operation_id: operationId, ingress_kind: "protocol", trace_id: expect.stringMatching(/^trace_/)
+      });
+    } finally {
+      controller.abort();
+      release();
+      server.closeAllConnections();
+      await Promise.all([server, upstream].map(s => new Promise<void>(resolve => s.close(() => resolve()))));
+    }
+  }, 15000);
+
   it("HWS-07 holds HTTP before admission and applies current credentials exactly once", async () => {
     let hits = 0;
     const upstream = createServer(async (req, res) => {
