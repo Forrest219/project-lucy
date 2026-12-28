@@ -46,6 +46,20 @@ describe("REQ-0232 B: count_without_source repair is executable", () => {
     expect(repair).toContain("orders.row_count");
   });
 
+  it.each(["count(*) ", "COUNT(1)"])("requires a source for %s even beside a qualified distinct count", expr => {
+    const args = {
+      dimensions: [{ field: "returns.returned" }],
+      filters: [{ field: "returns.is_deleted", op: "eq", value: 0 }],
+      measures: [
+        { expr: "count(distinct returns.order_id)", name: "order_cnt" },
+        { expr, name: "row_cnt" }
+      ]
+    };
+    expect(repairFor(args)).toContain("count(returns.");
+    args.measures[1].expr = "count(returns.id)";
+    expect(countWithoutSourceBeforeAcl("lucy_query", args)).toBeNull();
+  });
+
   it("stays generic when two different sources are qualified", () => {
     const repair = repairFor({
       measures: ["count(*)"],

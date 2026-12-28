@@ -32,6 +32,7 @@ describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wi
     expect(databaseQueryGuide(visible, "canonical")).toContain("同一行");
     const grouping = databaseQueryGuide(visible, "canonical");
     expect(grouping).toContain("关联表的筛选字段");
+    expect(grouping).toMatch(/count\(source.key\).*count\(distinct source.business_key\).*其他度量.*禁止 count\(\*\).*count\(1\)/);
     expect(grouping).toMatch(/nameKind.*source.*table.*完整物理表名/);
     expect(grouping).toMatch(/source.column.*单表能回答.*一对多.*保留原条件.*不要原样重试/);
     expect(grouping).toMatch(/dimensions.*区域和负责人共同分组.*同名.*分别列出/);

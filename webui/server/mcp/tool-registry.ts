@@ -15,6 +15,9 @@ import { isDataModelingEnabled } from "../modules/data-modeling/config.js";
 
 export const TOOL_REGISTRY_VERSION = "mcp-tool-registry-v1";
 
+export const QUERY_COUNT_GUIDE =
+  "计行数优先用已声明的行数度量，否则用 count(source.key) 计非空主键。去重计数用 count(distinct source.business_key)，替换为实际业务键。即使维度、筛选或其他度量已带来源，每个计数表达式仍须单独限定来源，禁止 count(*) 和 count(1)。";
+
 export const ALLOWED_CANONICAL_PREFIXES = [
   "data_",
   "metric_",
@@ -150,7 +153,7 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     capabilityId: "cap.data.query.run",
     canonicalName: "data_query_run",
     title: "受控语义查询",
-    description: '执行受控语义查询。维度、过滤均用来源限定字段，例如 {"field":"source.region"}。只查询问题所需指标，不用一对多关联过滤放大聚合。先确认可见字段标识，勿用展示标签。优先用已定义的 "source.measure"。临时聚合示例 {"expr":"sum(source.amount)","name":"amount_sum"}。每个表达式都要带来源，输出名避开原列名。计行数可用已定义的行数度量，或对非空主键使用 count(source.key)。维度和排序用对象数组，勿按时间粒度别名排序。',
+    description: '执行受控语义查询。' + QUERY_COUNT_GUIDE + '维度、过滤均用来源限定字段，例如 {"field":"source.region"}。只查询问题所需指标，不用一对多关联过滤放大聚合。先确认可见字段标识，勿用展示标签。优先用已定义的 "source.measure"。临时聚合示例 {"expr":"sum(source.amount)","name":"amount_sum"}。每个表达式都要带来源，输出名避开原列名。维度和排序用对象数组，勿按时间粒度别名排序。',
     domain: "data",
     toolClass: "DataPlane",
     minLegacyGrant: ["lucy_query"],
