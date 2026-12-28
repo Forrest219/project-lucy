@@ -5,10 +5,10 @@
 | 文档类型 | 常青需求池单条正文 |
 | 稳定 ID | REQ-0326 |
 | 类型／优先级 | 需求／P1 |
-| 阶段 | S5｜v1.2 开发授权已获得，功能合同已收口 · [S5 验收](../../reviews/2026-12-27-req0326-s5.md)；2026-12-28 UX-HELP-010..014 增量已落地，待补复跑 UAT |
+| 阶段 | S5｜v1.2 正式 UAT 通过并已收口（2026-12-28 候选 7a3691e67；v1.1 全量 + v1.2 增量） |
 | 目标版本 | v0.45.0 同列车非核心，沿用草稿目标，排期未承诺 |
-| 授权边界 | 开发授权已获得。2026-12-27 委托人批准同域独立子站设计，授权分阶段开发，REQ-0215 单独验证；2026-12-28 批准 UX-HELP-010..014 修复与文档对齐。 |
-| 关联 | [Spec](../../specs/lucy-20261227-help-center-major-upgrade-spec.md) · [Plan](../../plans/lucy-20261227-help-center-major-upgrade-plan.md) · [测试套件](../../qa/uat/suites/req0326-help-center-major-upgrade/suite.md) · [审阅](../../reviews/2026-12-27-req0326-help-subsite-v11-review.md) |
+| 授权边界 | 开发授权已获得。2026-12-27 委托人批准同域独立子站设计，授权分阶段开发，REQ-0215 单独验证；2026-12-28 批准 UX-HELP-010..014 修复与文档对齐，并批准复盘与 S5 推进。 |
+| 关联 | [Spec](../../specs/lucy-20261227-help-center-major-upgrade-spec.md) · [Plan](../../plans/lucy-20261227-help-center-major-upgrade-plan.md) · [测试套件](../../qa/uat/suites/req0326-help-center-major-upgrade/suite.md) · [UAT 报告](../../qa/uat/suites/req0326-help-center-major-upgrade/runs/2026-12-28-7a3691e67/report.md) · [S5 复盘](../../reviews/2026-12-28-req0326-0320-s5-closure.md) |
 
 ## 谁遇到什么问题
 

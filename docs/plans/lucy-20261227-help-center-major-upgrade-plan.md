@@ -4,10 +4,10 @@
 |---|---|
 | 文档类型 / 版本 | 实施 Plan / v1.2 · 2026-12-28 |
 | 需求／目标 | [REQ-0326](../backlog/entries/REQ-0326-help-center-major-upgrade.md) · P1 · v0.45.0 非核心跟踪 |
-| 状态 | S5｜v1.2 开发授权已获得，功能合同已收口 · [S5 验收](../reviews/2026-12-27-req0326-s5.md)；2026-12-28 UX-HELP-010..014 增量已落地，待补复跑 UAT |
-| 授权边界 | 独立子站设计已获批准。2026-12-27 委托人授权实施，REQ-0215 单独补齐与验证后集成；2026-12-28 委托人批准 UX-HELP-010..014 修复与文档对齐。不改管理导航，不发布。 |
+| 状态 | S5｜v1.2 正式 UAT 通过并已收口（2026-12-28 候选 7a3691e67；v1.1 全量 + v1.2 增量） |
+| 授权边界 | 独立子站设计已获批准。2026-12-27 委托人授权实施，REQ-0215 单独补齐与验证后集成；2026-12-28 委托人批准 UX-HELP-010..014 修复与文档对齐，并批准复盘与 S5 推进。不改管理导航，不发布。 |
 | 架构对齐 | AUTH-01 · AUTH-06 · MCP §6.3 · ADJ-004 · ADJ-005 · AR-04 |
-| 验收 | [Spec](../specs/lucy-20261227-help-center-major-upgrade-spec.md) SC-01–13 · [HC-R0、HC-01–13](../qa/uat/suites/req0326-help-center-major-upgrade/cases.md) · [审阅](../reviews/2026-12-27-req0326-help-subsite-v11-review.md) |
+| 验收 | [Spec](../specs/lucy-20261227-help-center-major-upgrade-spec.md) SC-01–13 · [HC-R0、HC-01–13](../qa/uat/suites/req0326-help-center-major-upgrade/cases.md) · [v1.2 UAT 报告](../qa/uat/suites/req0326-help-center-major-upgrade/runs/2026-12-28-7a3691e67/report.md) · [S5 复盘](../reviews/2026-12-28-req0326-0320-s5-closure.md) · [v1.1 审阅](../reviews/2026-12-27-req0326-help-subsite-v11-review.md) |
 | 夹具档／复用 | lean，复用隔离项目 named volume。mip exempt，问询执行不变。 |
 
 ## 目标
