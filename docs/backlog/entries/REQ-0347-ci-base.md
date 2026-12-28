@@ -11,6 +11,7 @@
 
 - 任务｜复核 REQ-0341 与 REQ-0339 的收口条件。
 - 证据｜PR #293 连续同步后仍用旧事件基线，实际拟合并树父提交已改变。复核当前主干、事件、分支与合并树，拒绝非预期父提交。 见[专项记录](../../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-req0341/report.md)、[远端运行](https://github.com/Forrest219/project-lucy/actions/runs/52285941158)。
+- 复验补充｜版本检查夹具继承本机 Git 的 URL 重写，导致测试原点与设定的仓库不一致，失败日志可能含敏感配置。仅隔离夹具进程的 Git 配置并增加原点断言，保留实际审批及仓库匹配合同。
 - 决定｜继续。先做最小可区分对照，再按本项合同独立判定，不转移原需求阻断。
 
 [Spec](../../specs/lucy-20261228-req0347-ci-base-spec.md) · [Plan](../../plans/lucy-20261228-req0347-ci-base-plan.md)
