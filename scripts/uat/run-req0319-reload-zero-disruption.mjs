@@ -80,6 +80,22 @@ function compose(args, options = {}) {
   return docker([...COMPOSE, ...args], options);
 }
 
+function composeWithOverride(overrideFile, args, options = {}) {
+  return docker([
+    "compose",
+    "-f", "deploy/compose/docker-compose.sqlite-demo.yml",
+    "-f", "deploy/compose/docker-compose.customer-stability.yml",
+    "-f", overrideFile,
+    "-p", PROJECT, ...args
+  ], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    timeout: options.timeout ?? 180_000,
+    maxBuffer: 64 * 1024 * 1024,
+    env: composeEnv()
+  });
+}
+
 function composeAsync(args, options = {}) {
   return dockerAsync([...COMPOSE, ...args], options);
 }
@@ -224,7 +240,7 @@ async function mcp(token, sessionId, method, params, timeoutMs = 10_000) {
   const text = await response.text();
   let body = null;
   try { body = parseRpc(text); } catch { body = null; }
-  return { status: response.status, body, text, sessionId: response.headers.get("mcp-session-id") };
+  return { status: response.status, body, text, sessionId: response.headers.get("mcp-session-id"), retryAfter: response.headers.get("retry-after"), cacheControl: response.headers.get("cache-control") };
 }
 
 async function drainSample(method) {
@@ -395,48 +411,88 @@ async function main() {
   await record("UAT-0319-01", async () => {
     const beforeLogs = compose(["logs", "--no-color", "lucy"]);
     const beforeCoalesced = coalescedRecords(beforeLogs);
-    const sseSinks = await Promise.all(handshakeSessions.slice(0, 20).map(async (sessionId) => {
-      const sink = { status: 0, text: "" };
-      sink.stream = await openSse(sessionId, sink);
-      return sink;
-    }));
-    await sleep(300);
-    const writePromise = api(`/api/connections/${CONNECTION_ID}/enabled-tables`, {
-      method: "PUT",
-      body: JSON.stringify({ enabledTables: ["orders"], dryRun: false })
-    });
-    // Let the 1500ms coalescer debounce open the reload window before the
-    // 30 POSTs arrive, so they genuinely exercise reload admission buffering.
-    await sleep(1700);
-    const posts = Array.from({ length: 30 }, (_, index) => mcp(FULL_TOKEN, handshakeSessions[index % 20], "tools/list", {}));
-    const responses = await Promise.all(posts);
-    const write = await writePromise;
-    await sleep(500);
-    for (const sink of sseSinks) sink.stream.controller.abort();
-    await Promise.allSettled(sseSinks.map((sink) => sink.stream.task));
-    const afterLogs = compose(["logs", "--no-color", "lucy"]);
-    const newCoalesced = coalescedRecords(afterLogs).slice(beforeCoalesced.length);
-    const bufferedRequestsReleased = newCoalesced.reduce((sum, record) => sum + (record.bufferedRequestsReleased ?? 0), 0);
-    const continuityAfter = await captureProcessContinuityHttp({ baseUrl: WEB, cookie: session.cookie, sinceMs: continuityBefore.serverNowMs ?? Date.now() });
-    const continuity = evaluateProcessContinuity(continuityBefore, continuityAfter);
-    const violations = continuity.violations;
-    const failures503 = responses.filter((response) => response.status === 503).length;
-    const failuresOther = responses.filter((response) => response.status !== 200 && response.status !== 503).length;
-    const failedResult = responses.filter((response) => !response.body?.result).length;
-    const reloadEvents = sseSinks.filter((sink) => sink.text.includes("event: lucy_runtime_reload")).length;
-    assert(write.status === 200, `reload write failed: HTTP ${write.status} ${write.text.slice(0, 200)}`);
-    assert(failures503 === 0, `${failures503}/30 POST got 503 during short reload`);
-    assert(failuresOther === 0, `${failuresOther}/30 POST got non-200`);
-    assert(failedResult === 0, `${failedResult}/30 POST missing tools/list result`);
-    assert(bufferedRequestsReleased > 0, `bufferedRequestsReleased=${bufferedRequestsReleased} (expected > 0)`);
-    assert(sseSinks.every((sink) => sink.status === 200), `SSE statuses: ${JSON.stringify(sseSinks.map((sink) => sink.status))}`);
-    assert(reloadEvents === 20, `reloadEvents=${reloadEvents}/20`);
-    assert(violations.length === 0, `process continuity violations: ${JSON.stringify(violations)}`);
-    await api(`/api/connections/${CONNECTION_ID}/enabled-tables`, {
-      method: "PUT",
-      body: JSON.stringify({ enabledTables: ["orders", "people"], dryRun: false })
-    });
-    return { posts: 30, posts503: failures503, bufferedRequestsReleased, sse: 20, sse200: sseSinks.filter((sink) => sink.status === 200).length, reloadEvents, processRunId: continuityAfter.processRunId, violations: violations.length };
+    const parseSseFrames = (text) => text.split("\n\n").map((block) => {
+      const lines = block.split("\n");
+      let event = null; let data = null; let retry = null;
+      for (const line of lines) {
+        if (line.startsWith("event: ")) event = line.slice(7).trim();
+        else if (line.startsWith("data: ")) data = line.slice(6);
+        else if (line.startsWith("retry: ")) retry = Number(line.slice(7));
+      }
+      return event ? { event, data, retry } : null;
+    }).filter(Boolean);
+    const sseSinks = [];
+    try {
+      for (const sessionId of handshakeSessions.slice(0, 20)) {
+        const sink = { status: 0, text: "" };
+        sink.stream = await openSse(sessionId, sink);
+        sseSinks.push(sink);
+      }
+      await sleep(300);
+      const writePromise = api(`/api/connections/${CONNECTION_ID}/enabled-tables`, {
+        method: "PUT",
+        body: JSON.stringify({ enabledTables: ["orders"], dryRun: false })
+      });
+      // Let the 1500ms coalescer debounce open the reload window before the
+      // 30 POSTs arrive, so they genuinely exercise reload admission buffering.
+      await sleep(1700);
+      const posts = Array.from({ length: 30 }, (_, index) => mcp(FULL_TOKEN, handshakeSessions[index % 20], "tools/list", {}));
+      const responses = await Promise.all(posts);
+      const write = await writePromise;
+      await sleep(500);
+      for (const sink of sseSinks) sink.stream.controller.abort();
+      await Promise.allSettled(sseSinks.map((sink) => sink.stream.task));
+      const afterLogs = compose(["logs", "--no-color", "lucy"]);
+      const newCoalesced = coalescedRecords(afterLogs).slice(beforeCoalesced.length);
+      const continuityAfter = await captureProcessContinuityHttp({ baseUrl: WEB, cookie: session.cookie, sinceMs: continuityBefore.serverNowMs ?? Date.now() });
+      const continuity = evaluateProcessContinuity(continuityBefore, continuityAfter);
+      const violations = continuity.violations;
+      const targetGeneration = write.body?.data?.targetGeneration;
+      const generationRecord = newCoalesced.find((record) => record.generation === targetGeneration);
+      const failures503 = responses.filter((response) => response.status === 503).length;
+      const failuresOther = responses.filter((response) => response.status !== 200 && response.status !== 503).length;
+      const failedResult = responses.filter((response) => !response.body?.result).length;
+      const sseFrames = sseSinks.map((sink) => parseSseFrames(sink.text).filter((frame) => frame.event === "lucy_runtime_reload"));
+      const ssePayloads = sseFrames.map((frames) => {
+        if (frames.length !== 1) return null;
+        try { return JSON.parse(frames[0].data ?? "{}"); } catch { return null; }
+      });
+      const reloadEvents = sseFrames.filter((frames) => frames.length === 1).length;
+      const acquires = afterLogs.split("\n").filter((line) => line.includes('"event":"acquire"')).map((line) => {
+        const start = line.indexOf('{"event":"acquire"');
+        try { return JSON.parse(line.slice(start)).generation; } catch { return null; }
+      }).filter((value) => Number.isInteger(value));
+      const closedBefore = afterLogs.split("\n").filter((line) => line.includes("subscription_closed_before_finish")).length
+        - beforeLogs.split("\n").filter((line) => line.includes("subscription_closed_before_finish")).length;
+      assert(write.status === 200, `reload write failed: HTTP ${write.status} ${write.text.slice(0, 200)}`);
+      assert(write.body?.data?.reloadScheduled === true && Number.isFinite(targetGeneration), `write receipt missing reloadScheduled/targetGeneration: ${write.text.slice(0, 200)}`);
+      assert(generationRecord, `no reload_coalesced record bound to targetGeneration=${targetGeneration}`);
+      assert(generationRecord.mergedChangeCount >= 1, `mergedChangeCount=${generationRecord.mergedChangeCount}`);
+      assert(failures503 === 0, `${failures503}/30 POST got 503 during short reload`);
+      assert(failuresOther === 0, `${failuresOther}/30 POST got non-200`);
+      assert(failedResult === 0, `${failedResult}/30 POST missing tools/list result`);
+      assert(generationRecord.bufferedRequestsReleased >= responses.length, `bufferedRequestsReleased=${generationRecord.bufferedRequestsReleased} < ${responses.length}`);
+      assert(sseSinks.every((sink) => sink.status === 200), `SSE statuses: ${JSON.stringify(sseSinks.map((sink) => sink.status))}`);
+      assert(reloadEvents === 20, `reloadEvents=${reloadEvents}/20`);
+      assert(ssePayloads.every((payload) => payload && typeof payload.retryAfterMs === "number" && payload.retryAfterMs > 0 && typeof payload.reason === "string" && Number.isInteger(payload.generation)), "SSE payload missing retryAfterMs/reason/generation");
+      const sseGenerations = [...new Set(ssePayloads.map((payload) => payload.generation))];
+      assert(sseGenerations.length === 1, `SSE generations differ: ${JSON.stringify(sseGenerations)}`);
+      assert(acquires.includes(sseGenerations[0]), `SSE generation ${sseGenerations[0]} not in acquire log ${JSON.stringify(acquires)}`);
+      assert(closedBefore === 0 && violations.length === 0, `SSE/continuity failure: closed=${closedBefore} violations=${JSON.stringify(violations)}`);
+      return {
+        posts: 30, posts503: failures503, bufferedRequestsReleased: generationRecord.bufferedRequestsReleased,
+        targetGeneration, sse: 20, sse200: sseSinks.filter((sink) => sink.status === 200).length,
+        reloadEvents, sseGeneration: sseGenerations[0], closedBeforeFinish: closedBefore,
+        processRunId: continuityAfter.processRunId, violations: violations.length
+      };
+    } finally {
+      for (const sink of sseSinks) { try { sink.stream?.controller.abort(); } catch { /* ignore */ } }
+      await Promise.allSettled(sseSinks.map((sink) => sink.stream?.task));
+      await api(`/api/connections/${CONNECTION_ID}/enabled-tables`, {
+        method: "PUT",
+        body: JSON.stringify({ enabledTables: ["orders", "people"], dryRun: false })
+      }).catch(() => null);
+    }
   });
 
   await record("UAT-0319-03", async () => {
@@ -658,6 +714,83 @@ async function main() {
       methods,
       samples: samples.length,
       retryAfterRange: [Math.min(...drain503.map((sample) => Number(sample.retryAfter))), Math.max(...drain503.map((sample) => Number(sample.retryAfter)))]
+    };
+  });
+
+  await record("UAT-0319-06", async () => {
+    const overrideFile = path.join(OUT, "long-reload-override.yml");
+    await writeFile(overrideFile, "services:\n  lucy:\n    environment:\n      LUCY_RELOAD_HOLD_TIMEOUT_MS: \"1000\"\n", "utf8");
+    composeWithOverride(overrideFile, ["up", "-d", "--force-recreate", "--no-deps", "--no-build", "lucy"], { timeout: 180_000 });
+    await waitForHealth();
+    await waitForMcpHealth();
+    const me = await api("/api/auth/me");
+    if (me.status !== 200) {
+      const relogin = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ adminId: OWNER_ID, password: OWNER_PASSWORD }) });
+      assert(relogin.status === 200, `relogin after override recreate failed: HTTP ${relogin.status}`);
+    }
+    const sessions = await Promise.all(Array.from({ length: 3 }, () => openSession(FULL_TOKEN)));
+    const samplePromises = [];
+    const reloadPromise = (async () => {
+      const started = performance.now();
+      const response = await api("/api/admin/mcp-runtime/reload", {
+        method: "POST",
+        body: JSON.stringify({ reason: "uat-0319-06-long-reload" }),
+        timeoutMs: 120_000
+      });
+      return { ...response, ms: Math.round(performance.now() - started) };
+    })();
+    await sleep(200);
+    for (let i = 0; i < 6; i += 1) {
+      const sessionId = sessions[i % sessions.length];
+      samplePromises.push(mcp(FULL_TOKEN, sessionId, "tools/list", {}).then((r) => ({ method: "POST", status: r.status, body: r.body, retryAfter: r.retryAfter, cacheControl: r.cacheControl })));
+    }
+    samplePromises.push((async () => {
+      try {
+        const response = await fetch(MCP, {
+          method: "GET",
+          headers: { accept: "text/event-stream", authorization: `Bearer ${FULL_TOKEN}`, "mcp-session-id": sessions[0] },
+          signal: AbortSignal.timeout(10_000)
+        });
+        const text = await response.text();
+        let body = null; try { body = parseRpc(text); } catch { body = null; }
+        return { method: "GET", status: response.status, body, retryAfter: response.headers.get("retry-after"), cacheControl: response.headers.get("cache-control") };
+      } catch (error) {
+        return { method: "GET", status: 0, body: null, error: String(error) };
+      }
+    })());
+    const reload = await reloadPromise;
+    const responses = await Promise.all(samplePromises);
+    assert(reload.status === 200, `long reload HTTP ${reload.status} ${reload.text?.slice(0, 200)}`);
+    const unavailable = responses.filter((r) => r.status === 503);
+    assert(unavailable.length >= 1, `no 503 admission timeout observed: ${JSON.stringify(responses.map((r) => `${r.method}:${r.status}`))}`);
+    assert(responses.every((r) => r.status === 200 || r.status === 503), `unexpected statuses: ${JSON.stringify(responses.map((r) => `${r.method}:${r.status}`))}`);
+    const invalid = unavailable.filter((r) => {
+      const data = r.body?.error?.data ?? {};
+      const code = data.code ?? r.body?.error?.code ?? r.body?.code;
+      const retryAfter = Number(r.retryAfter ?? "");
+      const retryable = data.retryable ?? r.body?.error?.retryable;
+      const retryAfterMs = data.retryAfterMs ?? r.body?.error?.retryAfterMs;
+      return !(code === "EXECUTION_RUNTIME_RELOADING" || code === "SERVICE_DRAINING") ||
+        !Number.isInteger(retryAfter) || retryAfter < 1 || retryAfter > 30 ||
+        !String(r.cacheControl ?? "").includes("no-store") ||
+        retryable !== true || !(Number(retryAfterMs) > 0);
+    });
+    assert(invalid.length === 0, `invalid long-reload 503 envelope: ${JSON.stringify(invalid.slice(0, 2))}`);
+    let recovered = null;
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const r = await mcp(FULL_TOKEN, sessions[0], "tools/list", {});
+      if (r.status === 200 && r.body?.result) { recovered = r; break; }
+      await sleep(300);
+    }
+    assert(recovered, "no recovery after long reload timeout");
+    return {
+      holdTimeoutMs: 1000,
+      reloadMs: reload.ms,
+      samples: responses.length,
+      unavailable503: unavailable.length,
+      methods: [...new Set(unavailable.map((r) => r.method))].sort(),
+      codes: [...new Set(unavailable.map((r) => r.body?.error?.data?.code ?? r.body?.error?.code ?? r.body?.code))],
+      recovery200: true
     };
   });
 

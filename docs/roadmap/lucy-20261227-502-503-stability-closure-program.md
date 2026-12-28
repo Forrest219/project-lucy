@@ -5,7 +5,7 @@
 | 文档名称 | 502/503 稳定性收口总纲（REQ-0319 / REQ-0327 / 腾讯云日测套件） |
 | 文档类型 | 规划路线图（Program Roadmap，非功能 Spec） |
 | 版本 | `v1.1` |
-| 状态 | S4.1｜进行中（2026-12-28：W4/REQ-0333 本地 2C/4Gi 5/5 + 腾讯云第 1 轮 720h 503 消除、S4.1 待补 SC-01/03/04 证据；W1/REQ-0319 本地 2C/4Gi Day-0 r8 6/6 PASS、S4.1；W2/REQ-0327 与 W5 收口待续） |
+| 状态 | S5｜按实测结果收口（2026-12-28：W4/REQ-0333 S5；W1/REQ-0319 S5（r10 7/7 + 10 分钟混部压测 PASS；M7 Docker 臂/UAT-MIP accepted gap）；W2/REQ-0327 范围裁剪 S5（工程治理不绑版本，现场重投入项取消/延后）；腾讯云两轮平滑升级+压测完成；W5 总收口） |
 | 授权边界 | 2026-12-27 委托人明示：推进 REQ-0319（S3）、REQ-0327 v0.5 与腾讯云日测套件收口；本次放弃分阶段授权限制，以功能合同收口为核心；允许按主仓库规范在测试发现问题时新立必要 Spec 套件并推进落地。不包含导航 IA 变更、正式发布与客户交付放行 |
 | 撰写日期 | 2026-12-27 |
 | 撰写人 | KSXC 主会话（deepseek-v4.1-flash-1214） |
@@ -199,8 +199,10 @@ W5 总收口报告 + 三台账 S5 登记
 | 工作项 | 当前状态 | 证据 |
 | --- | --- | --- |
 | W0 治理基线 | 完成；0319 Spec/Plan/UAT、总纲与 v0.45 范围已登记 | `docs/roadmap/…`、`docs/releases/v0.45.0-scope.md` |
-| W4 / REQ-0333 审计月窗 | **S4.1（UAT 进行中）**：`INDEXED BY idx_al_ts_duration` 修复规划器回表退化；本地 2C/4Gi r6 5/5（scale 720h trace/legacy×interactive/all、真实 499 取消臂、负控、sentinel 88 采样）；腾讯云真实 4.5GB 库 720h 冷 3258ms/暖 1092ms、10/10 与并发 2 路均 200；**待补**：同进程 SC-04 证据（r5 demo 栈灌库臂失败保留） | [验证记录](../reviews/2026-12-28-req0333-uat-progress-record.md)、[本地 r6](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-local-docker-2c4gi-r6/report.md)、[腾讯云第 1 轮](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-tencent-r1/report.md) |
-| W1 / REQ-0319 重载无损 | **S4.1（UAT 进行中）**：2C/4Gi r8 Day-0 6/6 PASS（`bufferedRequestsReleased=30`、20/20 SSE 通知、12 写 1 合批 1 物理 reload、SIGTERM GET/POST `SERVICE_DRAINING`）；第二轮 CR M4/M5/m1 已闭合；**遗留**：M6 8s 长重载注入、M7 读写差异化 Docker 臂、m2 显式 `replaySafe`、第二梯队混部压测、`UAT-MIP (mip linked)` | [r8](../qa/uat/suites/req0319-reload-zero-disruption/runs/2026-12-27-local-docker-r8/report.md)、[CR 处置](../reviews/2026-12-28-req0319-codex-cr-disposition.md) |
-| W2 / REQ-0327 v0.5 | 集成分支 `feat/req0327-v05-integrate` 已同步 `origin/main`（PR #276 OPEN）；本地离线测试通过；现场 24 项 TQ 与 7 日连续证据未跑 | PR #276、`docs/qa/uat/suites/req0327-tencent-daily-qa/` |
+| W4 / REQ-0333 审计月窗 | **S5 已收口**：`INDEXED BY idx_al_ts_duration` 修复规划器回表退化；本地 2C/4Gi r10 5/5（scale 720h 四臂、真实 499 取消臂、负控、同进程栈 200k 行 720h 冷 928ms/暖 198ms + 97 采样 sentinel PASS）；腾讯云真实 4.5GB 库 720h 冷 3258ms/暖 1092ms、10/10 与并发 2 路均 200 | [收口记录](../reviews/2026-12-28-req0333-uat-progress-record.md)、[本地 r10](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-local-docker-2c4gi-r10/report.md)、[腾讯云第 1 轮](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-tencent-r1/report.md) |
+| W1 / REQ-0319 重载无损 | **S5 已收口（PASS WITH FINDINGS）**：2C/4Gi r10 7/7 + 10 分钟混部压测（17,000 请求全 200、23 次合批重载、sentinel PASS）+ 真实场景验证；M4/M5/M6/m1/m2 闭合；M7 Docker 臂与 UAT-MIP 为 accepted gap（按实测结果降投入） | [收口记录](../reviews/2026-12-28-req0319-s5-closure-record.md)、[r10](../qa/uat/suites/req0319-reload-zero-disruption/runs/2026-12-28-local-docker-r10/report.md)、[soak-10m](../qa/uat/suites/req0319-reload-zero-disruption/runs/2026-12-28-local-docker-soak-10m/report.md) |
+| W2 / REQ-0327 v0.5 | **S5 范围裁剪收口（PASS WITH GAP）**：集成分支已同步 main（PR #276）；v0.5 离线集成 + 本地演练 + 腾讯云两轮平滑升级/压测实测；控制器 CHANGE、SAME/REVERIFY、7 日 GREEN 等现场项按委托人批准取消/延后；工程治理不绑版本 | [收口记录](../reviews/2026-12-28-req0327-s5-closure-record.md)、[TL 裁定](../reviews/2026-12-28-tl-assessment-req0319-req0327-necessity.md) |
 | W3 腾讯云实测 | 2026-12-28 委托人授权直接用分支镜像做实战复测（覆盖原“仅专人复测”口径）：第 1 轮平滑升级 `0.44.2 → 0.45.0 / 1e9e29b6`（amd64 同源镜像），保留回退标签；`verify_reuse.py --query` PASS；保留 3 轮上限，第 1 轮后 720h 503 已消除 | [腾讯云第 1 轮](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-tencent-r1/report.md) |
 | W5 总收口 | 未完成（待 0319 第二梯队/MIP 与 0327 现场 TQ 证据） | — |
+
+> 边界声明（2026-12-28 委托人确认）：腾讯云主机为**纯测试机**（无客户数据、无生产流量），所有现场资格与升级按测试机口径执行，不作为生产合规或客户交付门禁；REQ-0327 按 TL 评估裁剪（详见 [TL 必要性裁定](../reviews/2026-12-28-tl-assessment-req0319-req0327-necessity.md)）。

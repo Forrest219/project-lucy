@@ -1,0 +1,132 @@
+{
+  "suite": "UAT-SUITE-REQ0319-RELOAD-ZERO-DISRUPTION",
+  "generatedAt": "2026-12-28T04:01:06.347Z",
+  "webui": "http://127.0.0.1:55191",
+  "image": "project-lucy:uat-req0319",
+  "enabledBefore": {
+    "reloadScheduled": true,
+    "targetGeneration": 2
+  },
+  "results": [
+    {
+      "caseId": "UAT-0319-R0",
+      "status": "PASS",
+      "durationMs": 799,
+      "detail": {
+        "livez": 200,
+        "readyz": 200,
+        "admins": [
+          "owner",
+          "lucy_admin"
+        ],
+        "handshakes": 50,
+        "processRunId": "126002c9-7d1a-451b-a5f5-3527ba5e9290",
+        "uncleanExitCount": 0
+      }
+    },
+    {
+      "caseId": "UAT-0319-01",
+      "status": "PASS",
+      "durationMs": 7287,
+      "detail": {
+        "posts": 30,
+        "posts503": 0,
+        "bufferedRequestsReleased": 30,
+        "targetGeneration": 3,
+        "sse": 20,
+        "sse200": 20,
+        "reloadEvents": 20,
+        "sseGeneration": 3,
+        "closedBeforeFinish": 0,
+        "processRunId": "126002c9-7d1a-451b-a5f5-3527ba5e9290",
+        "violations": 0
+      }
+    },
+    {
+      "caseId": "UAT-0319-03",
+      "status": "PASS",
+      "durationMs": 14407,
+      "detail": {
+        "writes": 12,
+        "ok": 12,
+        "withReceipt": 12,
+        "reloadCoalesced": 2,
+        "physicalReloads": 2,
+        "mergedChangeCount": 12,
+        "actors": [
+          "lucy_admin",
+          "owner"
+        ],
+        "changeTypes": [
+          "enabled_tables_update",
+          "schema_add"
+        ],
+        "schemaCount": 9,
+        "processRunId": "126002c9-7d1a-451b-a5f5-3527ba5e9290",
+        "violations": 0
+      }
+    },
+    {
+      "caseId": "UAT-0319-04",
+      "status": "PASS",
+      "durationMs": 14868,
+      "detail": {
+        "recovered": [
+          "task-queued-old",
+          "task-running-old",
+          "task-legacy-old"
+        ],
+        "terminalPreserved": [
+          "task-completed-old",
+          "task-cancelled-old",
+          "task-failed-old"
+        ],
+        "idempotent": true
+      }
+    },
+    {
+      "caseId": "UAT-0319-05",
+      "status": "PASS",
+      "durationMs": 7659,
+      "detail": {
+        "staleSessionOutcome": "transparent_reinit"
+      }
+    },
+    {
+      "caseId": "UAT-0319-02",
+      "status": "PASS",
+      "durationMs": 10108,
+      "detail": {
+        "drained503": 66,
+        "methods": [
+          "GET",
+          "POST"
+        ],
+        "samples": 112,
+        "retryAfterRange": [
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "caseId": "UAT-0319-06",
+      "status": "PASS",
+      "durationMs": 10393,
+      "detail": {
+        "holdTimeoutMs": 1000,
+        "reloadMs": 1482,
+        "samples": 7,
+        "unavailable503": 7,
+        "methods": [
+          "GET",
+          "POST"
+        ],
+        "codes": [
+          "EXECUTION_RUNTIME_RELOADING"
+        ],
+        "recovery200": true
+      }
+    }
+  ]
+}

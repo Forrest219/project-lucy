@@ -1042,6 +1042,13 @@ const IDEMPOTENT_SESSION_REPLAY_TOOLS: ReadonlySet<string> = new Set([
   ...CONTROL_PLANE_TOOLS.filter((tool) => !tool.write).map((tool) => tool.name)
 ]);
 
+/** Explicit replay metadata: only non-write tools (or read-only methods that
+ * pass `replaySafe` directly) may be replayed after a session rebuild. A
+ * missing tool name fails closed (never replay). */
+export function isReplaySafeSessionTool(toolName: string | undefined): boolean {
+  return typeof toolName === "string" && IDEMPOTENT_SESSION_REPLAY_TOOLS.has(toolName);
+}
+
 async function forwardToKtxWithSession(
   identity: Identity,
   method: string,
@@ -1049,12 +1056,12 @@ async function forwardToKtxWithSession(
   incomingHeaders: IncomingMessage["headers"],
   body: Buffer | undefined,
   onRequest?: (request: ClientRequest) => void,
-  readOpts?: { toolName?: string }
+  readOpts?: { toolName?: string; replaySafe?: boolean }
 ): Promise<SessionAwareUpstream> {
   const keepalive = upstreamSessionKeepaliveEnabled();
   const clientSessionId = normalizeHeader(incomingHeaders["mcp-session-id"]);
   const session = emptyUpstreamSessionState(Boolean(clientSessionId));
-  const idempotentReplay = !readOpts?.toolName || IDEMPOTENT_SESSION_REPLAY_TOOLS.has(readOpts.toolName);
+  const idempotentReplay = readOpts?.replaySafe === true;
   // Lazy on purpose: a client that completed `initialize` already has a cached
   // session, so the normal path costs no extra upstream round-trip. The
   // handshake only runs once KTX actually refuses the request.
@@ -14794,7 +14801,12 @@ async function buildDenialRepairPayload(
         req.headers,
         outboundBody,
         captureUpstreamRequest,
-        { toolName: typeof toolName === "string" ? toolName : undefined }
+        {
+          toolName: typeof toolName === "string" ? toolName : undefined,
+          replaySafe: typeof toolName === "string"
+            ? isReplaySafeSessionTool(toolName)
+            : (rpcMethod === "tools/list" || rpcMethod === "ping")
+        }
       );
       upstream = forwarded.upstream;
       upstreamBody = forwarded.body;
