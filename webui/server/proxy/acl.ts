@@ -1321,7 +1321,10 @@ export interface EffectiveCapability {
   rowGrant: RowGrant;
 }
 
+import { compileBranches, type Branch } from "../modules/api-sources/branches.js";
+
 export interface EffectivePermissions {
+  apiBranches?: Branch[];
   roleIds: string[];
   tools: string[];
   tables: string[];
@@ -2850,7 +2853,7 @@ async function compileRole(
   // L25-16 — 控制面维度与数据面维度相互独立：只声明 `allow.ops` 的**纯控制面角色**
   // 必须能编译成功（`allow.tools` 为空是合法的）。两个维度都为空才是无效声明。
   const hasOpsDimension = Array.isArray(role.allow.ops) && role.allow.ops.length > 0;
-  if ((roleTools.length === 0 && !hasOpsDimension) || roleTools.includes("*")) {
+  if ((roleTools.length === 0 && !hasOpsDimension && !Array.isArray(role.allow.api_sources)) || roleTools.includes("*")) {
     recordStep({ status: "failed", code: "role_resolution_failed", stage: "role_declaration" });
     return failed;
   }
@@ -3411,6 +3414,11 @@ async function resolveEffectivePermissions(
     ...compiledRoles.filter((role) => !role.hasSelectors).flatMap((role) => role.declaredConnections)
   ]);
   const deniedTools = uniqueSorted(compiledRoles.flatMap((role) => role.deniedTools));
+  // Physical predicates cannot be translated to arbitrary upstream operations.
+  // Do not silently drop personal constraints or substitute table grants.
+  const apiBranches = selected.hasConstraints ? [] : compileBranches(roleSet.roleIds.flatMap(
+    id => config.roles?.[id]?.allow?.api_sources ?? []
+  ), policy.denyTools);
   const rolesJson = Object.fromEntries(roleSet.roleIds.map((roleId) => [roleId, config.roles?.[roleId]]));
   const resolvedJson = {
     tools,
@@ -3435,6 +3443,7 @@ async function resolveEffectivePermissions(
     ok: true,
     permissions: makePermissions({
       roleIds: [...roleSet.roleIds],
+      ...(apiBranches.length ? { apiBranches } : {}),
       tools,
       tables,
       connections,
@@ -4769,6 +4778,15 @@ export function hasMetricQaSurface(permissions: EffectivePermissions): boolean {
   ) || permissions.capabilities.some((capability) => DATA_PLANE_TOOL_SET.has(capability.tool));
 }
 
+export async function apiPermissionBranches(identity: Identity): Promise<Branch[]> {
+  if (process.env.LUCY_API_SOURCES_ENABLED !== "1" || isAccessRecoveryRequired()) return [];
+  const runtime = await acquirePolicyRuntimeForQuery();
+  if (runtime === "policy_runtime_preparing" || runtime.degradedGlobal) return [];
+  const result = await effectivePermissions(identity);
+  if (runtime !== effectivePolicyRef || !result.ok || result.permissions.legacyAllow) return [];
+  return result.permissions.apiBranches ?? [];
+}
+
 export async function allowedToolNames(identity: Identity): Promise<string[]> {
   // Spec 98 §8.2 — listTools must use committed EffectivePolicy (same as authorizeAndRewrite).
   const runtime = await ensurePolicyRuntime();
@@ -4802,7 +4820,7 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
   const fullInventory = await hasFullInventoryAccess(resolved.permissions, runtime);
 
   const listed = uniqueSorted([...tools, ...opsTools].filter((tool) => {
-    if (absoluteDenyOrUnclassifiedReason(tool)) return false;
+    if (tool === "data_api_run" || absoluteDenyOrUnclassifiedReason(tool)) return false;
     if (!policy.knownTools.has(tool) || policy.denyTools.has(tool)) return false;
     // Spec 98 §8.5 — global degrade hides DataPlane / data Meta from listTools; Wiki may remain.
     if (runtime.degradedGlobal && isDegradedBlockedTool(tool)) return false;
@@ -5990,6 +6008,15 @@ export interface CapturedPreparation {
   readonly degradedAgents: readonly string[];
 }
 
+export type AclPredecessor = Readonly<{policyVersion: string; generation: number}>;
+
+/** Capture before reading a confirmed WAL revision, never after an await. */
+export function captureAclPredecessor(): AclPredecessor | undefined {
+  const current = effectivePolicyRef;
+  if (!current?.policyVersion || current.degradedGlobal || !policyCompileGeneration) return undefined;
+  return { policyVersion: current.policyVersion, generation: policyCompileGeneration };
+}
+
 // The WAL proxy retains this opaque CAS handle locally. It is never serialized.
 // A normal compile, another installation, or any replacement invalidates it.
 let walInstall: { id: symbol; rev: number; generation: number; current: WeakRef<EffectivePolicySnapshot> } | undefined;
@@ -6045,7 +6072,7 @@ export function captureCommittedAclPreparation(): CapturedPreparation | null {
 export function installConfirmedAclPreparation(
   config: AccessConfig,
   prepared: CapturedPreparation,
-  wal?: { rev: number; previous?: symbol }
+  expected?: AclPredecessor | { rev: number; previous?: symbol }
 ): AclPreparationInstallResult {
   if (!prepared || prepared.formatVersion !== TOOL_CLASSIFICATION_VERSION ||
     !(prepared.enabledTables instanceof Map) || !(prepared.roleIndex instanceof Map) ||
@@ -6132,6 +6159,8 @@ export function installConfirmedAclPreparation(
     agentIndex,
     expandableScopeSourceKeys: expandableScopeSourceKeys(config, confirmedSourceMap, prepared.enabledTables)
   };
+  const wal = expected && "rev" in expected ? expected : undefined;
+  const expectedPredecessor = expected && "policyVersion" in expected ? expected : undefined;
   if (wal) {
     // Only revisionSync can attest a later revision. Require the exact local
     // installation it advances, not just the version string (ABA-safe).
@@ -6139,6 +6168,15 @@ export function installConfirmedAclPreparation(
         (wal.previous === undefined ? effectivePolicyRef !== null :
           !walInstall || walInstall.id !== wal.previous || wal.rev <= walInstall.rev ||
           walInstall.generation !== policyCompileGeneration || walInstall.current.deref() !== effectivePolicyRef)) {
+      return { ok: false, reason: "acl_preparation_stale_generation" };
+    }
+  } else if (expectedPredecessor !== undefined) {
+    // The WAL sequencer separately verifies the exact operation and newer
+    // revision. Compare the local generation as well, including A → B → A.
+    const current = captureAclPredecessor();
+    if (!current || !expectedPredecessor.policyVersion ||
+        current.policyVersion !== expectedPredecessor.policyVersion ||
+        current.generation !== expectedPredecessor.generation) {
       return { ok: false, reason: "acl_preparation_stale_generation" };
     }
   } else if (policyCompileGeneration !== 0) {

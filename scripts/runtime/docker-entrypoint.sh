@@ -1310,6 +1310,23 @@ lucy_webui_supervisor_tick() {
   fi
 }
 
+# TERM for a WebUI-only replacement also produces a drain ACK. The parent
+# exclusively owns the request and its shutdown trap exits without resuming
+# this path. No newer WebUI writer may start until this check has finished.
+lucy_clear_replaced_webui_ack() {
+  local old_pid="$1" ack="${LUCY_DRAIN_ACK_FILE}" request="${LUCY_DRAIN_REQUEST_FILE}" expected body=""
+  [[ "${old_pid}" =~ ^[1-9][0-9]*$ && "${old_pid}" == "${LUCY_PID}" && "${old_pid}" == "${LUCY_REAPED_PID:-}" ]] || return 0
+  [[ "${LUCY_SHUTDOWN_STARTED}" == 0 && "${LUCY_EXIT_ACTION}" != instance_stop ]] || return 0
+  if kill -0 "${old_pid}" 2>/dev/null; then return 0; fi
+  [[ ! -e "${request}" && ! -L "${request}" && -f "${ack}" && ! -L "${ack}" ]] || return 0
+  # process-drain.ts writes exactly two newline-terminated lines. Require
+  # EOF before 64 bytes, rejecting embedded NULs and any extra lines.
+  printf -v expected 'phase=DRAINING\npid=%s\n' "${old_pid}"
+  if LC_ALL=C IFS= read -r -d '' -n 64 body < "${ack}"; then return 0; fi
+  [[ "${body}" == "${expected}" && ! -e "${request}" && ! -L "${request}" ]] || return 0
+  rm -f -- "${ack}" || echo "[lucy] webui-replace: cannot clear ACK pid=${old_pid}" >&2
+}
+
 lucy_webui_supervisor_replace() {
   local reason="${1:-stall}" tick_json replace_flag old_pid
   if ! lucy_webui_replace_allowed "${LUCY_PID}" "${reason}"; then
@@ -1324,6 +1341,7 @@ lucy_webui_supervisor_replace() {
   else
     lucy_reap_webui "${old_pid}"
   fi
+  lucy_clear_replaced_webui_ack "${old_pid}"
   LUCY_WEBUI_GENERATION=$((LUCY_WEBUI_GENERATION + 1))
   lucy_start_webui
   if ! kill -0 "${LUCY_PID}" >/dev/null 2>&1; then

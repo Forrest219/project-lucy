@@ -1,0 +1,856 @@
+{
+  "candidate": "4ae1484091553691f1517444022fc68aa295809b",
+  "project": "lucy0207gov",
+  "base": "http://127.0.0.1:55237",
+  "reopen": false,
+  "started": "2026-12-27T05:47:26.063Z",
+  "status": "PASS",
+  "chrome": "159.0.8154.113",
+  "steps": [
+    {
+      "name": "01-connection",
+      "started": "2026-12-27T05:47:38.018Z",
+      "before": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "after": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "ui_ms": 1059,
+      "screenshot": "01-connection.png",
+      "apiIndexes": [
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ]
+    },
+    {
+      "name": "02-open",
+      "started": "2026-12-27T05:47:39.225Z",
+      "before": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "after": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "ui_ms": 858,
+      "screenshot": "02-open.png",
+      "apiIndexes": [
+        25,
+        26,
+        27
+      ]
+    },
+    {
+      "name": "03-trial",
+      "started": "2026-12-27T05:47:40.172Z",
+      "before": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "after": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "ui_ms": 383,
+      "screenshot": "03-trial.png",
+      "apiIndexes": [
+        28
+      ]
+    },
+    {
+      "name": "04-preview",
+      "started": "2026-12-27T05:47:40.663Z",
+      "before": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "after": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "ui_ms": 85,
+      "screenshot": "04-preview.png",
+      "apiIndexes": [
+        29
+      ]
+    },
+    {
+      "name": "05-pending",
+      "started": "2026-12-27T05:48:11.498Z",
+      "before": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "after": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "ui_ms": 2238,
+      "screenshot": "05-pending.png",
+      "apiIndexes": [
+        36,
+        37
+      ]
+    },
+    {
+      "name": "06-reload",
+      "started": "2026-12-27T05:48:14.124Z",
+      "before": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "after": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "ui_ms": 3170,
+      "screenshot": "06-reload.png",
+      "apiIndexes": [
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53
+      ]
+    },
+    {
+      "name": "07-reopen",
+      "started": "2026-12-27T05:48:17.376Z",
+      "before": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "after": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "ui_ms": 857,
+      "screenshot": "07-reopen.png",
+      "apiIndexes": [
+        54,
+        55,
+        56
+      ]
+    },
+    {
+      "name": "08-read-status",
+      "started": "2026-12-27T05:48:18.335Z",
+      "before": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "after": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "ui_ms": 174,
+      "screenshot": "08-read-status.png",
+      "apiIndexes": [
+        57,
+        58
+      ]
+    },
+    {
+      "name": "09-resume",
+      "started": "2026-12-27T05:48:29.324Z",
+      "before": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "after": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "ui_ms": 2467,
+      "screenshot": "09-resume.png",
+      "apiIndexes": [
+        62,
+        63
+      ]
+    }
+  ],
+  "api": [
+    {
+      "stage": "login",
+      "start": "2026-12-27T05:47:30.823Z",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "ms": 2
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T05:47:31.511Z",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "ms": 89
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T05:47:31.511Z",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 5083
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T05:47:31.809Z",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 503,
+      "ms": 1475
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T05:47:31.822Z",
+      "path": "/api/semantic-assets/publish-authority",
+      "method": "GET",
+      "status": 503,
+      "ms": 1479
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T05:47:31.822Z",
+      "path": "/api/diff-summary",
+      "method": "GET",
+      "status": 503,
+      "ms": 1471
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T05:47:31.822Z",
+      "path": "/api/admin/agents",
+      "method": "GET",
+      "status": 200,
+      "ms": 3791
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T05:47:31.822Z",
+      "path": "/api/eval/runs/summary",
+      "method": "GET",
+      "status": 503,
+      "ms": 1498
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T05:47:31.826Z",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "ms": 201
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T05:47:34.285Z",
+      "path": "/api/diff-summary",
+      "method": "GET",
+      "status": 503,
+      "ms": 828
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T05:47:35.488Z",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "ms": 19
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T05:47:37.121Z",
+      "path": "/api/diff-summary",
+      "method": "GET",
+      "status": 503,
+      "ms": 19
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T05:47:38.332Z",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "ms": 16
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T05:47:38.332Z",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "ms": 23
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T05:47:38.332Z",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 31
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T05:47:38.332Z",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 503,
+      "ms": 16
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T05:47:38.332Z",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 503,
+      "ms": 11
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T05:47:38.651Z",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 503,
+      "ms": 3
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T05:47:38.651Z",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 503,
+      "ms": 6
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T05:47:38.693Z",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 503,
+      "ms": 3
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T05:47:38.701Z",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 180
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T05:47:38.701Z",
+      "path": "/api/connections/lucy-ops/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "ms": 51
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T05:47:38.701Z",
+      "path": "/api/connections/lucy-ops/discovery",
+      "method": "GET",
+      "status": 503,
+      "ms": 8
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T05:47:38.701Z",
+      "path": "/api/connections/lucy-ops/table-diff",
+      "method": "GET",
+      "status": 503,
+      "ms": 4
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T05:47:38.702Z",
+      "path": "/api/connections/lucy-ops/test",
+      "method": "POST",
+      "status": 503,
+      "ms": 3
+    },
+    {
+      "stage": "02-open",
+      "start": "2026-12-27T05:47:39.349Z",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "ms": 8
+    },
+    {
+      "stage": "02-open",
+      "start": "2026-12-27T05:47:39.699Z",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 503,
+      "ms": 17
+    },
+    {
+      "stage": "02-open",
+      "start": "2026-12-27T05:47:39.699Z",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 503,
+      "ms": 13
+    },
+    {
+      "stage": "03-trial",
+      "start": "2026-12-27T05:47:40.209Z",
+      "path": "/api/admin/api-sources/[id]/validate",
+      "method": "POST",
+      "status": 200,
+      "ms": 248
+    },
+    {
+      "stage": "04-preview",
+      "start": "2026-12-27T05:47:40.700Z",
+      "path": "/api/admin/api-sources/[id]/preview",
+      "method": "POST",
+      "status": 200,
+      "ms": 38
+    },
+    {
+      "stage": "PREVIEW_WAIT",
+      "start": "2026-12-27T05:47:41.358Z",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "ms": 4
+    },
+    {
+      "stage": "PREVIEW_WAIT",
+      "start": "2026-12-27T05:47:41.713Z",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 503,
+      "ms": 8
+    },
+    {
+      "stage": "PREVIEW_WAIT",
+      "start": "2026-12-27T05:47:41.716Z",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 503,
+      "ms": 7
+    },
+    {
+      "stage": "PREVIEW_WAIT",
+      "start": "2026-12-27T05:47:45.388Z",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "ms": 36
+    },
+    {
+      "stage": "PREVIEW_WAIT",
+      "start": "2026-12-27T05:47:45.725Z",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 503,
+      "ms": 26
+    },
+    {
+      "stage": "PREVIEW_WAIT",
+      "start": "2026-12-27T05:47:45.725Z",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 503,
+      "ms": 33
+    },
+    {
+      "stage": "05-pending",
+      "start": "2026-12-27T05:48:11.636Z",
+      "path": "/api/admin/api-sources/[id]/commit",
+      "method": "POST",
+      "status": 200,
+      "ms": 2032
+    },
+    {
+      "stage": "05-pending",
+      "start": "2026-12-27T05:48:13.672Z",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 108
+    },
+    {
+      "stage": "06-reload",
+      "start": "2026-12-27T05:48:14.395Z",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "ms": 182
+    },
+    {
+      "stage": "06-reload",
+      "start": "2026-12-27T05:48:14.395Z",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "ms": 2024
+    },
+    {
+      "stage": "06-reload",
+      "start": "2026-12-27T05:48:14.395Z",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 2439
+    },
+    {
+      "stage": "06-reload",
+      "start": "2026-12-27T05:48:14.395Z",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 503,
+      "ms": 123
+    },
+    {
+      "stage": "06-reload",
+      "start": "2026-12-27T05:48:14.395Z",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 503,
+      "ms": 114
+    },
+    {
+      "stage": "06-reload",
+      "start": "2026-12-27T05:48:14.680Z",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 503,
+      "ms": 346
+    },
+    {
+      "stage": "06-reload",
+      "start": "2026-12-27T05:48:14.680Z",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 503,
+      "ms": 318
+    },
+    {
+      "stage": "06-reload",
+      "start": "2026-12-27T05:48:14.717Z",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 503,
+      "ms": 245
+    },
+    {
+      "stage": "06-reload",
+      "start": "2026-12-27T05:48:15.557Z",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "ms": 637
+    },
+    {
+      "stage": "06-reload",
+      "start": "2026-12-27T05:48:15.992Z",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 503,
+      "ms": 209
+    },
+    {
+      "stage": "06-reload",
+      "start": "2026-12-27T05:48:16.018Z",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 503,
+      "ms": 182
+    },
+    {
+      "stage": "06-reload",
+      "start": "2026-12-27T05:48:16.432Z",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 590
+    },
+    {
+      "stage": "06-reload",
+      "start": "2026-12-27T05:48:16.432Z",
+      "path": "/api/connections/lucy-ops/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "ms": 554
+    },
+    {
+      "stage": "06-reload",
+      "start": "2026-12-27T05:48:16.432Z",
+      "path": "/api/connections/lucy-ops/discovery",
+      "method": "GET",
+      "status": 503,
+      "ms": 204
+    },
+    {
+      "stage": "06-reload",
+      "start": "2026-12-27T05:48:16.433Z",
+      "path": "/api/connections/lucy-ops/table-diff",
+      "method": "GET",
+      "status": 503,
+      "ms": 153
+    },
+    {
+      "stage": "06-reload",
+      "start": "2026-12-27T05:48:16.433Z",
+      "path": "/api/connections/lucy-ops/test",
+      "method": "POST",
+      "status": 503,
+      "ms": 108
+    },
+    {
+      "stage": "07-reopen",
+      "start": "2026-12-27T05:48:18.198Z",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "ms": 21
+    },
+    {
+      "stage": "07-reopen",
+      "start": "2026-12-27T05:48:18.206Z",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 503,
+      "ms": 15
+    },
+    {
+      "stage": "07-reopen",
+      "start": "2026-12-27T05:48:18.206Z",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 503,
+      "ms": 15
+    },
+    {
+      "stage": "08-read-status",
+      "start": "2026-12-27T05:48:18.374Z",
+      "path": "/api/admin/api-sources/operations/[id]",
+      "method": "GET",
+      "status": 200,
+      "ms": 125
+    },
+    {
+      "stage": "08-read-status",
+      "start": "2026-12-27T05:48:18.500Z",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 38
+    },
+    {
+      "stage": "RELOAD_WAIT",
+      "start": "2026-12-27T05:48:22.237Z",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 503,
+      "ms": 41
+    },
+    {
+      "stage": "RELOAD_WAIT",
+      "start": "2026-12-27T05:48:22.238Z",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 503,
+      "ms": 40
+    },
+    {
+      "stage": "RELOAD_WAIT",
+      "start": "2026-12-27T05:48:22.238Z",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "ms": 40
+    },
+    {
+      "stage": "09-resume",
+      "start": "2026-12-27T05:48:29.404Z",
+      "path": "/api/admin/api-sources/[id]/commit",
+      "method": "POST",
+      "status": 200,
+      "ms": 2392
+    },
+    {
+      "stage": "09-resume",
+      "start": "2026-12-27T05:48:31.775Z",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 134
+    }
+  ],
+  "replay": [
+    {
+      "stage": "login",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 229
+    },
+    {
+      "stage": "RELOAD_WAIT",
+      "path": "/api/admin/api-sources/operations/[id]",
+      "method": "GET",
+      "status": 200,
+      "ms": 85
+    },
+    {
+      "stage": "09-resume",
+      "path": "/api/admin/api-sources/operations/[id]",
+      "method": "GET",
+      "status": 200,
+      "ms": 167
+    },
+    {
+      "stage": "09-resume",
+      "path": "/api/admin/api-sources/[id]",
+      "method": "GET",
+      "status": 200,
+      "ms": 458
+    }
+  ],
+  "events": [
+    {
+      "name": "PREVIEW_WAIT",
+      "time": "2026-12-27T05:47:40.816Z"
+    },
+    {
+      "name": "PAUSED",
+      "time": "2026-12-27T05:48:11.442Z"
+    },
+    {
+      "name": "RELOAD_WAIT",
+      "time": "2026-12-27T05:48:18.555Z"
+    },
+    {
+      "name": "RESUMED",
+      "time": "2026-12-27T05:48:29.208Z"
+    }
+  ],
+  "faults": [],
+  "receipts": [
+    {
+      "phase": "initial-commit",
+      "status": "pending",
+      "operationFingerprint": "f45f30888d168c9c",
+      "hasPreview": false
+    },
+    {
+      "phase": "read-after-refresh",
+      "status": "pending",
+      "operationFingerprint": "f45f30888d168c9c",
+      "action": "publish",
+      "hasPreview": true
+    },
+    {
+      "phase": "sender-restored",
+      "status": "pending",
+      "operationFingerprint": "f45f30888d168c9c",
+      "action": "publish",
+      "hasPreview": true
+    },
+    {
+      "phase": "resume-same-operation",
+      "status": "active",
+      "operationFingerprint": "f45f30888d168c9c",
+      "revision": "1",
+      "hasPreview": false
+    },
+    {
+      "phase": "final-read",
+      "status": "active",
+      "operationFingerprint": "f45f30888d168c9c",
+      "revision": "1",
+      "hasPreview": false
+    }
+  ],
+  "sameOriginalPair": true,
+  "awaitingActivation": false,
+  "singleRevisionIncrement": true,
+  "commitCount": 2,
+  "completed": "2026-12-27T05:48:32.524Z"
+}

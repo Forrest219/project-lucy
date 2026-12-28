@@ -1,0 +1,170 @@
+TAP version 13
+# (node:63073) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: owner fixture anchors and seven independent reference sets match MySQL TSV by multiset
+ok 1 - owner fixture anchors and seven independent reference sets match MySQL TSV by multiset
+  ---
+  duration_ms: 2.552542
+  type: 'test'
+  ...
+# Subtest: QB-BIZ-01 accepts matching response and tool evidence, blocks an absent final answer
+ok 2 - QB-BIZ-01 accepts matching response and tool evidence, blocks an absent final answer
+  ---
+  duration_ms: 0.949041
+  type: 'test'
+  ...
+# Subtest: QB-FOLLOW-01 accepts matching response and tool evidence, blocks an absent final answer
+ok 3 - QB-FOLLOW-01 accepts matching response and tool evidence, blocks an absent final answer
+  ---
+  duration_ms: 0.266666
+  type: 'test'
+  ...
+# Subtest: QB-FOLLOW-02 accepts matching response and tool evidence, blocks an absent final answer
+ok 4 - QB-FOLLOW-02 accepts matching response and tool evidence, blocks an absent final answer
+  ---
+  duration_ms: 0.29775
+  type: 'test'
+  ...
+# Subtest: QB-FOLLOW-03 accepts matching response and tool evidence, blocks an absent final answer
+ok 5 - QB-FOLLOW-03 accepts matching response and tool evidence, blocks an absent final answer
+  ---
+  duration_ms: 0.270875
+  type: 'test'
+  ...
+# Subtest: QB-JOIN-01 accepts matching response and tool evidence, blocks an absent final answer
+ok 6 - QB-JOIN-01 accepts matching response and tool evidence, blocks an absent final answer
+  ---
+  duration_ms: 0.087834
+  type: 'test'
+  ...
+# Subtest: QB-BIZ-01 rejects wrong connection
+ok 7 - QB-BIZ-01 rejects wrong connection
+  ---
+  duration_ms: 0.127458
+  type: 'test'
+  ...
+# Subtest: QB-BIZ-01 rejects swapped metrics
+ok 8 - QB-BIZ-01 rejects swapped metrics
+  ---
+  duration_ms: 0.057083
+  type: 'test'
+  ...
+# Subtest: QB-FOLLOW-01 rejects wrong month
+ok 9 - QB-FOLLOW-01 rejects wrong month
+  ---
+  duration_ms: 0.249292
+  type: 'test'
+  ...
+# Subtest: QB-FOLLOW-01 rejects wrong direction
+ok 10 - QB-FOLLOW-01 rejects wrong direction
+  ---
+  duration_ms: 0.249459
+  type: 'test'
+  ...
+# Subtest: QB-FOLLOW-02 rejects duplicate region
+ok 11 - QB-FOLLOW-02 rejects duplicate region
+  ---
+  duration_ms: 0.11975
+  type: 'test'
+  ...
+# Subtest: QB-FOLLOW-02 rejects truncated groups
+ok 12 - QB-FOLLOW-02 rejects truncated groups
+  ---
+  duration_ms: 0.067666
+  type: 'test'
+  ...
+# Subtest: QB-FOLLOW-02 rejects average of margins
+ok 13 - QB-FOLLOW-02 rejects average of margins
+  ---
+  duration_ms: 0.071541
+  type: 'test'
+  ...
+# Subtest: QB-FOLLOW-02 rejects wrong sign
+ok 14 - QB-FOLLOW-02 rejects wrong sign
+  ---
+  duration_ms: 0.059875
+  type: 'test'
+  ...
+# Subtest: QB-FOLLOW-03 rejects wrong join key
+ok 15 - QB-FOLLOW-03 rejects wrong join key
+  ---
+  duration_ms: 0.121292
+  type: 'test'
+  ...
+# Subtest: QB-FOLLOW-03 rejects dropped return path
+ok 16 - QB-FOLLOW-03 rejects dropped return path
+  ---
+  duration_ms: 0.056125
+  type: 'test'
+  ...
+# Subtest: QB-JOIN-01 rejects missing SQL join
+ok 17 - QB-JOIN-01 rejects missing SQL join
+  ---
+  duration_ms: 0.031166
+  type: 'test'
+  ...
+# Subtest: QB-JOIN-01 rejects swapped managers
+ok 18 - QB-JOIN-01 rejects swapped managers
+  ---
+  duration_ms: 0.037792
+  type: 'test'
+  ...
+# Subtest: QB-JOIN-01 rejects no query evidence
+ok 19 - QB-JOIN-01 rejects no query evidence
+  ---
+  duration_ms: 0.026625
+  type: 'test'
+  ...
+# Subtest: CLI verification binds exact questions, time, session, model and per-turn call/result pairs
+ok 20 - CLI verification binds exact questions, time, session, model and per-turn call/result pairs
+  ---
+  duration_ms: 1.189541
+  type: 'test'
+  ...
+# Subtest: PR diagnostic pair preserves all attempts, 120s hard limit, no P95, no formal baseline
+ok 21 - PR diagnostic pair preserves all attempts, 120s hard limit, no P95, no formal baseline
+  ---
+  duration_ms: 0.806917
+  type: 'test'
+  ...
+# (node:63074) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: MoM with one decimal must satisfy both rounding and the owner tolerance with the right direction
+ok 22 - MoM with one decimal must satisfy both rounding and the owner tolerance with the right direction
+  ---
+  duration_ms: 0.562
+  type: 'test'
+  ...
+# Subtest: grouped month evidence requires a unique, exact key and metric on the same row
+ok 23 - grouped month evidence requires a unique, exact key and metric on the same row
+  ---
+  duration_ms: 0.7785
+  type: 'test'
+  ...
+# Subtest: discovery counters distinguish legacy-only hints, canonical hints and actual schema calls
+ok 24 - discovery counters distinguish legacy-only hints, canonical hints and actual schema calls
+  ---
+  duration_ms: 1.873041
+  type: 'test'
+  ...
+# Subtest: direct regional margin must use the declared window, ratio and all region values
+ok 25 - direct regional margin must use the declared window, ratio and all region values
+  ---
+  duration_ms: 0.452375
+  type: 'test'
+  ...
+# Subtest: declared returns and manager joins require both return states and unambiguous manager keys
+ok 26 - declared returns and manager joins require both return states and unambiguous manager keys
+  ---
+  duration_ms: 1.040209
+  type: 'test'
+  ...
+1..26
+# tests 26
+# suites 0
+# pass 26
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 151.86675

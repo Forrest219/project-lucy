@@ -3859,17 +3859,18 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 
 按职责分档的完整勾选矩阵见 [角色工具勾选速查](#role-tool-grant-matrix)（只读查询 / 业务问答 / 建模 / 控制面，图例 `●` 建议开 · `○` 按需 · `—` 不要开）——那是**管理员配授权角色时的视角**。本节给**接入方的视角**：有哪些工具、各自干什么、哪些绝对不能开。两者讲的是同一份清单，此处不重复列表。
 
-产品侧目标是按**用途**灌「问数包／控制面包」（见权限架构文档终稿），业务问数用途不应带上控制面工具。用途向导与自动分档**尚未交付**时，仍用现有角色编辑器手工配置；口径按下面两轴理解，不要再把控制面当成「再勾几个 `allow.tools`」。
+产品侧目标是按**用途**灌「问数包／控制面包」（见权限架构文档终稿），业务问数用途不应带上控制面工具。用途向导与自动分档**尚未交付**时，仍用现有角色编辑器手工配置；口径按下面的授权轴理解，不要再把控制面当成「再勾几个 `allow.tools`」。
 
 #### 工具全集
 
-下表是运行时**可授予**的全部工具（75 个：含规范工具名 38 个与兼容工具名 37 个），按类别分组。
+下表是运行时**可授予**的全部工具（76 个：含规范工具名 39 个与兼容工具名 37 个），按类别分组。
 
-**两轴授权（现行运行时）：**
+**授权轴（现行运行时）：**
 
 | 轴 | 字段 | 覆盖什么 |
 | --- | --- | --- |
-| 问数／元信息／上下文／认证路线 | 角色的 `allow.tools`（及全局 `defaults.deny_tools`） | 下表除控制面以外的工具；未显式列出则不授予 |
+| 问数／元信息／上下文／认证路线 | 角色的 `allow.tools`（及全局 `defaults.deny_tools`） | 下表除控制面与 `data_api_run` 以外的工具；未显式列出则不授予 |
+| API 数据源 | 角色的 `allow.api_sources` | `data_api_run`，以及对已授权 API 数据源的发现、定义读取与语义查询；`allow.tools` 的通配或显式勾选都不会带出 `data_api_run` |
 | 控制面 | 角色的 `allow.ops` | 全部控制面工具（`lucy_ops_*`、`ops_semantic_publish`、`gov_*`、`obs_*`；注：`gov_semantic_validate` 亦兼容历史 `allow.tools` 的 `sl_validate`）；**只能**经此轴授予。写入 `allow.tools` 不会让控制面工具对 `Agent` 可见 |
 
 过渡期允许同一 `Agent`／`Token` 同时具备问数授权与有效 `allow.ops`（单钥）；失窃＝读写同时暴露，靠少签发、短 TTL、泄露整钥吊销缓解。
@@ -3879,6 +3880,7 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | `data_query_run` | 数据面 | 规范名（兼容别名 `lucy_query`）：通过 MCP 网关 guardrail 执行受控语义查询，禁止原始 `SQL` |
 | `data_detail_fetch` | 数据面 | 规范名（兼容别名 `lucy_fetch_detail`）：按冻结快照与批次游标拉取受控明细数据 |
 | `data_schema_get` | 数据面 | 规范名（兼容别名 `lucy_read_source` / `lucy_freshness` / `entity_details`）：读取当前 agent 已授权 source 的语义定义与新鲜度元数据（支持单源或 1–4 批量读取） |
+| `data_api_run` | 数据面 | 规范名（无兼容别名；仅 `LUCY_API_SOURCES_ENABLED=1` 时可用）：对已授权的 API 数据源执行定义中登记的只读操作；只由角色的 `allow.api_sources` 显式授予，写入 `allow.tools` 不生效 |
 | `data_query_explain` | 数据面 | 规范名（兼容别名 `lucy_explain_query`）：解释 MCP 网关对查询的权限与 guardrail 判断（不取数） |
 | `data_template_run` | 数据面 | 规范名（兼容别名 `lucy_certified_route` / `lucy_report_template`）：运行已发布的认证路径或报表模板（受 DataPlane 权限约束） |
 | `lucy_query` | 数据面 | 运行授权语义查询；上游内部工具名为 `sl_query`，禁止原始 `SQL` |
@@ -3956,7 +3958,7 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 
 #### 选工具时最容易踩的三条
 
-不要一上来就把 75 个全开。三个最容易踩的点：
+不要一上来就把 76 个全开。三个最容易踩的点：
 
 1. **上下文面必须显式授予。** `wiki_search` / `wiki_read` / `lucy_skill_search` / `lucy_skill_read`（及规范名 `wiki_get` / `skill_search` / `skill_get`）不在角色里显式列出就没有——业务 `Skill` 明明已发布，`Agent` 却查不到。这是「配置了也不生效」的头号原因。
 2. **按任务补上下文通道。** 引用 Wiki 业务定义或 Skill 规程时，需要相应工具通道与对象 ACL；简单语义事实题不强制额外检索。`lucy_begin_question` 是可选问询上报，漏调不阻止查数；预算及推断关联仍按运行时规则处理，不应宣称未勾 begin 就没有审计。详见 [意图识别](#mcp-technical-intent) 与 [审计边界](#mcp-technical-audit)。

@@ -1,0 +1,59 @@
+{
+  "suite": "UAT-SUITE-API-SOURCE-MCP",
+  "phase": "cancel",
+  "at": "2026-12-27T05:02:34.549Z",
+  "clientHead": "cdd363deb85ae4b40ee3ed4be59170063ccf814b",
+  "scriptHead": "5d5cd9e413fbe037136899d9d4f5b566d78ba281",
+  "scriptDigest": "407c18a6c642a27bbb41c2f4f2e4028347bcda85b9c422f6b9d09c0a5bfd2e8d",
+  "candidate": "15035f4d3",
+  "deployment": "default",
+  "mip": "separate",
+  "cases": [
+    {
+      "name": "disconnect_releases_slot",
+      "time": "2026-12-27T05:02:34.678Z",
+      "status": "PASS",
+      "cancel": {
+        "kind": "cancelled",
+        "ms": 45,
+        "failure": "unclassified"
+      },
+      "upstream": {
+        "requests": 1,
+        "business": 1,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798347755779,
+        "events": [
+          {
+            "start": 0,
+            "end": 31,
+            "status": "disconnected",
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": null,
+            "matched": true
+          }
+        ]
+      },
+      "cancelToDrained": 45,
+      "recovery": {
+        "kind": "success",
+        "ms": 86,
+        "alias": "apiload21",
+        "trace": "trace_c2bdb08a-ec8f-48b0-ab77-f503af92fe55",
+        "bytes": 2342,
+        "count": 2,
+        "exact": true,
+        "reason": null,
+        "noRows": false
+      }
+    }
+  ],
+  "restored": true,
+  "elapsedMs": 1349,
+  "ended": "2026-12-27T05:02:35.932Z"
+}

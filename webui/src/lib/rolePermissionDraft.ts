@@ -5,7 +5,7 @@
  * 由 server/__tests__/role-permission-draft-parity.test.ts 静态 import 断言。
  */
 
-import type { RoleRowPolicyPredicate, RoleUserReference } from "./types";
+import type { RoleApiGrant, RoleRowPolicyPredicate, RoleUserReference } from "./types";
 
 // ─── AbsoluteDeny ────────────────────────────────────────────────────────────
 
@@ -182,6 +182,8 @@ export type RolePermissionDraft = {
    * 仅 lucy_config 复制模式使用；普通新建／编辑／复制保持缺省，不参与序列化。
    */
   opsConnections?: string[];
+  /** REQ-0207 — undefined for old roles, explicit [] revokes the last grant. */
+  apiSources?: RoleApiGrant[];
   assistantActions?: string[];
   publishConnections?: string[];
   wikiPresetEdits?: Record<number, { mode: string; ids: string }>;
@@ -661,8 +663,9 @@ export function normalizeRolePermissionDraft(draft: RolePermissionDraft): RolePe
   const opsConnections = draft.opsConnections === undefined
     ? undefined
     : [...new Set(draft.opsConnections.map((connection) => connection.trim()).filter(Boolean))].sort();
-  const opsPart = {
+  const extraGrants = {
     ...(opsConnections === undefined ? {} : { opsConnections }),
+    ...(draft.apiSources === undefined ? {} : { apiSources: draft.apiSources }),
     ...(draft.publishConnections ? { publishConnections: [...new Set(draft.publishConnections)].sort() } : {}),
     ...(draft.assistantActions ? { assistantActions: [...draft.assistantActions].sort() } : {}),
     ...(draft.wikiPresetEdits ? { wikiPresetEdits: draft.wikiPresetEdits } : {})
@@ -676,7 +679,7 @@ export function normalizeRolePermissionDraft(draft: RolePermissionDraft): RolePe
         connections: [...new Set(draft.scope.connections.map((connection) => connection.trim()).filter(Boolean))].sort(),
       },
       tools,
-      ...opsPart,
+      ...extraGrants,
     };
   }
 
@@ -707,7 +710,7 @@ export function normalizeRolePermissionDraft(draft: RolePermissionDraft): RolePe
     description: draft.description.trim(),
     scope: { mode: "names", tables },
     tools,
-    ...opsPart,
+    ...extraGrants,
   };
 }
 
@@ -773,8 +776,13 @@ export function derivePermissionImpact(
     ? null
     : after.scope.mode === "catalog_bound" ? "enabled" : "disabled";
 
-  const expanded = tablesAdded.length > 0 || toolsAdded.length > 0 || catalogBoundChange === "enabled" || rowPolicyExpanded;
-  const contracted = tablesRemoved.length > 0 || toolsRemoved.length > 0 || rejectedToolsRemoved.length > 0 || catalogBoundChange === "disabled" || rowPolicyContracted;
+  // Editing a branch revokes the old one and adds a fresh, independently bound branch.
+  const oldGrants = new Set(before.apiSources?.map((grant) => JSON.stringify(grant)));
+  const newGrants = new Set(after.apiSources?.map((grant) => JSON.stringify(grant)));
+  const apiAdded = [...newGrants].some((grant) => !oldGrants.has(grant));
+  const apiRemoved = [...oldGrants].some((grant) => !newGrants.has(grant));
+  const expanded = apiAdded || tablesAdded.length > 0 || toolsAdded.length > 0 || catalogBoundChange === "enabled" || rowPolicyExpanded;
+  const contracted = apiRemoved || tablesRemoved.length > 0 || toolsRemoved.length > 0 || rejectedToolsRemoved.length > 0 || catalogBoundChange === "disabled" || rowPolicyContracted;
   const risk: PermissionRisk = expanded && contracted ? "mixed" : expanded ? "expanded" : contracted ? "contracted" : "unchanged";
 
   return {

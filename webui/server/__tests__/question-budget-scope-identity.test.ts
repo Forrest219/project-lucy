@@ -542,12 +542,14 @@ defaults:
     return res.text();
   }
 
-  it("SC-04 restores the cumulative state and the attribution after a real proxy restart", async () => {
-    const upstream = await startUpstream();
+  // Loading the proxy module graph and publishing the control binding
+  // belong to fixture setup. Keep both proxy starts, all requests, the
+  // module reset and all restart assertions inside the timed test.
+  let upstream: Awaited<ReturnType<typeof startUpstream>>;
+  beforeEach(async () => {
+    upstream = await startUpstream();
     process.env.LUCY_PROXY_UPSTREAM_PORT = String(upstream.port);
-
     try {
-      // ── 第一次运行：开两轮问询 + 18 次数据调用 ──────────────────────────
       // P1-60: this begin budget control needs a genuinely committed active registry.
       // Inactive N has separate coverage; preserve the original round/attribution assertions.
       await mkdir(path.join(projectRoot, "caliber-bindings"), { recursive: true });
@@ -571,6 +573,15 @@ caliber:
       expect((await registry.commitCaliberBindingRegistry(candidate, {
         releaseId: "budget-restart-control", attemptId: "budget-restart-control"
       })).ok).toBe(true);
+      await import("../proxy/mcp-proxy.js");
+    } catch (error) {
+      await upstream.close();
+      throw error;
+    }
+  });
+
+  it("SC-04 restores the cumulative state and the attribution after a real proxy restart", async () => {
+    try {
       const first = await startProxy();
       const firstBegin = JSON.parse(await callTool(first.port, "lucy_begin_question", { intentSummary: "第一轮" }, "begin-1"));
       const secondBegin = JSON.parse(await callTool(first.port, "lucy_begin_question", { intentSummary: "第二轮" }, "begin-2"));

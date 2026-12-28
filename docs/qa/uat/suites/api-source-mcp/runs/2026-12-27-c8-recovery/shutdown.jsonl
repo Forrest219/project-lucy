@@ -1,0 +1,17 @@
+{"run":"enabled","mode":"warm","label":"enabled","name":"before_shutdown","time":"2026-12-27T09:00:12.088Z","revision":"10","delta":1,"truth":true}
+{"run":"legacy-enabled","at":"2026-12-27T09:00:12.342Z","mode":"legacy","label":"legacy-enabled","name":"ready","gitSha":"9be3846e0e97fe4fc5e24a26a13b4b75a7cf07f8","image":"sha256:16c6e35470d7b00f9be84241b9b4009156b1beea6aea8d56854ed4efee579654","split":true,"wal":true}
+{"run":"legacy-enabled","at":"2026-12-27T09:00:14.529Z","mode":"legacy","label":"legacy-enabled","name":"legacy","validCount":true,"refused":true,"reason":"tool_forbidden","delta":0,"verified":true}
+{"run":"disabled","at":"2026-12-27T09:00:30.158Z","mode":"ready","label":"disabled","name":"ready","gitSha":"9be3846e0e97fe4fc5e24a26a13b4b75a7cf07f8","image":"sha256:16c6e35470d7b00f9be84241b9b4009156b1beea6aea8d56854ed4efee579654","split":true,"wal":true}
+{"run":"disabled","at":"2026-12-27T09:00:30.159Z","mode":"ready","label":"disabled","name":"runtime","running":true}
+{"run":"blocked","stage":"preflight","label":"feature disabled, stale grant denied","elapsed_ms":584,"requests":0}
+{"run":"legacy-disabled","at":"2026-12-27T09:00:31.145Z","mode":"legacy","label":"legacy-disabled","name":"ready","gitSha":"9be3846e0e97fe4fc5e24a26a13b4b75a7cf07f8","image":"sha256:16c6e35470d7b00f9be84241b9b4009156b1beea6aea8d56854ed4efee579654","split":true,"wal":true}
+{"run":"legacy-disabled","at":"2026-12-27T09:00:34.409Z","mode":"legacy","label":"legacy-disabled","name":"legacy","validCount":true,"refused":true,"reason":"tool_forbidden","delta":0,"verified":true}
+{"run":"reenabled","at":"2026-12-27T09:00:50.696Z","mode":"ready","label":"reenabled","name":"ready","gitSha":"9be3846e0e97fe4fc5e24a26a13b4b75a7cf07f8","image":"sha256:16c6e35470d7b00f9be84241b9b4009156b1beea6aea8d56854ed4efee579654","split":true,"wal":true}
+{"run":"reenabled","at":"2026-12-27T09:00:50.701Z","mode":"ready","label":"reenabled","name":"runtime","running":true}
+{"run":"quarantined","stage":"preflight","label":"re-enable stays quarantined","elapsed_ms":856,"requests":0}
+{"run":"legacy-restored","at":"2026-12-27T09:00:52.011Z","mode":"legacy","label":"legacy-restored","name":"ready","gitSha":"9be3846e0e97fe4fc5e24a26a13b4b75a7cf07f8","image":"sha256:16c6e35470d7b00f9be84241b9b4009156b1beea6aea8d56854ed4efee579654","split":true,"wal":true}
+{"run":"legacy-restored","at":"2026-12-27T09:00:55.318Z","mode":"legacy","label":"legacy-restored","name":"legacy","validCount":true,"refused":true,"reason":"tool_forbidden","delta":0,"verified":true}
+{"run":"regranted","mode":"warm","label":"regranted","name":"before_shutdown","time":"2026-12-27T09:00:57.374Z","revision":"12","delta":1,"truth":true}
+{"run":"released","mode":"wal","label":"released","name":"ack","time":"2026-12-27T09:00:57.503Z","revisions":{"n":36,"revision":36},"receipts":[{"runtime_ack":1,"status":"committed","n":36}],"guards":[{"state":"released","n":18}]}
+{"run":"still-unknown","at":"2026-12-27T09:00:57.764Z","mode":"unknown","label":"still-unknown","name":"ready","gitSha":"9be3846e0e97fe4fc5e24a26a13b4b75a7cf07f8","image":"sha256:16c6e35470d7b00f9be84241b9b4009156b1beea6aea8d56854ed4efee579654","split":true,"wal":true}
+{"run":"still-unknown","at":"2026-12-27T09:00:57.872Z","mode":"unknown","label":"still-unknown","name":"manual-review","verified":true,"current":[{"n":95,"state":"intent","attempts":1,"row_count":null,"digest":"a776ef0d17469e64"},{"n":98,"state":"prepared","attempts":2,"row_count":2,"digest":"a8b1990d62316241"}]}

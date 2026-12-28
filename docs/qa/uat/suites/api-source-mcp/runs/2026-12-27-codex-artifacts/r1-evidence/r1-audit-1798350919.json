@@ -1,0 +1,645 @@
+{
+  "at": "2026-12-27T05:55:21.831Z",
+  "alias": "apir1frozen",
+  "calls": [
+    {
+      "ts": "2026-12-27T05:46:35.444Z",
+      "tool": "initialize",
+      "outcome": "ok",
+      "duration_ms": 68,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:46:35.634Z",
+      "tool": "notifications/initialized",
+      "outcome": "ok",
+      "duration_ms": 25,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:46:39.468Z",
+      "tool": "initialize",
+      "outcome": "ok",
+      "duration_ms": 17,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:46:39.517Z",
+      "tool": "notifications/initialized",
+      "outcome": "ok",
+      "duration_ms": 14,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:46:39.573Z",
+      "tool": "initialize",
+      "outcome": "ok",
+      "duration_ms": 14,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:46:39.620Z",
+      "tool": "notifications/initialized",
+      "outcome": "ok",
+      "duration_ms": 7,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:46:39.917Z",
+      "tool": "tools/list",
+      "outcome": "ok",
+      "duration_ms": 21,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:46:40.217Z",
+      "tool": "lucy_begin_question",
+      "outcome": "ok",
+      "duration_ms": 81,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:46:48.001Z",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "duration_ms": 7709,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:46:48.100Z",
+      "tool": "data_api_run",
+      "outcome": "denied",
+      "duration_ms": 18,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:46:48.441Z",
+      "tool": "lucy_query",
+      "outcome": "denied",
+      "duration_ms": 93,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:46:48.774Z",
+      "tool": "lucy_read_source",
+      "outcome": "denied",
+      "duration_ms": 230,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:46:49.057Z",
+      "tool": "initialize",
+      "outcome": "ok",
+      "duration_ms": 30,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:46:49.165Z",
+      "tool": "notifications/initialized",
+      "outcome": "ok",
+      "duration_ms": 36,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:46:49.422Z",
+      "tool": "tools/list",
+      "outcome": "ok",
+      "duration_ms": 53,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:46:49.491Z",
+      "tool": "sql_execution",
+      "outcome": "denied",
+      "duration_ms": 2,
+      "reused_id": 1,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:46:49.640Z",
+      "tool": "lucy_catalog",
+      "outcome": "ok",
+      "duration_ms": 50,
+      "reused_id": 1,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:46:49.917Z",
+      "tool": "lucy_query",
+      "outcome": "denied",
+      "duration_ms": 142,
+      "reused_id": 1,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:46:50.605Z",
+      "tool": "lucy_explain_query",
+      "outcome": "ok",
+      "duration_ms": 540,
+      "reused_id": 1,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:46:51.558Z",
+      "tool": "lucy_query",
+      "outcome": "denied",
+      "duration_ms": 569,
+      "reused_id": 1,
+      "timeout": 0,
+      "classification": "concurrency_exceeded"
+    },
+    {
+      "ts": "2026-12-27T05:46:56.901Z",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "duration_ms": 5994,
+      "reused_id": 1,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:49:03.155Z",
+      "tool": "initialize",
+      "outcome": "ok",
+      "duration_ms": 71,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:49:03.473Z",
+      "tool": "notifications/initialized",
+      "outcome": "ok",
+      "duration_ms": 11,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:49:03.606Z",
+      "tool": "initialize",
+      "outcome": "ok",
+      "duration_ms": 17,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:49:03.779Z",
+      "tool": "notifications/initialized",
+      "outcome": "ok",
+      "duration_ms": 5,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:49:03.840Z",
+      "tool": "tools/list",
+      "outcome": "ok",
+      "duration_ms": 16,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:50:19.198Z",
+      "tool": "initialize",
+      "outcome": "ok",
+      "duration_ms": 130,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:50:19.404Z",
+      "tool": "notifications/initialized",
+      "outcome": "ok",
+      "duration_ms": 19,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:50:22.331Z",
+      "tool": "initialize",
+      "outcome": "ok",
+      "duration_ms": 21,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:50:22.358Z",
+      "tool": "notifications/initialized",
+      "outcome": "ok",
+      "duration_ms": 8,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:50:22.390Z",
+      "tool": "initialize",
+      "outcome": "ok",
+      "duration_ms": 13,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:50:22.421Z",
+      "tool": "notifications/initialized",
+      "outcome": "ok",
+      "duration_ms": 8,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:50:22.462Z",
+      "tool": "tools/list",
+      "outcome": "ok",
+      "duration_ms": 24,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:50:22.529Z",
+      "tool": "lucy_begin_question",
+      "outcome": "ok",
+      "duration_ms": 35,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:50:26.594Z",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "duration_ms": 3992,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:50:26.630Z",
+      "tool": "data_api_run",
+      "outcome": "denied",
+      "duration_ms": 14,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:50:26.721Z",
+      "tool": "lucy_query",
+      "outcome": "denied",
+      "duration_ms": 53,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:50:26.782Z",
+      "tool": "lucy_read_source",
+      "outcome": "denied",
+      "duration_ms": 46,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:50:26.908Z",
+      "tool": "initialize",
+      "outcome": "ok",
+      "duration_ms": 8,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:50:26.936Z",
+      "tool": "notifications/initialized",
+      "outcome": "ok",
+      "duration_ms": 7,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:50:27.013Z",
+      "tool": "tools/list",
+      "outcome": "ok",
+      "duration_ms": 27,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:50:27.028Z",
+      "tool": "sql_execution",
+      "outcome": "denied",
+      "duration_ms": 1,
+      "reused_id": 1,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:50:27.082Z",
+      "tool": "lucy_catalog",
+      "outcome": "ok",
+      "duration_ms": 17,
+      "reused_id": 1,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:50:27.216Z",
+      "tool": "lucy_query",
+      "outcome": "denied",
+      "duration_ms": 92,
+      "reused_id": 1,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:50:27.452Z",
+      "tool": "lucy_explain_query",
+      "outcome": "ok",
+      "duration_ms": 157,
+      "reused_id": 1,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:50:27.867Z",
+      "tool": "lucy_query",
+      "outcome": "denied",
+      "duration_ms": 247,
+      "reused_id": 1,
+      "timeout": 0,
+      "classification": "concurrency_exceeded"
+    },
+    {
+      "ts": "2026-12-27T05:50:30.884Z",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "duration_ms": 3250,
+      "reused_id": 1,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:51:39.791Z",
+      "tool": "initialize",
+      "outcome": "ok",
+      "duration_ms": 116,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:51:40.163Z",
+      "tool": "notifications/initialized",
+      "outcome": "ok",
+      "duration_ms": 26,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:51:40.532Z",
+      "tool": "tools/list",
+      "outcome": "ok",
+      "duration_ms": 114,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:51:40.774Z",
+      "tool": "lucy_catalog",
+      "outcome": "ok",
+      "duration_ms": 93,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:51:41.435Z",
+      "tool": "lucy_read_source",
+      "outcome": "ok",
+      "duration_ms": 467,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:51:41.983Z",
+      "tool": "lucy_explain_query",
+      "outcome": "ok",
+      "duration_ms": 364,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:51:42.189Z",
+      "tool": "lucy_freshness",
+      "outcome": "ok",
+      "duration_ms": 67,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:51:42.905Z",
+      "tool": "lucy_begin_question",
+      "outcome": "ok",
+      "duration_ms": 249,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:51:45.831Z",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "duration_ms": 2800,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:52:28.968Z",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "duration_ms": 121383,
+      "reused_id": 1,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:52:29.024Z",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "duration_ms": 121328,
+      "reused_id": 1,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:52:29.229Z",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "duration_ms": 121543,
+      "reused_id": 1,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:52:29.372Z",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "duration_ms": 121765,
+      "reused_id": 1,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:52:29.479Z",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "duration_ms": 121905,
+      "reused_id": 1,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:52:29.604Z",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "duration_ms": 122053,
+      "reused_id": 1,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:52:29.826Z",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "duration_ms": 122305,
+      "reused_id": 1,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:52:34.030Z",
+      "tool": "lucy_freshness",
+      "outcome": "ok",
+      "duration_ms": 242,
+      "reused_id": 1,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:52:35.672Z",
+      "tool": "lucy_begin_question",
+      "outcome": "ok",
+      "duration_ms": 920,
+      "reused_id": 1,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:52:37.030Z",
+      "tool": "lucy_query",
+      "outcome": "denied",
+      "duration_ms": 1067,
+      "reused_id": 1,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:53:14.131Z",
+      "tool": "initialize",
+      "outcome": "ok",
+      "duration_ms": 290,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:53:14.505Z",
+      "tool": "notifications/initialized",
+      "outcome": "ok",
+      "duration_ms": 30,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:53:15.680Z",
+      "tool": "initialize",
+      "outcome": "ok",
+      "duration_ms": 329,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:53:15.929Z",
+      "tool": "notifications/initialized",
+      "outcome": "ok",
+      "duration_ms": 44,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    },
+    {
+      "ts": "2026-12-27T05:53:16.436Z",
+      "tool": "tools/list",
+      "outcome": "ok",
+      "duration_ms": 180,
+      "reused_id": 0,
+      "timeout": 0,
+      "classification": null
+    }
+  ]
+}

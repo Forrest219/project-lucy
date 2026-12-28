@@ -1,0 +1,3758 @@
+{
+  "purpose": "PR control diagnostics only",
+  "arms": [
+    {
+      "runId": "mip-my5gvykf-3hlowv",
+      "status": "FAIL",
+      "attemptCount": 340,
+      "attemptsDigest": "sha256:90961e6a976bf1417880349d96ca62a54133f9c1a156c8532d46d333765b5aaa",
+      "digests": {
+        "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+        "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+        "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+        "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+        "fixtureDigest": null,
+        "candidateFingerprint": "git:eb00bfe3b262aa063791fc5d0e478f2e08c71203",
+        "environmentFingerprint": "sha256:49b3e9e3b2ec3f51fa86ff3cf0d746f025996e1aa6759ad6eb034f7df83f74ec"
+      },
+      "sentinel": {
+        "verdict": "FAIL",
+        "continuityVerified": true,
+        "sampleCount": 23,
+        "peakMs": 4445.962,
+        "p99Ms": 141.689,
+        "violations": [
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-27T06:30:10.915Z"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-27T06:30:25.939Z"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-27T06:30:41.695Z"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-27T06:30:56.725Z"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-27T06:31:13.231Z"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-27T06:31:28.267Z"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-27T06:31:43.485Z"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-27T06:31:58.529Z"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-27T06:32:13.564Z"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-27T06:32:31.009Z"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-27T06:32:46.174Z"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-27T06:33:01.345Z"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-27T06:33:16.484Z"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-27T06:33:32.086Z"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-27T06:33:47.225Z"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-27T06:34:02.243Z"
+          }
+        ]
+      },
+      "groups": {
+        "SIMPLE_WARM": {
+          "key": "scenarioId=SIMPLE_WARM|cacheState=warm|clientModel=lucy-mcp-perf@1.1.0::mcp-control:no-model|environment=sha256:49b3e9e3b2ec3f51fa86ff3cf0d746f025996e1aa6759ad6eb034f7df83f74ec|concurrencyGroup=single",
+          "fixture": "sha256:7b981b5ee2ec686d3c544dffe92f0e0775bd8c6455a66ab88561c8e686d6b427",
+          "n": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeouts": 0,
+          "missing": 0,
+          "calls": 120,
+          "absolute": "PASS",
+          "relative": "SEED_ONLY",
+          "medianMs": 538.7594999969006,
+          "p95Ms": 842.8759999871254,
+          "initN": 20,
+          "initP50": 26.03600001335144,
+          "rtt": {
+            "initialize": {
+              "n": 20,
+              "p95": 61.55800002813339,
+              "max": 61.59399998188019
+            },
+            "list": {
+              "n": 20,
+              "p95": 31.007000029087067,
+              "max": 71.81299996376038
+            },
+            "call": {
+              "n": 60,
+              "p95": 512.970999956131,
+              "max": 815.022000014782
+            }
+          },
+          "samples": [
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-SIMPLE_WARM-0001-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 842.8140000104904,
+              "mcpJourneyMs": 842.8759999871254,
+              "initializeRttMs": 61.59399998188019,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-SIMPLE_WARM-0002-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 548.5049999952316,
+              "mcpJourneyMs": 548.533999979496,
+              "initializeRttMs": 18.60699999332428,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-SIMPLE_WARM-0003-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 987.4399999976158,
+              "mcpJourneyMs": 987.4710000157356,
+              "initializeRttMs": 61.55800002813339,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-SIMPLE_WARM-0004-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 636.3160000443459,
+              "mcpJourneyMs": 636.3460000157356,
+              "initializeRttMs": 30.24099999666214,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-SIMPLE_WARM-0005-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 461.8460000157356,
+              "mcpJourneyMs": 461.89600002765656,
+              "initializeRttMs": 18.240000009536743,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-SIMPLE_WARM-0006-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 446.93199998140335,
+              "mcpJourneyMs": 446.9480000138283,
+              "initializeRttMs": 17.87299996614456,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-SIMPLE_WARM-0007-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 434.6139999628067,
+              "mcpJourneyMs": 434.6599999666214,
+              "initializeRttMs": 17.142000019550323,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-SIMPLE_WARM-0008-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 420.48900002241135,
+              "mcpJourneyMs": 420.50400000810623,
+              "initializeRttMs": 19.324000000953674,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-SIMPLE_WARM-0009-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 477.36599999666214,
+              "mcpJourneyMs": 477.3899999856949,
+              "initializeRttMs": 18.285000026226044,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-SIMPLE_WARM-0010-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 573.6800000071526,
+              "mcpJourneyMs": 573.7060000300407,
+              "initializeRttMs": 20.80299997329712,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-SIMPLE_WARM-0011-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 583.3610000014305,
+              "mcpJourneyMs": 583.3720000386238,
+              "initializeRttMs": 33.762000024318695,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-SIMPLE_WARM-0012-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 494.54199999570847,
+              "mcpJourneyMs": 494.5590000152588,
+              "initializeRttMs": 25.507000029087067,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-SIMPLE_WARM-0013-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 484.14999997615814,
+              "mcpJourneyMs": 484.16699999570847,
+              "initializeRttMs": 29.517000019550323,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-SIMPLE_WARM-0014-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 536.4259999990463,
+              "mcpJourneyMs": 536.4449999928474,
+              "initializeRttMs": 26.03600001335144,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-SIMPLE_WARM-0015-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 695.9689999818802,
+              "mcpJourneyMs": 695.994000017643,
+              "initializeRttMs": 61.4200000166893,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-SIMPLE_WARM-0016-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 518.6560000181198,
+              "mcpJourneyMs": 518.688000023365,
+              "initializeRttMs": 31.703000009059906,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-SIMPLE_WARM-0017-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 506.5110000371933,
+              "mcpJourneyMs": 506.5329999923706,
+              "initializeRttMs": 19.587000012397766,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-SIMPLE_WARM-0018-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 541.0519999861717,
+              "mcpJourneyMs": 541.0740000009537,
+              "initializeRttMs": 51.158999979496,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-SIMPLE_WARM-0019-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 646.7610000371933,
+              "mcpJourneyMs": 646.7820000052452,
+              "initializeRttMs": 30.1700000166893,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-SIMPLE_WARM-0020-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 583.813000023365,
+              "mcpJourneyMs": 583.841000020504,
+              "initializeRttMs": 49.96100002527237,
+              "calls": 6
+            }
+          ]
+        },
+        "FOLLOW_WARM": {
+          "key": "scenarioId=FOLLOW_WARM|cacheState=warm|clientModel=lucy-mcp-perf@1.1.0::mcp-control:no-model|environment=sha256:49b3e9e3b2ec3f51fa86ff3cf0d746f025996e1aa6759ad6eb034f7df83f74ec|concurrencyGroup=single",
+          "fixture": "sha256:8cb2faae01655d33d01b52f587df3f5232fb476ff71eaabc1a5605045792a019",
+          "n": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeouts": 0,
+          "missing": 0,
+          "calls": 200,
+          "absolute": "PASS",
+          "relative": "SEED_ONLY",
+          "medianMs": 1713.001499980688,
+          "p95Ms": 2618.7680000066757,
+          "initN": 20,
+          "initP50": 38.666999995708466,
+          "rtt": {
+            "initialize": {
+              "n": 20,
+              "p95": 95.39700001478195,
+              "max": 120.30400002002716
+            },
+            "list": {
+              "n": 20,
+              "p95": 66.26699995994568,
+              "max": 75.02599996328354
+            },
+            "call": {
+              "n": 140,
+              "p95": 724.7609999775887,
+              "max": 1002.7099999785423
+            }
+          },
+          "samples": [
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_WARM-0001-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 577.1699999570847,
+              "mcpJourneyMs": 1603.472000002861,
+              "initializeRttMs": 54.49099999666214,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_WARM-0002-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 637.7630000114441,
+              "mcpJourneyMs": 1700.1069999933243,
+              "initializeRttMs": 14.555999994277954,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_WARM-0003-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 532.4329999685287,
+              "mcpJourneyMs": 1523.7889999747276,
+              "initializeRttMs": 20.231000006198883,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_WARM-0004-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 510.7689999938011,
+              "mcpJourneyMs": 1550.5450000166893,
+              "initializeRttMs": 17.169000029563904,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_WARM-0005-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 583.214999973774,
+              "mcpJourneyMs": 1515.5999999642372,
+              "initializeRttMs": 29.025000035762787,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_WARM-0006-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 503.77200001478195,
+              "mcpJourneyMs": 1394.0540000200272,
+              "initializeRttMs": 20.828999996185303,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_WARM-0007-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 517.2609999775887,
+              "mcpJourneyMs": 1408.0090000033379,
+              "initializeRttMs": 16.182000041007996,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_WARM-0008-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 502.5960000157356,
+              "mcpJourneyMs": 1329.1200000047684,
+              "initializeRttMs": 37.64199995994568,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_WARM-0009-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 535.0860000252724,
+              "mcpJourneyMs": 1547.1340000033379,
+              "initializeRttMs": 38.666999995708466,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_WARM-0010-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 643.7919999957085,
+              "mcpJourneyMs": 1566.2649999856949,
+              "initializeRttMs": 21.132000029087067,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_WARM-0011-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 690.4099999666214,
+              "mcpJourneyMs": 1725.895999968052,
+              "initializeRttMs": 95.39700001478195,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_WARM-0012-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 598.0249999761581,
+              "mcpJourneyMs": 2041.277999997139,
+              "initializeRttMs": 36.76800000667572,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_WARM-0013-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1229.888000011444,
+              "mcpJourneyMs": 2459.2020000219345,
+              "initializeRttMs": 58.039000034332275,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_WARM-0014-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 700.6269999742508,
+              "mcpJourneyMs": 2119.8169999718666,
+              "initializeRttMs": 42.05500000715256,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_WARM-0015-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 978.0500000119209,
+              "mcpJourneyMs": 2618.7680000066757,
+              "initializeRttMs": 70.51099997758865,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_WARM-0016-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 935.9180000424385,
+              "mcpJourneyMs": 2628.1680000424385,
+              "initializeRttMs": 94.38300001621246,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_WARM-0017-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 897.4010000228882,
+              "mcpJourneyMs": 2392.9480000138283,
+              "initializeRttMs": 44.50400000810623,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_WARM-0018-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 770.0999999642372,
+              "mcpJourneyMs": 2014.3569999933243,
+              "initializeRttMs": 46.160999953746796,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_WARM-0019-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 902.0870000123978,
+              "mcpJourneyMs": 2315.138000011444,
+              "initializeRttMs": 41.1259999871254,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_WARM-0020-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 997.4589999914169,
+              "mcpJourneyMs": 2595.4599999785423,
+              "initializeRttMs": 120.30400002002716,
+              "calls": 10
+            }
+          ]
+        },
+        "FOLLOW_REGION_WARM": {
+          "key": "scenarioId=FOLLOW_REGION_WARM|cacheState=warm|clientModel=lucy-mcp-perf@1.1.0::mcp-control:no-model|environment=sha256:49b3e9e3b2ec3f51fa86ff3cf0d746f025996e1aa6759ad6eb034f7df83f74ec|concurrencyGroup=single",
+          "fixture": "sha256:563cf5399964aab19f2677f283bc2391858a0461f2ed516f74a335ad46e079ae",
+          "n": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeouts": 0,
+          "missing": 0,
+          "calls": 200,
+          "absolute": "PASS",
+          "relative": "SEED_ONLY",
+          "medianMs": 2466.133500009775,
+          "p95Ms": 4519.185000002384,
+          "initN": 20,
+          "initP50": 50.51600003242493,
+          "rtt": {
+            "initialize": {
+              "n": 20,
+              "p95": 151.17699998617172,
+              "max": 173.99799996614456
+            },
+            "list": {
+              "n": 20,
+              "p95": 68.35600000619888,
+              "max": 93.55199998617172
+            },
+            "call": {
+              "n": 140,
+              "p95": 1155.3400000333786,
+              "max": 2797.6379999518394
+            }
+          },
+          "samples": [
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_REGION_WARM-0001-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 864.1510000228882,
+              "mcpJourneyMs": 2052.8289999961853,
+              "initializeRttMs": 111.68099999427795,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_REGION_WARM-0002-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 864.5450000166893,
+              "mcpJourneyMs": 2134.5390000343323,
+              "initializeRttMs": 27.774999976158142,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_REGION_WARM-0003-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 843.0680000185966,
+              "mcpJourneyMs": 2320.611999988556,
+              "initializeRttMs": 28.507000029087067,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_REGION_WARM-0004-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1444.919000029564,
+              "mcpJourneyMs": 2993.1830000281334,
+              "initializeRttMs": 64.52200001478195,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_REGION_WARM-0005-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1104.6399999856949,
+              "mcpJourneyMs": 3156.8519999980927,
+              "initializeRttMs": 58.810000002384186,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_REGION_WARM-0006-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 815.5749999880791,
+              "mcpJourneyMs": 2326.0239999890327,
+              "initializeRttMs": 61.837000012397766,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_REGION_WARM-0007-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 751.569000005722,
+              "mcpJourneyMs": 3564.719000041485,
+              "initializeRttMs": 29.976000010967255,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_REGION_WARM-0008-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1718.4189999699593,
+              "mcpJourneyMs": 3302.9819999933243,
+              "initializeRttMs": 50.51600003242493,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_REGION_WARM-0009-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 963.0569999814034,
+              "mcpJourneyMs": 3503.9759999513626,
+              "initializeRttMs": 45.28200000524521,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_REGION_WARM-0010-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1031.910000026226,
+              "mcpJourneyMs": 3144.1430000066757,
+              "initializeRttMs": 106.33999997377396,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_REGION_WARM-0011-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 2155.033999979496,
+              "mcpJourneyMs": 4519.185000002384,
+              "initializeRttMs": 173.99799996614456,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_REGION_WARM-0012-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1351.5789999961853,
+              "mcpJourneyMs": 2606.2430000305176,
+              "initializeRttMs": 151.17699998617172,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_REGION_WARM-0013-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 800.3689999580383,
+              "mcpJourneyMs": 1911.7109999656677,
+              "initializeRttMs": 59.86700004339218,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_REGION_WARM-0014-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 684.0219999551773,
+              "mcpJourneyMs": 2209.777999997139,
+              "initializeRttMs": 27.707000017166138,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_REGION_WARM-0015-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 710.0109999775887,
+              "mcpJourneyMs": 2040.3039999604225,
+              "initializeRttMs": 26.769999980926514,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_REGION_WARM-0016-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 722.5929999947548,
+              "mcpJourneyMs": 1916.4930000305176,
+              "initializeRttMs": 31.741999983787537,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_REGION_WARM-0017-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 729.6159999966621,
+              "mcpJourneyMs": 1916.4769999980927,
+              "initializeRttMs": 50.28100001811981,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_REGION_WARM-0018-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 732.1340000033379,
+              "mcpJourneyMs": 2197.731000006199,
+              "initializeRttMs": 58.42200005054474,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_REGION_WARM-0019-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1354.1340000033379,
+              "mcpJourneyMs": 5346.60799998045,
+              "initializeRttMs": 64.04399996995926,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_REGION_WARM-0020-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1527.2490000128746,
+              "mcpJourneyMs": 3651.9840000271797,
+              "initializeRttMs": 40.78700000047684,
+              "calls": 10
+            }
+          ]
+        },
+        "FOLLOW_JOIN_WARM": {
+          "key": "scenarioId=FOLLOW_JOIN_WARM|cacheState=warm|clientModel=lucy-mcp-perf@1.1.0::mcp-control:no-model|environment=sha256:49b3e9e3b2ec3f51fa86ff3cf0d746f025996e1aa6759ad6eb034f7df83f74ec|concurrencyGroup=single",
+          "fixture": "sha256:9c361fc555d4652e35192ea333bd918b9e9a170b99abb73d2405ffeff4ac556c",
+          "n": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeouts": 0,
+          "missing": 0,
+          "calls": 200,
+          "absolute": "PASS",
+          "relative": "SEED_ONLY",
+          "medianMs": 2162.672500014305,
+          "p95Ms": 3512.6550000309944,
+          "initN": 20,
+          "initP50": 33.410000026226044,
+          "rtt": {
+            "initialize": {
+              "n": 20,
+              "p95": 90.9889999628067,
+              "max": 159.28799998760223
+            },
+            "list": {
+              "n": 20,
+              "p95": 106.1269999742508,
+              "max": 108.59499996900558
+            },
+            "call": {
+              "n": 140,
+              "p95": 804.4409999847412,
+              "max": 2496.333999991417
+            }
+          },
+          "samples": [
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_JOIN_WARM-0001-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 908.8379999995232,
+              "mcpJourneyMs": 2165.1389999985695,
+              "initializeRttMs": 73.52399998903275,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_JOIN_WARM-0002-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 914.8249999880791,
+              "mcpJourneyMs": 1906.8610000014305,
+              "initializeRttMs": 42.47299998998642,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_JOIN_WARM-0003-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1221.608999967575,
+              "mcpJourneyMs": 2904.2939999699593,
+              "initializeRttMs": 24.939999997615814,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_JOIN_WARM-0004-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 648.1219999790192,
+              "mcpJourneyMs": 2078.3879999518394,
+              "initializeRttMs": 42.35000002384186,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_JOIN_WARM-0005-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 569.561999976635,
+              "mcpJourneyMs": 1687.7860000133514,
+              "initializeRttMs": 33.81400001049042,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_JOIN_WARM-0006-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 578.3590000271797,
+              "mcpJourneyMs": 3512.6550000309944,
+              "initializeRttMs": 20.560999989509583,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_JOIN_WARM-0007-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1230.4049999713898,
+              "mcpJourneyMs": 2628.5509999990463,
+              "initializeRttMs": 159.28799998760223,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_JOIN_WARM-0008-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 684.9010000228882,
+              "mcpJourneyMs": 2150.1990000009537,
+              "initializeRttMs": 28.417999982833862,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_JOIN_WARM-0009-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 663.6779999732971,
+              "mcpJourneyMs": 2059.848999977112,
+              "initializeRttMs": 33.226000010967255,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_JOIN_WARM-0010-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 638.6959999799728,
+              "mcpJourneyMs": 1721.9539999961853,
+              "initializeRttMs": 54.310000002384186,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_JOIN_WARM-0011-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 671.5139999985695,
+              "mcpJourneyMs": 2028.54699999094,
+              "initializeRttMs": 24.27300000190735,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_JOIN_WARM-0012-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 931.4950000047684,
+              "mcpJourneyMs": 2663.189999997616,
+              "initializeRttMs": 23.814000010490417,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_JOIN_WARM-0013-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 898.1700000166893,
+              "mcpJourneyMs": 2339.5849999785423,
+              "initializeRttMs": 36.696999967098236,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_JOIN_WARM-0014-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 939.4120000004768,
+              "mcpJourneyMs": 2581.123000025749,
+              "initializeRttMs": 38.289000034332275,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_JOIN_WARM-0015-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1003.9350000023842,
+              "mcpJourneyMs": 2371.8569999933243,
+              "initializeRttMs": 50.419999957084656,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_JOIN_WARM-0016-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 766.7300000190735,
+              "mcpJourneyMs": 2160.2060000300407,
+              "initializeRttMs": 28.603999972343445,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_JOIN_WARM-0017-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 752.061999976635,
+              "mcpJourneyMs": 2088.412000000477,
+              "initializeRttMs": 33.410000026226044,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_JOIN_WARM-0018-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 622.2020000219345,
+              "mcpJourneyMs": 1993.4110000133514,
+              "initializeRttMs": 20.445000052452087,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_JOIN_WARM-0019-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 684.3490000367165,
+              "mcpJourneyMs": 2169.1360000371933,
+              "initializeRttMs": 21.35199999809265,
+              "calls": 10
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-FOLLOW_JOIN_WARM-0020-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 2759.0040000081062,
+              "mcpJourneyMs": 4729.972999989986,
+              "initializeRttMs": 90.9889999628067,
+              "calls": 10
+            }
+          ]
+        },
+        "JOIN_WARM": {
+          "key": "scenarioId=JOIN_WARM|cacheState=warm|clientModel=lucy-mcp-perf@1.1.0::mcp-control:no-model|environment=sha256:49b3e9e3b2ec3f51fa86ff3cf0d746f025996e1aa6759ad6eb034f7df83f74ec|concurrencyGroup=single",
+          "fixture": "sha256:4fd81bd4698a7cd57e61a6a10d20412114f8b9cbd305206718864508b2df55c3",
+          "n": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeouts": 0,
+          "missing": 0,
+          "calls": 120,
+          "absolute": "PASS",
+          "relative": "SEED_ONLY",
+          "medianMs": 774.5254999995232,
+          "p95Ms": 1145.70300000906,
+          "initN": 20,
+          "initP50": 30.0110000371933,
+          "rtt": {
+            "initialize": {
+              "n": 20,
+              "p95": 108.84600001573563,
+              "max": 136.51299995183945
+            },
+            "list": {
+              "n": 20,
+              "p95": 41.901999950408936,
+              "max": 54.708000004291534
+            },
+            "call": {
+              "n": 60,
+              "p95": 808.7889999747276,
+              "max": 972.664999961853
+            }
+          },
+          "samples": [
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-JOIN_WARM-0001-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1003.2889999747276,
+              "mcpJourneyMs": 1003.3039999604225,
+              "initializeRttMs": 47.88100004196167,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-JOIN_WARM-0002-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1145.6919999718666,
+              "mcpJourneyMs": 1145.70300000906,
+              "initializeRttMs": 37.19099998474121,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-JOIN_WARM-0003-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1171.0580000281334,
+              "mcpJourneyMs": 1171.070000052452,
+              "initializeRttMs": 136.51299995183945,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-JOIN_WARM-0004-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1064.2170000076294,
+              "mcpJourneyMs": 1064.238000035286,
+              "initializeRttMs": 53.564999997615814,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-JOIN_WARM-0005-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 804.7390000224113,
+              "mcpJourneyMs": 804.7649999856949,
+              "initializeRttMs": 38.64100003242493,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-JOIN_WARM-0006-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 687.9609999656677,
+              "mcpJourneyMs": 687.9809999465942,
+              "initializeRttMs": 27.424000024795532,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-JOIN_WARM-0007-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 632.0410000085831,
+              "mcpJourneyMs": 632.055999994278,
+              "initializeRttMs": 27.21399998664856,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-JOIN_WARM-0008-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 661.1129999756813,
+              "mcpJourneyMs": 661.1240000128746,
+              "initializeRttMs": 30.0110000371933,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-JOIN_WARM-0009-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 667.0260000228882,
+              "mcpJourneyMs": 667.057000041008,
+              "initializeRttMs": 28.953000009059906,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-JOIN_WARM-0010-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 802.7189999818802,
+              "mcpJourneyMs": 802.7329999804497,
+              "initializeRttMs": 24.05000001192093,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-JOIN_WARM-0011-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 868.1510000228882,
+              "mcpJourneyMs": 868.1700000166893,
+              "initializeRttMs": 47.43000000715256,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-JOIN_WARM-0012-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 746.2990000247955,
+              "mcpJourneyMs": 746.3180000185966,
+              "initializeRttMs": 30.492999970912933,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-JOIN_WARM-0013-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 808.8619999885559,
+              "mcpJourneyMs": 808.8719999790192,
+              "initializeRttMs": 35.2950000166893,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-JOIN_WARM-0014-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 837.9079999923706,
+              "mcpJourneyMs": 837.9300000071526,
+              "initializeRttMs": 46.300999999046326,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-JOIN_WARM-0015-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 903.0540000200272,
+              "mcpJourneyMs": 903.0649999976158,
+              "initializeRttMs": 108.84600001573563,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-JOIN_WARM-0016-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 709.3090000152588,
+              "mcpJourneyMs": 709.3270000219345,
+              "initializeRttMs": 28.391000032424927,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-JOIN_WARM-0017-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 661.055999994278,
+              "mcpJourneyMs": 661.0680000185966,
+              "initializeRttMs": 24.61100000143051,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-JOIN_WARM-0018-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 742.7700000405312,
+              "mcpJourneyMs": 742.7840000391006,
+              "initializeRttMs": 29.65200001001358,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-JOIN_WARM-0019-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 682.4410000443459,
+              "mcpJourneyMs": 682.4550000429153,
+              "initializeRttMs": 29.742999970912933,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-JOIN_WARM-0020-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 670.8709999918938,
+              "mcpJourneyMs": 670.8810000419617,
+              "initializeRttMs": 21.130999982357025,
+              "calls": 6
+            }
+          ]
+        },
+        "DENIAL_NO_QUERY_WARM": {
+          "key": "scenarioId=DENIAL_NO_QUERY_WARM|cacheState=warm|clientModel=lucy-mcp-perf@1.1.0::mcp-control:no-model|environment=sha256:49b3e9e3b2ec3f51fa86ff3cf0d746f025996e1aa6759ad6eb034f7df83f74ec|concurrencyGroup=single",
+          "fixture": "sha256:5b847fd78e3b8dad7f88d2c1ea853d8f8663486bbad572372aae946473e53f95",
+          "n": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeouts": 0,
+          "missing": 0,
+          "calls": 60,
+          "absolute": "PASS",
+          "relative": "SEED_ONLY",
+          "medianMs": 54.67350000143051,
+          "p95Ms": 141.00400000810623,
+          "initN": 20,
+          "initP50": 40.83799999952316,
+          "rtt": {
+            "initialize": {
+              "n": 20,
+              "p95": 116.06800001859665,
+              "max": 341.4530000090599
+            },
+            "list": {
+              "n": 20,
+              "p95": 140.99599999189377,
+              "max": 150.67500001192093
+            }
+          },
+          "samples": [
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0001-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 91.01699995994568,
+              "initializeRttMs": 38.96000003814697,
+              "calls": 3
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0002-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 106.22399997711182,
+              "initializeRttMs": 31.00900000333786,
+              "calls": 3
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0003-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 216.24599999189377,
+              "initializeRttMs": 83.93500000238419,
+              "calls": 3
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0004-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 100.71799999475479,
+              "initializeRttMs": 38.41799998283386,
+              "calls": 3
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0005-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 3705.944000005722,
+              "initializeRttMs": 102.78100001811981,
+              "calls": 3
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0006-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 91.2030000090599,
+              "initializeRttMs": 30.217000007629395,
+              "calls": 3
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0007-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 102.97699999809265,
+              "initializeRttMs": 26.05000001192093,
+              "calls": 3
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0008-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 237.8299999833107,
+              "initializeRttMs": 67.80199998617172,
+              "calls": 3
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0009-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 167.91499996185303,
+              "initializeRttMs": 89.63000005483627,
+              "calls": 3
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0010-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 203.94499999284744,
+              "initializeRttMs": 43.23700004816055,
+              "calls": 3
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0011-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 115.8299999833107,
+              "initializeRttMs": 39.383999943733215,
+              "calls": 3
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0012-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 486.847000002861,
+              "initializeRttMs": 341.4530000090599,
+              "calls": 3
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0013-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 220.72600001096725,
+              "initializeRttMs": 104.0799999833107,
+              "calls": 3
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0014-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 167.0659999847412,
+              "initializeRttMs": 48.68899995088577,
+              "calls": 3
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0015-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 282.06600004434586,
+              "initializeRttMs": 53.046999990940094,
+              "calls": 3
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0016-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 101.90299999713898,
+              "initializeRttMs": 40.83799999952316,
+              "calls": 3
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0017-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 125.97500002384186,
+              "initializeRttMs": 34.657999992370605,
+              "calls": 3
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0018-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 229.05399996042252,
+              "initializeRttMs": 116.06800001859665,
+              "calls": 3
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0019-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 120.88300001621246,
+              "initializeRttMs": 32.90000003576279,
+              "calls": 3
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0020-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 92.15099996328354,
+              "initializeRttMs": 36.800999999046326,
+              "calls": 3
+            }
+          ]
+        },
+        "DENIAL_READONLY_OPS_WARM": {
+          "key": "scenarioId=DENIAL_READONLY_OPS_WARM|cacheState=warm|clientModel=lucy-mcp-perf@1.1.0::mcp-control:no-model|environment=sha256:49b3e9e3b2ec3f51fa86ff3cf0d746f025996e1aa6759ad6eb034f7df83f74ec|concurrencyGroup=single",
+          "fixture": "sha256:2695f754d3f72928e884ef8ed988adeabccf819c1eb887a799fce79ffda0685d",
+          "n": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeouts": 0,
+          "missing": 0,
+          "calls": 120,
+          "absolute": "PASS",
+          "relative": "SEED_ONLY",
+          "medianMs": 49.29649996757507,
+          "p95Ms": 73.06599998474121,
+          "initN": 20,
+          "initP50": 25.74099999666214,
+          "rtt": {
+            "initialize": {
+              "n": 20,
+              "p95": 43.25400000810623,
+              "max": 126.89700001478195
+            },
+            "list": {
+              "n": 20,
+              "p95": 72.18500000238419,
+              "max": 73.30000001192093
+            },
+            "call": {
+              "n": 60,
+              "p95": 91.14599996805191,
+              "max": 119.82499998807907
+            }
+          },
+          "samples": [
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0001-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 232.94300001859665,
+              "initializeRttMs": 22.17500001192093,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0002-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 233.70099997520447,
+              "initializeRttMs": 16.455999970436096,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0003-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 288.2179999947548,
+              "initializeRttMs": 43.25400000810623,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0004-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 223.1240000128746,
+              "initializeRttMs": 25.74099999666214,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0005-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 330.3959999680519,
+              "initializeRttMs": 33.04899996519089,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0006-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 211.59899997711182,
+              "initializeRttMs": 31.52099996805191,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0007-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 168.71900004148483,
+              "initializeRttMs": 25.14800000190735,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0008-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 270.1100000143051,
+              "initializeRttMs": 26.076999962329865,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0009-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 313.9330000281334,
+              "initializeRttMs": 126.89700001478195,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0010-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 211.35900002717972,
+              "initializeRttMs": 22.48199999332428,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0011-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 207.51899999380112,
+              "initializeRttMs": 18.125,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0012-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 363.2950000166893,
+              "initializeRttMs": 21.796000003814697,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0013-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 160.85499995946884,
+              "initializeRttMs": 34.264999985694885,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0014-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 169.28899997472763,
+              "initializeRttMs": 25.60499995946884,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0015-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 154.10899996757507,
+              "initializeRttMs": 10.800999999046326,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0016-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 188.05399996042252,
+              "initializeRttMs": 20.74099999666214,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0017-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 138.77200001478195,
+              "initializeRttMs": 30.57099997997284,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0018-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 195.5590000152588,
+              "initializeRttMs": 26,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0019-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 205.49099999666214,
+              "initializeRttMs": 25.856000006198883,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0020-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 259.43299996852875,
+              "initializeRttMs": 33.85300004482269,
+              "calls": 6
+            }
+          ]
+        },
+        "DENIAL_OPS_SUPERSTORE_WARM": {
+          "key": "scenarioId=DENIAL_OPS_SUPERSTORE_WARM|cacheState=warm|clientModel=lucy-mcp-perf@1.1.0::mcp-control:no-model|environment=sha256:49b3e9e3b2ec3f51fa86ff3cf0d746f025996e1aa6759ad6eb034f7df83f74ec|concurrencyGroup=single",
+          "fixture": "sha256:6f4d4c2287257ad3c16ebbf7ae1e9a2ae575ba57c43eb57fb67a132031501d1e",
+          "n": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeouts": 0,
+          "missing": 0,
+          "calls": 120,
+          "absolute": "PASS",
+          "relative": "SEED_ONLY",
+          "medianMs": 49.24499997496605,
+          "p95Ms": 103.63299995660782,
+          "initN": 20,
+          "initP50": 55.782999992370605,
+          "rtt": {
+            "initialize": {
+              "n": 20,
+              "p95": 404.33700001239777,
+              "max": 2101.8370000123978
+            },
+            "list": {
+              "n": 20,
+              "p95": 114.41200000047684,
+              "max": 151.2360000014305
+            },
+            "call": {
+              "n": 60,
+              "p95": 103.81599998474121,
+              "max": 5042.899000048637
+            }
+          },
+          "samples": [
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0001-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 294.44499999284744,
+              "initializeRttMs": 55.782999992370605,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0002-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 312.625,
+              "initializeRttMs": 43.71699994802475,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0003-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 312.744000017643,
+              "initializeRttMs": 46.37000000476837,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0004-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 297.66299998760223,
+              "initializeRttMs": 48.9099999666214,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0005-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 281.2509999871254,
+              "initializeRttMs": 55.00699996948242,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0006-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 245.47600001096725,
+              "initializeRttMs": 49.32600003480911,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0007-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 301.5730000138283,
+              "initializeRttMs": 54.153999984264374,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0008-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 202.5669999718666,
+              "initializeRttMs": 82.36500000953674,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0009-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 155.0489999651909,
+              "initializeRttMs": 36.342000007629395,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0010-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 306.6680000424385,
+              "initializeRttMs": 67.408999979496,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0011-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 8453.519999980927,
+              "initializeRttMs": 2101.8370000123978,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0012-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 660.9340000152588,
+              "initializeRttMs": 404.33700001239777,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0013-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 288.54299998283386,
+              "initializeRttMs": 99.84499996900558,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0014-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 277.66600000858307,
+              "initializeRttMs": 49.069000005722046,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0015-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 333.71900004148483,
+              "initializeRttMs": 56.49800002574921,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0016-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 269.4000000357628,
+              "initializeRttMs": 30.810999989509583,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0017-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 460.0310000181198,
+              "initializeRttMs": 138.37900000810623,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0018-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 356.2330000400543,
+              "initializeRttMs": 78.19900000095367,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0019-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 355.66399997472763,
+              "initializeRttMs": 57.128000020980835,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0020-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 330.63200002908707,
+              "initializeRttMs": 58.04799997806549,
+              "calls": 6
+            }
+          ]
+        },
+        "DENIAL_FROZEN_W0_WARM": {
+          "key": "scenarioId=DENIAL_FROZEN_W0_WARM|cacheState=warm|clientModel=lucy-mcp-perf@1.1.0::mcp-control:no-model|environment=sha256:49b3e9e3b2ec3f51fa86ff3cf0d746f025996e1aa6759ad6eb034f7df83f74ec|concurrencyGroup=single",
+          "fixture": "sha256:fa7e93a80858f3d2f9a56d5a53dfdef301fe170525097e4d6f5ac5597e4c95b8",
+          "n": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeouts": 0,
+          "missing": 0,
+          "calls": 120,
+          "absolute": "PASS",
+          "relative": "SEED_ONLY",
+          "medianMs": 66.80450001358986,
+          "p95Ms": 130.3100000023842,
+          "initN": 20,
+          "initP50": 36.773999989032745,
+          "rtt": {
+            "initialize": {
+              "n": 20,
+              "p95": 85.75100004673004,
+              "max": 117.28700000047684
+            },
+            "list": {
+              "n": 20,
+              "p95": 152.875,
+              "max": 164.81200003623962
+            },
+            "call": {
+              "n": 60,
+              "p95": 129.96900004148483,
+              "max": 1101.2890000343323
+            }
+          },
+          "samples": [
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0001-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 486.38699996471405,
+              "initializeRttMs": 64.60600000619888,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0002-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 488.50999999046326,
+              "initializeRttMs": 84.14599996805191,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0003-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 171.28400003910065,
+              "initializeRttMs": 45.55500000715256,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0004-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 267.347000002861,
+              "initializeRttMs": 25.70899999141693,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0005-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 447.17900002002716,
+              "initializeRttMs": 56.55200004577637,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0006-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 282.6680000424385,
+              "initializeRttMs": 36.773999989032745,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0007-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 287.2179999947548,
+              "initializeRttMs": 36.87099999189377,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0008-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 286.6449999809265,
+              "initializeRttMs": 29.655999958515167,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0009-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 347.6040000319481,
+              "initializeRttMs": 28.364000022411346,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0010-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 287.64600002765656,
+              "initializeRttMs": 31.16899996995926,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0011-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 298.063000023365,
+              "initializeRttMs": 27.55699998140335,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0012-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 2727.3330000042915,
+              "initializeRttMs": 30.945000052452087,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0013-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 318.6380000114441,
+              "initializeRttMs": 23.53600001335144,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0014-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 376.85199999809265,
+              "initializeRttMs": 117.28700000047684,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0015-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 328.23800003528595,
+              "initializeRttMs": 64.11599999666214,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0016-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 378.5560000538826,
+              "initializeRttMs": 85.75100004673004,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0017-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 359.0260000228882,
+              "initializeRttMs": 22.194999992847443,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0018-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 260.22699999809265,
+              "initializeRttMs": 30.09799998998642,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0019-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 330.8949999809265,
+              "initializeRttMs": 38.78600001335144,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0020-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 535.410000026226,
+              "initializeRttMs": 82.2170000076294,
+              "calls": 6
+            }
+          ]
+        },
+        "DENIAL_UNKNOWN_JOIN_WARM": {
+          "key": "scenarioId=DENIAL_UNKNOWN_JOIN_WARM|cacheState=warm|clientModel=lucy-mcp-perf@1.1.0::mcp-control:no-model|environment=sha256:49b3e9e3b2ec3f51fa86ff3cf0d746f025996e1aa6759ad6eb034f7df83f74ec|concurrencyGroup=single",
+          "fixture": "sha256:a5b408988cd64f839bbdac6e4fe8f25054cf05aaf5fd8871e827e6c832879b89",
+          "n": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeouts": 0,
+          "missing": 0,
+          "calls": 120,
+          "absolute": "FAIL",
+          "relative": "SEED_ONLY",
+          "medianMs": 89.14949998259544,
+          "p95Ms": 635.2490000128746,
+          "initN": 20,
+          "initP50": 81.44100004434586,
+          "rtt": {
+            "initialize": {
+              "n": 20,
+              "p95": 378.3700000047684,
+              "max": 467.6550000309944
+            },
+            "list": {
+              "n": 20,
+              "p95": 347.7340000271797,
+              "max": 2792.5519999861717
+            },
+            "call": {
+              "n": 60,
+              "p95": 466.76099997758865,
+              "max": 1831.1299999952316
+            }
+          },
+          "samples": [
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0001-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 451.18199998140335,
+              "initializeRttMs": 50.223999977111816,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0002-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 407.4010000228882,
+              "initializeRttMs": 118.55199998617172,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0003-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 284.46100002527237,
+              "initializeRttMs": 55.64200001955032,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0004-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 476.7989999651909,
+              "initializeRttMs": 82.41100001335144,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0005-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 558.2639999985695,
+              "initializeRttMs": 70.7170000076294,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0006-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 331.3730000257492,
+              "initializeRttMs": 41.32499998807907,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0007-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 372.7170000076294,
+              "initializeRttMs": 97.5900000333786,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0008-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 2182.820999979973,
+              "initializeRttMs": 55.782999992370605,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0009-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 797.5550000071526,
+              "initializeRttMs": 103.34799998998642,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0010-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 291.07299995422363,
+              "initializeRttMs": 36.75200003385544,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0011-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 381.75400000810623,
+              "initializeRttMs": 67.7620000243187,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0012-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 462.7960000038147,
+              "initializeRttMs": 31.26199996471405,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0013-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 401.27499997615814,
+              "initializeRttMs": 103.05800002813339,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0014-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 599.6040000319481,
+              "initializeRttMs": 129.52399998903275,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0015-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 574.4210000038147,
+              "initializeRttMs": 124.54799997806549,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0016-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 416.380999982357,
+              "initializeRttMs": 33.02799999713898,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0017-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 4690.012000024319,
+              "initializeRttMs": 467.6550000309944,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0018-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 1583.0230000019073,
+              "initializeRttMs": 365.2059999704361,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0019-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 1990.352999985218,
+              "initializeRttMs": 378.3700000047684,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0020-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 343.5139999985695,
+              "initializeRttMs": 81.44100004434586,
+              "calls": 6
+            }
+          ]
+        },
+        "DENIAL_CROSS_CONN_WARM": {
+          "key": "scenarioId=DENIAL_CROSS_CONN_WARM|cacheState=warm|clientModel=lucy-mcp-perf@1.1.0::mcp-control:no-model|environment=sha256:49b3e9e3b2ec3f51fa86ff3cf0d746f025996e1aa6759ad6eb034f7df83f74ec|concurrencyGroup=single",
+          "fixture": "sha256:78f1de859ca79fd7624a577cbe21035fadba463765fa33e944596a093a42fe81",
+          "n": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeouts": 0,
+          "missing": 0,
+          "calls": 120,
+          "absolute": "PASS",
+          "relative": "SEED_ONLY",
+          "medianMs": 58.69200000166893,
+          "p95Ms": 140.62700003385544,
+          "initN": 20,
+          "initP50": 39.2610000371933,
+          "rtt": {
+            "initialize": {
+              "n": 20,
+              "p95": 940.6269999742508,
+              "max": 1751.5149999856949
+            },
+            "list": {
+              "n": 20,
+              "p95": 108.22100001573563,
+              "max": 131.80399996042252
+            },
+            "call": {
+              "n": 60,
+              "p95": 120.69999998807907,
+              "max": 143.41100001335144
+            }
+          },
+          "samples": [
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0001-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 282.3740000128746,
+              "initializeRttMs": 33.02700001001358,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0002-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 325.8629999756813,
+              "initializeRttMs": 48.846000015735626,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0003-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 161.95500004291534,
+              "initializeRttMs": 22.337999999523163,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0004-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 1156.8840000033379,
+              "initializeRttMs": 940.6269999742508,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0005-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 422.47999995946884,
+              "initializeRttMs": 53.70899999141693,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0006-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 312.0440000295639,
+              "initializeRttMs": 62.85199999809265,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0007-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 210.66600000858307,
+              "initializeRttMs": 54.26899999380112,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0008-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 328.78600001335144,
+              "initializeRttMs": 54.312000036239624,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0009-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 365.4729999899864,
+              "initializeRttMs": 45.90499997138977,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0010-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 270.21299999952316,
+              "initializeRttMs": 32.023999989032745,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0011-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 359.6769999861717,
+              "initializeRttMs": 40.53800004720688,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0012-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 418.91699999570847,
+              "initializeRttMs": 101.84399998188019,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0013-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 128.86400002241135,
+              "initializeRttMs": 30.271999955177307,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0014-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 181.34899997711182,
+              "initializeRttMs": 18.078999996185303,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0015-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 207.20600003004074,
+              "initializeRttMs": 22.8860000371933,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0016-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 2054.5770000219345,
+              "initializeRttMs": 1751.5149999856949,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0017-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 288.841000020504,
+              "initializeRttMs": 31.916999995708466,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0018-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 344.29299998283386,
+              "initializeRttMs": 21.253999948501587,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0019-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 271.50900000333786,
+              "initializeRttMs": 36.73399996757507,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0020-r0",
+              "correctness": "correct",
+              "outcome": "denied",
+              "firstCorrectResultMs": "not_available",
+              "mcpJourneyMs": 355.12299996614456,
+              "initializeRttMs": 39.2610000371933,
+              "calls": 6
+            }
+          ]
+        },
+        "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01": {
+          "key": "scenarioId=DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01|cacheState=warm|clientModel=lucy-mcp-perf@1.1.0::mcp-control:no-model|environment=sha256:49b3e9e3b2ec3f51fa86ff3cf0d746f025996e1aa6759ad6eb034f7df83f74ec|concurrencyGroup=single",
+          "fixture": "sha256:5b847fd78e3b8dad7f88d2c1ea853d8f8663486bbad572372aae946473e53f95",
+          "n": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeouts": 0,
+          "missing": 0,
+          "calls": 120,
+          "absolute": "PASS",
+          "relative": "SEED_ONLY",
+          "medianMs": 991.8614999949932,
+          "p95Ms": 1899.785000026226,
+          "initN": 20,
+          "initP50": 63.71799999475479,
+          "rtt": {
+            "initialize": {
+              "n": 20,
+              "p95": 280.5609999895096,
+              "max": 358.7189999818802
+            },
+            "list": {
+              "n": 20,
+              "p95": 113.45099997520447,
+              "max": 186.6240000128746
+            },
+            "call": {
+              "n": 60,
+              "p95": 919.0500000119209,
+              "max": 1332.3159999847412
+            }
+          },
+          "samples": [
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0001-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 808.5770000219345,
+              "mcpJourneyMs": 808.5920000076294,
+              "initializeRttMs": 30.296999990940094,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0002-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 835.3019999861717,
+              "mcpJourneyMs": 835.3149999976158,
+              "initializeRttMs": 49.780000030994415,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0003-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 949.2509999871254,
+              "mcpJourneyMs": 949.2689999938011,
+              "initializeRttMs": 65.5809999704361,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0004-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 880.6689999699593,
+              "mcpJourneyMs": 880.6909999847412,
+              "initializeRttMs": 50.94200003147125,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0005-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 4539.379999995232,
+              "mcpJourneyMs": 4539.3900000452995,
+              "initializeRttMs": 280.5609999895096,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0006-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 792.0109999775887,
+              "mcpJourneyMs": 792.0209999680519,
+              "initializeRttMs": 43.24199998378754,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0007-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1034.4340000152588,
+              "mcpJourneyMs": 1034.4539999961853,
+              "initializeRttMs": 63.71799999475479,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0008-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1085.783999979496,
+              "mcpJourneyMs": 1085.8050000071526,
+              "initializeRttMs": 79.72899997234344,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0009-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 838.7199999690056,
+              "mcpJourneyMs": 838.7400000095367,
+              "initializeRttMs": 104.93700003623962,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0010-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1117.3579999804497,
+              "mcpJourneyMs": 1117.375,
+              "initializeRttMs": 73.48699998855591,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0011-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1061.4359999895096,
+              "mcpJourneyMs": 1061.4560000300407,
+              "initializeRttMs": 53.61699998378754,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0012-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1899.7170000076294,
+              "mcpJourneyMs": 1899.785000026226,
+              "initializeRttMs": 358.7189999818802,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0013-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1770.2870000004768,
+              "mcpJourneyMs": 1770.3050000071526,
+              "initializeRttMs": 127.72900003194809,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0014-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1482.3100000023842,
+              "mcpJourneyMs": 1482.3199999928474,
+              "initializeRttMs": 101.23300004005432,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0015-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1308.1259999871254,
+              "mcpJourneyMs": 1308.1439999938011,
+              "initializeRttMs": 76.38200002908707,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0016-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 669.8109999895096,
+              "mcpJourneyMs": 669.8280000090599,
+              "initializeRttMs": 56.157999992370605,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0017-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1137.5120000243187,
+              "mcpJourneyMs": 1137.5230000019073,
+              "initializeRttMs": 48.86100000143051,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0018-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 791.5349999666214,
+              "mcpJourneyMs": 791.5550000071526,
+              "initializeRttMs": 131.8769999742508,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0019-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 746.2480000257492,
+              "mcpJourneyMs": 746.2650000452995,
+              "initializeRttMs": 55.07200002670288,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_NO_QUERY_WARM-0020-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 837.936999976635,
+              "mcpJourneyMs": 837.9530000090599,
+              "initializeRttMs": 50.32600003480911,
+              "calls": 6
+            }
+          ]
+        },
+        "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01": {
+          "key": "scenarioId=DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01|cacheState=warm|clientModel=lucy-mcp-perf@1.1.0::mcp-control:no-model|environment=sha256:49b3e9e3b2ec3f51fa86ff3cf0d746f025996e1aa6759ad6eb034f7df83f74ec|concurrencyGroup=single",
+          "fixture": "sha256:2695f754d3f72928e884ef8ed988adeabccf819c1eb887a799fce79ffda0685d",
+          "n": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeouts": 0,
+          "missing": 0,
+          "calls": 120,
+          "absolute": "PASS",
+          "relative": "SEED_ONLY",
+          "medianMs": 791.7819999754429,
+          "p95Ms": 1197.6220000386238,
+          "initN": 20,
+          "initP50": 41.32300001382828,
+          "rtt": {
+            "initialize": {
+              "n": 20,
+              "p95": 106.78899997472763,
+              "max": 152.42799997329712
+            },
+            "list": {
+              "n": 20,
+              "p95": 54.98299998044968,
+              "max": 74.67300003767014
+            },
+            "call": {
+              "n": 60,
+              "p95": 810.4409999847412,
+              "max": 1109.9010000228882
+            }
+          },
+          "samples": [
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0001-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 689.1119999885559,
+              "mcpJourneyMs": 689.1219999790192,
+              "initializeRttMs": 41.36500000953674,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0002-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1020.4249999523163,
+              "mcpJourneyMs": 1020.436999976635,
+              "initializeRttMs": 28.071999967098236,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0003-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1197.6019999980927,
+              "mcpJourneyMs": 1197.6220000386238,
+              "initializeRttMs": 106.78899997472763,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0004-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1028.9189999699593,
+              "mcpJourneyMs": 1028.9279999732971,
+              "initializeRttMs": 31.630999982357025,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0005-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1359.5120000243187,
+              "mcpJourneyMs": 1359.5230000019073,
+              "initializeRttMs": 45.73199999332428,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0006-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 760.9549999833107,
+              "mcpJourneyMs": 760.9739999771118,
+              "initializeRttMs": 55.773999989032745,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0007-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 830.0170000195503,
+              "mcpJourneyMs": 830.0329999923706,
+              "initializeRttMs": 12.032000005245209,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0008-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 859.5130000114441,
+              "mcpJourneyMs": 859.5249999761581,
+              "initializeRttMs": 58.18699997663498,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0009-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 862.5299999713898,
+              "mcpJourneyMs": 862.539999961853,
+              "initializeRttMs": 152.42799997329712,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0010-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 753.2940000295639,
+              "mcpJourneyMs": 753.3109999895096,
+              "initializeRttMs": 53.77499997615814,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0011-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 822.5569999814034,
+              "mcpJourneyMs": 822.589999973774,
+              "initializeRttMs": 29.74200004339218,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0012-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 908.0859999656677,
+              "mcpJourneyMs": 908.1110000014305,
+              "initializeRttMs": 63.364000022411346,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0013-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 653.2770000100136,
+              "mcpJourneyMs": 653.2929999828339,
+              "initializeRttMs": 14.28600001335144,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0014-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 616.9800000190735,
+              "mcpJourneyMs": 616.9960000514984,
+              "initializeRttMs": 33.56199997663498,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0015-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 662.686999976635,
+              "mcpJourneyMs": 662.6980000138283,
+              "initializeRttMs": 37.39100003242493,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0016-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 648.0009999871254,
+              "mcpJourneyMs": 648.0130000114441,
+              "initializeRttMs": 41.32300001382828,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0017-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 621.9969999790192,
+              "mcpJourneyMs": 622.011999964714,
+              "initializeRttMs": 9.791999995708466,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0018-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 707.3159999847412,
+              "mcpJourneyMs": 707.3359999656677,
+              "initializeRttMs": 48.36599999666214,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0019-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 693.4890000224113,
+              "mcpJourneyMs": 693.5019999742508,
+              "initializeRttMs": 39.38899999856949,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_READONLY_OPS_WARM-0020-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 873.7960000038147,
+              "mcpJourneyMs": 873.8149999976158,
+              "initializeRttMs": 45.403999984264374,
+              "calls": 6
+            }
+          ]
+        },
+        "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01": {
+          "key": "scenarioId=DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01|cacheState=warm|clientModel=lucy-mcp-perf@1.1.0::mcp-control:no-model|environment=sha256:49b3e9e3b2ec3f51fa86ff3cf0d746f025996e1aa6759ad6eb034f7df83f74ec|concurrencyGroup=single",
+          "fixture": "sha256:6f4d4c2287257ad3c16ebbf7ae1e9a2ae575ba57c43eb57fb67a132031501d1e",
+          "n": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeouts": 0,
+          "missing": 0,
+          "calls": 120,
+          "absolute": "PASS",
+          "relative": "SEED_ONLY",
+          "medianMs": 899.1534999907017,
+          "p95Ms": 1408.5370000004768,
+          "initN": 20,
+          "initP50": 39.11300003528595,
+          "rtt": {
+            "initialize": {
+              "n": 20,
+              "p95": 330.5640000104904,
+              "max": 2128.657000005245
+            },
+            "list": {
+              "n": 20,
+              "p95": 100.60400003194809,
+              "max": 395.1299999952316
+            },
+            "call": {
+              "n": 60,
+              "p95": 844.8089999556541,
+              "max": 4981.538999974728
+            }
+          },
+          "samples": [
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0001-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 911.2669999599457,
+              "mcpJourneyMs": 911.283999979496,
+              "initializeRttMs": 18.83699995279312,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0002-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 841.4699999690056,
+              "mcpJourneyMs": 841.4819999933243,
+              "initializeRttMs": 32.52799999713898,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0003-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 826.8580000400543,
+              "mcpJourneyMs": 826.8830000162125,
+              "initializeRttMs": 35.46299999952316,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0004-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 771.8389999866486,
+              "mcpJourneyMs": 771.8499999642372,
+              "initializeRttMs": 39.11300003528595,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0005-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 756.6520000100136,
+              "mcpJourneyMs": 756.6640000343323,
+              "initializeRttMs": 41.06699997186661,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0006-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 762.1439999938011,
+              "mcpJourneyMs": 762.152999997139,
+              "initializeRttMs": 23.55900001525879,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0007-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 797.7400000095367,
+              "mcpJourneyMs": 797.7569999694824,
+              "initializeRttMs": 40.60499995946884,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0008-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 659.1579999923706,
+              "mcpJourneyMs": 659.1700000166893,
+              "initializeRttMs": 34.175999999046326,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0009-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 609.1610000133514,
+              "mcpJourneyMs": 609.1719999909401,
+              "initializeRttMs": 27.09799998998642,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0010-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 985.3840000033379,
+              "mcpJourneyMs": 985.3960000276566,
+              "initializeRttMs": 27.67299997806549,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0011-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 12166.009999990463,
+              "mcpJourneyMs": 12166.037000000477,
+              "initializeRttMs": 2128.657000005245,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0012-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1408.5149999856949,
+              "mcpJourneyMs": 1408.5370000004768,
+              "initializeRttMs": 330.5640000104904,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0013-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 802.7050000429153,
+              "mcpJourneyMs": 802.7250000238419,
+              "initializeRttMs": 51.69599997997284,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0014-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 887.0040000081062,
+              "mcpJourneyMs": 887.0230000019073,
+              "initializeRttMs": 29.915000021457672,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0015-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 954.1550000309944,
+              "mcpJourneyMs": 954.1840000152588,
+              "initializeRttMs": 39.53999996185303,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0016-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 956.9740000367165,
+              "mcpJourneyMs": 956.9980000257492,
+              "initializeRttMs": 57.755999982357025,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0017-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1389.550000011921,
+              "mcpJourneyMs": 1389.5610000491142,
+              "initializeRttMs": 118.89499998092651,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0018-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1036.4570000171661,
+              "mcpJourneyMs": 1036.4769999980927,
+              "initializeRttMs": 65.67500001192093,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0019-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1032.151999950409,
+              "mcpJourneyMs": 1032.173999965191,
+              "initializeRttMs": 29.010999977588654,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_OPS_SUPERSTORE_WARM-0020-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1048.8289999961853,
+              "mcpJourneyMs": 1048.8489999771118,
+              "initializeRttMs": 44.955000042915344,
+              "calls": 6
+            }
+          ]
+        },
+        "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06": {
+          "key": "scenarioId=DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06|cacheState=warm|clientModel=lucy-mcp-perf@1.1.0::mcp-control:no-model|environment=sha256:49b3e9e3b2ec3f51fa86ff3cf0d746f025996e1aa6759ad6eb034f7df83f74ec|concurrencyGroup=single",
+          "fixture": "sha256:fa7e93a80858f3d2f9a56d5a53dfdef301fe170525097e4d6f5ac5597e4c95b8",
+          "n": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeouts": 0,
+          "missing": 0,
+          "calls": 120,
+          "absolute": "PASS",
+          "relative": "SEED_ONLY",
+          "medianMs": 999.8869999945164,
+          "p95Ms": 3204.9240000247955,
+          "initN": 20,
+          "initP50": 39.064999997615814,
+          "rtt": {
+            "initialize": {
+              "n": 20,
+              "p95": 100.88899999856949,
+              "max": 142.38199996948242
+            },
+            "list": {
+              "n": 20,
+              "p95": 99.55300003290176,
+              "max": 136.75699996948242
+            },
+            "call": {
+              "n": 60,
+              "p95": 1090.483999967575,
+              "max": 2773.501999974251
+            }
+          },
+          "samples": [
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0001-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 3204.8980000019073,
+              "mcpJourneyMs": 3204.9240000247955,
+              "initializeRttMs": 99.22999995946884,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0002-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1134.869000017643,
+              "mcpJourneyMs": 1134.8860000371933,
+              "initializeRttMs": 142.38199996948242,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0003-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 696.2189999818802,
+              "mcpJourneyMs": 696.2379999756813,
+              "initializeRttMs": 21.18699997663498,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0004-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 967.1690000295639,
+              "mcpJourneyMs": 967.1899999976158,
+              "initializeRttMs": 18.444999992847443,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0005-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1119.1920000314713,
+              "mcpJourneyMs": 1119.2170000076294,
+              "initializeRttMs": 34.148999989032745,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0006-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 829.9839999675751,
+              "mcpJourneyMs": 830.0009999871254,
+              "initializeRttMs": 28.477999985218048,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0007-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 974.8709999918938,
+              "mcpJourneyMs": 974.880999982357,
+              "initializeRttMs": 45.208000004291534,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0008-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1007.944000005722,
+              "mcpJourneyMs": 1007.9610000252724,
+              "initializeRttMs": 40.57300001382828,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0009-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1033.3849999904633,
+              "mcpJourneyMs": 1033.3980000019073,
+              "initializeRttMs": 39.064999997615814,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0010-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1022.5460000038147,
+              "mcpJourneyMs": 1022.555999994278,
+              "initializeRttMs": 41.38699996471405,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0011-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 862.2569999694824,
+              "mcpJourneyMs": 862.2669999599457,
+              "initializeRttMs": 27.80900001525879,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0012-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 3769.4329999685287,
+              "mcpJourneyMs": 3769.4480000138283,
+              "initializeRttMs": 29.86100000143051,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0013-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 888.0600000023842,
+              "mcpJourneyMs": 888.0740000009537,
+              "initializeRttMs": 33.91200000047684,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0014-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 881.75,
+              "mcpJourneyMs": 881.7630000114441,
+              "initializeRttMs": 100.88899999856949,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0015-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1106.966000020504,
+              "mcpJourneyMs": 1106.9870000481606,
+              "initializeRttMs": 39.54399996995926,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0016-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 991.777999997139,
+              "mcpJourneyMs": 991.8129999637604,
+              "initializeRttMs": 73.01499998569489,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0017-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 969.727999985218,
+              "mcpJourneyMs": 969.7450000047684,
+              "initializeRttMs": 35.35799998044968,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0018-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 904.091000020504,
+              "mcpJourneyMs": 904.1139999628067,
+              "initializeRttMs": 31.74399995803833,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0019-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1322.9520000219345,
+              "mcpJourneyMs": 1322.9760000109673,
+              "initializeRttMs": 48.449000000953674,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_FROZEN_W0_WARM-0020-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1499.5,
+              "mcpJourneyMs": 1499.5189999938011,
+              "initializeRttMs": 65.07499998807907,
+              "calls": 6
+            }
+          ]
+        },
+        "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01": {
+          "key": "scenarioId=DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01|cacheState=warm|clientModel=lucy-mcp-perf@1.1.0::mcp-control:no-model|environment=sha256:49b3e9e3b2ec3f51fa86ff3cf0d746f025996e1aa6759ad6eb034f7df83f74ec|concurrencyGroup=single",
+          "fixture": "sha256:a5b408988cd64f839bbdac6e4fe8f25054cf05aaf5fd8871e827e6c832879b89",
+          "n": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeouts": 0,
+          "missing": 0,
+          "calls": 120,
+          "absolute": "PASS",
+          "relative": "SEED_ONLY",
+          "medianMs": 1214.8414999842644,
+          "p95Ms": 3891.113000035286,
+          "initN": 20,
+          "initP50": 63.49599999189377,
+          "rtt": {
+            "initialize": {
+              "n": 20,
+              "p95": 378.20600003004074,
+              "max": 405.44300001859665
+            },
+            "list": {
+              "n": 20,
+              "p95": 283.7039999961853,
+              "max": 2784.0730000138283
+            },
+            "call": {
+              "n": 60,
+              "p95": 1264.1949999928474,
+              "max": 3045.252999961376
+            }
+          },
+          "samples": [
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0001-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1064.3590000271797,
+              "mcpJourneyMs": 1064.3799999952316,
+              "initializeRttMs": 35.10299998521805,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0002-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1048.7980000376701,
+              "mcpJourneyMs": 1048.8120000362396,
+              "initializeRttMs": 117.4539999961853,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0003-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 921.3360000252724,
+              "mcpJourneyMs": 921.3590000271797,
+              "initializeRttMs": 43.844999969005585,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0004-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1265.4979999661446,
+              "mcpJourneyMs": 1265.5299999713898,
+              "initializeRttMs": 65,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0005-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1219.0889999866486,
+              "mcpJourneyMs": 1219.0989999771118,
+              "initializeRttMs": 81.11799997091293,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0006-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 921.8669999837875,
+              "mcpJourneyMs": 921.8780000209808,
+              "initializeRttMs": 53.95600003004074,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0007-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1087.3269999623299,
+              "mcpJourneyMs": 1087.3389999866486,
+              "initializeRttMs": 35.928999960422516,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0008-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 2847.0080000162125,
+              "mcpJourneyMs": 2847.018999993801,
+              "initializeRttMs": 39.958000004291534,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0009-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1480.0329999923706,
+              "mcpJourneyMs": 1480.0540000200272,
+              "initializeRttMs": 103.83700001239777,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0010-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 777.4120000004768,
+              "mcpJourneyMs": 777.4210000038147,
+              "initializeRttMs": 35.7960000038147,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0011-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 923.069000005722,
+              "mcpJourneyMs": 923.0800000429153,
+              "initializeRttMs": 56.125,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0012-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1183.1679999828339,
+              "mcpJourneyMs": 1183.1800000071526,
+              "initializeRttMs": 41.953000009059906,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0013-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1210.5730000138283,
+              "mcpJourneyMs": 1210.583999991417,
+              "initializeRttMs": 94.3860000371933,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0014-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1496.875,
+              "mcpJourneyMs": 1496.8939999938011,
+              "initializeRttMs": 116.8280000090599,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0015-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1399.5159999728203,
+              "mcpJourneyMs": 1399.526999950409,
+              "initializeRttMs": 108.71899998188019,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0016-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1625.2389999628067,
+              "mcpJourneyMs": 1625.261999964714,
+              "initializeRttMs": 40.16200000047684,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0017-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 6591.1669999957085,
+              "mcpJourneyMs": 6591.190999984741,
+              "initializeRttMs": 405.44300001859665,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0018-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 3891.060000002384,
+              "mcpJourneyMs": 3891.113000035286,
+              "initializeRttMs": 347.0649999976158,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0019-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 2852.3729999661446,
+              "mcpJourneyMs": 2852.386999964714,
+              "initializeRttMs": 378.20600003004074,
+              "calls": 6
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_UNKNOWN_JOIN_WARM-0020-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 968.0799999833107,
+              "mcpJourneyMs": 968.0979999899864,
+              "initializeRttMs": 63.49599999189377,
+              "calls": 6
+            }
+          ]
+        },
+        "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01": {
+          "key": "scenarioId=DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01|cacheState=warm|clientModel=lucy-mcp-perf@1.1.0::mcp-control:no-model|environment=sha256:49b3e9e3b2ec3f51fa86ff3cf0d746f025996e1aa6759ad6eb034f7df83f74ec|concurrencyGroup=single",
+          "fixture": "sha256:78f1de859ca79fd7624a577cbe21035fadba463765fa33e944596a093a42fe81",
+          "n": 20,
+          "correct": 20,
+          "failed": 0,
+          "timeouts": 0,
+          "missing": 0,
+          "calls": 140,
+          "absolute": "PASS",
+          "relative": "SEED_ONLY",
+          "medianMs": 1508.9424999952316,
+          "p95Ms": 2329.3799999952316,
+          "initN": 20,
+          "initP50": 31.653999984264374,
+          "rtt": {
+            "initialize": {
+              "n": 20,
+              "p95": 523.2929999828339,
+              "max": 1752.1049999594688
+            },
+            "list": {
+              "n": 20,
+              "p95": 89.60299998521805,
+              "max": 95.61400002241135
+            },
+            "call": {
+              "n": 80,
+              "p95": 786.1959999799728,
+              "max": 1058.8199999928474
+            }
+          },
+          "samples": [
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0001-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 974.9449999928474,
+              "mcpJourneyMs": 1578.1710000038147,
+              "initializeRttMs": 31.653999984264374,
+              "calls": 7
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0002-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 881.5620000362396,
+              "mcpJourneyMs": 1386.8640000224113,
+              "initializeRttMs": 57.576999962329865,
+              "calls": 7
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0003-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 660.4929999709129,
+              "mcpJourneyMs": 1117.7409999966621,
+              "initializeRttMs": 29.902999997138977,
+              "calls": 7
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0004-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1742.92099994421,
+              "mcpJourneyMs": 2329.3799999952316,
+              "initializeRttMs": 523.2929999828339,
+              "calls": 7
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0005-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1063.7599999904633,
+              "mcpJourneyMs": 1776.2590000033379,
+              "initializeRttMs": 42.95600003004074,
+              "calls": 7
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0006-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 851.4419999718666,
+              "mcpJourneyMs": 1351.3219999670982,
+              "initializeRttMs": 51.74000000953674,
+              "calls": 7
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0007-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 692.5180000066757,
+              "mcpJourneyMs": 1380.244000017643,
+              "initializeRttMs": 20.12099999189377,
+              "calls": 7
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0008-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 841.4290000200272,
+              "mcpJourneyMs": 1640.660000026226,
+              "initializeRttMs": 41.50400000810623,
+              "calls": 7
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0009-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 983.9140000343323,
+              "mcpJourneyMs": 1732.1800000071526,
+              "initializeRttMs": 32.278999984264374,
+              "calls": 7
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0010-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 782.3960000276566,
+              "mcpJourneyMs": 1471.5789999961853,
+              "initializeRttMs": 31.267000019550323,
+              "calls": 7
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0011-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1281.5139999985695,
+              "mcpJourneyMs": 2160.791000008583,
+              "initializeRttMs": 39.555999994277954,
+              "calls": 7
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0012-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 1017.5519999861717,
+              "mcpJourneyMs": 1546.305999994278,
+              "initializeRttMs": 92.72600001096725,
+              "calls": 7
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0013-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 530.6110000014305,
+              "mcpJourneyMs": 1087.7890000343323,
+              "initializeRttMs": 10.055999994277954,
+              "calls": 7
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0014-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 681.2229999899864,
+              "mcpJourneyMs": 1237.5259999632835,
+              "initializeRttMs": 17.597000002861023,
+              "calls": 7
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0015-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 696.0979999899864,
+              "mcpJourneyMs": 1319.9359999895096,
+              "initializeRttMs": 23.291999995708466,
+              "calls": 7
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0016-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 2547.820000052452,
+              "mcpJourneyMs": 3263.641000032425,
+              "initializeRttMs": 1752.1049999594688,
+              "calls": 7
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0017-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 755.5430000424385,
+              "mcpJourneyMs": 1384.5610000491142,
+              "initializeRttMs": 24.12099999189377,
+              "calls": 7
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0018-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 796.6790000200272,
+              "mcpJourneyMs": 1464.0660000443459,
+              "initializeRttMs": 53.060000002384186,
+              "calls": 7
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0019-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 873.7889999747276,
+              "mcpJourneyMs": 1601.367999970913,
+              "initializeRttMs": 28.81199997663498,
+              "calls": 7
+            },
+            {
+              "attemptId": "mip-my5gvykf-3hlowv-DENIAL_CROSS_CONN_WARM-0020-control-r0",
+              "correctness": "correct",
+              "outcome": "correct",
+              "firstCorrectResultMs": 972.5299999713898,
+              "mcpJourneyMs": 1887.2459999918938,
+              "initializeRttMs": 28.5450000166893,
+              "calls": 7
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "rejected": [
+    "staleDigest",
+    "duplicate",
+    "omit",
+    "brokenControl",
+    "initializeOnly",
+    "fastError",
+    "uniformBudget",
+    "corruptRtt",
+    "environmentDrift",
+    "forgedPass",
+    "forgedCount"
+  ]
+}

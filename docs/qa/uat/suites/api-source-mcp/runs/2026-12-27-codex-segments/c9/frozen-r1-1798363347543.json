@@ -1,0 +1,684 @@
+{
+  "at": "2026-12-27T09:22:27.540Z",
+  "candidate": "4fd02befa1fc6204fbef10249528ca705ace93c4",
+  "image": "project-lucy:req0207-4fd02befa",
+  "alias": "apir1frozen",
+  "profile": "r1-frozen-v1",
+  "originalDigest": "c9235beac0855c45be8895dff196bb07ee90c6021b9972ed979457fdfb9927ff",
+  "observerDigest": "e3b882279361372006a371d57e911a2df932c4f641d46bbc294bb7eec30c2b49",
+  "scriptDigest": "701d4eff4318d493eb17e0c99ebc3dd4c40719aa18bfa2c8ec126405817e7477",
+  "events": [
+    {
+      "name": "role",
+      "at": "2026-12-27T09:22:28.842Z"
+    },
+    {
+      "name": "isolated",
+      "at": "2026-12-27T09:22:43.652Z"
+    },
+    {
+      "name": "published",
+      "at": "2026-12-27T09:22:45.290Z"
+    },
+    {
+      "name": "active_and_legacy",
+      "at": "2026-12-27T09:22:48.461Z"
+    },
+    {
+      "name": "unique_parallel_started",
+      "at": "2026-12-27T09:22:48.462Z"
+    },
+    {
+      "name": "unique_parallel_completed",
+      "at": "2026-12-27T09:22:55.586Z"
+    },
+    {
+      "name": "original_started",
+      "at": "2026-12-27T09:22:55.587Z"
+    },
+    {
+      "name": "original_completed",
+      "at": "2026-12-27T09:23:01.787Z"
+    },
+    {
+      "name": "r1_smoke",
+      "at": "2026-12-27T09:23:01.793Z"
+    },
+    {
+      "name": "unpublished",
+      "at": "2026-12-27T09:23:03.379Z"
+    },
+    {
+      "name": "restored",
+      "at": "2026-12-27T09:23:15.356Z"
+    }
+  ],
+  "baseline": {
+    "bindings": 0,
+    "originalDigest": "dfbe01444c34901699d2aa3954d08aed39185f7f94ba02b1946bc696b8ae04a7",
+    "auto": "0",
+    "budget": "default"
+  },
+  "overlay": {
+    "bindings": 0,
+    "originalDigest": null,
+    "auto": "0",
+    "budget": "off"
+  },
+  "published": {
+    "generation": 1,
+    "fileCount": 1,
+    "committed": true,
+    "verified": true,
+    "sourceVersion": true,
+    "sourceVersionMatches": true,
+    "releaseMatched": true,
+    "receipt": true
+  },
+  "exactTools": true,
+  "lucy_catalog": true,
+  "lucy_read_source": true,
+  "lucy_explain_query": true,
+  "lucy_freshness": true,
+  "active": true,
+  "sqliteTruth": true,
+  "denied": [
+    {
+      "tool": "data_api_run",
+      "rejected": true
+    },
+    {
+      "tool": "lucy_query",
+      "rejected": true
+    },
+    {
+      "tool": "lucy_read_source",
+      "rejected": true
+    }
+  ],
+  "unique_parallel": {
+    "at": "2026-12-27T09:22:48.462Z",
+    "observations": [
+      {
+        "at": "2026-12-27T09:22:48.508Z",
+        "ms": 68,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:48.577Z",
+        "ms": 13,
+        "http": 202,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:48.590Z",
+        "ms": 45,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:48.636Z",
+        "ms": 57,
+        "http": 200,
+        "reason": "tool_absolute_deny",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T09:22:48.693Z",
+        "ms": 23,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:48.717Z",
+        "ms": 43,
+        "http": 200,
+        "reason": "table_forbidden",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T09:22:48.760Z",
+        "ms": 51,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:48.813Z",
+        "ms": 134,
+        "http": 200,
+        "reason": "question_budget_concurrency_exceeded",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T09:22:48.812Z",
+        "ms": 3137,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:48.813Z",
+        "ms": 3245,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:48.813Z",
+        "ms": 3247,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:48.813Z",
+        "ms": 3252,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:48.813Z",
+        "ms": 3260,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:48.813Z",
+        "ms": 3284,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:48.812Z",
+        "ms": 3286,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:48.813Z",
+        "ms": 3300,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:52.114Z",
+        "ms": 133,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:52.247Z",
+        "ms": 110,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:52.358Z",
+        "ms": 91,
+        "http": 200,
+        "reason": "SQLITE_READONLY_VIOLATION",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T09:22:52.450Z",
+        "ms": 35,
+        "http": 200,
+        "reason": "invalid_arguments",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T09:22:52.485Z",
+        "ms": 644,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:53.128Z",
+        "ms": 27,
+        "http": 200,
+        "reason": "invalid_arguments",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T09:22:53.156Z",
+        "ms": 74,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:53.230Z",
+        "ms": 37,
+        "http": 200,
+        "reason": "invalid_arguments",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T09:22:53.267Z",
+        "ms": 85,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:53.352Z",
+        "ms": 30,
+        "http": 200,
+        "reason": "invalid_arguments",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T09:22:53.382Z",
+        "ms": 25,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:53.407Z",
+        "ms": 694,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:54.102Z",
+        "ms": 814,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:54.917Z",
+        "ms": 576,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:55.493Z",
+        "ms": 86,
+        "http": 200,
+        "reason": null,
+        "category": null
+      }
+    ],
+    "ended": "2026-12-27T09:22:55.586Z",
+    "checks": {
+      "initialize": "pass",
+      "toolSurface": "pass",
+      "upstreamSemanticToolsHidden": "pass",
+      "toolSchemas": "pass",
+      "negativeSamples": "pass",
+      "deniedToolsHidden": "pass",
+      "forbiddenToolRejected": "pass",
+      "catalog": "pass",
+      "forbiddenTableRejected": "pass",
+      "explainQuery": "pass",
+      "concurrencyGuardrail": "pass",
+      "freshness": "pass",
+      "beginQuestion": "pass",
+      "rawSqlRejected": "pass",
+      "runtimeArgumentValidation": "pass",
+      "queryArgumentNormalization": "pass",
+      "limitCapped": "pass",
+      "readSourceMetadata": "pass",
+      "lucyMetadata": "pass"
+    },
+    "exit": 0,
+    "serverMatch": true,
+    "exactTools": true,
+    "fatalCategory": null,
+    "receivedChecks": [
+      "initialize",
+      "toolSurface",
+      "upstreamSemanticToolsHidden",
+      "toolSchemas",
+      "negativeSamples",
+      "deniedToolsHidden",
+      "forbiddenToolRejected",
+      "catalog",
+      "forbiddenTableRejected",
+      "explainQuery",
+      "concurrencyGuardrail",
+      "freshness",
+      "beginQuestion",
+      "rawSqlRejected",
+      "runtimeArgumentValidation",
+      "queryArgumentNormalization",
+      "limitCapped",
+      "readSourceMetadata",
+      "lucyMetadata"
+    ],
+    "rawSqlReason": "SQLITE_READONLY_VIOLATION",
+    "rawSqlStatus": 200,
+    "probeCount": 9,
+    "denials": 1,
+    "goldChecks": {
+      "initialize": "pass",
+      "toolSurface": "pass",
+      "upstreamSemanticToolsHidden": "pass",
+      "toolSchemas": "pass",
+      "freshness": "pass",
+      "beginQuestion": "pass",
+      "concurrencyGuardrail": "pass"
+    },
+    "pass": true
+  },
+  "original": {
+    "at": "2026-12-27T09:22:55.587Z",
+    "observations": [
+      {
+        "at": "2026-12-27T09:22:55.630Z",
+        "ms": 38,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:55.669Z",
+        "ms": 13,
+        "http": 202,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:55.682Z",
+        "ms": 41,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:55.724Z",
+        "ms": 20,
+        "http": 200,
+        "reason": "tool_absolute_deny",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T09:22:55.745Z",
+        "ms": 11,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:55.756Z",
+        "ms": 34,
+        "http": 200,
+        "reason": "table_forbidden",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T09:22:55.790Z",
+        "ms": 41,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:55.832Z",
+        "ms": 139,
+        "http": 200,
+        "reason": "question_budget_concurrency_exceeded",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T09:22:55.833Z",
+        "ms": 2843,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:55.832Z",
+        "ms": 3042,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:55.831Z",
+        "ms": 3138,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:55.831Z",
+        "ms": 3145,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:55.833Z",
+        "ms": 3161,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:55.833Z",
+        "ms": 3165,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:55.832Z",
+        "ms": 3252,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:55.833Z",
+        "ms": 3284,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:59.118Z",
+        "ms": 39,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:59.157Z",
+        "ms": 37,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:59.194Z",
+        "ms": 45,
+        "http": 200,
+        "reason": "SQLITE_READONLY_VIOLATION",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T09:22:59.240Z",
+        "ms": 28,
+        "http": 200,
+        "reason": "invalid_arguments",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T09:22:59.268Z",
+        "ms": 596,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:59.865Z",
+        "ms": 21,
+        "http": 200,
+        "reason": "invalid_arguments",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T09:22:59.886Z",
+        "ms": 45,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:59.930Z",
+        "ms": 20,
+        "http": 200,
+        "reason": "invalid_arguments",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T09:22:59.950Z",
+        "ms": 47,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:22:59.998Z",
+        "ms": 43,
+        "http": 200,
+        "reason": "invalid_arguments",
+        "category": "tool"
+      },
+      {
+        "at": "2026-12-27T09:23:00.041Z",
+        "ms": 23,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:23:00.064Z",
+        "ms": 616,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:23:00.680Z",
+        "ms": 497,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:23:01.177Z",
+        "ms": 514,
+        "http": 200,
+        "reason": null,
+        "category": null
+      },
+      {
+        "at": "2026-12-27T09:23:01.691Z",
+        "ms": 87,
+        "http": 200,
+        "reason": null,
+        "category": null
+      }
+    ],
+    "ended": "2026-12-27T09:23:01.786Z",
+    "checks": {
+      "initialize": "pass",
+      "toolSurface": "pass",
+      "upstreamSemanticToolsHidden": "pass",
+      "toolSchemas": "pass",
+      "negativeSamples": "pass",
+      "deniedToolsHidden": "pass",
+      "forbiddenToolRejected": "pass",
+      "catalog": "pass",
+      "forbiddenTableRejected": "pass",
+      "explainQuery": "pass",
+      "concurrencyGuardrail": "pass",
+      "freshness": "pass",
+      "beginQuestion": "pass",
+      "rawSqlRejected": "pass",
+      "runtimeArgumentValidation": "pass",
+      "queryArgumentNormalization": "pass",
+      "limitCapped": "pass",
+      "readSourceMetadata": "pass",
+      "lucyMetadata": "pass"
+    },
+    "exit": 0,
+    "serverMatch": true,
+    "exactTools": true,
+    "fatalCategory": null,
+    "receivedChecks": [
+      "initialize",
+      "toolSurface",
+      "upstreamSemanticToolsHidden",
+      "toolSchemas",
+      "negativeSamples",
+      "deniedToolsHidden",
+      "forbiddenToolRejected",
+      "catalog",
+      "forbiddenTableRejected",
+      "explainQuery",
+      "concurrencyGuardrail",
+      "freshness",
+      "beginQuestion",
+      "rawSqlRejected",
+      "runtimeArgumentValidation",
+      "queryArgumentNormalization",
+      "limitCapped",
+      "readSourceMetadata",
+      "lucyMetadata"
+    ],
+    "rawSqlReason": "SQLITE_READONLY_VIOLATION",
+    "rawSqlStatus": 200,
+    "probeCount": 9,
+    "denials": 1,
+    "goldChecks": {
+      "initialize": "pass",
+      "toolSurface": "pass",
+      "upstreamSemanticToolsHidden": "pass",
+      "toolSchemas": "pass",
+      "freshness": "pass",
+      "beginQuestion": "pass",
+      "concurrencyGuardrail": "pass"
+    },
+    "pass": true
+  },
+  "egress": 0,
+  "unpublished": {
+    "generation": 2,
+    "fileCount": 0,
+    "committed": true,
+    "verified": true,
+    "sourceVersion": false,
+    "sourceVersionMatches": true,
+    "releaseMatched": true,
+    "receipt": true
+  },
+  "after": {
+    "bindings": 0,
+    "originalDigest": "dfbe01444c34901699d2aa3954d08aed39185f7f94ba02b1946bc696b8ae04a7",
+    "auto": "0",
+    "budget": "default"
+  },
+  "restored": true,
+  "ended": "2026-12-27T09:23:15.357Z"
+}

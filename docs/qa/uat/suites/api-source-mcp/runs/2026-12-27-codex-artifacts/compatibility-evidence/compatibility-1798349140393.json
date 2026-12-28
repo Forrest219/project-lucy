@@ -1,0 +1,624 @@
+{
+  "candidate": "8bfab388d",
+  "at": "2026-12-27T05:25:40.393Z",
+  "digest": "5ce0dd86a73c356002b81464eba2dc2a8d1f147ea15ad2f58622eb1eba88b8d8",
+  "cases": [
+    {
+      "name": "04-original-catalog",
+      "time": "2026-12-27T05:25:40.882Z",
+      "sizes": [
+        2,
+        2,
+        1
+      ],
+      "unique": 5,
+      "failure": "probe.rejection_code",
+      "status": "FAIL",
+      "ms": 267,
+      "calls": 4,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "04-same-name-pages",
+      "time": "2026-12-27T05:25:42.357Z",
+      "stale": "cursor_expired",
+      "sizes": [
+        2,
+        2,
+        2
+      ],
+      "unique": 6,
+      "crossDenied": 2,
+      "status": "PASS",
+      "ms": 609,
+      "calls": 12,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "04-same-name-results",
+      "time": "2026-12-27T05:25:42.967Z",
+      "status": "PASS",
+      "ms": 304,
+      "calls": 2,
+      "requests": 2,
+      "business": 2,
+      "writes": 0
+    },
+    {
+      "name": "04-restore-cursor",
+      "time": "2026-12-27T05:25:44.401Z",
+      "stale": "cursor_expired",
+      "denied": "source_unavailable",
+      "unknown": "source_unavailable",
+      "sizes": [
+        2,
+        2,
+        1
+      ],
+      "unique": 5,
+      "status": "PASS",
+      "ms": 542,
+      "calls": 6,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "04-restored-allowed",
+      "time": "2026-12-27T05:25:44.944Z",
+      "status": "PASS",
+      "ms": 119,
+      "calls": 1,
+      "requests": 1,
+      "business": 1,
+      "writes": 0
+    },
+    {
+      "name": "14-initialize-apiold_default",
+      "time": "2026-12-27T05:25:45.197Z",
+      "gateway": true,
+      "protocol": "2025-03-26",
+      "listed": [
+        "data_catalog_list",
+        "data_query_run",
+        "data_schema_get",
+        "data_session_begin",
+        "data_session_continue"
+      ],
+      "missing": [],
+      "extra": [
+        "data_session_begin"
+      ],
+      "v1": true,
+      "dbTruth": true,
+      "failure": "probe.tool_set",
+      "status": "FAIL",
+      "ms": 3940,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-initialize-apiold_legacy",
+      "time": "2026-12-27T05:25:49.138Z",
+      "gateway": true,
+      "protocol": "2025-03-26",
+      "listed": [
+        "lucy_begin_question",
+        "lucy_catalog",
+        "lucy_continue_question",
+        "lucy_query",
+        "lucy_read_source"
+      ],
+      "missing": [],
+      "extra": [
+        "lucy_begin_question"
+      ],
+      "v1": true,
+      "dbTruth": true,
+      "failure": "probe.tool_set",
+      "status": "FAIL",
+      "ms": 991,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-initialize-apieast_default",
+      "time": "2026-12-27T05:25:50.130Z",
+      "gateway": true,
+      "protocol": "2025-03-26",
+      "listed": [
+        "data_api_run",
+        "data_catalog_list",
+        "data_query_run",
+        "data_schema_get",
+        "data_session_begin",
+        "data_session_continue"
+      ],
+      "missing": [],
+      "extra": [
+        "data_session_begin"
+      ],
+      "v1": true,
+      "dbTruth": true,
+      "failure": "probe.tool_set",
+      "status": "FAIL",
+      "ms": 1352,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-initialize-apieast_legacy",
+      "time": "2026-12-27T05:25:51.483Z",
+      "gateway": true,
+      "protocol": "2025-03-26",
+      "listed": [
+        "lucy_begin_question",
+        "lucy_catalog",
+        "lucy_continue_question",
+        "lucy_query",
+        "lucy_read_source"
+      ],
+      "missing": [],
+      "extra": [
+        "lucy_begin_question"
+      ],
+      "v1": true,
+      "dbTruth": true,
+      "failure": "probe.tool_set",
+      "status": "FAIL",
+      "ms": 1276,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-r1-prerequisites",
+      "time": "2026-12-27T05:25:52.759Z",
+      "gateway": true,
+      "protocol": "2025-03-26",
+      "listed": [
+        "lucy_begin_question",
+        "lucy_catalog",
+        "lucy_continue_question",
+        "lucy_query",
+        "lucy_read_source"
+      ],
+      "expected": [
+        "lucy_begin_question",
+        "lucy_catalog",
+        "lucy_explain_query",
+        "lucy_freshness",
+        "lucy_query",
+        "lucy_read_source"
+      ],
+      "missing": [
+        "lucy_explain_query",
+        "lucy_freshness"
+      ],
+      "extra": [
+        "lucy_continue_question"
+      ],
+      "status": "BLOCKED",
+      "reasons": [
+        "fixture_only_grants_three_db_tools",
+        "no_active_caliber_binding_proof",
+        "question_budget_enabled"
+      ],
+      "ms": 87,
+      "calls": 0,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-default-0-lucy_query",
+      "time": "2026-12-27T05:25:52.920Z",
+      "reason": "unknown_or_forbidden_connection",
+      "status": "PASS",
+      "ms": 57,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-default-1-lucy_read_source",
+      "time": "2026-12-27T05:25:52.978Z",
+      "reason": "source_not_found",
+      "status": "PASS",
+      "ms": 49,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-default-2-lucy_read_source",
+      "time": "2026-12-27T05:25:53.027Z",
+      "reason": "invalid_arguments",
+      "status": "PASS",
+      "ms": 31,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-default-3-lucy_freshness",
+      "time": "2026-12-27T05:25:53.058Z",
+      "reason": "tool_forbidden",
+      "status": "PASS",
+      "ms": 26,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-default-4-lucy_explain_query",
+      "time": "2026-12-27T05:25:53.085Z",
+      "reason": "tool_forbidden",
+      "status": "PASS",
+      "ms": 21,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-default-5-data_query_explain",
+      "time": "2026-12-27T05:25:53.107Z",
+      "reason": "tool_forbidden",
+      "status": "PASS",
+      "ms": 22,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-default-6-data_template_run",
+      "time": "2026-12-27T05:25:53.130Z",
+      "reason": "tool_forbidden",
+      "status": "PASS",
+      "ms": 20,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-default-7-lucy_report_template",
+      "time": "2026-12-27T05:25:53.156Z",
+      "reason": "tool_forbidden",
+      "status": "PASS",
+      "ms": 31,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-default-8-data_detail_fetch",
+      "time": "2026-12-27T05:25:53.188Z",
+      "reason": "tool_forbidden",
+      "status": "PASS",
+      "ms": 24,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-default-9-lucy_fetch_detail",
+      "time": "2026-12-27T05:25:53.213Z",
+      "reason": "tool_forbidden",
+      "status": "PASS",
+      "ms": 28,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-default-10-wiki_get",
+      "time": "2026-12-27T05:25:53.242Z",
+      "reason": "tool_forbidden",
+      "status": "PASS",
+      "ms": 28,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-default-11-data_export",
+      "time": "2026-12-27T05:25:53.271Z",
+      "reason": "tool_unclassified",
+      "status": "PASS",
+      "ms": 26,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-default-12-data_schema_get",
+      "time": "2026-12-27T05:25:53.298Z",
+      "reason": "source_unavailable",
+      "status": "PASS",
+      "ms": 29,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-no-secondary-route-default-resources/list",
+      "time": "2026-12-27T05:25:53.328Z",
+      "count": 0,
+      "status": "PASS",
+      "ms": 17,
+      "calls": 0,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-no-secondary-route-default-prompts/list",
+      "time": "2026-12-27T05:25:53.346Z",
+      "count": 0,
+      "status": "PASS",
+      "ms": 21,
+      "calls": 0,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-protocol-profile-switch-default",
+      "time": "2026-12-27T05:25:53.368Z",
+      "rejected": true,
+      "status": "PASS",
+      "ms": 24,
+      "calls": 0,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-legacy-0-lucy_query",
+      "time": "2026-12-27T05:25:53.436Z",
+      "reason": "unknown_or_forbidden_connection",
+      "status": "PASS",
+      "ms": 78,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-legacy-1-lucy_read_source",
+      "time": "2026-12-27T05:25:53.513Z",
+      "reason": "source_not_found",
+      "status": "PASS",
+      "ms": 59,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-legacy-2-lucy_read_source",
+      "time": "2026-12-27T05:25:53.572Z",
+      "reason": "invalid_arguments",
+      "status": "PASS",
+      "ms": 23,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-legacy-3-lucy_freshness",
+      "time": "2026-12-27T05:25:53.595Z",
+      "reason": "tool_forbidden",
+      "status": "PASS",
+      "ms": 29,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-legacy-4-lucy_explain_query",
+      "time": "2026-12-27T05:25:53.625Z",
+      "reason": "tool_forbidden",
+      "status": "PASS",
+      "ms": 34,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-legacy-5-data_query_explain",
+      "time": "2026-12-27T05:25:53.660Z",
+      "reason": "tool_forbidden",
+      "status": "PASS",
+      "ms": 25,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-legacy-6-data_template_run",
+      "time": "2026-12-27T05:25:53.686Z",
+      "reason": "tool_forbidden",
+      "status": "PASS",
+      "ms": 33,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-legacy-7-lucy_report_template",
+      "time": "2026-12-27T05:25:53.720Z",
+      "reason": "tool_forbidden",
+      "status": "PASS",
+      "ms": 25,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-legacy-8-data_detail_fetch",
+      "time": "2026-12-27T05:25:53.745Z",
+      "reason": "tool_forbidden",
+      "status": "PASS",
+      "ms": 29,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-legacy-9-lucy_fetch_detail",
+      "time": "2026-12-27T05:25:53.775Z",
+      "reason": "tool_forbidden",
+      "status": "PASS",
+      "ms": 53,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-legacy-10-wiki_get",
+      "time": "2026-12-27T05:25:53.828Z",
+      "reason": "tool_forbidden",
+      "status": "PASS",
+      "ms": 30,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-legacy-11-data_export",
+      "time": "2026-12-27T05:25:53.859Z",
+      "reason": "tool_unclassified",
+      "status": "PASS",
+      "ms": 40,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-legacy-12-data_schema_get",
+      "time": "2026-12-27T05:25:53.900Z",
+      "reason": "invalid_arguments",
+      "status": "PASS",
+      "ms": 34,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-legacy-13-data_api_run",
+      "time": "2026-12-27T05:25:53.934Z",
+      "reason": "tool_forbidden",
+      "status": "PASS",
+      "ms": 26,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-legacy-14-data_schema_get",
+      "time": "2026-12-27T05:25:53.960Z",
+      "reason": "source_not_found",
+      "status": "PASS",
+      "ms": 65,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-deny-legacy-15-data_query_run",
+      "time": "2026-12-27T05:25:54.026Z",
+      "reason": "unknown_or_forbidden_connection",
+      "status": "PASS",
+      "ms": 61,
+      "calls": 1,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-no-secondary-route-legacy-resources/list",
+      "time": "2026-12-27T05:25:54.088Z",
+      "count": 0,
+      "status": "PASS",
+      "ms": 39,
+      "calls": 0,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-no-secondary-route-legacy-prompts/list",
+      "time": "2026-12-27T05:25:54.127Z",
+      "count": 0,
+      "status": "PASS",
+      "ms": 21,
+      "calls": 0,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-protocol-profile-switch-legacy",
+      "time": "2026-12-27T05:25:54.148Z",
+      "rejected": true,
+      "status": "PASS",
+      "ms": 18,
+      "calls": 0,
+      "requests": 0,
+      "business": 0,
+      "writes": 0
+    },
+    {
+      "name": "14-new-default-positive",
+      "time": "2026-12-27T05:25:54.166Z",
+      "status": "PASS",
+      "ms": 176,
+      "calls": 1,
+      "requests": 1,
+      "business": 1,
+      "writes": 0
+    }
+  ],
+  "originalRoleDigest": "4e39dc972a67467eb7913171c032ac4902be13df2b1f479cc916a1df39f9767e",
+  "restored": true,
+  "restoredRoleDigest": "4e39dc972a67467eb7913171c032ac4902be13df2b1f479cc916a1df39f9767e",
+  "end": "2026-12-27T05:25:54.342Z"
+}

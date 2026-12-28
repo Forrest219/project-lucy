@@ -1,0 +1,402 @@
+{
+  "phase": "grant",
+  "identity": "owner",
+  "startedAt": "2026-12-27T04:55:13.044Z",
+  "base": "http://127.0.0.1:55207",
+  "steps": [
+    {
+      "ids": [
+        "E10"
+      ],
+      "name": "E10-available",
+      "description": "导航至关键内容可见",
+      "path": "/admin/roles/apiuitest",
+      "kind": "navigation",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 240,
+      "api_indexes": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "screenshot": "E10-available.png"
+    },
+    {
+      "ids": [
+        "E13"
+      ],
+      "name": "E13-domain",
+      "description": "拒绝超过合同的日期范围，显示可收窄范围",
+      "path": "/admin/roles/apiuitest",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 9,
+      "api_indexes": [],
+      "screenshot": "E13-domain.png"
+    },
+    {
+      "ids": [
+        "E14"
+      ],
+      "name": "E14-filter",
+      "description": "筛选未命中保留选择",
+      "path": "/admin/roles/apiuitest",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 5,
+      "api_indexes": [],
+      "screenshot": "E14-filter.png"
+    },
+    {
+      "ids": [
+        "E14"
+      ],
+      "name": "E14-clear",
+      "description": "清空条件后已选择的范围和参数仍在",
+      "path": "/admin/roles/apiuitest",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 40,
+      "api_indexes": [],
+      "screenshot": "E14-clear.png"
+    },
+    {
+      "ids": [
+        "E12"
+      ],
+      "name": "E12-checking",
+      "description": "仅延迟预览请求，保留选择，阻止重复提交",
+      "path": "/admin/roles/apiuitest",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 62,
+      "api_indexes": [
+        10
+      ],
+      "screenshot": "E12-checking.png"
+    },
+    {
+      "ids": [
+        "E17",
+        "E18"
+      ],
+      "name": "E18-preview",
+      "description": "放行预览，核对模式、版本、有效范围、受影响主体和约束",
+      "path": "/admin/roles/apiuitest",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 127,
+      "api_indexes": [],
+      "screenshot": "E18-preview.png"
+    },
+    {
+      "ids": [
+        "E16"
+      ],
+      "name": "E16-confirmation",
+      "description": "提交后延迟状态读取，按真实回执区分运行待确认和展示待刷新",
+      "path": "/admin/roles/apiuitest",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 334,
+      "api_indexes": [
+        11,
+        12,
+        13,
+        14
+      ],
+      "screenshot": "E16-confirmation.png"
+    },
+    {
+      "ids": [
+        "E15"
+      ],
+      "name": "E15-active",
+      "description": "状态同步完成后核对授权和运行回执",
+      "path": "/admin/roles/apiuitest",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 96,
+      "api_indexes": [],
+      "screenshot": "E15-active.png"
+    }
+  ],
+  "api": [
+    {
+      "start_ms": 698,
+      "action": "login",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 16,
+      "api_ms": 15
+    },
+    {
+      "start_ms": 886,
+      "action": "login",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 26,
+      "api_ms": 12
+    },
+    {
+      "start_ms": 886,
+      "action": "login",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": null,
+      "completed_ms": null
+    },
+    {
+      "start_ms": 968,
+      "action": "E10-available",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 15,
+      "api_ms": 15
+    },
+    {
+      "start_ms": 985,
+      "action": "E10-available",
+      "path": "/api/admin/roles/apiuitest",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 35,
+      "api_ms": 35
+    },
+    {
+      "start_ms": 986,
+      "action": "E10-available",
+      "path": "/api/connections",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 4,
+      "api_ms": 5
+    },
+    {
+      "start_ms": 986,
+      "action": "E10-available",
+      "path": "/api/admin/mcp-tools",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 10,
+      "api_ms": 11
+    },
+    {
+      "start_ms": 1024,
+      "action": "E10-available",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 24,
+      "api_ms": 24
+    },
+    {
+      "start_ms": 1048,
+      "action": "E10-available",
+      "path": "/api/admin/roles/apiuitest/context-access",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 13,
+      "api_ms": 13
+    },
+    {
+      "start_ms": 1286,
+      "action": "E10-available",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 10,
+      "api_ms": 11
+    },
+    {
+      "start_ms": 1633,
+      "action": "E12-checking",
+      "path": "/api/admin/roles/apiuitest",
+      "method": "PATCH",
+      "status": 200,
+      "completed_ms": 158,
+      "api_ms": 158
+    },
+    {
+      "start_ms": 2000,
+      "action": "E16-confirmation",
+      "path": "/api/admin/roles/apiuitest",
+      "method": "PATCH",
+      "status": 200,
+      "completed_ms": 268,
+      "api_ms": 267
+    },
+    {
+      "start_ms": 2271,
+      "action": "E16-confirmation",
+      "path": "/api/admin/roles/apiuitest",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 140,
+      "api_ms": 141
+    },
+    {
+      "start_ms": 2271,
+      "action": "E16-confirmation",
+      "path": "/api/admin/roles/apiuitest/context-access",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 40,
+      "api_ms": 13
+    },
+    {
+      "start_ms": 2313,
+      "action": "E16-confirmation",
+      "path": "/api/admin/authorization-summary/role/apiuitest",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 20,
+      "api_ms": 22
+    }
+  ],
+  "replay": [
+    {
+      "action": "E10-available",
+      "method": "GET",
+      "endpoint": "/api/admin/roles/apiuitest",
+      "api_ms": 25,
+      "status": 200,
+      "success": true
+    },
+    {
+      "action": "E18-preview",
+      "method": "PATCH",
+      "endpoint": "/api/admin/roles/apiuitest",
+      "api_ms": 74,
+      "status": 200,
+      "success": true
+    },
+    {
+      "action": "E15-active",
+      "method": "GET",
+      "endpoint": "/api/admin/roles/apiuitest",
+      "api_ms": 27,
+      "status": 200,
+      "success": true
+    }
+  ],
+  "faults": [],
+  "result": "PASS",
+  "chrome": "159.0.8154.113",
+  "roleWrite": {
+    "status": "committed",
+    "runtimeAck": true,
+    "operationId": "2c8f1f7b-2ab7-4c01-90e7-f2800ee7512b"
+  },
+  "completedAt": "2026-12-27T04:55:15.603Z"
+}

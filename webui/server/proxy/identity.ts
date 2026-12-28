@@ -48,6 +48,7 @@ interface TableSelector {
 }
 
 interface RoleAllow {
+  api_sources?: unknown[];
   connections?: string[];
   tableSelectors?: TableSelector[];
   /** Spec 131 — catalog_bound: sources = source map ∩ connections ∩ enabled_tables. */

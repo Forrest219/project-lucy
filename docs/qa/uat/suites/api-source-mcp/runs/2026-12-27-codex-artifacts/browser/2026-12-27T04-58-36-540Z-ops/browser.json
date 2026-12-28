@@ -1,0 +1,377 @@
+{
+  "phase": "ops",
+  "identity": "operator",
+  "startedAt": "2026-12-27T04:58:36.541Z",
+  "base": "http://127.0.0.1:55207",
+  "steps": [
+    {
+      "ids": [],
+      "name": "operator-connections",
+      "description": "导航至关键内容可见",
+      "path": "/connections",
+      "kind": "navigation",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 205,
+      "api_indexes": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "screenshot": "operator-connections.png"
+    },
+    {
+      "ids": [
+        "E1"
+      ],
+      "name": "operator-new",
+      "description": "低权身份仅可查看数据库创建路径",
+      "path": "/connections",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 811,
+      "api_indexes": [
+        22
+      ],
+      "screenshot": "operator-new.png"
+    },
+    {
+      "ids": [
+        "E10"
+      ],
+      "name": "operator-tools",
+      "description": "导航至关键内容可见",
+      "path": "/admin/roles/apiuitest",
+      "kind": "navigation",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 338,
+      "api_indexes": [
+        23,
+        24,
+        25,
+        26,
+        27
+      ],
+      "screenshot": "operator-tools.png"
+    }
+  ],
+  "api": [
+    {
+      "start_ms": 1944,
+      "action": "login",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 27,
+      "api_ms": 16
+    },
+    {
+      "start_ms": 2213,
+      "action": "login",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 27,
+      "api_ms": 5
+    },
+    {
+      "start_ms": 2213,
+      "action": "login",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 27,
+      "api_ms": 5
+    },
+    {
+      "start_ms": 2315,
+      "action": "operator-connections",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 24,
+      "api_ms": 22
+    },
+    {
+      "start_ms": 2315,
+      "action": "operator-connections",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 12,
+      "api_ms": 13
+    },
+    {
+      "start_ms": 2315,
+      "action": "operator-connections",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 14,
+      "api_ms": 16
+    },
+    {
+      "start_ms": 2315,
+      "action": "operator-connections",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 24,
+      "api_ms": 18
+    },
+    {
+      "start_ms": 2315,
+      "action": "operator-connections",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 14,
+      "api_ms": 16
+    },
+    {
+      "start_ms": 2349,
+      "action": "operator-connections",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 25,
+      "api_ms": 24
+    },
+    {
+      "start_ms": 2349,
+      "action": "operator-connections",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 32,
+      "api_ms": 30
+    },
+    {
+      "start_ms": 2369,
+      "action": "operator-connections",
+      "path": "/api/connections/lucy-ops/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 44,
+      "api_ms": 39
+    },
+    {
+      "start_ms": 2369,
+      "action": "operator-connections",
+      "path": "/api/connections/api_db/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 37,
+      "api_ms": 34
+    },
+    {
+      "start_ms": 2369,
+      "action": "operator-connections",
+      "path": "/api/connections/apiui_db/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 29,
+      "api_ms": 28
+    },
+    {
+      "start_ms": 2369,
+      "action": "operator-connections",
+      "path": "/api/connections/lucy-ops/discovery",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 50,
+      "api_ms": 48
+    },
+    {
+      "start_ms": 2370,
+      "action": "operator-connections",
+      "path": "/api/connections/api_db/discovery",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 52,
+      "api_ms": 50
+    },
+    {
+      "start_ms": 2370,
+      "action": "operator-connections",
+      "path": "/api/connections/apiui_db/discovery",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 52,
+      "api_ms": 42
+    },
+    {
+      "start_ms": 2370,
+      "action": "operator-connections",
+      "path": "/api/connections/lucy-ops/table-diff",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 107,
+      "api_ms": 81
+    },
+    {
+      "start_ms": 2370,
+      "action": "operator-connections",
+      "path": "/api/connections/api_db/table-diff",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 109,
+      "api_ms": 76
+    },
+    {
+      "start_ms": 2371,
+      "action": "operator-connections",
+      "path": "/api/connections/apiui_db/table-diff",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 108,
+      "api_ms": 71
+    },
+    {
+      "start_ms": 2371,
+      "action": "operator-connections",
+      "path": "/api/connections/lucy-ops/test",
+      "method": "POST",
+      "status": null,
+      "completed_ms": null
+    },
+    {
+      "start_ms": 2371,
+      "action": "operator-connections",
+      "path": "/api/connections/api_db/test",
+      "method": "POST",
+      "status": null,
+      "completed_ms": null
+    },
+    {
+      "start_ms": 2371,
+      "action": "operator-connections",
+      "path": "/api/connections/apiui_db/test",
+      "method": "POST",
+      "status": null,
+      "completed_ms": null
+    },
+    {
+      "start_ms": 2617,
+      "action": "operator-new",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 15,
+      "api_ms": 15
+    },
+    {
+      "start_ms": 3681,
+      "action": "operator-tools",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 9,
+      "api_ms": 9
+    },
+    {
+      "start_ms": 3693,
+      "action": "operator-tools",
+      "path": "/api/admin/roles/apiuitest",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 52,
+      "api_ms": 53
+    },
+    {
+      "start_ms": 3693,
+      "action": "operator-tools",
+      "path": "/api/connections",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 5,
+      "api_ms": 5
+    },
+    {
+      "start_ms": 3693,
+      "action": "operator-tools",
+      "path": "/api/admin/mcp-tools",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 18,
+      "api_ms": 18
+    },
+    {
+      "start_ms": 3766,
+      "action": "operator-tools",
+      "path": "/api/admin/roles/apiuitest/context-access",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 24,
+      "api_ms": 23
+    }
+  ],
+  "replay": [
+    {
+      "action": "operator-connections",
+      "method": "GET",
+      "endpoint": "/api/admin/api-sources",
+      "api_ms": 11,
+      "status": 403,
+      "success": false
+    }
+  ],
+  "faults": [],
+  "result": "PASS",
+  "chrome": "159.0.8154.113",
+  "completedAt": "2026-12-27T04:58:40.427Z"
+}

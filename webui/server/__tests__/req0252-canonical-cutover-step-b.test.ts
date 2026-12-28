@@ -22,6 +22,14 @@ describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wi
     const visible = new Set(["data_query_run", "data_schema_get"]);
     expect(databaseQueryGuide(visible, "canonical")).toMatch(/source\.measure.*source\.segment/);
     expect(databaseQueryGuide(visible, "canonical")).not.toContain("data_schema_get");
+    const core = staticCoreRuleLines({ catalogTool: "lucy_catalog", questionReportingLines: [], budgetExhaustedLine: "" });
+    expect(core.join("\n")).toMatch(/gte.*lt.*between is not supported/);
+    expect(core.join("\n")).toContain("never put a declared measure key or bare column name in `expr`");
+    expect(core.join("\n")).toContain("at least two decimal places");
+    expect(databaseQueryGuide(visible, "canonical")).toContain("不要放进 expr");
+    expect(databaseQueryGuide(visible, "canonical")).toContain("至少保留两位小数");
+    expect(databaseQueryGuide(visible, "canonical")).toContain("order_by 只能引用本次请求已声明的度量别名");
+    expect(databaseQueryGuide(visible, "canonical")).toContain("不要用并行试探查询代替核对");
     expect(databaseQueryGuide(visible, "legacy")).toBe("");
     expect(databaseQueryGuide(new Set(["data_query_run"]), "canonical")).not.toContain("data_schema_get");
     expect(databaseQueryGuide(new Set(["data_catalog_list"]), "canonical")).toBe("");

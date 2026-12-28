@@ -1,0 +1,794 @@
+{
+  "runId": "api-0207-pr-9ebad1e6-0805-4fae-a34d-fef846a9521e",
+  "candidate": "4fd02befa1fc6204fbef10249528ca705ace93c4",
+  "agentSha256": "f31412e46091272cbd5edcfc84eec0452746c5c8114e8803de731523814b0210",
+  "columns": [
+    "queryCalls",
+    "errors"
+  ],
+  "samples": [
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "sample": 1,
+      "turns": [
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              1,
+              1
+            ],
+            "qualified": [
+              1,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": true
+        }
+      ]
+    },
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "sample": 2,
+      "turns": [
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              1,
+              1
+            ],
+            "qualified": [
+              1,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": true
+        }
+      ]
+    },
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "sample": 3,
+      "turns": [
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              1,
+              1
+            ],
+            "qualified": [
+              1,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": true
+        }
+      ]
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "sample": 1,
+      "turns": [
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              1,
+              1
+            ],
+            "qualified": [
+              2,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": true
+        },
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              0,
+              0
+            ],
+            "qualified": [
+              1,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": false
+        },
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              0,
+              0
+            ],
+            "qualified": [
+              2,
+              1
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": false
+        }
+      ]
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "sample": 2,
+      "turns": [
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              1,
+              1
+            ],
+            "qualified": [
+              2,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": true
+        },
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              0,
+              0
+            ],
+            "qualified": [
+              3,
+              1
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": false
+        },
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              0,
+              0
+            ],
+            "qualified": [
+              0,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": false
+        }
+      ]
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "sample": 3,
+      "turns": [
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              1,
+              1
+            ],
+            "qualified": [
+              1,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": true
+        },
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              0,
+              0
+            ],
+            "qualified": [
+              1,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": false
+        },
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              0,
+              0
+            ],
+            "qualified": [
+              0,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": false
+        }
+      ]
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "sample": 1,
+      "turns": [
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              1,
+              1
+            ],
+            "qualified": [
+              1,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": true
+        },
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              0,
+              0
+            ],
+            "qualified": [
+              1,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": false
+        },
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              0,
+              0
+            ],
+            "qualified": [
+              1,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": false
+        }
+      ]
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "sample": 2,
+      "turns": [
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              1,
+              1
+            ],
+            "qualified": [
+              1,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": true
+        },
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              0,
+              0
+            ],
+            "qualified": [
+              1,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": false
+        },
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              0,
+              0
+            ],
+            "qualified": [
+              1,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": false
+        }
+      ]
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "sample": 3,
+      "turns": [
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              1,
+              1
+            ],
+            "qualified": [
+              1,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": true
+        },
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              0,
+              0
+            ],
+            "qualified": [
+              1,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": false
+        },
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              0,
+              0
+            ],
+            "qualified": [
+              1,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": false
+        }
+      ]
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "sample": 1,
+      "turns": [
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              1,
+              1
+            ],
+            "qualified": [
+              1,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": true
+        },
+        {
+          "counts": {
+            "none": [
+              3,
+              3
+            ],
+            "bare": [
+              0,
+              0
+            ],
+            "qualified": [
+              3,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": false
+        },
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              0,
+              0
+            ],
+            "qualified": [
+              2,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": false
+        }
+      ]
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "sample": 2,
+      "turns": [
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              1,
+              1
+            ],
+            "qualified": [
+              1,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": true
+        },
+        {
+          "counts": {
+            "none": [
+              3,
+              1
+            ],
+            "bare": [
+              0,
+              0
+            ],
+            "qualified": [
+              1,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": false
+        },
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              0,
+              0
+            ],
+            "qualified": [
+              2,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": false
+        }
+      ]
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "sample": 3,
+      "turns": [
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              1,
+              1
+            ],
+            "qualified": [
+              1,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": true
+        },
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              0,
+              0
+            ],
+            "qualified": [
+              2,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": false
+        },
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              0,
+              0
+            ],
+            "qualified": [
+              2,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": false
+        }
+      ]
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "sample": 1,
+      "turns": [
+        {
+          "counts": {
+            "none": [
+              2,
+              2
+            ],
+            "bare": [
+              1,
+              1
+            ],
+            "qualified": [
+              5,
+              3
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": true
+        }
+      ]
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "sample": 2,
+      "turns": [
+        {
+          "counts": {
+            "none": [
+              0,
+              0
+            ],
+            "bare": [
+              1,
+              1
+            ],
+            "qualified": [
+              1,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": true
+        }
+      ]
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "sample": 3,
+      "turns": [
+        {
+          "counts": {
+            "none": [
+              2,
+              1
+            ],
+            "bare": [
+              1,
+              1
+            ],
+            "qualified": [
+              1,
+              0
+            ],
+            "other": [
+              0,
+              0
+            ]
+          },
+          "qualifiedRecovery": true
+        }
+      ]
+    }
+  ]
+}

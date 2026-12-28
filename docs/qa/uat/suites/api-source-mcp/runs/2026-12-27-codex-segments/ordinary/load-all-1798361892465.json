@@ -1,0 +1,1897 @@
+{
+  "suite": "UAT-SUITE-API-SOURCE-MCP",
+  "phase": "all",
+  "at": "2026-12-27T08:58:12.465Z",
+  "clientHead": "51a37ce2ab843031285c7e9322d27770ab3ca7e5",
+  "clientDigest": "482514d35a8f3fa5bab3d899df32712375f31efdd5eab19933034fde1db0b75a",
+  "scriptHead": "51a37ce2ab843031285c7e9322d27770ab3ca7e5",
+  "scriptDigest": "3ebc43307c90c8ca106acac9de5f857ca300b4e26deb2d329ec82db634e432de",
+  "candidate": "9be3846e0e97fe4fc5e24a26a13b4b75a7cf07f8",
+  "deployment": "ordinary",
+  "mip": "separate",
+  "cases": [
+    {
+      "name": "provision",
+      "time": "2026-12-27T08:58:12.656Z",
+      "status": "PASS",
+      "identities": 17,
+      "sources": 8
+    },
+    {
+      "name": "rows_500",
+      "time": "2026-12-27T08:58:14.885Z",
+      "status": "PASS",
+      "settings": {
+        "total": 500,
+        "page_rows": 200
+      },
+      "result": {
+        "kind": "success",
+        "ms": 363,
+        "alias": "apilimits",
+        "trace": "trace_c9e151a4-fd1c-4c2b-9603-4f0086132675",
+        "bytes": 14560,
+        "count": 500,
+        "exact": true,
+        "reason": null,
+        "noRows": false
+      },
+      "upstream": {
+        "requests": 3,
+        "business": 3,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361896056,
+        "events": [
+          {
+            "start": 0,
+            "end": 1,
+            "status": 200,
+            "page": 1,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 8191,
+            "matched": true
+          },
+          {
+            "start": 134,
+            "end": 135,
+            "status": 200,
+            "page": 2,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 8299,
+            "matched": true
+          },
+          {
+            "start": 185,
+            "end": 185,
+            "status": 200,
+            "page": 3,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 4199,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "rows_501",
+      "time": "2026-12-27T08:58:16.273Z",
+      "status": "PASS",
+      "settings": {
+        "total": 501,
+        "page_rows": 200
+      },
+      "result": {
+        "kind": "rejected",
+        "ms": 167,
+        "alias": "apilimits",
+        "trace": "trace_fe77094a-dc02-49e0-8756-0e8fcd5ace56",
+        "bytes": 384,
+        "count": null,
+        "exact": false,
+        "reason": "incomplete_result",
+        "noRows": true
+      },
+      "upstream": {
+        "requests": 3,
+        "business": 3,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361897401,
+        "events": [
+          {
+            "start": 0,
+            "end": 1,
+            "status": 200,
+            "page": 1,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 8191,
+            "matched": true
+          },
+          {
+            "start": 20,
+            "end": 21,
+            "status": 200,
+            "page": 2,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 8299,
+            "matched": true
+          },
+          {
+            "start": 39,
+            "end": 40,
+            "status": 200,
+            "page": 3,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 4240,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "pages_3",
+      "time": "2026-12-27T08:58:17.464Z",
+      "status": "PASS",
+      "settings": {
+        "total": 3,
+        "page_rows": 1
+      },
+      "result": {
+        "kind": "success",
+        "ms": 134,
+        "alias": "apilimits",
+        "trace": "trace_6541b2d5-a31e-4a09-af83-cb4b2e17a718",
+        "bytes": 1842,
+        "count": 3,
+        "exact": true,
+        "reason": null,
+        "noRows": false
+      },
+      "upstream": {
+        "requests": 3,
+        "business": 3,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361898541,
+        "events": [
+          {
+            "start": 0,
+            "end": 0,
+            "status": 200,
+            "page": 1,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 138,
+            "matched": true
+          },
+          {
+            "start": 31,
+            "end": 33,
+            "status": 200,
+            "page": 2,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 138,
+            "matched": true
+          },
+          {
+            "start": 57,
+            "end": 59,
+            "status": 200,
+            "page": 3,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 138,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "pages_4",
+      "time": "2026-12-27T08:58:18.629Z",
+      "status": "PASS",
+      "settings": {
+        "total": 4,
+        "page_rows": 1
+      },
+      "result": {
+        "kind": "rejected",
+        "ms": 336,
+        "alias": "apilimits",
+        "trace": "trace_25bf3fac-8e03-42e1-aeff-bc6fc555cf45",
+        "bytes": 384,
+        "count": null,
+        "exact": false,
+        "reason": "incomplete_result",
+        "noRows": true
+      },
+      "upstream": {
+        "requests": 3,
+        "business": 3,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361899820,
+        "events": [
+          {
+            "start": 0,
+            "end": 2,
+            "status": 200,
+            "page": 1,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 138,
+            "matched": true
+          },
+          {
+            "start": 53,
+            "end": 54,
+            "status": 200,
+            "page": 2,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 138,
+            "matched": true
+          },
+          {
+            "start": 119,
+            "end": 120,
+            "status": 200,
+            "page": 3,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 138,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "cursor_loop",
+      "time": "2026-12-27T08:58:19.997Z",
+      "status": "PASS",
+      "settings": {
+        "total": 3,
+        "page_rows": 1,
+        "fault": "loop"
+      },
+      "result": {
+        "kind": "rejected",
+        "ms": 143,
+        "alias": "apilimits",
+        "trace": "trace_b0333427-38af-49ce-97c9-67b317fa2305",
+        "bytes": 384,
+        "count": null,
+        "exact": false,
+        "reason": "incomplete_result",
+        "noRows": true
+      },
+      "upstream": {
+        "requests": 2,
+        "business": 2,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361901069,
+        "events": [
+          {
+            "start": 0,
+            "end": 1,
+            "status": 200,
+            "page": 1,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 138,
+            "matched": true
+          },
+          {
+            "start": 40,
+            "end": 41,
+            "status": 200,
+            "page": 2,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 138,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "snapshot_changed",
+      "time": "2026-12-27T08:58:21.186Z",
+      "status": "PASS",
+      "settings": {
+        "total": 3,
+        "page_rows": 1,
+        "fault": "snapshot"
+      },
+      "result": {
+        "kind": "rejected",
+        "ms": 170,
+        "alias": "apilimits",
+        "trace": "trace_bb698358-52a6-4411-bfad-67b7f6811854",
+        "bytes": 384,
+        "count": null,
+        "exact": false,
+        "reason": "incomplete_result",
+        "noRows": true
+      },
+      "upstream": {
+        "requests": 2,
+        "business": 2,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361902325,
+        "events": [
+          {
+            "start": 0,
+            "end": 1,
+            "status": 200,
+            "page": 1,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 138,
+            "matched": true
+          },
+          {
+            "start": 26,
+            "end": 27,
+            "status": 200,
+            "page": 2,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 143,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "missing_page",
+      "time": "2026-12-27T08:58:22.395Z",
+      "status": "PASS",
+      "settings": {
+        "total": 3,
+        "page_rows": 1,
+        "fault": "missing_page"
+      },
+      "result": {
+        "kind": "rejected",
+        "ms": 121,
+        "alias": "apilimits",
+        "trace": "trace_0106dbfe-c5ee-4936-8dfd-a3ed79843183",
+        "bytes": 384,
+        "count": null,
+        "exact": false,
+        "reason": "incomplete_result",
+        "noRows": true
+      },
+      "upstream": {
+        "requests": 1,
+        "business": 1,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361903512,
+        "events": [
+          {
+            "start": 0,
+            "end": 2,
+            "status": 200,
+            "page": 1,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 126,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "late_failure",
+      "time": "2026-12-27T08:58:23.567Z",
+      "status": "PASS",
+      "settings": {
+        "total": 2,
+        "page_rows": 1,
+        "fault": "last_503"
+      },
+      "result": {
+        "kind": "rejected",
+        "ms": 217,
+        "alias": "apilimits",
+        "trace": "trace_e9fcc8c3-b148-4a41-ae0f-9ea2546ed40d",
+        "bytes": 398,
+        "count": null,
+        "exact": false,
+        "reason": "source_error",
+        "noRows": true
+      },
+      "upstream": {
+        "requests": 3,
+        "business": 3,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361904690,
+        "events": [
+          {
+            "start": 0,
+            "end": 1,
+            "status": 200,
+            "page": 1,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 138,
+            "matched": true
+          },
+          {
+            "start": 25,
+            "end": 27,
+            "status": 503,
+            "page": 2,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": null,
+            "matched": true
+          },
+          {
+            "start": 104,
+            "end": 105,
+            "status": 503,
+            "page": 2,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": null,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "get_503_retries_once",
+      "time": "2026-12-27T08:58:24.824Z",
+      "status": "PASS",
+      "settings": {
+        "total": 3,
+        "page_rows": 1,
+        "fault": "503_once"
+      },
+      "result": {
+        "kind": "success",
+        "ms": 472,
+        "alias": "apilimits",
+        "trace": "trace_361ea3d6-e417-45c7-9950-9936fdd5c2d5",
+        "bytes": 1842,
+        "count": 3,
+        "exact": true,
+        "reason": null,
+        "noRows": false
+      },
+      "upstream": {
+        "requests": 4,
+        "business": 4,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361905925,
+        "events": [
+          {
+            "start": 0,
+            "end": 1,
+            "status": 503,
+            "page": 1,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": null,
+            "matched": true
+          },
+          {
+            "start": 97,
+            "end": 97,
+            "status": 200,
+            "page": 1,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 138,
+            "matched": true
+          },
+          {
+            "start": 165,
+            "end": 166,
+            "status": 200,
+            "page": 2,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 138,
+            "matched": true
+          },
+          {
+            "start": 321,
+            "end": 323,
+            "status": 200,
+            "page": 3,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 138,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "post_no_retry",
+      "time": "2026-12-27T08:58:26.316Z",
+      "status": "PASS",
+      "settings": {
+        "fault": "503"
+      },
+      "result": {
+        "kind": "rejected",
+        "ms": 70,
+        "alias": "apilimits",
+        "trace": "trace_5dfcde09-84db-435e-8abe-1c02b85e325c",
+        "bytes": 398,
+        "count": null,
+        "exact": false,
+        "reason": "source_error",
+        "noRows": true
+      },
+      "upstream": {
+        "requests": 1,
+        "business": 1,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361907385,
+        "events": [
+          {
+            "start": 0,
+            "end": 1,
+            "status": 503,
+            "page": 1,
+            "route": "/orders/status",
+            "identity": "fixture-reader",
+            "bytes": null,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "throttle_no_retry",
+      "time": "2026-12-27T08:58:27.413Z",
+      "status": "PASS",
+      "settings": {
+        "total": 1,
+        "page_rows": 1,
+        "fault": "429"
+      },
+      "result": {
+        "kind": "rejected",
+        "ms": 123,
+        "alias": "apilimits",
+        "trace": "trace_03fb42e2-65e8-458c-b392-db35ecdee791",
+        "bytes": 342,
+        "count": null,
+        "exact": false,
+        "reason": "source_busy",
+        "noRows": true
+      },
+      "upstream": {
+        "requests": 1,
+        "business": 1,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361908535,
+        "events": [
+          {
+            "start": 0,
+            "end": 1,
+            "status": 429,
+            "page": 1,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": null,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "disconnect",
+      "time": "2026-12-27T08:58:28.558Z",
+      "status": "PASS",
+      "settings": {
+        "total": 1,
+        "page_rows": 1,
+        "fault": "disconnect"
+      },
+      "result": {
+        "kind": "rejected",
+        "ms": 125,
+        "alias": "apilimits",
+        "trace": "trace_8560867f-06b8-425b-bdcd-6206d54799af",
+        "bytes": 398,
+        "count": null,
+        "exact": false,
+        "reason": "source_error",
+        "noRows": true
+      },
+      "upstream": {
+        "requests": 1,
+        "business": 1,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361909685,
+        "events": [
+          {
+            "start": 0,
+            "end": 1,
+            "status": "disconnected",
+            "page": 1,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": null,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "calibrate_bytes",
+      "time": "2026-12-27T08:58:29.703Z",
+      "status": "PASS",
+      "settings": {
+        "total": 1,
+        "page_rows": 1,
+        "padding": 1,
+        "width": 0
+      },
+      "result": {
+        "kind": "success",
+        "ms": 84,
+        "alias": "apilimits",
+        "trace": "trace_f4b1525b-3e7e-407f-b63d-d183287ac1de",
+        "bytes": 1845,
+        "count": 1,
+        "exact": true,
+        "reason": null,
+        "noRows": false
+      },
+      "upstream": {
+        "requests": 1,
+        "business": 1,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361910782,
+        "events": [
+          {
+            "start": 0,
+            "end": 1,
+            "status": 200,
+            "page": 1,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 151,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "decoded_1048576",
+      "time": "2026-12-27T08:58:30.806Z",
+      "status": "PASS",
+      "settings": {
+        "total": 1,
+        "page_rows": 1,
+        "width": 0,
+        "padding": 1048426
+      },
+      "result": {
+        "kind": "success",
+        "ms": 131,
+        "alias": "apilimits",
+        "trace": "trace_53ee98d1-359b-4dc6-b8ab-68ce1542ff50",
+        "bytes": 1845,
+        "count": 1,
+        "exact": true,
+        "reason": null,
+        "noRows": false
+      },
+      "upstream": {
+        "requests": 1,
+        "business": 1,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361911913,
+        "events": [
+          {
+            "start": 0,
+            "end": 12,
+            "status": 200,
+            "page": 1,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 1048576,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "result_262144",
+      "time": "2026-12-27T08:58:31.965Z",
+      "status": "PASS",
+      "settings": {
+        "total": 1,
+        "page_rows": 1,
+        "width": 130147,
+        "newline": true
+      },
+      "result": {
+        "kind": "success",
+        "ms": 106,
+        "alias": "apilimits",
+        "trace": "trace_55c07ddb-dbc3-4c23-a421-78ee6edf62d5",
+        "bytes": 262144,
+        "count": 1,
+        "exact": true,
+        "reason": null,
+        "noRows": false
+      },
+      "upstream": {
+        "requests": 1,
+        "business": 1,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361913044,
+        "events": [
+          {
+            "start": 0,
+            "end": 2,
+            "status": 200,
+            "page": 1,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 130286,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "decoded_1048577",
+      "time": "2026-12-27T08:58:33.100Z",
+      "status": "PASS",
+      "settings": {
+        "total": 1,
+        "page_rows": 1,
+        "width": 0,
+        "padding": 1048427
+      },
+      "result": {
+        "kind": "rejected",
+        "ms": 94,
+        "alias": "apilimits",
+        "trace": "trace_b9197f9e-5d7f-46d0-a1b0-0d7ebb05bfb3",
+        "bytes": 384,
+        "count": null,
+        "exact": false,
+        "reason": "incomplete_result",
+        "noRows": true
+      },
+      "upstream": {
+        "requests": 1,
+        "business": 1,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361914184,
+        "events": [
+          {
+            "start": 0,
+            "end": 10,
+            "status": 200,
+            "page": 1,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 1048577,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "result_262145",
+      "time": "2026-12-27T08:58:34.225Z",
+      "status": "PASS",
+      "settings": {
+        "total": 1,
+        "page_rows": 1,
+        "width": 130150,
+        "newline": false
+      },
+      "result": {
+        "kind": "rejected",
+        "ms": 93,
+        "alias": "apilimits",
+        "trace": "trace_0ea5565f-dd60-4033-9ab2-db0ca000338b",
+        "bytes": 384,
+        "count": null,
+        "exact": false,
+        "reason": "incomplete_result",
+        "noRows": true
+      },
+      "upstream": {
+        "requests": 1,
+        "business": 1,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361915284,
+        "events": [
+          {
+            "start": 0,
+            "end": 4,
+            "status": 200,
+            "page": 1,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 130287,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "single_inside_3s",
+      "time": "2026-12-27T08:58:35.344Z",
+      "status": "PASS",
+      "settings": {
+        "total": 1,
+        "page_rows": 1,
+        "delay_ms": 2800
+      },
+      "result": {
+        "kind": "success",
+        "ms": 2900,
+        "alias": "apilimits",
+        "trace": "trace_23c68e06-7685-4f06-8e38-30d34cf856cd",
+        "bytes": 1798,
+        "count": 1,
+        "exact": true,
+        "reason": null,
+        "noRows": false
+      },
+      "upstream": {
+        "requests": 1,
+        "business": 1,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361916401,
+        "events": [
+          {
+            "start": 0,
+            "end": 2804,
+            "status": 200,
+            "page": 1,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 138,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "single_over_3s",
+      "time": "2026-12-27T08:58:39.264Z",
+      "status": "PASS",
+      "settings": {
+        "total": 1,
+        "page_rows": 1,
+        "delay_ms": 3100
+      },
+      "result": {
+        "kind": "rejected",
+        "ms": 3126,
+        "alias": "apilimits",
+        "trace": "trace_21795a78-3507-417c-9857-98fe2085eb16",
+        "bytes": 378,
+        "count": null,
+        "exact": false,
+        "reason": "source_timeout",
+        "noRows": true
+      },
+      "upstream": {
+        "requests": 1,
+        "business": 1,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361920395,
+        "events": [
+          {
+            "start": 0,
+            "end": 2951,
+            "status": "disconnected",
+            "page": 1,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": null,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "cumulative_inside_8s",
+      "time": "2026-12-27T08:58:43.412Z",
+      "status": "PASS",
+      "settings": {
+        "total": 3,
+        "page_rows": 1,
+        "delay_ms": 2500
+      },
+      "result": {
+        "kind": "success",
+        "ms": 7644,
+        "alias": "apilimits",
+        "trace": "trace_6032eeb8-882b-4aed-bba8-0b8af37c0548",
+        "bytes": 1842,
+        "count": 3,
+        "exact": true,
+        "reason": null,
+        "noRows": false
+      },
+      "upstream": {
+        "requests": 3,
+        "business": 3,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361924510,
+        "events": [
+          {
+            "start": 0,
+            "end": 2504,
+            "status": 200,
+            "page": 1,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 138,
+            "matched": true
+          },
+          {
+            "start": 2523,
+            "end": 5024,
+            "status": 200,
+            "page": 2,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 138,
+            "matched": true
+          },
+          {
+            "start": 5043,
+            "end": 7545,
+            "status": 200,
+            "page": 3,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 138,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "cumulative_over_8s",
+      "time": "2026-12-27T08:58:52.077Z",
+      "status": "PASS",
+      "settings": {
+        "total": 3,
+        "page_rows": 1,
+        "delay_ms": 2750
+      },
+      "result": {
+        "kind": "rejected",
+        "ms": 8094,
+        "alias": "apilimits",
+        "trace": "trace_63488d36-cc94-4111-b1ff-80443f0da72f",
+        "bytes": 378,
+        "count": null,
+        "exact": false,
+        "reason": "source_timeout",
+        "noRows": true
+      },
+      "upstream": {
+        "requests": 3,
+        "business": 3,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361933281,
+        "events": [
+          {
+            "start": 0,
+            "end": 2753,
+            "status": 200,
+            "page": 1,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 138,
+            "matched": true
+          },
+          {
+            "start": 2770,
+            "end": 5522,
+            "status": 200,
+            "page": 2,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 138,
+            "matched": true
+          },
+          {
+            "start": 5559,
+            "end": 7901,
+            "status": "disconnected",
+            "page": 3,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": null,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "recover",
+      "time": "2026-12-27T08:59:01.206Z",
+      "status": "PASS",
+      "settings": {
+        "total": 1,
+        "page_rows": 1
+      },
+      "result": {
+        "kind": "success",
+        "ms": 105,
+        "alias": "apilimits",
+        "trace": "trace_182783b1-8571-408b-8b92-e46c2e722411",
+        "bytes": 1798,
+        "count": 1,
+        "exact": true,
+        "reason": null,
+        "noRows": false
+      },
+      "upstream": {
+        "requests": 1,
+        "business": 1,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361942300,
+        "events": [
+          {
+            "start": 0,
+            "end": 1,
+            "status": 200,
+            "page": 1,
+            "route": "/capacity/items",
+            "identity": "fixture-reader",
+            "bytes": 138,
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "subject_1",
+      "time": "2026-12-27T08:59:02.332Z",
+      "status": "PASS",
+      "excess": {
+        "kind": "rejected",
+        "ms": 57,
+        "alias": "apiload11",
+        "trace": "trace_5da8311e-1443-487c-8c64-0acbe31d6142",
+        "bytes": 342,
+        "count": null,
+        "exact": false,
+        "reason": "source_busy",
+        "noRows": true
+      },
+      "held": [
+        {
+          "kind": "success",
+          "ms": 2101,
+          "alias": "apiload11",
+          "trace": "trace_0db8234c-0af0-44bd-8248-ce12dbf22eda",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        }
+      ],
+      "upstream": {
+        "requests": 1,
+        "business": 1,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361943464,
+        "events": [
+          {
+            "start": 0,
+            "end": 2003,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          }
+        ]
+      },
+      "after": {
+        "kind": "success",
+        "ms": 111,
+        "alias": "apiload11",
+        "trace": "trace_a4f07898-4a17-4ef8-aff8-226dfc0a7ac0",
+        "bytes": 2342,
+        "count": 2,
+        "exact": true,
+        "reason": null,
+        "noRows": false
+      }
+    },
+    {
+      "name": "connection_2",
+      "time": "2026-12-27T08:59:05.619Z",
+      "status": "PASS",
+      "excess": {
+        "kind": "rejected",
+        "ms": 42,
+        "alias": "apiload13",
+        "trace": "trace_ebb80cb0-7284-4f8c-9e7c-ce899adc67e3",
+        "bytes": 342,
+        "count": null,
+        "exact": false,
+        "reason": "source_busy",
+        "noRows": true
+      },
+      "held": [
+        {
+          "kind": "success",
+          "ms": 2168,
+          "alias": "apiload11",
+          "trace": "trace_e2af8a52-63c8-4778-85b1-4ca3adbb95af",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "success",
+          "ms": 2195,
+          "alias": "apiload12",
+          "trace": "trace_79bd4242-46ee-4e4d-afcc-d813388359e8",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        }
+      ],
+      "upstream": {
+        "requests": 2,
+        "business": 2,
+        "trial": 0,
+        "peak": 2,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361946824,
+        "events": [
+          {
+            "start": 0,
+            "end": 2003,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          },
+          {
+            "start": 16,
+            "end": 2017,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          }
+        ]
+      },
+      "after": {
+        "kind": "success",
+        "ms": 82,
+        "alias": "apiload13",
+        "trace": "trace_f030f35d-e1f7-4577-8b94-f3661266113c",
+        "bytes": 2342,
+        "count": 2,
+        "exact": true,
+        "reason": null,
+        "noRows": false
+      }
+    },
+    {
+      "name": "global_8",
+      "time": "2026-12-27T08:59:08.967Z",
+      "status": "PASS",
+      "excess": {
+        "kind": "rejected",
+        "ms": 67,
+        "alias": "apiload51",
+        "trace": "trace_43aa997d-4039-4b24-a97a-bb1db4c8feaa",
+        "bytes": 342,
+        "count": null,
+        "exact": false,
+        "reason": "source_busy",
+        "noRows": true
+      },
+      "held": [
+        {
+          "kind": "success",
+          "ms": 2800,
+          "alias": "apiload11",
+          "trace": "trace_25bc3aa2-cd82-4849-a150-474e0243c4e3",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "success",
+          "ms": 2445,
+          "alias": "apiload12",
+          "trace": "trace_2f727dc7-1242-4367-9fcd-fc2c62954cae",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "success",
+          "ms": 2519,
+          "alias": "apiload21",
+          "trace": "trace_51962d28-fbe3-435a-bd45-9467fc3c0f7e",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "success",
+          "ms": 2796,
+          "alias": "apiload22",
+          "trace": "trace_87d2f130-3910-4ed6-ae74-a7d20062ecfa",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "success",
+          "ms": 2936,
+          "alias": "apiload31",
+          "trace": "trace_14ec3759-3986-45ce-bc9c-4dc349281906",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "success",
+          "ms": 2936,
+          "alias": "apiload32",
+          "trace": "trace_dc2f777e-8a6c-4ada-a962-76d0ac671b91",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "success",
+          "ms": 2855,
+          "alias": "apiload41",
+          "trace": "trace_14ad8db7-21e5-4b45-be84-681be2bbb4fe",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "success",
+          "ms": 2518,
+          "alias": "apiload42",
+          "trace": "trace_314676f1-5fb4-4aaf-bb08-c0047d5ae080",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        }
+      ],
+      "upstream": {
+        "requests": 8,
+        "business": 8,
+        "trial": 0,
+        "peak": 8,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361950458,
+        "events": [
+          {
+            "start": 0,
+            "end": 2007,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          },
+          {
+            "start": 22,
+            "end": 2027,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          },
+          {
+            "start": 43,
+            "end": 2044,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          },
+          {
+            "start": 79,
+            "end": 2080,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          },
+          {
+            "start": 109,
+            "end": 2110,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          },
+          {
+            "start": 122,
+            "end": 2125,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          },
+          {
+            "start": 144,
+            "end": 2156,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          },
+          {
+            "start": 178,
+            "end": 2179,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          }
+        ]
+      },
+      "after": {
+        "kind": "success",
+        "ms": 223,
+        "alias": "apiload51",
+        "trace": "trace_4c7deaed-1ae0-410f-a2b2-37968fedb681",
+        "bytes": 2342,
+        "count": 2,
+        "exact": true,
+        "reason": null,
+        "noRows": false
+      }
+    },
+    {
+      "name": "mixed_unloaded",
+      "time": "2026-12-27T08:59:13.245Z",
+      "status": "PASS",
+      "baseline": {
+        "db": {
+          "ms": 1404,
+          "ok": true
+        },
+        "negative": {
+          "ms": 151,
+          "ok": true
+        },
+        "owner": {
+          "ms": 124,
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "global_8_mixed",
+      "time": "2026-12-27T08:59:14.687Z",
+      "status": "PASS",
+      "excess": {
+        "kind": "rejected",
+        "ms": 45,
+        "alias": "apiload51",
+        "trace": "trace_0cd15b14-a1db-4a98-b640-a7fddf35ae48",
+        "bytes": 342,
+        "count": null,
+        "exact": false,
+        "reason": "source_busy",
+        "noRows": true
+      },
+      "parallel": {
+        "db": {
+          "ms": 1047,
+          "ok": true
+        },
+        "negative": {
+          "ms": 93,
+          "ok": true
+        },
+        "owner": {
+          "ms": 56,
+          "ok": true
+        }
+      },
+      "mixedElapsed": 1092,
+      "cancel": {
+        "kind": "cancelled",
+        "ms": 1656,
+        "failure": "unclassified"
+      },
+      "cancelToDrained": 46,
+      "replacement": {
+        "kind": "success",
+        "ms": 284,
+        "alias": "apiload42",
+        "trace": "trace_c14b2b89-839e-405e-a447-8b35eec31896",
+        "bytes": 2342,
+        "count": 2,
+        "exact": true,
+        "reason": null,
+        "noRows": false
+      },
+      "stillActive": 7,
+      "held": [
+        {
+          "kind": "success",
+          "ms": 2717,
+          "alias": "apiload11",
+          "trace": "trace_5185b00e-ff3c-4754-98aa-59d059ae8462",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "success",
+          "ms": 2460,
+          "alias": "apiload12",
+          "trace": "trace_15ddae43-0116-42f8-9f1b-9243b9d6fb3b",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "success",
+          "ms": 2716,
+          "alias": "apiload21",
+          "trace": "trace_67c759a3-bbe1-49e3-ad52-4b22fb0abbaf",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "success",
+          "ms": 2623,
+          "alias": "apiload22",
+          "trace": "trace_47cd3cf1-eae5-4740-b230-7653e4434cdf",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "success",
+          "ms": 2623,
+          "alias": "apiload31",
+          "trace": "trace_c4674568-4559-4d4a-866f-a4fab0e1c8b4",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "success",
+          "ms": 2513,
+          "alias": "apiload32",
+          "trace": "trace_6f2b04fd-b702-4954-b27a-ea0ea589594d",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "success",
+          "ms": 2623,
+          "alias": "apiload41",
+          "trace": "trace_4a2bd1ce-980b-48b8-b237-905e0f460f8f",
+          "bytes": 2342,
+          "count": 2,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "cancelled",
+          "ms": 1656,
+          "failure": "unclassified"
+        }
+      ],
+      "upstream": {
+        "requests": 9,
+        "business": 9,
+        "trial": 0,
+        "peak": 8,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361956188,
+        "events": [
+          {
+            "start": 0,
+            "end": 2001,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          },
+          {
+            "start": 17,
+            "end": 2018,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          },
+          {
+            "start": 47,
+            "end": 2048,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          },
+          {
+            "start": 62,
+            "end": 2063,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          },
+          {
+            "start": 73,
+            "end": 2074,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          },
+          {
+            "start": 85,
+            "end": 2086,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          },
+          {
+            "start": 96,
+            "end": 2098,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          },
+          {
+            "start": 113,
+            "end": 1258,
+            "status": "disconnected",
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": null,
+            "matched": true
+          },
+          {
+            "start": 1517,
+            "end": 1518,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": 306,
+            "matched": true
+          }
+        ]
+      },
+      "after": {
+        "kind": "success",
+        "ms": 145,
+        "alias": "apiload51",
+        "trace": "trace_ca64b518-a6b4-41a7-ab7a-c2bac988263d",
+        "bytes": 2342,
+        "count": 2,
+        "exact": true,
+        "reason": null,
+        "noRows": false
+      }
+    },
+    {
+      "name": "connection_token_bucket",
+      "time": "2026-12-27T08:59:18.624Z",
+      "status": "PASS",
+      "attempts": [
+        {
+          "kind": "success",
+          "ms": 415,
+          "alias": "apilimits",
+          "trace": "trace_e4eea046-c085-4fdc-bc92-f819e83bbf0b",
+          "bytes": 2415,
+          "count": 3,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        },
+        {
+          "kind": "rejected",
+          "ms": 358,
+          "alias": "apirateload",
+          "trace": "trace_a521cb7d-8881-43e9-befb-585404970ccd",
+          "bytes": 342,
+          "count": null,
+          "exact": false,
+          "reason": "source_busy",
+          "noRows": true
+        }
+      ],
+      "elapsed": 415,
+      "upstream": {
+        "requests": 5,
+        "business": 5,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361959886,
+        "events": [
+          {
+            "start": 0,
+            "end": 2,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/paged",
+            "identity": "fixture-reader",
+            "bytes": 234,
+            "matched": true
+          },
+          {
+            "start": 20,
+            "end": 21,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/paged",
+            "identity": "fixture-reader",
+            "bytes": 234,
+            "matched": true
+          },
+          {
+            "start": 71,
+            "end": 73,
+            "status": 200,
+            "page": 2,
+            "route": "/sales/paged",
+            "identity": "fixture-reader",
+            "bytes": 232,
+            "matched": true
+          },
+          {
+            "start": 107,
+            "end": 109,
+            "status": 200,
+            "page": 2,
+            "route": "/sales/paged",
+            "identity": "fixture-reader",
+            "bytes": 232,
+            "matched": true
+          },
+          {
+            "start": 130,
+            "end": 132,
+            "status": 200,
+            "page": 3,
+            "route": "/sales/paged",
+            "identity": "fixture-reader",
+            "bytes": 231,
+            "matched": true
+          }
+        ]
+      },
+      "burstMs": 130,
+      "replenished": {
+        "kind": "success",
+        "ms": 91,
+        "alias": "apilimits",
+        "trace": "trace_ee0dd60d-50d8-4c95-b85e-0dcd00c1acc3",
+        "bytes": 1886,
+        "count": 1,
+        "exact": true,
+        "reason": null,
+        "noRows": false
+      }
+    },
+    {
+      "name": "disconnect_releases_slot",
+      "time": "2026-12-27T08:59:20.434Z",
+      "status": "PASS",
+      "cancel": {
+        "kind": "cancelled",
+        "ms": 163,
+        "failure": "unclassified"
+      },
+      "upstream": {
+        "requests": 1,
+        "business": 1,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798361961643,
+        "events": [
+          {
+            "start": 0,
+            "end": 19,
+            "status": "disconnected",
+            "page": 1,
+            "route": "/sales/daily",
+            "identity": "fixture-reader",
+            "bytes": null,
+            "matched": true
+          }
+        ]
+      },
+      "cancelToDrained": 25,
+      "recovery": {
+        "kind": "success",
+        "ms": 241,
+        "alias": "apiload21",
+        "trace": "trace_5c5c8378-53a1-4016-b42a-1566e9621ddc",
+        "bytes": 2342,
+        "count": 2,
+        "exact": true,
+        "reason": null,
+        "noRows": false
+      }
+    }
+  ],
+  "restored": true,
+  "elapsedMs": 69431,
+  "ended": "2026-12-27T08:59:21.954Z"
+}

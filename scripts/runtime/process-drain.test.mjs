@@ -305,3 +305,115 @@ test("seed-only entrypoint still exits 0 (shutdown path not required)", async ()
   assert.equal(result.status, 0, result.stderr);
   await rm(root, { recursive: true, force: true });
 });
+
+// REQ-0207 SC-13/14: WebUI-only TERM also writes the process-drain ACK.
+// Exercise the actual Bash replacement chain, including kill, wait and file matching.
+async function runWebuiSwap(script) {
+  const source = await readEntrypoint();
+  const functions = [
+    "ktx_instance_draining", "lucy_signal_webui", "lucy_reap_webui", "lucy_stop_webui_for_replace",
+    "lucy_clear_replaced_webui_ack", "lucy_webui_supervisor_replace"
+  ].map((name) => {
+    const start = source.indexOf(name + "() {");
+    return start < 0 ? "" : source.slice(start, source.indexOf("\n}", start) + 2);
+  }).join("\n");
+  const root = await mkdtemp(path.join(tmpdir(), "lucy-webui-swap-"));
+  try {
+    await writeFile(path.join(root, "old.sh"), `
+      trap 'printf "phase=DRAINING\\npid=%s\\n" "$$" > "$1"; exit 0' TERM
+      touch ready
+      while true; do sleep 0.05; done
+    `);
+    const result = spawnSync("bash", ["-c", `
+      set -euo pipefail
+      KTX_UI_DIR="$PWD"
+      LUCY_DRAIN_REQUEST_FILE="$PWD/lucy-process-drain.request"
+      LUCY_DRAIN_ACK_FILE="$PWD/lucy-process-drain.ack"
+      LUCY_WEBUI_BATCH=test
+      LUCY_WEBUI_GENERATION=1
+      LUCY_SHUTDOWN_STARTED=0
+      LUCY_PARENT_SIGNAL=none
+      LUCY_EXIT_ACTION=confirmed_stall
+      ${functions}
+      ${script}
+    `], { cwd: root, encoding: "utf8", timeout: 12_000 });
+    assert.equal(result.status, 0, result.stderr);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
+test("REQ-0207 SC-13/14: replacing a WebUI clears only the reaped generation's ACK before KTX can reload", async () => {
+  await runWebuiSwap(`
+    bash old.sh "$LUCY_DRAIN_ACK_FILE" &
+    LUCY_PID=$!
+    old="$LUCY_PID"
+    trap 'kill -KILL "$old" 2>/dev/null || true' EXIT
+    for i in {1..100}; do test -f ready && break; sleep 0.03; done
+    test -f ready
+    lucy_webui_replace_allowed() { return 0; }
+    lucy_webui_reset_replace_failures() { :; }
+    lucy_start_webui() {
+      test "$LUCY_PARENT_SIGNAL" = TERM
+      test "$LUCY_REAPED_PID" = "$old"
+      test "$LUCY_WEBUI_GENERATION" = 2
+      if ktx_instance_draining; then echo 'stale ACK blocks KTX reload' >&2; exit 1; fi
+      LUCY_PID=$$
+    }
+    lucy_webui_supervisor_replace confirmed_stall
+    trap - EXIT
+  `);
+});
+
+test("REQ-0207 SC-13/14: never remove live, unowned, malformed or instance drain files", async () => {
+  await runWebuiSwap(`
+    ack="$LUCY_DRAIN_ACK_FILE"
+    request="$LUCY_DRAIN_REQUEST_FILE"
+    assert_draining() {
+      lucy_clear_replaced_webui_ack "$LUCY_PID"
+      if ! ktx_instance_draining || ! test -f "$ack"; then echo "cleared protected ACK" >&2; exit 1; fi
+    }
+    LUCY_PID=$$
+    LUCY_REAPED_PID=$$
+    printf 'phase=DRAINING\\npid=%s\\n' "$LUCY_PID" > "$ack"
+    assert_draining
+    true &
+    LUCY_PID=$!
+    wait "$LUCY_PID"
+    printf 'phase=DRAINING\\npid=%s\\n' "$LUCY_PID" > "$ack"
+    assert_draining
+    LUCY_REAPED_PID="$LUCY_PID"
+    LUCY_SHUTDOWN_STARTED=1
+    assert_draining
+    LUCY_SHUTDOWN_STARTED=0
+    LUCY_EXIT_ACTION=instance_stop
+    assert_draining
+    LUCY_EXIT_ACTION=unexpected_exit
+    printf 'phase=DRAIN\\n' > "$request"
+    assert_draining
+    test -s "$request"
+    mv "$request" original
+    ln -s dangling "$request"
+    assert_draining
+    test -L "$request"
+    unlink "$request"
+    mv "$ack" original-ack
+    ln -s original-ack "$ack"
+    assert_draining
+    test -L "$ack"
+    unlink "$ack"
+    printf 'phase=DRAINING\\npid=%s\\n' "$$" > "$ack"
+    assert_draining
+    printf 'phase=DRAINING\\npid=%s' "$LUCY_PID" > "$ack"
+    assert_draining
+    printf 'phase=DRAINING\\npid=%s\\n\\n' "$LUCY_PID" > "$ack"
+    assert_draining
+    printf 'phase=DRAINING\\npid=%s\\n\\0' "$LUCY_PID" > "$ack"
+    assert_draining
+    printf 'phase=DRAINING\\npid=%s\\nextra\\n' "$LUCY_PID" > "$ack"
+    assert_draining
+    printf 'phase=DRAINING\\npid=%s\\n' "$LUCY_PID" > "$ack"
+    lucy_clear_replaced_webui_ack "$LUCY_PID"
+    test ! -e "$ack"
+  `);
+});

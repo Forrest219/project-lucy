@@ -1,0 +1,11 @@
+# Dedicated secondary host ports. Layer this over docker-compose.api-source-mcp.yml.
+services:
+  lucy:
+    environment:
+      LUCY_PUBLIC_MCP_URL: http://127.0.0.1:57237/mcp
+    ports: !override
+      - "127.0.0.1:55237:5174"
+      - "127.0.0.1:57237:7879"
+  api-source-qa:
+    ports: !override
+      - "127.0.0.1:59237:8080"

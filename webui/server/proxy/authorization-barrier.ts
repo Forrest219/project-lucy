@@ -536,10 +536,13 @@ function narrowedTokens(before: UserLike, after: UserLike): { tokenHashes: strin
   return { tokenHashes, agentWide: false };
 }
 
+import { revokedApiRefs } from "../modules/api-sources/branches.js";
+
 type YamlRoleLike = {
   allow?: {
     tools?: string[];
     ops?: string[];
+    api_sources?: unknown[];
     tableSelectors?: unknown[];
     connections?: string[];
     source_scope?: string;
@@ -574,6 +577,7 @@ function roleYamlOnlyWidens(before: YamlRoleLike | undefined, after: YamlRoleLik
   const beforeAllow = before?.allow;
   const afterAllow = after?.allow;
   if (!beforeAllow || !afterAllow) return false;
+  if (stable(beforeAllow.api_sources) !== stable(afterAllow.api_sources)) return false;
   const { tools: beforeTools, ops: beforeOps, connections: beforeConnections, tableSelectors: beforeSelectors, ...beforeOther } = beforeAllow;
   const { tools: afterTools, ops: afterOps, connections: afterConnections, tableSelectors: afterSelectors, ...afterOther } = afterAllow;
   if (!stringListSubset(beforeTools, afterTools) || !stringListSubset(beforeOps, afterOps)
@@ -656,6 +660,7 @@ function compareEffectivePermissions(
   revokeRefs: AuthorizationRef[],
   unverifiedRefs: AuthorizationRef[]
 ): void {
+  revokeRefs.push(...revokedApiRefs(subjectId, before.apiBranches, after.apiBranches));
   const afterByToolSource = new Map<string, EffectiveCapability>();
   for (const cap of after.capabilities) afterByToolSource.set(`${cap.tool}|${canonicalSourceKeyDisplay(cap)}`, cap);
   for (const cap of before.capabilities) {
@@ -743,7 +748,7 @@ export async function analyzeAccessWriteNarrowing(
   const affected = [...new Map([
     ...unverifiedRefs.map((ref) => ({ ...ref, effect: "unverified" as const })),
     ...revokeRefs.map((ref) => ({ ...ref, effect: "revoke" as const }))
-  ].map((ref) => [`${ref.subjectId}|${ref.tool}|${ref.sourceKey}|${ref.rowGrantRef}`, ref])).values()];
+  ].map((ref) => [JSON.stringify([ref.subjectId,ref.tool,ref.sourceKey,ref.rowGrantRef]), ref])).values()];
   if (affected.length === 0 && !revokedSubjects.length && !unverifiedSubjects.length && !tokenHashes.length) {
     return { scope: null, guard: null };
   }

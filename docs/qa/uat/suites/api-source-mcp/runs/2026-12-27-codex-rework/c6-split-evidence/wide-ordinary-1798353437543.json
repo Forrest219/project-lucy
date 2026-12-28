@@ -1,0 +1,206 @@
+{
+  "candidate": "62a1d8f9d790ef6ec7464b8aada05368ab75b8ee",
+  "mode": "ordinary",
+  "at": "2026-12-27T06:37:17.543Z",
+  "checks": [
+    {
+      "label": "scope_required_bounded",
+      "ok": true
+    },
+    {
+      "label": "all_pages",
+      "ok": true
+    },
+    {
+      "label": "reduced_for_byte_budget",
+      "ok": true
+    },
+    {
+      "label": "tampered_cursor",
+      "ok": true
+    },
+    {
+      "label": "cross_session_cursor",
+      "ok": true
+    },
+    {
+      "label": "cross_subject_cursor",
+      "ok": true
+    },
+    {
+      "label": "cross_subject_scope",
+      "ok": true
+    },
+    {
+      "label": "inconsistent_batch",
+      "ok": true
+    },
+    {
+      "label": "no_egress_during_discovery",
+      "ok": true
+    },
+    {
+      "label": "last_scope_executable",
+      "ok": true
+    },
+    {
+      "label": "first_scope_executable",
+      "ok": true
+    },
+    {
+      "label": "single_oversized_grant_refused",
+      "ok": true
+    },
+    {
+      "label": "grant_preserved",
+      "ok": true
+    },
+    {
+      "label": "old_cursor_after_revoke",
+      "ok": true
+    },
+    {
+      "label": "old_scope_after_revoke",
+      "ok": true
+    },
+    {
+      "label": "reduced_current_scope_count",
+      "ok": true
+    },
+    {
+      "label": "exact_egress",
+      "ok": true
+    }
+  ],
+  "pages": [
+    {
+      "index": 1,
+      "bytes": 185814,
+      "visible": 8,
+      "count": 128,
+      "success": true
+    },
+    {
+      "index": 2,
+      "bytes": 185818,
+      "visible": 8,
+      "count": 128,
+      "success": true
+    },
+    {
+      "index": 3,
+      "bytes": 185818,
+      "visible": 8,
+      "count": 128,
+      "success": true
+    },
+    {
+      "index": 4,
+      "bytes": 185818,
+      "visible": 8,
+      "count": 128,
+      "success": true
+    },
+    {
+      "index": 5,
+      "bytes": 185818,
+      "visible": 8,
+      "count": 128,
+      "success": true
+    },
+    {
+      "index": 6,
+      "bytes": 185818,
+      "visible": 8,
+      "count": 128,
+      "success": true
+    },
+    {
+      "index": 7,
+      "bytes": 185818,
+      "visible": 8,
+      "count": 128,
+      "success": true
+    },
+    {
+      "index": 8,
+      "bytes": 185818,
+      "visible": 8,
+      "count": 128,
+      "success": true
+    },
+    {
+      "index": 9,
+      "bytes": 185818,
+      "visible": 8,
+      "count": 128,
+      "success": true
+    },
+    {
+      "index": 10,
+      "bytes": 185818,
+      "visible": 8,
+      "count": 128,
+      "success": true
+    },
+    {
+      "index": 11,
+      "bytes": 185818,
+      "visible": 8,
+      "count": 128,
+      "success": true
+    },
+    {
+      "index": 12,
+      "bytes": 185818,
+      "visible": 8,
+      "count": 128,
+      "success": true
+    },
+    {
+      "index": 13,
+      "bytes": 185822,
+      "visible": 8,
+      "count": 128,
+      "success": true
+    },
+    {
+      "index": 14,
+      "bytes": 185822,
+      "visible": 8,
+      "count": 128,
+      "success": true
+    },
+    {
+      "index": 15,
+      "bytes": 185822,
+      "visible": 8,
+      "count": 128,
+      "success": true
+    },
+    {
+      "index": 16,
+      "bytes": 185730,
+      "visible": 8,
+      "count": 128,
+      "success": true
+    }
+  ],
+  "hints": {
+    "size": 82542,
+    "count": 4,
+    "total": 128,
+    "more": true
+  },
+  "combinedBytes": 1294212,
+  "oversizedDomainBytes": 150515,
+  "egress": {
+    "requests": 2,
+    "business": 2,
+    "writes": 0,
+    "active": 0
+  },
+  "pass": true,
+  "restored": true,
+  "ended": "2026-12-27T06:37:20.407Z"
+}

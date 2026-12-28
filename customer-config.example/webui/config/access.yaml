@@ -36,6 +36,7 @@ roles:
         - entity_details
         - sl_validate
         - data_schema_get
+        - data_api_run
         - data_query_run
         - data_detail_fetch
         - data_query_explain

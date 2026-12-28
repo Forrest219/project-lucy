@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: unmeasured notification is wall time only, missing server timing remains null
+ok 1 - unmeasured notification is wall time only, missing server timing remains null
+  ---
+  duration_ms: 3.432125
+  type: 'test'
+  ...
+# Subtest: fail closed on overlapping calls, truncated journey, stage swaps and invented RTT
+ok 2 - fail closed on overlapping calls, truncated journey, stage swaps and invented RTT
+  ---
+  duration_ms: 11.76725
+  type: 'test'
+  ...
+# Subtest: two pre-run observations can be excluded only outside both the RPC set and time window
+ok 3 - two pre-run observations can be excluded only outside both the RPC set and time window
+  ---
+  duration_ms: 6.686291
+  type: 'test'
+  ...
+# Subtest: overlapping calls correlate by completion, not start; signed residual remains negative
+ok 4 - overlapping calls correlate by completion, not start; signed residual remains negative
+  ---
+  duration_ms: 1.778291
+  type: 'test'
+  ...
+# Subtest: reject ambiguous nearest endpoint, stale clocks, ID mismatch, missing and extra attempts
+ok 5 - reject ambiguous nearest endpoint, stale clocks, ID mismatch, missing and extra attempts
+  ---
+  duration_ms: 12.2415
+  type: 'test'
+  ...
+# Subtest: read-through-body and response headers have distinct clocks and ingress predates trace
+ok 6 - read-through-body and response headers have distinct clocks and ingress predates trace
+  ---
+  duration_ms: 2.576417
+  type: 'test'
+  ...
+# Subtest: KTX completion must be within the actual span window with no competing event
+ok 7 - KTX completion must be within the actual span window with no competing event
+  ---
+  duration_ms: 0.766334
+  type: 'test'
+  ...
+# Subtest: malformed source cannot leak input through child-process failures
+ok 8 - malformed source cannot leak input through child-process failures
+  ---
+  duration_ms: 356.593292
+  type: 'test'
+  ...
+# Subtest: partial mode separates server-only evidence and never widens the clock window
+ok 9 - partial mode separates server-only evidence and never widens the clock window
+  ---
+  duration_ms: 1.58625
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 511.945333

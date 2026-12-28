@@ -1,0 +1,619 @@
+{
+  "phase": "inspect",
+  "identity": "owner",
+  "startedAt": "2026-12-27T04:58:03.446Z",
+  "base": "http://127.0.0.1:55207",
+  "steps": [
+    {
+      "ids": [
+        "E10",
+        "E15"
+      ],
+      "name": "E15-refreshed",
+      "description": "导航至关键内容可见",
+      "path": "/admin/roles/apiuitest",
+      "kind": "navigation",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 267,
+      "api_indexes": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "screenshot": "E15-refreshed.png"
+    },
+    {
+      "ids": [
+        "E15"
+      ],
+      "name": "E15-refocused",
+      "description": "切换至另一标签页再返回，授权范围一致",
+      "path": "/admin/roles/apiuitest",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 1
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 1
+      },
+      "ui_ms": 38,
+      "api_indexes": [
+        9
+      ],
+      "screenshot": "E15-refocused.png"
+    },
+    {
+      "ids": [
+        "E17"
+      ],
+      "name": "E17-removal",
+      "description": "预览撤权，核对移除项后取消",
+      "path": "/admin/roles/apiuitest",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 1
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 1
+      },
+      "ui_ms": 250,
+      "api_indexes": [
+        10
+      ],
+      "screenshot": "E17-removal.png"
+    },
+    {
+      "ids": [
+        "E17"
+      ],
+      "name": "E17-copy",
+      "description": "导航至关键内容可见",
+      "path": "/admin/roles/apiuitest",
+      "kind": "navigation",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 1
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 687,
+      "api_indexes": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "screenshot": "E17-copy.png"
+    },
+    {
+      "ids": [],
+      "name": "connections-revisit",
+      "description": "导航至关键内容可见",
+      "path": "/connections",
+      "kind": "navigation",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 268,
+      "api_indexes": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35
+      ],
+      "screenshot": "connections-revisit.png"
+    },
+    {
+      "ids": [
+        "E5"
+      ],
+      "name": "E05-empty-filter",
+      "description": "操作筛选未命中，提供清空操作",
+      "path": "/connections",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 13,
+      "api_indexes": [],
+      "screenshot": "E05-empty-filter.png"
+    },
+    {
+      "ids": [
+        "E9"
+      ],
+      "name": "E09-disable-preview",
+      "description": "预览停用后核对受影响角色和主体",
+      "path": "/connections",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 319,
+      "api_indexes": [
+        37
+      ],
+      "screenshot": "E09-disable-preview.png"
+    },
+    {
+      "ids": [
+        "E8"
+      ],
+      "name": "E08-danger",
+      "description": "停用必须二次确认，取消后继续可用",
+      "path": "/connections",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 28,
+      "api_indexes": [],
+      "screenshot": "E08-danger.png"
+    }
+  ],
+  "api": [
+    {
+      "start_ms": 697,
+      "action": "login",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 30,
+      "api_ms": 33
+    },
+    {
+      "start_ms": 905,
+      "action": "login",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 18,
+      "api_ms": 10
+    },
+    {
+      "start_ms": 905,
+      "action": "login",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 26,
+      "api_ms": 14
+    },
+    {
+      "start_ms": 1011,
+      "action": "E15-refreshed",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 11,
+      "api_ms": 12
+    },
+    {
+      "start_ms": 1028,
+      "action": "E15-refreshed",
+      "path": "/api/admin/roles/apiuitest",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 66,
+      "api_ms": 70
+    },
+    {
+      "start_ms": 1028,
+      "action": "E15-refreshed",
+      "path": "/api/connections",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 2,
+      "api_ms": 6
+    },
+    {
+      "start_ms": 1028,
+      "action": "E15-refreshed",
+      "path": "/api/admin/mcp-tools",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 21,
+      "api_ms": 24
+    },
+    {
+      "start_ms": 1100,
+      "action": "E15-refreshed",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 14,
+      "api_ms": 14
+    },
+    {
+      "start_ms": 1114,
+      "action": "E15-refreshed",
+      "path": "/api/admin/roles/apiuitest/context-access",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 30,
+      "api_ms": 31
+    },
+    {
+      "start_ms": 1311,
+      "action": "E15-refocused",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 4,
+      "api_ms": 5
+    },
+    {
+      "start_ms": 1480,
+      "action": "E17-removal",
+      "path": "/api/admin/roles/apiuitest",
+      "method": "PATCH",
+      "status": 200,
+      "completed_ms": 117,
+      "api_ms": 118
+    },
+    {
+      "start_ms": 2964,
+      "action": "E17-copy",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 7,
+      "api_ms": 9
+    },
+    {
+      "start_ms": 2972,
+      "action": "E17-copy",
+      "path": "/api/admin/roles/apiuitest",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 42,
+      "api_ms": 42
+    },
+    {
+      "start_ms": 2972,
+      "action": "E17-copy",
+      "path": "/api/connections",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 8,
+      "api_ms": 8
+    },
+    {
+      "start_ms": 3017,
+      "action": "E17-copy",
+      "path": "/api/admin/authorization-summary/role/apiuitest",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 23,
+      "api_ms": 24
+    },
+    {
+      "start_ms": 3047,
+      "action": "E17-copy",
+      "path": "/api/admin/roles/apiuitest/context-access",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 21,
+      "api_ms": 22
+    },
+    {
+      "start_ms": 3232,
+      "action": "connections-revisit",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 40,
+      "api_ms": 41
+    },
+    {
+      "start_ms": 3232,
+      "action": "connections-revisit",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 30,
+      "api_ms": 31
+    },
+    {
+      "start_ms": 3232,
+      "action": "connections-revisit",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 36,
+      "api_ms": 37
+    },
+    {
+      "start_ms": 3233,
+      "action": "connections-revisit",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 37,
+      "api_ms": 40
+    },
+    {
+      "start_ms": 3233,
+      "action": "connections-revisit",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 36,
+      "api_ms": 38
+    },
+    {
+      "start_ms": 3283,
+      "action": "connections-revisit",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 8,
+      "api_ms": 4
+    },
+    {
+      "start_ms": 3284,
+      "action": "connections-revisit",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 7,
+      "api_ms": 5
+    },
+    {
+      "start_ms": 3296,
+      "action": "connections-revisit",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 45,
+      "api_ms": 46
+    },
+    {
+      "start_ms": 3297,
+      "action": "connections-revisit",
+      "path": "/api/connections/lucy-ops/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 18,
+      "api_ms": 20
+    },
+    {
+      "start_ms": 3298,
+      "action": "connections-revisit",
+      "path": "/api/connections/api_db/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 37,
+      "api_ms": 40
+    },
+    {
+      "start_ms": 3298,
+      "action": "connections-revisit",
+      "path": "/api/connections/apiui_db/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 7,
+      "api_ms": 10
+    },
+    {
+      "start_ms": 3298,
+      "action": "connections-revisit",
+      "path": "/api/connections/lucy-ops/discovery",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 32,
+      "api_ms": 35
+    },
+    {
+      "start_ms": 3298,
+      "action": "connections-revisit",
+      "path": "/api/connections/api_db/discovery",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 34,
+      "api_ms": 36
+    },
+    {
+      "start_ms": 3299,
+      "action": "connections-revisit",
+      "path": "/api/connections/apiui_db/discovery",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 44,
+      "api_ms": 36
+    },
+    {
+      "start_ms": 3299,
+      "action": "connections-revisit",
+      "path": "/api/connections/lucy-ops/table-diff",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 58,
+      "api_ms": 42
+    },
+    {
+      "start_ms": 3299,
+      "action": "connections-revisit",
+      "path": "/api/connections/api_db/table-diff",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 61,
+      "api_ms": 29
+    },
+    {
+      "start_ms": 3299,
+      "action": "connections-revisit",
+      "path": "/api/connections/apiui_db/table-diff",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 59,
+      "api_ms": 26
+    },
+    {
+      "start_ms": 3299,
+      "action": "connections-revisit",
+      "path": "/api/connections/lucy-ops/test",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 2240,
+      "api_ms": 2202
+    },
+    {
+      "start_ms": 3299,
+      "action": "connections-revisit",
+      "path": "/api/connections/api_db/test",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 2236,
+      "api_ms": 2194
+    },
+    {
+      "start_ms": 3299,
+      "action": "connections-revisit",
+      "path": "/api/connections/apiui_db/test",
+      "method": "POST",
+      "status": null,
+      "completed_ms": null
+    },
+    {
+      "start_ms": 3532,
+      "action": "connections-revisit",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 1155,
+      "api_ms": 1154
+    },
+    {
+      "start_ms": 5331,
+      "action": "E09-disable-preview",
+      "path": "/api/admin/api-sources/d95fe31e-449a-4758-be6e-769043450c44/preview",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 254,
+      "api_ms": 252
+    }
+  ],
+  "replay": [
+    {
+      "action": "E08-danger",
+      "method": "GET",
+      "endpoint": "/api/admin/api-sources",
+      "api_ms": 35,
+      "status": 200,
+      "success": true
+    }
+  ],
+  "faults": [],
+  "result": "PASS",
+  "chrome": "159.0.8154.113",
+  "background": {
+    "visibility": "visible",
+    "focused": false,
+    "width": 1920,
+    "height": 1080,
+    "focusLosses": 1
+  },
+  "completedAt": "2026-12-27T04:58:09.478Z"
+}

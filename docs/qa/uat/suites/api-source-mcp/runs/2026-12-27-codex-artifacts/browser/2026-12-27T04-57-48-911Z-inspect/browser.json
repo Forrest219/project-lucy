@@ -1,0 +1,152 @@
+{
+  "phase": "inspect",
+  "identity": "owner",
+  "startedAt": "2026-12-27T04:57:48.911Z",
+  "base": "http://127.0.0.1:55207",
+  "steps": [
+    {
+      "ids": [
+        "E10",
+        "E15"
+      ],
+      "name": "E15-refreshed",
+      "description": "导航至关键内容可见",
+      "path": "/admin/roles/apiuitest",
+      "kind": "navigation",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 261,
+      "api_indexes": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "screenshot": "E15-refreshed.png"
+    }
+  ],
+  "api": [
+    {
+      "start_ms": 588,
+      "action": "login",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 20,
+      "api_ms": 14
+    },
+    {
+      "start_ms": 779,
+      "action": "login",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 24,
+      "api_ms": 10
+    },
+    {
+      "start_ms": 779,
+      "action": "login",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 25,
+      "api_ms": 13
+    },
+    {
+      "start_ms": 855,
+      "action": "E15-refreshed",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 21,
+      "api_ms": 24
+    },
+    {
+      "start_ms": 879,
+      "action": "E15-refreshed",
+      "path": "/api/admin/roles/apiuitest",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 98,
+      "api_ms": 98
+    },
+    {
+      "start_ms": 879,
+      "action": "E15-refreshed",
+      "path": "/api/connections",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 38,
+      "api_ms": 38
+    },
+    {
+      "start_ms": 879,
+      "action": "E15-refreshed",
+      "path": "/api/admin/mcp-tools",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 68,
+      "api_ms": 68
+    },
+    {
+      "start_ms": 982,
+      "action": "E15-refreshed",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 9,
+      "api_ms": 10
+    },
+    {
+      "start_ms": 999,
+      "action": "E15-refreshed",
+      "path": "/api/admin/roles/apiuitest/context-access",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 20,
+      "api_ms": 19
+    },
+    {
+      "start_ms": 1154,
+      "action": "E15-refreshed",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 11,
+      "api_ms": 9
+    }
+  ],
+  "replay": [],
+  "faults": [],
+  "result": "FAIL",
+  "chrome": "159.0.8154.113",
+  "background": {
+    "visibility": "visible",
+    "focused": true,
+    "width": 1920,
+    "height": 1080,
+    "focusLosses": 0
+  },
+  "failure": {
+    "action": "E15-refreshed",
+    "reason": "did-not-leave-tab",
+    "line": "37",
+    "screenshot": "failure.png"
+  },
+  "completedAt": "2026-12-27T04:57:50.110Z"
+}

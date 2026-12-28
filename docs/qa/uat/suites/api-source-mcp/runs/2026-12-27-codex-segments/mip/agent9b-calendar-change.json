@@ -1,0 +1,105 @@
+{
+  "scope": "explicit_calendar_comparison_supplement_only",
+  "candidate": "4fd02befa1fc6204fbef10249528ca705ace93c4",
+  "fixtureDigest": "sha256:ed9c95a66361dca011cbf6bfc5d6dbfac3b039c94271877596309e6532dd37d1",
+  "originalReplaySha256": "5b2c36558605722a5bf3af5fbe3cb626e9b838deafba4644809ca180438c4345",
+  "originalStatus": "FAIL",
+  "verifiedSessions": 15,
+  "definitionSha256": "1758b028cd0e1e84c3c4db5c64167eed976180e2861ab43b6eaf2de4267c39ed",
+  "seedSha256": "1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+  "activeQueriesSha256": "ec60abc458d12ed98e808e95e51a1238347fc282b586353aed520e6796987b1b",
+  "samples": [
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "sample": 1,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "sample": 2,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "sample": 3,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "sample": 1,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "sample": 2,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "sample": 3,
+      "original": "FAIL",
+      "equivalents": [
+        "mom_answer"
+      ]
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "sample": 1,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "sample": 2,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "sample": 3,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "sample": 1,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "sample": 2,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "sample": 3,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "sample": 1,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "sample": 2,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "sample": 3,
+      "original": "FAIL",
+      "equivalents": []
+    }
+  ]
+}

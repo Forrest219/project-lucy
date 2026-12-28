@@ -59,6 +59,10 @@ import {
   normalizeOpsWikiKey
 } from "../ops/ops-grants.js";
 import { requireOwnerForOps } from "../auth/guard.js";
+import { singleScopeFits } from "../modules/api-sources/discovery.js";
+import { compileBranches as compileApiBranches } from "../modules/api-sources/branches.js";
+import { apiGrant, isValidApiGrant } from "../modules/api-sources/grants.js";
+import { listActiveAssets, refreshApiSourceAuthority } from "../modules/api-sources/store.js";
 import { yieldToEventLoop } from "./yield-slices.js";
 import {
   admitRowPolicyPreviewProof,
@@ -193,6 +197,37 @@ type ResolvedRole = {
   role: YamlRole;
   source: RoleSource;
 };
+
+// API grants may only be added through an explicit edit of a saved role.
+// A legacy editor replacing allow without the new key must not erase it.
+async function checkApiEdit(before: YamlRole, after: YamlRole, reply: FastifyReply): Promise<boolean> {
+  const prev = before.allow?.api_sources ?? [];
+  const next = after.allow?.api_sources;
+  if (prev.length && next === undefined) {
+    await reply.status(409).send({ok:false,error:{code:"API_GRANTS_REQUIRED",message:"已有 API 数据源授权，请刷新后使用新版编辑器。"}});
+    return false;
+  }
+  const additions = Array.isArray(next) ? next.filter(g => !prev.some(p => stableJson(p) === stableJson(g))) : [];
+  if (additions.length) {
+    await refreshApiSourceAuthority();
+    const active = listActiveAssets();
+    if (additions.some(g => !active.some(a => {
+      if (!isValidApiGrant(g, a)) return false;
+      const longest=g.scopes.reduce((x,y)=>Buffer.byteLength(JSON.stringify(x))>=Buffer.byteLength(JSON.stringify(y))?x:y);
+      const [branch]=compileApiBranches([{...g,scopes:[longest]}]);
+      return !!branch && singleScopeFits(a,branch);
+    }))) {
+      await reply.status(409).send({ok:false,error:{code:"API_GRANT_INVALID",message:"API 数据源授权已失效或范围不支持，请刷新后重新选择。"}});
+      return false;
+    }
+  }
+  return true;
+}
+
+function strippedCopyAllow(allow: YamlRole["allow"]) {
+  if (!allow?.api_sources) return allow;
+  return {...allow, api_sources: []};
+}
 
 function bodyHasOwn(value: unknown, key: string): boolean {
   return Boolean(value && typeof value === "object" && Object.prototype.hasOwnProperty.call(value, key));
@@ -334,7 +369,8 @@ export function isToolOnlyRoleChange(before: YamlRole | undefined, after: YamlRo
     connections: role.allow?.connections ?? null,
     source_scope: role.allow?.source_scope ?? null,
     tableSelectors: role.allow?.tableSelectors ?? null,
-    ops: role.allow?.ops ?? null
+    ops: role.allow?.ops ?? null,
+    api_sources: role.allow?.api_sources ?? null
   });
   return stableJson(normalizeScope(before)) === stableJson(normalizeScope(after));
 }
@@ -833,7 +869,7 @@ export function roleGrantsOwnerOnlyTool(role: YamlRole | undefined): boolean {
 /** 角色是否带控制面授权。创建或修改这类角色必须是 owner（Spec §3.2.2 规则 8）。 */
 export function roleCarriesOpsGrant(role: YamlRole | undefined): boolean {
   const ops = role?.allow?.ops;
-  return Array.isArray(ops) && ops.length > 0;
+  return (Array.isArray(ops) && ops.length > 0) || (role?.allow?.api_sources?.length ?? 0) > 0;
 }
 
 /**
@@ -1083,10 +1119,12 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
   for (const key of Object.keys(allow)) {
     // L25-16 — `allow.ops` 必须放行：否则控制面授权无法通过正式角色保存路径落盘
     // （Spec §3.2.1 / G3 / R12）。
-    if (key !== "connections" && key !== "tableSelectors" && key !== "tools" && key !== "source_scope" && key !== "ops") {
+    if (key !== "connections" && key !== "tableSelectors" && key !== "tools" && key !== "source_scope" && key !== "ops" && key !== "api_sources") {
       return { ok: false, reason: `allow.${key} is not allowed` };
     }
   }
+  const api = apiGrant.array().max(256).optional().safeParse(allow.api_sources);
+  if (!api.success) return { ok: false, reason: "allow.api_sources 必须是完整的 API 数据源授权集合。" };
   let sourceScope: "catalog_bound" | undefined;
   if (allow.source_scope !== undefined) {
     if (allow.source_scope !== "catalog_bound") {
@@ -1379,7 +1417,8 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
         source_scope: sourceScope,
         tableSelectors,
         tools,
-        ops
+        ops,
+        ...(api.data ? {api_sources: api.data} : {})
       }
     }
   };
@@ -2744,12 +2783,13 @@ async function handleWalRolePatch(
   };
   // L25-16 / G13 — 旧角色或改完后的角色带 allow.ops，都必须是 owner。
   if (roleCarriesOpsGrant(existing) || roleCarriesOpsGrant(next)) {
-    if (!(await requireOwnerForOps(request, reply, "仅所有者可修改带控制面授权（allow.ops）的角色"))) return;
+    if (!(await requireOwnerForOps(request, reply, "仅所有者可修改带控制面授权或 API 数据源授权的角色"))) return;
   }
   // REQ-0170 SC-06 — 全启用表／等价宽包变更：Ops 可预览，提交须 owner。
   if (!(await requireOwnerForAllEnabledWidePackageIfNeeded(request, reply, {
     dryRun, roleId, role: next, sourceRoleId: roleId, sourceRole: existing
   }))) return;
+  if (!await checkApiEdit(existing, next, reply)) return;
   const runPreflight = async () => {
     const preWindowCatalog = await resolveCatalogReuseForRolePatch(existing, next);
     const preWindowReuse = { ...preWindowCatalog.reuse, accessConfig: initial.config };
@@ -2924,6 +2964,7 @@ async function handleWalRolePatch(
         : freshExisting.description,
       allow: mergeStoredOpsForPatch(patch.allow, freshExisting.allow)
     };
+    if (!await checkApiEdit(freshExisting, freshNext, deferred)) return;
     const savePhaseStart = performance.now();
     const freshRowPolicyConfirmationRequired = roleCarriesRowPolicy(freshExisting) || roleCarriesRowPolicy(freshNext);
     const windowCatalog = await resolveCatalogReuseForRolePatch(
@@ -3605,7 +3646,7 @@ async function handleWalRoleCopy(
   const clonedRole: YamlRole = body.role === undefined
     ? {
         description: description ?? source.role.description,
-        allow: source.role.allow
+        allow: strippedCopyAllow(source.role.allow)
       }
     : (body.role as YamlRole);
   // REQ-0170 SC-06 — 复制全启用表／等价宽包：Ops 可预览，提交须 owner。
@@ -4307,6 +4348,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       }
     );
     const sourceNames = sourceNamesFromPreview(preview);
+    const allow = {...resolved.role.allow};
+    if (allow.api_sources && trustedActorFromRequest(request).role !== "owner") delete allow.api_sources;
     // REQ-0151 SC-04 — 全量 Skill／Wiki／上下文清单扫描移出关键 GET；
     // 上下文可见范围字段改由第二路径 GET .../context-access 承载。
     return {
@@ -4321,7 +4364,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         configUpdatedAt: resolved.source === "yaml" ? new Date(mtimeMs).toISOString() : null,
         role: {
           description: resolved.role.description,
-          allow: resolved.role.allow ?? {}
+          allow
         },
         effectivePermissions: preview.ok ? effectivePermissionsToPreview(preview.permissions) : undefined,
         ...(resolved.source === "yaml" && resolved.role.allow
@@ -4400,6 +4443,10 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       }
       walConfig = read.snapshot.config;
     }
+    if (shape.value.allow?.api_sources?.length) {
+      if (!(await requireOwnerForOps(request, reply, "仅所有者可预览 API 数据源授权"))) return;
+      if (!await checkApiEdit({}, shape.value, reply)) return;
+    }
     const resolved = await previewRolePermissionsForAdmin(roleId, { role: shape.value, ...(walConfig ? { config: walConfig } : {}) });
     if (!resolved.ok) {
       return reply.status(400).send({ ok: false, error: { code: "INVALID_ROLE", message: resolved.reason } });
@@ -4408,6 +4455,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       ok: true,
       data: {
         effectivePermissions: effectivePermissionsToPreview(resolved.permissions),
+        ...(shape.value.allow?.api_sources ? {api_sources: shape.value.allow.api_sources} : {}),
         warnings: []
       }
     };
@@ -4430,6 +4478,9 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       rowPolicyConfirmation?: unknown;
     };
   }>("/api/admin/roles", async (request, reply) => {
+    if ((request.body?.role as YamlRole | undefined)?.allow?.api_sources?.length) {
+      return reply.status(400).send({ok:false,error:{code:"API_GRANT_AFTER_SAVE",message:"请先保存角色，再单独授予 API 数据源。"}});
+    }
     const dryRun = request.body?.dryRun !== false;
     const projectRoot = await resolveProjectRoot();
     // REQ-0171 T09 full route slice — WAL 投影上的 create。
@@ -4890,7 +4941,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
     // L25-16 / G13 — 旧角色或改完后的角色带 allow.ops，都必须是 owner。
     // 检查放在合并之后：只看修改前会漏掉「普通角色被 PATCH 进控制面工具」。
     if (roleCarriesOpsGrant(existing) || roleCarriesOpsGrant(next)) {
-      if (!(await requireOwnerForOps(request, reply, "仅所有者可修改带控制面授权（allow.ops）的角色"))) return;
+      if (!(await requireOwnerForOps(request, reply, "仅所有者可修改带控制面授权或 API 数据源授权的角色"))) return;
     }
     // REQ-0170 SC-06 — 全启用表／等价宽包变更：Ops 可预览，提交须 owner。
     if (!(await requireOwnerForAllEnabledWidePackageIfNeeded(request, reply, {
@@ -4900,6 +4951,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       sourceRoleId: request.params.roleId,
       sourceRole: existing
     }))) return;
+    if (!await checkApiEdit(existing, next, reply)) return;
     const preWindowCatalog = await resolveCatalogReuseForRolePatch(existing, next);
     const validated = await resolveRoleForWrite(request.params.roleId, next, { allowTemplateId: true, reuse: preWindowCatalog.reuse });
     if (!validated.ok) {
@@ -5073,6 +5125,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           : freshExisting.description,
         allow: mergeStoredOpsForPatch(patch.allow, freshExisting.allow)
       };
+      if (!await checkApiEdit(freshExisting, freshNext, reply)) return;
       const savePhaseStart = performance.now();
       const freshRowPolicyConfirmationRequired = roleCarriesRowPolicy(freshExisting) || roleCarriesRowPolicy(freshNext);
       // REQ-0172 W2b（Spec §2 锁内工作复用）— create the ONE phase window of
@@ -5709,6 +5762,9 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       rowPolicyConfirmation?: unknown;
     };
   }>("/api/admin/roles/:roleId/copy", async (request, reply) => {
+    if ((request.body?.role as YamlRole | undefined)?.allow?.api_sources?.length) {
+      return reply.status(400).send({ok:false,error:{code:"API_GRANT_AFTER_SAVE",message:"复制角色不能携带 API 数据源授权，请保存后再授权。"}});
+    }
     const dryRun = request.body?.dryRun !== false;
     const projectRoot = await resolveProjectRoot();
     // REQ-0171 T09 full route slice — WAL 投影上的 copy。
@@ -5735,7 +5791,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
     const clonedRole: YamlRole = role === undefined
       ? {
           description: description ?? source.role.description,
-          allow: source.role.allow
+          allow: strippedCopyAllow(source.role.allow)
         }
       : (role as YamlRole);
     // REQ-0170 SC-06 — 复制全启用表／等价宽包：Ops 可预览，提交须 owner。

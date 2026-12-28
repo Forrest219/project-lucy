@@ -1,0 +1,21 @@
+{
+  "suite": "UAT-SUITE-API-SOURCE-MCP",
+  "phase": "prepare",
+  "at": "2026-12-27T04:56:10.043Z",
+  "clientHead": "15035f4d32dd322fc3c5fe3ae109e13346a6da02",
+  "scriptHead": "389f064efe8d8725d7b7392680cd19d02adc6655",
+  "candidate": "15035f4d3",
+  "deployment": "default",
+  "mip": "separate",
+  "cases": [
+    {
+      "name": "provision",
+      "time": "2026-12-27T04:56:10.374Z",
+      "status": "PASS",
+      "identities": 16,
+      "sources": 8
+    }
+  ],
+  "elapsedMs": 21029,
+  "ended": "2026-12-27T04:56:31.130Z"
+}

@@ -1,0 +1,497 @@
+{
+  "candidate": "4ae1484091553691f1517444022fc68aa295809b",
+  "base": "http://127.0.0.1:55207",
+  "started": "2026-12-27T05:37:58.425Z",
+  "result": "PASS",
+  "provisionedOperator": false,
+  "role": "apieast",
+  "checks": [
+    {
+      "stage": "owner-overview",
+      "identity": "owner",
+      "tab": "overview",
+      "before": {
+        "focused": true,
+        "visibility": "visible",
+        "loss": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "after": {
+        "focused": true,
+        "visibility": "visible",
+        "loss": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "final": {
+        "focused": true,
+        "visibility": "visible",
+        "loss": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "ui_ms": 941,
+      "api_ms": 97,
+      "replay_ms": 93,
+      "screenRead": {
+        "status": 200,
+        "grantKey": true,
+        "count": 3,
+        "dbSelectors": 1
+      },
+      "directRead": {
+        "status": 200,
+        "grantKey": true,
+        "count": 3,
+        "dbSelectors": 1
+      },
+      "domVisible": true,
+      "domCheckedAfterNetworkIdle": true,
+      "policyWrites": 0,
+      "screenshot": "owner-overview.png"
+    },
+    {
+      "stage": "owner-tools",
+      "identity": "owner",
+      "tab": "tools",
+      "before": {
+        "focused": true,
+        "visibility": "visible",
+        "loss": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "after": {
+        "focused": true,
+        "visibility": "visible",
+        "loss": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "final": {
+        "focused": true,
+        "visibility": "visible",
+        "loss": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "ui_ms": 497,
+      "api_ms": 163,
+      "replay_ms": 138,
+      "screenRead": {
+        "status": 200,
+        "grantKey": true,
+        "count": 3,
+        "dbSelectors": 1
+      },
+      "directRead": {
+        "status": 200,
+        "grantKey": true,
+        "count": 3,
+        "dbSelectors": 1
+      },
+      "domVisible": true,
+      "domCheckedAfterNetworkIdle": true,
+      "policyWrites": 0,
+      "screenshot": "owner-tools.png"
+    },
+    {
+      "stage": "operator-overview",
+      "identity": "operator",
+      "tab": "overview",
+      "before": {
+        "focused": true,
+        "visibility": "visible",
+        "loss": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "after": {
+        "focused": true,
+        "visibility": "visible",
+        "loss": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "final": {
+        "focused": true,
+        "visibility": "visible",
+        "loss": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "ui_ms": 1236,
+      "api_ms": 423,
+      "replay_ms": 743,
+      "screenRead": {
+        "status": 200,
+        "grantKey": false,
+        "count": 0,
+        "dbSelectors": 1
+      },
+      "directRead": {
+        "status": 200,
+        "grantKey": false,
+        "count": 0,
+        "dbSelectors": 1
+      },
+      "domVisible": false,
+      "domCheckedAfterNetworkIdle": true,
+      "policyWrites": 0,
+      "screenshot": "operator-overview.png"
+    },
+    {
+      "stage": "operator-tools",
+      "identity": "operator",
+      "tab": "tools",
+      "before": {
+        "focused": true,
+        "visibility": "visible",
+        "loss": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "after": {
+        "focused": true,
+        "visibility": "visible",
+        "loss": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "final": {
+        "focused": true,
+        "visibility": "visible",
+        "loss": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "ui_ms": 1604,
+      "api_ms": 364,
+      "replay_ms": 127,
+      "screenRead": {
+        "status": 200,
+        "grantKey": false,
+        "count": 0,
+        "dbSelectors": 1
+      },
+      "directRead": {
+        "status": 200,
+        "grantKey": false,
+        "count": 0,
+        "dbSelectors": 1
+      },
+      "domVisible": false,
+      "domCheckedAfterNetworkIdle": true,
+      "policyWrites": 0,
+      "screenshot": "operator-tools.png"
+    }
+  ],
+  "requests": [
+    {
+      "stage": "owner-login",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "ms": 497
+    },
+    {
+      "stage": "owner-login",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "ms": 40
+    },
+    {
+      "stage": "owner-login",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 1090
+    },
+    {
+      "stage": "owner-login",
+      "path": "/api/semantic-assets/publish-authority",
+      "method": "GET",
+      "status": 200,
+      "ms": 184
+    },
+    {
+      "stage": "owner-login",
+      "path": "/api/diff-summary",
+      "method": "GET",
+      "status": 200,
+      "ms": 156
+    },
+    {
+      "stage": "owner-login",
+      "path": "/api/admin/agents",
+      "method": "GET",
+      "status": 200,
+      "ms": 420
+    },
+    {
+      "stage": "owner-login",
+      "path": "/api/eval/runs/summary",
+      "method": "GET",
+      "status": 200,
+      "ms": 102
+    },
+    {
+      "stage": "owner-login",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 200,
+      "ms": 92
+    },
+    {
+      "stage": "owner-login",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "ms": 100
+    },
+    {
+      "stage": "owner-overview",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "ms": 43
+    },
+    {
+      "stage": "owner-overview",
+      "path": "/api/admin/roles/apieast",
+      "method": "GET",
+      "status": 200,
+      "ms": 97
+    },
+    {
+      "stage": "owner-overview",
+      "path": "/api/connections",
+      "method": "GET",
+      "status": 200,
+      "ms": 20
+    },
+    {
+      "stage": "owner-overview",
+      "path": "/api/admin/authorization-summary/role/apieast",
+      "method": "GET",
+      "status": 200,
+      "ms": 183
+    },
+    {
+      "stage": "owner-overview",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 97
+    },
+    {
+      "stage": "owner-overview",
+      "path": "/api/admin/roles/apieast/context-access",
+      "method": "GET",
+      "status": 200,
+      "ms": 147
+    },
+    {
+      "stage": "owner-overview",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 200,
+      "ms": 41
+    },
+    {
+      "stage": "owner-tools",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "ms": 30
+    },
+    {
+      "stage": "owner-tools",
+      "path": "/api/admin/roles/apieast",
+      "method": "GET",
+      "status": 200,
+      "ms": 163
+    },
+    {
+      "stage": "owner-tools",
+      "path": "/api/connections",
+      "method": "GET",
+      "status": 200,
+      "ms": 12
+    },
+    {
+      "stage": "owner-tools",
+      "path": "/api/admin/mcp-tools",
+      "method": "GET",
+      "status": 200,
+      "ms": 63
+    },
+    {
+      "stage": "owner-tools",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 83
+    },
+    {
+      "stage": "owner-tools",
+      "path": "/api/admin/roles/apieast/context-access",
+      "method": "GET",
+      "status": 200,
+      "ms": 130
+    },
+    {
+      "stage": "owner-tools",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 200,
+      "ms": 86
+    },
+    {
+      "stage": "operator-login",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "ms": 128
+    },
+    {
+      "stage": "operator-login",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "ms": 99
+    },
+    {
+      "stage": "operator-login",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 3275
+    },
+    {
+      "stage": "operator-login",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 200,
+      "ms": 48
+    },
+    {
+      "stage": "operator-login",
+      "path": "/api/semantic-assets/publish-authority",
+      "method": "GET",
+      "status": 200,
+      "ms": 274
+    },
+    {
+      "stage": "operator-login",
+      "path": "/api/diff-summary",
+      "method": "GET",
+      "status": 200,
+      "ms": 166
+    },
+    {
+      "stage": "operator-login",
+      "path": "/api/admin/agents",
+      "method": "GET",
+      "status": 200,
+      "ms": 266
+    },
+    {
+      "stage": "operator-login",
+      "path": "/api/eval/runs/summary",
+      "method": "GET",
+      "status": 200,
+      "ms": 67
+    },
+    {
+      "stage": "operator-overview",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "ms": 286
+    },
+    {
+      "stage": "operator-overview",
+      "path": "/api/admin/roles/apieast",
+      "method": "GET",
+      "status": 200,
+      "ms": 423
+    },
+    {
+      "stage": "operator-overview",
+      "path": "/api/connections",
+      "method": "GET",
+      "status": 200,
+      "ms": 97
+    },
+    {
+      "stage": "operator-overview",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 200,
+      "ms": 87
+    },
+    {
+      "stage": "operator-overview",
+      "path": "/api/admin/authorization-summary/role/apieast",
+      "method": "GET",
+      "status": 200,
+      "ms": 755
+    },
+    {
+      "stage": "operator-overview",
+      "path": "/api/admin/roles/apieast/context-access",
+      "method": "GET",
+      "status": 200,
+      "ms": 677
+    },
+    {
+      "stage": "operator-tools",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "ms": 193
+    },
+    {
+      "stage": "operator-tools",
+      "path": "/api/admin/roles/apieast",
+      "method": "GET",
+      "status": 200,
+      "ms": 364
+    },
+    {
+      "stage": "operator-tools",
+      "path": "/api/connections",
+      "method": "GET",
+      "status": 200,
+      "ms": 229
+    },
+    {
+      "stage": "operator-tools",
+      "path": "/api/admin/mcp-tools",
+      "method": "GET",
+      "status": 200,
+      "ms": 268
+    },
+    {
+      "stage": "operator-tools",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 200,
+      "ms": 59
+    },
+    {
+      "stage": "operator-tools",
+      "path": "/api/admin/roles/apieast/context-access",
+      "method": "GET",
+      "status": 200,
+      "ms": 252
+    }
+  ],
+  "faults": [],
+  "blocked": [],
+  "chrome": "159.0.8154.113",
+  "completed": "2026-12-27T05:38:16.722Z"
+}

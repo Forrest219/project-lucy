@@ -1,0 +1,68 @@
+{
+  "at": "2026-12-27T05:54:46.746Z",
+  "candidate": "4ae1484091553691f1517444022fc68aa295809b",
+  "image": "project-lucy:req0207-4ae148409",
+  "alias": "apir1frozen",
+  "profile": "r1-frozen-v1",
+  "scriptDigest": "4998eb7f81bd2d4a38ea032eb3c6364ae0c24e0642b5b565c2e95cff491e2851",
+  "events": [
+    {
+      "name": "baseline",
+      "at": "2026-12-27T05:54:47.222Z"
+    },
+    {
+      "name": "logged",
+      "at": "2026-12-27T05:54:47.753Z"
+    },
+    {
+      "name": "pending",
+      "at": "2026-12-27T05:54:48.751Z"
+    },
+    {
+      "name": "residual_only",
+      "at": "2026-12-27T05:54:48.752Z"
+    },
+    {
+      "name": "isolated",
+      "at": "2026-12-27T05:55:26.125Z"
+    },
+    {
+      "name": "unpublished",
+      "at": "2026-12-27T05:55:32.828Z"
+    },
+    {
+      "name": "restored",
+      "at": "2026-12-27T05:56:11.691Z"
+    }
+  ],
+  "original": {
+    "bindings": 0,
+    "originalDigest": "e892c274c2eef4a887db43a3aaa7e5cf955ed78ab41aee7b65abc8964d37e05f",
+    "auto": "0",
+    "budget": "default"
+  },
+  "overlay": {
+    "bindings": 0,
+    "originalDigest": "bd9bf5638595cab0551b52e6615362920784965642213aefc28f67dfae8473e6",
+    "auto": "0",
+    "budget": "off"
+  },
+  "unpublished": {
+    "generation": 2,
+    "fileCount": 0,
+    "committed": true,
+    "verified": true,
+    "sourceVersion": false,
+    "sourceVersionMatches": true,
+    "releaseMatched": true,
+    "receipt": true
+  },
+  "after": {
+    "bindings": 0,
+    "originalDigest": "e892c274c2eef4a887db43a3aaa7e5cf955ed78ab41aee7b65abc8964d37e05f",
+    "auto": "0",
+    "budget": "default"
+  },
+  "restored": true,
+  "ended": "2026-12-27T05:56:11.696Z"
+}

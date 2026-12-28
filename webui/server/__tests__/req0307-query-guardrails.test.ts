@@ -313,6 +313,19 @@ describe("REQ-0307 SC-02 feedback / recovery / audit classification consistency"
       errorCategory: "validation_failed"
     });
   });
+
+  it("uses the listed canonical definition guide when canonical measures are missing", () => {
+    const feedback = buildInquiryFeedback({
+      origin: "local",
+      reason: "invalid_arguments:lucy_query:measures_required",
+      category: "input",
+      canonicalQuerySchema: "listed",
+      traceId: "trace-3"
+    });
+    expect(feedback.category).toBe("input");
+    expect(feedback.userAction).toContain("data_schema_get");
+    expect(feedback.userAction).toContain("source.segment");
+  });
 });
 
 const WIDE_TOKEN = "req0307-wide-token";
@@ -486,6 +499,43 @@ describe("REQ-0307 SC-04/SC-05/SC-06 MCP proxy envelope and repair payload", () 
       })
     });
   }
+
+  it("keeps canonical database repairs scoped when no tool listing is available", async () => {
+    await withProxy(async (port) => {
+      const cases = [
+        ["explicit_table_required", { measures: ["revenue"] }],
+        ["invalid_dimension_field", { sourceName: "orders", measures: ["orders.revenue"], dimensions: [{ field: "orders.missing_col" }] }],
+        ["invalid_measure_field", { sourceName: "orders", measures: ["orders.not_a_measure"] }]
+      ] as const;
+      for (const [reason, query] of cases) {
+        const args = { connectionId: "conn-a", ...query };
+        const body = await (await callTool(port, "canonical-" + reason, "data_query_run", args)).json() as ProxyBody;
+        expect(body.result?.isError).toBe(true);
+        expect(body.result?.data).toMatchObject({
+          reason, feedback: { category: "input", userAction: expect.stringContaining("tools/list") }
+        });
+        const text = body.result?.content?.[0]?.text;
+        expect(text).toMatch(/source\.measure.*source\.field.*source\.segment.*同一条查询.*声明路径.*不要手工拼接/);
+        expect(JSON.stringify(body)).not.toMatch(/lucy_query|lucy_read_source|lucy_catalog|data_schema_get|secret_orders/);
+        if (reason === "explicit_table_required") {
+          expect(body.result?.data?.examples).toHaveLength(2);
+        } else {
+          expect(body.result?.data).toMatchObject({
+            repair: expect.stringContaining("source.measure"), retryable: false,
+            recovery: { action: "fix_input", executionStatus: "not_executed" }
+          });
+          const legacy = await (await callTool(port, "compat-" + reason, "lucy_query", args)).json() as ProxyBody;
+          expect(legacy.result?.data?.repair).toContain("tools/list");
+        }
+      }
+      const denied = await (await callTool(port, "private", "data_query_run", {
+        connectionId: "conn-b", measures: ["invoices.invoice_total"]
+      }, SINGLE_CONN_TOKEN)).json() as ProxyBody;
+      expect(denied.result?.data?.reason).toMatch(/forbidden/);
+      expect(JSON.stringify(denied)).not.toMatch(/同一条查询|data_schema_get/);
+    });
+  });
+
 
   it("repairs bare query segments only after ACL and without disclosing possible sources", async () => {
     await withProxy(async (port) => {

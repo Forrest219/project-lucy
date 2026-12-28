@@ -1,0 +1,17 @@
+{
+  "started": "2026-12-27T04:55:54.428Z",
+  "mcp_ms": 2428,
+  "agent": "apiuiagent",
+  "role": "apiuitest",
+  "tool": "data_api_run",
+  "asset": "load_5.daily_net",
+  "count": 2,
+  "schema": "api-1",
+  "scope": "华东",
+  "fields": [
+    "day",
+    "net_amount"
+  ],
+  "valuesVerified": true,
+  "error": false
+}

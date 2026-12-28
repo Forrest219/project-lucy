@@ -72,6 +72,7 @@ function CompareColumn({ column }: { column: RoleDraftCompareColumn }) {
         <summary className="cursor-pointer">权限明细</summary>
         <div className="mt-2 max-h-64 overflow-auto notranslate whitespace-pre-wrap break-words" translate="no">
           <p>{column.draft.tools.join("\n") || "—"}</p>
+          {column.draft.apiSources?.map((grant, index) => <p key={index}>API · {JSON.stringify(grant)}</p>)}
           {column.draft.scope.mode === "catalog_bound"
             ? <p>{column.draft.scope.connections.join("\n") || "—"}</p>
             : column.draft.scope.tables.map((table) => <div key={`${table.connection}/${table.schema}/${table.name}`} className="mt-2">

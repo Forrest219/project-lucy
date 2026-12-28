@@ -9,6 +9,7 @@ import {
   canonicalizeToolName,
   expandCanonicalGrantToLegacy,
   formatToolNameForSession,
+  formatToolNamesForSession,
   getActiveToolRegistry,
   isToolVisibleInRegistry,
   normalizeWhitelistedToolArgs,
@@ -22,11 +23,14 @@ import { accessGrade, accessGradeSql } from "../proxy/usage-classification.js";
 import { KNOWN_TOOLS } from "../admin/mcp-tools.js";
 
 describe("REQ-0252 Wave 2 (Step A) — Declarative ToolRegistry & 5-Consumer Migration", () => {
-  it("registers 37 active canonical entries when data_modeling is disabled and 38 when enabled, passing fail-closed startup validation", () => {
-    expect(TOOL_REGISTRY.length).toBe(38);
-    expect(ALL_REGISTERED_CANONICAL_TOOLS.length).toBe(38);
-    expect(getActiveToolRegistry({ dataModelingEnabled: false }).length).toBe(37);
-    expect(getActiveToolRegistry({ dataModelingEnabled: true }).length).toBe(38);
+  it("registers 37 active canonical entries when data_modeling and api sources are disabled and 39 when both are enabled, passing fail-closed startup validation", () => {
+    expect(TOOL_REGISTRY.length).toBe(39);
+    expect(ALL_REGISTERED_CANONICAL_TOOLS.length).toBe(39);
+    expect(getActiveToolRegistry({ dataModelingEnabled:true, apiSourcesEnabled:true })).toHaveLength(39);
+    expect(getActiveToolRegistry({ dataModelingEnabled: false, apiSourcesEnabled:false }).length).toBe(37);
+    expect(getActiveToolRegistry({ dataModelingEnabled: true, apiSourcesEnabled:false }).length).toBe(38);
+    expect(isToolVisibleInRegistry("data_api_run", { apiSourcesEnabled: false })).toBe(false);
+    expect(isToolVisibleInRegistry("data_api_run", { apiSourcesEnabled: true })).toBe(true);
     expect(isToolVisibleInRegistry("data_handoff_prepare", { dataModelingEnabled: false })).toBe(false);
     expect(isToolVisibleInRegistry("data_handoff_prepare", { dataModelingEnabled: true })).toBe(true);
     expect(validateToolRegistry(TOOL_REGISTRY)).toEqual({ ok: true, errors: [] });
@@ -107,6 +111,12 @@ describe("REQ-0252 Wave 2 (Step A) — Declarative ToolRegistry & 5-Consumer Mig
     expect(formatToolNameForSession("data_query_run", "legacy")).toBe("lucy_query");
     expect(formatToolNameForSession("lucy_query", "canonical")).toBe("data_query_run");
     expect(formatToolNameForSession("lucy_query", "legacy")).toBe("lucy_query");
+    expect(formatToolNamesForSession("请先调用 lucy_catalog 查看来源", "canonical"))
+      .toBe("请先调用 data_catalog_list 查看来源");
+    expect(formatToolNamesForSession("请先调用 lucy_catalog 查看来源", "legacy"))
+      .toBe("请先调用 lucy_catalog 查看来源");
+    expect(formatToolNamesForSession("请先调用 lucy_read_source 与 lucy_query", "canonical"))
+      .toBe("请先调用 data_schema_get 与 data_query_run");
   });
 
   it("normalizes top-level whitelisted args only, rejects conflicts with structured audit reason, and preserves nested payloads", () => {

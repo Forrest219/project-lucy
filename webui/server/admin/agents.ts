@@ -292,6 +292,11 @@ export function rolesTouchControlPlane(
   return roleIds.some((roleId) => (roles[roleId]?.allow?.ops?.length ?? 0) > 0);
 }
 
+/** REQ-0207 — changes to API-source reach, including enablement and constraints, require owner. */
+function touchesApi(roles: Record<string,YamlRole> | undefined, ids: readonly string[]) {
+  return ids.some(id => (roles?.[id]?.allow?.api_sources?.length ?? 0) > 0);
+}
+
 /**
  * 校验 `delegated_from`：必须指向 `admins.yaml` 中**存在且启用**的管理员。
  *
@@ -2612,7 +2617,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     if (!delegatedFrom.ok) {
       return reply.status(400).send({ ok: false, error: { code: "INVALID_DELEGATED_FROM", message: delegatedFrom.reason } });
     }
-    if (delegatedFrom.value || rolesTouchControlPlane(config.roles, validatedRoles.ids)) {
+    if (delegatedFrom.value || touchesApi(config.roles, validatedRoles.ids) || rolesTouchControlPlane(config.roles, validatedRoles.ids)) {
       if (!(await requireOwnerForOps(request, reply, "仅所有者可为 Agent 建立委托或授予控制面能力"))) return;
     }
     // REQ-0170 SC-06 — 绑定全启用表／等价宽包 ⇒ owner（Ops 预览可见、提交拒绝）。
@@ -2709,7 +2714,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       if (fresh.config.users.some((user) => user.id === newUser.id)) return reply.status(409).send({ ok: false, error: { code: "AGENT_ID_TAKEN", message: "Agent 已存在，请使用新的 ID。" } });
       const freshRoles = await validateRoleSetForWrite(fresh.config, parsedRoles.ids);
       if (!freshRoles.ok) return reply.status(freshRoles.status).send({ ok: false, error: freshRoles.error });
-      if ((newUser.delegated_from || rolesTouchControlPlane(fresh.config.roles, freshRoles.ids)) && !(await requireOwnerForOps(request, reply))) return;
+      if ((newUser.delegated_from || touchesApi(fresh.config.roles, freshRoles.ids) || rolesTouchControlPlane(fresh.config.roles, freshRoles.ids)) && !(await requireOwnerForOps(request, reply))) return;
       const candidate = mergeConfigWithAgent(fresh.config, newUser);
       const freshGate = evaluateAccessGovernanceGate(await buildAgentGateInput({ targetKind: "agent", targetId: newUser.id,
         oldUser: { id: newUser.id }, newUser, newRoleOverrides: fresh.config.roles }));
@@ -2944,6 +2949,9 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     if (delegatedPatchTouched) {
       if (!(await requireOwnerForOps(request, reply, "仅所有者可设置、修改或撤销委托（delegated_from）"))) return;
     }
+    const priorIds = resolveRoleIds(existingUser);
+    if ((touchesApi(existingRoles, priorIds.ok ? priorIds.roleIds : []) || touchesApi(config.roles, nextRoleIds)) &&
+        !await requireOwnerForOps(request, reply, "仅所有者可修改带 API 数据源授权的 Agent")) return;
     if (parsedRoles.touched) {
       const resolvedExisting = resolveRoleIds(existingUser);
       const existingRoleIds = resolvedExisting.ok ? resolvedExisting.roleIds : [];
@@ -3273,6 +3281,8 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       {
         const resolvedCommitPrevious = resolveRoleIds(freshExisting);
         const commitPreviousRoleIds = resolvedCommitPrevious.ok ? resolvedCommitPrevious.roleIds : [];
+        if ((touchesApi(firstGrantPrevConfig.roles, commitPreviousRoleIds) || touchesApi(configToWrite.roles, nextRoleIds))
+          && !await requireOwnerForOps(request, reply, "仅所有者可修改带 API 数据源授权的 Agent")) return;
         if (delegatedPatchTouched || (versionMode.mode === "object" && Boolean(freshExisting.delegated_from))) {
           if (!(await requireOwnerForOps(request, reply))) return;
         }
@@ -3504,7 +3514,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       const resolvedDeleteRoles = resolveRoleIds(user);
       const deleteRoleIds = resolvedDeleteRoles.ok ? resolvedDeleteRoles.roleIds : [];
       if (deleteRoleIds.length > 0) {
-        if (roleSetHasControlPlaneWriteBinding(config, deleteRoleIds)
+        if ((touchesApi(config.roles, deleteRoleIds) || roleSetHasControlPlaneWriteBinding(config, deleteRoleIds))
           && !(await requireOwnerForOps(request, reply, "仅所有者可删除绑定控制面写授权的 Agent"))) return;
         const wideOptions = widePackageOptionsFromConnections(await readConnections(projectRoot));
         if (rolesTouchAllEnabledWidePackage(config.roles, deleteRoleIds, wideOptions)

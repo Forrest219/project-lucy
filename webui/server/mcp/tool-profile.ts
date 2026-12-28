@@ -131,6 +131,7 @@ export function projectToolsListForProfile(
 ): WireToolDef[] {
   if (profile === "legacy") {
     return tools.filter((tool) => {
+      if (tool.name === "data_api_run") return false;
       const resolved = resolveToolOrAlias(tool.name);
       if (resolved && !isToolVisibleInRegistry(resolved.entry)) return false;
       return true;

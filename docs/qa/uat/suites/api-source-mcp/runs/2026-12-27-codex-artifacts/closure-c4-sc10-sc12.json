@@ -1,0 +1,662 @@
+{
+  "scope": "SC-10/12 supplementary isolated C4 checks. No aggregate UAT verdict.",
+  "candidate": "8bfab388d464d1dcea957bdbe31f7b54bfdef7af",
+  "image": "sha256:dbaffd2533f16f4bbf0d679545b4a59a81a74cbfbefbeaa7f4e54f980c2f0a28",
+  "stack": "lucy0207gov / split WAL / 55237 57237 59237",
+  "history": "Both prior named volumes were present at 13:21:45 CST. At Compose start, the original was no longer present. A fresh lucy0207gov_c3_data volume was created at 13:23:44 CST. Reused the original QA setup and local synthetic owner, created fresh synthetic readers. The same fresh volume was used through all following restarts. No claim of carrying state across the missing earlier volume.",
+  "markerOverlay": {
+    "sha256": "8abc79f3aa0feeb3840af057cb55dca5af87b2601b35da32c1628e98a9f7bba9",
+    "note": "Only the QA origin cursor producer and parser gained a distinctive synthetic prefix. No product modifications."
+  },
+  "records": [
+    {
+      "started": 1798349045447,
+      "mode": "fences",
+      "trace": [
+        {
+          "label": "agent role unbound",
+          "change_ms": 265,
+          "sent": 1,
+          "atCommit": 1,
+          "after": 1,
+          "afterStale": 1,
+          "writes": 0,
+          "result": {
+            "status": 403,
+            "denied": true,
+            "count": 0,
+            "containsAmount": false,
+            "byteCount": 797
+          },
+          "stale": {
+            "status": 200,
+            "denied": true,
+            "count": 0,
+            "containsAmount": false,
+            "byteCount": 851
+          },
+          "elapsed_ms": 2749
+        },
+        {
+          "label": "token revoked",
+          "change_ms": 113,
+          "sent": 1,
+          "atCommit": 1,
+          "after": 1,
+          "afterStale": 1,
+          "writes": 0,
+          "result": {
+            "status": 403,
+            "denied": true,
+            "count": 0,
+            "containsAmount": false,
+            "byteCount": 797
+          },
+          "stale": {
+            "status": 401,
+            "denied": true,
+            "count": 0,
+            "containsAmount": false,
+            "byteCount": 705
+          },
+          "elapsed_ms": 4695
+        },
+        {
+          "label": "disabled",
+          "change_ms": 359,
+          "sent": 1,
+          "atCommit": 1,
+          "after": 1,
+          "afterStale": 1,
+          "writes": 0,
+          "result": {
+            "status": 200,
+            "denied": true,
+            "count": 0,
+            "containsAmount": false,
+            "byteCount": 451
+          },
+          "stale": {
+            "status": 200,
+            "denied": true,
+            "count": 0,
+            "containsAmount": false,
+            "byteCount": 851
+          },
+          "elapsed_ms": 5577
+        },
+        {
+          "label": "same-name recreation requires new explicit grant",
+          "newAsset": true,
+          "elapsed_ms": 6961
+        },
+        {
+          "label": "target change",
+          "change_ms": 117,
+          "sent": 1,
+          "atCommit": 1,
+          "after": 1,
+          "afterStale": 1,
+          "writes": 0,
+          "result": {
+            "status": 200,
+            "denied": true,
+            "count": 0,
+            "containsAmount": false,
+            "byteCount": 451
+          },
+          "stale": {
+            "status": 200,
+            "denied": true,
+            "count": 0,
+            "containsAmount": false,
+            "byteCount": 851
+          },
+          "elapsed_ms": 7515
+        },
+        {
+          "label": "target recovered explicitly",
+          "before": 1,
+          "newEpoch": 2,
+          "elapsed_ms": 8446
+        },
+        {
+          "label": "credential change",
+          "change_ms": 67,
+          "sent": 1,
+          "atCommit": 1,
+          "after": 1,
+          "afterStale": 1,
+          "writes": 0,
+          "result": {
+            "status": 200,
+            "denied": true,
+            "count": 0,
+            "containsAmount": false,
+            "byteCount": 451
+          },
+          "stale": {
+            "status": 200,
+            "denied": true,
+            "count": 0,
+            "containsAmount": false,
+            "byteCount": 851
+          },
+          "elapsed_ms": 9187
+        },
+        {
+          "label": "credential recovered explicitly",
+          "before": 1,
+          "newEpoch": 3,
+          "elapsed_ms": 10239
+        },
+        {
+          "label": "completed",
+          "elapsed_ms": 10239
+        }
+      ]
+    },
+    {
+      "started": 1798349079322,
+      "mode": "fences",
+      "trace": [
+        {
+          "label": "agent role unbound",
+          "change_ms": 423,
+          "sent": 1,
+          "atCommit": 1,
+          "after": 1,
+          "afterStale": 1,
+          "writes": 0,
+          "result": {
+            "status": 403,
+            "denied": true,
+            "count": 0,
+            "containsAmount": false,
+            "byteCount": 797
+          },
+          "stale": {
+            "status": 200,
+            "denied": true,
+            "count": 0,
+            "containsAmount": false,
+            "byteCount": 851
+          },
+          "elapsed_ms": 1680
+        },
+        {
+          "label": "token revoked",
+          "change_ms": 361,
+          "sent": 1,
+          "atCommit": 1,
+          "after": 1,
+          "afterStale": 1,
+          "writes": 0,
+          "result": {
+            "status": 403,
+            "denied": true,
+            "count": 0,
+            "containsAmount": false,
+            "byteCount": 797
+          },
+          "stale": {
+            "status": 401,
+            "denied": true,
+            "count": 0,
+            "containsAmount": false,
+            "byteCount": 705
+          },
+          "elapsed_ms": 4399
+        },
+        {
+          "label": "reissued token in a new session confirmed",
+          "count": 2,
+          "elapsed_ms": 4714
+        },
+        {
+          "label": "disabled",
+          "change_ms": 362,
+          "sent": 1,
+          "atCommit": 1,
+          "after": 1,
+          "afterStale": 1,
+          "writes": 0,
+          "result": {
+            "status": 200,
+            "denied": true,
+            "count": 0,
+            "containsAmount": false,
+            "byteCount": 451
+          },
+          "stale": {
+            "status": 200,
+            "denied": true,
+            "count": 0,
+            "containsAmount": false,
+            "byteCount": 851
+          },
+          "elapsed_ms": 5570
+        },
+        {
+          "label": "same-name recreation requires new explicit grant",
+          "newAsset": true,
+          "elapsed_ms": 7106
+        },
+        {
+          "label": "target change",
+          "change_ms": 68,
+          "sent": 1,
+          "atCommit": 1,
+          "after": 1,
+          "afterStale": 1,
+          "writes": 0,
+          "result": {
+            "status": 200,
+            "denied": true,
+            "count": 0,
+            "containsAmount": false,
+            "byteCount": 451
+          },
+          "stale": {
+            "status": 200,
+            "denied": true,
+            "count": 0,
+            "containsAmount": false,
+            "byteCount": 851
+          },
+          "elapsed_ms": 8578
+        },
+        {
+          "label": "target recovered explicitly",
+          "before": 2,
+          "newEpoch": 2,
+          "elapsed_ms": 9742
+        },
+        {
+          "label": "credential change",
+          "change_ms": 89,
+          "sent": 1,
+          "atCommit": 1,
+          "after": 1,
+          "afterStale": 1,
+          "writes": 0,
+          "result": {
+            "status": 200,
+            "denied": true,
+            "count": 0,
+            "containsAmount": false,
+            "byteCount": 451
+          },
+          "stale": {
+            "status": 200,
+            "denied": true,
+            "count": 0,
+            "containsAmount": false,
+            "byteCount": 851
+          },
+          "elapsed_ms": 10843
+        },
+        {
+          "label": "credential recovered explicitly",
+          "before": 2,
+          "newEpoch": 3,
+          "elapsed_ms": 12044
+        },
+        {
+          "label": "completed",
+          "elapsed_ms": 12045
+        }
+      ]
+    },
+    {
+      "started": 1798349100289,
+      "mode": "markers",
+      "trace": [
+        {
+          "label": "cursor consumed via two pages",
+          "elapsed_ms": 1932
+        },
+        {
+          "label": "no replay oversized",
+          "noRows": true,
+          "elapsed_ms": 3192
+        },
+        {
+          "label": "no replay disconnect",
+          "noRows": true,
+          "elapsed_ms": 3771
+        },
+        {
+          "label": "live recovery after transport failure",
+          "elapsed_ms": 4624
+        },
+        {
+          "label": "completed",
+          "elapsed_ms": 4625
+        }
+      ]
+    },
+    {
+      "started": 1798349262376,
+      "mode": "restored",
+      "trace": [
+        {
+          "label": "restart preserved token denial, quarantines and latest explicit grant",
+          "revoked": true,
+          "active": "3",
+          "elapsed_ms": 5021
+        },
+        {
+          "label": "completed",
+          "elapsed_ms": 5023
+        }
+      ]
+    }
+  ],
+  "crash": {
+    "firstPage": 1,
+    "activeAtCrash": 1,
+    "disconnected": true,
+    "rows": 0,
+    "after": 1,
+    "writes": 0
+  },
+  "scanRange": "Regular files under /data/lucy, /tmp except /tmp/node-compile-cache, /dev/shm. SQL field counts via read-only audit schema scan. The initial unprivileged scan hit EACCES on image build cache, then repeated excluding that directory. The QA service credential mount, origin state, host QA folder and unrelated services were excluded.",
+  "before": {
+    "previewOn": true,
+    "scanned": 923,
+    "bytes": 34198417,
+    "vanished": 0,
+    "hits": {
+      "credential": 0,
+      "hidden": 0,
+      "visible": 0,
+      "cursor": 0,
+      "input": 2,
+      "question": 2,
+      "suppressed": 0,
+      "repeat": 0
+    },
+    "suffixes": {
+      "audit": {
+        "credential": 0,
+        "hidden": 0,
+        "visible": 0,
+        "cursor": 0,
+        "input": 1,
+        "question": 1,
+        "suppressed": 0,
+        "repeat": 0
+      },
+      "auditWal": {
+        "credential": 0,
+        "hidden": 0,
+        "visible": 0,
+        "cursor": 0,
+        "input": 1,
+        "question": 1,
+        "suppressed": 0,
+        "repeat": 0
+      }
+    },
+    "locations": {
+      "input": {
+        "access_log.args_exec": 1
+      },
+      "question": {
+        "conversation_turns.question_text": 1
+      }
+    },
+    "calls": [
+      {
+        "state": "failed",
+        "n": 12
+      },
+      {
+        "state": "written",
+        "n": 26
+      }
+    ],
+    "suppression": 0
+  },
+  "offAfterCrash": {
+    "previewOn": false,
+    "scanned": 920,
+    "bytes": 32013784,
+    "vanished": 0,
+    "hits": {
+      "credential": 0,
+      "hidden": 0,
+      "visible": 0,
+      "cursor": 0,
+      "input": 1,
+      "question": 2,
+      "suppressed": 0,
+      "repeat": 0
+    },
+    "suffixes": {
+      "audit": {
+        "credential": 0,
+        "hidden": 0,
+        "visible": 0,
+        "cursor": 0,
+        "input": 1,
+        "question": 1,
+        "suppressed": 0,
+        "repeat": 0
+      },
+      "auditWal": {
+        "credential": 0,
+        "hidden": 0,
+        "visible": 0,
+        "cursor": 0,
+        "input": 0,
+        "question": 1,
+        "suppressed": 0,
+        "repeat": 0
+      }
+    },
+    "locations": {
+      "input": {
+        "access_log.args_exec": 1
+      },
+      "question": {
+        "conversation_turns.question_text": 1
+      }
+    },
+    "calls": [
+      {
+        "state": "failed",
+        "n": 13
+      },
+      {
+        "state": "intent",
+        "n": 1
+      },
+      {
+        "state": "written",
+        "n": 28
+      }
+    ],
+    "suppression": 1
+  },
+  "offRetry": {
+    "previewOn": false,
+    "scanned": 920,
+    "bytes": 32028363,
+    "vanished": 0,
+    "hits": {
+      "credential": 0,
+      "hidden": 0,
+      "visible": 0,
+      "cursor": 0,
+      "input": 1,
+      "question": 2,
+      "suppressed": 0,
+      "repeat": 0
+    },
+    "suffixes": {
+      "audit": {
+        "credential": 0,
+        "hidden": 0,
+        "visible": 0,
+        "cursor": 0,
+        "input": 1,
+        "question": 1,
+        "suppressed": 0,
+        "repeat": 0
+      },
+      "auditWal": {
+        "credential": 0,
+        "hidden": 0,
+        "visible": 0,
+        "cursor": 0,
+        "input": 0,
+        "question": 1,
+        "suppressed": 0,
+        "repeat": 0
+      }
+    },
+    "locations": {
+      "input": {
+        "access_log.args_exec": 1
+      },
+      "question": {
+        "conversation_turns.question_text": 1
+      }
+    },
+    "calls": [
+      {
+        "state": "failed",
+        "n": 13
+      },
+      {
+        "state": "intent",
+        "n": 1
+      },
+      {
+        "state": "written",
+        "n": 29
+      }
+    ],
+    "suppression": 2
+  },
+  "priorInputAsNewQuestion": {
+    "previewOn": true,
+    "scanned": 920,
+    "bytes": 31169905,
+    "vanished": 0,
+    "hits": {
+      "credential": 0,
+      "hidden": 0,
+      "visible": 1,
+      "cursor": 0,
+      "input": 1,
+      "question": 2,
+      "suppressed": 0,
+      "repeat": 1
+    },
+    "suffixes": {
+      "audit": {
+        "credential": 0,
+        "hidden": 0,
+        "visible": 0,
+        "cursor": 0,
+        "input": 1,
+        "question": 1,
+        "suppressed": 0,
+        "repeat": 0
+      },
+      "auditWal": {
+        "credential": 0,
+        "hidden": 0,
+        "visible": 1,
+        "cursor": 0,
+        "input": 0,
+        "question": 1,
+        "suppressed": 0,
+        "repeat": 1
+      }
+    },
+    "locations": {
+      "input": {
+        "access_log.args_exec": 1
+      },
+      "question": {
+        "conversation_turns.question_text": 1
+      },
+      "repeat": {
+        "conversation_turns.question_text": 1
+      },
+      "visible": {
+        "conversation_turns.question_text": 1
+      }
+    },
+    "calls": [
+      {
+        "state": "failed",
+        "n": 13
+      },
+      {
+        "state": "intent",
+        "n": 1
+      },
+      {
+        "state": "written",
+        "n": 30
+      }
+    ],
+    "suppression": 2
+  },
+  "newQuestionResponse": {
+    "ok": true,
+    "count": 1
+  },
+  "offRetryResponse": {
+    "ok": true,
+    "count": 1
+  },
+  "logs": {
+    "markerOrder": [
+      "credential",
+      "hidden",
+      "visible",
+      "cursor",
+      "input",
+      "question",
+      "suppressed"
+    ],
+    "before": {
+      "bytes": 117311,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "after": {
+      "bytes": 6391,
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "qualifications": [
+    "Two runs at the first-page in-flight boundary. The second also verified two operations sharing one approved target and a replacement token. Other boundaries require separate evidence.",
+    "The proxy process was forcibly terminated via Compose SIGKILL with page one in flight. One audit intent remained unresolved. The test does not claim terminal acknowledgement of that delivery.",
+    "The first suppressed-question call reached the 20 s client timeout. One suppressed entry, zero raw marker matches. Retry using a fresh MCP session returned one row. Two suppressed entries total.",
+    "The visible result marker occurs only after an explicit follow-up question supplied the previous text as new input. Its only SQL location is conversation_turns.question_text. This is an intentional input, not unsolicited result persistence.",
+    "No scan of external log collectors or exports was attempted. Separate audit-fault testing and other timing boundaries are not inferred from these observations."
+  ],
+  "cleanup": "Compose down complete, project containers absent. Verified named volume retained with creation timestamp 2026-12-27T13:23:44+08:00."
+}

@@ -1,0 +1,10 @@
+{"phase":"final","change":"fields","scope":"华东","ms":509,"ok":true,"atCommit":2,"outbound":2,"oldResult":"tools/call http 403","freshValid":true}
+{"phase":"final","change":"fields","scope":"华西","ms":498,"ok":true,"atCommit":2,"outbound":2,"oldResult":"returned","freshValid":true}
+{"phase":"final","change":"filter","scope":"华东","ms":486,"ok":true,"atCommit":2,"outbound":2,"oldResult":"tools/call http 403","freshValid":true}
+{"phase":"final","change":"filter","scope":"华西","ms":506,"ok":true,"atCommit":2,"outbound":2,"oldResult":"returned","freshValid":true}
+{"phase":"final","change":"sort","scope":"华东","ms":630,"ok":true,"atCommit":2,"outbound":2,"oldResult":"tools/call http 403","freshValid":true}
+{"phase":"final","change":"sort","scope":"华西","ms":511,"ok":true,"atCommit":2,"outbound":2,"oldResult":"returned","freshValid":true}
+{"phase":"final","change":"window","scope":"华东","ms":513,"ok":true,"atCommit":2,"outbound":2,"oldResult":"tools/call http 403","freshValid":true}
+{"phase":"final","change":"window","scope":"华西","ms":468,"ok":true,"atCommit":2,"outbound":2,"oldResult":"returned","freshValid":true}
+{"phase":"final","change":"branch","scope":"华东","ms":517,"ok":true,"atCommit":2,"outbound":2,"oldResult":"tools/call http 403","freshValid":true}
+{"phase":"final","change":"branch","scope":"华西","ms":485,"ok":true,"atCommit":2,"outbound":2,"oldResult":"returned","freshValid":true}

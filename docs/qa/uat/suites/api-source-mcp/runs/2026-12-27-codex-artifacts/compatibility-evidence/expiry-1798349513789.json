@@ -1,0 +1,120 @@
+{
+  "candidate": "8bfab388d",
+  "alias": "apidual",
+  "caseId": "UAT-API-05",
+  "at": "2026-12-27T05:31:53.789Z",
+  "digest": "71ea999448c7e632b247310ee16563ad0553b91ee12fd58abd566b6453a8ce86",
+  "cases": [
+    {
+      "name": "issue",
+      "session": "none",
+      "time": "2026-12-27T05:31:53.895Z",
+      "choices": 4,
+      "requests": 0,
+      "business": 0,
+      "writes": 0,
+      "status": "PASS",
+      "ms": 67
+    },
+    {
+      "name": "issue",
+      "session": "initialized",
+      "time": "2026-12-27T05:31:53.966Z",
+      "choices": 4,
+      "requests": 0,
+      "business": 0,
+      "writes": 0,
+      "status": "PASS",
+      "ms": 93
+    },
+    {
+      "name": "positive_A_华东",
+      "session": "none",
+      "time": "2026-12-27T05:31:54.061Z",
+      "trace": "trace_b45fb83d-4a83-48ae-8b51-204e098e1fc5",
+      "requests": 1,
+      "business": 1,
+      "writes": 0,
+      "status": "PASS",
+      "ms": 447
+    },
+    {
+      "name": "positive_A_华西",
+      "session": "none",
+      "time": "2026-12-27T05:31:54.509Z",
+      "trace": "trace_2e2791ae-a64f-4d8e-9429-df6e314065b1",
+      "requests": 1,
+      "business": 1,
+      "writes": 0,
+      "status": "PASS",
+      "ms": 405
+    },
+    {
+      "name": "positive_B_华东",
+      "session": "none",
+      "time": "2026-12-27T05:31:54.914Z",
+      "trace": "trace_1ccc3a43-ba1e-4c5b-bef4-0c9dda58d3a9",
+      "requests": 1,
+      "business": 1,
+      "writes": 0,
+      "status": "PASS",
+      "ms": 746
+    },
+    {
+      "name": "positive_B_华西",
+      "session": "none",
+      "time": "2026-12-27T05:31:55.661Z",
+      "trace": "trace_1b2735a3-48c6-4d30-9338-0072306d3bb7",
+      "requests": 1,
+      "business": 1,
+      "writes": 0,
+      "status": "PASS",
+      "ms": 476
+    },
+    {
+      "name": "positive_A_华东",
+      "session": "initialized",
+      "time": "2026-12-27T05:31:56.136Z",
+      "trace": "trace_80683a2c-af23-495e-a4d2-0b9de8528ada",
+      "requests": 1,
+      "business": 1,
+      "writes": 0,
+      "status": "PASS",
+      "ms": 642
+    },
+    {
+      "name": "positive_A_华西",
+      "session": "initialized",
+      "time": "2026-12-27T05:31:56.778Z",
+      "trace": "trace_dac822d7-6682-4bec-9e06-1bdeb72bb5de",
+      "requests": 1,
+      "business": 1,
+      "writes": 0,
+      "status": "PASS",
+      "ms": 351
+    },
+    {
+      "name": "positive_B_华东",
+      "session": "initialized",
+      "time": "2026-12-27T05:31:57.130Z",
+      "trace": "trace_0dcd4aa0-7675-41d2-88de-fb3a0bd74d43",
+      "requests": 1,
+      "business": 1,
+      "writes": 0,
+      "status": "PASS",
+      "ms": 311
+    },
+    {
+      "name": "positive_B_华西",
+      "session": "initialized",
+      "time": "2026-12-27T05:31:57.441Z",
+      "trace": "trace_9502f5a6-f001-492b-8ec5-ffb3a60cd75b",
+      "requests": 1,
+      "business": 1,
+      "writes": 0,
+      "status": "PASS",
+      "ms": 299
+    }
+  ],
+  "resumes": "2026-12-27T05:36:54.853Z"
+}
