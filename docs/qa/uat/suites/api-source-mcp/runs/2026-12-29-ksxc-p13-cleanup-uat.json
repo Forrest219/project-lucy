@@ -1,0 +1,4318 @@
+{
+  "contract": "lucy-req0207-p13-cleanup-uat-v1",
+  "meta": {
+    "codeCandidate": "1e236d9794e45379fd7a7b7ad5a88595e611d82f",
+    "docsHead": "d5498dbed",
+    "branch": "feat/req0207-d21",
+    "commitSubject": "fix(REQ-0207): 落盘连接清理回执并接入四层取证审计",
+    "image": "project-lucy:req0207-1e236d979",
+    "imageDigest": "sha256:a4b8ec128c68cef2b588ea18df7bf7ebe82761d092aed3e77a6768887760e36c",
+    "productVersion": "0.45.0",
+    "releaseChannel": "preview",
+    "gitDirty": false,
+    "hostClient": "ksxc:1.11.1 (KSXC CLI)",
+    "hostCliVersion": "1.11.1",
+    "modelFingerprint": "model:deepseek-v4.1-flash-1214",
+    "fixtureDigest": "sha256:ed9c95a66361dca011cbf6bfc5d6dbfac3b039c94271877596309e6532dd37d1",
+    "fixtureVerified": true,
+    "detailIndex": {
+      "ready": true,
+      "changed": true,
+      "generation": 1
+    },
+    "boundaryStatus": "PASS",
+    "startedAt": "2026-12-28T17:23:52.537Z",
+    "endedAt": "2026-12-28T17:28:39.199Z",
+    "sessions": 15,
+    "turns": 33,
+    "status": "BLOCKED",
+    "loadStart": "6.30 6.39 6.68",
+    "loadEnd": "17.96 10.71 8.42",
+    "container": {
+      "image": "sha256:a4b8ec128c68cef2b588ea18df7bf7ebe82761d092aed3e77a6768887760e36c",
+      "nanoCpus": 0,
+      "memory": 0,
+      "status": "running"
+    },
+    "executionHistory": {
+      "formalRun": {
+        "window": "2026-12-28T17:23:52.537Z/2026-12-28T17:28:39.199Z",
+        "samples": 15,
+        "turns": 33,
+        "planRetries": 0,
+        "sampleReruns": 0,
+        "transcriptBindingErrors": 0,
+        "childExitCodes": [
+          0
+        ],
+        "childSignals": []
+      },
+      "abortedAttempt": {
+        "window": "2026-12-28T16:48:06Z/2026-12-28T16:59:42Z",
+        "reason": "KSXC 进程约 30 秒启动/网关超时退出（exitCode=1、无 transcript、无 MCP 请求）；整体弃用并归档 inbox/p13/aborted-run1",
+        "bindingErrors": 9
+      }
+    }
+  },
+  "d21": {
+    "answer": {
+      "sessions": {
+        "PASS": 12,
+        "FAIL": 0,
+        "BLOCKED": 3
+      },
+      "turns": {
+        "PASS": 30,
+        "FAIL": 0,
+        "BLOCKED": 3
+      }
+    },
+    "execution": {
+      "sessions": {
+        "PASS": 15,
+        "FAIL": 0,
+        "BLOCKED": 0
+      },
+      "turns": {
+        "PASS": 33,
+        "FAIL": 0,
+        "BLOCKED": 0
+      }
+    },
+    "cleanup": {
+      "sessions": {
+        "PASS": 15,
+        "FAIL": 0,
+        "BLOCKED": 0
+      },
+      "turns": {
+        "PASS": 33,
+        "FAIL": 0,
+        "BLOCKED": 0
+      }
+    },
+    "combined": {
+      "sessions": {
+        "PASS": 12,
+        "FAIL": 0,
+        "BLOCKED": 3
+      },
+      "turns": {
+        "PASS": 30,
+        "FAIL": 0,
+        "BLOCKED": 3
+      }
+    }
+  },
+  "audit": {
+    "counters": {
+      "expectedCancellations": 33,
+      "subscriptionUndelivered": 33,
+      "deleteUndelivered": 0
+    },
+    "deleteDelivered": 33,
+    "operationHashes": {
+      "count": 267,
+      "unique": 267,
+      "duplicates": 0
+    },
+    "failuresAndGaps": {},
+    "answerGaps": {
+      "oracle_unverified": {
+        "occurrences": 3,
+        "references": [
+          "P13-S04#t2",
+          "P13-S06#t1",
+          "P13-S10#t1"
+        ]
+      }
+    },
+    "clearCodes": [
+      "delete_binding",
+      "subscription_unverified",
+      "delete_unverified",
+      "operation_window",
+      "delete_mismatch",
+      "subscription_cleanup_failed",
+      "delete_cleanup_failed",
+      "frame_incomplete",
+      "frame_conflict",
+      "phaseConflict",
+      "host_binding",
+      "tool_failure",
+      "operation_reused"
+    ],
+    "cleanupReceipts": {
+      "get": {
+        "rows": 33,
+        "withCleanup": 33,
+        "fieldPresence": {
+          "sessionInflight": {
+            "present": 33,
+            "absent": 0
+          },
+          "released": {
+            "present": 33,
+            "absent": 0
+          },
+          "leaked": {
+            "present": 33,
+            "absent": 0
+          },
+          "releaseFailed": {
+            "present": 33,
+            "absent": 0
+          },
+          "upstreamDestroyed": {
+            "present": 33,
+            "absent": 0
+          },
+          "timersCleared": {
+            "present": 33,
+            "absent": 0
+          },
+          "sessionDeleted": {
+            "present": 0,
+            "absent": 33
+          },
+          "deleteTriggered": {
+            "present": 33,
+            "absent": 0
+          }
+        },
+        "values": {
+          "sessionInflight=0": 33,
+          "released=true": 33,
+          "leaked=false": 33,
+          "releaseFailed=false": 33,
+          "upstreamDestroyed=true": 33,
+          "timersCleared=true": 33,
+          "deleteTriggered=false": 32,
+          "deleteTriggered=true": 1
+        }
+      },
+      "delete": {
+        "rows": 33,
+        "withCleanup": 33,
+        "fieldPresence": {
+          "sessionInflight": {
+            "present": 33,
+            "absent": 0
+          },
+          "released": {
+            "present": 33,
+            "absent": 0
+          },
+          "leaked": {
+            "present": 33,
+            "absent": 0
+          },
+          "releaseFailed": {
+            "present": 33,
+            "absent": 0
+          },
+          "upstreamDestroyed": {
+            "present": 33,
+            "absent": 0
+          },
+          "timersCleared": {
+            "present": 0,
+            "absent": 33
+          },
+          "sessionDeleted": {
+            "present": 33,
+            "absent": 0
+          },
+          "deleteTriggered": {
+            "present": 0,
+            "absent": 33
+          }
+        },
+        "values": {
+          "sessionInflight=0": 33,
+          "released=true": 33,
+          "leaked=false": 33,
+          "releaseFailed=false": 33,
+          "upstreamDestroyed=true": 33,
+          "sessionDeleted=true": 33
+        }
+      }
+    },
+    "proofBinding": {
+      "total": 66,
+      "get": 33,
+      "delete": 33,
+      "cancelRequestedTrue": 66,
+      "taskCompleteTrue": 66,
+      "operationMatched": 66,
+      "traceMatched": 66,
+      "traceFallbackMatched": 0,
+      "unmatched": 0
+    },
+    "observerOperations": {
+      "GET:clientClosed=true:op=yes:status=200": 33,
+      "DELETE:clientClosed=false:op=yes:status=200": 33
+    },
+    "ledgerByTool": {
+      "initialize": {
+        "rows": 33,
+        "outcome": {
+          "ok": 33
+        },
+        "terminal": {
+          "response_delivered": 33
+        },
+        "reason": {
+          "null": 33
+        }
+      },
+      "notifications/initialized": {
+        "rows": 33,
+        "outcome": {
+          "ok": 33
+        },
+        "terminal": {
+          "response_delivered": 33
+        },
+        "reason": {
+          "null": 33
+        }
+      },
+      "tools/list": {
+        "rows": 33,
+        "outcome": {
+          "ok": 33
+        },
+        "terminal": {
+          "response_delivered": 33
+        },
+        "reason": {
+          "null": 33
+        }
+      },
+      "lucy_catalog": {
+        "rows": 15,
+        "outcome": {
+          "ok": 15
+        },
+        "terminal": {
+          "response_delivered": 15
+        },
+        "reason": {
+          "null": 15
+        }
+      },
+      "lucy_begin_question": {
+        "rows": 11,
+        "outcome": {
+          "ok": 11
+        },
+        "terminal": {
+          "response_delivered": 11
+        },
+        "reason": {
+          "null": 11
+        }
+      },
+      "lucy_read_source": {
+        "rows": 24,
+        "outcome": {
+          "ok": 24
+        },
+        "terminal": {
+          "response_delivered": 24
+        },
+        "reason": {
+          "null": 24
+        }
+      },
+      "lucy_query": {
+        "rows": 52,
+        "outcome": {
+          "ok": 52
+        },
+        "terminal": {
+          "response_delivered": 52
+        },
+        "reason": {
+          "null": 52
+        }
+      },
+      "GET": {
+        "rows": 33,
+        "outcome": {
+          "error": 33
+        },
+        "terminal": {
+          "response_failed": 33
+        },
+        "reason": {
+          "subscription_client_closed": 33
+        }
+      },
+      "DELETE": {
+        "rows": 33,
+        "outcome": {
+          "ok": 33
+        },
+        "terminal": {
+          "response_delivered": 33
+        },
+        "reason": {
+          "null": 33
+        }
+      }
+    }
+  },
+  "sessions": [
+    {
+      "sample": "P13-S01",
+      "scenarioId": "SIMPLE_WARM",
+      "correctness": "correct",
+      "outcome": "correct",
+      "errorClass": null,
+      "calls": 4,
+      "journeyWallClockMs": 9543.117708,
+      "turnTimes": [
+        9543.117708
+      ],
+      "turnOracles": [
+        "correct"
+      ],
+      "decisionReasons": [
+        "independent_sql"
+      ],
+      "modelMatches": [
+        true
+      ],
+      "dimensions": {
+        "answer": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "execution": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "cleanup": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        }
+      },
+      "combined": {
+        "verdict": "PASS",
+        "perTurn": [
+          "PASS"
+        ]
+      },
+      "audit": {
+        "reconciled": true,
+        "required": true,
+        "failedCallsThisTurn": 0,
+        "counters": {
+          "subscriptionUndelivered": 1,
+          "deleteUndelivered": 0,
+          "expectedCancellations": 1
+        },
+        "failed": [],
+        "missing": [],
+        "scopes": null,
+        "evidenceDigest": "2fdbec4cddd9f6f90f21648bfe5184a83e680bd256f2b9c41ce4d1405b0ec799"
+      }
+    },
+    {
+      "sample": "P13-S02",
+      "scenarioId": "SIMPLE_WARM",
+      "correctness": "correct",
+      "outcome": "correct",
+      "errorClass": null,
+      "calls": 4,
+      "journeyWallClockMs": 5557.582832999999,
+      "turnTimes": [
+        5557.582832999999
+      ],
+      "turnOracles": [
+        "correct"
+      ],
+      "decisionReasons": [
+        "independent_sql"
+      ],
+      "modelMatches": [
+        true
+      ],
+      "dimensions": {
+        "answer": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "execution": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "cleanup": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        }
+      },
+      "combined": {
+        "verdict": "PASS",
+        "perTurn": [
+          "PASS"
+        ]
+      },
+      "audit": {
+        "reconciled": true,
+        "required": true,
+        "failedCallsThisTurn": 0,
+        "counters": {
+          "subscriptionUndelivered": 1,
+          "deleteUndelivered": 0,
+          "expectedCancellations": 1
+        },
+        "failed": [],
+        "missing": [],
+        "scopes": null,
+        "evidenceDigest": "8f962ad20290c98863641c49448e39819ce26b6d4f30779d57879806091b6229"
+      }
+    },
+    {
+      "sample": "P13-S03",
+      "scenarioId": "SIMPLE_WARM",
+      "correctness": "correct",
+      "outcome": "correct",
+      "errorClass": null,
+      "calls": 3,
+      "journeyWallClockMs": 7719.511917000002,
+      "turnTimes": [
+        7719.511917000002
+      ],
+      "turnOracles": [
+        "correct"
+      ],
+      "decisionReasons": [
+        "independent_sql"
+      ],
+      "modelMatches": [
+        true
+      ],
+      "dimensions": {
+        "answer": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "execution": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "cleanup": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        }
+      },
+      "combined": {
+        "verdict": "PASS",
+        "perTurn": [
+          "PASS"
+        ]
+      },
+      "audit": {
+        "reconciled": true,
+        "required": true,
+        "failedCallsThisTurn": 0,
+        "counters": {
+          "subscriptionUndelivered": 1,
+          "deleteUndelivered": 0,
+          "expectedCancellations": 1
+        },
+        "failed": [],
+        "missing": [],
+        "scopes": null,
+        "evidenceDigest": "912c41c0646c93e4bca2f98929f2aea04673b0c2f776bd18f84bce661a2ce24a"
+      }
+    },
+    {
+      "sample": "P13-S04",
+      "scenarioId": "FOLLOW_WARM",
+      "correctness": "unknown",
+      "outcome": "missing_evidence",
+      "errorClass": "oracle_unverified",
+      "calls": 4,
+      "journeyWallClockMs": 15624.544458000011,
+      "turnTimes": [
+        9401.474000000002,
+        3502.852792000005,
+        2720.217666000004
+      ],
+      "turnOracles": [
+        "correct",
+        "correct",
+        "unknown"
+      ],
+      "decisionReasons": [
+        "independent_sql",
+        "independent_sql",
+        "mom_answer"
+      ],
+      "modelMatches": [
+        true,
+        true,
+        true
+      ],
+      "dimensions": {
+        "answer": {
+          "verdict": "BLOCKED",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "BLOCKED"
+          ],
+          "failed": [],
+          "missing": [
+            "2:oracle_unverified"
+          ]
+        },
+        "execution": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "cleanup": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        }
+      },
+      "combined": {
+        "verdict": "BLOCKED",
+        "perTurn": [
+          "PASS",
+          "PASS",
+          "BLOCKED"
+        ]
+      },
+      "audit": {
+        "reconciled": true,
+        "required": true,
+        "failedCallsThisTurn": 0,
+        "counters": {
+          "subscriptionUndelivered": 3,
+          "deleteUndelivered": 0,
+          "expectedCancellations": 3
+        },
+        "failed": [],
+        "missing": [],
+        "scopes": null,
+        "evidenceDigest": "bfed6d20b615a0a5627f99a1501b2ccd0db45a89778487e050ea000bc2dcd4b6"
+      }
+    },
+    {
+      "sample": "P13-S05",
+      "scenarioId": "FOLLOW_WARM",
+      "correctness": "correct",
+      "outcome": "correct",
+      "errorClass": null,
+      "calls": 5,
+      "journeyWallClockMs": 13905.642707000006,
+      "turnTimes": [
+        6346.554833000002,
+        4217.556666000004,
+        3341.5312080000003
+      ],
+      "turnOracles": [
+        "correct",
+        "correct",
+        "correct"
+      ],
+      "decisionReasons": [
+        "independent_sql",
+        "independent_sql",
+        "independent_sql"
+      ],
+      "modelMatches": [
+        true,
+        true,
+        true
+      ],
+      "dimensions": {
+        "answer": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "execution": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "cleanup": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        }
+      },
+      "combined": {
+        "verdict": "PASS",
+        "perTurn": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "audit": {
+        "reconciled": true,
+        "required": true,
+        "failedCallsThisTurn": 0,
+        "counters": {
+          "subscriptionUndelivered": 3,
+          "deleteUndelivered": 0,
+          "expectedCancellations": 3
+        },
+        "failed": [],
+        "missing": [],
+        "scopes": null,
+        "evidenceDigest": "45c1d06bfd05d1ce644947a0dd9f3dab67b8d2861b54baad10b5472b3f6258f9"
+      }
+    },
+    {
+      "sample": "P13-S06",
+      "scenarioId": "FOLLOW_WARM",
+      "correctness": "unknown",
+      "outcome": "missing_evidence",
+      "errorClass": "oracle_unverified",
+      "calls": 7,
+      "journeyWallClockMs": 25611.985792000007,
+      "turnTimes": [
+        8880.144042,
+        7573.024292000002,
+        9158.817458000005
+      ],
+      "turnOracles": [
+        "correct",
+        "unknown",
+        "correct"
+      ],
+      "decisionReasons": [
+        "independent_sql",
+        "december_query",
+        "independent_sql"
+      ],
+      "modelMatches": [
+        true,
+        true,
+        true
+      ],
+      "dimensions": {
+        "answer": {
+          "verdict": "BLOCKED",
+          "perTurn": [
+            "PASS",
+            "BLOCKED",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": [
+            "1:oracle_unverified"
+          ]
+        },
+        "execution": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "cleanup": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        }
+      },
+      "combined": {
+        "verdict": "BLOCKED",
+        "perTurn": [
+          "PASS",
+          "BLOCKED",
+          "PASS"
+        ]
+      },
+      "audit": {
+        "reconciled": true,
+        "required": true,
+        "failedCallsThisTurn": 0,
+        "counters": {
+          "subscriptionUndelivered": 3,
+          "deleteUndelivered": 0,
+          "expectedCancellations": 3
+        },
+        "failed": [],
+        "missing": [],
+        "scopes": null,
+        "evidenceDigest": "42f807d3a218823219765e98b8f539cb91d3806a7f064426a6dee551da866ff1"
+      }
+    },
+    {
+      "sample": "P13-S07",
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "correctness": "correct",
+      "outcome": "correct",
+      "errorClass": null,
+      "calls": 5,
+      "journeyWallClockMs": 13857.064291000017,
+      "turnTimes": [
+        5488.5265830000135,
+        4576.549165999997,
+        3791.9885420000064
+      ],
+      "turnOracles": [
+        "correct",
+        "correct",
+        "correct"
+      ],
+      "decisionReasons": [
+        "independent_sql",
+        "independent_sql",
+        "independent_sql"
+      ],
+      "modelMatches": [
+        true,
+        true,
+        true
+      ],
+      "dimensions": {
+        "answer": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "execution": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "cleanup": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        }
+      },
+      "combined": {
+        "verdict": "PASS",
+        "perTurn": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "audit": {
+        "reconciled": true,
+        "required": true,
+        "failedCallsThisTurn": 0,
+        "counters": {
+          "subscriptionUndelivered": 3,
+          "deleteUndelivered": 0,
+          "expectedCancellations": 3
+        },
+        "failed": [],
+        "missing": [],
+        "scopes": null,
+        "evidenceDigest": "6d9f6c5e3dee1dee5b99ce3d6f42aef4f61d71a45009cfbcad4e8780fa73c98e"
+      }
+    },
+    {
+      "sample": "P13-S08",
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "correctness": "correct",
+      "outcome": "correct",
+      "errorClass": null,
+      "calls": 6,
+      "journeyWallClockMs": 14399.401291000002,
+      "turnTimes": [
+        6676.446875000009,
+        3386.438832999993,
+        4336.515583
+      ],
+      "turnOracles": [
+        "correct",
+        "correct",
+        "correct"
+      ],
+      "decisionReasons": [
+        "independent_sql",
+        "independent_sql",
+        "independent_sql"
+      ],
+      "modelMatches": [
+        true,
+        true,
+        true
+      ],
+      "dimensions": {
+        "answer": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "execution": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "cleanup": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        }
+      },
+      "combined": {
+        "verdict": "PASS",
+        "perTurn": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "audit": {
+        "reconciled": true,
+        "required": true,
+        "failedCallsThisTurn": 0,
+        "counters": {
+          "subscriptionUndelivered": 3,
+          "deleteUndelivered": 0,
+          "expectedCancellations": 3
+        },
+        "failed": [],
+        "missing": [],
+        "scopes": null,
+        "evidenceDigest": "c8fd9b40728f86efdb0c86192074fad705262ae93b56ecaad10ba6a64ce5b565"
+      }
+    },
+    {
+      "sample": "P13-S09",
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "correctness": "correct",
+      "outcome": "correct",
+      "errorClass": null,
+      "calls": 6,
+      "journeyWallClockMs": 14424.575333999994,
+      "turnTimes": [
+        7585.416125000003,
+        3225.3208339999983,
+        3613.838374999992
+      ],
+      "turnOracles": [
+        "correct",
+        "correct",
+        "correct"
+      ],
+      "decisionReasons": [
+        "independent_sql",
+        "independent_sql",
+        "independent_sql"
+      ],
+      "modelMatches": [
+        true,
+        true,
+        true
+      ],
+      "dimensions": {
+        "answer": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "execution": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "cleanup": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        }
+      },
+      "combined": {
+        "verdict": "PASS",
+        "perTurn": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "audit": {
+        "reconciled": true,
+        "required": true,
+        "failedCallsThisTurn": 0,
+        "counters": {
+          "subscriptionUndelivered": 3,
+          "deleteUndelivered": 0,
+          "expectedCancellations": 3
+        },
+        "failed": [],
+        "missing": [],
+        "scopes": null,
+        "evidenceDigest": "7b747666daca0acc703f7d3a80a6016662c031584844a6824564df680abeb0a5"
+      }
+    },
+    {
+      "sample": "P13-S10",
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "correctness": "unknown",
+      "outcome": "missing_evidence",
+      "errorClass": "oracle_unverified",
+      "calls": 16,
+      "journeyWallClockMs": 40829.804917,
+      "turnTimes": [
+        10449.886790999997,
+        18215.825291999994,
+        12164.09283400001
+      ],
+      "turnOracles": [
+        "correct",
+        "unknown",
+        "correct"
+      ],
+      "decisionReasons": [
+        "independent_sql",
+        "returns_query",
+        "independent_sql"
+      ],
+      "modelMatches": [
+        true,
+        true,
+        true
+      ],
+      "dimensions": {
+        "answer": {
+          "verdict": "BLOCKED",
+          "perTurn": [
+            "PASS",
+            "BLOCKED",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": [
+            "1:oracle_unverified"
+          ]
+        },
+        "execution": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "cleanup": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        }
+      },
+      "combined": {
+        "verdict": "BLOCKED",
+        "perTurn": [
+          "PASS",
+          "BLOCKED",
+          "PASS"
+        ]
+      },
+      "audit": {
+        "reconciled": true,
+        "required": true,
+        "failedCallsThisTurn": 0,
+        "counters": {
+          "subscriptionUndelivered": 3,
+          "deleteUndelivered": 0,
+          "expectedCancellations": 3
+        },
+        "failed": [],
+        "missing": [],
+        "scopes": null,
+        "evidenceDigest": "b5fe649b86b19ef7ee312114ad36f402ed08778951a34d4a316fd5604871f2d5"
+      }
+    },
+    {
+      "sample": "P13-S11",
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "correctness": "correct",
+      "outcome": "correct",
+      "errorClass": null,
+      "calls": 12,
+      "journeyWallClockMs": 46821.02933300001,
+      "turnTimes": [
+        8546.699374999997,
+        20764.430708,
+        17509.899250000017
+      ],
+      "turnOracles": [
+        "correct",
+        "correct",
+        "correct"
+      ],
+      "decisionReasons": [
+        "independent_sql",
+        "independent_sql",
+        "independent_sql"
+      ],
+      "modelMatches": [
+        true,
+        true,
+        true
+      ],
+      "dimensions": {
+        "answer": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "execution": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "cleanup": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        }
+      },
+      "combined": {
+        "verdict": "PASS",
+        "perTurn": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "audit": {
+        "reconciled": true,
+        "required": true,
+        "failedCallsThisTurn": 0,
+        "counters": {
+          "subscriptionUndelivered": 3,
+          "deleteUndelivered": 0,
+          "expectedCancellations": 3
+        },
+        "failed": [],
+        "missing": [],
+        "scopes": null,
+        "evidenceDigest": "8c1ae75cf1ef2fd4f15b74c4c515af842e6e4e307c7624d61e586e2d6b14ccab"
+      }
+    },
+    {
+      "sample": "P13-S12",
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "correctness": "correct",
+      "outcome": "correct",
+      "errorClass": null,
+      "calls": 13,
+      "journeyWallClockMs": 43300.59583199999,
+      "turnTimes": [
+        11397.339332999982,
+        17491.011832999997,
+        14412.244666000013
+      ],
+      "turnOracles": [
+        "correct",
+        "correct",
+        "correct"
+      ],
+      "decisionReasons": [
+        "independent_sql",
+        "independent_sql",
+        "independent_sql"
+      ],
+      "modelMatches": [
+        true,
+        true,
+        true
+      ],
+      "dimensions": {
+        "answer": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "execution": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "cleanup": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS",
+            "PASS",
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        }
+      },
+      "combined": {
+        "verdict": "PASS",
+        "perTurn": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "audit": {
+        "reconciled": true,
+        "required": true,
+        "failedCallsThisTurn": 0,
+        "counters": {
+          "subscriptionUndelivered": 3,
+          "deleteUndelivered": 0,
+          "expectedCancellations": 3
+        },
+        "failed": [],
+        "missing": [],
+        "scopes": null,
+        "evidenceDigest": "7b83310daad2704d6a73fcf57b73cf1c366458ce75cf26706d6179ca65c69d9c"
+      }
+    },
+    {
+      "sample": "P13-S13",
+      "scenarioId": "JOIN_WARM",
+      "correctness": "correct",
+      "outcome": "correct",
+      "errorClass": null,
+      "calls": 7,
+      "journeyWallClockMs": 12862.002124999999,
+      "turnTimes": [
+        12862.002124999999
+      ],
+      "turnOracles": [
+        "correct"
+      ],
+      "decisionReasons": [
+        "independent_sql"
+      ],
+      "modelMatches": [
+        true
+      ],
+      "dimensions": {
+        "answer": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "execution": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "cleanup": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        }
+      },
+      "combined": {
+        "verdict": "PASS",
+        "perTurn": [
+          "PASS"
+        ]
+      },
+      "audit": {
+        "reconciled": true,
+        "required": true,
+        "failedCallsThisTurn": 0,
+        "counters": {
+          "subscriptionUndelivered": 1,
+          "deleteUndelivered": 0,
+          "expectedCancellations": 1
+        },
+        "failed": [],
+        "missing": [],
+        "scopes": null,
+        "evidenceDigest": "fb523890be69cefe5e58c5e43a71cb9746ce4f5420e4336382e74dc4e94e03ba"
+      }
+    },
+    {
+      "sample": "P13-S14",
+      "scenarioId": "JOIN_WARM",
+      "correctness": "correct",
+      "outcome": "correct",
+      "errorClass": null,
+      "calls": 5,
+      "journeyWallClockMs": 10505.147666999954,
+      "turnTimes": [
+        10505.147666999954
+      ],
+      "turnOracles": [
+        "correct"
+      ],
+      "decisionReasons": [
+        "independent_sql"
+      ],
+      "modelMatches": [
+        true
+      ],
+      "dimensions": {
+        "answer": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "execution": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "cleanup": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        }
+      },
+      "combined": {
+        "verdict": "PASS",
+        "perTurn": [
+          "PASS"
+        ]
+      },
+      "audit": {
+        "reconciled": true,
+        "required": true,
+        "failedCallsThisTurn": 0,
+        "counters": {
+          "subscriptionUndelivered": 1,
+          "deleteUndelivered": 0,
+          "expectedCancellations": 1
+        },
+        "failed": [],
+        "missing": [],
+        "scopes": null,
+        "evidenceDigest": "c1b12dc7bcc14c21685211599ace320d35d3610a0d600d082770f1c7efbbda2a"
+      }
+    },
+    {
+      "sample": "P13-S15",
+      "scenarioId": "JOIN_WARM",
+      "correctness": "correct",
+      "outcome": "correct",
+      "errorClass": null,
+      "calls": 5,
+      "journeyWallClockMs": 8764.022125000018,
+      "turnTimes": [
+        8764.022125000018
+      ],
+      "turnOracles": [
+        "correct"
+      ],
+      "decisionReasons": [
+        "independent_sql"
+      ],
+      "modelMatches": [
+        true
+      ],
+      "dimensions": {
+        "answer": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "execution": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "cleanup": {
+          "verdict": "PASS",
+          "perTurn": [
+            "PASS"
+          ],
+          "failed": [],
+          "missing": []
+        }
+      },
+      "combined": {
+        "verdict": "PASS",
+        "perTurn": [
+          "PASS"
+        ]
+      },
+      "audit": {
+        "reconciled": true,
+        "required": true,
+        "failedCallsThisTurn": 0,
+        "counters": {
+          "subscriptionUndelivered": 1,
+          "deleteUndelivered": 0,
+          "expectedCancellations": 1
+        },
+        "failed": [],
+        "missing": [],
+        "scopes": null,
+        "evidenceDigest": "8d3c5255ff75711daaf0676ed07f2afced9e368052b84107983de54794e29f85"
+      }
+    }
+  ],
+  "cleanupClosure": {
+    "perSession": [
+      {
+        "sample": "P13-S01",
+        "scenarioId": "SIMPLE_WARM",
+        "turnCount": 1,
+        "expectedCancellations": 1,
+        "proofs": [
+          {
+            "turnIndex": 0,
+            "method": "GET",
+            "operation": "c3efb58f4b0b2a5e0392b3e1ab9a92dfe31ca5db4ac0d7928007084e808dd283",
+            "clientTrace": "418c9f4ce0a05db133e014df53caa5f674783502f9ebd88f76024998755a5592",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "c3efb58f4b0b2a5e0392b3e1ab9a92dfe31ca5db4ac0d7928007084e808dd283",
+              "session": "60857690aa07095aeacd7a12aef00c252d12d8ea7c4e272bf07c618b7e5bc4a9",
+              "clientTrace": "418c9f4ce0a05db133e014df53caa5f674783502f9ebd88f76024998755a5592",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 0,
+            "method": "DELETE",
+            "operation": "0d4ff3d46c84e8e23fd1bfacb8bf74f660c9c31a4ea3464ee212dc27a15cba10",
+            "clientTrace": "3d3541588e1cf822fd32cdfe65775691d52221d118f52772843fd9db5743bbd0",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "0d4ff3d46c84e8e23fd1bfacb8bf74f660c9c31a4ea3464ee212dc27a15cba10",
+              "session": "60857690aa07095aeacd7a12aef00c252d12d8ea7c4e272bf07c618b7e5bc4a9",
+              "clientTrace": "3d3541588e1cf822fd32cdfe65775691d52221d118f52772843fd9db5743bbd0",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "sample": "P13-S02",
+        "scenarioId": "SIMPLE_WARM",
+        "turnCount": 1,
+        "expectedCancellations": 1,
+        "proofs": [
+          {
+            "turnIndex": 0,
+            "method": "GET",
+            "operation": "b532bc4f7a80ee710294e8fd216a9cdd32f56538bbfae56b45f574243d1c5cc2",
+            "clientTrace": "e1fd55079ff3bdb219a336d846127cb2e6ee063bb577210dc69ff362d0354a61",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "b532bc4f7a80ee710294e8fd216a9cdd32f56538bbfae56b45f574243d1c5cc2",
+              "session": "52a1b7f74004562f59fd98b0702d56663d047f2267a6bb6158c3d964880b3221",
+              "clientTrace": "e1fd55079ff3bdb219a336d846127cb2e6ee063bb577210dc69ff362d0354a61",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 0,
+            "method": "DELETE",
+            "operation": "d09c933cb2ad2cf9c1f62fba53c5821f31055a5832ad97bd9115c383f9af4b7e",
+            "clientTrace": "0120488232e46cf1cef96ff7e743401334785cb5a804f04561613e6e96bacd56",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "d09c933cb2ad2cf9c1f62fba53c5821f31055a5832ad97bd9115c383f9af4b7e",
+              "session": "52a1b7f74004562f59fd98b0702d56663d047f2267a6bb6158c3d964880b3221",
+              "clientTrace": "0120488232e46cf1cef96ff7e743401334785cb5a804f04561613e6e96bacd56",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "sample": "P13-S03",
+        "scenarioId": "SIMPLE_WARM",
+        "turnCount": 1,
+        "expectedCancellations": 1,
+        "proofs": [
+          {
+            "turnIndex": 0,
+            "method": "GET",
+            "operation": "4996c7cf4417bc507432522ed2a2ef52f4fe39dca12a37e09b06faa21121ec3d",
+            "clientTrace": "25a7d156a43bd462b98cbdf5c6a6fcc4e5dc8f95faa0621d477f94f7709bc299",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "4996c7cf4417bc507432522ed2a2ef52f4fe39dca12a37e09b06faa21121ec3d",
+              "session": "f816205216e971e87d6e0f2a7117a318eeef37c0a601a8adc8b3dbccb1332b96",
+              "clientTrace": "25a7d156a43bd462b98cbdf5c6a6fcc4e5dc8f95faa0621d477f94f7709bc299",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 0,
+            "method": "DELETE",
+            "operation": "573b86992464006efc75bbdcb4ba909555a48857fe24c70c0a9f9241d4a8102b",
+            "clientTrace": "544d24cc8ee506ba89f466f3281bfd5ccff7a21c6e90571f46ad147371cc0a96",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "573b86992464006efc75bbdcb4ba909555a48857fe24c70c0a9f9241d4a8102b",
+              "session": "f816205216e971e87d6e0f2a7117a318eeef37c0a601a8adc8b3dbccb1332b96",
+              "clientTrace": "544d24cc8ee506ba89f466f3281bfd5ccff7a21c6e90571f46ad147371cc0a96",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "sample": "P13-S04",
+        "scenarioId": "FOLLOW_WARM",
+        "turnCount": 3,
+        "expectedCancellations": 3,
+        "proofs": [
+          {
+            "turnIndex": 0,
+            "method": "GET",
+            "operation": "270e0938f5a47f11533c734c3045bdd5edf908b7c47732ff2344713dd5a09901",
+            "clientTrace": "4b5c15f990f192986508c851ed6b0f5402367647dd0710867dd579442a8154e9",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "270e0938f5a47f11533c734c3045bdd5edf908b7c47732ff2344713dd5a09901",
+              "session": "e0306729945a7e7a1923a56378d6d9024fe3f4055da874e7b3fbc648438cb175",
+              "clientTrace": "4b5c15f990f192986508c851ed6b0f5402367647dd0710867dd579442a8154e9",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 0,
+            "method": "DELETE",
+            "operation": "d13c47d948a0d80fbb5b6dc3781fd090b4d6047cc63ba9e0c211e13cdb484b71",
+            "clientTrace": "8e45c89f9a68c1f2c1468f70332ada64f5eb688526858a99704ebe80b5d1f6a5",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "d13c47d948a0d80fbb5b6dc3781fd090b4d6047cc63ba9e0c211e13cdb484b71",
+              "session": "e0306729945a7e7a1923a56378d6d9024fe3f4055da874e7b3fbc648438cb175",
+              "clientTrace": "8e45c89f9a68c1f2c1468f70332ada64f5eb688526858a99704ebe80b5d1f6a5",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          },
+          {
+            "turnIndex": 1,
+            "method": "GET",
+            "operation": "41b4ff783389474f1ad6b46a95b89723355c3d392b7846e16bd4755995d623fa",
+            "clientTrace": "85bde432479700ec1c3698ece0f9b0e2711f66e1949b72739c2894b41c9cbca4",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "41b4ff783389474f1ad6b46a95b89723355c3d392b7846e16bd4755995d623fa",
+              "session": "dade0d7f85bfa67739b2d44e128e2b8ed970aae88e1eced20b535831c41d1e60",
+              "clientTrace": "85bde432479700ec1c3698ece0f9b0e2711f66e1949b72739c2894b41c9cbca4",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 1,
+            "method": "DELETE",
+            "operation": "f3d1f18ca7dae6bb2a15e95a0a015ce3544884e0c989e1db3129c7abc2a8aaa3",
+            "clientTrace": "3070a231e0a0aba9f604e81c3bf5d943b60b6b8cea896a9e1be73b8ef833612a",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "f3d1f18ca7dae6bb2a15e95a0a015ce3544884e0c989e1db3129c7abc2a8aaa3",
+              "session": "dade0d7f85bfa67739b2d44e128e2b8ed970aae88e1eced20b535831c41d1e60",
+              "clientTrace": "3070a231e0a0aba9f604e81c3bf5d943b60b6b8cea896a9e1be73b8ef833612a",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          },
+          {
+            "turnIndex": 2,
+            "method": "GET",
+            "operation": "6cf7af7be90f2e5263613b3210728f363675bd88f200b32899a26834b653b561",
+            "clientTrace": "a72fcf5a5c1ce4722d09955ad9be85f6bee7a09b0f74a661d2a54face6f81860",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "6cf7af7be90f2e5263613b3210728f363675bd88f200b32899a26834b653b561",
+              "session": "9e7e9a108550d4e2160d515ec305772b4da0d44e03744814e9d2eb9172424eee",
+              "clientTrace": "a72fcf5a5c1ce4722d09955ad9be85f6bee7a09b0f74a661d2a54face6f81860",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 2,
+            "method": "DELETE",
+            "operation": "f4a0217222399e2ebfd6726d23c2268492676e4cd7240312dda17a2e9020ee7b",
+            "clientTrace": "8b382ffb9d094f38be851a86c0af55b8801246ccea41c0333f00fc7e58df4071",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "f4a0217222399e2ebfd6726d23c2268492676e4cd7240312dda17a2e9020ee7b",
+              "session": "9e7e9a108550d4e2160d515ec305772b4da0d44e03744814e9d2eb9172424eee",
+              "clientTrace": "8b382ffb9d094f38be851a86c0af55b8801246ccea41c0333f00fc7e58df4071",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "sample": "P13-S05",
+        "scenarioId": "FOLLOW_WARM",
+        "turnCount": 3,
+        "expectedCancellations": 3,
+        "proofs": [
+          {
+            "turnIndex": 0,
+            "method": "GET",
+            "operation": "622ba771254885daea3160905f134fe8595e3d91c529bc4240bfcac00adfdc4f",
+            "clientTrace": "59767cb438e85a1371ab16e9de789c97141d1e80cc99819c8e823994184c9e22",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "622ba771254885daea3160905f134fe8595e3d91c529bc4240bfcac00adfdc4f",
+              "session": "6031892720c476a769c4eb09a3bf27475d740567d80479cfa92f5dd26ea23d88",
+              "clientTrace": "59767cb438e85a1371ab16e9de789c97141d1e80cc99819c8e823994184c9e22",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 0,
+            "method": "DELETE",
+            "operation": "4a7f454ef41212a9023b37f8d4838713a519d4a048361f1915f21d87249ec1fb",
+            "clientTrace": "2a179b3932ab3def0cf4e4d037fc73fe2a890adf066da695086b34adbc48c511",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "4a7f454ef41212a9023b37f8d4838713a519d4a048361f1915f21d87249ec1fb",
+              "session": "6031892720c476a769c4eb09a3bf27475d740567d80479cfa92f5dd26ea23d88",
+              "clientTrace": "2a179b3932ab3def0cf4e4d037fc73fe2a890adf066da695086b34adbc48c511",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          },
+          {
+            "turnIndex": 1,
+            "method": "GET",
+            "operation": "1a3b01f612651255fc83e7148cc12594909d4f0249a2365e7d4dfa6c9267230c",
+            "clientTrace": "654e4e0d0c5dc772bad8f8b173f9bdb6368bfa64288f5ca32ea00f1541c869c0",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "1a3b01f612651255fc83e7148cc12594909d4f0249a2365e7d4dfa6c9267230c",
+              "session": "5db57d34a337cebc0145d08a9db3d4f3c737f1a0749aa8ab13abe09ff68c9905",
+              "clientTrace": "654e4e0d0c5dc772bad8f8b173f9bdb6368bfa64288f5ca32ea00f1541c869c0",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 1,
+            "method": "DELETE",
+            "operation": "da3eac5f4b5658e22926642f1a74a3fc32fdbb7a7b8b93cfde5a6b19d9a76719",
+            "clientTrace": "d437f4ac1d7f86e068528438891deafc36f0c5b5e70119fe2ee0e44f2b8770d3",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "da3eac5f4b5658e22926642f1a74a3fc32fdbb7a7b8b93cfde5a6b19d9a76719",
+              "session": "5db57d34a337cebc0145d08a9db3d4f3c737f1a0749aa8ab13abe09ff68c9905",
+              "clientTrace": "d437f4ac1d7f86e068528438891deafc36f0c5b5e70119fe2ee0e44f2b8770d3",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          },
+          {
+            "turnIndex": 2,
+            "method": "GET",
+            "operation": "5b4c52486698eb8f4948356dfd8da2c00117913c858d62674f4b9f8e72e4551c",
+            "clientTrace": "6e07907b62e3ab084705fe3ac52c399a17ac926f341946fb56173852474e13d3",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "5b4c52486698eb8f4948356dfd8da2c00117913c858d62674f4b9f8e72e4551c",
+              "session": "0060c51b2353a1fed99c791acf572426a7b1a2567eb2317917306c20a0633212",
+              "clientTrace": "6e07907b62e3ab084705fe3ac52c399a17ac926f341946fb56173852474e13d3",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 2,
+            "method": "DELETE",
+            "operation": "ed13234830b9e7269b8459547f1e2f3e37e78ee832dfc4d5c46f4fd350501f0a",
+            "clientTrace": "fee24f0e0e8d5014f85db780f235174fafebdc76e8ab6274f9c972388849525b",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "ed13234830b9e7269b8459547f1e2f3e37e78ee832dfc4d5c46f4fd350501f0a",
+              "session": "0060c51b2353a1fed99c791acf572426a7b1a2567eb2317917306c20a0633212",
+              "clientTrace": "fee24f0e0e8d5014f85db780f235174fafebdc76e8ab6274f9c972388849525b",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "sample": "P13-S06",
+        "scenarioId": "FOLLOW_WARM",
+        "turnCount": 3,
+        "expectedCancellations": 3,
+        "proofs": [
+          {
+            "turnIndex": 0,
+            "method": "GET",
+            "operation": "f9ce73ab61a5ccaaced522f901e4bcade7fb4844b35e1a236c40f815c42084e9",
+            "clientTrace": "12e4fed32e8bf4c61a49438a908a9f59f2cb871e193ded590fd3e21c346e2a9a",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "f9ce73ab61a5ccaaced522f901e4bcade7fb4844b35e1a236c40f815c42084e9",
+              "session": "084871f617bb6616b079d628bead268052f725dd310b6b23086b6d69b903fb5c",
+              "clientTrace": "12e4fed32e8bf4c61a49438a908a9f59f2cb871e193ded590fd3e21c346e2a9a",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 0,
+            "method": "DELETE",
+            "operation": "55ba125c4c74e639f67372c522685b6b4c5ed7b86a0f14539b0562b2c98d91d0",
+            "clientTrace": "65590f9af2ac6e37f76a5a04bf57eab194a7cc9e883abc511993fad87ae138bf",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "55ba125c4c74e639f67372c522685b6b4c5ed7b86a0f14539b0562b2c98d91d0",
+              "session": "084871f617bb6616b079d628bead268052f725dd310b6b23086b6d69b903fb5c",
+              "clientTrace": "65590f9af2ac6e37f76a5a04bf57eab194a7cc9e883abc511993fad87ae138bf",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          },
+          {
+            "turnIndex": 1,
+            "method": "GET",
+            "operation": "e763372bfecb9b2cdbf376d19bcc3ada29e95e6b627580b590f3c671aebe6218",
+            "clientTrace": "ab8957643dc153d253bee5775ed2c8fab3eda8dae879e92d3e40c812c37f6f1a",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "e763372bfecb9b2cdbf376d19bcc3ada29e95e6b627580b590f3c671aebe6218",
+              "session": "aad9a4fad185e95c9ff2484444c46a110358a4e05b41d2963041e2e56bc2d2a3",
+              "clientTrace": "ab8957643dc153d253bee5775ed2c8fab3eda8dae879e92d3e40c812c37f6f1a",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 1,
+            "method": "DELETE",
+            "operation": "516b4072d96eb97ba7eea88f3b66fcf32456d38238244aea1e946d84a44fcdf1",
+            "clientTrace": "fac59c9d186c76b34d4ed6d156753535050a149cc41afd4c4049554f4cee97b4",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "516b4072d96eb97ba7eea88f3b66fcf32456d38238244aea1e946d84a44fcdf1",
+              "session": "aad9a4fad185e95c9ff2484444c46a110358a4e05b41d2963041e2e56bc2d2a3",
+              "clientTrace": "fac59c9d186c76b34d4ed6d156753535050a149cc41afd4c4049554f4cee97b4",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          },
+          {
+            "turnIndex": 2,
+            "method": "GET",
+            "operation": "21ea01fe49a4951666d1f8895313cce5bc55b22750b42d671744c2f7a570efb9",
+            "clientTrace": "791559b88f0220e1f6a9b908065914aa287c107ca33781be97d9c0ad3f26b8eb",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "21ea01fe49a4951666d1f8895313cce5bc55b22750b42d671744c2f7a570efb9",
+              "session": "8e5314b7e8b5ac9fc293508e98ba3a6d88c2976af9a7ff66547030babb80b58b",
+              "clientTrace": "791559b88f0220e1f6a9b908065914aa287c107ca33781be97d9c0ad3f26b8eb",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 2,
+            "method": "DELETE",
+            "operation": "b1247c49c180ea8dd166b221f794206243442655541b3f5725ae6f4fd4a82503",
+            "clientTrace": "70b6b80b38201032984b2755424f7d2a9d6c228d8d41edf2ea5aa9f73496a1b5",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "b1247c49c180ea8dd166b221f794206243442655541b3f5725ae6f4fd4a82503",
+              "session": "8e5314b7e8b5ac9fc293508e98ba3a6d88c2976af9a7ff66547030babb80b58b",
+              "clientTrace": "70b6b80b38201032984b2755424f7d2a9d6c228d8d41edf2ea5aa9f73496a1b5",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "sample": "P13-S07",
+        "scenarioId": "FOLLOW_REGION_WARM",
+        "turnCount": 3,
+        "expectedCancellations": 3,
+        "proofs": [
+          {
+            "turnIndex": 0,
+            "method": "GET",
+            "operation": "8c4961f6f13107875fdd52da570f1a5ad7dadd447fb36fb4ff1eaca2aaf50cbc",
+            "clientTrace": "68659cf67a713acd7cfe45f57ffce131428bdcc416e837fdec43c941e3526d82",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "8c4961f6f13107875fdd52da570f1a5ad7dadd447fb36fb4ff1eaca2aaf50cbc",
+              "session": "50647f0ff0a8157672d38b00f542416edd5b47d4ac9ecbda4c8893acc7ea7b75",
+              "clientTrace": "68659cf67a713acd7cfe45f57ffce131428bdcc416e837fdec43c941e3526d82",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 0,
+            "method": "DELETE",
+            "operation": "a5b742677f08f0f71a7775a0748e755b5878d40eed0505415805a35dd379e44d",
+            "clientTrace": "8b6e28179a32e2d096bdb43de414491ace7cf10b0724ad471af70ca3330d4c02",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "a5b742677f08f0f71a7775a0748e755b5878d40eed0505415805a35dd379e44d",
+              "session": "50647f0ff0a8157672d38b00f542416edd5b47d4ac9ecbda4c8893acc7ea7b75",
+              "clientTrace": "8b6e28179a32e2d096bdb43de414491ace7cf10b0724ad471af70ca3330d4c02",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          },
+          {
+            "turnIndex": 1,
+            "method": "GET",
+            "operation": "2ab869564eacc5bd8e9567422e0ec2d65ee77ca368c9bfd3e1f49ae5daad9a66",
+            "clientTrace": "607c9f9f7ffd7ff7e41619562cc36b3e87196efeabd8aae635ee679bf6dc892d",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "2ab869564eacc5bd8e9567422e0ec2d65ee77ca368c9bfd3e1f49ae5daad9a66",
+              "session": "a4c1bc19670db1432341139aa4f3348117024a787e7978385fda668b2af3221b",
+              "clientTrace": "607c9f9f7ffd7ff7e41619562cc36b3e87196efeabd8aae635ee679bf6dc892d",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 1,
+            "method": "DELETE",
+            "operation": "0f2985fc7f26a5c2a38c1984808e5465c709fa926e4feb3b40c195500e69d861",
+            "clientTrace": "0014f7f7a3998488205d5ba9d78d15ee177e9b0824242712795717b532ed2a9c",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "0f2985fc7f26a5c2a38c1984808e5465c709fa926e4feb3b40c195500e69d861",
+              "session": "a4c1bc19670db1432341139aa4f3348117024a787e7978385fda668b2af3221b",
+              "clientTrace": "0014f7f7a3998488205d5ba9d78d15ee177e9b0824242712795717b532ed2a9c",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          },
+          {
+            "turnIndex": 2,
+            "method": "GET",
+            "operation": "f86c2037183c603781d88aae304e793c6a5f09e329491cf31b67d571c381cab3",
+            "clientTrace": "5d2d7b4a8967c3c98fa47676dbf154095cce109ffeafe205b259be928d93be17",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "f86c2037183c603781d88aae304e793c6a5f09e329491cf31b67d571c381cab3",
+              "session": "e9bb04f54cf607606f4879abc93f2a0c02fe7621dabc123868ed67089ff87296",
+              "clientTrace": "5d2d7b4a8967c3c98fa47676dbf154095cce109ffeafe205b259be928d93be17",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 2,
+            "method": "DELETE",
+            "operation": "86790bdc02825ed2533d6cd56a09cd3c528400c5498b677223c1c0fca150b606",
+            "clientTrace": "7c32d0bc9077e2aa8c44815a7b60677802e8e4f47aede6ae8647edd20f3d7e45",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "86790bdc02825ed2533d6cd56a09cd3c528400c5498b677223c1c0fca150b606",
+              "session": "e9bb04f54cf607606f4879abc93f2a0c02fe7621dabc123868ed67089ff87296",
+              "clientTrace": "7c32d0bc9077e2aa8c44815a7b60677802e8e4f47aede6ae8647edd20f3d7e45",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "sample": "P13-S08",
+        "scenarioId": "FOLLOW_REGION_WARM",
+        "turnCount": 3,
+        "expectedCancellations": 3,
+        "proofs": [
+          {
+            "turnIndex": 0,
+            "method": "GET",
+            "operation": "af3ef1c8399562cd6b4f9ade0b7085f86d47864883f82ebff71b9bc4d79a80df",
+            "clientTrace": "41caeb806960dff23b9d90283cc2632416eff4ce59ad42e4c8d8d767e4e44f4a",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "af3ef1c8399562cd6b4f9ade0b7085f86d47864883f82ebff71b9bc4d79a80df",
+              "session": "87dff3969f231568e2e17cfc07f7804c21453749c2c9f89fa4fc46aea55b1059",
+              "clientTrace": "41caeb806960dff23b9d90283cc2632416eff4ce59ad42e4c8d8d767e4e44f4a",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 0,
+            "method": "DELETE",
+            "operation": "6d2ebf54c8cac711c85f353a58e354e7c64f98c00c9d32ed2ab7150b6700e9cb",
+            "clientTrace": "7d7d1a0dd8983e94e93689c52b7e6553f63dcf1fef409b25dad936944f6f312d",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "6d2ebf54c8cac711c85f353a58e354e7c64f98c00c9d32ed2ab7150b6700e9cb",
+              "session": "87dff3969f231568e2e17cfc07f7804c21453749c2c9f89fa4fc46aea55b1059",
+              "clientTrace": "7d7d1a0dd8983e94e93689c52b7e6553f63dcf1fef409b25dad936944f6f312d",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          },
+          {
+            "turnIndex": 1,
+            "method": "GET",
+            "operation": "7c31dde67a90afd8e7fc856bcd377a93850c418ff6bc4d53cb8d165eb0ebf08c",
+            "clientTrace": "f5d8c4519be38a60279cb5b6d55de16d6cfb5974eb71569cb556aacafddf94c6",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "7c31dde67a90afd8e7fc856bcd377a93850c418ff6bc4d53cb8d165eb0ebf08c",
+              "session": "2a0c737dc7a9eeeed3010e437edb457b719c7739e1e5fe9b1c0a10c3a05cf7ac",
+              "clientTrace": "f5d8c4519be38a60279cb5b6d55de16d6cfb5974eb71569cb556aacafddf94c6",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 1,
+            "method": "DELETE",
+            "operation": "aa8e5db0d99d2c3abef67530a2338c25c84b91f0142ac8fc95e4c112a00ff7b6",
+            "clientTrace": "6b343cff4297805339f504f41beb7d9f4b9321b749386da511e3778c46e9b582",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "aa8e5db0d99d2c3abef67530a2338c25c84b91f0142ac8fc95e4c112a00ff7b6",
+              "session": "2a0c737dc7a9eeeed3010e437edb457b719c7739e1e5fe9b1c0a10c3a05cf7ac",
+              "clientTrace": "6b343cff4297805339f504f41beb7d9f4b9321b749386da511e3778c46e9b582",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          },
+          {
+            "turnIndex": 2,
+            "method": "GET",
+            "operation": "18a03001f5f5384fa2671cd3f6ced43b5334c1eface32cecff2922432a557036",
+            "clientTrace": "258d7c6e8b998dd59d55b58a7571a024b23e1e92a9c933c2017ad2e9802dd6b9",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "18a03001f5f5384fa2671cd3f6ced43b5334c1eface32cecff2922432a557036",
+              "session": "83af2de60baadfb3efa34eade7c149576135785a4535a80c2981649990d23964",
+              "clientTrace": "258d7c6e8b998dd59d55b58a7571a024b23e1e92a9c933c2017ad2e9802dd6b9",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 2,
+            "method": "DELETE",
+            "operation": "18b8b5d6c8ac95ff5f1e427c9834a6659baab6d688871004e78a943e3a55d54b",
+            "clientTrace": "740ff822d3085db510b35a4fb04cf4439ee1a8f5879a81fed13957ce191275ef",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "18b8b5d6c8ac95ff5f1e427c9834a6659baab6d688871004e78a943e3a55d54b",
+              "session": "83af2de60baadfb3efa34eade7c149576135785a4535a80c2981649990d23964",
+              "clientTrace": "740ff822d3085db510b35a4fb04cf4439ee1a8f5879a81fed13957ce191275ef",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "sample": "P13-S09",
+        "scenarioId": "FOLLOW_REGION_WARM",
+        "turnCount": 3,
+        "expectedCancellations": 3,
+        "proofs": [
+          {
+            "turnIndex": 0,
+            "method": "GET",
+            "operation": "a52e2f75c403e055e3a69b4852c03c5a7aadf4c6c0c5e479d327bb742831d30c",
+            "clientTrace": "a58865683420b246ef4b11698165f9ebe8fd1852d6cb88945160145310d8c003",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "a52e2f75c403e055e3a69b4852c03c5a7aadf4c6c0c5e479d327bb742831d30c",
+              "session": "60789434fd2cc84b83328cecc2f8716ef856c31a703a95a750e6a80ac6eef63c",
+              "clientTrace": "a58865683420b246ef4b11698165f9ebe8fd1852d6cb88945160145310d8c003",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 0,
+            "method": "DELETE",
+            "operation": "8599bdfe2fda3404bb00239ac695cb92b4b4e204398817d5a2c314b3c0352d15",
+            "clientTrace": "91f7e6b921b7db1b24824ffe7867c70eb3f7572bab197cc36dce4e7c96bce3cf",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "8599bdfe2fda3404bb00239ac695cb92b4b4e204398817d5a2c314b3c0352d15",
+              "session": "60789434fd2cc84b83328cecc2f8716ef856c31a703a95a750e6a80ac6eef63c",
+              "clientTrace": "91f7e6b921b7db1b24824ffe7867c70eb3f7572bab197cc36dce4e7c96bce3cf",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          },
+          {
+            "turnIndex": 1,
+            "method": "GET",
+            "operation": "723073f761937a5c5f761c81f144c317166452c7652314669188f8ca4d596414",
+            "clientTrace": "cf9ccc15dbc89cffe29000cd30b7ebae2d21bb221df5ffed6ebea9d5ebe9fb97",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "723073f761937a5c5f761c81f144c317166452c7652314669188f8ca4d596414",
+              "session": "5ab8bca7e2f9c75908eba1858a060df77ae79a8240c911654c0fca4be5fe56b2",
+              "clientTrace": "cf9ccc15dbc89cffe29000cd30b7ebae2d21bb221df5ffed6ebea9d5ebe9fb97",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 1,
+            "method": "DELETE",
+            "operation": "0c413051a33a889e4962968a29026b844e5a84384aaeac7aa5696161e3126457",
+            "clientTrace": "20890a0369b72ffa94138bc10d1c2f22ad526951ceeaa262b874eb8bc05756fe",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "0c413051a33a889e4962968a29026b844e5a84384aaeac7aa5696161e3126457",
+              "session": "5ab8bca7e2f9c75908eba1858a060df77ae79a8240c911654c0fca4be5fe56b2",
+              "clientTrace": "20890a0369b72ffa94138bc10d1c2f22ad526951ceeaa262b874eb8bc05756fe",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          },
+          {
+            "turnIndex": 2,
+            "method": "GET",
+            "operation": "cd297e55f5fad588a7025da3a05ddbf6785049a1c794e3c63bd63eecb0189ad0",
+            "clientTrace": "a4b94ff4f07e1b56e79fab577fd9183825b7fb1602fe633721d6fece7561b8c7",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "cd297e55f5fad588a7025da3a05ddbf6785049a1c794e3c63bd63eecb0189ad0",
+              "session": "2ad4aac8a349a1e242f814d945c11ee33dd8f8d144ab4515791e628298a83e72",
+              "clientTrace": "a4b94ff4f07e1b56e79fab577fd9183825b7fb1602fe633721d6fece7561b8c7",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 2,
+            "method": "DELETE",
+            "operation": "379e240e0317f2da1be5ea89a10372d26fbaf83c06af551d9ddd3615f4e3bcd0",
+            "clientTrace": "27303e4f013cea8cb2dac5d2e7147d6b08a9cd4427a7454faa73eba957d4e5fb",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "379e240e0317f2da1be5ea89a10372d26fbaf83c06af551d9ddd3615f4e3bcd0",
+              "session": "2ad4aac8a349a1e242f814d945c11ee33dd8f8d144ab4515791e628298a83e72",
+              "clientTrace": "27303e4f013cea8cb2dac5d2e7147d6b08a9cd4427a7454faa73eba957d4e5fb",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "sample": "P13-S10",
+        "scenarioId": "FOLLOW_JOIN_WARM",
+        "turnCount": 3,
+        "expectedCancellations": 3,
+        "proofs": [
+          {
+            "turnIndex": 0,
+            "method": "GET",
+            "operation": "5d3630526718a0ee3cda30781b43ca42a6244e8291ad2e9c81e8f4ec5286a9d0",
+            "clientTrace": "8c4bd4612ed22e191ccad48841314277423c7a4176ec3ebac1953f2d7a9228b3",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "5d3630526718a0ee3cda30781b43ca42a6244e8291ad2e9c81e8f4ec5286a9d0",
+              "session": "9765beceb3b40ddfaec5efa6e1326d39af0e2c7bdb6428cabfc1127fd485fb64",
+              "clientTrace": "8c4bd4612ed22e191ccad48841314277423c7a4176ec3ebac1953f2d7a9228b3",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 0,
+            "method": "DELETE",
+            "operation": "2335e925a387ed428e660e89192789e055859849a52cfcedf7f5d3d1d7117442",
+            "clientTrace": "018155919c0313dc7eaec9a72a9bbd8a7be30e7b16977d5e4d106c46d48c2362",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "2335e925a387ed428e660e89192789e055859849a52cfcedf7f5d3d1d7117442",
+              "session": "9765beceb3b40ddfaec5efa6e1326d39af0e2c7bdb6428cabfc1127fd485fb64",
+              "clientTrace": "018155919c0313dc7eaec9a72a9bbd8a7be30e7b16977d5e4d106c46d48c2362",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          },
+          {
+            "turnIndex": 1,
+            "method": "GET",
+            "operation": "f09e9e5a6f1067d43ddf217c3e5c33915ef358ca07006fb3843c4973ddb4abe5",
+            "clientTrace": "00423e85cbca720e24e70ffee05d1b8570591bf29ad2f3c6f98da781095fe00e",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "f09e9e5a6f1067d43ddf217c3e5c33915ef358ca07006fb3843c4973ddb4abe5",
+              "session": "51d3d00916ecdcb3e91fbd7f32a6793cd3ce658612648d95c5bf047c2c93f37b",
+              "clientTrace": "00423e85cbca720e24e70ffee05d1b8570591bf29ad2f3c6f98da781095fe00e",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 1,
+            "method": "DELETE",
+            "operation": "30eb2c4c20713bc372834c1a4c1143cf5fe59eea9cc453cb12fe20551a172588",
+            "clientTrace": "c65cbabbebe9b176f477091fd961f899c39b7ab9ecb0eacba0b35dcc46a8fec6",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "30eb2c4c20713bc372834c1a4c1143cf5fe59eea9cc453cb12fe20551a172588",
+              "session": "51d3d00916ecdcb3e91fbd7f32a6793cd3ce658612648d95c5bf047c2c93f37b",
+              "clientTrace": "c65cbabbebe9b176f477091fd961f899c39b7ab9ecb0eacba0b35dcc46a8fec6",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          },
+          {
+            "turnIndex": 2,
+            "method": "GET",
+            "operation": "04b21938f8e859ae5daa85ce64fb6a9eff56614b23a1bf597e3917f2abf151cf",
+            "clientTrace": "a522308a94afc032ffa22ed1e17267dbcb2eac8f809dc2be69812f3a61a4d75e",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "04b21938f8e859ae5daa85ce64fb6a9eff56614b23a1bf597e3917f2abf151cf",
+              "session": "fbde570be4d8fddae3d8ce0ab35ae20b3e183f7b16761677c019dbbd21817903",
+              "clientTrace": "a522308a94afc032ffa22ed1e17267dbcb2eac8f809dc2be69812f3a61a4d75e",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 2,
+            "method": "DELETE",
+            "operation": "e52f24cd04292f601f585a899d634af2e95f6715bb87b0d9caaf44cf80549d21",
+            "clientTrace": "d8c736f04ac2947585797547620bdd81b6cf4a512eda3cdcbef16850d16e8c30",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "e52f24cd04292f601f585a899d634af2e95f6715bb87b0d9caaf44cf80549d21",
+              "session": "fbde570be4d8fddae3d8ce0ab35ae20b3e183f7b16761677c019dbbd21817903",
+              "clientTrace": "d8c736f04ac2947585797547620bdd81b6cf4a512eda3cdcbef16850d16e8c30",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "sample": "P13-S11",
+        "scenarioId": "FOLLOW_JOIN_WARM",
+        "turnCount": 3,
+        "expectedCancellations": 3,
+        "proofs": [
+          {
+            "turnIndex": 0,
+            "method": "GET",
+            "operation": "cf9d2887ecca7dd160c913f90c74490d36cb40b48945cc52a39f6abdbfa364ce",
+            "clientTrace": "b345167684232061fe70f334ac249828791da4d986b964353aee98b178411470",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "cf9d2887ecca7dd160c913f90c74490d36cb40b48945cc52a39f6abdbfa364ce",
+              "session": "10e66c3c3875a00e22c2e522e155a6f28575e893975bbe5e4aeaad677649da83",
+              "clientTrace": "b345167684232061fe70f334ac249828791da4d986b964353aee98b178411470",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 0,
+            "method": "DELETE",
+            "operation": "19b43a1278ae016c1f207833aea02d4d7bf21988e4f5c470953535c49a72f48f",
+            "clientTrace": "ec53a2a3faa9423ccec57a88039e9e265cef1477e6e43d10b70b3637c97f2b15",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "19b43a1278ae016c1f207833aea02d4d7bf21988e4f5c470953535c49a72f48f",
+              "session": "10e66c3c3875a00e22c2e522e155a6f28575e893975bbe5e4aeaad677649da83",
+              "clientTrace": "ec53a2a3faa9423ccec57a88039e9e265cef1477e6e43d10b70b3637c97f2b15",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          },
+          {
+            "turnIndex": 1,
+            "method": "GET",
+            "operation": "c2d21e7b997d3702407df0dcd6d231bd5b221db14c917c170f17bbabe28b13b6",
+            "clientTrace": "938119e0e9b7bd18a47c9dd66f6f376f8498780d92035b1182e72aeb8fa687de",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "c2d21e7b997d3702407df0dcd6d231bd5b221db14c917c170f17bbabe28b13b6",
+              "session": "63e011459f1271f23b3ae385c8b067ab4b34bc1b3a63536f98edb3c12e771b9f",
+              "clientTrace": "938119e0e9b7bd18a47c9dd66f6f376f8498780d92035b1182e72aeb8fa687de",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 1,
+            "method": "DELETE",
+            "operation": "87b73536c0258f1fa678961ed9cd58427954eb977fe88219d4c30cd077f3dfe8",
+            "clientTrace": "301b754c933161a689607104f2c3b333c7b4ddcc75340a836cd136c44a994be0",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "87b73536c0258f1fa678961ed9cd58427954eb977fe88219d4c30cd077f3dfe8",
+              "session": "63e011459f1271f23b3ae385c8b067ab4b34bc1b3a63536f98edb3c12e771b9f",
+              "clientTrace": "301b754c933161a689607104f2c3b333c7b4ddcc75340a836cd136c44a994be0",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          },
+          {
+            "turnIndex": 2,
+            "method": "GET",
+            "operation": "e770b75a24a4415fc17a8d64c60af696e24f46f3d74c8dab1e3fa15d82f5b883",
+            "clientTrace": "712262a4b4c686cc1af3d5020ab549ca6c8e339115bb6ab4485b593155dd75bd",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "e770b75a24a4415fc17a8d64c60af696e24f46f3d74c8dab1e3fa15d82f5b883",
+              "session": "91d887890edc71767426a3d984fb4565be858891a91537f8c7a7dcd93c5b4940",
+              "clientTrace": "712262a4b4c686cc1af3d5020ab549ca6c8e339115bb6ab4485b593155dd75bd",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 2,
+            "method": "DELETE",
+            "operation": "203bcb831b4333dffbc1cd81cf93f0dac8776f333ef1a2bfab46be07366c2f62",
+            "clientTrace": "96ccf46dfd3489a6c1cc0c0ebf46b8e20def947c6973a74b9d7b6fe1373f8d5b",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "203bcb831b4333dffbc1cd81cf93f0dac8776f333ef1a2bfab46be07366c2f62",
+              "session": "91d887890edc71767426a3d984fb4565be858891a91537f8c7a7dcd93c5b4940",
+              "clientTrace": "96ccf46dfd3489a6c1cc0c0ebf46b8e20def947c6973a74b9d7b6fe1373f8d5b",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "sample": "P13-S12",
+        "scenarioId": "FOLLOW_JOIN_WARM",
+        "turnCount": 3,
+        "expectedCancellations": 3,
+        "proofs": [
+          {
+            "turnIndex": 0,
+            "method": "GET",
+            "operation": "1de3f1941d299624ad6385d27a4fcd171253418c911c6e93eaf87c51d8588b78",
+            "clientTrace": "3d86c58e90916f41d6271ad1c4f140690f97c19b10eb393fc9bb0f89af9fd04f",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "1de3f1941d299624ad6385d27a4fcd171253418c911c6e93eaf87c51d8588b78",
+              "session": "f52134499a301f20515eac8452af2c45c12765f0013781530f95f386ae8e42bd",
+              "clientTrace": "3d86c58e90916f41d6271ad1c4f140690f97c19b10eb393fc9bb0f89af9fd04f",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 0,
+            "method": "DELETE",
+            "operation": "b45e88f034cbe94e7bc99be4cc780d4f6236b55ed547f4b75337a32d8ab48c0f",
+            "clientTrace": "d5da8f53117e38a3eea8b0386f9f7a06e67a4d3edc922afc493b6bce66c25393",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "b45e88f034cbe94e7bc99be4cc780d4f6236b55ed547f4b75337a32d8ab48c0f",
+              "session": "f52134499a301f20515eac8452af2c45c12765f0013781530f95f386ae8e42bd",
+              "clientTrace": "d5da8f53117e38a3eea8b0386f9f7a06e67a4d3edc922afc493b6bce66c25393",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          },
+          {
+            "turnIndex": 1,
+            "method": "GET",
+            "operation": "4b634ff311290b772e3d6b7c93277d721a6bc5dcf2da797c547796e5fbf48572",
+            "clientTrace": "52e0b98fbcc1958649222190a04a095f985178d69e1c807c59533caf7177ab65",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "4b634ff311290b772e3d6b7c93277d721a6bc5dcf2da797c547796e5fbf48572",
+              "session": "5a7748febac664c5d0847d824dcd21214475efe5c8266005dc00605dbec1081c",
+              "clientTrace": "52e0b98fbcc1958649222190a04a095f985178d69e1c807c59533caf7177ab65",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 1,
+            "method": "DELETE",
+            "operation": "ef7bd757459f1e1e80e9a926020046bc975f8d87e2444ebcb276df795b902820",
+            "clientTrace": "dba43eb8890fd7ca66730f5eccc0782f12fbe044b64a20c2340ed1559ad9d025",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "ef7bd757459f1e1e80e9a926020046bc975f8d87e2444ebcb276df795b902820",
+              "session": "5a7748febac664c5d0847d824dcd21214475efe5c8266005dc00605dbec1081c",
+              "clientTrace": "dba43eb8890fd7ca66730f5eccc0782f12fbe044b64a20c2340ed1559ad9d025",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          },
+          {
+            "turnIndex": 2,
+            "method": "GET",
+            "operation": "5cea7627c64b5557cd6e6e17792fa719e0f2c229de2e4ff6a31be5cc22f6cba1",
+            "clientTrace": "41bb9541fbe4c21305308e0ca639e9c241dce200e469c930e3529b0e0f99b11f",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "5cea7627c64b5557cd6e6e17792fa719e0f2c229de2e4ff6a31be5cc22f6cba1",
+              "session": "c452ea4b55f5686ddac0164fcfac7486ac313ad613ce06f8bb2fe1ce7d7abb8a",
+              "clientTrace": "41bb9541fbe4c21305308e0ca639e9c241dce200e469c930e3529b0e0f99b11f",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 2,
+            "method": "DELETE",
+            "operation": "f4870c5d992ce504cbf49fe0a111928d609357f05c5bd8b5d25852894ad02dbc",
+            "clientTrace": "8ca0440585b34d286de5828e986cf5b784515251c6bbe02e28ce7b0d0985ae04",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "f4870c5d992ce504cbf49fe0a111928d609357f05c5bd8b5d25852894ad02dbc",
+              "session": "c452ea4b55f5686ddac0164fcfac7486ac313ad613ce06f8bb2fe1ce7d7abb8a",
+              "clientTrace": "8ca0440585b34d286de5828e986cf5b784515251c6bbe02e28ce7b0d0985ae04",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "sample": "P13-S13",
+        "scenarioId": "JOIN_WARM",
+        "turnCount": 1,
+        "expectedCancellations": 1,
+        "proofs": [
+          {
+            "turnIndex": 0,
+            "method": "GET",
+            "operation": "4975c962c7b4a24a3ad47543a51f0f5c60397fc58e727282c0c520fe0fcb47c6",
+            "clientTrace": "466e976646833d0cebbb876cf96c1c9ed6b7a11f30197a6faafae79f05a6e0ae",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "4975c962c7b4a24a3ad47543a51f0f5c60397fc58e727282c0c520fe0fcb47c6",
+              "session": "a1b593c3cbca2aff2abedc350394edcc62ebba6780fe4513c71501ffb9899a95",
+              "clientTrace": "466e976646833d0cebbb876cf96c1c9ed6b7a11f30197a6faafae79f05a6e0ae",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 0,
+            "method": "DELETE",
+            "operation": "29e5b42278d02184a5ee0488e92775aff5495707b05e9da22d735a4a290dac81",
+            "clientTrace": "e8be1cd0d571b28197ab64acbdb128e35be5d6c66efadb676e9e5dca4003ca44",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "29e5b42278d02184a5ee0488e92775aff5495707b05e9da22d735a4a290dac81",
+              "session": "a1b593c3cbca2aff2abedc350394edcc62ebba6780fe4513c71501ffb9899a95",
+              "clientTrace": "e8be1cd0d571b28197ab64acbdb128e35be5d6c66efadb676e9e5dca4003ca44",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "sample": "P13-S14",
+        "scenarioId": "JOIN_WARM",
+        "turnCount": 1,
+        "expectedCancellations": 1,
+        "proofs": [
+          {
+            "turnIndex": 0,
+            "method": "GET",
+            "operation": "b177fa7590d5642cb70e7bb7e6f153067c322a95b289b543e6396df72ecfe0dc",
+            "clientTrace": "78316588cf9385883d22968bd08eee76d88ab69005a8c6e8ddb9d97853d62547",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "b177fa7590d5642cb70e7bb7e6f153067c322a95b289b543e6396df72ecfe0dc",
+              "session": "3e6e82968beec158fbc31a9a54fe809397b0b5dc68a7697897e6a1d7283cc385",
+              "clientTrace": "78316588cf9385883d22968bd08eee76d88ab69005a8c6e8ddb9d97853d62547",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 0,
+            "method": "DELETE",
+            "operation": "633f180abc5a995f6d5ca17ecb2944063eef292cddf24240b445afd2f3a41b65",
+            "clientTrace": "52aed8e670882dafa39c66bcac8bf35ce9b3f8dca656b53a14f4ac7c23282295",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "633f180abc5a995f6d5ca17ecb2944063eef292cddf24240b445afd2f3a41b65",
+              "session": "3e6e82968beec158fbc31a9a54fe809397b0b5dc68a7697897e6a1d7283cc385",
+              "clientTrace": "52aed8e670882dafa39c66bcac8bf35ce9b3f8dca656b53a14f4ac7c23282295",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "sample": "P13-S15",
+        "scenarioId": "JOIN_WARM",
+        "turnCount": 1,
+        "expectedCancellations": 1,
+        "proofs": [
+          {
+            "turnIndex": 0,
+            "method": "GET",
+            "operation": "47e2f679305772c57f34cec09fcf8b1e3b106c1311206eb1df1bd20f9889ba98",
+            "clientTrace": "a7a5feec53f6a8270c7ef1e854694375fee075c098f2aac30a956eacbf3dd0d9",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "47e2f679305772c57f34cec09fcf8b1e3b106c1311206eb1df1bd20f9889ba98",
+              "session": "dbf0d6f1761c48e67e96d091eda42ae53863228557944a9c38d14cf5df3d27ca",
+              "clientTrace": "a7a5feec53f6a8270c7ef1e854694375fee075c098f2aac30a956eacbf3dd0d9",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 0,
+            "method": "DELETE",
+            "operation": "4240462c110c91a3656a7782d81207416560f056083089015d533f590161dc8a",
+            "clientTrace": "d66492e0edfc89ad8e82147d9e5c304e3bf1c0185c6b82771da78a6faec2a42b",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "4240462c110c91a3656a7782d81207416560f056083089015d533f590161dc8a",
+              "session": "dbf0d6f1761c48e67e96d091eda42ae53863228557944a9c38d14cf5df3d27ca",
+              "clientTrace": "d66492e0edfc89ad8e82147d9e5c304e3bf1c0185c6b82771da78a6faec2a42b",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "highlightedSessions": [
+      {
+        "sample": "P13-S01",
+        "scenarioId": "SIMPLE_WARM",
+        "turnCount": 1,
+        "expectedCancellations": 1,
+        "proofs": [
+          {
+            "turnIndex": 0,
+            "method": "GET",
+            "operation": "c3efb58f4b0b2a5e0392b3e1ab9a92dfe31ca5db4ac0d7928007084e808dd283",
+            "clientTrace": "418c9f4ce0a05db133e014df53caa5f674783502f9ebd88f76024998755a5592",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "c3efb58f4b0b2a5e0392b3e1ab9a92dfe31ca5db4ac0d7928007084e808dd283",
+              "session": "60857690aa07095aeacd7a12aef00c252d12d8ea7c4e272bf07c618b7e5bc4a9",
+              "clientTrace": "418c9f4ce0a05db133e014df53caa5f674783502f9ebd88f76024998755a5592",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 0,
+            "method": "DELETE",
+            "operation": "0d4ff3d46c84e8e23fd1bfacb8bf74f660c9c31a4ea3464ee212dc27a15cba10",
+            "clientTrace": "3d3541588e1cf822fd32cdfe65775691d52221d118f52772843fd9db5743bbd0",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "0d4ff3d46c84e8e23fd1bfacb8bf74f660c9c31a4ea3464ee212dc27a15cba10",
+              "session": "60857690aa07095aeacd7a12aef00c252d12d8ea7c4e272bf07c618b7e5bc4a9",
+              "clientTrace": "3d3541588e1cf822fd32cdfe65775691d52221d118f52772843fd9db5743bbd0",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "sample": "P13-S12",
+        "scenarioId": "FOLLOW_JOIN_WARM",
+        "turnCount": 3,
+        "expectedCancellations": 3,
+        "proofs": [
+          {
+            "turnIndex": 0,
+            "method": "GET",
+            "operation": "1de3f1941d299624ad6385d27a4fcd171253418c911c6e93eaf87c51d8588b78",
+            "clientTrace": "3d86c58e90916f41d6271ad1c4f140690f97c19b10eb393fc9bb0f89af9fd04f",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "1de3f1941d299624ad6385d27a4fcd171253418c911c6e93eaf87c51d8588b78",
+              "session": "f52134499a301f20515eac8452af2c45c12765f0013781530f95f386ae8e42bd",
+              "clientTrace": "3d86c58e90916f41d6271ad1c4f140690f97c19b10eb393fc9bb0f89af9fd04f",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 0,
+            "method": "DELETE",
+            "operation": "b45e88f034cbe94e7bc99be4cc780d4f6236b55ed547f4b75337a32d8ab48c0f",
+            "clientTrace": "d5da8f53117e38a3eea8b0386f9f7a06e67a4d3edc922afc493b6bce66c25393",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "b45e88f034cbe94e7bc99be4cc780d4f6236b55ed547f4b75337a32d8ab48c0f",
+              "session": "f52134499a301f20515eac8452af2c45c12765f0013781530f95f386ae8e42bd",
+              "clientTrace": "d5da8f53117e38a3eea8b0386f9f7a06e67a4d3edc922afc493b6bce66c25393",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          },
+          {
+            "turnIndex": 1,
+            "method": "GET",
+            "operation": "4b634ff311290b772e3d6b7c93277d721a6bc5dcf2da797c547796e5fbf48572",
+            "clientTrace": "52e0b98fbcc1958649222190a04a095f985178d69e1c807c59533caf7177ab65",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "4b634ff311290b772e3d6b7c93277d721a6bc5dcf2da797c547796e5fbf48572",
+              "session": "5a7748febac664c5d0847d824dcd21214475efe5c8266005dc00605dbec1081c",
+              "clientTrace": "52e0b98fbcc1958649222190a04a095f985178d69e1c807c59533caf7177ab65",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 1,
+            "method": "DELETE",
+            "operation": "ef7bd757459f1e1e80e9a926020046bc975f8d87e2444ebcb276df795b902820",
+            "clientTrace": "dba43eb8890fd7ca66730f5eccc0782f12fbe044b64a20c2340ed1559ad9d025",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "ef7bd757459f1e1e80e9a926020046bc975f8d87e2444ebcb276df795b902820",
+              "session": "5a7748febac664c5d0847d824dcd21214475efe5c8266005dc00605dbec1081c",
+              "clientTrace": "dba43eb8890fd7ca66730f5eccc0782f12fbe044b64a20c2340ed1559ad9d025",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          },
+          {
+            "turnIndex": 2,
+            "method": "GET",
+            "operation": "5cea7627c64b5557cd6e6e17792fa719e0f2c229de2e4ff6a31be5cc22f6cba1",
+            "clientTrace": "41bb9541fbe4c21305308e0ca639e9c241dce200e469c930e3529b0e0f99b11f",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "5cea7627c64b5557cd6e6e17792fa719e0f2c229de2e4ff6a31be5cc22f6cba1",
+              "session": "c452ea4b55f5686ddac0164fcfac7486ac313ad613ce06f8bb2fe1ce7d7abb8a",
+              "clientTrace": "41bb9541fbe4c21305308e0ca639e9c241dce200e469c930e3529b0e0f99b11f",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": false
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 2,
+            "method": "DELETE",
+            "operation": "f4870c5d992ce504cbf49fe0a111928d609357f05c5bd8b5d25852894ad02dbc",
+            "clientTrace": "8ca0440585b34d286de5828e986cf5b784515251c6bbe02e28ce7b0d0985ae04",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "f4870c5d992ce504cbf49fe0a111928d609357f05c5bd8b5d25852894ad02dbc",
+              "session": "c452ea4b55f5686ddac0164fcfac7486ac313ad613ce06f8bb2fe1ce7d7abb8a",
+              "clientTrace": "8ca0440585b34d286de5828e986cf5b784515251c6bbe02e28ce7b0d0985ae04",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "sample": "P13-S03",
+        "scenarioId": "SIMPLE_WARM",
+        "turnCount": 1,
+        "expectedCancellations": 1,
+        "proofs": [
+          {
+            "turnIndex": 0,
+            "method": "GET",
+            "operation": "4996c7cf4417bc507432522ed2a2ef52f4fe39dca12a37e09b06faa21121ec3d",
+            "clientTrace": "25a7d156a43bd462b98cbdf5c6a6fcc4e5dc8f95faa0621d477f94f7709bc299",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "4996c7cf4417bc507432522ed2a2ef52f4fe39dca12a37e09b06faa21121ec3d",
+              "session": "f816205216e971e87d6e0f2a7117a318eeef37c0a601a8adc8b3dbccb1332b96",
+              "clientTrace": "25a7d156a43bd462b98cbdf5c6a6fcc4e5dc8f95faa0621d477f94f7709bc299",
+              "outcome": "error",
+              "category": "cancelled",
+              "terminal": "response_failed",
+              "preparedStatus": 200,
+              "reason": "subscription_client_closed",
+              "cleanupPhase": "response_failed",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "timersCleared": true,
+                "deleteTriggered": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_failed"
+              ]
+            }
+          },
+          {
+            "turnIndex": 0,
+            "method": "DELETE",
+            "operation": "573b86992464006efc75bbdcb4ba909555a48857fe24c70c0a9f9241d4a8102b",
+            "clientTrace": "544d24cc8ee506ba89f466f3281bfd5ccff7a21c6e90571f46ad147371cc0a96",
+            "cancelRequested": true,
+            "taskComplete": true,
+            "ledgerMatched": true,
+            "ledger": {
+              "operation": "573b86992464006efc75bbdcb4ba909555a48857fe24c70c0a9f9241d4a8102b",
+              "session": "f816205216e971e87d6e0f2a7117a318eeef37c0a601a8adc8b3dbccb1332b96",
+              "clientTrace": "544d24cc8ee506ba89f466f3281bfd5ccff7a21c6e90571f46ad147371cc0a96",
+              "outcome": "ok",
+              "category": null,
+              "terminal": "response_delivered",
+              "preparedStatus": 200,
+              "reason": null,
+              "cleanupPhase": "response_delivered",
+              "cleanup": {
+                "sessionInflight": 0,
+                "released": true,
+                "leaked": false,
+                "releaseFailed": false,
+                "upstreamDestroyed": true,
+                "sessionDeleted": true
+              },
+              "eventPhases": [
+                "received",
+                "request_admitted",
+                "response_prepared",
+                "response_delivered"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "transcripts": {
+    "count": 15,
+    "bindingErrors": [],
+    "distinctDigests": 15,
+    "modelCounts": [
+      1,
+      1,
+      1,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      1,
+      1,
+      1
+    ]
+  }
+}
