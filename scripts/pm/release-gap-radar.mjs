@@ -456,6 +456,25 @@ export function analyzeRelease({
     });
   }
 
+  // While the release scope is frozen, the active backlog can record non-core
+  // corrections. Never derive approval from an arbitrary mention or change a blocker.
+  const corrections = parseMarkdownSectionTable(backlogTexts[0] ?? "", /^### 非核心范围勘误\s*$/);
+  const corrected = new Set();
+  for (const row of corrections.rows) {
+    const [train, id, action, target, reason] = row.map(stripCodeAndBold);
+    if (train !== version) continue;
+    const current = stripCodeAndBold(demand.get(id)?.targetVersion);
+    const add = action === "补列" && target === version && !nonCoreTrackedIds.has(id);
+    const defer = action === "顺延" && target !== version && nonCoreTrackedIds.has(id);
+    if (!reason || !target || current !== target || blockerIdSet.has(id) || corrected.has(id) || !(add || defer)) {
+      scopeAlignmentIssues.push(`${id} 非核心范围勘误与 ${version} 范围单或需求池不一致`);
+      continue;
+    }
+    corrected.add(id);
+    if (add) nonCoreTrackedIds.add(id);
+    else nonCoreTrackedIds.delete(id);
+  }
+
   for (const [id, entry] of demand.entries()) {
     const tv = stripCodeAndBold(entry.targetVersion);
     if (tv === version && !blockerIdSet.has(id) && !nonCoreTrackedIds.has(id)) {

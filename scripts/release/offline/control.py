@@ -26,7 +26,12 @@ def current():
 
 
 def config(p):
-    cfg = d.read(Path(f"docs/releases/offline/{p['version']}.json"))
+    version = p["version"]
+    d.require(re.fullmatch(r"\d+\.\d+\.\d+", version), "invalid product version")
+    # The original 0.44.2 config is part of the frozen release record.
+    # New inputs belong to the delivery tool, never to docs/releases.
+    directory = Path("docs/releases/offline") if version == "0.44.2" else Path(__file__).parent / "config"
+    cfg = d.read(directory / f"{version}.json")
     d.require(cfg["version"] == p["version"] and len(cfg["baselines"]) == 2
               and len(set(cfg["baselines"])) == 2 and cfg["changes"] and cfg["limitations"], "review scope first")
     return cfg

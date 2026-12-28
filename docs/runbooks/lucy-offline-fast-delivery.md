@@ -27,7 +27,7 @@ impact 只提供建议。未知变更、帮助正文、打包脚本和部署示�
 
 - 仓库管理员将 lucy-customer-build、lucy-customer-publish、lucy-customer-latest 三个 GitHub Environment 的部署分支限制到受保护的 main。为发布与 Latest 分别设置审核人，禁止自批。构建前取得委托人对指定 SHA、批次的镜像和封包授权，只有构建授权时走原 SOP，停在封包前。
 - build 与 publish 的环境密钥 `LUCY_DELIVERY_KEY` 使用同一个高熵随机单行值（至少 32 字符）。只在传输步骤注入，严禁放入命令参数、仓库、日志或公共附件。发布和 Latest 环境分别配置仅限客户仓 Contents 写权限的 `LUCY_CUSTOMER_TOKEN`，不设置为全仓密钥。未配置时保留手工 SOP，禁止降级到明文。
-- 版本负责人在定稿前审核 [版本说明和两条基线](../releases/offline/0.45.0.json)。新版本同路径另建版本文件，两条基线使用 `产品版本@修订号`，须为两个不同的旧版本。仅兼容 0.44.2 的原版本号配置。按修订号核对历史台账中的归档名、SHA256 和配置 ID。若选中 customerPublication，须与 offlineDeliveryPreparation 的来源、修订和归档记录一致。禁止动态取 Latest 或退回其他修订。新版本须复核三份说明的术语、限制与适用客户。检查原生 amd64、并行 runner 配额、存储、GitHub 连通性和人工恢复计划。
+- 版本负责人在定稿前审核 [版本说明和两条基线](../../scripts/release/offline/config/0.45.0.json)。在 `scripts/release/offline/config/<产品版本>.json` 维护交付输入。开发中不改 `docs/releases/` 发布保留区。两条基线使用 `产品版本@修订号`，须为两个不同的旧版本。仅 0.44.2 继续读取[原配置](../releases/offline/0.44.2.json)，新版本缺少配置即停止。按修订号核对历史台账中的归档名、SHA256 和配置 ID。若选中 customerPublication，须与 offlineDeliveryPreparation 的来源、修订和归档记录一致。禁止动态取 Latest 或退回其他修订。新版本须复核三份说明的术语、限制与适用客户。检查原生 amd64、并行 runner 配额、存储、GitHub 连通性和人工恢复计划。
 
 ## 3. 操作与审批
 

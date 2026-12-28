@@ -99,6 +99,17 @@ class Contracts(unittest.TestCase):
             with self.assertRaises(ValueError):
                 c.check_source(dict(run, **change), P, "repack")
 
+    def test_config_locations_and_missing_inputs(self):
+        for version, suffix in (("0.44.2", "docs/releases/offline/0.44.2.json"),
+                                ("0.45.0", "scripts/release/offline/config/0.45.0.json")):
+            with self.subTest(version=version), patch.object(c.d, "read", side_effect=FileNotFoundError) as read:
+                with self.assertRaises(FileNotFoundError):
+                    c.config(dict(version=version))
+                read.assert_called_once()
+                self.assertEqual(read.call_args.args[0].resolve(), Path(suffix).resolve())
+        with self.assertRaises(ValueError):
+            c.config(dict(version="../0.45.0"))
+
     def test_pinned_upgrade_packages(self):
         old = c.baselines(dict(version="0.45.0"))
         self.assertEqual([(b["revision"], b["sha256"], b["image"]["configId"]) for b in old], [

@@ -12,6 +12,10 @@
 - `docs/roadmap/` 放上述方向、清单与作战进度板文档（`lint:spec-docs` 校验索引登记 `index`、头部 `状态 / 授权边界` 元数据 `metadata`、中文状态词 `status-vocab` 与作废句 `stale-status`，不强制 `-plan.md` 后缀与五段施工小节）。
 - 脚手架：`npm run new:roadmap -- <slug> [--title "..."]`（实施 Plan 请用 `npm run new:plan -- <slug>`）。
 
+## 0.45 客户集成验证安排（2026-12-28）
+
+按[需求台勘误](../backlog/README.md#offline-20261228)，`20261228-r1` 保留 REQ-0230 已合入的治理统计修复，专项 UAT 独立跟进。REQ-030-089 的错误提示、手动重试及晚到终态查询修复顺延至 `v0.45.x`。两项均不阻断本次出包，实际结果见[测试台](../qa/uat/INDEX.md)。
+
 <a id="req0207"></a>
 ## REQ-0207 版本安排（2026-12-28）
 
