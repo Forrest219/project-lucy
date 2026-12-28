@@ -4,9 +4,9 @@
 |---|---|
 | 文档类型 / 版本 | 实施计划 / v1.0 / 2026-12-28 |
 | 稳定 ID | REQ-0339 · P1 · 目标版本 `—` · 不入核心分母 |
-| 状态 | S2｜v1.0 终稿已确权，待开发授权 |
+| 状态 | S3｜v1.0 终稿已确权，2026-12-28 获开发授权，整改中 |
 | 独立终审 | [2026-12-28 R2 通过](../reviews/2026-12-28-req0339-s2-independent-review.md) · 遗留阻断 0 |
-| 授权边界 | 2026-12-28 委托人批准 P1 独立立项、排查、设计及终稿确权。S3 须另行授权 |
+| 授权边界 | 2026-12-28 委托人批准 P1 独立立项、排查、设计及终稿确权。同日获 S3 四批开发及验收授权，通过后才收口 |
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [同编号 Spec](../specs/lucy-20261228-req0339-read-source-join-visibility-spec.md) · [愿景](../governance/vision.md) §1、5、6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) |
 | 架构对齐 | AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AR-05 · MCP §6.3 |
