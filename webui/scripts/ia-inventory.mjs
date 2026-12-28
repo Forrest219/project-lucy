@@ -1,5 +1,6 @@
 // One static inventory for both docs-only CI and WebUI pretest. Never import the app.
 import ts from "typescript";
+import { linesOf } from "../../scripts/governance/standards.mjs";
 
 export const navFile = "webui/src/app/navigation.ts";
 export const iaFile = "webui/docs/06-navigation-ia.md";
@@ -55,7 +56,7 @@ export function navigation(text) {
 }
 
 function table(text, pattern) {
-  const lines = text.replace(/^```[^]*?^```/gm,"").split(/\r?\n/);
+  const lines = linesOf(text);
   const start = lines.findIndex(l => pattern.test(l));
   if (start === -1 || !/^\|\s*:?-/.test(lines[start+1])) throw new Error("找不到现行表头 " + pattern);
   const rows = [];
@@ -91,7 +92,7 @@ export function inventory(read) {
     unique(ia.map(row => row[2]));
     equal(unique(nav.map(row => JSON.stringify(row))), unique(ia.map(row => JSON.stringify(row))));
     file = refinementFile;
-    const section = read(file).split(/^## 3\. .*入口清单\s*$/m)[1]?.split(/^## /m)[0] ?? "";
+    const section = linesOf(read(file)).join("\n").split(/^## 3\. .*入口清单\s*$/m)[1]?.split(/^## /m)[0] ?? "";
     const groups = table(section, /^\| 分组 \| 入口（共 \d+ 项/);
     const names = groups.flatMap(([group, labels]) => {
       const m = group.match(/^(.+?)（(\d+)）$/);

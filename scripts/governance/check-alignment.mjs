@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { catalog, metadata, registration, architecture, sources, legacyFile } from "./standards.mjs";
+import { requirementId, catalog, metadata, registration, architecture, sources, legacyFile } from "./standards.mjs";
 import { migration, impacts, snapshot } from "./alignment-baseline.mjs";
 import { inventory, navFile, iaFile, refinementFile } from "../../webui/scripts/ia-inventory.mjs";
 
@@ -36,7 +36,7 @@ export function checkAlignment(root, paths, tracked, only) {
     const doc = files.get(file);
     const result = architecture(file, doc.rows, index);
     for (const ref of result.refs) {
-      refs.push({...ref, req: doc.text.match(/\bREQ-\d+(?:-\d+)?\b/)?.[0]});
+      refs.push({...ref, req: requirementId(doc.text)});
       if (relevant(file)) dependencies.add(ref.owner);
     }
     const issues = [...result.errors, ...registration({

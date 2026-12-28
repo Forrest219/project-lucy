@@ -1207,7 +1207,7 @@ test("S0 与 S4.1/S4.2：阶段码合法、S0 禁授权口令、Spec 自身状�
 });
 
 test("REQ-0334 SC-04 非法架构定义与同名正文不能提供有效依据", () => {
-  for (const token of ["MCP §999.99", "MCP ADR-99", "MCP Phase 9", "AUTH-99", "治理面 §3.1", "AR-99", "ADJ-999", " "]) {
+  for (const token of ["MCP §999.99", "MCP ADR-99", "MCP Phase 9", "AUTH-99", "治理面 §3.1", "AR-99", "ADJ-999", "M C P § 6 . 3", "MCP §6. 3", " "]) {
     const doc = SPEC_HEADER.replace("| 状态 |", "| 架构对齐 | " + token + " |\n| 状态 |");
     assert.ok(collectArchAlignViolations(SPEC, doc).length, token);
   }
@@ -1215,7 +1215,7 @@ test("REQ-0334 SC-04 非法架构定义与同名正文不能提供有效依据",
 
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { architecture, catalog, legacyFile, metadata, registration, sources } from "./governance/standards.mjs";
+import { requirementId, architecture, catalog, legacyFile, metadata, registration, sources } from "./governance/standards.mjs";
 import { eventBase, impacts, migration, snapshot } from "./governance/alignment-baseline.mjs";
 import { iaFile, inventory, navFile, refinementFile } from "../webui/scripts/ia-inventory.mjs";
 
@@ -1232,7 +1232,7 @@ test("REQ-0334 SC-02/03 新文件、条件字段、文件边界及旧修辞", ()
   for (const file of [SPEC,PLAN,"docs/roadmap/lucy-20261228-sample.md"]) {
     assert.deepEqual(registered334(file,scope334),[]);
     assert.deepEqual(registered334(file,"",{legacy:true}),[]);
-    for (const text of ["",scope334.repeat(2),scope334.replace("仅修订索引","待填"),
+    for (const text of ["",scope334.replace("[规则](../governance/vision.md)","`[规则](../governance/vision.md)`"),scope334.repeat(2),scope334.replace("仅修订索引","待填"),
       ...["架构","产品取舍","WebUI","不适用、架构","代码"].map(s => scope334.replace("不适用",s)),
       ...["../../missing.md","../governance/vision.md#x",path.basename(file),"../../../outside.md","/abs.md","https://example.org/a.md"]
         .map(s => scope334.replace("../governance/vision.md",s))
@@ -1264,16 +1264,26 @@ test("REQ-0334 SC-05/06 正式定义、诱饵、版本及双向反查", () => {
     const modified = catalog(f=>f===sources[kind] ? change(read334(f)) : read334(f));
     assert.ok(modified.errors.length, kind);
   }
-  const decoys = "\n~~~text\n### 5.3 fake\n~~~\n<!-- ### 5.3 fake -->\n## 修订记录\n### 5.3 fake\n| AUTH-99 | fake |\n";
+  const decoys = "\n    ### 5.3 fake\n~~~text\n### 5.3 fake\n~~~\n<!-- ### 5.3 fake -->\n## 修订记录\n### 5.3 fake\n| AUTH-99 | fake |\n";
   const altered = f => f===sources.MCP ? read334(f)+decoys : read334(f);
   assert.equal(catalog(altered).definitions.has("MCP§5.3"),false);
   const old = new Map(Object.values(sources).map(f=>[f,read334(f)]));
+  const registry = "lucy-20261212-mcp-tool-registry-and-compatibility";
+  const registrySpec = "docs/specs/" + registry + "-spec.md";
+  const registryPlan = "docs/plans/" + registry + "-plan.md";
+  assert.equal(requirementId(read334("docs/specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md")), "REQ-0176");
+  assert.equal(requirementId(read334(registrySpec)), "REQ-0252");
+  assert.equal(requirementId(read334(registryPlan)), undefined);
+  old.set(registrySpec, read334(registrySpec));
+  old.set(registryPlan, read334(registryPlan));
   old.set(SPEC,intro334+"| 架构对齐 | MCP §6.3 |");
   for (const change of [s=>s.replace("### 6.3 ","### 6.99 "), s=>s+"\n语义改动"]) {
     const read = f=>f===sources.MCP ? change(read334(f)) : read334(f);
     const next = catalog(read);
     const report = impacts(old,read,next,[{owner:sources.MCP,key:"MCP§5",file:PLAN,line:4}]).join("\n");
     assert.ok(report.includes(SPEC) && report.includes(PLAN));
+    assert.match(report, /MCP§6\.3 .*compatibility-spec\.md:\d+ REQ-0252/);
+    assert.doesNotMatch(report, /compatibility-plan\.md:\d+ REQ-/);
     if (read(sources.MCP).includes("### 6.99 ")) assert.match(report,/-MCP§6\.3.*\+MCP§6\.99/);
   }
   for (const f of ["docs/specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md",
@@ -1288,6 +1298,9 @@ test("REQ-0334 SC-05/06 正式定义、诱饵、版本及双向反查", () => {
 
 test("REQ-0334 SC-08 同数量替换、动态表达式、重复和缺少路由均失败", () => {
   assert.deepEqual(inventory(read334),[]);
+  for (const doc of [iaFile, refinementFile]) {
+    assert.equal(inventory(f=>f===doc ? "<!--\n"+read334(f)+"\n-->" : read334(f))[0].file,doc);
+  }
   for (const [file,from,to] of [
     [navFile,'to: "/overview"','to: "/other"'],[navFile,'to: "/overview"','to: route()'],
     [navFile,"topLevelEntry,","topLevelEntry, topLevelEntry,"],[navFile,"topLevelEntry,",""],

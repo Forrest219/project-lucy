@@ -25,6 +25,7 @@ export function linesOf(text) {
       if (end.length >= fence.length && [...end].every(c => c === fence[0])) fence = "";
       return "";
     }
+    if (!comment && /^(?: {4}| *\t)/.test(line)) return "";
     if (comment) line = "<!--" + line;
     line = line.replace(/<!--.*?-->/g, "");
     comment = line.includes("<!--");
@@ -32,6 +33,20 @@ export function linesOf(text) {
     fence = line.match(/^\s*(`{3,}|~{3,})/)?.[1] ?? "";
     return fence ? "" : line.trim();
   });
+}
+
+// Older contracts put ledger identity in a second header table. Mentions in
+// status, cross-references and body examples never identify the owning REQ.
+export function requirementId(text) {
+  const ids = new Set();
+  for (const line of linesOf(text.split("\n", 60).join("\n"))) {
+    if (/^#{2,6}\s/.test(line)) break;
+    if (!line.startsWith("|")) continue;
+    const [key, value] = cells(line);
+    if (!["稳定 ID", "需求编号", "需求正文", "关联需求"].includes(key)) continue;
+    for (const match of (value ?? "").matchAll(/\bREQ-\d+(?:-\d+)?\b/g)) ids.add(match[0]);
+  }
+  return ids.size === 1 ? [...ids][0] : undefined;
 }
 
 export function metadata(text) {
@@ -125,7 +140,7 @@ export function architecture(file, rows, index) {
     for (const token of tokens) {
       const key = tokenKey(token);
       const owner = sources[kindOf(key)];
-      if (!owner || !/^(?:MCP(?:§\d+(?:\.\d+)*|ADR-\d{1,2}|PHASE\d)|治理面§\d+(?:\.\d+)*|AUTH-\d{1,2}|AR-\d{1,2}|ADJ-\d{1,3})$/.test(key)) {
+      if (!owner || !/^(?:(?:MCP|治理面)\s*§\s*\d+(?:\.\d+)*|MCP\s*(?:ADR-\d{2}|Phase\s+\d+)|(?:AUTH|AR)-\d{2}|ADJ-\d{3})$/i.test(token)) {
         fail(line, "「架构对齐」引用无法识别：" + token + "，请核对框架编号");
         continue;
       }
@@ -165,7 +180,7 @@ export function registration({ root, file, text, rows, legacy, tracked, paired }
     const raw = requireValue(key);
     const pattern = /\[[^\]\n]+\]\(([^()\s]+)\)/g;
     const targets = Array.from(raw.matchAll(pattern), m => m[1]);
-    if (!targets.length || /[\[\]()]/.test(raw.replace(pattern, "")) ||
+    if (!targets.length || /[`\\]|!\[/.test(raw) || /[\[\]()]/.test(raw.replace(pattern, "")) ||
         targets.some(t => !validLink(root, file, t, tracked, key === "设计章节"))) {
       errors.push(issue(file, rows.get(key)?.[0].line ?? 1, key + "「" + raw + "」须指向仓内有效的相对正文文件"));
     }

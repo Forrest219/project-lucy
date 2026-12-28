@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { legacyFile, standard, metadata, sources, catalog, architecture } from "./standards.mjs";
+import { requirementId, legacyFile, standard, metadata, sources, catalog, architecture } from "./standards.mjs";
 
 export function eventBase(event, payload) {
   switch (event) {
@@ -90,7 +90,7 @@ export function impacts(prior, read, current, refs) {
   for (const [file, text] of prior) {
     if (!/^docs\/(specs|plans|roadmap)\//.test(file)) continue;
     const {refs: old} = architecture(file, metadata(text), before);
-    for (const r of old) all.push({...r, old: true, req: text.match(/\bREQ-\d+(?:-\d+)?\b/)?.[0]});
+    for (const r of old) all.push({...r, old: true, req: requirementId(text)});
   }
   return changed.flatMap(owner => {
     const changes = [];
