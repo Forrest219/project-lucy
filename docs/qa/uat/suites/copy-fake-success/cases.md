@@ -4,8 +4,8 @@
 |---|---|---|---|---|
 | `UAT-COPY-R0` | 环境与探针自检 | 必做 | 探针 R0 | 非回环 HTTP、`isSecureContext=false`、无 `navigator.clipboard`；阳性对照往返＝true |
 | `UAT-COPY-01` | 已发布 bundle 的共享 helper 真实写入 | 必做 | 探针 UAT-COPY-01 | 3 个载荷读回全部等于载荷；helper 自报 `ok:true` 必须有读回支撑 |
-| `UAT-COPY-02` | 各复制入口点击探针（子用例 02a–02j，逐入口） | 必做 | `npm run uat:copy-probe` | 每个可点入口 `REAL`；`FAKE-SUCCESS`／`SILENT`／`HONEST-FAILURE` 一律 FAIL |
-| `UAT-COPY-03` | 登记表门禁：新增复制入口必须登记并有子用例编号 | 必做 | `npm --prefix webui run lint:copy-surfaces`；`npx vitest run scripts/__tests__/lint-copy-surfaces.test.ts` | 15 个调用点与登记表一致；每个 click 入口有唯一 `UAT-COPY-02x` 且写在本文件；绕过 helper 直接用 `navigator.clipboard`／`execCommand` 即红灯；调用方不读 `result.ok`（把对象当布尔、忽略返回值）即红灯（R5） |
+| `UAT-COPY-02` | 各复制入口点击探针（子用例 02a–02m，逐入口） | 必做 | `npm run uat:copy-probe` | 每个可点入口 `REAL`；`FAKE-SUCCESS`／`SILENT`／`HONEST-FAILURE` 一律 FAIL |
+| `UAT-COPY-03` | 登记表门禁：新增复制入口必须登记并有子用例编号 | 必做 | `npm --prefix webui run lint:copy-surfaces`；`npx vitest run scripts/__tests__/lint-copy-surfaces.test.ts` | 20 个调用点与登记表一致；每个 click 入口有唯一 `UAT-COPY-02x` 且写在本文件；绕过 helper 直接用 `navigator.clipboard`／`execCommand` 即红灯；调用方不读 `result.ok`（把对象当布尔、忽略返回值）即红灯（R5） |
 | `UAT-COPY-04` | 公网演示实例只读复核（可选） | 可选 | 探针 `--base`／`--creds` 指向公网实例 | 与 01／02 同判据；需公网凭据，否则 BLOCKED |
 
 ## UAT-COPY-R0
@@ -44,7 +44,7 @@ R0 PASS。
 ### 期望
 
 - 读回等于载荷。helper 返回 `{ok:true}` 而读回不等 → `FAKE-SUCCESS`（FAIL）。
-- 该用例覆盖 manifest 中全部 15 个调用点的共同根（所有入口都经同一 helper）。
+- 该用例覆盖 manifest 中全部 20 个调用点的共同根（所有入口都经同一 helper）。
 
 ### 清理
 
@@ -81,6 +81,7 @@ R0 PASS；demo 有至少一个 Agent，且该 Agent 能查 `demo-mysql`；MCP �
 | `UAT-COPY-02j` | 审计：复制触达表清单 | 点开最新问询抽屉 → 复制清单 | 非空且不是哨兵（最新问询没有触达表 → NOT-RUN） |
 | `UAT-COPY-02k` | 手册配置与自检 | 六张客户端卡逐一复制模板和自检，延迟写入时换卡 | 按示例原文比对，只有占位符，拒绝时可手选，旧成功不污染新卡 |
 | `UAT-COPY-02l` | 手册文章 | 在文章操作区复制 Markdown，另验剪贴板拒绝 | 含标题、来源和未裁剪正文，拒绝时无成功反馈 |
+| `UAT-COPY-02m` | 接入首页：复制客户端配置 | `/start` 已配置地址，切 JSON／Codex TOML 后复制；另验剪贴板拒绝 | 含 Advertise 地址与 `<LUCY_AGENT_TOKEN>`，无真实 Token；拒绝时显示可见失败提示且不切已复制 |
 
 登记为 `helper-only` 的入口（行策略表身份、连接概览路径、启用表路径、接入向导第 6 步、撰写说明、信任列用户 ID）因 demo 数据或页面状态不可达而不点击，**必须在跑次写明原因**；其可信度完全由 01 承载。
 

@@ -4,8 +4,8 @@
 |---|---|
 | 文档名称 | Lucy WebUI 设计规范治理（Governance） |
 | 文档类型 | Spec |
-| 版本 | v1.5 |
-| 撰写日期 | 2026-08-04；2026-10-30 增补 TD-20261030-01；2026-11-14 清账：四条临时决策升格并归档，仅余 TD-187-01；TD-20261114-01 已裁决升格（更新于 2026-12-28） |
+| 版本 | v1.6 |
+| 撰写日期 | 2026-08-04；2026-10-30 增补 TD-20261030-01；2026-11-14 清账：四条临时决策升格并归档，仅余 TD-187-01；TD-20261114-01 已裁决升格；2026-12-28 登记 `/start` 公开接入首页例外（REQ-0320）与 `/help` 文档站规范归属（REQ-0326） |
 | 撰写人 | Codex |
 | 委托人 | zhangxingchen |
 | 基于材料 | 现有开发治理规则与 UI/UX Ledger 维护方式 |
@@ -51,6 +51,22 @@
 | TD-20261030-01 | [`20-patterns-page-layout.md`](20-patterns-page-layout.md) §9 | 2026-11-14 |
 | TD-20261114-01 | [`15-components-overlay.md`](15-components-overlay.md) §2（v1.1，委托人裁决） | 2026-11-14 |
 
+## 落地页例外
+
+### `/help` 公开文档站（正式规范，非例外）
+
+- 定位：`/help` 是 Lucy WebUI 的公开文档站，属于全局设计系统覆盖范围，不是落地页例外。
+- 规范：布局、字阶、目录、表格、代码块、搜索与响应式按 `21-patterns-docs-site.md`；颜色、对比度、焦点、点击区与术语防御继续遵守 `00`、`01`、`03` 与 `webui/docs/00-product-terminology-standard.md`。
+- 边界：`/help` 可采用 docs-site 响应式断点，不受 `02-foundations-grid-spacing.md` 管理台桌面锁定约束；该例外不扩散到管理台页面，也不能套用 `/start` 的落地页例外。
+- 登记日期：2026-12-28；负责人：`REQ-0326`／Help docs 执行者；失效条件：新增一般公开文档站规范或 `/help` 并入管理台骨架时移除。
+
+### REQ-0320 公开 MCP 接入首页（`/start`）
+
+- 背景：`REQ-0320` 需要对外介绍本实例 `MCP` 接入并复制占位配置的公开落地页，参考公开 CLI／MCP 介绍页的版式节奏，不套管理台 `PageHeader` + 侧栏骨架。
+- 适用范围：仅 `/start`，样式位于 `webui/src/pages/start/start.css`。颜色、状态、按钮与焦点仍引用 `webui/src/styles/tokens.css` 语义 token；页面不写裸 hex/rgb，不新增未登记 token。
+- 不适用于：管理后台、`/help` 文档站或其他公开页。
+- 登记日期：2026-12-28；负责人：REQ-0320 执行者；失效条件：新增正式落地页规范或 `/start` 并入管理台骨架时移除本例外。
+
 ## 与 UI/UX Ledger 的关系
 
 - `docs/ui-ux-feedback/` 负责记录问题与验收事实。
@@ -60,12 +76,6 @@
 ## 发版前界面检查
 
 发版前的三层检查见 [`docs/specs/lucy-20261030-webui-release-ux-review-spec.md`](../../../docs/specs/lucy-20261030-webui-release-ux-review-spec.md)。单次 PR 仍写 Design System Compliance。该清单不代替发版走查，发版走查也不新增视觉模式。
-
-## 独立公开页面
-
-- /help 的分栏见[文档站规范](21-patterns-docs-site.md)。其断点不得移用于管理台。
-- /start 接入页按独立落地页设计，可不采用管理台侧栏和 PageHeader。仅限该页，保留颜色 token、状态、按钮、术语和焦点要求。由 REQ-0320 负责人在改版或并入管理台时复核。页面设计要求不代表开发授权。
-- [导航事实表](../06-navigation-ia.md)与[逐页合同](../../../docs/specs/lucy-20261207-webui-visual-refinement-spec.md)只统计主导航。核对名称、分组、路径和重复项。清单通过不能代替导航独立确认或真实浏览器验证。
 
 ## 版本策略
 

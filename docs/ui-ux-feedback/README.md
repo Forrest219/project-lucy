@@ -62,6 +62,7 @@ docs/ui-ux-feedback/
 
 | Date | Scope | Update |
 |---|---|---|
+| 2026-12-28 | Help Center `/help` | 新增 [`21-patterns-docs-site.md`](../../webui/docs/design-system/21-patterns-docs-site.md)，将 `/help` 纳入全局设计基线；同步设计系统 `README`／`00`／`02`／`03`／`20`／`25`／`99`、DEVELOPMENT 标准入口、存量整改台账与 0.45 Roadmap 规范层级；登记 `UX-HELP-015` 并完成 1440／1024／640 真实浏览器核对。 |
 | 2026-12-27 | [REQ-0214 九页交互排查](../reviews/2026-12-27-v045-ui-interaction-audit.md) | [逐项修复与浏览器复测](../qa/uat/suites/req0214-ui-interactions/runs/2026-12-27-nine-pages/report.md)，12 条原反馈及复测发现的 UX-WIKI-050。导航和设计系统原样保留。 |
 | 2026-12-07 | Help Center `/help` | `REQ-0215` 快赢 Spec/Plan v0.3 终稿已确权（[记录](../reviews/2026-12-07-req0215-help-center-quick-wins-final-review.md)），`UX-HELP-005`–`009` 仍为 Open；**只落盘，未改代码**；未获开发授权，波次 1 四条底座全绿前不发开发授权。 |
 | 2026-11-02 | Publish Workbench `/publish/workbench` | UAT：分文件勾选发布诉求登记为 `UX-PUBLISH-WORKBENCH-010` → `Deferred`；纳入 [`0.30.0` 需求池](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md) REQ-030-001。**本版（`0.25.0`）不做优化、不改代码**；现行仍整批同步。同页条目阴影不一致一并记为本版不做。 |

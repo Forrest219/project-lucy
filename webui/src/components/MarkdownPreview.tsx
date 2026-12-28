@@ -17,6 +17,7 @@
 import { memo, useCallback, useMemo, type MouseEvent } from "react";
 import { copyTextWithToast } from "../lib/clipboard";
 import { ensureUniqueHeadingId, slugifyHeading } from "../lib/wiki";
+import { HelpDiagram, isSupportedHelpDiagram, type HelpDiagramId } from "./HelpDiagram";
 
 type TableAlignment = "left" | "center" | "right";
 
@@ -314,9 +315,8 @@ function parseBlocks(markdown: string): Block[] {
   return blocks;
 }
 
-function renderBlocks(blocks: Block[]): string {
+function renderBlocks(blocks: Block[], usedIds = new Set<string>()): string {
   const out: string[] = [];
-  const usedIds = new Set<string>();
   for (const block of blocks) {
     switch (block.kind) {
       case "heading": {
@@ -396,6 +396,45 @@ function renderBlocks(blocks: Block[]): string {
   return out.join("");
 }
 
+type RenderedSegment =
+  | { kind: "html"; html: string }
+  | { kind: "diagram"; id: HelpDiagramId; fallbackText: string };
+
+function extractSupportedDiagramId(block: Block): HelpDiagramId | null {
+  if (block.kind !== "code" || !block.language?.startsWith("diagram:")) {
+    return null;
+  }
+  const id = block.language.slice("diagram:".length).trim();
+  return isSupportedHelpDiagram(id) ? id : null;
+}
+
+function buildRenderedSegments(blocks: Block[]): RenderedSegment[] {
+  const segments: RenderedSegment[] = [];
+  const usedIds = new Set<string>();
+  let htmlChunk: Block[] = [];
+
+  const flushHtmlChunk = () => {
+    if (htmlChunk.length === 0) return;
+    const html = renderBlocks(htmlChunk, usedIds);
+    if (html) {
+      segments.push({ kind: "html", html });
+    }
+    htmlChunk = [];
+  };
+
+  for (const block of blocks) {
+    const diagramId = extractSupportedDiagramId(block);
+    if (diagramId && block.kind === "code") {
+      flushHtmlChunk();
+      segments.push({ kind: "diagram", id: diagramId, fallbackText: block.text });
+    } else {
+      htmlChunk.push(block);
+    }
+  }
+  flushHtmlChunk();
+  return segments;
+}
+
 type Props = {
   markdown: string;
   hideLeadingHeading?: string;
@@ -405,13 +444,14 @@ type Props = {
 /**
  * Render Markdown to a small escaped HTML whitelist, then inject the
  * generated string. Scripts / iframes / style tags are never produced.
+ * Whitelisted `diagram:*` code fences render as declarative React/SVG diagrams.
  */
 export const MarkdownPreview = memo(function MarkdownPreview({
   markdown,
   hideLeadingHeading,
   onAnchorClick
 }: Props) {
-  const html = useMemo(() => {
+  const segments = useMemo(() => {
     const blocks = parseBlocks(markdown);
     const leading = blocks[0];
     const shouldHideLeading =
@@ -419,7 +459,7 @@ export const MarkdownPreview = memo(function MarkdownPreview({
       leading?.kind === "heading" &&
       leading.level === 1 &&
       leading.text.trim() === hideLeadingHeading?.trim();
-    return renderBlocks(shouldHideLeading ? blocks.slice(1) : blocks);
+    return buildRenderedSegments(shouldHideLeading ? blocks.slice(1) : blocks);
   }, [markdown, hideLeadingHeading]);
 
   const handleClick = useCallback(
@@ -459,12 +499,30 @@ export const MarkdownPreview = memo(function MarkdownPreview({
     [onAnchorClick]
   );
 
+  if (segments.length === 1 && segments[0]?.kind === "html") {
+    return (
+      <div
+        className="pl-markdown-preview"
+        data-testid="wiki-markdown-preview"
+        onClick={handleClick}
+        dangerouslySetInnerHTML={{ __html: segments[0].html }}
+      />
+    );
+  }
+
   return (
     <div
       className="pl-markdown-preview"
       data-testid="wiki-markdown-preview"
       onClick={handleClick}
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
+    >
+      {segments.map((segment, index) =>
+        segment.kind === "diagram" ? (
+          <HelpDiagram key={`${segment.id}-${index}`} id={segment.id} fallbackText={segment.fallbackText} />
+        ) : (
+          <div key={`html-${index}`} dangerouslySetInnerHTML={{ __html: segment.html }} />
+        )
+      )}
+    </div>
   );
 });

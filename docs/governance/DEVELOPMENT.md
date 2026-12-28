@@ -301,7 +301,7 @@ WebUI 的 UI/UX 约束分散在下表几处；**各自只有一份正文**，本
 
 | 约束 | 事实源（正文） | 机器检查 |
 |---|---|---|
-| 视觉与交互规范（颜色、网格、字体、按钮、数据网格、指标卡、Toast、筛选输入、浮层、页面布局、空／加载／错误态） | [`webui/docs/design-system/README.md`](../../webui/docs/design-system/README.md) | `lint:spec-docs` 规则 `ds-shape`（形态）、`ds-ref`（引用章节存在）、`ds-index`／`ds-meta`（章节入 README、头部有版本与日期）、「新模式」引用规则 |
+| 视觉与交互规范（颜色、网格、字体、按钮、数据网格、指标卡、Toast、筛选输入、浮层、页面布局、文档站布局、空／加载／错误态） | [`webui/docs/design-system/README.md`](../../webui/docs/design-system/README.md) | `lint:spec-docs` 规则 `ds-shape`（形态）、`ds-ref`（引用章节存在）、`ds-index`／`ds-meta`（章节入 README、头部有版本与日期）、「新模式」引用规则 |
 | 设计规范缺口与临时决策 | [`webui/docs/design-system/99-governance.md`](../../webui/docs/design-system/99-governance.md) | `lint:spec-docs` 规则 `ds-td-expiry`（每条须有「升级期限：YYYY-MM-DD」且未过期） |
 | 术语与浏览器翻译防御 | [`webui/docs/00-product-terminology-standard.md`](../../webui/docs/00-product-terminology-standard.md) | `lint:terminology` |
 | 信息架构边界（结构事实） | [`webui/docs/06-navigation-ia.md`](../../webui/docs/06-navigation-ia.md) | `lint:ia-boundary` |
@@ -311,6 +311,8 @@ WebUI 的 UI/UX 约束分散在下表几处；**各自只有一份正文**，本
 | 发版前界面检查 | [`docs/runbooks/webui-release-ux-checklist.md`](../runbooks/webui-release-ux-checklist.md) · [发版 UX 评审 Spec](../specs/lucy-20261030-webui-release-ux-review-spec.md) | `release-ux-invariants.test.ts` |
 | 页面级问题与验收事实 | [`docs/ui-ux-feedback/README.md`](../ui-ux-feedback/README.md) | 无 |
 | 浏览器测试边界（WebUI 强制含计时；非 WebUI 默认不测） | 本文件「验证策略：浏览器测试约束」 | 无 |
+
+> 全局边界：`webui/docs/design-system/` 是 Lucy WebUI 所有可见面的全局设计基线（含 `/help` 文档站，见 `21-patterns-docs-site.md`）；版本 Roadmap 与存量整改台账只引用它，不替代它。
 
 强约束如下：
 

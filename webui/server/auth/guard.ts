@@ -61,6 +61,8 @@ export function isPublicApi(method: string, url: string): boolean {
   // Spec 126: login + shell brand mark need branding before auth.
   if (m === "GET" && pathOnly === "/api/branding") return true;
   if (m === "GET" && pathOnly === "/api/branding/logo") return true;
+  // REQ-0320: public MCP onboarding landing page read-only payload.
+  if (m === "GET" && pathOnly === "/api/public/start") return true;
   return false;
 }
 

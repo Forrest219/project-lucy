@@ -67,13 +67,12 @@ test("analyzeRelease joins SSOTs, catches missing spec, UAT FAIL, over-promise a
 |---|---|---|---|---|---|---|
 | SQL Server | \`sqlserver\` | TDS | 1433 | \`experimental\` | 零实机证据 | 不得写支持 |
 `;
-  const html = `
-<section>
-  <h2>支持的数据库</h2>
-  <table><tbody>
-    <tr><td>SQL Server</td><td><code>sqlserver</code></td><td>1433</td><td>支持</td></tr>
-  </tbody></table>
-</section>
+  const handbook = `
+#### 数据库类型与只读账号
+
+| 数据库 | UI driver | 默认端口 | 状态 | 说明 |
+| --- | --- | --- | --- | --- |
+| SQL Server | \`sqlserver\` | 1433 | \`verified\` | 支持 |
 `;
 
   const report = analyzeRelease({
@@ -83,7 +82,7 @@ test("analyzeRelease joins SSOTs, catches missing spec, UAT FAIL, over-promise a
     backlogTexts: [SAMPLE_BACKLOG],
     indexText: SAMPLE_INDEX,
     matrixText: matrix,
-    userGuideHtml: html,
+    helpHandbookText: handbook,
     readSpec: (rel) => (rel.endsWith("demo-a-spec.md") ? SAMPLE_SPEC_A : null),
   });
 
@@ -93,8 +92,8 @@ test("analyzeRelease joins SSOTs, catches missing spec, UAT FAIL, over-promise a
   assert.match(report.scopeAlignmentIssues[0], /REQ-0902/);
   assert.equal(report.blockers[0].deferredValidation, true);
   assert.equal(report.blockers[0].uatVerdict, "FAIL");
-  assert.equal(report.userGuideConflicts.length, 1);
-  assert.equal(report.userGuideConflicts[0].engine, "SQL Server");
+  assert.equal(report.handbookConflicts.length, 1);
+  assert.equal(report.handbookConflicts[0].engine, "SQL Server");
   assert.ok(report.gaps.some((g) => g.code === "GAP-UAT-RED"));
   assert.ok(report.gaps.some((g) => g.code === "GAP-DOC-OVERPROMISE"));
 });

@@ -49,7 +49,7 @@
 
 ## 3. P1：下一期 0.45 演进规划（AI 准确率闭环飞轮版 · 控盘 16.5–21 人周）
 
-> `v0.45.0` 同时承载 UX/UI 全量统一与体验升档核心轨道（[`REQ-0214`](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md)，见 [0.45 UX/UI Roadmap](lucy-20261207-lucy-0-45-ux-ui-unification.md)）。两条核心全量叠加约 31–41 人周；开线前须完成容量裁决，本文件不擅自改变 AI 飞轮条目。
+> 历史估算（2026-12-06）：两条轨道全量叠加约 31–41 人周。2026-12-28 复核时，[REQ-0214](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md) 只在 0.45.0 保留基座与壳层，旅程和精修余量转至 0.45.x。
 
 **版本核心主题**：在 0.40 单机架构与 7 类连接 `verified` 底座之上，按真实因果依赖分三小波打通 **Cleanse & Profile（净表探查与修剪）→ Measure & CoModel（Canary 评测与辅助建模）→ Compute（语义记忆 + 指标消歧）** 准确率飞轮。
 

@@ -38,20 +38,44 @@ const HELP_DIAGRAM_REL_PATHS: Record<HelpDiagramId, string> = {
   "lucy-docs-flows": "docs/user-guide/lucy-docs-flows.html"
 };
 
-// The published help center shares relative links and a stylesheet. Keep this
-// inventory explicit so repository files outside the help bundle stay private.
-const HELP_GUIDE_PAGES = new Set([
-  "asking-better.html", "concepts.html", "data-sources.html", "eval-meta-governance-training.html",
-  "getting-started.html", "glossary.html", "index.html", "integration-mcp-python-java.html",
-  "lucy-architecture-diagram.html", "lucy-docs-flows.html", "mcp-reference.html", "permissions.html",
-  "product-intro.html", "quickstart-admin.html", "release-notes.html", "skills.html",
-  "troubleshooting.html", "trust.html", "webui-guide.html", "workflows.html"
-]);
 const HELP_GUIDE_PARAMETERS = new Set(["integration-mcp-cases.json", "integration-mcp-shards.json"]);
-const HELP_CLIENT_SOURCE = new Map([
-  ["lucy_mcp_client.py", "python-client"],
-  ["LucyMcpClient.java", "java-client"]
+const HELP_GUIDE_CLIENT_FILES = new Set([
+  "lucy_mcp_client.py",
+  "LucyMcpClient.java"
 ]);
+
+/**
+ * 旧版静态 guide 页 → 现行 /help 页面或全屏图。
+ *
+ * 旧版 docs/user-guide/*.html 已迁移进 docs/SYSTEM_HANDBOOK.md 并删除；这里
+ * 只保留已发布书签/外部链接的 302 兼容层，不再作为新的正文入口。
+ */
+export const HELP_GUIDE_REDIRECTS: Record<string, string> = {
+  "index.html": "/help",
+  "product-intro.html": "/help/system-overview",
+  "getting-started.html": "/help/quick-start",
+  "concepts.html": "/help/glossary",
+  "workflows.html": "/help/asking-better",
+  "asking-better.html": "/help/asking-better",
+  "troubleshooting.html": "/help/troubleshooting",
+  "quickstart-admin.html": "/help/quick-start?section=headless-customer-deployment",
+  "data-sources.html": "/help/data-access-connections?section=database-support-matrix",
+  "permissions.html": "/help/access-governance",
+  "webui-guide.html": "/help/system-overview?section=webui-entry-map",
+  "trust.html": "/help/system-overview?section=core-principles",
+  "skills.html": "/help/business-skill",
+  "eval-meta-governance-training.html": "/help/quality-evaluation?section=eval-meta-governance",
+  "mcp-reference.html": "/help/mcp-integration?section=available-tools",
+  "integration-mcp-python-java.html": "/help/mcp-integration?section=mcp-python-java-integration",
+  "glossary.html": "/help/glossary",
+  "release-notes.html": "/help/handbook-baseline",
+  "lucy-architecture-diagram.html": "/api/help/diagrams/lucy-architecture-diagram",
+  "lucy-docs-flows.html": "/api/help/diagrams/lucy-docs-flows"
+};
+
+export function resolveHelpGuideRedirect(name: string): string | null {
+  return Object.hasOwn(HELP_GUIDE_REDIRECTS, name) ? HELP_GUIDE_REDIRECTS[name] ?? null : null;
+}
 
 type HelpGuideAsset = { body: string; contentType: string; filename?: string };
 
@@ -59,26 +83,19 @@ export async function readHelpGuideAsset(
   name: string,
   appRoot = resolveHelpAppRoot()
 ): Promise<HelpGuideAsset> {
-  const codeBlockId = HELP_CLIENT_SOURCE.get(name);
-  const page = HELP_GUIDE_PAGES.has(name);
   const params = HELP_GUIDE_PARAMETERS.has(name);
-  const stylesheet = name === "assets/user-guide.css";
-  if (!page && !params && !stylesheet && !codeBlockId) {
+  const clientFile = HELP_GUIDE_CLIENT_FILES.has(name);
+  if (!params && !clientFile) {
     throw new HelpGuideAssetNotFoundError();
   }
 
   try {
-    const source = codeBlockId ? "integration-mcp-python-java.html" : name;
-    const target = await assertHelpAppReadable(appRoot, `docs/user-guide/${source}`);
+    const target = await assertHelpAppReadable(appRoot, `docs/user-guide/${name}`);
     const body = await readFile(target, "utf8");
-    if (codeBlockId) {
-      const code = body.match(new RegExp(`<pre id="${codeBlockId}"[^>]*>([\\s\\S]*?)</pre>`))?.[1];
-      if (!code) throw new HelpGuideAssetNotFoundError();
-      const decoded = code.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
-      return { body: `${decoded}\n`, contentType: "text/plain; charset=utf-8", filename: name };
+    if (clientFile) {
+      return { body, contentType: "text/plain; charset=utf-8", filename: name };
     }
-    if (params) return { body, contentType: "application/json; charset=utf-8", filename: name };
-    return { body, contentType: stylesheet ? "text/css; charset=utf-8" : "text/html; charset=utf-8" };
+    return { body, contentType: "application/json; charset=utf-8", filename: name };
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") throw new HelpGuideAssetNotFoundError();
     throw error;
@@ -272,7 +289,25 @@ export const SECTION_ID_CONTRACT = new Map<string, string>([
   ["Helm 接线", "smtp-helm-wiring"],
   ["运维操作", "smtp-operations"],
   ["排障", "smtp-troubleshooting"],
-  ["禁用与回滚", "smtp-disable-rollback"]
+  ["禁用与回滚", "smtp-disable-rollback"],
+
+  // ---- REQ-0320/旧 guide 迁移新增 ----
+  ["更好提问与常见任务", "asking-better"],
+  ["术语表", "glossary"],
+  ["五条提问规则", "asking-better-rules"],
+  ["从模糊到可验证", "asking-better-rewrites"],
+  ["四个高频会议场景", "asking-better-scenarios"],
+  ["可复制任务模板", "asking-better-templates"],
+  ["固定追加句与失败追问", "asking-better-follow-up"],
+  ["哪些问题要谨慎问", "asking-better-caution"],
+  ["核心概念", "glossary-core"],
+  ["查询与执行", "glossary-query"],
+  ["质量与治理", "glossary-governance"],
+  ["客户 Headless 部署", "headless-customer-deployment"],
+  ["数据库类型与只读账号", "database-support-matrix"],
+  ["质量评测的元治理定位", "eval-meta-governance"],
+  ["四个可复跑的查数场景", "mcp-python-java-cases"],
+  ["运行参考客户端", "mcp-python-java-clients"]
 ]);
 
 /**

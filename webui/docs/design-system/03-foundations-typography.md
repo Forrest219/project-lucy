@@ -4,8 +4,8 @@
 |---|---|
 | 文档名称 | Lucy WebUI 排版规范（Foundations） |
 | 文档类型 | Spec |
-| 版本 | v1.1 |
-| 撰写日期 | 2026-08-04（v1.1：2026-12-25） |
+| 版本 | v1.2 |
+| 撰写日期 | 2026-08-04（v1.1：2026-12-25；v1.2：2026-12-28） |
 | 撰写人 | Codex |
 | 委托人 | zhangxingchen |
 | 基于材料 | 现有页面排版实践、字重一致性反馈、`REQ-0214`（OQ-02 已闭合：常规最小字号 12px，例外须登记场景与期限） |
@@ -39,6 +39,10 @@
 | 详情大标题 | 24px / 32px | `text-2xl` | Skill 详情/编辑头部标题 |
 | 终端日志 | 12px | `.pl-raw-log-frame`、`.pl-log-section pre` | 原始日志、代码块 |
 
+### 文档站 `/help` 字阶（v1.2）
+
+公开文档站不套用上表的管理台字阶，按 `21-patterns-docs-site.md` 执行独立 docs-site 字阶：文章标题 36px / 1.2、正文与列表 16px / 1.75、章节 H2 26px、H3 20px、H4 17px、表格 14px / 1.55、代码块 13.5px / 1.7、左侧目录与右侧本页目录 14px / 24px。管理台页面（28 个主导航入口）继续使用上表，不因本章新增的文档站字阶而改字号。`/help` 的 UI 文本仍遵守 12px 最小字号，唯一例外见下表 `TY-EX-06`。
+
 ## 最小字号（OQ-02，强制）
 
 - **常规最小字号：12px**。正文、辅助文字、表格、徽章、代码、按钮、状态文字均不得小于 12px。
@@ -58,6 +62,7 @@
 | TY-EX-03 | 引导/Onboarding 助手微标签（连接摘要、步骤提示） | `webui/src/components/onboarding/Step6ConnectAgent.tsx`、`Step3SelectTables.tsx`、`SetupAssistantModal.tsx` | 10–11px | 2027-03-31 | `text-xs` |
 | TY-EX-04 | 治理明细/自检卡片微标（角色工具授权、语义资产自检、详情同步提示） | `webui/src/components/RoleToolGrants.tsx`、`semantic-assets/DetailReadinessSelfCheckCard.tsx`、`semantic-assets/DetailSyncGuidanceBanner.tsx` | 11px | 2027-03-31 | `text-xs` |
 | TY-EX-05 | 审计/访问地图/指标页的辅助角标 | `webui/src/pages/admin/Audit.tsx`、`webui/src/components/admin/AccessMapCanvas.tsx`、`webui/src/pages/Metrics.tsx` | 11px | 2027-03-31 | `text-xs` |
+| TY-EX-06 | `/help` 架构图 SVG 内部图形标注 | `webui/src/styles/features/help.css`（`.pl-diagram-*`） | 11–11.5px | 2027-03-31 | 图形内标注；放大需重新校核 SVG 布局，不用于正文、控件或目录 |
 
 > 以上例外仅覆盖存量文件；**新代码与新建/改版页不得新增 <12px 字号**。基准页与共享基座已无例外。
 
@@ -77,7 +82,7 @@
 ## 验收与自检
 
 - `npm run lint:design-system` 对基座与页面执行静态门禁（含裸 hex/rgb）。
-- 真实浏览器审计（`UAT-SUITE-UX-FOUNDATION`）检查 5 个基准页可见文本字号 ≥ 12px（除登记例外），并记录违规选择器与计算字号。
+- 真实浏览器审计（`UAT-SUITE-UX-FOUNDATION`）检查 5 个基准页可见文本字号 ≥ 12px（除登记例外），并记录违规选择器与计算字号；`/help` 文档站另按 `21-patterns-docs-site.md` 的三视口与字阶复核。
 - 新增 <12px 字号且未在例外表登记，视为 SC-03 失败。
 
 ## 待补充（v1.2）
