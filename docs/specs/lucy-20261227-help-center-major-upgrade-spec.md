@@ -5,12 +5,12 @@
 | 文档类型 / 版本 | 功能 Spec / v1.2 |
 | 日期／需求／台账号 | 2026-12-28 · [REQ-0326](../backlog/entries/REQ-0326-help-center-major-upgrade.md) · P1 · 无 |
 | 阶段 | S5 |
-| 状态 | S5｜v1.2 开发授权已获得，功能合同已收口 · [S5 验收](../reviews/2026-12-27-req0326-s5.md)；2026-12-28 UX-HELP-010..014 增量已落地，待补复跑 UAT |
+| 状态 | S5｜v1.2 正式 UAT 通过并已收口（2026-12-28 候选 7a3691e67；v1.1 全量 + v1.2 增量；[UAT 报告](../qa/uat/suites/req0326-help-center-major-upgrade/runs/2026-12-28-7a3691e67/report.md) · [S5 复盘](../reviews/2026-12-28-req0326-0320-s5-closure.md)） |
 | 目标版本 | v0.45.0 非核心跟踪，未承诺排期 |
-| 授权边界 | 2026-12-27 委托人授权本条开发，REQ-0215 另行授权；2026-12-28 委托人批准 UX-HELP-010..014 修复与文档对齐。无管理导航、Docs MCP 或发布授权。 |
+| 授权边界 | 2026-12-27 委托人授权本条开发，REQ-0215 另行授权；2026-12-28 委托人批准 UX-HELP-010..014 修复与文档对齐，并批准复盘与 S5 推进。无管理导航、Docs MCP 或发布授权。 |
 | 架构对齐 | AUTH-01 · AUTH-06 · MCP §6.3 · ADJ-004 · ADJ-005 · AR-04 |
 | 夹具档／复用 | lean，复用隔离项目已有 named volume。帮助改版免独立 MIP。 |
-| 配对文档 | [Plan](../plans/lucy-20261227-help-center-major-upgrade-plan.md) · [测试套件](../qa/uat/suites/req0326-help-center-major-upgrade/suite.md) · [审阅](../reviews/2026-12-27-req0326-help-subsite-v11-review.md) |
+| 配对文档 | [Plan](../plans/lucy-20261227-help-center-major-upgrade-plan.md) · [测试套件](../qa/uat/suites/req0326-help-center-major-upgrade/suite.md) · [v1.2 UAT 报告](../qa/uat/suites/req0326-help-center-major-upgrade/runs/2026-12-28-7a3691e67/report.md) · [S5 复盘](../reviews/2026-12-28-req0326-0320-s5-closure.md) · [v1.1 审阅](../reviews/2026-12-27-req0326-help-subsite-v11-review.md) |
 
 ## 闭口层级
 
@@ -231,6 +231,8 @@ HelpLayout 复用 PageHeader、AsyncRegion、Button、文章三栏与设计令�
 | SC-13 | 同镜像及同源交付。无会话 HTTP 检索、原文和引用链接一致。纯 MCP 合法问数单独成立，不承诺 MCP 手册能力。 |
 
 ## 6. 变更记录
+
+2026-12-28，v1.2 收口回填：正式 UAT 通过（v1.1 全量 `7f96155c1` + v1.2 增量 `7a3691e67`，隔离 Docker lean + 前台 Chrome，见 [UAT 报告](../qa/uat/suites/req0326-help-center-major-upgrade/runs/2026-12-28-7a3691e67/report.md)），S5 功能合同收口；下条保留落地时记录。
 
 2026-12-28，v1.2。落地 UX-HELP-010 至 UX-HELP-014：排障筛选与客户端接入选择器由原生 `<select>` 升级为水平分段 Tabs（支持键盘方向键导航）；移除首页/文章页/降级页的「无需登录即可查看」与秒级「更新时间」角标并同步更新 E7；在 `MarkdownPreview` 中引入白名单声明式 SVG 架构图组件（`diagram:lucy-architecture`、`diagram:mcp-query-flow`、`diagram:access-setup-order`）并保留原始纯文本 `.md`/`llms.txt` 可读性；在 `.pl-docs-site` 作用域内统一中文排版字号、行高与阶梯目录缩进；按 `main`（`0.45.0`）重建 `4.3 工具全集`（75 个可授予工具）并加固 `handbook-tool-surface` 门禁；旧 `docs/user-guide` 中有价值内容迁移进系统手册（更好提问、术语表、数据源矩阵、质量评测、Python/Java 接入等），旧静态页面删除并保留 302 兼容与下载附件。
 

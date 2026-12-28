@@ -16,6 +16,7 @@
 
 ## 高频红线（每次会话默认生效）
 
+- **[先验证问题，再扩大投入](docs/governance/DEVELOPMENT.md#problem-validation)**。提出产品缺口或因测试失败追加改造前，按[问题验证手册](docs/runbooks/lucy-problem-validation/SKILL.md)核对任务、证据和决定。已有有效证据直接复用。
 - **主路径可用性优先（第一性原理）**：迭代／新功能可以加约束，但不得把最终用户既有主路径变成无逃生的不可用；验收须同时覆盖「约束生效」与「合法用户仍可用」（含纯 MCP）。新功能 Spec 必含 [`docs/governance/user-personas.md`](docs/governance/user-personas.md) 4 画像判定，判 `↓` 须有补偿路径与验收编号。
 - **Docker 对齐 & Compose 生命周期**：日常开发与测试以功能合同为主，环境对齐本机 Docker（compose / demo），默认不谈客户 K8s / Helm。一律用 `docker compose -f deploy/compose/<file>.yml` 启停并显式指定项目名；一次性 / UAT 用 `run --rm`，会话结束必须 `down`（保留 named volume），禁止裸 `docker run`。
 - **夹具档与复用**：默认 **lean**，按套件选最低充分档（[`docs/qa/uat/scale-baseline.md` §0](docs/qa/uat/scale-baseline.md#0-环境档位选型leanscale)）；万表压测先 `check`、复用 named volume，仅资源限额 FAIL 不得重灌数据，勿默认 `ensure:target-10k`。

@@ -5,20 +5,20 @@
 | 文档类型 | 功能合同 Spec |
 | 稳定 ID | `REQ-0320` |
 | 版本 | `v0.2` |
-| 阶段 | S4.1 |
-| 状态 | S4.1｜UAT 进行中（实现已在 main 落地；单测、类型检查、构建与 lint 门禁通过；UAT NOT RUN，待执行 ST-R0 + ST-01–ST-10） |
+| 阶段 | S5 |
+| 状态 | S5｜v0.2 正式 UAT 通过并已收口（2026-12-28 候选 7a3691e67；ST-R0 + ST-01–ST-10；[UAT 报告](../qa/uat/suites/req0320-public-mcp-start-intro/runs/2026-12-28-7a3691e67/report.md) · [S5 复盘](../reviews/2026-12-28-req0326-0320-s5-closure.md)） |
 | 目标版本 | 待排期 |
 | 架构对齐 | MCP §4.4 · ADJ-005 |
 | 关联 Backlog | [`REQ-0320`](../backlog/entries/REQ-0320-public-mcp-start-intro.md) |
 | 关联 Plan | [`lucy-20261225-req0320-public-mcp-start-intro-plan.md`](../plans/lucy-20261225-req0320-public-mcp-start-intro-plan.md) |
-| 关联 UAT | [`UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO`](../qa/uat/suites/req0320-public-mcp-start-intro/suite.md) |
+| 关联 UAT | [`UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO`](../qa/uat/suites/req0320-public-mcp-start-intro/suite.md) · [UAT 报告](../qa/uat/suites/req0320-public-mcp-start-intro/runs/2026-12-28-7a3691e67/report.md) |
 | 最后更新 | 2026-12-28 |
 
 ## 闭口层级
 
 - 层级：功能合同
 - 本条承诺：提供免登录公开页 `/start`，让普通用户理解 Lucy MCP、看到本实例 Advertise 地址，并复制只含占位符的客户端配置；`/help` 继续承担详细手册。
-- 本条出口：SC-01–SC-12 有可复核证据。实现已交付，自动化门禁通过；UAT 套件尚未执行，待真实前台与公开 API 跑次。
+- 本条出口：SC-01–SC-12 有可复核证据。实现已交付，自动化门禁通过；2026-12-28 隔离 Docker lean 真实前台 Chrome 与公开 API 跑次通过（见 UAT 报告）。
 - 不在本条出口：MCP 问数语义、Token 签发与轮换、管理端导航 IA、第二套文档站、移动窄屏专项、客户环境发布取证。
 - 上线关系：本条收口不表示可上线。
 
@@ -155,7 +155,7 @@ New terms:
 
 ### Follow-up Needed
 
-- 待执行 `UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO`（`ST-R0` + `ST-01`–`ST-10`）并回填 INDEX／勾连表；UAT 通过前不标 `S5`。
+- `UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO`（`ST-R0` + `ST-01`–`ST-10`）已于 2026-12-28 通过并回填 INDEX／勾连表。
 - 本条不代替导航 IA 独立确认；当前方案不改导航 IA。
 
 ## 交互合同
@@ -231,3 +231,4 @@ onPublicApiFailure:
 ## 变更记录
 
 2026-12-28，v0.2。实现已落地于 `main` 并补齐术语标准 §4.19 与设计系统 `/start` 例外；台账阶段对齐为 `S4.1`，自动化门禁通过，UAT 仍 `NOT RUN`；修正交互合同与配对 Plan 的路由写法；旧 `docs/user-guide` 内容迁入 `/help` 后，深入阅读入口改为 `mcp-technical-faq`、`available-tools` 与 `mcp-python-java-integration` 页面锚点。
+2026-12-28，v0.2 收口回填：正式 UAT 通过（`ST-R0` + `ST-01`–`ST-10`，隔离 Docker lean + 前台 Chrome，见 [UAT 报告](../qa/uat/suites/req0320-public-mcp-start-intro/runs/2026-12-28-7a3691e67/report.md)），S5 功能合同收口；上条保留当时 `NOT RUN` 历史。
