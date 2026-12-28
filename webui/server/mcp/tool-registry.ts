@@ -591,7 +591,8 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
   },
   {
     capabilityId: "cap.gov.staging.submit",
-    canonicalName: GOV_STAGING_SUBMIT_TOOL,
+    // The handbook gate reads literal canonical names from this array.
+    canonicalName: "gov_staging_submit",
     title: "外部加工成品暂存提交",
     description: "幂等接收外部数据加工成品与语义/Wiki 草稿并写入待审暂存区（默认 fail-closed，须管理员批准后生效）",
     domain: "governance",
