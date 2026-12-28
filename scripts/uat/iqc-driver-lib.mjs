@@ -290,7 +290,13 @@ export async function waitHealthReady(webuiUrl, { timeoutMs = 180_000, pollMs = 
 }
 
 export async function restartLucy(container, webuiUrl, { timeoutMs = 180_000 } = {}) {
-  execFileSync("docker", ["restart", container], { encoding: "utf8" });
+  const labels = dockerInspect(container).Config.Labels;
+  const project = labels["com.docker.compose.project"];
+  const files = labels["com.docker.compose.project.config_files"]?.split(",");
+  if (!project || !files?.length || labels["com.docker.compose.service"] !== "lucy") {
+    throw new Error("iqc_requires_compose_lucy_service");
+  }
+  execFileSync("docker", ["compose", ...files.flatMap(file => ["-f", file]), "-p", project, "restart", "lucy"], { encoding: "utf8" });
   return waitHealthReady(webuiUrl, { timeoutMs });
 }
 

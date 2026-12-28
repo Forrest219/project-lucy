@@ -232,6 +232,18 @@ test("two-phase fixtures CLI (prepare -> seed -> oracle -> resolved check -> run
       elements: ATU_ELEMENT_IDS.map((id) => ({ id, status: "PASS" }))
     };
     await writeFile(prep.outputSlots.caseEvidencePath, JSON.stringify(completeEvidence, null, 2), "utf8");
+    assert.equal(await runSuiteCli(["--profile","v043","--manifest",resolvedPath,"--expected",expPath,
+      "--case","all","--strict","--out",path.join(tmpDir,"bare"),"--skip-network-probes"]), 2);
+    const proof = JSON.stringify({ runId: resolved.runId, observations: ["test"] });
+    await writeFile(path.join(tmpDir,"proof.json"), proof);
+    completeEvidence.artifactHashes = {"proof.json": sha256Hex(proof)};
+    completeEvidence.runId = resolved.runId;
+    completeEvidence.resolvedManifestSha256 = sha256Hex(await readFile(resolvedPath,"utf8"));
+    completeEvidence.expectedSha256 = sha256Hex(await readFile(expPath,"utf8"));
+    for (const item of [...Object.values(completeEvidence.cases), ...completeEvidence.elements]) {
+      Object.assign(item, {browserTimingMs: 21, apiTimingMs: 12, evidenceRefs: ["proof.json"]});
+    }
+    await writeFile(prep.outputSlots.caseEvidencePath, JSON.stringify(completeEvidence));
     const passDir = path.join(tmpDir, "run-pass");
     assert.equal(
       await runSuiteCli([
@@ -248,6 +260,10 @@ test("two-phase fixtures CLI (prepare -> seed -> oracle -> resolved check -> run
     const passResult = JSON.parse(await readFile(path.join(passDir, "result.json"), "utf8"));
     assert.equal(passResult.verdict, "PASS");
     assert.equal(passResult.cases.length, 15);
+
+    await writeFile(path.join(tmpDir, "proof.json"), "changed");
+    assert.equal(await runSuiteCli(["--profile","v043","--manifest",resolvedPath,"--expected",expPath,
+      "--case","all","--strict","--out",path.join(tmpDir,"tampered"),"--skip-network-probes"]), 2);
 
     // 8. runner with any FAIL exits 1
     completeEvidence.cases["ATU-02"] = { status: "FAIL", reason: "watermark_mismatch" };

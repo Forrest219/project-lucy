@@ -185,3 +185,18 @@ test("S2 路由：默认值、隔离栈守卫与环境变量输出", () => {
   assert.match(isolationError("lucy-brr-a-lucy-1"), /ior/);
   assert.deepEqual(envLines(cfg), ["export IOR_S2_ROUTED=1", "export IOR_S2_ROUTE_HOST=host.docker.internal", "export IOR_MOCK_PORT=18991"]);
 });
+
+test("Day-0 delivery requires client receipt, unique projection and matching ledger, including cursor provenance", async () => {
+  const { checkNormalQueryDelivery } = await import("../ior-lib.mjs");
+  const sample = {
+    initialized: true, clientResult: true, rows: 1, accessRows: 1, tool: "lucy_query", outcome: "ok",
+    argsMatch: true, sqlHash: true, attempt: "sent", missing: [], projection: "delivered",
+    phases: ["received","request_admitted","response_prepared","response_delivered"],
+    terminal: "response_delivered", lastSeq: 10, projectionSeq: 10, cursor: 11, maxSeq: 12
+  };
+  assert.equal(checkNormalQueryDelivery(sample), true);
+  for (const change of [{clientResult:false}, {accessRows:2}, {projection:null}, {cursor:13},
+    {phases:[]}, {terminal:"response_failed"}, {projectionSeq:9}, {cursor:9}, {sqlHash:false}, {missing:["attempts"]}]) {
+    assert.equal(checkNormalQueryDelivery({...sample, ...change}), false);
+  }
+});

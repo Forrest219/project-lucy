@@ -16,6 +16,7 @@ import {
   dockerExec,
   readAccessYaml,
   resolveSecretsDir,
+  sqliteWrite,
   restartLucy,
   writeAccessYaml
 } from "./iqc-driver-lib.mjs";
@@ -413,15 +414,13 @@ export function insertLegacyTurnWithoutBaseClass(container, {
   userId,
   questionText = "legacy fixture question",
   createdAt = new Date().toISOString()
-}) {
-  dockerExec(container, [
-    "node",
-    "-e",
-    `const D=require("/app/node_modules/better-sqlite3");const db=new D("/data/lucy/.ktx-ui/audit.sqlite");db.prepare("INSERT OR REPLACE INTO conversation_turns (turn_id, session_id, user_id, capture_path, question_source, question_text, question_truncated, question_original_length, question_scrub_hits, relation, inquiry_no, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)").run(process.argv[1],process.argv[2],process.argv[3],"param","reported",process.argv[4],0,process.argv[4].length,0,"new",0,process.argv[5]);db.close();`,
-    turnId,
-    sessionId,
-    userId,
-    questionText,
-    createdAt
-  ]);
+}, write = sqliteWrite) {
+  // Zero is an allocated number to the backfill guard. On a fresh volume
+  // leave it NULL, and never replace the product-assigned number on re-seed.
+  return write(container, "audit", `
+    INSERT INTO conversation_turns
+      (turn_id, session_id, user_id, capture_path, question_source, question_text,
+       question_truncated, question_original_length, question_scrub_hits, relation, created_at)
+    VALUES (?,?,?,'param','reported',?,0,?,0,'new',?)
+    ON CONFLICT(turn_id) DO NOTHING`, [turnId, sessionId, userId, questionText, questionText.length, createdAt]);
 }

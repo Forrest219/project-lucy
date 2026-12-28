@@ -1,0 +1,1003 @@
+{
+  "scope": "Day-0 engineering checks only",
+  "environment": {
+    "project": "lucy-trace-w1-1228",
+    "image": "sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42",
+    "container": "14c651f209a78764719619b1e240e29980667194385a1e71af0697d75bb12774",
+    "volume": "lucy-trace-w1-1228_lucy-demo-data",
+    "scaleAgentsInferred7d": 13367,
+    "remainingAtuCalls": 0
+  },
+  "probe": {
+    "reachable": true,
+    "webui": true,
+    "mcp": true,
+    "webuiHealth": true,
+    "mcpEndpointReachable": true,
+    "mcpAuthenticated": true,
+    "faults": false,
+    "detail": {
+      "health": {
+        "endpoint": "/api/health",
+        "status": 200,
+        "ms": 14
+      },
+      "ping": {
+        "endpoint": "/mcp",
+        "status": 401,
+        "ms": 5
+      },
+      "initialize": {
+        "endpoint": "/mcp",
+        "status": 200,
+        "ms": 236
+      },
+      "toolsList": {
+        "endpoint": "/mcp",
+        "status": 200,
+        "ms": 21
+      },
+      "faults": {
+        "status": null,
+        "reason": "fault_hooks_disabled"
+      }
+    }
+  },
+  "seeded": 185,
+  "bindingsCount": 72,
+  "liveScenarios": [
+    {
+      "scenarioId": "atu-atu-READ-PROBE",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-APPEND",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-LATE-SOP",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-PURGE",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-REBIND",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-REBUILD",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-TWO-CONFLICTS",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-BASE",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-LEGACY-BASE",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-CLOSE-NORMAL",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-CLOSE-NO-TERMINAL",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-CLOSE-IDEMPOTENT",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-SETTLE-15M",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-CUTOFF-365D",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-FUTURE-LIVE",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-FUTURE-LEDGER",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-CROSS-BOUND",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-HISTORY-OVERFLOW",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-LONG-SSE",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-SOP-OLD-STATE",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-TAIL",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-BUDGET",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-ADAPTER-COMBINED",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-ADAPTER-MISSING",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READ-FIRST-FALLBACK",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-TOKEN-LENGTH",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-TOKEN-FORGE",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-TOKEN-EXPIRE",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-TOKEN-WALL-JUMP",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-TOKEN-HISTORY-TTL",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-TOKEN-BOOT",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-TOKEN-SUBJECT",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-TOKEN-FILTER",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-TOKEN-AUTH",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-READONLY-MCP",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-TRANSLATE-POSITIVE",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-EMPTY",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-ZERO-MATCH",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-FAULT-LIST",
+      "status": "blocked",
+      "blockedBy": "fault_hooks_disabled"
+    },
+    {
+      "scenarioId": "atu-atu-FAULT-FACET",
+      "status": "blocked",
+      "blockedBy": "fault_hooks_disabled"
+    },
+    {
+      "scenarioId": "atu-atu-FAULT-STEP",
+      "status": "blocked",
+      "blockedBy": "fault_hooks_disabled"
+    },
+    {
+      "scenarioId": "atu-atu-PERF-BASE",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-PERF-CANDIDATE",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-PERF-DEFAULT",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    },
+    {
+      "scenarioId": "atu-atu-PERF-SHAPE",
+      "status": "blocked",
+      "blockedBy": "live_driver_not_run"
+    }
+  ],
+  "main": {
+    "status": "BLOCKED",
+    "reason": "probe_sequence_and_identity_change_fixtures_missing:IQC-10",
+    "evidence": {
+      "checks": [
+        {
+          "name": "ID-G_call_class_integration",
+          "ok": true,
+          "observed": {
+            "callAccessClass": "integration",
+            "evalMark": 0
+          }
+        },
+        {
+          "name": "ID-G_inquiry_base_and_current_integration",
+          "ok": true,
+          "observed": {
+            "baseAccessClass": "integration",
+            "accessClass": "integration"
+          }
+        },
+        {
+          "name": "ID-P_call_class_probe",
+          "ok": true,
+          "observed": {
+            "callAccessClass": "probe",
+            "evalMark": 1
+          }
+        },
+        {
+          "name": "ID-P_inquiry_base_interactive_current_probe",
+          "ok": true,
+          "observed": {
+            "baseAccessClass": "interactive",
+            "accessClass": "probe"
+          }
+        },
+        {
+          "name": "client_reported_name_does_not_change_class",
+          "ok": true,
+          "observed": {
+            "callAccessClass": "interactive"
+          }
+        },
+        {
+          "name": "wm_begin",
+          "ok": true,
+          "observed": null
+        },
+        {
+          "name": "wm_real_probe_linked",
+          "ok": true,
+          "observed": null
+        },
+        {
+          "name": "legacy_null_and_paged_counts",
+          "ok": true,
+          "observed": {
+            "legacyBase": null,
+            "total": 60
+          }
+        },
+        {
+          "name": "src_call_and_turn_classes",
+          "ok": true,
+          "observed": {
+            "count": 101,
+            "hiddenCounts": {
+              "interactive": 52,
+              "integration": 5,
+              "probe": 2,
+              "unclassified": 1
+            },
+            "facets": {
+              "interactive": 52,
+              "integration": 5,
+              "probe": 2,
+              "unclassified": 1
+            }
+          }
+        },
+        {
+          "name": "fail_then_ok",
+          "ok": true,
+          "observed": {
+            "total": 2,
+            "expected": 2
+          }
+        },
+        {
+          "name": "all_failed",
+          "ok": true,
+          "observed": {
+            "total": 9,
+            "expected": 9
+          }
+        },
+        {
+          "name": "budget_stop",
+          "ok": true,
+          "observed": {
+            "total": 2,
+            "expected": 2
+          }
+        },
+        {
+          "name": "immutable_base",
+          "ok": true,
+          "observed": {
+            "original": "interactive",
+            "current": "interactive"
+          }
+        },
+        {
+          "name": "probe_append_pinned_and_refresh",
+          "ok": true,
+          "observed": {
+            "before": {
+              "interactive": 1,
+              "integration": 0,
+              "probe": 0,
+              "unclassified": 0
+            },
+            "pinned": {
+              "interactive": 1,
+              "integration": 0,
+              "probe": 0,
+              "unclassified": 0
+            },
+            "fresh": {
+              "interactive": 0,
+              "integration": 0,
+              "probe": 1,
+              "unclassified": 0
+            },
+            "freshFacets": {
+              "interactive": 0,
+              "integration": 0,
+              "probe": 1,
+              "unclassified": 0
+            },
+            "total": 1,
+            "maxCallIds": [
+              3013878,
+              3013878,
+              3013879
+            ],
+            "appendId": 3013879
+          }
+        }
+      ],
+      "missingFixtures": [
+        "probe_sequence_and_identity_change_fixtures_missing:IQC-10"
+      ],
+      "atuRunId": "trace-wave1-1228-r6",
+      "objectBindingsSha256": "e560c93d4ff0d64d4021dc9f9581b54f09f6b336b71677e9adf36087acda7ff9"
+    }
+  },
+  "browser": {
+    "runId": "trace-wave1-1228-r6",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "version": "159.0.8154.113",
+    "pageErrors": 0,
+    "steps": [
+      {
+        "name": "open",
+        "filter": "interactive",
+        "offset": 0,
+        "focus": true,
+        "pass": true,
+        "status": 200,
+        "pinned": false,
+        "apiMs": 207,
+        "total": 52,
+        "browserMs": 349,
+        "rows": 50,
+        "elapsedMs": 349,
+        "focusEnd": true,
+        "parallelMcp": true
+      },
+      {
+        "name": "probe",
+        "filter": "probe",
+        "offset": 0,
+        "focus": true,
+        "pass": true,
+        "status": 200,
+        "pinned": false,
+        "apiMs": 74,
+        "total": 2,
+        "browserMs": 143,
+        "rows": 2,
+        "elapsedMs": 143,
+        "focusEnd": true,
+        "parallelMcp": true
+      },
+      {
+        "name": "integration",
+        "filter": "integration",
+        "offset": 0,
+        "focus": true,
+        "pass": true,
+        "status": 200,
+        "pinned": false,
+        "apiMs": 76,
+        "total": 5,
+        "browserMs": 108,
+        "rows": 5,
+        "elapsedMs": 108,
+        "focusEnd": true,
+        "parallelMcp": true
+      },
+      {
+        "name": "all",
+        "filter": "all",
+        "offset": 0,
+        "focus": true,
+        "pass": true,
+        "status": 200,
+        "pinned": false,
+        "apiMs": 59,
+        "total": 60,
+        "browserMs": 122,
+        "rows": 50,
+        "elapsedMs": 122,
+        "focusEnd": true,
+        "parallelMcp": true
+      },
+      {
+        "name": "next",
+        "filter": "all",
+        "offset": 50,
+        "focus": true,
+        "pass": false,
+        "status": 400,
+        "pinned": false,
+        "apiMs": 2,
+        "error": "AUDIT_TRACE_QUERY_INVALID",
+        "elapsedMs": 37,
+        "focusEnd": true,
+        "parallelMcp": true
+      }
+    ]
+  },
+  "ior": [
+    {
+      "manifestSha256": "2542d7702f790aa71984acd83143fc86e8732a16d19529cdfed617da8e14e010",
+      "volume": "lucy-trace-w1-1228_lucy-demo-data",
+      "columns": 17,
+      "missing": [],
+      "initialized": true,
+      "requestId": "w1-ior-1798445410504",
+      "operationId": "mcp_3419359e-fd1e-4cb5-ba25-f5540c9748db",
+      "clientResult": true,
+      "clientSha256": "2d9e4cd60331dc5cb14b0132856aaa7ec3b2bdea980707ae77b2d8f7684991a9",
+      "rows": 1,
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "accessClass": "interactive",
+      "argsMatch": true,
+      "sqlHash": true,
+      "attempt": "sent",
+      "phases": [
+        "received",
+        "request_admitted",
+        "response_prepared",
+        "response_delivered"
+      ],
+      "terminal": "response_delivered",
+      "projection": null,
+      "projectionSeq": null,
+      "accessRows": 1,
+      "cursor": 40480,
+      "lastSeq": 280,
+      "maxSeq": 280,
+      "ok": false
+    },
+    {
+      "manifestSha256": "2542d7702f790aa71984acd83143fc86e8732a16d19529cdfed617da8e14e010",
+      "volume": "lucy-trace-w1-1228_ior-clean",
+      "columns": 17,
+      "missing": [],
+      "initialized": true,
+      "requestId": "w1-ior-1798445568568",
+      "operationId": "mcp_4454fbfb-aa92-466c-98d9-fa80d0f68792",
+      "clientResult": true,
+      "clientSha256": "3b0a23058b69c182951805056756b31bdb6489d775dcd03dbd35424731cdb255",
+      "rows": 1,
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "accessClass": "interactive",
+      "argsMatch": true,
+      "sqlHash": true,
+      "attempt": "sent",
+      "phases": [
+        "received",
+        "request_admitted",
+        "response_prepared",
+        "response_delivered"
+      ],
+      "terminal": "response_delivered",
+      "projection": "delivered",
+      "projectionSeq": 147,
+      "accessRows": 1,
+      "cursor": 147,
+      "lastSeq": 147,
+      "maxSeq": 147,
+      "ok": true
+    },
+    {
+      "manifestSha256": "2542d7702f790aa71984acd83143fc86e8732a16d19529cdfed617da8e14e010",
+      "volume": "lucy-trace-w1-1228_ior-clean",
+      "columns": 17,
+      "missing": [],
+      "initialized": true,
+      "requestId": "w1-ior-1798445603344",
+      "operationId": "mcp_9ed27690-0c4b-41d6-92b9-0acd3cfd3b65",
+      "clientResult": true,
+      "clientSha256": "8824b809051535aaa83e134f2ea99f4d4fdb7f2b8c507df203bb2f6cfa9f7765",
+      "rows": 1,
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "accessClass": "interactive",
+      "argsMatch": true,
+      "sqlHash": true,
+      "attempt": "sent",
+      "phases": [
+        "received",
+        "request_admitted",
+        "response_prepared",
+        "response_delivered"
+      ],
+      "terminal": "response_delivered",
+      "projection": "delivered",
+      "projectionSeq": 159,
+      "accessRows": 1,
+      "cursor": 159,
+      "lastSeq": 159,
+      "maxSeq": 159,
+      "ok": true
+    },
+    {
+      "manifestSha256": "2542d7702f790aa71984acd83143fc86e8732a16d19529cdfed617da8e14e010",
+      "volume": "lucy-trace-w1-1228_ior-clean",
+      "columns": 17,
+      "missing": [],
+      "initialized": true,
+      "requestId": "w1-ior-1798445785981",
+      "operationId": "mcp_5d98fff6-8a2f-400b-92f0-1191885a0674",
+      "clientResult": true,
+      "clientSha256": "c0ce60a0915d8e7a30566dc84a7cca8f875ba8f7b02ead760f0d4def6ba623ec",
+      "rows": 1,
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "accessClass": "interactive",
+      "argsMatch": true,
+      "sqlHash": true,
+      "attempt": "sent",
+      "phases": [
+        "received",
+        "request_admitted",
+        "response_prepared",
+        "response_delivered"
+      ],
+      "terminal": "response_delivered",
+      "projection": "delivered",
+      "projectionSeq": 379,
+      "accessRows": 1,
+      "cursor": 379,
+      "lastSeq": 379,
+      "maxSeq": 379,
+      "ok": true
+    }
+  ],
+  "firstShapeMismatch": {
+    "name": "all_failed",
+    "ok": false,
+    "observed": {
+      "total": 9,
+      "expected": 6
+    }
+  },
+  "firstBrowserCheck": {
+    "version": "159.0.8154.113",
+    "steps": [
+      {
+        "name": "open",
+        "focus": true,
+        "status": 200,
+        "filter": "interactive",
+        "user": "atu_agent_001",
+        "offset": "0",
+        "pinned": false,
+        "apiMs": 101,
+        "total": 51,
+        "browserMs": 289,
+        "rows": 50,
+        "pass": true,
+        "focusEnd": true,
+        "elapsedMs": 1209
+      },
+      {
+        "name": "probe",
+        "focus": true,
+        "status": 200,
+        "filter": "probe",
+        "user": "atu_agent_001",
+        "offset": "0",
+        "pinned": false,
+        "apiMs": 279,
+        "total": 4,
+        "browserMs": 308,
+        "rows": 4,
+        "pass": false,
+        "focusEnd": true,
+        "elapsedMs": 1530
+      },
+      {
+        "name": "integration",
+        "focus": true,
+        "status": 200,
+        "filter": "integration",
+        "user": "atu_agent_001",
+        "offset": "0",
+        "pinned": false,
+        "apiMs": 89,
+        "total": 5,
+        "browserMs": 119,
+        "rows": 5,
+        "pass": true,
+        "focusEnd": true,
+        "elapsedMs": 1651
+      },
+      {
+        "name": "all",
+        "focus": true,
+        "status": 200,
+        "filter": "all",
+        "user": "atu_agent_001",
+        "offset": "0",
+        "pinned": false,
+        "apiMs": 74,
+        "total": 61,
+        "browserMs": 127,
+        "rows": 50,
+        "pass": false,
+        "focusEnd": true,
+        "elapsedMs": 1780
+      },
+      {
+        "name": "next",
+        "focus": true,
+        "status": 400,
+        "filter": "all",
+        "user": "atu_agent_001",
+        "offset": "50",
+        "pinned": false,
+        "apiMs": 32,
+        "error": "AUDIT_TRACE_QUERY_INVALID",
+        "focusEnd": true,
+        "elapsedMs": 1832
+      }
+    ],
+    "errors": 0
+  },
+  "correctedSourceCheck": {
+    "viewport": [
+      1920,
+      1080
+    ],
+    "version": "159.0.8154.113",
+    "steps": [
+      {
+        "name": "open",
+        "focus": true,
+        "source": "reported",
+        "status": 200,
+        "filter": "interactive",
+        "user": "atu_agent_001",
+        "offset": "0",
+        "pinned": false,
+        "apiMs": 65,
+        "total": 51,
+        "browserMs": 191,
+        "rows": 50,
+        "pass": true,
+        "focusEnd": true,
+        "elapsedMs": 195
+      },
+      {
+        "name": "probe",
+        "focus": true,
+        "source": "reported",
+        "status": 200,
+        "filter": "probe",
+        "user": "atu_agent_001",
+        "offset": "0",
+        "pinned": false,
+        "apiMs": 185,
+        "total": 3,
+        "browserMs": 205,
+        "rows": 3,
+        "pass": true,
+        "focusEnd": true,
+        "elapsedMs": 207
+      },
+      {
+        "name": "integration",
+        "focus": true,
+        "source": "reported",
+        "status": 200,
+        "filter": "integration",
+        "user": "atu_agent_001",
+        "offset": "0",
+        "pinned": false,
+        "apiMs": 52,
+        "total": 5,
+        "browserMs": 81,
+        "rows": 5,
+        "pass": true,
+        "focusEnd": true,
+        "elapsedMs": 82
+      },
+      {
+        "name": "all",
+        "focus": true,
+        "source": "reported",
+        "status": 200,
+        "filter": "all",
+        "user": "atu_agent_001",
+        "offset": "0",
+        "pinned": false,
+        "apiMs": 55,
+        "total": 60,
+        "browserMs": 88,
+        "rows": 50,
+        "pass": true,
+        "focusEnd": true,
+        "elapsedMs": 90
+      },
+      {
+        "name": "next",
+        "focus": true,
+        "source": "reported",
+        "status": 400,
+        "filter": "all",
+        "user": "atu_agent_001",
+        "offset": "50",
+        "pinned": false,
+        "apiMs": 20,
+        "pass": false,
+        "error": "AUDIT_TRACE_QUERY_INVALID",
+        "focusEnd": true,
+        "elapsedMs": 42
+      }
+    ],
+    "errors": 0
+  },
+  "previousParallelCheck": {
+    "runId": "trace-wave1-1228-r5",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "version": "159.0.8154.113",
+    "pageErrors": 0,
+    "steps": [
+      {
+        "name": "open",
+        "filter": "interactive",
+        "offset": 0,
+        "focus": true,
+        "pass": true,
+        "status": 200,
+        "pinned": false,
+        "apiMs": 101,
+        "total": 52,
+        "browserMs": 295,
+        "rows": 50,
+        "elapsedMs": 295,
+        "focusEnd": true,
+        "parallelMcp": true
+      },
+      {
+        "name": "probe",
+        "filter": "probe",
+        "offset": 0,
+        "focus": true,
+        "pass": true,
+        "status": 200,
+        "pinned": false,
+        "apiMs": 71,
+        "total": 2,
+        "browserMs": 118,
+        "rows": 2,
+        "elapsedMs": 118,
+        "focusEnd": true,
+        "parallelMcp": true
+      },
+      {
+        "name": "integration",
+        "filter": "integration",
+        "offset": 0,
+        "focus": true,
+        "pass": true,
+        "status": 200,
+        "pinned": false,
+        "apiMs": 89,
+        "total": 5,
+        "browserMs": 127,
+        "rows": 5,
+        "elapsedMs": 127,
+        "focusEnd": true,
+        "parallelMcp": true
+      },
+      {
+        "name": "all",
+        "filter": "all",
+        "offset": 0,
+        "focus": true,
+        "pass": true,
+        "status": 200,
+        "pinned": false,
+        "apiMs": 78,
+        "total": 60,
+        "browserMs": 132,
+        "rows": 50,
+        "elapsedMs": 132,
+        "focusEnd": true,
+        "parallelMcp": true
+      },
+      {
+        "name": "next",
+        "filter": "all",
+        "offset": 50,
+        "focus": true,
+        "pass": false,
+        "status": 400,
+        "pinned": false,
+        "apiMs": 22,
+        "error": "AUDIT_TRACE_QUERY_INVALID",
+        "elapsedMs": 50,
+        "focusEnd": true,
+        "parallelMcp": true
+      }
+    ]
+  },
+  "cleanVolumeRepeat": [
+    {
+      "checks": 14,
+      "passed": 14,
+      "watermark": {
+        "before": {
+          "interactive": 1,
+          "integration": 0,
+          "probe": 0,
+          "unclassified": 0
+        },
+        "pinned": {
+          "interactive": 1,
+          "integration": 0,
+          "probe": 0,
+          "unclassified": 0
+        },
+        "fresh": {
+          "interactive": 0,
+          "integration": 0,
+          "probe": 1,
+          "unclassified": 0
+        },
+        "freshFacets": {
+          "interactive": 0,
+          "integration": 0,
+          "probe": 1,
+          "unclassified": 0
+        },
+        "total": 1,
+        "maxCallIds": [
+          177,
+          177,
+          178
+        ],
+        "appendId": 178
+      }
+    },
+    {
+      "checks": 14,
+      "passed": 14,
+      "watermark": {
+        "before": {
+          "interactive": 1,
+          "integration": 0,
+          "probe": 0,
+          "unclassified": 0
+        },
+        "pinned": {
+          "interactive": 1,
+          "integration": 0,
+          "probe": 0,
+          "unclassified": 0
+        },
+        "fresh": {
+          "interactive": 0,
+          "integration": 0,
+          "probe": 1,
+          "unclassified": 0
+        },
+        "freshFacets": {
+          "interactive": 0,
+          "integration": 0,
+          "probe": 1,
+          "unclassified": 0
+        },
+        "total": 1,
+        "maxCallIds": [
+          190,
+          190,
+          191
+        ],
+        "appendId": 191
+      }
+    }
+  ],
+  "cleanup": "{ removed: 192, second: 0 }",
+  "remainingContainers": []
+}

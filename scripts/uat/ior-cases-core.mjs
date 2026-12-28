@@ -368,3 +368,39 @@ export async function ior11(ctx) {
 export async function ior12() {
   return skippedCase("IOR-12", IOR12_SKIP_REASON);
 }
+
+/** Read-only Day-0 cross-check of a normal MCP call. No IOR-01 wide-fixture verdict. */
+export async function inspectNormalQuery({ container, id, args, init, response }) {
+  const columns = auditColumns(container);
+  const missing = REQUIRED_NEW_COLUMNS.filter(name => !columns.includes(name));
+  if (missing.length) return { missing };
+  const rows = await waitAuditRows(container, [id], {
+    columns: "id,operation_id,request_id,tool,outcome,sql_text,sql_sha256,args_exec,attempts,call_access_class"
+  });
+  const row = rows[0];
+  const op = row?.operation_id;
+  if (!op) return { missing, rows: rows.length, reason: "missing_operation" };
+  let facts;
+  for (let i = 0; i < 12; i++) {
+    if (i) await sleep(250);
+    facts = readOperationFacts(container, [op]);
+    if (facts.sop[op]?.state === "delivered" && facts.cursor >= facts.lastSeq) break;
+  }
+  const events = facts.ledger[op] ?? [];
+  const sop = facts.sop[op];
+  const [ledger] = sqliteRows(container, "security", "SELECT MAX(seq) AS n FROM security_events");
+  return {
+    columns: REQUIRED_NEW_COLUMNS.length, missing,
+    initialized: init.status === 200 && !!init.json?.result?.protocolVersion,
+    requestId: id, operationId: op,
+    clientResult: response.status === 200 && response.json?.id === id && !!response.json?.result && !response.payload.isError,
+    clientSha256: response.entry.responseSha256,
+    rows: rows.length, tool: row.tool, outcome: row.outcome, accessClass: row.call_access_class,
+    argsMatch: expectedExecArgs(args).stored === row.args_exec,
+    sqlHash: !!row.sql_text && sha256Hex(row.sql_text) === row.sql_sha256,
+    attempt: safeJson(row.attempts)?.[0]?.result ?? null,
+    phases: events.map(e => e.phase), terminal: ledgerTerminal(events)?.phase ?? null,
+    projection: sop?.state ?? null, projectionSeq: sop?.last_seq ?? null,
+    accessRows: facts.access[op]?.length ?? 0, cursor: facts.cursor, lastSeq: facts.lastSeq, maxSeq: ledger.n
+  };
+}

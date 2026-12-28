@@ -31,6 +31,7 @@ import {
   validateResolvedManifest
 } from "./iqc-fixtures.mjs";
 import { loadIdentityTokens } from "./iqc-driver-lib.mjs";
+import { createJointTrace } from "./atu-iqc-joint.mjs";
 import { runLiveCase } from "./iqc-live-cases.mjs";
 
 export { IQC_CASE_SET, IQC_PROFILE, IQC_RESULT_SLOT, computeCaseSetDigest };
@@ -278,6 +279,13 @@ export async function runIqcSuite(argv) {
 
   const runLive = async (caseId) => {
     try {
+      if (caseId === "IQC-10" && (flags["atu-seed-dir"] || flags["atu-admin-file"])) {
+        if (![flags["atu-seed-dir"], flags["atu-admin-file"]].every(v => typeof v === "string")) {
+          return blockedCase(caseId, "joint_seed_dir_and_private_admin_file_required");
+        }
+        const jointTrace = await createJointTrace(liveCtx, flags["atu-seed-dir"], flags["atu-admin-file"]);
+        return await runLiveCase(caseId, { ...liveCtx, jointTrace });
+      }
       const live = await runLiveCase(caseId, liveCtx);
       return live;
     } catch (error) {

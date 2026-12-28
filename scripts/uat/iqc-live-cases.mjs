@@ -10,6 +10,7 @@
  * Tokens are read from the private token file via iqc-driver-lib; plaintext
  * tokens never appear in evidence.
  */
+import { runJointTraceChecks } from "./atu-iqc-joint.mjs";
 import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import {
@@ -1281,7 +1282,39 @@ async function case10(ctx) {
     );
   }
 
-  rec.missingFixture("legacy_row_and_watermark_fixture_missing:IQC-10(legacy_null_rows,ATU-02_03_watermark,probe_sequence_source_fixture)");
+  if (ctx.jointTrace) {
+    const session = await freshSession(ctx, "ID-P");
+    if (!session.ok) return blocked("joint_probe_session_unavailable", { checks: rec.checks });
+    const checks = await runJointTraceChecks({
+      ...ctx.jointTrace,
+      readBase: turn => turnById(ctx, turn)?.inquiry_base_access_class,
+      async begin() {
+        const id = tag + "-wm-begin";
+        const r = await session.client.call("lucy_begin_question", { question: id, intentSummary: id }, { id });
+        const turn = r.payload.parsed?.correlationKey;
+        const rows = accessRowsByRequestId(ctx, id);
+        rec.check("wm_begin", r.status === 200 && !r.payload.isError && !!turn
+          && rows.length === 1 && rows[0].lucy_turn_id === turn && rows[0].call_access_class === "interactive");
+        // Scope by the actual correlation key, not by host/container clock skew.
+        if (!turn) throw new Error("joint_begin_missing_turn");
+        return { turn, query: { user: USER_ID["ID-P"], turnId: turn, source: "reported", traceSchema: 1, accessClass: "all" } };
+      },
+      async appendProbe(turn) {
+        const id = tag + "-wm-probe";
+        const r = await session.client.call("lucy_query", QUERY_ARGS, { id, headers: { "x-lucy-turn-id": turn } });
+        const rows = auditQuery(ctx, "SELECT id, lucy_turn_id, call_access_class, eval_mark FROM access_log WHERE request_id = ?", [id]);
+        rec.check("wm_real_probe_linked", r.status === 200 && !!r.json?.result && !r.payload.isError
+          && rows.length === 1 && rows[0].lucy_turn_id === turn
+          && rows[0].eval_mark === 1 && rows[0].call_access_class === "probe");
+        return rows[0]?.id;
+      }
+    });
+    for (const { name, ok, observed } of checks) rec.check(name, ok, observed);
+    rec.missingFixture("probe_sequence_and_identity_change_fixtures_missing:IQC-10");
+    return rec.result({ atuRunId: ctx.jointTrace.runId, objectBindingsSha256: ctx.jointTrace.objectBindingsSha256 });
+  } else {
+    rec.missingFixture("legacy_row_and_watermark_fixture_missing:IQC-10(legacy_null_rows,ATU-02_03_watermark,probe_sequence_source_fixture)");
+  }
   return rec.result();
 }
 
