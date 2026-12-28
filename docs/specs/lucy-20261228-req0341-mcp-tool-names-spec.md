@@ -6,7 +6,7 @@
 | 稳定 ID | [REQ-0341](../backlog/entries/REQ-0341-mcp-tool-names.md) · P1 · 目标版本 — |
 | 日期 / 基线 | 2026-12-28 · origin/main `ecc00558e` |
 | 阶段 | S4.2 |
-| 状态 | S4.2｜四批已实施，UAT 退修。SC-11、SC-12 未通过，完整同候选验证未闭合 · [验收报告](../qa/uat/suites/req0341-mcp-tool-names/runs/2026-12-28-mcp-tool-names/report.md) |
+| 状态 | S4.2｜四批已实施，UAT 退修。SC-11 校准候选复验通过，SC-12 真实问答未通过 · [最新复验](../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-req0345/report.md) · [验收报告](../qa/uat/suites/req0341-mcp-tool-names/runs/2026-12-28-mcp-tool-names/report.md) |
 | 授权边界 | 委托人明确授予 S3 四批实施、验收及 MIP 授权，全部通过后方可 S5。复验 REQ-0339 SC-10 单独判定。不含发布或主干合并。 |
 | 台账号 | 无 |
 | 适用域 | 产品取舍、架构、WebUI |

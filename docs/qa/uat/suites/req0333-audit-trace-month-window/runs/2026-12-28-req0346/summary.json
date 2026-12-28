@@ -1,0 +1,176 @@
+{
+  "suite": "UAT-SUITE-REQ0333-AUDIT-TRACE-MONTH-WINDOW",
+  "generatedAt": "2026-12-28T12:13:22.908Z",
+  "image": "project-lucy:uat-req0341-bf1c8f982",
+  "webui": "http://127.0.0.1:55249",
+  "mcp": "http://127.0.0.1:57949/mcp",
+  "results": [
+    {
+      "caseId": "UAT-0333-R0",
+      "status": "PASS",
+      "durationMs": 497,
+      "detail": {
+        "livez": 200,
+        "readyz": 200,
+        "memoryLimitBytes": 4294967296,
+        "nanoCpus": 2000000000,
+        "processRunId": "270001ad-d07f-41eb-b04c-082c4c725efb",
+        "uncleanExitCount": 0
+      }
+    },
+    {
+      "caseId": "UAT-0333-01",
+      "status": "PASS",
+      "durationMs": 39403,
+      "detail": {
+        "siteScale": {
+          "exit": 0,
+          "monthColdMs": [
+            922,
+            807,
+            2772,
+            119
+          ],
+          "monthWarmMs": [
+            457,
+            376,
+            96,
+            98
+          ],
+          "monthMaxMs": 2772,
+          "answers": 8,
+          "sha256": "46e445f1af9958dc22a5d161e2d240edfc361364af06875583b38785da81156c"
+        },
+        "dailyMonth": {
+          "exit": 0,
+          "answers": 8,
+          "sha256": "e514e58d42f942429e2458293a25114bf2f4f4c6918c96841e8f28ae38221724"
+        },
+        "stackScale720h": {
+          "seed": "existing window rows=200410",
+          "indexes": "stack-audit-indexes=2",
+          "checkpoint": "checkpoint [{\"busy\":0,\"log\":16,\"checkpointed\":16}]",
+          "quiesced": {
+            "waitedMs": 5039,
+            "eventLoop": {
+              "p99Ms": 34.144,
+              "maxMs": 143.655
+            }
+          },
+          "plan": [
+            "SEARCH access_log USING COVERING INDEX idx_al_ts_duration (ts>?)"
+          ],
+          "cold": {
+            "tag": "cold",
+            "status": 200,
+            "ms": 1142,
+            "code": null,
+            "total": 151441,
+            "totalExact": true,
+            "partialScan": false
+          },
+          "warm": {
+            "tag": "warm",
+            "status": 200,
+            "ms": 360,
+            "code": null,
+            "total": 151441,
+            "totalExact": true,
+            "partialScan": false
+          }
+        },
+        "maxLagMs": 38,
+        "legacyMonthMaxLagMs": 2756
+      }
+    },
+    {
+      "caseId": "UAT-0333-02",
+      "status": "PASS",
+      "durationMs": 118210,
+      "detail": {
+        "pair": {
+          "exit": 0,
+          "monthColdMs": [
+            1577,
+            1078,
+            1879,
+            749,
+            764,
+            1249,
+            4847,
+            313,
+            313,
+            289,
+            378,
+            378
+          ],
+          "monthWarmMs": [
+            659,
+            1189,
+            1857,
+            408,
+            409,
+            846,
+            194,
+            350,
+            351,
+            191,
+            385,
+            385
+          ],
+          "answers": 42,
+          "permitLeaks": 0,
+          "sha256": "baba22fd5e29e6c600bf9e4d5507d2b46389510f703124028283942ad99d5006"
+        },
+        "regressionVitestExit": 0,
+        "apiSmallWindow": 200,
+        "apiMonthWindow": 200
+      }
+    },
+    {
+      "caseId": "UAT-0333-03",
+      "status": "PASS",
+      "durationMs": 21542,
+      "detail": {
+        "negativeExit": 1,
+        "terminalStatus": 503,
+        "terminalCode": "AUDIT_TRACE_READ_TIMEOUT",
+        "retryAfter": "3",
+        "injectedWaits": 43,
+        "recoveryStatus": 200,
+        "permitsCleared": true,
+        "sha256": "2f5de65fd66167ed8a89ede5d5753c3ede790616989fc83d66c761f4403779ab",
+        "cancel": {
+          "exit": 0,
+          "aborted": true,
+          "observedStatus": null,
+          "settleMs": 0,
+          "permitsAfter": {
+            "running": 0,
+            "waiting": 0
+          },
+          "recoveryStatus": 200,
+          "recoveryJobs": 2,
+          "cancelJobs": 0,
+          "sha256": "06797272925d5b2cc368d61cbbfee93b292c32f90b452c3b59bd5e32a3e1efe0"
+        }
+      }
+    },
+    {
+      "caseId": "UAT-0333-04",
+      "status": "PASS",
+      "durationMs": 36,
+      "detail": {
+        "sentinelDurationMs": 179719,
+        "sentinelSamples": 171,
+        "sentinelVerdict": "PASS",
+        "continuityVerified": true,
+        "processRunId": "270001ad-d07f-41eb-b04c-082c4c725efb",
+        "violations": 0,
+        "maxObservedP99Ms": 88.474,
+        "maxObservedEventLoopMs": 391.119,
+        "probeMaxLagMs": 38
+      }
+    }
+  ]
+}

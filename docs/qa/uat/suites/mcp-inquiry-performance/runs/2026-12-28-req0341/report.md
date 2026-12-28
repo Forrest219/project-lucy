@@ -1,5 +1,7 @@
 # REQ-0341 SC-12 与 REQ-0339 SC-10 联合专项复验
 
+> 2026-12-28 [最新复验](../2026-12-28-req0345/report.md)。REQ-0341 SC-11 校准候选复验通过，SC-12 和 REQ-0339 SC-10 仍 FAIL。原跑次保留。
+
 **FAIL，保留阻断。** 两项分别按 [MIP 分级验收](../../../../../../governance/spec-and-ledger-governance.md#mip-分级验收) 与 [REQ-0340 校准](../2026-12-28-req0340/report.md)判定。共享分派、来源投影与审计链属于高风险面。这里复用相同请求的证据，未合并两个需求的分母。既往 REQ-0339 [首败](../../../req0339-read-source-join-visibility/runs/2026-12-28-lean-mcp/mip.md)仍有效。
 
 隔离 Docker Compose，P1-54 双身份，PR lite，固定 kscc 1.3.8 与 glm-5.3-flash。镜像在本地缓存的 REQ-0339 UAT 镜像上覆盖对应提交的 server、shared、dist、配置、Skill 和 Wiki，按提交打标签。仅用于隔离验证，非发行镜像。没有具名接受的匹配相对基线，未新建或接受 LATEST。直连 SEED_ONLY 仅能判绝对门禁及完整性。真实 Agent 由原 verifier 对私有记录重新判读。业务正确性、稳定性、召回和计时分列，不将工具返回成功当作答对。

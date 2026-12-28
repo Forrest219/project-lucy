@@ -1,5 +1,7 @@
 # UAT-SUITE-REQ0341-MCP-TOOL-NAMES
 
+> 2026-12-28 [最新复验](../mcp-inquiry-performance/runs/2026-12-28-req0345/report.md)。REQ-0341 SC-11 校准候选复验通过，SC-12 和 REQ-0339 SC-10 仍 FAIL。原跑次保留。
+
 [Spec](../../../../specs/lucy-20261228-req0341-mcp-tool-names-spec.md) · [Plan](../../../../plans/lucy-20261228-req0341-mcp-tool-names-plan.md) · [用例](cases.md) · [夹具](fixtures.md)
 
 **FAIL** · S4.2。[候选验收](runs/2026-12-28-mcp-tool-names/report.md) · [专项双测程](../mcp-inquiry-performance/runs/2026-12-28-req0341/report.md)。保留各候选的失败和修复，未满足同一候选全部通过。

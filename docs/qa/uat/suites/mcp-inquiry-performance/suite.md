@@ -14,7 +14,7 @@
 
 ## PR 真实 Agent 与确定性对照
 
-[REQ-0340](../../../../specs/lucy-20261228-req0340-mip-oracle-spec.md) 使用[隔离双身份与判分规则](fixtures.md#pr-agent-pair)。[真实跑次](runs/2026-12-28-req0340/report.md)与全局历史分开登记。`seed --trigger pr --lite` 的直连结果不能代替 D11 真实宿主。涉及来源可见性时，另查实际命中的工具回执、受限身份与合法恢复，不能仅以题目名称推定覆盖。
+[REQ-0340](../../../../specs/lucy-20261228-req0340-mip-oracle-spec.md) 使用[隔离双身份与判分规则](fixtures.md#pr-agent-pair)。[真实跑次](runs/2026-12-28-req0340/report.md)与全局历史分开登记。`seed --trigger pr --lite` 的直连结果不能代替 D11 真实宿主。按[REQ-0345 复验](runs/2026-12-28-req0345/report.md)区分未就绪、已连接未调用和实际错误。涉及来源可见性时，另查实际命中的工具回执、受限身份与合法恢复，不能仅以题目名称推定覆盖。
 
 ## 目标
 

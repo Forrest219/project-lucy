@@ -1,5 +1,7 @@
 # REQ-0341 · MCP 工具名称统一与调用防错验收
 
+> 2026-12-28 [最新复验](../../../mcp-inquiry-performance/runs/2026-12-28-req0345/report.md)。REQ-0341 SC-11 校准候选复验通过，SC-12 和 REQ-0339 SC-10 仍 FAIL。原跑次保留。
+
 **FAIL · S4.2**。2026-12-28，跨版本 P1。[Spec](../../../../../../specs/lucy-20261228-req0341-mcp-tool-names-spec.md) · [Plan](../../../../../../plans/lucy-20261228-req0341-mcp-tool-names-plan.md) · [验收矩阵](../../cases.md) · [前台与独立复核](../../../../../../reviews/2026-12-28-req0341-uat-review.md) · [MIP linked](../../../mcp-inquiry-performance/runs/2026-12-28-req0341/report.md)。开发授权覆盖四批与验收，未获合并或发布授权。不同候选只用于定位变化，不能合并计算通过率。
 
 ## 分批实现和十二项核验
