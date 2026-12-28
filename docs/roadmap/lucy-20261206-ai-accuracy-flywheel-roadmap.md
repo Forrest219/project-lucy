@@ -13,6 +13,8 @@
 | 关联 | [Lucy 产品愿景](../governance/vision.md)（原始基线 v1.6，现行取舍见愿景 §6）· [0.40 升级核心方向](lucy-20261204-lucy-0-40-core-direction.md)（v0.3）· [v0.40.0 发版范围](../releases/v0.40.0-scope.md)（v0.5）· [常青需求池](../backlog/README.md) · [Agent Live Report 设计](../design/design-agent-live-report.md)（v1.5）· [REQ-0198 语义数据 API Spec](../specs/lucy-20261206-governed-semantic-data-api-spec.md) · [REQ-0199 数据修剪与快速探查](../backlog/entries/REQ-0199-ai-data-pruning-and-profiling.md) |
 | 变更 | v0.2（2026-12-06）：依多视角对抗审阅与委托人拍板修订——① 明确 `REQ-030-025`（Eval 选表正确性与日跑骨架）**整包留在 0.45（P1-3）**，不切碎进 0.40；② 补齐同批遗漏的 `REQ-0199`（含 `P1-26`，定为 `0.45` 第一顺位 `P1-0` 净表底座）与 `REQ-0198`（Phase 1 列为 `0.45-W3 Stretch`，Phase 2 移入 `0.50`）；③ 将体量最大的原 `P1-5 Agent Live Report MVP`（8–12 人周）工程编码后移至 `v0.50.0`（`0.45` 仅关闭产品未决项并统一 `CertifiedQueryContract`），消除 `0.45` 200%+ 容量超载；④ 拍定 **ADR-1＝方案 A**、**ADR-2＝方案 A**；⑤ 修正 §2/§2.1，设立 0.40 同车增量准入硬门禁（波次 1 转绿前禁发开发授权、锁仓未完自动滑入 0.45），叫停 0.40 盲写未冻结 `query_fingerprint` 物理列并严分模板指纹与缓存键。v0.1（2026-12-06）：首版起草 |
 
+两条用户任务的跨仓复核见[每日复用与增长分析路线图](lucy-20261229-daily-analysis-and-growth-roadmap.md)。候选顺序不改变本篇批准的分期。
+
 ## 1. 一句话定位与战略对齐
 
 > **0.40 解决“单机万表可治理、可问数、4 类连接实机 `verified`”的工程底座；0.45（P1）在此底座上按“净表探查修剪 → Canary 度量与 CoModel 辅助建模 → Certified Query 语义记忆与指标消歧”闭合高确定性 AI 准确率飞轮；0.50+（P2）再交付 Agent Live Report 托管平面、固化语义端点、权限绑定缓存/聚合加速与深层多遍语义计算。**

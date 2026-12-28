@@ -127,6 +127,7 @@
 | 子目录 | 内容 |
 |---|---|
 | `governance/` | 开发治理、项目总览、发布/版本/测试门禁、约定 |
+| [`roadmap/`](roadmap/README.md) | 跨版本产品取舍与依赖 · [每日复用与增长分析](roadmap/lucy-20261229-daily-analysis-and-growth-roadmap.md)（LUS-001、LUS-002） |
 | `backlog/` | **常青需求池（全仓唯一需求台 SOT）**：活跃池 [`backlog/README.md`](backlog/README.md)、归档池 [`backlog/archive.md`](backlog/archive.md) 与新需求正文 `backlog/entries/` |
 | `releases/` | 发版台账：每个已发布产品版本一份机器可读记录（版本 → tag → 提交 → 交付物摘要 → 门禁执行与未执行原因） |
 | `design/` | 未实现/在建功能的技术设计（`design-*.md` 及设计类文档） |
