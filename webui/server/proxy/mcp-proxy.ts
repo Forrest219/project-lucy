@@ -1417,7 +1417,8 @@ function recordAudit(
   });
   const normalized: Parameters<typeof writeLog>[0] = {
     ...entry,
-    toolIdentity: traceContext?.toolIdentity ?? entry.toolIdentity,
+    toolIdentity: traceContext?.toolIdentity ?? entry.toolIdentity ??
+      (entry.ingressKind === "tools_call" ? emptyIdentity("unavailable") : undefined),
     ...(["unknown", "redacted"].includes(traceContext?.toolIdentity.toolIdentityStatus ?? "")
       ? { tool: "unrecognized_tool", argsSummary: undefined } : {}),
     operationId: entry.operationId ?? ingress?.operationId,
@@ -9377,7 +9378,10 @@ async function handlePostTraced(
     if (rpcMethod === "tools/call") {
       const params = parsed.params as Record<string, unknown> | undefined;
       traceContext.toolIdentity = identifyCall(params?.name, requestToolProfile);
-      const rawRequestedTool = canonicalMetricToolName(typeof params?.name === "string" ? params.name : "unrecognized_tool");
+      const rawRequestedTool = canonicalMetricToolName(traceContext.toolIdentity.requestedTool ??
+        (typeof params?.name === "string" && /^[a-z][a-z0-9_]{0,63}$/.test(params.name) &&
+         !absoluteDenyOrUnclassifiedReason(params.name)?.startsWith("tool_unclassified:")
+          ? params.name : "unrecognized_tool"));
       // REQ-0218 D5：入参解析后、任何摘要／指纹／ACL／规范化／日志／转发之前分流。
       const split = splitInquiryCaptureArgs(params?.arguments);
       canonicalDatabaseQuery = requestToolProfile === "canonical" && rawRequestedTool === "data_query_run";
@@ -15986,7 +15990,7 @@ function ledgerRequestShape(req: IncomingMessage, body: Buffer): {
       params?: { name?: unknown };
     };
     const method = typeof parsed.method === "string" ? parsed.method : verb;
-    const tool = method === "tools/call" ? identifyCall(parsed.params?.name, "canonical").requestedTool ?? undefined : undefined;
+    const tool = method === "tools/call" ? identifyCall(parsed.params?.name, "canonical").requestedTool ?? "unrecognized_tool" : undefined;
     const id = typeof parsed.id === "string" || typeof parsed.id === "number" ? parsed.id : null;
     return { method, tool, requestId: id };
   } catch {

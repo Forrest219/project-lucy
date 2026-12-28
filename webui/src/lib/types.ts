@@ -2174,6 +2174,8 @@ export type AuditTurnsResponse = {
 };
 
 export type AuditTurnCallLog = {
+  requestedTool?: string | null;
+  toolIdentityStatus?: string | null;
   id: number;
   ts: string;
   tool: string;

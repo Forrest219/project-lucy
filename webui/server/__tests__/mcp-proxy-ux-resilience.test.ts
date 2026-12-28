@@ -732,7 +732,8 @@ describe("SC-04 未知工具名", () => {
         expect(out.text).toContain("不要猜测工具名");
         expect(out.wire).not.toContain("lucy_frobnicate");
         const row = await auditRow(id);
-        expect(row.decision_reason).toBe("tool_unclassified:lucy_frobnicate");
+        expect(row.decision_reason).toBe("tool_unclassified:unrecognized_tool");
+        expect(JSON.stringify(row)).not.toContain("lucy_frobnicate");
       }
       const namesA = (bare.data?.availableTools ?? []) as string[];
       const outB = await call(proxy.port, TOKEN_B, "s04-b", "lucy_frobnicate");

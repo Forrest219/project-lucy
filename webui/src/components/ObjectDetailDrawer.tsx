@@ -557,7 +557,9 @@ function AuditEventDetailBody({
         <DetailRow label="执行名" value={entry.executionTool ?? "未记录"} notranslate />
         <DetailRow label="会话配置" value={entry.toolProfile ?? "未记录"} notranslate />
         <DetailRow label="使用别名" value={entry.aliasUsed == null ? "未知" : entry.aliasUsed ? "是" : "否"} />
-      </> : <DetailRow label="历史工具字段" value={entry.tool ?? ""} notranslate />}
+      </> : !entry.toolIdentityStatus || entry.toolIdentityStatus === "historical"
+        ? <DetailRow label="历史工具字段" value={entry.tool ?? ""} notranslate />
+        : <DetailRow label="名称状态" value={{redacted:"名称已脱敏", unknown:"未识别工具", unparsed:"请求未解析", non_call:"非工具调用"}[entry.toolIdentityStatus] ?? "证据不可用"} />}
       <DetailRow label="状态" value={entry.outcome ?? ""} />
       <div className="grid grid-cols-[120px_minmax(0,1fr)] items-baseline gap-3">
         <span className="text-xs font-semibold tracking-wider text-fg-muted uppercase">裁决原因</span>

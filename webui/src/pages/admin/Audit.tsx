@@ -1352,7 +1352,7 @@ function TurnDetailDrawer({
                                   <td colSpan={9} className="px-3 py-3 text-xs">
                                     <div className="grid gap-2">
                                       <div>事件 ID <span className="font-mono notranslate" translate="no">{log.id}</span></div>
-                                      <div>工具 <span className="font-mono notranslate" translate="no">{log.tool}</span></div>
+                                      <div>请求名 <span className="font-mono notranslate" translate="no">{log.requestedTool ?? "请求名未记录"}</span></div>
                                       <div>连接 <span className="notranslate" translate="no">{log.connectionId ?? "—"}</span></div>
                                       <div>涉及数据表 <span className="notranslate" translate="no">{log.tables?.join(", ") ?? "—"}</span></div>
                                       <div>裁决原因 <span className="notranslate" translate="no">{log.decisionReason ?? "—"}</span></div>

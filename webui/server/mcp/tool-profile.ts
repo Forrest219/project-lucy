@@ -40,7 +40,7 @@ export function parseToolProfileHeader(
     return {
       ok: false,
       code: "INVALID_TOOL_PROFILE_HEADER",
-      message: `Conflicting ${MCP_TOOL_PROFILE_HEADER} values: ${nonEmpty.join(", ")}`
+      message: `Conflicting ${MCP_TOOL_PROFILE_HEADER} values`
     };
   }
   const value = normalized[0];
@@ -50,7 +50,7 @@ export function parseToolProfileHeader(
   return {
     ok: false,
     code: "INVALID_TOOL_PROFILE_HEADER",
-    message: `Invalid ${MCP_TOOL_PROFILE_HEADER} value "${nonEmpty[0]}"; expected "canonical" or "legacy"`
+    message: `Invalid ${MCP_TOOL_PROFILE_HEADER} value. Expected "canonical" or "legacy"`
   };
 }
 
