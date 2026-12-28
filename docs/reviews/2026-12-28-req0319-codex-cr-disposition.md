@@ -61,8 +61,8 @@
 | M3 | 语义回执未透传、连接创建 503 丢弃 receipt | `SettlementOutcome` 增加 `reloadScheduled`/`targetGeneration`；manual_reindex 响应透传；连接创建 503 错误体保留 receipt 字段 |
 | m3 | 锁外旧值仍用于校验与响应 | 锁定段内按最新旧值重新校验并通过 `persisted` 回传 `oldEnabledTables`/`newEnabledTables`/`warnings` |
 | M4 | SSE 在 GET 握手期间可能错过 reload 通知 | **已修复**（`611aabbcb` + 第 3 轮复核后修正）：`sse-subscription.ts` 增加 `onHandshakeOpen`；`mcp-proxy.ts` 在握手后重查窗口；第 3 轮复核指出“窗口在握手完成前已关闭则仍遗漏”，已将未握手订阅的通知缓存为 pending，握手后由 `flushPendingReloadSseNotice` 消费（即使窗口已关闭），并对每条流只写一次通知帧；单测覆盖窗口先关后握手与重复通知两条路径 |
-| M5 | UAT-01 未证明 POST 实际进入重载等待队列 | **已闭合**（`611aabbcb`）：驱动先写 enabled-tables 等 1700ms 去抖打开 reload 窗，再发 30 POST；统计 `reload_coalesced.bufferedRequestsReleased` 并断言 `>0`；r8 实测 `bufferedRequestsReleased=30`、`posts503=0`、20/20 SSE 通知 |
-| M6 | UAT-02 缺 8s 长重载负控与 GET/POST 分别强断言 | **部分覆盖（遗留）**：r7 已强断言 `SERVICE_DRAINING` 完整信封并命中 GET/POST；8s 长重载注入未执行 |
+| M5 | UAT-01 未证明 POST 实际进入重载等待队列 | **已闭合（r10 增强）**：驱动将写回执 `targetGeneration` 与 `reload_coalesced.generation` 绑定，逐条解析 SSE 帧（唯一帧、`retryAfterMs`/`reason`/`generation`、与 `acquire` 日志代次一致）、断言 `closedBeforeFinish=0`、流关闭与配置恢复入 `finally`；r10：`targetGeneration=3`/`sseGeneration=3`、`bufferedRequestsReleased=30`、20/20 帧 |
+| M6 | UAT-02 缺 8s 长重载负控与 GET/POST 分别强断言 | **已闭合（r10 新增 UAT-06）**：compose override `LUCY_RELOAD_HOLD_TIMEOUT_MS=1000` + 全量 reload 1482ms，7/7 样本（6 POST + 1 GET）均为 `503 EXECUTION_RUNTIME_RELOADING` 标准信封（Retry-After 1..30、no-store、retryable、retryAfterMs>0），重载后恢复 200（等效短化负控；字面 8s 不另跑） |
 | M7 | UAT-05 未拆分读写与握手次数 | **部分覆盖（遗留）**：r7 仅验幂等 `tools/list` 透明恢复；非幂等写零重放由单测覆盖，未在 Docker 臂执行 |
 | m1 | `notifyReloadSseSubscriptions` 返回值同步为 0 | **已闭合**（`611aabbcb`）：返回值改为「已提交写入数」（`scheduled`），并新增单流 API 供握手后补发 |
 | m2 | 白名单依赖可选 `write` 字段；非重放写记录 `recoveryFailed` | **遗留**：白名单已收紧，未新增显式 `replaySafe` 字段 |
@@ -74,7 +74,7 @@
 - **P1-37 与 M06 合同张力**：保留幂等读透明重握手；仓库未拆分裸客户端与桥接层协议标识，不在 REQ-0319 内重开 P1-37。
 - **UAT-05 证据**：r7 观测 `transparent_reinit`（幂等 `tools/list`）；非幂等写工具零重放由 `req0319-mcp-session-resilience` 单测与白名单合同覆盖，未在 Docker 中新增写工具臂。
 - **二轮遗留 MAJOR/MINOR**：M4（SSE 握手竞态）、M5（POST 实际排队证据）、m1（返回值）已闭合（M4 含第 3 轮复核后的 pending 通知修正）；**M6（8s 长重载注入）、M7（读写差异化 Docker 臂）、m2（显式 `replaySafe` 元数据）仍为遗留**，不阻塞本地 Day-0 证据留存，但影响完整 S5 收口。
-- **第 3 轮 Codex 只读复核（2026-12-28）**：0319 判定 S4.1 合理；另指出 UAT-01 未绑定目标 generation、SSE 未解析唯一帧/payload/审计失败数、配置恢复未放入 `finally`（MAJOR M5），需在后续补强。
+- **第 3 轮 Codex 只读复核（2026-12-28）**：0319 判定 S4.1 合理；UAT-01 绑定 generation/逐帧 SSE 与 `finally` 恢复已在 r10 闭合；M6 已在 r10（UAT-06）闭合；剩余 **M7 读写差异化 Docker 臂、m2 显式 `replaySafe`、第二梯队混部、UAT-MIP**（TL 评估建议 M7+m2 合并一次小改动；见 TL 必要性裁定记录）。
 - **未验证范围**：第二梯队高频混部压测、`UAT-MIP`（`mip linked`）仍 `NOT RUN`；REQ-0319 更新为 **S4.1（UAT 进行中）**，不宣称可上线。
 - **本机 UAT 入口**：r8 已按仓库统一 **2C/4Gi** 档位取证（驱动 compose 叠加 `docker-compose.customer-stability.yml`，`HostConfig.Memory=4Gi`/`NanoCpus=2C` 已校验）；r6/r7 为未挂 overlay 的历史 `lean` 证据仍保留。
 
@@ -91,3 +91,4 @@
 | [r7](../qa/uat/suites/req0319-reload-zero-disruption/runs/2026-12-27-local-docker-r7/report.md) | **6/6 PASS** | 最新证据（3 enabled-tables + 9 schema = 12 写、1 次合批、1 次物理重载、SIGTERM 50 个 503；B1/B2/M1/M3/m3 复验） |
 | [r8](../qa/uat/suites/req0319-reload-zero-disruption/runs/2026-12-27-local-docker-r8/report.md) | **6/6 PASS** | **2C/4Gi 门禁档**；M4/M5/m1 修复复验：UAT-01 `bufferedRequestsReleased=30`、POST 503=0、20/20 SSE 通知；UAT-03 12 写 1 合批 1 物理重载；UAT-02 SIGTERM GET/POST `SERVICE_DRAINING` 60 样本 |
 | [r9](../qa/uat/suites/req0319-reload-zero-disruption/runs/2026-12-28-local-docker-r9/report.md) | **6/6 PASS** | **2C/4Gi**；镜像 `13ee93ca0`（含 SSE pending 通知/去重与索引校验修复）：UAT-01 30 POST 503=0 / `bufferedRequestsReleased=30` / 20/20 SSE；UAT-02 68 个 `SERVICE_DRAINING`；UAT-03 12 写 1 合批 1 物理重载 |
+| [r10](../qa/uat/suites/req0319-reload-zero-disruption/runs/2026-12-28-local-docker-r10/report.md) | **7/7 PASS** | **2C/4Gi**；镜像 `3c0ba051f`：UAT-01 生成代次与 SSE 帧绑定；UAT-06 长重载准入超时负控 7/7 标准 503 + 恢复；UAT-03 12 写 2 合批 2 物理重载；UAT-02 66 个 `SERVICE_DRAINING` |

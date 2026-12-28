@@ -10,7 +10,7 @@
 | 目标版本 | `v0.45.0` |
 | 验证面 | `api` · `mcp`（`mip linked` 关联 [UAT-MIP](../mcp-inquiry-performance/suite.md)；不改变 WebUI 表面，免浏览器臂） |
 | 门禁协同 | 强制接入 `REQ-0317`（`ed58e5f6`）`process-continuity-gate` / `stability-sentinel --mode=gate` 与 `npm run lint:uat-anti-greenwash` |
-| 状态 | S4.1｜Day-0 本地 Docker **2C/4Gi** r8 `6/6 PASS`（[report](runs/2026-12-27-local-docker-r8/report.md)）；第二轮 CR 遗留 M4/M5/m1 已闭合（[CR 处置](../../../reviews/2026-12-28-req0319-codex-cr-disposition.md)）；第二梯队/MIP/M6/M7 仍 `NOT RUN`；≠ 可上线 |
+| 状态 | S4.1｜Day-0 本地 Docker **2C/4Gi** r10 `7/7 PASS`（[report](runs/2026-12-28-local-docker-r10/report.md)）：UAT-01 绑定 `targetGeneration=3`/`sseGeneration=3`、20/20 SSE 单帧、`closedBeforeFinish=0`；UAT-06 长重载负控 7/7 为 `503 EXECUTION_RUNTIME_RELOADING` 标准信封并恢复 200。第 3 轮复核的 M4/M5/M6/m1 已闭合（[CR 处置](../../../reviews/2026-12-28-req0319-codex-cr-disposition.md)）；第二梯队/MIP/M7/m2 待补；≠ 可上线 |
 
 ## 套件文件
 

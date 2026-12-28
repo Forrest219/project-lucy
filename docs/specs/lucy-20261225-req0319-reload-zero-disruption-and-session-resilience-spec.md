@@ -7,7 +7,7 @@
 | 台账号 | 无 |
 | 版本 | `v1.2` |
 | 阶段 | S4.1 |
-| 状态 | S4.1｜v1.2 UAT 进行中（2026-12-28 本地 Docker 2C/4Gi Day-0 `UAT-0319-R0` + `01`–`05` r8 6/6 PASS；第二轮 CR M4/M5/m1 已闭合；M6/M7/m2 与第二梯队、UAT-MIP 待补；≠ 可上线） |
+| 状态 | S4.1｜v1.2 UAT 进行中（2026-12-28 本地 Docker 2C/4Gi r10 `R0`+`01`–`06` 7/7 PASS：generation/SSE 绑定与长重载超时负控闭合 M5/M6；剩余 M7 写工具零重放臂、m2 `replaySafe`、第二梯队混部、UAT-MIP；≠ 可上线） |
 | 优先级 | P0（目标版本 `v0.45.0`） |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
 | 关联 Backlog | [REQ-0319](../backlog/entries/REQ-0319-reload-zero-disruption-and-session-resilience.md) |

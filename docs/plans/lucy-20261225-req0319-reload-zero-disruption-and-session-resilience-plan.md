@@ -6,7 +6,7 @@
 | 稳定 ID | `REQ-0319`（原 S1 草案暂编 `REQ-0317`，S2 评审重编为 `REQ-0319`） |
 | 版本 | `v1.1` |
 | 阶段 | S4.1 |
-| 状态 | S4.1｜v1.1 UAT 进行中（2026-12-28 本地 Docker 2C/4Gi Day-0 r8 6/6 PASS；第二轮 CR M4/M5/m1 已闭合；M6/M7/m2 与第二梯队、UAT-MIP 待补；≠ 可上线） |
+| 状态 | S4.1｜v1.1 UAT 进行中（2026-12-28 本地 2C/4Gi r10 7/7 PASS；M5/M6 闭合；剩余 M7、m2、第二梯队、UAT-MIP；按 TL 评估裁剪范围） |
 | 授权边界 | 2026-12-27 已获委托人明示 S3 开发授权，范围仅限本 Spec 与配对 Plan 的重载无损、合批重载、孤儿收敛与会话自愈；正式发布／客户交付另需授权；不得改变导航 IA 或宣称可上线 |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
 | 对应 Spec | [REQ-0319 Spec](../specs/lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-spec.md) |
