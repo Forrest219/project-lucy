@@ -70,7 +70,10 @@ class Witness:
         epoch, stage = p['epoch'], p['stage']
         check(all(p[k] == self.policy[k] for k in (
             'instance', 'epoch', 'runId', 'oldImage', 'candidateImage', 'config',
-            'mounts', 'external', 'timing', 'rehearsal')), 'guard-policy')
+            'mounts', 'external', 'timing', 'rehearsal')) and
+              all(p.get(k) == self.policy.get(k) for k in (
+                  'minimumReadAllowlist', 'requiredMigrationManifests')),
+              'guard-policy')
         check(p['lockPath'] == str(self.state / 'lock'), 'guard-lock')
         path = self.state / f'backup-{epoch}-{stage}.json'
         check(g.encoded(g.load(path)) == g.encoded(p), 'backup-policy')

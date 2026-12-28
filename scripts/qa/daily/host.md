@@ -44,6 +44,13 @@ attest 中 profile 精确包含 bindDeltaBytes、walBytes、sqliteVersion、rowC
 
 `/etc/lucy-daily/policy.json`通过受保护渠道逐轮配置。epoch 是递增整数，runId 使用字母、数字、下划线与连字符。target 是经独立验证的 main 40 位提交 SHA。instance 是逻辑实例摘要，oldContainer 是在服容器完整 ID。oldImage、candidateImage 为不可变本地 amd64 镜像 ID 去除 sha256 前缀。config 是原两份 Compose 配置按 config --format json 输出解析后经 restore_guard.encoded 计算的 SHA-256。mounts、external、rehearsal、timing 使用 restore_guard.validate_policy 的字段约定。collectorSha256 来自独立审查的站点采集器。策略不能携带宿主脚本或命令行。
 
+6B 追加两个受 `restore_guard.validate_policy` 校验并绑定 anchor 身份的策略字段：
+
+- `minimumReadAllowlist`：`{"methodPaths":[{"method":"GET|POST","path":"/..."}],"mcpMethods":["initialize","notifications/initialized","ping","tools/list"]}`。路径不得含查询串、`..` 或非 ASCII；`mcpMethods` 只能是这四个值。关闸时 `Fence` 以它决定 `read` 应答，`open()` 的 `minimum` 事实必须给出 `facts.minimumRead`（HTTP 条目与 `POST /mcp` + `mcpMethod` 条目），且全部落在该清单内并分别覆盖 HTTP/MCP 两类（清单非空时）。清单外的请求在关闸期保持 503。
+- `requiredMigrationManifests`：sha256 列表。关闸期候选经 `background.sock` 申请对应迁移租约并在开闸前提交终态；`reopen(policy)` 要求每项 completed 且无 pending，缺失/失败/策略漂移均阻断。
+- 当前候选迁移清单摘要由 `scripts/qa/daily/migration-manifest.json` 固定为 `sha256(steps 以 LF 拼接)`，宿主策略须显式列出该摘要；候选启动经 `withDailyMigration` 申请租约，应用侧只读白名单见 `webui/server/runtime/daily-read-allowlist.json`。
+- 回退前提：`minimum` 需要被验镜像在关闸期提供受控只读准入（HTTP 页面/API 与 MCP 只读方法）。若回退目标是尚未包含 6B 只读准入的旧镜像，`open()` 的 `minimum` 无法通过；首次启用 6B 日测前须先确认旧版具备该能力，或由新一轮策略显式处置，禁止在关闸期为回退提前放写。
+
 每个镜像需要一份固定的 /etc/lucy-daily/镜像ID.json，内容只允许 services.lucy.image 等于 sha256 加冒号及完整镜像 ID，services.lucy.stop_grace_period 等于约定宽限秒数加 s。独立核对原项目、/home/ubuntu/lucy 工作目录、docker-compose.yml 和 deploy/compose/docker-compose.customer-config.yml 的顺序、镜像和渲染差异。旧容器 stop 必须显式传 timeout，父进程和 WebUI 排空、退出码、无强杀与零实例另验。仅对原服务执行不构建、不拉取、不替换依赖的重建。旧版恢复只换程序与已核配置，不回灌数据。
 
 ## 证据协议

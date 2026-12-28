@@ -27,6 +27,7 @@
 - 发送规范 JSON 单行，字段 role、request（见证请求全文）和 site（独立 Docker 观测，对 ci、probe 为空对象）。响应为 body 与 signature。body 含 role、request（规范发送内容的 SHA-256）、issued、expires（毫秒，签发须在本次请求之后，截止不晚于请求开始后 10 秒）、facts。signature 为 Ed25519 对字节前缀 `lucy-site-evidence-v1`、一个 LF 和 restore_guard.encoded(body) 拼接结果的签名，标准 Base64。全链路每次新 nonce。
 - facts 按 host.py 对应操作的事实定义。maintenance 最终回执须另带 offhostReceipt，按完整已落盘 prestop 策略、实际归档摘要、offhost 公钥和 policy.recoveryHost 验证 media_restore.verify_receipt。recoveryHost 为独立恢复机 machine-id 去换行后字节的 SHA-256。等待异机恢复时只能返回三个字段 pendingRestore 为 true、archiveSha256 和 policySha256 均与本次实测相符。缺失、错误或伪造回执不可视为等待或完成。
 - 实际停机后 guard、启动候选前 effect、最低验收 minimum、开闸后 entry 默认拒绝所有 5xx。唯一可核对例外为预登记的 GET /api/readyz。policy.controlledReady 须固定 limit、fromMs、untilMs 和 reason（draining 或 warming_up），时间窗不超过 300 秒。对应角色须独立核对真实响应后在 facts.controlledReady 提供 reason、responsesSha256 与按顺序逐条匹配的 rows（Docker 时间毫秒 ms、时间戳和请求身份摘要 ref）。无法验证拒绝原因、缺请求关联、意外 502 或业务 503 均阻断。回退动作单独走恢复证据，候选故障本身不阻止救援。
+- `minimum` 操作若策略配置了 `minimumReadAllowlist`，`checks` 角色须在 facts.minimumRead 提供实际执行的只读请求清单：HTTP 条目为 `{"method","path"}`，MCP 条目为 `{"method":"POST","path":"/mcp","mcpMethod"}`。所有条目必须落在策略清单内，且清单列出的 HTTP 与 MCP 两类均至少命中一次；否则采集器与 `host.open()` 均阻断。
 
 ## 四路写入适配器
 

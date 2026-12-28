@@ -259,6 +259,9 @@ async function deliverPass(now: Date, sender: SmtpSender): Promise<WorkerPassRes
   let retried = 0;
   let dead = 0;
   for (const row of rows) {
+    // Re-check immediately before each external send: a gate closed mid-pass
+    // must not emit more mail. Claimed rows return after their lease expires.
+    if (!(await dailyAdmissionOpen("background"))) break;
     const outcome = await deliverRow(view, row, now, sender);
     if (outcome === "sent") sent += 1;
     else if (outcome === "retried") retried += 1;

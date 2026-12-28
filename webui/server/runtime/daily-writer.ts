@@ -9,20 +9,61 @@ import path from "node:path";
 import { types } from "node:util";
 import type Database from "better-sqlite3";
 import type { FastifyInstance } from "fastify";
+import readAllowlist from "./daily-read-allowlist.json";
 
 type Route = "gateway" | "direct-http" | "direct-mcp" | "background";
-type Writer = { root: string; route: Route };
+type MigrationState = { active: boolean; manifest: string; lease: string };
+type Writer = {
+  root: string;
+  route: Route;
+  readOnly: boolean;
+  migration?: MigrationState;
+};
 const context = new AsyncLocalStorage<Writer>();
 const unavailable = { code: "DAILY_WRITE_UNAVAILABLE", message: "写入暂不可用，请先核对操作结果。" };
+const readOnlyError = { code: "DAILY_READ_ONLY", message: "当前处于关闸只读准入，不允许持久写入。" };
 
 class WriteUnavailable extends Error {
   readonly statusCode = 503;
-  readonly code = unavailable.code;
-  constructor() { super(unavailable.message); }
+  readonly code: string;
+  constructor(code: string = unavailable.code, message: string = unavailable.message) {
+    super(message);
+    this.code = code;
+  }
 }
 
 export function isDailyWriteUnavailable(error: unknown): boolean {
   return error instanceof WriteUnavailable;
+}
+
+function readOnlyUnavailable(): WriteUnavailable {
+  return new WriteUnavailable(readOnlyError.code, readOnlyError.message);
+}
+
+export type DailyReadAllowlist = {
+  methodPaths: Array<{ method: string; path: string }>;
+  mcpMethods: string[];
+};
+
+export const DAILY_READ_ALLOWLIST = readAllowlist as DailyReadAllowlist;
+
+function pathMatches(pattern: string, actual: string): boolean {
+  return pattern.endsWith("*") ? actual.startsWith(pattern.slice(0, -1)) : pattern === actual;
+}
+
+export function isDailyReadAllowlisted(method: string, path: string): boolean {
+  const normalized = method === "HEAD" ? "GET" : method;
+  return DAILY_READ_ALLOWLIST.methodPaths.some(
+    (entry) => entry.method === normalized && pathMatches(entry.path, path)
+  );
+}
+
+export function isDailyMcpReadMethod(method: string): boolean {
+  return DAILY_READ_ALLOWLIST.mcpMethods.includes(method);
+}
+
+export function isDailyReadOnly(): boolean {
+  return context.getStore()?.readOnly === true;
 }
 
 export function dailyWriterEnabled() {
@@ -41,7 +82,7 @@ function writer(route: Route, request?: IncomingMessage): Writer {
     if (!peer) throw new WriteUnavailable();
     if (peer === gateway) route = "gateway";
   }
-  return { root, route };
+  return { root, route, readOnly: false };
 }
 
 async function exchange({ root, route }: Writer, payload: object): Promise<string> {
@@ -77,9 +118,89 @@ async function exchange({ root, route }: Writer, payload: object): Promise<strin
 
 async function entry(request: IncomingMessage, direct: "direct-http" | "direct-mcp") {
   const source = writer(direct, request);
-  if (await exchange(source, { op: "check" }) !== '{"open":true}\n') throw new WriteUnavailable();
-  return source;
+  if (await exchange(source, { op: "check" }) === '{"open":true}\n') return source;
+  const path = request.url?.split("?", 1)[0] ?? "/";
+  if ((request.method === "GET" || request.method === "HEAD")
+      && isDailyReadAllowlisted(request.method, path)
+      && await exchange(source, { op: "read" }) === '{"read":true}\n') {
+    return { ...source, readOnly: true };
+  }
+  throw new WriteUnavailable();
 }
+
+async function mcpEntry(request: IncomingMessage, direct: "direct-mcp") {
+  const source = writer(direct, request);
+  if (await exchange(source, { op: "check" }) === '{"open":true}\n') return source;
+  const path = request.url?.split("?", 1)[0] ?? "/";
+  if (request.method === "POST" && (path === "/mcp" || path === "/mcp/")
+      && DAILY_READ_ALLOWLIST.mcpMethods.length > 0
+      && await exchange(source, { op: "read" }) === '{"read":true}\n') {
+    return { ...source, readOnly: true };
+  }
+  throw new WriteUnavailable();
+}
+
+export function dailyMigrationManifestDigest(steps: readonly string[]): string {
+  return createHash("sha256").update(steps.join("\n")).digest("hex");
+}
+
+/**
+ * Run startup migrations under a host-issued migration lease when the gate is
+ * closed. Re-entrant inside an active migration context. A leaked async
+ * resource that captured the context sees `active=false` once the scope ends.
+ */
+export async function withDailyMigration<T>(fn: () => Promise<T>): Promise<T> {
+  if (!dailyWriterEnabled()) return fn();
+  const current = context.getStore();
+  if (current?.migration?.active) return fn();
+  const base = writer("background");
+  const open = await exchange(base, { op: "check" }) === '{"open":true}\n';
+  if (open) return fn();
+  const manifest = dailyMigrationManifestDigest(DAILY_MIGRATION_STEPS);
+  const reply = await exchange(base, { op: "migrate", manifest });
+  const match = /^\{"lease":"([a-f0-9]{64})"\}\n$/.exec(reply);
+  if (!match) throw new WriteUnavailable();
+  const lease = match[1];
+  const state: MigrationState = { active: true, manifest, lease };
+  const migration: Writer = { ...base, migration: state };
+  let value: T | undefined;
+  let failure: unknown;
+  try {
+    value = await context.run(migration, fn);
+  } catch (error) {
+    failure = error;
+  }
+  state.active = false;
+  const finishState = failure === undefined ? "completed" : "failed";
+  const digest = dailyMigrationManifestDigest([manifest, finishState]);
+  try {
+    const settled = await exchange(base, {
+      op: "migrate-finish", lease, state: finishState, digest
+    });
+    if (settled !== '{"settled":true}\n') throw new WriteUnavailable();
+  } catch (settleError) {
+    if (failure === undefined) throw settleError;
+  }
+  if (failure !== undefined) throw failure;
+  return value as T;
+}
+
+export const DAILY_MIGRATION_STEPS = [
+  "access-config-recovery",
+  "ops-evidence-ensure",
+  "effective-policy-commit",
+  "catalog-initial-scan",
+  "exposure-ledger-migration",
+  "ops-control-plane-recovery",
+  "audit-database-warmup",
+  "proxy-startup-recovery"
+] as const;
+
+function migrationActive(source: Writer | undefined): boolean {
+  return source?.migration?.active === true;
+}
+
+/* The remaining helpers below read the current writer context. */
 
 async function beginTicket(target: Writer): Promise<string> {
   const match = /^\{"ticket":"([a-f0-9]{64})"\}\n$/.exec(await exchange(target, { op: "begin" }));
@@ -113,7 +234,7 @@ export function guardDailyMcp(dispatch: (req: IncomingMessage, res: ServerRespon
     if (req.method === "GET" && (req.url === "/livez" || req.url === "/readyz")) return dispatch(req, res);
     let source: Writer;
     try {
-      source = await entry(req, "direct-mcp");
+      source = await mcpEntry(req, "direct-mcp");
     } catch {
       res.writeHead(503, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ ok: false, error: unavailable }));
@@ -186,8 +307,11 @@ export type DailyFileOperation =
  */
 export async function dailyWrite<T>(operation: DailyFileOperation, body: () => Promise<T>): Promise<T> {
   void operation;
+  const source = context.getStore();
+  if (source?.readOnly) throw readOnlyUnavailable();
+  if (migrationActive(source)) return body();
   if (!dailyWriterEnabled()) return body();
-  const target = context.getStore() ?? writer("background");
+  const target = source ?? writer("background");
   const ticket = await beginTicket(target);
   let value: T;
   try {
@@ -206,8 +330,11 @@ export async function dailyWrite<T>(operation: DailyFileOperation, body: () => P
  */
 export async function dailyJob<T>(operation: DailySqliteOperation, body: () => Promise<T>): Promise<T> {
   void operation;
+  const source = context.getStore();
+  if (source?.readOnly) throw readOnlyUnavailable();
+  if (migrationActive(source)) return body();
   if (!dailyWriterEnabled()) return body();
-  const target = context.getStore() ?? writer("background");
+  const target = source ?? writer("background");
   const ticket = await beginTicket(target);
   let value: T;
   try {
@@ -225,9 +352,12 @@ export async function dailyJob<T>(operation: DailySqliteOperation, body: () => P
  * maintenance and external effects; a disabled writer is always open.
  */
 export async function dailyAdmissionOpen(route: Route = "background"): Promise<boolean> {
+  const current = context.getStore();
+  if (current?.readOnly) return false;
+  if (migrationActive(current)) return true;
   if (!dailyWriterEnabled()) return true;
   try {
-    const target = context.getStore() ?? writer(route);
+    const target = current ?? writer(route);
     return await exchange(target, { op: "check" }) === '{"open":true}\n';
   } catch {
     return false;
@@ -254,6 +384,12 @@ export async function dailySqlite<T>(
 ): Promise<T> {
   // The scheduler may have inherited an HTTP async context from its first trigger.
   const source = operation === "projection" || operation === "projection-cursor" ? undefined : context.getStore();
+  if (source?.readOnly) throw readOnlyUnavailable();
+  if (migrationActive(source)) {
+    if (types.isAsyncFunction(body)) throw new WriteUnavailable();
+    if (!db.open || db.inTransaction || db.memory || db.readonly) throw new WriteUnavailable();
+    return db.transaction(() => body())();
+  }
   if (!source && !dailyWriterEnabled()) return body();
   if (types.isAsyncFunction(body)) throw new WriteUnavailable();
   if (!db.open || db.inTransaction || db.memory || db.readonly) throw new WriteUnavailable();

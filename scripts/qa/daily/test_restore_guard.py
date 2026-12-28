@@ -18,6 +18,61 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 import restore_guard as g
 
 
+class Policy6BTest(unittest.TestCase):
+    def test_committed_allowlist_and_manifest_match_protocol(self):
+        here = Path(__file__).resolve().parent
+        allow = json.loads((here / "read-allowlist.json").read_text())
+        self.assertEqual(g.read_allowlist({"minimumReadAllowlist": allow}), allow)
+        manifest = json.loads((here / "migration-manifest.json").read_text())
+        self.assertEqual(g.digest("\n".join(manifest["steps"]).encode()), manifest["sha256"])
+
+    def test_read_allowlist_and_migration_manifests_validation(self):
+        policy = {
+            "minimumReadAllowlist": {
+                "methodPaths": [{"method": "GET", "path": "/api/connections"}],
+                "mcpMethods": ["tools/list"],
+            },
+            "requiredMigrationManifests": ["b" * 64],
+        }
+        self.assertEqual(g.read_allowlist(policy)["methodPaths"],
+                         [{"method": "GET", "path": "/api/connections"}])
+        self.assertEqual(g.migration_manifests(policy), ["b" * 64])
+        for bad in [
+            {"methodPaths": [{"method": "DELETE", "path": "/x"}], "mcpMethods": []},
+            {"methodPaths": [{"method": "GET", "path": "/x?a=1"}], "mcpMethods": []},
+            {"methodPaths": [{"method": "GET", "path": "/x/../y"}], "mcpMethods": []},
+            {"methodPaths": [], "mcpMethods": ["tools/call"]},
+            {"methodPaths": [], "mcpMethods": ["list"], "extra": 1},
+        ]:
+            with self.assertRaises(g.Blocked):
+                g.read_allowlist({"minimumReadAllowlist": bad})
+        for bad in (["notahash"], "b" * 64):
+            with self.assertRaises(g.Blocked):
+                g.migration_manifests({"requiredMigrationManifests": bad})
+
+    def test_minimum_read_valid_requires_observations_within_allowlist(self):
+        policy = {
+            "minimumReadAllowlist": {
+                "methodPaths": [{"method": "GET", "path": "/api/connections"}],
+                "mcpMethods": ["tools/list"],
+            }
+        }
+        good = [
+            {"method": "GET", "path": "/api/connections"},
+            {"method": "POST", "path": "/mcp", "mcpMethod": "tools/list"},
+        ]
+        self.assertTrue(g.minimum_read_valid(policy, {"minimumRead": good}))
+        for facts in (
+            {},
+            {"minimumRead": []},
+            {"minimumRead": [good[0]]},
+            {"minimumRead": [{"method": "GET", "path": "/admin"}]},
+            {"minimumRead": [{"method": "POST", "path": "/mcp", "mcpMethod": "tools/call"}]},
+        ):
+            self.assertFalse(g.minimum_read_valid(policy, facts))
+        self.assertTrue(g.minimum_read_valid({}, {}))
+
+
 class BindDrill(unittest.TestCase):
     def setUp(self):
         work = tempfile.TemporaryDirectory()

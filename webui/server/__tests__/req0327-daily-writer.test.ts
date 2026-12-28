@@ -10,12 +10,18 @@ import Database from "better-sqlite3";
 import Fastify from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  DAILY_MIGRATION_STEPS,
+  DAILY_READ_ALLOWLIST,
   dailyAdmissionOpen,
   dailyJob,
+  dailyMigrationManifestDigest,
   dailySqlite,
   dailyWrite,
+  isDailyReadAllowlisted,
+  isDailyReadOnly,
   isDailyWriteUnavailable,
-  registerDailyWriter
+  registerDailyWriter,
+  withDailyMigration
 } from "../runtime/daily-writer.js";
 import { admitWalWrite, isWalAdmissionOpen } from "../access-store/wal-admission.js";
 import { safeRemove, safeWriteAtomic } from "../fs-safe.js";
@@ -42,10 +48,13 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true, maxRetries: 3 });
 });
 
-async function relay(body: (op: string, state: string) => string, route = "background") {
+async function relay(
+  body: (op: string, state: string, msg?: Record<string, unknown>) => string,
+  route = "background"
+) {
   const listener = createServer(s => s.once("data", data => {
-    const { op, state } = JSON.parse(data.toString());
-    s.end(body(op, state));
+    const msg = JSON.parse(data.toString()) as Record<string, unknown>;
+    s.end(body(String(msg.op), String(msg.state ?? ""), msg));
   }));
   const file = join(root, route + ".sock");
   listener.listen(file);
@@ -619,6 +628,151 @@ cases:
       .rejects.toMatchObject({ statusCode: 503 });
     expect(db.prepare("SELECT COUNT(*) AS n FROM trace_events WHERE trace_id = ?").get("trace-closed"))
       .toEqual({ n: 0 });
+  });
+
+  it("keeps host and app read allowlists identical and manifests deterministic", async () => {
+    const hostList = JSON.parse(
+      await readFile(new URL("../../../scripts/qa/daily/read-allowlist.json", import.meta.url), "utf8"));
+    const hostManifest = JSON.parse(
+      await readFile(new URL("../../../scripts/qa/daily/migration-manifest.json", import.meta.url), "utf8"));
+    const appList = JSON.parse(
+      await readFile(new URL("../runtime/daily-read-allowlist.json", import.meta.url), "utf8"));
+    expect(appList).toEqual(hostList);
+    expect(DAILY_READ_ALLOWLIST).toEqual(hostList);
+    expect(isDailyReadAllowlisted("GET", "/api/connections")).toBe(true);
+    expect(isDailyReadAllowlisted("HEAD", "/assets/index-abc.js")).toBe(true);
+    expect(isDailyReadAllowlisted("POST", "/api/connections")).toBe(false);
+    expect(isDailyReadAllowlisted("GET", "/api/admin/audit/query-artifacts")).toBe(false);
+    expect([...DAILY_MIGRATION_STEPS]).toEqual(hostManifest.steps);
+    expect(dailyMigrationManifestDigest(DAILY_MIGRATION_STEPS)).toBe(hostManifest.sha256);
+  });
+
+  it("admits allowlisted GETs read-only and hard-refuses any write inside that context", async () => {
+    const ops: string[] = [];
+    const server = await relay((op) => {
+      ops.push(op);
+      if (op === "check") return '{"open":false}\n';
+      if (op === "read") return '{"read":true}\n';
+      return '{"ticket":null}\n';
+    }, "direct-http");
+    const app = Fastify();
+    registerDailyWriter(app);
+    app.get("/api/connections", async () => {
+      const readOnly = isDailyReadOnly();
+      const open = await dailyAdmissionOpen();
+      let writeFailure: unknown;
+      try {
+        await dailyWrite("file-write", async () => undefined);
+      } catch (error) {
+        writeFailure = error;
+      }
+      let sqliteFailure: unknown;
+      try {
+        await dailySqlite(db, "purge", () => db.exec("INSERT INTO effects VALUES (10)"));
+      } catch (error) {
+        sqliteFailure = error;
+      }
+      return {
+        readOnly,
+        open,
+        writeStatus: (writeFailure as { statusCode?: number } | undefined)?.statusCode,
+        writeCode: (writeFailure as { code?: string } | undefined)?.code,
+        sqliteStatus: (sqliteFailure as { statusCode?: number } | undefined)?.statusCode
+      };
+    });
+    app.get("/assets/app.js", async () => ({ readOnly: isDailyReadOnly() }));
+    app.get("/api/doc-readiness", async () => ({ ok: true }));
+    app.get("/api/health", async () => ({ ok: true }));
+    app.post("/api/connections", async () => ({ ok: true }));
+    try {
+      const allowed = await app.inject({ method: "GET", url: "/api/connections" });
+      expect(allowed.statusCode).toBe(200);
+      expect(allowed.json()).toEqual({
+        readOnly: true,
+        open: false,
+        writeStatus: 503,
+        writeCode: "DAILY_READ_ONLY",
+        sqliteStatus: 503
+      });
+      expect((await app.inject({ method: "GET", url: "/assets/app.js" })).statusCode).toBe(200);
+      expect((await app.inject({ method: "GET", url: "/api/health" })).statusCode).toBe(200);
+      expect((await app.inject({ method: "GET", url: "/api/admin/audit/query-artifacts" })).statusCode).toBe(503);
+      expect((await app.inject({ method: "POST", url: "/api/connections" })).statusCode).toBe(503);
+      expect(db.prepare("SELECT * FROM effects").all()).toEqual([]);
+      expect(ops).toEqual(["check", "read", "check", "read", "check", "check"]);
+    } finally {
+      await app.close();
+      server.close();
+    }
+  });
+
+  it("denies allowlisted GETs when the host read check returns false", async () => {
+    const server = await relay((op) => {
+      if (op === "check") return '{"open":false}\n';
+      if (op === "read") return '{"read":false}\n';
+      return '{"ticket":null}\n';
+    }, "direct-http");
+    const app = Fastify();
+    registerDailyWriter(app);
+    app.get("/api/connections", async () => ({ ok: true }));
+    try {
+      expect((await app.inject({ method: "GET", url: "/api/connections" })).statusCode).toBe(503);
+    } finally {
+      await app.close();
+      server.close();
+    }
+  });
+
+  it("acquires a closed-gate migration lease, covers scoped writes, and settles terminal state", async () => {
+    const ops: string[] = [];
+    let finish: { state?: string; digest?: string } = {};
+    const server = await relay((op, state, msg) => {
+      ops.push(op);
+      if (op === "check") return '{"open":false}\n';
+      if (op === "migrate") return JSON.stringify({ lease: randomBytes(32).toString("hex") }) + "\n";
+      if (op === "migrate-finish") {
+        finish = { state, digest: String(msg?.digest ?? "") };
+        return '{"settled":true}\n';
+      }
+      return '{"ticket":null}\n';
+    });
+    try {
+      await withDailyMigration(async () => {
+        expect(await dailyAdmissionOpen()).toBe(true);
+        expect(isDailyReadOnly()).toBe(false);
+        await dailyWrite("file-write", async () => {
+          db.exec("INSERT INTO effects VALUES (11)");
+        });
+        await dailySqlite(db, "purge", () => db.exec("INSERT INTO effects VALUES (12)"));
+      });
+      expect(db.prepare("SELECT * FROM effects ORDER BY i").all()).toEqual([{ i: 11 }, { i: 12 }]);
+      expect(finish.state).toBe("completed");
+      expect(finish.digest).toMatch(/^[a-f0-9]{64}$/);
+      expect(ops).toEqual(["check", "migrate", "migrate-finish"]);
+      await expect(dailyWrite("file-write", async () => undefined)).rejects.toMatchObject({ statusCode: 503 });
+      ops.length = 0;
+      await expect(withDailyMigration(async () => { throw new Error("migration failed"); }))
+        .rejects.toThrow("migration failed");
+      expect(ops).toEqual(["check", "migrate", "migrate-finish"]);
+      expect(finish.state).toBe("failed");
+    } finally {
+      server.close();
+    }
+  });
+
+  it("fails closed when the host refuses a migration lease", async () => {
+    const body = vi.fn(async () => "never");
+    const server = await relay((op) => {
+      if (op === "check") return '{"open":false}\n';
+      if (op === "migrate") return '{"lease":null}\n';
+      return '{"settled":true}\n';
+    });
+    try {
+      await expect(withDailyMigration(body)).rejects.toMatchObject({ statusCode: 503 });
+      expect(body).not.toHaveBeenCalled();
+    } finally {
+      server.close();
+    }
   });
 });
 

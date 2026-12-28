@@ -37,12 +37,14 @@ import type {
   AccessColdSnapshot,
   AccessDataPlaneReader
 } from "../access-store/types.js";
+import { withDailyMigration } from "./daily-writer.js";
 
 /** The `buildProxy()` return shape (webui/server/proxy/mcp-proxy.ts). */
 export interface BuiltProxy {
   readonly server: Server;
   readonly host: string;
   readonly port: number;
+  readonly startup?: Promise<unknown>;
 }
 
 /** REQUIRED caller port: install the confirmed cold snapshot in-memory. */
@@ -217,7 +219,11 @@ export async function startMcpProxyDataPlane(
 
   let built: BuiltProxy;
   try {
-    built = await deps.buildProxy();
+    built = await withDailyMigration(async () => {
+      const value = await deps.buildProxy();
+      if (value.startup) await value.startup;
+      return value;
+    });
   } catch (err) {
     await releaseReader();
     throw new McpProxyStartError({

@@ -408,6 +408,8 @@ def collect(request, policy):
             facts = dict(facts, complete=False)
     elif op in ('minimum', 'entry'):
         controlled(site, policy, facts)
+        if op == 'minimum':
+            require(g.minimum_read_valid(policy, facts), 'minimum-read')
     elif (op == 'guard' and ctx['policy']['stage'] == 'stopped') or (
             op == 'effect' and ctx['effect'] == 'start'):
         controlled(site, policy, facts, stopped=True)

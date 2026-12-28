@@ -98,6 +98,67 @@ def valid_hash(value):
     return isinstance(value, str) and re.fullmatch("[a-f0-9]{64}", value)
 
 
+MCP_READ_METHODS = ("initialize", "notifications/initialized", "ping", "tools/list")
+
+
+def read_allowlist(policy):
+    allow = policy.get("minimumReadAllowlist")
+    if allow is None:
+        return {"methodPaths": [], "mcpMethods": []}
+    check(isinstance(allow, dict) and set(allow) == {"methodPaths", "mcpMethods"}, "read-policy")
+    method_paths, mcp_methods = allow["methodPaths"], allow["mcpMethods"]
+    check(isinstance(method_paths, list) and isinstance(mcp_methods, list)
+          and len(method_paths) <= 64 and len(mcp_methods) <= len(MCP_READ_METHODS),
+          "read-policy")
+    for item in method_paths:
+        check(isinstance(item, dict) and set(item) == {"method", "path"}
+              and item["method"] in ("GET", "POST") and isinstance(item["path"], str)
+              and item["path"].startswith("/") and "?" not in item["path"]
+              and ".." not in item["path"] and all(32 <= ord(c) < 127 for c in item["path"]),
+              "read-policy")
+    check(all(isinstance(m, str) and m in MCP_READ_METHODS for m in mcp_methods), "read-policy")
+    return allow
+
+
+def migration_manifests(policy):
+    required = policy.get("requiredMigrationManifests", [])
+    check(isinstance(required, list) and all(valid_hash(m) for m in required),
+          "migration-policy")
+    return sorted(set(required))
+
+
+def minimum_read_valid(policy, facts):
+    allow = read_allowlist(policy)
+    if not (allow["methodPaths"] or allow["mcpMethods"]):
+        return True
+    observed = facts.get("minimumRead")
+    if not isinstance(observed, list) or not observed:
+        return False
+    def matches(entry, item):
+        pattern = entry["path"]
+        return (entry["method"] == item["method"]
+                and (item["path"].startswith(pattern[:-1]) if pattern.endswith("*")
+                     else item["path"] == pattern))
+    saw_http = saw_mcp = False
+    for item in observed:
+        if not isinstance(item, dict):
+            return False
+        keys = set(item)
+        if "mcpMethod" in keys:
+            if keys != {"method", "path", "mcpMethod"} or item["method"] != "POST":
+                return False
+            if (item["path"] not in ("/mcp", "/mcp/")
+                    or item["mcpMethod"] not in allow["mcpMethods"]):
+                return False
+            saw_mcp = True
+        else:
+            if keys != {"method", "path"} or not any(
+                    matches(entry, item) for entry in allow["methodPaths"]):
+                return False
+            saw_http = True
+    return (not allow["methodPaths"] or saw_http) and (not allow["mcpMethods"] or saw_mcp)
+
+
 def validate_policy(policy):
     # Host controller supplies this over a separate trusted channel, never
     # from the candidate image or backup. External data itself stays external.
@@ -132,6 +193,8 @@ def validate_policy(policy):
         check(all(re.fullmatch("[A-Za-z_][A-Za-z0-9_]*", item[k]) for k in ("name", "key"))
               and type(item["rows"]) is int and item["rows"] >= 0 and valid_hash(item["sha256"]),
               "table-control")
+    read_allowlist(policy)
+    migration_manifests(policy)
 
 
 def private_dir(path):
@@ -435,9 +498,12 @@ def create_anchor(policy, fd):
 
 
 def anchor_identity(policy):
-    return digest(encoded({k: policy[k] for k in (
+    body = {k: policy[k] for k in (
         "instance", "epoch", "runId", "oldImage", "candidateImage", "mounts",
-        "config", "rehearsal", "timing", "lockPath")}))
+        "config", "rehearsal", "timing", "lockPath")}
+    for key in ("minimumReadAllowlist", "requiredMigrationManifests"):
+        body[key] = policy.get(key)
+    return digest(encoded(body))
 
 
 def check_receipt(policy, verified, envelope, public_key, now_ms, lock_fd):
