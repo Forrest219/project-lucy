@@ -30,7 +30,8 @@ export type UpstreamSessionOwner = {
   tokenHash: string;
 };
 
-type OwnedSession = { lastSeen: number; owner: UpstreamSessionOwner };
+type DeleteListener = (result: Promise<boolean>) => void;
+type OwnedSession = { lastSeen: number; owner: UpstreamSessionOwner; subscribers?: Set<DeleteListener> };
 
 /** `(agent, token, downstreamSessionId)` → liveness; the id itself is the upstream id. */
 const ownedSessions = new Map<string, OwnedSession>();
@@ -100,6 +101,26 @@ export function getUpstreamSession(owner: UpstreamSessionOwner, downstreamSessio
   if (!value) return undefined;
   value.lastSeen = Date.now();
   return value.sessionId;
+}
+
+/** Subscribers belong to this issuance only. Eviction and revocation never signal DELETE. */
+export function watchSessionDelete(owner: UpstreamSessionOwner, id: string, listener: DeleteListener): () => void {
+  const session = ownedSessions.get(sessionKey(owner, id));
+  if (!session) return () => {};
+  (session.subscribers ??= new Set()).add(listener);
+  return () => session.subscribers?.delete(listener);
+}
+
+/** Stop frame admission synchronously. Only the DELETE response can confirm graceful EOF. */
+export function beginSessionDelete(owner: UpstreamSessionOwner, id: string): (ok: boolean) => void {
+  const session = ownedSessions.get(sessionKey(owner, id));
+  if (!session) return () => {};
+  clearUpstreamSession(owner, id);
+  let finish!: (ok: boolean) => void;
+  const result = new Promise<boolean>(resolve => { finish = resolve; });
+  for (const listener of session.subscribers ?? []) listener(result);
+  session.subscribers?.clear();
+  return finish;
 }
 
 /**

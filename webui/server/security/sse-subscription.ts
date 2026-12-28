@@ -9,7 +9,7 @@ const FRAME_BUDGET_MS = 30_000;
 export type SubscriptionFailure =
   | "subscription_client_closed" | "subscription_upstream_reset" | "subscription_partial_frame"
   | "subscription_invalid_frame" | "subscription_frame_not_released" | "subscription_admission_revoked"
-  | "subscription_timeout" | "subscription_handshake_failed" | "subscription_unknown_close";
+  | "subscription_delete_failed" | "subscription_timeout" | "subscription_handshake_failed" | "subscription_unknown_close";
 
 type Subscription = {
   onFailure?: (reason: SubscriptionFailure) => void;
@@ -17,6 +17,9 @@ type Subscription = {
   context: ReleaseOperationContext;
   isCurrent: () => boolean;
   onSettled?: () => void;
+  /** Ownership is removed immediately on DELETE. The barrier still applies to EOF. */
+  isAuthorized?: () => boolean;
+  watchDelete?: (listener: (result: Promise<boolean>) => void) => () => void;
   /** The proxy ended this stream for a planned runtime reload notice (REQ-0319). */
   isGracefulReload?: () => boolean;
   /** Called after the durable handshake has committed response headers. */
@@ -57,8 +60,7 @@ async function releaseFrame(
   } finally {
     if (handoff) {
       if (!(await ledger.delivered(context)).ok) throw new Error("subscription_frame_not_released");
-    }
-    else await ledger.failed(context, "subscription_frame_not_released");
+    } else await ledger.failed(context, "subscription_frame_not_released");
   }
 }
 
@@ -91,14 +93,39 @@ export async function forwardDurableSubscription(
     }, FRAME_BUDGET_MS);
     timer.unref();
   };
+  const revoked = () => input.isAuthorized?.() === false;
   const onAbort = () => {
-    if (!res.writableFinished) fail("subscription_upstream_reset");
+    if (!res.writableFinished) fail(revoked() ? "subscription_admission_revoked" : "subscription_upstream_reset");
   };
+  let deleting: Promise<boolean> | undefined;
+  let deleteTimer: ReturnType<typeof setTimeout> | undefined;
+  let closed = false;
+  const unwatch = input.watchDelete?.(result => {
+    // Neither DELETE nor EOF alone proves the stream was delivered. Bound
+    // both orders, and never turn a failed or interrupted frame into success.
+    deleting = result;
+    if (inFlight || frames.hasPartialFrame) {
+      fail(inFlight ? "subscription_frame_not_released" : "subscription_partial_frame");
+      kill();
+      return;
+    }
+    deleteTimer = setTimeout(() => {
+      fail("subscription_timeout");
+      kill();
+    }, FRAME_BUDGET_MS);
+    deleteTimer.unref();
+    void result.then(ok => {
+      if (!ok && !closed) {
+        fail("subscription_delete_failed");
+        kill();
+      }
+    });
+  });
   const onClose = () => {
     if (!res.writableFinished) {
       if (inFlight) fail("subscription_frame_not_released");
       else if (frames.hasPartialFrame) fail("subscription_partial_frame");
-      else if (!input.isCurrent()) fail("subscription_admission_revoked");
+      else if (revoked() || (!deleting && !input.isCurrent())) fail("subscription_admission_revoked");
       else if (upstream.readableLength > 0 || res.writableEnded) fail("subscription_unknown_close");
       else fail("subscription_client_closed");
     }
@@ -125,8 +152,8 @@ export async function forwardDurableSubscription(
         for (const frame of frames.read(Buffer.isBuffer(raw) ? raw : Buffer.from(raw))) {
           arm();
           inFlight = true;
-          if (!await releaseFrame(res, input, frame, ++sequence)) {
-            fail(input.isCurrent() ? "subscription_frame_not_released" : "subscription_admission_revoked");
+          if (deleting || !await releaseFrame(res, input, frame, ++sequence)) {
+            fail(!revoked() && (deleting || input.isCurrent()) ? "subscription_frame_not_released" : "subscription_admission_revoked");
             return;
           }
           inFlight = false;
@@ -145,7 +172,14 @@ export async function forwardDurableSubscription(
     }
     if (frames.hasPartialFrame) return fail("subscription_partial_frame");
     if (!upstream.complete) return fail("subscription_upstream_reset");
-    if (!input.isCurrent()) return fail("subscription_admission_revoked");
+    if (deleting) {
+      const ok = await Promise.race([deleting, new Promise<boolean>(resolve => {
+        if (res.destroyed) resolve(false);
+        else res.once("close", () => resolve(false));
+      })]);
+      if (!ok) return fail("subscription_delete_failed");
+      if (!input.isAuthorized?.()) return fail("subscription_admission_revoked");
+    } else if (!input.isCurrent()) return fail("subscription_admission_revoked");
     if (failure || res.destroyed || res.writableEnded) return;
     delivered = await new Promise<boolean>((resolve) => {
       res.once("close", () => resolve(false));
@@ -155,6 +189,9 @@ export async function forwardDurableSubscription(
     if (!open) fail("subscription_handshake_failed");
     else if (!res.writableFinished) fail("subscription_upstream_reset");
   } finally {
+    closed = true;
+    unwatch?.();
+    clearTimeout(deleteTimer);
     res.off("close", onClose);
     upstream.off("aborted", onAbort);
     const reload = input.isGracefulReload?.() && res.writableFinished && !inFlight && !frames.hasPartialFrame;

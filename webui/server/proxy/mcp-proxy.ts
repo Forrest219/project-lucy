@@ -118,6 +118,8 @@ import {
   type IngressIdentity
 } from "./ingress-registry.js";
 import {
+  beginSessionDelete,
+  watchSessionDelete,
   clearUpstreamSession,
   getUpstreamSession,
   ownsUpstreamSession,
@@ -15830,7 +15832,8 @@ async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admi
   // `DELETE /mcp` terminates the MCP session; a cached id would otherwise be
   // replayed on the next data call against a session KTX has already dropped.
   // Only a session this Token holds can be terminated here.
-  if (heldSession && req.method === "DELETE") clearUpstreamSession(upstreamSessionOwner(identity), heldSession);
+  const finishDelete = heldSession && req.method === "DELETE"
+    ? beginSessionDelete(upstreamSessionOwner(identity), heldSession) : undefined;
   let upstream: IncomingMessage;
   try {
     upstream = await forwardToKtx(
@@ -15843,11 +15846,19 @@ async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admi
       { capture }
     );
   } catch (err) {
+    finishDelete?.(false);
     // REQ-0219 A2b: let the outer error path persist the pre-send failure attempt.
     if (err && typeof err === "object") {
       (err as { [AUDIT_CAPTURE_ERROR_KEY]?: AuditCapture })[AUDIT_CAPTURE_ERROR_KEY] = capture;
     }
     throw err;
+  }
+  if (finishDelete) {
+    onResponseCleanup(res, () => {
+      const status = upstream.statusCode ?? 0;
+      finishDelete(upstream.complete && status >= 200 && status < 300 &&
+        res.statusCode === status && res.writableFinished);
+    });
   }
   pipeResponse(upstream, res, {
     agentId: identity.userId,
@@ -16606,8 +16617,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
           });
           return;
         }
-        const isCurrent = () => barrier.sendAdmission() === "allow" &&
-          ownsUpstreamSession(subscriptionOwner, subscriptionSessionId);
+        const isAuthorized = () => barrier.sendAdmission() === "allow";
+        const isCurrent = () => isAuthorized() && ownsUpstreamSession(subscriptionOwner, subscriptionSessionId);
         if (!isCurrent() || res.destroyed || res.writableEnded) {
           if (!res.destroyed && !res.writableEnded) res.destroy();
           await ledger.failed(context, "subscription_admission_revoked");
@@ -16664,6 +16675,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
                   isCurrent,
                   onSettled: options.onOperationSettled,
                   isGracefulReload: () => reloadGraceful,
+                  isAuthorized,
+                  watchDelete: listener => watchSessionDelete(subscriptionOwner, subscriptionSessionId, listener),
                   onFailure: (reason) => { failure = reason; },
                   onHandshakeOpen: notifyIfReloading
                 });
