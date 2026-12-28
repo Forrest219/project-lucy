@@ -536,16 +536,17 @@ function classifyOne(a) {
   const outcome = a.outcome ?? "missing_evidence";
   const audit = a.audit ?? {};
   const lucyFailedCalls = Number(audit.failedCallsThisTurn ?? 0) > 0;
+  // An independent failed operation outranks even a missing answer proof.
+  if (a.errorKind === "lucy_error" || a.lucySideError === true || lucyFailedCalls ||
+      LUCY_SIDE_OUTCOMES.has(outcome)) return "lucy_error";
+  if (audit.required && (audit.reconciled !== true || audit.failedCallsThisTurn !== 0))
+    return "unclassifiable";
   if (outcome === "correct") {
-    if (lucyFailedCalls) return "lucy_error"; // audit contradicts the success claim
     const wall = finiteOrNull(a.turnWallClockMs ?? a.wallClockMs);
     if (wall != null && wall > TURN_WALL_CLOCK_HARD_LIMIT_MS) return "slow_no_error";
     return "ok";
   }
   if (outcome === "missing_evidence") return "unclassifiable";
-  // D21④: Lucy-side errors are FAIL and can never be relabeled providerError.
-  if (a.errorKind === "lucy_error" || a.lucySideError === true || lucyFailedCalls) return "lucy_error";
-  if (LUCY_SIDE_OUTCOMES.has(outcome)) return "lucy_error";
   // D21①: transient provider error needs a complete receipt and audit reconciliation.
   const statusCode = finiteOrNull(a.statusCode);
   const hasTimestamp = a.timestamp != null && a.timestamp !== "";
@@ -571,6 +572,11 @@ export function classifyProviderErrors(attempts = [], { rerunCount = 0 } = {}) {
       problems.push(
         `attempt ${a.attemptId ?? "(unknown)"}: claimed providerError but evidence supports ${classification}; relabel rejected`
       );
+    }
+    if (classification === "lucy_error" && a.claimedClass !== "providerError" &&
+        (a.statusCode === 429 || (a.statusCode >= 500 && a.statusCode <= 599) ||
+          TRANSIENT_ERROR_KINDS.has(a.errorKind))) {
+      problems.push(`attempt ${a.attemptId}: provider receipt conflicts with Lucy failure; relabel rejected`);
     }
     return { ...a, classification, judgmentSample: false };
   });
@@ -642,6 +648,7 @@ export function classifyProviderErrors(attempts = [], { rerunCount = 0 } = {}) {
     const blockedReasons = [];
     for (const a of list) {
       if (a.classification === "lucy_error") {
+        if (a.outcome === "missing_evidence") blockedReasons.push(`attempt ${a.attemptId}: also missing evidence`);
         failReasons.push(`attempt ${a.attemptId}: Lucy-side error cannot PASS and cannot be relabeled providerError (D21④)`);
       } else if (a.classification === "slow_no_error") {
         failReasons.push(`attempt ${a.attemptId}: slow without error beyond the hard line is FAIL (D21③)`);

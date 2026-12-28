@@ -1816,3 +1816,13 @@ describe("contract mcp-inquiry-performance.yaml (Plan Task 1 step 1)", () => {
     }
   });
 });
+
+test("D21 known Lucy error wins over missing evidence and neither reason disappears",()=>{
+  for(const outcome of ["correct","missing_evidence","error"]){
+    const a=agentAttempt({outcome,audit:{reconciled:false,failedCallsThisTurn:1}});
+    const result=classifyProviderErrors([a]);
+    assert.equal(result.attempts[0].classification,"lucy_error");
+    assert.equal(result.scenarios.SIMPLE_WARM.verdict,"FAIL");
+    if(outcome==="missing_evidence")assert.match(result.scenarios.SIMPLE_WARM.reasons.join(" "),/missing evidence/);
+  }
+});

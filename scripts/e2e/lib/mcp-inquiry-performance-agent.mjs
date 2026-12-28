@@ -1212,6 +1212,7 @@ export async function runAgentPerformanceJourneys(options = {}) {
   const now = deps.now ?? defaultNow;
   const utcNow = deps.utcNow ?? defaultUtcNow;
   const auditLookup = deps.auditLookup ?? null;
+  const journeyOracle = deps.journeyOracle ?? null;
   const oracleChecker = deps.oracleChecker ?? createExactOracleChecker();
   const resultOracleChecker = deps.resultOracleChecker ?? createExactResultOracleChecker();
   const observationMode = OBSERVATION_MODES.includes(observation) ? observation : OBSERVATION_MODES[0];
@@ -1457,7 +1458,8 @@ export async function runAgentPerformanceJourneys(options = {}) {
         workDir,
         oracleChecker,
         resultOracleChecker,
-        auditLookup
+        auditLookup,
+        journeyOracle
       });
       scenarioAttempts.push(...chain.attempts);
     }
@@ -1551,7 +1553,8 @@ async function runPlanItemWithRetries({
   workDir,
   oracleChecker,
   resultOracleChecker,
-  auditLookup
+  auditLookup,
+  journeyOracle
 }) {
   const attempts = [];
   let retryOf = null;
@@ -1588,7 +1591,8 @@ async function runPlanItemWithRetries({
       workDir,
       oracleChecker,
       resultOracleChecker,
-      auditLookup
+      auditLookup,
+      journeyOracle
     });
     attempts.push(record);
     const willRetry = record.claimedClass === "providerError" && attemptSeq <= PROVIDER_MAX_RETRIES;
@@ -1635,7 +1639,8 @@ async function runOneAttempt({
   workDir,
   oracleChecker,
   resultOracleChecker,
-  auditLookup
+  auditLookup,
+  journeyOracle
 }) {
   const turns = Array.isArray(testCase?.turns) ? testCase.turns : [];
   const sameSession = scenario?.sameSession === true || testCase?.agentRequirements?.sameSession === true;
@@ -1652,6 +1657,7 @@ async function runOneAttempt({
   }
 
   const turnRecords = [];
+  const evidence = [];
   const toolTrace = [];
   const mcpCalls = [];
   const stages = [];
@@ -1805,6 +1811,8 @@ async function runOneAttempt({
       finalAnswer
     };
     turnRecords.push(turnRecord);
+    // Keep raw tool results in memory only, separate from serializable attempts.
+    if (journeyOracle) evidence.push({ text: question, answer: finalAnswer, events: turnToolEvents });
     totalWallClock += finiteOrNull(milestones.turnWallClockMs) ?? 0;
 
     if (!providerReceipt && turnResult.providerReceipt) {
@@ -1818,6 +1826,23 @@ async function runOneAttempt({
     }
   }
 
+  if (journeyOracle) {
+    let verdicts;
+    try {
+      verdicts = await journeyOracle({ testCase, turns: evidence, records: turnRecords, attemptId });
+    } catch {
+      verdicts = null; // Missing evidence cannot promote the scalar result.
+    }
+    for (const [i, record] of turnRecords.entries()) {
+      const next = Array.isArray(verdicts) && verdicts.length === turns.length ? verdicts[i] : null;
+      record.initialOracleVerdict = record.oracleVerdict;
+      record.initialOracleReason = record.oracleReason;
+      if (record.oracleVerdict === "wrong") continue;
+      record.oracleVerdict = ["correct", "wrong"].includes(next?.verdict) ? next.verdict : "unknown";
+      record.oracleReason = next?.reason ?? "journey_evidence_missing";
+    }
+  }
+
   // ---- D21: audit reconciliation + provider receipt claim ----------------
   if (auditLookup) {
     try {
@@ -1827,19 +1852,25 @@ async function runOneAttempt({
         caseId: testCase?.id ?? null,
         attemptId,
         planItemId,
+        turns: turnRecords.map(({ turnIndex, questionStartedAtUtc, turnWallClockMs, sessionId }) =>
+          ({ turnIndex, questionStartedAtUtc, turnWallClockMs, sessionId })),
+        calls: mcpCalls,
         turnCount: turnRecords.length
       });
       if (isPlainObject(auditResult)) {
         audit = {
           reconciled: auditResult.reconciled === true,
           failedCallsThisTurn: finiteOrNull(auditResult.failedCallsThisTurn),
-          traceId: auditResult.traceId ?? null
+          traceId: auditResult.traceId ?? null,
+          ...(auditResult.evidenceDigest ? { evidenceDigest: auditResult.evidenceDigest } : {})
         };
       }
     } catch {
       audit = { reconciled: false, failedCallsThisTurn: null, traceId: null };
     }
   }
+
+  if (journeyOracle) audit.required = true;
 
   const transient =
     providerReceipt != null &&
@@ -1853,10 +1884,9 @@ async function runOneAttempt({
     providerReceipt.timestamp != null &&
     providerReceipt.timestamp !== "" &&
     (providerReceipt.statusCode != null || TRANSIENT_ERROR_KINDS.includes(providerReceipt.errorKind));
-  // The claim is deliberately optimistic: the shared judge re-checks it
-  // against the Lucy audit and rejects a relabel of a Lucy-side error (D21④).
+  // Never retry a known Lucy failure as a provider incident (D21④).
   const claimedClass =
-    transient && receiptComplete && audit.reconciled === true ? "providerError" : null;
+    transient && receiptComplete && audit.reconciled === true && audit.failedCallsThisTurn === 0 ? "providerError" : null;
 
   // ---- outcome / correctness --------------------------------------------
   const hasFinalAnswer = turnRecords.some((t) => String(t.finalAnswer ?? "").trim() !== "");
@@ -1976,14 +2006,15 @@ function summarizeScenario({
   tier = "formal"
 }) {
   const scenarioId = scenario?.scenarioId ?? "(unknown)";
-  const latencies = scenarioAttempts
+  const classified = classifyProviderErrors(scenarioAttempts);
+  const judgmentAttempts = classified.attempts.filter(a => a.judgmentSample);
+  const latencies = judgmentAttempts
     .map((a) => finiteOrNull(a.finalCorrectAnswerMs))
     .filter((v) => v != null);
-  const firstTokenSamples = scenarioAttempts
+  const firstTokenSamples = judgmentAttempts
     .map((a) => finiteOrNull(a.firstTokenMs))
     .filter((v) => v != null);
 
-  const classified = classifyProviderErrors(scenarioAttempts);
   const providerScenario = classified.scenarios[scenarioId] ?? null;
 
   const correctness = checkAttemptOutcomes(scenarioAttempts, {
@@ -1999,7 +2030,7 @@ function summarizeScenario({
     ownerBudgetClass: scenario?.ownerBudgetClass,
     cacheState: scenario?.cacheState ?? "warm",
     latencies,
-    turns: scenarioAttempts,
+    turns: judgmentAttempts,
     firstTokenSamples: firstTokenSamples.length ? firstTokenSamples : NOT_AVAILABLE
   });
 

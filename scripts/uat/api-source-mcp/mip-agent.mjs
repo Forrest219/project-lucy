@@ -9,6 +9,7 @@ import {loadQuestionBank,loadScenarioContract,selectScenarios} from "../../e2e/r
 import {runAgentPerformanceJourneys} from "../../e2e/lib/mcp-inquiry-performance-agent.mjs";
 import {resolveTokenRef} from "../../e2e/lib/mcp-compatibility-client.mjs";
 import {checkTurnOracle} from "../../e2e/lib/mcp-inquiry-performance-chain-executor.mjs";
+import {demoHooks} from "./mip-agent-hooks.mjs";
 
 const env=process.env;
 // Match formal preflight before reading fixture credentials or calling a host.
@@ -80,7 +81,7 @@ const results=await runAgentPerformanceJourneys({
   environment:"lucy0207-mip",digests:{fixtureDigest,candidateFingerprint:"git:"+h.gitSha},
   tokenForCase:({identities})=>fixtureDigest?compat.COMPAT_TOKEN_SCHEMA_MYSQL:resolveTokenRef(identities?.find(i=>i.expect?.outcome==="allow")?.tokenRef,compat).token,
   tokenForIdentity:id=>roster.tokens[id],
-  deps:{detection:host.detection,oracleChecker:({testCase,turnIndex,finalAnswer,toolResults})=>
+  deps:{detection:host.detection,...(fixtureDigest?demoHooks(env):{}),oracleChecker:({testCase,turnIndex,finalAnswer,toolResults})=>
     turnIndex===0&&!toolResults.length?{verdict:"unknown",reason:"missing real MCP tool result"}:
     checkTurnOracle(testCase.oracle,finalAnswer)}
 });

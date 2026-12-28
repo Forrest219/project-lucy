@@ -1144,3 +1144,28 @@ describe("observation overhead A/B", () => {
     assert.equal(r.verdict, "BLOCKED");
   });
 });
+
+describe("D21 complete-session oracle", () => {
+  test("resolves a missing scalar check only with a complete, audited journey", async () => {
+    for (const reconciled of [true, false]) {
+      const options = baseOptions(manualClock(0), [turnScript()], {samplesPerScenario: 1});
+      options.deps.oracleChecker = () => ({verdict: "unknown"});
+      options.deps.journeyOracle = ({turns}) => turns.map(() => ({verdict:"correct", reason:"independent_sql"}));
+      options.deps.auditLookup = () => ({reconciled, failedCallsThisTurn:0});
+      const result=await runAgentPerformanceJourneys(options);
+      const first=result.attempts[0];
+      assert.equal(first.turns[0].initialOracleVerdict,"unknown");
+      assert.equal(first.turns[0].oracleVerdict,"correct");
+      assert.equal(classifyProviderErrors(result.attempts).attempts[0].classification,
+        reconciled ? "ok" : "unclassifiable");
+    }
+  });
+  test("never promotes an unknown journey after a failed operation or missing verifier", async () => {
+    const options=baseOptions(manualClock(0),[turnScript()],{samplesPerScenario:1});
+    options.deps.journeyOracle=()=>{throw Error("missing");};
+    options.deps.auditLookup=()=>({reconciled:false,failedCallsThisTurn:1});
+    const result=await runAgentPerformanceJourneys(options);
+    assert.equal(result.attempts[0].outcome,"missing_evidence");
+    assert.equal(result.status,"FAIL");
+  });
+});
