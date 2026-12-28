@@ -32,14 +32,47 @@ def config(p):
     return cfg
 
 
+def baseline_package(version, revision):
+    ledger = d.read(Path(f"docs/releases/v{version}.json"))
+    d.require(ledger["productVersion"] == version, "wrong baseline product")
+    package = ledger.get("deliveryPackage")
+    publication = ledger.get("customerPublication") or {}
+    if revision is None:
+        # Legacy version-only configuration. Never guess between different releases.
+        d.require(package and publication.get("revision", package["revision"]) == package["revision"],
+                  "ambiguous baseline revision")
+        return package
+    if publication.get("revision") == revision:
+        # A later public batch can differ from the original product release.
+        prepared = ledger.get("offlineDeliveryPreparation") or {}
+        name = f"lucy-k8s-integration-delivery-{revision}.tar.gz"
+        asset = publication["assets"].get(name)
+        d.require(publication["repository"] == CUSTOMER
+                  and any(r["tag"] == revision for r in publication["releases"])
+                  and prepared.get("revision") == revision
+                  and re.fullmatch("[a-f0-9]{40}", publication["productCommit"])
+                  and prepared["source"] == publication["productCommit"]
+                  and asset and asset == prepared["assets"].get(name), "baseline publication mismatch")
+        return dict(revision=revision, name=name, sha256=asset["sha256"], image=prepared["image"])
+    d.require(package and package["revision"] == revision, "unknown baseline revision")
+    return package
+
+
 def baselines(p):
     old = []
-    for v in config(p)["baselines"]:
-        d.require(re.fullmatch(r"\d+\.\d+\.\d+", v) and v != p["version"], "bad baseline")
-        b = d.read(Path(f"docs/releases/v{v}.json"))["deliveryPackage"]
+    versions = set()
+    for entry in config(p)["baselines"]:
+        v, sep, rev = entry.partition("@")
+        d.require(re.fullmatch(r"\d+\.\d+\.\d+", v) and v != p["version"] and v not in versions, "bad baseline")
+        versions.add(v)
+        # Only the original, version-only configuration predates revision pins.
+        d.require(sep or p["version"] == "0.44.2", "baseline revision required")
+        b = baseline_package(v, rev if sep else None)
         rev = b["revision"]
-        d.require(re.fullmatch(r"\d{8}-r[1-9]\d*", rev) and re.fullmatch("[a-f0-9]{64}", b["sha256"])
+        d.require(re.fullmatch(r"\d{8}-r[1-9]\d*", rev), "invalid baseline revision")
+        d.require(re.fullmatch("[a-f0-9]{64}", b["sha256"])
                   and b["name"] == f"lucy-k8s-integration-delivery-{rev}.tar.gz"
+                  and b["image"]["platform"] == d.PLATFORM
                   and re.fullmatch(d.DIGEST, b["image"]["configId"]), "unbound baseline")
         old.append(b)
     d.require(old[0]["revision"] != old[1]["revision"], "duplicate baseline")

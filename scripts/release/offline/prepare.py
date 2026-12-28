@@ -152,7 +152,7 @@ def main(step):
                SRC=str(src), OUT=str(ROOT / p["revision"]))
     if step == "upgrade":
         old = baselines(p)[int(env["SLOT"])]
-        run("bash", "scripts/release/offline/baseline.sh", old["revision"], old["sha256"])
+        run("bash", "scripts/release/offline/baseline.sh", old["revision"], old["sha256"], old["image"]["configId"])
     elif step == "package":
         package(p, src, state)
     else:

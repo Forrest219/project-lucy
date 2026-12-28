@@ -99,6 +99,28 @@ class Contracts(unittest.TestCase):
             with self.assertRaises(ValueError):
                 c.check_source(dict(run, **change), P, "repack")
 
+    def test_pinned_upgrade_packages(self):
+        old = c.baselines(dict(version="0.45.0"))
+        self.assertEqual([(b["revision"], b["sha256"], b["image"]["configId"]) for b in old], [
+            ("20261224-r3", "f8ccff2c35078117e5b87ae72c9134afd52866568e29d0124ab02531ca0c5eff",
+             "sha256:ad77218bc4abf24c19e8a47a6fac3e2af9d27b2ccb62081078a5811dd87e1e03"),
+            ("20261215-r5", "476cc8b48c757ad36130ce0b2f066da462852eb6d10930944eb10db597715a33",
+             "sha256:7c561a18f865c61200874d43b4dbb2744551cc79d64eba77c16d8cb61aebc1ce")])
+        self.assertEqual([b["revision"] for b in c.baselines(dict(version="0.44.2"))],
+                         ["20261223-r1", "20261215-r5"])
+
+    def test_no_fallback_to_other_revision(self):
+        for bad in ("0.44.2", "0.44.2@20261224-r2", "0.45.0@20261224-r3",
+                    "0.42.3@20261224-r3", "0.44.2@20261215-r5"):
+            with self.subTest(bad=bad), patch.object(c, "config", return_value=dict(
+                    baselines=[bad, "0.42.3@20261215-r5"])), self.assertRaises(ValueError):
+                c.baselines(dict(version="0.45.0"))
+        for key in ("source", "revision", "assets"):
+            ledger = c.d.read(Path("docs/releases/v0.44.2.json"))
+            ledger["offlineDeliveryPreparation"][key] = {} if key == "assets" else "wrong"
+            with self.subTest(key=key), patch.object(c.d, "read", return_value=ledger), self.assertRaises(ValueError):
+                c.baseline_package("0.44.2", "20261224-r3")
+
     def test_upgrade(self):
         old = dict(revision=OLD, image=dict(configId="old"), sha256="f"*64)
         new = dict(configId="new", platformManifestDigest=DIGEST)
