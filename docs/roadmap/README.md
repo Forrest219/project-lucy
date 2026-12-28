@@ -15,7 +15,7 @@
 <a id="req0207"></a>
 ## REQ-0207 版本安排（2026-12-28）
 
-委托人已批准[上游只读 API 直连与 MCP 问数](../backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md)延期。按[需求台](../backlog/README.md)核算版本范围。此处只登记该需求的安排，未开新版本线。
+委托人已批准[上游只读 API 直连与 MCP 问数](../backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md)延期。按[需求台勘误](../backlog/README.md#scope-errata-20261228)核算版本范围。此处只登记该需求的安排，未开新版本线。
 
 | 版本 | 范围与决定 | 复核依据 |
 |---|---|---|

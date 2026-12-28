@@ -1,6 +1,6 @@
 # API 直连验收夹具与独立真值
 
-执行入口见[独立 HTTPS 与 Compose 夹具](../../../../../scripts/uat/api-source-mcp/README.md)，实际配置和偏差见[集成跑次](runs/2026-12-27-codex-integration.md)。
+执行入口见[独立 HTTPS 与 Compose 夹具](https://github.com/Forrest219/project-lucy/blob/8076ffae50f446cb7b7c254df1947a20d7bf37b0/scripts/uat/api-source-mcp/README.md)，实际配置和偏差见[集成跑次](runs/2026-12-27-codex-integration.md)。
 
 ## 运行环境
 

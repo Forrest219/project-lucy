@@ -8,7 +8,7 @@
 
 1. 确认数据所有者、接口版本、独立只读证据、筛选执行位置、服务身份和可用业务区域。试查与正式调用用同一凭据。上游必须有独立测试分区和可验证的实际执行分区证明。不能落实时保持关闭。仅提供全局汇总、任意写入或只回显请求参数的接口不适用。
 2. 将目标策略、凭据和必要时的私有 CA 以只读文件挂入运行环境。仅服务账号可读。拆分治理和执行端读取相同文件、共享实例数据卷，使用相同绝对路径。设置 `LUCY_API_TARGETS_FILE` 指向目标 JSON，设置 `LUCY_API_SOURCES_ENABLED=1`。治理库默认在项目的 `.ktx-ui/api-sources.sqlite`，可用绝对路径 `LUCY_API_SOURCES_DB` 指定。不要把密钥、认证头、完整目标网址放入界面或 MCP。
-3. 下面的命令只生成策略样例。它直接引用[合成日销售声明](../../webui/server/__tests__/fixtures/api-source-daily.json)，不会创建凭据、联网或修改实例。部署时换成经审批的主机、地址范围、只读声明与隔离依据。使用公共 CA 时可省略 `ca_file`。凭据文件只含单个可打印的凭据值。`auth` 选 `bearer` 或 `api_key`（X-API-Key）。
+3. 下面的命令只生成策略样例。它直接引用[合成日销售声明](https://github.com/Forrest219/project-lucy/blob/8076ffae50f446cb7b7c254df1947a20d7bf37b0/webui/server/__tests__/fixtures/api-source-daily.json)，不会创建凭据、联网或修改实例。部署时换成经审批的主机、地址范围、只读声明与隔离依据。使用公共 CA 时可省略 `ca_file`。凭据文件只含单个可打印的凭据值。`auth` 选 `bearer` 或 `api_key`（X-API-Key）。
 
 ```sh
 node --input-type=module <<'NODE'
@@ -31,7 +31,7 @@ console.log(JSON.stringify({[contract.target_id]:target}, null, 2));
 NODE
 ```
 
-每个声明的 `target_id` 必须与目标键相同，规范化后在对应策略里恰好匹配一次。字段、参数和顺序需一致。使用 HTTPS 域名和最窄的地址范围。目标、凭据或 CA 变更后重新核验受影响的全部操作，再发布和授权。演练可用[隔离 Compose 夹具](../../scripts/uat/api-source-mcp/README.md)。
+每个声明的 `target_id` 必须与目标键相同，规范化后在对应策略里恰好匹配一次。字段、参数和顺序需一致。使用 HTTPS 域名和最窄的地址范围。目标、凭据或 CA 变更后重新核验受影响的全部操作，再发布和授权。演练可用[隔离 Compose 夹具](https://github.com/Forrest219/project-lucy/blob/8076ffae50f446cb7b7c254df1947a20d7bf37b0/scripts/uat/api-source-mcp/README.md)。
 
 ## 所有者发布并授权
 

@@ -30,7 +30,7 @@
 ## 历史初评依据（2026-12-02，保留原样本边界）
 
 - 2026-12-02 委托人提供 Lucy MCP 工具与 Python／Java 指南、Lucy 管理接口文档、国内经营台 API 地址及《看板拆解报告》。目标是评估 Lucy 将来能否在现有权限和语义治理下回答经营台数据问题。
-- [MCP 工具参考](../../user-guide/mcp-reference.html)与[接入指南](../../user-guide/integration-mcp-python-java.html)说明下游客户端怎样以 Agent Bearer Token 通过 MCP 调用 `lucy_query` 查已授权的语义数据。[管理 OpenAPI 生成器](../../../webui/server/admin/openapi-document.ts)描述登录与 Agent、Role、Token 等管理操作，受保护的操作使用管理会话 Cookie。当前 Lucy 数据源接入以已支持的数据库形态为基础，经营台 HTTP 接口暂无原生连接器。
+- [MCP 工具参考](https://github.com/Forrest219/project-lucy/blob/8076ffae50f446cb7b7c254df1947a20d7bf37b0/docs/user-guide/mcp-reference.html)与[接入指南](https://github.com/Forrest219/project-lucy/blob/8076ffae50f446cb7b7c254df1947a20d7bf37b0/docs/user-guide/integration-mcp-python-java.html)说明下游客户端怎样以 Agent Bearer Token 通过 MCP 调用 `lucy_query` 查已授权的语义数据。[管理 OpenAPI 生成器](../../../webui/server/admin/openapi-document.ts)描述登录与 Agent、Role、Token 等管理操作，受保护的操作使用管理会话 Cookie。当前 Lucy 数据源接入以已支持的数据库形态为基础，经营台 HTTP 接口暂无原生连接器。
 - 经营台离线快照为 v1.9.23，冻结于 2026-10-28 18:50（北京时间）。按 `snapshot_index.json` 实算有 326 条参数化响应、34 个路径模板（归并 UID 路径），其中 319 条 200、2 条 400、3 条 404、2 条 503。`/api/meta` 在快照标注数据源为 Doris。样例可验证返回结构和历史口径，在线鉴权、分页、刷新、限流和接口契约仍待确认。本次访问 Lucy 在线文档和经营台内网 API 均连接超时，Lucy 侧依据仓库文档与源码。
 - 同目录 FDE 89 项指标清单中，66 项留有 SQL。以 2026-10-19 为核对基准日，历史结论为 74 项一致、1 项规则复算一致、4 项已计算、10 项无法核对。原始取数证据未能在本工作区复跑。2026-11-19 Lucy 试运行记录了市场 QM 和 Doris 日获客 KPI 的 MCP 取数实例，也记录了口径和运行故障。两份材料支持优先查权威库表，整体覆盖率和数据一致性仍需按同口径重验。
 
