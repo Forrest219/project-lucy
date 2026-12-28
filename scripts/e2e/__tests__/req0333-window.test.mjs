@@ -42,10 +42,15 @@ test("R10 covers all arms, duplicates, missing measurements and partial replies 
 test("sentinel evidence must be current, complete and within budget",()=>{
   const data=JSON.parse(read("sentinel-summary.json")),ticks=lines("sentinel.jsonl");
   const from=Date.parse(data.startedAt),to=Date.parse(data.endedAt);
-  verifySentinel(data,ticks,from,to);
-  assert.throws(()=>verifySentinel(data,ticks,from+1,to));
-  assert.throws(()=>verifySentinel(data,ticks.slice(1),from,to));
-  assert.throws(()=>verifySentinel({...data,metrics:{maxObservedEventLoopMs:1001}},ticks,from,to));
+  verifySentinel(data,ticks,from,to,from,to);
+  assert.throws(()=>verifySentinel(data,ticks,from+1,to,from,to));
+  assert.throws(()=>verifySentinel(data,ticks.slice(1),from,to,from,to));
+  const longEnd=from+600000,short={...data,sampleCount:2};
+  assert.throws(()=>verifySentinel({...short,endedAt:new Date(from+1100).toISOString()},
+    ticks.slice(0,2),from,longEnd,from,longEnd));
+  assert.throws(()=>verifySentinel({...short,endedAt:new Date(longEnd).toISOString()},
+    [ticks[0],{...ticks[1],ts:new Date(longEnd-1000).toISOString()}],from,longEnd,from,longEnd));
+  assert.throws(()=>verifySentinel({...data,metrics:{maxObservedEventLoopMs:1001}},ticks,from,to,from,to));
 });
 test("refuse existing projects and distinguish disconnect from a received 503",()=>{
   const empty={project:"lucy-uat-window",volumes:"",containers:""};

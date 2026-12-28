@@ -412,6 +412,7 @@ async function main() {
     };
   });
 
+  const measureStart = Date.now();
   await record("UAT-0333-01", async () => {
     const siteScale = await runProbe("probe-site-scale-month", "--site-scale --profile-sql --day --month");
     verifyMatrix(siteScale.records, "site");
@@ -561,7 +562,9 @@ async function main() {
     };
   });
 
-  if (sentinel.exitCode === null && sentinel.signalCode === null) sentinel.kill("SIGTERM");
+  const measureEnd = Date.now();
+  const stillRunning = sentinel.exitCode === null && sentinel.signalCode === null;
+  if (stillRunning) sentinel.kill("SIGTERM");
   sentinelExit = await sentinelDone;
   try { sentinelSummary = JSON.parse(await readFile(sentinelOut, "utf8")); } catch { sentinelSummary = null; }
   if (sentinelStderr.trim()) {
@@ -578,7 +581,9 @@ async function main() {
     assert(continuity.violations.length === 0, `continuity violations: ${JSON.stringify(continuity.violations)}`);
     assert(sentinelExit.code === 0, `sentinel exit=${sentinelExit.code} signal=${sentinelExit.signal}`);
     assert(sentinelSummary?.verdict === "PASS", `sentinel verdict=${sentinelSummary?.verdict}`);
-    verifySentinel(sentinelSummary, parseJsonLines(await readFile(sentinelLog,"utf8")), sentinelSince, Date.now());
+    assert(stillRunning, "sentinel exited before completion");
+    verifySentinel(sentinelSummary, parseJsonLines(await readFile(sentinelLog,"utf8")),
+      sentinelSince, Date.now(), measureStart, measureEnd);
     assert(sentinelSummary?.continuityVerified === true, "sentinel continuity not verified");
     const violations = sentinelSummary?.violations ?? [];
     assert(violations.length === 0, `sentinel violations: ${JSON.stringify(violations.slice(0, 3))}`);

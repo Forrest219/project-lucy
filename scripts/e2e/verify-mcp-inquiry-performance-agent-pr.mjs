@@ -41,6 +41,7 @@ for (const s of scenarios) {
     assert.equal(a.runId, result.runId);
     assert.equal(a.turns.length, testCase.turns.length);
     const session = a.turns[0].sessionId;
+    if (mode) assert.equal(a.firstTokenMs, a.turns[0].firstTokenMs);
     let ok = !!session && !sessions.has(session) && !a.blocked && !a.hardLimitExceeded &&
       ["correct", "wrong_answer", "missing_evidence"].includes(a.outcome) &&
       (!a.errorClass || ["oracle_unverified", "wrong_answer"].includes(a.errorClass));

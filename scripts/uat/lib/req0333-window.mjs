@@ -39,17 +39,23 @@ export function verifyStackWindow(row) {
     row.total > 0 && elapsed(row.ms) && row.ms <= 5000, "incomplete stack window");
 }
 
-export function verifySentinel(summary, samples, since, until) {
+export function verifySentinel(summary, samples, since, until, measureStart, measureEnd) {
   const start = Date.parse(summary.startedAt), end = Date.parse(summary.endedAt);
   assert(start >= since && end <= until && start <= end, "stale sentinel summary");
   assert(samples.length >= 2 && samples.length === summary.sampleCount, "missing sentinel ticks");
+  // One second polling plus at most one second for the three probes and scheduling.
+  const gap = 2000;
+  assert(start <= measureStart && measureStart < measureEnd && end >= measureEnd,
+    "sentinel did not span the measurement interval");
+  assert(Date.parse(samples[0].ts) <= measureStart && Date.parse(samples.at(-1).ts) >= measureEnd - gap,
+    "sentinel missing head or tail");
   const peak = summary.metrics?.maxObservedEventLoopMs;
   assert(elapsed(peak) && peak <= 1000, "invalid sentinel peak");
   assert.equal(summary.violations?.length, 0);
   let prev = start;
   for (const [i,sample] of samples.entries()) {
     const stamp = Date.parse(sample.ts);
-    assert(sample.tick === i && stamp >= prev && stamp <= end, "sentinel clock or tick mismatch");
+    assert(sample.tick === i && stamp >= prev && stamp - prev <= gap && stamp <= end, "sentinel clock or tick mismatch");
     prev = stamp;
     for (const name of ["livez","readyz","health"]) assert.equal(sample[name]?.status, 200);
     const lag = sample.health?.snapshot?.eventLoop?.maxMs;
