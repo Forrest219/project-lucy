@@ -367,6 +367,23 @@ describe("daily workflow (lucy-ci.yml)", () => {
     assert.ok(!existsSync(path.join(REPO_ROOT, ".github/workflows/lucy-typecheck.yml")), "standalone lucy-typecheck.yml must be removed after folding into lucy-ci.yml");
   });
 
+  it("runs the future-version merge gate in spec-checks on pull requests", () => {
+    const steps = daily.workflow.jobs["spec-checks"].steps;
+    const gate = steps.find(step => step.run?.includes("future-version-merge-gate.mjs"));
+    assert.ok(gate, "spec-checks must run the future-version merge gate");
+    assert.equal(gate.if, "github.event_name == 'pull_request'");
+    for (const flag of ["--base-ref", "--base-sha", "--head-sha", "--head-ref", "--approvers", "--reviews", "--comments"]) {
+      assert.ok(gate.run.includes(flag), `the gate step must pass ${flag}`);
+    }
+    assert.ok(gate.run.includes("gh api"), "the gate must read PR reviews and comments");
+    assert.ok(gate.run.includes("--paginate --slurp"), "the gate must read every review and comment page");
+    assert.ok(gate.run.includes("set -euo pipefail"), "the gate must fail closed when gh api fails");
+    assert.equal(steps.filter(step => step.run === "npm run lint:future-version-merge-gate:test").length, 1);
+    assert.equal(daily.workflow.permissions["pull-requests"], "read");
+    assert.equal(daily.workflow.permissions.issues, "read");
+    assert.match(gate.env.GATE_APPROVERS, /vars\.FUTURE_VERSION_APPROVERS \|\| github\.repository_owner/);
+  });
+
   it("runs event-loop-gate inside lucy-ci.yml and gates it in ci-required", () => {
     const loopJob = daily.workflow.jobs["event-loop-gate"];
     assert.ok(loopJob, "the daily workflow must define event-loop-gate");
