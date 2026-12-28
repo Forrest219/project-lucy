@@ -40,6 +40,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0332 | — | 需求 | P2（待排期，不入核心分母） | 明细不可用时维度取值列举的优雅降级 | S1｜ | — | [正文](entries/REQ-0332-dimension-value-listing-degradation.md) · [Spec](../specs/lucy-20261228-req0332-dimension-value-listing-degradation-spec.md) |
 | REQ-0331 | — | 工程治理 | P1（工程门禁，不入核心分母） | 未来版本合并门禁（PR 目标版本高于主干 VERSION 时默认拒绝） | S3｜ | — | [正文](entries/REQ-0331-future-version-merge-gate.md) |
 | REQ-0330 | — | 缺陷 | P0（待排期，不入核心分母） | 发布工作台阻塞隔离与 503 回归 | S5｜ | — | [正文](entries/REQ-0330-workbench-stall.md) · [Spec](../specs/lucy-20261227-req0330-workbench-stall-spec.md) · [Plan](../plans/lucy-20261227-req0330-workbench-stall-plan.md) · [UAT](../qa/uat/suites/req0330-workbench-stall/suite.md)（PASS） |
 | REQ-0329 | — | 修复 | P0（关联 REQ-0251，不入既有核心分母） | 纯 MCP 聚合追问纠错与首字计时保真 | S5 | — | [正文](entries/REQ-0329-mcp-aggregate-recovery.md) · [Spec](../specs/lucy-20261227-mcp-aggregate-recovery-spec.md) · [Plan](../plans/lucy-20261227-mcp-aggregate-recovery-plan.md) · [UAT](../qa/uat/suites/mcp-aggregate-recovery/suite.md) |
