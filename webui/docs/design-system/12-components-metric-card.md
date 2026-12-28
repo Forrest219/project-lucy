@@ -4,11 +4,11 @@
 |---|---|
 | 文档名称 | Lucy WebUI Metric Card 组件规范 |
 | 文档类型 | Spec |
-| 版本 | v1.0 |
-| 撰写日期 | 2026-08-05 |
+| 版本 | v1.1 |
+| 撰写日期 | 2026-08-05（v1.1：2026-12-28） |
 | 撰写人 | Composer |
 | 委托人 | zhangxingchen |
-| 基于材料 | Spec 103；`/connections` MetricCard；`app.css` `.pl-metric-card*` |
+| 基于材料 | Spec 103；`/connections` MetricCard；`webui/src/styles/primitives.css` `.pl-metric-card*` |
 | 适用范围 | 列表/概览页顶部 KPI 指标卡；不含 `/overview` Ops Metric Row |
 | 输出位置 | `webui/docs/design-system/12-components-metric-card.md` |
 
@@ -18,7 +18,7 @@
 
 ## 2. 基准
 
-**`/connections` 连接概览 KPI** 为视觉与交互基准线（Spec 103）。
+**`/connections` 连接概览 KPI** 为视觉与交互基准线（Spec 103）。列表页按需展示指标卡，默认只读。保留口径说明入口，不把主值做成筛选按钮。筛选放在筛选栏，钻取入口放在相关列表项。指标已说明的统计不再复制到[页头](20-patterns-page-layout.md#page-header)。
 
 ## 3. 结构
 
@@ -55,9 +55,9 @@
 | Class | 壳 | 主值 |
 |---|---|---|
 | （无） | 中性 | default |
-| `--warning` | 保持中性壳 | warning |
-| `--danger` | danger 边+软底 | danger |
-| `--success` | 仅在明确强调「好」时使用主值色；**禁止**用整卡绿作为默认健康态 |
+| `--warning` | 保持中性壳 | `text-warning-strong` |
+| `--danger` | 危险色边框与浅底 | `text-danger-strong` |
+| `--success` | 成功色边框与浅底，仅用于确需强调的成功结果，不作默认健康态 | `text-success-strong` |
 
 禁止未定义修饰符（如 `--default`）。
 

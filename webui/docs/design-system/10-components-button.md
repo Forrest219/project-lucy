@@ -4,8 +4,8 @@
 |---|---|
 | 文档名称 | Lucy WebUI 按钮规范（Components） |
 | 文档类型 | Spec |
-| 版本 | v1.5 |
-| 撰写日期 | 2026-08-05（v1.5：2026-12-25） |
+| 版本 | v1.6 |
+| 撰写日期 | 2026-08-05（v1.6：2026-12-28） |
 | 撰写人 | Composer |
 | 委托人 | zhangxingchen |
 | 基于材料 | v1.0（Codex，2026-08-04）；Attu vs Lucy 按钮对比；`webui/docs/101-button-hierarchy-selection-and-icon-affordance-spec.md`；`UX-CONNECTIONS-023`、`UX-OVERVIEW-008`、`UX-WIKI-037`、`UX-CATALOG-021`；`REQ-0214`（OQ-01/OQ-03 已闭合：WCAG 2.2 AA 与 24×24 点击区） |
@@ -22,6 +22,7 @@
 | v1.3 | 时间窗仍用 segmented。换整页内容的视图用已有 `pl-admin-tabbar`（Spec 169） |
 | v1.4 | 补 `aria-disabled="true"`：因前置条件不可执行、又必须能悬浮和聚焦的按钮，用它代替原生 `disabled`，外观与 `:disabled` 相同 |
 | v1.5 | 2026-12-25（`REQ-0214`）：落地 24×24 最小点击区（`.pl-icon-btn`、行内链接/文本动作/复选框包装/伪元素扩区）；明确 `:focus-visible` 2px primary 焦点环；定义浮层焦点进入 / `Esc` 关闭（提交中除外）/ 关闭后焦点归还；状态文字要求 strong token（WCAG 2.2 AA） |
+| v1.6 | 2026-12-28：区分页头可见控件总数和主按钮数，明确并列维护动作的处理。 |
 
 ## 1. 设计目标
 
@@ -51,8 +52,8 @@
 4. `danger` 不与普通主操作并排混淆；必要时二次确认。
 5. 同组按钮尺寸（高度、圆角、内边距）必须一致；**文案 secondary 与 icon-btn 并存时**，高度对齐到 32px 节奏即可，不要求同宽。
 6. 文案使用动词开头，避免模糊词（例如「刷新」应明确对象范围；icon-btn 的范围写在 `aria-label` / tooltip）。
-7. **选中态分离**：禁止用 `primary` / `danger` 表达筛选、Tab、域名、时间窗、视图的「当前选中」。必须使用 `pl-segmented-control`（或已登记等价 recessed pill）。
-8. **PageHeader 动作预算**：可见动作控件 ≤ 3（不含状态徽标）；至多 1 primary + ≤ 2 secondary/ghost/icon；超出进「更多」（溢出菜单实现见 Spec 101 Wave C）。
+7. **选中态分离**：禁止用 `primary` / `danger` 表达筛选、Tab、域名、时间窗、视图的「当前选中」。筛选和时间窗用 `pl-segmented-control`（或已登记等价模式），切换整页内容用 `pl-admin-tabbar`，见 §6。
+8. **PageHeader 动作预算**：`actions` 内可见按钮和链接合计 ≤ 3，含图标按钮和「更多」入口，不含非交互状态文字。`primary` 至多 1 个，常规次要或工具动作合计 ≤ 2。已有并列维护场景（如 §6 访问日志的三个导出）保持同级，不为凑数指定主按钮。低频动作溢出时收入「更多」。哪些动作可进入页头见[页面布局 §2.1](20-patterns-page-layout.md#page-header)。
 9. 工具刷新 / 复制 / 更多优先 `pl-icon-btn`，避免挤占 Header 文案宽度。
 
 ## 4. 交互状态
@@ -129,7 +130,7 @@
 - 是否存在同组多个 `primary`？
 - 是否把并列维护动作错误地设置为主按钮？
 - 是否用 `primary` 表达了选中态？
-- PageHeader 可见动作是否 ≤ 3？工具动作是否优先 icon-btn？
+- PageHeader 可见动作是否 ≤ 3 且至多 1 个 primary？是否排除了重复的侧栏入口？工具图标是否有中文可访问名称和悬浮、聚焦提示？
 - disabled 是否解释原因（若有前置条件）？
 - 是否覆盖了 hover/focus/disabled/loading 状态？
 - 独立操作点击区是否 ≥ 24×24px（视觉尺寸不变时用 padding / 伪元素扩区）？
