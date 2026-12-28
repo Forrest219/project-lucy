@@ -10,7 +10,7 @@
 | 目标版本 | `v0.45.0` |
 | 验证面 | `api` · `mcp`（`mip linked` 关联 [UAT-MIP](../mcp-inquiry-performance/suite.md)；不改变 WebUI 表面，免浏览器臂） |
 | 门禁协同 | 强制接入 `REQ-0317`（`ed58e5f6`）`process-continuity-gate` / `stability-sentinel --mode=gate` 与 `npm run lint:uat-anti-greenwash` |
-| 状态 | S4.1｜Day-0 本地 Docker **2C/4Gi** r10 `7/7 PASS`（[report](runs/2026-12-28-local-docker-r10/report.md)）：UAT-01 绑定 `targetGeneration=3`/`sseGeneration=3`、20/20 SSE 单帧、`closedBeforeFinish=0`；UAT-06 长重载负控 7/7 为 `503 EXECUTION_RUNTIME_RELOADING` 标准信封并恢复 200。第 3 轮复核的 M4/M5/M6/m1 已闭合（[CR 处置](../../../reviews/2026-12-28-req0319-codex-cr-disposition.md)）；第二梯队/MIP/M7/m2 待补；≠ 可上线 |
+| 状态 | S4.1｜Day-0 本地 Docker **2C/4Gi** r10 `7/7 PASS`（[report](runs/2026-12-28-local-docker-r10/report.md)）；**第二梯队 10 分钟混部压测 PASS**（[soak-10m](runs/2026-12-28-local-docker-soak-10m/report.md)：50 会话 17,000 请求全 200、0 重载 503、22 次写 23 次合批、sentinel 122 采样 PASS、p50 171ms/p95 443ms/max 1371ms）；m2 `replaySafe` 显式元数据 + fail-closed 已实现（单测 42/42）；**剩余**：M7 写工具零重放 Docker 臂、`UAT-MIP`（需专用 kscc Agent lane + MySQL 隔离栈，本轮 BLOCKED，基线为 SEED_ONLY）；≠ 可上线 |
 
 ## 套件文件
 

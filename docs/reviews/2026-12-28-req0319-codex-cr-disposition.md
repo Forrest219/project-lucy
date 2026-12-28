@@ -74,7 +74,7 @@
 - **P1-37 与 M06 合同张力**：保留幂等读透明重握手；仓库未拆分裸客户端与桥接层协议标识，不在 REQ-0319 内重开 P1-37。
 - **UAT-05 证据**：r7 观测 `transparent_reinit`（幂等 `tools/list`）；非幂等写工具零重放由 `req0319-mcp-session-resilience` 单测与白名单合同覆盖，未在 Docker 中新增写工具臂。
 - **二轮遗留 MAJOR/MINOR**：M4（SSE 握手竞态）、M5（POST 实际排队证据）、m1（返回值）已闭合（M4 含第 3 轮复核后的 pending 通知修正）；**M6（8s 长重载注入）、M7（读写差异化 Docker 臂）、m2（显式 `replaySafe` 元数据）仍为遗留**，不阻塞本地 Day-0 证据留存，但影响完整 S5 收口。
-- **第 3 轮 Codex 只读复核（2026-12-28）**：0319 判定 S4.1 合理；UAT-01 绑定 generation/逐帧 SSE 与 `finally` 恢复已在 r10 闭合；M6 已在 r10（UAT-06）闭合；剩余 **M7 读写差异化 Docker 臂、m2 显式 `replaySafe`、第二梯队混部、UAT-MIP**（TL 评估建议 M7+m2 合并一次小改动；见 TL 必要性裁定记录）。
+- **第 3 轮 Codex 只读复核（2026-12-28）**：0319 判定 S4.1 合理；UAT-01 绑定 generation/逐帧 SSE 与 `finally` 恢复已在 r10 闭合；M6 已在 r10（UAT-06）闭合；m2 显式 `replaySafe` + 缺 toolName fail-closed 已实现（提交 `840b62af4`，单测 42/42）；第二梯队 10 分钟混部压测 PASS（17,000 请求全 200、23 次合批重载、sentinel PASS）；剩余 **M7 写工具零重放 Docker 臂** 与 **UAT-MIP**（需专用 kscc Agent lane + MySQL 隔离栈，本轮 BLOCKED，基线 SEED_ONLY）。
 - **未验证范围**：第二梯队高频混部压测、`UAT-MIP`（`mip linked`）仍 `NOT RUN`；REQ-0319 更新为 **S4.1（UAT 进行中）**，不宣称可上线。
 - **本机 UAT 入口**：r8 已按仓库统一 **2C/4Gi** 档位取证（驱动 compose 叠加 `docker-compose.customer-stability.yml`，`HostConfig.Memory=4Gi`/`NanoCpus=2C` 已校验）；r6/r7 为未挂 overlay 的历史 `lean` 证据仍保留。
 
