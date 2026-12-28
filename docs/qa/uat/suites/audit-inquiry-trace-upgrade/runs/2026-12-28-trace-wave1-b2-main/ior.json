@@ -1,0 +1,302 @@
+{
+  "initial": {
+    "id": "IOR-04",
+    "status": "FAIL",
+    "checks": [
+      {
+        "name": "ok_client_received_result",
+        "status": "PASS"
+      },
+      {
+        "name": "ok_row_count_equals_client",
+        "status": "PASS"
+      },
+      {
+        "name": "ok_column_count_equals_client",
+        "status": "PASS"
+      },
+      {
+        "name": "ok_response_bytes_equals_client_body",
+        "status": "PASS"
+      },
+      {
+        "name": "ok_truncated_flag_equals_client",
+        "status": "PASS"
+      },
+      {
+        "name": "ok_column_names_and_types_recorded",
+        "status": "PASS"
+      },
+      {
+        "name": "ok_av_source_identity_equals_client",
+        "status": "PASS"
+      },
+      {
+        "name": "ok_av_cutoff_status_enum_equals_client",
+        "status": "PASS"
+      },
+      {
+        "name": "ok_av_has_no_cutoff_values",
+        "status": "PASS"
+      },
+      {
+        "name": "bad_client_received_error",
+        "status": "PASS"
+      },
+      {
+        "name": "bad_outcome_not_ok",
+        "status": "PASS"
+      },
+      {
+        "name": "bad_error_code_equals_client",
+        "status": "FAIL",
+        "reason": "error_code_mismatch"
+      },
+      {
+        "name": "bad_next_step_kind_not_lucy_generated",
+        "status": "PASS"
+      },
+      {
+        "name": "commit_gate_oversize_delivery_failed",
+        "status": "BLOCKED",
+        "reason": "isolated_faults_off"
+      }
+    ]
+  },
+  "retest": {
+    "manifestSha256": "b8094f5fc2bcb38ceff6012641249ee7d5e6078285e723f765a596027dab2356",
+    "cases": [
+      {
+        "id": "IOR-R0",
+        "status": "PASS",
+        "checks": [
+          {
+            "name": "health_data_ready",
+            "status": "PASS"
+          },
+          {
+            "name": "docker_healthy",
+            "status": "PASS"
+          },
+          {
+            "name": "image",
+            "status": "INFO"
+          },
+          {
+            "name": "versions",
+            "status": "INFO"
+          },
+          {
+            "name": "endpoints",
+            "status": "INFO"
+          },
+          {
+            "name": "ktx_version_locked",
+            "status": "PASS"
+          },
+          {
+            "name": "audit_schema_new_columns",
+            "status": "PASS"
+          },
+          {
+            "name": "mcp_session_established",
+            "status": "PASS"
+          },
+          {
+            "name": "identity_label",
+            "status": "INFO"
+          },
+          {
+            "name": "step0_locked_conclusions",
+            "status": "INFO"
+          },
+          {
+            "name": "fault_switch",
+            "status": "INFO"
+          }
+        ]
+      },
+      {
+        "id": "IOR-01",
+        "status": "PASS",
+        "checks": [
+          {
+            "name": "call_succeeded",
+            "status": "PASS"
+          },
+          {
+            "name": "args_exec_equals_independent_canonical",
+            "status": "PASS"
+          },
+          {
+            "name": "dimensions_30_all_recorded",
+            "status": "PASS"
+          },
+          {
+            "name": "filters_5_values_recorded",
+            "status": "PASS"
+          },
+          {
+            "name": "credentials_masked",
+            "status": "PASS"
+          },
+          {
+            "name": "attempt_target_via_result",
+            "status": "PASS"
+          },
+          {
+            "name": "attempt_sent_at_within_client_window",
+            "status": "PASS"
+          },
+          {
+            "name": "attempt_limit_clamped",
+            "status": "PASS"
+          },
+          {
+            "name": "attempt_args_30_dimensions",
+            "status": "PASS"
+          },
+          {
+            "name": "attempt_filter_values_all_present",
+            "status": "PASS"
+          },
+          {
+            "name": "row_policy_predicate_identity",
+            "status": "INFO"
+          }
+        ]
+      },
+      {
+        "id": "IOR-04",
+        "status": "BLOCKED",
+        "checks": [
+          {
+            "name": "ok_client_received_result",
+            "status": "PASS"
+          },
+          {
+            "name": "ok_row_count_equals_client",
+            "status": "PASS"
+          },
+          {
+            "name": "ok_column_count_equals_client",
+            "status": "PASS"
+          },
+          {
+            "name": "ok_response_bytes_equals_client_body",
+            "status": "PASS"
+          },
+          {
+            "name": "ok_truncated_flag_equals_client",
+            "status": "PASS"
+          },
+          {
+            "name": "ok_column_names_and_types_recorded",
+            "status": "PASS"
+          },
+          {
+            "name": "ok_av_source_identity_equals_client",
+            "status": "PASS"
+          },
+          {
+            "name": "ok_av_cutoff_status_enum_equals_client",
+            "status": "PASS"
+          },
+          {
+            "name": "ok_av_has_no_cutoff_values",
+            "status": "PASS"
+          },
+          {
+            "name": "bad_client_received_error",
+            "status": "PASS"
+          },
+          {
+            "name": "bad_outcome_not_ok",
+            "status": "PASS"
+          },
+          {
+            "name": "bad_error_code_equals_client",
+            "status": "PASS"
+          },
+          {
+            "name": "bad_next_step_kind_not_lucy_generated",
+            "status": "PASS"
+          },
+          {
+            "name": "commit_gate_oversize_delivery_failed",
+            "status": "BLOCKED",
+            "reason": "isolated_faults_off"
+          }
+        ]
+      }
+    ],
+    "normal": {
+      "columns": 17,
+      "missing": [],
+      "initialized": true,
+      "requestId": "ior-b2-1798447110550-normal",
+      "operationId": "mcp_1e07b459-058f-441d-8fb7-952cc16a083b",
+      "clientResult": true,
+      "clientSha256": "c45237a821dc81151a20ae497a8fe77fb973c00cabd486f7d5b2debe41a7902f",
+      "rows": 1,
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "accessClass": "interactive",
+      "argsMatch": true,
+      "sqlHash": true,
+      "attempt": "sent",
+      "phases": [
+        "received",
+        "request_admitted",
+        "response_prepared",
+        "response_delivered"
+      ],
+      "terminal": "response_delivered",
+      "projection": "delivered",
+      "projectionSeq": 1582,
+      "accessRows": 1,
+      "cursor": 1582,
+      "lastSeq": 1582,
+      "maxSeq": 1582,
+      "ok": true
+    },
+    "operations": [
+      {
+        "operation": "mcp_44d2e112-a490-41b0-9a89-92a6e86137c6",
+        "id": "ior-b2-1798447110550-w-30d",
+        "outcome": "ok",
+        "ledger": "response_delivered",
+        "projection": "delivered",
+        "rows": 1,
+        "received": true
+      },
+      {
+        "operation": "mcp_7a69bf60-6910-475b-816f-f7bdd4baf976",
+        "id": "ior-b2-1798447110550-s-bad",
+        "outcome": "error",
+        "ledger": "response_delivered",
+        "projection": "delivered",
+        "rows": 1,
+        "received": true
+      },
+      {
+        "operation": "mcp_b967fed9-53be-4a17-8a58-0b4a6bc377be",
+        "id": "ior-b2-1798447110550-s-ok",
+        "outcome": "ok",
+        "ledger": "response_delivered",
+        "projection": "delivered",
+        "rows": 1,
+        "received": true
+      },
+      {
+        "operation": "mcp_1e07b459-058f-441d-8fb7-952cc16a083b",
+        "id": "ior-b2-1798447110550-normal",
+        "outcome": "ok",
+        "ledger": "response_delivered",
+        "projection": "delivered",
+        "rows": 1,
+        "received": true
+      }
+    ]
+  }
+}

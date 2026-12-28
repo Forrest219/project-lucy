@@ -16,6 +16,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { checkPagingWindow } from "./atu-iqc-joint.mjs";
 
 function parseFlags(argv) {
   const flags = {};
@@ -189,6 +190,7 @@ export async function checkJointPagination({ page, webui, bindings, expectedCoun
   const steps = [];
   let anchor;
   let firstPage = [];
+  let firstGeneration;
   await page.bringToFront();
   async function step(name, filter, offset, action) {
     const item = { name, filter, offset, focus: await focused(), pass: false };
@@ -206,16 +208,25 @@ export async function checkJointPagination({ page, webui, bindings, expectedCoun
       if (!r) throw new Error("missing_response");
       const q = new URL(r.url()).searchParams;
       item.status = r.status();
+      item.sentReadToken = Boolean(q.get("readToken"));
       item.pinned = !!anchor && q.get("readToken") === anchor;
       await r.finished();
       item.apiMs = Math.round(r.request().timing().responseEnd);
       const body = await r.json();
       if (!r.ok()) {
         item.error = body.error?.code ?? "http_error";
+        if (offset) {
+          // Without an independent generation observation, a conflict alone
+          // cannot establish that membership changed.
+          item.window = checkPagingWindow({
+            code: item.status, sent: item.sentReadToken, pinned: item.pinned, firstGeneration
+          });
+        }
         return;
       }
       const { entries, total, traceRead } = body.data;
       item.total = total;
+      item.generation = traceRead?.watermark?.membershipGeneration;
       const ids = entries.map(e => e.id);
       if (!ids.length) throw new Error("empty_page");
       await page.waitForFunction(({ rows, ids }) => {
@@ -224,16 +235,24 @@ export async function checkJointPagination({ page, webui, bindings, expectedCoun
       }, { rows, ids }, { timeout: 5000 });
       item.browserMs = Math.round(performance.now() - start);
       item.rows = ids.length;
+      if (offset) item.distinctAcrossPages = new Set([...firstPage, ...ids]).size;
       if (name === "all") {
         anchor = traceRead?.readToken;
         firstPage = ids;
+        firstGeneration = item.generation;
+      }
+      if (offset) {
+        item.window = checkPagingWindow({
+          first: firstPage, second: ids, expected: [...population], total,
+          firstGeneration, currentGeneration: item.generation,
+          code: item.status, sent: item.sentReadToken, pinned: item.pinned && traceRead?.readToken === anchor
+        });
       }
       item.pass = q.get("source") === "reported" && q.get("user") === "atu_agent_001"
         && traceRead?.schema_version === 1 && !!traceRead.readToken && total === expectedCounts[filter]
         && ids.every(id => population.has(id)) && new Set(ids).size === ids.length
         && ids.length === Math.min(50, total - offset)
-        && (!offset || (item.pinned && traceRead.readToken === anchor
-          && new Set([...firstPage, ...ids]).size === population.size));
+        && (!offset || item.window === "complete");
     } catch (error) {
       item.error = error.name;
     } finally {

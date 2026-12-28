@@ -3,22 +3,20 @@
  * REQ-0218 — IQC-v043 phase smoke for environment-gated fixtures.
  *
  * The strict suite runs one stack. Budget scope/off and privacy-off are
- * process-environment switches, so this orchestrator stops the main isolated
- * stack, starts a phase stack on the same ports/volume with exactly one
- * environment override, runs the relevant live assertion, then restores the
- * main stack.
+ * process-environment switches. Recreate only the isolated Lucy service,
+ * preserving the demo database and restoring the baseline in finally.
  */
+import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   IqcMcpClient,
-  healthJson,
+  dockerInspect,
   loadIdentityTokens,
   lucyContainerName,
   sqliteQuery,
-  sqliteWrite,
   waitHealthReady
 } from "./iqc-driver-lib.mjs";
 
@@ -43,8 +41,12 @@ const PHASES = Object.freeze({
     description: "legacy budget scope: begin still succeeds"
   },
   "budget-threshold": {
-    env: {},
-    description: "stable budget: 3 calls before threshold, 4th stops with question_budget_exhausted"
+    env: { LUCY_BUDGET_AUTO_ESCAPE: "0", LUCY_QUESTION_BUDGET_SCOPE: "stable" },
+    description: "stable inactive budget: real 57 calls, explicit continuation"
+  },
+  "legacy-threshold": {
+    env: { LUCY_BUDGET_AUTO_ESCAPE: "0", LUCY_QUESTION_BUDGET_SCOPE: "legacy" },
+    description: "legacy inactive budget: real 57 calls, explicit continuation"
   }
 });
 
@@ -70,9 +72,9 @@ function composeEnv(manifest) {
   const ports = env.ports ?? {};
   return {
     ...process.env,
-    LUCY_DEMO_WEBUI_HOST_PORT: String(ports.webui ?? 56118),
-    LUCY_DEMO_PROXY_HOST_PORT: String(ports.proxy ?? 58118),
-    LUCY_DEMO_MYSQL_HOST_PORT: String(ports.mysql ?? 54118),
+    LUCY_DEMO_WEBUI_HOST_PORT: "127.0.0.1:" + (ports.webui ?? 56118),
+    LUCY_DEMO_PROXY_HOST_PORT: "127.0.0.1:" + (ports.proxy ?? 58118),
+    LUCY_DEMO_MYSQL_HOST_PORT: "127.0.0.1:" + (ports.mysql ?? 54118),
     LUCY_DEMO_SECRET_DIR: path.join(process.env.IQC_SECRETS_DIR ?? "/private/tmp/lucy-uat", ""),
     LUCY_PUBLIC_MCP_URL: `${env.mcpUrl ?? "http://127.0.0.1:58118/mcp"}`,
     LUCY_CONTENT_ROOT: env.contentRoot ?? "/data/lucy/config"
@@ -92,7 +94,7 @@ function runCompose(manifest, args, phaseOverride = null) {
   const project = manifest.environment.projectName;
   execFileSync(
     "docker",
-    ["compose", "-p", project, ...composeFiles(manifest, phaseOverride), ...args],
+    ["compose", ...composeFiles(manifest, phaseOverride), "-p", project, ...args],
     { env: composeEnv(manifest), encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
   );
 }
@@ -103,12 +105,8 @@ async function waitReady(manifest, label) {
   return health.health;
 }
 
-async function stopStack(manifest, phaseOverride = null) {
-  runCompose(manifest, ["down"], phaseOverride);
-}
-
-async function startStack(manifest, phaseOverride = null) {
-  runCompose(manifest, ["up", "-d", "--no-build"], phaseOverride);
+async function recreateLucy(manifest, phaseOverride = null) {
+  runCompose(manifest, ["up", "-d", "--no-build", "--no-deps", "--force-recreate", "lucy"], phaseOverride);
   return waitReady(manifest, phaseOverride ? "phase" : "main");
 }
 
@@ -119,6 +117,75 @@ function latestTurn(container, sessionId) {
     "SELECT turn_id, session_id, user_id, capture_path, question_text, question_text_suppressed, question_original_length, question_truncated, question_scrub_hits FROM conversation_turns WHERE session_id = ? ORDER BY rowid DESC LIMIT 1",
     [sessionId]
   )[0] ?? null;
+}
+
+/** SC-05 keeps the literal third-attempt expectation separate from recovery. */
+export function judgeBudgetBoundary({ warm, attempts, declaration, retry, nextMode, after }) {
+  const stopOrdinal = attempts.findIndex(a => a.exhausted) + 1;
+  const continuous = warm === 57 && stopOrdinal > 0 && attempts.length === stopOrdinal
+    && attempts.every((a, i) => a.calls === warm + Math.min(i + 1, stopOrdinal - 1)
+      && (i + 1 === stopOrdinal ? !a.success && a.exhausted : a.success && !a.exhausted));
+  return {
+    continuous, stopOrdinal: stopOrdinal || null,
+    thirdStopped: continuous && stopOrdinal === 3,
+    recovered: continuous && nextMode === "continue" && declaration === true && retry === true && after === 1
+  };
+}
+
+/** Exercise the actual inactive scope. No counter writes, raw responses or continuation credentials in reports. */
+export async function runBudgetBoundary(client, container, scope) {
+  const tag = "iqc-b-" + randomUUID();
+  client.sessionId = tag;
+  const begin = await client.call("lucy_begin_question", { intentSummary: tag, question: tag }, { id: tag + "-begin" });
+  const turn = begin.payload.parsed?.correlationKey;
+  if (!turn || begin.payload.isError) throw new Error("budget_missing_registered_turn");
+  const headers = { "x-lucy-turn-id": turn };
+  const query = (i, suffix = "") => client.call("lucy_query",
+    { ...QUERY_ARGS, question: "IQC budget " + i }, { id: tag + "-" + i + suffix, headers });
+  const success = r => r.status === 200 && !!r.json?.result && !r.payload.isError
+    && !r.payload.parsed?.reason && Array.isArray(r.payload.parsed?.rows);
+  let confirmedKey;
+  function state() {
+    const rows = sqliteQuery(container, "audit",
+      "SELECT scope_key, calls, window_id, continuations, continuation_policy FROM question_budget_state " +
+      "WHERE scope_key LIKE ? OR scope_key = ?",
+      [(scope === "legacy" ? "scope:" : "bq:") + "%:" + tag, scope === "legacy" ? "turn:" + turn : null]);
+    if (rows.length !== 1 || rows[0].continuation_policy !== "inactive") throw new Error("budget_scope_unconfirmed");
+    confirmedKey ??= rows[0].scope_key;
+    if (confirmedKey !== rows[0].scope_key) throw new Error("budget_scope_changed");
+    return rows[0];
+  }
+  for (let i = 1; i <= 57; i++) {
+    if (!success(await query(i))) throw new Error("budget_warmup_failed_" + i);
+    if (i === 1 && state().calls !== 1) throw new Error("budget_scope_not_fresh");
+  }
+  const before = state();
+  const sample = { scope, keyKind: confirmedKey.split(":")[0], warm: before.calls, attempts: [] };
+  for (let i = 58; i <= 61; i++) {
+    const response = await query(i);
+    const payload = response.payload.parsed;
+    const exhausted = payload?.reason === "question_budget_exhausted";
+    const current = state();
+    sample.attempts.push({ calls: current.calls, success: success(response), exhausted });
+    if (exhausted) {
+      sample.nextMode = payload.next_step?.mode;
+      if (payload.next_step?.action !== "lucy_continue_question" || sample.nextMode !== "continue" || !payload.continueToken) break;
+      const declaration = await client.call("lucy_continue_question", {
+        mode: sample.nextMode, token: payload.continueToken
+      }, { id: tag + "-continue", headers });
+      sample.declaration = declaration.status === 200 && declaration.payload.parsed?.ok === true && declaration.payload.parsed?.declared === true && !declaration.payload.isError;
+      const reason = declaration.payload.parsed?.reason ?? declaration.json?.result?.data?.reason;
+      sample.declarationError = ["not_exhausted", "mismatch"].includes(reason) ? reason : null;
+      sample.retry = success(await query(i, "-retry"));
+      const final = state();
+      sample.after = final.calls;
+      sample.windowChanged = final.window_id !== before.window_id && final.continuations === before.continuations + 1;
+      break;
+    }
+    if (!success(response)) break;
+  }
+  const judgment = judgeBudgetBoundary(sample);
+  return { ...sample, ...judgment, recovered: judgment.recovered && sample.windowChanged };
 }
 
 async function runPhaseCase(manifest, phaseName, tokens) {
@@ -133,62 +200,16 @@ async function runPhaseCase(manifest, phaseName, tokens) {
   });
   const init = await client.init();
   if (init.status !== 200) throw new Error(`phase_init_failed:${init.status}`);
-  if (phaseName === "budget-threshold") {
-    const userId = "iqc_v043_id_i";
-    const tokenHashPrefix = String(tokens["ID-I"].hash ?? "").slice(0, 19);
-    const fixedSessionId = "iqc-budget-session";
-    client.sessionId = fixedSessionId;
-    const scopeKey = `bq:${userId}|${tokenHashPrefix}:${fixedSessionId}`;
-    const now = Date.now();
-    const warm = await client.call("lucy_query", QUERY_ARGS, { id: "iqc-budget-threshold-warm" });
-    if (warm.status !== 200 || warm.payload.isError) throw new Error("budget_threshold_warm_failed");
-    const turnId = `fixture-budget-turn-${now}`;
-    sqliteWrite(
-      container,
-      "audit",
-      `UPDATE question_budget_state
-       SET calls = 57, busy_ms = 0, turn_id = ?, continuation_policy = 'active',
-           generation = 1, round = 1, window_id = 1, started_at = ?, origin_started_at = ?, updated_at = ?
-       WHERE scope_key = ?`,
-      [turnId, now, now, now, scopeKey]
-    );
-    execFileSync("docker", ["restart", container], { encoding: "utf8" });
-    const restarted = await waitHealthReady(manifest.environment.webuiUrl, { timeoutMs: 240_000 });
-    if (!restarted.ok) throw new Error("budget_threshold_restart_not_ready");
-    const queryClient = new IqcMcpClient({
-      mcpUrl: manifest.environment.mcpUrl,
-      token,
-      label: "ID-I-budget-threshold"
-    });
-    const reinit = await queryClient.init();
-    if (reinit.status !== 200) throw new Error(`budget_threshold_reinit_failed:${reinit.status}`);
-    queryClient.sessionId = fixedSessionId;
-    const calls = [];
-    for (let i = 1; i <= 4; i += 1) {
-      const r = await queryClient.call(
-        "lucy_query",
-        QUERY_ARGS,
-        { id: `iqc-budget-threshold-${i}`, headers: { "x-lucy-turn-id": turnId } }
-      );
-      calls.push({ i, status: r.status, isError: r.payload.isError, text: r.payload.text.slice(0, 200) });
-    }
+  if (phaseName === "budget-threshold" || phaseName === "legacy-threshold") {
+    const sample = await runBudgetBoundary(client, container, phaseName === "legacy-threshold" ? "legacy" : "stable");
     const checks = [
-      { name: "first_three_calls_succeed", ok: calls.slice(0, 3).every((c) => c.status === 200 && !c.isError), observed: calls.slice(0, 3) },
-      { name: "fourth_call_budget_stop", ok: calls[3]?.isError === true && /question_budget_exhausted/.test(calls[3].text), observed: calls[3] }
+      { name: "budget_scope_continuous", ok: sample.continuous },
+      { name: "third_call_budget_stop", ok: sample.thirdStopped },
+      { name: "inactive_continue_restores_query", ok: sample.recovered }
     ];
-    const ok = checks.every((check) => check.ok);
-    return {
-      phase: phaseName,
-      description: phase.description,
-      env: phase.env,
-      checks,
-      ok,
-      status: ok ? "PASS" : "BLOCKED",
-      reason: ok ? null : "budget_threshold_fixture_not_effective:product_resets_calls_per_query",
-      scopeKey,
-      turnId,
-      calls
-    };
+    const ok = checks.every(c => c.ok);
+    return { phase: phaseName, description: phase.description, env: phase.env, checks, sample,
+      ok, status: ok ? "PASS" : "FAIL", reason: ok ? null : checks.find(c => !c.ok).name };
   }
   const question = `IQC phase ${phaseName} 原文`;
   const begin = await client.call(
@@ -224,7 +245,20 @@ async function runPhaseCase(manifest, phaseName, tokens) {
 }
 
 export async function runPhaseSmoke({ manifest, phase, out }) {
-  if (!PHASES[phase]) throw new Error(`unknown_phase:${phase}`);
+  if (!Object.hasOwn(PHASES, phase)) throw new Error(`unknown_phase:${phase}`);
+  const { projectName, mcpUrl, webuiUrl } = manifest.environment;
+  const env = composeEnv(manifest);
+  const target = dockerInspect(lucyContainerName(manifest));
+  const bound = (port, url) => target.NetworkSettings.Ports[port]?.some(p =>
+    p.HostIp === "127.0.0.1" && url === "http://127.0.0.1:" + p.HostPort);
+  if (!/^lucy-(trace-|iqc-)/.test(projectName) || !composeFiles(manifest).length
+    || target.Config.Labels["com.docker.compose.project"] !== projectName
+    || target.Config.Labels["com.docker.compose.service"] !== "lucy"
+    || mcpUrl !== "http://" + env.LUCY_DEMO_PROXY_HOST_PORT + "/mcp"
+    || webuiUrl !== "http://" + env.LUCY_DEMO_WEBUI_HOST_PORT
+    || !bound("7879/tcp", mcpUrl.slice(0, -4)) || !bound("5174/tcp", webuiUrl)) {
+    throw new Error("iqc_isolated_target_required");
+  }
   await mkdir(out, { recursive: true });
   const overridePath = path.join(out, `docker-compose.phase-${phase}.yml`);
   const override = {
@@ -240,13 +274,22 @@ export async function runPhaseSmoke({ manifest, phase, out }) {
 
   let result;
   try {
-    await stopStack(manifest, null);
-    const health = await startStack(manifest, overridePath);
+    const health = await recreateLucy(manifest, overridePath);
+    const active = dockerInspect(lucyContainerName(manifest));
+    if (active.Image !== target.Image || !Object.entries(PHASES[phase].env)
+      .every(([key, value]) => active.Config.Env.includes(key + "=" + value))) {
+      throw new Error("phase_environment_mismatch");
+    }
     const caseResult = await runPhaseCase(manifest, phase, tokens);
     result = { ok: caseResult.ok, status: caseResult.status ?? (caseResult.ok ? "PASS" : "BLOCKED"), health, ...caseResult, overridePath };
   } finally {
-    await stopStack(manifest, overridePath).catch(() => undefined);
-    await startStack(manifest, null).catch(() => undefined);
+    await recreateLucy(manifest);
+    const restored = dockerInspect(lucyContainerName(manifest));
+    const setting = (instance, key) => instance.Config.Env.find(entry => entry.startsWith(key + "="));
+    if (restored.Image !== target.Image || Object.keys(PHASES[phase].env)
+      .some(key => setting(restored, key) !== setting(target, key))) {
+      throw new Error("phase_restore_mismatch");
+    }
   }
   await writeFile(path.join(out, "phase-result.json"), `${JSON.stringify(result, null, 2)}\n`, "utf8");
   return result;
@@ -256,7 +299,7 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve
 if (isMain) {
   const flags = parseArgs(process.argv.slice(2));
   if (!flags.manifest || !flags.phase || !flags.out) {
-    console.error("Usage: iqc-phase-smoke.mjs --manifest <resolved.json> --phase privacy-off|budget-off|legacy --out <dir>");
+    console.error("Usage: iqc-phase-smoke.mjs --manifest <resolved.json> --phase privacy-off|budget-off|legacy|budget-threshold|legacy-threshold --out <dir>");
     process.exitCode = 2;
   } else {
     const manifest = JSON.parse(execFileSync("cat", [flags.manifest], { encoding: "utf8" }));

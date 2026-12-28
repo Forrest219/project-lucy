@@ -239,6 +239,18 @@ export async function ior02(ctx) {
 
 // ── IOR-04：输出摘要对照 ─────────────────────────────────────────────────────
 
+// Tool names such as data_query_run are also snake_case. Free-form
+// messages cannot establish a code. Audit reasons may append :tool:detail.
+export function compareClientError(call, row) {
+  const result = call.json?.result;
+  const value = result?.data?.reason ?? call.payload?.parsed?.reason
+    ?? result?.structuredContent?.reason ?? call.json?.error?.data?.reason;
+  const code = typeof value === "string" && /^[a-z][a-z0-9_]{0,79}$/.test(value) ? value : null;
+  const matches = code !== null && [row?.decision_reason, row?.compiler_reason, row?.error_detail]
+    .some(reason => typeof reason === "string" && reason.split(":")[0] === code);
+  return { code, matches };
+}
+
 export async function ior04(ctx) {
   const { cfg } = ctx;
   const client = ctx.client();
@@ -283,13 +295,15 @@ export async function ior04(ctx) {
   } else checks.push(fail("ok_audit_row_present", "no_access_log_row", { requestId: ok }));
   // 失败行
   const clientErr = badCall.payload.text;
-  const code = (clientErr.match(/\b([a-z]+(?:_[a-z]+)+)\b/) ?? [])[1] ?? null;
+  const clientError = compareClientError(badCall, rBad);
   checks.push(cond("bad_client_received_error", badCall.payload.isError || /error|invalid|必须|required/i.test(clientErr), "bad_call_not_rejected", { text: clientErr.slice(0, 160) }));
   if (rBad) {
     checks.push(cond("bad_outcome_not_ok", rBad.outcome !== "ok", "bad_call_outcome_ok", { outcome: rBad.outcome }));
-    checks.push(cond("bad_error_code_equals_client", Boolean(code) && `${rBad.error_detail ?? ""} ${rBad.decision_reason ?? ""} ${rBad.compiler_reason ?? ""}`.includes(code), "error_code_mismatch", { clientCode: code, errorDetail: rBad.error_detail, decisionReason: rBad.decision_reason }));
+    checks.push(clientError.code === null
+      ? blocked("bad_error_code_equals_client", "structured_client_reason_unavailable")
+      : cond("bad_error_code_equals_client", clientError.matches, "error_code_mismatch", { clientCode: clientError.code }));
     const nsField = cols.find((c) => /next_step/i.test(c));
-    const clientKind = badCall.payload.parsed?.next_step?.kind ?? null;
+    const clientKind = badCall.json?.result?.data?.next_step?.kind ?? badCall.payload.parsed?.next_step?.kind ?? null;
     const lucyKinds = new Set(["empty_result", "scope_intersection_empty"]);
     if (!nsField) checks.push(fail("bad_next_step_kind_recorded", "next_step_kind_not_recorded_field_absent_in_schema", { clientNextStepKind: clientKind }));
     else if (!lucyKinds.has(clientKind)) checks.push(pass("bad_next_step_kind_not_lucy_generated", { field: nsField, clientKind }));

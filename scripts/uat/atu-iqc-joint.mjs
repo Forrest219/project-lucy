@@ -133,3 +133,18 @@ export async function createJointTrace(ctx, seedDir, adminFile) {
     }
   };
 }
+
+/** Distinguish a stale read from a missing anchor. Never turn a conflict into a pass. */
+export function checkPagingWindow({ first, second, expected, total, firstGeneration, currentGeneration, code, sent, pinned }) {
+  if (code === 400 && !sent) return "missing_anchor";
+  if (code === 409) {
+    return sent && pinned && Number.isSafeInteger(firstGeneration) && Number.isSafeInteger(currentGeneration)
+      && currentGeneration > firstGeneration ? "membership_changed" : "unexpected_conflict";
+  }
+  if (code !== 200 || !first?.length || !second?.length) return "mismatch";
+  const ids = [...first, ...second];
+  return sent && pinned && firstGeneration === currentGeneration
+    && Number.isSafeInteger(firstGeneration)
+    && ids.length === total && new Set(ids).size === total && equal(ids.sort(), [...expected].sort())
+    ? "complete" : "mismatch";
+}

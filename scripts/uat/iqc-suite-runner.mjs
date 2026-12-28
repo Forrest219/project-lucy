@@ -279,12 +279,12 @@ export async function runIqcSuite(argv) {
 
   const runLive = async (caseId) => {
     try {
-      if (caseId === "IQC-10" && (flags["atu-seed-dir"] || flags["atu-admin-file"])) {
+      if (caseId === "IQC-10" && (flags["atu-seed-dir"] || flags["atu-admin-file"] || flags["access-sequences"])) {
         if (![flags["atu-seed-dir"], flags["atu-admin-file"]].every(v => typeof v === "string")) {
           return blockedCase(caseId, "joint_seed_dir_and_private_admin_file_required");
         }
         const jointTrace = await createJointTrace(liveCtx, flags["atu-seed-dir"], flags["atu-admin-file"]);
-        return await runLiveCase(caseId, { ...liveCtx, jointTrace });
+        return await runLiveCase(caseId, { ...liveCtx, jointTrace: { ...jointTrace, accessSequences: flags["access-sequences"] === true } });
       }
       const live = await runLiveCase(caseId, liveCtx);
       return live;

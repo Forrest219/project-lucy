@@ -10,6 +10,7 @@
  * Tokens are read from the private token file via iqc-driver-lib; plaintext
  * tokens never appear in evidence.
  */
+import { runAccessSequences } from "./iqc-access-sequences.mjs";
 import { runJointTraceChecks } from "./atu-iqc-joint.mjs";
 import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
@@ -1310,7 +1311,12 @@ async function case10(ctx) {
       }
     });
     for (const { name, ok, observed } of checks) rec.check(name, ok, observed);
-    rec.missingFixture("probe_sequence_and_identity_change_fixtures_missing:IQC-10");
+    if (ctx.jointTrace.accessSequences) {
+      for (const { name, ok, observed } of await runAccessSequences(ctx)) rec.check(name, ok, observed);
+      rec.missingFixture("identity_change_and_response_buffer_fixture_missing:IQC-10");
+    } else {
+      rec.missingFixture("probe_sequence_and_identity_change_fixtures_missing:IQC-10");
+    }
     return rec.result({ atuRunId: ctx.jointTrace.runId, objectBindingsSha256: ctx.jointTrace.objectBindingsSha256 });
   } else {
     rec.missingFixture("legacy_row_and_watermark_fixture_missing:IQC-10(legacy_null_rows,ATU-02_03_watermark,probe_sequence_source_fixture)");
@@ -1322,9 +1328,11 @@ async function case10(ctx) {
 
 async function case05(ctx) {
   const phaseResults = await loadArtifact(ctx.artifacts?.phaseResults);
-  const evaluation = evaluatePhaseArtifacts(phaseResults, ["budget-off", "legacy", "budget-threshold"]);
+  const evaluation = evaluatePhaseArtifacts(phaseResults, ["budget-off", "legacy", "budget-threshold", "legacy-threshold"]);
   if (evaluation.status === "PASS") {
-    return { status: "PASS", reason: null, evidence: { artifact: "phase-results", phases: phaseResults?.phases ?? [] } };
+    // These smoke phases do not exercise new_question, the pre-upgrade
+    // credential, begin idempotence or both automatic continuation paths.
+    return blocked("budget_full_matrix_missing:IQC-05", { phases: phaseResults.phases });
   }
   if (evaluation.status === "FAIL") {
     return { status: "FAIL", reason: evaluation.reason, evidence: { phases: phaseResults?.phases ?? [] } };

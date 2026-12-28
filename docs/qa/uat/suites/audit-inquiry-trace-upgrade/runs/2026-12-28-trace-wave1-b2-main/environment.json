@@ -1,0 +1,110 @@
+{
+  "initial": {
+    "imageId": "sha256:470f08a94b8f2e74a7c20029141cd94c32255d7b7c108f9e7bf2ee7e07aed2ef",
+    "container": "5b5fc1177d717b14fc9cec3d7e87197f6f6a90d757646f36064d35a880ce73dc",
+    "health": "healthy",
+    "gitSha": "ecc00558e0fdd4ec0e60cb3ddc76a7f9709b7d18",
+    "dirty": false,
+    "ready": true,
+    "version": "0.45.0",
+    "ktx": "0.16.0",
+    "volume": "lucy-trace-b2-1228_lucy-demo-data",
+    "inferred7d": 13397,
+    "cursor": 379,
+    "maxSeq": 379
+  },
+  "restored": {
+    "imageId": "sha256:470f08a94b8f2e74a7c20029141cd94c32255d7b7c108f9e7bf2ee7e07aed2ef",
+    "container": "7b35af3c29690a9a1ee409c850e7793fe5ba711bea42784c1902d56bb5c8ae1f",
+    "health": "healthy",
+    "gitSha": "ecc00558e0fdd4ec0e60cb3ddc76a7f9709b7d18",
+    "dirty": false,
+    "ready": true,
+    "version": "0.45.0",
+    "ktx": "0.16.0",
+    "volume": "lucy-trace-b2-1228_lucy-demo-data",
+    "inferred7d": 13489,
+    "cursor": 3262,
+    "maxSeq": 3262
+  },
+  "restoredProbe": {
+    "reachable": true,
+    "webui": true,
+    "mcp": true,
+    "webuiHealth": true,
+    "mcpEndpointReachable": true,
+    "mcpAuthenticated": true,
+    "faults": false,
+    "detail": {
+      "health": {
+        "endpoint": "/api/health",
+        "status": 200,
+        "ms": 3
+      },
+      "ping": {
+        "endpoint": "/mcp",
+        "status": 401,
+        "ms": 3
+      },
+      "initialize": {
+        "endpoint": "/mcp",
+        "status": 200,
+        "ms": 31
+      },
+      "toolsList": {
+        "endpoint": "/mcp",
+        "status": 200,
+        "ms": 24
+      },
+      "faults": {
+        "status": null,
+        "reason": "fault_hooks_disabled"
+      }
+    }
+  },
+  "seed": {
+    "slot": "ATU-v043",
+    "runId": "trace-b2-1228-r1",
+    "objectBindingsSha256": "e1abc66aab2b4793d691009d37a04aa9594a064000245e97766915be58daefa4"
+  },
+  "seeded": 185,
+  "bindings": 72,
+  "livePending": 45,
+  "scale": [
+    "维度 | 下限 | 实测 | 判定 | 备注",
+    "--- | --- | --- | --- | ---",
+    "MySQL 夹具表数 | >=1200 | 1201 | PASS | uat_scale_mysql",
+    "MySQL 宽表 w_1000 列数 | >=1000 | 1000 | PASS |",
+    "业务种子 superstore_orders | >=1000 | 1000 | PASS |",
+    "业务种子 superstore_returns | >=60 | 60 | PASS |",
+    "业务种子 superstore_people | >=4 | 4 | PASS |",
+    "Hive 夹具表数 | >=600 | - | SKIPPED | lucy-uat-hive-hs2 未运行",
+    "Hive 宽表档 | 1500/1999/2000/3000/5000 列 | - | SKIPPED | 同上",
+    "正式角色数 | >=200 | 226 | PASS | access.yaml roles，模板另算",
+    "配置 Agent 人口 | >=500 | 575 | PASS | access.yaml users 全集，含未启用",
+    "足凭据 Agent（≥3） | >=500 | 563 | PASS | 总凭据 1701",
+    "凭据总量 | >=1500 | 1701 | PASS |",
+    "Wiki 页数 | >=300 | 501 | PASS |",
+    "Skill 数 | >=100 | 128 | PASS | frontmatter 含 name 的 .md/.markdown，递归口径同 loader",
+    "审计调用行（全历史） | >=1000000 | 1000997 | PASS | 未达标归 RACS 造数，不判 FAIL",
+    "审计调用行（30 天） | >=200000 | 154640 | WARN |",
+    "30 天活跃 Agent | >=100 | 504 | PASS | ops_calls 视图 distinct agent_id",
+    "",
+    "[scale-baseline] 已检查项全部达标（2 项 SKIPPED） → PASS"
+  ],
+  "cleanup": {
+    "counts": "{ removed: 183, second: 0 }",
+    "residual": {
+      "access_log": 0,
+      "conversation_turns": 0,
+      "inferred_turns": 0,
+      "inquiry_correlation_serial": 0,
+      "trace_events": 0,
+      "evidence_events": 0,
+      "access_trace_span": 0,
+      "audit_maintenance_log": 0
+    },
+    "containers": 0,
+    "volumeRetained": true
+  }
+}

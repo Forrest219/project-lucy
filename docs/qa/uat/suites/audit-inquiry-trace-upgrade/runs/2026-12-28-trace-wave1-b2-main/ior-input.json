@@ -1,0 +1,19 @@
+{
+  "purpose": "Wave 1 batch 2 main engineering subset",
+  "authorizationRefs": [
+    "docs/plans/lucy-20261209-lucy-io-full-record-plan.md#开工前置",
+    "docs/qa/uat/suites/lucy-io-full-record/fixtures-ior.md#基建差集与适用授权",
+    "docs/qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-narrow-2/2026-12-10-ior-suite-narrow.md",
+    "2026-12-28 委托人 Wave 1 授权，核对 REQ-0219 授权范围后同步推进",
+    "2026-12-28 委托人确认 Wave 1 第二批，主干候选复验与三套测试基建、联合验收"
+  ],
+  "scope": "Only isolated SC-01 wide synthetic table, SC-04 client and ledger readback, IQC/ATU fixtures. No kill or global fault hooks.",
+  "project": "lucy-trace-b2-1228",
+  "image": "sha256:470f08a94b8f2e74a7c20029141cd94c32255d7b7c108f9e7bf2ee7e07aed2ef",
+  "volumes": [
+    "lucy-trace-b2-1228_lucy-demo-data"
+  ],
+  "webui": "http://127.0.0.1:56229",
+  "mcp": "http://127.0.0.1:58229/mcp",
+  "gitSha": "ecc00558e0fdd4ec0e60cb3ddc76a7f9709b7d18"
+}

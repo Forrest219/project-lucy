@@ -15,6 +15,11 @@ export function evaluatePhaseArtifacts(phaseResults, requiredPhases) {
   if (phases.length === 0) {
     return { status: "BLOCKED", reason: "phase_results_artifact_missing" };
   }
+  // A missing phase or a later retry cannot erase an observed failure.
+  const failures = phases.filter(p => requiredPhases.includes(p?.phase) && p.status === "FAIL");
+  if (failures.length) {
+    return { status: "FAIL", reason: "phase_results_failed:" + failures.map(p => p.phase).join(",") };
+  }
   const byName = new Map(phases.map((entry) => [entry?.phase, entry]));
   const missing = requiredPhases.filter((name) => !byName.has(name));
   if (missing.length > 0) {
