@@ -1899,3 +1899,17 @@ describe("formal pressure evidence", () => {
     assert.notEqual(compare(sample).verdict, "PASS");
   });
 });
+
+test("formal gateway preflight categorizes synthetic refusals without publishing provider output", async () => {
+  const { diagnoseFormalProbe } = await import("../run-mcp-inquiry-performance-formal.mjs");
+  const stdout = [
+    { type: "assistant", error: "authentication_failed", message: { model: "<synthetic>" } },
+    { type: "result", is_error: true, result: "API Error: 401 private response" }
+  ].map((event) => JSON.stringify(event)).join("\n");
+  const diagnosis = diagnoseFormalProbe({ stdout, status: 1 }, "expected");
+  assert.equal(diagnosis.http, 401);
+  assert.equal(diagnosis.reason, "authentication");
+  assert.doesNotMatch(JSON.stringify(diagnosis), /private/);
+  assert.equal(diagnoseFormalProbe({ stderr: "Unknown option --tools", status: 1 }, "model").reason, "client options");
+  assert.equal(diagnoseFormalProbe({ stdout: null, error: { code: "ETIMEDOUT" } }, "model").reason, "host timeout");
+});

@@ -130,6 +130,30 @@ export function parseFormalResult({ stdout, exitCode }) {
   return { ok, finalAnswer: ok ? String(final.result) : "", sessionId: final?.session_id ?? null, model, providerReceipt };
 }
 
+// CLI 2.1 can put the provider rejection in a synthetic assistant block
+// and leave the result status empty. Classify only, never echo the block.
+export function diagnoseFormalProbe({ stdout = "", stderr = "", status, error }, model) {
+  const parsed = parseFormalResult({ stdout: stdout ?? "", exitCode: status });
+  if (parsed.ok && parsed.model === model) return { ok: true };
+  const text = [stdout, stderr].join("\n");
+  const code = parsed.providerReceipt?.statusCode ??
+    Number(/(?:api error|http|status(?:_code)?)[\s:"=]+([45]\d{2})\b/i.exec(text)?.[1]);
+  const kinds = [
+    ["quota", /insufficient (?:credit|balance)|billing_error|balance is too low|usage limit|exceeded.*quota|余额不足|用量已达|额度不足/i],
+    ["authentication", /authentication_failed|invalid (?:api[ _-]?key|token)|unauthorized|authentication_error|auth failed/i],
+    ["model unavailable", /model.{0,48}(?:unavailable|not (?:found|supported|exist)|does not exist)|unknown model/i],
+    ["permission", /permission_error|permission.denied|forbidden|access.denied/i],
+    ["rate limit", /rate.limit|too many requests/i],
+    ["client options", /unknown option|invalid option|unrecognized argument/i],
+    ["transport", /ECONN|connection error|EAI_AGAIN|ENOTFOUND|timed? ?out|fetch failed/i]
+  ];
+  const reason = error?.code === "ETIMEDOUT" ? "host timeout" : parsed.ok ? "model mismatch" :
+    kinds.find(([, pattern]) => pattern.test(text))?.[0] ?? "invalid host response";
+  return { ok: false, reason, status: Number.isInteger(status) ? status : null,
+    http: Number.isInteger(code) && code >= 400 && code <= 599 ? code : null,
+    modelMatched: parsed.model === model, synthetic: parsed.model === "<synthetic>" };
+}
+
 export function formalHost(env) {
   const names = env.MIP_CHAIN_HOST_BIN ? [env.MIP_CHAIN_HOST_BIN] : ["claude"];
   const binaryPath = path.isAbsolute(names[0]) ? names[0] : locateBinary(names, env.PATH);
