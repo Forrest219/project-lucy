@@ -18,8 +18,12 @@ function inputs(id) {
       events: Array.isArray(truth) ? [
         { type: "tool", name: "mcp__lucy__data_query_run", hostToolId: "one", input },
         { type: "tool_result", hostToolId: "one", result: [{ type: "text",
-          text: JSON.stringify({ ...answer, connectionId: "demo-mysql" }) }] }
-      ] : [] };
+          text: JSON.stringify({ ...answer, connectionId: "demo-mysql" }) }] },
+        ...turnIndex ? [] : [
+        { type: "tool", name: "mcp__lucy__data_schema_get", hostToolId: "schema",
+          input: { connectionId: "demo-mysql", sourceName: "superstore_orders" } },
+        { type: "tool_result", hostToolId: "schema", result: { sourceName: "superstore_orders", yaml: "name: superstore_orders" } }
+      ]] : [] };
   });
 }
 
@@ -78,4 +82,42 @@ test("missing formula evidence and duplicate regions fail closed", () => {
   const answer = JSON.parse(c.finalAnswer);
   answer.rows[0] = answer.rows[1];
   assert.equal(judge({ ...c, finalAnswer: JSON.stringify(answer) }).verdict, "wrong");
+});
+
+test("accepts the documented serialized filters envelope only for the exact date window", () => {
+  const [r] = inputs("QB-FOLLOW-01");
+  const args = r.events[0].input;
+  args.filters = JSON.stringify(args.filters);
+  assert.equal(createDemoAgentJudge()(r).verdict, "correct");
+  for (const invalid of [JSON.stringify(args.filters), "[invalid", "[]", [null, null],
+    args.filters.replace("2025-11-01", "2025-10-31")]) {
+    args.filters = invalid;
+    assert.equal(createDemoAgentJudge()(r).verdict, "unknown");
+  }
+});
+
+test("later failures, duplicates, incomplete pairing and wrong paths cannot reuse good rows", () => {
+  const [r] = inputs("QB-BIZ-01");
+  const [query, result] = r.events;
+  const later = { ...query, hostToolId: "later" };
+  for (const tail of [[result], [query], [later], [later, { ...result, hostToolId: "later", isError: true }],
+    [later, { ...result, hostToolId: "later", result: { connectionId: "wrong", rows: [] } }]]) {
+    assert.equal(createDemoAgentJudge()({ ...r, events: [...r.events, ...tail] }).verdict, "unknown");
+  }
+  assert.equal(createDemoAgentJudge()({ ...r, hostOk: false }).reason, "host_failed");
+  assert.equal(createDemoAgentJudge()({ ...r, events: [query, result] }).reason, "no_source_receipt");
+  query.input.filters = [{ field: "superstore_orders.order_date", op: "gte", value: "2025-11-01" }];
+  assert.equal(createDemoAgentJudge()(r).reason, "unverified_window");
+});
+
+test("supplemental numerator must itself match the independent aggregate", () => {
+  const [a,b,c] = inputs("QB-FOLLOW-02");
+  const judge = createDemoAgentJudge();
+  judge(a); judge(b);
+  const answer = table(demoTurnTruth(c.testCase.oracle.ref, 2, true));
+  c.events[0].input.measures.push("superstore_orders.total_profit");
+  c.events[1].result = { connectionId: "demo-mysql", ...structuredClone(answer) };
+  answer.rows[0][answer.headers.indexOf("total_profit")] += 1;
+  assert.equal(judge({ ...c, finalAnswer: JSON.stringify(answer) }).reason, "incorrect_final_answer");
+  assert.equal(judge(c).verdict, "correct");
 });

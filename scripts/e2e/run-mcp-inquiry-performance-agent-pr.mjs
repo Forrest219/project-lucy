@@ -9,12 +9,13 @@ import { formalHost } from "./run-mcp-inquiry-performance-formal.mjs";
 import { checkCalibrationStack } from "../uat/lib/p154-readonly.mjs";
 import { runAgentPerformanceJourneys } from "./lib/mcp-inquiry-performance-agent.mjs";
 import { createMcpClient, resolveTokenRef } from "./lib/mcp-compatibility-client.mjs";
-import { createDemoAgentJudge, protocol, protocolDigest } from "./lib/mcp-inquiry-performance-agent-oracle.mjs";
+import { firstVerifiedQuery, createDemoAgentJudge, protocol, protocolDigest } from "./lib/mcp-inquiry-performance-agent-oracle.mjs";
 import { computeFingerprints, loadQuestionBank, loadScenarioContract, parseCli, selectScenarios }
   from "./run-mcp-inquiry-performance.mjs";
 
 const env = process.env;
 checkCalibrationStack(env);
+if (env.LUCY_E2E_TOKEN) throw Error("unexpected external token in calibration environment");
 const mcpUrl = env.LUCY_MCP_URL;
 if (!env.LUCY_E2E_CLAUDE_MODEL || !/^http:\/\/127\.0\.0\.1:\d+\/mcp$/.test(mcpUrl) ||
     mcpUrl !== "http://127.0.0.1:" + env.MIP_STACK_PROXY_PORT + "/mcp") throw Error("fixed model and local demo required");
@@ -69,6 +70,11 @@ selected.adapter.mod = {
     const events = adapter.parseStreamEvent(line);
     if (!Array.isArray(events)) return events;
     const blocks = JSON.parse(line).message.content;
+    for (const block of blocks) {
+      if (block.type === "tool_result" && block.is_error === true) {
+        events.push({ type: "tool_result", hostToolId: block.tool_use_id, isError: true });
+      }
+    }
     for (const e of events) {
       if (e.type === "tool") e.input = blocks.find(b => b.type === "tool_use" && b.id === e.hostToolId)?.input;
     }
@@ -87,6 +93,10 @@ const sha = container["lucy.uat.source"] ?? container["org.opencontainers.image.
 if (!/^[a-f0-9]{40}$/.test(sha ?? "") || container["com.docker.compose.project"] !== env.MIP_STACK_PROJECT) {
   throw Error("unknown candidate or mismatched Compose project");
 }
+fingerprints.environmentFingerprint = "sha256:" + createHash("sha256")
+  .update(JSON.stringify({ baseUrl: mcpUrl, profile: questionBank?.configProfileId ?? null })).digest("hex");
+fingerprints.fixtureDigest = "sha256:" + createHash("sha256")
+  .update(readFileSync(new URL("../../examples/docker-demo/mysql/01-init.sql", import.meta.url))).digest("hex");
 fingerprints.runnerCheckout = fingerprints.candidateFingerprint;
 fingerprints.candidateFingerprint = "git:" + sha;
 const result = await runAgentPerformanceJourneys({
@@ -97,11 +107,12 @@ const result = await runAgentPerformanceJourneys({
   tokenForCase: test => resolveTokenRef(test.identities.find(i => i.expect.outcome === "allow")?.tokenRef, compat).token,
   deps: {
     detection: host.detection,
+    resultOracleChecker: firstVerifiedQuery,
     oracleChecker(input) {
       const verdict = judge(input);
       const { attemptId, turnIndex, sameHostSession, events, finalAnswer } = input;
       // Private, synthetic evidence only. Public reports must omit answers and payloads.
-      traces.push({ attemptId, turnIndex, sameHostSession, events, finalAnswer, verdict });
+      traces.push({ hostOk: input.hostOk, attemptId, turnIndex, sameHostSession, events, finalAnswer, verdict });
       console.log(input.testCase.id, turnIndex, verdict.verdict, verdict.reason);
       return verdict;
     }

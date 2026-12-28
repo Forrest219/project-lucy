@@ -1,5 +1,5 @@
 // The question, credentials and expected values are never part of this protocol.
-export const protocol = [
+export const originalProtocol = [
   "只输出 JSON 对象，不要附加文字、解释、来源注解或 Markdown。必须使用本次 Lucy MCP 工具，不要凭记忆回答。",
   "首轮先用 data_catalog_list 找连接和语义来源，再用 data_schema_get 读取主来源定义。每遇到新来源，先查定义。不要把示例里的 source 当成表名。",
   "仅使用定义中真实存在的预定义度量和维度。度量用来源名.度量名字符串，维度用带来源名的 field。不要用 expr、原生 SQL 或自编字段。日期范围用 gte 起始日、lt 下一段起始日。",
@@ -10,10 +10,17 @@ export const protocol = [
 import { createHash } from "node:crypto";
 import { demoTurnTruth, compareRows } from "./mcp-inquiry-performance-demo-oracle.mjs";
 
+// The multi-source contract retains unmatched facts. A lookup dimension
+// placed first can silently invert the join and discard those facts.
+export const protocol = [
+  originalProtocol,
+  "跨来源时必须让原问题主来源的区域维度排在 dimensions 第一位。首维决定关联起点，不能用关联方的维度起查，否则会漏掉未匹配行。追加关联必须保留已有维度，空值组也要原样输出。",
+  "严格按定义中的原名查询，不传排序或别名，不额外计算其他度量。按原始分组完整输出，不用合计推算缺失行。"
+].join("\n");
 export const protocolDigest = "sha256:" + createHash("sha256").update(protocol).digest("hex");
 
 function decode(value) {
-  if (Array.isArray(value) && value.length === 1 && value[0].type === "text") value = value[0].text;
+  if (Array.isArray(value) && value.length === 1 && value[0]?.type === "text") value = value[0].text;
   if (typeof value !== "string") return value;
   try { return JSON.parse(value.trim().replace(/^\x60\x60\x60(?:json)?\s*([\s\S]*?)\s*\x60\x60\x60$/i, "$1")); }
   catch { return null; }
@@ -41,34 +48,107 @@ const wrong = reason => ({ verdict: "wrong", reason });
 const missing = reason => ({ verdict: "unknown", reason });
 const ok = { verdict: "correct", reason: "independent_tool_and_answer_match" };
 
+// Keep every attempt, including failures. A later unpaired call, cross-connection
+// result, or error must never fall back to an earlier matched result.
+export function inspectReceipts(events) {
+  const calls = new Map(), done = new Set(), queries = [], schemas = [];
+  const invalid = reason => ({ queries, schemas, reason });
+  for (const event of events) {
+    if (!["tool", "tool_result"].includes(event.type)) continue;
+    const id = event.hostToolId;
+    if (!id) return invalid("missing_tool_id");
+    if (event.type === "tool") {
+      if (calls.has(id)) return invalid("duplicate_request");
+      calls.set(id, event);
+      continue;
+    }
+    if (done.has(id) || !calls.has(id)) return invalid("unpaired_receipt");
+    done.add(id);
+    const { name, input: args } = calls.get(id);
+    const payload = decode(event.result);
+    if (event.isError || payload?.isError || payload?.error) return invalid("tool_error");
+    if (/^mcp__lucy__(?:data_query_run|lucy_query)$/.test(name)) {
+      if (args?.connectionId !== "demo-mysql" || payload?.connectionId !== "demo-mysql" ||
+          !Array.isArray(payload.rows)) return invalid("query_not_bound");
+      queries.push({ args, payload, event });
+    }
+    if (/^mcp__lucy__(?:data_schema_get|lucy_read_source)$/.test(name)) {
+      if (args?.connectionId !== "demo-mysql" || !args.sourceName ||
+          args.sourceName !== payload?.sourceName || !payload.yaml) return invalid("unverified_schema");
+      schemas.push(payload.sourceName);
+    }
+  }
+  return invalid(calls.size === done.size ? null : "unpaired_request");
+}
+
+function checkQuery({ args, payload }, truth, testCase, turnIndex) {
+  if (testCase.id === "QB-FOLLOW-02" && turnIndex === 2 && payload.headers?.includes("total_profit")) {
+    truth = demoTurnTruth(testCase.oracle.ref, turnIndex, true);
+  }
+  if (args.segments != null && (!Array.isArray(args.segments) || args.segments.length > 1 ||
+      args.segments.some(v => v !== "superstore_orders.active_rows"))) return "unverified_segment";
+  if (!Array.isArray(args.measures) || !Array.isArray(args.dimensions ?? [])) return "invalid_query";
+  const fields = new Set(args.measures);
+  const required = Object.keys(truth[0]).filter(k => ["order_count", "total_sales", "profit_margin", "total_profit"].includes(k));
+  if (!required.every(k => fields.has("superstore_orders." + k)) ||
+      fields.size !== args.measures.length ||
+      [...fields].some(k => ![...required, "order_count"].some(m => k === "superstore_orders." + m))) {
+    return "unverified_measure";
+  }
+  const month = testCase.id === "QB-FOLLOW-01" ? (turnIndex === 0 ? 11 : 12) :
+    testCase.id === "QB-FOLLOW-02" ? 11 : null;
+  // Match the server's single serialized JSON envelope. Never double decode.
+  let filters = args.filters ?? [];
+  if (typeof filters === "string" && filters.trimStart().startsWith("[")) {
+    try { filters = JSON.parse(filters); } catch { return "unverified_window"; }
+  }
+  if (args.where != null || !Array.isArray(filters) || filters.length !== (month ? 2 : 0)) return "unverified_window";
+  if (month) {
+    const has = (op, value) => filters.some(f =>
+      f?.field === "superstore_orders.order_date" && f.op === op && f.value === value);
+    if (!has("gte", "2025-" + month + "-01") ||
+        !has("lt", month === 11 ? "2025-12-01" : "2026-01-01")) return "unverified_window";
+  }
+  const dims = { region: "superstore_orders.region", returned: "superstore_returns.returned",
+    regional_manager: "superstore_people.regional_manager" };
+  const keys = Object.keys(dims).filter(k => Object.hasOwn(truth[0], k));
+  const dimensions = (args.dimensions ?? []).map(d => d?.field);
+  if (keys.includes("region") && dimensions[0] !== dims.region) return "unverified_dimension";
+  if (dimensions.length !== keys.length || keys.some(k => !dimensions.includes(dims[k]))) return "unverified_dimension";
+  return matches(payload, truth, ["order_count"]) ? null : "incorrect_tool_result";
+}
+
+export function firstVerifiedQuery({ testCase, turnIndex, events, event }) {
+  let truth;
+  try { truth = fact(testCase, turnIndex); } catch { return false; }
+  if (!Array.isArray(truth)) return false;
+  const evidence = inspectReceipts(events);
+  return !evidence.reason && evidence.queries.some(q =>
+    q.event === event && !checkQuery(q, truth, testCase, turnIndex));
+}
+
+
 // Accumulate only verified prior turns, keyed by attempt rather than user/session.
 // Never infer query correctness from an answer, or vice versa.
 export function createDemoAgentJudge() {
   const progress = new Map();
-  return ({ testCase, turnIndex, attemptId, events, sameHostSession, finalAnswer }) => {
+  return ({ testCase, turnIndex, attemptId, events, sameHostSession, hostOk, finalAnswer }) => {
+    if (hostOk === false) return missing("host_failed");
     if (!attemptId || !sameHostSession) return missing("missing_or_changed_session");
     const key = JSON.stringify([attemptId, testCase.id]);
-    if ((progress.get(key) ?? 0) !== turnIndex) return missing("previous_turn_unverified");
+    const priorValid = (progress.get(key) ?? 0) === turnIndex;
     let truth;
     try { truth = fact(testCase, turnIndex); }
     catch { return missing("independent_truth_unavailable"); }
     if (!truth) return missing("unsupported_turn");
     const answer = decode(finalAnswer);
     if (!answer) return missing("unstructured_answer");
-    const calls = new Map();
-    const queries = [];
-    for (const event of events) {
-      if (!event.hostToolId) continue;
-      if (event.type === "tool") calls.set(event.hostToolId, event);
-      if (event.type !== "tool_result") continue;
-      const request = calls.get(event.hostToolId);
-      if (!request || !/^mcp__lucy__(?:data_query_run|lucy_query)$/.test(request.name)) continue;
-      const payload = decode(event.result);
-      if (payload?.connectionId !== "demo-mysql" || !Array.isArray(payload.rows)) continue;
-      queries.push({ args: request.input, payload });
-    }
+    const { queries, schemas, reason } = inspectReceipts(events);
+    if (reason) return missing(reason);
+    if (!turnIndex && !schemas.includes("superstore_orders")) return missing("no_source_receipt");
     if (answer.unavailable) return wrong("no_answer_on_legal_path");
     if (!Array.isArray(truth)) {
+      if (!priorValid) return missing("previous_turn_unverified");
       // Both months must already have matched the independent fixture in this session.
       const numeric = v => typeof v === "number" && Number.isFinite(v);
       if (Object.keys(answer).length !== 3 || !Object.keys(truth).every(k => numeric(answer[k]))) {
@@ -78,27 +158,17 @@ export function createDemoAgentJudge() {
           Math.abs(answer.changeRatio - truth.changeRatio) > 0.00005) return wrong("incorrect_comparison");
     } else {
       if (!queries.length) return missing("no_query_receipt");
-      const { args, payload } = queries.at(-1);
-      if (!args || args.connectionId !== "demo-mysql") return missing("query_not_bound");
-      if (!Array.isArray(args.measures) || !Array.isArray(args.dimensions ?? [])) return missing("invalid_query");
-      const fields = new Set(args.measures.filter(v => typeof v === "string"));
-      const required = Object.keys(truth[0]).filter(k => ["order_count", "total_sales", "profit_margin"].includes(k));
-      if (!required.every(k => fields.has("superstore_orders." + k))) return missing("unverified_measure");
-      const month = testCase.id === "QB-FOLLOW-01" ? (turnIndex === 0 ? 11 : 12) :
-        testCase.id === "QB-FOLLOW-02" ? 11 : null;
-      if (month) {
-        const filters = args.filters;
-        const has = (op, value) => Array.isArray(filters) && filters.some(f =>
-          f.field === "superstore_orders.order_date" && f.op === op && f.value === value);
-        if (!has("gte", "2025-" + month + "-01") ||
-            !has("lt", month === 11 ? "2025-12-01" : "2026-01-01")) return missing("unverified_window");
+      if (testCase.id === "QB-FOLLOW-03" && turnIndex > 0 && Array.isArray(answer.rows) &&
+          answer.rows.length < truth.length && queries.every(q => q.payload.rows.length < truth.length)) {
+        return wrong("incomplete_join_groups");
       }
-      const dimensions = new Set((args.dimensions ?? []).map(d => d?.field));
-      for (const [name, field] of Object.entries({ region: "superstore_orders.region",
-        returned: "superstore_returns.returned", regional_manager: "superstore_people.regional_manager" })) {
-        if (Object.hasOwn(truth[0], name) && !dimensions.has(field)) return missing("unverified_dimension");
+      if (!priorValid) return missing("previous_turn_unverified");
+      const error = checkQuery(queries.at(-1), truth, testCase, turnIndex);
+      if (error) return error === "incorrect_tool_result" ? wrong(error) : missing(error);
+      if (testCase.id === "QB-FOLLOW-02" && turnIndex === 2 && answer.headers?.includes("total_profit")) {
+        if (!queries.at(-1).payload.headers.includes("total_profit")) return missing("unverified_measure");
+        truth = demoTurnTruth(testCase.oracle.ref, turnIndex, true);
       }
-      if (!matches(payload, truth, ["order_count"])) return wrong("incorrect_tool_result");
       if (!matches({ ...answer, connectionId: "demo-mysql" }, truth) ||
           Object.keys(answer).some(k => !["headers", "rows"].includes(k))) return wrong("incorrect_final_answer");
     }

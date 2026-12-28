@@ -62,6 +62,8 @@ function loadReference() {
       [JOIN]: [rows(`SELECT o.region, p.regional_manager, ${sales}, COUNT(DISTINCT o.order_id) AS order_count
         ${orders} ${people} GROUP BY o.region, p.regional_manager`)],
       [MOM]: [totalNov, rows(`SELECT ${sales} ${orders} WHERE o.order_date >= '2025-12-01' AND o.order_date < '2026-01-01'`), totalNov],
+      regionProfit: rows(`SELECT o.region, ${sales}, ROUND(SUM(o.profit), 4) AS total_profit,
+        SUM(o.profit)/SUM(o.sales) AS profit_margin ${orders} ${nov} GROUP BY o.region`),
       [REGION]: [totalNov,
         rows(`SELECT o.region, ${sales} ${orders} ${nov} GROUP BY o.region`),
         rows(`SELECT o.region, ${sales}, SUM(o.profit)/SUM(o.sales) AS profit_margin ${orders} ${nov} GROUP BY o.region`)],
@@ -83,9 +85,10 @@ function sameValue(key, actual, value) {
 
 // Agent judgments use the same independent fixture as the direct controls.
 // Return a copy so a caller cannot change truth across attempts.
-export function demoTurnTruth(ref, index) {
+export function demoTurnTruth(ref, index, withProfit = false) {
   if (![JOIN, MOM, REGION, PATH].includes(ref)) return null;
   expected ??= loadReference();
+  if (withProfit && ref === REGION && index === 2) return structuredClone(expected.regionProfit);
   const rows = expected[ref][index];
   if (!rows) return null;
   if (ref === MOM && index === 2) {
