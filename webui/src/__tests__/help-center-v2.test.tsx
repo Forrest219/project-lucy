@@ -44,6 +44,8 @@ const MOCK_NAV: HelpNavResponse = {
   sectionToPage: {
     "quick-start": { pageId: "quick-start", anchorId: "quick-start" },
     "local-startup": { pageId: "quick-start", anchorId: "local-startup" },
+    "asking-better": { pageId: "asking-better", anchorId: "asking-better" },
+    "glossary": { pageId: "glossary", anchorId: "glossary" },
     "ai-resources": { pageId: "ai-resources", anchorId: "ai-resources" }
   },
   legacySectionMap: {
@@ -280,7 +282,7 @@ describe("HelpCenter V2 (3-column AI-Native docs)", () => {
 
 it("starts with a portal without loading a default article", async () => {
   const { fetchMock } = renderHelpV2();
-  expect(await screen.findByRole("link", { name: /更好地提问/ })).toHaveAttribute("href", "/api/help/guide/asking-better.html");
+  expect(await screen.findByRole("link", { name: /更好地提问/ })).toHaveAttribute("href", "/help/asking-better");
   expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/api/help/pages/"))).toBe(false);
 });
 

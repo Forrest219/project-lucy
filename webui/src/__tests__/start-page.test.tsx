@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StartPage, type PublicStartData } from "../pages/Start";
@@ -26,8 +26,36 @@ function mockJsonResponse(body: unknown, status = 200) {
   });
 }
 
+const CONFIGURED_START: PublicStartData = {
+  brand: {
+    productName: "星辰数仓",
+    productTitle: "星辰数据平台",
+    tagline: "企业级可信分析底座",
+    brandSlug: "star-data",
+    logoUrl: null
+  },
+  mcp: {
+    url: "https://example.com/mcp",
+    status: "configured",
+    configured: true,
+    protocol: "HTTP JSON-RPC",
+    auth: "Bearer",
+    tokenPlaceholder: "<LUCY_AGENT_TOKEN>"
+  }
+};
+
+function mockConfiguredStartFetch() {
+  global.fetch = vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url === "/api/public/start") return mockJsonResponse({ ok: true, data: CONFIGURED_START });
+    return mockJsonResponse({ ok: true, data: {} });
+  }) as typeof fetch;
+}
+
 describe("REQ-0320 StartPage (/start)", () => {
   const originalFetch = global.fetch;
+  const originalClipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  const originalExecCommand = Object.getOwnPropertyDescriptor(document, "execCommand");
 
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -35,6 +63,10 @@ describe("REQ-0320 StartPage (/start)", () => {
 
   afterEach(() => {
     global.fetch = originalFetch;
+    if (originalClipboard) Object.defineProperty(navigator, "clipboard", originalClipboard);
+    else Reflect.deleteProperty(navigator, "clipboard");
+    if (originalExecCommand) Object.defineProperty(document, "execCommand", originalExecCommand);
+    else Reflect.deleteProperty(document, "execCommand");
   });
 
   it("links dynamically with custom branding and renders configured MCP snippets without hardcoded Lucy", async () => {
@@ -102,6 +134,39 @@ describe("REQ-0320 StartPage (/start)", () => {
     const hero = document.getElementById("hero");
     expect(hero?.textContent).toContain("星辰数仓");
     expect(hero?.textContent).not.toMatch(/Lucy/);
+  });
+
+  it("copies the configured snippet through the shared clipboard helper only after success", async () => {
+    mockConfiguredStartFetch();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+
+    renderStart();
+    const button = await screen.findByTestId("start-copy-btn");
+    await waitFor(() => expect(button).not.toBeDisabled());
+
+    fireEvent.click(button);
+
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(writeText.mock.calls[0]?.[0]).toContain("https://example.com/mcp");
+    expect(writeText.mock.calls[0]?.[0]).toContain("<LUCY_AGENT_TOKEN>");
+    await waitFor(() => expect(button).toHaveTextContent("已复制配置"));
+    expect(screen.queryByTestId("start-copy-error")).not.toBeInTheDocument();
+  });
+
+  it("shows a visible copy error when clipboard and fallback are unavailable", async () => {
+    mockConfiguredStartFetch();
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
+    Object.defineProperty(document, "execCommand", { configurable: true, value: undefined });
+
+    renderStart();
+    const button = await screen.findByTestId("start-copy-btn");
+    await waitFor(() => expect(button).not.toBeDisabled());
+
+    fireEvent.click(button);
+
+    await waitFor(() => expect(screen.getByTestId("start-copy-error")).toHaveTextContent("复制失败"));
+    expect(button).not.toHaveTextContent("已复制配置");
   });
 
   it("shows fallback warning for local dev MCP URL", async () => {

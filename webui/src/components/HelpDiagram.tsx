@@ -34,7 +34,8 @@ function LucyArchitectureSvg() {
   return (
     <svg
       viewBox="0 0 880 432"
-      className="pl-help-diagram-svg"
+      className="pl-help-diagram-svg notranslate"
+      translate="no"
       role="img"
       aria-label="Project Lucy 系统架构拓扑图"
     >
@@ -48,7 +49,7 @@ function LucyArchitectureSvg() {
           markerHeight="6.5"
           orient="auto-start-reverse"
         >
-          <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="var(--token-color-border-strong, #94a3b8)" />
+          <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="var(--token-color-border-strong)" />
         </marker>
         <marker
           id="pl-arrow-accent"
@@ -59,7 +60,7 @@ function LucyArchitectureSvg() {
           markerHeight="6.5"
           orient="auto-start-reverse"
         >
-          <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="var(--token-color-accent, #2563eb)" />
+          <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="var(--token-color-accent)" />
         </marker>
       </defs>
 
@@ -109,9 +110,9 @@ function LucyArchitectureSvg() {
       <text x="48" y="173" className="pl-diagram-node-title">Fastify WebUI API</text>
       <rect x="344" y="158" width="52" height="20" rx="10" className="pl-diagram-pill" />
       <text x="370" y="172" textAnchor="middle" className="pl-diagram-pill-text">:5174</text>
-      <text x="48" y="198" className="pl-diagram-node-bullet">• 读写 ktx.yaml、semantic-layer/、wiki/、evals/、.ktx-ui/</text>
+      <text x="48" y="198" className="pl-diagram-node-bullet notranslate" translate="no">• 读写 ktx.yaml、semantic-layer/、wiki/、evals/、.ktx-ui/</text>
       <text x="48" y="220" className="pl-diagram-node-bullet">• 调用 ktx CLI 执行 connection test / sl validate</text>
-      <text x="48" y="242" className="pl-diagram-node-bullet">• 同进程启动 Lucy MCP Proxy (:7879)</text>
+      <text x="48" y="242" className="pl-diagram-node-bullet notranslate" translate="no">• 同进程启动 Lucy MCP Proxy (:7879)</text>
 
       {/* Cross-lane dashed link: same process spawns Proxy */}
       <line
@@ -133,11 +134,11 @@ function LucyArchitectureSvg() {
         rx="12"
         className="pl-diagram-lane pl-diagram-lane--accent"
       />
-      <text x="470" y="40" className="pl-diagram-lane-label">Agent 问数链路</text>
+      <text x="470" y="40" className="pl-diagram-lane-label notranslate" translate="no">Agent 问数链路</text>
 
       {/* Agent Client */}
       <rect x="470" y="54" width="378" height="54" rx="8" className="pl-diagram-node" />
-      <text x="486" y="76" className="pl-diagram-node-title">Agent 客户端</text>
+      <text x="486" y="76" className="pl-diagram-node-title notranslate" translate="no">Agent 客户端</text>
       <text x="486" y="94" className="pl-diagram-node-sub">POST &lt;LUCY_PUBLIC_MCP_URL&gt; · Authorization: Bearer &lt;agent-token&gt;</text>
 
       <line
@@ -148,14 +149,14 @@ function LucyArchitectureSvg() {
         className="pl-diagram-edge pl-diagram-edge--accent"
         markerEnd="url(#pl-arrow-accent)"
       />
-      <text x="670" y="131" className="pl-diagram-edge-label">Streamable HTTP MCP</text>
+      <text x="670" y="131" className="pl-diagram-edge-label notranslate" translate="no">Streamable HTTP MCP</text>
 
       {/* Lucy MCP Auth Proxy :7879 */}
       <rect x="470" y="148" width="378" height="130" rx="10" className="pl-diagram-node pl-diagram-node--accent" />
-      <text x="486" y="173" className="pl-diagram-node-title">Lucy MCP Auth Proxy</text>
+      <text x="486" y="173" className="pl-diagram-node-title notranslate" translate="no">Lucy MCP Auth Proxy</text>
       <rect x="782" y="158" width="52" height="20" rx="10" className="pl-diagram-pill pl-diagram-pill--accent" />
       <text x="808" y="172" textAnchor="middle" className="pl-diagram-pill-text pl-diagram-pill-text--accent">:7879</text>
-      <text x="486" y="198" className="pl-diagram-node-bullet">• 读取 webui/config/access.yaml 做身份与 ACL 裁决</text>
+      <text x="486" y="198" className="pl-diagram-node-bullet notranslate" translate="no">• 读取 webui/config/access.yaml 做身份与 ACL 裁决</text>
       <text x="486" y="220" className="pl-diagram-node-bullet">• 写入 .ktx-ui/audit.sqlite 访问审计</text>
       <text x="486" y="242" className="pl-diagram-node-bullet">• 注入 data-qa-instructions.md 运行时指令并转发至 :7878</text>
 
@@ -178,23 +179,23 @@ function LucyArchitectureSvg() {
         className="pl-diagram-edge pl-diagram-edge--accent"
         markerEnd="url(#pl-arrow-accent)"
       />
-      <text x="670" y="305" className="pl-diagram-edge-label">转发允许的 MCP 请求</text>
+      <text x="670" y="305" className="pl-diagram-edge-label notranslate" translate="no">转发允许的 MCP 请求</text>
 
       {/* Bottom Foundation: KTX CLI / MCP daemon :7878 */}
       <rect x="16" y="324" width="848" height="92" rx="12" className="pl-diagram-node pl-diagram-node--foundation" />
-      <text x="34" y="350" className="pl-diagram-node-title">KTX CLI / MCP daemon</text>
+      <text x="34" y="350" className="pl-diagram-node-title notranslate" translate="no">KTX CLI / MCP daemon</text>
       <rect x="794" y="334" width="54" height="20" rx="10" className="pl-diagram-pill" />
       <text x="821" y="348" textAnchor="middle" className="pl-diagram-pill-text">:7878</text>
 
       {/* 4 Workspace Artifact Chips */}
       <rect x="34" y="366" width="132" height="34" rx="6" className="pl-diagram-chip" />
-      <text x="100" y="387" textAnchor="middle" className="pl-diagram-chip-text">ktx.yaml</text>
+      <text x="100" y="387" textAnchor="middle" className="pl-diagram-chip-text notranslate" translate="no">ktx.yaml</text>
 
       <rect x="178" y="366" width="268" height="34" rx="6" className="pl-diagram-chip" />
-      <text x="312" y="387" textAnchor="middle" className="pl-diagram-chip-text">semantic-layer/&lt;conn&gt;/_schema/*.yaml</text>
+      <text x="312" y="387" textAnchor="middle" className="pl-diagram-chip-text notranslate" translate="no">semantic-layer/&lt;conn&gt;/_schema/*.yaml</text>
 
       <rect x="458" y="366" width="248" height="34" rx="6" className="pl-diagram-chip" />
-      <text x="582" y="387" textAnchor="middle" className="pl-diagram-chip-text">semantic-layer/&lt;conn&gt;/&lt;source&gt;.yaml</text>
+      <text x="582" y="387" textAnchor="middle" className="pl-diagram-chip-text notranslate" translate="no">semantic-layer/&lt;conn&gt;/&lt;source&gt;.yaml</text>
 
       <rect x="718" y="366" width="130" height="34" rx="6" className="pl-diagram-chip" />
       <text x="783" y="387" textAnchor="middle" className="pl-diagram-chip-text">wiki/**/*.md</text>
@@ -206,7 +207,8 @@ function McpQueryFlowSvg() {
   return (
     <svg
       viewBox="0 0 880 392"
-      className="pl-help-diagram-svg"
+      className="pl-help-diagram-svg notranslate"
+      translate="no"
       role="img"
       aria-label="一轮 MCP 问询逻辑职责流转图"
     >
@@ -220,7 +222,7 @@ function McpQueryFlowSvg() {
           markerHeight="6.5"
           orient="auto-start-reverse"
         >
-          <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="var(--token-color-border-strong, #94a3b8)" />
+          <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="var(--token-color-border-strong)" />
         </marker>
         <marker
           id="pl-flow-arrow-accent"
@@ -231,7 +233,7 @@ function McpQueryFlowSvg() {
           markerHeight="6.5"
           orient="auto-start-reverse"
         >
-          <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="var(--token-color-accent, #2563eb)" />
+          <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="var(--token-color-accent)" />
         </marker>
       </defs>
 
@@ -251,7 +253,7 @@ function McpQueryFlowSvg() {
       <text x="223" y="40" textAnchor="middle" className="pl-diagram-edge-label">自然语言</text>
 
       <rect x="266" y="20" width="348" height="58" rx="10" className="pl-diagram-node pl-diagram-node--primary" />
-      <text x="440" y="45" textAnchor="middle" className="pl-diagram-node-title">Agent／宿主应用</text>
+      <text x="440" y="45" textAnchor="middle" className="pl-diagram-node-title notranslate" translate="no">Agent／宿主应用</text>
       <text x="440" y="64" textAnchor="middle" className="pl-diagram-node-sub">拆解问题 · 选择工具 · 构造结构化语义参数</text>
 
       {/* Arrow down to Lucy MCP Proxy */}
@@ -263,11 +265,11 @@ function McpQueryFlowSvg() {
         className="pl-diagram-edge pl-diagram-edge--accent"
         markerEnd="url(#pl-flow-arrow-accent)"
       />
-      <text x="454" y="103" className="pl-diagram-edge-label">MCP：发现工具、读取上下文、提交结构化语义查询</text>
+      <text x="454" y="103" className="pl-diagram-edge-label notranslate" translate="no">MCP：发现工具、读取上下文、提交结构化语义查询</text>
 
       {/* Row 2: Lucy MCP Proxy */}
       <rect x="190" y="122" width="500" height="58" rx="10" className="pl-diagram-node pl-diagram-node--accent" />
-      <text x="440" y="147" textAnchor="middle" className="pl-diagram-node-title">Lucy MCP Proxy</text>
+      <text x="440" y="147" textAnchor="middle" className="pl-diagram-node-title notranslate" translate="no">Lucy MCP Proxy</text>
       <text x="440" y="166" textAnchor="middle" className="pl-diagram-node-sub">身份认证 · ACL / 行策略裁决 · 参数改写 · 分流与审计</text>
 
       {/* Branching arrows */}
@@ -291,7 +293,7 @@ function McpQueryFlowSvg() {
 
       {/* Left Branch: KTX MCP -> Database */}
       <rect x="52" y="222" width="150" height="54" rx="8" className="pl-diagram-node" />
-      <text x="127" y="245" textAnchor="middle" className="pl-diagram-node-title">KTX MCP</text>
+      <text x="127" y="245" textAnchor="middle" className="pl-diagram-node-title notranslate" translate="no">KTX MCP</text>
       <text x="127" y="263" textAnchor="middle" className="pl-diagram-node-sub">语义编译与执行</text>
 
       <line
@@ -309,7 +311,7 @@ function McpQueryFlowSvg() {
 
       {/* Right Branch: KTX Compile -> Lucy JDBC -> HiveServer2 */}
       <rect x="458" y="222" width="212" height="54" rx="8" className="pl-diagram-node" />
-      <text x="564" y="245" textAnchor="middle" className="pl-diagram-node-title">KTX 语义编译 → Lucy 检查</text>
+      <text x="564" y="245" textAnchor="middle" className="pl-diagram-node-title notranslate" translate="no">KTX 语义编译 → Lucy 检查</text>
       <text x="564" y="263" textAnchor="middle" className="pl-diagram-node-sub">JDBC worker 受控执行</text>
 
       <line
@@ -344,7 +346,7 @@ function McpQueryFlowSvg() {
       />
 
       <rect x="24" y="318" width="832" height="54" rx="10" className="pl-diagram-lane" />
-      <text x="440" y="341" textAnchor="middle" className="pl-diagram-node-title">
+      <text x="440" y="341" textAnchor="middle" className="pl-diagram-node-title notranslate" translate="no">
         结果回传：列／结果行 → Lucy 工具结果与可核对信息 → Agent → 用户答案
       </text>
       <text x="440" y="360" textAnchor="middle" className="pl-diagram-node-sub">
@@ -364,7 +366,8 @@ function AccessSetupOrderSvg() {
   return (
     <svg
       viewBox="0 0 880 232"
-      className="pl-help-diagram-svg"
+      className="pl-help-diagram-svg notranslate"
+      translate="no"
       role="img"
       aria-label="权限治理推荐操作顺序图"
     >
@@ -378,7 +381,7 @@ function AccessSetupOrderSvg() {
           markerHeight="6.5"
           orient="auto-start-reverse"
         >
-          <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="var(--token-color-accent, #2563eb)" />
+          <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="var(--token-color-accent)" />
         </marker>
       </defs>
 

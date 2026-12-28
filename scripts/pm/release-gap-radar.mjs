@@ -7,7 +7,7 @@
  *   2. Evergreen Backlog (`docs/backlog/README.md` + `archive.md`)
  *   3. Spec Headers (`docs/specs/*-spec.md`)
  *   4. UAT Index (`docs/qa/uat/INDEX.md`)
- *   5. Database Support Matrix & User Guide (`docs/governance/database-support-matrix.md`, `docs/user-guide/data-sources.html`)
+ *   5. Database Support Matrix & Handbook (`docs/governance/database-support-matrix.md`, `docs/SYSTEM_HANDBOOK.md`)
  *
  * Usage:
  *   node scripts/pm/release-gap-radar.mjs [--version v0.40.0] [--json]
@@ -208,16 +208,21 @@ function parseDatabaseMatrix(matrixText) {
   return map;
 }
 
-function parseUserGuideSupportedDbs(htmlText) {
-  if (!htmlText) return [];
-  const sectionMatch = htmlText.match(/<h2>支持的数据库<\/h2>([\s\S]*?)<\/section>/i);
+function parseHandbookSupportedDbs(markdownText) {
+  if (!markdownText) return [];
+  const sectionMatch = markdownText.match(/####\s+数据库类型与只读账号[\r\n]+([\s\S]*?)(?=\r?\n#{2,4}\s|$)/);
   if (!sectionMatch) return [];
   const out = [];
-  for (const rowMatch of sectionMatch[1].matchAll(/<tr>\s*<td>([^<]+)<\/td>\s*<td>[\s\S]*?>([^<]+)<\/code><\/td>\s*<td>([^<]*)<\/td>\s*<td>([\s\S]*?)<\/td>\s*<\/tr>/gi)) {
+  for (const line of sectionMatch[1].split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("|") || !trimmed.endsWith("|")) continue;
+    const cells = trimmed.slice(1, -1).split("|").map((cell) => cell.trim());
+    if (cells.length < 5 || cells[0] === "数据库" || cells[0].startsWith("---")) continue;
     out.push({
-      label: rowMatch[1].trim(),
-      driver: rowMatch[2].trim(),
-      note: rowMatch[4].replace(/<[^>]+>/g, "").trim(),
+      label: cells[0].replaceAll("`", "").trim(),
+      driver: cells[1].replaceAll("`", "").trim(),
+      status: cells[3].replaceAll("`", "").trim(),
+      note: cells[4].trim(),
     });
   }
   return out;
@@ -314,7 +319,7 @@ export function analyzeRelease({
   backlogTexts,
   indexText,
   matrixText = "",
-  userGuideHtml = "",
+  helpHandbookText = "",
   closedVersions = [],
   scopeVersions = [],
   readSpec,
@@ -329,7 +334,7 @@ export function analyzeRelease({
   }
   const { byReq: uatByReq, bySuite: uatBySuite } = parseUatIndexFull(indexText);
   const dbMatrix = matrixText ? parseDatabaseMatrix(matrixText) : new Map();
-  const guideDbs = parseUserGuideSupportedDbs(userGuideHtml);
+  const handbookDbs = parseHandbookSupportedDbs(helpHandbookText);
 
   let releaseMeta = { commit: "UNKNOWN" };
   if (releaseJsonText) {
@@ -498,12 +503,12 @@ export function analyzeRelease({
     });
   }
 
-  const userGuideConflicts = [];
-  for (const g of guideDbs) {
+  const handbookConflicts = [];
+  for (const g of handbookDbs) {
     const key = g.label.replace(/（.*）|\(.*\)/g, "").trim().toLowerCase();
     const m = dbMatrix.get(key);
-    if (m && m.status !== "verified") {
-      userGuideConflicts.push({
+    if (m && m.status !== g.status) {
+      handbookConflicts.push({
         engine: g.label,
         driver: g.driver,
         matrixStatus: m.status,
@@ -595,13 +600,13 @@ export function analyzeRelease({
     }
   }
 
-  if (userGuideConflicts.length > 0) {
-    const names = userGuideConflicts.map((x) => `${x.engine}(矩阵=${x.matrixStatus})`).join("、");
+  if (handbookConflicts.length > 0) {
+    const names = handbookConflicts.map((x) => `${x.engine}(矩阵=${x.matrixStatus})`).join("、");
     gaps.push({
       severity: "RED",
       code: "GAP-DOC-OVERPROMISE",
-      item: "data-sources.html",
-      detail: `对外用户手册「支持的数据库」仍列出非 verified 引擎：${names}（违反连接闸不通过红线）`,
+      item: "SYSTEM_HANDBOOK.md",
+      detail: `对外系统手册「数据库类型与只读账号」与支持矩阵不一致：${names}（违反连接闸不通过红线）`,
     });
   }
 
@@ -796,7 +801,7 @@ export function analyzeRelease({
     blockers,
     connectors,
     journeyFaces,
-    userGuideConflicts,
+    handbookConflicts,
     uatBySuiteCount: uatBySuite.size,
     gaps,
     s5EvidenceGaps,
@@ -867,7 +872,7 @@ export function renderRadarMarkdown(report) {
   lines.push("");
 
   if (report.connectors.length > 0) {
-    lines.push(`### 2. 连接闸 ${report.connectors.length} 类目标引擎实时认证矩阵（对照 \`database-support-matrix.md\` & \`data-sources.html\`）`);
+    lines.push(`### 2. 连接闸 ${report.connectors.length} 类目标引擎实时认证矩阵（对照 \`database-support-matrix.md\` & \`SYSTEM_HANDBOOK.md\`）`);
     lines.push("");
     lines.push("| 目标引擎 | 归属 ID | 矩阵现值 | 目标状态 | 独立 Spec／阶段 | 测试台现值 | 连接闸判定 |");
     lines.push("|---|---|---|---|---|---|---|");
@@ -1018,7 +1023,7 @@ function main() {
     backlogTexts: ["docs/backlog/README.md", "docs/backlog/archive.md"].map(readOpt).filter(Boolean),
     indexText: readOpt("docs/qa/uat/INDEX.md"),
     matrixText: readOpt("docs/governance/database-support-matrix.md"),
-    userGuideHtml: readOpt("docs/user-guide/data-sources.html"),
+    helpHandbookText: readOpt("docs/SYSTEM_HANDBOOK.md"),
     closedVersions: readClosedVersions(path.join(ROOT, "docs/releases")),
     scopeVersions: readScopeVersions(path.join(ROOT, "docs/releases")),
     readSpec: (rel) => readOpt(rel) || null,

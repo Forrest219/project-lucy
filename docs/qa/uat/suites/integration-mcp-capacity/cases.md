@@ -206,7 +206,7 @@
 
 ## UAT-IMC-11-CLIENT — Python／Java 真实查数
 
-使用 Docker demo 的真实 Lucy、KTX 和 MySQL 合成数据。使用独立的 `workloadClass=integration` Agent 和已授权 Token。两种语言都从[接入指引](../../../../user-guide/integration-mcp-python-java.html)复制源代码，使用同一个[请求参数文件](../../../../user-guide/integration-mcp-cases.json)，通过 `/mcp` 直接调用。验证 `lucy_catalog` 能发现 `demo-mysql`，再核对下表。
+使用 Docker demo 的真实 Lucy、KTX 和 MySQL 合成数据。使用独立的 `workloadClass=integration` Agent 和已授权 Token。两种语言都从[系统手册接入章节](../../../../SYSTEM_HANDBOOK.md#mcp-python-java-integration)获取说明，复制[Python 参考客户端](../../../../user-guide/lucy_mcp_client.py)或 [Java 参考客户端](../../../../user-guide/LucyMcpClient.java)，使用同一个[请求参数文件](../../../../user-guide/integration-mcp-cases.json)，通过 `/mcp` 直接调用。验证 `data_catalog_list` 能发现 `demo-mysql`，再核对下表。
 
 | 子用例 | 调用场景 | SQL 对照及通过条件 |
 |---|---|---|

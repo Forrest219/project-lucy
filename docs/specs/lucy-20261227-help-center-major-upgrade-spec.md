@@ -2,12 +2,12 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 功能 Spec / v1.1 |
-| 日期／需求／台账号 | 2026-12-27 · [REQ-0326](../backlog/entries/REQ-0326-help-center-major-upgrade.md) · P1 · 无 |
+| 文档类型 / 版本 | 功能 Spec / v1.2 |
+| 日期／需求／台账号 | 2026-12-28 · [REQ-0326](../backlog/entries/REQ-0326-help-center-major-upgrade.md) · P1 · 无 |
 | 阶段 | S5 |
-| 状态 | S5｜v1.1 开发授权已获得，功能合同已收口 · [S5 验收](../reviews/2026-12-27-req0326-s5.md) |
+| 状态 | S5｜v1.2 开发授权已获得，功能合同已收口 · [S5 验收](../reviews/2026-12-27-req0326-s5.md)；2026-12-28 UX-HELP-010..014 增量已落地，待补复跑 UAT |
 | 目标版本 | v0.45.0 非核心跟踪，未承诺排期 |
-| 授权边界 | 2026-12-27 委托人授权本条开发，REQ-0215 另行授权。无管理导航、Docs MCP 或发布授权。 |
+| 授权边界 | 2026-12-27 委托人授权本条开发，REQ-0215 另行授权；2026-12-28 委托人批准 UX-HELP-010..014 修复与文档对齐。无管理导航、Docs MCP 或发布授权。 |
 | 架构对齐 | AUTH-01 · AUTH-06 · MCP §6.3 · ADJ-004 · ADJ-005 · AR-04 |
 | 夹具档／复用 | lean，复用隔离项目已有 named volume。帮助改版免独立 MIP。 |
 | 配对文档 | [Plan](../plans/lucy-20261227-help-center-major-upgrade-plan.md) · [测试套件](../qa/uat/suites/req0326-help-center-major-upgrade/suite.md) · [审阅](../reviews/2026-12-27-req0326-help-subsite-v11-review.md) |
@@ -48,11 +48,11 @@
 
 | 任务卡主链接 | 同卡直达 | 来源与边界 |
 |---|---|---|
-| 业务问数与口径理解 → 更好地提问 | 术语表、指标清单、业务 Wiki | `/api/help/guide/asking-better.html`、`glossary.html` 走同一前缀，后两项用 `metric-catalog`、`business-wiki` |
+| 业务问数与口径理解 → 更好地提问 | 术语表、指标清单、业务 Wiki | `asking-better`、`glossary` 为系统手册独立页，后两项用 `metric-catalog`、`business-wiki` |
 | 管理员部署与权限治理 → 快速上手 | 连接、权限、行策略、语义发布 | `quick-start`、`data-access-connections`、`access-governance`、`row-level-policy`、`semantic-publish` |
 | Agent / 客户端接入 → `/help/tools` | 可用工具、接入自检、技术问答 | `available-tools`、`onboarding-self-check` 属于 `mcp-integration`，`mcp-technical-faq` 属于 `system-overview`。按映射生成页和锚点 |
 
-- 高频任务包括忘记管理员密码（`admin-break-glass`）、排障、AI Resources、架构与文档流转。两张图从 `/api/help/guide/` 打开 `lucy-architecture-diagram.html`、`lucy-docs-flows.html`。指南标明新窗口并隔离 opener，原页保留。FAQ 用 `faq-developer`、`faq-admin`、`faq-agent-integration` 三组各 3 条问题短链，指向对应组，另给完整 `faq-quick-reference`。只维护问题标签与目标，答案留在手册。
+- 高频任务包括忘记管理员密码（`admin-break-glass`）、排障、AI Resources、架构与文档流转。两张图使用系统手册内部入口 `architecture-topology` 与 `product-architecture-diagrams`；全屏图继续由 `/api/help/diagrams/:id` 提供。旧 `/api/help/guide/*.html` 只做 302 兼容，不再作为门户链接。FAQ 用 `faq-developer`、`faq-admin`、`faq-agent-integration` 三组各 3 条问题短链，指向对应组，另给完整 `faq-quick-reference`。只维护问题标签与目标，答案留在手册。
 - 每篇 V2 文章保留上下篇、目录预取、跨页锚点、ScrollSpy、代码复制、Copy as Markdown 和 `.md`。底部「下一步」优先取同任务其他目标，再顺序补 `quick-start`、`mcp-integration`、`troubleshooting`、`faq-quick-reference`、`business-wiki`、`access-governance`。按解析后页去重，排除当前及上下篇，取前 2 项。客户端派生，不新增 `nextSteps` 网络字段。旧库不足时展示可用项和返回手册，禁止死链。
 - `troubleshooting` 继续展示完整文章。其顶部增加排障索引，条目含现象、可能原因和正文直跳。筛选只改变索引，默认「全部」，单选，无 URL 写入。最低映射为权限拒绝 → `json-rpc-access-denied-decision-reason`，连接失败 → `ktx-upstream-unavailable`，SQL 与口径 → `lucy-query-no-join-path`、`lucy-query-fanout-locality`，发布与索引 → `manifest-wiki-reindex-sync`，客户端接入 → `mcp-401`。切换文章或目标锚点重置。索引缺项不隐藏正文。
 
@@ -232,7 +232,7 @@ HelpLayout 复用 PageHeader、AsyncRegion、Button、文章三栏与设计令�
 
 ## 6. 变更记录
 
-2026-12-28，v1.2。落地 UX-HELP-010 至 UX-HELP-014：排障筛选与客户端接入选择器由原生 `<select>` 升级为水平分段 Tabs（支持键盘方向键导航）；移除首页/文章页/降级页的「无需登录即可查看」与秒级「更新时间」角标并同步更新 E7；在 `MarkdownPreview` 中引入白名单声明式 SVG 架构图组件（`diagram:lucy-architecture`、`diagram:mcp-query-flow`、`diagram:access-setup-order`）并保留原始纯文本 `.md`/`llms.txt` 可读性；在 `.pl-docs-site` 作用域内统一中文排版字号、行高与阶梯目录缩进；按 `main`（`0.45.0`）重建 `4.3 工具全集`（75 个可授予工具）并加固 `handbook-tool-surface` 门禁。
+2026-12-28，v1.2。落地 UX-HELP-010 至 UX-HELP-014：排障筛选与客户端接入选择器由原生 `<select>` 升级为水平分段 Tabs（支持键盘方向键导航）；移除首页/文章页/降级页的「无需登录即可查看」与秒级「更新时间」角标并同步更新 E7；在 `MarkdownPreview` 中引入白名单声明式 SVG 架构图组件（`diagram:lucy-architecture`、`diagram:mcp-query-flow`、`diagram:access-setup-order`）并保留原始纯文本 `.md`/`llms.txt` 可读性；在 `.pl-docs-site` 作用域内统一中文排版字号、行高与阶梯目录缩进；按 `main`（`0.45.0`）重建 `4.3 工具全集`（75 个可授予工具）并加固 `handbook-tool-surface` 门禁；旧 `docs/user-guide` 中有价值内容迁移进系统手册（更好提问、术语表、数据源矩阵、质量评测、Python/Java 接入等），旧静态页面删除并保留 302 兼容与下载附件。
 
 2026-12-27，v1.1。按委托人批准的独立子站方案调整外壳、入口、快捷键和使用统计，新增 SC-11–13。保留 v1.0 的快赢前置、缓存迁移、深链、降级与证据要求。
 
