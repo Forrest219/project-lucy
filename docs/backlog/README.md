@@ -63,9 +63,9 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
-| REQ-0347 | — | 工程治理 | P1（跨版本，不入核心分母） | CI 事件与拟合并树基线同步 | S2｜ | — | [正文](entries/REQ-0347-ci-base.md) · [Spec](../specs/lucy-20261228-req0347-ci-base-spec.md) · [Plan](../plans/lucy-20261228-req0347-ci-base-plan.md) |
-| REQ-0346 | — | 工程治理 | P1（跨版本，不入核心分母） | 审计大库窗口性能与隔离验证 | S2｜ | — | [正文](entries/REQ-0346-audit-window.md) · [Spec](../specs/lucy-20261228-req0346-audit-window-spec.md) · [Plan](../plans/lucy-20261228-req0346-audit-window-plan.md) |
-| REQ-0345 | — | 工程治理 | P1（跨版本，不入核心分母） | 真实 Agent 调用可靠性与回执复核 | S2｜ | — | [正文](entries/REQ-0345-agent-reliability.md) · [Spec](../specs/lucy-20261228-req0345-agent-reliability-spec.md) · [Plan](../plans/lucy-20261228-req0345-agent-reliability-plan.md) |
+| REQ-0347 | — | 工程治理 | P1（跨版本，不入核心分母） | CI 事件与拟合并树基线同步 | S3｜ | — | [正文](entries/REQ-0347-ci-base.md) · [Spec](../specs/lucy-20261228-req0347-ci-base-spec.md) · [Plan](../plans/lucy-20261228-req0347-ci-base-plan.md) |
+| REQ-0346 | — | 工程治理 | P1（跨版本，不入核心分母） | 审计大库窗口性能与隔离验证 | S3｜ | — | [正文](entries/REQ-0346-audit-window.md) · [Spec](../specs/lucy-20261228-req0346-audit-window-spec.md) · [Plan](../plans/lucy-20261228-req0346-audit-window-plan.md) |
+| REQ-0345 | — | 工程治理 | P1（跨版本，不入核心分母） | 真实 Agent 调用可靠性与回执复核 | S3｜ | — | [正文](entries/REQ-0345-agent-reliability.md) · [Spec](../specs/lucy-20261228-req0345-agent-reliability-spec.md) · [Plan](../plans/lucy-20261228-req0345-agent-reliability-plan.md) |
 | REQ-0341 | — | 工程治理 | P1（跨版本工程与产品治理，不入核心分母） | MCP 工具名称统一与调用防错治理 | S4.2｜ | — | [正文](entries/REQ-0341-mcp-tool-names.md) · [Spec](../specs/lucy-20261228-req0341-mcp-tool-names-spec.md) · [Plan](../plans/lucy-20261228-req0341-mcp-tool-names-plan.md) |
 | REQ-0340 | — | 工程治理 | P1（跨版本，不入核心分母） | MCP 性能测程真值与验收适用范围 | S5｜ | — | [正文](entries/REQ-0340-mip-oracle.md) · [Spec](../specs/lucy-20261228-req0340-mip-oracle-spec.md) · [Plan](../plans/lucy-20261228-req0340-mip-oracle-plan.md) |
 | REQ-0337 | — | 工程治理 | P1（测试夹具，不入核心分母） | 审计测试临时会话目录清理与失败诊断 | S5｜ | — | [正文](entries/REQ-0337-audit-fixture-cleanup.md) · [Spec](../specs/lucy-20261228-audit-fixture-cleanup-spec.md) · [Plan](../plans/lucy-20261228-audit-fixture-cleanup-plan.md) · [工程验收](../reviews/2026-12-28-req0337-independent-review.md) |
