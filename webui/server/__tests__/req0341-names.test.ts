@@ -13,6 +13,9 @@ data_template_run lucy_certified_route lucy_report_template:view=template
 data_session_continue lucy_continue_question
 data_session_begin lucy_begin_question
 data_handoff_prepare
+data_modeling_status
+data_modeling_preview
+gov_staging_submit
 metric_search
 metric_get
 wiki_search
@@ -73,6 +76,21 @@ describe("REQ-0341 dispatch contract", () => {
       {legacyAliases:b.legacyAliases.map(x=>({...x,lockedView:undefined}))}
     ]) expect(validateToolRegistry([a,{...b,...mutation},...rest]).ok).toBe(false);
     expect(validateToolRegistry().ok).toBe(true);
+  });
+  it("keeps the explicit publisher grant distinct from every callable tool", () => {
+    const grant = "data_modeling_publisher";
+    const submit = TOOL_REGISTRY.find(e => e.canonicalName === "gov_staging_submit")!;
+    expect(submit.minLegacyGrant).toEqual([grant]);
+    expect(resolveToolOrAlias(grant)).toBeUndefined();
+    expect(validateToolRegistry([...TOOL_REGISTRY]).ok).toBe(true);
+    const mutate = (name: string, grants: string[]) => validateToolRegistry(TOOL_REGISTRY.map(
+      e => e.canonicalName === name ? {...e, minLegacyGrant: grants} : e
+    )).ok;
+    expect(mutate("data_modeling_status", [grant])).toBe(false);
+    expect(mutate(submit.canonicalName, ["data_modeling_status"])).toBe(false);
+    expect(mutate(submit.canonicalName, [])).toBe(false);
+    expect(mutate(submit.canonicalName, [grant, "data_modeling_status"])).toBe(false);
+    expect(mutate(submit.canonicalName, ["unpublished"])).toBe(false);
   });
   it("rejects ambiguous, malformed and freshness-only batches", () => {
     const schema = projectToolsListForProfile([{name:"lucy_read_source"}],"canonical")[0].inputSchema!;

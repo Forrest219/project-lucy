@@ -11,7 +11,7 @@
  *   - 6 AbsoluteDeny baseline tools (never aliasable, never registerable)
  */
 
-import { isDataModelingEnabled } from "../modules/data-modeling/config.js";
+import { DATA_MODELING_PUBLISHER_GRANT, GOV_STAGING_SUBMIT_TOOL, isDataModelingEnabled } from "../modules/data-modeling/config.js";
 
 export const TOOL_REGISTRY_VERSION = "mcp-tool-registry-v1";
 
@@ -591,12 +591,12 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
   },
   {
     capabilityId: "cap.gov.staging.submit",
-    canonicalName: "gov_staging_submit",
+    canonicalName: GOV_STAGING_SUBMIT_TOOL,
     title: "外部加工成品暂存提交",
     description: "幂等接收外部数据加工成品与语义/Wiki 草稿并写入待审暂存区（默认 fail-closed，须管理员批准后生效）",
     domain: "governance",
     toolClass: "ControlPlane",
-    minLegacyGrant: ["data_modeling_publisher"],
+    minLegacyGrant: [DATA_MODELING_PUBLISHER_GRANT],
     legacyAliases: [],
     budgetTier: "none",
     conditional: "data_modeling_flag",
@@ -1004,8 +1004,19 @@ export function validateToolRegistry(
     }
   }
 
+  // This grant is deliberately not a tool. Only the module-gated staging
+  // capability consumes it, and its reviewed handler has its own name.
+  if (seenCanonical.has(DATA_MODELING_PUBLISHER_GRANT) || seenAliases.has(DATA_MODELING_PUBLISHER_GRANT)) {
+    errors.push("publisher_grant_is_not_callable");
+  }
   for (const entry of entries) {
+    if (entry.canonicalName === GOV_STAGING_SUBMIT_TOOL &&
+        (entry.capabilityId !== "cap.gov.staging.submit" || entry.conditional !== "data_modeling_flag" ||
+         entry.minLegacyGrant.length !== 1 || entry.minLegacyGrant[0] !== DATA_MODELING_PUBLISHER_GRANT)) {
+      errors.push("invalid_staging_grant");
+    }
     for (const target of entry.minLegacyGrant) {
+      if (entry.canonicalName === GOV_STAGING_SUBMIT_TOOL && target === DATA_MODELING_PUBLISHER_GRANT) continue;
       if (!seenCanonical.has(target) && !seenAliases.has(target)) errors.push(`unknown_target:${target}`);
     }
     // Reject candidates without a matching, reviewed dispatch binding.
