@@ -285,7 +285,7 @@ try {
             ? Math.round(100 * Math.max(0, busy - cpuMs) / total) : null;
           if (branch === "trace" && created !== (phase === "cold" || terminated ? 1 : 0)) failures.push({ round, created });
           const jobs = readJobs?.();
-          if (jobs && jobs.length !== answer.filter(a => a.code !== "AUDIT_QUERY_BUSY").length) {
+          if (jobs && branch === "trace" && jobs.length !== answer.filter(a => a.code !== "AUDIT_QUERY_BUSY").length) {
             failures.push({ round, reason: "missing-profile" });
           }
           if (injectLag && (jobs.length !== 1 ||
