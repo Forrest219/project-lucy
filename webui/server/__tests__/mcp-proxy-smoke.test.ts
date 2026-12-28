@@ -398,7 +398,7 @@ describe("MCP proxy smoke", () => {
         second.release();
         const response = await accepted;
         expect(response.status).toBe(200);
-        expect(await response.json()).toMatchObject({ result: { content: [{ text: JSON.stringify({ columns: [], joins: [] }) }] } });
+        expect(await response.json()).toMatchObject({ result: { content: [{ text: JSON.stringify({ columns: [] }) }] } });
         expect(hits).toBe(1);
       } finally { second.release(); }
     } finally {
@@ -525,7 +525,7 @@ describe("MCP proxy smoke", () => {
       await expect(res.json()).resolves.toMatchObject({
         jsonrpc: "2.0",
         id: "proxy-smoke-allowed",
-        result: { content: [{ text: JSON.stringify({ columns: [], joins: [] }) }] }
+        result: { content: [{ text: JSON.stringify({ columns: [] }) }] }
       });
       expect(upstreamSeen).toHaveLength(1);
       expect(upstreamSeen[0]?.authorization).toBe(`Bearer ${INTERNAL_TOKEN}`);
