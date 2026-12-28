@@ -11,6 +11,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0335 | — | 需求 | P2（不入核心分母） | 明细不可用时维度取值列举的优雅降级 | S5.wont｜ | — | [正文](entries/REQ-0335-dimension-value-listing-degradation.md) · [Spec](../specs/lucy-20261228-req0335-dimension-value-listing-degradation-spec.md) · [终审（BLOCK）](../reviews/2026-12-28-req0335-s1-draft-review.md) |
 | REQ-0166 | — | 需求 | P1（不入既有核心分母） | 连接概览「查看表清单」冷读性能 | S5.defer｜ | — | [正文](entries/REQ-0166-live-tables-cold-read-perf.md) · [Spec](../specs/lucy-20261202-live-tables-cold-read-perf-spec.md) · [Plan](../plans/lucy-20261202-live-tables-cold-read-perf-plan.md) · [UAT](../qa/uat/suites/live-tables-cold-read-perf/suite.md) |
 | REQ-030-092 | P1-71 | 需求 | P1 | SQLite 风险防范与 PostgreSQL 迁移准备 | S5.defer｜ | — | [Spec](../specs/lucy-20261120-storage-readiness-spec.md) · [Plan](../plans/lucy-20261120-storage-readiness-plan.md) |
 | REQ-030-014 | P1-7 | 需求 | P1 | 行权限模板展开保留 templateRefs | S5.defer｜ | — | [Plan](../plans/lucy-20261107-lucy-0-30-deferred-acceptance-execution-plan.md) |
