@@ -2,6 +2,8 @@
 
 [需求](../backlog/entries/REQ-0334-core-standards.md) · [Spec v0.3](../specs/lucy-20261228-core-standards-spec.md) · [实施计划](../plans/lucy-20261228-core-standards-plan.md) · [S2 独立终审](2026-12-28-req0334-s2-independent-review.md) · [PR #285](https://github.com/Forrest219/project-lucy/pull/285)
 
+**S5 · 2026-12-28**　四批整改及 SC-01～12 验收通过。D4 已按[恢复验证](#恢复验证)闭合。下文 #854、#855 为历史失败记录，保留当时处置过程。
+
 ## 复核范围
 
 2026-12-28，实施与复跑由 Codex 执行。独立验收人 independent_final 对产品、架构、UI 三组使用同一基线 B 与候选 H。下表按 B → F 复验，首验及中间失败另标 H。各行均继承本节人员及末节回执。工程验收不涉及运行时、导航审批、产品 UAT 或发布。未修改测试台的历史判定。
@@ -78,3 +80,10 @@ node --test --test-name-pattern=REQ-0334 scripts/lint-spec-docs.test.mjs
 ## 恢复验证
 
 2026-12-28 委托人复盘后明确要求独立排查修复、恢复 CI 和完成收口。[REQ-0335](../specs/lucy-20261228-audit-fixture-cleanup-spec.md) 在独立分支上完成确权和修复，集成 `e077af5bd`，见[受控复现、失败信号和共享套件回执](2026-12-28-req0335-independent-review.md)。历史两轮保留。新候选按完整实际差异执行验证。
+
+[Lucy CI #858](https://github.com/Forrest219/project-lucy/actions/runs/52233122767) 于 2026-12-28 对 PR #285 执行 pull_request 验证，attempt 1。基线 `7a3691e675f5bee19ce1031d91cc2d3c77f8018a`，分支 `f179406464c38d12763d420dfd3d9d4d2c466c29`，拟合并 `51e3fe86dd19fe17745d93c5c9b46b4d1d27faa6`，两棵候选文件树一致。此次 20 个作业全部成功。
+
+- [实际分级](https://github.com/Forrest219/project-lucy/actions/runs/52233122767/job/161525250780)按 49 路径选 full。[spec-checks](https://github.com/Forrest219/project-lucy/actions/runs/52233122767/job/161525367840) 扫描 1,010 个文件，843 条引用、715 份存量，专项回归 7/7。新增 Spec 和 Plan 均按新规则登记。[工作流合同](https://github.com/Forrest219/project-lucy/actions/runs/52233122767/job/161525367767) 106 项及根测试 1,478 项通过，计数存在重叠。
+- [分片 1](https://github.com/Forrest219/project-lucy/actions/runs/52233122767/job/161525367713) 4,251 项、[分片 2](https://github.com/Forrest219/project-lucy/actions/runs/52233122767/job/161525367745) 3,851 项、[分片 3](https://github.com/Forrest219/project-lucy/actions/runs/52233122767/job/161525367711) 4,125 项通过。分片 3 另有 5 项跳过，不计通过。原审计文件 7/7、新增清理回归 5/5 均实跑。
+- 四项保护 spec-and-webui、docker-smoke、k8s-static、k8s-upgrade-gate 及 [ci-required](https://github.com/Forrest219/project-lucy/actions/runs/52233122767/job/161530231573) 均成功。[MIP 判定](https://github.com/Forrest219/project-lucy/actions/runs/52233122767/job/161525250608) 未选中高风险性能测试。
+- 本地同提交复跑 Plan §5、文档及 UI 检查、事件基线和工作流合同均通过。独立复核结论与登记现值一致。纯工程出口按[阶段规则](../governance/spec-and-ledger-governance.md)推进 S5。历史原件勘误、缺失身份字段的人工复核及草稿批准范围继续按前文执行。未改变产品 UAT 和发布状态。

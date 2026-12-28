@@ -5,13 +5,13 @@
 | 文档类型 | 工程治理实施 Plan |
 | 版本 / 日期 | v0.3 / 2026-12-28 |
 | 需求 | [REQ-0334](../backlog/entries/REQ-0334-core-standards.md) · 建议 P1，跨版本工程治理，不入既有核心分母 |
-| 状态 | S3｜v0.3 终稿已确权，开发授权已获得。[Spec](../specs/lucy-20261228-core-standards-spec.md) · 2026-12-28 [独立终审](../reviews/2026-12-28-req0334-s2-independent-review.md) |
+| 状态 | S5｜v0.3 四批完成，SC-01～12 通过，2026-12-28 工程合同已收口。[工程验收](../reviews/2026-12-28-req0334-engineering-acceptance.md) · [独立终审](../reviews/2026-12-28-req0334-s2-independent-review.md) |
 | 授权边界 | 2026-12-28 委托人明示授予 REQ-0334 S3 开发授权，按确权合同实施四批并验收。SC-10 另确认文档站断点。无运行导航变更或发布授权。 |
 | 台账号 | 无 |
 | 适用域 | 架构 |
 | 对齐依据 | [配对 Spec](../specs/lucy-20261228-core-standards-spec.md) |
 | 架构对齐 | AR-01 · AR-03 · AR-04 · AR-05 · AR-06 · MCP §6.3 · MCP §6.5 · AUTH-06 · 治理面 §2 · ADJ-004 · ADJ-005 |
-| 验收 | SC-01–SC-12 正反用例、三类真实变更回放、独立复核与 CI 回执。见[工程验收](../reviews/2026-12-28-req0334-engineering-acceptance.md)，已集成 REQ-0335，待同提交验证。 |
+| 验收 | SC-01–SC-12 正反用例、三类真实变更回放、独立复核与 CI 回执。见[工程验收](../reviews/2026-12-28-req0334-engineering-acceptance.md)，REQ-0335 已集成，CI #858 全部通过。 |
 | 技术范围 | Markdown、Node.js、node:test、现有文档检查、WebUI 静态检查与 GitHub Actions。无产品运行时变更。 |
 
 ## 1. 目标
@@ -74,7 +74,7 @@
 - [x] **D1 本地与 CI 同源**。复用 scripts/gates/run-spec-suite.sh、webui/package.json 的 pretest 和 .github/workflows/lucy-ci.yml。新增规则测试登记到 docs/governance/test-layers-and-release-gates.md。纯文档分支也须执行适用的正文引用及 IA 清单校验，不能仅依赖跳过的 WebUI 分片。若 IA 检查依赖 WebUI 构建环境，将文档集合核对提取为轻量公共函数。
 - [x] **D2 分级启用**。先生成全量差异报告。已确认的六处空引用修完再启用阻断。对新增或变更的结构化记录、失效编号、正文版本不一致和现行清单差异强校验。历史遗留按路径、规则和原值精确识别，只减不增。同文件新增问题不得借旧豁免放行。无法取得比较基线时显式报告并执行完整校验。
 - [x] **D3 保留人工责任**。仅关键词命中、业务取舍、引用是否真正适用、草稿批准范围、画像补偿和体验质量交独立评审。明确涉管但缺字段的合同在 S2 前退回。新增功能明确声明适用域或有依据的“不适用”，禁止无理由跳过。PR 作者记录适用域和证据，评审人签署差异结论。
-- [ ] **D4 验证后交接**。按同一提交回放 REQ-0198、REQ-0176/0182、REQ-0214。将失败样本、修复后输出、适用门禁和剩余风险落在 docs/reviews/ 并回链 Spec/Plan。按实际执行更新台账，新增或改动总纲时再次执行反查。
+- [x] **D4 验证后交接**。按同一提交回放 REQ-0198、REQ-0176/0182、REQ-0214。将失败样本、修复后输出、适用门禁和剩余风险落在 docs/reviews/ 并回链 Spec/Plan。按实际执行更新台账，新增或改动总纲时再次执行反查。
 
 ## 4. 验收矩阵
 

@@ -20,6 +20,10 @@
 | SC-02 | 新增文件 5/5。持续非空三次后抛出并仅增记次数，EPERM 一次透传。验证关闭失败仍恢复环境并删除目录、双错误按顺序保留 |
 | SC-03 | 原 7 项真实 HTTP 及服务层断言不变。bob、alice、伪造请求头、系统身份、未认证与开放模式路径均通过 |
 | SC-04 | 原 12 个调用文件和新增回归合计 13 文件、175/175。根目录 typecheck、lint:spec-suite 通过。无浏览器验收触发 |
-| SC-05 | 以集成提交的 GitHub Actions 回执为准，历史两轮不抵扣 |
+| SC-05 | [集成验证 #858](https://github.com/Forrest219/project-lucy/actions/runs/52233122767) 同提交 20/20 成功，历史两轮不抵扣 |
 
 复跑共享套件时在 webui 目录执行 `npm test -- $(rg -l 'webui-auth-fixture' server/__tests__ -g '*.test.ts' | sort)`。正式回归无需临时探针。
+
+## S5 工程收口
+
+2026-12-28，独立分支实现 `e077af5bd` 已集成至 `f179406464c38d12763d420dfd3d9d4d2c466c29`。[分片 2](https://github.com/Forrest219/project-lucy/actions/runs/52233122767/job/161525367745) 原审计用例 7/7 通过，[分片 3](https://github.com/Forrest219/project-lucy/actions/runs/52233122767/job/161525367711) 清理回归 5/5 通过。[同提交完整回执](2026-12-28-req0334-engineering-acceptance.md#恢复验证)覆盖分级、四项保护与最终汇总。SC-01～05 闭合，未修改产品逻辑或放宽持续错误的失败出口。原远端具体写入者仍未知，如再次出现持续非空须按原错误排查。
