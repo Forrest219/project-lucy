@@ -28,6 +28,15 @@ test("REQ-0343 freezes legacy occurrences by file, including new schemas and cal
     'const id = "modeling.preview.v1";',
   ].join("\n"));
   assert.equal(check().status, 0);
+  const compat = join(dir, "config.ts");
+  const frozen = 'export const ORIGINAL_NAMESPACE = "moz";\n';
+  writeFileSync(compat, frozen);
+  assert.equal(check().status, 0);
+  writeFileSync(compat, frozen.repeat(2));
+  assert.equal(check().status, 1);
+  writeFileSync(compat, "");
+  writeFileSync(schema, frozen);
+  assert.equal(check().status, 1);
   writeFileSync(schema, old + old + '"lucy.handoff.v2"\n');
   writeFileSync(join(cwd, "webui/server/caller.ts"), 'call("MOZ_submit")');
   const bad = check();

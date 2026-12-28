@@ -16,7 +16,8 @@
  *   9. Recursive forbidden-key / secret / IP scan + `handoff.v1` contract validation + audit write
  */
 
-import { randomBytes } from "node:crypto";
+import { mkdir, open, lstat } from "node:fs/promises";
+import { createHash, randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parse as parseYaml } from "yaml";
@@ -47,17 +48,21 @@ import { mergeRowGrants, type RowGrant } from "../../proxy/row-policy.js";
 import { canAccessWikiKey, type WikiAclDecision, type WikiPage } from "../../proxy/wiki-acl.js";
 import {
   DATA_HANDOFF_PREPARE_TOOL,
-  HANDOFF_SCHEMA_VERSION,
+  HANDOFF_SCHEMA_VERSION, MODEL_HANDOFF, neutralWrites,
   isDataModelingEnabled,
   probeDataModelingCapabilities,
+  resolveDataModelingBearerToken,
   resolveDataModelingEndpoint,
+  resolveDataModelingTimeoutMs,
   type CapabilitiesProbeResult,
+  type DataModelingCapabilitiesPayload,
   type DataModelingConfigOptions
 } from "./config.js";
 
 export const MAX_HANDOFF_TABLES = 10;
 export const MAX_HANDOFF_WIKI_KEYS = 20;
 export const MAX_WIKI_SUMMARY_CHARS = 400;
+export const MAX_HANDOFF_INTAKE_TIMEOUT_MS = 2_000;
 
 const SQL_IDENT_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const HANDOFF_ID_RE = /^[A-Za-z0-9_.-]+$/;
@@ -124,6 +129,7 @@ export interface HandoffPrepareInput {
   business_question: string;
   requested_schedule?: string;
   wiki_keys?: string[];
+  submit_async?: boolean;
 }
 
 export interface HandoffColumnSpec {
@@ -192,13 +198,17 @@ export interface HandoffPrepareDependencies {
     key: string
   ) => Promise<{ page?: WikiPage; decision: WikiAclDecision }>;
   probeCapabilities?: () => Promise<CapabilitiesProbeResult>;
+  capabilities?: DataModelingCapabilitiesPayload;
   writeAuditLog?: (entry: AccessLogEntry) => Promise<number | void>;
   now?: () => Date;
+  persistIntake?: typeof freezeIntake;
   generateHandoffId?: (now: Date) => string;
 }
 
 export interface ExecuteHandoffOptions extends DataModelingConfigOptions {
+  outboxRoot?: string;
   deps?: HandoffPrepareDependencies;
+  fetchImpl?: typeof fetch;
   /** Set true when the caller (e.g. mcp-proxy) writes the consolidated access_log row itself. */
   skipAudit?: boolean;
   /** Request correlation metadata for standalone audit writes. */
@@ -213,8 +223,12 @@ export type ExecuteHandoffResult =
   | {
       ok: true;
       handoffId: string;
-      payload: HandoffV1Payload;
+      payload: HandoffV1Payload | NeutralHandoff;
       tables: string[];
+      intake_status?: "accepted" | "duplicate" | "degraded_local_only";
+      job_id?: string;
+      product_id?: string | null;
+      intake_reason?: string;
     }
   | {
       ok: false;
@@ -260,6 +274,15 @@ export function dataHandoffPrepareToolDescriptor(): Record<string, unknown> {
           maxItems: MAX_HANDOFF_WIKI_KEYS,
           items: { type: "string" },
           description: "Optional authorized Wiki page keys to attach as business definition summaries."
+        },
+        resume_handoff_id: {
+          type: "string",
+          description: "After an unknown result, resubmit the same authorized inputs and original handoff ID to check that job first."
+        },
+        submit_async: {
+          type: "boolean",
+          description:
+            "When true, asynchronously submits the generated handoff package to the data modeling intake queue with an idempotency key; defaults to false and never blocks or drops the package."
         }
       },
       required: ["tables", "business_question"]
@@ -521,15 +544,43 @@ function parseHandoffInput(rawArgs: unknown): { ok: true; input: HandoffPrepareI
     }
   }
 
+  const rawSubmitAsync = args.submit_async;
+  const rawSubmitAsyncAlias = args.submitAsync;
+  if (
+    rawSubmitAsync !== undefined &&
+    rawSubmitAsyncAlias !== undefined &&
+    rawSubmitAsync !== rawSubmitAsyncAlias
+  ) {
+    return {
+      ok: false,
+      message: "Conflicting values provided for submit_async and submitAsync."
+    };
+  }
+  const submitAsyncValue = rawSubmitAsync !== undefined ? rawSubmitAsync : rawSubmitAsyncAlias;
+  let submit_async = false;
+  if (submitAsyncValue !== undefined && submitAsyncValue !== null) {
+    if (typeof submitAsyncValue !== "boolean") {
+      return { ok: false, message: "submit_async must be a boolean when provided." };
+    }
+    submit_async = submitAsyncValue;
+  }
+
   return {
     ok: true,
     input: {
       tables,
       business_question: rawQuestion.trim(),
       ...(requested_schedule ? { requested_schedule } : {}),
-      ...(wiki_keys && wiki_keys.length > 0 ? { wiki_keys } : {})
+      ...(wiki_keys && wiki_keys.length > 0 ? { wiki_keys } : {}),
+      ...(submit_async ? { submit_async: true } : {})
     }
   };
+}
+
+function rawSubmitAsyncRequested(rawArgs: unknown): boolean {
+  if (!rawArgs || typeof rawArgs !== "object" || Array.isArray(rawArgs)) return false;
+  const args = rawArgs as Record<string, unknown>;
+  return args.submit_async === true || args.submitAsync === true;
 }
 
 function findSourceMapEntry(
@@ -808,6 +859,11 @@ async function emitAudit(
     tables?: string[];
     handoffId?: string;
     reason?: string;
+    submitAsync?: boolean;
+    intakeStatus?: string;
+    intakeReason?: string;
+    productId?: string | null;
+    jobId?: string;
   }
 ): Promise<void> {
   if (options.skipAudit) return;
@@ -820,7 +876,12 @@ async function emitAudit(
       tables: record.tables && record.tables.length > 0 ? record.tables : undefined,
       argsSummary: {
         ...(record.handoffId ? { handoff_id: record.handoffId } : {}),
-        ...(record.tables ? { table_count: record.tables.length } : {})
+        ...(record.tables ? { table_count: record.tables.length } : {}),
+        ...(record.submitAsync !== undefined ? { submit_async: record.submitAsync } : {}),
+        ...(record.intakeStatus ? { intake_status: record.intakeStatus } : {}),
+        ...(record.intakeReason ? { intake_reason: record.intakeReason } : {}),
+        ...(record.productId !== undefined ? { product_id: record.productId } : {}),
+        ...(record.jobId ? { job_id: record.jobId } : {})
       },
       outcome: record.outcome,
       errorDetail: record.reason,
@@ -831,6 +892,234 @@ async function emitAudit(
     });
   } catch {
     // Never mask primary tool result on best-effort standalone audit write error.
+  }
+}
+
+type NeutralHandoff = Omit<HandoffV1Payload, "requester" | "schema_version"> & {
+  schema_version: typeof MODEL_HANDOFF;
+  requester: { user_id: string; roles: string[] };
+};
+
+function fingerprint(value: unknown) {
+  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
+}
+
+async function intakeFile(options: ExecuteHandoffOptions, id: string) {
+  if (!HANDOFF_ID_RE.test(id) || id.length > 160) throw Error("Invalid handoff id");
+  const root = options.outboxRoot ?? await resolveProjectRoot();
+  const dir = path.join(root, ".ktx-ui", "handoff-outbox");
+  await mkdir(dir, { recursive: true, mode: 0o700 });
+  for (const folder of [path.dirname(dir), dir]) {
+    if ((await lstat(folder)).isSymbolicLink()) throw Error("Invalid handoff directory");
+  }
+  return path.join(dir, id + ".json");
+}
+
+function intakeTarget(options: ExecuteHandoffOptions) {
+  const env = options.env ?? process.env;
+  return fingerprint([resolveDataModelingEndpoint(options), env.DW_AUTH_DOMAIN, env.DW_CONFIG_GENERATION]);
+}
+
+async function freezeIntake(options: ExecuteHandoffOptions, payload: HandoffV1Payload | NeutralHandoff) {
+  const file = await intakeFile(options, payload.handoff_id);
+  const data = JSON.stringify({target: intakeTarget(options), key: "handoff:" + payload.handoff_id,
+    digest: fingerprint(payload), payload});
+  const fd = await open(file, "wx", 0o600);
+  try { await fd.writeFile(data); await fd.sync(); } finally { await fd.close(); }
+  const folder = await open(path.dirname(file), "r");
+  try { await folder.sync(); } finally { await folder.close(); }
+}
+
+function neutralEnvelope(payload: HandoffV1Payload): NeutralHandoff {
+  return { ...payload, schema_version: MODEL_HANDOFF,
+      requester: { user_id: payload.requester.lucy_user_id, roles: payload.requester.roles } };
+}
+
+async function originalIntake(options: ExecuteHandoffOptions, current: HandoffV1Payload) {
+  const file = await intakeFile(options, current.handoff_id);
+  if ((await lstat(file)).isSymbolicLink()) throw Error("Invalid snapshot");
+  const saved = JSON.parse(await readFile(file,"utf8"));
+  const expected = saved.payload.schema_version === MODEL_HANDOFF ? neutralEnvelope(current) : current;
+  expected.created_at = saved.payload.created_at;
+  if (saved.target !== intakeTarget(options) || saved.key !== "handoff:" + current.handoff_id ||
+      saved.digest !== fingerprint(saved.payload) || saved.digest !== fingerprint(expected)) {
+    throw Error("Snapshot mismatch");
+  }
+  return expected;
+}
+
+export function auditCorrelation(sessionId?: string, turnId?: string) {
+  return { lucySessionId: sessionId, lucyTurnId: turnId };
+}
+
+interface HandoffIntakeOutcome {
+  sent?: NeutralHandoff;
+  intake_status: "accepted" | "duplicate" | "degraded_local_only";
+  job_id?: string;
+  product_id?: string | null;
+  intake_reason?: string;
+}
+
+function boundedIntakeProbeOptions(
+  options: ExecuteHandoffOptions,
+  timeoutMs: number
+): Parameters<typeof probeDataModelingCapabilities>[0] {
+  return {
+    config: {
+      modules: {
+        data_modeling: {
+          enabled: isDataModelingEnabled(options),
+          endpoint: resolveDataModelingEndpoint(options),
+          bearerToken: resolveDataModelingBearerToken(options),
+          timeoutMs
+        }
+      }
+    },
+    env: options.env ?? process.env,
+    fetchImpl: options.fetchImpl ?? globalThis.fetch
+  };
+}
+
+/**
+ * Optional async handoff submission (`submit_async: true`).
+ *
+ * Never throws and never loses the generated handoff package: any capability gap,
+ * timeout, unreachable engine, or non-2xx response degrades to `degraded_local_only`.
+ */
+async function submitHandoffIntake(
+  payload: HandoffV1Payload,
+  options: ExecuteHandoffOptions,
+  deps: HandoffPrepareDependencies,
+  original?: NeutralHandoff | HandoffV1Payload
+): Promise<HandoffIntakeOutcome> {
+  let sent = original?.schema_version === MODEL_HANDOFF ? original : undefined;
+  const degraded = (reason: string): HandoffIntakeOutcome => ({
+    sent,
+    intake_status: "degraded_local_only",
+    intake_reason: reason
+  });
+
+  const endpoint = resolveDataModelingEndpoint(options);
+  if (!endpoint) {
+    return degraded("data_modeling_endpoint_not_configured");
+  }
+
+  // The capability probe and POST share one deadline. Never start a write
+  // after the request budget was exhausted by the probe.
+  const budgetMs = Math.max(1, Math.min(MAX_HANDOFF_INTAKE_TIMEOUT_MS, resolveDataModelingTimeoutMs(options)));
+  const deadline = Date.now() + budgetMs;
+  let capabilities = deps.capabilities;
+  if (!capabilities) {
+    let probe: CapabilitiesProbeResult;
+    try {
+      probe = deps.probeCapabilities
+        ? await deps.probeCapabilities()
+        : await probeDataModelingCapabilities(boundedIntakeProbeOptions(options, budgetMs));
+    } catch (err) {
+      const isAbort =
+        err instanceof Error &&
+        (err.name === "AbortError" || err.message.toLowerCase().includes("abort"));
+      return degraded(isAbort ? "handoff_intake_timeout" : "handoff_intake_unreachable");
+    }
+    if (!probe.ok) {
+      return degraded(probe.reason);
+    }
+    capabilities = probe.capabilities;
+  }
+  const supportsIntake = capabilities.operations.some(
+    (op) =>
+      Boolean(op) &&
+      typeof op === "object" &&
+      !Array.isArray(op) &&
+      (op as Record<string, unknown>).id === "handoff_intake" &&
+      (op as Record<string, unknown>).status === "supported"
+  );
+  if (!supportsIntake) {
+    return degraded("handoff_intake_unsupported");
+  }
+
+  if (!original && neutralWrites(options) && capabilities.handoff_schema_versions.includes(MODEL_HANDOFF)) {
+    sent = neutralEnvelope(payload);
+  }
+  if (!capabilities.handoff_schema_versions.includes((sent ?? payload).schema_version)) {
+    return degraded("unsupported_handoff_version");
+  }
+  if (!original) {
+    try { await (deps.persistIntake ?? freezeIntake)(options, sent ?? payload); }
+    catch { return degraded("handoff_snapshot_conflict"); }
+  }
+  const timeoutMs = deadline - Date.now();
+  if (timeoutMs <= 0) return degraded("handoff_intake_timeout");
+  const token = resolveDataModelingBearerToken(options);
+  const fetchFn = options.fetchImpl ?? globalThis.fetch;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const headers: Record<string, string> = {
+      accept: "application/json",
+      "content-type": "application/json",
+      "Idempotency-Key": `handoff:${payload.handoff_id}`
+    };
+    if (token) {
+      headers.authorization = `Bearer ${token}`;
+    }
+
+    if (original) {
+      const lookup = await fetchFn(endpoint + "/spi/handoffs/" + payload.handoff_id, {
+        method:"GET", headers, signal:controller.signal
+      });
+      if (lookup.ok) {
+        const job = await lookup.json();
+        if (job.handoff_id !== payload.handoff_id || typeof job.job_id !== "string" ||
+            !HANDOFF_ID_RE.test(job.job_id)) return degraded("handoff_intake_invalid_response");
+        return {sent, intake_status:"duplicate", job_id:job.job_id};
+      }
+      if (lookup.status !== 404) return degraded("handoff_lookup_unavailable");
+    }
+    const response = await fetchFn(`${endpoint}/spi/handoffs`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(sent ?? payload),
+      signal: controller.signal
+    });
+
+    if (response.status !== 200 && response.status !== 202) {
+      return degraded(`handoff_intake_http_${response.status}`);
+    }
+
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch {
+      return degraded(controller.signal.aborted ? "handoff_intake_timeout" : "handoff_intake_invalid_response");
+    }
+    if (Date.now() >= deadline) return degraded("handoff_intake_timeout");
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return degraded("handoff_intake_invalid_response");
+    }
+    const rec = body as Record<string, unknown>;
+    if (
+      (rec.status !== "accepted" && rec.status !== "duplicate") ||
+      rec.handoff_id !== payload.handoff_id ||
+      typeof rec.job_id !== "string" || !HANDOFF_ID_RE.test(rec.job_id) ||
+      (rec.product_id != null && (typeof rec.product_id !== "string" || !HANDOFF_ID_RE.test(rec.product_id)))
+    ) {
+      return degraded("handoff_intake_invalid_response");
+    }
+
+    return {
+      sent, intake_status: rec.status,
+      job_id: rec.job_id,
+      ...(rec.product_id !== undefined ? { product_id: rec.product_id } : {})
+    };
+  } catch (err) {
+    const isAbort =
+      err instanceof Error &&
+      (err.name === "AbortError" || err.message.toLowerCase().includes("abort"));
+    return degraded(isAbort ? "handoff_intake_timeout" : "handoff_intake_unreachable");
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -874,8 +1163,14 @@ export async function executeDataHandoffPrepare(
   }
 
   // 3. Optional SPI capability handshake check (SC-12)
+  // When `submit_async` is requested, capability/intake failures must degrade to
+  // `degraded_local_only` after package generation rather than blocking the handoff.
+  const submitAsyncRequested = rawSubmitAsyncRequested(rawArgs);
   const configuredEndpoint = resolveDataModelingEndpoint(options);
-  if (options.requireCapabilityHandshake || configuredEndpoint || deps.probeCapabilities) {
+  if (
+    !submitAsyncRequested &&
+    (options.requireCapabilityHandshake || configuredEndpoint || deps.probeCapabilities)
+  ) {
     const probe = deps.probeCapabilities
       ? await deps.probeCapabilities()
       : await probeDataModelingCapabilities(options);
@@ -1058,7 +1353,12 @@ export async function executeDataHandoffPrepare(
 
   // 9. Assemble payload, run recursive secret/IP scan & schema validation (SC-06, SC-07)
   const now = deps.now ? deps.now() : new Date();
-  const handoffId = deps.generateHandoffId ? deps.generateHandoffId(now) : defaultGenerateHandoffId(now);
+  const resume = (rawArgs as {resume_handoff_id?: unknown}).resume_handoff_id;
+  if (resume !== undefined && (typeof resume !== "string" || !HANDOFF_ID_RE.test(resume) ||
+      !input.submit_async || resume.length > 160)) {
+    return {ok:false, category:"input", reason:"invalid_arguments", message:"Invalid resume request."};
+  }
+  const handoffId = resume ?? (deps.generateHandoffId ? deps.generateHandoffId(now) : defaultGenerateHandoffId(now));
   const payload: HandoffV1Payload = {
     schema_version: HANDOFF_SCHEMA_VERSION,
     handoff_id: handoffId,
@@ -1105,17 +1405,50 @@ export async function executeDataHandoffPrepare(
     };
   }
 
+  // 9.5 Optional async handoff intake delivery (SC-06, SC-07)
+  let intake: HandoffIntakeOutcome | undefined;
+  if (input.submit_async === true) {
+    let original;
+    if (resume) {
+      try {
+        original = await originalIntake(options, payload);
+        payload.created_at = original.created_at;
+      } catch {
+        return {ok:false, category:"governance", reason:"handoff_snapshot_conflict",
+          message:"Cannot verify the original request under the current access rules."};
+      }
+    }
+    intake = await submitHandoffIntake(payload, options, deps, original);
+  }
+
   // 10. Audit write (SC-08)
   await emitAudit(auditWriter, identity, startedAt, options, {
     outcome: "ok",
     tables: auditTableNames,
-    handoffId
+    handoffId,
+    ...(input.submit_async === true
+      ? {
+          submitAsync: true,
+          intakeStatus: intake?.intake_status,
+          intakeReason: intake?.intake_reason,
+          productId: intake?.product_id,
+          jobId: intake?.job_id
+        }
+      : {})
   });
 
   return {
     ok: true,
     handoffId,
-    payload,
-    tables: auditTableNames
+    payload: intake?.sent ?? payload,
+    tables: auditTableNames,
+    ...(intake
+      ? {
+          intake_status: intake.intake_status,
+          ...(intake.job_id ? { job_id: intake.job_id } : {}),
+          ...(intake.product_id !== undefined ? { product_id: intake.product_id } : {}),
+          ...(intake.intake_reason ? { intake_reason: intake.intake_reason } : {})
+        }
+      : {})
   };
 }

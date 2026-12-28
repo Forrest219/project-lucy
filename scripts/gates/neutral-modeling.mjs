@@ -51,6 +51,18 @@ function paths(...args) {
 const inventories = bases.map(base => {
   const counts = new Map();
   for (const { key } of matches(base)) counts.set(key, (counts.get(key) || 0) + 1);
+  // REQ-0343 reviewed legacy boundaries. Never add this limit to the baseline.
+  for (const key of [
+    "webui/server/modules/data-modeling/config.ts\u0000export const PREVIEW_SCHEMA_VERSION = \"moz.preview.v1\";",
+    "webui/server/modules/data-modeling/config.ts\u0000export const ORIGINAL_NAMESPACE = \"moz\";",
+    "webui/server/modules/data-modeling/config.ts\u0000export const ORIGINAL_CAPABILITIES = \"moz.capabilities.v1\";",
+    "webui/server/modules/data-modeling/config.ts\u0000export const ORIGINAL_SYNC = \"lucy_sync_state\";",
+    "webui/server/modules/data-modeling/handoff.ts\u0000return { lucySessionId: sessionId, lucyTurnId: turnId };",
+    "webui/server/modules/data-modeling/handoff.ts\u0000requester: { user_id: payload.requester.lucy_user_id, roles: payload.requester.roles } };",
+    "webui/server/modules/data-modeling/schemas/preview.v1.schema.json\u0000\"const\": \"moz.preview.v1\"",
+    "webui/server/modules/data-modeling/schemas/handoff-intake.v1.schema.json\u0000\"schema_version\": { \"enum\": [\"lucy-to-moz.handoff.v1\", \"modeling.handoff.v1\"] },",
+    "deploy/compose/docker-compose.modeling.yml\u0000lucy:",
+  ]) counts.set(key, Math.max(counts.get(key) ?? 0, 1));
   return { counts, paths: paths("ls-tree", "-rz", "--name-only", base) };
 });
 let errors = 0;
