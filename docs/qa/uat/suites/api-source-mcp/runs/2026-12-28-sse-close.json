@@ -1,0 +1,1600 @@
+{
+  "sampleUnit": "MCP transport subscription per question turn",
+  "milliseconds": "security_events.created_at and KSXC timestamps; ordering on Lucy uses security_events.seq",
+  "history": {
+    "P6": [
+      {
+        "turn": 1,
+        "scenario": "SIMPLE_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 5921,
+        "lastToolToCloseMs": 2408,
+        "finalToCloseMs": 47,
+        "taskCompleteToCloseMs": 6,
+        "closeToDeleteIngressMs": 6,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 2,
+        "scenario": "SIMPLE_WARM",
+        "tools": 3,
+        "frames": 0,
+        "lifetimeMs": 6703,
+        "lastToolToCloseMs": 1502,
+        "finalToCloseMs": 50,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 6,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 3,
+        "scenario": "SIMPLE_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 5884,
+        "lastToolToCloseMs": 2000,
+        "finalToCloseMs": 47,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 14,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 4,
+        "scenario": "FOLLOW_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 7867,
+        "lastToolToCloseMs": 1483,
+        "finalToCloseMs": 54,
+        "taskCompleteToCloseMs": 4,
+        "closeToDeleteIngressMs": 5,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 5,
+        "scenario": "FOLLOW_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 6169,
+        "lastToolToCloseMs": 4496,
+        "finalToCloseMs": 52,
+        "taskCompleteToCloseMs": 6,
+        "closeToDeleteIngressMs": 7,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 6,
+        "scenario": "FOLLOW_WARM",
+        "tools": 0,
+        "frames": 0,
+        "lifetimeMs": 2863,
+        "lastToolToCloseMs": null,
+        "finalToCloseMs": 38,
+        "taskCompleteToCloseMs": 6,
+        "closeToDeleteIngressMs": 5,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 7,
+        "scenario": "FOLLOW_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 6145,
+        "lastToolToCloseMs": 2060,
+        "finalToCloseMs": 50,
+        "taskCompleteToCloseMs": 7,
+        "closeToDeleteIngressMs": 6,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 8,
+        "scenario": "FOLLOW_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 3382,
+        "lastToolToCloseMs": 1770,
+        "finalToCloseMs": 53,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 9,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 9,
+        "scenario": "FOLLOW_WARM",
+        "tools": 0,
+        "frames": 0,
+        "lifetimeMs": 3718,
+        "lastToolToCloseMs": null,
+        "finalToCloseMs": 43,
+        "taskCompleteToCloseMs": 4,
+        "closeToDeleteIngressMs": 7,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 10,
+        "scenario": "FOLLOW_WARM",
+        "tools": 3,
+        "frames": 0,
+        "lifetimeMs": 7942,
+        "lastToolToCloseMs": 2558,
+        "finalToCloseMs": 57,
+        "taskCompleteToCloseMs": 7,
+        "closeToDeleteIngressMs": 7,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 11,
+        "scenario": "FOLLOW_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 5194,
+        "lastToolToCloseMs": 1136,
+        "finalToCloseMs": 47,
+        "taskCompleteToCloseMs": 4,
+        "closeToDeleteIngressMs": 6,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 12,
+        "scenario": "FOLLOW_WARM",
+        "tools": 0,
+        "frames": 0,
+        "lifetimeMs": 2344,
+        "lastToolToCloseMs": null,
+        "finalToCloseMs": 40,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 7,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 13,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 6338,
+        "lastToolToCloseMs": 2520,
+        "finalToCloseMs": 54,
+        "taskCompleteToCloseMs": 4,
+        "closeToDeleteIngressMs": 2,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 14,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 5983,
+        "lastToolToCloseMs": 2056,
+        "finalToCloseMs": 39,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 6,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 15,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 5204,
+        "lastToolToCloseMs": 1958,
+        "finalToCloseMs": 51,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 7,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 16,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 7003,
+        "lastToolToCloseMs": 2146,
+        "finalToCloseMs": 49,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 6,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 17,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 4539,
+        "lastToolToCloseMs": 2240,
+        "finalToCloseMs": 50,
+        "taskCompleteToCloseMs": 6,
+        "closeToDeleteIngressMs": 7,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 18,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 4453,
+        "lastToolToCloseMs": 2419,
+        "finalToCloseMs": 55,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 7,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 19,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 5810,
+        "lastToolToCloseMs": 1230,
+        "finalToCloseMs": 50,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 18,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 20,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 4814,
+        "lastToolToCloseMs": 1404,
+        "finalToCloseMs": 49,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 2,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 21,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 3697,
+        "lastToolToCloseMs": 1806,
+        "finalToCloseMs": 68,
+        "taskCompleteToCloseMs": 6,
+        "closeToDeleteIngressMs": 7,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 22,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 6362,
+        "lastToolToCloseMs": 1278,
+        "finalToCloseMs": 55,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 4,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 23,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 11,
+        "frames": 1,
+        "lifetimeMs": 28244,
+        "lastToolToCloseMs": 6304,
+        "finalToCloseMs": 55,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 8,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 24,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 6,
+        "frames": 1,
+        "lifetimeMs": 18166,
+        "lastToolToCloseMs": 9130,
+        "finalToCloseMs": 55,
+        "taskCompleteToCloseMs": 6,
+        "closeToDeleteIngressMs": 20,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 25,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 3,
+        "frames": 0,
+        "lifetimeMs": 12558,
+        "lastToolToCloseMs": 3157,
+        "finalToCloseMs": 51,
+        "taskCompleteToCloseMs": 4,
+        "closeToDeleteIngressMs": 3,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 26,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 4,
+        "frames": 1,
+        "lifetimeMs": 16065,
+        "lastToolToCloseMs": 3785,
+        "finalToCloseMs": 55,
+        "taskCompleteToCloseMs": 7,
+        "closeToDeleteIngressMs": 6,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 27,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 13776,
+        "lastToolToCloseMs": 5935,
+        "finalToCloseMs": 55,
+        "taskCompleteToCloseMs": 6,
+        "closeToDeleteIngressMs": 7,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 28,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 5,
+        "frames": 0,
+        "lifetimeMs": 10705,
+        "lastToolToCloseMs": 2047,
+        "finalToCloseMs": 47,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 7,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 29,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 12,
+        "frames": 2,
+        "lifetimeMs": 40474,
+        "lastToolToCloseMs": 8491,
+        "finalToCloseMs": 155,
+        "taskCompleteToCloseMs": 7,
+        "closeToDeleteIngressMs": 8,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 30,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 4,
+        "frames": 1,
+        "lifetimeMs": 19946,
+        "lastToolToCloseMs": 7691,
+        "finalToCloseMs": 56,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 8,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 31,
+        "scenario": "JOIN_WARM",
+        "tools": 5,
+        "frames": 0,
+        "lifetimeMs": 12885,
+        "lastToolToCloseMs": 4003,
+        "finalToCloseMs": 53,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 20,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 32,
+        "scenario": "JOIN_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 6620,
+        "lastToolToCloseMs": 1792,
+        "finalToCloseMs": 55,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 9,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 33,
+        "scenario": "JOIN_WARM",
+        "tools": 6,
+        "frames": 1,
+        "lifetimeMs": 15303,
+        "lastToolToCloseMs": 4454,
+        "finalToCloseMs": 51,
+        "taskCompleteToCloseMs": 8,
+        "closeToDeleteIngressMs": 4,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      }
+    ],
+    "P7": [
+      {
+        "turn": 1,
+        "scenario": "SIMPLE_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 8435,
+        "lastToolToCloseMs": 2131,
+        "finalToCloseMs": 60,
+        "taskCompleteToCloseMs": 16,
+        "closeToDeleteIngressMs": 16,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 2,
+        "scenario": "SIMPLE_WARM",
+        "tools": 3,
+        "frames": 0,
+        "lifetimeMs": 7641,
+        "lastToolToCloseMs": 1773,
+        "finalToCloseMs": 65,
+        "taskCompleteToCloseMs": 16,
+        "closeToDeleteIngressMs": 4,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 3,
+        "scenario": "SIMPLE_WARM",
+        "tools": 3,
+        "frames": 0,
+        "lifetimeMs": 7493,
+        "lastToolToCloseMs": 2077,
+        "finalToCloseMs": 46,
+        "taskCompleteToCloseMs": 8,
+        "closeToDeleteIngressMs": 9,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 4,
+        "scenario": "FOLLOW_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 9444,
+        "lastToolToCloseMs": 2174,
+        "finalToCloseMs": 53,
+        "taskCompleteToCloseMs": 7,
+        "closeToDeleteIngressMs": 6,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 5,
+        "scenario": "FOLLOW_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 4174,
+        "lastToolToCloseMs": 1887,
+        "finalToCloseMs": 50,
+        "taskCompleteToCloseMs": 8,
+        "closeToDeleteIngressMs": 31,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 6,
+        "scenario": "FOLLOW_WARM",
+        "tools": 0,
+        "frames": 0,
+        "lifetimeMs": 3506,
+        "lastToolToCloseMs": null,
+        "finalToCloseMs": 61,
+        "taskCompleteToCloseMs": 10,
+        "closeToDeleteIngressMs": 15,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 7,
+        "scenario": "FOLLOW_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 10587,
+        "lastToolToCloseMs": 2834,
+        "finalToCloseMs": 58,
+        "taskCompleteToCloseMs": 10,
+        "closeToDeleteIngressMs": 12,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 8,
+        "scenario": "FOLLOW_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 4279,
+        "lastToolToCloseMs": 2194,
+        "finalToCloseMs": 57,
+        "taskCompleteToCloseMs": 6,
+        "closeToDeleteIngressMs": 7,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 9,
+        "scenario": "FOLLOW_WARM",
+        "tools": 0,
+        "frames": 0,
+        "lifetimeMs": 3340,
+        "lastToolToCloseMs": null,
+        "finalToCloseMs": 109,
+        "taskCompleteToCloseMs": 8,
+        "closeToDeleteIngressMs": 3,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 10,
+        "scenario": "FOLLOW_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 11205,
+        "lastToolToCloseMs": 3978,
+        "finalToCloseMs": 53,
+        "taskCompleteToCloseMs": 7,
+        "closeToDeleteIngressMs": 2,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 11,
+        "scenario": "FOLLOW_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 3924,
+        "lastToolToCloseMs": 1602,
+        "finalToCloseMs": 57,
+        "taskCompleteToCloseMs": 11,
+        "closeToDeleteIngressMs": -4,
+        "closedBeforeDeleteIngress": false,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 12,
+        "scenario": "FOLLOW_WARM",
+        "tools": 0,
+        "frames": 0,
+        "lifetimeMs": 2541,
+        "lastToolToCloseMs": null,
+        "finalToCloseMs": 149,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 14,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 13,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 6542,
+        "lastToolToCloseMs": 1000,
+        "finalToCloseMs": 53,
+        "taskCompleteToCloseMs": 6,
+        "closeToDeleteIngressMs": 5,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 14,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 4840,
+        "lastToolToCloseMs": 2182,
+        "finalToCloseMs": 51,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 6,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 15,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 5745,
+        "lastToolToCloseMs": 2507,
+        "finalToCloseMs": 49,
+        "taskCompleteToCloseMs": 7,
+        "closeToDeleteIngressMs": 19,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 16,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 6793,
+        "lastToolToCloseMs": 1903,
+        "finalToCloseMs": 56,
+        "taskCompleteToCloseMs": 8,
+        "closeToDeleteIngressMs": 5,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 17,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 4642,
+        "lastToolToCloseMs": 1833,
+        "finalToCloseMs": 105,
+        "taskCompleteToCloseMs": 4,
+        "closeToDeleteIngressMs": 4,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 18,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 5248,
+        "lastToolToCloseMs": 2559,
+        "finalToCloseMs": 51,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 3,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 19,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 7769,
+        "lastToolToCloseMs": 2766,
+        "finalToCloseMs": 53,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 3,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 20,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 4542,
+        "lastToolToCloseMs": 2327,
+        "finalToCloseMs": 53,
+        "taskCompleteToCloseMs": 8,
+        "closeToDeleteIngressMs": 35,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 21,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 7792,
+        "lastToolToCloseMs": 3391,
+        "finalToCloseMs": 40,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 7,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 22,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 7025,
+        "lastToolToCloseMs": 1805,
+        "finalToCloseMs": 126,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 8,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 23,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 4,
+        "frames": 1,
+        "lifetimeMs": 25912,
+        "lastToolToCloseMs": 6506,
+        "finalToCloseMs": 53,
+        "taskCompleteToCloseMs": 7,
+        "closeToDeleteIngressMs": 9,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 24,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 2,
+        "frames": 0,
+        "lifetimeMs": 10300,
+        "lastToolToCloseMs": 5960,
+        "finalToCloseMs": 60,
+        "taskCompleteToCloseMs": 7,
+        "closeToDeleteIngressMs": 39,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 25,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 5,
+        "frames": 0,
+        "lifetimeMs": 10704,
+        "lastToolToCloseMs": 1826,
+        "finalToCloseMs": 115,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 3,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 26,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 6,
+        "frames": 1,
+        "lifetimeMs": 22696,
+        "lastToolToCloseMs": 2488,
+        "finalToCloseMs": 62,
+        "taskCompleteToCloseMs": 9,
+        "closeToDeleteIngressMs": 4,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 27,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 3,
+        "frames": 0,
+        "lifetimeMs": 10553,
+        "lastToolToCloseMs": 4230,
+        "finalToCloseMs": 54,
+        "taskCompleteToCloseMs": 6,
+        "closeToDeleteIngressMs": 44,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 28,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 5,
+        "frames": 0,
+        "lifetimeMs": 13198,
+        "lastToolToCloseMs": 2486,
+        "finalToCloseMs": 52,
+        "taskCompleteToCloseMs": 8,
+        "closeToDeleteIngressMs": 9,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 29,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 5,
+        "frames": 1,
+        "lifetimeMs": 29262,
+        "lastToolToCloseMs": 5510,
+        "finalToCloseMs": 49,
+        "taskCompleteToCloseMs": 4,
+        "closeToDeleteIngressMs": 3,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 30,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 4,
+        "frames": 1,
+        "lifetimeMs": 23648,
+        "lastToolToCloseMs": 10481,
+        "finalToCloseMs": 60,
+        "taskCompleteToCloseMs": 13,
+        "closeToDeleteIngressMs": 16,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 31,
+        "scenario": "JOIN_WARM",
+        "tools": 6,
+        "frames": 1,
+        "lifetimeMs": 20717,
+        "lastToolToCloseMs": 3671,
+        "finalToCloseMs": 55,
+        "taskCompleteToCloseMs": 13,
+        "closeToDeleteIngressMs": 5,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 32,
+        "scenario": "JOIN_WARM",
+        "tools": 5,
+        "frames": 0,
+        "lifetimeMs": 11923,
+        "lastToolToCloseMs": 1594,
+        "finalToCloseMs": 53,
+        "taskCompleteToCloseMs": 7,
+        "closeToDeleteIngressMs": 11,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 33,
+        "scenario": "JOIN_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 7361,
+        "lastToolToCloseMs": 2109,
+        "finalToCloseMs": 49,
+        "taskCompleteToCloseMs": 7,
+        "closeToDeleteIngressMs": 8,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      }
+    ],
+    "P8": [
+      {
+        "turn": 1,
+        "scenario": "SIMPLE_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 7209,
+        "lastToolToCloseMs": 1650,
+        "finalToCloseMs": 59,
+        "taskCompleteToCloseMs": 15,
+        "closeToDeleteIngressMs": 10,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 2,
+        "scenario": "SIMPLE_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 7751,
+        "lastToolToCloseMs": 2416,
+        "finalToCloseMs": 58,
+        "taskCompleteToCloseMs": 8,
+        "closeToDeleteIngressMs": 9,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 3,
+        "scenario": "SIMPLE_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 9571,
+        "lastToolToCloseMs": 3013,
+        "finalToCloseMs": 52,
+        "taskCompleteToCloseMs": 6,
+        "closeToDeleteIngressMs": 11,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 4,
+        "scenario": "FOLLOW_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 7736,
+        "lastToolToCloseMs": 2168,
+        "finalToCloseMs": 51,
+        "taskCompleteToCloseMs": 3,
+        "closeToDeleteIngressMs": 18,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 5,
+        "scenario": "FOLLOW_WARM",
+        "tools": 2,
+        "frames": 0,
+        "lifetimeMs": 11702,
+        "lastToolToCloseMs": 3428,
+        "finalToCloseMs": 49,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 6,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 6,
+        "scenario": "FOLLOW_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 6495,
+        "lastToolToCloseMs": 3160,
+        "finalToCloseMs": 57,
+        "taskCompleteToCloseMs": 7,
+        "closeToDeleteIngressMs": 13,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 7,
+        "scenario": "FOLLOW_WARM",
+        "tools": 5,
+        "frames": 1,
+        "lifetimeMs": 17431,
+        "lastToolToCloseMs": 2338,
+        "finalToCloseMs": 59,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 7,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 8,
+        "scenario": "FOLLOW_WARM",
+        "tools": 2,
+        "frames": 0,
+        "lifetimeMs": 5055,
+        "lastToolToCloseMs": 1901,
+        "finalToCloseMs": 54,
+        "taskCompleteToCloseMs": 6,
+        "closeToDeleteIngressMs": 7,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 9,
+        "scenario": "FOLLOW_WARM",
+        "tools": 0,
+        "frames": 0,
+        "lifetimeMs": 3549,
+        "lastToolToCloseMs": null,
+        "finalToCloseMs": 56,
+        "taskCompleteToCloseMs": 11,
+        "closeToDeleteIngressMs": 10,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 10,
+        "scenario": "FOLLOW_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 7307,
+        "lastToolToCloseMs": 1482,
+        "finalToCloseMs": 50,
+        "taskCompleteToCloseMs": 6,
+        "closeToDeleteIngressMs": 7,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 11,
+        "scenario": "FOLLOW_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 4657,
+        "lastToolToCloseMs": 1338,
+        "finalToCloseMs": 53,
+        "taskCompleteToCloseMs": 8,
+        "closeToDeleteIngressMs": 8,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 12,
+        "scenario": "FOLLOW_WARM",
+        "tools": 0,
+        "frames": 0,
+        "lifetimeMs": 4907,
+        "lastToolToCloseMs": null,
+        "finalToCloseMs": 72,
+        "taskCompleteToCloseMs": 6,
+        "closeToDeleteIngressMs": 9,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 13,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 8194,
+        "lastToolToCloseMs": 1831,
+        "finalToCloseMs": 186,
+        "taskCompleteToCloseMs": 6,
+        "closeToDeleteIngressMs": 15,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 14,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 4901,
+        "lastToolToCloseMs": 2214,
+        "finalToCloseMs": 51,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 5,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 15,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 5637,
+        "lastToolToCloseMs": 2621,
+        "finalToCloseMs": 53,
+        "taskCompleteToCloseMs": 7,
+        "closeToDeleteIngressMs": 9,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 16,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 7796,
+        "lastToolToCloseMs": 2600,
+        "finalToCloseMs": 48,
+        "taskCompleteToCloseMs": 6,
+        "closeToDeleteIngressMs": 7,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 17,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 5884,
+        "lastToolToCloseMs": 3008,
+        "finalToCloseMs": 79,
+        "taskCompleteToCloseMs": 9,
+        "closeToDeleteIngressMs": 3,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 18,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 4869,
+        "lastToolToCloseMs": 2819,
+        "finalToCloseMs": 49,
+        "taskCompleteToCloseMs": 4,
+        "closeToDeleteIngressMs": 3,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 19,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 4,
+        "frames": 0,
+        "lifetimeMs": 6621,
+        "lastToolToCloseMs": 1665,
+        "finalToCloseMs": 74,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 7,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 20,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 5072,
+        "lastToolToCloseMs": 2262,
+        "finalToCloseMs": 75,
+        "taskCompleteToCloseMs": 4,
+        "closeToDeleteIngressMs": 8,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 21,
+        "scenario": "FOLLOW_REGION_WARM",
+        "tools": 1,
+        "frames": 0,
+        "lifetimeMs": 4719,
+        "lastToolToCloseMs": 2650,
+        "finalToCloseMs": 45,
+        "taskCompleteToCloseMs": 4,
+        "closeToDeleteIngressMs": 7,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 22,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 5,
+        "frames": 0,
+        "lifetimeMs": 8775,
+        "lastToolToCloseMs": 2590,
+        "finalToCloseMs": 54,
+        "taskCompleteToCloseMs": 7,
+        "closeToDeleteIngressMs": 12,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 23,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 5,
+        "frames": 1,
+        "lifetimeMs": 26551,
+        "lastToolToCloseMs": 7539,
+        "finalToCloseMs": 76,
+        "taskCompleteToCloseMs": 13,
+        "closeToDeleteIngressMs": 30,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 24,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 3,
+        "frames": 1,
+        "lifetimeMs": 17865,
+        "lastToolToCloseMs": 7553,
+        "finalToCloseMs": 132,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 11,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 25,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 5,
+        "frames": 1,
+        "lifetimeMs": 15157,
+        "lastToolToCloseMs": 4289,
+        "finalToCloseMs": 240,
+        "taskCompleteToCloseMs": 30,
+        "closeToDeleteIngressMs": 55,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 26,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 5,
+        "frames": 2,
+        "lifetimeMs": 37413,
+        "lastToolToCloseMs": 6577,
+        "finalToCloseMs": 173,
+        "taskCompleteToCloseMs": 5,
+        "closeToDeleteIngressMs": 9,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 27,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 3,
+        "frames": 1,
+        "lifetimeMs": 26566,
+        "lastToolToCloseMs": 11338,
+        "finalToCloseMs": 202,
+        "taskCompleteToCloseMs": 15,
+        "closeToDeleteIngressMs": 56,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 28,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 5,
+        "frames": 0,
+        "lifetimeMs": 13074,
+        "lastToolToCloseMs": 4248,
+        "finalToCloseMs": 359,
+        "taskCompleteToCloseMs": 6,
+        "closeToDeleteIngressMs": 11,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 29,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 6,
+        "frames": 1,
+        "lifetimeMs": 28457,
+        "lastToolToCloseMs": 4896,
+        "finalToCloseMs": 238,
+        "taskCompleteToCloseMs": 7,
+        "closeToDeleteIngressMs": 15,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 30,
+        "scenario": "FOLLOW_JOIN_WARM",
+        "tools": 3,
+        "frames": 0,
+        "lifetimeMs": 12450,
+        "lastToolToCloseMs": 5997,
+        "finalToCloseMs": 159,
+        "taskCompleteToCloseMs": 19,
+        "closeToDeleteIngressMs": 18,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 31,
+        "scenario": "JOIN_WARM",
+        "tools": 5,
+        "frames": 1,
+        "lifetimeMs": 15210,
+        "lastToolToCloseMs": 3111,
+        "finalToCloseMs": 77,
+        "taskCompleteToCloseMs": 38,
+        "closeToDeleteIngressMs": 16,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 32,
+        "scenario": "JOIN_WARM",
+        "tools": 5,
+        "frames": 0,
+        "lifetimeMs": 13229,
+        "lastToolToCloseMs": 2453,
+        "finalToCloseMs": 71,
+        "taskCompleteToCloseMs": 29,
+        "closeToDeleteIngressMs": 11,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      },
+      {
+        "turn": 33,
+        "scenario": "JOIN_WARM",
+        "tools": 6,
+        "frames": 0,
+        "lifetimeMs": 13061,
+        "lastToolToCloseMs": 1832,
+        "finalToCloseMs": 40,
+        "taskCompleteToCloseMs": 8,
+        "closeToDeleteIngressMs": 9,
+        "closedBeforeDeleteIngress": true,
+        "deleteCompletedAfterClose": true
+      }
+    ]
+  },
+  "ksxcControls": [
+    {
+      "run": 1,
+      "tools": 5,
+      "hostExit": 0,
+      "getStatus": 200,
+      "deleteStatus": 200,
+      "delayMs": 0,
+      "clientCloseMs": 1669,
+      "deleteArrivedAtRelayMs": 1668,
+      "deleteForwardedMs": 1669,
+      "closeToDeleteIngressMs": 8,
+      "getReason": "subscription_closed_before_finish"
+    },
+    {
+      "run": 2,
+      "tools": 5,
+      "hostExit": 0,
+      "getStatus": 200,
+      "deleteStatus": 200,
+      "delayMs": 0,
+      "clientCloseMs": 728,
+      "deleteArrivedAtRelayMs": 728,
+      "deleteForwardedMs": 730,
+      "closeToDeleteIngressMs": 8,
+      "getReason": "subscription_closed_before_finish"
+    },
+    {
+      "run": 3,
+      "tools": 5,
+      "hostExit": 0,
+      "getStatus": 200,
+      "deleteStatus": 200,
+      "delayMs": 300,
+      "clientCloseMs": 725,
+      "deleteArrivedAtRelayMs": 725,
+      "deleteForwardedMs": 1026,
+      "closeToDeleteIngressMs": 301,
+      "getReason": "subscription_closed_before_finish"
+    },
+    {
+      "run": 4,
+      "tools": 5,
+      "hostExit": 0,
+      "getStatus": 200,
+      "deleteStatus": 200,
+      "delayMs": 300,
+      "clientCloseMs": 1258,
+      "deleteArrivedAtRelayMs": 1258,
+      "deleteForwardedMs": 1559,
+      "closeToDeleteIngressMs": 296,
+      "getReason": "subscription_closed_before_finish"
+    }
+  ],
+  "directControls": [
+    {
+      "mode": "delete-only",
+      "timeline": [
+        {
+          "step": "initialize",
+          "at": 457,
+          "status": 200,
+          "error": false
+        },
+        {
+          "step": "notifications/initialized",
+          "at": 504,
+          "status": 202,
+          "error": false
+        },
+        {
+          "step": "tools/list",
+          "at": 647,
+          "status": 200,
+          "tools": 5,
+          "error": false
+        },
+        {
+          "step": "delete",
+          "at": 797
+        },
+        {
+          "step": "deleted",
+          "at": 837,
+          "status": 200
+        }
+      ],
+      "getReason": null,
+      "closeToDeleteIngressMs": null
+    },
+    {
+      "mode": "cancel-first",
+      "timeline": [
+        {
+          "step": "initialize",
+          "at": 36,
+          "status": 200,
+          "error": false
+        },
+        {
+          "step": "notifications/initialized",
+          "at": 65,
+          "status": 202,
+          "error": false
+        },
+        {
+          "step": "handshake",
+          "at": 145,
+          "status": 200,
+          "sse": true
+        },
+        {
+          "step": "tools/list",
+          "at": 207,
+          "status": 200,
+          "tools": 5,
+          "error": false
+        },
+        {
+          "step": "cancel",
+          "at": 359
+        },
+        {
+          "step": "client-abort",
+          "at": 362
+        },
+        {
+          "step": "tools/list",
+          "at": 1218,
+          "status": 200,
+          "tools": 5,
+          "error": false
+        },
+        {
+          "step": "delete",
+          "at": 1420
+        },
+        {
+          "step": "deleted",
+          "at": 1474,
+          "status": 200
+        }
+      ],
+      "getReason": "subscription_closed_before_finish",
+      "closeToDeleteIngressMs": 1050
+    },
+    {
+      "mode": "delete-first",
+      "timeline": [
+        {
+          "step": "initialize",
+          "at": 30,
+          "status": 200,
+          "error": false
+        },
+        {
+          "step": "notifications/initialized",
+          "at": 57,
+          "status": 202,
+          "error": false
+        },
+        {
+          "step": "handshake",
+          "at": 77,
+          "status": 200,
+          "sse": true
+        },
+        {
+          "step": "tools/list",
+          "at": 112,
+          "status": 200,
+          "tools": 5,
+          "error": false
+        },
+        {
+          "step": "delete",
+          "at": 263
+        },
+        {
+          "step": "stream-reset",
+          "at": 276
+        },
+        {
+          "step": "deleted",
+          "at": 280,
+          "status": 200
+        }
+      ],
+      "getReason": "subscription_closed_before_finish",
+      "closeToDeleteIngressMs": -10
+    },
+    {
+      "mode": "delete-first",
+      "timeline": [
+        {
+          "step": "initialize",
+          "at": 62,
+          "status": 200,
+          "error": false
+        },
+        {
+          "step": "notifications/initialized",
+          "at": 99,
+          "status": 202,
+          "error": false
+        },
+        {
+          "step": "handshake",
+          "at": 125,
+          "status": 200,
+          "sse": true
+        },
+        {
+          "step": "tools/list",
+          "at": 167,
+          "status": 200,
+          "tools": 5,
+          "error": false
+        },
+        {
+          "step": "delete",
+          "at": 318
+        },
+        {
+          "step": "stream-reset",
+          "at": 332
+        },
+        {
+          "step": "deleted",
+          "at": 336,
+          "status": 200
+        }
+      ],
+      "getReason": "subscription_closed_before_finish",
+      "closeToDeleteIngressMs": -13
+    }
+  ],
+  "componentControls": [
+    {
+      "mode": "eof",
+      "complete": true,
+      "writableFinished": true,
+      "client": "end",
+      "ledger": [
+        "stream:prepare",
+        "stream:delivered"
+      ]
+    },
+    {
+      "mode": "cancel",
+      "client": "client-abort",
+      "transportException": "ERR_STREAM_PREMATURE_CLOSE",
+      "complete": false,
+      "writableFinished": false,
+      "ledger": [
+        "stream:prepare",
+        "stream:subscription_closed_before_finish"
+      ]
+    },
+    {
+      "mode": "lost-ownership-eof",
+      "complete": true,
+      "writableFinished": false,
+      "client": "stream-reset",
+      "ledger": [
+        "stream:prepare",
+        "stream:subscription_closed_before_finish"
+      ]
+    },
+    {
+      "mode": "upstream-reset",
+      "transportException": "ECONNRESET",
+      "complete": false,
+      "writableFinished": false,
+      "client": "stream-reset",
+      "ledger": [
+        "stream:prepare",
+        "stream:subscription_closed_before_finish"
+      ]
+    },
+    {
+      "mode": "truncated",
+      "complete": true,
+      "writableFinished": false,
+      "client": "stream-reset",
+      "ledger": [
+        "stream:prepare",
+        "stream:subscription_closed_before_finish"
+      ]
+    },
+    {
+      "mode": "revoke-before-frame",
+      "complete": true,
+      "writableFinished": false,
+      "client": "stream-reset",
+      "ledger": [
+        "stream:prepare",
+        "stream:subscription_closed_before_finish"
+      ]
+    }
+  ]
+}
