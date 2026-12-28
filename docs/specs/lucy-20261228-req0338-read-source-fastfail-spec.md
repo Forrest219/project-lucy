@@ -1,17 +1,20 @@
-# REQ-0334 读取来源失败时的确定性快速失败 Spec
+# REQ-0338 读取来源失败时的确定性快速失败 Spec
 
 | 元数据 | 内容 |
 |---|---|
-| 文档名称 | REQ-0334 读取来源失败时的确定性快速失败 Spec |
+| 文档名称 | REQ-0338 读取来源失败时的确定性快速失败 Spec |
 | 文档类型 | 产品功能 Spec |
 | 版本 / 日期 | v1.0 / 2026-12-28 |
-| 需求台 | [REQ-0334](../backlog/entries/REQ-0334-read-source-fastfail.md) · P1 · 目标版本 `—` |
+| 稳定 ID | REQ-0338 |
+| 需求台 | [REQ-0338](../backlog/entries/REQ-0338-read-source-fastfail.md) · P2 · 目标版本 `—` |
 | 阶段 | S3 |
 | 状态 | S3｜委托人 2026-12-28 批准修复；实现与单测已完成，待 UAT。委托人同日裁定：保留为 P2 文案修复，择机合入（PR #286） |
 | 授权边界 | 委托人批准修复「读取来源不存在时的反馈文案被通用信封覆盖」；不放宽任何权限或 fail-closed 语义 |
+| 适用域 | 产品取舍、架构 |
+| 对齐依据 | [需求正文](../backlog/entries/REQ-0338-read-source-fastfail.md) · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) · [权限与授权总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 |
 | 基于材料 | Lucy KSC MCP 直接探针（2026-12-28）：`data_schema_get` 传入不存在的 `sourceName` 时 `reason=source_not_found` 正确，但正文为通用「请求条件不完整／目标不唯一」。**更正**：首轮场景测试记录的「768,027 tokens、尝试直连数据库」未能复现——该转录被其他会话污染，且当时客户端处于审批被拒模式；干净重跑同一问题仅消耗 39,276 tokens 并给出正确答案。本条因此降级为文案确定性问题，不再声称行为失控 |
-| 输出位置 | `docs/specs/lucy-20261228-req0334-read-source-fastfail-spec.md` |
+| 输出位置 | `docs/specs/lucy-20261228-req0338-read-source-fastfail-spec.md` |
 
 ## 闭口层级
 
@@ -20,6 +23,12 @@
 - 本条出口：SC-01–SC-03 对应单测与代理级断言全部通过；功能合同收口 ≠ 可上线。
 - 不在本条出口：新增来源搜索能力；列出完整可用来源清单；修改 ACL／字段曝光／行策略判定；修改 `data_query_run` 的既有拒绝文案；WebUI 改动。
 - 上线关系：本条收口不表示可上线。
+
+## 产品取舍
+
+任务：问数 Agent 读取来源失败后，需要知道如何查找当前角色可用的来源。
+取舍：按 2026-12-28 的 P2 裁定，仅恢复专属提示，继续隐藏未授权对象，不新增搜索或纠错能力。
+可验证结果：SC-01～03 验证错误码、处置提示与未授权表名保密，合法来源仍按当前角色读取。
 
 ## 1. 背景与问题
 

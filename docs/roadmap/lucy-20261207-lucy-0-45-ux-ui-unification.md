@@ -7,7 +7,7 @@
 | 状态 | S1｜v0.2 方向校准。1/4、2/4 已在 `v0.45.0` 收口；3/4、4/4 余量按 2026-12-27 委托人指示推迟至 `v0.45.x`。本文件不是功能 Spec；**≠ 功能合同收口；≠ UAT PASS；≠ 可上线** |
 | 授权边界 | 本文件只定义方向、范围、依赖与验收口径。任何运行代码、导航 IA、设计系统正文与页面实现，均须逐项 Spec／Plan／终稿确权／委托人开发授权。子项现行阶段以各 Spec 头部为准 |
 | 目标产品线 | `v0.45.0` 承接已收口的 1/4、2/4；3/4、4/4 余量挂 `v0.45.x` |
-| 关联 | [0.45 AI 准确率飞轮](lucy-20261206-ai-accuracy-flywheel-roadmap.md) · [0.45 发版范围](../releases/v0.45.0-scope.md) · [常青池 REQ-0214](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md) · [设计系统](../../webui/docs/design-system/README.md) · [存量 UXR Spec](../specs/lucy-20261114-webui-uiux-remediation-spec.md) · [发版 UX Checklist](../runbooks/webui-release-ux-checklist.md) · [套件刷新](../reviews/2026-12-27-req0214-spec-suite-refresh.md) |
+| 关联 | [0.45 AI 准确率飞轮](lucy-20261206-ai-accuracy-flywheel-roadmap.md) · [0.45 发版范围](../releases/v0.45.0-scope.md)（旧 27 项及全量口径已按[需求台勘误](../backlog/README.md#scope-errata-20261228)失效） · [常青池 REQ-0214](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md) · [设计系统](../../webui/docs/design-system/README.md) · [存量 UXR Spec](../specs/lucy-20261114-webui-uiux-remediation-spec.md) · [发版 UX Checklist](../runbooks/webui-release-ux-checklist.md) · [套件刷新](../reviews/2026-12-27-req0214-spec-suite-refresh.md) |
 | 变更 | v0.2（2026-12-27）：校准 28 入口，并把 3/4、4/4 余量改挂 `v0.45.x`；2026-12-28 增补规范层级说明——本文件是版本范围，不是全局设计基线；`/help` 归 `webui/docs/design-system/21-patterns-docs-site.md`，`/start` 归 `99-governance.md` 落地页例外。v0.1（2026-12-07）：首版四项决策 |
 
 ## 1. 定位

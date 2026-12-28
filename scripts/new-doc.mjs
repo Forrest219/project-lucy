@@ -94,6 +94,10 @@ function main() {
 
   mkdirSync(path.join(REPO_ROOT, dirRel), { recursive: true });
 
+  const alignment = [
+    "| 适用域 | 待填 |",
+    "| 对齐依据 | 待填 |"
+  ].join("\n");
   const content =
     opts.kind === "plan"
       ? `# ${title}
@@ -102,6 +106,7 @@ function main() {
 |---|---|
 | 文档类型 | 实施 Plan |
 | 版本 / 日期 | v0.1 / ${isoDate} |
+${alignment}
 | 状态 | S1｜v0.1 草案（待评审；未获开发授权；≠ 功能合同收口；≠ UAT PASS；≠ 可上线） |
 | 授权边界 | 仅方案起草与评审；未获委托人开发授权前不得修改运行代码 |
 | 验收 | 按对应 Spec 与测试台套件验收；UAT PASS ≠ 功能合同收口 ≠ 可上线 |
@@ -138,6 +143,7 @@ function main() {
 |---|---|
 | 文档类型 | 路线图／治理编排文档（不是功能 Spec，不授权实现） |
 | 版本 / 日期 | v0.1 / ${isoDate} |
+${alignment}
 | 状态 | 生效中（${isoDate}）。≠ 开发授权；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
 | 授权边界 | 本文件仅做方向／排期／进度编排，不替代单条需求的终稿确权、开发授权或 UAT 判定 |
 
@@ -150,6 +156,7 @@ function main() {
   const indexLine = `| [${title}](${filename}) | ${opts.kind === "plan" ? "S1｜v0.1 草案；未获开发授权；≠ 可上线。" : `v0.1（${isoDate}）；≠ 开发授权；≠ 可上线。`} |`;
   insertIntoIndex(indexRel, indexLine);
 
+  console.log("请填写适用域、依据文件链接与条件字段。登记要求见 docs/governance/spec-and-ledger-governance.md#alignment，模板占位不能通过检查。");
   console.log(`Created: ${targetRel}`);
   console.log(`Indexed: ${indexRel}`);
   console.log(`Verify:  node scripts/lint-spec-docs.mjs --file ${targetRel}`);
