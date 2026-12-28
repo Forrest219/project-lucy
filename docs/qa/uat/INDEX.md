@@ -8,7 +8,7 @@
 
 ## v0.50 数据加工跨仓联调
 
-REQ-0343 · [双端兼容与故障恢复](../../reviews/2026-12-28-neutral-runtime.md) · [Spec](../../specs/lucy-20261228-neutral-modeling-spec.md) · 2026-12-28 lean，本机四组 MCP、独立适配器、四处提交中断与副本回退已验。跨版本真实审批、受管调度与 Doris 实库仍待验。
+REQ-0343 · [双端兼容与故障恢复](../../reviews/2026-12-28-neutral-runtime.md) · [Spec](../../specs/lucy-20261228-neutral-modeling-spec.md) · 2026-12-28 lean，本机四组 MCP、独立适配器、四处提交中断与副本回退已验。跨版本审批重放、受管原生切换、Excel DAG 注册回退与五引擎水位回迁已验。发布使用替身，远端 CI 未跑。
 
 REQ-0249 成品版本增补 · [Lucy 后端离线复验](../../reviews/2026-12-27-req0249-native-revision.md) · 原生版本 19 项通过，跨仓 UAT 待验。
 
