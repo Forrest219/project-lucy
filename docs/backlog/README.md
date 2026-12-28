@@ -63,7 +63,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
-| REQ-0348 | — | 工程治理 | P1（跨版本，不入核心分母） | 真实 Agent 业务问答正确性与验收归因 | S2｜ | — | [正文](entries/REQ-0348-agent-answer-attribution.md) · [Spec](../specs/lucy-20261228-req0348-agent-answer-attribution-spec.md) · [Plan](../plans/lucy-20261228-req0348-agent-answer-attribution-plan.md) |
+| REQ-0348 | — | 工程治理 | P1（跨版本，不入核心分母） | 真实 Agent 业务问答正确性与验收归因 | S3｜ | — | [正文](entries/REQ-0348-agent-answer-attribution.md) · [Spec](../specs/lucy-20261228-req0348-agent-answer-attribution-spec.md) · [Plan](../plans/lucy-20261228-req0348-agent-answer-attribution-plan.md) |
 | REQ-0347 | — | 工程治理 | P1（跨版本，不入核心分母） | CI 事件与拟合并树基线同步 | S5｜ | — | [正文](entries/REQ-0347-ci-base.md) · [Spec](../specs/lucy-20261228-req0347-ci-base-spec.md) · [Plan](../plans/lucy-20261228-req0347-ci-base-plan.md) |
 | REQ-0346 | — | 工程治理 | P1（跨版本，不入核心分母） | 审计大库窗口性能与隔离验证 | S5｜ | — | [正文](entries/REQ-0346-audit-window.md) · [Spec](../specs/lucy-20261228-req0346-audit-window-spec.md) · [Plan](../plans/lucy-20261228-req0346-audit-window-plan.md) |
 | REQ-0345 | — | 工程治理 | P1（跨版本，不入核心分母） | 真实 Agent 调用可靠性与回执复核 | S5｜ | — | [正文](entries/REQ-0345-agent-reliability.md) · [Spec](../specs/lucy-20261228-req0345-agent-reliability-spec.md) · [Plan](../plans/lucy-20261228-req0345-agent-reliability-plan.md) |
