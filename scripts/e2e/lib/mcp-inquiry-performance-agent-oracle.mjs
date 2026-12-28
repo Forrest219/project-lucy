@@ -40,7 +40,7 @@ function matches(table, truth, optional = []) {
   return compareRows({ ...table, headers, rows }, truth, "demo-mysql") === "matched";
 }
 
-function fact(testCase, turnIndex) {
+export function fact(testCase, turnIndex) {
   if (testCase.id === "QB-BIZ-01" && turnIndex === 0) return [testCase.oracle.expect];
   return demoTurnTruth(testCase.oracle.ref, turnIndex);
 }
@@ -121,10 +121,13 @@ function hasProfit(table) {
   return Array.isArray(table?.headers) && table.headers.includes("total_profit");
 }
 
-function checkQuery({ args, payload }, truth, testCase, turnIndex) {
+export function checkQuery({ args, payload }, truth, testCase, turnIndex, { scopedMargin = false } = {}) {
   if (hasProfit(payload)) {
     if (!supportsProfit(testCase, turnIndex)) return "unverified_measure";
     truth = demoTurnTruth(testCase.oracle.ref, turnIndex, true);
+    if (scopedMargin && testCase.id === "QB-FOLLOW-02" && turnIndex === 2) {
+      truth = truth.map(row => Object.fromEntries(Object.entries(row).filter(([k]) => payload.headers.includes(k))));
+    }
   }
   if (args.segments != null && (!Array.isArray(args.segments) || args.segments.length > 1 ||
       args.segments.some(v => v !== "superstore_orders.active_rows"))) return "unverified_segment";

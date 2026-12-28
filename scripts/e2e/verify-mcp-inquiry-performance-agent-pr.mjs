@@ -13,8 +13,12 @@ import { businessDigest, verifyBusinessProfile, verifyBusinessTurn, attributeTur
 import { readinessVersion, checkReadiness, matchesHostClock } from "./lib/mcp-inquiry-performance-readiness.mjs";
 
 const sha = x => "sha256:" + createHash("sha256").update(x).digest("hex");
+import { createScopedJudge, scopedFirstQuery, checkVersion } from "./lib/mcp-inquiry-performance-scope.mjs";
+
 const raw = readFileSync(process.argv[2]);
-const { result, protocolDigest: digest, fingerprints, traces, readinessVersion: mode } = JSON.parse(raw);
+const { result, protocolDigest: digest, fingerprints, traces, readinessVersion: mode, scopeVersion } = JSON.parse(raw);
+const scoped = checkVersion(scopeVersion, traces);
+if (scoped) assert.equal(digest, businessDigest);
 assert.ok(mode === undefined || mode === readinessVersion);
 const { options } = parseCli(["--trigger", "pr"]);
 const questionBank = loadQuestionBank(options.questionBankPath);
@@ -26,10 +30,11 @@ assert.ok(original || digest === protocolDigest || digest === businessDigest);
 if (digest === businessDigest) assert.equal(mode, readinessVersion);
 verifyBusinessProfile(traces, digest, result);
 for (const key of ["questionSetDigest", "contractDigest", "budgetDigest"]) assert.equal(fingerprints[key], expected[key]);
-assert.equal(fingerprints.configDigest, sha(JSON.stringify([expected.configDigest, digest, "P1-54-pair", ...(mode ? [mode] : [])])));
+assert.equal(fingerprints.configDigest, sha(JSON.stringify([expected.configDigest, digest, "P1-54-pair", ...(mode ? [mode] : []), ...(scoped ? [scopeVersion] : [])])));
 if (!original || fingerprints.fixtureDigest) assert.equal(fingerprints.fixtureDigest, fixture);
 const scenarios = selectScenarios({ contract, trigger: "pr" }).scenarios.filter(s => s.lane.includes("agent"));
-const judge = createDemoAgentJudge(), groups = [], turns = [], sessions = new Set();
+const checkResult = scoped ? scopedFirstQuery : firstVerifiedQuery;
+const judge = scoped ? createScopedJudge() : createDemoAgentJudge(), groups = [], turns = [], sessions = new Set();
 assert.equal(scenarios.length, 5);
 assert.equal(result.attempts.length, 15);
 assert.equal(traces.length, 33);
@@ -67,16 +72,18 @@ for (const s of scenarios) {
         Number.isFinite(t.finalAnswerMs) && t.turnWallClockMs <= 120000 &&
         t.finalAnswerMs >= 0 && t.finalAnswerMs <= t.turnWallClockMs;
       const ready = !mode || checkReadiness(trace.events, t.sessionId, t.questionStartedAt, t.turnWallClockMs);
-      const v = ready ? judge({ ...trace, testCase, sameHostSession: sessionValid, hostOk }) :
-        { verdict: "unknown", reason: "discovery_unverified" };
+      const v = (scoped || ready) ? judge({ ...trace, testCase, sameHostSession: sessionValid,
+        hostOk, ready, startedAt: t.questionStartedAt, duration: t.turnWallClockMs, answerMs: t.finalAnswerMs }) : { verdict: "unknown", reason: "discovery_unverified" };
+      if (scoped) assert.deepEqual(v, trace.verdict);
       const { events } = trace;
       const receipts = inspectReceipts(events);
       const first = events.find(event => event.type === "tool_result" &&
-        firstVerifiedQuery({ testCase, turnIndex: index, events, event }));
+        checkResult({ testCase, turnIndex: index, events, event }));
       const firstMs = first ? first.atMs - t.questionStartedAt : null;
       const calculated = testCase.id === "QB-FOLLOW-01" && index === 2;
       const clockValid = calculated || (Number.isFinite(firstMs) && firstMs >= 0 && firstMs <= t.finalAnswerMs);
       if (!original && index === 0 && first) assert.equal(a.firstCorrectResultMs, firstMs);
+      if (scoped && v.axes.performance === "PASS") assert(integrity && clockValid);
       if (v.verdict !== "correct" || !integrity || !clockValid) ok = false;
       turns.push({
         attempt: a.attemptId, scenario: s.scenarioId, index, sessionValid, integrity, clockValid,
@@ -87,6 +94,7 @@ for (const s of scenarios) {
         ms: t.turnWallClockMs, firstTokenMs: t.firstTokenMs, firstCorrectResultMs: firstMs, answerMs: t.finalAnswerMs,
         answerDigest: sha(t.finalAnswer), traceDigest: sha(JSON.stringify(events)),
         first: t.oracleReason, check: v.verdict, reason: v.reason,
+        ...(scoped ? { axes: v.axes } : {}),
         observation: attributeTurn({events, ready: mode ? ready : false, integrity, reason: v.reason})
       });
     }
@@ -104,7 +112,7 @@ for (const s of scenarios) {
   });
 }
 console.log(JSON.stringify({
-  runId: result.runId, sourceDigest: sha(raw), protocolDigest: digest, fingerprints, independentFixtureDigest: fixture,
+  scopeVersion, runId: result.runId, sourceDigest: sha(raw), protocolDigest: digest, fingerprints, independentFixtureDigest: fixture,
   host: result.clientFingerprint, model: result.modelFingerprint, firstVerdict: result.status, groups, turns
 }, null, 2));
-if (result.status !== "PASS" || groups.some(g => !g.complete || g.absolute !== "PASS")) process.exitCode = 1;
+if (result.status !== "PASS" || groups.some(g => !g.complete || g.absolute !== "PASS" || (scoped && g.prior !== "PASS"))) process.exitCode = 1;

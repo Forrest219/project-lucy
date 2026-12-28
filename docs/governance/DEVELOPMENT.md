@@ -248,6 +248,10 @@ MCP能力体系总纲、权限与授权体系总纲及治理面统一架构合�
 
 > 本节及以下 Spec 伪代码规格、新增 Spec / Plan 落盘清单与 Review 要求的唯一规则正文已拆至 [`spec-and-ledger-governance.md`](spec-and-ledger-governance.md)（保持单一事实源，下述标题仅为兼容全仓历史锚点保留的短指针）。
 
+### UAT 四项独立判定
+
+新建、修改及复验用例按[四项独立判定](spec-and-ledger-governance.md#uat-四项独立判定)分别检查数值、业务语义、工具调用和性能。不得以某一项的成败推定其他项结论。
+
 ### MIP 分级验收
 
 唯一规则正文见 [`spec-and-ledger-governance.md`「MIP 分级验收」](spec-and-ledger-governance.md#mip-分级验收)。

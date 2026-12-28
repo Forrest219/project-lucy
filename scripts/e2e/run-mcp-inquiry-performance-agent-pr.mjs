@@ -9,7 +9,7 @@ import { formalHost } from "./run-mcp-inquiry-performance-formal.mjs";
 import { checkCalibrationStack } from "../uat/lib/p154-readonly.mjs";
 import { runAgentPerformanceJourneys } from "./lib/mcp-inquiry-performance-agent.mjs";
 import { createMcpClient, resolveTokenRef } from "./lib/mcp-compatibility-client.mjs";
-import { firstVerifiedQuery, createDemoAgentJudge } from "./lib/mcp-inquiry-performance-agent-oracle.mjs";
+import { scopeVersion, createScopedJudge, scopedFirstQuery } from "./lib/mcp-inquiry-performance-scope.mjs";
 import { computeFingerprints, loadQuestionBank, loadScenarioContract, parseCli, selectScenarios }
   from "./run-mcp-inquiry-performance.mjs";
 
@@ -60,7 +60,7 @@ const workDir = mkdtempSync(path.join(tmpdir(), "mip-agent-pr-"));
 const host = formalHost(env);
 const selected = host.detection.ready[0];
 const adapter = selected.adapter.mod;
-const judge = createDemoAgentJudge();
+const judge = createScopedJudge();
 const traces = [];
 selected.adapter.mod = {
   ...adapter,
@@ -96,7 +96,7 @@ console.log(runId, host.clientFingerprint, host.modelFingerprint, protocolDigest
 const fingerprints = computeFingerprints({ contractPath: options.contractPath,
   questionBankPath: options.questionBankPath, questionBank });
 fingerprints.configDigest = "sha256:" + createHash("sha256")
-  .update(JSON.stringify([fingerprints.configDigest, protocolDigest, "P1-54-pair", readinessVersion])).digest("hex");
+  .update(JSON.stringify([fingerprints.configDigest, protocolDigest, "P1-54-pair", readinessVersion, scopeVersion])).digest("hex");
 const container = JSON.parse(execFileSync("docker", ["inspect", "--format",
   "{{json .Config.Labels}}", env.UAT_LUCY_CONTAINER], { encoding: "utf8" }));
 const sha = container["lucy.uat.source"] ?? container["org.opencontainers.image.revision"];
@@ -117,10 +117,10 @@ const result = await runAgentPerformanceJourneys({
   tokenForCase: test => resolveTokenRef(test.identities.find(i => i.expect.outcome === "allow")?.tokenRef, compat).token,
   deps: {
     detection: host.detection,
-    resultOracleChecker: firstVerifiedQuery,
+    resultOracleChecker: scopedFirstQuery,
     oracleChecker(input) {
       const ready = checkReadiness(input.events, input.hostSessionId, input.startedAt, input.duration);
-      const verdict = ready ? judge(input) : { verdict: "unknown", reason: "discovery_unverified" };
+      const verdict = judge({ ...input, ready });
       const { attemptId, turnIndex, sameHostSession, events, finalAnswer } = input;
       // Private, synthetic evidence only. Public reports must omit answers and payloads.
       traces.push({ hostOk: input.hostOk, attemptId, turnIndex, sameHostSession, events, finalAnswer, verdict });
@@ -130,7 +130,7 @@ const result = await runAgentPerformanceJourneys({
   }
 });
 const output = path.join(workDir, "private.json");
-writeFileSync(output, JSON.stringify({ result, protocolDigest, fingerprints, traces, readinessVersion }), {mode: 0o600, flag: "wx"});
+writeFileSync(output, JSON.stringify({ result, protocolDigest, fingerprints, traces, readinessVersion, scopeVersion }), {mode: 0o600, flag: "wx"});
 console.log("Private result", output);
 console.log(result.status, result.attempts.length);
 if (result.status !== "PASS" || result.attempts.length !== 15) process.exitCode = 1;

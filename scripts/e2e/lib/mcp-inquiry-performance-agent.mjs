@@ -1779,7 +1779,7 @@ async function runOneAttempt({
       turnIndex,
       attemptId,
       events,
-      hostSessionId, startedAt, duration: endedAt - startedAt,
+      hostSessionId, startedAt, duration: endedAt - startedAt, answerMs: milestones.finalAnswerMs,
       hostOk: Boolean(turnResult.ok && !turnResult.timedOut && turnResult.exitCode === 0),
       sameHostSession: Boolean(turnResult.sessionId && turnResult.sessionId === hostSessionId && !sessionBroken),
       finalAnswer: turnResult.finalAnswer ?? "",
