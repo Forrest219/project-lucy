@@ -1,0 +1,12 @@
+{
+  "role_create": 400,
+  "agent_create": 400,
+  "big_budget": {
+    "wikiPut": 200,
+    "wikiAccess": 200,
+    "taskPublish": 200,
+    "readIsError": false,
+    "hasContextBlock": false,
+    "ctx": null
+  }
+}
