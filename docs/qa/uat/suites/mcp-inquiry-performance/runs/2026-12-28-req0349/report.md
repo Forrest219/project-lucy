@@ -2,6 +2,8 @@
 
 2026-12-28 · [Spec](../../../../../../specs/lucy-20261228-req0349-uat-verdict-scope-spec.md) · [Plan](../../../../../../plans/lucy-20261228-req0349-uat-verdict-scope-plan.md) · [终稿确权](../../../../../../reviews/2026-12-28-req0349-independent-review.md) · [全局判据](../../../../../../governance/spec-and-ledger-governance.md#uat-四项独立判定) · [上一轮](../2026-12-28-req0348/report.md)
 
+**REQ-0349 工程合同 SC-01～05 通过，S5。REQ-0341、REQ-0339 真实问答均 FAIL，维持 S4.2。** 最新候选直连 340/340，真实问答 10/15，独立限权 5/6。
+
 ## SC-01　分清原判、业务复算与新规则
 
 [历史对照](history.json)逐批记录首判材料的 SHA-256、正式复核及独立诊断。与 REQ-0207 同种子。早期自然语言样本 11 轮的 32 处可绑定数值中 12 个精确、20 个符合显示舍入，28 个来自原判缺证的回答。未据此为其他轮次补证。
@@ -78,5 +80,14 @@
 在本目录执行 `node verify.mjs` 复核两次分母、逐轮摘要、首判、限权缺口及五个超差值。脚本用整数交叉相乘复算阈值，输出 PASS 的单项不能覆盖其他项。私有原件使用 `scripts/e2e/verify-mcp-inquiry-performance-agent-pr.mjs` 重放。公开检查只能验证汇总内部一致性。工程验收不代签产品，未触及 WebUI，无浏览器验收面。
 
 
-independent_0339 只读核对两次公开分母、判据版本、回退边界与 v2 五处超差，确认工程可在远端基线记录齐备后单独收口。独立复核未接触私有原件。完整本地测试框架 1812/1812，公开汇总复核通过。SC-01～04 通过，SC-05 本地取证完成。两次本地相对判定均为 SEED_ONLY，远端按 [PR #293 的检查记录](https://github.com/Forrest219/project-lucy/pull/293/checks)单列，不能使用本地实测替代。
+independent_0339 只读核对两次公开分母、判据版本、回退边界与 v2 五处超差，确认工程可在远端基线记录齐备后单独收口。独立复核未接触私有原件。完整本地测试框架 1812/1812，公开汇总复核通过。SC-01～04 通过。两次本地相对判定均为 SEED_ONLY。
+
 首次推送在本地测试注册检查被拦截，新增的判据测试虽已随完整框架执行，尚未在根测试清单登记。补登记到 k8s-static 现有测试命令后，工作流合同 108/108，未变更实测脚本、产品和预算。
+
+### SC-05 远端基线与工程收口
+
+[PR #293 · REQ-0349 首轮远端检查](https://github.com/Forrest219/project-lucy/actions/runs/52314222222)基于 main `9862407b4`、分支 `bf1a4cf5c`，GitHub 测试合并提交 `b7044cd89`。20/20 作业成功，含 `ci-required`。从 v2 实测提交到该分支提交只增加证据、台账及测试清单登记。
+
+[独立 MIP 作业](https://github.com/Forrest219/project-lucy/actions/runs/52314222222/job/161792205449)实跑 Linux x64 PR lite 的 `--ci-baseline`。加载已接受基线 `mip-my6pdqp5-ec6j1x`，摘要 `dcf23f7f37e91424fe7b3deb05c3cd78f05df956d95fc2b2017e361d92c8ed52`。读取该作业的结构化结果 `mip-my7ddlqp-l1ssuy`，核对 340/340、绝对 17/17、相对 17/17、哨兵 PASS、退出 0。此基线仅适用于该 CI 直连测程。
+
+SC-05 工程取证完成。REQ-0349 工程合同 S5。仅对判据、适用范围、回归与取证负责。两个产品继续退修，原有发布条件不变。

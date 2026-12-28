@@ -5,8 +5,8 @@
 | 文档类型 / 版本 | 独立工程治理 Spec / v1.0 |
 | 稳定 ID | [REQ-0349](../backlog/entries/REQ-0349-uat-verdict-scope.md) · P1 · 目标版本 — |
 | 日期 / 基线 | 2026-12-28 · main 9862407b4 · 同步后 9ac108944 |
-| 阶段 | S4.1 |
-| 状态 | S4.1｜v1.0 已实施，独立复核完成，待远端基线记录 · [工程验收](../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-req0349/report.md) |
+| 阶段 | S5 |
+| 状态 | S5｜v1.0 工程合同 SC-01～05 通过，两项产品验收仍受阻 · [工程验收](../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-req0349/report.md) |
 | 授权边界 | 委托人要求独立治理并恢复验证。终审确权后仅实施本项工程改动，不改变运行产品、权限、预算、版本目标或发布条件 |
 | 适用域 | 不适用 |
 | 原因 | 工程工具与验收取证，不改变公开功能、数据语义或页面 |
