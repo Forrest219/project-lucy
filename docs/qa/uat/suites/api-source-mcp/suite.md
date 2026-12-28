@@ -2,8 +2,8 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 需求 | [REQ-0207](../../../../backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md) · [v0.47.0 核心候选](../../../../roadmap/README.md#req0207) |
-| 复验安排 | S4.2 · [专项测试计划](special-test-plan.md) · 0.46 验证与修复，0.47 候选复核。新跑次尚未执行，原判保留 |
+| 需求 | [REQ-0207](../../../../backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md) · [v0.47.0 核心功能](../../../../roadmap/README.md#req0207) |
+| 复验安排 | S4.2 · [专项测试计划](special-test-plan.md) · 0.46 验证与修复，0.47 按 [LUS-004](../../../../stories/LUS-004-api-source-mcp.md) 与全套用例复核核心交付。新跑次尚未执行，原判保留 |
 | 合同 | [Spec](../../../../specs/lucy-20261227-api-source-mcp-spec.md) · [Plan](../../../../plans/lucy-20261227-api-source-mcp-plan.md) · v1.0 · [S2 终审](../../../../reviews/2026-12-27-req0207-api-source-mcp-s2-review.md) |
 | 当前判定 | **FAIL** · [测试台](../../INDEX.md) · [C8–C9 分段与恢复](runs/2026-12-27-codex-segments.md) · [C6–C7 返工](runs/2026-12-27-codex-rework.md) · [首次集成](runs/2026-12-27-codex-integration.md) |
 | 验收面 | strict · webui + api + mcp。前台 Chrome、真实管理会话、纯 MCP 和真实 Agent 均必做 |
