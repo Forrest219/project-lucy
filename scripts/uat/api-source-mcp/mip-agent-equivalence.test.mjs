@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {owner} from "./mip-agent-active-segment.mjs";
-import {independentTruth} from "./mip-agent-oracle.mjs";
+import {DatabaseSync} from "node:sqlite";
+import {returnReference,returnProjection} from "./mip-agent-return-proof.mjs";
+import {grade,independentTruth} from "./mip-agent-oracle.mjs";
 import {managerTable,monthPair} from "./mip-agent-equivalence.mjs";
 
 const truth=independentTruth("examples/docker-demo/mysql/01-init.sql").data;
@@ -91,4 +93,101 @@ test("missing, ambiguous, mislabelled or ungrounded manager evidence remains unr
     change(turns);
     assert.equal(managerTable(turns,data,truth),false);
   }
+});
+
+// Two fixed compiler shapes. Expected values always come from the independent seed.
+const ref=data.returnReference;
+const grouped={
+  connectionId:"demo-mysql",headers:["returned", "is_deleted", "total_sales", "order_count"],totalRows:1,
+  sql:`SELECT superstore_returns.returned AS returned, superstore_returns.is_deleted AS is_deleted, SUM(CASE WHEN
+    superstore_orders.is_deleted = 0 THEN superstore_orders.sales END) AS total_sales, COUNT(DISTINCT CASE
+    WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.order_id END) AS order_count FROM
+    dataforai.superstore_returns AS superstore_returns LEFT JOIN dataforai.superstore_orders AS
+    superstore_orders ON superstore_returns.order_id = superstore_orders.order_id GROUP BY
+    superstore_returns.returned, superstore_returns.is_deleted ORDER BY 1, 2 LIMIT 100`,
+  rows:[["是",0,ref.sales,ref.orders]]
+};
+const cte={
+  connectionId:"demo-mysql",headers:["returned", "total_sales", "order_count", "returned_order_count"],totalRows:1,
+  sql:`WITH superstore_orders_agg AS (SELECT superstore_returns.returned AS returned, SUM(CASE WHEN
+    superstore_orders.is_deleted = 0 THEN superstore_orders.sales END) AS total_sales, COUNT(DISTINCT CASE
+    WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.order_id END) AS order_count FROM
+    dataforai.superstore_orders AS superstore_orders JOIN dataforai.superstore_returns AS superstore_returns
+    ON superstore_returns.order_id = superstore_orders.order_id GROUP BY superstore_returns.returned),
+    superstore_returns_agg AS (SELECT superstore_returns.returned AS returned, COUNT(DISTINCT
+    superstore_returns.order_id) AS returned_order_count FROM dataforai.superstore_returns AS
+    superstore_returns GROUP BY superstore_returns.returned) SELECT COALESCE(superstore_orders_agg.returned,
+    superstore_returns_agg.returned) AS returned, superstore_orders_agg.total_sales,
+    superstore_orders_agg.order_count, superstore_returns_agg.returned_order_count FROM
+    superstore_orders_agg LEFT JOIN superstore_returns_agg ON superstore_orders_agg.returned =
+    superstore_returns_agg.returned UNION ALL SELECT COALESCE(superstore_orders_agg.returned,
+    superstore_returns_agg.returned) AS returned, superstore_orders_agg.total_sales,
+    superstore_orders_agg.order_count, superstore_returns_agg.returned_order_count FROM
+    superstore_orders_agg RIGHT JOIN superstore_returns_agg ON superstore_orders_agg.returned =
+    superstore_returns_agg.returned WHERE NOT EXISTS(SELECT 1 FROM superstore_orders_agg WHERE
+    superstore_orders_agg.returned = superstore_returns_agg.returned) ORDER BY 1 LIMIT 100`,
+  rows:[["是",ref.sales,ref.orders,ref.orders]]
+};
+
+test("only complete active return groups and both exact CTE arms match the seed",()=>{
+  for(const p of [grouped,cte]){
+    assert.equal(returnProjection(p,data,truth),true);
+    for(const mutate of [
+      x=>x.connectionId="other",x=>x.totalRows++,x=>x.rows.push(x.rows[0]),x=>x.headers.reverse(),
+      x=>x.rows[0][0]="否",x=>x.rows[0][1]++,x=>x.rows[0][2]++,x=>x.rows[0][3]++,
+      x=>x.rows[0][3]=[ref.orders],x=>x.rows[0].pop(),x=>x.sql+="; SELECT 1",x=>x.sql+=" --"
+    ]){
+      const copy=structuredClone(p);
+      mutate(copy);
+      assert.equal(returnProjection(copy,data,truth),false);
+    }
+    const sql=p.sql.replace(/\s+/g," ");
+    const mutations=[
+      ["superstore_returns.order_id =","superstore_returns.id ="],
+      ["is_deleted = 0","is_deleted = 1"],["COUNT(DISTINCT","COUNT("],
+      ["SUM(CASE WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.sales END)","SUM(superstore_orders.sales)"],
+      ["GROUP BY","WHERE 0 GROUP BY"],["LIMIT 100","LIMIT 0"],
+      ...p===cte ? [["UNION ALL","UNION"],["WHERE NOT EXISTS","WHERE EXISTS"],
+        ["RIGHT JOIN","LEFT JOIN"],["COUNT(DISTINCT superstore_returns.order_id)","COUNT(*)"],
+        ["= superstore_returns_agg.returned","= superstore_returns_agg.returned_order_count"]] :
+        [[", superstore_returns.is_deleted ORDER BY"," ORDER BY"]]
+    ];
+    for(const [from,to] of mutations){
+      const changed=sql.replace(from,to);
+      assert.notEqual(changed,sql);
+      assert.equal(returnProjection({...p,sql:changed},data,truth),false,from);
+    }
+    const alternate=structuredClone(truth);
+    alternate.returned[0].sales*=2;
+    assert.equal(returnProjection(p,data,alternate),false);
+  }
+});
+
+test("duplicate, deleted, unmatched or mixed return records cannot certify the single status projection",()=>{
+  const db=new DatabaseSync(":memory:");
+  try{
+    db.exec(`CREATE TABLE superstore_orders(order_id,sales,is_deleted);
+      CREATE TABLE superstore_returns(order_id,returned,is_deleted);
+      INSERT INTO superstore_orders VALUES(1,10,0),(2,20,0);
+      INSERT INTO superstore_returns VALUES(1,'是',0),(2,'是',0)`);
+    assert.equal(returnReference(db).sales,30);
+    for(const sql of ["INSERT INTO superstore_returns VALUES(1,'是',0)",
+      "UPDATE superstore_returns SET returned='否' WHERE order_id=1",
+      "UPDATE superstore_returns SET is_deleted=1 WHERE order_id=1",
+      "UPDATE superstore_orders SET is_deleted=1 WHERE order_id=2",
+      "INSERT INTO superstore_returns VALUES(3,'是',0)"]){
+      db.exec("BEGIN;"+sql);
+      assert.throws(()=>returnReference(db),/return_keys_or_status_changed/);
+      db.exec("ROLLBACK");
+    }
+  }finally{db.close();}
+});
+
+test("a manager name alone cannot identify two regions, even with matching sales",()=>{
+  const alt=structuredClone(truth);
+  alt.path[1].manager=alt.path[0].manager;
+  const missing=alt.path.map(g=>g.manager+" "+format(g.sales)).join("\n");
+  const turns=answer(["退货",missing]);
+  assert.equal(managerTable(turns,data,alt),false);
+  assert.ok(grade("QB-FOLLOW-03",turns,alt).failures.includes("return_manager_answer"));
 });

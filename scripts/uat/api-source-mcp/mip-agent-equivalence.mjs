@@ -3,6 +3,7 @@
 import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {isDeepStrictEqual as same} from "node:util";
+import {returnProjection} from "./mip-agent-return-proof.mjs";
 import {activeQuery,owner} from "./mip-agent-active-segment.mjs";
 import {digest,grade} from "./mip-agent-oracle.mjs";
 import {evaluate} from "./mip-agent-replay.mjs";
@@ -92,12 +93,15 @@ function inspect(){
     }
     if(!verdict.absent.length&&questionRef==="QB-FOLLOW-03"&&verdict.failures.includes("return_manager_answer")&&
       managerTable(turns,data,truth))equivalents.push("return_manager_answer");
+    if(!verdict.absent.length&&questionRef==="QB-FOLLOW-03"&&verdict.failures.includes("returns_query")&&
+      !verdict.failures.includes("returns_answer")&&turns[1].payloads.some(p=>returnProjection(p,data,truth)))
+      equivalents.push("returns_query");
     samples.push({scenarioId,sample,original:verdict.outcome,equivalents});
   });
   if(!same(report,JSON.parse(prior))||report.verifiedSessions!==15||samples.length!==15||
     report.seedSha256!==seedSha256||report.fixtureDigest!==schemaFixtureFingerprint)throw Error("cannot_bind");
   const {candidate,fixtureDigest,agentSha256,progressSha256,questionBankSha256,scenarioSha256,queriesSha256}=report;
-  return {scope:"month_pair_and_manager_table_supplement_only",candidate,fixtureDigest,
+  return {scope:"month_pair_manager_table_and_return_projection_supplement_only",candidate,fixtureDigest,
     originalReplaySha256:digest(prior),originalStatus:report.status,verifiedSessions:report.verifiedSessions,
     seedSha256,queriesSha256,activeQueriesSha256,agentSha256,progressSha256,questionBankSha256,scenarioSha256,samples};
 }
