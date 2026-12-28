@@ -7,9 +7,11 @@
 | 版本 | v0.1 |
 | 撰写日期 | 2026-07-29 |
 | 撰写人 | Codex |
-| 状态 | 待实现 |
+| 状态 | 历史方案（现行规范见 `webui/docs/design-system/21-patterns-docs-site.md`） |
 | 依赖文档 | `docs/SYSTEM_HANDBOOK.md`、`docs/design/design-webui-ui-refresh.md`、`webui/docs/06-navigation-ia.md`、`webui/docs/17-static-catalog-loading-spec.md` |
 | 目标代码范围 | `webui/server/`、`webui/src/`、`docs/SYSTEM_HANDBOOK.md` |
+
+> 后继规范（2026-12-28）：现行 `/help` 文档站 UI/UX 规范以 `webui/docs/design-system/21-patterns-docs-site.md` 为准。本文保留 2026-07-29 的 Help API／初始设计背景，不再作为现行文档站视觉规范。
 
 ---
 

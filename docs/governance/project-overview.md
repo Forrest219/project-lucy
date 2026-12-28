@@ -375,7 +375,7 @@ Lucy MCP Proxy 监听 `LUCY_PROXY_HOST:LUCY_PROXY_PORT`（默认容器内 `0.0.0
 | WebUI 模块使用 | `docs/webui/webui-module-guide.md` |
 | WebUI 基础架构 | `webui/docs/01-architecture.md`、`webui/docs/02-arch-spec.md`、`webui/docs/03-api-spec.md`、`webui/docs/04-data-model.md` |
 | WebUI 进入性能优化（已实施，2026-10-14 Codex收尾及fixture正式复验完成，未部署） | [Spec 174](../../webui/docs/174-webui-entry-performance-spec.md)、[Cursor实施与验证工单](../../webui/docs/plans/wo-20261013-webui-entry-performance.md)、[审阅修正工单](../../webui/docs/plans/wo-20261013-webui-entry-performance-REVIEW-FIX.md)、[复核与下一步计划](../../webui/docs/plans/wo-20261014-webui-entry-performance-RECHECK.md) |
-| WebUI 内置系统手册 / Help Center | `docs/design/design-system-handbook-help.md`、`docs/SYSTEM_HANDBOOK.md` |
+| WebUI 内置系统手册 / Help Center | 现行 docs-site 规范：`webui/docs/design-system/21-patterns-docs-site.md`；内容 SSOT：`docs/SYSTEM_HANDBOOK.md`；历史方案：`docs/design/design-system-handbook-help.md` |
 | WebUI 侧栏账户菜单 | [Spec 188](../../webui/docs/188-sidebar-account-menu-spec.md)：左下角单一账户入口，收纳系统手册及退出登录；本次仅 Code Review，未运行验证或重建 Docker |
 | 业务 Wiki 权限管理 | [Spec 193](../../webui/docs/193-business-wiki-access-management-spec.md) · [Plan M66](../../webui/docs/plans/wo-M66-business-wiki-access-management.md)：上传时授权、单篇独立管理、最多 100 篇显式多选批量授权；**已实施，未验收**；目录继承暂缓 |
 | YAML 交付自助运维 / Agent 自检 | `webui/docs/24-yaml-delivery-runbook-spec.md`、`webui/docs/plans/wo-M20-yaml-delivery-runbook.md` |

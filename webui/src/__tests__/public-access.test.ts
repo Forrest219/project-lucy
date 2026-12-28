@@ -2,8 +2,12 @@ import { describe, expect, it } from "vitest";
 import { isPublicUiPath } from "../lib/publicAccess";
 
 describe("isPublicUiPath", () => {
-  it("allows login and help without a WebUI session", () => {
+  it("allows login, start, and help without a WebUI session", () => {
     expect(isPublicUiPath("/login")).toBe(true);
+    expect(isPublicUiPath("/start")).toBe(true);
+    expect(isPublicUiPath("/start/")).toBe(true);
+    expect(isPublicUiPath("/start/extra")).toBe(false);
+    expect(isPublicUiPath("/Start")).toBe(false);
     expect(isPublicUiPath("/help")).toBe(true);
     for (const path of ["/help/", "/help/quick-start", "/help/unknown_1/"]) {
       expect(isPublicUiPath(path)).toBe(true);

@@ -6,13 +6,13 @@
 | Jira / 追踪号 | 待分配 |
 | 类型 | 需求 |
 | 优先级 | `P1`（待排期；不入既有核心分母） |
-| 阶段 | `S1` |
-| 状态 | `S1｜草案（套件已落盘，设计已获委托人逐步确认，待独立终审与 S2 确权；未获开发授权；未改运行代码）` |
+| 阶段 | `S4.1` |
+| 状态 | `S4.1｜UAT 进行中（实现已在 main 落地；单测、类型检查、构建与 WebUI 门禁通过；UAT NOT RUN）` |
 | 目标版本 | `—` |
 | 关联 Spec | [`docs/specs/lucy-20261225-req0320-public-mcp-start-intro-spec.md`](../../specs/lucy-20261225-req0320-public-mcp-start-intro-spec.md) |
 | 关联 Plan | [`docs/plans/lucy-20261225-req0320-public-mcp-start-intro-plan.md`](../../plans/lucy-20261225-req0320-public-mcp-start-intro-plan.md) |
 | 关联 UAT 套件 | [`UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO`](../../qa/uat/suites/req0320-public-mcp-start-intro/suite.md) |
-| 最后更新 | 2026-12-25 |
+| 最后更新 | 2026-12-28 |
 
 ## 背景与痛点
 
@@ -38,6 +38,6 @@
 
 ## 治理状态
 
-- **S1 草案**。委托人已逐步确认设计并授权落盘本套件。
-- **尚未 S2**：须独立终审或委托人明示确权后，才可主张终稿已确权。
-- **零运行代码变更**：未获 S3 开发授权。
+- **S4.1 UAT 进行中**。实现已落地于 `main`（`91c3fb6c7` 及 2026-12-28 对齐修复），单测、类型检查、构建与 WebUI 门禁通过。
+- **UAT 待执行**：`UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO` 的 `ST-R0` 与 `ST-01`–`ST-10` 尚未执行；UAT 跑次通过前不标 `S5`。
+- **范围**：不改 MCP 问数、Token 签发或导航 IA；术语标准 §4.19 与设计系统治理 `/start` 例外已登记。

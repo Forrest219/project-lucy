@@ -554,13 +554,13 @@ describe("HelpCenter", () => {
     });
   });
 
-  it("renders the handbook header metadata cleanly without source path or 系统帮助 breadcrumb", async () => {
+  it("renders the handbook header metadata cleanly without login/updated badges, source path, or 系统帮助 breadcrumb", async () => {
     renderHelp();
 
     const header = await screen.findByTestId("page-header");
-    expect(within(header).getByText("无需登录即可查看")).toBeInTheDocument();
+    expect(within(header).queryByText("无需登录即可查看")).not.toBeInTheDocument();
     expect(within(header).queryByText("docs/SYSTEM_HANDBOOK.md")).not.toBeInTheDocument();
-    expect(within(header).getByText(/更新时间/)).toBeInTheDocument();
+    expect(within(header).queryByText(/更新时间/)).not.toBeInTheDocument();
     expect(within(header).queryByRole("link", { name: "返回系统概览" })).not.toBeInTheDocument();
     // Single-item breadcrumb matching title="系统手册" is suppressed by PageHeader.
     expect(within(header).queryByRole("navigation", { name: "面包屑" })).not.toBeInTheDocument();
@@ -1170,9 +1170,10 @@ describe("HelpCenter · 真实手册回归", () => {
     const cutover = document.getElementById(cutoverId as string);
     expect(baseline, "§0.0 文档基线没有正文落点").toBeInTheDocument();
     expect(cutover, "§0.4 版本号说明没有正文落点").toBeInTheDocument();
+    const currentVersion = readFileSync(path.join(resolveHelpAppRoot(), "VERSION"), "utf8").trim();
     expect(baseline?.textContent ?? "").toContain("产品版本");
-    expect(baseline?.textContent ?? "").toContain(readFileSync(path.join(resolveHelpAppRoot(), "VERSION"), "utf8").trim());
-    expect(cutover?.textContent ?? "").toContain("0.30.0");
+    expect(baseline?.textContent ?? "").toContain(currentVersion);
+    expect(cutover?.textContent ?? "").toContain(currentVersion);
 
     // 手写「目录」标题本身不进入正文（侧栏已承担目录职责）。
     expect(within(article).queryByRole("heading", { name: "目录" })).not.toBeInTheDocument();
