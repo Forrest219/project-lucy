@@ -12,6 +12,12 @@
         "reason": "REQ-0207 新增在线执行器，涉及共享权限裁决、预算、并发放大和发送屏障，须复核受影响的 UAT-MIP 真实 Agent 与 MCP 场景。"
       }
     },
+    "UAT-SUITE-REQ0343-NEUTRAL-MODELING": {
+      "dir": "req0343-neutral-modeling",
+      "faces": ["mcp", "api"],
+      "mip": {"status": "local", "reason": "沿用现有授权和工具入口，建模协议协商、存储与恢复按四组认证 MCP 做局部对照，独立 HTTP 适配器仅在隔离夹具启用。"},
+      "tier": "strict"
+    },
     "UAT-SUITE-REQ0338-READ-SOURCE-FASTFAIL": {
       "dir": "req0338-read-source-fastfail",
       "faces": ["mcp"],

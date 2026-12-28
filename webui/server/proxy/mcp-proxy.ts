@@ -20,8 +20,27 @@ import { DETAIL_FETCH_TOOL, detailFetchMcpResult, detailFetchTool, parseDetailFe
 import { detailFetchIncomplete, DetailFetchSessions } from "./detail-fetch-session.js";
 import { prepareFrozenDorisDetail } from "./detail-fetch-source.js";
 import { frozenDetailConfigured } from "./detail-fetch-source-config.js";
-import { DATA_HANDOFF_PREPARE_TOOL, isDataModelingEnabled } from "../modules/data-modeling/config.js";
+import {
+  DATA_HANDOFF_PREPARE_TOOL,
+  DATA_MODELING_PREVIEW_TOOL,
+  DATA_MODELING_STATUS_TOOL,
+  GOV_STAGING_SUBMIT_TOOL, publishingCapabilities,
+  isDataModelingEnabled
+} from "../modules/data-modeling/config.js";
+import { lookupCachedFreshnessForSources } from "../modules/data-modeling/freshness-cache.js";
+import {
+  appendDataModelingInstructionsIfEnabled,
+  getDataModelingInstructionLines
+} from "../modules/data-modeling/instructions-fragment.js";
 import { dataHandoffPrepareToolDescriptor, executeDataHandoffPrepare } from "../modules/data-modeling/handoff.js";
+import {
+  dataModelingPreviewToolDescriptor,
+  dataModelingStatusToolDescriptor,
+  executeDataModelingPreview,
+  executeDataModelingStatus
+} from "../modules/data-modeling/orchestration.js";
+import { repeatedFields } from "../modules/data-modeling/transport.js";
+import { executeGovStagingSubmit, govStagingSubmitToolDescriptor } from "../modules/data-modeling/staging.js";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, stat } from "node:fs/promises";
 import { createServer, request as httpRequest, type ClientRequest, type IncomingMessage, type ServerResponse } from "node:http";
@@ -2336,6 +2355,9 @@ function localToolBuilders(
   if (frozenDetailConfigured()) builders.push({ name: DETAIL_FETCH_TOOL, build: detailFetchTool });
   if (isDataModelingEnabled()) {
     builders.push({ name: DATA_HANDOFF_PREPARE_TOOL, build: dataHandoffPrepareToolDescriptor });
+    builders.push({ name: DATA_MODELING_STATUS_TOOL, build: dataModelingStatusToolDescriptor });
+    builders.push({ name: DATA_MODELING_PREVIEW_TOOL, build: dataModelingPreviewToolDescriptor });
+    builders.push({ name: GOV_STAGING_SUBMIT_TOOL, build: govStagingSubmitToolDescriptor });
   }
   if (process.env.LUCY_ENABLE_QUESTION_TOOL !== "false") {
     builders.push({ name: "lucy_begin_question", build: lucyBeginQuestionTool });
@@ -4478,7 +4500,8 @@ export function staticCoreRuleLines(options: {
     "- In `lucy_query.dimensions` and `lucy_query.order_by`, use object entries such as `{field:\"source.field\"}`; do not use bare string arrays.",
     "- `lucy_query.filters` supports string filters and structured filters such as `{field:\"source.field\",op:\"contains\",value:\"<entity keyword>\"}`. Prefer semantic segments such as `source.segment` for common filters when available.",
     "- Some clients may serialize the whole `filters` value as JSON text; the MCP gateway strictly restores that compatibility shape. Do not generate it deliberately. `orderBy` is accepted only as an alias for canonical `order_by`; conflicting aliases fail closed.",
-    "- Interpret POC `DATE` / `DATETIME` values as Asia/Shanghai business dates when the visible source documentation says so."
+    "- Interpret POC `DATE` / `DATETIME` values as Asia/Shanghai business dates when the visible source documentation says so.",
+    ...getDataModelingInstructionLines()
   ];
 }
 
@@ -4501,10 +4524,12 @@ export const BASIC_INSTRUCTIONS_DISCOVERY_LINES: readonly string[] = [
  * （P1-74 D7，不可达时模型只会交付部分结果）。首次调用同步构建一次并驻留进程；
  * 握手路径在模块加载后即预热，降级时只是同步取值。
  */
-const prebuiltBasicInstructions = new Map<boolean, string>();
+const prebuiltBasicInstructions = new Map<string, string>();
 export function buildBasicInstructions(): string {
   const enabled = contextAdoptionInstructionsEnabled();
-  const cached = prebuiltBasicInstructions.get(enabled);
+  const dataModelingEnabled = isDataModelingEnabled();
+  const cacheKey = `${enabled ? "1" : "0"}:${dataModelingEnabled ? "1" : "0"}`;
+  const cached = prebuiltBasicInstructions.get(cacheKey);
   if (cached) return cached;
   const text = [
     "# MCP Gateway Data QA Runtime Instructions",
@@ -4517,7 +4542,7 @@ export function buildBasicInstructions(): string {
     "",
     ...BASIC_INSTRUCTIONS_DISCOVERY_LINES
   ].join("\n");
-  prebuiltBasicInstructions.set(enabled, text);
+  prebuiltBasicInstructions.set(cacheKey, text);
   return text;
 }
 
@@ -4727,7 +4752,8 @@ async function buildRoleAwareInstructionsUntimed(
     const text = hideBegin && md
       ? md.replace(/## 可选问询上报[^\n]*\n[\s\S]*?(?=\n## |$)/u, "").replaceAll("lucy_begin_question", "问询声明")
       : md;
-    return text ? applyContextAdoptionMarkdown(text) : text;
+    const base = text ? applyContextAdoptionMarkdown(text) : text;
+    return base ? appendDataModelingInstructionsIfEnabled(base) : base;
   }
   try {
     const catalogSpan = currentTrace()?.start("catalog_resolve", buildSpan);
@@ -5906,6 +5932,9 @@ async function maybeWriteHiveDivertedResponse(input: {
   // P0-4／SC-17 — Hive 成功 lucy_query 必须投影可核对块（禁止旁路静默无块）。
   if (!isError && input.toolName === "lucy_query") {
     const sourceRefs = await extractSourceRefs(input.toolName, input.toolArgs).catch(() => []);
+    const modeledFreshness = isDataModelingEnabled()
+      ? lookupCachedFreshnessForSources(sourceRefs)
+      : undefined;
     const applied = applyAnswerVerifiabilityToLucyQuery({
       originalEnvelopeWire: responseBody,
       enrichedEnvelope: JSON.parse(responseBody) as unknown,
@@ -5917,6 +5946,7 @@ async function maybeWriteHiveDivertedResponse(input: {
           : {}),
       requestPinnedCaliber: input.requestPinnedCaliber ?? { status: "none" },
       systemConstraints: systemConstraintsFromForcedFilters(input.forcedFilters),
+      ...(modeledFreshness ?? {}),
       sourceSelection: input.sourceSelection
     });
     if (!applied.ok) {
@@ -6870,6 +6900,9 @@ function projectLucyQueryAnswerVerifiability(input: {
   if (!result || typeof result !== "object" || Array.isArray(result)) return null;
   if ((result as Record<string, unknown>).isError === true) return null;
 
+  const modeledFreshness = isDataModelingEnabled()
+    ? lookupCachedFreshnessForSources(input.sourceRefs)
+    : undefined;
   const applied = applyAnswerVerifiabilityToLucyQuery({
     originalEnvelopeWire: input.originalEnvelopeWire,
     enrichedEnvelope: enriched,
@@ -6878,6 +6911,7 @@ function projectLucyQueryAnswerVerifiability(input: {
     argsBeforeRewrite: input.options.argsBeforeRewrite ?? {},
     requestPinnedCaliber: input.options.requestPinnedCaliber ?? { status: "none" },
     systemConstraints: systemConstraintsFromForcedFilters(input.options.forcedFilters),
+    ...(modeledFreshness ?? {}),
     sourceSelection: input.options.sourceSelection,
     // REQ-0221：rowCap 为全函数，失败降级为最小载荷，不影响既有装配路径。
     rowCap: buildRowCap({
@@ -8598,9 +8632,7 @@ function localInitializePayload(requestId: string | number, instructions: string
     id: requestId,
     result: {
       protocolVersion: "2024-11-05",
-      capabilities: {
-        tools: { listChanged: false }
-      },
+      capabilities: publishingCapabilities({tools: { listChanged: false }}),
       serverInfo: {
         name: "semantic-mcp-gateway",
         version: "local-fallback"
@@ -8777,6 +8809,7 @@ async function writeInitializeResponse(
       : {};
     return {
       ...result,
+      capabilities: publishingCapabilities(result.capabilities),
       serverInfo: { ...prevServerInfo, name: "semantic-mcp-gateway" },
       instructions
     };
@@ -11533,7 +11566,9 @@ async function buildDenialRepairPayload(
     //    `lucy_ops_*` 在 ACL 阶段
     //    就被判为 `tool_unclassified:` 并拒绝，不会走到这里。
     // ② 控制面自己的授权判定在 `invokeOpsTool` 内再做一次（工具级 + 逐对象）。
-    if (rpcMethod === "tools/call" && toolName && isControlPlaneTool(toolName)) {
+    // Staging has its own local submit handler and receipt. It is registered for grant validation,
+    // but does not use the generic plan/commit dispatcher.
+    if (rpcMethod === "tools/call" && toolName && toolName !== GOV_STAGING_SUBMIT_TOOL && isControlPlaneTool(toolName)) {
       const projectRoot = await resolveProjectRoot();
       const opsArgs = toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)
         ? (toolArgs as Record<string, unknown>)
@@ -12355,8 +12390,19 @@ async function buildDenialRepairPayload(
         lucySessionId: requestMeta.lucySessionId,
         lucyTurnId: requestMeta.lucyTurnId
       });
+      const responsePayload = result.ok
+        ? result.intake_status !== undefined
+          ? {
+              ...result.payload,
+              intake_status: result.intake_status,
+              ...(result.job_id ? { job_id: result.job_id } : {}),
+              ...(result.product_id !== undefined ? { product_id: result.product_id } : {}),
+              ...(result.intake_reason ? { intake_reason: result.intake_reason } : {})
+            }
+          : result.payload
+        : null;
       const responseBody = result.ok
-        ? jsonRpcToolResult(requestId, JSON.stringify(result.payload, null, 2))
+        ? jsonRpcToolResult(requestId, JSON.stringify(responsePayload, null, 2))
         : jsonRpcToolResult(requestId, result.message, {
             isError: true,
             feedback: {
@@ -12374,7 +12420,18 @@ async function buildDenialRepairPayload(
           ? "denied"
           : "error";
       const auditArgsSummary = result.ok
-        ? { handoff_id: result.handoffId, table_count: result.tables.length }
+        ? {
+            handoff_id: result.handoffId,
+            table_count: result.tables.length,
+            ...(result.intake_status !== undefined
+              ? {
+                  submit_async: true,
+                  intake_status: result.intake_status,
+                  ...(result.intake_reason ? { intake_reason: result.intake_reason } : {}),
+                  ...(result.product_id !== undefined ? { product_id: result.product_id } : {})
+                }
+              : {})
+          }
         : argsSummary;
       recordRequestAudit({
         ts: new Date().toISOString(),
@@ -12403,6 +12460,180 @@ async function buildDenialRepairPayload(
         traceId,
         identity,
         toolName: DATA_HANDOFF_PREPARE_TOOL,
+        status: outcome === "ok" ? "ok" : outcome === "denied" ? "denied" : "error",
+        startedAt: new Date(start).toISOString(),
+        turnId: requestMeta.lucyTurnId ?? null,
+        sessionId: requestMeta.lucySessionId ?? null,
+        requestId,
+        argsSummary: auditArgsSummary,
+        allowed: outcome !== "denied",
+        reason: result.ok ? "allowed" : result.reason
+      });
+      return;
+    }
+    if (toolName === DATA_MODELING_STATUS_TOOL || toolName === DATA_MODELING_PREVIEW_TOOL) {
+      const isStatus = toolName === DATA_MODELING_STATUS_TOOL;
+      const operationOptions = {
+        skipAudit: true,
+        requestId,
+        sessionId: requestMeta.lucySessionId,
+        turnId: requestMeta.lucyTurnId
+      };
+      const statusResult = isStatus
+        ? await executeDataModelingStatus(toolArgs, identity, operationOptions)
+        : null;
+      const previewResult = isStatus
+        ? null
+        : await executeDataModelingPreview(toolArgs, identity, operationOptions);
+      const result = statusResult ?? previewResult;
+      if (!result) return;
+      const responseBody = result.ok
+        ? jsonRpcToolResult(requestId, JSON.stringify(result, null, 2))
+        : jsonRpcToolResult(requestId, result.message, {
+            isError: true,
+            feedback: {
+              origin: "local",
+              reason: result.reason,
+              category: result.category,
+              traceId
+            }
+          });
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(responseBody);
+      const outcome = result.ok
+        ? "ok"
+        : result.category === "authorization"
+          ? "denied"
+          : "error";
+      let auditArgsSummary: Record<string, unknown> | undefined = argsSummary;
+      if (statusResult?.ok) {
+        auditArgsSummary = {
+          ...(argsSummary ?? {}),
+          ...(statusResult.product_id ? { product_id: statusResult.product_id } : {}),
+          ...(statusResult.handoff_id ? { handoff_id: statusResult.handoff_id } : {}),
+          source: statusResult.source,
+          ...(statusResult.sync_state ? { sync_state: statusResult.sync_state } : {})
+        };
+      } else if (previewResult?.ok) {
+        auditArgsSummary = {
+          ...(argsSummary ?? {}),
+          product_id: previewResult.product_id,
+          limit: previewResult.limit,
+          row_policy_protected: previewResult.row_policy_protected
+        };
+      }
+      recordRequestAudit({
+        ts: new Date().toISOString(),
+        userId: identity.userId,
+        client: identity.client,
+        tool: toolName,
+        argsSummary: auditArgsSummary,
+        ...queryMeta,
+        outcome,
+        errorDetail: result.ok ? undefined : result.reason,
+        executionEvidence: executionEvidenceFromObservation({
+          executed: result.ok,
+          authorizationAllowed: outcome !== "denied"
+        }),
+        durationMs: Date.now() - start,
+        responseBytes: Buffer.byteLength(responseBody),
+        responseRowCount: 0,
+        responseColumnCount: 0,
+        responseTruncated: false,
+        requestId,
+        ...requestMeta,
+        ...(await auditMeta(identity, result.ok ? "allowed" : result.reason))
+      });
+      recordMcpTraceForTool({
+        traceId,
+        identity,
+        toolName,
+        status: outcome === "ok" ? "ok" : outcome === "denied" ? "denied" : "error",
+        startedAt: new Date(start).toISOString(),
+        turnId: requestMeta.lucyTurnId ?? null,
+        sessionId: requestMeta.lucySessionId ?? null,
+        requestId,
+        argsSummary: auditArgsSummary,
+        allowed: outcome !== "denied",
+        reason: result.ok ? "allowed" : result.reason
+      });
+      return;
+    }
+    if (toolName === GOV_STAGING_SUBMIT_TOOL) {
+      const result = await executeGovStagingSubmit(identity, toolArgs, {
+        skipAudit: true,
+        requestId,
+        sessionId: requestMeta.lucySessionId,
+        ambiguousRequest: ambiguousSubmissions.has(req),
+        transportKey: normalizeHeader(req.headers['idempotency-key']) ?? undefined
+      });
+      const responseBody = result.ok
+        ? jsonRpcToolResult(
+            requestId,
+            JSON.stringify(
+              {
+                batch_id: result.batchId,
+                status: result.status,
+                deduplicated: result.deduplicated,
+                publish_id: result.publishId,
+                idempotency_key: result.idempotencyKey,
+                staged_views: result.stagedViews
+              },
+              null,
+              2
+            )
+          )
+        : jsonRpcToolResult(requestId, result.message, {
+            isError: true,
+            feedback: {
+              origin: "local",
+              reason: result.reason,
+              category: result.category,
+              traceId
+            }
+          });
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(responseBody);
+      const outcome = result.ok
+        ? "ok"
+        : result.category === "authorization"
+          ? "denied"
+          : "error";
+      const auditArgsSummary = result.ok
+        ? {
+            batch_id: result.batchId,
+            publish_id: result.publishId,
+            deduplicated: result.deduplicated,
+            view_count: result.stagedViews.length
+          }
+        : argsSummary;
+      recordRequestAudit({
+        ts: new Date().toISOString(),
+        userId: identity.userId,
+        client: identity.client,
+        tool: GOV_STAGING_SUBMIT_TOOL,
+        tables: result.ok ? result.stagedViews : undefined,
+        argsSummary: auditArgsSummary,
+        ...queryMeta,
+        outcome,
+        errorDetail: result.ok ? undefined : result.reason,
+        executionEvidence: executionEvidenceFromObservation({
+          executed: result.ok,
+          authorizationAllowed: outcome !== "denied"
+        }),
+        durationMs: Date.now() - start,
+        responseBytes: Buffer.byteLength(responseBody),
+        responseRowCount: 0,
+        responseColumnCount: 0,
+        responseTruncated: false,
+        requestId,
+        ...requestMeta,
+        ...(await auditMeta(identity, result.ok ? "allowed" : result.reason))
+      });
+      recordMcpTraceForTool({
+        traceId,
+        identity,
+        toolName: GOV_STAGING_SUBMIT_TOOL,
         status: outcome === "ok" ? "ok" : outcome === "denied" ? "denied" : "error",
         startedAt: new Date(start).toISOString(),
         turnId: requestMeta.lucyTurnId ?? null,
@@ -15842,6 +16073,8 @@ const ADMISSION_AUDIT: AdmissionAudit = {
 };
 
 /** Method / tool name / id for the ledger; never arguments or content. */
+const ambiguousSubmissions = new WeakSet<IncomingMessage>();
+
 function ledgerRequestShape(req: IncomingMessage, body: Buffer): {
   method: string;
   tool?: string;
@@ -16384,6 +16617,9 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       // T07 / Spec §5.1: durable `request_admitted` before any upstream work;
       // content is released only after a durable `response_prepared`.
       shape = ledgerRequestShape(req, admitted.body);
+      if (shape.tool === GOV_STAGING_SUBMIT_TOOL && repeatedFields(admitted.body.toString("utf8"))) {
+        ambiguousSubmissions.add(req);
+      }
       // initialize can include the Agent's visible sources in its instructions.
       const protocolOnly = admitted.route === "mcp" && req.method === "POST" &&
         (shape.method === "notifications/initialized" || shape.method === "ping");

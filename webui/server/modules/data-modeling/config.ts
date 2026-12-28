@@ -7,8 +7,38 @@
  */
 
 export const DATA_HANDOFF_PREPARE_TOOL = "data_handoff_prepare";
+export const DATA_MODELING_STATUS_TOOL = "data_modeling_status";
+export const DATA_MODELING_PREVIEW_TOOL = "data_modeling_preview";
+export const GOV_STAGING_SUBMIT_TOOL = "gov_staging_submit";
+export const DATA_MODELING_PUBLISHER_GRANT = "data_modeling_publisher";
 export const HANDOFF_SCHEMA_VERSION = "lucy-to-moz.handoff.v1";
 export const PUBLISH_SCHEMA_VERSION = "moz-to-lucy.publish.v1";
+export const PREVIEW_SCHEMA_VERSION = "moz.preview.v1";
+export const MODEL_HANDOFF = "modeling.handoff.v1";
+export const MODEL_PREVIEW = "modeling.preview.v1";
+export const MODEL_PUBLISH = "modeling.publish.v1";
+export const MODEL_PROFILE = "neutral-v1";
+export const ORIGINAL_NAMESPACE = "moz";
+export const ORIGINAL_CAPABILITIES = "moz.capabilities.v1";
+export const ORIGINAL_SYNC = "lucy_sync_state";
+
+export function neutralWrites(options: DataModelingConfigOptions = {}): boolean {
+  return (options.env ?? process.env).DW_NEUTRAL_WRITES === "1";
+}
+
+export function publishingCapabilities(base: unknown): Record<string, unknown> {
+  const caps = isRecord(base) ? base : {};
+  if (!isDataModelingEnabled()) return caps;
+  const versions = [{schema_version: PUBLISH_SCHEMA_VERSION, key_namespace: ORIGINAL_NAMESPACE}];
+  if (neutralWrites()) versions.push({schema_version: MODEL_PUBLISH, key_namespace: "modeling"});
+  return {...caps, experimental: {
+    ...(isRecord(caps.experimental) ? caps.experimental : {}),
+    "modeling.publish": versions
+  }};
+}
+
+export const MAX_PREVIEW_LIMIT = 50;
+export const DEFAULT_PREVIEW_LIMIT = 20;
 export const DEFAULT_CAPABILITIES_TIMEOUT_MS = 2_000;
 
 export interface DataModelingModuleSettings {
@@ -42,23 +72,47 @@ export function isDataModelingEnabled(options: DataModelingConfigOptions = {}): 
   }
   const env = options.env ?? process.env;
   const raw = env.LUCY_MODULE_DATA_MODELING_ENABLED?.trim().toLowerCase();
+  if (env.DW_MODULE_ENABLED != null) {
+    return env.DW_MODULE_ENABLED === "1" && (raw === undefined || raw === "true" || raw === "1");
+  }
   return raw === "true" || raw === "1";
 }
 
-export function resolveDataModelingEndpoint(options: DataModelingConfigOptions = {}): string | undefined {
-  const fromConfig = options.config?.modules?.data_modeling?.endpoint?.trim();
-  if (fromConfig) return fromConfig.replace(/\/+$/, "");
-  const env = options.env ?? process.env;
+function originalEndpoint(env: NodeJS.ProcessEnv) {
   const fromEnv = env.LUCY_MODULE_DATA_MODELING_ENDPOINT?.trim();
-  return fromEnv ? fromEnv.replace(/\/+$/, "") : undefined;
+  return fromEnv?.replace(/\/+$/, "");
+}
+
+function originalToken(env: NodeJS.ProcessEnv) {
+  const fromEnv = env.LUCY_MODULE_DATA_MODELING_TOKEN?.trim();
+  return fromEnv || undefined;
+}
+
+function connection(options: DataModelingConfigOptions) {
+  const explicit = options.config?.modules?.data_modeling;
+  if (explicit?.endpoint !== undefined || explicit?.bearerToken !== undefined) {
+    const endpoint = explicit.endpoint?.trim().replace(/\/+$/, "");
+    return {endpoint: endpoint || undefined, token: endpoint ? explicit.bearerToken?.trim() : undefined};
+  }
+  const env = options.env ?? process.env;
+  const oldEndpoint = originalEndpoint(env);
+  const oldToken = originalToken(env);
+  if (env.DW_MODULE_ENDPOINT !== undefined || env.DW_SPI_TOKEN !== undefined) {
+    const endpoint = env.DW_MODULE_ENDPOINT?.trim().replace(/\/+$/, "");
+    const token = env.DW_SPI_TOKEN?.trim();
+    if (!endpoint || !token || ((oldEndpoint || oldToken) &&
+        (oldEndpoint !== endpoint || oldToken !== token))) return {};
+    return {endpoint, token};
+  }
+  return {endpoint:oldEndpoint, token:oldEndpoint ? oldToken : undefined};
+}
+
+export function resolveDataModelingEndpoint(options: DataModelingConfigOptions = {}): string | undefined {
+  return connection(options).endpoint;
 }
 
 export function resolveDataModelingBearerToken(options: DataModelingConfigOptions = {}): string | undefined {
-  const fromConfig = options.config?.modules?.data_modeling?.bearerToken?.trim();
-  if (fromConfig) return fromConfig;
-  const env = options.env ?? process.env;
-  const fromEnv = env.LUCY_MODULE_DATA_MODELING_TOKEN?.trim();
-  return fromEnv || undefined;
+  return connection(options).token;
 }
 
 export function resolveDataModelingTimeoutMs(options: DataModelingConfigOptions = {}): number {
@@ -161,6 +215,7 @@ export async function probeDataModelingCapabilities(
     const headers: Record<string, string> = {
       accept: "application/json"
     };
+    if (neutralWrites(options)) headers["Modeling-Profile"] = MODEL_PROFILE;
     if (token) {
       headers.authorization = `Bearer ${token}`;
     }
@@ -204,7 +259,7 @@ export async function probeDataModelingCapabilities(
 
     if (
       !isRecord(body) ||
-      typeof body.schema_version !== "string" ||
+      (body.schema_version !== ORIGINAL_CAPABILITIES && body.schema_version !== "modeling.capabilities.v1") ||
       !Array.isArray(body.engines) ||
       !Array.isArray(body.sources) ||
       !Array.isArray(body.operations) ||
@@ -225,7 +280,9 @@ export async function probeDataModelingCapabilities(
     const handoffVersions = body.handoff_schema_versions.filter(
       (v): v is string => typeof v === "string"
     );
-    if (!handoffVersions.includes(requiredHandoff)) {
+    const supported = handoffVersions.includes(requiredHandoff) ||
+      (!options.requiredHandoffSchemaVersion && neutralWrites(options) && handoffVersions.includes(MODEL_HANDOFF));
+    if (!supported || handoffVersions.length !== body.handoff_schema_versions.length) {
       return {
         ok: false,
         status: "incompatible",
