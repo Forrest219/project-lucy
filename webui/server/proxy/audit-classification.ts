@@ -431,6 +431,7 @@ export function classifyAuditEvent(input: ClassifyAuditEventInput): ClassifiedAu
   const authorizationStatus: AuthorizationStatus = derivation.authorization;
 
   const error = classifyErrorCategory({
+    tool: input.tool,
     outcome,
     decisionReason: input.decisionReason,
     errorDetail: input.errorDetail,
@@ -512,6 +513,7 @@ export type ClassifiedError = {
 };
 
 export type ClassifyErrorInput = {
+  tool?: string | null;
   outcome?: string | null;
   decisionReason?: string | null;
   errorDetail?: string | null;
@@ -553,6 +555,13 @@ export function classifyErrorCategory(input: ClassifyErrorInput): ClassifiedErro
     return { category: "validation_failed", failureDimension: "用法与语义", nullReason: "not_applicable" };
   }
 
+  if (input.tool === "DELETE" && outcome === "error" && ["delete_closed_before_dispatch", "client_closed",
+    "client_closed_before_send", "client_closed_before_finish"].includes(detail)) {
+    return { category: "cancelled", failureDimension: "", nullReason: "not_applicable" };
+  }
+  if (input.tool === "DELETE" && outcome === "error" && ["delete_delivery_unverified", "response_terminal_unverified"].includes(detail)) {
+    return { category: null, failureDimension: "", nullReason: "not_applicable" };
+  }
   // A disconnected idle subscriber is a transport cancellation. This does
   // not assert user intent or successful delivery; keep the failed terminal.
   if (outcome === "error" && detail.startsWith("subscription_")) {

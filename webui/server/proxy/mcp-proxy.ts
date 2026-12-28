@@ -108,6 +108,7 @@ import {
   beginGatedResponse, installGatedResponseForAdmittedRequest, writeAuditUnavailable,
   observeResponseRelease, responseDenied, type ResponseCommitConfig
 } from "../security/response-commit.js";
+import { deleteDeliveryError } from "./delete-delivery.js";
 import { forwardDurableSubscription, type SubscriptionFailure } from "../security/sse-subscription.js";
 import { getSecurityStore } from "../security/instance.js";
 import {
@@ -15824,7 +15825,9 @@ async function buildDenialRepairPayload(
   }
 }
 
-async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admitted: AdmittedRequest): Promise<void> {
+async function handlePassthrough(
+  req: IncomingMessage, res: ServerResponse, admitted: AdmittedRequest, deleteTerminal?: Promise<string | undefined>
+): Promise<void> {
   const { identity } = admitted;
   const start = Date.now();
   const capture: AuditCapture = { attempts: [], assetRefs: [], observed: {} };
@@ -15853,29 +15856,26 @@ async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admi
     }
     throw err;
   }
-  if (finishDelete) {
-    onResponseCleanup(res, () => {
-      const status = upstream.statusCode ?? 0;
-      finishDelete(upstream.complete && status >= 200 && status < 300 &&
-        res.statusCode === status && res.writableFinished);
-    });
-  }
   pipeResponse(upstream, res, {
     agentId: identity.userId,
     workloadClass: resolveWorkloadClass(identity.workloadClass)
   });
   let settled = false;
-  const settle = (): void => {
+  const settle = (failure?: string): void => {
     if (settled) return;
     settled = true;
     const status = upstream.statusCode ?? 200;
+    const errorDetail = deleteTerminal
+      ? deleteDeliveryError(failure, status, upstream.complete, res.statusCode, res.writableFinished)
+      : status >= 400 ? `upstream_status=${status}` : undefined;
+    finishDelete?.(!errorDetail);
     recordAudit({
       ts: new Date().toISOString(),
       userId: identity.userId,
       client: identity.client,
       tool: req.method ?? "GET",
-      outcome: status >= 400 ? "error" : "ok",
-      errorDetail: status >= 400 ? `upstream_status=${status}` : undefined,
+      outcome: errorDetail ? "error" : "ok",
+      errorDetail,
       durationMs: Date.now() - start,
       requestId: "",
       operationId: admitted.ingress?.operationId,
@@ -15886,7 +15886,8 @@ async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admi
       attempts: capture.attempts
     });
   };
-  if (res.writableFinished) settle();
+  if (deleteTerminal) await deleteTerminal.then(settle);
+  else if (res.writableFinished) settle();
   else {
     onResponseCleanup(res, settle);
   }
@@ -16492,6 +16493,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       const ingressIdentity = allocateIngressIdentity({ endpointId: "mcp-http", operationPrefix: "mcp" });
       ingress = ingressIdentity;
       readWait.ingressId = ingressIdentity.operationId;
+      const admissionStart = Date.now();
       const admitted = await admitMcpRequest(req, res, ADMISSION_AUDIT, {
         skillsPassthroughEnabled,
         identifyBearer,
@@ -16549,22 +16551,25 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         }
       });
       if (!admitted.ok) return;
+      const isDelete = admitted.route === "mcp" && req.method === "DELETE";
+      const recordClosed = (errorDetail: string) => recordAudit({
+        ts: new Date().toISOString(), userId: admitted.identity.userId, client: admitted.identity.client,
+        tool: req.method ?? "unknown", outcome: "error", errorDetail,
+        durationMs: Date.now() - admissionStart, requestId: "", operationId: ingressIdentity.operationId,
+        ingressEventId: ingressIdentity.ingressEventId, endpointId: ingressIdentity.endpointId,
+        attemptId: ingressIdentity.attemptId, ingressKind: "protocol"
+      });
       if (res.destroyed || res.writableEnded) {
-        recordAudit({
-          ts: new Date().toISOString(),
-          userId: admitted.identity.userId,
-          client: admitted.identity.client,
-          tool: req.method ?? "unknown",
-          outcome: "error",
-          errorDetail: "client_closed_before_dispatch",
-          durationMs: 0,
-          requestId: "",
-          operationId: ingressIdentity.operationId,
-          ingressEventId: ingressIdentity.ingressEventId,
-          endpointId: ingressIdentity.endpointId,
-          attemptId: ingressIdentity.attemptId,
-          ingressKind: "protocol"
-        });
+        if (isDelete) {
+          // received is durable. Close that same operation without dispatching
+          // or removing ownership of a still usable session.
+          const result = await ledger.failed({
+            operationId: ingressIdentity.operationId, actor: admitted.identity.userId,
+            actorType: "agent", method: "DELETE", sessionFingerprint: admitted.identity.tokenHashPrefix
+          }, "delete_closed_before_dispatch");
+          recordClosed(result.ok ? "delete_closed_before_dispatch" : "response_terminal_unverified");
+          options.onOperationSettled?.();
+        } else recordClosed("client_closed_before_dispatch");
         return;
       }
       // T07 / Spec §5.1: durable `request_admitted` before any upstream work;
@@ -16742,7 +16747,10 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         });
         return;
       }
+      let resolveDelete: ((failure?: string) => void) | undefined;
+      const deleteTerminal = isDelete ? new Promise<string | undefined>(resolve => { resolveDelete = resolve; }) : undefined;
       const gated = await beginGatedResponse(res, {
+        onTerminal: resolveDelete,
         ledger,
         context,
         requestId: shape.requestId,
@@ -16791,13 +16799,17 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         });
         return;
       }
+      if (deleteTerminal && (res.destroyed || res.writableEnded)) {
+        recordClosed((await deleteTerminal) ?? "delete_delivery_unverified");
+        return;
+      }
       await runWithBarrier(barrier, async () => {
         if (admitted.route === "skills") {
           await handleSkillsPassthrough(req, res, admitted);
         } else if (req.method === "POST") {
           await handlePost(req, res, admitted, readWait, invokeControlPlaneTool);
         } else {
-          await handlePassthrough(req, res, admitted);
+          await handlePassthrough(req, res, admitted, deleteTerminal);
         }
       });
     } catch (err) {

@@ -349,7 +349,9 @@ export const LUCY_FIXED_CODE_PREFIXES: ReadonlySet<string> = new Set([
   "subscription_timeout", "subscription_invalid_frame", "subscription_frame_not_released",
   "subscription_delete_failed", "subscription_handshake_failed", "subscription_unknown_close",
   "subscription_closed_before_finish", "subscription_upstream_unavailable",
-  "client_closed_before_dispatch",
+  "client_closed_before_dispatch", "delete_closed_before_dispatch", "client_closed",
+  "client_closed_before_send", "client_closed_before_finish", "delete_delivery_unverified",
+  "response_terminal_unverified",
   // 被拒
   "denied_before_upstream", "catalog_unreliable", "caliber_binding_unresolved",
   "conversation_turn_write_failed", "skill_audit_unavailable",

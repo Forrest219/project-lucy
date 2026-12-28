@@ -85,6 +85,8 @@ export type GatedResponseInput = {
   config?: ResponseCommitConfig;
   /** Called once the operation reached a terminal state (e.g. to schedule projection). */
   onSettled?: () => void;
+  /** Undefined only after a durable response_delivered. Never inferred from HTTP status. */
+  onTerminal?: (failure?: string) => void;
   /** Registers real gate work: includes pending prepare AND terminal writes after transport close. */
   onWorkRegistered?: (settled: Promise<void>) => void;
   /** REQ-0219 v1.2: read-only diagnostic hook for response_timeout / client_closed* without changing gate behavior. */
@@ -291,6 +293,8 @@ class ResponseGate {
     // Early header flushes would bypass the gate.
     target.flushHeaders = () => undefined;
     res.once("close", this.beforeDeliveryClose);
+    // The transport can close while durable admission is pending.
+    if (input.onTerminal && (res.destroyed || res.writableEnded)) this.onClose();
   }
 
   private readonly beforeDeliveryClose = () => this.onClose();
@@ -461,6 +465,7 @@ class ResponseGate {
       releaseObservers.get(this.res)?.finish({ reason: "interrupted", bytes: 0 });
       releaseObservers.delete(this.res);
       this.terminalWritten = true;
+      this.input.onTerminal?.("interrupted");
       this.terminalFinished = true;
       this.finishActualWork();
       if (!this.res.destroyed && point === "response_before_send") this.res.destroy();
@@ -518,6 +523,7 @@ class ResponseGate {
       observer.finish(failure);
     }
     const operationId = this.input.context.operationId;
+    let terminalFailure: string | undefined = "response_terminal_unverified";
     try {
       await awaitAuditOrderTurn("terminal", operationId);
       if (consumeTerminalWriteFailure(operationId)) {
@@ -528,12 +534,14 @@ class ResponseGate {
       const result = kind === "delivered"
         ? await this.input.ledger.delivered(this.input.context)
         : await this.input.ledger.failed(this.input.context, reason ?? "failed");
+      if (result.ok) terminalFailure = kind === "failed" ? reason ?? "failed" : undefined;
       // A lost terminal event is closed as `interrupted` at the next boot.
       if (!result.ok) console.error(`[lucy-proxy] audit terminal not recorded op=${this.input.context.operationId} reason=${result.code}`);
     } catch (error) {
       console.error("[lucy-proxy] audit terminal threw", error instanceof Error ? error.message : "unknown");
     } finally {
       noteAuditOrderDone("terminal", operationId);
+      this.input.onTerminal?.(terminalFailure);
       this.terminalFinished = true;
       this.finishActualWork();
       this.input.onSettled?.();
