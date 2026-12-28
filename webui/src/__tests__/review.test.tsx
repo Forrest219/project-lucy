@@ -1089,9 +1089,13 @@ describe("PublishWorkbench", () => {
 
       renderWorkbench();
 
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(0);
-      });
+      // The diff query and the mutation notify React on separate timer turns.
+      await vi.waitFor(async () => {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1);
+        });
+        expect(screen.getByTestId("workbench-validation-pending")).toBeInTheDocument();
+      }, { interval: 1 });
 
       const validateButton = screen.getByTestId("workbench-validate");
       expect(validateButton).toHaveTextContent("正在校验表语义…");

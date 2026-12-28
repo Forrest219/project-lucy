@@ -81,6 +81,10 @@ describe("REQ-0251 standalone policy authority", () => {
       [{path:"finance"}, {path:"other"}]));
     app.get("/api/wiki/:key", async () => ({ allowed:true }));
     app.get("/api/metrics", async () => ({ secret:true }));
+    app.get("/api/admin/data-modeling/staging", async () => ({ batches: [] }));
+    app.get("/api/admin/data-modeling/staging/:batchId", async () => ({ preview: true }));
+    app.get("/api/admin/data-modeling/status", async () => ({ items: [] }));
+    app.post("/api/admin/data-modeling/staging/:batchId/approve", async () => ({ approved: true }));
     app.get("/api/unknown", async () => ({ secret:true }));
     app.get("/api/health", async () => ({ ok:true }));
   });
@@ -176,6 +180,26 @@ describe("REQ-0251 standalone policy authority", () => {
     expect(result.json().data.phase).toBe("active");
     return payload;
   }
+  it("discloses modeling restrictions before activation and never grants implicit batch access", async () => {
+    const staging = "/api/admin/data-modeling/staging";
+    const lifecycle = "/api/admin/data-modeling/status";
+    expect((await get(base)).json().data.unavailable_routes).toEqual(expect.arrayContaining([
+      "GET " + staging, "GET " + staging + "/:batchId", "GET " + lifecycle,
+      "POST " + staging + "/:batchId/approve"
+    ]));
+    async function assertAccess(code: number) {
+      for (const path of [staging, staging + "/batch", lifecycle]) {
+        expect((await get(path)).statusCode).toBe(code);
+      }
+      expect((await post(staging + "/batch/approve", {})).statusCode).toBe(code);
+    }
+    await assertAccess(200);
+    await activate();
+    await assertAccess(403);
+    actor = "ops";
+    await assertAccess(403);
+    expect((await get(status)).statusCode).toBe(200);
+  });
   it("keeps legacy until ACK, preserves owner governance, denies unknown endpoints and scopes Wiki output", async () => {
     expect((await get("/api/unknown")).statusCode).toBe(200);
     const first = await activate();
