@@ -3,17 +3,24 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | WebUI 存量 UI/UX 整改 Spec |
-| 文档类型 / 版本 | Spec（整改总纲）/ **v0.2-draft** |
+| 文档类型 / 版本 | Spec（存量整改台账；非全局设计基线）/ **v0.3-draft** |
 | 阶段 | S1 |
-| 状态 | **S1｜v0.2 草案（已含浏览器盘点），待委托人确认范围、批次与 §5 裁决项**。清单编号 P1-24／REQ-030-045。**本 Spec 与配对 Plan 只做优化方案，不做开发，不构成任何页面的开发授权**；各批改运行代码须各自另入子 Plan、终稿确权、委托人另发开发授权 |
-| 撰写日期 | 2026-11-14 |
+| 状态 | **S1｜v0.3 草案（已含浏览器盘点），待委托人确认范围、批次与 §5 裁决项**。清单编号 P1-24／REQ-030-045。**本 Spec 与配对 Plan 只做优化方案，不做开发，不构成任何页面的开发授权**；各批改运行代码须各自另入子 Plan、终稿确权、委托人另发开发授权 |
+| 撰写日期 | 2026-11-14（2026-12-28 补规范层级说明） |
 | 撰写人 | Claude |
 | 委托人 | zhangxingchen |
 | 基于材料 | [`webui/docs/design-system/`](../../webui/docs/design-system/README.md) 全部章节（含 2026-11-14 新增 15、16）、`webui/src/` 静态盘点（`rg` 与 `lint:url-driven-input`／`lint:terminology`）、**2026-11-14 浏览器盘点**（Lucy demo 容器，1920×1080／1440×900／1280×800）、[核对报告](../../inbox/20261114-0130-uiux-standard-audit.md)、[盘点脚本](../../inbox/uiux-browser-audit/audit.js) |
-| 适用范围 | 逐页整改的问题清单、批次、验收口径；后期每页整改均引用本 Spec 的 UXR 编号 |
+| 适用范围 | 逐页存量整改的问题清单、批次、验收口径；本文件不是全局设计标准。后期每页整改引用本 Spec 的 UXR 编号，并同时遵循 `webui/docs/design-system/` 全局基线 |
 | 输出位置 | `docs/specs/lucy-20261114-webui-uiux-remediation-spec.md` |
 | 总账 | [功能清单池](../plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md) P1-24；[需求池](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md) REQ-030-045；**不入核心分母** |
 | 实施主体 | 本 Spec 本身仅文档。整改实施主体是 `webui/src/`，不改 KTX |
+
+## 规范层级（2026-12-28）
+
+- **全局设计事实源**：`webui/docs/design-system/README.md` 及其章节，覆盖所有 WebUI 可见面（含 `/help` 文档站；`/start` 按 `99-governance.md` 的独立落地页例外）。
+- **本文件**：2026-11-14 的存量 UI/UX 整改台账，只记录当时盘点出的 `UXR-01`～`UXR-15` 与批次，不是全局设计标准，也不是版本路线图。
+- **`/help` 文档站**：现行规范见 `webui/docs/design-system/21-patterns-docs-site.md`；`UXR-15` 仅保留当时 `/help` Markdown 表格溢出的历史证据，后续变更以 21 与 `docs/ui-ux-feedback/pages/help.md` 为准。
+- **`0.45` UX/UI Roadmap**：版本范围与分波计划，不是全局设计基线。
 
 ## 闭口层级
 
@@ -263,6 +270,7 @@ New terms:
   - `/help`：Markdown 表格右边界 1289，比视口多 9px；代码块在 `pre` 内滚动（合规）。
   - 其余 20 个页面在 1280×800 下无溢出。
 - **整改意见**：`/catalog` 的滚动容器补可访问性三件套，并评估把「操作」列固定或压缩前列；`/help` 的 Markdown 表格套滚动容器。
+- **后续规范**：`/help` 的表格、代码块、目录与断点按 `webui/docs/design-system/21-patterns-docs-site.md`；本行不替代 docs-site 规范。
 - **优先级**：中。
 
 ## 5. 待委托人裁决项

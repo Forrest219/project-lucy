@@ -31,7 +31,7 @@
 
 - 不新增／删除／改名／重排一级分组、二级菜单项或页内分页 Tab。
 - 不新增产品能力、API、KTX 变更、数据库 schema 变更或指标口径变更。
-- 不做移动窄屏重排；继续遵守桌面最小可读宽度。
+- 不做管理台移动窄屏重排；管理台继续遵守桌面最小可读宽度。`/help` 文档站按 `webui/docs/design-system/21-patterns-docs-site.md` 的 docs-site 断点治理，不属于本条 28 入口版本分母。
 - 不把 Readdy 原型的 14 项侧栏、蓝灰 token 或占位页导入 Lucy。
 - 本伞形需求不授予运行代码修改权。各子项按自身确权与授权范围施工。
 - `v0.45.x` 具体补丁号未开线前，3/4、4/4 不进入运行代码施工。
@@ -42,5 +42,5 @@
 - 0.45.0 发版范围：[docs/releases/v0.45.0-scope.md](../../releases/v0.45.0-scope.md)
 - 套件刷新记录：[docs/reviews/2026-12-27-req0214-spec-suite-refresh.md](../../reviews/2026-12-27-req0214-spec-suite-refresh.md)
 - AI 飞轮 Roadmap：[docs/roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md](../../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md)
-- 设计系统：[webui/docs/design-system/README.md](../../../webui/docs/design-system/README.md)
+- 设计系统（全局设计基线）：[webui/docs/design-system/README.md](../../../webui/docs/design-system/README.md)（含 `/help` 文档站的 `21-patterns-docs-site.md`）；本条 28 入口是 v0.45 版本范围，不替代全局设计规范。
 - 存量 UXR Spec：[docs/specs/lucy-20261114-webui-uiux-remediation-spec.md](../../specs/lucy-20261114-webui-uiux-remediation-spec.md)

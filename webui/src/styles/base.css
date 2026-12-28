@@ -534,12 +534,13 @@
 
   /* AI-Native 3-column Help Docs layout (Left Nav | Focused Page | On This Page) */
   .pl-help-docs-shell {
-    @apply grid items-start gap-5;
-    grid-template-columns: 256px minmax(0, 1fr) 220px;
+    @apply grid items-start gap-8;
+    grid-template-columns: 288px minmax(0, 1fr) 264px;
   }
 
   @media (max-width: 1240px) {
     .pl-help-docs-shell {
+      @apply gap-6;
       grid-template-columns: 240px minmax(0, 1fr);
     }
     .pl-help-on-this-page {
@@ -548,7 +549,7 @@
   }
 
   .pl-help-sidebar {
-    @apply sticky top-6 flex max-h-[calc(100vh-48px)] flex-col gap-3 overflow-y-auto rounded-lg border border-border-default bg-bg-surface p-3 shadow-card;
+    @apply sticky top-[88px] flex max-h-[calc(100vh-184px)] flex-col gap-5 overflow-y-auto rounded-none border-0 bg-transparent p-0 shadow-none;
     scrollbar-width: thin;
   }
 
@@ -593,38 +594,19 @@
   }
 
   .pl-help-toc-link--active {
-    @apply relative bg-bg-selected font-medium text-fg-default;
-  }
-
-  .pl-help-toc-link--active::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 6px;
-    bottom: 6px;
-    width: 3px;
-    border-radius: 999px;
-    background: var(--token-color-accent, var(--token-color-primary, currentColor));
-  }
-
-  .pl-help-sidebar-ai-footer {
-    @apply mt-auto border-t border-border-default pt-2.5;
-  }
-
-  .pl-help-ai-pill {
-    @apply flex items-center gap-2 rounded-md border border-border-default bg-bg-base px-2.5 py-1.5 text-xs font-medium text-fg-body no-underline transition-colors hover:border-primary hover:bg-bg-muted hover:text-fg-default;
+    @apply relative bg-bg-selected font-semibold text-fg-default;
   }
 
   .pl-help-main {
-    @apply min-w-0 rounded-lg border border-border-default bg-bg-surface p-6 shadow-card;
+    @apply min-w-0 bg-transparent p-0;
   }
 
   .pl-help-article-wrap {
-    @apply mx-auto grid max-w-[820px] gap-5;
+    @apply mx-auto grid max-w-[760px] gap-8;
   }
 
   .pl-help-article-header {
-    @apply grid gap-2 border-b border-border-default pb-4;
+    @apply grid gap-3;
   }
 
   .pl-help-article-meta-row {
@@ -632,7 +614,7 @@
   }
 
   .pl-help-article-eyebrow {
-    @apply inline-flex items-center rounded-pill bg-bg-muted px-2.5 py-0.5 text-xs font-semibold text-fg-muted;
+    @apply inline-flex items-center text-[13px] font-semibold tracking-[0.01em] text-brand-strong;
   }
 
   .pl-help-article-actions {
@@ -641,19 +623,19 @@
 
   .pl-help-copy-md-btn,
   .pl-help-raw-md-link {
-    @apply inline-flex items-center gap-1.5 rounded-md border border-border-default bg-bg-base px-2.5 py-1 text-xs font-medium text-fg-body no-underline transition-colors hover:border-primary hover:bg-bg-muted hover:text-fg-default;
+    @apply inline-flex h-9 items-center gap-1.5 rounded-xl border border-border-default bg-bg-surface px-3.5 text-[13px] font-medium text-fg-body no-underline transition-colors hover:border-border-strong hover:bg-bg-muted hover:text-fg-default;
   }
 
   .pl-help-article-title {
-    @apply m-0 text-xl font-semibold tracking-tight text-fg-default;
+    @apply m-0 text-[36px] font-semibold leading-[1.2] tracking-[-0.025em] text-fg-default;
   }
 
   .pl-help-article-lead {
-    @apply m-0 text-sm leading-6 text-fg-muted;
+    @apply m-0 text-[17px] leading-[1.7] text-fg-muted;
   }
 
   .pl-help-article-source {
-    @apply flex flex-wrap items-center gap-1.5 text-xs text-fg-muted;
+    @apply flex flex-wrap items-center gap-1.5 text-[13px] text-fg-muted;
   }
 
   .pl-help-article-source code {
@@ -661,15 +643,15 @@
   }
 
   .pl-help-article-body {
-    @apply grid gap-1;
+    @apply grid gap-10;
   }
 
   .pl-help-pager {
-    @apply mt-4 grid grid-cols-2 gap-3 border-t border-border-default pt-5;
+    @apply mt-8 grid grid-cols-2 gap-4 border-t border-border-default pt-6;
   }
 
   .pl-help-pager-card {
-    @apply flex flex-col gap-1 rounded-lg border border-border-default bg-bg-base px-4 py-3 no-underline transition-colors hover:border-primary hover:bg-bg-muted;
+    @apply flex flex-col gap-1.5 rounded-xl border border-border-default bg-bg-surface px-5 py-4 no-underline transition-colors hover:border-border-strong hover:bg-bg-subtle;
   }
 
   .pl-help-pager-card--next {
@@ -677,54 +659,43 @@
   }
 
   .pl-help-pager-label {
-    @apply inline-flex items-center gap-1 text-xs text-fg-muted;
+    @apply inline-flex items-center gap-1 text-[13px] text-fg-muted;
   }
 
   .pl-help-pager-title {
-    @apply text-sm font-medium text-fg-default;
+    @apply text-[15px] font-medium text-fg-default;
   }
 
   .pl-help-on-this-page {
-    @apply sticky top-6 max-h-[calc(100vh-48px)] overflow-y-auto;
+    @apply sticky top-[88px] max-h-[calc(100vh-184px)] overflow-y-auto;
   }
 
   .pl-help-otp-card {
-    @apply grid gap-2 border-l border-border-default pl-3.5;
-  }
-
-  .pl-help-otp-title {
-    @apply text-xs font-semibold uppercase tracking-wider text-fg-muted;
-  }
-
-  .pl-help-otp-nav {
     @apply grid gap-1;
   }
 
+  .pl-help-otp-title {
+    @apply text-[14px] font-semibold tracking-normal text-fg-default;
+  }
+
+  .pl-help-otp-nav {
+    @apply grid gap-0.5;
+  }
+
   .pl-help-otp-link {
-    @apply relative block rounded-sm py-1 pl-2.5 text-xs leading-snug text-fg-muted no-underline transition-colors hover:text-fg-default;
+    @apply relative block py-1 text-[14px] leading-6 text-fg-muted no-underline transition-colors hover:text-fg-default;
   }
 
   .pl-help-otp-link--level-3 {
-    @apply pl-4;
+    @apply pl-3;
   }
 
   .pl-help-otp-link--level-4 {
-    @apply pl-4 text-xs;
+    @apply pl-6;
   }
 
   .pl-help-otp-link.is-active {
     @apply font-medium text-fg-default;
-  }
-
-  .pl-help-otp-link.is-active::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 4px;
-    bottom: 4px;
-    width: 2px;
-    border-radius: 999px;
-    background: var(--token-color-accent, var(--token-color-primary, currentColor));
   }
 
   .pl-help-search-result-head {

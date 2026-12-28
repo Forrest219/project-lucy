@@ -76,7 +76,7 @@ function HelpHeader() {
           aria-current={isTopicActive(id) ? "page" : undefined}>{label}</Link>)}
       </nav>
       {version && <span className="notranslate text-xs text-fg-muted" translate="no">{version}</span>}
-      <a href="/overview" className="pl-btn pl-btn--secondary pl-btn--sm" title="进入 Lucy 管理台（需管理员登录）">返回系统概览</a>
+      <a href="/overview" className="pl-btn pl-btn--secondary pl-btn--sm" title={`进入 ${brand} 管理台（需管理员登录）`}>返回系统概览</a>
     </div>
   </header>;
 }

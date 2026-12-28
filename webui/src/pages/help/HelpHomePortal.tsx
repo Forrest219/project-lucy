@@ -13,7 +13,7 @@ const tasks = [
     links: [["可用工具", "available-tools"], ["接入自检", "onboarding-self-check"], ["技术问答", "mcp-technical-faq"]] }
 ] as const;
 const frequent = [
-  ["忘记管理员密码", "admin-break-glass"], ["排查故障", "troubleshooting"], ["AI Resources", "ai-resources"],
+  ["忘记管理员密码", "admin-break-glass"], ["排查故障", "troubleshooting"], ["AI 文档接口", "ai-resources"],
   ["系统架构图", "architecture-topology"], ["文档流转图", "product-architecture-diagrams"]
 ] as const;
 const questions = [

@@ -10,7 +10,7 @@
 
 ### 0.0 文档基线（自动同步）
 
-下表记录当前手册对应的产品与组件版本基线，随发布版本自动校验同步。
+下表记录当前手册对应的产品与组件版本基线，由 `npm run lint:handbook-baseline` 对照事实源校验；版本或组件升级后须同步更新本表，否则门禁失败。
 
 | 字段 | 当前值 | 来源 |
 | --- | --- | --- |
@@ -468,13 +468,13 @@ HTTP `200` 也可能带 JSON-RPC `error` 或工具 `result.isError=true`，所�
 
 #### Q13：如何核对实现，升级后怎样避免文档漂移？
 
-以下路径均相对仓库根目录，函数名比易漂移的行号更适合后续检索。先检出本节声明的完整提交再阅读；不要用工作区新增代码倒推该 HEAD 已具备相应能力。
+以下路径均相对仓库根目录，函数名比易漂移的行号更适合后续检索。先按当前运行实例的构建提交（管理台「系统设置 / 版本信息」`/admin/version`）或当前仓库 `HEAD` 核对；不要用工作区未提交改动倒推已发布版本具备相应能力。
 
 | 要核对的事实 | 实现入口／定位 |
 | --- | --- |
 | 捆绑依赖与连接字段 | `Dockerfile` 的 `KTX_VERSION`；`ktx.yaml.example`；demo 模板中的连接配置 |
 | 身份与 Token | `webui/server/proxy/identity.ts` 的 `identifyRequestDetailed`；`token-expiry.ts` |
-| 工具全集和分类 | `webui/server/proxy/acl.ts` 的 `ABSOLUTE_DENY_TOOLS`、`DATA_PLANE_TOOLS`、`META_TOOLS`；`webui/server/ops/control-plane.ts` |
+| 工具全集和分类 | `webui/server/mcp/tool-registry.ts` 的 `TOOL_REGISTRY`；`webui/server/proxy/acl.ts` 的 `ABSOLUTE_DENY_TOOLS`、`DATA_PLANE_TOOLS`、`META_TOOLS`；`webui/server/ops/control-plane.ts` |
 | 指导与工具参数 | `webui/server/proxy/mcp-proxy.ts` 的 `buildRoleAwareInstructionsUntimed`、`staticCoreRuleLines`、`lucyQueryTool`、`filterAndAddAllowedTools`；`webui/config/data-qa-instructions.md` |
 | 调用授权与行约束 | `webui/server/proxy/acl.ts` 的 `authorizeAndRewrite`；`row-policy.ts` 的 `applyLucyQueryForcedFilters` |
 | 问询触发与口径 | `webui/server/proxy/caliber-binding.ts` 的 `bindingMatchesText`、`checkCaliberBindingGate`；`source-ambiguity-gate.ts` |
@@ -890,7 +890,7 @@ PUT /api/connections/:connId/enabled-tables
 
 #### WebUI 与 ktx.yaml 的职责边界
 
-> WebUI 支持新建连接与编辑服务器地址，并将配置落盘到 `ktx.yaml`、密码持久化为 `file:` 引用（不回读密码明文）。物理连接的事实源始终是 `ktx.yaml`，凭据事实源是 `.ktx/secrets/`、环境变量或 Docker secrets；手工编辑文件可作为高级或灾备路径。
+> WebUI 支持新建连接声明与编辑服务器地址，并将配置落盘到 `ktx.yaml`、密码持久化为 `file:` 引用（不回读密码明文），不承担物理数据库连接的创建与凭据管理。物理连接的事实源始终是 `ktx.yaml`，凭据事实源是 `.ktx/secrets/`、环境变量或 Docker secrets；手工编辑文件可作为高级或灾备路径。
 
 | 角色 | 负责的事 | 不负责的事 |
 | --- | --- | --- |
@@ -2564,13 +2564,17 @@ npx tsx webui/server/eval/offline-batch-main.ts --suite evals/<domain>/eval/<dom
 evals/<domain>/eval/<domain>-eval-cases.yaml
 ```
 
-已有 domain：
+已有评测套件（放在 `<contentRoot>/evals/<domain>/eval/<domain>-eval-cases.yaml` 才会被评测页自动发现）：
 
 | domain | 文件 |
 | --- | --- |
 | `superstore` | `evals/superstore/eval/superstore-eval-cases.yaml` |
-| `finance_demo` | `evals/finance_demo/eval/finance_demo-eval-cases.yaml` |
-| `analytics_demo` | `evals/analytics_demo/eval/analytics_demo-eval-cases.yaml` |
+| `asset` | `evals/asset/eval/asset-eval-cases.yaml` |
+| `cash` | `evals/cash/eval/cash-eval-cases.yaml` |
+| `chatbi_intl` | `evals/chatbi_intl/eval/chatbi_intl-eval-cases.yaml` |
+| `gpu` | `evals/gpu/eval/gpu-eval-cases.yaml` |
+| `pl` | `evals/pl/eval/pl-eval-cases.yaml` |
+| `token` | `evals/token/eval/token-eval-cases.yaml` |
 
 Run 启动 API：
 
@@ -2632,7 +2636,7 @@ POST /api/eval/runs
 **采纳预检**
 
 - 预览 YAML 草案的字段结构（`query` 留空必须由人写；过滤值与客户版本字符串不出现）。
-- 标注目标 domain（自动从语义层解析；解析失败需手工选择 `superstore`、`finance_demo` 等已注册 domain）。
+- 标注目标 domain（自动从语义层解析；解析失败需手工选择 `superstore`、`asset`、`cash`、`pl` 等评测页已发现 domain）。
 - 确认后才 `POST /api/eval/field-questions/:id/promote`；服务返回草稿，人在 `/eval/cases/:domain/:caseId` 编辑保存。
 - 候选采纳**不**自动触发评测运行；评测用例保存后，需到 `/eval/runs` 手动跑批（离线跑批命令见 §3.6 主体）。
 
@@ -3755,7 +3759,7 @@ Skill 状态（草稿 / 已发布 / 已停用）只是 frontmatter 字段，**�
 - **存储结构**：指标按业务域落盘为 `<contentRoot>/metrics/<domain>.yaml`（可选目录；目录不存在时页面展示空态而不报错）。
 - **渐进式编辑**：抽屉分为「基础口径」「表与语义绑定（可选）」「Agent 避坑与校验（可选）」。先填写指标名称、业务域、口径说明与负责人保存草稿，英文标识可自动生成并修改；需要时再展开表绑定与 Agent 指引。
 - **状态含义**：治理状态为「草稿 / 已认证 / 已废弃」，绑表进度为「未绑表 / 部分绑定 / 已绑表」，两者独立。引用断链与同义词冲突由健康提示披露，不会自动改写治理状态或阻断原表发布。
-- **批量导入**：支持 CSV 文件或文本导入、UTF-8 BOM 模板下载与预检（`dryRun`），单次最多 500 行 / 2 MiB；已认证或已废弃指标默认受保护，导入时跳过覆盖并报告明细（暂不支持直接上传 `.xlsx` 文件，请先另存为 UTF-8 CSV）。
+- **批量导入**：主入口支持原生 `.xlsx` 与兼容 UTF-8 CSV（7 列、4 项必填：指标名称、业务域、口径说明、负责人），提供 Excel / CSV 模板下载与 `dryRun` 预检；单次最多 500 行，原始文件上限 10 MiB，规范化导入请求上限 2 MiB。已认证或已废弃指标默认受保护，导入时跳过覆盖并报告明细。
 - **角色权限**：所有者（`owner` 或开放模式）具备完整读写与导入权限；运维（`operator`）为只读浏览态，写操作接口返回 `403 OWNER_REQUIRED`。
 - **查询边界**：清单维护不修改 `semantic-layer/` 或触发发布工作台重载。`metric_search` / `metric_get` 是旁路只读发现工具，由默认关闭的 `LUCY_METRICS_MCP_ENABLED` 控制，面向已认证指标并按角色及来源权限过滤；既有查数继续走 `lucy_read_source` → `lucy_query`，无需强制先调用指标工具。
 
