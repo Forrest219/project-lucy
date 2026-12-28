@@ -3,11 +3,38 @@ import assert from "node:assert/strict";
 import { fact, inspectReceipts, checkQuery } from "./mcp-inquiry-performance-agent-oracle.mjs";
 import { demoBreakdown } from "./mcp-inquiry-performance-demo-oracle.mjs";
 
-export const scopeVersion = "uat-scope-v1";
+const firstVersion = "uat-scope-v1";
+export const scopeVersion = "uat-scope-v2";
 export function checkVersion(version, traces) {
-  assert(version === undefined || version === scopeVersion);
-  for (const t of traces) assert.equal(Object.hasOwn(t.verdict, "axes"), version === scopeVersion);
-  return version === scopeVersion;
+  assert(version === undefined || version === firstVersion || version === scopeVersion);
+  for (const t of traces) {
+    assert.equal(Object.hasOwn(t.verdict, "axes"), version !== undefined);
+    for (const e of t.events ?? [])
+      if (e.type === "discovery") {
+        assert.equal(Object.hasOwn(e, "listed"), version === scopeVersion);
+      }
+  }
+  return version !== undefined;
+}
+
+const required = ["data_catalog_list", "data_schema_get", "data_query_run"].map((n) => "mcp__lucy__" + n);
+function listError(events, calls, version) {
+  if (version === firstVersion)
+    return calls.some((c) => !required.includes(c.name)) ? "unverified_tool" : null;
+  const snapshots = events.filter((e) => e.type === "discovery");
+  const snapshot = snapshots[0];
+  const names = snapshot?.listed;
+  if (
+    snapshots.length !== 1 ||
+    !Array.isArray(names) ||
+    names.length !== snapshot.count ||
+    new Set(names).size !== names.length ||
+    !required.every((n) => names.includes(n)) ||
+    names.some((n) => typeof n !== "string" || !/^mcp__lucy__[a-zA-Z0-9_.-]+$/.test(n))
+  )
+    return "inventory_unverified";
+  // A listed auxiliary operation cannot substitute for a verified query or definition.
+  return calls.some((c) => !names.includes(c.name)) ? "unverified_tool" : null;
 }
 
 // Display policy is for declared display contracts only. No fallback from raw JSON.
@@ -231,15 +258,14 @@ export function scopedFirstQuery({ testCase, turnIndex, event, events }) {
   );
 }
 
-function evidenceError(input, truth) {
+function evidenceError(input, truth, version) {
   const { events, testCase, turnIndex, finalAnswer } = input;
   if (!input.ready) return "discovery_unverified";
   if (!input.hostOk) return "host_failed";
   if (!input.sameHostSession || !input.attemptId) return "missing_or_changed_session";
   const calls = events.filter((e) => e.type === "tool");
-  // checkReadiness has verified these three exact names in this turn's Lucy snapshot.
-  if (calls.some((e) => !/^mcp__lucy__(data_catalog_list|data_schema_get|data_query_run)$/.test(e.name)))
-    return "unverified_tool";
+  const inventory = listError(events, calls, version);
+  if (inventory) return inventory;
   if (!turnIndex && !calls.length) return "no_tool_on_legal_path";
   const { reason, queries, schemas } = inspectReceipts(events);
   if (reason) return reason;
@@ -294,7 +320,8 @@ function performanceStatus(input, truth) {
   return Number.isFinite(latency) && latency >= 0 && latency <= answerMs ? pass : blocked;
 }
 
-export function createScopedJudge() {
+export function createScopedJudge(version = scopeVersion) {
+  assert(version === scopeVersion || version === firstVersion);
   const progress = new Map();
   return (input) => {
     const { testCase, turnIndex: i } = input;
@@ -303,7 +330,7 @@ export function createScopedJudge() {
     const truth = fact(testCase, i);
     assert(truth, "unknown PR task");
     const a = scoreAnswer(input.finalAnswer, truth, testCase, i);
-    const error = evidenceError(input, truth);
+    const error = evidenceError(input, truth, version);
     const toolFault = [
       "tool_error",
       "no_tool_on_legal_path",

@@ -58,13 +58,14 @@ export function readinessInput(stdin, question, {interval = 250, deadline = 12_0
 }
 
 // Keep only fixed facts in the private trace. No raw server configuration.
-export function readinessEvent(event) {
+export function readinessEvent(event, { captureList = false } = {}) {
   if (event?.type !== "system" || event.subtype !== "init") return null;
   const lucy = (event.mcp_servers ?? []).filter(s => s?.name === "lucy");
   const status = lucy.length === 1 ? lucy[0].status : "unknown";
   const names = new Set((event.tools ?? []).filter(t=>typeof t === "string" && t.startsWith("mcp__lucy__")));
   return {type:"discovery",sessionId:event.session_id,
     status:["connected","pending","failed"].includes(status) ? status : "unknown",
+    ...(captureList ? {listed:[...names].sort()} : {}),
     count:names.size,catalog:names.has("mcp__lucy__data_catalog_list"),
     schema:names.has("mcp__lucy__data_schema_get"),query:names.has("mcp__lucy__data_query_run")};
 }

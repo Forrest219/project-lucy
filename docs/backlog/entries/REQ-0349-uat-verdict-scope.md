@@ -14,3 +14,7 @@
 - 决定｜独立校准并保留旧判。以只返回正确的区域利润率与缺漏非退货组为正反例，沿用 [MIP 分级](../../governance/spec-and-ledger-governance.md#mip-分级验收)。若误差或资格缺口仍在，保留原需求阻断。
 
 [Spec](../../specs/lucy-20261228-req0349-uat-verdict-scope-spec.md) · [Plan](../../plans/lucy-20261228-req0349-uat-verdict-scope-plan.md)
+
+### 实测后的决策
+
+`cf05b13f1` 首轮关联追问触发 `unverified_tool`。对照审计窗口有一次合法 `data_query_explain`，当轮仅留必需三项及工具总数，不能反推完整发现清单。新增假设是把就绪所需的最小能力误作允许调用的全集。保留 v1 首判，v2 在私有原件留存同一轮的实际清单，验证清单外调用仍阻断、清单内辅助调用不能代替查询。取证结构变化后独立复跑原分母，旧样本不补造发现数据。

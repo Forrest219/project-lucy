@@ -56,6 +56,11 @@ import {
   scopeVersion,
   checkVersion,
 } from "../lib/mcp-inquiry-performance-scope.mjs";
+const snapshot = (extra = []) => ({
+  type: "discovery",
+  count: 3 + extra.length,
+  listed: ["data_catalog_list", "data_schema_get", "data_query_run", ...extra].map((n) => "mcp__lucy__" + n),
+});
 const run = (rows) => {
   const judge = createScopedJudge();
   return rows.map((r) =>
@@ -66,7 +71,7 @@ const run = (rows) => {
       duration: 100,
       startedAt: 0,
       answerMs: 90,
-      events: r.events.map((e, i) => ({ ...e, atMs: i + 10 })),
+      events: [snapshot(), ...r.events].map((e, i) => ({ ...e, atMs: i + 10 })),
     }),
   );
 };
@@ -289,4 +294,45 @@ test("an ambiguous intermediate receipt is not repaired by a successful retry", 
   assert.equal(v.reason, "query_not_bound");
   assert.equal(v.axes.performance, "BLOCKED");
   assert(!scopedFirstQuery({ ...r, event: valid }));
+});
+
+import { readinessEvent } from "../lib/mcp-inquiry-performance-readiness.mjs";
+test("the mandatory three do not exhaust the real session inventory", () => {
+  const row = inputs("QB-BIZ-01")[0];
+  const extra = [
+    { type: "tool", name: "mcp__lucy__data_query_explain", hostToolId: "help" },
+    { type: "tool_result", hostToolId: "help", result: { ok: true } },
+  ];
+  const event = {
+    type: "system",
+    subtype: "init",
+    session_id: "a",
+    mcp_servers: [{ name: "lucy", status: "connected" }],
+    tools: [...snapshot(["data_query_explain"]).listed, "mcp__other__tool"],
+  };
+  const full = readinessEvent(event, { captureList: true });
+  assert.equal(full.listed.length, 4);
+  const assess = (discovery, tools = row.events, version = scopeVersion) =>
+    createScopedJudge(version)({
+      ...row,
+      ready: true,
+      hostOk: true,
+      startedAt: 0,
+      duration: 100,
+      answerMs: 90,
+      events: [discovery, ...extra, ...tools].map((e, i) => ({ ...e, atMs: 10 + i })),
+    });
+  assert.equal(assess(full).verdict, "correct");
+  assert.equal(assess(snapshot()).reason, "unverified_tool");
+  assert.equal(assess({ ...full, count: 2 }).reason, "inventory_unverified");
+  assert.equal(
+    assess({ ...full, listed: [...full.listed.slice(1), full.listed[1]] }).reason,
+    "inventory_unverified",
+  );
+  assert.equal(assess(full, row.events.slice(2)).reason, "no_query_receipt");
+  const old = readinessEvent(event);
+  assert.equal(assess(old).reason, "inventory_unverified");
+  assert.equal(assess(old, row.events, "uat-scope-v1").reason, "unverified_tool");
+  assert.throws(() => checkVersion(scopeVersion, [{ events: [old], verdict: { axes: {} } }]));
+  assert.throws(() => checkVersion("uat-scope-v1", [{ events: [full], verdict: { axes: {} } }]));
 });

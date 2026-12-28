@@ -71,7 +71,7 @@ selected.adapter.mod = {
   },
   parseStreamEvent(line) {
     let discovery;
-    try { discovery = readinessEvent(JSON.parse(line)); } catch { return null; }
+    try { discovery = readinessEvent(JSON.parse(line), {captureList:true}); } catch { return null; }
     if (discovery) return discovery;
     const events = adapter.parseStreamEvent(line);
     if (!Array.isArray(events)) {

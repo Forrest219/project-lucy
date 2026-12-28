@@ -13,7 +13,7 @@ import { businessDigest, verifyBusinessProfile, verifyBusinessTurn, attributeTur
 import { readinessVersion, checkReadiness, matchesHostClock } from "./lib/mcp-inquiry-performance-readiness.mjs";
 
 const sha = x => "sha256:" + createHash("sha256").update(x).digest("hex");
-import { createScopedJudge, scopedFirstQuery, checkVersion } from "./lib/mcp-inquiry-performance-scope.mjs";
+import { createScopedJudge, scopedFirstQuery, checkVersion, scopeVersion as inventoryVersion } from "./lib/mcp-inquiry-performance-scope.mjs";
 
 const raw = readFileSync(process.argv[2]);
 const { result, protocolDigest: digest, fingerprints, traces, readinessVersion: mode, scopeVersion } = JSON.parse(raw);
@@ -34,7 +34,7 @@ assert.equal(fingerprints.configDigest, sha(JSON.stringify([expected.configDiges
 if (!original || fingerprints.fixtureDigest) assert.equal(fingerprints.fixtureDigest, fixture);
 const scenarios = selectScenarios({ contract, trigger: "pr" }).scenarios.filter(s => s.lane.includes("agent"));
 const checkResult = scoped ? scopedFirstQuery : firstVerifiedQuery;
-const judge = scoped ? createScopedJudge() : createDemoAgentJudge(), groups = [], turns = [], sessions = new Set();
+const judge = scoped ? createScopedJudge(scopeVersion) : createDemoAgentJudge(), groups = [], turns = [], sessions = new Set();
 assert.equal(scenarios.length, 5);
 assert.equal(result.attempts.length, 15);
 assert.equal(traces.length, 33);
@@ -85,6 +85,7 @@ for (const s of scenarios) {
       if (!original && index === 0 && first) assert.equal(a.firstCorrectResultMs, firstMs);
       if (scoped && v.axes.performance === "PASS") assert(integrity && clockValid);
       if (v.verdict !== "correct" || !integrity || !clockValid) ok = false;
+      const listed = events.find(e => e.type === "discovery")?.listed;
       turns.push({
         attempt: a.attemptId, scenario: s.scenarioId, index, sessionValid, integrity, clockValid,
         names: events.filter(e => e.type === "tool").map(e => e.name),
@@ -95,6 +96,10 @@ for (const s of scenarios) {
         answerDigest: sha(t.finalAnswer), traceDigest: sha(JSON.stringify(events)),
         first: t.oracleReason, check: v.verdict, reason: v.reason,
         ...(scoped ? { axes: v.axes } : {}),
+        ...(scopeVersion === inventoryVersion ? {
+          listedCount: Array.isArray(listed) ? listed.length : 0,
+          unlistedCalls: events.filter(e => e.type === "tool" && !(Array.isArray(listed) && listed.includes(e.name))).length
+        } : {}),
         observation: attributeTurn({events, ready: mode ? ready : false, integrity, reason: v.reason})
       });
     }
