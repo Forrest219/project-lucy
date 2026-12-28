@@ -27,6 +27,54 @@ const comparison=new RegExp(
   "(?:2025年)?12月(?:的)?销售额为[¥￥]?("+money+")"+
   "[，,](?:下降|减少|下滑|下跌)[¥￥]?("+money+")[，,](?:降幅|跌幅)为(-\\d+\\.\\d)[%％]$"
 );
+// A separate dated headline and a dated amount/rate clause may corroborate
+// a monthly table without a rate column. Never borrow an adjacent metric's rate.
+const salesHeadline=/^(?:2025年)?12月相比(?:2025年)?11月[：:]销售额环比下降(\d+\.\d)[%％]$/;
+const salesDetail=new RegExp("^(?:2025年)?12月较(?:2025年)?11月[：:]销售额减少("+money+")[（(]下降("+String.raw`\d+\.\d`+")[%％][）)]$");
+function datedSalesSummary(lines,header,separator,rows,nov,dec){
+  if(!same(header.slice(0,2),["月份","销售额"])||new Set(header).size!==header.length||
+    !header.slice(2).every(h=>["订单数","客单价","利润"].includes(h))||
+    !separator.every(v=>/^:?-+:?$/.test(v))||![separator,...rows].every(row=>row.length===header.length)||
+    !same(rows.map(r=>r[0]),["2025-10","2025-11","2025-12"]))return false;
+  if(![nov,dec].every((value,i)=>{
+    const parsed=currency.exec(rows[i+1][1]);
+    return parsed&&matches(parsed[1],value,0.005);
+  }))return false;
+
+  let headline,detail;
+  for(const line of lines.filter(l=>!l.includes("|"))){
+    const prose=line.replaceAll("**","").replace(/^[-*] +/,"").replace(/\s/g,"");
+    if(!prose)continue;
+    const title=salesHeadline.exec(prose);
+    if(title){
+      if(headline)return false;
+      headline=title[1];
+      continue;
+    }
+    for(const clause of prose.split(/[。；;！!？?]/)){
+      if(!clause)continue;
+      const claim=salesDetail.exec(clause);
+      if(claim){
+        if(detail||!matches(claim[1],nov-dec,0.005))return false;
+        detail=claim[2];
+        continue;
+      }
+      // A separate comparison for the preceding interval has no bearing
+      // on December. Never ignore a second target-period sales assertion.
+      if(/^11月较10月[：:]销售额增长\d+\.\d[%％](?:，订单数增长\d+\.\d[%％])?$/.test(clause))continue;
+      // A month number alone is not a competing sales value. Percentages
+      // attributed to profit before a comma must not attach to later prose.
+      if(/环比|同比|降幅|跌幅/.test(clause))return false;
+      if(clause.includes("销售额")){
+        const metric=clause.slice(clause.indexOf("销售额"));
+        if(/[\d%％]|上升|上涨|增长|增加|并未|未降|持平|没有|不降/.test(metric))return false;
+        if(/[\d.]+[%％][^，,：:]*销售额/.test(clause))return false;
+      }
+    }
+  }
+  return !!headline&&detail===headline&&matches("-"+headline,(dec/nov-1)*100,0.05);
+}
+
 function monthlySalesChange(lines,header,separator,rows,nov,dec){
   const prefix=["月份","销售额","环比变化"];
   if(!same(header.slice(0,3),prefix)||new Set(header).size!==header.length||
@@ -64,6 +112,7 @@ export function calendarChange(turns,data,truth){
   if(table.length<3||table.some(l=>!l.startsWith("|")||!l.endsWith("|"))||
     !same(lines.slice(lines.indexOf(table[0]),lines.indexOf(table[0])+table.length),table))return false;
   const [header,separator,...rows]=table.map(cells);
+  if(header[0]==="月份"&&header[2]!=="环比变化")return datedSalesSummary(lines,header,separator,rows,nov,dec);
   if(header[0]==="月份")return monthlySalesChange(lines,header,separator,rows,nov,dec);
   if(!same(header.slice(0,3),["指标","2025-11","2025-12"])||
     !/^(?:变化|增减|变动|差异|差额|对比|增量)$/.test(header[3])||

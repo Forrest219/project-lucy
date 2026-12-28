@@ -169,3 +169,48 @@ test("a valid one-decimal rounding still fails outside the independent numeric t
     assert.equal(calendarChange(turns,active,amounts),expected);
   }
 });
+
+const withSummary=()=>{
+  const turns=make();
+  turns[2].answer=[
+    `**12 月相比 11 月：销售额环比下降 ${pct.slice(1)}%**`,
+    "|月份|销售额|订单数|客单价|利润|","|---|---|---|---|---|",
+    "|2025-10|30,568.58|24|1,273.69|5,394.58|",
+    `|2025-11|${fmt(nov)}|27|1,327.78|7,551.76|`,
+    `|2025-12|${fmt(dec)}|22|1,106.58|5,922.47|`,
+    "- 11 月较 10 月：销售额增长 17.3%，订单数增长 12.5%。",
+    `- 12 月较 11 月：销售额减少 ${fmt(nov-dec)}（下降 ${pct.slice(1)}%）；订单数减少 5 单（下降 18.5%），客单价下降 221.20（下降 16.7%）。`,
+    "- 12 月利润较 11 月下降 21.6%。利润率从 21.1% 升至 24.3%，销售额与单量同步收缩。",
+    "需要进一步分析 12 月销售额下滑的来源？"
+  ].join("\n");
+  return turns;
+};
+test("dated summary and dated sales delta must agree with both monthly rows and query proofs",()=>{
+  const t=withSummary(),copy=structuredClone(t);
+  assert.ok(calendarChange(t,data,truth));
+  assert.deepEqual(t,copy);
+  for(const i of [0,1]){
+    const bad=withSummary();bad[i].payloads=[];
+    assert.equal(calendarChange(bad,data,truth),false);
+  }
+});
+test("monthly summary rejects shifted columns, borrowed rates, ambiguous periods and conflicting claims",()=>{
+  for(const [a,b] of [
+    ["12 月相比 11 月","11 月相比 12 月"],["12 月较 11 月","12 月较 10 月"],
+    ["12 月相比","2024年12 月相比"],["2025-11","2025-10"],["2025-12","2024-12"],
+    ["销售额|订单数","订单数|销售额"],["销售额环比","利润环比"],["环比下降","同比下降"],
+    ["环比下降","环比并未下降"],["销售额减少","订单数减少"],["（下降","（增加"],
+    ["（下降 32.1%）","；订单数下降 32.1%"],["32.1%","32.2%"],["32.1%","-32.1%"],
+    [fmt(nov),fmt(nov+0.02)],[fmt(dec),fmt(dec-0.02)],[fmt(nov-dec),fmt(nov-dec+0.02)],
+    ["下降 32.1%）","下降 32.2%）"],["12 月利润","12 月销售额"]
+  ]){
+    const t=withSummary();t[2].answer=t[2].answer.replace(a,b);
+    assert.equal(calendarChange(t,data,truth),false,a);
+  }
+  for(const extra of ["12月销售额增长32.1%。","销售额下降31.9%。","销售额增长。","12月销售额持平。","利润率为24%，销售额下降7%。","12月相比11月：销售额环比下降32.1%"]){
+    const t=withSummary();t[2].answer+="\n"+extra;
+    assert.equal(calendarChange(t,data,truth),false,extra);
+  }
+  const rounded=withSummary();rounded[2].answer=rounded[2].answer.replaceAll("32.1%","32.2%");
+  assert.equal(calendarChange(rounded,data,truth),false);
+});

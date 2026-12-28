@@ -2,6 +2,10 @@
  * No part of the upstream message (in particular, its available columns) is returned.
  */
 export const aggregateHints = {
+  aggregate_join_fanout: {
+    message: "跨表过滤会通过一对多关联重复计算度量，已停止聚合。",
+    action: "不要原样重试。保留所需过滤条件与统计粒度，优先在同一来源使用已声明的指标。若无等价的已授权指标，请说明无法计算，不要移除过滤条件或手工合计。"
+  },
   aggregate_self_reference: {
     message: "临时度量的输出名与表达式中的字段同名，出现循环引用。",
     action: "请保留原聚合函数，用 source.column 引用可见字段，为结果另取唯一名称，并同步更正引用该名称的排序项。"
@@ -33,6 +37,19 @@ export function aggregateFailureReason(payload: unknown, args: unknown): Aggrega
   const item: unknown = result.content[0];
   if (!record(item) || item.type !== "text" || typeof item.text !== "string" || item.text.length > 8192) return;
   const text = item.text;
+  // Bind both sides of the exact planner diagnostic to the actual request.
+  const fanout = /^Filter on '([\p{L}_][\p{L}\p{N}_]*)' requires a one_to_many join from measure source '([\p{L}_][\p{L}\p{N}_]*)', which would cause incorrect aggregation \(fanout\)\. Consider rewriting the filter as a subquery or adding the filter source as a dimension source\.$/u.exec(text);
+  if (fanout && fanout[1] !== fanout[2] && Array.isArray(args.filters)
+    && args.filters.some(f => record(f) && typeof f.field === "string" && f.field.startsWith(fanout[1]+".")
+      && /^[\p{L}_][\p{L}\p{N}_]*$/u.test(f.field.slice(fanout[1].length + 1)))) {
+    for (const measure of args.measures) {
+      if (typeof measure === "string" && measure.startsWith(fanout[2]+".")
+        && /^[\p{L}_][\p{L}\p{N}_]*$/u.test(measure.slice(fanout[2].length+1))) return "aggregate_join_fanout";
+      if (!record(measure) || typeof measure.expr !== "string" || measure.expr.length > 512) continue;
+      const ref = /^(?:sum|avg|min|max|count)\s*\(\s*(?:distinct\s+)?([\p{L}_][\p{L}\p{N}_]*)\.[\p{L}_][\p{L}\p{N}_]*\s*\)$/iu.exec(measure.expr);
+      if (ref?.[1] === fanout[2]) return "aggregate_join_fanout";
+    }
+  }
   for (const m of args.measures) {
     const expr = typeof m === "string"
       ? m.trim()

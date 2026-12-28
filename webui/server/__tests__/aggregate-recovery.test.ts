@@ -85,3 +85,29 @@ describe("REQ-0329 aggregate error feedback", () => {
     expect(aggregateFailureReason(payload, args)).toBeUndefined();
   });
 });
+
+describe("REQ-0207 one-to-many filter", () => {
+  const message = "Filter on 'orders' requires a one_to_many join from measure source 'returns', which would cause incorrect aggregation (fanout). Consider rewriting the filter as a subquery or adding the filter source as a dimension source.";
+  const args = { ...query("count(distinct returns.order_id)"), filters: [{ field: "orders.date" }] };
+  it("binds both sources and gives only a fixed, non-retry instruction", () => {
+    const reason = aggregateFailureReason(error(message), args);
+    expect(reason).toBe("aggregate_join_fanout");
+    const scrubbed = stringifyInquiryResponse(error(message), { origin: "upstream", traceId: "trace-f" });
+    const safe = stringifyInquiryResponse(JSON.parse(scrubbed), {
+      origin: "local", category: "input", reason, retryable: false, traceId: "trace-f",
+      recovery: { action: "fix_input", executionStatus: "failed" }
+    });
+    expect(safe).toContain("不要原样重试");
+    expect(safe).not.toContain("one_to_many");
+    expect(safe).not.toContain("orders");
+  });
+  it("does not reinterpret a success, foreign source, unrelated error or untrusted suffix", () => {
+    expect(aggregateFailureReason(error(message, false), args)).toBeUndefined();
+    for (const text of [message + " extra", message.replace("orders", "order"), message.replace("returns", "other"),
+      message.replace("one_to_many", "many_to_one"), "fanout"]) {
+      expect(aggregateFailureReason(error(text), args)).toBeUndefined();
+    }
+    expect(aggregateFailureReason(error(message), query("sum(returns.amount)"))).toBeUndefined();
+    expect(aggregateFailureReason(error(message), { ...args, measures: ["other.amount"] })).toBeUndefined();
+  });
+});

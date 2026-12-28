@@ -1112,7 +1112,7 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
   if (explicitOrigin(context.origin) === "local") {
     const rawReason = typeof context.reason === "string" ? context.reason.trim() : "";
     const normReason = normalizeReason(context.reason);
-    if ((rawReason === "aggregate_self_reference" || rawReason === "aggregate_missing_source"
+    if ((rawReason === "aggregate_join_fanout" || rawReason === "aggregate_self_reference" || rawReason === "aggregate_missing_source"
       || rawReason === "aggregate_missing_column" || rawReason === "aggregate_measure_in_expr")
       && !conflict && category === "input"
       && recovery?.action === "fix_input" && executionStatus === "failed") {

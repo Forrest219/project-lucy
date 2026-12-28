@@ -406,7 +406,7 @@ export const LUCY_FIXED_CODE_PREFIXES: ReadonlySet<string> = new Set([
   // 其他 Lucy 固定码
   "envelope_batch_rejected",
   "upstream_session_recovered",
-  "upstream_error",
+  "aggregate_join_fanout", "upstream_error",
   "timeout",
   "internal_error",
   "execution_unavailable",
