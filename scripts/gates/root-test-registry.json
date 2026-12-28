@@ -14,6 +14,16 @@
       "reason": null
     },
     {
+      "path": "scripts/gates/neutral-modeling.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "creates isolated Git histories under a temporary directory",
+      "command": "node --test scripts/gates/neutral-modeling.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/uat/__tests__/req0330-workbench.test.mjs",
       "runner": "node --test",
       "environment": "webui-node-dependencies",
