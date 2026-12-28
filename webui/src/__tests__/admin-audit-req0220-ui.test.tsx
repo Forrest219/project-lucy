@@ -225,6 +225,7 @@ describe("REQ-0220 Audit main list enhanced UI", () => {
   });
 
   it("shows direct-link notice and clear-filters action when deep-linked turn is excluded by active filters", async () => {
+    const details: URL[] = [];
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
@@ -233,6 +234,7 @@ describe("REQ-0220 Audit main list enhanced UI", () => {
           return new Response(JSON.stringify({ ok: true, data: { agents: [], version: 1, summary: {} } }));
         }
         if (url.includes("/api/admin/audit/turns/lucy_deep_1")) {
+          details.push(new URL(url, "http://localhost"));
           return new Response(
             JSON.stringify({
               ok: true,
@@ -273,6 +275,10 @@ describe("REQ-0220 Audit main list enhanced UI", () => {
       expect(screen.getByTestId("audit-direct-link-excluded")).toHaveTextContent("已按链接直达，当前筛选未包含该记录");
     });
     expect(screen.getByTestId("audit-access-class-all")).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(details.length).toBeGreaterThan(0));
+    expect(details[0]!.searchParams.getAll("traceSchema")).toEqual(["1"]);
+    expect(details[0]!.searchParams.get("stepOffset")).toBe("0");
+    expect(details[0]!.searchParams.get("nextOffset")).toBe("0");
     fireEvent.click(screen.getByTestId("audit-direct-link-clear-filters"));
     expect(screen.getByTestId("probe-location").getAttribute("data-search")).not.toContain("outcome=error");
   });

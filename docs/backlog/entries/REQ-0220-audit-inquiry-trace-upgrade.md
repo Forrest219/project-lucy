@@ -52,3 +52,7 @@
 ## 0.43 开发交接补件（2026-12-12）
 
 本批文档版 v1.3.1 已按委托人授权补齐开发交接设计；原合同和后继草案按主 Spec 分列，历史阶段及既有运行授权不变。0.43 独立结果槽 `ATU-v043` 2026-12-18 第三轮隔离栈执行已补齐 `expected.json` 与 resolved manifest 并独立审计 46/46 AUDIT_PASS（**AUDIT_PASS≠UAT PASS**；G1–G11 夹具缺口披露）；官方 seed 实写 185 行；15 项必做 runner verdict=BLOCKED（exit 2：15 项与 E1–E20 全 BLOCKED，缺 case-level 驱动证据），不得 PASS，不能用旧通过代填（[第三轮报告](../../qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/report.md)；[第二轮报告](../../qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-second-round/report.md)；[首轮报告](../../qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-first-round/report.md)）。字段/接口、执行器与夹具差集、Base/候选、owner和配套门见 [统筹Plan](../../plans/lucy-20261212-trace-development-handoff-plan.md)；新增命令已在第三轮隔离栈执行并留证（见第三轮报告）；Wm／Dto／Tr／Browser 等 case-level 驱动仍待实现，故 15 项必做全部 BLOCKED。
+
+### 2026-12-28 · Wave 1 第五批抽屉请求修复
+
+E9／E13 联验发现问询详情实际发出双问号，服务端未收到 traceSchema 参数。同一条 IQC-07 真实问询在 e61abd13e 两次 HTTP 200，双问号无 trace，单问号有原话、追问关系与步骤分页。委托人追加确认「本批只修抽屉地址并回归」。只消除重复分隔符，按解析后的参数、真实前台和 API 分列计时复核。保留原回退地址、筛选、导航及其他交互，缺口另记。

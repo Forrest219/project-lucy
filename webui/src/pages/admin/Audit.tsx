@@ -954,7 +954,7 @@ function TurnDetailDrawer({
     queryKey: ["admin", "audit", "turn", turnId, hours, stepLimit, nextLimit],
     queryFn: () =>
       fetchTraceWithLegacyFallback<TraceTurnDetailData>(
-        `/api/admin/audit/turns/${encodeURIComponent(turnId ?? "")}?${detailQueryString}`,
+        `/api/admin/audit/turns/${encodeURIComponent(turnId ?? "")}${detailQueryString}`,
         `/api/admin/audit/turns/${encodeURIComponent(turnId ?? "")}?hours=${hours}`
       ),
     enabled: open && Boolean(turnId)
