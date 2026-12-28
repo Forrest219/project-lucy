@@ -13,7 +13,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, test } from "node:test";
@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 
 import { parse } from "yaml";
 import { prepareOpsControl, reconcileOpsJourney } from "../lib/mcp-inquiry-performance-ops-oracle.mjs";
+import { loadPrBaseline, PR_BASELINES, checkPrSample } from "../../uat/lib/mcp-inquiry-performance-pr-baseline.mjs";
 import { validateMipRun, runWithSentinel } from "../../uat/mcp-inquiry-performance-uat.mjs";
 
 import {
@@ -1081,6 +1082,37 @@ describe("P1-78 Task 3 — execution", () => {
     assert.equal(follow.verdict.perScenario.FOLLOW_WARM.counts.missingEvidence, 20);
   });
 
+  test("PR reference is named, digest-bound and reproduced from independent measurements", (t) => {
+    const dir = tmpDir();
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    assert.throws(() => loadPrBaseline(dir), /unaccepted PR baseline/);
+    const { baseline, pointer, file } = loadPrBaseline();
+    assert.equal(baseline.status, "PASS");
+    assert.equal(baseline.scenarios.length, 17);
+    const row = baseline.scenarios[0];
+    checkPrSample({ ...row, candidateFingerprint: "git:later" }, row);
+    for (const field of ["budgetDigest", "questionSetDigest", "fixtureDigest", "environmentFingerprint",
+      "configDigest", "clientModel", "modelFingerprint", "cacheState", "concurrencyGroup"]) {
+      assert.throws(() => checkPrSample({ ...row, [field]: "changed" }, row), /incomparable PR sample/);
+    }
+    const target = path.join(dir, pointer.baselineFile);
+    writeFileSync(path.join(dir, "LATEST.json"), JSON.stringify(pointer));
+    writeFileSync(target, readFileSync(file));
+    assert.throws(() => loadPrBaseline(dir), /ENOENT/); // no frozen attempts
+    writeFileSync(target, JSON.stringify({ ...baseline, status: "SEED_ONLY" }));
+    assert.throws(() => loadPrBaseline(dir), /unaccepted PR baseline/);
+    const signDigest = () => writeFileSync(path.join(dir, "LATEST.json"),
+      JSON.stringify({ ...pointer, baselineDigest: sha256FileDigest(target).slice(7) }));
+    signDigest();
+    assert.throws(() => loadPrBaseline(dir), /unaccepted PR baseline/);
+    const edited = structuredClone(baseline);
+    edited.scenarios[0].p95Ms += 10;
+    writeFileSync(target, JSON.stringify(edited));
+    signDigest();
+    cpSync(path.join(PR_BASELINES, "seed"), path.join(dir, "seed"), { recursive: true });
+    assert.throws(() => loadPrBaseline(dir), /differs from measured samples/);
+  });
+
   test("UAT requires matching process, sentinel, verdict and attempts evidence", async (t) => {
     const dir = tmpDir();
     t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -1105,6 +1137,14 @@ describe("P1-78 Task 3 — execution", () => {
       writeEvidence: ({ runId, attempts }) => writeAttemptsNdjson({ runId, attempts, evidenceDir: dir })
     }));
     assert.equal(check({ summary: pass }), "PASS");
+    const sample = JSON.parse(readFileSync(pass.evidencePath, "utf8").split("\n")[0]);
+    const baseline = { runId: "reference", scenarios: [{ ...sample, p95Ms: 40 }] };
+    assert.equal(check({ summary: pass, baseline }), "PASS");
+    assert.throws(() => check({ baseline }), /independent comparison/);
+    assert.throws(() => check({ summary: pass, baseline: { ...baseline, scenarios: [] } }), /independent comparison/);
+    assert.throws(() => check({ summary: pass, baseline: { ...baseline, runId: pass.runId } }), /independent comparison/);
+    baseline.scenarios[0].p95Ms = 41;
+    assert.throws(() => check({ summary: pass, baseline }), /comparison mismatch/);
     pass.perScenario.SIMPLE_WARM.relative.deltas = null;
     assert.throws(() => check({ summary: pass }), /comparison mismatch/);
     for (const child of [{ status: 1 }, { status: 2 }, { status: null, signal: "SIGTERM" }, { status: 0, error: "spawn" }]) {

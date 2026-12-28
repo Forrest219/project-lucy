@@ -363,7 +363,7 @@ Full eval should run in an environment with:
 | demo-db-smoke | `npm run smoke:p0:demo`（数据库/演示冒烟，**不是**真实用户 E2E） |
 | postgres-demo-db-smoke | `npm run smoke:p0:postgres-demo`（同上） |
 | real-e2e | 受保护 runner：同一候选 digest 部署到隔离单副本 K8s 后执行 `e2e:real:security` / `e2e:real:management` / `e2e:real:agent`（Spec 20261018 §6） |
-| mcp-inquiry-performance-pr（lucy-ci.yml，ci-required 必过） | [风险筛选](../../scripts/gates/mip-pr-risk.mjs)按 PR 合并差异或 main 推送差异识别共享热路径和测程合同，普通项仅返回筛选结果，不产出 MIP PASS。未知基线保守选中，差异读取失败阻断。定时任务由独立 nightly 覆盖。评审须补判新增路径和性能承诺，自动筛选未覆盖时在 PR 同步前加 `mip-required` 标签或以同候选手动勾选 `mip_required`，核对实测后合入。选中才执行 `node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger pr --lite`，绝对 FAIL／BLOCKED 阻断，SEED_ONLY 只报告。专项 A/B 另验 |
+| mcp-inquiry-performance-pr（lucy-ci.yml，ci-required 必过） | [风险筛选](../../scripts/gates/mip-pr-risk.mjs)按 PR 合并差异或 main 推送差异识别共享热路径和测程合同，普通项仅返回筛选结果，不产出 MIP PASS。未知基线保守选中，差异读取失败阻断。定时任务由独立 nightly 覆盖。评审须补判新增路径和性能承诺，自动筛选未覆盖时在 PR 同步前加 `mip-required` 标签或以同候选手动勾选 `mip_required`，核对实测后合入。选中才执行 `node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger pr --lite --ci-baseline`，按同环境 [PR 认可基线](../qa/uat/suites/mcp-inquiry-performance/baselines/README.md) 逐组比较，绝对与相对判定均须 PASS。专项 A/B 另验 |
 | REQ-0340 真实宿主 PR 补验 | CI 的 PR 直连与真实宿主分列。需要双测程时另外执行上述真实宿主入口并复核审计。离线负控收录于 `npm run test:e2e-harness`。 |
 | mcp-inquiry-performance（每日 workflow `lucy-mcp-inquiry-performance.yml`） | 全量 seed、两档断言及 R0 后执行正式入口 `--trigger nightly`。真实 Agent 与 MCP 各自计样，SOAK 与 LONG_FOLLOW 共享跑次和链证据。基线只读。 |
 | mcp-inquiry-performance-release（lucy-release.yml） | 对候选镜像执行正式入口 `--trigger release`，按实际 runId 和 digest 打包原始尝试与正式报告。发布聚合器按现行门禁复算。 |

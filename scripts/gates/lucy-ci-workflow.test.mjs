@@ -226,7 +226,7 @@ describe("daily workflow (lucy-ci.yml)", () => {
     const mip = jobs["mcp-inquiry-performance-pr"];
     assert.ok(mip.outputs.outcome.includes("steps.mip_run.outcome"));
     assert.ok(mip.outputs.required.includes("steps.risk.outputs.required"));
-    assert.match(mip.steps.find(step => step.id === "mip_run").run, /seed --trigger pr --lite/);
+    assert.match(mip.steps.find(step => step.id === "mip_run").run, /seed --trigger pr --lite --ci-baseline/);
     assert.match(jobRuns(jobs["ci-required"]), /ci-scope\.mjs --verify/);
     for (const command of ["lint:evidence-redaction", "security:baseline", "lint:spec-suite"]) {
       const step = jobs["spec-checks"].steps.find(step => step.run === "npm run " + command);
@@ -590,7 +590,7 @@ describe("MIP PR risk selection", () => {
     assert.equal(job.steps.find((step) => step.uses?.includes("checkout")).with["fetch-depth"], 0);
     const selected = job.steps.slice(risk + 1);
     assert.equal(selected.length, 5);
-    assert.match(selected[1].run, /seed --trigger pr --lite/);
+    assert.match(selected[1].run, /seed --trigger pr --lite --ci-baseline/);
     for (const [index, step] of selected.entries()) {
       const uploadGuard = index === 3 ? " && steps.evidence_check.outcome == 'success'" : "";
       assert.equal(step.if, (index >= 2 ? "always() && " : "") + "steps.risk.outputs.required == 'true'" + uploadGuard);
@@ -617,6 +617,9 @@ describe("MIP PR risk selection", () => {
       return [...changes, other].join("\0");
     };
     assert.equal(mipDecision("pull_request", pr, diff("", "+  case 'is_null':"))[0], false);
+    const refs = "docs/qa/uat/suites/mcp-inquiry-performance/baselines/pr/";
+    assert.equal(mipDecision("pull_request", pr, diff(refs + "LATEST.json", ""))[0], true);
+    assert.equal(mipDecision("push", { before: base }, diff(refs + "seed/attempts.ndjson.gz", ""))[0], true);
     for (const file of ["proxy/acl.ts", "proxy/catalog-cache.ts", "proxy/admission.ts",
       "runtime/mcp-execution-capacity.ts", "runtime/shared-priority-scheduler.ts", "ktx-runtime.ts"]) {
       assert.equal(mipDecision("push", { before: base }, diff("webui/server/" + file, ""))[0], true, file);

@@ -849,9 +849,8 @@ jobs:
       required: ${{ steps.risk.outputs.required }}
       outcome: ${{ steps.mip_run.outcome }}
     # Always report a decision to ci-required. Only selected changes seed Docker.
-    # Budget freeze is in force (baseline-freeze brief 2026-11-26, option 2), so PR
-    # blocks on §5 absolute lines: absolute FAIL/BLOCKED fail the job; absolute PASS
-    # without an accepted baseline (SEED_ONLY) is report-only and exits 0.
+    # Selected PR and main runs require both the absolute budget and the
+    # accepted PR-lite reference. Missing or incomparable evidence blocks.
     # Lite fixtures: the PR family has no WIDE/SOAK/LONG_FOLLOW, so no scale-gate
     # precondition — perf/compat identities only; formal tiers always run the full seed.
     runs-on: ubuntu-24.04
@@ -885,7 +884,7 @@ jobs:
           TARGETARCH: amd64
           LUCY_GIT_SHA: ${{ github.sha }}
           LUCY_GIT_DIRTY: "0"
-        run: node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger pr --lite
+        run: node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger pr --lite --ci-baseline
       - name: Check artifact for credentials
         id: evidence_check
         if: always() && steps.risk.outputs.required == 'true'
