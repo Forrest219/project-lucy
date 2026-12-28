@@ -1,22 +1,38 @@
 // Read-only inside the isolated PR demo. Never export arguments, answers,
 // credentials, raw session identifiers or operation identifiers.
-const Database=require("/app/webui/node_modules/better-sqlite3");
 const {createHash}=require("node:crypto");
 const hash=v=>v?createHash("sha256").update(String(v)).digest("hex"):null;
-const open=name=>new Database("/data/lucy/.ktx-ui/"+name+".sqlite",{readonly:true,fileMustExist:true});
-const access=open("audit"),security=open("security");
-const events=security.prepare("SELECT phase,created_at,result_summary FROM security_events WHERE operation_id=? ORDER BY seq");
-const frames=security.prepare("SELECT phase,COUNT(*) AS n FROM security_events WHERE substr(operation_id,1,length(?))=? GROUP BY phase");
-const rows=access.prepare(`SELECT ts,tool,outcome,operation_id,error_category
-  FROM access_log WHERE user_id='uat_compat_schema_mysql' AND ts>=? AND ts<=? ORDER BY id`).all(...process.argv.slice(2));
-const result=rows.map(row=>{
-  const ops=events.all(row.operation_id);
-  const details=phase=>JSON.parse(ops.find(op=>op.phase===phase)?.result_summary||"{}");
-  const prefix=row.operation_id+".event.";
-  return {tool:row.tool,outcome:row.outcome,category:row.error_category,operation:hash(row.operation_id),
-    sid:hash(details("received")?.session_id),received:ops[0]?.created_at,terminal:ops.at(-1)?.phase,
-    preparedStatus:details("response_prepared")?.status,reason:details("response_failed")?.reason,
-    frames:row.tool==="GET"?frames.all(prefix,prefix):[]};
-});
-access.close(); security.close();
-process.stdout.write(JSON.stringify(result));
+function collectLedger(access,security,start,end){
+  const events=security.prepare("SELECT phase,created_at,result_summary FROM security_events WHERE operation_id=? ORDER BY seq");
+  const frames=security.prepare("SELECT operation_id,phase,COUNT(*) AS n FROM security_events WHERE substr(operation_id,1,length(?))=? GROUP BY operation_id,phase");
+  const rows=access.prepare("SELECT ts,tool,outcome,operation_id,error_category FROM access_log "+
+    "WHERE user_id='uat_compat_schema_mysql' AND ts>=? AND ts<=? ORDER BY id").all(start,end);
+  return rows.map(row=>{
+    const ops=events.all(row.operation_id);
+    const details=phase=>{
+      try{return JSON.parse(ops.find(op=>op.phase===phase)?.result_summary||"{}");}
+      catch{return null;}
+    };
+    const prefix=row.operation_id+".event.";
+    const parts=row.tool==="GET"?frames.all(prefix,prefix):[];
+    const counts={};
+    for(const part of parts)counts[part.phase]=(counts[part.phase]??0)+part.n;
+    const frameConflict=Object.values(Object.groupBy(parts,x=>x.operation_id)).some(group=>
+      group.some(x=>x.n!==1)||!["request_admitted","response_prepared","response_delivered"]
+        .every(phase=>group.some(x=>x.phase===phase)));
+    const phaseConflict=ops.filter(x=>["response_delivered","response_failed"].includes(x.phase)).length>1;
+    return {tool:row.tool,outcome:row.outcome,category:row.error_category,operation:hash(row.operation_id),
+      sid:hash(details("received")?.session_id),received:ops.find(x=>x.phase==="received")?.created_at,
+      terminal:ops.at(-1)?.phase,preparedStatus:details("response_prepared")?.status,
+      reason:details("response_failed")?.reason,phaseConflict,frameConflict,
+      frames:Object.entries(counts).map(([phase,n])=>({phase,n}))};
+  });
+}
+module.exports={collectLedger};
+if(process.argv[1]==="-"){
+  const Database=require("/app/webui/node_modules/better-sqlite3");
+  const open=name=>new Database("/data/lucy/.ktx-ui/"+name+".sqlite",{readonly:true,fileMustExist:true});
+  const access=open("audit"),security=open("security");
+  try{process.stdout.write(JSON.stringify(collectLedger(access,security,...process.argv.slice(2))));}
+  finally{access.close();security.close();}
+}

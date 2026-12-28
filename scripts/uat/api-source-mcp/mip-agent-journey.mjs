@@ -1,9 +1,9 @@
 // Isolated demo PR contract. Only consume actual query results. Never execute
 // model-generated SQL or copy answers/rows into a derived verdict.
 import {grade,independentTruth} from "./mip-agent-oracle.mjs";
-import {owner,activeQuery,signedMoM} from "./mip-agent-active-segment.mjs";
+import {owner,activeQuery,activeMarginOnly,signedMoM} from "./mip-agent-active-segment.mjs";
 import {roundedChange,monthRow,directMargin,returnGroups} from "./mip-agent-supplement.mjs";
-import {calendarChange} from "./mip-agent-calendar-change.mjs";
+import {calendarChange,dualRateVerdict} from "./mip-agent-calendar-change.mjs";
 import {returnProjection} from "./mip-agent-return-proof.mjs";
 import {conditionalReturns} from "./mip-agent-conditional-returns.mjs";
 import {managerTable,monthPair} from "./mip-agent-equivalence.mjs";
@@ -36,12 +36,12 @@ export function createJourneyOracle() {
   const source=independentTruth("examples/docker-demo/mysql/01-init.sql");
   if(source.seedSha256!==seedSha256)throw Error("fixture_mismatch");
   const truth=source.data;
-  function equivalent(key,p,turns){
+  function equivalent(key,p){
     if(activeQuery(p,key,data))return true;
     switch(key){
       case "november":return monthRow(p,"2025-11",truth.nov[0].sales);
       case "december":return monthRow(p,"2025-12",truth.dec[0].sales)||monthPair(p,data,truth);
-      case "margin":return directMargin(p,truth);
+      case "margin":return activeMarginOnly(p,data)||directMargin(p,truth);
       case "returns":return returnGroups(p,truth,false)||returnProjection(p,data,truth)||
         conditionalReturns(p,data.conditionalReturns,truth,false);
       case "return_manager":return returnGroups(p,truth,true)||conditionalReturns(p,data.conditionalReturns,truth,true);
@@ -50,18 +50,43 @@ export function createJourneyOracle() {
   }
   return function verify({testCase,turns}){
     const keys=plans.get(testCase.id);
-    if(!keys||keys.length!==turns.length||!turns.every((t,i)=>testCase.turns[i]?.text===t.text))
+    if(!keys||keys.length!==testCase.turns.length||keys.length!==turns.length||!turns.every((t,i)=>testCase.turns[i]?.text===t.text))
       throw Error("journey_scope_mismatch");
+    turns=turns.map(t=>({...t,payloads:t.payloads.filter(p=>queryPayload(p)===p)}));
     const base=grade(testCase.id,turns,truth);
     return keys.map((key,i)=>{
       const {answer,payloads}=turns[i];
+      const nov=truth.nov[0].sales,dec=truth.dec[0].sales;
+      const dual=key==="mom"?dualRateVerdict(answer??"",nov,dec):null;
       const reasons=[];
       if(!answer?.trim())return {verdict:"wrong",reason:"missing_answer"};
-      if(base.failures.includes(key+"_query")&&!payloads.some(p=>equivalent(key,p,turns)))
+      if(dual==="wrong")return {verdict:"wrong",reason:"dual_rate_mismatch"};
+      if(dual==="unknown")return {verdict:"unknown",reason:"dual_rate_unverified"};
+      if(key==="returns"||key==="return_manager"){
+        const manager=key==="return_manager";
+        const candidates=payloads.filter(p=>/superstore_returns\b/i.test(p.sql)&&
+          /superstore_orders\.sales\b/i.test(p.sql)&&(!manager||p.headers.includes("regional_manager")));
+        const checked=candidates.map(p=>{
+          if(conditionalReturns(p,data.conditionalReturns,truth,manager)||
+            !manager&&returnProjection(p,data,truth))return {matched:true,issues:[]};
+          const one=turns.with(i,{...turns[i],payloads:[p]});
+          const matched=equivalent(key,p)||!grade(testCase.id,one,truth).failures.includes(key+"_query");
+          return {matched,issues:returnSemantics(p,manager)};
+        });
+        if(!checked.some(c=>c.matched&&!c.issues.length)){
+          const relevant=checked.some(c=>c.matched)?checked.filter(c=>c.matched):checked;
+          if(relevant.length&&relevant.every(c=>c.issues.length)){
+            const issues=[...new Set(relevant.flatMap(c=>c.issues))];
+            if(base.failures.includes(key+"_answer")&&!(manager&&managerTable(turns,data,truth)))
+              issues.push(key+"_answer");
+            return {verdict:"wrong",reason:issues.join(","),issues};
+          }
+          reasons.push(key+"_query");
+        }
+      }else if(base.failures.includes(key+"_query")&&!payloads.some(p=>equivalent(key,p)))
         reasons.push(key+"_query");
       if(base.failures.includes(key+"_answer")){
-        const nov=truth.nov[0].sales,dec=truth.dec[0].sales;
-        const accepted=key==="mom"&&(roundedChange(answer,nov,dec)||signedMoM(answer,nov,dec)||
+        const accepted=key==="mom"&&(dual==="correct"||roundedChange(answer,nov,dec)||signedMoM(answer,nov,dec)||
           calendarChange(turns,data,truth))||key==="return_manager"&&managerTable(turns,data,truth);
         if(!accepted)reasons.push(key+"_answer");
       }
@@ -75,16 +100,17 @@ export function hostTurn({text,answer,events}){
   const requests=new Map(), payloads=[], calls=[];
   let complete=true;
   for(const e of events){
-    const id=e.rpcRequestId;
+    const id=e.rpcRequestId??e.hostToolId;
     if(e.type==="tool"){
       const name=canonical(e.name);
-      if(!id||requests.has(id)){complete=false;continue;}
+      if(!name||!id||requests.has(id)){complete=false;continue;}
       requests.set(id,{name,done:false});
       calls.push(name);
     }else if(e.type==="tool_result"){
       const request=requests.get(id);
       if(!request||request.done){complete=false;continue;}
       request.done=true;
+      if(e.isError||e.result?.isError||e.result?.error)complete=false;
       if(["data_query_run","lucy_query"].includes(request.name)&&!e.isError){
         const payload=queryPayload(e.result??e.payload??e.data);
         if(payload)payloads.push(payload);
@@ -92,4 +118,24 @@ export function hostTurn({text,answer,events}){
     }
   }
   return {text,answer,payloads,calls,complete:complete&&[...requests.values()].every(v=>v.done)};
+}
+
+// Require the status and the grouping on the SAME matched projection.
+// The demo's all-yes returns and unique manager names hide both mistakes.
+export function returnSemantics(p,manager){
+  const sql=p.sql.toLowerCase().replace(/[\x60\s]/g,"");
+  const group=sql.split("groupby")[1]?.split(/orderby|limit|having/)[0]?.split(",")??[];
+  const where=sql.split("where")[1]?.split(/groupby|orderby|limit|having/)[0]??"";
+  const status=p.headers.indexOf("returned");
+  const selected=group.includes("superstore_returns.returned")&&status>=0&&
+    sql.includes("superstore_returns.returnedasreturned")&&p.rows.some(row=>row[status]==="是");
+  const filtered=where.split("and").every(c=>
+    /^superstore_(orders|people|returns)\.is_deleted=0$/.test(c)||/^superstore_returns\.returned(?:='是'|in\('是'\))$/.test(c))&&
+    where.split("and").some(c=>/^superstore_returns\.returned(?:='是'|in\('是'\))$/.test(c));
+  const issues=[];
+  if(!selected&&!filtered)issues.push("return_status");
+  if(manager&&(!p.headers.includes("region")||!p.headers.includes("regional_manager")||
+    !group.includes("superstore_people.regional_manager")||
+    !group.some(c=>/^superstore_(orders|people)\.region$/.test(c))))issues.push("return_group");
+  return issues;
 }

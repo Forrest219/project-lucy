@@ -1826,3 +1826,44 @@ test("D21 known Lucy error wins over missing evidence and neither reason disappe
     if(outcome==="missing_evidence")assert.match(result.scenarios.SIMPLE_WARM.reasons.join(" "),/missing evidence/);
   }
 });
+
+test("D21 planned denominator, independent runs and selected samples survive a successful retry",()=>{
+  for (const n of [3,10,20]) {
+    const first=provider429({attemptId:"original",planItemId:"p"});
+    const retry=agentAttempt({retryOf:"original",planItemId:"p"});
+    const attempts=[first,retry,...Array.from({length:n-1},()=>agentAttempt())];
+    const {scenarios,attempts:derived}=classifyProviderErrors(attempts);
+    assert.equal(scenarios.SIMPLE_WARM.providerErrorShare,1/n);
+    assert.equal(scenarios.SIMPLE_WARM.verdict,n===3?"BLOCKED":"OK");
+    assert.equal(derived.filter(a=>a.judgmentSample).length,n);
+    assert.equal(derived[0].judgmentSample,false);
+    const group={attempts,lane:"agent",scenarioId:"SIMPLE_WARM",plannedCount:n,cacheState:"warm",budgetClass:"simple"};
+    const result=aggregatePerformance({tier:"pr",groups:[group]}).perScenario.SIMPLE_WARM;
+    assert.equal(result.evidenceCounts.failed,1);
+    assert.equal(result.counts.failed,0);
+    assert.equal(result.counts.correct,n);
+    const incomplete=classifyProviderErrors(attempts.slice(0,-1),{plannedByScenario:{SIMPLE_WARM:n}});
+    assert.equal(incomplete.scenarios.SIMPLE_WARM.providerErrorShare,1/n);
+    assert.equal(incomplete.scenarios.SIMPLE_WARM.verdict,"BLOCKED");
+  }
+  const mixed=classifyProviderErrors([agentAttempt({runId:"old"}),agentAttempt({runId:"new"})]);
+  assert.equal(mixed.scenarios.SIMPLE_WARM.verdict,"BLOCKED");
+  assert.equal(mixed.scenarios.SIMPLE_WARM.providerErrorShare,null);
+  assert.ok(mixed.attempts.every(a=>!a.judgmentSample));
+  const missing=provider429({audit:{reconciled:true,failedCallsThisTurn:null}});
+  assert.equal(classifyProviderErrors([missing]).attempts[0].classification,"unclassifiable");
+});
+
+test("D21 warm PR median, hard turn deadline and formal sample floor stay independent",()=>{
+  for(const [ms,want] of [[[10,15,31],"PASS"],[[10,31,32],"FAIL"],[[10,15,120],"PASS"],[[10,15,121],"FAIL"]]){
+    const latencies=ms.map(n=>n*1000);
+    const result=judgeAbsolute({tier:"pr",lane:"agent",cacheState:"warm",budgetClass:"simple",latencies,
+      turns:latencies.map(turnWallClockMs=>({turnWallClockMs}))});
+    assert.equal(result.verdict,want);
+    assert.equal(result.claims.p95Formal,false);
+  }
+  const group={key:"s",lane:"agent",attempts:Array.from({length:19},()=>agentAttempt())};
+  assert.equal(assertSampleFloors([group],{tier:"formal"}).ok,false);
+  const slow=agentAttempt({turnWallClockMs:120001,audit:{required:true,reconciled:false,failedCallsThisTurn:null}});
+  assert.equal(classifyProviderErrors([slow]).scenarios.SIMPLE_WARM.verdict,"FAIL");
+});

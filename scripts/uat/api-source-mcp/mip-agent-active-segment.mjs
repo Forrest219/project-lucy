@@ -156,3 +156,16 @@ if(process.argv[1]===fileURLToPath(import.meta.url))try{
   console.error(JSON.stringify({status:"BLOCKED",reason:"cannot_bind_active_rows"}));
   process.exitCode=2;
 }
+
+// Only the canonical November projection can omit the separate sales column.
+// Keep the same active-row expressions and per-cell precision as activeQuery.
+export function activeMarginOnly(p,truth){
+  if(p.connectionId!=="demo-mysql"||!same(p.headers,["region","profit_margin"])||
+      p.rows.length!==truth.region.length||p.totalRows!==p.rows.length)return false;
+  const sql=p.sql.replace(/[\s\x60]/g,"").toLowerCase();
+  const projection="selectsuperstore_orders.regionasregion,"+expr.profit_margin+"asprofit_margin"+
+    "fromdataforai.superstore_ordersassuperstore_orderswheresuperstore_orders.order_date>='2025-11-01'"+
+    "andsuperstore_orders.order_date<'2025-12-01'groupbysuperstore_orders.region";
+  return [projection,projection+"orderbyprofit_margindesclimit100"].includes(sql)&&
+    truth.region.every(r=>p.rows.some(row=>row.length===2&&row[0]===r.region&&matches(r.profit_margin,row[1])));
+}

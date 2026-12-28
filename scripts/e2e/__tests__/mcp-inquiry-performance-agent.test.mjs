@@ -865,6 +865,7 @@ describe("provider error receipts (D21)", () => {
     const prov = classifyProviderErrors(result.attempts);
     assert.equal(prov.attempts[0].classification, "lucy_error");
     assert.equal(prov.scenarios.SIMPLE_WARM.verdict, "FAIL");
+    assert.equal(result.attempts.length, 1);
     assert.ok(prov.problems.some((p) => p.includes("relabel rejected")));
   });
 

@@ -539,13 +539,11 @@ function classifyOne(a) {
   // An independent failed operation outranks even a missing answer proof.
   if (a.errorKind === "lucy_error" || a.lucySideError === true || lucyFailedCalls ||
       LUCY_SIDE_OUTCOMES.has(outcome)) return "lucy_error";
+  if (outcome === "correct" && finiteOrNull(a.turnWallClockMs ?? a.wallClockMs) > TURN_WALL_CLOCK_HARD_LIMIT_MS)
+    return "slow_no_error";
   if (audit.required && (audit.reconciled !== true || audit.failedCallsThisTurn !== 0))
     return "unclassifiable";
-  if (outcome === "correct") {
-    const wall = finiteOrNull(a.turnWallClockMs ?? a.wallClockMs);
-    if (wall != null && wall > TURN_WALL_CLOCK_HARD_LIMIT_MS) return "slow_no_error";
-    return "ok";
-  }
+  if (outcome === "correct") return "ok";
   if (outcome === "missing_evidence") return "unclassifiable";
   // D21①: transient provider error needs a complete receipt and audit reconciliation.
   const statusCode = finiteOrNull(a.statusCode);
@@ -553,7 +551,7 @@ function classifyOne(a) {
   const kindTransient = TRANSIENT_ERROR_KINDS.has(a.errorKind);
   const transient = statusCode === 429 || (statusCode != null && statusCode >= 500 && statusCode <= 599) || kindTransient;
   const evidenceComplete = hasTimestamp && (statusCode != null || kindTransient);
-  const reconciled = audit.reconciled === true;
+  const reconciled = audit.reconciled === true && audit.failedCallsThisTurn === 0;
   if (transient && evidenceComplete && reconciled) return "providerError";
   // D21⑤: incomplete receipt or unreconciled audit cannot be providerError.
   return "unclassifiable";
@@ -564,7 +562,7 @@ function classifyOne(a) {
  * preserved), per-plan-item judgment samples (last non-providerError attempt),
  * and per-scenario verdicts with the three trigger-② conditions.
  */
-export function classifyProviderErrors(attempts = [], { rerunCount = 0 } = {}) {
+export function classifyProviderErrors(attempts = [], { rerunCount = 0, plannedByScenario = {} } = {}) {
   const problems = [];
   const classified = attempts.map((a) => {
     const classification = classifyOne(a);
@@ -596,7 +594,9 @@ export function classifyProviderErrors(attempts = [], { rerunCount = 0 } = {}) {
       if (!byPlan.has(pid)) byPlan.set(pid, []);
       byPlan.get(pid).push(a);
     }
-    const plannedItems = byPlan.size;
+    const mixedRuns = new Set(list.map(a => a.runId).filter(Boolean)).size > 1;
+    const target = plannedByScenario[sid];
+    const plannedItems = Number.isInteger(target) && target > 0 ? target : byPlan.size;
     let providerErrorCount = 0;
     let retryCount = 0;
     let maxConsecutive = 0;
@@ -623,7 +623,7 @@ export function classifyProviderErrors(attempts = [], { rerunCount = 0 } = {}) {
         problems.push(`plan item ${pid}: ${retries} retries exceeds the bound of ${PROVIDER_ERROR_MAX_RETRIES} (D21①)`);
       }
       const judgment = [...attemptsOfPlan].reverse().find((a) => a.classification !== "providerError") ?? null;
-      if (judgment) judgment.judgmentSample = true;
+      if (judgment && !mixedRuns) judgment.judgmentSample = true;
       const exhausted = !judgment && retries >= PROVIDER_ERROR_MAX_RETRIES;
       if (exhausted) retryExhausted = true;
       if (!judgment && !exhausted) missingJudgment += 1;
@@ -646,6 +646,8 @@ export function classifyProviderErrors(attempts = [], { rerunCount = 0 } = {}) {
 
     const failReasons = [];
     const blockedReasons = [];
+    if (plannedItems !== byPlan.size) blockedReasons.push("plan item count differs from the registered plan");
+    if (mixedRuns) blockedReasons.push("mixed run IDs");
     for (const a of list) {
       if (a.classification === "lucy_error") {
         if (a.outcome === "missing_evidence") blockedReasons.push(`attempt ${a.attemptId}: also missing evidence`);
@@ -675,7 +677,7 @@ export function classifyProviderErrors(attempts = [], { rerunCount = 0 } = {}) {
       plannedItems,
       providerErrorCount,
       retryCount,
-      providerErrorShare: share,
+      providerErrorShare: mixedRuns ? null : share,
       maxConsecutiveProviderErrors: maxConsecutive,
       triggers,
       rerunCount
@@ -1399,7 +1401,7 @@ export function aggregatePerformance(input = {}) {
     let classifiedMap = null;
     let judgmentAttempts = attempts;
     if (lane === "agent") {
-      const prov = classifyProviderErrors(attempts);
+      const prov = classifyProviderErrors(attempts, { plannedByScenario: { [sid]: g.plannedCount } });
       const sc = prov.scenarios[sid] ?? Object.values(prov.scenarios)[0] ?? null;
       entry.provider = sc;
       if (sc) {
@@ -1415,6 +1417,10 @@ export function aggregatePerformance(input = {}) {
       }
       classifiedMap = new Map(prov.attempts.map((a) => [a.attemptId, a.classification]));
       judgmentAttempts = prov.attempts.filter((a) => a.judgmentSample);
+      entry.evidenceCounts = entry.counts;
+      entry.counts = countOutcomes(judgmentAttempts);
+      entry.counts.planned = sc?.plannedItems ?? entry.evidenceCounts.planned;
+      entry.counts.started = attempts.length;
     }
 
     const resolvedClass = g.budgetClass ?? mapOwnerBudgetClass(g.ownerBudgetClass).budgetClass;

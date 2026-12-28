@@ -195,3 +195,24 @@ if(process.argv[1]===fileURLToPath(import.meta.url))try{
   console.error(JSON.stringify({status:"BLOCKED",reason:"cannot_bind_calendar_comparison"}));
   process.exitCode=2;
 }
+
+// A change and a level ratio have different signs and denominators. Once
+// both are claimed the generic one-number matcher must not override either.
+const dualChange=new RegExp(
+  "^2025年12月较(?:2025年)?11月[：:]\\n"+
+  "环比变化量[：:]减少("+money+")\\n"+
+  "环比变化率[：:]下降(\\d+\\.\\d)[%％][（(]12月销售额是11月的约?(\\d+\\.\\d)[%％][）)]\\n"+
+  "对比基准[：:]11月("+money+")→12月("+money+")"+
+  "(?:[（(]同一统计口径[：:]折扣后实收金额[，,]排除逻辑删除行[）)])?$"
+);
+export function dualRateVerdict(answer,nov,dec){
+  if(!/环比变化率/.test(answer)||!(/对比基准/.test(answer)||answer.split(/[%％]/).length>2))return null;
+  const lines=answer.split(/\r?\n/).map(line=>line.trim().replace(/^[-•]\s+/,"")
+    .replace(/\*\*|[ \t]/g,"")).filter(Boolean);
+  const match=dualChange.exec(lines.join("\n"));
+  if(!match||!(nov>dec&&dec>0))return "unknown";
+  const [,delta,drop,ratio,prior,current]=match;
+  return matches(prior,nov,0.005)&&matches(current,dec,0.005)&&matches(delta,nov-dec,0.005)&&
+    matches(drop,(1-dec/nov)*100,0.05)&&matches(ratio,dec/nov*100,0.05)&&
+    Math.round(+drop*10)+Math.round(+ratio*10)===1000?"correct":"wrong";
+}

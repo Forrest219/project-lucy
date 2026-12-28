@@ -1862,6 +1862,10 @@ async function runOneAttempt({
           reconciled: auditResult.reconciled === true,
           failedCallsThisTurn: finiteOrNull(auditResult.failedCallsThisTurn),
           traceId: auditResult.traceId ?? null,
+          ...(journeyOracle ? {
+            failed: auditResult.failed ?? [], missing: auditResult.missing ?? [],
+            counters: auditResult.counters ?? {}
+          } : {}),
           ...(auditResult.evidenceDigest ? { evidenceDigest: auditResult.evidenceDigest } : {})
         };
       }
@@ -1870,7 +1874,10 @@ async function runOneAttempt({
     }
   }
 
-  if (journeyOracle) audit.required = true;
+  if (journeyOracle) {
+    audit.required = true;
+    if (!audit.reconciled && !audit.missing?.length) audit.missing = ["audit_unavailable"];
+  }
 
   const transient =
     providerReceipt != null &&
@@ -1886,7 +1893,8 @@ async function runOneAttempt({
     (providerReceipt.statusCode != null || TRANSIENT_ERROR_KINDS.includes(providerReceipt.errorKind));
   // Never retry a known Lucy failure as a provider incident (D21④).
   const claimedClass =
-    transient && receiptComplete && audit.reconciled === true && audit.failedCallsThisTurn === 0 ? "providerError" : null;
+    transient && receiptComplete && audit.reconciled === true && audit.failedCallsThisTurn === 0 &&
+    !turnRecords.some(t => t.timedOut || t.oracleVerdict === "wrong" && t.finalAnswer?.trim()) ? "providerError" : null;
 
   // ---- outcome / correctness --------------------------------------------
   const hasFinalAnswer = turnRecords.some((t) => String(t.finalAnswer ?? "").trim() !== "");
@@ -2006,7 +2014,7 @@ function summarizeScenario({
   tier = "formal"
 }) {
   const scenarioId = scenario?.scenarioId ?? "(unknown)";
-  const classified = classifyProviderErrors(scenarioAttempts);
+  const classified = classifyProviderErrors(scenarioAttempts, { plannedByScenario: { [scenarioId]: plan.plannedCount } });
   const judgmentAttempts = classified.attempts.filter(a => a.judgmentSample);
   const latencies = judgmentAttempts
     .map((a) => finiteOrNull(a.finalCorrectAnswerMs))
@@ -2081,10 +2089,10 @@ function summarizeScenario({
     environment,
     plannedCount: plan.plannedCount,
     sampleCount: latencies.length,
-    correctCount: scenarioAttempts.filter((a) => a.outcome === "correct").length,
-    failedCount: scenarioAttempts.filter((a) => a.outcome !== "correct" && a.outcome !== "missing_evidence").length,
-    timeoutCount: scenarioAttempts.filter((a) => a.outcome === "timeout").length,
-    missingEvidenceCount: scenarioAttempts.filter((a) => a.outcome === "missing_evidence").length,
+    correctCount: judgmentAttempts.filter((a) => a.outcome === "correct").length,
+    failedCount: judgmentAttempts.filter((a) => a.outcome !== "correct" && a.outcome !== "missing_evidence").length,
+    timeoutCount: judgmentAttempts.filter((a) => a.outcome === "timeout").length,
+    missingEvidenceCount: judgmentAttempts.filter((a) => a.outcome === "missing_evidence").length,
     providerErrorCount: providerScenario?.providerErrorCount ?? 0,
     retryCount: providerScenario?.retryCount ?? 0,
     firstTokenSamples: firstTokenSamples.length ? firstTokenSamples : NOT_AVAILABLE,

@@ -72,3 +72,14 @@ test("ambiguous, missing or deleted manager mappings do not prove a split",t=>{
     db.exec("ROLLBACK TO scope; RELEASE scope");
   }
 });
+test("same-name managers in two regions retain separate affirmative totals",t=>{
+  const db=fixture(t);
+  db.exec("UPDATE superstore_people SET regional_manager='X'");
+  const ref=conditionalReference(db),p=result(db,true);
+  const expected={...truth,path:truth.path.map(r=>({...r,manager:"X"}))};
+  assert.deepEqual(p.rows,[["A","X",71,21,50,1],["B","X",90,50,40,1]]);
+  assert.ok(conditionalReturns(p,ref,expected,true));
+  const merged={...p,sql:p.sql.replace("GROUP BY superstore_orders.region, ","GROUP BY "),
+    rows:[["A","X",161,71,90,2]],totalRows:1};
+  assert.equal(conditionalReturns(merged,ref,expected,true),false);
+});

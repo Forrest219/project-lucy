@@ -85,9 +85,11 @@ const results=await runAgentPerformanceJourneys({
     turnIndex===0&&!toolResults.length?{verdict:"unknown",reason:"missing real MCP tool result"}:
     checkTurnOracle(testCase.oracle,finalAnswer)}
 });
-const lines=results.attempts.map(({scenarioId,attemptId,correctness,outcome,errorClass,journeyWallClockMs,turnWallClockMs,firstCorrectResultMs,finalCorrectAnswerMs,mcpCalls,turns})=>
+const lines=results.attempts.map(({scenarioId,attemptId,correctness,outcome,errorClass,journeyWallClockMs,turnWallClockMs,firstCorrectResultMs,finalCorrectAnswerMs,mcpCalls,turns,audit})=>
   ({scenarioId,attemptId,correctness,outcome,errorClass,journeyWallClockMs,turnWallClockMs,firstCorrectResultMs,
     finalCorrectAnswerMs,milestones:turns?.map(({firstObservableMs,firstTokenMs,finalAnswerMs})=>({firstObservableMs,firstTokenMs,finalAnswerMs})),
+    ...(fixtureDigest?{audit,initialTurnOracles:turns?.map(t=>t.initialOracleVerdict),
+      decisionReasons:turns?.map(t=>t.oracleReason)}:{}),
     calls:mcpCalls?.filter(event=>event.kind==="tool").length,
     turnTimes:turns?.map(t=>t.turnWallClockMs),turnOracles:turns?.map(turn=>turn.oracleVerdict),modelMatches:turns?.map(turn=>turn.model===model)}));
 console.log(JSON.stringify({status:results.status,ended:new Date().toISOString(),attempts:lines}));
