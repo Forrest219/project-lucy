@@ -40,6 +40,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0331 | — | 工程治理 | P1（工程门禁，不入核心分母） | 未来版本合并门禁（PR 目标版本高于主干 VERSION 时默认拒绝） | S3｜ | — | [正文](entries/REQ-0331-future-version-merge-gate.md) |
 | REQ-0330 | — | 缺陷 | P0（待排期，不入核心分母） | 发布工作台阻塞隔离与 503 回归 | S5｜ | — | [正文](entries/REQ-0330-workbench-stall.md) · [Spec](../specs/lucy-20261227-req0330-workbench-stall-spec.md) · [Plan](../plans/lucy-20261227-req0330-workbench-stall-plan.md) · [UAT](../qa/uat/suites/req0330-workbench-stall/suite.md)（PASS） |
 | REQ-0333 | — | 缺陷 | P0（待排期，不入既有核心分母） | 审计问询追踪月窗（720h）时间预算与 Worker 8 秒超时残留 503 | S4.1｜ | — | [正文](entries/REQ-0333-audit-trace-month-window-timeout.md) · [Spec](../specs/lucy-20261227-req0333-audit-trace-month-window-timeout-spec.md) v1.1 · [Plan](../plans/lucy-20261227-req0333-audit-trace-month-window-timeout-plan.md) v1.1 · [UAT](../qa/uat/suites/req0333-audit-trace-month-window/suite.md)（[2026-12-28 本地 2C/4Gi 5/5](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-local-docker-2c4gi/report.md) · [腾讯云第 1 轮实测](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-tencent-r1/report.md)）· [验证记录](../reviews/2026-12-28-req0333-uat-progress-record.md)；第 3 轮复核 SC-01/03/04 证据缺口待补 |
 | REQ-0329 | — | 修复 | P0（关联 REQ-0251，不入既有核心分母） | 纯 MCP 聚合追问纠错与首字计时保真 | S5 | — | [正文](entries/REQ-0329-mcp-aggregate-recovery.md) · [Spec](../specs/lucy-20261227-mcp-aggregate-recovery-spec.md) · [Plan](../plans/lucy-20261227-mcp-aggregate-recovery-plan.md) · [UAT](../qa/uat/suites/mcp-aggregate-recovery/suite.md) |

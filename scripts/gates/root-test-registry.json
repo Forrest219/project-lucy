@@ -1034,6 +1034,16 @@
       "reason": null
     },
     {
+      "path": "scripts/gates/future-version-merge-gate.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "uses synthetic Git repositories under the system temporary directory",
+      "command": "node --test scripts/gates/future-version-merge-gate.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/gates/k8s-gate-negative.test.mjs",
       "runner": "node --test",
       "environment": "helm",
@@ -1269,6 +1279,16 @@
       "environment": "deterministic",
       "sideEffects": "writes only under a temporary directory",
       "command": "node --test scripts/runtime/patch-ktx-notion-client-cjs.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/runtime/patch-ktx-sqlite-read-ipc.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only under a temporary directory",
+      "command": "node --test scripts/runtime/patch-ktx-sqlite-read-ipc.test.mjs",
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null

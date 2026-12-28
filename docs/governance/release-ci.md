@@ -59,6 +59,7 @@ PR 与主干推送由 [ci-scope](../../scripts/gates/ci-scope.mjs) 比较基线�
 | Job | Workflow | Commands / Coverage |
 |---|---|---|
 | `spec-and-webui` | daily / release | 日常汇总 ci-scope、spec-checks 和 vitest 三分片。发布保留原全量 Spec、安全、单测和构建。发布显示名为 `release / spec-and-webui` |
+| `spec-checks` · Future-version merge gate | daily | PR 到 `main` 新增／改动的目标版本 `major.minor` 高于 base `VERSION` 时默认失败，阻断 `spec-and-webui`；仅白名单账号对当前 head 的 `APPROVED` review（`commit_id` 等于 head）或 `APPROVED: future-version <head SHA>` 评论放行；白名单默认仓库所有者，组织仓库必须设置 `FUTURE_VERSION_APPROVERS`（[REQ-0331](../backlog/entries/REQ-0331-future-version-merge-gate.md)） |
 | `mcp-inquiry-performance-pr` | daily | 始终纳入 `ci-required`，按 [MIP 分级验收](DEVELOPMENT.md#mip-分级验收)选择是否运行 PR 档。完整 nightly 和 release 独立运行。 |
 | `workflow-contracts` | daily | actionlint（固定版本 + 校验和）；`npm run test:ci-workflow-contracts`（DAG / 权限 / 聚合反例 / root 测试登记）；`npm run test:root-contracts` |
 | `business-eval-catalog` | daily | `npm run smoke:p0:business-eval` |
