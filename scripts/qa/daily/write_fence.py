@@ -28,6 +28,15 @@ ROUTES = ("gateway", "direct-http", "direct-mcp", "background")
 MAX_AGE_MS = 30_000
 
 
+def _policy_manifests(policy):
+    return g.migration_manifests(policy)
+
+
+def _policy_read_allowed(policy):
+    allow = g.read_allowlist(policy)
+    return bool(allow["methodPaths"] or allow["mcpMethods"])
+
+
 class Fence:
     """One durable gate shared by admitted operations and the controller.
 
@@ -51,14 +60,22 @@ class Fence:
             db.execute("""CREATE TABLE gate(
                 rowid INTEGER PRIMARY KEY CHECK(rowid=1), instance TEXT,
                 epoch INTEGER, owner TEXT, boot TEXT, affected INTEGER,
-                closed INTEGER, high INTEGER)""")
-            db.execute("INSERT INTO gate VALUES(1,?,0,NULL,NULL,NULL,0,0)", (self.instance,))
+                closed INTEGER, high INTEGER,
+                read_allowed INTEGER NOT NULL DEFAULT 0,
+                migration_manifests TEXT NOT NULL DEFAULT '[]')""")
+            db.execute("""INSERT INTO gate(rowid,instance,epoch,closed,high)
+                VALUES(1,?,0,0,0)""", (self.instance,))
             db.execute("""CREATE TABLE writes(
                 seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE, route TEXT,
                 cut INTEGER, state TEXT, terminal INTEGER)""")
             db.execute("CREATE INDEX active ON writes(state, cut)")
             db.execute("""CREATE TABLE probes(
                 id TEXT PRIMARY KEY, epoch INTEGER, route TEXT, result TEXT, at INTEGER)""")
+            db.execute("""CREATE TABLE migrations(
+                seq INTEGER PRIMARY KEY AUTOINCREMENT, lease TEXT UNIQUE, epoch INTEGER,
+                boot TEXT, manifest TEXT, state TEXT, started INTEGER, finished INTEGER,
+                result TEXT)""")
+            db.execute("CREATE INDEX migrations_epoch ON migrations(epoch, manifest, state)")
         fd = os.open(self.root, g.DIR)
         try:
             os.fsync(fd)
@@ -82,7 +99,21 @@ class Fence:
                 if not initial:
                     row = db.execute("SELECT instance FROM gate WHERE rowid=1").fetchone()
                     check(row and row[0] == self.instance, "wrong-gate")
+                    self._ensure_schema(db)
                 yield db
+
+    @staticmethod
+    def _ensure_schema(db):
+        columns = {row[1] for row in db.execute("PRAGMA table_info(gate)")}
+        if "read_allowed" not in columns:
+            db.execute("ALTER TABLE gate ADD COLUMN read_allowed INTEGER NOT NULL DEFAULT 0")
+        if "migration_manifests" not in columns:
+            db.execute("ALTER TABLE gate ADD COLUMN migration_manifests TEXT NOT NULL DEFAULT '[]'")
+        db.execute("""CREATE TABLE IF NOT EXISTS migrations(
+            seq INTEGER PRIMARY KEY AUTOINCREMENT, lease TEXT UNIQUE, epoch INTEGER,
+            boot TEXT, manifest TEXT, state TEXT, started INTEGER, finished INTEGER,
+            result TEXT)""")
+        db.execute("CREATE INDEX IF NOT EXISTS migrations_epoch ON migrations(epoch, manifest, state)")
 
     def admit(self, route, probe_id=None):
         """Return a one-use ticket, or None if shut. Probes NEVER dispatch."""
@@ -110,6 +141,50 @@ class Fence:
             closed = db.execute("SELECT closed FROM gate WHERE rowid=1").fetchone()[0]
             check(closed in (0, 1), "unknown-state")
             return closed == 0
+
+    def read_allowed(self):
+        """Closed-gate read permission from the host policy. Never grants a write."""
+        with self._db() as db:
+            row = db.execute("SELECT closed, read_allowed FROM gate WHERE rowid=1").fetchone()
+            check(row is not None and row["closed"] in (0, 1)
+                  and row["read_allowed"] in (0, 1), "unknown-state")
+            return row["closed"] == 0 or row["read_allowed"] == 1
+
+    def migrate(self, route, manifest):
+        """Issue a one-use startup migration lease while the gate is closed."""
+        check(route == "background" and g.valid_hash(manifest), "migration-request")
+        with self._db() as db:
+            gate = db.execute("SELECT * FROM gate WHERE rowid=1").fetchone()
+            check(gate["closed"] in (0, 1), "unknown-state")
+            if gate["closed"] == 0:
+                return None
+            if manifest not in json.loads(gate["migration_manifests"] or "[]"):
+                return None
+            if db.execute("SELECT 1 FROM migrations WHERE epoch=? AND state='pending' LIMIT 1",
+                          (gate["epoch"],)).fetchone() is not None:
+                return None
+            boot, now = g.host_clock()
+            check(boot == gate["boot"], "wrong-boot")
+            lease = secrets.token_hex(32)
+            db.execute("""INSERT INTO migrations(lease,epoch,boot,manifest,state,started)
+                VALUES(?,?,?,?,?,?)""",
+                (g.digest(lease.encode()), gate["epoch"], boot, manifest, "pending", now))
+            return lease
+
+    def migrate_finish(self, route, lease, state, digest):
+        """Record the observed migration terminal. Never auto-settled."""
+        check(route == "background" and g.valid_hash(lease)
+              and state in ("completed", "failed") and g.valid_hash(digest),
+              "migration-outcome")
+        with self._db() as db:
+            gate = db.execute("SELECT * FROM gate WHERE rowid=1").fetchone()
+            check(gate["closed"] == 1, "gate-not-closed")
+            boot, now = g.host_clock()
+            check(boot == gate["boot"], "wrong-boot")
+            changed = db.execute("""UPDATE migrations SET state=?, finished=?, result=?
+                WHERE lease=? AND epoch=? AND state='pending'""",
+                (state, now, digest, g.digest(lease.encode()), gate["epoch"]))
+            check(changed.rowcount == 1, "unknown-or-settled-migration")
 
     def settle(self, route, ticket, state):
         # Only the trusted writer which observed durable COMMIT / ROLLBACK
@@ -155,13 +230,16 @@ class Fence:
         check(policy["stage"] == "prestop", "wrong-phase")
         self._context(policy, anchor)
         self.preflight()
+        read_allowed = 1 if _policy_read_allowed(policy) else 0
+        manifests = g.encoded(_policy_manifests(policy)).decode()
         with self._db() as db:
             identity = self._context(policy, anchor)
             high = db.execute("SELECT COALESCE(MAX(seq),0) FROM writes").fetchone()[0]
             closed = db.execute("""UPDATE gate SET closed=1, epoch=?, owner=?, boot=?,
-                affected=?,high=? WHERE closed=0 AND epoch<?""",
+                affected=?,high=?,read_allowed=?,migration_manifests=?
+                WHERE closed=0 AND epoch<?""",
                 (policy["epoch"], identity, anchor["bootId"], anchor["affectedMonoMs"],
-                 high, policy["epoch"]))
+                 high, read_allowed, manifests, policy["epoch"]))
             check(closed.rowcount == 1, "held-or-stale")
             db.execute("UPDATE writes SET cut=? WHERE state IS NULL", (policy["epoch"],))
 
@@ -250,7 +328,22 @@ class Fence:
         # No automatic reopen on deadline, disconnection, or broker restart.
         with self._db() as db:
             self._settled(db, policy)
+            self._settled_migrations(db, policy)
             db.execute("UPDATE gate SET closed=0")
+
+    def _settled_migrations(self, db, policy):
+        gate = db.execute("SELECT * FROM gate WHERE rowid=1").fetchone()
+        required = _policy_manifests(policy)
+        check(json.loads(gate["migration_manifests"] or "[]") == required,
+              "migration-policy-drift")
+        check(db.execute("SELECT 1 FROM migrations WHERE epoch=? AND state='pending' LIMIT 1",
+                         (gate["epoch"],)).fetchone() is None, "unresolved-migration")
+        for manifest in required:
+            row = db.execute("""SELECT finished FROM migrations
+                WHERE epoch=? AND manifest=? AND state='completed'
+                ORDER BY seq DESC LIMIT 1""", (gate["epoch"], manifest)).fetchone()
+            check(row is not None and type(row["finished"]) is int
+                  and row["finished"] >= gate["affected"], "missing-migration")
 
 
 class _Request(socketserver.StreamRequestHandler):
@@ -265,8 +358,15 @@ class _Request(socketserver.StreamRequestHandler):
                 check(msg.pop("instance") == server.fence.instance, "wrong-gate")
             if msg == {"op": "check"}:
                 result = {"open": server.fence.is_open()}
+            elif msg == {"op": "read"}:
+                result = {"read": server.fence.read_allowed()}
             elif msg["op"] == "begin" and set(msg) == {"op"}:
                 result = {"ticket": server.fence.admit(server.route)}
+            elif msg["op"] == "migrate" and set(msg) == {"op", "manifest"}:
+                result = {"lease": server.fence.migrate(server.route, msg["manifest"])}
+            elif msg["op"] == "migrate-finish" and set(msg) == {"op", "lease", "state", "digest"}:
+                server.fence.migrate_finish(server.route, msg["lease"], msg["state"], msg["digest"])
+                result = {"settled": True}
             elif msg["op"] == "probe" and set(msg) == {"op", "id"}:
                 check(g.valid_hash(msg["id"]), "probe-id")
                 result = {"result": server.fence.admit(server.route, msg["id"])}
@@ -312,9 +412,14 @@ def request(root, route, msg):
     check(isinstance(reply, dict) and not reply.get("blocked"), "broker-refused")
     if msg["op"] == "check":
         check(set(reply) == {"open"} and type(reply["open"]) is bool, "bad-status")
+    elif msg["op"] == "read":
+        check(set(reply) == {"read"} and type(reply["read"]) is bool, "bad-read")
     elif msg["op"] == "begin":
         check(set(reply) == {"ticket"} and
               (reply["ticket"] is None or g.valid_hash(reply["ticket"])), "bad-ticket")
+    elif msg["op"] == "migrate":
+        check(set(reply) == {"lease"} and
+              (reply["lease"] is None or g.valid_hash(reply["lease"])), "bad-lease")
     elif msg["op"] == "probe":
         check(reply.get("result") in ("accepted", "fenced"), "bad-probe")
     else:

@@ -8,6 +8,7 @@ import { resolveProjectRoot } from "../project.js";
 import { getAuditDb } from "../admin/audit.js";
 import { auditedWriteFile } from "../admin/config-audit-write.js";
 import { auditActorFields, trustedActorFromRequest } from "../security/request-actor.js";
+import { dailySqlite } from "../runtime/daily-writer.js";
 import { getEvalDb } from "./db.js";
 import { isUnscopedMetadataDenial } from "../proxy/unscoped-metadata-denial.js";
 import { loadContentPaths } from "../paths.js";
@@ -170,7 +171,7 @@ async function writeCandidateTrace(row: SecurityEvalCandidateRow, relation: Evid
     const auditDb = await getAuditDb();
     const traceId = row.source_trace_id || `security-eval-${row.event_hash.slice(0, 12)}`;
     const now = new Date().toISOString();
-    const eventId = writeTraceEvent(auditDb, {
+    const eventId = await writeTraceEvent(auditDb, {
       traceId,
       spanId: `security-eval-${randomUUID().slice(0, 8)}`,
       spanType: "eval_run",
@@ -187,7 +188,7 @@ async function writeCandidateTrace(row: SecurityEvalCandidateRow, relation: Evid
       },
       artifactHashes: [row.event_hash]
     });
-    writeEvidenceEvents(auditDb, [
+    await writeEvidenceEvents(auditDb, [
       {
         traceEventId: eventId,
         traceId,
@@ -274,7 +275,7 @@ export async function extractSecurityEvalCandidates(options: { limit?: number } 
         traceId: row.trace_id
       })
     };
-    const result = evalDb.prepare(`
+    const result = await dailySqlite(evalDb, "eval-candidate", () => evalDb.prepare(`
       INSERT OR IGNORE INTO security_eval_candidate
         (id, created_at, updated_at, source_trace_id, source_access_log_id,
          normalized_event, event_hash, decision_reason, tool, user_id,
@@ -285,7 +286,7 @@ export async function extractSecurityEvalCandidates(options: { limit?: number } 
          @normalized_event, @event_hash, @decision_reason, @tool, @user_id,
          @token_hash_prefix, @role_ids_json, @table_refs_json, @risk_tier,
          @status, @redaction_status, @evidence_json)
-    `).run(candidate);
+    `).run(candidate));
     if (result.changes === 0) {
       duplicate += 1;
     } else {
@@ -412,28 +413,30 @@ export function registerSecurityCandidateRoutes(app: FastifyInstance): void {
     const evalDb = await getEvalDb();
     const now = new Date().toISOString();
     const reviewId = `sec_review_${sha(`${candidate.id}:${actorId}:${now}`).slice(0, 20)}`;
-    evalDb.prepare(`
+    await dailySqlite(evalDb, "eval-candidate", () => {
+      evalDb.prepare(`
       INSERT INTO security_eval_candidate_review
         (id, candidate_id, reviewer_actor_json, permission_boundary_confirmed,
          expected_denial_confirmed, business_context_confirmed, decision, note, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      reviewId,
-      candidate.id,
-      JSON.stringify({
-        actorKind: reviewer.actorKind ?? "admin",
-        actorIdHash: sha(actorId).slice(0, 32),
-        identityProvider: reviewer.identityProvider ?? "deployment-local"
-      }),
-      body.permissionBoundaryConfirmed ? 1 : 0,
-      body.expectedDenialConfirmed ? 1 : 0,
-      body.businessContextConfirmed ? 1 : 0,
-      decision,
-      typeof body.note === "string" ? redactText(body.note).slice(0, 500) : null,
-      now
-    );
-    evalDb.prepare("UPDATE security_eval_candidate SET status = ?, updated_at = ? WHERE id = ?")
-      .run(decision === "accept" ? "accepted" : "rejected", now, candidate.id);
+      `).run(
+        reviewId,
+        candidate.id,
+        JSON.stringify({
+          actorKind: reviewer.actorKind ?? "admin",
+          actorIdHash: sha(actorId).slice(0, 32),
+          identityProvider: reviewer.identityProvider ?? "deployment-local"
+        }),
+        body.permissionBoundaryConfirmed ? 1 : 0,
+        body.expectedDenialConfirmed ? 1 : 0,
+        body.businessContextConfirmed ? 1 : 0,
+        decision,
+        typeof body.note === "string" ? redactText(body.note).slice(0, 500) : null,
+        now
+      );
+      evalDb.prepare("UPDATE security_eval_candidate SET status = ?, updated_at = ? WHERE id = ?")
+        .run(decision === "accept" ? "accepted" : "rejected", now, candidate.id);
+    });
     await writeCandidateTrace({ ...candidate, status: decision === "accept" ? "accepted" : "rejected", updated_at: now }, decision === "accept" ? "reviewer_override" : "denied_by");
     return { ok: true, data: { reviewed: true, reviewId, candidateId: candidate.id, status: decision === "accept" ? "accepted" : "rejected" } };
   });
@@ -469,8 +472,9 @@ export function registerSecurityCandidateRoutes(app: FastifyInstance): void {
       diff: preview.diff
     });
     const evalDb = await getEvalDb();
-    evalDb.prepare("UPDATE security_eval_candidate SET status = ?, updated_at = ? WHERE id = ?")
-      .run("promoted", new Date().toISOString(), candidate.id);
+    await dailySqlite(evalDb, "eval-candidate", () =>
+      evalDb.prepare("UPDATE security_eval_candidate SET status = ?, updated_at = ? WHERE id = ?")
+        .run("promoted", new Date().toISOString(), candidate.id));
     await writeCandidateTrace({ ...candidate, status: "promoted" }, "promoted");
     return { ok: true, data: { ...preview, written: true } };
   });

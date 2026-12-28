@@ -1774,6 +1774,16 @@
       "reason": null
     },
     {
+      "path": "scripts/lint/daily-write-coverage-gate.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "builds fixture trees under a temporary directory and removes them; writes nothing else",
+      "command": "node --test scripts/lint/daily-write-coverage-gate.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/lint/skip-ledger-id-gate.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",

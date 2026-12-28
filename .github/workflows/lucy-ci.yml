@@ -90,6 +90,9 @@ jobs:
         with:
           node-version: "22"
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            webui/package-lock.json
       - name: Version target state governance
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
@@ -136,6 +139,9 @@ jobs:
             --reviews "$tmp/reviews.json" \
             --comments "$tmp/comments.json"
       - run: npm ci
+      - name: Install webui dependencies for TypeScript-backed lint gates
+        run: npm ci
+        working-directory: webui
       - run: npm audit --omit=dev --audit-level=high
       - name: Evidence redaction gate
         env:
@@ -157,6 +163,8 @@ jobs:
       - run: npm run lint:yaml-alias
       - run: npm run lint:skip-ledger
       - run: npm run lint:server-sync-io
+      - run: npm run lint:daily-write-coverage
+      - run: npm run lint:daily-write-coverage:test
       - name: query-bind-contract
         run: npm run lint:query-bind-contract
       - run: npm run lint:handbook-baseline

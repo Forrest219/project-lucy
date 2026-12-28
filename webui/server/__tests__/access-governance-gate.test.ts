@@ -461,7 +461,7 @@ describe("assertApproverIsRedacted", () => {
 });
 
 describe("recordAccessGovernanceGateEvent — append-only evidence", () => {
-  it("writes a publish_gate trace event and a reviewer_override evidence row", () => {
+  it("writes a publish_gate trace event and a reviewer_override evidence row", async () => {
     const gate = evaluateAccessGovernanceGate({
       targetKind: "role",
       targetId: "r",
@@ -473,7 +473,7 @@ describe("recordAccessGovernanceGateEvent — append-only evidence", () => {
     const evalResult = evaluateGovernanceOverride(overrideRequest, gate);
     expect(evalResult.ok).toBe(true);
 
-    const writeResult = recordAccessGovernanceGateEvent({
+    const writeResult = await recordAccessGovernanceGateEvent({
       database,
       decision: gate,
       overrideEvaluation: evalResult,
@@ -484,7 +484,7 @@ describe("recordAccessGovernanceGateEvent — append-only evidence", () => {
     expect(writeResult.overrideEventId).toBeGreaterThan(0);
     expect(writeResult.evidenceIds.length).toBeGreaterThan(0);
 
-    const { events, evidence } = listTraceEvents(database, { traceId: gate.traceId });
+    const { events, evidence } = await listTraceEvents(database, { traceId: gate.traceId });
     expect(events.length).toBeGreaterThanOrEqual(2); // gate + override
     const gateEvent = events.find((event) => event.spanType === "publish_gate" && event.id === writeResult.gateEventId);
     expect(gateEvent).toBeDefined();
@@ -505,7 +505,7 @@ describe("recordAccessGovernanceGateEvent — append-only evidence", () => {
     expect(overrideEvidence?.metadata.rollbackPlan).toBe("Revert via git and re-run the role_preview.");
   });
 
-  it("refuses to write Token plaintext even when the reviewer pastes it into the reason", () => {
+  it("refuses to write Token plaintext even when the reviewer pastes it into the reason", async () => {
     const gate = evaluateAccessGovernanceGate({
       targetKind: "role",
       targetId: "r",
@@ -535,7 +535,7 @@ describe("recordAccessGovernanceGateEvent — append-only evidence", () => {
     // The override is refused, so even if a caller proceeds to write the
     // gate event without the override, no plaintext credential should
     // appear in the trace / evidence chain.
-    recordAccessGovernanceGateEvent({
+    await recordAccessGovernanceGateEvent({
       database,
       decision: gate,
       overrideEvaluation: evalResult,
@@ -543,13 +543,13 @@ describe("recordAccessGovernanceGateEvent — append-only evidence", () => {
       actor: maliciousApprover
     });
 
-    const { events, evidence } = listTraceEvents(database, { traceId: gate.traceId });
+    const { events, evidence } = await listTraceEvents(database, { traceId: gate.traceId });
     const blob = JSON.stringify({ events, evidence });
     expect(blob).not.toMatch(/eyJhbGciOiJIUzI1NiJ9/);
     expect(blob).not.toMatch(/Bearer [A-Za-z0-9._~+\/=-]{12,}/);
   });
 
-  it("appends, never overwrites: re-running the gate produces a second event row", () => {
+  it("appends, never overwrites: re-running the gate produces a second event row", async () => {
     const gate = evaluateAccessGovernanceGate({
       targetKind: "role",
       targetId: "r",
@@ -557,18 +557,18 @@ describe("recordAccessGovernanceGateEvent — append-only evidence", () => {
       newSources: [KX_FACT],
       sensitiveSourcePrefixes: ["dataforai.kx_"]
     });
-    recordAccessGovernanceGateEvent({
+    await recordAccessGovernanceGateEvent({
       database,
       decision: gate,
       actor: { actorKind: "admin", actorId: "local-admin" }
     });
-    const before = listTraceEvents(database, { traceId: gate.traceId }).events.length;
-    recordAccessGovernanceGateEvent({
+    const before = (await listTraceEvents(database, { traceId: gate.traceId })).events.length;
+    await recordAccessGovernanceGateEvent({
       database,
       decision: gate,
       actor: { actorKind: "admin", actorId: "local-admin" }
     });
-    const after = listTraceEvents(database, { traceId: gate.traceId }).events.length;
+    const after = (await listTraceEvents(database, { traceId: gate.traceId })).events.length;
     expect(after).toBe(before + 1);
   });
 });

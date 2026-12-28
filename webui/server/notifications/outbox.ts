@@ -14,6 +14,7 @@
 import { randomUUID } from "node:crypto";
 import { getAuditDb } from "../admin/audit.js";
 import { AUDIT_DB_SCHEMA_VERSION } from "../proxy/audit.js";
+import { dailySqlite } from "../runtime/daily-writer.js";
 
 export type NotificationEventType =
   | "audit_ledger_unavailable"
@@ -200,32 +201,34 @@ export async function enqueueNotification(input: {
     const dedupKey = input.dedupKey ?? notificationDedupKey(input.eventType, input.incidentId ?? null);
     const expiresAt = new Date(now.getTime() + NOTIFICATION_TTL_MS).toISOString();
 
-    const result = db
-      .prepare(
-        `INSERT OR IGNORE INTO notification_outbox
-           (dedup_key, event_type, incident_id, payload_json, recipients_json, status,
-            attempts, next_attempt_at, lease_until, expires_at, created_at, updated_at, last_error_code)
-         VALUES (?, ?, ?, ?, ?, 'queued', 0, ?, NULL, ?, ?, ?, NULL)`
-      )
-      .run(
-        dedupKey,
-        input.eventType,
-        input.incidentId ?? null,
-        payloadJson,
-        recipientsJson,
-        nowIso,
-        expiresAt,
-        nowIso,
-        nowIso
-      );
+    return await dailySqlite(db, "notifications", () => {
+      const result = db
+        .prepare(
+          `INSERT OR IGNORE INTO notification_outbox
+             (dedup_key, event_type, incident_id, payload_json, recipients_json, status,
+              attempts, next_attempt_at, lease_until, expires_at, created_at, updated_at, last_error_code)
+           VALUES (?, ?, ?, ?, ?, 'queued', 0, ?, NULL, ?, ?, ?, NULL)`
+        )
+        .run(
+          dedupKey,
+          input.eventType,
+          input.incidentId ?? null,
+          payloadJson,
+          recipientsJson,
+          nowIso,
+          expiresAt,
+          nowIso,
+          nowIso
+        );
 
-    if (result.changes > 0) {
-      return { ok: true, id: Number(result.lastInsertRowid), duplicate: false };
-    }
-    const existing = db
-      .prepare("SELECT id FROM notification_outbox WHERE dedup_key = ?")
-      .get(dedupKey) as { id: number } | undefined;
-    return { ok: true, id: existing?.id ?? 0, duplicate: true };
+      if (result.changes > 0) {
+        return { ok: true, id: Number(result.lastInsertRowid), duplicate: false };
+      }
+      const existing = db
+        .prepare("SELECT id FROM notification_outbox WHERE dedup_key = ?")
+        .get(dedupKey) as { id: number } | undefined;
+      return { ok: true, id: existing?.id ?? 0, duplicate: true };
+    });
   } catch {
     // The outbox is unavailable: the caller reports a notifier failure only.
     return { ok: false, reason: "store_unavailable" };
@@ -288,13 +291,13 @@ export async function readNotificationById(id: number): Promise<NotificationRow 
 export async function markExpiredNotificationsDead(now: Date = new Date()): Promise<number> {
   try {
     const db = await getAuditDb();
-    const result = db
+    const result = await dailySqlite(db, "notifications", () => db
       .prepare(
         `UPDATE notification_outbox
             SET status = 'dead', last_error_code = 'expired', updated_at = ?
           WHERE status IN ('queued', 'sending') AND expires_at <= ?`
       )
-      .run(now.toISOString(), now.toISOString());
+      .run(now.toISOString(), now.toISOString()));
     return Number(result.changes);
   } catch {
     return 0;
@@ -310,7 +313,7 @@ export async function cleanupNotificationRetention(
     const db = await getAuditDb();
     // The cleanup runs in bounded batches: a large backlog must never turn into
     // one unbounded DELETE on the audit database.
-    const result = db
+    const result = await dailySqlite(db, "notifications", () => db
       .prepare(
         `DELETE FROM notification_outbox
           WHERE id IN (
@@ -324,7 +327,7 @@ export async function cleanupNotificationRetention(
         new Date(now.getTime() - NOTIFICATION_SENT_RETENTION_MS).toISOString(),
         new Date(now.getTime() - NOTIFICATION_DEAD_RETENTION_MS).toISOString(),
         batchLimit
-      );
+      ));
     return Number(result.changes);
   } catch {
     return 0;

@@ -27,6 +27,7 @@ import { createHash } from "node:crypto";
 import { stat } from "node:fs/promises";
 import { monitorEventLoopDelay, performance } from "node:perf_hooks";
 import { noteAuditWriteFailure } from "../proxy/audit-write-health.js";
+import { dailySqlite } from "../runtime/daily-writer.js";
 
 export type LucySpanType =
   | "reindex"
@@ -296,69 +297,71 @@ function configureIncrementalVacuum(database: Database.Database): void {
 export function writeTraceEvent(
   database: Database.Database,
   input: WriteTraceEventInput
-): number {
-  ensureTraceEvidenceSchema(database);
-  const now = new Date().toISOString();
-  const sanitizedMetadata = sanitizeMetadata(input.metadata);
-  const artifactHashes = sanitizeArtifactHashes(input.artifactHashes ?? []);
-  const policyDecision = sanitizePolicyDecision(input.policyDecision ?? null);
-  let result: { lastInsertRowid: number | bigint };
-  try {
-    result = database
-      .prepare(
-        `INSERT INTO trace_events
-          (trace_id, session_id, turn_id, span_id, parent_span_id, span_type,
-           actor_kind, actor_id, status, started_at, ended_at, request_id,
-           policy_decision_json, artifact_hashes_json, metadata_json, created_at)
-         VALUES
-          (@trace_id, @session_id, @turn_id, @span_id, @parent_span_id, @span_type,
-           @actor_kind, @actor_id, @status, @started_at, @ended_at, @request_id,
-           @policy_decision_json, @artifact_hashes_json, @metadata_json, @created_at)`
-      )
-      .run({
-        trace_id: input.traceId,
-        session_id: input.sessionId ?? null,
-        turn_id: input.turnId ?? null,
-        span_id: input.spanId,
-        parent_span_id: input.parentSpanId ?? null,
-        span_type: input.spanType,
-        actor_kind: input.actorKind,
-        actor_id: input.actorId ?? null,
-        status: input.status,
-        started_at: input.startedAt,
-        ended_at: input.endedAt ?? null,
-        request_id: input.requestId ?? null,
-        policy_decision_json: policyDecision === null ? null : JSON.stringify(policyDecision),
-        artifact_hashes_json: JSON.stringify(artifactHashes),
-        metadata_json: JSON.stringify(sanitizedMetadata),
-        created_at: now
-      });
-    addAuxiliaryTraceBytes(
-      database,
-      utf8Bytes(input.traceId) +
-        utf8Bytes(input.sessionId) +
-        utf8Bytes(input.turnId) +
-        utf8Bytes(input.spanId) +
-        utf8Bytes(input.parentSpanId) +
-        utf8Bytes(input.spanType) +
-        utf8Bytes(input.actorKind) +
-        utf8Bytes(input.actorId) +
-        utf8Bytes(input.status) +
-        utf8Bytes(input.startedAt) +
-        utf8Bytes(input.endedAt) +
-        utf8Bytes(input.requestId) +
-        utf8Bytes(policyDecision === null ? null : JSON.stringify(policyDecision)) +
-        utf8Bytes(JSON.stringify(artifactHashes)) +
-        utf8Bytes(JSON.stringify(sanitizedMetadata)) +
-        utf8Bytes(now)
-    );
-  } catch (error) {
-    noteAuditWriteFailure("trace_events");
-    throw error;
-  }
-  return typeof result.lastInsertRowid === "number"
-    ? result.lastInsertRowid
-    : Number(result.lastInsertRowid);
+): Promise<number> {
+  return dailySqlite(database, "trace-write", () => {
+    ensureTraceEvidenceSchema(database);
+    const now = new Date().toISOString();
+    const sanitizedMetadata = sanitizeMetadata(input.metadata);
+    const artifactHashes = sanitizeArtifactHashes(input.artifactHashes ?? []);
+    const policyDecision = sanitizePolicyDecision(input.policyDecision ?? null);
+    let result: { lastInsertRowid: number | bigint };
+    try {
+      result = database
+        .prepare(
+          `INSERT INTO trace_events
+            (trace_id, session_id, turn_id, span_id, parent_span_id, span_type,
+             actor_kind, actor_id, status, started_at, ended_at, request_id,
+             policy_decision_json, artifact_hashes_json, metadata_json, created_at)
+           VALUES
+            (@trace_id, @session_id, @turn_id, @span_id, @parent_span_id, @span_type,
+             @actor_kind, @actor_id, @status, @started_at, @ended_at, @request_id,
+             @policy_decision_json, @artifact_hashes_json, @metadata_json, @created_at)`
+        )
+        .run({
+          trace_id: input.traceId,
+          session_id: input.sessionId ?? null,
+          turn_id: input.turnId ?? null,
+          span_id: input.spanId,
+          parent_span_id: input.parentSpanId ?? null,
+          span_type: input.spanType,
+          actor_kind: input.actorKind,
+          actor_id: input.actorId ?? null,
+          status: input.status,
+          started_at: input.startedAt,
+          ended_at: input.endedAt ?? null,
+          request_id: input.requestId ?? null,
+          policy_decision_json: policyDecision === null ? null : JSON.stringify(policyDecision),
+          artifact_hashes_json: JSON.stringify(artifactHashes),
+          metadata_json: JSON.stringify(sanitizedMetadata),
+          created_at: now
+        });
+      addAuxiliaryTraceBytes(
+        database,
+        utf8Bytes(input.traceId) +
+          utf8Bytes(input.sessionId) +
+          utf8Bytes(input.turnId) +
+          utf8Bytes(input.spanId) +
+          utf8Bytes(input.parentSpanId) +
+          utf8Bytes(input.spanType) +
+          utf8Bytes(input.actorKind) +
+          utf8Bytes(input.actorId) +
+          utf8Bytes(input.status) +
+          utf8Bytes(input.startedAt) +
+          utf8Bytes(input.endedAt) +
+          utf8Bytes(input.requestId) +
+          utf8Bytes(policyDecision === null ? null : JSON.stringify(policyDecision)) +
+          utf8Bytes(JSON.stringify(artifactHashes)) +
+          utf8Bytes(JSON.stringify(sanitizedMetadata)) +
+          utf8Bytes(now)
+      );
+    } catch (error) {
+      noteAuditWriteFailure("trace_events");
+      throw error;
+    }
+    return typeof result.lastInsertRowid === "number"
+      ? result.lastInsertRowid
+      : Number(result.lastInsertRowid);
+  });
 }
 
 /**
@@ -366,69 +369,71 @@ export function writeTraceEvent(
  * for events that don't need a parent span). Returns the inserted row ids in
  * the same order as the input.
  */
-export function writeEvidenceEvents(
+export async function writeEvidenceEvents(
   database: Database.Database,
   refs: WriteEvidenceRefInput[]
-): number[] {
-  ensureTraceEvidenceSchema(database);
+): Promise<number[]> {
   if (refs.length === 0) return [];
-  const insert = database.prepare(
-    `INSERT INTO evidence_events
-      (trace_event_id, trace_id, evidence_kind, evidence_ref, evidence_version,
-       evidence_hash, relation, reviewer_json, metadata_json, created_at)
-     VALUES
-      (@trace_event_id, @trace_id, @evidence_kind, @evidence_ref, @evidence_version,
-       @evidence_hash, @relation, @reviewer_json, @metadata_json, @created_at)`
-  );
-  const now = new Date().toISOString();
-  const tx = database.transaction((entries: WriteEvidenceRefInput[]) => {
-    const ids: number[] = [];
-    for (const entry of entries) {
-      if (!isEvidenceRefAllowed(entry)) {
-        throw new Error(
-          `[trace-evidence] refused blacklisted evidence kind=${entry.evidenceKind} ref=${entry.evidenceRef}`
+  return dailySqlite(database, "trace-write", () => {
+    ensureTraceEvidenceSchema(database);
+    const insert = database.prepare(
+      `INSERT INTO evidence_events
+        (trace_event_id, trace_id, evidence_kind, evidence_ref, evidence_version,
+         evidence_hash, relation, reviewer_json, metadata_json, created_at)
+       VALUES
+        (@trace_event_id, @trace_id, @evidence_kind, @evidence_ref, @evidence_version,
+         @evidence_hash, @relation, @reviewer_json, @metadata_json, @created_at)`
+    );
+    const now = new Date().toISOString();
+    const tx = database.transaction((entries: WriteEvidenceRefInput[]) => {
+      const ids: number[] = [];
+      for (const entry of entries) {
+        if (!isEvidenceRefAllowed(entry)) {
+          throw new Error(
+            `[trace-evidence] refused blacklisted evidence kind=${entry.evidenceKind} ref=${entry.evidenceRef}`
+          );
+        }
+        const result = insert.run({
+          trace_event_id: entry.traceEventId ?? null,
+          trace_id: entry.traceId,
+          evidence_kind: entry.evidenceKind,
+          evidence_ref: entry.evidenceRef,
+          evidence_version: entry.evidenceVersion ?? null,
+          evidence_hash: entry.evidenceHash ?? null,
+          relation: entry.relation,
+          reviewer_json: entry.reviewer ? JSON.stringify(sanitizeMetadata(entry.reviewer)) : null,
+          metadata_json: JSON.stringify(sanitizeMetadata(entry.metadata ?? {})),
+          created_at: now
+        });
+        addAuxiliaryTraceBytes(
+          database,
+          utf8Bytes(entry.traceId) +
+            utf8Bytes(entry.evidenceKind) +
+            utf8Bytes(entry.evidenceRef) +
+            utf8Bytes(entry.evidenceVersion) +
+            utf8Bytes(entry.evidenceHash) +
+            utf8Bytes(entry.relation) +
+            utf8Bytes(entry.reviewer ? JSON.stringify(sanitizeMetadata(entry.reviewer)) : null) +
+            utf8Bytes(JSON.stringify(sanitizeMetadata(entry.metadata ?? {}))) +
+            utf8Bytes(now)
+        );
+        ids.push(
+          typeof result.lastInsertRowid === "number"
+            ? result.lastInsertRowid
+            : Number(result.lastInsertRowid)
         );
       }
-      const result = insert.run({
-        trace_event_id: entry.traceEventId ?? null,
-        trace_id: entry.traceId,
-        evidence_kind: entry.evidenceKind,
-        evidence_ref: entry.evidenceRef,
-        evidence_version: entry.evidenceVersion ?? null,
-        evidence_hash: entry.evidenceHash ?? null,
-        relation: entry.relation,
-        reviewer_json: entry.reviewer ? JSON.stringify(sanitizeMetadata(entry.reviewer)) : null,
-        metadata_json: JSON.stringify(sanitizeMetadata(entry.metadata ?? {})),
-        created_at: now
-      });
-      addAuxiliaryTraceBytes(
-        database,
-        utf8Bytes(entry.traceId) +
-          utf8Bytes(entry.evidenceKind) +
-          utf8Bytes(entry.evidenceRef) +
-          utf8Bytes(entry.evidenceVersion) +
-          utf8Bytes(entry.evidenceHash) +
-          utf8Bytes(entry.relation) +
-          utf8Bytes(entry.reviewer ? JSON.stringify(sanitizeMetadata(entry.reviewer)) : null) +
-          utf8Bytes(JSON.stringify(sanitizeMetadata(entry.metadata ?? {}))) +
-          utf8Bytes(now)
-      );
-      ids.push(
-        typeof result.lastInsertRowid === "number"
-          ? result.lastInsertRowid
-          : Number(result.lastInsertRowid)
-      );
-    }
-    return ids;
+      return ids;
+    });
+    return tx(refs);
   });
-  return tx(refs);
 }
 
-export function listTraceEvents(
+export async function listTraceEvents(
   database: Database.Database,
   filter: ListTraceEventsFilter = {}
-): { events: TraceEventRow[]; evidence: EvidenceEventRow[] } {
-  ensureTraceEvidenceSchema(database);
+): Promise<{ events: TraceEventRow[]; evidence: EvidenceEventRow[] }> {
+  await dailySqlite(database, "trace-write", () => ensureTraceEvidenceSchema(database));
   const conditions: string[] = [];
   const params: Record<string, unknown> = {};
   if (filter.traceId) {
@@ -680,11 +685,11 @@ export interface RecordMcpToolsCallInput {
   }> | null;
 }
 
-export function recordMcpToolsCall(
+export async function recordMcpToolsCall(
   database: Database.Database,
   input: RecordMcpToolsCallInput
-): { callEventId: number; policyEventId: number | null } {
-  const callEventId = writeTraceEvent(database, {
+): Promise<{ callEventId: number; policyEventId: number | null }> {
+  const callEventId = await writeTraceEvent(database, {
     traceId: input.traceId,
     spanId: input.spanId,
     spanType: "mcp_tools_call",
@@ -704,7 +709,7 @@ export function recordMcpToolsCall(
 
   let policyEventId: number | null = null;
   if (input.policyDecision) {
-    policyEventId = writeTraceEvent(database, {
+    policyEventId = await writeTraceEvent(database, {
       traceId: input.traceId,
       spanId: `${input.spanId}:policy`,
       parentSpanId: input.spanId,
@@ -722,7 +727,7 @@ export function recordMcpToolsCall(
         ? [input.policyDecision.permissionSnapshotHash]
         : []
     });
-    writeEvidenceEvents(database, [
+    await writeEvidenceEvents(database, [
       {
         traceEventId: policyEventId,
         traceId: input.traceId,
@@ -808,7 +813,7 @@ export function recordMcpToolsCall(
   }
 
   if (extraEvidence.length > 0) {
-    writeEvidenceEvents(database, extraEvidence);
+    await writeEvidenceEvents(database, extraEvidence);
   }
 
   return { callEventId, policyEventId };
@@ -1513,7 +1518,8 @@ async function deletePurgeChunks(
   for (let index = 0; index < chunks.length; index += 1) {
     let chunkResult: ReturnType<typeof runChunk>;
     try {
-      chunkResult = runWithShortBusyTimeout(database, () => runChunk(chunks[index]));
+      chunkResult = await dailySqlite(database, "trace-purge", () =>
+        runWithShortBusyTimeout(database, () => runChunk(chunks[index])));
     } catch (error) {
       const busyCode = sqliteBusyCode(error);
       if (!busyCode) throw error;
@@ -1535,9 +1541,10 @@ async function deletePurgeChunks(
       if (evictedTo === null || to > evictedTo) evictedTo = to;
     }
     if (vacuum.enabled) {
-      vacuumPages += runWithShortBusyTimeout(database, () =>
+      vacuumPages += await dailySqlite(database, "trace-purge", () =>
+        runWithShortBusyTimeout(database, () =>
         runIncrementalVacuumStep(database, vacuum.stepPages)
-      );
+      ));
     }
     if (index < chunks.length - 1) {
       await yieldToEventLoop();
@@ -1592,7 +1599,7 @@ async function purgeTraceEvidenceUnlocked(
   database: Database.Database,
   options: PurgeTraceEvidenceOptions = {}
 ): Promise<PurgeTraceEvidenceResult> {
-  ensureTraceEvidenceSchema(database);
+  await dailySqlite(database, "trace-purge", () => ensureTraceEvidenceSchema(database));
   await ensureAuxiliaryTraceBytesSeeded(database);
   const purgeStartedAt = performance.now();
   const now = options.now ?? new Date();
@@ -1697,15 +1704,17 @@ async function purgeTraceEvidenceUnlocked(
   let maintenanceLogId: number | null = null;
   if (deleted.deletedTraceEvents > 0 || deleted.deletedEvidenceEvents > 0) {
     try {
-      maintenanceLogId = runWithShortBusyTimeout(database, () =>
-        writeTraceEvictionMaintenanceLog(database, {
-          now,
-          candidateTraceCount: selection.candidates.length,
-          deletedTraceEvents: deleted.deletedTraceEvents,
-          deletedEvidenceEvents: deleted.deletedEvidenceEvents,
-          evictedTraceRange: deleted.evictedTraceRange,
-          reason
-        })
+      maintenanceLogId = await dailySqlite(database, "trace-purge", () =>
+        runWithShortBusyTimeout(database, () =>
+          writeTraceEvictionMaintenanceLog(database, {
+            now,
+            candidateTraceCount: selection.candidates.length,
+            deletedTraceEvents: deleted.deletedTraceEvents,
+            deletedEvidenceEvents: deleted.deletedEvidenceEvents,
+            evictedTraceRange: deleted.evictedTraceRange,
+            reason
+          })
+        )
       );
     } catch (error) {
       const busyCode = sqliteBusyCode(error);
@@ -1780,7 +1789,7 @@ async function readAuditWalBytes(database: Database.Database): Promise<number> {
 export async function getTraceDiagnosticMetrics(
   database: Database.Database
 ): Promise<TraceDiagnosticMetrics> {
-  ensureTraceEvidenceSchema(database);
+  await dailySqlite(database, "trace-write", () => ensureTraceEvidenceSchema(database));
   const vacuum = readAutoVacuumDiagnostic(database);
   return {
     eventLoopP99Ms: readEventLoopP99Ms(),

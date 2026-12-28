@@ -7,6 +7,7 @@ requires the independent maintenance, restore, writer and identity proofs.
 import json
 import os
 from pathlib import Path
+import socket
 import stat
 import sys
 
@@ -25,6 +26,26 @@ def private(path, kind=stat.S_ISREG, size=None):
                 (stat.S_ISDIR(st.st_mode) or st.st_nlink == 1) and
                 (size is None or st.st_size == size))
     except OSError:
+        return False
+
+
+def checks_capability(path):
+    """Read-only handshake with the checks provider: 6B needs minimumRead facts."""
+    if not private(path, stat.S_ISSOCK):
+        return False
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+            sock.settimeout(3)
+            sock.connect(str(path))
+            sock.sendall(b'{"op":"capabilities","role":"checks"}\n')
+            with sock.makefile("rb") as stream:
+                data = stream.readline(4097)
+        if len(data) > 4096 or not data.endswith(b"\n"):
+            return False
+        reply = json.loads(data)
+        return (isinstance(reply, dict) and isinstance(reply.get("capabilities"), list)
+                and "minimumRead" in reply["capabilities"])
+    except (OSError, ValueError):
         return False
 
 
@@ -55,6 +76,7 @@ def inspect():
         if role != 'offhost':
             checks['provider/'+role] = private(RUN/('site-'+role+'.sock'), stat.S_ISSOCK)
     checks['observerSocket'] = private(RUN/'observer.sock', stat.S_ISSOCK)
+    checks['checksCapability'] = checks_capability(RUN/'site-checks.sock')
     checks['dataDirectory'] = DATA.is_dir()
     checks['host'] = sys.platform == 'linux' and os.geteuid() == 0
     return dict(result='INVENTORY_ONLY' if all(checks.values()) else 'BLOCKED',

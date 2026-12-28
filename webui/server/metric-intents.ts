@@ -38,9 +38,9 @@ async function publish(root: string, store: OperationStore, intent: WriteSet, gr
   if (snap.in_flight_operation_id === id || (commit && snap.lastOperationId !== id))
     await bumpMetricCatalogGeneration(root, { operationId: id });
   probe?.("after_generation");
-  if (commit) store.mark(id, "persisted", groups);
+  if (commit) await store.mark(id, "persisted", groups);
   probe?.("after_persisted");
-  store.mark(id, commit ? "completed" : "not_applied", groups);
+  await store.mark(id, commit ? "completed" : "not_applied", groups);
   await cleanup(root, await resolveMetricsDir(root), id);
 }
 
@@ -71,7 +71,7 @@ export async function applyMetricIntent(root: string, store: OperationStore, id:
       if (await readImage(target) !== file.after) throw new Error("METRIC_FILE_VERIFY_FAILED");
       completed.push(file.domain);
       attempted = undefined;
-      store.mark(id, "claimed", completed);
+      await store.mark(id, "claimed", completed);
       if (i === 0) probe?.("after_first_write");
     }
     await publish(root, store, intent, completed, true, probe);
@@ -86,7 +86,7 @@ export async function applyMetricIntent(root: string, store: OperationStore, id:
         else if (disk === attempted.before) failed = attempted.domain;
       } catch { /* unknown; the recovery pass will recheck */ }
     }
-    if (store.get(id)?.status !== "completed") store.mark(id, "recovery_required", completed, failed);
+    if (store.get(id)?.status !== "completed") await store.mark(id, "recovery_required", completed, failed);
   }
 }
 
@@ -110,7 +110,7 @@ export async function reconcileMetricIntent(root: string, store: OperationStore,
     }));
     const written = () => domains.filter((_,i) => observed[i] === "after");
     const failed = op.failed_group && observed[domains.indexOf(op.failed_group)] === "before" ? op.failed_group : null;
-    if (!review) store.mark(id,"recovery_required",written(),failed);
+    if (!review) await store.mark(id,"recovery_required",written(),failed);
     const journalBytes = await readImage(journal);
     const marker = await readMetricCatalogGeneration(root);
     let verified = false;
@@ -170,7 +170,7 @@ export async function reconcileMetricIntent(root: string, store: OperationStore,
       const actual = await readImage(file);
       if ((actual === null ? null : sha256Hex(actual)) !== expected) throw new Error("METRIC_RECOVERY_VERIFY_FAILED");
       observed[i] = desired;
-      store.mark(id,"recovery_required",written());
+      await store.mark(id,"recovery_required",written());
     }
     await publish(root, store, intent, direction === "complete" ? domains : [], direction === "complete");
     return true;
@@ -197,7 +197,7 @@ export async function reconcileMetricIntents(root: string, store: OperationStore
     catch {
       const progress = store.get(op.operation_id);
       if (progress && !["completed","not_applied"].includes(progress.status))
-        store.mark(op.operation_id, "recovery_required", JSON.parse(progress.completed_groups ?? "[]"));
+        await store.mark(op.operation_id, "recovery_required", JSON.parse(progress.completed_groups ?? "[]"));
     }
   }
   return store.unresolved().length === 0;

@@ -2,6 +2,7 @@ import type Database from "better-sqlite3";
 import { AWL_GUARD_SUMMARY_KEY, parseNarrowingGuardFromSummary } from "../proxy/authorization-barrier.js";
 import type { NarrowingGuard } from "../runtime/authorization-write-liveness.js";
 import type { DurableGuardState, GuardIdentity } from "./types.js";
+import { admitWalWrite, isWalAdmissionOpen } from "./wal-admission.js";
 
 export type WalRuntimeReceipt = {
   operationId: string;
@@ -46,7 +47,7 @@ export function readWalGuardState(db: Database.Database, identity: GuardIdentity
 
 /** Record an exact validated, same-epoch data-plane activation on the existing receipt. */
 export function recordWalRuntimeAck(db: Database.Database, proof: { operationId: string; activePolicyRev: number }): WalRuntimeReceipt | null {
-  if (db.inTransaction) return null;
+  if (db.inTransaction && !isWalAdmissionOpen(db)) return null;
   return db.transaction(() => {
     const receipt = readReceipt(db, proof.operationId);
     if (!receipt || receipt.policyRev !== proof.activePolicyRev) return null;
@@ -79,7 +80,7 @@ export function releaseWalGuardAfterCutoff(db: Database.Database, proof: {
    */
   expectedAuthorityRev?: number;
 }): boolean {
-  if (!proof.downstreamCut || db.inTransaction) return false;
+  if (!proof.downstreamCut || (db.inTransaction && !isWalAdmissionOpen(db))) return false;
   return db.transaction(() => {
     if (proof.expectedAuthorityRev !== undefined &&
         db.prepare("SELECT policy_rev FROM authority_metadata WHERE singleton = 1").pluck().get() !== proof.expectedAuthorityRev) {
@@ -272,10 +273,10 @@ export async function reconcileCommittedGuardCutoff(db: Database.Database, input
     case "pending_cutoff": {
       const { guard, policyRev } = durable;
       const downstreamCut = await dataPlane.confirmCutoff(guard, policyRev).catch(() => false);
-      const released = releaseWalGuardAfterCutoff(db, {
+      const released = await admitWalWrite(db, "wal-release", () => releaseWalGuardAfterCutoff(db, {
         operationId: input.operationId, writerGeneration: input.writerGeneration,
         activePolicyRev: policyRev, downstreamCut, expectedAuthorityRev: policyRev
-      });
+      }));
       if (released) {
         // Best-effort local reconcile: the durable release is authoritative; a
         // lost answer here is finished by the next callback's `drained` branch.

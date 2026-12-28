@@ -107,6 +107,14 @@ class GateTest(unittest.TestCase):
         snapshot = self.gate.observe(self.p, self.anchor, wait_ms=0)
         self.assertEqual(snapshot["inflightAtFence"], [])
 
+    def test_read_requires_closed_policy_allowlist(self):
+        self.assertEqual(f.request(self.root, "background", {"op": "read"}), {"read": True})
+        self.close()
+        self.assertEqual(f.request(self.root, "background", {"op": "read"}), {"read": False})
+        self.assertEqual(self.ticket("background"), None)
+        with self.gate._db() as db:
+            self.assertEqual(db.execute("select count(*) from writes").fetchone()[0], 0)
+
     def test_duplicate_broker_does_not_remove_socket(self):
         with self.assertRaises(OSError):
             f.Broker(self.gate, "gateway")
@@ -175,6 +183,154 @@ class GateTest(unittest.TestCase):
             self.gate.verify_observation(self.p, self.anchor, current)
         with self.assertRaises(g.Blocked):
             self.close()
+
+
+class ReadAndMigrationTest(unittest.TestCase):
+    def setUp(self):
+        base = tempfile.TemporaryDirectory(dir="/tmp")
+        self.addCleanup(base.cleanup)
+        self.root = Path(base.name).resolve()
+        self.i = "a" * 64
+        self.manifest = "b" * 64
+        self.now = 500
+        clock = patch.object(g, "host_clock", side_effect=lambda: ("boot", self.now))
+        clock.start()
+        self.addCleanup(clock.stop)
+        self.allow = {
+            "methodPaths": [{"method": "GET", "path": "/api/connections"}],
+            "mcpMethods": ["initialize", "notifications/initialized", "ping", "tools/list"],
+        }
+        self.p = dict(instance=self.i, epoch=1, runId="test", oldImage="2"*64,
+                      candidateImage="3"*64, mounts="4"*64, config="5"*64,
+                      rehearsal="6"*64, timing={}, stage="prestop",
+                      lockPath="unit-test", challenge="7"*64,
+                      minimumReadAllowlist=self.allow,
+                      requiredMigrationManifests=[self.manifest])
+        self.anchor = dict(bootId="boot", affectedMonoMs=500, identity=g.anchor_identity(self.p))
+        self.gate = f.Fence(self.root, self.i, self.probe)
+        self.gate.initialize()
+        for route in f.ROUTES:
+            server = f.Broker(self.gate, route)
+            self.addCleanup(server.server_close)
+            thread = threading.Thread(target=server.serve_forever, args=(0.01,))
+            thread.start()
+            self.addCleanup(thread.join)
+            self.addCleanup(server.shutdown)
+
+    def close(self):
+        self.gate.fence(self.p, self.anchor)
+
+    def probe(self, route, probe_id):
+        return f.request(self.root, route, dict(op="probe", id=probe_id))["result"]
+
+    def begin_migration(self, manifest=None):
+        return f.request(self.root, "background",
+                         {"op": "migrate", "manifest": manifest or self.manifest})["lease"]
+
+    def finish_migration(self, lease, state="completed"):
+        return f.request(self.root, "background",
+                         {"op": "migrate-finish", "lease": lease, "state": state,
+                          "digest": self.manifest})
+
+    def test_closed_gate_read_and_migration_lease_reopen(self):
+        self.assertEqual(f.request(self.root, "background", {"op": "read"}), {"read": True})
+        self.close()
+        self.assertEqual(f.request(self.root, "gateway", {"op": "read"}), {"read": True})
+        self.assertIsNone(self.begin_migration("c" * 64))
+        with self.assertRaises(g.Blocked):
+            f.request(self.root, "gateway", {"op": "migrate", "manifest": self.manifest})
+        lease = self.begin_migration()
+        self.assertTrue(g.valid_hash(lease))
+        self.assertIsNone(self.begin_migration())
+        with self.assertRaises(g.Blocked):
+            f.request(self.root, "gateway",
+                      {"op": "migrate-finish", "lease": lease, "state": "completed",
+                       "digest": self.manifest})
+        with self.assertRaises(g.Blocked):
+            self.finish_migration("c" * 64)
+        with self.assertRaisesRegex(g.Blocked, "unresolved-migration"):
+            self.gate.reopen(self.p)
+        self.assertEqual(self.finish_migration(lease), {"settled": True})
+        self.gate.reopen(self.p)
+        self.assertEqual(f.request(self.root, "gateway", {"op": "check"}), {"open": True})
+        self.assertEqual(f.request(self.root, "gateway", {"op": "read"}), {"read": True})
+
+    def test_failed_migration_blocks_reopen_until_retry_completes(self):
+        self.close()
+        first = self.begin_migration()
+        self.finish_migration(first, "failed")
+        with self.assertRaisesRegex(g.Blocked, "missing-migration"):
+            self.gate.reopen(self.p)
+        retry = self.begin_migration()
+        self.assertTrue(g.valid_hash(retry))
+        self.finish_migration(retry)
+        self.gate.reopen(self.p)
+
+    def test_reopen_rejects_policy_drift_and_boot_change(self):
+        self.close()
+        lease = self.begin_migration()
+        self.finish_migration(lease)
+        with self.assertRaises(g.Blocked):
+            self.gate.reopen(dict(self.p, minimumReadAllowlist={
+                "methodPaths": [], "mcpMethods": []}))
+        with self.assertRaises(g.Blocked):
+            self.gate.reopen(dict(self.p, requiredMigrationManifests=[]))
+        with patch.object(g, "host_clock", return_value=("other", 600)):
+            with self.assertRaises(g.Blocked):
+                self.gate.migrate("background", self.manifest)
+
+    def test_legacy_gate_schema_upgrades_in_place(self):
+        base = tempfile.TemporaryDirectory(dir="/tmp")
+        self.addCleanup(base.cleanup)
+        root = Path(base.name).resolve()
+        db = sqlite3.connect(root / "admission.sqlite")
+        db.execute("""CREATE TABLE gate(
+            rowid INTEGER PRIMARY KEY CHECK(rowid=1), instance TEXT,
+            epoch INTEGER, owner TEXT, boot TEXT, affected INTEGER,
+            closed INTEGER, high INTEGER)""")
+        db.execute("INSERT INTO gate VALUES(1,?,0,NULL,NULL,NULL,0,0)", (self.i,))
+        db.execute("""CREATE TABLE writes(
+            seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE, route TEXT,
+            cut INTEGER, state TEXT, terminal INTEGER)""")
+        db.execute("CREATE INDEX active ON writes(state, cut)")
+        db.execute("CREATE TABLE probes(id TEXT PRIMARY KEY, epoch INTEGER, route TEXT, result TEXT, at INTEGER)")
+        db.commit()
+        db.close()
+        (root / "admission.sqlite").chmod(0o600)
+        gate = f.Fence(root, self.i)
+        self.assertTrue(gate.is_open())
+        self.assertTrue(gate.read_allowed())
+        self.assertIsNone(gate.migrate("background", self.manifest))
+        with gate._db() as conn:
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(gate)")}
+            self.assertIn("read_allowed", columns)
+            self.assertIn("migration_manifests", columns)
+            self.assertIsNotNone(conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='migrations'").fetchone())
+
+    def test_legacy_closed_gate_cannot_reopen_with_unrecorded_policy_manifests(self):
+        base = tempfile.TemporaryDirectory(dir="/tmp")
+        self.addCleanup(base.cleanup)
+        root = Path(base.name).resolve()
+        owner = g.anchor_identity(self.p)
+        db = sqlite3.connect(root / "admission.sqlite")
+        db.execute("""CREATE TABLE gate(
+            rowid INTEGER PRIMARY KEY CHECK(rowid=1), instance TEXT,
+            epoch INTEGER, owner TEXT, boot TEXT, affected INTEGER,
+            closed INTEGER, high INTEGER)""")
+        db.execute("INSERT INTO gate VALUES(1,?,1,?,'boot',500,1,0)",
+                   (self.i, owner))
+        db.execute("""CREATE TABLE writes(
+            seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE, route TEXT,
+            cut INTEGER, state TEXT, terminal INTEGER)""")
+        db.execute("CREATE INDEX active ON writes(state, cut)")
+        db.execute("CREATE TABLE probes(id TEXT PRIMARY KEY, epoch INTEGER, route TEXT, result TEXT, at INTEGER)")
+        db.commit()
+        db.close()
+        (root / "admission.sqlite").chmod(0o600)
+        gate = f.Fence(root, self.i)
+        with self.assertRaisesRegex(g.Blocked, "migration-policy-drift"):
+            gate.reopen(self.p)
 
 
 class StopTest(unittest.TestCase):

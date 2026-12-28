@@ -16,6 +16,7 @@
 
 import Database from "better-sqlite3";
 import { createHash } from "node:crypto";
+import { dailySqlite } from "../runtime/daily-writer.js";
 
 export type AssociationRevisionRow = {
   id: number;
@@ -100,10 +101,10 @@ function supportsLedgerSeq(db: Database.Database): boolean {
  * Append a new revision. Throws on duplicate (original_turn_id,
  * attribution_rule_version) — operator must bump the rule version to retry.
  */
-export function appendAssociationRevision(
+export async function appendAssociationRevision(
   db: Database.Database,
   input: NewAssociationRevisionInput
-): AssociationRevisionRow {
+): Promise<AssociationRevisionRow> {
   if (!input.originalTurnId) throw new Error("originalTurnId required");
   if (!input.effectiveAssociationStatus) throw new Error("effectiveAssociationStatus required");
   if (!input.reason) throw new Error("reason required");
@@ -130,31 +131,33 @@ export function appendAssociationRevision(
       "reason, reference_doc, attribution_rule_version, actor_kind, actor_id, instance_id, " +
       "instance_start_generation, ts, classification_version, expected_revision";
   const placeholders = withLedgerSeq ? 15 : 14;
-  const info = db
-    .prepare(
-      `INSERT INTO association_revisions (${columns}) VALUES (${Array.from({ length: placeholders }, () => "?").join(", ")})`
-    )
-    .run(
-      input.originalTurnId,
-      input.effectiveTurnId ?? null,
-      input.originalAssociationStatus ?? null,
-      input.effectiveAssociationStatus,
-      input.reason,
-      input.referenceDoc ?? null,
-      input.attributionRuleVersion,
-      input.actorKind,
-      input.actorId,
-      input.instanceId,
-      input.instanceStartGeneration,
-      ts,
-      input.classificationVersion,
-      input.expectedRevision ?? null,
-      ...(withLedgerSeq ? [input.ledgerSeq ?? null] : [])
-    );
-  const row = db
-    .prepare(`SELECT * FROM association_revisions WHERE id = ?`)
-    .get(Number(info.lastInsertRowid)) as Record<string, unknown>;
-  return rowFromRaw(row);
+  return dailySqlite(db, "association-revision", () => {
+    const info = db
+      .prepare(
+        `INSERT INTO association_revisions (${columns}) VALUES (${Array.from({ length: placeholders }, () => "?").join(", ")})`
+      )
+      .run(
+        input.originalTurnId,
+        input.effectiveTurnId ?? null,
+        input.originalAssociationStatus ?? null,
+        input.effectiveAssociationStatus,
+        input.reason,
+        input.referenceDoc ?? null,
+        input.attributionRuleVersion,
+        input.actorKind,
+        input.actorId,
+        input.instanceId,
+        input.instanceStartGeneration,
+        ts,
+        input.classificationVersion,
+        input.expectedRevision ?? null,
+        ...(withLedgerSeq ? [input.ledgerSeq ?? null] : [])
+      );
+    const row = db
+      .prepare(`SELECT * FROM association_revisions WHERE id = ?`)
+      .get(Number(info.lastInsertRowid)) as Record<string, unknown>;
+    return rowFromRaw(row);
+  });
 }
 
 export function listAssociationRevisions(

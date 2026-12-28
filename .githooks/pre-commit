@@ -34,6 +34,7 @@ node "$REPO_ROOT/scripts/gates/evidence-redaction-gate.mjs" --staged
 # 2. Path-scoped fast lints
 run_skip_ledger=0
 run_server_sync_io=0
+run_daily_write_coverage=0
 run_webui_tsx_lints=0
 run_yaml_alias=0
 run_spec_suite=0
@@ -48,6 +49,15 @@ while IFS= read -r -d '' f; do
   case "$f" in
     webui/server/*.ts|webui/server/*/*.ts|webui/server/*/*/*.ts)
       run_server_sync_io=1
+      run_daily_write_coverage=1
+      ;;
+    webui/server/*.mjs|webui/server/*/*.mjs|webui/server/*/*/*.mjs|webui/server/*/*/*/*.mjs)
+      run_daily_write_coverage=1
+      ;;
+  esac
+  case "$f" in
+    scripts/lint/daily-write-coverage-*.json|scripts/lint/daily-write-coverage-gate.mjs)
+      run_daily_write_coverage=1
       ;;
   esac
   case "$f" in
@@ -71,7 +81,7 @@ while IFS= read -r -d '' f; do
   esac
 done < "$HOOK_PATHS"
 
-if [ "$run_skip_ledger$run_server_sync_io$run_webui_tsx_lints$run_yaml_alias$run_spec_suite$run_version_ledger" != "000000" ]; then
+if [ "$run_skip_ledger$run_server_sync_io$run_daily_write_coverage$run_webui_tsx_lints$run_yaml_alias$run_spec_suite$run_version_ledger" != "0000000" ]; then
   hook_make_snapshot staged
 fi
 
@@ -81,6 +91,10 @@ fi
 
 if [ "$run_server_sync_io" = "1" ]; then
   hook_in_snapshot npm run --silent lint:server-sync-io
+fi
+
+if [ "$run_daily_write_coverage" = "1" ]; then
+  hook_in_snapshot npm run --silent lint:daily-write-coverage
 fi
 
 if [ "$run_webui_tsx_lints" = "1" ]; then

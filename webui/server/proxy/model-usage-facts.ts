@@ -25,6 +25,7 @@ import {
   type ModelUsageWriteResult,
   type VerifiedCostContext
 } from "./question-cost-contract.js";
+import { dailySqlite } from "../runtime/daily-writer.js";
 
 const INQUIRY_ACTIVE_WINDOW_MS = 30 * 60 * 1000;
 const INQUIRY_MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -295,12 +296,12 @@ function contentHash(
   );
 }
 
-export function writeModelUsageFinal(
+export async function writeModelUsageFinal(
   ctx: unknown,
   input: ModelUsageFinal,
   database: Database.Database,
   nowMs = Date.now()
-): ModelUsageWriteResult {
+): Promise<ModelUsageWriteResult> {
   try {
     if (!isVerifiedCostContext(ctx)) return result("invalid", "unverified_context");
     if (!getRegisteredModelProducer(ctx.producerKey)) return result("invalid", "unregistered_producer");
@@ -310,8 +311,8 @@ export function writeModelUsageFinal(
     if (input?.modelCallKey !== ctx.modelCallKey) return result("invalid", "invalid_model_call_key");
     const invalid = validateInput(ctx, input, nowMs);
     if (invalid) return invalid;
-    ensureModelUsageFactsSchema(database);
     const write = database.transaction(() => {
+      ensureModelUsageFactsSchema(database);
       if (ctx.captureAnchorMs <= nowMs - COST_CAPTURE_RETENTION_MS) {
         return result("expired", "retention_expired");
       }
@@ -357,7 +358,7 @@ export function writeModelUsageFinal(
       if (input.revision < existing.revision) return result("stale", "stale_revision");
       return persistRow(database, ctx, input, frozen, hash, "update");
     });
-    return write();
+    return await dailySqlite(database, "model-usage", () => write());
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (/busy|locked|unavailable/i.test(message)) return result("unavailable", "store_unavailable");
@@ -437,11 +438,15 @@ function persistRow(
   return result("updated");
 }
 
-export function writeModelUsageFinalBatch(
+export async function writeModelUsageFinalBatch(
   ctxList: Array<{ ctx: unknown; input: ModelUsageFinal }>,
   database: Database.Database,
   nowMs = Date.now()
-): ModelUsageWriteResult[] | ModelUsageWriteResult {
+): Promise<ModelUsageWriteResult[] | ModelUsageWriteResult> {
   if (ctxList.length > MODEL_USAGE_BATCH_MAX) return result("invalid", "batch_oversize");
-  return ctxList.map((item) => writeModelUsageFinal(item.ctx, item.input, database, nowMs));
+  const results: ModelUsageWriteResult[] = [];
+  for (const item of ctxList) {
+    results.push(await writeModelUsageFinal(item.ctx, item.input, database, nowMs));
+  }
+  return results;
 }

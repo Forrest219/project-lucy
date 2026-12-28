@@ -42,10 +42,16 @@ def frame(sock):
         raw += chunk
     g.check(raw.endswith(b"\n") and raw.count(b"\n") == 1, "frame")
     msg = json.loads(raw.decode("utf-8"), object_pairs_hook=g.unique)
-    g.check(msg in ({"op": "begin"}, {"op": "check"}) or
+    g.check(msg in ({"op": "begin"}, {"op": "check"}, {"op": "read"}) or
             (isinstance(msg, dict) and set(msg) == {"op", "ticket", "state"} and
              msg["op"] == "finish" and g.valid_hash(msg["ticket"]) and
-             msg["state"] in ("committed", "aborted")), "forbidden")
+             msg["state"] in ("committed", "aborted")) or
+            (isinstance(msg, dict) and set(msg) == {"op", "manifest"} and
+             msg["op"] == "migrate" and g.valid_hash(msg["manifest"])) or
+            (isinstance(msg, dict) and set(msg) == {"op", "lease", "state", "digest"} and
+             msg["op"] == "migrate-finish" and g.valid_hash(msg["lease"]) and
+             g.valid_hash(msg["digest"]) and msg["state"] in ("completed", "failed")),
+            "forbidden")
     return msg
 
 

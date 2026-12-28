@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "steps": [
+    "access-config-recovery",
+    "ops-evidence-ensure",
+    "effective-policy-commit",
+    "catalog-initial-scan",
+    "exposure-ledger-migration",
+    "ops-control-plane-recovery",
+    "audit-database-warmup",
+    "proxy-startup-recovery"
+  ],
+  "sha256": "d879ec84b89aec5ad0de85030384e230969619b9c131c057ffee2b762acf6cc7"
+}

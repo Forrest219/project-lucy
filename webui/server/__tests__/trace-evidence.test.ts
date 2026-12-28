@@ -42,7 +42,7 @@ function createTempDb(): { db: Database.Database; cleanup: () => void } {
 }
 
 describe("trace/evidence — retention constants", () => {
-  it("exposes spec defaults 365 / 500000 / 1073741824", () => {
+  it("exposes spec defaults 365 / 500000 / 1073741824", async () => {
     expect(TRACE_RETENTION_DAYS).toBe(365);
     expect(TRACE_MAX_ROWS).toBe(500_000);
     expect(TRACE_MAX_BYTES).toBe(1_073_741_824);
@@ -58,7 +58,7 @@ describe("trace/evidence — schema setup", () => {
   });
   afterEach(() => cleanup());
 
-  it("is idempotent", () => {
+  it("is idempotent", async () => {
     ensureTraceEvidenceSchema(db);
     ensureTraceEvidenceSchema(db);
     const tables = db
@@ -67,14 +67,14 @@ describe("trace/evidence — schema setup", () => {
     expect(tables.map((row) => row.name)).toEqual(["evidence_events", "trace_events"]);
   });
 
-  it("enables incremental auto_vacuum on a new database", () => {
+  it("enables incremental auto_vacuum on a new database", async () => {
     ensureTraceEvidenceSchema(db);
     const mode = (db.pragma("auto_vacuum", { simple: true }) as unknown) as string | number;
     // SQLite returns 2 for INCREMENTAL, but some builds stringify it.
     expect(String(mode) === "2" || String(mode).toLowerCase() === "incremental").toBe(true);
   });
 
-  it("sets busy_timeout to 5000 so writers wait instead of surfacing SQLITE_BUSY", () => {
+  it("sets busy_timeout to 5000 so writers wait instead of surfacing SQLITE_BUSY", async () => {
     // The kernel contract requires callers to set busyTimeout themselves; we
     // verify the helper code path tolerates the common default used elsewhere
     // in the WebUI (proxy/audit.ts and admin/audit.ts both call `pragma("busy_timeout = 5000")`
@@ -100,7 +100,7 @@ describe("trace/evidence — append-only semantics", () => {
   });
   afterEach(() => cleanup());
 
-  it("inserting the same logical event twice creates two rows", () => {
+  it("inserting the same logical event twice creates two rows", async () => {
     const eventInput = {
       traceId: "trace-1",
       spanId: "span-a",
@@ -110,14 +110,14 @@ describe("trace/evidence — append-only semantics", () => {
       status: "ok" as const,
       startedAt: "2026-08-03T00:00:00.000Z"
     };
-    writeTraceEvent(db, eventInput);
-    writeTraceEvent(db, eventInput);
+    await writeTraceEvent(db, eventInput);
+    await writeTraceEvent(db, eventInput);
     const rows = db.prepare(`SELECT COUNT(*) AS cnt FROM trace_events WHERE trace_id = ?`).get("trace-1") as { cnt: number };
     expect(rows.cnt).toBe(2);
   });
 
-  it("records policy_decision + access_policy evidence for an mcp_tools_call", () => {
-    const { callEventId, policyEventId } = recordMcpToolsCall(db, {
+  it("records policy_decision + access_policy evidence for an mcp_tools_call", async () => {
+    const { callEventId, policyEventId } = await recordMcpToolsCall(db, {
       traceId: "trace-2",
       spanId: "span-x",
       actorId: "agent-1",
@@ -139,14 +139,14 @@ describe("trace/evidence — append-only semantics", () => {
     expect(callEventId).toBeGreaterThan(0);
     expect(policyEventId).toBeGreaterThan(0);
 
-    const { events, evidence } = listTraceEvents(db, { traceId: "trace-2" });
+    const { events, evidence } = await listTraceEvents(db, { traceId: "trace-2" });
     expect(events.map((event) => event.spanType).sort()).toEqual(["mcp_tools_call", "policy_decision"]);
     expect(evidence.map((item) => item.relation)).toContain("denied_by");
     expect(evidence.map((item) => item.evidenceKind)).toContain("access_policy");
   });
 
-  it("uses policyDecision.source as the evidence kind", () => {
-    recordMcpToolsCall(db, {
+  it("uses policyDecision.source as the evidence kind", async () => {
+    await recordMcpToolsCall(db, {
       traceId: "trace-policy-source",
       spanId: "span-rate",
       actorId: "agent-1",
@@ -161,12 +161,12 @@ describe("trace/evidence — append-only semantics", () => {
         source: "rate_limit"
       }
     });
-    const { evidence } = listTraceEvents(db, { traceId: "trace-policy-source" });
+    const { evidence } = await listTraceEvents(db, { traceId: "trace-policy-source" });
     expect(evidence.map((item) => item.evidenceKind)).toContain("rate_limit");
   });
 
-  it("rejects blacklisted evidence kinds", () => {
-    expect(() =>
+  it("rejects blacklisted evidence kinds", async () => {
+    await expect(
       writeEvidenceEvents(db, [
         {
           traceId: "trace-3",
@@ -175,9 +175,9 @@ describe("trace/evidence — append-only semantics", () => {
           relation: "used"
         }
       ])
-    ).toThrowError(/refused blacklisted evidence/);
+    ).rejects.toThrowError(/refused blacklisted evidence/);
 
-    expect(() =>
+    await expect(
       writeEvidenceEvents(db, [
         {
           traceId: "trace-3",
@@ -186,11 +186,11 @@ describe("trace/evidence — append-only semantics", () => {
           relation: "used"
         }
       ])
-    ).toThrowError(/refused blacklisted evidence/);
+    ).rejects.toThrowError(/refused blacklisted evidence/);
   });
 
-  it("redacts sensitive metadata keys", () => {
-    const id = writeTraceEvent(db, {
+  it("redacts sensitive metadata keys", async () => {
+    const id = await writeTraceEvent(db, {
       traceId: "trace-4",
       spanId: "span-redact",
       spanType: "sql_plan",
@@ -211,8 +211,8 @@ describe("trace/evidence — append-only semantics", () => {
     expect(nested.safe).toBe("visible");
   });
 
-  it("redacts sensitive values even when the metadata key is not sensitive", () => {
-    const id = writeTraceEvent(db, {
+  it("redacts sensitive values even when the metadata key is not sensitive", async () => {
+    const id = await writeTraceEvent(db, {
       traceId: "trace-4b",
       spanId: "span-redact-value",
       spanType: "mcp_tools_call",
@@ -232,8 +232,8 @@ describe("trace/evidence — append-only semantics", () => {
     expect(meta.prompt).toBe("show token usage by table");
   });
 
-  it("caps metadata string length to avoid runaway cells", () => {
-    const id = writeTraceEvent(db, {
+  it("caps metadata string length to avoid runaway cells", async () => {
+    const id = await writeTraceEvent(db, {
       traceId: "trace-5",
       spanId: "span-cap",
       spanType: "sql_plan",
@@ -259,8 +259,8 @@ describe("trace/evidence — listTraceEvents", () => {
   });
   afterEach(() => cleanup());
 
-  it("filters by turnId and joins evidence rows", () => {
-    recordMcpToolsCall(db, {
+  it("filters by turnId and joins evidence rows", async () => {
+    await recordMcpToolsCall(db, {
       traceId: "trace-6",
       spanId: "span-a",
       actorId: "agent-1",
@@ -278,7 +278,7 @@ describe("trace/evidence — listTraceEvents", () => {
         permissionSnapshotHash: "deadbeefdeadbeefdeadbeefdeadbeef"
       }
     });
-    recordMcpToolsCall(db, {
+    await recordMcpToolsCall(db, {
       traceId: "trace-7",
       spanId: "span-b",
       actorId: "agent-1",
@@ -297,27 +297,27 @@ describe("trace/evidence — listTraceEvents", () => {
       }
     });
 
-    const { events, evidence } = listTraceEvents(db, { turnId: "turn-A" });
+    const { events, evidence } = await listTraceEvents(db, { turnId: "turn-A" });
     expect(events.length).toBeGreaterThanOrEqual(4);
     expect(evidence.length).toBeGreaterThanOrEqual(2);
   });
 
-  it("returns empty results without throwing when nothing matches", () => {
-    const { events, evidence } = listTraceEvents(db, { traceId: "missing" });
+  it("returns empty results without throwing when nothing matches", async () => {
+    const { events, evidence } = await listTraceEvents(db, { traceId: "missing" });
     expect(events).toEqual([]);
     expect(evidence).toEqual([]);
   });
 });
 
 describe("trace/evidence — hashArtifact", () => {
-  it("produces a stable 32-char hex digest", () => {
+  it("produces a stable 32-char hex digest", async () => {
     const a = hashArtifact("lucy-trace");
     const b = hashArtifact("lucy-trace");
     expect(a).toBe(b);
     expect(a).toMatch(/^[a-f0-9]{32}$/);
   });
 
-  it("accepts Buffer input", () => {
+  it("accepts Buffer input", async () => {
     const hex = hashArtifact(Buffer.from("lucy-buffer", "utf8"));
     expect(hex).toMatch(/^[a-f0-9]{32}$/);
   });
@@ -333,8 +333,8 @@ describe("trace/evidence — P0 Closure evidence completeness", () => {
   });
   afterEach(() => cleanup());
 
-  it("writes result_snapshot_hash when row/column counts are known", () => {
-    recordMcpToolsCall(db, {
+  it("writes result_snapshot_hash when row/column counts are known", async () => {
+    await recordMcpToolsCall(db, {
       traceId: "trace-result",
       spanId: "span-result",
       actorId: "agent-1",
@@ -355,7 +355,7 @@ describe("trace/evidence — P0 Closure evidence completeness", () => {
         truncated: false
       }
     });
-    const { evidence } = listTraceEvents(db, { traceId: "trace-result" });
+    const { evidence } = await listTraceEvents(db, { traceId: "trace-result" });
     const resultEv = evidence.find((item) => item.evidenceKind === "result_snapshot_hash");
     expect(resultEv).toBeTruthy();
     expect(resultEv?.relation).toBe("observed");
@@ -363,8 +363,8 @@ describe("trace/evidence — P0 Closure evidence completeness", () => {
     expect(resultEv?.metadata).toMatchObject({ rowCount: 12, columnCount: 4, responseBytes: 2048 });
   });
 
-  it("skips result_snapshot_hash when size meta is absent", () => {
-    recordMcpToolsCall(db, {
+  it("skips result_snapshot_hash when size meta is absent", async () => {
+    await recordMcpToolsCall(db, {
       traceId: "trace-no-result",
       spanId: "span-no-result",
       actorId: "agent-1",
@@ -375,12 +375,12 @@ describe("trace/evidence — P0 Closure evidence completeness", () => {
       policyDecision: { allowed: true, toolName: "lucy_query", source: "access_policy" },
       resultSnapshot: { responseBytes: 100 }
     });
-    const { evidence } = listTraceEvents(db, { traceId: "trace-no-result" });
+    const { evidence } = await listTraceEvents(db, { traceId: "trace-no-result" });
     expect(evidence.some((item) => item.evidenceKind === "result_snapshot_hash")).toBe(false);
   });
 
-  it("writes semantic_yaml_node evidence for source refs", () => {
-    recordMcpToolsCall(db, {
+  it("writes semantic_yaml_node evidence for source refs", async () => {
+    await recordMcpToolsCall(db, {
       traceId: "trace-sources",
       spanId: "span-sources",
       actorId: "agent-1",
@@ -406,7 +406,7 @@ describe("trace/evidence — P0 Closure evidence completeness", () => {
         }
       ]
     });
-    const { evidence } = listTraceEvents(db, { traceId: "trace-sources" });
+    const { evidence } = await listTraceEvents(db, { traceId: "trace-sources" });
     const sourceEv = evidence.filter((item) => item.evidenceKind === "semantic_yaml_node");
     expect(sourceEv).toHaveLength(1);
     expect(sourceEv[0]?.evidenceRef).toBe("dataforai/public/superstore_orders");
@@ -429,7 +429,7 @@ describe("trace/evidence — REQ-0133 Phase C diagnostics", () => {
   afterEach(() => cleanup());
 
   it("exposes trace diagnostic metrics", async () => {
-    writeTraceEvent(db, {
+    await writeTraceEvent(db, {
       traceId: "trace-metrics",
       spanId: "span-1",
       spanType: "mcp_tools_call",
@@ -438,7 +438,7 @@ describe("trace/evidence — REQ-0133 Phase C diagnostics", () => {
       status: "ok",
       startedAt: new Date().toISOString()
     });
-    writeEvidenceEvents(db, [
+    await writeEvidenceEvents(db, [
       {
         traceId: "trace-metrics",
         evidenceKind: "access_policy",
@@ -478,7 +478,7 @@ describe("trace/evidence — retention purge", () => {
 
   it("purges aged traces but preserves reviewer_override / promoted evidence traces", async () => {
     const oldTs = "2020-01-01T00:00:00.000Z";
-    writeTraceEvent(db, {
+    await writeTraceEvent(db, {
       traceId: "trace-old",
       spanId: "span-old",
       spanType: "mcp_tools_call",
@@ -489,7 +489,7 @@ describe("trace/evidence — retention purge", () => {
     });
     db.prepare(`UPDATE trace_events SET created_at = ? WHERE trace_id = ?`).run(oldTs, "trace-old");
 
-    writeTraceEvent(db, {
+    await writeTraceEvent(db, {
       traceId: "trace-protected",
       spanId: "span-prot",
       spanType: "publish_gate",
@@ -499,7 +499,7 @@ describe("trace/evidence — retention purge", () => {
       startedAt: oldTs
     });
     db.prepare(`UPDATE trace_events SET created_at = ? WHERE trace_id = ?`).run(oldTs, "trace-protected");
-    writeEvidenceEvents(db, [
+    await writeEvidenceEvents(db, [
       {
         traceId: "trace-protected",
         evidenceKind: "access_policy",
@@ -510,7 +510,7 @@ describe("trace/evidence — retention purge", () => {
     ]);
     db.prepare(`UPDATE evidence_events SET created_at = ? WHERE trace_id = ?`).run(oldTs, "trace-protected");
 
-    writeTraceEvent(db, {
+    await writeTraceEvent(db, {
       traceId: "trace-fresh",
       spanId: "span-fresh",
       spanType: "mcp_tools_call",
@@ -538,7 +538,7 @@ describe("trace/evidence — retention purge", () => {
   });
 
   it("is a noop when under retention caps", async () => {
-    writeTraceEvent(db, {
+    await writeTraceEvent(db, {
       traceId: "trace-recent",
       spanId: "span-recent",
       spanType: "mcp_tools_call",
@@ -573,9 +573,9 @@ describe("trace/evidence — REQ-0133 Phase C chunked purge", () => {
     db.prepare(`UPDATE evidence_events SET created_at = ?`).run(timestamp);
   };
 
-  const writeAgedTrace = (traceId: string, eventCount: number, evidenceCount: number) => {
+  const writeAgedTrace = async (traceId: string, eventCount: number, evidenceCount: number) => {
     for (let index = 0; index < eventCount; index += 1) {
-      writeTraceEvent(db, {
+      await writeTraceEvent(db, {
         traceId,
         spanId: `${traceId}-span-${index}`,
         spanType: "mcp_tools_call",
@@ -592,13 +592,13 @@ describe("trace/evidence — REQ-0133 Phase C chunked purge", () => {
       relation: "used" as const,
       metadata: {}
     }));
-    if (refs.length > 0) writeEvidenceEvents(db, refs);
+    if (refs.length > 0) await writeEvidenceEvents(db, refs);
     ageAllRows("2020-01-01T00:00:00.000Z");
   };
 
   it("deletes candidates in bounded chunks without splitting a trace", async () => {
     for (const traceId of ["trace-a", "trace-b", "trace-c"]) {
-      writeAgedTrace(traceId, 2, 2);
+      await writeAgedTrace(traceId, 2, 2);
     }
 
     const result = await purgeTraceEvidence(db, {
@@ -618,7 +618,7 @@ describe("trace/evidence — REQ-0133 Phase C chunked purge", () => {
 
   it("yields the event loop between chunks", async () => {
     for (const traceId of ["trace-1", "trace-2", "trace-3", "trace-4"]) {
-      writeAgedTrace(traceId, 1, 0);
+      await writeAgedTrace(traceId, 1, 0);
     }
 
     let interleaved = 0;
@@ -642,12 +642,12 @@ describe("trace/evidence — REQ-0133 Phase C chunked purge", () => {
   });
 
   it("keeps traces protected when override evidence appears mid-purge", async () => {
-    writeAgedTrace("trace-early", 1, 0);
-    writeAgedTrace("trace-late", 1, 0);
+    await writeAgedTrace("trace-early", 1, 0);
+    await writeAgedTrace("trace-late", 1, 0);
 
     const ticker = (async () => {
       await new Promise((resolve) => setImmediate(resolve));
-      writeEvidenceEvents(db, [
+      await writeEvidenceEvents(db, [
         {
           traceId: "trace-late",
           evidenceKind: "access_policy",
@@ -678,8 +678,8 @@ describe("trace/evidence — REQ-0133 Phase C chunked purge", () => {
   });
 
   it("reports hasMore when the store stays above caps after the pass", async () => {
-    writeAgedTrace("trace-protected", 5, 0);
-    writeEvidenceEvents(db, [
+    await writeAgedTrace("trace-protected", 5, 0);
+    await writeEvidenceEvents(db, [
       {
         traceId: "trace-protected",
         evidenceKind: "access_policy",
@@ -689,7 +689,7 @@ describe("trace/evidence — REQ-0133 Phase C chunked purge", () => {
       }
     ]);
     ageAllRows("2020-01-01T00:00:00.000Z");
-    writeAgedTrace("trace-victim", 2, 0);
+    await writeAgedTrace("trace-victim", 2, 0);
 
     const result = await purgeTraceEvidence(db, {
       now: new Date("2026-08-20T00:00:00.000Z"),
@@ -709,7 +709,7 @@ describe("trace/evidence — REQ-0133 Phase C chunked purge", () => {
 
   it("resumes idempotently after interrupted chunks", async () => {
     for (const traceId of ["trace-1", "trace-2", "trace-3"]) {
-      writeAgedTrace(traceId, 1, 0);
+      await writeAgedTrace(traceId, 1, 0);
     }
 
     db.prepare(`DELETE FROM trace_events WHERE trace_id = ?`).run("trace-1");
@@ -741,7 +741,7 @@ describe("trace/evidence — REQ-0133 Phase C chunked purge", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       for (const traceId of ["trace-a", "trace-b", "trace-c"]) {
-        writeAgedTrace(traceId, 1, 0);
+        await writeAgedTrace(traceId, 1, 0);
       }
       const busyBefore = Number(db.pragma("busy_timeout", { simple: true }));
       expect(busyBefore).toBe(5000);
@@ -789,13 +789,13 @@ describe("trace/evidence — purge candidate selection streams the trace list", 
   it("deletes aged traces first, then the oldest over the row cap, and keeps protected and newest", async () => {
     const { db, cleanup } = createTempDb();
     try {
-      const at = (traceId: string, startedAt: string) =>
-        writeTraceEvent(db, {
+      const at = async (traceId: string, startedAt: string) =>
+        await writeTraceEvent(db, {
           traceId, spanId: `${traceId}-s`, spanType: "mcp_tools_call", actorKind: "agent", actorId: "a1", status: "ok", startedAt
         });
-      at("aged-1", "2026-01-01T00:00:00.000Z");
-      at("aged-2", "2026-01-02T00:00:00.000Z");
-      at("protected-old", "2026-01-03T00:00:00.000Z");
+      await at("aged-1", "2026-01-01T00:00:00.000Z");
+      await at("aged-2", "2026-01-02T00:00:00.000Z");
+      await at("protected-old", "2026-01-03T00:00:00.000Z");
       db.prepare(`UPDATE trace_events SET created_at = ? WHERE trace_id IN ('aged-1','aged-2','protected-old')`)
         .run("2026-01-01T00:00:00.000Z");
       for (let i = 1; i <= 6; i += 1) at(`new-${i}`, `2026-08-1${i}T00:00:00.000Z`);
@@ -838,9 +838,9 @@ function createMaintenanceLogTable(db: Database.Database): void {
   `);
 }
 
-function writeRecentTrace(db: Database.Database, traceId: string, count = 1): void {
+async function writeRecentTrace(db: Database.Database, traceId: string, count = 1): Promise<void> {
   for (let index = 0; index < count; index += 1) {
-    writeTraceEvent(db, {
+    await writeTraceEvent(db, {
       traceId,
       spanId: `${traceId}-span-${index}`,
       spanType: "mcp_tools_call",
@@ -863,7 +863,7 @@ describe("REQ-0133 / G-043-CSCP-C — maxBytes capacity gate regression", () => 
   afterEach(() => cleanup());
 
   it("purges when only maxBytes is exceeded (active iterator regression) and reports whole-store vs auxiliary bytes", async () => {
-    for (let index = 0; index < 5; index += 1) writeRecentTrace(db, `trace-bytes-${index}`);
+    for (let index = 0; index < 5; index += 1) await writeRecentTrace(db, `trace-bytes-${index}`);
     // Non-trace obligation-like payload occupies pages that trace purge must
     // never delete or count as reclaimable auxiliary trace bytes.
     db.exec(`CREATE TABLE obligation_payload (id INTEGER PRIMARY KEY, payload TEXT NOT NULL)`);
@@ -895,7 +895,7 @@ describe("REQ-0133 / G-043-CSCP-C — maxBytes capacity gate regression", () => 
   });
 
   it("keeps noop when both row and byte caps are satisfied", async () => {
-    writeRecentTrace(db, "trace-under-cap");
+    await writeRecentTrace(db, "trace-under-cap");
     createMaintenanceLogTable(db);
     const result = await purgeTraceEvidence(db, {
       now: new Date(),
@@ -912,10 +912,10 @@ describe("REQ-0133 / G-043-CSCP-C — maxBytes capacity gate regression", () => 
   });
 
   it("reports over-cap honestly when every trace is protected and deletes nothing", async () => {
-    writeRecentTrace(db, "trace-override");
-    writeRecentTrace(db, "trace-promoted");
-    writeRecentTrace(db, "trace-explicit");
-    writeEvidenceEvents(db, [
+    await writeRecentTrace(db, "trace-override");
+    await writeRecentTrace(db, "trace-promoted");
+    await writeRecentTrace(db, "trace-explicit");
+    await writeEvidenceEvents(db, [
       { traceId: "trace-override", evidenceKind: "review", evidenceRef: "r1", relation: "reviewer_override", metadata: {} },
       { traceId: "trace-promoted", evidenceKind: "review", evidenceRef: "r2", relation: "promoted", metadata: {} }
     ]);
@@ -943,7 +943,7 @@ describe("REQ-0133 / G-043-CSCP-C — maxBytes capacity gate regression", () => 
   });
 
   it("never coerces unreadable capacity to 0 and keeps capped status unknown", async () => {
-    writeRecentTrace(db, "trace-capacity-unreadable");
+    await writeRecentTrace(db, "trace-capacity-unreadable");
     const originalPragma = db.pragma.bind(db);
     Object.defineProperty(db, "pragma", {
       configurable: true,
@@ -972,8 +972,8 @@ describe("REQ-0133 / G-043-CSCP-C — maxBytes capacity gate regression", () => 
 
   it("writes one shared trace_evidence_eviction maintenance log per actual deletion and none on no-op rerun", async () => {
     createMaintenanceLogTable(db);
-    writeRecentTrace(db, "trace-logged", 2);
-    writeEvidenceEvents(db, [
+    await writeRecentTrace(db, "trace-logged", 2);
+    await writeEvidenceEvents(db, [
       { traceId: "trace-logged", evidenceKind: "access_policy", evidenceRef: "ref", relation: "used", metadata: {} }
     ]);
 
@@ -1170,7 +1170,7 @@ describe("trace/evidence — REQ-0316 G-02", () => {
     try {
       const diagnostic = readAutoVacuumDiagnostic(db);
       expect(diagnostic.incremental).toBe(true);
-      writeTraceEvent(db, {
+      await writeTraceEvent(db, {
         traceId: "trace-g02",
         spanId: "span-g02",
         spanType: "mcp_tools_call",
@@ -1188,7 +1188,7 @@ describe("trace/evidence — REQ-0316 G-02", () => {
     }
   });
 
-  it("startup migration failure does not throw", () => {
+  it("startup migration failure does not throw", async () => {
     const db = new Database(":memory:");
     try {
       db.pragma("auto_vacuum = NONE");

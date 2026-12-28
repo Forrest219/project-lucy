@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { recordLedgerAppend } from "../proxy/audit-write-health.js";
 import { consumeLedgerAdmitFailure, type AuditTestLedgerScope } from "../proxy/audit-test-faults.js";
+import { dailySqlite, dailyWriterEnabled, isDailyWriteUnavailable } from "../runtime/daily-writer.js";
 import { getSecurityStore } from "./instance.js";
 import type { SecurityStore } from "./store.js";
 import type { SecurityEvent, SecurityEventInput, SecurityResult } from "./types.js";
@@ -57,6 +58,48 @@ type Pending = {
   input: SecurityEventInput;
   resolve: (result: SecurityResult<SecurityEvent>) => void;
 };
+
+async function appendEventsGuarded(
+  target: SecurityStore,
+  inputs: SecurityEventInput[]
+): Promise<SecurityResult<SecurityEvent[]>> {
+  if (!dailyWriterEnabled()) return target.appendEventsBatch(inputs);
+  if (!target.database.open) {
+    return { ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "closed", message: "security store is closed" };
+  }
+  try {
+    return await dailySqlite(target.database, "security-events", () => target.appendEventsBatch(inputs));
+  } catch (error) {
+    if (!target.database.open) {
+      return { ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "closed", message: "security store is closed" };
+    }
+    if (isDailyWriteUnavailable(error)) {
+      return { ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "busy", message: "daily_write_unavailable" };
+    }
+    throw error;
+  }
+}
+
+async function appendEventGuarded(
+  target: SecurityStore,
+  input: SecurityEventInput
+): Promise<SecurityResult<SecurityEvent>> {
+  if (!dailyWriterEnabled()) return target.appendEvent(input);
+  if (!target.database.open) {
+    return { ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "closed", message: "security store is closed" };
+  }
+  try {
+    return await dailySqlite(target.database, "security-events", () => target.appendEvent(input));
+  } catch (error) {
+    if (!target.database.open) {
+      return { ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "closed", message: "security store is closed" };
+    }
+    if (isDailyWriteUnavailable(error)) {
+      return { ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "busy", message: "daily_write_unavailable" };
+    }
+    throw error;
+  }
+}
 
 export class ReleaseLedger {
   private queue: Pending[] = [];
@@ -115,12 +158,12 @@ export class ReleaseLedger {
       for (const item of batch) item.resolve(store);
       return;
     }
-    let committed = store.value.appendEventsBatch(batch.map((item) => item.input));
+    let committed = await appendEventsGuarded(store.value, batch.map((item) => item.input));
     if (!committed.ok && committed.code === "SECURITY_STORE_UNAVAILABLE" && committed.reason === "closed") {
       // The shared handle was closed (restart / reopen): drop the cache and retry once on a fresh one.
       this.cachedStore = null;
       const fresh = await this.resolveStore();
-      if (fresh.ok) committed = fresh.value.appendEventsBatch(batch.map((item) => item.input));
+      if (fresh.ok) committed = await appendEventsGuarded(fresh.value, batch.map((item) => item.input));
     }
     if (committed.ok) {
       recordLedgerAppend(true);
@@ -130,7 +173,7 @@ export class ReleaseLedger {
     // One bad event must not fail its neighbours: settle each on its own.
     const single = this.cachedStore ?? store.value;
     for (const item of batch) {
-      const result = single.appendEvent(item.input);
+      const result = await appendEventGuarded(single, item.input);
       recordLedgerAppend(result.ok);
       item.resolve(result);
     }

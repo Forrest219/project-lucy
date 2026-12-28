@@ -28,6 +28,7 @@ import { randomUUID } from "node:crypto";
 import { getAuditDb } from "./audit.js";
 import { resolveTurnCorrelationKey } from "./audit-inquiry-serial.js";
 import { getReconciliationSecurityStore } from "../security/instance.js";
+import { securityWrite } from "../security/daily-write.js";
 import { sha256Hex, stableJson } from "../config-digest.js";
 import { trustedActorFromRequest } from "../security/request-actor.js";
 import { findAdminByUid, loadAdminsConfig } from "../auth/admins-store.js";
@@ -323,7 +324,7 @@ async function requireAdminAuditRead(
   const readToken = randomUUID();
   const requestRef = String(request.id ?? "");
 
-  const meta = await security.value.appendEvent({
+  const meta = await securityWrite(security.value, "security-events", () => security.value.appendEvent({
     eventId: `reconciliation-read-${readToken}`,
     operationId: `audit-reconciliation-read-${readToken}`,
     phase: "result",
@@ -335,7 +336,7 @@ async function requireAdminAuditRead(
       stableJson({ url: request.url, actor: actor.actorId, at: requestRef || null })
     ),
     resultSummary: "audit-reconciliation read"
-  });
+  }));
   if (!meta.ok) {
     reply.code(503);
     await reply.send({

@@ -18,7 +18,15 @@ import {
 import { resolveProjectRoot } from "../project.js";
 import { readAuditWriteHealth, recordProjectionStatus } from "../proxy/audit-write-health.js";
 import { getSecurityStore } from "../security/instance.js";
-import { projectionStatus, runProjection, triggerAuditProjection, type ProjectionStatus } from "../security/projector.js";
+import { securityWrite } from "../security/daily-write.js";
+import { dailySqlite } from "../runtime/daily-writer.js";
+import {
+  AUDIT_PROJECTOR_NAME,
+  projectionStatus,
+  runProjection,
+  triggerAuditProjection,
+  type ProjectionStatus
+} from "../security/projector.js";
 import { inferredRebuildStatus } from "./inferred-turn-maintainer.js";
 import { iterateInquiryPackCallRowsBatches } from "./audit-inquiry-pack-rows.js";
 import { ensureAuditTraceIndexes } from "./audit-index-maintenance.js";
@@ -1384,9 +1392,10 @@ export async function recordConfigChange(input: ConfigChangeInput): Promise<numb
   if ((input.diff?.length ?? 0) >= 64 * 1024) {
     const diff = await redactAuditDiffAsync(input.diff!);
     await yieldToEventLoop();
-    return insertConfigChangeRow(database, { ...input, diff }, { diffAlreadyRedacted: true });
+    return dailySqlite(database, "config-audit", () =>
+      insertConfigChangeRow(database, { ...input, diff }, { diffAlreadyRedacted: true }));
   }
-  return insertConfigChangeRow(database, input);
+  return dailySqlite(database, "config-audit", () => insertConfigChangeRow(database, input));
 }
 
 export type ConfigChangeStatusInput = {
@@ -1442,10 +1451,11 @@ export async function updateConfigChangeStatus(input: ConfigChangeStatusInput): 
   if ((input.diff?.length ?? 0) >= 64 * 1024) {
     const diff = await redactAuditDiffAsync(input.diff!);
     await yieldToEventLoop();
-    updateConfigChangeRow(database, { ...input, diff }, { diffAlreadyRedacted: true });
+    await dailySqlite(database, "config-audit", () =>
+      updateConfigChangeRow(database, { ...input, diff }, { diffAlreadyRedacted: true }));
     return;
   }
-  updateConfigChangeRow(database, input);
+  await dailySqlite(database, "config-audit", () => updateConfigChangeRow(database, input));
 }
 
 /**
@@ -4883,7 +4893,14 @@ async function waitForProjectionCatchUp(
     if (Date.now() - startedAt >= deadlineMs) {
       return { caughtUp: false, lag: Math.max(1, lag) };
     }
-    runProjection(store.value, database, { maxBatches: 1 });
+    const run = await dailySqlite(database, "projection", () =>
+      runProjection(store.value, database, { maxBatches: 1, mirror: false }));
+    if (run.projected > 0) {
+      await dailySqlite(store.value.database, "projection-cursor", () => {
+        const update = store.value.advanceProjectionCursor(AUDIT_PROJECTOR_NAME, run.status.cursor);
+        if (!update.ok) throw new Error("projection_cursor_failed");
+      }).catch(() => undefined);
+    }
     await new Promise<void>((resolve) => setImmediate(resolve));
   }
 }
@@ -5022,23 +5039,27 @@ export function registerAuditRoutes(app: FastifyInstance) {
     try {
       const loaded = await readQueryArtifact(artifactRef);
       if (!loaded) {
-        insertAccess.run(ts, actor, artifactRef, requestId ?? null, queryHash, accessLogId, "not_found", null);
+        await dailySqlite(database, "audit-meta", () => {
+          insertAccess.run(ts, actor, artifactRef, requestId ?? null, queryHash, accessLogId, "not_found", null);
+        });
         reply.code(404);
         return {
           ok: false,
           error: { code: "ERR_QUERY_ARTIFACT_NOT_FOUND", message: "query artifact file missing" }
         };
       }
-      insertAccess.run(
-        ts,
-        actor,
-        artifactRef,
-        loaded.record.requestId,
-        loaded.record.queryHash,
-        accessLogId,
-        "ok",
-        null
-      );
+      await dailySqlite(database, "audit-meta", () => {
+        insertAccess.run(
+          ts,
+          actor,
+          artifactRef,
+          loaded.record.requestId,
+          loaded.record.queryHash,
+          accessLogId,
+          "ok",
+          null
+        );
+      });
       return {
         ok: true,
         data: {
@@ -5057,7 +5078,9 @@ export function registerAuditRoutes(app: FastifyInstance) {
       const code = (error as { code?: string }).code;
       const statusCode = (error as { statusCode?: number }).statusCode ?? 500;
       const message = error instanceof Error ? error.message : String(error);
-      insertAccess.run(ts, actor, artifactRef, requestId ?? null, queryHash, accessLogId, "error", message.slice(0, 300));
+      await dailySqlite(database, "audit-meta", () => {
+        insertAccess.run(ts, actor, artifactRef, requestId ?? null, queryHash, accessLogId, "error", message.slice(0, 300));
+      });
       reply.code(statusCode);
       return {
         ok: false,
@@ -6894,7 +6917,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
       }
       filter.turnId = resolvedTurnId;
     }
-    const { events, evidence } = listTraceEvents(database, filter);
+    const { events, evidence } = await listTraceEvents(database, filter);
     return {
       ok: true,
       data: {
@@ -6963,7 +6986,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
     }
     let row;
     try {
-      row = appendAssociationRevision(database, {
+      row = await appendAssociationRevision(database, {
         originalTurnId,
         effectiveTurnId: body.effectiveTurnId ?? null,
         originalAssociationStatus: body.originalAssociationStatus ?? null,
@@ -7002,7 +7025,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
     // T03b EA-11: meta-audit write persisted to security_events canonical ledger.
     // Use the per-revision row id as the operationId so distinct revisions
     // don't collapse into one projection operation.
-    const meta = await securityPrecheck.value.appendEvent({
+    const meta = await securityWrite(securityPrecheck.value, "security-events", () => securityPrecheck.value.appendEvent({
       eventId: `audit-association-revision-${row.id}`,
       operationId: `association-revision-${row.id}`,
       phase: "commit",
@@ -7011,10 +7034,12 @@ export function registerAuditRoutes(app: FastifyInstance) {
       auditEventKind: "association_revision",
       objectHash: sha256Hex(Buffer.from(JSON.stringify(row), "utf8")),
       resultSummary: `original=${row.originalTurnId} effective=${row.effectiveAssociationStatus}`
-    });
+    }));
     if (!meta.ok) {
       // Roll back: delete the just-written revision so the audit row and its
-      // canonical ledger entry remain consistent. EA-11 closure.
+      // canonical ledger entry remain consistent. EA-11 closure. This is a
+      // compensating rollback of an already-admitted write, so it must remain
+      // available after the gate closes (recovery-rollback exemption).
       database
         .prepare(`DELETE FROM association_revisions WHERE id = ?`)
         .run(row.id);
@@ -7075,7 +7100,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
     // tied back to a single operation; failures here are logged but do NOT block
     // the read response — the audit trail loses fidelity, not the data.
     const opId = `audit-list-association-revisions-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
-    const meta = await securityPrecheck.value.appendEvent({
+    const meta = await securityWrite(securityPrecheck.value, "security-events", () => securityPrecheck.value.appendEvent({
       eventId: `${opId}-read`,
       operationId: opId,
       phase: "result",
@@ -7086,7 +7111,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
         Buffer.from(JSON.stringify({ filterTurnId, limit, rowCount: rows.length }), "utf8")
       ),
       resultSummary: `list-association-revisions rows=${rows.length} filter=${filterTurnId ?? "*"}`
-    });
+    }));
     if (!meta.ok) {
       // Surface as a degraded response header; the data is still returned but
       // marked unverified. EA-11 closure: never silently drop the meta-audit.
@@ -7136,7 +7161,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
       }
 
       const opId = `audit-effective-association-${id}-${Date.now()}`;
-      const meta = await securityPrecheck.value.appendEvent({
+      const meta = await securityWrite(securityPrecheck.value, "security-events", () => securityPrecheck.value.appendEvent({
         eventId: `${opId}-read`,
         operationId: opId,
         phase: "result",
@@ -7145,7 +7170,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
         auditEventKind: "audit_management",
         objectHash: sha256Hex(Buffer.from(JSON.stringify(view), "utf8")),
         resultSummary: `effective-association access_log_id=${id} rev=${view.revisionCount}`
-      });
+      }));
       if (!meta.ok) {
         reply.header("x-audit-trust-meta", "degraded");
       }

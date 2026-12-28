@@ -4,6 +4,7 @@ import path from "node:path";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { resolveProjectRoot } from "../project.js";
 import { resolveCookieSecure } from "./deployment-mode.js";
+import { dailyWrite } from "../runtime/daily-writer.js";
 
 export const SESSION_COOKIE = "console_admin_session";
 export const LEGACY_SESSION_COOKIE = "lucy_admin_session";
@@ -38,14 +39,16 @@ function enoughEntropy(secret: string): boolean {
 }
 
 async function writeSecretFile(abs: string, secret: string, replace: boolean): Promise<void> {
-  await mkdir(path.dirname(abs), { recursive: true });
-  if (!replace) {
-    await writeFile(abs, `${secret}\n`, { encoding: "utf8", mode: 0o600, flag: "wx" });
-    return;
-  }
-  const tmp = `${abs}.${process.pid}.tmp`;
-  await writeFile(tmp, `${secret}\n`, { encoding: "utf8", mode: 0o600 });
-  await rename(tmp, abs);
+  await dailyWrite("secret-write", async () => {
+    await mkdir(path.dirname(abs), { recursive: true });
+    if (!replace) {
+      await writeFile(abs, `${secret}\n`, { encoding: "utf8", mode: 0o600, flag: "wx" });
+      return;
+    }
+    const tmp = `${abs}.${process.pid}.tmp`;
+    await writeFile(tmp, `${secret}\n`, { encoding: "utf8", mode: 0o600 });
+    await rename(tmp, abs);
+  });
 }
 
 async function loadOrCreateSecret(): Promise<string> {

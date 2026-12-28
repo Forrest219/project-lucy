@@ -20,6 +20,7 @@ import {
 import { bumpMembershipGeneration } from "../admin/audit-inquiry-serial.js";
 import { sourceAmbiguityStateDir } from "./source-ambiguity-journey.js";
 import { COST_CAPTURE_RETENTION_MS } from "./question-cost-contract.js";
+import { dailyAdmissionOpen, dailySqlite, dailyWrite } from "../runtime/daily-writer.js";
 
 export const AUDIT_RETENTION_DAYS = 365;
 export const INQUIRY_REGISTRATION_TTL_MS = 30 * 60 * 1000;
@@ -427,10 +428,10 @@ function buildInquiryCandidatesSql(database: Database.Database): string {
 `;
 }
 
-function phaseInquiries(
+async function phaseInquiries(
   context: BatchContext,
   counts: AuditRetentionResult
-): boolean {
+): Promise<boolean> {
   const database = context.database;
   if (!tableExists(database, "conversation_turns") && !tableExists(database, "inferred_turns")) {
     return false;
@@ -450,7 +451,7 @@ function phaseInquiries(
       .prepare(candidatesSql)
       .all(context.cutoff, cursor, context.batchSize) as Array<{ key: string; last_activity: string }>;
     if (rows.length === 0) {
-      writeCursor(database, "inquiries", context.cutoff, cursor, true);
+      await dailyRetention(database, () => writeCursor(database, "inquiries", context.cutoff, cursor, true));
       break;
     }
     const batch = database.transaction(() => {
@@ -460,12 +461,16 @@ function phaseInquiries(
       bumpIfChanged(database, before);
       return local;
     });
-    const applied = batch();
+    const nextCursor = rows[rows.length - 1].key;
+    const applied = await dailyRetention(database, () => {
+      const result = batch();
+      writeCursor(database, "inquiries", context.cutoff, nextCursor, rows.length < context.batchSize);
+      return result;
+    });
     counts.inquiriesScanned += rows.length;
     counts.inquiriesDeleted += applied.inquiriesDeleted;
     counts.callsDeleted += applied.callsDeleted;
-    cursor = rows[rows.length - 1].key;
-    writeCursor(database, "inquiries", context.cutoff, cursor, rows.length < context.batchSize);
+    cursor = nextCursor;
     markBatch(context);
     if (rows.length < context.batchSize) break;
   }
@@ -473,10 +478,10 @@ function phaseInquiries(
   return hasMore;
 }
 
-function phaseModelUsageFacts(
+async function phaseModelUsageFacts(
   context: BatchContext,
   _counts: AuditRetentionResult
-): boolean {
+): Promise<boolean> {
   const database = context.database;
   if (!tableExists(database, "model_usage_facts")) return false;
   const modelCutoff = new Date(context.now.getTime() - COST_CAPTURE_RETENTION_MS).toISOString();
@@ -506,7 +511,7 @@ function phaseModelUsageFacts(
         model_call_key: string;
       }>;
     if (rows.length === 0) {
-      writeCursor(database, "model_usage_facts", modelCutoff, cursor, true);
+      await dailyRetention(database, () => writeCursor(database, "model_usage_facts", modelCutoff, cursor, true));
       break;
     }
     const batch = database.transaction(() => {
@@ -521,20 +526,25 @@ function phaseModelUsageFacts(
       }
       return deleted;
     });
-    bump(context, "model_usage_facts", batch());
     const last = rows[rows.length - 1];
-    cursor = `${last.producer_key}\0${last.scope_key}\0${last.model_call_key}`;
-    writeCursor(database, "model_usage_facts", modelCutoff, cursor, rows.length < context.batchSize);
+    const nextCursor = `${last.producer_key}\0${last.scope_key}\0${last.model_call_key}`;
+    const deleted = await dailyRetention(database, () => {
+      const result = batch();
+      writeCursor(database, "model_usage_facts", modelCutoff, nextCursor, rows.length < context.batchSize);
+      return result;
+    });
+    bump(context, "model_usage_facts", deleted);
+    cursor = nextCursor;
     markBatch(context);
     if (rows.length < context.batchSize) break;
   }
   return hasMore;
 }
 
-function phaseUnlinkedCalls(
+async function phaseUnlinkedCalls(
   context: BatchContext,
   counts: AuditRetentionResult
-): boolean {
+): Promise<boolean> {
   const database = context.database;
   const state = readCursor(database, "unlinked_calls", context.cutoff);
   if (state.done) return false;
@@ -583,7 +593,7 @@ function phaseUnlinkedCalls(
       `)
       .all(cursor, context.cutoff, context.batchSize) as Array<{ id: number }>;
     if (rows.length === 0) {
-      writeCursor(database, "unlinked_calls", context.cutoff, cursor, true);
+      await dailyRetention(database, () => writeCursor(database, "unlinked_calls", context.cutoff, cursor, true));
       break;
     }
     const local = { callsDeleted: 0 };
@@ -593,10 +603,13 @@ function phaseUnlinkedCalls(
       deleteCallRows(context, ids, local);
       bumpIfChanged(database, before);
     });
-    apply();
+    const nextCursor = Number(rows[rows.length - 1].id);
+    await dailyRetention(database, () => {
+      apply();
+      writeCursor(database, "unlinked_calls", context.cutoff, nextCursor, rows.length < context.batchSize);
+    });
     counts.unlinkedCallsDeleted += local.callsDeleted;
-    cursor = Number(rows[rows.length - 1].id);
-    writeCursor(database, "unlinked_calls", context.cutoff, cursor, rows.length < context.batchSize);
+    cursor = nextCursor;
     markBatch(context);
     if (rows.length < context.batchSize) break;
   }
@@ -609,7 +622,7 @@ function phaseUnlinkedCalls(
  * 只针对**存在链接行、但被链接的调用行已不在库中**的推断问询；没有链接行的
  * 空推断问询可能是重建中间态，不在此列。与问询到期时钟分开，可分批续跑。
  */
-function phaseInferredOrphans(context: BatchContext, counts: AuditRetentionResult): boolean {
+async function phaseInferredOrphans(context: BatchContext, counts: AuditRetentionResult): Promise<boolean> {
   const database = context.database;
   if (
     !tableExists(database, "inferred_turns")
@@ -649,7 +662,7 @@ function phaseInferredOrphans(context: BatchContext, counts: AuditRetentionResul
       `)
       .all(cursor, context.batchSize) as Array<{ key: string }>;
     if (rows.length === 0) {
-      writeCursor(database, "inferred_orphans", context.cutoff, cursor, true);
+      await dailyRetention(database, () => writeCursor(database, "inferred_orphans", context.cutoff, cursor, true));
       break;
     }
     const batch = database.transaction(() => {
@@ -659,19 +672,23 @@ function phaseInferredOrphans(context: BatchContext, counts: AuditRetentionResul
       bumpIfChanged(database, before);
       return local;
     });
-    const applied = batch();
+    const nextCursor = rows[rows.length - 1].key;
+    const applied = await dailyRetention(database, () => {
+      const result = batch();
+      writeCursor(database, "inferred_orphans", context.cutoff, nextCursor, rows.length < context.batchSize);
+      return result;
+    });
     counts.inferredOrphansDeleted += applied.inquiriesDeleted;
     counts.inquiriesDeleted += applied.inquiriesDeleted;
     counts.callsDeleted += applied.callsDeleted;
-    cursor = rows[rows.length - 1].key;
-    writeCursor(database, "inferred_orphans", context.cutoff, cursor, rows.length < context.batchSize);
+    cursor = nextCursor;
     markBatch(context);
     if (rows.length < context.batchSize) break;
   }
   return hasMore;
 }
 
-function phaseRegistrations(context: BatchContext, counts: AuditRetentionResult): boolean {
+async function phaseRegistrations(context: BatchContext, counts: AuditRetentionResult): Promise<boolean> {
   const database = context.database;
   if (!tableExists(database, "inquiry_registration_requests")) return false;
   const expiry = new Date(context.now.getTime() - INQUIRY_REGISTRATION_TTL_MS).toISOString();
@@ -693,7 +710,7 @@ function phaseRegistrations(context: BatchContext, counts: AuditRetentionResult)
       `)
       .all(cursor, expiry, context.batchSize) as Array<{ rid: number }>;
     if (rows.length === 0) {
-      writeCursor(database, "registrations", expiry, cursor, true);
+      await dailyRetention(database, () => writeCursor(database, "registrations", expiry, cursor, true));
       break;
     }
     const ids = rows.map((row) => Number(row.rid));
@@ -703,18 +720,22 @@ function phaseRegistrations(context: BatchContext, counts: AuditRetentionResult)
         .run(...ids).changes;
       return deleted;
     });
-    const deleted = apply();
+    const nextCursor = ids[ids.length - 1];
+    const deleted = await dailyRetention(database, () => {
+      const result = apply();
+      writeCursor(database, "registrations", expiry, nextCursor, rows.length < context.batchSize);
+      return result;
+    });
     counts.registrationRequestsDeleted += deleted;
     bump(context, "inquiry_registration_requests", deleted);
-    cursor = ids[ids.length - 1];
-    writeCursor(database, "registrations", expiry, cursor, rows.length < context.batchSize);
+    cursor = nextCursor;
     markBatch(context);
     if (rows.length < context.batchSize) break;
   }
   return hasMore;
 }
 
-function phasePermissionSnapshots(context: BatchContext, counts: AuditRetentionResult): boolean {
+async function phasePermissionSnapshots(context: BatchContext, counts: AuditRetentionResult): Promise<boolean> {
   const database = context.database;
   if (!tableExists(database, "permission_snapshots")) return false;
   const state = readCursor(database, "permission_snapshots", context.cutoff);
@@ -738,7 +759,7 @@ function phasePermissionSnapshots(context: BatchContext, counts: AuditRetentionR
       `)
       .all(cursor, context.cutoff, context.batchSize) as Array<{ hash: string }>;
     if (rows.length === 0) {
-      writeCursor(database, "permission_snapshots", context.cutoff, cursor, true);
+      await dailyRetention(database, () => writeCursor(database, "permission_snapshots", context.cutoff, cursor, true));
       break;
     }
     const hashes = rows.map((row) => row.hash);
@@ -747,18 +768,22 @@ function phasePermissionSnapshots(context: BatchContext, counts: AuditRetentionR
         .prepare(`DELETE FROM permission_snapshots WHERE hash IN (${placeholders(hashes.length)})`)
         .run(...hashes).changes;
     });
-    const deleted = apply();
+    const nextCursor = hashes[hashes.length - 1];
+    const deleted = await dailyRetention(database, () => {
+      const result = apply();
+      writeCursor(database, "permission_snapshots", context.cutoff, nextCursor, rows.length < context.batchSize);
+      return result;
+    });
     counts.permissionSnapshotsDeleted += deleted;
     bump(context, "permission_snapshots", deleted);
-    cursor = hashes[hashes.length - 1];
-    writeCursor(database, "permission_snapshots", context.cutoff, cursor, rows.length < context.batchSize);
+    cursor = nextCursor;
     markBatch(context);
     if (rows.length < context.batchSize) break;
   }
   return hasMore;
 }
 
-function phaseSecurityProjections(context: BatchContext, counts: AuditRetentionResult): boolean {
+async function phaseSecurityProjections(context: BatchContext, counts: AuditRetentionResult): Promise<boolean> {
   const database = context.database;
   if (!tableExists(database, "security_operation_projection")) return false;
   const state = readCursor(database, "security_projections", context.cutoff);
@@ -786,7 +811,8 @@ function phaseSecurityProjections(context: BatchContext, counts: AuditRetentionR
         admitted_at: number;
       }>;
     if (rows.length === 0) {
-      writeCursor(database, "security_projections", context.cutoff, compositeCursor(cursorAt, cursorId), true);
+      await dailyRetention(database, () =>
+        writeCursor(database, "security_projections", context.cutoff, compositeCursor(cursorAt, cursorId), true));
       break;
     }
     const ids = rows.map((row) => row.operation_id);
@@ -798,13 +824,24 @@ function phaseSecurityProjections(context: BatchContext, counts: AuditRetentionR
       bumpIfChanged(database, before);
       return changed;
     });
-    const deleted = apply();
+    const last = rows[rows.length - 1];
+    const nextAt = Number(last.admitted_at);
+    const nextId = last.operation_id;
+    const deleted = await dailyRetention(database, () => {
+      const result = apply();
+      writeCursor(
+        database,
+        "security_projections",
+        context.cutoff,
+        compositeCursor(nextAt, nextId),
+        rows.length < context.batchSize
+      );
+      return result;
+    });
     counts.securityProjectionsDeleted += deleted;
     bump(context, "security_operation_projection", deleted);
-    const last = rows[rows.length - 1];
-    cursorAt = Number(last.admitted_at);
-    cursorId = last.operation_id;
-    writeCursor(database, "security_projections", context.cutoff, compositeCursor(cursorAt, cursorId), rows.length < context.batchSize);
+    cursorAt = nextAt;
+    cursorId = nextId;
     markBatch(context);
     if (rows.length < context.batchSize) break;
   }
@@ -831,7 +868,7 @@ function parseCompositeCursor(cursor: string | number | null): {
   };
 }
 
-function phaseMaintenanceLog(context: BatchContext, counts: AuditRetentionResult): boolean {
+async function phaseMaintenanceLog(context: BatchContext, counts: AuditRetentionResult): Promise<boolean> {
   const database = context.database;
   if (!tableExists(database, "audit_maintenance_log")) return false;
   const state = readCursor(database, "maintenance_log", context.cutoff);
@@ -852,7 +889,7 @@ function phaseMaintenanceLog(context: BatchContext, counts: AuditRetentionResult
       `)
       .all(cursor, context.cutoff, context.batchSize) as Array<{ id: number }>;
     if (rows.length === 0) {
-      writeCursor(database, "maintenance_log", context.cutoff, cursor, true);
+      await dailyRetention(database, () => writeCursor(database, "maintenance_log", context.cutoff, cursor, true));
       break;
     }
     const ids = rows.map((row) => Number(row.id));
@@ -861,11 +898,15 @@ function phaseMaintenanceLog(context: BatchContext, counts: AuditRetentionResult
         .prepare(`DELETE FROM audit_maintenance_log WHERE id IN (${placeholders(ids.length)})`)
         .run(...ids).changes;
     });
-    const deleted = apply();
+    const nextCursor = ids[ids.length - 1];
+    const deleted = await dailyRetention(database, () => {
+      const result = apply();
+      writeCursor(database, "maintenance_log", context.cutoff, nextCursor, rows.length < context.batchSize);
+      return result;
+    });
     counts.maintenanceLogsDeleted += deleted;
     bump(context, "audit_maintenance_log", deleted);
-    cursor = ids[ids.length - 1];
-    writeCursor(database, "maintenance_log", context.cutoff, cursor, rows.length < context.batchSize);
+    cursor = nextCursor;
     markBatch(context);
     if (rows.length < context.batchSize) break;
   }
@@ -873,7 +914,7 @@ function phaseMaintenanceLog(context: BatchContext, counts: AuditRetentionResult
 }
 
 /** Spec §2.4: 对账结果按窗口结束时间满 365 天删除；窗口主键游标可续。 */
-function phaseReconcileWindows(context: BatchContext, counts: AuditRetentionResult): boolean {
+async function phaseReconcileWindows(context: BatchContext, counts: AuditRetentionResult): Promise<boolean> {
   const database = context.database;
   if (!tableExists(database, "ingress_reconcile_window")) return false;
   const cutoffMs = Date.parse(context.cutoff);
@@ -895,7 +936,7 @@ function phaseReconcileWindows(context: BatchContext, counts: AuditRetentionResu
       `)
       .all(cursor, cutoffMs, context.batchSize) as Array<{ window_start_ms: number }>;
     if (rows.length === 0) {
-      writeCursor(database, "reconcile_windows", context.cutoff, cursor, true);
+      await dailyRetention(database, () => writeCursor(database, "reconcile_windows", context.cutoff, cursor, true));
       break;
     }
     const ids = rows.map((row) => Number(row.window_start_ms));
@@ -904,11 +945,15 @@ function phaseReconcileWindows(context: BatchContext, counts: AuditRetentionResu
         .prepare(`DELETE FROM ingress_reconcile_window WHERE window_start_ms IN (${placeholders(ids.length)})`)
         .run(...ids).changes;
     });
-    const deleted = apply();
+    const nextCursor = ids[ids.length - 1];
+    const deleted = await dailyRetention(database, () => {
+      const result = apply();
+      writeCursor(database, "reconcile_windows", context.cutoff, nextCursor, rows.length < context.batchSize);
+      return result;
+    });
     counts.reconcileWindowsDeleted += deleted;
     bump(context, "ingress_reconcile_window", deleted);
-    cursor = ids[ids.length - 1];
-    writeCursor(database, "reconcile_windows", context.cutoff, cursor, rows.length < context.batchSize);
+    cursor = nextCursor;
     markBatch(context);
     if (rows.length < context.batchSize) break;
   }
@@ -959,7 +1004,7 @@ async function phaseJourneyFiles(
     }
     const updatedAt = journey.updatedAt;
     if (updatedAt && updatedAt < context.cutoff) {
-      await rm(file, { force: true });
+      await dailyWrite("file-remove", () => rm(file, { force: true }));
       counts.journeysDeleted += 1;
       bump(context, "journey_files", 1);
       continue;
@@ -968,23 +1013,23 @@ async function phaseJourneyFiles(
     if (journey.question != null && questionWrittenAt && questionWrittenAt < context.cutoff) {
       const next = { ...journey, question: null, questionWrittenAt: null };
       const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
-      await writeFile(tmp, JSON.stringify(next), "utf8");
+      await dailyWrite("file-write", () => writeFile(tmp, JSON.stringify(next), "utf8"));
       let currentRaw: string;
       try {
         currentRaw = await readFile(file, "utf8");
       } catch {
-        await rm(tmp, { force: true });
+        await dailyWrite("file-remove", () => rm(tmp, { force: true }));
         counts.journeyRewritesSkipped += 1;
         bump(context, "journey_rewrites_skipped", 1);
         continue;
       }
       if (currentRaw !== raw) {
-        await rm(tmp, { force: true });
+        await dailyWrite("file-remove", () => rm(tmp, { force: true }));
         counts.journeyRewritesSkipped += 1;
         bump(context, "journey_rewrites_skipped", 1);
         continue;
       }
-      await rename(tmp, file);
+      await dailyWrite("file-rename", () => rename(tmp, file));
       counts.journeyQuestionsExpired += 1;
       bump(context, "journey_questions", 1);
     }
@@ -1031,6 +1076,13 @@ function writeMaintenanceLog(
       input.matched,
       input.updated
     );
+}
+
+function dailyRetention<T>(
+  database: Database.Database,
+  fn: () => T & (T extends PromiseLike<unknown> ? never : unknown)
+): Promise<T> {
+  return dailySqlite(database, "audit-retention", fn);
 }
 
 /**
@@ -1087,29 +1139,31 @@ async function retain(options: AuditRetentionOptions): Promise<AuditRetentionRes
     durationMs: 0
   };
 
-  ensureRetentionState(database);
+  await dailyRetention(database, () => ensureRetentionState(database));
 
   const phaseResults: boolean[] = [];
-  phaseResults.push(phaseRegistrations(context, result));
-  phaseResults.push(phaseInferredOrphans(context, result));
-  phaseResults.push(phaseInquiries(context, result));
-  phaseResults.push(phaseModelUsageFacts(context, result));
-  phaseResults.push(phaseUnlinkedCalls(context, result));
-  phaseResults.push(phasePermissionSnapshots(context, result));
-  phaseResults.push(phaseSecurityProjections(context, result));
-  phaseResults.push(phaseMaintenanceLog(context, result));
-  phaseResults.push(phaseReconcileWindows(context, result));
+  phaseResults.push(await phaseRegistrations(context, result));
+  phaseResults.push(await phaseInferredOrphans(context, result));
+  phaseResults.push(await phaseInquiries(context, result));
+  phaseResults.push(await phaseModelUsageFacts(context, result));
+  phaseResults.push(await phaseUnlinkedCalls(context, result));
+  phaseResults.push(await phasePermissionSnapshots(context, result));
+  phaseResults.push(await phaseSecurityProjections(context, result));
+  phaseResults.push(await phaseMaintenanceLog(context, result));
+  phaseResults.push(await phaseReconcileWindows(context, result));
 
   const journeyDir = options.journeyStateDir ?? await sourceAmbiguityStateDir();
   const journeyHasMore = await phaseJourneyFiles(context, result, journeyDir);
   phaseResults.push(journeyHasMore);
 
-  const trace = await purgeTraceEvidence(database, {
-    now,
-    retentionDays,
-    maxRows: options.traceMaxRows,
-    maxBytes: options.traceMaxBytes
-  });
+  const trace = await dailyAdmissionOpen("background")
+    ? await purgeTraceEvidence(database, {
+      now,
+      retentionDays,
+      maxRows: options.traceMaxRows,
+      maxBytes: options.traceMaxBytes
+    })
+    : { deletedTraceEvents: 0, deletedEvidenceEvents: 0, hasMore: false, reason: "daily_write_closed", evictedTraceRange: null };
   if (trace.deletedTraceEvents > 0 || trace.deletedEvidenceEvents > 0) {
     // REQ-0133 / REQ-0219 D12: the shared purge path already wrote the
     // trace_evidence_eviction maintenance log, so all three real entry points
@@ -1143,14 +1197,14 @@ async function retain(options: AuditRetentionOptions): Promise<AuditRetentionRes
     || result.journeysDeleted > 0
     || result.journeyQuestionsExpired > 0;
   if (changed) {
-    writeMaintenanceLog(database, {
+    await dailyRetention(database, () => writeMaintenanceLog(database, {
       now,
       eventType: "inquiry_retention_purge",
       reason: `cutoff=${cutoff} inquiries=${result.inquiriesDeleted} calls=${result.callsDeleted} unlinked_calls=${result.unlinkedCallsDeleted} registrations=${result.registrationRequestsDeleted} permission_snapshots=${result.permissionSnapshotsDeleted} security_projections=${result.securityProjectionsDeleted} journeys=${result.journeysDeleted} journey_questions=${result.journeyQuestionsExpired}`,
       scanned: result.inquiriesScanned,
       matched: result.inquiriesDeleted,
       updated: result.callsDeleted + result.unlinkedCallsDeleted
-    });
+    }));
   }
 
   return result;

@@ -408,6 +408,11 @@ def collect(request, policy):
             facts = dict(facts, complete=False)
     elif op in ('minimum', 'entry'):
         controlled(site, policy, facts)
+        if op == 'minimum':
+            allow = g.read_allowlist(policy)
+            if allow['methodPaths'] or allow['mcpMethods']:
+                require('minimumRead' in facts, 'checks-provider-too-old')
+            require(g.minimum_read_valid(policy, facts), 'minimum-read')
     elif (op == 'guard' and ctx['policy']['stage'] == 'stopped') or (
             op == 'effect' and ctx['effect'] == 'start'):
         controlled(site, policy, facts, stopped=True)

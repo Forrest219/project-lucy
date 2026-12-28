@@ -1,4 +1,5 @@
 import type { SecurityStore } from "./security/store.js";
+import { securityWrite } from "./security/daily-write.js";
 import type {
   WikiAccessBatchItemRecord,
   WikiAccessBatchRecord,
@@ -36,7 +37,7 @@ export interface WikiBatchJournal {
 }
 
 /** Create the durable journal AND the idempotency binding in one transaction. */
-export function createWikiBatchJournal(
+export async function createWikiBatchJournal(
   store: SecurityStore,
   input: {
     operationId: string;
@@ -52,8 +53,8 @@ export function createWikiBatchJournal(
       direction?: string | null;
     }>;
   }
-): WikiAccessBatchRecord | null {
-  const created = store.createWikiAccessBatch(input);
+): Promise<WikiAccessBatchRecord | null> {
+  const created = await securityWrite(store, "wiki-access", () => store.createWikiAccessBatch(input));
   return created.ok ? created.value : null;
 }
 
@@ -79,7 +80,7 @@ export function findWikiBatchByIdempotencyKey(
 }
 
 /** Persist one per-document result. */
-export function updateWikiBatchItem(
+export async function updateWikiBatchItem(
   store: SecurityStore,
   input: {
     operationId: string;
@@ -91,17 +92,17 @@ export function updateWikiBatchItem(
     errorCode?: string | null;
     errorMessage?: string | null;
   }
-): WikiAccessBatchItemRecord | null {
-  const updated = store.updateWikiAccessBatchItemStatus(input);
+): Promise<WikiAccessBatchItemRecord | null> {
+  const updated = await securityWrite(store, "wiki-access", () => store.updateWikiAccessBatchItemStatus(input));
   return updated.ok ? updated.value : null;
 }
 
 /** Persist the terminal batch status. */
-export function setWikiBatchStatus(
+export async function setWikiBatchStatus(
   store: SecurityStore,
   operationId: string,
   status: WikiAccessBatchRecord["status"]
-): WikiAccessBatchRecord | null {
-  const updated = store.setWikiAccessBatchStatus(operationId, status);
+): Promise<WikiAccessBatchRecord | null> {
+  const updated = await securityWrite(store, "wiki-access", () => store.setWikiAccessBatchStatus(operationId, status));
   return updated.ok ? updated.value : null;
 }

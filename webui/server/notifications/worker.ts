@@ -36,6 +36,7 @@ import { getSmtpRuntimeView, type SmtpRuntimeView } from "./runtime.js";
 import { sendSmtpMessage, type SmtpSender } from "./smtp-client.js";
 import { recordNotifierFailure } from "./state.js";
 import { renderNotificationTemplate, type NotificationTemplateEvent } from "./template.js";
+import { dailyAdmissionOpen, dailySqlite } from "../runtime/daily-writer.js";
 
 /** The poll interval (Spec §5.2). */
 export const NOTIFICATION_POLL_INTERVAL_MS = 5_000;
@@ -136,34 +137,40 @@ export async function claimDueNotifications(now: Date = new Date()): Promise<Not
     return claimed;
   });
 
-  return claim();
+  return dailySqlite(db, "notifications", () => claim());
 }
 
 async function markSent(id: number, now: Date): Promise<void> {
   const db = await getAuditDb();
-  db.prepare(
-    `UPDATE notification_outbox
-        SET status = 'sent', lease_until = NULL, updated_at = ?, last_error_code = NULL
-      WHERE id = ?`
-  ).run(now.toISOString(), id);
+  await dailySqlite(db, "notifications", () => {
+    db.prepare(
+      `UPDATE notification_outbox
+          SET status = 'sent', lease_until = NULL, updated_at = ?, last_error_code = NULL
+        WHERE id = ?`
+    ).run(now.toISOString(), id);
+  });
 }
 
 async function markRetry(id: number, errorCode: string, nextAttemptAt: Date, now: Date): Promise<void> {
   const db = await getAuditDb();
-  db.prepare(
-    `UPDATE notification_outbox
-        SET status = 'queued', next_attempt_at = ?, lease_until = NULL, updated_at = ?, last_error_code = ?
-      WHERE id = ?`
-  ).run(nextAttemptAt.toISOString(), now.toISOString(), errorCode, id);
+  await dailySqlite(db, "notifications", () => {
+    db.prepare(
+      `UPDATE notification_outbox
+          SET status = 'queued', next_attempt_at = ?, lease_until = NULL, updated_at = ?, last_error_code = ?
+        WHERE id = ?`
+    ).run(nextAttemptAt.toISOString(), now.toISOString(), errorCode, id);
+  });
 }
 
 async function markDead(id: number, errorCode: string, now: Date): Promise<void> {
   const db = await getAuditDb();
-  db.prepare(
-    `UPDATE notification_outbox
-        SET status = 'dead', lease_until = NULL, updated_at = ?, last_error_code = ?
-      WHERE id = ?`
-  ).run(now.toISOString(), errorCode, id);
+  await dailySqlite(db, "notifications", () => {
+    db.prepare(
+      `UPDATE notification_outbox
+          SET status = 'dead', lease_until = NULL, updated_at = ?, last_error_code = ?
+        WHERE id = ?`
+    ).run(now.toISOString(), errorCode, id);
+  });
 }
 
 /** Deliver one claimed row. Returns what happened to it. */
@@ -235,6 +242,9 @@ export async function runNotificationWorkerPass(
 }
 
 async function deliverPass(now: Date, sender: SmtpSender): Promise<WorkerPassResult> {
+  if (!(await dailyAdmissionOpen("background"))) {
+    return { claimed: 0, sent: 0, retried: 0, dead: 0, skipped: true };
+  }
   const view = await getSmtpRuntimeView();
   if (!view.enabled || view.state !== "ok" || !view.profile) {
     // Disabled or unavailable: no delivery, and the queued rows stay queued
@@ -249,6 +259,9 @@ async function deliverPass(now: Date, sender: SmtpSender): Promise<WorkerPassRes
   let retried = 0;
   let dead = 0;
   for (const row of rows) {
+    // Re-check immediately before each external send: a gate closed mid-pass
+    // must not emit more mail. Claimed rows return after their lease expires.
+    if (!(await dailyAdmissionOpen("background"))) break;
     const outcome = await deliverRow(view, row, now, sender);
     if (outcome === "sent") sent += 1;
     else if (outcome === "retried") retried += 1;

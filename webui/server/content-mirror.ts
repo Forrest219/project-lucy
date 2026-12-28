@@ -26,6 +26,7 @@ import { copyFile, lstat, mkdir, readFile, readdir, realpath, rm, stat, utimes, 
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { EXPOSURE_DIR_NAME, type ContentPaths } from "./paths";
+import { dailyWrite, isDailyWriteUnavailable } from "./runtime/daily-writer.js";
 
 const CONTENT_DIR_NAMES = ["semantic-layer", "wiki", "evals", "skills"] as const;
 
@@ -127,14 +128,20 @@ async function mirrorDir(srcDir: string, destDir: string, result: ContentMirrorR
       continue;
     }
     try {
-      await mkdir(path.dirname(destAbs), { recursive: true });
-      await copyFile(srcAbs, destAbs);
-      // Preserve mtime so the cheap size+mtime `differs` check stays stable
-      // across runs instead of re-copying every file on every sync.
-      const srcStat = await stat(srcAbs);
-      await utimes(destAbs, srcStat.atime, srcStat.mtime);
+      await dailyWrite("file-write", async () => {
+        await mkdir(path.dirname(destAbs), { recursive: true });
+        await copyFile(srcAbs, destAbs);
+        // Preserve mtime so the cheap size+mtime `differs` check stays stable
+        // across runs instead of re-copying every file on every sync.
+        const srcStat = await stat(srcAbs);
+        await utimes(destAbs, srcStat.atime, srcStat.mtime);
+      });
       result.copied += 1;
     } catch (error) {
+      if (isDailyWriteUnavailable(error)) {
+        result.failed += 1;
+        throw error;
+      }
       const err = error as NodeJS.ErrnoException;
       let sameBytes = false;
       try {
@@ -182,8 +189,10 @@ export async function mirrorContentFileToProjectRoot(
   }
   const destInfo = await lstat(destAbs).catch(() => null);
   if (destInfo?.isSymbolicLink()) return;
-  await mkdir(path.dirname(destAbs), { recursive: true });
-  await writeFile(destAbs, content);
+  await dailyWrite("file-write", async () => {
+    await mkdir(path.dirname(destAbs), { recursive: true });
+    await writeFile(destAbs, content);
+  });
 }
 
 /**
@@ -214,7 +223,12 @@ export async function syncContentToProjectRoot(
   for (const name of CONTENT_DIR_NAMES) {
     const srcDir = path.join(configDirReal, name);
     if (!(await isRealDir(srcDir))) continue;
-    await mirrorDir(srcDir, path.join(projectRootReal, name), result);
+    try {
+      await mirrorDir(srcDir, path.join(projectRootReal, name), result);
+    } catch (error) {
+      if (!isDailyWriteUnavailable(error)) throw error;
+      break;
+    }
   }
   return result;
 }
@@ -453,7 +467,7 @@ export async function deleteMirrorTargetAndVerify(
     throw new Error(`受控镜像删除拒绝删除符号链接：${relPath}`);
   }
   if (destInfo) {
-    await rm(destAbs, { force: true });
+    await dailyWrite("file-remove", () => rm(destAbs, { force: true }));
   }
   const readBack = await readFileOrNull(destAbs);
   if (readBack !== null) {

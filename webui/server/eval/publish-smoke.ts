@@ -16,6 +16,7 @@
  */
 
 import { randomUUID } from "node:crypto";
+import { dailySqlite } from "../runtime/daily-writer.js";
 import { getEvalDb } from "./db.js";
 import { listCases, type EvalCase } from "./cases.js";
 import { mapImpactToEvalDomains, isEvalDomainId, type EvalDomainId } from "./domain-mapping.js";
@@ -70,7 +71,7 @@ export type EnqueuePublishSmokeOptions = {
 export async function recordPublishSmokeEvent(event: PublishSmokeAuditEvent): Promise<void> {
   try {
     const db = await getEvalDb();
-    db.prepare(`
+    await dailySqlite(db, "eval-smoke-event", () => db.prepare(`
       INSERT INTO eval_publish_smoke_event (id, created_at, domain, trigger, status, detail_json)
       VALUES (?, ?, ?, ?, ?, ?)
     `).run(
@@ -80,7 +81,7 @@ export async function recordPublishSmokeEvent(event: PublishSmokeAuditEvent): Pr
       event.trigger,
       event.status,
       event.detail ? JSON.stringify(event.detail) : null
-    );
+    ));
   } catch {
     // Audit persistence must never make a publish fail.
   }

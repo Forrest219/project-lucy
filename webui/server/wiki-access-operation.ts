@@ -14,6 +14,7 @@ import { auditedWriteFile } from "./admin/config-audit-write.js";
 import { auditActorFields, type TrustedActor } from "./security/request-actor.js";
 import { getSecurityStore } from "./security/instance.js";
 import type { SecurityStore } from "./security/store.js";
+import { securityWrite } from "./security/daily-write.js";
 import { withWikiWriteQueue } from "./wiki-write-queue.js";
 import { wikiContentHash } from "./wiki-hash.js";
 import { normalizeWikiKey } from "./wiki-key.js";
@@ -679,7 +680,7 @@ export async function mutateWikiAccessUnlocked(
 
   // 7. Prepare the durable operation AND activate the hold in ONE transaction.
   const store = await loadStore();
-  const prepared = store.prepareWikiAccessOperation({
+  const prepared = await securityWrite(store, "wiki-access", () => store.prepareWikiAccessOperation({
     operationId,
     wikiKey: key,
     direction,
@@ -689,7 +690,7 @@ export async function mutateWikiAccessUnlocked(
     targetHash,
     summary: `wiki_access:${key}`,
     traceId: input.actor.requestId ?? undefined
-  });
+  }));
   if (!prepared.ok) {
     throw new WikiAccessError(
       "SECURITY_STORE_UNAVAILABLE",
@@ -733,7 +734,8 @@ export async function mutateWikiAccessUnlocked(
     await input.onApplied?.({ operationId, targetHash, direction, nextAcl: target.nextAcl });
 
     // 12. Commit the operation AND release the hold in ONE transaction.
-    const committed = store.commitWikiAccessOperation(operationId, input.actor.actorId, input.actor.actorType);
+    const committed = await securityWrite(store, "wiki-access", () =>
+      store.commitWikiAccessOperation(operationId, input.actor.actorId, input.actor.actorType));
     invalidateWikiAccessHoldCache();
     if (!committed.ok) {
       throw new WikiAccessError(
@@ -765,16 +767,17 @@ export async function mutateWikiAccessUnlocked(
           : "unknown";
 
     if (evidence === "not_applied") {
-      store.abortWikiAccessOperation(operationId, "recovered: the previous bytes are still stored", input.actor.actorId, input.actor.actorType);
+      await securityWrite(store, "wiki-access", () =>
+        store.abortWikiAccessOperation(operationId, "recovered: the previous bytes are still stored", input.actor.actorId, input.actor.actorType));
       invalidateWikiAccessHoldCache();
       throw error;
     }
 
     if (direction === "widen") {
-      store.markWikiAccessOperationNeedsReview(
+      await securityWrite(store, "wiki-access", () => store.markWikiAccessOperationNeedsReview(
         operationId,
         "the target bytes are stored but the security operation was not committed"
-      );
+      ));
       invalidateWikiAccessHoldCache();
       await input.onNeedsReview?.({ operationId, reason: "widening_requires_operator_review" });
       throw new WikiAccessError(
@@ -787,10 +790,12 @@ export async function mutateWikiAccessUnlocked(
     if (evidence === "applied") {
       // A narrowing / neutral change may be committed by the existing
       // recovery rule — but the write is never replayed.
-      store.commitWikiAccessOperation(operationId, "recovery", "system");
+      await securityWrite(store, "wiki-access", () =>
+        store.commitWikiAccessOperation(operationId, "recovery", "system"));
       invalidateWikiAccessHoldCache();
     } else {
-      store.markWikiAccessOperationNeedsReview(operationId, "the stored bytes do not match the operation evidence");
+      await securityWrite(store, "wiki-access", () =>
+        store.markWikiAccessOperationNeedsReview(operationId, "the stored bytes do not match the operation evidence"));
       invalidateWikiAccessHoldCache();
       await input.onNeedsReview?.({ operationId, reason: "evidence_unknown" });
       throw new WikiAccessError(

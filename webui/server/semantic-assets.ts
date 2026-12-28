@@ -124,6 +124,12 @@ import { assertReadable, ForbiddenPathError } from "./fs-safe";
 import { reindexProject, validateSource, type Issue, type ValidationResult } from "./ktx";
 import { reloadCatalog } from "./catalog-reload";
 import { isExposureLedgerRelPath } from "./content-mirror.js";
+import {
+  assertDailyAdmissionOpen,
+  dailyAdmissionOpen,
+  dailyWrite,
+  isDailyWriteUnavailable
+} from "./runtime/daily-writer.js";
 import { migrateLegacyExposureLedgers } from "./exposure-migration.js";
 import {
   CALIBER_BINDINGS_DIR_NAME,
@@ -1398,14 +1404,17 @@ async function writeSnapshot(
   snapshot: ValidationSnapshot
 ): Promise<void> {
   const dir = path.resolve(projectRoot, SNAPSHOTS_DIR_REL);
-  await mkdir(dir, { recursive: true });
-  await writeFile(snapshotPath(projectRoot, snapshot.validationId), JSON.stringify(snapshot, null, 2), "utf8");
+  await dailyWrite("file-write", async () => {
+    await mkdir(dir, { recursive: true });
+    await writeFile(snapshotPath(projectRoot, snapshot.validationId), JSON.stringify(snapshot, null, 2), "utf8");
+  });
   // Opportunistically prune the snapshot sidecar to avoid unbounded growth.
   const entries = await readdir(dir).catch(() => [] as string[]);
   const sorted = entries.filter((e) => e.endsWith(".json")).sort();
   const toRemove = sorted.slice(0, Math.max(0, sorted.length - MAX_SNAPSHOTS));
   for (const old of toRemove) {
-    await rm(path.join(dir, old), { recursive: true, force: true });
+    await dailyWrite("file-remove", () => rm(path.join(dir, old), { recursive: true, force: true }))
+      .catch(() => undefined);
   }
 }
 
@@ -1425,7 +1434,7 @@ async function readSnapshot(
 }
 
 async function deleteSnapshot(projectRoot: string, validationId: string): Promise<void> {
-  await rm(snapshotPath(projectRoot, validationId), { force: true });
+  await dailyWrite("file-remove", () => rm(snapshotPath(projectRoot, validationId), { force: true }));
 }
 
 /**
@@ -1572,11 +1581,13 @@ async function readSidecar(projectRoot: string): Promise<SidecarFile> {
  */
 async function writeSidecar(projectRoot: string, sidecar: SidecarFile): Promise<void> {
   const abs = path.resolve(projectRoot, SIDECAR_RELEASES_REL);
-  await mkdir(path.dirname(abs), { recursive: true });
   const temp = path.join(path.dirname(abs), `.semantic-asset-releases.tmp-${randomUUID()}`);
   try {
-    await writeFile(temp, `${JSON.stringify(sidecar, null, 2)}\n`, "utf8");
-    await rename(temp, abs);
+    await dailyWrite("file-write", async () => {
+      await mkdir(path.dirname(abs), { recursive: true });
+      await writeFile(temp, `${JSON.stringify(sidecar, null, 2)}\n`, "utf8");
+      await rename(temp, abs);
+    });
   } catch (error) {
     await rm(temp, { force: true }).catch(() => undefined);
     throw error;
@@ -2489,12 +2500,32 @@ export async function cleanupSemanticPublishStaging(
   projectRoot: string,
   validationId: string
 ): Promise<void> {
-  await rm(stagingDir(projectRoot, validationId), { recursive: true, force: true });
+  if (!(await dailyAdmissionOpen("background"))) return;
+  try {
+    await dailyWrite("file-remove", () =>
+      rm(stagingDir(projectRoot, validationId), { recursive: true, force: true }));
+  } catch (error) {
+    if (!isDailyWriteUnavailable(error)) throw error;
+  }
 }
 
 export async function cleanupExpiredSemanticPublishStaging(
   projectRoot: string,
   maxAgeMs: number = DEFAULT_STAGING_TTL_MS
+): Promise<{ removed: number; warnings: string[] }> {
+  if (!(await dailyAdmissionOpen("background"))) return { removed: 0, warnings: [] };
+  try {
+    return await dailyWrite("file-remove", () =>
+      cleanupExpiredSemanticPublishStagingUnlocked(projectRoot, maxAgeMs));
+  } catch (error) {
+    if (isDailyWriteUnavailable(error)) return { removed: 0, warnings: [] };
+    throw error;
+  }
+}
+
+async function cleanupExpiredSemanticPublishStagingUnlocked(
+  projectRoot: string,
+  maxAgeMs: number
 ): Promise<{ removed: number; warnings: string[] }> {
   const warnings: string[] = [];
   const base = path.resolve(projectRoot, STAGING_DIR_REL);
@@ -2540,6 +2571,7 @@ async function buildStagingProject(
   validationId: string,
   snapshot: ValidationSnapshot
 ): Promise<{ stagingRoot: string }> {
+  await assertDailyAdmissionOpen("background");
   const dir = stagingDir(projectRoot, validationId);
   await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true });
@@ -3132,22 +3164,24 @@ async function promoteFile(
   }
   const tempName = `.${randomUUID()}.semantic-publish.tmp`;
   const tempAbs = path.join(safety.safeParentAbs, tempName);
-  await writeFile(tempAbs, content, "utf8");
-  // Defensive: the temp file must not be a symlink.
-  try {
-    const stat = await lstat(tempAbs);
-    if (stat.isSymbolicLink()) {
-      throw new SemanticAssetValidationError(
-        "PATH_NOT_ALLOWED",
-        "临时文件被替换为符号链接",
-        [],
-        403
-      );
+  await dailyWrite("file-write", async () => {
+    await writeFile(tempAbs, content, "utf8");
+    // Defensive: the temp file must not be a symlink.
+    try {
+      const stat = await lstat(tempAbs);
+      if (stat.isSymbolicLink()) {
+        throw new SemanticAssetValidationError(
+          "PATH_NOT_ALLOWED",
+          "临时文件被替换为符号链接",
+          [],
+          403
+        );
+      }
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
     }
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
-  }
-  await rename(tempAbs, safety.targetAbs);
+    await rename(tempAbs, safety.targetAbs);
+  });
   // P1-26 D2: exposure ledgers live only in <contentRoot>/exposure/ and never
   // mirror to the ktx-facing sibling view.
   if (!isExposureLedgerRelPath(targetRel)) {

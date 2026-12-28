@@ -32,6 +32,7 @@
 
 import { createHash } from "node:crypto";
 import { chmod, mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { dailyWrite } from "./runtime/daily-writer.js";
 import path from "node:path";
 import {
   CALIBER_BINDINGS_DIR_NAME,
@@ -645,19 +646,21 @@ async function ensureStateDir(projectRoot: string, rel: string): Promise<string>
  * written as buffers.
  */
 async function writeStateFile(absolutePath: string, content: string | Buffer): Promise<void> {
-  await mkdir(path.dirname(absolutePath), { recursive: true, mode: 0o700 });
   const tmp = path.join(
     path.dirname(absolutePath),
     `.${path.basename(absolutePath)}.tmp-${process.pid}-${Date.now()}`
   );
   try {
-    if (typeof content === "string") {
-      await writeFile(tmp, content, { encoding: "utf8", mode: 0o600 });
-    } else {
-      await writeFile(tmp, content, { mode: 0o600 });
-    }
-    await chmod(tmp, 0o600);
-    await rename(tmp, absolutePath);
+    await dailyWrite("file-write", async () => {
+      await mkdir(path.dirname(absolutePath), { recursive: true, mode: 0o700 });
+      if (typeof content === "string") {
+        await writeFile(tmp, content, { encoding: "utf8", mode: 0o600 });
+      } else {
+        await writeFile(tmp, content, { mode: 0o600 });
+      }
+      await chmod(tmp, 0o600);
+      await rename(tmp, absolutePath);
+    });
   } catch (error) {
     await rm(tmp, { force: true }).catch(() => undefined);
     throw error;
@@ -853,7 +856,7 @@ export async function prunePublishBlobs(
   for (const entry of entries) {
     if (!entry.isFile()) continue;
     if (keepDigests.has(entry.name)) continue;
-    await rm(path.join(dir, entry.name), { force: true });
+    await dailyWrite("file-remove", () => rm(path.join(dir, entry.name), { force: true }));
     removed += 1;
   }
   return removed;

@@ -67,13 +67,14 @@ export async function openCredentialChannel(target: Recipient) {
     await check();
     let used = false;
     return { stamp, close, check, deliver: async (operationId: string, token: string, expiresAt: number,
-      onDispatch: () => void) => {
+      onDispatch: () => void | Promise<void>) => {
       // Re-challenge the original peer after the final authority read. Re-stat
       // after its reply with no asynchronous gap before the single socket.write.
       await check();
       if ((await endpoint()).stamp !== stamp || used || socket.destroyed || Date.now() >= expiresAt) return false;
       used = true;
-      onDispatch();
+      // The durable dispatch fence must settle before the only socket write.
+      await onDispatch();
       const receipt = await exchange(socket, { type: "deliver", operation_id: operationId, ...target, token });
       return receipt.received === true && receipt.operation_id === operationId &&
         Object.entries(target).every(([k, v]) => receipt[k] === v);

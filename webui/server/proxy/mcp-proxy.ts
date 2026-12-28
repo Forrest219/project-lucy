@@ -1,6 +1,13 @@
 import { aggregateFailureReason, aggregateHints } from "./aggregate-recovery.js";
 import { freezeDenied, permitsMcp, recoveryDenied, recoveryIngress } from "../recovery/admission.js";
-import { dailySqlite, dailyWriterEnabled, guardDailyMcp } from "../runtime/daily-writer.js";
+import {
+  dailyAdmissionOpen,
+  dailySqlite,
+  dailyWriterEnabled,
+  guardDailyMcp,
+  isDailyMcpReadMethod,
+  isDailyReadOnly
+} from "../runtime/daily-writer.js";
 import { preserveDorisDetailRows } from "./doris-detail-compile.js";
 import { registerInFlight, unregisterInFlight } from "../runtime/in-flight-requests.js";
 import { buildAccessLogEntry, writeAccessLogEntry } from "../runtime/http-access-log.js";
@@ -1591,34 +1598,34 @@ function recordMcpTrace(input: {
 }): void {
   getAdminAuditDb()
     .then((db) => {
-      try {
-        recordMcpToolsCall(db, {
-          traceId: input.traceId,
-          spanId: input.spanId,
-          actorId: input.identity.userId,
-          toolName: input.toolName,
-          startedAt: input.startedAt,
-          endedAt: input.endedAt,
-          status: input.status,
-          sessionId: input.sessionId ?? null,
-          turnId: input.turnId ?? null,
-          requestId: input.requestId ?? null,
-          policyDecision: input.policyDecision,
-          metadata: input.argsSummary,
-          resultSnapshot: input.resultSnapshot ?? null,
-          sourceRefs: input.sourceRefs ?? null
-        });
-        // Spec 62 P0 Closure: sampled lazy purge — never blocks the MCP response.
-        const sampleRate = Number(process.env.LUCY_TRACE_PURGE_SAMPLE_RATE ?? 0.01);
-        if (process.env.LUCY_SPLIT_READONLY_TEST !== "1" && Math.random() < sampleRate) {
-          // REQ-0133 Phase C: purgeTraceEvidence is async (chunked); fire-and-forget with explicit catch.
-          purgeTraceEvidence(db, { retentionDays: TRACE_RETENTION_DAYS })
-            .catch((purgeErr) => {
-              console.error("[lucy-proxy] lazy trace purge failed", purgeErr);
-            });
-        }
-      } catch (err) {
+      recordMcpToolsCall(db, {
+        traceId: input.traceId,
+        spanId: input.spanId,
+        actorId: input.identity.userId,
+        toolName: input.toolName,
+        startedAt: input.startedAt,
+        endedAt: input.endedAt,
+        status: input.status,
+        sessionId: input.sessionId ?? null,
+        turnId: input.turnId ?? null,
+        requestId: input.requestId ?? null,
+        policyDecision: input.policyDecision,
+        metadata: input.argsSummary,
+        resultSnapshot: input.resultSnapshot ?? null,
+        sourceRefs: input.sourceRefs ?? null
+      }).catch((err) => {
         console.error("[lucy-proxy] recordMcpToolsCall threw", err);
+      });
+      // Spec 62 P0 Closure: sampled lazy purge — never blocks the MCP response.
+      const sampleRate = Number(process.env.LUCY_TRACE_PURGE_SAMPLE_RATE ?? 0.01);
+      if (process.env.LUCY_SPLIT_READONLY_TEST !== "1" && Math.random() < sampleRate) {
+        // REQ-0133 Phase C: purgeTraceEvidence is async (chunked); fire-and-forget with explicit catch.
+        void (async () => {
+          if (!(await dailyAdmissionOpen("background"))) return;
+          await purgeTraceEvidence(db, { retentionDays: TRACE_RETENTION_DAYS });
+        })().catch((purgeErr) => {
+            console.error("[lucy-proxy] lazy trace purge failed", purgeErr);
+        });
       }
     })
     .catch((err) => {
@@ -16027,6 +16034,100 @@ async function handleSourceAmbiguityHostConfirm(
 
 const MCP_ACCESS_LOG_ROUTES = new Set(["/", "/mcp", "/livez", "/readyz", SOURCE_AMBIGUITY_CONFIRM_PATH]);
 
+/**
+ * REQ-0327 6B: read-only maintenance probe. Runs only inside the closed-gate
+ * read context; forwards allowlisted JSON-RPC methods to the real upstream and
+ * never persists ingress, audit, trace or usage rows.
+ */
+async function handleReadOnlyMcp(
+  req: IncomingMessage,
+  res: ServerResponse,
+  identifyBearer: IdentifyBearer
+): Promise<boolean> {
+  if (!isDailyReadOnly()) return false;
+  const path = (req.url ?? "").split("?", 1)[0];
+  if (req.method !== "POST" || (path !== "/mcp" && path !== "/mcp/")) return false;
+  let body: Buffer;
+  try {
+    body = await readBody(req);
+  } catch (error) {
+    const out = JSON.stringify({ jsonrpc: "2.0", id: null, error: {
+      code: -32000, message: error instanceof Error ? error.message : "invalid_body" } });
+    res.writeHead(413, { "content-type": "application/json", "cache-control": "no-store" });
+    res.end(out);
+    return true;
+  }
+  let parsed: Record<string, unknown>;
+  try {
+    const raw = JSON.parse(body.toString("utf8")) as unknown;
+    if (!isPlainRecord(raw)) throw new Error("not_object");
+    parsed = raw;
+  } catch {
+    const out = JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse_error" } });
+    res.writeHead(400, { "content-type": "application/json", "cache-control": "no-store" });
+    res.end(out);
+    return true;
+  }
+  const rpcMethod = typeof parsed.method === "string" ? parsed.method : "";
+  const requestId = typeof parsed.id === "string" || typeof parsed.id === "number" ? parsed.id : null;
+  if (!isDailyMcpReadMethod(rpcMethod)) {
+    const out = JSON.stringify({ jsonrpc: "2.0", id: requestId, error: {
+      code: -32003, message: "read_only_maintenance" } });
+    res.writeHead(503, { "content-type": "application/json", "cache-control": "no-store" });
+    res.end(out);
+    return true;
+  }
+  const identified = await identifyBearer(req.headers.authorization);
+  if (!identified.ok) {
+    const out = JSON.stringify({ jsonrpc: "2.0", id: requestId, error: {
+      code: -32001, message: "unauthorized" } });
+    res.writeHead(401, { "content-type": "application/json", "cache-control": "no-store" });
+    res.end(out);
+    return true;
+  }
+  const identity = identified.identity;
+  const sessionId = rpcMethod === "initialize"
+    ? undefined : resolveOutboundSession(identity, req.headers);
+  let upstream: IncomingMessage;
+  let upstreamBody: string;
+  try {
+    upstream = await forwardToKtx(req.method ?? "POST", MCP_UPSTREAM_PATH,
+      headersWithOwnedSession(identity, req.headers), body, sessionId, undefined,
+      { recordAttempt: false });
+    upstreamBody = await readUpstreamBody(upstream, {
+      agentId: identity.userId,
+      workloadClass: resolveWorkloadClass(identity.workloadClass)
+    });
+  } catch {
+    const out = JSON.stringify({ jsonrpc: "2.0", id: requestId, error: {
+      code: -32603, message: "upstream_unavailable" } });
+    res.writeHead(503, { "content-type": "application/json", "cache-control": "no-store" });
+    res.end(out);
+    return true;
+  }
+  if (rpcMethod === "tools/list") {
+    await writeToolsListResponse(identity, upstream, upstreamBody, res, requestId ?? 0,
+      undefined, undefined, undefined, "canonical");
+    return true;
+  }
+  if (rpcMethod === "initialize") {
+    const session = normalizeHeader(upstream.headers["mcp-session-id"]);
+    if (session) setUpstreamSession(upstreamSessionOwner(identity), session);
+  }
+  const headers: Record<string, string> = {
+    "content-type": String(upstream.headers["content-type"] ?? "application/json"),
+    "cache-control": "no-store",
+    "content-length": String(Buffer.byteLength(upstreamBody))
+  };
+  for (const name of ["mcp-session-id", "mcp-protocol-version"]) {
+    const value = normalizeHeader(upstream.headers[name]);
+    if (value) headers[name] = value;
+  }
+  res.writeHead(upstream.statusCode ?? 200, headers);
+  res.end(upstreamBody);
+  return true;
+}
+
 export function buildProxy(options: BuildProxyOptions = {}) {
   assertSkillsPassthroughPolicy();
   if (!getHiveProxyExecutionContext()) registerHiveProxyExecutionContext(createProductionHiveContext());
@@ -16084,14 +16185,31 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     const max = store.value.maxEventSeq();
     return max.ok ? max.value : null;
   });
-  void ensureAttributionJournalBaseline();
-
-  // B7：启动时**从账本**派生未闭合操作并幂等追加恢复标记；不重放业务。
-  void runStartupRecoveryScan();
+  const startup: Array<Promise<unknown>> = [
+    ensureAttributionJournalBaseline().catch((error) => {
+      console.warn("[mcp-proxy] startup audit baseline failed:",
+        error instanceof Error ? error.message : error);
+    }),
+    // B7：启动时**从账本**派生未闭合操作并幂等追加恢复标记；不重放业务。
+    runStartupRecoveryScan().catch((error) => {
+      console.warn("[mcp-proxy] startup recovery scan failed:",
+        error instanceof Error ? error.message : error);
+    })
+  ];
 
   const ingressReady = recoveryIngress("proxy");
   const server = createServer(guardDailyMcp(async (req: IncomingMessage, res: ServerResponse) => {
     const guard = await ingressReady;
+    if (isDailyReadOnly()) {
+      const route = req.url?.split("?", 1)[0] ?? "";
+      if (!["/livez", "/readyz", "/health"].includes(route) && guard?.state
+          && !permitsMcp(await guard.state(), hashRequestBearer(req.headers.authorization))) {
+        res.writeHead(503, { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify(recoveryDenied));
+        return;
+      }
+      if (await handleReadOnlyMcp(req, res, identifyBearer)) return;
+    }
     const route = req.url?.split("?", 1)[0] ?? "";
     const probe = ["/livez", "/readyz", "/health"].includes(route);
     if (!probe && guard?.state && !permitsMcp(await guard.state(), hashRequestBearer(req.headers.authorization))) {
@@ -16680,7 +16798,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
 
   server.once("close", () => { void ingressReady.then(gate => gate?.freeze?.close()); });
   server.once("close", () => stopCapacityWatcher?.());
-  return { server, host, port };
+  return { server, host, port, startup: Promise.all(startup) };
 }
 
 export {

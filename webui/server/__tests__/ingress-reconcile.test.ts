@@ -464,11 +464,11 @@ describe("REQ-0219 D5 delivery terminal order", () => {
 });
 
 describe("REQ-0219 D4 persistence and manual backfill", () => {
-  it("persists pending then settled windows and counts metadata-only backfill", () => {
+  it("persists pending then settled windows and counts metadata-only backfill", async () => {
     const database = createAuditDb();
     try {
       const entry = ledgerEntry("op-1");
-      const pending = runIngressReconcileWindow(database, {
+      const pending = await runIngressReconcileWindow(database, {
         windowStartMs: WINDOW_START,
         windowEndMs: WINDOW_END,
         nowMs: WINDOW_END + 60_000,
@@ -484,7 +484,7 @@ describe("REQ-0219 D4 persistence and manual backfill", () => {
         oldestLiveAtMs: entry.receivedAt
       });
 
-      const settled = runIngressReconcileWindow(database, {
+      const settled = await runIngressReconcileWindow(database, {
         windowStartMs: WINDOW_START,
         windowEndMs: WINDOW_END,
         nowMs: SETTLED_NOW,
@@ -497,21 +497,21 @@ describe("REQ-0219 D4 persistence and manual backfill", () => {
       expect(settled.noTerminalKeys).toEqual(["op-1"]);
 
       expect(
-        insertReconstructedIngressRow(database, {
+        await insertReconstructedIngressRow(database, {
           operationId: "op-1",
           receivedAt: entry.receivedAt,
           actor: "u1"
         })
       ).toBe(true);
       expect(
-        insertReconstructedIngressRow(database, {
+        await insertReconstructedIngressRow(database, {
           operationId: "op-1",
           receivedAt: entry.receivedAt,
           actor: "u1"
         })
       ).toBe(false);
 
-      const afterBackfill = runIngressReconcileWindow(database, {
+      const afterBackfill = await runIngressReconcileWindow(database, {
         windowStartMs: WINDOW_START,
         windowEndMs: WINDOW_END,
         nowMs: SETTLED_NOW + 60_000,
@@ -539,10 +539,10 @@ describe("REQ-0219 D4 persistence and manual backfill", () => {
     }
   });
 
-  it("does not persist a window whose ingress is entirely before the retention cutoff", () => {
+  it("does not persist a window whose ingress is entirely before the retention cutoff", async () => {
     const database = createAuditDb();
     try {
-      runIngressReconcileWindow(database, {
+      await runIngressReconcileWindow(database, {
         windowStartMs: WINDOW_START,
         windowEndMs: WINDOW_END,
         nowMs: SETTLED_NOW,
@@ -717,10 +717,10 @@ describe("REQ-0219 D4 canonical ledger window (read-only)", () => {
     expect(result.resume).toBeUndefined();
   });
 
-  it("D3: a corrupt persisted resume payload is discarded whole, not read as an empty prefix", () => {
+  it("D3: a corrupt persisted resume payload is discarded whole, not read as an empty prefix", async () => {
     const database = createAuditDb();
     try {
-      runIngressReconcileWindow(database, {
+      await runIngressReconcileWindow(database, {
         windowStartMs: WINDOW_START,
         windowEndMs: WINDOW_END,
         nowMs: SETTLED_NOW,
@@ -764,7 +764,7 @@ describe("REQ-0219 D4 canonical ledger window (read-only)", () => {
         retentionCutoffMs: WINDOW_START,
         windowMaxLedgerSeq: 7
       };
-      const pending = runIngressReconcileWindow(database, {
+      const pending = await runIngressReconcileWindow(database, {
         ...base,
         ledgerEntries: [],
         liveOperationIds: new Set(),
@@ -784,7 +784,7 @@ describe("REQ-0219 D4 canonical ledger window (read-only)", () => {
       });
       if (!resumed.ok) throw new Error(resumed.reason);
       expect(resumed.value.entries).toHaveLength(7);
-      const settled = runIngressReconcileWindow(database, {
+      const settled = await runIngressReconcileWindow(database, {
         ...base,
         ledgerEntries: resumed.value.entries,
         liveOperationIds: new Set()

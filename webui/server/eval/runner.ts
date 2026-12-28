@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { FastifyInstance, FastifyReply } from "fastify";
+import { dailySqlite, dailyWrite } from "../runtime/daily-writer.js";
 import { resolveProjectRoot } from "../project.js";
 import { getEvalDb, type EvalRunCaseRow, type EvalRunRow } from "./db.js";
 import { listCases, type EvalCase } from "./cases.js";
@@ -285,7 +286,9 @@ export async function spawnEvalRun(
   const agentAdapter = resolveEvalAgentAdapter();
   const startedAt = new Date().toISOString();
   const evalDir = path.join(projectRoot, ".ktx-ui", "eval", "runs");
-  mkdirSync(evalDir, { recursive: true });
+  await dailyWrite("file-write", async () => {
+    mkdirSync(evalDir, { recursive: true });
+  });
 
   // Calculate cases to run
   let caseIds: string[] = [];
@@ -330,10 +333,10 @@ export async function spawnEvalRun(
   }
   const totalPlanned = caseIds.length > 0 ? caseIds.length : allCases.length;
 
-  const insertResult = db.prepare(`
+  const insertResult = await dailySqlite(db, "eval-run", () => db.prepare(`
     INSERT INTO eval_run (domain, started_at, status, triggered_by, trigger, trigger_reason, ktx_mcp_url, case_selection, total_cases)
     VALUES (?, ?, 'running', ?, ?, ?, ?, ?, 0)
-  `).run(domain, startedAt, triggeredBy, trigger, triggerReason ?? null, ktxMcpUrl, JSON.stringify(effectiveSelection));
+  `).run(domain, startedAt, triggeredBy, trigger, triggerReason ?? null, ktxMcpUrl, JSON.stringify(effectiveSelection)));
 
   const runId = insertResult.lastInsertRowid as number;
 
@@ -359,12 +362,12 @@ export async function spawnEvalRun(
   const child = (options.spawnImpl ?? spawn)("node", args, { cwd: projectRoot, env });
   activeChildren.set(runId, child);
 
-  db.prepare("UPDATE eval_run SET runner_pid = ?, log_path = ?, json_path = ? WHERE id = ?").run(
+  await dailySqlite(db, "eval-run", () => db.prepare("UPDATE eval_run SET runner_pid = ?, log_path = ?, json_path = ? WHERE id = ?").run(
     child.pid ?? null,
     path.relative(projectRoot, logPath),
     path.relative(projectRoot, jsonPath),
     runId
-  );
+  ));
 
   let stdoutData = "";
   let stderrData = "";
@@ -405,7 +408,9 @@ export async function spawnEvalRun(
     activeChildren.delete(runId);
     // Write log
     try {
-      await writeFile(logPath, stderrData, "utf8");
+      await dailyWrite("file-write", async () => {
+        await writeFile(logPath, stderrData, "utf8");
+      });
     } catch { /* ignore */ }
 
     // Parse JSON output
@@ -417,12 +422,16 @@ export async function spawnEvalRun(
     // Write JSON artifact
     if (stdoutData) {
       try {
-        await writeFile(jsonPath, stdoutData, "utf8");
+        await dailyWrite("file-write", async () => {
+          await writeFile(jsonPath, stdoutData, "utf8");
+        });
       } catch { /* ignore */ }
     }
     if (summary) {
       try {
-        await writeFile(mdPath, formatSummaryMarkdown(summary, casesPath), "utf8");
+        await dailyWrite("file-write", async () => {
+          await writeFile(mdPath, formatSummaryMarkdown(summary, casesPath), "utf8");
+        });
       } catch { /* ignore */ }
     }
 
@@ -434,10 +443,10 @@ export async function spawnEvalRun(
     const totalCases = summary?.total ?? 0;
 
     const db2 = await getEvalDb();
-    db2.prepare(`
+    await dailySqlite(db2, "eval-run", () => db2.prepare(`
       UPDATE eval_run SET status = ?, finished_at = ?, pass_count = ?, fail_count = ?, total_cases = ?
       WHERE id = ?
-    `).run(status, finishedAt, passCount, failCount, totalCases, runId);
+    `).run(status, finishedAt, passCount, failCount, totalCases, runId));
 
     // Insert case results
     if (summary?.cases) {
@@ -483,7 +492,7 @@ export async function spawnEvalRun(
           );
         }
       });
-      insertMany(summary.cases);
+      await dailySqlite(db2, "eval-run-cases", () => insertMany(summary.cases));
     }
 
     broadcast(runId, "finished", { runId, passCount, failCount, totalCases, status });
@@ -795,7 +804,9 @@ export function registerRunnerRoutes(app: FastifyInstance) {
       cancelledRuns.add(runId);
       child.kill("SIGTERM");
     } else if (row.status === "running" || row.status === "queued") {
-      db.prepare("UPDATE eval_run SET status = 'cancelled', finished_at = ? WHERE id = ?").run(new Date().toISOString(), runId);
+      await dailySqlite(db, "eval-run", () =>
+        db.prepare("UPDATE eval_run SET status = 'cancelled', finished_at = ? WHERE id = ?")
+          .run(new Date().toISOString(), runId));
     }
     return { ok: true, data: { cancelled: true } };
   });

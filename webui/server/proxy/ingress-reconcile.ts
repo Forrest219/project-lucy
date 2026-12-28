@@ -16,6 +16,7 @@ import type { SecurityEvent, SecurityResult } from "../security/types.js";
 import { AUDIT_PROJECTOR_NAME } from "../security/projector.js";
 import type { SecurityStore } from "../security/store.js";
 import { ENDPOINT_REGISTRY, isEndpointId } from "./ingress-registry.js";
+import { dailySqlite } from "../runtime/daily-writer.js";
 
 export const INGRESS_RECONCILE_WINDOW_MS = 60 * 60_000;
 export const INGRESS_SETTLE_GRACE_MS = 15 * 60_000;
@@ -426,8 +427,9 @@ export function readIngressReconcileWindow(
   return row ? rowToSummary(row) : undefined;
 }
 
-function persistSummary(database: Database.Database, summary: IngressReconcileSummary): void {
-  database
+async function persistSummary(database: Database.Database, summary: IngressReconcileSummary): Promise<void> {
+  await dailySqlite(database, "ingress-reconcile", () =>
+    database
     .prepare(
       `INSERT INTO ${INGRESS_RECONCILE_TABLE}
          (window_start_ms, window_end_ms, state, pending_reasons, oldest_live_at_ms,
@@ -489,7 +491,8 @@ function persistSummary(database: Database.Database, summary: IngressReconcileSu
       resumeReceivedJson: summary.resume ? compactResumeReceived(summary.resume.received) : null,
       resumeLastSeqJson: summary.resume ? JSON.stringify(summary.resume.lastSeq) : null,
       resumeLastSeqOffset: summary.resume?.lastSeqOffset ?? null
-    });
+    })
+  );
 }
 
 function chunks<T>(values: ReadonlyArray<T>, size = 500): T[][] {
@@ -579,11 +582,11 @@ export type RunIngressReconcileInput = {
  * summary even when no ingress survives the retention cutoff; such a window is
  * not persisted so empty hourly rows never accumulate.
  */
-export function runIngressReconcileWindow(
+export async function runIngressReconcileWindow(
   database: Database.Database,
   input: RunIngressReconcileInput
-): IngressReconcileSummary {
-  ensureIngressReconcileSchema(database);
+): Promise<IngressReconcileSummary> {
+  await dailySqlite(database, "ingress-reconcile", () => ensureIngressReconcileSchema(database));
   const eligible = input.ledgerEntries.filter(
     (entry) => entry.receivedAt >= input.retentionCutoffMs
   );
@@ -596,7 +599,7 @@ export function runIngressReconcileWindow(
     sopRows: readSopRows(database, operationIds),
     previous
   });
-  if (eligible.length > 0 || summary.resume) persistSummary(database, summary);
+  if (eligible.length > 0 || summary.resume) await persistSummary(database, summary);
   return summary;
 }
 
@@ -605,7 +608,7 @@ export function runIngressReconcileWindow(
  * ledger-known fields, marks `reconstructed_from_ledger`, and records no
  * direct-write observation. Delivery therefore reads as `unknown` (`no_terminal`).
  */
-export function insertReconstructedIngressRow(
+export async function insertReconstructedIngressRow(
   database: Database.Database,
   record: {
     operationId: string;
@@ -616,12 +619,13 @@ export function insertReconstructedIngressRow(
     ingressKind?: string;
     tool?: string;
   }
-): boolean {
+): Promise<boolean> {
   const existing = database
     .prepare("SELECT id FROM access_log WHERE operation_id = ?")
     .get(record.operationId);
   if (existing) return false;
-  database
+  return dailySqlite(database, "ingress-reconcile", () => {
+    database
     .prepare(
       `INSERT INTO access_log
          (ts, user_id, tool, outcome, duration_ms, request_id,
@@ -643,7 +647,8 @@ export function insertReconstructedIngressRow(
       attemptId: record.attemptId ?? null,
       ingressKind: record.ingressKind ?? null
     });
-  return true;
+    return true;
+  });
 }
 
 export type IngressLedgerWindow = {

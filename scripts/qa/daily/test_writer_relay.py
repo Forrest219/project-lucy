@@ -118,3 +118,38 @@ class RelayTest(unittest.TestCase):
         with self.assertRaises(OSError):
             relay.Relay(self.public, self.private, self.instance, "gateway", os.geteuid())
         self.assertEqual(self.send("gateway", dict(op="check")), {"open": True})
+
+    @patch.object(g, "host_clock", return_value=("boot", 500))
+    def test_read_and_migration_ops_over_relay(self, _clock):
+        manifest = "b" * 64
+        policy = dict(instance=self.instance, epoch=1, runId="test", oldImage="2"*64,
+                      candidateImage="3"*64, mounts="4"*64, config="5"*64,
+                      rehearsal="6"*64, timing={}, stage="prestop",
+                      lockPath="unit-test", challenge="7"*64,
+                      minimumReadAllowlist={
+                          "methodPaths": [{"method": "GET", "path": "/api/connections"}],
+                          "mcpMethods": ["tools/list"],
+                      },
+                      requiredMigrationManifests=[manifest])
+        anchor = dict(bootId="boot", affectedMonoMs=500, identity=g.anchor_identity(policy))
+        self.assertEqual(self.send("gateway", dict(op="read")), {"read": True})
+        self.gate.fence(policy, anchor)
+        self.assertEqual(self.send("gateway", dict(op="read")), {"read": True})
+        for msg in [dict(op="read", extra=True), dict(op="migrate", manifest=manifest, x=1),
+                    dict(op="migrate-finish", lease=manifest, state="committed", digest=manifest),
+                    dict(op="migrate-finish", lease=manifest, state="completed", digest="bad")]:
+            self.assertEqual(self.send("background", msg), {"blocked": True})
+        self.assertEqual(self.send("gateway", dict(op="migrate", manifest=manifest)),
+                         {"blocked": True})
+        lease = self.send("background", dict(op="migrate", manifest=manifest))["lease"]
+        self.assertTrue(g.valid_hash(lease))
+        self.assertEqual(self.send("background", dict(op="migrate", manifest=manifest)),
+                         {"lease": None})
+        self.assertEqual(self.send("background", dict(
+            op="migrate-finish", lease=lease, state="completed", digest=manifest)),
+            {"settled": True})
+        self.gate.reopen(policy)
+        with self.gate._db() as db:
+            self.assertEqual(db.execute("select count(*) from writes").fetchone()[0], 0)
+            self.assertEqual(db.execute("select state from migrations").fetchone()[0],
+                             "completed")

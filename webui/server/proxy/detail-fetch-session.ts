@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import Database from "better-sqlite3";
+import { dailySqlite } from "../runtime/daily-writer.js";
 
 export type DetailFetchReason = "unsupported" | "view_changed" | "authorization_changed"
   | "expired" | "cancelled" | "row_too_wide" | "budget";
@@ -201,7 +202,7 @@ export class DetailFetchSessions {
 
   private async execute(principal: string, request: DetailFetchRequest, prepare: DetailFetchPrepare): Promise<DetailFetchReceipt> {
     const id = request.clientRequestId;
-    if (request.action !== "cancel") this.sweep();
+    if (request.action !== "cancel") await dailySqlite(this.database, "detail-fetch", () => this.sweep());
     let session = this.lookup(principal, id);
     const authorizingStart = request.action === "start";
     if (!session && !authorizingStart) return detailFetchIncomplete("authorization_changed");
@@ -215,8 +216,9 @@ export class DetailFetchSessions {
       prepared = await prepare(query, null);
       if (!prepared.ok) return detailFetchIncomplete(prepared.reason);
       const binding = { authorization: prepared.prepared.authorization, view: prepared.prepared.view };
-      session = { query, binding, receipt: null, key: null, acceptedToken: null, expires: this.now() + TTL, revision: 0 };
-      if (!this.reserve(principal, id, session)) {
+      const created: Session = { query, binding, receipt: null, key: null, acceptedToken: null, expires: this.now() + TTL, revision: 0 };
+      session = created;
+      if (!(await dailySqlite(this.database, "detail-fetch", () => this.reserve(principal, id, created)))) {
         if (this.lookup(principal, id)) return this.execute(principal, request, prepare);
         return detailFetchIncomplete("budget");
       }
@@ -237,7 +239,9 @@ export class DetailFetchSessions {
     const commit = async (receipt: DetailFetchReceipt, key = session.key, preserveToken = false) => {
       const acceptedToken = preserveToken ? session.acceptedToken : request.resumeToken ?? null;
       const next = { ...session, receipt, key, acceptedToken, expires: this.now() + TTL, revision: session.revision + 1 };
-      if (!this.save(principal, id, next, session.revision)) return this.execute(principal, request, prepare);
+      if (!(await dailySqlite(this.database, "detail-fetch", () => this.save(principal, id, next, session.revision)))) {
+        return this.execute(principal, request, prepare);
+      }
       return receipt;
     };
     if (!prepared.ok) return commit(detailFetchIncomplete(prepared.reason, cumulative), null, true);

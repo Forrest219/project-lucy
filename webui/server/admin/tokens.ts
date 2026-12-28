@@ -19,6 +19,7 @@ import {
   widePackageOptionsFromConnections
 } from "./all-enabled-wide-package.js";
 import { getAuditDb } from "./audit.js";
+import { dailySqlite } from "../runtime/daily-writer.js";
 import type { TokenUsageSnapshot, YamlAccessConfig, YamlToken, YamlUser } from "./agents.js";
 import { getLastBusinessUseMap, getLastUsedMap } from "./agents.js";
 import {
@@ -516,7 +517,7 @@ async function writeGateTrace(
 ): Promise<void> {
   try {
     const db = await getAuditDb();
-    recordAccessGovernanceGateEvent({
+    await recordAccessGovernanceGateEvent({
       database: db,
       decision,
       overrideEvaluation: override ? { ok: override.ok } : undefined,
@@ -1342,9 +1343,10 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
         // 不可撤销一步：吊销落盘。失败时尚无任何配置变更，闭环可证明，直接失败返回。
         try {
           const db = await getAuditDb();
-          db.prepare("INSERT OR REPLACE INTO revoked_tokens (token_hash, revoked_at, reason) VALUES (?, ?, ?)").run(
-            token.hash, revokedAt, "manual_revoke"
-          );
+          await dailySqlite(db, "token-revoke", () =>
+            db.prepare("INSERT OR REPLACE INTO revoked_tokens (token_hash, revoked_at, reason) VALUES (?, ?, ?)").run(
+              token.hash, revokedAt, "manual_revoke"
+            ));
         } catch (error) {
           const reason = error instanceof Error ? error.message : String(error);
           await completeConfigAuditTerminal(intentId, { writeStatus: "failed", errorReason: reason }).catch(
@@ -1422,9 +1424,10 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
 
       // Write revoked_tokens to sqlite — must succeed before yaml is updated
       const db = await getAuditDb();
-      db.prepare("INSERT OR REPLACE INTO revoked_tokens (token_hash, revoked_at, reason) VALUES (?, ?, ?)").run(
-        token.hash, revokedAt, "manual_revoke"
-      );
+      await dailySqlite(db, "token-revoke", () =>
+        db.prepare("INSERT OR REPLACE INTO revoked_tokens (token_hash, revoked_at, reason) VALUES (?, ?, ?)").run(
+          token.hash, revokedAt, "manual_revoke"
+        ));
 
       // Spec 174 §3.2 — display barrier spans write + runtime commit.
       const runtime = await withDisplayWriteBarrier(["P"], async () => {

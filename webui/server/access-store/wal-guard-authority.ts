@@ -2,6 +2,7 @@ import type Database from "better-sqlite3";
 import { stableJson } from "../config-digest.js";
 import { AWL_GUARD_SUMMARY_KEY, parseNarrowingGuardFromSummary } from "../proxy/authorization-barrier.js";
 import type { NarrowingGuard } from "../runtime/authorization-write-liveness.js";
+import { isWalAdmissionOpen } from "./wal-admission.js";
 
 export function hasOtherPendingCatalogGuard(db: Database.Database, operationId: string): boolean {
   return db.prepare(`SELECT 1 FROM revocation_guards WHERE state = 'pending' AND operation_id <> ?
@@ -17,7 +18,7 @@ export function persistWalNarrowingGuard(db: Database.Database, input: {
 }): boolean {
   const { currentPolicyRev, actor, requestDigest } = input;
   const guard = parseNarrowingGuardFromSummary({ [AWL_GUARD_SUMMARY_KEY]: input.guard });
-  if (!guard || db.inTransaction) return false;
+  if (!guard || (db.inTransaction && !isWalAdmissionOpen(db))) return false;
   const expected = stableJson(guard);
   return db.transaction(() => {
     const authority = db.prepare(`SELECT r.policy_rev, r.access_config_digest FROM policy_revisions r

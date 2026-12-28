@@ -593,7 +593,7 @@ defaults:
   });
 
   it("SC-11 injected override rejects a missing payload and accepts a valid one with a trace", async () => {
-    const trace = vi.spyOn(gate, "recordAccessGovernanceGateEvent").mockImplementation(() => ({
+    const trace = vi.spyOn(gate, "recordAccessGovernanceGateEvent").mockImplementation(async () => ({
       gateEventId: 0,
       overrideEventId: null,
       evidenceIds: []

@@ -25,6 +25,8 @@
     "lint:skip-ledger:test": "node --test scripts/lint/skip-ledger-id-gate.test.mjs",
     "lint:server-sync-io": "node scripts/lint/server-sync-io-gate.mjs",
     "lint:server-sync-io:test": "node --test scripts/lint/server-sync-io-gate.test.mjs",
+    "lint:daily-write-coverage": "node scripts/lint/daily-write-coverage-gate.mjs",
+    "lint:daily-write-coverage:test": "node --test scripts/lint/daily-write-coverage-gate.test.mjs",
     "lint:uat-verdict": "node scripts/lint/uat-verdict-gate.mjs",
     "lint:uat-anti-greenwash": "node scripts/lint/uat-anti-greenwash-gate.mjs",
     "lint:uat-anti-greenwash:test": "node --test scripts/lint/uat-anti-greenwash-gate.test.mjs",

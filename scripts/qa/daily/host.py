@@ -409,8 +409,12 @@ class Controller:
         return actual
 
     def open(self, current):
-        self.require("minimum", "healthy identity data permissions workbench connections mcp "
-                     "reconnect gateway direct noUnexpectedErrors", actual=current)
+        facts = self.require("minimum", "healthy identity data permissions workbench connections mcp "
+                             "reconnect gateway direct noUnexpectedErrors", actual=current)
+        allow = guard.read_allowlist(self.p)
+        if allow["methodPaths"] or allow["mcpMethods"]:
+            guard.check("minimumRead" in facts, "checks-provider-too-old")
+        guard.check(guard.minimum_read_valid(self.p, facts), "minimum-read")
         if not self.j.get("rollback") and current["image"] == self.p["candidateImage"]:
             self.ci(False)
             self.budget()

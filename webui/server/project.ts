@@ -18,6 +18,7 @@ import {
   safeWrite,
   safeWriteNewSecretPassword
 } from "./fs-safe";
+import { dailyWrite } from "./runtime/daily-writer.js";
 import { loadContentPaths, invalidateContentPathsCache, resolveContentPaths } from "./paths";
 import { readCatalogYaml } from "./catalog-yaml-cache";
 import { invalidateAccessConfigCache } from "./proxy/identity.js";
@@ -3323,7 +3324,7 @@ async function renameSemanticLayerDir(
     if (error instanceof ForbiddenPathError) throw error;
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
-  await rename(fromAbs, toAbs);
+  await dailyWrite("file-rename", () => rename(fromAbs, toAbs));
   return true;
 }
 
@@ -3814,7 +3815,7 @@ export async function applyConnectionIdChange(
   const rollback = async (reason: unknown): Promise<never> => {
     if (ktxWritten) {
       try {
-        await writeFile(ktxPath, ktxOldText, "utf8");
+        await dailyWrite("file-write", () => writeFile(ktxPath, ktxOldText, "utf8"));
       } catch {
         // Best-effort — failure here is a real problem but we cannot unwind further.
       }
@@ -3833,14 +3834,14 @@ export async function applyConnectionIdChange(
         const paths = await loadContentPaths();
         const toAbs = path.join(paths.semanticLayer, toId);
         const fromAbs = path.join(paths.semanticLayer, fromId);
-        await rename(toAbs, fromAbs);
+        await dailyWrite("file-rename", () => rename(toAbs, fromAbs));
       } catch {
         // best-effort
       }
     }
     if (accessWritten && accessOldText !== null) {
       try {
-        await writeFile(accessPath, accessOldText, "utf8");
+        await dailyWrite("file-write", () => writeFile(accessPath, accessOldText, "utf8"));
       } catch {
         // best-effort
       }
@@ -3853,7 +3854,7 @@ export async function applyConnectionIdChange(
     if (accessOldText !== null && accessOldConfig !== null) {
       rewriteAccessConfigConnIds(accessOldConfig, fromId, toId);
       const newAccessText = stringifySafe(accessOldConfig, { lineWidth: 0 });
-      await writeFile(accessPath, newAccessText, "utf8");
+      await dailyWrite("file-write", () => writeFile(accessPath, newAccessText, "utf8"));
       accessWritten = true;
     }
 

@@ -393,7 +393,7 @@ describe("REQ-0257 summary reader", () => {
       producerCapability,
       nowMs: now - 1000
     });
-    const writeRes = writeModelUsageFinal(
+    const writeRes = await writeModelUsageFinal(
       ctxOtherScope,
       {
         modelCallKey: ctxOtherScope.modelCallKey,

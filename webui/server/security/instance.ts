@@ -32,7 +32,7 @@ export async function getSecurityStore(): Promise<SecurityResult<SecurityStore>>
       message: error instanceof Error ? error.message : "project root unavailable"
     };
   }
-  if (cached && cached.root === root) return { ok: true, value: cached.store };
+  if (cached && cached.root === root && cached.store.database.open) return { ok: true, value: cached.store };
   closeSecurityStore();
   const opened = openSecurityStore(root, { now: () => Date.now() });
   if (!opened.ok) return opened;
@@ -56,7 +56,7 @@ export async function getReconciliationSecurityStore(): Promise<SecurityResult<S
       message: error instanceof Error ? error.message : "project root unavailable"
     };
   }
-  if (cachedReconciliation && cachedReconciliation.root === root) {
+  if (cachedReconciliation && cachedReconciliation.root === root && cachedReconciliation.store.database.open) {
     return { ok: true, value: cachedReconciliation.store };
   }
   closeReconciliationSecurityStore();

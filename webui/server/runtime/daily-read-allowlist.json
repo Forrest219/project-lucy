@@ -1,0 +1,27 @@
+{
+  "methodPaths": [
+    {"method": "GET", "path": "/"},
+    {"method": "GET", "path": "/assets/*"},
+    {"method": "GET", "path": "/overview"},
+    {"method": "GET", "path": "/connections"},
+    {"method": "GET", "path": "/publish/workbench"},
+    {"method": "GET", "path": "/api/health"},
+    {"method": "GET", "path": "/api/livez"},
+    {"method": "GET", "path": "/api/readyz"},
+    {"method": "GET", "path": "/api/version"},
+    {"method": "GET", "path": "/api/auth/status"},
+    {"method": "GET", "path": "/api/auth/me"},
+    {"method": "GET", "path": "/api/project"},
+    {"method": "GET", "path": "/api/sources"},
+    {"method": "GET", "path": "/api/connections"},
+    {"method": "GET", "path": "/api/diff"},
+    {"method": "GET", "path": "/api/semantic-assets/releases"},
+    {"method": "GET", "path": "/api/publish-workbench/evidence"},
+    {"method": "GET", "path": "/api/admin/agents"},
+    {"method": "GET", "path": "/api/admin/roles"},
+    {"method": "GET", "path": "/api/admin/policy-runtime"},
+    {"method": "GET", "path": "/api/branding"},
+    {"method": "GET", "path": "/api/branding/logo"}
+  ],
+  "mcpMethods": ["initialize", "notifications/initialized", "ping", "tools/list"]
+}

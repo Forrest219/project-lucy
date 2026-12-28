@@ -5,6 +5,7 @@ import path from "node:path";
 import { mirrorContentFileToProjectRoot } from "./content-mirror";
 import type { ContentPaths } from "./paths";
 import { registerDisplayTouchedPath, scopesForPath, withDisplayWriteBarrier, type DisplayScope } from "./display-generation";
+import { dailyWrite } from "./runtime/daily-writer.js";
 
 /** Spec 174 §3.2 — display scopes touched by writing these absolute targets. */
 function displayScopesFor(contentPaths: ContentPaths, projectRoot: string, targets: string[]): DisplayScope[] {
@@ -243,11 +244,13 @@ export async function safeWrite(
 ): Promise<void> {
   const normalized = normalizeRelative(relPath);
   const target = await resolveWritable(contentPaths, projectRoot, normalized);
-  await mkdir(path.dirname(target), { recursive: true });
   const scopes = displayScopesFor(contentPaths, projectRoot, [target]);
   await withDisplayWriteBarrier(scopes, async () => {
     registerDisplayTouchedPath(target, scopes);
-    await writeFile(target, content, "utf8");
+    await dailyWrite("file-write", async () => {
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, content, "utf8");
+    });
   });
   await mirrorWriteToSiblingView(contentPaths, projectRoot, normalized, content);
 }
@@ -268,14 +271,16 @@ export async function safeWriteAtomic(
 ): Promise<void> {
   const normalized = normalizeRelative(relPath);
   const target = await resolveWritable(contentPaths, projectRoot, normalized);
-  await mkdir(path.dirname(target), { recursive: true });
   const tmp = path.join(path.dirname(target), `.${path.basename(target)}.tmp-${randomUUID()}`);
   try {
     const scopes = displayScopesFor(contentPaths, projectRoot, [target]);
     await withDisplayWriteBarrier(scopes, async () => {
       registerDisplayTouchedPath(target, scopes);
-      await writeFile(tmp, content, "utf8");
-      await rename(tmp, target);
+      await dailyWrite("file-write", async () => {
+        await mkdir(path.dirname(target), { recursive: true });
+        await writeFile(tmp, content, "utf8");
+        await rename(tmp, target);
+      });
     });
   } catch (err) {
     await rm(tmp, { force: true }).catch(() => undefined);
@@ -293,11 +298,13 @@ export async function safeWriteBinary(
 ): Promise<void> {
   const normalized = normalizeRelative(relPath);
   const target = await resolveWritable(contentPaths, projectRoot, normalized);
-  await mkdir(path.dirname(target), { recursive: true });
   const scopes = displayScopesFor(contentPaths, projectRoot, [target]);
   await withDisplayWriteBarrier(scopes, async () => {
     registerDisplayTouchedPath(target, scopes);
-    await writeFile(target, content);
+    await dailyWrite("file-write", async () => {
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, content);
+    });
   });
   await mirrorWriteToSiblingView(contentPaths, projectRoot, normalized, content);
 }
@@ -308,7 +315,7 @@ export async function safeMkdir(
   relPath: string
 ): Promise<void> {
   const target = await resolveWritable(contentPaths, projectRoot, relPath);
-  await mkdir(target, { recursive: true });
+  await dailyWrite("file-write", () => mkdir(target, { recursive: true }));
 }
 
 export async function safeRemove(
@@ -335,7 +342,7 @@ export async function safeRemove(
   const scopes = displayScopesFor(contentPaths, projectRoot, [target]);
   await withDisplayWriteBarrier(scopes, async () => {
     registerDisplayTouchedPath(target, scopes);
-    await rm(target, { force: true });
+    await dailyWrite("file-remove", () => rm(target, { force: true }));
   });
 }
 
@@ -396,7 +403,7 @@ export async function safeRemoveDirectory(
   const scopes = displayScopesFor(contentPaths, projectRoot, [target]);
   await withDisplayWriteBarrier(scopes, async () => {
     registerDisplayTouchedPath(target, scopes);
-    await rmdir(target);
+    await dailyWrite("file-remove", () => rmdir(target));
   });
 }
 
@@ -442,12 +449,14 @@ export async function safeRenameDirectory(
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
 
-  await mkdir(path.dirname(target), { recursive: true });
   const scopes = displayScopesFor(contentPaths, projectRoot, [source, target]);
   await withDisplayWriteBarrier(scopes, async () => {
     registerDisplayTouchedPath(source, scopes);
     registerDisplayTouchedPath(target, scopes);
-    await rename(source, target);
+    await dailyWrite("file-rename", async () => {
+      await mkdir(path.dirname(target), { recursive: true });
+      await rename(source, target);
+    });
   });
 }
 
@@ -580,7 +589,8 @@ export async function safeWriteNewSecretPassword(
     }
   }
 
-  await withDisplayWriteBarrier(["C", "L"], () => writeFile(target, passwordPlaintext, { encoding: "utf8", mode: 0o600 }));
+  await withDisplayWriteBarrier(["C", "L"], () =>
+    dailyWrite("secret-write", () => writeFile(target, passwordPlaintext, { encoding: "utf8", mode: 0o600 })));
   return { relPath: normalized };
 }
 
@@ -648,8 +658,10 @@ export async function safeOverwriteSecretPassword(
   const fileName = path.basename(normalized);
   const tmp = path.join(secretsDirReal, `.${fileName}.${randomUUID()}.tmp`);
   await withDisplayWriteBarrier(["C", "L"], async () => {
-    await writeFile(tmp, passwordPlaintext, { encoding: "utf8", mode: 0o600 });
-    await rename(tmp, target);
+    await dailyWrite("secret-write", async () => {
+      await writeFile(tmp, passwordPlaintext, { encoding: "utf8", mode: 0o600 });
+      await rename(tmp, target);
+    });
   });
   return { relPath: normalized };
 }
@@ -678,7 +690,7 @@ export async function safeRemoveSecretPasswordIfExists(
     }
     throw error;
   }
-  await withDisplayWriteBarrier(["C", "L"], () => rm(target, { force: true }));
+  await withDisplayWriteBarrier(["C", "L"], () => dailyWrite("secret-remove", () => rm(target, { force: true })));
 }
 const ENCODED_ESCAPE_RE = /%(2e|2f|5c|00)/i;
 
