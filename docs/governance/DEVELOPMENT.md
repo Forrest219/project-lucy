@@ -151,6 +151,9 @@ UAT／压测造数水位以 [`docs/qa/uat/scale-baseline.md`](../qa/uat/scale-ba
 
 **版本与发布**　日常 PR 不改产品版本。开发线及维护线各自通过独立版本提交同步数字版本与投影。验收绑定最终提交及镜像摘要，证据回填不得移动标签。推标签前须单独确认具体标签、提交与工作流的镜像写入。预览标签同样可能触发写入。GitHub Release、Latest、交付与部署分别确认。预览、版本倒退或现值未知时禁止更新 Latest。遵守[双通道规则](../roadmap/lucy-20261211-github-releases-dual-channel.md)和[发版流程](../runbooks/lucy-release-train-workflow.md)。
 
+<a id="future-version-merge-gate"></a>
+**未来版本合并门禁（REQ-0331）**　以 `main` 为 base 的 PR 由 `spec-checks` 的 `Future-version merge gate` 检查：PR 新增或改动的目标版本声明（Spec／Plan「目标版本」元数据、常青池／路线图「目标版本」列、`docs/releases/v<X.Y.Z>-scope.md`、根 `VERSION`、分支名中带 `v`／`V` 前缀的 `vX.Y`／`vX.Y.Z`）任一 `major.minor` 高于 base `VERSION` 时，默认失败并阻断 `spec-and-webui`。如确需在本版合入，须由白名单账号提交带当前 head SHA 的 `APPROVED` review（`commit_id` 等于 head），或评论独立一行 `APPROVED: future-version <当前完整 head SHA>`，再重跑检查；确认绑定当前 head SHA，新提交自动失效。白名单默认取仓库所有者；组织仓库必须设置仓库变量 `FUTURE_VERSION_APPROVERS`（逗号分隔实际确认人登录名），单所有者仓库允许作者本人显式确认。版本开线 PR 同样需要该人工确认。本地复现：`npm run lint:future-version-merge-gate`（及 `:test`）。
+
 ## 强制流程：Plan Mode
 
 以下改动，必须先输出计划（Claude Code 用 Plan Mode / EnterPlanMode，Codex 用等价的"先列步骤"机制），经人工确认后才能落地：
