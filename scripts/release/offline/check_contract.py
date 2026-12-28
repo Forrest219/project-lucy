@@ -75,6 +75,55 @@ class Contracts(unittest.TestCase):
         (folder / "candidate.json").write_text(json.dumps(state), encoding="utf-8")
         return src
 
+    def test_cross_store_receipt_and_oci_binding(self):
+        identity = dict(configId=DIGEST, platformManifestDigest=MDIGEST, indexDigest="sha256:" + "5"*64)
+        for runtime in identity.values():
+            receipt = dict(dockerId=runtime, digests=identity)
+            c.d.proof.check_archive(receipt, identity)
+            for key in identity:
+                with self.assertRaises(ValueError):
+                    c.d.proof.check_archive(receipt, dict(identity, **{key: "sha256:" + "9"*64}))
+        with self.assertRaises(ValueError):
+            c.d.proof.receipt_config(dict(dockerId="sha256:" + "9"*64, digests=identity))
+        with self.assertRaises(ValueError):
+            c.d.proof.receipt_config(dict(dockerId=MDIGEST, digests=dict(identity, configId=MDIGEST)))
+
+    def test_publish_uses_archive_config_when_docker_id_is_manifest(self):
+        src = self.proof_fixture(
+            mutate_info=lambda i: i["image"].update(platformManifestDigest=MDIGEST),
+            mutate_state=lambda s: s["identity"].update(platformManifestDigest=MDIGEST))
+        receipt = json.loads((src / "image.json").read_text())
+        receipt.update(dockerId=MDIGEST, imageId=MDIGEST)
+        receipt["digests"].update(platformManifestDigest=MDIGEST)
+        (src / "image.json").write_text(json.dumps(receipt))
+        with patch.object(r, "HERE", self.folder), patch.object(r, "PUBLIC", self.folder):
+            r.verify_publish_proof(P)
+
+    def test_image_help_is_exact(self):
+        docs = self.folder / "docs"
+        guide = docs / "user-guide"
+        guide.mkdir(parents=True)
+        (docs / "SYSTEM_HANDBOOK.md").write_text("handbook")
+        (guide / "guide.md").write_text("guide")
+        with patch.object(c.d.proof, "ROOT", self.folder), patch.object(
+                c.d.proof.subprocess, "check_output",
+                return_value=b"docs/SYSTEM_HANDBOOK.md\x00docs/user-guide/guide.md\x00"):
+            expected = c.d.proof.help_files()
+        with patch.object(c.d.proof, "help_files", return_value=expected):
+            c.d.proof.check_help(docs)
+            for name in ("roadmap", "superpowers", "future", "user-guide/extra"):
+                f = docs / name
+                f.mkdir()
+                with self.assertRaisesRegex(ValueError, "unexpected"):
+                    c.d.proof.check_help(docs)
+                f.rmdir()
+            (guide / "guide.md").unlink()
+            with self.assertRaisesRegex(ValueError, "missing"):
+                c.d.proof.check_help(docs)
+            (guide / "guide.md").symlink_to(docs / "SYSTEM_HANDBOOK.md")
+            with self.assertRaisesRegex(ValueError, "symlink"):
+                c.d.proof.check_help(docs)
+
     def test_permissions(self):
         for mode, source, fp, tag in [("prepare", "", "", ""), ("repack", "22", "", ""),
                                       ("verify", "", "d"*64, ""), ("publish", "22", "d"*64, OLD),
