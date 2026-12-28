@@ -1,0 +1,264 @@
+[
+  {
+    "id": "r339-seed-1798445483595-0",
+    "k": "single",
+    "name": "data_catalog_list",
+    "http": 200,
+    "ok": true,
+    "ms": 90,
+    "text": [],
+    "structuredContent": [],
+    "wire": []
+  },
+  {
+    "id": "r339-seed-1798445483595-1",
+    "k": "single",
+    "name": "data_schema_get",
+    "sourceName": "superstore_orders",
+    "http": 200,
+    "ok": true,
+    "ms": 110,
+    "text": [
+      "superstore_returns",
+      "superstore_people"
+    ],
+    "structuredContent": [
+      "superstore_returns",
+      "superstore_people"
+    ],
+    "wire": [
+      "superstore_returns",
+      "superstore_people"
+    ]
+  },
+  {
+    "id": "r339-seed-1798445483595-2",
+    "k": "single",
+    "name": "lucy_read_source",
+    "sourceName": "superstore_orders",
+    "http": 200,
+    "ok": true,
+    "ms": 49,
+    "text": [
+      "superstore_returns",
+      "superstore_people"
+    ],
+    "structuredContent": [
+      "superstore_returns",
+      "superstore_people"
+    ],
+    "wire": [
+      "superstore_returns",
+      "superstore_people"
+    ]
+  },
+  {
+    "id": "r339-seed-1798445483595-3",
+    "k": "single",
+    "name": "data_schema_get",
+    "sourceName": "superstore_returns",
+    "http": 200,
+    "ok": false,
+    "reason": "source_not_found",
+    "ms": 38,
+    "text": [],
+    "structuredContent": [],
+    "wire": []
+  },
+  {
+    "id": "r339-seed-1798445483595-4",
+    "k": "single",
+    "name": "data_schema_get",
+    "sourceName": "superstore_people",
+    "http": 200,
+    "ok": false,
+    "reason": "source_not_found",
+    "ms": 30,
+    "text": [],
+    "structuredContent": [],
+    "wire": []
+  },
+  {
+    "id": "r339-seed-1798445483595-5",
+    "k": "pair",
+    "name": "data_catalog_list",
+    "http": 200,
+    "ok": true,
+    "ms": 14,
+    "text": [
+      "superstore_returns"
+    ],
+    "structuredContent": [],
+    "wire": [
+      "superstore_returns"
+    ]
+  },
+  {
+    "id": "r339-seed-1798445483595-6",
+    "k": "pair",
+    "name": "data_schema_get",
+    "sourceName": "superstore_orders",
+    "http": 200,
+    "ok": true,
+    "ms": 50,
+    "text": [
+      "superstore_returns",
+      "superstore_people"
+    ],
+    "structuredContent": [
+      "superstore_returns",
+      "superstore_people"
+    ],
+    "wire": [
+      "superstore_returns",
+      "superstore_people"
+    ]
+  },
+  {
+    "id": "r339-seed-1798445483595-7",
+    "k": "pair",
+    "name": "lucy_read_source",
+    "sourceName": "superstore_orders",
+    "http": 200,
+    "ok": true,
+    "ms": 46,
+    "text": [
+      "superstore_returns",
+      "superstore_people"
+    ],
+    "structuredContent": [
+      "superstore_returns",
+      "superstore_people"
+    ],
+    "wire": [
+      "superstore_returns",
+      "superstore_people"
+    ]
+  },
+  {
+    "id": "r339-seed-1798445483595-8",
+    "k": "pair",
+    "name": "data_schema_get",
+    "sourceName": "superstore_returns",
+    "http": 200,
+    "ok": true,
+    "ms": 73,
+    "text": [
+      "superstore_returns"
+    ],
+    "structuredContent": [
+      "superstore_returns"
+    ],
+    "wire": [
+      "superstore_returns"
+    ]
+  },
+  {
+    "id": "r339-seed-1798445483595-9",
+    "k": "pair",
+    "name": "data_schema_get",
+    "sourceName": "superstore_people",
+    "http": 200,
+    "ok": false,
+    "reason": "source_not_found",
+    "ms": 58,
+    "text": [],
+    "structuredContent": [],
+    "wire": []
+  },
+  {
+    "id": "r339-seed-1798445483595-10",
+    "k": "all",
+    "name": "data_catalog_list",
+    "http": 200,
+    "ok": true,
+    "ms": 16,
+    "text": [
+      "superstore_returns",
+      "superstore_people"
+    ],
+    "structuredContent": [],
+    "wire": [
+      "superstore_returns",
+      "superstore_people"
+    ]
+  },
+  {
+    "id": "r339-seed-1798445483595-11",
+    "k": "all",
+    "name": "data_schema_get",
+    "sourceName": "superstore_orders",
+    "http": 200,
+    "ok": true,
+    "ms": 38,
+    "text": [
+      "superstore_returns",
+      "superstore_people"
+    ],
+    "structuredContent": [
+      "superstore_returns",
+      "superstore_people"
+    ],
+    "wire": [
+      "superstore_returns",
+      "superstore_people"
+    ]
+  },
+  {
+    "id": "r339-seed-1798445483595-12",
+    "k": "all",
+    "name": "lucy_read_source",
+    "sourceName": "superstore_orders",
+    "http": 200,
+    "ok": true,
+    "ms": 39,
+    "text": [
+      "superstore_returns",
+      "superstore_people"
+    ],
+    "structuredContent": [
+      "superstore_returns",
+      "superstore_people"
+    ],
+    "wire": [
+      "superstore_returns",
+      "superstore_people"
+    ]
+  },
+  {
+    "id": "r339-seed-1798445483595-13",
+    "k": "all",
+    "name": "data_schema_get",
+    "sourceName": "superstore_returns",
+    "http": 200,
+    "ok": true,
+    "ms": 41,
+    "text": [
+      "superstore_returns"
+    ],
+    "structuredContent": [
+      "superstore_returns"
+    ],
+    "wire": [
+      "superstore_returns"
+    ]
+  },
+  {
+    "id": "r339-seed-1798445483595-14",
+    "k": "all",
+    "name": "data_schema_get",
+    "sourceName": "superstore_people",
+    "http": 200,
+    "ok": true,
+    "ms": 36,
+    "text": [
+      "superstore_people"
+    ],
+    "structuredContent": [
+      "superstore_people"
+    ],
+    "wire": [
+      "superstore_people"
+    ]
+  }
+]

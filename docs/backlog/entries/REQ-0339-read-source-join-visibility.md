@@ -4,11 +4,13 @@
 |---|---|
 | 稳定 ID | REQ-0339 |
 | 类型 | 缺陷 |
-| 优先级 | P1（建议，待研判，不入核心分母） |
-| 阶段 | S0｜验证记录，未立 Spec，未获开发授权 |
+| 优先级 | P1（委托人确认，不入核心分母） |
+| 阶段 | S2｜v1.0 [独立终审通过](../../reviews/2026-12-28-req0339-s2-independent-review.md)，终稿已确权，待开发授权 |
+| 目标版本 | — |
+| 合同 | [Spec](../../specs/lucy-20261228-req0339-read-source-join-visibility-spec.md) · [实施计划](../../plans/lucy-20261228-req0339-read-source-join-visibility-plan.md) · [测试套件](../../qa/uat/suites/req0339-read-source-join-visibility/suite.md) |
 
 ## 来源与背景
 
 - 任务　[REQ-0338 纯 MCP 验收](../../qa/uat/suites/req0338-read-source-fastfail/runs/2026-12-28-lean-mcp/report.md)中，只获订单表权限的身份通过 `data_schema_get` 读取订单表结构。
 - 证据　期望未授权表名不可见。目录与直接拒绝响应均未显示退货表名，但成功响应的 `joins[].to` 与 `on` 含 `superstore_returns`。若由快速失败修复引入，换回主干应消失。实测同一角色在主干与候选均可见，见[观测](../../qa/uat/suites/req0338-read-source-fastfail/runs/2026-12-28-lean-mcp/observations.json)的 `std-legal` 和 `std-recover`。只证实关联元数据可见，直接读取该表被拒。
-- 决定　继续。独立研判关联元数据可见边界及合法关联使用需求。后续以仅授权订单表与同时授权关联表两种身份对照，分别验收隐藏与合法保留。本次仅登记。
+- 决定　继续。2026-12-28 委托人确认 P1 独立立项。[三组对照](../../reviews/2026-12-28-req0339-baseline.md)表明改授关联目标只改变目录与直接读取，不改变订单表返回的关联清单。按目标及字段可见性修复成功响应，保留可合法使用的关联。授权止于独立终审与终稿确权。
