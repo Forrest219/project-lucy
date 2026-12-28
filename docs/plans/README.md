@@ -6,7 +6,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
-| [关联定义可见性实施计划](lucy-20261228-req0339-read-source-join-visibility-plan.md) | REQ-0339 · P1 · S3｜v1.0 终稿已确权，2026-12-28 获开发授权，整改中 · [独立终审](../reviews/2026-12-28-req0339-s2-independent-review.md) · [Spec](../specs/lucy-20261228-req0339-read-source-join-visibility-spec.md) |
+| [关联定义可见性实施计划](lucy-20261228-req0339-read-source-join-visibility-plan.md) | REQ-0339 · P1 · S4.2｜v1.0 终稿已确权，2026-12-28 获授权并实施，[UAT 返工](../qa/uat/suites/req0339-read-source-join-visibility/runs/2026-12-28-lean-mcp/report.md)，SC-10 未通过 · [独立终审](../reviews/2026-12-28-req0339-s2-independent-review.md) · [Spec](../specs/lucy-20261228-req0339-read-source-join-visibility-spec.md) |
 | [上游只读 API 直连与 MCP 问数 Plan](lucy-20261227-api-source-mcp-plan.md) | REQ-0207 · v0.47.0 核心候选 · S4.2｜UAT 返工 · [S2 终审](../reviews/2026-12-27-req0207-api-source-mcp-s2-review.md) · [Spec](../specs/lucy-20261227-api-source-mcp-spec.md) · [UAT](../qa/uat/suites/api-source-mcp/suite.md) |
 | [审计测试夹具清理 Plan](lucy-20261228-audit-fixture-cleanup-plan.md) | REQ-0337 · S5｜v1.0 SC-01～05 通过，2026-12-28 工程合同已收口。[工程验收](../reviews/2026-12-28-req0337-independent-review.md) · [Spec](../specs/lucy-20261228-audit-fixture-cleanup-spec.md) |
 | [核心总纲纳入全局开发规范实施计划](lucy-20261228-core-standards-plan.md) | [REQ-0334](../backlog/entries/REQ-0334-core-standards.md) · S5｜v0.3 四批完成，SC-01～12 通过，2026-12-28 工程合同已收口。[工程验收](../reviews/2026-12-28-req0334-engineering-acceptance.md) · [Spec](../specs/lucy-20261228-core-standards-spec.md) |

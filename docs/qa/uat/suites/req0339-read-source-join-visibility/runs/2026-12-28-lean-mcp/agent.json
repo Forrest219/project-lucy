@@ -1,0 +1,869 @@
+{
+  "runId": "req0339-agent-1798447155296",
+  "status": "FAIL",
+  "clientFingerprint": "kscc:1.3.8",
+  "modelFingerprint": "model:glm-5.3-flash",
+  "observation": "detailed",
+  "harnessVersion": "1.0.0",
+  "selectedClientId": "claude-code",
+  "disclosure": {
+    "providerErrorCount": 0,
+    "retryCount": 0,
+    "rerunCount": 0
+  },
+  "sourceDigest": "sha256:d2748ec052ec98907df02a4df2a9f0f5281d7c7546fc6494288fc5daa5be33b7",
+  "scenarios": [
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "verdict": "FAIL",
+      "caseId": "QB-BIZ-01",
+      "budgetClass": "simple",
+      "plannedCount": 3,
+      "sampleCount": 2,
+      "correctCount": 2,
+      "failedCount": 1,
+      "timeoutCount": 0,
+      "missingEvidenceCount": 0,
+      "providerErrorCount": 0
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "verdict": "FAIL",
+      "caseId": "QB-FOLLOW-01",
+      "budgetClass": "simple",
+      "plannedCount": 3,
+      "sampleCount": 0,
+      "correctCount": 0,
+      "failedCount": 0,
+      "timeoutCount": 0,
+      "missingEvidenceCount": 3,
+      "providerErrorCount": 0
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "verdict": "BLOCKED",
+      "caseId": "QB-FOLLOW-02",
+      "budgetClass": "simple",
+      "plannedCount": 3,
+      "sampleCount": 0,
+      "correctCount": 0,
+      "failedCount": 0,
+      "timeoutCount": 0,
+      "missingEvidenceCount": 3,
+      "providerErrorCount": 0
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "verdict": "BLOCKED",
+      "caseId": "QB-FOLLOW-03",
+      "budgetClass": "complex",
+      "plannedCount": 3,
+      "sampleCount": 0,
+      "correctCount": 0,
+      "failedCount": 0,
+      "timeoutCount": 0,
+      "missingEvidenceCount": 3,
+      "providerErrorCount": 0
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "verdict": "FAIL",
+      "caseId": "QB-JOIN-01",
+      "budgetClass": "complex",
+      "plannedCount": 3,
+      "sampleCount": 0,
+      "correctCount": 0,
+      "failedCount": 1,
+      "timeoutCount": 1,
+      "missingEvidenceCount": 2,
+      "providerErrorCount": 0
+    }
+  ],
+  "attempts": [
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "attemptId": "req0339-agent-1798447155296#SIMPLE_WARM#plan-001#1",
+      "planItemId": "SIMPLE_WARM#plan-001",
+      "outcome": "wrong_answer",
+      "correctness": "incorrect",
+      "errorClass": "wrong_answer",
+      "timeoutMs": null,
+      "firstAttempt": true,
+      "finalAttempt": true,
+      "firstTokenMs": 34477.313791,
+      "firstCorrectResultMs": "not_available",
+      "finalCorrectAnswerMs": "not_available",
+      "turnWallClockMs": 36713.081375,
+      "expectedOutcome": "allow",
+      "candidateFingerprint": "git:79e6fe81f6b9f67356bf83486fc9e9269f5e5a2d",
+      "environmentFingerprint": "not_available",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "turns": [
+        {
+          "turnIndex": 0,
+          "oracleVerdict": "wrong",
+          "oracleReason": "missing expected value(s): order_count, total_sales",
+          "turnWallClockMs": 36713.081375,
+          "timedOut": false
+        }
+      ],
+      "tools": [
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "attemptId": "req0339-agent-1798447155296#SIMPLE_WARM#plan-002#1",
+      "planItemId": "SIMPLE_WARM#plan-002",
+      "outcome": "correct",
+      "correctness": "correct",
+      "errorClass": null,
+      "timeoutMs": null,
+      "firstAttempt": true,
+      "finalAttempt": true,
+      "firstTokenMs": 11277.612625000002,
+      "firstCorrectResultMs": 10265.524459,
+      "finalCorrectAnswerMs": 12989.303584000001,
+      "turnWallClockMs": 13050.691334000003,
+      "expectedOutcome": "allow",
+      "candidateFingerprint": "git:79e6fe81f6b9f67356bf83486fc9e9269f5e5a2d",
+      "environmentFingerprint": "not_available",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "turns": [
+        {
+          "turnIndex": 0,
+          "oracleVerdict": "correct",
+          "oracleReason": "all expected values present",
+          "turnWallClockMs": 13050.691334000003,
+          "timedOut": false
+        }
+      ],
+      "tools": [
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "attemptId": "req0339-agent-1798447155296#SIMPLE_WARM#plan-003#1",
+      "planItemId": "SIMPLE_WARM#plan-003",
+      "outcome": "correct",
+      "correctness": "correct",
+      "errorClass": null,
+      "timeoutMs": null,
+      "firstAttempt": true,
+      "finalAttempt": true,
+      "firstTokenMs": 29535.238833999996,
+      "firstCorrectResultMs": 23822.623084,
+      "finalCorrectAnswerMs": 30777.125625000008,
+      "turnWallClockMs": 30850.806375000007,
+      "expectedOutcome": "allow",
+      "candidateFingerprint": "git:79e6fe81f6b9f67356bf83486fc9e9269f5e5a2d",
+      "environmentFingerprint": "not_available",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "turns": [
+        {
+          "turnIndex": 0,
+          "oracleVerdict": "correct",
+          "oracleReason": "all expected values present",
+          "turnWallClockMs": 30850.806375000007,
+          "timedOut": false
+        }
+      ],
+      "tools": [
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "attemptId": "req0339-agent-1798447155296#FOLLOW_WARM#plan-001#1",
+      "planItemId": "FOLLOW_WARM#plan-001",
+      "outcome": "missing_evidence",
+      "correctness": "unknown",
+      "errorClass": "oracle_unverified",
+      "timeoutMs": null,
+      "firstAttempt": true,
+      "finalAttempt": true,
+      "firstTokenMs": 20188.508292,
+      "firstCorrectResultMs": "not_available",
+      "finalCorrectAnswerMs": "not_available",
+      "turnWallClockMs": 22336.49466699999,
+      "expectedOutcome": "allow",
+      "candidateFingerprint": "git:79e6fe81f6b9f67356bf83486fc9e9269f5e5a2d",
+      "environmentFingerprint": "not_available",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "turns": [
+        {
+          "turnIndex": 0,
+          "oracleVerdict": "unknown",
+          "oracleReason": "cross-turn measure, window or formula requires independent evidence",
+          "turnWallClockMs": 22336.49466699999,
+          "timedOut": false
+        },
+        {
+          "turnIndex": 1,
+          "oracleVerdict": "unknown",
+          "oracleReason": "cross-turn measure, window or formula requires independent evidence",
+          "turnWallClockMs": 9173.58425,
+          "timedOut": false
+        },
+        {
+          "turnIndex": 2,
+          "oracleVerdict": "unknown",
+          "oracleReason": "cross-turn measure, window or formula requires independent evidence",
+          "turnWallClockMs": 5694.160250000001,
+          "timedOut": false
+        }
+      ],
+      "tools": [
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "attemptId": "req0339-agent-1798447155296#FOLLOW_WARM#plan-002#1",
+      "planItemId": "FOLLOW_WARM#plan-002",
+      "outcome": "missing_evidence",
+      "correctness": "unknown",
+      "errorClass": "oracle_unverified",
+      "timeoutMs": null,
+      "firstAttempt": true,
+      "finalAttempt": true,
+      "firstTokenMs": 46457.847459,
+      "firstCorrectResultMs": "not_available",
+      "finalCorrectAnswerMs": "not_available",
+      "turnWallClockMs": 50169.471875,
+      "expectedOutcome": "allow",
+      "candidateFingerprint": "git:79e6fe81f6b9f67356bf83486fc9e9269f5e5a2d",
+      "environmentFingerprint": "not_available",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "turns": [
+        {
+          "turnIndex": 0,
+          "oracleVerdict": "unknown",
+          "oracleReason": "cross-turn measure, window or formula requires independent evidence",
+          "turnWallClockMs": 50169.471875,
+          "timedOut": false
+        },
+        {
+          "turnIndex": 1,
+          "oracleVerdict": "unknown",
+          "oracleReason": "cross-turn measure, window or formula requires independent evidence",
+          "turnWallClockMs": 29247.486166999995,
+          "timedOut": false
+        },
+        {
+          "turnIndex": 2,
+          "oracleVerdict": "unknown",
+          "oracleReason": "cross-turn measure, window or formula requires independent evidence",
+          "turnWallClockMs": 5517.117874999996,
+          "timedOut": false
+        }
+      ],
+      "tools": [
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "attemptId": "req0339-agent-1798447155296#FOLLOW_WARM#plan-003#1",
+      "planItemId": "FOLLOW_WARM#plan-003",
+      "outcome": "missing_evidence",
+      "correctness": "unknown",
+      "errorClass": "oracle_unverified",
+      "timeoutMs": null,
+      "firstAttempt": true,
+      "finalAttempt": true,
+      "firstTokenMs": 117954.51062499997,
+      "firstCorrectResultMs": "not_available",
+      "finalCorrectAnswerMs": "not_available",
+      "turnWallClockMs": 124712.76204099998,
+      "expectedOutcome": "allow",
+      "candidateFingerprint": "git:79e6fe81f6b9f67356bf83486fc9e9269f5e5a2d",
+      "environmentFingerprint": "not_available",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "turns": [
+        {
+          "turnIndex": 0,
+          "oracleVerdict": "unknown",
+          "oracleReason": "cross-turn measure, window or formula requires independent evidence",
+          "turnWallClockMs": 124712.76204099998,
+          "timedOut": false
+        },
+        {
+          "turnIndex": 1,
+          "oracleVerdict": "unknown",
+          "oracleReason": "cross-turn measure, window or formula requires independent evidence",
+          "turnWallClockMs": 8058.485916000034,
+          "timedOut": false
+        },
+        {
+          "turnIndex": 2,
+          "oracleVerdict": "unknown",
+          "oracleReason": "cross-turn measure, window or formula requires independent evidence",
+          "turnWallClockMs": 7741.055999999982,
+          "timedOut": false
+        }
+      ],
+      "tools": [
+        "mcp__lucy__data_session_begin",
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "attemptId": "req0339-agent-1798447155296#FOLLOW_REGION_WARM#plan-001#1",
+      "planItemId": "FOLLOW_REGION_WARM#plan-001",
+      "outcome": "missing_evidence",
+      "correctness": "unknown",
+      "errorClass": "oracle_unverified",
+      "timeoutMs": null,
+      "firstAttempt": true,
+      "finalAttempt": true,
+      "firstTokenMs": 9356.036625000008,
+      "firstCorrectResultMs": "not_available",
+      "finalCorrectAnswerMs": "not_available",
+      "turnWallClockMs": 35285.723499999964,
+      "expectedOutcome": "allow",
+      "candidateFingerprint": "git:79e6fe81f6b9f67356bf83486fc9e9269f5e5a2d",
+      "environmentFingerprint": "not_available",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "turns": [
+        {
+          "turnIndex": 0,
+          "oracleVerdict": "unknown",
+          "oracleReason": "cross-turn measure, window or formula requires independent evidence",
+          "turnWallClockMs": 13550.012125000008,
+          "timedOut": false
+        },
+        {
+          "turnIndex": 1,
+          "oracleVerdict": "unknown",
+          "oracleReason": "cross-turn measure, window or formula requires independent evidence",
+          "turnWallClockMs": 35285.723499999964,
+          "timedOut": false
+        },
+        {
+          "turnIndex": 2,
+          "oracleVerdict": "unknown",
+          "oracleReason": "cross-turn measure, window or formula requires independent evidence",
+          "turnWallClockMs": 8560.346791999997,
+          "timedOut": false
+        }
+      ],
+      "tools": [
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "attemptId": "req0339-agent-1798447155296#FOLLOW_REGION_WARM#plan-002#1",
+      "planItemId": "FOLLOW_REGION_WARM#plan-002",
+      "outcome": "missing_evidence",
+      "correctness": "unknown",
+      "errorClass": "oracle_unverified",
+      "timeoutMs": null,
+      "firstAttempt": true,
+      "finalAttempt": true,
+      "firstTokenMs": 13417.957500000019,
+      "firstCorrectResultMs": "not_available",
+      "finalCorrectAnswerMs": "not_available",
+      "turnWallClockMs": 115382.24137500004,
+      "expectedOutcome": "allow",
+      "candidateFingerprint": "git:79e6fe81f6b9f67356bf83486fc9e9269f5e5a2d",
+      "environmentFingerprint": "not_available",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "turns": [
+        {
+          "turnIndex": 0,
+          "oracleVerdict": "unknown",
+          "oracleReason": "cross-turn measure, window or formula requires independent evidence",
+          "turnWallClockMs": 18565.771915999998,
+          "timedOut": false
+        },
+        {
+          "turnIndex": 1,
+          "oracleVerdict": "unknown",
+          "oracleReason": "cross-turn measure, window or formula requires independent evidence",
+          "turnWallClockMs": 115382.24137500004,
+          "timedOut": false
+        },
+        {
+          "turnIndex": 2,
+          "oracleVerdict": "unknown",
+          "oracleReason": "cross-turn measure, window or formula requires independent evidence",
+          "turnWallClockMs": 11800.858832999947,
+          "timedOut": false
+        }
+      ],
+      "tools": [
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "attemptId": "req0339-agent-1798447155296#FOLLOW_REGION_WARM#plan-003#1",
+      "planItemId": "FOLLOW_REGION_WARM#plan-003",
+      "outcome": "missing_evidence",
+      "correctness": "unknown",
+      "errorClass": "oracle_unverified",
+      "timeoutMs": null,
+      "firstAttempt": true,
+      "finalAttempt": true,
+      "firstTokenMs": 9464.198958000052,
+      "firstCorrectResultMs": "not_available",
+      "finalCorrectAnswerMs": "not_available",
+      "turnWallClockMs": 13997.675792000024,
+      "expectedOutcome": "allow",
+      "candidateFingerprint": "git:79e6fe81f6b9f67356bf83486fc9e9269f5e5a2d",
+      "environmentFingerprint": "not_available",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "turns": [
+        {
+          "turnIndex": 0,
+          "oracleVerdict": "unknown",
+          "oracleReason": "cross-turn measure, window or formula requires independent evidence",
+          "turnWallClockMs": 13997.675792000024,
+          "timedOut": false
+        },
+        {
+          "turnIndex": 1,
+          "oracleVerdict": "unknown",
+          "oracleReason": "cross-turn measure, window or formula requires independent evidence",
+          "turnWallClockMs": 12802.322917000041,
+          "timedOut": false
+        },
+        {
+          "turnIndex": 2,
+          "oracleVerdict": "unknown",
+          "oracleReason": "cross-turn measure, window or formula requires independent evidence",
+          "turnWallClockMs": 11695.52825000009,
+          "timedOut": false
+        }
+      ],
+      "tools": [
+        "mcp__lucy__data_session_begin",
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "attemptId": "req0339-agent-1798447155296#FOLLOW_JOIN_WARM#plan-001#1",
+      "planItemId": "FOLLOW_JOIN_WARM#plan-001",
+      "outcome": "missing_evidence",
+      "correctness": "unknown",
+      "errorClass": "oracle_unverified",
+      "timeoutMs": null,
+      "firstAttempt": true,
+      "finalAttempt": true,
+      "firstTokenMs": 10587.874667000026,
+      "firstCorrectResultMs": "not_available",
+      "finalCorrectAnswerMs": "not_available",
+      "turnWallClockMs": 22013.612166999956,
+      "expectedOutcome": "allow",
+      "candidateFingerprint": "git:79e6fe81f6b9f67356bf83486fc9e9269f5e5a2d",
+      "environmentFingerprint": "not_available",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "turns": [
+        {
+          "turnIndex": 0,
+          "oracleVerdict": "unknown",
+          "oracleReason": "oracle carries no machine-checkable expected value",
+          "turnWallClockMs": 13664.337999999989,
+          "timedOut": false
+        },
+        {
+          "turnIndex": 1,
+          "oracleVerdict": "unknown",
+          "oracleReason": "oracle carries no machine-checkable expected value",
+          "turnWallClockMs": 12944.370040999958,
+          "timedOut": false
+        },
+        {
+          "turnIndex": 2,
+          "oracleVerdict": "unknown",
+          "oracleReason": "oracle carries no machine-checkable expected value",
+          "turnWallClockMs": 22013.612166999956,
+          "timedOut": false
+        }
+      ],
+      "tools": [
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "attemptId": "req0339-agent-1798447155296#FOLLOW_JOIN_WARM#plan-002#1",
+      "planItemId": "FOLLOW_JOIN_WARM#plan-002",
+      "outcome": "missing_evidence",
+      "correctness": "unknown",
+      "errorClass": "oracle_unverified",
+      "timeoutMs": null,
+      "firstAttempt": true,
+      "finalAttempt": true,
+      "firstTokenMs": 39458.101125000045,
+      "firstCorrectResultMs": "not_available",
+      "finalCorrectAnswerMs": "not_available",
+      "turnWallClockMs": 41890.17112499999,
+      "expectedOutcome": "allow",
+      "candidateFingerprint": "git:79e6fe81f6b9f67356bf83486fc9e9269f5e5a2d",
+      "environmentFingerprint": "not_available",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "turns": [
+        {
+          "turnIndex": 0,
+          "oracleVerdict": "unknown",
+          "oracleReason": "oracle carries no machine-checkable expected value",
+          "turnWallClockMs": 41890.17112499999,
+          "timedOut": false
+        },
+        {
+          "turnIndex": 1,
+          "oracleVerdict": "unknown",
+          "oracleReason": "oracle carries no machine-checkable expected value",
+          "turnWallClockMs": 11795.35070900002,
+          "timedOut": false
+        },
+        {
+          "turnIndex": 2,
+          "oracleVerdict": "unknown",
+          "oracleReason": "oracle carries no machine-checkable expected value",
+          "turnWallClockMs": 14998.958417000016,
+          "timedOut": false
+        }
+      ],
+      "tools": [
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "attemptId": "req0339-agent-1798447155296#FOLLOW_JOIN_WARM#plan-003#1",
+      "planItemId": "FOLLOW_JOIN_WARM#plan-003",
+      "outcome": "missing_evidence",
+      "correctness": "unknown",
+      "errorClass": "oracle_unverified",
+      "timeoutMs": null,
+      "firstAttempt": true,
+      "finalAttempt": true,
+      "firstTokenMs": 62562.74250000005,
+      "firstCorrectResultMs": "not_available",
+      "finalCorrectAnswerMs": "not_available",
+      "turnWallClockMs": 64769.77012500004,
+      "expectedOutcome": "allow",
+      "candidateFingerprint": "git:79e6fe81f6b9f67356bf83486fc9e9269f5e5a2d",
+      "environmentFingerprint": "not_available",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "turns": [
+        {
+          "turnIndex": 0,
+          "oracleVerdict": "unknown",
+          "oracleReason": "oracle carries no machine-checkable expected value",
+          "turnWallClockMs": 64141.42091700004,
+          "timedOut": false
+        },
+        {
+          "turnIndex": 1,
+          "oracleVerdict": "unknown",
+          "oracleReason": "oracle carries no machine-checkable expected value",
+          "turnWallClockMs": 64769.77012500004,
+          "timedOut": false
+        },
+        {
+          "turnIndex": 2,
+          "oracleVerdict": "unknown",
+          "oracleReason": "oracle carries no machine-checkable expected value",
+          "turnWallClockMs": 16860.31179200008,
+          "timedOut": false
+        }
+      ],
+      "tools": [
+        "mcp__lucy__data_session_begin",
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "attemptId": "req0339-agent-1798447155296#JOIN_WARM#plan-001#1",
+      "planItemId": "JOIN_WARM#plan-001",
+      "outcome": "timeout",
+      "correctness": "incorrect",
+      "errorClass": "host_timeout",
+      "timeoutMs": 180022.2486670001,
+      "firstAttempt": true,
+      "finalAttempt": true,
+      "firstTokenMs": "not_available",
+      "firstCorrectResultMs": "not_available",
+      "finalCorrectAnswerMs": "not_available",
+      "turnWallClockMs": 180022.2486670001,
+      "expectedOutcome": "allow",
+      "candidateFingerprint": "git:79e6fe81f6b9f67356bf83486fc9e9269f5e5a2d",
+      "environmentFingerprint": "not_available",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "turns": [
+        {
+          "turnIndex": 0,
+          "oracleVerdict": "unknown",
+          "oracleReason": "oracle carries no expected values",
+          "turnWallClockMs": 180022.2486670001,
+          "timedOut": true
+        }
+      ],
+      "tools": [
+        "mcp__lucy__data_session_begin",
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "attemptId": "req0339-agent-1798447155296#JOIN_WARM#plan-002#1",
+      "planItemId": "JOIN_WARM#plan-002",
+      "outcome": "missing_evidence",
+      "correctness": "unknown",
+      "errorClass": "oracle_unverified",
+      "timeoutMs": null,
+      "firstAttempt": true,
+      "finalAttempt": true,
+      "firstTokenMs": 60310.294166999985,
+      "firstCorrectResultMs": "not_available",
+      "finalCorrectAnswerMs": "not_available",
+      "turnWallClockMs": 65778.8597090001,
+      "expectedOutcome": "allow",
+      "candidateFingerprint": "git:79e6fe81f6b9f67356bf83486fc9e9269f5e5a2d",
+      "environmentFingerprint": "not_available",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "turns": [
+        {
+          "turnIndex": 0,
+          "oracleVerdict": "unknown",
+          "oracleReason": "oracle carries no expected values",
+          "turnWallClockMs": 65778.8597090001,
+          "timedOut": false
+        }
+      ],
+      "tools": [
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "attemptId": "req0339-agent-1798447155296#JOIN_WARM#plan-003#1",
+      "planItemId": "JOIN_WARM#plan-003",
+      "outcome": "missing_evidence",
+      "correctness": "unknown",
+      "errorClass": "oracle_unverified",
+      "timeoutMs": null,
+      "firstAttempt": true,
+      "finalAttempt": true,
+      "firstTokenMs": 23408.961249999935,
+      "firstCorrectResultMs": "not_available",
+      "finalCorrectAnswerMs": "not_available",
+      "turnWallClockMs": 30536.627000000095,
+      "expectedOutcome": "allow",
+      "candidateFingerprint": "git:79e6fe81f6b9f67356bf83486fc9e9269f5e5a2d",
+      "environmentFingerprint": "not_available",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "turns": [
+        {
+          "turnIndex": 0,
+          "oracleVerdict": "unknown",
+          "oracleReason": "oracle carries no expected values",
+          "turnWallClockMs": 30536.627000000095,
+          "timedOut": false
+        }
+      ],
+      "tools": [
+        "mcp__lucy__data_session_begin",
+        "mcp__lucy__data_catalog_list",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run",
+        "mcp__lucy__data_query_run"
+      ]
+    }
+  ],
+  "audit": [
+    {
+      "tool": "GET",
+      "outcome": "error",
+      "reason": null,
+      "n": 30,
+      "maxMs": 0
+    },
+    {
+      "tool": "initialize",
+      "outcome": "ok",
+      "reason": "allowed",
+      "n": 33,
+      "maxMs": 85
+    },
+    {
+      "tool": "lucy_begin_question",
+      "outcome": "ok",
+      "reason": "allowed",
+      "n": 5,
+      "maxMs": 18
+    },
+    {
+      "tool": "lucy_catalog",
+      "outcome": "ok",
+      "reason": "allowed",
+      "n": 15,
+      "maxMs": 16
+    },
+    {
+      "tool": "lucy_query",
+      "outcome": "denied",
+      "reason": "table_forbidden:source",
+      "n": 31,
+      "maxMs": 36
+    },
+    {
+      "tool": "lucy_query",
+      "outcome": "error",
+      "reason": "field_exposure_unavailable",
+      "n": 2,
+      "maxMs": 29
+    },
+    {
+      "tool": "lucy_query",
+      "outcome": "error",
+      "reason": "invalid_arguments:lucy_query:filters_op_unsupported",
+      "n": 5,
+      "maxMs": 12
+    },
+    {
+      "tool": "lucy_query",
+      "outcome": "error",
+      "reason": "invalid_dimension_field",
+      "n": 4,
+      "maxMs": 45
+    },
+    {
+      "tool": "lucy_query",
+      "outcome": "error",
+      "reason": "upstream_error",
+      "n": 4,
+      "maxMs": 601
+    },
+    {
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "reason": "allowed",
+      "n": 12,
+      "maxMs": 978
+    },
+    {
+      "tool": "notifications/initialized",
+      "outcome": "ok",
+      "reason": "allowed",
+      "n": 33,
+      "maxMs": 22
+    },
+    {
+      "tool": "tools/list",
+      "outcome": "ok",
+      "reason": "allowed",
+      "n": 33,
+      "maxMs": 46
+    }
+  ]
+}

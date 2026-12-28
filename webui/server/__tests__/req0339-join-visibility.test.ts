@@ -233,3 +233,75 @@ describe("REQ-0339 response authorization fence", () => {
     }
   );
 });
+
+describe("REQ-0339 relation scope", () => {
+  it("resolves only unique published targets with current authority, once per request", async () => {
+    const acl = await import("../proxy/acl.js");
+    const stale = await import("../semantic-execution-settle.js");
+    const { buildCatalogFactIndex } = await import("../proxy/source-ambiguity.js");
+    const { readRelationScope, snapshotKey } = await import("../proxy/read-source-resolution.js");
+    type ScopeArgs = Parameters<typeof readRelationScope>;
+    const source = (sourceName: string, schema = "shop", connectionId = "c") => ({
+      sourceName, schema, connectionId, physicalTable: schema + ".t_" + sourceName
+    });
+    const local = ["orders", "returns", "ambiguous", "disabled", "foreign", "stale", "missing", "blocked"].map(n => source(n));
+    const sources = [
+      ...local.filter(s => s.sourceName !== "foreign" && s.sourceName !== "disabled"),
+      source("ambiguous", "other"), source("foreign", "shop", "other")
+    ];
+    const resolution = {
+      status: "resolved",
+      target: { candidate: local[0], aclDecision: { allowed: true } },
+      bundle: {
+        catalogIndex: buildCatalogFactIndex({ sources, aliases: [], aggregatedMeasures: [] }),
+        semanticYamlSnapshot: new Map(local.filter(s => s.sourceName !== "missing").map(s => [
+          snapshotKey("c", s.sourceName), { ...s, joins: s.sourceName === "orders" ? joins : [] }
+        ])),
+        authoritativeSources: new Map(local.map(s => [
+          snapshotKey("c", s.sourceName), { columns: new Map([["id", {}]]) }
+        ])),
+        fieldExposureSnapshot: await loadServingGeneration()
+      }
+    } as unknown as ScopeArgs[1];
+    const grant = vi.fn((key: { sourceName: string }) => key.sourceName === "blocked" ? undefined : ({
+      subjectId: "u", tool: "lucy_read_source", sourceKey: key.sourceName, rowGrantRef: "all"
+    }));
+    const prepare = vi.spyOn(acl, "ordinaryReadSourceGrants").mockResolvedValue(grant);
+    const load = vi.spyOn(stale, "semanticStaleKeysForDiscovery").mockResolvedValue(new Set(["c/stale"]));
+    try {
+      const scope = await readRelationScope({ userId: "u" } as ScopeArgs[0], resolution);
+      expect(scope).toBeDefined();
+      for (let i = 0; i < 10; i++) {
+        expect(scope!.columns("returns")).toEqual(new Set(["id"]));
+        for (const target of ["ambiguous", "disabled", "foreign", "missing", "blocked", "stale"]) {
+          expect(scope!.columns(target)).toBeUndefined();
+        }
+      }
+      expect(load).toHaveBeenCalledTimes(1);
+      expect(prepare).toHaveBeenCalledTimes(1);
+      expect(grant.mock.calls.map(([k]) => k.sourceName)).toEqual(["returns", "blocked"]);
+    } finally {
+      prepare.mockRestore();
+      load.mockRestore();
+    }
+  });
+
+  it("rebuilds direct and nested carriers without following reverse edges or restoring hidden keys", async () => {
+    const { projectReadSourceJoins } = await import("../proxy/read-source-joins.js");
+    const nested = { sourceName: "orders", columns: [{ name: "id" }], joins };
+    const input = { ...nested, structuredContent: { ...nested, extra: { joins } } };
+    await projectReadSourceJoins(input, "orders", async () => scope(["returns"]));
+    expect(input.joins).toEqual([returns]);
+    expect(input.structuredContent.joins).toEqual([returns]);
+    expect(JSON.stringify(input)).not.toMatch(/people|extra/);
+    for (const hidden of ["orders", "returns"]) {
+      const value = { ...nested, joins: [returns] };
+      const rights = scope(["returns"]);
+      await projectReadSourceJoins(value, "orders", async () => ({
+        ...rights, columns: name => name === hidden ? new Set<string>() : rights.columns(name)
+      }));
+      expect(value).not.toHaveProperty("joins");
+      expect(value.columns).toEqual(nested.columns);
+    }
+  });
+});
