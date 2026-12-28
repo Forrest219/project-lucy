@@ -51,7 +51,14 @@ function pathMatches(pattern: string, actual: string): boolean {
   return pattern.endsWith("*") ? actual.startsWith(pattern.slice(0, -1)) : pattern === actual;
 }
 
+function safeReadPath(path: string): boolean {
+  if (!path.startsWith("/") || path.includes("?") || /%(?:2e|2f|5c)/i.test(path)) return false;
+  const rest = path.slice(1);
+  return rest === "" || rest.split("/").every((part) => part !== "" && part !== "." && part !== "..");
+}
+
 export function isDailyReadAllowlisted(method: string, path: string): boolean {
+  if (!safeReadPath(path)) return false;
   const normalized = method === "HEAD" ? "GET" : method;
   return DAILY_READ_ALLOWLIST.methodPaths.some(
     (entry) => entry.method === normalized && pathMatches(entry.path, path)
@@ -180,6 +187,8 @@ export async function withDailyMigration<T>(fn: () => Promise<T>): Promise<T> {
     if (settled !== '{"settled":true}\n') throw new WriteUnavailable();
   } catch (settleError) {
     if (failure === undefined) throw settleError;
+    console.error("[daily-writer] migrate-finish failed after migration error:",
+      settleError instanceof Error ? settleError.message : settleError);
   }
   if (failure !== undefined) throw failure;
   return value as T;
@@ -383,8 +392,10 @@ export async function dailySqlite<T>(
   body: () => T & (T extends PromiseLike<unknown> ? never : unknown)
 ): Promise<T> {
   // The scheduler may have inherited an HTTP async context from its first trigger.
-  const source = operation === "projection" || operation === "projection-cursor" ? undefined : context.getStore();
-  if (source?.readOnly) throw readOnlyUnavailable();
+  const raw = context.getStore();
+  if (raw?.readOnly) throw readOnlyUnavailable();
+  const source = (operation === "projection" || operation === "projection-cursor")
+    && !migrationActive(raw) ? undefined : raw;
   if (migrationActive(source)) {
     if (types.isAsyncFunction(body)) throw new WriteUnavailable();
     if (!db.open || db.inTransaction || db.memory || db.readonly) throw new WriteUnavailable();

@@ -641,6 +641,9 @@ cases:
     expect(DAILY_READ_ALLOWLIST).toEqual(hostList);
     expect(isDailyReadAllowlisted("GET", "/api/connections")).toBe(true);
     expect(isDailyReadAllowlisted("HEAD", "/assets/index-abc.js")).toBe(true);
+    expect(isDailyReadAllowlisted("GET", "/assets/../api/admin/roles")).toBe(false);
+    expect(isDailyReadAllowlisted("GET", "/api/connections/../admin")).toBe(false);
+    expect(isDailyReadAllowlisted("GET", "/api/connections?x=1")).toBe(false);
     expect(isDailyReadAllowlisted("POST", "/api/connections")).toBe(false);
     expect(isDailyReadAllowlisted("GET", "/api/admin/audit/query-artifacts")).toBe(false);
     expect([...DAILY_MIGRATION_STEPS]).toEqual(hostManifest.steps);
@@ -744,8 +747,10 @@ cases:
           db.exec("INSERT INTO effects VALUES (11)");
         });
         await dailySqlite(db, "purge", () => db.exec("INSERT INTO effects VALUES (12)"));
+        await dailySqlite(db, "projection", () => db.exec("INSERT INTO effects VALUES (14)"));
       });
-      expect(db.prepare("SELECT * FROM effects ORDER BY i").all()).toEqual([{ i: 11 }, { i: 12 }]);
+      expect(db.prepare("SELECT * FROM effects ORDER BY i").all())
+        .toEqual([{ i: 11 }, { i: 12 }, { i: 14 }]);
       expect(finish.state).toBe("completed");
       expect(finish.digest).toMatch(/^[a-f0-9]{64}$/);
       expect(ops).toEqual(["check", "migrate", "migrate-finish"]);
@@ -755,6 +760,16 @@ cases:
         .rejects.toThrow("migration failed");
       expect(ops).toEqual(["check", "migrate", "migrate-finish"]);
       expect(finish.state).toBe("failed");
+      ops.length = 0;
+      let leaked: Promise<unknown> | undefined;
+      await withDailyMigration(async () => {
+        leaked = new Promise<void>((resolve) => setTimeout(resolve, 20)).then(() =>
+          dailyWrite("file-write", async () => {
+            db.exec("INSERT INTO effects VALUES (13)");
+          }));
+      });
+      await expect(leaked).rejects.toMatchObject({ statusCode: 503 });
+      expect(db.prepare("SELECT * FROM effects WHERE i = 13").all()).toEqual([]);
     } finally {
       server.close();
     }

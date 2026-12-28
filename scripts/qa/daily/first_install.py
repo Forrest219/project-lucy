@@ -28,7 +28,7 @@ CHECKS = {'site_preflight': [], 'media_preflight': [], 'site_collector': ['--ins
 # separately from the bundle, directly from the trusted operator workspace.
 PINNED = {
     'site_collector': 'd4a8d5c905195bd395a97914ec003dacc921f77cc92cc556eefd78b19dcb4227',
-    'site_preflight': '3dd1f155f6c7471dc25248f92397974a8face05f610a5bd38e24d4ee94a001ad',
+    'site_preflight': '7086559fc959c8cfff1423488ba5fc0bff0f68b66d07d5244b8658d0693f07f4',
     'media_preflight': '244c65637342b9f2edec9a3428b924c42f094c119945e46753fb97cbd864f1aa',
     'first_admission': '6d01d5b8a3d1f33a63f7968b0a66933003780c6f4ffb6d4a1f237269cb087dde',
 }

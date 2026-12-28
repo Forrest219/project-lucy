@@ -61,8 +61,10 @@ python3 -B writer_relay.py --root "$FENCE_ROOT" --instance "$INSTANCE_SHA256" \
 ## 6B 关闸期只读准入与启动迁移租约（2026-12-28）
 
 - `{"op":"read"}` 返回 `{"read": true|false}`。开闸恒为 true；关闸时仅当 `policy.minimumReadAllowlist` 非空才为 true，且只表示允许受控只读最小检查，**不**写入 `writes` / `probes`，不改变水位，也不能代替 begin。关闸只读请求不得产生持久写或外部副作用；应用收到 true 后以只读上下文处理，任何持久写一律 503。
+- 关闸只读 HTTP 响应带 `x-lucy-read-only-probe: omitted` 标记：应用跳过 access log 写入（MCP 只读路径不写 ingress/audit/trace），不伪造成功审计记录。
 - `{"op":"migrate","manifest":<sha256>}` 仅允许经 `background.sock` 在关闸期发起，且 manifest 命中 `policy.requiredMigrationManifests`；同一 epoch 只允许一个未完成租约，重复请求返回 `{"lease": null}`，不抢占、不自动复用。成功返回一次性 `LEASE`（64 hex）；账本只存其 SHA-256、epoch、host bootId、manifest、started。
 - `{"op":"migrate-finish","lease":<hash>,"state":"completed|failed","digest":<sha256>}` 仅接受原路由、原租约与明确终态；gate 必须仍关闭。`reopen(policy)` 额外核对：该 epoch 无 pending 租约，且 `policy.requiredMigrationManifests` 每项都有 completed 终态（finished ≥ 关闸锚点）；策略清单漂移、缺失、失败或 boot 变化均阻断。不按超时自动结算或解锁。
+- 应用在租约窗口内完成启动初始化与监听前的 `onReady` 写入；若租约结算失败则关闭已监听套接字并 fail-closed。`observe` 仍只结算写票据，不计只读请求或迁移租约。
 - 中继 `frame()` 仅新增放行上述 `read`、`migrate`、`migrate-finish` 精确字段集合；仍拒绝 probe、管理指令、实例覆盖与多余字段。
 - 规范清单：`scripts/qa/daily/read-allowlist.json` 与 `webui/server/runtime/daily-read-allowlist.json` 必须逐字节等价（契约测试校验），`scripts/qa/daily/migration-manifest.json` 记录迁移 steps 及其 `sha256`（= sha256(steps 以 LF 拼接)），宿主 `policy.requiredMigrationManifests` 固定该摘要。
 

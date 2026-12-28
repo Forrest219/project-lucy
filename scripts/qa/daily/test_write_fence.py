@@ -308,6 +308,30 @@ class ReadAndMigrationTest(unittest.TestCase):
             self.assertIsNotNone(conn.execute(
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name='migrations'").fetchone())
 
+    def test_legacy_closed_gate_cannot_reopen_with_unrecorded_policy_manifests(self):
+        base = tempfile.TemporaryDirectory(dir="/tmp")
+        self.addCleanup(base.cleanup)
+        root = Path(base.name).resolve()
+        owner = g.anchor_identity(self.p)
+        db = sqlite3.connect(root / "admission.sqlite")
+        db.execute("""CREATE TABLE gate(
+            rowid INTEGER PRIMARY KEY CHECK(rowid=1), instance TEXT,
+            epoch INTEGER, owner TEXT, boot TEXT, affected INTEGER,
+            closed INTEGER, high INTEGER)""")
+        db.execute("INSERT INTO gate VALUES(1,?,1,?,'boot',500,1,0)",
+                   (self.i, owner))
+        db.execute("""CREATE TABLE writes(
+            seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE, route TEXT,
+            cut INTEGER, state TEXT, terminal INTEGER)""")
+        db.execute("CREATE INDEX active ON writes(state, cut)")
+        db.execute("CREATE TABLE probes(id TEXT PRIMARY KEY, epoch INTEGER, route TEXT, result TEXT, at INTEGER)")
+        db.commit()
+        db.close()
+        (root / "admission.sqlite").chmod(0o600)
+        gate = f.Fence(root, self.i)
+        with self.assertRaisesRegex(g.Blocked, "migration-policy-drift"):
+            gate.reopen(self.p)
+
 
 class StopTest(unittest.TestCase):
     def setUp(self):

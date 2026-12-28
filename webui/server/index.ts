@@ -1,5 +1,5 @@
 import { registerRecoveryIngress } from "./recovery/admission.js";
-import { registerDailyWriter, withDailyMigration } from "./runtime/daily-writer.js";
+import { isDailyReadOnly, registerDailyWriter, withDailyMigration } from "./runtime/daily-writer.js";
 import { createReadStream } from "node:fs";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
@@ -1300,6 +1300,8 @@ export function buildServer(options: {
   app.addHook("onRequest", (request, reply, done) => {
     const startMs = Date.now();
     const route = diagRoute(request);
+    const readOnlyProbe = isDailyReadOnly();
+    if (readOnlyProbe) reply.header("x-lucy-read-only-probe", "omitted");
     registerInFlight({
       requestId: request.id,
       route,
@@ -1316,6 +1318,7 @@ export function buildServer(options: {
         unregisterInFlight(request.id);
         const durationMs = Date.now() - startMs;
         if (route === "/api/livez" && reply.statusCode === 200 && durationMs < 200 && !clientAborted) return;
+        if (readOnlyProbe) return;
         writeAccessLogEntry(buildAccessLogEntry({
           requestId: request.id,
           method: request.method,
@@ -5373,15 +5376,24 @@ async function initializeColdControlPlane(
 }
 
 async function startColdControlPlane(options: ColdControlPlaneOptions): Promise<ColdControlPlaneStartup> {
-  const { t0, t1, t2, app, host, port } = await withDailyMigration(async () => {
-    const init = await initializeColdControlPlane(options);
-    const app = options.createApp();
-    const host = process.env.LUCY_WEBUI_HOST ?? "127.0.0.1";
-    const port = Number(process.env.LUCY_WEBUI_PORT ?? DEFAULT_WEBUI_PORT);
-    await app.listen({ host, port });
-    setWebUiListeningForPolicy(true);
-    return { ...init, app, host, port };
-  });
+  let openedApp: ControlPlaneApp | undefined;
+  let started: { t0: number; t1: number; t2: number; app: ControlPlaneApp; host: string; port: number };
+  try {
+    started = await withDailyMigration(async () => {
+      const init = await initializeColdControlPlane(options);
+      const app = options.createApp();
+      const host = process.env.LUCY_WEBUI_HOST ?? "127.0.0.1";
+      const port = Number(process.env.LUCY_WEBUI_PORT ?? DEFAULT_WEBUI_PORT);
+      await app.listen({ host, port });
+      openedApp = app;
+      setWebUiListeningForPolicy(true);
+      return { ...init, app, host, port };
+    });
+  } catch (error) {
+    if (openedApp) await openedApp.close().catch(() => undefined);
+    throw error;
+  }
+  const { t0, t1, t2, app, host, port } = started;
   // REQ-0314 PR2 ASPG-11: warm the governance read-only worker off the listen
   // path so the first overview/agents/tokens request skips the cold tsx spawn.
   void prewarmGovernanceAuditWorker().catch(() => undefined);
@@ -5491,27 +5503,38 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
     displayPrewarm: options.displayPrewarm
   });
   const { app, host, port, timings } = cold;
-  const proxyStarted = await withDailyMigration(async () => {
-    await recoverProxyResponseLedger();
-    await recoverControlProjectionCursor();
-    const { projection, stopBackgroundWork } = prepareControlBackgroundWork();
-    const {
-      server: proxy, host: proxyHost, port: proxyPort, startup
-    } = buildProxy({ onOperationSettled: () => projection.trigger() });
-    // REQ-0220 DTO-2a: the default Docker composition process owns both the WebUI
-    // HTTP server and the proxy live registry, so the trace-read adapter is the
-    // same-owner registry (no IPC, no per-token cache).
-    attachTraceReadOwnerAdapter();
-    proxy.on("close", stopBackgroundWork);
-    projection.start();
-    await new Promise<void>((resolve, reject) => {
-      proxy.listen(proxyPort, proxyHost, resolve);
-      proxy.on("error", reject);
-    });
-    await startup;
-    return { proxy, proxyHost, proxyPort };
-  });
+  let projectionTrigger: (() => void) | undefined;
+  let openedProxy: ReturnType<typeof buildProxy>["server"] | undefined;
+  const proxyStarted = await (async () => {
+    try {
+      return await withDailyMigration(async () => {
+        await recoverProxyResponseLedger();
+        await recoverControlProjectionCursor();
+        const {
+          server: proxy, host: proxyHost, port: proxyPort, startup
+        } = buildProxy({ onOperationSettled: () => projectionTrigger?.() });
+        // REQ-0220 DTO-2a: the default Docker composition process owns both the WebUI
+        // HTTP server and the proxy live registry, so the trace-read adapter is the
+        // same-owner registry (no IPC, no per-token cache).
+        attachTraceReadOwnerAdapter();
+        await new Promise<void>((resolve, reject) => {
+          proxy.listen(proxyPort, proxyHost, resolve);
+          proxy.on("error", reject);
+        });
+        openedProxy = proxy;
+        await startup;
+        return { proxy, proxyHost, proxyPort };
+      });
+    } catch (error) {
+      if (openedProxy) await new Promise<void>((resolve) => openedProxy!.close(() => resolve()));
+      throw error;
+    }
+  })();
   const { proxy, proxyHost, proxyPort } = proxyStarted;
+  const { projection, stopBackgroundWork } = prepareControlBackgroundWork();
+  projectionTrigger = () => projection.trigger();
+  proxy.on("close", stopBackgroundWork);
+  projection.start();
   // P1-46 (REQ-030-067): MCP proxy is now listening; mark WebUI ready so that
   // /api/readyz returns 200 only after both the web port AND the MCP port are
   // bound.  Moving this call here closes the startup window where readyz could

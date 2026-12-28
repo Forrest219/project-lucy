@@ -47,6 +47,7 @@ attest 中 profile 精确包含 bindDeltaBytes、walBytes、sqliteVersion、rowC
 6B 追加两个受 `restore_guard.validate_policy` 校验并绑定 anchor 身份的策略字段：
 
 - `minimumReadAllowlist`：`{"methodPaths":[{"method":"GET|POST","path":"/..."}],"mcpMethods":["initialize","notifications/initialized","ping","tools/list"]}`。路径不得含查询串、`..` 或非 ASCII；`mcpMethods` 只能是这四个值。关闸时 `Fence` 以它决定 `read` 应答，`open()` 的 `minimum` 事实必须给出 `facts.minimumRead`（HTTP 条目与 `POST /mcp` + `mcpMethod` 条目），且全部落在该清单内并分别覆盖 HTTP/MCP 两类（清单非空时）。清单外的请求在关闸期保持 503。
+- `facts.minimumRead` 由 `checks` provider 随 6B 同步产出；`site_preflight.py` 会探测其 `{"op":"capabilities","role":"checks"}` 是否含 `minimumRead`。若 provider 过旧，`host.open()` 报 `checks-provider-too-old`（区别于路径越线的 `minimum-read`）。只读探针的 access log 写入被显式跳过并带 `x-lucy-read-only-probe: omitted` 标记。
 - `requiredMigrationManifests`：sha256 列表。关闸期候选经 `background.sock` 申请对应迁移租约并在开闸前提交终态；`reopen(policy)` 要求每项 completed 且无 pending，缺失/失败/策略漂移均阻断。
 - 当前候选迁移清单摘要由 `scripts/qa/daily/migration-manifest.json` 固定为 `sha256(steps 以 LF 拼接)`，宿主策略须显式列出该摘要；候选启动经 `withDailyMigration` 申请租约，应用侧只读白名单见 `webui/server/runtime/daily-read-allowlist.json`。
 - 回退前提：`minimum` 需要被验镜像在关闸期提供受控只读准入（HTTP 页面/API 与 MCP 只读方法）。若回退目标是尚未包含 6B 只读准入的旧镜像，`open()` 的 `minimum` 无法通过；首次启用 6B 日测前须先确认旧版具备该能力，或由新一轮策略显式处置，禁止在关闸期为回退提前放写。

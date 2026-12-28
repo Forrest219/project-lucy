@@ -101,6 +101,17 @@ def valid_hash(value):
 MCP_READ_METHODS = ("initialize", "notifications/initialized", "ping", "tools/list")
 
 
+def _safe_read_path(path):
+    if not isinstance(path, str) or not path.startswith("/") or "?" in path:
+        return False
+    if re.search(r"%(?:2e|2f|5c)", path, re.I):
+        return False
+    rest = path[1:]
+    if rest == "":
+        return True
+    return all(part not in ("", ".", "..") for part in rest.split("/"))
+
+
 def read_allowlist(policy):
     allow = policy.get("minimumReadAllowlist")
     if allow is None:
@@ -112,9 +123,8 @@ def read_allowlist(policy):
           "read-policy")
     for item in method_paths:
         check(isinstance(item, dict) and set(item) == {"method", "path"}
-              and item["method"] in ("GET", "POST") and isinstance(item["path"], str)
-              and item["path"].startswith("/") and "?" not in item["path"]
-              and ".." not in item["path"] and all(32 <= ord(c) < 127 for c in item["path"]),
+              and item["method"] in ("GET", "POST") and _safe_read_path(item["path"])
+              and all(32 <= ord(c) < 127 for c in item["path"]),
               "read-policy")
     check(all(isinstance(m, str) and m in MCP_READ_METHODS for m in mcp_methods), "read-policy")
     return allow
@@ -129,9 +139,9 @@ def migration_manifests(policy):
 
 def minimum_read_valid(policy, facts):
     allow = read_allowlist(policy)
-    if not (allow["methodPaths"] or allow["mcpMethods"]):
-        return True
     observed = facts.get("minimumRead")
+    if not (allow["methodPaths"] or allow["mcpMethods"]):
+        return observed is None or observed == []
     if not isinstance(observed, list) or not observed:
         return False
     def matches(entry, item):
@@ -152,8 +162,8 @@ def minimum_read_valid(policy, facts):
                 return False
             saw_mcp = True
         else:
-            if keys != {"method", "path"} or not any(
-                    matches(entry, item) for entry in allow["methodPaths"]):
+            if (keys != {"method", "path"} or not _safe_read_path(item["path"])
+                    or not any(matches(entry, item) for entry in allow["methodPaths"])):
                 return False
             saw_http = True
     return (not allow["methodPaths"] or saw_http) and (not allow["mcpMethods"] or saw_mcp)

@@ -8,6 +8,7 @@ import type { AddressInfo } from "node:net";
 import { once } from "node:events";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const TOKEN = "read-probe-token";
@@ -45,6 +46,7 @@ const SCHEMA_YAML = `tables:
 let projectRoot: string;
 let writerRoot: string;
 let auditDbPath: string;
+const upstreamSeen: Array<{ method: string; session: string | undefined }> = [];
 const savedEnv: Record<string, string | undefined> = {};
 const ENV_KEYS = [
   "KTX_PROJECT_ROOT",
@@ -76,6 +78,7 @@ beforeEach(async () => {
   process.env.LUCY_CONTENT_ROOT = ".";
   process.env.LUCY_DAILY_WRITER_DIR = writerRoot;
   process.env.LUCY_DAILY_GATEWAY_PEER = GATEWAY;
+  upstreamSeen.splice(0);
 });
 
 afterEach(async () => {
@@ -110,6 +113,10 @@ function upstreamHandler(req: IncomingMessage, res: ServerResponse): void {
   req.on("data", (chunk) => { raw += chunk; });
   req.on("end", () => {
     const parsed = JSON.parse(raw) as Record<string, unknown>;
+    upstreamSeen.push({
+      method: typeof parsed.method === "string" ? parsed.method : "",
+      session: req.headers["mcp-session-id"] as string | undefined
+    });
     if (parsed.method === "initialize") {
       res.writeHead(200, {
         "content-type": "application/json",
@@ -141,6 +148,20 @@ function upstreamHandler(req: IncomingMessage, res: ServerResponse): void {
   });
 }
 
+function countAccessLogRows(): number {
+  try {
+    const db = new Database(auditDbPath, { readonly: true });
+    try {
+      const row = db.prepare("SELECT COUNT(*) AS n FROM access_log").get() as { n: number } | undefined;
+      return Number(row?.n ?? 0);
+    } finally {
+      db.close();
+    }
+  } catch {
+    return 0;
+  }
+}
+
 async function startProxy(): Promise<{
   upstream: Server;
   server: Server;
@@ -170,6 +191,7 @@ describe("REQ-0327 6B MCP read-only admission", () => {
     const { upstream, server, port, startup } = await startProxy();
     try {
       await startup;
+      const auditBefore = countAccessLogRows();
       const list = await fetch(`http://127.0.0.1:${port}/mcp`, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
@@ -186,6 +208,19 @@ describe("REQ-0327 6B MCP read-only admission", () => {
       });
       expect(init.status).toBe(200);
       expect(init.headers.get("mcp-session-id")).toBe("probe-session");
+
+      const listWithSession = await fetch(`http://127.0.0.1:${port}/mcp`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${TOKEN}`,
+          "mcp-session-id": "probe-session"
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 5, method: "tools/list", params: {} })
+      });
+      expect(listWithSession.status).toBe(200);
+      expect(upstreamSeen.filter((entry) => entry.method === "tools/list").at(-1)?.session)
+        .toBe("probe-session");
 
       const call = await fetch(`http://127.0.0.1:${port}/mcp`, {
         method: "POST",
@@ -204,7 +239,8 @@ describe("REQ-0327 6B MCP read-only admission", () => {
       expect(unauthorized.status).toBe(401);
 
       expect(ops.includes("begin")).toBe(false);
-      expect(ops.filter((op) => op === "read").length).toBe(4);
+      expect(ops.filter((op) => op === "read").length).toBe(5);
+      expect(countAccessLogRows()).toBe(auditBefore);
     } finally {
       await closeAll(upstream, server, relay);
     }

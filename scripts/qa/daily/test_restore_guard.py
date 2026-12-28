@@ -41,6 +41,7 @@ class Policy6BTest(unittest.TestCase):
             {"methodPaths": [{"method": "DELETE", "path": "/x"}], "mcpMethods": []},
             {"methodPaths": [{"method": "GET", "path": "/x?a=1"}], "mcpMethods": []},
             {"methodPaths": [{"method": "GET", "path": "/x/../y"}], "mcpMethods": []},
+            {"methodPaths": [{"method": "GET", "path": "/x/%2e%2e/y"}], "mcpMethods": []},
             {"methodPaths": [], "mcpMethods": ["tools/call"]},
             {"methodPaths": [], "mcpMethods": ["list"], "extra": 1},
         ]:
@@ -67,10 +68,13 @@ class Policy6BTest(unittest.TestCase):
             {"minimumRead": []},
             {"minimumRead": [good[0]]},
             {"minimumRead": [{"method": "GET", "path": "/admin"}]},
+            {"minimumRead": [{"method": "GET", "path": "/api/connections/../admin"}]},
+            {"minimumRead": [{"method": "GET", "path": "/api/connections%2f..%2fadmin"}]},
             {"minimumRead": [{"method": "POST", "path": "/mcp", "mcpMethod": "tools/call"}]},
         ):
             self.assertFalse(g.minimum_read_valid(policy, facts))
         self.assertTrue(g.minimum_read_valid({}, {}))
+        self.assertFalse(g.minimum_read_valid({}, {"minimumRead": good}))
 
 
 class BindDrill(unittest.TestCase):
