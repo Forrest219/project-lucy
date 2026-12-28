@@ -260,8 +260,7 @@ const HELP_GROUP_BLUEPRINTS: readonly GroupBlueprint[] = [
       "system-overview",
       "quick-start",
       "asking-better",
-      "onboarding-guide",
-      "handbook-baseline"
+      "onboarding-guide"
     ]
   },
   {
@@ -296,12 +295,13 @@ const HELP_GROUP_BLUEPRINTS: readonly GroupBlueprint[] = [
       "mcp-integration",
       "configuration-reference",
       "glossary",
-      "troubleshooting"
+      "troubleshooting",
+      "handbook-baseline"
     ]
   },
   {
     id: "ai-resources",
-    title: "AI Resources",
+    title: "AI 文档接口",
     pageIds: ["ai-resources"]
   }
 ];
@@ -342,7 +342,7 @@ function buildAiResourcesMarkdown(
     "| `GET /api/help/llms-full.txt` | 全量帮助文档纯 Markdown 语料 | 仅在跨多章节综合分析时拉取 |",
     "| `GET /api/help/search?q=<keywords>` | 多关键词全文检索 JSON | 快速定位特定错误码、字段名或概念 |",
     "",
-    "每页正文顶部也提供「Copy as Markdown」按钮，可一键复制当前页干净的 Markdown 内容。",
+    "每页正文顶部也提供「复制 Markdown」按钮，可一键复制当前页干净的 Markdown 内容。",
     "",
     "### 推荐检索顺序",
     "",
@@ -532,7 +532,7 @@ export function buildHelpDocsModel(handbook: HelpHandbook, entryTitle = handbook
     id: "ai-resources",
     title: "AI Resources · Agent 文档接入",
     groupId: "ai-resources",
-    groupTitle: "AI Resources",
+    groupTitle: "AI 文档接口",
     description: aiDescription,
     descriptionDuplicatesLead: computeDescriptionDuplicatesLead(aiMarkdown, aiDescription),
     markdown: aiMarkdown,
@@ -600,7 +600,7 @@ export function buildHelpDocsModel(handbook: HelpHandbook, entryTitle = handbook
   searchSlices.push({
     sectionId: "ai-resources",
     pageId: "ai-resources",
-    groupTitle: "AI Resources",
+    groupTitle: "AI 文档接口",
     title: "AI Resources · Agent 文档接入",
     body: aiMarkdown
   });

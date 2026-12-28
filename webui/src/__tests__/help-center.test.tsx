@@ -1170,9 +1170,10 @@ describe("HelpCenter · 真实手册回归", () => {
     const cutover = document.getElementById(cutoverId as string);
     expect(baseline, "§0.0 文档基线没有正文落点").toBeInTheDocument();
     expect(cutover, "§0.4 版本号说明没有正文落点").toBeInTheDocument();
+    const currentVersion = readFileSync(path.join(resolveHelpAppRoot(), "VERSION"), "utf8").trim();
     expect(baseline?.textContent ?? "").toContain("产品版本");
-    expect(baseline?.textContent ?? "").toContain(readFileSync(path.join(resolveHelpAppRoot(), "VERSION"), "utf8").trim());
-    expect(cutover?.textContent ?? "").toContain("0.30.0");
+    expect(baseline?.textContent ?? "").toContain(currentVersion);
+    expect(cutover?.textContent ?? "").toContain(currentVersion);
 
     // 手写「目录」标题本身不进入正文（侧栏已承担目录职责）。
     expect(within(article).queryByRole("heading", { name: "目录" })).not.toBeInTheDocument();
