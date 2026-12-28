@@ -67,6 +67,11 @@ function loadReference() {
       [REGION]: [totalNov,
         rows(`SELECT o.region, ${sales} ${orders} ${nov} GROUP BY o.region`),
         rows(`SELECT o.region, ${sales}, SUM(o.profit)/SUM(o.sales) AS profit_margin ${orders} ${nov} GROUP BY o.region`)],
+      pathProfit: [null,
+        rows(`SELECT o.region, r.returned, ${sales}, ROUND(SUM(o.profit), 4) AS total_profit
+              ${orders} ${returns} GROUP BY o.region, r.returned`),
+        rows(`SELECT o.region, r.returned, p.regional_manager, ${sales}, ROUND(SUM(o.profit), 4) AS total_profit
+              ${orders} ${returns} ${people} GROUP BY o.region, r.returned, p.regional_manager`)],
       [PATH]: [rows(`SELECT ${sales} ${orders}`),
         rows(`SELECT o.region, r.returned, ${sales} ${orders} ${returns} GROUP BY o.region, r.returned`),
         rows(`SELECT r.returned, o.region, p.regional_manager, ${sales} ${orders} ${returns} ${people}
@@ -88,6 +93,7 @@ function sameValue(key, actual, value) {
 export function demoTurnTruth(ref, index, withProfit = false) {
   if (![JOIN, MOM, REGION, PATH].includes(ref)) return null;
   expected ??= loadReference();
+  if (withProfit && ref === PATH && (index === 1 || index === 2)) return structuredClone(expected.pathProfit[index]);
   if (withProfit && ref === REGION && index === 2) return structuredClone(expected.regionProfit);
   const rows = expected[ref][index];
   if (!rows) return null;

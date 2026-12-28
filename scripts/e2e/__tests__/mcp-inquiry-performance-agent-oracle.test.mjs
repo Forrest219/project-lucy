@@ -147,3 +147,35 @@ test("fact-side anchor and null groups are mandatory on both returns turns", () 
     assert.equal(judge(turn).reason, "incomplete_join_groups");
   }
 });
+
+test("a host that returned unavailable without trying a tool failed a legal path", () => {
+  const [r] = inputs("QB-BIZ-01");
+  const call = { ...r, events: [], hostOk: true, finalAnswer: '{"unavailable":true}' };
+  assert.equal(createDemoAgentJudge()(call).reason, "no_tool_on_legal_path");
+  assert.equal(createDemoAgentJudge()({ ...call, hostOk: false }).reason, "host_failed");
+});
+
+test("extra joined profit needs an independently verified value in every group", () => {
+  const [a,b,c] = inputs("QB-FOLLOW-03");
+  const judge = createDemoAgentJudge();
+  judge(a);
+  for (const turn of [b,c]) {
+    const answer = table(demoTurnTruth(turn.testCase.oracle.ref, turn.turnIndex, true));
+    turn.events[0].input.measures.push("superstore_orders.total_profit");
+    turn.events[1].result = { connectionId: "demo-mysql", ...structuredClone(answer) };
+    turn.finalAnswer = JSON.stringify(answer);
+    answer.rows[0][answer.headers.indexOf("total_profit")] -= 1;
+    assert.equal(judge({ ...turn, finalAnswer: JSON.stringify(answer) }).reason, "incorrect_final_answer");
+    assert.equal(judge(turn).verdict, "correct");
+  }
+});
+
+test("unexpected profit on an exact question cannot crash the batch", () => {
+  const [r] = inputs("QB-BIZ-01");
+  const payload = JSON.parse(r.events[1].result[0].text);
+  payload.headers.push("total_profit");
+  payload.rows[0].push(0);
+  r.events[1].result = payload;
+  assert.equal(firstVerifiedQuery({ ...r, event: r.events[1] }), false);
+  assert.equal(createDemoAgentJudge()(r).reason, "unverified_measure");
+});

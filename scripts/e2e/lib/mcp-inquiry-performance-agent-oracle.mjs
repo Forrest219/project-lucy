@@ -81,8 +81,18 @@ export function inspectReceipts(events) {
   return invalid(calls.size === done.size ? null : "unpaired_request");
 }
 
+function supportsProfit(testCase, index) {
+  return (testCase.id === "QB-FOLLOW-02" && index === 2) ||
+    (testCase.id === "QB-FOLLOW-03" && (index === 1 || index === 2));
+}
+
+function hasProfit(table) {
+  return Array.isArray(table?.headers) && table.headers.includes("total_profit");
+}
+
 function checkQuery({ args, payload }, truth, testCase, turnIndex) {
-  if (testCase.id === "QB-FOLLOW-02" && turnIndex === 2 && payload.headers?.includes("total_profit")) {
+  if (hasProfit(payload)) {
+    if (!supportsProfit(testCase, turnIndex)) return "unverified_measure";
     truth = demoTurnTruth(testCase.oracle.ref, turnIndex, true);
   }
   if (args.segments != null && (!Array.isArray(args.segments) || args.segments.length > 1 ||
@@ -141,6 +151,10 @@ export function createDemoAgentJudge() {
     try { truth = fact(testCase, turnIndex); }
     catch { return missing("independent_truth_unavailable"); }
     if (!truth) return missing("unsupported_turn");
+    // A completed first turn with no Lucy call cannot be a successful
+    // answer on these legal paths, even if it declares itself unavailable.
+    if (turnIndex === 0 && hostOk === true && events.every(e => e.type !== "tool") &&
+        typeof finalAnswer === "string" && finalAnswer.trim()) return wrong("no_tool_on_legal_path");
     const answer = decode(finalAnswer);
     if (!answer) return missing("unstructured_answer");
     const { queries, schemas, reason } = inspectReceipts(events);
@@ -148,7 +162,6 @@ export function createDemoAgentJudge() {
     if (!turnIndex && !schemas.includes("superstore_orders")) return missing("no_source_receipt");
     if (answer.unavailable) return wrong("no_answer_on_legal_path");
     if (!Array.isArray(truth)) {
-      if (!priorValid) return missing("previous_turn_unverified");
       // Both months must already have matched the independent fixture in this session.
       const numeric = v => typeof v === "number" && Number.isFinite(v);
       if (Object.keys(answer).length !== 3 || !Object.keys(truth).every(k => numeric(answer[k]))) {
@@ -156,21 +169,22 @@ export function createDemoAgentJudge() {
       }
       if (answer.previous !== truth.previous || answer.current !== truth.current ||
           Math.abs(answer.changeRatio - truth.changeRatio) > 0.00005) return wrong("incorrect_comparison");
+      if (!priorValid) return missing("previous_turn_unverified");
     } else {
       if (!queries.length) return missing("no_query_receipt");
       if (testCase.id === "QB-FOLLOW-03" && turnIndex > 0 && Array.isArray(answer.rows) &&
           answer.rows.length < truth.length && queries.every(q => q.payload.rows.length < truth.length)) {
         return wrong("incomplete_join_groups");
       }
-      if (!priorValid) return missing("previous_turn_unverified");
       const error = checkQuery(queries.at(-1), truth, testCase, turnIndex);
       if (error) return error === "incorrect_tool_result" ? wrong(error) : missing(error);
-      if (testCase.id === "QB-FOLLOW-02" && turnIndex === 2 && answer.headers?.includes("total_profit")) {
-        if (!queries.at(-1).payload.headers.includes("total_profit")) return missing("unverified_measure");
+      if (hasProfit(answer)) {
+        if (!supportsProfit(testCase, turnIndex) || !hasProfit(queries.at(-1).payload)) return missing("unverified_measure");
         truth = demoTurnTruth(testCase.oracle.ref, turnIndex, true);
       }
       if (!matches({ ...answer, connectionId: "demo-mysql" }, truth) ||
           Object.keys(answer).some(k => !["headers", "rows"].includes(k))) return wrong("incorrect_final_answer");
+      if (!priorValid) return missing("previous_turn_unverified");
     }
     progress.set(key, turnIndex + 1);
     return ok;
