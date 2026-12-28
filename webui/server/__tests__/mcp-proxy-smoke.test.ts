@@ -3093,6 +3093,64 @@ describe("MCP proxy smoke", () => {
     }
   });
 
+  it.each(["manual", "auto"])("IQC-05 legacy fallback resumes the charged session (%s)", async (mode) => {
+    vi.stubEnv("LUCY_QUESTION_BUDGET_SCOPE", "legacy");
+    vi.stubEnv("LUCY_BUDGET_AUTO_ESCAPE", mode === "auto" ? "1" : "0");
+    const forwarded: string[] = [];
+    const upstream = createServer(async (req, res) => {
+      const { id } = JSON.parse(await readRequestBody(req));
+      forwarded.push(id);
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ jsonrpc: "2.0", id, result: {
+        content: [{ type: "text", text: JSON.stringify({ rows: [{ ok: true }], truncated: false }) }]
+      } }));
+    });
+    await new Promise<void>(resolve => upstream.listen(0, "127.0.0.1", resolve));
+    process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";
+    process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
+    const { buildProxy } = await import("../proxy/mcp-proxy");
+    const { server, host } = buildProxy();
+    await new Promise<void>(resolve => server.listen(0, host, resolve));
+    const port = (server.address() as AddressInfo).port;
+    const session = "fallback-" + mode;
+    async function call(id: string, name: string, args: Record<string, unknown>, sid = session) {
+      const response = await fetch(`http://127.0.0.1:${port}/mcp`, {
+        method: "POST", signal: AbortSignal.timeout(5000),
+        headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}`, "x-lucy-session-id": sid },
+        body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } })
+      });
+      expect(response.status).toBe(200);
+      const body = await response.json() as { result: { content: { text: string }[] } };
+      return JSON.parse(body.result.content[0].text);
+    }
+    const query = (id: string) => call(id, "lucy_query", {
+      connectionId: "mysql-aliyun", measures: ["superstore_orders.sales"],
+      dimensions: [{ field: "superstore_orders.region" }], limit: 5, question: id
+    });
+    try {
+      for (let i = 1; i <= 60; i++) expect((await query("charged-" + i)).rows).toHaveLength(1);
+      const next = await query("next");
+      if (mode === "manual") {
+        expect(next.reason).toBe("question_budget_exhausted");
+        expect(next.next_step.mode).toBe("continue");
+        expect(forwarded).not.toContain("next");
+        const args = { token: next.continueToken, mode: "continue" };
+        expect((await call("other", "lucy_continue_question", args, "other-session")).ok).toBe(false);
+        expect(await call("resume", "lucy_continue_question", args)).toMatchObject({ ok: true, declared: true });
+        expect(await call("duplicate", "lucy_continue_question", args)).toMatchObject({ ok: true, idempotent: true });
+        expect((await query("retry")).rows).toHaveLength(1);
+      } else {
+        expect(next.rows).toHaveLength(1);
+      }
+      expect(forwarded).toHaveLength(61);
+      expect(forwarded.at(-1)).toBe(mode === "auto" ? "next" : "retry");
+    } finally {
+      vi.unstubAllEnvs();
+      server.close();
+      upstream.close();
+    }
+  }, 60_000);
+
   // The budget boundary alone requires 60 sequential HTTP round trips plus
   // stop and resume. Bound each request separately from the whole scenario.
   it("enforces Spec 162 question binding, budget, filter pushdown, and applied version", async () => {

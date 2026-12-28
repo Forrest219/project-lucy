@@ -2398,6 +2398,10 @@ export const INQUIRY_QUESTION_MAX_CODEPOINTS = 8000;
 
 const BEGIN_QUESTION_TOOL = "lucy_begin_question";
 
+function legacyBudgetFallback(identity: Identity, sessionId: string | null | undefined): string {
+  return `${identity.tokenHashPrefix ?? "no-token"}:${sessionId ?? "no-session"}`;
+}
+
 type BeginParticipation = "inactive" | "active" | "unknown";
 
 async function classifyBeginParticipation(
@@ -2427,7 +2431,7 @@ async function canRegisterInquiry(
 ): Promise<boolean> {
   if (questionBudgetEnabled()) {
     const identityKey = budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? "");
-    const fallbackScope = `${identity.tokenHashPrefix ?? "no-token"}:${sessionId ?? "no-session"}`;
+    const fallbackScope = legacyBudgetFallback(identity, sessionId);
     const policy = await questionBudget
       .readContinuationPolicy({
         identityKey,
@@ -10306,7 +10310,7 @@ async function writeCertifiedRouteResponse(
     const canBegin = allowedTools.includes("lucy_begin_question") || allowedTools.includes("*");
     // T03b P2：certified-route 与既有入口共用同一 legacy 兜底作用域；
     // stable 模式由 identityKey/sessionId 覆盖，fallbackScope 不参与。
-    const budgetScope = `${identity.tokenHashPrefix ?? "no-token"}:${requestMeta.lucySessionId ?? "no-session"}`;
+    const budgetScope = legacyBudgetFallback(identity, requestMeta.lucySessionId);
     const budgetDecision = await questionBudget.consumePersisted(
       executionTurnId,
       Date.now(),
@@ -11654,7 +11658,7 @@ async function buildDenialRepairPayload(
     } else if (rpcMethod === "tools/call" && toolName && isQuestionDataTool(toolName) && questionBudgetEnabled() && !integrationBudgetExempt) {
       // B16 / B24：持久化预算 + 无 turnId 时按凭证 / 会话级上限兜底。
       // 兜底作用域键取凭证指纹 + 会话，**不因重连或省略 begin_question 而重置**。
-      const budgetScope = `${identity.tokenHashPrefix ?? "no-token"}:${requestMeta.lucySessionId ?? "no-session"}`;
+      const budgetScope = legacyBudgetFallback(identity, requestMeta.lucySessionId);
       const compiledBudget = await effectivePermissions(identity).catch(() => null);
       const allowedTools = compiledBudget && compiledBudget.ok ? (compiledBudget.permissions.tools ?? []) : [];
       // P1-74 / D7：计费问数身份即使未显式授予 continue，也按数据问数能力获得逃生可达。
@@ -11677,9 +11681,7 @@ async function buildDenialRepairPayload(
       );
       // REQ-0125 案 A：触顶后内联 continue／new_question，避免合法长会话断用。
       if (budgetDecision.action === "stop" && budgetAutoEscapeEnabled()) {
-        const declareScopeKey = questionBudgetScopeMode() === "stable"
-          ? budgetScopeKey(identityKeyForBudget, requestMeta.lucySessionId)
-          : `turn:${executionTurnId ?? "none"}`;
+        const declareScopeKey = questionBudget.resolveScopeKey(executionTurnId, budgetScope, consumeOpts);
         const auto = await applyBudgetAutoEscape({
           budget: questionBudget,
           decision: budgetDecision,
@@ -12423,11 +12425,13 @@ async function buildDenialRepairPayload(
         : typeof args.mode === "string"
           ? (args.mode as ContinuationMode)
           : undefined;
-      const scopeKey = budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? "");
+      // IQC-05: a registration-only correlation key is not an execution turn.
+      const budgetSessionId = requestMeta.lucySessionId;
       const declared = await questionBudget.declareContinuation(
-        questionBudgetScopeMode() === "stable"
-          ? budgetScopeKey(scopeKey, requestMeta.lucySessionId)
-          : `turn:${executionTurnId ?? "none"}`,
+        questionBudget.resolveScopeKey(executionTurnId, legacyBudgetFallback(identity, budgetSessionId), {
+          identityKey: budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? ""),
+          sessionId: budgetSessionId
+        }),
         token,
         Date.now(),
         mode
