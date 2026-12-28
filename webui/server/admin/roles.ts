@@ -482,7 +482,7 @@ async function writeGateTrace(
 ): Promise<void> {
   try {
     const db = await getAuditDb();
-    recordAccessGovernanceGateEvent({
+    await recordAccessGovernanceGateEvent({
       database: db,
       decision,
       overrideEvaluation: override ? { ok: override.ok } : undefined,

@@ -70,7 +70,7 @@ async function handleRecovery(
   }
   const actions = await allowed(active);
   if (action !== "inspect" && !actions.includes(action)) missing();
-  if (action !== "inspect") store.beginRecovery(op.operation_id,action,{
+  if (action !== "inspect") await store.beginRecovery(op.operation_id,action,{
     ...auditActorFields(actor),changeType:"metric_recovery",filePath:"metrics",assetKind:"semantic",source:"webui"
   });
   try {
@@ -86,7 +86,7 @@ async function handleRecovery(
     });
     if (!verified) missing();
   } catch (error) {
-    store.failRecovery(op.operation_id);
+    await store.failRecovery(op.operation_id);
     throw error;
   }
   if (action !== "inspect") clearMetricHealthCache();
@@ -241,7 +241,7 @@ async function dispatch(req:FastifyRequest, original?:string, batch?:ImportInput
       if (dryRun) {
         if (planId) invalid();
         const expiry = Date.now()+300_000;
-        const confirm_digest = store.plan(id,plan,expiry);
+        const confirm_digest = await store.plan(id,plan,expiry);
         return {status:200,data:{...report,preview:{ operation_id:id,confirm_digest,base_revision:plan.base_revision,
           expires_at:new Date(expiry).toISOString(),required_actions:plan.required_actions,targets,
           diff:{ changed:plan.required_actions },impact:{ high:plan.high_impact, affected_domains:domains } }}};
@@ -251,7 +251,7 @@ async function dispatch(req:FastifyRequest, original?:string, batch?:ImportInput
       if (!images.length && report) return {status:200,data:{ ...report,dryRun:false }};
       const finalDuty = await refresh(root,duty.uid);
       if (finalDuty.policy.digest !== current.policy.digest || !await permitted(finalDuty,plan,true)) stale();
-      store.claim(id,key!,hash,metricIntent(id,images),{
+      await store.claim(id,key!,hash,metricIntent(id,images),{
         ...auditActorFields(actor),changeType:"metric_maintenance",filePath:"metrics",assetKind:"semantic",source:"webui",
         operation:plan.required_actions.join(","),targetId:id,
         oldSummary:{ revision:plan.base_revision },newSummary:{ actions:plan.required_actions,count:targets.length }

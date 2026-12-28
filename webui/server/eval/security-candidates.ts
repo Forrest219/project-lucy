@@ -170,7 +170,7 @@ async function writeCandidateTrace(row: SecurityEvalCandidateRow, relation: Evid
     const auditDb = await getAuditDb();
     const traceId = row.source_trace_id || `security-eval-${row.event_hash.slice(0, 12)}`;
     const now = new Date().toISOString();
-    const eventId = writeTraceEvent(auditDb, {
+    const eventId = await writeTraceEvent(auditDb, {
       traceId,
       spanId: `security-eval-${randomUUID().slice(0, 8)}`,
       spanType: "eval_run",
@@ -187,7 +187,7 @@ async function writeCandidateTrace(row: SecurityEvalCandidateRow, relation: Evid
       },
       artifactHashes: [row.event_hash]
     });
-    writeEvidenceEvents(auditDb, [
+    await writeEvidenceEvents(auditDb, [
       {
         traceEventId: eventId,
         traceId,

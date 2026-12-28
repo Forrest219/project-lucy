@@ -2,6 +2,7 @@ import type Database from "better-sqlite3";
 import { readPendingCutoffAtRevision } from "./wal-runtime-receipts.js";
 import { hasOtherPendingCatalogGuard } from "./wal-guard-authority.js";
 import type { PolicyDependencies, PolicyRevisionNotice } from "./policy-revisions.js";
+import { isWalAdmissionOpen } from "./wal-admission.js";
 
 type AuthorityRevisions = Readonly<{
   policyRev: number;
@@ -68,7 +69,7 @@ function sameRevisions(left: AuthorityRevisions, right: WalCommitBaseline): bool
 }
 
 export function commitPreparedWalRevision(db: Database.Database, change: PreparedWalChange): WalCommitOutcome {
-  if (db.inTransaction) return { status: "not_committed", code: "INCONSISTENT_AUTHORITY" };
+  if (db.inTransaction && !isWalAdmissionOpen(db)) return { status: "not_committed", code: "INCONSISTENT_AUTHORITY" };
   const { operationId, actor, requestDigest, expected, deps, guardGeneration } = change;
   const started = performance.now();
   const notCommitted = (code: Refusal): WalCommitOutcome => ({ status: "not_committed", code });
@@ -149,7 +150,8 @@ export function commitPreparedWalRevision(db: Database.Database, change: Prepare
     // A constraint rejected before COMMIT can be proved rolled back. The guard
     // still needs its own durable not-committed transition before release.
     const code = error instanceof Error && "code" in error ? error.code : undefined;
-    if (!readyToCommit && !db.inTransaction && typeof code === "string" && code.startsWith("SQLITE_CONSTRAINT_")) {
+    if (!readyToCommit && (!db.inTransaction || isWalAdmissionOpen(db)) &&
+        typeof code === "string" && code.startsWith("SQLITE_CONSTRAINT_")) {
       try {
         const current = readRevisions(db);
         const pending = db.prepare(`SELECT 1 FROM idempotency_keys AS claim

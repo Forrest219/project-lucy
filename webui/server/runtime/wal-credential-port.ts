@@ -4,6 +4,7 @@ import type { AccessColdSnapshot } from "../access-store/types.js";
 import type { WalConnection } from "../access-store/wal-schema.js";
 import { delegatedReceipt, type DelegatedReceipt } from "../access-store/wal-delegated-receipt.js";
 import type { WalAccessWriteService, WalTokenChange } from "../access-store/wal-write-service.js";
+import { admitWalWrite } from "../access-store/wal-admission.js";
 import type { YamlUser } from "../admin/access-config.js";
 
 type Identity = { operationId: string; actor: string; requestDigest: string; keyHash: string };
@@ -82,13 +83,14 @@ export function createCredentialWalPort(input: {
     },
     // A durable dispatch fence precedes the only socket write. Death after
     // the fence is ambiguous; no recovery or replay path sends again.
-    mark(identity: Identity, rev: number, delivery: Exclude<Delivery, "not_sent">) {
-      const result = db.prepare(`UPDATE idempotency_keys SET receipt=json_set(receipt,'$.delivery',?), updated_at=?
-        WHERE operation_id=? AND actor=? AND request_digest=? AND status='committed' AND runtime_ack=1
-          AND policy_rev=? AND policy_rev=(SELECT policy_rev FROM authority_metadata WHERE singleton=1)
-          AND json_extract(receipt,'$.delegated.action')='issue'
-          AND json_extract(receipt,'$.delivery') IS ?`).run(delivery, new Date().toISOString(),
-          identity.operationId, identity.actor, identity.requestDigest, rev, delivery === "received" ? "unconfirmed" : null);
+    async mark(identity: Identity, rev: number, delivery: Exclude<Delivery, "not_sent">) {
+      const result = await admitWalWrite(db, "wal-receipt", () =>
+        db.prepare(`UPDATE idempotency_keys SET receipt=json_set(receipt,'$.delivery',?), updated_at=?
+          WHERE operation_id=? AND actor=? AND request_digest=? AND status='committed' AND runtime_ack=1
+            AND policy_rev=? AND policy_rev=(SELECT policy_rev FROM authority_metadata WHERE singleton=1)
+            AND json_extract(receipt,'$.delegated.action')='issue'
+            AND json_extract(receipt,'$.delivery') IS ?`).run(delivery, new Date().toISOString(),
+            identity.operationId, identity.actor, identity.requestDigest, rev, delivery === "received" ? "unconfirmed" : null));
       if (result.changes !== 1) throw new Error("credential_dispatch_unconfirmed");
     }
   };

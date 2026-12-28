@@ -491,9 +491,9 @@ export interface RecordAccessGovernanceGateEventInput {
  * Failure to write is non-fatal (matches `trace-evidence` hot-path rule);
  * we re-throw so verification scripts can count failures.
  */
-export function recordAccessGovernanceGateEvent(
+export async function recordAccessGovernanceGateEvent(
   input: RecordAccessGovernanceGateEventInput
-): { gateEventId: number; overrideEventId: number | null; evidenceIds: number[] } {
+): Promise<{ gateEventId: number; overrideEventId: number | null; evidenceIds: number[] }> {
   const now = new Date().toISOString();
   const status = input.decision.decision === "allow"
     ? "ok"
@@ -509,7 +509,7 @@ export function recordAccessGovernanceGateEvent(
     .slice(0, 32)
     .map((ref) => hashArtifact(ref));
 
-  const gateEventId = writeTraceEvent(input.database, {
+  const gateEventId = await writeTraceEvent(input.database, {
     traceId: input.decision.traceId,
     spanId: `gate-${randomUUID().slice(0, 8)}`,
     spanType: "publish_gate",
@@ -543,11 +543,11 @@ export function recordAccessGovernanceGateEvent(
     evidenceRef: ref.ref,
     relation: ref.relation as EvidenceRelation
   }));
-  let evidenceIds = evidenceInputs.length > 0 ? writeEvidenceEvents(input.database, evidenceInputs) : [];
+  let evidenceIds = evidenceInputs.length > 0 ? await writeEvidenceEvents(input.database, evidenceInputs) : [];
 
   let overrideEventId: number | null = null;
   if (input.overrideEvaluation?.ok && input.overrideRequest) {
-    overrideEventId = writeTraceEvent(input.database, {
+    overrideEventId = await writeTraceEvent(input.database, {
       traceId: input.decision.traceId,
       spanId: `gate-override-${randomUUID().slice(0, 8)}`,
       parentSpanId: `gate-${gateEventId}`,
@@ -573,7 +573,7 @@ export function recordAccessGovernanceGateEvent(
         identityProvider: approver.identityProvider ?? null
       }))
     };
-    const overrideEvidenceIds = writeEvidenceEvents(input.database, [
+    const overrideEvidenceIds = await writeEvidenceEvents(input.database, [
       {
         traceEventId: overrideEventId,
         traceId: input.decision.traceId,

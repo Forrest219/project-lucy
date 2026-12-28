@@ -79,8 +79,8 @@ describe("T03b appendAssociationRevision", () => {
 
   afterEach(() => db?.close());
 
-  it("inserts and returns a serialized row", () => {
-    const row = appendAssociationRevision(db, {
+  it("inserts and returns a serialized row", async () => {
+    const row = await appendAssociationRevision(db, {
       originalTurnId: "turn-1",
       effectiveTurnId: "turn-1",
       originalAssociationStatus: "session_bound",
@@ -101,8 +101,8 @@ describe("T03b appendAssociationRevision", () => {
     expect(typeof stored.ts).toBe("string");
   });
 
-  it("rejects duplicate (original_turn_id, attribution_rule_version) — UNIQUE constraint", () => {
-    appendAssociationRevision(db, {
+  it("rejects duplicate (original_turn_id, attribution_rule_version) — UNIQUE constraint", async () => {
+    await appendAssociationRevision(db, {
       originalTurnId: "turn-2",
       effectiveAssociationStatus: "confirmed",
       reason: "audit",
@@ -113,7 +113,7 @@ describe("T03b appendAssociationRevision", () => {
       instanceId: null,
       instanceStartGeneration: null
     });
-    expect(() =>
+    await expect(
       appendAssociationRevision(db, {
         originalTurnId: "turn-2",
         effectiveAssociationStatus: "conflict",
@@ -125,11 +125,11 @@ describe("T03b appendAssociationRevision", () => {
         instanceId: null,
         instanceStartGeneration: null
       })
-    ).toThrow(/UNIQUE/);
+    ).rejects.toThrow(/UNIQUE/);
   });
 
-  it("rejects unknown actor_kind (preventing body.actor impersonation, EA-11)", () => {
-    expect(() =>
+  it("rejects unknown actor_kind (preventing body.actor impersonation, EA-11)", async () => {
+    await expect(
       appendAssociationRevision(db, {
         originalTurnId: "turn-3",
         effectiveAssociationStatus: "confirmed",
@@ -141,11 +141,11 @@ describe("T03b appendAssociationRevision", () => {
         instanceId: null,
         instanceStartGeneration: null
       })
-    ).toThrow(/actorKind/);
+    ).rejects.toThrow(/actorKind/);
   });
 
-  it("rejects empty required fields", () => {
-    expect(() =>
+  it("rejects empty required fields", async () => {
+    await expect(
       appendAssociationRevision(db, {
         originalTurnId: "",
         effectiveAssociationStatus: "confirmed",
@@ -157,8 +157,8 @@ describe("T03b appendAssociationRevision", () => {
         instanceId: null,
         instanceStartGeneration: null
       })
-    ).toThrow(/originalTurnId/);
-    expect(() =>
+    ).rejects.toThrow(/originalTurnId/);
+    await expect(
       appendAssociationRevision(db, {
         originalTurnId: "turn-x",
         effectiveAssociationStatus: "",
@@ -170,12 +170,12 @@ describe("T03b appendAssociationRevision", () => {
         instanceId: null,
         instanceStartGeneration: null
       })
-    ).toThrow(/effectiveAssociationStatus/);
+    ).rejects.toThrow(/effectiveAssociationStatus/);
   });
 
-  it("allows person / automation / system actor_kinds", () => {
+  it("allows person / automation / system actor_kinds", async () => {
     for (const kind of ["person", "automation", "system"]) {
-      const row = appendAssociationRevision(db, {
+      const row = await appendAssociationRevision(db, {
         originalTurnId: `turn-${kind}`,
         effectiveAssociationStatus: "confirmed",
         reason: "audit",

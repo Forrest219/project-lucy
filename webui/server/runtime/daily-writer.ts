@@ -148,7 +148,19 @@ export type DailySqliteOperation =
   | "notifications"
   | "security-account"
   | "security-operation"
-  | "wiki-access";
+  | "wiki-access"
+  | "wal-claim"
+  | "wal-guard"
+  | "wal-commit"
+  | "wal-receipt"
+  | "wal-release"
+  | "trace-write"
+  | "trace-purge"
+  | "association-revision"
+  | "ingress-reconcile"
+  | "detail-fetch"
+  | "model-usage"
+  | "shared-operation";
 
 export type DailyFileOperation =
   | "file-write"
