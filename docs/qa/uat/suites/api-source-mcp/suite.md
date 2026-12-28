@@ -1,5 +1,7 @@
 # UAT-SUITE-API-SOURCE-MCP · 上游只读 API 直连与 MCP 问数
 
+> **[验证边界](cases.md#验证边界)**　暂停同条件整轮探索。诊断对照不替代正式验收。
+
 | 元数据 | 内容 |
 |---|---|
 | 需求 | [REQ-0207](../../../../backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md) · [v0.47.0 核心候选](../../../../roadmap/README.md#req0207) |

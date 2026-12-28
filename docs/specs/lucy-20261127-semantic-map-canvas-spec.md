@@ -17,6 +17,8 @@
 | 实施主体 | Lucy WebUI＋只读投影 API；不改 KTX；**无写盘 API** |
 | 输出位置 | `docs/specs/lucy-20261127-semantic-map-canvas-spec.md` |
 
+> **[2026-12-28 投入决定](../backlog/entries/REQ-0121-semantic-map-canvas.md#来源与背景)**　暂缓独立画布。画像中的治理效率提升仍待真实任务对照。保留 v1.0 终稿、S2 和原规模合同。 [验证步骤](../qa/uat/suites/semantic-map/cases.md#验证边界)
+
 ### Changelog
 
 | 版本 | 变更 |
