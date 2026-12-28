@@ -21,7 +21,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
+import timers from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
 
@@ -686,6 +686,16 @@ function defaultClock() {
   return { now: () => Date.now() };
 }
 
+// Node timers round fractional delays down. Never dispatch before an offered
+// arrival, or count a timer that woke early as a complete effective window.
+async function waitUntil(clock, deadlineMs) {
+  for (;;) {
+    const remaining = deadlineMs - clock.now();
+    if (remaining <= 0) return;
+    await timers.setTimeout(Math.ceil(remaining));
+  }
+}
+
 function blocked(reason, problems, extra = {}) {
   return {
     scenarioId: SOAK_SCENARIO_ID,
@@ -762,7 +772,8 @@ export async function runSoakScenario(options = {}) {
       "host does not support multi-turn chains; SOAK/LONG_FOLLOW stay BLOCKED (D19), no self-made questions and no direct-script downgrade"
     ], { runId, effectiveWindowSeconds, identityCount });
   }
-  if (hostConcurrencyQuota != null && Number(hostConcurrencyQuota) < identityCount) {
+  if ((realtime || hostConcurrencyQuota != null) &&
+      (!Number.isSafeInteger(Number(hostConcurrencyQuota)) || Number(hostConcurrencyQuota) < identityCount)) {
     return blocked("provider_unavailable", [
       `host concurrency quota ${hostConcurrencyQuota} < ${identityCount} identities; SOAK is BLOCKED (D21⑦), the identity count is never reduced`
     ], { runId, effectiveWindowSeconds, identityCount });
@@ -784,9 +795,11 @@ export async function runSoakScenario(options = {}) {
   //    Checked before anything else that would let the run start: an
   //    unreachable plan is BLOCKED, and the window count / identity count are
   //    never reduced to make it reachable.
+  const chainIdentities = new Set(realtime ? (chainOptions?.instances ?? []).map(({ identityId }) => identityId) : []);
+  const arrivalIdentities = identities.filter(({ identityId }) => !chainIdentities.has(identityId));
   const reachability = checkSampleReachability({
     arrival,
-    identities,
+    identities: arrivalIdentities,
     windows: { count: windowCount, seconds: windowSeconds },
     longChainIdentities: chainOptions?.chainIdentityCount ?? chainOptions?.executeCount ?? 0
   });
@@ -848,12 +861,11 @@ export async function runSoakScenario(options = {}) {
   }
 
   // 5. arrival plan + arrival-model check ---------------------------------
-  const chainIdentities = new Set(realtime ? (chainOptions?.instances ?? []).map(({ identityId }) => identityId) : []);
   let plan = arrivalPlan;
   if (!plan) {
     plan = generateArrivalPlan({
       arrival,
-      identities: identities.filter(({ identityId }) => !chainIdentities.has(identityId)),
+      identities: arrivalIdentities,
       windows: { count: windowCount, seconds: windowSeconds },
       startAtMs: realtime ? clock.now() : 0
     });
@@ -916,7 +928,7 @@ export async function runSoakScenario(options = {}) {
   const dispatchArrival = async (arrivalEntry) => {
     const offeredAtMs = arrivalEntry.offeredAtMs;
     const nextFreeAt = identityNextFreeAt.get(arrivalEntry.identityId);
-    if (realtime) await sleep(Math.max(0, offeredAtMs - clock.now()));
+    if (realtime) await waitUntil(clock, offeredAtMs);
     const dispatchedAtMs = realtime ? clock.now() : Math.max(offeredAtMs, nextFreeAt ?? offeredAtMs);
     const dispatchLagMs = dispatchedAtMs - offeredAtMs;
     const base = {
@@ -971,7 +983,10 @@ export async function runSoakScenario(options = {}) {
       activeIdentities.delete(arrivalEntry.identityId);
     }
     const reported = finiteOrNull(result?.wallClockMs ?? result?.turnWallClockMs);
-    const wallClockMs = reported ?? Math.max(0, clock.now() - dispatchedAtMs);
+    // In real time include session startup, dispatch and answer validation.
+    const wallClockMs = realtime
+      ? Math.max(reported ?? 0, clock.now() - dispatchedAtMs)
+      : reported ?? Math.max(0, clock.now() - dispatchedAtMs);
     const endedAtMs = dispatchedAtMs + wallClockMs;
     identityNextFreeAt.set(arrivalEntry.identityId, endedAtMs);
     dispatchedCount += 1;
@@ -1000,7 +1015,7 @@ export async function runSoakScenario(options = {}) {
     [chainResult] = await Promise.all([
       executeChains,
       Promise.all(plan.arrivals.map(dispatchArrival)),
-      sleep(Math.max(0, deadlineMs - clock.now()))
+      waitUntil(clock, deadlineMs)
     ]);
     turns.sort((a, b) => a.offeredAtMs - b.offeredAtMs || a.attemptId.localeCompare(b.attemptId));
   } else {
@@ -1320,7 +1335,8 @@ export async function executeChainInstances({
     }
     const turns = [];
     for (const turn of template.turns ?? []) {
-      if (deadlineMs != null && clock.now() >= deadlineMs) break;
+      const dispatchedAtMs = clock.now();
+      if (deadlineMs != null && dispatchedAtMs >= deadlineMs) break;
       let result;
       try {
         result = await turnExecutor({
@@ -1347,8 +1363,10 @@ export async function executeChainInstances({
         continue;
       }
       const reported = finiteOrNull(result?.wallClockMs ?? result?.turnWallClockMs);
-      const wallClockMs = reported ?? 0;
+      const endedAtMs = clock.now();
+      const wallClockMs = deadlineMs == null ? reported ?? 0 : Math.max(reported ?? 0, endedAtMs - dispatchedAtMs);
       turns.push({
+        ...(deadlineMs == null ? {} : { dispatchedAtMs, endedAtMs }),
         turnIndex: Number.isInteger(result?.turnIndex) ? result.turnIndex : turn.turnIndex,
         processId: result?.processId ?? session?.processId ?? null,
         hostSessionId: result?.hostSessionId ?? session?.hostSessionId ?? null,

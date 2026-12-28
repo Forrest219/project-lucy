@@ -24,6 +24,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { isDeepStrictEqual } from "node:util";
 import { fileURLToPath } from "node:url";
 
 import { parse as parseYaml } from "yaml";
@@ -43,6 +44,13 @@ import { followControl } from "./lib/mcp-inquiry-performance-demo-oracle.mjs";
 import { resolveTokenRef } from "./lib/mcp-compatibility-client.mjs";
 import {
   ABSOLUTE_BUDGETS,
+  AGENT_RELATIVE,
+  P95_MIN_SAMPLE_COUNT,
+  TURN_WALL_CLOCK_HARD_LIMIT_MS,
+  checkSampleReachability,
+  judgeWindowsByClass,
+  median,
+  nearestRank,
   aggregatePerformance,
   judgeLongFollowScenario,
   mapOwnerBudgetClass,
@@ -50,6 +58,14 @@ import {
 } from "./lib/mcp-inquiry-performance.mjs";
 import {
   SCALE_BASELINE_RELATIVE_PATH,
+  buildWindowRecords,
+  generateArrivalPlan,
+  judgeArrivalModel,
+  judgeRoleFairness,
+  loadLongFollowPack,
+  planChainInstances,
+  selectChainInstances,
+  summarizeArrivalDistribution,
   parseArrivalModelFromScaleBaseline,
   runLongFollowScenario,
   runSoakScenario
@@ -583,6 +599,52 @@ export function concurrencyLanes(scenario) {
   return 1;
 }
 
+/** Replay actual transport overlap and per-role budgets for one C20/C50 group. */
+export function verifyMcpConcurrency(attempts, plan) {
+  const blocked = reason => ({ verdict: "BLOCKED", reasons: [reason] });
+  const lanes = plan?.lanes;
+  if (!Number.isInteger(lanes) || lanes <= 1 || !Array.isArray(attempts) || !attempts.length) {
+    return blocked("missing concurrent MCP plan or attempts");
+  }
+  const tracker = createInFlightTracker();
+  const seen = new Set();
+  const identities = new Map();
+  const items = new Map();
+  for (const attempt of attempts) {
+    const { concurrency, identityId, roleClass, roleCategory, planItemId } = attempt ?? {};
+    const laneId = concurrency?.laneId;
+    const match = /^lane-(\d+)-a(\d+)-r\d+$/.exec(laneId);
+    const slot = Number(match?.[1]);
+    const index = Number(match?.[2]) - 1;
+    if (!match || slot !== index % lanes || !identityId || !roleClass || roleCategory !== roleClass ||
+        concurrency.plannedLanes !== lanes || !Array.isArray(concurrency.receipts) || !concurrency.receipts.length ||
+        (identities.has(slot) && !isDeepStrictEqual(identities.get(slot), { identityId, roleClass })) ||
+        !planItemId || (items.has(index) && items.get(index) !== planItemId)) {
+      return blocked("inconsistent MCP roster or lane evidence");
+    }
+    identities.set(slot, { identityId, roleClass });
+    items.set(index, planItemId);
+    for (const receipt of concurrency.receipts) {
+      if (!receipt?.receiptId || seen.has(receipt.receiptId) || receipt.laneId !== laneId ||
+          !Number.isFinite(receipt.admittedAtMs) || !Number.isFinite(receipt.settledAtMs) ||
+          receipt.settledAtMs < receipt.admittedAtMs || receipt.outcome !== "response") {
+        return blocked("missing, reused or malformed MCP admission receipt");
+      }
+      seen.add(receipt.receiptId);
+      tracker.receipts.push(receipt);
+    }
+  }
+  const planned = Math.max(lanes * plan.waves, sampleFloorFor(plan.scenario, "formal"));
+  if (items.size !== planned || new Set(items.values()).size !== planned || Math.max(...items.keys()) !== planned - 1 ||
+      new Set([...identities.values()].map(i => i.identityId)).size !== lanes ||
+      new Set([...identities.values()].map(i => i.roleClass)).size < 2 ||
+      tracker.computeInFlight().peakLanes !== lanes) {
+    return blocked("concurrent MCP group lacks planned identities, roles, attempts or simultaneous receipts");
+  }
+  const fairness = summarizeRoleFairness(attempts);
+  return { verdict: fairness.fair ? "PASS" : "FAIL", reasons: fairness.reasons };
+}
+
 /**
  * Sample floor for a scenario and tier (Spec D6).
  * @param {object} scenario
@@ -740,29 +802,191 @@ export function runSoakLongFollowDryRun(options, deps = {}) {
   };
 }
 
-/**
- * Map a lane verdict onto the total verdict vocabulary (§6.3).
- *
- * A passing lane run is SEED_ONLY, never PASS: the relative baseline gate for
- * the window/chain scenarios is not part of this lane, so the run can never
- * become release evidence here (D8 / §6.3).
- */
-function laneStatus(verdict, reasons) {
-  if (verdict === "FAIL") return "FAIL";
-  if (verdict === "BLOCKED") return "BLOCKED";
-  return "SEED_ONLY";
+function validPressureTurn(turn) {
+  return turn?.outcome === "correct" && !turn.timedOut && !turn.error &&
+    Number.isFinite(turn.wallClockMs) && turn.wallClockMs >= 0 &&
+    turn.wallClockMs <= TURN_WALL_CLOCK_HARD_LIMIT_MS;
+}
+
+// D8 uses the same grouping and two thresholds for an accepted reference and
+// for upgrade PRE. Keep every observation, including a missing or invalid one.
+export function comparePressureLane(trigger, baselineReport, currentLane) {
+  const soak = trigger === "soak";
+  const baseline = soak ? baselineReport?.soak : baselineReport?.longFollow;
+  const checks = [];
+  const reasons = [];
+  function collect(lane, side) {
+    const records = soak ? lane?.windowRecords : lane?.chains;
+    const groups = new Map();
+    const seen = new Set();
+    if (!Array.isArray(records) || !records.length || (lane.verdict && lane.verdict !== "PASS")) {
+      reasons.push(`${trigger}: missing or unsuccessful ${side} evidence`);
+      return groups;
+    }
+    for (const record of records) {
+      const key = soak ? `SOAK/${record?.windowIndex}` : `LONG_FOLLOW/${record?.templateId}/${record?.identityId}`;
+      const named = soak ? Number.isInteger(record?.windowIndex) && record.windowIndex >= 0
+        : record?.templateId && record.identityId;
+      if (!named || seen.has(key) || !Array.isArray(record.turns) || !record.turns.length) {
+        reasons.push(`${key}: invalid or duplicate ${side} record`);
+        continue;
+      }
+      seen.add(key);
+      for (const turn of record.turns) {
+        if (!validPressureTurn(turn) || (soak && !["simple", "complex"].includes(turn.budgetClass))) {
+          reasons.push(`${key}: invalid ${side} turn`);
+          break;
+        }
+        const group = soak ? `${key}/${turn.budgetClass}` : key;
+        if (!groups.has(group)) groups.set(group, []);
+        groups.get(group).push(turn.wallClockMs);
+      }
+    }
+    return groups;
+  }
+  if (!["soak", "long_follow"].includes(trigger) || (baseline?.runId && baseline.runId === currentLane?.runId)) {
+    return { verdict: "BLOCKED", checks, reasons: ["pressure comparison requires a supported lane and distinct runs"] };
+  }
+  const before = collect(baseline, "baseline");
+  const after = collect(currentLane, "current");
+  for (const key of new Set([...before.keys(), ...after.keys()])) {
+    const left = before.get(key) ?? [];
+    const right = after.get(key) ?? [];
+    if (!left.length || left.length !== right.length) {
+      const reason = `${key}: incomparable sample counts ${left.length} and ${right.length}`;
+      checks.push({ key, verdict: "BLOCKED", reason });
+      reasons.push(reason);
+      continue;
+    }
+    const metrics = [["median", median(left), median(right)]];
+    if (left.length >= P95_MIN_SAMPLE_COUNT) metrics.push(["p95", nearestRank(left, 95), nearestRank(right, 95)]);
+    for (const [metric, preMs, postMs] of metrics) {
+      const delta = postMs - preMs;
+      const regressed = delta > AGENT_RELATIVE.absMs && delta > preMs * AGENT_RELATIVE.ratio;
+      checks.push({ key, metric, preMs, postMs, verdict: regressed ? "FAIL" : "PASS" });
+      if (regressed) reasons.push(`${key}: ${metric} regressed from ${preMs}ms to ${postMs}ms`);
+    }
+  }
+  const verdict = checks.some((c) => c.verdict === "FAIL") ? "FAIL" : reasons.length ? "BLOCKED" : "PASS";
+  return { verdict, checks, reasons };
 }
 
 /**
- * Execute the SOAK / LONG_FOLLOW lane.
- *
- * The real execution path is complete but is not run by this task (no run was
- * authorized): the clock, the identity roster, the host session factory and
- * the single-turn executor are injected, so a unit test drives it with fakes.
- *
- * @param {object} options
- * @param {object} [deps]
+ * Rebuild the formal SOAK plan, windows and LONG_FOLLOW instances from their
+ * owners. The summary flags and the repeated copies in formal.json are claims,
+ * not substitutes for the underlying turns (D18–20, D23).
  */
+export function verifyPressureEvidence(report, { runId, packDigest } = {}) {
+  const blocked = (reason) => ({ verdict: "BLOCKED", reasons: [reason] });
+  const { soak, longFollow } = report ?? {};
+  if (!runId || !packDigest || soak?.runId !== runId || longFollow?.runId !== runId ||
+      soak.scenarioId !== "SOAK" || longFollow.scenarioId !== "LONG_FOLLOW" ||
+      longFollow.reused !== true || !Array.isArray(soak.chains) || !isDeepStrictEqual(soak.chains, longFollow.chains)) {
+    return blocked("SOAK and LONG_FOLLOW require identical chain evidence from the same formal run");
+  }
+  const contract = loadScenarioContract();
+  const { plan, arrival } = buildSoakLanePlan({ scenario: contract.scenarios.find(s => s.scenarioId === "SOAK"), contract });
+  const scenario = contract.scenarios.find(s => s.scenarioId === "LONG_FOLLOW");
+  const { pack, digest, ok } = loadLongFollowPack();
+  if (!ok || !arrival || digest !== packDigest || scenario?.packDigest !== digest) {
+    return blocked("missing arrival model or mismatched frozen long-follow pack");
+  }
+  const { identityCount, windows, drainMs } = plan;
+  const { startedAtMs: startAtMs, finishedAtMs, identityIds, turns, chains } = soak;
+  const seconds = windows.count * windows.seconds;
+  const deadline = startAtMs + seconds * 1000;
+  if (!Number.isFinite(startAtMs) || !Number.isFinite(finishedAtMs) || finishedAtMs < deadline ||
+      seconds < plan.minEffectiveSeconds || soak.effectiveWindowSeconds !== seconds ||
+      !isDeepStrictEqual(soak.windows, windows) || !Array.isArray(identityIds) ||
+      identityIds.length !== identityCount || soak.identityCount !== identityCount ||
+      new Set(identityIds).size !== identityCount || !Array.isArray(turns) || !turns.length) {
+    return blocked("incomplete real-time SOAK window, roster or turn evidence");
+  }
+  const sessions = new Map();
+  const roles = new Map();
+  for (const item of [...chains, ...turns]) {
+    if (typeof item?.identityId !== "string" || !item.identityId || !item.processId || !item.hostSessionId ||
+        !pack.cases.some(c => c.identity === item.roleClass) ||
+        (roles.has(item.identityId) && roles.get(item.identityId) !== item.roleClass) ||
+        (sessions.has(item.identityId) && sessions.get(item.identityId) !== item.hostSessionId)) {
+      return blocked("missing or inconsistent pressure identity / role / host session");
+    }
+    roles.set(item.identityId, item.roleClass);
+    sessions.set(item.identityId, item.hostSessionId);
+  }
+  if (roles.size !== identityCount || identityIds.some(id => !roles.has(id)) || new Set(sessions.values()).size !== identityCount) {
+    return blocked("SOAK requires one independent host session per planned identity");
+  }
+  const identities = identityIds.map(identityId => ({ identityId, roleClass: roles.get(identityId) }));
+  const { instances } = planChainInstances({ pack, identities, runId });
+  const selected = selectChainInstances(instances, Math.ceil(identityCount * scenario.chainInstanceRatio));
+  if (chains.length !== selected.length || [soak, longFollow].some(lane => lane.plannedChainCount !== identityCount)) {
+    return blocked("long-follow chain denominator differs from the formal plan");
+  }
+  for (const instance of selected) {
+    const chain = chains.find(c => c.chainId === instance.chainId);
+    const template = pack.cases.find(c => c.id === instance.templateId);
+    const { budgetClass } = mapOwnerBudgetClass(template.budgetClass);
+    if (!chain || Object.entries(instance).some(([key, value]) => chain[key] !== value) ||
+        chain.packDigest !== packDigest || !Array.isArray(chain.turns) || chain.turns.length !== template.turns.length ||
+        chain.turns.some((t, i) => !validPressureTurn(t) || t.turnIndex !== template.turns[i].turnIndex ||
+          t.questionRef !== template.turns[i].oracle.ref || t.cacheState !== "warm" || t.budgetClass !== budgetClass ||
+          t.processId !== chain.processId || t.hostSessionId !== chain.hostSessionId ||
+          !Number.isFinite(t.dispatchedAtMs) || t.dispatchedAtMs < (chain.turns[i - 1]?.endedAtMs ?? startAtMs) ||
+          t.endedAtMs !== t.dispatchedAtMs + t.wallClockMs || t.endedAtMs > deadline)) {
+      return blocked(`incomplete or inconsistent LONG_FOLLOW evidence for ${instance.chainId}`);
+    }
+  }
+  const judgement = judgeLongFollowScenario({ chains, plannedChainCount: identityCount, expectedPackDigest: digest });
+  if (judgement.verdict !== "PASS") return { verdict: judgement.verdict, reasons: judgement.reasons };
+  if (soak.chainVerdict !== "PASS" || soak.chainReasons?.length || !isDeepStrictEqual(longFollow.chainJudgement, judgement) ||
+      [soak, longFollow].some(lane => lane.requiredChains !== judgement.requiredChains ||
+        lane.validChains !== judgement.validChains || lane.verdict !== "PASS" || lane.reasons?.length)) {
+    return blocked("pressure verdict or long-follow counts disagree with the chain evidence");
+  }
+
+  const ordinary = identities.filter(id => !selected.some(chain => chain.identityId === id.identityId));
+  const reachability = checkSampleReachability({ arrival, identities: ordinary, windows, longChainIdentities: selected.length });
+  const expected = generateArrivalPlan({ arrival, identities: ordinary, windows, startAtMs });
+  const distribution = summarizeArrivalDistribution(expected);
+  const model = judgeArrivalModel({ arrival, thinkTimesMs: distribution.thinkTimesMs });
+  // The source path can differ between a local run and CI.
+  if (!reachability.ok || !isDeepStrictEqual(soak.reachability, reachability) ||
+      !isDeepStrictEqual({ ...soak.arrivalModel, source: null }, { ...expected.arrivalModel, source: null }) ||
+      model.verdict !== "PASS" || !isDeepStrictEqual(soak.arrivalModelCheck, model) ||
+      !isDeepStrictEqual(soak.arrivalDistribution, distribution) || turns.length !== expected.arrivals.length ||
+      soak.offeredCount !== turns.length || soak.dispatchedCount !== turns.length ||
+      soak.undispatchedCount !== 0 || soak.unfinishedCount !== 0) {
+    return blocked("SOAK model, reachability or sample denominator differs from the seeded arrival plan");
+  }
+  const lastEnd = new Map();
+  for (const [index, turn] of turns.entries()) {
+    const entry = expected.arrivals[index];
+    if (turn.scenarioId !== "SOAK" || turn.attemptId !== `soak-${runId}-${entry.arrivalId}` ||
+        ["identityId", "roleClass", "budgetClass", "windowIndex", "offeredAtMs"].some(k => turn[k] !== entry[k]) ||
+        !validPressureTurn(turn) || turn.dispatched !== true || !Number.isFinite(turn.dispatchedAtMs) ||
+        turn.dispatchedAtMs < entry.offeredAtMs || turn.dispatchedAtMs >= deadline ||
+        turn.dispatchedAtMs < (lastEnd.get(turn.identityId) ?? startAtMs) ||
+        turn.dispatchLagMs !== turn.dispatchedAtMs - entry.offeredAtMs ||
+        turn.endedAtMs !== turn.dispatchedAtMs + turn.wallClockMs || turn.endedAtMs > finishedAtMs) {
+      return blocked(`inconsistent or missing SOAK arrival ${entry.arrivalId}`);
+    }
+    lastEnd.set(turn.identityId, turn.endedAtMs);
+  }
+  const records = buildWindowRecords({ turns, windows, startAtMs, drainMs });
+  const windowsResult = judgeWindowsByClass(records, { lane: "agent", drainMs });
+  const fairness = judgeRoleFairness(turns);
+  if (windowsResult.verdict !== "PASS" || !fairness.fair) {
+    return { verdict: fairness.fair ? windowsResult.verdict : "FAIL", reasons: [...windowsResult.reasons, ...fairness.reasons] };
+  }
+  if (!isDeepStrictEqual(soak.windowRecords, records) || !isDeepStrictEqual(soak.windowJudgement, windowsResult) ||
+      !isDeepStrictEqual(soak.fairness, fairness)) {
+    return blocked("SOAK windows or role fairness disagree with the raw turns");
+  }
+  return { verdict: "PASS", reasons: [] };
+}
+
+/** Execute a pressure lane. Only a complete absolute pass can be compared. */
 export async function runSoakLongFollowLane(options, deps = {}) {
   const now = deps.now ?? (() => Date.now());
   const startedAtMs = now();
@@ -815,6 +1039,20 @@ export async function runSoakLongFollowLane(options, deps = {}) {
     };
   };
 
+  function finishLane(lane, verdict, reasons) {
+    const field = dispatch.lane === "soak" ? "soak" : "longFollow";
+    const extra = { [field]: lane, reasons };
+    if (verdict === "FAIL") return finish("FAIL", extra);
+    if (verdict !== "PASS" || reasons.length || problems.length) return finish("BLOCKED", extra);
+    if (deps.pressureBaseline == null) {
+      reasons.push(`${scenario.scenarioId} has no accepted pressure baseline (Spec §6.3 / D8)`);
+      return finish("SEED_ONLY", extra);
+    }
+    const pressureComparison = comparePressureLane(options.trigger, deps.pressureBaseline, lane);
+    reasons.push(...pressureComparison.reasons);
+    return finish(pressureComparison.verdict, { ...extra, pressureComparison });
+  }
+
   if (!scenario) {
     return finish("BLOCKED", { reasons: [`trigger ${options.trigger} selects no scenario`] });
   }
@@ -843,14 +1081,7 @@ export async function runSoakLongFollowLane(options, deps = {}) {
       chainOptions: deps.chainOptions ?? null,
       lane: "agent"
     });
-    const status = laneStatus(result?.verdict, result?.reasons ?? []);
-    const reasons = [...(result?.reasons ?? [])];
-    if (status === "SEED_ONLY") {
-      reasons.push(
-        "SOAK has no accepted baseline comparison in this lane; the run is SEED_ONLY and never release evidence (Spec §6.3 / D8)"
-      );
-    }
-    return finish(status, { reasons, soak: result });
+    return finishLane(result, result?.verdict, [...(result?.reasons ?? [])]);
   }
 
   // LONG_FOLLOW: the question-pack guard decides before anything is executed.
@@ -879,13 +1110,8 @@ export async function runSoakLongFollowLane(options, deps = {}) {
     questionPack: dependency
   });
   const reasons = [...(result?.reasons ?? []), ...judgement.reasons];
-  const worst = result?.verdict === "FAIL" || judgement.verdict === "FAIL" ? "FAIL" : result?.verdict === "BLOCKED" || judgement.verdict === "BLOCKED" ? "BLOCKED" : "PASS";
-  const status = laneStatus(worst, reasons);
-  if (status === "SEED_ONLY") {
-    reasons.push(
-      "LONG_FOLLOW has no accepted baseline comparison in this lane; the run is SEED_ONLY and never release evidence (Spec §6.3 / D8)"
-    );
-  }
+  const worst = result?.verdict === "FAIL" || judgement.verdict === "FAIL" ? "FAIL"
+    : result?.verdict === "PASS" && judgement.verdict === "PASS" ? "PASS" : "BLOCKED";
   // Task 7 — 链级与逐轮轨迹落盘（fixtures §9.1／cases「跑次报告最小内容」）：
   // 独立 verifier 与优化诊断都要能从文件重读链证据，链证据不落盘＝缺证据。
   try {
@@ -908,7 +1134,7 @@ export async function runSoakLongFollowLane(options, deps = {}) {
   } catch (err) {
     reasons.push(`long-follow evidence write failed: ${err?.message ?? String(err)}`);
   }
-  return finish(status, { reasons, longFollow: { ...result, chainJudgement: judgement } });
+  return finishLane({ ...result, chainJudgement: judgement }, worst, reasons);
 }
 
 // ---------------------------------------------------------------------------
@@ -991,6 +1217,7 @@ export async function executeScenarioGroup({
   // A single-lane scenario runs its samples one after another; a concurrent
   // group runs `waves` waves of `lanes` parallel journeys.
   const rounds = lanes > 1 ? Math.ceil(total / lanes) : sampleCount;
+  if (lanes > 1) concurrency.plannedWaves = rounds;
 
   const tokenFor = (tokenRef) => {
     const resolved = resolveTokenRef(tokenRef, { ...env, ...(options.tokenEnv ?? {}) });
@@ -1005,7 +1232,13 @@ export async function executeScenarioGroup({
     journey?.outcome === "timeout" || journey?.errorClass === "transport_error";
 
   const tokenPool = deps.concurrencyTokens ?? resolveConcurrencyTokenPool(options, env);
-  if (lanes > 1 && deps.concurrencyTokens && new Set(tokenPool).size < lanes) {
+  const roster = deps.concurrencyIdentities?.slice(0, lanes);
+  if (lanes > 1 && roster && (new Set(roster.map(id => id?.identityId)).size !== lanes ||
+      roster.some(id => !id?.identityId || !id.roleClass))) {
+    return { attempts, controlAttempts, concurrency, problems: [`${plan.scenarioId}: ${lanes} distinct roster identities required`] };
+  }
+  if (lanes > 1 && (deps.concurrencyTokens || roster || tokenPool.length) &&
+      new Set(tokenPool.slice(0, lanes).filter(token => typeof token === "string" && token.trim())).size !== lanes) {
     return { attempts, controlAttempts, concurrency, problems: [`${plan.scenarioId}: ${lanes} distinct fixture tokens required`] };
   }
   const runLane = async (laneIndex, attemptIndex) => {
@@ -1017,6 +1250,7 @@ export async function executeScenarioGroup({
       ? tokenPool[laneIndex % tokenPool.length]
       : tokenFor(plan.tokenRef);
     if (!token) return null;
+    const identity = lanes > 1 ? roster?.[laneIndex] : null;
     const records = [];
     const controlRecords = [];
     let previousAttemptId = null;
@@ -1059,7 +1293,9 @@ export async function executeScenarioGroup({
             cacheState: plan.cacheState,
             concurrencyGroup: plan.concurrencyGroup
           },
-          control: context?.control ?? plan.control,
+          control: identity
+            ? { ...(context?.control ?? plan.control), identityId: identity.identityId, role: identity.roleClass }
+            : context?.control ?? plan.control,
           oracle: plan.oracle,
           expectedOutcome: plan.expectedOutcome,
           deadlineMs: deps.deadlineMs ?? null,
@@ -1092,9 +1328,7 @@ export async function executeScenarioGroup({
       reconcileOpsJourney(legalJourney, legalContext);
       const retryable = isRetryable(journey) || isRetryable(legalJourney);
       const attemptId = `${planItemId}-r${retry}`;
-      const receipts = tracker.receipts.filter(
-        (r) => r.laneId === laneId || r.laneId === `${laneId}-control`
-      );
+      const receipts = tracker.receipts.filter((r) => r.laneId === laneId);
       const record = buildAttemptRecord({
         runId,
         scenario: {
@@ -1128,6 +1362,7 @@ export async function executeScenarioGroup({
         startedAtUtc: new Date().toISOString(),
         endedAtUtc: new Date().toISOString()
       });
+      if (identity) record.identityId = identity.identityId;
       record.legalControlAttemptId = null;
       records.push(record);
       previousAttemptId = attemptId;
@@ -1450,7 +1685,7 @@ export async function runMcpInquiryPerformance(options, deps = {}) {
 
   let status = verdict.status;
   const reasons = [...(verdict.reasons ?? []), ...problems, ...gateReasons];
-  if ((gateReasons.length || problems.length) && ["PASS", "SEED_ONLY"].includes(status)) status = "BLOCKED";
+  if ((gateReasons.length || problems.length) && ["PASS", "SEED_ONLY", "NOT RUN"].includes(status)) status = "BLOCKED";
 
   const evidence = deps.writeEvidence
     ? deps.writeEvidence({ runId, attempts: allAttempts, options })

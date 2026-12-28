@@ -407,6 +407,32 @@ test("P1-78 PRE runs before image mutation and POST uses the same volume after p
     (error) => error.status === 2 && String(error.stderr).includes("requires a healthy preserved instance"));
 });
 
+test("P1-78 resolves the Compose name for the ops oracle on both sides of a non-default port upgrade", () => {
+  const source = readFileSync(path.join(repoRoot, "scripts/upgrade/upgrade-lucy.sh"), "utf8");
+  const phase = source.match(/^run_mcp_perf_phase\(\) \{[\s\S]*?^\}/m)?.[0];
+  assert.ok(phase);
+  // Exercise only the phase function with local stand-ins for Compose, Docker and the runners.
+  const probe = [
+    "set -eu",
+    "COMPOSE=(compose_stub); SERVICE=lucy; VOLUME_FULL=fixture; ROOT=/stub; MCP_PERF_EVIDENCE=/evidence",
+    "compose_stub() { case $1 in ps) echo \"$3-$phase-id\" ;; port) echo '127.0.0.1:61543' ;; *) return 1 ;; esac; }",
+    "docker() { case $1:$3 in inspect:{{.Name}}) echo /custom-lucy-1 ;; inspect:{{.Image}}) echo \"image-$phase\" ;; volume:*) echo fixture@created ;; *) return 1 ;; esac; }",
+    'node() { echo "$phase $1 $UAT_LUCY_CONTAINER $UAT_DEMO_DB_CONTAINER ${LUCY_MCP_URL:-none}"; }',
+    phase,
+    "run_mcp_perf_phase pre",
+    "run_mcp_perf_phase post"
+  ].join("\n");
+  const lines = execFileSync("bash", ["-c", probe], {
+    encoding: "utf8", env: { UAT_LUCY_CONTAINER: "stale-lucy-1", UAT_DEMO_DB_CONTAINER: "stale-db" }
+  }).split("\n").filter((line) => line.includes("/stub/"));
+  assert.deepEqual(lines, ["pre", "post"].flatMap((name) => [
+    `${name} /stub/scripts/uat/check-uat-scale-baseline.mjs lucy-${name}-id demo-db-${name}-id none`,
+    `${name} /stub/scripts/e2e/run-mcp-inquiry-performance-formal.mjs custom-lucy-1 demo-db-${name}-id http://127.0.0.1:61543/mcp`
+  ]));
+  assert.throws(() => execFileSync("bash", ["-c", probe.replace("/custom-lucy-1", "/other-db-1")], { stdio: "pipe" }),
+    (error) => error.status === 2 && String(error.stderr).includes("Compose Lucy service name"));
+});
+
 const INSTALL_SHA = "a".repeat(40);
 const INSTALL_OTHER_SHA = "b".repeat(40);
 const INSTALL_IMAGE_ID = `sha256:${"c".repeat(64)}`;

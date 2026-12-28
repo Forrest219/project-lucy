@@ -20,9 +20,9 @@ import zlib from "node:zlib";
 import { parse as parseYaml } from "yaml";
 
 import { EXIT_CODES } from "./common.mjs";
+import { verifyFormalRelease } from "./mcp-inquiry-performance-formal-baseline.mjs";
 import {
   ATTEMPTS_FILE,
-  EVIDENCE_DIR,
   recomputeFromAttempts
 } from "./mcp-inquiry-performance-evidence.mjs";
 
@@ -69,38 +69,39 @@ export function readPerformanceReleaseInput(runDir, readFile = (f) => readFileSy
 /** verifier 复算：attempts 正文 digest 与 release input 一致，且重算判定与申报 status 对齐。
  * attempts 支持两种载体：明文 `attempts.ndjson` 或 gzip `attempts.ndjson.gz`
  * （release artifact 打包形态；digest 按解压后的正文复算）。 */
-export function verifyPerformanceEvidence({ runDir, input, readFile = (f) => readFileSync(f) }) {
-  const problems = [];
-  const evidenceDir = path.isAbsolute(input.evidenceDir)
-    ? input.evidenceDir
-    : path.resolve(runDir, input.evidenceDir);
-  const plainFile = path.join(evidenceDir, ATTEMPTS_FILE);
-  const gzFile = `${plainFile}.gz`;
-  let body = null;
-  let sourceFile = null;
-  if (existsSync(plainFile)) {
-    body = readFile(plainFile);
-    sourceFile = plainFile;
-  } else if (existsSync(gzFile)) {
-    body = zlib.gunzipSync(readFile(gzFile));
-    sourceFile = gzFile;
-  } else {
-    return { ok: false, problems: [{ severity: "blocked", code: "missing_attempts", message: `missing ${plainFile}` }], recomputed: null };
+export function verifyPerformanceEvidence({ runDir, input, readFile = readFileSync, baselineFile }) {
+  let actualDigest = null;
+  const reject = (code, message, severity = "failed") => ({
+    ok: false, problems: [{ severity, code, message }], recomputed: null, attemptsDigest: actualDigest
+  });
+  try {
+    if (!/^mip-[a-zA-Z0-9_-]+$/.test(input.runId) || input.evidenceDir !== path.join("perf-evidence", input.runId)) {
+      return reject("invalid_evidence_dir", "release evidence must belong to the packaged run");
+    }
+    const evidenceDir = path.resolve(runDir, input.evidenceDir);
+    const plainFile = path.join(evidenceDir, ATTEMPTS_FILE);
+    const gzFile = plainFile + ".gz";
+    const gz = existsSync(gzFile) ? readFile(gzFile) : null;
+    if (!gz && !existsSync(plainFile)) return reject("missing_attempts", "missing raw attempts", "blocked");
+    const body = gz ? zlib.gunzipSync(gz) : readFile(plainFile);
+    actualDigest = sha256Hex(body);
+    if (input.attemptsDigest !== actualDigest ||
+        (gz && existsSync(plainFile) && sha256Hex(readFile(plainFile)) !== actualDigest) ||
+        (input.attemptsGzDigest && (!gz || input.attemptsGzDigest !== sha256Hex(gz)))) {
+      return reject("attempts_digest_mismatch", "attempts digest mismatch");
+    }
+    const attempts = body.toString("utf8").split("\n").filter((line) => line.trim()).map((line) => JSON.parse(line));
+    if (!attempts.length || attempts.length !== input.attemptCount || input.candidateFingerprint !== input.candidateDigest ||
+        attempts.some((a) => a.runId !== input.runId || a.candidateFingerprint !== input.candidateDigest)) {
+      return reject("attempts_binding_mismatch", "attempt count, candidate or run binding mismatch");
+    }
+    const recomputed = input.status === "PASS"
+      ? verifyFormalRelease({ input, evidenceDir, attempts, readFile, file: baselineFile })
+      : recomputeFromAttempts(attempts, { tier: "formal" });
+    return { ok: true, problems: [], recomputed, attemptsDigest: actualDigest, evidenceDir };
+  } catch (error) {
+    return reject("recompute_mismatch", error.message, error.code === "ENOENT" ? "blocked" : "failed");
   }
-  const actualDigest = sha256Hex(body);
-  if (input.attemptsDigest && input.attemptsDigest !== actualDigest) {
-    problems.push({
-      severity: "failed",
-      code: "attempts_digest_mismatch",
-      message: `attempts digest mismatch (from ${path.basename(sourceFile)}): declared ${input.attemptsDigest} vs actual ${actualDigest}`
-    });
-  }
-  const attempts = [];
-  for (const line of body.toString("utf8").split("\n")) {
-    if (line.trim()) attempts.push(JSON.parse(line));
-  }
-  const recomputed = recomputeFromAttempts(attempts, { tier: input.tier ?? "formal" });
-  return { ok: problems.length === 0, problems, recomputed, attemptsDigest: actualDigest, evidenceDir };
 }
 
 /** 解析 D22 豁免文件（frontmatter：candidateDigest／verdict／scopes／expiresAt／approvedBy／failScenarios）。 */
@@ -186,6 +187,7 @@ export function findValidWaiver({ waiversDir, candidateDigest, status, failScena
  */
 export function evaluateMcpInquiryPerformanceGate({
   results = {},
+  baselineFile,
   candidateDigest = null,
   ciSubset = false,
   now = Date.now(),
@@ -205,7 +207,7 @@ export function evaluateMcpInquiryPerformanceGate({
   }
 
   // 候选绑定：不可比候选＝FAIL（D9 可比指纹）。
-  if (candidateDigest && String(input.candidateDigest) !== String(candidateDigest)) {
+  if (!candidateDigest || input.candidateDigest !== candidateDigest) {
     problems.push({
       severity: "failed",
       code: "candidate_digest_mismatch",
@@ -215,20 +217,9 @@ export function evaluateMcpInquiryPerformanceGate({
 
   // verifier 复算（SC-16 对齐）：正文 digest 与重算判定。
   const verified = input.evidenceDir
-    ? verifyPerformanceEvidence({ runDir: results.runDir ?? ".", input, readFile })
+    ? verifyPerformanceEvidence({ runDir: results.runDir ?? ".", input, readFile, baselineFile })
     : { ok: false, problems: [{ severity: "blocked", code: "missing_evidence_dir", message: "release input missing evidenceDir" }], recomputed: null };
   problems.push(...verified.problems);
-  if (verified.ok && verified.recomputed && input.status === "PASS") {
-    const recomputeFail = verified.recomputed.problems?.length ?? 0;
-    if (recomputeFail > 0) {
-      problems.push({
-        severity: "failed",
-        code: "recompute_mismatch",
-        message: `independent recompute reported ${recomputeFail} problem(s); declared PASS is not verifiable`
-      });
-    }
-  }
-
   const failScenarios = verified.recomputed
     ? Object.values(verified.recomputed.scenarios ?? {}).filter((s) => s.verdict === "FAIL").map((s) => s.scenarioId)
     : null;
@@ -248,7 +239,7 @@ export function evaluateMcpInquiryPerformanceGate({
   let releaseReady = false;
   if (status === "PASS" && !ciSubset) {
     releaseReady = true;
-  } else if (status !== "PASS") {
+  } else if (!ciSubset && verified.ok && status !== "PASS" && status === input.status && !problems.length) {
     // D22：只产出 waived（≠ PASS）。豁免按**被 gate 的候选**校验绑定——候选
     // 不符即无效（换候选即不放行），而不是 release input 自报的候选。
     const waiverCandidate = candidateDigest ?? input.candidateDigest;

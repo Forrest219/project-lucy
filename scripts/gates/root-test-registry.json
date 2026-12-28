@@ -1717,8 +1717,18 @@
       "path": "scripts/e2e/__tests__/mcp-inquiry-performance-agent.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
-      "sideEffects": "writes only under a temporary directory",
+      "sideEffects": "spawns a synthetic local CLI and writes only under a temporary directory",
       "command": "node --test scripts/e2e/__tests__/mcp-inquiry-performance-agent.test.mjs",
+      "gate": "k8s-static",
+      "gateCommand": "npm run test:e2e-harness",
+      "reason": null
+    },
+    {
+      "path": "scripts/e2e/__tests__/mcp-inquiry-performance-agent-oracle.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads the question bank and runs fixed demo aggregates in memory",
+      "command": "node --test scripts/e2e/__tests__/mcp-inquiry-performance-agent-oracle.test.mjs",
       "gate": "k8s-static",
       "gateCommand": "npm run test:e2e-harness",
       "reason": null
@@ -2089,6 +2099,16 @@
       "environment": "deterministic",
       "sideEffects": "writes access configuration only under a temporary directory",
       "command": "node --test scripts/upgrade/migrate-implicit-sensitive-prefix.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/mip-pressure-fixtures.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "uses a temporary directory and mocked MCP responses for restricted roles",
+      "command": "node --test scripts/uat/__tests__/mip-pressure-fixtures.test.mjs",
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null

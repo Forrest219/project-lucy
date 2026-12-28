@@ -599,12 +599,42 @@ describe("MIP PR risk selection", () => {
     assert.match(readWorkflow("lucy-mcp-inquiry-performance.yml").text, /--trigger nightly/);
   });
 
-  it("passes the gateway base URL alongside the API key into the nightly formal matrix", () => {
+  it("attaches the MIP artifact once without overwriting the E2E run descriptor", (t) => {
+    const { steps } = release.workflow.jobs["customer-release-readiness"];
+    const download = steps.find((s) => s.with?.name === "mcp-inquiry-performance-release");
+    const attach = steps.find((s) => s.name?.startsWith("Attach only performance inputs"));
+    const cwd = mkdtempSync(path.join(tmpdir(), "lucy-mip-attach-"));
+    t.after(() => rmSync(cwd, { recursive: true, force: true }));
+    const artifact = path.join(cwd, download.with.path);
+    const dest = path.join(cwd, "inbox/e2e/run-123");
+    for (const dir of [artifact, dest]) mkdirSync(path.join(dir, "results"), { recursive: true });
+    mkdirSync(path.join(artifact, "perf-evidence/mip-123"), { recursive: true });
+    writeFileSync(path.join(artifact, "run.json"), "mip");
+    writeFileSync(path.join(dest, "run.json"), "e2e");
+    writeFileSync(path.join(artifact, "results/mcp-inquiry-performance.json"), "input");
+    writeFileSync(path.join(artifact, "perf-evidence/mip-123/formal.json"), "report");
+    const command = () => spawnSync("bash", ["-c", attach.run], {
+      cwd, env: { ...process.env, E2E_RUN_ID: "run-123" }, encoding: "utf8"
+    });
+    assert.equal(command().status, 0);
+    assert.equal(readFileSync(path.join(dest, "run.json"), "utf8"), "e2e");
+    assert.equal(readFileSync(path.join(dest, "results/mcp-inquiry-performance.json"), "utf8"), "input");
+    assert.equal(readFileSync(path.join(dest, "perf-evidence/mip-123/formal.json"), "utf8"), "report");
+    assert.notEqual(command().status, 0);
+  });
+
+  it("uses the same model, host capacity and gateway for nightly and candidate performance", () => {
     const nightly = readWorkflow("lucy-mcp-inquiry-performance.yml").workflow;
     const step = nightly.jobs["nightly-performance"].steps.find((s) => s.name === "Run the formal MCP and Agent matrix");
     assert.ok(step, "nightly formal matrix step missing");
     assert.equal(step.env.ANTHROPIC_BASE_URL, "${{ vars.LUCY_E2E_ANTHROPIC_BASE_URL }}");
     assert.equal(step.env.ANTHROPIC_API_KEY, "${{ secrets.LUCY_E2E_ANTHROPIC_API_KEY }}");
+    const candidate = release.workflow.jobs["mcp-inquiry-performance-release"].steps
+      .find((item) => item.run?.includes("run-mcp-inquiry-performance-formal.mjs"));
+    for (const key of ["ANTHROPIC_BASE_URL", "ANTHROPIC_API_KEY", "MIP_HOST_CONCURRENCY", "LUCY_E2E_CLAUDE_MODEL"]) {
+      assert.ok(step.env[key]);
+      assert.equal(candidate.env[key], step.env[key]);
+    }
   });
 
   it("selects shared paths in mixed diffs and ignores local fixes, docs and tests", () => {

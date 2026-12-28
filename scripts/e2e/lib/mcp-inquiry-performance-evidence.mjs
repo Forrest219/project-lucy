@@ -366,7 +366,11 @@ export function validateAttempt(attempt, { index = null } = {}) {
   // BLOCKED stub (host unavailable / no multi-turn support / unresolved
   // question reference): there the answer could not exist at all, and D19/D15
   // ask for BLOCKED, not FAIL.
-  if (attempt.lane === "agent" && attempt.finalAnswerReceived !== true && !isBlockedStub(attempt)) {
+  // A D21 transient failure remains in the denominator. Its receipt and
+  // reconciliation must independently qualify before the retry can be used.
+  const transientRetry = attempt.lane === "agent" && attempt.outcome === "error" && attempt.finalAttempt === false &&
+    attempt.claimedClass === "providerError" && classifyProviderErrors([attempt]).attempts[0].classification === "providerError";
+  if (attempt.lane === "agent" && attempt.finalAnswerReceived !== true && !isBlockedStub(attempt) && !transientRetry) {
     problems.push(
       problem(
         "MISSING_FINAL_ANSWER",
@@ -749,6 +753,7 @@ const REDACTED_OBJECT = "[REDACTED_OBJECT]";
 const REDACTED_SQL = "[REDACTED_SQL]";
 
 function isSecretishKey(key, value) {
+  if (key === "sameSession" && typeof value === "boolean") return false;
   // Spec §4.2: preserve only the first-answer timing or the host's missing-value marker.
   if (key === "firstTokenMs" && (value === "not_available" || (Number.isFinite(value) && value >= 0))) {
     return false;
@@ -1087,10 +1092,11 @@ function groupAbsInput(group, { tier }) {
     budgetClass: group.budgetClass ?? null,
     ownerBudgetClass: group.ownerBudgetClass,
     cacheState: group.cacheState ?? "warm",
+    concurrencyGroup: group.concurrencyGroup,
     latencies: judgment.map((a) => attemptLatencyMs(a, group.lane)).filter((v) => v != null),
     turns: judgment,
     firstCorrectResultSamples: judgment.map((a) => a.firstCorrectResultMs).filter((v) => Number.isFinite(v)),
-    initializeSamples: group.attempts.map((a) => a.initializeMs).filter((v) => Number.isFinite(v)),
+    initializeSamples: group.attempts.map((a) => a.initializeRttMs ?? a.initializeMs).filter((v) => Number.isFinite(v)),
     firstTokenSamples: firstTokenSamples.length ? firstTokenSamples : "not_available"
   };
 }
@@ -1168,7 +1174,7 @@ export function recomputeFromAttempts(
     environment: g.environment,
     plannedCount: g.plannedCount,
     baseline: baselineMap.get(g.key) ?? null,
-    initializeSamples: g.attempts.map((a) => a.initializeMs).filter((v) => Number.isFinite(v)),
+    initializeSamples: g.attempts.map((a) => a.initializeRttMs ?? a.initializeMs).filter((v) => Number.isFinite(v)),
     firstTokenSamples: (() => {
       const vals = g.judgmentAttempts.map((a) => a.firstTokenMs).filter((v) => Number.isFinite(v));
       return vals.length ? vals : "not_available";
@@ -1359,13 +1365,14 @@ export function acceptBaseline({ baselinesDir, baseline, acceptedBy, acceptedAt 
   if (baseline?.status === "waived") {
     throw new Error("acceptBaseline refused: a waived run must never become a baseline (D22③)");
   }
+  const timestamp = acceptedAt ?? new Date().toISOString();
   const stamped = {
     ...baseline,
     status: "PASS",
     releaseReady: true,
     acceptedBy,
-    acceptedAt: acceptedAt ?? new Date().toISOString(),
-    scenarios: (baseline.scenarios ?? []).map((s) => ({ ...s, acceptedBy, acceptedAt: acceptedAt ?? new Date().toISOString() }))
+    acceptedAt: timestamp,
+    scenarios: (baseline.scenarios ?? []).map((s) => ({ ...s, acceptedBy, acceptedAt: timestamp }))
   };
   const validation = validateBaseline(stamped, { requireAcceptance: true });
   if (!validation.ok) {
@@ -1414,7 +1421,8 @@ export function readLatestPointer(baselinesDir) {
   }
   problems.push(...validateLatestPointer(pointer).problems);
   let baseline = null;
-  const baselinePath = pointer?.baselineFile ? path.join(baselinesDir, pointer.baselineFile) : null;
+  const localFile = typeof pointer?.baselineFile === "string" && /^[^/\\]+\.json$/.test(pointer.baselineFile);
+  const baselinePath = localFile ? path.join(baselinesDir, pointer.baselineFile) : null;
   if (baselinePath && existsSync(baselinePath)) {
     const raw = readFileSync(baselinePath);
     const digest = sha256Hex(raw);

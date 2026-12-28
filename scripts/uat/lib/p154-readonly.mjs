@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
+import { isPressureProject } from "./mip-pressure-fixtures.mjs";
 import { computeConfigProfileFingerprint } from "../../e2e/lib/mcp-compat-config-profile.mjs";
 
 export const queryOnly = "uat_compat_demo_readonly";
@@ -27,10 +28,15 @@ export const EXTRA_ROLE_YAML = `  uat_compat_readonly_mysql:
 
 export function checkCalibrationStack(env) {
   const project = env.MIP_STACK_PROJECT;
-  if (!/^lucy-ops-accept-mip[a-z0-9-]+$/.test(project ?? "") ||
+  const lite = env.UAT_COMPAT_P154_LITE === "1";
+  const pressure = env.UAT_MIP_PRESSURE_FIXTURES === "1";
+  const prStack = lite && !pressure && /^lucy-ops-accept-mip[a-z0-9-]+$/.test(project ?? "");
+  const formalStack = !lite && pressure && env.UAT_COMPAT_P154_READONLY === "1" &&
+    isPressureProject(project);
+  if ((!prStack && !formalStack) ||
       env.COMPOSE_PROJECT_NAME !== project || env.UAT_LUCY_CONTAINER !== project + "-lucy-1" ||
-      !env.UAT_COMPAT_TOKEN_FILE || env.UAT_COMPAT_P154_LITE !== "1") {
-    throw new Error("P1-54 requires an explicit isolated PR lite stack");
+      !env.UAT_COMPAT_TOKEN_FILE) {
+    throw new Error("P1-54 requires an explicit isolated PR lite or formal MIP stack");
   }
 }
 

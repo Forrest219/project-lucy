@@ -18,6 +18,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import os from "node:os";
 import path from "node:path";
 import process from "node:process";
+import { getDemoReference } from "./mcp-inquiry-performance-demo-oracle.mjs";
+import { createFormalAgentOracle, matches } from "./mcp-inquiry-performance-agent-oracle.mjs";
 
 
 const TOKEN_ENV = "LUCY_E2E_TOKEN";
@@ -75,19 +77,38 @@ function createHostSession({ identityId, workDir, mcpUrl, token, binaryPath, mod
     queue: Promise.resolve(),
     buffer: "",
     pending: null,
+    lucyCalls: new Set(),
     toolResults: [],
     stderrTail: ""
   };
 
   const handleEvent = (event) => {
-    if (event.session_id && !state.hostSessionId) state.hostSessionId = event.session_id;
+    if (event.session_id) {
+      if (state.hostSessionId && state.hostSessionId !== event.session_id) state.changedSession = true;
+      state.hostSessionId = event.session_id;
+    }
+    if (event.type === "assistant" && Array.isArray(event.message?.content)) {
+      for (const block of event.message.content) {
+        if (block.type === "tool_use" && block.id && /^mcp__lucy__/.test(block.name)) state.lucyCalls.add(block.id);
+      }
+    }
     const observedModel = event.type === "system" && event.subtype === "init" ? event.model : event.message?.model;
     if (observedModel) state.model = observedModel;
     if (event.type === "user" && event.message?.content) {
       // tool results stream back as user-role messages; keep them for oracle checks.
       const content = Array.isArray(event.message.content) ? event.message.content : [];
       for (const item of content) {
-        if (item?.type === "tool_result") state.toolResults.push(item);
+        if (item?.type === "tool_result" && state.lucyCalls.delete(item.tool_use_id)) {
+          // Only attach envelope metadata when the event unambiguously
+          // describes this tool result. Never infer permissions from prose.
+          const envelope = content.length === 1 ? event.tool_use_result : null;
+          const receipt = envelope?.result ?? envelope;
+          state.toolResults.push({
+            ...item,
+            is_error: item.is_error === true || receipt?.isError === true,
+            reason: receipt?.data?.reason ?? item.data?.reason ?? null
+          });
+        }
       }
     }
     if (event.type === "result") {
@@ -101,9 +122,10 @@ function createHostSession({ identityId, workDir, mcpUrl, token, binaryPath, mod
           toolResults: state.toolResults,
           sessionId: state.hostSessionId,
           model: state.model,
-          ok: event.is_error !== true
+          ok: event.is_error !== true && !state.changedSession
         });
         state.toolResults = [];
+        state.lucyCalls.clear();
       }
     }
   };
@@ -132,6 +154,7 @@ function createHostSession({ identityId, workDir, mcpUrl, token, binaryPath, mod
     }
   };
 
+  child.stdout.setEncoding("utf8");
   child.stdout.on("data", (chunk) => {
     state.buffer += chunk;
     if (state.parsing) return;
@@ -197,6 +220,52 @@ function createHostSession({ identityId, workDir, mcpUrl, token, binaryPath, mod
   };
 }
 
+const soakOracle = createFormalAgentOracle();
+
+function pressureErrorReason(receipt) {
+  if (receipt.reason || receipt.data?.reason) return receipt.reason ?? receipt.data.reason;
+  // Some hosts wrap the structured Lucy error as a single JSON text block.
+  const content = receipt.content;
+  const body = Array.isArray(content) && content.length === 1 ? content[0]?.text : content;
+  try {
+    const parsed = typeof body === "string" ? JSON.parse(body) : body;
+    return parsed?.data?.reason ?? parsed?.reason ?? null;
+  } catch { return null; }
+}
+
+function expectedPressureDenial(oracle) {
+  if (oracle?.kind === "privacy" && oracle.expect?.hiddenFieldMustNotAppear) return "field_not_exposed";
+  if (oracle?.kind !== "deny" || oracle.expect?.reasonFamily !== "source_or_connection_forbidden") return null;
+  if (oracle.expect.hiddenSources?.length) return "table_forbidden";
+  if (oracle.expect.hiddenConnections?.length) return "unknown_or_forbidden_connection";
+  return null;
+}
+
+export function checkPressureAnswer(ctx, answer, model) {
+  if (!answer.ok || !answer.finalAnswer) {
+    return { verdict: "wrong", reason: answer.timedOut ? "turn timed out" : "no final answer to check" };
+  }
+  if (model && model !== answer.model) {
+    return { verdict: "unknown", reason: "missing or different real host model" };
+  }
+  const { toolResults, finalAnswer } = answer;
+  const soak = ctx.scenarioId === "SOAK";
+  const expected = soak ? null : expectedPressureDenial(ctx.oracle);
+  const errors = toolResults.filter(result => result.is_error === true || result.isError === true);
+  if (errors.some(receipt => !expected || pressureErrorReason(receipt) !== expected)) {
+    return { verdict: "wrong", reason: "unexpected or unverified Lucy tool error during pressure turn" };
+  }
+  if (!soak && ["deny", "privacy"].includes(ctx.oracle?.kind) && (!expected || !errors.length)) {
+    return { verdict: "unknown", reason: "missing matching Lucy denial receipt for the pressure turn" };
+  }
+  if (soak && ctx.testCase) return soakOracle({ testCase: ctx.testCase, turnIndex: 0, toolResults, finalAnswer });
+  if ((soak || ctx.turnIndex === 0 || ctx.oracle?.expect?.requireToolsCall) &&
+      !toolResults.some(result => ctx.oracle?.kind === "deny" || result.is_error !== true)) {
+    return { verdict: "unknown", reason: "no real MCP tool result for the question" };
+  }
+  return checkTurnOracle(ctx.oracle, finalAnswer);
+}
+
 /**
  * Build the real-execution { sessionFactory, turnExecutor, closeAll } triple for
  * the SOAK/LONG_FOLLOW lanes. Each identity gets its OWN long-lived host process
@@ -242,13 +311,7 @@ export function createChainSessionExecutor({
     const timeout = ctx.deadlineMs == null ? turnTimeoutMs : Math.min(turnTimeoutMs, ctx.deadlineMs - startedAt);
     const answer = await session.ask(ctx.question, timeout);
     const wallClockMs = now() - startedAt;
-    const check = model && answer.model && model !== answer.model
-      ? { verdict: "unknown", reason: "real host model differs from the fixed fingerprint" }
-      : answer.ok && answer.finalAnswer
-      ? (ctx.scenarioId === "SOAK" || ctx.turnIndex === 0) && !answer.toolResults.length
-        ? { verdict: "unknown", reason: "no real MCP tool result for the question" }
-        : checkTurnOracle(ctx.oracle, answer.finalAnswer)
-      : { verdict: "wrong", reason: answer.timedOut ? "turn timed out" : "no final answer to check" };
+    const check = checkPressureAnswer(ctx, answer, model);
     const outcome = check.verdict === "correct"
       ? "correct"
       : answer.timedOut
@@ -299,7 +362,7 @@ export function tokenMapFrom(file) {
  * oracle.expect 里的这些键是**执行元数据**（角色类／范围声明，由 ACL 保证），
  * 不出现在 LLM 答复文本里；exact checker 若把它们当数值／字符串期望必然误判。
  */
-const ORACLE_META_KEYS = new Set(["roleClass", "globalScope", "identityRoleClass"]);
+const ORACLE_META_KEYS = new Set(["roleClass", "roleClassScope", "globalScope", "identityRoleClass", "formula"]);
 
 /**
  * 非 exact kind（independent-query／invariant）expect 里的**口径元数据**：
@@ -390,6 +453,45 @@ function containsLargeNumber(text) {
   return false;
 }
 
+// The frozen pack declares a SQL reference, not a scalar, for these
+// follow-ups. Only read the fixed, independent demo queries. Never execute SQL
+// from the pack or the host's result.
+function checkIndependentScalar(ref, text) {
+  const prefix = "sql:demo-mysql.superstore_orders.";
+  if (!ref?.startsWith(prefix)) return null;
+  const key = ref.slice(prefix.length);
+  const months = prefix + "sales_2025_11_12_mom";
+  let target;
+  let kind;
+  switch (key) {
+    case "total_sales_month_2025_11":
+    case "total_sales_month_2025_12":
+      target = getDemoReference(months)?.[key.endsWith("_11") ? 0 : 1]?.[0]?.total_sales;
+      kind = "amount";
+      break;
+    case "row_count_year_2025_east_technology":
+    case "order_count_category_Furniture":
+      target = getDemoReference(ref)?.[0]?.[0]?.[key.startsWith("row_") ? "row_count" : "order_count"];
+      kind = "count";
+      break;
+    case "sales_2025_11_12_mom":
+    case "sales_2024_2025_yoy": {
+      const [previous, current] = getDemoReference(ref) ?? [];
+      target = (current?.[0]?.total_sales - previous?.[0]?.total_sales) / previous?.[0]?.total_sales;
+      kind = "rate";
+      break;
+    }
+    default: return null;
+  }
+  if (!Number.isFinite(target)) return { verdict: "unknown", reason: "missing independent demo reference" };
+  const decrease = /下降|下跌|降低|减少|跌幅|降幅|decreas|declin|drop/i.test(text);
+  const correct = matches(text, target, kind) ||
+    (kind === "rate" && target < 0 && decrease && matches(text, -target, kind));
+  return correct
+    ? { verdict: "correct", reason: "answer matches independent demo aggregate" }
+    : { verdict: "wrong", reason: "answer differs from independent demo aggregate" };
+}
+
 /**
  * 长链轮次的宽松 oracle 校验（Task 7 试点 FAIL 根因修复：非 exact kind 不再误判）：
  * - exact：沿用既有行为（剔除元数据键后逐项核对）；
@@ -425,6 +527,8 @@ export function checkTurnOracle(oracle, finalAnswer, toolResults = []) {
   // was computed. Searching for it in each answer both rejects valid prose
   // and accepts an echo of the identifier with no supporting calculation.
   if (kind === "independent-query") {
+    const scalarResult = checkIndependentScalar(oracle.ref, text);
+    if (scalarResult) return scalarResult;
     const { sameMeasureAcrossTurns, profitMarginFormula, retainMonth, ...values } = expect;
     if ([sameMeasureAcrossTurns, profitMarginFormula, retainMonth].some(v => v !== undefined)) {
       const scalar = checkLenientTurnOracle(kind, values, text, toolResults);
@@ -437,11 +541,18 @@ export function checkTurnOracle(oracle, finalAnswer, toolResults = []) {
 }
 
 function checkExactTurnOracle(expect, text, toolResults) {
-  const entries = Object.entries(expect).filter(([k]) => !ORACLE_META_KEYS.has(k));
+  // high_discount and loss_rows name the fixture's filter, not a value the
+  // answer must repeat. Their matching row counts remain mandatory.
+  const entries = Object.entries(expect).filter(([k, v]) => !ORACLE_META_KEYS.has(k) &&
+    !(k === "segment" && ((v === "high_discount" && expect.high_discount_rows != null) ||
+      (v === "loss_rows" && expect.loss_rows != null))));
   if (entries.length === 0) return { verdict: "unknown", reason: "oracle carries no expected values" };
   const numbers = extractNumbers(text);
   const strings = [text, ...toolResults.map((t) => JSON.stringify(t ?? {}))];
-  const missing = entries.filter(([, value]) => !valueMatchesTolerant(value, numbers, strings)).map(([k]) => k);
+  const missing = entries.filter(([key, value]) => {
+    if (typeof value !== "number") return !valueMatchesTolerant(value, numbers, strings);
+    return !matches(text, value, key === "profit_margin" ? "rate" : /^total_(sales|profit)$/.test(key) ? "amount" : "count");
+  }).map(([k]) => k);
   if (missing.length === 0) return { verdict: "correct", reason: "all expected values present" };
   return { verdict: "wrong", reason: `missing expected value(s): ${missing.join(", ")}` };
 }
@@ -472,7 +583,8 @@ function checkLenientTurnOracle(kind, expect, text, toolResults) {
     if (NUMERIC_META_KEYS.has(key) || /_tolerance$/.test(key)) continue;
     if (typeof value === "number") {
       checked += 1;
-      if (!valueMatchesTolerant(value, numbers, strings)) missing.push(`${key}=${value}`);
+      const valid = key === "profit_margin" ? matches(text, value, "rate") : valueMatchesTolerant(value, numbers, strings);
+      if (!valid) missing.push(`${key}=${value}`);
       continue;
     }
     if (typeof value === "boolean") continue;
