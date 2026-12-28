@@ -1,7 +1,7 @@
 import Database from "better-sqlite3";
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { createServer, type IncomingMessage } from "node:http";
+import { createServer, request, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -355,6 +355,58 @@ afterEach(async () => {
 });
 
 describe("MCP proxy smoke", () => {
+  it.each(["partial", "full"])("IOR-06 records one %s POST closed before the body reader attaches", async (kind) => {
+    const { buildProxy } = await import("../proxy/mcp-proxy");
+    const identity = await import("../proxy/identity");
+    const identify = identity.identifyRequestDetailed;
+    const { ReleaseLedger } = await import("../security/ledger");
+    const ledger = new ReleaseLedger();
+    const failed = vi.spyOn(ledger, "failed");
+    const admit = vi.spyOn(ledger, "admit");
+    let closed!: () => void;
+    const disconnected = new Promise<void>(resolve => { closed = resolve; });
+    let disconnect!: () => void;
+    const auth = vi.spyOn(identity, "identifyRequestDetailed").mockImplementationOnce(async (...args) => {
+      const result = await identify(...args);
+      disconnect();
+      await disconnected;
+      return result;
+    });
+    const { server, host } = buildProxy({ ledger });
+    server.once("request", (req, res) => {
+      res.once("close", closed);
+      disconnect = () => req.socket.destroy();
+    });
+    await new Promise<void>(resolve => server.listen(0, host, resolve));
+    try {
+      const body = JSON.stringify({ jsonrpc: "2.0", id: "closed", method: "ping" });
+      const client = request({
+        hostname: "127.0.0.1", port: (server.address() as AddressInfo).port, method: "POST", path: "/mcp",
+        headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json", "content-length": Buffer.byteLength(body) }
+      });
+      client.on("error", () => {});
+      client.end(kind === "full" ? body : body.slice(0, -1));
+      await vi.waitFor(() => expect(auth).toHaveBeenCalledTimes(1));
+      await vi.waitFor(() => expect(failed).toHaveBeenCalledTimes(1), { timeout: 2000 });
+      const [context, reason] = failed.mock.calls[0]!;
+      expect(reason).toBe("client_closed_before_send");
+      await vi.waitFor(() => {
+        const db = new Database(auditDbPath, { readonly: true });
+        try {
+          expect(db.prepare("SELECT ingress_event_id, outcome, ingress_kind, direct_write FROM access_log WHERE operation_id=?")
+            .all(context.operationId)).toEqual([{
+              ingress_event_id: context.operationId + ":received", outcome: "error", ingress_kind: "admission_reject", direct_write: null
+            }]);
+        } finally { db.close(); }
+      });
+      expect(admit).not.toHaveBeenCalled();
+    } finally {
+      auth.mockRestore();
+      server.closeAllConnections();
+      await new Promise<void>(resolve => server.close(() => resolve()));
+    }
+  }, 15000);
+
   it("HWS-07 holds HTTP before admission and applies current credentials exactly once", async () => {
     let hits = 0;
     const upstream = createServer(async (req, res) => {

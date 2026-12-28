@@ -78,7 +78,7 @@ export type AdmittedRequest = {
   ingress?: AdmissionIngress;
 };
 
-export type AdmissionOutcome = AdmittedRequest | { ok: false };
+export type AdmissionOutcome = AdmittedRequest | { ok: false; disconnected?: { identity: Identity; body?: Buffer } };
 
 export type AdmissionIngress = {
   operationId: string;
@@ -519,10 +519,21 @@ export async function admitMcpRequest(
     }
   }
 
-  const body = httpMethod === "POST" ? await options.readBody(req) : Buffer.alloc(0);
+  // Authentication and durable receipt can outlive the socket. A body reader
+  // installed after an abort will never see the already emitted error/end.
+  const disconnected = () => req.aborted || res.destroyed;
+  if (disconnected()) return { ok: false, disconnected: { identity } };
+  let body: Buffer;
+  try {
+    body = httpMethod === "POST" ? await options.readBody(req) : Buffer.alloc(0);
+  } catch (error) {
+    if (disconnected()) return { ok: false, disconnected: { identity } };
+    throw error;
+  }
   const peeked = peekEnvelope(body);
 
   const resolved = await resolveAdmissionSubject(identity.userId);
+  if (disconnected()) return { ok: false, disconnected: { identity, body } };
   if (!resolved.ok) {
     const outward = resolved.reason.startsWith("role_resolution_failed") ? "role_resolution_failed" : resolved.reason;
     // 角色/Agent 解析失败是**配置未就绪**（治理类），不是“用户无权”；其余解析拒绝按授权类。

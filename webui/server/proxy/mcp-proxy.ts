@@ -16366,25 +16366,41 @@ export function buildProxy(options: BuildProxyOptions = {}) {
           return { ok: true };
         }
       });
-      if (!admitted.ok) return;
-      if (res.destroyed || res.writableEnded) {
+      const closed = admitted.ok
+        ? (res.destroyed || res.writableEnded ? admitted : undefined)
+        : admitted.disconnected;
+      if (closed) {
+        // No response was written and no work was admitted. Close the original
+        // receipt without inventing a direct-write observation or RPC fields.
+        const method = req.method ?? "unknown";
+        const observed = closed.body && ledgerRequestShape(req, closed.body);
         recordAudit({
           ts: new Date().toISOString(),
-          userId: admitted.identity.userId,
-          client: admitted.identity.client,
-          tool: req.method ?? "unknown",
+          userId: closed.identity.userId,
+          client: closed.identity.client,
+          tool: observed?.tool ?? observed?.method ?? method,
           outcome: "error",
           errorDetail: "client_closed_before_dispatch",
           durationMs: 0,
-          requestId: "",
+          requestId: observed?.requestId ?? "",
           operationId: ingressIdentity.operationId,
           ingressEventId: ingressIdentity.ingressEventId,
           endpointId: ingressIdentity.endpointId,
           attemptId: ingressIdentity.attemptId,
-          ingressKind: "protocol"
+          ingressKind: !observed && method === "POST" ? "admission_reject" : ingressKindOf(observed?.method, method)
         });
+        await ledger.failed({
+          operationId: ingressIdentity.operationId,
+          actor: closed.identity.userId,
+          actorType: "agent",
+          networkInfo: req.socket?.remoteAddress,
+          sessionFingerprint: closed.identity.tokenHashPrefix,
+          method
+        }, "client_closed_before_send");
+        options.onOperationSettled?.();
         return;
       }
+      if (!admitted.ok) return;
       // T07 / Spec §5.1: durable `request_admitted` before any upstream work;
       // content is released only after a durable `response_prepared`.
       shape = ledgerRequestShape(req, admitted.body);
