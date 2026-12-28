@@ -121,6 +121,8 @@ import { runSemanticTableCheck } from "./semantic-checks.js";
 import { batchImpactDigest, readBatchImpact } from "./semantic-batch-impact.js";
 import type { PublishPendingSnapshot } from "./publish-workbench-state.js";
 import { assertReadable, ForbiddenPathError } from "./fs-safe";
+import { bindActivatedExposure, uploadExposureViolations } from "./governance/exposure-publish.js";
+import { manifestJoinExposureViolations } from "./manifest-join-exposure.js";
 import { reindexProject, validateSource, type Issue, type ValidationResult } from "./ktx";
 import { reloadCatalog } from "./catalog-reload";
 import { isExposureLedgerRelPath } from "./content-mirror.js";
@@ -159,7 +161,7 @@ import {
   alignServingGenerationAfterSharedIndexSuccess,
   armSharedIndexMutationBarrier,
   ledgerRelPath,
-  loadServingGeneration,
+  readExposurePublicationBase,
   markUpstreamIndexAdvanced,
   parseLedgerYaml,
   settleSharedIndexMutationBarrier,
@@ -234,6 +236,7 @@ export type SemanticAssetErrorCode =
    * The batch keeps its pending range; the operator must re-check.
    */
   | "PUBLISH_CONTENT_VERSION_CHANGED"
+  | "PUBLISH_EVIDENCE_MISSING"
   /**
    * P0-1（O1 §4.1③／§4.1⑦）—— 口径绑定候选校验失败或注册表提交失败。绑定是
    * 整批同步的适用消费者之一：它失败 → 整批不得宣称成功，绑定基线不得推进。
@@ -655,7 +658,7 @@ function newReleaseId(): string {
   return `rel_${formatTimestamp(new Date())}_${randomUUID().slice(0, 8)}`;
 }
 
-function newManualReindexId(): string {
+export function newManualReindexId(): string {
   return `idx_${formatTimestamp(new Date())}_${randomUUID().slice(0, 8)}`;
 }
 
@@ -2006,6 +2009,8 @@ export async function readSemanticAssetRelease(
 }
 
 export type ManualReindexInput = {
+  /** Server-reserved id shared with a promotion recovery journal. */
+  reservedReleaseId?: string;
   actor?: string;
   force: boolean;
   reindex: SemanticAssetReindexRecord;
@@ -2148,7 +2153,7 @@ export async function recordManualReindex(
   const ok = input.reindex.ok;
   const changedSources = input.changedSources ?? [];
   const record: SemanticAssetReleaseRecord = {
-    id: newManualReindexId(),
+    id: input.reservedReleaseId ?? newManualReindexId(),
     createdAt,
     actor: input.actor ?? "local-admin",
     status: ok ? "published" : "reindex_failed",
@@ -2275,9 +2280,10 @@ export async function commitPublishConsumptionEvidence(
       return { advanced: false, drift };
     }
 
+    await bindActivatedExposure(projectRoot, base);
     await advancePublishBaseline(projectRoot, {
       expectedGeneration: capture.baselineGeneration,
-      files: capture.files,
+      files: base.consumedFiles,
       releaseId,
       attemptId
     });
@@ -2372,6 +2378,7 @@ export async function reconcilePublishWorkbenchAttempts(
     }
 
     try {
+      await bindActivatedExposure(projectRoot, attempt);
       await advancePublishBaseline(projectRoot, {
         expectedGeneration: attempt.expectedBaselineGeneration,
         files: attempt.consumedFiles ?? {},
@@ -2668,9 +2675,9 @@ function readSemanticSourceColumns(content: string): { columns?: unknown } {
  * Merges pending fieldExposure ledgers into serving；expectedSetRequired=true once any ledger activates.
  * No fieldExposure files: still align／advance generation then OPEN（禁止成功路径静默卡在 DRAINING）。
  */
-async function activateFieldExposureServingFromSnapshot(
+export async function activateFieldExposureServingFromSnapshot(
   projectRoot: string,
-  snapshot: ValidationSnapshot,
+  snapshot: { files: Pick<ValidationSnapshot["files"][number], "kind" | "sourceName" | "content" | "schema" | "connectionId">[] },
   releaseId: string
 ): Promise<void> {
   const exposureFiles = snapshot.files.filter((f) => f.kind === "fieldExposure" && f.sourceName);
@@ -2679,7 +2686,7 @@ async function activateFieldExposureServingFromSnapshot(
     await alignServingGenerationAfterSharedIndexSuccess({ projectRoot, generationId });
     return;
   }
-  const previous = await loadServingGeneration({ projectRoot, forceReload: true });
+  const previous = await readExposurePublicationBase(projectRoot);
   const ledgers = new Map(previous.exposureLedgersBySource);
   const expected = new Set(previous.expectedSetLoad.set);
   for (const file of exposureFiles) {
@@ -2886,8 +2893,12 @@ async function collectExposureReferenceViolations(
     );
   }
 
-  if (ledgers.length === 0) return [];
-  return checkExposureReferenceContract({ semanticSources, ledgers });
+  const manifestViolations = [
+    ...await manifestJoinExposureViolations(projectRoot, snapshot.files),
+    ...await uploadExposureViolations(projectRoot, snapshot.files)
+  ];
+  if (ledgers.length === 0) return manifestViolations;
+  return [...manifestViolations, ...checkExposureReferenceContract({ semanticSources, ledgers })];
 }
 
 /**
@@ -3732,11 +3743,18 @@ export async function validateSemanticAssets(
       changedSources,
       diff: diffParts.join("\n")
     };
-    await writeSnapshot(projectRoot, snapshot);
+    const conflicts = [
+      ...await manifestJoinExposureViolations(projectRoot, snapshot.files),
+      ...await uploadExposureViolations(projectRoot, snapshot.files)
+    ];
+    for (const conflict of conflicts) {
+      errors.push({ code: "CONTRACT_VIOLATION", message: conflict.message, filePath: conflict.filePath });
+    }
+    if (!conflicts.length) await writeSnapshot(projectRoot, snapshot);
   }
 
   return {
-    valid,
+    valid: errors.length === 0,
     validationId,
     files: filePreviews,
     changedSources,

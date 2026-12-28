@@ -23,6 +23,17 @@ import { aggregateHints } from "./aggregate-recovery.js";
 export const UNQUALIFIED_SEGMENT = "invalid_arguments:lucy_query:unqualified_segment";
 export const SEGMENT_REPAIR = "核对已授权定义，在 segments 的每个短名前加上所属来源和点号，改为 source.segment 后再查询。保留原有筛选和关联。分析指标时请核实分段与基础指标的来源一致。无法确认时请联系数据治理方。";
 
+/** Fixed public wording only. A catalog listing alone does not expose definitions. */
+export function databaseDefinitionGuide(schemaListed: boolean): string {
+  const discovery = schemaListed
+    ? "先用 data_schema_get 核对相关来源的授权定义。"
+    : "请核对已授权定义，可用工具以 tools/list 为准。";
+  return discovery + "measures 使用基础表声明的 source.measure，dimensions[].field 和筛选字段写成 source.field。"
+    + "保留原有筛选和分段，segments 写成 source.segment，所属来源须提供本次查询的基础指标。"
+    + "需要跨表且授权定义支持时，在同一条查询中提交基础指标和各表维度，按声明路径关联。"
+    + "不要手工拼接结果。没有可用关联路径时请联系数据治理方。";
+}
+
 /** 失败类别（Spec §2.2）。 */
 export type InquiryFailureCategory =
   | "authentication"
@@ -84,6 +95,8 @@ export interface InquiryNextStepLike {
 
 /** 可信上下文：全部字段都只能由**本地生产者**填写。 */
 export interface InquiryFeedbackContext {
+  /** Local canonical database query only. Never infer tool visibility from a payload. */
+  canonicalQuerySchema?: "listed" | "unconfirmed";
   /** 生产者自产的理由码（本地可信）。仅做精确表查找，不做任意文本猜测。 */
   reason?: unknown;
   /** 生产者已判定的类别（可信显式覆盖；用于可信身份／撤权裁决优先）。 */
@@ -1090,7 +1103,8 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
     const rawReason = typeof context.reason === "string" ? context.reason.trim() : "";
     const normReason = normalizeReason(context.reason);
     if ((rawReason === "aggregate_self_reference" || rawReason === "aggregate_missing_source"
-      || rawReason === "aggregate_missing_column") && !conflict && category === "input"
+      || rawReason === "aggregate_missing_column" || rawReason === "aggregate_measure_in_expr")
+      && !conflict && category === "input"
       && recovery?.action === "fix_input" && executionStatus === "failed") {
       const hint = aggregateHints[rawReason];
       feedback.userMessage = hint.message;
@@ -1139,6 +1153,26 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
       feedback.userMessage = "当前数据源受行权限保护，filters 过滤树结构超出受控深度、叶子数量限制或包含无效/不可见字段。";
       feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
       feedback.userAction = withTrace("请简化 filters 过滤树（嵌套深度不超过 3、叶子总数不超过 20、仅引用 lucy_read_source 返回的可见字段与合法运算符）后重新发起 lucy_query。", traceId);
+    } else if (rawReason === "invalid_arguments:lucy_query:filters_op_unsupported") {
+      feedback.category = "input";
+      feedback.userMessage = "filters 条件使用了不支持的过滤运算符。";
+      feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
+      feedback.userAction = withTrace("请在 filters 的 op 中使用受支持的运算符（eq、ne、gt、gte、lt、lte、in、not_in、contains、like、starts_with、ends_with、is_null、is_not_null）；区间条件请改用 gte 与 lt 组合，不要使用 between，然后重新发起查询。", traceId);
+    } else if (rawReason === "invalid_arguments:lucy_query:dimensions_items_must_be_objects") {
+      feedback.category = "input";
+      feedback.userMessage = "dimensions 数组中的每一项必须是对象。";
+      feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
+      feedback.userAction = withTrace("请将 dimensions 改为对象数组，例如 {\"field\":\"source.field\"}（可选 name/granularity）；不要使用裸字符串，然后重新发起查询。", traceId);
+    } else if (rawReason === "invalid_arguments:lucy_query:filters_items_must_be_strings_or_objects") {
+      feedback.category = "input";
+      feedback.userMessage = "filters 数组中的每一项必须是字符串或对象。";
+      feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
+      feedback.userAction = withTrace("请将 filters 写成数组，每项使用字符串条件或 {field,op,value} 对象；不要使用混合键的包装对象，然后重新发起查询。", traceId);
+    } else if (rawReason === "invalid_arguments:lucy_query:filters_serialized_json_invalid") {
+      feedback.category = "input";
+      feedback.userMessage = "filters 的序列化 JSON 无法解析。";
+      feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
+      feedback.userAction = withTrace("请直接传入 filters 数组，不要先编码为字符串；每项使用字符串条件或 {field,op,value} 对象，然后重新发起查询。", traceId);
     } else if (normReason === "row_policy_query_shape_forbidden") {
       feedback.category = "input";
       feedback.userMessage = "当前数据源受行权限保护，单次 lucy_query 不支持子查询、未声明跨连接/JOIN、自定义 FROM 或跨多源等查询形态。";
@@ -1243,6 +1277,11 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
       feedback.userAction = withTrace("请改用 lucy_read_source 返回的已声明指标名，或改写为不含子查询的聚合表达式后再发起 lucy_query。", traceId);
     }
 
+  }
+  if (explicitOrigin(context.origin) === "local" && context.canonicalQuerySchema && category === "input" &&
+    (context.reason === "explicit_table_required" || context.reason === "invalid_dimension_field" ||
+      context.reason === "invalid_measure_field" || context.reason === "invalid_arguments:lucy_query:measures_required")) {
+    feedback.userAction = withTrace(databaseDefinitionGuide(context.canonicalQuerySchema === "listed"), traceId);
   }
   if (traceId) feedback.traceId = traceId;
   return freezeGeneratedFeedback(feedback);
@@ -1963,6 +2002,10 @@ function buildFeedbackForEnvelope(
         rawReason === "invalid_arguments:lucy_query:filters_string_unsafe_on_scoped" ||
         rawReason === "invalid_arguments:lucy_query:filters_literal_unsafe_on_scoped" ||
         rawReason === "invalid_arguments:lucy_query:filters_tree_unsafe_on_scoped" ||
+        rawReason === "invalid_arguments:lucy_query:filters_op_unsupported" ||
+        rawReason === "invalid_arguments:lucy_query:dimensions_items_must_be_objects" ||
+        rawReason === "invalid_arguments:lucy_query:filters_items_must_be_strings_or_objects" ||
+        rawReason === "invalid_arguments:lucy_query:filters_serialized_json_invalid" ||
         rawReason === "invalid_arguments:lucy_query:query_shape_unsupported" ||
         rawReason === "invalid_arguments:lucy_explain_query:query_shape_unsupported"
           ? rawReason

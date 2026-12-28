@@ -1,3 +1,4 @@
+import { PRUNING_TOOLS } from "../governance/pruning-tools.js";
 /**
  * REQ-0252 — Single Declarative MCP ToolRegistry (Step A foundation).
  *
@@ -753,6 +754,13 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     operationNamespaceId: "op.gov.schema_manifest.apply",
     accessGrade: "control"
   },
+  ...PRUNING_TOOLS.map(({ name, title, description, capability, write }): ToolRegistryEntry => ({
+    capabilityId: "cap." + capability, canonicalName: name, title, description,
+    domain: "governance", toolClass: "ControlPlane", minLegacyGrant: [name], legacyAliases: [],
+    budgetTier: "none", connectionScoped: true, ownerOnly: false, write,
+    managedAssetKinds: ["semantic"], atomicity: "batch_all_or_nothing",
+    operationNamespaceId: "op." + capability, accessGrade: "control"
+  })),
   {
     capabilityId: "cap.gov.source_semantic.get",
     canonicalName: "gov_source_semantic_get",

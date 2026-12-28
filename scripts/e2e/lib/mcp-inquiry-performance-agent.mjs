@@ -50,6 +50,7 @@
  *   first token as "not_available". Nothing is ever guessed.
  */
 
+import { gateHostTurn } from "./mcp-inquiry-performance-host-proof.mjs";
 import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -851,11 +852,11 @@ export function compareObservationOverhead({
 // real host execution path (never run by the unit tests)
 // ---------------------------------------------------------------------------
 
-function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine }) {
+export function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine }, spawnProcess = spawn) {
   return new Promise((resolve) => {
     let child;
     try {
-      child = spawn(command, args, {
+      child = spawnProcess(command, args, {
         cwd,
         env: { ...process.env, ...env },
         stdio: ["ignore", "pipe", "pipe"],
@@ -891,6 +892,18 @@ function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine }) {
       },
       Math.max(1_000, timeoutMs ?? 180_000)
     );
+    // Decode across pipe chunks: UTF-8 characters in answers and returned
+    // dimensions can span chunks. A complete final line need not end in LF.
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    function emitLine(line) {
+      if (!line.trim()) return;
+      try {
+        onLine?.(line);
+      } catch {
+        /* an adapter event hook must never break the run */
+      }
+    }
     child.stdout.on("data", (chunk) => {
       stdout += chunk;
       buffer += chunk;
@@ -898,13 +911,7 @@ function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine }) {
       while (index >= 0) {
         const line = buffer.slice(0, index);
         buffer = buffer.slice(index + 1);
-        if (line.trim() !== "") {
-          try {
-            onLine?.(line);
-          } catch {
-            /* an adapter event hook must never break the run */
-          }
-        }
+        emitLine(line);
         index = buffer.indexOf("\n");
       }
     });
@@ -922,8 +929,11 @@ function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine }) {
         timedOut
       });
     });
-    child.once("exit", (code) => {
+    // exit can precede the last stdout chunk. Keep the original deadline
+    // active until close, when both stdio pipes have been drained.
+    child.once("close", (code) => {
       clearTimeout(timer);
+      emitLine(buffer);
       resolve({
         completed: !timedOut,
         reason: timedOut ? "timed_out" : undefined,
@@ -944,6 +954,7 @@ function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine }) {
  */
 async function defaultRunTurn({
   adapterMod,
+  proof,
   probeInfo,
   question,
   workDir,
@@ -974,6 +985,7 @@ async function defaultRunTurn({
     env: { ...invocation.env, [TOKEN_ENV]: token, ...(env ?? {}) },
     timeoutMs,
     onLine: (line) => {
+      proof?.observe(line);
       if (observation !== "detailed") return;
       if (typeof adapterMod.parseStreamEvent !== "function") return;
       const parsed = adapterMod.parseStreamEvent(line);
@@ -1676,9 +1688,11 @@ async function runOneAttempt({
     const startedAtUtc = utcNow();
     if (firstTurnStart == null) firstTurnStart = startedAt;
 
+    const proof = adapterMod.beginProof?.(testCase);
     let turnResult;
     try {
       turnResult = await runTurn({
+        proof,
         adapterMod,
         probeInfo,
         question,
@@ -1764,12 +1778,15 @@ async function runOneAttempt({
     const toolResults = events
       .filter((e) => String(e.type) === "tool_result")
       .map((e) => e.result ?? e.payload ?? e.data ?? null);
-    const oracle = oracleChecker({
+    const verified = proof?.finish();
+    const answer = oracleChecker({
+      ...(verified ? { toolProof: verified } : {}),
       testCase,
       turnIndex,
       finalAnswer: turnResult.finalAnswer ?? "",
       toolResults
     });
+    const oracle = verified ? gateHostTurn(verified, answer, turnIndex) : answer;
     const oracleVerdict = oracle?.verdict ?? "unknown";
 
     if (firstCorrectResultMs === NOT_AVAILABLE) {
@@ -1802,6 +1819,7 @@ async function runOneAttempt({
       exitCode: turnResult.exitCode ?? null,
       oracleVerdict,
       oracleReason: oracle?.reason ?? null,
+      ...(verified ? { toolProof: oracle.summary } : {}),
       finalAnswer
     };
     turnRecords.push(turnRecord);

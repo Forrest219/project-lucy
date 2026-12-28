@@ -5,13 +5,13 @@
  * Full browser E2E is out of Spec 出口 scope for this SC.
  *
  * Covers: full inventory fields remain visible; exposure can be toggled into a
- * draft payload; save-without-publish is draft-only (callback shape).
+ * draft payload; product table editor and draft-only save under REQ-0199.
  */
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { useState } from "react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { physicalTableScope } from "../pages/semantic/useFieldPruning";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TableEditor } from "../pages/TableEditor";
@@ -75,10 +75,23 @@ function buildSourceDetailWithSecret() {
   };
 }
 
-function stubEditorFetch() {
+const scope = "/api/sources/mysql-aliyun/dbo/physical_orders/";
+const reference = { column: "order_key", kind: "join", name: "customer", filePath: "orders.yaml", location: "joins[0]" };
+const snapshot = {
+  connectionId: "mysql-aliyun", schema: "dbo", sourceName: "physical_orders", revision: "one",
+  inventoryColumns: ["order_key", "secret", "order_date"].map(name => ({ name, type: "string", referenced: name === "order_key" })),
+  references: [reference], draftExcluded: [] as string[], activeExcluded: [] as string[], hasDraft: false
+};
+const success = (data: unknown) => new Response(JSON.stringify({ ok: true, data }));
+const failure = (code: string, status: number, detail?: unknown) =>
+  new Response(JSON.stringify({ ok: false, error: { code, message: "private diagnostic", detail } }), { status });
+
+function stubEditorFetch(handler?: (path: string, init?: RequestInit) => Response | Promise<Response>) {
   const detail = buildSourceDetailWithSecret();
+  detail.model.qualifiedName = "analytics.dbo.physical_orders";
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
+    if (url.startsWith(scope)) return handler ? handler(url.slice(scope.length), init) : success(snapshot);
     if (url === "/api/sources") {
       return new Response(
         JSON.stringify({
@@ -151,63 +164,6 @@ function renderEditor() {
   );
 }
 
-/**
- * Spec SC-13 switch contract harness: full inventory + toggle → draft excluded set.
- * Product TableEditor still surfaces copy; interactive switch locked here until
- * dedicated Switch DOM lands in the editor (E2E out of Spec 出口).
- */
-function FieldExposureToggleHarness({
-  inventory,
-  initialExcluded,
-  onSaveDraft
-}: {
-  inventory: string[];
-  initialExcluded: string[];
-  onSaveDraft: (excluded: string[]) => void;
-}) {
-  const [excluded, setExcluded] = useState(() => new Set(initialExcluded));
-  return (
-    <div data-testid="field-exposure-toggle-harness">
-      <ul data-testid="field-exposure-inventory">
-        {inventory.map((name) => {
-          const exposed = !excluded.has(name);
-          return (
-            <li key={name} data-column={name}>
-              <span className="notranslate" translate="no">
-                {name}
-              </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={exposed}
-                aria-label={`字段暴露 ${name}`}
-                data-testid={`field-exposure-toggle-${name}`}
-                onClick={() => {
-                  setExcluded((prev) => {
-                    const next = new Set(prev);
-                    if (next.has(name)) next.delete(name);
-                    else next.add(name);
-                    return next;
-                  });
-                }}
-              >
-                {exposed ? "已暴露" : "未暴露"}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      <button
-        type="button"
-        data-testid="field-exposure-save-draft"
-        onClick={() => onSaveDraft([...excluded].sort())}
-      >
-        保存（草稿）
-      </button>
-    </div>
-  );
-}
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -242,28 +198,230 @@ describe("SC-13 workbench field exposure (component)", () => {
     expect(screen.getByText(/业务暴露裁剪 ≠ 列级安全/)).toBeInTheDocument();
   });
 
-  it("SC-13: can toggle exposure and save without publish writes draft excluded set only", () => {
-    const saved: string[][] = [];
-    render(
-      <FieldExposureToggleHarness
-        inventory={["order_key", "secret", "order_date"]}
-        initialExcluded={[]}
-        onSaveDraft={(excluded) => saved.push(excluded)}
-      />
-    );
+  async function open() {
+    renderEditor();
+    fireEvent.click(await screen.findByRole("tab", { name: /^字段/ }));
+  }
+  const button = (name: string) => screen.getByRole("button", { name });
 
-    const inventory = screen.getByTestId("field-exposure-inventory");
-    expect(within(inventory).getByText("secret")).toBeInTheDocument();
-    expect(within(inventory).getByText("order_key")).toBeInTheDocument();
+  it("SC-13 / E1 E5 E6 E8 saves the actual field switches against the physical revision only", async () => {
+    const put = vi.fn((body: string) => success({ dryRun: false, activated: false,
+      results: [{ ...snapshot, revision: "two", hasDraft: true, draftExcluded: JSON.parse(body).excludedColumns }] }));
+    vi.stubGlobal("fetch", stubEditorFetch((_, init) =>
+      init?.method === "PUT" ? put(String(init.body)) : success(snapshot)));
+    await open();
+    const toggle = await screen.findByTestId("adpp-toggle-secret");
+    expect(toggle).toBeChecked();
+    expect(document.querySelectorAll("button.pl-btn--primary")).toHaveLength(1);
+    expect(button("保存草稿")).toHaveClass("pl-btn--primary");
+    fireEvent.change(screen.getByLabelText("暴露状态"), { target: { value: "hidden" } });
+    fireEvent.click(within(screen.getByTestId("adpp-zero")).getByText("清除筛选"));
+    fireEvent.click(screen.getByTestId("adpp-toggle-secret"));
+    expect(screen.getByText("secret")).toBeInTheDocument();
+    expect(put).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("tab", { name: /^基础语义/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /^字段/ }));
+    expect(screen.getByTestId("adpp-toggle-secret")).not.toBeChecked();
+    fireEvent.click(button("保存草稿"));
+    expect(await screen.findByTestId("adpp-saved")).toHaveTextContent("当前激活范围未变");
+    expect(screen.getByRole("link", { name: "发布工作台" })).toHaveAttribute("href", "/publish/workbench");
+    expect(JSON.parse(put.mock.calls[0][0])).toEqual({
+      mode: "replace", excludedColumns: ["secret"], expectedRevision: "one", dryRun: false
+    });
+    expect(button("保存草稿")).toBeDisabled();
+    expect(screen.getByText("激活已暴露 → 草稿未暴露")).toBeInTheDocument();
+  });
 
-    const secretSwitch = screen.getByTestId("field-exposure-toggle-secret");
-    expect(secretSwitch).toHaveAttribute("aria-checked", "true");
-    fireEvent.click(secretSwitch);
-    expect(secretSwitch).toHaveAttribute("aria-checked", "false");
-    // Unexposed column remains in the full inventory list.
-    expect(within(inventory).getByText("secret")).toBeInTheDocument();
+  it("E3 E7 E9 keeps preview local and applies only unlocked server suggestions on demand", async () => {
+    let finish!: (res: Response) => void;
+    const preview = new Promise<Response>(resolve => { finish = resolve; });
+    const fetch = stubEditorFetch(path => {
+      if (path === "preview") return preview;
+      if (path === "profile") return success({
+        sampledRows: 10, cacheHit: true,
+        columns: snapshot.inventoryColumns.map(c => ({...c, nullRate: 0.25, approxDistinct: 2, topValues: ["demo"]})),
+        pruningCandidates: ["secret", "order_key"].map(column => ({column, reasonLabel: "内部技术列"}))
+      });
+      return success(snapshot);
+    });
+    vi.stubGlobal("fetch", fetch);
+    await open();
+    await screen.findByTestId("adpp-inventory");
+    expect(fetch.mock.calls.filter(([url]) => String(url).startsWith(scope))).toHaveLength(1);
+    fireEvent.click(button("查看样本预览"));
+    expect(screen.getByTestId("adpp-preview-loading")).toBeInTheDocument();
+    expect(screen.getByTestId("adpp-toggle-secret")).toBeEnabled();
+    fireEvent.click(button("采纳 AI 描述：order_key"));
+    expect(screen.getByDisplayValue("Business key")).toBeInTheDocument();
+    finish(success({columns:["secret"], rows:[["abc"]], rowCount:2000, rowCountEstimated:true, truncated:true}));
+    const data = await screen.findByTestId("adpp-preview-ready");
+    expect(data).toHaveTextContent("估算");
+    expect(data).toHaveTextContent("已截断");
+    expect(within(data).getByText("abc").closest("[data-adpp-sensitive]")).toBeTruthy();
+    fireEvent.click(button("生成画像"));
+    await screen.findByTestId("adpp-profile-ready");
+    expect(screen.getAllByTestId("adpp-profile-stats")[0]).toHaveTextContent("75.0%");
+    expect(screen.getByTestId("adpp-toggle-order_key")).toBeDisabled();
+    expect(screen.getByText(/引用锁定/)).toHaveTextContent("关联");
+    expect(screen.getByTestId("adpp-toggle-secret")).toBeChecked();
+    fireEvent.click(button("应用建议裁剪"));
+    expect(screen.getByTestId("adpp-toggle-secret")).not.toBeChecked();
+    expect(screen.getByTestId("adpp-toggle-order_key")).toBeChecked();
+    fireEvent.click(button("重置未保存修改"));
+    expect(screen.getByTestId("adpp-toggle-secret")).toBeChecked();
+    expect(fetch.mock.calls.filter(([url, init]) => String(url).startsWith(scope) && init?.method === "PUT")).toHaveLength(0);
+  });
 
-    fireEvent.click(screen.getByTestId("field-exposure-save-draft"));
-    expect(saved).toEqual([["secret"]]);
+  it("E2 E4 handles busy, timeout, empty and concurrent B1 references without losing edits", async () => {
+    let attempt = 0;
+    vi.stubGlobal("fetch", stubEditorFetch((path, init) => {
+      if (path === "preview") {
+        attempt++;
+        if (attempt === 1) return failure("PROFILING_BUSY", 429);
+        if (attempt === 2) return failure("PROFILING_TIMEOUT", 504);
+        return success({ columns: [], rows: [], rowCount: 0, rowCountEstimated: false, truncated: false });
+      }
+      if (init?.method === "PUT") return failure("FIELD_EXPOSURE_REFERENCED", 409,
+        { conflicts: [{ ...reference, column:"secret" }] });
+      return success(snapshot);
+    }));
+    await open();
+    await screen.findByTestId("adpp-inventory");
+    fireEvent.click(button("查看样本预览"));
+    expect(await screen.findByTestId("adpp-preview-error")).toHaveTextContent("任务较多");
+    fireEvent.click(button("重试"));
+    expect(await screen.findByTestId("adpp-preview-error")).toHaveTextContent("超时");
+    fireEvent.click(button("重试"));
+    expect(await screen.findByTestId("adpp-preview-empty")).toHaveTextContent("当前表为 0 行");
+    fireEvent.click(screen.getByTestId("adpp-toggle-secret"));
+    fireEvent.click(button("保存草稿"));
+    expect(await screen.findByTestId("adpp-conflicts")).toHaveTextContent("orders.yaml joins[0]");
+    expect(screen.getByTestId("adpp-toggle-secret")).not.toBeChecked();
+    expect(screen.queryByText(/private diagnostic/)).not.toBeInTheDocument();
+    fireEvent.click(button("保留冲突字段"));
+    expect(screen.getByTestId("adpp-toggle-secret")).toBeChecked();
+  });
+
+  it("does not expose gated controls or block existing description editing when unauthorized", async () => {
+    vi.stubGlobal("fetch", stubEditorFetch(() => failure("FORBIDDEN", 403)));
+    await open();
+    await screen.findByTestId("adpp-denied");
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+    expect(button("保存")).toHaveClass("pl-btn--primary");
+    fireEvent.click(button("采纳 AI 描述：secret"));
+    expect(screen.getByDisplayValue("Must stay in inventory when unexposed")).toBeInTheDocument();
+  });
+
+  it("preserves the inventory and unsaved set when independently denied preview, profile or save", async () => {
+    let allowed = false;
+    vi.stubGlobal("fetch", stubEditorFetch((path, init) => {
+      if (path === "field-exposure" && init?.method !== "PUT") return success(snapshot);
+      if (path === "field-exposure" && allowed) {
+        expect(JSON.parse(String(init?.body)).excludedColumns).toEqual(["secret"]);
+        return success({ dryRun: false, activated: false,
+          results: [{ ...snapshot, revision: "two", draftExcluded: ["secret"], hasDraft: true }] });
+      }
+      return failure("FORBIDDEN", 403);
+    }));
+    await open();
+    fireEvent.click(await screen.findByTestId("adpp-toggle-secret"));
+    fireEvent.click(button("查看样本预览"));
+    expect(await screen.findByTestId("adpp-preview-error")).toHaveTextContent("没有查看样本预览的权限");
+    fireEvent.click(button("生成画像"));
+    expect(await screen.findByTestId("adpp-profile-error")).toHaveTextContent("没有生成字段画像的权限");
+    fireEvent.click(button("保存草稿"));
+    await screen.findByText(/没有保存字段暴露草稿的权限/);
+    expect(screen.getByTestId("adpp-toggle-secret")).not.toBeChecked();
+    expect(screen.queryByText(/private diagnostic/)).not.toBeInTheDocument();
+    allowed = true;
+    fireEvent.click(button("保存草稿"));
+    expect(await screen.findByTestId("adpp-saved")).toBeInTheDocument();
+  });
+
+  it("clears cached samples and controls when a fresh inventory read is denied", async () => {
+    let revoked = false;
+    vi.stubGlobal("fetch", stubEditorFetch(path => {
+      if (path === "preview") return success({columns:["secret"], rows:[["sample"]], rowCount:1,
+        rowCountEstimated:false, truncated:false});
+      return revoked ? failure("FORBIDDEN", 403) : success(snapshot);
+    }));
+    await open();
+    fireEvent.click(await screen.findByRole("button", { name: "查看样本预览" }));
+    await screen.findByText("sample");
+    revoked = true;
+    fireEvent.click(screen.getByRole("tab", { name: /^基础语义/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /^字段/ }));
+    await screen.findByTestId("adpp-denied");
+    expect(screen.queryByText("sample")).not.toBeInTheDocument();
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+  });
+
+  it("keeps a dirty exposure draft after a separate header save and guards navigation", async () => {
+    const fetch = stubEditorFetch();
+    vi.stubGlobal("fetch", fetch);
+    await open();
+    fireEvent.click(await screen.findByTestId("adpp-toggle-secret"));
+    fireEvent.click(button("采纳 AI 描述：secret"));
+    fireEvent.click(button("保存"));
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith(expect.stringMatching(/表语义已保存/), expect.anything()));
+    expect(screen.getByTestId("adpp-toggle-secret")).not.toBeChecked();
+    expect(button("保存草稿")).toBeEnabled();
+    expect(fetch.mock.calls.some(([url, init]) => String(url).endsWith("/field-exposure") && init?.method === "PUT")).toBe(false);
+    expect(window.dispatchEvent(new Event("beforeunload", { cancelable: true }))).toBe(false);
+    fireEvent.click(screen.getByRole("link", {name:/返回语义资产/}));
+    expect(screen.getByTestId("adpp-dirty")).toBeInTheDocument();
+    fireEvent.click(button("重置未保存修改"));
+    expect(window.dispatchEvent(new Event("beforeunload", { cancelable: true }))).toBe(true);
+  });
+
+  it("protects pending pruning from Join acceptance and rechecks references on clean re-entry", async () => {
+    let accepted = false;
+    const get = vi.fn(() => success(accepted ? { ...snapshot, revision:"next",
+      references:[...snapshot.references,{...reference,column:"secret"}] } : snapshot));
+    const fetch = stubEditorFetch(get);
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+      if (url.endsWith("/join-suggestions")) return Promise.resolve(success({revision: "a".repeat(64),
+        suggestions: accepted ? [] : [{id:"d".repeat(64), targetSchema:"dbo",target:"rows",sourceColumn:"secret",
+          targetColumn:"id",relationship:"many_to_one",evidence:["naming"]}]}));
+      if (url.endsWith("/join-suggestions/accept")) {
+        accepted = true;
+        return Promise.resolve(success({saved:true,activated:false}));
+      }
+      return fetch(url, init);
+    });
+    await open();
+    fireEvent.click(await screen.findByTestId("adpp-toggle-secret"));
+    const tab = (name: RegExp) => fireEvent.click(screen.getByRole("tab", {name}));
+    tab(/^关联/);
+    expect(await screen.findByRole("button", {name:"采纳"})).toBeDisabled();
+    tab(/^字段/);
+    expect(screen.getByTestId("adpp-toggle-secret")).not.toBeChecked();
+    expect(get).toHaveBeenCalledTimes(1);
+    fireEvent.click(button("重置未保存修改"));
+    tab(/^关联/);
+    await waitFor(() => expect(button("采纳")).toBeEnabled());
+    fireEvent.click(button("采纳"));
+    await screen.findByRole("link", {name:"前往发布工作台"});
+    tab(/^字段/);
+    expect(await screen.findByTestId("adpp-toggle-secret")).toBeDisabled();
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it("E2 distinguishes an empty physical inventory from an unavailable source", async () => {
+    let missing = true;
+    vi.stubGlobal("fetch", stubEditorFetch(() => missing ? failure("FIELD_INVENTORY_EMPTY", 404)
+      : failure("FIELD_INVENTORY_UNAVAILABLE", 409)));
+    await open();
+    expect(await screen.findByTestId("adpp-inventory-empty")).toHaveTextContent("没有可用物理列");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    missing = false;
+    fireEvent.click(button("重新读取"));
+    expect(await screen.findByTestId("async-region-error")).toHaveTextContent("未能读取字段暴露配置");
+    expect(button("采纳 AI 描述：secret")).toBeEnabled();
+  });
+
+  it("keeps physical names and percent-encodes URL components", () => {
+    expect(physicalTableScope("a+b", "alias", "orders", "db.dbo.t 1").url).toBe("/api/sources/a%2Bb/dbo/t%201");
+    expect(physicalTableScope("demo", "main", "alias", "real_table").url).toBe("/api/sources/demo/main/real_table");
   });
 });

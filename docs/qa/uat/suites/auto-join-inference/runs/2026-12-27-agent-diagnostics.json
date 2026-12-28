@@ -1,0 +1,494 @@
+[
+  {
+    "sha": "3da0b0fcc69c52afbb03e3a228ca68fefe77d051",
+    "toolDigest": "4efdc1c71f55ed38538f75fe930fbe9b25d1c5ff68040e4f251828a79e780008",
+    "tools": [
+      "data_catalog_list",
+      "data_query_run",
+      "data_session_continue",
+      "data_session_begin"
+    ],
+    "instructionDigest": "efdc077bf928f5f9e434040c99dd4cd24d91a7e0b4f4ded3b85494509f9d018c",
+    "instructionChars": 13665,
+    "image": "sha256:1103988f46f4e78eadef1c5b14cc5042f119c17979f79f972927a2998766107f",
+    "mysql": "sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+    "seedSHA256": "5c828fd62cada3e07cdc0782dd992410f581cc28e9ef2910664663654b31d4e1",
+    "bankSHA256": "390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+    "sqlSHA256": "1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+    "host": "claude:2.1.346 (Claude Code)",
+    "model": "model:MiniMax-M3.1-Flash",
+    "start": "2026-12-27T08:29:22.037Z",
+    "traceSHA256": "0dfa711579740ca5e0b242b0ba93d084e1a2f343215e6392b33180673147f975",
+    "capMs": 50000,
+    "scoped": {
+      "sha": "3da0b0fcc69c52afbb03e3a228ca68fefe77d051",
+      "scenario": "QB-ACL-03b-gate",
+      "account": "uat_compat_row_scoped",
+      "status": 200,
+      "ok": true,
+      "valid": true,
+      "ms": 400
+    },
+    "turns": [
+      {
+        "question": "QB-BIZ-01",
+        "turn": 1,
+        "ms": 33797,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 10,
+        "placeholders": 0,
+        "schemaReads": 0,
+        "queries": 8,
+        "resultSets": 4,
+        "verdict": "unknown",
+        "reason": "query_or_independent_rows_unverified"
+      },
+      {
+        "question": "QB-FOLLOW-01",
+        "turn": 1,
+        "ms": 50012,
+        "exit": null,
+        "sameSession": null,
+        "calls": 10,
+        "placeholders": 0,
+        "schemaReads": 0,
+        "queries": 4,
+        "resultSets": 0,
+        "verdict": "wrong",
+        "reason": "no_final_answer"
+      },
+      {
+        "question": "QB-JOIN-01",
+        "turn": 1,
+        "ms": 50012,
+        "exit": null,
+        "sameSession": null,
+        "calls": 18,
+        "placeholders": 1,
+        "schemaReads": 0,
+        "queries": 8,
+        "resultSets": 2,
+        "verdict": "wrong",
+        "reason": "no_final_answer"
+      }
+    ]
+  },
+  {
+    "sha": "37cf7a435ef0ea1ca8bf76ef224777ea37c3b613",
+    "toolDigest": "4efdc1c71f55ed38538f75fe930fbe9b25d1c5ff68040e4f251828a79e780008",
+    "tools": [
+      "data_catalog_list",
+      "data_query_run",
+      "data_session_continue",
+      "data_session_begin"
+    ],
+    "instructionDigest": "efdc077bf928f5f9e434040c99dd4cd24d91a7e0b4f4ded3b85494509f9d018c",
+    "instructionChars": 13665,
+    "image": "sha256:5a53c18bb878ffcd0fbcd633a2bc765eae67b23e772aa42aba7e1b61b325fb16",
+    "mysql": "sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+    "seedSHA256": "5c828fd62cada3e07cdc0782dd992410f581cc28e9ef2910664663654b31d4e1",
+    "bankSHA256": "390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+    "sqlSHA256": "1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+    "host": "claude:2.1.346 (Claude Code)",
+    "model": "model:MiniMax-M3.1-Flash",
+    "start": "2026-12-27T08:32:32.318Z",
+    "traceSHA256": "7e27943cd0adb5c15ee255860fa0f79546c3a88a0941ccd8f6077418f272da6e",
+    "capMs": 50000,
+    "scoped": {
+      "sha": "37cf7a435ef0ea1ca8bf76ef224777ea37c3b613",
+      "scenario": "QB-ACL-03b-gate",
+      "account": "uat_compat_row_scoped",
+      "status": 200,
+      "ok": true,
+      "valid": true,
+      "ms": 775
+    },
+    "turns": [
+      {
+        "question": "QB-BIZ-01",
+        "turn": 1,
+        "ms": 14469,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 4,
+        "placeholders": 0,
+        "schemaReads": 0,
+        "queries": 2,
+        "resultSets": 1,
+        "verdict": "unknown",
+        "reason": "query_or_independent_rows_unverified"
+      },
+      {
+        "question": "QB-FOLLOW-01",
+        "turn": 1,
+        "ms": 50015,
+        "exit": null,
+        "sameSession": null,
+        "calls": 11,
+        "placeholders": 0,
+        "schemaReads": 0,
+        "queries": 7,
+        "resultSets": 0,
+        "verdict": "wrong",
+        "reason": "no_final_answer"
+      },
+      {
+        "question": "QB-JOIN-01",
+        "turn": 1,
+        "ms": 50010,
+        "exit": null,
+        "sameSession": null,
+        "calls": 23,
+        "placeholders": 1,
+        "schemaReads": 0,
+        "queries": 12,
+        "resultSets": 1,
+        "verdict": "wrong",
+        "reason": "no_final_answer"
+      }
+    ]
+  },
+  {
+    "sha": "37cf7a435ef0ea1ca8bf76ef224777ea37c3b613",
+    "toolDigest": "e8e10292add7e50e0d994ff8e862641c9e6f0e3e59951f426288c610107850fa",
+    "tools": [
+      "data_catalog_list",
+      "data_schema_get",
+      "data_query_run",
+      "data_session_continue",
+      "data_session_begin"
+    ],
+    "instructionDigest": "8fca5b3d1ecdec1fa58642d360e7010b38b4f912643f9d34525540f91955e0d1",
+    "instructionChars": 13581,
+    "image": "sha256:5a53c18bb878ffcd0fbcd633a2bc765eae67b23e772aa42aba7e1b61b325fb16",
+    "mysql": "sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+    "seedSHA256": "e5bb4b96e90b677648ba0309f01e77dc1457b752260918cebc796887c6f964dc",
+    "bankSHA256": "390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+    "sqlSHA256": "1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+    "host": "claude:2.1.346 (Claude Code)",
+    "model": "model:MiniMax-M3.1-Flash",
+    "start": "2026-12-27T08:35:25.484Z",
+    "traceSHA256": "4ca3078858f94674bfb3d2c0ec39071d081118f97f6aa2201db0523be28cc183",
+    "capMs": 180000,
+    "scoped": {
+      "sha": "37cf7a435ef0ea1ca8bf76ef224777ea37c3b613",
+      "scenario": "QB-ACL-03b-gate",
+      "account": "uat_compat_row_scoped",
+      "status": 200,
+      "ok": true,
+      "valid": true,
+      "ms": 487
+    },
+    "turns": [
+      {
+        "question": "QB-BIZ-01",
+        "turn": 1,
+        "ms": 9517,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 4,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "queries": 2,
+        "resultSets": 1,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-01",
+        "turn": 1,
+        "ms": 20503,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 6,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "queries": 3,
+        "resultSets": 2,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-01",
+        "turn": 2,
+        "ms": 17197,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 2,
+        "placeholders": 0,
+        "schemaReads": 0,
+        "queries": 2,
+        "resultSets": 2,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-01",
+        "turn": 3,
+        "ms": 51676,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 6,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "queries": 5,
+        "resultSets": 3,
+        "verdict": "unknown",
+        "reason": "answer_value_or_dimension_unverified"
+      },
+      {
+        "question": "QB-JOIN-01",
+        "turn": 1,
+        "ms": 40275,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 13,
+        "placeholders": 0,
+        "schemaReads": 2,
+        "queries": 10,
+        "resultSets": 3,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      }
+    ],
+    "schemaProbes": [
+      {
+        "label": "orders",
+        "ok": true,
+        "status": 200,
+        "ms": 49
+      },
+      {
+        "label": "people",
+        "ok": true,
+        "status": 200,
+        "ms": 34
+      },
+      {
+        "label": "returns",
+        "ok": true,
+        "status": 200,
+        "ms": 45
+      },
+      {
+        "label": "ops",
+        "ok": false,
+        "status": 200,
+        "ms": 20
+      },
+      {
+        "label": "outside",
+        "ok": false,
+        "status": 200,
+        "ms": 19
+      },
+      {
+        "label": "freshness",
+        "ok": false,
+        "status": 200,
+        "ms": 10
+      }
+    ],
+    "replay": {
+      "examples": [
+        "Call lucy_read_source with {\"connectionId\":\"demo-mysql\",\"sourceName\":\"superstore_orders\"} before choosing fields."
+      ],
+      "querySuccess": [
+        false,
+        false,
+        false,
+        true,
+        true
+      ],
+      "successes": [
+        {
+          "headers": [
+            "total_sales",
+            "order_count"
+          ],
+          "n": 1
+        },
+        {
+          "headers": [
+            "region",
+            "regional_manager",
+            "total_sales"
+          ],
+          "n": 4
+        }
+      ]
+    }
+  },
+  {
+    "sha": "3da0b0fcc69c52afbb03e3a228ca68fefe77d051",
+    "toolDigest": "e8e10292add7e50e0d994ff8e862641c9e6f0e3e59951f426288c610107850fa",
+    "tools": [
+      "data_catalog_list",
+      "data_schema_get",
+      "data_query_run",
+      "data_session_continue",
+      "data_session_begin"
+    ],
+    "instructionDigest": "8fca5b3d1ecdec1fa58642d360e7010b38b4f912643f9d34525540f91955e0d1",
+    "instructionChars": 13581,
+    "image": "sha256:1103988f46f4e78eadef1c5b14cc5042f119c17979f79f972927a2998766107f",
+    "mysql": "sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+    "seedSHA256": "e5bb4b96e90b677648ba0309f01e77dc1457b752260918cebc796887c6f964dc",
+    "bankSHA256": "390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+    "sqlSHA256": "1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+    "host": "claude:2.1.346 (Claude Code)",
+    "model": "model:MiniMax-M3.1-Flash",
+    "start": "2026-12-27T08:38:38.671Z",
+    "traceSHA256": "51e725ba3a362b7561cbe53472b2628ea6a63656c4a56b43f50fac339f801b39",
+    "capMs": 180000,
+    "scoped": {
+      "sha": "3da0b0fcc69c52afbb03e3a228ca68fefe77d051",
+      "scenario": "QB-ACL-03b-gate",
+      "account": "uat_compat_row_scoped",
+      "status": 200,
+      "ok": true,
+      "valid": true,
+      "ms": 462
+    },
+    "turns": [
+      {
+        "question": "QB-BIZ-01",
+        "turn": 1,
+        "ms": 22475,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 7,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "queries": 4,
+        "resultSets": 3,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-01",
+        "turn": 1,
+        "ms": 17778,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 6,
+        "placeholders": 0,
+        "schemaReads": 1,
+        "queries": 3,
+        "resultSets": 2,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-01",
+        "turn": 2,
+        "ms": 6784,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 1,
+        "placeholders": 0,
+        "schemaReads": 0,
+        "queries": 1,
+        "resultSets": 1,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      },
+      {
+        "question": "QB-FOLLOW-01",
+        "turn": 3,
+        "ms": 15011,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 2,
+        "placeholders": 0,
+        "schemaReads": 0,
+        "queries": 2,
+        "resultSets": 2,
+        "verdict": "unknown",
+        "reason": "answer_value_or_dimension_unverified"
+      },
+      {
+        "question": "QB-JOIN-01",
+        "turn": 1,
+        "ms": 18440,
+        "exit": 0,
+        "sameSession": true,
+        "calls": 6,
+        "placeholders": 0,
+        "schemaReads": 2,
+        "queries": 2,
+        "resultSets": 1,
+        "verdict": "correct",
+        "reason": "lucy_query_and_demo_sql_and_answer"
+      }
+    ],
+    "schemaProbes": [
+      {
+        "label": "orders",
+        "ok": true,
+        "status": 200,
+        "ms": 60
+      },
+      {
+        "label": "people",
+        "ok": true,
+        "status": 200,
+        "ms": 102
+      },
+      {
+        "label": "returns",
+        "ok": true,
+        "status": 200,
+        "ms": 77
+      },
+      {
+        "label": "ops",
+        "ok": false,
+        "status": 200,
+        "ms": 31
+      },
+      {
+        "label": "outside",
+        "ok": false,
+        "status": 200,
+        "ms": 32
+      },
+      {
+        "label": "freshness",
+        "ok": false,
+        "status": 200,
+        "ms": 14
+      }
+    ],
+    "replay": {
+      "examples": [
+        "Call lucy_read_source with {\"connectionId\":\"demo-mysql\",\"sourceName\":\"superstore_orders\"} before choosing fields."
+      ],
+      "querySuccess": [
+        false,
+        false,
+        false,
+        true,
+        true
+      ],
+      "successes": [
+        {
+          "headers": [
+            "total_sales",
+            "order_count"
+          ],
+          "n": 1
+        },
+        {
+          "headers": [
+            "region",
+            "regional_manager",
+            "total_sales"
+          ],
+          "n": 4
+        }
+      ]
+    }
+  }
+]

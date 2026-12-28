@@ -8,6 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
+import { createHostToolProof } from "./lib/mcp-inquiry-performance-host-proof.mjs";
 import * as claude from "./adapters/claude-code.mjs";
 import { locateBinary } from "./adapters/_contract.mjs";
 import { EXIT_CODES, REPO_ROOT } from "./lib/common.mjs";
@@ -92,6 +93,14 @@ export function formalHost(env) {
   const candidate = { id: "claude-code", multiTurn: true };
   const mod = {
     ...claude,
+    // The single-connection business query contract has one authoritative
+    // source. Do not apply it to ACL probes, multi-connection or other hosts.
+    beginProof(testCase) {
+      const ids = testCase?.connectionIds;
+      return ["independent-query", "exact"].includes(testCase?.oracle?.kind) && Array.isArray(ids) &&
+        ids.length === 1 && ids[0] === "demo-mysql"
+        ? createHostToolProof({ connectionId: ids[0] }) : null;
+    },
     prepare({ workDir, mcpUrl }) {
       return { mcpConfigPath: writeMcpConfig(workDir, mcpUrl) };
     },

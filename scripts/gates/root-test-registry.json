@@ -1274,6 +1274,16 @@
       "reason": null
     },
     {
+      "path": "scripts/runtime/patch-ktx-local-join-anchor.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only under a temporary directory",
+      "command": "node --test scripts/runtime/patch-ktx-local-join-anchor.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/runtime/patch-ktx-notion-client-cjs.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
@@ -1724,6 +1734,16 @@
       "reason": null
     },
     {
+      "path": "scripts/e2e/__tests__/mcp-inquiry-performance-host-proof.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "uses synthetic in-memory tool receipts and process streams",
+      "command": "node --test scripts/e2e/__tests__/mcp-inquiry-performance-host-proof.test.mjs",
+      "gate": "k8s-static",
+      "gateCommand": "npm run test:e2e-harness",
+      "reason": null
+    },
+    {
       "path": "scripts/e2e/__tests__/mcp-inquiry-performance-soak.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
@@ -2159,6 +2179,26 @@
       "environment": "deterministic",
       "sideEffects": "reads tracked adoption fixtures",
       "command": "node --test scripts/uat/context-default-adoption-run.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/req0199/fixture.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "in-memory SQLite only",
+      "command": "node --test scripts/uat/req0199/fixture.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/seed-scale-compat-identities.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none",
+      "command": "node --test scripts/uat/seed-scale-compat-identities.test.mjs",
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null

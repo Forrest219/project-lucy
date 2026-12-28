@@ -12,11 +12,10 @@ import { DetailSyncGuidanceBanner } from "../components/semantic-assets/DetailSy
 import { RowMoreMenu } from "../components/RowMoreMenu";
 import { apiGet, apiPost, apiPut } from "../lib/apiClient";
 import { queryKeys } from "../lib/queryKeys";
+import { useRolesAgentDraftGuard } from "../lib/useRolesAgentDraftGuard";
 import { toast } from "sonner";
 import type {
   Join,
-  JoinCandidate,
-  JoinCandidatesResponse,
   SourceDetail,
   SourcePreview,
   SourceSaveResponse,
@@ -27,7 +26,10 @@ import type {
   TableYamlVersionSummary,
   ValidationResult
 } from "../lib/types";
-import { RELATIONSHIP_LABELS, tableJoinCandidates } from "./semantic/join-utils";
+import { ExposureCell, FieldControls, NoMatchingFields, ProfileCell } from "./semantic/FieldPruning";
+import { physicalTableScope, useFieldPruning, type FieldPruning } from "./semantic/useFieldPruning";
+import { JoinSuggestions } from "./semantic/JoinSuggestions";
+import { RELATIONSHIP_LABELS } from "./semantic/join-utils";
 import {
   formatValidationFailureToast,
   isNoiseValidationLine,
@@ -577,6 +579,7 @@ function TableDescriptionEditor({
 }
 
 function FieldRow({
+  pruning,
   sourceColumn,
   description,
   selected,
@@ -584,6 +587,7 @@ function FieldRow({
   onAdoptAi,
   onSelectedChange
 }: {
+  pruning: FieldPruning;
   sourceColumn: SourceDetail["model"]["columns"][number];
   description: string;
   selected: boolean;
@@ -627,6 +631,8 @@ function FieldRow({
           </div>
         </div>
       </td>
+      {pruning.exposure.value && <td><ExposureCell state={pruning} name={sourceColumn.name} /></td>}
+      {pruning.profile.value && <td><ProfileCell state={pruning} name={sourceColumn.name} /></td>}
       <td className="pl-field-col-db">
         {hasDb ? (
           <p className="pl-description-text" title={db}>
@@ -952,7 +958,7 @@ function SemanticTabs({
     { section: "columns", count: source.model.columns.length, unit: "字段" },
     { section: "measures", count: source.model.measures?.length ?? 0, unit: "指标" },
     { section: "segments", count: source.model.segments?.length ?? 0, unit: "分群" },
-    { section: "joins", count: source.model.joins?.length ?? 0, unit: "关联" }
+    { section: "joins", count: (source.model.joins?.length ?? 0) + (source.pendingJoins?.length ?? 0), unit: "关联" }
   ];
 
   return (
@@ -1238,6 +1244,9 @@ export function TableEditor() {
   const source = sourceQuery.data;
   const [form, setForm] = useState<EditorForm>(EMPTY_FORM);
   const [activeSection, setActiveSection] = useState<EditorSection>(initialTab);
+  const physical = source && physicalTableScope(conn, schema, table, source.model.qualifiedName);
+  const pruning = useFieldPruning(physical?.url ?? "", activeSection === "columns", false, source?.pendingJoins);
+  const pendingPruning = pruning.dirty || !!pruning.save.pending;
   const [fieldSearch, setFieldSearch] = useState("");
   const [fieldFilterMode, setFieldFilterMode] = useState<FieldFilterMode>("all");
   const [selectedFieldNames, setSelectedFieldNames] = useState<Set<string>>(() => new Set());
@@ -1267,39 +1276,6 @@ export function TableEditor() {
     queryFn: () => apiGet<TableYamlVersionDetail>(`${sourceUrl}/versions/${encodeURIComponent(selectedVersionId ?? "")}`),
     enabled: Boolean(source && isVersionPanelOpen && selectedVersionId)
   });
-  const candidatesQuery = useQuery({
-    queryKey: queryKeys.joinCandidates,
-    queryFn: () => apiGet<JoinCandidatesResponse>("/api/joins/candidates"),
-    enabled: Boolean(source && activeSection === "joins")
-  });
-  const writeCandidates = useMutation({
-    mutationFn: (next: JoinCandidate[]) => apiPut<JoinCandidatesResponse>("/api/joins/candidates", { candidates: next }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.joinCandidates });
-      toast.success("候选已保存");
-    },
-    onError: (error) => {
-      toast.error(`保存候选失败：${error instanceof Error ? error.message : "未知错误"}`);
-    }
-  });
-  const confirmJoin = useMutation({
-    mutationFn: (join: Join) =>
-      apiPut(`/api/sources/${encodeURIComponent(conn)}/${encodeURIComponent(schema)}/${encodeURIComponent(table)}`, {
-        dryRun: false,
-        patch: {
-          joins: [...(source?.model.joins ?? []), { ...join, source: "formal" }]
-        }
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.source(conn, schema, table) });
-      toast.success("已写入语义层", { id: "semantic-layer-write" });
-      navigate("/review");
-    },
-    onError: (error) => {
-      toast.error(`确认失败：${error instanceof Error ? error.message : "未知错误"}`);
-    }
-  });
-
   const saveMutation = useMutation({
     mutationFn: (input: SaveInput) => {
       const url = `/api/sources/${encodeURIComponent(conn)}/${encodeURIComponent(schema)}/${encodeURIComponent(table)}`;
@@ -1319,7 +1295,20 @@ export function TableEditor() {
     onMutate: () => {
       setSaveError(null);
     },
-    onSuccess: (data) => {
+    onSuccess: (data, input) => {
+      // The header saves table semantics only. If a draft exists (including
+      // edits made while saving), stay here so the user can finish it.
+      if (pendingPruning) {
+        if (input.kind === "import" && importedYaml === input.yaml) {
+          setImportedYaml(null);
+          setImportedYamlName(null);
+          setRestoredFromVersionId(null);
+        }
+        void queryClient.invalidateQueries({ queryKey: queryKeys.source(conn, schema, table) });
+        const summary = data.noChanges ? "表语义无变更" : "表语义已保存";
+        toast.success(summary + "。请在字段页签确认裁剪草稿。", { id: "semantic-layer-save" });
+        return;
+      }
       // P1-89 D7 — 零写入诚实提示，与有写入分支区分，不再对无变更保存报成功。
       if (data?.noChanges) {
         toast.success("内容无变更，未写入", { id: "semantic-layer-save" });
@@ -1449,6 +1438,7 @@ export function TableEditor() {
   const filteredColumns = useMemo(() => {
     const keyword = fieldSearch.trim().toLowerCase();
     return form.columns.filter((column) => {
+      if (pruning.accepted && !pruning.accepted.has(column.name)) return false;
       const sourceColumn = columnsByName.get(column.name);
       if (fieldFilterMode === "missingHuman" && column.description.trim()) {
         return false;
@@ -1476,7 +1466,10 @@ export function TableEditor() {
         .toLowerCase();
       return haystack.includes(keyword);
     });
-  }, [columnsByName, fieldFilterMode, fieldSearch, form.columns]);
+  }, [columnsByName, fieldFilterMode, fieldSearch, form.columns, pruning.accepted]);
+  const inventoryOnly = [...pruning.fields.values()].filter(field => !columnsByName.has(field.name) &&
+    fieldFilterMode === "all" && (!pruning.accepted || pruning.accepted.has(field.name)) &&
+    field.name.toLowerCase().includes(fieldSearch.trim().toLowerCase()));
 
   const filteredColumnNames = useMemo(
     () => filteredColumns.map((column) => column.name),
@@ -1484,33 +1477,22 @@ export function TableEditor() {
   );
   const selectedVisibleFieldCount = filteredColumnNames.filter((name) => selectedFieldNames.has(name)).length;
 
-  // Track which source we have already initialised the form from. We use the
-  // SourceDetail reference (not just the route key) because the same route
-  // can be re-mounted with a fresh data identity after the first query
-  // resolves — and we only want to wipe the user's edits once, on that
-  // first resolution. Using the route key alone would race with a click
-  // that happened before the query resolved and clobber the user's choice.
-  const lastInitialisedSource = useRef<SourceDetail | null>(null);
-  const isFirstInit = useRef(true);
-
+  // Refresh the baseline after a write without wiping edits made while the request
+  // was in flight, or unmounting the join panel and its publication notice.
+  const lastInitialisedSource = useRef<{ url: string; source: SourceDetail } | null>(null);
   useEffect(() => {
-    if (!source) {
+    if (!source) return;
+    const previous = lastInitialisedSource.current;
+    if (previous?.url === sourceUrl && previous.source === source) return;
+    lastInitialisedSource.current = { url: sourceUrl, source };
+    if (previous?.url === sourceUrl) {
+      const previousForm = stableJson(formFromSource(previous.source));
+      setForm(current => stableJson(current) === previousForm ? formFromSource(source) : current);
       return;
     }
-    if (lastInitialisedSource.current === source) {
-      return;
-    }
-    lastInitialisedSource.current = source;
     setForm(formFromSource(source));
     setSelectedFieldNames(new Set());
-    if (isFirstInit.current) {
-      // First source for this mount — keep the user's current active
-      // section (which may already reflect a click that happened before
-      // the source resolved). Only reset the form-derived state.
-      isFirstInit.current = false;
-    } else {
-      // A different source identity appeared (route change). Reset
-      // everything so the user starts on the overview tab.
+    if (previous) {
       setActiveSection("overview");
       setFieldSearch("");
       setFieldFilterMode("all");
@@ -1528,7 +1510,7 @@ export function TableEditor() {
       setIsVersionPanelOpen(false);
       setSelectedVersionId(null);
     }
-  }, [source]);
+  }, [source, sourceUrl]);
 
   useEffect(() => {
     if (!source || !parsedValues.success || importedYaml) {
@@ -1571,25 +1553,6 @@ export function TableEditor() {
       next.set("tab", section);
     }
     setSearchParams(next, { replace: true });
-  }
-
-  function upsertCandidate(candidate: JoinCandidate) {
-    if (!candidatesQuery.isSuccess) {
-      toast.error("候选列表尚未加载完成，请稍后再试");
-      return;
-    }
-    const allCandidates = candidatesQuery.data?.candidates ?? [];
-    const remaining = allCandidates.filter(
-      (item) =>
-        !(
-          item.conn === candidate.conn &&
-          item.schema === candidate.schema &&
-          item.fromTable === candidate.fromTable &&
-          item.join.to === candidate.join.to &&
-          item.join.on === candidate.join.on
-        )
-    );
-    writeCandidates.mutate([...remaining, candidate]);
   }
 
   function updateColumnDescription(columnName: string, next: string) {
@@ -1816,16 +1779,17 @@ export function TableEditor() {
     ? buildChangeSummary({ form, importedYamlName, source })
     : [];
   const unknownKeys = source?.model.unknownKeys?.length ?? 0;
-  const hasDraftChanges = Boolean(preview?.diff || importedYaml);
-  const joinCandidates = useMemo(
-    () =>
-      tableJoinCandidates({
-        source,
-        sidecarCandidates: candidatesQuery.data?.candidates ?? []
-      }),
-    [candidatesQuery.data?.candidates, source]
-  );
-
+  const hasUnsavedEdits = useMemo(() =>
+    Boolean(importedYaml || (source && stableJson(form) !== stableJson(formFromSource(source)))),
+    [form, importedYaml, source]);
+  // Cover the page header, sidebar links and browser unload. In-page tab
+  // changes keep the editor mounted and should never prompt the user.
+  useRolesAgentDraftGuard(pendingPruning || (!!pruning.save.saved && hasUnsavedEdits), false);
+  // The preview can normalize empty lists even on a pristine form. An
+  // accepted join has already been saved and is awaiting publication.
+  const hasDraftChanges = source?.pendingJoins?.length
+    ? hasUnsavedEdits
+    : Boolean(preview?.diff || importedYaml);
   return (
     <div className="pl-page-stack notranslate" translate="no">
       <PageHeader
@@ -1868,7 +1832,9 @@ export function TableEditor() {
               >
                 校验
               </button>
-              <button className="pl-btn pl-btn--primary" disabled={saveMutation.isPending} form="table-editor-form" type="submit">
+              <button className={clsx("pl-btn", activeSection === "columns" && pruning.exposure.value
+                ? "pl-btn--secondary" : "pl-btn--primary")}
+                disabled={saveMutation.isPending} form="table-editor-form" type="submit">
                 {saveMutation.isPending ? "保存中..." : "保存"}
               </button>
               <RowMoreMenu
@@ -2012,17 +1978,17 @@ export function TableEditor() {
                     ) : null}
 
                     {activeSection === "columns" ? (
-                      <section className="pl-panel">
-                        <div className="flex items-center justify-between gap-3 mb-2">
+                      <section className="pl-panel" data-testid="adpp-fields">
+                        <FieldControls key={physical?.url} state={pruning} />
+                        <div className="my-2 flex flex-wrap items-center justify-between gap-3">
                           <p className="pl-notice mb-0">
-                            表格展示 PK/类型/可空性与 AI 建议。Human 初始仅载入 descriptions.human，点击「采纳 AI 描述」才会把 AI 文本写进 Human。勾选字段后可批量采纳 AI 描述。
-                            {" "}
-                            字段列表保留全量库存；字段暴露开关随待发布进入发布激活后才对 <span className="notranslate" translate="no">Agent</span> 数据面生效。
-                            业务暴露裁剪 ≠ 列级安全：字段暴露控制 <span className="notranslate" translate="no">Agent</span> 数据面可见与可查范围，不提供列级 ACL／脱敏／按角色分列。
+                            勾选字段可批量采纳 AI 描述。人工描述单独通过页首「保存」写入，保存草稿只更改字段暴露。
                           </p>
                           <label className="pl-field-search shrink-0">
                             <span className="sr-only">搜索字段</span>
-                            <input className="pl-input" value={fieldSearch} onChange={(event) => setFieldSearch(event.target.value)} placeholder="搜索字段" />
+                            <input className="pl-input" data-testid="adpp-search"
+                              onKeyDown={event => { if (event.key === "Enter") event.preventDefault(); }}
+                              value={fieldSearch} onChange={(event) => setFieldSearch(event.target.value)} placeholder="搜索字段" />
                           </label>
                         </div>
                         <div className="pl-field-batch-toolbar" data-testid="field-batch-toolbar">
@@ -2066,6 +2032,8 @@ export function TableEditor() {
                                   <span className="sr-only">选择（批量采纳）</span>
                                 </th>
                                 <th scope="col">字段名</th>
+                                {pruning.exposure.value && <th scope="col">字段暴露</th>}
+                                {pruning.profile.value && <th scope="col">字段画像 · 样例值</th>}
                                 <th scope="col">物理注释 (DB)</th>
                                 <th scope="col">AI 建议描述</th>
                                 <th scope="col">人工描述 (Human)</th>
@@ -2080,6 +2048,7 @@ export function TableEditor() {
                                 return (
                                   <FieldRow
                                     key={column.name}
+                                    pruning={pruning}
                                     sourceColumn={sourceColumn}
                                     description={column.description}
                                     selected={selectedFieldNames.has(column.name)}
@@ -2089,9 +2058,22 @@ export function TableEditor() {
                                   />
                                 );
                               })}
+                              {inventoryOnly.map(field => <tr key={field.name}>
+                                <td />
+                                <td className="notranslate" translate="no">{field.name} · {field.type}</td>
+                                <td><ExposureCell state={pruning} name={field.name} /></td>
+                                {pruning.profile.value && <td><ProfileCell state={pruning} name={field.name} /></td>}
+                                <td colSpan={3}>仅在物理库存中，暂无语义描述。</td>
+                              </tr>)}
                             </tbody>
                           </table>
-                          {filteredColumns.length === 0 ? <p className="pl-notice">没有匹配字段。</p> : null}
+                          {!filteredColumns.length && !inventoryOnly.length &&
+                            (!!form.columns.length || !!pruning.fields.size) &&
+                            <NoMatchingFields onClear={() => {
+                              setFieldSearch("");
+                              setFieldFilterMode("all");
+                              pruning.setFilter("all");
+                            }} />}
                         </div>
                       </section>
                     ) : null}
@@ -2100,10 +2082,12 @@ export function TableEditor() {
                       <section className="pl-panel" data-testid="joins-inline-panel">
                         <div className="flex items-center gap-2 mb-2">
                           <p className="pl-panel-title mb-0">关联</p>
-                          <OverlayBadge source={source} />
+                          <span className="pl-overlay-badge notranslate" translate="no" title="采纳的关联保存在表结构中，发布后生效">
+                            Schema Manifest
+                          </span>
                         </div>
                         <p className="pl-notice mb-3">
-                          关联声明表间连接方式，支撑跨表问答与分析。正式关系写入 overlay；候选关系先保存在 sidecar。候选来自字段名启发式，不是强语义推断。
+                          关联声明表间连接方式，支撑跨表问答与分析。可结合外键、成功查询和字段名启发式核对推荐。采纳后保存至表结构，发布后生效。
                         </p>
 
                         <div className="grid gap-4">
@@ -2127,69 +2111,29 @@ export function TableEditor() {
                             </div>
                           </section>
 
-                          <section>
-                            <p className="pl-panel-title">候选关系</p>
-                            <p className="pl-notice mb-2">
-                              以下候选由字段名启发式生成或来自 sidecar，仅供人工确认，不代表已验证的业务关联。
-                            </p>
-                            <div className="grid gap-2">
-                              {joinCandidates.map((candidate) => (
-                                <div
-                                  className="pl-join-row"
-                                  key={`${candidate.join.to}-${candidate.join.on}-${candidate.note ?? ""}`}
-                                >
-                                  <strong className="notranslate" translate="no">
-                                    {candidate.join.to}
-                                  </strong>
-                                  <span className="notranslate" translate="no">
-                                    {candidate.join.on}
-                                  </span>
-                                  <span>{RELATIONSHIP_LABELS[candidate.join.relationship]}</span>
-                                  <div className="flex items-center gap-2 justify-end flex-wrap">
-                                    <button
-                                      type="button"
-                                      className="pl-btn pl-btn--ghost pl-btn--sm"
-                                      disabled={!candidatesQuery.isSuccess || writeCandidates.isPending}
-                                      onClick={() =>
-                                        upsertCandidate({
-                                          ...candidate,
-                                          confidence: "candidate",
-                                          join: { ...candidate.join, source: "candidate" }
-                                        })
-                                      }
-                                    >
-                                      保留为候选
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="pl-btn pl-btn--ghost pl-btn--sm"
-                                      disabled={!candidatesQuery.isSuccess || writeCandidates.isPending}
-                                      onClick={() =>
-                                        upsertCandidate({
-                                          ...candidate,
-                                          confidence: "rejected",
-                                          join: { ...candidate.join, source: "candidate" }
-                                        })
-                                      }
-                                    >
-                                      标记为不采用
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="pl-btn pl-btn--primary pl-btn--sm"
-                                      onClick={() => confirmJoin.mutate(candidate.join)}
-                                      disabled={confirmJoin.isPending}
-                                    >
-                                      确认写入语义层
-                                    </button>
+                          {source.pendingJoins?.length ? (
+                            <section aria-label="待发布关联">
+                              <p className="pl-panel-title">待发布关联</p>
+                              <div className="pl-relation-list">
+                                {source.pendingJoins.map(join => (
+                                  <div className="pl-relation-row" key={join.to + "-" + join.on}>
+                                    <strong className="notranslate" translate="no">{join.to}</strong>
+                                    <span>{RELATIONSHIP_LABELS[join.relationship]} · 待发布</span>
+                                    <code className="notranslate" translate="no">{join.on}</code>
                                   </div>
-                                </div>
-                              ))}
-                              {joinCandidates.length === 0 ? (
-                                <p className="pl-notice">暂无候选关联关系。</p>
-                              ) : null}
-                            </div>
-                          </section>
+                                ))}
+                              </div>
+                              <p className="pl-notice">发布成功前，问数仍沿用原有关联。</p>
+                            </section>
+                          ) : null}
+
+                          <JoinSuggestions
+                            key={sourceUrl}
+                            sourceUrl={sourceUrl}
+                            sourceKey={queryKeys.source(conn, schema, table)}
+                            hasUnsavedChanges={hasUnsavedEdits || pendingPruning || saveMutation.isPending || isRestoringVersion}
+                            onManual={() => setIsImportDrawerOpen(true)}
+                          />
                         </div>
                       </section>
                     ) : null}

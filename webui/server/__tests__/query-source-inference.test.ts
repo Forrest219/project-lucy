@@ -199,4 +199,59 @@ describe("REQ-030-113 single-source query normalization", () => {
     expect(schemaQualified.args.measures).toEqual(["app.superstore_orders.count"]);
     expect(schemaQualified.normalizedCount).toBe(0);
   });
+
+  it("does not guess a bare segment when permissions expose several sources", () => {
+    const result = inferSingleSourceQueryArgs(
+      permissions([{ sourceName: "superstore_orders" }, { sourceName: "superstore_returns" }, { sourceName: "superstore_people" }]),
+      {
+        connectionId: "demo-mysql",
+        measures: ["superstore_orders.total_sales", "superstore_orders.order_count"],
+        segments: ["active_rows"]
+      }
+    );
+    expect(result.inferredSourceName).toBeUndefined();
+    expect(result.args.sourceName).toBeUndefined();
+    expect(result.args.measures).toEqual(["superstore_orders.total_sales", "superstore_orders.order_count"]);
+    expect(result.args.segments).toEqual(["active_rows"]);
+  });
+
+  it("does not guess a bare segment when a join names another source", () => {
+    const result = inferSingleSourceQueryArgs(
+      permissions([{ sourceName: "superstore_orders" }, { sourceName: "superstore_people" }]),
+      {
+        connectionId: "demo-mysql",
+        measures: ["superstore_orders.total_sales"],
+        dimensions: [{ field: "superstore_orders.region" }, { field: "superstore_people.regional_manager" }],
+        segments: ["active_rows"]
+      }
+    );
+    expect(result.args.sourceName).toBeUndefined();
+    expect(result.args.dimensions).toEqual([
+      { field: "superstore_orders.region" },
+      { field: "superstore_people.regional_manager" }
+    ]);
+    expect(result.args.segments).toEqual(["active_rows"]);
+  });
+
+  it("does not guess a source for a bare measure when permissions expose several sources", () => {
+    const result = inferSingleSourceQueryArgs(
+      permissions([{ sourceName: "superstore_orders" }, { sourceName: "superstore_returns" }]),
+      { connectionId: "demo-mysql", measures: ["total_sales"], segments: ["active_rows"] }
+    );
+    expect(result.inferredSourceName).toBeUndefined();
+    expect(result.args.measures).toEqual(["total_sales"]);
+    expect(result.args.segments).toEqual(["active_rows"]);
+  });
+
+  it("does not qualify a bare segment when measures already name two sources", () => {
+    const result = inferSingleSourceQueryArgs(
+      permissions([{ sourceName: "superstore_orders" }, { sourceName: "superstore_returns" }]),
+      {
+        connectionId: "demo-mysql",
+        measures: ["superstore_orders.total_sales", "superstore_returns.returned"],
+        segments: ["active_rows"]
+      }
+    );
+    expect(result.args.segments).toEqual(["active_rows"]);
+  });
 });

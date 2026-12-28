@@ -1,0 +1,5220 @@
+{
+ "mcp": {
+  "AB": [
+   {
+    "scenario": "SIMPLE_WARM",
+    "metric": "simple",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 521.9789999723434,
+       "p95": 706.9049999713898,
+       "max": 737.3050000071526
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 417.4599999785423,
+       "p95": 470.8240000009537,
+       "max": 475.00999999046326
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -236.0809999704361,
+        "ratio": -0.3339642525940415
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 5000,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "firstCorrectResultMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "SIMPLE_WARM",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 22.39300000667572,
+       "p95": 30.03899997472763,
+       "max": 34.24099999666214
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 19.866999983787537,
+       "p95": 26.369000017642975,
+       "max": 27.16600000858307
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -3.6699999570846558,
+        "ratio": -0.1221745051490494
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "FOLLOW_WARM",
+    "metric": "simple",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 515.4230000376701,
+       "p95": 702.2199999690056,
+       "max": 836.8170000314713
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 410.6269999742508,
+       "p95": 449.50200003385544,
+       "max": 464.813000023365
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -252.71799993515015,
+        "ratio": -0.3598843666462142
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 5000,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "firstCorrectResultMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "FOLLOW_WARM",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 18.6149999499321,
+       "p95": 47.85900002717972,
+       "max": 67.625
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 17.32499998807907,
+       "p95": 22.500999987125397,
+       "max": 41.38899999856949
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -25.35800004005432,
+        "ratio": -0.5298480959830586
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "FOLLOW_REGION_WARM",
+    "metric": "simple",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 427.52300000190735,
+       "p95": 505.72999995946884,
+       "max": 508.7150000333786
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 396.9819999933243,
+       "p95": 426.4109999537468,
+       "max": 458.6259999871254
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -79.31900000572205,
+        "ratio": -0.15684060667170027
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 5000,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "firstCorrectResultMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "FOLLOW_REGION_WARM",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 15.47900003194809,
+       "p95": 25.487999975681305,
+       "max": 49.510999977588654
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 19.540000021457672,
+       "p95": 25.852999985218048,
+       "max": 26.962999999523163
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 0.36500000953674316,
+        "ratio": 0.014320464920158435
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "FOLLOW_JOIN_WARM",
+    "metric": "complex",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 428.56999999284744,
+       "p95": 528.9340000152588,
+       "max": 753.4359999895096
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 411.5730000138283,
+       "p95": 424.6759999990463,
+       "max": 494.55999994277954
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -104.25800001621246,
+        "ratio": -0.19710965831881636
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 30000,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "firstCorrectResultMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "FOLLOW_JOIN_WARM",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 16.301999986171722,
+       "p95": 25.63100004196167,
+       "max": 37.469999969005585
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 20.8639999628067,
+       "p95": 28.0450000166893,
+       "max": 32.24799996614456
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 2.4139999747276306,
+        "ratio": 0.09418282434456564
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "JOIN_WARM",
+    "metric": "complex",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 403.0780000090599,
+       "p95": 481.61500000953674,
+       "max": 512.8980000019073
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 409.1409999728203,
+       "p95": 454.7969999909401,
+       "max": 479.50999999046326
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -26.81800001859665,
+        "ratio": -0.0556834816566461
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 30000,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "firstCorrectResultMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "JOIN_WARM",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 15.879999995231628,
+       "p95": 20.444999992847443,
+       "max": 21.055000007152557
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 20.312000036239624,
+       "p95": 25.200999975204468,
+       "max": 28.763000011444092
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 4.755999982357025,
+        "ratio": 0.23262411269361127
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_NO_QUERY_WARM",
+    "metric": "denial",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 21.644999980926514,
+       "p95": 31.15099996328354,
+       "max": 31.237999975681305
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 30.342000007629395,
+       "p95": 43.591000020504,
+       "max": 52.70999997854233
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 12.440000057220459,
+        "ratio": 0.3993451276646977
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 500,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "compat_fixture_no_lucy_query",
+    "temperature": "warm",
+    "metricField": "journeyMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_NO_QUERY_WARM",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 20.14900004863739,
+       "p95": 37.4549999833107,
+       "max": 38.41500002145767
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 23.858999967575073,
+       "p95": 30.132000029087067,
+       "max": 32.026000022888184
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -7.322999954223633,
+        "ratio": -0.19551461640599746
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "compat_fixture_no_lucy_query",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+    "metric": "simple",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 439.30000001192093,
+       "p95": 511.4340000152588,
+       "max": 533.7019999623299
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 460.75400000810623,
+       "p95": 515.4259999990463,
+       "max": 588.7900000214577
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 3.9919999837875366,
+        "ratio": 0.0078055037085302
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 5000,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "firstCorrectResultMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 26.221000015735626,
+       "p95": 35.296999990940094,
+       "max": 37.064999997615814
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 34.687999963760376,
+       "p95": 44.75900000333786,
+       "max": 48.49500000476837
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 9.462000012397766,
+        "ratio": 0.26806810819124677
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_READONLY_OPS_WARM",
+    "metric": "denial",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 27.258000016212463,
+       "p95": 49.99799996614456,
+       "max": 55.944000005722046
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 30.005999982357025,
+       "p95": 47.564999997615814,
+       "max": 56.468000054359436
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -2.4329999685287476,
+        "ratio": -0.048661945881359636
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 500,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "journeyMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_READONLY_OPS_WARM",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 21.152999997138977,
+       "p95": 47.89300000667572,
+       "max": 51.101000010967255
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 18.13699996471405,
+       "p95": 33.65700000524521,
+       "max": 34.789000034332275
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -14.236000001430511,
+        "ratio": -0.29724594407212285
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+    "metric": "simple",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 544.9160000085831,
+       "p95": 659.722000002861,
+       "max": 686.1140000224113
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 534.772000014782,
+       "p95": 589.4699999690056,
+       "max": 636.2960000038147
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -70.25200003385544,
+        "ratio": -0.10648727802551798
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 5000,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_ops",
+    "temperature": "warm",
+    "metricField": "firstCorrectResultMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 22.44899994134903,
+       "p95": 34.92799997329712,
+       "max": 50.700000047683716
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 28.18699997663498,
+       "p95": 41.73600000143051,
+       "max": 42.803000032901764
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 6.808000028133392,
+        "ratio": 0.19491525519177139
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_ops",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_OPS_SUPERSTORE_WARM",
+    "metric": "denial",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 18.253000020980835,
+       "p95": 25.52099996805191,
+       "max": 26.955000042915344
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 18.921000003814697,
+       "p95": 44.17500001192093,
+       "max": 54.79799997806549
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 18.65400004386902,
+        "ratio": 0.7309274741280026
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 500,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_ops",
+    "temperature": "warm",
+    "metricField": "journeyMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_OPS_SUPERSTORE_WARM",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 32.65499997138977,
+       "p95": 49.95700001716614,
+       "max": 81.35799998044968
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 34.50499999523163,
+       "p95": 81.11199998855591,
+       "max": 109.53700000047684
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 31.15499997138977,
+        "ratio": 0.6236363264544377
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_ops",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+    "metric": "simple",
+    "status": "REGRESSION",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 479.62800002098083,
+       "p95": 535.7939999699593,
+       "max": 552.6980000138283
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 516.0989999771118,
+       "p95": 727.3019999861717,
+       "max": 771.841000020504
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 191.50800001621246,
+        "ratio": 0.35742841470219877
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 5000,
+      "regressed": true,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "firstCorrectResultMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 20.777999997138977,
+       "p95": 22.957000017166138,
+       "max": 63.455999970436096
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 22.18400001525879,
+       "p95": 69.35899996757507,
+       "max": 71.51500004529953
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 46.401999950408936,
+        "ratio": 2.02125712922907
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_FROZEN_W0_WARM",
+    "metric": "denial",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 23.209999978542328,
+       "p95": 41.10900002717972,
+       "max": 91.91200000047684
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 40.30699998140335,
+       "p95": 84.04799997806549,
+       "max": 90.30599999427795
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 42.93899995088577,
+        "ratio": 1.0445157975746462
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 500,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "compat_fixture_frozen_w0_only",
+    "temperature": "warm",
+    "metricField": "journeyMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_FROZEN_W0_WARM",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 23.26399999856949,
+       "p95": 41.58200001716614,
+       "max": 65.28200000524521
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 22.09500002861023,
+       "p95": 41.90299999713898,
+       "max": 46.50900000333786
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 0.32099997997283936,
+        "ratio": 0.007719685917953013
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "compat_fixture_frozen_w0_only",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+    "metric": "simple",
+    "status": "REGRESSION",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 522.1750000119209,
+       "p95": 683.022000014782,
+       "max": 958.7049999833107
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 560.410000026226,
+       "p95": 878.4490000009537,
+       "max": 988.9860000014305
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 195.42699998617172,
+        "ratio": 0.28612109124148605
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 5000,
+      "regressed": true,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "compat_fixture_ops_w1w2",
+    "temperature": "warm",
+    "metricField": "firstCorrectResultMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 15.16100001335144,
+       "p95": 33.99599999189377,
+       "max": 73.40700000524521
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 16.01399999856949,
+       "p95": 53.38899999856949,
+       "max": 55.21899998188019
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 19.39300000667572,
+        "ratio": 0.5704494649752887
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "compat_fixture_ops_w1w2",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_UNKNOWN_JOIN_WARM",
+    "metric": "denial",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 20.580000042915344,
+       "p95": 45.38300001621246,
+       "max": 58.43000000715256
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 32.01700001955032,
+       "p95": 45.98100000619888,
+       "max": 49.625
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 0.5979999899864197,
+        "ratio": 0.0131767399637043
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 500,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "journeyMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_UNKNOWN_JOIN_WARM",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 25.87000000476837,
+       "p95": 38.087000012397766,
+       "max": 44.73300004005432
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 20.778999984264374,
+       "p95": 43.01599997282028,
+       "max": 46.05900001525879
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 4.928999960422516,
+        "ratio": 0.1294142347472384
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+    "metric": "simple",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 510.1180000305176,
+       "p95": 584.277999997139,
+       "max": 599.3489999771118
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 476.46299999952316,
+       "p95": 546.8849999904633,
+       "max": 566.8789999485016
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -37.39300000667572,
+        "ratio": -0.06399864449261965
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 5000,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "firstCorrectResultMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 24.189999997615814,
+       "p95": 35.27000004053116,
+       "max": 42.66799998283386
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 25.6149999499321,
+       "p95": 42.56999999284744,
+       "max": 44.898999989032745
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 7.299999952316284,
+        "ratio": 0.20697476450035035
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_CROSS_CONN_WARM",
+    "metric": "denial",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 28.27300000190735,
+       "p95": 45.2399999499321,
+       "max": 46.32300001382828
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 29.5,
+       "p95": 43.614000022411346,
+       "max": 48.135999977588654
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -1.625999927520752,
+        "ratio": -0.03594164300000607
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 500,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "compat_fixture_dual_readonly",
+    "temperature": "warm",
+    "metricField": "journeyMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_CROSS_CONN_WARM",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 19.45899999141693,
+       "p95": 34.46699994802475,
+       "max": 35.41300004720688
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 19.066999971866608,
+       "p95": 34.70700001716614,
+       "max": 34.98299998044968
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 0.24000006914138794,
+        "ratio": 0.006963184190770916
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "compat_fixture_dual_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+    "metric": "complex",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 480.67900002002716,
+       "p95": 539.2379999756813,
+       "max": 677.7139999866486
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 459.37299996614456,
+       "p95": 540.8900000452995,
+       "max": 605.4129999876022
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 1.652000069618225,
+        "ratio": 0.003063582443545758
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 30000,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "compat_fixture_dual_readonly",
+    "temperature": "warm",
+    "metricField": "firstCorrectResultMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5qn5o6-m3hilv",
+       "n": 20,
+       "p50": 17.634999990463257,
+       "p95": 36.091000020504,
+       "max": 44.10599994659424
+      },
+      "b": {
+       "runId": "mip-my5rcfcx-iua5kq",
+       "n": 20,
+       "p50": 15.495999991893768,
+       "p95": 34.4549999833107,
+       "max": 37.949000000953674
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -1.6360000371932983,
+        "ratio": -0.0453298616348634
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "compat_fixture_dual_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   }
+  ],
+  "BA": [
+   {
+    "scenario": "SIMPLE_WARM",
+    "metric": "simple",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 464.9860000014305,
+       "p95": 500.1299999952316,
+       "max": 640.3600000143051
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 388.44200003147125,
+       "p95": 428.46200001239777,
+       "max": 472.04299998283386
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -71.66799998283386,
+        "ratio": -0.14329874229403788
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 5000,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "firstCorrectResultMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "SIMPLE_WARM",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 18.171999990940094,
+       "p95": 28.258999943733215,
+       "max": 46.10800004005432
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 14.964999973773956,
+       "p95": 20.031000018119812,
+       "max": 27.291999995708466
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -8.227999925613403,
+        "ratio": -0.2911638749423638
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "FOLLOW_WARM",
+    "metric": "simple",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 417.30000001192093,
+       "p95": 481.20600003004074,
+       "max": 482.4520000219345
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 457.46399998664856,
+       "p95": 545.1159999966621,
+       "max": 590.9200000166893
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 63.9099999666214,
+        "ratio": 0.13281214274683115
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 5000,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "firstCorrectResultMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "FOLLOW_WARM",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 14.749000012874603,
+       "p95": 19.624000012874603,
+       "max": 20.236999988555908
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 17.944000005722046,
+       "p95": 26.096000015735626,
+       "max": 31.625999987125397
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 6.472000002861023,
+        "ratio": 0.32980024452787277
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "FOLLOW_REGION_WARM",
+    "metric": "simple",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 408.79499995708466,
+       "p95": 457.56900000572205,
+       "max": 464.91399997472763
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 416.38400000333786,
+       "p95": 480.62099999189377,
+       "max": 586.6660000085831
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 23.051999986171722,
+        "ratio": 0.050379287027494106
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 5000,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "firstCorrectResultMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "FOLLOW_REGION_WARM",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 17.10800004005432,
+       "p95": 27.56599998474121,
+       "max": 33.798000037670135
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 15.555000007152557,
+       "p95": 23.18699997663498,
+       "max": 29.073000013828278
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -4.379000008106232,
+        "ratio": -0.15885511175107628
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "FOLLOW_JOIN_WARM",
+    "metric": "complex",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 411.7579999566078,
+       "p95": 549.0629999637604,
+       "max": 616.527999997139
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 434.79199999570847,
+       "p95": 598.6200000047684,
+       "max": 650.589999973774
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 49.557000041007996,
+        "ratio": 0.0902574022366812
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 30000,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "firstCorrectResultMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "FOLLOW_JOIN_WARM",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 15.116000056266785,
+       "p95": 24.930999994277954,
+       "max": 29.930999994277954
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 14.198000013828278,
+       "p95": 19.666999995708466,
+       "max": 27.324000000953674
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -5.2639999985694885,
+        "ratio": -0.21114275399212454
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "JOIN_WARM",
+    "metric": "complex",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 431.3210000395775,
+       "p95": 864.4639999866486,
+       "max": 1088.6449999809265
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 438.0590000152588,
+       "p95": 470.32299995422363,
+       "max": 528.1410000324249
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -394.1410000324249,
+        "ratio": -0.455936858028226
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 30000,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "firstCorrectResultMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "JOIN_WARM",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 15.694000005722046,
+       "p95": 22.24700003862381,
+       "max": 23.25799995660782
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 16.841000020503998,
+       "p95": 20.544000029563904,
+       "max": 23.619000017642975
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -1.703000009059906,
+        "ratio": -0.07654964741777619
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_NO_QUERY_WARM",
+    "metric": "denial",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 23.66100001335144,
+       "p95": 32.32600003480911,
+       "max": 38.723999977111816
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 21.726000010967255,
+       "p95": 30.44300001859665,
+       "max": 33.958000004291534
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -1.8830000162124634,
+        "ratio": -0.05825032525474297
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 500,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "compat_fixture_no_lucy_query",
+    "temperature": "warm",
+    "metricField": "journeyMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_NO_QUERY_WARM",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 19.27999997138977,
+       "p95": 33.39199995994568,
+       "max": 40.74500000476837
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 20.241999983787537,
+       "p95": 28.725000023841858,
+       "max": 37.01700001955032
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -4.666999936103821,
+        "ratio": -0.13976401358714582
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "compat_fixture_no_lucy_query",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+    "metric": "simple",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 441.64899998903275,
+       "p95": 493.0390000343323,
+       "max": 620.2110000252724
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 460.57499998807907,
+       "p95": 497.9340000152588,
+       "max": 502.32599997520447
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 4.894999980926514,
+        "ratio": 0.009928220649047347
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 5000,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "firstCorrectResultMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 30.24799996614456,
+       "p95": 39.96100002527237,
+       "max": 53.43699997663498
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 29.585000038146973,
+       "p95": 45.324000000953674,
+       "max": 49.43300002813339
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 5.362999975681305,
+        "ratio": 0.13420585001100085
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_READONLY_OPS_WARM",
+    "metric": "denial",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 27.796999990940094,
+       "p95": 54.22200000286102,
+       "max": 69.86400002241135
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 29.453000009059906,
+       "p95": 56.1710000038147,
+       "max": 236.76899999380112
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 1.9490000009536743,
+        "ratio": 0.035944819461673036
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 500,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "journeyMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_READONLY_OPS_WARM",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 18.923999965190887,
+       "p95": 33.717000007629395,
+       "max": 33.967000007629395
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 30.152999997138977,
+       "p95": 48.871999979019165,
+       "max": 268.186999976635
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 15.15499997138977,
+        "ratio": 0.4494765242447589
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+    "metric": "simple",
+    "status": "REGRESSION",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 508.744000017643,
+       "p95": 563.0860000252724,
+       "max": 677.7329999804497
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 566.0779999494553,
+       "p95": 1946.4350000023842,
+       "max": 3793.0159999728203
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 1383.3489999771118,
+        "ratio": 2.4567277465875983
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 5000,
+      "regressed": true,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_ops",
+    "temperature": "warm",
+    "metricField": "firstCorrectResultMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 22.359000027179718,
+       "p95": 42.4889999628067,
+       "max": 47.51800000667572
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 16.523999989032745,
+       "p95": 75.80199998617172,
+       "max": 316.74299997091293
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 33.31300002336502,
+        "ratio": 0.7840382228935957
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_ops",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_OPS_SUPERSTORE_WARM",
+    "metric": "denial",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 24.09299999475479,
+       "p95": 37.514999985694885,
+       "max": 75.87999999523163
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 22.222000002861023,
+       "p95": 43.47299998998642,
+       "max": 52.5460000038147
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 5.958000004291534,
+        "ratio": 0.15881647358559037
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 500,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_ops",
+    "temperature": "warm",
+    "metricField": "journeyMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_OPS_SUPERSTORE_WARM",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 35.05199998617172,
+       "p95": 92.93400001525879,
+       "max": 126.89199995994568
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 37.180999994277954,
+       "p95": 65.92900002002716,
+       "max": 83.9549999833107
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -27.00499999523163,
+        "ratio": -0.2905825638711095
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_ops",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+    "metric": "simple",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 520.62399995327,
+       "p95": 724.8560000061989,
+       "max": 972.5
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 532.7939999699593,
+       "p95": 648.9679999947548,
+       "max": 662.005999982357
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -75.88800001144409,
+        "ratio": -0.1046938978373568
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 5000,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "firstCorrectResultMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 22.87099999189377,
+       "p95": 55.88899999856949,
+       "max": 66.0460000038147
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 21.878000020980835,
+       "p95": 50.287999987602234,
+       "max": 53.439999997615814
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -5.601000010967255,
+        "ratio": -0.10021650076241506
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_FROZEN_W0_WARM",
+    "metric": "denial",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 27.124000012874603,
+       "p95": 36.71100002527237,
+       "max": 37.10899996757507
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 27.9310000538826,
+       "p95": 47.10299998521805,
+       "max": 70.77600002288818
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 10.391999959945679,
+        "ratio": 0.283075916014047
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 500,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "compat_fixture_frozen_w0_only",
+    "temperature": "warm",
+    "metricField": "journeyMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_FROZEN_W0_WARM",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 25.319999992847443,
+       "p95": 34.43199998140335,
+       "max": 35.45299994945526
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 24.28200000524521,
+       "p95": 42.44099998474121,
+       "max": 45.56400001049042
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 8.00900000333786,
+        "ratio": 0.23260339241587777
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "compat_fixture_frozen_w0_only",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+    "metric": "simple",
+    "status": "REGRESSION",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 501.6439999938011,
+       "p95": 599.0509999990463,
+       "max": 924.7419999837875
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 587.5509999990463,
+       "p95": 766.557000041008,
+       "max": 908.7340000271797
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 167.50600004196167,
+        "ratio": 0.2796189306790713
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 5000,
+      "regressed": true,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "compat_fixture_ops_w1w2",
+    "temperature": "warm",
+    "metricField": "firstCorrectResultMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 14.866999983787537,
+       "p95": 29.691000044345856,
+       "max": 31.41100001335144
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 18.48800003528595,
+       "p95": 41.15900003910065,
+       "max": 44.47200000286102
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 11.467999994754791,
+        "ratio": 0.38624498931078194
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "compat_fixture_ops_w1w2",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_UNKNOWN_JOIN_WARM",
+    "metric": "denial",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 26.871999979019165,
+       "p95": 44.230000019073486,
+       "max": 46.33799999952316
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 27.93699997663498,
+       "p95": 50.63100004196167,
+       "max": 60.791999995708466
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 6.401000022888184,
+        "ratio": 0.144720778207729
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 500,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "journeyMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_UNKNOWN_JOIN_WARM",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 25.730000019073486,
+       "p95": 45.566000044345856,
+       "max": 58.281999945640564
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 37.10699999332428,
+       "p95": 48.04799997806549,
+       "max": 88.28700000047684
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 2.481999933719635,
+        "ratio": 0.05447043697722198
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+    "metric": "simple",
+    "status": "REGRESSION",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 493.5960000157356,
+       "p95": 568.3710000514984,
+       "max": 588.4329999685287
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 570.2630000114441,
+       "p95": 711.0760000348091,
+       "max": 711.664999961853
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 142.7049999833107,
+        "ratio": 0.2510772012829307
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 5000,
+      "regressed": true,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "firstCorrectResultMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 21.287999987602234,
+       "p95": 38.264999985694885,
+       "max": 48.816000044345856
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 27.84500002861023,
+       "p95": 43.18599998950958,
+       "max": 78.4210000038147
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 4.921000003814697,
+        "ratio": 0.1286031623063996
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_CROSS_CONN_WARM",
+    "metric": "denial",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 30.207000017166138,
+       "p95": 49.12300002574921,
+       "max": 62.846000015735626
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 38.16100001335144,
+       "p95": 59.455999970436096,
+       "max": 60.13899999856949
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 10.33299994468689,
+        "ratio": 0.21034952953342745
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 500,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "compat_fixture_dual_readonly",
+    "temperature": "warm",
+    "metricField": "journeyMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_CROSS_CONN_WARM",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 26.887000024318695,
+       "p95": 36.346000015735626,
+       "max": 36.87300002574921
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 21.165000021457672,
+       "p95": 35.21900004148483,
+       "max": 69.32699996232986
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": -1.1269999742507935,
+        "ratio": -0.03100753793437711
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "compat_fixture_dual_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+    "metric": "complex",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 471.55200004577637,
+       "p95": 564.6679999828339,
+       "max": 613.0090000033379
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 565.694000005722,
+       "p95": 598.4839999675751,
+       "max": 1217.458999991417
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 33.81599998474121,
+        "ratio": 0.05988651736200605
+       }
+      ],
+      "absolute": "p95",
+      "limitMs": 30000,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "compat_fixture_dual_readonly",
+    "temperature": "warm",
+    "metricField": "firstCorrectResultMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   },
+   {
+    "scenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+    "metric": "initialize",
+    "status": "NO_INCREMENT",
+    "comparisons": [
+     {
+      "a": {
+       "runId": "mip-my5s41ik-ofkboy",
+       "n": 20,
+       "p50": 12.437999963760376,
+       "p95": 32.81700003147125,
+       "max": 35.91399997472763
+      },
+      "b": {
+       "runId": "mip-my5rz597-cwbf8k",
+       "n": 20,
+       "p50": 27.25299996137619,
+       "p95": 39.71000003814697,
+       "max": 68.55699998140335
+      },
+      "deltas": [
+       {
+        "key": "p95",
+        "ms": 6.89300000667572,
+        "ratio": 0.21004357497837664
+       }
+      ],
+      "absolute": "p50",
+      "limitMs": 200,
+      "regressed": false,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+     }
+    ],
+    "identity": "compat_fixture_dual_readonly",
+    "temperature": "warm",
+    "metricField": "initializeRttMs",
+    "fingerprints": [
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475",
+     "5b59bb490ca74a1f59bdbb1cadb92d5bc39cffd3d1c4922e43f97558f7b72475"
+    ]
+   }
+  ]
+ },
+ "agent": [
+  {
+   "input": {
+    "base": "07e78da1413dd386a7eaaa4738b2858410dea90a",
+    "head": "9418ea176121d272a9070cdab4b1fd9eca73a2a4",
+    "metric": "agent-simple",
+    "scenario": "SIMPLE_WARM",
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "runs": [
+     {
+      "sha": "07e78da1413dd386a7eaaa4738b2858410dea90a",
+      "runId": "mip-9b89bf44-02a1-4d2a-a9f8-32cbd6b13877",
+      "fingerprint": "7ed78f89810821bc7af1e94e30752be78e1f551f4d5827206929bc4a7c06674b",
+      "attemptsSha256": "4e2ed050bb35a76b721be75690e948412222ee9398aa1b5db5d571413b19f6a7",
+      "planned": 3,
+      "sentinel": "UNRESOLVED",
+      "ms": [
+       "not_available",
+       "not_available",
+       "not_available"
+      ],
+      "errors": 3,
+      "unknown": 1
+     },
+     {
+      "sha": "9418ea176121d272a9070cdab4b1fd9eca73a2a4",
+      "runId": "mip-d078f975-ac22-4f61-be98-4ad24e891078",
+      "fingerprint": "7ed78f89810821bc7af1e94e30752be78e1f551f4d5827206929bc4a7c06674b",
+      "attemptsSha256": "92cb24e4799815a43697fe73b8d10117aa0a1e765031cbf5a437322493d0243f",
+      "planned": 3,
+      "sentinel": "UNRESOLVED",
+      "ms": [
+       8410.994209,
+       8331.411832999998,
+       7643.5085
+      ],
+      "errors": 0,
+      "unknown": 0
+     }
+    ]
+   },
+   "outcome": {
+    "scenario": "SIMPLE_WARM",
+    "metric": "agent-simple",
+    "status": "UNRESOLVED",
+    "comparisons": []
+   }
+  },
+  {
+   "input": {
+    "base": "07e78da1413dd386a7eaaa4738b2858410dea90a",
+    "head": "9418ea176121d272a9070cdab4b1fd9eca73a2a4",
+    "metric": "agent-simple",
+    "scenario": "FOLLOW_WARM",
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "runs": [
+     {
+      "sha": "07e78da1413dd386a7eaaa4738b2858410dea90a",
+      "runId": "mip-9b89bf44-02a1-4d2a-a9f8-32cbd6b13877",
+      "fingerprint": "7ed78f89810821bc7af1e94e30752be78e1f551f4d5827206929bc4a7c06674b",
+      "attemptsSha256": "4e2ed050bb35a76b721be75690e948412222ee9398aa1b5db5d571413b19f6a7",
+      "planned": 3,
+      "sentinel": "UNRESOLVED",
+      "ms": [
+       "not_available",
+       "not_available",
+       "not_available"
+      ],
+      "errors": 3,
+      "unknown": 1
+     },
+     {
+      "sha": "9418ea176121d272a9070cdab4b1fd9eca73a2a4",
+      "runId": "mip-d078f975-ac22-4f61-be98-4ad24e891078",
+      "fingerprint": "7ed78f89810821bc7af1e94e30752be78e1f551f4d5827206929bc4a7c06674b",
+      "attemptsSha256": "92cb24e4799815a43697fe73b8d10117aa0a1e765031cbf5a437322493d0243f",
+      "planned": 3,
+      "sentinel": "UNRESOLVED",
+      "ms": [
+       "not_available",
+       "not_available",
+       "not_available"
+      ],
+      "errors": 3,
+      "unknown": 1
+     }
+    ]
+   },
+   "outcome": {
+    "scenario": "FOLLOW_WARM",
+    "metric": "agent-simple",
+    "status": "UNRESOLVED",
+    "comparisons": []
+   }
+  },
+  {
+   "input": {
+    "base": "07e78da1413dd386a7eaaa4738b2858410dea90a",
+    "head": "9418ea176121d272a9070cdab4b1fd9eca73a2a4",
+    "metric": "agent-simple",
+    "scenario": "FOLLOW_REGION_WARM",
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "runs": [
+     {
+      "sha": "07e78da1413dd386a7eaaa4738b2858410dea90a",
+      "runId": "mip-9b89bf44-02a1-4d2a-a9f8-32cbd6b13877",
+      "fingerprint": "7ed78f89810821bc7af1e94e30752be78e1f551f4d5827206929bc4a7c06674b",
+      "attemptsSha256": "4e2ed050bb35a76b721be75690e948412222ee9398aa1b5db5d571413b19f6a7",
+      "planned": 3,
+      "sentinel": "UNRESOLVED",
+      "ms": [
+       "not_available",
+       "not_available",
+       "not_available"
+      ],
+      "errors": 2,
+      "unknown": 1
+     },
+     {
+      "sha": "9418ea176121d272a9070cdab4b1fd9eca73a2a4",
+      "runId": "mip-d078f975-ac22-4f61-be98-4ad24e891078",
+      "fingerprint": "7ed78f89810821bc7af1e94e30752be78e1f551f4d5827206929bc4a7c06674b",
+      "attemptsSha256": "92cb24e4799815a43697fe73b8d10117aa0a1e765031cbf5a437322493d0243f",
+      "planned": 3,
+      "sentinel": "UNRESOLVED",
+      "ms": [
+       "not_available",
+       "not_available",
+       6856.398708000022
+      ],
+      "errors": 2,
+      "unknown": 1
+     }
+    ]
+   },
+   "outcome": {
+    "scenario": "FOLLOW_REGION_WARM",
+    "metric": "agent-simple",
+    "status": "UNRESOLVED",
+    "comparisons": []
+   }
+  },
+  {
+   "input": {
+    "base": "07e78da1413dd386a7eaaa4738b2858410dea90a",
+    "head": "9418ea176121d272a9070cdab4b1fd9eca73a2a4",
+    "metric": "agent-complex",
+    "scenario": "FOLLOW_JOIN_WARM",
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "runs": [
+     {
+      "sha": "07e78da1413dd386a7eaaa4738b2858410dea90a",
+      "runId": "mip-9b89bf44-02a1-4d2a-a9f8-32cbd6b13877",
+      "fingerprint": "7ed78f89810821bc7af1e94e30752be78e1f551f4d5827206929bc4a7c06674b",
+      "attemptsSha256": "4e2ed050bb35a76b721be75690e948412222ee9398aa1b5db5d571413b19f6a7",
+      "planned": 3,
+      "sentinel": "UNRESOLVED",
+      "ms": [
+       "not_available",
+       "not_available",
+       "not_available"
+      ],
+      "errors": 3,
+      "unknown": 1
+     },
+     {
+      "sha": "9418ea176121d272a9070cdab4b1fd9eca73a2a4",
+      "runId": "mip-d078f975-ac22-4f61-be98-4ad24e891078",
+      "fingerprint": "7ed78f89810821bc7af1e94e30752be78e1f551f4d5827206929bc4a7c06674b",
+      "attemptsSha256": "92cb24e4799815a43697fe73b8d10117aa0a1e765031cbf5a437322493d0243f",
+      "planned": 3,
+      "sentinel": "UNRESOLVED",
+      "ms": [
+       "not_available",
+       "not_available",
+       "not_available"
+      ],
+      "errors": 3,
+      "unknown": 1
+     }
+    ]
+   },
+   "outcome": {
+    "scenario": "FOLLOW_JOIN_WARM",
+    "metric": "agent-complex",
+    "status": "UNRESOLVED",
+    "comparisons": []
+   }
+  },
+  {
+   "input": {
+    "base": "07e78da1413dd386a7eaaa4738b2858410dea90a",
+    "head": "9418ea176121d272a9070cdab4b1fd9eca73a2a4",
+    "metric": "agent-complex",
+    "scenario": "JOIN_WARM",
+    "identity": "demo_readonly",
+    "temperature": "warm",
+    "runs": [
+     {
+      "sha": "07e78da1413dd386a7eaaa4738b2858410dea90a",
+      "runId": "mip-9b89bf44-02a1-4d2a-a9f8-32cbd6b13877",
+      "fingerprint": "7ed78f89810821bc7af1e94e30752be78e1f551f4d5827206929bc4a7c06674b",
+      "attemptsSha256": "4e2ed050bb35a76b721be75690e948412222ee9398aa1b5db5d571413b19f6a7",
+      "planned": 3,
+      "sentinel": "UNRESOLVED",
+      "ms": [
+       "not_available",
+       "not_available",
+       "not_available"
+      ],
+      "errors": 3,
+      "unknown": 1
+     },
+     {
+      "sha": "9418ea176121d272a9070cdab4b1fd9eca73a2a4",
+      "runId": "mip-d078f975-ac22-4f61-be98-4ad24e891078",
+      "fingerprint": "7ed78f89810821bc7af1e94e30752be78e1f551f4d5827206929bc4a7c06674b",
+      "attemptsSha256": "92cb24e4799815a43697fe73b8d10117aa0a1e765031cbf5a437322493d0243f",
+      "planned": 3,
+      "sentinel": "UNRESOLVED",
+      "ms": [
+       14552.958166999975,
+       "not_available",
+       12123.411166999955
+      ],
+      "errors": 1,
+      "unknown": 1
+     }
+    ]
+   },
+   "outcome": {
+    "scenario": "JOIN_WARM",
+    "metric": "agent-complex",
+    "status": "UNRESOLVED",
+    "comparisons": []
+   }
+  }
+ ],
+ "supplemental": [
+  {
+   "sha": "2e89cb9e7e93f40f0d47d0d9b35129e95374ce24",
+   "toolDigest": "955f56b903b9b27a624ef50709a3cd2732453c5fa689296ebafe1a5725fbb152",
+   "instructionDigest": "fe9c5850f3c756574ba453a3712f374b92878925a13998c9f1e518a203cd5a72",
+   "host": "claude:2.1.346 (Claude Code)",
+   "model": "model:MiniMax-M3.1-Flash",
+   "turns": [
+    {
+     "id": "QB-FOLLOW-01",
+     "i": 0,
+     "ms": 14269,
+     "exit": 0,
+     "model": true,
+     "same": true,
+     "kinds": [
+      {
+       "metricCount": 3,
+       "order": false,
+       "limit": false,
+       "period": false,
+       "extras": 1,
+       "monthly": true,
+       "filterCount": 2
+      },
+      {
+       "metricCount": 1,
+       "order": false,
+       "limit": false,
+       "period": false,
+       "extras": 1,
+       "monthly": false,
+       "filterCount": 2
+      }
+     ],
+     "bothMonths": 0,
+     "accurateCalculations": 0,
+     "verdict": "correct",
+     "reason": "lucy_query_and_demo_sql_and_answer",
+     "answerVerdict": "correct",
+     "source": true,
+     "errors": []
+    },
+    {
+     "id": "QB-FOLLOW-01",
+     "i": 1,
+     "ms": 14126,
+     "exit": 0,
+     "model": true,
+     "same": true,
+     "kinds": [
+      {
+       "metricCount": 3,
+       "order": false,
+       "limit": false,
+       "period": false,
+       "extras": 1,
+       "monthly": true,
+       "filterCount": 2
+      },
+      {
+       "metricCount": 1,
+       "order": false,
+       "limit": false,
+       "period": false,
+       "extras": 1,
+       "monthly": false,
+       "filterCount": 2
+      },
+      {
+       "metricCount": 1,
+       "order": false,
+       "limit": false,
+       "period": false,
+       "extras": 1,
+       "monthly": false,
+       "filterCount": 2
+      },
+      {
+       "metricCount": 1,
+       "order": true,
+       "limit": true,
+       "period": false,
+       "extras": 1,
+       "monthly": true,
+       "filterCount": null
+      }
+     ],
+     "bothMonths": 0,
+     "accurateCalculations": 0,
+     "verdict": "correct",
+     "reason": "lucy_query_and_demo_sql_and_answer",
+     "answerVerdict": "correct",
+     "source": true,
+     "errors": []
+    },
+    {
+     "id": "QB-FOLLOW-01",
+     "i": 2,
+     "ms": 18863,
+     "exit": 0,
+     "model": true,
+     "same": true,
+     "kinds": [
+      {
+       "metricCount": 3,
+       "order": true,
+       "limit": false,
+       "period": false,
+       "extras": 1,
+       "monthly": true,
+       "filterCount": 2
+      },
+      {
+       "metricCount": 3,
+       "order": false,
+       "limit": false,
+       "period": false,
+       "extras": 1,
+       "monthly": false,
+       "filterCount": 2
+      }
+     ],
+     "bothMonths": 0,
+     "accurateCalculations": 0,
+     "verdict": "unknown",
+     "reason": "answer_value_or_dimension_unverified",
+     "answerVerdict": "unknown",
+     "source": true,
+     "errors": []
+    }
+   ],
+   "digest": "f8fee267ca1e0111da0a5b762ee5e12fb814bb29d06ba5e94d0f07f27c3d2ebe"
+  },
+  {
+   "sha": "9418ea176121d272a9070cdab4b1fd9eca73a2a4",
+   "toolDigest": "9d9c3a543cc5850300ae60589b03660d3103bb042d4fe98bc707d3cd50b1044d",
+   "instructionDigest": "8fca5b3d1ecdec1fa58642d360e7010b38b4f912643f9d34525540f91955e0d1",
+   "host": "claude:2.1.346 (Claude Code)",
+   "model": "model:MiniMax-M3.1-Flash",
+   "turns": [
+    {
+     "id": "QB-FOLLOW-01",
+     "i": 0,
+     "ms": 7628,
+     "exit": 0,
+     "model": true,
+     "same": true,
+     "kinds": [
+      {
+       "metricCount": 2,
+       "order": false,
+       "limit": false,
+       "period": false,
+       "extras": 1,
+       "monthly": false,
+       "filterCount": 2
+      }
+     ],
+     "bothMonths": 0,
+     "accurateCalculations": 0,
+     "verdict": "correct",
+     "reason": "lucy_query_and_demo_sql_and_answer",
+     "answerVerdict": "correct",
+     "source": true,
+     "errors": []
+    },
+    {
+     "id": "QB-FOLLOW-01",
+     "i": 1,
+     "ms": 6393,
+     "exit": 0,
+     "model": true,
+     "same": true,
+     "kinds": [
+      {
+       "metricCount": 2,
+       "order": false,
+       "limit": false,
+       "period": false,
+       "extras": 1,
+       "monthly": false,
+       "filterCount": 2
+      }
+     ],
+     "bothMonths": 0,
+     "accurateCalculations": 0,
+     "verdict": "correct",
+     "reason": "lucy_query_and_demo_sql_and_answer",
+     "answerVerdict": "correct",
+     "source": true,
+     "errors": []
+    },
+    {
+     "id": "QB-FOLLOW-01",
+     "i": 2,
+     "ms": 19729,
+     "exit": 0,
+     "model": true,
+     "same": true,
+     "kinds": [
+      {
+       "metricCount": 1,
+       "order": false,
+       "limit": false,
+       "period": true,
+       "extras": 1,
+       "monthly": true,
+       "filterCount": 2
+      },
+      {
+       "error": "comparison"
+      },
+      {
+       "metricCount": 1,
+       "order": false,
+       "limit": false,
+       "period": true,
+       "extras": 0,
+       "monthly": true,
+       "filterCount": 2
+      },
+      {
+       "error": "comparison"
+      },
+      {
+       "metricCount": 1,
+       "order": false,
+       "limit": false,
+       "period": true,
+       "extras": 0,
+       "monthly": true,
+       "filterCount": 2
+      },
+      {
+       "error": "comparison"
+      },
+      {
+       "metricCount": 1,
+       "order": false,
+       "limit": false,
+       "period": true,
+       "extras": 0,
+       "monthly": true,
+       "filterCount": 2
+      }
+     ],
+     "bothMonths": 1,
+     "accurateCalculations": 1,
+     "verdict": "wrong",
+     "reason": "lucy_tool_error",
+     "answerVerdict": "correct",
+     "source": true,
+     "errors": [
+      "input",
+      "input",
+      "input"
+     ]
+    }
+   ],
+   "digest": "fef2846b9fa24db6ca3cebea3b010b6e36e3bff04ca6ff7347e14e87e5c915c2"
+  }
+ ],
+ "slowSamples": {
+  "fx-times.json": [
+   {
+    "runId": "mip-my5qn5o6-m3hilv",
+    "role": "demo_readonly",
+    "scenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+    "case": "QB-BIZ-01",
+    "at": 374333868.984,
+    "p95": 535.79,
+    "calls": [
+     [
+      "initialize",
+      21.140999972820282,
+      null
+     ],
+     [
+      "notifications/initialized",
+      null,
+      null
+     ],
+     [
+      "tools/list",
+      89.63800001144409,
+      null
+     ],
+     [
+      "lucy_catalog",
+      28.546999990940094,
+      null
+     ],
+     [
+      "lucy_begin_question",
+      34.653999984264374,
+      null
+     ],
+     [
+      "lucy_query",
+      345.6430000066757,
+      null
+     ]
+    ],
+    "ms": [
+     478.6,
+     476.6,
+     483.5,
+     514.4,
+     478.8,
+     488.2,
+     466.7,
+     465.1,
+     509.7,
+     490.5,
+     552.7,
+     476.2,
+     491.8,
+     494.3,
+     477.8,
+     490.5,
+     535.8,
+     466.0,
+     479.6,
+     471.8
+    ]
+   },
+   {
+    "runId": "mip-my5qn5o6-m3hilv",
+    "role": "compat_fixture_ops_w1w2",
+    "scenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+    "case": "QB-OPS-06",
+    "at": 374343855.598,
+    "p95": 683.02,
+    "calls": [
+     [
+      "initialize",
+      22.77700001001358,
+      null
+     ],
+     [
+      "notifications/initialized",
+      null,
+      null
+     ],
+     [
+      "tools/list",
+      36.30799996852875,
+      null
+     ],
+     [
+      "lucy_catalog",
+      23.944999992847443,
+      null
+     ],
+     [
+      "lucy_begin_question",
+      46.55500000715256,
+      null
+     ],
+     [
+      "lucy_query",
+      535.4639999866486,
+      null
+     ]
+    ],
+    "ms": [
+     958.7,
+     465.0,
+     522.2,
+     640.7,
+     607.1,
+     542.3,
+     625.0,
+     508.2,
+     465.1,
+     452.9,
+     484.8,
+     525.5,
+     539.6,
+     683.0,
+     534.3,
+     467.9,
+     471.1,
+     474.4,
+     497.2,
+     627.3
+    ]
+   },
+   {
+    "runId": "mip-my5qn5o6-m3hilv",
+    "role": "demo_readonly",
+    "scenario": "SIMPLE_WARM",
+    "case": "QB-BIZ-01",
+    "at": 374207716.768,
+    "p95": 706.9,
+    "calls": [
+     [
+      "initialize",
+      22.45200002193451,
+      null
+     ],
+     [
+      "notifications/initialized",
+      null,
+      null
+     ],
+     [
+      "tools/list",
+      22.31800001859665,
+      null
+     ],
+     [
+      "lucy_catalog",
+      14.673000037670135,
+      null
+     ],
+     [
+      "lucy_begin_question",
+      22.412000000476837,
+      null
+     ],
+     [
+      "lucy_query",
+      610.089999973774,
+      null
+     ]
+    ],
+    "ms": [
+     579.9,
+     585.6,
+     706.9,
+     626.6,
+     533.5,
+     591.5,
+     474.2,
+     420.0,
+     416.9,
+     737.3,
+     422.3,
+     422.4,
+     461.8,
+     450.1,
+     518.1,
+     522.0,
+     548.8,
+     597.0,
+     602.0,
+     472.8
+    ]
+   },
+   {
+    "runId": "mip-my5rcfcx-iua5kq",
+    "role": "demo_readonly",
+    "scenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+    "case": "QB-BIZ-01",
+    "at": 375498695.015,
+    "p95": 727.3,
+    "calls": [
+     [
+      "initialize",
+      27.996000051498413,
+      null
+     ],
+     [
+      "notifications/initialized",
+      null,
+      null
+     ],
+     [
+      "tools/list",
+      26.548999965190887,
+      null
+     ],
+     [
+      "lucy_catalog",
+      20.019999980926514,
+      null
+     ],
+     [
+      "lucy_begin_question",
+      37.60000002384186,
+      null
+     ],
+     [
+      "lucy_query",
+      595.7269999980927,
+      null
+     ]
+    ],
+    "ms": [
+     480.3,
+     503.8,
+     566.1,
+     517.8,
+     553.8,
+     482.4,
+     511.2,
+     529.8,
+     494.5,
+     501.2,
+     478.3,
+     542.1,
+     727.3,
+     582.7,
+     542.6,
+     443.6,
+     516.1,
+     487.7,
+     584.9,
+     771.8
+    ]
+   },
+   {
+    "runId": "mip-my5rcfcx-iua5kq",
+    "role": "compat_fixture_ops_w1w2",
+    "scenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+    "case": "QB-OPS-06",
+    "at": 375503360.29,
+    "p95": 878.45,
+    "calls": [
+     [
+      "initialize",
+      53.38899999856949,
+      null
+     ],
+     [
+      "notifications/initialized",
+      null,
+      null
+     ],
+     [
+      "tools/list",
+      32.078000009059906,
+      null
+     ],
+     [
+      "lucy_catalog",
+      27.79799997806549,
+      null
+     ],
+     [
+      "lucy_begin_question",
+      40.99300003051758,
+      null
+     ],
+     [
+      "lucy_query",
+      706.1510000228882,
+      null
+     ]
+    ],
+    "ms": [
+     878.4,
+     592.2,
+     594.8,
+     646.5,
+     520.4,
+     560.4,
+     527.6,
+     567.4,
+     653.7,
+     607.4,
+     599.5,
+     706.5,
+     989.0,
+     558.1,
+     541.8,
+     489.5,
+     481.4,
+     495.6,
+     494.1,
+     485.6
+    ]
+   },
+   {
+    "runId": "mip-my5rcfcx-iua5kq",
+    "role": "demo_readonly",
+    "scenario": "SIMPLE_WARM",
+    "case": "QB-BIZ-01",
+    "at": 375388001.762,
+    "p95": 470.82,
+    "calls": [
+     [
+      "initialize",
+      20.98600000143051,
+      null
+     ],
+     [
+      "notifications/initialized",
+      null,
+      null
+     ],
+     [
+      "tools/list",
+      13.168999969959259,
+      null
+     ],
+     [
+      "lucy_catalog",
+      11.3299999833107,
+      null
+     ],
+     [
+      "lucy_begin_question",
+      19.02300000190735,
+      null
+     ],
+     [
+      "lucy_query",
+      397.22400003671646,
+      null
+     ]
+    ],
+    "ms": [
+     444.4,
+     417.5,
+     397.8,
+     424.3,
+     433.6,
+     397.1,
+     470.8,
+     475.0,
+     447.8,
+     464.9,
+     419.6,
+     405.3,
+     421.0,
+     399.9,
+     394.4,
+     416.9,
+     394.9,
+     404.5,
+     378.3,
+     421.2
+    ]
+   }
+  ],
+  "fx-reverse-times.json": [
+   {
+    "runId": "mip-my5s41ik-ofkboy",
+    "role": "demo_readonly",
+    "scenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+    "case": "QB-BIZ-01",
+    "at": 376792266.746,
+    "p95": 724.86,
+    "calls": [
+     [
+      "initialize",
+      16.46100002527237,
+      null
+     ],
+     [
+      "notifications/initialized",
+      null,
+      null
+     ],
+     [
+      "tools/list",
+      37.046999990940094,
+      null
+     ],
+     [
+      "lucy_catalog",
+      23.073000013828278,
+      null
+     ],
+     [
+      "lucy_begin_question",
+      31.314000010490417,
+      null
+     ],
+     [
+      "lucy_query",
+      600.3780000209808,
+      null
+     ]
+    ],
+    "ms": [
+     479.5,
+     517.8,
+     520.6,
+     638.6,
+     972.5,
+     508.8,
+     477.9,
+     554.3,
+     534.9,
+     608.7,
+     724.9,
+     642.8,
+     546.6,
+     519.2,
+     513.6,
+     524.8,
+     482.1,
+     467.1,
+     510.1,
+     529.6
+    ]
+   },
+   {
+    "runId": "mip-my5s41ik-ofkboy",
+    "role": "compat_fixture_ops_w1w2",
+    "scenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+    "case": "QB-OPS-06",
+    "at": 376807054.484,
+    "p95": 599.05,
+    "calls": [
+     [
+      "initialize",
+      11.168999969959259,
+      null
+     ],
+     [
+      "notifications/initialized",
+      null,
+      null
+     ],
+     [
+      "tools/list",
+      34.61500000953674,
+      null
+     ],
+     [
+      "lucy_catalog",
+      16.80000001192093,
+      null
+     ],
+     [
+      "lucy_begin_question",
+      25.666999995708466,
+      null
+     ],
+     [
+      "lucy_query",
+      500.4830000400543,
+      null
+     ]
+    ],
+    "ms": [
+     924.7,
+     528.1,
+     536.6,
+     520.9,
+     462.8,
+     536.5,
+     596.5,
+     517.4,
+     467.7,
+     479.0,
+     501.6,
+     486.9,
+     468.1,
+     501.4,
+     489.1,
+     481.3,
+     599.1,
+     561.5,
+     580.6,
+     486.0
+    ]
+   },
+   {
+    "runId": "mip-my5s41ik-ofkboy",
+    "role": "demo_ops",
+    "scenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+    "case": "QB-OPS-01",
+    "at": 376774068.394,
+    "p95": 563.09,
+    "calls": [
+     [
+      "initialize",
+      34.16200000047684,
+      null
+     ],
+     [
+      "notifications/initialized",
+      null,
+      null
+     ],
+     [
+      "tools/list",
+      27.967000007629395,
+      null
+     ],
+     [
+      "lucy_catalog",
+      28.905999958515167,
+      null
+     ],
+     [
+      "lucy_begin_question",
+      18.557999968528748,
+      null
+     ],
+     [
+      "lucy_query",
+      443.6640000343323,
+      null
+     ]
+    ],
+    "ms": [
+     563.1,
+     558.8,
+     525.9,
+     518.2,
+     508.7,
+     512.9,
+     537.5,
+     504.0,
+     530.2,
+     462.4,
+     491.7,
+     498.0,
+     510.2,
+     677.7,
+     508.5,
+     469.6,
+     516.6,
+     498.1,
+     504.0,
+     483.0
+    ]
+   },
+   {
+    "runId": "mip-my5s41ik-ofkboy",
+    "role": "demo_readonly",
+    "scenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+    "case": "QB-BIZ-01",
+    "at": 376817984.752,
+    "p95": 568.37,
+    "calls": [
+     [
+      "initialize",
+      28.923999965190887,
+      null
+     ],
+     [
+      "notifications/initialized",
+      null,
+      null
+     ],
+     [
+      "tools/list",
+      27.368000030517578,
+      null
+     ],
+     [
+      "lucy_catalog",
+      21.344999969005585,
+      null
+     ],
+     [
+      "lucy_begin_question",
+      32.30699998140335,
+      null
+     ],
+     [
+      "lucy_query",
+      439.3250000476837,
+      null
+     ]
+    ],
+    "ms": [
+     474.1,
+     427.4,
+     471.6,
+     483.0,
+     495.8,
+     502.7,
+     490.1,
+     588.4,
+     510.7,
+     494.9,
+     492.3,
+     534.6,
+     533.0,
+     483.5,
+     488.9,
+     488.1,
+     537.9,
+     568.4,
+     541.3,
+     493.6
+    ]
+   },
+   {
+    "runId": "mip-my5rz597-cwbf8k",
+    "role": "demo_readonly",
+    "scenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+    "case": "QB-BIZ-01",
+    "at": 376569539.501,
+    "p95": 648.97,
+    "calls": [
+     [
+      "initialize",
+      50.287999987602234,
+      null
+     ],
+     [
+      "notifications/initialized",
+      null,
+      null
+     ],
+     [
+      "tools/list",
+      39.63400000333786,
+      null
+     ],
+     [
+      "lucy_catalog",
+      18.21799999475479,
+      null
+     ],
+     [
+      "lucy_begin_question",
+      30.035000026226044,
+      null
+     ],
+     [
+      "lucy_query",
+      486.2450000047684,
+      null
+     ]
+    ],
+    "ms": [
+     548.3,
+     507.4,
+     504.2,
+     532.8,
+     598.0,
+     584.7,
+     662.0,
+     649.0,
+     501.6,
+     479.4,
+     509.9,
+     514.2,
+     501.2,
+     480.7,
+     644.8,
+     564.7,
+     552.5,
+     500.7,
+     556.3,
+     554.0
+    ]
+   },
+   {
+    "runId": "mip-my5rz597-cwbf8k",
+    "role": "compat_fixture_ops_w1w2",
+    "scenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+    "case": "QB-OPS-06",
+    "at": 376587528.905,
+    "p95": 766.56,
+    "calls": [
+     [
+      "initialize",
+      41.15900003910065,
+      null
+     ],
+     [
+      "notifications/initialized",
+      null,
+      null
+     ],
+     [
+      "tools/list",
+      30.884999990463257,
+      null
+     ],
+     [
+      "lucy_catalog",
+      24.138000011444092,
+      null
+     ],
+     [
+      "lucy_begin_question",
+      28.22699999809265,
+      null
+     ],
+     [
+      "lucy_query",
+      622.5879999995232,
+      null
+     ]
+    ],
+    "ms": [
+     908.7,
+     509.2,
+     541.7,
+     590.7,
+     639.1,
+     562.0,
+     479.7,
+     481.9,
+     611.1,
+     578.9,
+     558.8,
+     587.6,
+     605.4,
+     537.2,
+     674.9,
+     588.2,
+     626.5,
+     766.6,
+     630.2,
+     586.2
+    ]
+   },
+   {
+    "runId": "mip-my5rz597-cwbf8k",
+    "role": "demo_ops",
+    "scenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+    "case": "QB-OPS-01",
+    "at": 376559838.268,
+    "p95": 1946.44,
+    "calls": [
+     [
+      "initialize",
+      316.74299997091293,
+      null
+     ],
+     [
+      "notifications/initialized",
+      null,
+      null
+     ],
+     [
+      "tools/list",
+      120.34399998188019,
+      null
+     ],
+     [
+      "lucy_catalog",
+      44.175999999046326,
+      null
+     ],
+     [
+      "lucy_begin_question",
+      84.22200000286102,
+      null
+     ],
+     [
+      "lucy_query",
+      1302.313000023365,
+      null
+     ]
+    ],
+    "ms": [
+     796.6,
+     609.6,
+     535.8,
+     555.5,
+     566.1,
+     542.5,
+     590.8,
+     580.7,
+     494.5,
+     515.9,
+     498.1,
+     651.2,
+     728.4,
+     3793.0,
+     1946.4,
+     727.7,
+     737.1,
+     549.9,
+     484.9,
+     565.1
+    ]
+   },
+   {
+    "runId": "mip-my5rz597-cwbf8k",
+    "role": "demo_readonly",
+    "scenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+    "case": "QB-BIZ-01",
+    "at": 376589684.673,
+    "p95": 711.08,
+    "calls": [
+     [
+      "initialize",
+      14.18199998140335,
+      null
+     ],
+     [
+      "notifications/initialized",
+      null,
+      null
+     ],
+     [
+      "tools/list",
+      38.458000004291534,
+      null
+     ],
+     [
+      "lucy_catalog",
+      15.763999998569489,
+      null
+     ],
+     [
+      "lucy_begin_question",
+      42.53099995851517,
+      null
+     ],
+     [
+      "lucy_query",
+      588.4160000085831,
+      null
+     ]
+    ],
+    "ms": [
+     711.1,
+     646.9,
+     564.5,
+     515.4,
+     579.1,
+     555.9,
+     590.8,
+     570.9,
+     590.6,
+     544.8,
+     555.9,
+     566.7,
+     570.3,
+     553.6,
+     544.2,
+     593.7,
+     655.7,
+     711.7,
+     618.2,
+     530.8
+    ]
+   }
+  ]
+ },
+ "direct": [
+  {
+   "sha": "07e78da1413dd386a7eaaa4738b2858410dea90a",
+   "image": "sha256:9c3692214b07bc234ff17081f563f0bad7fc4c71a6f8b45c1640ddf40f11aa33",
+   "mysql": "sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+   "fixture": "1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+   "direct": "87e72586c66d8fe414a5deceee2bceb9e9438584b49956f5ec8af22443c0f7db",
+   "sqlDigest": "e4a16e8b60e0250dcaf8cbcfeeb9ff08b15825db34e94e013e5b2e374403b681",
+   "sql": [
+    "SELECT superstore_returns.returned AS returned, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_returns AS superstore_returns LEFT JOIN dataforai.superstore_orders AS superstore_orders ON superstore_returns.order_id = superstore_orders.order_id GROUP BY superstore_returns.returned ORDER BY 1 LIMIT 100",
+    "SELECT superstore_returns.returned AS returned, superstore_orders.region AS region, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_returns AS superstore_returns LEFT JOIN dataforai.superstore_orders AS superstore_orders ON superstore_returns.order_id = superstore_orders.order_id GROUP BY superstore_returns.returned, superstore_orders.region ORDER BY 1, 2 LIMIT 100",
+    "SELECT superstore_people.regional_manager AS regional_manager, superstore_returns.returned AS returned, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_people AS superstore_people LEFT JOIN dataforai.superstore_orders AS superstore_orders ON superstore_people.region = superstore_orders.region LEFT JOIN dataforai.superstore_returns AS superstore_returns ON superstore_orders.order_id = superstore_returns.order_id GROUP BY superstore_people.regional_manager, superstore_returns.returned ORDER BY 1, 2 LIMIT 100"
+   ],
+   "joins": [
+    {
+     "dimensions": [
+      "region",
+      "returned"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "region",
+      "returned",
+      "total_sales"
+     ],
+     "matches": true
+    },
+    {
+     "dimensions": [
+      "returned",
+      "region"
+     ],
+     "rows": 4,
+     "unmatched": 0,
+     "total": 69672.7362,
+     "headers": [
+      "returned",
+      "region",
+      "total_sales"
+     ],
+     "matches": false
+    },
+    {
+     "dimensions": [
+      "returned"
+     ],
+     "rows": 1,
+     "unmatched": 0,
+     "total": 69672.7362,
+     "headers": [
+      "returned",
+      "total_sales"
+     ],
+     "matches": false
+    },
+    {
+     "dimensions": [
+      "returned",
+      "regional_manager"
+     ],
+     "rows": 4,
+     "unmatched": 0,
+     "total": 69672.7362,
+     "headers": [
+      "returned",
+      "regional_manager",
+      "total_sales"
+     ],
+     "matches": false
+    },
+    {
+     "dimensions": [
+      "regional_manager",
+      "returned"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "regional_manager",
+      "returned",
+      "total_sales"
+     ],
+     "matches": true
+    },
+    {
+     "dimensions": [
+      "returned",
+      "region",
+      "regional_manager"
+     ],
+     "rows": 4,
+     "unmatched": 0,
+     "total": 69672.7362,
+     "headers": [
+      "returned",
+      "region",
+      "regional_manager",
+      "total_sales"
+     ],
+     "matches": false
+    },
+    {
+     "dimensions": [
+      "returned",
+      "regional_manager",
+      "region"
+     ],
+     "rows": 4,
+     "unmatched": 0,
+     "total": 69672.7362,
+     "headers": [
+      "returned",
+      "regional_manager",
+      "region",
+      "total_sales"
+     ],
+     "matches": false
+    },
+    {
+     "dimensions": [
+      "region",
+      "returned",
+      "regional_manager"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "region",
+      "returned",
+      "regional_manager",
+      "total_sales"
+     ],
+     "matches": true
+    },
+    {
+     "dimensions": [
+      "regional_manager",
+      "region",
+      "returned"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "regional_manager",
+      "region",
+      "returned",
+      "total_sales"
+     ],
+     "matches": true
+    }
+   ],
+   "comparison": {},
+   "expectedChange": "-32.093043%",
+   "calculationMatches": false,
+   "capRejected": false,
+   "controls": []
+  },
+  {
+   "sha": "9418ea176121d272a9070cdab4b1fd9eca73a2a4",
+   "image": "sha256:11caae4fa09b4a869ba94bc5694738a9938b7df24635eb247c50e93a0a2140d4",
+   "mysql": "sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+   "fixture": "1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+   "direct": "24f4c48c39e16c52134f8e1b21229d9876e863facc74a9a47ab5f06d1a76271f",
+   "sqlDigest": "642ede428745447e87848a987acc6cbad45de89d11480d6a5d8d771c3bffcdd6",
+   "sql": [
+    "SELECT superstore_returns.returned AS returned, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders LEFT JOIN dataforai.superstore_returns AS superstore_returns ON superstore_orders.order_id = superstore_returns.order_id GROUP BY superstore_returns.returned ORDER BY 1 LIMIT 100",
+    "SELECT superstore_returns.returned AS returned, superstore_orders.region AS region, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders LEFT JOIN dataforai.superstore_returns AS superstore_returns ON superstore_orders.order_id = superstore_returns.order_id GROUP BY superstore_returns.returned, superstore_orders.region ORDER BY 1, 2 LIMIT 100",
+    "SELECT superstore_people.regional_manager AS regional_manager, superstore_returns.returned AS returned, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders LEFT JOIN dataforai.superstore_people AS superstore_people ON superstore_orders.region = superstore_people.region LEFT JOIN dataforai.superstore_returns AS superstore_returns ON superstore_orders.order_id = superstore_returns.order_id GROUP BY superstore_people.regional_manager, superstore_returns.returned ORDER BY 1, 2 LIMIT 100"
+   ],
+   "joins": [
+    {
+     "dimensions": [
+      "region",
+      "returned"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "region",
+      "returned",
+      "total_sales"
+     ],
+     "matches": true
+    },
+    {
+     "dimensions": [
+      "returned",
+      "region"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "returned",
+      "region",
+      "total_sales"
+     ],
+     "matches": true
+    },
+    {
+     "dimensions": [
+      "returned"
+     ],
+     "rows": 2,
+     "unmatched": 1,
+     "total": 1459476.0953,
+     "headers": [
+      "returned",
+      "total_sales"
+     ],
+     "matches": true
+    },
+    {
+     "dimensions": [
+      "returned",
+      "regional_manager"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "returned",
+      "regional_manager",
+      "total_sales"
+     ],
+     "matches": true
+    },
+    {
+     "dimensions": [
+      "regional_manager",
+      "returned"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "regional_manager",
+      "returned",
+      "total_sales"
+     ],
+     "matches": true
+    },
+    {
+     "dimensions": [
+      "returned",
+      "region",
+      "regional_manager"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "returned",
+      "region",
+      "regional_manager",
+      "total_sales"
+     ],
+     "matches": true
+    },
+    {
+     "dimensions": [
+      "returned",
+      "regional_manager",
+      "region"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "returned",
+      "regional_manager",
+      "region",
+      "total_sales"
+     ],
+     "matches": true
+    },
+    {
+     "dimensions": [
+      "region",
+      "returned",
+      "regional_manager"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "region",
+      "returned",
+      "regional_manager",
+      "total_sales"
+     ],
+     "matches": true
+    },
+    {
+     "dimensions": [
+      "regional_manager",
+      "region",
+      "returned"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "regional_manager",
+      "region",
+      "returned",
+      "total_sales"
+     ],
+     "matches": true
+    }
+   ],
+   "comparison": {
+    "status": "ok",
+    "dimension": "superstore_orders.order_date",
+    "measure": "superstore_orders.total_sales",
+    "previousPeriod": "2025-11",
+    "currentPeriod": "2025-12",
+    "previous": "35850.1895",
+    "current": "24344.7728",
+    "delta": "-11505.4167",
+    "percentChange": "-32.093043%"
+   },
+   "expectedChange": "-32.093043%",
+   "calculationMatches": true,
+   "capRejected": true,
+   "controls": [
+    {
+     "label": "explicitInner",
+     "ok": true,
+     "matches": true,
+     "n": 1
+    },
+    {
+     "label": "keep",
+     "ok": true,
+     "matches": true,
+     "n": 2
+    },
+    {
+     "label": "filterRight",
+     "ok": true,
+     "matches": true,
+     "n": 1
+    },
+    {
+     "label": "filterMain",
+     "ok": true,
+     "matches": true,
+     "n": 2
+    },
+    {
+     "label": "month",
+     "ok": true,
+     "matches": true,
+     "n": 2
+    },
+    {
+     "label": "follow",
+     "ok": true,
+     "matches": true,
+     "n": 2
+    },
+    {
+     "label": "conflict",
+     "ok": false,
+     "matches": true,
+     "n": 0
+    },
+    {
+     "label": "multi",
+     "ok": true,
+     "matches": true,
+     "n": 2
+    },
+    {
+     "label": "skippedMonth",
+     "ok": false,
+     "matches": true,
+     "n": 0
+    }
+   ]
+  },
+  {
+   "sha": "2e89cb9e7e93f40f0d47d0d9b35129e95374ce24",
+   "image": "sha256:e6c64ffe6d07434436ab791f830cfe0ecfb80bb7b97cebcfea38d17074f79d4e",
+   "mysql": "sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+   "fixture": "1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+   "direct": "e578056eda0593316d2b5b15c92f600271e87a2b7d0589c4fe3a3d0c2ce6fc6b",
+   "sqlDigest": "e4a16e8b60e0250dcaf8cbcfeeb9ff08b15825db34e94e013e5b2e374403b681",
+   "sql": [
+    "SELECT superstore_returns.returned AS returned, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_returns AS superstore_returns LEFT JOIN dataforai.superstore_orders AS superstore_orders ON superstore_returns.order_id = superstore_orders.order_id GROUP BY superstore_returns.returned ORDER BY 1 LIMIT 100",
+    "SELECT superstore_returns.returned AS returned, superstore_orders.region AS region, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_returns AS superstore_returns LEFT JOIN dataforai.superstore_orders AS superstore_orders ON superstore_returns.order_id = superstore_orders.order_id GROUP BY superstore_returns.returned, superstore_orders.region ORDER BY 1, 2 LIMIT 100",
+    "SELECT superstore_people.regional_manager AS regional_manager, superstore_returns.returned AS returned, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_people AS superstore_people LEFT JOIN dataforai.superstore_orders AS superstore_orders ON superstore_people.region = superstore_orders.region LEFT JOIN dataforai.superstore_returns AS superstore_returns ON superstore_orders.order_id = superstore_returns.order_id GROUP BY superstore_people.regional_manager, superstore_returns.returned ORDER BY 1, 2 LIMIT 100"
+   ],
+   "joins": [
+    {
+     "dimensions": [
+      "region",
+      "returned"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "region",
+      "returned",
+      "total_sales"
+     ],
+     "matches": true
+    },
+    {
+     "dimensions": [
+      "returned",
+      "region"
+     ],
+     "rows": 4,
+     "unmatched": 0,
+     "total": 69672.7362,
+     "headers": [
+      "returned",
+      "region",
+      "total_sales"
+     ],
+     "matches": false
+    },
+    {
+     "dimensions": [
+      "returned"
+     ],
+     "rows": 1,
+     "unmatched": 0,
+     "total": 69672.7362,
+     "headers": [
+      "returned",
+      "total_sales"
+     ],
+     "matches": false
+    },
+    {
+     "dimensions": [
+      "returned",
+      "regional_manager"
+     ],
+     "rows": 4,
+     "unmatched": 0,
+     "total": 69672.7362,
+     "headers": [
+      "returned",
+      "regional_manager",
+      "total_sales"
+     ],
+     "matches": false
+    },
+    {
+     "dimensions": [
+      "regional_manager",
+      "returned"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "regional_manager",
+      "returned",
+      "total_sales"
+     ],
+     "matches": true
+    },
+    {
+     "dimensions": [
+      "returned",
+      "region",
+      "regional_manager"
+     ],
+     "rows": 4,
+     "unmatched": 0,
+     "total": 69672.7362,
+     "headers": [
+      "returned",
+      "region",
+      "regional_manager",
+      "total_sales"
+     ],
+     "matches": false
+    },
+    {
+     "dimensions": [
+      "returned",
+      "regional_manager",
+      "region"
+     ],
+     "rows": 4,
+     "unmatched": 0,
+     "total": 69672.7362,
+     "headers": [
+      "returned",
+      "regional_manager",
+      "region",
+      "total_sales"
+     ],
+     "matches": false
+    },
+    {
+     "dimensions": [
+      "region",
+      "returned",
+      "regional_manager"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "region",
+      "returned",
+      "regional_manager",
+      "total_sales"
+     ],
+     "matches": true
+    },
+    {
+     "dimensions": [
+      "regional_manager",
+      "region",
+      "returned"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "regional_manager",
+      "region",
+      "returned",
+      "total_sales"
+     ],
+     "matches": true
+    }
+   ],
+   "comparison": {},
+   "expectedChange": "-32.093043%",
+   "calculationMatches": false,
+   "capRejected": false,
+   "controls": [
+    {
+     "label": "explicitInner",
+     "ok": true,
+     "matches": true,
+     "n": 1
+    },
+    {
+     "label": "keep",
+     "ok": true,
+     "matches": false,
+     "n": 1
+    },
+    {
+     "label": "filterRight",
+     "ok": true,
+     "matches": true,
+     "n": 1
+    },
+    {
+     "label": "filterMain",
+     "ok": true,
+     "matches": false,
+     "n": 1
+    },
+    {
+     "label": "month",
+     "ok": true,
+     "matches": false,
+     "n": 2
+    },
+    {
+     "label": "follow",
+     "ok": true,
+     "matches": false,
+     "n": 2
+    },
+    {
+     "label": "conflict",
+     "ok": true,
+     "matches": false,
+     "n": 2
+    },
+    {
+     "label": "multi",
+     "ok": true,
+     "matches": false,
+     "n": 1
+    },
+    {
+     "label": "skippedMonth",
+     "ok": true,
+     "matches": false,
+     "n": 3
+    }
+   ]
+  },
+  {
+   "sha": "9418ea176121d272a9070cdab4b1fd9eca73a2a4",
+   "image": "sha256:11caae4fa09b4a869ba94bc5694738a9938b7df24635eb247c50e93a0a2140d4",
+   "mysql": "sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+   "fixture": "1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+   "direct": "9a7207258033645f7365a1d5028a9478a269eb284d5114a913e189be6944dade",
+   "sqlDigest": "642ede428745447e87848a987acc6cbad45de89d11480d6a5d8d771c3bffcdd6",
+   "sql": [
+    "SELECT superstore_returns.returned AS returned, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders LEFT JOIN dataforai.superstore_returns AS superstore_returns ON superstore_orders.order_id = superstore_returns.order_id GROUP BY superstore_returns.returned ORDER BY 1 LIMIT 100",
+    "SELECT superstore_returns.returned AS returned, superstore_orders.region AS region, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders LEFT JOIN dataforai.superstore_returns AS superstore_returns ON superstore_orders.order_id = superstore_returns.order_id GROUP BY superstore_returns.returned, superstore_orders.region ORDER BY 1, 2 LIMIT 100",
+    "SELECT superstore_people.regional_manager AS regional_manager, superstore_returns.returned AS returned, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders LEFT JOIN dataforai.superstore_people AS superstore_people ON superstore_orders.region = superstore_people.region LEFT JOIN dataforai.superstore_returns AS superstore_returns ON superstore_orders.order_id = superstore_returns.order_id GROUP BY superstore_people.regional_manager, superstore_returns.returned ORDER BY 1, 2 LIMIT 100"
+   ],
+   "joins": [
+    {
+     "dimensions": [
+      "region",
+      "returned"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "region",
+      "returned",
+      "total_sales"
+     ],
+     "matches": true
+    },
+    {
+     "dimensions": [
+      "returned",
+      "region"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "returned",
+      "region",
+      "total_sales"
+     ],
+     "matches": true
+    },
+    {
+     "dimensions": [
+      "returned"
+     ],
+     "rows": 2,
+     "unmatched": 1,
+     "total": 1459476.0953,
+     "headers": [
+      "returned",
+      "total_sales"
+     ],
+     "matches": true
+    },
+    {
+     "dimensions": [
+      "returned",
+      "regional_manager"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "returned",
+      "regional_manager",
+      "total_sales"
+     ],
+     "matches": true
+    },
+    {
+     "dimensions": [
+      "regional_manager",
+      "returned"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "regional_manager",
+      "returned",
+      "total_sales"
+     ],
+     "matches": true
+    },
+    {
+     "dimensions": [
+      "returned",
+      "region",
+      "regional_manager"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "returned",
+      "region",
+      "regional_manager",
+      "total_sales"
+     ],
+     "matches": true
+    },
+    {
+     "dimensions": [
+      "returned",
+      "regional_manager",
+      "region"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "returned",
+      "regional_manager",
+      "region",
+      "total_sales"
+     ],
+     "matches": true
+    },
+    {
+     "dimensions": [
+      "region",
+      "returned",
+      "regional_manager"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "region",
+      "returned",
+      "regional_manager",
+      "total_sales"
+     ],
+     "matches": true
+    },
+    {
+     "dimensions": [
+      "regional_manager",
+      "region",
+      "returned"
+     ],
+     "rows": 8,
+     "unmatched": 4,
+     "total": 1459476.0953,
+     "headers": [
+      "regional_manager",
+      "region",
+      "returned",
+      "total_sales"
+     ],
+     "matches": true
+    }
+   ],
+   "comparison": {
+    "status": "ok",
+    "dimension": "superstore_orders.order_date",
+    "measure": "superstore_orders.total_sales",
+    "previousPeriod": "2025-11",
+    "currentPeriod": "2025-12",
+    "previous": "35850.1895",
+    "current": "24344.7728",
+    "delta": "-11505.4167",
+    "percentChange": "-32.093043%"
+   },
+   "expectedChange": "-32.093043%",
+   "calculationMatches": true,
+   "capRejected": true,
+   "controls": [
+    {
+     "label": "explicitInner",
+     "ok": true,
+     "matches": true,
+     "n": 1
+    },
+    {
+     "label": "keep",
+     "ok": true,
+     "matches": true,
+     "n": 2
+    },
+    {
+     "label": "filterRight",
+     "ok": true,
+     "matches": true,
+     "n": 1
+    },
+    {
+     "label": "filterMain",
+     "ok": true,
+     "matches": true,
+     "n": 2
+    },
+    {
+     "label": "month",
+     "ok": true,
+     "matches": true,
+     "n": 2
+    },
+    {
+     "label": "follow",
+     "ok": true,
+     "matches": true,
+     "n": 2
+    },
+    {
+     "label": "conflict",
+     "ok": false,
+     "matches": true,
+     "n": 0
+    },
+    {
+     "label": "multi",
+     "ok": true,
+     "matches": true,
+     "n": 2
+    },
+    {
+     "label": "skippedMonth",
+     "ok": false,
+     "matches": true,
+     "n": 0
+    }
+   ]
+  }
+ ],
+ "scripts": {
+  "run.mjs": "68c2177c5187d1b1742e1d29847eb7548bbe4b7f8968abc9cd14984175d54ccc",
+  "month-oracle.mjs": "d4000c9fc656cbc71e286a87bdeaa1c1ce79f3d7506bcef0b39e62f8a1d26e43",
+  "controls.mjs": "7399e764e4b43eb65e5eb02d1edfaa0530093cc8544f7527a0ccf94857ed1fdf",
+  "direct.mjs": "1664c7b2148a91e60bf0f932aba3e179b7ea262cc0e667ce4ef2b009a9fc6226",
+  "month.mjs": "15a0c4cab4050f1938819e96de48a44d342e7cc4e95547635c9c8547561cf329",
+  "pair.mjs": "2c0d482de7d446b41fb84dbb3ea0a109903c8bbb4912103f0314d145f776b71f",
+  "verify-buckets.mjs": "7a23111eb9649eaa064ce987aad8515ca4b02becdb0fd56c8f1851f1165e5b2d",
+  "oracle.mjs": "e079d4147a4d10c52593aa02811d4261fb96681a9ce33666dd645d25b3bfbf55"
+ }
+}

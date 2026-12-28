@@ -151,6 +151,43 @@ async function withProxy(run: (port: number) => Promise<void>): Promise<void> {
 }
 
 describe("REQ-0133 Phase B lucy_catalog L1/L2 cache", () => {
+  it("renders canonical count repairs without legacy tool names", async () => {
+    await withProxy(async (port) => {
+      async function count(id: string, profile: "canonical" | "legacy", toolName: string) {
+        const res = await fetch(`http://127.0.0.1:${port}/mcp`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${TOKEN_A}`,
+            "x-mcp-tool-profile": profile
+          },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id,
+            method: "tools/call",
+            params: {
+              name: toolName,
+              arguments: {
+                connectionId: "mysql-aliyun",
+                measures: [{ expr: "count(*)", name: "n" }]
+              }
+            }
+          })
+        });
+        expect(res.status).toBe(200);
+        const body = await res.json() as { result?: { isError?: boolean; content?: Array<{ text?: string }> } };
+        expect(body.result?.isError).toBe(true);
+        return JSON.parse(body.result?.content?.[0]?.text ?? "{}") as { repair?: string };
+      }
+      const canonical = await count("count-canonical", "canonical", "data_query_run");
+      expect(canonical.repair).toContain("count(<来源>.<列>)");
+      expect(canonical.repair).not.toMatch(/lucy_read_source|lucy_query/);
+      expect(canonical.repair).toContain("tools/list");
+      const legacy = await count("count-legacy", "legacy", "lucy_query");
+      expect(legacy.repair).toContain("lucy_read_source");
+    });
+  });
+
   it("projects the generated read guide per request without modifying the shared L2 payload", async () => {
     await withProxy(async (port) => {
       const canonical = await callLucyCatalog(port, TOKEN_A, "canonical", "canonical", "data_catalog_list");

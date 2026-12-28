@@ -1,3 +1,4 @@
+import { PRUNING_TOOLS } from "../governance/pruning-tools.js";
 /**
  * L25-16 — 运维控制面工具登记表（Spec §3.1 / §3.3）。
  *
@@ -71,6 +72,10 @@ export interface OpsToolSpec {
 }
 
 export const CONTROL_PLANE_TOOLS: readonly OpsToolSpec[] = [
+  ...PRUNING_TOOLS.map(({ name, title, description, write }): OpsToolSpec => ({
+    name, title, description, write, connectionScoped: true, ownerOnly: false,
+    managedAssetKinds: ["semantic"], atomicity: "batch_all_or_nothing"
+  })),
   {
     name: "lucy_ops_connection_tables",
     title: "批量维护连接的启用表范围",

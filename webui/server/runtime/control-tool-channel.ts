@@ -1,3 +1,4 @@
+import { isPruningTool } from "../governance/pruning-tools.js";
 import { guardRecoveryJob } from "../recovery/guard-job.js";
 import { getOpsToolSpec } from "../ops/control-plane.js";
 import { opsDeny, type OpsEnvelope } from "../ops/ops-envelope.js";
@@ -44,7 +45,11 @@ export function forwardControlTool(client: Pick<UdsIpcClient, "call">) {
   return async ({ toolName, userId, tokenHash, args }: ControlToolInvocation): Promise<OpsEnvelope> => {
     if (!tokenHash) return opsDeny("ops_actor_unconfirmed");
     try {
-      const result = await client.call(INVOKE_CONTROL_TOOL, { toolName, userId, tokenHash, args });
+      const payload = { toolName, userId, tokenHash, args };
+      // A bounded profile may take up to 8 seconds at the source.
+      const result = isPruningTool(toolName)
+        ? await client.call(INVOKE_CONTROL_TOOL, payload, { timeoutMs: 12000 })
+        : await client.call(INVOKE_CONTROL_TOOL, payload);
       if (record(result) && (result.ok === true && record(result.data) ||
           result.ok === false && record(result.error) && typeof result.error.code === "string")) {
         return result as OpsEnvelope;

@@ -201,12 +201,13 @@ export function extractObjectArrayNames(sourceText, constName, filePath, fieldNa
 /**
  * Read the **complete** set of grantable MCP tool names from the runtime.
  *
- * Five registries, unioned:
+ * Six registries, unioned:
  *   - `DATA_PLANE_TOOLS`   — query / read / validate tools
  *   - `META_TOOLS`         — catalog / discovery / question-trace tools
  *   - `CONTEXT_TOOLS`      — Wiki + Skill discover/read channels (subset of META today)
  *   - `CONTROL_PLANE_TOOLS` — `lucy_ops_*` / `gov_*` / `ops_*` control-plane tools
  *   - `TOOL_REGISTRY`      — REQ-0252 canonical MCP tool names (`canonicalName`)
+ *   - `PRUNING_TOOLS`      — REQ-0199 field exposure / table profiling tools
  */
 export function readRuntimeToolNames(root = ROOT) {
   const aclPath = path.join(root, ACL_PATH);
@@ -231,6 +232,11 @@ export function readRuntimeToolNames(root = ROOT) {
   }
   for (const name of extractObjectArrayNames(toolRegistryText, "TOOL_REGISTRY", TOOL_REGISTRY_PATH, "canonicalName")) {
     names.add(name);
+  }
+  if (controlPlaneText.includes("...PRUNING_TOOLS.map(")) {
+    const pruning = "webui/server/governance/pruning-tools.ts";
+    const descriptors = readFileSync(path.join(root, pruning), "utf8");
+    for (const name of extractObjectArrayNames(descriptors, "PRUNING_TOOLS", pruning)) names.add(name);
   }
   return names;
 }

@@ -3863,7 +3863,7 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 
 #### 工具全集
 
-下表是运行时**可授予**的全部工具（75 个：含规范工具名 38 个与兼容工具名 37 个），按类别分组。
+下表是运行时**可授予**的全部工具（79 个：含规范工具名 42 个与兼容工具名 37 个），按类别分组。
 
 **两轴授权（现行运行时）：**
 
@@ -3950,13 +3950,25 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | `gov_wiki_access_apply` | 控制面·Wiki 访问范围 | 预览→提交批量变更 Wiki 对象级 `allowed_roles`；严禁改正文；`allow.ops`＋Wiki 范围＋`allowed_target_roles` |
 | `gov_schema_manifest_apply` | 控制面·Schema Manifest | 单表 create-only 追加（preview→commit，省略 `dry_run` 默认预演）；复用 P1-90 校验与无锁内层；`allow.ops`＋精确连接 |
 | `gov_source_semantic_get` | 控制面·语义只读 | 只读单表语义资产（`list` / `detail` / `history` 仅 overlay / `diff`）；`allow.ops`＋精确连接 |
+| `gov_field_exposure_get` | 控制面·字段治理 | 查看库存、引用、已生效与草稿排除集。画像命中缓存时附上净表统计 |
+| `gov_field_exposure_set` | 控制面·字段治理 | 预检或保存单表、多表暴露草稿，须另行发布激活 |
+| `gov_table_preview` | 控制面·只读探查 | 预览授权连接物理表的受限原始样本，最多 100 行 |
+| `gov_table_profile` | 控制面·只读探查 | 探查最多 5000 行，返回字段统计及裁剪建议 |
 | `lucy_ops_diagnose` | 控制面·可观测探针 | 只读按 request_id 或有界 time_window 查因果诊断记录（ODC）；无记录披露 coverage unknown |
 
 > **说明：** 下表与当前运行时可授予工具集严格保持一致；新接入建议优先使用规范工具名，兼容工具名用于平滑承接既有配置。
 
+#### 为治理人员配置字段探查与修剪
+
+样本预览和画像涉及原始值。只为有权查看物理表的人员开通。业务暴露裁剪 ≠ 列级安全。纯问数方、只有系统运维职责的身份和缺少连接范围的身份均不能调用。
+
+- 无头 Agent 在 `allow.ops` 的同一项列明所需工具名、`asset_kinds: [semantic]` 与精确的 `connections`。读取以 `connectionId`、`schema`、`sourceName` 指定物理表。写入使用 `targets` 数组，每项同时带表标识和 `mode`。`patch` 传 `exclude` 或 `include`，`replace` 传完整 `excludedColumns`。先用 `dryRun: true` 预检，保存时带上当前 `expectedRevision` 和请求级 `idempotencyKey`。
+- 站点账号在 `admins.yaml` 相应账号的 `duty_grants` 中配置独立授权。每项须有 `grant_id`、等于该账号 `account_uid` 的 `subject_account_uid`、正整数 `revision`、`scope.connection_id` 精确连接数组和 `capabilities` 数组。能力三元组为 `capability_id`、`action`、`view`，依次可选 `cap.gov.field_exposure.get / get / table`、`cap.gov.field_exposure.set / set / table`、`cap.gov.table.preview / preview / table`、`cap.gov.table.profile / profile / table`。账号角色本身不授予探查权限。
+- 在表详情的「字段」页签或启用表工作区的「快速探查」查看样本与建议。检查引用冲突，解除引用后再保存草稿。前往发布工作台激活，再用问数身份确认目标字段已隐藏且其他字段仍可用。
+
 #### 选工具时最容易踩的三条
 
-不要一上来就把 75 个全开。三个最容易踩的点：
+不要一上来就把 79 个全开。三个最容易踩的点：
 
 1. **上下文面必须显式授予。** `wiki_search` / `wiki_read` / `lucy_skill_search` / `lucy_skill_read`（及规范名 `wiki_get` / `skill_search` / `skill_get`）不在角色里显式列出就没有——业务 `Skill` 明明已发布，`Agent` 却查不到。这是「配置了也不生效」的头号原因。
 2. **按任务补上下文通道。** 引用 Wiki 业务定义或 Skill 规程时，需要相应工具通道与对象 ACL；简单语义事实题不强制额外检索。`lucy_begin_question` 是可选问询上报，漏调不阻止查数；预算及推断关联仍按运行时规则处理，不应宣称未勾 begin 就没有审计。详见 [意图识别](#mcp-technical-intent) 与 [审计边界](#mcp-technical-audit)。

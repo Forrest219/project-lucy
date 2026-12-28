@@ -162,6 +162,15 @@ RUN sh /tmp/docker-build-mirrors.sh npm --prefix /app/webui ci --include=dev --i
 
 COPY . .
 
+# REQ-0116: explicitly opt in only when building the isolated local UAT image.
+ARG LUCY_LOCAL_JOIN_ANCHOR=0
+ENV LUCY_LOCAL_JOIN_ANCHOR=${LUCY_LOCAL_JOIN_ANCHOR}
+RUN case "$LUCY_LOCAL_JOIN_ANCHOR" in \
+  0) : ;; \
+  1) node scripts/runtime/patch-ktx-local-join-anchor.cjs ;; \
+  *) echo "LUCY_LOCAL_JOIN_ANCHOR must be 0 or 1" >&2; exit 1 ;; \
+  esac
+
 # Default runtime seed must be customer-safe only (customer-config.example).
 # Never copy repo-root semantic-layer / wiki / skills / webui/config — those may
 # contain internal test DBs and private ACL. Demo stacks override

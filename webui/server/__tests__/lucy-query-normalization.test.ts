@@ -66,6 +66,45 @@ describe("canonicalizeLucyQueryArgs", () => {
     });
   });
 
+  it("unwraps XML item wrappers around filter arrays and single filters", () => {
+    const filters = [
+      { field: "orders.order_date", op: "gte", value: "2025-11-01" },
+      { field: "orders.order_date", op: "lt", value: "2025-12-01" }
+    ];
+    expect(canonicalizeLucyQueryArgs({ filters: { item: filters } })).toEqual({
+      ok: true,
+      args: { filters }
+    });
+    expect(canonicalizeLucyQueryArgs({ filters: { item: filters[0] } })).toEqual({
+      ok: true,
+      args: { filters: [filters[0]] }
+    });
+    expect(canonicalizeLucyQueryArgs({ filters: [{ item: filters }] })).toEqual({
+      ok: true,
+      args: { filters }
+    });
+    expect(canonicalizeLucyQueryArgs({ filters: [{ item: { item: filters } }] })).toEqual({
+      ok: true,
+      args: { filters }
+    });
+    expect(canonicalizeLucyQueryArgs({ filters: [{ item: filters[0] }] })).toEqual({
+      ok: true,
+      args: { filters: [filters[0]] }
+    });
+  });
+
+  it("does not unwrap objects that merely contain an item key among other fields", () => {
+    const mixed = { item: [{ field: "orders.region", op: "eq", value: "East" }], extra: true };
+    expect(canonicalizeLucyQueryArgs({ filters: mixed })).toEqual({
+      ok: true,
+      args: { filters: mixed }
+    });
+    expect(canonicalizeLucyQueryArgs({ filters: [mixed] })).toEqual({
+      ok: true,
+      args: { filters: [mixed] }
+    });
+  });
+
   it("keeps legacy measure object normalization", () => {
     expect(canonicalizeLucyQueryArgs({
       measures: [{ $text: " orders.sales " }, { name: "orders.profit" }, { expr: "SUM(x)", name: "x" }]

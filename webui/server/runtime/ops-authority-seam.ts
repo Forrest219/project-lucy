@@ -217,8 +217,8 @@ export function createChannelAuthorityResolver(
         try {
           // 后锁终判：重载当前已选中权威——只读、不取锁（适配器已持锁）。
           const current = await binding.reread();
-          // 实际选中读面不可用／精确活跃证明缺失 → 拒绝（可重试）。
-          if (!current.ok || !current.activeProof) return WRITE_RECHECK_UNAVAILABLE;
+          // 读取样本前也需现查原始身份及完整授权。只有写操作需要写者激活证明。
+          if (!current.ok || (tool.write && !current.activeProof)) return WRITE_RECHECK_UNAVAILABLE;
           const fresh = createSnapshotOpsAuthority(current.snapshot);
           // 原始 tokenHash → 同一 Agent 的现权威再审（吊销/换人 → 拒，不可重试）。
           const confirmedActor = await fresh.authenticateToken(tokenHash).catch(() => null);

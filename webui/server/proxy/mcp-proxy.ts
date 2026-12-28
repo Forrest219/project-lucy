@@ -1,3 +1,4 @@
+import { isPruningTool } from "../governance/pruning-tools.js";
 import { aggregateFailureReason, aggregateHints } from "./aggregate-recovery.js";
 import { freezeDenied, permitsMcp, recoveryDenied, recoveryIngress } from "../recovery/admission.js";
 import { dailySqlite, dailyWriterEnabled, guardDailyMcp } from "../runtime/daily-writer.js";
@@ -59,11 +60,15 @@ import {
   resolveUpstreamBodyCaps,
   UpstreamBodyLimitError
 } from "./upstream-body-limit.js";
-import { stringifyInquiryResponse, isFailurePayload, classifyLocalReasonCategory, SEGMENT_REPAIR, UNQUALIFIED_SEGMENT, type InquiryFeedbackContext } from "./inquiry-feedback.js";
+import { stringifyInquiryResponse, isFailurePayload, classifyLocalReasonCategory, SEGMENT_REPAIR, UNQUALIFIED_SEGMENT, databaseDefinitionGuide, type InquiryFeedbackContext } from "./inquiry-feedback.js";
+import { addCanonicalReadSourceReferences } from "./read-source-references.js";
 import {
   integrationQuestionBudgetExemptEnabled,
   resolveWorkloadClass
 } from "../runtime/workload-class.js";
+import {
+  planMonthComparison, projectMonthComparison, qualifyReferencedComparisonArgs, PERIOD_COMPARISON_HINT, type MonthComparison
+} from "./period-comparison.js";
 import { probeArgsFeature } from "./usage-classification.js";
 import { noteMcpGet404 } from "./mcp-get-404-counter.js";
 import {
@@ -317,6 +322,7 @@ import {
 } from "./order-by-alias.js";
 import { recallObservedToolNames, rememberObservedToolNames } from "./observed-tool-names.js";
 import { REPEAT_REJECTION_HINT, computeRejectionFingerprint, repeatRejections } from "./rejection-guard.js";
+import { authorizedForMeasureAnchor, joinTransportParams, matchesMeasureJoin } from "./measure-join-anchor.js";
 import { applyLucyQueryForcedFilters, buildExplainForcedPredicateDiagnostics, compileForcedFiltersToUpstreamFilterExprs, hasForbiddenQueryShapeKey, isScopeIntersectionEmpty, validateAndPrepareProtectedLucyQueryArgs, validateControlledMultiSourceJoin, type ForcedFiltersPayload, type RlsAnalyticalShapeMode, type RowGrant } from "./row-policy.js";
 import { lookupFinalRows } from "./agent-constraints.js";
 import { resolveRlsAnalyticalFlags } from "./scoped-sql-literal.js";
@@ -2054,7 +2060,11 @@ function semanticQueryInputProperties(maxLimit: number) {
         type: "object",
         properties: {
           field: { type: "string", minLength: 1 },
-          op: { type: "string" },
+          op: {
+            type: "string",
+            description:
+              "Operator: eq, ne, gt, gte, lt, lte, in, not_in, contains, like, starts_with, ends_with, is_null, is_not_null. For a range use gte + lt (between is not supported)."
+          },
           value: {},
           values: { type: "array" }
         },
@@ -2068,24 +2078,24 @@ function semanticQueryInputProperties(maxLimit: number) {
     connectionId: { type: "string" },
     measures: {
       type: "array",
-      description: 'Use "source.measure" from the visible schema. For an ad hoc aggregate use {"expr":"sum(source.amount)","name":"amount_sum"}. Substitute exact source and column identifiers, never display labels. Use a distinct output name. Each expression must reference its source even if source is set above. For row counts use a declared row-count measure or count(source.non_null_key).',
+      description: 'Use "source.measure" from the visible schema as a string for declared measures. Use {"expr":"sum(source.amount)","name":"amount_sum"} only for ad hoc SQL aggregate expressions; never put a declared measure key (source.measure) or bare column name in expr. Substitute exact source and column identifiers, never display labels. Use a distinct output name. Each expression must reference its source even if source is set above. For row counts use a declared row-count measure or count(source.non_null_key).',
       items: measureRef
     },
     dimensions: {
       type: "array",
-      description: 'Group by exact schema identifiers, e.g. [{"field":"source.event_date","granularity":"month"}]. Do not sort by a time-grain alias.',
+      description: 'Group by exact schema identifiers, e.g. [{"field":"source.event_date","granularity":"month"}]. Entries must be objects; bare string entries are rejected. Do not sort by a time-grain alias.',
       items: semanticFieldRef
     },
     filters: { anyOf: [filterRef, { type: "array", items: filterRef }] },
     segments: { type: "array", items: { type: "string", minLength: 1 } },
     order_by: {
       type: "array",
-      description: "Sort items ({field, direction?: 'asc'|'desc'}). field accepts source.column, measures[].name, or non-granularity dimensions[].name (trimmed, case-sensitive exact match). Synonyms order_by/orderBy must match if both provided.",
+      description: "Sort items ({field, direction?: 'asc'|'desc'}). field accepts source.column, measures[].name, or non-granularity dimensions[].name (trimmed, case-sensitive exact match). A measure alias is sortable only when that same request declares it in measures; a dimension alias carrying granularity is never sortable. Synonyms order_by/orderBy must match if both provided.",
       items: orderByRef
     },
     orderBy: {
       type: "array",
-      description: "Alias of order_by. Accepts source.column, measures[].name, or non-granularity dimensions[].name (trimmed, case-sensitive exact match). Must match order_by if both provided.",
+      description: "Alias of order_by. Accepts source.column, measures[].name, or non-granularity dimensions[].name (trimmed, case-sensitive exact match); a measure alias must be declared in the same request and a granularity dimension alias is never sortable. Must match order_by if both provided.",
       items: orderByRef
     },
     limit: { type: "number", minimum: 1, maximum: maxLimit }
@@ -2451,14 +2461,14 @@ async function resolveBeginListVisibility(
   return { participation, canRegister, hideBegin: !canRegister };
 }
 
-function rewriteToolCall(parsed: Record<string, unknown>, upstreamTool: string, args: Record<string, unknown>): Buffer {
+function rewriteToolCall(parsed: Record<string, unknown>, upstreamTool: string, args: Record<string, unknown>, anchor: boolean): Buffer {
   const params = parsed.params && typeof parsed.params === "object" && !Array.isArray(parsed.params)
     ? { ...(parsed.params as Record<string, unknown>) }
     : {};
   return Buffer.from(JSON.stringify({
     ...parsed,
     params: {
-      ...params,
+      ...joinTransportParams(params, anchor && upstreamTool === "sl_query"),
       name: upstreamTool,
       arguments: args
     }
@@ -2505,9 +2515,11 @@ function pinnedReadSourceAuthority(
  * REQ-030-113 — a single canonical candidate injects `sourceName` (even when no
  * field changes) and qualifies bare field/measure refs. Candidates key on
  * connection+schema+canonical name so same-named sources across connections or
- * schemas never merge. Output aliases and explicit targets stay untouched, and
- * ambiguous requests keep the existing `explicit_table_required` /
- * `ambiguous_field` repair path (no ACL widening, no silent source choice).
+ * schemas never merge. When permissions expose several sources, a request that
+ * already names one source may still qualify remaining bare measures/segments.
+ * Output aliases and explicit targets stay untouched, and ambiguous requests
+ * keep the existing `explicit_table_required` / `ambiguous_field` repair path
+ * (no ACL widening, no silent source choice).
  */
 export function inferSingleSourceQueryArgs(
   permissions: EffectivePermissions,
@@ -2887,7 +2899,9 @@ function lucyQueryUpstreamArgs(args: unknown, workloadClass?: unknown): Record<s
     limit: numericLimitForWorkload(record.limit, workloadClass)
   };
   // Spec 125: always ask upstream for compiled SQL so hot store can persist generated_sql.
-  return mergeIncludeSql(normalized);
+  const upstream = mergeIncludeSql(normalized);
+  delete upstream.lucy_preserve_measure_source;
+  return upstream;
 }
 
 function generatedSqlAuditFields(
@@ -4463,13 +4477,14 @@ export function staticCoreRuleLines(options: {
     budgetExhaustedLine,
     "- Partial evidence still requires a final response. Give each subquestion an ok, no_data, unavailable, or partial status, plus period, batch/version, scenario, failure impact, and provenance.",
     "- When rows are missing, fields are NULL, a tool failed, or a value is inferred, qualify the answer with phrases such as 基于当前可查询数据 or 按累计差额推算; do not claim the data is complete or fully reconciled.",
+    "- In the final answer, display non-integer amounts and percentages with at least two decimal places so they remain independently verifiable.",
     "- For `lucy_query`, use source-qualified semantic keys such as `source.measure`, `source.dimension`, and `source.segment`. Do not shorten them after an error; unqualified keys may be rejected by ACL before reaching the semantic layer.",
     "- To count rows, never write `count(*)` / `count(1)` without a source. Use `source.row_count` when the source declares that measure; otherwise use `count(source.column)` on a primary-key or non-null column. Measure names need the source prefix too: `source.row_count`, not `row_count`.",
     "- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; the server expands the source grain into dimensions and injects a technical `_detail_row_count` so results stay at row grain (REQ-0124). `_meta.lucy.detailMode.mode=grain_row_projection` discloses the adaptation (not a business caliber). Legacy aggregate technical projection requires `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`. For metric analysis, pass real business measures.",
-    "- In `lucy_query.measures`, use string semantic measure keys when the measure exists. Use `{expr,name}` objects only for ad hoc aggregate expressions.",
-    '- Use exact field identifiers from the visible schema, not display labels. Each expression needs its own source even with a top-level source or dimensions. For example {"expr":"sum(source.amount)","name":"amount_sum"} uses a distinct output name to avoid self-reference. Never order by a time-grain alias. For a follow-up retain the verified identifiers, filters and grain unless the question changes them.',
+    "- In `lucy_query.measures`, pass declared measures as strings such as `source.measure`. Use `{expr,name}` objects only for ad hoc aggregate expressions such as `sum(source.column)`; never put a declared measure key or bare column name in `expr`, and use a distinct output name.",
+    '- Use exact field identifiers from the visible schema, not display labels. Each expression needs its own source even with a top-level source or dimensions. For example {"expr":"sum(source.amount)","name":"amount_sum"} uses a distinct output name to avoid self-reference. A measure alias is sortable only when the same request declares it in measures; never order by a time-grain alias. For a follow-up retain the verified identifiers, filters and grain unless the question changes them.',
     "- In `lucy_query.dimensions` and `lucy_query.order_by`, use object entries such as `{field:\"source.field\"}`; do not use bare string arrays.",
-    "- `lucy_query.filters` supports string filters and structured filters such as `{field:\"source.field\",op:\"contains\",value:\"<entity keyword>\"}`. Prefer semantic segments such as `source.segment` for common filters when available.",
+    "- `lucy_query.filters` supports string filters and structured filters such as `{field:\"source.field\",op:\"contains\",value:\"<entity keyword>\"}`. Prefer semantic segments such as `source.segment` for common filters when available. Supported structured ops: eq, ne, gt, gte, lt, lte, in, not_in, contains, like, starts_with, ends_with, is_null, is_not_null; for a range use gte + lt (between is not supported).",
     "- Some clients may serialize the whole `filters` value as JSON text; the MCP gateway strictly restores that compatibility shape. Do not generate it deliberately. `orderBy` is accepted only as an alias for canonical `order_by`; conflicting aliases fail closed.",
     "- Interpret POC `DATE` / `DATETIME` values as Asia/Shanghai business dates when the visible source documentation says so."
   ];
@@ -4884,7 +4899,11 @@ export function databaseQueryGuide(visible: ReadonlySet<string>, profile: ToolPr
   // Freshness alone can expose data_schema_get, so schema visibility is
   // insufficient to recommend a definition read.
   return "\n数据库查询使用已授权定义中的完整名称。measures 使用 source.measure，segments 使用 source.segment。"
-    + "即使定义里只列出分段短名，也要在每个分段前加上所属来源和点号。跨表和追问时保留筛选条件及关联路径。";
+    + "即使定义里只列出分段短名，也要在每个分段前加上所属来源和点号。跨表和追问时保留筛选条件及关联路径。"
+    + "优先使用定义中的已声明度量，必须以字符串 source.measure 传入，不要放进 expr；确需临时聚合时用 {\"expr\":\"sum(source.column)\",\"name\":\"唯一别名\"}，别名不要与列同名。"
+    + "order_by 只能引用本次请求已声明的度量别名、非粒度维度别名或 source.column；按时间粒度分组时不要按该粒度别名排序。"
+    + "提交前逐项自检字段与别名，不确定时先核对来源定义，不要用并行试探查询代替核对。"
+    + "最终答复中的非整数金额和百分数至少保留两位小数。";
 }
 
 async function instructionsForSession(
@@ -5661,6 +5680,7 @@ async function maybeWriteHiveDivertedResponse(input: {
   identity: Identity;
   toolName: HiveExecutionTool;
   toolArgs: unknown;
+  periodComparison?: MonthComparison;
   requestId: string | number;
   res: ServerResponse;
   start: number;
@@ -5888,7 +5908,11 @@ async function maybeWriteHiveDivertedResponse(input: {
     upstreamMayHaveExecuted: payload.upstreamMayHaveExecuted,
     dialect: "hive"
   } : payload;
-  let responseBody = jsonRpcToolResult(input.requestId, JSON.stringify(publicHivePayload, null, 2), {
+  // Hive does not supply the row-cap and result metadata required for comparison.
+  const responsePayload = !isError && input.toolName === "lucy_query" && input.periodComparison
+    ? { ...publicHivePayload, periodComparison: { status: "unavailable", reason: "unsupported_backend" } }
+    : publicHivePayload;
+  let responseBody = jsonRpcToolResult(input.requestId, JSON.stringify(responsePayload, null, 2), {
     isError,
     ...(isError ? { feedback: {
       origin: "local", reason: hiveFeedbackReason, category: hiveCategory, traceId: input.traceId,
@@ -7727,6 +7751,7 @@ async function writeLucySemanticResponse(
   traceId: string,
   session: UpstreamSessionState | undefined,
   options: {
+    toolProfile?: ToolProfile;
     scopeIntersectionEmpty?: boolean;
     originalUserFilters?: unknown;
     argsBeforeRewrite?: Record<string, unknown>;
@@ -7734,6 +7759,7 @@ async function writeLucySemanticResponse(
     sourceSelection?: SourceSelectionDisclosure;
     forcedFilters?: unknown;
     detailAdaptation?: LucyDetailQueryAdaptation;
+    periodComparison?: MonthComparison;
     /** True when this response came from the local plain-MySQL raw-detail reader. */
     directRawDetailAdapter?: "lucy_mysql_raw_detail";
     directRead?: Parameters<typeof buildRawDetailUnavailableRpc>[0]["detailExecution"]["dispatch"]["directRead"];
@@ -8091,6 +8117,9 @@ async function writeLucySemanticResponse(
       forceJson = true;
     }
   }
+  if (toolName === "lucy_read_source" && !metaFailed && options.toolProfile === "canonical") {
+    body = addCanonicalReadSourceReferences(body);
+  }
 
   // REQ-0246 D2/D4 — 方言归因必须先于过滤下推守卫。命中方言错误时不得
   // 替换为“过滤条件下推”hint；D4 的每问询收敛也只在这里计数。
@@ -8244,6 +8273,12 @@ async function writeLucySemanticResponse(
       safe.result._meta = { lucy: { next_step_skipped_reason: "result_is_error" } };
       body = JSON.stringify(safe);
     }
+  }
+
+  // Only derive from the final authorized projection. No second read, cache or side effect.
+  if (toolName === "lucy_query" && options.periodComparison && upstreamHttpStatus === 200
+    && forceJson && !metaFailed && !options.failureFeedback && !recovery && !options.detailAdaptation) {
+    body = projectMonthComparison(body, options.periodComparison);
   }
 
   // res.end stages a buffer. Revalidate only after the durable prepare, at
@@ -9004,6 +9039,8 @@ async function handlePostTraced(
   // P1-35 v0.4 D13：门闩档②放行披露，随请求携带到 lucy_query 成功投影。
   let sourceSelectionForAv: SourceSelectionDisclosure | undefined;
   let forcedFiltersForAv: unknown;
+  let measureAnchorAuthorized = false;
+  let measureAnchorRefs: SourceRef[] = [];
   let rowPolicyScopedReadSource = false;
   /** P1-89 §2.4：拉数技术性投影披露（仅 lucy_query）。 */
   let detailQueryAdaptation: LucyDetailQueryAdaptation | undefined;
@@ -9016,6 +9053,7 @@ async function handlePostTraced(
   let initializeClientInfo: { name: string; version?: string } | undefined;
   let initializeContextBlocksVersion: number | undefined;
   let queryNormalizationReason: string | undefined;
+  let periodComparison: MonthComparison | undefined;
   /**
    * REQ-0137 §3.2.2 — pre-normalization request keys for lucy_query /
    * lucy_explain_query. `where` is normalized into `filters` before ACL, but
@@ -9211,6 +9249,7 @@ async function handlePostTraced(
     setAuditExecArgs(toolArgs);
     if (toolName === "lucy_query") {
       forcedFiltersForAv = current.forcedFilters;
+      measureAnchorAuthorized &&= authorizedForMeasureAnchor(current);
       scopeIntersectionEmpty = isScopeIntersectionEmpty(original, current.forcedFilters);
     }
     const params = parsedRpc?.params as Record<string, unknown> | undefined;
@@ -9284,7 +9323,8 @@ async function handlePostTraced(
       const params = parsed.params as Record<string, unknown> | undefined;
       const rawRequestedTool = canonicalMetricToolName(params?.name as string | undefined);
       // REQ-0218 D5：入参解析后、任何摘要／指纹／ACL／规范化／日志／转发之前分流。
-      const split = splitInquiryCaptureArgs(params?.arguments);
+      const split = splitInquiryCaptureArgs(params?.arguments, rawRequestedTool === "data_query_run");
+      if (split.followUpConflict) queryNormalizationReason = "invalid_arguments:data_query_run:follow_up_conflict";
       canonicalDatabaseQuery = requestToolProfile === "canonical" && rawRequestedTool === "data_query_run";
       if (rawRequestedTool) {
         const translated = translateIncomingToolCall(rawRequestedTool, split.execArgs);
@@ -9293,6 +9333,22 @@ async function handlePostTraced(
           queryNormalizationReason = translated.auditReasonParam;
         } else {
           toolName = translated.executionToolName;
+          // Consume the optional presentation request locally. Keep every query constraint
+          // intact for normalization, ACL, row policy, authorization rechecks and KTX.
+          if (rawRequestedTool === "data_query_run" && Object.hasOwn(translated.executionArgs, "periodComparison")) {
+            const comparisonCanonical = canonicalizeLucyQueryArgs(translated.executionArgs);
+            if (!comparisonCanonical.ok) {
+              queryNormalizationReason = comparisonCanonical.reason;
+            } else if (comparisonCanonical.args && typeof comparisonCanonical.args === "object" && !Array.isArray(comparisonCanonical.args)) {
+              translated.executionArgs = comparisonCanonical.args as Record<string, unknown>;
+            }
+            translated.executionArgs = qualifyReferencedComparisonArgs(translated.executionArgs);
+            periodComparison = planMonthComparison(translated.executionArgs);
+            if (!periodComparison && !queryNormalizationReason) {
+              queryNormalizationReason = "invalid_arguments:lucy_query:period_comparison";
+            }
+            delete translated.executionArgs.periodComparison;
+          }
           split.execArgs = translated.executionArgs;
           if (params) {
             params.name = translated.executionToolName;
@@ -9322,19 +9378,20 @@ async function handlePostTraced(
       if (toolArgs !== params?.arguments && params) {
         params.arguments = toolArgs;
       }
-      setAuditExecArgs(toolArgs);
       const args = params?.arguments as Record<string, unknown> | undefined;
       if (args) {
         // Keep only a safe subset of args for logging (Spec 137 — no raw question)
         argsSummary = summarizeArgsForAudit(toolName, args);
       }
+      const pruning = isPruningTool(toolName);
+      setAuditExecArgs(pruning ? argsSummary ?? {} : toolArgs);
       traceContext.rejection = {
         identityId: identity.userId,
         tool: toolName ?? "",
-        args: toolArgs ?? null,
+        args: pruning ? argsSummary ?? null : toolArgs ?? null,
         sessionScope: sessionId || "default"
       };
-      const rawQueryAudit = queryAuditMeta(toolArgs, toolName);
+      const rawQueryAudit = queryAuditMeta(pruning ? undefined : toolArgs, toolName);
       const { queryTables: extractedQueryTables, ...safeQueryMeta } = rawQueryAudit;
       queryMeta = safeQueryMeta;
       queryTables = extractedQueryTables ?? [];
@@ -9350,7 +9407,7 @@ async function handlePostTraced(
     sources?: SourceRef[]
   ) => {
     if (toolArgs !== undefined || argsSummary !== undefined) {
-      setAuditExecArgs(toolArgs ?? parsedRpc?.params);
+      setAuditExecArgs(isPruningTool(toolName) ? argsSummary ?? {} : toolArgs ?? parsedRpc?.params);
     }
     // Spec 173 v0.3 / 2026-10-19 audit-trust: attribution is frozen at admission (line 3004-3014 below).
     // No re-resolution at write time. effective_* and original_* must already be set on entry.
@@ -9666,7 +9723,10 @@ async function handlePostTraced(
         const visibleDenial = `Access denied: ${errorMsg}${denial?.text ?? ""}${unknownTool?.text ?? ""}${repeatText}`;
         const rawDenialData = denial?.payload ?? unknownTool?.payload ?? probeDenialData ?? {};
         const { unknownTool: _untrustedToolEcho, ...safeDenialData } = rawDenialData;
-        const denialData = { ...safeDenialData, reason: publicFailureCode(errorMsg) };
+        const denialData = {
+        ...safeDenialData, reason: publicFailureCode(errorMsg),
+        ...(isPruningTool(toolName) ? { statusCode: 403, code: "ops_grant_unmatched" } : {})
+      };
         const mappedDenialCategory = classifyLocalReasonCategory(errorMsg);
         const denialCategory: "input" | "governance" | "authorization" = unknownTool
           ? "input"
@@ -9696,7 +9756,7 @@ async function handlePostTraced(
             ].filter(Boolean).join(" ") || undefined
           }
         );
-        res.writeHead(200, { "content-type": "application/json" });
+        res.writeHead(isPruningTool(toolName) ? 403 : 200, { "content-type": "application/json" });
         res.end(responseBody);
         recordRequestAudit({
           ts: new Date().toISOString(),
@@ -9753,6 +9813,11 @@ async function handlePostTraced(
     }
   }
 
+  const observedQuerySchema = (): "listed" | "unconfirmed" => {
+    const names = recallObservedToolNames(identity.userId, identity.tokenHashPrefix ?? "", getPolicyRuntimeStatus().policyVersion);
+    return names?.includes("data_query_run") && names.includes("data_schema_get") ? "listed" : "unconfirmed";
+  };
+
   const respondInvalidArguments = async (
     invalidArgumentsReason: string,
     baseHint?: string,
@@ -9766,7 +9831,11 @@ async function handlePostTraced(
     const tracked = await trackRejection(traceContext, auditReason);
     const queryName = formatToolNameForSession("lucy_query", requestToolProfile);
     const visibleHint = baseHint === LUCY_QUERY_MEASURES_HINT ? baseHint.replace(/^lucy_query /, `${queryName} `) : baseHint;
-    const hint = [visibleHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
+    const canonicalQuerySchema = canonicalDatabaseQuery &&
+      (invalidArgumentsReason === "invalid_measure_field" || invalidArgumentsReason === "invalid_dimension_field" ||
+        invalidArgumentsReason === "invalid_arguments:lucy_query:measures_required")
+      ? observedQuerySchema() : undefined;
+    const hint = [canonicalQuerySchema ? undefined : visibleHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
     const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") && !QUERY_GUARD_INPUT_REASONS.has(invalidArgumentsReason) ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
     const detailReason = typeof data?.detail_reason === "string" ? data.detail_reason : undefined;
     const recovery = toolName === "lucy_query"
@@ -9797,10 +9866,11 @@ async function handlePostTraced(
         reason: invalidArgumentsReason,
         category: denialCategory,
         recovery,
+        canonicalQuerySchema,
         traceId
       },
       // 仅保留已授权修复提示；原始理由后缀只进审计。
-      { visiblePrefix: [denialCategory === "input" && invalidArgumentsReason === "invalid_arguments:lucy_query:measures_required" ? `请按 ${queryName} 的参数合同补充 measures 或明细字段。` : undefined, hint].filter(Boolean).join(" ") || undefined }
+      { visiblePrefix: [denialCategory === "input" && !canonicalQuerySchema && invalidArgumentsReason === "invalid_arguments:lucy_query:measures_required" ? `请按 ${queryName} 的参数合同补充 measures 或明细字段。` : undefined, hint].filter(Boolean).join(" ") || undefined }
     );
     const fieldDenied = data?.detail_reason === "grain_not_exposed";
     res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
@@ -9854,7 +9924,7 @@ async function handlePostTraced(
     // SC-05：整个查询形状缺失同样是 KTX 必然拒绝的形状，文案同样带示例（只加提示，不新增拒绝条件）。
     const shapeHint = invalidArgumentsReason === "invalid_arguments:lucy_query:query_shape_required"
       ? LUCY_QUERY_MEASURES_HINT
-      : undefined;
+      : invalidArgumentsReason === "invalid_arguments:lucy_query:period_comparison" ? PERIOD_COMPARISON_HINT : undefined;
     await respondInvalidArguments(invalidArgumentsReason, shapeHint);
     return;
   }
@@ -10789,9 +10859,13 @@ async function buildDenialRepairPayload(
   if (rpcMethod === "tools/call" && toolName && queryGuardrailsEnabled()) {
     const countStop = countWithoutSourceBeforeAcl(toolName, toolArgs);
     if (countStop) {
+      const repair = canonicalDatabaseQuery
+        ? countStop.repair.replace("若 lucy_read_source 的 measures", "若已授权定义的 measures")
+          + databaseDefinitionGuide(observedQuerySchema() === "listed")
+        : countStop.repair;
       const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
         reason: countStop.reason,
-        repair: countStop.repair,
+        repair,
         failureDimension: countStop.failureDimension,
         traceId
       }), { isError: true, feedback: { origin: "local", reason: countStop.reason, traceId } });
@@ -10807,7 +10881,7 @@ async function buildDenialRepairPayload(
         ...queryMeta,
         outcome: "error",
         decisionReason: countStop.reason,
-        errorDetail: countStop.repair,
+        errorDetail: repair,
         failureDimension: countStop.failureDimension,
         durationMs: Date.now() - start,
         responseBytes: Buffer.byteLength(responseBody),
@@ -11506,6 +11580,7 @@ async function buildDenialRepairPayload(
       originalUserFilters =
         argsBeforeRewrite.filters ?? normalizedArgsRecord.filters ?? argsRecord.filters;
       forcedFiltersForAv = decision.forcedFilters;
+      measureAnchorAuthorized = !pendingOpsGovernance && authorizedForMeasureAnchor(decision);
       scopeIntersectionEmpty = isScopeIntersectionEmpty(normalizedArgsRecord, decision.forcedFilters);
       const record = applyLucyQueryForcedFilters(normalizedArgsRecord, decision.forcedFilters, {
         ...(decision.rlsDialect ? { dialect: decision.rlsDialect } : {}),
@@ -11573,7 +11648,10 @@ async function buildDenialRepairPayload(
           data: payload
         }
       }, { origin: "local", reason: envelope.ok ? undefined : envelope.error.code });
-      res.writeHead(200, {
+      const forbidden = isPruningTool(toolName) && !envelope.ok &&
+        /^(ops_not_granted:|ops_grant_unmatched$|ops_actor_unconfirmed$|ops_agent_disabled$)/.test(envelope.error.code);
+      res.writeHead(forbidden ? 403 : 200, {
+        ...(isPruningTool(toolName) ? { "cache-control": "no-store" } : {}),
         "content-type": "application/json",
         "content-length": Buffer.byteLength(responseBody)
       });
@@ -11586,12 +11664,12 @@ async function buildDenialRepairPayload(
         tool: toolName,
         argsSummary,
         ...queryMeta,
-        outcome: isError ? "error" : "ok",
+        outcome: forbidden ? "denied" : isError ? "error" : "ok",
         errorDetail,
         // 控制面信封是**观测到的事实**：ok 表示这次调用走到了执行与结算；
         // 拒绝码若属于「效果发生前」的集合，则本次尝试**未执行**。
         executionEvidence: executionEvidenceFromObservation({
-          authorizationAllowed: true,
+          ...(forbidden ? { authorizationDenied: true } : { authorizationAllowed: true }),
           ...(isError
             ? (isOpsNoEffectDenialCode(envelope.error.code)
               ? { notExecuted: true }
@@ -11614,7 +11692,7 @@ async function buildDenialRepairPayload(
         sessionId: requestMeta.lucySessionId ?? null,
         requestId,
         argsSummary,
-        allowed: true,
+        allowed: !forbidden,
         reason: errorDetail ?? "ops_control_plane_call",
         policySource: "access_policy"
       });
@@ -14163,6 +14241,7 @@ async function buildDenialRepairPayload(
     const guardConnectionId =
       guardRefs[0]?.connectionId ??
       (typeof argsRecord.connectionId === "string" ? argsRecord.connectionId.trim() : "");
+    if (measureAnchorAuthorized) measureAnchorRefs = guardRefs;
     guardConnectionIdForCircuit = guardConnectionId;
     if (toolName === "lucy_query") {
       const guardDecision = await evaluateQueryGuard({
@@ -14555,6 +14634,7 @@ async function buildDenialRepairPayload(
       identity,
       toolName,
       toolArgs,
+      periodComparison,
       requestId,
       res,
       start,
@@ -14668,7 +14748,9 @@ async function buildDenialRepairPayload(
     } else if (toolName === "wiki_search") {
       upstreamArgs = wikiSearchUpstreamArgs(toolArgs);
     }
-    outboundBody = rewriteToolCall(parsedRpc, upstreamTool, upstreamArgs);
+    const anchor = measureAnchorAuthorized && toolName === "lucy_query" && !detailQueryAdaptation
+      && !boundGovernanceMaterializationId && matchesMeasureJoin(toolArgs as Record<string, unknown>, measureAnchorRefs);
+    outboundBody = rewriteToolCall(parsedRpc, upstreamTool, upstreamArgs, anchor);
   }
 
   // `initialize`, `tools/list` and `tools/call` responses are all buffered before
@@ -15411,6 +15493,7 @@ async function buildDenialRepairPayload(
       traceId,
       upstreamSession,
       {
+        toolProfile: requestToolProfile,
         scopeIntersectionEmpty,
         originalUserFilters,
         argsBeforeRewrite,
@@ -15428,6 +15511,7 @@ async function buildDenialRepairPayload(
         connectionId: guardConnectionIdForCircuit,
         failureFeedback: publishedDetailFeedback,
         readSourceBundle,
+        periodComparison,
         contextTask: requestContextTask
       }
     );

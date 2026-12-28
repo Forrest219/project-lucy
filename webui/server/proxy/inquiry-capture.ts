@@ -15,25 +15,32 @@ export type InquiryArgsSplit = {
   execArgs: unknown;
   /** 本次请求的采集上下文；没有任何采集键时为 `undefined`。 */
   capture?: InquiryCapture;
+  followUpConflict?: true;
 };
 
-export function splitInquiryCaptureArgs(rawArgs: unknown): InquiryArgsSplit {
+export function splitInquiryCaptureArgs(rawArgs: unknown, canonicalQuery = false): InquiryArgsSplit {
   if (!rawArgs || typeof rawArgs !== "object" || Array.isArray(rawArgs)) {
     return { execArgs: rawArgs };
   }
   const record = rawArgs as Record<string, unknown>;
   const hasQuestion = Object.prototype.hasOwnProperty.call(record, "question");
   const hasFollowUp = Object.prototype.hasOwnProperty.call(record, "followUp");
-  if (!hasQuestion && !hasFollowUp) return { execArgs: rawArgs };
+  const hasAlias = canonicalQuery && Object.hasOwn(record, "follow_up");
+  if (!hasQuestion && !hasFollowUp && !hasAlias) return { execArgs: rawArgs };
 
   const execArgs: Record<string, unknown> = { ...record };
   delete execArgs.question;
   delete execArgs.followUp;
+  if (hasAlias) delete execArgs.follow_up;
+  if (hasAlias && hasFollowUp && record.follow_up !== record.followUp) {
+    return { execArgs, followUpConflict: true };
+  }
+  const followUp = hasAlias ? record.follow_up : record.followUp;
   return {
     execArgs,
     capture: {
       ...(typeof record.question === "string" ? { text: record.question } : {}),
-      ...(typeof record.followUp === "boolean" ? { followUp: record.followUp } : {})
+      ...(typeof followUp === "boolean" ? { followUp } : {})
     }
   };
 }

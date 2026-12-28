@@ -92,6 +92,20 @@ function nonEmptyTrimmed(value: unknown): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
+function generatedGranularityTarget(fieldKey: string, dimensions: unknown[]): string | undefined {
+  const matches: string[] = [];
+  for (const item of dimensions) {
+    if (!isPlainRecord(item)) continue;
+    const field = nonEmptyTrimmed(item.field);
+    const granularity = nonEmptyTrimmed(item.granularity);
+    if (!field || !granularity) continue;
+    const column = field.includes(".") ? field.slice(field.lastIndexOf(".") + 1) : field;
+    const header = `${column}_${granularity}`;
+    if (fieldKey === header || fieldKey === `${field}_${granularity}`) matches.push(field);
+  }
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
 export function isSafeOrderByFieldRef(value: unknown): value is string {
   const trimmed = nonEmptyTrimmed(value);
   if (!trimmed) return false;
@@ -307,6 +321,23 @@ export function decideOrderByBindings(
         decisionRow: 6
       });
       nextOrderBy.push(item);
+      continue;
+    }
+
+    // Generated granularity headers such as order_date_month are result columns,
+    // not declared aliases. Bind a unique matching month dimension back to its field.
+    const generated = generatedGranularityTarget(fieldKey, normalizedDims);
+    if (generated) {
+      changedCount += 1;
+      entries.push({
+        index: i,
+        kind: "normal_field",
+        originalField: String(item.field),
+        boundField: generated,
+        boundFromAlias: false,
+        decisionRow: 8
+      });
+      nextOrderBy.push({ ...item, field: generated });
       continue;
     }
 

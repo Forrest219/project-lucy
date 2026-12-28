@@ -260,6 +260,7 @@ export const SECTION_ID_CONTRACT = new Map<string, string>([
   ["工具全集", "available-tools-catalog"],
   ["选工具时最容易踩的三条", "available-tools-pitfalls"],
   ["绝对禁止授予的工具", "available-tools-absolutely-denied"],
+  ["为治理人员配置字段探查与修剪", "governance-field-pruning"],
   ["`lucy_query` 参数建议", "lucy-query-parameters"],
   ["平台用量的 12 个语义源", "ops-governance-sources"],
   ["平台用量授权四步（缺一不可）", "ops-governance-grants"],

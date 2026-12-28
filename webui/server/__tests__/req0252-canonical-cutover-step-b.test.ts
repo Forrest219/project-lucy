@@ -90,6 +90,56 @@ describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wi
     expect(legacyPreserved.map((t) => t.name)).toEqual(legacyList.map((t) => t.name));
   });
 
+  it("keeps qualified query syntax on the wire without advertising unavailable source reads", () => {
+    const query = { name: "lucy_query", description: "legacy", inputSchema: { required: ["connectionId"] } };
+    for (const read of [[], [{ name: "lucy_freshness" }], [{ name: "lucy_read_source" }]]) {
+      const tools = [query, ...read];
+      const projected = projectToolsListForProfile(tools, "canonical");
+      const wire = projected.find(tool => tool.name === "data_query_run")!;
+      expect(wire.inputSchema).toEqual(query.inputSchema);
+      expect(wire.description).toContain('measures=["source.metric"]');
+      expect(wire.description).toContain('dimensions=[{"field":"source.field"}]');
+      expect(wire.description).toContain("已有的主表分组字段放在首位");
+      expect(wire.description).toContain("不要擅自改变分组粒度");
+      expect(wire.description).toContain("保留原指标和关联路径");
+      expect(wire.description).toContain("等值筛选会丢失未匹配行");
+      expect(wire.description).toContain("基期为零或缺失时不报变化率");
+      expect(wire.description).not.toMatch(/superstore|demo-mysql|QB-|\d+\.\d+%/);
+      expect(wire.description?.includes("data_schema_get")).toBe(read[0]?.name === "lucy_read_source");
+      expect(projectToolsListForProfile(tools, "legacy")).toEqual(tools);
+    }
+  });
+
+  it("keeps source and comparison guidance next to canonical input fields", () => {
+    const properties = { measures: { type: "array", description: "old measures" },
+      filters: { anyOf: [], description: "old filters" }, segments: { type: "array", description: "old segments" },
+      dimensions: { type: "array", description: "old dimensions" },
+      order_by: { description: "alias rules" } };
+    const query = { name: "lucy_query", inputSchema: { properties } };
+    const [wire] = projectToolsListForProfile([query], "canonical");
+    expect(wire.description).toContain('periodComparison="previous_month"');
+    expect(wire.description).toContain("不要为计算而删改其他条件");
+    expect(wire.inputSchema?.properties).toMatchObject({
+      measures: { description: expect.stringContaining("count(*)/count(1)") },
+      filters: { anyOf: [], description: expect.stringContaining("between") },
+      dimensions: { description: expect.stringContaining("不能使用裸字符串") },
+      segments: { description: expect.stringContaining("source.segment") },
+      order_by: { description: expect.stringContaining("带 granularity 的维度别名不可排序") },
+      periodComparison: { enum: ["previous_month"] }
+    });
+    expect(properties.measures).toEqual({ type: "array", description: "old measures" });
+    expect(properties).not.toHaveProperty("periodComparison");
+    const core = staticCoreRuleLines({ catalogTool: "lucy_catalog", questionReportingLines: [], budgetExhaustedLine: "" });
+    expect(core.join("\n")).toMatch(/gte.*lt.*between is not supported/);
+    expect(core.join("\n")).toContain("never put a declared measure key or bare column name in `expr`");
+    expect(core.join("\n")).toContain("at least two decimal places");
+    const guide = databaseQueryGuide(new Set(["data_query_run", "data_schema_get"]), "canonical");
+    expect(guide).toContain("不要放进 expr");
+    expect(guide).toContain("至少保留两位小数");
+    expect(guide).toContain("order_by 只能引用本次请求已声明的度量别名");
+    expect(guide).toContain("不要用并行试探查询代替核对");
+  });
+
   it("translates canonical calls to internal handlers, enforces data_schema_get sources[] 1..4, and rejects conflicts", () => {
     const q = translateIncomingToolCall("data_query_run", { source_name: "orders" });
     expect(q.ok).toBe(true);

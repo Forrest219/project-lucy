@@ -1616,10 +1616,20 @@ describe("MCP proxy smoke", () => {
         };
         expect(body.result.isError).toBe(true);
         expect(body.result.data?.reason).toBe("invalid_arguments");
+        const expectedUserMessage =
+          call.reason === "invalid_arguments:lucy_query:filters_op_unsupported"
+            ? "filters 条件使用了不支持的过滤运算符。"
+            : call.reason === "invalid_arguments:lucy_query:dimensions_items_must_be_objects"
+              ? "dimensions 数组中的每一项必须是对象。"
+              : call.reason === "invalid_arguments:lucy_query:filters_serialized_json_invalid"
+                ? "filters 的序列化 JSON 无法解析。"
+                : call.reason === "invalid_arguments:lucy_query:filters_items_must_be_strings_or_objects"
+                  ? "filters 数组中的每一项必须是字符串或对象。"
+            : "本次问询的请求条件不完整，或无法唯一确定目标。";
         expect(body.result.data?.feedback).toMatchObject({
           version: 1,
           category: "input",
-          userMessage: "本次问询的请求条件不完整，或无法唯一确定目标。"
+          userMessage: expectedUserMessage
         });
         const invalidText = body.result.content?.[0]?.text ?? "";
         expect(invalidText).toMatch(/[一-龥]/);

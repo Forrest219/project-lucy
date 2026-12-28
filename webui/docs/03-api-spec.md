@@ -36,6 +36,11 @@ GET  /api/sources
 GET  /api/sources/:conn/:schema/:table
 PUT  /api/sources/:conn/:schema/:table         # body.dryRun 控制预览/落盘
 POST /api/sources/:conn/:schema/:table/validate
+GET  /api/sources/:conn/:schema/:table/field-exposure # 库存、引用、已激活/草稿排除集、版本与净表
+PUT  /api/sources/:conn/:schema/:table/field-exposure # mode=patch(include/exclude) 或 replace(excludedColumns)，支持 expectedRevision、dryRun、idempotencyKey，仅保存草稿
+POST /api/sources/:conn/:schema/:table/preview # limit 默认 20，封顶 100，返回 rows、columns、rowCount 和截断标志
+POST /api/sources/:conn/:schema/:table/profile # sampleRows 默认 1000，封顶 5000，可传 refresh，返回统计、裁剪建议和净表
+# 上述四项独立校验站点职责能力与精确连接，禁止缓存。403 拒绝授权，409 error.detail.conflicts 定位引用，429 限流，504 超时。
 POST /api/sources/:conn/:schema/:table/import
 POST /api/schema-manifests/:conn/:schema/tables   # P1-90: create-only 按表追加（默认 dryRun）
 GET  /api/sources/:conn/:schema/:table/versions
@@ -71,6 +76,10 @@ GET  /api/wiki/access/batches/:operationId
 GET  /api/diff
 POST /api/validate-changed
 
+GET  /api/sources/:conn/:schema/:table/join-suggestions
+POST /api/sources/:conn/:schema/:table/join-suggestions/keep
+POST /api/sources/:conn/:schema/:table/join-suggestions/ignore
+POST /api/sources/:conn/:schema/:table/join-suggestions/accept
 GET  /api/joins/candidates                       # .ktx-ui sidecar
 PUT  /api/joins/candidates
 
@@ -1744,3 +1753,9 @@ type WikiUploadAccessSelection =
 预演提交 `validation_id` 和非空 `targets`（各含 `connection_id`、`schema` 和 `table`）。核对完整影响后保持原参数，另加 `dry_run: false`、原 `plan_id`、`confirm_digest`、`authorization_digest` 及一次生成的 `idempotency_key`。受理后沿用原键和相同参数复核，不缩小实际执行集。先处理 `recovery_required`，遇到 `pending_activation` 或执行层正在重载时等待并复查。实际问数还要核对 `query_ready`、发布记录和原用户复问。来源筛选和 CSV 均使用 `mcp_publish` 对应的助手发布。
 
 仅当原发布显示 `reindex_failed` 且已排除恢复义务，才可在原提交上增加 `retry_index: {release_id, failed_attempt_id}` 明确发起索引重试。使用原发布及其失败尝试标识，保留原始键、批次及全部摘要。受理后只用原提交参数复查，不再次附带重试指令。状态、权限、候选内容或完整范围变化时须重新核实，不能用手工同步产生的其他发布替代原回执。
+
+## REQ-0116 关联推荐
+
+WebUI 管理身份读取 `GET /api/sources/:conn/:schema/:table/join-suggestions`，返回 `data.{revision,suggestions,auditUnavailable}`。最多 20 条，每条含 `id,target,targetSchema,sourceColumn,targetColumn,evidence,relationship,sampleBased,fanOutRisk`。审计不可用只影响对应来源，暴露集不可用返回 503。无权限或同名歧义不回退到客户端猜测。
+
+同路径追加 `/keep`、`/ignore` 或 `/accept` 后 POST，仅收 `{id,revision}`。服务端在协调锁内重新取数，过期或无效边返回 409 并要求刷新。未知基数不允许直接采纳。保留候选返回 `{kept:true}`，忽略返回 `{ignored:true}`，均独立于旧的候选列表写入。采纳沿源维护管线追加到 Schema Manifest，返回 `{saved:true,activated:false}`。若版本快照创建失败，仍返回已保存并附 `warning=VERSION_SNAPSHOT_FAILED`。需继续在发布工作台验证并激活。失败先刷新核对，不自动重试写请求。

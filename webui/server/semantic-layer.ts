@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
-import { Document, isMap, parseDocument, Scalar, YAMLMap, YAMLParseError as YamlSyntaxError, YAMLSeq, type ParsedNode } from "yaml";
+import { Document, isAlias, isMap, isSeq, parseDocument, visit, Scalar, YAMLMap, YAMLParseError as YamlSyntaxError, YAMLSeq, type ParsedNode } from "yaml";
+import { overlapsPendingJoin, PENDING_JOINS_KEY } from "./join-inference.js";
 import { readCatalogYaml } from "./catalog-yaml-cache";
 import { computeCompletion } from "./completion";
 import { previewDiff } from "./diff";
@@ -317,6 +318,9 @@ function tableYaml(doc: Document, schema: string, table: string, overlay: Record
     name: table,
     table: typeof value.table === "string" && value.table.trim() ? value.table : `${schema}.${table}`
   };
+  // Do not export author-only join drafts as a standalone source, overlay or
+  // restorable version. They remain on the Manifest and in the change audit.
+  delete published[PENDING_JOINS_KEY];
   if (Array.isArray(published.columns)) {
     published.columns = stripManifestOnlyColumnKeys(published.columns).columns;
   }
@@ -491,7 +495,7 @@ function modelFromTable(
   const grain = stringArray(overlay.grain) ?? stringArray(record.grain);
   const measures = compact((Array.isArray(overlay.measures) ? overlay.measures : record.measures as unknown[] | undefined)?.map(normalizeMeasure));
   const segments = compact((Array.isArray(overlay.segments) ? overlay.segments : record.segments as unknown[] | undefined)?.map(normalizeSegment));
-  const unknownKeys = mapKeys(tableNode).filter((key) => !TABLE_KEYS.has(key));
+  const unknownKeys = mapKeys(tableNode).filter((key) => key !== PENDING_JOINS_KEY && !TABLE_KEYS.has(key));
 
   return {
     conn,
@@ -737,7 +741,7 @@ export async function readSource(
   conn: string,
   schema: string,
   table: string
-): Promise<{ model: TableModel; rawYaml: string; completion: ReturnType<typeof computeCompletion> }> {
+): Promise<{ model: TableModel; rawYaml: string; pendingJoins?: Join[]; completion: ReturnType<typeof computeCompletion> }> {
   assertSafeSegment(table, "table");
   const relPath = await resolveSchemaManifestPath(projectRoot, conn, schema);
   const { doc, text } = await readYamlDocument(projectRoot, relPath);
@@ -750,8 +754,11 @@ export async function readSource(
 
   const overlay = await readOverlay(projectRoot, conn, table);
   const model = modelFromTable(conn, schema, table, relPath, tableValue, tableNodeFromDocument(doc, table), overlay);
+  const pending = valueAsRecord(tableValue)[PENDING_JOINS_KEY];
+  const pendingJoins = Array.isArray(pending) ? compact(pending.map(normalizeJoin)) : [];
   return {
     model,
+    ...(pendingJoins.length ? { pendingJoins } : {}),
     rawYaml: tableYaml(doc, schema, table, overlay),
     completion: computeCompletion(model)
   };
@@ -799,6 +806,13 @@ export async function readChangedSourceColumnContracts(
   return contracts;
 }
 
+function assertNoDraftPromotion(table: string, pending: unknown, formal: unknown): void {
+  if (overlapsPendingJoin(table, pending, formal)) {
+    throw Object.assign(new Error("该关联正在等待发布，请在发布工作台处理后再保存。"),
+      { statusCode: 409, code: "JOIN_ALREADY_PENDING" });
+  }
+}
+
 export function applyPatch(doc: Document, table: string, patch: TablePatch): Document {
   const tableNode = requireTableNode(doc, table);
 
@@ -831,6 +845,7 @@ export function applyPatch(doc: Document, table: string, patch: TablePatch): Doc
     const formalJoins = patch.joins
       .filter((join) => join.source === "formal" || join.source === "manual")
       .map((join) => ({ ...join, source: "formal" as const }));
+    assertNoDraftPromotion(table, valueAsRecord(tableNode.toJSON())[PENDING_JOINS_KEY], formalJoins);
     setNodeIn(tableNode, ["joins"], joinsNode(formalJoins));
   }
 
@@ -877,19 +892,42 @@ export async function buildSourcePatchPreview(
   conn: string,
   schema: string,
   table: string,
-  patch: TablePatch
+  patch: TablePatch,
+  appendJoin?: Join
 ): Promise<SourcePreview> {
   assertSafeSegment(table, "table");
   const relPath = await resolveSchemaManifestPath(projectRoot, conn, schema);
   const { doc, text } = await readYamlDocument(projectRoot, relPath);
+  if (appendJoin) {
+    // Mutating an anchored collection can rewrite unrelated tables via aliases.
+    visit(doc, (_key, node) => {
+      if (isAlias(node) || (node && typeof node === "object" && "anchor" in node && node.anchor)) {
+        throw Object.assign(new Error("表结构包含共享引用，请改为手工配置关联。"),
+          { statusCode: 409, code: "JOIN_SHARED_YAML" });
+      }
+    });
+  }
   if (!valueAsRecord(valueAsRecord(doc.toJSON()).tables)[table]) {
     throw new SourceNotFoundError(`Source ${conn}/${schema}/${table} was not found`);
   }
 
   const hasSchemaPatch = patch.tableDescription !== undefined || patch.columns !== undefined || patch.joins !== undefined;
   const files = [];
-  if (hasSchemaPatch) {
+  if (hasSchemaPatch || appendJoin) {
     applyPatch(doc, table, patch);
+    // Recommendation acceptance is append-only. Preserve unrecognized fields,
+    // comments and the original YAML nodes of existing relations.
+    if (appendJoin) {
+      const node = requireTableNode(doc, table);
+      const record = valueAsRecord(node.toJSON());
+      assertNoDraftPromotion(table, [appendJoin], record.joins);
+      assertNoDraftPromotion(table, record[PENDING_JOINS_KEY], [appendJoin]);
+      const joins = node.get(PENDING_JOINS_KEY, true);
+      const next = joinsNode([appendJoin]);
+      if (joins === undefined) setNodeIn(node, [PENDING_JOINS_KEY], next);
+      else if (isSeq(joins)) joins.add(next.items[0]);
+      else throw new YamlParseError("关联配置格式异常，请先检查表定义。");
+    }
     const schemaProposed = serialize(doc);
     const schemaDiff = previewDiff(text, schemaProposed, relPath);
     if (schemaDiff) {
@@ -976,7 +1014,8 @@ export async function writeSourcePatch(
   schema: string,
   table: string,
   patch: TablePatch,
-  actor?: TrustedActor
+  actor?: TrustedActor,
+  resolveJoinUnderLock?: () => Promise<Join>
 ): Promise<SourcePreview> {
   // Lucy v0.25 (L25-11 D4) — the preview is built INSIDE the publish window.
   //
@@ -993,13 +1032,28 @@ export async function writeSourcePatch(
     "semantic_table_save",
     () =>
       withDisplayWriteBarrier(["D"], async (token) => {
-        preview = await buildSourcePatchPreview(projectRoot, conn, schema, table, patch);
+        const appendJoin = await resolveJoinUnderLock?.();
+        preview = await buildSourcePatchPreview(projectRoot, conn, schema, table, patch, appendJoin);
         if (preview.files.length > 0) {
           // Spec 195 §4 — the outer barrier covers the scopes of the files this
           // write really touches. A Manifest write also feeds the permission
           // display (P); a plain overlay only feeds D. The scope is widened
           // BEFORE the first file is written.
           expandDisplayWrite(token, await scopesForSourceFiles(projectRoot, preview.files));
+          if (appendJoin) {
+            // Only the private authoring key changes. A normal content batch
+            // immediately marks its mirror published, which is incorrect here.
+            if (preview.files.length !== 1 || !preview.files[0].filePath.includes("/_schema/")) {
+              throw new Error("Expected one Manifest draft");
+            }
+            const file = preview.files[0];
+            await auditedWriteFile(projectRoot, file.filePath, file.proposedYaml, {
+              enabled: true, changeType: "semantic_table_save", assetKind: "semantic",
+              ...auditActorFields(actor), source: "join_suggestion_accept", targetId: `${conn}:${schema}:${table}`,
+              diff: file.diff, operation: "save", newSummary: { pendingPublication: true, activated: false }
+            }, { requireIntent: true, rollbackOnTerminalFailure: true });
+            return;
+          }
           const opened = await openPromotingContentRelease({
             projectRoot,
             actor: actor?.actorId ?? "local-admin",
@@ -1243,6 +1297,7 @@ export function planSourceYamlImportDelta(
         schemaPatch.columns = mergeManifestColumns(existingTable.columns, schemaPatch.columns);
       }
     }
+    assertNoDraftPromotion(table, existingTable[PENDING_JOINS_KEY], schemaPatch.joins);
     const merged: Record<string, unknown> = { ...existingTable, ...schemaPatch };
     delete merged.name;
     delete merged.grain;

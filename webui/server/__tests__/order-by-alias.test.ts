@@ -221,6 +221,32 @@ describe("REQ-0284 order_by alias decision table (E1-E12)", () => {
   });
 });
 
+describe("generated month result headers", () => {
+  it("binds order_date_month back to the month-granularity date dimension", () => {
+    const args = {
+      dimensions: [{ field: "superstore_orders.order_date", granularity: "month" }],
+      measures: ["superstore_orders.total_sales"],
+      order_by: [{ field: "superstore_orders.order_date_month", direction: "asc" }]
+    };
+    const res = decideOrderByBindings(args, collectOrderByDeclarations(args));
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.boundUserArgs.order_by).toEqual([{ field: "superstore_orders.order_date", direction: "asc" }]);
+    expect(revalidateBoundOrderBy(res.boundUserArgs)).toBeUndefined();
+  });
+
+  it("does not bind a month suffix when the matching dimension has no granularity", () => {
+    const args = {
+      dimensions: [{ field: "superstore_orders.order_date" }],
+      order_by: [{ field: "superstore_orders.order_date_month", direction: "asc" }]
+    };
+    const res = decideOrderByBindings(args, collectOrderByDeclarations(args));
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.boundUserArgs.order_by).toEqual([{ field: "superstore_orders.order_date_month", direction: "asc" }]);
+  });
+});
+
 describe("REQ-0284 §2.5.3 six-way audit & feedback registration", () => {
   it("maps new validation and upstream codes consistently across audit-classification, audit-trace-span, and inquiry-feedback", () => {
     for (const reason of [
