@@ -129,6 +129,7 @@
 | `governance/` | 开发治理、项目总览、发布/版本/测试门禁、约定 |
 | `backlog/` | **常青需求池（全仓唯一需求台 SOT）**：活跃池 [`backlog/README.md`](backlog/README.md)、归档池 [`backlog/archive.md`](backlog/archive.md) 与新需求正文 `backlog/entries/` |
 | `releases/` | 发版台账：每个已发布产品版本一份机器可读记录（版本 → tag → 提交 → 交付物摘要 → 门禁执行与未执行原因） |
+| [`stories/`](stories/README.md) | 跨版本用户故事与复演样例 · [LUS-002 多市场增长与变现资产平台](stories/LUS-002-growth-monetization-platform.md)（Moz `S-006`） |
 | `design/` | 未实现/在建功能的技术设计（`design-*.md` 及设计类文档） |
 | `specs/` | 功能/交付的 spec、plan、contract、register（`lucy-*`、CEO 一眼报系列等） |
 | `runbooks/` | 部署/运维 runbook、客户交付指南、管理与安全指南、SOP |
@@ -163,6 +164,7 @@
 
 | 文档 | 用途 |
 |---|---|
+| [多市场增长与变现资产平台能力对标](design/design-2026-12-28-growth-monetization-capability-assessment.md) | [LUS-002](stories/LUS-002-growth-monetization-platform.md) 的五类业务痛点与九项能力矩阵，关联 Moz `S-006`。跨版本评估草案，未承诺交付。 |
 | [产品架构框架与roadmap对齐](roadmap/lucy-20261212-product-architecture-framework.md) | REQ-0258；v1.0，Codex CLI R2 READY设计基线已发布。总纲分工、三个共同接口、六条架构协作规则及roadmap／专项设计映射；各总纲原批准范围分别保留。 |
 | [权限与授权体系总纲](design/design-2026-12-12-permission-authorization-architecture-spec.md) | REQ-0258；12组跨域授权规则、职责正文、知识／数据／工具关系、撤权与恢复、规则归属及冲突处理；[设计核对](reviews/2026-12-12-permission-authorization-blueprint-review.md)。v1.0设计基线已发布（Codex CLI R2 READY），运行实现按专项承接。 |
 | [MCP 能力体系总纲（L0–L4）](design/design-2026-12-11-mcp-capability-architecture-spec.md) | v0.10-draft；含四类核心用户、八个工作故事与十六项场景式异议回应。2026-12-12 三档角色及职责分工已批准（迁入权限总纲§3）；2026-12-17 委托人批准将 `REQ-0264`／`REQ-0175` 推迟至 `v0.44.0`，并确认将 `REQ-0252`／`REQ-0200`／`REQ-0205` 提前至 `v0.44.0`、拍板 ADR-01～04 及默认 `canonical` 无感升级裁决（ADJ-004／005）；后继 [REQ-0251](backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md) 与 `REQ-0262` 留 `v0.45.0`（均 S1 草案）；未获运行开发授权，职责包 WebUI 隔离未实现。 |
