@@ -5,7 +5,7 @@
 | 稳定 ID | REQ-0341 |
 | 类型 | 跨版本工程与产品治理，目标版本 — |
 | 优先级 | P1（委托人确认，不入核心分母） |
-| 阶段 | S4.2｜四批已实施，UAT 退修。SC-11 校准候选复验通过，SC-12 真实问答未通过 · [最新复验](../../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-req0345/report.md) · [验收报告](../../qa/uat/suites/req0341-mcp-tool-names/runs/2026-12-28-mcp-tool-names/report.md) |
+| 阶段 | S4.2｜四批已实施，UAT 退修。SC-11 校准候选复验通过，SC-12 真实问答未通过 · [最新复验](../../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-req0348/report.md) · [验收报告](../../qa/uat/suites/req0341-mcp-tool-names/runs/2026-12-28-mcp-tool-names/report.md) |
 | 授权边界 | 委托人明确授予 S3 四批实施、验收及 MIP 授权，全部通过后方可 S5。复验 REQ-0339 SC-10 单独判定。不含发布或主干合并。 |
 
 [Spec](../../specs/lucy-20261228-req0341-mcp-tool-names-spec.md) · [实施计划](../../plans/lucy-20261228-req0341-mcp-tool-names-plan.md) · [独立终审](../../reviews/2026-12-28-req0341-independent-review.md) · [专项验收](../../qa/uat/suites/req0341-mcp-tool-names/suite.md)
@@ -21,3 +21,7 @@
 ### 2026-12-28 主干集成复验
 
 同步主干 `89ac6d238` 后，REQ-0342 新增两个加工只读工具和一项暂存提交工具。注册校验在模块加载阶段将暂存授权标识当作未知执行目标，名称门禁 8 个文件加载失败。按原 SC-01、SC-10 修复注册校验与独立清单，保留模块开关、显式授权、未知目标拒绝和无权路径。
+
+### 2026-12-28 真实问答复验
+
+[REQ-0348 逐轮归因](../../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-req0348/report.md)中，直连 340/340、限权 6/6。取数轮均调用，完整业务实例 7/15，区域口径和多轮关联未通过。保留 S4.2 及原始失败，不跨配置补样。

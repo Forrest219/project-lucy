@@ -1,0 +1,526 @@
+[
+  {
+    "traceDigest": "sha256:0fb2000861c926ee64b398006f7a42b417466ae7f709144b34aefe7f1b364125",
+    "scenario": "SIMPLE_WARM",
+    "ordinal": 2,
+    "index": 0,
+    "reason": "tool_error",
+    "queries": [
+      {
+        "measureShape": [
+          "object",
+          "object"
+        ],
+        "dimensions": [],
+        "error": true
+      },
+      {
+        "measureShape": [
+          "name",
+          "name"
+        ],
+        "dimensions": [],
+        "error": false
+      }
+    ],
+    "lastRows": 1,
+    "answerRows": 1,
+    "lastProjection": "n/a",
+    "answerProjection": "n/a"
+  },
+  {
+    "traceDigest": "sha256:c7e9d7101786c7fa6b3dce98c6cbe7733498965146aa8811517970ee38b53f2a",
+    "scenario": "FOLLOW_REGION_WARM",
+    "ordinal": 1,
+    "index": 0,
+    "reason": "no_source_receipt",
+    "queries": [
+      {
+        "measureShape": [
+          "name"
+        ],
+        "dimensions": [],
+        "error": false
+      }
+    ],
+    "lastRows": 1,
+    "answerRows": 1,
+    "lastProjection": [
+      1,
+      "exact",
+      "matched"
+    ],
+    "answerProjection": [
+      1,
+      "exact",
+      "matched"
+    ]
+  },
+  {
+    "traceDigest": "sha256:4e666c8bb9086b0d72205c3b8c614ee7b3b5f613299d7cee9073072d901d6ef9",
+    "scenario": "FOLLOW_REGION_WARM",
+    "ordinal": 1,
+    "index": 1,
+    "reason": "previous_turn_unverified",
+    "queries": [
+      {
+        "measureShape": [
+          "name"
+        ],
+        "dimensions": [
+          "region"
+        ],
+        "error": false
+      }
+    ],
+    "lastRows": 4,
+    "answerRows": 4,
+    "lastProjection": [
+      4,
+      "exact",
+      "matched"
+    ],
+    "answerProjection": [
+      4,
+      "exact",
+      "matched"
+    ]
+  },
+  {
+    "traceDigest": "sha256:66bddb741f66a03e937b81835a0c5054ba6e801f352ccc4c66e1265c7df5a36f",
+    "scenario": "FOLLOW_REGION_WARM",
+    "ordinal": 1,
+    "index": 2,
+    "reason": "unverified_measure",
+    "queries": [
+      {
+        "measureShape": [
+          "name"
+        ],
+        "dimensions": [
+          "region"
+        ],
+        "error": false
+      }
+    ],
+    "lastRows": 4,
+    "answerRows": 4,
+    "lastProjection": [
+      4,
+      "subset",
+      "matched"
+    ],
+    "answerProjection": [
+      4,
+      "subset",
+      "matched"
+    ],
+    "maxMarginError": 2.0786175003451035e-9
+  },
+  {
+    "traceDigest": "sha256:eabb13874e5f90a79c66257df8dd374296bf4be03e2019e477367bb9793b9536",
+    "scenario": "FOLLOW_REGION_WARM",
+    "ordinal": 2,
+    "index": 2,
+    "reason": "unverified_measure",
+    "queries": [
+      {
+        "measureShape": [
+          "name"
+        ],
+        "dimensions": [
+          "region"
+        ],
+        "error": false
+      }
+    ],
+    "lastRows": 4,
+    "answerRows": 4,
+    "lastProjection": [
+      4,
+      "subset",
+      "matched"
+    ],
+    "answerProjection": [
+      4,
+      "subset",
+      "matched"
+    ],
+    "maxMarginError": 2.0786175003451035e-9
+  },
+  {
+    "traceDigest": "sha256:6e2fe8a8b6c6e1e8eedb160134b385ee38755145269da279aaedf7d76fe9c454",
+    "scenario": "FOLLOW_REGION_WARM",
+    "ordinal": 3,
+    "index": 0,
+    "reason": "no_source_receipt",
+    "queries": [
+      {
+        "measureShape": [
+          "name"
+        ],
+        "dimensions": [],
+        "error": false
+      }
+    ],
+    "lastRows": 1,
+    "answerRows": 1,
+    "lastProjection": [
+      1,
+      "exact",
+      "matched"
+    ],
+    "answerProjection": [
+      1,
+      "exact",
+      "matched"
+    ]
+  },
+  {
+    "traceDigest": "sha256:da0394d4b8fbfb721c3e3e0599641d75fdbe781b85e0b3a335f3296743ef70d6",
+    "scenario": "FOLLOW_REGION_WARM",
+    "ordinal": 3,
+    "index": 1,
+    "reason": "previous_turn_unverified",
+    "queries": [
+      {
+        "measureShape": [
+          "name"
+        ],
+        "dimensions": [
+          "region"
+        ],
+        "error": false
+      }
+    ],
+    "lastRows": 4,
+    "answerRows": 4,
+    "lastProjection": [
+      4,
+      "exact",
+      "matched"
+    ],
+    "answerProjection": [
+      4,
+      "exact",
+      "matched"
+    ]
+  },
+  {
+    "traceDigest": "sha256:d445f8a896e0b42ae8492ca22cb10db9de0b84cf0fdacde22b2d20e83c0adcc1",
+    "scenario": "FOLLOW_REGION_WARM",
+    "ordinal": 3,
+    "index": 2,
+    "reason": "unverified_measure",
+    "queries": [
+      {
+        "measureShape": [
+          "name",
+          "name"
+        ],
+        "dimensions": [
+          "region"
+        ],
+        "error": false
+      }
+    ],
+    "lastRows": 4,
+    "answerRows": 4,
+    "lastProjection": [
+      4,
+      "subset",
+      "matched"
+    ],
+    "answerProjection": [
+      4,
+      "exact",
+      "mismatched"
+    ],
+    "maxMarginError": 0.00004801360452494352
+  },
+  {
+    "traceDigest": "sha256:e6eb18ce4e45af2fe0b6f297115943f3b06d6bcb9f1ecd88503c4c26a7e40c0f",
+    "scenario": "FOLLOW_JOIN_WARM",
+    "ordinal": 1,
+    "index": 1,
+    "reason": "unverified_dimension",
+    "queries": [
+      {
+        "measureShape": [
+          "name",
+          "name"
+        ],
+        "dimensions": [
+          "order_id"
+        ],
+        "error": false
+      },
+      {
+        "measureShape": [
+          "name",
+          "name"
+        ],
+        "dimensions": [
+          "returned"
+        ],
+        "error": false
+      },
+      {
+        "measureShape": [
+          "name",
+          "name"
+        ],
+        "dimensions": [
+          "order_id"
+        ],
+        "error": false
+      }
+    ],
+    "lastRows": 60,
+    "answerRows": 2,
+    "lastProjection": [
+      8,
+      "subset",
+      "mismatched"
+    ],
+    "answerProjection": [
+      8,
+      "subset",
+      "mismatched"
+    ]
+  },
+  {
+    "traceDigest": "sha256:1c090eab799463ab5076332b6d0bdd29d2728ee30210da35da5f5551c3232cde",
+    "scenario": "FOLLOW_JOIN_WARM",
+    "ordinal": 1,
+    "index": 2,
+    "reason": "tool_error",
+    "queries": [
+      {
+        "measureShape": [
+          "name",
+          "name"
+        ],
+        "dimensions": [
+          "region",
+          "person"
+        ],
+        "error": true
+      },
+      {
+        "measureShape": [
+          "name",
+          "name"
+        ],
+        "dimensions": [
+          "regional_manager",
+          "region"
+        ],
+        "error": false
+      }
+    ],
+    "lastRows": 4,
+    "answerRows": 4,
+    "lastProjection": [
+      8,
+      "subset",
+      "mismatched"
+    ],
+    "answerProjection": [
+      8,
+      "subset",
+      "mismatched"
+    ]
+  },
+  {
+    "traceDigest": "sha256:3ab7d89fc1892e123553181cc90dcc9de4f8a886042bea3f58b6930b167ca5fc",
+    "scenario": "FOLLOW_JOIN_WARM",
+    "ordinal": 2,
+    "index": 1,
+    "reason": "incomplete_join_groups",
+    "queries": [
+      {
+        "measureShape": [
+          "name"
+        ],
+        "dimensions": [
+          "returned"
+        ],
+        "error": false
+      }
+    ],
+    "lastRows": 1,
+    "answerRows": 1,
+    "lastProjection": [
+      8,
+      "subset",
+      "mismatched"
+    ],
+    "answerProjection": [
+      8,
+      "subset",
+      "mismatched"
+    ]
+  },
+  {
+    "traceDigest": "sha256:06ad6f844729ae3e951fcd65bac2fd7a8ef0e69408f82d406060ccc7691e2581",
+    "scenario": "FOLLOW_JOIN_WARM",
+    "ordinal": 2,
+    "index": 2,
+    "reason": "incomplete_join_groups",
+    "queries": [
+      {
+        "measureShape": [
+          "name"
+        ],
+        "dimensions": [
+          "returned",
+          "regional_manager"
+        ],
+        "error": false
+      }
+    ],
+    "lastRows": 4,
+    "answerRows": 4,
+    "lastProjection": [
+      8,
+      "subset",
+      "mismatched"
+    ],
+    "answerProjection": [
+      8,
+      "subset",
+      "mismatched"
+    ]
+  },
+  {
+    "traceDigest": "sha256:ab2f1532a46d6de648804874f3b5eeb48fded6ce6beb965aec2c71ccff8fa964",
+    "scenario": "FOLLOW_JOIN_WARM",
+    "ordinal": 3,
+    "index": 0,
+    "reason": "no_source_receipt",
+    "queries": [
+      {
+        "measureShape": [
+          "name"
+        ],
+        "dimensions": [],
+        "error": false
+      }
+    ],
+    "lastRows": 1,
+    "answerRows": 1,
+    "lastProjection": [
+      1,
+      "exact",
+      "matched"
+    ],
+    "answerProjection": [
+      1,
+      "exact",
+      "matched"
+    ]
+  },
+  {
+    "traceDigest": "sha256:4415b61427d722787e943630b72cae39fe7adfbfd282c1a0b3d94f9794db1b70",
+    "scenario": "FOLLOW_JOIN_WARM",
+    "ordinal": 3,
+    "index": 1,
+    "reason": "incomplete_join_groups",
+    "queries": [
+      {
+        "measureShape": [
+          "name"
+        ],
+        "dimensions": [
+          "returned"
+        ],
+        "error": false
+      }
+    ],
+    "lastRows": 1,
+    "answerRows": 1,
+    "lastProjection": [
+      8,
+      "subset",
+      "mismatched"
+    ],
+    "answerProjection": [
+      8,
+      "subset",
+      "mismatched"
+    ]
+  },
+  {
+    "traceDigest": "sha256:4b781525ffb915239427fc86bf9c6f32b97470cc4bb7e4e5c757adb0545f5edc",
+    "scenario": "FOLLOW_JOIN_WARM",
+    "ordinal": 3,
+    "index": 2,
+    "reason": "tool_error",
+    "queries": [
+      {
+        "measureShape": [
+          "name"
+        ],
+        "dimensions": [
+          "returned",
+          "person"
+        ],
+        "error": true
+      },
+      {
+        "measureShape": [
+          "name"
+        ],
+        "dimensions": [
+          "returned",
+          "regional_manager"
+        ],
+        "error": false
+      }
+    ],
+    "lastRows": 4,
+    "answerRows": 4,
+    "lastProjection": [
+      8,
+      "subset",
+      "mismatched"
+    ],
+    "answerProjection": [
+      8,
+      "subset",
+      "mismatched"
+    ]
+  },
+  {
+    "traceDigest": "sha256:294a970d84f742936481384254a71264c812e8f824b093be27a4ede96bd018f6",
+    "scenario": "JOIN_WARM",
+    "ordinal": 1,
+    "index": 0,
+    "reason": "unverified_measure",
+    "queries": [
+      {
+        "measureShape": [
+          "object"
+        ],
+        "dimensions": [
+          "region",
+          "regional_manager"
+        ],
+        "error": false
+      }
+    ],
+    "lastRows": 4,
+    "answerRows": 4,
+    "lastProjection": [
+      4,
+      "exact",
+      "matched"
+    ],
+    "answerProjection": [
+      4,
+      "exact",
+      "matched"
+    ]
+  }
+]

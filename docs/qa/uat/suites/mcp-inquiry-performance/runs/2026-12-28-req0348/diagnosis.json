@@ -1,0 +1,77 @@
+[
+  {
+    "digest": "c0150f9c2d581f9b23206de2c797794024eb1a77b2aba28c45bfbc35aada7b82",
+    "records": [
+      {
+        "i": 0,
+        "key": "A",
+        "digest": "sha256:a78f71ad228844c5762308b7b0d0fad6761f0a162d6c45e2aab85740200395ed",
+        "ready": true,
+        "unique": true,
+        "integrity": true,
+        "ms": 12182,
+        "count": 10,
+        "calls": 5,
+        "verdict": "unknown",
+        "reason": "tool_error"
+      }
+    ]
+  },
+  {
+    "digest": "de8bb89a0cdfc5a38a9708c7be2df8dfaea75d0fd22fdbc5437ccd22d63379bc",
+    "records": [
+      {
+        "i": 0,
+        "key": "A",
+        "digest": "sha256:a78f71ad228844c5762308b7b0d0fad6761f0a162d6c45e2aab85740200395ed",
+        "ready": true,
+        "unique": true,
+        "integrity": true,
+        "ms": 9583,
+        "count": 10,
+        "calls": 3,
+        "verdict": "correct",
+        "reason": "verified"
+      },
+      {
+        "i": 1,
+        "key": "B",
+        "digest": "sha256:c8c1555f920707fd906cac9d5e615015317f8883b2145cae81a7c24a34ad2db6",
+        "ready": true,
+        "unique": true,
+        "integrity": true,
+        "ms": 11915,
+        "count": 10,
+        "calls": 4,
+        "verdict": "correct",
+        "reason": "verified"
+      },
+      {
+        "i": 2,
+        "key": "B",
+        "digest": "sha256:c8c1555f920707fd906cac9d5e615015317f8883b2145cae81a7c24a34ad2db6",
+        "ready": true,
+        "unique": true,
+        "integrity": true,
+        "ms": 22734,
+        "count": 10,
+        "calls": 4,
+        "verdict": "wrong",
+        "reason": "answer_mismatch"
+      },
+      {
+        "i": 3,
+        "key": "A",
+        "digest": "sha256:a78f71ad228844c5762308b7b0d0fad6761f0a162d6c45e2aab85740200395ed",
+        "ready": true,
+        "unique": true,
+        "integrity": true,
+        "ms": 8269,
+        "count": 10,
+        "calls": 3,
+        "verdict": "correct",
+        "reason": "verified"
+      }
+    ]
+  }
+]

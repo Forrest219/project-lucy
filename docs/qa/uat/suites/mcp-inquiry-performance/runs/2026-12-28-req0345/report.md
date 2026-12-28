@@ -1,5 +1,7 @@
 # REQ-0345 真实 Agent 可靠性与两项产品复验
 
+> 后续[真实问答归因与复验](../2026-12-28-req0348/report.md)保留此处全部首判。下文仅记录当时的候选。
+
 2026-12-28。[Spec](../../../../../../specs/lucy-20261228-req0345-agent-reliability-spec.md) · [Plan](../../../../../../plans/lucy-20261228-req0345-agent-reliability-plan.md) · [首败](../2026-12-28-req0341/report.md) · [去敏汇总](summary.json) · [分级规则](../../../../../../governance/spec-and-ledger-governance.md#mip-分级验收)。
 
 **工程合同通过，产品专项 FAIL**。REQ-0341 SC-11 双配置出口复验通过，SC-12 未通过。REQ-0339 限权读恢复，SC-10 未通过。两项均 S4.2。工具名称合法、宿主就绪与完整业务答题分别验收。

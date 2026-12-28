@@ -5,8 +5,8 @@
 | 文档类型 / 版本 | 独立工程治理 Plan / v1.0 |
 | 稳定 ID | [REQ-0348](../backlog/entries/REQ-0348-agent-answer-attribution.md) · P1 · 目标版本 — |
 | 日期 / 基线 | 2026-12-28 · main 89ac6d238 · 同步后 ff874ccb6 |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0 已确权，2026-12-28 开发授权已获得，限问答测程、归因规范和恢复验证 · [独立终审](../reviews/2026-12-28-req0348-independent-review.md) |
+| 阶段 | S5 |
+| 状态 | S5｜v1.0 工程合同 SC-01～05 通过，保留两项产品验收阻断 · [工程验收](../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-req0348/report.md) |
 | 授权边界 | 委托人要求独立治理并恢复验证。终审确权后仅实施本项工程改动，不改变运行产品、权限、预算、版本目标或发布条件 |
 | 适用域 | 不适用 |
 | 原因 | 工程工具与验收取证，不改变公开功能、数据语义或页面 |
@@ -15,7 +15,7 @@
 | 验收 | SC-01～05 · [P1-54 双测程](../qa/uat/suites/mcp-inquiry-performance/fixtures.md#pr-agent-pair) |
 | 夹具档／复用 | lean。复用 P1-54 lite 合成数据与身份模板，隔离项目核对镜像后使用。隔离 Compose PR lite，双身份与固定 kscc 1.3.8、glm-5.3-flash |
 
-[Spec](../specs/lucy-20261228-req0348-agent-answer-attribution-spec.md) · [首败](../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-req0345/report.md) · [分级判定](../governance/spec-and-ledger-governance.md#mip-分级验收)
+[Spec](../specs/lucy-20261228-req0348-agent-answer-attribution-spec.md) · [独立终审](../reviews/2026-12-28-req0348-independent-review.md) · [首败](../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-req0345/report.md) · [分级判定](../governance/spec-and-ledger-governance.md#mip-分级验收)
 
 ## 目标
 
