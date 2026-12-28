@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 
 const proxy = "webui/server/proxy/mcp-proxy.ts";
 const hotPaths = [
+  /^docs\/qa\/uat\/suites\/mcp-inquiry-performance\/baselines\/pr\//,
   /^examples\/docker-demo\/mysql\/01-init\.sql$/,
   /^webui\/server\/security\/response-commit\.ts$/,
   /^webui\/server\/proxy\/(?:acl|admission|authorization-barrier|identity|field-exposure|row-policy|query-guard|policy-snapshot|policy-warmup|question-budget-lifecycle|upstream-session|inquiry-capture|audit)\.ts$/,
