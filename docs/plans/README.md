@@ -8,7 +8,10 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 |---|---|
 | [关联定义可见性实施计划](lucy-20261228-req0339-read-source-join-visibility-plan.md) | REQ-0339 · P1 · S4.2｜v1.0 终稿已确权，2026-12-28 获授权并实施，[UAT 返工](../qa/uat/suites/req0339-read-source-join-visibility/runs/2026-12-28-lean-mcp/report.md)，SC-10 未通过 · [独立终审](../reviews/2026-12-28-req0339-s2-independent-review.md) · [Spec](../specs/lucy-20261228-req0339-read-source-join-visibility-spec.md) |
 | [上游只读 API 直连与 MCP 问数 Plan](lucy-20261227-api-source-mcp-plan.md) | REQ-0207 · v0.47.0 核心候选 · S4.2｜UAT 返工 · [S2 终审](../reviews/2026-12-27-req0207-api-source-mcp-s2-review.md) · [Spec](../specs/lucy-20261227-api-source-mcp-spec.md) · [UAT](../qa/uat/suites/api-source-mcp/suite.md) |
-| [MCP 工具名称统一与调用防错治理 Plan](lucy-20261228-req0341-mcp-tool-names-plan.md) | REQ-0341 · S3｜v1.0 已确权，2026-12-28 开发授权已获得，四批实施中 · [Spec](../specs/lucy-20261228-req0341-mcp-tool-names-spec.md) |
+| [真实 Agent 调用可靠性与回执复核 Plan](lucy-20261228-req0345-agent-reliability-plan.md) | REQ-0345 · S1｜v0.1 独立草案 · [Spec](../specs/lucy-20261228-req0345-agent-reliability-spec.md) |
+| [审计大库窗口性能与隔离验证 Plan](lucy-20261228-req0346-audit-window-plan.md) | REQ-0346 · S1｜v0.1 独立草案 · [Spec](../specs/lucy-20261228-req0346-audit-window-spec.md) |
+| [CI 事件与拟合并树基线同步 Plan](lucy-20261228-req0347-ci-base-plan.md) | REQ-0347 · S1｜v0.1 独立草案 · [Spec](../specs/lucy-20261228-req0347-ci-base-spec.md) |
+| [MCP 工具名称统一与调用防错治理 Plan](lucy-20261228-req0341-mcp-tool-names-plan.md) | REQ-0341 · S4.2｜四批已实施，UAT 退修。SC-11、SC-12 未通过，完整同候选验证未闭合 · [Spec](../specs/lucy-20261228-req0341-mcp-tool-names-spec.md) |
 | [MCP 性能测程真值与验收适用范围 Plan](lucy-20261228-req0340-mip-oracle-plan.md) | REQ-0340 · S5｜v1.0 SC-01～05 通过，2026-12-28 工程治理合同已收口 · [Spec](../specs/lucy-20261228-req0340-mip-oracle-spec.md) |
 | [审计测试夹具清理 Plan](lucy-20261228-audit-fixture-cleanup-plan.md) | REQ-0337 · S5｜v1.0 SC-01～05 通过，2026-12-28 工程合同已收口。[工程验收](../reviews/2026-12-28-req0337-independent-review.md) · [Spec](../specs/lucy-20261228-audit-fixture-cleanup-spec.md) |
 | [核心总纲纳入全局开发规范实施计划](lucy-20261228-core-standards-plan.md) | [REQ-0334](../backlog/entries/REQ-0334-core-standards.md) · S5｜v0.3 四批完成，SC-01～12 通过，2026-12-28 工程合同已收口。[工程验收](../reviews/2026-12-28-req0334-engineering-acceptance.md) · [Spec](../specs/lucy-20261228-core-standards-spec.md) |
