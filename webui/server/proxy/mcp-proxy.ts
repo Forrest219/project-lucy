@@ -1397,7 +1397,12 @@ function ingressKindOf(rpcMethod: string | undefined, httpMethod: string): Ingre
 // A definition batch is one admitted call. Buffer only its audit drafts and
 // retain the existing trace, ingress, single-source guards and cost recorder.
 type BatchDraft = { entry: Parameters<typeof writeLog>[0]; sources?: SourceRef[] };
-const batchDrafts = new WeakMap<TraceRequestContext, BatchDraft[]>();
+type SchemaBatch = {
+  drafts: BatchDraft[];
+  capture?: InquiryCapture;
+  attribution?: InquiryCaptureAttribution;
+};
+const batchDrafts = new WeakMap<TraceRequestContext, SchemaBatch>();
 
 const MAX_SCHEMA_BATCH_BYTES = 4 * 1024 * 1024;
 class SchemaResultBuffer extends Writable {
@@ -1430,7 +1435,7 @@ function recordAudit(
   canonicalExecutionArgs?: Record<string, unknown> | undefined
 ): void {
   const traceContext = currentTraceContext() as TraceContextWithIngress | undefined;
-  const drafts = traceContext && batchDrafts.get(traceContext);
+  const drafts = traceContext && batchDrafts.get(traceContext)?.drafts;
   if (drafts) { drafts.push({entry, sources}); return; }
   beginAuditWrite();
   const ingress = traceContext?.ingress;
@@ -1740,6 +1745,8 @@ function recordMcpTraceForTool(input: {
   } | null;
   sourceRefs?: SourceRef[] | null;
 }): void {
+  const context = currentTraceContext();
+  if (context && batchDrafts.has(context)) return;
   buildTracePolicyDecision(input.identity, input.toolName, input.allowed, input.reason, input.matchedRule)
     .then((policyDecision) => {
       recordMcpTrace({
@@ -9544,7 +9551,7 @@ async function handlePostTraced(
     const contents: unknown[] = [];
     let received = 0;
     let dispatched = original;
-    batchDrafts.set(traceContext, drafts);
+    batchDrafts.set(traceContext, {drafts, capture:inquiryCapture});
     try {
       for (const sourceName of sources) {
         if (!stillCurrent()) break;
@@ -9574,20 +9581,35 @@ async function handlePostTraced(
     } finally {
       batchDrafts.delete(traceContext);
       traceContext.toolIdentity = dispatched;
-      setAuditExecArgs(toolArgs);
+      // Include neither a rejected item nor an unvisited tail, even on exceptions.
+      setAuditExecArgs({batchSize:sources.length});
     }
     const complete = contents.length === sources.length && stillCurrent();
     const payload = complete
       ? JSON.stringify({ jsonrpc:"2.0", id:requestId, result:{content:contents.flat()} })
       : jsonRpcToolResult(requestId, "批量读取未完成，已停止。请核对来源、授权和响应大小，未返回部分定义。", {isError:true});
     const last = drafts.at(-1)?.entry;
+    const successful = drafts.filter(d => d.entry.outcome === "ok");
+    const tables = [...new Set(successful.flatMap(d => d.entry.tables ?? []))];
+    const refs = successful.flatMap(d => d.sources ?? []);
+    const summary = {batchSize:sources.length, completed:contents.length};
+    const reason = complete ? "allowed" : "schema_batch_incomplete";
+    const outcome = complete ? "ok" : last?.outcome === "denied" ? "denied" : "error";
+    const bytes = Buffer.byteLength(payload);
     recordAudit({
-      ...last, ...requestMeta, ts: new Date().toISOString(), userId:identity.userId, requestId:String(requestId),
-      traceId, tool:toolName, durationMs:Date.now()-start, argsSummary, responseBytes:Buffer.byteLength(payload),
-      outcome: complete ? "ok" : last?.outcome === "denied" ? "denied" : "error",
-      decisionReason: complete ? undefined : last?.decisionReason ?? "schema_batch_incomplete",
-      attempts: undefined
-    }, drafts.flatMap(d => d.sources ?? []), toolArgs);
+      ...requestMeta, ts: new Date().toISOString(), userId:identity.userId, requestId:String(requestId),
+      traceId, tool:toolName, durationMs:Date.now()-start, argsSummary:summary, responseBytes:bytes,
+      outcome, decisionReason:reason, tables, lucyTurnId:last?.lucyTurnId,
+      tokenHashPrefix:identity.tokenHashPrefix, client:identity.client,
+      originalTurnId:last?.originalTurnId, effectiveTurnId:last?.effectiveTurnId,
+      associationStatus:last?.associationStatus, turnAttributionMode:last?.turnAttributionMode,
+      turnAttributionConfidence:last?.turnAttributionConfidence
+    }, refs, summary);
+    recordMcpTraceForTool({
+      traceId, identity, toolName, status:outcome, startedAt:new Date(start).toISOString(),
+      requestId, argsSummary:summary, reason, allowed:complete, sourceRefs:refs,
+      sessionId:requestMeta.lucySessionId, turnId:last?.lucyTurnId, resultSnapshot:{responseBytes:bytes}
+    });
     if (!res.destroyed) {
       res.writeHead(200, {"content-type":"application/json", "content-length":Buffer.byteLength(payload)});
       res.end(payload);
@@ -9710,18 +9732,20 @@ async function handlePostTraced(
     executionTurnId = requestMeta.lucyTurnId;
     let inquiryAttribution: InquiryCaptureAttribution = { kind: "none" };
     try {
-      inquiryAttribution = await attributeInquiryCall({
+      const batch = batchDrafts.get(traceContext);
+      inquiryAttribution = batch?.attribution ?? await attributeInquiryCall({
         userId: identity.userId,
         tokenHashPrefix: identity.tokenHashPrefix ?? "",
         sessionId,
         platform: requestMeta.lucyPlatform,
         client: identity.client,
-        capture: inquiryCapture,
+        capture: batch?.capture ?? inquiryCapture,
         headerKey: explicitTurnId ?? undefined,
         rpcRequestId: requestId,
         tool: toolName,
         workloadClass: resolveWorkloadClass(identity.workloadClass)
       });
+      if (batch) batch.attribution = inquiryAttribution;
     } catch (err) {
       // REQ-0218 D1：参数路径的登记失败按投影健康处理，不阻断本次调用。
       console.error("[lucy-proxy] failed to attribute inquiry capture", err);

@@ -162,7 +162,7 @@ async function startProxy(seen: Seen[] = [], options: { publish?: boolean; ledge
     if (params?.name === "sl_read_source" && String(body?.id).startsWith("batch341-")) {
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ jsonrpc: "2.0", id: body?.id, result: {content: [{type:"text",
-        text: JSON.stringify({sourceName:"superstore_orders", columns:[{name:"region",type:"string"}]})}]}}));
+        text: JSON.stringify({sourceName:(params.arguments as {sourceName:string}).sourceName, columns:[{name:"region",type:"string"}]})}]}}));
       return;
     }
     if (params?.name === "sl_query" && options.upstreamMode === "hang") return;
@@ -255,18 +255,27 @@ const VALID_QUERY = {
 
 it("REQ-0341 batches authorized definitions once per source under one ingress, stopping on denial", async () => {
   const seen: Seen[] = [];
+  const content = path.join(projectRoot,"semantic-layer","mysql-aliyun");
+  await writeFile(path.join(projectRoot,"webui","config","access.yaml"),
+    ACCESS_YAML.replace("- dataforai.superstore_orders","- dataforai.superstore_orders\n        - dataforai.superstore_returns"));
+  await writeFile(path.join(content,"_schema","dataforai.yaml"),SCHEMA_YAML + SCHEMA_YAML.slice(SCHEMA_YAML.indexOf("  superstore_orders:")).replaceAll("superstore_orders","superstore_returns"));
+  await writeFile(path.join(content,"superstore_returns.yaml"),"name: superstore_returns\ngrain:\n  - row_id\n");
   const proxy = await startProxy(seen);
   try {
     const run = (id:string, sources:string[]) => call(proxy.port,TOKEN_A,id,"data_schema_get",
       {connectionId:"mysql-aliyun", sources});
-    const ok = await run("batch341-ok",["superstore_orders","superstore_orders"]);
+    const ok = await run("batch341-ok",["superstore_orders","superstore_returns"]);
     expect(JSON.parse(ok.wire).result.content).toHaveLength(2);
     expect(await auditRow("batch341-ok")).toMatchObject({requested_tool:"data_schema_get",
       execution_tool:"lucy_read_source", outcome:"ok"});
-    const denied = await run("batch341-no",["superstore_orders","forbidden_341","superstore_orders"]);
+    const tables = JSON.parse(String((await auditRow("batch341-ok")).tables));
+    expect(tables.sort()).toEqual(["dataforai.superstore_orders","dataforai.superstore_returns"]);
+    const denied = await run("batch341-no",["superstore_orders","forbidden_341","never_checked_341"]);
     expect(JSON.parse(denied.wire).result.isError).toBe(true);
     expect(denied.wire).not.toMatch(/superstore_orders|forbidden_341/);
-    expect((await auditRow("batch341-no")).outcome).not.toBe("ok");
+    const refusal = await auditRow("batch341-no");
+    expect(refusal.outcome).not.toBe("ok");
+    expect(JSON.stringify([refusal.args_summary,refusal.args_exec,refusal.tables])).not.toMatch(/forbidden_341|never_checked_341/);
     expect(seen.filter(s => s.toolName === "sl_read_source")).toHaveLength(3);
     const db = new Database(auditDbPath,{readonly:true});
     try {

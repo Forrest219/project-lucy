@@ -75,6 +75,9 @@ describe("REQ-0341 dispatch contract", () => {
     expect(validateToolRegistry().ok).toBe(true);
   });
   it("rejects ambiguous, malformed and freshness-only batches", () => {
+    const schema = projectToolsListForProfile([{name:"lucy_read_source"}],"canonical")[0].inputSchema!;
+    for (const keyword of ["allOf","anyOf","oneOf"]) expect(schema).not.toHaveProperty(keyword);
+    expect(schema).toMatchObject({then:{properties:{sourceName:false,view:false}},else:{required:["sourceName"]}});
     for (const args of [{sources:["a"],sourceName:"b"},{sources:[null]},{sources:[" "]},
       {sources:["a"],view:"freshness_only"},{sources:["a"],source_names:["b"]}]) {
       expect(translateIncomingToolCall("data_schema_get",args).ok).toBe(false);

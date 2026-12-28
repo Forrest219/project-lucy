@@ -198,7 +198,10 @@ export function projectToolsListForProfile(
       ...base, required: ((base.required ?? []) as string[]).filter(key => key !== "sourceName"),
       properties: { ...(base.properties as object), sources: { type:"array", items:{type:"string", minLength:1},
         minItems:1, maxItems:4, description:"批量读取定义，逐项检查授权。与 sourceName、仅新鲜度视图互斥。" } },
-      allOf: [{ oneOf:[{ required:["sourceName"] }, { required:["sources"], not:{ required:["view"] } }] }]
+      // Some hosts drop a tool with top-level allOf/oneOf/anyOf.
+      if: {required:["sources"]},
+      then: {properties:{sourceName:false, view:false}},
+      else: {required:["sourceName"]}
     };
   }
   // Preserve deterministic registry ordering followed by any non-registry passthrough tools
@@ -313,7 +316,7 @@ export function translateIncomingToolCall(
   if (canonicalName === "data_schema_get" && args.sources !== undefined) {
     if (!Array.isArray(args.sources) || args.sources.length < 1 || args.sources.length > 4 ||
         args.sources.some(name => typeof name !== "string" || !name.trim()) ||
-        args.source !== undefined || args.view === "freshness_only") {
+        args.source !== undefined || args.view !== undefined) {
       return {
         ok: false,
         reason: "invalid_arguments",
