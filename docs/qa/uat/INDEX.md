@@ -10,7 +10,7 @@
 
 REQ-0249 成品版本增补 · [Lucy 后端离线复验](../../reviews/2026-12-27-req0249-native-revision.md) · 原生版本 19 项通过，跨仓 UAT 待验。
 
-REQ-0248、REQ-0249、REQ-0250、REQ-0306 · S3 · lean · [2026-12-28 试点复验](../../reviews/2026-12-28-lucy-moz-p012.md)。p012 已确认，本地候选待审，受管版本同单回推仍受阻。合成 p003 验证两种版本的 MCP 暂存和重放。正式验收未通过。[前次候选联调](../../reviews/2026-12-27-lucy-moz-s3.md)与[历史 I4 双态记录](suites/v050-data-modeling-i4/runs/2026-12-23-req0306-lean-dual-state/report.md)保留原判。
+REQ-0248、REQ-0249、REQ-0250、REQ-0306 · S3 · lean · [2026-12-28 试点复验](../../reviews/2026-12-28-lucy-moz-p012.md)。[p012 隔离回放](../../reviews/2026-12-28-lucy-moz-p012-replay.md)完成模拟审批、四区域对账、拒绝对照、重复运行和开关恢复。原受管任务、独立审批、真实水位与次日调度待验。正式验收未通过。[前次候选联调](../../reviews/2026-12-27-lucy-moz-s3.md)与[历史 I4 双态记录](suites/v050-data-modeling-i4/runs/2026-12-23-req0306-lean-dual-state/report.md)保留原判。
 
 <a id="v042-hive-hezhou-release-verification"></a>
 
