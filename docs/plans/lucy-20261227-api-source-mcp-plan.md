@@ -72,6 +72,10 @@
 - 主证据按下节登记。按既有 [UX 轨道](../roadmap/lucy-20261207-lucy-0-45-ux-ui-unification.md)交叉复核时另测 1440×900 和 1280×800 桌面布局，检查抽屉焦点、错误恢复与字段可读性。
 - 使用前台 Chrome，每个元素保留路径、身份、动作、关键状态、截图与时间线。分别记录导航至 primaryReady、动作至结果可见、同场管理 API 耗时及 MCP 往返。禁止用浏览器后台标签或仅 HTTP 替代。见[逐项观测](https://github.com/Forrest219/project-lucy/blob/8076ffae50f446cb7b7c254df1947a20d7bf37b0/docs/qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-artifacts/browser/index.md)。
 
+### REQ-0207 · D21 执行器修订（2026-12-28）
+
+按[共享计划](lucy-20261123-mcp-inquiry-performance-baseline-plan.md)修复完整会话校验、逐操作对账与失败优先级。再补清理状态和小样本分支，验证双百分比互换、错误有效行、跨月、遗漏退货状态与同名负责人。离线逐一核对 P8–P11 原始会话，分列原判、独立核验、业务、交付、证据缺口和新判。无完整原始尝试的历史跑次不补造，保持 0.47 候选，暂不启动 P12。
+
 ## 浏览器验证
 
 - 路由：/connections、/admin/roles/:roleId
