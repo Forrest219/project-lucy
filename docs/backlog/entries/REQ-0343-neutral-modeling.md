@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 稳定 ID | REQ-0343 |
-| 阶段 | S3｜2026-12-28 [独立终审通过](../../reviews/2026-12-28-req0343-neutral-modeling-review.md) |
+| 阶段 | S5｜2026-12-28 [功能合同收口](../../reviews/2026-12-28-req0343-implementation-review.md) · [独立终审通过](../../reviews/2026-12-28-req0343-neutral-modeling-review.md) |
 | 优先级 | P1，跨版本工程治理，不入核心分母，目标版本 — |
 | 授权边界 | 2026-12-28 委托人授权双端开发、存量兼容迁移、联调分支整改、双端联调及故障回退演练，不含客户环境切换或发布 |
 | 关联 | [Spec](../../specs/lucy-20261228-neutral-modeling-spec.md) · [Plan](../../plans/lucy-20261228-neutral-modeling-plan.md) · project-moz SPEC-012 |

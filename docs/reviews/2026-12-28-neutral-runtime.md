@@ -1,6 +1,6 @@
 # REQ-0343 双端联调与故障恢复记录
 
-2026-12-28 · [Spec](../specs/lucy-20261228-neutral-modeling-spec.md) · [Plan](../plans/lucy-20261228-neutral-modeling-plan.md) · [测试台](../qa/uat/INDEX.md) · 对侧 SPEC-012。当前 S3，本地候选已完成下列复验。未发布，未在客户环境执行迁移。
+2026-12-28 · [Spec](../specs/lucy-20261228-neutral-modeling-spec.md) · [Plan](../plans/lucy-20261228-neutral-modeling-plan.md) · [测试台](../qa/uat/INDEX.md) · 对侧 SPEC-012。本记录为 S3 阶段快照，现值见[实现终审](2026-12-28-req0343-implementation-review.md)。本地候选已完成下列复验。未发布，未在客户环境执行迁移。
 
 ## SC-01、02 原联调分支 37 行
 

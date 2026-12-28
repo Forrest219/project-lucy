@@ -1,0 +1,175 @@
+{
+  "commits": {
+    "old_host": "a45eae545d0ccab4c811140f9af86dda16880c06",
+    "host": "8be468b4be2dfdcebbd142c4479f79f58683a95a",
+    "old_engine": "322c388c561f1b76506b209b3bff71c492f1ae5a",
+    "engine": "7d8e3e6ae375f33326d9ed12480cf6435b287649"
+  },
+  "delivery": {
+    "oo": {
+      "job": "job_0350b31c44fa",
+      "batch": "stg_20261228_ba5a48f6",
+      "batches": 1,
+      "submission_audits": 1,
+      "ms": [
+        36.9,
+        22.2
+      ],
+      "deduplicated": true
+    },
+    "on": {
+      "job": "job_0350b31c44fa",
+      "batch": "stg_20261228_079e5745",
+      "batches": 1,
+      "submission_audits": 1,
+      "ms": [
+        37.7,
+        10.5
+      ],
+      "deduplicated": true
+    },
+    "no": {
+      "job": "job_0350b31c44fa",
+      "batch": "stg_20261228_582abf5c",
+      "batches": 1,
+      "submission_audits": 1,
+      "ms": [
+        64.0,
+        11.9
+      ],
+      "deduplicated": true
+    },
+    "nn": {
+      "job": "job_0350b31c44fa",
+      "batch": "stg_20261228_5a1ade80",
+      "batches": 1,
+      "submission_audits": 1,
+      "ms": [
+        42.7,
+        10.7
+      ],
+      "deduplicated": true
+    },
+    "git": {
+      "job": "job_0350b31c44fa",
+      "batch": "stg_20261228_caf12955",
+      "batches": 1,
+      "submission_audits": 1,
+      "ms": [
+        44.4,
+        10.9
+      ],
+      "deduplicated": true
+    },
+    "http": {
+      "job": "job_0350b31c44fa",
+      "batch": "stg_20261228_ec3854ea",
+      "batches": 1,
+      "submission_audits": 1,
+      "ms": [
+        52.2,
+        7.7
+      ],
+      "deduplicated": true
+    },
+    "claim": {
+      "job": "job_0350b31c44fa",
+      "batch": "stg_20261228_f9c36d0f",
+      "batches": 1,
+      "submission_audits": 1,
+      "ms": [
+        39.2,
+        23.5
+      ],
+      "deduplicated": false
+    },
+    "write": {
+      "job": "job_0350b31c44fa",
+      "batch": "stg_20261228_7805c030",
+      "batches": 1,
+      "submission_audits": 1,
+      "ms": [
+        74.2,
+        25.9
+      ],
+      "deduplicated": false
+    },
+    "index": {
+      "job": "job_0350b31c44fa",
+      "batch": "stg_20261228_d7585d20",
+      "batches": 1,
+      "submission_audits": 1,
+      "ms": [
+        65.4,
+        17.7
+      ],
+      "deduplicated": true
+    },
+    "audit": {
+      "job": "job_0350b31c44fa",
+      "batch": "stg_20261228_cf3717bd",
+      "batches": 1,
+      "submission_audits": 1,
+      "ms": [
+        78.1,
+        16.4
+      ],
+      "deduplicated": true
+    },
+    "rollback": {
+      "job": "job_0350b31c44fa",
+      "batch": "stg_20261228_582abf5c",
+      "batches": 1,
+      "submission_audits": 1,
+      "ms": [
+        34.6,
+        10.4
+      ],
+      "deduplicated": true
+    }
+  },
+  "forward": {
+    "oo": {
+      "job": "job_fc48bbd60d6c",
+      "offline_ms": 79,
+      "enqueue_ms": 20,
+      "resume_ms": null,
+      "preview_ms": 25
+    },
+    "on": {
+      "job": "job_8a0fb287a66a",
+      "offline_ms": 74,
+      "enqueue_ms": 18,
+      "resume_ms": null,
+      "preview_ms": 11
+    },
+    "no": {
+      "job": "job_895cff8c09ee",
+      "offline_ms": 83,
+      "enqueue_ms": 42,
+      "resume_ms": 10,
+      "preview_ms": 12
+    },
+    "nn": {
+      "job": "job_8919f0449f81",
+      "offline_ms": 81,
+      "enqueue_ms": 65,
+      "resume_ms": 12,
+      "preview_ms": 12
+    }
+  },
+  "approval": [
+    {
+      "mode": "old",
+      "batch": "stg_20261228_582abf5c",
+      "approval_audits": 1,
+      "settle_stub_calls": 1
+    },
+    {
+      "mode": "new",
+      "batch": "stg_20261228_582abf5c",
+      "approval_audits": 1,
+      "settle_stub_calls": 0
+    }
+  ]
+}
