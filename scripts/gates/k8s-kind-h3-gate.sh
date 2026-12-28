@@ -249,8 +249,20 @@ else
   [[ -d "${N1_CHART}" ]] || fail "N-1 chart missing at ${N1_CHART}"
 fi
 
-N1_CONFIG_ID="$(docker image inspect "${IMAGE_REPO}:${IMAGE_N1_TAG}" --format '{{.Id}}')"
-N_CONFIG_ID="$(docker image inspect "${IMAGE_REPO}:${IMAGE_N_TAG}" --format '{{.Id}}')"
+# Offline delivery supplies both verified archives. The local Docker ID can
+# identify the manifest or index on containerd-backed runners.
+image_config_id() {
+  local runtime_id
+  runtime_id="$(docker image inspect "$1" --format '{{.Id}}')" || return
+  [[ -n "$runtime_id" ]] || return 1
+  if [[ -n "$2" ]]; then
+    python3 -B "${ROOT}/scripts/deploy/image_identity.py" --archive "$2" --docker-id "$runtime_id" | jq -er .configId
+  else
+    printf '%s\n' "$runtime_id"
+  fi
+}
+N1_CONFIG_ID="$(image_config_id "${IMAGE_REPO}:${IMAGE_N1_TAG}" "${K8S_GATE_N1_IMAGE_ARCHIVE:-}")"
+N_CONFIG_ID="$(image_config_id "${IMAGE_REPO}:${IMAGE_N_TAG}" "${K8S_GATE_N_IMAGE_ARCHIVE:-}")"
 printf 'n1_config_id=%s\nn_config_id=%s\n' "${N1_CONFIG_ID}" "${N_CONFIG_ID}" \
   > "${EVIDENCE_ROOT}/image-config-ids.txt"
 [[ "${N1_CONFIG_ID}" != "${N_CONFIG_ID}" ]] || \

@@ -539,3 +539,39 @@ test("GAP-S4-WIP yellow when global S4.* with Spec >3; counts by stable ID not s
   assert.match(md, /列车 Spec 席位 \*\*3\/5\*\*/);
   assert.match(md, /全局 S4\.\* WIP \*\*4\/3\*\*/);
 });
+
+test("non-core corrections require the matching train and backlog target and cannot remove blockers", () => {
+  const run = (rows) => analyzeRelease({
+    version: "v0.99.0",
+    scopeText: `
+## 本次发版阻断项
+
+| 稳定 ID | 波次／闸 | 类别 | 静态合同边界 |
+|---|---|---|---|
+| REQ-0901 | 波次 1 | 底座 | 隔离 |
+
+### 同列车非核心跟踪
+- REQ-0903
+`,
+    backlogTexts: [SAMPLE_BACKLOG + `| REQ-0903 | — | 需求 | P1 | 复测 | S4 | v0.99.x | — |
+
+### 非核心范围勘误
+| 原列车 | 需求 | 处理 | 目标版本 | 依据与边界 |
+|---|---|---|---|---|
+${rows}
+`],
+    releaseJsonText: '{"commit":"PENDING"}',
+    indexText: SAMPLE_INDEX,
+    readSpec: () => SAMPLE_SPEC_A,
+  });
+  const add = "| v0.99.0 | REQ-0902 | 补列 | v0.99.0 | 批准保留 |";
+  const defer = "| v0.99.0 | REQ-0903 | 顺延 | v0.99.x | 批准顺延 |";
+  const ok = run(add + "\n" + defer);
+  assert.deepEqual(ok.scopeAlignmentIssues, []);
+  assert.equal(ok.blockers.length, 1);
+  assert.equal(ok.blockers[0].uatVerdict, "FAIL");
+  for (const bad of [add.replace("v0.99.0", "v0.98.0"), add + "\n" + add,
+    add + "\n" + defer.replace("v0.99.x", "v0.98.0"), add + "\n" + add.replace("0902", "0901")]) {
+    assert.ok(run(bad).scopeAlignmentIssues.length);
+  }
+});
