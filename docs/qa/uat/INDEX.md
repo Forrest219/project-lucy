@@ -12,8 +12,9 @@ REQ-0249 成品版本增补 · [Lucy 后端离线复验](../../reviews/2026-12-2
 
 REQ-0248、REQ-0249、REQ-0250、REQ-0306 · S3 · lean · [2026-12-28 试点复验](../../reviews/2026-12-28-lucy-moz-p012.md)。[p012 隔离回放](../../reviews/2026-12-28-lucy-moz-p012-replay.md)完成模拟审批、四区域对账、拒绝对照、重复运行和开关恢复。原受管任务、独立审批、真实水位与次日调度待验。正式验收未通过。[前次候选联调](../../reviews/2026-12-27-lucy-moz-s3.md)与[历史 I4 双态记录](suites/v050-data-modeling-i4/runs/2026-12-23-req0306-lean-dual-state/report.md)保留原判。
 
-<a id="v042-hive-hezhou-release-verification"></a>
+[2026-12-28 腾讯云 MySQL 只读核验](../../reviews/2026-12-28-lucy-moz-p012-mysql.md) · p012 源表两种口径 6 组零差异，每日 08:00 已登记，首个自然日回执待取。原交接队列缺件，水位未知，S3 不变。
 
+<a id="v042-hive-hezhou-release-verification"></a>
 ## v0.42 Hive／hezhou 三批发布验收
 
 [2026-12-14 冻结范围补验](../../reviews/2026-12-14-v042-full-verification.md) · 原题 67/67 臂、取全 12/12、其中重启续取 4/4 通过。同版 d4459f2e 补充调用 34/38，admin_vip-1 独立 TLS 复测 3/3，RG42-20 的 tblu、finance、marketingapi 经 APR-042-001 至 003 转 0.43。[同版续验](../../reviews/2026-12-14-v042-followup.md)覆盖 S1/S3、权限、ORC 控制组 12/12、双格式重启、万表冷启动两轮。DQC 代表性及类型负控仍有缺口，保持 NO-GO。
