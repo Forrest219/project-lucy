@@ -1744,3 +1744,14 @@ type WikiUploadAccessSelection =
 预演提交 `validation_id` 和非空 `targets`（各含 `connection_id`、`schema` 和 `table`）。核对完整影响后保持原参数，另加 `dry_run: false`、原 `plan_id`、`confirm_digest`、`authorization_digest` 及一次生成的 `idempotency_key`。受理后沿用原键和相同参数复核，不缩小实际执行集。先处理 `recovery_required`，遇到 `pending_activation` 或执行层正在重载时等待并复查。实际问数还要核对 `query_ready`、发布记录和原用户复问。来源筛选和 CSV 均使用 `mcp_publish` 对应的助手发布。
 
 仅当原发布显示 `reindex_failed` 且已排除恢复义务，才可在原提交上增加 `retry_index: {release_id, failed_attempt_id}` 明确发起索引重试。使用原发布及其失败尝试标识，保留原始键、批次及全部摘要。受理后只用原提交参数复查，不再次附带重试指令。状态、权限、候选内容或完整范围变化时须重新核实，不能用手工同步产生的其他发布替代原回执。
+
+## 外部数据加工成品暂存与血缘权限预填（REQ-0249，按需开关）
+
+受 `modules.data_modeling.enabled` 开关控制（默认 `false`）；未开启时以下端点统一返回 `404 DATA_MODELING_MODULE_DISABLED`，不暴露任何外部加工入口。
+
+| 端点 | 方法 | 说明 |
+|---|---|---|
+| `/api/admin/data-modeling/staging` | GET | 列出外部加工成品暂存批次与待审计数（`enabled=false` 返回 `404 DATA_MODELING_MODULE_DISABLED`）。 |
+| `/api/admin/data-modeling/staging/:batchId` | GET | 读取单个暂存批次详情及基于上游血缘与 `L25-14` 行策略模板计算的权限预填建议。 |
+| `/api/admin/data-modeling/staging/:batchId/approve` | POST | 管理员审批并放行暂存批次；触发防误放行硬门闩拦截时返回 `422 row_policy_hard_gate_blocked`（需配置覆盖 `preserved_keys` 的行策略或显式确认豁免与原因），审批通过后执行发布结算、热重载并写入 D8 双主体 `config_change_log`。身份缺失返回 401。若返回 `503 staging_approval_audit_pending`，批准结果已保存，重试仅修复原审批审计。若返回 `400 staging_submission_audit_pending`，请原提交者按原键补齐审计。若返回 `400 staging_batch_incomplete`，须另键提交完整替代包。出现 `staging_batch_not_approvable` 时核对拒绝记录及未完成的结算状态。 |
+| `/api/admin/data-modeling/status` | GET | 只读薄异步状态端点（REQ-0250 I3）：`enabled=false` 返回 `404 DATA_MODELING_MODULE_DISABLED`；开启时返回外部加工任务生命周期阶段、物理新鲜度水位与同步状态列表，本地批次优先关联最近的未拒绝记录。部分产品缺失、外部加工引擎不可达或超时时返回 `engineUnavailable: true` 与状态降级提示，单个产品 404 不触发全局熔断（不影响在线问数与健康探针）。 |
