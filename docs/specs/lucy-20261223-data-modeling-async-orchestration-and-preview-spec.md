@@ -72,6 +72,7 @@
 - **鉴权顺序与高敏隔离（对齐 `REQ-0200`）**：`modules.data_modeling.enabled` 检查 → `checkToolChannelOnly(identity, "data_modeling_preview")`（先于参数校验）→ 校验 `product_id` 与 `limit`（默认 `20`，硬上限 **`<= 50`**，越界夹紧或拒参）。因沙箱预演表尚未进入 Lucy `access.yaml` `enabled_tables`，本工具属于**高敏只读预演工具**，仅限管理员显式授权的建模/治理协作角色调用，严禁自动授给普通问数角色、`lucy_admin` 模板或 `*` 通配角色。
 - **行为**：调用对侧只读 `GET /spi/products/<id>/preview?limit=<n>`（`SPEC-007`，有界超时 `<= 2000ms`），返回沙箱产出表的列清单、估算行数、指标前后对比（`before / after`）与脱敏截断样本行（对侧执行脱敏截断，Lucy 侧再执行递归凭据键扫描，严禁透出连接机密或未脱敏敏感字段）；若产品关联受行权保护上游表，返回载荷必须强制携带 `row_policy_protected: true` 告警提示。
 - **防绕过红线**：预览仅面向沙箱只读核对，**不等于**该表已在 Lucy 上线；返回载荷显式携带 `preview_only: true` 与 `publish_approval_required: true`，引导用户确认口径后由管理员在发布工作台完成防洗白审批。
+- 预演之后若进入成品暂存，版本与幂等按 [REQ-0249 §2.2](lucy-20261211-moz-publish-staging-and-acl-prefill-spec.md#native-revision) 办理。私有部署无需 Git，版本标识不替代验收卡确认或发布审批。
 
 ### 2.3 `data_handoff_prepare` 可选异步投递（向后兼容 `REQ-0248`）
 - 保持 `data_handoff_prepare` 默认行为 100% 向后兼容（默认仅生成并返回 `lucy-to-moz.handoff.v1.json`）。

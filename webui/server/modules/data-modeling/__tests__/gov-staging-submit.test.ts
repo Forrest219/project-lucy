@@ -3,6 +3,8 @@ import os from "node:os";
 import path from "node:path";
 import { parse as parseYaml } from "yaml";
 import Fastify from "fastify";
+import { Ajv2020 } from "ajv/dist/2020.js";
+import publishSchema from "../schemas/publish.v1.schema.json";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ConfigChangeInput } from "../../../admin/audit.js";
 import type { AccessConfigWithTemplates } from "../../../admin/row-policy-templates.js";
@@ -182,6 +184,123 @@ afterEach(async () => {
     const dir = tempDirs.pop()!;
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+describe("REQ-0249 native revisions (US-030)", () => {
+  const schema = new Ajv2020({ allowUnionTypes: true, validateFormats: false }).compile(publishSchema);
+  const revision = `rev_${"a1".repeat(32)}`;
+  const env = { LUCY_MODULE_DATA_MODELING_ENABLED: "true" };
+  function native(id = "p003", version = revision) {
+    return {
+      ...makeValidBundle(),
+      product: { id, name: "Daily Regional Sales Summary", revision_id: version },
+      publish_id: `pub_${id}_${version}`,
+      idempotency_key: `moz:${id}:${version}:prod`
+    };
+  }
+
+  it("SC-02 keeps the legacy schema and accepts the full native identifier range", () => {
+    const old = makeValidBundle();
+    old.product.id = "legacy.product";
+    for (const bundle of [old, native("a"), native("X-_" + "z".repeat(125))]) {
+      expect(schema(bundle), JSON.stringify(schema.errors)).toBe(true);
+      expect(validatePublishV1Bundle(bundle).ok).toBe(true);
+    }
+  });
+
+  it.each([
+    ["missing version", { id: "p003", name: "Orders" }],
+    ["both versions", { ...native().product, git_sha: "old" }],
+    ["both versions with legacy-only ID", { ...native("old.name").product, git_sha: "old" }],
+    ["empty legacy", { ...makeValidBundle().product, git_sha: " " }],
+    ["null legacy field", { ...native().product, git_sha: null }],
+    ["null native field", { ...makeValidBundle().product, revision_id: null }],
+    ["invalid type", { ...native().product, revision_id: 42 }],
+    ["uppercase", native("p003", revision.toUpperCase()).product],
+    ["uppercase digest", native("p003", "rev_" + "A".repeat(64)).product],
+    ["oversized digest", native("p003", revision + "1").product],
+    ["truncated", native("p003", revision.slice(0, -1)).product],
+    ["nonhex", native("p003", revision.slice(0, -1) + "g").product],
+    ["trailing newline", native("p003", revision + "\n").product],
+    ["oversized ID", native("p".repeat(129)).product],
+    ["separator in ID", native("p:003").product],
+    ["newline in ID", native("p003\n").product]
+  ])("SC-02 rejects %s in both schema and runtime", (_case, product) => {
+    const bundle = { ...native(), product };
+    expect(schema(bundle)).toBe(false);
+    expect(validatePublishV1Bundle(bundle)).toMatchObject({ ok: false, code: "invalid_publish_bundle" });
+  });
+
+  it("SC-01/02 denies unauthorized and misbound requests before staging", async () => {
+    const store = new InMemoryStagingStore();
+    const audit = vi.fn(async () => 1);
+    const submit = (args: unknown, allowed = true) => executeGovStagingSubmit(PUBLISHER_IDENTITY, args, {
+      env, deps: { store, checkToolChannel: async () => ({ allowed }), recordConfigChange: audit }
+    });
+    const bundle = native();
+    const key = bundle.idempotency_key;
+    expect(await submit({ bundle: {} }, false)).toMatchObject({ ok: false, category: "authorization" });
+    for (const bad of [
+      { ...bundle, product: native("p004").product },
+      { ...bundle, publish_id: native("p004").publish_id },
+      { ...bundle, publish_id: bundle.publish_id + "\n" },
+      { ...bundle, idempotency_key: native("p004").idempotency_key },
+      { ...bundle, idempotency_key: key + "\n" },
+      { ...bundle, idempotency_key: key.replace(":prod", ":stage") },
+      { ...bundle, product: native("p003", "rev_" + "d".repeat(64)).product },
+      makeValidBundle({ idempotency_key: key }),
+      makeValidBundle({ idempotency_key: " " + key + "\n" })
+    ]) {
+      expect(await submit({ bundle: bad, ...drafts })).toMatchObject({ ok: false, reason: "invalid_publish_bundle" });
+    }
+    for (const outer of [
+      { idempotency_key: "other" }, { idempotency_key: key + "\n" }, { idempotency_key: null },
+      { idempotency_key: key, idempotencyKey: "other" }
+    ]) {
+      expect(await submit({ ...outer, bundle, ...drafts })).toMatchObject({ ok: false, reason: "ops_idempotency_conflict" });
+    }
+    expect(await store.listBatches()).toHaveLength(0);
+    expect(audit).not.toHaveBeenCalled();
+  });
+
+  it("SC-03/05/08/10/11 persists without Git, replays on restart and isolates new revisions", async () => {
+    const dir = await makeTempDir();
+    const audit = vi.fn(async (_input: ConfigChangeInput) => 1);
+    const submit = (bundle: unknown, files = drafts, actor = PUBLISHER_IDENTITY) =>
+      executeGovStagingSubmit(actor, { bundle, ...files }, {
+        env, deps: { store: new FileStagingStore(dir), checkToolChannel: async () => ({ allowed: true }), recordConfigChange: audit }
+      });
+    const bundle = native("p".repeat(128));
+    const first = await submit(bundle);
+    if (!first.ok) throw new Error(first.reason);
+    expect(first).toMatchObject({ status: "staged", publishId: bundle.publish_id, idempotencyKey: bundle.idempotency_key });
+    const store = new FileStagingStore(dir);
+    expect((await store.getBatch(first.batchId))?.bundle.product).toEqual(bundle.product);
+    const settle = vi.fn();
+    expect(await approveStagingBatch(first.batchId, { targetRoles: ["regional_sales_analyst"] }, {
+      env, adminActor: "admin_alice", deps: { store, getAccessConfig: async () => makeAccessConfig(), settleAndReload: settle }
+    })).toMatchObject({ ok: false, code: "row_policy_hard_gate_blocked" });
+    expect(settle).not.toHaveBeenCalled();
+    const retry = { ...bundle, exported_at: "2026-12-27T01:00:00Z",
+      evidence_summary: { ...bundle.evidence_summary, checked_at: "2026-12-27T00:30:00Z" } };
+    expect(await submit(retry)).toMatchObject({ ok: true, deduplicated: true, batchId: first.batchId });
+    expect(await submit(bundle, drafts, ORDINARY_AGENT_IDENTITY)).toMatchObject({ ok: false, reason: "ops_idempotency_actor_mismatch" });
+    for (const files of [
+      { ...drafts, overlays: { "dm_sales/dm_sales_daily_summary.yaml": VALID_OVERLAY_YAML + "\n# changed" } },
+      { ...drafts, wiki_contents: { "sales/daily-summary.md": "updated" } }
+    ]) expect(await submit(bundle, files)).toMatchObject({ ok: false, reason: "ops_idempotency_conflict" });
+    expect(await store.listBatches()).toHaveLength(1);
+    expect(audit).toHaveBeenCalledTimes(1);
+    expect(audit.mock.calls[0][0]).toMatchObject({
+      actor: PUBLISHER_IDENTITY.userId, targetId: first.batchId, newSummary: { revision_id: revision }
+    });
+    const next = await submit(native(bundle.product.id, "rev_" + "b".repeat(64)));
+    expect(next).toMatchObject({ ok: true, deduplicated: false, status: "staged" });
+    if (!next.ok) throw new Error(next.reason);
+    expect(next.batchId).not.toBe(first.batchId);
+    expect(await store.listBatches()).toHaveLength(2);
+    expect(audit).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & Approval (SC-01..SC-14)", () => {
