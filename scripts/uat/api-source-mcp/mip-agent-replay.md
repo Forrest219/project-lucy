@@ -1,6 +1,6 @@
 # MIP PR 宿主样本离线复核
 
-本目录的 `mip-agent.mjs` 只负责已获授权的真实宿主采样。以下步骤只读既有样本，保留原始判定，给 [D3 正确性](../../../docs/specs/lucy-20261123-mcp-inquiry-performance-baseline-spec.md) 补充可复核的独立查询证据。测量端和复核端均使用原题。请在仓库根目录运行。
+本目录的 `mip-agent.mjs` 在已获授权的专项夹具上采样并执行会话核验与只读对账。以下步骤只读既有样本，保留原始判定，给 [D3 正确性](../../../docs/specs/lucy-20261123-mcp-inquiry-performance-baseline-spec.md) 补充可复核的独立查询证据。测量端和复核端均使用原题。请在仓库根目录运行。
 
 ```sh
 dir=scripts/uat/api-source-mcp
@@ -49,3 +49,18 @@ node "$dir/mip-agent-supplement.mjs" "$logs/agent6a.log" "$logs/agent6a-progress
 [日历比较](mip-agent-calendar-change.mjs)也核对按月份列行的回答。先验证同一会话前两轮的 11 月、12 月有效订单销售额、查询及独立真值。月份必须唯一有序，表头明确绑定销售额及其环比，两个目标月相邻。将正文中的比较月份、销售额、减少额、方向及百分比和表格逐项核对。订单数、客单价和其他月份的百分比不能代替目标值。日期、指标或方向冲突时不使用简短文本分支补证。
 
 一位小数环比仍按百分点检验，允许误差为 `min(0.05, max(0.01, abs(真值) × 0.0005))`。金额继续按分核验。复核仅解释原始 `mom_answer`，不覆盖执行器原判或替代权限、审计和性能门禁。回归命令为 `node --test scripts/uat/api-source-mcp/mip-agent-*.test.mjs`。
+
+<a id="d21-replay"></a>
+## P8–P11 KSXC 原始会话离线复核
+
+从仓库根目录执行，依赖本机已有的私有证据。新建输出目录，避免覆盖历史文件。仅运行下列命令不会启动宿主、Compose 或新跑次。
+
+```sh
+out=$(mktemp -d inbox/d21-replay.XXXXXX)
+node scripts/uat/api-source-mcp/mip-agent-ksxc-replay.mjs \
+  "$HOME/.ksxc/sessions/2026/12" inbox/0207-sse-investigation/history.json \
+  inbox/p8 inbox/p9 inbox/p10 inbox/p11 > "$out/replay.json" &&
+cmp "$out/replay.json" docs/qa/uat/suites/api-source-mcp/runs/2026-12-28-d21-replay.json
+```
+
+四个目录分别提供 `agent.jsonl`。P8 使用历史快照中的 `p8`。P9–P11 还需各自的 `attempts.ndjson` 和 `current.json` 中的 `test`。按 [P11 归档](../../../docs/qa/uat/suites/api-source-mcp/runs/2026-12-28-ksxc-p11.json)核对候选与输入摘要并引用旧独立核验列。缺文件、重复会话、候选或模型不符、回执不配对都会中止并返回 BLOCKED。报告中的 `sample` 从 1 起，`audit.failed` 和 `audit.missing` 的轮次前缀从会话内第 0 轮起。对照[结果及证据局限](../../../docs/qa/uat/suites/api-source-mcp/runs/2026-12-28-d21-replay.md)解读，不能将历史数据用于发布放行。
