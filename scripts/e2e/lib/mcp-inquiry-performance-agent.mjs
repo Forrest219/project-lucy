@@ -66,6 +66,7 @@ import { CORRECTNESS_VALUES, OUTCOME_VALUES } from "./mcp-inquiry-performance-ev
 import {
   checkAttemptOutcomes,
   classifyProviderErrors,
+  judgeD21Dimensions,
   judgeAbsolute,
   median,
   nearestRank
@@ -1844,6 +1845,7 @@ async function runOneAttempt({
   }
 
   // ---- D21: audit reconciliation + provider receipt claim ----------------
+  let auditScopes;
   if (auditLookup) {
     try {
       const auditResult = await auditLookup({
@@ -1858,6 +1860,7 @@ async function runOneAttempt({
         turnCount: turnRecords.length
       });
       if (isPlainObject(auditResult)) {
+        auditScopes = auditResult.scopes;
         audit = {
           reconciled: auditResult.reconciled === true,
           failedCallsThisTurn: finiteOrNull(auditResult.failedCallsThisTurn),
@@ -1964,7 +1967,7 @@ async function runOneAttempt({
     rpcRequestId: mcpCalls.find((c) => c.rpcRequestId)?.rpcRequestId ?? null
   };
 
-  return buildAttemptRecord({
+  const attempt = buildAttemptRecord({
     runId,
     scenario,
     testCase,
@@ -2000,6 +2003,8 @@ async function runOneAttempt({
     journeyWallClockMs: totalWallClock,
     finalAnswerReceived: hasFinalAnswer
   });
+  if (journeyOracle) attempt.dimensions = judgeD21Dimensions(turnRecords, audit, auditScopes, errorClass);
+  return attempt;
 }
 
 /** Per-scenario summary: counts, percentiles, first-token samples, verdict. */

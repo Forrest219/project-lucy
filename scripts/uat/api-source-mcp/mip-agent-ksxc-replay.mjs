@@ -5,7 +5,7 @@ import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {isDeepStrictEqual as same} from "node:util";
 import {loadQuestionBank,loadScenarioContract,selectScenarios} from "../../e2e/run-mcp-inquiry-performance.mjs";
-import {aggregatePerformance,classifyProviderErrors} from "../../e2e/lib/mcp-inquiry-performance.mjs";
+import {aggregatePerformance,classifyProviderErrors,judgeD21Dimensions,summarizeD21Dimensions} from "../../e2e/lib/mcp-inquiry-performance.mjs";
 import {digest,independentTruth} from "./mip-agent-oracle.mjs";
 import {schemaFixtureFingerprint} from "./mip-schema-fixture.mjs";
 import {createJourneyOracle,hostTurn} from "./mip-agent-journey.mjs";
@@ -20,7 +20,7 @@ const count=values=>Object.fromEntries(Object.entries(Object.groupBy(values,x=>x
 const msg=p=>p.content.map(c=>c.text??"").join("\n").trim();
 const unsupported="unsupported call: mcp__lucydata_query_run";
 
-export function bindTranscript(events,a,tc,model,stats){
+export function bindTranscript(events,a,tc,model,stats,queryOrder){
   check(events[0].type==="session_meta"&&events[0].payload.id===a.sessionId,"session_identity");
   const result=[],seen=new Set();
   let turn,hasInstructions=false;
@@ -67,7 +67,7 @@ export function bindTranscript(events,a,tc,model,stats){
     }else if(p.type==="task_complete"){
       check(turn?.text&&turn.models&&turn.pending.size===0&&p.last_agent_message&&
         Date.parse(timestamp)>=turn.start&&Date.parse(timestamp)<=turn.end,"completion");
-      const verified=hostTurn({...turn,answer:p.last_agent_message});
+      const verified=hostTurn({...turn,queryOrder,answer:p.last_agent_message});
       check(verified.complete&&same(verified.calls,a.toolCalls.filter(c=>c.turnIndex===turn.i).map(c=>c.name)),"tool_binding");
       result.push({...verified,complete:!turn.local,start:turn.start,end:turn.end,sessionId:a.sessionId});
       turn=null;
@@ -114,6 +114,10 @@ function aggregate(arr){
 export function replay([root,history,...dirs]){
   check(root&&history&&dirs.length===4,"inputs");
   const archive=JSON.parse(read("docs/qa/uat/suites/api-source-mcp/runs/2026-12-28-ksxc-p11.json"));
+  const priorRaw=read("docs/qa/uat/suites/api-source-mcp/runs/2026-12-28-d21-replay.json");
+  const prior=JSON.parse(priorRaw);
+  const {seedSha256,queriesSha256}=independentTruth("examples/docker-demo/mysql/01-init.sql");
+  check(prior.seedSha256===seedSha256&&prior.queriesSha256===queriesSha256,"reference_changed");
   const files=readdirSync(root,{recursive:true}).filter(f=>f.endsWith(".jsonl"));
   const bank=loadQuestionBank(),contract=loadScenarioContract();
   const scenarios=selectScenarios({contract,trigger:"pr"}).scenarios;
@@ -141,7 +145,8 @@ export function replay([root,history,...dirs]){
       const matches=files.filter(f=>f.includes(a.sessionId));
       check(matches.length===1,"session_file");
       const transcript=read(join(root,matches[0]));
-      const turns=bindTranscript(lines(transcript),a,tc,proof.models[0],stats);
+      const queryOrder=new WeakMap();
+      const turns=bindTranscript(lines(transcript),a,tc,proof.models[0],stats,queryOrder);
       if(record)check(record.attemptId===a.attemptId&&record.runId===head.runId&&record.caseId===tc.id&&
         record.scenarioId===a.scenarioId&&record.hostSessionId===a.sessionId&&record.outcome===a.outcome&&
         record.modelFingerprint===head.model&&record.fixtureDigest===head.fixtureDigest&&
@@ -153,12 +158,23 @@ export function replay([root,history,...dirs]){
         check(ref.sampleNumber===sample&&ref.turnInSession===k+1,"receipt_index");
         return bindLedger(rows,turn,ref,used);
       });
-      const audit=auditJourney({runId:head.runId,attemptId:a.attemptId,turns,rows:evidence,legacy:true});
-      const decisions=verify({testCase:tc,turns}).map((v,k)=>a.turnOracles[k]==="wrong"?
+      const {scopes,...audit}=auditJourney({runId:head.runId,attemptId:a.attemptId,turns,rows:evidence,legacy:true});
+      // Only the archived isolated demo replay is bound to this reference seed.
+      // Never infer the historical production snapshot from a matching amount.
+      const baseline=prior.runs[label],saved=baseline.samples[j];
+      check(baseline.agentDigest===proof.binding.agentDigest&&baseline.fixture===proof.fixture&&
+        saved.transcriptDigest===digest(transcript)&&saved.audit.evidenceDigest===audit.evidenceDigest,
+        "prior_binding");
+      const bound=turns.map(t=>({...t,seedSha256,queryOrder}));
+      const decisions=verify({testCase:tc,turns:bound}).map((v,k)=>a.turnOracles[k]==="wrong"?
         {verdict:"wrong",reason:"initial_failure"}:v);
       const outcome=decisions.some(d=>d.verdict==="wrong")?"wrong_answer":
         decisions.some(d=>d.verdict==="unknown")?"missing_evidence":"correct";
-      const attempt={...(record??a),outcome,audit,
+      const dimensions=judgeD21Dimensions(turns.map((turn,k)=>({
+        oracleVerdict:decisions[k].verdict,finalAnswer:turn.answer,turnWallClockMs:turn.end-turn.start,
+        ok:a.turns[k].ok,exitCode:a.turns[k].exitCode,timedOut:a.turns[k].timedOut
+      })),audit,scopes);
+      const attempt={...(record??a),outcome,audit,dimensions,
         correctness:outcome==="correct"?"correct":outcome==="wrong_answer"?"incorrect":"unknown",
         finalCorrectAnswerMs:outcome==="correct"?record?.finalAnswerMs??a.finalCorrectAnswerMs:"not_available"};
       derived.push(attempt);
@@ -166,7 +182,7 @@ export function replay([root,history,...dirs]){
       check(classification!=="OK","legacy_cannot_pass");
       samples.push({sample,case:tc.id,attemptDigest:hash([head.runId,a.attemptId]),transcriptDigest:digest(transcript),
         initial:a.turnOracles,priorVerified:previous.verified,decisions:decisions.map(d=>d.reason),
-        outcome,classification,audit});
+        outcome,classification,audit,dimensions});
     }
     check(used.size===rows.length&&offset===33&&hash(inputs)===proof.binding.inputDigest&&
       Object.entries(stats).every(([key,value])=>proof.binding[key]===value),"run_coverage");
@@ -183,12 +199,11 @@ export function replay([root,history,...dirs]){
       deliveredFrames:rows.filter(r=>r.tool==="GET").reduce((n,r)=>n+(r.frames.find(f=>f.phase==="response_delivered")?.n??0),0),
       deleteDelivered:rows.filter(r=>r.tool==="DELETE"&&r.terminal==="response_delivered").length,
       priorVerified:samples.filter(s=>s.priorVerified).length,derived:count(derived.map(a=>a.outcome)),
-      turnDecisions:count(samples.flatMap(s=>s.decisions)),verdicts,diagnostic,
+      turnDecisions:count(samples.flatMap(s=>s.decisions)),verdicts,diagnostic,dimensions:summarizeD21Dimensions(samples),
       failures:count(samples.flatMap(s=>s.audit.failed).map(s=>s.split(":").at(-1))),
       gaps:count(samples.flatMap(s=>s.audit.missing).map(s=>s.split(":").at(-1))),samples};
   }
-  const {seedSha256,queriesSha256}=independentTruth("examples/docker-demo/mysql/01-init.sql");
-  return {rule:"REQ-0207/D21/2026-12-28.1",seedSha256,queriesSha256,diagnosticOnly:true,baselineEligible:false,runs};
+  return {rule:"REQ-0207/D21/2026-12-28.3",priorDigest:digest(priorRaw),seedSha256,queriesSha256,diagnosticOnly:true,baselineEligible:false,runs};
 }
 
 if(process.argv[1]===fileURLToPath(import.meta.url)){

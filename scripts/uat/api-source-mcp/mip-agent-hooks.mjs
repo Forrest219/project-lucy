@@ -35,6 +35,7 @@ export function demoHooks(env,lookup=readLedger){
       if(rows.some(row=>seen.has(row.operation))){
         check.reconciled=false;
         check.missing.push("operation_reused");
+        for(const scope of Object.values(check.scopes))scope.missing.push("operation_reused");
       }
       rows.forEach(row=>seen.add(row.operation));
       return check;

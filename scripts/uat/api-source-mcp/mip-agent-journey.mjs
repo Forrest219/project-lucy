@@ -1,5 +1,6 @@
 // Isolated demo PR contract. Only consume actual query results. Never execute
 // model-generated SQL or copy answers/rows into a derived verdict.
+import {stepProof} from "./mip-agent-step-proof.mjs";
 import {grade,independentTruth} from "./mip-agent-oracle.mjs";
 import {owner,activeQuery,activeMarginOnly,signedMoM} from "./mip-agent-active-segment.mjs";
 import {roundedChange,monthRow,directMargin,returnGroups} from "./mip-agent-supplement.mjs";
@@ -59,6 +60,7 @@ export function createJourneyOracle() {
       const nov=truth.nov[0].sales,dec=truth.dec[0].sales;
       const dual=key==="mom"?dualRateVerdict(answer??"",nov,dec):null;
       const reasons=[];
+      let evidence="independent_sql";
       if(!answer?.trim())return {verdict:"wrong",reason:"missing_answer"};
       if(dual==="wrong")return {verdict:"wrong",reason:"dual_rate_mismatch"};
       if(dual==="unknown")return {verdict:"unknown",reason:"dual_rate_unverified"};
@@ -73,7 +75,10 @@ export function createJourneyOracle() {
           const matched=equivalent(key,p)||!grade(testCase.id,one,truth).failures.includes(key+"_query");
           return {matched,issues:returnSemantics(p,manager)};
         });
-        if(!checked.some(c=>c.matched&&!c.issues.length)){
+        const direct=checked.some(c=>c.matched&&!c.issues.length);
+        if(!direct&&candidates.some(p=>stepProof(turns,i,p,data,seedSha256))){
+          evidence="independent_sql_steps";
+        }else if(!direct){
           const relevant=checked.some(c=>c.matched)?checked.filter(c=>c.matched):checked;
           if(relevant.length&&relevant.every(c=>c.issues.length)){
             const issues=[...new Set(relevant.flatMap(c=>c.issues))];
@@ -90,21 +95,21 @@ export function createJourneyOracle() {
           calendarChange(turns,data,truth))||key==="return_manager"&&managerTable(turns,data,truth);
         if(!accepted)reasons.push(key+"_answer");
       }
-      return {verdict:reasons.length?"unknown":"correct",reason:reasons.join(",")||"independent_sql"};
+      return {verdict:reasons.length?"unknown":"correct",reason:reasons.join(",")||evidence};
     });
   };
 }
 
 export const canonical=name=>String(name??"").replace(/^mcp__lucy__/,"");
-export function hostTurn({text,answer,events}){
+export function hostTurn({text,answer,events,queryOrder}){
   const requests=new Map(), payloads=[], calls=[];
   let complete=true;
-  for(const e of events){
+  for(const [seq,e] of events.entries()){
     const id=e.rpcRequestId??e.hostToolId;
     if(e.type==="tool"){
       const name=canonical(e.name);
       if(!name||!id||requests.has(id)){complete=false;continue;}
-      requests.set(id,{name,done:false});
+      requests.set(id,{name,done:false,sent:seq});
       calls.push(name);
     }else if(e.type==="tool_result"){
       const request=requests.get(id);
@@ -113,14 +118,18 @@ export function hostTurn({text,answer,events}){
       if(e.isError||e.result?.isError||e.result?.error)complete=false;
       if(["data_query_run","lucy_query"].includes(request.name)&&!e.isError){
         const payload=queryPayload(e.result??e.payload??e.data);
-        if(payload)payloads.push(payload);
+        if(payload){
+          queryOrder?.set(payload,{sent:request.sent,received:seq});
+          payloads.push(payload);
+        }
       }
     }
   }
   return {text,answer,payloads,calls,complete:complete&&[...requests.values()].every(v=>v.done)};
 }
 
-// Require the status and the grouping on the SAME matched projection.
+// Direct proof requires status and grouping on one projection. The separate
+// stepProof path verifies the actual preceding probes and the entire aggregate.
 // The demo's all-yes returns and unique manager names hide both mistakes.
 export function returnSemantics(p,manager){
   const sql=p.sql.toLowerCase().replace(/[\x60\s]/g,"");

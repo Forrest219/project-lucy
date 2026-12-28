@@ -1,0 +1,4519 @@
+{
+  "rule": "REQ-0207/D21/2026-12-28.3",
+  "priorDigest": "a9ac8d59473b75fb66d8b197896d6d14c391a5f4d0ab88894816394643803da6",
+  "seedSha256": "1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+  "queriesSha256": "0d9f4dc337328e59ecaeb0ba43e3b4d49ae4c8667fb60330aed727589fb39f73",
+  "diagnosticOnly": true,
+  "baselineEligible": false,
+  "runs": {
+    "P8": {
+      "candidate": "f9373c3ca1123339eafe9a2aef871411cf2b7049",
+      "fixture": "sha256:ed9c95a66361dca011cbf6bfc5d6dbfac3b039c94271877596309e6532dd37d1",
+      "model": "deepseek-v4.1-flash-1214",
+      "host": "ksxc:1.11.1 (KSXC CLI)",
+      "runDigest": "48c2f8766eb3b899af82937958a2deee26038b6a6be1783af29666c08959f46b",
+      "inputDigest": "cd882de73856ba97af0dc7fc0d70ff9eab4614e4e771933fd9f6ad882fd14002",
+      "agentDigest": "2983369d1a006b0b620d40cfe87778551dbf24e210f019dc5967bf5f577bffc3",
+      "ledgerDigest": "92584680d495a3f98cc0890b8ff1354896790fb57bf0bf94152a957a54e60fa7",
+      "attemptsDigest": null,
+      "operations": 270,
+      "turns": 33,
+      "modelCount": 33,
+      "hostTools": 1,
+      "unsupported": 0,
+      "toolResponses": 106,
+      "originalStatus": "BLOCKED",
+      "recomputedOriginal": null,
+      "original": {
+        "correct": 3,
+        "missing_evidence": 12
+      },
+      "toolCalls": 105,
+      "deliveredFrames": 9,
+      "deleteDelivered": 33,
+      "priorVerified": 15,
+      "derived": {
+        "correct": 15
+      },
+      "turnDecisions": {
+        "independent_sql": 32,
+        "independent_sql_steps": 1
+      },
+      "verdicts": {
+        "BLOCKED": 15
+      },
+      "diagnostic": "BLOCKED",
+      "dimensions": {
+        "answer": {
+          "sessions": {
+            "PASS": 15,
+            "FAIL": 0,
+            "BLOCKED": 0
+          },
+          "turns": {
+            "PASS": 33,
+            "FAIL": 0,
+            "BLOCKED": 0
+          }
+        },
+        "execution": {
+          "sessions": {
+            "PASS": 15,
+            "FAIL": 0,
+            "BLOCKED": 0
+          },
+          "turns": {
+            "PASS": 33,
+            "FAIL": 0,
+            "BLOCKED": 0
+          }
+        },
+        "cleanup": {
+          "sessions": {
+            "PASS": 0,
+            "FAIL": 0,
+            "BLOCKED": 15
+          },
+          "turns": {
+            "PASS": 0,
+            "FAIL": 0,
+            "BLOCKED": 33
+          }
+        }
+      },
+      "failures": {},
+      "gaps": {
+        "legacy_operation_ids": 15,
+        "legacy_close_cause": 33
+      },
+      "samples": [
+        {
+          "sample": 1,
+          "case": "QB-BIZ-01",
+          "attemptDigest": "df4cfacce05d6529f4ba58b9eb380eec82ed6b1fe0d210876ada67e5adc1f05b",
+          "transcriptDigest": "2c1e75a8fe1bf345214ad087e38ecbf5a7e7dc2f46c59282a1a819ae227c3eab",
+          "initial": [
+            "correct"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:legacy_close_cause"
+            ],
+            "evidenceDigest": "9126df3654e18056145ff78264fb103570a374ffd2e579625c53a302a776c896"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:legacy_close_cause"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 2,
+          "case": "QB-BIZ-01",
+          "attemptDigest": "20530154dac157aeb821ff6a5bc91d7972c2a4f2791284aefee72f67edd88c93",
+          "transcriptDigest": "3761cba4a68ea5b3f2bacc6b4014ec9aa2298fae58b42d565790a1db0b36c201",
+          "initial": [
+            "correct"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:legacy_close_cause"
+            ],
+            "evidenceDigest": "5d702b133ed2e17aecc93901ae6671f172365cb9f54f9ede939044c0b614fc7a"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:legacy_close_cause"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 3,
+          "case": "QB-BIZ-01",
+          "attemptDigest": "4b520b9dedf51359da9d4fa40a3eda430560f907650008e34a04b2f836a724d0",
+          "transcriptDigest": "12d431b5d40142d50ea7c59663189fe5264ba293625e4ecafc2eddab5f0d61ea",
+          "initial": [
+            "correct"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:legacy_close_cause"
+            ],
+            "evidenceDigest": "62af6cfe803ac339d4145650764f2840b01cc987fea8d35c940e45e2e82366f2"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:legacy_close_cause"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 4,
+          "case": "QB-FOLLOW-01",
+          "attemptDigest": "6097b40264ee11cc065f742a189b0a51a7452ddc6fd5e6491d03bb991c3a32b2",
+          "transcriptDigest": "3ebcb42f477666ec817e32834d8866c49227c92f5469e1ea1bdcc2b17969ab5d",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:legacy_close_cause",
+              "1:legacy_close_cause",
+              "2:legacy_close_cause"
+            ],
+            "evidenceDigest": "a3e6224d6ac02a8cd2a25d42b88b2ce2a9bef697b6b0d5e8ccba5f07d908711c"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:legacy_close_cause",
+                "1:legacy_close_cause",
+                "2:legacy_close_cause"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 5,
+          "case": "QB-FOLLOW-01",
+          "attemptDigest": "692398c4deb4c8697a6bcbcea482c1319d60c013764cbd8d07496d7007b44099",
+          "transcriptDigest": "fd0c5cdd3590c13aa4e400734f62d6e1f4f8e67331f6de18ef941ef48cda1bfc",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:legacy_close_cause",
+              "1:legacy_close_cause",
+              "2:legacy_close_cause"
+            ],
+            "evidenceDigest": "90088033cc611e4b8f76b4f1be3aa48e2ee0a11cf9ebae09018a8040b673f96a"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:legacy_close_cause",
+                "1:legacy_close_cause",
+                "2:legacy_close_cause"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 6,
+          "case": "QB-FOLLOW-01",
+          "attemptDigest": "7f96f5ed21975293d01328fcd3bc4d8872e87e750f726ca297bd9a96dad02133",
+          "transcriptDigest": "ad22fc3d3dc23dab50e0ca710e904eef4399a742b94b22f742b6fde6947c6d79",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:legacy_close_cause",
+              "1:legacy_close_cause",
+              "2:legacy_close_cause"
+            ],
+            "evidenceDigest": "914b9485764dec4341f9edd040c6579b3fc4923049bf8b3346ec1beaefd7c044"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:legacy_close_cause",
+                "1:legacy_close_cause",
+                "2:legacy_close_cause"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 7,
+          "case": "QB-FOLLOW-02",
+          "attemptDigest": "e70f9c49aacd0c637ccf3f12aaf5f7b7cc033468a94d9e752061be0d24c7efa2",
+          "transcriptDigest": "05c5037a6217bff0eab1ad645cb166cf087cd239ed2cc67da6700e5ceee21f2f",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:legacy_close_cause",
+              "1:legacy_close_cause",
+              "2:legacy_close_cause"
+            ],
+            "evidenceDigest": "3944859a4c5a74c1f9c8a59537e084d218c7f20be7d40d4ab64e1461a7678716"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:legacy_close_cause",
+                "1:legacy_close_cause",
+                "2:legacy_close_cause"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 8,
+          "case": "QB-FOLLOW-02",
+          "attemptDigest": "32afb315d92720a538c8145ba6865773f24bbb68da47aacaac0e2895c33304a1",
+          "transcriptDigest": "f5649a522b226b779cfe020e85ffe980908f756d08f01b9dd68723ebd9b6818e",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:legacy_close_cause",
+              "1:legacy_close_cause",
+              "2:legacy_close_cause"
+            ],
+            "evidenceDigest": "ab99f175296b20e8f3eb5937a39396d3b4cf64f6856830abe408bfc590e193ff"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:legacy_close_cause",
+                "1:legacy_close_cause",
+                "2:legacy_close_cause"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 9,
+          "case": "QB-FOLLOW-02",
+          "attemptDigest": "4035197d21cd2b3d2211a96da26ce235177f5821d3898ac3d8a8e3dd93572ab6",
+          "transcriptDigest": "d6d029f1b2b8d0bc376af727d2b9002f521cfd0ab78fe2d162b04c288ca69c62",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:legacy_close_cause",
+              "1:legacy_close_cause",
+              "2:legacy_close_cause"
+            ],
+            "evidenceDigest": "e1532381176ccb660e98b76eb3b05dc8dff43eb915596d63af54ebc2b138af5f"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:legacy_close_cause",
+                "1:legacy_close_cause",
+                "2:legacy_close_cause"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 10,
+          "case": "QB-FOLLOW-03",
+          "attemptDigest": "8df1898015035dd88955b13d34fe21ce22464f4ddb767ae81629b668e00254e5",
+          "transcriptDigest": "be3b4a1ea9b0574edcaf5f62dba739ca9629c186abdf2b967c59b28bd0f9145a",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:legacy_close_cause",
+              "1:legacy_close_cause",
+              "2:legacy_close_cause"
+            ],
+            "evidenceDigest": "0aa4ba552076a2e71f89acfd8042224a0771e253104609795c4e7c8a65669d75"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:legacy_close_cause",
+                "1:legacy_close_cause",
+                "2:legacy_close_cause"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 11,
+          "case": "QB-FOLLOW-03",
+          "attemptDigest": "423e473bcb31db282db6c56a68c6afa47c6c28bacfa8cdcd757253218f54d209",
+          "transcriptDigest": "d02804b326e403846d18529f5967fa6943f014abbb5d3d9da7a4ed2cbcd95755",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:legacy_close_cause",
+              "1:legacy_close_cause",
+              "2:legacy_close_cause"
+            ],
+            "evidenceDigest": "61122e686cf1d2b775383f9f16d43a6a5353d0525549a2087be5d92f7bf745a0"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:legacy_close_cause",
+                "1:legacy_close_cause",
+                "2:legacy_close_cause"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 12,
+          "case": "QB-FOLLOW-03",
+          "attemptDigest": "39ecd202865142e0a5865c5fb137441cfb41c38181c36416fb6c7343ea1fee9a",
+          "transcriptDigest": "ec92ac4cb5f7ac87ac299952e9364b6e9f97ce3f12147f0590e43e0c55ed6783",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql_steps"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:legacy_close_cause",
+              "1:legacy_close_cause",
+              "2:legacy_close_cause"
+            ],
+            "evidenceDigest": "c8b1931a5d5384b1697bc0bf062f8cfa61c7900e5e320a2a5b411abc2b296885"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:legacy_close_cause",
+                "1:legacy_close_cause",
+                "2:legacy_close_cause"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 13,
+          "case": "QB-JOIN-01",
+          "attemptDigest": "7d217ecc032b9a6c834253ed59374ed1d60f81f2cfaa658b94a3e10c8e27ed87",
+          "transcriptDigest": "dbff1171e3d6ced4411ee33a144fe286b5f59105206996b8c97f052ce3532035",
+          "initial": [
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:legacy_close_cause"
+            ],
+            "evidenceDigest": "58726f85cfb35e5147da7c025f72e679541e46d6850bb1302356c30eb58c0f68"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:legacy_close_cause"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 14,
+          "case": "QB-JOIN-01",
+          "attemptDigest": "0d0a4b2192f217e75df77674c699919625e479b3f062e388d4973e15a76c67f7",
+          "transcriptDigest": "bfe0463bccf3e29f5ca519e5031f83b20bf5b054a5878ae756055870bea6b4f0",
+          "initial": [
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:legacy_close_cause"
+            ],
+            "evidenceDigest": "09b47048bdd42d3d1a1109879ffa2c2e50c67f7de5ad7c06e0426b0e7f82fc09"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:legacy_close_cause"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 15,
+          "case": "QB-JOIN-01",
+          "attemptDigest": "6454f457a167a94ce6800fdf5f56c8aada91e77993b9a2b52dae77f7c3c0bb36",
+          "transcriptDigest": "3bfe229da5ac71f4aec96cd6fc5298c0b580c756bc56bd110828e17cd487a2e6",
+          "initial": [
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:legacy_close_cause"
+            ],
+            "evidenceDigest": "be2b0b3fa36124e773c8c9b6d2de504ad6cf3648d5270f12670dd5f07a9dfbce"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:legacy_close_cause"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "P9": {
+      "candidate": "780b43385010a86b4adae4f82982efcc8e8220e3",
+      "fixture": "sha256:ed9c95a66361dca011cbf6bfc5d6dbfac3b039c94271877596309e6532dd37d1",
+      "model": "deepseek-v4.1-flash-1214",
+      "host": "ksxc:1.11.1 (KSXC CLI)",
+      "runDigest": "49161e3cb7beb095d398ba8c132f4e985d364620c36af1f3058369785dbb7772",
+      "inputDigest": "cd882de73856ba97af0dc7fc0d70ff9eab4614e4e771933fd9f6ad882fd14002",
+      "agentDigest": "d3a4d68f8821c9323824d8042ec96d2d216199e2300448d49d769bb9efadcb28",
+      "ledgerDigest": "82a1b0a77862d4e8a6e8ab3896ca8ae06e39d95853c5b1d55dd66ef13aeffac7",
+      "attemptsDigest": "88b12fd1cd4788711ac7044bec8b4b8193e11570fdfaf81b65f93ff7a9e8db79",
+      "operations": 289,
+      "turns": 33,
+      "modelCount": 33,
+      "hostTools": 9,
+      "unsupported": 1,
+      "toolResponses": 134,
+      "originalStatus": "BLOCKED",
+      "recomputedOriginal": "BLOCKED",
+      "original": {
+        "correct": 3,
+        "missing_evidence": 12
+      },
+      "toolCalls": 124,
+      "deliveredFrames": 21,
+      "deleteDelivered": 24,
+      "priorVerified": 15,
+      "derived": {
+        "correct": 15
+      },
+      "turnDecisions": {
+        "independent_sql": 32,
+        "independent_sql_steps": 1
+      },
+      "verdicts": {
+        "BLOCKED": 9,
+        "FAIL": 6
+      },
+      "diagnostic": "FAIL",
+      "dimensions": {
+        "answer": {
+          "sessions": {
+            "PASS": 15,
+            "FAIL": 0,
+            "BLOCKED": 0
+          },
+          "turns": {
+            "PASS": 33,
+            "FAIL": 0,
+            "BLOCKED": 0
+          }
+        },
+        "execution": {
+          "sessions": {
+            "PASS": 11,
+            "FAIL": 3,
+            "BLOCKED": 1
+          },
+          "turns": {
+            "PASS": 29,
+            "FAIL": 3,
+            "BLOCKED": 1
+          }
+        },
+        "cleanup": {
+          "sessions": {
+            "PASS": 0,
+            "FAIL": 4,
+            "BLOCKED": 11
+          },
+          "turns": {
+            "PASS": 0,
+            "FAIL": 7,
+            "BLOCKED": 26
+          }
+        }
+      },
+      "failures": {
+        "tool_failure": 5,
+        "delete_mismatch": 7
+      },
+      "gaps": {
+        "legacy_operation_ids": 15,
+        "subscription_unverified": 33,
+        "host_binding": 1,
+        "operation_window": 2,
+        "delete_terminal": 2
+      },
+      "samples": [
+        {
+          "sample": 1,
+          "case": "QB-BIZ-01",
+          "attemptDigest": "5b7ab9e9c993c293efc954d163fc1dbdb30c6871adec4a0d70894e6b8ea4a654",
+          "transcriptDigest": "d7d237e1ae8852c4b852fd161662aeb225bedef7585696e4eacc3ea56d5dd577",
+          "initial": [
+            "correct"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified"
+            ],
+            "evidenceDigest": "c870134bc81cd5eef6f4b8c814eb3f5010ab1de619320942667a666c909c7fdc"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 2,
+          "case": "QB-BIZ-01",
+          "attemptDigest": "a19262695609429eabaed652a1635e3491cf6422bfac7f8d00c17b4631f0a156",
+          "transcriptDigest": "baffdc20723f853e9a5feafbef02fcce0496710d1f50b26196285b53f629397f",
+          "initial": [
+            "correct"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "FAIL",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 1,
+            "reconciled": false,
+            "required": true,
+            "failed": [
+              "0:tool_failure"
+            ],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified"
+            ],
+            "evidenceDigest": "98e3fd61e85a1b15bef4595d4c6bbb343d08278824ad78298be8a193a7cc643a"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "FAIL",
+              "perTurn": [
+                "FAIL"
+              ],
+              "failed": [
+                "0:tool_failure"
+              ],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 3,
+          "case": "QB-BIZ-01",
+          "attemptDigest": "a656275957f51d874839279327b073981ecd42a0c85cfb9e846be87591e6af1a",
+          "transcriptDigest": "42ea2750655fcf201edeb275e4410d5a2c8a1a77ae23b0885fa17466f9bea365",
+          "initial": [
+            "correct"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified"
+            ],
+            "evidenceDigest": "ef11b89a8b462bbfa9172a1116bf4b1f55554f469c83b9ad50be921c2733298f"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 4,
+          "case": "QB-FOLLOW-01",
+          "attemptDigest": "e5414416280c4cd394b2468730ca5eb57a2cebd2879ffe90b2721690644458ad",
+          "transcriptDigest": "0ee43c50eb4bace9c7c3cf9a66764e8bc19c5da59fe6a9248b699b038329b7b4",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "FAIL",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 2,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 2,
+            "reconciled": false,
+            "required": true,
+            "failed": [
+              "0:delete_mismatch",
+              "1:delete_mismatch"
+            ],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "95bf9320f9659498f993d58bb462b382b88a420ab7c86be12415f1db770c29a4"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "FAIL",
+              "perTurn": [
+                "FAIL",
+                "FAIL",
+                "BLOCKED"
+              ],
+              "failed": [
+                "0:delete_mismatch",
+                "1:delete_mismatch"
+              ],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 5,
+          "case": "QB-FOLLOW-01",
+          "attemptDigest": "5b21181824a86afcdc21b17e1a677732c78ce0a6d1835500c1b27e91ba0a2f7d",
+          "transcriptDigest": "f267bf4e73c308bfa28bb7f2d9622d14dfc3172a8e344608fb2f55a23c86f5ab",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "5f35a39c3231e3f89d1e81c7cf3d05b73116d9e68e2144e97b56be20f5e45932"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 6,
+          "case": "QB-FOLLOW-01",
+          "attemptDigest": "c8e0d3268d134e2fa3c8af71ee81e533839a23d9d45140e965d402cbea808072",
+          "transcriptDigest": "f2527eec5f94d87081e60d7cd6d235c318bee6a1c8823a12fb08d9ac47305301",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "FAIL",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 1,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 1,
+            "reconciled": false,
+            "required": true,
+            "failed": [
+              "2:delete_mismatch"
+            ],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "ad970c93ef8e54386a4d5b836f362562fcecb64738ac8c271a9ad62a5ba6d602"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "FAIL",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "FAIL"
+              ],
+              "failed": [
+                "2:delete_mismatch"
+              ],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 7,
+          "case": "QB-FOLLOW-02",
+          "attemptDigest": "ea244ecdbb1a00138e23fd1193bf3007bc4a3b5befd5352243a1ce13969ee935",
+          "transcriptDigest": "5d539f7469aae89481dc160a00969fd86bcfbe9265cdd8d2cbef4212d703c73d",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 1,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:host_binding",
+              "2:operation_window",
+              "2:delete_terminal",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "f3fac116575d5bdc85fd5bac48f5a93a1849ee0f2733dee16b27671dc57982af"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "2:host_binding"
+              ]
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:operation_window",
+                "2:delete_terminal",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 8,
+          "case": "QB-FOLLOW-02",
+          "attemptDigest": "4def7c4e81eb106d3596eb149bc472ee8e66b6bd2c0dfd69c00364d10d742227",
+          "transcriptDigest": "8d07d08b6b85617b18f5f0f59743f52370477897967284558c7049dfe7825738",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "FAIL",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 3,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 2,
+            "reconciled": false,
+            "required": true,
+            "failed": [
+              "0:delete_mismatch",
+              "2:delete_mismatch"
+            ],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:operation_window",
+              "1:delete_terminal",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "aced3ea32df73224b75d3f90bdd77eaf1b76098ce43cb2755c4ea9657181ce87"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "FAIL",
+              "perTurn": [
+                "FAIL",
+                "BLOCKED",
+                "FAIL"
+              ],
+              "failed": [
+                "0:delete_mismatch",
+                "2:delete_mismatch"
+              ],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:operation_window",
+                "1:delete_terminal",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 9,
+          "case": "QB-FOLLOW-02",
+          "attemptDigest": "a5a7535cdee283540622cbf2c4b8cae1a408723a63979f5cd3986adf93e1ecad",
+          "transcriptDigest": "b7cf547814b581414b99dc4b1243784c1ef0dd3e6a6e0c6234ecbc39da3b1b38",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "FAIL",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 2,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 5,
+            "reconciled": false,
+            "required": true,
+            "failed": [
+              "0:tool_failure",
+              "0:tool_failure",
+              "0:tool_failure",
+              "1:delete_mismatch",
+              "2:delete_mismatch"
+            ],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "ab87003ce32d3467b45998736df1f075d73ce1a51d53e7316fcd553e3d8bbd68"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "FAIL",
+              "perTurn": [
+                "FAIL",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [
+                "0:tool_failure",
+                "0:tool_failure",
+                "0:tool_failure"
+              ],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "FAIL",
+              "perTurn": [
+                "BLOCKED",
+                "FAIL",
+                "FAIL"
+              ],
+              "failed": [
+                "1:delete_mismatch",
+                "2:delete_mismatch"
+              ],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 10,
+          "case": "QB-FOLLOW-03",
+          "attemptDigest": "3c80ff2af38fd05fc9ea508364612d0a11d91e9f7e17f1579f549a512944fe98",
+          "transcriptDigest": "06ee7377ade9ada07f44326cbbf9711494bbe7d5777f40bf088632ea188a2fc1",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql_steps"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "605642a60d527352f3dcb0d11011a37f0268f9ca1f96eb17d30237dbf9c3dde7"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 11,
+          "case": "QB-FOLLOW-03",
+          "attemptDigest": "ac3657cbea31d30560bdb90a986f7117601eced47c32b666e727421058d7922f",
+          "transcriptDigest": "18c6f53a15b547bac084039ef85bf7a0b8adf44bd4ccf73b4933daf0140a2278",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "ff4e5802ca70fc1625cc376fb784423d9a5022587af9c09a7cc6dee7603dcafd"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 12,
+          "case": "QB-FOLLOW-03",
+          "attemptDigest": "38e1cda1ef3c90985020ac71f42a84c4c0257103a3f43166cfac0bf2950307fe",
+          "transcriptDigest": "c1da3b90fd008b52230a6edc68a30e28be6a6fab27a1734fc97265dbcbd5a5e4",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "652a43e2d4493809d6dc564520bf40d4a24dbaca16a477341e56b8946dc7b74c"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 13,
+          "case": "QB-JOIN-01",
+          "attemptDigest": "5cad467a19839a83aa076e064b29d8e8425235ed665b1ab5a482aead6ce1beaf",
+          "transcriptDigest": "4ac1b1fd9d36898acd6b1cfba11665b5258173ae859925bf81da60625c539121",
+          "initial": [
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "FAIL",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 1,
+            "reconciled": false,
+            "required": true,
+            "failed": [
+              "0:tool_failure"
+            ],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified"
+            ],
+            "evidenceDigest": "45ab1616a99298ede045f39d5fc96cc75b671d98225f34624e786ce6d864d590"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "FAIL",
+              "perTurn": [
+                "FAIL"
+              ],
+              "failed": [
+                "0:tool_failure"
+              ],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 14,
+          "case": "QB-JOIN-01",
+          "attemptDigest": "dec5e7bf9bce018ebba273fa6785a90df016842a8a35eb63fd680a177bdfd3b5",
+          "transcriptDigest": "2d9371b3a06847383a848711f04439707f33c381c58cc1e4385b2bc31ede177e",
+          "initial": [
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified"
+            ],
+            "evidenceDigest": "b7abb08cc8d5a62a30339722763596d65838c85b095a1b7dc15a872b56c4b41d"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 15,
+          "case": "QB-JOIN-01",
+          "attemptDigest": "16f71849ddec54a25068c18e3b78853a5c8eccfed6114009b2ee1804ed5c247c",
+          "transcriptDigest": "161ed9996ff15b8def085c00e7ee2c8480b429bf355b950da11e4d29f91fd2e8",
+          "initial": [
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified"
+            ],
+            "evidenceDigest": "5281312737b36022d95c6c26b2d468f6c09ad139c147fcb4187dbd9d577ca116"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "P10": {
+      "candidate": "aecbc402bffec46ec05810eee15e16b318a66243",
+      "fixture": "sha256:ed9c95a66361dca011cbf6bfc5d6dbfac3b039c94271877596309e6532dd37d1",
+      "model": "deepseek-v4.1-flash-1214",
+      "host": "ksxc:1.11.1 (KSXC CLI)",
+      "runDigest": "b735458d920c4babe1ec5d5659c5f5c765e9aef28b7ce953fc048b6b998b50e0",
+      "inputDigest": "cd882de73856ba97af0dc7fc0d70ff9eab4614e4e771933fd9f6ad882fd14002",
+      "agentDigest": "dccaa411d3f7a2ea649d3b9143d334ff2898f17b1c3d25660c4607f162b2a4f1",
+      "ledgerDigest": "a6ee6eece59ac8b47a4bb944fe03770296612638a76e31f863bb64bc18365337",
+      "attemptsDigest": "f327ec5b9eaa7543dfdb4aca38775d586c696a61e08d254342c4e4cf58c61dac",
+      "operations": 267,
+      "turns": 33,
+      "modelCount": 33,
+      "hostTools": 0,
+      "unsupported": 0,
+      "toolResponses": 102,
+      "originalStatus": "BLOCKED",
+      "recomputedOriginal": "BLOCKED",
+      "original": {
+        "correct": 3,
+        "missing_evidence": 12
+      },
+      "toolCalls": 102,
+      "deliveredFrames": 8,
+      "deleteDelivered": 31,
+      "priorVerified": 14,
+      "derived": {
+        "correct": 15
+      },
+      "turnDecisions": {
+        "independent_sql": 30,
+        "independent_sql_steps": 3
+      },
+      "verdicts": {
+        "BLOCKED": 14,
+        "FAIL": 1
+      },
+      "diagnostic": "FAIL",
+      "dimensions": {
+        "answer": {
+          "sessions": {
+            "PASS": 15,
+            "FAIL": 0,
+            "BLOCKED": 0
+          },
+          "turns": {
+            "PASS": 33,
+            "FAIL": 0,
+            "BLOCKED": 0
+          }
+        },
+        "execution": {
+          "sessions": {
+            "PASS": 14,
+            "FAIL": 1,
+            "BLOCKED": 0
+          },
+          "turns": {
+            "PASS": 32,
+            "FAIL": 1,
+            "BLOCKED": 0
+          }
+        },
+        "cleanup": {
+          "sessions": {
+            "PASS": 0,
+            "FAIL": 0,
+            "BLOCKED": 15
+          },
+          "turns": {
+            "PASS": 0,
+            "FAIL": 0,
+            "BLOCKED": 33
+          }
+        }
+      },
+      "failures": {
+        "tool_failure": 1
+      },
+      "gaps": {
+        "legacy_operation_ids": 15,
+        "subscription_unverified": 33,
+        "operation_window": 1,
+        "delete_unverified": 2
+      },
+      "samples": [
+        {
+          "sample": 1,
+          "case": "QB-BIZ-01",
+          "attemptDigest": "215a14ae8bc691f6f7566eea8853d1608537adb1de9da3ab56a5e615e4e7d65c",
+          "transcriptDigest": "e0115362363c7b92eacdaa04aa371d6d3ee388ef63b2e361a90b2e13d9bd8068",
+          "initial": [
+            "correct"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified"
+            ],
+            "evidenceDigest": "2ebb84cd0a4103eee51f610a795a1654d32ae8d40b1fcc7aae5a3a5cdfb244a8"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 2,
+          "case": "QB-BIZ-01",
+          "attemptDigest": "48127a0fc3289181dee27bf0ee2edcbd6d0afcc4e8c2a5e27ee08f0a5da930a8",
+          "transcriptDigest": "2db49cb726a7bc91d10f7f4de3316954d79cb600c030ac8d13ba68aa63316404",
+          "initial": [
+            "correct"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified"
+            ],
+            "evidenceDigest": "c058a01e41e5394056b1f8ebe9c80729e73927317a9d62f1087207cefd0911bf"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 3,
+          "case": "QB-BIZ-01",
+          "attemptDigest": "e49f8d2a5f5fcabf2f9dde8889d16e7ae57d2836bb51ac587366c04c75f7be6e",
+          "transcriptDigest": "df67360bc15d6b526f2cf1c4b1da8278dc1f1e71fd74ab2460e1d02c1d8a6da4",
+          "initial": [
+            "correct"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified"
+            ],
+            "evidenceDigest": "cda16a4dfd503b2039b233eabfd2f35be6056cbfdc1c10bd254536b63d7e63d5"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 4,
+          "case": "QB-FOLLOW-01",
+          "attemptDigest": "450896eb0f8054232b4dc43ffb513fd41c00fd9c25543cc779b64d8879c246e3",
+          "transcriptDigest": "d3e1e14b02257e500da00f97d8e81dba82787c7876466bfcd15fc5380c382e7e",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "02993b0d205e8be98e652572f54fcf2b7e19b61ab7c40e3a0488d83de22272fd"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 5,
+          "case": "QB-FOLLOW-01",
+          "attemptDigest": "a30d03793f28c48e534ea758d3968eb805b3fd185502668830b3c93f07f09608",
+          "transcriptDigest": "29721d6348b1911c2120691ae3ebddcd773f6fe2aecee912998d83462871f0d5",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "31d7dbbb0e0f4abf53310f6da6fcac3af3f411464fe56a92302919196af4159d"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 6,
+          "case": "QB-FOLLOW-01",
+          "attemptDigest": "b9876bd73e0318e9d00c84c188b4c7c46f3fcdc96a250dd5edc541139b4f2ef0",
+          "transcriptDigest": "5ab39933fe5f7df7d4530e7472155554ee22b7a3689a6956309f08b568d75ece",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "19b95f8ebd5aba15beab1d4b47904e687b4d69283f7559482719ee1a42688e8b"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 7,
+          "case": "QB-FOLLOW-02",
+          "attemptDigest": "4d0a8f800be2a7a706c97167ce5dca56c6116cdea05992aa27fa3d85dcc7ea0f",
+          "transcriptDigest": "066d67b397d48decf97d39da35a48078dd28a71013187cf9355dad318cbcda28",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "dce49bce67977756335b64429616e9312213bf68da9d7b108cbf40a365ae57b6"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 8,
+          "case": "QB-FOLLOW-02",
+          "attemptDigest": "79ff4f203b87a9a1e7ed866164f69727cfd91f384cccc83cee998b2c2dc484c2",
+          "transcriptDigest": "026246ee6fd1d2f3e3f98d1e4e01c21b66c401ada43646c27fb1df48bf6550bb",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "79cce6289077c52eee11c8b43a1e8acd3fd9cd2596cee656e42904ecfd56e79f"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 9,
+          "case": "QB-FOLLOW-02",
+          "attemptDigest": "c62dc7057beed378cdba299d4ade42c3b00f9b7873754cb6f9553a9fb3901f67",
+          "transcriptDigest": "dcc8df521c86140032c624930e515be22a95d41dd7547dba0c077864a32791e8",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "0c04eb3149fb6cb99a52b4a7b7317b2aa6108677d1bf2e5970373d3c900cdab7"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 10,
+          "case": "QB-FOLLOW-03",
+          "attemptDigest": "558f7fbd58e63195c6dea65675e277daca1887a5b2116227b577396845d54762",
+          "transcriptDigest": "627e8735f7f8cb83bb3c36ad60f622afe5bcd17fe4474991d132c51f6446f187",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": false,
+          "decisions": [
+            "independent_sql",
+            "independent_sql_steps",
+            "independent_sql_steps"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "892244217db6027bebe7a4090b86339e431b3a8bda5922ff84f7158629cb887a"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 11,
+          "case": "QB-FOLLOW-03",
+          "attemptDigest": "a8f73c455bf88b98b651ba00ad12766fd461fe8de677f00cf2536034a109bdb6",
+          "transcriptDigest": "87629b28663b54abda1978055d4641772dfda6ab71af6d962789d4940ba3d139",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "FAIL",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 2,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 1,
+            "reconciled": false,
+            "required": true,
+            "failed": [
+              "1:tool_failure"
+            ],
+            "missing": [
+              "legacy_operation_ids",
+              "0:operation_window",
+              "0:delete_unverified",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:delete_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "a9fc2d247d1197c50b7c590f99e57a332c45a4bd890b569019bf364d72fac1ad"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "FAIL",
+              "perTurn": [
+                "PASS",
+                "FAIL",
+                "PASS"
+              ],
+              "failed": [
+                "1:tool_failure"
+              ],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:operation_window",
+                "0:delete_unverified",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:delete_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 12,
+          "case": "QB-FOLLOW-03",
+          "attemptDigest": "0f3886b2aa9f5d23b3ab5acb5b902c12e3558c33f90a260863bf4fdfa04baf28",
+          "transcriptDigest": "e3d15891ffb02783c70af0e95a3e3ae4f8b8e0a97cd694560c50ead171535c92",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql_steps"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "c9f236fd158c7ab8e75448c0024d1d6ec33ba7fdc13f131f415e93ef72394119"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 13,
+          "case": "QB-JOIN-01",
+          "attemptDigest": "d9db8bfd49b6a3a74caf8e0aab4760268dc20eec345c8c45d92c9d5f008dee20",
+          "transcriptDigest": "71992235fa0b8296a6a0b447226130d1dff640cf5e1f9ea28d65e0be3255c6a0",
+          "initial": [
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified"
+            ],
+            "evidenceDigest": "9eac705d8996506a6d3a8374806e0fe01d02b392c132ef00b8051acbe41d9fc1"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 14,
+          "case": "QB-JOIN-01",
+          "attemptDigest": "6e40cf91998db79f2141824107c93244dfa58768bc723b9158d5d921208cdf2f",
+          "transcriptDigest": "00f93369c2e7c14bb0b58ab9519ccd13d18cae12c96def7080e272d835bc65c9",
+          "initial": [
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified"
+            ],
+            "evidenceDigest": "172c8ff9a59a0503139b4f8d47c65937c738b7a4ff66a8eead52fe6a1c751f23"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 15,
+          "case": "QB-JOIN-01",
+          "attemptDigest": "880a3eed4a8223594057080a073a2156cc267965192608530efec51f42843300",
+          "transcriptDigest": "b5693b6a771394d092422bd55de89fc72cb5697dcefb85d854d507d25ff0fe47",
+          "initial": [
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified"
+            ],
+            "evidenceDigest": "60926c515769336a5dd579397de28abf2c43b73e3b9bacef0bcd2621268be1a0"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "P11": {
+      "candidate": "5db6652514e71546dba555643e99bd566bba6102",
+      "fixture": "sha256:ed9c95a66361dca011cbf6bfc5d6dbfac3b039c94271877596309e6532dd37d1",
+      "model": "deepseek-v4.1-flash-1214",
+      "host": "ksxc:1.11.1 (KSXC CLI)",
+      "runDigest": "41a26e3f0ade93e36f53cc91cc4fdb57a2d08ff68c5c659220c3f81dfccc24af",
+      "inputDigest": "cd882de73856ba97af0dc7fc0d70ff9eab4614e4e771933fd9f6ad882fd14002",
+      "agentDigest": "0aec777cbb7dfc3fda70a2a6aea0ad08477300cbc4583feb881a3a6e4c2e61df",
+      "ledgerDigest": "bbc782c0ef0000ac7c3ca809c1fc8b45f40bd2587b7c5d4c90c556a3a886cb32",
+      "attemptsDigest": "78d6bb8dba620b727693e565b6c02e7d943e1f999e6a6d9af302f62a6558b963",
+      "operations": 267,
+      "turns": 33,
+      "modelCount": 33,
+      "hostTools": 1,
+      "unsupported": 0,
+      "toolResponses": 103,
+      "originalStatus": "BLOCKED",
+      "recomputedOriginal": "BLOCKED",
+      "original": {
+        "correct": 3,
+        "missing_evidence": 12
+      },
+      "toolCalls": 102,
+      "deliveredFrames": 8,
+      "deleteDelivered": 32,
+      "priorVerified": 11,
+      "derived": {
+        "correct": 15
+      },
+      "turnDecisions": {
+        "independent_sql": 30,
+        "independent_sql_steps": 3
+      },
+      "verdicts": {
+        "BLOCKED": 15
+      },
+      "diagnostic": "BLOCKED",
+      "dimensions": {
+        "answer": {
+          "sessions": {
+            "PASS": 15,
+            "FAIL": 0,
+            "BLOCKED": 0
+          },
+          "turns": {
+            "PASS": 33,
+            "FAIL": 0,
+            "BLOCKED": 0
+          }
+        },
+        "execution": {
+          "sessions": {
+            "PASS": 15,
+            "FAIL": 0,
+            "BLOCKED": 0
+          },
+          "turns": {
+            "PASS": 33,
+            "FAIL": 0,
+            "BLOCKED": 0
+          }
+        },
+        "cleanup": {
+          "sessions": {
+            "PASS": 0,
+            "FAIL": 0,
+            "BLOCKED": 15
+          },
+          "turns": {
+            "PASS": 0,
+            "FAIL": 0,
+            "BLOCKED": 33
+          }
+        }
+      },
+      "failures": {},
+      "gaps": {
+        "legacy_operation_ids": 15,
+        "subscription_unverified": 33,
+        "delete_unverified": 1
+      },
+      "samples": [
+        {
+          "sample": 1,
+          "case": "QB-BIZ-01",
+          "attemptDigest": "542aec6485d440db3a3f57d6bd5a8ab6397a7eded93596c1a2a34fa2f9b8337e",
+          "transcriptDigest": "5bd5212e15bb51c86924afe287d7cf3ed701a15ab3312c285af5a9a81da5dddb",
+          "initial": [
+            "correct"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified"
+            ],
+            "evidenceDigest": "654870d7bcc917e839e800bdfbc88fbf9ee19c82484e56c92a9a5a4c7b660ab9"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 2,
+          "case": "QB-BIZ-01",
+          "attemptDigest": "77d35d95ae235e509678f5bbec615bb25391f4960f23d536bedf17d257f11f82",
+          "transcriptDigest": "450f0a14a2956b48fafe57b274b0fe10446bad84489a4fc76ecf994c360f1f7c",
+          "initial": [
+            "correct"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified"
+            ],
+            "evidenceDigest": "fc6c6291cf2bcf57c4f2aedb126bc953b5d4c0cbb4502f91563fc8c4c652c841"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 3,
+          "case": "QB-BIZ-01",
+          "attemptDigest": "ab547413af99dc1a7da676e042c3b0f2403cbe941951cd98a37c540ea7ce2227",
+          "transcriptDigest": "df7120fc73892913a2eb8df0b51ec5d8c91036254a2f2d20778dcc6b69cda52e",
+          "initial": [
+            "correct"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified"
+            ],
+            "evidenceDigest": "9cb25a13f6b9db55cd44f47ca7c124efa3351f7ed0ba78ffa43dcc76dd80cb76"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 4,
+          "case": "QB-FOLLOW-01",
+          "attemptDigest": "b622dba10ef23cef644625c09a9811f4d33191f9e9f51e4a16b8b5230cbad498",
+          "transcriptDigest": "c489687190975f4a56b713a1f7dba977c51d64605e648b1c1446a3d7859978b6",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "3a3d7232fc45d8f1852c6f03a634e3eb460939e208777b8fb7535c86fa427598"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 5,
+          "case": "QB-FOLLOW-01",
+          "attemptDigest": "b46d176935417735f1b9639136158716db48ad0ab7348d214efac38010dc71b2",
+          "transcriptDigest": "3bd1577c9ad76f5de754fec01c163f1db581bc4e6fe292aff3b4f30c3222466e",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "d7ff06120ce82eb85c2c56088e23350062731b92fcb273a509bd169cee1bcb6b"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 6,
+          "case": "QB-FOLLOW-01",
+          "attemptDigest": "6e7184150bb818e58f33bcd754b6a13dc24ee38847c6b34f10d0c576f9bc877d",
+          "transcriptDigest": "ddc62def99ea39c4831305583ed57ead1993a8285ae609f2a40ec7e16c91cafe",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": false,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "8773ddb4f9bfaa21f86d10d1963327586c47012ae64e663095c38ea7f4e31da7"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 7,
+          "case": "QB-FOLLOW-02",
+          "attemptDigest": "3f7c9a2288a7337520017dd0cac3a286ff24418636c3602058abe57d5fe011f8",
+          "transcriptDigest": "0972560057efa6f0b3f5d17db3bea2e8665f50bf4f000da0009cd8cf84afe648",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": false,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "0a30594e0b3d722ad258a2bfc5ec2983343ce3fda7466274bc97ebaf59e84ab0"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 8,
+          "case": "QB-FOLLOW-02",
+          "attemptDigest": "64158f6193b13d4141173cd6f9f3b8838ed8663e982f6edf2cb06a92b5ffe281",
+          "transcriptDigest": "912b890f559e8267e51e9e93bafbe02ae1a449e07976e3b63c9e52b50067d1d0",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "16e4e3b78e7d6c04498c6aec2828356b6678f89288dc1c997228828ce081ce70"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 9,
+          "case": "QB-FOLLOW-02",
+          "attemptDigest": "52f64ab7806af74f1a2735b38d16f9e7e2915b64ea1c05b942a6d899ef489a6d",
+          "transcriptDigest": "1b6cc32341ee130c5ea4c2d5631ca5dcf9e1e48c1a3c6dda32079c1dd3b3e96d",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": false,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "82fb0d6894848a1b3c1858099b04b1d1991906116450d2c558893a25bf817b17"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 10,
+          "case": "QB-FOLLOW-03",
+          "attemptDigest": "ec4f8941e023fcfb4bb42ec9894c401f0d2faacd18069d5ed6afe266a54b9180",
+          "transcriptDigest": "8f1abc94eed5cd8c39a566ceddd171d6e3c430da6ae75a5e27637134080e99f7",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 1,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:delete_unverified",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "bf1bd262d63cd7b6afbe1043566b6b9c7ec090e92922965d3e16f4a5134aba9f"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:delete_unverified",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 11,
+          "case": "QB-FOLLOW-03",
+          "attemptDigest": "2f2e68f246f6468738278630d5a6d376321dad729db9ffca260ffc6d77eea30a",
+          "transcriptDigest": "3d0822b84cd79851fed3e646831a5823920a5a0d56411ba5ad3451b2b66bed99",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": false,
+          "decisions": [
+            "independent_sql",
+            "independent_sql_steps",
+            "independent_sql_steps"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "9772c5da04e2d50d8b0ac5ee4e38e295ba0e628df6c23f64e0dc0c8bb8fff3f7"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 12,
+          "case": "QB-FOLLOW-03",
+          "attemptDigest": "b4017fef6266b565229b0cac4c0ae67ea96ba49517ad67ad33fcb0def86b613f",
+          "transcriptDigest": "d4acbc8abca6e81b09711c13b623ba3f67263d8875f2796768324e876cdc0668",
+          "initial": [
+            "unknown",
+            "unknown",
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql",
+            "independent_sql",
+            "independent_sql_steps"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 3,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified",
+              "1:subscription_unverified",
+              "2:subscription_unverified"
+            ],
+            "evidenceDigest": "950281d7bd617b4c1611c5bff810c170e85221724968061d15de47f2a497aafd"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS",
+                "PASS",
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED",
+                "BLOCKED",
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified",
+                "1:subscription_unverified",
+                "2:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 13,
+          "case": "QB-JOIN-01",
+          "attemptDigest": "82922eb6f9de163defc3b49382e60467960b9196f2166b7e1a10323dc62cc911",
+          "transcriptDigest": "b12db51ba0c8ebef334f7ba72e34fe4085c9660712f7558fa88832560dcd590d",
+          "initial": [
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified"
+            ],
+            "evidenceDigest": "07af4c4b84e5aa9cba0e9c11a7542dbedc678b7b200c8415ca019aa8e9528813"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 14,
+          "case": "QB-JOIN-01",
+          "attemptDigest": "74dc67556d6271cae44747f83f1b79769defa14c7a5b4c332a7205a126d43b09",
+          "transcriptDigest": "dbddfa5c1e276edd40fc2a3685d09d3edd99ae95f6e95bf402d94eb92e48dc9d",
+          "initial": [
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified"
+            ],
+            "evidenceDigest": "aea8a580c7d211235a8f2f108f0e3f996a4d0f7c7c668875b90a038d1dfc5f3b"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified"
+              ]
+            }
+          }
+        },
+        {
+          "sample": 15,
+          "case": "QB-JOIN-01",
+          "attemptDigest": "e9930d8ef308313ac19f096de3f53b4aeb79c93e366113539949b868554992d8",
+          "transcriptDigest": "9d0d0a374f95f249acec1c16e26d898766f4ec6b19e41e464575ccdd55d6fb3d",
+          "initial": [
+            "unknown"
+          ],
+          "priorVerified": true,
+          "decisions": [
+            "independent_sql"
+          ],
+          "outcome": "correct",
+          "classification": "BLOCKED",
+          "audit": {
+            "counters": {
+              "subscriptionUndelivered": 1,
+              "deleteUndelivered": 0,
+              "expectedCancellations": 0
+            },
+            "failedCallsThisTurn": 0,
+            "reconciled": false,
+            "required": true,
+            "failed": [],
+            "missing": [
+              "legacy_operation_ids",
+              "0:subscription_unverified"
+            ],
+            "evidenceDigest": "a1f16f3194ae5f9ff94681d9853c8ee25834330536d038374c26833c26fe8ece"
+          },
+          "dimensions": {
+            "answer": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "execution": {
+              "verdict": "PASS",
+              "perTurn": [
+                "PASS"
+              ],
+              "failed": [],
+              "missing": []
+            },
+            "cleanup": {
+              "verdict": "BLOCKED",
+              "perTurn": [
+                "BLOCKED"
+              ],
+              "failed": [],
+              "missing": [
+                "legacy_operation_ids",
+                "0:subscription_unverified"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

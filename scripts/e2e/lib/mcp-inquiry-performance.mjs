@@ -532,6 +532,61 @@ export function checkAttemptOutcomes(attempts = [], { lane = "mcp", expectedOutc
 // provider error classification (D21)
 // ---------------------------------------------------------------------------
 
+export const D21_AXES = Object.freeze(["answer", "execution", "cleanup"]);
+
+// Each reason is either session-wide or prefixed by the zero-based turn.
+// Keep reasons on both axes when the same fault affects required delivery.
+export function judgeD21Dimensions(turns, audit, scopes, errorClass) {
+  const answer = { failed: [], missing: [] };
+  const execution = { failed: [], missing: [] };
+  const cleanup = { failed: [], missing: [] };
+  for (const [key, result] of Object.entries({ execution, cleanup })) {
+    const source = scopes?.[key];
+    if (Array.isArray(source?.failed) && Array.isArray(source?.missing)) {
+      result.failed.push(...source.failed);
+      result.missing.push(...source.missing);
+    } else if (scopes || !audit?.reconciled || audit.failedCallsThisTurn !== 0) {
+      result.missing.push("audit_unavailable");
+    }
+  }
+  if (errorClass === "session_broken") execution.failed.push("session_broken");
+  if (errorClass === "model_fingerprint_switched") {
+    answer.missing.push(errorClass);
+    execution.missing.push(errorClass);
+  }
+  for (const [i, t] of turns.entries()) {
+    if (!t.finalAnswer?.trim()) {
+      execution.failed.push(i + ":no_final_answer");
+      answer.failed.push(i + ":no_final_answer");
+    } else if (t.oracleVerdict === "wrong") answer.failed.push(i + ":wrong_answer");
+    else if (t.oracleVerdict !== "correct") answer.missing.push(i + ":oracle_unverified");
+    if (t.timedOut || t.turnWallClockMs > TURN_WALL_CLOCK_HARD_LIMIT_MS) execution.failed.push(i + ":timeout");
+    else if (t.ok === false || (t.exitCode != null && t.exitCode !== 0)) execution.failed.push(i + ":host_error");
+    else if (!t.ok || t.exitCode == null || !Number.isFinite(t.turnWallClockMs) || t.turnWallClockMs < 0)
+      execution.missing.push(i + ":host_receipt");
+  }
+  function finish({ failed, missing }) {
+    if (!turns.length) missing.push("no_turns");
+    const verdict = (f, m) => f.length ? "FAIL" : m.length ? "BLOCKED" : "PASS";
+    const perTurn = turns.map((_, i) => {
+      const applies = code => !code.includes(":") || code.startsWith(i + ":");
+      return verdict(failed.filter(applies), missing.filter(applies));
+    });
+    return { verdict: verdict(failed, missing), perTurn, failed, missing: [...new Set(missing)] };
+  }
+  return { answer: finish(answer), execution: finish(execution), cleanup: finish(cleanup) };
+}
+
+export function summarizeD21Dimensions(attempts) {
+  function counts(values) {
+    return Object.fromEntries(["PASS", "FAIL", "BLOCKED"].map(v => [v, values.filter(x => x === v).length]));
+  }
+  return Object.fromEntries(D21_AXES.map(key => {
+    const results = attempts.map(a => a.dimensions[key]);
+    return [key, { sessions: counts(results.map(r => r.verdict)), turns: counts(results.flatMap(r => r.perTurn)) }];
+  }));
+}
+
 function classifyOne(a) {
   const outcome = a.outcome ?? "missing_evidence";
   const audit = a.audit ?? {};
@@ -649,6 +704,15 @@ export function classifyProviderErrors(attempts = [], { rerunCount = 0, plannedB
     if (plannedItems !== byPlan.size) blockedReasons.push("plan item count differs from the registered plan");
     if (mixedRuns) blockedReasons.push("mixed run IDs");
     for (const a of list) {
+      // Keep D21 provider attribution and retry accounting separate. A host
+      // failure must not be relabelled a Lucy tool failure, or vice versa.
+      if (a.dimensions && a.classification !== "providerError") {
+        for (const key of D21_AXES) {
+          const verdict = a.dimensions[key]?.verdict;
+          if (verdict === "FAIL") failReasons.push(`attempt ${a.attemptId}: D21 ${key} failed`);
+          else if (verdict !== "PASS") blockedReasons.push(`attempt ${a.attemptId}: D21 ${key} unverified`);
+        }
+      }
       if (a.classification === "lucy_error") {
         if (a.outcome === "missing_evidence") blockedReasons.push(`attempt ${a.attemptId}: also missing evidence`);
         failReasons.push(`attempt ${a.attemptId}: Lucy-side error cannot PASS and cannot be relabeled providerError (D21④)`);

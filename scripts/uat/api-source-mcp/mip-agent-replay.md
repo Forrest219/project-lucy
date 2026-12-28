@@ -60,7 +60,12 @@ out=$(mktemp -d inbox/d21-replay.XXXXXX)
 node scripts/uat/api-source-mcp/mip-agent-ksxc-replay.mjs \
   "$HOME/.ksxc/sessions/2026/12" inbox/0207-sse-investigation/history.json \
   inbox/p8 inbox/p9 inbox/p10 inbox/p11 > "$out/replay.json" &&
-cmp "$out/replay.json" docs/qa/uat/suites/api-source-mcp/runs/2026-12-28-d21-replay.json
+cmp "$out/replay.json" docs/qa/uat/suites/api-source-mcp/runs/2026-12-28-d21-dimensions.json
+node --test scripts/uat/api-source-mcp/mip-agent-d21.test.mjs
 ```
 
 四个目录分别提供 `agent.jsonl`。P8 使用历史快照中的 `p8`。P9–P11 还需各自的 `attempts.ndjson` 和 `current.json` 中的 `test`。按 [P11 归档](../../../docs/qa/uat/suites/api-source-mcp/runs/2026-12-28-ksxc-p11.json)核对候选与输入摘要并引用旧独立核验列。缺文件、重复会话、候选或模型不符、回执不配对都会中止并返回 BLOCKED。报告中的 `sample` 从 1 起，`audit.failed` 和 `audit.missing` 的轮次前缀从会话内第 0 轮起。对照[结果及证据局限](../../../docs/qa/uat/suites/api-source-mcp/runs/2026-12-28-d21-replay.md)解读，不能将历史数据用于发布放行。
+
+第二版另读[首版证据](../../../docs/qa/uat/suites/api-source-mcp/runs/2026-12-28-d21-replay.json)核对输入绑定。`independent_sql_steps` 表示脚本独立验证同一会话的先行回执、汇总查询和业务真值。[分步复核](../../../docs/qa/uat/suites/api-source-mcp/runs/2026-12-28-d21-steps.md)仅适用于固定夹具的离线回放。复算首版请使用提交 `776134504` 对应的脚本和同一批输入。
+
+第三版[分项验收](../../../docs/qa/uat/suites/api-source-mcp/runs/2026-12-28-d21-dimensions.md)保留原字段。`dimensions` 按 `answer`、`execution`、`cleanup` 分列问答、执行交付、收尾。会话内的 `perTurn` 依原顺序排列，原因前缀从 0 起，无前缀的缺证作用于整个会话。跑次按会话和轮次分别计数。测试会与第二版逐字段对比。

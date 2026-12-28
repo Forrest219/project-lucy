@@ -1147,6 +1147,19 @@ describe("observation overhead A/B", () => {
 });
 
 describe("D21 complete-session oracle", () => {
+  test("keeps the delivered answer separate from missing subscription proof in the live runner", async () => {
+    const options=baseOptions(manualClock(0),[turnScript()],{samplesPerScenario:1});
+    options.deps.journeyOracle=()=>[{verdict:"correct",reason:"independent_sql"}];
+    const missing=["0:subscription_unverified"];
+    options.deps.auditLookup=()=>({reconciled:false,failedCallsThisTurn:0,missing,
+      scopes:{execution:{failed:[],missing:[]},cleanup:{failed:[],missing}}});
+    const result=await runAgentPerformanceJourneys(options);
+    const {answer,execution,cleanup}=result.attempts[0].dimensions;
+    assert.deepEqual([answer.verdict,execution.verdict,cleanup.verdict],["PASS","PASS","BLOCKED"]);
+    assert.deepEqual(cleanup.missing,missing);
+    assert.equal(result.status,"BLOCKED");
+  });
+
   test("resolves a missing scalar check only with a complete, audited journey", async () => {
     for (const reconciled of [true, false]) {
       const options = baseOptions(manualClock(0), [turnScript()], {samplesPerScenario: 1});

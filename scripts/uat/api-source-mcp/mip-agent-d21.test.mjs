@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {loadQuestionBank} from "../../e2e/run-mcp-inquiry-performance.mjs";
 import {parseFormalHostEvent} from "../../e2e/run-mcp-inquiry-performance-formal.mjs";
-import {classifyProviderErrors} from "../../e2e/lib/mcp-inquiry-performance.mjs";
+import {classifyProviderErrors,judgeD21Dimensions,summarizeD21Dimensions} from "../../e2e/lib/mcp-inquiry-performance.mjs";
 import {owner,activeMarginOnly} from "./mip-agent-active-segment.mjs";
 import {dualRateVerdict} from "./mip-agent-calendar-change.mjs";
 import {createJourneyOracle,hostTurn,returnSemantics} from "./mip-agent-journey.mjs";
@@ -42,6 +43,120 @@ test("formal host events + independent SQL + isolated ledger give a positive con
     assert.doesNotMatch(JSON.stringify({decisions,receipt}),/host-session|mcp-session|superstore|订单|op3/);
     await assert.rejects(hooks.auditLookup({runId:"run",attemptId}));
   }
+});
+
+const host={oracleVerdict:"correct",finalAnswer:"receipt",ok:true,exitCode:0,turnWallClockMs:100};
+function split(batch,{legacy=false,record=host,complete=true}={}){
+  const receipt=audit(batch,{legacy,turns:[{...turn,complete}]});
+  const dimensions=judgeD21Dimensions([record],receipt,receipt.scopes);
+  const result=classifyProviderErrors([{attemptId:"a",scenarioId:"s",outcome:"correct",audit:receipt,dimensions}]);
+  return [dimensions.answer.verdict,dimensions.execution.verdict,dimensions.cleanup.verdict,result.scenarios.s.verdict];
+}
+test("D21 historical P11-S01 shape: host completion and independent SQL do not certify cancellation",()=>{
+  const batch=rows();
+  assert.deepEqual(split(batch),["PASS","PASS","PASS","OK"]);
+  Object.assign(batch[3],{outcome:"error",terminal:"response_failed",category:"cancelled",reason:"subscription_client_closed"});
+  assert.deepEqual(split(batch,{legacy:true}),["PASS","PASS","BLOCKED","BLOCKED"]);
+  assert.deepEqual(split(batch),["PASS","PASS","BLOCKED","BLOCKED"]);
+  batch[3].cleanup={operation:batch[3].operation,cancelRequested:true,taskComplete:true,inflight:0,released:true};
+  assert.deepEqual(split(batch),["PASS","PASS","PASS","OK"]);
+  batch[3].cleanup.leaked=true;
+  assert.deepEqual(split(batch),["PASS","PASS","FAIL","FAIL"]);
+});
+
+test("D21 answer and execution are independent, neither can waive a failed or missing gate",()=>{
+  const check=override=>split(rows(),{record:{...host,...override}});
+  assert.deepEqual(check({oracleVerdict:"wrong"}),["FAIL","PASS","PASS","FAIL"]);
+  assert.deepEqual(check({oracleVerdict:"unknown"}),["BLOCKED","PASS","PASS","BLOCKED"]);
+  assert.deepEqual(check({finalAnswer:" "}),["FAIL","FAIL","PASS","FAIL"]);
+  assert.deepEqual(check({exitCode:2}),["PASS","FAIL","PASS","FAIL"]);
+  assert.deepEqual(check({turnWallClockMs:120000}),["PASS","PASS","PASS","OK"]);
+  assert.deepEqual(check({turnWallClockMs:120001}),["PASS","FAIL","PASS","FAIL"]);
+  assert.deepEqual(split(rows(),{complete:false}),["PASS","BLOCKED","PASS","BLOCKED"]);
+  assert.deepEqual(split(rows(),{record:{...host,oracleVerdict:"wrong"},legacy:true}),["FAIL","PASS","BLOCKED","FAIL"]);
+});
+
+test("D21 attributes time windows and identical terminal conflicts to the operation that produced them",()=>{
+  const batch=rows();
+  batch[5].received=201;
+  assert.deepEqual(split(batch),["PASS","PASS","BLOCKED","BLOCKED"]);
+  batch[4].received=202;
+  assert.deepEqual(split(batch),["PASS","BLOCKED","BLOCKED","BLOCKED"]);
+  batch[4].phaseConflict=true;
+  assert.deepEqual(split(batch),["PASS","FAIL","BLOCKED","FAIL"]);
+  batch[5].phaseConflict=true;
+  assert.deepEqual(split(batch),["PASS","FAIL","FAIL","FAIL"]);
+});
+
+test("D21 tool rejection and DELETE mismatch remain visible even when the final answer matches",()=>{
+  const batch=rows();
+  batch[5].terminal="response_failed";
+  assert.deepEqual(split(batch,{legacy:true}),["PASS","PASS","FAIL","FAIL"]);
+  batch[4].outcome="denied";
+  assert.deepEqual(split(batch,{legacy:true}),["PASS","FAIL","FAIL","FAIL"]);
+  batch[5].terminal="response_delivered";
+  assert.deepEqual(split(batch,{legacy:true}),["PASS","FAIL","BLOCKED","FAIL"]);
+  batch[4].outcome="ok";
+  batch[3].requiredDelivery=true;
+  batch[3].terminal="response_failed";
+  assert.deepEqual(split(batch),["PASS","FAIL","FAIL","FAIL"]);
+});
+
+test("D21 separates session and turn counts and carries global gaps through all turns",()=>{
+  const scopes={execution:{failed:["1:tool_failure"],missing:["0:host_binding"]},
+    cleanup:{failed:["2:delete_mismatch"],missing:["legacy_operation_ids"]}};
+  const dimensions=judgeD21Dimensions([host,host,host],{reconciled:false},scopes);
+  assert.deepEqual(dimensions.execution.perTurn,["BLOCKED","FAIL","PASS"]);
+  assert.deepEqual(dimensions.cleanup.perTurn,["BLOCKED","BLOCKED","FAIL"]);
+  const stats=summarizeD21Dimensions([{dimensions}]);
+  assert.deepEqual(stats.answer.sessions,{PASS:1,FAIL:0,BLOCKED:0});
+  assert.deepEqual(stats.execution.turns,{PASS:1,FAIL:1,BLOCKED:1});
+  assert.deepEqual(stats.cleanup.sessions,{PASS:0,FAIL:1,BLOCKED:0});
+  const unknown=judgeD21Dimensions([],{},null);
+  assert.ok(Object.values(unknown).every(x=>x.verdict==="BLOCKED"));
+});
+
+test("D21 dimensions never exempt a failed audit or consume a verified provider retry",()=>{
+  const audit={required:true,reconciled:true,failedCallsThisTurn:0};
+  const dimensions=judgeD21Dimensions([host],audit);
+  const first={scenarioId:"s",attemptId:"a",outcome:"correct",audit,dimensions};
+  const classify=attempts=>classifyProviderErrors(attempts).scenarios.s.verdict;
+  assert.equal(classify([{...first,audit:{...audit,failedCallsThisTurn:1}}]),"FAIL");
+  assert.equal(classify([{...first,audit:{...audit,reconciled:false}}]),"BLOCKED");
+  assert.equal(classify([{...first,dimensions:{...dimensions,cleanup:undefined}}]),"BLOCKED");
+  const attempts=Array.from({length:10},(_,i)=>({...first,attemptId:"a"+i,planItemId:"p"+i}));
+  const error={...first,attemptId:"error",planItemId:"p0",outcome:"error",statusCode:429,timestamp:1,
+    dimensions:judgeD21Dimensions([{...host,ok:false,finalAnswer:""}],audit)};
+  attempts[0].retryOf="error";
+  const result=classifyProviderErrors([error,...attempts]);
+  assert.equal(result.scenarios.s.verdict,"OK");
+  assert.equal(result.attempts[0].judgmentSample,false);
+  assert.equal(result.scenarios.s.providerErrorCount,1);
+});
+
+test("D21 P8–P11 adds only dimensions to the previous 60 bound samples and preserves all audit causes",()=>{
+  const read=name=>JSON.parse(readFileSync(new URL(
+    "../../../docs/qa/uat/suites/api-source-mcp/runs/2026-12-28-d21-"+name+".json",import.meta.url),"utf8"));
+  const before=read("steps"),after=read("dimensions");
+  assert.equal(after.baselineEligible,false);
+  assert.equal(after.diagnosticOnly,true);
+  assert.equal(after.rule,"REQ-0207/D21/2026-12-28.3");
+  for(const run of Object.values(after.runs)){
+    assert.equal(run.samples.length,15);
+    assert.equal(run.turns,33);
+    assert.deepEqual(run.dimensions,summarizeD21Dimensions(run.samples));
+    delete run.dimensions;
+    for(const s of run.samples){
+      const {answer,execution,cleanup}=s.dimensions;
+      const axes=[answer,execution,cleanup];
+      for(const axis of axes)assert.equal(axis.perTurn.length,s.decisions.length);
+      assert.deepEqual([...execution.failed,...cleanup.failed].sort(),s.audit.failed.slice().sort());
+      assert.deepEqual(new Set([...execution.missing,...cleanup.missing]),new Set(s.audit.missing));
+      assert.equal(s.classification,axes.some(a=>a.verdict==="FAIL")?"FAIL":"BLOCKED");
+      delete s.dimensions;
+    }
+  }
+  assert.deepEqual({...after,rule:before.rule},before);
 });
 
 test("no scalar-only approval, result borrowing or duplicate RPC pairing",()=>{
