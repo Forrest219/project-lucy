@@ -6,6 +6,8 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [业务日完整性与缺批提示](lucy-20261228-daily-completeness-plan.md) | REQ-0350 · S2｜[终审](../reviews/2026-12-28-lus001-round1-final-review.md)通过，待开发授权 · [Spec](../specs/lucy-20261228-daily-completeness-spec.md) · [测试套件](../qa/uat/suites/lus001-daily-analysis/suite.md) |
+| [首问转周期需求与对账依据移交](lucy-20261228-recurring-intent-plan.md) | REQ-0351 · S2｜[终审](../reviews/2026-12-28-lus001-round1-final-review.md)通过，待开发授权 · [Spec](../specs/lucy-20261228-recurring-intent-spec.md) · [测试套件](../qa/uat/suites/lus001-daily-analysis/suite.md) |
 | [上游只读 API 直连与 MCP 问数 Plan](lucy-20261227-api-source-mcp-plan.md) | REQ-0207 · v0.47.0 核心候选 · S4.2｜UAT 返工 · [S2 终审](../reviews/2026-12-27-req0207-api-source-mcp-s2-review.md) · [Spec](../specs/lucy-20261227-api-source-mcp-spec.md) · [UAT](../qa/uat/suites/api-source-mcp/suite.md) |
 | [数据加工与运行追踪计划](lucy-20261228-modeling-observation-plan.md) | REQ-0342 · S5｜[Spec](../specs/lucy-20261228-modeling-observation-spec.md)，导航已确认，终稿已确权，开发授权已获得，隔离联合验收通过 |
 | [审计测试夹具清理 Plan](lucy-20261228-audit-fixture-cleanup-plan.md) | REQ-0337 · S5｜v1.0 SC-01～05 通过，2026-12-28 工程合同已收口。[工程验收](../reviews/2026-12-28-req0337-independent-review.md) · [Spec](../specs/lucy-20261228-audit-fixture-cleanup-spec.md) |

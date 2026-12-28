@@ -5,7 +5,7 @@
 | 稳定 ID | REQ-0350 |
 | 类型 | 需求 |
 | 优先级 | P0（联合迭代 P0-1） |
-| 阶段 | S0，未排版本，尚无独立 Spec |
+| 阶段 | S2，未排版本 · [独立终审](../../reviews/2026-12-28-lus001-round1-final-review.md) · [Spec](../../specs/lucy-20261228-daily-completeness-spec.md) · [Plan](../../plans/lucy-20261228-daily-completeness-plan.md) |
 | 授权边界 | 2026-12-28 委托登记与规划，开发和发布另行授权 |
 | 对应任务 | [LUS-001](../../stories/LUS-001-query-to-daily-analysis.md) · Moz US-055 · [联合验收 T5、T6](../../qa/uat/suites/lus001-daily-analysis/cases.md) |
 
@@ -21,6 +21,6 @@
 
 **验收样例**　给定 A 完整、B 仅收款，当分析师问 B 的变化，应说明缺退款及最后完整日，不给出增长结论。无关同步不得改变判定。确认零退款时可回答 1,100 元，原批补齐后应为 870 元。旧的获准历史仍可查。
 
-**边界**　谁认定批次完整及何时截止待确认。保留只读问数，不引入在线同步跑批。沿用[联合计划的愿景与架构对齐](../../roadmap/lucy-20261228-lus001-joint-iteration.md)。
+**边界**　试点由来源负责人按业务日分项确认，实际责任人与截止约定须在开工前落实。保留只读问数，不引入在线同步跑批。沿用[联合计划的愿景与架构对齐](../../roadmap/lucy-20261228-lus001-joint-iteration.md)。
 
 [返回需求池](../README.md)

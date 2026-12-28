@@ -1,5 +1,7 @@
 # docs/ 文档地图
 
+第一轮设计　[REQ-0350](specs/lucy-20261228-daily-completeness-spec.md) [P0-1 计划](plans/lucy-20261228-daily-completeness-plan.md) · [REQ-0351](specs/lucy-20261228-recurring-intent-spec.md) [P0-2 计划](plans/lucy-20261228-recurring-intent-plan.md) · [共同合同](design/lus001-round1-contract.md) · [独立终审](reviews/2026-12-28-lus001-round1-final-review.md)
+
 Lucy × Moz 每日分析　[价值评估](reviews/2026-12-28-lus001-value-review.md) · [联合迭代计划](roadmap/lucy-20261228-lus001-joint-iteration.md) · [端到端验收](qa/uat/suites/lus001-daily-analysis/suite.md)
 
 产品迭代参考　[用户故事库与写法](stories/README.md) · [从 Lucy 问数到 Moz 定时加工再分析](stories/LUS-001-query-to-daily-analysis.md)

@@ -8,7 +8,7 @@
 | 入口 | [夹具](fixtures.md) · [用例 T1～T7](cases.md) · [测试台](../../INDEX.md) |
 | 状态 | NOT RUN，首轮尚未执行，旧观测套件结果不移用 |
 
-**风险分级**　真实前台 WebUI、管理 API、纯 MCP，mip local。当前只登记业务验收，实际实施按[分级规则](../../../../governance/spec-and-ledger-governance.md#mip-分级验收)复核。若影响共享缓存、调度、权限热路径或问询性能承诺，升为 mip linked，关联[专项](../mcp-inquiry-performance/suite.md)实际跑次，局部结果不能替代。
+**风险分级**　真实前台 WebUI、管理 API、纯 MCP，第一轮按 mip linked 关联问数专项。当前只登记业务验收，实际实施按[分级规则](../../../../governance/spec-and-ledger-governance.md#mip-分级验收)复核。若影响共享缓存、调度、权限热路径或问询性能承诺，维持 mip linked，关联[专项](../mcp-inquiry-performance/suite.md)实际跑次，局部结果不能替代。
 
 ## 证据与计时
 
@@ -21,3 +21,14 @@
 用真实 MCP 宿主留存调用次数、结果、首字和总耗时。与同环境、同身份、同输入的基线对照。管理端发布和观察用真实前台浏览器，导航至核心内容可用即时计时，API 时间另列。记录首问到首次可查时间、次日复问耗时、人工操作次数、迟到与恢复耗时。报告时区和截止时间必须可核对。
 
 证据归 `runs/<日期>-<配对候选>/report.md`，引用 Moz 同候选脱敏证据。总判定只在[测试台](../../INDEX.md)更新，同步[勾连表](../../../../governance/e2e-ledger.md)，按[验收约定](../../CONVENTIONS.md)处理首败、阻塞和复验。各原合同独立判定。
+
+## 第一轮配对检查 · NOT RUN
+
+[REQ-0350](../../../../specs/lucy-20261228-daily-completeness-spec.md) [P0-1 计划](../../../../plans/lucy-20261228-daily-completeness-plan.md) · [REQ-0351](../../../../specs/lucy-20261228-recurring-intent-spec.md) [P0-2 计划](../../../../plans/lucy-20261228-recurring-intent-plan.md) · [共同合同](../../../../design/lus001-round1-contract.md)
+
+| 范围 | 两端配对 | 联合证据 |
+|---|---|---|
+| P0-1 | REQ-0350 SC-01～06 × M15-1～5 | T6 各组逐一保留授权、业务日和实际产出绑定，缓存未过期时撤销也立即失效。T5 只验日期和证据不足暂缓比较 |
+| P0-2 | REQ-0351 SC-01～06 × M16-1～6 | T1 首问可用。T2 同一原号串联准备、丢回执、重查、重试、待确认、确认及过期，核对一个任务、一个产品、零加工 |
+
+两项都跑共同合同的版本组合。记录首败与恢复，拒绝和正常路径分别判定。第一轮检查不替代 T3、T4、完整 T5、T7 或整套判定。

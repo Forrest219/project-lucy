@@ -58,3 +58,9 @@
 按[产品愿景](../governance/vision.md) §1、§5、§6，消费侧 Agent 保持纯 MCP 可用，治理侧审核来源、访问和发布。加工与调度在 Moz 执行，Lucy 沿用单来源问数。保留加工关闭时的独立查询。四类[用户画像](../governance/user-personas.md)分别看决策依据（问数方 T1、T5）、授权收窄（治理方 T3、T7）、调度与恢复（运维方 T4、T6）和晨会结论（管理层 T5、T6）。
 
 按[产品架构框架](lucy-20261212-product-architecture-framework.md) AR-01～06 核对三类接口。能力声明沿用已登记的目录、查询、移交、状态、预演及暂存入口，本轮未新增 MCP 工具、导航或角色。授权与裁决分别核对查询、加工、独立审批和消费，不靠交接号授予权限。生效与证据分别核对运行、发布、查询及撤权。若实施需要修改现有协议，先列明旧客户端降级与授权差集，沿用既有评审流程。原合同归各 REQ，双方计划按价值顺序与 T 编号同步，联合判定只查[测试台](../qa/uat/INDEX.md)。
+
+## 第一轮设计范围
+
+[REQ-0350](../specs/lucy-20261228-daily-completeness-spec.md) [P0-1 计划](../plans/lucy-20261228-daily-completeness-plan.md) · [REQ-0351](../specs/lucy-20261228-recurring-intent-spec.md) [P0-2 计划](../plans/lucy-20261228-recurring-intent-plan.md) · [共同合同](../design/lus001-round1-contract.md) · [独立终审](../reviews/2026-12-28-lus001-round1-final-review.md)
+
+先判昨天是否可信，再让本人把首问交给协作人。A、B 独立协商和撤回，B 直接使用受控首问，无须等待 A 的产品建成。本轮到需求确认和对照可定位为止。P0-3 另立首批核对设计，P0-4～6 沿原规划。未排版本，未授权开发。

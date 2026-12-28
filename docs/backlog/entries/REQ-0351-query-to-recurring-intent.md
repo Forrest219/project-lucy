@@ -5,7 +5,7 @@
 | 稳定 ID | REQ-0351 |
 | 类型 | 需求 |
 | 优先级 | P0（联合迭代 P0-2、P0-3） |
-| 阶段 | S0，未排版本，尚无独立 Spec |
+| 阶段 | S2，未排版本 · [独立终审](../../reviews/2026-12-28-lus001-round1-final-review.md) · [Spec](../../specs/lucy-20261228-recurring-intent-spec.md) · [Plan](../../plans/lucy-20261228-recurring-intent-plan.md) |
 | 授权边界 | 2026-12-28 委托登记与规划，开发和发布另行授权 |
 | 对应任务 | [LUS-001](../../stories/LUS-001-query-to-daily-analysis.md) · Moz US-056 · [联合验收 T1、T2、T3](../../qa/uat/suites/lus001-daily-analysis/cases.md) |
 
@@ -21,6 +21,6 @@
 
 **验收样例**　给定按渠道的首问，当用户明确安排每日更新，能核对成功日、范围、日粒度、时区、基准和待办角色。仅准备时不声称已排程，迟到回执按原号查。对账必须能检出合计相同的错组。缺加工权时保留合法首问。
 
-**边界**　汇总基准的批准与保留期限待定。不给后台自动发权，不传明细或凭据，不强制合并相似问句。沿用[联合计划的愿景与架构对齐](../../roadmap/lucy-20261228-lus001-joint-iteration.md)。
+**边界**　试点由获准保管人登记，最长 24 小时。当前 Spec 仅覆盖 P0-2，P0-3 的错组对账另行设计。不给后台自动发权，不传明细或凭据，不强制合并相似问句。沿用[联合计划的愿景与架构对齐](../../roadmap/lucy-20261228-lus001-joint-iteration.md)。
 
 [返回需求池](../README.md)
