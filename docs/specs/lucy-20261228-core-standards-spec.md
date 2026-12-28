@@ -6,7 +6,7 @@
 | 日期 / 基线 | 2026-12-28 · origin/main @ 7b2059f11 |
 | 稳定 ID | [REQ-0334](../backlog/entries/REQ-0334-core-standards.md) · [实施计划](../plans/lucy-20261228-core-standards-plan.md) |
 | 阶段 | S3 |
-| 状态 | S3｜v0.3 终稿已确权，开发授权已获得。2026-12-28 [独立终审](../reviews/2026-12-28-req0334-s2-independent-review.md)，两项阻断均闭合。[工程验收](../reviews/2026-12-28-req0334-engineering-acceptance.md)待远端复验 |
+| 状态 | S3｜v0.3 终稿已确权，开发授权已获得。2026-12-28 [独立终审](../reviews/2026-12-28-req0334-s2-independent-review.md)，两项阻断均闭合。[工程验收](../reviews/2026-12-28-req0334-engineering-acceptance.md)已执行，PR #285 复验受阻，D4 未闭合 |
 | 授权边界 | 2026-12-28 委托人明示授予 REQ-0334 S3 开发授权，按确权合同实施四批并验收。SC-10 另确认文档站断点。无运行导航变更或发布授权。 |
 | 目标版本 | —（跨版本工程治理，不入既有核心分母） |
 | 台账号 | 无 |
