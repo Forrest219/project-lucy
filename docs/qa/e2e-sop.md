@@ -112,6 +112,7 @@ flowchart TB
 | 目标环境 | 分表必须写明 `WEBUI_BASE` / `MCP_BASE`；**禁止** WebUI 与 MCP 跨实例混用 |
 | 参数表 | 主题类分表用参数表（CONN_ID、SCHEMA、SMOKE_IDS…）；WebUI 分表用 fixture / selector 契约 |
 | 产物 | 过程文件默认 `inbox/`；正式报告带元数据表 |
+| 数据比对 | 各分表遵循[确定性脚本比对规则](../governance/DEVELOPMENT.md#data-comparison)，保留可复跑的逐项差异 |
 | 阻断 | 分表内任一步失败即停，从失败 Phase 续跑，不跳过门禁 |
 | 与三层关系 | Runtime / Platform / Business eval 仍相互不可替代；分表只声明自己覆盖哪些层 |
 
