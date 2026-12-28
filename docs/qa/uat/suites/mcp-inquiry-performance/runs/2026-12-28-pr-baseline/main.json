@@ -1,0 +1,265 @@
+{
+  "source": "mip-my79mss5-atut4p",
+  "candidate": "git:89ac6d238c7c0e7ce25560b081b563391c836f31",
+  "evidence": "sha256:27379059f63f8f5a65de8b683179f1fd89a7edbe8de59edcc058259ad1cef562",
+  "original": "SEED_ONLY",
+  "baseline": "dcf23f7f37e91424fe7b3deb05c3cd78f05df956d95fc2b2017e361d92c8ed52",
+  "replay": "PASS",
+  "rows": [
+    {
+      "id": "SIMPLE_WARM",
+      "n": 20,
+      "absolute": "PASS",
+      "verdict": "PASS",
+      "reasons": [],
+      "deltas": {
+        "p95Ms": {
+          "baselineMs": 778.8660000000382,
+          "currentMs": 605.1260000001639,
+          "deltaMs": -173.73999999987427,
+          "ratio": -0.22306789614627645
+        }
+      }
+    },
+    {
+      "id": "FOLLOW_WARM",
+      "n": 20,
+      "absolute": "PASS",
+      "verdict": "PASS",
+      "reasons": [],
+      "deltas": {
+        "p95Ms": {
+          "baselineMs": 2044.875,
+          "currentMs": 1564.9769999999553,
+          "deltaMs": -479.8980000000447,
+          "ratio": -0.23468329359987516
+        }
+      }
+    },
+    {
+      "id": "FOLLOW_REGION_WARM",
+      "n": 20,
+      "absolute": "PASS",
+      "verdict": "PASS",
+      "reasons": [],
+      "deltas": {
+        "p95Ms": {
+          "baselineMs": 2174.5740000000224,
+          "currentMs": 1511.7900000000373,
+          "deltaMs": -662.7839999999851,
+          "ratio": -0.3047879722649026
+        }
+      }
+    },
+    {
+      "id": "FOLLOW_JOIN_WARM",
+      "n": 20,
+      "absolute": "PASS",
+      "verdict": "PASS",
+      "reasons": [],
+      "deltas": {
+        "p95Ms": {
+          "baselineMs": 2197.7750000000233,
+          "currentMs": 1634.7129999999888,
+          "deltaMs": -563.0620000000345,
+          "ratio": -0.2561963804302208
+        }
+      }
+    },
+    {
+      "id": "JOIN_WARM",
+      "n": 20,
+      "absolute": "PASS",
+      "verdict": "PASS",
+      "reasons": [],
+      "deltas": {
+        "p95Ms": {
+          "baselineMs": 728.6459999999497,
+          "currentMs": 575.4320000000298,
+          "deltaMs": -153.2139999999199,
+          "ratio": -0.2102722035116236
+        }
+      }
+    },
+    {
+      "id": "DENIAL_NO_QUERY_WARM",
+      "n": 20,
+      "absolute": "PASS",
+      "verdict": "PASS",
+      "reasons": [],
+      "deltas": {
+        "p95Ms": {
+          "baselineMs": 28.386999999987893,
+          "currentMs": 21.334000000031665,
+          "deltaMs": -7.052999999956228,
+          "ratio": -0.24845880156266023
+        }
+      }
+    },
+    {
+      "id": "DENIAL_READONLY_OPS_WARM",
+      "n": 20,
+      "absolute": "PASS",
+      "verdict": "PASS",
+      "reasons": [],
+      "deltas": {
+        "p95Ms": {
+          "baselineMs": 50.09999999997672,
+          "currentMs": 24.631999999983236,
+          "deltaMs": -25.46799999999348,
+          "ratio": -0.5083433133733596
+        }
+      }
+    },
+    {
+      "id": "DENIAL_OPS_SUPERSTORE_WARM",
+      "n": 20,
+      "absolute": "PASS",
+      "verdict": "PASS",
+      "reasons": [],
+      "deltas": {
+        "p95Ms": {
+          "baselineMs": 47.76800000004005,
+          "currentMs": 42.700999999884516,
+          "deltaMs": -5.067000000155531,
+          "ratio": -0.10607519678762525
+        }
+      }
+    },
+    {
+      "id": "DENIAL_FROZEN_W0_WARM",
+      "n": 20,
+      "absolute": "PASS",
+      "verdict": "PASS",
+      "reasons": [],
+      "deltas": {
+        "p95Ms": {
+          "baselineMs": 66.1830000000773,
+          "currentMs": 46.56400000001304,
+          "deltaMs": -19.61900000006426,
+          "ratio": -0.29643564057297717
+        }
+      }
+    },
+    {
+      "id": "DENIAL_UNKNOWN_JOIN_WARM",
+      "n": 20,
+      "absolute": "PASS",
+      "verdict": "PASS",
+      "reasons": [],
+      "deltas": {
+        "p95Ms": {
+          "baselineMs": 45.13000000000466,
+          "currentMs": 21.343999999808148,
+          "deltaMs": -23.78600000019651,
+          "ratio": -0.5270551739462453
+        }
+      }
+    },
+    {
+      "id": "DENIAL_CROSS_CONN_WARM",
+      "n": 20,
+      "absolute": "PASS",
+      "verdict": "PASS",
+      "reasons": [],
+      "deltas": {
+        "p95Ms": {
+          "baselineMs": 49.97100000001956,
+          "currentMs": 28.023999999975786,
+          "deltaMs": -21.947000000043772,
+          "ratio": -0.43919473294581224
+        }
+      }
+    },
+    {
+      "id": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+      "n": 20,
+      "absolute": "PASS",
+      "verdict": "PASS",
+      "reasons": [],
+      "deltas": {
+        "p95Ms": {
+          "baselineMs": 842.0349999999162,
+          "currentMs": 610.5080000001471,
+          "deltaMs": -231.52699999976903,
+          "ratio": -0.27496125457943205
+        }
+      }
+    },
+    {
+      "id": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+      "n": 20,
+      "absolute": "PASS",
+      "verdict": "PASS",
+      "reasons": [],
+      "deltas": {
+        "p95Ms": {
+          "baselineMs": 819.3180000000866,
+          "currentMs": 614.4500000001863,
+          "deltaMs": -204.86799999990035,
+          "ratio": -0.25004699030154187
+        }
+      }
+    },
+    {
+      "id": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+      "n": 20,
+      "absolute": "PASS",
+      "verdict": "PASS",
+      "reasons": [],
+      "deltas": {
+        "p95Ms": {
+          "baselineMs": 907.7430000000168,
+          "currentMs": 579.566000000108,
+          "deltaMs": -328.17699999990873,
+          "ratio": -0.36153074163050847
+        }
+      }
+    },
+    {
+      "id": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+      "n": 20,
+      "absolute": "PASS",
+      "verdict": "PASS",
+      "reasons": [],
+      "deltas": {
+        "p95Ms": {
+          "baselineMs": 879.2400000001071,
+          "currentMs": 791.9110000000801,
+          "deltaMs": -87.32900000002701,
+          "ratio": -0.0993232791956876
+        }
+      }
+    },
+    {
+      "id": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+      "n": 20,
+      "absolute": "PASS",
+      "verdict": "PASS",
+      "reasons": [],
+      "deltas": {
+        "p95Ms": {
+          "baselineMs": 906.109000000055,
+          "currentMs": 555.0670000000391,
+          "deltaMs": -351.04200000001583,
+          "ratio": -0.3874169663914546
+        }
+      }
+    },
+    {
+      "id": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+      "n": 20,
+      "absolute": "PASS",
+      "verdict": "PASS",
+      "reasons": [],
+      "deltas": {
+        "p95Ms": {
+          "baselineMs": 1671.6139999999432,
+          "currentMs": 1098.0679999999702,
+          "deltaMs": -573.545999999973,
+          "ratio": -0.34310911490331647
+        }
+      }
+    }
+  ]
+}

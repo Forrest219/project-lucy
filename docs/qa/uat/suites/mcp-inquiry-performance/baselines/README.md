@@ -4,7 +4,13 @@
 |---|---|
 | 归属 | [P1-78 Spec](../../../../../specs/lucy-20261123-mcp-inquiry-performance-baseline-spec.md) §6.1–§6.3 ／ [Plan](../../../../../plans/lucy-20261123-mcp-inquiry-performance-baseline-plan.md) Task 2 |
 | 合同 | 字段唯一真源＝Spec §6.2；实现＝`scripts/e2e/lib/mcp-inquiry-performance-evidence.mjs` |
-| 当前状态 | **空目录**。尚无正式基线，也无 `LATEST.json`。首个正式基线须经委托人具名接受后才写入。 |
+| 当前状态 | GitHub PR 轻量档已建立[独立认可指针](pr/LATEST.json)，见[取样与复算记录](../runs/2026-12-28-pr-baseline/report.md)。正式档根目录仍无 `LATEST.json`，历史候选保持 SEED_ONLY。 |
+
+## CI 的 PR 轻量档
+
+`pr/LATEST.json` 只供 GitHub Ubuntu 24.04 x64、PR lite、MCP 单测程使用。主干推送与 PR 复用相同配置。CI 选中实测时显式传入 `--ci-baseline`，按指针摘要读取文件，用 `pr/seed/` 的原始记录重算。执行结果须完整覆盖全部场景及合法对照，原始样本和运行摘要须与已认可记录的分组、指纹和 P95 一致。候选提交和跑次标识可变化，候选耗时按 D8 逐组比较。普通跑次只读，不能覆写基线。
+
+基线对象沿用 `acceptBaseline` 的认可标记。其作用域仅限 PR 轻量档。该档证据不能供正式 nightly、真实 Agent、出包或升级使用。更新须使用独立来源、重算和具名接受，禁止按当前失败结果重选基线或修改阈值。
 
 ## 1. 这里放什么
 

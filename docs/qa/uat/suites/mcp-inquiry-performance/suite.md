@@ -8,7 +8,7 @@
 | 合同 | [Spec](../../../../specs/lucy-20261123-mcp-inquiry-performance-baseline-spec.md) · [Plan](../../../../plans/lucy-20261123-mcp-inquiry-performance-baseline-plan.md) |
 | 剧本 | [用例](cases.md) · [夹具](fixtures.md) · [跑次槽](runs/README.md) |
 | 运行环境 | 本机隔离 Docker compose、真实 KTX／数据库、Public MCP、≥1 真实 Agent；全局规模档须先通过规模基线断言 |
-| 当前判定 | [测试台](../../INDEX.md) **SEED_ONLY**，保留[正式 nightly 失败记录](runs/2026-12-08-kscc-nightly-record.md)。分级不改变跑次结论。 |
+| 当前判定 | [测试台](../../INDEX.md) **SEED_ONLY**，保留[正式 nightly 失败记录](runs/2026-12-08-kscc-nightly-record.md)。分级不改变跑次结论。GitHub PR 轻量档的[基线与独立复算](runs/2026-12-28-pr-baseline/report.md)单列。 |
 
 **增量复核**　日常功能按[实际影响分级](../../../../governance/DEVELOPMENT.md#mip-分级验收)。专项保留原始判定，逐项另附[配对归因](../../../../plans/lucy-20261216-mip-regression-attribution-plan.md)。PR lite 通过不覆盖真实 Agent。独立复核只针对绑定提交和场景。
 
