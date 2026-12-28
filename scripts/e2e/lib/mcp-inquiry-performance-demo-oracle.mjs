@@ -9,6 +9,8 @@ const JOIN = "sql:demo-mysql.superstore_orders_people_by_region";
 const MOM = "sql:demo-mysql.superstore_orders.sales_2025_11_12_mom";
 const REGION = "sql:demo-mysql.superstore_orders.sales_2025_11_by_region_margin";
 const PATH = "sql:demo-mysql.superstore_declared_joins_path";
+const EAST_TECH = "sql:demo-mysql.superstore_orders.row_count_year_2025_east_technology";
+const YEAR_OVER_YEAR = "sql:demo-mysql.superstore_orders.sales_2024_2025_yoy";
 const fixture = new URL("../../../examples/docker-demo/mysql/01-init.sql", import.meta.url);
 let expected;
 
@@ -53,9 +55,15 @@ function loadReference() {
     const people = "LEFT JOIN superstore_people p ON o.region = p.region";
     const returns = "LEFT JOIN superstore_returns r ON o.order_id = r.order_id";
     const nov = "WHERE o.order_date >= '2025-11-01' AND o.order_date < '2025-12-01'";
+    const annual = (year) => rows(`SELECT ${sales} ${orders} WHERE o.is_deleted = 0
+      AND o.order_date >= '${year}-01-01' AND o.order_date < '${year + 1}-01-01'`);
     const totalNov = rows(`SELECT ${sales} ${orders} ${nov}`);
     return {
       fixtureDigest: `sha256:${createHash("sha256").update(sql).digest("hex")}`,
+      [EAST_TECH]: [rows(`SELECT COUNT(*) AS row_count ${orders} WHERE o.is_deleted = 0
+        AND o.order_date >= '2025-01-01' AND o.order_date < '2026-01-01'
+        AND o.region = 'East' AND o.category = 'Technology'`)],
+      [YEAR_OVER_YEAR]: [annual(2024), annual(2025)],
       [GROUP]: [rows(`SELECT o.region, COUNT(DISTINCT o.order_id) AS order_count, SUM(o.profit)/SUM(o.sales) AS profit_margin ${orders} GROUP BY o.region`)],
       [YEAR]: [rows(`SELECT ${sales} ${orders} WHERE o.order_date >= '2025-01-01' AND o.order_date < '2026-01-01'`)],
       [CATEGORY]: [rows(`SELECT COUNT(DISTINCT o.order_id) AS order_count ${orders} WHERE o.category = 'Furniture'`)],
@@ -73,6 +81,14 @@ function loadReference() {
   } finally {
     db.close();
   }
+}
+
+// Read the same independent fixture aggregates for the natural-language
+// Agent answers. Callers get a private copy, never the cached reference.
+export function getDemoReference(ref) {
+  if (![GROUP, YEAR, CATEGORY, JOIN, MOM, REGION, PATH, EAST_TECH, YEAR_OVER_YEAR].includes(ref)) return null;
+  expected ??= loadReference();
+  return structuredClone(expected[ref]);
 }
 
 function sameValue(key, actual, value) {

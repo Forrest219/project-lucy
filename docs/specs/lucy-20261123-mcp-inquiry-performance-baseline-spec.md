@@ -10,17 +10,21 @@
 | 功能编号 / 优先级 | **P1-78／REQ-030-099**；**P0（核心体验／发布底线）**；独立出包／升级门禁，不改变 0.30 既有核心分母 |
 | 台账号 | 无 |
 | 阶段 | S4 |
-| 状态 | S4｜v1.0。实现已落地，待验收。正式流程接入真实 Agent，LONG_FOLLOW 复用同一 SOAK 跑次的证据，Docker 保留升级接入 PRE／POST 对照。本地隔离 Docker 的受限身份真实问询和同进程同会话两轮冒烟已验证。测试台总判定 [SEED_ONLY](../qa/uat/INDEX.md)。正式基线、完整压力与长追问跑次、无人值守证据及发布取证结论待验收。2026-12-09 委托人裁定 NO-GO：本轮维持暂不发跑次，本机 Docker 宿主干净窗口保留给批次 1／2，复跑与 Release Gate 指针时机另定。 |
+| 状态 | S4｜v1.0。实现已落地，待验收。正式流程接入真实 Agent，LONG_FOLLOW 复用同一 SOAK 跑次的证据，Docker 保留升级接入 PRE／POST 对照。本地隔离 Docker 的受限身份真实问询和同进程同会话两轮冒烟已验证。测试台总判定 [SEED_ONLY](../qa/uat/INDEX.md)。正式基线、完整压力与长追问跑次、无人值守证据及发布取证结论待验收。2026-12-28 委托人恢复正式性能验收，覆盖 12 月 9 日的暂缓安排。历史跑次保留原判，未取得独立实测前维持 S4。 |
 | 授权边界 | 2026-11-24 终稿已确权（[终审记录](../reviews/2026-11-24-p1-78-mcp-inquiry-performance-final-review.md)及委托人明示确认）。2026-11-26 已授权基建、基线跑次和持续调度。2026-12-02 委托人授权补齐正式真实 Agent、同跑次长链复用和 Docker 升级 PRE／POST 接线并验证。范围限测量、证据与门禁。 |
 | 需求 / 总账 | [REQ-030-099](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md#req-030-099mcp-问询端到端性能基准与持续门禁) · [P1-78](../plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md) |
 | 计划 / 测试台 | [Plan](../plans/lucy-20261123-mcp-inquiry-performance-baseline-plan.md) · [`UAT-SUITE-MCP-INQUIRY-PERF`](../qa/uat/suites/mcp-inquiry-performance/suite.md)（[INDEX](../qa/uat/INDEX.md) 当前为 SEED_ONLY） |
 | 实施主体 | `scripts/e2e/` 性能测程、判定器和证据校验器；`scripts/uat/` 隔离 Docker 测程；`.github/workflows/` 持续调度；测试台。不得修改 KTX 源码或 Lucy 产品运行路径。 |
 | 关联合同 | [P1-67 用户旅程性能门禁](lucy-20261120-user-journey-performance-gate-spec.md) · [P1-53 升级兼容](lucy-20261118-mcp-upgrade-compatibility-spec.md) · [**P1-54 题库（语义来源）**](lucy-20261118-mcp-upgrade-question-bank-spec.md) · [**P1-79 长追问题组（长链题目来源）**](lucy-20261123-long-followup-question-pack-spec.md) · [P1-34 大 Schema 接入（表夹具来源）](lucy-20261115-large-schema-ingestion-spec.md) · [全局规模基线（初始化数据来源，含 §1.1 MCP-PERF profile）](../qa/uat/scale-baseline.md) · [P1-37 体验韧性](lucy-20261116-mcp-ux-resilience-spec.md) · [P1-75 长尾治理](lucy-20261123-interactive-read-resilience-spec.md) · [P1-36 阶段记录](lucy-20261116-trace-span-ledger-spec.md) |
 
+## 正式性能验收续办（2026-12-28）
+
+委托人授权并行修复并复测既有 nightly、真实 Agent 和发布档。保留原题、预算、样本下限和身份范围，按[正式基线流程](../qa/uat/suites/mcp-inquiry-performance/baselines/README.md)归档。授权范围限于测程和验收，不涉及生产变更、客户制品推送或发布放行。
+
 ## v0.45.0 P1-B 优化设计（2026-12-12）
 
 - 计划版本：**v0.45.0**；批次：**P1-B**；文档版本：**v1.1-draft**。2026-12-12 委托人批准套件文档优化及计划标记。本次 P1-B 增量仅获 Spec／Plan 文档授权，不授权本增量开发、配置写入或 UAT；既有授权与证据仅覆盖原范围，不能推定本差集已实现。
-- 现值与历史边界：阶段保持 S4，原测程实现及 SEED_ONLY 保留。2026-12-09 NO-GO／暂停新跑次继续有效；本批不解除暂停、不触发真实 Agent、并发、SOAK、LONG_FOLLOW 或 Release Gate，v1.1-draft 只为证据设计增量。
+- 现值与历史边界：阶段保持 S4，原测程实现及 SEED_ONLY 保留。本批设计记录形成时仍执行 2026-12-09 暂缓决定；本批不解除暂停、不触发真实 Agent、并发、SOAK、LONG_FOLLOW 或 Release Gate，v1.1-draft 只为证据设计增量。
 - 设计依据：[MCP 能力体系总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §1.3–1.5、§3。既有四画像定义不变，下表是故事／异议与本条差集的映射，不表示新增角色权限。
 
 ### 四类核心用户与故事／异议

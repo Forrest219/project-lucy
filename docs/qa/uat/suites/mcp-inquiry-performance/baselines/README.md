@@ -6,6 +6,16 @@
 | 合同 | 字段唯一真源＝Spec §6.2；实现＝`scripts/e2e/lib/mcp-inquiry-performance-evidence.mjs` |
 | 当前状态 | GitHub PR 轻量档已建立[独立认可指针](pr/LATEST.json)，见[取样与复算记录](../runs/2026-12-28-pr-baseline/report.md)。正式档根目录仍无 `LATEST.json`，历史候选保持 SEED_ONLY。 |
 
+## 正式 nightly、Agent 和发布档
+
+在同一环境档使用一份正式基线。档内保留独立 MCP、Agent 和压力判定。PR 指针位于 `pr/`，正式指针位于当前目录。不同仓库提交的候选可比较，客户端版本、模型、环境、角色清单、题库、配置和预算必须匹配。升级继续使用同实例 PRE／POST。
+
+1. 从干净源码执行 `node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger nightly --skip-runner`。完成默认档、MCP-PERF 和 R0 检查后，按真实环境设置 `LUCY_MCP_URL`、`MIP_HOST_CONCURRENCY`、`LUCY_E2E_CLAUDE_MODEL`、`MIP_ENVIRONMENT_PROFILE` 和 `MIP_SCALE_PROFILE_SATISFIED=1`。宿主须有 50 路额度。
+2. 运行 `node scripts/e2e/run-mcp-inquiry-performance-formal.mjs --trigger nightly`。首次无认可基线时，完整有效跑次仍为 `SEED_ONLY`，保留非零退出码。保存 `evidence/<runId>/` 下的 `attempts.ndjson` 或其无损 gzip、`formal.json`、`negative-controls.json`、`summary.json`。中断的 `partial.*` 仅供定位。
+3. 执行 `node scripts/uat/mcp-inquiry-performance-formal-baseline.mjs candidate --run-id <runId>`。逐组复核后，执行 `node scripts/uat/mcp-inquiry-performance-formal-baseline.mjs accept --run-id <runId> --candidate-digest <sha256摘要> --accepted-by <接受人>`。保留原始证据，不能只提交指针。再次加载时会复算原始档，拒绝不一致、缺样或篡改。
+4. 重新初始化并执行独立 nightly。发布档另行绑定实际候选镜像摘要，运行 `node scripts/e2e/run-mcp-inquiry-performance-formal.mjs --trigger release --candidate-fingerprint <sha256摘要>`。发布工作流将结果写入 `results/mcp-inquiry-performance.json`，将原始档保存在 `perf-evidence/<runId>/` 下。聚合器核对候选、原始档、负控及基线后复算。测试镜像结果仅适用于该镜像。
+
+
 ## CI 的 PR 轻量档
 
 `pr/LATEST.json` 只供 GitHub Ubuntu 24.04 x64、PR lite、MCP 单测程使用。主干推送与 PR 复用相同配置。CI 选中实测时显式传入 `--ci-baseline`，按指针摘要读取文件，用 `pr/seed/` 的原始记录重算。执行结果须完整覆盖全部场景及合法对照，原始样本和运行摘要须与已认可记录的分组、指纹和 P95 一致。候选提交和跑次标识可变化，候选耗时按 D8 逐组比较。普通跑次只读，不能覆写基线。

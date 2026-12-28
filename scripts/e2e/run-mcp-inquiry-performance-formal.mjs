@@ -2,7 +2,7 @@
 // P1-78: one formal run owns MCP, the real Agent lane, SOAK and its chain evidence.
 import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,17 +15,19 @@ import { runAgentPerformanceJourneys } from "./lib/mcp-inquiry-performance-agent
 import { buildModelFingerprint } from "./lib/mcp-agent-journeys.mjs";
 import { resolveTokenRef } from "./lib/mcp-compatibility-client.mjs";
 import {
-  checkTurnOracle, cleanupChainWorkDir, createChainSessionExecutor, writeMcpConfig
+  cleanupChainWorkDir, createChainSessionExecutor, writeMcpConfig
 } from "./lib/mcp-inquiry-performance-chain-executor.mjs";
 import {
-  buildBaselineCandidate, redactEvidence, scanEvidenceForLeaks, scenarioGroupKey, validateBaseline
+  buildBaselineCandidate, redactEvidence, scanEvidenceForLeaks, scenarioGroupKey, writeFileAtomic
 } from "./lib/mcp-inquiry-performance-evidence.mjs";
 import { planChainInstances, selectChainInstances } from "./lib/mcp-inquiry-performance-soak.mjs";
 import { DEFAULT_PACK_PATH, loadQuestionPack } from "./lib/mcp-inquiry-question-pack.mjs";
-import { AGENT_RELATIVE, aggregatePerformance, median, nearestRank } from "./lib/mcp-inquiry-performance.mjs";
+import { createFormalAgentOracle } from "./lib/mcp-inquiry-performance-agent-oracle.mjs";
+import * as formalBaseline from "./lib/mcp-inquiry-performance-formal-baseline.mjs";
+import { aggregatePerformance } from "./lib/mcp-inquiry-performance.mjs";
 import {
   computeFingerprints, DEFAULT_EVIDENCE_DIR, loadQuestionBank, loadScenarioContract,
-  parseCli, readBaselineDocument, resolveLongFollowPackDependency, runMcpInquiryPerformance,
+  parseCli, verifyPressureEvidence, resolveLongFollowPackDependency, runMcpInquiryPerformance,
   runSoakLongFollowLane, selectScenarios, writeAttemptsNdjson
 } from "./run-mcp-inquiry-performance.mjs";
 
@@ -52,14 +54,40 @@ export function buildFormalRoster(perf, compat) {
     .filter(({ role }) => role !== "lucy_ops_reader")
     .map(({ identityId, role }) => ({ identityId, role, roleClass: ROLE_CLASSES[role] }));
   identities.push({ identityId: "uat_compat_demo_readonly", role: "uat_compat_readonly_mysql", roleClass: "read_only" });
-  const tokens = { ...(perf.tokens ?? {}), uat_compat_demo_readonly: compat.COMPAT_TOKEN_READONLY };
+  const tokens = { ...(perf.tokens ?? {}), uat_compat_demo_readonly: compat.COMPAT_TOKEN_QUERY_ONLY };
   const used = identities.map(({ identityId }) => tokens[identityId]);
-  if (identities.length !== 50 || new Set(identities.map(({ identityId }) => identityId)).size !== 50 ||
+  if (!compat.COMPAT_TOKEN_READONLY?.trim() || used.includes(compat.COMPAT_TOKEN_READONLY) ||
+      identities.length !== 50 || new Set(identities.map(({ identityId }) => identityId)).size !== 50 ||
       new Set(used).size !== 50 || used.some((token) => typeof token !== "string" || !token.trim()) ||
       identities.some(({ roleClass, identityId }) => !roleClass || !/^uat_[a-z_0-9]+$/.test(identityId))) {
     throw new Error("formal flow requires 50 distinct eligible seeded fixture identities and credentials");
   }
   return { identities, tokens, concurrencyTokens: used };
+}
+
+// A and B in the P1-79 pack have narrowly scoped permissions, unlike the
+// JOIN-capable perf identities. Freeze two reserved chain slots before the run.
+// Never swap a credential or add a second conversation mid-run.
+export function buildPressureRoster(perf, compat, roster) {
+  const identities = roster.identities.slice();
+  const tokens = { ...roster.tokens };
+  for (const suffix of ["a", "b"]) {
+    const role = `uat_perf_role_${suffix}`;
+    const index = identities.findIndex(i => i.role === role);
+    const identityId = `uat_compat_chain_${suffix}`;
+    const token = compat[`COMPAT_TOKEN_CHAIN_${suffix.toUpperCase()}`];
+    if (index < 0 || !token?.trim() || Object.values(perf.tokens).includes(token) ||
+        Object.values(compat).filter(value => value === token).length !== 1) {
+      throw new Error("formal pressure requires distinct, dedicated P1-79 fixtures A and B");
+    }
+    identities[index] = { identityId, role: `uat_chain_role_${suffix}`, roleClass: identities[index].roleClass };
+    tokens[identityId] = token;
+  }
+  const selected = Object.fromEntries(identities.map(({ identityId }) => [identityId, tokens[identityId]]));
+  if (identities.length !== 50 || Object.keys(selected).length !== 50 || new Set(Object.values(selected)).size !== 50) {
+    throw new Error("formal pressure requires 50 independent identities");
+  }
+  return { identities, tokens: selected };
 }
 
 export function parseFormalHostEvent(line) {
@@ -75,10 +103,31 @@ export function parseFormalHostEvent(line) {
       .map((block) => ({ type: "tool", name: block.name, hostToolId: block.id }));
   }
   if (event.type === "user") {
-    return blocks.filter((block) => block.type === "tool_result" && block.is_error !== true)
-      .map((block) => ({ type: "tool_result", hostToolId: block.tool_use_id, result: block.content }));
+    return blocks.filter((block) => block.type === "tool_result")
+      .map((block) => ({ type: "tool_result", hostToolId: block.tool_use_id,
+        ...(block.is_error ? { isError: true, result: null } : { result: block.content }) }));
   }
   return null;
+}
+
+export function parseFormalResult({ stdout, exitCode }) {
+  let final = null;
+  const models = new Set();
+  for (const line of stdout.split("\n")) {
+    try {
+      const event = JSON.parse(line);
+      if (event.type === "result") final = event;
+      if (event.type === "assistant" && typeof event.message?.model === "string") models.add(event.message.model.trim());
+    } catch { /* only structured host events count */ }
+  }
+  const model = models.size === 1 ? [...models][0] : "";
+  const ok = exitCode === 0 && final?.is_error !== true && Boolean(final?.result && model);
+  // Preserve only the structured transport receipt, never raw provider output.
+  const providerReceipt = !ok && (final?.api_error_status != null || final?.error)
+    ? { statusCode: Number.isInteger(final.api_error_status) ? final.api_error_status : null,
+      timestamp: final.timestamp ?? null, errorKind: ["connection_reset", "provider_timeout"].includes(final.error) ? final.error : null }
+    : null;
+  return { ok, finalAnswer: ok ? String(final.result) : "", sessionId: final?.session_id ?? null, model, providerReceipt };
 }
 
 export function formalHost(env) {
@@ -104,17 +153,7 @@ export function formalHost(env) {
     },
     parseStreamEvent: parseFormalHostEvent,
     parseResult({ stdout, exitCode }) {
-      let final = null;
-      let model = "";
-      for (const line of stdout.split("\n")) {
-        try {
-          const event = JSON.parse(line);
-          if (event.type === "result") final = event;
-          if (event.type === "assistant" && event.message?.model) model = event.message.model;
-        } catch { /* non-event host output has no evidence value */ }
-      }
-      const ok = exitCode === 0 && final?.is_error !== true && Boolean(final?.result);
-      return { ok, finalAnswer: ok ? String(final.result) : "", sessionId: final?.session_id ?? null, model };
+      return parseFormalResult({ stdout, exitCode });
     }
   };
   const clientFingerprint = `${path.basename(binaryPath)}:${probe.version}`;
@@ -130,20 +169,23 @@ function probeGateway(binaryPath, env) {
     status: probe.status === 0 && /^\d+\.\d+\.\d+/.test(version) ? "ready" : "blocked" };
 }
 
-function safeAttempt(attempt, redaction) {
-  const { turnRecords, ...rest } = attempt;
+export function safeAttempt(attempt, redaction) {
+  const { turnRecords, turns, text, finalAnswer, ...rest } = attempt;
+  const safeTurns = (items) => items.map(({ text, finalAnswer, toolResults, ...turn }) => turn);
   return redactEvidence({
     ...rest,
-    ...(turnRecords ? { turnRecords: turnRecords.map(({ text, finalAnswer, ...turn }) => turn) } : {})
+    ...(Array.isArray(turnRecords) ? { turnRecords: safeTurns(turnRecords) } : {}),
+    ...(Array.isArray(turns) ? { turns: safeTurns(turns) } : {})
   }, redaction);
 }
 
 function worstStatus(statuses) {
+  if (!statuses.every((status) => STATUS_ORDER.includes(status))) return "BLOCKED";
   return statuses.reduce((worst, status) => STATUS_ORDER.indexOf(status) > STATUS_ORDER.indexOf(worst) ? status : worst, "PASS");
 }
 
 export async function runFormalPerformance({ options, runId, contract, questionBank, baseline, host, roster, compat, executor,
-  fingerprints, candidateFingerprint, workDir, env }, deps = {}) {
+  fingerprints, candidateFingerprint, workDir, env, pressureBaseline = baseline?.pressure, pressureRoster = roster }, deps = {}) {
   const mcpRunner = deps.runMcp ?? runMcpInquiryPerformance;
   const agentRunner = deps.runAgent ?? runAgentPerformanceJourneys;
   const pressureRunner = deps.runPressure ?? runSoakLongFollowLane;
@@ -151,22 +193,24 @@ export async function runFormalPerformance({ options, runId, contract, questionB
   const pack = loadQuestionPack(DEFAULT_PACK_PATH);
   const { dependency } = resolveLongFollowPackDependency({ scenario: packScenario, contract, deps: { pack } });
   if (!dependency.ok) throw new Error("the frozen long-follow question pack did not validate");
-  const packPlan = planChainInstances({ pack, identities: roster.identities, runId });
+  const packPlan = planChainInstances({ pack, identities: pressureRoster.identities, runId });
   const chainInstances = selectChainInstances(packPlan.instances, Math.ceil(0.1 * packPlan.plannedChainCount));
   const tokenOf = (id) => roster.tokens[id];
   const git = () => ({ candidateFingerprint });
   const common = { runId, contract, questionBank, git };
   const mcpBaseline = baseline && { scenarios: baseline.scenarios.filter(({ lane }) => lane === "mcp") };
+  const container = env.UAT_LUCY_CONTAINER ??
+    (options.mcpUrl === "http://127.0.0.1:57981/mcp" ? "lucy-mip-uat-lucy-1" : undefined);
   const mcp = await mcpRunner(options, {
     ...common,
-    env: { ...compat, UAT_LUCY_CONTAINER: env.UAT_LUCY_CONTAINER ??
-      (options.mcpUrl === "http://127.0.0.1:57981/mcp" ? "lucy-mip-uat-lucy-1" : undefined) },
-    concurrencyTokens: roster.concurrencyTokens,
+    env: { ...compat, UAT_LUCY_CONTAINER: container },
+    concurrencyTokens: roster.concurrencyTokens, concurrencyIdentities: roster.identities,
     baselineDocument: mcpBaseline,
     digests: { ...fingerprints, candidateFingerprint },
     scaleProfileSatisfied: env.MIP_SCALE_PROFILE_SATISFIED === "1"
   });
 
+  deps.checkpoint?.("mcp", mcp.attempts, mcp);
   const selection = selectScenarios({ contract, trigger: options.trigger });
   const scenarios = selection.scenarios.filter(({ lane }) => lane === "agent+mcp" || lane === "agent");
   const agent = await agentRunner({
@@ -178,15 +222,14 @@ export async function runFormalPerformance({ options, runId, contract, questionB
     tokenForIdentity: tokenOf,
     deps: {
       detection: host.detection,
-      oracleChecker: ({ testCase, turnIndex, finalAnswer, toolResults }) => turnIndex === 0 && !toolResults.length
-        ? { verdict: "unknown", reason: "no real MCP tool result for the initial question" }
-        : checkTurnOracle(testCase.oracle, finalAnswer)
+      oracleChecker: createFormalAgentOracle({ container })
     }
   });
   // The coordinator keeps the lane in its own denominator and baseline key.
   const agentAttempts = agent.attempts.map((attempt) => ({
     ...attempt, scenarioId: `${attempt.scenarioId}::agent`, attemptId: `${attempt.attemptId}::agent`,
-    ...(attempt.retryOf ? { retryOf: `${attempt.retryOf}::agent` } : {})
+    ...Object.fromEntries(["retryOf", "firstAttemptId", "finalAttemptId"]
+      .filter((key) => attempt[key]).map((key) => [key, `${attempt[key]}::agent`]))
   }));
   const baselineByGroup = new Map((baseline?.scenarios ?? []).map((record) => [scenarioGroupKey(record), record]));
   const groups = agent.judgeInput.groups.map((group) => {
@@ -196,6 +239,7 @@ export async function runFormalPerformance({ options, runId, contract, questionB
   });
   const agentVerdict = aggregatePerformance({ tier: "formal", groups });
 
+  deps.checkpoint?.("agent", [...mcp.attempts, ...agentAttempts], agentVerdict);
   const soakScenario = contract.scenarios.find(({ scenarioId }) => scenarioId === "SOAK");
   const questions = new Map(soakScenario.questionRef.map((ref, i) => [
     i === 0 ? "simple" : "complex", questionBank.cases.find(({ id }) => id === ref)
@@ -203,12 +247,12 @@ export async function runFormalPerformance({ options, runId, contract, questionB
   const fingerprint = { ...fingerprints, candidateFingerprint, packDigest: dependency.digest };
   const pressureOptions = { ...options, evidenceDir: null };
   const soak = await pressureRunner({ ...pressureOptions, trigger: "soak" }, {
-    ...common, ...executor, fingerprint, identities: roster.identities, realtime: true,
+    ...common, ...executor, pressureBaseline, fingerprint, identities: pressureRoster.identities, realtime: true,
     hostConcurrencyQuota: Number(env.MIP_HOST_CONCURRENCY),
     turnExecutor(ctx) {
       const testCase = questions.get(ctx.budgetClass);
       return executor.turnExecutor({
-        ...ctx, question: testCase?.turns[0]?.text, oracle: testCase?.oracle
+        ...ctx, testCase, question: testCase?.turns[0]?.text, oracle: testCase?.oracle
       });
     },
     chainOptions: {
@@ -218,7 +262,7 @@ export async function runFormalPerformance({ options, runId, contract, questionB
   });
   // Reuse is mandatory here. Even an empty or failed SOAK never starts chains again.
   const longFollow = await pressureRunner({ ...pressureOptions, trigger: "long_follow" }, {
-    ...common, fingerprint, reuseFingerprint: fingerprint,
+    ...common, pressureBaseline, fingerprint, reuseFingerprint: fingerprint,
     reuseChains: { chains: soak.soak?.chains ?? [], plannedChainCount: packPlan.plannedChainCount }
   });
   const reasons = [...mcp.reasons, ...agent.reasons, ...agentVerdict.reasons, ...soak.reasons, ...longFollow.reasons];
@@ -260,42 +304,19 @@ export function readUpgradePre(dir, fingerprints) {
 }
 
 export function compareUpgradePressure(pre, post) {
-  const byGroup = (report) => {
-    const groups = new Map();
-    for (const window of report.soak?.windowRecords ?? []) {
-      for (const turn of window.turns) {
-        const key = `SOAK/${window.windowIndex}/${turn.budgetClass}`;
-        if (!groups.has(key)) groups.set(key, []);
-        if (turn.outcome === "correct" && Number.isFinite(turn.wallClockMs)) groups.get(key).push(turn.wallClockMs);
-      }
-    }
-    for (const chain of report.longFollow?.chains ?? []) {
-      const key = `LONG_FOLLOW/${chain.templateId}/${chain.identityId}`;
-      groups.set(key, chain.turns.filter((turn) => turn.outcome === "correct" && Number.isFinite(turn.wallClockMs))
-        .map((turn) => turn.wallClockMs));
-    }
-    return groups;
-  };
-  const before = byGroup(pre);
-  const after = byGroup(post);
-  const checks = [];
-  for (const key of new Set([...before.keys(), ...after.keys()])) {
-    const left = before.get(key) ?? [];
-    const right = after.get(key) ?? [];
-    if (!left.length || !right.length) {
-      checks.push({ key, verdict: "BLOCKED", reason: "missing comparable PRE/POST samples" });
-      continue;
-    }
-    const metrics = [["median", median(left), median(right)]];
-    if (left.length >= 20 && right.length >= 20) metrics.push(["p95", nearestRank(left, 95), nearestRank(right, 95)]);
-    for (const [metric, preMs, postMs] of metrics) {
-      const delta = postMs - preMs;
-      const regressed = delta > AGENT_RELATIVE.absMs && delta > preMs * AGENT_RELATIVE.ratio;
-      checks.push({ key, metric, preMs, postMs, verdict: regressed ? "FAIL" : "PASS" });
-    }
-  }
-  const complete = ["SOAK/", "LONG_FOLLOW/"].every((prefix) => checks.some(({ key }) => key.startsWith(prefix)));
-  return { verdict: worstStatus([...checks.map(({ verdict }) => verdict), ...(complete ? [] : ["BLOCKED"])]), checks };
+  return formalBaseline.compareFormalPressure(pre, post);
+}
+
+export function formalDecision({ trigger, result, pressure, pressureComparison, controls, baseline }) {
+  const status = worstStatus([
+    result.status, pressure.verdict, pressureComparison?.verdict ?? (baseline ? "BLOCKED" : "SEED_ONLY"),
+    controls.controls.length && controls.controls.every((control) => control.detected) ? "PASS" : "FAIL"
+  ]);
+  const releaseReady = status === "PASS" && trigger === "release" && Boolean(baseline?.baselineDigest);
+  const exitCode = status === "FAIL" ? EXIT_CODES.failed :
+    (status === "PASS" && (trigger !== "release" || releaseReady)) || (trigger === "upgrade-pre" && status === "SEED_ONLY")
+      ? EXIT_CODES.passed : EXIT_CODES.blocked;
+  return { status, releaseReady, exitCode };
 }
 
 export async function main(argv = process.argv.slice(2), env = process.env) {
@@ -320,6 +341,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   const exported = privateJson(env.UAT_COMPAT_TOKEN_FILE || path.join(secretsDir, "mcp-compat-tokens-uat.json"));
   const compat = exported.tokens ?? exported;
   const roster = buildFormalRoster(perf, compat);
+  const pressureRoster = buildPressureRoster(perf, compat, roster);
   if (!(Number(env.MIP_HOST_CONCURRENCY) >= 50)) throw new Error("the real host concurrency quota must be at least 50");
   if (!env.LUCY_E2E_CLAUDE_MODEL?.trim()) throw new Error("set the fixed model for the real Agent host");
   const host = formalHost(env);
@@ -329,13 +351,23 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     contractPath: options.contractPath, questionBankPath: options.questionBankPath, questionBank
   });
   const candidateFingerprint = values["candidate-fingerprint"] || sourceFingerprint;
+  const gitSha = /^git:([a-f0-9]{40})(?:\+dirty)?$/.exec(sourceFingerprint)?.[1];
+  const environmentProfile = env.MIP_ENVIRONMENT_PROFILE ?? "lucy-mip-uat";
+  if (!gitSha || !/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(environmentProfile)) throw new Error("invalid source or environment");
+  if (trigger === "nightly" && (candidateFingerprint !== sourceFingerprint || sourceFingerprint.endsWith("+dirty"))) {
+    throw new Error("nightly requires a clean checkout of the measured commit");
+  }
+  if (trigger === "release" && !/^sha256:[a-f0-9]{64}$/.test(candidateFingerprint)) {
+    throw new Error("release requires the tested image digest");
+  }
   const fingerprints = {
     ...inputs, clientFingerprint: host.clientFingerprint, modelFingerprint: host.modelFingerprint,
-    rosterDigest: hash(JSON.stringify(roster.identities)),
+    rosterDigest: hash(JSON.stringify([roster.identities, pressureRoster.identities])),
     identitySetDigest: hash(JSON.stringify([
-      ...roster.concurrencyTokens.map(hash), ...Object.entries(compat).sort().map(([name, token]) => [name, hash(token)])
+      ...roster.concurrencyTokens.map(hash), ...pressureRoster.identities.map(({ identityId }) => hash(pressureRoster.tokens[identityId])),
+      ...Object.entries(compat).sort().map(([name, token]) => [name, hash(token)])
     ])),
-    environmentFingerprint: hash(JSON.stringify({ mcpUrl: options.mcpUrl, instance: values["instance-id"] ?? env.MIP_ENVIRONMENT_PROFILE ?? "lucy-mip-uat" }))
+    environmentFingerprint: hash(JSON.stringify({ mcpUrl: options.mcpUrl, instance: values["instance-id"] ?? environmentProfile }))
   };
   let baseline = null;
   let pre = null;
@@ -344,57 +376,94 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     ({ pre, baseline, previousReport } = readUpgradePre(options.evidenceDir, fingerprints));
   } else if (!upgrade) {
     const file = values.baseline ?? BASELINE_FILE;
-    baseline = readBaselineDocument(file);
-    if ((values.baseline || existsSync(file)) && !validateBaseline(baseline).ok) {
-      throw new Error("the formal baseline is missing or has not been accepted");
-    }
+    baseline = formalBaseline.loadFormalBaseline({ file, fingerprints, required: trigger === "release" || Boolean(values.baseline) });
   }
   const runId = `mip-${Date.now().toString(36)}-${randomUUID()}`;
+  const secrets = [...Object.values(roster.tokens), ...Object.values(pressureRoster.tokens), ...Object.values(compat), env.ANTHROPIC_API_KEY, env.ANTHROPIC_AUTH_TOKEN];
+  const redaction = { secrets, sessionScope: runId };
+  const controls = formalBaseline.runFormalNegativeControls(runId);
+  const dir = path.join(options.evidenceDir, runId);
+  mkdirSync(dir, { recursive: true });
+  const controlsBody = JSON.stringify(controls, null, 2) + "\n";
+  writeFileAtomic(path.join(dir, "negative-controls.json"), controlsBody);
+  if (!controls.controls.length || controls.controls.some(({ detected }) => !detected)) {
+    console.error("[mip-formal] FAIL: D12 control missed");
+    return EXIT_CODES.failed;
+  }
+  function checkpoint(lane, attempts, verdict) {
+    const rows = attempts.map((attempt) => JSON.stringify(safeAttempt(attempt, redaction)) + "\n").join("");
+    const metadata = JSON.stringify(redactEvidence({ runId, trigger, candidateFingerprint, lane,
+      status: "INCOMPLETE", laneStatus: verdict.status, reasons: verdict.reasons, attemptsDigest: hash(rows) }, redaction));
+    if (scanEvidenceForLeaks(rows + metadata, { secrets }).length) throw new Error("unsafe intermediate evidence");
+    writeFileAtomic(path.join(dir, "partial.ndjson"), rows);
+    writeFileAtomic(path.join(dir, "partial.json"), metadata);
+    console.error(JSON.stringify({ runId, lane, status: verdict.status, count: attempts.length }));
+  }
+  console.error(JSON.stringify({ runId, trigger, candidateFingerprint, environmentProfile, status: "STARTED" }));
   const workDir = mkdtempSync(path.join(tmpdir(), "mip-agent-"));
   const executor = createChainSessionExecutor({
-    tokenOf: (id) => roster.tokens[id], mcpUrl: options.mcpUrl,
+    tokenOf: (id) => pressureRoster.tokens[id], mcpUrl: options.mcpUrl,
     binaryPath: host.binaryPath, model: env.LUCY_E2E_CLAUDE_MODEL || env.ANTHROPIC_MODEL
   });
   let result;
   try {
     result = await runFormalPerformance({
       options, runId, contract, questionBank, baseline, host, roster, compat, executor,
-      fingerprints, candidateFingerprint, workDir, env
-    });
+      fingerprints, candidateFingerprint, workDir, env, pressureRoster, pressureBaseline: previousReport ?? baseline?.pressure ?? null
+    }, { checkpoint });
   } finally {
     executor.closeAll();
     cleanupChainWorkDir(executor.workDirRoot);
     rmSync(workDir, { recursive: true, force: true });
   }
-  const secrets = [...Object.values(roster.tokens), ...Object.values(compat), env.ANTHROPIC_API_KEY, env.ANTHROPIC_AUTH_TOKEN];
-  const redaction = { secrets, sessionScope: runId };
   const attempts = result.attempts.map((attempt) => safeAttempt(attempt, redaction));
   const attemptsBody = attempts.map((attempt) => JSON.stringify(attempt) + "\n").join("");
   const digest = hash(attemptsBody);
-  const pressureComparison = previousReport && compareUpgradePressure(previousReport, {
-    soak: result.soak.soak, longFollow: result.longFollow.longFollow
-  });
-  const status = worstStatus([result.status, pressureComparison?.verdict ?? "PASS"]);
+  const pressureReport = { soak: result.soak.soak, longFollow: result.longFollow.longFollow };
+  const pressure = verifyPressureEvidence(pressureReport, { runId, packDigest: loadQuestionPack(DEFAULT_PACK_PATH).packDigest });
+  const reference = previousReport ?? baseline?.pressure;
+  const pressureComparison = reference ? compareUpgradePressure(reference, pressureReport) : null;
+  let { status, releaseReady, exitCode } = formalDecision({ trigger, result, pressure, pressureComparison, controls, baseline });
   const report = redactEvidence({
-    runId, trigger, status, releaseReady: false, candidateFingerprint,
-    fingerprints, attemptsDigest: digest, preRunId: pre?.runId ?? null, reasons: result.reasons,
+    runId, gitSha, environmentProfile, trigger, status, releaseReady, candidateFingerprint,
+    fingerprints, attemptsDigest: digest, preRunId: pre?.runId ?? null,
+    baselineRunId: baseline?.runId ?? null, baselineDigest: baseline?.baselineDigest ?? null,
+    reasons: [...result.reasons, ...pressure.reasons],
     mcp: result.mcp.verdict, agent: result.agentVerdict,
-    soak: result.soak.soak, longFollow: result.longFollow.longFollow, pressureComparison
+    ...pressureReport, pressureComparison
   }, redaction);
+  // Check the exact serialized representation, including role attribution,
+  // retry chains and scoped session IDs, before any positive claim is written.
+  if (!upgrade && ["SEED_ONLY", "PASS"].includes(status)) {
+    try {
+      formalBaseline.recomputeFormalRun({ report: JSON.parse(JSON.stringify(report)), attempts: JSON.parse(JSON.stringify(attempts)), baseline });
+    } catch (error) {
+      status = report.status = "BLOCKED";
+      releaseReady = report.releaseReady = false;
+      exitCode = EXIT_CODES.blocked;
+      report.reasons.push(redactEvidence("formal evidence replay: " + error.message, redaction));
+    }
+  }
   const body = JSON.stringify(report, null, 2) + "\n";
   if (scanEvidenceForLeaks(body, { secrets }).length || scanEvidenceForLeaks(attemptsBody, { secrets }).length) {
     throw new Error("formal evidence failed credential leak check");
   }
   const evidence = writeAttemptsNdjson({ runId, attempts, evidenceDir: options.evidenceDir });
-  writeFileSync(path.join(evidence.dir, "formal.json"), body);
+  writeFileAtomic(path.join(dir, "formal.json"), body);
+  writeFileAtomic(path.join(dir, "summary.json"), JSON.stringify({
+    runId, trigger, candidateFingerprint, gitSha, environmentProfile, status, releaseReady,
+    attemptsDigest: digest, formalDigest: hash(body), negativeControlsDigest: hash(controlsBody),
+    baselineRunId: report.baselineRunId, baselineDigest: report.baselineDigest, count: attempts.length,
+    mcp: report.mcp?.status, agent: report.agent?.status, pressure: pressure.verdict, comparison: pressureComparison?.verdict
+  }, null, 2) + "\n");
+  for (const file of ["partial.json", "partial.ndjson"]) rmSync(path.join(dir, file), { force: true });
   if (trigger === "upgrade-pre" && status === "SEED_ONLY") {
     mkdirSync(options.evidenceDir, { recursive: true });
     writeFileSync(path.join(options.evidenceDir, "pre.json"), JSON.stringify({ runId, trigger, status,
       fingerprints, candidateFingerprint, attemptsDigest: digest, reportDigest: hash(body) }), { flag: "wx" });
   }
-  console.log(JSON.stringify({ runId, trigger, status, releaseReady: false, evidence: evidence.dir }));
-  if (trigger === "upgrade-pre" && status === "SEED_ONLY") return EXIT_CODES.passed;
-  return status === "FAIL" ? EXIT_CODES.failed : EXIT_CODES.blocked;
+  console.log(JSON.stringify({ runId, trigger, status, releaseReady, evidence: evidence.dir }));
+  return exitCode;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

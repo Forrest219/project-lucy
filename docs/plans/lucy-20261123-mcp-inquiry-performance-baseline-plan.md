@@ -12,10 +12,19 @@
 | 验收 | [Spec SC-01–SC-15](../specs/lucy-20261123-mcp-inquiry-performance-baseline-spec.md#10-验收) 全过；`UAT-MIP-R0／01–15` 全部必做并有真实跑次；连续两次无人值守每日跑次形成可比证据链。 |
 | 关联 | [Spec](../specs/lucy-20261123-mcp-inquiry-performance-baseline-spec.md) · [UAT](../qa/uat/suites/mcp-inquiry-performance/suite.md) · [总账 P1-78](lucy-20261107-lucy-0-30-feature-inventory-pool.md) |
 
+## 正式性能验收续办（2026-12-28）
+
+委托人授权并行修复并复测既有 nightly、真实 Agent 和发布档。保留原题、预算、样本下限和身份范围，按[正式基线流程](../qa/uat/suites/mcp-inquiry-performance/baselines/README.md)归档。授权范围限于测程和验收，不涉及生产变更、客户制品推送或发布放行。
+
+1. 在隔离栈完成规模、凭据分离、权限正反例和 R0。P1-54 单题采用题库绑定的只读角色，50 路突发保留独立五工具身份。P1-79 在 50 个压力身份中预留 5 条真实长链。
+2. 以干净提交运行 nightly。保留 29 组 MCP、17 组 Agent、10 个隔离负控、连续 1,800 秒压力及同源长链。中断快照只供诊断。
+3. 首次有效样本须逐项重算。用摘要绑定被评审的候选，单独记录具名接受。后续 nightly 和发布档必须使用新的运行号。基线与当前宿主、模型、夹具或环境不可比时阻断。
+4. 验证发布证据与不可变候选摘要关联，覆盖拒绝错误候选、缺行、模型变化和证据错位。独立复算通过才记录放行结论。历史失败保留原始判定。
+
 ## v0.45.0 P1-B 优化设计（2026-12-12）
 
 - 计划版本：**v0.45.0**；批次：**P1-B**；文档版本：**v1.1-draft**。2026-12-12 委托人批准套件文档优化及计划标记。本次 P1-B 增量仅获 Spec／Plan 文档授权，不授权本增量开发、配置写入或 UAT；既有授权与证据仅覆盖原范围，不能推定本差集已实现。
-- 现值与历史边界：阶段保持 S4，原测程实现及 SEED_ONLY 保留。2026-12-09 NO-GO／暂停新跑次继续有效；本批不解除暂停、不触发真实 Agent、并发、SOAK、LONG_FOLLOW 或 Release Gate，v1.1-draft 只为证据设计增量。
+- 现值与历史边界：阶段保持 S4，原测程实现及 SEED_ONLY 保留。本批设计记录形成时仍执行 2026-12-09 暂缓决定；本批不解除暂停、不触发真实 Agent、并发、SOAK、LONG_FOLLOW 或 Release Gate，v1.1-draft 只为证据设计增量。
 - 设计依据：[MCP 能力体系总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §1.3–1.5、§3。既有四画像定义不变，下表是故事／异议与本条差集的映射，不表示新增角色权限。
 
 ### 四类核心用户与故事／异议
