@@ -7,17 +7,17 @@
 | 版本 | v1.0 |
 | 撰写日期 | 2026-10-07 |
 | 委托人 | xingchen |
-| 适用范围 | 在 Apple Silicon Mac 上构建、再送到自备 amd64 服务器做客户 K8s 平滑升级模拟的**待测包**。客户正式发放走 [`customer-amd64-image-build-checklist.md`](customer-amd64-image-build-checklist.md) 门禁与（适用时）[`customer-v2-upgrade-release-checklist.md`](customer-v2-upgrade-release-checklist.md)；经验见 [`docs/lessons/`](../lessons/README.md) |
+| 适用范围 | 在 arm64 构建机上构建、再送到自备 amd64 服务器做客户 K8s 平滑升级模拟的**待测包**。客户正式发放走 [`customer-amd64-image-build-checklist.md`](customer-amd64-image-build-checklist.md) 门禁与（适用时）[`customer-v2-upgrade-release-checklist.md`](customer-v2-upgrade-release-checklist.md)；经验见 [`docs/lessons/`](../lessons/README.md) |
 | 关联文档 | [`customer-amd64-image-build-checklist.md`](customer-amd64-image-build-checklist.md)、[`deploy/k8s/K8S_CONTRACT.md`](../../deploy/k8s/K8S_CONTRACT.md)、[`deploy/k8s/helm/lucy/UPGRADE.md`](../../deploy/k8s/helm/lucy/UPGRADE.md) |
 
-本文件是「Mac 构建 → amd64 服务器模拟升级 → 再决定是否成为客户包」的事实来源。与下文「历史计划」冲突时，以本文件和当前脚本为准。
+本文件是「arm64 构建机构建 → amd64 服务器模拟升级 → 再决定是否成为客户包」的事实来源。与下文「历史计划」冲突时，以本文件和当前脚本为准。
 
 ## 两种产物
 
 | 产物 | 目的 | 构建机 | 何时算完成 |
 |---|---|---|---|
-| **待测包** | 送到自备 amd64 服务器，模拟客户 K8s 平滑升级。不交给客户 | Apple Silicon Mac 可以构建镜像并组装 tar | 镜像构建成功，且本机 G1、G2 通过。tar 使用测试后缀 |
-| **客户包** | 标注可直接原地升级，发放给客户 | 镜像可以仍由 Mac 构建；G4/G4b 与升级验收在 amd64 原生环境判定 | 镜像 checklist 客户包门禁（含 H3–H5／K6）全部满足，包身份（后缀、digest、Chart、git SHA）按该次测试结果重新定稿 |
+| **待测包** | 送到自备 amd64 服务器，模拟客户 K8s 平滑升级。不交给客户 | arm64 构建机可以构建镜像并组装 tar | 镜像构建成功，且本机 G1、G2 通过。tar 使用测试后缀 |
+| **客户包** | 标注可直接原地升级，发放给客户 | 镜像可以仍由 arm64 构建机构建；G4/G4b 与升级验收在 amd64 原生环境判定 | 镜像 checklist 客户包门禁（含 H3–H5／K6）全部满足，包身份（后缀、digest、Chart、git SHA）按该次测试结果重新定稿 |
 
 待测包升格为客户包之前，不沿用待测后缀，不把测试环境的 MCP 地址、PVC 名、Secret 名写进客户 values。
 
@@ -37,11 +37,11 @@
 
 2026-10-09 的仓库基线：Chart `0.2.4`，`VERSION` `0.17.0`，捆绑 KTX `0.16.0`。以后以文件内容为准，不要从旧 WO 抄版本号。2026-10-24 产品版本更正为 `0.20.0`，Chart 为 `0.2.7`。2026-11-01 起产品版本曾对齐为 `0.25.0`。2026-11-07 起当前产品版本为 `0.30.0`。2026-11-13 起当前 Chart 包版本为 `0.2.9`（探针改挂），捆绑 KTX 仍为 `0.16.0`。
 
-## Mac 可以构建待测镜像
+## arm64 构建机可以构建待测镜像
 
-Apple Silicon 是合法的客户镜像构建机。以往交给用户、在 amd64 上正常运行的包，就是在 Mac 上交叉构建的。
+arm64 构建机是合法的客户镜像构建机。以往交给用户、在 amd64 上正常运行的包，就是在 arm64 主机上交叉构建的。
 
-客户环境里出现过的架构故障是另一件事：旧 Dockerfile 使用 `FROM --platform=$BUILDPLATFORM`，镜像元数据可以是 amd64，层内 `node` / `tini` 仍是 aarch64，x86 上表现为 `exec format error`。现行 Dockerfile 使用 `FROM --platform=$TARGETPLATFORM`。2026-09-27 的 QEMU `signal 11` 发生在构建期的 glibc 版 `uv`；Dockerfile 已改为 musl 静态 `uv`，使 `ktx admin runtime install` 能在 Apple Silicon 的 `docker build --platform linux/amd64` 里完成并写入镜像层。客户或测试服务器以原生 amd64 执行这些层，不再经过 QEMU。
+客户环境里出现过的架构故障是另一件事：旧 Dockerfile 使用 `FROM --platform=$BUILDPLATFORM`，镜像元数据可以是 amd64，层内 `node` / `tini` 仍是 aarch64，x86 上表现为 `exec format error`。现行 Dockerfile 使用 `FROM --platform=$TARGETPLATFORM`。2026-09-27 的 QEMU `signal 11` 发生在构建期的 glibc 版 `uv`；Dockerfile 已改为 musl 静态 `uv`，使 `ktx admin runtime install` 能在 arm64 构建机的 `docker build --platform linux/amd64` 里完成并写入镜像层。客户或测试服务器以原生 amd64 执行这些层，不再经过 QEMU。
 
 本机构建命令必须同时满足：
 
@@ -63,7 +63,7 @@ Apple Silicon 是合法的客户镜像构建机。以往交给用户、在 amd64
 
 ### 本机执行 `ktx` 的门禁
 
-G4、G4b-2、G4b-3、G8 会在 Mac 上用 QEMU 再执行 `ktx` 或入口进程。此处若出现 `qemu: uncaught target signal 11`：
+G4、G4b-2、G4b-3、G8 会在 arm64 构建机上用 QEMU 再执行 `ktx` 或入口进程。此处若出现 `qemu: uncaught target signal 11`：
 
 - 不能据此判定镜像不可用
 - 不能据此改去复用历史 tar
@@ -71,13 +71,13 @@ G4、G4b-2、G4b-3、G8 会在 Mac 上用 QEMU 再执行 `ktx` 或入口进程�
 
 G4b-1（`test -x` Python runtime 路径）走 `/bin/sh`，本机可以跑。它证明文件在层里，不证明 `ktx` 在 QEMU 下能启动。
 
-amd64 服务器加载 tar 之后，用原生执行判定 G4 与 G4b。那一步是待测包的测试内容，不是 Mac 产出 tar 的前置条件。
+amd64 服务器加载 tar 之后，用原生执行判定 G4 与 G4b。那一步是待测包的测试内容，不是 arm64 构建机产出 tar 的前置条件。
 
 ### 打包脚本会删掉「QEMU 失败」的 tar
 
 `build-k8s-delivery-package.sh` 在写出 tar 之后调用 `verify-k8s-package.sh`，默认再次 `docker run ktx`（K6-5）。QEMU 段错误会使脚本删除未完成的 tar。
 
-待测包若在 Mac 上封包：不要把这次 K6 的 `ktx` 执行当成封包失败。封包脚本现在暴露 `--skip-ktx-exec`（透传给 `verify-k8s-package.sh`）：只跳过会在 QEMU 下执行 `ktx` 的 K6-5 步骤，G1 元数据与 G2 ELF 头检查照常执行。在 Mac 上封待测包时使用它，并在包外注明「G4/G4b 留待 amd64 原生验收」。
+待测包若在 arm64 构建机上封包：不要把这次 K6 的 `ktx` 执行当成封包失败。封包脚本现在暴露 `--skip-ktx-exec`（透传给 `verify-k8s-package.sh`）：只跳过会在 QEMU 下执行 `ktx` 的 K6-5 步骤，G1 元数据与 G2 ELF 头检查照常执行。在 arm64 构建机上封待测包时使用它，并在包外注明「G4/G4b 留待 amd64 原生验收」。
 
 ## 待测包身份
 
@@ -114,7 +114,7 @@ if 目标是客户包:
 
 # 待测包
 assert Dockerfile 使用 TARGETPLATFORM，且模板路径指向 customer-config.example/config/
-在 Mac 上 docker build --platform linux/amd64
+在 arm64 构建机上 docker build --platform linux/amd64
   且 TARGETPLATFORM=linux/amd64、TARGETARCH=amd64
 if 构建失败:
   停止，禁止用历史 tar 顶替

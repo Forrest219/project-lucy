@@ -13,6 +13,7 @@
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { parseDocument } from "yaml";
 
 /** Spec「附带预算与测量边界」v1.0 单一参数表（定稿值）。 */
 export const CONTEXT_DELIVERY_BUDGETS = {
@@ -62,6 +63,27 @@ const TASK_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
 
 export function taskFilePath(contentRoot: string, connectionId: string, sourceName: string): string {
   return path.join(contentRoot, "semantic-tasks", connectionId, `${sourceName}.tasks.json`);
+}
+
+/** 语义度量描述：读 `<contentRoot>/semantic-layer/<conn>/<source>.yaml` 中该度量的 description。 */
+export async function readSemanticMeasureDescription(
+  contentRoot: string,
+  connectionId: string,
+  sourceName: string,
+  ref: string
+): Promise<string | null> {
+  try {
+    const measureName = ref.startsWith(`${sourceName}.`) ? ref.slice(sourceName.length + 1) : ref;
+    const raw = await readFile(path.join(contentRoot, "semantic-layer", connectionId, `${sourceName}.yaml`), "utf8");
+    const doc = parseDocument(raw);
+    const measures = doc.toJS()?.measures as Array<Record<string, unknown>> | undefined;
+    if (!Array.isArray(measures)) return null;
+    const measure = measures.find((m) => m && m.name === measureName);
+    const description = measure && typeof measure.description === "string" ? measure.description : null;
+    return description && description.trim() ? description : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function loadTasks(contentRoot: string, connectionId: string, sourceName: string): Promise<ContextTask[]> {
@@ -243,8 +265,9 @@ export function buildBusinessContextBlock(
     rendered = render(attempt);
   }
   if (attempt.length === 0) {
-    // 最小状态块都无法安全装入：整体省略，不把省略解释成完整交付。
-    return { block: null, bytes: 0, status: "partial", omittedRefs: [...new Set([...omittedRefs, ...delivered.map((d) => d.ref)])], deliveredRefs: [] };
+    // 所有有权读取的附带对象均超 B：省略全部正文项，但以空 items + partial 明示未完整交付。
+    const emptyPartial = JSON.stringify({ businessContext: { items: [], status: "partial" } });
+    return { block: emptyPartial, bytes: Buffer.byteLength(emptyPartial, "utf8"), status: "partial", omittedRefs: [...new Set([...omittedRefs, ...delivered.map((d) => d.ref)])], deliveredRefs: [] };
   }
   const status: "complete" | "partial" = omittedRefs.length === 0 ? "complete" : "partial";
   const finalBlock = JSON.stringify({

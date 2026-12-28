@@ -526,12 +526,16 @@ export function AppFrame() {
                         to={item.to}
                         data-testid={`nav-link-${item.id}`}
                         onMouseEnter={() => {
-                          preloadRouteChunk(item.to);
-                          prefetchAdminGovernanceListQueries(navPrefetchClient, item.to, "");
+                          if (!active) {
+                            preloadRouteChunk(item.to);
+                            prefetchAdminGovernanceListQueries(navPrefetchClient, item.to, "");
+                          }
                         }}
                         onFocus={() => {
-                          preloadRouteChunk(item.to);
-                          prefetchAdminGovernanceListQueries(navPrefetchClient, item.to, "");
+                          if (!active) {
+                            preloadRouteChunk(item.to);
+                            prefetchAdminGovernanceListQueries(navPrefetchClient, item.to, "");
+                          }
                         }}
                       >
                         <ItemIcon aria-hidden="true" className="size-4" />
@@ -652,10 +656,12 @@ function RequireAuth({ children }: { children: ReactNode }) {
   const client = useQueryClient();
   const authorized = !loading && (status?.mode === "open" || Boolean(status?.me));
   // Spec 174 §6 — start the entry route's display queries alongside its chunk.
+  // Same-route filter edits are owned by the mounted page's own (debounced)
+  // queries; prefetching them here again would duplicate heavy reads.
   useEffect(() => {
     if (authorized) prefetchRouteQueries(client, location.pathname, location.search);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only for the entry route
-  }, [authorized, location.pathname, location.search]);
+  }, [authorized, location.pathname]);
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center text-sm text-fg-muted">

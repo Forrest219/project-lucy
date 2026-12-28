@@ -53,7 +53,9 @@ import { agentToRosterSummaryRow, rosterConfigurationSummary } from "../../lib/a
 import { AdminListPagination } from "../../components/AdminListPagination";
 import { parseAdminListPageParam } from "../../lib/adminListPagination";
 import { adminAgentsListPageQueryOptions } from "../../lib/adminGovernanceListQueries";
+import { useDebouncedSearchValue, useStablePage } from "../../lib/useDebouncedSearchValue";
 import { queryKeys } from "../../lib/queryKeys";
+import { cancelAndInvalidateQueries } from "../../lib/queryInvalidation";
 import { SearchSlashHint, useSlashFocusSearch } from "../../lib/slashFocusSearch";
 import { useUrlMirroredField } from "../../lib/useUrlMirroredField";
 import {
@@ -638,6 +640,9 @@ export function AgentList() {
   const rangeLabel = agentStatsRangeLabel(range);
   const page = parseAdminListPageParam(searchParams.get("page"));
   const search = searchParams.get("search") ?? "";
+  const debouncedSearch = useDebouncedSearchValue(search);
+  const searchPending = search !== debouncedSearch;
+  const queryPage = useStablePage(page, searchPending);
   const [showNew, setShowNew] = useState(() => searchParams.get("new") === "1");
   const searchMirror = useUrlMirroredField({
     read: (sp) => sp.get("search") ?? "",
@@ -668,7 +673,7 @@ export function AgentList() {
   }, [searchParams, setSearchParams]);
 
   const listQuery = useQuery({
-    ...adminAgentsListPageQueryOptions({ range, page, search }),
+    ...adminAgentsListPageQueryOptions({ range, page: queryPage, search: debouncedSearch }),
     placeholderData: keepPreviousData
   });
   const listData = listQuery.data;
@@ -887,6 +892,12 @@ export function AgentList() {
         className="mt-4"
         testId="agent-display-degraded-notice"
       />
+
+      {listData && listQuery.isFetching ? (
+        <p className="pl-notice" role="status" data-testid="agent-list-refreshing">
+          正在更新 <span className="notranslate" translate="no">Agent</span> 列表，已显示的内容保持不变。
+        </p>
+      ) : null}
 
       <CapacityBusyNotice query={listQuery} className="mt-4" />
       <DisplayRefreshNotice query={listQuery} className="mt-4" />
@@ -1246,7 +1257,7 @@ export function AgentList() {
           page={listPage}
           onPageChange={setPage}
           testId="agent-list-pagination"
-          busy={listQuery.isFetching}
+          busy={listQuery.isFetching || searchPending}
         />
       ) : null}
 
@@ -1255,7 +1266,8 @@ export function AgentList() {
           onClose={() => setShowNew(false)}
           onCreated={(id) => {
             setShowNew(false);
-            void queryClient.invalidateQueries({ queryKey: queryKeys.adminAgents });
+            void cancelAndInvalidateQueries(queryClient, queryKeys.adminAgents);
+            void cancelAndInvalidateQueries(queryClient, ["admin", "roles", "list-page"]);
             navigate(`/admin/agents/${id}?tab=tokens`);
           }}
         />

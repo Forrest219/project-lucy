@@ -16,6 +16,7 @@ import {
 } from "../../lib/configAuditLabels";
 import { buildObjectDetailSearch } from "../../lib/objectDetail";
 import { useUrlMirroredField } from "../../lib/useUrlMirroredField";
+import { useDebouncedStringTuple } from "../../lib/useDebouncedSearchValue";
 import type { ConfigAuditEntry, ConfigAuditResponse, ConfigAuditWriteStatus } from "../../lib/types";
 import { ApiDownloadLink } from "../../components/ApiDownloadLink";
 
@@ -215,6 +216,11 @@ export function ConfigAudit() {
   const assetKind = searchParams.get("assetKind") ?? "";
   const changeType = searchParams.get("changeType") ?? "";
   const source = searchParams.get("source") ?? "";
+  const [debouncedTargetId, debouncedFilePath, debouncedSource] = useDebouncedStringTuple([
+    targetId,
+    filePath,
+    source
+  ] as const);
   const since = searchParams.get("since") ?? "";
   const until = searchParams.get("until") ?? "";
   const windowPreset = searchParams.get("window") ?? "";
@@ -341,6 +347,9 @@ export function ConfigAudit() {
 
   const queryStr = buildQuery({
     ...filterParams,
+    targetId: debouncedTargetId || undefined,
+    filePath: debouncedFilePath || undefined,
+    source: debouncedSource || undefined,
     limit: PAGE_SIZE,
     offset: page * PAGE_SIZE
   });
@@ -365,6 +374,10 @@ export function ConfigAudit() {
 
   const total = data?.total ?? 0;
   const totalPages = Math.ceil(total / PAGE_SIZE);
+  const filtersPending =
+    targetId !== debouncedTargetId
+    || filePath !== debouncedFilePath
+    || source !== debouncedSource;
 
   // 空态时说明当前 writeStatus 筛选范围
   const writeStatusEmptyLabel =
@@ -507,6 +520,12 @@ export function ConfigAudit() {
         </div>
       ) : null}
 
+      {data && configAuditQuery.isFetching ? (
+        <p className="pl-notice" role="status" data-testid="config-audit-refreshing">
+          正在更新配置审计，已显示的内容保持不变。
+        </p>
+      ) : null}
+
       <AsyncRegion
         status={asyncStatus(configAuditQuery)}
         label="配置审计"
@@ -572,9 +591,9 @@ export function ConfigAudit() {
           </div>
         </section>
         <div className="flex justify-between items-center">
-          <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={page === 0} onClick={() => setPage(page - 1)}>‹ 上一页</button>
+          <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={page === 0 || filtersPending} onClick={() => setPage(page - 1)}>‹ 上一页</button>
           <span className="text-sm text-fg-muted" data-testid="config-audit-page-index">{page + 1} / {totalPages || 1}</span>
-          <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)}>下一页 ›</button>
+          <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={page >= totalPages - 1 || filtersPending} onClick={() => setPage(page + 1)}>下一页 ›</button>
         </div>
       </AsyncRegion>
     </div>

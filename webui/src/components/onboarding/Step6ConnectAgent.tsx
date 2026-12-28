@@ -1,5 +1,5 @@
 import { useState, useMemo, type ReactNode } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Copy, Check, ExternalLink, Sparkles, CheckCircle2, Key, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -12,6 +12,7 @@ import {
   type ClientType
 } from "../../lib/setupAssistant";
 import { queryKeys } from "../../lib/queryKeys";
+import { cancelAndInvalidateQueries } from "../../lib/queryInvalidation";
 import type {
   Agent,
   ConnectionTestResult,
@@ -56,6 +57,7 @@ export function Step6ConnectAgent({
   const [expiresInDays, setExpiresInDays] = useState(7);
   const [broadScopeAcknowledged, setBroadScopeAcknowledged] = useState(false);
 
+  const queryClient = useQueryClient();
   const { data: projectData } = useQuery({
     ...projectQueryOptions()
   });
@@ -114,9 +116,12 @@ export function Step6ConnectAgent({
         expires_at: expiresAt
       });
     },
-    onSuccess: (data) => {
+    onSuccess: (data, agentId) => {
       setGeneratedToken(data);
       toast.success("体验 Token 已签发，并自动注入下方配置。");
+      void cancelAndInvalidateQueries(queryClient, queryKeys.adminAgents);
+      void cancelAndInvalidateQueries(queryClient, ["admin", "tokens"]);
+      void cancelAndInvalidateQueries(queryClient, ["admin", "agent", agentId]);
     },
     onError: (err: Error) => {
       if (!isStaleResponseError(err)) toast.error(`生成 Token 失败: ${err.message}`);

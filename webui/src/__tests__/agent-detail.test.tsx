@@ -547,6 +547,41 @@ describe("AgentDetail", () => {
     expect(screen.getByTestId("agent-token-row-unused")).toHaveTextContent("尚未访问");
   });
 
+  it("invalidates the token inventory after revoking a token", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/admin/agents/zhangsan" && (!init || !init.method || init.method === "GET")) {
+        return new Response(JSON.stringify(makeAgentDetailResponse()));
+      }
+      if (url.startsWith("/api/admin/roles")) {
+        return new Response(JSON.stringify({ ok: true, data: { roles: [] } }));
+      }
+      if (url === "/api/admin/agents/zhangsan/tokens/hermes-laptop" && init?.method === "DELETE") {
+        return new Response(JSON.stringify({ ok: true, data: { written: true, revokedAt: "2026-06-22" } }));
+      }
+      return new Response(JSON.stringify({ ok: false, error: { code: "NOT_FOUND", message: url } }), { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(confirmApi, "requestConfirm").mockResolvedValue(true);
+    const { client } = renderAgentDetail();
+    const invalidateSpy = vi.spyOn(client, "invalidateQueries");
+
+    fireEvent.click(await screen.findByRole("tab", { name: "Token" }));
+    fireEvent.click(await screen.findByRole("button", { name: "撤销 hermes-laptop" }));
+
+    await waitFor(() => {
+      expect(
+        fetchMock.mock.calls.some(
+          ([url, init]) => String(url) === "/api/admin/agents/zhangsan/tokens/hermes-laptop" && init?.method === "DELETE"
+        )
+      ).toBe(true);
+    });
+    await waitFor(() => {
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["admin", "tokens"] });
+    });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["admin", "agents"] });
+  });
+
   it("opens Token tab from the tab query parameter", async () => {
     stubAgentEndpoints();
     renderAgentDetail("/admin/agents/zhangsan?tab=tokens");

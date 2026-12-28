@@ -1355,10 +1355,12 @@ function userToAgentWithBatchPermissions(
  * detail path (GET /api/admin/agents/:userId). Row keeps credentialSummary +
  * permissionSummary, same shapes as view=roster&projection=summary.
  */
-function agentToListRow(agent: ReturnType<typeof userToAgentWithBatchPermissions>) {
-  const p = agent.effectivePermissions;
-  const known = Boolean(p && Array.isArray(p.sources) && Array.isArray(p.connections)
-    && Array.isArray(p.tools) && Array.isArray(p.capabilities));
+function agentToListRow(
+  agent: ReturnType<typeof userToAgent> & {
+    permissionSummary: AgentPermissionSummary;
+    permissionWarnings: string[];
+  }
+) {
   const available = agent.stats?.availableTokens;
   return {
     id: agent.id,
@@ -1380,15 +1382,7 @@ function agentToListRow(agent: ReturnType<typeof userToAgentWithBatchPermissions
       available: typeof available === "number" ? available : null,
       evaluatedAt: null
     },
-    permissionSummary: {
-      state: known ? "ok" as const : "unavailable" as const,
-      sourceCount: known ? p!.sources.length : null,
-      connectionCount: known ? p!.connections.length : null,
-      toolCount: known ? p!.tools.length : null,
-      capabilityCount: known ? p!.capabilities.length : null,
-      snapshotHash: known ? p!.snapshotHash ?? null : null,
-      sourceMapVersion: known ? p!.sourceMapVersion ?? null : null
-    },
+    permissionSummary: agent.permissionSummary,
     permissionWarnings: agent.permissionWarnings,
     stats: agent.stats
   };
@@ -2462,22 +2456,36 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
   ) {
     const { config, raw, version } = await timeAsync("access", () => readAuthoritySnapshot(projectRoot));
     const userIds = config.users.map((user) => user.id);
-    const permissionSection = await timeAsync("permissions", () => agentPermissionSection(projectRoot, config.users, raw, version, budget));
+    // The list rows only carry permission summaries; read the compact sidecar
+    // instead of parsing the full effectivePermissions preview payload.
+    const permissionSection = await timeAsync("permissions", () => agentPermissionSummarySection(projectRoot, config.users, raw, version, budget));
     const result = await timeAsync("stats", () => readDisplayStatistics(projectRoot, config, version, agentListSnapshotVersion(permissionSection), range, false));
     const statsMap = new Map(result.stats);
     const window = result.window;
     const globalActiveTokenCount = result.globalActiveTokenCount;
     const tokenUsage = new Map(result.tokenUsage.map(([id, tokens]) => [id, new Map(tokens)]));
     const timelineMap = await timeAsync("stats", () => getAgentConfigTimelineMap(userIds));
-    const agentsAll = config.users.map((user) =>
-      userToAgentWithBatchPermissions(
-        user,
-        permissionSection.previews[user.id],
-        statsMap.get(user.id) ?? unavailableStats(user, window),
-        tokenUsage.get(user.id),
-        timelineMap.get(user.id)
-      )
-    );
+    const agentsAll = config.users.map((user) => {
+      const summary = permissionSection.summaries[user.id];
+      return {
+        ...userToAgent(
+          user,
+          statsMap.get(user.id) ?? unavailableStats(user, window),
+          tokenUsage.get(user.id),
+          timelineMap.get(user.id)
+        ),
+        permissionSummary: summary?.permissionSummary ?? {
+          state: "unavailable" as const,
+          sourceCount: null,
+          connectionCount: null,
+          toolCount: null,
+          capabilityCount: null,
+          snapshotHash: null,
+          sourceMapVersion: null
+        },
+        permissionWarnings: summary?.permissionWarnings ?? ["permissions_unavailable"]
+      };
+    });
     const agentsFiltered = filterAgentsListBySearch(agentsAll, search);
     const paged = listPage
       ? sliceAdminListPage(agentsFiltered, listPage.page, listPage.pageSize)
