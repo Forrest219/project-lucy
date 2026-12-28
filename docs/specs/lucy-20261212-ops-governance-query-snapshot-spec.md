@@ -9,6 +9,7 @@
 | 目标版本 | v0.45.0（本次套件设计计划；影响版本仍待运行复核，不自动挂入 v0.42.0） |
 | 阶段 | S4.1 |
 | 状态 | S4.1｜开发授权已获得（2026-12-24 委托人 xingchen 授权多 agent 开工）；运行代码与单测已交付，自 CR 见 [2026-12-24 实现 CR](../reviews/2026-12-24-req0230-implementation-cr.md)；UAT 进行中／NOT RUN；Docker 验证按委托人指示暂缓；≠ 可上线 |
+| 交付安排 | 2026-12-28 [委托人批准](../backlog/README.md#offline-20261228)保留 v0.45.0 已合入修复，专项 UAT 独立跟进，不阻断 20261228-r1 出包。Docker 验证仍暂缓 |
 | 授权边界 | 2026-12-24 委托人授权 S3 运行代码开发：严格按 Spec／Plan 推进到 CR 并进入 UAT 状态；暂不进行 Docker 验证。不改 KTX 上游源码，不新增 WebUI 页面／导航。OQ-01 维持 P1；OQ-02 影响版本保持未知 |
 | 架构对齐 | MCP §6.3 · 治理面 §2 · AUTH-06 · AR-04 · ADJ-004 · ADJ-005 |
 | 需求正文 | [REQ-0230](../backlog/entries/REQ-0230-ops-governance-source-silent-wrong-data-without-source-name.md) |

@@ -2,6 +2,7 @@
 
 | 元数据 | 内容 |
 |---|---|
+| 交付安排 | [2026-12-28 裁决](../../../../backlog/README.md#offline-20261228) v0.45.0 保留已合入修复，专项 UAT 独立跟进，不阻断 20261228-r1 出包。 |
 | Suite ID | `UAT-SUITE-OPS-GOVERNANCE-QUERY-SNAPSHOT` |
 | 总账 | **REQ-0230** |
 | 合同版本 | Spec／Plan `v1.0`；开发台阶段以 Spec 为准 |

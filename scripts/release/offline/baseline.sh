@@ -13,9 +13,10 @@ tar -xzf "$temp/$file" -C "$temp"
 pkg="$temp/${file%.tar.gz}"
 archives=("$pkg"/image/*.tar)
 [[ ${#archives[@]} == 1 ]]
+config=$(cat "$pkg/image/image-config-id.txt")
+test "$config" = "$3"
 docker load -i "${archives[0]}"
 old="$(cat "$pkg/image/image-repository.txt"):$(cat "$pkg/image/image-tag.txt")"
-config=$(cat "$pkg/image/image-config-id.txt")
 test "$(docker image inspect "$old" --format '{{.Id}}')" = "$config"
 target=$(jq -r .dockerId "$SRC/image.json")
 docker tag "$IMG" project-lucy:ci-n
