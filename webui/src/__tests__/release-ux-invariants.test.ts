@@ -8,6 +8,7 @@ import {
   forbiddenPrimaryLabels,
   h1Violation,
   headerActionViolation,
+  headerBadgeViolation,
   horizontalOverflowViolation,
   pageHeaderViolation,
   primaryActionViolations
@@ -60,6 +61,15 @@ describe("release UX structure invariants", () => {
     expect(pageHeaderViolation(false)).toMatch(/page-header/);
   });
 
+  it("checks indirect header badges without treating paths and real states as timezones", () => {
+    for (const text of ["Asia/Shanghai", "观测于 10:30 · Europe/Paris", "UTC", "GMT+8", " · "]) {
+      expect(headerBadgeViolation([text])).not.toBeNull();
+    }
+    expect(headerBadgeViolation([])).toMatch(/empty/);
+    expect(headerBadgeViolation(null)).toBeNull();
+    expect(headerBadgeViolation(["只读", "排队中", "project/workspace"])).toBeNull();
+  });
+
   it("fails an action group with more than one primary button", () => {
     expect(primaryActionViolations([{ name: "页面操作", primaries: ["新建 Skill"] }])).toEqual([]);
     expect(primaryActionViolations([{ name: "页面操作", primaries: [] }])).toEqual([]);
@@ -97,6 +107,7 @@ describe("release UX suite boundary", () => {
     expect(suite).toContain("aria-current");
     expect(suite).toContain("pageHeaderViolation");
     expect(suite).toContain("headerActionViolation");
+    expect(suite).toContain("headerBadgeViolation");
     expect(suite).toContain("horizontalOverflowViolation");
     expect(suite).toContain("primaryActionViolations");
     expect(suite).toContain("1440, height: 900");

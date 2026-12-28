@@ -1,0 +1,1879 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "monitor.v1 HTTP responses",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/scopeResponse"
+    },
+    {
+      "$ref": "#/$defs/systemResponse"
+    },
+    {
+      "$ref": "#/$defs/productsResponse"
+    },
+    {
+      "$ref": "#/$defs/productResponse"
+    },
+    {
+      "$ref": "#/$defs/runsResponse"
+    },
+    {
+      "$ref": "#/$defs/runResponse"
+    },
+    {
+      "$ref": "#/$defs/logsResponse"
+    },
+    {
+      "$ref": "#/$defs/errorResponse"
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,159}$"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "scope": {
+      "type": "object",
+      "properties": {
+        "deployment_id": {
+          "$ref": "#/$defs/id"
+        },
+        "subject_ref": {
+          "$ref": "#/$defs/id"
+        },
+        "host_epoch": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "source_epoch": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "deployment_id",
+        "subject_ref",
+        "host_epoch",
+        "source_epoch"
+      ],
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "available_from": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_kind": {
+          "$ref": "#/$defs/id"
+        },
+        "collected_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "availability": {
+          "enum": [
+            "available",
+            "stale",
+            "unavailable",
+            "not_configured",
+            "invalid"
+          ]
+        },
+        "reason_code": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "available_from",
+        "source_kind",
+        "collected_at",
+        "availability",
+        "reason_code"
+      ],
+      "additionalProperties": false
+    },
+    "component": {
+      "type": "object",
+      "properties": {
+        "component_id": {
+          "$ref": "#/$defs/id"
+        },
+        "health": {
+          "enum": [
+            "healthy",
+            "degraded",
+            "unavailable",
+            "unknown"
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        }
+      },
+      "required": [
+        "component_id",
+        "health",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "paging": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "has_more": {
+              "const": true
+            },
+            "next_cursor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1536
+            }
+          },
+          "required": [
+            "has_more",
+            "next_cursor"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "has_more": {
+              "const": false
+            },
+            "next_cursor": {
+              "const": null
+            }
+          },
+          "required": [
+            "has_more",
+            "next_cursor"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/id"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "next": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "retry_after_seconds": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "next",
+        "retry_after_seconds"
+      ],
+      "additionalProperties": false
+    },
+    "freshness": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "enum": [
+            "source_sync",
+            "product",
+            "unknown"
+          ]
+        },
+        "source_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "data_as_of": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "freshness_state": {
+          "enum": [
+            "fresh",
+            "stale_warn",
+            "stale_error",
+            "unknown"
+          ]
+        },
+        "threshold_minutes": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "scope",
+        "source_ref",
+        "data_as_of",
+        "freshness_state",
+        "threshold_minutes"
+      ],
+      "additionalProperties": false
+    },
+    "gate": {
+      "type": "object",
+      "properties": {
+        "revision_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "BLOCKED",
+            "UNKNOWN"
+          ]
+        },
+        "checked_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "result": {
+                "enum": [
+                  "PASS",
+                  "FAIL",
+                  "BLOCKED",
+                  "UNKNOWN"
+                ]
+              },
+              "reason_code": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/id"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "result",
+              "reason_code"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "revision_id",
+        "run_id",
+        "result",
+        "checked_at",
+        "checks"
+      ],
+      "additionalProperties": false
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "product.read",
+          "run.read",
+          "log.read",
+          "events.read",
+          "lineage.read"
+        ]
+      },
+      "maxItems": 5
+    },
+    "run": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "$ref": "#/$defs/id"
+        },
+        "product_id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "git_sha": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "activation_id": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "environment": {
+          "enum": [
+            "sandbox",
+            "production",
+            "unknown"
+          ]
+        },
+        "source_kind": {
+          "$ref": "#/$defs/id"
+        },
+        "trigger": {
+          "enum": [
+            "manual",
+            "scheduled",
+            "handoff",
+            "unknown"
+          ]
+        },
+        "state": {
+          "enum": [
+            "queued",
+            "running",
+            "succeeded",
+            "failed",
+            "cancelled",
+            "skipped",
+            "unknown"
+          ]
+        },
+        "source_state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "queued_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duration_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "failed_task_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "trace_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "actions": {
+          "$ref": "#/$defs/actions"
+        }
+      },
+      "required": [
+        "run_id",
+        "product_id",
+        "revision_id",
+        "git_sha",
+        "activation_id",
+        "environment",
+        "source_kind",
+        "trigger",
+        "state",
+        "source_state",
+        "queued_at",
+        "started_at",
+        "finished_at",
+        "duration_ms",
+        "failed_task_id",
+        "trace_id",
+        "actions"
+      ],
+      "additionalProperties": false,
+      "not": {
+        "properties": {
+          "revision_id": {
+            "$ref": "#/$defs/id"
+          },
+          "git_sha": {
+            "$ref": "#/$defs/id"
+          }
+        }
+      }
+    },
+    "product": {
+      "type": "object",
+      "properties": {
+        "product_id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "team": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "definition": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "card_status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stage": {
+          "enum": [
+            "draft",
+            "building",
+            "in_review",
+            "scheduled_paused",
+            "prod_ready",
+            "degraded",
+            "blocked",
+            "unknown"
+          ]
+        },
+        "active_revision_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "candidate_revision_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "maxItems": 200
+        },
+        "last_prod_run": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/run"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_successful_prod_run": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/run"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "schedule_paused": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "schedule_label": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "next_scheduled_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gate_summary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/gate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "freshness": {
+          "$ref": "#/$defs/freshness"
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "output_id": {
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "revision_id": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/id"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "git_sha": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/id"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "output_id",
+              "label",
+              "revision_id",
+              "git_sha"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
+        },
+        "lineage": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "source_ref": {
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "output_id": {
+                "$ref": "#/$defs/id"
+              }
+            },
+            "required": [
+              "source_ref",
+              "label",
+              "output_id"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
+        },
+        "actions": {
+          "$ref": "#/$defs/actions"
+        }
+      },
+      "required": [
+        "product_id",
+        "name",
+        "team",
+        "definition",
+        "card_status",
+        "stage",
+        "active_revision_id",
+        "candidate_revision_ids",
+        "last_prod_run",
+        "last_successful_prod_run",
+        "schedule_paused",
+        "schedule_label",
+        "next_scheduled_at",
+        "gate_summary",
+        "freshness",
+        "outputs",
+        "lineage",
+        "actions"
+      ],
+      "additionalProperties": false
+    },
+    "attempt": {
+      "type": "object",
+      "properties": {
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "state": {
+          "enum": [
+            "queued",
+            "running",
+            "succeeded",
+            "failed",
+            "cancelled",
+            "skipped",
+            "unknown"
+          ]
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason_code": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "log_availability": {
+          "enum": [
+            "available",
+            "unavailable",
+            "expired",
+            "restricted",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "attempt",
+        "state",
+        "started_at",
+        "finished_at",
+        "reason_code",
+        "log_availability"
+      ],
+      "additionalProperties": false
+    },
+    "task": {
+      "type": "object",
+      "properties": {
+        "task_id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "state": {
+          "enum": [
+            "queued",
+            "running",
+            "succeeded",
+            "failed",
+            "cancelled",
+            "skipped",
+            "unknown"
+          ]
+        },
+        "attempts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/attempt"
+          },
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "task_id",
+        "label",
+        "state",
+        "attempts"
+      ],
+      "additionalProperties": false
+    },
+    "event": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "$ref": "#/$defs/id"
+        },
+        "occurred_at": {
+          "$ref": "#/$defs/time"
+        },
+        "source_kind": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "$ref": "#/$defs/id"
+        },
+        "refs": {
+          "type": "object",
+          "properties": {
+            "handoff_id": {
+              "$ref": "#/$defs/id"
+            },
+            "job_id": {
+              "$ref": "#/$defs/id"
+            },
+            "product_id": {
+              "$ref": "#/$defs/id"
+            },
+            "revision_id": {
+              "$ref": "#/$defs/id"
+            },
+            "git_sha": {
+              "$ref": "#/$defs/id"
+            },
+            "run_id": {
+              "$ref": "#/$defs/id"
+            },
+            "publish_id": {
+              "$ref": "#/$defs/id"
+            },
+            "batch_id": {
+              "$ref": "#/$defs/id"
+            },
+            "activation_id": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "product_id"
+          ],
+          "additionalProperties": false,
+          "not": {
+            "properties": {
+              "revision_id": {
+                "$ref": "#/$defs/id"
+              },
+              "git_sha": {
+                "$ref": "#/$defs/id"
+              }
+            },
+            "required": [
+              "revision_id",
+              "git_sha"
+            ]
+          }
+        },
+        "trace_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "event_id",
+        "occurred_at",
+        "source_kind",
+        "kind",
+        "refs",
+        "trace_id"
+      ],
+      "additionalProperties": false
+    },
+    "detail": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "$ref": "#/$defs/id"
+        },
+        "product_id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "git_sha": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "activation_id": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "environment": {
+          "enum": [
+            "sandbox",
+            "production",
+            "unknown"
+          ]
+        },
+        "source_kind": {
+          "$ref": "#/$defs/id"
+        },
+        "trigger": {
+          "enum": [
+            "manual",
+            "scheduled",
+            "handoff",
+            "unknown"
+          ]
+        },
+        "state": {
+          "enum": [
+            "queued",
+            "running",
+            "succeeded",
+            "failed",
+            "cancelled",
+            "skipped",
+            "unknown"
+          ]
+        },
+        "source_state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "queued_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duration_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "failed_task_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "trace_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "actions": {
+          "$ref": "#/$defs/actions"
+        },
+        "tasks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/task"
+          },
+          "maxItems": 200
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/event"
+          },
+          "maxItems": 200
+        },
+        "link_state": {
+          "enum": [
+            "verified",
+            "missing_link",
+            "conflict",
+            "restricted"
+          ]
+        }
+      },
+      "required": [
+        "run_id",
+        "product_id",
+        "revision_id",
+        "git_sha",
+        "activation_id",
+        "environment",
+        "source_kind",
+        "trigger",
+        "state",
+        "source_state",
+        "queued_at",
+        "started_at",
+        "finished_at",
+        "duration_ms",
+        "failed_task_id",
+        "trace_id",
+        "actions",
+        "tasks",
+        "events",
+        "link_state"
+      ],
+      "additionalProperties": false,
+      "not": {
+        "properties": {
+          "revision_id": {
+            "$ref": "#/$defs/id"
+          },
+          "git_sha": {
+            "$ref": "#/$defs/id"
+          }
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "properties": {
+        "position": {
+          "$ref": "#/$defs/id"
+        },
+        "timestamp": {
+          "$ref": "#/$defs/time"
+        },
+        "level": {
+          "enum": [
+            "INFO",
+            "WARN",
+            "ERROR"
+          ]
+        },
+        "code": {
+          "$ref": "#/$defs/id"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "position",
+        "timestamp",
+        "level",
+        "code",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "logs": {
+      "type": "object",
+      "properties": {
+        "product_id": {
+          "$ref": "#/$defs/id"
+        },
+        "run_id": {
+          "$ref": "#/$defs/id"
+        },
+        "task_id": {
+          "$ref": "#/$defs/id"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/entry"
+          },
+          "maxItems": 200
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "product_id",
+        "run_id",
+        "task_id",
+        "attempt",
+        "entries",
+        "truncated"
+      ],
+      "additionalProperties": false
+    },
+    "runList": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/run"
+          },
+          "maxItems": 50
+        },
+        "summary": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "complete": {
+                  "const": true
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "counts": {
+                  "type": "object",
+                  "properties": {
+                    "queued": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "running": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "succeeded": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "failed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "cancelled": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "skipped": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "unknown": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "queued",
+                    "running",
+                    "succeeded",
+                    "failed",
+                    "cancelled",
+                    "skipped",
+                    "unknown"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "complete",
+                "total",
+                "counts"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "complete": {
+                  "const": false
+                },
+                "total": {
+                  "const": null
+                },
+                "counts": {
+                  "const": null
+                }
+              },
+              "required": [
+                "complete",
+                "total",
+                "counts"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "snapshot_id": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "items",
+        "summary",
+        "snapshot_id"
+      ],
+      "additionalProperties": false
+    },
+    "productList": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/product"
+          },
+          "maxItems": 50
+        },
+        "summary": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "complete": {
+                  "const": true
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "counts": {
+                  "type": "object",
+                  "properties": {
+                    "fresh": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "stale_warn": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "stale_error": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "unknown": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "fresh",
+                    "stale_warn",
+                    "stale_error",
+                    "unknown"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "complete",
+                "total",
+                "counts"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "complete": {
+                  "const": false
+                },
+                "total": {
+                  "const": null
+                },
+                "counts": {
+                  "const": null
+                }
+              },
+              "required": [
+                "complete",
+                "total",
+                "counts"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "snapshot_id": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "items",
+        "summary",
+        "snapshot_id"
+      ],
+      "additionalProperties": false
+    },
+    "system": {
+      "type": "object",
+      "properties": {
+        "components": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/component"
+          },
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "components"
+      ],
+      "additionalProperties": false
+    },
+    "scopeData": {
+      "type": "object",
+      "properties": {
+        "actions": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "product.read",
+              "run.read",
+              "log.read",
+              "events.read",
+              "lineage.read",
+              "health.read"
+            ]
+          },
+          "maxItems": 6
+        }
+      },
+      "required": [
+        "actions"
+      ],
+      "additionalProperties": false
+    },
+    "scopeResponse": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "schema_version": {
+          "const": "monitor.v1"
+        },
+        "request_id": {
+          "$ref": "#/$defs/id"
+        },
+        "observed_at": {
+          "$ref": "#/$defs/time"
+        },
+        "result": {
+          "const": "PASS"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          },
+          "maxItems": 200
+        },
+        "data": {
+          "$ref": "#/$defs/scopeData"
+        },
+        "page": {
+          "const": null
+        },
+        "error": {
+          "const": null
+        }
+      },
+      "required": [
+        "scope",
+        "schema_version",
+        "request_id",
+        "observed_at",
+        "result",
+        "sources",
+        "data",
+        "page",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "systemResponse": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "schema_version": {
+          "const": "monitor.v1"
+        },
+        "request_id": {
+          "$ref": "#/$defs/id"
+        },
+        "observed_at": {
+          "$ref": "#/$defs/time"
+        },
+        "result": {
+          "const": "PASS"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          },
+          "maxItems": 200
+        },
+        "data": {
+          "$ref": "#/$defs/system"
+        },
+        "page": {
+          "const": null
+        },
+        "error": {
+          "const": null
+        }
+      },
+      "required": [
+        "scope",
+        "schema_version",
+        "request_id",
+        "observed_at",
+        "result",
+        "sources",
+        "data",
+        "page",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "productsResponse": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "schema_version": {
+          "const": "monitor.v1"
+        },
+        "request_id": {
+          "$ref": "#/$defs/id"
+        },
+        "observed_at": {
+          "$ref": "#/$defs/time"
+        },
+        "result": {
+          "const": "PASS"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          },
+          "maxItems": 200
+        },
+        "data": {
+          "$ref": "#/$defs/productList"
+        },
+        "page": {
+          "$ref": "#/$defs/paging"
+        },
+        "error": {
+          "const": null
+        }
+      },
+      "required": [
+        "scope",
+        "schema_version",
+        "request_id",
+        "observed_at",
+        "result",
+        "sources",
+        "data",
+        "page",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "productResponse": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "schema_version": {
+          "const": "monitor.v1"
+        },
+        "request_id": {
+          "$ref": "#/$defs/id"
+        },
+        "observed_at": {
+          "$ref": "#/$defs/time"
+        },
+        "result": {
+          "const": "PASS"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          },
+          "maxItems": 200
+        },
+        "data": {
+          "$ref": "#/$defs/product"
+        },
+        "page": {
+          "const": null
+        },
+        "error": {
+          "const": null
+        }
+      },
+      "required": [
+        "scope",
+        "schema_version",
+        "request_id",
+        "observed_at",
+        "result",
+        "sources",
+        "data",
+        "page",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "runsResponse": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "schema_version": {
+          "const": "monitor.v1"
+        },
+        "request_id": {
+          "$ref": "#/$defs/id"
+        },
+        "observed_at": {
+          "$ref": "#/$defs/time"
+        },
+        "result": {
+          "const": "PASS"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          },
+          "maxItems": 200
+        },
+        "data": {
+          "$ref": "#/$defs/runList"
+        },
+        "page": {
+          "$ref": "#/$defs/paging"
+        },
+        "error": {
+          "const": null
+        }
+      },
+      "required": [
+        "scope",
+        "schema_version",
+        "request_id",
+        "observed_at",
+        "result",
+        "sources",
+        "data",
+        "page",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "runResponse": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "schema_version": {
+          "const": "monitor.v1"
+        },
+        "request_id": {
+          "$ref": "#/$defs/id"
+        },
+        "observed_at": {
+          "$ref": "#/$defs/time"
+        },
+        "result": {
+          "const": "PASS"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          },
+          "maxItems": 200
+        },
+        "data": {
+          "$ref": "#/$defs/detail"
+        },
+        "page": {
+          "const": null
+        },
+        "error": {
+          "const": null
+        }
+      },
+      "required": [
+        "scope",
+        "schema_version",
+        "request_id",
+        "observed_at",
+        "result",
+        "sources",
+        "data",
+        "page",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "logsResponse": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "schema_version": {
+          "const": "monitor.v1"
+        },
+        "request_id": {
+          "$ref": "#/$defs/id"
+        },
+        "observed_at": {
+          "$ref": "#/$defs/time"
+        },
+        "result": {
+          "const": "PASS"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          },
+          "maxItems": 200
+        },
+        "data": {
+          "$ref": "#/$defs/logs"
+        },
+        "page": {
+          "$ref": "#/$defs/paging"
+        },
+        "error": {
+          "const": null
+        }
+      },
+      "required": [
+        "scope",
+        "schema_version",
+        "request_id",
+        "observed_at",
+        "result",
+        "sources",
+        "data",
+        "page",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "errorResponse": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "const": null
+        },
+        "schema_version": {
+          "const": "monitor.v1"
+        },
+        "request_id": {
+          "$ref": "#/$defs/id"
+        },
+        "observed_at": {
+          "$ref": "#/$defs/time"
+        },
+        "result": {
+          "enum": [
+            "FAIL",
+            "BLOCKED"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          },
+          "maxItems": 200
+        },
+        "data": {
+          "const": null
+        },
+        "page": {
+          "const": null
+        },
+        "error": {
+          "$ref": "#/$defs/error"
+        }
+      },
+      "required": [
+        "scope",
+        "schema_version",
+        "request_id",
+        "observed_at",
+        "result",
+        "sources",
+        "data",
+        "page",
+        "error"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

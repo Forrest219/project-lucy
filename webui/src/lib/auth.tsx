@@ -15,6 +15,7 @@ export type AuthMe = {
 };
 
 export type AuthStatus = {
+  dataModelingEnabled?: boolean;
   mode: AuthMode;
   me: AuthMe | null;
   authEnabled: boolean;
