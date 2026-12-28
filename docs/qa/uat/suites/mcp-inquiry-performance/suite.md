@@ -12,7 +12,7 @@
 
 **增量复核**　日常功能按[实际影响分级](../../../../governance/DEVELOPMENT.md#mip-分级验收)。专项保留原始判定，逐项另附[配对归因](../../../../plans/lucy-20261216-mip-regression-attribution-plan.md)。PR lite 通过不覆盖真实 Agent。独立复核只针对绑定提交和场景。
 
-关联跑次见 [REQ-0207 P7 数据库问数](../api-source-mcp/runs/2026-12-28-ksxc-p7.md)。仅用于 5 个场景的回归对照，未改变正式基线。
+关联跑次见 [P8 关联完整性与三轮对照](../api-source-mcp/runs/2026-12-28-ksxc-p8.md)、[REQ-0207 P7 数据库问数](../api-source-mcp/runs/2026-12-28-ksxc-p7.md)。仅用于 5 个场景的回归对照，未改变正式基线。
 
 ## 目标
 
