@@ -5,17 +5,25 @@
 | 稳定 ID | `REQ-0207` |
 | 原编号 | `REQ-0170`（与企业三档角色 `REQ-0170` 撞号；2026-12-06 委托人批准改号。改号前的历史记录保留原号） |
 | 类型 | 产品需求，沿用经营台只读接口接入评估的稳定 ID |
-| 优先级 | P1，0.45 核心，列入发版阻断项 |
+| 优先级 | P1，0.47 核心候选 |
 | 阶段 | S4.2｜UAT 返工 |
-| 目标版本 | [v0.45.0](../../releases/v0.45.0-scope.md) |
-| 授权边界 | 2026-12-27 委托人批准 0.45 核心方向，授权与 Kimi CLI 最多三轮对抗评审并推进 S2。已完成[独立终审与处置](../../reviews/2026-12-27-req0207-api-source-mcp-s2-review.md)。2026-12-27 委托人授权多 Agent 开发并推进至 S5。[验收记录](../../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-integration.md) · [C8–C9 分段与恢复](../../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-segments.md) · [C6–C7 返工](../../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-rework.md) |
+| 目标版本 | [v0.47.0](../../roadmap/README.md#req0207) |
+| 授权边界 | 2026-12-27 委托人批准原立项方向，授权与 Kimi CLI 最多三轮对抗评审并推进 S2。已完成[独立终审与处置](../../reviews/2026-12-27-req0207-api-source-mcp-s2-review.md)。2026-12-27 委托人授权多 Agent 开发并推进至 S5。[验收记录](../../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-integration.md) · [C8–C9 分段与恢复](../../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-segments.md) · [C6–C7 返工](../../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-rework.md) |
 | 合同 | [Spec](../../specs/lucy-20261227-api-source-mcp-spec.md) · [Plan](../../plans/lucy-20261227-api-source-mcp-plan.md) · [UAT](../../qa/uat/suites/api-source-mcp/suite.md) |
+
+## 来源与背景
+
+任务：管理员将已获准的上游只读操作交给原 Agent，问数方用原 MCP 身份查询日趋势和业务截止日。经营台是候选试点，历史样本见下文。
+
+证据：C9 真实宿主的 71 次查询中有 13 次拒绝、14 次错误。最终答案虽有旁证，SC-15 仍未满足 MIP D21。普通部署满载取消的时序、崩溃后两笔未决交付也需同候选复核。原始判定见[测试台](../../qa/uat/INDEX.md)。
+
+决定：2026-12-28 委托人批准移出 v0.45.0 核心及验收分母，解除本项发版阻断。v0.46.0 在独立分支验证和修复，v0.47.0 按[专项测试计划](../../qa/uat/suites/api-source-mcp/special-test-plan.md)复核核心候选资格。保留 v1.0、S4.2、UAT FAIL 和既有至 S5 的开发授权。[PR #271](https://github.com/Forrest219/project-lucy/pull/271) 维持草稿，暂缓合入。独立回归门禁、导航及发布授权边界不变。
 
 ## 用户任务与取舍
 
 上游系统已经能按业务参数提供权威结果。管理员希望把一个只读操作配置、核验、发布后授权给现有 Agent。问数方希望用原 MCP 地址与凭据问到最新可用结果，看得出业务截止日、暂估和缺数，无需同步中间表或等待调度。
 
-- 0.45 核心按两步交付。先从本地 OpenAPI 文件或手工配置生成可授权的只读操作，按请求执行，再让符合条件的结构化结果以同一资产参与有限的语义查询。两步共用权限、审计和资源上限。
+- 0.47 候选保留两步完整合同。先从本地 OpenAPI 文件或手工配置生成可授权的只读操作，按请求执行，再让符合条件的结构化结果以同一资产参与有限的语义查询。两步共用权限、审计和资源上限。
 - Lucy 负责直连。Moz 负责需要历史留存、跨源加工或定时生产的独立路径。已有数据库、API Staging 和 Moz 发布合同保持原边界。对外开放 Lucy 数据由 REQ-0198 跟踪。
 - 经营台是候选场景。首轮以可核对的分区汇总、按日趋势和状态查询验证通用能力。保留下面的历史证据和未决接入条件，不承诺特定客户接口上线，也不批准用户画像、访问日志或写操作。
 

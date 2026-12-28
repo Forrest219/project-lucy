@@ -1,5 +1,7 @@
 # REQ-0207 上游只读 API 直连与 MCP 问数独立终审
 
+> 归档说明（2026-12-28）。下文保留 12 月 27 日评审时的版本和授权记录。当前排期见[版本规划](../roadmap/README.md#req0207)，后续开发授权和验收见[需求正文](../backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md)。
+
 | 项目 | 记录 |
 |---|---|
 | 结论 | **READY · S2 · v1.0 终稿已确权**。2026-12-27 第三轮独立终审通过，未结阻断 0 项 |

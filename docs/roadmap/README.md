@@ -12,6 +12,17 @@
 - `docs/roadmap/` 放上述方向、清单与作战进度板文档（`lint:spec-docs` 校验索引登记 `index`、头部 `状态 / 授权边界` 元数据 `metadata`、中文状态词 `status-vocab` 与作废句 `stale-status`，不强制 `-plan.md` 后缀与五段施工小节）。
 - 脚手架：`npm run new:roadmap -- <slug> [--title "..."]`（实施 Plan 请用 `npm run new:plan -- <slug>`）。
 
+<a id="req0207"></a>
+## REQ-0207 版本安排（2026-12-28）
+
+委托人已批准[上游只读 API 直连与 MCP 问数](../backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md)延期。按[需求台](../backlog/README.md)核算版本范围。此处只登记该需求的安排，未开新版本线。
+
+| 版本 | 范围与决定 | 复核依据 |
+|---|---|---|
+| v0.45.0 | 移出核心、容量和验收分母，解除 REQ-0207 发版阻断。原有问数、权限及独立性能门禁照常执行 | [原范围单](../releases/v0.45.0-scope.md)未列此项。开发分支旧口径由本次裁定替代 |
+| v0.46.0 | 独立分支修复和专项验证，暂缓合入，不承诺交付。对外语义数据 API 仍按 [REQ-0198](../backlog/entries/REQ-0198-governed-semantic-data-api.md) 独立规划 | [实施计划](../plans/lucy-20261227-api-source-mcp-plan.md) · [专项测试计划](../qa/uat/suites/api-source-mcp/special-test-plan.md) |
+| v0.47.0 | P1 核心候选，固定操作与受限语义查询一起评估。候选验收合格后再裁定正式纳入，未达标继续返工 | [v1.0 合同](../specs/lucy-20261227-api-source-mcp-spec.md) · [测试台](../qa/uat/INDEX.md) · [套件](../qa/uat/suites/api-source-mcp/suite.md) |
+
 ## 索引
 
 | 文档 | 说明 |

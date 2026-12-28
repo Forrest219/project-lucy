@@ -1,5 +1,7 @@
 # Lucy 直连上游只读 API
 
+> 本手册适用于 [REQ-0207 候选实现](https://github.com/Forrest219/project-lucy/pull/271)。[0.47 核心候选](../roadmap/README.md#req0207)仍在验收返工中，0.45 不提供此能力。下文示例在含候选代码和夹具的工作树执行。
+
 适用于 [REQ-0207](../specs/lucy-20261227-api-source-mcp-spec.md) 的隔离接入与验证。运行状态见[测试台](../qa/uat/suites/api-source-mcp/suite.md)。Lucy 在问数时调用 HTTPS 接口。上游负责在查询、汇总和分页之前隔离授权范围。连接后无需建立同步表、调度任务或 Moz 流程。原话、业务输入按实例隐私设置留痕，治理、授权、限流和审计仍有持久状态。客户端和上游各自管理留存。
 
 ## 部署方核准目标

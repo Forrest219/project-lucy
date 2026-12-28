@@ -4,15 +4,29 @@
 |---|---|
 | 文档类型 | 产品功能 Spec |
 | 版本 / 日期 | v1.0 / 2026-12-27 |
-| 需求台 | [REQ-0207](../backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md) · P1 · [v0.45.0 核心](../releases/v0.45.0-scope.md) |
+| 需求台 | [REQ-0207](../backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md) · P1 |
+| 目标版本 | v0.47.0 |
+| 排期 | 2026-12-28 委托人批准移出 0.45 核心，解除本项发版阻断。0.46 专项验证与修复，0.47 [核心候选](../roadmap/README.md#req0207)。保留 UAT FAIL 与既有授权 |
+| 专项测试 | [分轮计划与准入条件](../qa/uat/suites/api-source-mcp/special-test-plan.md) |
 | 阶段 | S4.2 |
 | 状态 | S4.2｜v1.0 终稿已确权，开发授权已获得，UAT 返工 |
-| 授权边界 | 委托人授权完成 0.45 核心合同评审与 S2 定稿。2026-12-27 委托人授权多 Agent 开发及验收至 S5，不含导航变更和发布 |
+| 授权边界 | v1.0 已通过独立终审。2026-12-27 委托人授权多 Agent 开发及验收至 S5，不含导航变更和发布 |
 | 独立终审 | [S2 终审](../reviews/2026-12-27-req0207-api-source-mcp-s2-review.md) · Kimi CLI 三轮对抗评审与逐项处置 |
 | 实施与验收 | [Plan](../plans/lucy-20261227-api-source-mcp-plan.md) · [UAT](../qa/uat/suites/api-source-mcp/suite.md) · [用例](../qa/uat/suites/api-source-mcp/cases.md) · [集成跑次](../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-integration.md) · [C8–C9 分段与恢复](../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-segments.md) · [C6–C7 返工](../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-rework.md) · [接入说明](../runbooks/api-source-mcp.md) |
+| 适用域 | 产品取舍、架构、WebUI |
+| 对齐依据 | [愿景](../governance/vision.md) §1、5、6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) |
+| 设计章节 | [页面蓝图](../../webui/docs/design-system/25-new-page-blueprint.md) · [浮层](../../webui/docs/design-system/15-components-overlay.md) · [状态](../../webui/docs/design-system/16-patterns-states.md) · [配置页](../../webui/docs/design-system/20-patterns-page-layout.md) |
 | 架构对齐 | MCP §6.2 · MCP §6.3 · MCP §6.5 · MCP ADR-04 · AUTH-01 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-07 · AUTH-08 · AUTH-09 · AUTH-10 · AUTH-11 · AUTH-12 · 治理面 §2 · 治理面 §4 · 治理面 §5 · AR-02 · AR-03 · AR-05 · ADJ-004 |
 
 交互合同适用
+
+## 产品取舍
+
+任务：让原 MCP 用户在授权区域内直接核对上游经营指标及其截止日，保留既有数据库问数路径。
+
+取舍：依据 2026-12-28 委托人裁定，推迟整项交付，保留 A 固定操作与 B 单资产受限语义查询。继续复用角色和审计，不扩展到写入、跨源关联或历史同步。
+
+可验证结果：同一身份可查华东日序列、辨认暂估并读到上游更新，越区请求不发往上游。关闭直连后旧数据库仍按原权查询。按 SC-01–16、E1–E18 及关联 MIP 复核。
 
 ## 闭口层级
 
@@ -362,9 +376,9 @@ New terms:
 
 ## 定稿决定与修订
 
-| 议题 | 0.45 合同决定 | 变更条件 |
+| 议题 | v1.0 合同决定 | 变更条件 |
 |---|---|---|
-| 核心深度 | A 和 B 均列入 0.45，B 限单操作原生查询形状 | 如需仅交付 A，须显式调整范围单、需求与必测项 |
+| 核心深度 | 0.47 候选同时覆盖 A 和 B，B 限单操作原生查询形状 | 如需仅交付 A，须显式调整范围单、需求与必测项 |
 | 工具与授权 | 单一 `data_api_run`，显式对象授权。首版由所有者配置和发权 | 变更工具或引入委托需补跨通道差集与权限验收 |
 | 连接与资源 | 只读 HTTPS、服务凭据引用、有界分页，执行 §3.3 上限 | 扩大协议、凭据方式、允许范围或预算需另评影响与证据 |
 

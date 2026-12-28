@@ -4,16 +4,28 @@
 |---|---|
 | 文档类型 | 实施 Plan |
 | 版本 / 日期 | v1.0 / 2026-12-27 |
-| 需求与配对 | [REQ-0207](../backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md) · [Spec](../specs/lucy-20261227-api-source-mcp-spec.md) · [v0.45.0 核心](../releases/v0.45.0-scope.md) |
+| 需求与配对 | [REQ-0207](../backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md) · [Spec](../specs/lucy-20261227-api-source-mcp-spec.md) |
+| 目标版本 | v0.47.0 |
+| 排期 | 2026-12-28 委托人批准移出 0.45 核心，解除本项发版阻断。0.46 专项验证与修复，0.47 [核心候选](../roadmap/README.md#req0207)。保留 UAT FAIL 与既有授权 |
+| 专项测试 | [分轮计划与准入条件](../qa/uat/suites/api-source-mcp/special-test-plan.md) |
 | 状态 | S4.2｜v1.0 终稿已确权，开发授权已获得，UAT 返工 |
 | 独立终审 | [S2 终审](../reviews/2026-12-27-req0207-api-source-mcp-s2-review.md) · 三轮意见、处置与授权边界 |
 | 授权边界 | 2026-12-27 委托人授权多 Agent 启动开发，推进至 S5。按实测判定，导航与发布范围不变 |
 | 验收 | [UAT-SUITE-API-SOURCE-MCP](../qa/uat/suites/api-source-mcp/suite.md) · [逐项剧本](../qa/uat/suites/api-source-mcp/cases.md) · [测试台](../qa/uat/INDEX.md) |
+| 适用域 | 产品取舍、架构、WebUI |
+| 对齐依据 | [配对 Spec](../specs/lucy-20261227-api-source-mcp-spec.md) · [愿景](../governance/vision.md) §1、5、6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) |
+| 设计章节 | [页面蓝图](../../webui/docs/design-system/25-new-page-blueprint.md) · [浮层](../../webui/docs/design-system/15-components-overlay.md) · [状态](../../webui/docs/design-system/16-patterns-states.md) · [配置页](../../webui/docs/design-system/20-patterns-page-layout.md) |
 | 架构对齐 | MCP §6.2 · MCP §6.3 · MCP §6.5 · MCP ADR-04 · AUTH-01 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-07 · AUTH-08 · AUTH-09 · AUTH-10 · AUTH-11 · AUTH-12 · 治理面 §2 · 治理面 §4 · 治理面 §5 · AR-02 · AR-03 · AR-05 · ADJ-004 |
 
 ## 目标
 
 用同一个已授权操作完成固定参数查数与限定语义分析。用户沿用现有 MCP 地址、客户端和凭据。管理员只维护上游操作、口径和授权，免建同步表、加工任务、定时任务与独立 MCP 服务。跨源关联或历史重建仍按已有产品路径评估。版本范围同时涵盖 A 和 B，不能以导入成功或单个示例接口可用结案。
+
+## 版本安排与交接
+
+- **0.45**　移出验收分母，保留失败记录。运行实现留在 [草稿 PR #271](https://github.com/Forrest219/project-lucy/pull/271)，本轮仅同步合同与规划。
+- **0.46**　QA 先复核索引同步、过滤参数和关联追问，再由各模块负责人在独立分支修复已证实问题。集成负责人核对最新主干、冲突和差异，固定候选后执行下表第 7 批全量联验。原跑次只作对照。
+- **0.47**　QA 提交逐项结论及剩余风险，产品负责人按专项计划决定是否纳入核心。未满足合同继续返工。版本级取证与发布另行裁定。
 
 ## 开工前置
 
@@ -57,8 +69,8 @@
 - 文档阶段执行配对文件严格校验、`npm run lint:spec-suite`、`npm run lint:inventory-stage`、`npm run lint:terminology`、`npm run lint:ia-boundary` 和差异检查。开发后另跑 WebUI 设计系统、类型、受影响单元与集成测试及主仓要求的 CI。
 - Day-0 先做一轮 5–10 分钟核心验证。新增并发布一个操作，显式给旧 Agent 加新工具和范围，合法查数、异区拒绝、字段限制、纯 MCP 修正、撤权、再授权、数据库读数和运行 ACK 同场核对。再在专用窗口跑完整套件、故障及性能对照，不用快验替代。
 - 实现新增执行器、共享权限分支与并发放大风险，定为 `mip linked`。联动 [UAT-MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md) 的真实 Agent、MCP、否定／恢复、延时与并发场景。新接口实验独立统计，保留原题、对照及基线。明确区分功能限额与全局性能预算。
-- 主证据按下节登记。与 [0.45 UX 轨道](../roadmap/lucy-20261207-lucy-0-45-ux-ui-unification.md)交叉复核时另测 1440×900 和 1280×800 桌面布局，检查抽屉焦点、错误恢复与字段可读性。
-- 使用前台 Chrome，每个元素保留路径、身份、动作、关键状态、截图与时间线。分别记录导航至 primaryReady、动作至结果可见、同场管理 API 耗时及 MCP 往返。禁止用浏览器后台标签或仅 HTTP 替代。见[逐项观测](../qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-artifacts/browser/index.md)。
+- 主证据按下节登记。按既有 [UX 轨道](../roadmap/lucy-20261207-lucy-0-45-ux-ui-unification.md)交叉复核时另测 1440×900 和 1280×800 桌面布局，检查抽屉焦点、错误恢复与字段可读性。
+- 使用前台 Chrome，每个元素保留路径、身份、动作、关键状态、截图与时间线。分别记录导航至 primaryReady、动作至结果可见、同场管理 API 耗时及 MCP 往返。禁止用浏览器后台标签或仅 HTTP 替代。见[逐项观测](https://github.com/Forrest219/project-lucy/blob/8076ffae50f446cb7b7c254df1947a20d7bf37b0/docs/qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-artifacts/browser/index.md)。
 
 ## 浏览器验证
 

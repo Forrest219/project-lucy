@@ -6,6 +6,7 @@
 | 版本 / 日期 | v0.2 / 2026-12-06 |
 | 状态 | S1｜v0.2 审阅拍板修订稿。**不构成**单条立项、终稿确权或开发授权；**≠ 功能合同收口；≠ UAT PASS；≠ 可上线** |
 | 授权边界 | 本文件统一承载 P1（`v0.45.0`）与 P2（`v0.50.0+`）的战略蓝图、AtScale 原文对标映射、常青池 `REQ-*` 全景归位、0.40 衔接纪律及 ADR-1/ADR-2 架构裁决。任何单条功能进入实现前，须在对应迭代完成常青池挂号、独立 Spec 拆分、终稿确权与开发授权 |
+| 关联范围调整 | 2026-12-28 委托人批准[上游只读 API 直连 REQ-0207](README.md#req0207)不占用本轨道的 0.45 容量或验收分母，解除该项发版阻断。0.46 只验证与修复，0.47 列核心候选。REQ-0198 独立规划。 |
 | 目标产品线 | P1：`lucy-v0.45`（`v0.45.0`，AI 准确率闭环飞轮版，控盘 16.5–21 人周）· P2：`v0.50.0+`（托管交付平面、算力加速与深层语义计算） |
 | 外部参考源 | 《AtScale for AI: Technical Overview》（Version 274 · 2026-10-14，共 53 页，atscale.com） |
 | 关联 | [Lucy 产品愿景](../governance/vision.md)（v1.6）· [0.40 升级核心方向](lucy-20261204-lucy-0-40-core-direction.md)（v0.3）· [v0.40.0 发版范围](../releases/v0.40.0-scope.md)（v0.5）· [常青需求池](../backlog/README.md) · [Agent Live Report 设计](../design/design-agent-live-report.md)（v1.5）· [REQ-0198 语义数据 API Spec](../specs/lucy-20261206-governed-semantic-data-api-spec.md) · [REQ-0199 数据修剪与快速探查](../backlog/entries/REQ-0199-ai-data-pruning-and-profiling.md) |
@@ -48,7 +49,7 @@
 
 ## 3. P1：下一期 0.45 演进规划（AI 准确率闭环飞轮版 · 控盘 16.5–21 人周）
 
-> `v0.45.0` 同时承载 UX/UI 全量统一与体验升档核心轨道（[`REQ-0214`](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md)，见 [0.45 UX/UI Roadmap](lucy-20261207-lucy-0-45-ux-ui-unification.md)）。UX/UI 与 AI 飞轮合计约 31–41 人周。2026-12-27 新纳入的 [API 直连核心 REQ-0207](../releases/v0.45.0-scope.md#api-直连核心) 另计容量，开线前合并裁决。AI 飞轮的 REQ-0198 保持原弹性范围。
+> `v0.45.0` 同时承载 UX/UI 全量统一与体验升档核心轨道（[`REQ-0214`](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md)，见 [0.45 UX/UI Roadmap](lucy-20261207-lucy-0-45-ux-ui-unification.md)）。UX/UI 与 AI 飞轮合计约 31–41 人周。
 
 **版本核心主题**：在 0.40 单机架构与 7 类连接 `verified` 底座之上，按真实因果依赖分三小波打通 **Cleanse & Profile（净表探查与修剪）→ Measure & CoModel（Canary 评测与辅助建模）→ Compute（语义记忆 + 指标消歧）** 准确率飞轮。
 
