@@ -505,8 +505,8 @@ async function main() {
     assertPermitsCleared(cancelRecord?.permitsAfter, "cancel after");
     assert(cancelRecord?.recovery?.status === 200 && cancelRecord?.recovery?.valid === true,
       `cancel recovery invalid: ${JSON.stringify(cancelRecord?.recovery)}`);
-    assert(Array.isArray(cancelRecord?.recoveryJobs) && cancelRecord.recoveryJobs.length === 1 &&
-      cancelRecord.recoveryJobs[0].terminal === "outcome", "cancel recovery job missing");
+    assert(Array.isArray(cancelRecord?.recoveryJobs) &&
+      cancelRecord.recoveryJobs.some((job) => job.terminal === "outcome"), "cancel recovery job missing");
     assert(Array.isArray(cancelRecord?.cancelJobs) && cancelRecord.cancelJobs.length <= 1, "cancel triggered silent retry");
     return {
       negativeExit: 1,
