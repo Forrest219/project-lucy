@@ -8,7 +8,7 @@
 - 只用 `docker compose -f deploy/compose/...` 启停，**显式项目名** `-p lucy-modeling-uat`；禁止裸 `docker run`。
 - 基础文件 `deploy/compose/docker-compose.postgres-demo.yml` 保持零改动；关闭态不合并 overlay，即零 sidecar、零数据加工注册、零外部探测。
 - 所有清理统一 `down`（**不带 `-v`**），保留 `lucy-modeling-uat_lucy-postgres-demo-data` named volume，便于跨（关闭态 / 开启态）复用同一 lean 夹具。
-- `moz-spi` 是只读参考加工引擎（`project-moz` SPI 包装层），仅暴露 `GET /spi/*`，端口 `8788`（宿主 loopback `58788`，可用 `MOZ_SPI_HOST_PORT` 覆盖）。不得为其增加写接口，也不得让 Lucy 核心路径依赖其在线。
+- `moz-spi` 仅开放带鉴权的 `GET /spi/*` 和 `POST /spi/handoffs` 入队，端口 `8788`（宿主 loopback `58788`，可用 `MOZ_SPI_HOST_PORT` 覆盖）。禁止通过 HTTP 执行构建、审批或发布。不得让 Lucy 核心路径依赖其在线。
 - 宿主端口默认沿用基础 compose：Lucy WebUI/API `http://127.0.0.1:55177`、Lucy MCP Proxy `http://127.0.0.1:57882/mcp`、PostgreSQL `127.0.0.1:55432`。
 
 ## 2. 前置：bootstrap 与 PostgreSQL 密钥（仅首次）
@@ -84,7 +84,7 @@ docker compose -f deploy/compose/docker-compose.postgres-demo.yml \
 
 ## 4. 开启态（ENABLED）启动与验证
 
-选择固定版本的 Moz SPEC-006 只读工作区，记录双方实际 SHA。暂存服务主体须在同一条可写 `allow.ops` 中显式授予 `tools: [gov_staging_submit]` 及 `asset_kinds: [governance, semantic, wiki]`。使用专属 MCP 服务身份，不能用 SPI 探测密钥或普通问数 Token 代替。
+选择固定版本的 Moz SPEC-006 + SPEC-007 源码工作区，记录双方实际 SHA。暂存服务主体须在同一条可写 `allow.ops` 中显式授予 `tools: [gov_staging_submit]` 及 `asset_kinds: [governance, semantic, wiki]`。使用专属 MCP 服务身份，不能用 SPI 探测密钥或普通问数 Token 代替。
 
 ```bash
 export MOZ_SPI_REPO_PATH="${MOZ_SPI_REPO_PATH:?set absolute path of the verified Moz worktree}"
@@ -98,7 +98,7 @@ BUILDX_BUILDER=default TARGETPLATFORM=linux/arm64 TARGETARCH=arm64 \
 overlay 注入：
 
 - `lucy`：`LUCY_MODULE_DATA_MODELING_ENABLED=true`、`LUCY_MODULE_DATA_MODELING_ENDPOINT=http://moz-spi:8788`、`LUCY_MODULE_DATA_MODELING_TOKEN=${MOZ_SPI_TOKEN}`。
-- `moz-spi`：只读 `project-moz` SPI 包装层，`GET /spi/capabilities` 需匹配 Bearer Token；无 Token 返回 `401`。
+- `moz-spi`：源码只读挂载在 `/moz-src`，隔离 named volume `/moz-work` 持久化任务、卡片和预览。首次启动按目录初始化，复用时先核对夹具版本。SPI 包装层，`GET /spi/capabilities` 需匹配 Bearer Token；无 Token 返回 `401`。
 
 验证项：
 
@@ -171,3 +171,15 @@ docker compose -f deploy/compose/docker-compose.postgres-demo.yml \
 - 关闭态：`livez` / `readyz` / `staging` / `status` 的 HTTP 码与毫秒耗时；MCP instructions 与 tools/list 断言。
 - 开启态：SPI 有/无 Token 结果；`staging` / `status` 耗时；handoff、staging submit、硬门闩 422、真实结算产物、D8 审计、故障隔离结果。
 - 前台浏览器验收用管理员凭据/登录入口（仅写本地私有证据，不入库）。
+
+## I4 入队与待确认复测
+
+当前 overlay 只常驻 SPI。向专属 Agent 发送 `data_handoff_prepare(submit_async=true)`，核对回执再手动运行一次 Worker。仅对空白隔离卷或已核实其中只有本轮待确认任务的卷执行。
+
+```bash
+docker compose -f deploy/compose/docker-compose.postgres-demo.yml \
+  -f deploy/compose/docker-compose.modeling.yml -p lucy-modeling-uat \
+  exec -T moz-spi python -c 'from pathlib import Path; from dw.worker import run_worker; print(run_worker(Path("/moz-work"), once=True).result)'
+```
+
+核对同一交接单、任务和产品，待确认应为 BLOCKED、queued/draft，预览返回 409。重启后复查无重复卡。此最小镜像没有完整 dbt 工具链或业务数据连接。正向续跑须在具备对应模型、依赖、数据与独立凭据的 Moz 沙箱内，使用同一任务、完整且经业务确认的验收卡，按 Moz 规范执行默认 Worker。不得将其他卡的 DW_CHECK 结果移植到该任务。结束后按开启态配置 down，保留卷。

@@ -7,26 +7,33 @@
 # The base postgres-demo compose remains untouched; omitting this overlay keeps
 # modules.data_modeling.enabled strictly false (zero registration, zero sidecar).
 #
-# The moz-spi sidecar is a lightweight read-only reference data-modeling engine
-# (python:3.12-slim + mounted project-moz SPI wrapper). It never writes data and
-# is never required for Lucy core health or online data QA.
+# Use an isolated writable volume for queues, cards and preview snapshots.
+# Keep source code read-only. Never reset accepted tasks on service restart.
 
 services:
   moz-spi:
     image: python:3.12-slim
-    working_dir: /moz
+    working_dir: /moz-work
     environment:
       MOZ_SPI_TOKEN: "${MOZ_SPI_TOKEN:?Set an isolated SPI token}"
-      DW_ROOT: /moz
+      DW_ROOT: /moz-work
+      PYTHONPATH: /moz-src
+      PYTHONDONTWRITEBYTECODE: "1"
       PYTHONUNBUFFERED: "1"
     command:
       - sh
       - -ec
       - |
+        for d in products sources standards models; do
+          if [ ! -e "/moz-work/$$d" ] && [ -d "/moz-src/$$d" ]; then
+            cp -a "/moz-src/$$d" /moz-work/
+          fi
+        done
         pip install --no-cache-dir --quiet --disable-pip-version-check pyyaml "psycopg[binary]"
-        exec python -c "import os; from pathlib import Path; from dw.spi_server import create_spi_server; s = create_spi_server(Path('/moz'), host='0.0.0.0', port=8788, expected_token=os.environ.get('MOZ_SPI_TOKEN', '')); s.serve_forever()"
+        exec python -c "import os; from pathlib import Path; from dw.spi_server import create_spi_server; s = create_spi_server(Path('/moz-work'), host='0.0.0.0', port=8788, expected_token=os.environ.get('MOZ_SPI_TOKEN', '')); s.serve_forever()"
     volumes:
-      - "${MOZ_SPI_REPO_PATH:?Set an absolute project-moz checkout path}:/moz:ro"
+      - "${MOZ_SPI_REPO_PATH:?Set an absolute project-moz checkout path}:/moz-src:ro"
+      - moz-work:/moz-work
     ports:
       - "127.0.0.1:${MOZ_SPI_HOST_PORT:-58788}:8788"
     healthcheck:
@@ -43,3 +50,6 @@ services:
       LUCY_MODULE_DATA_MODELING_ENABLED: "true"
       LUCY_MODULE_DATA_MODELING_ENDPOINT: "http://moz-spi:8788"
       LUCY_MODULE_DATA_MODELING_TOKEN: "${MOZ_SPI_TOKEN:?Set an isolated SPI token}"
+
+volumes:
+  moz-work:
