@@ -1,0 +1,46 @@
+{
+  "run": "2026-12-27-post-open",
+  "sourceSha": "b352f3be7c9f12ee522d8b5e0d7530ec00d8aab4",
+  "productVersion": "0.45.0",
+  "images": {
+    "A": {
+      "ref": "project-lucy:req030072-old-eb00",
+      "id": "sha256:b362b8cc98b7fae38c275a3e28a5bfa1b9b4f9e17ffb1143514ab55b7c6a36c4",
+      "productVersion": "0.44.2",
+      "gitSha": "eb00bfe3b262aa063791fc5d0e478f2e08c71203",
+      "format": "legacy"
+    },
+    "B": {
+      "ref": "project-lucy:req030072-b352",
+      "id": "sha256:ce05294cc3483e636afd1b96e17a430c0f91fbb66a15e507b0c0c0dde1fe4c49",
+      "productVersion": "0.45.0",
+      "releaseChannel": "preview",
+      "gitSha": "b352f3be7c9f12ee522d8b5e0d7530ec00d8aab4",
+      "gitDirty": false
+    },
+    "C": {
+      "ref": "project-lucy:req030072-95ec",
+      "id": "sha256:f8db85c48cd74ba97f658f26edfe9708d16994816158bb45b332d091e7cfbd54",
+      "productVersion": "0.45.0",
+      "releaseChannel": "preview",
+      "gitSha": "95ec641b4321e764f6bf14942f43234fcaf636bc",
+      "gitDirty": false
+    },
+    "dirty": {
+      "ref": "project-lucy:req030072-dirty",
+      "id": "sha256:4c9c56fd23d1d47d7f556ba9a465957a356a44ba348c9890cab2ecc4383c86e7",
+      "productVersion": "0.45.0",
+      "releaseChannel": "preview",
+      "gitSha": "b352f3be7c9f12ee522d8b5e0d7530ec00d8aab4",
+      "gitDirty": true
+    }
+  },
+  "projects": {
+    "A": "lucy030072a",
+    "B": "lucy030072b",
+    "C": "lucy030072c",
+    "split": "lucy030072s",
+    "rollback": "lucy030072r",
+    "dirty": "lucy030072d"
+  }
+}
