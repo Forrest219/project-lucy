@@ -1,0 +1,62 @@
+name: Lucy 0.45.0 r1 public download verification
+on:
+  push:
+    branches: [evidence/v0.45.0-r1-downloads]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.run_attempt == 1 && github.event.created && github.repository == 'Forrest219/project-lucy'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        release: [20261229-r1, lucy-k8s-integration-20261229-r1]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 21e5b9b0a93590eb1102daa5119d234f02aeea6c
+          persist-credentials: false
+      - uses: azure/setup-helm@b9e51907a09c216f16ebe8536097933489208112
+        with:
+          version: v3.16.4
+      - name: Verify all seven public assets from this release without credentials
+        shell: bash
+        env:
+          TAG: ${{ matrix.release }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 21e5b9b0a93590eb1102daa5119d234f02aeea6c
+          mkdir -p inbox/public
+          cd inbox/public
+          cat > "$RUNNER_TEMP/expected" <<'SUMS'
+          71bc49578a8365588e98eb69b559b76498d9ca9700e727c2aad94bcd2b6dad6c  CUSTOMER-VALUES-MUST.md
+          8b188a1f275e2d2da3cdebef0919688b1994b3de110776806feaacc53aeaba14  RELEASE_NOTES.md
+          90a0902eb3c945382f492ca6f0b00c5877cc2af003fb1b7a63abd54c2635f27f  VERSION-COMPARE.md
+          300424e71557c37050910f5e4499e6e444f60b68f9adcaad6dc4521ca2ed2e8e  lucy-helm-v261229-r1.tgz
+          57c6b173f20bce5c44df2c6ec785095919ad64459a4ad3888f02845b13a62d86  lucy-helm-v261229-r1.tgz.sha256
+          8ff788c118f3dd254658574028edcdf609179456fa77a2d0f118a87b32538f7d  lucy-k8s-integration-delivery-20261229-r1.tar.gz
+          a0236615e264bd505e1aeee4beb8f4c17e0804fd3976eaa9ca52c09027dd0c69  lucy-k8s-integration-delivery-20261229-r1.tar.gz.sha256
+          SUMS
+          while read -r digest name; do
+            curl -q -fsSL --retry 5 --retry-all-errors --proto '=https' --proto-redir '=https' -o "$name" "https://github.com/Forrest219/lucy-customer-delivery/releases/download/$TAG/$name"
+            stat --format='%s %n' "$name"
+            echo "$digest  $name" | sha256sum -c -
+          done < "$RUNNER_TEMP/expected"
+          sha256sum -c *.sha256
+          test "$(stat -c %s CUSTOMER-VALUES-MUST.md)" = 1653
+          test "$(stat -c %s RELEASE_NOTES.md)" = 1393
+          test "$(stat -c %s VERSION-COMPARE.md)" = 944
+          test "$(stat -c %s lucy-helm-v261229-r1.tgz)" = 37599
+          test "$(stat -c %s lucy-helm-v261229-r1.tgz.sha256)" = 91
+          test "$(stat -c %s lucy-k8s-integration-delivery-20261229-r1.tar.gz)" = 1078278672
+          test "$(stat -c %s lucy-k8s-integration-delivery-20261229-r1.tar.gz.sha256)" = 115
+          helm show chart lucy-helm-v261229-r1.tgz | grep -Fx 'appVersion: 0.45.0'
+      - name: Reload and verify the downloaded package on native amd64
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          pkg=inbox/public/lucy-k8s-integration-delivery-20261229-r1.tar.gz
+          bash scripts/gates/verify-k8s-package.sh --tar "$pkg" --outer-sha256 "$pkg.sha256"
