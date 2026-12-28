@@ -345,6 +345,9 @@ export const LUCY_FIXED_CODE_PREFIXES: ReadonlySet<string> = new Set([
   // 准入与鉴权
   "AUDIT_UNAVAILABLE", "ACCESS_RECOVERY_REQUIRED",
   "policy_scope_unverified", "subscription_admission_revoked",
+  "subscription_client_closed", "subscription_upstream_reset", "subscription_partial_frame",
+  "subscription_timeout", "subscription_invalid_frame", "subscription_frame_not_released",
+  "subscription_handshake_failed", "subscription_unknown_close",
   "subscription_closed_before_finish", "subscription_upstream_unavailable",
   "client_closed_before_dispatch",
   // 被拒

@@ -6,7 +6,13 @@ import { SseSubscriptionFrames } from "./sse-subscription-frames.js";
 const MAX_FRAME_BYTES = 64 * 1024;
 const FRAME_BUDGET_MS = 30_000;
 
+export type SubscriptionFailure =
+  | "subscription_client_closed" | "subscription_upstream_reset" | "subscription_partial_frame"
+  | "subscription_invalid_frame" | "subscription_frame_not_released" | "subscription_admission_revoked"
+  | "subscription_timeout" | "subscription_handshake_failed" | "subscription_unknown_close";
+
 type Subscription = {
+  onFailure?: (reason: SubscriptionFailure) => void;
   ledger: ReleaseLedger;
   context: ReleaseOperationContext;
   isCurrent: () => boolean;
@@ -49,7 +55,9 @@ async function releaseFrame(
     });
     return handoff;
   } finally {
-    if (handoff) await ledger.delivered(context);
+    if (handoff) {
+      if (!(await ledger.delivered(context)).ok) throw new Error("subscription_frame_not_released");
+    }
     else await ledger.failed(context, "subscription_frame_not_released");
   }
 }
@@ -60,73 +68,106 @@ export async function forwardDurableSubscription(
   res: ServerResponse,
   input: Subscription
 ): Promise<void> {
-  const handshakeDeadline = setTimeout(() => {
-    upstream.destroy();
-    if (!res.destroyed && !res.writableEnded) res.destroy();
-  }, FRAME_BUDGET_MS);
-  handshakeDeadline.unref();
-  let open: boolean;
-  try {
-    open = await openDurableSseHandshake(res, { ...input, admitted: true });
-  } finally {
-    clearTimeout(handshakeDeadline);
-  }
-  if (!open) {
-    upstream.destroy();
-    input.onSettled?.();
-    return;
-  }
-  try {
-    input.onHandshakeOpen?.();
-  } catch {
-    /* best-effort reload notice re-check */
-  }
-
   const frames = new SseSubscriptionFrames(MAX_FRAME_BYTES);
-  let sequence = 0;
-  let partialTimer: ReturnType<typeof setTimeout> | undefined;
-  const stopUpstream = () => {
-    clearTimeout(partialTimer);
+  let failure: SubscriptionFailure | undefined;
+  let inFlight = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Latch the first observation before destroying either socket. An aborted
+  // upstream after local destroy is not evidence that KTX initiated the close.
+  const fail = (reason: SubscriptionFailure) => { failure ??= reason; };
+  const stop = () => {
+    clearTimeout(timer);
     upstream.destroy();
   };
   const kill = () => {
-    stopUpstream();
+    stop();
     if (!res.writableEnded && !res.destroyed) res.destroy();
   };
-  res.once("close", stopUpstream);
+  const arm = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      fail("subscription_timeout");
+      kill();
+    }, FRAME_BUDGET_MS);
+    timer.unref();
+  };
+  const onAbort = () => {
+    if (!res.writableFinished) fail("subscription_upstream_reset");
+  };
+  const onClose = () => {
+    if (!res.writableFinished) {
+      if (inFlight) fail("subscription_frame_not_released");
+      else if (frames.hasPartialFrame) fail("subscription_partial_frame");
+      else if (!input.isCurrent()) fail("subscription_admission_revoked");
+      else if (upstream.readableLength > 0 || res.writableEnded) fail("subscription_unknown_close");
+      else fail("subscription_client_closed");
+    }
+    stop();
+  };
+  let open = false;
+  let sequence = 0;
   let delivered = false;
+  arm();
   try {
+    open = await openDurableSseHandshake(res, { ...input, admitted: true });
+    if (!open) return; // Handshake owns its own failure terminal.
+    clearTimeout(timer);
+    timer = undefined;
+    res.once("close", onClose);
+    upstream.once("aborted", onAbort);
+    try {
+      input.onHandshakeOpen?.();
+    } catch {
+      /* best-effort reload notice re-check */
+    }
     for await (const raw of upstream) {
-      for (const frame of frames.read(Buffer.isBuffer(raw) ? raw : Buffer.from(raw))) {
-        clearTimeout(partialTimer);
-        partialTimer = setTimeout(kill, FRAME_BUDGET_MS);
-        partialTimer.unref();
-        if (!await releaseFrame(res, input, frame, ++sequence)) return;
-        clearTimeout(partialTimer);
-        partialTimer = undefined;
+      try {
+        for (const frame of frames.read(Buffer.isBuffer(raw) ? raw : Buffer.from(raw))) {
+          arm();
+          inFlight = true;
+          if (!await releaseFrame(res, input, frame, ++sequence)) {
+            fail(input.isCurrent() ? "subscription_frame_not_released" : "subscription_admission_revoked");
+            return;
+          }
+          inFlight = false;
+          clearTimeout(timer);
+          timer = undefined;
+        }
+      } catch {
+        fail(inFlight ? "subscription_frame_not_released" : "subscription_invalid_frame");
+        return;
       }
-      if (frames.hasPartialFrame && !partialTimer) {
-        partialTimer = setTimeout(kill, FRAME_BUDGET_MS);
-        partialTimer.unref();
-      } else if (!frames.hasPartialFrame) {
-        clearTimeout(partialTimer);
-        partialTimer = undefined;
+      if (frames.hasPartialFrame && !timer) arm();
+      else if (!frames.hasPartialFrame) {
+        clearTimeout(timer);
+        timer = undefined;
       }
     }
-    if (frames.hasPartialFrame || !upstream.complete || !writable(res, input)) return;
+    if (frames.hasPartialFrame) return fail("subscription_partial_frame");
+    if (!upstream.complete) return fail("subscription_upstream_reset");
+    if (!input.isCurrent()) return fail("subscription_admission_revoked");
+    if (failure || res.destroyed || res.writableEnded) return;
     delivered = await new Promise<boolean>((resolve) => {
       res.once("close", () => resolve(false));
       res.end(() => resolve(res.writableFinished));
     });
+  } catch {
+    if (!open) fail("subscription_handshake_failed");
+    else if (!res.writableFinished) fail("subscription_upstream_reset");
   } finally {
-    res.off("close", stopUpstream);
-    if (!delivered) kill();
-    else clearTimeout(partialTimer);
+    res.off("close", onClose);
+    upstream.off("aborted", onAbort);
+    const reload = input.isGracefulReload?.() && res.writableFinished && !inFlight && !frames.hasPartialFrame;
+    if (!failure && (delivered || reload)) clearTimeout(timer);
+    else {
+      fail(open ? "subscription_unknown_close" : "subscription_handshake_failed");
+      kill();
+    }
     try {
-      if (delivered || (input.isGracefulReload?.() && res.writableFinished)) {
-        await input.ledger.delivered(input.context);
-      }
-      else await input.ledger.failed(input.context, "subscription_closed_before_finish");
+      if (failure) {
+        input.onFailure?.(failure);
+        if (open) await input.ledger.failed(input.context, failure);
+      } else await input.ledger.delivered(input.context);
     } finally {
       input.onSettled?.();
     }

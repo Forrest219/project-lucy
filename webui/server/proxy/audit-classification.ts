@@ -553,6 +553,21 @@ export function classifyErrorCategory(input: ClassifyErrorInput): ClassifiedErro
     return { category: "validation_failed", failureDimension: "用法与语义", nullReason: "not_applicable" };
   }
 
+  // A disconnected idle subscriber is a transport cancellation. This does
+  // not assert user intent or successful delivery; keep the failed terminal.
+  if (outcome === "error" && detail.startsWith("subscription_")) {
+    if (detail === "subscription_client_closed") {
+      return { category: "cancelled", failureDimension: "", nullReason: "not_applicable" };
+    }
+    if (detail === "subscription_timeout") {
+      return { category: "timeout", failureDimension: "引擎超时与并发", nullReason: "not_applicable" };
+    }
+    if (["subscription_admission_revoked", "subscription_frame_not_released",
+      "subscription_handshake_failed", "subscription_unknown_close"].includes(detail)) {
+      return { category: null, failureDimension: "", nullReason: "not_applicable" };
+    }
+  }
+
   // cancelled：U8 —— 维度留空 + null_reason=not_applicable。
   if (reason === "cancelled" || reason === "execution_cancelled") {
     return { category: "cancelled", failureDimension: "", nullReason: "not_applicable" };

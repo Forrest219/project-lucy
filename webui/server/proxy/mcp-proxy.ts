@@ -108,7 +108,7 @@ import {
   beginGatedResponse, installGatedResponseForAdmittedRequest, writeAuditUnavailable,
   observeResponseRelease, responseDenied, type ResponseCommitConfig
 } from "../security/response-commit.js";
-import { forwardDurableSubscription } from "../security/sse-subscription.js";
+import { forwardDurableSubscription, type SubscriptionFailure } from "../security/sse-subscription.js";
 import { getSecurityStore } from "../security/instance.js";
 import {
   allocateIngressIdentity,
@@ -16591,6 +16591,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         .some((value) => value.trim().split(";", 1)[0].toLowerCase() === "text/event-stream");
       if (admitted.route === "mcp" && req.method === "GET" && acceptsSse &&
           subscriptionSessionId && ownsUpstreamSession(subscriptionOwner, subscriptionSessionId)) {
+        const subscriptionStart = Date.now();
         const receipt = await ledger.admit(context, "sse");
         if (!receipt.ok) {
           writeAuditUnavailable(res, null);
@@ -16617,7 +16618,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
             tool: "GET",
             outcome: "denied",
             errorDetail: "subscription_admission_revoked",
-            durationMs: 0,
+            durationMs: Date.now() - subscriptionStart,
             requestId: "",
             operationId: ingressIdentity.operationId,
             ingressEventId: ingressIdentity.ingressEventId,
@@ -16641,6 +16642,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
             const type = normalizeHeader(upstream.headers["content-type"])?.split(";", 1)[0].trim().toLowerCase();
             if (upstream.statusCode === 200 && type === "text/event-stream") {
               active?.setTimeout(0);
+              active = undefined; // The SSE forwarder now owns close ordering.
+              let failure: SubscriptionFailure | undefined;
               let reloadGraceful = false;
               registerReloadSseSubscription(res, () => { reloadGraceful = true; });
               const notifyIfReloading = () => {
@@ -16661,6 +16664,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
                   isCurrent,
                   onSettled: options.onOperationSettled,
                   isGracefulReload: () => reloadGraceful,
+                  onFailure: (reason) => { failure = reason; },
                   onHandshakeOpen: notifyIfReloading
                 });
               } finally {
@@ -16669,9 +16673,9 @@ export function buildProxy(options: BuildProxyOptions = {}) {
                   userId: admitted.identity.userId,
                   client: admitted.identity.client,
                   tool: "GET",
-                  outcome: res.writableFinished ? "ok" : "error",
-                  errorDetail: res.writableFinished ? undefined : "subscription_closed_before_finish",
-                  durationMs: 0,
+                  outcome: !failure && res.writableFinished ? "ok" : "error",
+                  errorDetail: failure ?? (res.writableFinished ? undefined : "subscription_unknown_close"),
+                  durationMs: Date.now() - subscriptionStart,
                   requestId: "",
                   operationId: ingressIdentity.operationId,
                   ingressEventId: ingressIdentity.ingressEventId,
@@ -16708,7 +16712,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
                 tool: "GET",
                 outcome: "error",
                 errorDetail: "subscription_upstream_unavailable",
-                durationMs: 0,
+                durationMs: Date.now() - subscriptionStart,
                 requestId: "",
                 operationId: ingressIdentity.operationId,
                 ingressEventId: ingressIdentity.ingressEventId,
