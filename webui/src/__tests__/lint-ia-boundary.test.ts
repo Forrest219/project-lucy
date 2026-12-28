@@ -5,7 +5,17 @@ import { describe, expect, it } from "vitest";
 // @ts-ignore lint fixture imports the script directly without generated declarations.
 import { RULE_IDS, scanText } from "../../scripts/lint-ia-boundary.mjs";
 
+// @ts-ignore The CLI and the WebUI share the static navigation parser.
+import { navigation } from "../../scripts/ia-inventory.mjs";
+
 describe("lint-ia-boundary.mjs", () => {
+  it("resolves topLevelEntry once and ignores non-routing callbacks", () => {
+    const fixture = 'const topLevelEntry = { label: "概览", to: "/overview", active: () => false }; ' +
+      'export const navGroups = [{title: "状态", items: [topLevelEntry]}];';
+    expect(navigation(fixture)).toEqual([["状态", "概览", "/overview"]]);
+    expect(() => navigation(fixture.replace('"/overview"', "getPath()"))).toThrow();
+  });
+
   it("flags a bare upload YAML action in the connection module", () => {
     const issues = scanText(
       "/repo/webui/src/pages/connections/ConnectionOverview.tsx",

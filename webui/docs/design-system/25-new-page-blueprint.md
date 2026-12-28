@@ -4,8 +4,8 @@
 |---|---|
 | 文档名称 | 新建／改版页面蓝图 |
 | 文档类型 | Spec（脚手架约束） |
-| 版本 | v1.1 |
-| 撰写日期 | 2026-11-28（v1.1：2026-12-28） |
+| 版本 | v1.2 |
+| 撰写日期 | 2026-11-28（v1.2：2026-12-28） |
 | 适用范围 | 所有新建或大幅改版的 WebUI 页面 |
 | 关联 | `REQ-0123`／[设计系统强制落地 Spec](../../../docs/specs/lucy-20261128-design-system-enforcement-and-primitives-spec.md) |
 | 输出位置 | `webui/docs/design-system/25-new-page-blueprint.md` |
@@ -93,7 +93,9 @@ export function ExampleListPage() {
 ## 5. 提交前检查
 
 ```bash
-cd webui && npm run lint:design-system && npm run lint:terminology && npm run lint:ia-boundary
+npm --prefix webui run lint:design-system
+npm run lint:terminology
+npm run lint:ia-boundary
 ```
 
 故意引入 `text-red-500`、`border-border`、`window.confirm`、业务裸 `<table>`、`z-[70]` 或页面裸 `加载中` 时，`lint:design-system` 必须失败。

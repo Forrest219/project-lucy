@@ -6,6 +6,8 @@ alwaysApply: false
 
 # Spec / Plan / Roadmap 落位与形态红线
 
+先查[全局触发条件](../../docs/governance/DEVELOPMENT.md#core-standards)及[总纲登记与退回规则](../../docs/governance/spec-and-ledger-governance.md#alignment)，据实际影响选择依据。
+
 规范正文见 [`docs/governance/spec-and-ledger-governance.md`](../../docs/governance/spec-and-ledger-governance.md)「新增 Spec / Plan 的落盘清单」。新建或编辑文档时严格遵守：
 
 1. **目录边界（方案 A）**
