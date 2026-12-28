@@ -58,6 +58,7 @@ import { filterAgentsListBySearch } from "./admin-list-search.js";
 import { readConnections, resolveProjectRoot } from "../project.js";
 import { previewDiff } from "../diff.js";
 import { getAuditDb, type ConfigAuditActorType } from "./audit.js";
+import { dailySqlite } from "../runtime/daily-writer.js";
 import {
   parseWorkloadClassInput,
   resolveWorkloadClass,
@@ -993,13 +994,13 @@ async function writeGateTrace(
 ): Promise<void> {
   try {
     const db = await getAuditDb();
-    recordAccessGovernanceGateEvent({
+    await dailySqlite(db, "trace-evidence", () => recordAccessGovernanceGateEvent({
       database: db,
       decision,
       overrideEvaluation: override ? { ok: override.ok } : undefined,
       overrideRequest,
       actor
-    });
+    }));
   } catch (error) {
     // Hot store failure must never break MCP / admin traffic, but it must be
     // visible because a governance write without evidence is an audit gap.
@@ -3591,11 +3592,13 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     } else {
       // Revoke all tokens in sqlite — must succeed before yaml is updated
       const db = await getAuditDb();
-      for (const token of user.tokens) {
-        db.prepare("INSERT OR REPLACE INTO revoked_tokens (token_hash, revoked_at, reason) VALUES (?, ?, ?)").run(
-          token.hash, revokedAt, "agent_deleted"
-        );
-      }
+      await dailySqlite(db, "token-revoke", () => {
+        for (const token of user.tokens) {
+          db.prepare("INSERT OR REPLACE INTO revoked_tokens (token_hash, revoked_at, reason) VALUES (?, ?, ?)").run(
+            token.hash, revokedAt, "agent_deleted"
+          );
+        }
+      });
 
       const newConfig: YamlAccessConfig = { ...config, users: config.users.filter((u) => u.id !== request.params.userId) };
       writeResult = await writeAccessYaml(projectRoot, newConfig, deleteAudit);

@@ -4,6 +4,7 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { stringify } from "yaml";
 import { previewDiff } from "../diff.js";
 import { assertReadable } from "../fs-safe.js";
+import { dailySqlite, dailyWrite } from "../runtime/daily-writer.js";
 import { resolveProjectRoot } from "../project.js";
 import { loadContentPaths } from "../paths.js";
 import { getEvalDb } from "./db.js";
@@ -488,7 +489,7 @@ export async function importEvalResult(
   const db = await getEvalDb();
   const startedAt = result.started_at;
   const finishedAt = result.finished_at;
-  const insert = db.prepare(`
+  const insert = await dailySqlite(db, "eval-run", () => db.prepare(`
     INSERT INTO eval_run (
       domain, started_at, finished_at, status, triggered_by, trigger, trigger_reason, ktx_mcp_url,
       case_selection, total_cases, pass_count, fail_count, suite_id, suite_hash, runner_metadata_raw,
@@ -514,14 +515,17 @@ export async function importEvalResult(
     summary.notAnsweredCount,
     result.complete === false ? 0 : 1,
     result.role_id ?? null
-  );
+  ));
   const runId = insert.lastInsertRowid as number;
 
   const evalRunsDir = path.join(projectRoot, ".ktx-ui", "eval", "runs");
-  await mkdir(evalRunsDir, { recursive: true });
   const jsonRelPath = `.ktx-ui/eval/runs/${runId}.json`;
-  await writeFile(path.join(projectRoot, jsonRelPath), `${JSON.stringify(result, null, 2)}\n`, "utf8");
-  db.prepare("UPDATE eval_run SET json_path = ? WHERE id = ?").run(jsonRelPath, runId);
+  await dailyWrite("file-write", async () => {
+    await mkdir(evalRunsDir, { recursive: true });
+    await writeFile(path.join(projectRoot, jsonRelPath), `${JSON.stringify(result, null, 2)}\n`, "utf8");
+  });
+  await dailySqlite(db, "eval-run", () =>
+    db.prepare("UPDATE eval_run SET json_path = ? WHERE id = ?").run(jsonRelPath, runId));
 
   const insertCase = db.prepare(`
     INSERT INTO eval_run_case (
@@ -552,7 +556,7 @@ export async function importEvalResult(
       );
     }
   });
-  tx(result.results);
+  await dailySqlite(db, "eval-run-cases", () => tx(result.results));
 
   return {
     runId,

@@ -13,6 +13,7 @@ import { withAdminsWrite } from "../auth/admins-store.js";
 import { computeAccessConfigDigest, getPolicyRuntimeStatus } from "../proxy/acl.js";
 import { isTokenRevoked } from "../proxy/audit.js";
 import { narrowAuthorization, tokenHashPrefixOf } from "../proxy/authorization-barrier.js";
+import { dailySqlite } from "../runtime/daily-writer.js";
 import { canonicalConfiguredTokenHashes, invalidateAccessConfigCache, normalizeExpiresAtInput, type AccessConfig } from "../proxy/identity.js";
 import { instanceBinding } from "../shared-operations.js";
 import { stringifyAccessYamlDocument } from "../yaml-parse-async.js";
@@ -157,8 +158,9 @@ async function writeCredential(ctx: OpsGroupContext, p: Prepared) {
         if (t.action === "renew" && await isTokenRevoked(old.hash)) throw new Error("revoked");
         if (t.action === "revoke") {
           // Deny first. Even if the file has to roll back, a revoked credential never comes back to life.
-          db.prepare("INSERT OR IGNORE INTO revoked_tokens (token_hash,revoked_at,reason) VALUES (?,?,?)")
-            .run(old.hash, new Date().toISOString(), "manual_revoke");
+          await dailySqlite(db, "token-revoke", () =>
+            db.prepare("INSERT OR IGNORE INTO revoked_tokens (token_hash,revoked_at,reason) VALUES (?,?,?)")
+              .run(old.hash, new Date().toISOString(), "manual_revoke"));
           const prefix = tokenHashPrefixOf(old);
           await narrowAuthorization({ kind: "subjects", agentIds: prefix ? [] : [agent.id], tokenHashes: prefix ? [prefix] : [] });
         }
