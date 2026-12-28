@@ -14,7 +14,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tarfile
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "scripts/deploy"))
+from image_identity import archive_identity, trusted_digests
 
 PLATFORM = "linux/amd64"
 CHANNEL = "unknown"
@@ -139,6 +144,64 @@ def _image_env(info):
     return env
 
 
+def local_identity(image_ref, info):
+    """Inspect.Id can be the config, manifest or index. Resolve the actual config from OCI."""
+    require(info.get("Os") == "linux" and info.get("Architecture") == "amd64",
+            "image platform must be linux/amd64")
+    with tempfile.NamedTemporaryFile(prefix="lucy-oci-") as tmp:
+        subprocess.run(["docker", "image", "save", image_ref], check=True, stdout=tmp)
+        tmp.flush()
+        identity = archive_identity(tmp.name)
+    require(info.get("Id") in trusted_digests(identity), "Docker ID not bound to saved image")
+    return identity
+
+
+def receipt_config(receipt):
+    digests = receipt["digests"]
+    config = digests["configId"]
+    require(is_digest(config) and is_digest(receipt["dockerId"]) and
+            receipt["dockerId"] in trusted_digests(digests), "invalid receipt image identity")
+    for field in ("platformManifestDigest", "indexDigest"):
+        value = digests.get(field)
+        require(value is None or (is_digest(value) and value != config), "invalid " + field)
+    return config
+
+
+def check_archive(receipt, identity):
+    require(receipt_config(receipt) == identity.get("configId") and
+            receipt["dockerId"] in trusted_digests(identity), "archive config ID mismatch")
+    for key in ("platformManifestDigest", "indexDigest"):
+        if key in receipt["digests"]:
+            require(receipt["digests"][key] == identity.get(key), "archive mismatch: " + key)
+
+
+def help_files():
+    raw = subprocess.check_output(["git", "ls-files", "-z", "--", "docs/user-guide",
+                                   "docs/SYSTEM_HANDBOOK.md"], cwd=ROOT)
+    names = raw.decode().strip("\0").split("\0")
+    require("docs/SYSTEM_HANDBOOK.md" in names and len(names) > 1 and
+            (ROOT / "docs/SYSTEM_HANDBOOK.md").stat().st_size, "missing help content")
+    for name in names:
+        path = ROOT / name
+        require(path.is_file() and not path.is_symlink(), "invalid help file: " + name)
+    return {name: hashlib.sha256((ROOT / name).read_bytes()).digest() for name in names}
+
+
+def check_help(folder):
+    expected = help_files()
+    actual = {}
+    require(folder.is_dir() and not folder.is_symlink(), "missing image docs")
+    for path in folder.rglob("*"):
+        name = "docs/" + path.relative_to(folder).as_posix()
+        require(not path.is_symlink(), "unexpected image docs symlink: " + name)
+        if path.is_dir():
+            require(any(n.startswith(name + "/") for n in expected), "unexpected image docs: " + name)
+            continue
+        require(path.is_file() and name in expected, "unexpected image docs: " + name)
+        actual[name] = hashlib.sha256(path.read_bytes()).digest()
+    require(expected == actual, "missing or changed image help files")
+
+
 def _read_image_files(image_ref, paths):
     cid = subprocess.check_output(["docker", "create", image_ref], text=True).strip()
     require(bool(cid), "docker create did not return a container ID")
@@ -152,20 +215,23 @@ def _read_image_files(image_ref, paths):
             if proc.returncode != 0 or not dest.is_file():
                 require(False, f"missing build identity file {path}")
             result[path] = dest.read_text(encoding="utf-8")
+        subprocess.run(["docker", "cp", cid + ":/app/docs", str(tmp / "docs")], check=True)
+        check_help(tmp / "docs")
         return result
     finally:
-        subprocess.run(["docker", "rm", "-f", cid], stdout=subprocess.DEVNULL,
+        subprocess.run(["docker", "rm", "-fv", cid], stdout=subprocess.DEVNULL,
                        stderr=subprocess.DEVNULL)
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def check_image(image_ref, *, product_version, git_sha, expected_config_id=None):
+def check_image(image_ref, *, product_version, git_sha, expected_config_id=None, expected_docker_id=None):
     """Verify the actual image config, label, environment and authoritative identity files."""
     require(is_version(product_version), "invalid product version")
     require(is_sha(git_sha), "invalid git sha")
     info = _image_inspect(image_ref)
-    config_id = info.get("Id")
-    require(is_digest(config_id), "invalid image config ID")
+    require(expected_docker_id is None or expected_docker_id == info.get("Id"), "image tag changed")
+    identity = local_identity(image_ref, info)
+    config_id = identity["configId"]
     if expected_config_id is not None:
         require(is_digest(expected_config_id) and config_id == expected_config_id,
                 "image config ID mismatch")
@@ -179,7 +245,7 @@ def check_image(image_ref, *, product_version, git_sha, expected_config_id=None)
             f"image LUCY_VERSION mismatch: {env.get('LUCY_VERSION')!r}")
     require(not env.get("LUCY_GIT_SHA"),
             "LUCY_GIT_SHA must not be baked into the image environment")
-    files = _read_image_files(image_ref, list(IDENTITY_FILES.values()) + list(COMPAT_PATHS.values()))
+    files = _read_image_files(info["Id"], list(IDENTITY_FILES.values()) + list(COMPAT_PATHS.values()))
     version = files[IDENTITY_FILES["version"]].strip()
     revision = files[IDENTITY_FILES["revision"]].strip()
     require(version == product_version,
@@ -206,6 +272,7 @@ def check_image(image_ref, *, product_version, git_sha, expected_config_id=None)
         "configId": config_id,
         "digest": None,
         "repository": repository_for(image_ref),
+        "identity": identity,
         "env": env,
         "revision": revision,
     }
@@ -214,7 +281,7 @@ def check_image(image_ref, *, product_version, git_sha, expected_config_id=None)
 def _cmd_check_image(args):
     result = check_image(args.image, product_version=args.product_version,
                          git_sha=args.git_sha, expected_config_id=args.config_id)
-    result = {k: v for k, v in result.items() if k not in ("env", "revision")}
+    result = {k: v for k, v in result.items() if k not in ("env", "revision", "identity")}
     print(json.dumps(result, sort_keys=True, indent=2))
 
 
@@ -232,7 +299,9 @@ def _cmd_check_proof(args):
         receipt = read_json(receipt_path)
         require(receipt.get("proofSha256") == hashlib.sha256(path.read_bytes()).hexdigest(),
                 "receipt build proof hash mismatch")
-        config_id = config_id or receipt.get("dockerId")
+        recorded = receipt_config(receipt)
+        require(config_id is None or config_id == recorded, "receipt config ID mismatch")
+        config_id = recorded
         source = receipt.get("source")
         plan = receipt.get("plan") or {}
         if source:
@@ -248,9 +317,12 @@ def _cmd_check_proof(args):
                 repository = repository or repository_for(plan["image"])
     if args.image:
         info = _image_inspect(args.image)
-        require(config_id is None or config_id == info.get("Id"),
+        identity = local_identity(args.image, info)
+        if args.receipt:
+            check_archive(receipt, identity)
+        require(config_id is None or config_id == identity["configId"],
                 "image config ID does not match expected identity")
-        config_id = info.get("Id")
+        config_id = identity["configId"]
         if args.receipt is None:
             require(repository is None or repository == repository_for(args.image),
                     "image repository mismatch")
@@ -290,7 +362,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         args.func(args)
-    except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+    except (ValueError, OSError, KeyError, tarfile.TarError, subprocess.CalledProcessError) as exc:
         sys.exit(f"proof check failed: {exc}")
 
 

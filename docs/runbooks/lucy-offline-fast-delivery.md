@@ -27,7 +27,7 @@ impact 只提供建议。未知变更、帮助正文、打包脚本和部署示�
 
 - 仓库管理员将 lucy-customer-build、lucy-customer-publish、lucy-customer-latest 三个 GitHub Environment 的部署分支限制到受保护的 main。为发布与 Latest 分别设置审核人，禁止自批。构建前取得委托人对指定 SHA、批次的镜像和封包授权，只有构建授权时走原 SOP，停在封包前。
 - build 与 publish 的环境密钥 `LUCY_DELIVERY_KEY` 使用同一个高熵随机单行值（至少 32 字符）。只在传输步骤注入，严禁放入命令参数、仓库、日志或公共附件。发布和 Latest 环境分别配置仅限客户仓 Contents 写权限的 `LUCY_CUSTOMER_TOKEN`，不设置为全仓密钥。未配置时保留手工 SOP，禁止降级到明文。
-- 版本负责人在定稿前审核 [版本说明和两条基线](../releases/offline/0.44.2.json)。新版本同路径另建版本文件，基线从对应台账读取归档名、SHA256 和配置 ID，禁止动态取 Latest。新版本须复核三份说明的术语、限制与适用客户。检查原生 amd64、并行 runner 配额、存储、GitHub 连通性和人工恢复计划。
+- 版本负责人在定稿前审核 [版本说明和两条基线](../../scripts/release/offline/config/0.45.0.json)。在 `scripts/release/offline/config/<产品版本>.json` 维护交付输入。开发中不改 `docs/releases/` 发布保留区。两条基线使用 `产品版本@修订号`，须为两个不同的旧版本。仅 0.44.2 继续读取[原配置](../releases/offline/0.44.2.json)，新版本缺少配置即停止。按修订号核对历史台账中的归档名、SHA256 和配置 ID。若选中 customerPublication，须与 offlineDeliveryPreparation 的来源、修订和归档记录一致。禁止动态取 Latest 或退回其他修订。新版本须复核三份说明的术语、限制与适用客户。检查原生 amd64、并行 runner 配额、存储、GitHub 连通性和人工恢复计划。
 
 ## 3. 操作与审批
 
@@ -53,3 +53,9 @@ impact 只提供建议。未知变更、帮助正文、打包脚本和部署示�
 - 禁用原批重跑。candidate 作业未成功，换批重新准备。候选成功但后续失败，先定位原因，源码保持不变时可换批 repack。源码改变、换钥、候选过期或证据冲突均回 L2。旧批不得覆盖。
 - 网络中断可重新发起 publish 指向同一个成功准备 run 和同一 HASH。仅补齐身份匹配的草稿缺件。已公开的完整匹配入口可复核，异常附件、同名异物、Latest 漂移或目标变化均停止人工裁决。纯下载问题单独 verify。若 main 已前进，旧 SHA 不再接受该工作流写入，按原 SOP 复核锁定制品。
 - 从 main 同 SHA 日常 CI 绿灯到两条下载复验完成计墙钟，人工确认、排队、Latest 单列。Summary 给出各作业 UTC 起止，矩阵按最晚结束计。r3 旧路径曾用约 21 分钟串行验收，约 17 分钟回传和 21 分钟本机上传。新路径仍有 Actions 制品和客户仓传输成本。L0 ≤10、L1 约 20、L2 约 30–40 分钟均为待实测目标。
+
+## 离线镜像身份和文档范围
+
+本机 Docker ID 可能对应 config、平台 manifest 或索引。构建证明的 configId 必须从镜像归档中经摘要和长度校验的 linux/amd64 配置取得。逐项复核归档、回执和实际加载身份，禁止用 inspect 的 ID 直接填充 configId。旧批次保留原回执，身份无法核对时停止。
+
+/app/docs 只保留 docs/SYSTEM_HANDBOOK.md 和 docs/user-guide/ 中的受版本控制文件。预检核对构建上下文规则，实镜逐文件比对清单和内容。新增过程目录不得随镜像交付。
