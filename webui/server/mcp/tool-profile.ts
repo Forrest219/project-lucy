@@ -166,6 +166,15 @@ export function projectToolsListForProfile(
       byCanonical.set(entry.canonicalName, projected);
     }
   }
+  const catalog = byCanonical.get("data_catalog_list");
+  if (catalog && tools.some(t => t.name === "connection_list")) {
+    const only = !tools.some(t => t.name === "lucy_catalog" || t.name === catalog.name);
+    const base = tools.find(t => t.name === "lucy_catalog")?.inputSchema ?? catalog.inputSchema ?? {};
+    catalog.inputSchema = { ...base, properties: { ...(base.properties as object),
+      scope: { type: "string", enum: ["connections"], description: "仅列出连接" } },
+      ...(only ? { required: ["scope"] } : {}) };
+    if (only) catalog.description = "仅列出可用连接，必须指定 scope=connections。";
+  }
   const schema = byCanonical.get("data_schema_get");
   if (schema && tools.some(t => t.name === "lucy_freshness")) {
     const only = !tools.some(t => t.name === "lucy_read_source" || t.name === schema.name);

@@ -1003,7 +1003,7 @@ describe("MCP proxy smoke", () => {
         ],
         segments: ["superstore_orders.active_rows"],
         orderBy: [{ field: "superstore_orders.sales", direction: "desc" }],
-        freshness: { status: "not_checked" }
+        freshness: { status: "not_checked", tool: "data_schema_get", arguments: { view: "freshness_only" } }
       });
 
       expect(upstreamSeen.map((item) => ((item.body.params as Record<string, unknown>).name))).toEqual([

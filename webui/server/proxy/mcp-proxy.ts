@@ -1306,6 +1306,7 @@ type AuditCapture = {
 };
 
 const auditCaptureByContext = new WeakMap<TraceRequestContext, AuditCapture>();
+const IDENTITY_ERROR = new WeakMap<object, ReturnType<typeof identifyCall>>();
 const AUDIT_CAPTURE_ERROR_KEY = Symbol("lucyAuditCapture");
 
 function auditCaptureOf(context = currentTraceContext()): AuditCapture | undefined {
@@ -1416,7 +1417,7 @@ function recordAudit(
   });
   const normalized: Parameters<typeof writeLog>[0] = {
     ...entry,
-    toolIdentity: traceContext?.toolIdentity,
+    toolIdentity: traceContext?.toolIdentity ?? entry.toolIdentity,
     ...(["unknown", "redacted"].includes(traceContext?.toolIdentity.toolIdentityStatus ?? "")
       ? { tool: "unrecognized_tool", argsSummary: undefined } : {}),
     operationId: entry.operationId ?? ingress?.operationId,
@@ -1519,6 +1520,7 @@ function recordDirectWriteRow(input: {
   ingressKind?: IngressKind;
   responseBytes?: number;
   attempts?: AuditAttemptRecord[];
+  toolIdentity?: ReturnType<typeof identifyCall>;
 }): void {
   const capture = auditCaptureOf();
   recordAudit({
@@ -1536,6 +1538,7 @@ function recordDirectWriteRow(input: {
     attemptId: input.ingress?.attemptId,
     ingressKind: input.ingressKind ?? "admission_reject",
     directWrite: true,
+    toolIdentity: input.toolIdentity,
     argsExec: capture?.execArgs,
     attempts: input.attempts ?? attemptsForEntry(undefined, capture)
   });
@@ -4338,8 +4341,9 @@ export function instructionsWorkActiveCount(): number {
 
 type InstructionsFallbackReason = "deadline" | "capacity_full" | "build_failed" | "stale_proof" | "protocol_fallback";
 
+type InstructionDraft = string | ((scope: ToolGuidance) => string);
 type InstructionsDecision =
-  | { kind: "full"; text: string }
+  | { kind: "full"; text: InstructionDraft }
   | { kind: "basic"; text: string; reason: InstructionsFallbackReason }
   | { kind: "disconnected" }
   | { kind: "revoked" };
@@ -4539,7 +4543,7 @@ async function instructionsProof(identity: Identity): Promise<string | null> {
   return `${getPolicyRuntimeStatus().policyVersion}|${resolved.permissions.snapshotHash}|${resolved.permissions.sourceMapVersion}`;
 }
 
-type InstructionsWorkResult = { text: string | undefined; current: boolean };
+type InstructionsWorkResult = { text: InstructionDraft | undefined; current: boolean };
 
 async function runDynamicInstructionsWork(
   identity: Identity,
@@ -4629,7 +4633,7 @@ async function decideInitializeInstructions(
     }
     if (final.kind === "full") {
       buildSpan?.end({ status: "ok", reasonCode: "allowed", attrs: {
-        cache_hit: false, decision: "full", bytes: Buffer.byteLength(final.text), ...work.timings,
+        cache_hit: false, decision: "full", ...(typeof final.text === "string" ? { bytes: Buffer.byteLength(final.text) } : {}), ...work.timings,
         skill_verify_checks: work.skillVerification.checks,
         skill_verify_joins: work.skillVerification.joins,
         skill_verify_batches: work.skillVerification.batches,
@@ -4729,7 +4733,7 @@ async function buildRoleAwareInstructionsUntimed(
   buildSpan: SpanHandle | undefined,
   sessionId?: string | null,
   work?: InstructionsWork
-): Promise<string | undefined> {
+): Promise<InstructionDraft | undefined> {
   async function fallback(): Promise<string | undefined> {
     const hideBegin = await shouldHideBeginQuestion(identity, sessionId, work);
     throwIfInstructionsWorkAborted(work);
@@ -4785,7 +4789,8 @@ async function buildRoleAwareInstructionsUntimed(
         ? "`kx_catalog`"
         : "the visible catalog tool";
     const sourceLines = catalog.sources.map(formatVisibleScopeSourceLine);
-    const exampleLines = catalog.examples.map((example) => `- ${example}`);
+    // Retain raw object labels and untrusted knowledge outside the platform prose renderer.
+    const examples = catalog.examples;
     // REQ-0290 Wave A: role-aware starter section with its own soft budget derived from the
     // remaining handshake deadline (never steal the final reserve or push past the 1s line).
     let starterSection: string[] = [];
@@ -4833,7 +4838,7 @@ async function buildRoleAwareInstructionsUntimed(
           ...skillLines
         ]
       : [];
-    return [
+    const rules = [
       "# MCP Gateway Data QA Runtime Instructions",
       "",
       ...staticCoreRuleLines({
@@ -4842,6 +4847,9 @@ async function buildRoleAwareInstructionsUntimed(
         budgetExhaustedLine: budgetExhaustedLineFor(visibleTools, hideBegin)
       }),
       `- Visible Scope below is captured at MCP initialize; call ${catalogTool} before routing if sources may have changed since this session started.`,
+    ].join("\n");
+    return scope => [
+      scope.text(rules),
       ...skillSection,
       "",
       "## Visible Scope",
@@ -4853,7 +4861,8 @@ async function buildRoleAwareInstructionsUntimed(
       "",
       "## Query Examples",
       "",
-      ...(exampleLines.length > 0 ? exampleLines : ["- Use the visible catalog and `lucy_read_source` to inspect the source before querying."]),
+      ...(examples.length ? projectExampleLines(examples, scope).map(example => "- " + example)
+        : [scope.text("- Use the visible catalog and `lucy_read_source` to inspect the source before querying.")]),
       ...(starterSection.length > 0 ? ["", ...starterSection] : [])
     ].join("\n");
   } catch (err) {
@@ -4907,12 +4916,12 @@ export function databaseQueryGuide(visible: ReadonlySet<string>, profile: ToolPr
 async function instructionsForSession(
   identity: Identity,
   sessionId: string | null | undefined,
-  text: string | undefined,
+  text: InstructionDraft | undefined,
   profile: ToolProfile = "canonical"
 ): Promise<string | undefined> {
   if (!text) return text;
   const scope = await sessionGuidance(identity, sessionId, profile);
-  return [scope.text(text + databaseQueryGuide(scope.listed, profile)), scope.bridge()].filter(Boolean).join("\n");
+  return [(typeof text === "string" ? scope.text(text) : text(scope)) + databaseQueryGuide(scope.listed, profile), scope.bridge()].filter(Boolean).join("\n");
 }
 
 function instructionsInjectionEnabled(): boolean {
@@ -5393,7 +5402,7 @@ function applyFailureFeedback(
 /** 失败信封的最终序列化入口（返回字符串）。 */
 function projectBudgetStep<T extends { action: string }>(step: T) {
   const guidance = currentTraceContext()?.guidance;
-  if (!guidance || step.action !== "lucy_continue_question") return step;
+  if (!guidance || !["lucy_continue_question","lucy_begin_question"].includes(step.action)) return step;
   const call = guidance.suggest(step.action);
   return call ? { ...step, action: call.tool } : { action: "refresh_tools_list" };
 }
@@ -5766,6 +5775,7 @@ async function maybeWriteHiveDivertedResponse(input: {
     if (trackHiveUpstream) trackUpstreamSemanticLeave();
   }
   if (decision.action === "passthrough_ktx") return false;
+  currentTraceContext()?.enterTool(input.toolName);
 
   const hiveResult = "response" in decision
     ? (decision.response as { result?: { targetStatement?: TargetStatementFact } }).result
@@ -6719,11 +6729,15 @@ async function projectCatalogExamples(identity: Identity, data: unknown, profile
   const trace = currentTraceContext();
   trace?.setGuidanceGrants?.([...visible]);
   const scope = trace?.guidance ?? new ToolGuidance(profile, visible);
+  return { ...data, examples: projectExampleLines(data.examples, scope) };
+}
+
+function projectExampleLines(examples: readonly string[], scope: ToolGuidance): string[] {
   const query = scope.suggest("lucy_query")?.tool;
-  const examples = data.examples.flatMap((line: string) => {
+  return examples.flatMap((line: string) => {
     if (line.startsWith("Call lucy_read_source with {") && line.endsWith(" before choosing fields.")) {
       if (scope.suggest("lucy_read_source")) {
-        return [line.replace(/^Call lucy_read_source /, `Call ${formatToolNameForSession("lucy_read_source", profile)} `)];
+        return [line.replace(/^Call lucy_read_source /, `Call ${scope.suggest("lucy_read_source")!.tool} `)];
       }
       return query ? [
         `Use ${query} only with already verified source and field identifiers from authorized definitions. ` +
@@ -6740,7 +6754,6 @@ async function projectCatalogExamples(identity: Identity, data: unknown, profile
     }
     return [line];
   });
-  return { ...data, examples };
 }
 
 /**
@@ -7521,6 +7534,7 @@ async function maybeWritePlainMysqlDetailResponse(input: {
     if (trackingLocalRead) trackUpstreamSemanticLeave();
   }
   if (result.status === "not_applicable") return false;
+  currentTraceContext()?.enterTool("lucy_query");
 
   let argsSummary = input.argsSummary;
   let responseBody: string;
@@ -7873,6 +7887,17 @@ async function writeLucySemanticResponse(
           ? ((enveloped as Record<string, unknown>).result as Record<string, unknown>)
           : undefined;
       const inspectedEarly = inspectRowsAndColumns(resultRecord ?? payload);
+      // The normal result must not trigger another list scan. Check the exact source
+      // against the already-resolved grant tuples, without a new upstream request.
+      if (toolName === "lucy_query" && upstreamHttpStatus === 200 && resultRecord && !resultRecord.isError &&
+          inspectedEarly.rows && sourceRefs.length === 1) {
+        const primary = sourceRefs[0]!;
+        const access = await effectivePermissions(identity).catch(() => null);
+        if (access?.ok && access.permissions.capabilities.some(cap => cap.tool === "lucy_freshness" &&
+            cap.connectionId === primary.connectionId && cap.schema === primary.schema && cap.sourceName === primary.sourceName)) {
+          currentTraceContext()?.setGuidanceGrants?.(["lucy_freshness"]);
+        }
+      }
       emptyResultError = toolName === "lucy_query" && resultRecord?.isError === true && inspectedEarly.rows === 0;
       // Spec 20261107 D13／D5／R2-02／R3 —— 统一成功判定通过后才求值。
       // 顺序：isEmptyResultNextStepEligible → allowedToolNames → build／注入。
@@ -9000,6 +9025,7 @@ async function handlePost(
         await handlePostTraced(req, res, admitted, trace, traceContext, readWait, invokeControlPlaneTool, circuitAttempt);
       } catch (err) {
         if (err && typeof err === "object") {
+          IDENTITY_ERROR.set(err, traceContext.toolIdentity);
           (err as { [AUDIT_CAPTURE_ERROR_KEY]?: AuditCapture })[AUDIT_CAPTURE_ERROR_KEY] =
             auditCaptureByContext.get(traceContext);
         }
@@ -9290,6 +9316,11 @@ async function handlePostTraced(
   const profileCheck = resolveRequestToolProfile(sessionId, req.headers[MCP_TOOL_PROFILE_HEADER], identity.pinnedToolProfile);
   if (!profileCheck.ok) {
     traceContext.toolIdentity = emptyIdentity("unparsed", getSessionToolProfile(sessionId) ?? null);
+    recordAudit({
+      ...requestMeta, ts: new Date().toISOString(), userId: identity.userId, tool: "POST",
+      outcome: "denied", decisionReason: profileCheck.code, errorDetail: profileCheck.code,
+      durationMs: Date.now() - start, requestId: "", ingressKind: "protocol"
+    });
     const errPayload = JSON.stringify({
       jsonrpc: "2.0",
       id: null,
@@ -9423,7 +9454,7 @@ async function handlePostTraced(
   }
   const prepareGuidance = async () => {
     const names = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
-    if (traceContext.toolIdentity.toolIdentityStatus !== "verified") {
+    {
       const begin = await resolveBeginListVisibility(identity, requestMeta.lucySessionId, explicitTurnId);
       if (begin.hideBegin) names.delete(BEGIN_QUESTION_TOOL);
       if (begin.canRegister) names.add(BEGIN_QUESTION_TOOL);
@@ -15255,7 +15286,7 @@ async function buildDenialRepairPayload(
       upstreamBody,
       res,
       requestId,
-      (await instructionsForSession(identity, requestMeta.lucySessionId, decision.text, requestToolProfile)) ?? decision.text
+      (await instructionsForSession(identity, requestMeta.lucySessionId, decision.text, requestToolProfile)) ?? buildBasicInstructions()
     );
     recordRequestAudit({
       ts: new Date().toISOString(),
@@ -15955,7 +15986,7 @@ function ledgerRequestShape(req: IncomingMessage, body: Buffer): {
       params?: { name?: unknown };
     };
     const method = typeof parsed.method === "string" ? parsed.method : verb;
-    const tool = method === "tools/call" && typeof parsed.params?.name === "string" ? parsed.params.name : undefined;
+    const tool = method === "tools/call" ? identifyCall(parsed.params?.name, "canonical").requestedTool ?? undefined : undefined;
     const id = typeof parsed.id === "string" || typeof parsed.id === "number" ? parsed.id : null;
     return { method, tool, requestId: id };
   } catch {
@@ -16742,6 +16773,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
           requestId: shape?.requestId ?? "",
           responseBytes: Buffer.byteLength(responseBody),
           ingressKind: shape ? ingressKindOf(shape.method, req.method ?? "") : "admission_reject",
+          toolIdentity: err && typeof err === "object" ? IDENTITY_ERROR.get(err) : undefined,
           attempts: attemptsFromError(err)
         });
       } else if (ingress) {
@@ -16759,6 +16791,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
           endpointId: ingress.endpointId,
           attemptId: ingress.attemptId,
           ingressKind: shape ? ingressKindOf(shape.method, req.method ?? "") : "protocol",
+          toolIdentity: err && typeof err === "object" ? IDENTITY_ERROR.get(err) : undefined,
           attempts: attemptsFromError(err)
         });
       }

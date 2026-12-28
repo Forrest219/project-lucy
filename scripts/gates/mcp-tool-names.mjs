@@ -44,7 +44,10 @@ function scan(text, path = "") {
   // Audit exclusion blocks are data, never calls. Fold literal concatenations before checking slots.
   const flat = text.replace(/<!-- control-plane-tools:start -->[\s\S]*?<!-- control-plane-tools:end -->/g,"")
     .replace(/["']\s*\+\s*["']/g,"");
-  const forbidden = /(?:\b(?:nextTools|next_tools|userAction|hint)["']?\s*:\s*(?:\[\s*)?["'`]|(?:调用|走本连接的|使用|call|invoke)\s*`?)((?:lucy_|kx_|sl_)[a-z0-9_]+|wiki_read)\b/i;
+  const machine = /(?:\b(?:nextTools|next_tools)["']?\s*:\s*\[[^\]]*|(?:next_step|calls)["']?\s*:[^;]{0,250}?\btool["']?\s*:\s*|\baction["']?\s*:\s*)["'`](?:lucy_|kx_|sl_)[a-z0-9_]+/;
+  assert.doesNotMatch(flat.replaceAll('action: "lucy_continue_question"; mode:',"mode:")
+    .replaceAll('action: "lucy_begin_question";',"").replace(/action: "lucy_(?:continue|begin)_question", (?=mode:|then:)/g,""),machine);
+  const forbidden = /(?:\b(?:nextTools|next_tools|userAction|hint)["']?\s*:\s*(?:\[\s*)?["'`]|(?:调用|走本连接的|使用|\bcall|\buse|invoke)\s*`?)((?:lucy_|kx_|sl_)[a-z0-9_]+|wiki_read)\b/i;
   for (const line of flat.split("\n")) {
     if (!forbidden.test(line) || /^\s*(?:\/\/|\/\*)/.test(line)) continue;
     // Specific input templates and parser expressions. Their public output is tested over MCP.
@@ -57,7 +60,8 @@ function scan(text, path = "") {
     assert.fail("Unprojected tool recommendation: " + line.slice(0,100));
   }
 }
-for (const mutation of ['hint: "lucy_query"', 'nextTools:["lucy_"+"read_source"]', '调用`lucy_fake`', 'userAction: `lucy_query`']) {
+for (const mutation of ['Use lucy_query','{action:"lucy_begin_question"}','next_tools:["wiki_search","lucy_query"]',
+  'next_step:{calls:[{tool:"lucy_query"}]}', 'hint: "lucy_query"', 'nextTools:["lucy_"+"read_source"]', '调用`lucy_fake`', 'userAction: `lucy_query`']) {
   assert.throws(()=>scan(mutation));
 }
 const sources = execFileSync("git",["ls-files","-z","webui/server","webui/config","skills","wiki","config"],{encoding:"utf8"})
@@ -67,7 +71,15 @@ assert.ok(sources.length > 100);
 for (const path of sources) {
   try { scan(read(path),path); } catch (err) { throw new Error(path+" "+err.message.slice(0,180)); }
 }
+const registry = read("webui/server/mcp/tool-registry.ts");
+const published = new Set([...registry.matchAll(/(?:alias|canonicalName): "(\w+)"/g)].map(m=>m[1]));
+const instructions = read("webui/config/data-qa-instructions.md");
+for (const [name] of instructions.matchAll(/\b(?:lucy_|sl_|kx_)\w+/g))
+  assert.ok(published.has(name) || name === "lucy_detail_count", "unknown template reference " + name);
 const proxy = read("webui/server/proxy/mcp-proxy.ts");
+for (const [,name] of proxy.matchAll(/\bname: "((?:lucy_|kx_)\w+)"/g)) assert.ok(published.has(name),name);
+assert.match(proxy,/identifyCall\(parsed\.params\?\.name/);
+assert.match(read("webui/server/admin/audit-inquiry-trace-query-core.ts"),/access_log\.requested_tool = @requestedTool/);
 assert.match(proxy,/identifyCall\(params\?\.name, requestToolProfile\);\s+const rawRequestedTool = canonicalMetricToolName/);
 assert.match(proxy,/toolIdentity: traceContext\?\.toolIdentity/);
 assert.match(proxy,/guidance\.names\(options\)/);

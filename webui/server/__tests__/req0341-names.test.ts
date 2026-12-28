@@ -45,6 +45,11 @@ obs_diagnose_run lucy_ops_diagnose`.trim().split("\n").map(line => line.split(" 
 describe("REQ-0341 dispatch contract", () => {
   it("matches the complete independent inventory in both directions", () => {
     expect(TOOL_REGISTRY.map(t => t.canonicalName).sort()).toEqual(expected.map(([n]) => n).sort());
+    const published = expected.flatMap(([, ...choices]) => choices.map(choice => choice.split(":")[0]));
+    const compatibility = ["kx_catalog","discover_data","dictionary_search","entity_details","lucy_metric_search",
+      "lucy_metric_read","wiki_search","ops_role_apply","ops_row_policy_apply","ops_role_read","ops_row_policy_read",
+      "ops_agent_apply","ops_token_issue","ops_agent_read","ops_token_read"];
+    expect(TOOL_REGISTRY.flatMap(t=>t.legacyAliases.map(a=>a.alias)).sort()).toEqual([...published,...compatibility].sort());
     for (const [name, ...choices] of expected) {
       for (const choice of choices.length ? choices : [name]) {
         const [handler, lock] = choice.split(":");
@@ -57,10 +62,12 @@ describe("REQ-0341 dispatch contract", () => {
   });
   it("rejects duplicate, cross-binding, missing target and lost lock without mutating live bindings", () => {
     const [a,b,...rest] = TOOL_REGISTRY;
+    expect(validateToolRegistry([a,...rest]).ok).toBe(false);
     for (const mutation of [
       {legacyAliases:[...b.legacyAliases,b.legacyAliases[0]]},
       {legacyAliases:[...b.legacyAliases,{alias:a.canonicalName}]},
       {minLegacyGrant:["unpublished"]},
+      {legacyAliases:[...b.legacyAliases,{alias:"lucy_unwired"}]},
       {legacyAliases:b.legacyAliases.map(x=>({...x,lockedView:undefined}))}
     ]) expect(validateToolRegistry([a,{...b,...mutation},...rest]).ok).toBe(false);
     expect(validateToolRegistry().ok).toBe(true);
@@ -69,6 +76,9 @@ describe("REQ-0341 dispatch contract", () => {
     for (const p of ["canonical","legacy"] as const) {
       expect(projectToolsListForProfile([{name:"lucy_metric_read"}],p)).toEqual([]);
     }
+    expect(projectToolsListForProfile([{name:"connection_list"}],"canonical")[0]).toMatchObject({
+      name:"data_catalog_list",inputSchema:{required:["scope"],properties:{scope:{enum:["connections"]}}}
+    });
     expect(projectToolsListForProfile([{name:"lucy_freshness"}],"canonical")[0]).toMatchObject({
       name:"data_schema_get",inputSchema:{required:["view"],properties:{view:{enum:["freshness_only"]}}}
     });

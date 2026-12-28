@@ -216,6 +216,7 @@ function stableStringify(value: unknown): string {
 const FILTER_PASSTHROUGH_KEYS = [
   "user",
   "tokenHashPrefix",
+  "requestedTool",
   "tool",
   "outcome",
   "primaryStatus",

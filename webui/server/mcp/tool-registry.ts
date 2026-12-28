@@ -928,6 +928,15 @@ export function validateToolRegistry(
     }
   }
 
+  if (entries !== TOOL_REGISTRY) {
+    for (const published of TOOL_REGISTRY) {
+      const next = entries.find(e => e.capabilityId === published.capabilityId);
+      if (!next || next.canonicalName !== published.canonicalName)
+        errors.push(`missing_binding:${published.canonicalName}`);
+      else if (next.legacyAliases.some(a => !published.legacyAliases.some(old => old.alias === a.alias)))
+        errors.push(`unverified_alias:${published.canonicalName}`);
+    }
+  }
   for (const [alias, owner] of seenAliases.entries()) {
     if (seenCanonical.has(alias) && alias !== owner) {
       errors.push(`alias_collides_with_other_canonical:${alias}:${owner}`);
