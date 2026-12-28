@@ -417,6 +417,8 @@ describe("daily workflow (lucy-ci.yml)", () => {
     }
     assert.equal(release.workflow.jobs["spec-and-webui"].name, "release / spec-and-webui");
     const pkg = JSON.parse(readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"));
+    const standards = daily.workflow.jobs["spec-checks"].steps.find(s => s.run === "node --test --test-name-pattern=REQ-0334 scripts/lint-spec-docs.test.mjs");
+    assert.ok(standards && !standards.if && !standards["continue-on-error"]);
     assert.equal(pkg.scripts["lint:spec-suite"], "bash scripts/gates/run-spec-suite.sh");
     const runner = readFileSync(path.join(REPO_ROOT, "scripts/gates/run-spec-suite.sh"), "utf8");
     assert.deepEqual(

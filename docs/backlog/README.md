@@ -8,6 +8,18 @@
 | 事实源分工 | **需求台 SOT**＝本文件＋[归档池](archive.md)；**开发漏斗唯一事实源**＝各 Spec 头部「阶段」格（本表「漏斗阶段」列仅为同码镜像，由 `lint:inventory-stage` 强校验）；**测试台 SOT**＝[`docs/qa/uat/INDEX.md`](../qa/uat/INDEX.md)；**现行发版范围**＝[发版台账](../releases/README.md)；**0.40 核心 check**＝[`lucy-20261204-lucy-0-40-core-direction.md`](../roadmap/lucy-20261204-lucy-0-40-core-direction.md) |
 | 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。新需求稳定 ID 自 `REQ-0113` 起连续递增（永不嵌入版本号或优先级）；历史 `REQ-030-001`–`112`（`047` 历史跳号不回填；`REQ-030-013／016` 合并承载）与 `P0-*`／`P1-*`／`P2-*` 保留为不可变别名；`REQ-TE-001`–`008` 与 `REQ-CAL-001` 保留原未来池授权边界（概念未升 Spec 前禁改运行代码）。池级变更留痕由 git 提交历史＋Spec 头部 Changelog 承担，本表禁堆砌长篇状态散文；「暂缓开发」条目保留在活跃表，阶段镜像维持现行 S 码、目标版本置 `—`，以标题后缀标注，重启须重新走终稿确权与开发授权，不映射 `S5.defer` 归档。**版本列车 Spec 容量**（切片挂车有独立 Spec ≤5／全局 S4.* ≤3，只警报不阻断）见 [DEVELOPMENT「版本列车 Spec 容量」](../governance/DEVELOPMENT.md#版本列车-spec-容量只警报不阻断) |
 
+<a id="scope-errata-20261228"></a>
+
+## 2026-12-28 范围单勘误
+
+[0.45.0](../releases/v0.45.0-scope.md) 和 [0.50.0](../releases/v0.50.0-scope.md) 的“关联制品”均指向本需求台。对下列行，拉取需求和核算验收分母时采用已批准的现值。原件保留开线及规划历史，行号按 `7a3691e67`。依[版本合同 §2.1](../specs/lucy-20261118-version-axis-naming-spec.md)，开发中不能单独改写发布保留区正文。版本负责人在后续允许修订时核销对应差异，未列项仍按原合同。
+
+| 原件与失效表述 | 批准后的执行范围 | 依据 |
+|---|---|---|
+| 0.45.0 L26、29、37、80、113 的 27 项、全量统一和未决容量估算 | 2026-12-25 已校准为 7 组 28 入口。12 月 27 日确认本期仅基座、壳层和共享原语，旅程与逐页精修余量归 0.45.x。导航清单变更仍须独立批准 | [0214](entries/REQ-0214-lucy-0-45-ux-ui-unification.md) · [UI 路线图](../roadmap/lucy-20261207-lucy-0-45-ux-ui-unification.md) |
+| 0.45.0 L38、40、54、84、86、97 的原 W1／W2／W3 | 12 月 28 日已将 0199、0116、0198 Phase 1 调至 0.46，0198 只列弹性目标。030-025 仍归本期。前置依赖按自身合同核对 | [AI 路线图头部批准记录](../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md) |
+| 0.50.0 L17、26 的 Phase 1 自动顺延备选 | 旧条件失效。0.50 只列 Phase 2 固化语义端点规划，须另立 Spec。后续调整另行审批 | [0198](entries/REQ-0198-governed-semantic-data-api.md) |
+
 <a id="042-发布总门禁登记"></a>
 
 ## 0.42 发布总门禁登记
@@ -40,10 +52,13 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0337 | — | 工程治理 | P1（测试夹具，不入核心分母） | 审计测试临时会话目录清理与失败诊断 | S5｜ | — | [正文](entries/REQ-0337-audit-fixture-cleanup.md) · [Spec](../specs/lucy-20261228-audit-fixture-cleanup-spec.md) · [Plan](../plans/lucy-20261228-audit-fixture-cleanup-plan.md) · [工程验收](../reviews/2026-12-28-req0337-independent-review.md) |
+| REQ-0334 | — | 工程治理 | P1（建议，跨版本工程治理，不入既有核心分母） | 核心总纲纳入全局开发规范与持续校验 | S5｜ | — | [正文](entries/REQ-0334-core-standards.md) · [Spec](../specs/lucy-20261228-core-standards-spec.md) · [Plan](../plans/lucy-20261228-core-standards-plan.md) · [独立终审](../reviews/2026-12-28-req0334-s2-independent-review.md) · [工程验收](../reviews/2026-12-28-req0334-engineering-acceptance.md) |
 | REQ-0332 | — | 需求 | P1（暂缓开发，不入既有核心分母） | 版本轴候选号、晋级与交付追溯（暂缓开发） | S1｜ | — | [正文](entries/REQ-0332-version-axis-candidate-delivery.md) · [Spec](../specs/lucy-20261227-version-axis-candidate-delivery-spec.md) · [Plan](../plans/lucy-20261227-version-axis-candidate-delivery-plan.md) · [UAT](../qa/uat/suites/req0332-version-axis-candidate/suite.md)（NOT RUN）。自 REQ-030-072 第二阶段拆出；重启须重新终稿确权与开发授权 |
 | REQ-0331 | — | 工程治理 | P1（工程门禁，不入核心分母） | 未来版本合并门禁（PR 目标版本高于主干 VERSION 时默认拒绝） | S3｜ | — | [正文](entries/REQ-0331-future-version-merge-gate.md) |
 | REQ-0330 | — | 缺陷 | P0（待排期，不入核心分母） | 发布工作台阻塞隔离与 503 回归 | S5｜ | — | [正文](entries/REQ-0330-workbench-stall.md) · [Spec](../specs/lucy-20261227-req0330-workbench-stall-spec.md) · [Plan](../plans/lucy-20261227-req0330-workbench-stall-plan.md) · [UAT](../qa/uat/suites/req0330-workbench-stall/suite.md)（PASS） |
 | REQ-0333 | — | 缺陷 | P0（待排期，不入既有核心分母） | 审计问询追踪月窗（720h）时间预算与 Worker 8 秒超时残留 503 | S4.1｜ | — | [正文](entries/REQ-0333-audit-trace-month-window-timeout.md) · [Spec](../specs/lucy-20261227-req0333-audit-trace-month-window-timeout-spec.md) v1.1 · [Plan](../plans/lucy-20261227-req0333-audit-trace-month-window-timeout-plan.md) v1.1 · [UAT](../qa/uat/suites/req0333-audit-trace-month-window/suite.md)（[2026-12-28 本地 2C/4Gi 5/5](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-local-docker-2c4gi/report.md) · [腾讯云第 1 轮实测](../qa/uat/suites/req0333-audit-trace-month-window/runs/2026-12-28-tencent-r1/report.md)）· [验证记录](../reviews/2026-12-28-req0333-uat-progress-record.md)；第 3 轮复核 SC-01/03/04 证据缺口待补 |
+| REQ-0336 | — | 工程治理 | P1（不入核心分母） | 产品问题验证与跨工具协作规范 | S5｜ | — | [正文](entries/REQ-0336-problem-validation.md) |
 | REQ-0329 | — | 修复 | P0（关联 REQ-0251，不入既有核心分母） | 纯 MCP 聚合追问纠错与首字计时保真 | S5 | — | [正文](entries/REQ-0329-mcp-aggregate-recovery.md) · [Spec](../specs/lucy-20261227-mcp-aggregate-recovery-spec.md) · [Plan](../plans/lucy-20261227-mcp-aggregate-recovery-plan.md) · [UAT](../qa/uat/suites/mcp-aggregate-recovery/suite.md) |
 | REQ-0328 | — | 缺陷 | P0（待排期，不入核心分母） | 调用监控长窗口隔离与可用性回归 | S5｜ | — | [正文](entries/REQ-0328-call-monitor.md) · [Spec](../specs/lucy-20261227-req0328-call-monitor-spec.md) · [Plan](../plans/lucy-20261227-req0328-call-monitor-plan.md) · [UAT](../qa/uat/suites/req0328-call-monitor/suite.md)（PASS） |
 | REQ-0327 | — | 工程治理 | P1（待排期，不入既有核心分母） | 腾讯云 Lucy 单实例每日平滑升级与持续回归 | S3｜ | — | [正文](entries/REQ-0327-tencent-daily-deploy-continuous-qa.md) · [Spec](../specs/lucy-20261227-tencent-daily-deploy-continuous-qa-spec.md) · [Plan](../plans/lucy-20261227-tencent-daily-deploy-continuous-qa-plan.md) · [UAT](../qa/uat/suites/req0327-tencent-daily-qa/suite.md) · [v0.5 实战依据 · 单次换版回归 RED](../qa/uat/suites/req0327-tencent-daily-qa/runs/2026-12-27/main-8443/report.md) · [v0.5 离线验收](../qa/uat/suites/req0327-tencent-daily-qa/runs/2026-12-27/v05-offline/report.md)，复跑待授权（完整 UAT NOT RUN） |

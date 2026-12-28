@@ -4,7 +4,7 @@
 |---|---|
 | 文档名称 | Lucy WebUI 文档站设计规范（Patterns · /help） |
 | 文档类型 | Spec |
-| 版本 | v1.0 |
+| 版本 | v1.1 |
 | 撰写日期 | 2026-12-28 |
 | 撰写人 | Codex |
 | 委托人 | zhangxingchen |
@@ -93,12 +93,14 @@
 
 `/help` 文档站的响应式是本规范显式允许的 docs-site 行为，不属于管理台页面重排；管理台继续遵守 `02` 的桌面锁定。
 
-| 视口 | 行为 |
-|---|---|
-| ≥1240px | 三栏：288 / `minmax(0, 1fr)` / 264，列距 32px |
-| 1024–1239px | 两栏：240 / `minmax(0, 1fr)`，列距 24px；隐藏右侧本页目录 |
-| ≤1024px | 文档站单列；顶栏变为静态多行；左侧目录转为可滚动卡片（最大高度 320px）；正文最大宽度放开 |
-| ≤640px | 门户与文章标题 30px；文章顶层 `PageHeader` 改为单列、搜索框满宽；上下篇卡片单列 |
+以 CSS 视口宽度 w（px）计算，先按前三行确定唯一栏数。最末行仅叠加小屏细节。
+
+| 视口 | 栏数 | 行为 |
+|---|---|---|
+| w > 1240 | 3 | 三栏：288 / `minmax(0, 1fr)` / 264，列距 32px |
+| 1024 < w ≤ 1240 | 2 | 两栏：240 / `minmax(0, 1fr)`，列距 24px；隐藏右侧本页目录 |
+| w ≤ 1024 | 1 | 文档站单列；顶栏变为静态多行；左侧目录转为可滚动卡片（最大高度 320px）；正文最大宽度放开 |
+| ≤640px | 继承 | 门户与文章标题 30px；文章顶层 `PageHeader` 改为单列、搜索框满宽；上下篇卡片单列 |
 
 硬约束：
 
@@ -117,7 +119,7 @@
 
 ## 7. 验收
 
-- 视觉与交互：`npm run lint:design-system` 无新增违规；变更说明引用本章与 `30-pr-compliance-template.md`。
+- 视觉与交互：`npm --prefix webui run lint:design-system` 无新增违规；变更说明引用本章与 `30-pr-compliance-template.md`。
 - 内容与工具面：`npm run lint:terminology`、`npm run lint:handbook-baseline`、`lint:handbook-anchors`、`lint:handbook-coverage`、`lint:handbook-tool-surface`。
 - 浏览器：`/help`、`/help/:pageId`、`/help/tools` 在 1440×900、1024×768、640×900 下无文档级横向溢出、无控制台错误；实际验证搜索、Tabs 切换、目录滚动定位与复制反馈。
 - 新增或修改 `webui/src/styles/features/help.css`、`webui/src/styles/base.css`、`HelpLayout.tsx`、`HelpCenter.tsx`、`MarkdownPreview.tsx` 的改版必须回到本章核对字阶、三栏、表格/代码块与响应式边界。
@@ -126,4 +128,5 @@
 
 | 版本 | 变更 |
 |---|---|
+| v1.1 | 2026-12-28 委托人确认 REQ-0334 SC-10 边界。静态检查 1024、1025、1240、1241px 分别为单、双、双、三栏，不代替页面计时。 |
 | v1.0 | 2026-12-28：首次将 `/help` 文档站纳入全局设计系统；对标 MiniMax Docs 明确三栏、字阶、表格、深色代码块、目录、搜索与 docs-site 响应式边界。 |
