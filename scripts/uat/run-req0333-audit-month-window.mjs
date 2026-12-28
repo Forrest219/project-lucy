@@ -20,6 +20,8 @@ import {
   evaluateProcessContinuity
 } from "./lib/process-continuity-gate.mjs";
 
+import { checkProject, verifyAbort, verifyMatrix, verifySentinel, verifyStackWindow } from "./lib/req0333-window.mjs";
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "../..");
 const IMAGE = process.env.UAT_IMAGE || "project-lucy:uat-req0319";
@@ -29,6 +31,8 @@ const MCP = (process.env.UAT_MCP || "http://127.0.0.1:57912/mcp").replace(/\/+$/
 const OUT = process.env.UAT_OUT || path.join(repoRoot, "inbox/req0333-uat");
 let secretDir = process.env.UAT_SECRET_DIR || "";
 let ownsSecretDir = false;
+let ownsStack = false;
+let activeSentinel;
 const OWNER_ID = process.env.UAT_OWNER_ID || "owner";
 const OWNER_PASSWORD = process.env.UAT_OWNER_PASSWORD || "req0333-owner-password-1";
 const SENTINEL = path.join(here, "stability-sentinel.mjs");
@@ -36,6 +40,7 @@ const COMPOSE = [
   "compose",
   "-f", "deploy/compose/docker-compose.sqlite-demo.yml",
   "-f", "deploy/compose/docker-compose.customer-stability.yml",
+  "-f", "scripts/uat/lib/req0333-window.yml",
   "-p", PROJECT
 ];
 const results = [];
@@ -58,6 +63,12 @@ function assertPermitsCleared(snapshot, label) {
  * contention is not attributed to the 720h request path. */
 function seedStackScaleAuditRows() {
   const container = `${PROJECT}-lucy-1`;
+  const active = Number(docker(["exec", container, "node", "-e",
+    "const D=require('/app/node_modules/better-sqlite3');const db=new D('/data/lucy/.ktx-ui/audit.sqlite',{readonly:true});" +
+    "console.log(db.prepare(\"SELECT count(*) n FROM access_log WHERE request_id LIKE 'uat-scale-%' AND ts >= ?\").get(new Date(Date.now()-30*86400000).toISOString()).n);db.close();"
+  ]).trim());
+  assert(Number.isSafeInteger(active) && active >= 0, "invalid scale preflight");
+  if (active >= 200000) return `existing window rows=${active}`;
   const out = execFileSync("node", [
     "scripts/uat/seed-scale-audit-rows.mjs", "--container", container, "--i-know-this-writes-container"
   ], {
@@ -101,10 +112,13 @@ function stackCoveringIndexPlan() {
 async function waitForStackQuiescence(deadlineMs = 150_000) {
   const started = Date.now();
   let snapshot = null;
+  const history = [];
   while (Date.now() - started < deadlineMs) {
     const health = await api("/api/health", { timeoutMs: 8_000 });
     const el = health.body?.data?.eventLoop;
     snapshot = { status: health.status, p99Ms: el?.p99Ms ?? null, maxMs: el?.maxMs ?? null };
+    history.push({ elapsedMs: Date.now() - started, ...snapshot });
+    await writeFile(path.join(OUT, "quiescence.json"), JSON.stringify(history) + "\n");
     if (health.status === 200 && health.body?.ok === true &&
       Number.isFinite(el?.p99Ms) && el.p99Ms <= 50 &&
       Number.isFinite(el?.maxMs) && el.maxMs <= 200) {
@@ -142,7 +156,8 @@ function sanitizeLog(text) {
 async function cleanupStackAndSecrets() {
   let cleanupError = null;
   try {
-    compose(["down"], { timeout: 120_000 });
+    if (activeSentinel?.exitCode === null && !activeSentinel.killed) activeSentinel.kill("SIGTERM");
+    if (ownsStack) compose(["down"], { timeout: 120_000 });
   } catch (error) {
     cleanupError = error;
   }
@@ -182,7 +197,7 @@ function docker(args, options = {}) {
     encoding: "utf8",
     timeout: options.timeout ?? 900_000,
     maxBuffer: 128 * 1024 * 1024,
-    env: options.env ?? process.env
+    env: options.env ?? composeEnv()
   });
 }
 
@@ -192,7 +207,7 @@ function dockerAsync(args, options = {}) {
     encoding: "utf8",
     timeout: options.timeout ?? 900_000,
     maxBuffer: 128 * 1024 * 1024,
-    env: options.env ?? process.env
+    env: options.env ?? composeEnv()
   });
 }
 
@@ -262,11 +277,12 @@ function parseJsonLines(text) {
     .filter(Boolean);
 }
 
+function disposable(command) {
+  return [...COMPOSE, "run", "--rm", "--no-deps", "--entrypoint", "sh", "window-probe", "-c", command];
+}
+
 function probeArgs(flags) {
-  return [
-    "run", "--rm", "--cpus", "2", "--memory", "4g", "--entrypoint", "sh", IMAGE,
-    "-c", `cd /app/webui && node --import tsx server/__tests__/fixtures/req0314-turns-probe.mjs ${flags}`
-  ];
+  return disposable(`cd /app/webui && node --import tsx server/__tests__/fixtures/req0314-turns-probe.mjs ${flags}`);
 }
 
 async function runProbe(name, flags) {
@@ -331,9 +347,16 @@ async function main() {
     ownsSecretDir = true;
   }
   await ensureWebuiBootstrapToken(secretDir);
+  const label = "label=com.docker.compose.project=" + PROJECT;
+  checkProject({project: PROJECT, reuse: process.env.UAT_REUSE_PROJECT,
+    containers: docker(["ps", "-aq", "--filter", label]),
+    volumes: docker(["volume", "ls", "-q", "--filter", label])});
+  ownsStack = true;
   compose(["up", "-d", "--no-build"]);
   await waitForHealth();
   await login();
+  const capacity = docker(["inspect", `${PROJECT}-lucy-1`, "--format", "{{.HostConfig.Memory}} {{.HostConfig.NanoCpus}}"]).trim();
+  assert(capacity === "4294967296 2000000000", "expected 2C/4Gi before seeding");
   const seedStarted = performance.now();
   const seedSummary = seedStackScaleAuditRows();
   const seedIndexes = ensureStackAuditIndexes();
@@ -345,6 +368,7 @@ async function main() {
   const sentinelOut = path.join(OUT, "sentinel-summary.json");
   const sentinelLog = path.join(OUT, "sentinel.jsonl");
   const sentinelStarted = performance.now();
+  const sentinelSince = Date.now();
   const { spawn } = await import("node:child_process");
   const sentinel = spawn("node", [
     SENTINEL, "--mode=gate", "--base-url", WEB, "--interval-ms=1000",
@@ -358,6 +382,7 @@ async function main() {
       LUCY_SENTINEL_ADMIN_PASSWORD: OWNER_PASSWORD
     }
   });
+  activeSentinel = sentinel;
   let sentinelStderr = "";
   sentinel.stderr.on("data", (chunk) => { sentinelStderr += chunk.toString(); });
   const sentinelDone = new Promise((resolve) => sentinel.on("close", (code, signal) => resolve({ code, signal })));
@@ -389,6 +414,7 @@ async function main() {
 
   await record("UAT-0333-01", async () => {
     const siteScale = await runProbe("probe-site-scale-month", "--site-scale --profile-sql --day --month");
+    verifyMatrix(siteScale.records, "site");
     assert(siteScale.exitCode === 0, `site-scale probe exit=${siteScale.exitCode}`);
     const monthAnswers = answersOf(siteScale.records).filter((answer) => answer.window === "month");
     assert(monthAnswers.length >= 2, `month answers=${monthAnswers.length}`);
@@ -399,6 +425,7 @@ async function main() {
     const maxMs = Math.max(...monthAnswers.map((answer) => answer.ms));
     assert(maxMs <= 5_000, `month max latency ${maxMs}ms > 5000ms`);
     const daily = await runProbe("probe-daily-month", "--daily-month");
+    verifyMatrix(daily.records, "daily");
     assert(daily.exitCode === 0, `daily-month probe exit=${daily.exitCode}`);
     const dailyAnswers = answersOf(daily.records);
     assert(dailyAnswers.length >= 8, `daily-month answers=${dailyAnswers.length}`);
@@ -416,6 +443,8 @@ async function main() {
     assert(plan.some((line) => line.includes("COVERING INDEX idx_al_ts_duration")), `stack plan unexpected: ${plan.join(" | ")}`);
     const stackCold = await queryStackMonthWindow("cold");
     const stackWarm = await queryStackMonthWindow("warm");
+    verifyStackWindow(stackCold);
+    verifyStackWindow(stackWarm);
     assert(stackCold.status === 200 && stackCold.code === null, `stack 720h cold HTTP ${stackCold.status} code=${stackCold.code}`);
     assert(stackWarm.status === 200 && stackWarm.code === null, `stack 720h warm HTTP ${stackWarm.status} code=${stackWarm.code}`);
     assert(stackCold.ms <= 5_000 && stackWarm.ms <= 5_000, `stack 720h latency cold=${stackCold.ms} warm=${stackWarm.ms}`);
@@ -439,6 +468,7 @@ async function main() {
 
   await record("UAT-0333-02", async () => {
     const pair = await runProbe("probe-site-scale-pair", "--site-scale --profile-sql --day --month --pair");
+    verifyMatrix(pair.records, "pair");
     assert(pair.exitCode === 0, `pair probe exit=${pair.exitCode}`);
     const pairAnswers = answersOf(pair.records);
     assert(pairAnswers.length >= 8, `pair answers=${pairAnswers.length}`);
@@ -455,10 +485,9 @@ async function main() {
     let vitestStdout = "";
     let vitestExit = 0;
     try {
-      const result = await dockerAsync([
-        "run", "--rm", "--entrypoint", "sh", IMAGE, "-c",
+      const result = await dockerAsync(disposable(
         "cd /app/webui && ./node_modules/.bin/vitest run --maxWorkers=1 server/__tests__/req0314-audit-sql-pagination.test.ts server/__tests__/req0301-audit-trace-read-worker.test.ts server/__tests__/admin-audit-worker-permit.test.ts"
-      ], { timeout: 900_000 });
+      ), { timeout: 900_000 });
       vitestStdout = result.stdout ?? "";
     } catch (error) {
       vitestExit = typeof error.code === "number" ? error.code : 1;
@@ -500,6 +529,7 @@ async function main() {
     const cancel = await runProbe("probe-cancel", "--cancel");
     assert(cancel.exitCode === 0, `cancel probe exit=${cancel.exitCode}`);
     const cancelRecord = cancel.records.find((record) => record.phase === "cancel");
+    verifyAbort(cancelRecord);
     assert(cancelRecord?.aborted === true, `cancel was not observed: ${JSON.stringify(cancelRecord)}`);
     assertPermitsCleared(cancelRecord?.permitsBefore, "cancel before");
     assertPermitsCleared(cancelRecord?.permitsAfter, "cancel after");
@@ -548,6 +578,7 @@ async function main() {
     assert(continuity.violations.length === 0, `continuity violations: ${JSON.stringify(continuity.violations)}`);
     assert(sentinelExit.code === 0, `sentinel exit=${sentinelExit.code} signal=${sentinelExit.signal}`);
     assert(sentinelSummary?.verdict === "PASS", `sentinel verdict=${sentinelSummary?.verdict}`);
+    verifySentinel(sentinelSummary, parseJsonLines(await readFile(sentinelLog,"utf8")), sentinelSince, Date.now());
     assert(sentinelSummary?.continuityVerified === true, "sentinel continuity not verified");
     const violations = sentinelSummary?.violations ?? [];
     assert(violations.length === 0, `sentinel violations: ${JSON.stringify(violations.slice(0, 3))}`);
