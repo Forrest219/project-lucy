@@ -1453,7 +1453,8 @@ function recordAudit(
     ...entry,
     toolIdentity: traceContext?.toolIdentity ?? entry.toolIdentity ??
       (entry.ingressKind === "tools_call" ? emptyIdentity("unavailable") : undefined),
-    ...(["unknown", "redacted"].includes(traceContext?.toolIdentity.toolIdentityStatus ?? "")
+    ...(["unknown", "redacted"].includes(traceContext?.toolIdentity.toolIdentityStatus ?? "") &&
+        !absoluteDenyOrUnclassifiedReason(entry.tool ?? "")?.startsWith("tool_absolute_deny:")
       ? { tool: "unrecognized_tool", argsSummary: undefined } : {}),
     operationId: entry.operationId ?? ingress?.operationId,
     ingressEventId: entry.ingressEventId ?? ingress?.ingressEventId,

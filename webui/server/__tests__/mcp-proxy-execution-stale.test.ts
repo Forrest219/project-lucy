@@ -129,7 +129,7 @@ describe("MCP execution stale classification", () => {
         const rpc = JSON.parse(await readRequestBody(req));
         if (rpc.params?.name === "sl_query") businessCalls++;
         const data = rpc.params?.name === "sl_read_source"
-          ? "name: funds\ntable: finance.funds\n"
+          ? JSON.stringify({sourceName:"funds",table:"finance.funds",columns:[{name:"fund_id", type:"string"}]})
           : JSON.stringify({ headers: ["count", "amount"], rows: [[4, "100"]], totalRows: 1 });
         res.writeHead(200, { "content-type": "application/json" });
         res.end(JSON.stringify({ jsonrpc: "2.0", id: rpc.id, result: { content: [{ type: "text", text: data }] } }));

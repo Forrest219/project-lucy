@@ -326,7 +326,7 @@ export function translateIncomingToolCall(
   const executionArgs = toInternalExecutionArgs(canonicalName, args);
 
   const scoped = ["obs_status_get", "obs_inventory_list", "data_catalog_list"].includes(canonicalName);
-  if (scoped && args.scope !== undefined) {
+  if (scoped && args.scope !== undefined && incomingName !== "lucy_catalog") {
     if (!resolved.entry.legacyAliases.some(a => a.lockedScope === args.scope)) {
       return { ok: false, reason: "invalid_arguments", auditReasonParam: "invalid_arguments:scope",
         message: "Use a scope listed for this tool" };
