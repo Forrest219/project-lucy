@@ -42,12 +42,12 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true, maxRetries: 3 });
 });
 
-async function relay(body: (op: string, state: string) => string) {
+async function relay(body: (op: string, state: string) => string, route = "background") {
   const listener = createServer(s => s.once("data", data => {
     const { op, state } = JSON.parse(data.toString());
     s.end(body(op, state));
   }));
-  const file = join(root, "background.sock");
+  const file = join(root, route + ".sock");
   listener.listen(file);
   await once(listener, "listening");
   await chmod(file, 0o600);
@@ -525,6 +525,11 @@ cases:
       if (op === "begin") return '{"ticket":null}\n';
       return '{"settled":true}\n';
     });
+    const httpOps: string[] = [];
+    const httpRelay = await relay((op) => {
+      httpOps.push(op);
+      return op === "check" ? '{"open":false}\n' : '{"ticket":null}\n';
+    }, "direct-http");
     const app = Fastify();
     registerDailyWriter(app);
     app.get("/api/health", async () => ({ ok: true }));
@@ -544,8 +549,10 @@ cases:
       })).rejects.toMatchObject({ statusCode: 503 });
       expect(db.prepare("SELECT * FROM effects").all()).toEqual([]);
       expect(ticketOps).toEqual(["begin", "begin", "begin"]);
+      expect(httpOps).toEqual(["check"]);
     } finally {
       await app.close();
+      httpRelay.close();
       server.close();
     }
   });

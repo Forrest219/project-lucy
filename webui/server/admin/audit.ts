@@ -7037,9 +7037,12 @@ export function registerAuditRoutes(app: FastifyInstance) {
     }));
     if (!meta.ok) {
       // Roll back: delete the just-written revision so the audit row and its
-      // canonical ledger entry remain consistent. EA-11 closure.
-      await dailySqlite(database, "audit-meta", () =>
-        database.prepare(`DELETE FROM association_revisions WHERE id = ?`).run(row.id));
+      // canonical ledger entry remain consistent. EA-11 closure. This is a
+      // compensating rollback of an already-admitted write, so it must remain
+      // available after the gate closes (recovery-rollback exemption).
+      database
+        .prepare(`DELETE FROM association_revisions WHERE id = ?`)
+        .run(row.id);
       reply.code(503);
       return {
         ok: false,

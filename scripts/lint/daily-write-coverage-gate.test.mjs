@@ -57,6 +57,28 @@ describe("daily-write-coverage-gate", () => {
     assert.deepEqual(writes.map((write) => write.admitted), [true, true, false]);
   });
 
+  it("does not count deferred callbacks or argument expressions as admitted", () => {
+    const src = `
+      import { writeFile } from "node:fs/promises";
+      import { dailySqlite, dailyWrite } from "./daily-writer.js";
+      async function run(db: any) {
+        await dailySqlite(db, "purge", () => {
+          setTimeout(() => writeFile("a", "x"), 1);
+        });
+        await dailySqlite(db, "purge", () => Promise.resolve().then(() => writeFile("b", "x")));
+        await dailyWrite("file-write", async () => {
+          await queueMicrotask(() => writeFile("c", "x"));
+        });
+        await dailySqlite(db, "purge", sideEffect(writeFile("d", "x")));
+        await dailySqlite(db, "purge", () => {
+          writeFile("e", "x");
+        });
+      }
+    `;
+    const writes = scanSource(src, "sample.ts");
+    assert.deepEqual(writes.map((write) => write.admitted), [false, false, false, false, true]);
+  });
+
   it("enforces the allowlist ratchet and reports shrinkable entries", () => {
     const dir = mkdtempSync(path.join(tmpdir(), "daily-write-gate-"));
     try {

@@ -124,7 +124,12 @@ import { assertReadable, ForbiddenPathError } from "./fs-safe";
 import { reindexProject, validateSource, type Issue, type ValidationResult } from "./ktx";
 import { reloadCatalog } from "./catalog-reload";
 import { isExposureLedgerRelPath } from "./content-mirror.js";
-import { dailyAdmissionOpen, dailyWrite, isDailyWriteUnavailable } from "./runtime/daily-writer.js";
+import {
+  assertDailyAdmissionOpen,
+  dailyAdmissionOpen,
+  dailyWrite,
+  isDailyWriteUnavailable
+} from "./runtime/daily-writer.js";
 import { migrateLegacyExposureLedgers } from "./exposure-migration.js";
 import {
   CALIBER_BINDINGS_DIR_NAME,
@@ -2566,15 +2571,8 @@ async function buildStagingProject(
   validationId: string,
   snapshot: ValidationSnapshot
 ): Promise<{ stagingRoot: string }> {
+  await assertDailyAdmissionOpen("background");
   const dir = stagingDir(projectRoot, validationId);
-  return dailyWrite("file-write", () => buildStagingProjectUnlocked(dir, projectRoot, snapshot));
-}
-
-async function buildStagingProjectUnlocked(
-  dir: string,
-  projectRoot: string,
-  snapshot: ValidationSnapshot
-): Promise<{ stagingRoot: string }> {
   await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true });
 

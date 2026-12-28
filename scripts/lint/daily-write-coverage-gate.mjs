@@ -47,6 +47,17 @@ const ADMIT_CALLS = new Set([
   "dailyRetention"
 ]);
 
+const ADMIT_BODY_ARG = {
+  dailySqlite: 2,
+  dailyWrite: 1,
+  dailyJob: 1,
+  securityWrite: 2,
+  admitWalWrite: 2,
+  dailyRetention: 1
+};
+const DEFERRED_CALLS = new Set(["setTimeout", "setInterval", "setImmediate", "queueMicrotask", "nextTick"]);
+const DEFERRED_METHODS = new Set(["then", "catch", "finally"]);
+
 const FS_MODULES = new Set(["fs", "node:fs", "fs/promises", "node:fs/promises"]);
 const FS_WRITE_NAMES = new Set([
   "writeFile", "writeFileSync",
@@ -57,15 +68,18 @@ const FS_WRITE_NAMES = new Set([
   "mkdir", "mkdirSync",
   "copyFile", "copyFileSync",
   "cp", "cpSync",
+  "link", "linkSync",
+  "symlink", "symlinkSync",
   "utimes", "utimesSync",
   "truncate", "truncateSync",
+  "writeSync",
   "createWriteStream",
   "rmdir", "rmdirSync"
 ]);
 const FS_OPEN_NAMES = new Set(["open", "openSync"]);
 const HANDLE_NAMES = /^(fh|handle|fileHandle)$/;
 
-const SQL_WRITE_RE = /\b(INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE\s+[A-Za-z_"`]|DELETE\s+FROM|CREATE\s+(?:UNIQUE\s+)?(?:TABLE|INDEX|TRIGGER|VIEW)|DROP\s+(?:TABLE|INDEX|TRIGGER|VIEW)|ALTER\s+TABLE|VACUUM\b)\b/i;
+const SQL_WRITE_RE = /\b(INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE\s+[A-Za-z_"`]|DELETE\s+FROM|CREATE\s+(?:UNIQUE\s+)?(?:TABLE|INDEX|TRIGGER|VIEW)|DROP\s+(?:TABLE|INDEX|TRIGGER|VIEW)|ALTER\s+TABLE|VACUUM\b|ANALYZE\b|REINDEX\b)\b/i;
 const TEMP_SQL_RE = /(^|\s)temp\.|CREATE\s+TEMP\b|DROP\s+TABLE\s+temp\./i;
 const VALID_CATEGORIES = new Set([
   "startup-migration",
@@ -102,11 +116,44 @@ function isInside(node, predicate) {
   return false;
 }
 
+function within(node, target) {
+  let current = node;
+  while (current) {
+    if (current === target) return true;
+    current = current.parent;
+  }
+  return false;
+}
+
+function crossesDeferredBoundary(node, bodyArg) {
+  if (node === bodyArg) return false;
+  let parent = node.parent;
+  while (parent) {
+    if (ts.isCallExpression(parent)) {
+      const name = calleeName(parent.expression);
+      if (name && DEFERRED_CALLS.has(name)) return true;
+      if (ts.isPropertyAccessExpression(parent.expression)
+          && DEFERRED_METHODS.has(parent.expression.name.text)) return true;
+    }
+    if (parent === bodyArg) return false;
+    parent = parent.parent;
+  }
+  return false;
+}
+
 function isAdmitted(node) {
   return isInside(node, (parent) => {
     if (!ts.isCallExpression(parent)) return false;
     const name = calleeName(parent.expression);
-    return name !== null && ADMIT_CALLS.has(name);
+    if (!name || !ADMIT_CALLS.has(name)) return false;
+    let bodyArg = parent.arguments[ADMIT_BODY_ARG[name]];
+    if (!bodyArg) return false;
+    if (ts.isParenthesizedExpression(bodyArg) || ts.isAsExpression(bodyArg) || ts.isNonNullExpression(bodyArg)) {
+      bodyArg = bodyArg.expression;
+    }
+    if (!ts.isArrowFunction(bodyArg) && !ts.isFunctionExpression(bodyArg)) return false;
+    if (!within(node, bodyArg.body)) return false;
+    return !crossesDeferredBoundary(node, bodyArg.body);
   });
 }
 
@@ -195,19 +242,16 @@ function collectStatementSql(sf, consts) {
 function collectFsBindings(sf) {
   const named = new Map();
   const namespaces = new Set();
-  const recordRequire = (decl) => {
+  const recordBinding = (decl) => {
     if (!decl.initializer) return;
-    const init = decl.initializer;
-    if (ts.isCallExpression(init) && ts.isIdentifier(init.expression) && init.expression.text === "require"
-        && init.arguments[0] && ts.isStringLiteral(init.arguments[0])
-        && FS_MODULES.has(init.arguments[0].text)) {
-      if (ts.isIdentifier(decl.name)) namespaces.add(decl.name.text);
-      if (ts.isObjectBindingPattern(decl.name)) {
-        for (const element of decl.name.elements) {
-          const imported = element.propertyName && ts.isIdentifier(element.propertyName)
-            ? element.propertyName.text : ts.isIdentifier(element.name) ? element.name.text : null;
-          if (imported) named.set(element.name.getText(sf), imported);
-        }
+    const moduleName = fsModuleOf(decl.initializer);
+    if (!moduleName) return;
+    if (ts.isIdentifier(decl.name)) namespaces.add(decl.name.text);
+    if (ts.isObjectBindingPattern(decl.name)) {
+      for (const element of decl.name.elements) {
+        const imported = element.propertyName && ts.isIdentifier(element.propertyName)
+          ? element.propertyName.text : ts.isIdentifier(element.name) ? element.name.text : null;
+        if (imported) named.set(element.name.getText(sf), imported);
       }
     }
   };
@@ -228,10 +272,39 @@ function collectFsBindings(sf) {
       }
     }
     if (ts.isVariableStatement(statement)) {
-      for (const decl of statement.declarationList.declarations) recordRequire(decl);
+      for (const decl of statement.declarationList.declarations) recordBinding(decl);
     }
   }
+  const walk = (node) => {
+    if (ts.isVariableDeclaration(node)) recordBinding(node);
+    ts.forEachChild(node, walk);
+  };
+  walk(sf);
   return { named, namespaces };
+}
+
+function fsModuleOf(node) {
+  let expr = node;
+  while (expr && (ts.isParenthesizedExpression(expr) || ts.isAwaitExpression(expr))) expr = expr.expression;
+  if (!expr || !ts.isCallExpression(expr)) return null;
+  if (expr.expression.kind === ts.SyntaxKind.ImportKeyword
+      && expr.arguments[0] && ts.isStringLiteral(expr.arguments[0])
+      && FS_MODULES.has(expr.arguments[0].text)) {
+    return expr.arguments[0].text;
+  }
+  if (ts.isIdentifier(expr.expression) && expr.expression.text === "require"
+      && expr.arguments[0] && ts.isStringLiteral(expr.arguments[0])
+      && FS_MODULES.has(expr.arguments[0].text)) {
+    return expr.arguments[0].text;
+  }
+  return null;
+}
+
+function isStdoutWrite(node, name) {
+  if (name !== "writeSync") return false;
+  const fd = node.arguments[0];
+  if (fd && ts.isNumericLiteral(fd)) return true;
+  return Boolean(fd && ts.isIdentifier(fd) && /^(stdout|stderr|stdout_fileno|stderr_fileno)$/i.test(fd.text));
 }
 
 function fsWriteAtCall(node, bindings, consts) {
@@ -241,9 +314,12 @@ function fsWriteAtCall(node, bindings, consts) {
     if (HANDLE_NAMES.test(rootIdentifier(expr.expression) ?? "") && (prop === "write" || prop === "writeFile")) {
       return { kind: "file-handle-write", name: prop };
     }
+    if (fsModuleOf(expr.expression) && FS_WRITE_NAMES.has(prop) && !isStdoutWrite(node, prop)) {
+      return { kind: "file", name: prop };
+    }
     const root = rootIdentifier(expr);
     if (root && bindings.namespaces.has(root)) {
-      if (FS_WRITE_NAMES.has(prop)) return { kind: "file", name: prop };
+      if (FS_WRITE_NAMES.has(prop) && !isStdoutWrite(node, prop)) return { kind: "file", name: prop };
       if (FS_OPEN_NAMES.has(prop)) {
         const flags = staticStrings(node.arguments[1], consts);
         if (flags && flags.some((value) => /[wa+]/.test(value))) return { kind: "file-open-write", name: prop };
@@ -254,7 +330,7 @@ function fsWriteAtCall(node, bindings, consts) {
   if (ts.isIdentifier(expr)) {
     const imported = bindings.named.get(expr.text);
     if (!imported) return null;
-    if (FS_WRITE_NAMES.has(imported)) return { kind: "file", name: imported };
+    if (FS_WRITE_NAMES.has(imported) && !isStdoutWrite(node, imported)) return { kind: "file", name: imported };
     if (FS_OPEN_NAMES.has(imported)) {
       const flags = staticStrings(node.arguments[1], consts);
       if (flags && flags.some((value) => /[wa+]/.test(value))) return { kind: "file-open-write", name: imported };
@@ -467,10 +543,14 @@ export function main(argv = process.argv.slice(2)) {
     process.exit(1);
   }
   if (result.shrinkable.length > 0) {
-    console.log("[daily-write-coverage-gate] INFO：以下文件未覆盖写点已减少，可收紧 allowlist：");
-    for (const item of result.shrinkable) console.log(`  ${item.file}: ${item.allowed} -> ${item.actual}`);
+    if (!json) {
+      console.log("[daily-write-coverage-gate] INFO：以下文件未覆盖写点已减少，可收紧 allowlist：");
+      for (const item of result.shrinkable) console.log(`  ${item.file}: ${item.allowed} -> ${item.actual}`);
+    }
   }
-  console.log(`[daily-write-coverage-gate] PASS：扫描 ${result.scanned} 个文件，写入点 ${result.totalWrites} 处（已词法覆盖 ${result.admitted} 处，基线内未覆盖 ${result.totalWrites - result.admitted} 处）`);
+  if (!json) {
+    console.log(`[daily-write-coverage-gate] PASS：扫描 ${result.scanned} 个文件，写入点 ${result.totalWrites} 处（已词法覆盖 ${result.admitted} 处，基线内未覆盖 ${result.totalWrites - result.admitted} 处）`);
+  }
 }
 
 const isDirect = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

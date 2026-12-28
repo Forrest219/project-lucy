@@ -213,7 +213,7 @@ export async function dailyJob<T>(operation: DailySqliteOperation, body: () => P
   try {
     value = await body();
   } catch (error) {
-    await settleTicket(target, ticket, "aborted").catch(() => undefined);
+    await settleTicket(target, ticket, "aborted");
     throw error;
   }
   await settleTicket(target, ticket, "committed");
@@ -232,6 +232,10 @@ export async function dailyAdmissionOpen(route: Route = "background"): Promise<b
   } catch {
     return false;
   }
+}
+
+export async function assertDailyAdmissionOpen(route: Route = "background"): Promise<void> {
+  if (!(await dailyAdmissionOpen(route))) throw new WriteUnavailable();
 }
 
 const receiptCounters = new WeakMap<object, number>();
