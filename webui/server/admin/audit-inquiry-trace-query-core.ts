@@ -3674,7 +3674,7 @@ function mergeCallsWithAuthFailures(
   limit: number,
   offset: number
 ): { authFailureCount: number; entries: AnyRow[] } {
-  const includeAuthFailures = filters.includeAuthFailures !== "0" && filters.includeAuthFailures !== "false";
+  const includeAuthFailures = !filters.requestedTool && filters.includeAuthFailures !== "0" && filters.includeAuthFailures !== "false";
   const auth = includeAuthFailures
     ? loadAuthFailuresPaged(database, filters, watermark, limit, offset)
     : { count: 0, entries: [] };

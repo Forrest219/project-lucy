@@ -689,7 +689,8 @@ defaults:
       };
       expect(payload.reason).toBe("question_budget_exhausted");
       expect(payload.continuable).toBe(true);
-      expect(payload.next_step).toEqual({ action: "lucy_continue_question", mode: "continue", then: "retry_data_tool" });
+      expect(payload.next_step).toEqual({ action: "data_session_continue", mode: "continue", then: "retry_data_tool" });
+      expect(JSON.stringify(payload.next_step)).not.toContain("lucy_continue_question");
     });
     expect(questionBudget.snapshotScope(scopeKey)?.presentedToken).toBeTruthy();
   });

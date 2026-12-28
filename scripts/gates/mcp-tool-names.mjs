@@ -44,9 +44,16 @@ function scan(text, path = "") {
   // Audit exclusion blocks are data, never calls. Fold literal concatenations before checking slots.
   const flat = text.replace(/<!-- control-plane-tools:start -->[\s\S]*?<!-- control-plane-tools:end -->/g,"")
     .replace(/["']\s*\+\s*["']/g,"");
-  const machine = /(?:\b(?:nextTools|next_tools)["']?\s*:\s*\[[^\]]*|(?:next_step|calls)["']?\s*:[^;]{0,250}?\btool["']?\s*:\s*|\baction["']?\s*:\s*)["'`](?:lucy_|kx_|sl_)[a-z0-9_]+/;
-  assert.doesNotMatch(flat.replaceAll('action: "lucy_continue_question"; mode:',"mode:")
-    .replaceAll('action: "lucy_begin_question";',"").replace(/action: "lucy_(?:continue|begin)_question", (?=mode:|then:)/g,""),machine);
+  const machine = /(?:\b(?:nextTools|next_tools)["']?\s*:\s*\[[^\]]*|(?:next_step|calls)["']?\s*:[^;]{0,250}?\btool["']?\s*:\s*|\baction["']?\s*:\s*)["'`](?:(?:lucy_|kx_|sl_)[a-z0-9_]+|wiki_read)\b/;
+  // Only the budget builder's internal discriminants, projected before serialization.
+  const checked = path === "webui/server/proxy/question-experience.ts"
+    ? flat.replace(/^\s*(?:\||\?|:)\s*\{ action: "lucy_(?:continue|begin)_question"[,;] (?:mode: [^\n{}]+[,;] )?then: "retry_data_tool" \}\s*$/gm,"")
+    : flat;
+  assert.doesNotMatch(checked,machine);
+  for (const line of flat.split("\n")) {
+    if (/prefer fetching .*`lucy_skill_read`/.test(line))
+      assert.ok(line.trim().startsWith('project("When analyzing specific business domains,'), "Unprojected Skill instruction");
+  }
   const forbidden = /(?:\b(?:nextTools|next_tools|userAction|hint)["']?\s*:\s*(?:\[\s*)?["'`]|(?:调用|走本连接的|使用|\bcall|\buse|invoke)\s*`?)((?:lucy_|kx_|sl_)[a-z0-9_]+|wiki_read)\b/i;
   for (const line of flat.split("\n")) {
     if (!forbidden.test(line) || /^\s*(?:\/\/|\/\*)/.test(line)) continue;
@@ -60,7 +67,8 @@ function scan(text, path = "") {
     assert.fail("Unprojected tool recommendation: " + line.slice(0,100));
   }
 }
-for (const mutation of ['Use lucy_query','{action:"lucy_begin_question"}','next_tools:["wiki_search","lucy_query"]',
+for (const mutation of ['next_step:{calls:[{tool:"wiki_read"}]}','nextTools:["wiki_search","wiki_read"]',
+  '{action: "lucy_begin_question", then: "retry_data_tool"}', 'prefer fetching SOPs via `lucy_skill_read`','Use lucy_query','{action:"lucy_begin_question"}','next_tools:["wiki_search","lucy_query"]',
   'next_step:{calls:[{tool:"lucy_query"}]}', 'hint: "lucy_query"', 'nextTools:["lucy_"+"read_source"]', '调用`lucy_fake`', 'userAction: `lucy_query`']) {
   assert.throws(()=>scan(mutation));
 }

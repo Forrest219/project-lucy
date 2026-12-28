@@ -1,3 +1,5 @@
+import { Writable } from "node:stream";
+import { finished } from "node:stream/promises";
 import { aggregateFailureReason, aggregateHints } from "./aggregate-recovery.js";
 import { freezeDenied, permitsMcp, recoveryDenied, recoveryIngress } from "../recovery/admission.js";
 import { dailySqlite, dailyWriterEnabled, guardDailyMcp } from "../runtime/daily-writer.js";
@@ -1392,13 +1394,45 @@ function ingressKindOf(rpcMethod: string | undefined, httpMethod: string): Ingre
   return "protocol";
 }
 
+// A definition batch is one admitted call. Buffer only its audit drafts and
+// retain the existing trace, ingress, single-source guards and cost recorder.
+type BatchDraft = { entry: Parameters<typeof writeLog>[0]; sources?: SourceRef[] };
+const batchDrafts = new WeakMap<TraceRequestContext, BatchDraft[]>();
+
+const MAX_SCHEMA_BATCH_BYTES = 4 * 1024 * 1024;
+class SchemaResultBuffer extends Writable {
+  statusCode = 200;
+  private chunks: Buffer[] = [];
+  size = 0;
+  overflow = false;
+  writeHead(code: number) { this.statusCode = code; return this; }
+  setHeader() { return this; }
+  _write(chunk: Buffer, _encoding: BufferEncoding, done: () => void) {
+    this.size += chunk.length;
+    if (this.size > MAX_SCHEMA_BATCH_BYTES) this.overflow = true;
+    else this.chunks.push(chunk);
+    done();
+  }
+  decode(id: string | number) {
+    if (this.overflow || this.statusCode !== 200) return;
+    const raw = Buffer.concat(this.chunks).toString("utf8");
+    let frame: unknown;
+    try { frame = JSON.parse(raw); } catch { frame = decodeSseJsonRpcResponse(raw, id); }
+    if (isPlainRecord(frame) && frame.id === id && !frame.error &&
+        isPlainRecord(frame.result) && !frame.result.isError && Array.isArray(frame.result.content))
+      return frame.result.content;
+  }
+}
+
 function recordAudit(
   entry: Parameters<typeof writeLog>[0],
   sources?: SourceRef[],
   canonicalExecutionArgs?: Record<string, unknown> | undefined
 ): void {
-  beginAuditWrite();
   const traceContext = currentTraceContext() as TraceContextWithIngress | undefined;
+  const drafts = traceContext && batchDrafts.get(traceContext);
+  if (drafts) { drafts.push({entry, sources}); return; }
+  beginAuditWrite();
   const ingress = traceContext?.ingress;
   // REQ-0218 D15 — resolved source names feed the same access-class function
   // at the projection write point; they are not persisted.
@@ -4342,7 +4376,7 @@ export function instructionsWorkActiveCount(): number {
 
 type InstructionsFallbackReason = "deadline" | "capacity_full" | "build_failed" | "stale_proof" | "protocol_fallback";
 
-type InstructionDraft = string | ((scope: ToolGuidance) => string);
+type InstructionDraft = string | ((scope: ToolGuidance) => {body:string; starter:string});
 type InstructionsDecision =
   | { kind: "full"; text: InstructionDraft }
   | { kind: "basic"; text: string; reason: InstructionsFallbackReason }
@@ -4830,12 +4864,12 @@ async function buildRoleAwareInstructionsUntimed(
     const skillLines = accessibleSkills.map((skill) => (
       `- [${skill.name}] (${skill.uri}): ${skill.title} - ${skill.description}`
     ));
-    const skillSection = skillLines.length > 0
+    const skillSection = (project: (line: string) => string) => skillLines.length > 0
       ? [
           "",
           "## Governed Domain Skills (SOPs)",
           "",
-          "When analyzing specific business domains, prefer fetching governed SOPs via MCP Resources (`lucy-skill://<domain>/<name>`) or `lucy_skill_read`:",
+          project("When analyzing specific business domains, prefer fetching governed SOPs via MCP Resources (`lucy-skill://<domain>/<name>`) or `lucy_skill_read`:"),
           ...skillLines
         ]
       : [];
@@ -4849,9 +4883,9 @@ async function buildRoleAwareInstructionsUntimed(
       }),
       `- Visible Scope below is captured at MCP initialize; call ${catalogTool} before routing if sources may have changed since this session started.`,
     ].join("\n");
-    return scope => [
+    return scope => ({body: [
       scope.text(rules),
-      ...skillSection,
+      ...skillSection(line => scope.text(line)),
       "",
       "## Visible Scope",
       "",
@@ -4864,8 +4898,7 @@ async function buildRoleAwareInstructionsUntimed(
       "",
       ...(examples.length ? projectExampleLines(examples, scope).map(example => "- " + example)
         : [scope.text("- Use the visible catalog and `lucy_read_source` to inspect the source before querying.")]),
-      ...(starterSection.length > 0 ? ["", ...starterSection] : [])
-    ].join("\n");
+    ].join("\n"), starter: starterSection.join("\n") });
   } catch (err) {
     // 已取消的工作不得悄悄回落成 md 文本再被当作成功结果。
     if (work?.signal.aborted) throw err;
@@ -4922,7 +4955,9 @@ async function instructionsForSession(
 ): Promise<string | undefined> {
   if (!text) return text;
   const scope = await sessionGuidance(identity, sessionId, profile);
-  return [(typeof text === "string" ? scope.text(text) : text(scope)) + databaseQueryGuide(scope.listed, profile), scope.bridge()].filter(Boolean).join("\n");
+  const draft = typeof text === "string" ? { body:scope.text(text), starter:"" } : text(scope);
+  return [draft.body + databaseQueryGuide(scope.listed, profile), scope.bridge(),
+    draft.starter && "\n" + draft.starter].filter(Boolean).join("\n");
 }
 
 function instructionsInjectionEnabled(): boolean {
@@ -7913,7 +7948,6 @@ async function writeLucySemanticResponse(
         : ([] as string[]);
       let reachabilityGates: Omit<NextToolReachabilityGates, "allowedTools"> | undefined;
       if (shouldResolveVisibleTools) {
-        currentTraceContext()?.setGuidanceGrants?.(visibleTools);
         const primaryRef = sourceRefs[0];
         const targetConn = options.connectionId || toolConnectionId(toolArgs) || primaryRef?.connectionId;
         const targetSrc = primaryRef?.sourceName;
@@ -7931,6 +7965,13 @@ async function writeLucySemanticResponse(
           fieldExposureHealthy: exposureAdmit.allow,
           sourcePresentAndEnabled: sourceRefs.length > 0
         };
+        const reachable = filterReachableNextTools(visibleTools, {
+          ...reachabilityGates, allowedTools: new Set(visibleTools)
+        });
+        currentTraceContext()?.setGuidanceGrants?.(reachable.filter(name =>
+          name !== "lucy_freshness" || (sourceRefs.length === 1 && resolvedPerms?.ok &&
+            resolvedPerms.permissions.capabilities.some(cap => cap.tool === name && cap.connectionId === targetConn &&
+              cap.schema === primaryRef?.schema && cap.sourceName === targetSrc))));
       }
       return withLucyResultMeta(
         payload,
@@ -9487,6 +9528,71 @@ async function handlePostTraced(
     requestAuditWritten = true;
     recordAudit(withTrace, sources, canonicalExecutionArgsRecord(toolArgs));
   };
+
+  // The client explicitly requested 1..4 definitions. Never split writes,
+  // retry a failed read, re-enter admission or manufacture another RPC id.
+  if (rpcMethod === "tools/call" && toolName === "lucy_read_source" && !queryNormalizationReason &&
+      !batchDrafts.has(traceContext) && traceContext.toolIdentity.requestedTool &&
+      isPlainRecord(toolArgs) && Array.isArray(toolArgs.sources) && parsedRpc && isPlainRecord(parsedRpc.params)) {
+    const { sources, ...common } = toolArgs;
+    const original = traceContext.toolIdentity;
+    const version = getPolicyRuntimeStatus().policyVersion;
+    const stillCurrent = () => version === getPolicyRuntimeStatus().policyVersion &&
+      !readWait.signal?.aborted && !res.destroyed;
+    const drafts: BatchDraft[] = [];
+    const contents: unknown[] = [];
+    let received = 0;
+    let dispatched = original;
+    batchDrafts.set(traceContext, drafts);
+    try {
+      for (const sourceName of sources) {
+        if (!stillCurrent()) break;
+        const params = { ...parsedRpc.params, name: original.requestedTool, arguments: { ...common, sourceName } };
+        const part = { ...admitted, body: Buffer.from(JSON.stringify({ ...parsedRpc, params })) };
+        const sink = new SchemaResultBuffer();
+        const attempt: { permit?: ConnectionCircuitPermit } = {};
+        const cancel = () => { sink.destroy(); };
+        res.once("close", cancel);
+        try {
+          await handlePostTraced(req, sink as unknown as ServerResponse, part, trace, traceContext, readWait,
+            invokeControlPlaneTool, attempt);
+          if (traceContext.toolIdentity.executionTool) dispatched = traceContext.toolIdentity;
+          if (!sink.writableEnded) break;
+          await finished(sink);
+          received += sink.size;
+          const content = sink.decode(requestId);
+          if (!content?.length || received > MAX_SCHEMA_BATCH_BYTES || drafts.length !== contents.length + 1 ||
+              drafts.at(-1)?.entry.outcome !== "ok") break;
+          contents.push(content);
+        } finally {
+          res.off("close", cancel);
+          attempt.permit?.cancel();
+          sink.destroy();
+        }
+      }
+    } finally {
+      batchDrafts.delete(traceContext);
+      traceContext.toolIdentity = dispatched;
+      setAuditExecArgs(toolArgs);
+    }
+    const complete = contents.length === sources.length && stillCurrent();
+    const payload = complete
+      ? JSON.stringify({ jsonrpc:"2.0", id:requestId, result:{content:contents.flat()} })
+      : jsonRpcToolResult(requestId, "批量读取未完成，已停止。请核对来源、授权和响应大小，未返回部分定义。", {isError:true});
+    const last = drafts.at(-1)?.entry;
+    recordAudit({
+      ...last, ...requestMeta, ts: new Date().toISOString(), userId:identity.userId, requestId:String(requestId),
+      traceId, tool:toolName, durationMs:Date.now()-start, argsSummary, responseBytes:Buffer.byteLength(payload),
+      outcome: complete ? "ok" : last?.outcome === "denied" ? "denied" : "error",
+      decisionReason: complete ? undefined : last?.decisionReason ?? "schema_batch_incomplete",
+      attempts: undefined
+    }, drafts.flatMap(d => d.sources ?? []), toolArgs);
+    if (!res.destroyed) {
+      res.writeHead(200, {"content-type":"application/json", "content-length":Buffer.byteLength(payload)});
+      res.end(payload);
+    }
+    return;
+  }
 
   const respondLocalWikiSearch = async (
     query: string | undefined,

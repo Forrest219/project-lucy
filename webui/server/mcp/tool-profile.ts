@@ -166,14 +166,20 @@ export function projectToolsListForProfile(
       byCanonical.set(entry.canonicalName, projected);
     }
   }
-  const catalog = byCanonical.get("data_catalog_list");
-  if (catalog && tools.some(t => t.name === "connection_list")) {
-    const only = !tools.some(t => t.name === "lucy_catalog" || t.name === catalog.name);
-    const base = tools.find(t => t.name === "lucy_catalog")?.inputSchema ?? catalog.inputSchema ?? {};
-    catalog.inputSchema = { ...base, properties: { ...(base.properties as object),
-      scope: { type: "string", enum: ["connections"], description: "仅列出连接" } },
-      ...(only ? { required: ["scope"] } : {}) };
-    if (only) catalog.description = "仅列出可用连接，必须指定 scope=connections。";
+  for (const name of ["data_catalog_list", "obs_status_get", "obs_inventory_list"]) {
+    const projected = byCanonical.get(name);
+    if (!projected) continue;
+    const bindings = REGISTRY_BY_CANONICAL.get(name)!.legacyAliases;
+    const available = bindings.filter(alias => tools.some(t => t.name === alias.alias));
+    const scopes = available.flatMap(alias => alias.lockedScope ? [alias.lockedScope] : []);
+    if (!scopes.length) continue;
+    const defaultBinding = bindings[0];
+    const hasDefault = available.includes(defaultBinding) || tools.some(t => t.name === name);
+    const base = tools.find(t => t.name === defaultBinding.alias)?.inputSchema ?? projected.inputSchema ?? {};
+    projected.inputSchema = { ...base, properties: { ...(base.properties as object),
+      scope: { type: "string", enum: scopes, description: "选择已授权的操作范围" } },
+      ...(!hasDefault ? { required: [...new Set([...(base.required as string[] ?? []), "scope"])] } : {}) };
+    if (!hasDefault) projected.description = "必须指定 scope，允许范围为 " + scopes.join(", ") + "。";
   }
   const schema = byCanonical.get("data_schema_get");
   if (schema && tools.some(t => t.name === "lucy_freshness")) {
@@ -185,6 +191,15 @@ export function projectToolsListForProfile(
       ...(only ? { required: [...new Set([...(base.required as string[] ?? []), "view"])] } : {})
     };
     if (only) schema.description = "仅查询已授权来源的新鲜度，必须指定 view=freshness_only。";
+  }
+  if (schema && tools.some(t => t.name === "lucy_read_source" || t.name === schema.name)) {
+    const base = schema.inputSchema ?? {};
+    schema.inputSchema = {
+      ...base, required: ((base.required ?? []) as string[]).filter(key => key !== "sourceName"),
+      properties: { ...(base.properties as object), sources: { type:"array", items:{type:"string", minLength:1},
+        minItems:1, maxItems:4, description:"批量读取定义，逐项检查授权。与 sourceName、仅新鲜度视图互斥。" } },
+      allOf: [{ oneOf:[{ required:["sourceName"] }, { required:["sources"], not:{ required:["view"] } }] }]
+    };
   }
   // Preserve deterministic registry ordering followed by any non-registry passthrough tools
   const ordered: WireToolDef[] = [];
@@ -296,7 +311,9 @@ export function translateIncomingToolCall(
 
   // Validate data_schema_get sources[] batch size (1..4)
   if (canonicalName === "data_schema_get" && args.sources !== undefined) {
-    if (!Array.isArray(args.sources) || args.sources.length < 1 || args.sources.length > 4) {
+    if (!Array.isArray(args.sources) || args.sources.length < 1 || args.sources.length > 4 ||
+        args.sources.some(name => typeof name !== "string" || !name.trim()) ||
+        args.source !== undefined || args.view === "freshness_only") {
       return {
         ok: false,
         reason: "invalid_arguments",
@@ -308,6 +325,14 @@ export function translateIncomingToolCall(
 
   const executionArgs = toInternalExecutionArgs(canonicalName, args);
 
+  const scoped = ["obs_status_get", "obs_inventory_list", "data_catalog_list"].includes(canonicalName);
+  if (scoped && args.scope !== undefined) {
+    if (!resolved.entry.legacyAliases.some(a => a.lockedScope === args.scope)) {
+      return { ok: false, reason: "invalid_arguments", auditReasonParam: "invalid_arguments:scope",
+        message: "Use a scope listed for this tool" };
+    }
+    delete executionArgs.scope;
+  }
   if (resolved.matchedAs === "alias") {
     if (resolved.aliasSpec?.lockedScope && !Object.prototype.hasOwnProperty.call(plainArgs, "scope")) {
       delete executionArgs.scope;
@@ -332,7 +357,7 @@ export function translateIncomingToolCall(
   let executionToolName: string;
   switch (canonicalName) {
     case "data_catalog_list":
-      executionToolName = args.scope === "connections" ? "connection_list" : "lucy_catalog";
+      executionToolName = args.scope === "connections" ? "connection_list" : args.scope === "kx" ? "kx_catalog" : "lucy_catalog";
       break;
     case "data_schema_get":
       executionToolName = args.view === "freshness_only" ? "lucy_freshness" : "lucy_read_source";

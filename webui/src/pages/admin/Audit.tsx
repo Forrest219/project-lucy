@@ -583,7 +583,9 @@ export function TraceLink({ traceId }: { traceId: string }) {
             ) : null}
             {query.error ? (
               <div className="pl-notice pl-status-validation_failed" data-testid="trace-detail-error">
-                Trace 加载失败:{(query.error as Error).message}
+                Trace 加载失败，{(query.error as Error).message}
+                <button type="button" className="pl-btn pl-btn--ghost" disabled={query.isFetching}
+                  onClick={() => void query.refetch()}>重试</button>
               </div>
             ) : null}
             {query.data?.data ? (
@@ -3980,7 +3982,7 @@ export function Audit() {
               </thead>
               <tbody>
                 {callEntries.length === 0 ? (
-                  <tr><td colSpan={10} className="px-3 py-6 text-center text-fg-muted">暂无记录</td></tr>
+                  <tr><td colSpan={10} className="px-3 py-6 text-center text-fg-muted">{hasNonDefaultFilters ? "暂无记录，当前筛选条件无匹配，请清除筛选后重试。" : "暂无记录，当前时间范围内没有调用。"}</td></tr>
                 ) : (
                   callEntries.map((entry, index) => (
                     <EntryRow

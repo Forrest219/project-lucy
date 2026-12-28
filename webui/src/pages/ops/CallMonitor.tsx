@@ -137,12 +137,14 @@ export function buildAuditCallsHref(options: {
   outcome?: "error" | "denied" | "ok";
   tool?: string;
   slowOnly?: boolean;
+  eventId?: number;
 }): string {
   const params = new URLSearchParams();
   params.set("view", "calls");
   params.set("range", options.range);
   if (options.outcome) params.set("outcome", options.outcome);
   if (options.tool) params.set("tool", options.tool);
+  if (options.eventId) params.set("eventId", String(options.eventId));
   if (options.slowOnly) params.set("slowOnly", "1");
   return `/admin/audit?${params.toString()}`;
 }
@@ -164,6 +166,7 @@ function FailureTimeLink({
       to={buildAuditCallsHref({
         range,
         outcome: row.outcome,
+        eventId: row.id,
         tool: row.tool
       })}
       data-testid={`call-monitor-failure-${row.id}`}

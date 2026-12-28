@@ -704,6 +704,12 @@ describe("REQ-0314 T1/T2/T4 — golden equivalence of SQL-pushed reads", () => {
         }
       }
 
+      const exactName = await injectJson(built, buildTraceListUrl("calls", fixture.since, fixture.until, {
+        requestedTool: "unmatched_tool", includeAuthFailures: "1"
+      }));
+      expect(exactName.status).toBe(200);
+      expect(exactName.body.data).toMatchObject({ entries: [], total: 0, authFailureCount: 0 });
+
       const stepRes = await injectJson(
         built,
         `/api/admin/audit?eventId=1&includeAuthFailures=0&limit=1&traceSchema=1&traceDetail=step&accessClass=all&since=${encodeURIComponent(fixture.since)}&until=${encodeURIComponent(fixture.until)}`

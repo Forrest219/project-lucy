@@ -4,7 +4,7 @@ import { projectToolsListForProfile, translateIncomingToolCall } from "../mcp/to
 
 // Independently reviewed dispatch inventory. Do not derive from the registry.
 const expected = `
-data_catalog_list lucy_catalog connection_list:scope=connections
+data_catalog_list lucy_catalog connection_list:scope=connections kx_catalog:scope=kx
 data_schema_get lucy_read_source lucy_freshness:view=freshness_only
 data_query_run lucy_query
 data_detail_fetch lucy_fetch_detail
@@ -46,7 +46,7 @@ describe("REQ-0341 dispatch contract", () => {
   it("matches the complete independent inventory in both directions", () => {
     expect(TOOL_REGISTRY.map(t => t.canonicalName).sort()).toEqual(expected.map(([n]) => n).sort());
     const published = expected.flatMap(([, ...choices]) => choices.map(choice => choice.split(":")[0]));
-    const compatibility = ["kx_catalog","discover_data","dictionary_search","entity_details","lucy_metric_search",
+    const compatibility = ["discover_data","dictionary_search","entity_details","lucy_metric_search",
       "lucy_metric_read","wiki_search","ops_role_apply","ops_row_policy_apply","ops_role_read","ops_row_policy_read",
       "ops_agent_apply","ops_token_issue","ops_agent_read","ops_token_read"];
     expect(TOOL_REGISTRY.flatMap(t=>t.legacyAliases.map(a=>a.alias)).sort()).toEqual([...published,...compatibility].sort());
@@ -62,6 +62,8 @@ describe("REQ-0341 dispatch contract", () => {
   });
   it("rejects duplicate, cross-binding, missing target and lost lock without mutating live bindings", () => {
     const [a,b,...rest] = TOOL_REGISTRY;
+    expect(validateToolRegistry([...TOOL_REGISTRY,{...a, capabilityId:"unbound", canonicalName:"unbound",
+      minLegacyGrant:["unbound"], legacyAliases:[]}]).ok).toBe(false);
     expect(validateToolRegistry([a,...rest]).ok).toBe(false);
     for (const mutation of [
       {legacyAliases:[...b.legacyAliases,b.legacyAliases[0]]},
@@ -72,7 +74,22 @@ describe("REQ-0341 dispatch contract", () => {
     ]) expect(validateToolRegistry([a,{...b,...mutation},...rest]).ok).toBe(false);
     expect(validateToolRegistry().ok).toBe(true);
   });
+  it("rejects ambiguous, malformed and freshness-only batches", () => {
+    for (const args of [{sources:["a"],sourceName:"b"},{sources:[null]},{sources:[" "]},
+      {sources:["a"],view:"freshness_only"},{sources:["a"],source_names:["b"]}]) {
+      expect(translateIncomingToolCall("data_schema_get",args).ok).toBe(false);
+    }
+  });
   it("does not promote call-only aliases or widen a freshness-only grant", () => {
+    for (const [handler, name, scope] of [["lucy_ops_publish_status","obs_status_get","publish"],
+      ["lucy_ops_skill_inventory","obs_inventory_list","skill"],["kx_catalog","data_catalog_list","kx"]]) {
+      expect(projectToolsListForProfile([{name:handler}], "canonical")[0]).toMatchObject({
+        name, inputSchema:{required:["scope"],properties:{scope:{enum:[scope]}}}
+      });
+      expect(translateIncomingToolCall(name,{scope})).toEqual({
+        ok:true, isCanonicalInput:true, canonicalName:name, executionToolName:handler, executionArgs:{}
+      });
+    }
     for (const p of ["canonical","legacy"] as const) {
       expect(projectToolsListForProfile([{name:"lucy_metric_read"}],p)).toEqual([]);
     }

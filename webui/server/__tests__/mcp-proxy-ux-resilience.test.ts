@@ -159,6 +159,12 @@ async function startProxy(seen: Seen[] = [], options: { publish?: boolean; ledge
       res.end(sse ? `event: message\ndata: ${JSON.stringify(failure)}\n\n` : JSON.stringify(failure));
       return;
     }
+    if (params?.name === "sl_read_source" && String(body?.id).startsWith("batch341-")) {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ jsonrpc: "2.0", id: body?.id, result: {content: [{type:"text",
+        text: JSON.stringify({sourceName:"superstore_orders", columns:[{name:"region",type:"string"}]})}]}}));
+      return;
+    }
     if (params?.name === "sl_query" && options.upstreamMode === "hang") return;
     if (params?.name === "sl_query" && options.upstreamMode === "status500") {
       res.writeHead(500, { "content-type": "text/plain" });
@@ -246,6 +252,28 @@ const VALID_QUERY = {
   measures: ["superstore_orders.sales"],
   dimensions: [{ field: "superstore_orders.region" }]
 };
+
+it("REQ-0341 batches authorized definitions once per source under one ingress, stopping on denial", async () => {
+  const seen: Seen[] = [];
+  const proxy = await startProxy(seen);
+  try {
+    const run = (id:string, sources:string[]) => call(proxy.port,TOKEN_A,id,"data_schema_get",
+      {connectionId:"mysql-aliyun", sources});
+    const ok = await run("batch341-ok",["superstore_orders","superstore_orders"]);
+    expect(JSON.parse(ok.wire).result.content).toHaveLength(2);
+    expect(await auditRow("batch341-ok")).toMatchObject({requested_tool:"data_schema_get",
+      execution_tool:"lucy_read_source", outcome:"ok"});
+    const denied = await run("batch341-no",["superstore_orders","forbidden_341","superstore_orders"]);
+    expect(JSON.parse(denied.wire).result.isError).toBe(true);
+    expect(denied.wire).not.toMatch(/superstore_orders|forbidden_341/);
+    expect((await auditRow("batch341-no")).outcome).not.toBe("ok");
+    expect(seen.filter(s => s.toolName === "sl_read_source")).toHaveLength(3);
+    const db = new Database(auditDbPath,{readonly:true});
+    try {
+      expect(db.prepare("SELECT count(*) AS n FROM access_log WHERE request_id LIKE 'batch341-%'").get()).toEqual({n:2});
+    } finally { db.close(); }
+  } finally { await proxy.close(); }
+}, 15000);
 
 describe("REQ-0259 Codex whole-response review probes", () => {
   it("scrubs an HTTP failure even when upstream omitted isError", async () => {
