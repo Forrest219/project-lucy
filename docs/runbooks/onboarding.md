@@ -4,6 +4,8 @@
 
 ## Onboarding（首次拉取本仓库）
 
+接手产品问题时，从 REQ 和共享提交进入[问题验证手册](lucy-problem-validation/SKILL.md)。人和 Agent 都可直接阅读，无需插件或上一轮聊天记录。
+
 本地测试配置（连接、ACL、内网语义层）**完全私有**，不进共享 git。仓库只提供 `.example` / demo stub / `customer-config.example`。
 
 一键自检（只读，不改文件；有 FAIL 先按提示修复）：

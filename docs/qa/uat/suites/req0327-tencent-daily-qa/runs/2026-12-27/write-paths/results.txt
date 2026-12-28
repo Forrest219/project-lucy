@@ -1,0 +1,64 @@
+Local check logs. SHA256 refers to the original restricted logs.
+tsc -p tsconfig.json --noEmit exit 0 after including webui/tests/release-ux/
+
+mac2 162c21fbd3e7d3b931263283616c5f29d58b04b617ce75ed16354bfc7e53b552
+closed DB errors 0
+Ran 127 tests in 9.851s
+OK
+
+linux2 98169c3f9476c983bdbc6320647dee8ee83b7ef7c79ea7b5519d105cc708ec93
+closed DB errors 0
+Ran 127 tests in 9.550s
+OK
+
+audit-tests 80e8e18c34f1743f45d1fb81c91bae251de3eba7f8b385c394e22211b4a81905
+closed DB errors 0
+✓ server/__tests__/req0301-audit-trace-read-worker.test.ts > REQ-0301 audit trace read worker > SC-01/SC-06: file audit.db + security.db backfill runs in the worker and keeps readToken/facets 6470ms
+Test Files 3 passed (3)
+Tests 36 passed (36)
+Start at 14:10:59
+Duration 99.98s (transform 15.82s, setup 381ms, import 494ms, tests 98.64s, environment 0ms)
+
+default 473088ab53c85978fcdde23852b3966eba4b959832fbdb49a332425edbf28281
+closed DB errors 30
+✓ server/__tests__/mcp-admission-all-methods.test.ts > MCP admission gate (T04-1) > disabled / role resolution / empty identity > disabled Agent: initialize is 403 agent_disabled with no canary and no upstream hit 4356ms
+Test Files 3 passed (3)
+Tests 64 passed (64)
+Start at 14:13:46
+Duration 18.96s (transform 4.92s, setup 290ms, import 2.65s, tests 15.66s, environment 0ms)
+
+baseline aeee5679875aeade21591eff8da31e4d280ac3b81d74861eba9830d3b7377a08
+closed DB errors 31
+✓ server/__tests__/mcp-admission-all-methods.test.ts > MCP admission gate (T04-1) > disabled / role resolution / empty identity > disabled Agent: initialize is 403 agent_disabled with no canary and no upstream hit 4599ms
+Test Files 1 passed (1)
+Tests 41 passed (41)
+Start at 14:15:28
+Duration 15.72s (transform 3.81s, setup 154ms, import 36ms, tests 15.44s, environment 0ms)
+
+di-2 b94de8da52f728380c16fd591b31be71f230a9b9c4ccc3cb4df6df5ef2327fdf
+closed DB errors 0
+✓ server/__tests__/req0327-daily-writer.test.ts > REQ-0327 Lucy writer > keeps default operation, fails closed on missing relay or partial configuration 17ms
+✓ server/__tests__/req0327-daily-writer.test.ts > REQ-0327 Lucy writer > rejects closed, malformed or unsafe sockets before dispatch 8ms
+✓ server/__tests__/req0327-daily-writer.test.ts > REQ-0327 Lucy writer > uses the real rollback, never a lost response or a replaced transaction, to declare abort 8ms
+✓ server/__tests__/req0327-daily-writer.test.ts > REQ-0327 Lucy writer > rolls back a failed deferred COMMIT before sharing the connection again 10ms
+✓ server/__tests__/req0327-daily-writer.test.ts > REQ-0327 Lucy writer > does not let an absent relay dispatch the HTTP handler 70ms
+✓ server/__tests__/req0327-daily-writer.test.ts > connects real HTTP/MCP handlers and retention to the four broker routes 12757ms
+Test Files 1 passed (1)
+Tests 6 passed (6)
+Start at 06:16:10
+Duration 13.51s (transform 10.17s, setup 240ms, import 230ms, tests 12.87s, environment 0ms)
+
+all b19327ff3f78884c9df6cd7963144239f442f8a9dde18c69f3e2ba24b70425be
+closed DB errors 0
+✓ server/__tests__/req0301-audit-trace-read-worker.test.ts > REQ-0301 audit trace read worker > SC-01/SC-06: file audit.db + security.db backfill runs in the worker and keeps readToken/facets 3729ms
+✓ server/__tests__/mcp-admission-all-methods.test.ts > MCP admission gate (T04-1) > disabled / role resolution / empty identity > disabled Agent: initialize is 403 agent_disabled with no canary and no upstream hit 1220ms
+✓ server/__tests__/req0327-daily-writer.test.ts > REQ-0327 Lucy writer > keeps default operation, fails closed on missing relay or partial configuration 15ms
+✓ server/__tests__/req0327-daily-writer.test.ts > REQ-0327 Lucy writer > rejects closed, malformed or unsafe sockets before dispatch 9ms
+✓ server/__tests__/req0327-daily-writer.test.ts > REQ-0327 Lucy writer > uses the real rollback, never a lost response or a replaced transaction, to declare abort 14ms
+✓ server/__tests__/req0327-daily-writer.test.ts > REQ-0327 Lucy writer > rolls back a failed deferred COMMIT before sharing the connection again 7ms
+✓ server/__tests__/req0327-daily-writer.test.ts > REQ-0327 Lucy writer > does not let an absent relay dispatch the HTTP handler 159ms
+✓ server/__tests__/req0327-daily-writer.test.ts > connects real HTTP/MCP handlers and retention to the four broker routes 6137ms
+Test Files 7 passed (7)
+Tests 106 passed (106)
+Start at 14:16:37
+Duration 74.00s (transform 9.18s, setup 1.02s, import 2.44s, tests 69.52s, environment 0ms)

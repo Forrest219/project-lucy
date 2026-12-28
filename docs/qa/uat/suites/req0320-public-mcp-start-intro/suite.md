@@ -5,12 +5,14 @@
 | 套件 ID | `UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO` |
 | 关联需求 | `REQ-0320` |
 | 目标版本 | 待排期 |
-| 当前状态 | `NOT RUN`（S1 草案套件已登记；未获开发授权；未改运行代码） |
+| 当前状态 | `PASS`（S5｜v0.2 功能合同已收口；2026-12-28 候选 7a3691e67；`ST-R0` + `ST-01`–`ST-10`） |
 | 关联 Spec | [`lucy-20261225-req0320-public-mcp-start-intro-spec.md`](../../../../specs/lucy-20261225-req0320-public-mcp-start-intro-spec.md) |
 | 关联 Plan | [`lucy-20261225-req0320-public-mcp-start-intro-plan.md`](../../../../plans/lucy-20261225-req0320-public-mcp-start-intro-plan.md) |
 | 用例清单 | [`cases.md`](cases.md) |
 | 测试夹具 | [`fixtures.md`](fixtures.md) |
-| 最后更新 | 2026-12-25 |
+| 最后更新 | 2026-12-28 |
+
+[2026-12-28 正式 UAT 报告](runs/2026-12-28-7a3691e67/report.md) · [S5 收口复盘](../../../../reviews/2026-12-28-req0326-0320-s5-closure.md)
 
 ## 覆盖范围
 
@@ -18,6 +20,6 @@
 
 ## 准入与退出条件
 
-- 当前为 S1 草案。套件登记不等于执行。准入须 S2 终稿确权、S3 开发授权、实现完成且夹具复核通过。
+- 当前为 S5。实现已交付，2026-12-28 正式 UAT 已通过并收口。
 - 退出须 `ST-R0` 与 `ST-01`–`ST-10` 全部通过，Spec 元素清单由真实前台证据覆盖，浏览器墙钟与 API 耗时分列。失败、未执行或缺证不得记 PASS。
 - 证据只保存脱敏结果。禁止归档真实 Token、Cookie、口令或未清洗网络记录。结果回填 INDEX 与勾连表。本套件收口不表示可上线。

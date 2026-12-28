@@ -1,6 +1,7 @@
 import { aggregateFailureReason, aggregateHints } from "./aggregate-recovery.js";
 import { addCanonicalReadSourceReferences } from "./read-source-references.js";
 import { freezeDenied, permitsMcp, recoveryDenied, recoveryIngress } from "../recovery/admission.js";
+import { dailySqlite, dailyWriterEnabled, guardDailyMcp } from "../runtime/daily-writer.js";
 import { preserveDorisDetailRows } from "./doris-detail-compile.js";
 import { registerInFlight, unregisterInFlight } from "../runtime/in-flight-requests.js";
 import { buildAccessLogEntry, writeAccessLogEntry } from "../runtime/http-access-log.js";
@@ -25,7 +26,28 @@ import { dataHandoffPrepareToolDescriptor, executeDataHandoffPrepare } from "../
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, stat } from "node:fs/promises";
 import { createServer, request as httpRequest, type ClientRequest, type IncomingMessage, type ServerResponse } from "node:http";
-import { waitForTableReload, admitMcpProcessWork, mcpReloadAdmissionError, onMcpWorkSettled, trackMcpResponseCommit, trackMcpUpstreamWork } from "../runtime/mcp-process-work.js";
+import {
+  waitForReloadAdmission,
+  EXECUTION_RUNTIME_RELOADING,
+  EXECUTION_RUNTIME_RELOADING_MESSAGE,
+  admitMcpProcessWork,
+  mcpReloadAdmissionError,
+  onMcpWorkSettled,
+  trackMcpResponseCommit,
+  trackMcpUpstreamWork,
+  registerReloadSseSubscription,
+  flushPendingReloadSseNotice,
+  notifyReloadSseSubscription,
+  noteReload503Rejection,
+  currentMcpReloadGeneration,
+  currentMcpReloadWindow
+} from "../runtime/mcp-process-work.js";
+import { computeRetryAfterMs, sendUnavailableWithRetryAfter } from "../runtime/unavailable-retry-after.js";
+import {
+  MCP_SESSION_EXPIRED,
+  MCP_SESSION_EXPIRED_ACTION,
+  MCP_SESSION_EXPIRED_SESSION_STATE
+} from "../runtime/mcp-session-resilience.js";
 import {
   getMcpExecutionCapacity,
   getMcpMetaExecutionCapacity,
@@ -103,7 +125,7 @@ import {
   upstreamSessionOwner
 } from "./upstream-session.js";
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
-import { canonicalizeToolName, formatToolNameForSession, formatToolNamesForSession, type ToolProfile } from "../mcp/tool-registry.js";
+import { TOOL_REGISTRY, canonicalizeToolName, formatToolNameForSession, formatToolNamesForSession, type ToolProfile } from "../mcp/tool-registry.js";
 import {
   MCP_TOOL_PROFILE_HEADER,
   appendLegacySkillAliasBridge,
@@ -194,7 +216,7 @@ import { semanticReadHintsFromArgs, semanticRecoveryReadState, type SemanticReco
 import { matchedActivePublishWriteStages } from "../publish-coordinator.js";
 // L25-16 — 控制面工具由代理**本地**服务，绝不转发给 KTX。
 // 工具名单与描述来自 `ops/control-plane.ts`（单一事实源）。
-import { isControlPlaneTool } from "../ops/control-plane.js";
+import { CONTROL_PLANE_TOOLS, isControlPlaneTool } from "../ops/control-plane.js";
 import { invokeOpsTool, opsToolDescriptors } from "../ops/ops-tools.js";
 import { isProbeToolName } from "../ops/probes/registry.js";
 import { WAVE_A_OPS_WRITE_TOOL_NAMES } from "../ops/ops-grants.js";
@@ -1016,6 +1038,15 @@ type SessionAwareUpstream = {
  * Only for buffered paths (`tools/list`, `tools/call`). Streaming passthrough
  * keeps using `forwardToKtx` directly.
  */
+/** Explicit allowlist of read/query tools that can be replayed after a session rebuild (REQ-0319 OQ-02). */
+const IDEMPOTENT_SESSION_REPLAY_TOOLS: ReadonlySet<string> = new Set([
+  ...TOOL_REGISTRY.filter((entry) => !entry.write).flatMap((entry) => [
+    entry.canonicalName,
+    ...entry.legacyAliases.map((alias) => alias.alias)
+  ]),
+  ...CONTROL_PLANE_TOOLS.filter((tool) => !tool.write).map((tool) => tool.name)
+]);
+
 async function forwardToKtxWithSession(
   identity: Identity,
   method: string,
@@ -1028,6 +1059,7 @@ async function forwardToKtxWithSession(
   const keepalive = upstreamSessionKeepaliveEnabled();
   const clientSessionId = normalizeHeader(incomingHeaders["mcp-session-id"]);
   const session = emptyUpstreamSessionState(Boolean(clientSessionId));
+  const idempotentReplay = !readOpts?.toolName || IDEMPOTENT_SESSION_REPLAY_TOOLS.has(readOpts.toolName);
   // Lazy on purpose: a client that completed `initialize` already has a cached
   // session, so the normal path costs no extra upstream round-trip. The
   // handshake only runs once KTX actually refuses the request.
@@ -1068,6 +1100,13 @@ async function forwardToKtxWithSession(
   }
   const freshSession = recovery.sessionId;
   recoverSpan?.end({ status: "ok", reasonCode: "upstream_session_recovered", attrs: { recovered: true } });
+  if (!idempotentReplay) {
+    // Rebuild the session for subsequent calls, but never replay a
+    // potentially side-effecting write tool automatically (REQ-0319 OQ-02).
+    session.recovered = false;
+    session.recoveryFailed = true;
+    return { upstream, body: upstreamBody, session };
+  }
 
   try {
     if (diag) {
@@ -6415,6 +6454,14 @@ function upstreamErrorResponse(
       data: {
         reason: failure.reason,
         upstreamStatus: failure.upstreamStatus,
+        ...(sessionRequired
+          ? {
+            code: MCP_SESSION_EXPIRED,
+            retryable: true,
+            action: MCP_SESSION_EXPIRED_ACTION,
+            sessionState: MCP_SESSION_EXPIRED_SESSION_STATE
+          }
+          : {}),
         hint: sessionRequired ? sessionRequiredHint(session) : undefined,
         session: sessionRequired && session
           ? {
@@ -10754,7 +10801,7 @@ async function buildDenialRepairPayload(
           ...(failure.data ?? {})
         }
       }
-    }, { origin: "local", reason: failure.reason, traceId });
+    }, { origin: "local", reason: failure.reason, traceId }, { visiblePrefix: failure.repair });
     res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
     res.end(responseBody);
     recordRequestAudit({
@@ -12310,11 +12357,17 @@ async function buildDenialRepairPayload(
         if (hiveHandled) return;
         const block = await readSemanticRecoveryDenial(toolArgs, readWait, requestId, revalidateSemanticRead);
         if (block) {
-          const responseBody = block.code === SERVICE_DRAINING
-            ? renderFailureBody({ ok: false, error: { code: SERVICE_DRAINING, message: SERVICE_DRAINING_MESSAGE } }, { origin: "local", reason: SERVICE_DRAINING, category: "availability", traceId })
-            : jsonRpcToolResult(requestId, JSON.stringify({ code: block.code, message: block.message }), { isError: true });
-          res.writeHead(block.code === SERVICE_DRAINING ? 503 : 200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
-          res.end(responseBody);
+          let responseBytes: number;
+          if (block.code === SERVICE_DRAINING) {
+            const sent = sendUnavailableWithRetryAfter(res, { code: SERVICE_DRAINING, message: SERVICE_DRAINING_MESSAGE });
+            noteReload503Rejection();
+            responseBytes = sent.responseBytes;
+          } else {
+            const responseBody = jsonRpcToolResult(requestId, JSON.stringify({ code: block.code, message: block.message }), { isError: true });
+            responseBytes = Buffer.byteLength(responseBody);
+            res.writeHead(200, { "content-type": "application/json", "content-length": responseBytes });
+            res.end(responseBody);
+          }
           recordRequestAudit({
             ts: new Date().toISOString(),
             userId: identity.userId,
@@ -12326,7 +12379,7 @@ async function buildDenialRepairPayload(
             decisionReason: block.code,
             errorDetail: block.message,
             durationMs: Date.now() - start,
-            responseBytes: Buffer.byteLength(responseBody),
+            responseBytes,
             requestId,
             ...requestMeta,
             ...(await auditMeta(identity, block.code)),
@@ -14216,11 +14269,17 @@ async function buildDenialRepairPayload(
   ) {
     const block = await readSemanticRecoveryDenial(toolArgs, readWait, requestId, revalidateSemanticRead);
     if (block) {
-      const responseBody = block.code === SERVICE_DRAINING
-        ? renderFailureBody({ ok: false, error: { code: SERVICE_DRAINING, message: SERVICE_DRAINING_MESSAGE } }, { origin: "local", reason: SERVICE_DRAINING, category: "availability", traceId })
-        : jsonRpcToolResult(requestId, JSON.stringify({ code: block.code, message: block.message }), { isError: true });
-      res.writeHead(block.code === SERVICE_DRAINING ? 503 : 200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
-      res.end(responseBody);
+      let responseBytes: number;
+      if (block.code === SERVICE_DRAINING) {
+        const sent = sendUnavailableWithRetryAfter(res, { code: SERVICE_DRAINING, message: SERVICE_DRAINING_MESSAGE });
+        noteReload503Rejection();
+        responseBytes = sent.responseBytes;
+      } else {
+        const responseBody = jsonRpcToolResult(requestId, JSON.stringify({ code: block.code, message: block.message }), { isError: true });
+        responseBytes = Buffer.byteLength(responseBody);
+        res.writeHead(200, { "content-type": "application/json", "content-length": responseBytes });
+        res.end(responseBody);
+      }
       recordRequestAudit({
         ts: new Date().toISOString(),
         userId: identity.userId,
@@ -14233,7 +14292,7 @@ async function buildDenialRepairPayload(
         decisionReason: block.code,
         errorDetail: block.message,
         durationMs: Date.now() - start,
-        responseBytes: Buffer.byteLength(responseBody),
+        responseBytes,
         requestId,
         ...requestMeta,
         ...(await auditMeta(identity, block.code)),
@@ -15079,7 +15138,7 @@ async function buildDenialRepairPayload(
         if (isConnectionCircuitFailure({ reason, transportError: err })) circuitAttempt.permit?.complete(true);
       }
       let responseBody = draining
-        ? renderFailureBody({ ok: false, error: { code: SERVICE_DRAINING, message: SERVICE_DRAINING_MESSAGE } }, { origin: "local", reason: SERVICE_DRAINING, category: "availability", traceId })
+        ? ""
         : JSON.stringify(rpcErrorResponse(requestId, "KTX upstream unavailable", upstreamFailureReason(err)));
       const recovery = !draining && toolName === "lucy_query" && !(err instanceof AuthorizationRevokedError)
         ? recoveryForDispatchFailure({ requestSent: wasUpstreamRequestSent(), traceId })
@@ -15102,9 +15161,17 @@ async function buildDenialRepairPayload(
           });
         }
       } catch { /* fail-open */ }
-      if (recovery) responseBody = withRecovery(responseBody, recovery);
-      res.writeHead(draining ? 503 : 200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
-      res.end(responseBody);
+      let responseBytes: number;
+      if (draining) {
+        const sent = sendUnavailableWithRetryAfter(res, { code: SERVICE_DRAINING, message: SERVICE_DRAINING_MESSAGE });
+        noteReload503Rejection();
+        responseBytes = sent.responseBytes;
+      } else {
+        if (recovery) responseBody = withRecovery(responseBody, recovery);
+        responseBytes = Buffer.byteLength(responseBody);
+        res.writeHead(200, { "content-type": "application/json", "content-length": responseBytes });
+        res.end(responseBody);
+      }
 
       let sourceRefs: SourceRef[] = [];
       try {
@@ -15130,7 +15197,7 @@ async function buildDenialRepairPayload(
         // REQ-0219 §2.1 — err.message 为网络库文本，属外部文本，替换为受控占位。
         errorDetail: formatAuditErrorWithExternal(reason, err instanceof Error ? err.message : String(err)),
         durationMs: Date.now() - start,
-        responseBytes: Buffer.byteLength(responseBody),
+        responseBytes,
         requestId,
         traceId,
         ...requestMeta,
@@ -16176,7 +16243,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
   void runStartupRecoveryScan();
 
   const ingressReady = recoveryIngress("proxy");
-  const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
+  const server = createServer(guardDailyMcp(async (req: IncomingMessage, res: ServerResponse) => {
     const guard = await ingressReady;
     const route = req.url?.split("?", 1)[0] ?? "";
     const probe = ["/livez", "/readyz", "/health"].includes(route);
@@ -16259,9 +16326,26 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       throw error;
     }
 
-    if (req.method === "POST") {
-      const pending = waitForTableReload(res);
-      if (pending) await pending;
+    const reloadPath = req.url?.split("?", 1)[0] ?? "";
+    if ((req.method === "POST" || req.method === "GET") && (reloadPath === "/mcp" || reloadPath === "/mcp/")) {
+      const pending = waitForReloadAdmission(res);
+      const admissionOutcome = pending ? await pending : undefined;
+      if (admissionOutcome === "reload_failed") {
+        const sent = sendUnavailableWithRetryAfter(res, {
+          code: EXECUTION_RUNTIME_RELOADING,
+          message: EXECUTION_RUNTIME_RELOADING_MESSAGE,
+          reloadGeneration: currentMcpReloadGeneration()
+        });
+        noteReload503Rejection();
+        recordDirectWriteRow({
+          httpMethod: req.method ?? "",
+          tool: req.method ?? "unknown",
+          outcome: "denied",
+          errorDetail: EXECUTION_RUNTIME_RELOADING,
+          responseBytes: sent.responseBytes
+        });
+        return;
+      }
       if (res.destroyed || req.aborted) return;
     }
     const phase = getProcessLifecyclePhase();
@@ -16313,33 +16397,48 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     const work = req.method === "GET" ? null : admitMcpProcessWork(res);
     if ((work && !work.ok) || phase === "DRAINING" || phase === "STOPPING" || phase === "STOPPED") {
       const denied = work && !work.ok ? work.error : null;
-      const responseBody = renderFailureBody({ ok: false, error: {
-        code: denied?.code ?? SERVICE_DRAINING, message: denied?.message ?? SERVICE_DRAINING_MESSAGE,
-        ...(denied && "requestId" in denied ? { requestId: denied.requestId, deadlineAt: denied.deadlineAt, rejectedAt: denied.rejectedAt } : {})
-      } }, { origin: "local", reason: denied?.code ?? SERVICE_DRAINING, category: "availability" });
-      res.writeHead(503, { "content-type": "application/json", "cache-control": "no-store" });
-      res.end(responseBody);
+      const code = denied?.code ?? SERVICE_DRAINING;
+      const deniedDetail = denied && typeof denied === "object" ? denied as {
+        message?: string; requestId?: string | number; deadlineAt?: number;
+        deadlineMonoMs?: number; rejectedAt?: number;
+      } : undefined;
+      const sent = sendUnavailableWithRetryAfter(res, {
+        code,
+        message: denied?.message ?? SERVICE_DRAINING_MESSAGE,
+        ...(deniedDetail?.requestId !== undefined ? { requestId: deniedDetail.requestId } : {}),
+        ...(deniedDetail?.deadlineAt !== undefined ? { deadlineAt: deniedDetail.deadlineAt } : {}),
+        ...(deniedDetail?.deadlineMonoMs !== undefined ? { deadlineMonoMs: deniedDetail.deadlineMonoMs } : {}),
+        ...(deniedDetail?.rejectedAt !== undefined ? { rejectedAt: deniedDetail.rejectedAt } : {}),
+        ...(code === "EXECUTION_RUNTIME_RELOADING" ? { reloadGeneration: currentMcpReloadGeneration() } : {})
+      });
+      noteReload503Rejection();
       recordDirectWriteRow({
         httpMethod: req.method ?? "",
         tool: req.method ?? "unknown",
         outcome: "denied",
-        errorDetail: denied?.code ?? SERVICE_DRAINING,
-        responseBytes: Buffer.byteLength(responseBody)
+        errorDetail: code,
+        responseBytes: sent.responseBytes
       });
       return;
     }
     const idleReloadError = req.method === "GET" ? mcpReloadAdmissionError() : null;
     if (idleReloadError) {
-      const responseBody = renderFailureBody({ ok: false, error: { code: idleReloadError.code, message: idleReloadError.message,
-        requestId: idleReloadError.requestId, deadlineAt: idleReloadError.deadlineAt, rejectedAt: idleReloadError.rejectedAt } }, { origin: "local", reason: idleReloadError.code, category: "availability" });
-      res.writeHead(503, { "content-type": "application/json", "cache-control": "no-store" });
-      res.end(responseBody);
+      const sent = sendUnavailableWithRetryAfter(res, {
+        code: idleReloadError.code,
+        message: idleReloadError.message,
+        requestId: idleReloadError.requestId,
+        deadlineAt: idleReloadError.deadlineAt,
+        deadlineMonoMs: idleReloadError.deadlineMonoMs,
+        rejectedAt: idleReloadError.rejectedAt,
+        reloadGeneration: currentMcpReloadGeneration()
+      });
+      noteReload503Rejection();
       recordDirectWriteRow({
         httpMethod: req.method ?? "",
         tool: req.method ?? "unknown",
         outcome: "denied",
         errorDetail: idleReloadError.code,
-        responseBytes: Buffer.byteLength(responseBody),
+        responseBytes: sent.responseBytes,
         ingressKind: "stream"
       });
       return;
@@ -16369,7 +16468,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         onReceived: async ({ identity, sessionId }) => {
           const store = await getSecurityStore();
           if (!store.ok) return { ok: false, reason: "security_store_unavailable" };
-          const appended = appendIngressReceived({
+          const append = () => appendIngressReceived({
             operationId: ingressIdentity.operationId,
             attemptId: ingressIdentity.attemptId,
             endpointId: ingressIdentity.endpointId,
@@ -16396,6 +16495,13 @@ export function buildProxy(options: BuildProxyOptions = {}) {
               return { ok: true, seq: committed.value.seq };
             }
           });
+          const appended = dailyWriterEnabled()
+            ? await dailySqlite(store.value.database, "mcp-ingress", () => {
+              const result = append();
+              if (!result.ok) throw new Error("ingress_write_failed");
+              return result;
+            })
+            : append();
           if (!appended.ok) return { ok: false, reason: appended.reason };
           // REQ-0219 D4 — a committed `received` enters the process in-flight set.
           markIngressLive(ingressIdentity.operationId);
@@ -16513,8 +16619,28 @@ export function buildProxy(options: BuildProxyOptions = {}) {
             const type = normalizeHeader(upstream.headers["content-type"])?.split(";", 1)[0].trim().toLowerCase();
             if (upstream.statusCode === 200 && type === "text/event-stream") {
               active?.setTimeout(0);
+              let reloadGraceful = false;
+              registerReloadSseSubscription(res, () => { reloadGraceful = true; });
+              const notifyIfReloading = () => {
+                if (flushPendingReloadSseNotice(res)) return;
+                const window = currentMcpReloadWindow();
+                if (!window) return;
+                notifyReloadSseSubscription(res, {
+                  reason: EXECUTION_RUNTIME_RELOADING,
+                  retryAfterMs: computeRetryAfterMs(window.deadlineAt),
+                  generation: currentMcpReloadGeneration()
+                });
+              };
+              notifyIfReloading();
               try {
-                await forwardDurableSubscription(upstream, res, { ledger, context, isCurrent, onSettled: options.onOperationSettled });
+                await forwardDurableSubscription(upstream, res, {
+                  ledger,
+                  context,
+                  isCurrent,
+                  onSettled: options.onOperationSettled,
+                  isGracefulReload: () => reloadGraceful,
+                  onHandshakeOpen: notifyIfReloading
+                });
               } finally {
                 recordAudit({
                   ts: new Date().toISOString(),
@@ -16703,7 +16829,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     } finally {
       leave?.();
     }
-  });
+  }));
 
   // Keep the pre-existing database path available on API authority failure.
   const apiRuntime = startApiSourceRuntime().catch(() => {

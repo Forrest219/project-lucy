@@ -1,4 +1,5 @@
 import { registerRecoveryIngress } from "./recovery/admission.js";
+import { registerDailyWriter } from "./runtime/daily-writer.js";
 import { createReadStream } from "node:fs";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
@@ -184,7 +185,8 @@ import {
 import { FRONTMATTER_ENGINE_FORBIDDEN } from "./markdown-frontmatter";
 import {
   readHelpDiagram,
-  readHelpGuideAsset
+  readHelpGuideAsset,
+  resolveHelpGuideRedirect
 } from "./help.js";
 import {
   HelpPageNotFoundError,
@@ -275,21 +277,40 @@ import {
 import { registerOpsStepRoutes } from "./admin/ops-steps.js";
 import { opsStepUatBusyError, registerOpsStepUatRoutes } from "./admin/ops-step-uat.js";
 import { reloadKtxMcpAfterConfigWrite } from "./ktx-mcp-reload.js";
+type ExecutionRuntimeSettlement = {
+  executionRuntimePending: boolean;
+  reloadScheduled: boolean;
+  targetGeneration: number;
+};
+
+const NO_RELOAD_SETTLEMENT: ExecutionRuntimeSettlement = {
+  executionRuntimePending: false,
+  reloadScheduled: false,
+  targetGeneration: 0
+};
 
 async function settleExecutionRuntime(
   projectRoot: string,
   digestBefore: string,
   connectionId?: string,
-  enabledTables = false
-): Promise<boolean> {
-  const reload = enabledTables
-    ? await reloadKtxMcpAfterConfigWrite(projectRoot, connectionId, true)
-    : await reloadKtxMcpAfterConfigWrite(projectRoot, connectionId);
+  enabledTables = false,
+  reloadContext: { actor?: string; changeType?: string; targetScope?: string } = {}
+): Promise<ExecutionRuntimeSettlement> {
+  const reload = await reloadKtxMcpAfterConfigWrite(projectRoot, connectionId, enabledTables, reloadContext);
   await pendingAfterConfigReload(projectRoot, digestBefore, reload);
-  if (reload.status === "reloaded" || reload.status === "started") return false;
-  const err = new Error("配置已保存，但执行层未加载。") as Error & { statusCode: number; code: string };
+  const settlement: ExecutionRuntimeSettlement = {
+    executionRuntimePending: false,
+    reloadScheduled: reload.reloadScheduled ?? true,
+    targetGeneration: reload.targetGeneration ?? 0
+  };
+  if (reload.status === "reloaded" || reload.status === "started") return settlement;
+  const err = new Error("配置已保存，但执行层未加载。") as Error & {
+    statusCode: number; code: string; reloadScheduled?: boolean; targetGeneration?: number;
+  };
   err.statusCode = 503;
   err.code = "EXECUTION_RUNTIME_NOT_LOADED";
+  err.reloadScheduled = settlement.reloadScheduled;
+  err.targetGeneration = settlement.targetGeneration;
   throw err;
 }
 import { registerRiskReviewRoutes } from "./admin/risk-review.js";
@@ -304,6 +325,7 @@ import { registerAuthRoutes, registerAdminAccountRoutes } from "./auth/routes.js
 import { buildAdminOpenApiDocument } from "./admin/openapi-document.js";
 import { registerOidcRoutes } from "./auth/oidc-routes.js";
 import { registerBrandingRoutes } from "./branding.js";
+import { registerPublicStartRoutes } from "./public-start.js";
 import { classifyPublicEntrySurface, publicEntryHeavyWorkCounters, runAsPublicEntry } from "./public-entry-surface.js";
 import { registerDutyHooks, visibleWiki, guardedWikiSave } from "./auth/duty-endpoints.js";
 import { actorIdFromRequest, requireWebuiAuthHook } from "./auth/guard.js";
@@ -404,6 +426,7 @@ import {
   type SemanticAssetValidateRequest,
   persistSemanticBatchSnapshot
 } from "./semantic-assets.js";
+import { reconcileSemanticBatchOrphans } from "./runtime/semantic-batch-orphan-reconcile.js";
 import {
   readPublishPendingSnapshot,
   readPublishBaseline,
@@ -469,7 +492,8 @@ import {
 } from "./semantic-release-restore.js";
 import {
   settleSemanticExecution,
-  retrySemanticExecution
+  retrySemanticExecution,
+  type SettlementOutcome
 } from "./semantic-execution-settle.js";
 import {
   computeSemanticExecutionSets,
@@ -1206,6 +1230,7 @@ export function buildServer(options: {
     }
   });
   registerRecoveryIngress(app);
+  registerDailyWriter(app);
   markProbeCacheOwner(); // REQ-0228 A2: this process owns the in-memory last-probe results.
   if (options.splitReadOnlyTest) {
     app.addHook("onRequest", (request, reply, done) => {
@@ -2781,7 +2806,10 @@ export function buildServer(options: {
   });
 
   app.get<{ Params: { "*": string } }>("/api/help/guide/*", async (request, reply) => {
-    const asset = await readHelpGuideAsset(request.params["*"]);
+    const name = request.params["*"];
+    const redirectTarget = resolveHelpGuideRedirect(name);
+    if (redirectTarget) return reply.redirect(redirectTarget, 302);
+    const asset = await readHelpGuideAsset(name);
     reply.type(asset.contentType).header("x-content-type-options", "nosniff");
     if (asset.filename) reply.header("content-disposition", `attachment; filename="${asset.filename}"`);
     return reply.send(asset.body);
@@ -2941,10 +2969,15 @@ export function buildServer(options: {
       }
 
       let executionRuntimePending = false;
+      let executionReload: ExecutionRuntimeSettlement = NO_RELOAD_SETTLEMENT;
       let reloadError: unknown = null;
       let unexpectedError: unknown = null;
       try {
-        executionRuntimePending = await settleExecutionRuntime(projectRoot, digestBefore, body.id);
+        executionReload = await settleExecutionRuntime(projectRoot, digestBefore, body.id, false, {
+          actor: actorIdFromRequest(request),
+          changeType: "connection_create"
+        });
+        executionRuntimePending = executionReload.executionRuntimePending;
       } catch (error) {
         if (isExecutionRuntimeNotLoaded(error)) {
           reloadError = error;
@@ -2985,6 +3018,7 @@ export function buildServer(options: {
       }
 
       if (reloadError !== null) {
+        const reloadFields = reloadError as { reloadScheduled?: boolean; targetGeneration?: number };
         return reply
           .code(503)
           .header("Retry-After", "3")
@@ -2994,6 +3028,8 @@ export function buildServer(options: {
               code: "EXECUTION_RUNTIME_NOT_LOADED",
               message:
                 "连接配置已保存，但执行层重载忙或暂未就绪，请稍后刷新状态或重试重载（无需重复新建）。",
+              ...(reloadFields.reloadScheduled !== undefined ? { reloadScheduled: reloadFields.reloadScheduled } : {}),
+              ...(reloadFields.targetGeneration !== undefined ? { targetGeneration: reloadFields.targetGeneration } : {}),
               detail: {
                 connectionId: body.id,
                 written: true,
@@ -3023,6 +3059,8 @@ export function buildServer(options: {
           catalogRuntimeAck,
           ...executionAck,
           executionRuntimePending,
+          reloadScheduled: executionReload.reloadScheduled,
+          targetGeneration: executionReload.targetGeneration,
           runtimeAck: policyRuntimeAck
         }
       };
@@ -3314,34 +3352,54 @@ export function buildServer(options: {
     }
 
     try {
-      // M45: local patch preserves order, comments and unknown
-      // fields in unrelated parts of ktx.yaml so the dry-run diff only shows
-      // the enabled_tables sequence change.
-      const { proposedYaml } = patchConnectionEnabledTablesYaml(yamlText, connId, newEnabledTables);
-      const diff = makeDiff(yamlText, proposedYaml);
-
       if (dryRun) {
+        // M45: local patch preserves order, comments and unknown
+        // fields in unrelated parts of ktx.yaml so the dry-run diff only shows
+        // the enabled_tables sequence change.
+        const { proposedYaml } = patchConnectionEnabledTablesYaml(yamlText, connId, newEnabledTables);
+        const diff = makeDiff(yamlText, proposedYaml);
         return { ok: true, data: { diff, proposedYaml, oldEnabledTables, newEnabledTables, warnings } };
       }
-
-      const digestBefore = await ktxDigestSnapshot(projectRoot);
 
       // Spec 174 §3.2 — barrier spans ktx.yaml write → catalog reload → policy commit.
       // L25-16 N05 / G17 — the legacy write entry joins the SAME ktx.yaml write lock as the
       // control-plane batch service; otherwise the batch service's mutual-exclusion promise
       // does not hold (the legacy entry could interleave while the batch holds the lock).
-      return await withKtxYamlWriteLock(() =>
+      const persisted = await withKtxYamlWriteLock(() =>
       withDisplayWriteBarrier(["C", "D", "P", "L"], async () => {
-      const { auditId } = await auditedWriteFile(projectRoot, "ktx.yaml", proposedYaml, {
+      // Re-read and re-patch inside the write lock so concurrent schema/config
+      // writes committed while this request waited are never clobbered.
+      const lockedYamlText = await readFile(yamlPath, "utf8");
+      const lockedConfig = parse(lockedYamlText) as Record<string, unknown>;
+      const lockedConnections = lockedConfig.connections as Record<string, Record<string, unknown>> | undefined;
+      if (!lockedConnections || !lockedConnections[connId]) {
+        throw enabledTableError("CONNECTION_NOT_FOUND", `Connection '${connId}' not found in ktx.yaml`);
+      }
+      const lockedOldEnabledTables = Array.isArray(lockedConnections[connId].enabled_tables)
+        ? lockedConnections[connId].enabled_tables.filter((item): item is string => typeof item === "string")
+        : [];
+      const lockedValidation = validateEnabledTables(
+        normalized.tables,
+        catalog.physicalTables,
+        new Set(lockedOldEnabledTables),
+        driver
+      );
+      const lockedNewEnabledTables = lockedValidation.tables;
+      const lockedWarnings = lockedValidation.warnings;
+      const lockedPatch = patchConnectionEnabledTablesYaml(lockedYamlText, connId, lockedNewEnabledTables);
+      const lockedProposedYaml = lockedPatch.proposedYaml;
+      const lockedDiff = makeDiff(lockedYamlText, lockedProposedYaml);
+      const digestBefore = await ktxDigestSnapshot(projectRoot);
+      const { auditId } = await auditedWriteFile(projectRoot, "ktx.yaml", lockedProposedYaml, {
         enabled: true,
         changeType: "enabled_tables_update",
         assetKind: "governance",
         ...auditActorFields(trustedActorFromRequest(request)),
         source: "connections_enabled_tables_api",
         targetId: connId,
-        oldSummary: { count: oldEnabledTables.length, enabledTables: oldEnabledTables },
-        newSummary: { count: newEnabledTables.length, enabledTables: newEnabledTables },
-        diff
+        oldSummary: { count: lockedOldEnabledTables.length, enabledTables: lockedOldEnabledTables },
+        newSummary: { count: lockedNewEnabledTables.length, enabledTables: lockedNewEnabledTables },
+        diff: lockedDiff
       });
       journal?.writeStep({ op: "enabled_tables_save", opId: opId!, step: "write_config", phase: "leave" });
       writeConfigOpen = false;
@@ -3402,14 +3460,35 @@ export function buildServer(options: {
         policyRuntimeAck = false;
       }
 
+      return {
+        auditId,
+        oldEnabledTables: lockedOldEnabledTables,
+        newEnabledTables: lockedNewEnabledTables,
+        warnings: lockedWarnings,
+        catalogRuntimeAck,
+        policyVersion,
+        policyRuntimeAck,
+        policyRuntimeIssues,
+        digestBefore
+      };
+      })
+      );
+      if (writeSlotHeld) {
+        releaseEnabledTablesWrite();
+        writeSlotHeld = false;
+      }
+
       // REQ-0162：配置已落盘后 settle 失败改为 pending，不整单硬 503。
-      const executionRuntimePending = await journal!.runStep({
+      const executionReload = await journal!.runStep({
         op: "enabled_tables_save",
         opId: opId!,
         step: "execution_reload",
         body: async () => {
           try {
-            return await settleExecutionRuntime(projectRoot, digestBefore, connId, true);
+            return await settleExecutionRuntime(projectRoot, persisted.digestBefore, connId, true, {
+              actor: actorIdFromRequest(request),
+              changeType: "enabled_tables_update"
+            });
           } catch (error) {
             const code =
               error && typeof error === "object" && "code" in error
@@ -3424,12 +3503,20 @@ export function buildServer(options: {
                 "[enabled-tables] ktx.yaml written but execution runtime pending",
                 error
               );
-              return true;
+              const fields = error && typeof error === "object"
+                ? error as { reloadScheduled?: boolean; targetGeneration?: number }
+                : {};
+              return {
+                executionRuntimePending: true,
+                reloadScheduled: fields.reloadScheduled ?? true,
+                targetGeneration: fields.targetGeneration ?? 0
+              } satisfies ExecutionRuntimeSettlement;
             }
             throw error;
           }
         }
       });
+      const executionRuntimePending = executionReload.executionRuntimePending;
 
       const executionAck = await journal!.runStep({
         op: "enabled_tables_save",
@@ -3453,21 +3540,21 @@ export function buildServer(options: {
         ok: true,
         data: {
           written: true,
-          auditId,
-          oldEnabledTables,
-          newEnabledTables,
-          warnings,
-          policyVersion,
-          policyRuntimeAck,
-          policyRuntimeIssues,
-          catalogRuntimeAck,
+          auditId: persisted.auditId,
+          oldEnabledTables: persisted.oldEnabledTables,
+          newEnabledTables: persisted.newEnabledTables,
+          warnings: persisted.warnings,
+          policyVersion: persisted.policyVersion,
+          policyRuntimeAck: persisted.policyRuntimeAck,
+          policyRuntimeIssues: persisted.policyRuntimeIssues,
+          catalogRuntimeAck: persisted.catalogRuntimeAck,
           ...executionAck,
           executionRuntimePending,
-          runtimeAck: policyRuntimeAck
+          reloadScheduled: executionReload.reloadScheduled,
+          targetGeneration: executionReload.targetGeneration,
+          runtimeAck: persisted.policyRuntimeAck
         }
       };
-      })
-      );
     } catch (error) {
       failWriteConfig(error);
       throw error;
@@ -3542,14 +3629,35 @@ export function buildServer(options: {
       if (!dryRun) {
         writtenFiles.push({ filePath: "ktx.yaml" });
       }
-      const sqlitePending = dryRun
-        ? false
-        : await settleExecutionRuntime(projectRoot, digestBeforeSqlite, connId);
+      const sqliteSettlement = dryRun
+        ? NO_RELOAD_SETTLEMENT
+        : await settleExecutionRuntime(projectRoot, digestBeforeSqlite, connId, false, {
+          actor: actorIdFromRequest(request),
+          changeType: "connection_path_update"
+        });
+      const sqlitePending = sqliteSettlement.executionRuntimePending;
       if (dryRun) {
-        return { ok: true, data: { ...sqliteResult, executionRuntimePending: sqlitePending } };
+        return {
+          ok: true,
+          data: {
+            ...sqliteResult,
+            executionRuntimePending: sqlitePending,
+            reloadScheduled: sqliteSettlement.reloadScheduled,
+            targetGeneration: sqliteSettlement.targetGeneration
+          }
+        };
       }
       const sqliteAck = await executionAckForConnection(connId);
-      return { ok: true, data: { ...sqliteResult, executionRuntimePending: sqlitePending, ...sqliteAck } };
+      return {
+        ok: true,
+        data: {
+          ...sqliteResult,
+          executionRuntimePending: sqlitePending,
+          ...sqliteAck,
+          reloadScheduled: sqliteSettlement.reloadScheduled,
+          targetGeneration: sqliteSettlement.targetGeneration
+        }
+      };
     }
     if (typeof body.host !== "string" || !body.host.trim()) {
       throw enabledTableError("BAD_REQUEST", "host is required");
@@ -3588,11 +3696,15 @@ export function buildServer(options: {
     if (!dryRun) {
       writtenFiles.push({ filePath: "ktx.yaml" });
     }
-    const executionRuntimePending = dryRun
-      ? false
-      : await settleExecutionRuntime(projectRoot, digestBefore, connId);
+    const settlement = dryRun
+      ? NO_RELOAD_SETTLEMENT
+      : await settleExecutionRuntime(projectRoot, digestBefore, connId, false, {
+        actor: actorIdFromRequest(request),
+        changeType: "endpoint_update"
+      });
+    const executionRuntimePending = settlement.executionRuntimePending;
     if (dryRun) {
-      return { ok: true, data: { ...result, executionRuntimePending } };
+      return { ok: true, data: { ...result, executionRuntimePending, reloadScheduled: settlement.reloadScheduled, targetGeneration: settlement.targetGeneration } };
     }
     const executionAck = await executionAckForConnection(connId);
     return {
@@ -3600,6 +3712,8 @@ export function buildServer(options: {
       data: {
         ...result,
         executionRuntimePending,
+        reloadScheduled: settlement.reloadScheduled,
+        targetGeneration: settlement.targetGeneration,
         ...executionAck
       }
     };
@@ -3657,10 +3771,21 @@ export function buildServer(options: {
         }
       }
     }
-    const executionRuntimePending = dryRun
-      ? false
-      : await settleExecutionRuntime(projectRoot, digestBefore);
-    return { ok: true, data: { ...result, executionRuntimePending } };
+    const settlement = dryRun
+      ? NO_RELOAD_SETTLEMENT
+      : await settleExecutionRuntime(projectRoot, digestBefore, undefined, false, {
+        actor: actorIdFromRequest(request),
+        changeType: "connection_remove"
+      });
+    return {
+      ok: true,
+      data: {
+        ...result,
+        executionRuntimePending: settlement.executionRuntimePending,
+        reloadScheduled: settlement.reloadScheduled,
+        targetGeneration: settlement.targetGeneration
+      }
+    };
   });
 
   app.post<{
@@ -3681,10 +3806,21 @@ export function buildServer(options: {
     if (!dryRun) {
       writtenFiles.push({ filePath: "ktx.yaml" });
     }
-    const executionRuntimePending = dryRun
-      ? false
-      : await settleExecutionRuntime(projectRoot, digestBefore, connId);
-    return { ok: true, data: { ...result, executionRuntimePending } };
+    const settlement = dryRun
+      ? NO_RELOAD_SETTLEMENT
+      : await settleExecutionRuntime(projectRoot, digestBefore, connId, false, {
+        actor: actorIdFromRequest(request),
+        changeType: "schema_add"
+      });
+    return {
+      ok: true,
+      data: {
+        ...result,
+        executionRuntimePending: settlement.executionRuntimePending,
+        reloadScheduled: settlement.reloadScheduled,
+        targetGeneration: settlement.targetGeneration
+      }
+    };
   });
 
   app.post<{
@@ -3712,10 +3848,21 @@ export function buildServer(options: {
         }
       }
     }
-    const executionRuntimePending = dryRun
-      ? false
-      : await settleExecutionRuntime(projectRoot, digestBefore, connId);
-    return { ok: true, data: { ...result, executionRuntimePending } };
+    const settlement = dryRun
+      ? NO_RELOAD_SETTLEMENT
+      : await settleExecutionRuntime(projectRoot, digestBefore, connId, false, {
+        actor: actorIdFromRequest(request),
+        changeType: "schema_remove"
+      });
+    return {
+      ok: true,
+      data: {
+        ...result,
+        executionRuntimePending: settlement.executionRuntimePending,
+        reloadScheduled: settlement.reloadScheduled,
+        targetGeneration: settlement.targetGeneration
+      }
+    };
   });
 
   // M14: deprecated alias for `/api/connections/:connId/ingest`. The M13
@@ -4524,6 +4671,7 @@ export function buildServer(options: {
             );
           }
           let admissionSettled = false;
+          let executionSettlement: SettlementOutcome | undefined;
           let reindex: { exitCode: number; stdout: string; stderr: string };
           try {
             reindex = await reindexProject(projectRoot, { force });
@@ -4654,7 +4802,7 @@ export function buildServer(options: {
             // 进入与正式发布同一套的问数面装载；无这些变化时不触碰执行层。
             if (executionSets.changed.length > 0 || executionSets.described.length > 0) {
               try {
-                await settleSemanticExecution({
+                executionSettlement = await settleSemanticExecution({
                   projectRoot,
                   releaseId: historyRecord.id,
                   actor: actorIdFromRequest(request),
@@ -4689,7 +4837,8 @@ export function buildServer(options: {
             reindexRecord,
             previousGeneration: pendingSnapshot.baselineGeneration,
             pendingFilesCount: pending.files.length,
-            triggeredExecutionReload: executionSets.changed.length > 0 || executionSets.described.length > 0
+            triggeredExecutionReload: executionSets.changed.length > 0 || executionSets.described.length > 0,
+            executionSettlement
           };
         },
         { projectRoot }
@@ -4753,6 +4902,12 @@ export function buildServer(options: {
           deletedCount: counts.deletedCount,
           readinessReport,
           evalDomains,
+          ...(outcome.executionSettlement?.reloadScheduled !== undefined
+            ? { reloadScheduled: outcome.executionSettlement.reloadScheduled }
+            : {}),
+          ...(outcome.executionSettlement?.targetGeneration !== undefined
+            ? { targetGeneration: outcome.executionSettlement.targetGeneration }
+            : {}),
           ...(publishSmoke ? { publishSmoke } : {})
         }
       };
@@ -4916,6 +5071,7 @@ export function buildServer(options: {
   registerAdminAccountRoutes(app, options.splitWalWrite?.agents);
   registerOidcRoutes(app);
   registerBrandingRoutes(app);
+  registerPublicStartRoutes(app);
   registerResponseCompression(app);
   registerAgentRoutes(app, options.splitWalWrite?.agents);
   registerApiSourceRoutes(app, options.splitWalWrite?.roles);
@@ -5432,6 +5588,12 @@ async function recoverSemanticJournals(): Promise<void> {
   await reconcilePublishWorkbenchAttempts(projectRoot).catch((error: unknown) => {
     console.error(
       "[lucy-publish-workbench] pending baseline reconciliation failed",
+      error instanceof Error ? error.message : "unknown"
+    );
+  });
+  await reconcileSemanticBatchOrphans(projectRoot).catch((error: unknown) => {
+    console.error(
+      "[lucy-semantic-batch] orphan task reconciliation failed",
       error instanceof Error ? error.message : "unknown"
     );
   });

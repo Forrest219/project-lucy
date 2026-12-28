@@ -2,12 +2,12 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 实施 Plan / v1.1 · 2026-12-27 |
+| 文档类型 / 版本 | 实施 Plan / v1.2 · 2026-12-28 |
 | 需求／目标 | [REQ-0326](../backlog/entries/REQ-0326-help-center-major-upgrade.md) · P1 · v0.45.0 非核心跟踪 |
-| 状态 | S5｜v1.1 开发授权已获得，功能合同已收口 · [S5 验收](../reviews/2026-12-27-req0326-s5.md) |
-| 授权边界 | 独立子站设计已获批准。2026-12-27 委托人授权实施，REQ-0215 单独补齐与验证后集成。不改管理导航，不发布。 |
+| 状态 | S5｜v1.2 正式 UAT 通过并已收口（2026-12-28 候选 7a3691e67；v1.1 全量 + v1.2 增量） |
+| 授权边界 | 独立子站设计已获批准。2026-12-27 委托人授权实施，REQ-0215 单独补齐与验证后集成；2026-12-28 委托人批准 UX-HELP-010..014 修复与文档对齐，并批准复盘与 S5 推进。不改管理导航，不发布。 |
 | 架构对齐 | AUTH-01 · AUTH-06 · MCP §6.3 · ADJ-004 · ADJ-005 · AR-04 |
-| 验收 | [Spec](../specs/lucy-20261227-help-center-major-upgrade-spec.md) SC-01–13 · [HC-R0、HC-01–13](../qa/uat/suites/req0326-help-center-major-upgrade/cases.md) · [审阅](../reviews/2026-12-27-req0326-help-subsite-v11-review.md) |
+| 验收 | [Spec](../specs/lucy-20261227-help-center-major-upgrade-spec.md) SC-01–13 · [HC-R0、HC-01–13](../qa/uat/suites/req0326-help-center-major-upgrade/cases.md) · [v1.2 UAT 报告](../qa/uat/suites/req0326-help-center-major-upgrade/runs/2026-12-28-7a3691e67/report.md) · [S5 复盘](../reviews/2026-12-28-req0326-0320-s5-closure.md) · [v1.1 审阅](../reviews/2026-12-27-req0326-help-subsite-v11-review.md) |
 | 夹具档／复用 | lean，复用隔离项目 named volume。mip exempt，问询执行不变。 |
 
 ## 目标
@@ -28,7 +28,7 @@
 | W1a 入口与观察 | 更新 `HelpButton`、`SidebarAccountMenu`、`CommandPalette`、`Login`、`AdminAccounts`、`Audit` 的新标签行为，清除无效管理选中态。子站内的返回使用普通整页导航。独立处理访问统计，保留 300 ms 防抖，按路径进入编号取消过时任务，状态检查失败跳过。只发 pathname，按 POST 有效身份入库。保持 `auth/guard.ts` 与统计服务端不变。 | 六入口、主系统登录与退出、认证延迟、按 HC-12 复核跨标签换号、退出与分类落库，读者缓存隔离 |
 | W1b 快赢负责人／0326 复核 | 核 `server/help-pages.ts`、`server/index.ts`、`src/lib/types.ts`、`src/lib/breadcrumbs.ts`、`HelpCenter.tsx`，检查 §3 的显示去重、JSON 校验器、搜索清洗和下载迁移。首次改变 JSON 的提交必须同步交付版本化 ETag、双向缓存测试、API 文档与清单。缺项由首次变更方在交接前补正并重新取证，禁止延至 W2。 | 原 SC-01–08 在原布局独立取证。与 W1a 合并后重验五项效果及新壳入口，记录该组合为门户前回滚点。原 UX 台账由原条目更新。 |
 | W2a 前端 | 将 `HelpCenter.tsx` 的职责限定为 URL、查询和模式编排。复用 W1a 解析器，扩展门户、tools 与定位历史。提取 `HelpLegacyFallback`、`HelpArticleView`、`HelpSearchPanel`。保持 query key 和原文复制语义，禁用门户及 tools 的虚构页请求。 | 先验已落地的旧响应与跨版本分支，涉及新门户、示例及搜索交互的完整 HC-02/04/07/08 在 W2b 后执行 |
-| W2b 前端／内容 | 完成通栏首页、可展开目录、顶栏四条手册链接与版本展示，新建 `HelpHomePortal`、`HelpToolsMatrix`，维护有类型的目标表、排障索引与六类模板。按实际 nav 生成地址，指南使用固定列表。核对 `ApiDownloadLink.tsx` 和 `lib/downloadApiFile.ts` 的可选源码校验与读取异常，回归未传选项的旧调用方。对照 0215 后基线逐项验证，不引入 iframe、CMS 或站点发权。 | HC-03/05/06，断链、错误下载与模板污染均阻断 |
+| W2b 前端／内容 | 完成通栏首页、可展开目录、顶栏手册链接（v1.2 起含接入首页入口）与版本展示，新建 `HelpHomePortal`、`HelpToolsMatrix`，维护有类型的目标表、排障索引与六类模板。按实际 nav 生成地址，指南使用固定列表。核对 `ApiDownloadLink.tsx` 和 `lib/downloadApiFile.ts` 的可选源码校验与读取异常，回归未传选项的旧调用方。对照 0215 后基线逐项验证，不引入 iframe、CMS 或站点发权。 | HC-03/05/06，断链、错误下载与模板污染均阻断 |
 | W2c 测试／交付 | 收齐前台浏览器、缓存、直接 MCP、任务计时及失败恢复证据，复查 E1–18 和两套清单。 | HC-R0 和 HC-01–13，任一缺证不得交接为已通过 |
 
 W1a 与 REQ-0215 分支可分别开发，不互相代签。W1a 保留现有下载位置至快赢交接，W1b 集成时消除重复标题、返回按钮和下载入口。W2a 的内部重构不向用户暴露未完成链接。独立子站沿用现有构建与 SPA 回退，禁止新增服务、跨域调用、转发 MCP Token 或把管理端 Cookie 作为阅读条件。

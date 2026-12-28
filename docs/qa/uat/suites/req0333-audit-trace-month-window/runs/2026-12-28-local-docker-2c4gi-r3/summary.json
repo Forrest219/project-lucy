@@ -1,0 +1,79 @@
+{
+  "suite": "UAT-SUITE-REQ0333-AUDIT-TRACE-MONTH-WINDOW",
+  "generatedAt": "2026-12-28T02:12:45.246Z",
+  "image": "project-lucy:uat-req0319",
+  "webui": "http://127.0.0.1:55192",
+  "mcp": "http://127.0.0.1:57912/mcp",
+  "results": [
+    {
+      "caseId": "UAT-0333-R0",
+      "status": "PASS",
+      "durationMs": 351,
+      "detail": {
+        "livez": 200,
+        "readyz": 200,
+        "memoryLimitBytes": 4294967296,
+        "nanoCpus": 2000000000,
+        "processRunId": "784eb5cb-2d6a-4db6-8470-65b68c09a3a2",
+        "uncleanExitCount": 0
+      }
+    },
+    {
+      "caseId": "UAT-0333-01",
+      "status": "FAIL",
+      "durationMs": 20720,
+      "detail": "site-scale probe exit=1"
+    },
+    {
+      "caseId": "UAT-0333-02",
+      "status": "FAIL",
+      "durationMs": 27128,
+      "detail": "pair probe exit=1"
+    },
+    {
+      "caseId": "UAT-0333-03",
+      "status": "PASS",
+      "durationMs": 12660,
+      "detail": {
+        "negativeExit": 1,
+        "terminalStatus": 503,
+        "terminalCode": "AUDIT_TRACE_READ_TIMEOUT",
+        "retryAfter": "3",
+        "injectedWaits": 44,
+        "recoveryStatus": 200,
+        "permitsCleared": true,
+        "sha256": "1e9b4dfa7171f863edd450aa8e79ae8574c6a5e7feb8b00635e8b1f2540c30c6",
+        "cancel": {
+          "exit": 0,
+          "aborted": true,
+          "observedStatus": null,
+          "settleMs": 0,
+          "permitsAfter": {
+            "running": 0,
+            "waiting": 0
+          },
+          "recoveryStatus": 200,
+          "recoveryJobs": 1,
+          "cancelJobs": 0,
+          "sha256": "36d23b072dc148811a7914b8346836c5a038dd596951847000edecc6829fb3ee"
+        }
+      }
+    },
+    {
+      "caseId": "UAT-0333-04",
+      "status": "PASS",
+      "durationMs": 17,
+      "detail": {
+        "sentinelDurationMs": 60886,
+        "sentinelSamples": 60,
+        "sentinelVerdict": "PASS",
+        "continuityVerified": true,
+        "processRunId": "784eb5cb-2d6a-4db6-8470-65b68c09a3a2",
+        "violations": 0,
+        "maxObservedP99Ms": 88.146,
+        "maxObservedEventLoopMs": 297.271,
+        "probeMaxLagMs": 0
+      }
+    }
+  ]
+}

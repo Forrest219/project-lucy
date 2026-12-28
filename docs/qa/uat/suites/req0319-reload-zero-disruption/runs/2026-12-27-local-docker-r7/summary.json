@@ -1,0 +1,109 @@
+{
+  "suite": "UAT-SUITE-REQ0319-RELOAD-ZERO-DISRUPTION",
+  "generatedAt": "2026-12-27T16:18:25.829Z",
+  "webui": "http://127.0.0.1:55191",
+  "image": "project-lucy:uat-req0319",
+  "enabledBefore": {
+    "reloadScheduled": true,
+    "targetGeneration": 2
+  },
+  "results": [
+    {
+      "caseId": "UAT-0319-R0",
+      "status": "PASS",
+      "durationMs": 819,
+      "detail": {
+        "livez": 200,
+        "readyz": 200,
+        "admins": [
+          "owner",
+          "lucy_admin"
+        ],
+        "handshakes": 50,
+        "processRunId": "678dd711-2b91-4e69-91fe-de5079e3be2c",
+        "uncleanExitCount": 0
+      }
+    },
+    {
+      "caseId": "UAT-0319-01",
+      "status": "PASS",
+      "durationMs": 7012,
+      "detail": {
+        "posts": 30,
+        "posts503": 0,
+        "sse": 20,
+        "sse200": 20,
+        "reloadEvents": 20,
+        "processRunId": "678dd711-2b91-4e69-91fe-de5079e3be2c",
+        "violations": 0
+      }
+    },
+    {
+      "caseId": "UAT-0319-03",
+      "status": "PASS",
+      "durationMs": 11048,
+      "detail": {
+        "writes": 12,
+        "ok": 12,
+        "withReceipt": 12,
+        "reloadCoalesced": 1,
+        "physicalReloads": 1,
+        "mergedChangeCount": 12,
+        "actors": [
+          "lucy_admin",
+          "owner"
+        ],
+        "changeTypes": [
+          "enabled_tables_update",
+          "schema_add"
+        ],
+        "schemaCount": 9,
+        "processRunId": "678dd711-2b91-4e69-91fe-de5079e3be2c",
+        "violations": 0
+      }
+    },
+    {
+      "caseId": "UAT-0319-04",
+      "status": "PASS",
+      "durationMs": 14584,
+      "detail": {
+        "recovered": [
+          "task-queued-old",
+          "task-running-old",
+          "task-legacy-old"
+        ],
+        "terminalPreserved": [
+          "task-completed-old",
+          "task-cancelled-old",
+          "task-failed-old"
+        ],
+        "idempotent": true
+      }
+    },
+    {
+      "caseId": "UAT-0319-05",
+      "status": "PASS",
+      "durationMs": 5853,
+      "detail": {
+        "staleSessionOutcome": "transparent_reinit"
+      }
+    },
+    {
+      "caseId": "UAT-0319-02",
+      "status": "PASS",
+      "durationMs": 11281,
+      "detail": {
+        "drained503": 50,
+        "methods": [
+          "GET",
+          "POST"
+        ],
+        "samples": 102,
+        "retryAfterRange": [
+          2,
+          2
+        ]
+      }
+    }
+  ]
+}

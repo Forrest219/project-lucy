@@ -333,6 +333,7 @@ export const dutyInventory = {
     "GET /api/help/search",
     "GET /api/livez",
     "GET /api/openapi.json",
+    "GET /api/public/start",
     "GET /api/readyz",
     "GET /api/version",
     "POST /api/auth/bootstrap",

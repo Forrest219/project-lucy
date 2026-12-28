@@ -1,0 +1,33 @@
+{"counts":{"calls":21000,"inferred":20884,"events":42000},"wide":false,"operationIndex":1,"plan":["SEARCH security_events USING INDEX idx_security_events_operation (operation_id=? AND rowid<?)","USE TEMP B-TREE FOR ORDER BY"],"seedMs":299,"auditBytes":24711168,"securityBytes":5312512,"logicalCores":12,"hostMiB":12016,"node":"v22.23.5"}
+[lucy-audit] schema ready in 38ms (foreign_key_check 0ms)
+{"startup":{"totalMs":38,"foreignKeyCheckMs":0},"initialIndexes":2,"indexes":2,"afterWarmupBytes":26759168}
+{"jobs":[{"terminal":"terminate","injectedWaits":43,"elapsedMs":8000,"readyMs":170,"running":"other","runningMs":160,"totals":{"priorOperations":{"calls":0,"rows":0,"ms":0},"firstSeq":{"calls":0,"rows":0,"ms":0},"events":{"calls":0,"rows":0,"ms":0},"projection":{"calls":0,"rows":0,"ms":0},"summary":{"calls":1,"rows":1,"ms":180.329},"page":{"calls":1,"rows":34,"ms":185.338},"windowTotal":{"calls":0,"rows":0,"ms":0},"slowCount":{"calls":0,"rows":0,"ms":0},"other":{"calls":40,"rows":568,"ms":7298.047}}}],"round":0,"branch":"trace","window":"short","accessClass":"all","parallel":1,"phase":"cold","created":1,"answer":[{"n":0,"status":503,"ms":8015,"code":"AUDIT_TRACE_READ_TIMEOUT","retryAfter":"3","valid":false}],"injectLag":true,"beforeSettle":{"running":0,"waiting":0},"afterSettle":{"running":0,"waiting":0},"settleMs":0,"lazySchema":false,"indexes":2,"wallMs":8015,"maxLagMs":8,"procCpuMs":470,"otherCpuPct":5,"rssMiB":168,"freeMiB":9888,"load1":"1.98"}
+{"jobs":[{"terminal":"outcome","injectedWaits":0,"elapsedMs":208,"readyMs":198,"running":null,"runningMs":0,"totals":{"priorOperations":{"calls":0,"rows":0,"ms":0},"firstSeq":{"calls":1,"rows":34,"ms":0.039},"events":{"calls":1,"rows":68,"ms":0.302},"projection":{"calls":0,"rows":0,"ms":0},"summary":{"calls":1,"rows":1,"ms":0.034},"page":{"calls":1,"rows":34,"ms":0.099},"windowTotal":{"calls":1,"rows":1,"ms":0.093},"slowCount":{"calls":1,"rows":1,"ms":0.005},"other":{"calls":57,"rows":847,"ms":2.54}}}],"round":1,"branch":"trace","window":"short","accessClass":"all","parallel":1,"phase":"recovery","created":1,"answer":[{"n":0,"status":200,"ms":211,"total":34,"rows":34,"valid":true}],"injectLag":true,"beforeSettle":{"running":0,"waiting":0},"afterSettle":{"running":0,"waiting":0},"settleMs":0,"lazySchema":false,"indexes":2,"wallMs":212,"maxLagMs":3,"procCpuMs":349,"otherCpuPct":6,"rssMiB":232,"freeMiB":9880,"load1":"1.98"}
+
+[stderr]
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   {
++     n: 0,
++     round: 0
++   }
++ ]
+- []
+
+    at <anonymous> (/app/webui/server/__tests__/fixtures/req0314-turns-probe.mjs:374:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ { round: 0, n: 0 } ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.23.5

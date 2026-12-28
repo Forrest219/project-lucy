@@ -12,7 +12,7 @@
 
 The customer delivery is headless. Customer-facing docs start with Docker Compose or the single-replica Helm path, customer configuration, Lucy MCP Proxy, Agent MCP client config, and smoke/eval evidence.
 
-Lucy 的正式产品定位是 **data agent context compiler + governed MCP runtime + Agent Live Report plane**（见愿景 v1.6 §1）。差异化主张「口径、权限、语境是模型之外的资产，模型换代它们不变」及自建 / 外购判据见愿景 §1.2。定位与目标事实源如下：
+Lucy 面向企业 Data-for-AI，把数据与业务口径编译为模型无关的语义契约，为消费侧和治理侧 Agent 提供受治理的数据运行时。Agent Live Report 属于下游扩展。定位与取舍见[产品愿景](vision.md) §1、§5、§6，当前交付能力以专项合同和验证记录为准。
 
 | Source | Purpose |
 |---|---|
@@ -63,7 +63,8 @@ Builder-facing technical designs that gate codex M-tickets. Spec is the source o
 |---|---|
 | `docs/design/design-db-connection.md` | WebUI 连接管理模块（连接概览 / 表白名单 / 连通测试） |
 | `docs/design/design-schema-onboarding.md` | WebUI schema onboarding 模块（M6：给已有连接追加 schema，ADR-11） |
-| `docs/design/design-system-handbook-help.md` | WebUI 内置系统手册与 Help Center（M15：全局 `?`、`/help`、上下文帮助抽屉） |
+| `webui/docs/design-system/21-patterns-docs-site.md` | 现行 `/help` 公开文档站设计规范（布局、字阶、目录、表格、代码块、搜索、响应式与验收） |
+| `docs/design/design-system-handbook-help.md` | 历史 M15 Help Center 初始方案（全局 `?`、`/help`、上下文帮助抽屉；已被 21 取代视觉规范） |
 | `docs/design/design-agent-live-report.md` | Agent Live Report 表面（架构、分期演进、用户故事；愿景飞轮人读出口） |
 | `webui/docs/10-deployment-connection-ux-refresh.md` | WebUI 部署向导与数据库连接概览体验升级（交付闭环、指标语义、连接卡片、Add Schema 抽屉） |
 

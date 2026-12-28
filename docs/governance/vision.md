@@ -164,9 +164,9 @@ Lucy 的 context compiler 最小交付单元由「数据就绪契约 + 四类 Co
 |---|---|---|---|
 | 数据就绪、语义契约与指标资产 | 四类 Context Pack 架构、Manifest/Overlay 分层、业务 Wiki/Skill 管理、概念注册表只读发现、语义发布历史与整批恢复 | 独立指标清单 `/metrics`（支持原生 `.xlsx`/CSV 校验导入）、只读 MCP 指标发现（`metric_search` / `metric_get`）、Manifest 越界拦截与发布门禁受控逃生 | AI 数据修剪与字段快速画像（`REQ-0199`）、结构漂移影响映射、控制面无头写通道（`preview → diff → approve`）、CoModel 辅助建模与自动 Join 基数/防扇出标注、`CertifiedQueryContract` 语义记忆、指标评测回流与 OSI 导出 |
 | 可信度与防误报防线 | 问题类型口径绑定（偏离零上游拦截）、Catalog 业务语义暴露、Source 级字段裁剪、表级歧义门闩与钉选逃生、`answer_verifiability` 可核对块 | SQL Server / StarRocks 方言兼容与中文列名反引号校验、分区明细来源路由与配置作者兼容修复 | 质量评测选表正确性断言、去金标泄漏与五域日跑回归骨架（`0.45`）、指标级意图消歧与偏好自动沉淀、跨方言脱敏 SQL 可核对透出 |
-| 一等 Agent 身份、权限与执行护栏 | MCP Proxy 统一网关、Role-first 权限、表级 ACL、行级 Row Policy 模板与反查、禁用原始 SQL / `sl_query` 旁路、问询预算窗口、执行层热重载、单机控制面/数据面解耦底座 | 大表 `query_guard` 必选过滤列零上游拦截、按数据连接并发舱壁与短期熔断退避 | 企业 Agent 消费主体分类与计量底座（`0.43` `REQ-0257`）、受治理无状态只读 Semantic Data API（`0.45` `REQ-0198`，与 MCP 100% 共享 Policy Runtime）、控制面默认 WAL 与分道准入深化 |
+| 一等 Agent 身份、权限与执行护栏 | MCP Proxy 统一网关、Role-first 权限、表级 ACL、行级 Row Policy 模板与反查、禁用原始 SQL / `sl_query` 旁路、问询预算窗口、执行层热重载、单机控制面/数据面解耦底座 | 大表 `query_guard` 必选过滤列零上游拦截、按数据连接并发舱壁与短期熔断退避 | 企业 Agent 消费主体分类与计量底座（`0.43` `REQ-0257`）、受治理无状态只读 Semantic Data API（`REQ-0198` Phase 1，0.46 弹性目标，与 MCP 100% 共享 Policy Runtime）、控制面默认 WAL 与分道准入深化 |
 | 双面 Agent 交互与协议标准化 | 运行时 `initialize` 指令动态注入、空结果结构化 `next_step`、按角色动态过滤工具与目录、查数 `limit` 分档 | 客户端接入 Skill 与真实宿主首次问数破冰（`REQ-0254`）、协议冻名止血（禁新增项目代号前缀契约 `REQ-0260`）、语法报错自愈指引 | 纯 MCP 中文失败解释与恢复指引（`0.43` `REQ-0259`）、全链路可配置品牌外观 v2（`0.43` `REQ-0261`）、MCP 工具注册表与系统功能契约全面去代号标准化（`0.45` `REQ-0252` / `REQ-0262`） |
-| 规模与多引擎接入 | 单机万表级架构底座（宽角色去笛卡尔放大、冷路径去重）、MySQL / PostgreSQL `verified`、Docker & K8s 单副本交付 | SQLite / ClickHouse / DuckDB / SQL Server 实机 `verified` 认证轨与高水位 503/504 压测基线（StarRocks/Doris gated） | Hive 隔离 Docker 实机 `verified` 认证（`0.45` `REQ-0197`）、万表 B 档常用治理与观察页体验门禁闭环 |
+| 规模与多引擎接入 | 单机万表级架构底座（宽角色去笛卡尔放大、冷路径去重）、MySQL / PostgreSQL `verified`、Docker & K8s 单副本交付 | SQLite / ClickHouse / DuckDB / SQL Server 实机 `verified` 认证轨与高水位 503/504 压测基线（StarRocks/Doris gated） | Hive 隔离 Docker 实机 `verified` 认证（`REQ-0197`，2026-12-27 冻结，暂不推进）、万表 B 档常用治理与观察页体验门禁闭环 |
 | 观测、评测飞轮与扩展交付面 | SQLite 热审计库、调用链故事线、访问关系图、用量口径统一（排除协议与探针）、只读平台审计自省连接 | 生产现场工单止血闭环与三批实测回归门禁 | 问询原文与追问采集 / 完整 IO 留痕 / 访问日志问询追踪升级（`0.43` `REQ-0218/0219/0220`）、Canary 单次正确答案成本记分卡（`0.45`）、固化语义端点与 Agent Live Report 托管刷新平面（`v0.50+`） |
 
 ---
@@ -283,11 +283,11 @@ WebUI `/help?section=product-architecture-diagrams` 同步入口。
 
 - **v0.42（当前主线｜生产止血 × 指标清单底座 × Agent 接入破冰）**：落地大表 `query_guard` 与按连接并发舱壁隔离、多引擎方言兼容与分区明细路由修复、语义发布受控逃生、SQLite / ClickHouse / DuckDB / SQL Server 实机 `verified` 认证轨、轻量指标清单 `/metrics`（原生 Excel/CSV 校验导入 + 只读 MCP 指标发现 `metric_search` / `metric_get`）、协议冻名止血，以及客户端接入 Skill 真实宿主首次问数体验。
 - **v0.43（下一列车｜全链路问询 Trace × 中文失败自愈 × Agent 消费计量底座）**：打通真实宿主与纯 MCP 的问询原文及追问采集、完整 IO 留痕与访问日志问询追踪视图；上线纯 MCP 中文失败解释与恢复指引；落地企业 Agent 数据消费计量采集底座与全链路可配置品牌外观 v2。
-- **v0.45（中期跃迁｜Data-for-AI 准确率主飞轮 × 双面/双模 Agent 契约 × 协议标准化）**：按「净表探查与宽表噪声修剪（`REQ-0199`）+ 控制面无头写通道 → Canary 质量评测飞轮（选表正确性、五域日跑、单次正确答案成本记分卡）+ CoModel 辅助建模与自动 Join 基数防扇出 → `CertifiedQueryContract` 语义记忆 + 指标级意图消歧」闭合核心 AI 准确率飞轮；完成 MCP 工具注册表与系统契约去代号标准化（`REQ-0252` / `REQ-0262`）、受治理无状态只读 Semantic Data API（`REQ-0198`）、Hive 实机 `verified` 认证，以及围绕高频治理与审批流的 WebUI 体验收敛统一。
+- **v0.45–0.46**：以准确率飞轮、双面 Agent 契约和协议标准化为方向。2026-12-28 批准的[分期](../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md)保留 0.45 的评测工作。净表探查、自动 Join 推断及[受治理语义 API Phase 1](../backlog/entries/REQ-0198-governed-semantic-data-api.md) 调至 0.46，接口为弹性目标。治理体验按 [REQ-0214](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md) 分批验收。
 - **v0.50+（长期扩展｜固化语义端点 × 指标深层飞轮 × Live Report 托管交付）**：补齐指标评测自动回流与 OSI 标准导出、权限绑定的缓存加速与固化语义端点（Named Semantic Endpoints），并上线 Agent Live Report 托管与受控刷新平面，完成从「企业 Data-for-AI 标准运行时」向「全场景 Agent 数据交付生态」的扩展放大。
 
 ### 未决问题
 
 - **画像与评审治理联动**：[`docs/governance/user-personas.md`](user-personas.md) 当前仅定义 P1–P4 四类人类画像；后续是否增补「Agent 契约体验判据（上下文信噪比、Token 损耗、单次自愈率）」作为新功能 Spec 评审的机器侧显式检查项（需委托人单独批准升版）。
-- **`v0.45` 容量精确切分**：在 `v0.45.0` 正式开线前，按本文件「战略带宽裁决原则」对 AI 准确率飞轮（约 16.5–21 人周）与 WebUI UX/UI 统一轨道进行人周裁决，确保 `REQ-0198`（无状态 Semantic Data API）与核心飞轮不被挤出。
+- **容量复核**：后续调整须说明对准确率、运行隔离和 Agent 集成的影响，并在需求与范围单回链批准依据。2026-12-28 已裁定的分期见上节。
 - **外部引擎与交付合规项**：是否追加真实外部 PostgreSQL 客户环境验收；StarRocks live certification 启动窗口（通过前维持 gated）；Release metadata 首版是否强制包含 SBOM；以及 `v0.50+` Live Report 载体细节（以 [`docs/design/design-agent-live-report.md`](../design/design-agent-live-report.md) v1.5 为准）。

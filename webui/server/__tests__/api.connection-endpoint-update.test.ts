@@ -223,7 +223,12 @@ describe("POST /api/connections/:connId/endpoint (lucy-20261101)", () => {
       .expect(200);
     expect(response.body.ok).toBe(true);
     expect(response.body.data.written).toBe(true);
-    expect(ktxMcpReload.reloadKtxMcpAfterConfigWrite).toHaveBeenCalledWith(projectRoot, "mysql-aliyun");
+    expect(ktxMcpReload.reloadKtxMcpAfterConfigWrite).toHaveBeenCalledWith(
+      projectRoot,
+      "mysql-aliyun",
+      false,
+      expect.objectContaining({ actor: "local-admin", changeType: "endpoint_update" })
+    );
     expect(response.body.data.executionRuntimePending).toBe(false);
     expect(response.body.data.executionRuntimeAck).toBe(true);
     expect(mcpRuntimeCanary.runMcpRuntimeCanary).toHaveBeenCalled();

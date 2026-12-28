@@ -1195,7 +1195,7 @@ describe("Help search", () => {
     await app.close();
   });
 
-  it("opens the Python and Java guide and serves only published help assets", async () => {
+  it("redirects legacy guide pages and serves only published help assets", async () => {
     await makeProject();
     process.env.KTX_PROJECT_ROOT = projectRoot;
     process.env.LUCY_CONTENT_ROOT = ".";
@@ -1205,9 +1205,12 @@ describe("Help search", () => {
     try {
       const prefix = "/api/help/guide/";
       const guide = await request(app.server).get(`${prefix}integration-mcp-python-java.html`)
-        .expect("content-type", /text\/html/).expect(200);
-      expect(guide.text).toContain('id="operations"');
-      await request(app.server).get(`${prefix}assets/user-guide.css`).expect("content-type", /text\/css/).expect(200);
+        .expect(302);
+      expect(guide.headers.location).toBe("/help/mcp-integration?section=mcp-python-java-integration");
+      const asking = await request(app.server).get(`${prefix}asking-better.html`)
+        .expect(302);
+      expect(asking.headers.location).toBe("/help/asking-better");
+      await request(app.server).get(`${prefix}assets/user-guide.css`).expect(404);
 
       for (const [file, snippet] of [
         ["lucy_mcp_client.py", 'sys.argv[2] == "--merge"'],

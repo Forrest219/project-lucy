@@ -8,6 +8,8 @@
 | 授权边界 | 本 Plan 只改文档：Spec、总账、需求池、`docs/README.md`、`docs/plans/README.md`，以及（D-1–D-3 获批后）设计系统 `01`／`03`／`10` 章的条款文字。**不改** `webui/src/`、`app.css`、测试、`scripts/`、KTX。各批整改须另入子 Plan、终稿确权、委托人另发开发授权 |
 | 验收 | Spec SC-01–SC-06 |
 
+> 规范层级（2026-12-28）：本 Plan 是存量整改台账的优化方案，不是全局设计基线；全局规范见 `webui/docs/design-system/README.md`，其中 `/help` 文档站现行规范见 `webui/docs/design-system/21-patterns-docs-site.md`。
+
 ## 目标
 
 把存量 UI/UX 偏差登记为带证据（静态＋浏览器）的 UXR 清单，给出可执行的批次方案与逐页进度台账，作为后期逐页整改的唯一问题口径；同时把需要先定标准的三项（对比度、最小字号、最小点击目标）列为裁决项，避免带着模糊标准动手。

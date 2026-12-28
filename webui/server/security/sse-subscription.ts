@@ -11,6 +11,10 @@ type Subscription = {
   context: ReleaseOperationContext;
   isCurrent: () => boolean;
   onSettled?: () => void;
+  /** The proxy ended this stream for a planned runtime reload notice (REQ-0319). */
+  isGracefulReload?: () => boolean;
+  /** Called after the durable handshake has committed response headers. */
+  onHandshakeOpen?: () => void;
 };
 
 function writable(res: ServerResponse, input: Subscription): boolean {
@@ -72,6 +76,11 @@ export async function forwardDurableSubscription(
     input.onSettled?.();
     return;
   }
+  try {
+    input.onHandshakeOpen?.();
+  } catch {
+    /* best-effort reload notice re-check */
+  }
 
   const frames = new SseSubscriptionFrames(MAX_FRAME_BYTES);
   let sequence = 0;
@@ -114,7 +123,9 @@ export async function forwardDurableSubscription(
     if (!delivered) kill();
     else clearTimeout(partialTimer);
     try {
-      if (delivered) await input.ledger.delivered(input.context);
+      if (delivered || (input.isGracefulReload?.() && res.writableFinished)) {
+        await input.ledger.delivered(input.context);
+      }
       else await input.ledger.failed(input.context, "subscription_closed_before_finish");
     } finally {
       input.onSettled?.();

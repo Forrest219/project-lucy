@@ -57,7 +57,9 @@ import {
 
 export function sourceNotFoundMessage(profile: ToolProfile = "canonical"): string {
   const catalogTool = formatToolNameForSession("lucy_catalog", profile);
-  return `未找到可用的语义来源，或当前角色无权访问。请先调用 ${catalogTool} 查看当前角色已授权的来源后重试。`;
+  return "未找到与请求匹配的语义来源，或该来源不在当前角色的授权范围内。"
+    + `请先调用 ${catalogTool} 查看当前角色已授权的来源后重试；`
+    + "若目录中确无该来源，继续调整过滤条件或参数无法解决，请改用其他可用来源。";
 }
 
 const CONNECTION_KEYS = ["connectionId", "connection_id", "connection"] as const;

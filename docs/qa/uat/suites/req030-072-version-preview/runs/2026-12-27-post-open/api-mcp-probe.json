@@ -1,0 +1,464 @@
+{
+  "startedAt": "2026-12-27T15:10:33.816Z",
+  "stacks": {
+    "A": {
+      "versionStatus": 200,
+      "healthStatus": 200,
+      "versionMs": 18.72,
+      "healthMs": 2.45,
+      "identity": {
+        "productVersion": "0.44.2",
+        "lucyVersion": "0.44.2",
+        "gitSha": "eb00bfe3b262aa063791fc5d0e478f2e08c71203",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0"
+      },
+      "healthIdentity": {
+        "productVersion": "0.44.2",
+        "lucyVersion": "0.44.2",
+        "gitSha": "eb00bfe3b262aa063791fc5d0e478f2e08c71203",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0"
+      },
+      "ktxReady": true,
+      "expectMismatches": [],
+      "keys": [
+        "productVersion",
+        "lucyVersion",
+        "gitSha",
+        "gitDirty",
+        "bundledKtxVersion"
+      ]
+    },
+    "B": {
+      "versionStatus": 200,
+      "healthStatus": 200,
+      "versionMs": 1.92,
+      "healthMs": 1.22,
+      "identity": {
+        "productVersion": "0.45.0",
+        "lucyVersion": "0.45.0",
+        "gitSha": "b352f3be7c9f12ee522d8b5e0d7530ec00d8aab4",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0",
+        "releaseChannel": "preview",
+        "candidateVersion": null,
+        "displayVersion": "0.45.0 Preview"
+      },
+      "healthIdentity": {
+        "productVersion": "0.45.0",
+        "lucyVersion": "0.45.0",
+        "gitSha": "b352f3be7c9f12ee522d8b5e0d7530ec00d8aab4",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0",
+        "releaseChannel": "preview",
+        "candidateVersion": null,
+        "displayVersion": "0.45.0 Preview"
+      },
+      "ktxReady": true,
+      "expectMismatches": [],
+      "keys": [
+        "productVersion",
+        "lucyVersion",
+        "gitSha",
+        "gitDirty",
+        "bundledKtxVersion",
+        "releaseChannel",
+        "candidateVersion",
+        "displayVersion"
+      ]
+    },
+    "C": {
+      "versionStatus": 200,
+      "healthStatus": 200,
+      "versionMs": 2.72,
+      "healthMs": 2.21,
+      "identity": {
+        "productVersion": "0.45.0",
+        "lucyVersion": "0.45.0",
+        "gitSha": "95ec641b4321e764f6bf14942f43234fcaf636bc",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0",
+        "releaseChannel": "preview",
+        "candidateVersion": null,
+        "displayVersion": "0.45.0 Preview"
+      },
+      "healthIdentity": {
+        "productVersion": "0.45.0",
+        "lucyVersion": "0.45.0",
+        "gitSha": "95ec641b4321e764f6bf14942f43234fcaf636bc",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0",
+        "releaseChannel": "preview",
+        "candidateVersion": null,
+        "displayVersion": "0.45.0 Preview"
+      },
+      "ktxReady": true,
+      "expectMismatches": [],
+      "keys": [
+        "productVersion",
+        "lucyVersion",
+        "gitSha",
+        "gitDirty",
+        "bundledKtxVersion",
+        "releaseChannel",
+        "candidateVersion",
+        "displayVersion"
+      ]
+    }
+  },
+  "mcp": {
+    "A": {
+      "ok": true,
+      "status": 200,
+      "queryMs": 1791.13,
+      "totalMs": 1878.53,
+      "rowCount": 4,
+      "mapped": {
+        "Central South": 363958.9831,
+        "East": 550670.8159,
+        "Northeast": 302200.0925,
+        "Southwest": 242646.2038
+      },
+      "mismatches": [],
+      "error": null
+    },
+    "B": {
+      "ok": true,
+      "status": 200,
+      "queryMs": 1945.98,
+      "totalMs": 2050.99,
+      "rowCount": 4,
+      "mapped": {
+        "Central South": 363958.9831,
+        "East": 550670.8159,
+        "Northeast": 302200.0925,
+        "Southwest": 242646.2038
+      },
+      "mismatches": [],
+      "error": null
+    },
+    "C": {
+      "ok": true,
+      "status": 200,
+      "queryMs": 1639.97,
+      "totalMs": 1743.44,
+      "rowCount": 4,
+      "mapped": {
+        "Central South": 363958.9831,
+        "East": 550670.8159,
+        "Northeast": 302200.0925,
+        "Southwest": 242646.2038
+      },
+      "mismatches": [],
+      "error": null
+    }
+  },
+  "concurrent": {
+    "A": {
+      "n": 20,
+      "errors": 0,
+      "mismatches": 0,
+      "versionMs": [
+        3.49,
+        6.37,
+        6.58,
+        6.71,
+        6.88,
+        7.89,
+        8.89,
+        9.49,
+        9.62,
+        9.89,
+        9.71,
+        9.92,
+        10.01,
+        10.29,
+        10.39,
+        10.43,
+        10.62,
+        12.32,
+        16,
+        17.75
+      ],
+      "healthMs": [
+        2.43,
+        1.82,
+        3.48,
+        3.7,
+        3.87,
+        2.95,
+        2.42,
+        1.67,
+        1.53,
+        5.3,
+        4.61,
+        5.85,
+        6.66,
+        6.74,
+        6.92,
+        7.13,
+        7.75,
+        6.3,
+        2.85,
+        1.21
+      ],
+      "identity": {
+        "productVersion": "0.44.2",
+        "lucyVersion": "0.44.2",
+        "gitSha": "eb00bfe3b262aa063791fc5d0e478f2e08c71203",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0"
+      },
+      "healthIdentity": {
+        "productVersion": "0.44.2",
+        "lucyVersion": "0.44.2",
+        "gitSha": "eb00bfe3b262aa063791fc5d0e478f2e08c71203",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0"
+      },
+      "numbersEqual": true,
+      "healthOverlaySame": true
+    },
+    "B": {
+      "n": 20,
+      "errors": 0,
+      "mismatches": 0,
+      "versionMs": [
+        3.07,
+        4.61,
+        4.94,
+        5.39,
+        5.96,
+        6.26,
+        6.48,
+        7.96,
+        8.31,
+        8.71,
+        8.99,
+        10.55,
+        9.32,
+        9.74,
+        10.84,
+        11.75,
+        12.36,
+        12.98,
+        13.56,
+        14.21
+      ],
+      "healthMs": [
+        1.24,
+        12.12,
+        12.1,
+        11.93,
+        11.63,
+        11.55,
+        11.53,
+        10.22,
+        11.39,
+        9.84,
+        9.61,
+        9.4,
+        9.3,
+        9.77,
+        9.17,
+        8.42,
+        7.97,
+        7.51,
+        7.16,
+        6.71
+      ],
+      "identity": {
+        "productVersion": "0.45.0",
+        "lucyVersion": "0.45.0",
+        "gitSha": "b352f3be7c9f12ee522d8b5e0d7530ec00d8aab4",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0",
+        "releaseChannel": "preview",
+        "candidateVersion": null,
+        "displayVersion": "0.45.0 Preview"
+      },
+      "healthIdentity": {
+        "productVersion": "0.45.0",
+        "lucyVersion": "0.45.0",
+        "gitSha": "b352f3be7c9f12ee522d8b5e0d7530ec00d8aab4",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0",
+        "releaseChannel": "preview",
+        "candidateVersion": null,
+        "displayVersion": "0.45.0 Preview"
+      },
+      "numbersEqual": true,
+      "healthOverlaySame": true
+    },
+    "C": {
+      "n": 20,
+      "errors": 0,
+      "mismatches": 0,
+      "versionMs": [
+        5.23,
+        8.01,
+        8.3,
+        8.88,
+        9.32,
+        9.43,
+        9.49,
+        9.81,
+        10.18,
+        10.65,
+        11.78,
+        12.62,
+        13.56,
+        14.79,
+        16.17,
+        17.3,
+        18.07,
+        19.91,
+        20.55,
+        21.11
+      ],
+      "healthMs": [
+        1.52,
+        17.3,
+        17.41,
+        17.21,
+        18.43,
+        16.34,
+        16.22,
+        15.92,
+        16.66,
+        16.3,
+        15.32,
+        14.7,
+        13.91,
+        12.89,
+        11.83,
+        11,
+        9.26,
+        8.74,
+        8.25,
+        7.89
+      ],
+      "identity": {
+        "productVersion": "0.45.0",
+        "lucyVersion": "0.45.0",
+        "gitSha": "95ec641b4321e764f6bf14942f43234fcaf636bc",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0",
+        "releaseChannel": "preview",
+        "candidateVersion": null,
+        "displayVersion": "0.45.0 Preview"
+      },
+      "healthIdentity": {
+        "productVersion": "0.45.0",
+        "lucyVersion": "0.45.0",
+        "gitSha": "95ec641b4321e764f6bf14942f43234fcaf636bc",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0",
+        "releaseChannel": "preview",
+        "candidateVersion": null,
+        "displayVersion": "0.45.0 Preview"
+      },
+      "numbersEqual": true,
+      "healthOverlaySame": true
+    }
+  },
+  "access": {
+    "A": {
+      "stack": "A",
+      "bootstrap": {
+        "status": 200,
+        "code": null,
+        "already": false
+      },
+      "operatorCreate": {
+        "status": 200,
+        "code": null
+      },
+      "operatorLogin": {
+        "status": 200
+      },
+      "matrix": {
+        "anonGetVersion": 200,
+        "anonGetHealth": 200,
+        "postVersion": 405,
+        "similarPath": 404,
+        "anonAdminTokens": 401,
+        "livez": 200,
+        "readyz": 200,
+        "ownerVersionPage": 200,
+        "operatorGetVersion": 200,
+        "operatorAdminTokens": 200,
+        "ownerAdminTokens": 200
+      },
+      "ownerCookiePresent": true,
+      "operatorCookiePresent": true
+    },
+    "B": {
+      "stack": "B",
+      "bootstrap": {
+        "status": 200,
+        "code": null,
+        "already": false
+      },
+      "operatorCreate": {
+        "status": 200,
+        "code": null
+      },
+      "operatorLogin": {
+        "status": 200
+      },
+      "matrix": {
+        "anonGetVersion": 200,
+        "anonGetHealth": 200,
+        "postVersion": 405,
+        "similarPath": 404,
+        "anonAdminTokens": 401,
+        "livez": 200,
+        "readyz": 200,
+        "ownerVersionPage": 200,
+        "operatorGetVersion": 200,
+        "operatorAdminTokens": 200,
+        "ownerAdminTokens": 200
+      },
+      "ownerCookiePresent": true,
+      "operatorCookiePresent": true
+    },
+    "C": {
+      "stack": "C",
+      "bootstrap": {
+        "status": 200,
+        "code": null,
+        "already": false
+      },
+      "operatorCreate": {
+        "status": 200,
+        "code": null
+      },
+      "operatorLogin": {
+        "status": 200
+      },
+      "matrix": {
+        "anonGetVersion": 200,
+        "anonGetHealth": 200,
+        "postVersion": 405,
+        "similarPath": 404,
+        "anonAdminTokens": 401,
+        "livez": 200,
+        "readyz": 200,
+        "ownerVersionPage": 200,
+        "operatorGetVersion": 200,
+        "operatorAdminTokens": 200,
+        "ownerAdminTokens": 200
+      },
+      "ownerCookiePresent": true,
+      "operatorCookiePresent": true
+    }
+  },
+  "leaks": {
+    "A": [],
+    "B": [],
+    "C": []
+  },
+  "finishedAt": "2026-12-27T15:10:40.133Z"
+}

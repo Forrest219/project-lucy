@@ -246,6 +246,10 @@ describe("P0 — upstream transport failures are surfaced as JSON-RPC and audite
       expect(body.error?.data?.feedback).toMatchObject({ version: 1, category: "availability" });
       expect(body.error?.data?.reason).toBe("upstream_session_required");
       expect(body.error?.data?.upstreamStatus).toBe(400);
+      expect(body.error?.data?.code).toBe("MCP_SESSION_EXPIRED");
+      expect(body.error?.data?.retryable).toBe(true);
+      expect(body.error?.data?.action).toBe("reinitialize");
+      expect(body.error?.data?.sessionState).toBe("expired_after_reload");
       // Raw upstream text stays in the audit trail, not in the client response.
       expect(JSON.stringify(body)).not.toContain(SESSION_REQUIRED_BODY);
 

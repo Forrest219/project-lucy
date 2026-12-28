@@ -5,6 +5,7 @@ import {
   api,
   createAuthFixture,
   loginCookie,
+  runFixtureCleanup,
   startLucy,
   type AuthFixture,
   type RunningLucy
@@ -118,6 +119,20 @@ const WRITE_TYPES = [
   "semantic_table_import"
 ];
 
+async function restoreAuditFixture(lucy: RunningLucy, fx: AuthFixture, savedEnv: Record<string, string | undefined>) {
+  await runFixtureCleanup(
+    () => lucy.stop(),
+    resetAuditDbForTests,
+    () => {
+      for (const [key, value] of Object.entries(savedEnv)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    },
+    () => fx.restore()
+  );
+}
+
 describe("T08-1 trusted actor propagation (customer / auth required)", () => {
   let fx: AuthFixture;
   let lucy: RunningLucy;
@@ -141,15 +156,7 @@ describe("T08-1 trusted actor propagation (customer / auth required)", () => {
     lucy = await startLucy();
   });
 
-  afterEach(async () => {
-    await lucy.stop();
-    resetAuditDbForTests();
-    for (const [key, value] of Object.entries(savedEnv)) {
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
-    }
-    await fx.restore();
-  });
+  afterEach(() => restoreAuditFixture(lucy, fx, savedEnv));
 
   for (const [adminId] of [["alice"], ["bob"]] as const) {
     it(`attributes every wiki and semantic write by ${adminId} to ${adminId}, never local-admin`, async () => {
@@ -261,15 +268,7 @@ describe("T08-1 open (development) mode keeps an explicit local-admin actor", ()
     lucy = await startLucy();
   });
 
-  afterEach(async () => {
-    await lucy.stop();
-    resetAuditDbForTests();
-    for (const [key, value] of Object.entries(savedEnv)) {
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
-    }
-    await fx.restore();
-  });
+  afterEach(() => restoreAuditFixture(lucy, fx, savedEnv));
 
   it("records open-mode writes as local-admin (deployment-local) with request correlation", async () => {
     const res = await api(lucy.baseUrl, "PUT", "/api/wiki/global%2Fopen.md", undefined, {

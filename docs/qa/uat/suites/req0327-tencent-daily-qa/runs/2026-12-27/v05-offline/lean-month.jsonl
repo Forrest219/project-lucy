@@ -1,0 +1,16 @@
+{"accessClass": "interactive", "branch": "trace", "keysOk": true, "maxLagMs": 5, "ms": 634, "n": 0, "phase": "cold", "rows": 50, "status": 200, "total": 20884, "until": 1798361740153, "valid": true}
+{"accessClass": "interactive", "branch": "trace", "keysOk": true, "maxLagMs": 2, "ms": 37, "n": 0, "phase": "warm", "rows": 50, "status": 200, "total": 20884, "until": 1798361740153, "valid": true}
+{"accessClass": "interactive", "branch": "trace", "keysMatched": true, "offset": 50, "rows": 50}
+{"accessClass": "interactive", "branch": "trace", "keysMatched": true, "offset": 20884, "rows": 0}
+{"accessClass": "all", "branch": "trace", "keysOk": true, "maxLagMs": 9, "ms": 697, "n": 0, "phase": "cold", "rows": 50, "status": 200, "total": 20884, "until": 1798361740153, "valid": true}
+{"accessClass": "all", "branch": "trace", "keysOk": true, "maxLagMs": 3, "ms": 27, "n": 0, "phase": "warm", "rows": 50, "status": 200, "total": 20884, "until": 1798361740153, "valid": true}
+{"accessClass": "all", "branch": "trace", "keysMatched": true, "offset": 50, "rows": 50}
+{"accessClass": "all", "branch": "trace", "keysMatched": true, "offset": 20884, "rows": 0}
+{"accessClass": "interactive", "branch": "legacy", "keysOk": true, "maxLagMs": 122, "ms": 389, "n": 0, "phase": "cold", "rows": 50, "status": 200, "total": 20884, "until": 1798361740153, "valid": true}
+{"accessClass": "interactive", "branch": "legacy", "keysOk": true, "maxLagMs": 9, "ms": 20, "n": 0, "phase": "warm", "rows": 50, "status": 200, "total": 20884, "until": 1798361740153, "valid": true}
+{"accessClass": "interactive", "branch": "legacy", "keysMatched": true, "offset": 50, "rows": 50}
+{"accessClass": "interactive", "branch": "legacy", "keysMatched": true, "offset": 20884, "rows": 0}
+{"accessClass": "all", "branch": "legacy", "keysOk": true, "maxLagMs": 155, "ms": 504, "n": 0, "phase": "cold", "rows": 50, "status": 200, "total": 20884, "until": 1798361740153, "valid": true}
+{"accessClass": "all", "branch": "legacy", "keysOk": true, "maxLagMs": 0, "ms": 10, "n": 0, "phase": "warm", "rows": 50, "status": 200, "total": 20884, "until": 1798361740153, "valid": true}
+{"accessClass": "all", "branch": "legacy", "keysMatched": true, "offset": 50, "rows": 50}
+{"accessClass": "all", "branch": "legacy", "keysMatched": true, "offset": 20884, "rows": 0}

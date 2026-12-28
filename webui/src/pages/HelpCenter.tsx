@@ -1,12 +1,12 @@
 import { HelpArticleView } from "./help/HelpArticleView";
 import { HelpLegacyFallback } from "./help/HelpLegacyFallback";
-import { displayTitle, formatUpdatedAt } from "./help/helpLabels";
+import { displayTitle } from "./help/helpLabels";
 import { HelpHomePortal } from "./help/HelpHomePortal";
 import { HelpToolsMatrix } from "./help/HelpToolsMatrix";
 import { useHelpSearch } from "./help/HelpSearchPanel";
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Sparkles } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { PageHeader } from "../components/PageHeader";
 import { AsyncRegion, asyncStatus } from "../components/ui";
@@ -340,7 +340,6 @@ export function HelpCenter() {
       <div className="pl-docs-hero">
         <PageHeader title="系统手册" description="从业务问数到客户端接入，查找操作步骤和问题解答。" />
         {field}
-        <p>无需登录即可查看　·　更新于 {formatUpdatedAt(nav.updatedAt)}</p>
       </div>
       {!activeQuery && rawSection && <p className="pl-notice" role="status">未找到指定章节，请尝试搜索。</p>}
       {activeQuery ? results : <HelpHomePortal nav={nav} />}
@@ -353,12 +352,6 @@ export function HelpCenter() {
         title="系统手册"
         breadcrumbs={page ? ["系统手册", page.groupTitle] : ["系统手册"]}
         actions={field}
-        badges={
-          <>
-            <span>无需登录即可查看</span>
-            <span>更新时间 {formatUpdatedAt(nav.updatedAt)}</span>
-          </>
-        }
       />
 
       <div className="pl-help-docs-shell">
@@ -383,6 +376,15 @@ export function HelpCenter() {
                   </button>
                   {isOpen ? (
                     <div className="pl-help-nav-group-list">
+                      {group.id === "integration-ref" ? (
+                        <Link
+                          to="/help/tools"
+                          aria-current={!showSearchResults && tools ? "page" : undefined}
+                          className={`pl-help-toc-link${!showSearchResults && tools ? " pl-help-toc-link--active" : ""}`}
+                        >
+                          客户端接入矩阵
+                        </Link>
+                      ) : null}
                       {group.items.map((item) => {
                         const isActive = !showSearchResults && resolvedPageId === item.id;
                         return (
@@ -404,18 +406,6 @@ export function HelpCenter() {
               );
             })}
           </nav>
-
-          <div className="pl-help-sidebar-ai-footer">
-            <Link
-              to="/help/ai-resources"
-              className="pl-help-ai-pill"
-              onMouseEnter={() => prefetchPage("ai-resources")}
-              onFocus={() => prefetchPage("ai-resources")}
-            >
-              <Sparkles aria-hidden="true" className="size-3.5" />
-              <span translate="no" className="notranslate">AI Resources · 机器可读</span>
-            </Link>
-          </div>
         </aside>
 
         {/* Center Column: Focused Single Page OR Search Results */}

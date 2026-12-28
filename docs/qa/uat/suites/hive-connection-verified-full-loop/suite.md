@@ -3,10 +3,10 @@
 | 元数据 | 内容 |
 |---|---|
 | Suite ID | `UAT-SUITE-HIVE-CONNECTION-VERIFIED-FULL-LOOP` |
-| 总账 ID | **REQ-0197**（`v0.45.0`；原 0.40 波次 4·连接闸，2026-12-08 委托人授权移至 `v0.45.0` 上线） |
+| 总账 ID | **REQ-0197**（冻结，暂不推进；原 `v0.45.0`，2026-12-27 委托人指示冻结） |
 | 目标 | 在隔离 Docker HiveServer2 环境中基于冻结样本验证 Hive 作为 Lucy 原生支持对象从「管理面 `/connections` 安全新建／编辑／删除／配置隔离 → 内置受管 Node.js HS2 Thrift Worker 真实连通与分区画像采集 → 发布语义资产与 `lucy_catalog` 披露 → 分区谓词门禁负控（JDBC=0，含精确稳定码）→ 有界等值／前缀／闭区间／非分区表与行策略合取问数及类型保真」全链路闭环，产出 `verified` 实机证据 |
-| 合同回链 | [Spec](../../../../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) v1.4 SC-01–SC-12；[Plan](../../../../plans/lucy-20261206-hive-connection-verified-full-loop-plan.md) v1.4；[数据库支持矩阵](../../../../governance/database-support-matrix.md) |
-| 跑次 | 尚无（`NOT RUN`） |
+| 合同回链 | [Spec](../../../../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) v1.5 SC-01–SC-12；[Plan](../../../../plans/lucy-20261206-hive-connection-verified-full-loop-plan.md) v1.5；[数据库支持矩阵](../../../../governance/database-support-matrix.md) |
+| 跑次 | 尚无（`NOT RUN`；2026-12-27 冻结，暂不推进） |
 
 ## 必做环境与冻结样本真值
 
@@ -33,9 +33,9 @@
 | `HIVE-05` | 分区谓词门禁精确稳定码与只读负控（JDBC=0） | 对 `orders_part` 与异常表依次测试（全部在 HS2 执行前拦截；有计数字段时 `jdbcInvokeCount === 0`，逐请求核对审计原因及未执行状态）：① 缺分区谓词 → `hive_partition_predicate_required`；② 仅 `LIMIT 10` → `hive_partition_predicate_required`；③ 仅行策略 `region='East'` 无 Agent 分区谓词 → `hive_partition_predicate_required`（严禁被行策略代偿或误报跳级）；④ 跳级约束（仅 Agent 传 `region='East'` 无 `dt`）→ `hive_partition_predicate_skip_level`；⑤ 内联窗口 `PARTITION BY dt` 度量 → `invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped`，分区门禁另有窗口负控单测；⑥ 未启用的 `fault_profile` → `table_forbidden:lucy_hive_demo.fault_profile`，已启用的 `flip_probe` 降级为 `unknown` 后 → `hive_partition_status_unknown`；⑦ DML／DDL／`ADD JAR`／`SET`／`USE`／多语句经原始 `sql`／`query` 提交 → MCP `raw_query_forbidden`，Hive AST 只读及多语句拒绝另由单测验证 |
 | `HIVE-06` | 真实 HS2 正例问数（含闭区间）与类型保真 | 全量授权 Agent 经纯 MCP `lucy_query`：① 等值 `dt='2026-12-01' AND region='East'` → `row_count = 2`、`total_amount = "300.75"`；② 前缀 `dt='2026-12-01'` → `row_count = 4`、`total_amount = "500.75"`；③ 双边闭区间 `dt >= '2026-12-01' AND dt <= '2026-12-02'` → `row_count = 6`、`total_amount = "700.75"`；④ 非分区表 `people_dim` 返回 3 行；⑤ `order_id = "9007199254740993"` 与 `DECIMAL(18,2)` 字符串保真零精度丢失；⑥ 以正常慢查询为对照，在观测到 HS2 执行开始后断开 MCP 客户端，核对 HS2 确认 `CANCELED` 与审计 `hive_jdbc_canceled` |
 | `HIVE-07` | ACL 与行策略合取 | 越权 Agent 拒绝且 `jdbcInvokeCount === 0`、`access_log.outcome = denied`；受限 Agent（`region = 'East'`）查 `orders_part` 带 `dt='2026-12-01'` 时，行策略与分区边界合取生效，严格返回 `row_count = 2`、`total_amount = "300.75"` 且零 `West`/`North` 行 |
-| `HIVE-08` | 可复跑冒烟与矩阵指针／边界口径校验 | `npm run smoke:p0:hive-demo` 退出 0；在 `HIVE-R0`–`HIVE-07` 跑次报告落盘并更新支持矩阵后，核对 `database-support-matrix.md` 已将 Hive 移入 §3 并由 `planned` 晋级 `verified`、对外口径列与 `data-sources.html` 已诚实写明认证范围边界（不含客户专网 Kerberos/Knox 组合，归 `HIV25`），且 `version-matrix.md` §4 仅更新命令指针未造第二状态真源（完成后再整体宣告套件 PASS） |
+| `HIVE-08` | 可复跑冒烟与矩阵指针／边界口径校验 | `npm run smoke:p0:hive-demo` 退出 0；在 `HIVE-R0`–`HIVE-07` 跑次报告落盘并更新支持矩阵后，核对 `database-support-matrix.md` 已将 Hive 移入 §3 并由 `planned` 晋级 `verified`、对外口径列与 `SYSTEM_HANDBOOK.md`「数据库类型与只读账号」已诚实写明认证范围边界（不含客户专网 Kerberos/Knox 组合，归 `HIV25`），且 `version-matrix.md` §4 仅更新命令指针未造第二状态真源（完成后再整体宣告套件 PASS） |
 
 ## 边界
 
-- 代码已合入 `lucy-v0.40`（`dd28cea5`），Spec／Plan v1.4，阶段 `S3`。2026-12-08 委托人授权将本条目标版本移至 `v0.45.0` 上线，不再要求 `0.40` 上线；Docker 排练与正式 UAT 随 `v0.45.0` 列车推进，测试台 `NOT RUN`，支持矩阵 `planned`。
+- 代码已合入 `lucy-v0.40`（`dd28cea5`），Spec／Plan v1.5，阶段 `S3`。2026-12-27 委托人指示冻结本条，暂不推进；Docker 排练与正式 UAT 暂停，测试台 `NOT RUN`，支持矩阵 `planned`。已合入代码保留。
 - 本套件 PASS 仅证明 Hive 达成单引擎隔离 Docker 原生 `verified` 条件（不含客户专网 Kerberos/Knox 生产组合，后者归 `HIV25`），≠ 可上线。

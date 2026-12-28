@@ -1034,6 +1034,16 @@
       "reason": null
     },
     {
+      "path": "scripts/gates/future-version-merge-gate.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "uses synthetic Git repositories under the system temporary directory",
+      "command": "node --test scripts/gates/future-version-merge-gate.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/gates/k8s-gate-negative.test.mjs",
       "runner": "node --test",
       "environment": "helm",
@@ -1789,6 +1799,16 @@
       "environment": "deterministic",
       "sideEffects": "pure in-memory unit tests against synthetic release/backlog/UAT fixtures; writes nothing",
       "command": "node --test scripts/pm/release-gap-radar.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/qa/daily/web.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "Reads the page manifest and uses synthetic audit responses and browser doubles. No network or live browser.",
+      "command": "node --test scripts/qa/daily/web.test.mjs",
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null
