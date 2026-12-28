@@ -210,7 +210,7 @@ export function registerDataModelingStagingRoutes(
       const published = batch.status === "approved_published";
       items.push({
         ...(current ?? {
-          status: published ? "prod_ready" : "in_review",
+          status: published ? "degraded" : "in_review",
           last_prod_run_at: null,
           next_scheduled_at: null,
           freshness_state: "unknown",

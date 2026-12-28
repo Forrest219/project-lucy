@@ -153,6 +153,7 @@ export interface StagedBatchRecord {
   submittedBy: string;
   submittedActorRole: typeof DATA_MODELING_PUBLISHER_GRANT;
   approvedBy?: string;
+  approvedRoles?: string[];
   approvedAt?: string;
   waiverConfirmed?: boolean;
   waiverReason?: string;
@@ -1350,9 +1351,9 @@ interface SettlementFileSnapshot {
   readonly content: string;
 }
 
-// Native PostgreSQL products arrive after the warehouse view exists. Only the
+// MySQL and native PostgreSQL products arrive after the warehouse view exists. Only the
 // connection's catalog can establish physical columns for the ACL source map.
-async function prepareNativePostgresViews(
+async function preparePhysicalViews(
   projectRoot: string, connectionId: string, batch: StagedBatchRecord, manifest: SettlementFileSnapshot
 ) {
   const { schema, views } = batch.bundle.target_storage;
@@ -1394,6 +1395,11 @@ async function prepareNativePostgresViews(
       changed = true;
     }
     const overlay = parseYaml(batch.overlayContents[view.overlay_file]);
+    // Full MySQL sources may carry their physical binding. Never trust it
+    // over the catalog. KTX split overlays inherit the manifest binding.
+    if (schema && batch.bundle.target_storage.engine.toLowerCase() === "mysql" && overlay?.table === physical) {
+      delete overlay.table;
+    }
     if (overlay?.name !== view.name || overlay.table !== undefined || !Array.isArray(overlay.columns)
         || overlay.column_overrides !== undefined) mismatch();
     const derived = [], overrides = [];
@@ -1624,14 +1630,14 @@ export async function defaultSettleAndReloadStagingBatch(args: {
   try {
     let prepared: Map<string, string> | undefined;
     const runtimeTargets = new Set<string>();
-    if (batch.bundle.product.revision_id && normalizedTargetEngine === "postgres") {
+    if (normalizedTargetEngine === "mysql" || (batch.bundle.product.revision_id && normalizedTargetEngine === "postgres")) {
       if (!SAFE_ASSET_SEGMENT_RE.test(storage.schema)) {
         throw new StagingSettlementError("staging_settlement_invalid_schema", "Invalid schema name.");
       }
       const manifestPath = path.join(paths.semanticLayer, connectionId, "_schema", storage.schema + ".yaml");
       runtimeTargets.add(manifestPath);
       const manifest = await snapshotFileForRollback(manifestPath);
-      const plan = await prepareNativePostgresViews(projectRoot, connectionId, batch, manifest);
+      const plan = await preparePhysicalViews(projectRoot, connectionId, batch, manifest);
       prepared = plan.overlays;
       if (plan.manifestYaml) {
         await recordSettlementDirExistence(manifestPath, projectRoot, dirExistedBefore);
@@ -1748,7 +1754,7 @@ export async function defaultSettleAndReloadStagingBatch(args: {
       const roles = accessFile.config.roles ?? {};
       for (const roleName of approval.targetRoles) {
         const role = roles[roleName];
-        if (!role) {
+        if (!Object.hasOwn(roles, roleName) || !role) {
           throw new StagingSettlementError(
             "staging_settlement_role_not_found",
             `Target role "${roleName}" does not exist in access.yaml.`
@@ -2084,6 +2090,7 @@ async function approveUnderLock(
     approvalAuditPending: { requestId: options.requestId, sessionId: options.sessionId },
     updatedAt: settledAt,
     approvedBy: options.adminActor,
+    approvedRoles: [...new Set(approval.targetRoles)],
     approvedAt: settledAt,
     ...(gate.waiverUsed
       ? { waiverConfirmed: true, waiverReason: gate.waiverReason }
@@ -2138,6 +2145,7 @@ async function finishApprovalAudit(
         submitted_by: batch.submittedBy,
         submitter_role: batch.submittedActorRole,
         approved_by: batch.approvedBy,
+        approved_roles: batch.approvedRoles,
         publish_id: batch.publishId,
         product_id: batch.bundle.product.id,
         published_tables: settlement.publishedTables,

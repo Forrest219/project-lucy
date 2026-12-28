@@ -77,6 +77,7 @@ export interface StagingBatchDetailResponse {
     status: "staged" | "approved_published" | "rejected";
     submittedBy: string;
     approvedBy?: string;
+    approvedRoles?: string[];
     approvedAt?: string;
     settlement?: {
       publishedTables: string[];
@@ -136,6 +137,7 @@ function isPermissionDeniedError(error: unknown): boolean {
 export function DataModelingStagingSlot({ enabled, focusedBatch }: DataModelingStagingSlotProps) {
   const queryClient = useQueryClient();
   const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
+  const [roleSelection, setRoleSelection] = useState<{ batch: string; roles: string[]; noGrant: boolean } | null>(null);
   const [applyPrefillTemplates, setApplyPrefillTemplates] = useState(true);
   const [waiverConfirmed, setWaiverConfirmed] = useState(false);
   const [waiverReason, setWaiverReason] = useState("");
@@ -167,6 +169,7 @@ export function DataModelingStagingSlot({ enabled, focusedBatch }: DataModelingS
   });
 
   useEffect(() => {
+    setRoleSelection(null);
     setHardGateBlock(null);
     setWaiverConfirmed(false);
     setWaiverReason("");
@@ -182,31 +185,30 @@ export function DataModelingStagingSlot({ enabled, focusedBatch }: DataModelingS
     if (target) setSelectedBatchId(target.batchId);
   }, [focusedBatch, listQuery.data?.batches]);
 
+  const views = detailQuery.data?.prefill.views ?? [];
+  const candidates = [...new Set(views.flatMap(v => v.matchedUpstreamRoles.map(r => r.roleId)))].sort();
+  const selection = roleSelection?.batch === selectedBatchId ? roleSelection : null;
+  const targetRoles = selection?.roles ?? [];
+  const noGrant = selection?.noGrant === true;
+  const ready = detailQuery.data?.batch.batchId === selectedBatchId &&
+    (noGrant ? !views.some(v => v.requiresHardGate) && !targetRoles.length :
+      targetRoles.length > 0 && targetRoles.every(id => candidates.includes(id)));
+
   const approveMutation = useMutation({
     mutationFn: async (batchId: string) => {
       const prefillViews = detailQuery.data?.prefill.views ?? [];
-      const targetRoles = [
-        ...new Set(
-          prefillViews.flatMap((v) => v.matchedUpstreamRoles.map((r) => r.roleId))
-        )
-      ];
+      if (!ready || batchId !== selectedBatchId) throw new Error("请重新核对授权范围");
       const rowPoliciesByView: Record<
         string,
         { template?: string; predicates?: Array<{ field: string; op: string; values: string[] }> }
       > = {};
       if (applyPrefillTemplates) {
         for (const view of prefillViews) {
-          const suggested = view.suggestedRowPolicies[0];
-          if (suggested?.templateName) {
-            rowPoliciesByView[view.viewName] = { template: suggested.templateName };
-          } else if (view.preservedKeys.length > 0) {
-            rowPoliciesByView[view.viewName] = {
-              predicates: view.preservedKeys.map((key) => ({
-                field: key,
-                op: "in",
-                values: ["<configured>"]
-              }))
-            };
+          const templates = targetRoles.map(id =>
+            view.suggestedRowPolicies.find(policy => policy.roleId === id)?.templateName);
+          const first = templates[0];
+          if (first && templates.every(template => template === first)) {
+            rowPoliciesByView[view.viewName] = { template: first };
           }
         }
       }
@@ -461,6 +463,35 @@ export function DataModelingStagingSlot({ enabled, focusedBatch }: DataModelingS
                           </div>
                         ))}
 
+                        {item.status === "staged" ? (
+                          <fieldset className="grid gap-2 text-xs" disabled={approveMutation.isPending}>
+                            <legend className="font-medium">选择授权角色</legend>
+                            <p className="text-fg-muted">勾选的角色将获得本批次所有视图的访问权限。未勾选的角色保留已有权限。</p>
+                            {candidates.map(id => (
+                              <label key={id} className="flex items-center gap-2">
+                                <input type="checkbox" checked={targetRoles.includes(id)}
+                                  data-testid={`staging-role-${id}`}
+                                  onChange={e => setRoleSelection({ batch: item.batchId, noGrant: false,
+                                    roles: e.target.checked ? [...targetRoles, id] : targetRoles.filter(r => r !== id) })} />
+                                <span className="notranslate" translate="no">{id}</span>
+                              </label>
+                            ))}
+                            {!views.some(v => v.requiresHardGate) ? (
+                              <label className="flex items-center gap-2">
+                                <input type="checkbox" checked={noGrant} data-testid="staging-no-grant"
+                                  onChange={e => setRoleSelection({ batch: item.batchId, roles: [], noGrant: e.target.checked })} />
+                                <span>仅发布，不新增角色授权（已有通配授权仍可能生效）</span>
+                              </label>
+                            ) : null}
+                            {!candidates.length && views.some(v => v.requiresHardGate)
+                              ? <p role="alert">未匹配到可授权角色，请先核对上游表权限。</p> : null}
+                          </fieldset>
+                        ) : detailQuery.data.batch.approvedRoles ? (
+                          <p className="text-xs" data-testid="staging-approved-roles">本次授权角色：
+                            <span className="notranslate" translate="no">{detailQuery.data.batch.approvedRoles.join(", ") || "无新增授权"}</span>
+                          </p>
+                        ) : null}
+
                         {hardGateBlock ? (
                           <div
                             className="pl-validation-banner pl-validation-banner--danger grid gap-2 text-xs"
@@ -513,6 +544,11 @@ export function DataModelingStagingSlot({ enabled, focusedBatch }: DataModelingS
                           </div>
                         ) : null}
 
+                        {approveMutation.isError && approveMutation.variables === item.batchId && !hardGateBlock ? (
+                          <p className="pl-validation-banner pl-validation-banner--danger text-xs" role="alert">
+                            审批未确认，请核对批次状态和目标连接后重试。
+                          </p>
+                        ) : null}
                         {approvalSuccessMessage ? (
                           <div
                             className="pl-validation-banner pl-validation-banner--success text-xs"
@@ -536,7 +572,7 @@ export function DataModelingStagingSlot({ enabled, focusedBatch }: DataModelingS
                             <button
                               type="button"
                               className="pl-btn pl-btn--secondary text-xs"
-                              disabled={approveMutation.isPending}
+                              disabled={!ready || approveMutation.isPending}
                               onClick={() => approveMutation.mutate(item.batchId)}
                               data-testid={`staging-approve-btn-${item.batchId}`}
                             >

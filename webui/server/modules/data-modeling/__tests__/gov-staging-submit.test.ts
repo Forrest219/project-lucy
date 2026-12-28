@@ -1045,8 +1045,9 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
     await app.close();
   });
 
-  it.each(["legacy", "native", "missing", "drift", "extra", "invalid-overlay"] as const)(
+  it.each(["legacy", "mysql", "mysql-drift", "mysql-wrong-table", "native", "missing", "drift", "extra", "invalid-overlay"] as const)(
     "default settlement with %s metadata protects the role and reports actual reload status", async (mode) => {
+    const mysql = mode.startsWith("mysql");
     const tmpRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-staging-real-settle-"));
     const schema = await import("../../../schema-structure.js");
     const validate = vi.spyOn(await import("../../../ktx.js"), "validateSource").mockImplementation(async () => {
@@ -1058,7 +1059,7 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
     });
     const row = { table: "dm_sales_daily_summary", column: "region_id", dataType: "text", nullable: false, primaryKey: false, comment: "" };
     const columns = mode === "missing" ? [] : mode === "extra" ? [row, { ...row, column: "internal" }]
-      : [{ ...row, dataType: mode === "drift" ? "bigint" : "text" }];
+      : [{ ...row, dataType: mode.endsWith("drift") ? "bigint" : "text" }];
     const scan = vi.spyOn(schema, "previewSchemaStructure").mockResolvedValue(schema.buildMinimalSchemaManifest("dm_sales", columns));
     try {
       await mkdir(path.join(tmpRoot, "webui", "config"), { recursive: true });
@@ -1068,7 +1069,7 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
           "project: test-settlement",
           "connections:",
           "  pg_warehouse:",
-          "    driver: postgres",
+          mysql ? "    driver: mysql" : "    driver: postgres",
           "    enabled_tables:",
           "      - public.existing_orders",
           ""
@@ -1096,10 +1097,11 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
       );
 
       const revision = `rev_${"ab".repeat(32)}`;
-      const bundle = mode === "legacy" ? makeValidBundle({ idempotency_key: "modeling:real_settle_01:prod" }) : makeValidBundle({
+      const bundle = mode === "legacy" || mysql ? makeValidBundle({ idempotency_key: "modeling:real_settle_01:prod" }) : makeValidBundle({
         product: { id: "p012", name: "Demo", revision_id: revision },
         publish_id: `pub_p012_${revision}`, idempotency_key: `moz:p012:${revision}:prod`
       });
+      if (mysql) bundle.target_storage.engine = "mysql";
       const manifestDir = path.join(tmpRoot, "config", "semantic-layer", "pg_warehouse", "_schema");
       const manifest = path.join(manifestDir, "dm_sales.yaml");
       await mkdir(manifestDir, { recursive: true });
@@ -1112,6 +1114,7 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
           bundle,
           overlays: {
             "dm_sales/dm_sales_daily_summary.yaml":
+              (mysql ? "table: dm_sales." + (mode === "mysql-wrong-table" ? "wrong" : row.table) + "\n" : "") +
               "name: dm_sales_daily_summary\ngrain:\n  - order_date\n  - region_id\ncolumns:\n  - name: region_id\n    type: string\n    descriptions: { ai: Region }\n"
           },
           wiki_contents: {
@@ -1154,8 +1157,8 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
       );
       if (mode === "legacy") expect(scan).not.toHaveBeenCalled();
       else expect(scan).toHaveBeenCalledWith(tmpRoot, "pg_warehouse", "dm_sales", expect.objectContaining({ tables: [row.table] }));
-      expect(validate).toHaveBeenCalledTimes(mode === "native" || mode === "invalid-overlay" ? 1 : 0);
-      if (mode !== "native" && mode !== "legacy") {
+      expect(validate).toHaveBeenCalledTimes(mode === "mysql" || mode === "native" || mode === "invalid-overlay" ? 1 : 0);
+      if (mode !== "mysql" && mode !== "native" && mode !== "legacy") {
         await expect(stat(path.join(tmpRoot, "semantic-layer", "pg_warehouse", "_schema", "dm_sales.yaml"))).rejects.toMatchObject({ code: "ENOENT" });
         await expect(stat(path.join(tmpRoot, "wiki", "daily-summary.md"))).rejects.toMatchObject({ code: "ENOENT" });
         expect(approved).toMatchObject({ ok: false, code: mode === "invalid-overlay" ? "staging_settlement_overlay_invalid" : "staging_settlement_schema_mismatch" });
@@ -1174,9 +1177,9 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
         path.join(tmpRoot, "config", "semantic-layer", "pg_warehouse", "dm_sales_daily_summary.yaml"),
         "utf8"
       );
-      expect(writtenOverlay).toContain("name: dm_sales_daily_summary");
+      expect(parseYaml(writtenOverlay).name).toBe(row.table);
 
-      if (mode === "native") {
+      if (mode === "native" || mode === "mysql") {
         expect(parseYaml(await readFile(manifest, "utf8")).tables).toMatchObject({
           other: { table: "dm_sales.other" },
           dm_sales_daily_summary: { table: "dm_sales.dm_sales_daily_summary", columns: [{ name: "region_id", type: "string" }] }

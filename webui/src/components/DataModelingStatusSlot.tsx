@@ -255,6 +255,16 @@ export function DataModelingStatusSlot({
                           </span>
                           ）
                         </span>
+                        {item.next_scheduled_at && Date.parse(item.next_scheduled_at) > Date.now() ? (
+                          <span data-testid="modeling-next-run">
+                            下次调度（北京时间）
+                            <time className="notranslate" translate="no" dateTime={item.next_scheduled_at}>
+                              {new Date(item.next_scheduled_at).toLocaleString("zh-CN", {
+                                timeZone: "Asia/Shanghai", hour12: false
+                              })}
+                            </time>
+                          </span>
+                        ) : null}
                         {item.data_as_of ? (
                           <span>
                             数据水位：
