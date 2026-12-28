@@ -1,0 +1,117 @@
+{
+  "suite": "UAT-SUITE-REQ0333-AUDIT-TRACE-MONTH-WINDOW",
+  "generatedAt": "2026-12-28T03:10:06.264Z",
+  "image": "project-lucy:uat-req0319",
+  "webui": "http://127.0.0.1:55192",
+  "mcp": "http://127.0.0.1:57912/mcp",
+  "results": [
+    {
+      "caseId": "UAT-0333-R0",
+      "status": "PASS",
+      "durationMs": 692,
+      "detail": {
+        "livez": 200,
+        "readyz": 200,
+        "memoryLimitBytes": 4294967296,
+        "nanoCpus": 2000000000,
+        "processRunId": "e5b6f925-ea4c-41f8-8b57-3b61d085856d",
+        "uncleanExitCount": 0
+      }
+    },
+    {
+      "caseId": "UAT-0333-01",
+      "status": "FAIL",
+      "durationMs": 37920,
+      "detail": "Command failed: docker exec lucy-uat-req0333-lucy-1 node -e const D=require('/app/node_modules/better-sqlite3');const db=new D('/data/lucy/.ktx-ui/audit.sqlite',{readonly:true});console.log(JSON.stringify(db.prepare('EXPLAIN QUERY PLAN SELECT COUNT(*) AS cnt FROM access_log INDEXED BY idx_al_ts_duration WHERE ts >= ?').all()));db.close();\n[eval]:1\nconst D=require('/app/node_modules/better-sqlite3');const db=new D('/data/lucy/.ktx-ui/audit.sqlite',{readonly:true});console.log(JSON.stringify(db.prepare('EXPLAIN QUERY PLAN SELECT COUNT(*) AS cnt FROM access_log INDEXED BY idx_al_ts_duration WHERE ts >= ?').all()));db.close();\n                                                                                                                                                                                                                                                                     ^\n\nRangeError: Too few parameter values were provided\n    at [eval]:1:262\n    at runScriptInThisContext (node:internal/vm:209:10)\n    at node:internal/process/execution:446:12\n    at [eval]-wrapper:6:24\n    at runScriptInContext (node:internal/process/execution:444:60)\n    at evalFunction (node:internal/process/execution:279:30)\n    at evalTypeScript (node:internal/process/execution:291:3)\n    at node:internal/main/eval_string:74:3\n\nNode.js v22.23.5\n"
+    },
+    {
+      "caseId": "UAT-0333-02",
+      "status": "PASS",
+      "durationMs": 53628,
+      "detail": {
+        "pair": {
+          "exit": 0,
+          "monthColdMs": [
+            720,
+            538,
+            873,
+            522,
+            575,
+            963,
+            1987,
+            190,
+            191,
+            95,
+            245,
+            246
+          ],
+          "monthWarmMs": [
+            345,
+            342,
+            683,
+            288,
+            288,
+            574,
+            91,
+            180,
+            180,
+            115,
+            203,
+            204
+          ],
+          "answers": 42,
+          "permitLeaks": 0,
+          "sha256": "74c62a3ce31a8ab0ce459e12e6e498ec438f3b0b3268510abf48ed70facd0ae8"
+        },
+        "regressionVitestExit": 0,
+        "apiSmallWindow": 200,
+        "apiMonthWindow": 200
+      }
+    },
+    {
+      "caseId": "UAT-0333-03",
+      "status": "PASS",
+      "durationMs": 17910,
+      "detail": {
+        "negativeExit": 1,
+        "terminalStatus": 503,
+        "terminalCode": "AUDIT_TRACE_READ_TIMEOUT",
+        "retryAfter": "3",
+        "injectedWaits": 43,
+        "recoveryStatus": 200,
+        "permitsCleared": true,
+        "sha256": "fdf5d12a8b243472405f3736389351956acd9af2a8c0fe34d616bcc3a0763c55",
+        "cancel": {
+          "exit": 0,
+          "aborted": true,
+          "observedStatus": null,
+          "settleMs": 13,
+          "permitsAfter": {
+            "running": 0,
+            "waiting": 0
+          },
+          "recoveryStatus": 200,
+          "recoveryJobs": 1,
+          "cancelJobs": 1,
+          "sha256": "99bff9d937acd217ad0534ac5c1d6f0eaf675607b4ed1c504c77d71c241cb1a0"
+        }
+      }
+    },
+    {
+      "caseId": "UAT-0333-04",
+      "status": "PASS",
+      "durationMs": 3,
+      "detail": {
+        "sentinelDurationMs": 110163,
+        "sentinelSamples": 108,
+        "sentinelVerdict": "PASS",
+        "continuityVerified": true,
+        "processRunId": "e5b6f925-ea4c-41f8-8b57-3b61d085856d",
+        "violations": 0,
+        "maxObservedP99Ms": 43.483,
+        "maxObservedEventLoopMs": 184.025,
+        "probeMaxLagMs": 0
+      }
+    }
+  ]
+}
