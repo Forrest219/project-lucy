@@ -1,0 +1,81 @@
+# REQ-0334 读取来源失败时的确定性快速失败 Spec
+
+| 元数据 | 内容 |
+|---|---|
+| 文档名称 | REQ-0334 读取来源失败时的确定性快速失败 Spec |
+| 文档类型 | 产品功能 Spec |
+| 版本 / 日期 | v1.0 / 2026-12-28 |
+| 需求台 | [REQ-0334](../backlog/entries/REQ-0334-read-source-fastfail.md) · P1 · 目标版本 `—` |
+| 阶段 | S3 |
+| 状态 | S3｜委托人 2026-12-28 批准修复；实现与单测已完成，待 UAT |
+| 授权边界 | 委托人批准修复「读取来源不存在时的反馈文案被通用信封覆盖」；不放宽任何权限或 fail-closed 语义 |
+| 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 |
+| 基于材料 | Lucy KSC MCP 真实场景测试（2026-12-28）：`data_schema_get` 对不存在的源返回 `reason=source_not_found` 但正文为通用「请求条件不完整／目标不唯一」，导致调用方继续探索（单次会话消耗 768,027 tokens 并尝试直连数据库后中断） |
+| 输出位置 | `docs/specs/lucy-20261228-req0334-read-source-fastfail-spec.md` |
+
+## 闭口层级
+
+- 层级：功能合同
+- 本条承诺：当 `data_schema_get`／`lucy_read_source` 因来源不存在或无权访问而失败时，响应正文必须包含明确的「该来源不存在或不可访问」修复指引，并说明继续调整参数无法解决。
+- 本条出口：SC-01–SC-03 对应单测与代理级断言全部通过；功能合同收口 ≠ 可上线。
+- 不在本条出口：新增来源搜索能力；列出完整可用来源清单；修改 ACL／字段曝光／行策略判定；修改 `data_query_run` 的既有拒绝文案；WebUI 改动。
+- 上线关系：本条收口不表示可上线。
+
+## 1. 背景与问题
+
+真实场景测试中发现：`data_schema_get` 传入不存在的 `sourceName` 时，响应的 `reason` 已正确为 `source_not_found`，但正文被渲染成通用 `input` 信封：
+
+> 本次问询的请求条件不完整，或无法唯一确定目标。……请补全或修正请求条件……若目标仍不唯一，请指明要查询的数据来源。
+
+该文案暗示「目标不唯一、再精确一点即可」，而事实是「该来源不存在」。调用方据此继续探索：实测一次会话消耗 768,027 tokens，并尝试直连数据库，最终被中断。
+
+对照：`data_query_run` 对不存在的来源会明确返回「请改用当前角色已授权的来源：…」，属于正确的快速失败。差异来自渲染路径——`respondGuardStop` 传入的专属 `repair` 文案被通用信封覆盖。
+
+## 2. 修复内容
+
+| 编号 | 改动 | 位置 |
+|---|---|---|
+| F-1 | 渲染失败信封时保留调用方提供的专属修复文案（沿用既有 `visiblePrefix` 机制） | `webui/server/proxy/mcp-proxy.ts` `respondGuardStop` |
+| F-2 | `SOURCE_NOT_FOUND_MESSAGE` 改为确定性表述：说明来源不存在或无权访问，并明确「继续调整过滤条件或参数无法解决」 | `webui/server/proxy/read-source-resolution.ts` |
+
+不改变任何拒绝条件、原因码或权限判定。
+
+## 3. 核心流程（伪代码）
+
+```text
+on read_source_failure(resolution):
+  if resolution.status == "source_not_found":
+      repair = "未找到与请求匹配的语义来源，或该来源不在当前角色的授权范围内。"
+              + "请先调用 lucy_catalog 查看当前角色已授权的来源后重试；"
+              + "若目录中确无该来源，继续调整过滤条件或参数无法解决，请改用其他可用来源。"
+  else:
+      repair = existingRepairFor(resolution.status)      # 其余状态文案不变
+
+  body = renderFailureBody(envelope, { reason }, { visiblePrefix: repair })
+  #                                  ^^^^^^^^^^^^^^^^^^^^^ 关键：专属文案不被通用信封覆盖
+  audit(outcome="denied", decisionReason=resolution.status)
+  return body
+```
+
+**不变式**：`visiblePrefix` 只前置文案，不改变 `reason`、`data`、审计字段与拒绝语义。
+
+## 4. 验收标准
+
+| 编号 | 验收项 | 判定 |
+|---|---|---|
+| SC-01 | `data_schema_get` 传入不存在的 `sourceName` → `isError=true`、`reason=source_not_found`，正文含「未找到与请求匹配的语义来源」 | 必过 |
+| SC-02 | 同一响应正文含「继续调整过滤条件或参数无法解决」，且不含误导性的「请补全或修正请求条件」作为唯一指引 | 必过 |
+| SC-03 | 既有拒绝路径回归：未授权表仍返回 `source_not_found`、`errorDetail=target_acl_denied`，隐藏表名不出现 | 必过 |
+
+## 5. 不在本条出口
+
+- 列出完整可用来源清单（`data_query_run` 已有该能力，本条不复制）。
+- 新增来源模糊搜索或自动纠正。
+- 修改任何权限、曝光、行策略或 fail-closed 判定。
+
+## 6. 风险
+
+| 编号 | 风险 | 处置 |
+|---|---|---|
+| R-01 | 专属文案与通用信封同时出现，正文变长 | 接受；`visiblePrefix` 是既有模式（`filter_pushdown`、`measures_required` 同样使用） |
+| R-02 | 文案变更影响既有断言 | 已跑 `mcp-proxy-acl`、`req0282-read-source-resolution`、`query-guardrails`、`mcp-proxy-trace` 回归 |
