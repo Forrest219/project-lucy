@@ -1,6 +1,6 @@
 # docs/ 文档地图
 
-- REQ-0343 · P1 跨仓工程治理 · S1｜[建模协议去代号与防回退](specs/lucy-20261228-neutral-modeling-spec.md) · [实施计划](plans/lucy-20261228-neutral-modeling-plan.md) · [需求](backlog/entries/REQ-0343-neutral-modeling.md)
+- REQ-0343 · P1 跨仓工程治理 · S2｜[建模协议去代号与防回退](specs/lucy-20261228-neutral-modeling-spec.md) · [实施计划](plans/lucy-20261228-neutral-modeling-plan.md) · [需求](backlog/entries/REQ-0343-neutral-modeling.md)
 
 客户镜像与离线交付：[统一出包 SOP](runbooks/lucy-customer-image-delivery-sop.md) · [逐批执行清单](runbooks/lucy-customer-image-delivery-checklist.md) · [自动化入口](../scripts/release/delivery.py)。
 

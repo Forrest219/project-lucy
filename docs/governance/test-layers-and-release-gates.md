@@ -346,7 +346,7 @@ Full eval should run in an environment with:
 
 | Job | Commands |
 |---|---|
-| spec-checks（REQ-0343） | `npm run lint:neutral-modeling` 与 `npm run lint:neutral-modeling:test`。PR 用目标 SHA，推送用推送前 SHA，定时及手动用父提交。基准不可读则阻断 |
+| spec-checks（REQ-0343） | `npm run lint:neutral-modeling` 与 `npm run lint:neutral-modeling:test`。PR 用目标 SHA，推送用推送前 SHA，定时及手动用主干共同祖先。另以 ecc00558e 冻结路径与行上限，基准不可读则阻断 |
 | readyz-diagnostic-repro（人工，当前无CI job） | 上述Python命令；仅在委托人授权的隔离本机执行；不能签署整套F61/F62/F63或发布PASS |
 | core-availability-1883-soak（人工，当前无CI job） | 上述正式1800秒／12周期或显式calibration入口；仅同次授权的具名资源与合成数据，CPU短采样／真实I/O故障另窗、全部失败保留；不签整套UAT或发布PASS；离线工具回归仅local，无新增CI job |
 | ci-scope / ci-required | 计算适用档，核对选择回执、分片回执与所有作业结果。缺失、取消、跳过、失败均阻断 |

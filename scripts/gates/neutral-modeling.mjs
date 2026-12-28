@@ -3,41 +3,70 @@ import { execFileSync, spawnSync } from "node:child_process";
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const ref = process.env.IDENTIFIER_BASE || git("merge-base", "origin/main", "HEAD");
-const base = git("rev-parse", "--verify", "--end-of-options", ref + "^{commit}");
+const bases = [...new Set([ref, process.env.IDENTIFIER_FREEZE].filter(Boolean)
+  .map(r => git("rev-parse", "--verify", "--end-of-options", r + "^{commit}")))];
+const scope = [
+  "webui/server", "webui/config", "webui/src", "webui/shared", "webui/scripts",
+  "client-skills", "skills", "schemas", "scripts", "agent-chat", "config", "deploy",
+  ".mcp.json", "customer-config.example", ".ktx/prompts",
+  ":(exclude)scripts/gates/neutral-modeling.mjs", ":(exclude)**/__tests__/**",
+  ...["ts", "tsx", "js", "jsx", "mjs", "cjs", "mts", "cts"].flatMap(ext =>
+    [":(exclude)**/*.test." + ext, ":(exclude)**/*.spec." + ext]),
+];
+
+function forbidden(path, line = "") {
+  const value = line.replace(/mozilla\/[0-9]|https?:\/\/developer\.mozilla\.org\//gi, "");
+  const text = path.endsWith(".css") ? value.replace(/-moz-[a-z-]+\s*:/gi, "") : value;
+  const candidate = line ? text : path;
+  const modeling = /modeling|handoff|stag(?:ing|e)|preview|capabilit|publish|sync_state/i;
+  return /moz/i.test(candidate) ||
+    (/lucy/i.test(candidate) && (modeling.test(path + " " + text) ||
+      /lucy:[\w-]+:[\w-]+:prod/i.test(candidate)));
+}
 
 function* matches(commit) {
   const tree = commit ? [commit] : ["--untracked"];
   const { status, stdout, error } = spawnSync("git", [
-    "grep", "-InziE", "-e", "moz|lucy", ...tree, "--",
-    "webui/server", "webui/config", "webui/src", "client-skills", "schemas", "scripts",
-    ":(exclude)scripts/gates/neutral-modeling.mjs",
-    ":(exclude)**/__tests__/**", ":(exclude)**/*.test.*", ":(exclude)**/*.spec.*",
+    "grep", "-anziE", "-e", "moz|lucy", ...tree, "--", ...scope,
   ], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (error) throw error;
   if (status !== 0 && status !== 1) throw new Error("Cannot inspect modeling contracts");
   for (const record of stdout.split("\n")) {
     if (!record) continue;
-    const [name, number, line] = record.split("\0");
+    const [name, number, ...parts] = record.split("\0");
+    if (!number || !parts.length) throw new Error("Malformed grep result");
+    const line = parts.join("\0");
     const path = commit ? name.slice(commit.length + 1) : name;
-    // Existing REQ-0260 covers platform names outside the modeling boundary.
     if (/\.[cm]?[jt]sx?$/.test(path) && /^\s*\/\//.test(line)) continue;
-    const value = line.replace(/mozilla\//gi, "");
-    const modeling = /modeling|handoff|gov_staging/i.test(path + " " + value);
-    if (!/moz/i.test(value) && !(modeling && /lucy/i.test(value))) continue;
-    yield { key: path + "\0" + line.trim(), location: path + ":" + number };
+    if (forbidden(path, line)) yield { key: path + "\0" + line.trim(), location: path + ":" + number };
   }
 }
 
-const remaining = new Map();
-for (const { key } of matches(base)) remaining.set(key, (remaining.get(key) || 0) + 1);
+function paths(...args) {
+  return new Set(execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
+    .split("\0").filter(Boolean));
+}
+
+// A line or path must exist in every baseline. Never refresh the ceiling from a PR.
+const inventories = bases.map(base => {
+  const counts = new Map();
+  for (const { key } of matches(base)) counts.set(key, (counts.get(key) || 0) + 1);
+  return { counts, paths: paths("ls-tree", "-rz", "--name-only", base) };
+});
 let errors = 0;
+for (const path of paths("ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ...scope)) {
+  if (forbidden(path) && inventories.some(snapshot => !snapshot.paths.has(path))) {
+    errors++;
+    console.error(JSON.stringify(path) + ": use a neutral modeling path (REQ-0343)");
+  }
+}
 for (const { key, location } of matches()) {
-  const count = remaining.get(key);
-  if (count) remaining.set(key, count - 1);
-  else {
+  if (inventories.every(({ counts }) => counts.get(key))) {
+    for (const { counts } of inventories) counts.set(key, counts.get(key) - 1);
+  } else {
     errors++;
     console.error(location + ": use a neutral modeling identifier (REQ-0343)");
   }
 }
-console.log(`neutral-modeling: base=${base} new=${errors}`);
+console.log("neutral-modeling: bases=" + bases.join(",") + " new=" + errors);
 if (errors) process.exitCode = 1;

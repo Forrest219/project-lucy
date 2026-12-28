@@ -3,9 +3,9 @@
 | 元数据 | 内容 |
 |---|---|
 | 稳定 ID | REQ-0343 |
-| 阶段 | S1｜2026-12-28 由需求登记转入草案 |
+| 阶段 | S2｜2026-12-28 [独立终审通过](../../reviews/2026-12-28-req0343-neutral-modeling-review.md) |
 | 优先级 | P1，跨版本工程治理，不入核心分母，目标版本 — |
-| 授权边界 | 委托人授权立项、双仓文档与 CI 门禁。运行迁移待独立终审和开发授权 |
+| 授权边界 | 委托人授权立项、双仓文档与 CI 门禁。运行迁移待开发授权 |
 | 关联 | [Spec](../../specs/lucy-20261228-neutral-modeling-spec.md) · [Plan](../../plans/lucy-20261228-neutral-modeling-plan.md) · project-moz SPEC-012 |
 
 ## 来源与背景
