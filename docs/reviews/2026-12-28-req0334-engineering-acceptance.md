@@ -65,12 +65,16 @@ node --test scripts/gates/ci-scope.test.mjs scripts/gates/root-test-registry.tes
 node --test --test-name-pattern=REQ-0334 scripts/lint-spec-docs.test.mjs
 ```
 
-## 最终提交与远端检查
+## 修复前远端检查（历史）
 
-**停止在 S3。** SC-01～12 均已执行，三组独立复核通过。Plan D4 仍缺同一提交的完整绿色回执。按[两轮差异与独立排查记录](2026-12-28-pr285-ci-followup.md)暂停，不能据此标记 S5、合并或发布。
+**#855 时停止在 S3。** SC-01～12 均已执行，三组独立复核通过。Plan D4 仍缺同一提交的完整绿色回执。按[两轮差异与独立排查记录](2026-12-28-pr285-ci-followup.md)暂停，不能据此标记 S5、合并或发布。
 
 [PR #285 复验 #855](https://github.com/Forrest219/project-lucy/actions/runs/52227592763) 对 B 与 `b7d6d9cb1853b0cdf468d034dada3fc4ca20e760` 的拟合并树 `352fcd1808f734d8566ff550dcf9a682a4a457b7` 执行，合并树与分支无内容差异。分支相对 F 仅补本验收记录。根目录重跑 Plan §5、事件验证、分级和工作流合同均通过。
 
 - [分级](https://github.com/Forrest219/project-lucy/actions/runs/52227592763/job/161507712683)按 41 个变更路径选 full。[文档与版本](https://github.com/Forrest219/project-lucy/actions/runs/52227592763/job/161507779271)两道版本检查、全量文档与 7 个专项测试通过。[工作流合同](https://github.com/Forrest219/project-lucy/actions/runs/52227592763/job/161507779266) 106 项通过，根测试 1,478 项通过，两个计数存在重叠。
 - Vitest 1、3，webui-typecheck、webui-pr-smoke、docker-smoke、demo-db-smoke、postgres-demo-db-smoke、event-loop-gate、headless-config、k8s-static、k8s-upgrade-gate、business-eval-catalog、ktx-diff-audit 均通过。[MIP 判定](https://github.com/Forrest219/project-lucy/actions/runs/52227592763/job/161507712305)成功，未选择性能实测。
 - [Vitest 2](https://github.com/Forrest219/project-lucy/actions/runs/52227592763/job/161507779299) 清理会话临时目录失败，导致 [spec-and-webui](https://github.com/Forrest219/project-lucy/actions/runs/52227592763/job/161512322736) 和 [ci-required](https://github.com/Forrest219/project-lucy/actions/runs/52227592763/job/161512356602) 汇总失败。独立本地测试 7/7，原因未明。
+
+## 恢复验证
+
+2026-12-28 委托人复盘后明确要求独立排查修复、恢复 CI 和完成收口。[REQ-0335](../specs/lucy-20261228-audit-fixture-cleanup-spec.md) 在独立分支上完成确权和修复，集成 `e077af5bd`，见[受控复现、失败信号和共享套件回执](2026-12-28-req0335-independent-review.md)。历史两轮保留。新候选按完整实际差异执行验证。
