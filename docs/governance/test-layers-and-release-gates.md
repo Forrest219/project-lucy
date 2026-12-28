@@ -49,6 +49,7 @@ P1-58／59 首批入口：`RACS_WEB=http://127.0.0.1:<port> RACS_CONTAINER=lucy-
 | `npm run smoke:fast` | platform + tier 0 fast smoke | 快速静态规范、元数据契约、WebUI L1 及轻量握手（≤45s，PR 阻塞门禁） |
 | `npm run smoke:full` | aggregate + tier 1 full smoke | 全量多数据源容器、License、Token 资产、发布回归、监控审计与 Agent E2E 就绪门禁 |
 | `npm run lint:codename-freeze` | platform | REQ-0260 冻名静态门禁：扫描运行时与手册中的 `"Project Lucy"`、基线外 `lucy_*` 工具／调用别名、`X-Lucy-*` 头、`lucy_*` 协议顶层键与 `lucy-*` URI scheme；对比目标分支基线只减不增，基线读取失败即失败关闭。精确受控排除仅限 `scripts/gates/lint-codename-freeze.mjs` 与 `webui/config/codename-freeze-baseline.json`。配套 `npm run lint:codename-freeze:test`。规范出处：[`lucy-20261212-codename-stop-bleeding-spec.md`](../specs/lucy-20261212-codename-stop-bleeding-spec.md) SC-01 |
+| `npm run lint:neutral-modeling` / `npm run lint:neutral-modeling:test` | platform | [REQ-0343](../specs/lucy-20261228-neutral-modeling-spec.md) 禁止新增跨仓代号行，按路径和次数核对旧值。Git 夹具覆盖合法中性调用、重复、大小写和无效基准 |
 | `npm run lint:spec` | platform | spec drift checks for routes/API/skills/evals/access roles |
 | `npm run lint:spec-suite` | platform | 日常与发布 CI 的共同静态门禁。依次运行 API／路由契约、全量 Spec／Plan 形态、UAT 判定、端到端台账勾连检查与 UAT 静态防回潮门禁。状态词表、状态漏斗和常青池阶段镜像已包含在全量形态检查中 |
 | `npm run lint:uat-anti-greenwash` | platform | REQ-0317 UAT 静态防回潮门禁：递归扫描 `scripts/uat/**/*.{mjs,js,mts,ts,py}`（排除 `__tests__/` 与 `*.test.*`），拦截单一状态码负向排除洗绿（`status !== 502`／`!= 500`／`!== 503`，排除 `.filter(...)` 预筛与注释行）、宽泛 `.status < 500` 与裸 `docker inspect RestartCount/State.StartedAt`（无 `process-continuity-gate`／`stability-sentinel`／`req0310-continuity` 引用）；唯一行内豁免语法 `// anti-greenwash-allow: <rule> (<non-empty reason>)`（Python 用 `#`）。已治理 5 文件与新增脚本零基线豁免，存量历史脚本冻结在只减不增基线 `scripts/lint/uat-anti-greenwash-baseline.json`，原脚本修复后报 `STALE` 强制清理。配套 `npm run lint:uat-anti-greenwash:test`。规范出处：[`lucy-20261225-req0317-uat-greenwash-and-continuity-gate-spec.md`](../specs/lucy-20261225-req0317-uat-greenwash-and-continuity-gate-spec.md) `SC-08` |
@@ -345,6 +346,7 @@ Full eval should run in an environment with:
 
 | Job | Commands |
 |---|---|
+| spec-checks（REQ-0343） | `npm run lint:neutral-modeling` 与 `npm run lint:neutral-modeling:test`。PR 用目标 SHA，推送用推送前 SHA，定时及手动用父提交。基准不可读则阻断 |
 | readyz-diagnostic-repro（人工，当前无CI job） | 上述Python命令；仅在委托人授权的隔离本机执行；不能签署整套F61/F62/F63或发布PASS |
 | core-availability-1883-soak（人工，当前无CI job） | 上述正式1800秒／12周期或显式calibration入口；仅同次授权的具名资源与合成数据，CPU短采样／真实I/O故障另窗、全部失败保留；不签整套UAT或发布PASS；离线工具回归仅local，无新增CI job |
 | ci-scope / ci-required | 计算适用档，核对选择回执、分片回执与所有作业结果。缺失、取消、跳过、失败均阻断 |

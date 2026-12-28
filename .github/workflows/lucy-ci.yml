@@ -163,6 +163,11 @@ jobs:
       - run: npm run lint:handbook-coverage
       - run: npm run lint:handbook-tool-surface
       - run: npm run lint:handbook-anchors
+      - name: Neutral modeling identifiers (REQ-0343)
+        env:
+          IDENTIFIER_BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD^' }}
+        run: npm run lint:neutral-modeling
+      - run: npm run lint:neutral-modeling:test
       - name: Codename freeze gate
         env:
           LUCY_CODENAME_FREEZE_BASE: ${{ github.event.pull_request.base.sha || github.sha }}

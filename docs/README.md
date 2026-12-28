@@ -1,5 +1,7 @@
 # docs/ 文档地图
 
+- REQ-0343 · P1 跨仓工程治理 · S1｜[建模协议去代号与防回退](specs/lucy-20261228-neutral-modeling-spec.md) · [实施计划](plans/lucy-20261228-neutral-modeling-plan.md) · [需求](backlog/entries/REQ-0343-neutral-modeling.md)
+
 客户镜像与离线交付：[统一出包 SOP](runbooks/lucy-customer-image-delivery-sop.md) · [逐批执行清单](runbooks/lucy-customer-image-delivery-checklist.md) · [自动化入口](../scripts/release/delivery.py)。
 
 - [上游只读 API 直连与 MCP 问数 Spec](specs/lucy-20261227-api-source-mcp-spec.md) · REQ-0207 · v0.47.0 核心候选 · S4.2｜UAT 返工 · [S2 终审](reviews/2026-12-27-req0207-api-source-mcp-s2-review.md) · [需求](backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md) · [Plan](plans/lucy-20261227-api-source-mcp-plan.md) · [UAT](qa/uat/suites/api-source-mcp/suite.md) · [跑次](qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-segments.md)
