@@ -81,7 +81,8 @@ export type SessionProfileResolution =
 
 export function resolveRequestToolProfile(
   sessionId: string | undefined | null,
-  rawHeader: string | string[] | undefined
+  rawHeader: string | string[] | undefined,
+  pinned?: ToolProfile
 ): SessionProfileResolution {
   const parsed = parseToolProfileHeader(rawHeader);
   if (!parsed.ok) return parsed;
@@ -96,7 +97,7 @@ export function resolveRequestToolProfile(
     }
     return { ok: true, profile: bound };
   }
-  return { ok: true, profile: parsed.profile };
+  return { ok: true, profile: parsed.explicit ? parsed.profile : pinned ?? parsed.profile };
 }
 
 export function appendLegacySkillAliasBridge(

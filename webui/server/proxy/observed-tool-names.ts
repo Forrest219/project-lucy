@@ -34,10 +34,12 @@ export function rememberObservedToolNames(
 export function recallObservedToolNames(
   identityId: string,
   tokenHash: string,
-  policyVersion: string
+  policyVersion: string,
+  invalidateOnChange = false
 ): string[] | undefined {
   const entry = observed.get(key(identityId, tokenHash));
-  if (!entry || entry.policyVersion !== policyVersion) return undefined;
+  if (!entry) return undefined;
+  if (entry.policyVersion !== policyVersion) return invalidateOnChange ? [] : undefined;
   return entry.names;
 }
 

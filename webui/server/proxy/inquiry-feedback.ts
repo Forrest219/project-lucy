@@ -1,3 +1,4 @@
+import { currentTraceContext } from "./audit-trace-context.js";
 /**
  * REQ-0259 数据问询失败解释与恢复指引 —— 纯函数反馈模块。
  *
@@ -1245,6 +1246,8 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
 
   }
   if (traceId) feedback.traceId = traceId;
+  const guidance = currentTraceContext()?.guidance;
+  if (guidance) feedback.userAction = guidance.text(feedback.userAction);
   return freezeGeneratedFeedback(feedback);
 }
 

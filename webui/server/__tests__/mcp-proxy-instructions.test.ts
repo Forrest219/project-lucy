@@ -764,7 +764,12 @@ async function filteredBasicInstructions(port: number, token: string = TOKEN): P
   const guide = mcp.databaseQueryGuide(visible, "canonical");
   if (visible.has("data_query_run")) expect(guide).toMatch(/source\.measure.*source\.segment/);
   else expect(guide).toBe("");
-  return mcp.filterInstructionToolReferences(mcp.buildBasicInstructions() + guide, visible);
+  // The fixture grants definition reads but no freshness or upstream discovery methods.
+  const input = (mcp.buildBasicInstructions() + guide)
+    .replace(/\b(?:lucy_freshness|entity_details|discover_data|dictionary_search)\b/g, "a tool listed in tools/list");
+  const mapping = visible.has("data_schema_get") ? " lucy_read_source → data_schema_get" : "";
+  return mcp.filterInstructionToolReferences(input, visible) +
+    "\nLegacy alias bridge: old terms are references only. Use only names in tools/list." + mapping;
 }
 
 const SOURCE_LINE = "mysql-aliyun.dataforai.superstore_orders";
@@ -1655,7 +1660,10 @@ describe("P1-77 B1 / SC-08：C1–C4／C6 同源注入到各指引分支", () =>
       expect(instructionSelfReference(text)).toBe(false);
       expect((await waitForAuditRow("sc03-integration")).outcome).toBe("ok");
       const visible = await listedToolNames(proxyPort, TOKEN_INTEGRATION);
-      const named = text.match(/\b(?:lucy_[a-z0-9_]+|metric_search|metric_get|wiki_search|wiki_read|connection_list|kx_catalog|sl_read_source|sl_query)\b/g) ?? [];
+      const [body, bridge, ...extra] = text.split("\nLegacy alias bridge: ");
+      expect(extra).toEqual([]);
+      expect(bridge).toBe("old terms are references only. Use only names in tools/list. lucy_read_source → data_schema_get");
+      const named = body.match(/\b(?:lucy_[a-z0-9_]+|metric_search|metric_get|wiki_search|wiki_read|connection_list|kx_catalog|sl_read_source|sl_query)\b/g) ?? [];
       expect(named.filter((name) => !visible.has(name))).toEqual([]);
     } finally {
       await closeAll(upstream, server);

@@ -124,11 +124,11 @@ import {
   upstreamSessionOwner
 } from "./upstream-session.js";
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
+import { ToolGuidance } from "../mcp/tool-guidance.js";
 import { emptyIdentity, identifyCall } from "../mcp/tool-identity.js";
 import { TOOL_REGISTRY, canonicalizeToolName, formatToolNameForSession, type ToolProfile } from "../mcp/tool-registry.js";
 import {
   MCP_TOOL_PROFILE_HEADER,
-  appendLegacySkillAliasBridge,
   bindSessionToolProfile,
   getSessionToolProfile,
   projectToolsListForProfile,
@@ -3676,6 +3676,7 @@ async function detailFailureData(identity: Identity, args: unknown, reason: Lucy
   }
   const calls: Array<{ tool: string; arguments: Record<string, unknown> }> = [];
   const listed = new Set(await allowedToolNames(identity).catch(() => []));
+  currentTraceContext()?.setGuidanceGrants?.([...listed]);
   if (typeof record.connectionId === "string" && parts) {
     const candidates = [
       { tool: "lucy_read_source", arguments: { connectionId: record.connectionId, sourceName: parts.source } },
@@ -3684,7 +3685,11 @@ async function detailFailureData(identity: Identity, args: unknown, reason: Lucy
     for (const candidate of candidates) {
       if (!listed.has(candidate.tool)) continue;
       const decision = await aclCheck(identity, candidate.tool, candidate.arguments).catch(() => null);
-      if (decision?.allowed) calls.push(candidate);
+      if (decision?.allowed) {
+        const scope = currentTraceContext()?.guidance;
+        const safe = scope ? scope.suggest(candidate.tool, candidate.arguments) : candidate;
+        if (safe) calls.push(safe);
+      }
     }
   }
   const objectType =
@@ -4874,22 +4879,21 @@ export function filterInstructionToolReferences(
   });
 }
 
-export async function sessionListedToolNames(
+async function sessionGuidance(
   identity: Identity,
   sessionId?: string | null,
   profile: ToolProfile = "canonical"
-): Promise<Set<string>> {
+): Promise<ToolGuidance> {
   const rawVisible = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
   const beginVisibility = await resolveBeginListVisibility(identity, sessionId, undefined).catch(() => ({ hideBegin: true, canRegister: false }));
   if (beginVisibility.hideBegin) rawVisible.delete(BEGIN_QUESTION_TOOL);
   if (beginVisibility.canRegister) rawVisible.add(BEGIN_QUESTION_TOOL);
   if (budgetEscapeToolReachable(rawVisible)) rawVisible.add("lucy_continue_question");
-  if (profile === "legacy") return rawVisible;
-  const projected = new Set<string>();
-  for (const name of rawVisible) {
-    projected.add(formatToolNameForSession(name, "canonical"));
-  }
-  return projected;
+  return new ToolGuidance(profile, rawVisible);
+}
+
+export async function sessionListedToolNames(identity: Identity, sessionId?: string | null, profile: ToolProfile = "canonical") {
+  return (await sessionGuidance(identity, sessionId, profile)).listed;
 }
 
 export function databaseQueryGuide(visible: ReadonlySet<string>, profile: ToolProfile): string {
@@ -4907,8 +4911,8 @@ async function instructionsForSession(
   profile: ToolProfile = "canonical"
 ): Promise<string | undefined> {
   if (!text) return text;
-  const visible = await sessionListedToolNames(identity, sessionId, profile);
-  return filterInstructionToolReferences(text + databaseQueryGuide(visible, profile), visible, profile);
+  const scope = await sessionGuidance(identity, sessionId, profile);
+  return [scope.text(text + databaseQueryGuide(scope.listed, profile)), scope.bridge()].filter(Boolean).join("\n");
 }
 
 function instructionsInjectionEnabled(): boolean {
@@ -5387,6 +5391,13 @@ function applyFailureFeedback(
 }
 
 /** 失败信封的最终序列化入口（返回字符串）。 */
+function projectBudgetStep<T extends { action: string }>(step: T) {
+  const guidance = currentTraceContext()?.guidance;
+  if (!guidance || step.action !== "lucy_continue_question") return step;
+  const call = guidance.suggest(step.action);
+  return call ? { ...step, action: call.tool } : { action: "refresh_tools_list" };
+}
+
 function renderFailureBody(
   envelope: unknown,
   context: InquiryFeedbackContext,
@@ -7091,6 +7102,14 @@ function withLucyResultMeta(
       reachabilityGates
     });
     if (nextStep) {
+      const guidance = currentTraceContext()?.guidance;
+      if (guidance) {
+        const options = nextStep.next_tools;
+        nextStep.next_tools = guidance.names(options);
+        if (!nextStep.next_tools.length) nextStep.hint = "请停止调用并刷新工具清单，核对授权、粒度、期间与过滤条件。";
+        else if (options.includes("lucy_freshness") && guidance.suggest("lucy_freshness"))
+          nextStep.hint += guidance.text(" 核对新鲜度时使用 lucy_freshness。");
+      }
       const content = Array.isArray(resultRecord.content) ? resultRecord.content : [];
       const first = content[0] as { type?: string; text?: string } | undefined;
       const originalText = first && typeof first.text === "string" ? first.text : undefined;
@@ -7865,6 +7884,7 @@ async function writeLucySemanticResponse(
         : ([] as string[]);
       let reachabilityGates: Omit<NextToolReachabilityGates, "allowedTools"> | undefined;
       if (shouldResolveVisibleTools) {
+        currentTraceContext()?.setGuidanceGrants?.(visibleTools);
         const primaryRef = sourceRefs[0];
         const targetConn = options.connectionId || toolConnectionId(toolArgs) || primaryRef?.connectionId;
         const targetSrc = primaryRef?.sourceName;
@@ -8028,7 +8048,16 @@ async function writeLucySemanticResponse(
   }
 
   // REQ-030-012 — lucy_read_source 下行列裁剪（与 Hive 共用 field-exposure-discovery）。
-  if (toolName === "lucy_read_source" && !metaFailed) {
+  if (toolName === "lucy_read_source" && !metaFailed && upstreamHttpStatus >= 400) {
+    // HTTP failures are not schema payloads, even when the upstream omitted isError.
+    // Discard every untrusted field before the common upstream failure renderer.
+    body = JSON.stringify({ jsonrpc: "2.0", id: requestId, result: {
+      ...(isPlainRecord(observedUpstreamPayload) && isPlainRecord(observedUpstreamPayload.result)
+        && observedUpstreamPayload.result.isError === true ? { isError: true } : {}),
+      content: [{ type: "text", text: "上游请求失败" }]
+    } });
+    forceJson = true;
+  } else if (toolName === "lucy_read_source" && !metaFailed) {
     try {
       const { trimDiscoveryPayload } = await import("./field-exposure-discovery.js");
       const argsRecord = toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)
@@ -8644,7 +8673,7 @@ async function localToolsListPayload(
   const rawTools = localToolBuilders(resolveQueryLimitPolicy(identity.workloadClass))
     .filter((local) => visibleTools.has(local.name))
     .map((local) => local.build()) as WireToolDef[];
-  const tools = projectToolsListForProfile(rawTools, profile);
+  const tools = new ToolGuidance(profile, visibleTools).descriptions(projectToolsListForProfile(rawTools, profile));
   return {
     jsonrpc: "2.0",
     id: requestId,
@@ -8720,7 +8749,7 @@ async function writeToolsListResponse(
     const applyProfileProjection = (envelope: Record<string, unknown>): Record<string, unknown> => {
       const result = envelope.result as { tools?: WireToolDef[] } | undefined;
       if (result && Array.isArray(result.tools)) {
-        return { ...envelope, result: { ...result, tools: projectToolsListForProfile(result.tools, profile) } };
+        return { ...envelope, result: { ...result, tools: new ToolGuidance(profile, visibleTools).descriptions(projectToolsListForProfile(result.tools, profile)) } };
       }
       return envelope;
     };
@@ -8761,7 +8790,8 @@ function rememberToolsListNames(identity: Identity, servedBody: string): void {
   try {
     const parsed = JSON.parse(servedBody) as { result?: { tools?: Array<{ name?: unknown }> } };
     const names = (parsed.result?.tools ?? []).map((tool) => tool.name).filter((name): name is string => typeof name === "string");
-    rememberObservedToolNames(identity.userId, identity.tokenHashPrefix ?? "", getPolicyRuntimeStatus().policyVersion, names);
+    const key = currentTraceContext()?.discoveryKey;
+    if (key) rememberObservedToolNames(key, identity.tokenHashPrefix ?? "", getPolicyRuntimeStatus().policyVersion, names);
   } catch {
     // 记录是尽力而为，不影响 tools/list 响应。
   }
@@ -9254,7 +9284,7 @@ async function handlePostTraced(
 
   let canonicalDatabaseQuery = false;
   let requestToolProfile: ToolProfile = "canonical";
-  const profileCheck = resolveRequestToolProfile(sessionId, req.headers[MCP_TOOL_PROFILE_HEADER]);
+  const profileCheck = resolveRequestToolProfile(sessionId, req.headers[MCP_TOOL_PROFILE_HEADER], identity.pinnedToolProfile);
   if (!profileCheck.ok) {
     traceContext.toolIdentity = emptyIdentity("unparsed", getSessionToolProfile(sessionId) ?? null);
     const errPayload = JSON.stringify({
@@ -9271,6 +9301,7 @@ async function handlePostTraced(
     return;
   }
   requestToolProfile = profileCheck.profile;
+  if (sessionId) traceContext.discoveryKey = JSON.stringify([identity.userId, sessionId, requestToolProfile]);
   traceContext.toolIdentity = emptyIdentity("unparsed", requestToolProfile);
 
   try {
@@ -9373,6 +9404,28 @@ async function handlePostTraced(
     }
   } catch {
     // non-JSON body; proxy as-is
+  }
+
+  if (rpcMethod === "tools/call") {
+    const version = getPolicyRuntimeStatus().policyVersion;
+    const observed = traceContext.discoveryKey
+      ? recallObservedToolNames(traceContext.discoveryKey, identity.tokenHashPrefix ?? "", version, true) : undefined;
+    traceContext.setGuidanceGrants = names => {
+      const grants = new Set(names);
+      if (budgetEscapeToolReachable(grants)) grants.add("lucy_continue_question");
+      traceContext.guidance = new ToolGuidance(requestToolProfile, grants, observed,
+        () => getPolicyRuntimeStatus().policyVersion === version);
+    };
+    traceContext.setGuidanceGrants([]);
+  }
+  const prepareGuidance = async () => {
+    const names = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
+    if (traceContext.toolIdentity.toolIdentityStatus !== "verified") {
+      const begin = await resolveBeginListVisibility(identity, requestMeta.lucySessionId, explicitTurnId);
+      if (begin.hideBegin) names.delete(BEGIN_QUESTION_TOOL);
+      if (begin.canRegister) names.add(BEGIN_QUESTION_TOOL);
+    }
+    traceContext.setGuidanceGrants?.([...names]);
   }
 
   const recordRequestAudit = (
@@ -9679,6 +9732,7 @@ async function handlePostTraced(
       if (!preChannel.allowed) {
         circuitAttempt.permit?.cancel();
         const errorMsg = preChannel.reason ?? "denied";
+        await prepareGuidance();
         const compiled = await effectivePermissions(identity).catch(() => null);
         const compilerReason = compiled && !compiled.ok
           ? formatIdentityCompilerReason(compiled.diagnostic)
@@ -9792,6 +9846,7 @@ async function handlePostTraced(
   ): Promise<void> => {
     circuitAttempt.permit?.cancel();
     const auditReason = audit?.reason ?? invalidArgumentsReason;
+    await prepareGuidance();
     const auditErrorDetail = audit?.detail ? `${auditReason}: ${audit.detail}` : auditReason;
     const tracked = await trackRejection(traceContext, auditReason);
     const queryName = formatToolNameForSession("lucy_query", requestToolProfile);
@@ -10344,6 +10399,7 @@ async function writeCertifiedRouteResponse(
       }
     );
     if (budgetDecision.action !== "allow") {
+      await prepareGuidance();
       await respond(
         {
           reason: budgetDecision.reason,
@@ -10353,7 +10409,7 @@ async function writeCertifiedRouteResponse(
                 continueToken: budgetDecision.continueToken,
                 continuable: budgetDecision.continuable,
                 // P1-74 / D4：与数据工具停机同一结构化下一步口径。
-                ...(budgetDecision.nextStep ? { next_step: budgetDecision.nextStep } : {})
+                ...(budgetDecision.nextStep ? { next_step: projectBudgetStep(budgetDecision.nextStep) } : {})
               }
             : { partial: true })
         },
@@ -10459,15 +10515,10 @@ async function unknownToolGuidance(
   identity: Identity,
   toolName: string
 ): Promise<{ text: string; payload: Record<string, unknown> }> {
-  const policyVersion = getPolicyRuntimeStatus().policyVersion;
-  const observed = recallObservedToolNames(identity.userId, identity.tokenHashPrefix ?? "", policyVersion);
-  const names = observed ?? await allowedToolNames(identity).catch(() => [] as string[]);
-  const text = ` "${toolName}" is not a tool this server provides. Do not guess tool names; `
-    + (names.length > 0 ? `use one of: ${names.join(", ")}.` : "call tools/list to see the tools available to you.");
-  return {
-    text,
-    payload: { reason: "tool_unclassified", unknownTool: toolName, availableTools: names }
-  };
+  const guidance = currentTraceContext()?.guidance;
+  const names = guidance ? [...guidance.listed].sort() : [];
+  const text = " The requested name is not a tool this server provides. Stop and refresh tools/list before choosing an authorized operation.";
+  return { text, payload: { reason: "tool_unclassified", availableTools: names } };
 }
 
 /**
@@ -10521,14 +10572,16 @@ async function buildDenialRepairPayload(
   // REQ-0278 §4.4 — Shared 4-gate reachability filter for ACL denial `data.nextTools`.
   const resolveDenialNextTools = async (candidates: readonly string[]): Promise<string[]> => {
     const actualAllowed = await allowedToolNames(identity).catch(() => [] as string[]);
+    traceContext.setGuidanceGrants?.(actualAllowed);
     const { admitReadSourceDiscovery } = await import("./field-exposure-discovery.js");
     const exposureAdmit = await admitReadSourceDiscovery({}).catch(() => ({ allow: false as const }));
-    return filterReachableNextTools(candidates, {
+    const reachable = filterReachableNextTools(candidates, {
       allowedTools: actualAllowed,
       capabilities: resolved.permissions.capabilities,
       fieldExposureHealthy: exposureAdmit.allow,
       sourcePresentAndEnabled: allow.sources.length > 0
     });
+    return currentTraceContext()?.guidance?.names(reachable) ?? reachable;
   };
 
   // REQ-0278 §4.3 — Frozen denial contracts for row-policy protected sources:
@@ -10544,7 +10597,7 @@ async function buildDenialRepairPayload(
         ? "当前数据源受行权限保护，查询不允许在 measures 中使用自定义表达式（expr）。"
         : reason === "invalid_arguments:lucy_query:filters_string_forbidden_on_scoped"
           ? "当前数据源受行权限保护，查询不允许使用字符串形态的 filters 条件，请改为结构化条件数组。"
-          : "当前数据源受行权限保护，单次 lucy_query 不支持跨多源或不受支持的查询形态。";
+          : "当前数据源受行权限保护，单次查询不支持跨多源或不受支持的查询形态。";
     const nextText = nextTools.length > 0
       ? `下一跳：${nextTools.join(" → ")}。`
       : "当前身份下暂无可用的下一步工具，请联系管理员检查角色工具授权或数据源配置。";
@@ -10950,6 +11003,7 @@ async function buildDenialRepairPayload(
       // REQ-0137 §3.5.5 — record the guard stage that produced the denial.
       if (decision.shapeMode) queryMeta = { ...queryMeta, shapeMode: decision.shapeMode };
       const errorMsg = decision.reason ?? "denied";
+      await prepareGuidance();
       const compiled = await effectivePermissions(identity).catch(() => null);
       const compilerReason = compiled && !compiled.ok
         ? formatIdentityCompilerReason(compiled.diagnostic)
@@ -11774,6 +11828,7 @@ async function buildDenialRepairPayload(
         return;
       }
       if (budgetDecision.action === "stop") {
+        await prepareGuidance();
         // A durable-store fault is NOT a spent budget. It is refused with 503
         // and recorded as an error, so a storage fault can never be read back
         // as a legitimate `budget_stopped` credential.
@@ -11821,7 +11876,7 @@ async function buildDenialRepairPayload(
           continueToken: budgetDecision.continueToken,
           continuable: budgetDecision.continuable,
           // P1-74 / D4：结构化下一步（软信封；预算终止不是权限拒绝）。
-          ...(budgetDecision.nextStep ? { next_step: budgetDecision.nextStep } : {}),
+          ...(budgetDecision.nextStep ? { next_step: projectBudgetStep(budgetDecision.nextStep) } : {}),
           ...(budgetAutoEscapes.length > 0
             ? { budgetAutoEscape: { applied: false, rounds: budgetAutoEscapes } }
             : {})
@@ -14988,6 +15043,7 @@ async function buildDenialRepairPayload(
         requestToolProfile
       );
       const responseBody = JSON.stringify(payload);
+      rememberToolsListNames(identity, responseBody);
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
       recordRequestAudit({

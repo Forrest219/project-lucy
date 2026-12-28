@@ -16,6 +16,9 @@ const SETTLE_SAFETY_MS = 5 * 60_000;
 import { emptyIdentity, handlerEntered } from "../mcp/tool-identity.js";
 export class TraceRequestContext {
   toolIdentity = emptyIdentity("unparsed");
+  guidance?: import("../mcp/tool-guidance.js").ToolGuidance;
+  discoveryKey?: string;
+  setGuidanceGrants?: (grants: readonly string[]) => void;
   enterTool(name?: string): void {
     this.toolIdentity = handlerEntered(this.toolIdentity, name);
   }

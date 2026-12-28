@@ -588,7 +588,7 @@ describe("SC-05 必然被拒的形状在转发前返回", () => {
         owner: "governance", action: "handoff", phase: "planning", executionStatus: "not_executed"
       });
       const next = out.data?.next_step as { calls: Array<{ tool: string }> };
-      expect(next.calls.map((c) => c.tool)).toEqual(["lucy_read_source"]);
+      expect(next.calls.map((c) => c.tool)).toEqual(["data_schema_get"]);
       expect(JSON.stringify(out)).not.toContain("lucy_explain_query");
       expect(seen.filter((s) => s.toolName === "sl_query")).toHaveLength(0);
       const row = await auditRow("s05-detail-no-grain");
