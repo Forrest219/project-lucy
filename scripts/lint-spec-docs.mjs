@@ -23,7 +23,7 @@
  *     docs/specs/lucy-20261107-ui-interaction-contract-gate-spec.md。grandfather 名单内的文件，
  *     在没有标记行、且状态行不含「开发授权已获得」时直接通过
  *   inventory-stage 产品线执行总账「跟进状态」须以阶段码｜开头；有主 Spec 链接时与 Spec「阶段」格一致（P1-73 v1.1）
- *   arch-align  头部「架构对齐」字段：引用编号无法识别或引用的 ADJ 裁定不存在 ⇒ 阻塞；触及总纲
+ *   arch-align  头部「架构对齐」字段：引用编号无法在正文定位或框架版本不一致 ⇒ 阻塞；触及总纲
  *     管辖面但缺字段 ⇒ 提示不阻塞（advisories）。裁定台账：docs/governance/arch-decisions.md
  *
  * 存量违规冻结在 docs/governance/spec-plan-doc-baseline.json：**基线只减不增**。
@@ -40,6 +40,9 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { checkAlignment } from "./governance/check-alignment.mjs";
+import { architecture, metadata, catalog } from "./governance/standards.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, "..");
@@ -379,63 +382,13 @@ function headerHas(text, field) {
   return new RegExp(`\\|\\s*\\*{0,2}[^|]*${field}`).test(head);
 }
 
-/** 文档头部元数据表（前 60 行）里取某字段的值；无该字段返回 null。 */
-function headerFieldValue(text, field) {
-  for (const line of text.split("\n").slice(0, 60)) {
-    const match = new RegExp(`^\\|\\s*${field}\\s*\\|\\s*(.+?)\\s*\\|\\s*$`).exec(line);
-    if (match) return match[1].trim();
-  }
-  return null;
-}
-
-const ARCH_TOKEN_PATTERNS = [
-  /^MCP\s*§\d+(?:\.\d+)*$/i,
-  /^MCP\s*ADR-\d{1,2}$/i,
-  /^MCP\s*Phase\s*\d$/i,
-  /^AUTH-\d{1,2}$/i,
-  /^治理面\s*§\d+(?:\.\d+)*$/,
-  /^AR-\d{1,2}$/i,
-  /^ADJ-\d{1,3}$/i
-];
-
 const ARCH_GOVERNED_MARKER =
   /\btools\/list\b|serverInfo|Resource URI|ToolRegistry|AUTH-\d{1,2}|ADR-\d{1,2}|权限总纲|MCP 能力体系总纲|治理面统一架构|\boriginLayer\b|AbsoluteDeny/i;
 
-/**
- * 架构对齐登记（落盘清单第 24 条）：头部「架构对齐」字段引用的总纲规则编号必须可识别，
- * 引用的 ADJ 裁定必须存在于 docs/governance/arch-decisions.md。
- */
+/** Standalone API for fixture callers. Bulk checks build a shared catalog once. */
 export function collectArchAlignViolations(relPath, text) {
-  const violations = [];
-  const value = headerFieldValue(text, "架构对齐");
-  if (value === null) return violations;
-  const tokens = value.split(/[·、；;]+/).map((token) => token.trim()).filter(Boolean);
-  if (tokens.length === 0) {
-    violations.push({ file: relPath, rule: "arch-align", message: "「架构对齐」字段存在但为空" });
-    return violations;
-  }
-  const unknown = tokens.filter((token) => !ARCH_TOKEN_PATTERNS.some((pattern) => pattern.test(token)));
-  if (unknown.length) {
-    violations.push({
-      file: relPath,
-      rule: "arch-align",
-      message: `「架构对齐」引用无法识别：${unknown.join("、")}。允许：MCP §x.x／MCP ADR-xx／MCP Phase n／AUTH-xx／治理面 §x.x／AR-xx／ADJ-xxx（分隔符：·、或；）`
-    });
-  }
-  const ledgerPath = path.join(repoRoot, "docs/governance/arch-decisions.md");
-  const ledgerText = existsSync(ledgerPath) ? readFileSync(ledgerPath, "utf8") : "";
-  for (const token of tokens) {
-    const id = /^ADJ-(\d{1,3})$/i.exec(token)?.[1];
-    if (!id) continue;
-    if (!new RegExp(`ADJ-${id}\\b`).test(ledgerText)) {
-      violations.push({
-        file: relPath,
-        rule: "arch-align",
-        message: `「架构对齐」引用的裁定 ADJ-${id} 不存在于 docs/governance/arch-decisions.md`
-      });
-    }
-  }
-  return violations;
+  const index = catalog(read);
+  return [...index.errors, ...architecture(relPath, metadata(text), index).errors];
 }
 
 /**
@@ -443,7 +396,7 @@ export function collectArchAlignViolations(relPath, text) {
  * 机器只能提示“可能相关”，最终是否涉管由评审按 DEVELOPMENT 第 24 条人工核对。
  */
 export function collectArchAlignAdvisories(relPath, text) {
-  if (headerFieldValue(text, "架构对齐") !== null) return [];
+  if (metadata(text).has("架构对齐")) return [];
   if (!ARCH_GOVERNED_MARKER.test(text)) return [];
   return [{
     file: relPath,
@@ -453,7 +406,7 @@ export function collectArchAlignAdvisories(relPath, text) {
 }
 
 /** 收集单个文档的形态违规。 */
-export function collectDocViolations(relPath, text) {
+export function collectDocViolations(relPath, text, bulk = false) {
   const violations = [];
   const isSpec = relPath.startsWith(`${SPEC_DIR}/`);
   const hs = headings(text);
@@ -508,7 +461,7 @@ export function collectDocViolations(relPath, text) {
 
   violations.push(...collectStaleStatusViolations(relPath, text));
   violations.push(...collectStatusVocabViolations(relPath, text));
-  violations.push(...collectArchAlignViolations(relPath, text));
+  if (!bulk) violations.push(...collectArchAlignViolations(relPath, text));
 
   if (hs.some((h) => /Terminology Compliance/i.test(h.title))) {
     if (!/This feature follows/.test(text)) {
@@ -580,8 +533,8 @@ export function classifyViolations(violations, baselineEntries, trackedFiles = n
   const blocking = [];
   const warnings = [];
   for (const v of violations) {
-    if (v.rule !== "stale-status" && baselineKeys.has(`${v.file}::${v.rule}`)) continue;
-    const tracked = trackedFiles === null ? true : trackedFiles.has(v.file);
+    if (!/^(?:stale-status|alignment|arch-|ia-inventory)/.test(v.rule) && baselineKeys.has(`${v.file}::${v.rule}`)) continue;
+    const tracked = ["arch-source","alignment-history","ia-inventory"].includes(v.rule) || trackedFiles === null ? true : trackedFiles.has(v.file);
     if (tracked) blocking.push(v);
     else warnings.push(v);
   }
@@ -660,7 +613,7 @@ export function scanRepo() {
         message: `${isSpec ? "Spec" : "Plan"} 未被 ${isSpec ? SPEC_INDEX : PLAN_INDEX} 索引登记`
       });
     }
-    violations.push(...collectDocViolations(relPath, text));
+    violations.push(...collectDocViolations(relPath, text, true));
     advisories.push(...collectArchAlignAdvisories(relPath, text));
     if (isSpec) {
       const planRel = path.posix.join(PLAN_DIR, path.posix.basename(relPath).replace(/-spec\.md$/, "-plan.md"));
@@ -717,6 +670,8 @@ export function scanRepo() {
 
   const baseline = loadBaseline();
   const trackedFiles = loadTrackedFiles();
+  const alignment = checkAlignment(repoRoot, [...specFiles,...planFiles,...roadmapFiles], trackedFiles);
+  violations.push(...alignment.errors);
   const { blocking, warnings, stale } = classifyViolations(violations, baseline.entries, trackedFiles);
 
   return {
@@ -727,6 +682,7 @@ export function scanRepo() {
     stale,
     baseline,
     trackedFiles,
+    report: alignment.report,
     scanned: specFiles.length + planFiles.length + roadmapFiles.length + webuiNumbered.length
   };
 }
@@ -751,7 +707,7 @@ export function lintSingleFile(inputPath) {
     if (!specIndex.has(base)) {
       violations.push({ file: relPath, rule: "index", message: `Spec 未被 ${SPEC_INDEX} 索引登记` });
     }
-    violations.push(...collectDocViolations(relPath, text));
+    violations.push(...collectDocViolations(relPath, text, true));
     advisories.push(...collectArchAlignAdvisories(relPath, text));
     const planRel = path.posix.join(PLAN_DIR, base.replace(/-spec\.md$/, "-plan.md"));
     const planText = existsSync(path.join(repoRoot, planRel)) ? read(planRel) : null;
@@ -767,7 +723,7 @@ export function lintSingleFile(inputPath) {
     if (!planIndex.has(base)) {
       violations.push({ file: relPath, rule: "index", message: `Plan 未被 ${PLAN_INDEX} 索引登记` });
     }
-    violations.push(...collectDocViolations(relPath, text));
+    violations.push(...collectDocViolations(relPath, text, true));
     advisories.push(...collectArchAlignAdvisories(relPath, text));
   } else if (relPath.startsWith(`${ROADMAP_DIR}/`) && base !== "README.md") {
     const roadmapIndex = linkedBasenames(ROADMAP_INDEX);
@@ -795,12 +751,15 @@ export function lintSingleFile(inputPath) {
   } else if (STALE_STATUS_EXTRA.includes(relPath) || relPath.startsWith("docs/reviews/")) {
     violations.push(...collectStaleStatusViolations(relPath, text));
   }
+  const docs = [SPEC_DIR, PLAN_DIR, ROADMAP_DIR].flatMap(listMarkdown);
+  const alignment = checkAlignment(repoRoot, docs, loadTrackedFiles(), relPath);
+  violations.push(...alignment.errors);
   const { blocking } = classifyViolations(violations, baseline.entries, null);
-  return { violations, blocking, warnings: [], advisories, stale: [], baseline, scanned: 1 };
+  return { violations, blocking, report: alignment.report, warnings: [], advisories, stale: [], baseline, scanned: 1 };
 }
 
 export function formatReport(result) {
-  const lines = [];
+  const lines = [...(result.report ?? [])];
   const warnings = result.warnings ?? [];
   if (result.blocking.length) {
     lines.push("Spec/Plan doc lint FAILED — 以下为新增形态违规（基线外）：");

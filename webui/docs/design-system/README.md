@@ -4,8 +4,8 @@
 |---|---|
 | 文档名称 | Lucy WebUI Design System |
 | 文档类型 | Spec |
-| 版本 | v1.0 |
-| 撰写日期 | 2026-08-04 |
+| 版本 | v1.1 |
+| 撰写日期 | 2026-08-04（更新于 2026-12-28） |
 | 撰写人 | Codex |
 | 委托人 | zhangxingchen |
 | 基于材料 | `docs/ui-ux-feedback/README.md`、`webui/src/app/app.css`、按钮一致性修复需求 |
@@ -13,6 +13,10 @@
 | 输出位置 | `webui/docs/design-system/README.md` |
 
 本目录沉淀 Lucy WebUI 的长期设计规范，分为 Foundations、Components、Patterns 和 Governance 四层。
+
+## 覆盖范围
+
+本目录是全部 WebUI 可见面及共享组件的设计基线。管理台遵循桌面规则，公开文档站见第 21 章，独立接入页见第 99 章。版本路线图和存量整改清单只确定批次与证据，主导航入口数量不限制适用范围。
 
 ## 目录
 
@@ -28,6 +32,7 @@
 - `15-components-overlay.md`：浮层规范（Drawer / Dialog 选型、统一 Radix 基座与类名族、可达性；存量迁移目标见 §2）
 - `20-patterns-page-layout.md`：页面布局模式骨架（列表页/概览页/配置页；含 AsyncRegion、发布工作台三栏、侧栏账户菜单）
 - `16-patterns-states.md`：空状态、加载态、错误态
+- [`21-patterns-docs-site.md`](21-patterns-docs-site.md)：公开文档站分栏与断点
 - `25-new-page-blueprint.md`：新建／改版页蓝图（三类骨架、路由同步清单、提示词规范；`REQ-0123`）
 - `30-pr-compliance-template.md`：PR 的 Design System Compliance 模板
 - `99-governance.md`：规范变更流程与执行要求
@@ -42,6 +47,6 @@
 ## Viewport Policy（桌面基线）
 
 - 基线设备：`MacBook 13"` 为最低可读保障，`MacBook 14"` 为主设计靶点。
-- 默认策略：Lucy WebUI 当前版本为桌面优先，不要求移动端重排。
+- 默认策略：管理台为桌面优先，不要求移动端重排。
 - 约束策略：当窗口宽度低于“桌面最小可读宽度”时，页面应锁定桌面布局最小宽度，并通过横向滚动承载，不得继续压缩核心内容区。
 - 细则定义：阈值与容器规则见 `02-foundations-grid-spacing.md`；页面级行为见 `20-patterns-page-layout.md`。

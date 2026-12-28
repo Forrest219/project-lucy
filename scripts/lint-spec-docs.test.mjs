@@ -1205,3 +1205,149 @@ test("S0 与 S4.1/S4.2：阶段码合法、S0 禁授权口令、Spec 自身状�
   assert.equal(dupViolations.length, 1);
   assert.match(dupViolations[0].message, /REQ-0195 在常青需求池重复登记/);
 });
+
+test("REQ-0334 SC-04 非法架构定义与同名正文不能提供有效依据", () => {
+  for (const token of ["MCP §999.99", "MCP ADR-99", "MCP Phase 9", "AUTH-99", "治理面 §3.1", "AR-99", "ADJ-999", " "]) {
+    const doc = SPEC_HEADER.replace("| 状态 |", "| 架构对齐 | " + token + " |\n| 状态 |");
+    assert.ok(collectArchAlignViolations(SPEC, doc).length, token);
+  }
+});
+
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { architecture, catalog, legacyFile, metadata, registration, sources } from "./governance/standards.mjs";
+import { eventBase, impacts, migration, snapshot } from "./governance/alignment-baseline.mjs";
+import { iaFile, inventory, navFile, refinementFile } from "../webui/scripts/ia-inventory.mjs";
+
+const root334 = fileURLToPath(new URL("../",import.meta.url));
+const read334 = file => readFileSync(path.join(root334,file),"utf8");
+const intro334 = "| 字段 | 内容 |\n|---|---|\n";
+const scope334 = "| 适用域 | 不适用 |\n| 原因 | 仅修订索引 |\n| 对齐依据 | [规则](../governance/vision.md) |\n";
+const registered334 = (file, body, options={}) => {
+  const text = intro334 + body;
+  return registration({file, root:root334,text, rows:metadata(text),...options});
+};
+
+test("REQ-0334 SC-02/03 新文件、条件字段、文件边界及旧修辞", () => {
+  for (const file of [SPEC,PLAN,"docs/roadmap/lucy-20261228-sample.md"]) {
+    assert.deepEqual(registered334(file,scope334),[]);
+    assert.deepEqual(registered334(file,"",{legacy:true}),[]);
+    for (const text of ["",scope334.repeat(2),scope334.replace("仅修订索引","待填"),
+      ...["架构","产品取舍","WebUI","不适用、架构","代码"].map(s => scope334.replace("不适用",s)),
+      ...["../../missing.md","../governance/vision.md#x",path.basename(file),"../../../outside.md","/abs.md","https://example.org/a.md"]
+        .map(s => scope334.replace("../governance/vision.md",s))
+    ]) assert.ok(registered334(file,text).length, text);
+    assert.ok(registered334(file,scope334,{tracked:new Set()}).length);
+    assert.deepEqual(registered334(file,scope334.replace("不适用","WebUI") +
+      "| 设计章节 | [颜色](../../webui/docs/design-system/01-foundations-color.md) |"),[]);
+    const product = scope334.replace("不适用","产品取舍");
+    assert.deepEqual(registered334(file,product+"\n## 产品取舍\n任务：问数\n取舍：延后页面\n可验证结果：合法查询有回执"),[]);
+  }
+  const realSpec = "docs/specs/lucy-20261228-core-standards-spec.md";
+  const realPlan = "docs/plans/lucy-20261228-core-standards-plan.md";
+  const inherit = scope334.replace("不适用","产品取舍").replace("../governance/vision.md","../specs/"+path.basename(realSpec));
+  assert.deepEqual(registered334(realPlan,inherit,{paired: f=>f===realSpec}),[]);
+  assert.ok(registered334(realPlan,inherit,{paired:()=>false}).length);
+});
+
+test("REQ-0334 SC-05/06 正式定义、诱饵、版本及双向反查", () => {
+  const index = catalog(read334);
+  assert.deepEqual(index.errors,[]);
+  const valid = metadata(intro334+"| 架构对齐 | mcp §6.3、MCP Phase 1；AUTH-06;AR-04 · ADJ-004 |\n\n| 架构对齐 | AR-99 |");
+  assert.deepEqual(architecture(SPEC,valid,index).errors,[]);
+  const defects = [
+    ["AR", s=>s.replace("v0.10-draft","v99.99")],
+    ["MCP", s=>s+"\n## 6. 重复标题"],
+    ["AUTH", ()=>""]
+  ];
+  for (const [kind,change] of defects) {
+    const modified = catalog(f=>f===sources[kind] ? change(read334(f)) : read334(f));
+    assert.ok(modified.errors.length, kind);
+  }
+  const decoys = "\n~~~text\n### 5.3 fake\n~~~\n<!-- ### 5.3 fake -->\n## 修订记录\n### 5.3 fake\n| AUTH-99 | fake |\n";
+  const altered = f => f===sources.MCP ? read334(f)+decoys : read334(f);
+  assert.equal(catalog(altered).definitions.has("MCP§5.3"),false);
+  const old = new Map(Object.values(sources).map(f=>[f,read334(f)]));
+  old.set(SPEC,intro334+"| 架构对齐 | MCP §6.3 |");
+  for (const change of [s=>s.replace("### 6.3 ","### 6.99 "), s=>s+"\n语义改动"]) {
+    const read = f=>f===sources.MCP ? change(read334(f)) : read334(f);
+    const next = catalog(read);
+    const report = impacts(old,read,next,[{owner:sources.MCP,key:"MCP§5",file:PLAN,line:4}]).join("\n");
+    assert.ok(report.includes(SPEC) && report.includes(PLAN));
+    if (read(sources.MCP).includes("### 6.99 ")) assert.match(report,/-MCP§6\.3.*\+MCP§6\.99/);
+  }
+  for (const f of ["docs/specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md",
+    "docs/plans/lucy-20261203-ops-config-assistant-semantic-publish-plan.md",
+    "docs/specs/lucy-20261203-ops-full-config-assistant-program-spec.md"]) {
+    const doc = read334(f);
+    assert.deepEqual(architecture(f,metadata(doc),index).errors,[]);
+    const broken = doc.replace(/^\| 架构对齐 .*$/m,"| 架构对齐 | MCP §5.3 · 治理面 §3.1 |");
+    assert.equal(architecture(f,metadata(broken),index).errors.length,2);
+  }
+});
+
+test("REQ-0334 SC-08 同数量替换、动态表达式、重复和缺少路由均失败", () => {
+  assert.deepEqual(inventory(read334),[]);
+  for (const [file,from,to] of [
+    [navFile,'to: "/overview"','to: "/other"'],[navFile,'to: "/overview"','to: route()'],
+    [navFile,"topLevelEntry,","topLevelEntry, topLevelEntry,"],[navFile,"topLevelEntry,",""],
+    [iaFile,"| 运行状态 | 系统概览 |","| 访问治理 | 系统概览 |"],
+    [refinementFile,"运行状态（4）","运行状态（3）"],[refinementFile,"系统概览、调用监控","调用监控、调用监控"]
+  ]) assert.equal(inventory(f=>f===file ? read334(f).replace(from,to) : read334(f)).length,1,from);
+});
+
+test("REQ-0334 SC-10 文档站分栏互斥且覆盖边界值（仅规范）", () => {
+  const doc = read334("webui/docs/design-system/21-patterns-docs-site.md");
+  const ranges = [...doc.matchAll(/^\| (?:(\d+) < )?w (≤|>) (\d+) \| (\d+) \|/gm)];
+  assert.equal(ranges.length,3);
+  for (const [width, expected] of [[1024,1],[1024.5,2],[1025,2],[1240,2],[1241,3]]) {
+    const hits = ranges.filter(([,min,op,max]) => (!min || width>Number(min)) &&
+      (op==="≤" ? width<=Number(max) : width>Number(max)));
+    assert.deepEqual(hits.map(m=>Number(m[4])),[expected]);
+  }
+});
+
+test("REQ-0334 SC-11 首次冻结、清单只减、撤销架构、同文件新错", () => {
+  const old = intro334 + "| 架构对齐 | AUTH-06 |";
+  const state = (t)=>new Map([[SPEC,{rows:metadata(t)}]]);
+  const base = new Map([[SPEC,old]]);
+  const list = JSON.stringify([SPEC]);
+  assert.deepEqual(migration(state(old),base,list).errors,[]);
+  base.set(legacyFile,list);
+  assert.ok(migration(state(old),base,JSON.stringify([PLAN])).errors.length);
+  assert.ok(migration(state(intro334),base,list).errors.length);
+  assert.ok(migration(state(old+"\n"+scope334),base,list).errors.length);
+  assert.deepEqual(migration(state(old+"\n"+scope334),base,"[]").errors,[]);
+  assert.ok(registered334(SPEC,"| 适用域 | 架构 |",{legacy:true}).length);
+  assert.ok(collectArchAlignViolations(SPEC,old.replace("06","99")).length);
+  assert.equal(classifyViolations([{file:SPEC,rule:"arch-align"}],[{file:SPEC,rule:"arch-align"}]).blocking.length,1);
+});
+
+test("REQ-0334 SC-11 真实 Git 快照验证四种事件与缺少基线", t => {
+  const dir=mkdtempSync(path.join(tmpdir(),"lucy-core-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const git=(...args)=>execFileSync("git",args,{cwd:dir,encoding:"utf8",stdio:["ignore","pipe","pipe"]}).trim();
+  git("init","-q","--template=");
+  mkdirSync(path.join(dir,"docs/specs"),{recursive:true});
+  const commit=(value,...parents)=>{
+    writeFileSync(path.join(dir,SPEC),value);
+    git("add",SPEC);
+    const hash=git("-c","user.name=Fixture","-c","user.email=fixture@example.org","commit-tree",git("write-tree"),...parents.flatMap(p=>["-p",p]),"-m","fixture");
+    git("update-ref","HEAD",hash);
+    return hash;
+  };
+  const first=commit("one");
+  const eventPath=path.join(dir,"payload.json");
+  writeFileSync(eventPath,JSON.stringify({before:first,pull_request:{base:{sha:first}}}));
+  const run=(name,sha)=>snapshot(dir,{GITHUB_ACTIONS:"true",GITHUB_EVENT_NAME:name,GITHUB_SHA:sha,GITHUB_EVENT_PATH:eventPath});
+  for (const name of ["schedule","workflow_dispatch"]) assert.throws(()=>run(name,first));
+  const second=commit("two",first);
+  for (const name of ["schedule","workflow_dispatch"]) assert.equal(run(name,second).sha,first);
+  const third=commit("three",first);
+  const merge=commit("four",second,third);
+  for (const name of ["schedule","workflow_dispatch"]) assert.equal(run(name,merge).files.get(SPEC),"two");
+  for (const name of ["push","pull_request"]) assert.equal(run(name,merge).files.get(SPEC),"one");
+  assert.equal(eventBase("merge_group",{merge_group:{base_sha:second}}),second);
+  writeFileSync(eventPath,"{}");
+  for (const name of ["push","pull_request"]) assert.throws(()=>run(name,merge));
+});
