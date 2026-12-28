@@ -10722,7 +10722,7 @@ async function buildDenialRepairPayload(
           ...(failure.data ?? {})
         }
       }
-    }, { origin: "local", reason: failure.reason, traceId });
+    }, { origin: "local", reason: failure.reason, traceId }, { visiblePrefix: failure.repair });
     res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
     res.end(responseBody);
     recordRequestAudit({
