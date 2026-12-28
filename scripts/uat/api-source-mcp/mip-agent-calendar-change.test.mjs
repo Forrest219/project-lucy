@@ -214,3 +214,38 @@ test("monthly summary rejects shifted columns, borrowed rates, ambiguous periods
   const rounded=withSummary();rounded[2].answer=rounded[2].answer.replaceAll("32.1%","32.2%");
   assert.equal(calendarChange(rounded,data,truth),false);
 });
+
+test("arrow lists bind both months, amounts, signed rate and sales difference to one row",()=>{
+  const t=make();
+  const title=`和上月（2025 年 11 月）相比，12 月销售额**下滑约 ${pct.slice(1)}%**，具体对比如下：`;
+  const difference=fmt(nov-dec);
+  const row=`- 销售额：${fmt(nov)} → ${fmt(dec)}，减少 ${difference}（**${pct}%**）`;
+  const line="- 订单数：27 → 22，减少 5（**-18.5%**）";
+  const other="- 客单价（销售额/订单数）：1,327.79 → 1,106.58，减少 221.21（**-16.7%**）";
+  const check=(parts,expected=false)=>{
+    t[2].answer=parts.join("\n");
+    assert.equal(roundedChange(t[2].answer,nov,dec),false);
+    assert.equal(signedMoM(t[2].answer,nov,dec),false);
+    assert.equal(calendarChange(t,data,truth),expected,parts.join(" "));
+  };
+  check([title,"",row,line,other,"12 月数据截止期未校验，实际降幅可能小于此值。"],true);
+  check([title,row,line,other.replace("，减少 221.21","")],true);
+  const comparison="2025 年 12 月环比 11 月呈双降：";
+  const decline=row.split("（")[0]+",下降约 "+pct.slice(1)+"%";
+  check([comparison,decline,line],true);
+  check([comparison,decline.replace("下降","增长"),line]);
+  check([comparison,decline.replace("32.1","32.2"),line]);
+  check([title,line,row.replace(pct,pct.replace("-","−"))],true);
+  for(const bad of [title.replace("11 月","10 月"),title.replace("2025","2024"),
+    title.replace("12 月","11 月"),title.replace("下滑","上升"),title.replace("下滑","并未下滑"),
+    title.replace(pct.slice(1),"32.2")])check([bad,row,line]);
+  for(const bad of [row.replace(fmt(nov),fmt(dec)),row.replace(fmt(dec),fmt(nov)),
+    row.replace(difference,fmt(nov-dec+0.01)),row.replace("减少","增加"),row.replace(pct,pct.slice(1)),
+    row.replace(pct,"-32.2"),row.replace("销售额","客单价"),row.replace("→","←")])check([title,bad,line]);
+  check([title,line.replace("-18.5",pct),other]);
+  check([title,row,line,row]);
+  check([title,row,line,"更正，销售额上涨 3%。"]);
+  check([title.replace("32.1","32.2"),row.replace("-32.1","-32.2"),line]);
+  t[0].payloads=[];
+  check([title,row,line]);
+});

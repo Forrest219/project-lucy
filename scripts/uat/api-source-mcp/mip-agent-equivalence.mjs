@@ -3,6 +3,7 @@
 import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {isDeepStrictEqual as same} from "node:util";
+import {conditionalReturns} from "./mip-agent-conditional-returns.mjs";
 import {returnProjection} from "./mip-agent-return-proof.mjs";
 import {activeQuery,owner} from "./mip-agent-active-segment.mjs";
 import {digest,grade} from "./mip-agent-oracle.mjs";
@@ -96,6 +97,13 @@ function inspect(){
     if(!verdict.absent.length&&questionRef==="QB-FOLLOW-03"&&verdict.failures.includes("returns_query")&&
       !verdict.failures.includes("returns_answer")&&turns[1].payloads.some(p=>returnProjection(p,data,truth)))
       equivalents.push("returns_query");
+    if(!verdict.absent.length&&questionRef==="QB-FOLLOW-03"){
+      for(const [i,key] of [[1,"returns"],[2,"return_manager"]]){
+        if(verdict.failures.includes(key+"_query")&&!verdict.failures.includes(key+"_answer")&&
+          !equivalents.includes(key+"_query")&&turns[i].payloads.some(p=>
+            conditionalReturns(p,data.conditionalReturns,truth,i===2)))equivalents.push(key+"_query");
+      }
+    }
     samples.push({scenarioId,sample,original:verdict.outcome,equivalents});
   });
   if(!same(report,JSON.parse(prior))||report.verifiedSessions!==15||samples.length!==15||

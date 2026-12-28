@@ -10,6 +10,8 @@ import { evaluate } from "./mip-agent-replay.mjs";
 // months are rows, only calendarChange can bind the percentage to its column.
 // Preserve the original comma-level matching inside eligible statements.
 export function salesChangeFragments(answer){
+  // A multi-metric sales arrow must pass the full dated comparison.
+  if(/[→←]/.test(answer)&&/销售额/.test(answer))return [];
   if(!/环比|上月/.test(answer)||/^\s*\|\s*(?:\*\*)?(?:月份|\d{4}-\d{2})(?:\*\*)?\s*\|/m.test(answer))return [];
   // A new named metric ends the current statement, but commas inside
   // "sales amount, absolute decrease, rate" do not change its subject.

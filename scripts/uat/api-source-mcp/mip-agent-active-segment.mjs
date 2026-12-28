@@ -1,4 +1,5 @@
 // Follow-up audit for the fixed active_rows segment only. This never modifies a replay.
+import {conditionalReference} from "./mip-agent-conditional-returns.mjs";
 import {returnReference} from "./mip-agent-return-proof.mjs";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
@@ -41,6 +42,7 @@ export function owner(){
     const statuses=db.prepare("SELECT DISTINCT returned,is_deleted FROM superstore_returns").all();
     if(statuses.length!==1||statuses[0].returned!=="是"||statuses[0].is_deleted!==0)throw Error("return_scope_changed");
     data.returnReference=returnReference(db);
+    data.conditionalReturns=conditionalReference(db);
     data.margin=data.region;
     data.sales=data.total;
     return {seedSha256:digest(sql),activeQueriesSha256:digest(JSON.stringify(queries)),counts,data};

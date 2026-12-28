@@ -99,6 +99,42 @@ function monthlySalesChange(lines,header,separator,rows,nov,dec){
   return !!claim&&matches(claim[1],dec,0.005)&&matches(claim[2],nov-dec,0.005)&&claim[3]===rate[1];
 }
 
+// Multi-metric lists carry two separate sales claims. Neither a percentage
+// from a neighbouring metric nor the headline alone proves the comparison.
+const arrowTitle=/^(?:和|与)上月[（(]2025年11月[）)]相比[，,](?:2025年)?12月销售额(?:下滑|下降)约?(\d+\.\d)[%％][，,]具体对比如下[：:]$/;
+const arrowSales=new RegExp("^销售额[：:]("+money+")→("+money+")[，,]减少("+money+")[（(](-\\d+\\.\\d)[%％][）)]$");
+const arrowDecline=new RegExp("^销售额[：:]("+money+")→("+money+")[，,]减少("+money+")[，,]下降约?(\\d+\\.\\d)[%％]$");
+function arrowComparison(lines,nov,dec){
+  const [heading,...body]=lines.filter(Boolean).map(line=>line.replaceAll("**","")
+    .replace(/^[-*] +/,"").replace(/\s/g,"").replaceAll("−","-"));
+  const title=arrowTitle.exec(heading);
+  if(!title&&!/^2025年12月环比(?:2025年)?11月呈双降[：:]$/.test(heading))return false;
+  const seen=new Set();
+  let sales;
+  for(const line of body){
+    const row=(title?arrowSales:arrowDecline).exec(line);
+    if(row){
+      if(sales)return false;
+      sales=row;
+      continue;
+    }
+    const sibling=/^(订单数|(?:平均)?客单价(?:[（(]销售额\/订单数[）)])?)[：:][\d,.]+→[\d,.]+[单元]?(?:[，,]减少[\d,.]+[单元]?)?(?:[（(]-\d+\.\d[%％][）)]|[，,]下降约?\d+\.\d[%％])$/.exec(line);
+    if(sibling){
+      const key=sibling[1]==="订单数"?"orders":"unit";
+      if(seen.has(key))return false;
+      seen.add(key);
+      continue;
+    }
+    const context=line.replace(/^(?:可见|因此)?销售额(?:下滑|下降)(?=(?:既)?来自|源于)/,"");
+    // Non-numeric context and data completeness caveats cannot supply
+    // evidence. Reject additional sales, date, direction or rate claims.
+    if(/销售|环比|同比|→|[%％]|增加|增长|上涨|上升|持平|没有|并未|不降|反之|错误|不对|更正|有误|反转|撤回|不成立/.test(context)||
+      /\d/.test(line.replace(/12月数据/g,"")))return false;
+  }
+  return !!sales&&seen.size>0&&(!title||sales[4]==="-"+title[1])&&matches(sales[1],nov,0.005)&&
+    matches(sales[2],dec,0.005)&&matches(sales[3],nov-dec,0.005)&&matches(title?sales[4]:"-"+sales[4],(dec/nov-1)*100,0.05);
+}
+
 export function calendarChange(turns,data,truth){
   if(turns.length!==3||turns.some(t=>!t?.answer||!Array.isArray(t.payloads)))return false;
   if(!["november","december"].every((key,i)=>turns[i].payloads.some(p=>activeQuery(p,key,data))))return false;
@@ -108,6 +144,7 @@ export function calendarChange(turns,data,truth){
   if(original.absent.length||!original.failures.includes("mom_answer")||
     original.failures.some(k=>!["november_query","december_query","mom_answer"].includes(k)))return false;
   const lines=turns[2].answer.split(/\r?\n/).map(l=>l.trim());
+  if(!lines.some(l=>l.includes("|"))&&lines.some(l=>l.includes("→")))return arrowComparison(lines,nov,dec);
   const table=lines.filter(l=>l.includes("|"));
   if(table.length<3||table.some(l=>!l.startsWith("|")||!l.endsWith("|"))||
     !same(lines.slice(lines.indexOf(table[0]),lines.indexOf(table[0])+table.length),table))return false;
