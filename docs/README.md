@@ -1,5 +1,9 @@
 # docs/ 文档地图
 
+Lucy × Moz 每日分析　[价值评估](reviews/2026-12-28-lus001-value-review.md) · [联合迭代计划](roadmap/lucy-20261228-lus001-joint-iteration.md) · [端到端验收](qa/uat/suites/lus001-daily-analysis/suite.md)
+
+产品迭代参考　[用户故事库与写法](stories/README.md) · [从 Lucy 问数到 Moz 定时加工再分析](stories/LUS-001-query-to-daily-analysis.md)
+
 客户镜像与离线交付：[统一出包 SOP](runbooks/lucy-customer-image-delivery-sop.md) · [逐批执行清单](runbooks/lucy-customer-image-delivery-checklist.md) · [自动化入口](../scripts/release/delivery.py)。
 
 - [上游只读 API 直连与 MCP 问数 Spec](specs/lucy-20261227-api-source-mcp-spec.md) · REQ-0207 · v0.47.0 核心候选 · S4.2｜UAT 返工 · [S2 终审](reviews/2026-12-27-req0207-api-source-mcp-s2-review.md) · [需求](backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md) · [Plan](plans/lucy-20261227-api-source-mcp-plan.md) · [UAT](qa/uat/suites/api-source-mcp/suite.md) · [跑次](qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-segments.md)

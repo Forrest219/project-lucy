@@ -3,6 +3,12 @@
   "purpose": "验收面登记表（CONVENTIONS.md「升级验收底线（强制）」机检 SOT）。faces＝该套件主张收口必须覆盖的验证面：webui（真实前台浏览器）、mcp（MCP 面，PASS 时按风险登记 local 局部计时、linked 专项关联或 exempt 免测）、api。tier＝strict（0.35 起新套件，违规即 FAIL）／legacy（0.30 及以前存量套件，违规只告警，待整改翻 strict）。维护规则：新套件登记 INDEX 时必须同步登记本表；faces 升级（如补浏览器臂）后同步改本表并把 tier 定为 strict。",
   "owner": "docs/qa/uat/CONVENTIONS.md「升级验收底线（强制）」",
   "suites": {
+    "UAT-SUITE-LUS001-DAILY-ANALYSIS": {
+      "dir": "lus001-daily-analysis",
+      "faces": ["webui", "api", "mcp"],
+      "tier": "strict",
+      "mip": {"status": "local", "reason": "登记联合正确性与真实入口计时对照。实施涉及共享缓存、权限或调度热路径时按实际差异升级专项。"}
+    },
     "UAT-SUITE-REQ0342-MODELING-OBSERVATION": {
       "dir": "req0342-modeling-observation",
       "faces": ["webui", "api", "mcp"],
