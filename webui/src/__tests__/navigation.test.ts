@@ -6,7 +6,6 @@ import { NAV_ICONS } from "../app/navIcons";
 import {
   findGroupIdForPathname,
   navGroups,
-  visibleNavGroups,
   topLevelEntry,
   type NavIconKey,
   type NavItem
@@ -23,13 +22,12 @@ describe("navigation (shared sidebar config)", () => {
     expect(navGroups[0]?.items[0]).toBe(topLevelEntry);
   });
 
-  it("navGroups has exactly 8 first-level groups in canonical order", () => {
-    expect(navGroups.length).toBe(8);
+  it("navGroups has exactly 7 first-level groups in canonical order", () => {
+    expect(navGroups.length).toBe(7);
     const titles = navGroups.map((g) => g.title);
     expect(titles).toEqual([
       "运行状态",
       "数据接入",
-      "数据加工",
       "业务上下文",
       "语义发布",
       "质量评测",
@@ -38,23 +36,12 @@ describe("navigation (shared sidebar config)", () => {
     ]);
   });
 
-  it("only exposes readable observation pages and highlights their details", () => {
-    expect(visibleNavGroups([])).toHaveLength(7);
-    expect(visibleNavGroups(["run.read"])).toHaveLength(7);
-    expect(visibleNavGroups(["product.read"])[2].items.map(i => i.label)).toEqual(["数据产品"]);
-    expect(visibleNavGroups(["product.read", "run.read"])).toEqual(navGroups);
-    for (const path of ["/modeling/products/p012", "/modeling/runs/r_1"]) {
-      expect(findGroupIdForPathname(path)).toBe("data-modeling");
-    }
-  });
-
   it("every group has a unique stable id", () => {
     const ids = navGroups.map((g) => g.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
       "runtime-status",
       "connections",
-      "data-modeling",
       "semantic-modeling",
       "publish",
       "evaluation",
@@ -84,16 +71,16 @@ describe("navigation (shared sidebar config)", () => {
     expect(new Set(iconKeys).size).toBe(iconKeys.length);
   });
 
-  it("navGroups contains 30 second-level items in total", () => {
+  it("navGroups contains 28 second-level items in total", () => {
     const totalItems = navGroups.reduce((sum, g) => sum + g.items.length, 0);
-    expect(totalItems).toBe(30);
+    expect(totalItems).toBe(28);
   });
 
   it("flat sidebar entries match Spec 143 Runtime Status IA", () => {
     const flat: Array<Pick<NavItem, "id" | "label" | "to"> & { group: string }> = navGroups.flatMap(
       (g) => g.items.map((item) => ({ group: g.title, id: item.id, label: item.label, to: item.to }))
     );
-    expect(flat.length).toBe(30);
+    expect(flat.length).toBe(28);
     expect(flat).toEqual([
       { group: "运行状态", id: "overview", label: "系统概览", to: "/overview" },
       { group: "运行状态", id: "ops-calls", label: "调用监控", to: "/ops/calls" },
@@ -101,8 +88,6 @@ describe("navigation (shared sidebar config)", () => {
       { group: "运行状态", id: "admin-ops-steps", label: "运维步骤", to: "/admin/ops-steps" },
       { group: "数据接入", id: "connections-overview", label: "连接概览", to: "/connections" },
       { group: "数据接入", id: "connections-enabled-tables", label: "启用表范围", to: "/connections/enabled-tables" },
-      { group: "数据加工", id: "modeling-products", label: "数据产品", to: "/modeling/products" },
-      { group: "数据加工", id: "modeling-runs", label: "加工运行", to: "/modeling/runs" },
       { group: "业务上下文", id: "semantic-catalog", label: "语义资产", to: "/catalog" },
       { group: "业务上下文", id: "semantic-wiki", label: "业务 Wiki", to: "/wiki" },
       { group: "业务上下文", id: "semantic-skills", label: "业务 Skill", to: "/skills" },
@@ -173,8 +158,6 @@ describe("navigation (shared sidebar config)", () => {
       "ops-calls": "准实时查看 MCP 工具调用量、成败与请求时效。",
       "connections-overview": "管理数据库连接、Schema 与 Schema Manifest，并查看连通性和本地目录同步状态。",
       "connections-enabled-tables": "配置各连接进入语义层的表范围，并审阅保存前变更。",
-      "modeling-products": "查看数据产品、发布状态和数据时效。",
-      "modeling-runs": "追踪加工进度，定位失败步骤和日志。",
       "semantic-catalog": "管理表、字段、指标、分群与关联等结构化语义资产。",
       "semantic-wiki": "管理业务口径、指标说明与分析指引等业务文档。",
       "semantic-skills": "查看受治理的业务 Skill 资产及其发布状态与角色授权。",

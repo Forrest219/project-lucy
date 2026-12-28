@@ -8,8 +8,6 @@ import { PublishBatchPlanPanel } from "../../components/semantic-assets/PublishB
 import { PublishRecentReleases } from "../../components/semantic-assets/PublishRecentReleases";
 import { PublishSyncConfirmDrawer } from "../../components/semantic-assets/PublishSyncConfirmDrawer";
 import { DetailSyncGuidanceBanner } from "../../components/semantic-assets/DetailSyncGuidanceBanner";
-import { DataModelingStagingSlot } from "../../components/DataModelingStagingSlot";
-import { DataModelingStatusSlot } from "../../components/DataModelingStatusSlot";
 import { apiGet, apiPost } from "../../lib/apiClient";
 import { queryKeys } from "../../lib/queryKeys";
 import { buildObjectDetailSearch } from "../../lib/objectDetail";
@@ -306,31 +304,7 @@ export function PublishWorkbench() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [showValidationDetails, setShowValidationDetails] = useState(false);
-  const [focusedStagingBatch, setFocusedStagingBatch] = useState<{ batchId: string | null; productId: string } | null>(null);
-  const requestedBatchId = searchParams.get("batch_id");
-  const requestedProduct = searchParams.get("product_id");
-  const stagingSlotRef = useRef<HTMLDivElement | null>(null);
   const autoValidatedVersion = useRef<string | null>(null);
-
-  useEffect(() => {
-    const valid = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,159}$/;
-    if (!requestedBatchId || !requestedProduct ||
-        !valid.test(requestedBatchId) || !valid.test(requestedProduct)) {
-      setFocusedStagingBatch(null);
-      return;
-    }
-    // Only the authorized I2 list can resolve both references. Never preselect ACLs.
-    setFocusedStagingBatch({ batchId: requestedBatchId, productId: requestedProduct });
-    stagingSlotRef.current?.scrollIntoView({ block: "start" });
-  }, [requestedBatchId, requestedProduct]);
-
-  const handleJumpToStagedBatch = useCallback((batchId: string | null, productId: string) => {
-    // The status and staging lists refresh independently. A new batch may not
-    // yet be in the staging list, and a second click must reopen a closed card.
-    void queryClient.invalidateQueries({ queryKey: ["data-modeling", "staging", "list"] });
-    setFocusedStagingBatch({ batchId, productId });
-    stagingSlotRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [queryClient]);
 
   const diffQuery = useQuery({
     queryKey: queryKeys.diff,
@@ -1195,12 +1169,6 @@ export function PublishWorkbench() {
               <p className="pl-notice">校验结果将显示在这里。</p>
             )}
           </section>
-
-          <DataModelingStatusSlot onJumpToStagedBatch={handleJumpToStagedBatch} />
-
-          <div ref={stagingSlotRef}>
-            <DataModelingStagingSlot focusedBatch={focusedStagingBatch} />
-          </div>
 
           <details className="grid gap-2" data-testid="publish-boundary-and-index">
             <summary className="pl-panel-title cursor-pointer">索引与边界</summary>

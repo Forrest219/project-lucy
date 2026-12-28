@@ -6,11 +6,12 @@
 | 日期 / 基线 | 2026-12-28 · Lucy main ecc00558e · Moz main 322c388 |
 | 稳定 ID | [REQ-0342](../backlog/entries/REQ-0342-modeling-ui.md) · [开发计划](../plans/lucy-20261228-modeling-observation-plan.md) · [UAT](../qa/uat/suites/req0342-modeling-observation/suite.md) |
 | 阶段 | S5 |
-| 状态 | S5｜v0.2 终稿已确权（2026-12-28 [独立终审](../reviews/2026-12-28-req0342-spec011-joint-review.md)通过）。菜单已独立确认，开发授权已获得，[隔离联调](../qa/uat/suites/req0342-modeling-observation/runs/2026-12-28-joint/report.md)后已完成[四项复验](../qa/uat/suites/req0342-modeling-observation/runs/2026-12-28-followup/report.md)，隔离配对候选 UAT PASS，发布另行判定 |
+| 状态 | S5｜0.45 已撤回 #297，主干暂缓开发。S5 仅记录原隔离配对候选验收。以下为原候选记录。v0.2 终稿已确权（2026-12-28 [独立终审](../reviews/2026-12-28-req0342-spec011-joint-review.md)通过）。菜单已独立确认，开发授权已获得，[隔离联调](../qa/uat/suites/req0342-modeling-observation/runs/2026-12-28-joint/report.md)后已完成[四项复验](../qa/uat/suites/req0342-modeling-observation/runs/2026-12-28-followup/report.md)，隔离配对候选 UAT PASS，发布另行判定 |
 | 目标版本 | —（不入既有核心分母） |
+| 2026-12-28 范围变更 | 委托人要求完整撤回 [#297](https://github.com/Forrest219/project-lucy/pull/297)，独立确认移除「数据加工」及「数据产品」「加工运行」。保留 `integration/lucy-moz` 和历史证据。下文说明原候选合同，重启须重新确权与授权。详见[撤回验证](../reviews/2026-12-28-req0342-revert.md)。 |
 | 台账号 | 无 |
 | 适用域 | 产品取舍、架构、WebUI |
-| 对齐依据 | [愿景](../governance/vision.md) §1、§5 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) · [导航批准](../../webui/docs/06-navigation-ia.md) |
+| 对齐依据 | [愿景](../governance/vision.md) §1、§5 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) · [当前导航](../../webui/docs/06-navigation-ia.md) |
 | 设计章节 | [页面蓝图](../../webui/docs/design-system/25-new-page-blueprint.md) · [交互状态](../../webui/docs/design-system/16-patterns-states.md) · [表格](../../webui/docs/design-system/11-components-data-grid.md) |
 | 架构对齐 | MCP §6.3 · AUTH-06 · 治理面 §2 · ADJ-004 · ADJ-005 |
 | 对侧 | project-moz · docs/specs/spec-011-product-run-observation.md · monitor.v1 定稿 · US-036～040 |
@@ -166,7 +167,7 @@ New terms:
 
 ## 交互合同
 
-- 路由：/modeling/products、/modeling/products/:productId、/modeling/runs、/modeling/runs/:runId、/overview、/ops/calls、/admin/ops-steps、/connections、/connections/enabled-tables、/catalog、/metrics、/publish/workbench、/publish/history、/admin/audit、/admin/config-audit
+- 路由：新路由：/modeling/products、新路由：/modeling/products/:productId、新路由：/modeling/runs、新路由：/modeling/runs/:runId、/overview、/ops/calls、/admin/ops-steps、/connections、/connections/enabled-tables、/catalog、/metrics、/publish/workbench、/publish/history、/admin/audit、/admin/config-audit
 - 基准页：/catalog
 - 一件事：从可见产品定位本次运行、对应日志及消费影响。
 - 状态：首访：展示授权范围；空：说明尚未采集或暂无记录的原因；加载：局部占位；错误：安全原因与恢复入口；0 条：清除筛选；成功：展示证据和关联跳转；部分：保留可信区块并标缺失来源
