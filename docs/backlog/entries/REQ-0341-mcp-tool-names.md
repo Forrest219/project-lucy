@@ -1,0 +1,19 @@
+# REQ-0341 MCP 工具名称统一与调用防错治理
+
+| 元数据 | 内容 |
+|---|---|
+| 稳定 ID | REQ-0341 |
+| 类型 | 跨版本工程与产品治理，目标版本 — |
+| 优先级 | P1（委托人确认，不入核心分母） |
+| 阶段 | S1｜v1.0-draft 待独立终审，未获开发授权 |
+| 授权边界 | 2026-12-28 委托人明确立项、四项全局规范、独立 Spec、计划、终审和确权。本轮止于 S2，未授权开发、迁移、上线或合并主干。 |
+
+[Spec](../../specs/lucy-20261228-req0341-mcp-tool-names-spec.md) · [实施计划](../../plans/lucy-20261228-req0341-mcp-tool-names-plan.md) · [独立终审](../../reviews/2026-12-28-req0341-independent-review.md) · [专项验收](../../qa/uat/suites/req0341-mcp-tool-names/suite.md)
+
+## 问题验证
+
+运维排查需要知道 Agent 实际请求了哪个工具。现有 [Proxy](../../../webui/server/proxy/mcp-proxy.ts#L9292)先归一化指标工具，再用内部名分派。[审计路径](../../../webui/server/proxy/mcp-proxy.ts#L8424)可记录内部名。看到 `lucy_read_source` 无法区分标准请求与旧别名请求。
+
+[初始化](../../../webui/server/proxy/mcp-proxy.ts#L4858)已有会话转换。[明细恢复](../../../webui/server/proxy/mcp-proxy.ts#L3675)、[空结果](../../../webui/server/proxy/question-experience.ts#L2092)及[纠错文案](../../../webui/server/proxy/inquiry-feedback.ts#L1111)存在旧名构造，需核验最终传输。严格宿主可能在本地阻止未列工具，直接兼容调用成功不能排除此风险。没有证据将未调用就终答、计算错误或全部历史报错归咎于审计名。
+
+若原始帧、最终回执与审计已能一一对照，且建议全可用，停止该处重复改造，补持续回归即可。验收覆盖全局注册、审计分列、按授权推荐及 CI 防回退。独立于 REQ-0339 和 REQ-0340，不变更其合同、阶段或失败记录。

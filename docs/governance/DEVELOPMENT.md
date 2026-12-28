@@ -228,6 +228,10 @@ Lucy 当前只支持**单实例、单副本**部署，不支持多个 WebUI / MC
 
 MCP能力体系总纲、权限与授权体系总纲及治理面统一架构合同共同构成产品迭代roadmap的架构框架。正文分工、批准范围、共同接口与跨域差集流程只在[产品架构框架](../roadmap/lucy-20261212-product-architecture-framework.md)维护。新增或调整跨域能力的roadmap／Spec在评审时引用相应规则、正文所有者及正反验收；不得以新草稿覆盖已确权合同，也不得将总纲发布视为实现或开发授权。第一性原理、四画像、三台账及导航独立确认仍由本文件相应条款持有。
 
+### MCP 工具名称与调用防错
+
+凡影响 MCP 发现、调用、指引、错误恢复、审计或工具文档的变更，必须遵循 [MCP 总纲 §6.6](../design/design-2026-12-11-mcp-capability-architecture-spec.md#mcp-tool-names) 的四项全局约束。设计评审和提交前按[验收规则](spec-and-ledger-governance.md#mcp-name-checks)核对。禁止将内部执行名称当作客户端调用证据。此条自 REQ-0341 立项确认生效，运行代码与新增 CI 尚待独立授权实施。
+
 ## Spec 落位规则
 
 - 仓库级 spec / 治理 / 跨模块产品视图落在 `docs/`，作为本仓库的事实来源
