@@ -312,7 +312,7 @@ Reported: 2026-12-28
 ## UX-HELP-014: 字体层级、目录缩进、行间距与段间距未统一，中文阅读节奏偏紧
 
 Status: Fixed
-Verified: 2026-12-28 (在 `webui/src/styles/features/help.css` 的 `.pl-docs-site` 作用域内统一中文正文字号 15px / 行高 1.78、H2/H3/H4 层级间距、左右目录 L2/L3/L4 阶梯缩进并移除中文分组标题 `uppercase tracking-wider`)
+Verified: 2026-12-28 (在 `webui/src/styles/features/help.css` 的 `.pl-docs-site` 作用域内统一中文正文、H2/H3/H4 层级间距、左右目录 L2/L3/L4 阶梯缩进并移除中文分组标题 `uppercase tracking-wider`；当轮初版为 15px / 1.78，同日经 MiniMax Docs 对标后的最终字阶与布局见 `UX-HELP-015` 与 `webui/docs/design-system/21-patterns-docs-site.md`)
 Route: `/help`, `/help/:pageId`
 Area: Chinese typography, TOC indentation & vertical rhythm
 Severity: P2
@@ -337,3 +337,33 @@ Reported: 2026-12-28
 1. Open `/help/system-overview` and `/help/mcp-integration` at `1440×900` and `1280×800`.
 2. Verify H1 > H2 > H3 > H4/body typography scale, consistent Chinese line-height (~1.75), and clear vertical spacing before H2/H3 headings and around tables/code blocks.
 3. Verify left sidebar group titles have no `uppercase tracking-wider` and right “On This Page” TOC visibly indents H2 < H3 < H4 with consistent line-height.
+
+## UX-HELP-015: 文档站缺少全局 docs-site 设计规范，/help 三栏、字阶、表格与代码块无统一基线
+
+Status: Verified
+Verified: 2026-12-28 (新增 `webui/docs/design-system/21-patterns-docs-site.md`；同步设计系统 README/00/02/03/20/25/99、DEVELOPMENT 标准入口、存量整改台账与 0.45 Roadmap 规范层级；在 `webui/src/styles/features/help.css` 落地 288/760/264 三栏、36px 标题、16px/1.75 正文、26/20/17 章节字阶、14px 表格、13.5px 深色代码块、14/24 侧栏与右目录；Chrome 1440×900／1024×768／640×900 实测无横向溢出，搜索「401」返回 11 条约 288ms，Tabs 切换约 182ms，复制 Markdown 约 61ms)
+Route: `/help`, `/help/:pageId`, `/help/tools`
+Area: Global design-system coverage / docs-site visual system
+Severity: P2
+Reported: 2026-12-28
+
+### Feedback
+`/help` 已是独立文档站，但全局设计系统没有 docs-site 章节：`02-foundations-grid-spacing.md` 的桌面锁定规则把 Help TOC 列为禁止叠列的反例，`03-foundations-typography.md` 只有管理台字阶；0.45 Roadmap 与存量整改台账也不作为全局设计基线。结果是 `/help` 的三栏、字阶、表格、深色代码块与响应式无法在总纲中被核对。
+
+### Evidence
+- 规范缺口：`webui/docs/design-system/README.md` 原目录无 docs-site 章节；`02-foundations-grid-spacing.md` 的布局禁令列出 Help TOC；`03-foundations-typography.md` 仅定义管理台字阶。
+- 总纲边界：`docs/roadmap/lucy-20261207-lucy-0-45-ux-ui-unification.md` 以 28 个导航入口为分母；`docs/specs/lucy-20261114-webui-uiux-remediation-spec.md` 仅在 UXR-15 保留 `/help` 表格溢出证据。
+- 视觉基线：MiniMax Docs（`platform.minimax.cn/docs/guides/models-intro`）采用白底细线、高留白、大标题、14px 表格、深色代码块与轻量目录选中态。
+
+### Expected
+1. 在全局设计系统新增 docs-site 章节，定义 `/help` 的视觉方向、三栏宽度、字阶、表格、代码块、目录、搜索、响应式与可访问性。
+2. 在 `02`、`03`、`20`、`25`、`99` 中登记 `/help` 的 docs-site 例外与引用关系，不与管理台桌面锁定混淆。
+3. 明确全局设计基线、版本 Roadmap、存量整改台账三者的层级，使 `/help` 不再落在规范空白中。
+
+### Browser Check
+1. Open `/help` and `/help/data-access-connections` at 1440×900, 1024×768 and 640×900.
+2. Verify no document-level horizontal overflow, no console errors, and the three-column / responsive layouts match `21-patterns-docs-site.md`.
+3. Verify search, segmented tabs, directory navigation and Copy Markdown remain functional.
+
+### Notes
+2026-12-28 真实浏览器核对使用系统 Chrome；规范正文见 `webui/docs/design-system/21-patterns-docs-site.md`。
