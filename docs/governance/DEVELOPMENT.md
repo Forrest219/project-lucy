@@ -32,6 +32,15 @@
 - **适用**：修改 `webui/`、`ktx.yaml`、`semantic-layer/`、`skills/`、`.ktx/` 等仓库源码与配置的任何会话
 - **不适用**：纯数据问答场景——那部分规则在 `webui/config/data-qa-instructions.md`（由 Lucy MCP Proxy 注入，见 `webui/docs/07-mcp-auth-proxy-spec.md` §4.4），不要把本文档内容同步进去
 
+<a id="problem-validation"></a>
+## 第一性原理 · 先验证问题，再扩大投入
+
+对已有能力提出缺陷、产品缺口或体验优化时，**先验证谁在什么条件下要完成什么任务、实际结果与期望有何差距，再决定是否投入产品改造**。在起草独立修复 Spec、扩大探索性测试或因验收失败追加改造前执行。所有团队成员适用，无需指定工具、模型或插件。
+
+优先复用可信记录。报错、合成用例失败、代码推演和模型判断可以触发调查。认定用户受影响要有任务依据和实际损失，认定技术根因还要有能区分主要解释的证据。先做最小对照，假设被推翻就停止据此追加投入，保留首败并重新定性。确认无需改产品也可结束本轮调查。
+
+按[准入与停止条件](spec-and-ledger-governance.md#problem-validation)执行，操作和交接见[问题验证手册](../runbooks/lucy-problem-validation/SKILL.md)。本原则不改变开发授权、安全与正确性要求、正式验收或发布门禁。
+
 ## 第一性原理：主路径可用性优先（迭代／新功能）
 
 > 触发：错题 [`docs/lessons/2026-11-16-source-ambiguity-gate-deadlock.md`](../lessons/2026-11-16-source-ambiguity-gate-deadlock.md)（P0-3 表级歧义门闩「拦得住」收口后，纯 MCP 主路径无逃生）。委托人 2026-11-16 批准写入本文件为**每一次迭代版本或功能分支开新功能时的第一性原理**。
