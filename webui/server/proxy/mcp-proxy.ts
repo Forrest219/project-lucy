@@ -1,6 +1,6 @@
 import { aggregateFailureReason, aggregateHints } from "./aggregate-recovery.js";
 import { freezeDenied, permitsMcp, recoveryDenied, recoveryIngress } from "../recovery/admission.js";
-import { dailySqlite, dailyWriterEnabled, guardDailyMcp } from "../runtime/daily-writer.js";
+import { dailyAdmissionOpen, dailySqlite, dailyWriterEnabled, guardDailyMcp } from "../runtime/daily-writer.js";
 import { preserveDorisDetailRows } from "./doris-detail-compile.js";
 import { registerInFlight, unregisterInFlight } from "../runtime/in-flight-requests.js";
 import { buildAccessLogEntry, writeAccessLogEntry } from "../runtime/http-access-log.js";
@@ -1606,10 +1606,12 @@ function recordMcpTrace(input: {
       const sampleRate = Number(process.env.LUCY_TRACE_PURGE_SAMPLE_RATE ?? 0.01);
       if (process.env.LUCY_SPLIT_READONLY_TEST !== "1" && Math.random() < sampleRate) {
         // REQ-0133 Phase C: purgeTraceEvidence is async (chunked); fire-and-forget with explicit catch.
-        purgeTraceEvidence(db, { retentionDays: TRACE_RETENTION_DAYS })
-          .catch((purgeErr) => {
+        void (async () => {
+          if (!(await dailyAdmissionOpen("background"))) return;
+          await purgeTraceEvidence(db, { retentionDays: TRACE_RETENTION_DAYS });
+        })().catch((purgeErr) => {
             console.error("[lucy-proxy] lazy trace purge failed", purgeErr);
-          });
+        });
       }
     })
     .catch((err) => {

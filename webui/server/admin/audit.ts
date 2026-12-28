@@ -5039,23 +5039,27 @@ export function registerAuditRoutes(app: FastifyInstance) {
     try {
       const loaded = await readQueryArtifact(artifactRef);
       if (!loaded) {
-        insertAccess.run(ts, actor, artifactRef, requestId ?? null, queryHash, accessLogId, "not_found", null);
+        await dailySqlite(database, "audit-meta", () => {
+          insertAccess.run(ts, actor, artifactRef, requestId ?? null, queryHash, accessLogId, "not_found", null);
+        });
         reply.code(404);
         return {
           ok: false,
           error: { code: "ERR_QUERY_ARTIFACT_NOT_FOUND", message: "query artifact file missing" }
         };
       }
-      insertAccess.run(
-        ts,
-        actor,
-        artifactRef,
-        loaded.record.requestId,
-        loaded.record.queryHash,
-        accessLogId,
-        "ok",
-        null
-      );
+      await dailySqlite(database, "audit-meta", () => {
+        insertAccess.run(
+          ts,
+          actor,
+          artifactRef,
+          loaded.record.requestId,
+          loaded.record.queryHash,
+          accessLogId,
+          "ok",
+          null
+        );
+      });
       return {
         ok: true,
         data: {
@@ -5074,7 +5078,9 @@ export function registerAuditRoutes(app: FastifyInstance) {
       const code = (error as { code?: string }).code;
       const statusCode = (error as { statusCode?: number }).statusCode ?? 500;
       const message = error instanceof Error ? error.message : String(error);
-      insertAccess.run(ts, actor, artifactRef, requestId ?? null, queryHash, accessLogId, "error", message.slice(0, 300));
+      await dailySqlite(database, "audit-meta", () => {
+        insertAccess.run(ts, actor, artifactRef, requestId ?? null, queryHash, accessLogId, "error", message.slice(0, 300));
+      });
       reply.code(statusCode);
       return {
         ok: false,
@@ -7032,9 +7038,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
     if (!meta.ok) {
       // Roll back: delete the just-written revision so the audit row and its
       // canonical ledger entry remain consistent. EA-11 closure.
-      database
-        .prepare(`DELETE FROM association_revisions WHERE id = ?`)
-        .run(row.id);
+      await dailySqlite(database, "audit-meta", () =>
+        database.prepare(`DELETE FROM association_revisions WHERE id = ?`).run(row.id));
       reply.code(503);
       return {
         ok: false,

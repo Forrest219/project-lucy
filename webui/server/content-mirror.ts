@@ -467,7 +467,7 @@ export async function deleteMirrorTargetAndVerify(
     throw new Error(`受控镜像删除拒绝删除符号链接：${relPath}`);
   }
   if (destInfo) {
-    await rm(destAbs, { force: true });
+    await dailyWrite("file-remove", () => rm(destAbs, { force: true }));
   }
   const readBack = await readFileOrNull(destAbs);
   if (readBack !== null) {

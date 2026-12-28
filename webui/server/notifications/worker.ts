@@ -36,7 +36,7 @@ import { getSmtpRuntimeView, type SmtpRuntimeView } from "./runtime.js";
 import { sendSmtpMessage, type SmtpSender } from "./smtp-client.js";
 import { recordNotifierFailure } from "./state.js";
 import { renderNotificationTemplate, type NotificationTemplateEvent } from "./template.js";
-import { dailySqlite } from "../runtime/daily-writer.js";
+import { dailyAdmissionOpen, dailySqlite } from "../runtime/daily-writer.js";
 
 /** The poll interval (Spec §5.2). */
 export const NOTIFICATION_POLL_INTERVAL_MS = 5_000;
@@ -242,6 +242,9 @@ export async function runNotificationWorkerPass(
 }
 
 async function deliverPass(now: Date, sender: SmtpSender): Promise<WorkerPassResult> {
+  if (!(await dailyAdmissionOpen("background"))) {
+    return { claimed: 0, sent: 0, retried: 0, dead: 0, skipped: true };
+  }
   const view = await getSmtpRuntimeView();
   if (!view.enabled || view.state !== "ok" || !view.profile) {
     // Disabled or unavailable: no delivery, and the queued rows stay queued

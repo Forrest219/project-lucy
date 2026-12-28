@@ -311,8 +311,8 @@ export async function writeModelUsageFinal(
     if (input?.modelCallKey !== ctx.modelCallKey) return result("invalid", "invalid_model_call_key");
     const invalid = validateInput(ctx, input, nowMs);
     if (invalid) return invalid;
-    ensureModelUsageFactsSchema(database);
     const write = database.transaction(() => {
+      ensureModelUsageFactsSchema(database);
       if (ctx.captureAnchorMs <= nowMs - COST_CAPTURE_RETENTION_MS) {
         return result("expired", "retention_expired");
       }

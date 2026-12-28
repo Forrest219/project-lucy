@@ -124,7 +124,7 @@ import { assertReadable, ForbiddenPathError } from "./fs-safe";
 import { reindexProject, validateSource, type Issue, type ValidationResult } from "./ktx";
 import { reloadCatalog } from "./catalog-reload";
 import { isExposureLedgerRelPath } from "./content-mirror.js";
-import { dailyWrite } from "./runtime/daily-writer.js";
+import { dailyAdmissionOpen, dailyWrite, isDailyWriteUnavailable } from "./runtime/daily-writer.js";
 import { migrateLegacyExposureLedgers } from "./exposure-migration.js";
 import {
   CALIBER_BINDINGS_DIR_NAME,
@@ -2495,12 +2495,32 @@ export async function cleanupSemanticPublishStaging(
   projectRoot: string,
   validationId: string
 ): Promise<void> {
-  await rm(stagingDir(projectRoot, validationId), { recursive: true, force: true });
+  if (!(await dailyAdmissionOpen("background"))) return;
+  try {
+    await dailyWrite("file-remove", () =>
+      rm(stagingDir(projectRoot, validationId), { recursive: true, force: true }));
+  } catch (error) {
+    if (!isDailyWriteUnavailable(error)) throw error;
+  }
 }
 
 export async function cleanupExpiredSemanticPublishStaging(
   projectRoot: string,
   maxAgeMs: number = DEFAULT_STAGING_TTL_MS
+): Promise<{ removed: number; warnings: string[] }> {
+  if (!(await dailyAdmissionOpen("background"))) return { removed: 0, warnings: [] };
+  try {
+    return await dailyWrite("file-remove", () =>
+      cleanupExpiredSemanticPublishStagingUnlocked(projectRoot, maxAgeMs));
+  } catch (error) {
+    if (isDailyWriteUnavailable(error)) return { removed: 0, warnings: [] };
+    throw error;
+  }
+}
+
+async function cleanupExpiredSemanticPublishStagingUnlocked(
+  projectRoot: string,
+  maxAgeMs: number
 ): Promise<{ removed: number; warnings: string[] }> {
   const warnings: string[] = [];
   const base = path.resolve(projectRoot, STAGING_DIR_REL);
@@ -2547,6 +2567,14 @@ async function buildStagingProject(
   snapshot: ValidationSnapshot
 ): Promise<{ stagingRoot: string }> {
   const dir = stagingDir(projectRoot, validationId);
+  return dailyWrite("file-write", () => buildStagingProjectUnlocked(dir, projectRoot, snapshot));
+}
+
+async function buildStagingProjectUnlocked(
+  dir: string,
+  projectRoot: string,
+  snapshot: ValidationSnapshot
+): Promise<{ stagingRoot: string }> {
   await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true });
 

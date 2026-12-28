@@ -461,7 +461,7 @@ export async function bumpMetricCatalogGeneration(
       lastOperationId: options.operationId ?? previous.lastOperationId
     };
     const filePath = path.join(path.resolve(projectRoot), METRIC_CATALOG_GENERATION_REL);
-    await mkdir(path.dirname(filePath), { recursive: true, mode: 0o700 });
+    await dailyWrite("file-write", () => mkdir(path.dirname(filePath), { recursive: true, mode: 0o700 }));
     await writeFileDurableAtomic(
       filePath,
       JSON.stringify({ schema_version: 1, ...next }, null, 2),
@@ -713,7 +713,7 @@ export function serializeMetricDomainFile(file: MetricDomainFile): string {
 
 async function writeMetricDomainFileAtomic(metricsDir: string, file: MetricDomainFile): Promise<string> {
   await assertNotSymlinkIfExists(metricsDir, METRICS_DIR_NAME);
-  await mkdir(metricsDir, { recursive: true });
+  await dailyWrite("file-write", () => mkdir(metricsDir, { recursive: true }));
 
   const targetPath = await resolveSafeDomainFilePath(metricsDir, file.domain);
   const content = serializeMetricDomainFile(file);

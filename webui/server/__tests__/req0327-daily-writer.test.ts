@@ -9,7 +9,15 @@ import { createInterface } from "node:readline";
 import Database from "better-sqlite3";
 import Fastify from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { dailySqlite, dailyWrite, isDailyWriteUnavailable, registerDailyWriter } from "../runtime/daily-writer.js";
+import {
+  dailyAdmissionOpen,
+  dailyJob,
+  dailySqlite,
+  dailyWrite,
+  isDailyWriteUnavailable,
+  registerDailyWriter
+} from "../runtime/daily-writer.js";
+import { admitWalWrite, isWalAdmissionOpen } from "../access-store/wal-admission.js";
 import { safeRemove, safeWriteAtomic } from "../fs-safe.js";
 import { securityWrite } from "../security/daily-write.js";
 import type { AccessMapProvider } from "../admin/access-map.js";
@@ -465,6 +473,145 @@ cases:
     } finally {
       resetAuditDbForTests();
     }
+  });
+
+  it("reads the gate state without taking a ticket and treats a missing relay as closed", async () => {
+    vi.stubEnv("LUCY_DAILY_WRITER_DIR", undefined);
+    vi.stubEnv("LUCY_DAILY_GATEWAY_PEER", undefined);
+    await expect(dailyAdmissionOpen()).resolves.toBe(true);
+    vi.stubEnv("LUCY_DAILY_WRITER_DIR", root);
+    vi.stubEnv("LUCY_DAILY_GATEWAY_PEER", gateway);
+    await expect(dailyAdmissionOpen()).resolves.toBe(false);
+    const open = await relay((op) => op === "check" ? '{"open":true}\n' : '{"settled":true}\n');
+    try {
+      await expect(dailyAdmissionOpen()).resolves.toBe(true);
+    } finally { open.close(); }
+    const closed = await relay((op) => op === "check" ? '{"open":false}\n' : '{"ticket":null}\n');
+    try {
+      await expect(dailyAdmissionOpen()).resolves.toBe(false);
+    } finally { closed.close(); }
+  });
+
+  it("admits asynchronous jobs and rejects them before dispatch when the gate is closed", async () => {
+    const seen: string[] = [];
+    let ticketSeq = 0;
+    const nextTicket = () => createHash("sha256").update(`job-ticket-${++ticketSeq}`).digest("hex");
+    const server = await relay((op, state) => {
+      seen.push(op === "finish" ? `finish:${state}` : op);
+      return op === "begin" ? JSON.stringify({ ticket: nextTicket() }) + "\n" : '{"settled":true}\n';
+    });
+    try {
+      await expect(dailyJob("inferred-rebuild", async () => {
+        db.exec("INSERT INTO effects VALUES (7)");
+        return "ok";
+      })).resolves.toBe("ok");
+      expect(seen).toEqual(["begin", "finish:committed"]);
+      await expect(dailyJob("inferred-rebuild", async () => {
+        throw new Error("job failed");
+      })).rejects.toThrow("job failed");
+      expect(seen).toEqual(["begin", "finish:committed", "begin", "finish:aborted"]);
+    } finally { server.close(); }
+    await expect(dailyJob("inferred-rebuild", async () => {
+      db.exec("INSERT INTO effects VALUES (9)");
+    })).rejects.toMatchObject({ statusCode: 503 });
+    expect(db.prepare("SELECT * FROM effects ORDER BY i").all()).toEqual([{ i: 7 }]);
+  });
+
+  it("negative control: a closed gate rejects writes with no effects while health probes stay readable", async () => {
+    const ticketOps: string[] = [];
+    const server = await relay((op) => {
+      ticketOps.push(op);
+      if (op === "check") return '{"open":false}\n';
+      if (op === "begin") return '{"ticket":null}\n';
+      return '{"settled":true}\n';
+    });
+    const app = Fastify();
+    registerDailyWriter(app);
+    app.get("/api/health", async () => ({ ok: true }));
+    app.get("/api/readyz", async () => ({ ok: true }));
+    app.post("/write", async () => ({ ok: true }));
+    try {
+      expect((await app.inject({ method: "GET", url: "/api/health" })).statusCode).toBe(200);
+      expect((await app.inject({ method: "GET", url: "/api/readyz" })).statusCode).toBe(200);
+      expect((await app.inject({ method: "POST", url: "/write" })).statusCode).toBe(503);
+      await expect(dailySqlite(db, "purge", () => db.exec("INSERT INTO effects VALUES (1)")))
+        .rejects.toMatchObject({ statusCode: 503 });
+      await expect(dailyWrite("file-write", async () => {
+        throw new Error("never dispatched");
+      })).rejects.toMatchObject({ statusCode: 503 });
+      await expect(dailyJob("inferred-rebuild", async () => {
+        db.exec("INSERT INTO effects VALUES (2)");
+      })).rejects.toMatchObject({ statusCode: 503 });
+      expect(db.prepare("SELECT * FROM effects").all()).toEqual([]);
+      expect(ticketOps).toEqual(["begin", "begin", "begin"]);
+    } finally {
+      await app.close();
+      server.close();
+    }
+  });
+
+  it("admits WAL writer transactions through admitWalWrite and leaves no open transaction on refusal", async () => {
+    db.exec("CREATE TABLE wal_rows (id INTEGER PRIMARY KEY)");
+    const server = await relay((op) => op === "begin"
+      ? JSON.stringify({ ticket: randomBytes(32).toString("hex") }) + "\n"
+      : '{"settled":true}\n');
+    try {
+      let openInside = false;
+      const outcome = await admitWalWrite(db, "wal-claim", () => {
+        openInside = isWalAdmissionOpen(db);
+        return db.transaction(() => db.prepare("INSERT INTO wal_rows VALUES (1)").run()).immediate();
+      });
+      expect(outcome.changes).toBe(1);
+      expect(openInside).toBe(true);
+      expect(isWalAdmissionOpen(db)).toBe(false);
+      expect(db.prepare("SELECT COUNT(*) AS n FROM wal_rows").get()).toEqual({ n: 1 });
+      expect(db.prepare("SELECT operation FROM daily_write_receipts").all())
+        .toEqual([{ operation: "wal-claim" }]);
+    } finally { server.close(); }
+    await expect(admitWalWrite(db, "wal-claim", () =>
+      db.transaction(() => db.prepare("INSERT INTO wal_rows VALUES (2)").run()).immediate()))
+      .rejects.toMatchObject({ statusCode: 503 });
+    expect(db.prepare("SELECT COUNT(*) AS n FROM wal_rows").get()).toEqual({ n: 1 });
+    expect(db.inTransaction).toBe(false);
+    expect(isWalAdmissionOpen(db)).toBe(false);
+  });
+
+  it("admits trace and evidence writes and fails closed when the relay is closed", async () => {
+    const { ensureTraceEvidenceSchema, writeTraceEvent, writeEvidenceEvents } =
+      await import("../trace/evidence.js");
+    ensureTraceEvidenceSchema(db);
+    const input = {
+      traceId: "trace-writer",
+      spanId: "span-writer",
+      spanType: "mcp_tools_call" as const,
+      actorKind: "agent" as const,
+      actorId: "agent-1",
+      status: "ok" as const,
+      startedAt: "2026-08-03T00:00:00.000Z"
+    };
+    const server = await relay((op) => op === "begin"
+      ? JSON.stringify({ ticket: randomBytes(32).toString("hex") }) + "\n"
+      : '{"settled":true}\n');
+    try {
+      const eventId = await writeTraceEvent(db, input);
+      expect(eventId).toBeGreaterThan(0);
+      const evidenceIds = await writeEvidenceEvents(db, [
+        {
+          traceEventId: eventId,
+          traceId: "trace-writer",
+          evidenceKind: "access_policy",
+          evidenceRef: "ref-1",
+          relation: "used"
+        }
+      ]);
+      expect(evidenceIds).toHaveLength(1);
+      expect((db.prepare("SELECT operation FROM daily_write_receipts ORDER BY rowid").all() as Array<{ operation: string }>)
+        .map((row) => row.operation)).toEqual(["trace-write", "trace-write"]);
+    } finally { server.close(); }
+    await expect(writeTraceEvent(db, { ...input, traceId: "trace-closed" }))
+      .rejects.toMatchObject({ statusCode: 503 });
+    expect(db.prepare("SELECT COUNT(*) AS n FROM trace_events WHERE trace_id = ?").get("trace-closed"))
+      .toEqual({ n: 0 });
   });
 });
 

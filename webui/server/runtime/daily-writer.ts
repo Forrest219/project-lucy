@@ -169,6 +169,7 @@ export type DailySqliteOperation =
   | "ingress-reconcile"
   | "detail-fetch"
   | "model-usage"
+  | "inferred-rebuild"
   | "shared-operation";
 
 export type DailyFileOperation =
@@ -197,6 +198,40 @@ export async function dailyWrite<T>(operation: DailyFileOperation, body: () => P
   }
   await settleTicket(target, ticket, "committed");
   return value;
+}
+
+/**
+ * Admit one asynchronous durable effect that cannot run inside a synchronous
+ * SQLite transaction (for example an independent worker job).
+ */
+export async function dailyJob<T>(operation: DailySqliteOperation, body: () => Promise<T>): Promise<T> {
+  void operation;
+  if (!dailyWriterEnabled()) return body();
+  const target = context.getStore() ?? writer("background");
+  const ticket = await beginTicket(target);
+  let value: T;
+  try {
+    value = await body();
+  } catch (error) {
+    await settleTicket(target, ticket, "aborted").catch(() => undefined);
+    throw error;
+  }
+  await settleTicket(target, ticket, "committed");
+  return value;
+}
+
+/**
+ * Read the gate state without taking a ticket. Used by defer-until-open
+ * maintenance and external effects; a disabled writer is always open.
+ */
+export async function dailyAdmissionOpen(route: Route = "background"): Promise<boolean> {
+  if (!dailyWriterEnabled()) return true;
+  try {
+    const target = context.getStore() ?? writer(route);
+    return await exchange(target, { op: "check" }) === '{"open":true}\n';
+  } catch {
+    return false;
+  }
 }
 
 const receiptCounters = new WeakMap<object, number>();

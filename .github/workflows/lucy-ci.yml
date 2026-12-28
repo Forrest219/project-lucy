@@ -130,6 +130,8 @@ jobs:
       - run: npm run lint:yaml-alias
       - run: npm run lint:skip-ledger
       - run: npm run lint:server-sync-io
+      - run: npm run lint:daily-write-coverage
+      - run: npm run lint:daily-write-coverage:test
       - name: query-bind-contract
         run: npm run lint:query-bind-contract
       - run: npm run lint:handbook-baseline

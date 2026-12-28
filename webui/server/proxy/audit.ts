@@ -1,5 +1,5 @@
 import { guardRecoveryJob } from "../recovery/guard-job.js";
-import { dailySqlite, dailyWriterEnabled } from "../runtime/daily-writer.js";
+import { dailyJob, dailySqlite, dailyWriterEnabled } from "../runtime/daily-writer.js";
 import Database from "better-sqlite3";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
@@ -4165,12 +4165,14 @@ async function rebuildInferredTurnsUnlocked(
   const watermark = String(ceilingId);
 
   // P1-45 SC-01: 在 DELETE 之前持久化 in_progress，使任意中断后 covered() 返回 false。
-  database.prepare(`
-    INSERT INTO inferred_rebuild_state (user_id, status, watermark, updated_at)
-    VALUES (?, 'in_progress', ?, ?)
-    ON CONFLICT(user_id) DO UPDATE SET
-      status = 'in_progress', watermark = excluded.watermark, updated_at = excluded.updated_at
-  `).run(userId, watermark, new Date().toISOString());
+  await dailySqlite(database, "inferred-rebuild", () => {
+    database.prepare(`
+      INSERT INTO inferred_rebuild_state (user_id, status, watermark, updated_at)
+      VALUES (?, 'in_progress', ?, ?)
+      ON CONFLICT(user_id) DO UPDATE SET
+        status = 'in_progress', watermark = excluded.watermark, updated_at = excluded.updated_at
+    `).run(userId, watermark, new Date().toISOString());
+  });
 
   // P1-47 SC-01: Split the previously unbounded delete+allocate block so the event loop
   // can yield between chunks. Window-scoped deletes are also chunked by turn id (UAT-RPB
@@ -4180,9 +4182,11 @@ async function rebuildInferredTurnsUnlocked(
   // yield; existing correlation_key numbers are reused via lookupInquiryNo.
   // Spike-shave: window DELETE chunks run off-thread (same worker as write_slice).
   const backfillStartedAt = performance.now();
-  database.transaction(() => {
-    ensureBackfillBeforeAllocate(database);
-  })();
+  await dailySqlite(database, "inferred-rebuild", () => {
+    database.transaction(() => {
+      ensureBackfillBeforeAllocate(database);
+    })();
+  });
   rebuildTrace("backfill_serial", { ms: performance.now() - backfillStartedAt });
   await rest();
 
@@ -4195,7 +4199,8 @@ async function rebuildInferredTurnsUnlocked(
   for (let chunkStart = 0; chunkStart < windowTurnIds.length; chunkStart += REBUILD_ALLOCATE_CHUNK) {
     if (chunkStart > 0) await rest();
     const chunk = windowTurnIds.slice(chunkStart, chunkStart + REBUILD_ALLOCATE_CHUNK);
-    const offDelete = await runDeleteWindowOffThread(auditDbPath, chunk, identity);
+    const offDelete = await dailyJob("inferred-rebuild", () =>
+      runDeleteWindowOffThread(auditDbPath, chunk, identity));
     deleteWindowMs += offDelete.writeMs;
     rebuildTrace("delete_window", {
       offset: chunkStart,
@@ -4214,18 +4219,20 @@ async function rebuildInferredTurnsUnlocked(
     // Per-plan deletes for ids outside the window list stay on this thread but are tiny;
     // inquiry allocate must stay here for serial consistency with lookupInquiryNo.
     const chunkStartedAt = performance.now();
-    database.transaction(() => {
-      let membershipChanged = 0;
-      for (const plan of chunk) {
-        membershipChanged += deleteLinksByTurn.run(plan.id).changes;
-        membershipChanged += deleteTurnById.run(plan.id).changes;
-      }
-      const serials = allocateInquiryNos(database, chunk.map((plan) => plan.id));
-      chunk.forEach((plan, index) => assignedInquiry.set(plan.id, serials[index]!));
-      // REQ-0220 DTO-3: inferred-membership rebuild changes old member facts in
-      // this same transaction; a rolled-back chunk never bumps.
-      if (membershipChanged > 0) bumpMembershipGeneration(database);
-    })();
+    await dailySqlite(database, "inferred-rebuild", () => {
+      database.transaction(() => {
+        let membershipChanged = 0;
+        for (const plan of chunk) {
+          membershipChanged += deleteLinksByTurn.run(plan.id).changes;
+          membershipChanged += deleteTurnById.run(plan.id).changes;
+        }
+        const serials = allocateInquiryNos(database, chunk.map((plan) => plan.id));
+        chunk.forEach((plan, index) => assignedInquiry.set(plan.id, serials[index]!));
+        // REQ-0220 DTO-3: inferred-membership rebuild changes old member facts in
+        // this same transaction; a rolled-back chunk never bumps.
+        if (membershipChanged > 0) bumpMembershipGeneration(database);
+      })();
+    });
     const chunkMs = performance.now() - chunkStartedAt;
     allocateMs += chunkMs;
     rebuildTrace("allocate", { offset: chunkStart, size: chunk.length, ms: chunkMs });
@@ -4254,7 +4261,8 @@ async function rebuildInferredTurnsUnlocked(
     rebuildTrace("prefetch_sources", { offset: start, size: slice.length, ms: prefetchElapsed });
     if (prefetchElapsed >= 20) await rest();
 
-    const off = await runWriteSliceOffThread(auditDbPath, turnWrites, identity);
+    const off = await dailyJob("inferred-rebuild", () =>
+      runWriteSliceOffThread(auditDbPath, turnWrites, identity));
     turns += off.written;
     writeSlicesMs += off.writeMs;
     walCheckpointMs += off.checkpointMs;
@@ -4276,7 +4284,8 @@ async function rebuildInferredTurnsUnlocked(
     await rest();
 
     if (off.busy === 1) {
-      const retry = await runWriteSliceOffThread(auditDbPath, [], identity);
+      const retry = await dailyJob("inferred-rebuild", () =>
+        runWriteSliceOffThread(auditDbPath, [], identity));
       walCheckpointMs += retry.checkpointMs;
       rebuildTrace("wal_checkpoint_retry", {
         offset: start,
@@ -4300,12 +4309,14 @@ async function rebuildInferredTurnsUnlocked(
   }
 
   // P1-45 SC-01: 全部写片成功后标记 complete；covered() 仅当 newest id ≤ ceilingId 时为 true。
-  database.prepare(`
-    INSERT INTO inferred_rebuild_state (user_id, status, watermark, updated_at)
-    VALUES (?, 'complete', ?, ?)
-    ON CONFLICT(user_id) DO UPDATE SET
-      status = 'complete', watermark = excluded.watermark, updated_at = excluded.updated_at
-  `).run(userId, watermark, new Date().toISOString());
+  await dailySqlite(database, "inferred-rebuild", () => {
+    database.prepare(`
+      INSERT INTO inferred_rebuild_state (user_id, status, watermark, updated_at)
+      VALUES (?, 'complete', ?, ?)
+      ON CONFLICT(user_id) DO UPDATE SET
+        status = 'complete', watermark = excluded.watermark, updated_at = excluded.updated_at
+    `).run(userId, watermark, new Date().toISOString());
+  });
 
   rebuildTrace("complete", {
     turns,

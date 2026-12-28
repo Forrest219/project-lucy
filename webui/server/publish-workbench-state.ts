@@ -856,7 +856,7 @@ export async function prunePublishBlobs(
   for (const entry of entries) {
     if (!entry.isFile()) continue;
     if (keepDigests.has(entry.name)) continue;
-    await rm(path.join(dir, entry.name), { force: true });
+    await dailyWrite("file-remove", () => rm(path.join(dir, entry.name), { force: true }));
     removed += 1;
   }
   return removed;

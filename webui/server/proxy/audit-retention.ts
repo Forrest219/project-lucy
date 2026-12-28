@@ -20,7 +20,7 @@ import {
 import { bumpMembershipGeneration } from "../admin/audit-inquiry-serial.js";
 import { sourceAmbiguityStateDir } from "./source-ambiguity-journey.js";
 import { COST_CAPTURE_RETENTION_MS } from "./question-cost-contract.js";
-import { dailySqlite, dailyWrite } from "../runtime/daily-writer.js";
+import { dailyAdmissionOpen, dailySqlite, dailyWrite } from "../runtime/daily-writer.js";
 
 export const AUDIT_RETENTION_DAYS = 365;
 export const INQUIRY_REGISTRATION_TTL_MS = 30 * 60 * 1000;
@@ -1156,12 +1156,14 @@ async function retain(options: AuditRetentionOptions): Promise<AuditRetentionRes
   const journeyHasMore = await phaseJourneyFiles(context, result, journeyDir);
   phaseResults.push(journeyHasMore);
 
-  const trace = await purgeTraceEvidence(database, {
-    now,
-    retentionDays,
-    maxRows: options.traceMaxRows,
-    maxBytes: options.traceMaxBytes
-  });
+  const trace = await dailyAdmissionOpen("background")
+    ? await purgeTraceEvidence(database, {
+      now,
+      retentionDays,
+      maxRows: options.traceMaxRows,
+      maxBytes: options.traceMaxBytes
+    })
+    : { deletedTraceEvents: 0, deletedEvidenceEvents: 0, hasMore: false, reason: "daily_write_closed", evictedTraceRange: null };
   if (trace.deletedTraceEvents > 0 || trace.deletedEvidenceEvents > 0) {
     // REQ-0133 / REQ-0219 D12: the shared purge path already wrote the
     // trace_evidence_eviction maintenance log, so all three real entry points
