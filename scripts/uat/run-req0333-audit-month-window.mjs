@@ -93,7 +93,7 @@ function ensureStackAuditIndexes() {
 function stackCoveringIndexPlan() {
   const out = docker([
     "exec", `${PROJECT}-lucy-1`, "node", "-e",
-    "const D=require('/app/node_modules/better-sqlite3');const db=new D('/data/lucy/.ktx-ui/audit.sqlite',{readonly:true});console.log(JSON.stringify(db.prepare('EXPLAIN QUERY PLAN SELECT COUNT(*) AS cnt FROM access_log INDEXED BY idx_al_ts_duration WHERE ts >= ?').all()));db.close();"
+    "const D=require('/app/node_modules/better-sqlite3');const db=new D('/data/lucy/.ktx-ui/audit.sqlite',{readonly:true});const rows=db.prepare('EXPLAIN QUERY PLAN SELECT COUNT(*) AS cnt FROM access_log INDEXED BY idx_al_ts_duration WHERE ts >= ?').all(new Date(Date.now()-30*86400000).toISOString());console.log(JSON.stringify(rows));db.close();"
   ]).trim();
   return JSON.parse(out).map((row) => String(row.detail ?? ""));
 }
