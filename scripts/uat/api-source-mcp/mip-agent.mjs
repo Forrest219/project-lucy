@@ -10,6 +10,7 @@ import {runAgentPerformanceJourneys} from "../../e2e/lib/mcp-inquiry-performance
 import {resolveTokenRef} from "../../e2e/lib/mcp-compatibility-client.mjs";
 import {checkTurnOracle} from "../../e2e/lib/mcp-inquiry-performance-chain-executor.mjs";
 import {demoHooks} from "./mip-agent-hooks.mjs";
+import {startMcpObserver} from "./mip-agent-observer.mjs";
 import {summarizeD21Dimensions} from "../../e2e/lib/mcp-inquiry-performance.mjs";
 
 const env=process.env;
@@ -76,16 +77,23 @@ adapter.buildInvocation=args=>{
 const runId="api-0207-pr-"+randomUUID();
 const workDir=mkdtempSync(join(tmpdir(),"api-0207-pr-"));
 console.log(JSON.stringify({runId,fixtureDigest,workDir:basename(workDir),started:new Date().toISOString(),commit:h.gitSha,client:host.clientFingerprint,model:host.modelFingerprint}));
-const results=await runAgentPerformanceJourneys({
-  contract:{...contract,scenarios},questionBank,runId,workDir,tier:"pr",samplesPerScenario:3,
-  mcpUrl:"http://127.0.0.1:57217/mcp",selectedClientId:"claude-code",env,identities:roster.identities,
-  environment:"lucy0207-mip",digests:{fixtureDigest,candidateFingerprint:"git:"+h.gitSha},
-  tokenForCase:({identities})=>fixtureDigest?compat.COMPAT_TOKEN_SCHEMA_MYSQL:resolveTokenRef(identities?.find(i=>i.expect?.outcome==="allow")?.tokenRef,compat).token,
-  tokenForIdentity:id=>roster.tokens[id],
-  deps:{detection:host.detection,...(fixtureDigest?demoHooks(env):{}),oracleChecker:({testCase,turnIndex,finalAnswer,toolResults})=>
-    turnIndex===0&&!toolResults.length?{verdict:"unknown",reason:"missing real MCP tool result"}:
-    checkTurnOracle(testCase.oracle,finalAnswer)}
-});
+const targetMcpUrl="http://127.0.0.1:57217/mcp";
+const observer=fixtureDigest?await startMcpObserver(targetMcpUrl):null;
+let results;
+try{
+  results=await runAgentPerformanceJourneys({
+    contract:{...contract,scenarios},questionBank,runId,workDir,tier:"pr",samplesPerScenario:3,
+    mcpUrl:observer?observer.mcpUrl:targetMcpUrl,selectedClientId:"claude-code",env,identities:roster.identities,
+    environment:"lucy0207-mip",digests:{fixtureDigest,candidateFingerprint:"git:"+h.gitSha},
+    tokenForCase:({identities})=>fixtureDigest?compat.COMPAT_TOKEN_SCHEMA_MYSQL:resolveTokenRef(identities?.find(i=>i.expect?.outcome==="allow")?.tokenRef,compat).token,
+    tokenForIdentity:id=>roster.tokens[id],
+    deps:{detection:host.detection,...(fixtureDigest?demoHooks(env,undefined,observer):{}),oracleChecker:({testCase,turnIndex,finalAnswer,toolResults})=>
+      turnIndex===0&&!toolResults.length?{verdict:"unknown",reason:"missing real MCP tool result"}:
+      checkTurnOracle(testCase.oracle,finalAnswer)}
+  });
+}finally{
+  await observer?.close();
+}
 const lines=results.attempts.map(({scenarioId,attemptId,correctness,outcome,errorClass,journeyWallClockMs,turnWallClockMs,firstCorrectResultMs,finalCorrectAnswerMs,mcpCalls,turns,audit,dimensions})=>
   ({scenarioId,attemptId,correctness,outcome,errorClass,journeyWallClockMs,turnWallClockMs,firstCorrectResultMs,
     finalCorrectAnswerMs,milestones:turns?.map(({firstObservableMs,firstTokenMs,finalAnswerMs})=>({firstObservableMs,firstTokenMs,finalAnswerMs})),

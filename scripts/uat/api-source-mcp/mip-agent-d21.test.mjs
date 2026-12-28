@@ -301,3 +301,78 @@ test("ledger reader isolates identity and window and detects duplicate terminals
   assert.equal(read()[0].frameConflict,true);
   assert.equal(read()[0].phaseConflict,true);
 });
+
+test("ledger reader parses durable server cleanup receipt and hashes client_trace_id without leaking secrets",async t=>{
+  const {DatabaseSync}=await import("node:sqlite");
+  const {collectLedger}=await import("./mip-agent-ledger.cjs");
+  const db=new DatabaseSync(":memory:");
+  t.after(()=>db.close());
+  db.exec("CREATE TABLE access_log(id INTEGER PRIMARY KEY,user_id,ts,tool,outcome,operation_id,error_category);"+
+    "CREATE TABLE security_events(seq INTEGER PRIMARY KEY,operation_id,phase,created_at,result_summary);"+
+    "INSERT INTO access_log VALUES (1,'uat_compat_schema_mysql','b','GET','error','op-secret-get','cancelled'),"+
+    "(2,'uat_compat_schema_mysql','b','DELETE','error','op-secret-del','cancelled')");
+  const insert=db.prepare("INSERT INTO security_events(operation_id,phase,created_at,result_summary) VALUES (?,?,?,?)");
+  insert.run("op-secret-get","received",101,JSON.stringify({session_id:"sid-secret",client_trace_id:"trace-secret-get"}));
+  insert.run("op-secret-get","response_failed",105,JSON.stringify({
+    method:"GET",reason:"subscription_client_closed",
+    cleanup:{sessionInflight:0,released:true,leaked:false,releaseFailed:false,upstreamDestroyed:true,timersCleared:true}
+  }));
+  insert.run("op-secret-del","received",106,JSON.stringify({session_id:"sid-secret",client_trace_id:"trace-secret-del"}));
+  insert.run("op-secret-del","response_failed",107,JSON.stringify({
+    method:"DELETE",reason:"delete_closed_before_dispatch",
+    cleanup:{sessionInflight:1,released:false,leaked:false,releaseFailed:false,sessionDeleted:false}
+  }));
+  const [getRow,delRow]=collectLedger(db,db,"a","c");
+  assert.doesNotMatch(JSON.stringify([getRow,delRow]),/secret/);
+  assert.equal(typeof getRow.clientTrace,"string");
+  assert.deepEqual(getRow.serverCleanup,{inflight:0,released:true,leaked:false,releaseFailed:false,sessionDeleted:undefined});
+  assert.deepEqual(delRow.serverCleanup,{inflight:1,released:false,leaked:false,releaseFailed:false,sessionDeleted:false});
+});
+
+test("D21 4-layer cleanup proof: aligns teardown window, passes only when all 4 proofs match, fails on inflight/unreleased, blocks on crash/missing",async()=>{
+  const {deriveHostCleanupProofs}=await import("./mip-agent-observer.mjs");
+  const {attachCleanupProofs}=await import("./mip-agent-hooks.mjs");
+  const baseRows=()=>rows().map((r,i)=>i===3
+    ? {...r,outcome:"error",terminal:"response_failed",category:"cancelled",reason:"subscription_client_closed",
+      serverCleanup:{inflight:0,released:true,leaked:false,releaseFailed:false}}
+    : i===5
+      ? {...r,received:280,clientTrace:"trace-del-hash",outcome:"error",terminal:"response_failed",category:"cancelled",reason:"client_closed",
+        serverCleanup:{inflight:0,released:true,leaked:false,releaseFailed:false}}
+      : r);
+
+  // 1. Clean exit with GET op-id match + DELETE arriving 80ms after turnWallClockMs (pre-header clientTrace fallback)
+  const fakeObserver={
+    drain:async()=>{},
+    collectForTurns:(turns)=>deriveHostCleanupProofs({
+      turns,
+      operations:[
+        {method:"GET",operation:"op3",clientTrace:"trace-get-hash",startedAt:104,closedAt:210,clientClosed:true},
+        {method:"DELETE",operation:null,clientTrace:"trace-del-hash",startedAt:280,closedAt:285,clientClosed:true}
+      ]
+    })
+  };
+  const hooks=demoHooks({},()=>baseRows(),fakeObserver);
+  hooks.journeyOracle({testCase,turns:[input],attemptId:"clean",
+    records:[{questionStartedAtUtc:new Date(100).toISOString(),turnWallClockMs:100,sessionId:"host-session",exitCode:0}]});
+  const okReceipt=await hooks.auditLookup({runId:"run",attemptId:"clean"});
+  assert.equal(verdict(okReceipt),"OK");
+  assert.equal(okReceipt.counters.expectedCancellations,2);
+  assert.deepEqual(okReceipt.scopes.cleanup,{failed:[],missing:[]});
+
+  // 2. Host crashed (exitCode: 1) -> cancelRequested must stay false -> BLOCKED (never fabricated)
+  const crashHooks=demoHooks({},()=>baseRows(),fakeObserver);
+  crashHooks.journeyOracle({testCase,turns:[input],attemptId:"crash",
+    records:[{questionStartedAtUtc:new Date(100).toISOString(),turnWallClockMs:100,sessionId:"host-session",exitCode:1}]});
+  const crashReceipt=await crashHooks.auditLookup({runId:"run",attemptId:"crash"});
+  assert.equal(verdict(crashReceipt),"BLOCKED");
+  assert.equal(crashReceipt.counters.expectedCancellations,0);
+
+  // 3. Missing host proof -> BLOCKED; server-side inflight > 0 or released === false -> FAIL even without host proof
+  const serverOnly=attachCleanupProofs(baseRows(),[]);
+  const blockedCheck=audit(serverOnly.with(5,{...serverOnly[5],received:190}));
+  assert.equal(verdict(blockedCheck),"BLOCKED");
+  const inflightRows=attachCleanupProofs(baseRows().with(3,{...baseRows()[3],serverCleanup:{inflight:1,released:true}}),[]);
+  assert.equal(verdict(audit(inflightRows.with(5,{...inflightRows[5],received:190}))),"FAIL");
+  const unreleasedRows=attachCleanupProofs(baseRows().with(5,{...baseRows()[5],received:190,serverCleanup:{inflight:0,released:false}}),[]);
+  assert.equal(verdict(audit(unreleasedRows)),"FAIL");
+});

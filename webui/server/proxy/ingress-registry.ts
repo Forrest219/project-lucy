@@ -221,6 +221,8 @@ export type AppendIngressReceivedInput = {
   sessionFingerprint?: string;
   method: string;
   sessionId?: string;
+  /** Optional sanitized client trace token for correlating pre-header disconnects. */
+  clientTraceId?: string;
   /** 注入的账本追加器（生产走 security store；测试可注入）。 */
   appender: (input: {
     eventId: string;
@@ -264,7 +266,8 @@ export function appendIngressReceived(
         endpoint_id: input.endpointId,
         attempt_id: input.attemptId,
         method: input.method,
-        session_id: input.sessionId ?? null
+        session_id: input.sessionId ?? null,
+        ...(input.clientTraceId ? { client_trace_id: input.clientTraceId } : {})
       })
     });
     if (!appended.ok) return appended;

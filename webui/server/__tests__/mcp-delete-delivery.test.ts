@@ -5,7 +5,8 @@ import type { ReleaseLedger, ReleaseOperationContext } from "../security/ledger.
 import { beginGatedResponse } from "../security/response-commit.js";
 import { deleteDeliveryError } from "../proxy/delete-delivery.js";
 import { classifyErrorCategory } from "../proxy/audit-classification.js";
-import { beginSessionDelete, ownsUpstreamSession, setUpstreamSession } from "../proxy/upstream-session.js";
+import { beginSessionDelete, beginSessionRequest, ownsUpstreamSession, sessionInFlightCount, setUpstreamSession } from "../proxy/upstream-session.js";
+import { appendIngressReceived } from "../proxy/ingress-registry.js";
 
 const context: ReleaseOperationContext = { operationId: "del", actor: "agent", actorType: "agent", method: "DELETE" };
 
@@ -77,5 +78,59 @@ describe("DELETE /mcp durable release", () => {
     expect(category("client_closed", "lucy_query")).toBe("upstream_failed");
     expect(category("response_terminal_unverified")).toBeNull();
     expect(category("upstream_status=500")).toBe("upstream_failed");
+  });
+
+  it("tracks per-session in-flight RPCs across session delete and persists cleanup receipts", async () => {
+    const ownerA = { agentId: "agent-a", tokenHash: "tok-a" };
+    const ownerB = { agentId: "agent-b", tokenHash: "tok-b" };
+    setUpstreamSession(ownerA, "sess-1");
+    setUpstreamSession(ownerB, "sess-1");
+    const endA = beginSessionRequest(ownerA, "sess-1");
+    expect(sessionInFlightCount(ownerA, "sess-1")).toBe(1);
+    expect(sessionInFlightCount(ownerB, "sess-1")).toBe(0);
+    // Deleting session ownership must not erase in-flight count until the active RPC settles.
+    beginSessionDelete(ownerA, "sess-1");
+    expect(sessionInFlightCount(ownerA, "sess-1")).toBe(1);
+
+    const socket = new EventEmitter();
+    const res = Object.assign(socket, { writeHead: vi.fn(), write: vi.fn(), end: vi.fn() }) as unknown as ServerResponse;
+    const failed = vi.fn(async () => ({ ok: true }));
+    const ledger = {
+      admit: async () => ({ ok: true }),
+      prepare: async () => ({ ok: true }),
+      delivered: vi.fn(async () => ({ ok: true })),
+      failed
+    } as unknown as ReleaseLedger;
+    await beginGatedResponse(res, {
+      context,
+      ledger,
+      isCurrent: () => true,
+      resolveCleanup: () => ({ sessionInflight: sessionInFlightCount(ownerA, "sess-1"), released: true, sessionDeleted: true })
+    });
+    Object.assign(socket, { destroyed: true });
+    socket.emit("close");
+    await vi.waitFor(() => expect(failed).toHaveBeenCalledOnce());
+    expect(failed).toHaveBeenCalledWith(context, "client_closed", {
+      sessionInflight: 1,
+      released: true,
+      sessionDeleted: true
+    });
+    endA();
+    expect(sessionInFlightCount(ownerA, "sess-1")).toBe(0);
+
+    let summary = "";
+    const rec = appendIngressReceived({
+      operationId: "mcp_1",
+      attemptId: "attempt_1",
+      endpointId: "mcp-http",
+      actor: "agent-a",
+      actorType: "agent",
+      method: "DELETE",
+      sessionId: "sess-1",
+      clientTraceId: "obs_trace_123",
+      appender: (ev) => { summary = ev.resultSummary; return { ok: true, seq: 1 }; }
+    });
+    expect(rec.ok).toBe(true);
+    expect(JSON.parse(summary).client_trace_id).toBe("obs_trace_123");
   });
 });

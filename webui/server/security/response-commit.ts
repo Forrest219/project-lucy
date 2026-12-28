@@ -12,6 +12,7 @@ import {
 } from "../proxy/audit-test-faults.js";
 import {
   digestBody,
+  type CleanupReceipt,
   type PreparedResponseSummary,
   type ReleaseLedger,
   type ReleaseOperationContext
@@ -93,6 +94,8 @@ export type GatedResponseInput = {
   onDiagnosticEvent?: (event: { kind: "response_timeout" | "client_closed" | "client_closed_before_send" | "client_closed_before_finish"; wallClockMs?: number }) => void;
   /** REQ-0257: sync handler_buffer byte snapshot at gate end-return; no extra await. */
   onHandlerEnd?: (handlerBufferBytes: number) => void;
+  /** Optional server-side cleanup & in-flight receipt builder for teardown operations (e.g. DELETE). */
+  resolveCleanup?: (kind: "delivered" | "failed", reason?: string) => CleanupReceipt | undefined;
 };
 
 type ReleaseFailure = { reason: string; bytes: number };
@@ -531,9 +534,10 @@ class ResponseGate {
         console.error(`[lucy-proxy] audit terminal not recorded op=${operationId} reason=test_fault`);
         return;
       }
+      const cleanup = this.input.resolveCleanup?.(kind, reason);
       const result = kind === "delivered"
-        ? await this.input.ledger.delivered(this.input.context)
-        : await this.input.ledger.failed(this.input.context, reason ?? "failed");
+        ? (cleanup ? await this.input.ledger.delivered(this.input.context, cleanup) : await this.input.ledger.delivered(this.input.context))
+        : (cleanup ? await this.input.ledger.failed(this.input.context, reason ?? "failed", cleanup) : await this.input.ledger.failed(this.input.context, reason ?? "failed"));
       if (result.ok) terminalFailure = kind === "failed" ? reason ?? "failed" : undefined;
       // A lost terminal event is closed as `interrupted` at the next boot.
       if (!result.ok) console.error(`[lucy-proxy] audit terminal not recorded op=${this.input.context.operationId} reason=${result.code}`);

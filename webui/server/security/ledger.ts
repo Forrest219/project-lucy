@@ -43,6 +43,18 @@ export type PreparedResponseSummary = {
   sha256: string;
 };
 
+/** Durable server-side cleanup & in-flight receipt attached to terminal security events. */
+export type CleanupReceipt = {
+  sessionInflight: number;
+  released: boolean;
+  leaked?: boolean;
+  releaseFailed?: boolean;
+  upstreamDestroyed?: boolean;
+  timersCleared?: boolean;
+  sessionDeleted?: boolean;
+  deleteTriggered?: boolean;
+};
+
 export type LedgerStoreProvider = () => Promise<SecurityResult<SecurityStore>>;
 
 export function digestBody(body: Buffer): string {
@@ -160,13 +172,20 @@ export class ReleaseLedger {
     });
   }
 
-  delivered(ctx: ReleaseOperationContext): Promise<SecurityResult<SecurityEvent>> {
-    return this.append(ctx, "response_delivered", "delivered", describe(ctx));
+  delivered(ctx: ReleaseOperationContext, cleanup?: CleanupReceipt): Promise<SecurityResult<SecurityEvent>> {
+    return this.append(ctx, "response_delivered", "delivered", {
+      ...describe(ctx),
+      ...(cleanup ? { cleanup } : {})
+    });
   }
 
   /** `reason` is a fixed token (e.g. `response_too_large`), never free text from a payload. */
-  failed(ctx: ReleaseOperationContext, reason: string): Promise<SecurityResult<SecurityEvent>> {
-    return this.append(ctx, "response_failed", reason, { ...describe(ctx), reason });
+  failed(ctx: ReleaseOperationContext, reason: string, cleanup?: CleanupReceipt): Promise<SecurityResult<SecurityEvent>> {
+    return this.append(ctx, "response_failed", reason, {
+      ...describe(ctx),
+      reason,
+      ...(cleanup ? { cleanup } : {})
+    });
   }
 }
 

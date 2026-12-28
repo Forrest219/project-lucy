@@ -37,6 +37,8 @@ type OwnedSession = { lastSeen: number; owner: UpstreamSessionOwner; subscribers
 const ownedSessions = new Map<string, OwnedSession>();
 /** `(agent, token)` → session used by clients that send no usable `Mcp-Session-Id`. */
 const defaultSessions = new Map<string, { sessionId: string; lastSeen: number; owner: UpstreamSessionOwner }>();
+/** `(agent, token, sessionId)` → active non-teardown RPC count; survives session delete until work settles. */
+const sessionInFlight = new Map<string, number>();
 
 // JSON arrays are collision-free for arbitrary id characters.
 function ownerKey(owner: UpstreamSessionOwner): string {
@@ -167,4 +169,25 @@ export function clearUpstreamSessionsMatching(match: UpstreamSessionMatch): numb
     if (hit(value.owner)) defaultSessions.delete(key);
   }
   return closed;
+}
+
+/** Track an active business RPC on `(owner, sessionId)` so close/DELETE audits can verify zero in-flight work. */
+export function beginSessionRequest(owner: UpstreamSessionOwner, sessionId: string | undefined): () => void {
+  if (!sessionId) return () => {};
+  const key = sessionKey(owner, sessionId);
+  sessionInFlight.set(key, (sessionInFlight.get(key) ?? 0) + 1);
+  let ended = false;
+  return () => {
+    if (ended) return;
+    ended = true;
+    const next = (sessionInFlight.get(key) ?? 1) - 1;
+    if (next <= 0) sessionInFlight.delete(key);
+    else sessionInFlight.set(key, next);
+  };
+}
+
+/** Current active RPC count on `(owner, sessionId)`. */
+export function sessionInFlightCount(owner: UpstreamSessionOwner, sessionId: string | undefined): number {
+  if (!sessionId) return 0;
+  return sessionInFlight.get(sessionKey(owner, sessionId)) ?? 0;
 }

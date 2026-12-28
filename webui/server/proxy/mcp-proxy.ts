@@ -120,6 +120,8 @@ import {
 } from "./ingress-registry.js";
 import {
   beginSessionDelete,
+  beginSessionRequest,
+  sessionInFlightCount,
   watchSessionDelete,
   clearUpstreamSession,
   getUpstreamSession,
@@ -15828,8 +15830,14 @@ async function buildDenialRepairPayload(
   }
 }
 
+type DeleteCleanupState = { upstreamDestroyed: boolean; sessionDeleted: boolean; releaseFailed: boolean };
+
 async function handlePassthrough(
-  req: IncomingMessage, res: ServerResponse, admitted: AdmittedRequest, deleteTerminal?: Promise<string | undefined>
+  req: IncomingMessage,
+  res: ServerResponse,
+  admitted: AdmittedRequest,
+  deleteTerminal?: Promise<string | undefined>,
+  deleteCleanupState?: DeleteCleanupState
 ): Promise<void> {
   const { identity } = admitted;
   const start = Date.now();
@@ -15840,6 +15848,7 @@ async function handlePassthrough(
   // Only a session this Token holds can be terminated here.
   const finishDelete = heldSession && req.method === "DELETE"
     ? beginSessionDelete(upstreamSessionOwner(identity), heldSession) : undefined;
+  if (finishDelete && deleteCleanupState) deleteCleanupState.sessionDeleted = true;
   let upstream: IncomingMessage;
   try {
     upstream = await forwardToKtx(
@@ -15852,6 +15861,7 @@ async function handlePassthrough(
       { capture }
     );
   } catch (err) {
+    if (deleteCleanupState) deleteCleanupState.releaseFailed = true;
     finishDelete?.(false);
     // REQ-0219 A2b: let the outer error path persist the pre-send failure attempt.
     if (err && typeof err === "object") {
@@ -15867,6 +15877,8 @@ async function handlePassthrough(
   const settle = (failure?: string): void => {
     if (settled) return;
     settled = true;
+    if (!upstream.complete && !upstream.destroyed) upstream.destroy();
+    if (deleteCleanupState) deleteCleanupState.upstreamDestroyed = upstream.destroyed || upstream.complete;
     const status = upstream.statusCode ?? 200;
     const errorDetail = deleteTerminal
       ? deleteDeliveryError(failure, status, upstream.complete, res.statusCode, res.writableFinished)
@@ -16506,6 +16518,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         onReceived: async ({ identity, sessionId }) => {
           const store = await getSecurityStore();
           if (!store.ok) return { ok: false, reason: "security_store_unavailable" };
+          const rawClientTrace = normalizeHeader(req.headers["x-lucy-client-trace-id"])?.trim();
+          const clientTraceId = rawClientTrace && /^[A-Za-z0-9._:-]{1,128}$/.test(rawClientTrace) ? rawClientTrace : undefined;
           const append = () => appendIngressReceived({
             operationId: ingressIdentity.operationId,
             attemptId: ingressIdentity.attemptId,
@@ -16516,6 +16530,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
             sessionFingerprint: identity.tokenHashPrefix,
             method: req.method ?? "",
             sessionId,
+            clientTraceId,
             appender: (event) => {
               const committed = store.value.appendEvent({
                 eventId: event.eventId,
@@ -16566,10 +16581,18 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         if (isDelete) {
           // received is durable. Close that same operation without dispatching
           // or removing ownership of a still usable session.
+          const delOwner = upstreamSessionOwner(admitted.identity);
+          const delSession = resolveOutboundSession(admitted.identity, req.headers);
           const result = await ledger.failed({
             operationId: ingressIdentity.operationId, actor: admitted.identity.userId,
             actorType: "agent", method: "DELETE", sessionFingerprint: admitted.identity.tokenHashPrefix
-          }, "delete_closed_before_dispatch");
+          }, "delete_closed_before_dispatch", {
+            sessionInflight: sessionInFlightCount(delOwner, delSession),
+            released: false,
+            leaked: false,
+            releaseFailed: false,
+            sessionDeleted: false
+          });
           recordClosed(result.ok ? "delete_closed_before_dispatch" : "response_terminal_unverified");
           options.onOperationSettled?.();
         } else recordClosed("client_closed_before_dispatch");
@@ -16686,7 +16709,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
                   isAuthorized,
                   watchDelete: listener => watchSessionDelete(subscriptionOwner, subscriptionSessionId, listener),
                   onFailure: (reason) => { failure = reason; },
-                  onHandshakeOpen: notifyIfReloading
+                  onHandshakeOpen: notifyIfReloading,
+                  sessionInFlight: () => sessionInFlightCount(subscriptionOwner, subscriptionSessionId)
                 });
               } finally {
                 recordAudit({
@@ -16752,8 +16776,23 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       }
       let resolveDelete: ((failure?: string) => void) | undefined;
       const deleteTerminal = isDelete ? new Promise<string | undefined>(resolve => { resolveDelete = resolve; }) : undefined;
+      const deleteCleanupState: DeleteCleanupState | undefined = isDelete
+        ? { upstreamDestroyed: false, sessionDeleted: false, releaseFailed: false }
+        : undefined;
+      const deleteOwner = isDelete ? upstreamSessionOwner(admitted.identity) : undefined;
+      const deleteSession = isDelete ? resolveOutboundSession(admitted.identity, req.headers) : undefined;
       const gated = await beginGatedResponse(res, {
         onTerminal: resolveDelete,
+        resolveCleanup: isDelete && deleteCleanupState && deleteOwner
+          ? (kind) => ({
+            sessionInflight: sessionInFlightCount(deleteOwner, deleteSession),
+            released: !deleteCleanupState.releaseFailed && (kind === "delivered" || deleteCleanupState.sessionDeleted),
+            leaked: false,
+            releaseFailed: deleteCleanupState.releaseFailed,
+            upstreamDestroyed: deleteCleanupState.upstreamDestroyed || kind === "delivered",
+            sessionDeleted: deleteCleanupState.sessionDeleted
+          })
+          : undefined,
         ledger,
         context,
         requestId: shape.requestId,
@@ -16810,9 +16849,16 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         if (admitted.route === "skills") {
           await handleSkillsPassthrough(req, res, admitted);
         } else if (req.method === "POST") {
-          await handlePost(req, res, admitted, readWait, invokeControlPlaneTool);
+          const postOwner = upstreamSessionOwner(admitted.identity);
+          const postSession = resolveOutboundSession(admitted.identity, req.headers);
+          const endSessionReq = beginSessionRequest(postOwner, postSession);
+          try {
+            await handlePost(req, res, admitted, readWait, invokeControlPlaneTool);
+          } finally {
+            endSessionReq();
+          }
         } else {
-          await handlePassthrough(req, res, admitted, deleteTerminal);
+          await handlePassthrough(req, res, admitted, deleteTerminal, deleteCleanupState);
         }
       });
     } catch (err) {

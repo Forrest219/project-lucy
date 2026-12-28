@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { digestBody, type ReleaseLedger, type ReleaseOperationContext } from "./ledger.js";
+import { digestBody, type CleanupReceipt, type ReleaseLedger, type ReleaseOperationContext } from "./ledger.js";
 import { openDurableSseHandshake } from "./sse-handshake.js";
 import { SseSubscriptionFrames } from "./sse-subscription-frames.js";
 
@@ -24,6 +24,10 @@ type Subscription = {
   isGracefulReload?: () => boolean;
   /** Called after the durable handshake has committed response headers. */
   onHandshakeOpen?: () => void;
+  /** Per-session in-flight RPC counter; when supplied, durable cleanup receipts are persisted. */
+  sessionInFlight?: () => number;
+  /** Optional teardown hook invoked during close; returning false marks releaseFailed. */
+  onCleanup?: () => boolean;
 };
 
 function writable(res: ServerResponse, input: Subscription): boolean {
@@ -190,7 +194,8 @@ export async function forwardDurableSubscription(
     else if (!res.writableFinished) fail("subscription_upstream_reset");
   } finally {
     closed = true;
-    unwatch?.();
+    let releaseFailed = false;
+    try { unwatch?.(); } catch { releaseFailed = true; }
     clearTimeout(deleteTimer);
     res.off("close", onClose);
     upstream.off("aborted", onAbort);
@@ -198,13 +203,47 @@ export async function forwardDurableSubscription(
     if (!failure && (delivered || reload)) clearTimeout(timer);
     else {
       fail(open ? "subscription_unknown_close" : "subscription_handshake_failed");
-      kill();
+      try { kill(); } catch { releaseFailed = true; }
+    }
+    if (input.onCleanup) {
+      try {
+        if (input.onCleanup() === false) releaseFailed = true;
+      } catch {
+        releaseFailed = true;
+      }
+    }
+    let cleanup: CleanupReceipt | undefined;
+    if (input.sessionInFlight) {
+      let sessionInflight = 0;
+      try {
+        const count = input.sessionInFlight();
+        if (Number.isInteger(count) && count >= 0) sessionInflight = count;
+        else releaseFailed = true;
+      } catch {
+        releaseFailed = true;
+      }
+      const leaked = inFlight || frames.hasPartialFrame;
+      const upstreamDestroyed = upstream.destroyed || upstream.complete;
+      const timersCleared = true;
+      cleanup = {
+        sessionInflight,
+        released: !releaseFailed && !leaked && upstreamDestroyed && timersCleared,
+        leaked,
+        releaseFailed,
+        upstreamDestroyed,
+        timersCleared,
+        deleteTriggered: Boolean(deleting)
+      };
     }
     try {
       if (failure) {
         input.onFailure?.(failure);
-        if (open) await input.ledger.failed(input.context, failure);
-      } else await input.ledger.delivered(input.context);
+        if (open) {
+          if (cleanup) await input.ledger.failed(input.context, failure, cleanup);
+          else await input.ledger.failed(input.context, failure);
+        }
+      } else if (cleanup) await input.ledger.delivered(input.context, cleanup);
+      else await input.ledger.delivered(input.context);
     } finally {
       input.onSettled?.();
     }
