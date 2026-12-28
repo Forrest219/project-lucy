@@ -83,6 +83,13 @@ function checkpointStackAuditDb() {
   ]).trim();
 }
 
+function ensureStackAuditIndexes() {
+  return docker([
+    "exec", `${PROJECT}-lucy-1`, "node", "-e",
+    "const D=require('/app/node_modules/better-sqlite3');const db=new D('/data/lucy/.ktx-ui/audit.sqlite');db.exec('CREATE INDEX IF NOT EXISTS idx_al_ts ON access_log(ts); CREATE INDEX IF NOT EXISTS idx_al_ts_duration ON access_log(ts, duration_ms);');const n=db.prepare(\"SELECT COUNT(*) c FROM sqlite_master WHERE type='index' AND name IN ('idx_al_ts','idx_al_ts_duration')\").pluck().get();db.close();console.log('stack-audit-indexes='+n);"
+  ]).trim();
+}
+
 function stackCoveringIndexPlan() {
   const out = docker([
     "exec", `${PROJECT}-lucy-1`, "node", "-e",
@@ -329,6 +336,7 @@ async function main() {
   await login();
   const seedStarted = performance.now();
   const seedSummary = seedStackScaleAuditRows();
+  const seedIndexes = ensureStackAuditIndexes();
   const seedCheckpoint = checkpointStackAuditDb();
   const quiesced = await waitForStackQuiescence();
   console.log(`[req0333] stack scale audit seeded in ${Math.round(performance.now() - seedStarted)}ms; quiesced in ${quiesced.waitedMs}ms`);
@@ -417,6 +425,7 @@ async function main() {
       dailyMonth: { exit: 0, answers: dailyAnswers.length, sha256: daily.sha256 },
       stackScale720h: {
         seed: seedSummary,
+        indexes: seedIndexes,
         checkpoint: seedCheckpoint,
         quiesced,
         plan,
