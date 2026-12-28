@@ -6328,6 +6328,43 @@ export async function resolveAdmissionSubject(
  * SEMANTIC_EXECUTION_STALE. Matching sourceName-only let armed gates miss and
  * fall through to KTX "not a pre-defined measure" / row_policy denials.
  */
+/**
+ * REQ-0339. Derive the *additional* ordinary sources whose relationship
+ * metadata a previously admitted read may disclose. Reuse the complete
+ * capability tuples, not the independent unions of tools and tables.
+ */
+export async function ordinaryReadSourceGrants(
+  identity: Identity, permissions: EffectivePermissions, state: SourceMapState
+): Promise<(key: CanonicalSourceKey) => AuthorizationRef | undefined> {
+  const runtime = await acquirePolicyRuntimeForQuery();
+  if (runtime === "policy_runtime_preparing" || runtime.degradedGlobal || state.compileError) {
+    return () => undefined;
+  }
+  const policy = aclPolicy(runtime.config);
+  const tool = "lucy_read_source";
+  const grants = new Map<string, EffectiveCapability>();
+  for (const cap of permissions.capabilities) {
+    if (toolGrantMatches([cap.tool], tool)) grants.set(canonicalSourceKeyDisplay(cap), cap);
+  }
+  const tables = new Set(permissions.tables);
+  return (key) => {
+    const entry = state.forward.get(forwardSourceKey(key.connectionId, key.sourceName));
+    if (!entry || !canonicalSourceKeyEquals(entry, key)) return;
+    if (isSensitiveTable(entry.physicalTable, policy.sensitiveTablePrefixes) && !tables.has(entry.physicalTable)) return;
+    const sourceKey = canonicalSourceKeyDisplay(entry);
+    const cap = grants.get(sourceKey);
+    // Legacy wildcard blocks have no compiled source tuples. They authorize
+    // this same connection/tool via one block, never via a union of roles.
+    if (!cap && permissions.legacyAllow && tables.has("*") && toolGrantMatches(permissions.tools, tool)) {
+      return { subjectId: identity.userId, tool, sourceKey, rowGrantRef: "all" };
+    }
+    if (!cap || !canonicalSourceKeyEquals(cap, entry)) return;
+    const rows = lookupFinalRows(permissions.finalRowsBySource, cap.connectionId, cap.sourceName, cap.rowGrant);
+    if (rows.kind !== "all") return;
+    return { subjectId: identity.userId, tool, sourceKey, rowGrantRef: "all" };
+  };
+}
+
 function sourceMapLookup(state: SourceMapState | undefined): SourceMapLookup {
   if (!state) return {};
   return {

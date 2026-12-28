@@ -971,7 +971,7 @@ async function defaultRunTurn({
   const events = [];
   const result = await defaultRunProcess({
     ...invocation,
-    env: { ...invocation.env, [TOKEN_ENV]: token, ...(env ?? {}) },
+    env: { ...invocation.env, ...(env ?? {}), [TOKEN_ENV]: token },
     timeoutMs,
     onLine: (line) => {
       if (observation !== "detailed") return;
@@ -1767,6 +1767,10 @@ async function runOneAttempt({
     const oracle = oracleChecker({
       testCase,
       turnIndex,
+      attemptId,
+      events,
+      hostOk: Boolean(turnResult.ok && !turnResult.timedOut && turnResult.exitCode === 0),
+      sameHostSession: Boolean(turnResult.sessionId && turnResult.sessionId === hostSessionId && !sessionBroken),
       finalAnswer: turnResult.finalAnswer ?? "",
       toolResults
     });
@@ -1775,7 +1779,7 @@ async function runOneAttempt({
     if (firstCorrectResultMs === NOT_AVAILABLE) {
       for (const event of events.filter((e) => String(e.type) === "tool_result")) {
         const payload = event.result ?? event.payload ?? event.data ?? null;
-        const matched = resultOracleChecker({ testCase, toolResult: payload });
+        const matched = resultOracleChecker({ testCase, turnIndex, event, events, toolResult: payload });
         if (matched === true) {
           firstCorrectResultMs = event.atMs - startedAt;
           break;

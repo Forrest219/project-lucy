@@ -263,6 +263,12 @@ export async function isSemanticExecutionStale(
   return Boolean(store.sources[`${connectionId}/${sourceName}`]);
 }
 
+/** REQ-0339: one immutable membership view for the entire read-source response. */
+export async function semanticStaleKeysForDiscovery(): Promise<ReadonlySet<string>> {
+  const store = await readStaleStore(await semanticExecutionProjectRoot());
+  return new Set(Object.keys(store.sources));
+}
+
 let cachedProjectRoot: string | null = null;
 
 /** 本模块缓存的项目根解析（问数热路径用；显式传 root 时不走这里）。 */

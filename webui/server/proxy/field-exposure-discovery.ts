@@ -26,6 +26,7 @@ import {
   type LocalAuthoritativeSource,
   type ScopedProjectionErrorReason
 } from "./scoped-read-source-projection.js";
+import { projectReadSourceJoins, type RelationScope } from "./read-source-joins.js";
 import type { QueryGuardConfig } from "./query-guard.js";
 
 export type DiscoveryAdmitResult =
@@ -100,6 +101,7 @@ export async function trimDiscoveryPayload(options: {
    */
   authoritativeSource?: LocalAuthoritativeSource | null;
   authoritativeQueryGuard?: QueryGuardConfig | null;
+  relationScope?: () => Promise<RelationScope | undefined>;
 }): Promise<
   | { ok: true; payload: unknown; exposureDigest: string | null }
   | {
@@ -116,6 +118,16 @@ export async function trimDiscoveryPayload(options: {
   const sourceName = options.sourceName?.trim() ?? "";
   const scopedMode = options.rowPolicyScopedReadSource === true && options.toolName === "lucy_read_source";
 
+  async function projectOrdinary(payload: unknown, digest: string | null) {
+    if (options.toolName === "lucy_read_source" && options.carrierKind !== "hive_columns") {
+      try {
+        await projectReadSourceJoins(payload, sourceName, options.relationScope);
+      } catch {
+        return { ok: false, reason: FIELD_EXPOSURE_UNAVAILABLE } as const;
+      }
+    }
+    return enrichSuccess(payload, engine, digest);
+  }
   if (!connectionId || !sourceName) {
     if (scopedMode) {
       return {
@@ -133,7 +145,7 @@ export async function trimDiscoveryPayload(options: {
         ...(engine === "starrocks" ? { dialectHint: starRocksFailClosedDialectHint() } : {})
       };
     }
-    return enrichSuccess(options.payload, engine, null);
+    return projectOrdinary(options.payload, null);
   }
   const admitted = admitSourceForDiscovery(
     { connectionId, schema: schema || "_", sourceName },
@@ -175,7 +187,7 @@ export async function trimDiscoveryPayload(options: {
     return enrichSuccess(projected.payload, engine, admitted.exposure.digest);
   }
   if (admitted.decision.fullInventory) {
-    return enrichSuccess(options.payload, engine, admitted.exposure.digest);
+    return projectOrdinary(options.payload, admitted.exposure.digest);
   }
   const trimmed = applyDiscoveryTrim(
     options.payload,
@@ -189,7 +201,7 @@ export async function trimDiscoveryPayload(options: {
       ...(engine === "starrocks" ? { dialectHint: starRocksFailClosedDialectHint() } : {})
     };
   }
-  return enrichSuccess(trimmed.payload, engine, admitted.exposure.digest);
+  return projectOrdinary(trimmed.payload, admitted.exposure.digest);
 }
 
 function enrichSuccess(

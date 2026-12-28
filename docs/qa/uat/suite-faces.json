@@ -9,6 +9,12 @@
       "tier": "strict",
       "mip": {"status": "linked", "reason": "覆盖会话工具投影、共享分派与审计采集，须执行适用 PR 双测程并独立核实真实宿主与可见清单。"}
     },
+    "UAT-SUITE-REQ0339-READ-SOURCE-JOIN-VISIBILITY": {
+      "dir": "req0339-read-source-join-visibility",
+      "faces": ["mcp"],
+      "mip": {"status": "linked", "reason": "逐目标授权触及权限热路径，须核对 UAT-MIP 受影响场景真实结果。"},
+      "tier": "strict"
+    },
     "UAT-SUITE-API-SOURCE-MCP": {
       "dir": "api-source-mcp",
       "faces": ["webui", "api", "mcp"],

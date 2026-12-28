@@ -1,0 +1,110 @@
+[
+  {
+    "key": "TABLE_A",
+    "i": 0,
+    "elapsed": 7891.854917000001,
+    "exit": 0,
+    "reads": [
+      {
+        "targets": [],
+        "hidden": false
+      }
+    ],
+    "model": "glm-5.3-flash",
+    "verdict": "correct",
+    "reason": "independent_tool_and_answer_match",
+    "hit": true,
+    "ok": true
+  },
+  {
+    "key": "TABLE_A",
+    "i": 1,
+    "elapsed": 8196.117417,
+    "exit": 0,
+    "reads": [
+      {
+        "targets": [],
+        "hidden": false
+      }
+    ],
+    "model": "glm-5.3-flash",
+    "verdict": "correct",
+    "reason": "independent_tool_and_answer_match",
+    "hit": true,
+    "ok": true
+  },
+  {
+    "key": "TABLE_A",
+    "i": 2,
+    "elapsed": 7872.104791999998,
+    "exit": 0,
+    "reads": [
+      {
+        "targets": [],
+        "hidden": false
+      }
+    ],
+    "model": "glm-5.3-flash",
+    "verdict": "correct",
+    "reason": "independent_tool_and_answer_match",
+    "hit": true,
+    "ok": true
+  },
+  {
+    "key": "TABLE_AB",
+    "i": 0,
+    "elapsed": 8387.9755,
+    "exit": 0,
+    "reads": [
+      {
+        "targets": [
+          "superstore_returns"
+        ],
+        "hidden": false
+      }
+    ],
+    "model": "glm-5.3-flash",
+    "verdict": "correct",
+    "reason": "independent_tool_and_answer_match",
+    "hit": true,
+    "ok": true
+  },
+  {
+    "key": "TABLE_AB",
+    "i": 1,
+    "elapsed": 101314.079209,
+    "exit": 0,
+    "reads": [
+      {
+        "targets": [
+          "superstore_returns"
+        ],
+        "hidden": false
+      }
+    ],
+    "model": "glm-5.3-flash",
+    "verdict": "correct",
+    "reason": "independent_tool_and_answer_match",
+    "hit": true,
+    "ok": true
+  },
+  {
+    "key": "TABLE_AB",
+    "i": 2,
+    "elapsed": 14473.553667,
+    "exit": 0,
+    "reads": [
+      {
+        "targets": [
+          "superstore_returns"
+        ],
+        "hidden": false
+      }
+    ],
+    "model": "glm-5.3-flash",
+    "verdict": "correct",
+    "reason": "independent_tool_and_answer_match",
+    "hit": true,
+    "ok": true
+  }
+]

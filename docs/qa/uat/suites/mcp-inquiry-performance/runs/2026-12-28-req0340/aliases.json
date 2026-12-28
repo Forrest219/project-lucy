@@ -1,0 +1,70 @@
+[
+  {
+    "label": "QUERY_ONLY",
+    "calls": [
+      {
+        "name": "data_schema_get",
+        "listed": false,
+        "denial": "tool_forbidden",
+        "relations": null
+      },
+      {
+        "name": "lucy_read_source",
+        "listed": false,
+        "denial": "tool_forbidden",
+        "relations": null
+      }
+    ]
+  },
+  {
+    "label": "TABLE_A",
+    "calls": [
+      {
+        "name": "data_schema_get",
+        "listed": true,
+        "denial": null,
+        "relations": 0
+      },
+      {
+        "name": "lucy_read_source",
+        "listed": false,
+        "denial": null,
+        "relations": 0
+      }
+    ]
+  },
+  {
+    "label": "TABLE_AB",
+    "calls": [
+      {
+        "name": "data_schema_get",
+        "listed": true,
+        "denial": null,
+        "relations": 1
+      },
+      {
+        "name": "lucy_read_source",
+        "listed": false,
+        "denial": null,
+        "relations": 1
+      }
+    ]
+  },
+  {
+    "label": "READONLY",
+    "calls": [
+      {
+        "name": "data_schema_get",
+        "listed": true,
+        "denial": null,
+        "relations": 2
+      },
+      {
+        "name": "lucy_read_source",
+        "listed": false,
+        "denial": null,
+        "relations": 2
+      }
+    ]
+  }
+]

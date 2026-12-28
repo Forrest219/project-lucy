@@ -1,0 +1,48 @@
+{
+  "confirmedReleases": {
+    "base": [
+      "rel_20261228_084030_331_31106665",
+      "rel_20261228_084031_710_047ff0f8"
+    ],
+    "fixed": [
+      "rel_20261228_084056_867_2edaf2fd",
+      "rel_20261228_084058_833_9688fc04"
+    ],
+    "ba-base": [
+      "rel_20261228_084739_247_8a36663f",
+      "rel_20261228_084740_764_43b246fa"
+    ],
+    "ba-fixed": [
+      "rel_20261228_084712_174_05d90154",
+      "rel_20261228_084713_603_759d1627"
+    ]
+  },
+  "gate": {
+    "mode": "gate",
+    "startedAt": "2026-12-28T08:38:00.411Z",
+    "endedAt": "2026-12-28T08:38:25.795Z",
+    "verdict": "PASS",
+    "sampleCount": 25,
+    "thresholds": {
+      "p99ThresholdMs": 250,
+      "p99Consecutive": 3,
+      "maxEventLoopMs": 1000
+    },
+    "metrics": {
+      "httpErrors": 0,
+      "loginFailures": 0,
+      "restartSignals": 0,
+      "uncleanExitSignals": 0,
+      "continuityUnverifiedTicks": 0,
+      "observedProcessRunIds": [
+        "d8420231-25ba-4fca-8484-88d23d3cd688"
+      ],
+      "selfHealTriggers": 0,
+      "degradedTicks": 0,
+      "maxObservedP99Ms": 25.33,
+      "maxObservedEventLoopMs": 112.263,
+      "maxConsecutiveP99Breach": 0
+    },
+    "violations": []
+  }
+}
