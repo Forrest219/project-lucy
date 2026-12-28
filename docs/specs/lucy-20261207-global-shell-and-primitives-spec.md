@@ -8,9 +8,9 @@
 | 台账号 | 无 |
 | 阶段 | **S5** |
 | 状态 | S5｜功能合同已收口（v0.3，2026-12-25 隔离 Docker `lean` 干净候选 `44eb84c3`/`gitDirty=false` 真实前台 Chrome 87/87 路由×视口与 10/10 浮层焦点闭环 PASS，页面与 API 分列计时留证，见[S5 收口记录](../reviews/2026-12-25-req0214-global-shell-s5-closure-record.md)与[跑次报告](../qa/uat/suites/global-shell-and-primitives/runs/2026-12-25-batch2-s3-browser/report.md)）；**≠ 伞形 REQ-0214 全量完成；≠ 可上线** |
-| 前置基座 | [设计基座与 Token Spec (1/4, S2 v0.2)](lucy-20261207-ux-foundation-and-tokens-spec.md) · IA 冻结边界（`webui/src/app/navigation.ts` 7 分组／28 入口） |
+| 前置基座 | [设计基座与 Token Spec (1/4, S5 v0.2)](lucy-20261207-ux-foundation-and-tokens-spec.md) · IA 冻结边界（`webui/src/app/navigation.ts` 7 分组／28 入口） |
 | 独立审阅 | [2026-12-25-req0214-global-shell-s2-independent-review.md](../reviews/2026-12-25-req0214-global-shell-s2-independent-review.md) |
-| 授权边界 | 委托人已批准 S3 开发，2/4 范围已完成实施与真实 Chrome UAT 收口；伞形其余 23 页（3/4 与 4/4）另待授权。未独立确认不得修改导航 IA |
+| 授权边界 | 委托人已批准 S3 开发，2/4 范围已完成实施与真实 Chrome UAT 收口；伞形其余页（3/4 与 4/4）另待授权，且余量已于 2026-12-27 推迟至 `v0.45.x`。未独立确认不得修改导航 IA |
 | 需求来源 | [REQ-0214](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md) · [0.45 UX/UI Roadmap](../roadmap/lucy-20261207-lucy-0-45-ux-ui-unification.md) |
 | 配对 Plan | [lucy-20261207-global-shell-and-primitives-plan.md](../plans/lucy-20261207-global-shell-and-primitives-plan.md) |
 | 测试台 | [`UAT-SUITE-GLOBAL-SHELL`](../qa/uat/suites/global-shell-and-primitives/suite.md) **PASS**（[2026-12-25 跑次](../qa/uat/suites/global-shell-and-primitives/runs/2026-12-25-batch2-s3-browser/report.md)） |
@@ -18,7 +18,7 @@
 ## 闭口层级
 
 - 层级：功能合同
-- 本条承诺：在冻结 `main @ 2a8feae9` 现有 7 个一级分组与 28 个导航入口（`webui/src/app/navigation.ts`，含 `运行状态` 下已落地的 `/admin/ops-steps` 运维步骤入口）的前提下，承接已 S2 定稿的 `REQ-0214 (1/4)` 设计基座与 Token 合同，**冻结全局壳层与共享组件原语的统一规则，并在 S3 交付共享壳层／原语底座修复与 5 个基准页的原语收敛＋全站 28 入口壳层结构门禁**（其余 23 个入口的逐页存量浮层／视觉迁移由 3/4 与 4/4 分批承接）。
+- 本条承诺：在冻结 `main @ 2a8feae9` 现有 7 个一级分组与 28 个导航入口（`webui/src/app/navigation.ts`，含 `运行状态` 下已落地的 `/admin/ops-steps` 运维步骤入口）的前提下，承接已 S5 收口的 `REQ-0214 (1/4)` 设计基座与 Token 合同，**冻结全局壳层与共享组件原语的统一规则，并在 S3 交付共享壳层／原语底座修复与 5 个基准页的原语收敛＋全站 28 入口壳层结构门禁**（其余 23 个入口的逐页存量浮层／视觉迁移由 3/4 与 4/4 分批承接）。
 - 本条出口：SC-01–SC-08。
 - 不在本条出口：其余 23 个入口的逐页像素级视觉精修与存量浮层清零（3/4 与 4/4 子项承接）、整库旅程、发布取证、客户环境。
 - 上线关系：本条收口不表示可上线。
@@ -65,7 +65,7 @@ New terms:
 
 ## 交互合同豁免
 
-- 原因：本 Spec 在 S2 阶段仅冻结壳层／共享原语规则与 S3 交付范围，不改变用户可见 WebUI 表面；S3 实际触达 5 个基准页与其余 23 页时由各自实施子 Plan 承载交互合同与前台浏览器计时。
+- 原因：本 Spec 在合同层冻结壳层／共享原语规则，不改变用户可见 WebUI 表面；S3 实际触达 5 个基准页，其余 23 页由 3/4、4/4 实施子 Plan 承载交互合同与前台浏览器计时。
 - 不改变：现有路由、导航项（7 分组／28 入口）、页面业务操作与交互结构。
 
 ## S3 交付边界说明
@@ -96,7 +96,7 @@ New terms:
 
 ## 1. 背景
 
-Lucy WebUI 现行 `webui/src/app/navigation.ts`（`main @ 2a8feae9`）共有 7 个一级分组、28 个侧栏入口（运行状态 4、数据接入 2、业务上下文 4、语义发布 2、质量评测 5、访问治理 8、系统设置 3），横跨列表、概览、配置、编辑、详情五类页面。存量页面在页头动作、表格、指标卡、浮层、Toast、筛选输入和状态表达上仍有差异（例如 `StatusBadge.tsx` 与 `ui/StatusPill.tsx` 并存、部分页面仍使用局部筛选与非统一 Toast 落点）。Readdy 原型只能提供局部视觉参考，不能替代现有壳层与设计系统。本 Spec 承接已 S2 定稿的 [REQ-0214 (1/4) v0.2](lucy-20261207-ux-foundation-and-tokens-spec.md)，只统一规则，不改 IA。
+Lucy WebUI 现行 `webui/src/app/navigation.ts`（`main @ 2a8feae9`）共有 7 个一级分组、28 个侧栏入口（运行状态 4、数据接入 2、业务上下文 4、语义发布 2、质量评测 5、访问治理 8、系统设置 3），横跨列表、概览、配置、编辑、详情五类页面。存量页面在页头动作、表格、指标卡、浮层、Toast、筛选输入和状态表达上仍有差异（例如 `StatusBadge.tsx` 与 `ui/StatusPill.tsx` 并存、部分页面仍使用局部筛选与非统一 Toast 落点）。Readdy 原型只能提供局部视觉参考，不能替代现有壳层与设计系统。本 Spec 承接已 S5 收口的 [REQ-0214 (1/4) v0.2](lucy-20261207-ux-foundation-and-tokens-spec.md)，统一壳层与原语规则，不改 IA。
 
 ## 2. 合同范围
 
@@ -146,6 +146,7 @@ Lucy WebUI 现行 `webui/src/app/navigation.ts`（`main @ 2a8feae9`）共有 7 �
 
 | 版本 | 变更 |
 |---|---|
+| v0.3 登记校准 | 2026-12-27：按 2026-12-25 S5 收口与跑次，将前置基座由 1/4 S2 改为 1/4 S5。阶段、范围与验收判定保持 S5。同日注明 3/4、4/4 余量推迟至 `v0.45.x`，本条目标版本仍为 `v0.45.0`。 |
 | v0.3 | 2026-12-25：按二轮源码级独立审阅（`main @ 2a8feae9`）闭合 4 项缺口：① 裁定 `ui/StatusPill.tsx:31` `size="xs"` 升为 ≥ 12px 对齐 1/4 Token、`ModalDialog` 补 `closeDisabled`、`PageHeader.tsx:55-61` 修复 ReactNode 标题面包屑抑制 Bug、`StatusBadge.tsx` 迁完 `Catalog.tsx` 即移除；② 显式锚定 Toast（`sonner` + `App.tsx:733`）与 FilterInput（`useUrlMirroredField.ts` + `.pl-input`）真实实现，补引 `16-patterns-states.md`；③ 明确 2/4 S3 交付边界（共享原语底座＋5 个基准页名单及自身 4 页非 Radix 浮层收敛＋全站 28 入口多视口结构门禁；其余 23 页存量债务由 3/4、4/4 分批清零），并界定侧栏外 6 页、10 条子路由、`/login` 与 `/wiki` 编辑态规则；④ 补齐 `navigation.test.ts` IA 冻结断言、`e2e:release-ux` 扩展 `1440×900`/`1280×800` 横向溢出与 `lint:design-system` 非 Radix 浮层只减不增基线；二轮独立终审裁决 READY 并维持 **S2 终稿确权**（未获 S3 开发授权） |
 | v0.2 | 2026-12-25：对照 `main @ 2a8feae9` `webui/src/app/navigation.ts` 校准入口数（7 分组／28 入口，含 `/admin/ops-steps`）；衔接 `REQ-0214 (1/4)` v0.2 Token 合同；经一轮独立终审推进至 S2 |
 | v0.1-draft | 2026-12-07：首版草案；只落盘，不授权代码 |

@@ -5,7 +5,7 @@
 | 评审日期 | 2026-12-25 |
 | 评审对象 | [REQ-0214 (3/4) Spec v0.2](../specs/lucy-20261207-journey-ux-unification-spec.md) · [Plan v0.2](../plans/lucy-20261207-journey-ux-unification-plan.md) · [REQ-0214 伞形 Entry](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md) |
 | 基线锚点 | `main @ 2a8feae9` (`webui/src/app/navigation.ts`, `webui/package.json`) · 前置已定稿 [1/4 v0.2 (S2)](../specs/lucy-20261207-ux-foundation-and-tokens-spec.md) · [2/4 v0.2 (S2)](../specs/lucy-20261207-global-shell-and-primitives-spec.md) |
-| 评审结论 | **PASS WITH MINOR → READY（已全部收口至 v0.2 S2 终稿；未授予 S3 开发授权）** |
+| 评审结论 | **PASS WITH MINOR → READY（已全部收口至 v0.2 S2 终稿；未授予 S3 开发授权）**。该结论只覆盖 2026-12-25 的 v0.2；2026-12-27 合同刷新后本条现为 S1，已作废，不得当作现值。 |
 | 剩余 Major 阻塞 | 无（0 项） |
 
 ## 核对结论

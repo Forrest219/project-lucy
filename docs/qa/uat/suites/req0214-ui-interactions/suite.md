@@ -20,6 +20,6 @@
 | UI08 | 登录账户 002、003 | 名册读取错误可重试。新建及管理支持键盘进入、Tab 循环、Esc 与焦点返回，保护未提交输入。 |
 | UI09 | MCP 调试台 007 | 清单失败可重试，无可用对象有说明，正常可选授权范围内的启用对象。 |
 
-[本次结果](runs/2026-12-27-nine-pages/report.md) · [测试台](../../INDEX.md)
+[本次结果](runs/2026-12-27-nine-pages/report.md) · [主干联调补测](runs/2026-12-27-main-integration/report.md) · [测试台](../../INDEX.md)
 
 [同步主干后的 UI02 与 UI04 真实接口补测](runs/2026-12-27-main-integration/report.md)

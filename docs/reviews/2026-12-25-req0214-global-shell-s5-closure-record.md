@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 需求／子项 | `REQ-0214`（伞形子项 `2/4`：全局壳层与共享原语统一） |
-| 目标版本／阶段 | `v0.45.0`／**S5（功能合同已收口）**（注：伞形 `REQ-0214` 保持 **S1**，待 `3/4` 旅程与 `4/4` 其余 23 页视觉精修推进） |
+| 目标版本／阶段 | `v0.45.0`／**S5（功能合同已收口）**（注：伞形 `REQ-0214` 保持 **S1**，待 `3/4` 旅程与 `4/4` 其余 23 页视觉精修推进）（已作废，不得当作现值：伞形现为 S1，3/4 与 4/4 为 v0.3 S1，余量目标 `v0.45.x`） |
 | 配对文档 | [Spec v0.3](../specs/lucy-20261207-global-shell-and-primitives-spec.md) · [Plan v0.3](../plans/lucy-20261207-global-shell-and-primitives-plan.md) · [S2 独立终审](2026-12-25-req0214-global-shell-s2-independent-review.md) |
 | UAT 套件／跑次 | [`UAT-SUITE-GLOBAL-SHELL`](../qa/uat/suites/global-shell-and-primitives/suite.md) · [2026-12-25 前台 Chrome 跑次报告](../qa/uat/suites/global-shell-and-primitives/runs/2026-12-25-batch2-s3-browser/report.md) |
 | 候选镜像／提交 | `project-lucy:batch2-s3-uat`（`gitSha=44eb84c3c1118ba7bb9d6d33a1dd659db80c8ff6`，`gitDirty=false`，`lucyVersion=0.44.2`，`bundledKtxVersion=0.16.0`） |

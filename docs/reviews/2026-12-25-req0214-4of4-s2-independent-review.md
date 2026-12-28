@@ -5,7 +5,7 @@
 | 评审日期 | 2026-12-25 |
 | 评审对象 | [REQ-0214 (4/4) Spec v0.2](../specs/lucy-20261207-webui-visual-refinement-spec.md) · [Plan v0.2](../plans/lucy-20261207-webui-visual-refinement-plan.md) · [REQ-0214 伞形 Entry](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md) |
 | 基线锚点 | `main @ 2a8feae9` (`webui/src/app/navigation.ts`, `webui/package.json`) · 前置已定稿 `REQ-0214` 1/4、2/4、3/4 均 `v0.2 (S2)` |
-| 评审结论 | **PASS WITH MINOR → READY（已全部收口至 v0.2 S2 终稿，伞形 REQ-0214 4/4 全部定版 S2；未授予 S3 开发授权）** |
+| 评审结论 | **PASS WITH MINOR → READY（已全部收口至 v0.2 S2 终稿，伞形 REQ-0214 4/4 全部定版 S2；未授予 S3 开发授权）**。该结论只覆盖 2026-12-25 的 v0.2；2026-12-27 合同刷新后 3/4、4/4 与伞形现为 S1，已作废，不得当作现值。 |
 | 剩余 Major 阻塞 | 无（0 项） |
 
 ## 核对结论
