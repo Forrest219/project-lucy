@@ -1,0 +1,143 @@
+{
+  "suite": "UAT-SUITE-REQ0333-AUDIT-TRACE-MONTH-WINDOW",
+  "generatedAt": "2026-12-28T02:21:12.562Z",
+  "image": "project-lucy:uat-req0319",
+  "webui": "http://127.0.0.1:55192",
+  "mcp": "http://127.0.0.1:57912/mcp",
+  "results": [
+    {
+      "caseId": "UAT-0333-R0",
+      "status": "PASS",
+      "durationMs": 324,
+      "detail": {
+        "livez": 200,
+        "readyz": 200,
+        "memoryLimitBytes": 4294967296,
+        "nanoCpus": 2000000000,
+        "processRunId": "d9989121-ee52-49a9-adb7-65caa0e121dc",
+        "uncleanExitCount": 0
+      }
+    },
+    {
+      "caseId": "UAT-0333-01",
+      "status": "PASS",
+      "durationMs": 27013,
+      "detail": {
+        "siteScale": {
+          "exit": 0,
+          "monthColdMs": [
+            533,
+            504,
+            1925,
+            106
+          ],
+          "monthWarmMs": [
+            342,
+            281,
+            110,
+            105
+          ],
+          "monthMaxMs": 1925,
+          "answers": 8,
+          "sha256": "a456b73f835b972367d1328fc428bf81c58eb8dce4b286f2bffd3c3c4c8df280"
+        },
+        "dailyMonth": {
+          "exit": 0,
+          "answers": 8,
+          "sha256": "5b0f4a683cb4e8a0e10e2eb40b2ae30fb350e7540995b7943148dac27122389c"
+        },
+        "maxLagMs": 5,
+        "legacyMonthMaxLagMs": 1915
+      }
+    },
+    {
+      "caseId": "UAT-0333-02",
+      "status": "PASS",
+      "durationMs": 46132,
+      "detail": {
+        "pair": {
+          "exit": 0,
+          "monthColdMs": [
+            566,
+            511,
+            833,
+            481,
+            645,
+            915,
+            1841,
+            187,
+            187,
+            88,
+            229,
+            229
+          ],
+          "monthWarmMs": [
+            345,
+            339,
+            653,
+            262,
+            272,
+            531,
+            118,
+            191,
+            192,
+            104,
+            165,
+            165
+          ],
+          "answers": 42,
+          "permitLeaks": 0,
+          "sha256": "b814fb45e7657620c6a8dfca6c5ff04509ef45055d161c1e5195546f0821b6b7"
+        },
+        "regressionVitestExit": 0,
+        "apiSmallWindow": 200,
+        "apiMonthWindow": 200
+      }
+    },
+    {
+      "caseId": "UAT-0333-03",
+      "status": "PASS",
+      "durationMs": 16478,
+      "detail": {
+        "negativeExit": 1,
+        "terminalStatus": 503,
+        "terminalCode": "AUDIT_TRACE_READ_TIMEOUT",
+        "retryAfter": "3",
+        "injectedWaits": 43,
+        "recoveryStatus": 200,
+        "permitsCleared": true,
+        "sha256": "bf000ec939cc8d3c5c379dde512a08e7802b93c25d7d6fecc2c1166e1b2df8e6",
+        "cancel": {
+          "exit": 0,
+          "aborted": true,
+          "observedStatus": null,
+          "settleMs": 9,
+          "permitsAfter": {
+            "running": 0,
+            "waiting": 0
+          },
+          "recoveryStatus": 200,
+          "recoveryJobs": 1,
+          "cancelJobs": 1,
+          "sha256": "f06b9110ccd4e9ed6629c740f3c193e081ace758d637cb2d57d4e8a0f669a690"
+        }
+      }
+    },
+    {
+      "caseId": "UAT-0333-04",
+      "status": "PASS",
+      "durationMs": 5,
+      "detail": {
+        "sentinelDurationMs": 89959,
+        "sentinelSamples": 88,
+        "sentinelVerdict": "PASS",
+        "continuityVerified": true,
+        "processRunId": "d9989121-ee52-49a9-adb7-65caa0e121dc",
+        "violations": 0,
+        "maxObservedP99Ms": 148.374,
+        "maxObservedEventLoopMs": 333.709,
+        "probeMaxLagMs": 5
+      }
+    }
+  ]
+}
