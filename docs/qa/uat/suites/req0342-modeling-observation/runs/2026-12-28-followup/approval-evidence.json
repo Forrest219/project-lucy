@@ -1,0 +1,215 @@
+{
+  "project": "lucy-req0342-approval",
+  "scope": "isolated demo PostgreSQL only",
+  "contact": "forrest",
+  "commands": [
+    "dw check",
+    "dw submit",
+    "dw versions --revision-id",
+    "dw review",
+    "dw activate",
+    "dw.native_runtime run",
+    "dw notify-lucy",
+    "dw notify-lucy --force"
+  ],
+  "moz": {
+    "audit": [
+      {
+        "uid": 5102,
+        "actor": "Moz Agent",
+        "action": "submit",
+        "at": "2026-12-28T11:21:28.011446+00:00"
+      },
+      {
+        "uid": 5103,
+        "actor": "QA Agent",
+        "action": "approve",
+        "at": "2026-12-28T11:22:24.789002+00:00"
+      },
+      {
+        "uid": 5104,
+        "actor": "uat-publisher",
+        "action": "activate",
+        "at": "2026-12-28T11:22:26.780039+00:00"
+      }
+    ],
+    "checks": [
+      "card",
+      "recipe",
+      "lint",
+      "build",
+      "tests",
+      "conservation",
+      "anti_fanout",
+      "metadata_comments",
+      "evidence"
+    ],
+    "input_digest": "1c3292a10e3d277c4abf2b2b089f608ad3c1675c72f4a9c91ce5184a76a5fcfc",
+    "self_review": "denied",
+    "premature_activation": "denied",
+    "active": {
+      "active": "rev_18424cf818fb099359a6efbabd5425f8c45f5b7439f908b787832bcc391024de",
+      "candidates": [],
+      "activation": 1,
+      "at": "2026-12-28T11:22:27.564970Z"
+    },
+    "worker": {
+      "run_id": "worker_7d57afce6acab47b1fe7a5ffcbf337564eb5da2c775814d0e7f94a4b86fd1663",
+      "state": "succeeded",
+      "refs": {
+        "job_id": "job_f862f393850a",
+        "handoff_id": "ho_20261226_1e20d07f"
+      },
+      "started_at": "2026-12-28T11:20:26.335138Z",
+      "finished_at": "2026-12-28T11:20:55.350660Z"
+    },
+    "run": {
+      "product_id": "p012",
+      "run_id": "run_1d9bbad5ebde464c9c2e0203e69966d8",
+      "revision_id": "rev_18424cf818fb099359a6efbabd5425f8c45f5b7439f908b787832bcc391024de",
+      "activation_id": 1,
+      "state": "succeeded",
+      "proof": "7b8e4c984847dc63b77456ffe3f119d3bc6710d0a3e68c5d2e287db9e8325fee",
+      "trigger": "manual",
+      "started_at": "2026-12-28T11:22:27.748331Z",
+      "finished_at": "2026-12-28T11:22:36.917342Z",
+      "refs": {
+        "publish_id": "pub_p012_rev_18424cf818fb099359a6efbabd5425f8c45f5b7439f908b787832bcc391024de",
+        "batch_id": "stg_20261228_2b1b21e0"
+      },
+      "received": "2026-12-28T11:22:39.340032Z",
+      "outputs": [
+        "ads_demo__regional_order_count"
+      ]
+    },
+    "delivery_states": [
+      "staged",
+      "published",
+      "published"
+    ],
+    "force_ms_including_polling": {
+      "offline": 3334,
+      "restored": 1530
+    }
+  },
+  "lucy": {
+    "staged": {
+      "batchId": "stg_20261228_2b1b21e0",
+      "publishId": "pub_p012_rev_18424cf818fb099359a6efbabd5425f8c45f5b7439f908b787832bcc391024de",
+      "status": "staged",
+      "createdAt": "2026-12-28T11:22:39.245Z",
+      "submittedBy": "p012_publisher",
+      "product": "p012",
+      "handoff": "ho_20261226_1e20d07f",
+      "revision": "rev_18424cf818fb099359a6efbabd5425f8c45f5b7439f908b787832bcc391024de",
+      "engine": "postgres",
+      "schema": "ads",
+      "views": [
+        "ads_demo__regional_order_count"
+      ],
+      "requiresPolicy": false,
+      "approvalAuditPending": false,
+      "submissionAuditPending": false
+    },
+    "first_approval": {
+      "http": 502,
+      "code": "staging_settlement_failed",
+      "after": "staged"
+    },
+    "retry_http": 200,
+    "receipt": {
+      "batchId": "stg_20261228_2b1b21e0",
+      "publishId": "pub_p012_rev_18424cf818fb099359a6efbabd5425f8c45f5b7439f908b787832bcc391024de",
+      "status": "approved_published",
+      "createdAt": "2026-12-28T11:22:39.245Z",
+      "submittedBy": "p012_publisher",
+      "approvedBy": "uat_consumer_reviewer",
+      "approvedAt": "2026-12-28T11:24:09.459Z",
+      "approvedRoles": [
+        "analyst"
+      ],
+      "product": "p012",
+      "handoff": "ho_20261226_1e20d07f",
+      "revision": "rev_18424cf818fb099359a6efbabd5425f8c45f5b7439f908b787832bcc391024de",
+      "engine": "postgres",
+      "schema": "ads",
+      "views": [
+        "ads_demo__regional_order_count"
+      ],
+      "requiresPolicy": false,
+      "reloaded": true,
+      "settledAt": "2026-12-28T11:24:09.459Z",
+      "publishedTables": [
+        "ads.ads_demo__regional_order_count"
+      ],
+      "approvalAuditPending": false,
+      "submissionAuditPending": false
+    }
+  },
+  "mcp": {
+    "before": {
+      "analyst_denied_ms": 813,
+      "control_denied_ms": 194
+    },
+    "online": {
+      "source_ms": 1984,
+      "target_ms": 1198,
+      "control_denied_ms": 63,
+      "control_source_ms": 894,
+      "observe": {
+        "http": 200,
+        "ms": 104
+      },
+      "staging": {
+        "http": 200,
+        "ms": 10
+      },
+      "regional_matches": 4
+    },
+    "offline": {
+      "source_ms": 1777,
+      "target_ms": 1005,
+      "control_denied_ms": 75,
+      "control_source_ms": 1612,
+      "observe": {
+        "http": 503,
+        "ms": 149
+      },
+      "staging": {
+        "http": 200,
+        "ms": 73
+      },
+      "regional_matches": 4
+    },
+    "restored": {
+      "source_ms": 1626,
+      "target_ms": 749,
+      "control_denied_ms": 30,
+      "control_source_ms": 905,
+      "observe": {
+        "http": 200,
+        "ms": 100
+      },
+      "staging": {
+        "http": 200,
+        "ms": 5
+      },
+      "regional_matches": 4
+    },
+    "followup": {
+      "source_ms": 4087,
+      "target_ms": 1142,
+      "control_denied_ms": 237,
+      "control_source_ms": 985,
+      "observe": {
+        "http": 200,
+        "ms": 94
+      },
+      "staging": {
+        "http": 200,
+        "ms": 11
+      },
+      "regional_matches": 4
+    }
+  }
+}

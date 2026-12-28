@@ -1,0 +1,602 @@
+{
+  "1": {
+    "ok": true,
+    "detail": "首访 131ms，含受控加载"
+  },
+  "2": {
+    "ok": true,
+    "detail": "有权空态"
+  },
+  "3": {
+    "ok": true,
+    "detail": "局部 aria-busy"
+  },
+  "4": {
+    "ok": true,
+    "detail": "503 局部错误"
+  },
+  "5": {
+    "ok": true,
+    "detail": "空筛选可恢复"
+  },
+  "6": {
+    "ok": true,
+    "detail": "正常返回且内容可见"
+  },
+  "7": {
+    "ok": true,
+    "detail": "保留可见信息并说明缺口"
+  },
+  "8": {
+    "ok": true,
+    "detail": "键盘焦点及精确动作目标"
+  },
+  "9": {
+    "ok": true,
+    "detail": "核对 消费发布"
+  },
+  "10": {
+    "ok": true,
+    "detail": "未获权入口及资源隔离"
+  },
+  "11": {
+    "ok": true,
+    "detail": "首访 83ms，含受控加载"
+  },
+  "12": {
+    "ok": true,
+    "detail": "有权空态"
+  },
+  "13": {
+    "ok": true,
+    "detail": "局部 aria-busy"
+  },
+  "14": {
+    "ok": true,
+    "detail": "503 局部错误"
+  },
+  "15": {
+    "ok": true,
+    "detail": "空筛选可恢复"
+  },
+  "16": {
+    "ok": true,
+    "detail": "正常返回且内容可见"
+  },
+  "17": {
+    "ok": true,
+    "detail": "保留可见信息并说明缺口"
+  },
+  "18": {
+    "ok": true,
+    "detail": "键盘焦点及精确动作目标"
+  },
+  "19": {
+    "ok": true,
+    "detail": "核对 候选"
+  },
+  "20": {
+    "ok": true,
+    "detail": "未获权入口及资源隔离"
+  },
+  "21": {
+    "ok": true,
+    "detail": "首访 378ms，含受控加载"
+  },
+  "22": {
+    "ok": true,
+    "detail": "有权空态"
+  },
+  "23": {
+    "ok": true,
+    "detail": "局部 aria-busy"
+  },
+  "24": {
+    "ok": true,
+    "detail": "503 局部错误"
+  },
+  "25": {
+    "ok": true,
+    "detail": "空筛选可恢复"
+  },
+  "26": {
+    "ok": true,
+    "detail": "正常返回且内容可见"
+  },
+  "27": {
+    "ok": true,
+    "detail": "保留可见信息并说明缺口"
+  },
+  "28": {
+    "ok": true,
+    "detail": "键盘焦点及精确动作目标"
+  },
+  "29": {
+    "ok": true,
+    "detail": "核对 unique_region"
+  },
+  "30": {
+    "ok": true,
+    "detail": "未获权入口及资源隔离"
+  },
+  "31": {
+    "ok": true,
+    "detail": "首访 376ms，含受控加载"
+  },
+  "32": {
+    "ok": true,
+    "detail": "有权空态"
+  },
+  "33": {
+    "ok": true,
+    "detail": "局部 aria-busy"
+  },
+  "34": {
+    "ok": true,
+    "detail": "503 局部错误"
+  },
+  "35": {
+    "ok": true,
+    "detail": "级别筛选无结果可切回"
+  },
+  "36": {
+    "ok": true,
+    "detail": "正常返回且内容可见"
+  },
+  "37": {
+    "ok": true,
+    "detail": "保留可见信息并说明缺口"
+  },
+  "38": {
+    "ok": true,
+    "detail": "键盘焦点及精确动作目标"
+  },
+  "39": {
+    "ok": true,
+    "detail": "核对 KEY_NOT_UNIQUE"
+  },
+  "40": {
+    "ok": true,
+    "detail": "未获权入口及资源隔离"
+  },
+  "41": {
+    "ok": true,
+    "detail": "首访 413ms，含受控加载"
+  },
+  "42": {
+    "ok": true,
+    "detail": "有权空态"
+  },
+  "43": {
+    "ok": true,
+    "detail": "局部 aria-busy"
+  },
+  "44": {
+    "ok": true,
+    "detail": "503 局部错误"
+  },
+  "45": {
+    "ok": true,
+    "detail": "待办链接保留筛选并可清空"
+  },
+  "46": {
+    "ok": true,
+    "detail": "正常返回且内容可见"
+  },
+  "47": {
+    "ok": true,
+    "detail": "保留可见信息并说明缺口"
+  },
+  "48": {
+    "ok": true,
+    "detail": "键盘焦点及精确动作目标"
+  },
+  "49": {
+    "ok": true,
+    "detail": "核对 失败 1 次"
+  },
+  "50": {
+    "ok": true,
+    "detail": "未获权入口及资源隔离"
+  },
+  "51": {
+    "ok": true,
+    "detail": "首访 890ms，含受控加载"
+  },
+  "52": {
+    "ok": true,
+    "detail": "有权空态"
+  },
+  "53": {
+    "ok": true,
+    "detail": "局部 aria-busy"
+  },
+  "54": {
+    "ok": true,
+    "detail": "503 局部错误"
+  },
+  "55": {
+    "ok": true,
+    "detail": "空筛选可恢复"
+  },
+  "56": {
+    "ok": true,
+    "detail": "正常返回且内容可见"
+  },
+  "57": {
+    "ok": true,
+    "detail": "保留可见信息并说明缺口"
+  },
+  "58": {
+    "ok": true,
+    "detail": "键盘焦点及精确动作目标"
+  },
+  "59": {
+    "ok": true,
+    "detail": "核对 23 毫秒"
+  },
+  "60": {
+    "ok": true,
+    "detail": "未获权入口及资源隔离"
+  },
+  "61": {
+    "ok": true,
+    "detail": "首访 864ms，含受控加载"
+  },
+  "62": {
+    "ok": true,
+    "detail": "有权空态"
+  },
+  "63": {
+    "ok": true,
+    "detail": "局部 aria-busy"
+  },
+  "64": {
+    "ok": true,
+    "detail": "503 局部错误"
+  },
+  "65": {
+    "ok": true,
+    "detail": "空筛选可恢复"
+  },
+  "66": {
+    "ok": true,
+    "detail": "正常返回且内容可见"
+  },
+  "67": {
+    "ok": true,
+    "detail": "保留可见信息并说明缺口"
+  },
+  "68": {
+    "ok": true,
+    "detail": "键盘焦点及精确动作目标"
+  },
+  "69": {
+    "ok": true,
+    "detail": "核对 重载完成"
+  },
+  "70": {
+    "ok": true,
+    "detail": "未获权入口及资源隔离"
+  },
+  "71": {
+    "ok": true,
+    "detail": "首访 154ms，含受控加载"
+  },
+  "72": {
+    "ok": true,
+    "detail": "有权空态"
+  },
+  "73": {
+    "ok": true,
+    "detail": "局部 aria-busy"
+  },
+  "74": {
+    "ok": true,
+    "detail": "503 局部错误"
+  },
+  "75": {
+    "ok": true,
+    "detail": "空筛选可恢复"
+  },
+  "76": {
+    "ok": true,
+    "detail": "正常返回且内容可见"
+  },
+  "77": {
+    "ok": true,
+    "detail": "保留可见信息并说明缺口"
+  },
+  "78": {
+    "ok": true,
+    "detail": "键盘焦点及精确动作目标"
+  },
+  "79": {
+    "ok": true,
+    "detail": "核对 接入许可"
+  },
+  "80": {
+    "ok": true,
+    "detail": "未获权入口及资源隔离"
+  },
+  "81": {
+    "ok": true,
+    "detail": "首访 142ms，含受控加载"
+  },
+  "82": {
+    "ok": true,
+    "detail": "有权空态"
+  },
+  "83": {
+    "ok": true,
+    "detail": "局部 aria-busy"
+  },
+  "84": {
+    "ok": true,
+    "detail": "503 局部错误"
+  },
+  "85": {
+    "ok": true,
+    "detail": "空筛选可恢复"
+  },
+  "86": {
+    "ok": true,
+    "detail": "正常返回且内容可见"
+  },
+  "87": {
+    "ok": true,
+    "detail": "保留可见信息并说明缺口"
+  },
+  "88": {
+    "ok": true,
+    "detail": "键盘焦点及精确动作目标"
+  },
+  "89": {
+    "ok": true,
+    "detail": "核对 核验来源甲"
+  },
+  "90": {
+    "ok": true,
+    "detail": "未获权入口及资源隔离"
+  },
+  "91": {
+    "ok": true,
+    "detail": "首访 869ms，含受控加载"
+  },
+  "92": {
+    "ok": true,
+    "detail": "有权空态"
+  },
+  "93": {
+    "ok": true,
+    "detail": "局部 aria-busy"
+  },
+  "94": {
+    "ok": true,
+    "detail": "503 局部错误"
+  },
+  "95": {
+    "ok": true,
+    "detail": "空筛选可恢复"
+  },
+  "96": {
+    "ok": true,
+    "detail": "正常返回且内容可见"
+  },
+  "97": {
+    "ok": true,
+    "detail": "保留可见信息并说明缺口"
+  },
+  "98": {
+    "ok": true,
+    "detail": "键盘焦点及精确动作目标"
+  },
+  "99": {
+    "ok": true,
+    "detail": "核对 数据截至"
+  },
+  "100": {
+    "ok": true,
+    "detail": "未获权入口及资源隔离"
+  },
+  "101": {
+    "ok": true,
+    "detail": "首访 858ms，含受控加载"
+  },
+  "102": {
+    "ok": true,
+    "detail": "有权空态"
+  },
+  "103": {
+    "ok": true,
+    "detail": "局部 aria-busy"
+  },
+  "104": {
+    "ok": true,
+    "detail": "503 局部错误"
+  },
+  "105": {
+    "ok": true,
+    "detail": "空筛选可恢复"
+  },
+  "106": {
+    "ok": true,
+    "detail": "正常返回且内容可见"
+  },
+  "107": {
+    "ok": true,
+    "detail": "保留可见信息并说明缺口"
+  },
+  "108": {
+    "ok": true,
+    "detail": "键盘焦点及精确动作目标"
+  },
+  "109": {
+    "ok": true,
+    "detail": "核对 v2"
+  },
+  "110": {
+    "ok": true,
+    "detail": "未获权入口及资源隔离"
+  },
+  "111": {
+    "ok": true,
+    "detail": "首访 842ms，含受控加载"
+  },
+  "112": {
+    "ok": true,
+    "detail": "有权空态"
+  },
+  "113": {
+    "ok": true,
+    "detail": "局部 aria-busy"
+  },
+  "114": {
+    "ok": true,
+    "detail": "503 局部错误"
+  },
+  "115": {
+    "ok": true,
+    "detail": "空筛选可恢复"
+  },
+  "116": {
+    "ok": true,
+    "detail": "正常返回且内容可见"
+  },
+  "117": {
+    "ok": true,
+    "detail": "保留可见信息并说明缺口"
+  },
+  "118": {
+    "ok": true,
+    "detail": "键盘焦点及精确动作目标"
+  },
+  "119": {
+    "ok": true,
+    "detail": "核对 审批范围"
+  },
+  "120": {
+    "ok": true,
+    "detail": "未获权入口及资源隔离"
+  },
+  "121": {
+    "ok": true,
+    "detail": "首访 869ms，含受控加载"
+  },
+  "122": {
+    "ok": true,
+    "detail": "有权空态"
+  },
+  "123": {
+    "ok": true,
+    "detail": "局部 aria-busy"
+  },
+  "124": {
+    "ok": true,
+    "detail": "503 局部错误"
+  },
+  "125": {
+    "ok": true,
+    "detail": "空筛选可恢复"
+  },
+  "126": {
+    "ok": true,
+    "detail": "正常返回且内容可见"
+  },
+  "127": {
+    "ok": true,
+    "detail": "保留可见信息并说明缺口"
+  },
+  "128": {
+    "ok": true,
+    "detail": "键盘焦点及精确动作目标"
+  },
+  "129": {
+    "ok": true,
+    "detail": "核对 approver_demo"
+  },
+  "130": {
+    "ok": true,
+    "detail": "未获权入口及资源隔离"
+  },
+  "131": {
+    "ok": true,
+    "detail": "首访 855ms，含受控加载"
+  },
+  "132": {
+    "ok": true,
+    "detail": "有权空态"
+  },
+  "133": {
+    "ok": true,
+    "detail": "局部 aria-busy"
+  },
+  "134": {
+    "ok": true,
+    "detail": "503 局部错误"
+  },
+  "135": {
+    "ok": true,
+    "detail": "空筛选可恢复"
+  },
+  "136": {
+    "ok": true,
+    "detail": "正常返回且内容可见"
+  },
+  "137": {
+    "ok": true,
+    "detail": "保留可见信息并说明缺口"
+  },
+  "138": {
+    "ok": true,
+    "detail": "键盘焦点及精确动作目标"
+  },
+  "139": {
+    "ok": true,
+    "detail": "核对 成功"
+  },
+  "140": {
+    "ok": true,
+    "detail": "未获权入口及资源隔离"
+  },
+  "141": {
+    "ok": true,
+    "detail": "首访 886ms，含受控加载"
+  },
+  "142": {
+    "ok": true,
+    "detail": "有权空态"
+  },
+  "143": {
+    "ok": true,
+    "detail": "局部 aria-busy"
+  },
+  "144": {
+    "ok": true,
+    "detail": "503 局部错误"
+  },
+  "145": {
+    "ok": true,
+    "detail": "空筛选可恢复"
+  },
+  "146": {
+    "ok": true,
+    "detail": "正常返回且内容可见"
+  },
+  "147": {
+    "ok": true,
+    "detail": "保留可见信息并说明缺口"
+  },
+  "148": {
+    "ok": true,
+    "detail": "键盘焦点及精确动作目标"
+  },
+  "149": {
+    "ok": true,
+    "detail": "核对 submit_demo"
+  },
+  "150": {
+    "ok": true,
+    "detail": "未获权入口及资源隔离"
+  }
+}

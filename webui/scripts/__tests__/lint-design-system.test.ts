@@ -2,6 +2,7 @@
 //
 // Unit tests for lint:design-system (REQ-0123 Batch A / SC-01–SC-02).
 
+import { pageContextCounts } from "../lint-page-context.mjs";
 import { describe, expect, it } from "vitest";
 import {
   buildBaselineDocument,
@@ -110,5 +111,42 @@ describe("baseline only-decrease", () => {
       "DS-R5": {}
     };
     expect(checkAgainstBaseline(actual, buildBaselineDocument(actual))).toEqual([]);
+  });
+});
+
+describe("page context rules", () => {
+  const counts = (source: string) => pageContextCounts("src/pages/new/Page.tsx", source);
+  it.each([
+    '<PageHeader badges={<span>Asia/Shanghai</span>} />',
+    '<PageHeader badges={ready && <span>{Intl.DateTimeFormat().resolvedOptions().timeZone}</span>} />',
+    'import {PageHeader as Header} from "./ui"; const view = <Header badges={timezone} />',
+    '<UI.PageHeader badges={<span>{ready ? "America/New_York" : "UTC"}</span>} />'
+  ])("DS-R6 rejects badge timezone markup %s", source => {
+    expect(counts(source)["DS-R6"]).toBe(1);
+  });
+  it("DS-R6 catches the imported observation wrapper and ignores unrelated exports", () => {
+    const sources = new Map([["src/pages/shared.tsx", `
+      export function Updated() { return <span>{timezone}</span>; }
+      export const State = () => <span>只读</span>;
+    `]]);
+    const check = (name: string) => pageContextCounts("src/pages/new/Page.tsx", `
+      import { ${name} as Badge } from "../shared";
+      const view = <PageHeader badges={<Badge />} />;
+    `, sources)["DS-R6"];
+    expect(check("Updated")).toBe(1);
+    expect(check("State")).toBe(0);
+  });
+  it("allows timestamps in content, state badges, plain metric values and comments", () => {
+    expect(counts(`
+      // <PageHeader badges="UTC" />
+      const view = <><PageHeader badges={readOnly ? <span>只读</span> : undefined} />
+        <time>{format(date, {timeZone: "Asia/Shanghai"})}</time>
+        <MetricCard value={total} help="授权范围内的总数" /></>;
+    `)).toEqual({ "DS-R6": 0, "DS-R7": 0 });
+  });
+  it("DS-R7 rejects actionable metric values without blocking help or other controls", () => {
+    expect(counts('<MetricCard value={<Button>10</Button>} />')["DS-R7"]).toBe(1);
+    expect(counts('<MetricCard value={ready && <Link to="/list">12</Link>} />')["DS-R7"]).toBe(1);
+    expect(counts('<MetricCard value={1} help={<a>说明</a>} />')["DS-R7"]).toBe(0);
   });
 });

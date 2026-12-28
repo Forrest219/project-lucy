@@ -3,12 +3,13 @@
 /**
  * Static gate: design-system debt baseline (REQ-0123 / Batch A).
  *
- * Rules DS-R1–R5 keep inventory honest with a per-file baseline that may only
+ * Rules DS-R1–R7 keep inventory honest with a per-file baseline that may only
  * shrink. Clearing the baseline (Batch B–D) turns each rule into zero-tolerance.
  *
  * Spec: docs/specs/lucy-20261128-design-system-enforcement-and-primitives-spec.md
  */
 
+import { pageContextCounts } from "./lint-page-context.mjs";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,7 +33,11 @@ const BUTTONISH_LOADING_RE =
   /(保存|提交|启动|删除|撤销|发布|上传|同步|重建|连接|写入|导出|导入|重试|确认).{0,4}中/;
 const TABLE_OPEN_RE = /<table\b[^>]*>/g;
 
-const RULE_IDS = ["DS-R1", "DS-R2", "DS-R3", "DS-R4", "DS-R5"];
+const RULE_IDS = ["DS-R1", "DS-R2", "DS-R3", "DS-R4", "DS-R5", "DS-R6", "DS-R7"];
+const guidance = {
+  "DS-R6": "页头徽章不展示时区，请在数据区随有效时间标注（页面布局 §2.1）",
+  "DS-R7": "指标主值不能嵌入操作控件，请使用筛选栏或行内入口（指标卡 §2）"
+};
 
 export function stripComments(text) {
   return text
@@ -159,10 +164,11 @@ const COUNTERS = {
 export function scanViolations(root = webuiRoot) {
   /** @type {Record<string, Record<string, number>>} */
   const rules = Object.fromEntries(RULE_IDS.map((id) => [id, {}]));
-  for (const rel of collectDesignSystemFiles(root)) {
-    const raw = readFileSync(path.join(root, rel), "utf8");
+  const sources = new Map(collectDesignSystemFiles(root).map(rel => [rel, readFileSync(path.join(root, rel), "utf8")]));
+  for (const [rel, raw] of sources) {
+    const context = pageContextCounts(rel, raw, sources);
     for (const id of RULE_IDS) {
-      const n = COUNTERS[id](rel, raw);
+      const n = context[id] ?? COUNTERS[id](rel, raw);
       if (n > 0) rules[id][rel] = n;
     }
   }
@@ -181,7 +187,7 @@ export function checkAgainstBaseline(actual, baseline) {
       const max = baseFiles[rel] ?? 0;
       if (got > max) {
         problems.push(
-          `${id} ${rel}: 违规 ${got} 处，基线 ${max}（只减不增；新增违规必须清零或不得引入）`
+          `${id} ${rel}: 违规 ${got} 处，基线 ${max}（只减不增；新增违规必须清零或不得引入）${guidance[id] ? " " + guidance[id] : ""}`
         );
       } else if (got < max) {
         problems.push(
@@ -198,7 +204,7 @@ export function buildBaselineDocument(actual, meta = {}) {
     version: 1,
     generatedAt: meta.generatedAt ?? new Date().toISOString().slice(0, 10),
     baselineCommit: meta.baselineCommit ?? "8057bf76",
-    note: "Per-file counts for DS-R1–R5. Counts may only decrease; update this file when fixing debt.",
+    note: "Per-file counts for DS-R1–R7. Counts may only decrease; update this file when fixing debt.",
     rules: Object.fromEntries(
       RULE_IDS.map((id) => [
         id,
