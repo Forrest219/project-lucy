@@ -1860,6 +1860,14 @@ export type AuditNullReason =
   | "not_supported";
 
 export type AuditLogEntry = {
+  requestedTool?: string | null;
+  canonicalTool?: string | null;
+  executionTool?: string | null;
+  toolProfile?: string | null;
+  aliasUsed?: boolean | null;
+  toolIdentityStatus?: string | null;
+  toolRegistryVersion?: string | null;
+
   id: number;
   /**
    * SC-21：调用流水与 auth_failure_log 合表时带事件类型。

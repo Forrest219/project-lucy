@@ -40,7 +40,10 @@ export function aggregateCalls(database: Database.Database, job: CallMonitorJob,
   const { range, now, thresholds } = job;
   const slowMs = thresholds.p95LatencyMs;
   const plan = callMonitorWindow(range, now);
+  const hasIdentity = (database.pragma("table_info(access_log)") as { name: string }[])
+    .some(column => column.name === "requested_tool");
   const columns = [
+    ...(hasIdentity ? ["requested_tool", "tool_identity_status"] : []),
     "id", "ts", "user_id", "tool", "outcome", "duration_ms", "request_id", "trace_id",
     "decision_reason", "eval_mark", "args_summary", "ingress_kind", "error_detail"
   ];
@@ -59,6 +62,8 @@ export function aggregateCalls(database: Database.Database, job: CallMonitorJob,
     ts: string;
     user_id: string;
     tool: string;
+    requested_tool?: string | null;
+    tool_identity_status?: string | null;
     outcome: "ok" | "error" | "denied";
     duration_ms: number;
     request_id: string;
@@ -124,6 +129,8 @@ export function aggregateCalls(database: Database.Database, job: CallMonitorJob,
         id: row.id,
         ts: row.ts,
         tool: row.tool,
+        requestedTool: row.requested_tool ?? null,
+        toolIdentityStatus: row.tool_identity_status ?? "historical",
         outcome: row.outcome,
         durationMs: row.duration_ms,
         userId: row.user_id,

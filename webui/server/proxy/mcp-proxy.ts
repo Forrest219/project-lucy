@@ -124,11 +124,13 @@ import {
   upstreamSessionOwner
 } from "./upstream-session.js";
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
+import { emptyIdentity, identifyCall } from "../mcp/tool-identity.js";
 import { TOOL_REGISTRY, canonicalizeToolName, formatToolNameForSession, type ToolProfile } from "../mcp/tool-registry.js";
 import {
   MCP_TOOL_PROFILE_HEADER,
   appendLegacySkillAliasBridge,
   bindSessionToolProfile,
+  getSessionToolProfile,
   projectToolsListForProfile,
   resolveRequestToolProfile,
   translateIncomingToolCall,
@@ -1414,12 +1416,16 @@ function recordAudit(
   });
   const normalized: Parameters<typeof writeLog>[0] = {
     ...entry,
+    toolIdentity: traceContext?.toolIdentity,
+    ...(["unknown", "redacted"].includes(traceContext?.toolIdentity.toolIdentityStatus ?? "")
+      ? { tool: "unrecognized_tool", argsSummary: undefined } : {}),
     operationId: entry.operationId ?? ingress?.operationId,
     ingressEventId: entry.ingressEventId ?? ingress?.ingressEventId,
     endpointId: entry.endpointId ?? ingress?.endpointId,
     attemptId: entry.attemptId ?? ingress?.attemptId,
     ingressKind: entry.ingressKind ?? ingress?.ingressKind,
-    argsExec: entry.argsExec ?? auditCaptureOf(traceContext)?.execArgs,
+    argsExec: ["unknown", "redacted"].includes(traceContext?.toolIdentity.toolIdentityStatus ?? "")
+      ? undefined : entry.argsExec ?? auditCaptureOf(traceContext)?.execArgs,
     attempts: attemptsForEntry(entry.attempts, auditCaptureOf(traceContext)),
     rpcMethod: entry.rpcMethod ?? traceContext?.rpcMethod ?? auditCaptureOf(traceContext)?.rpcMethod,
     costObserved: entry.costObserved ?? auditCaptureOf(traceContext)?.observed ?? null,
@@ -9250,6 +9256,7 @@ async function handlePostTraced(
   let requestToolProfile: ToolProfile = "canonical";
   const profileCheck = resolveRequestToolProfile(sessionId, req.headers[MCP_TOOL_PROFILE_HEADER]);
   if (!profileCheck.ok) {
+    traceContext.toolIdentity = emptyIdentity("unparsed", getSessionToolProfile(sessionId) ?? null);
     const errPayload = JSON.stringify({
       jsonrpc: "2.0",
       id: null,
@@ -9264,12 +9271,14 @@ async function handlePostTraced(
     return;
   }
   requestToolProfile = profileCheck.profile;
+  traceContext.toolIdentity = emptyIdentity("unparsed", requestToolProfile);
 
   try {
     const parsed = JSON.parse(body.toString()) as Record<string, unknown>;
     parsedRpc = parsed;
     rpcMethod = parsed.method as string | undefined;
     traceContext.rpcMethod = rpcMethod;
+    if (rpcMethod) traceContext.toolIdentity = emptyIdentity(rpcMethod === "tools/call" ? "unavailable" : "non_call", requestToolProfile);
     const captureForRpc = auditCaptureOf(traceContext);
     if (captureForRpc) {
       captureForRpc.rpcMethod = rpcMethod ?? null;
@@ -9302,7 +9311,8 @@ async function handlePostTraced(
 
     if (rpcMethod === "tools/call") {
       const params = parsed.params as Record<string, unknown> | undefined;
-      const rawRequestedTool = canonicalMetricToolName(params?.name as string | undefined);
+      traceContext.toolIdentity = identifyCall(params?.name, requestToolProfile);
+      const rawRequestedTool = canonicalMetricToolName(typeof params?.name === "string" ? params.name : "unrecognized_tool");
       // REQ-0218 D5：入参解析后、任何摘要／指纹／ACL／规范化／日志／转发之前分流。
       const split = splitInquiryCaptureArgs(params?.arguments);
       canonicalDatabaseQuery = requestToolProfile === "canonical" && rawRequestedTool === "data_query_run";
@@ -10687,6 +10697,7 @@ async function buildDenialRepairPayload(
 
   if (rpcMethod === "tools/call" && toolName === DETAIL_FETCH_TOOL && frozenDetailConfigured()) {
     let unconfirmed = false;
+    traceContext.enterTool(toolName);
     const result = await handleFrozenDetailCall(identity, toolArgs).catch(() => {
       unconfirmed = true;
       return { isError: true, content: [{ type: "text", text: "本批暂未确认。请使用同一请求重试。" }] };
@@ -11576,6 +11587,7 @@ async function buildDenialRepairPayload(
       ) {
         receiptBarrier.markControlPlaneReceipt();
       }
+      traceContext.enterTool(toolName);
       const envelope = await invokeControlPlaneTool({
         toolName,
         args: opsArgs,
@@ -11982,6 +11994,7 @@ async function buildDenialRepairPayload(
     }
 
     if (toolName === "connection_list" || toolName === "lucy_catalog" || toolName === "kx_catalog") {
+      traceContext.enterTool(toolName);
       const handler = trace.start("local_handler");
       // P0-2：独立目录读取有并发上限与客户端取消；结局不得记成功（见 settleCatalogWithoutResult）。
       const bounded = toolName === "lucy_catalog";
@@ -12182,6 +12195,7 @@ async function buildDenialRepairPayload(
       }
     }
     if (toolName === "lucy_certified_route" || toolName === "lucy_report_template") {
+      traceContext.enterTool(toolName);
       await writeCertifiedRouteResponse(identity, toolName, toolArgs, {
         res,
         requestId,
@@ -12259,6 +12273,7 @@ async function buildDenialRepairPayload(
           return;
         }
       }
+      traceContext.enterTool(toolName);
       const data = toolName === "lucy_explain_query"
         ? await lucyExplainQuery(identity, toolArgs, decision.forcedFilters)
         : await lucyFreshness(identity, toolArgs);
@@ -12321,6 +12336,7 @@ async function buildDenialRepairPayload(
       return;
     }
     if (toolName === "wiki_read") {
+      traceContext.enterTool(toolName);
       const rawKey = wikiKeyFromArgs(toolArgs);
       const { page, decision } = rawKey
         ? await canAccessWikiKey(identity, rawKey)
@@ -12363,6 +12379,7 @@ async function buildDenialRepairPayload(
       return;
     }
     if (toolName === DATA_HANDOFF_PREPARE_TOOL) {
+      traceContext.enterTool(toolName);
       const result = await executeDataHandoffPrepare(identity, toolArgs, {
         skipAudit: true,
         requestId,
@@ -12429,6 +12446,7 @@ async function buildDenialRepairPayload(
       return;
     }
     if (toolName === "lucy_continue_question") {
+      traceContext.enterTool(toolName);
       const args = (toolArgs as Record<string, unknown> | undefined) ?? {};
       const token = typeof args.token === "string" ? args.token : "";
       // P1-74 / D7：mode 缺省为 continue（旧客户端只传 token）；非法值由引擎判 invalid_arguments。
@@ -12491,6 +12509,7 @@ async function buildDenialRepairPayload(
       return;
     }
     if (toolName === "lucy_begin_question") {
+      traceContext.enterTool(toolName);
       const respondMissingBeginIntent = async (): Promise<void> => {
         const responseBody = renderFailureBody({
           jsonrpc: "2.0",
@@ -13563,6 +13582,7 @@ async function buildDenialRepairPayload(
   }
 
   if (rpcMethod === "tools/call" && toolName === "lucy_skill_search") {
+    traceContext.enterTool(toolName);
     const rawArgs = toolArgs as Record<string, unknown> | undefined;
     const query = typeof rawArgs?.query === "string" ? rawArgs.query.trim().toLowerCase() : (typeof rawArgs?.q === "string" ? rawArgs.q.trim().toLowerCase() : "");
     const domainFilter = typeof rawArgs?.domain === "string" ? rawArgs.domain.trim().toLowerCase() : "";
@@ -13635,6 +13655,7 @@ async function buildDenialRepairPayload(
   }
 
   if (rpcMethod === "tools/call" && toolName === "lucy_skill_read") {
+    traceContext.enterTool(toolName);
     const rawArgs = toolArgs as Record<string, unknown> | undefined;
     const target = typeof rawArgs?.skill_name === "string" ? rawArgs.skill_name.trim() : (typeof rawArgs?.name === "string" ? rawArgs.name.trim() : "");
     const skill = target.startsWith("lucy-skill://")
@@ -13749,6 +13770,7 @@ async function buildDenialRepairPayload(
       });
       return;
     }
+    traceContext.enterTool(toolName);
     const result = await executeMetricSearch(rawArgs, resolvedPermissions.permissions);
     const unavailable = !result.ok && result.error === "tool_not_available";
     const payloadText = result.ok
@@ -13818,6 +13840,7 @@ async function buildDenialRepairPayload(
       return;
     }
     noteCostDecision("local_read", resolvedPermissions.permissions.snapshotHash);
+    traceContext.enterTool(toolName);
     const result = await executeMetricRead(rawArgs, resolvedPermissions.permissions);
     if (result.ok && result.data && typeof (result.data as { id?: unknown }).id === "string") {
       const metricId = (result.data as { id: string }).id;
@@ -14808,6 +14831,7 @@ async function buildDenialRepairPayload(
         return { upstream: u, body };
       }));
     } else if (bufferedUpstream) {
+      traceContext.enterTool(toolName);
       const forwarded = await forwardToKtxWithSession(
         identity,
         req.method ?? "POST",
@@ -14826,6 +14850,7 @@ async function buildDenialRepairPayload(
       upstreamBody = forwarded.body;
       upstreamSession = forwarded.session;
     } else {
+      traceContext.enterTool(toolName);
       upstream = await withUpstreamSpan("upstream_call", () => forwardToKtx(
         req.method ?? "POST",
         MCP_UPSTREAM_PATH,

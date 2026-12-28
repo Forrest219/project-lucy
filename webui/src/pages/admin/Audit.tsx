@@ -1422,6 +1422,7 @@ const FILTER_PERSIST_FIELDS = [
   "range",
   "user",
   "tool",
+  "requestedTool",
   "outcome",
   "tokenHashPrefix",
   "tableSearch",
@@ -1768,8 +1769,19 @@ function EntryRow({
           <div className="flex flex-col items-start gap-0.5">
             <span>{story!.action}</span>
             <span className="font-mono text-[11px] text-fg-muted notranslate" translate="no">
-              {entry.tool}
+              {entry.requestedTool ?? (entry.toolIdentityStatus === "non_call" ? entry.tool : "请求名未记录")}
             </span>
+            {entry.toolIdentityStatus !== "non_call" && <details className="text-xs text-fg-muted">
+              <summary className="cursor-pointer">名称详情</summary>
+              {entry.requestedTool ? <>
+                <div>标准名 <code className="notranslate" translate="no">{entry.canonicalTool}</code></div>
+                <div>执行名 <code className="notranslate" translate="no">{entry.executionTool ?? "未记录"}</code></div>
+                <div>配置 <code className="notranslate" translate="no">{entry.toolProfile}</code></div>
+                <div>使用别名 {entry.aliasUsed == null ? "未知" : entry.aliasUsed ? "是" : "否"}</div>
+              </> : entry.toolIdentityStatus && entry.toolIdentityStatus !== "historical"
+                ? <div>{{redacted:"名称已脱敏", unknown:"未识别工具", unparsed:"请求未解析"}[entry.toolIdentityStatus] ?? "证据不可用"}</div>
+                : <div>历史工具字段 <code className="notranslate" translate="no">{entry.tool}</code></div>}
+            </details>}
           </div>
         </td>
         <td className="text-xs max-w-xs" data-testid={`audit-call-intent-${entry.id}`}>
@@ -2113,6 +2125,8 @@ export function Audit() {
 
   const user = searchParams.get("user") ?? "";
   const tool = searchParams.get("tool") ?? "";
+  const requestedTool = searchParams.get("requestedTool") ?? "";
+  const debouncedRequestedTool = useDebouncedSearchValue(requestedTool);
   const outcome = searchParams.get("outcome") ?? "";
   const tokenHashPrefix = searchParams.get("tokenHashPrefix") ?? "";
   const tableSearch = searchParams.get("tableSearch") ?? "";
@@ -2144,6 +2158,7 @@ export function Audit() {
     tableSearch
   ] as const);
   const auditTextPending = user !== debouncedUser
+    || requestedTool !== debouncedRequestedTool
     || tool !== debouncedTool
     || keySearch !== queryKeySearch
     || turnSearch !== queryTurnSearch
@@ -2213,6 +2228,16 @@ export function Audit() {
       const next = new URLSearchParams(prev);
       if (raw) next.set("tool", raw);
       else next.delete("tool");
+      return next;
+    },
+    history: "push"
+  });
+  const requestedToolMirror = useUrlMirroredField({
+    read: (sp) => sp.get("requestedTool") ?? "",
+    write: (prev, raw) => {
+      const next = new URLSearchParams(prev);
+      if (raw) next.set("requestedTool", raw);
+      else next.delete("requestedTool");
       return next;
     },
     history: "push"
@@ -2512,6 +2537,7 @@ export function Audit() {
   const hasNonDefaultFilters = Boolean(
     user
       || tool
+      || requestedTool
       || outcome
       || tokenHashPrefix
       || tableSearch
@@ -2553,6 +2579,7 @@ export function Audit() {
     // 的 effect 不会跑，输入框会留下旧文本。必须逐个把镜像草稿归零。
     userMirror.reset("");
     toolMirror.reset("");
+    requestedToolMirror.reset("");
     sessionIdMirror.reset("");
     clientIpMirror.reset("");
     deviceNameMirror.reset("");
@@ -2613,6 +2640,7 @@ export function Audit() {
     deliveryState: deliveryStateParam || undefined
   };
   const callsFilterParams = {
+    requestedTool: debouncedRequestedTool || undefined,
     user: resolvedUserFilter || debouncedUser || undefined,
     tokenHashPrefix: tokenHashPrefix || undefined,
     tool: debouncedTool || undefined,
@@ -2913,7 +2941,10 @@ export function Audit() {
     q: turnSearch.trim() || undefined,
     inquiryKind: inquiryKind && inquiryKind !== "management" ? inquiryKind : undefined
   });
+  const [exportIdentity, setExportIdentity] = useState(false);
   const callExportFilterQuery = buildQuery({
+    identityVersion: exportIdentity ? "1" : undefined,
+    requestedTool: requestedTool || undefined,
     user: resolvedUserFilterCurrent || user || undefined,
     tokenHashPrefix: tokenHashPrefix || undefined,
     tool: tool || undefined,
@@ -2951,6 +2982,7 @@ export function Audit() {
   const packV2SupersetFiltersActive = Boolean(
     tokenHashPrefix
       || tool
+      || requestedTool
       || outcome
       || tableSearch.trim()
       || sessionId
@@ -3008,6 +3040,8 @@ export function Audit() {
       user: resolvedUserFilterCurrent || user || undefined,
       tokenHashPrefix: tokenHashPrefix || undefined,
       tool: tool || undefined,
+      requestedTool: requestedTool || undefined,
+      identityVersion: exportIdentity ? "1" : undefined,
       outcome: outcome || undefined,
       since: snapshotSince,
       until: snapshotUntil,
@@ -3310,6 +3344,10 @@ export function Audit() {
           )}
         </span>
         <div className="flex flex-wrap items-center gap-3">
+          {tab === "calls" && <label className="flex items-center gap-1">
+            <input type="checkbox" checked={exportIdentity} onChange={e => setExportIdentity(e.target.checked)} />
+            导出附加工具名称明细
+          </label>}
           <a
             className="pl-inline-link"
             href={metadataUrl}
@@ -3523,11 +3561,16 @@ export function Audit() {
               <input
                 className="pl-input w-36 notranslate"
                 translate="no"
-                placeholder="工具名"
+                placeholder="统计工具名"
                 aria-label="按工具名筛选"
                 value={toolMirror.value}
                 onChange={(e) => applyMirroredText(toolMirror, e.target.value, "tool")}
               />
+              {tab === "calls" && (
+                <input className="pl-input w-40 notranslate" translate="no"
+                  placeholder="请求名（精确）" aria-label="按请求名精确筛选"
+                  value={requestedToolMirror.value} onChange={e => applyMirroredText(requestedToolMirror, e.target.value, "requestedTool")} />
+              )}
               <input
                 className="pl-input w-40 notranslate"
                 translate="no"

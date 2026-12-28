@@ -13,7 +13,12 @@ import type { CostEndBoundary } from "./question-cost-contract.js";
 
 const SETTLE_SAFETY_MS = 5 * 60_000;
 
+import { emptyIdentity, handlerEntered } from "../mcp/tool-identity.js";
 export class TraceRequestContext {
+  toolIdentity = emptyIdentity("unparsed");
+  enterTool(name?: string): void {
+    this.toolIdentity = handlerEntered(this.toolIdentity, name);
+  }
   claimed = false;
   rpcMethod?: string;
   ipSource?: string;

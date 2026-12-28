@@ -169,6 +169,7 @@ type AccessLogFilterQuery = {
   user?: string;
   tokenHashPrefix?: string;
   tool?: string;
+  requestedTool?: string;
   outcome?: string;
   /** B27：汇总主状态八桶筛选（`succeeded` / `failed` / `denied` / `budget_stopped` / `cancelled` / `timeout` / `indeterminate` / `unknown`）。 */
   primaryStatus?: string;
@@ -338,6 +339,7 @@ function buildAccessLogFilter(
     user: q.user ?? null,
     tokenHashPrefix: q.tokenHashPrefix ?? null,
     tool: q.tool ?? null,
+    requestedTool: q.requestedTool ?? null,
     outcome: q.outcome ?? null,
     // B27：筛选接受 `primaryStatus`（八桶）。历史行的 `primary_status` 为 NULL，
     // 归入 `unknown` 桶 —— 与读路径的桶映射同源。
@@ -361,6 +363,7 @@ function buildAccessLogFilter(
   if (params.user) baseConditions.push("user_id = @user");
   if (params.tokenHashPrefix) baseConditions.push("token_hash_prefix = @tokenHashPrefix");
   if (params.tool) baseConditions.push("tool = @tool");
+  if (params.requestedTool) baseConditions.push("requested_tool = @requestedTool");
   if (params.outcome) baseConditions.push("outcome = @outcome");
   if (params.primaryStatus) {
     baseConditions.push(
@@ -1474,6 +1477,14 @@ export async function countUnterminatedRowPolicyIntents(): Promise<number> {
 }
 
 interface QueryRow {
+  requested_tool?: string | null;
+  canonical_tool?: string | null;
+  execution_tool?: string | null;
+  tool_profile?: string | null;
+  alias_used?: number | null;
+  tool_identity_status?: string | null;
+  tool_registry_version?: string | null;
+
   id: number;
   ts: string;
   user_id: string;
@@ -2146,9 +2157,13 @@ function budgetRetrospectiveCsvCells(argsSummaryRaw: string | null): string[] {
   ];
 }
 
-export function renderAccessLogCsv(rows: QueryRow[]): string {
+const identityColumns = ["requested_tool", "canonical_tool", "execution_tool", "tool_profile", "alias_used", "tool_identity_status", "tool_registry_version"] as const;
+function accessCsvHeader(extended: boolean) {
+  return (extended ? [...ACCESS_LOG_CSV_HEADERS, ...identityColumns] : ACCESS_LOG_CSV_HEADERS).join(",");
+}
+export function renderAccessLogCsv(rows: QueryRow[], extended = false): string {
   const lines = [
-    ACCESS_LOG_CSV_HEADERS.join(","),
+    accessCsvHeader(extended),
     ...rows.map((row) => {
       const shown = presentStoredClient(row);
       return [
@@ -2242,7 +2257,8 @@ export function renderAccessLogCsv(rows: QueryRow[]): string {
         csvCell(row.endpoint_id),
         row.ledger_seq ?? "",
         csvCell(row.error_category),
-        ...budgetRetrospectiveCsvCells(row.args_summary)
+        ...budgetRetrospectiveCsvCells(row.args_summary),
+        ...(extended ? identityColumns.map(key => csvCell(row[key] ?? "")) : [])
       ].join(",")
     })
   ];
@@ -2264,6 +2280,7 @@ function filterSnapshotForManifest(
     user: q.user ?? null,
     tokenHashPrefix: q.tokenHashPrefix ?? null,
     tool: q.tool ?? null,
+    requestedTool: q.requestedTool ?? null,
     outcome: q.outcome ?? null,
     since: q.since ?? null,
     until: q.until ?? null,
@@ -4793,7 +4810,7 @@ export function shouldIncludeAuthFailures(
     hasText(q.callSource) ||
     hasText(q.outcome) ||
     hasText(q.primaryStatus) ||
-    hasText(q.tool) ||
+    hasText(q.tool) || hasText(q.requestedTool) ||
     hasText(q.tableSearch) ||
     hasText(q.sessionId) ||
     hasText(q.turnId) ||
@@ -5718,6 +5735,13 @@ export function registerAuditRoutes(app: FastifyInstance) {
       userAgent: row.user_agent ?? undefined,
       deviceName: row.device_name ?? undefined,
       tool: row.tool,
+      requestedTool: row.requested_tool ?? null,
+      canonicalTool: row.canonical_tool ?? null,
+      executionTool: row.execution_tool ?? null,
+      toolProfile: row.tool_profile ?? null,
+      aliasUsed: row.alias_used == null ? null : Boolean(row.alias_used),
+      toolIdentityStatus: row.tool_identity_status ?? "historical",
+      toolRegistryVersion: row.tool_registry_version ?? null,
       tables: row.tables ? (JSON.parse(row.tables) as string[]) : undefined,
       argsSummary: row.args_summary ? (redactSensitive(JSON.parse(row.args_summary)) as Record<string, unknown>) : undefined,
       queryHash: row.query_hash ?? undefined,
@@ -5867,7 +5891,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
 
   // GET /api/admin/audit/export — 调用流水 CSV (Spec 137 / 141 / 162 §8)
   app.get<{
-    Querystring: AccessLogFilterQuery & { bom?: string; cursor?: string; limit?: string; maxId?: string };
+    Querystring: AccessLogFilterQuery & { identityVersion?: string; bom?: string; cursor?: string; limit?: string; maxId?: string };
   }>("/api/admin/audit/export", async (request, reply) => {
     return runAuditExportHeavy(request, async () => {
       const q = request.query;
@@ -5978,7 +6002,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
         : undefined;
 
       const withBom = q.bom === "1" || q.bom === "true";
-      const header = ACCESS_LOG_CSV_HEADERS.join(",");
+      const extended = q.identityVersion === "1";
+      const header = accessCsvHeader(extended);
       const headerLen = header.length;
       // REQ-0314 T8: chunked CSV stream (identical bytes to renderAccessLogCsv).
       const stream = Readable.from(
@@ -5987,7 +6012,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
           yield header;
           for (let index = 0; index < rows.length; index += AUDIT_EXPORT_BATCH_SIZE) {
             const slice = rows.slice(index, index + AUDIT_EXPORT_BATCH_SIZE);
-            const rendered = renderAccessLogCsv(slice);
+            const rendered = renderAccessLogCsv(slice, extended);
             yield `\n${rendered.slice(headerLen + 1)}`;
             await yieldToEventLoop();
           }
