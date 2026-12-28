@@ -57,7 +57,7 @@ import {
 
 export const SOURCE_NOT_FOUND_MESSAGE =
   "未找到与请求匹配的语义来源，或该来源不在当前角色的授权范围内。"
-  + "请先调用 lucy_catalog 查看当前角色已授权的来源后重试；"
+  + "请先通过清单中已授权的目录工具查看当前角色已授权的来源后重试；"
   + "若目录中确无该来源，继续调整过滤条件或参数无法解决，请改用其他可用来源。";
 
 const CONNECTION_KEYS = ["connectionId", "connection_id", "connection"] as const;

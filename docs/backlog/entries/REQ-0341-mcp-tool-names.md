@@ -5,7 +5,7 @@
 | 稳定 ID | REQ-0341 |
 | 类型 | 跨版本工程与产品治理，目标版本 — |
 | 优先级 | P1（委托人确认，不入核心分母） |
-| 阶段 | S3｜v1.0 已确权，2026-12-28 开发授权已获得，四批实施中 |
+| 阶段 | S4.1｜四批候选进入 UAT，真实宿主、性能及远端证据待核 |
 | 授权边界 | 委托人明确授予 S3 四批实施、验收及 MIP 授权，全部通过后方可 S5。复验 REQ-0339 SC-10 单独判定。不含发布或主干合并。 |
 
 [Spec](../../specs/lucy-20261228-req0341-mcp-tool-names-spec.md) · [实施计划](../../plans/lucy-20261228-req0341-mcp-tool-names-plan.md) · [独立终审](../../reviews/2026-12-28-req0341-independent-review.md) · [专项验收](../../qa/uat/suites/req0341-mcp-tool-names/suite.md)

@@ -6716,10 +6716,13 @@ async function projectCatalogExamples(identity: Identity, data: unknown, profile
   if (!isPlainRecord(data) || !Array.isArray(data.examples) || !data.examples.length) return data;
   // Check the handler before projecting: freshness alone also maps to data_schema_get.
   const visible = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
-  const query = visible.has("lucy_query") ? formatToolNameForSession("lucy_query", profile) : undefined;
+  const trace = currentTraceContext();
+  trace?.setGuidanceGrants?.([...visible]);
+  const scope = trace?.guidance ?? new ToolGuidance(profile, visible);
+  const query = scope.suggest("lucy_query")?.tool;
   const examples = data.examples.flatMap((line: string) => {
     if (line.startsWith("Call lucy_read_source with {") && line.endsWith(" before choosing fields.")) {
-      if (visible.has("lucy_read_source")) {
+      if (scope.suggest("lucy_read_source")) {
         return [line.replace(/^Call lucy_read_source /, `Call ${formatToolNameForSession("lucy_read_source", profile)} `)];
       }
       return query ? [
@@ -7066,8 +7069,8 @@ function withLucyResultMeta(
     sourceResolution: sourceRefs.length > 0 ? "acl_source_map" : "none",
     freshness: {
       status: "not_checked",
-      tool: "lucy_freshness",
-      note: "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+      ...currentTraceContext()?.guidance?.suggest("lucy_freshness"),
+      note: "Verify metadata freshness through an authorized freshness view before presenting freshness-sensitive answers."
     },
     truncation: responseTruncated === undefined
       ? "unknown; upstream did not expose a truncated flag"

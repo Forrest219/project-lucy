@@ -17,6 +17,7 @@
     "eval:list": "node scripts/eval/eval-runner.mjs --list-cases",
     "lint:spec": "node scripts/lint-spec.mjs",
     "lint:spec-docs": "node scripts/lint-spec-docs.mjs",
+    "lint:mcp-tool-names": "node scripts/gates/mcp-tool-names.mjs && npm --prefix webui test -- server/__tests__/req0341- server/__tests__/req0252- server/__tests__/empty-result-next-step-proxy.test.ts server/__tests__/mcp-proxy-instructions.test.ts server/__tests__/mcp-proxy-ux-resilience.test.ts",
     "lint:spec-suite": "bash scripts/gates/run-spec-suite.sh",
     "lint:evidence-redaction": "node scripts/gates/evidence-redaction-gate.mjs --ci",
     "lint:evidence-redaction:test": "node --test scripts/gates/evidence-redaction-gate.test.mjs",

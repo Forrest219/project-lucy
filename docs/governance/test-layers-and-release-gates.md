@@ -28,6 +28,8 @@ Lucy 的测试分三层，不能互相替代：
 
 ## 2. Current Commands
 
+`npm run lint:mcp-tool-names` 校验 REQ-0341 注册与动作、兼容、恢复、审计写入和 CI 接线。先在根目录及 webui 安装依赖。真实宿主、授权与性能证据独立登记。
+
 分区明细续轮工具工程检查入口：`node --test scripts/uat/hezhou-042/engineering.test.mjs scripts/uat/hezhou-042/local-structure.test.mjs scripts/uat/hezhou-042/materialize-local.test.mjs scripts/uat/hezhou-042/fixed-views.test.mjs scripts/uat/hezhou-042/materialize-native.test.mjs scripts/uat/hezhou-042/materialize-text.test.mjs`。六文件均为 deterministic 并登记 workflow-contracts，不访问 Docker／网络；实际物化是单独的受控 Compose 执行。101 项工具测试、15 来源数据资格及四视图物理证明不代替新镜像 MCP UAT，见[续轮交接](../reviews/2026-12-12-h42-optimization-round2.md)。
 
 REQ-0255／0256 三线优化开发入口（统一镜像运行UAT后置）：`node --test scripts/uat/hezhou-042/engineering.test.mjs` 是无外部服务的前检／协议／夹具计划回归，登记 workflow-contracts；`node --test scripts/authoring-skills/partition-detail-compatibility.test.mjs` 运行 Python 3＋PyYAML 校验与现有 canonical Eval parser，本机依赖须齐备，当前CI未配PyYAML故不冒称daily已覆盖。作者CLI为 `python3 .cursor/skills/lucy-semantic-author/scripts/lint-semantic-yaml.py <path> [--mode upload|project] [--physical-manifest <json>] [--connection-id <id>] --json`，静态PASS不表示业务／运行验收。`node scripts/uat/hezhou-042/prepare.mjs --out <new-dir>`、`generate-fixtures.py`、`materialize-plan.mjs` 与显式local-only `preflight.mjs` 的详细参数见该目录README；准备和dry-run不物化原环境，不创建Lucy镜像。产品定向测试通过 `cd webui && ./node_modules/.bin/vitest run server/proxy/plain-detail-source-routing.test.ts server/proxy/published-plain-doris-detail.test.ts`，运行MCP／UAT-MIP另按测试台。[总Plan](../plans/lucy-20261212-partition-detail-three-track-remediation-plan.md)。
@@ -341,6 +343,8 @@ Full eval should run in an environment with:
 | Eval catalog fails | YAML schema or runner path drift |
 
 ## 8. CI Mapping
+
+四档 `spec-checks` 无条件执行 `npm run lint:mcp-tool-names`，full 的 `workflow-contracts` 复查工作流及负控。失败由 `ci-required` 汇总。
 
 日常工作流执行范围见[日常 CI 分级](release-ci.md#日常-ci-分级req-0274)。下表列出各项选中后的命令。
 

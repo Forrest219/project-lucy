@@ -823,7 +823,7 @@ function stopMeasureExprSubquery(): Extract<LucyCallGuard, { action: "stop" }> {
     reason: "measures_expr_subquery_forbidden",
     repair:
       "measures 中的自定义表达式（expr）包含子查询（SELECT），不允许在指标表达式中使用子查询；" +
-      "请先调用 lucy_read_source 查看该来源已声明的指标名（measures），改用已声明指标名或改写为不含子查询的聚合表达式后重新发起 lucy_query。",
+      "请先通过已授权的定义读取工具查看该来源已声明的指标名（measures），改用已声明指标名或改写为不含子查询的聚合表达式后重新查询。",
     failureDimension: "用法与语义",
     data: { reason: "measures_expr_subquery_forbidden", retryable: false }
   };
@@ -1178,7 +1178,7 @@ export function applyLucyCallGuard(input: {
     return {
       action: "stop",
       reason: "source_not_found",
-      repair: "未找到可用的语义来源，或当前角色无权访问。请先调用 lucy_catalog 查看当前角色已授权的来源后重试。",
+      repair: "未找到可用的语义来源，或当前角色无权访问。请先通过清单中已授权的目录工具查看当前角色已授权的来源后重试。",
       failureDimension: "用法与语义"
     };
   }

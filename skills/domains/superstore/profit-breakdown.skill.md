@@ -1,7 +1,7 @@
 ---
 name: superstore-profit-breakdown
 title: Superstore 利润与折扣拆解分析 SOP
-version: 1.0.0
+version: 1.0.1
 domain: superstore
 status: published
 roles_allowed: [demo_readonly, lucy_admin]
@@ -37,6 +37,6 @@ description: Superstore 利润与折扣拆解分析 SOP，涵盖多维归因、�
 3. **汇率统一口径**：涉及跨币种计算时必须关联 `dim_exchange_rate` 做汇率对齐。
 
 # 3. 标准执行路径 (Recommended Step-by-Step)
-- **Step 1**: 调用 `sl_query`，以 `region` 为维度聚合 `superstore_orders.profit` 和 `superstore_orders.sales`。
-- **Step 2**: 针对负利润区域，调用 `sl_query` 获取 `sub_category` 的 `profit_margin` 与 `discount_depth`。
+- **Step 1**: 使用本次 `tools/list` 中已获授的语义查询工具，以 `region` 为维度聚合 `superstore_orders.profit` 和 `superstore_orders.sales`。
+- **Step 2**: 针对负利润区域，使用本次 `tools/list` 中已获授的语义查询工具 获取 `sub_category` 的 `profit_margin` 与 `discount_depth`。
 - **Step 3**: 若发现特定单品毛利严重倒挂，执行明细下钻并附加 Provenance 证据。

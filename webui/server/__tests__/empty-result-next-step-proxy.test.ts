@@ -163,6 +163,9 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  await (await import("../proxy/audit-rebuild-write.js")).closeRebuildWriteWorker();
+  (await import("../proxy/audit.js")).closeAuditDb();
+  (await import("../admin/audit.js")).resetAuditDbForTests();
   if (previousRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
   else process.env.KTX_PROJECT_ROOT = previousRoot;
   if (previousContentRoot === undefined) delete process.env.LUCY_CONTENT_ROOT;
@@ -177,7 +180,7 @@ afterEach(async () => {
   else process.env.LUCY_PROXY_UPSTREAM_PORT = previousUpstreamPort;
   if (previousProven === undefined) delete process.env.LUCY_UPSTREAM_FORCED_PREDICATE_PROVEN;
   else process.env.LUCY_UPSTREAM_FORCED_PREDICATE_PROVEN = previousProven;
-  await rm(projectRoot, { recursive: true, force: true });
+  await rm(projectRoot, { recursive: true, force: true, maxRetries: 4, retryDelay: 50 });
 });
 
 async function waitForAuditRow(requestId: string, timeoutMs = 1500): Promise<Record<string, unknown>> {

@@ -187,8 +187,8 @@ jobs:
       - run: cp ktx.yaml.example ktx.yaml
         if: needs.ci-scope.outputs.tier != 'docs'
       - run: npm ci
-        if: needs.ci-scope.outputs.tier != 'docs'
         working-directory: webui
+      - run: npm run lint:mcp-tool-names
       - run: npm audit --omit=dev --audit-level=high
         if: needs.ci-scope.outputs.tier != 'docs'
         working-directory: webui
@@ -331,6 +331,8 @@ jobs:
       - name: Daily workflow DAG, aggregate gate and release anti-bypass contracts
         if: env.ACTIVE == 'true'
         run: npm run test:ci-workflow-contracts
+      - if: env.ACTIVE == 'true'
+        run: node scripts/gates/mcp-tool-names.mjs
       - name: Registered deterministic root tests
         id: required_check
         if: env.ACTIVE == 'true'
