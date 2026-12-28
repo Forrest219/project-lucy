@@ -1,0 +1,779 @@
+{
+  "api": {
+    "initial": {
+      "status": 200,
+      "ms": 23,
+      "gen": 20821,
+      "rows": 50,
+      "total": 127
+    },
+    "change": {
+      "before": {
+        "generation": 20821,
+        "total": 127
+      },
+      "after": {
+        "generation": 20933,
+        "total": 75
+      }
+    },
+    "removedListed": 19,
+    "stale": {
+      "status": 409,
+      "ms": 12,
+      "code": "AUDIT_READ_VIEW_INVALIDATED"
+    },
+    "facet": {
+      "status": 409,
+      "ms": 7,
+      "code": "AUDIT_READ_VIEW_INVALIDATED"
+    },
+    "fresh": [
+      {
+        "status": 200,
+        "ms": 18,
+        "gen": 20933,
+        "rows": 50,
+        "total": 75
+      },
+      {
+        "status": 200,
+        "ms": 12,
+        "gen": 20933,
+        "rows": 25,
+        "total": 75
+      }
+    ],
+    "freshFacet": {
+      "status": 200,
+      "ms": 7
+    },
+    "matched": 75,
+    "ok": true,
+    "restore": {
+      "before": {
+        "generation": 20933,
+        "total": 75
+      },
+      "after": {
+        "generation": 21069,
+        "total": 127
+      }
+    }
+  },
+  "browser": {
+    "lists": [
+      {
+        "atMs": 370,
+        "status": 200,
+        "apiMs": 208,
+        "round": 1,
+        "sameFilter": true,
+        "generation": 21351,
+        "total": 127
+      },
+      {
+        "atMs": 2151,
+        "status": 200,
+        "apiMs": 8,
+        "round": 2,
+        "sameFilter": true,
+        "generation": 21463,
+        "total": 75
+      },
+      {
+        "atMs": 32174,
+        "status": 200,
+        "apiMs": 21,
+        "round": 3,
+        "sameFilter": true,
+        "generation": 21616,
+        "total": 127
+      },
+      {
+        "atMs": 36113,
+        "status": 200,
+        "apiMs": 14,
+        "round": 4,
+        "sameFilter": true,
+        "generation": 21616,
+        "total": 127
+      }
+    ],
+    "facets": [
+      {
+        "atMs": 2138,
+        "status": 409,
+        "apiMs": 1762,
+        "round": 1,
+        "facet": "accessClass",
+        "error": "AUDIT_READ_VIEW_INVALIDATED"
+      },
+      {
+        "atMs": 2144,
+        "status": 409,
+        "apiMs": 1764,
+        "round": 1,
+        "facet": "outcome",
+        "error": "AUDIT_READ_VIEW_INVALIDATED"
+      },
+      {
+        "atMs": 3799,
+        "status": 409,
+        "apiMs": 1638,
+        "round": 2,
+        "facet": "outcome",
+        "error": "AUDIT_READ_VIEW_INVALIDATED"
+      },
+      {
+        "atMs": 3804,
+        "status": 409,
+        "apiMs": 1640,
+        "round": 2,
+        "facet": "accessClass",
+        "error": "AUDIT_READ_VIEW_INVALIDATED"
+      },
+      {
+        "atMs": 32189,
+        "status": 200,
+        "apiMs": 10,
+        "round": 3,
+        "facet": "outcome"
+      },
+      {
+        "atMs": 32193,
+        "status": 200,
+        "apiMs": 14,
+        "round": 3,
+        "facet": "accessClass"
+      },
+      {
+        "atMs": 32201,
+        "status": 200,
+        "apiMs": 12,
+        "round": 3,
+        "facet": "tool"
+      },
+      {
+        "atMs": 32206,
+        "status": 200,
+        "apiMs": 13,
+        "round": 3,
+        "facet": "questionState"
+      },
+      {
+        "atMs": 32213,
+        "status": 200,
+        "apiMs": 10,
+        "round": 3,
+        "facet": "truncated"
+      },
+      {
+        "atMs": 32217,
+        "status": 200,
+        "apiMs": 10,
+        "round": 3,
+        "facet": "sqlSent"
+      },
+      {
+        "atMs": 32228,
+        "status": 200,
+        "apiMs": 14,
+        "round": 3,
+        "facet": "sqlExec"
+      },
+      {
+        "atMs": 32234,
+        "status": 200,
+        "apiMs": 17,
+        "round": 3,
+        "facet": "deliveryState"
+      },
+      {
+        "atMs": 36126,
+        "status": 200,
+        "apiMs": 10,
+        "round": 4,
+        "facet": "outcome"
+      },
+      {
+        "atMs": 36131,
+        "status": 200,
+        "apiMs": 14,
+        "round": 4,
+        "facet": "accessClass"
+      },
+      {
+        "atMs": 36139,
+        "status": 200,
+        "apiMs": 12,
+        "round": 4,
+        "facet": "tool"
+      },
+      {
+        "atMs": 36142,
+        "status": 200,
+        "apiMs": 11,
+        "round": 4,
+        "facet": "questionState"
+      },
+      {
+        "atMs": 36148,
+        "status": 200,
+        "apiMs": 8,
+        "round": 4,
+        "facet": "truncated"
+      },
+      {
+        "atMs": 36155,
+        "status": 200,
+        "apiMs": 13,
+        "round": 4,
+        "facet": "sqlSent"
+      },
+      {
+        "atMs": 36164,
+        "status": 200,
+        "apiMs": 16,
+        "round": 4,
+        "facet": "sqlExec"
+      },
+      {
+        "atMs": 36173,
+        "status": 200,
+        "apiMs": 16,
+        "round": 4,
+        "facet": "deliveryState"
+      }
+    ],
+    "changes": [
+      {
+        "before": {
+          "generation": 21351,
+          "total": 127
+        },
+        "after": {
+          "generation": 21463,
+          "total": 75
+        }
+      },
+      {
+        "before": {
+          "generation": 21463,
+          "total": 75
+        },
+        "after": {
+          "generation": 21599,
+          "total": 127
+        }
+      }
+    ],
+    "probes": [
+      true,
+      true
+    ],
+    "focus": true,
+    "staleMs": 4031,
+    "offered": true,
+    "heldMs": 32021,
+    "held": false,
+    "beforeManual": 3,
+    "stillOffered": true,
+    "focusHeld": true,
+    "manualMs": 60,
+    "focusEnd": true,
+    "client": "159.0.8154.113",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "mcpCalls": 2
+  },
+  "emptyWindowTrial": {
+    "lists": [
+      {
+        "atMs": 584,
+        "status": 200,
+        "apiMs": 189,
+        "round": 1,
+        "sameFilter": true,
+        "generation": 21069,
+        "total": 0
+      },
+      {
+        "atMs": 4521,
+        "status": 200,
+        "apiMs": 11,
+        "round": 2,
+        "sameFilter": true,
+        "generation": 21181,
+        "total": 0
+      },
+      {
+        "atMs": 34539,
+        "status": 200,
+        "apiMs": 16,
+        "round": 3,
+        "sameFilter": true,
+        "generation": 21334,
+        "total": 0
+      },
+      {
+        "atMs": 38905,
+        "status": 200,
+        "apiMs": 11,
+        "round": 4,
+        "sameFilter": true,
+        "generation": 21334,
+        "total": 0
+      }
+    ],
+    "facets": [
+      {
+        "atMs": 4510,
+        "status": 409,
+        "apiMs": 3923,
+        "round": 1,
+        "facet": "outcome",
+        "error": "AUDIT_READ_VIEW_INVALIDATED"
+      },
+      {
+        "atMs": 4512,
+        "status": 409,
+        "apiMs": 3926,
+        "round": 1,
+        "facet": "accessClass",
+        "error": "AUDIT_READ_VIEW_INVALIDATED"
+      },
+      {
+        "atMs": 6681,
+        "status": 409,
+        "apiMs": 2158,
+        "round": 2,
+        "facet": "outcome",
+        "error": "AUDIT_READ_VIEW_INVALIDATED"
+      },
+      {
+        "atMs": 6686,
+        "status": 409,
+        "apiMs": 2160,
+        "round": 2,
+        "facet": "accessClass",
+        "error": "AUDIT_READ_VIEW_INVALIDATED"
+      },
+      {
+        "atMs": 34554,
+        "status": 200,
+        "apiMs": 13,
+        "round": 3,
+        "facet": "outcome"
+      },
+      {
+        "atMs": 34557,
+        "status": 200,
+        "apiMs": 17,
+        "round": 3,
+        "facet": "accessClass"
+      },
+      {
+        "atMs": 34565,
+        "status": 200,
+        "apiMs": 10,
+        "round": 3,
+        "facet": "tool"
+      },
+      {
+        "atMs": 34569,
+        "status": 200,
+        "apiMs": 11,
+        "round": 3,
+        "facet": "questionState"
+      },
+      {
+        "atMs": 34575,
+        "status": 200,
+        "apiMs": 9,
+        "round": 3,
+        "facet": "truncated"
+      },
+      {
+        "atMs": 34579,
+        "status": 200,
+        "apiMs": 11,
+        "round": 3,
+        "facet": "sqlSent"
+      },
+      {
+        "atMs": 34584,
+        "status": 200,
+        "apiMs": 10,
+        "round": 3,
+        "facet": "sqlExec"
+      },
+      {
+        "atMs": 34588,
+        "status": 200,
+        "apiMs": 8,
+        "round": 3,
+        "facet": "deliveryState"
+      },
+      {
+        "atMs": 38916,
+        "status": 200,
+        "apiMs": 10,
+        "round": 4,
+        "facet": "outcome"
+      },
+      {
+        "atMs": 38921,
+        "status": 200,
+        "apiMs": 15,
+        "round": 4,
+        "facet": "accessClass"
+      },
+      {
+        "atMs": 38928,
+        "status": 200,
+        "apiMs": 11,
+        "round": 4,
+        "facet": "tool"
+      },
+      {
+        "atMs": 38932,
+        "status": 200,
+        "apiMs": 11,
+        "round": 4,
+        "facet": "questionState"
+      },
+      {
+        "atMs": 38938,
+        "status": 200,
+        "apiMs": 9,
+        "round": 4,
+        "facet": "truncated"
+      },
+      {
+        "atMs": 38944,
+        "status": 200,
+        "apiMs": 11,
+        "round": 4,
+        "facet": "sqlSent"
+      },
+      {
+        "atMs": 38949,
+        "status": 200,
+        "apiMs": 10,
+        "round": 4,
+        "facet": "sqlExec"
+      },
+      {
+        "atMs": 38978,
+        "status": 200,
+        "apiMs": 33,
+        "round": 4,
+        "facet": "deliveryState"
+      }
+    ],
+    "changes": [
+      {
+        "before": {
+          "generation": 21069,
+          "total": 127
+        },
+        "after": {
+          "generation": 21181,
+          "total": 75
+        }
+      },
+      {
+        "before": {
+          "generation": 21181,
+          "total": 75
+        },
+        "after": {
+          "generation": 21334,
+          "total": 127
+        }
+      }
+    ],
+    "probes": [
+      true
+    ],
+    "focus": true,
+    "staleMs": 6822,
+    "offered": true,
+    "heldMs": 32019,
+    "held": false,
+    "beforeManual": 3,
+    "stillOffered": true,
+    "focusHeld": true,
+    "error": "TimeoutError",
+    "client": "159.0.8154.113",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "mcpCalls": 2
+  },
+  "paging": {
+    "runId": "trace-b3-1228-r1",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "version": "159.0.8154.113",
+    "pageErrors": 0,
+    "steps": [
+      {
+        "name": "open",
+        "filter": "interactive",
+        "offset": 0,
+        "focus": true,
+        "pass": true,
+        "status": 200,
+        "sentReadToken": false,
+        "pinned": false,
+        "apiMs": 67,
+        "total": 52,
+        "generation": 21633,
+        "browserMs": 235,
+        "rows": 50,
+        "elapsedMs": 235,
+        "focusEnd": true,
+        "parallelMcp": true
+      },
+      {
+        "name": "probe",
+        "filter": "probe",
+        "offset": 0,
+        "focus": true,
+        "pass": true,
+        "status": 200,
+        "sentReadToken": false,
+        "pinned": false,
+        "apiMs": 13,
+        "total": 2,
+        "generation": 21633,
+        "browserMs": 76,
+        "rows": 2,
+        "elapsedMs": 76,
+        "focusEnd": true,
+        "parallelMcp": true
+      },
+      {
+        "name": "integration",
+        "filter": "integration",
+        "offset": 0,
+        "focus": true,
+        "pass": true,
+        "status": 200,
+        "sentReadToken": false,
+        "pinned": false,
+        "apiMs": 7,
+        "total": 5,
+        "generation": 21633,
+        "browserMs": 35,
+        "rows": 5,
+        "elapsedMs": 35,
+        "focusEnd": true,
+        "parallelMcp": true
+      },
+      {
+        "name": "all",
+        "filter": "all",
+        "offset": 0,
+        "focus": true,
+        "pass": true,
+        "status": 200,
+        "sentReadToken": false,
+        "pinned": false,
+        "apiMs": 10,
+        "total": 60,
+        "generation": 21633,
+        "browserMs": 58,
+        "rows": 50,
+        "elapsedMs": 58,
+        "focusEnd": true,
+        "parallelMcp": true
+      },
+      {
+        "name": "next",
+        "filter": "all",
+        "offset": 50,
+        "focus": true,
+        "pass": true,
+        "status": 200,
+        "sentReadToken": true,
+        "pinned": true,
+        "apiMs": 11,
+        "total": 60,
+        "generation": 21633,
+        "browserMs": 56,
+        "rows": 10,
+        "distinctAcrossPages": 60,
+        "window": "complete",
+        "elapsedMs": 57,
+        "focusEnd": true,
+        "parallelMcp": true
+      }
+    ]
+  },
+  "joint": {
+    "status": "BLOCKED",
+    "reason": "probe_sequence_and_identity_change_fixtures_missing:IQC-10",
+    "evidence": {
+      "checks": [
+        {
+          "name": "ID-G_call_class_integration",
+          "ok": true,
+          "observed": {
+            "callAccessClass": "integration",
+            "evalMark": 0
+          }
+        },
+        {
+          "name": "ID-G_inquiry_base_and_current_integration",
+          "ok": true,
+          "observed": {
+            "baseAccessClass": "integration",
+            "accessClass": "integration"
+          }
+        },
+        {
+          "name": "ID-P_call_class_probe",
+          "ok": true,
+          "observed": {
+            "callAccessClass": "probe",
+            "evalMark": 1
+          }
+        },
+        {
+          "name": "ID-P_inquiry_base_interactive_current_probe",
+          "ok": true,
+          "observed": {
+            "baseAccessClass": "interactive",
+            "accessClass": "probe"
+          }
+        },
+        {
+          "name": "client_reported_name_does_not_change_class",
+          "ok": true,
+          "observed": {
+            "callAccessClass": "interactive"
+          }
+        },
+        {
+          "name": "wm_begin",
+          "ok": true,
+          "observed": null
+        },
+        {
+          "name": "wm_real_probe_linked",
+          "ok": true,
+          "observed": null
+        },
+        {
+          "name": "legacy_null_and_paged_counts",
+          "ok": true,
+          "observed": {
+            "legacyBase": null,
+            "total": 60
+          }
+        },
+        {
+          "name": "src_call_and_turn_classes",
+          "ok": true,
+          "observed": {
+            "count": 101,
+            "hiddenCounts": {
+              "interactive": 52,
+              "integration": 5,
+              "probe": 2,
+              "unclassified": 1
+            },
+            "facets": {
+              "interactive": 52,
+              "integration": 5,
+              "probe": 2,
+              "unclassified": 1
+            }
+          }
+        },
+        {
+          "name": "fail_then_ok",
+          "ok": true,
+          "observed": {
+            "total": 2,
+            "expected": 2
+          }
+        },
+        {
+          "name": "all_failed",
+          "ok": true,
+          "observed": {
+            "total": 9,
+            "expected": 9
+          }
+        },
+        {
+          "name": "budget_stop",
+          "ok": true,
+          "observed": {
+            "total": 2,
+            "expected": 2
+          }
+        },
+        {
+          "name": "immutable_base",
+          "ok": true,
+          "observed": {
+            "original": "interactive",
+            "current": "interactive"
+          }
+        },
+        {
+          "name": "probe_append_pinned_and_refresh",
+          "ok": true,
+          "observed": {
+            "before": {
+              "interactive": 1,
+              "integration": 0,
+              "probe": 0,
+              "unclassified": 0
+            },
+            "pinned": {
+              "interactive": 1,
+              "integration": 0,
+              "probe": 0,
+              "unclassified": 0
+            },
+            "fresh": {
+              "interactive": 0,
+              "integration": 0,
+              "probe": 1,
+              "unclassified": 0
+            },
+            "freshFacets": {
+              "interactive": 0,
+              "integration": 0,
+              "probe": 1,
+              "unclassified": 0
+            },
+            "total": 1,
+            "maxCallIds": [
+              3009309,
+              3009309,
+              3009310
+            ],
+            "appendId": 3009310
+          }
+        }
+      ],
+      "missingFixtures": [
+        "probe_sequence_and_identity_change_fixtures_missing:IQC-10"
+      ],
+      "atuRunId": "trace-b3-1228-r1",
+      "objectBindingsSha256": "5591d9395770dd2471b9a56b28c7273ad3be7086859130048e1d51d13b1ea455"
+    }
+  }
+}

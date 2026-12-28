@@ -1,0 +1,1448 @@
+{
+  "phases": [
+    {
+      "phase": "budget-threshold",
+      "description": "stable inactive budget: threshold",
+      "env": {
+        "LUCY_BUDGET_AUTO_ESCAPE": "0",
+        "LUCY_QUESTION_BUDGET_SCOPE": "stable"
+      },
+      "checks": [
+        {
+          "name": "five_registrations_preserve_window",
+          "ok": true
+        },
+        {
+          "name": "budget_scope_continuous",
+          "ok": true
+        },
+        {
+          "name": "third_call_budget_stop",
+          "ok": true
+        },
+        {
+          "name": "inactive_continue_restores_query",
+          "ok": true
+        }
+      ],
+      "sample": {
+        "scope": "stable",
+        "auto": false,
+        "expectedMode": "continue",
+        "keyKind": "bq",
+        "warm": 58,
+        "attempts": [
+          {
+            "calls": 59,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": false,
+            "exhausted": true
+          }
+        ],
+        "unchangedBegins": 5,
+        "nextMode": "continue",
+        "declaration": true,
+        "declarationError": null,
+        "retry": true,
+        "after": 1,
+        "windowChanged": true,
+        "continuous": true,
+        "stopOrdinal": 3,
+        "automatic": false,
+        "thirdStopped": true,
+        "recovered": true
+      },
+      "ok": true,
+      "status": "PASS",
+      "reason": null,
+      "ms": 32945
+    },
+    {
+      "phase": "legacy-threshold",
+      "description": "legacy inactive budget: threshold",
+      "env": {
+        "LUCY_BUDGET_AUTO_ESCAPE": "0",
+        "LUCY_QUESTION_BUDGET_SCOPE": "legacy"
+      },
+      "checks": [
+        {
+          "name": "five_registrations_preserve_window",
+          "ok": true
+        },
+        {
+          "name": "budget_scope_continuous",
+          "ok": true
+        },
+        {
+          "name": "third_call_budget_stop",
+          "ok": true
+        },
+        {
+          "name": "inactive_continue_restores_query",
+          "ok": true
+        }
+      ],
+      "sample": {
+        "scope": "legacy",
+        "auto": false,
+        "expectedMode": "continue",
+        "keyKind": "scope",
+        "warm": 58,
+        "attempts": [
+          {
+            "calls": 59,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": false,
+            "exhausted": true
+          }
+        ],
+        "unchangedBegins": 5,
+        "nextMode": "continue",
+        "declaration": true,
+        "declarationError": null,
+        "retry": true,
+        "after": 1,
+        "windowChanged": true,
+        "continuous": true,
+        "stopOrdinal": 3,
+        "automatic": false,
+        "thirdStopped": true,
+        "recovered": true
+      },
+      "ok": true,
+      "status": "PASS",
+      "reason": null,
+      "ms": 27715
+    },
+    {
+      "phase": "stable-automatic",
+      "description": "stable inactive budget: automatic",
+      "env": {
+        "LUCY_BUDGET_AUTO_ESCAPE": "1",
+        "LUCY_QUESTION_BUDGET_SCOPE": "stable"
+      },
+      "checks": [
+        {
+          "name": "five_registrations_preserve_window",
+          "ok": true
+        },
+        {
+          "name": "automatic_rollover_at_61",
+          "ok": true
+        }
+      ],
+      "sample": {
+        "scope": "stable",
+        "auto": true,
+        "expectedMode": "continue",
+        "keyKind": "bq",
+        "warm": 58,
+        "attempts": [
+          {
+            "calls": 59,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 1,
+            "success": true,
+            "exhausted": false
+          }
+        ],
+        "unchangedBegins": 5,
+        "after": 1,
+        "windowChanged": true,
+        "continuous": false,
+        "stopOrdinal": null,
+        "automatic": true,
+        "thirdStopped": false,
+        "recovered": false
+      },
+      "ok": true,
+      "status": "PASS",
+      "reason": null,
+      "ms": 39277
+    },
+    {
+      "phase": "legacy-automatic",
+      "description": "legacy inactive budget: automatic",
+      "env": {
+        "LUCY_BUDGET_AUTO_ESCAPE": "1",
+        "LUCY_QUESTION_BUDGET_SCOPE": "legacy"
+      },
+      "checks": [
+        {
+          "name": "five_registrations_preserve_window",
+          "ok": true
+        },
+        {
+          "name": "automatic_rollover_at_61",
+          "ok": true
+        }
+      ],
+      "sample": {
+        "scope": "legacy",
+        "auto": true,
+        "expectedMode": "continue",
+        "keyKind": "scope",
+        "warm": 58,
+        "attempts": [
+          {
+            "calls": 59,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 1,
+            "success": true,
+            "exhausted": false
+          }
+        ],
+        "unchangedBegins": 5,
+        "after": 1,
+        "windowChanged": true,
+        "continuous": false,
+        "stopOrdinal": null,
+        "automatic": true,
+        "thirdStopped": false,
+        "recovered": false
+      },
+      "ok": true,
+      "status": "PASS",
+      "reason": null,
+      "ms": 38111
+    },
+    {
+      "phase": "stable-reopen",
+      "description": "stable inactive budget: reopen",
+      "env": {
+        "LUCY_BUDGET_AUTO_ESCAPE": "0",
+        "LUCY_QUESTION_BUDGET_SCOPE": "stable",
+        "QUESTION_BUDGET_MAX_CONTINUATIONS_WHEN_BEGIN_INACTIVE": "0"
+      },
+      "checks": [
+        {
+          "name": "five_registrations_preserve_window",
+          "ok": true
+        },
+        {
+          "name": "budget_scope_continuous",
+          "ok": true
+        },
+        {
+          "name": "third_call_budget_stop",
+          "ok": true
+        },
+        {
+          "name": "inactive_new_question_restores_query",
+          "ok": true
+        }
+      ],
+      "sample": {
+        "scope": "stable",
+        "auto": false,
+        "expectedMode": "new_question",
+        "keyKind": "bq",
+        "warm": 58,
+        "attempts": [
+          {
+            "calls": 59,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": false,
+            "exhausted": true
+          }
+        ],
+        "unchangedBegins": 5,
+        "nextMode": "new_question",
+        "declaration": true,
+        "declarationError": null,
+        "retry": true,
+        "after": 1,
+        "windowChanged": true,
+        "continuous": true,
+        "stopOrdinal": 3,
+        "automatic": false,
+        "thirdStopped": true,
+        "recovered": true
+      },
+      "ok": true,
+      "status": "PASS",
+      "reason": null,
+      "ms": 34864
+    },
+    {
+      "phase": "legacy-reopen",
+      "description": "legacy inactive budget: reopen",
+      "env": {
+        "LUCY_BUDGET_AUTO_ESCAPE": "0",
+        "LUCY_QUESTION_BUDGET_SCOPE": "legacy",
+        "QUESTION_BUDGET_MAX_CONTINUATIONS_WHEN_BEGIN_INACTIVE": "0"
+      },
+      "checks": [
+        {
+          "name": "five_registrations_preserve_window",
+          "ok": true
+        },
+        {
+          "name": "budget_scope_continuous",
+          "ok": true
+        },
+        {
+          "name": "third_call_budget_stop",
+          "ok": true
+        },
+        {
+          "name": "inactive_new_question_restores_query",
+          "ok": true
+        }
+      ],
+      "sample": {
+        "scope": "legacy",
+        "auto": false,
+        "expectedMode": "new_question",
+        "keyKind": "scope",
+        "warm": 58,
+        "attempts": [
+          {
+            "calls": 59,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": false,
+            "exhausted": true
+          }
+        ],
+        "unchangedBegins": 5,
+        "nextMode": "new_question",
+        "declaration": true,
+        "declarationError": null,
+        "retry": true,
+        "after": 1,
+        "windowChanged": true,
+        "continuous": true,
+        "stopOrdinal": 3,
+        "automatic": false,
+        "thirdStopped": true,
+        "recovered": true
+      },
+      "ok": true,
+      "status": "PASS",
+      "reason": null,
+      "ms": 44322
+    }
+  ],
+  "upgrade": {
+    "samples": [
+      {
+        "stage": "before",
+        "kind": "q1",
+        "http": 200,
+        "ms": 1575,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q2",
+        "http": 200,
+        "ms": 412,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q3",
+        "http": 200,
+        "ms": 351,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q4",
+        "http": 200,
+        "ms": 418,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q5",
+        "http": 200,
+        "ms": 405,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q6",
+        "http": 200,
+        "ms": 374,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q7",
+        "http": 200,
+        "ms": 410,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q8",
+        "http": 200,
+        "ms": 400,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q9",
+        "http": 200,
+        "ms": 410,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q10",
+        "http": 200,
+        "ms": 391,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q11",
+        "http": 200,
+        "ms": 397,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q12",
+        "http": 200,
+        "ms": 398,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q13",
+        "http": 200,
+        "ms": 420,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q14",
+        "http": 200,
+        "ms": 381,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q15",
+        "http": 200,
+        "ms": 402,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q16",
+        "http": 200,
+        "ms": 391,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q17",
+        "http": 200,
+        "ms": 403,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q18",
+        "http": 200,
+        "ms": 413,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q19",
+        "http": 200,
+        "ms": 411,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q20",
+        "http": 200,
+        "ms": 386,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q21",
+        "http": 200,
+        "ms": 443,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q22",
+        "http": 200,
+        "ms": 385,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q23",
+        "http": 200,
+        "ms": 371,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q24",
+        "http": 200,
+        "ms": 401,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q25",
+        "http": 200,
+        "ms": 383,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q26",
+        "http": 200,
+        "ms": 407,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q27",
+        "http": 200,
+        "ms": 405,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q28",
+        "http": 200,
+        "ms": 427,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q29",
+        "http": 200,
+        "ms": 366,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q30",
+        "http": 200,
+        "ms": 397,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q31",
+        "http": 200,
+        "ms": 426,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q32",
+        "http": 200,
+        "ms": 385,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q33",
+        "http": 200,
+        "ms": 410,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q34",
+        "http": 200,
+        "ms": 391,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q35",
+        "http": 200,
+        "ms": 381,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q36",
+        "http": 200,
+        "ms": 442,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q37",
+        "http": 200,
+        "ms": 374,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q38",
+        "http": 200,
+        "ms": 398,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q39",
+        "http": 200,
+        "ms": 396,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q40",
+        "http": 200,
+        "ms": 390,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q41",
+        "http": 200,
+        "ms": 412,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q42",
+        "http": 200,
+        "ms": 406,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q43",
+        "http": 200,
+        "ms": 470,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q44",
+        "http": 200,
+        "ms": 451,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q45",
+        "http": 200,
+        "ms": 416,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q46",
+        "http": 200,
+        "ms": 374,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q47",
+        "http": 200,
+        "ms": 388,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q48",
+        "http": 200,
+        "ms": 389,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q49",
+        "http": 200,
+        "ms": 419,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q50",
+        "http": 200,
+        "ms": 390,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q51",
+        "http": 200,
+        "ms": 399,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q52",
+        "http": 200,
+        "ms": 396,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q53",
+        "http": 200,
+        "ms": 401,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q54",
+        "http": 200,
+        "ms": 389,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q55",
+        "http": 200,
+        "ms": 400,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q56",
+        "http": 200,
+        "ms": 405,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q57",
+        "http": 200,
+        "ms": 404,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q58",
+        "http": 200,
+        "ms": 393,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q59",
+        "http": 200,
+        "ms": 635,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q60",
+        "http": 200,
+        "ms": 374,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "before",
+        "kind": "q61",
+        "http": 200,
+        "ms": 21,
+        "ok": false,
+        "reason": "question_budget_exhausted"
+      },
+      {
+        "stage": "before",
+        "kind": "resume",
+        "http": 200,
+        "ms": 7,
+        "ok": false,
+        "reason": "not_exhausted"
+      },
+      {
+        "stage": "before",
+        "kind": "qretry",
+        "http": 200,
+        "ms": 18,
+        "ok": false,
+        "reason": "question_budget_exhausted"
+      },
+      {
+        "stage": "after",
+        "kind": "resume",
+        "http": 200,
+        "ms": 14,
+        "ok": true,
+        "reason": null
+      },
+      {
+        "stage": "after",
+        "kind": "qretry",
+        "http": 200,
+        "ms": 1546,
+        "ok": true,
+        "reason": null
+      }
+    ],
+    "before": "sha256:470f08a94b8f2e74a7c20029141cd94c32255d7b7c108f9e7bf2ee7e07aed2ef",
+    "oldStop": {
+      "calls": 60,
+      "window_id": 0,
+      "continuations": 0,
+      "continuation_policy": "inactive"
+    },
+    "oldRejected": true,
+    "after": "sha256:9fd027b3a6b0e26f5f05761d52570823493a19e34e346e8c3ee1b11f2cb5facf",
+    "persisted": {
+      "calls": 60,
+      "window_id": 0,
+      "continuations": 0,
+      "continuation_policy": "inactive"
+    },
+    "declared": true,
+    "retry": true,
+    "final": {
+      "calls": 1,
+      "window_id": 1,
+      "continuations": 1,
+      "continuation_policy": "inactive"
+    }
+  },
+  "initialUpgrade": {
+    "outcome": "reconnect_init_status_0",
+    "prior": {
+      "samples": [
+        {
+          "stage": "before",
+          "kind": "q1",
+          "http": 200,
+          "ms": 2934,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q2",
+          "http": 200,
+          "ms": 891,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q3",
+          "http": 200,
+          "ms": 841,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q4",
+          "http": 200,
+          "ms": 1231,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q5",
+          "http": 200,
+          "ms": 650,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q6",
+          "http": 200,
+          "ms": 624,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q7",
+          "http": 200,
+          "ms": 748,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q8",
+          "http": 200,
+          "ms": 829,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q9",
+          "http": 200,
+          "ms": 1222,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q10",
+          "http": 200,
+          "ms": 607,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q11",
+          "http": 200,
+          "ms": 609,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q12",
+          "http": 200,
+          "ms": 701,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q13",
+          "http": 200,
+          "ms": 620,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q14",
+          "http": 200,
+          "ms": 426,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q15",
+          "http": 200,
+          "ms": 374,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q16",
+          "http": 200,
+          "ms": 393,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q17",
+          "http": 200,
+          "ms": 415,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q18",
+          "http": 200,
+          "ms": 447,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q19",
+          "http": 200,
+          "ms": 700,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q20",
+          "http": 200,
+          "ms": 651,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q21",
+          "http": 200,
+          "ms": 414,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q22",
+          "http": 200,
+          "ms": 389,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q23",
+          "http": 200,
+          "ms": 406,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q24",
+          "http": 200,
+          "ms": 432,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q25",
+          "http": 200,
+          "ms": 424,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q26",
+          "http": 200,
+          "ms": 449,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q27",
+          "http": 200,
+          "ms": 397,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q28",
+          "http": 200,
+          "ms": 439,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q29",
+          "http": 200,
+          "ms": 397,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q30",
+          "http": 200,
+          "ms": 394,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q31",
+          "http": 200,
+          "ms": 432,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q32",
+          "http": 200,
+          "ms": 447,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q33",
+          "http": 200,
+          "ms": 468,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q34",
+          "http": 200,
+          "ms": 469,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q35",
+          "http": 200,
+          "ms": 414,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q36",
+          "http": 200,
+          "ms": 469,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q37",
+          "http": 200,
+          "ms": 378,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q38",
+          "http": 200,
+          "ms": 398,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q39",
+          "http": 200,
+          "ms": 421,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q40",
+          "http": 200,
+          "ms": 437,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q41",
+          "http": 200,
+          "ms": 463,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q42",
+          "http": 200,
+          "ms": 386,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q43",
+          "http": 200,
+          "ms": 381,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q44",
+          "http": 200,
+          "ms": 403,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q45",
+          "http": 200,
+          "ms": 445,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q46",
+          "http": 200,
+          "ms": 378,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q47",
+          "http": 200,
+          "ms": 392,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q48",
+          "http": 200,
+          "ms": 394,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q49",
+          "http": 200,
+          "ms": 414,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q50",
+          "http": 200,
+          "ms": 407,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q51",
+          "http": 200,
+          "ms": 457,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q52",
+          "http": 200,
+          "ms": 452,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q53",
+          "http": 200,
+          "ms": 432,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q54",
+          "http": 200,
+          "ms": 704,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q55",
+          "http": 200,
+          "ms": 431,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q56",
+          "http": 200,
+          "ms": 430,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q57",
+          "http": 200,
+          "ms": 536,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q58",
+          "http": 200,
+          "ms": 465,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q59",
+          "http": 200,
+          "ms": 414,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q60",
+          "http": 200,
+          "ms": 363,
+          "ok": true,
+          "reason": null
+        },
+        {
+          "stage": "before",
+          "kind": "q61",
+          "http": 200,
+          "ms": 37,
+          "ok": false,
+          "reason": "question_budget_exhausted"
+        },
+        {
+          "stage": "before",
+          "kind": "resume",
+          "http": 200,
+          "ms": 8,
+          "ok": false,
+          "reason": "not_exhausted"
+        },
+        {
+          "stage": "before",
+          "kind": "qretry",
+          "http": 200,
+          "ms": 19,
+          "ok": false,
+          "reason": "question_budget_exhausted"
+        }
+      ],
+      "before": "sha256:470f08a94b8f2e74a7c20029141cd94c32255d7b7c108f9e7bf2ee7e07aed2ef",
+      "oldStop": {
+        "calls": 60,
+        "window_id": 0,
+        "continuations": 0,
+        "continuation_policy": "inactive"
+      },
+      "oldRejected": true
+    }
+  },
+  "initialLegacyAutomatic": {
+    "outcome": "budget_warmup_failed_1",
+    "error": "upstream_error"
+  }
+}

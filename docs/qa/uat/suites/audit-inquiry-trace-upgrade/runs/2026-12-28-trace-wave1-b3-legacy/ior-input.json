@@ -1,0 +1,21 @@
+{
+  "purpose": "Wave 1 B3 isolated IOR-04 Wf",
+  "authorizationRefs": [
+    "docs/plans/lucy-20261209-lucy-io-full-record-plan.md#开工前置",
+    "docs/qa/uat/suites/lucy-io-full-record/fixtures-ior.md#基建差集与适用授权",
+    "docs/qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-narrow-2/2026-12-10-ior-suite-narrow.md",
+    "2026-12-28 委托人 Wave 1 授权，核对 REQ-0219 授权范围后同步推进",
+    "2026-12-28 委托人确认 Wave 1 第二批，主干候选复验与三套测试基建、联合验收",
+    "2026-12-28 委托人同意 Wave 1 第三批，明确授权范围后推进修复及 IOR 故障验收。沿用原 SC-04 Wf，排除 SC-23–26。"
+  ],
+  "scope": "One existing commitGateOversize fault on an isolated synthetic query with off/on/off controls. No process kill or new injection bridge.",
+  "project": "lucy-ior-trace-b3-1228",
+  "image": "sha256:9fd027b3a6b0e26f5f05761d52570823493a19e34e346e8c3ee1b11f2cb5facf",
+  "volumes": [
+    "lucy-ior-trace-b3-1228_lucy-demo-data"
+  ],
+  "webui": "http://127.0.0.1:56241",
+  "mcp": "http://127.0.0.1:58241/mcp",
+  "gitSha": "dd14cc514d4da9f426a898c065e2c15944fe12cc",
+  "restore": "clear+GET empty, recreate with original Compose, admin route absent, MCP control succeeds, down without -v"
+}

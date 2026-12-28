@@ -40,14 +40,21 @@ const PHASES = Object.freeze({
     env: { LUCY_QUESTION_BUDGET_SCOPE: "legacy" },
     description: "legacy budget scope: begin still succeeds"
   },
-  "budget-threshold": {
-    env: { LUCY_BUDGET_AUTO_ESCAPE: "0", LUCY_QUESTION_BUDGET_SCOPE: "stable" },
-    description: "stable inactive budget: real 57 calls, explicit continuation"
-  },
-  "legacy-threshold": {
-    env: { LUCY_BUDGET_AUTO_ESCAPE: "0", LUCY_QUESTION_BUDGET_SCOPE: "legacy" },
-    description: "legacy inactive budget: real 57 calls, explicit continuation"
-  }
+  ...Object.fromEntries(["stable", "legacy"].flatMap(scope =>
+    ["threshold", "automatic", "reopen"].map(kind => {
+      const auto = kind === "automatic";
+      const reopen = kind === "reopen";
+      const name = scope === "stable" && kind === "threshold" ? "budget-threshold" : scope + "-" + kind;
+      return [name, {
+        scope, auto, expectedMode: reopen ? "new_question" : "continue",
+        env: {
+          LUCY_BUDGET_AUTO_ESCAPE: auto ? "1" : "0", LUCY_QUESTION_BUDGET_SCOPE: scope,
+          ...(reopen ? { QUESTION_BUDGET_MAX_CONTINUATIONS_WHEN_BEGIN_INACTIVE: "0" } : {})
+        },
+        description: scope + " inactive budget: " + kind
+      }];
+    })
+  ))
 });
 
 function parseArgs(argv) {
@@ -119,21 +126,29 @@ function latestTurn(container, sessionId) {
   )[0] ?? null;
 }
 
-/** SC-05 keeps the literal third-attempt expectation separate from recovery. */
-export function judgeBudgetBoundary({ warm, attempts, declaration, retry, nextMode, after }) {
+// SC-T1 / SC-E1: 60 successful heavy queries, the first stop is #61.
+// The earlier 57-call observation remains a fourth-attempt control.
+const FIRST_STOP = 61;
+const WARMUP = FIRST_STOP - 3;
+
+export function judgeBudgetBoundary({ warm, attempts, declaration, retry, nextMode, after,
+  expectedMode = "continue", auto = false, windowChanged }) {
   const stopOrdinal = attempts.findIndex(a => a.exhausted) + 1;
-  const continuous = warm === 57 && stopOrdinal > 0 && attempts.length === stopOrdinal
-    && attempts.every((a, i) => a.calls === warm + Math.min(i + 1, stopOrdinal - 1)
+  const continuous = [57, WARMUP].includes(warm) && warm + stopOrdinal === FIRST_STOP
+    && attempts.length === stopOrdinal && attempts.every((a, i) =>
+      a.calls === Math.min(warm + i + 1, FIRST_STOP - 1)
       && (i + 1 === stopOrdinal ? !a.success && a.exhausted : a.success && !a.exhausted));
+  const automatic = auto && windowChanged === true && warm === WARMUP && attempts.length === 3
+    && attempts.every((a, i) => a.success && !a.exhausted && a.calls === (i === 2 ? 1 : warm + i + 1));
   return {
-    continuous, stopOrdinal: stopOrdinal || null,
+    continuous, stopOrdinal: stopOrdinal || null, automatic,
     thirdStopped: continuous && stopOrdinal === 3,
-    recovered: continuous && nextMode === "continue" && declaration === true && retry === true && after === 1
+    recovered: continuous && nextMode === expectedMode && declaration === true && retry === true && after === 1
   };
 }
 
-/** Exercise the actual inactive scope. No counter writes, raw responses or continuation credentials in reports. */
-export async function runBudgetBoundary(client, container, scope) {
+/** Real inactive scope. Keep credentials in memory, never write counters. */
+export async function runBudgetBoundary(client, container, scope, { auto = false, expectedMode = "continue" } = {}) {
   const tag = "iqc-b-" + randomUUID();
   client.sessionId = tag;
   const begin = await client.call("lucy_begin_question", { intentSummary: tag, question: tag }, { id: tag + "-begin" });
@@ -147,7 +162,7 @@ export async function runBudgetBoundary(client, container, scope) {
   let confirmedKey;
   function state() {
     const rows = sqliteQuery(container, "audit",
-      "SELECT scope_key, calls, window_id, continuations, continuation_policy FROM question_budget_state " +
+      "SELECT scope_key, calls, window_id, round, generation, continuations, continuation_policy FROM question_budget_state " +
       "WHERE scope_key LIKE ? OR scope_key = ?",
       [(scope === "legacy" ? "scope:" : "bq:") + "%:" + tag, scope === "legacy" ? "turn:" + turn : null]);
     if (rows.length !== 1 || rows[0].continuation_policy !== "inactive") throw new Error("budget_scope_unconfirmed");
@@ -155,21 +170,30 @@ export async function runBudgetBoundary(client, container, scope) {
     if (confirmedKey !== rows[0].scope_key) throw new Error("budget_scope_changed");
     return rows[0];
   }
-  for (let i = 1; i <= 57; i++) {
+  for (let i = 1; i <= WARMUP; i++) {
     if (!success(await query(i))) throw new Error("budget_warmup_failed_" + i);
     if (i === 1 && state().calls !== 1) throw new Error("budget_scope_not_fresh");
   }
   const before = state();
-  const sample = { scope, keyKind: confirmedKey.split(":")[0], warm: before.calls, attempts: [] };
-  for (let i = 58; i <= 61; i++) {
+  const sample = { scope, auto, expectedMode, keyKind: confirmedKey.split(":")[0], warm: before.calls, attempts: [] };
+  // D11: five registrations in the same live session must not move the budget.
+  sample.unchangedBegins = 0;
+  for (let n = 1; n <= 5; n++) {
+    const id = tag + "-register-" + n;
+    const r = await client.call("lucy_begin_question", { question: id, intentSummary: id }, { id });
+    if (r.status === 200 && !r.payload.isError && r.payload.parsed?.ok && r.payload.parsed.correlationKey
+      && JSON.stringify(state()) === JSON.stringify(before)) sample.unchangedBegins++;
+  }
+  for (let i = WARMUP + 1; i <= FIRST_STOP; i++) {
     const response = await query(i);
     const payload = response.payload.parsed;
     const exhausted = payload?.reason === "question_budget_exhausted";
     const current = state();
     sample.attempts.push({ calls: current.calls, success: success(response), exhausted });
+    if (auto && exhausted) break;
     if (exhausted) {
       sample.nextMode = payload.next_step?.mode;
-      if (payload.next_step?.action !== "lucy_continue_question" || sample.nextMode !== "continue" || !payload.continueToken) break;
+      if (payload.next_step?.action !== "lucy_continue_question" || sample.nextMode !== expectedMode || !payload.continueToken) break;
       const declaration = await client.call("lucy_continue_question", {
         mode: sample.nextMode, token: payload.continueToken
       }, { id: tag + "-continue", headers });
@@ -177,18 +201,21 @@ export async function runBudgetBoundary(client, container, scope) {
       const reason = declaration.payload.parsed?.reason ?? declaration.json?.result?.data?.reason;
       sample.declarationError = ["not_exhausted", "mismatch"].includes(reason) ? reason : null;
       sample.retry = success(await query(i, "-retry"));
-      const final = state();
-      sample.after = final.calls;
-      sample.windowChanged = final.window_id !== before.window_id && final.continuations === before.continuations + 1;
       break;
     }
     if (!success(response)) break;
   }
+  const final = state();
+  sample.after = final.calls;
+  sample.windowChanged = final.window_id === before.window_id + 1 && final.generation === before.generation + 1
+    && (expectedMode === "new_question"
+      ? final.round === before.round + 1 && final.continuations === 0
+      : final.round === before.round && final.continuations === before.continuations + 1);
   const judgment = judgeBudgetBoundary(sample);
   return { ...sample, ...judgment, recovered: judgment.recovered && sample.windowChanged };
 }
 
-async function runPhaseCase(manifest, phaseName, tokens) {
+export async function runPhaseCase(manifest, phaseName, tokens) {
   const phase = PHASES[phaseName];
   const container = lucyContainerName(manifest);
   const token = tokens?.["ID-I"]?.token;
@@ -200,12 +227,15 @@ async function runPhaseCase(manifest, phaseName, tokens) {
   });
   const init = await client.init();
   if (init.status !== 200) throw new Error(`phase_init_failed:${init.status}`);
-  if (phaseName === "budget-threshold" || phaseName === "legacy-threshold") {
-    const sample = await runBudgetBoundary(client, container, phaseName === "legacy-threshold" ? "legacy" : "stable");
+  if (phase.scope) {
+    const sample = await runBudgetBoundary(client, container, phase.scope, phase);
     const checks = [
-      { name: "budget_scope_continuous", ok: sample.continuous },
-      { name: "third_call_budget_stop", ok: sample.thirdStopped },
-      { name: "inactive_continue_restores_query", ok: sample.recovered }
+      { name: "five_registrations_preserve_window", ok: sample.unchangedBegins === 5 },
+      ...(phase.auto ? [{ name: "automatic_rollover_at_61", ok: sample.automatic }] : [
+        { name: "budget_scope_continuous", ok: sample.continuous },
+        { name: "third_call_budget_stop", ok: sample.thirdStopped },
+        { name: "inactive_" + phase.expectedMode + "_restores_query", ok: sample.recovered }
+      ])
     ];
     const ok = checks.every(c => c.ok);
     return { phase: phaseName, description: phase.description, env: phase.env, checks, sample,
@@ -299,7 +329,7 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve
 if (isMain) {
   const flags = parseArgs(process.argv.slice(2));
   if (!flags.manifest || !flags.phase || !flags.out) {
-    console.error("Usage: iqc-phase-smoke.mjs --manifest <resolved.json> --phase privacy-off|budget-off|legacy|budget-threshold|legacy-threshold --out <dir>");
+    console.error("Usage: iqc-phase-smoke.mjs --manifest <resolved.json> --phase " + Object.keys(PHASES).join("|") + " --out <dir>");
     process.exitCode = 2;
   } else {
     const manifest = JSON.parse(execFileSync("cat", [flags.manifest], { encoding: "utf8" }));

@@ -251,6 +251,26 @@ export function compareClientError(call, row) {
   return { code, matches };
 }
 
+export function isCommitGateError(call) {
+  return call.status === 502 && call.json?.error?.data?.code === "RESPONSE_TOO_LARGE"
+    && !Object.hasOwn(call.json, "result");
+}
+
+export async function withCommitGateOversize(faults, send) {
+  const idle = state => state?.ok === true && state.config && !Object.keys(state.config).length
+    && state.events?.length === 0;
+  if (!idle(await faults.get())) throw new Error("ior_faults_not_idle");
+  try {
+    const armed = await faults.put({ commitGateOversize: 1 });
+    if (!armed?.ok || armed.config?.commitGateOversize !== 1) throw new Error("ior_fault_not_armed");
+    const call = await send();
+    return { call, state: await faults.get() };
+  } finally {
+    await faults.clear();
+    if (!idle(await faults.get())) throw new Error("ior_fault_restore_failed");
+  }
+}
+
 export async function ior04(ctx) {
   const { cfg } = ctx;
   const client = ctx.client();
@@ -314,23 +334,27 @@ export async function ior04(ctx) {
   if (!faults.available) {
     checks.push(blocked("commit_gate_oversize_delivery_failed", faults.reason, { hint: "容器需 LUCY_AUDIT_TEST_FAULTS=1 且提供 LUCY_ADMIN_ID／LUCY_ADMIN_PASSWORD" }));
   } else {
-    await faults.clear();
-    await faults.put({ commitGateOversize: 1 });
     const ov = ctx.rid("s-oversize");
-    const call = await client.call("lucy_query", okArgs, { id: ov });
-    const state = await faults.get();
-    await faults.clear();
-    const ev = (state?.events ?? []).find((e) => e.kind === "commit_gate_oversize");
-    const [r] = await waitAuditRows(cfg.container, [ov]);
-    checks.push(cond("oversize_fault_injected", Boolean(ev?.operationId), "fault_not_injected", { events: state?.events?.length }));
-    checks.push(cond("oversize_client_got_error_not_prepared_content", call.payload.isError || !(call.payload.parsed?.rows?.length), "client_received_prepared_content", { text: call.payload.text.slice(0, 120) }));
+    const { call, state } = await withCommitGateOversize(faults, () => client.call("lucy_query", okArgs, { id: ov }));
+    const events = (state?.events ?? []).filter(e => e.kind === "commit_gate_oversize");
+    const [ev] = events;
+    const rows = await waitAuditRows(cfg.container, [ov]);
+    const [r] = rows;
+    checks.push(cond("oversize_fault_injected", events.length === 1 && !!ev.operationId
+      && rows.length === 1 && ev.operationId === r.operation_id, "fault_target_mismatch",
+      { events: events.length, rows: rows.length }));
+    checks.push(cond("oversize_client_got_error_not_prepared_content", isCommitGateError(call),
+      "unexpected_commit_gate_response", { status: call.status }));
     checks.push(cond("oversize_summary_keeps_prepared_content", Number(r?.response_row_count) === dataRows.length && Number(r?.response_row_count) > 0, "output_summary_lost_prepared_content", { auditRows: r?.response_row_count, expectedRows: dataRows.length }));
     if (ev?.operationId) {
       await sleep(1500);
       const f = readOperationFacts(cfg.container, [ev.operationId]);
       const d = deriveDelivery({ ledgerEvents: f.ledger[ev.operationId], sop: f.sop[ev.operationId], accessRows: f.access[ev.operationId], sopCursor: f.cursor });
       const lt = ledgerTerminal(f.ledger[ev.operationId]);
-      checks.push(cond("oversize_delivery_terminal_failed_with_actual_reason", d.state === "failed" && Boolean(d.reason) && d.reason !== "failed", "delivery_terminal_not_failed_with_reason", { derived: d, ledgerTerminal: lt, clientError: call.payload.text.slice(0, 120) }));
+      checks.push(cond("oversize_delivery_terminal_failed_with_actual_reason", d.state === "failed"
+        && d.reason === "response_too_large" && lt?.phase === "response_failed"
+        && lt.summary?.reason === d.reason, "delivery_terminal_not_failed_with_reason",
+        { derived: d, ledgerPhase: lt?.phase, ledgerReason: lt?.summary?.reason }));
     }
   }
   return caseResult("IOR-04", checks);

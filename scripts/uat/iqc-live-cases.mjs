@@ -1328,11 +1328,13 @@ async function case10(ctx) {
 
 async function case05(ctx) {
   const phaseResults = await loadArtifact(ctx.artifacts?.phaseResults);
-  const evaluation = evaluatePhaseArtifacts(phaseResults, ["budget-off", "legacy", "budget-threshold", "legacy-threshold"]);
+  const evaluation = evaluatePhaseArtifacts(phaseResults, [
+    "budget-off", "legacy", "budget-threshold", "legacy-threshold",
+    "stable-automatic", "legacy-automatic", "stable-reopen", "legacy-reopen"
+  ]);
   if (evaluation.status === "PASS") {
-    // These smoke phases do not exercise new_question, the pre-upgrade
-    // credential, begin idempotence or both automatic continuation paths.
-    return blocked("budget_full_matrix_missing:IQC-05", { phases: phaseResults.phases });
+    // Local phases cannot attest to a credential from the frozen Base.
+    return blocked("budget_frozen_upgrade_and_prompt_comparison_missing:IQC-05", { phases: phaseResults.phases });
   }
   if (evaluation.status === "FAIL") {
     return { status: "FAIL", reason: evaluation.reason, evidence: { phases: phaseResults?.phases ?? [] } };
