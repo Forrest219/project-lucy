@@ -133,7 +133,7 @@ const QUERY_GUIDE =
   '不要擅自改变分组粒度，无法保留主表范围时说明局限。' +
   '扩展关联时保留原指标和关联路径。要按属性对比各组，用 dimensions。filters 只用于限定范围，' +
   '对关联表加等值筛选会丢失未匹配行，除非用户要求缩小范围，否则不要自行添加。' +
-  '时间区间用两个 {field,op,value} 条件，起点 gte，终点 lt。filters 支持 eq、ne、gt、gte、lt、lte、in、not_in、contains、like、starts_with、ends_with、is_null、is_not_null；区间不要用 between。' +
+  '时间区间用两个 {field,op,value} 条件，起点 gte，终点 lt。filters 必须是数组；每项为字符串条件或 {field,op,value} 对象，不要包在混合键对象中。filters 支持 eq、ne、gt、gte、lt、lte、in、not_in、contains、like、starts_with、ends_with、is_null、is_not_null；区间不要用 between。' +
   '追问保留未变的范围和口径。相邻整月的单指标环比优先在一次按月分组的查询中加 periodComparison="previous_month"，' +
   '使用时要同时给出基期 gte 与本期次月 lt 两个边界、唯一月维度和单个指标，且不要设 limit=1；' +
   '读取 status=ok 的 delta 和带符号的 percentChange（已是百分数）。不要为计算而删改其他条件。' +
@@ -145,7 +145,7 @@ const QUERY_GUIDE =
 const QUERY_FIELD_HINTS: Record<string, string> = {
   measures: '声明指标填写完整键，如 ["source.metric"]，不能仅填 metric 或展示名；已声明指标以字符串传入，勿放进 {expr,name}；统计行数用已声明行数度量或 count(source.non_null_key)，不要 count(*)/count(1)。',
   dimensions: '分组使用对象数组，如 [{"field":"source.field"}]，不能使用裸字符串；按月分组加 granularity="month"，不要按带粒度的别名排序。',
-  filters: '筛选字段也须带来源前缀，如 [{"field":"source.date","op":"gte","value":"YYYY-MM-DD"}]；op 支持 eq、ne、gt、gte、lt、lte、in、not_in、contains、like、starts_with、ends_with、is_null、is_not_null，区间用 gte + lt，不要 between。',
+  filters: 'filters 必须是数组，每项为字符串条件或 {field,op,value} 对象，不要包在混合键对象中；筛选字段也须带来源前缀，如 [{"field":"source.date","op":"gte","value":"YYYY-MM-DD"}]；op 支持 eq、ne、gt、gte、lt、lte、in、not_in、contains、like、starts_with、ends_with、is_null、is_not_null，区间用 gte + lt，不要 between。',
   segments: '仅填已声明的 source.segment。无需预定义分群时省略。',
   order_by: '排序使用对象数组，如 [{"field":"source.field"}]；只能引用本次请求已声明的度量别名、非粒度维度别名或 source.column，带 granularity 的维度别名不可排序。',
   orderBy: 'order_by 的兼容别名，规则同 order_by；与 order_by 同时出现时必须一致。'

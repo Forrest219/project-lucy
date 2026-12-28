@@ -796,6 +796,8 @@ describe("LUCY-037 inquiry feedback — 错误归类不再误报权限或未知"
     ["invalid_arguments:lucy_query:measures_expr_unsafe_on_scoped", /表达式|子查询/],
     ["invalid_arguments:lucy_query:filters_op_unsupported", /运算符/],
     ["invalid_arguments:lucy_query:dimensions_items_must_be_objects", /对象/],
+    ["invalid_arguments:lucy_query:filters_items_must_be_strings_or_objects", /字符串或对象/],
+    ["invalid_arguments:lucy_query:filters_serialized_json_invalid", /JSON/],
     ["invalid_arguments:lucy_query:query_shape_unsupported", /子查询/],
     ["row_policy_query_shape_forbidden", /子查询/],
     ["source_ambiguity_gate", /跨连接|来源/]
@@ -825,6 +827,16 @@ describe("LUCY-037 inquiry feedback — 错误归类不再误报权限或未知"
     expect(feedback.userAction).toContain("{");
     expect(feedback.userAction).toContain("field");
     expect(feedback.userAction).toContain("source.field");
+  });
+
+  it("explains the required filters array shape and rejects mixed-key wrappers", () => {
+    const malformed = buildInquiryFeedback({ origin: "local", reason: "invalid_arguments:lucy_query:filters_items_must_be_strings_or_objects" });
+    expect(malformed.userMessage).toContain("字符串或对象");
+    expect(malformed.userAction).toContain("数组");
+    expect(malformed.userAction).toContain("混合键");
+    const serialized = buildInquiryFeedback({ origin: "local", reason: "invalid_arguments:lucy_query:filters_serialized_json_invalid" });
+    expect(serialized.userMessage).toContain("JSON");
+    expect(serialized.userAction).toContain("不要先编码为字符串");
   });
 
   it("uses the listed canonical definition guide when canonical measures are missing", () => {
