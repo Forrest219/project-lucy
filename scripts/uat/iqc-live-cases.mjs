@@ -11,7 +11,7 @@
  * tokens never appear in evidence.
  */
 import { checkBudgetUpgrade, checkBudgetPhases, checkBudgetRegression } from "./iqc-budget-upgrade.mjs";
-import { runAccessControls } from "./iqc-access-controls.mjs";
+import { runAccessControls, verifyControlTarget } from "./iqc-access-controls.mjs";
 import { checkIdentityChange, checkResponseBuffer, runAccessSequences } from "./iqc-access-sequences.mjs";
 import { runJointTraceChecks } from "./atu-iqc-joint.mjs";
 import { spawnSync } from "node:child_process";
@@ -21,6 +21,7 @@ import {
   dockerExec,
   dockerInspect,
   healthJson,
+  restartLucy,
   sqliteQuery,
   sqliteWrite,
   sha256Hex
@@ -1019,6 +1020,56 @@ async function case06(ctx) {
 
 // ─── IQC-07 ────────────────────────────────────────────────────────────────
 
+async function waitForCall(ctx, id) {
+  const deadline = Date.now() + 8000;
+  do {
+    const rows = accessRowsByRequestId(ctx, id);
+    if (rows.length) return rows;
+    await new Promise(resolve => setTimeout(resolve, 150));
+  } while (Date.now() < deadline);
+  return [];
+}
+
+export function checkRestartBinding({ original, sid, resumed, fresh, freshSid }) {
+  const linked = (sample, session) => sample.ok && sample.calls.length === 1 && sample.turns.length === 1
+    && sample.calls[0].lucy_turn_id === sample.turns[0].turn_id && sample.calls[0].lucy_session_id === session;
+  const reused = Boolean(original && sid) && linked(resumed, sid) && resumed.turns[0].turn_id === original;
+  // Only an explicit session-not-found response allows initialize as the sole
+  // positive branch. Network errors or application failures are not evidence.
+  const expired = resumed.status === 404 && resumed.turns.length === 1 &&
+    resumed.turns[0].turn_id === original && resumed.calls.every(row => !row.lucy_turn_id);
+  const independent = Boolean(original && sid && freshSid && sid !== freshSid) && linked(fresh, freshSid)
+    && fresh.turns[0].turn_id !== original && fresh.turns[0].prev_inquiry_id === null;
+  return { reused, expired, independent };
+}
+
+async function checkAfterRestart(ctx, rec, tag, session, question, original) {
+  const inspect = () => dockerInspect(ctx.lucyContainer);
+  const before = inspect();
+  verifyControlTarget(before, ctx, false);
+  const ready = await restartLucy(ctx.lucyContainer, ctx.webuiUrl);
+  const after = inspect();
+  verifyControlTarget(after, ctx, false);
+  if (!rec.check("proxy_restart_same_volume", ready.ok && after.Id === before.Id &&
+    after.State.StartedAt !== before.State.StartedAt)) return;
+  const observe = async (s, label) => {
+    const id = tag + label;
+    const result = await s.client.call("lucy_query", { ...QUERY_ARGS, question }, { id });
+    const calls = await waitForCall(ctx, id);
+    const turns = auditQuery(ctx, "SELECT turn_id, prev_inquiry_id FROM conversation_turns WHERE session_id=? AND question_text=?",
+      [s.sid, question]);
+    return { calls, turns, status: result.status, ok: result.status === 200 && !!result.json?.result && !result.payload.isError };
+  };
+  const resumed = await observe(session, "-resume");
+  const next = await freshSession(ctx, "ID-I");
+  if (!rec.check("restart_fresh_initialize", next.ok)) return;
+  const fresh = await observe(next, "-fresh");
+  const proof = checkRestartBinding({ original, sid: session.sid, resumed, fresh, freshSid: next.sid });
+  rec.check("restart_original_session", proof.reused || proof.expired,
+    { status: resumed.status, reused: proof.reused, expired: proof.expired, rows: resumed.calls.length });
+  rec.check("restart_new_session_independent", proof.independent, { status: fresh.status, rows: fresh.calls.length });
+}
+
 async function case07(ctx) {
   const rec = createRecorder();
   const tag = `IQC07-${Date.now().toString(36)}`;
@@ -1096,11 +1147,12 @@ async function case07(ctx) {
   backfillSessionActivity(ctx, sessB.sid, expiredIds, 25 * 60);
   const after24hId = `${tag}-after-24h`;
   const after24h = await sessB.client.call("lucy_query", QUERY_ARGS, { id: after24hId });
-  const after24hRow = accessRowsByRequestId(ctx, after24hId)[0];
+  const after24hRows = await waitForCall(ctx, after24hId);
+  const after24hRow = after24hRows[0];
   rec.check(
     "inquiry_over_24h_not_attached_for_plain_call",
     after24h.status === 200 && !after24h.payload.isError
-      && !expiredIds.includes(after24hRow?.lucy_turn_id),
+      && after24hRows.length === 1 && !expiredIds.includes(after24hRow.lucy_turn_id),
     { lucyTurnId: after24hRow?.lucy_turn_id ?? null, attributionMode: after24hRow?.turn_attribution_mode ?? null }
   );
 
@@ -1116,7 +1168,7 @@ async function case07(ctx) {
     "SELECT turn_id, session_id FROM conversation_turns WHERE user_id = ? AND question_text = ?",
     [userId, noSessText]
   );
-  const noSessAccess = ids.flatMap((id) => accessRowsByRequestId(ctx, id));
+  const noSessAccess = (await Promise.all(ids.map(id => waitForCall(ctx, id)))).flat();
   rec.check(
     "no_session_two_same_text_create_two_rows",
     noSessTurns.length === 2 && noSessTurns.every((t) => t.session_id === null),
@@ -1128,7 +1180,9 @@ async function case07(ctx) {
     { reasons: noSessAccess.map((r) => r.turn_attribution_reason) }
   );
 
-  rec.missingFixture("proxy_restart_flow_not_driven:IQC-07");
+  if (ctx.restartProxy === true && sessA.ok && sameRows.length === 1) {
+    await checkAfterRestart(ctx, rec, tag, sessA, sameText, sameRows[0].turn_id);
+  } else rec.missingFixture("proxy_restart_flow_not_driven:IQC-07");
   return rec.result();
 }
 

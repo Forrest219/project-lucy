@@ -279,6 +279,9 @@ export async function runIqcSuite(argv) {
 
   const runLive = async (caseId) => {
     try {
+      if (caseId === "IQC-07" && flags["restart-proxy"] === true) {
+        return await runLiveCase(caseId, { ...liveCtx, restartProxy: true });
+      }
       if (caseId === "IQC-10" && (flags["atu-seed-dir"] || flags["atu-admin-file"] || flags["access-sequences"] || flags["access-controls"])) {
         if (![flags["atu-seed-dir"], flags["atu-admin-file"]].every(v => typeof v === "string")) {
           return blockedCase(caseId, "joint_seed_dir_and_private_admin_file_required");
