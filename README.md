@@ -27,7 +27,7 @@
 
 ---
 
-`project-lucy` 是面向中小企业的 **data agent context compiler + governed MCP runtime**，旨在把数据库、BI、文档、人工口径编译成 Claude Code、Codex、Hermes、Cursor 等 data agent 可安全使用、可审计、可回归的数据服务。
+Lucy 面向企业 Data-for-AI，把数据与业务口径编译为模型无关的语义契约，为消费侧和治理侧 Agent 提供受治理的数据运行时。Agent Live Report 属于下游扩展。定位与取舍见[产品愿景](docs/governance/vision.md) §1、§5、§6，当前交付能力以专项合同和验证记录为准。
 
 **差异化主张：口径、权限、语境是模型之外的资产——模型换代，它们不变。** 企业 Agent 正从 frontier 闭源模型迁到微调后的开源小模型，差异不在模型本身，而在业务逻辑与企业集成；Lucy 把「这家企业的业务逻辑」沉淀为可执行、可授权、可审计、可回归的外部资产，而不是绑在模型权重里的隐式知识。完整定位、自建 / 外购判据与衡量口径见 [`docs/governance/vision.md`](docs/governance/vision.md) §1.2。
 

@@ -240,5 +240,8 @@
     "better-sqlite3": "^12.11.1",
     "pg": "^8.13.1",
     "yaml": "^2.6.0"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
   }
 }

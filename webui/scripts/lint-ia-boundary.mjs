@@ -2,6 +2,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { inventory } from "./ia-inventory.mjs";
 import { fileURLToPath } from "node:url";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -256,6 +257,11 @@ function printIssues(issues) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const issues = scanFiles();
+  if (!process.env.LINT_TARGET_DIR) {
+    for (const item of inventory(file => readFileSync(path.join(repoRoot, file), "utf8"))) {
+      issues.push({ file: path.join(repoRoot, item.file), line: 1, ruleId: item.rule, message: item.message, text: "" });
+    }
+  }
   if (issues.length > 0) {
     console.error("IA boundary lint failed.\n");
     printIssues(issues);
