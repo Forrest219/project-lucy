@@ -5,7 +5,7 @@
 | 文档名称 | MCP initialize 注入 Current Identity Spec |
 | 文档类型 | Spec |
 | 版本 | v0.4 |
-| 目标版本 | v0.45.0 |
+| 目标版本 | v0.46.0（2026-12-28 委托人批准自 v0.45.0 推迟） |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-A |
 | 架构对齐 | MCP §4.4 · MCP ADR-01 · MCP ADR-04 · 治理面 §2.1 |
@@ -21,7 +21,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | **S2** |
-| 状态 | S2｜v0.4 终稿已确权（2026-12-25 独立对抗评审通过，报告见 [`2026-12-25-req0179-s2-independent-review.md`](../reviews/2026-12-25-req0179-s2-independent-review.md)）。未获开发授权；**≠ S3 开发授权；≠ UAT PASS；≠ 可上线**；UAT：NOT RUN。 |
+| 状态 | S2｜v0.4 终稿已确权（2026-12-25 独立对抗评审通过，报告见 [`2026-12-25-req0179-s2-independent-review.md`](../reviews/2026-12-25-req0179-s2-independent-review.md)）。2026-12-28 目标版本自 v0.45.0 推迟至 v0.46.0；未获开发授权；**≠ S3 开发授权；≠ UAT PASS；≠ 可上线**；UAT：NOT RUN。 |
 | 关联需求 | [REQ-0179](../backlog/entries/REQ-0179-mcp-initialize-current-identity.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-mcp-initialize-current-identity-plan.md) |
 | 测试台 | [UAT-SUITE-MCP-INIT-IDENTITY](../qa/uat/suites/mcp-initialize-current-identity/suite.md) |
