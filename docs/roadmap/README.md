@@ -16,6 +16,11 @@
 
 按[需求台勘误](../backlog/README.md#offline-20261228)，`20261228-r1` 保留 REQ-0230 已合入的治理统计修复，专项 UAT 独立跟进。REQ-030-089 的错误提示、手动重试及晚到终态查询修复顺延至 `v0.45.x`。两项均不阻断本次出包，实际结果见[测试台](../qa/uat/INDEX.md)。
 
+<a id="req0198"></a>
+## REST Semantic API 排期（2026-12-29）
+
+[REQ-0198](../backlog/entries/REQ-0198-governed-semantic-data-api.md) Phase 1 已由委托人批准列为 0.46 核心功能和发版阻断项。开线前核对独立数据面、目录发现、分页覆盖和 REQ-0318 的共享配额。见[排期与合同核对](lucy-20261229-rest-semantic-api-roadmap.md)。未开新版本线，未授权开发。
+
 <a id="req0207"></a>
 ## REQ-0207 版本安排（2026-12-28）
 
@@ -33,6 +38,7 @@
 |---|---|
 | [2026-12-27 502/503 稳定性收口总纲（Program Roadmap）](lucy-20261227-502-503-stability-closure-program.md) | **v1.0（2026-12-27，S3 开发授权已获得）**：统筹 REQ-0319（S3，本地 Docker 收口）、REQ-0327 v0.5 集成分支与腾讯云日测套件；记录 Codex CLI 评审修订、孤儿 A 口径、合并顺序与 G0–G5 门禁；腾讯云现场升级由专人复测；≠ 可上线 |
 | [2026-12-25 现场故障修复总纲（Program Roadmap）](lucy-20261225-field-gap-remediation-program.md) | **v1.0（2026-12-25，S2 终稿已确权；2026-12-27 REQ-0319 已获 S3 开发授权）**：统筹 `v0.44.3` `REQ-0316` 紧急止血与后续列车；2026-12-25 委托人明示授予 `REQ-0316` 与 `REQ-0317` S3 开发授权；`REQ-0319` 于 2026-12-27 获 S3，`REQ-0318` 仍待分批授权；收口计划见 12-27 总纲；≠ 可上线 |
+| [REST Semantic API 排期与合同核对](lucy-20261229-rest-semantic-api-roadmap.md) | REQ-0198 · 0.46 核心功能、接口边界与交付顺序。S1 排期建议，功能合同仍按 v1.3 S2。 |
 | [产品架构框架与roadmap对齐](lucy-20261212-product-architecture-framework.md) | **v1.0（2026-12-12，REQ-0258）**：Codex CLI R2 READY确权；MCP／权限／治理面共同框架、规则归属、共同接口、差集和roadmap接入。 |
 | [权限与授权体系总纲：设计蓝图发布计划](lucy-20261212-permission-authorization-blueprint.md) | **v0.3（2026-12-12，REQ-0258／S0）**：计划已批准并执行；权限总纲／产品框架v1.0经Codex CLI R2 READY发布；规则归属、冲突处理与14组正反设计走查完成，运行功能另行承接。 |
 | [GitHub Releases 正式版+预览双通道（仅委托人可打）](lucy-20261211-github-releases-dual-channel.md) | **v0.4（2026-12-27）**：Latest=`vX.Y.Z`＋Pre-release=`vX.Y.Z-rc.N`；正式正文 Features／Fixes／Changelog；**只有 xingchen 可打**。≠ 开发授权；≠ 可上线；不代替 P1-51。原二期已拆至 REQ-0332，暂缓开发。 |
@@ -48,4 +54,4 @@
 | [S2／S3／S4 依赖闭合 · 作战进度板](lucy-20261203-s2-s3-s4-dependency-progress.md) | **连续作战活进度**（门禁＋TB 状态）。合同仍以 Taskboard 为准；开发台／UAT 仍以 Spec／INDEX 为准。 |
 | [Lucy 0.40 升级核心方向](lucy-20261204-lucy-0-40-core-direction.md) | **v0.5（不是功能 Spec，不授权实现）**：`0.40` **三核 check**＝架构跃迁 × 万表可用性 × 明确数据连接支持；五道闸；四波次；B 硬水位＝发现 ≥1 万／启用 ≥8 千／宽角色 ≥5 千；4 类连接（SQLite／ClickHouse／DuckDB／SQL Server）须达 `verified`（Hive 已于 2026-12-08 移至 0.45）。[审阅](../reviews/2026-12-04-lucy-0-40-core-direction-codex-review.md)。**≠ 开发授权；≠ 可上线** |
 | [Lucy 0.40 Roadmap 进度 Checklist](lucy-20261204-lucy-0-40-roadmap-progress-checklist.md) | **v0.3 统领／实时监控表（`REQ-0195`）**：数据区由 `npm run pm:gaps:sync` 从各唯一真源自动聚合（五闸＋四波＋连接矩阵＋体验雷达＋实时 Gap）。**≠ 可上线** |
-| [Lucy AI 准确率飞轮演进路线图（P1 0.45/0.46 / P2 0.50+）](lucy-20261206-ai-accuracy-flywheel-roadmap.md) | **v0.2（S1 战略蓝图，不是功能 Spec，不授权实现）**：对标《AtScale for AI: Technical Overview》v274，按容量与因果序规划 `0.45`／`0.46`（`P1-0` `REQ-0199` 净表探查修剪 → `P1-3` Canary/`REQ-030-025` 整包 + `P1-4` CoModel → `P1-1/P1-2` 记忆消歧 + `[Stretch]` `REQ-0198` Phase 1）与 `0.50+`（Live Report MVP、固化端点、缓存聚合与深层计算），拍定 ADR-1＝A、ADR-2＝A。2026-12-28 委托人批准 `REQ-0199`、`REQ-0116`、`REQ-0198` Phase 1 自 `v0.45.0` 推迟至 `v0.46.0`；`REQ-030-025` 留 `v0.45.0`。**≠ 开发授权；≠ 可上线** |
+| [Lucy AI 准确率飞轮演进路线图（P1 0.45/0.46 / P2 0.50+）](lucy-20261206-ai-accuracy-flywheel-roadmap.md) | **v0.2（S1 战略蓝图，不是功能 Spec，不授权实现）**：对标《AtScale for AI: Technical Overview》v274，按容量与因果序规划 `0.45`／`0.46`（`P1-0` `REQ-0199` 净表探查修剪 → `P1-3` Canary/`REQ-030-025` 整包 + `P1-4` CoModel → `P1-1/P1-2` 记忆消歧 + 0.46 核心功能 `REQ-0198` Phase 1）与 `0.50+`（Live Report MVP、固化端点、缓存聚合与深层计算），拍定 ADR-1＝A、ADR-2＝A。2026-12-28 委托人批准 `REQ-0199`、`REQ-0116`、`REQ-0198` Phase 1 自 `v0.45.0` 推迟至 `v0.46.0`；`REQ-030-025` 留 `v0.45.0`。**≠ 开发授权；≠ 可上线** |

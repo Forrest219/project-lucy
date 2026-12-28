@@ -6,7 +6,8 @@
 | 版本 / 日期 | v0.2 / 2026-12-06 |
 | 状态 | S1｜v0.2 审阅拍板修订稿。**不构成**单条立项、终稿确权或开发授权；**≠ 功能合同收口；≠ UAT PASS；≠ 可上线** |
 | 授权边界 | 本文件统一承载 P1（`v0.45.0`）与 P2（`v0.50.0+`）的战略蓝图、AtScale 原文对标映射、常青池 `REQ-*` 全景归位、0.40 衔接纪律及 ADR-1/ADR-2 架构裁决。任何单条功能进入实现前，须在对应迭代完成常青池挂号、独立 Spec 拆分、终稿确权与开发授权 |
-| 关联范围调整 | 2026-12-28 委托人批准[上游只读 API 直连 REQ-0207](README.md#req0207)不占用本轨道的 0.45 容量或验收分母，解除该项发版阻断。0.46 只验证与修复，0.47 列核心候选。REQ-0198 按上表独立规划。 |
+| 2026-12-29 范围裁定 | 委托人将 [REQ-0198](../backlog/entries/REQ-0198-governed-semantic-data-api.md) Phase 1 列为 v0.46.0 核心功能和发版阻断项，替代 W3 弹性定位。用户结果按 [LUS-003](../stories/LUS-003-programmatic-data-consumption.md) 与 [REST 路线图](lucy-20261229-rest-semantic-api-roadmap.md) 复核。保留 W1 净表探查第一顺位。 |
+| 关联范围调整 | 2026-12-28 委托人批准[上游只读 API 直连 REQ-0207](README.md#req0207)不占用本轨道的 0.45 容量或验收分母，解除该项发版阻断。0.46 只验证与修复，0.47 列核心候选。REQ-0198 按上行裁定独立规划。 |
 | 目标产品线 | P1：`lucy-v0.45`（`v0.45.0`）与 `v0.46.0` 延续（AI 准确率闭环飞轮版，控盘 16.5–21 人周）· P2：`v0.50.0+`（托管交付平面、算力加速与深层语义计算） |
 | 2026-12-28 范围调整 | 委托人批准 `REQ-0199`、`REQ-0116`、`REQ-0198`（Phase 1）自 `v0.45.0` 推迟至 `v0.46.0`；`REQ-030-025` 保留在 `v0.45.0` 收口。本路线图原文的 0.45 波次保留为历史规划依据，[v0.45.0 范围单](../releases/v0.45.0-scope.md)及 0.50 旧顺延条款按[需求台勘误](../backlog/README.md#scope-errata-20261228)核对 |
 | 外部参考源 | 《AtScale for AI: Technical Overview》（Version 274 · 2026-10-14，共 53 页，atscale.com） |
@@ -78,7 +79,7 @@
 
 ---
 
-### Sub-wave 3（`0.45-W3`）：语义记忆、指标消歧与轻量语义 API（Stretch）
+### Sub-wave 3（`0.45-W3`）：语义记忆、指标消歧与语义 API（接口归 0.46）
 
 #### P1-1：Certified Query 语义记忆层（落地 Query Pack 与统一 `CertifiedQueryContract`）
 - **价值主张**：兑现 `vision.md §1` Query Pack 与白皮书 `Record → Certify → Reuse`（p. 30–31 Fig. 10：工具调用 `9 → 5`、成本 `12.5 → 8.5 coins`）。将经 `P1-3 Canary` 验证通过或治理员签字确认的“提问意图 → 参数化逻辑查询契约 + `semanticReleaseDigest`”沉淀为认证记忆；相似问题到来时经 **SQLite FTS5 + 业务同义词词典（ADR-2 方案 A）** 在严格 Role / Row Policy 隔离下召回注入。同时将底层数据结构统一抽象为 **`CertifiedQueryContract`**，一次性奠定 `0.50` Live Report 与固化 API 端点的共同底座。
@@ -88,9 +89,9 @@
 - **价值主张**：直击企业 AI 头号故障点（白皮书 p. 4/19–21：提示词条件不充分时 LLM 准确率平均下降 39%）。将 0.30 表级歧义门闩升级为指标/口径级消歧：命中同名多口径或时间财年歧义时，在执行前返回结构化候选项（覆盖人机对话反问与纯 MCP Agent 可引用钉选双路径，严守主路径可用性优先）；确认后支持经 `P1-4a` 受控通道生成同义词或口径绑定草稿，实现“同一歧义只问一次”。
 - **开发复杂度**：**中（约 2.5–3 人周）**。
 
-#### P1-Stretch（弹性跟车）：受治理语义数据 API Phase 1（`REQ-0198` 基础只读面）
+#### P1 核心（0.46 W3）受治理语义数据 API Phase 1（`REQ-0198` 基础只读面）
 - **价值主张**：在 `:7879` 独立数据面进程挂出无状态只读 `/api/v1/data/catalog`、`/api/v1/data/query` 与 `/api/v1/data/openapi.json`（与 MCP 100% 共享 Policy Runtime、`forced_filters` 与 `authorization-barrier`，配独立并发/限流池保护 MCP 主路径），满足 Python / Java 业务脚本免接有状态 MCP 会话即可消费同一语义口径的诉求。
-- **排期纪律**：**弹性目标（约 2.5–3 人周）**——Phase 1 经 2026-12-28 批准调至 0.46，Phase 2 仍为 0.50 规划，后续调整需另行裁定。
+- **排期纪律**：**0.46 核心功能**（原估 2.5–3 人周。2026-12-29 增加无度量明细与受控游标分页，现估与容量复核见[实施计划](../plans/lucy-20261206-governed-semantic-data-api-plan.md)）——Phase 1 经 2026-12-28 批准调至 0.46，Phase 2 仍为 0.50 规划，后续调整需另行裁定。
 
 ---
 
@@ -139,7 +140,7 @@
 | **P1-4b** Lucy CoModel 聚焦版（口径草稿+Join基数） | `v0.46.0` · W2（2026-12-28 自 `v0.45.0` 推迟） | `REQ-0113`（S1）、`REQ-0116`（S1）、联动 `REQ-0180` | 基于 `P1-0` 净表画像与 `P1-4a` 写通道收敛范围 |
 | **P1-1** Certified Query 语义记忆层 | `v0.45.0` · W3 | —（源自 `vision.md` Query Pack） | 0.45 开线新挂 `Certified Query 语义记忆与 CertifiedQueryContract` |
 | **P1-2** 指标级意图消歧与偏好沉淀（Ava 升级版） | `v0.45.0` · W3 | `REQ-CAL-001`（S1 概念），承接 `REQ-030-024/027` | 将 `REQ-CAL-001` 升格为正式功能 Spec（覆盖人机与纯 Agent 双路径） |
-| **P1-Stretch** 受治理语义数据 API Phase 1 | `v0.46.0` · W3（弹性；2026-12-28 自 `v0.45.0` 推迟） | [REQ-0198](../backlog/entries/REQ-0198-governed-semantic-data-api.md)（Phase 1） | 如再顺延须另行裁定，Phase 2 独立规划 |
+| **P1 核心** 受治理语义数据 API Phase 1 | `v0.46.0` · W3（核心，2026-12-28 自 `v0.45.0` 推迟） | [REQ-0198](../backlog/entries/REQ-0198-governed-semantic-data-api.md)（Phase 1） | [0.46 核心排期与合同核对](lucy-20261229-rest-semantic-api-roadmap.md)。如再顺延须另行裁定，Phase 2 独立规划 |
 | **P2-0** Agent Live Report MVP + 固化语义端点 | `v0.50.0` | `REQ-0198`（Phase 2 部分）+ `design-agent-live-report.md` v1.5 | `0.45` 先拍板 Live Report 9 个未决产品项，0.50 按 Phase 0A/0B/1 立 Spec |
 | **P2-1** 深层多遍计算与标准值映射 | `v0.50.0+` | —（依 ADR-1 方案 A 协同 KTX） | 待上游 KTX 图谱/多遍能力排期对齐后新挂 |
 | **P2-2** 确定性查询缓存与智能物化聚合推荐 | `v0.50.0+` | — | 新挂「权限与水位绑定查询缓存」与「只读物化聚合 DDL 推荐」 |
