@@ -27,7 +27,7 @@
 
 ## 1. 决策摘要
 
-Lucy **不原生支持 HTTP 接口**，也不在一期增加 MCP / WebUI 的 API connector。
+本期 Staging 只覆盖外部同步落库，不增加 MCP / WebUI 直连入口。按请求读取上游的 [REQ-0207](lucy-20261227-api-source-mcp-spec.md) 独立验收，已调整为 [0.47 核心候选](../roadmap/README.md#req0207)。
 
 一期（计划支持、暂不开发）仅承认 **一种** 外部数据形态：
 
