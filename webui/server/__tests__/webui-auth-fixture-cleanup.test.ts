@@ -25,7 +25,7 @@ async function fixture() {
   return fx;
 }
 
-describe("REQ-0335 session fixture teardown", () => {
+describe("REQ-0337 session fixture teardown", () => {
   it("rescans the same temporary directory after a late file prevents rmdir", async () => {
     const neighbor = await mkdtemp(path.join(tmpdir(), "lucy-session-"));
     roots.push(neighbor);

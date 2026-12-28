@@ -11,7 +11,7 @@
 | 适用域 | 架构 |
 | 对齐依据 | [配对 Spec](../specs/lucy-20261228-core-standards-spec.md) |
 | 架构对齐 | AR-01 · AR-03 · AR-04 · AR-05 · AR-06 · MCP §6.3 · MCP §6.5 · AUTH-06 · 治理面 §2 · ADJ-004 · ADJ-005 |
-| 验收 | SC-01–SC-12 正反用例、三类真实变更回放、独立复核与 CI 回执。见[工程验收](../reviews/2026-12-28-req0334-engineering-acceptance.md)，REQ-0335 已集成，CI #858 全部通过。 |
+| 验收 | SC-01–SC-12 正反用例、三类真实变更回放、独立复核与 CI 回执。见[工程验收](../reviews/2026-12-28-req0334-engineering-acceptance.md)，REQ-0337 已集成，CI #858 全部通过。 |
 | 技术范围 | Markdown、Node.js、node:test、现有文档检查、WebUI 静态检查与 GitHub Actions。无产品运行时变更。 |
 
 ## 1. 目标

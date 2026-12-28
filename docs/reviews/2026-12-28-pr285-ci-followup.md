@@ -2,7 +2,7 @@
 
 2026-12-28 · [REQ-0334 工程验收](2026-12-28-req0334-engineering-acceptance.md) · [PR #285](https://github.com/Forrest219/project-lucy/pull/285) · [日常 CI 停止条件](../governance/DEVELOPMENT.md#daily-ci-review)
 
-**后续处理（2026-12-28）**　以下是 #855 时的历史记录。委托人明确恢复验证后，[REQ-0335](2026-12-28-req0335-independent-review.md) 已独立修复并通过 [#858](https://github.com/Forrest219/project-lucy/actions/runs/52233122767)，[REQ-0334](2026-12-28-req0334-engineering-acceptance.md) 已完成工程收口。
+**后续处理（2026-12-28）**　以下是 #855 时的历史记录。委托人明确恢复验证后，[REQ-0337](2026-12-28-req0337-independent-review.md) 已独立修复并通过 [#858](https://github.com/Forrest219/project-lucy/actions/runs/52233122767)，[REQ-0334](2026-12-28-req0334-engineering-acceptance.md) 已完成工程收口。
 
 ## 两轮差异
 

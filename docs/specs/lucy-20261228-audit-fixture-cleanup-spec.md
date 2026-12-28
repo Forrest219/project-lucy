@@ -3,10 +3,10 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 独立工程修复 Spec / v1.0 |
-| 稳定 ID | [REQ-0335](../backlog/entries/REQ-0335-audit-fixture-cleanup.md) |
+| 稳定 ID | [REQ-0337](../backlog/entries/REQ-0337-audit-fixture-cleanup.md) |
 | 日期 / 基线 | 2026-12-28 · main 7a3691e67，原失败候选 b7d6d9cb1 |
 | 阶段 | S5 |
-| 状态 | S5｜v1.0 SC-01～05 通过，2026-12-28 工程合同已收口。[工程验收](../reviews/2026-12-28-req0335-independent-review.md) |
+| 状态 | S5｜v1.0 SC-01～05 通过，2026-12-28 工程合同已收口。[工程验收](../reviews/2026-12-28-req0337-independent-review.md) |
 | 授权边界 | 委托人已于 2026-12-28 明确要求独立排查、修复审计测试夹具并恢复远端验证。仅变更测试，不更改生产写入、身份、权限或发布行为 |
 | 台账号 | 无 |
 | 适用域 | 不适用 |

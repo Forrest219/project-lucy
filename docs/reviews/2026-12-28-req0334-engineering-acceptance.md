@@ -79,7 +79,7 @@ node --test --test-name-pattern=REQ-0334 scripts/lint-spec-docs.test.mjs
 
 ## 恢复验证
 
-2026-12-28 委托人复盘后明确要求独立排查修复、恢复 CI 和完成收口。[REQ-0335](../specs/lucy-20261228-audit-fixture-cleanup-spec.md) 在独立分支上完成确权和修复，集成 `e077af5bd`，见[受控复现、失败信号和共享套件回执](2026-12-28-req0335-independent-review.md)。历史两轮保留。新候选按完整实际差异执行验证。
+2026-12-28 委托人复盘后明确要求独立排查修复、恢复 CI 和完成收口。[REQ-0337](../specs/lucy-20261228-audit-fixture-cleanup-spec.md) 在独立分支上完成确权和修复，集成 `e077af5bd`，见[受控复现、失败信号和共享套件回执](2026-12-28-req0337-independent-review.md)。历史两轮保留。新候选按完整实际差异执行验证。
 
 [Lucy CI #858](https://github.com/Forrest219/project-lucy/actions/runs/52233122767) 于 2026-12-28 对 PR #285 执行 pull_request 验证，attempt 1。基线 `7a3691e675f5bee19ce1031d91cc2d3c77f8018a`，分支 `f179406464c38d12763d420dfd3d9d4d2c466c29`，拟合并 `51e3fe86dd19fe17745d93c5c9b46b4d1d27faa6`，两棵候选文件树一致。此次 20 个作业全部成功。
 
@@ -87,3 +87,7 @@ node --test --test-name-pattern=REQ-0334 scripts/lint-spec-docs.test.mjs
 - [分片 1](https://github.com/Forrest219/project-lucy/actions/runs/52233122767/job/161525367713) 4,251 项、[分片 2](https://github.com/Forrest219/project-lucy/actions/runs/52233122767/job/161525367745) 3,851 项、[分片 3](https://github.com/Forrest219/project-lucy/actions/runs/52233122767/job/161525367711) 4,125 项通过。分片 3 另有 5 项跳过，不计通过。原审计文件 7/7、新增清理回归 5/5 均实跑。
 - 四项保护 spec-and-webui、docker-smoke、k8s-static、k8s-upgrade-gate 及 [ci-required](https://github.com/Forrest219/project-lucy/actions/runs/52233122767/job/161530231573) 均成功。[MIP 判定](https://github.com/Forrest219/project-lucy/actions/runs/52233122767/job/161525250608) 未选中高风险性能测试。
 - 本地同提交复跑 Plan §5、文档及 UI 检查、事件基线和工作流合同均通过。独立复核结论与登记现值一致。纯工程出口按[阶段规则](../governance/spec-and-ledger-governance.md)推进 S5。历史原件勘误、缺失身份字段的人工复核及草稿批准范围继续按前文执行。未改变产品 UAT 和发布状态。
+
+## 主干同步
+
+收口文档提交 `8e0817196` 在 [#865](https://github.com/Forrest219/project-lucy/actions/runs/52235004098) 20/20 通过。随后按主干 `a02b62b10` 同步文档索引，[夹具专项](2026-12-28-req0337-independent-review.md)校准编号为 REQ-0337。#287 已在主干新增一份已归档 Spec。在本门禁首次进入主干前，按 Spec §5 以新的可信基线重算初始清单，唯一差异为该既存文件。当前扫描 1,011 份、847 条引用、716 份存量，仍严格检查该文件的四条架构引用。未改既有检查、历史裁定或运行时。

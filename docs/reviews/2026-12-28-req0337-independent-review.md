@@ -1,6 +1,6 @@
-# REQ-0335 独立终审与实施回执
+# REQ-0337 独立终审与实施回执
 
-[需求](../backlog/entries/REQ-0335-audit-fixture-cleanup.md) · [Spec](../specs/lucy-20261228-audit-fixture-cleanup-spec.md) · [Plan](../plans/lucy-20261228-audit-fixture-cleanup-plan.md)
+[需求](../backlog/entries/REQ-0337-audit-fixture-cleanup.md) · [Spec](../specs/lucy-20261228-audit-fixture-cleanup-spec.md) · [Plan](../plans/lucy-20261228-audit-fixture-cleanup-plan.md)
 
 2026-12-28，基线 main `7a3691e67`。独立评审人 independent_final 只读复核。R1 退回两项，分别为清理预算及失败恢复边界不明、台账号和四画像缺失。R2 核实 Spec、Plan 与单文件严格检查，确认仅对 ENOTEMPTY 额外重试两次（10、20 ms），恢复环境并保留原错，台账号与画像已补。结论 READY，阻断 0。v1.0 终稿确权 S2，依委托人同日明示排查与修复授权进入 S3。
 
@@ -27,3 +27,7 @@
 ## S5 工程收口
 
 2026-12-28，独立分支实现 `e077af5bd` 已集成至 `f179406464c38d12763d420dfd3d9d4d2c466c29`。[分片 2](https://github.com/Forrest219/project-lucy/actions/runs/52233122767/job/161525367745) 原审计用例 7/7 通过，[分片 3](https://github.com/Forrest219/project-lucy/actions/runs/52233122767/job/161525367711) 清理回归 5/5 通过。[同提交完整回执](2026-12-28-req0334-engineering-acceptance.md#恢复验证)覆盖分级、四项保护与最终汇总。SC-01～05 闭合，未修改产品逻辑或放宽持续错误的失败出口。原远端具体写入者仍未知，如再次出现持续非空须按原错误排查。
+
+## 并行编号核对
+
+[CI #865](https://github.com/Forrest219/project-lucy/actions/runs/52235004098) 在收口提交 `8e0817196` 上 20/20 成功。同期主干 [PR #287](https://github.com/Forrest219/project-lucy/pull/287) 已占用原夹具分支临时使用的编号，另有在途 0336。合入 `a02b62b10` 后，夹具工程项统一登记为 **REQ-0337**。既有提交 `2325ea71b`、`e077af5bd` 的旧编号只用于追溯。主干维度列举归档及其裁定保持原样。除测试标题中的需求编号，测试实现和断言未变。

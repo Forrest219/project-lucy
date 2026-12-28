@@ -713,5 +713,6 @@
   "docs/specs/lucy-20261227-req0330-workbench-stall-spec.md",
   "docs/specs/lucy-20261227-req0333-audit-trace-month-window-timeout-spec.md",
   "docs/specs/lucy-20261227-tencent-daily-deploy-continuous-qa-spec.md",
-  "docs/specs/lucy-20261227-version-axis-candidate-delivery-spec.md"
+  "docs/specs/lucy-20261227-version-axis-candidate-delivery-spec.md",
+  "docs/specs/lucy-20261228-req0335-dimension-value-listing-degradation-spec.md"
 ]
