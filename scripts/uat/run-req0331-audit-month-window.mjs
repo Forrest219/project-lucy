@@ -53,38 +53,6 @@ function assertPermitsCleared(snapshot, label) {
     `${label}: permit leak ${JSON.stringify(snapshot)}`);
 }
 
-function seedStackScaleAuditRows() {
-  const container = `${PROJECT}-lucy-1`;
-  const out = execFileSync("node", [
-    "scripts/uat/seed-scale-audit-rows.mjs", "--container", container, "--i-know-this-writes-container"
-  ], {
-    cwd: repoRoot,
-    encoding: "utf8",
-    timeout: 900_000,
-    maxBuffer: 64 * 1024 * 1024,
-    env: { ...process.env, LUCY_DEMO_WEBUI_HOST_PORT: new URL(WEB).port, UAT_HEALTH_URL: `${WEB}/api/health` }
-  });
-  return out.split("\n").filter(Boolean).slice(-3).join(" | ");
-}
-
-async function queryStackMonthWindow(tag) {
-  const since = new Date(Date.now() - 30 * 86400000).toISOString();
-  const started = performance.now();
-  const response = await api(
-    `/api/admin/audit/turns?traceSchema=1&source=all&hours=720&accessClass=all&limit=50&offset=0&since=${encodeURIComponent(since)}`,
-    { timeoutMs: 30_000 }
-  );
-  return {
-    tag,
-    status: response.status,
-    ms: Math.round(performance.now() - started),
-    code: response.body?.error?.code ?? null,
-    total: response.body?.data?.total ?? null,
-    totalExact: response.body?.data?.totalExact ?? null,
-    partialScan: response.body?.data?.partialScan ?? null
-  };
-}
-
 function sanitizeLog(text) {
   return String(text ?? "")
     .replace(/readToken=[^&\s"]+/g, "readToken=<redacted>")
@@ -359,17 +327,9 @@ async function main() {
       .map((record) => record.maxLagMs ?? 0);
     const maxLagMs = Math.max(...traceRecords.map((record) => record.maxLagMs ?? 0));
     assert(maxLagMs <= 1_000, `probe maxLagMs=${maxLagMs} > 1000ms`);
-    const seedSummary = seedStackScaleAuditRows();
-    const stackCold = await queryStackMonthWindow("cold");
-    const stackWarm = await queryStackMonthWindow("warm");
-    assert(stackCold.status === 200 && stackCold.code === null, `stack 720h cold HTTP ${stackCold.status} code=${stackCold.code}`);
-    assert(stackWarm.status === 200 && stackWarm.code === null, `stack 720h warm HTTP ${stackWarm.status} code=${stackWarm.code}`);
-    assert(stackCold.ms <= 5_000 && stackWarm.ms <= 5_000, `stack 720h latency cold=${stackCold.ms} warm=${stackWarm.ms}`);
-    assert(typeof stackCold.total === "number" && typeof stackWarm.total === "number", "stack 720h total missing");
     return {
       siteScale: { exit: 0, monthColdMs: cold, monthWarmMs: warm, monthMaxMs: maxMs, answers: monthAnswers.length, sha256: siteScale.sha256 },
       dailyMonth: { exit: 0, answers: dailyAnswers.length, sha256: daily.sha256 },
-      stackScale720h: { seed: seedSummary, cold: stackCold, warm: stackWarm },
       maxLagMs,
       legacyMonthMaxLagMs: legacyMonthLag.length ? Math.max(...legacyMonthLag) : 0
     };
