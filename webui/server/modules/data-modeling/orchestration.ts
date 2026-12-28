@@ -37,6 +37,7 @@ import {
 import {
   confirmationFields,
   getCachedProductStatus,
+  localApprovalSyncState,
   setCachedProductStatus,
   type FreshnessState,
   type ProductLifecycleStage,
@@ -464,7 +465,7 @@ function statusFromEnginePayload(
     last_prod_run_at: normalizeOptionalIso(body.last_prod_run_at),
     next_scheduled_at: normalizeOptionalIso(body.next_scheduled_at),
     freshness_state: freshnessState,
-    sync_state: normalizeSyncState(body.sync_state ?? body.lucy_sync_state),
+    sync_state: localApprovalSyncState(productId, body) ?? normalizeSyncState(body.sync_state ?? body.lucy_sync_state),
     data_as_of: freshnessState === "unknown" ? null : normalizeOptionalIso(body.data_as_of),
     gate_summary: gateSummary,
     updated_at: now.toISOString()

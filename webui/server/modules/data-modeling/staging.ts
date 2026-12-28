@@ -13,7 +13,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, rmdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { parse as parseYaml } from "yaml";
+import { isMap, parse as parseYaml, parseDocument, stringify } from "yaml";
 import type { ConfigChangeInput } from "../../admin/audit.js";
 import type { AccessConfigWithTemplates } from "../../admin/row-policy-templates.js";
 import { getOpsDatabase, loadOperationRow, operationKey, planDigestOf, upsertOperationRow, finalizeOperationRow } from "../../ops/ops-idempotency.js";
@@ -945,6 +945,10 @@ async function persistSubmission(
     persisted = await store.updateBatch({ ...persisted, submissionAuditPending: false });
   }
 
+  if (!existing && persisted.status === "staged") {
+    const { registerModeledProductFromBatch } = await import("./freshness-cache.js");
+    registerModeledProductFromBatch(persisted);
+  }
   return {
     ok: true,
     batchId: persisted.batchId,
@@ -1346,6 +1350,75 @@ interface SettlementFileSnapshot {
   readonly content: string;
 }
 
+// Native PostgreSQL products arrive after the warehouse view exists. Only the
+// connection's catalog can establish physical columns for the ACL source map.
+async function prepareNativePostgresViews(
+  projectRoot: string, connectionId: string, batch: StagedBatchRecord, manifest: SettlementFileSnapshot
+) {
+  const { schema, views } = batch.bundle.target_storage;
+  const { previewSchemaStructure } = await import("../../schema-structure.js");
+  const preview = await previewSchemaStructure(projectRoot, connectionId, schema, {
+    tables: views.map(view => view.name), mode: "per-table", requestTimeoutMs: 15_000
+  });
+  function mismatch(): never {
+    throw new StagingSettlementError("staging_settlement_schema_mismatch",
+      "Published views must match the connection's physical columns and source names.");
+  }
+  if (preview.rejections?.length || preview.deferred?.length || preview.downgraded.length) mismatch();
+  const scanned = parseYaml(preview.yaml)?.tables;
+  if (!isPlainObject(scanned) || Object.keys(scanned).length !== views.length) mismatch();
+  const doc = parseDocument(manifest.existed ? manifest.content : "tables: {}");
+  if (doc.errors.length || !isMap(doc.get("tables", true))) mismatch();
+  const overlays = new Map<string, string>();
+  let changed = false;
+  for (const view of views) {
+    const table = scanned[view.name];
+    const physical = schema + "." + view.name;
+    if (!isPlainObject(table) || table.table !== physical || !Array.isArray(table.columns) || !table.columns.length) mismatch();
+    const expected = new Map<string, string>();
+    for (const col of table.columns) {
+      if (!isPlainObject(col) || typeof col.name !== "string" || typeof col.type !== "string" || expected.has(col.name)) mismatch();
+      expected.set(col.name, col.type);
+    }
+    const key = ["tables", view.name];
+    if (doc.hasIn(key)) {
+      // Preserve annotations and refuse to replace a conflicting binding.
+      const node = doc.getIn(key, true);
+      if (!isMap(node)) mismatch();
+      const existing = node.toJSON();
+      if (existing?.table !== physical || !Array.isArray(existing.columns)
+          || existing.columns.length !== expected.size
+          || !table.columns.every(c => existing.columns.some((old: typeof c) => old.name === c.name && old.type === c.type))) mismatch();
+    } else {
+      doc.setIn(key, table);
+      changed = true;
+    }
+    const overlay = parseYaml(batch.overlayContents[view.overlay_file]);
+    if (overlay?.name !== view.name || overlay.table !== undefined || !Array.isArray(overlay.columns)
+        || overlay.column_overrides !== undefined) mismatch();
+    const derived = [], overrides = [];
+    for (const col of overlay.columns) {
+      if (!isPlainObject(col) || typeof col.name !== "string") mismatch();
+      if (typeof col.expr === "string" && col.expr.trim() && !table.columns.some(c => c.name === col.name)) {
+        derived.push(col);
+      } else {
+        if (col.expr !== undefined || !expected.has(col.name) || expected.get(col.name) !== col.type) mismatch();
+        expected.delete(col.name);
+        // KTX gets type from the manifest and rejects it on a column override.
+        const override = { ...col };
+        delete override.type;
+        if (Object.keys(override).length > 1) overrides.push(override);
+      }
+    }
+    if (expected.size) mismatch();
+    if (overrides.length) overlay.column_overrides = overrides;
+    if (derived.length) overlay.columns = derived;
+    else delete overlay.columns;
+    overlays.set(view.name, stringify(overlay));
+  }
+  return { overlays, manifestYaml: changed ? doc.toString() : null };
+}
+
 async function snapshotFileForRollback(targetPath: string): Promise<SettlementFileSnapshot> {
   try {
     const content = await readFile(targetPath, "utf8");
@@ -1514,6 +1587,8 @@ export async function defaultSettleAndReloadStagingBatch(args: {
     }
   }
 
+  const { resolveContentPaths } = await import("../../paths.js");
+  const paths = await resolveContentPaths(projectRoot);
   const fileSnapshots: SettlementFileSnapshot[] = [];
   const dirExistedBefore = new Map<string, boolean>();
   const trackFileForRollback = async (targetPath: string): Promise<void> => {
@@ -1547,14 +1622,29 @@ export async function defaultSettleAndReloadStagingBatch(args: {
   };
 
   try {
+    let prepared: Map<string, string> | undefined;
+    const runtimeTargets = new Set<string>();
+    if (batch.bundle.product.revision_id && normalizedTargetEngine === "postgres") {
+      if (!SAFE_ASSET_SEGMENT_RE.test(storage.schema)) {
+        throw new StagingSettlementError("staging_settlement_invalid_schema", "Invalid schema name.");
+      }
+      const manifestPath = path.join(paths.semanticLayer, connectionId, "_schema", storage.schema + ".yaml");
+      runtimeTargets.add(manifestPath);
+      const manifest = await snapshotFileForRollback(manifestPath);
+      const plan = await prepareNativePostgresViews(projectRoot, connectionId, batch, manifest);
+      prepared = plan.overlays;
+      if (plan.manifestYaml) {
+        await recordSettlementDirExistence(manifestPath, projectRoot, dirExistedBefore);
+        fileSnapshots.push(manifest);
+        await atomicWriteUtf8(manifestPath, plan.manifestYaml);
+      }
+    }
     // 1. Write semantic-layer overlays atomically
     for (const view of storage.views) {
-      const overlayContent = batch.overlayContents[view.overlay_file];
+      const overlayContent = prepared?.get(view.name) ?? batch.overlayContents[view.overlay_file];
       if (typeof overlayContent === "string" && overlayContent.trim().length > 0) {
         const overlayPath = path.join(
-          projectRoot,
-          "config",
-          "semantic-layer",
+          paths.semanticLayer,
           connectionId,
           `${view.name}.yaml`
         );
@@ -1569,9 +1659,32 @@ export async function defaultSettleAndReloadStagingBatch(args: {
       if (typeof wikiContent === "string" && wikiContent.trim().length > 0) {
         const base = path.basename(wf.path).replace(/[^A-Za-z0-9._-]/g, "_");
         if (!base || base === "." || base === "..") continue;
-        const wikiPath = path.join(projectRoot, "config", "wiki", base);
+        const wikiPath = path.join(paths.wiki, base);
         await trackFileForRollback(wikiPath);
         await atomicWriteUtf8(wikiPath, wikiContent);
+      }
+    }
+
+    if (prepared) {
+      // KTX reads the runtime mirror, not the authoring tree. Keep its previous
+      // bytes in the same rollback set, including files absent before approval.
+      for (const snap of fileSnapshots) runtimeTargets.add(snap.path);
+      const relative = [...runtimeTargets].map(file => path.relative(paths.configDir, file).replaceAll("\\", "/"));
+      for (const target of relative) await trackFileForRollback(path.join(projectRoot, target));
+      const { syncRuntimeMirrorTargets } = await import("../../semantic-recovery-journal.js");
+      await syncRuntimeMirrorTargets(projectRoot, relative);
+      for (const target of relative) {
+        const actual = await readFile(path.join(projectRoot, target));
+        if (!actual.equals(await readFile(path.join(paths.configDir, target)))) {
+          throw new StagingSettlementError("staging_settlement_mirror_failed", "Runtime content differs from the approved assets.");
+        }
+      }
+      const { validateSource } = await import("../../ktx.js");
+      for (const view of storage.views) {
+        const result = await validateSource(projectRoot, connectionId, storage.schema, view.name, undefined, { mirrorPrepared: true });
+        if (!result.ok) {
+          throw new StagingSettlementError("staging_settlement_overlay_invalid", "The execution engine rejected the staged semantic source.");
+        }
       }
     }
 

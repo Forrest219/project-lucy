@@ -14,6 +14,7 @@ import {
 } from "../config.js";
 import {
   getCachedProductStatus,
+  registerModeledView,
   setCachedProductStatus,
   stopDataModelingFreshnessRefresh
 } from "../freshness-cache.js";
@@ -379,6 +380,29 @@ describe("REQ-0306 Task 2 — data_modeling_status", () => {
       deps: { checkToolChannel: allowChannel, writeAuditLog: makeAuditCollector().writeAuditLog }
     });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("SC-03 uses matching local approval for sync only, without inventing a run or a watermark", async () => {
+    const local = { product_id: "p012", schema: "ads", view_name: "regional_count", upstream_tables: [],
+      handoff_id: "ho_count", batch_id: "batch_count", revision_id: "rev_count" };
+    const remote = { product_id: "p012", handoff_id: "ho_count", status: "in_review",
+      sync_state: "not_pushed", freshness_state: "unknown" };
+    const probe = (args: Record<string, unknown>, body: Record<string, unknown>) =>
+      executeDataModelingStatus(args, makeIdentity(), {
+        ...enabledConfig(), fetchImpl: async () => jsonResponse(body),
+        deps: { checkToolChannel: allowChannel, writeAuditLog: makeAuditCollector().writeAuditLog }
+      });
+    registerModeledView({ ...local, batch_status: "staged" });
+    expect(await probe({ product_id: "p012" }, remote)).toMatchObject({ sync_state: "staged" });
+    registerModeledView({ ...local, batch_status: "approved_published" });
+    expect(await probe({ product_id: "p012" }, remote)).toMatchObject({ sync_state: "published" });
+    expect(await probe({ handoff_id: "ho_count" }, { ...remote, job_status: "linked", lifecycle: remote }))
+      .toMatchObject({ sync_state: "published", status: "in_review", data_as_of: null, freshness_state: "unknown",
+        next_step: expect.stringContaining("已完成发布") });
+    for (const other of [{ handoff_id: "other" }, { batch_id: "other" }, { revision_id: "other" }, { handoff_id: null }]) {
+      expect(await probe({ product_id: "p012", refresh: true }, { ...remote, ...other }))
+        .toMatchObject({ sync_state: "not_pushed" });
+    }
   });
 
   it("SC-03: preserves pending guidance on product refresh and cache hit", async () => {

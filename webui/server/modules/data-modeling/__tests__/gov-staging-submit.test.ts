@@ -1045,8 +1045,21 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
     await app.close();
   });
 
-  it("default settleAndReload performs real overlay/wiki/ktx.yaml/access.yaml persistence and never fabricates reloaded=true", async () => {
+  it.each(["legacy", "native", "missing", "drift", "extra", "invalid-overlay"] as const)(
+    "default settlement with %s metadata protects the role and reports actual reload status", async (mode) => {
     const tmpRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-staging-real-settle-"));
+    const schema = await import("../../../schema-structure.js");
+    const validate = vi.spyOn(await import("../../../ktx.js"), "validateSource").mockImplementation(async () => {
+      const target = path.join(tmpRoot, "semantic-layer", "pg_warehouse");
+      const overlay = parseYaml(await readFile(path.join(target, "dm_sales_daily_summary.yaml"), "utf8"));
+      expect(overlay.column_overrides).toEqual([{ name: "region_id", descriptions: { ai: "Region" } }]);
+      expect(await readFile(path.join(target, "_schema", "dm_sales.yaml"), "utf8")).toContain("dm_sales_daily_summary");
+      return { ok: mode !== "invalid-overlay", exitCode: mode === "invalid-overlay" ? 1 : 0, stdout: "", stderr: "", issues: [] };
+    });
+    const row = { table: "dm_sales_daily_summary", column: "region_id", dataType: "text", nullable: false, primaryKey: false, comment: "" };
+    const columns = mode === "missing" ? [] : mode === "extra" ? [row, { ...row, column: "internal" }]
+      : [{ ...row, dataType: mode === "drift" ? "bigint" : "text" }];
+    const scan = vi.spyOn(schema, "previewSchemaStructure").mockResolvedValue(schema.buildMinimalSchemaManifest("dm_sales", columns));
     try {
       await mkdir(path.join(tmpRoot, "webui", "config"), { recursive: true });
       await writeFile(
@@ -1082,14 +1095,24 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
         "utf8"
       );
 
+      const revision = `rev_${"ab".repeat(32)}`;
+      const bundle = mode === "legacy" ? makeValidBundle({ idempotency_key: "modeling:real_settle_01:prod" }) : makeValidBundle({
+        product: { id: "p012", name: "Demo", revision_id: revision },
+        publish_id: `pub_p012_${revision}`, idempotency_key: `moz:p012:${revision}:prod`
+      });
+      const manifestDir = path.join(tmpRoot, "config", "semantic-layer", "pg_warehouse", "_schema");
+      const manifest = path.join(manifestDir, "dm_sales.yaml");
+      await mkdir(manifestDir, { recursive: true });
+      const original = "tables:\n  other: { table: dm_sales.other, columns: [] }\n";
+      await writeFile(manifest, original);
       const store = new InMemoryStagingStore();
       const submitted = await executeGovStagingSubmit(
         PUBLISHER_IDENTITY,
         {
-          bundle: makeValidBundle({ idempotency_key: "modeling:real_settle_01:prod" }),
+          bundle,
           overlays: {
             "dm_sales/dm_sales_daily_summary.yaml":
-              "name: dm_sales_daily_summary\ngrain:\n  - order_date\n  - region_id\ncolumns:\n  - name: region_id\n    type: string\n"
+              "name: dm_sales_daily_summary\ngrain:\n  - order_date\n  - region_id\ncolumns:\n  - name: region_id\n    type: string\n    descriptions: { ai: Region }\n"
           },
           wiki_contents: {
             "sales/daily-summary.md": "# Daily Sales Summary\nSettled wiki draft.\n"
@@ -1129,6 +1152,20 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
           }
         }
       );
+      if (mode === "legacy") expect(scan).not.toHaveBeenCalled();
+      else expect(scan).toHaveBeenCalledWith(tmpRoot, "pg_warehouse", "dm_sales", expect.objectContaining({ tables: [row.table] }));
+      expect(validate).toHaveBeenCalledTimes(mode === "native" || mode === "invalid-overlay" ? 1 : 0);
+      if (mode !== "native" && mode !== "legacy") {
+        await expect(stat(path.join(tmpRoot, "semantic-layer", "pg_warehouse", "_schema", "dm_sales.yaml"))).rejects.toMatchObject({ code: "ENOENT" });
+        await expect(stat(path.join(tmpRoot, "wiki", "daily-summary.md"))).rejects.toMatchObject({ code: "ENOENT" });
+        expect(approved).toMatchObject({ ok: false, code: mode === "invalid-overlay" ? "staging_settlement_overlay_invalid" : "staging_settlement_schema_mismatch" });
+        expect((await store.getBatch(submitted.batchId))?.status).toBe("staged");
+        expect(await readFile(manifest, "utf8")).toBe(original);
+        for (const file of ["ktx.yaml", "webui/config/access.yaml"]) {
+          expect(await readFile(path.join(tmpRoot, file), "utf8")).not.toContain(row.table);
+        }
+        return;
+      }
       expect(approved, JSON.stringify(approved)).toMatchObject({ ok: true });
       if (!approved.ok) return;
 
@@ -1139,6 +1176,14 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
       );
       expect(writtenOverlay).toContain("name: dm_sales_daily_summary");
 
+      if (mode === "native") {
+        expect(parseYaml(await readFile(manifest, "utf8")).tables).toMatchObject({
+          other: { table: "dm_sales.other" },
+          dm_sales_daily_summary: { table: "dm_sales.dm_sales_daily_summary", columns: [{ name: "region_id", type: "string" }] }
+        });
+        expect(parseYaml(writtenOverlay).column_overrides).toEqual([{ name: "region_id", descriptions: { ai: "Region" } }]);
+        expect(parseYaml(writtenOverlay).columns).toBeUndefined();
+      }
       // 2. Wiki draft written to config/wiki/<file>.md
       const writtenWiki = await readFile(
         path.join(tmpRoot, "config", "wiki", "daily-summary.md"),
@@ -1162,6 +1207,8 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
       // 5. No reload supervisor in tmpRoot => honestly reports reloaded: false (never fake true!)
       expect(approved.batch.settlement?.reloaded).toBe(false);
     } finally {
+      validate.mockRestore();
+      scan.mockRestore();
       await rm(tmpRoot, { recursive: true, force: true });
     }
   });

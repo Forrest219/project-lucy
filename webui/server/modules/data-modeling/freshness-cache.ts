@@ -100,6 +100,7 @@ export interface ModeledViewRegistration {
   handoff_id?: string | null;
   batch_id?: string | null;
   batch_status?: StagedBatchRecord["status"];
+  revision_id?: string;
 }
 
 export interface AnswerVerifiabilityFreshnessLookup {
@@ -233,6 +234,7 @@ const registeredProductsById = new Map<
     handoff_id: string | null;
     batch_id: string | null;
     batch_status?: StagedBatchRecord["status"];
+    revision_id?: string;
     upstream_tables: string[];
   }
 >();
@@ -302,32 +304,49 @@ export function registerModeledView(reg: ModeledViewRegistration): void {
   registeredViewsByKey.set(bareKey, normalized);
 
   const existingProd = registeredProductsById.get(normalized.product_id);
+  if (existingProd?.batch_id !== normalized.batch_id || existingProd?.batch_status !== normalized.batch_status) {
+    statusByProductId.delete(normalized.product_id);
+  }
   const mergedUpstream = [
     ...new Set([...(existingProd?.upstream_tables ?? []), ...cleanUpstream])
   ];
   registeredProductsById.set(normalized.product_id, {
     product_id: normalized.product_id,
     product_name: normalized.product_name ?? existingProd?.product_name,
-    handoff_id: normalized.handoff_id ?? existingProd?.handoff_id ?? null,
+    handoff_id: normalized.handoff_id ?? (normalized.batch_id ? null : existingProd?.handoff_id ?? null),
     batch_id: normalized.batch_id ?? existingProd?.batch_id ?? null,
     batch_status: normalized.batch_status ?? existingProd?.batch_status,
+    revision_id: normalized.revision_id,
     upstream_tables: mergedUpstream
   });
 }
 
+// As in the admin workbench, the local receipt owns Lucy approval only.
+// A runner's private receipt store may be invisible to the read-only SPI.
+export function localApprovalSyncState(productId: string, body: Record<string, unknown>): ProductSyncState | undefined {
+  const local = registeredProductsById.get(productId);
+  if (!local?.batch_id || !local.handoff_id || local.handoff_id !== body.handoff_id ||
+      (body.batch_id != null && body.batch_id !== local.batch_id) ||
+      (body.revision_id != null && body.revision_id !== local.revision_id) ||
+      body.awaiting_confirmation === true) return undefined;
+  if (local.batch_status === "approved_published") return "published";
+  if (local.batch_status === "staged") return "staged";
+  return undefined;
+}
+
 export function registerModeledProductFromBatch(batch: StagedBatchRecord): void {
   const product = batch.bundle.product;
+  const receipt = {
+    product_id: product.id, product_name: product.name, handoff_id: product.handoff_id ?? null,
+    batch_id: batch.batchId, batch_status: batch.status, revision_id: product.revision_id
+  };
   const schema = batch.bundle.target_storage.schema;
   for (const view of batch.bundle.target_storage.views) {
     registerModeledView({
-      product_id: product.id,
-      product_name: product.name,
+      ...receipt,
       schema,
       view_name: view.name,
-      upstream_tables: view.upstream_lineage ?? [],
-      handoff_id: product.handoff_id ?? null,
-      batch_id: batch.batchId,
-      batch_status: batch.status
+      upstream_tables: view.upstream_lineage ?? []
     });
   }
 }
@@ -672,7 +691,7 @@ export async function refreshProductStatus(
   if (body.product_id !== productId || (prodMeta?.handoff_id && body.handoff_id != null &&
       body.handoff_id !== prodMeta.handoff_id)) return degradedStatus("identity_mismatch");
   const freshnessState = normalizeFreshnessState(body.freshness_state);
-  const syncState = normalizeSyncState(body.sync_state ?? body.lucy_sync_state ?? localSyncState);
+  const syncState = localApprovalSyncState(productId, body) ?? normalizeSyncState(body.sync_state ?? body.lucy_sync_state ?? localSyncState);
   const gateSummary = isRecord(body.gate_summary)
     ? { ...body.gate_summary }
     : body.gate_summary === null
