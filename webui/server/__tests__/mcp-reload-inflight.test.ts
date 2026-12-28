@@ -61,22 +61,22 @@ describe("P1-69 reversible reload admission uses actual MCP work", () => {
   });
 });
 
-describe("HWS-07 enabled tables pre-admission", () => {
-  it("holds through a 6.69s reload but times out before a long controller lease", async () => {
+describe("REQ-0319 generic reload pre-admission", () => {
+  it("holds through a short reload but times out at the 4s default budget", async () => {
     vi.useFakeTimers();
     try {
       markProcessServing();
       const lease = work.acquireMcpReloadWindow("tables", Date.now() + 60_000, true);
       const res = new EventEmitter() as ServerResponse;
       const first = work.waitForTableReload(res);
-      await vi.advanceTimersByTimeAsync(6_690);
+      await vi.advanceTimersByTimeAsync(3_900);
       expect(res.listenerCount("close")).toBe(1);
       lease.release();
       await first;
       expect(res.listenerCount("close")).toBe(0);
       const slow = work.acquireMcpReloadWindow("tables-slow", Date.now() + 60_000, true);
       const second = work.waitForTableReload(res);
-      await vi.advanceTimersByTimeAsync(9_999);
+      await vi.advanceTimersByTimeAsync(3_999);
       expect(res.listenerCount("close")).toBe(1);
       await vi.advanceTimersByTimeAsync(1);
       await second;
@@ -105,21 +105,25 @@ describe("HWS-07 enabled tables pre-admission", () => {
     expect(work.mcpRpcInFlightCount()).toBe(0);
   });
 
-  it("preserves ordinary rejection and caps waiting sockets, returning cancelled slots", async () => {
+  it("waits for ordinary reloads, caps waiting sockets and returns cancelled slots", async () => {
     markProcessServing();
     const res = new EventEmitter() as ServerResponse;
     const ordinary = work.acquireMcpReloadWindow("ordinary", Date.now() + 1000);
-    expect(work.waitForTableReload(res)).toBeUndefined();
+    const ordinaryWaiter = work.waitForTableReload(res);
+    expect(ordinaryWaiter).toBeDefined();
     ordinary.release();
+    await ordinaryWaiter;
+    expect(res.listenerCount("close")).toBe(0);
     const lease = work.acquireMcpReloadWindow("tables", Date.now() + 1000, true);
     const first = work.waitForTableReload(res);
-    const rest = Array.from({ length: 127 }, () => work.waitForTableReload(new EventEmitter() as ServerResponse));
+    const rest = Array.from({ length: 255 }, () => work.waitForTableReload(new EventEmitter() as ServerResponse));
     expect(work.waitForTableReload(res)).toBeUndefined();
     res.emit("close");
     await first;
-    expect(work.waitForTableReload(res)).toBeDefined();
+    const again = work.waitForTableReload(res);
+    expect(again).toBeDefined();
     lease.release();
-    await Promise.all(rest);
+    await Promise.all([...rest, again]);
   });
 
   it("does not admit after the deadline or during shutdown", async () => {

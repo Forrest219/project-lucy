@@ -1,0 +1,57 @@
+{
+  "mode": "gate",
+  "continuityMode": "http",
+  "baseUrl": "http://127.0.0.1:55192",
+  "startedAt": "2026-12-28T00:39:24.333Z",
+  "endedAt": "2026-12-28T00:40:32.066Z",
+  "verdict": "FAIL",
+  "sampleCount": 66,
+  "thresholds": {
+    "p99ThresholdMs": 250,
+    "p99Consecutive": 3,
+    "maxEventLoopMs": 1000
+  },
+  "continuityVerified": true,
+  "metrics": {
+    "httpErrors": 0,
+    "loginFailures": 5,
+    "restartSignals": 0,
+    "uncleanExitSignals": 0,
+    "continuityUnverifiedTicks": 0,
+    "observedProcessRunIds": [
+      "f2d84e05-c1d4-4619-8f77-0f5deb548e26"
+    ],
+    "selfHealTriggers": 0,
+    "degradedTicks": 66,
+    "maxObservedP99Ms": 112.984,
+    "maxObservedEventLoopMs": 166.199,
+    "maxConsecutiveP99Breach": 0
+  },
+  "violations": [
+    {
+      "rule": "login_availability",
+      "ts": "2026-12-28T00:40:14.132Z",
+      "detail": "status=429 error=AUTH_RATE_LIMITED"
+    },
+    {
+      "rule": "login_availability",
+      "ts": "2026-12-28T00:40:18.199Z",
+      "detail": "status=429 error=AUTH_RATE_LIMITED"
+    },
+    {
+      "rule": "login_availability",
+      "ts": "2026-12-28T00:40:22.417Z",
+      "detail": "status=429 error=AUTH_RATE_LIMITED"
+    },
+    {
+      "rule": "login_availability",
+      "ts": "2026-12-28T00:40:26.503Z",
+      "detail": "status=429 error=AUTH_RATE_LIMITED"
+    },
+    {
+      "rule": "login_availability",
+      "ts": "2026-12-28T00:40:30.562Z",
+      "detail": "status=429 error=AUTH_RATE_LIMITED"
+    }
+  ]
+}

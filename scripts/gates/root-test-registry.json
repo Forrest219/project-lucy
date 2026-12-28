@@ -1824,6 +1824,16 @@
       "reason": null
     },
     {
+      "path": "scripts/qa/daily/web.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "Reads the page manifest and uses synthetic audit responses and browser doubles. No network or live browser.",
+      "command": "node --test scripts/qa/daily/web.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/smoke/p0-mcp-mainpath-smoke.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",

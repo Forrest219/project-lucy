@@ -1,0 +1,2149 @@
+{
+  "sources": {
+    "main": {
+      "ref": "8baf8e9ab73bc6c6e1fdad44227d9f760dfbfcb8",
+      "matches": {
+        "webui/server/admin/audit.ts": "93af781053385eb7cf669c723e6d0d1110dacc7dd1d97b10b148079265c53922",
+        "webui/server/admin/audit-inquiry-trace-query-core.ts": "9fcd20fcbc70faac6441aa38cb6890187825af716dd5e18eccb651910502a4e0",
+        "webui/server/admin/audit-inquiry-trace-read.ts": "439fad9f3a0d5b55b34ac0941e242dfef7e209fc63e26c0060d13f3131cb3302",
+        "webui/server/admin/audit-trace-read-worker-client.ts": "3c8816d98aab74800c4e1f921da5175fc43a60f64de7e6f59c98d36b54f21a1f",
+        "webui/server/admin/audit-trace-read-worker.mjs": "a1626805bd8b09965998c0077f53dba7bedbad64e6f2190c87c1023b45ab8bb2",
+        "webui/server/runtime/heavy-work-capacity.ts": "60fad8865ef19df7668fb42a717666be27adc73ce24ec38318b4c2f1d0fdfa6b",
+        "webui/server/admin/audit-warmup.ts": "a4e9052c7b0f8095e179ab3bb646b042d3249ca330b8773673e0063fb3296516",
+        "webui/server/proxy/audit.ts": "06864b1438996204f78f704007f9ef907c5320e4de8e7f7982e76f4596a169e3"
+      },
+      "probe": "b384fe14ac94681c7a67f5ccbb8f91321b1ee617e923ad72f26ec956aaa1d328"
+    },
+    "old": {
+      "ref": "6f59e66d6f6fa0d663db9b04cab0726a6e410a72",
+      "matches": {
+        "webui/server/admin/audit.ts": "cf8c43cf94fd7e3f59f195af4ed718e205261012a75d789ac8bafe8d832e590c",
+        "webui/server/admin/audit-inquiry-trace-query-core.ts": "7ba17ecda4cd79fd1e7d4abdf94926dc86b1536fe8b8e933720014c9267f8d2e",
+        "webui/server/admin/audit-inquiry-trace-read.ts": "fc415101b6b8ff7515ed1bd26c8d37b5fd0112b2b9b75e820022d1dce3f615d5",
+        "webui/server/admin/audit-trace-read-worker-client.ts": "85841173ca2716700bb63d4641e5352a1b75fe43691837ae004dee8f238c8f33",
+        "webui/server/admin/audit-trace-read-worker.mjs": "2c75ef5f1cc011785e501cf69c74ee186bbc321adde77611f3cfdb59dfeb130c",
+        "webui/server/runtime/heavy-work-capacity.ts": "63f04f04b2914c1fd4735624ce797eb72b24bfd82c0ec66862c549ab4d9cc2a1",
+        "webui/server/admin/audit-warmup.ts": "a27aadc8b5a134ae6448fee884fab954925a4e2474802fe783f357d8de071b1b",
+        "webui/server/proxy/audit.ts": "195ef7c1088ca34a5fe1e313dd2f0e08b6787ab4f927480e24dda322199b6381"
+      },
+      "probe": "b384fe14ac94681c7a67f5ccbb8f91321b1ee617e923ad72f26ec956aaa1d328"
+    },
+    "probe": "b384fe14ac94681c7a67f5ccbb8f91321b1ee617e923ad72f26ec956aaa1d328",
+    "latest": {
+      "ref": "eb00bfe3b262aa063791fc5d0e478f2e08c71203",
+      "matches": {
+        "webui/server/admin/audit.ts": "93af781053385eb7cf669c723e6d0d1110dacc7dd1d97b10b148079265c53922",
+        "webui/server/admin/audit-inquiry-trace-query-core.ts": "9fcd20fcbc70faac6441aa38cb6890187825af716dd5e18eccb651910502a4e0",
+        "webui/server/admin/audit-inquiry-trace-read.ts": "439fad9f3a0d5b55b34ac0941e242dfef7e209fc63e26c0060d13f3131cb3302",
+        "webui/server/admin/audit-trace-read-worker-client.ts": "3c8816d98aab74800c4e1f921da5175fc43a60f64de7e6f59c98d36b54f21a1f",
+        "webui/server/admin/audit-trace-read-worker.mjs": "a1626805bd8b09965998c0077f53dba7bedbad64e6f2190c87c1023b45ab8bb2",
+        "webui/server/runtime/heavy-work-capacity.ts": "60fad8865ef19df7668fb42a717666be27adc73ce24ec38318b4c2f1d0fdfa6b",
+        "webui/server/admin/audit-warmup.ts": "a4e9052c7b0f8095e179ab3bb646b042d3249ca330b8773673e0063fb3296516",
+        "webui/server/proxy/audit.ts": "06864b1438996204f78f704007f9ef907c5320e4de8e7f7982e76f4596a169e3"
+      }
+    }
+  },
+  "runs": [
+    {
+      "logSha256": "5f20a69807e6f96e36629056f302feaee01cdbafaf42bef5f52a9f7ff9878e6e",
+      "scenario": "main1",
+      "startup": "lazy",
+      "measurements": [
+        {
+          "counts": {
+            "calls": 470641,
+            "inferred": 454959,
+            "events": 820698
+          },
+          "seedMs": 25737,
+          "auditBytes": 591904768,
+          "securityBytes": 355151872,
+          "logicalCores": 10,
+          "hostMiB": 16384,
+          "node": "v22.20.0"
+        },
+        {
+          "round": 0,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 3305,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "wallMs": 3306,
+          "maxLagMs": 2741,
+          "procCpuMs": 1357,
+          "otherCpuPct": 72,
+          "rssMiB": 233,
+          "freeMiB": 117,
+          "load1": "9.96"
+        },
+        {
+          "round": 1,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 3,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "wallMs": 3,
+          "maxLagMs": 0,
+          "procCpuMs": 3,
+          "otherCpuPct": null,
+          "rssMiB": 233,
+          "freeMiB": 121,
+          "load1": "9.96"
+        },
+        {
+          "round": 2,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 2,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 286,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            },
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 290,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "wallMs": 290,
+          "maxLagMs": 4,
+          "procCpuMs": 514,
+          "otherCpuPct": 59,
+          "rssMiB": 246,
+          "freeMiB": 107,
+          "load1": "9.96"
+        },
+        {
+          "round": 3,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 2,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 3,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            },
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 4,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "wallMs": 4,
+          "maxLagMs": 0,
+          "procCpuMs": 4,
+          "otherCpuPct": null,
+          "rssMiB": 246,
+          "freeMiB": 120,
+          "load1": "9.96"
+        },
+        {
+          "round": 4,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 319,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "wallMs": 319,
+          "maxLagMs": 4,
+          "procCpuMs": 544,
+          "otherCpuPct": 68,
+          "rssMiB": 246,
+          "freeMiB": 123,
+          "load1": "9.96"
+        },
+        {
+          "round": 5,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 7,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "wallMs": 7,
+          "maxLagMs": 0,
+          "procCpuMs": 7,
+          "otherCpuPct": null,
+          "rssMiB": 246,
+          "freeMiB": 123,
+          "load1": "9.96"
+        },
+        {
+          "round": 6,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 2,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 419,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 426,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "wallMs": 426,
+          "maxLagMs": 2,
+          "procCpuMs": 644,
+          "otherCpuPct": 78,
+          "rssMiB": 248,
+          "freeMiB": 142,
+          "load1": "9.96"
+        },
+        {
+          "round": 7,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 2,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 10,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 17,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "wallMs": 17,
+          "maxLagMs": 1,
+          "procCpuMs": 15,
+          "otherCpuPct": null,
+          "rssMiB": 250,
+          "freeMiB": 161,
+          "load1": "10.05"
+        },
+        {
+          "round": 8,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 2522,
+              "total": 413246,
+              "rows": 50,
+              "valid": true
+            }
+          ],
+          "wallMs": 2522,
+          "maxLagMs": 19,
+          "procCpuMs": 1205,
+          "otherCpuPct": 79,
+          "rssMiB": 249,
+          "freeMiB": 257,
+          "load1": "10.05"
+        },
+        {
+          "round": 9,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 1367,
+              "total": 413246,
+              "rows": 50,
+              "valid": true
+            }
+          ],
+          "wallMs": 1367,
+          "maxLagMs": 36,
+          "procCpuMs": 521,
+          "otherCpuPct": 84,
+          "rssMiB": 235,
+          "freeMiB": 230,
+          "load1": "10.05"
+        },
+        {
+          "round": 10,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 2,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 2923,
+              "total": 413246,
+              "rows": 50,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 3646,
+              "total": 413246,
+              "rows": 50,
+              "valid": true
+            }
+          ],
+          "wallMs": 3646,
+          "maxLagMs": 7,
+          "procCpuMs": 1725,
+          "otherCpuPct": 90,
+          "rssMiB": 268,
+          "freeMiB": 238,
+          "load1": "11.48"
+        },
+        {
+          "round": 11,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 2,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 557,
+              "total": 413246,
+              "rows": 50,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 1035,
+              "total": 413246,
+              "rows": 50,
+              "valid": true
+            }
+          ],
+          "wallMs": 1035,
+          "maxLagMs": 3,
+          "procCpuMs": 972,
+          "otherCpuPct": 82,
+          "rssMiB": 299,
+          "freeMiB": 168,
+          "load1": "11.48"
+        }
+      ],
+      "counts": {
+        "short": {
+          "status": {
+            "200": 12
+          },
+          "codes": {},
+          "maxLagMs": 2741,
+          "coldMs": [
+            3305,
+            286,
+            290,
+            319,
+            419,
+            426
+          ],
+          "warmMs": [
+            3,
+            3,
+            4,
+            7,
+            10,
+            17
+          ]
+        },
+        "month": {
+          "status": {
+            "200": 6
+          },
+          "codes": {},
+          "maxLagMs": 36,
+          "coldMs": [
+            2522,
+            2923,
+            3646
+          ],
+          "warmMs": [
+            1367,
+            557,
+            1035
+          ]
+        }
+      }
+    },
+    {
+      "logSha256": "5520c9f85aaf1b5207f3fe3fee2443e27247bd50b712900985cddeee3d4599f3",
+      "scenario": "old1",
+      "startup": "lazy",
+      "measurements": [
+        {
+          "counts": {
+            "calls": 470641,
+            "inferred": 454959,
+            "events": 820698
+          },
+          "seedMs": 29453,
+          "auditBytes": 486178816,
+          "securityBytes": 355151872,
+          "logicalCores": 10,
+          "hostMiB": 16384,
+          "node": "v22.20.0"
+        },
+        {
+          "round": 0,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 5744,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "wallMs": 5744,
+          "maxLagMs": 3790,
+          "procCpuMs": 1836,
+          "otherCpuPct": 97,
+          "rssMiB": 268,
+          "freeMiB": 111,
+          "load1": "13.85"
+        },
+        {
+          "round": 1,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 4088,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "wallMs": 4088,
+          "maxLagMs": 9,
+          "procCpuMs": 421,
+          "otherCpuPct": 98,
+          "rssMiB": 226,
+          "freeMiB": 177,
+          "load1": "13.94"
+        },
+        {
+          "round": 2,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 2,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 2489,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 2879,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "wallMs": 2879,
+          "maxLagMs": 15,
+          "procCpuMs": 1329,
+          "otherCpuPct": 92,
+          "rssMiB": 219,
+          "freeMiB": 177,
+          "load1": "13.94"
+        },
+        {
+          "round": 3,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 2,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 404,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 721,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "wallMs": 722,
+          "maxLagMs": 7,
+          "procCpuMs": 582,
+          "otherCpuPct": 92,
+          "rssMiB": 226,
+          "freeMiB": 175,
+          "load1": "13.94"
+        },
+        {
+          "round": 4,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 1085,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "wallMs": 1085,
+          "maxLagMs": 7,
+          "procCpuMs": 953,
+          "otherCpuPct": 91,
+          "rssMiB": 208,
+          "freeMiB": 149,
+          "load1": "15.87"
+        },
+        {
+          "round": 5,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 446,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "wallMs": 447,
+          "maxLagMs": 8,
+          "procCpuMs": 328,
+          "otherCpuPct": 93,
+          "rssMiB": 223,
+          "freeMiB": 149,
+          "load1": "15.87"
+        },
+        {
+          "round": 6,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 2,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 1280,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 1617,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "wallMs": 1617,
+          "maxLagMs": 15,
+          "procCpuMs": 1347,
+          "otherCpuPct": 92,
+          "rssMiB": 225,
+          "freeMiB": 185,
+          "load1": "15.87"
+        },
+        {
+          "round": 7,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 2,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 405,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 767,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "wallMs": 767,
+          "maxLagMs": 9,
+          "procCpuMs": 620,
+          "otherCpuPct": 92,
+          "rssMiB": 234,
+          "freeMiB": 202,
+          "load1": "15.87"
+        },
+        {
+          "round": 8,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 400,
+              "ms": 2071,
+              "code": "AUDIT_TRACE_WINDOW_TOO_LARGE",
+              "valid": false
+            }
+          ],
+          "wallMs": 2072,
+          "maxLagMs": 8,
+          "procCpuMs": 739,
+          "otherCpuPct": 88,
+          "rssMiB": 143,
+          "freeMiB": 176,
+          "load1": "15.96"
+        },
+        {
+          "round": 9,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 400,
+              "ms": 20,
+              "code": "AUDIT_TRACE_WINDOW_TOO_LARGE",
+              "valid": false
+            }
+          ],
+          "wallMs": 20,
+          "maxLagMs": 2,
+          "procCpuMs": 16,
+          "otherCpuPct": null,
+          "rssMiB": 147,
+          "freeMiB": 186,
+          "load1": "15.96"
+        },
+        {
+          "round": 10,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 2,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 400,
+              "ms": 662,
+              "code": "AUDIT_TRACE_WINDOW_TOO_LARGE",
+              "valid": false
+            },
+            {
+              "n": 1,
+              "status": 400,
+              "ms": 683,
+              "code": "AUDIT_TRACE_WINDOW_TOO_LARGE",
+              "valid": false
+            }
+          ],
+          "wallMs": 683,
+          "maxLagMs": 6,
+          "procCpuMs": 649,
+          "otherCpuPct": 90,
+          "rssMiB": 161,
+          "freeMiB": 175,
+          "load1": "15.96"
+        },
+        {
+          "round": 11,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 2,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 400,
+              "ms": 54,
+              "code": "AUDIT_TRACE_WINDOW_TOO_LARGE",
+              "valid": false
+            },
+            {
+              "n": 1,
+              "status": 400,
+              "ms": 88,
+              "code": "AUDIT_TRACE_WINDOW_TOO_LARGE",
+              "valid": false
+            }
+          ],
+          "wallMs": 88,
+          "maxLagMs": 7,
+          "procCpuMs": 49,
+          "otherCpuPct": null,
+          "rssMiB": 158,
+          "freeMiB": 165,
+          "load1": "15.96"
+        }
+      ],
+      "counts": {
+        "short": {
+          "status": {
+            "200": 12
+          },
+          "codes": {},
+          "maxLagMs": 3790,
+          "coldMs": [
+            5744,
+            2489,
+            2879,
+            1085,
+            1280,
+            1617
+          ],
+          "warmMs": [
+            4088,
+            404,
+            721,
+            446,
+            405,
+            767
+          ]
+        },
+        "month": {
+          "status": {
+            "400": 6
+          },
+          "codes": {
+            "AUDIT_TRACE_WINDOW_TOO_LARGE": 6
+          },
+          "maxLagMs": 8,
+          "coldMs": [
+            2071,
+            662,
+            683
+          ],
+          "warmMs": [
+            20,
+            54,
+            88
+          ]
+        }
+      }
+    },
+    {
+      "logSha256": "53a187377af922c448501b11343c37f8a0cb1b9b1800d4555ba734709eb5b952",
+      "scenario": "old2",
+      "startup": "explicit",
+      "measurements": [
+        {
+          "counts": {
+            "calls": 470641,
+            "inferred": 454959,
+            "events": 820698
+          },
+          "seedMs": 85556,
+          "auditBytes": 486178816,
+          "securityBytes": 355151872,
+          "logicalCores": 10,
+          "hostMiB": 16384,
+          "node": "v22.20.0"
+        },
+        {
+          "startup": {
+            "totalMs": 14197,
+            "foreignKeyCheckMs": 0
+          },
+          "initialIndexes": 0,
+          "indexes": 0
+        },
+        {
+          "round": 0,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 5730,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 5730,
+          "maxLagMs": 21,
+          "procCpuMs": 1297,
+          "otherCpuPct": 97,
+          "rssMiB": 218,
+          "freeMiB": 154,
+          "load1": "19.67"
+        },
+        {
+          "round": 1,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 1138,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 1138,
+          "maxLagMs": 12,
+          "procCpuMs": 338,
+          "otherCpuPct": 97,
+          "rssMiB": 168,
+          "freeMiB": 229,
+          "load1": "20.73"
+        },
+        {
+          "round": 2,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 2,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 1,
+              "status": 503,
+              "ms": 3113,
+              "code": "AUDIT_QUERY_BUSY",
+              "valid": false
+            },
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 7445,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 7447,
+          "maxLagMs": 18,
+          "procCpuMs": 1244,
+          "otherCpuPct": 98,
+          "rssMiB": 152,
+          "freeMiB": 177,
+          "load1": "22.76"
+        },
+        {
+          "round": 3,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 2,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 1,
+              "status": 503,
+              "ms": 3108,
+              "code": "AUDIT_QUERY_BUSY",
+              "valid": false
+            },
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 3322,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 3323,
+          "maxLagMs": 16,
+          "procCpuMs": 467,
+          "otherCpuPct": 99,
+          "rssMiB": 170,
+          "freeMiB": 250,
+          "load1": "23.66"
+        },
+        {
+          "round": 4,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 2168,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 2168,
+          "maxLagMs": 15,
+          "procCpuMs": 1086,
+          "otherCpuPct": 94,
+          "rssMiB": 207,
+          "freeMiB": 245,
+          "load1": "23.66"
+        },
+        {
+          "round": 5,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 629,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 629,
+          "maxLagMs": 7,
+          "procCpuMs": 319,
+          "otherCpuPct": 95,
+          "rssMiB": 209,
+          "freeMiB": 228,
+          "load1": "23.52"
+        },
+        {
+          "round": 6,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 2,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 2350,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 3521,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 3522,
+          "maxLagMs": 12,
+          "procCpuMs": 1366,
+          "otherCpuPct": 96,
+          "rssMiB": 184,
+          "freeMiB": 107,
+          "load1": "23.52"
+        },
+        {
+          "round": 7,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 2,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 1,
+              "status": 503,
+              "ms": 3109,
+              "code": "AUDIT_QUERY_BUSY",
+              "valid": false
+            },
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 3257,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 3257,
+          "maxLagMs": 9,
+          "procCpuMs": 428,
+          "otherCpuPct": 96,
+          "rssMiB": 125,
+          "freeMiB": 139,
+          "load1": "24.92"
+        },
+        {
+          "round": 8,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 400,
+              "ms": 3201,
+              "code": "AUDIT_TRACE_WINDOW_TOO_LARGE",
+              "valid": false
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 3201,
+          "maxLagMs": 13,
+          "procCpuMs": 722,
+          "otherCpuPct": 98,
+          "rssMiB": 144,
+          "freeMiB": 123,
+          "load1": "26.13"
+        },
+        {
+          "round": 9,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 400,
+              "ms": 51,
+              "code": "AUDIT_TRACE_WINDOW_TOO_LARGE",
+              "valid": false
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 52,
+          "maxLagMs": 3,
+          "procCpuMs": 27,
+          "otherCpuPct": null,
+          "rssMiB": 146,
+          "freeMiB": 125,
+          "load1": "26.13"
+        },
+        {
+          "round": 10,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 2,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 400,
+              "ms": 2363,
+              "code": "AUDIT_TRACE_WINDOW_TOO_LARGE",
+              "valid": false
+            },
+            {
+              "n": 1,
+              "status": 400,
+              "ms": 2410,
+              "code": "AUDIT_TRACE_WINDOW_TOO_LARGE",
+              "valid": false
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 2411,
+          "maxLagMs": 10,
+          "procCpuMs": 748,
+          "otherCpuPct": 97,
+          "rssMiB": 151,
+          "freeMiB": 101,
+          "load1": "26.13"
+        },
+        {
+          "round": 11,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 2,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 400,
+              "ms": 35,
+              "code": "AUDIT_TRACE_WINDOW_TOO_LARGE",
+              "valid": false
+            },
+            {
+              "n": 1,
+              "status": 400,
+              "ms": 65,
+              "code": "AUDIT_TRACE_WINDOW_TOO_LARGE",
+              "valid": false
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 66,
+          "maxLagMs": 2,
+          "procCpuMs": 50,
+          "otherCpuPct": null,
+          "rssMiB": 138,
+          "freeMiB": 99,
+          "load1": "26.13"
+        }
+      ],
+      "counts": {
+        "short": {
+          "status": {
+            "200": 9,
+            "503": 3
+          },
+          "codes": {
+            "AUDIT_QUERY_BUSY": 3
+          },
+          "maxLagMs": 21,
+          "coldMs": [
+            5730,
+            3113,
+            7445,
+            2168,
+            2350,
+            3521
+          ],
+          "warmMs": [
+            1138,
+            3108,
+            3322,
+            629,
+            3109,
+            3257
+          ]
+        },
+        "month": {
+          "status": {
+            "400": 6
+          },
+          "codes": {
+            "AUDIT_TRACE_WINDOW_TOO_LARGE": 6
+          },
+          "maxLagMs": 13,
+          "coldMs": [
+            3201,
+            2363,
+            2410
+          ],
+          "warmMs": [
+            51,
+            35,
+            65
+          ]
+        }
+      }
+    },
+    {
+      "logSha256": "96c322f4dda783550b630680f53601aa8b852a1216b1f15790b48fc02a0c793e",
+      "scenario": "main2",
+      "startup": "explicit",
+      "measurements": [
+        {
+          "counts": {
+            "calls": 470641,
+            "inferred": 454959,
+            "events": 820698
+          },
+          "seedMs": 62800,
+          "auditBytes": 591904768,
+          "securityBytes": 355151872,
+          "logicalCores": 10,
+          "hostMiB": 16384,
+          "node": "v22.20.0"
+        },
+        {
+          "startup": {
+            "totalMs": 2887,
+            "foreignKeyCheckMs": 0
+          },
+          "initialIndexes": 2,
+          "indexes": 2
+        },
+        {
+          "round": 0,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 440,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 440,
+          "maxLagMs": 2,
+          "procCpuMs": 614,
+          "otherCpuPct": 69,
+          "rssMiB": 263,
+          "freeMiB": 168,
+          "load1": "29.03"
+        },
+        {
+          "round": 1,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 4,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 4,
+          "maxLagMs": 0,
+          "procCpuMs": 4,
+          "otherCpuPct": null,
+          "rssMiB": 263,
+          "freeMiB": 282,
+          "load1": "29.03"
+        },
+        {
+          "round": 2,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 2,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 347,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 349,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 349,
+          "maxLagMs": 2,
+          "procCpuMs": 588,
+          "otherCpuPct": 65,
+          "rssMiB": 265,
+          "freeMiB": 165,
+          "load1": "29.03"
+        },
+        {
+          "round": 3,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 2,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 5,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 8,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 8,
+          "maxLagMs": 0,
+          "procCpuMs": 8,
+          "otherCpuPct": null,
+          "rssMiB": 266,
+          "freeMiB": 162,
+          "load1": "29.03"
+        },
+        {
+          "round": 4,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 514,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 514,
+          "maxLagMs": 5,
+          "procCpuMs": 624,
+          "otherCpuPct": 85,
+          "rssMiB": 269,
+          "freeMiB": 135,
+          "load1": "29.03"
+        },
+        {
+          "round": 5,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 7,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 7,
+          "maxLagMs": 0,
+          "procCpuMs": 7,
+          "otherCpuPct": null,
+          "rssMiB": 270,
+          "freeMiB": 150,
+          "load1": "29.03"
+        },
+        {
+          "round": 6,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 2,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 357,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 364,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 364,
+          "maxLagMs": 4,
+          "procCpuMs": 562,
+          "otherCpuPct": 79,
+          "rssMiB": 268,
+          "freeMiB": 92,
+          "load1": "29.03"
+        },
+        {
+          "round": 7,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 2,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 8,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 14,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 15,
+          "maxLagMs": 1,
+          "procCpuMs": 15,
+          "otherCpuPct": null,
+          "rssMiB": 268,
+          "freeMiB": 117,
+          "load1": "29.03"
+        },
+        {
+          "round": 8,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 1357,
+              "total": 413246,
+              "rows": 50,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 1357,
+          "maxLagMs": 10,
+          "procCpuMs": 1051,
+          "otherCpuPct": 76,
+          "rssMiB": 277,
+          "freeMiB": 128,
+          "load1": "27.75"
+        },
+        {
+          "round": 9,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 538,
+              "total": 413246,
+              "rows": 50,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 538,
+          "maxLagMs": 4,
+          "procCpuMs": 449,
+          "otherCpuPct": 68,
+          "rssMiB": 289,
+          "freeMiB": 236,
+          "load1": "27.75"
+        },
+        {
+          "round": 10,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 2,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 1301,
+              "total": 413246,
+              "rows": 50,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 1951,
+              "total": 413246,
+              "rows": 50,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 1951,
+          "maxLagMs": 10,
+          "procCpuMs": 1634,
+          "otherCpuPct": 90,
+          "rssMiB": 274,
+          "freeMiB": 95,
+          "load1": "27.75"
+        },
+        {
+          "round": 11,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 2,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 1301,
+              "total": 413246,
+              "rows": 50,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 2357,
+              "total": 413246,
+              "rows": 50,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 2358,
+          "maxLagMs": 8,
+          "procCpuMs": 1111,
+          "otherCpuPct": 91,
+          "rssMiB": 289,
+          "freeMiB": 105,
+          "load1": "26.97"
+        }
+      ],
+      "counts": {
+        "short": {
+          "status": {
+            "200": 12
+          },
+          "codes": {},
+          "maxLagMs": 5,
+          "coldMs": [
+            440,
+            347,
+            349,
+            514,
+            357,
+            364
+          ],
+          "warmMs": [
+            4,
+            5,
+            8,
+            7,
+            8,
+            14
+          ]
+        },
+        "month": {
+          "status": {
+            "200": 6
+          },
+          "codes": {},
+          "maxLagMs": 10,
+          "coldMs": [
+            1357,
+            1301,
+            1951
+          ],
+          "warmMs": [
+            538,
+            1301,
+            2357
+          ]
+        }
+      }
+    },
+    {
+      "logSha256": "a3c1ee869e3c1214d1aaa413587fc65bc3a7eddacbd7c23dd82ae9d8847097fd",
+      "scenario": "latest",
+      "startup": "explicit",
+      "measurements": [
+        {
+          "counts": {
+            "calls": 470641,
+            "inferred": 454959,
+            "events": 820698
+          },
+          "seedMs": 37999,
+          "auditBytes": 591904768,
+          "securityBytes": 355151872,
+          "logicalCores": 10,
+          "hostMiB": 16384,
+          "node": "v22.20.0"
+        },
+        {
+          "startup": {
+            "totalMs": 4851,
+            "foreignKeyCheckMs": 0
+          },
+          "initialIndexes": 2,
+          "indexes": 2
+        },
+        {
+          "round": 0,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 735,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 736,
+          "maxLagMs": 29,
+          "procCpuMs": 637,
+          "otherCpuPct": 88,
+          "rssMiB": 246,
+          "freeMiB": 399,
+          "load1": "21.44"
+        },
+        {
+          "round": 1,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 6,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 6,
+          "maxLagMs": 0,
+          "procCpuMs": 6,
+          "otherCpuPct": null,
+          "rssMiB": 246,
+          "freeMiB": 290,
+          "load1": "21.44"
+        },
+        {
+          "round": 2,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 2,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 746,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 752,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 752,
+          "maxLagMs": 7,
+          "procCpuMs": 690,
+          "otherCpuPct": 91,
+          "rssMiB": 249,
+          "freeMiB": 183,
+          "load1": "21.41"
+        },
+        {
+          "round": 3,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 2,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 11,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 18,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 18,
+          "maxLagMs": 2,
+          "procCpuMs": 10,
+          "otherCpuPct": null,
+          "rssMiB": 249,
+          "freeMiB": 158,
+          "load1": "21.41"
+        },
+        {
+          "round": 4,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 532,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 532,
+          "maxLagMs": 12,
+          "procCpuMs": 599,
+          "otherCpuPct": 86,
+          "rssMiB": 249,
+          "freeMiB": 107,
+          "load1": "21.41"
+        },
+        {
+          "round": 5,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 35,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 36,
+          "maxLagMs": 2,
+          "procCpuMs": 6,
+          "otherCpuPct": null,
+          "rssMiB": 237,
+          "freeMiB": 102,
+          "load1": "21.41"
+        },
+        {
+          "round": 6,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 2,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 514,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 532,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 532,
+          "maxLagMs": 9,
+          "procCpuMs": 625,
+          "otherCpuPct": 86,
+          "rssMiB": 237,
+          "freeMiB": 84,
+          "load1": "21.41"
+        },
+        {
+          "round": 7,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 2,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 6,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 12,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 13,
+          "maxLagMs": 1,
+          "procCpuMs": 16,
+          "otherCpuPct": null,
+          "rssMiB": 224,
+          "freeMiB": 98,
+          "load1": "21.41"
+        },
+        {
+          "round": 8,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 2188,
+              "total": 413246,
+              "rows": 50,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 2188,
+          "maxLagMs": 15,
+          "procCpuMs": 1131,
+          "otherCpuPct": 89,
+          "rssMiB": 247,
+          "freeMiB": 222,
+          "load1": "20.57"
+        },
+        {
+          "round": 9,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 672,
+              "total": 413246,
+              "rows": 50,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 673,
+          "maxLagMs": 9,
+          "procCpuMs": 622,
+          "otherCpuPct": 82,
+          "rssMiB": 256,
+          "freeMiB": 124,
+          "load1": "20.57"
+        },
+        {
+          "round": 10,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 2,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 915,
+              "total": 413246,
+              "rows": 50,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 1357,
+              "total": 413246,
+              "rows": 50,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 1357,
+          "maxLagMs": 8,
+          "procCpuMs": 1498,
+          "otherCpuPct": 77,
+          "rssMiB": 296,
+          "freeMiB": 107,
+          "load1": "20.57"
+        },
+        {
+          "round": 11,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 2,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 435,
+              "total": 413246,
+              "rows": 50,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 885,
+              "total": 413246,
+              "rows": 50,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 885,
+          "maxLagMs": 4,
+          "procCpuMs": 876,
+          "otherCpuPct": 73,
+          "rssMiB": 332,
+          "freeMiB": 98,
+          "load1": "20.57"
+        }
+      ]
+    }
+  ],
+  "probeAppliesTo": [
+    "old2",
+    "main2",
+    "latest"
+  ]
+}

@@ -162,15 +162,23 @@ describe("MCP admission gate (T04-1)", () => {
   afterEach(async () => {
     await new Promise<void>((resolve) => proxyServer?.close(() => resolve()));
     await new Promise<void>((resolve) => upstreamServer.close(() => resolve()));
+    const { closeAuditDb } = await import("../proxy/audit.js");
+    const { readAuditWriteHealth } = await import("../proxy/audit-write-health.js");
     try {
-      const { closeAuditDb } = await import("../proxy/audit.js");
+      // A closed HTTP connection can still have a deferred audit append.
+      // Never destroy the fixture database or reset modules during that write.
+      await vi.waitFor(() => {
+        expect(readAuditWriteHealth().pendingWrites).toBe(0);
+      }, { interval: 10, timeout: 2000 });
+      expect(readAuditWriteHealth().failedWrites).toBe(0);
+    } finally {
       closeAuditDb();
-    } catch {}
-    for (const key of ENV_KEYS) {
-      if (saved[key] === undefined) delete process.env[key];
-      else process.env[key] = saved[key];
+      for (const key of ENV_KEYS) {
+        if (saved[key] === undefined) delete process.env[key];
+        else process.env[key] = saved[key];
+      }
+      await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     }
-    await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
 
   async function send(
