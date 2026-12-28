@@ -201,7 +201,7 @@ try {
     const evalResult = evaluateGovernanceOverride(overrideRequest, gate);
     assert.equal(evalResult.ok, true);
 
-    recordAccessGovernanceGateEvent({
+    await recordAccessGovernanceGateEvent({
       database,
       decision: gate,
       overrideEvaluation: evalResult,
@@ -209,7 +209,7 @@ try {
       actor: { actorKind: "admin", actorId: "local-admin" }
     });
 
-    const { events, evidence } = listTraceEvents(database, { traceId: gate.traceId });
+    const { events, evidence } = await listTraceEvents(database, { traceId: gate.traceId });
     const reviewerEvidence = evidence.find((e) => e.relation === "reviewer_override");
     assert(reviewerEvidence, "reviewer_override evidence must exist");
     assert.equal(reviewerEvidence.metadata.approverCount, P0_REQUIRED_APPROVERS);
@@ -250,18 +250,18 @@ try {
       oldSources: [],
       newSources: [KX]
     });
-    recordAccessGovernanceGateEvent({
+    await recordAccessGovernanceGateEvent({
       database,
       decision: gate,
       actor: { actorKind: "admin", actorId: "local-admin" }
     });
-    const before = listTraceEvents(database, { traceId: gate.traceId }).events.length;
-    recordAccessGovernanceGateEvent({
+    const before = (await listTraceEvents(database, { traceId: gate.traceId })).events.length;
+    await recordAccessGovernanceGateEvent({
       database,
       decision: gate,
       actor: { actorKind: "admin", actorId: "local-admin" }
     });
-    const after = listTraceEvents(database, { traceId: gate.traceId }).events.length;
+    const after = (await listTraceEvents(database, { traceId: gate.traceId })).events.length;
     assert.equal(after, before + 1, "append-only invariant violated");
     record("APPEND-ONLY.replay-writes-new-row", true, `before=${before} after=${after}`);
   }
@@ -297,7 +297,7 @@ try {
 
     // Even if a caller tries to persist the gate decision, the JWT pattern
     // must not appear in the SQLite content.
-    recordAccessGovernanceGateEvent({
+    await recordAccessGovernanceGateEvent({
       database,
       decision: gate,
       overrideEvaluation: evalResult,
