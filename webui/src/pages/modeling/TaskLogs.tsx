@@ -29,7 +29,10 @@ function Logs({ run, task, attempt }: { run: Detail; task: Task; attempt: number
             <time className="text-terminal-muted">{when(entry.timestamp)}</time>{" "}
             <strong>{entry.level}</strong>{" "}{entry.code}　<span>{entry.message}</span>
           </div>)}
-        </div> : <EmptyState kind="no-match" title="没有符合当前级别的日志" />}
+        </div> : level === "all"
+          ? <EmptyState kind="no-data" title="本次尝试暂无可见日志" />
+          : <EmptyState kind="no-match" title="没有符合当前级别的日志"
+              action={<Button size="sm" onClick={() => { setLevel("all"); setCursors([]); }}>查看全部级别</Button>} />}
         {data.truncated && <p className="text-xs text-warning-strong">本页部分消息已截断。</p>}
         <Pager logs cursors={cursors} setCursors={setCursors} next={query.page?.next_cursor} />
       </>}

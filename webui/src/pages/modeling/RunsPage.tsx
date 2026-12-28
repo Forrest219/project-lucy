@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Button, PageHeader } from "../../components/ui";
+import { Button } from "../../components/ui";
 import { copyTextToClipboard } from "../../lib/clipboard";
 import { useObservationCapabilities } from "./capabilities";
 import { detailSchema, runsSchema, type Detail, type Run } from "./contracts";
 import { List } from "./List";
-import { Back, labels, link, muted, ObservationPage, panel, Result, Status, Updated, when } from "./shared";
+import { labels, link, muted, ObservationPage, panel, Result, Status, ObservationHeader, sourceName, Updated, when } from "./shared";
 import { TaskLogs } from "./TaskLogs";
 import { useObservation } from "./useObservation";
 
@@ -64,7 +64,7 @@ function Events({ run, collected }: { run: Detail; collected: Record<string, str
       {events.map(e => <li key={e.source_kind + "/" + e.event_id} className="space-y-2 border-l-2 border-border-strong pl-4">
         <div className="flex flex-wrap gap-3 items-center">
           <strong>{Object.hasOwn(eventLabels, e.kind) ? eventLabels[e.kind] : e.kind}</strong>
-          <span className={muted}>发生 {when(e.occurred_at)} · {e.source_kind} 采集 {when(collected[e.source_kind])}</span>
+          <span className={muted}>发生 {when(e.occurred_at)} · {sourceName(e.source_kind)} 采集 {when(collected[e.source_kind])}</span>
         </div>
         <div className="flex flex-wrap gap-3 break-all">
           {Object.entries(e.refs).map(([key, value]) => key === "batch_id" && localActions.includes("staging.read") && run.link_state === "verified"
@@ -84,18 +84,21 @@ function RunDetail({ runId }: { runId: string }) {
   const cap = useObservationCapabilities();
   const query = useObservation("/runs/" + runId, detailSchema);
   return <>
-    <PageHeader title="运行详情" backAction={<Back resource="runs" />} badges={<Updated query={query} />}
-      actions={<Button size="sm" disabled={!!query.error} loading={query.loading} onClick={query.reload}>刷新摘要</Button>} />
+    <ObservationHeader title="运行详情" resource="runs" query={query}
+      identity={query.data?.run_id === runId ? runId : undefined} />
     <Result query={query} label="运行详情" valid={r => r.run_id === runId}>{r => {
       const allowed = (action: string) => cap.actions.includes(action) && r.actions.includes(action);
       return <>
         <section className={panel}>
           <div className="flex justify-between gap-4 items-center">
-            <h2 className="text-lg font-semibold break-all">{r.run_id}　<Status value={r.state} /></h2>
+            <h2 className="font-semibold">执行结果　<Status value={r.state} /></h2>
             {allowed("product.read") && <Link className={link} to={"/modeling/products/" + r.product_id}>查看数据产品 →</Link>}
           </div>
           <p>产品 {r.product_id} · 版本 {r.revision_id ?? r.git_sha ?? "未知"} · {labels[r.environment]} · {labels[r.trigger]} · 耗时 {duration(r.duration_ms)}</p>
-          <p className={muted}>开始 {when(r.started_at)} · 结束 {when(r.finished_at)} · 来源 {r.source_kind}</p>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 items-center">
+            <span className={muted}>开始 {when(r.started_at)} · 结束 {when(r.finished_at)} · 来源 {sourceName(r.source_kind)}</span>
+            <Updated query={query} />
+          </div>
           {r.state === "failed" && <p className="rounded-md bg-danger-soft px-3 py-2 text-danger-strong">
             本次加工失败。{r.failed_task_id ? `首个阻断项为 ${r.failed_task_id}。` : "未能确定首个阻断项。"}
             {r.environment === "sandbox" ? "沙箱结果不能代表生产状态。" : "请在数据产品中核对最新水位和发布状态。"}

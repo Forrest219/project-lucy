@@ -2,10 +2,10 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { CircleAlert } from "lucide-react";
 import type { z } from "zod";
-import { Button, DataGrid, EmptyState, MetricCard, PageHeader, type DataGridColumn } from "../../components/ui";
+import { Button, DataGrid, EmptyState, MetricCard, type DataGridColumn } from "../../components/ui";
 import { listMemory, useObservationCapabilities } from "./capabilities";
 import { id } from "./contracts";
-import { labels, link, muted, Pager, Result, Updated } from "./shared";
+import { labels, link, muted, ObservationHeader, Updated, Pager, Result } from "./shared";
 import { useObservation } from "./useObservation";
 
 const exact: Record<string, string> = {
@@ -69,15 +69,18 @@ function FiltersForm({ products, filters, apply }: {
       <input className="pl-input w-44" aria-label={exact[field]} placeholder={`搜索${exact[field]}…`} maxLength={160} {...control(field)} />
       {select("environment", "全部环境", environments)}
       {select("state", "全部结果", states)}
-      <select className="pl-input w-32" aria-label="时间范围" value={draft.from != null ? "custom" : "24h"}
-        onChange={e => {
-          const next = { ...draft };
-          if (e.target.value === "custom") { next.from = ""; next.to = ""; }
-          else { delete next.from; delete next.to; }
-          setDraft(next);
-        }}>
-        <option value="24h">近 24 小时</option><option value="custom">自定义时间</option>
-      </select>
+      <label className="flex items-center gap-2">
+        <span>时间</span>
+        <select className="pl-input w-32" aria-label="时间范围" value={draft.from != null ? "custom" : "24h"}
+          onChange={e => {
+            const next = { ...draft };
+            if (e.target.value === "custom") { next.from = ""; next.to = ""; }
+            else { delete next.from; delete next.to; }
+            setDraft(next);
+          }}>
+          <option value="24h">近 24 小时</option><option value="custom">自定义时间</option>
+        </select>
+      </label>
       {draft.from != null && <><input className="pl-input w-48" type="datetime-local" required aria-label="开始时间" {...control("from")} />
         <input className="pl-input w-48" type="datetime-local" required aria-label="结束时间" {...control("to")} /></>}
       {Object.entries(exact).map(([k, label]) => k !== field && draft[k] &&
@@ -136,12 +139,9 @@ export function List<T>({ resource, schema, columns, rowKey, notice, footer, pub
       }}>{action} →</Link>;
   }
   return <>
-    <PageHeader title={title} description={products ? "核对产品口径、消费发布和数据更新情况。" : "查看每次执行的结果，定位失败步骤和任务日志。"}
-      badges={<Updated query={query} />} actions={<>
-        {(!products || caps.actions.includes("run.read")) &&
-          <Link className={link} to={products ? "/modeling/runs" : "/modeling/products"}>{products ? "查看加工运行" : "查看数据产品"}</Link>}
-        <Button size="sm" loading={query.loading} disabled={!!query.error} onClick={() => cursors.length ? setCursors([]) : query.reload()}>刷新</Button>
-      </>} />
+    <ObservationHeader title={title} query={query}
+      description={products ? "核对产品口径、消费发布和数据更新情况。" : "查看每次执行的结果，定位失败步骤和任务日志。"}
+      refresh={() => cursors.length ? setCursors([]) : query.reload()} />
     <FiltersForm key={JSON.stringify(filters)} products={products} apply={apply} filters={filters} />
     <Result query={query} label={title} reset={() => setCursors([])}>{({ items: snapshot, summary, publication_counts }) => {
       const showRelease = products && publication && caps.localActions.includes("staging.read");
@@ -149,42 +149,47 @@ export function List<T>({ resource, schema, columns, rowKey, notice, footer, pub
         summary.complete && summary.total === snapshot.length ? publication_counts : null;
       const items = counts && release && publication ? snapshot.filter(row => publication(row) === release) : snapshot;
       const warning = notice(items);
-      const key = products ? "freshness_state" : "state";
+      const filtered = Object.keys(filters).length > 0 || Boolean(counts && release);
       const metrics = products ? ["", "fresh", "stale_warn", "stale_error"] : ["", "succeeded", "running", "failed"];
       return <>
-        {summary.complete && summary.counts ? <div className="grid grid-cols-4 gap-3">
+        {summary.complete && summary.counts ? <div className="pl-metric-grid">
           {metrics.map(bucket => {
             const label = labels[bucket] ?? (products ? "全部产品" : "全部运行");
             const value = bucket ? summary.counts?.[bucket] : summary.total;
             return <MetricCard key={bucket} helpId={resource + "-" + (bucket || "all")} label={label}
-              help={`授权范围内符合当前筛选的${label}数量。点击数字按此条件查看。`}
-              tone={["failed", "stale_error"].includes(bucket) ? "danger" : ["fresh", "succeeded"].includes(bucket) ? "success" : undefined}
-              value={<Button size="sm" variant="ghost" className="text-xl" aria-label={"筛选" + label}
-                onClick={() => apply({ ...filters, [key]: bucket })}>{value}</Button>} />;
+              help={`授权范围内符合查询条件的${label}数量，包含所有分页${showRelease ? "，不受消费发布筛选影响" : ""}。`}
+              tone={["failed", "stale_error"].includes(bucket) && value ? "danger" : undefined}
+              value={value} />;
           })}
         </div> : <span className={muted}>统计暂不可用，以下仅显示当前页。</span>}
         {showRelease && <div className="flex flex-wrap items-center gap-3">
           <span className={muted}>消费发布</span>
-          {counts ? <>
-            <Button size="sm" variant={!release ? "secondary" : "ghost"} onClick={() => setRelease(undefined)}>全部状态</Button>
-            {(["staged", "published"] as const).map(state =>
-              <Button key={state} size="sm" aria-pressed={release === state}
-                variant={release === state ? "secondary" : "ghost"}
-                onClick={() => setRelease(state)}>{labels[state]} {counts[state]}</Button>)}
-          </> : <>
+          {counts ? <div role="group" aria-label="消费发布" className="pl-segmented-control pl-segmented-control--auto">
+            {([undefined, "staged", "published"] as const).map(state =>
+              <button key={state ?? "all"} type="button" aria-pressed={release === state}
+                className={"pl-segmented-control-item" + (release === state ? " pl-segmented-control-item--active" : "")}
+                onClick={() => setRelease(state)}>{state ? labels[state] + " " + counts[state] : "全部状态"}</button>)}
+          </div> : <>
             <span className={muted}>批次证据不完整，发布统计暂不可用。</span>
             <Link className={link} to="/publish/workbench">查看发布工作台</Link>
           </>}
         </div>}
         {warning && <aside className="flex items-center gap-3 rounded-lg bg-warning-soft px-4 py-3 text-warning-strong">
-          <CircleAlert size={18} aria-hidden /><span className="flex-1">{warning.text}</span>
+          <CircleAlert size={18} aria-hidden /><span className="min-w-0 flex-1 break-words">{warning.text}</span>
           {detail(warning.target, warning.action, "alert")}
         </aside>}
         <DataGrid aria-label={title} rows={items} getRowKey={rowKey}
           columns={[...columns, { id: "detail", header: "操作", render: row => detail(row, "详情") }]}
-          emptyState={<EmptyState kind="no-match" title="没有匹配的记录" description="可清空筛选后重新查询。" />}
+          emptyState={filtered
+            ? <EmptyState kind="no-match" title="没有符合当前筛选条件的记录"
+                action={<Button size="sm" onClick={() => apply({})}>清除筛选</Button>} />
+            : <EmptyState kind="no-data" title={products ? "当前授权范围内暂无数据产品" : "近 24 小时内暂无可见的加工运行"}
+                description={products ? "产品接入后，可在这里核对发布状态和数据时效。" : "可选择自定义时间查询其他时段。"} />}
           pagination={<Pager cursors={cursors} setCursors={setCursors} next={query.page?.next_cursor} />} />
-        <div className={muted}>{footer}</div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className={muted}>{footer}</span>
+          <Updated query={query} />
+        </div>
       </>;
     }}</Result>
   </>;

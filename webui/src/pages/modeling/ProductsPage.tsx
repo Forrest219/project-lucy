@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Button, DataGrid, EmptyState, PageHeader } from "../../components/ui";
+import { Button, DataGrid, EmptyState } from "../../components/ui";
 import { useObservationCapabilities } from "./capabilities";
 import { productSchema, productsSchema, type Product } from "./contracts";
 import { List } from "./List";
-import { Back, link, muted, ObservationPage, panel, Result, Status, Updated, when } from "./shared";
+import { link, muted, ObservationPage, panel, Result, Status, ObservationHeader, Updated, when } from "./shared";
 import { useObservation } from "./useObservation";
 
 function Publication({ product }: { product: Product }) {
@@ -50,8 +50,8 @@ function ProductDetail({ productId }: { productId: string }) {
   const [outputFilter, setOutputFilter] = useState("");
   const query = useObservation("/products/" + productId, productSchema);
   return <>
-    <PageHeader title="产品详情" backAction={<Back resource="products" />} badges={<Updated query={query} />}
-      actions={<Button size="sm" loading={query.loading} disabled={!!query.error} onClick={query.reload}>刷新</Button>} />
+    <ObservationHeader title="产品详情" resource="products" query={query}
+      identity={query.data?.product_id === productId ? query.data.name : undefined} />
     <Result label="产品详情" query={query} valid={p => p.product_id === productId}>{p => {
       const allowed = (action: string) => cap.actions.includes(action) && p.actions.includes(action);
       const gate = p.gate_summary;
@@ -61,10 +61,13 @@ function ProductDetail({ productId }: { productId: string }) {
       return <>
         <section className={panel}>
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg font-semibold">{p.name} <span className={muted}>{productId} · {p.team ?? "负责团队未知"}</span></h2>
+            <h2 className="font-semibold break-all">产品号 {productId} · {p.team ?? "负责团队未知"}</h2>
             {allowed("run.read") && <Link className={link} to={"/modeling/runs?product_id=" + productId}>查看加工运行 →</Link>}
           </div>
-          <p>{p.definition ?? "产品口径未知"}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="break-words">{p.definition ?? "产品口径未知"}</p>
+            <Updated query={query} />
+          </div>
           <div className="grid grid-cols-4 gap-4 border-t border-border-default pt-3">
             <div className="space-y-2"><h3 className={muted}>最近加工 · 生产</h3>
               {allowed("run.read") ? <Status value={last?.state} /> : "受限"}
@@ -108,7 +111,9 @@ function ProductDetail({ productId }: { productId: string }) {
           {outputFilter && <Button size="sm" variant="ghost" onClick={() => setOutputFilter("")}>清空筛选</Button>}
         </div>
         <DataGrid aria-label="产品输出" rows={p.outputs.filter(o => o.label.includes(outputFilter) || o.output_id.includes(outputFilter))} getRowKey={(row, i) => row.output_id + i}
-          emptyState={<EmptyState kind="no-data" title="暂无可见输出" />}
+          emptyState={outputFilter
+            ? <EmptyState kind="no-match" title="没有匹配的输出" description="清空上方筛选可查看全部可见输出。" />
+            : <EmptyState kind="no-data" title="此产品暂无可见输出" />}
           columns={[
             { id: "label", header: "输出", render: o => <>{o.label}<div className={muted}>{o.output_id}</div></> },
             { id: "revision", header: "版本", render: o => o.revision_id ?? o.git_sha ?? "未知" },

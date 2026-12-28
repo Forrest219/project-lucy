@@ -1,4 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
+import * as Tooltip from "@radix-ui/react-tooltip";
+import { RefreshCw } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AsyncRegion, Button, PageHeader, StatusPill } from "../../components/ui";
 import { retryObservation, useObservationCapabilities } from "./capabilities";
@@ -8,13 +10,25 @@ import type { ObservationError } from "./useObservation";
 export const link = "text-accent hover:underline font-medium";
 export const panel = "rounded-lg border border-border-default bg-bg-surface p-4 shadow-card min-w-0 space-y-3";
 export const muted = "text-xs text-fg-muted";
-export const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-const formatter = new Intl.DateTimeFormat("zh-CN", {
+const dateOptions = {
   year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
-});
+} as const;
+const formatter = new Intl.DateTimeFormat("zh-CN", dateOptions);
+const offset = new Intl.DateTimeFormat("zh-CN", { timeZoneName: "shortOffset" });
 export function when(value?: string | null) {
   return value ? formatter.format(new Date(value)) : "未知";
 }
+export function Updated({ query }: { query: Query<unknown> }) {
+  const value = query.observedAt;
+  if (!value || query.error) return null;
+  const zone = offset.formatToParts(new Date(value)).find(part => part.type === "timeZoneName")?.value;
+  return <time dateTime={value} className={muted}>观测于 {when(value)}{zone && `（${zone}）`}</time>;
+}
+
+export function sourceName(kind: string) {
+  return kind === "worker" ? "加工执行器" : kind;
+}
+
 export const labels: Record<string, string> = {
   failed: "失败", succeeded: "成功", running: "运行中", queued: "排队中", cancelled: "已取消", skipped: "已跳过",
   fresh: "正常", stale_warn: "临近超时", stale_error: "已超时", staged: "待审批", published: "已发布", rejected: "已驳回",
@@ -79,26 +93,47 @@ export function Result<T>({ query, label, children, reset, valid }: {
 }) {
   const { loading, error, data, partial } = query;
   return <AsyncRegion label={label} status={loading && !data ? "pending" : "success"} minHeight={160}>
-    {error ? <div className="flex items-center gap-3 text-danger-strong" role="alert">
+    {error ? <div className="pl-panel flex items-center gap-3 text-danger-strong" role="alert">
       {error.message}<Retry after={error.retryAt} reset={error.reset} reload={error.reset && reset ? reset : query.reload} />
     </div> : data && (!valid || valid(data)) ? <>
       {partial && <div role="status" className="rounded-md bg-warning-soft p-3 text-warning-strong">
         部分来源不可用或摘要已过期，请核对采集时间。
         {query.sources?.map(source => <span className="ml-3" key={source.source_kind}>
-          {source.source_kind} · {source.availability === "available" || source.availability === "stale"
+          {sourceName(source.source_kind)} · {source.availability === "available" || source.availability === "stale"
             ? "采集于 " + when(source.collected_at) : "不可用"}
         </span>)}
       </div>}
       {children(data)}
-    </> : !loading && <p role="alert" className="text-danger-strong">响应无法核验，请重新读取。</p>}
+    </> : !loading && <div role="alert" className="flex items-center gap-3 text-danger-strong">
+      响应无法核验，请重新读取。<Retry reload={query.reload} />
+    </div>}
   </AsyncRegion>;
 }
 
-export function Updated({ query }: { query: Query<unknown> }) {
-  return <span className={muted}>{query.observedAt && "观测于 " + when(query.observedAt) + " · "}{timezone}</span>;
+export function ObservationHeader({ title, identity, description, resource, query, refresh = query.reload }: {
+  title: string; identity?: string; description?: string; resource?: "products" | "runs";
+  query: Query<unknown>; refresh?: () => void;
+}) {
+  const label = resource === "runs" ? "刷新运行摘要" : "刷新" + title;
+  // On failure the region owns recovery, including any server retry delay.
+  return <PageHeader title={identity ? <span className="break-all">{title} · {identity}</span> : title}
+    backAction={resource && <Back resource={resource} />} description={description}
+    actions={!query.error && (!resource || !query.data || identity) && <Tooltip.Provider delayDuration={200}>
+      <Tooltip.Root>
+        <Tooltip.Trigger asChild>
+          <Button size="sm" variant="ghost" className="pl-icon-btn size-8 p-0" aria-label={label}
+            loading={query.loading} onClick={refresh}>
+            <RefreshCw size={16} aria-hidden="true" />
+          </Button>
+        </Tooltip.Trigger>
+        <Tooltip.Portal>
+          <Tooltip.Content side="bottom" className="pl-metric-tooltip" sideOffset={4}>{label}</Tooltip.Content>
+        </Tooltip.Portal>
+      </Tooltip.Root>
+    </Tooltip.Provider>} />;
 }
 
-export function Back({ resource }: { resource: "products" | "runs" }) {
+function Back({ resource }: { resource: "products" | "runs" }) {
   const location = useLocation();
   const navigate = useNavigate();
   const text = resource === "products" ? "返回数据产品" : "返回加工运行";

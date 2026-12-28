@@ -10,6 +10,7 @@ import {
   forbiddenPrimaryLabels,
   h1Violation,
   headerActionViolation,
+  headerBadgeViolation,
   horizontalOverflowViolation,
   pageHeaderViolation,
   primaryActionViolations,
@@ -30,6 +31,7 @@ interface PageFacts {
   datetime: DatetimeFact | null;
   pageHeader: boolean;
   headerActionCount: number | null;
+  headerBadges: string[] | null;
   scrollWidth: number;
   innerWidth: number;
   actionGroups: ActionGroupFact[];
@@ -41,8 +43,8 @@ async function factsFor(page: Page, scanLabels: boolean): Promise<PageFacts> {
       if (!el) return true;
       return Boolean(el.closest("pre, code, [translate='no']"));
     };
+    // Translation protection excludes copy from terminology checks, not structural checks.
     const h1s = [...document.querySelectorAll("h1")]
-      .filter((el) => !skipped(el))
       .map((el) => (el.textContent ?? "").replace(/\s+/g, " ").trim())
       .filter(Boolean);
 
@@ -92,6 +94,14 @@ async function factsFor(page: Page, scanLabels: boolean): Promise<PageFacts> {
       return rect.width > 0 && rect.height > 0;
     };
 
+    const badges = document.querySelector("[data-testid='page-header-badges']");
+    const headerBadges = badges
+      ? [...badges.childNodes].flatMap(node => {
+          if (node instanceof HTMLElement) return isVisible(node) ? [node.innerText] : [];
+          const text = node.nodeType === Node.TEXT_NODE ? node.textContent?.trim() : "";
+          return text ? [text] : [];
+        })
+      : null;
     const actions = document.querySelector("[data-testid='page-header-actions']");
     const headerActionCount = actions
       ? [...actions.querySelectorAll("button, a")].filter(isVisible).length
@@ -121,6 +131,7 @@ async function factsFor(page: Page, scanLabels: boolean): Promise<PageFacts> {
       datetime,
       pageHeader: Boolean(document.querySelector("[data-testid='page-header']")),
       headerActionCount,
+      headerBadges,
       scrollWidth: document.documentElement.scrollWidth,
       innerWidth: window.innerWidth,
       actionGroups
@@ -137,10 +148,11 @@ async function assertShell(page: Page, expectedLabel: string | null) {
   const datetime = datetimeViolation(facts.datetime);
   const header = expectedLabel === null ? null : pageHeaderViolation(facts.pageHeader);
   const actions = expectedLabel === null ? null : headerActionViolation(facts.headerActionCount);
+  const badges = expectedLabel === null ? null : headerBadgeViolation(facts.headerBadges);
   const primaries = primaryActionViolations(facts.actionGroups);
   const overflow = horizontalOverflowViolation(facts.scrollWidth, facts.innerWidth);
   expect(
-    { h1, errors, forbidden, datetime, header, actions, primaries, overflow },
+    { h1, errors, forbidden, datetime, header, actions, badges, primaries, overflow },
     expectedLabel ?? "/help"
   ).toEqual({
     h1: null,
@@ -149,6 +161,7 @@ async function assertShell(page: Page, expectedLabel: string | null) {
     datetime: null,
     header: null,
     actions: null,
+    badges: null,
     primaries: [],
     overflow: null
   });

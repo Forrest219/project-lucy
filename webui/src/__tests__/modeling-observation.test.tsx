@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ObservationContext from "../components/ObservationContext";
@@ -41,6 +41,8 @@ function mount(path: string, reply: (path: string) => unknown, allowed = actions
   vi.stubGlobal("fetch", fetchMock);
   render(<MemoryRouter initialEntries={[path]}><Routes>
     <Route path="/overview" element={<ObservationContext />} />
+    <Route path="/modeling/runs" element={<RunsPage />} />
+    <Route path="/modeling/products/:productId" element={<ProductsPage />} />
     <Route path="/modeling/runs/:runId" element={<RunsPage />} />
     <Route path="/modeling/products" element={<ProductsPage />} />
   </Routes></MemoryRouter>);
@@ -172,6 +174,77 @@ describe("后台取消与租期", () => {
     const calls = mount("/modeling/runs/r01", () => envelope({ ...run, failed_task_id: null }));
     expect(await screen.findByText(/无法自动定位/)).toBeVisible();
     expect(calls.mock.calls.some(([p]) => p.includes("/logs"))).toBe(false);
+  });
+});
+
+const product = {
+  product_id: target.product_id, name: "月度订单", actions, team: "运营", definition: "按月统计",
+  card_status: "confirmed", stage: "prod_ready", active_revision_id: "v6", candidate_revision_ids: [],
+  last_prod_run: run, last_successful_prod_run: null, schedule_paused: false, schedule_label: null,
+  next_scheduled_at: null, gate_summary: null, lineage: [],
+  outputs: [{ output_id: "orders", label: "订单表", revision_id: "v6", git_sha: null }],
+  freshness: { scope: "product", source_ref: null, data_as_of: now(), freshness_state: "fresh", threshold_minutes: 15 }
+};
+function listReply(products: boolean, empty = false) {
+  const total = empty ? 0 : 1;
+  const counts = products ? { fresh: total, stale_warn: 0, stale_error: 0, unknown: 0 }
+    : { succeeded: 0, failed: total, running: 0, cancelled: 0, queued: 0, skipped: 0, unknown: 0 };
+  return envelope({ items: empty ? [] : [products ? product : run], snapshot_id: "snap",
+    summary: { complete: true, total, counts } }, true);
+}
+
+describe("加工页面页头与数据区", () => {
+  it.each([
+    ["/modeling/products", "数据产品", listReply(true)],
+    ["/modeling/runs", "加工运行", listReply(false)],
+    ["/modeling/products/p012", "产品详情", envelope(product)],
+    ["/modeling/runs/r01", "运行详情", envelope(run)]
+  ] as const)("%s keeps observation time with verified results only", async (path, title, response) => {
+    let resolve!: (body: unknown) => void;
+    const pending = new Promise(r => { resolve = r; });
+    let reply: unknown = pending;
+    mount(path, () => reply, ["product.read", "run.read"]);
+    const header = await screen.findByTestId("page-header");
+    function cleanHeader() {
+      expect(header.querySelector("[data-testid=page-header-badges]")).toBeNull();
+      expect(header).not.toHaveTextContent(/观测于|Asia\/Shanghai|UTC|GMT|查看加工运行|查看数据产品/);
+      expect(within(header).getByRole("heading", { level: 1 })).toHaveTextContent(title);
+    }
+    cleanHeader();
+    await act(async () => resolve(null));
+    expect(await screen.findByRole("alert")).toHaveTextContent("无法核验");
+    expect(screen.queryByText(/观测于/)).toBeNull();
+    cleanHeader();
+    reply = response;
+    fireEvent.click(screen.getByRole("button", { name: "重新读取" }));
+    const observed = await screen.findByText(/观测于/);
+    expect(observed).toHaveAttribute("dateTime", response.observed_at);
+    expect(observed).toHaveTextContent(/\d{2}:\d{2}:\d{2}/);
+    expect(observed).toHaveTextContent(/GMT|UTC/);
+    cleanHeader();
+    expect(within(header).getByRole("button", { name: /刷新/ })).toBeEnabled();
+    if (path.endsWith("p012")) {
+      expect(screen.getByRole("link", { name: /查看加工运行/ })).toHaveAttribute("href", "/modeling/runs?product_id=p012");
+    } else if (path.endsWith("r01")) {
+      expect(screen.getByRole("link", { name: /查看数据产品/ })).toHaveAttribute("href", "/modeling/products/p012");
+    } else {
+      expect(document.querySelectorAll(".pl-metric-grid .pl-metric-card")).toHaveLength(4);
+      expect(screen.queryByRole("button", { name: /^筛选/ })).toBeNull();
+    }
+  });
+
+  it.each(["products", "runs"])("distinguishes empty and filtered %s and clears the filters", async resource => {
+    const products = resource === "products";
+    mount("/modeling/" + resource, () => listReply(products, true));
+    expect(await screen.findByTestId("empty-state")).toHaveAttribute("data-kind", "no-data");
+    if (!products) expect(screen.getByText("时间")).toBeVisible();
+    const select = screen.getByLabelText(products ? "全部时效" : "全部结果");
+    fireEvent.change(select, { target: { value: products ? "fresh" : "failed" } });
+    fireEvent.click(screen.getByRole("button", { name: "查询" }));
+    await waitFor(() => expect(screen.getByTestId("empty-state")).toHaveAttribute("data-kind", "no-match"));
+    fireEvent.click(within(screen.getByTestId("empty-state")).getByRole("button", { name: /清除筛选/ }));
+    await waitFor(() => expect(screen.getByTestId("empty-state")).toHaveAttribute("data-kind", "no-data"));
+    expect(screen.getByLabelText(products ? "全部时效" : "全部结果")).toHaveValue("");
   });
 });
 
