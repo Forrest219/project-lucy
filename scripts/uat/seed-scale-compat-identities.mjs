@@ -20,6 +20,9 @@
  */
 import { execFileSync } from "node:child_process";
 import { parse } from "yaml";
+import {
+  configureExposure, installPressureRoles, isPressureProject, pressureExposure, pressureIdentities
+} from "./lib/mip-pressure-fixtures.mjs";
 import { EXTRA_ROLE_YAML, calibrated, queryOnly, checkCalibrationStack, verifyReadOnlyPair } from "./lib/p154-readonly.mjs";
 import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -66,6 +69,15 @@ const TOKEN_ENV = new Map([
 ]);
 
 const pair = process.env.UAT_COMPAT_P154_READONLY === "1";
+const pressure = process.env.UAT_MIP_PRESSURE_FIXTURES === "1";
+const resetPressure = process.env.UAT_MIP_PRESSURE_FIXTURES === "0";
+if (pressure) {
+  if (!pair) throw new Error("P1-79 fixtures require the P1-54 pair");
+  for (const identity of pressureIdentities) {
+    IDENTITIES.push(identity);
+    TOKEN_ENV.set(identity.id, identity.key);
+  }
+}
 const fresh = new Map();
 if (pair) {
   checkCalibrationStack(process.env);
@@ -88,13 +100,21 @@ function docker(...args) {
   return execFileSync("docker", args, { stdio: ["pipe", "pipe", "pipe"] });
 }
 
+function lifecycle(action) {
+  if (!pressure && !resetPressure) return docker(action, LUCY);
+  return docker("compose", "-p", process.env.MIP_STACK_PROJECT,
+    "-f", path.join(REPO_ROOT, "deploy/compose/docker-compose.demo.yml"),
+    "-f", path.join(REPO_ROOT, "scripts/uat/lib/mcp-inquiry-performance-capacity-override.yml"),
+    action, "lucy");
+}
+
 function stopLucy() {
-  docker("stop", LUCY);
+  lifecycle("stop");
   console.log(`[seed-compat] 已停止 ${LUCY}`);
 }
 
 function startLucyAndWaitHealth() {
-  docker("start", LUCY);
+  lifecycle("start");
   const deadline = Date.now() + 180_000;
   while (Date.now() < deadline) {
     try {
@@ -158,9 +178,19 @@ function main() {
   console.log(`[seed-compat] 目标：compat 专用身份 ${IDENTITIES.length}（角色合同=compat-config-profile.yaml）`);
   const tmp = mkdtempSync(path.join(tmpdir(), "uat-seed-compat-"));
 
-  if (pair) {
+  if (pair || resetPressure) {
     const project = docker("inspect", "--format", '{{index .Config.Labels "com.docker.compose.project"}}', LUCY);
     if (project.toString().trim() !== process.env.MIP_STACK_PROJECT) throw new Error("P1-54 project mismatch");
+  }
+  if (pressure || resetPressure) {
+    const project = process.env.MIP_STACK_PROJECT;
+    if (!isPressureProject(project) ||
+        process.env.COMPOSE_PROJECT_NAME !== project || LUCY !== project + "-lucy-1") {
+      throw new Error("P1-79 fixtures require the isolated MIP Compose project");
+    }
+    docker("exec", LUCY, "node", "-e",
+      `(${configureExposure.toString()})(require('node:fs'), "/data/lucy/.ktx-ui/field-exposure", ${JSON.stringify(pressureExposure())}, ${pressure});`);
+    if (pressure) console.log("[seed-compat] P1-79 source 级裁剪已配置（隔离栈全员隐藏 customer_name，未做按角色列级差异证明）");
   }
   stopLucy();
 
@@ -184,7 +214,7 @@ function main() {
   // 幂等（2026-12-07）：本脚本前次 merge 留下的同内容块先整块剥离（含历史重复），
   // 否则重跑会把 fixtureRoles 插两份 → YAML DUPLICATE_KEY → 自检解析崩溃。
   const mergedBlock = `${EXTRA_ROLE_YAML}\n${fixtureRolesYaml.trimEnd()}\n`;
-  let out = original;
+  let out = pressure || resetPressure ? installPressureRoles(original, pressure) : original;
   while (out.includes(mergedBlock)) {
     out = out.replace(mergedBlock, "");
   }

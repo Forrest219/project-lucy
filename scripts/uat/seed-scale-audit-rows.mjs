@@ -28,7 +28,7 @@
  */
 import { execFileSync } from "node:child_process";
 import Database from "better-sqlite3";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -794,6 +794,8 @@ function main() {
   const tmp = mkdtempSync(path.join(tmpdir(), "uat-seed-audit-"));
   const inserter = path.join(tmp, "inserter.js");
   writeFileSync(inserter, INSERTER_JS);
+  // docker cp preserves a restrictive host umask. Only this generated fixture is shared with container UID 10001.
+  chmodSync(inserter, 0o644);
 
   const inserterEnv = {
     ...process.env,
@@ -821,6 +823,8 @@ function main() {
   const stamp = new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 17);
   const backupJs = path.join(tmp, "backup.js");
   writeFileSync(backupJs, BACKUP_JS);
+  // docker cp preserves a restrictive host umask. Only this generated fixture is shared with container UID 10001.
+  chmodSync(backupJs, 0o644);
   docker("cp", backupJs, `${container}:/tmp/uat-audit-backup.js`);
   execFileSync("docker", ["exec", "-e", `AUDIT_DB=${CONTAINER_AUDIT_DB}`, container, "node",
     "/tmp/uat-audit-backup.js", `${CONTAINER_AUDIT_DB}.bak-${stamp}`], { stdio: ["pipe", "pipe", "pipe"] });

@@ -532,7 +532,7 @@ wait_for_health() {
 # P1-78 is an explicit UAT option on the existing in-place Docker upgrade.
 # Preserve the exact fixture volume and public endpoint across both phases.
 run_mcp_perf_phase() {
-  local phase="$1" lucy db published port image instance
+  local phase="$1" lucy lucy_name db published port image instance
   lucy="$("${COMPOSE[@]}" ps -q "${SERVICE}")"
   db="$("${COMPOSE[@]}" ps -q demo-db)"
   published="$("${COMPOSE[@]}" port "${SERVICE}" 7879)"
@@ -541,11 +541,19 @@ run_mcp_perf_phase() {
     echo "[lucy-upgrade] mcp-perf: running Lucy, demo-db and the public MCP port are required" >&2
     return 2
   fi
+  # The audit oracle accepts Compose service names, not container IDs.
+  lucy_name="$(docker inspect -f '{{.Name}}' "${lucy}")"
+  lucy_name="${lucy_name#/}"
+  if [[ ! "${lucy_name}" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*-lucy-1$ ]]; then
+    echo "[lucy-upgrade] mcp-perf: expected a Compose Lucy service name for the audit oracle" >&2
+    return 2
+  fi
   image="$(docker inspect -f '{{.Image}}' "${lucy}")"
   instance="$(docker volume inspect -f '{{.Name}}@{{.CreatedAt}}' "${VOLUME_FULL}")"
   UAT_LUCY_CONTAINER="${lucy}" UAT_DEMO_DB_CONTAINER="${db}" \
     node "${ROOT}/scripts/uat/check-uat-scale-baseline.mjs" --profile mcp-perf
   echo "[lucy-upgrade] mcp-perf: ${phase} evidence=${MCP_PERF_EVIDENCE}"
+  UAT_LUCY_CONTAINER="${lucy_name}" UAT_DEMO_DB_CONTAINER="${db}" \
   LUCY_MCP_URL="http://127.0.0.1:${port}/mcp" MIP_SCALE_PROFILE_SATISFIED=1 \
     node "${ROOT}/scripts/e2e/run-mcp-inquiry-performance-formal.mjs" \
     --trigger "upgrade-${phase}" --instance-id "${instance}" --candidate-fingerprint "${image}" \

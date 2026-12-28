@@ -18,6 +18,23 @@ test("calibration is restricted to the selected isolated PR stack", () => {
   assert.throws(() => checkCalibrationStack({ ...env, UAT_LUCY_CONTAINER: "compose-lucy-1" }));
 });
 
+test("formal pressure fixtures use the same pair only on the isolated MIP stack", () => {
+  const formal = (project) => ({
+    MIP_STACK_PROJECT: project, COMPOSE_PROJECT_NAME: project, UAT_LUCY_CONTAINER: project + "-lucy-1",
+    UAT_COMPAT_TOKEN_FILE: "/private/fixture", UAT_COMPAT_P154_READONLY: "1", UAT_MIP_PRESSURE_FIXTURES: "1"
+  });
+  const valid = formal("lucy-mip-formal099");
+  checkCalibrationStack(valid);
+  checkCalibrationStack(formal("lucy-mip-uat"));
+  for (const key of Object.keys(valid)) assert.throws(() => checkCalibrationStack({ ...valid, [key]: "" }));
+  for (const other of ["compose", "lucy-prod", "lucy-mip-uat-other", project]) {
+    assert.throws(() => checkCalibrationStack(formal(other)));
+  }
+  assert.throws(() => checkCalibrationStack({ ...valid, UAT_COMPAT_P154_LITE: "1" }));
+  assert.throws(() => checkCalibrationStack({ ...env, UAT_MIP_PRESSURE_FIXTURES: "1" }));
+  assert.throws(() => checkCalibrationStack({ ...valid, UAT_LUCY_CONTAINER: "lucy-mip-uat-lucy-1" }));
+});
+
 function pair() {
   const config = structuredClone(template);
   Object.assign(config.roles, parse(EXTRA_ROLE_YAML));
