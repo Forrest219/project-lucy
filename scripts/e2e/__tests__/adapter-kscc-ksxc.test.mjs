@@ -69,8 +69,24 @@ test("ksxc prepare/buildInvocation keep token out of argv and files", () => {
   // endpoint explicitly, and allow the non-interactive MCP tool call to run.
   assert.ok(invocation.args.includes("--ignore-user-config"));
   assert.ok(invocation.args.includes("--dangerously-bypass-approvals-and-sandbox"));
+  assert.ok(invocation.args.includes("--cd"));
   assert.ok(invocation.args.includes('mcp_servers.lucy.url="http://127.0.0.1:57881/mcp"'));
   assert.ok(invocation.args.includes('mcp_servers.lucy.bearer_token_env_var="LUCY_E2E_TOKEN"'));
+
+  // ksxc 1.11.1: `exec resume <sessionId>` rejects `--cd`, so omit it when resuming.
+  const resumed = ksxc.buildInvocation({
+    binaryPath: "/bin/ksxc",
+    question: "follow-up",
+    workDir: "/tmp/ksxc-test",
+    prepared,
+    env: { OPENAI_API_KEY: "secret-token" },
+    secrets: ["secret-token"],
+    sessionId: "sess-123",
+    continueSession: true
+  });
+  assert.deepEqual(resumed.args.slice(0, 3), ["exec", "resume", "sess-123"]);
+  assert.ok(!resumed.args.includes("--cd"));
+  assert.equal(resumed.cwd, "/tmp/ksxc-test");
 });
 
 test("kscc/ksxc parseResult extract the final answer", () => {

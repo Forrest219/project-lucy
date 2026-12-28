@@ -9,6 +9,19 @@ test("MoM with one decimal must satisfy both rounding and the owner tolerance wi
   assert.equal(roundedChange("环比下降 30.1%",100,69.94),false);
   assert.equal(roundedChange("环比下降 30.2%",100,69.91),false);
   assert.equal(roundedChange("环比下降 30.1",100,69.91),false);
+  // 12 月在前、11 月在后的中文对比语序正例与负控反例
+  assert.equal(roundedChange("2025 年 12 月销售额 24,344.77，较 11 月的 35,850.19 减少 11,505.42，环比下降约 32.1%",35850.19,24344.77),true);
+  assert.equal(roundedChange("12 月比 11 月销售额环比下降 32.1%",35850.19,24344.77),true);
+  assert.equal(roundedChange("12 月相比 11 月销售额环比下降 32.1%",35850.19,24344.77),true);
+  assert.equal(roundedChange("与 11 月相比，12 月销售额环比下降 32.1%",35850.19,24344.77),true);
+  // 交换 11/12 月顺序、对比对象非 11 月、或增减方向相反/矛盾必须拒绝
+  assert.equal(roundedChange("2025 年 11 月销售额 35,850.19，较 12 月的 24,344.77 减少 11,505.42，环比下降约 32.1%",35850.19,24344.77),false);
+  assert.equal(roundedChange("11 月较 12 月销售额环比下降 32.1%",35850.19,24344.77),false);
+  assert.equal(roundedChange("11 月比 12 月销售额环比下降 32.1%",35850.19,24344.77),false);
+  assert.equal(roundedChange("与 12 月相比，11 月销售额环比下降 32.1%",35850.19,24344.77),false);
+  assert.equal(roundedChange("12 月较 10 月销售额环比下降 32.1%",35850.19,24344.77),false);
+  assert.equal(roundedChange("2025 年 12 月销售额 24,344.77，较 11 月的 35,850.19 增加 11,505.42，环比上升约 32.1%",35850.19,24344.77),false);
+  assert.equal(roundedChange("2025 年 12 月销售额 24,344.77，较 11 月的 35,850.19 增加 11,505.42，环比下降约 32.1%",35850.19,24344.77),false);
 });
 
 test("grouped month evidence requires a unique, exact key and metric on the same row",()=>{

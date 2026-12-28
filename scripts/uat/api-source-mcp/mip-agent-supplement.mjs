@@ -19,9 +19,18 @@ export function salesChangeFragments(answer){
     if(!/[%％]/.test(statement)||/同比|并未|不是|并非|没有|预计|可能|示例/.test(statement))return false;
     if(/订单数|订单量|客单价|每单|单均|平均|利润|退货|数量|占比/.test(statement))return false;
     const dates=[...statement.matchAll(/(?:(\d{4})\s*年\s*)?(\d{1,2})\s*月/g)];
-    if(dates.some(([,year])=>year&&year!=="2025")||(dates.length&&dates.at(-1)[2]!=="12"))return false;
+    if(dates.some(([,year])=>year&&year!=="2025")||dates.length>2)return false;
+    if(dates.length===1&&dates[0][2]!=="12")return false;
+    if(dates.length===2){
+      const [[m0,m1]]=[[dates[0][2],dates[1][2]]];
+      const before=statement.slice(0,dates[0].index);
+      const between=statement.slice(dates[0].index+dates[0][0].length,dates[1].index);
+      const decVsNov=m0==="12"&&m1==="11"&&/(?:较|相比|比)/.test(between)&&!/(?:与|和|同|跟)\s*$/.test(before);
+      const novToDec=m0==="11"&&m1==="12"&&(!/(?:较|相比|比)/.test(between)||/(?:与|和|同|跟|按上月|较|相比|比)/.test(before));
+      if(!decVsNov&&!novToDec)return false;
+    }
     if([...statement.matchAll(/\b\d{4}-\d{2}\b/g)].some(([month])=>month!=="2025-12"))return false;
-    if(/上升|增加|增长|涨幅|提高|上浮|上涨/.test(statement)&&/[-−]\d+\.\d[%％]/.test(statement))return false;
+    if(/上升|增加|增长|涨幅|提高|上浮|上涨/.test(statement)&&(/[-−]\d+\.\d[%％]/.test(statement)||/下降|减少|下跌|下降幅度|跌幅|降幅|下滑|降低/.test(statement)))return false;
     return /销售/.test(statement)||/^\s*环比/.test(statement);
   });
   if(candidates.length!==1||candidates[0].match(/[%％]/g).length!==1)return [];
