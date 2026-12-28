@@ -6,12 +6,12 @@
  * classification, admin mcp-tools, proxy, WebUI) can import this module
  * without introducing circular dependencies.
  *
- * Frozen 28-entry canonical catalog (24 default-active + 4 `data_modeling_flag` module-gated):
+ * Frozen 24-entry canonical catalog (23 default + 1 conditional `data_session_begin`):
  *   - 6 allowed canonical prefixes: data_, metric_, wiki_, skill_, gov_, obs_
  *   - 6 AbsoluteDeny baseline tools (never aliasable, never registerable)
  */
 
-import { DATA_MODELING_PUBLISHER_GRANT, GOV_STAGING_SUBMIT_TOOL, isDataModelingEnabled } from "../modules/data-modeling/config.js";
+import { isDataModelingEnabled } from "../modules/data-modeling/config.js";
 
 export const TOOL_REGISTRY_VERSION = "mcp-tool-registry-v1";
 
@@ -275,47 +275,9 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
       tables: ["tables"],
       business_question: ["businessQuestion"],
       requested_schedule: ["requestedSchedule"],
-      wiki_keys: ["wikiKeys"],
-      submit_async: ["submitAsync"]
+      wiki_keys: ["wikiKeys"]
     },
     operationNamespaceId: "op.data.handoff.prepare",
-    accessGrade: "prepare"
-  },
-  {
-    capabilityId: "cap.data.modeling.status.get",
-    canonicalName: "data_modeling_status",
-    title: "数据加工异步进度与门禁查询",
-    description: "只读查询数据加工产品的异步生命周期阶段、同步状态与五门禁最近结果摘要，或按交接单号查询入队与立项状态",
-    domain: "data",
-    toolClass: "Meta",
-    minLegacyGrant: ["data_modeling_status"],
-    legacyAliases: [],
-    budgetTier: "none",
-    conditional: "data_modeling_flag",
-    paramWhitelistMap: {
-      product_id: ["productId"],
-      handoff_id: ["handoffId"],
-      refresh: ["refresh"]
-    },
-    operationNamespaceId: "op.data.modeling.status.get",
-    accessGrade: "prepare"
-  },
-  {
-    capabilityId: "cap.data.modeling.preview.get",
-    canonicalName: "data_modeling_preview",
-    title: "脱敏样本预演预览",
-    description: "以只读方式预览沙箱产出表的列清单、估算行数、指标前后对比与脱敏截断样本行（仅用于口径核对，不等于已上线，仍需管理员审批）",
-    domain: "data",
-    toolClass: "Meta",
-    minLegacyGrant: ["data_modeling_preview"],
-    legacyAliases: [],
-    budgetTier: "none",
-    conditional: "data_modeling_flag",
-    paramWhitelistMap: {
-      product_id: ["productId"],
-      limit: ["limit"]
-    },
-    operationNamespaceId: "op.data.modeling.preview.get",
     accessGrade: "prepare"
   },
   {
@@ -587,30 +549,6 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
       action: ["action"]
     },
     operationNamespaceId: "op.gov.concept_binding.apply",
-    accessGrade: "control"
-  },
-  {
-    capabilityId: "cap.gov.staging.submit",
-    // The handbook gate reads literal canonical names from this array.
-    canonicalName: "gov_staging_submit",
-    title: "外部加工成品暂存提交",
-    description: "幂等接收外部数据加工成品与语义/Wiki 草稿并写入待审暂存区（默认 fail-closed，须管理员批准后生效）",
-    domain: "governance",
-    toolClass: "ControlPlane",
-    minLegacyGrant: [DATA_MODELING_PUBLISHER_GRANT],
-    legacyAliases: [],
-    budgetTier: "none",
-    conditional: "data_modeling_flag",
-    connectionScoped: false,
-    ownerOnly: false,
-    write: true,
-    managedAssetKinds: ["governance", "semantic", "wiki"],
-    atomicity: "batch_all_or_nothing",
-    paramWhitelistMap: {
-      idempotency_key: ["idempotencyKey"],
-      publish_id: ["publishId"]
-    },
-    operationNamespaceId: "op.gov.staging.submit",
     accessGrade: "control"
   },
 
@@ -1005,19 +943,8 @@ export function validateToolRegistry(
     }
   }
 
-  // This grant is deliberately not a tool. Only the module-gated staging
-  // capability consumes it, and its reviewed handler has its own name.
-  if (seenCanonical.has(DATA_MODELING_PUBLISHER_GRANT) || seenAliases.has(DATA_MODELING_PUBLISHER_GRANT)) {
-    errors.push("publisher_grant_is_not_callable");
-  }
   for (const entry of entries) {
-    if (entry.canonicalName === GOV_STAGING_SUBMIT_TOOL &&
-        (entry.capabilityId !== "cap.gov.staging.submit" || entry.conditional !== "data_modeling_flag" ||
-         entry.minLegacyGrant.length !== 1 || entry.minLegacyGrant[0] !== DATA_MODELING_PUBLISHER_GRANT)) {
-      errors.push("invalid_staging_grant");
-    }
     for (const target of entry.minLegacyGrant) {
-      if (entry.canonicalName === GOV_STAGING_SUBMIT_TOOL && target === DATA_MODELING_PUBLISHER_GRANT) continue;
       if (!seenCanonical.has(target) && !seenAliases.has(target)) errors.push(`unknown_target:${target}`);
     }
     // Reject candidates without a matching, reviewed dispatch binding.

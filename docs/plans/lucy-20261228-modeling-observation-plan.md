@@ -4,8 +4,8 @@
 |---|---|
 | 文档类型 / 版本 | 功能实施 Plan / v0.2 |
 | 日期 / 需求 | 2026-12-28 · [REQ-0342](../backlog/entries/REQ-0342-modeling-ui.md) · [配对 Spec](../specs/lucy-20261228-modeling-observation-spec.md) |
-| 状态 | S5｜v0.2 终稿已确权（2026-12-28 [独立终审](../reviews/2026-12-28-req0342-spec011-joint-review.md)通过）。菜单已独立确认，开发授权已获得，[隔离联调](../qa/uat/suites/req0342-modeling-observation/runs/2026-12-28-joint/report.md)后已完成[四项复验](../qa/uat/suites/req0342-modeling-observation/runs/2026-12-28-followup/report.md)，隔离配对候选 UAT PASS，发布另行判定 |
-| 授权边界 | 委托人已独立确认一个一级分组和两个二级菜单。委托人已授权双仓开发和联合验收，不代替业务确认、生产审核或上线 |
+| 状态 | S5｜0.45 已撤回 #297，主干暂缓开发。S5 仅记录原隔离配对候选验收。以下为原候选记录。v0.2 终稿已确权（2026-12-28 [独立终审](../reviews/2026-12-28-req0342-spec011-joint-review.md)通过）。菜单已独立确认，开发授权已获得，[隔离联调](../qa/uat/suites/req0342-modeling-observation/runs/2026-12-28-joint/report.md)后已完成[四项复验](../qa/uat/suites/req0342-modeling-observation/runs/2026-12-28-followup/report.md)，隔离配对候选 UAT PASS，发布另行判定 |
+| 授权边界 | 2026-12-28 委托人确认撤回 #297，独立确认移除「数据加工」及「数据产品」「加工运行」。0.45 主干暂缓开发，保留集成分支。原候选中，委托人已独立确认一个一级分组和两个二级菜单。委托人已授权双仓开发和联合验收，不代替业务确认、生产审核或上线 |
 | 验收 | SC-01～12 · [测试套件](../qa/uat/suites/req0342-modeling-observation/suite.md) · lean 复用已有隔离卷，缺失小批量自建 |
 | 目标版本 / 台账号 | — / 无 |
 | 适用域 | 产品取舍、架构、WebUI |
@@ -63,7 +63,7 @@
 
 ## 浏览器验证
 
-- 路由：/modeling/products、/modeling/products/:productId、/modeling/runs、/modeling/runs/:runId、/overview、/ops/calls、/admin/ops-steps、/connections、/connections/enabled-tables、/catalog、/metrics、/publish/workbench、/publish/history、/admin/audit、/admin/config-audit
+- 路由：新路由：/modeling/products、新路由：/modeling/products/:productId、新路由：/modeling/runs、新路由：/modeling/runs/:runId、/overview、/ops/calls、/admin/ops-steps、/connections、/connections/enabled-tables、/catalog、/metrics、/publish/workbench、/publish/history、/admin/audit、/admin/config-audit
 - 视口：1440×900
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10、E11、E12、E13、E14、E15、E16、E17、E18、E19、E20、E21、E22、E23、E24、E25、E26、E27、E28、E29、E30、E31、E32、E33、E34、E35、E36、E37、E38、E39、E40、E41、E42、E43、E44、E45、E46、E47、E48、E49、E50、E51、E52、E53、E54、E55、E56、E57、E58、E59、E60、E61、E62、E63、E64、E65、E66、E67、E68、E69、E70、E71、E72、E73、E74、E75、E76、E77、E78、E79、E80、E81、E82、E83、E84、E85、E86、E87、E88、E89、E90、E91、E92、E93、E94、E95、E96、E97、E98、E99、E100、E101、E102、E103、E104、E105、E106、E107、E108、E109、E110、E111、E112、E113、E114、E115、E116、E117、E118、E119、E120、E121、E122、E123、E124、E125、E126、E127、E128、E129、E130、E131、E132、E133、E134、E135、E136、E137、E138、E139、E140、E141、E142、E143、E144、E145、E146、E147、E148、E149、E150
 - 证据：docs/reviews/2026-12-28-req0342-browser.md

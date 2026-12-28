@@ -7,7 +7,6 @@ import {
   ChevronRight,
   CircleHelp,
   Database,
-  Workflow,
   LayoutDashboard,
   Rocket,
   Search,
@@ -32,15 +31,11 @@ import { setDisplayWriteBeginHandler, setDisplayWriteSettledHandler } from "../l
 import { catalogReloadsQueryOptions, DISPLAY_SCOPE_QUERY_KEYS, mcpRuntimeStatusQueryOptions, projectQueryOptions, sourcesQueryOptions } from "../lib/displayQueryOptions";
 import { prefetchAdminGovernanceListQueries } from "../lib/adminGovernanceListPrefetch";
 import { isChunkLoadError, lazyRoute, type LazyRoute } from "../lib/routeChunkRecovery";
-import { findGroupIdForPathname, findPageLabelForPathname, visibleNavGroups } from "./navigation";
-import { useObservationCapabilities } from "../pages/modeling/capabilities";
+import { findGroupIdForPathname, findPageLabelForPathname, navGroups } from "./navigation";
 import { NAV_ICONS } from "./navIcons";
 
 // Spec 174 §6 — business pages and large drawers load lazily; AuthProvider, the
 // shell and the login page stay in the entry bundle.
-const ObservationContext = lazyRoute(() => import("../components/ObservationContext"), "default").Component;
-const ProductsPage = lazyRoute(() => import("../pages/modeling/ProductsPage"), "default").Component;
-const RunsPage = lazyRoute(() => import("../pages/modeling/RunsPage"), "default").Component;
 const CatalogRoute = lazyRoute(() => import("../pages/Catalog"), "Catalog");
 const JoinEditorRoute = lazyRoute(() => import("../pages/JoinEditor"), "JoinEditor");
 const OnboardingRoute = lazyRoute(() => import("../pages/Onboarding"), "Onboarding");
@@ -271,7 +266,6 @@ function navLinkClass(isActive: boolean, level: "top" | "child" = "top") {
 const GROUP_ICONS: Record<string, LucideIcon> = {
   "runtime-status": LayoutDashboard,
   connections: Database,
-  "data-modeling": Workflow,
   "semantic-modeling": Share2,
   publish: Rocket,
   evaluation: ChartNoAxesCombined,
@@ -370,11 +364,6 @@ export class RouteChunkBoundary extends Component<{ resetKey: string; children: 
 }
 
 export function AppFrame() {
-  const observation = useObservationCapabilities();
-  const navGroups = useMemo(
-    () => visibleNavGroups(observation.enabled ? observation.actions : []),
-    [observation.enabled, observation.actions]
-  );
   const location = useLocation();
   const navPrefetchClient = useQueryClient();
   const auth = useAuthOptional();
@@ -569,9 +558,6 @@ export function AppFrame() {
 
         <main className="pl-workspace">
           <div className="pl-workspace-body">
-            {observation.enabled && !location.pathname.startsWith("/modeling/") && (
-              <Suspense fallback={null}><ObservationContext key={location.pathname} /></Suspense>
-            )}
             <RouteChunkBoundary resetKey={location.pathname}>
             <Suspense fallback={<RouteChunkFallback />}>
             <Routes>
@@ -583,10 +569,6 @@ export function AppFrame() {
             <Route path="/connections/whitelist" element={<TableWhitelistRedirect />} />
             <Route path="/connections/test" element={<ConnectionTest />} />
             <Route path="/" element={<Navigate to="/catalog" replace />} />
-            <Route path="/modeling/products" element={<ProductsPage />} />
-            <Route path="/modeling/products/:productId" element={<ProductsPage />} />
-            <Route path="/modeling/runs" element={<RunsPage />} />
-            <Route path="/modeling/runs/:runId" element={<RunsPage />} />
             <Route path="/catalog" element={<Catalog />} />
             <Route path="/catalog/:conn/:schema/:table" element={<TableEditor />} />
             <Route path="/sources/:conn/:schema/:table" element={<SourceRouteRedirect />} />
@@ -648,7 +630,6 @@ export function AppFrame() {
         </main>
 
         <CommandPalette
-          groups={navGroups}
           open={commandPaletteOpen}
           onClose={() => setCommandPaletteOpen(false)}
         />

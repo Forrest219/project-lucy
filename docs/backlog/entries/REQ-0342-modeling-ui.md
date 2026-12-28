@@ -8,7 +8,7 @@
 | 关联 | [Spec](../../specs/lucy-20261228-modeling-observation-spec.md) · [开发计划](../../plans/lucy-20261228-modeling-observation-plan.md) · [测试套件](../../qa/uat/suites/req0342-modeling-observation/suite.md) |
 | 优先级 | 待评估，不入既有核心分母 |
 | 目标版本 | — |
-| 授权边界 | 2026-12-28 委托人独立确认新增「数据加工 → 数据产品、加工运行」。[联合终审](../../reviews/2026-12-28-req0342-spec011-joint-review.md)已通过，开发授权已获得，[隔离联合验收通过](../../qa/uat/suites/req0342-modeling-observation/runs/2026-12-28-followup/report.md) |
+| 授权边界 | 2026-12-28 委托人确认撤回 #297，独立确认移除「数据加工」及「数据产品」「加工运行」。0.45 主干暂缓开发，保留集成分支。此前委托人独立确认新增「数据加工 → 数据产品、加工运行」。[联合终审](../../reviews/2026-12-28-req0342-spec011-joint-review.md)已通过，开发授权已获得，[隔离联合验收通过](../../qa/uat/suites/req0342-modeling-observation/runs/2026-12-28-followup/report.md) |
 
 ## 来源与背景
 

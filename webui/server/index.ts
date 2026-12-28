@@ -217,8 +217,6 @@ import {
   readPolicySyncHealthSnapshot,
   sanitizePolicySyncErrorSummary
 } from "./proxy/policy-sync-state.js";
-import { registerObservationRoutes } from "./modules/data-modeling/observe.js";
-import { observationLinks } from "./modules/data-modeling/observation-links.js";
 import { getAuditDb, prewarmAuditSourcesDefaultCache, recordConfigChange, registerAgentAuditRoutes, registerAuditRoutes } from "./admin/audit.js";
 import { registerAuditReconciliationRoutes } from "./admin/audit-reconciliation-routes.js";
 import { registerAuditTestFaultRoutes } from "./admin/routes/audit-test-faults.js";
@@ -388,11 +386,6 @@ import { registerWebSecurity } from "./web-security.js";
 import { registerSkillsRoutes } from "./admin/skills.js";
 import { registerMetricRoutes } from "./metrics.js";
 import { registerNotificationRoutes } from "./admin/notifications.js";
-import { registerDataModelingStagingRoutes } from "./modules/data-modeling/staging-routes.js";
-import {
-  reconcileDataModelingToggle,
-  stopDataModelingFreshnessRefresh
-} from "./modules/data-modeling/freshness-cache.js";
 import { initNotifications } from "./notifications/init.js";
 import { registerCaseRoutes } from "./eval/cases.js";
 import { registerSecurityCandidateRoutes } from "./eval/security-candidates.js";
@@ -5083,7 +5076,6 @@ export function buildServer(options: {
   });
   registerTokenRoutes(app, options.splitWalWrite?.tokens ? { wal: options.splitWalWrite.tokens } : undefined);
   registerPolicyRuntimeRoutes(app);
-  registerObservationRoutes(app, observationLinks);
   registerAuditRoutes(app);
   registerAgentAuditRoutes(app);
   // Lucy v0.25 / P0-4 E1 — the reconciliation view reuses L25-09's own
@@ -5185,13 +5177,6 @@ export function buildServer(options: {
   registerMetricRoutes(app);
   // Lucy v0.25 / L25-05 — 可选 SMTP 通知：只读状态端点（owner-only）。
   registerNotificationRoutes(app);
-  registerDataModelingStagingRoutes(app);
-  app.addHook("onReady", async () => {
-    reconcileDataModelingToggle();
-  });
-  app.addHook("onClose", async () => {
-    stopDataModelingFreshnessRefresh();
-  });
 
   app.setNotFoundHandler(async (request, reply) => {
     if (request.url.startsWith("/api/")) {

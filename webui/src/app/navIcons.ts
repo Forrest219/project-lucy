@@ -1,7 +1,5 @@
 import {
   Activity,
-  PackageOpen,
-  ListChecks,
   BookOpen,
   Bot,
   Boxes,
@@ -35,8 +33,6 @@ import type { NavIconKey } from "./navigation";
 /** Sidebar item icons. Every `NavIconKey` must have a component or the shell crashes. */
 export const NAV_ICONS: Record<NavIconKey, LucideIcon> = {
   overview: LayoutDashboard,
-  products: PackageOpen,
-  runs: ListChecks,
   callMonitor: Radio,
   connections: Cable,
   whitelist: TableProperties,
