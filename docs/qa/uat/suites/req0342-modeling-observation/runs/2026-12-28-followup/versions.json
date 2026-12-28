@@ -1,0 +1,745 @@
+{
+  "policyOutages": [
+    {
+      "side": "initial",
+      "ms": 29,
+      "status": 200,
+      "enabled": true
+    },
+    {
+      "side": "moz",
+      "ms": 10,
+      "status": 503,
+      "code": "SOURCE_UNAVAILABLE"
+    },
+    {
+      "side": "moz-restored",
+      "ms": 27,
+      "status": 200,
+      "enabled": true
+    },
+    {
+      "side": "lucy",
+      "ms": 7,
+      "status": 503,
+      "code": "SOURCE_UNAVAILABLE"
+    },
+    {
+      "side": "lucy-restored",
+      "ms": 22,
+      "status": 200,
+      "enabled": true
+    }
+  ],
+  "builds": {
+    "lucy_old": "sha256:b272c12f1fdfb5d0920eab63c38922b8b505dd508e76f554ead0054b4a04fa46",
+    "lucy_new": "sha256:ae5721a78a0aa2dc137d485d739795a3f7e974d331ff61f278071f9371385286",
+    "moz_base": "322c388c561f1b76506b209b3bff71c492f1ae5a",
+    "moz_new_sha256": [
+      {
+        "path": "dw/observation/__init__.py",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "dw/observation/access.py",
+        "sha256": "1d3a617a04925560b0096be0fff0b615e1030fed28c03bf7d3b8187d02a03ca6"
+      },
+      {
+        "path": "dw/observation/cli.py",
+        "sha256": "27d5530f6797f6e4b3f6ca8a5d4bfc48fff0ae50dd5c4371471a733cfde9711f"
+      },
+      {
+        "path": "dw/observation/query.py",
+        "sha256": "174141dbbba81cfacb22a0b6e27f48c6306f19aad6552a425fc44d34d7ea72fe"
+      },
+      {
+        "path": "dw/observation/server.py",
+        "sha256": "6e33abc286ffc624d298d37ab1a2d30e6b9370b812786e67589c8febd36a6472"
+      },
+      {
+        "path": "dw/observation/service.py",
+        "sha256": "4593e7280b41b48b80ed05786092587c7514b5fac75bc464ec548ef7556d57ac"
+      },
+      {
+        "path": "dw/observation/sources.py",
+        "sha256": "172953784be01198621d8e78e5a077f742130f0fba70bcae08f70c8bb3b3f9e8"
+      }
+    ]
+  },
+  "pairs": {
+    "old-old": {
+      "key": "old-old",
+      "when": "2026-12-28T11:18:47.489Z",
+      "before": 0,
+      "api": [
+        {
+          "path": "/capabilities",
+          "ms": 3,
+          "status": 404,
+          "code": "NOT_FOUND"
+        },
+        {
+          "path": "/products",
+          "ms": 3,
+          "status": 404,
+          "code": "NOT_FOUND"
+        }
+      ],
+      "browser": [],
+      "errors": [],
+      "overviewMs": 293,
+      "menu": [
+        false,
+        false
+      ],
+      "spi": {
+        "revision": "155179457328f7e9a310aa880e24370a206111c1",
+        "observation": false,
+        "spi": {
+          "ok": true,
+          "status": "ready",
+          "ms": 46,
+          "schema": "moz.capabilities.v1",
+          "ops": 27,
+          "observation": 0
+        },
+        "productStatus": {
+          "ok": true,
+          "ms": 45,
+          "id": "p012",
+          "status": "building"
+        },
+        "freshness": {
+          "ok": true,
+          "ms": 22,
+          "id": "p012",
+          "state": "unknown"
+        },
+        "noauth": {
+          "status": 401,
+          "ms": 10,
+          "code": "missing_authorization"
+        },
+        "preview": {
+          "status": 503,
+          "ms": 29,
+          "code": "preview_unavailable",
+          "id": "p012"
+        }
+      },
+      "afterReads": 0,
+      "posts": [
+        {
+          "status": 202,
+          "code": "accepted",
+          "job": "job_a18cfeb3cbe0",
+          "ms": 9
+        },
+        {
+          "status": 202,
+          "code": "duplicate",
+          "job": "job_a18cfeb3cbe0",
+          "ms": 4
+        }
+      ],
+      "handoffStatus": 200,
+      "afterIntake": 1,
+      "verdict": "PASS"
+    },
+    "old-new": {
+      "key": "old-new",
+      "when": "2026-12-28T11:31:24.591Z",
+      "before": 4,
+      "api": [
+        {
+          "path": "/capabilities",
+          "ms": 4,
+          "status": 404,
+          "code": "NOT_FOUND"
+        },
+        {
+          "path": "/products",
+          "ms": 3,
+          "status": 404,
+          "code": "NOT_FOUND"
+        }
+      ],
+      "browser": [],
+      "errors": [],
+      "overviewMs": 349,
+      "menu": [
+        false,
+        false
+      ],
+      "spi": {
+        "revision": "155179457328f7e9a310aa880e24370a206111c1",
+        "observation": false,
+        "spi": {
+          "ok": true,
+          "status": "ready",
+          "ms": 40,
+          "schema": "moz.capabilities.v1",
+          "ops": 27,
+          "observation": 0
+        },
+        "productStatus": {
+          "ok": true,
+          "ms": 31,
+          "id": "p012",
+          "status": "building"
+        },
+        "freshness": {
+          "ok": true,
+          "ms": 47,
+          "id": "p012",
+          "state": "unknown"
+        },
+        "noauth": {
+          "status": 401,
+          "ms": 12,
+          "code": "missing_authorization"
+        },
+        "preview": {
+          "status": 503,
+          "ms": 34,
+          "code": "preview_unavailable",
+          "id": "p012"
+        }
+      },
+      "afterReads": 4,
+      "posts": [
+        {
+          "status": 202,
+          "code": "accepted",
+          "job": "job_f7f2d96a0e64",
+          "ms": 7
+        },
+        {
+          "status": 202,
+          "code": "duplicate",
+          "job": "job_f7f2d96a0e64",
+          "ms": 3
+        }
+      ],
+      "handoffStatus": 200,
+      "afterIntake": 5,
+      "verdict": "PASS"
+    },
+    "new-old": {
+      "key": "new-old",
+      "when": "2026-12-28T11:31:44.802Z",
+      "before": 3,
+      "api": [
+        {
+          "path": "/capabilities",
+          "ms": 43,
+          "status": 200,
+          "enabled": false,
+          "actions": []
+        },
+        {
+          "path": "/products",
+          "ms": 16,
+          "status": 403,
+          "code": "OBSERVATION_DISABLED"
+        }
+      ],
+      "browser": [
+        {
+          "path": "/capabilities",
+          "ms": 61,
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "overviewMs": 245,
+      "menu": [
+        false,
+        false
+      ],
+      "spi": {
+        "revision": "ecc00558e0fdd4ec0e60cb3ddc76a7f9709b7d18-dirty",
+        "observation": true,
+        "spi": {
+          "ok": true,
+          "status": "ready",
+          "ms": 36,
+          "schema": "moz.capabilities.v1",
+          "ops": 27,
+          "observation": 0
+        },
+        "productStatus": {
+          "ok": true,
+          "ms": 38,
+          "id": "p012",
+          "status": "building"
+        },
+        "freshness": {
+          "ok": true,
+          "ms": 22,
+          "id": "p012",
+          "state": "unknown"
+        },
+        "noauth": {
+          "status": 401,
+          "ms": 4,
+          "code": "missing_authorization"
+        },
+        "preview": {
+          "status": 503,
+          "ms": 25,
+          "code": "preview_unavailable",
+          "id": "p012"
+        }
+      },
+      "afterReads": 3,
+      "posts": [
+        {
+          "status": 202,
+          "code": "accepted",
+          "job": "job_2f1a1db1ca66",
+          "ms": 5
+        },
+        {
+          "status": 202,
+          "code": "duplicate",
+          "job": "job_2f1a1db1ca66",
+          "ms": 2
+        }
+      ],
+      "handoffStatus": 200,
+      "afterIntake": 4,
+      "verdict": "PASS"
+    },
+    "new-new": {
+      "key": "new-new",
+      "when": "2026-12-28T11:31:50.945Z",
+      "before": 5,
+      "api": [
+        {
+          "path": "/capabilities",
+          "ms": 166,
+          "status": 200,
+          "enabled": true,
+          "actions": [
+            "product.read",
+            "run.read",
+            "log.read",
+            "events.read",
+            "lineage.read",
+            "health.read"
+          ]
+        },
+        {
+          "path": "/products",
+          "ms": 90,
+          "status": 200,
+          "ids": [
+            "p012"
+          ]
+        },
+        {
+          "path": "/products/p001",
+          "ms": 18,
+          "status": 404,
+          "code": "NOT_FOUND"
+        },
+        {
+          "path": "/runs",
+          "ms": 48,
+          "status": 200,
+          "ids": [
+            "p012"
+          ]
+        }
+      ],
+      "browser": [
+        {
+          "path": "/capabilities",
+          "ms": 39,
+          "status": 200
+        },
+        {
+          "path": "/runs",
+          "ms": 61,
+          "status": 200
+        },
+        {
+          "path": "/products",
+          "ms": 45,
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "overviewMs": 143,
+      "menu": [
+        true,
+        true
+      ],
+      "productMs": 283,
+      "spi": {
+        "revision": "ecc00558e0fdd4ec0e60cb3ddc76a7f9709b7d18-dirty",
+        "observation": true,
+        "spi": {
+          "ok": true,
+          "status": "ready",
+          "ms": 23,
+          "schema": "moz.capabilities.v1",
+          "ops": 27,
+          "observation": 0
+        },
+        "productStatus": {
+          "ok": true,
+          "ms": 22,
+          "id": "p012",
+          "status": "building"
+        },
+        "freshness": {
+          "ok": true,
+          "ms": 15,
+          "id": "p012",
+          "state": "unknown"
+        },
+        "noauth": {
+          "status": 401,
+          "ms": 2,
+          "code": "missing_authorization"
+        },
+        "preview": {
+          "status": 503,
+          "ms": 16,
+          "code": "preview_unavailable",
+          "id": "p012"
+        }
+      },
+      "afterReads": 5,
+      "posts": [
+        {
+          "status": 202,
+          "code": "accepted",
+          "job": "job_c47070c1f3e7",
+          "ms": 4
+        },
+        {
+          "status": 202,
+          "code": "duplicate",
+          "job": "job_c47070c1f3e7",
+          "ms": 2
+        }
+      ],
+      "handoffStatus": 200,
+      "afterIntake": 6,
+      "verdict": "PASS"
+    }
+  },
+  "dwell": {
+    "start": "2026-12-28T11:31:53.561Z",
+    "requests": [
+      {
+        "path": "/capabilities",
+        "t": 83,
+        "ms": 35,
+        "status": 200
+      },
+      {
+        "path": "/runs/r_2800",
+        "t": 120,
+        "ms": 44,
+        "status": 200
+      },
+      {
+        "path": "/runs/r_2800/tasks/unique_region/attempts/2/logs",
+        "t": 181,
+        "ms": 53,
+        "status": 200
+      },
+      {
+        "path": "/scope",
+        "t": 3120,
+        "ms": 16,
+        "status": 200
+      },
+      {
+        "path": "/scope",
+        "t": 6119,
+        "ms": 29,
+        "status": 200
+      },
+      {
+        "path": "/scope",
+        "t": 9121,
+        "ms": 21,
+        "status": 200
+      },
+      {
+        "path": "/scope",
+        "t": 12120,
+        "ms": 21,
+        "status": 200
+      },
+      {
+        "path": "/scope",
+        "t": 15121,
+        "ms": 15,
+        "status": 200
+      },
+      {
+        "path": "/scope",
+        "t": 18120,
+        "ms": 18,
+        "status": 200
+      },
+      {
+        "path": "/scope",
+        "t": 21119,
+        "ms": 26,
+        "status": 200
+      },
+      {
+        "path": "/scope",
+        "t": 24121,
+        "ms": 22,
+        "status": 200
+      },
+      {
+        "path": "/scope",
+        "t": 27121,
+        "ms": 15,
+        "status": 200
+      },
+      {
+        "path": "/scope",
+        "t": 30121,
+        "ms": 25,
+        "status": 200
+      },
+      {
+        "path": "/runs/r_2800",
+        "t": 30121,
+        "ms": 46,
+        "status": 200
+      },
+      {
+        "path": "/scope",
+        "t": 33119,
+        "ms": 20,
+        "status": 200
+      },
+      {
+        "path": "/capabilities",
+        "t": 39102,
+        "ms": 32,
+        "status": 200
+      },
+      {
+        "path": "/runs/r_2800",
+        "t": 39136,
+        "ms": 43,
+        "status": 200
+      },
+      {
+        "path": "/runs/r_2800/tasks/unique_region/attempts/2/logs",
+        "t": 39182,
+        "ms": 54,
+        "status": 200
+      }
+    ],
+    "failed": [],
+    "errors": [],
+    "primaryMs": 316,
+    "endMs": 35419,
+    "visible": true,
+    "counts": {
+      "log": 1,
+      "run": 2,
+      "scope": 11,
+      "cap": 1
+    },
+    "hiddenClearMs": 65,
+    "hiddenBodyRemoved": true,
+    "hiddenRequests": 0,
+    "resumeMs": 188,
+    "firstAfterResume": "/capabilities",
+    "verdict": "PASS"
+  },
+  "controlled": {
+    "start": "2026-12-28T11:32:35.439Z",
+    "calls": [
+      {
+        "mode": "real",
+        "t": 162,
+        "ms": 42,
+        "status": 200
+      },
+      {
+        "mode": "429",
+        "t": 355,
+        "responseAt": 355,
+        "ms": 11,
+        "status": 429,
+        "errorMs": 30,
+        "retryMs": 2325,
+        "autoCalls": 0,
+        "recoveredMs": 2877
+      },
+      {
+        "mode": "real",
+        "t": 3150,
+        "ms": 50,
+        "status": 200
+      },
+      {
+        "mode": "503",
+        "t": 3269,
+        "responseAt": 3269,
+        "ms": 12,
+        "status": 503,
+        "errorMs": 28,
+        "retryMs": 2317,
+        "autoCalls": 0,
+        "recoveredMs": 2879
+      },
+      {
+        "mode": "real",
+        "t": 6067,
+        "ms": 48,
+        "status": 200
+      },
+      {
+        "mode": "timeout",
+        "t": 6185,
+        "abortedMs": 5002,
+        "cause": "net::ERR_ABORTED",
+        "timeoutVisibleMs": 5308,
+        "browserCancelled": true
+      },
+      {
+        "mode": "real",
+        "t": 11701,
+        "ms": 45,
+        "status": 200
+      },
+      {
+        "mode": "near90",
+        "t": 11782,
+        "responseAt": 11817,
+        "ms": 36,
+        "status": 200,
+        "staleMs": 2053
+      },
+      {
+        "mode": "near600",
+        "t": 13884,
+        "responseAt": 13926,
+        "ms": 43,
+        "status": 200,
+        "expiryMs": 2248
+      },
+      {
+        "mode": "real",
+        "t": 16185,
+        "ms": 46,
+        "status": 200
+      },
+      {
+        "mode": "cancel",
+        "t": 16268,
+        "abortedMs": 323,
+        "cause": "net::ERR_ABORTED",
+        "cancelMs": 80
+      },
+      {
+        "mode": "real",
+        "t": 16591,
+        "ms": 56,
+        "status": 200
+      }
+    ],
+    "scope": [
+      [
+        3176,
+        200
+      ],
+      [
+        6180,
+        200
+      ],
+      [
+        9182,
+        200
+      ],
+      [
+        12183,
+        200
+      ],
+      [
+        15178,
+        200
+      ]
+    ],
+    "errors": [],
+    "initial": 314,
+    "verdict": "PASS"
+  },
+  "cli": {
+    "utc": "2026-12-28T11:31:10Z",
+    "lucy": "stopped",
+    "products": {
+      "ms": 571,
+      "rc": 0,
+      "result": "PASS",
+      "ids": [
+        "p012"
+      ]
+    },
+    "runs": {
+      "ms": 461,
+      "rc": 0,
+      "result": "PASS",
+      "ids": [
+        "r_2800"
+      ]
+    }
+  },
+  "sourceUnconfigured": [
+    {
+      "path": "/capabilities",
+      "ms": 818,
+      "status": 200,
+      "enabled": true,
+      "actions": [
+        "product.read",
+        "run.read",
+        "log.read",
+        "events.read",
+        "lineage.read",
+        "health.read"
+      ]
+    },
+    {
+      "path": "/products",
+      "ms": 1888,
+      "status": 200,
+      "ids": [
+        "p012"
+      ]
+    },
+    {
+      "path": "/products/p001",
+      "ms": 958,
+      "status": 404,
+      "code": "NOT_FOUND"
+    },
+    {
+      "path": "/runs",
+      "ms": 474,
+      "status": 503,
+      "code": "SOURCE_UNAVAILABLE"
+    }
+  ],
+  "prePatchChecks": {
+    "old-new": "2026-12-28T11:19:21.391Z",
+    "new-old": "2026-12-28T11:23:37.849Z",
+    "new-new": "2026-12-28T11:21:22.589Z"
+  }
+}

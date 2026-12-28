@@ -1,0 +1,182 @@
+[
+  {
+    "path": "webui/server/modules/data-modeling/staging.ts",
+    "sha256": "9dc11b2b5b6bee9e93c0a3b8a2ddbf722e42fac04949c32db6ef28002bf48bf4"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/instructions-fragment.ts",
+    "sha256": "503672349f12d79aba1175d3a6a855fa5b234ddd3bb4bc1d9bdc4ffe30f4d12b"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/observe.ts",
+    "sha256": "d4256bc7397e4496840f8bf26df75d71aec780e2d4fc5e9a2e23103560e96c97"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/orchestration.ts",
+    "sha256": "ef6b485d1403861857792b841b64c4d0427eb1735fe7d68e5192df204b3de4e4"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/observe-client.ts",
+    "sha256": "c9f2ff6b871e6fab74d3ed3dd6cbe0c58f1a0879a1c681134e06ad3a2a0749a5"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/handoff.ts",
+    "sha256": "dffcfae87753e2e223c48b021542d0b69bab6dc1495af883a966496bf90c2cfa"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/config.ts",
+    "sha256": "6d8790ef3d0513b927bf3f5188af9035434ae2b7f25039d35221f4d9561ccd3b"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/observe-contract.ts",
+    "sha256": "2fd19607a63cf094a7982561f42c27000d049a660ca27514cf45792cf8176688"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/freshness-cache.ts",
+    "sha256": "fca72379a20f7a724e5f9090ad018e35e2b7892ad0361c5fd19eabb874e37b8b"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/observation-links.ts",
+    "sha256": "0e518df29cd45b60168906d2e2f12248387a44c7cf4a53e2015b005b5d914043"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/staging-routes.ts",
+    "sha256": "18384d611bbc2ac169d8734f4986abc8123977b4667548e2582f7df6aa3f8af3"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/schemas/publish.v1.schema.json",
+    "sha256": "81b9c5a345f4b7d605e72e1b14c9b9df5072e2d95e04d00788b3da6aac36820f"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/schemas/status.v1.schema.json",
+    "sha256": "80902e64928304f706a950f529447345577e94d3a072bac672bb18fbd6a448d7"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/schemas/handoff.v1.schema.json",
+    "sha256": "572e08dd5dd92c168925d47415fbfad35d9adbae90dba75607bcb11c4e629395"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/schemas/handoff-intake.v1.schema.json",
+    "sha256": "f693a63ab8a75be4f1b4eeb2f62941184140046125edc1c2f9e9663619124096"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/schemas/monitor.v1.schema.json",
+    "sha256": "53c3235fade95c8d8f35e6a7eab7b58c55039228f6ed0db982bfa36a5cfd1120"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/schemas/freshness.v1.schema.json",
+    "sha256": "d88b013433e510c3b090319671d4e6b83eec3ec697ce8ef4894000993d00ad56"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/schemas/preview.v1.schema.json",
+    "sha256": "2247ad47671e8dbbff03c1b0de9b27361983043d97ae0b83b3219596c2a57687"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/schemas/capabilities.v1.schema.json",
+    "sha256": "0584c00a5d379be6130c55125ce9abb533fdd3db59323870a51dda7dbfcc1f54"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/__tests__/gov-staging-submit.test.ts",
+    "sha256": "a1d53154dc5196da0289081290f73f0345ffa08042c2f0b5a8f71a8814a2848a"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/__tests__/observe.test.ts",
+    "sha256": "77b4a6645ba56b65050be97949c26e4cc50dbda3c792d1ec1c50a99ceb66f232"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/__tests__/freshness-and-routing.test.ts",
+    "sha256": "b692895f6081c0e4ab0858c1e47622059b4cb026d356f54bcf7cdb7ef3835d53"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/__tests__/orchestration-and-preview.test.ts",
+    "sha256": "276040209510491a6f24da799e9ed634480bfa23d87092b367825153dc5076b8"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/__tests__/task1-schemas-and-registry.test.ts",
+    "sha256": "1d0970be9b712a9925e796c1f9fb1783c9d75225b264711fa327805713bd7f41"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/__tests__/observation-links.test.ts",
+    "sha256": "42b254e4e29060de350bcec7213c3ff6962e68490974ca405c988e981bdc0017"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/__tests__/monitor.v1.examples.json",
+    "sha256": "c64a87d6763033e3ab59364dacdf37f37e412f7cd6e524953e976c739eddcfb6"
+  },
+  {
+    "path": "webui/server/modules/data-modeling/__tests__/data-handoff-prepare.test.ts",
+    "sha256": "80ad23b9239b9d7a10402938891542579f2b20fecf60b319105a0bea09afd2f0"
+  },
+  {
+    "path": "webui/src/pages/modeling/RunsPage.tsx",
+    "sha256": "fcafd06e8c15a986754ac8aeed13bbfe6267142477bf4ece93a1630943b380b8"
+  },
+  {
+    "path": "webui/src/pages/modeling/ProductsPage.tsx",
+    "sha256": "af8d6e80aeb8c723e98f8d2bf52e0e9be591cb09c4741fa53ca9b2bd95bd4514"
+  },
+  {
+    "path": "webui/src/pages/modeling/shared.tsx",
+    "sha256": "ff080df5f57ef2ce215f2748b32d54242c8a9c3bea575e7f2a96b44749ea5c1f"
+  },
+  {
+    "path": "webui/src/pages/modeling/contracts.ts",
+    "sha256": "05110e249a389502533e28c0b956446d0517baa88df3785c4e67fae1cfd03779"
+  },
+  {
+    "path": "webui/src/pages/modeling/useObservation.ts",
+    "sha256": "5258cd53bf2064371881d620ff75023b4d6675aceca86fd393d4902934c77556"
+  },
+  {
+    "path": "webui/src/pages/modeling/List.tsx",
+    "sha256": "4e9a706b4713b0caaaec66aeda909ffb306ada7db6ee2b2e8451d24e590afaed"
+  },
+  {
+    "path": "webui/src/pages/modeling/TaskLogs.tsx",
+    "sha256": "4fb51c92c8712d407e80548992a6ed8f9f3069469a701067c0596d41eb8ac272"
+  },
+  {
+    "path": "webui/src/pages/modeling/capabilities.ts",
+    "sha256": "3e474fc36ecf91363faac2e6f67b9b0092b10970b793cf4df0f308c4646342dc"
+  },
+  {
+    "path": "dw/observation/service.py",
+    "sha256": "4593e7280b41b48b80ed05786092587c7514b5fac75bc464ec548ef7556d57ac"
+  },
+  {
+    "path": "dw/observation/server.py",
+    "sha256": "14fc222cd2a48b0f3797e83c2038e8c9bd239179213edebf175acf3ae535ec87"
+  },
+  {
+    "path": "dw/observation/query.py",
+    "sha256": "174141dbbba81cfacb22a0b6e27f48c6306f19aad6552a425fc44d34d7ea72fe"
+  },
+  {
+    "path": "dw/observation/access.py",
+    "sha256": "abeb6c3e714308ba431f94b2952d6413e30f2815a474a2464830d013e94b1174"
+  },
+  {
+    "path": "dw/observation/__init__.py",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "dw/observation/sources.py",
+    "sha256": "172953784be01198621d8e78e5a077f742130f0fba70bcae08f70c8bb3b3f9e8"
+  },
+  {
+    "path": "dw/observation/cli.py",
+    "sha256": "27d5530f6797f6e4b3f6ca8a5d4bfc48fff0ae50dd5c4371471a733cfde9711f"
+  },
+  {
+    "path": "dw/native_runtime.py",
+    "sha256": "a496d5fe37a990f820d28b2358fc2e2981903881eb0188ca3f7e916ada6605e6"
+  },
+  {
+    "path": "dw/registry.py",
+    "sha256": "c71002959b0f8a77547d4cf20be8b7eb572613bc7cb95aea07f2199b6a0814da"
+  },
+  {
+    "path": "dags/moz_dags.py",
+    "sha256": "08cfba1932478aef09b1a3f3e886fc08a0074f82707c77b1d71255a5e41978d9"
+  }
+]

@@ -1,6 +1,7 @@
 /** REQ-0251. Frozen method + router template inventory. Never infer a new endpoint from a prefix. */
 export const dutyInventory = {
   "owner": [
+    "POST /api/admin/data-modeling/staging/:batchId/approve",
     "DELETE /api/admin/admins/:adminId",
     "DELETE /api/admin/admins/:adminId/oidc-binding",
     "DELETE /api/admin/agents/:userId",
@@ -196,6 +197,17 @@ export const dutyInventory = {
     "PUT /api/metrics/:id"
   ],
   "instance": [
+    "GET /api/admin/data-modeling/staging",
+    "GET /api/admin/data-modeling/staging/:batchId",
+    "GET /api/admin/data-modeling/status",
+    "GET /api/admin/data-modeling/observe/capabilities",
+    "GET /api/admin/data-modeling/observe/scope",
+    "GET /api/admin/data-modeling/observe/system",
+    "GET /api/admin/data-modeling/observe/products",
+    "GET /api/admin/data-modeling/observe/products/:product_id",
+    "GET /api/admin/data-modeling/observe/runs",
+    "GET /api/admin/data-modeling/observe/runs/:run_id",
+    "GET /api/admin/data-modeling/observe/runs/:run_id/tasks/:task_id/attempts/:attempt/logs",
     "GET /api/admin/audit",
     "GET /api/admin/audit/:id/effective-association",
     "GET /api/admin/audit/:id/sources",

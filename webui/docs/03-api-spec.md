@@ -1744,3 +1744,58 @@ type WikiUploadAccessSelection =
 预演提交 `validation_id` 和非空 `targets`（各含 `connection_id`、`schema` 和 `table`）。核对完整影响后保持原参数，另加 `dry_run: false`、原 `plan_id`、`confirm_digest`、`authorization_digest` 及一次生成的 `idempotency_key`。受理后沿用原键和相同参数复核，不缩小实际执行集。先处理 `recovery_required`，遇到 `pending_activation` 或执行层正在重载时等待并复查。实际问数还要核对 `query_ready`、发布记录和原用户复问。来源筛选和 CSV 均使用 `mcp_publish` 对应的助手发布。
 
 仅当原发布显示 `reindex_failed` 且已排除恢复义务，才可在原提交上增加 `retry_index: {release_id, failed_attempt_id}` 明确发起索引重试。使用原发布及其失败尝试标识，保留原始键、批次及全部摘要。受理后只用原提交参数复查，不再次附带重试指令。状态、权限、候选内容或完整范围变化时须重新核实，不能用手工同步产生的其他发布替代原回执。
+
+## 外部数据加工成品暂存与血缘权限预填（REQ-0249，按需开关）
+
+受 `modules.data_modeling.enabled` 开关控制（默认 `false`）；未开启时以下端点统一返回 `404 DATA_MODELING_MODULE_DISABLED`，不暴露任何外部加工入口。
+
+| 端点 | 方法 | 说明 |
+|---|---|---|
+| `/api/admin/data-modeling/staging` | GET | 列出外部加工成品暂存批次与待审计数（`enabled=false` 返回 `404 DATA_MODELING_MODULE_DISABLED`）。 |
+| `/api/admin/data-modeling/staging/:batchId` | GET | 读取单个暂存批次详情及基于上游血缘与 `L25-14` 行策略模板计算的权限预填建议。 |
+| `/api/admin/data-modeling/staging/:batchId/approve` | POST | 管理员审批并放行暂存批次；触发防误放行硬门闩拦截时返回 `422 row_policy_hard_gate_blocked`（需配置覆盖 `preserved_keys` 的行策略或显式确认豁免与原因），审批通过后执行发布结算、热重载并写入 D8 双主体 `config_change_log`。身份缺失返回 401。若返回 `503 staging_approval_audit_pending`，批准结果已保存，重试仅修复原审批审计。若返回 `400 staging_submission_audit_pending`，请原提交者按原键补齐审计。若返回 `400 staging_batch_incomplete`，须另键提交完整替代包。出现 `staging_batch_not_approvable` 时核对拒绝记录及未完成的结算状态。 |
+| `/api/admin/data-modeling/status` | GET | 只读薄异步状态端点（REQ-0250 I3）：`enabled=false` 返回 `404 DATA_MODELING_MODULE_DISABLED`；开启时返回外部加工任务生命周期阶段、物理新鲜度水位与同步状态列表，本地批次优先关联最近的未拒绝记录。部分产品缺失、外部加工引擎不可达或超时时返回 `engineUnavailable: true` 与状态降级提示，单个产品 404 不触发全局熔断（不影响在线问数与健康探针）。 |
+
+## 数据加工观察接口（REQ-0342）
+
+管理会话 GET，前缀 `/api/admin/data-modeling/observe`。仅开启数据加工模块时注册。只接受本机部署配置的 HTTPS 目标。运行与检查的状态来自观察服务，消费审批取本地批次。详见[功能合同](../../docs/specs/lucy-20261228-modeling-observation-spec.md)。
+
+| 资源 | 读取条件 | 浏览器返回 |
+|---|---|---|
+| `/capabilities` | 已登录、有宿主映射且受权的观察服务可达 | enabled、actions、localActions、leaseId、leaseMs。未开放时无可用权限 |
+| `/scope` | 同一受权会话 | 可见动作与剩余租期。作用域、证书、委托票据均留在服务端 |
+| `/system` | health.read | 组件状态、来源及采集时间 |
+| `/products`、`/products/:product_id` | product.read 和产品授权 | 产品、质量证据、水位。lineage.read 才能读取来源。可核验且本地获权时附 publication |
+| `/runs`、`/runs/:run_id` | 产品权及 run.read | 运行、步骤、尝试。交接单及追踪号筛选另需 events.read |
+| `/runs/:run_id/tasks/:task_id/attempts/:attempt/logs` | 上述运行授权及 log.read，审计可写 | 仅一次尝试的允许模板，级别 all 或 warn_error |
+
+除能力握手外，观察接口使用 `monitor.v1` 的 result、data、page、sources、error 和观测时间，删除提供方 scope 并附本次显示租期。跨页使用原条件和不透明 cursor。搜索词只允许放入 `X-Observe-Search`，按 UTF-8 百分号编码。错误无正文。401 重新登录，403 重新核验，404 不区分不可见和不存在，410 区分日志过期和游标失效，429 与 503 等待冷却，502 表示响应校验失败。读取不能触发送审、重跑或重载。
+
+部署端同时设置 `LUCY_MODULE_DATA_MODELING_ENABLED=true`、`LUCY_OBSERVE_CONFIG` 所指的只读 JSON 文件及独立可写的审计路径。应用需要真实登录会话。示例标识与路径仅作说明。
+
+```json
+{
+  "endpoint": "https://observation:8788",
+  "issuer": "lucy",
+  "audience": "moz-observe",
+  "deploymentId": "demo",
+  "keyFile": "/run/observe/client.key",
+  "certFile": "/run/observe/client.crt",
+  "caFile": "/run/observe/server-ca.crt",
+  "signingKeyFile": "/run/observe/delegation.pkcs8",
+  "auditFile": "/data/lucy/.ktx-ui/observe-audit.jsonl",
+  "users": {
+    "ops_01": {
+      "subject": "ops_01",
+      "accountUid": "replace-with-actual-account-uid",
+      "epoch": 1,
+      "products": ["p012"],
+      "actions": ["product.read", "run.read"]
+    }
+  }
+}
+```
+
+两端分别授予，按交集读取。账号重建需重新绑定不可变 UID。委托使用独立的 RS256 签名密钥和客户端证书。配置更新采用原子替换，每次修改授权递增 epoch。审计路径只允许服务账号写入。关闭模块后重启宿主，旧入口保留返回概览的出口，已发布资产及历史审计保留。
+
+宿主产品列表在 data 中附 publication_counts。仅当首个返回即完整结果、有权读取本地审批且每个产品都具有唯一可核验批次时，由宿主统计 staged 与 published。界面此时可在这份完整快照内筛选。跨页、授权不明、无批次证明或部分结果时为 null，停用该筛选并保留工作台入口。
