@@ -16,6 +16,8 @@
 | 夹具档／复用 | lean，隔离 Docker Compose 复用具名卷，合成分权身份。适用规模回归先 check 再复用，禁止默认重灌。 |
 | 验收 | SC-01～12 · [专项套件](../qa/uat/suites/req0341-mcp-tool-names/suite.md) · [独立终审](../reviews/2026-12-28-req0341-independent-review.md) |
 
+> **[2026-12-28 投入决定](../backlog/entries/REQ-0341-mcp-tool-names.md#来源与背景)**　复用校准复验，停止为原单例改名、改提示或重抽。仅补同候选撤权时序和恢复缺证，保留宿主漏列回归。SC-12 关联 REQ-0345／0346 的已有证据，独立判定。 [验证步骤](../qa/uat/suites/req0341-mcp-tool-names/cases.md#验证边界)
+
 [配对 Spec](../specs/lucy-20261228-req0341-mcp-tool-names-spec.md) · [用例](../qa/uat/suites/req0341-mcp-tool-names/cases.md)
 
 ## 产品取舍

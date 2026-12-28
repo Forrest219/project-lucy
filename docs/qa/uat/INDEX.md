@@ -1,5 +1,7 @@
 # UAT 套件总表（测试台 SOT）
 
+> **2026-12-28 在途交接**　[0341 停止单例驱动的改名与重抽](suites/req0341-mcp-tool-names/cases.md#验证边界)。阶段和跑次按各分支原记录保留。
+
 > 规则：[`docs/governance/DEVELOPMENT.md`](../../governance/DEVELOPMENT.md)「端到端三台账」。勾连总账：[`docs/governance/e2e-ledger.md`](../../governance/e2e-ledger.md)。本文件是 **UAT 结果唯一真实来源**；不改写 Spec 合同状态。约定见 [`CONVENTIONS.md`](CONVENTIONS.md)。
 
 > **环境档位（开跑前选型）**：本机 demo **一栈四档**——**lean**（默认）／**scale**／**target-3m**／**target-10k**。按**最低充分档**选型；万表优先复用本机 Docker／OrbStack named volume（先 `check`，区分数据水位 vs 2C／4Gi 资源 FAIL，勿误重灌）。选型表＝[`scale-baseline.md` §0](scale-baseline.md#0-环境档位选型leanscale)；规则＝[`CONVENTIONS.md`](CONVENTIONS.md)「环境档位选型」。跑次须写明档位与是否复用已有卷；规模用例不得在 lean 上主张 PASS；禁止无故抬档。
