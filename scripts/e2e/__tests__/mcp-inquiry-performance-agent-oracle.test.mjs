@@ -179,3 +179,41 @@ test("unexpected profit on an exact question cannot crash the batch", () => {
   assert.equal(firstVerifiedQuery({ ...r, event: r.events[1] }), false);
   assert.equal(createDemoAgentJudge()(r).reason, "unverified_measure");
 });
+
+test("schema batches only credit a complete ordered list of paired definitions", () => {
+  const [base] = inputs("QB-BIZ-01");
+  const names = ["superstore_orders", "superstore_returns"];
+  const block = (sourceName, extra = {}) => ({
+    type: "text", text: JSON.stringify({ sourceName, yaml: "name: " + sourceName, ...extra })
+  });
+  const run = (args, result, name = "data_schema_get") => {
+    const t = structuredClone(base);
+    t.events[2].input = { connectionId: "demo-mysql", ...args };
+    t.events[2].name = "mcp__lucy__" + name;
+    t.events[3].result = result;
+    return createDemoAgentJudge()(t);
+  };
+  const [a, b] = names.map(n => block(n));
+  for (const key of ["sources", "sourceNames", "source_names"]) {
+    assert.equal(run({ [key]: names }, [a, b]).verdict, "correct");
+    assert.equal(run({ [key]: [names[0]] }, [a], "lucy_read_source").verdict, "correct");
+  }
+  for (const result of [[a], [b, a], [a, b, b], [a, a], [a, { type: "text", text: "{" }],
+    [a, block(names[1], { yaml: "name: [" })], [a, block(names[1], { yaml: "plain" })],
+    [a, block(names[1], { yaml: "name: superstore_orders" })],
+    [a, block(names[1], { yaml: "name: superstore_returns\nname: superstore_returns" })],
+    [a, block(names[1], { error: true })], [a, block(names[1], { yaml: " " })],
+    [a, block(names[1], { connectionId: "other" })], [a, { ...b, type: "image" }]]) {
+    assert.equal(run({ sources: names }, result).reason, "unverified_schema");
+  }
+  for (const extra of [{ sourceName: names[0] }, { source: names[0] }, { source_names: names },
+    { view: "freshness_only" }, { connectionId: "other" }, { connection_id: "other" }, { connection: "other" }]) {
+    assert.equal(run({ sources: names, ...extra }, [a, b]).reason, "unverified_schema");
+  }
+  assert.equal(run({ sources: [names[0], names[0]] }, [a, a]).reason, "unverified_schema");
+  assert.equal(run({ sources: [names[1]] }, [b]).reason, "no_source_receipt");
+  const four = [...names, "a", "b"];
+  assert.equal(run({ sources: four }, four.map(n => block(n))).verdict, "correct");
+  const five = [...four, "c"];
+  assert.equal(run({ sources: five }, five.map(n => block(n))).reason, "unverified_schema");
+});

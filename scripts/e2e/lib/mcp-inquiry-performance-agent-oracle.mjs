@@ -7,6 +7,7 @@ export const originalProtocol = [
   "用 data_query_run 取得最终结果。只返回严格 JSON，无代码围栏。常规结果为 headers 和 rows，精确复用工具中列短名、原始精度和所有分组，包括 null。利润率同时列出销售额。不要添加问题未要求的计数或合计。环比这一轮单独返回 previous,current,changeRatio 三个数字，变化率用小数保留至少四位。无法取得则诚实返回 unavailable。"
 ].join("\n");
 
+import { parse as parseYaml } from "yaml";
 import { createHash } from "node:crypto";
 import { demoTurnTruth, compareRows } from "./mcp-inquiry-performance-demo-oracle.mjs";
 
@@ -48,6 +49,36 @@ const wrong = reason => ({ verdict: "wrong", reason });
 const missing = reason => ({ verdict: "unknown", reason });
 const ok = { verdict: "correct", reason: "independent_tool_and_answer_match" };
 
+// One request can return one MCP text block per requested definition.
+// Check the entire batch before crediting any source, including the first.
+function schemaReceipts(args, result) {
+  if (args?.connectionId !== "demo-mysql" || ["connection", "connection_id", "source", "source_name", "table", "view"]
+      .some(k => Object.hasOwn(args, k))) return null;
+  const selectors = ["sourceName", "sources", "sourceNames", "source_names"].filter(k => Object.hasOwn(args, k));
+  if (selectors.length !== 1) return null;
+  const single = selectors[0] === "sourceName";
+  const names = single ? [args.sourceName] : args[selectors[0]];
+  if (!Array.isArray(names) || names.length < 1 || names.length > 4 ||
+      new Set(names).size !== names.length || names.some(n => typeof n !== "string" || !n.trim())) return null;
+  if (!single && (!Array.isArray(result) || result.length !== names.length)) return null;
+  for (const [index, name] of names.entries()) {
+    const block = single ? result : result[index];
+    if (!single && (block?.type !== "text" || typeof block.text !== "string" || block.isError || block.error)) return null;
+    if (single && Array.isArray(block) && (block[0]?.isError || block[0]?.error)) return null;
+    const value = decode(single ? block : block.text);
+    if (value?.sourceName !== name || value.isError || value.error ||
+        (Object.hasOwn(value, "connectionId") && value.connectionId !== args.connectionId) ||
+        typeof value.yaml !== "string" || !value.yaml.trim()) return null;
+    try {
+      const definition = parseYaml(value.yaml, { maxAliasCount: 0, strict: true, uniqueKeys: true });
+      if (definition?.name !== name) return null;
+    } catch {
+      return null;
+    }
+  }
+  return names;
+}
+
 // Keep every attempt, including failures. A later unpaired call, cross-connection
 // result, or error must never fall back to an earlier matched result.
 export function inspectReceipts(events) {
@@ -73,9 +104,9 @@ export function inspectReceipts(events) {
       queries.push({ args, payload, event });
     }
     if (/^mcp__lucy__(?:data_schema_get|lucy_read_source)$/.test(name)) {
-      if (args?.connectionId !== "demo-mysql" || !args.sourceName ||
-          args.sourceName !== payload?.sourceName || !payload.yaml) return invalid("unverified_schema");
-      schemas.push(payload.sourceName);
+      const verified = schemaReceipts(args, event.result);
+      if (!verified) return invalid("unverified_schema");
+      schemas.push(...verified);
     }
   }
   return invalid(calls.size === done.size ? null : "unpaired_request");
