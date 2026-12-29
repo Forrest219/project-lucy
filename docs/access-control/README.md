@@ -18,6 +18,8 @@
 
 ## 0. 定位
 
+[v0.50.0 企业 OIDC 与 OAuth 统一架构](enterprise-oauth-architecture.md) · [REQ-0362](../backlog/entries/REQ-0362-enterprise-oauth.md) · Lucy × Moz v1.0 定稿，未授权开发。
+
 本目录是 **访问权限（Access Control）域档案**，不是独立代码模块的 `*/docs/`。
 
 | 放这里 | 不放这里 |
