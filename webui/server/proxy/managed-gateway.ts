@@ -81,7 +81,7 @@ export async function managedStagingBase() {
     async hasPendingIntent(query, existing) {
       const { getOpsDatabase, operationKey, loadOperationRow } = await import("../ops/ops-idempotency.js");
       const { pendingManagedSwitch } = await import("../modules/data-modeling/managed/switch.js");
-      const db = await getOpsDatamanagedStagingBase();
+      const db = await getOpsDatabase();
       if (pendingManagedSwitch(db, query)) return true;
       if (existing) return false;
       const row = loadOperationRow(db,operationKey(query.idempotency_key,tools[0]));
