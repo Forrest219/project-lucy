@@ -20,6 +20,7 @@
 | 0.45.0 L38、40、54、84、86、97 的原 W1／W2／W3 | 12 月 28 日已将 0199、0116、0198 Phase 1 调至 0.46，0198 只列弹性目标。030-025 仍归本期。前置依赖按自身合同核对 | [AI 路线图头部批准记录](../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md) |
 | 0.45.0 范围单未列 REQ-0207，开发分支曾列核心及发版阻断项 | 2026-12-28 委托人批准移出 0.45 核心和验收分母，解除该项发版阻断。0.46 仅验证与修复，0.47 为 P1 核心候选。保留原失败及独立 MIP 门禁 | [0207](entries/REQ-0207-domestic-dashboard-api-data-assessment.md) · [版本规划](../roadmap/README.md#req0207) |
 | 0.50.0 L17、26 的 Phase 1 自动顺延备选 | 旧条件失效。0.50 只列 Phase 2 固化语义端点规划，须另立 Spec。后续调整另行审批 | [0198](entries/REQ-0198-governed-semantic-data-api.md) |
+| 0.50.0 原范围单未列企业 OAuth | 2026-12-29 委托人指定 Lucy × Moz 企业 OAuth 与主流 OIDC 兼容为 0.50 核心规划。仅需求与设计，开发、验收及发布另行决定。既有范围不变，实施容量待评估 | [0362](entries/REQ-0362-enterprise-oauth.md) |
 
 <a id="offline-20261228"></a>
 ### 非核心范围勘误
@@ -80,6 +81,7 @@
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
 | REQ-0363 | LUCY-057 | 事故修复 | P0（不入既有核心分母） | 语义资产完整性、逐源装载与故障恢复 | S1｜ | v0.45.1 | [正文](entries/REQ-0363-semantic-source-recovery.md) · [Spec](../specs/lucy-20261229-semantic-source-recovery-spec.md) · [Plan](../plans/lucy-20261229-semantic-source-recovery-plan.md) · [UAT](../qa/uat/suites/req0363-semantic-source-recovery/suite.md) |
+| REQ-0362 | — | 需求 | 核心（优先级待定） | 企业 OIDC 单点登录与 MCP OAuth 授权、双向服务身份 | S2｜ | v0.50.0 | [正文](entries/REQ-0362-enterprise-oauth.md) · [架构](../access-control/enterprise-oauth-architecture.md) · [Spec](../specs/lucy-20261229-enterprise-oauth-spec.md) · [Plan](../plans/lucy-20261229-enterprise-oauth-plan.md) · [终审](../reviews/2026-12-29-enterprise-oauth-final-review.md) · Moz US-058～060 |
 | REQ-0360 | — | 工程维护 | P1 | 语义作者套件离线质量审查与业务规程生成 | S5｜ | v0.45.1 | [正文](entries/REQ-0360-author-quality.md) · [版本联验](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#author-joint) · [Spec](../specs/lucy-20261229-author-quality-spec.md) · [Plan](../plans/lucy-20261229-author-quality-plan.md) |
 | REQ-0359 | — | 需求 | 待评估（不入既有核心分母） | 维度值按需检索与短名消歧 | S2｜ | v0.45.1 | [正文](entries/REQ-0359-dimension-value-discovery.md) · LUCY-056 · [Spec](../specs/lucy-20261229-dimension-value-discovery-spec.md) · [Plan](../plans/lucy-20261229-dimension-value-discovery-plan.md) · [UAT](../qa/uat/suites/req0359-dimension-value-discovery/suite.md) · [专题边界](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r359) |
 | REQ-0358 | — | 需求 | 待评估（不入既有核心分母） | 非空查询未覆盖目标时的结论边界 | S2｜ | v0.45.1 | [正文](entries/REQ-0358-nonempty-result-coverage.md) · LUCY-056 · [Spec](../specs/lucy-20261229-nonempty-result-coverage-spec.md) · [Plan](../plans/lucy-20261229-nonempty-result-coverage-plan.md) · [UAT](../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · [专题边界](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r358) |

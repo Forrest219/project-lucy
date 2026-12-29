@@ -9,6 +9,15 @@
       "tier": "strict",
       "mip": {"status": "linked", "reason": "执行层重载、逐源确认与明细权威影响共享查询路径，需验证读源、查询及故障恢复的专项性能。"}
     },
+    "UAT-SUITE-REQ0362-ENTERPRISE-OAUTH": {
+      "dir": "req0362-enterprise-oauth",
+      "faces": ["webui", "mcp", "api"],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "企业 OAuth 涉及 MCP 请求准入、权限重验与撤权。验收须关联专项 MIP，同栈同用户同题对照静态凭据与 OAuth 的握手、问询和换钥耗时。"
+      }
+    },
     "UAT-SUITE-REQ0252-CATALOG-FILTER-AND-CURSOR": {
       "dir": "req0252-catalog-filter-and-cursor",
       "faces": ["mcp"],

@@ -172,6 +172,7 @@
 
 | 文档 | 用途 |
 |---|---|
+| [企业 OIDC 与 MCP OAuth 授权](specs/lucy-20261229-enterprise-oauth-spec.md) | REQ-0362 · v0.50.0 核心规划 · [统一架构](access-control/enterprise-oauth-architecture.md) · [Plan](plans/lucy-20261229-enterprise-oauth-plan.md) · [终审](reviews/2026-12-29-enterprise-oauth-final-review.md) · S2，未授权开发 |
 | [产品架构框架与roadmap对齐](roadmap/lucy-20261212-product-architecture-framework.md) | REQ-0258；v1.0，Codex CLI R2 READY设计基线已发布。总纲分工、三个共同接口、六条架构协作规则及roadmap／专项设计映射；各总纲原批准范围分别保留。 |
 | [权限与授权体系总纲](design/design-2026-12-12-permission-authorization-architecture-spec.md) | REQ-0258；12组跨域授权规则、职责正文、知识／数据／工具关系、撤权与恢复、规则归属及冲突处理；[设计核对](reviews/2026-12-12-permission-authorization-blueprint-review.md)。v1.0设计基线已发布（Codex CLI R2 READY），运行实现按专项承接。 |
 | [MCP 能力体系总纲（L0–L4）](design/design-2026-12-11-mcp-capability-architecture-spec.md) | v0.10-draft；含四类核心用户、八个工作故事与十六项场景式异议回应。2026-12-12 三档角色及职责分工已批准（迁入权限总纲§3）；2026-12-17 委托人批准将 `REQ-0264`／`REQ-0175` 推迟至 `v0.44.0`，并确认将 `REQ-0252`／`REQ-0200`／`REQ-0205` 提前至 `v0.44.0`、拍板 ADR-01～04 及默认 `canonical` 无感升级裁决（ADJ-004／005）；后继 [REQ-0251](backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md) 与 `REQ-0262` 留 `v0.45.0`（均 S1 草案）；未获运行开发授权，职责包 WebUI 隔离未实现。 |
@@ -491,6 +492,7 @@
 
 | 文档 | 用途 |
 |---|---|
+| [企业身份接入与切换核对单](runbooks/enterprise-oauth-onboarding.md) | REQ-0362 · v0.50.0 接入核对单已定稿，未演练 |
 | `runbooks/admin-guide.md` | 部署、配置、运维、升级 |
 | `user-guide.md` | 业务用户如何提受治理的数据问题 |
 | `runbooks/agent-integration-guide.md` | MCP endpoint / bearer token / 客户端配置 |
