@@ -342,6 +342,7 @@ async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOu
         fingerprintPre.push(result.value);
       }
     }
+    if (deps.signal?.aborted) return { ok: false, reason: "request_aborted" };
     const ktxInfo = await statImpl(ktxPath);
     ktxPre = { relative: "ktx.yaml", mtimeMs: ktxInfo.mtimeMs, size: ktxInfo.size };
   } catch {
@@ -375,6 +376,7 @@ async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOu
     }
   }
 
+  if (deps.signal?.aborted) return { ok: false, reason: "request_aborted" };
   let ktxBytes: Buffer;
   try {
     ktxBytes = await readFileImpl(ktxPath);
@@ -501,9 +503,11 @@ async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOu
       if (checks.some(check => check.status === "rejected" || !check.value)) return mismatch;
       for (const { relative } of batch) fingerprint.update(`${relative}\0${digests.get(relative)}\n`);
     }
+    if (deps.signal?.aborted) return { ok: false, reason: "request_aborted" };
     const ktxInfo = await statImpl(ktxPath);
     if (ktxInfo.mtimeMs !== ktxPre.mtimeMs || ktxInfo.size !== ktxPre.size
       || sha256(await readFileImpl(ktxPath)) !== ktxDigest) return mismatch;
+    if (deps.signal?.aborted) return { ok: false, reason: "request_aborted" };
     const filesAfter = await listYamlFiles(deps.semanticLayerDir);
     if (filesAfter.length !== files.length || filesAfter.some((file, index) => file !== files[index])
       || baseline !== await publishRevision(deps.projectRoot)

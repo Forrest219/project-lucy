@@ -382,6 +382,24 @@ describe("REQ-0282 SC-01 coherent same-generation bundle", () => {
     expect({ active, mixed, drained }).toEqual({ active: 0, mixed: false, drained: true });
   });
 
+  it.each([1, 2])("stops before reading ktx.yaml when cancelled inside catalog pass %i", async pass => {
+    const root = await fixture();
+    const cancel = new AbortController();
+    let catalogReads = 0, configReads = 0, exposures = 0;
+    const outcome = await acquireCoherentReadSourceBundle({
+      ...root, signal: cancel.signal,
+      loadFieldExposure: async () => { exposures++; return bootstrapEmptyServingGeneration(); },
+      readFileImpl: (async (file: Parameters<typeof readFile>[0]) => {
+        const bytes = await readFile(file);
+        if (String(file).endsWith("ktx.yaml")) configReads++;
+        else if (++catalogReads === pass) cancel.abort();
+        return bytes;
+      }) as typeof readFile
+    });
+    expect(outcome).toEqual({ ok: false, reason: "request_aborted" });
+    expect({ catalogReads, configReads, exposures }).toEqual({ catalogReads: pass, configReads: pass - 1, exposures: 1 });
+  });
+
   it("rejects a disappearing ktx.yaml even if the same file is back at the post fence", async () => {
     const root = await fixture();
     const outcome = await acquireCoherentReadSourceBundle({
