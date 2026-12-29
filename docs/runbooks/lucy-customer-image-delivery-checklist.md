@@ -16,7 +16,7 @@
 
 ## A. 开工前
 
-- [ ] 运行 plan 与 preflight。版本、独立 Chart 版本、全 SHA、KTX 与实际来源一致，工作区干净，帮助白名单和 .dockerignore 合格。
+- [ ] 运行 plan 与 preflight。版本、独立 Chart 版本、全 SHA、KTX 与实际来源一致；4 个 `deploy/k8s/examples/instance.*.example.json` 的 `values.lucy.version` 等于本次产品版本；工作区干净，帮助白名单和 .dockerignore 合格。
 - [ ] 查重本地制品、公共仓两个 tag 和 Release。核实旧版基线及备份可恢复，固定环境和性能阈值。核实工具、空间、原生验收机，禁止修改其他会话。
 - [ ] **正式生成镜像前确认**。未获委托人确认停止。仅授权构建时，完成镜像验收及登记后停止。
 

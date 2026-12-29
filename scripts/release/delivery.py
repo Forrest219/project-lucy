@@ -20,6 +20,12 @@ PLATFORM = "linux/amd64"
 MAX_SIZE = 2 ** 31
 GATES = ("G0", "G1", "G2", "G3", "G4", "G4b", "G4c", "G4d", "G6", "G8", "H1", "H3", "H4")
 DIGEST = r"sha256:[a-f0-9]{64}"
+INSTANCE_EXAMPLES = (
+    "deploy/k8s/examples/instance.install.http.example.json",
+    "deploy/k8s/examples/instance.install.https.example.json",
+    "deploy/k8s/examples/instance.upgrade.http.example.json",
+    "deploy/k8s/examples/instance.upgrade.https.example.json",
+)
 
 
 def require(ok, reason):
@@ -56,6 +62,14 @@ def field(path, key):
     return values[0]
 
 
+def require_instance_example_versions(version):
+    for relative in INSTANCE_EXAMPLES:
+        path = ROOT / relative
+        require(path.is_file(), f"missing {relative}")
+        actual = json.loads(path.read_text(encoding="utf-8")).get("values", {}).get("lucy", {}).get("version")
+        require(actual == version, f"{relative} lucy.version={actual!r} does not match VERSION={version}")
+
+
 def plan(version, commit, revision):
     require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version), "expected X.Y.Z")
     require(re.fullmatch(r"[0-9a-f]{8,40}", commit), "expected 8-40 lowercase hex commit")
@@ -66,6 +80,7 @@ def plan(version, commit, revision):
             "commit does not identify checked-out HEAD")
     require((ROOT / "VERSION").read_text().strip() == version == field(ROOT / CHART / "Chart.yaml", "appVersion"),
             "VERSION / Chart.appVersion mismatch")
+    require_instance_example_versions(version)
     require(output("git", "-c", "core.abbrev=8", "rev-parse", "--short", "HEAD") == full[:8],
             "short SHA collision")
     return dict(schemaVersion=1, version=version, commit=full, revision=revision,

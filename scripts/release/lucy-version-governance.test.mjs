@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -9,7 +9,8 @@ import {
   collectVersionGovernanceErrors,
   hasCurrentChartRow,
   isCustomerImageRefForVersion,
-  isReleaseTagForVersion
+  isReleaseTagForVersion,
+  INSTANCE_EXAMPLE_PATHS
 } from "./lucy-version-governance.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -55,6 +56,37 @@ test("release tag accepts exact product releases and immutable customer tags", (
 test("all committed Lucy version projections match VERSION", () => {
   const result = collectVersionGovernanceErrors();
   assert.deepEqual(result.errors, []);
+});
+
+test("customer K8s instance examples project VERSION into lucy.version", () => {
+  assert.equal(INSTANCE_EXAMPLE_PATHS.length, 4);
+  for (const relativePath of INSTANCE_EXAMPLE_PATHS) {
+    const sample = JSON.parse(readFileSync(path.join(ROOT, relativePath), "utf8"));
+    assert.equal(sample.values?.lucy?.version, REPO_VERSION, relativePath);
+  }
+  const result = collectVersionGovernanceErrors();
+  assert.equal(
+    result.errors.some((error) => /instance\.(install|upgrade)\.(http|https)\.example\.json/.test(error)),
+    false,
+    result.errors.join("\n")
+  );
+});
+
+test("stale customer K8s instance example lucy.version fails version governance", () => {
+  const relativePath = INSTANCE_EXAMPLE_PATHS[0];
+  const file = path.join(ROOT, relativePath);
+  const original = readFileSync(file, "utf8");
+  try {
+    writeFileSync(file, original.replace(`"version": "${REPO_VERSION}"`, `"version": "${WRONG_VERSION}"`));
+    const result = collectVersionGovernanceErrors();
+    assert.equal(
+      result.errors.some((error) => error.includes(relativePath) && error.includes(WRONG_VERSION)),
+      true,
+      result.errors.join("\n")
+    );
+  } finally {
+    writeFileSync(file, original);
+  }
 });
 
 test("identity surfaces that lagged the 0.30 open must stay aligned with VERSION", () => {

@@ -27,7 +27,7 @@ npm run delivery -- plan "$VERSION" "$COMMIT" "$REV"
 npm run delivery -- preflight "$VERSION" "$COMMIT" "$REV"
 ```
 
-`plan` 只读，不会访问 Docker、网络或列举既有制品。`preflight` 另查干净树、文档排除、帮助文件和工具是否在 PATH。另按清单确认原生 amd64 验收机、空间、Docker context、构建器与版本、当前 Latest、升级回退条件。Mac 使用 stock bash 3.2，需安装 Python 3.9+、Node/npm、Docker buildx、Helm、kubectl、sha256sum，按需准备 kind、openssl、gh。脚本检查不能代替人工环境核验。
+`plan` 只读，不会访问 Docker、网络或列举既有制品。它同时核对其 VERSION、Chart.appVersion，以及 4 个 `deploy/k8s/examples/instance.*.example.json` 的 `values.lucy.version` 必须等于本次产品版本。`preflight` 另查干净树、文档排除、帮助文件和工具是否在 PATH。另按清单确认原生 amd64 验收机、空间、Docker context、构建器与版本、当前 Latest、升级回退条件。Mac 使用 stock bash 3.2，需安装 Python 3.9+、Node/npm、Docker buildx、Helm、kubectl、sha256sum，按需准备 kind、openssl、gh。脚本检查不能代替人工环境核验。
 
 **停止点**：报告全 SHA、tag、修订、目标平台、构建器、已知风险和拟执行动作，等待委托人明确同意正式生成镜像。记录原文、操作者、时间和授权范围。确认参数只用于防止误操作，不能代替授权。不得将构建授权扩展为封包、推送、上传或服务器操作授权。
 

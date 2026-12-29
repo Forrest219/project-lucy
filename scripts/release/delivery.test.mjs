@@ -29,6 +29,12 @@ function fixture(t) {
   put("docs/user-guide/a", "help");
   put("deploy/k8s/helm/lucy/Chart.yaml", 'version: 1.2.3\nappVersion: "9.8.7"\n');
   put("deploy/k8s/helm/lucy/values.yaml", '  bundledKtxVersion: "0.16.0"\n');
+  const instanceExample = (intent, access) => JSON.stringify({
+    schemaVersion: 1, intent, access, values: { lucy: { version } }
+  });
+  for (const [intent, access] of [["install", "http"], ["install", "https"], ["upgrade", "http"], ["upgrade", "https"]]) {
+    put(`deploy/k8s/examples/instance.${intent}.${access}.example.json`, instanceExample(intent, access));
+  }
   mkdirSync(join(dir, "scripts/release"), {recursive:true});
   cpSync(join(root, "scripts/release/delivery.py"), join(dir, "scripts/release/delivery.py"));
   for (const tool of ["node", "npm", "sha256sum", "kubectl"]) put("bin/"+tool, "#!/bin/sh\nexit 95\n");
@@ -101,6 +107,13 @@ test("stable identity, strict inputs, no implicit execution", t => {
     run(["plan", version, sha, bad], /delivery stopped/);
   run(["plan", "1.0.0", sha, rev], /mismatch/);
   run(["plan", version, "deadbeef", rev], /commit/);
+  put("deploy/k8s/examples/instance.upgrade.http.example.json", JSON.stringify({
+    schemaVersion: 1, intent: "upgrade", access: "http", values: { lucy: { version: "0.42.0" } }
+  }));
+  run(["plan", version, sha, rev], /instance\.upgrade\.http\.example\.json lucy\.version/);
+  put("deploy/k8s/examples/instance.upgrade.http.example.json", JSON.stringify({
+    schemaVersion: 1, intent: "upgrade", access: "http", values: { lucy: { version } }
+  }));
   for (const step of ["build", "package"])
     run([step, version, sha, rev], /confirmation/);
   run(["build", version, sha, rev, "--confirm", sha+":20260102-r2"], /confirmation/);

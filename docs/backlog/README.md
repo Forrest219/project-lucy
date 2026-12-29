@@ -40,6 +40,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0306 | — | 工程治理 | P1（下次客户出包前合入 `main`；不入既有核心分母） | 客户 K8s 实例样例 lucy.version 纳入版本门禁 | S3｜ | — | [正文](entries/REQ-0306-k8s-instance-example-version-gate.md) · [Spec](../specs/lucy-20261223-req0306-k8s-instance-example-version-gate-spec.md) v1.0 · [Plan](../plans/lucy-20261223-req0306-k8s-instance-example-version-gate-plan.md) v1.0 · [错题](../lessons/2026-12-23-k8s-instance-example-version-drift.md)；2026-12-23 由 `20261222-r1` 封包失败复盘入池；同日委托人明示「先修门禁和规范，暂不出包」，授予 S3 开发授权；≠ 可上线 |
 | REQ-0303 | — | 体验修复 | P3（待排期；不入既有核心分母） | 事件循环卡顿抓拍区分宿主挂起 | S0｜ | — | [正文](entries/REQ-0303-event-loop-stall-host-suspend-disambiguation.md)；2026-12-22 由 REQ-0297 UAT 观察项登记入池；未立 Spec，未获开发授权 |
 | REQ-0302 | — | 体验修复 | P2（待排期；不入既有核心分母） | 新建连接遇执行层重载 503 后策略未重编译 | S0｜ | — | [正文](entries/REQ-0302-connection-create-policy-lag-after-reload-503.md)；2026-12-22 由 REQ-0296 `AAGC-07` UAT 观察项登记入池；未立 Spec，未获开发授权 |
 | REQ-0301 | — | 需求 | P1（待排期；不入既有核心分母） | 调用审计增强读（traceSchema=1）移出主线程 | S0｜ | — | [正文](entries/REQ-0301-audit-trace-read-off-main-thread.md)；2026-12-22 由 REQ-0296 规模臂 UAT（`AAGC-04` 页面真实路径）登记入池，委托人同日决定另立；未立 Spec，未获开发授权 |

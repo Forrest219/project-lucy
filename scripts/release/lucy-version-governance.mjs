@@ -7,6 +7,12 @@ import { runHandbookBaseline } from "./handbook-baseline.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const PRODUCT_VERSION_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+export const INSTANCE_EXAMPLE_PATHS = [
+  "deploy/k8s/examples/instance.install.http.example.json",
+  "deploy/k8s/examples/instance.install.https.example.json",
+  "deploy/k8s/examples/instance.upgrade.http.example.json",
+  "deploy/k8s/examples/instance.upgrade.https.example.json"
+];
 
 function read(relativePath) {
   return readFileSync(path.join(ROOT, relativePath), "utf8");
@@ -97,6 +103,10 @@ export function collectVersionGovernanceErrors() {
     )],
     ["values lucy.version", String(helmValues.lucy?.version)],
     ["values image.tag", String(helmValues.image?.tag)],
+    ...INSTANCE_EXAMPLE_PATHS.map((relativePath) => [
+      `${relativePath} lucy.version`,
+      String(readJson(relativePath)?.values?.lucy?.version)
+    ]),
     ["Vite fallback", firstMatch(viteConfig, /return "([0-9]+\.[0-9]+\.[0-9]+)";/, "Vite fallback")],
     ["server fallback", firstMatch(serverResolver, /const FALLBACK = "([0-9]+\.[0-9]+\.[0-9]+)";/, "server fallback")],
     ["client fallback", firstMatch(clientVersion, /const FALLBACK = "([0-9]+\.[0-9]+\.[0-9]+)";/, "client fallback")]

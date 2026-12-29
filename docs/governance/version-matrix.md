@@ -58,7 +58,7 @@ Lucy versions use numeric `X.Y.Z` syntax so npm, Helm, and container tooling can
 
 Product versions and deployment artifacts are independently versioned. Docker, Helm Chart, pure Manifest and other delivery paths for the same product contents share one Lucy product version; Chart, image tag, delivery-package revision and bundled KTX identities do not fork that product line. Each artifact records its own support and gate status. See `AGENTS.md` “部署方式与版本制品解耦（全局原则）”.
 
-**SSOT:** edit repo-root `VERSION` first, then align `package.json` + `package-lock.json`, `Dockerfile` `ARG LUCY_VERSION` default, Helm `appVersion` + `lucy.version` + default `image.tag`, and the guarded WebUI fallbacks. Run `npm run lint:version`; release/build jobs must fail when any projection, image tag, or embedded image environment differs. Customer image tag format:
+**SSOT:** edit repo-root `VERSION` first, then align `package.json` + `package-lock.json`, `Dockerfile` `ARG LUCY_VERSION` default, Helm `appVersion` + `lucy.version` + default `image.tag`, the guarded WebUI fallbacks, and the four customer instance samples `deploy/k8s/examples/instance.install.http.example.json`, `instance.install.https.example.json`, `instance.upgrade.http.example.json`, and `instance.upgrade.https.example.json` (`values.lucy.version`). Run `npm run lint:version`; release/build jobs must fail when any projection, image tag, or embedded image environment differs. Delivery-only repairs to those instance samples must return to `main`; leaving them only on a packaging branch lets the next product bump start from a stale sample. Customer image tag format:
 
 `project-lucy:customer-amd64-<LUCY_VERSION>-<YYYYMMDD>-<gitSha>`
 
