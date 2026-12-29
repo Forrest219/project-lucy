@@ -7,7 +7,7 @@
 | 优先级 | 待评估，不入既有核心分母 |
 | 阶段 | S0｜待证 |
 | 目标版本 | — |
-| 授权边界 | 2026-12-29 委托人仅授权案例归档和登记。未立项、未排期、未授权开发。 |
+| 授权边界 | 2026-12-29 先登记两案，随后委托人授权合并取证并做专题方案设计。未立项、未排期、未授权开发或运行验收。 |
 
 ## 来源与背景
 
@@ -29,6 +29,8 @@
 
 [REQ-030-018](../../specs/lucy-20261107-empty-result-next-step-guidance-spec.md) 处理空返回，[REQ-030-022](../../specs/lucy-20261107-answer-verifiability-spec.md) 披露已执行查询，[REQ-TE-006](../../plans/lucy-20261115-post-030-trust-evidence-requirement-pool.md#req-te-006按用途是否够用规则证据) 关注用途规则。这里补非空结果对目标组合及结论的支持范围。不承诺审查宿主最终文本，不强制每题遍查所有来源。
 
-## 关联
+## 专题分工
 
-[常青需求池](../README.md) · [台账勾连](../../governance/e2e-ledger.md) · [REQ-0357 候选来源发现](REQ-0357-business-source-discovery.md)
+成功且确实 0 行走 [REQ-0356](REQ-0356-empty-result-field-guidance.md)。非空但缺目标、只返回计数 0 或字段为空由本条判断。确需另选来源或核对同名多码时分别参考 [REQ-0357](REQ-0357-business-source-discovery.md)、[REQ-0359](REQ-0359-dimension-value-discovery.md)，不自动跨源补查。
+
+[本条边界](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r358) · [联合验证 V4 及共用反例](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) · [Comate 20525](REQ-0223-data-qa-regression-gate.md#comate-20525) · [KSCC LUCY-056](REQ-0223-data-qa-regression-gate.md#lucy-056) · [常青需求池](../README.md) · [台账勾连](../../governance/e2e-ledger.md)

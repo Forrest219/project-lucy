@@ -7,7 +7,7 @@
 | 优先级 | 待评估，不入既有核心分母 |
 | 阶段 | S0｜待证 |
 | 目标版本 | — |
-| 授权边界 | 2026-12-29 委托人仅授权案例归档和登记。未立项、未排期、未授权开发。 |
+| 授权边界 | 2026-12-29 先登记两案，随后委托人授权合并取证并做专题方案设计。未立项、未排期、未授权开发或运行验收。 |
 
 ## 来源与背景
 
@@ -28,6 +28,8 @@
 
 [REQ-0335](REQ-0335-dimension-value-listing-degradation.md) 已结案，涉及明细不可用时自动降级。本案三次明细均可用，保留原结案和 REQ-0124 D2，不改无度量查询默认粒度或自动注入分组。不预设新索引、新接口或跨源值字典。
 
-## 关联
+## 专题分工
 
-[常青需求池](../README.md) · [台账勾连](../../governance/e2e-ledger.md) · [REQ-0357 候选来源发现](REQ-0357-business-source-discovery.md)
+[REQ-0357](REQ-0357-business-source-discovery.md) 定位来源，本条只在已授权字段中按需找值。[REQ-0356](REQ-0356-empty-result-field-guidance.md) 可提示检查字段，不因此额外读取真实值。不同列中分别找到候选不足以证明组合存在，见 [REQ-0358](REQ-0358-nonempty-result-coverage.md)。
+
+[本条边界](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r359) · [联合验证 V2 及共用反例](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) · [Comate 20525](REQ-0223-data-qa-regression-gate.md#comate-20525) · [KSCC LUCY-056](REQ-0223-data-qa-regression-gate.md#lucy-056) · [常青需求池](../README.md) · [台账勾连](../../governance/e2e-ledger.md)

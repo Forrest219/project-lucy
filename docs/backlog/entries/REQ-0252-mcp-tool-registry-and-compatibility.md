@@ -21,6 +21,8 @@
 - 证据：目录无参成功（188911，90,023 字节），客户端两次带 keyword 报 input_invalid，未见对应 Lucy 审计。调查时 0.44.2（6f59e66d6）同机另一身份的 tools/list 显示 data_catalog_list 无属性且禁止额外参数。即使改用合同的 query 也无法通过。主干 21e5b9b0a 的工具投影离线校验同样仅空参通过。另见 data_schema_get 必填 sourceName，单传 sources 数组校验失败，批量读是旁证，原用户没有尝试。
 - 决定：继续跟踪原合同差距，暂不开发。后续按同身份实际 tools/list 校验后再 tools/call，核对 query 过滤、limit／cursor 翻页与 1–4 源批读，保留无参目录和单源读取，验证受限用户不能扩大范围。若仅客户端缓存旧声明则转查客户端。保留原 S5 及历史验收判定。
 
+工具声明与候选发现分开判断。见 [REQ-0357](REQ-0357-business-source-discovery.md) 和[专题 V0、V1](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation)。仅证明分页可用，不能证明自然语言可发现目录后部的相关来源。
+
 ## 期望方向
 
 以稳定 `capability_id` 单一工具注册表统一工具分类、最小主能力准入、预算、问询追踪归因、角色工具双轨配置与协议投影；标准 MCP 会话默认切换至零代号 `canonical` 工具面（保留 `X-MCP-Tool-Profile: legacy` 逃生与 `tools/call` 旧别名兼容），通过 `instructions` 历史规程旧名映射桥、全响应面（含错误与续查恢复回执）工具名同源派生及错误信封 `originLayer` 中性化，确保 P1 问数用户零改配无感升级。

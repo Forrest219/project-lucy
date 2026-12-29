@@ -7,7 +7,7 @@
 | 优先级 | 待评估，不入既有核心分母 |
 | 阶段 | S0｜待证 |
 | 目标版本 | — |
-| 授权边界 | 2026-12-29 委托人仅授权案例归档和登记。未立项、未排期、未授权开发。 |
+| 授权边界 | 2026-12-29 先登记两案，随后委托人授权合并取证并做专题方案设计。未立项、未排期、未授权开发或运行验收。 |
 
 ## 来源与背景
 
@@ -28,6 +28,8 @@
 
 [REQ-030-023](../../specs/lucy-20261107-catalog-business-semantics-spec.md) 首期按名称排序，明确将检索入参及相关排序留作后续（§4.1、D7、O1），[REQ-0227](REQ-0227-bilingual-zh-en-retrieval-recall.md) 管中英召回。这里关注问句相关来源在预算内是否可发现。业务选择留给 [REQ-CAL-001](../../plans/lucy-20261116-post-030-dual-caliber-selection-concept-pool.md#req-cal-001同名异域收入双口径选择试点-mvp-概念)。不扩大权限、不硬编码客户表名、不预定新增工具或排序算法。
 
-## 关联
+## 专题分工
 
-[常青需求池](../README.md) · [台账勾连](../../governance/e2e-ledger.md) · [REQ-0359 维度值发现](REQ-0359-dimension-value-discovery.md)
+先核 [REQ-0252](REQ-0252-mcp-tool-registry-and-compatibility.md) 的工具声明与筛选分页。筛选参数可用后，再看同预算内能否发现适用来源。找到来源后，值歧义交 [REQ-0359](REQ-0359-dimension-value-discovery.md)，用户目标是否被结果覆盖交 [REQ-0358](REQ-0358-nonempty-result-coverage.md)。
+
+[本条边界](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r357) · [联合验证 V1 及共用反例](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) · [Comate 20525](REQ-0223-data-qa-regression-gate.md#comate-20525) · [KSCC LUCY-056](REQ-0223-data-qa-regression-gate.md#lucy-056) · [常青需求池](../README.md) · [台账勾连](../../governance/e2e-ledger.md)

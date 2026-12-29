@@ -19,11 +19,21 @@
   - [REQ-0218](REQ-0218-inquiry-question-capture.md)／[0219](REQ-0219-lucy-io-full-record.md)／[0220](REQ-0220-audit-inquiry-trace-upgrade.md)（v0.45 问询追踪）：服务端留痕。本条是**客户端侧**过程日志（agent 实际调用了什么、被拒在哪一步、绕行与否），二者互补，不重复；待 0219 落地后可再按问询标识对账。
   - `REQ-030-025`（Eval 回归，v0.45）：本条是面向体验的轻量前置门禁，**不替代**该 Eval 体系。
 
+[两案对照与联合验证设计](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation)分开记录自主发现、用户纠正、指定来源后的恢复。以下两案保留各自调用分母和证据等级。
+
+<a id="comate-20525"></a>
+
 ### 2026-12-29 · Comate 问询 20525 补证
 
 - 任务：复核真实客户端查采购折扣时是否在合法路径取得有依据的答案。
 - 证据：受控问询记录含 3 条协议事件及 33 次工具调用。19 次数据查询中 18 次执行成功，10 次空查累计 30.853 秒。工具阶段约 143.27 秒，服务端累计 74.284 秒，间隔不可直接归入模型耗时。目录两次客户端报错无对应服务端记录，客户端另漏记一次 Wiki 搜索。
 - 决定：待证。保留为 [REQ-030-099](../../specs/lucy-20261123-mcp-inquiry-performance-baseline-spec.md) 诊断候选，区分客户端校验、服务端拒绝、正常空查和口径正确性。单次观察不进入正式性能样本、基线或 UAT。
+
+| 事件或客户端步骤 | 可复建条件 | 归属 |
+|---|---|---|
+| 188911、客户端 #5／#6 | 无参目录返回较大，严格校验拒绝带参数请求。分开核实声明、实际请求和能否找到候选 | [REQ-0252](REQ-0252-mcp-tool-registry-and-compatibility.md) 负责工具合同，[REQ-0357](REQ-0357-business-source-discovery.md) 负责候选用途 |
+| 188958、188989、188992 | 同一检索词按内部名查得 0 行，按外部名得 41 行。随后单独查看渠道样本 | [REQ-0356](REQ-0356-empty-result-field-guidance.md) 观察错列后的恢复，[REQ-0359](REQ-0359-dimension-value-discovery.md) 比较定向找值与拉取样本的代价 |
+| 189046、189050 | 调度渠道模糊匹配得 9 行，台账按渠道名得 0 行。未证实名称与编码映射 | [REQ-0358](REQ-0358-nonempty-result-coverage.md) 核对前者能否证明目标，后者单独走空查。联系[业务口径交付](REQ-030-114-query-context-delivery.md#comate-20525) |
 
 <a id="lucy-056"></a>
 
