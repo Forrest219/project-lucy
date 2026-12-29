@@ -3,7 +3,7 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能合同 Spec / v1.0 |
-| 阶段 | S2 |
+| 阶段 | S3 |
 | 稳定 ID | `REQ-0358` |
 | 台账号 | 无 |
 | 验收夹具 | [lean](../qa/uat/suites/req0358-nonempty-result-coverage/fixtures.md) · 复用已有具名卷，小批量自建隔离数据 |
@@ -13,8 +13,8 @@
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–4 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4–6、§8 |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AR-02 · AR-05 · AUTH-02 · AUTH-03 · AUTH-04 · AUTH-06 · AUTH-08 |
-| 状态 | S2｜终稿已确权，设计冻结，待开发授权 |
-| 授权边界 | 2026-12-29 委托人指定 v0.45.1 为发布目标，已完成专题独立终审。未授权开发或运行验收。 |
+| 状态 | S3｜开发授权已获得，第一批开发中，UAT NOT RUN |
+| 授权边界 | 2026-12-29 委托人授权启动 v0.45.1 第一批 REQ-0358，仅限成功非空查询的目标覆盖与结论边界。本次止于 S3，不含 UAT、发布或其他需求。 |
 | 配对 Plan | [Plan](../plans/lucy-20261229-nonempty-result-coverage-plan.md) |
 | 测试台 | [UAT](../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · NOT RUN |
 | 专题 | [专题分工](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r358) · [联合验证 V4](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) · [KSCC 原任务](../backlog/entries/REQ-0223-data-qa-regression-gate.md#lucy-056) |

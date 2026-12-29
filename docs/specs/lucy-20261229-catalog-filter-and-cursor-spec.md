@@ -3,7 +3,7 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能合同 Spec / v1.0 |
-| 阶段 | S2 |
+| 阶段 | S3 |
 | 稳定 ID | `REQ-0252` |
 | 台账号 | 无 |
 | 目标版本 | [v0.45.1](../releases/v0.45.1-scope.md) · 仅目录补修 |
@@ -11,9 +11,9 @@
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2～4 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6、§8 |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AR-02 · AR-05 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 |
-| 状态 | S2｜终稿已确权，设计冻结，待开发授权 |
+| 状态 | S3｜开发授权已获得，第一批开发中，UAT NOT RUN |
 | 独立终审 | [目录补修终审与阻断项复核](../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md) · 2026-12-29 |
-| 授权边界 | 2026-12-29 委托人指定三项纳入 v0.45.1，已完成本次增量独立终审。原版授权不沿用，暂不开发或执行 UAT。 |
+| 授权边界 | 2026-12-29 委托人授权启动 v0.45.1 第一批 REQ-0252，仅限目录参数声明、授权筛选及游标分页。原 S5 及历史验收记录保持不变。本次止于 S3，不含 UAT、发布或其他需求。 |
 | 原版基线 | [原 Spec v1.0](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) §2.2 · [原 S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md) · 原跑次结论保留 |
 | 验收夹具 | [夹具](../qa/uat/suites/req0252-catalog-filter-and-cursor/fixtures.md) · lean 小批量自建，万表用 target-10k 复用已有卷，先 check |
 | 配对 Plan | [目录补修 Plan](../plans/lucy-20261229-catalog-filter-and-cursor-plan.md) |

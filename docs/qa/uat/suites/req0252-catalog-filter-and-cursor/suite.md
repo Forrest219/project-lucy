@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0252-CATALOG-FILTER-AND-CURSOR
 
-REQ-0252 · MCP 目录补修 · 目标版本 v0.45.1 · [S2 独立终审](../../../../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md) · **NOT RUN**
+REQ-0252 · MCP 目录补修 · 目标版本 v0.45.1 · S3 · [S2 独立终审](../../../../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md) · **NOT RUN**
 
 [Spec](../../../../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) · [Plan](../../../../plans/lucy-20261229-catalog-filter-and-cursor-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 

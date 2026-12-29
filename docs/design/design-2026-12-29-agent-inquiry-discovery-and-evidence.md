@@ -4,7 +4,7 @@
 |---|---|
 | 目标版本 | v0.45.1 |
 | 发布范围 | 2026-12-29 委托人指定 REQ-0356、REQ-0357、REQ-0358、REQ-0359 以本版为发布目标。另将 REQ-0252 的三项目录补修纳入[本版范围单](../releases/v0.45.1-scope.md)，其余原版条款不迁入。与 REQ-0360 一并纳入[版本联验](#author-joint)，原五项终审仍按原范围解释。 |
-| 日期与效力 | 2026-12-29 · 0356～0359 均已通过[专题独立终审](../reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md)，进入 S2。0252 目录补修另经[独立终审](../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md)进入 S2，保留原 S5。V0 仍待实测。本版均未授权开发或运行验收。 |
+| 日期与效力 | 2026-12-29 · 0356～0359 均已通过[专题独立终审](../reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md)，进入 S2。0252 目录补修另经[独立终审](../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md)进入 S2，保留原 S5。V0 仍待实测。2026-12-29 第一批仅 0252 目录补修、0358 获开发授权进入 S3。0356、0357、0359 保持 S2，0360 仅保留原离线收口。未授权运行验收。 |
 | 联合复核 | [五项复核记录](../reviews/2026-12-29-agent-inquiry-v0451-joint-review.md) · [授权后的开发顺序](#sequence) · [联合验收计划](#joint-uat) |
 | 需求入口 | [常青需求池](../backlog/README.md) · [REQ-0252 目录](../backlog/entries/REQ-0252-mcp-tool-registry-and-compatibility.md) · [REQ-0357 来源](../backlog/entries/REQ-0357-business-source-discovery.md) · [REQ-0359 值](../backlog/entries/REQ-0359-dimension-value-discovery.md) · [REQ-0356 空结果](../backlog/entries/REQ-0356-empty-result-field-guidance.md) · [REQ-0358 非空结果](../backlog/entries/REQ-0358-nonempty-result-coverage.md) |
 | 适用域 | 消费侧外部 Agent、纯 MCP 问数，涉及产品取舍及已有工具的声明、授权和回执。无 WebUI、导航或部署改动。 |
@@ -164,7 +164,7 @@
 
 **建议同时起步 0252 和 0358。** 前者尽早暴露目录和共享缓存风险，后者用已知来源先约束错误结论。查询侧随后按 0359、0356 的顺序集成。目录侧在 V0 有效后单独推进 0357。若只有一个开发席位，默认按 0252 → 0358 → 0359 → 0356 → 0357 排列。0252 等待环境或实测时可先推进查询侧。
 
-开工时核对[版本线](../governance/DEVELOPMENT.md#trunk-and-release)、[范围单](../releases/v0.45.1-scope.md)、逐项开发授权和测试授权。当前待开线，未获授权。以下为协作建议，不改变需求优先级、阶段或原合同。
+开工时核对[版本线](../governance/DEVELOPMENT.md#trunk-and-release)、[范围单](../releases/v0.45.1-scope.md)、逐项开发授权和测试授权。v0.45.1 已开线，本次以 main 的 6ea011815 为起点，仅启动两条路径的第一步。以下为协作建议，不改变需求优先级、阶段或原合同。
 
 | 顺序 | 进入条件 | 本步交付与交接 | 缺条件时 |
 |---|---|---|---|

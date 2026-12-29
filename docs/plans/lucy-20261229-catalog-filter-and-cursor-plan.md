@@ -10,9 +10,9 @@
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [配对 Spec](../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) · [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2～4 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6、§8 |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AR-02 · AR-05 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 |
-| 状态 | S2｜终稿已确权，设计冻结，待开发授权 |
+| 状态 | S3｜开发授权已获得，第一批开发中，UAT NOT RUN |
 | 独立终审 | [目录补修终审与阻断项复核](../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md) · 2026-12-29 |
-| 授权边界 | 2026-12-29 委托人指定三项纳入 v0.45.1，已完成本次增量独立终审。原版授权不沿用，暂不开发或执行 UAT。 |
+| 授权边界 | 2026-12-29 委托人授权启动 v0.45.1 第一批 REQ-0252，仅限目录参数声明、授权筛选及游标分页。原 S5 及历史验收记录保持不变。本次止于 S3，不含 UAT、发布或其他需求。 |
 | 原版基线 | [原 Spec v1.0](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) §2.2 · [原 S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md) · 原跑次结论保留 |
 | 验收夹具 | [夹具](../qa/uat/suites/req0252-catalog-filter-and-cursor/fixtures.md) · lean 小批量自建，万表用 target-10k 复用已有卷，先 check |
 | 配对 Spec | [目录补修 Spec](../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) |
@@ -25,10 +25,10 @@
 ## 开工前置
 
 1. 复用[差异复核](../reviews/2026-12-29-req0252-catalog-contract-gap-review.md)与[专题前置](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#catalog-prereq)。按本次终审冻结的范围、页长、关键词匹配、游标失效恢复、旧角色资格及拒绝顺序复核目标基线。
-2. 终稿确权后仍须委托人另行授权开发，核对版本线和切版状态。当前没有实现或运行验收授权。不得依赖原版开发授权启动本计划。
+2. v0.45.1 已开线。本次目录补修开发授权已获得，运行验收另行确认。不得沿用原版授权扩大范围。
 3. 获授权后先保存基线原题和合法参数对照。若目标基线已满足某项，只补缺失证据。原词 keyword 的客户端拒绝不能作为合法 query 的回归断言。
 
-## 实施顺序（获授权后）
+## 实施顺序（第一批）
 
 | 顺序与责任 | 改动边界与先行失败断言 | 对应判据 |
 |---|---|---|
