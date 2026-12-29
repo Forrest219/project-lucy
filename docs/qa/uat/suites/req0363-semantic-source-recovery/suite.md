@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0363-SEMANTIC-SOURCE-RECOVERY
 
-REQ-0363 · LUCY-057 · v0.45.1 · S1 · **NOT RUN**。仅登记设计，尚无跑次。
+REQ-0363 · LUCY-057 · v0.45.1 · S2 · **NOT RUN**。仅登记设计，尚无跑次。
 
 [需求与事故来源](../../../../backlog/entries/REQ-0363-semantic-source-recovery.md) · [Spec](../../../../specs/lucy-20261229-semantic-source-recovery-spec.md) · [Plan](../../../../plans/lucy-20261229-semantic-source-recovery-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 
