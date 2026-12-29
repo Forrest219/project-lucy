@@ -844,6 +844,9 @@ ktx_start_daemon() {
   if [[ -n "${KTX_RELOAD_DEADLINE_MS}" ]] && ! ktx_reload_remaining_ms >/dev/null; then return 1; fi
   # Final synchronous shutdown check after deadline helper process returned.
   if ktx_instance_draining || [[ "${KTX_SUPERVISOR_STOP}" -ne 0 ]]; then return 1; fi
+  # Each semantic query starts a Python process. OpenBLAS sees the host CPU
+  # count even under a smaller cgroup quota. Scope the default to KTX children.
+  local -x OPENBLAS_NUM_THREADS="${OPENBLAS_NUM_THREADS:-1}"
   local redact_regex
   redact_regex="$(lucy_uat_log_redact_regex)"
   if [[ "${LUCY_RECOVERY_ONLINE:-0}" == "1" ]]; then

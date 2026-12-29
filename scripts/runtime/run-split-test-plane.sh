@@ -14,6 +14,8 @@ fi
 
 case "${1:-}" in
   ktx-daemon)
+    # Match ktx_start_daemon, including the recovery guardian's child.
+    export OPENBLAS_NUM_THREADS="${OPENBLAS_NUM_THREADS:-1}"
     if [[ "${LUCY_RECOVERY_ONLINE:-0}" == "1" ]]; then
       export KTX_MCP_HOST="${KTX_MCP_HOST:-127.0.0.1}" KTX_MCP_PORT="${KTX_MCP_PORT:-7878}"
       exec node "${LUCY_WEBUI_ROOT:-${LUCY_APP_ROOT:-/app}/webui}/server/recovery/ktx-guard.mjs"

@@ -628,6 +628,36 @@ test("entrypoint supervises a KTX MCP daemon for reload", async () => {
   assert.match(source, /KTX_SUPERVISOR_SELF_PID="\$\{BASHPID:-\$\$\}"/);
 });
 
+test("KTX starts and reloads inherit a scoped OpenBLAS default or the operator override", async () => {
+  const source = await readFile(entrypoint, "utf8");
+  const start = source.match(/ktx_start_daemon\(\) \{[\s\S]*?\n\}/)?.[0];
+  assert.ok(start);
+  for (const threads of [undefined, "3"]) {
+    const result = spawnSync("bash", ["-c", `
+      set -eu
+      KTX_SUPERVISOR_STOP=0 KTX_RELOAD_DEADLINE_MS="" KTX_PID_FILE=/dev/null
+      PROJECT_ROOT=. WEBUI_ROOT=. KTX_MCP_HOST=localhost KTX_MCP_PORT=7878 KTX_INTERNAL_TOKEN=test
+      ktx_instance_draining() { return 1; }
+      lucy_uat_log_redact_regex() { :; }
+      ktx() { printenv OPENBLAS_NUM_THREADS; }
+      node() { printenv OPENBLAS_NUM_THREADS; }
+      ${start}
+      for mode in 0 1; do
+        LUCY_RECOVERY_ONLINE="$mode"
+        ktx_start_daemon
+        wait "$KTX_CHILD_PID"
+        echo "parent=\${OPENBLAS_NUM_THREADS-unset}"
+      done
+    `], {
+      encoding: "utf8",
+      env: { PATH: process.env.PATH, OPENBLAS_NUM_THREADS: threads }
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const expected = [threads ?? "1", `parent=${threads ?? "unset"}`];
+    assert.deepEqual(result.stdout.trim().split("\n"), [...expected, ...expected]);
+  }
+});
+
 test("split test entry uses the static supervisor and keeps legacy tini dispatch", async () => {
   const source = await readFile(entrypoint, "utf8");
   const wrapper = await readFile(path.join(path.dirname(entrypoint), "docker-init.sh"), "utf8");

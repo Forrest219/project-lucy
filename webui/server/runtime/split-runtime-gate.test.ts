@@ -99,6 +99,29 @@ describe("REQ-0171 R2-W1 split runtime gate", () => {
     expect(shellDispatch(runnerSource, env, 42).status).toBe(0);
   });
 
+  it.each([
+    ["ktx-daemon", "0", undefined, "1"],
+    ["ktx-daemon", "1", undefined, "1"],
+    ["ktx-daemon", "0", "3", "3"],
+    ["lucy-control-plane", "0", undefined, "unset"],
+    ["lucy-mcp-proxy", "0", undefined, "unset"]
+  ] as const)("sets OpenBLAS only for %s (recovery %s, override %s)", (plane, recovery, override, expected) => {
+    const run = spawnSync("/bin/bash", ["-c", `
+exec() { printenv OPENBLAS_NUM_THREADS || echo unset; exit 0; }
+cd() { :; }
+${runnerSource}
+`, "split-gate-test", plane], {
+      encoding: "utf8",
+      env: {
+        PATH: process.env.PATH, LUCY_SPLIT_READONLY_TEST: "1", LUCY_SPLIT_RUNTIME: "1",
+        KTX_PROJECT_ROOT: "/test", KTX_INTERNAL_TOKEN: "test", LUCY_RECOVERY_ONLINE: recovery,
+        OPENBLAS_NUM_THREADS: override
+      }
+    });
+    expect(run.status, run.stderr).toBe(0);
+    expect(run.stdout.trim()).toBe(expected);
+  });
+
   // The supervisor only injects --max-old-space-size into a `node` argv[0]; the
   // control plane is launched through this wrapper, so it must apply the budget itself.
   it.each([
