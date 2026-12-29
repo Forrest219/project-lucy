@@ -5,11 +5,11 @@
 | 稳定 ID | REQ-0358 |
 | 类型 | 需求 |
 | 优先级 | 待评估，不入既有核心分母 |
-| 阶段 | S3 |
+| 阶段 | S4.1 |
 | 目标版本 | v0.45.1 |
 | 独立终审 | [专题终审与阻断项复核](../../reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md) · 2026-12-29 |
-| 配套文档 | [Spec](../../specs/lucy-20261229-nonempty-result-coverage-spec.md) · [Plan](../../plans/lucy-20261229-nonempty-result-coverage-plan.md) · [UAT](../../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · NOT RUN |
-| 授权边界 | 2026-12-29 委托人授权启动 v0.45.1 第一批 REQ-0358，仅限成功非空查询的目标覆盖与结论边界。本次止于 S3，不含 UAT、发布或其他需求。 |
+| 配套文档 | [Spec](../../specs/lucy-20261229-nonempty-result-coverage-spec.md) · [Plan](../../plans/lucy-20261229-nonempty-result-coverage-plan.md) · [UAT](../../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · BLOCKED · [第一批跑次](../../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-29-codex-batch1-s4.md) |
+| 授权边界 | 2026-12-29 委托人授权启动 v0.45.1 第一批 REQ-0358，仅限成功非空查询的目标覆盖与结论边界。同日追加授权推进至 S4，限本项运行验收、合同内整改及复验，不含其他需求或发布。 |
 
 ## 来源与背景
 

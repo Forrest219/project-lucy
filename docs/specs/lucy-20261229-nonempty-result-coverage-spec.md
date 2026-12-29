@@ -3,7 +3,7 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能合同 Spec / v1.0 |
-| 阶段 | S3 |
+| 阶段 | S4.1 |
 | 稳定 ID | `REQ-0358` |
 | 台账号 | 无 |
 | 验收夹具 | [lean](../qa/uat/suites/req0358-nonempty-result-coverage/fixtures.md) · 复用已有具名卷，小批量自建隔离数据 |
@@ -13,10 +13,10 @@
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–4 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4–6、§8 |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AR-02 · AR-05 · AUTH-02 · AUTH-03 · AUTH-04 · AUTH-06 · AUTH-08 |
-| 状态 | S3｜开发授权已获得，第一批开发中，UAT NOT RUN |
-| 授权边界 | 2026-12-29 委托人授权启动 v0.45.1 第一批 REQ-0358，仅限成功非空查询的目标覆盖与结论边界。本次止于 S3，不含 UAT、发布或其他需求。 |
+| 状态 | S4.1｜UAT 进行中，首败已复测，必测项部分阻塞 |
+| 授权边界 | 2026-12-29 委托人授权启动 v0.45.1 第一批 REQ-0358，仅限成功非空查询的目标覆盖与结论边界。同日追加授权推进至 S4，限本项运行验收、合同内整改及复验，不含其他需求或发布。 |
 | 配对 Plan | [Plan](../plans/lucy-20261229-nonempty-result-coverage-plan.md) |
-| 测试台 | [UAT](../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · NOT RUN |
+| 测试台 | [UAT](../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · BLOCKED · [第一批跑次](../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-29-codex-batch1-s4.md) |
 | 专题 | [专题分工](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r358) · [联合验证 V4](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) · [KSCC 原任务](../backlog/entries/REQ-0223-data-qa-regression-gate.md#lucy-056) |
 
 ## 闭口层级
@@ -41,7 +41,7 @@ KSCC 两次台账查询分别得到 A 的其他模型 6 行和 B 的 M 一行。
 
 将台账和两次合同快照的记录按原始版本逐行核对，台账两个非空结果都未覆盖目标组合，合同调度两行中仅一行版本完全相同。冻结的是证据使用规则，不认定宿主错误由 Lucy 单独引起。
 
-获授权后按 [联合验证 V4](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) 分离产品、配置与宿主因素。若现有核对块已充分，只有宿主未采用，转宿主侧。若缺有效定义，先补口径绑定。尚无本套件实测结论。
+获授权后按 [联合验证 V4](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) 分离产品、配置与宿主因素。若现有核对块已充分，只有宿主未采用，转宿主侧。若缺有效定义，先补口径绑定。首轮和修复后对照见测试台跑次，保留宿主偏差。
 
 ## 输入、输出与边界
 
