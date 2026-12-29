@@ -4,10 +4,11 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 > 非单功能施工计划的治理／方向／路线图／作战进度板文档请放入 [`docs/roadmap/`](../roadmap/README.md)，不要放进本目录。
 
-[v0.45.1 六项范围与验收顺序](../releases/v0.45.1-scope.md#joint) · [作者与目录联验](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#author-joint) · [自主问数专题开发顺序与交接条件](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#sequence) · [五项联合复核](../reviews/2026-12-29-agent-inquiry-v0451-joint-review.md)
+[v0.45.1 七项范围与验收顺序](../releases/v0.45.1-scope.md#joint) · [作者与目录联验](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#author-joint) · [自主问数专题开发顺序与交接条件](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#sequence) · [五项联合复核](../reviews/2026-12-29-agent-inquiry-v0451-joint-review.md)
 
 | Plan | Purpose |
 |---|---|
+| [语义资产完整性、逐源装载与故障恢复 Plan](lucy-20261229-semantic-source-recovery-plan.md) | REQ-0363 · v0.45.1 · S1｜方案草案，待独立评审与终稿确权，未授权开发 · [需求正文](../backlog/entries/REQ-0363-semantic-source-recovery.md) · [Spec](../specs/lucy-20261229-semantic-source-recovery-spec.md) · [UAT](../qa/uat/suites/req0363-semantic-source-recovery/suite.md) |
 | [作者套件离线质量计划](lucy-20261229-author-quality-plan.md) | REQ-0360 · 目标版本 v0.45.1 · [合同](../specs/lucy-20261229-author-quality-spec.md) |
 | [MCP 目录补修 Plan](lucy-20261229-catalog-filter-and-cursor-plan.md) | REQ-0252 · v0.45.1 · S2｜终稿已确权，未授权开发 · [正文](../backlog/entries/REQ-0252-mcp-tool-registry-and-compatibility.md) · [Spec](../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) · [UAT](../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md) |
 | [空结果时按当前可见字段提示核对筛选维度 Plan](lucy-20261229-empty-result-field-guidance-plan.md) | REQ-0356 · 目标版本 v0.45.1 · S2｜终稿已确权，未授权开发 · [需求正文](../backlog/entries/REQ-0356-empty-result-field-guidance.md) · [Spec](../specs/lucy-20261229-empty-result-field-guidance-spec.md) · [UAT](../qa/uat/suites/req0356-empty-result-field-guidance/suite.md) |
