@@ -1,3 +1,5 @@
+import { BUSINESS_CATALOG, BUSINESS_DECLARATION } from "../../lib/businessCatalog";
+import { BusinessCatalogConfirmation } from "../../components/BusinessCatalogScope";
 import { useRolesAgentDraftGuard } from "../../lib/useRolesAgentDraftGuard";
 import { AccessWriteRecoveryPanel } from "../../components/admin/AccessWriteRecoveryPanel";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -388,6 +390,7 @@ function NewAgentModal({
   const [id, setId] = useState("");
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
+  const [scopeConfirmed, setScopeConfirmed] = useState(false);
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [preview, setPreview] = useState<({ diff: string; proposedYaml: string } & DryRunRacsFields) | null>(null);
   const [step, setStep] = useState<"form" | "diff">("form");
@@ -439,7 +442,7 @@ function NewAgentModal({
       const operationId = binding ? newRolesAgentOperationId() : undefined;
       inflightOperation.current = operationId ?? null;
       return apiPost<AccessWriteAck & { agent?: Agent }>("/api/admin/agents",
-        binding && operationId ? buildRacsWriteBody(binding, operationId, body) : body);
+        binding && operationId ? buildRacsWriteBody(binding, operationId, { ...body, ...(addingGlobal && scopeConfirmed ? { scopeDeclaration: BUSINESS_DECLARATION } : {}) }) : body);
     },
     onSuccess: async (data) => {
       const pending = pendingAccessActivation(data);
@@ -502,6 +505,8 @@ function NewAgentModal({
     saveMutation.mutate({ dryRun: false, agent: buildAgent() });
   }
 
+  const addingGlobal = formalRoles.some(role => selectedRoles.includes(role.id) && role.source_scope === BUSINESS_CATALOG);
+  useEffect(() => { setScopeConfirmed(false); }, [preview, step]);
   const showLucyAdminWarning = selectedRoles.some((roleId) => isLucyAdminDataPlaneRole(formalRoles.find((item) => item.id === roleId)) || isCatalogExplorerRoleId(roleId));
   // Spec 149 §6 / SC-23 — 绑定运维问数角色时的警示。
   const showOpsEvidenceWarning = selectedRoles.some((roleId) => roleId === OPS_EVIDENCE_ROLE_ID || isUsageAnalystRoleId(roleId));
@@ -517,7 +522,7 @@ function NewAgentModal({
   ) : (
     <>
       <button type="button" className="pl-btn pl-btn--ghost" onClick={() => setStep("form")}>返回编辑</button>
-      <button type="button" className="pl-btn pl-btn--primary" onClick={handleSave} disabled={!canSubmit || saveMutation.isPending || Boolean(pendingOperation)}>
+      <button type="button" className="pl-btn pl-btn--primary" onClick={handleSave} disabled={(addingGlobal && !scopeConfirmed) || !canSubmit || saveMutation.isPending || Boolean(pendingOperation)}>
         {saveMutation.isPending ? "保存中…" : "确认创建"}
       </button>
     </>
@@ -612,6 +617,7 @@ function NewAgentModal({
       ) : (
         <>
             <div className="grid min-h-0 gap-4">
+              {addingGlobal && <BusinessCatalogConfirmation checked={scopeConfirmed} onChange={setScopeConfirmed} />}
               <p className="text-sm text-fg-muted notranslate" translate="no">以下改动将写入 access.yaml：</p>
               <AccessWriteRecoveryPanel pending={pendingOperation}
                 onRecheckStatus={() => { if (pendingOperation) void recheckCreation(pendingOperation.operationId); }}

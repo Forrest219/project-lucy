@@ -269,7 +269,7 @@ export type RoleListDisplayRow = {
   source: RoleListDisplaySource;
   tools: string[];
   connections: string[];
-  source_scope?: "catalog_bound";
+  source_scope?: "catalog_bound" | "all_business_catalog";
   /** REQ-0161 §5.3 — 行携带控制面授权（allow.ops）；复制这类角色仅所有者可用。 */
   carriesOps: boolean;
   usageCount: number;

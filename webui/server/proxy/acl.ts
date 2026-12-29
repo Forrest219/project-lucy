@@ -1,3 +1,4 @@
+import { EnabledCatalog, businessIds, globalBindingError, globalRoleError, isGlobal } from "./business-catalog.js";
 import { frozenDetailConfigured } from "./detail-fetch-source-config.js";
 import {
   CANONICAL_CONTEXT_TOOLS,
@@ -1930,16 +1931,61 @@ export function scopedGrantForSource(
   };
 }
 
+// Reuse the canonical source parser. Only the bytes confirmed consumed by
+// the indexer are evidence of publication. A draft may coexist with older,
+// still-queryable mappings from that same schema.
+let lastPublication: { fingerprint: string; keys: ReadonlySet<string> } | undefined;
+async function attachPublishedSources(root: string, catalog: EnabledCatalog) {
+  const { confirmedBaselineForCatalog, readPublishBlob } = await import("../publish-workbench-state.js");
+  const baseline = await confirmedBaselineForCatalog(root);
+  if (!baseline) return;
+  const fingerprint = createHash("sha256").update(JSON.stringify(baseline)).digest("hex");
+  if (lastPublication?.fingerprint !== fingerprint) {
+    const entries: ParsedSourceMapEntry[] = [];
+    for (const [file, digest] of Object.entries(baseline.files)) {
+      if (!digest || !/^semantic-layer\/[^/]+\/_schema\/[^/]+\.yaml$/.test(file)) continue;
+      if (!/^[a-f0-9]{64}$/.test(digest)) throw new Error("invalid schema digest");
+      const blob = await readPublishBlob(root, digest);
+      if (!blob || createHash("sha256").update(blob).digest("hex") !== digest) {
+        throw new Error("unverified published schema");
+      }
+      entries.push({ relative: file.slice("semantic-layer/".length), parsed: parse(blob.toString("utf8")) });
+    }
+    const state = await buildSourceMapFromParsed(entries, Date.now());
+    if (state.compileError) throw new Error("invalid published source map");
+    const keys = new Set<string>();
+    const ambiguous = new Set<string>();
+    for (const entry of state.forward.values()) {
+      const key = reverseSourceKey(entry.connectionId, entry.physicalTable);
+      if (state.reverse.get(key) !== entry) ambiguous.add(key);
+    }
+    for (const entry of state.forward.values()) {
+      if (!ambiguous.has(reverseSourceKey(entry.connectionId, entry.physicalTable))) {
+        keys.add(JSON.stringify([entry.connectionId, entry.schema, entry.sourceName, entry.physicalTable]));
+      }
+    }
+    lastPublication = { fingerprint, keys };
+  }
+  catalog.publication = fingerprint;
+  catalog.published = lastPublication.keys;
+}
+
 export async function loadEnabledTablesByConnection(): Promise<Map<string, Set<string>>> {
   countEntryPerf("enabledTableReads");
   const root = await resolveProjectRoot();
   const connections = await readUnifiedConnections(root);
-  const map = new Map<string, Set<string>>();
+  const map = new EnabledCatalog();
   for (const conn of connections) {
-    map.set(
-      normalizeRef(conn.id),
+    map.register(
+      normalizeRef(conn.id), conn,
       new Set((conn.enabledTables ?? []).map((table) => normalizeRef(table)).filter(Boolean))
     );
+  }
+  try {
+    await attachPublishedSources(root, map);
+  } catch {
+    // Keep explicit grants independent of the global publication proof.
+    console.warn("[acl] unable to verify global business catalog publication");
   }
   return map;
 }
@@ -2016,17 +2062,27 @@ function isInEnabledTableRange(
   return enabled.has(normalizeRef(entry.physicalTable));
 }
 
+export function readyBusinessSources(context: AdminPermissionContext) {
+  return catalogBoundSources(businessIds(context.enabledTables), context.sourceMap, context.enabledTables, true);
+}
+
 function catalogBoundSources(
   declaredConnections: string[],
   state: SourceMapState,
-  enabledByConnection: Map<string, Set<string>>
+  enabledByConnection: Map<string, Set<string>>,
+  uniquePhysical = false
 ): EffectiveSource[] {
   const matches: EffectiveSource[] = [];
+  const counts = new Map<string, number>();
   for (const entry of state.forward.values()) {
     if (!declaredConnectionIncludes(declaredConnections, entry.connectionId)) continue;
     // Spec 149 §6 — `catalog_bound` 不构成对运维问数连接的显式授权。
     if (isOpsEvidenceConnection(entry.connectionId)) continue;
     if (!isInEnabledTableRange(entry, enabledByConnection)) continue;
+    if (uniquePhysical) {
+      const key = sourceIndexKey(entry.connectionId, entry.physicalTable);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
     matches.push({
       connectionId: entry.connectionId,
       schema: entry.schema,
@@ -2034,6 +2090,9 @@ function catalogBoundSources(
       table: entry.physicalTable
     });
   }
+  if (uniquePhysical) return matches.filter(s => counts.get(sourceIndexKey(s.connectionId, s.table)) === 1 &&
+    enabledByConnection instanceof EnabledCatalog &&
+    enabledByConnection.published.has(JSON.stringify([s.connectionId, s.schema, s.sourceName, s.table])));
   return [...new Map(matches.map((source) => [`${source.connectionId}:${source.sourceName}`, source])).values()];
 }
 
@@ -2584,7 +2643,7 @@ export function roleIdSensitiveRole(role: {
 }): boolean {
   const allow = role.allow;
   if (!allow) return true;
-  if (allow.source_scope === "catalog_bound") return true;
+  if (allow.source_scope === "catalog_bound" || isGlobal(role)) return true;
   if (Array.isArray(allow.connections) && allow.connections.includes("*")) return true;
   if (Array.isArray(allow.tables)) return true;
   return (allow.tableSelectors ?? []).some((selector) => {
@@ -2873,7 +2932,10 @@ async function compileRole(
   }
 
   const rawScope = typeof role.allow.source_scope === "string" ? normalizeRef(role.allow.source_scope) : undefined;
-  const catalogBound = rawScope === "catalog_bound";
+  const global = isGlobal(role);
+  const invalid = globalRoleError(role, roleId);
+  if (invalid) return { ok: false, reason: invalid };
+  const catalogBound = global || rawScope === "catalog_bound";
   if (rawScope !== undefined && !catalogBound) {
     recordStep({ status: "failed", code: "role_resolution_failed:invalid_source_scope", stage: "source_scope" });
     return { ok: false, reason: `role_resolution_failed:${roleId}:invalid_source_scope` };
@@ -2906,7 +2968,7 @@ async function compileRole(
     return { ok: false, reason: `role_resolution_failed:${roleId}:catalog_bound_selectors_forbidden` };
   }
   const adminFollowsAll = catalogBound && isCatalogExplorerRoleId(roleId);
-  if ((catalogBound || selectors.length > 0 || roleToolsTouchTables(roleTools, policy)) && declaredConnections.length === 0 && !adminFollowsAll) {
+  if ((catalogBound || selectors.length > 0 || roleToolsTouchTables(roleTools, policy)) && declaredConnections.length === 0 && !adminFollowsAll && !global) {
     recordStep({ status: "failed", code: "role_resolution_failed", stage: "source_scope" });
     return failed;
   }
@@ -2925,14 +2987,16 @@ async function compileRole(
 
   if (catalogBound) {
     await touchCompileRoleSlice();
-    const resolvedConnections = resolveCatalogConnections(roleId, declaredConnections, enabledByConnection);
+    const resolvedConnections = global
+      ? { ok: true as const, connections: businessIds(enabledByConnection) }
+      : resolveCatalogConnections(roleId, declaredConnections, enabledByConnection);
     if (!resolvedConnections.ok) {
       recordStep({ status: "failed", code: `role_resolution_failed:${resolvedConnections.reason}`, stage: "source_scope" });
       return { ok: false, reason: resolvedConnections.reason };
     }
     effectiveConnections = resolvedConnections.connections;
-    const matches = catalogBoundSources(effectiveConnections, state, enabledByConnection);
-    if (matches.length === 0) {
+    const matches = catalogBoundSources(effectiveConnections, state, enabledByConnection, global);
+    if (!global && matches.length === 0) {
       recordStep({ status: "failed", code: "selector_zero_match", stage: "selector_match", matchCount: 0 });
       return failed;
     }
@@ -3273,6 +3337,8 @@ async function resolveEffectivePermissions(
     };
   }
 
+  const conflict = globalBindingError(config.roles, roleSet.roleIds, user);
+  if (conflict) return { ok: false, reason: conflict, diagnostic: baseDiagnostic };
   const compiledRoles: CompiledRole[] = [];
   const steps: RoleCompileStep[] = [];
   const roleTemplates = rowPolicyTemplateCatalogOf(config);
@@ -4327,6 +4393,8 @@ export async function resolvePreviewAgentFinalRows(input: {
     return { ok: true, finalRowsBySource: undefined };
   }
 
+  const conflict = globalBindingError(config.roles, roleSet.roleIds, user);
+  if (conflict) return { ok: false, reason: conflict };
   const roleCompileArgs: RoleCompileArgumentSet = {
     policy: aclPolicy(config),
     state,
@@ -4615,8 +4683,8 @@ export async function roleCompileInputClosureForAdmin(
     model.ok ? model.version : 2
   );
   const declared = configList(role?.allow?.connections, [], { normalize: true });
-  const catalogBound = role?.allow?.source_scope === "catalog_bound";
-  const connections = catalogBound
+  const catalogBound = role?.allow?.source_scope === "catalog_bound" || isGlobal(role);
+  const connections = isGlobal(role) ? { ok: true as const, connections: businessIds(context.enabledTables) } : catalogBound
     ? resolveCatalogConnections(roleId, declared, context.enabledTables)
     : { ok: true as const, connections: declared };
   const selectorMatchers = !catalogBound && expansion.ok
@@ -4763,7 +4831,13 @@ const METRIC_QA_META_TOOLS = new Set([
 ]);
 
 /** Metric discovery requires a QA surface; Ops grants never imply that grant. */
+function hasGlobalGrant(permissions: EffectivePermissions): boolean {
+  const roles = permissions.rolesJson as Record<string, Parameters<typeof isGlobal>[0]> | null;
+  return permissions.roleIds.some(id => isGlobal(roles?.[id]));
+}
+
 export function hasMetricQaSurface(permissions: EffectivePermissions): boolean {
+  if (hasGlobalGrant(permissions)) return false;
   return permissions.tools.includes("*") || permissions.tools.some((tool) =>
     DATA_PLANE_TOOL_SET.has(tool) || METRIC_QA_META_TOOLS.has(tool) || METRIC_SIDECAR_TOOL_SET.has(tool)
   ) || permissions.capabilities.some((capability) => DATA_PLANE_TOOL_SET.has(capability.tool));
@@ -4830,7 +4904,7 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
     }
     return true;
   }));
-  if (frozenDetailConfigured() && (listed.includes("lucy_query") || listed.includes("data_query_run")) && !policy.denyTools.has("lucy_fetch_detail")) {
+  if (!hasGlobalGrant(resolved.permissions) && frozenDetailConfigured() && (listed.includes("lucy_query") || listed.includes("data_query_run")) && !policy.denyTools.has("lucy_fetch_detail")) {
     listed.push("lucy_fetch_detail");
   }
   if (!runtime.degradedGlobal && isMetricsMcpEnabled() && (await hasCertifiedMetricsForMcp())) {
@@ -4924,6 +4998,10 @@ export function computeEnabledTablesDigest(enabledByConnection: Map<string, Set<
   const normalized: Record<string, string[]> = {};
   for (const connectionId of [...enabledByConnection.keys()].sort((a, b) => a.localeCompare(b))) {
     normalized[connectionId] = [...(enabledByConnection.get(connectionId) ?? [])].sort((a, b) => a.localeCompare(b));
+  }
+  if (enabledByConnection instanceof EnabledCatalog) {
+    const business = businessIds(enabledByConnection).sort();
+    return createHash("sha256").update(stableJson({ normalized, business, publication: enabledByConnection.publication })).digest("hex");
   }
   return createHash("sha256").update(stableJson(normalized)).digest("hex");
 }
@@ -5107,16 +5185,16 @@ function expandableScopeSourceKeys(
     const modelVersion = normalizePermissionModelVersion(role);
     if (!modelVersion.ok) continue;
     const scope = typeof role?.allow?.source_scope === "string" ? normalizeRef(role.allow.source_scope) : undefined;
-    if (scope === "catalog_bound") {
+    if (scope === "catalog_bound" || isGlobal(role)) {
       if (modelVersion.version !== 2 || !enabledByConnection) continue;
       const declaredConnections = configList(role?.allow?.connections, [], { normalize: true });
       if (declaredConnections.includes("*") && !isCatalogExplorerRoleId(roleId)) continue;
-      const resolved = isCatalogExplorerRoleId(roleId)
+      const resolved = isGlobal(role) ? businessIds(enabledByConnection) : isCatalogExplorerRoleId(roleId)
         ? [...enabledByConnection.keys()]
         : declaredConnections;
-      if (resolved.length === 0) continue;
+      if (!isGlobal(role) && resolved.length === 0) continue;
       const keys = new Set(
-        catalogBoundSources(resolved, state, enabledByConnection).map((source) =>
+        catalogBoundSources(resolved, state, enabledByConnection, isGlobal(role)).map((source) =>
           canonicalSourceKeyDisplay({
             connectionId: source.connectionId,
             schema: source.schema,
@@ -5150,7 +5228,8 @@ async function emitPolicyScopeExpanded(
   roleId: string,
   beforeKeys: Set<string>,
   afterKeys: Set<string>,
-  sourceMapVersion: string
+  sourceMapVersion: string,
+  global: boolean
 ): Promise<void> {
   const added = [...afterKeys].filter((key) => !beforeKeys.has(key)).sort((a, b) => a.localeCompare(b));
   const removed = [...beforeKeys].filter((key) => !afterKeys.has(key)).sort((a, b) => a.localeCompare(b));
@@ -5167,8 +5246,10 @@ async function emitPolicyScopeExpanded(
       assetKind: "governance",
       targetId: roleId,
       writeStatus: "committed",
-      oldSummary: { sourcesBefore: beforeKeys.size, sourceMapVersion, keys: [...beforeKeys].sort() },
-      newSummary: { sourcesAfter: afterKeys.size, sourceMapVersion, added, removed, keys: [...afterKeys].sort() }
+      oldSummary: { sourcesBefore: beforeKeys.size, sourceMapVersion, ...(global ? {} : { keys: [...beforeKeys].sort() }) },
+      newSummary: { sourcesAfter: afterKeys.size, sourceMapVersion, ...(global
+        ? { addedCount: added.length, removedCount: removed.length }
+        : { added, removed, keys: [...afterKeys].sort() }) }
     });
   } catch (err) {
     console.error("[acl] failed to record policy_scope_expanded", err);
@@ -5739,8 +5820,9 @@ async function commitEffectivePolicyUnlocked(
     for (const [roleId, afterKeys] of expandableScopeKeys) {
       const beforeKeys = previous.expandableScopeSourceKeys.get(roleId) ?? new Set<string>();
       const added = [...afterKeys].filter((key) => !beforeKeys.has(key));
-      if (added.length > 0) {
-        await emitPolicyScopeExpanded(roleId, beforeKeys, afterKeys, state.version);
+      const global = isGlobal(config.roles?.[roleId]);
+      if (added.length > 0 || (global && afterKeys.size < beforeKeys.size)) {
+        await emitPolicyScopeExpanded(roleId, beforeKeys, afterKeys, state.version, global);
       }
     }
   }
@@ -5937,6 +6019,15 @@ const _coalescedSchedule = createPolicyCompileCoalescer(async (capturedSeq) => {
   }
   return status;
 });
+
+export function hasLocalBusinessCatalog() {
+  return !walInstall && Object.values(effectivePolicyRef?.config.roles ?? {}).some(isGlobal);
+}
+
+export async function refreshBusinessCatalogPolicy() {
+  if (!hasLocalBusinessCatalog()) return;
+  await scheduleCoalescedPolicyCompile();
+}
 
 /**
  * Schedule a coalesced (no-arg) policy compile after a config write.
@@ -7144,7 +7235,7 @@ export async function checkToolChannelOnly(
     return { allowed: false, reason: resolved.reason };
   }
   const { tools: allowedTools } = resolved.permissions;
-  const implicitFrozenDetailAllowed =
+  const implicitFrozenDetailAllowed = !hasGlobalGrant(resolved.permissions) &&
     (toolName === "lucy_fetch_detail" || toolName === "data_detail_fetch") &&
     frozenDetailConfigured() &&
     !policy.denyTools.has("lucy_fetch_detail") &&

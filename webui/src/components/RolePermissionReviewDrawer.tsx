@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { BusinessCatalogConfirmation } from "./BusinessCatalogScope";
 import * as Dialog from "@radix-ui/react-dialog";
 import type { RefObject } from "react";
 import type { PermissionImpactSummary } from "../lib/rolePermissionDraft";
@@ -14,6 +16,8 @@ export type ControlPlaneCopySummary = {
 
 export type RolePermissionReviewDrawerProps = {
   open: boolean;
+  globalGrant?: boolean;
+  selectedScope?: boolean;
   impact: PermissionImpactSummary;
   diff: string;
   proposedYaml?: string;
@@ -47,7 +51,7 @@ function ChangeList({ title, values, empty = "无", className, translate }: { ti
 }
 
 export function RolePermissionReviewDrawer({
-  open,
+  open, globalGrant, selectedScope,
   impact,
   diff,
   proposedYaml,
@@ -59,6 +63,8 @@ export function RolePermissionReviewDrawer({
   deleteMode = false,
   returnFocusRef,
 }: RolePermissionReviewDrawerProps) {
+  const [acknowledged, setAcknowledged] = useState(false);
+  useEffect(() => { setAcknowledged(false); }, [open, diff, globalGrant]);
   return (
     <Dialog.Root open={open} onOpenChange={(next) => { if (!next && !pending) onClose(); }}>
       <Dialog.Portal>
@@ -83,6 +89,8 @@ export function RolePermissionReviewDrawer({
           </header>
 
           <div className="pl-drawer-body min-h-0 flex-1 content-start overflow-auto">
+            {globalGrant && <BusinessCatalogConfirmation checked={acknowledged} onChange={setAcknowledged} />}
+            {selectedScope && <p>仅跟随选定连接内的启用表，未来新连接不加入。</p>}
             {!!assistantChanges?.length && <section className="mb-3 grid gap-2" aria-label="配置助手任务变更">
               <h3 className="text-sm font-semibold">配置助手任务变更</h3>
               <ul>{assistantChanges.map(item => <li key={item}>{item}</li>)}</ul>
@@ -160,7 +168,7 @@ export function RolePermissionReviewDrawer({
 
           <footer className="pl-drawer-footer pl-drawer-footer-border-t">
             <Dialog.Close className="pl-btn pl-btn--ghost" disabled={pending}>取消</Dialog.Close>
-            <button type="button" data-testid="role-review-confirm" className={`pl-btn ${deleteMode ? "pl-btn--danger" : "pl-btn--primary"}`} onClick={onConfirm} disabled={pending}>
+            <button type="button" data-testid="role-review-confirm" className={`pl-btn ${deleteMode ? "pl-btn--danger" : "pl-btn--primary"}`} onClick={onConfirm} disabled={pending || (globalGrant && !acknowledged)}>
               {pending ? "保存中…" : deleteMode ? "确认删除" : "确认保存"}
             </button>
           </footer>

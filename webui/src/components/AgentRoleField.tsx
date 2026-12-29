@@ -35,6 +35,7 @@ type RoleOption = {
   connections: string[];
   sourceCount?: number;
   carriesOps?: boolean;
+  source_scope?: Role["source_scope"];
   invalid: boolean;
   unbound?: boolean;
 };
@@ -46,7 +47,7 @@ type RoleGroup = {
 };
 
 function isBulkSelectableBusinessRole(role: RoleOption): boolean {
-  return !role.invalid && !role.carriesOps && !isCatalogExplorerRoleId(role.id);
+  return !role.invalid && !role.carriesOps && role.source_scope !== "all_business_catalog" && !isCatalogExplorerRoleId(role.id);
 }
 
 export function deriveRolePrefix(roleId: string): string | null {
@@ -149,6 +150,7 @@ export function AgentRoleField({
         connections: role.connections ?? [],
         sourceCount: role.sourceCount,
         carriesOps: role.carriesOps,
+        source_scope: role.source_scope,
         invalid: role.invalid
       })),
       ...extraIds

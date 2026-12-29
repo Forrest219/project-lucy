@@ -175,7 +175,8 @@ export type RolePermissionDraft = {
   description: string;
   scope:
     | { mode: "names"; tables: TableGrant[] }
-    | { mode: "catalog_bound"; connections: string[] };
+    | { mode: "catalog_bound"; connections: string[] }
+    | { mode: "all_business_catalog" };
   tools: string[];
   /**
    * REQ-0161 §5.3 — 配置运维复制的授权连接选择（精确连接 ID，初始待选）。
@@ -667,6 +668,9 @@ export function normalizeRolePermissionDraft(draft: RolePermissionDraft): RolePe
     ...(draft.assistantActions ? { assistantActions: [...draft.assistantActions].sort() } : {}),
     ...(draft.wikiPresetEdits ? { wikiPresetEdits: draft.wikiPresetEdits } : {})
   };
+  if (draft.scope.mode === "all_business_catalog") {
+    return { roleId: draft.roleId.trim(), description: draft.description.trim(), scope: { mode: draft.scope.mode }, tools, ...opsPart };
+  }
   if (draft.scope.mode === "catalog_bound") {
     return {
       roleId: draft.roleId.trim(),
@@ -771,7 +775,7 @@ export function derivePermissionImpact(
   const toolsRemoved = before.tools.filter((tool) => !afterTools.has(tool));
   const catalogBoundChange = before.scope.mode === after.scope.mode
     ? null
-    : after.scope.mode === "catalog_bound" ? "enabled" : "disabled";
+    : after.scope.mode !== "names" && before.scope.mode !== "all_business_catalog" ? "enabled" : "disabled";
 
   const expanded = tablesAdded.length > 0 || toolsAdded.length > 0 || catalogBoundChange === "enabled" || rowPolicyExpanded;
   const contracted = tablesRemoved.length > 0 || toolsRemoved.length > 0 || rejectedToolsRemoved.length > 0 || catalogBoundChange === "disabled" || rowPolicyContracted;

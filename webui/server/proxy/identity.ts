@@ -51,7 +51,7 @@ interface RoleAllow {
   connections?: string[];
   tableSelectors?: TableSelector[];
   /** Spec 131 — catalog_bound: sources = source map ∩ connections ∩ enabled_tables. */
-  source_scope?: "catalog_bound";
+  source_scope?: "catalog_bound" | "all_business_catalog";
   tools?: string[];
   /**
    * L25-16 — 控制面授权维度（Spec §3.2.1）。

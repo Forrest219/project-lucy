@@ -724,6 +724,13 @@ export async function readPublishBaseline(
   return parseBaseline(raw);
 }
 
+export async function confirmedBaselineForCatalog(root: string): Promise<PublishBaseline | null> {
+  const baseline = await readPublishBaseline(root);
+  if (!baseline?.complete || baseline.instanceId !== await hashedIdentity(root)) return null;
+  const paths = await resolveContentPaths(root);
+  return baseline.contentRootId === await hashedIdentity(paths.configDir) ? baseline : null;
+}
+
 /**
  * Advance the baseline with a compare-and-swap on the generation.
  *

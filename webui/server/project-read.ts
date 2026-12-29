@@ -175,6 +175,8 @@ export async function readProject(projectRoot: string): Promise<ProjectInfo> {
     const isClickhouse = driverName === "clickhouse";
     return {
       id,
+      ...((conn.internal === true || conn.enabled === false || (conn.purpose != null && conn.purpose !== "business"))
+        ? { excludedFromBusinessCatalog: true } : {}),
       driver: typeof conn.driver === "string" ? conn.driver : undefined,
       engine,
       wireProtocol: wireProtocol(conn, engine),

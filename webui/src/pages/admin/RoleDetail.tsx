@@ -1,3 +1,5 @@
+import { BUSINESS_CATALOG, BUSINESS_DECLARATION, BUSINESS_LABEL, BUSINESS_TOOLS } from "../../lib/businessCatalog";
+import { TableScopeOptions } from "../../components/BusinessCatalogScope";
 import { applyRoleActions, assistantTasks, editableActions, publicationScope, withPublicationScope } from "../../lib/delegatedRoleActions";
 import { useRolesAgentDraftGuard } from "../../lib/useRolesAgentDraftGuard";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -115,7 +117,7 @@ type RoleSelectorPayload =
 
 type RoleAllowPayload = {
   connections?: string[];
-  source_scope?: "catalog_bound";
+  source_scope?: "catalog_bound" | "all_business_catalog";
   tableSelectors?: RoleSelectorPayload[];
   tools?: string[];
   /** REQ-0161 §5.3 — 配置运维复制载荷携带的控制面授权。 */
@@ -368,13 +370,16 @@ export function initializeDraft(detail: RoleDetailType | null, mode: PageMode): 
   const catalogBound = detail.role.allow.source_scope === "catalog_bound";
   const adminCatalog = catalogBound && isCatalogExplorerRoleId(detail.id) && mode !== "copy";
   const catalogConnections = adminCatalog ? ["*"] : [...(detail.role.allow.connections ?? [])].filter((id) => id !== "*");
-  const scope: RolePermissionDraft["scope"] = catalogBound
+  const global = detail.role.allow.source_scope === BUSINESS_CATALOG;
+  const scope: RolePermissionDraft["scope"] = global
+    ? mode === "copy" ? { mode: "names", tables: [] } : { mode: BUSINESS_CATALOG }
+    : catalogBound
     ? { mode: "catalog_bound", connections: catalogConnections }
     : { mode: "names", tables: prefix.tables };
   const rawBaseline: RolePermissionDraft = {
     roleId: detail.id,
     description: detail.role.description ?? "",
-    scope: catalogBound
+    scope: global ? { mode: BUSINESS_CATALOG } : catalogBound
       ? { mode: "catalog_bound", connections: isCatalogExplorerRoleId(detail.id) ? ["*"] : catalogConnections }
       : { mode: "names", tables: explicitTables(detail.role.allow.tableSelectors) },
     tools: [...(detail.role.allow.tools ?? [])],
@@ -423,7 +428,9 @@ function dedupeInlineRowPolicyPredicates(predicates: RoleRowPolicyPredicate[]): 
 export function serializeDraft(draft: RolePermissionDraft): RoleWritePayload {
   const partitioned = partitionGrantableTools(draft.tools);
   let allow: RoleAllowPayload;
-  if (draft.scope.mode === "catalog_bound") {
+  if (draft.scope.mode === BUSINESS_CATALOG) {
+    allow = { source_scope: BUSINESS_CATALOG, tools: partitioned.grantable };
+  } else if (draft.scope.mode === "catalog_bound") {
     const connections = isCatalogExplorerRoleId(draft.roleId)
       ? ["*"]
       : draft.scope.connections.filter((id) => id !== "*");
@@ -599,8 +606,8 @@ function RoleBoundarySummary({
         <h2 className="text-sm font-semibold">生效边界摘要</h2>
       </div>
       <dl className="grid grid-cols-2 gap-3 text-sm">
-        <div><dt className="text-xs text-fg-muted">允许的连接</dt><dd className="mt-1 font-semibold">{followsAllConnections ? "全部" : connections.length}</dd></div>
-        <div><dt className="text-xs text-fg-muted">可访问的表</dt><dd className="mt-1 font-semibold">{draft.scope.mode === "catalog_bound" ? "目录绑定" : tables.length}</dd></div>
+        <div><dt className="text-xs text-fg-muted">允许的连接</dt><dd className="mt-1 font-semibold">{draft.scope.mode === BUSINESS_CATALOG ? "全部业务连接" : followsAllConnections ? "全部" : connections.length}</dd></div>
+        <div><dt className="text-xs text-fg-muted">可访问的表</dt><dd className="mt-1 font-semibold">{draft.scope.mode === BUSINESS_CATALOG ? BUSINESS_LABEL : draft.scope.mode === "catalog_bound" ? "目录绑定" : tables.length}</dd></div>
         <div><dt className="notranslate text-xs text-fg-muted" translate="no">MCP 工具</dt><dd className="mt-1 font-semibold">{draft.tools.length}</dd></div>
         <div><dt className="text-xs text-fg-muted">限定行表</dt><dd className="mt-1 font-semibold">{restricted}</dd></div>
       </dl>
@@ -701,6 +708,8 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   // REQ-0161 §5.3 — 配置运维复制按同 ID 源识别：正式 Role 同 ID 覆盖参考模板；
   // 同 ID 正式源的授权面畸形（缺失／越域）时不落回通用复制——固定授权校验失败，
   // 基本信息区进入本合同的专用恢复显示（先修复正式 Role 或改用参考模板）。
+  const savedScopes = useRef<Partial<Record<RolePermissionDraft["scope"]["mode"], RolePermissionDraft["scope"]>>>({});
+  useEffect(() => { savedScopes.current = {}; }, [mode, roleId]);
   const isConfigCopy = mode === "copy" && isLucyConfigRoleId(detail?.id);
   const configGrants = useMemo(() => (isConfigCopy ? configCopyFixedGrants(detail) : null), [isConfigCopy, detail]);
   const auth = useAuthOptional();
@@ -1086,7 +1095,9 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     const operationId = newRolesAgentOperationId();
     writeInflightOperationIdRef.current = operationId;
     writeActionRef.current = review.kind === "delete" ? "delete" : "save";
-    return buildRacsWriteBody(review.racs, operationId, body);
+    return buildRacsWriteBody(review.racs, operationId, {
+      ...body, ...(review.payload?.allow.source_scope === BUSINESS_CATALOG ? { scopeDeclaration: BUSINESS_DECLARATION } : {})
+    });
   }
 
   const createMutation = useMutation({
@@ -1133,7 +1144,9 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       let body = patchDryRunBody(vars);
       if (!vars.dryRun && vars.racs && vars.operationId) {
         writeActionRef.current = "save";
-        body = buildRacsWriteBody(vars.racs, vars.operationId, body);
+        body = buildRacsWriteBody(vars.racs, vars.operationId, {
+          ...body, ...(vars.payload.allow.source_scope === BUSINESS_CATALOG ? { scopeDeclaration: BUSINESS_DECLARATION } : {})
+        });
       }
       return apiPatch<DryRunPreview | AccessWriteAck>(`/api/admin/roles/${encodeURIComponent(roleId)}`, body);
     },
@@ -1255,7 +1268,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       && (detail?.role.allow.tools?.length ?? 0) === 0
       && (detail?.role.allow.tableSelectors?.length ?? 0) === 0
       && (detail?.role.allow.connections?.length ?? 0) === 0
-      && detail?.role.allow.source_scope !== "catalog_bound";
+      && detail?.role.allow.source_scope === undefined;
     if ((draft.assistantActions || draft.publishConnections) && !editableAssistant) {
       toast.error("助手授权只允许所有者维护，请重新核对身份。");
       return;
@@ -1277,6 +1290,11 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       } else {
         setToolGrantError(null);
       }
+      return;
+    }
+    if (mode === "copy" && detail?.role.allow.source_scope === BUSINESS_CATALOG &&
+        draft.scope.mode === "names" && !draft.scope.tables.length) {
+      toast.error("复制全启用表角色后，请重新选择表范围");
       return;
     }
     const payload = serializeDraft(draft);
@@ -1528,7 +1546,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
         {tabs.map((tab) => (
           <button key={tab.key} type="button" role="tab" aria-selected={activeSection === tab.key} className={`pl-admin-tab ${activeSection === tab.key ? "pl-admin-tab--active" : ""}`} onClick={() => setActiveSection(tab.key)}>
             {tab.label}
-            {tab.key === "tables" && <span className="ml-1 text-xs text-fg-muted">{draft.scope.mode === "catalog_bound" ? "目录" : tables.length}</span>}
+            {tab.key === "tables" && <span className="ml-1 text-xs text-fg-muted">{draft.scope.mode === BUSINESS_CATALOG ? "全启用表" : draft.scope.mode === "catalog_bound" ? "目录" : tables.length}</span>}
             {tab.key === "tools" && <span className="ml-1 text-xs text-fg-muted">{draft.tools.length}</span>}
             {tab.key === "rowPolicy" && <span className="ml-1 text-xs text-fg-muted">{tables.filter((table) => table.predicates?.length || table.rowPolicyTemplate || Boolean(table.sqlCondition?.trim()) || (table.rowPolicyV2?.any_of?.length ?? 0) > 0).length}</span>}
           </button>
@@ -1810,7 +1828,31 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
               ) : (
                 <>
                   {connectionsQuery.isError ? <p className="text-sm text-warning-strong">连接候选暂不可用，不能修改表范围。</p> : null}
+                  {!isCatalogExplorerRoleId(draft.roleId) && <TableScopeOptions
+                    value={draft.scope} owner={canManageConfigCopy} disabled={isReadOnlyTemplate || connectionsQuery.isError}
+                    onChange={mode => {
+                      savedScopes.current[draft.scope.mode] = draft.scope;
+                      const scope = savedScopes.current[mode] ?? (mode === BUSINESS_CATALOG
+                        ? { mode } : mode === "catalog_bound" ? { mode, connections: [] } : { mode, tables: [] });
+                      updateDraft({ ...draft, scope });
+                    }} />}
+                  {draft.scope.mode === BUSINESS_CATALOG ? (
+                    <div className="grid gap-2 text-sm">
+                      {mode === "edit" && detail?.scopeSummary && <p role="status">
+                        {detail.scopeSummary.status === "unverified"
+                          ? "尚未核实发布清单，请在发布工作台检查索引结果。"
+                          : <>已保存范围覆盖 {detail.scopeSummary.connectionCount} 个业务连接，{detail.scopeSummary.readyCount} 张表已匹配，{detail.scopeSummary.pendingCount} 张表待就绪。
+                            {detail.scopeSummary.status === "pending" ? "等待运行时确认。" : detail.scopeSummary.pendingCount ? "请在发布工作台核对未就绪的表。" : "当前目录已匹配运行策略。"}</>}
+                      </p>}
+                      <p>就绪后自动可查，未完成启用和语义发布的表暂不可查。默认允许全行，仍受个人行限制约束。</p>
+                      <p>请先在发布工作台确认语义已生效。需要目录、定义、聚合查询、开题与续查，可选查询解释。</p>
+                      <button type="button" className="pl-btn pl-btn--secondary justify-self-start"
+                        disabled={isReadOnlyTemplate || !canManageConfigCopy}
+                        onClick={() => updateDraft({ ...draft, tools: [...BUSINESS_TOOLS] })}>使用六项只读问数工具</button>
+                    </div>
+                  ) : (
                   <RoleTableGrants value={draft.scope} connections={connectionCandidates.map((connection) => ({ id: connection.id, schemas: connection.schemas ?? [] }))} candidateTablesByKey={candidateTablesByKey} candidatesLoaded={candidatesLoaded} failedConnectionIds={failedConnectionIds} onChange={(scope) => updateDraft({ ...draft, scope })} disabled={isReadOnlyTemplate || connectionsQuery.isError} grantAllConnections={isCatalogExplorerRoleId(draft.roleId)} />
+                  )}
                 </>
               )}
             </div>
@@ -1855,7 +1897,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
                   本复制合同不含行级策略——复制品不授予任何数据表，无需也无法配置行级策略。
                 </p>
               ) : (
-                <RoleRowPolicyPanel tables={tables} onChange={(nextTables) => updateDraft({ ...draft, scope: { mode: "names", tables: nextTables } })} disabled={isReadOnlyTemplate} catalogBound={draft.scope.mode === "catalog_bound"} roleId={draft.roleId} previewRole={rowPolicyPreviewRole} previewOperation={previewOperation} copySourceRoleId={previewCopySourceRoleId} />
+                <RoleRowPolicyPanel tables={tables} onChange={(nextTables) => updateDraft({ ...draft, scope: { mode: "names", tables: nextTables } })} disabled={isReadOnlyTemplate} catalogBound={draft.scope.mode !== "names"} roleId={draft.roleId} previewRole={rowPolicyPreviewRole} previewOperation={previewOperation} copySourceRoleId={previewCopySourceRoleId} />
               )}
             </div>
           ) : null}
@@ -1885,6 +1927,8 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       ) : null}
 
       <RolePermissionReviewDrawer
+        globalGrant={review?.kind !== "delete" && review?.payload?.allow.source_scope === BUSINESS_CATALOG}
+        selectedScope={review?.payload?.allow.source_scope === "catalog_bound" && !review.payload.allow.connections?.includes("*")}
         open={Boolean(review)}
         impact={review?.impact ?? impact}
         assistantChanges={review?.kind === "delete" ? undefined : changes}

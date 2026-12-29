@@ -1,3 +1,5 @@
+import { BUSINESS_CATALOG, BUSINESS_DECLARATION } from "../../lib/businessCatalog";
+import { BusinessCatalogConfirmation } from "../../components/BusinessCatalogScope";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -459,6 +461,7 @@ export function AgentDetail() {
   /** null = untouched; array (possibly empty) = dirty Constraints editor. */
   const [editConstraints, setEditConstraints] = useState<FormConstraintBinding[] | null>(null);
   const [diffPreview, setDiffPreview] = useState<DiffPreview | null>(null);
+  const [scopeConfirmed, setScopeConfirmed] = useState(false);
   const [confirmSave, setConfirmSave] = useState<DiffPreview | null>(null);
   const [selectedTokenLabels, setSelectedTokenLabels] = useState<string[]>([]);
   const [renewingTokenLabel, setRenewingTokenLabel] = useState<string | null>(null);
@@ -706,7 +709,10 @@ export function AgentDetail() {
 
   const saveMutation = useMutation({
     mutationFn: ({ patch, racs, operationId }: { patch: AgentPatch; racs?: RacsPreviewBinding; operationId?: string }) =>
-      apiPatch<PatchSaveResponse>(`/api/admin/agents/${userId}`, patchRequestBody(patch, false, racs, operationId)),
+      apiPatch<PatchSaveResponse>(`/api/admin/agents/${userId}`, {
+        ...patchRequestBody(patch, false, racs, operationId),
+        ...(scopeConfirmed && addingGlobal ? { scopeDeclaration: BUSINESS_DECLARATION } : {})
+      }),
     onSuccess: async (result) => {
       void queryClient.invalidateQueries({ queryKey: ["admin", "policy-runtime"] });
       const confirmed = await confirmSavedActivation(result);
@@ -958,7 +964,10 @@ export function AgentDetail() {
 
   const formalRoleOptions = (rolesData?.roles ?? []).filter((role) => role.source !== "template");
   const savedRoleIds = agent ? agentRoleIds(agent) : [];
+  useEffect(() => { setScopeConfirmed(false); }, [confirmSave]);
   const selectedRoleIds = editRoles ?? savedRoleIds;
+  const addingGlobal = formalRoleOptions.some(role => role.source_scope === BUSINESS_CATALOG &&
+    selectedRoleIds.includes(role.id) && (!savedRoleIds.includes(role.id) || confirmSave?.patch.enabled === true));
   const allowEmptyRoles = Boolean(agent?.allow) && savedRoleIds.length === 0 && !agent?.roleResolutionError;
   const rolesLoading = rolesPending || (rolesError && rolesFetching);
   const rolesReady = !rolesLoading && !rolesError && rolesData !== undefined;
@@ -2050,7 +2059,7 @@ export function AgentDetail() {
               onClick={() => {
                 if (confirmSave && canSavePatch) commitAgentSave(confirmSave);
               }}
-              disabled={!canSavePatch || saveMutation.isPending}
+              disabled={!canSavePatch || saveMutation.isPending || (addingGlobal && !scopeConfirmed)}
               loading={saveMutation.isPending}
             >
               {saveMutation.isPending ? "保存中…" : "确认保存"}
@@ -2060,6 +2069,7 @@ export function AgentDetail() {
       >
         {confirmSave ? (
           <>
+            {addingGlobal && <BusinessCatalogConfirmation checked={scopeConfirmed} onChange={setScopeConfirmed} />}
             <DiffViewer diff={confirmSave.diff} />
             {confirmSave.effectivePermissions?.capabilities
               && confirmSave.effectivePermissions.capabilities.length > 0 && (

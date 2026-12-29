@@ -2218,7 +2218,7 @@ export function countOrphanGrants(input: {
     const role = input.roles[roleId];
     if (!role?.allow) continue;
     // catalog_bound 的范围就是「这些连接上已启用的表」，不存在未启用的孤儿。
-    if (role.allow.source_scope === "catalog_bound") continue;
+    if (role.allow.source_scope !== undefined) continue;
     for (const selector of role.allow.tableSelectors ?? []) {
       const schema = normalizeRefLike(selector.schema ?? "");
       const connection = selector.connection ? normalizeRefLike(selector.connection) : undefined;

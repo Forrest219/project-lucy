@@ -99,6 +99,7 @@ export type ManifestSchemaSummary = {
 export type ConnectionInfo = {
   id: string;
   origin?: "hive" | "ktx";
+  excludedFromBusinessCatalog?: boolean;
   driver?: string;
   engine?: string;
   wireProtocol?: "mysql" | "postgres" | "sqlserver" | "oracle" | "clickhouse" | "duckdb" | "native" | "unknown";

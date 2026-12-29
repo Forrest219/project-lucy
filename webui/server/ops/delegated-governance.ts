@@ -34,7 +34,7 @@ export function ordinaryRoles(config: AccessConfig, agent: AccessConfig["users"]
 function ordinaryRole(config: AccessConfig, id: string) {
   if (isBuiltinTemplateRoleId(id) || isDeleteProtectedRole(id) || !Object.hasOwn(config.roles ?? {}, id)) return null;
   const allow = config.roles?.[id]?.allow;
-  if (!allow || allow.ops?.length || allow.source_scope === "catalog_bound" ||
+  if (!allow || allow.ops?.length || allow.source_scope !== undefined ||
       allow.connections?.some(c => c === "*" || isTelemetryConnectionId(c)) ||
       allow.tableSelectors?.some(s => s.connection && (s.connection === "*" || isTelemetryConnectionId(s.connection)))) return null;
   return allow;

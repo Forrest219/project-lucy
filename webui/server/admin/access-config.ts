@@ -228,7 +228,7 @@ export interface YamlRole {
   permission_model_version?: YamlPermissionModelVersion;
   allow?: {
     connections?: string[];
-    source_scope?: "catalog_bound";
+    source_scope?: "catalog_bound" | "all_business_catalog";
     tableSelectors?: YamlTableSelector[];
     tools?: string[];
     /**

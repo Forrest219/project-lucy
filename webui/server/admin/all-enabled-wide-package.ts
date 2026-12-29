@@ -245,6 +245,7 @@ export function roleIsAllEnabledWidePackage(
   if (isCatalogExplorerRoleId(roleId)) return true;
   const allow = role?.allow;
   if (!allow) return false;
+  if (allow.source_scope === "all_business_catalog") return true;
   if (allow.source_scope === "catalog_bound") {
     const connections = Array.isArray(allow.connections) ? allow.connections : [];
     if (connections.includes("*")) return true;

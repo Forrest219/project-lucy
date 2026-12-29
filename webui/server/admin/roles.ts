@@ -1,3 +1,5 @@
+import { EnabledCatalog, globalRoleError, isGlobal } from "../proxy/business-catalog.js";
+import { checkCatalogRoleUpdate, requireCatalogIntent } from "./business-catalog-guard.js";
 import {
   noteAccessWriteEditPhase,
   AccessObjectTargetChangedError,
@@ -276,6 +278,29 @@ function usersReferencingRole(config: YamlAccessConfig, roleId: string) {
  * grant editing continues to use `role.allow`, not the capability dump.
  */
 const WIDE_ROLE_CAPABILITY_OMIT_THRESHOLD = 512;
+
+// Scope counts are based on the same enabled table snapshot passed to
+// the compiler. A draft never claims to be an installed runtime policy.
+function globalScopeSummary(enabled: Map<string, Set<string>> | undefined,
+  result: Awaited<ReturnType<typeof previewRolePermissionsForAdmin>>, stored = false) {
+  if (!enabled) return {};
+  const base = { mode: "all_business_catalog", followsFutureConnections: true };
+  if (!result.ok || !(enabled instanceof EnabledCatalog) || !enabled.publication) {
+    return { scopeSummary: { ...base, status: "unverified" } };
+  }
+  const current = captureCommittedAclPreparation();
+  const version = computeEnabledTablesDigest(enabled);
+  const { sources, sourceMapVersion } = result.permissions;
+  let total = 0;
+  for (const id of enabled.business) total += enabled.get(id)?.size ?? 0;
+  const missing = Math.max(0, total - sources.length);
+  const matched = stored && current?.enabledTablesDigest === version &&
+    current.sourceMapVersion === sourceMapVersion && !hasPendingDisplayWrite(["C", "D", "P", "L"]);
+  return { scopeSummary: { ...base, connectionCount: enabled.business.size,
+    readyCount: sources.length, pendingCount: missing, currentPolicyVersion: current?.policyVersion,
+    catalogVersion: version, sourceMapVersion,
+    status: !stored ? "preview" : !matched ? "pending" : missing ? "partial" : "ready" } };
+}
 
 function effectivePermissionsToPreview(permissions: EffectivePermissions) {
   const capabilityCount = permissions.capabilities.length;
@@ -851,6 +876,14 @@ async function requireOwnerForAllEnabledWidePackageIfNeeded(
     sourceRole?: YamlRole;
   }
 ): Promise<boolean> {
+  if (isGlobal(input.role) || isGlobal(input.sourceRole)) {
+    const copying = input.sourceRoleId && input.sourceRoleId !== input.roleId;
+    if (copying && isGlobal(input.sourceRole) && !(request.body as { role?: unknown })?.role) {
+      reply.status(400).send({ ok: false, error: { code: "RESELECT_SCOPE", message: "复制全启用表角色须重新选择范围" } });
+      return false;
+    }
+    return requireCatalogIntent(request, reply, input.dryRun, isGlobal(input.role));
+  }
   if (input.dryRun) return true;
   const projectRoot = await resolveProjectRoot();
   const options = widePackageOptionsFromConnections(await readConnections(projectRoot));
@@ -1087,12 +1120,14 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
       return { ok: false, reason: `allow.${key} is not allowed` };
     }
   }
-  let sourceScope: "catalog_bound" | undefined;
+  let sourceScope: "catalog_bound" | "all_business_catalog" | undefined;
   if (allow.source_scope !== undefined) {
-    if (allow.source_scope !== "catalog_bound") {
-      return { ok: false, reason: "allow.source_scope must be catalog_bound when set" };
+    if (allow.source_scope !== "catalog_bound" && allow.source_scope !== "all_business_catalog") {
+      return { ok: false, reason: "invalid source_scope" };
     }
-    sourceScope = "catalog_bound";
+    sourceScope = allow.source_scope;
+    const invalid = globalRoleError(role as YamlRole);
+    if (invalid) return { ok: false, reason: invalid };
     // Explicit v1 only — missing version is assumed-1 and migrated by migrateRoleToV2 (Spec 131 P1-2).
     if (modelVersion.version === 1 && !modelVersion.assumed) {
       return { ok: false, reason: "catalog_bound requires permission_model_version 2" };
@@ -1217,7 +1252,7 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
 
   const hasTableTouchingTool = (tools ?? []).some(isTableTouchingTool);
   if (
-    (sourceScope === "catalog_bound" || (tableSelectors && tableSelectors.length > 0) || hasTableTouchingTool)
+    sourceScope !== "all_business_catalog" && (sourceScope === "catalog_bound" || (tableSelectors && tableSelectors.length > 0) || hasTableTouchingTool)
     && (!connections || connections.length === 0)
   ) {
     return { ok: false, reason: "connections must be set when role uses table selectors, catalog_bound, or table-touching tools" };
@@ -1667,6 +1702,8 @@ async function resolveRoleForWrite(
   const inlineNormalization = await normalizeInlineRowPolicyPredicatesOfRole(migrated.value);
   migrated.value = inlineNormalization.role;
   const allow = migrated.value.allow;
+  const invalidGlobalRole = globalRoleError(migrated.value, roleId);
+  if (invalidGlobalRole) return { ok: false, code: "INVALID_ROLE", message: invalidGlobalRole, status: 400 };
   if (allow?.connections?.includes("*") && !isCatalogExplorerRoleId(roleId)) {
     return { ok: false, code: "INVALID_ROLE", message: "connections '*' is only valid on lucy_admin / system_catalog_explorer", status: 400 };
   }
@@ -2742,6 +2779,7 @@ async function handleWalRolePatch(
       : existing.description,
     allow: mergeStoredOpsForPatch(patch.allow, existing.allow)
   };
+  if (!checkCatalogRoleUpdate(initial.config, roleId, next, reply)) return;
   // L25-16 / G13 — 旧角色或改完后的角色带 allow.ops，都必须是 owner。
   if (roleCarriesOpsGrant(existing) || roleCarriesOpsGrant(next)) {
     if (!(await requireOwnerForOps(request, reply, "仅所有者可修改带控制面授权（allow.ops）的角色"))) return;
@@ -2924,6 +2962,7 @@ async function handleWalRolePatch(
         : freshExisting.description,
       allow: mergeStoredOpsForPatch(patch.allow, freshExisting.allow)
     };
+    if (!checkCatalogRoleUpdate(fresh.config, roleId, freshNext, deferred)) return;
     const savePhaseStart = performance.now();
     const freshRowPolicyConfirmationRequired = roleCarriesRowPolicy(freshExisting) || roleCarriesRowPolicy(freshNext);
     const windowCatalog = await resolveCatalogReuseForRolePatch(
@@ -4014,7 +4053,7 @@ async function handleWalRoleDelete(
       });
     }
     const existingRole = snapshot.config.roles[roleId];
-    if (!dryRun && roleCarriesOpsGrant(existingRole) && !(await requireOwnerForOps(request, effectiveReply))) return;
+    if (!dryRun && (isGlobal(existingRole) || roleCarriesOpsGrant(existingRole)) && !(await requireOwnerForOps(request, effectiveReply))) return;
     if (!dryRun && (roleCarriesRowPolicy(existingRole) || hasExplicitPreviewProofField(body.rowPolicyConfirmation))) {
       const admission = admitRowPolicyPreviewProof(body.rowPolicyConfirmation, {
         operation: "role.delete",
@@ -4299,9 +4338,11 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
     const summary = buildRoleSummary(config, resolved);
     // REQ-0171 T09 R2 — 本模式下字段与权限出自同一份验证过的 WAL 配置；
     // 预览不得回读 legacy access.yaml。legacy 模式仍走既有文件读取。
+    const enabledTables = isGlobal(resolved.role) ? await loadEnabledTablesByConnection() : undefined;
     const preview = await previewRolePermissionsForAdmin(
       resolved.id,
       {
+        enabledTables,
         ...(resolved.source === "template" ? { role: resolved.role } : {}),
         ...(walVerifiedReader ? { config } : {})
       }
@@ -4318,6 +4359,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         sourceNames,
         invalid: !preview.ok,
         warnings: preview.ok ? [] : [preview.reason],
+        ...globalScopeSummary(enabledTables, preview, true),
         configUpdatedAt: resolved.source === "yaml" ? new Date(mtimeMs).toISOString() : null,
         role: {
           description: resolved.role.description,
@@ -4383,6 +4425,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
     if (!ROLE_ID_RE.test(roleId)) {
       return reply.status(400).send({ ok: false, error: { code: "INVALID_ROLE_ID", message: "roleId must match ^[A-Za-z0-9_-]{1,64}$" } });
     }
+    if (isGlobal(role as YamlRole) && !(await requireCatalogIntent(request, reply, true, true))) return;
     const shape = validateRoleShape(role);
     if (!shape.ok) {
       return reply.status(400).send({ ok: false, error: { code: "INVALID_ROLE", message: shape.reason } });
@@ -4400,13 +4443,15 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       }
       walConfig = read.snapshot.config;
     }
-    const resolved = await previewRolePermissionsForAdmin(roleId, { role: shape.value, ...(walConfig ? { config: walConfig } : {}) });
+    const enabledTables = isGlobal(shape.value) ? await loadEnabledTablesByConnection() : undefined;
+    const resolved = await previewRolePermissionsForAdmin(roleId, { role: shape.value, enabledTables, ...(walConfig ? { config: walConfig } : {}) });
     if (!resolved.ok) {
       return reply.status(400).send({ ok: false, error: { code: "INVALID_ROLE", message: resolved.reason } });
     }
     return {
       ok: true,
       data: {
+        ...globalScopeSummary(enabledTables, resolved),
         effectivePermissions: effectivePermissionsToPreview(resolved.permissions),
         warnings: []
       }
@@ -4887,6 +4932,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         : existing.description,
       allow: mergeStoredOpsForPatch(patch.allow, existing.allow)
     };
+    if (!checkCatalogRoleUpdate(config, request.params.roleId, next, reply)) return;
     // L25-16 / G13 — 旧角色或改完后的角色带 allow.ops，都必须是 owner。
     // 检查放在合并之后：只看修改前会漏掉「普通角色被 PATCH 进控制面工具」。
     if (roleCarriesOpsGrant(existing) || roleCarriesOpsGrant(next)) {
@@ -5073,6 +5119,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           : freshExisting.description,
         allow: mergeStoredOpsForPatch(patch.allow, freshExisting.allow)
       };
+      if (!checkCatalogRoleUpdate(freshConfig, request.params.roleId, freshNext, reply)) return;
       const savePhaseStart = performance.now();
       const freshRowPolicyConfirmationRequired = roleCarriesRowPolicy(freshExisting) || roleCarriesRowPolicy(freshNext);
       // REQ-0172 W2b（Spec §2 锁内工作复用）— create the ONE phase window of
@@ -5515,7 +5562,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         });
       }
       const existingRole = config.roles[request.params.roleId];
-      if (!dryRun && roleCarriesOpsGrant(existingRole) && !(await requireOwnerForOps(request, reply))) return;
+      if (!dryRun && (isGlobal(existingRole) || roleCarriesOpsGrant(existingRole)) && !(await requireOwnerForOps(request, reply))) return;
       // REQ-0172 (B-1) — the proof admission also runs off the row-policy
       // branch: an explicitly present previewProof that is malformed /
       // unknown / bound to another action rejects 409 before any durable

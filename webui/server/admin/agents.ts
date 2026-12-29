@@ -1,3 +1,5 @@
+import { checkAgentCatalogChange } from "./business-catalog-guard.js";
+import { isGlobal } from "../proxy/business-catalog.js";
 import { canonicalTokenPrefix, chunkTokenPairs, configuredTokenPairs, hasTokenPrefixCollision, hasUserTokenPrefixCollision, availableTokenCount,
   queryGlobalActiveTokenCount, captureAgentAuditReadSnapshot, snapshotIdCeilingSql, unavailableStats,
   queryAgentStatsFromDb, queryLastUsedMapFromDb, type AgentAuditReadSnapshot, type AgentStatsSummary, type TokenUsageSnapshot } from "./agent-statistics-queries.js";
@@ -2650,6 +2652,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       users: [...config.users, newUser]
     };
     const { diff, proposedYaml } = agentWritePreview(raw, newConfig);
+    if (!(await checkAgentCatalogChange(request, reply, config, [], validatedRoles.ids, newUser, dryRun))) return;
     const createdPreview = await previewWrittenAgent(newUser, newConfig.roles);
     if (!createdPreview.ok) {
       return reply.status(400).send({ ok: false, error: { code: "ROLE_RESOLUTION_FAILED", message: createdPreview.reason } });
@@ -2710,6 +2713,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       const freshRoles = await validateRoleSetForWrite(fresh.config, parsedRoles.ids);
       if (!freshRoles.ok) return reply.status(freshRoles.status).send({ ok: false, error: freshRoles.error });
       if ((newUser.delegated_from || rolesTouchControlPlane(fresh.config.roles, freshRoles.ids)) && !(await requireOwnerForOps(request, reply))) return;
+      if (!(await checkAgentCatalogChange(request, reply, fresh.config, [], freshRoles.ids, newUser, false))) return;
       const candidate = mergeConfigWithAgent(fresh.config, newUser);
       const freshGate = evaluateAccessGovernanceGate(await buildAgentGateInput({ targetKind: "agent", targetId: newUser.id,
         oldUser: { id: newUser.id }, newUser, newRoleOverrides: fresh.config.roles }));
@@ -2953,7 +2957,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       if (touchesControlPlane || Boolean(existingUser.delegated_from)) {
         if (!(await requireOwnerForOps(request, reply, "仅所有者可变更影响控制面可达范围的角色"))) return;
       }
-      if (!dryRun) {
+      if (!dryRun && !existingRoleIds.some(id => isGlobal(existingRoles?.[id]))) {
         const wideOptions = widePackageOptionsFromConnections(await readConnections(projectRoot));
         if (rolesTouchAllEnabledWidePackage(existingRoles, existingRoleIds, wideOptions)
           || rolesTouchAllEnabledWidePackage(config.roles, nextRoleIds, wideOptions)) {
@@ -2964,7 +2968,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     // REQ-0161 §5.1／§5.2.1 + REQ-0170 SC-06／SC-21 — 停用/启用绑定控制面写或仅承载宽包的 Agent ⇒ owner。
     const enabledToggle = bodyHasOwn(patch, "enabled")
       && Boolean(patch.enabled) !== (existingUser.enabled !== false);
-    if (enabledToggle) {
+    if (enabledToggle && !(resolvedExistingRoles.ok && resolvedExistingRoles.roleIds.some(id => isGlobal(existingRoles?.[id])))) {
       const resolvedPrevious = resolveRoleIds(existingUser);
       const previousRoleIds = resolvedPrevious.ok ? resolvedPrevious.roleIds : [];
       if (roleSetHasControlPlaneWriteBinding(config, previousRoleIds)
@@ -3022,6 +3026,8 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       else delete updatedUser.workloadClass;
     }
 
+    if (!(await checkAgentCatalogChange(request, reply, config,
+      resolvedExistingRoles.ok ? resolvedExistingRoles.roleIds : [], nextRoleIds, updatedUser, dryRun, enabling))) return;
     const newUsers = [...config.users];
     newUsers[userIndex] = updatedUser;
     const newConfig: YamlAccessConfig = { ...config, users: newUsers };
@@ -3294,6 +3300,11 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
         // REQ-0294 (LUCY-039, SC-05 TOCTOU): re-validate all row policies inside the publish
         // window against freshConfig before any audit/write/WAL persistence (both object & legacy).
         const commitEnabling = patch.enabled === true && freshExisting.enabled === false;
+        if (!(await checkAgentCatalogChange(request, reply, configToWrite, commitPreviousRoleIds,
+          nextRoleIds, updatedUser, false, commitEnabling))) {
+          releaseRolesAgentInFlightClaim(request.body?.operationId);
+          return;
+        }
         if (commitEnabling) {
           const reenableCommitCheck = await validateReenableRowPolicies(configToWrite, updatedUser);
           if (!reenableCommitCheck.ok) {

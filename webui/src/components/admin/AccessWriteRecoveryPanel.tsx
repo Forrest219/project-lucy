@@ -33,7 +33,7 @@ type AccessWriteRecoveryPanelProps = {
 
 function draftSummary(draft: RolePermissionDraft): { description: string; tools: number; tables: string } {
   const tables =
-    draft.scope.mode === "catalog_bound"
+    draft.scope.mode === "all_business_catalog" ? "全启用表（含未来业务连接）" : draft.scope.mode === "catalog_bound"
       ? `目录绑定 · ${draft.scope.connections.length} 个连接`
       : `${draft.scope.tables.length} 张表`;
   return {
@@ -72,7 +72,7 @@ function CompareColumn({ column }: { column: RoleDraftCompareColumn }) {
         <summary className="cursor-pointer">权限明细</summary>
         <div className="mt-2 max-h-64 overflow-auto notranslate whitespace-pre-wrap break-words" translate="no">
           <p>{column.draft.tools.join("\n") || "—"}</p>
-          {column.draft.scope.mode === "catalog_bound"
+          {column.draft.scope.mode === "all_business_catalog" ? <p>全启用表（含未来业务连接）</p> : column.draft.scope.mode === "catalog_bound"
             ? <p>{column.draft.scope.connections.join("\n") || "—"}</p>
             : column.draft.scope.tables.map((table) => <div key={`${table.connection}/${table.schema}/${table.name}`} className="mt-2">
                 <p>{table.connection}/{table.schema}/{table.name}</p>

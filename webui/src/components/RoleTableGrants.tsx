@@ -250,7 +250,7 @@ export function RoleTableGrants({
   }
 
   function requestFollowToggle(connectionId: string, wantOn: boolean) {
-    if (disabled || grantAllConnections) return;
+    if (disabled || grantAllConnections || value.mode === "all_business_catalog") return;
 
     if (value.mode === "names") {
       if (!wantOn) return;
@@ -292,6 +292,8 @@ export function RoleTableGrants({
         || candidates.some((table) => table.toLowerCase().includes(normalizedSearch));
     });
   }
+
+  if (value.mode === "all_business_catalog") return <p>全启用表（含未来业务连接）</p>;
 
   const visibleConnections = value.mode === "catalog_bound"
     ? connections

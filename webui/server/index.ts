@@ -3295,6 +3295,7 @@ export function buildServer(options: {
       });
     }
     // REQ-0162：非 dryRun 进程内单飞，避免叠写放大写窗。
+    let cutoff: ((version: string, confirmed: boolean) => void) | undefined;
     let writeSlotHeld = false;
     if (!dryRun) {
       if (!tryAcquireEnabledTablesWrite()) {
@@ -3386,6 +3387,9 @@ export function buildServer(options: {
       const lockedProposedYaml = lockedPatch.proposedYaml;
       const lockedDiff = makeDiff(lockedYamlText, lockedProposedYaml);
       const digestBefore = await ktxDigestSnapshot(projectRoot);
+      const { beginBusinessCatalogCutoff } = await import("./proxy/business-catalog-cutoff.js");
+      cutoff = await beginBusinessCatalogCutoff(connId, lockedOldEnabledTables, lockedNewEnabledTables,
+        async () => (await executionAckForConnection(connId)).executionRuntimeAck);
       const { auditId } = await auditedWriteFile(projectRoot, "ktx.yaml", lockedProposedYaml, {
         enabled: true,
         changeType: "enabled_tables_update",
@@ -3532,6 +3536,8 @@ export function buildServer(options: {
         }
       });
 
+      cutoff?.(persisted.policyVersion, persisted.policyRuntimeAck && executionAck.executionRuntimeAck);
+      cutoff = undefined;
       return {
         ok: true,
         data: {
@@ -3556,6 +3562,7 @@ export function buildServer(options: {
       throw error;
     }
     } finally {
+      cutoff?.("", false);
       if (writeSlotHeld) releaseEnabledTablesWrite();
     }
   });

@@ -1,3 +1,4 @@
+import { readyBusinessSources } from "./acl.js";
 /**
  * Lucy v0.25 (L25-14 §3.2 / §5.2 / §5.3 / §14.2) — final-row-constraint preview (R2).
  *
@@ -410,7 +411,7 @@ type SelectorLike = {
 type RoleLike = {
   allow?: {
     connections?: string[];
-    source_scope?: "catalog_bound";
+    source_scope?: "catalog_bound" | "all_business_catalog";
     tableSelectors?: SelectorLike[];
   };
 };
@@ -435,6 +436,9 @@ function tablesGrantedByRole(
   const allow = role?.allow;
   if (!allow) return out;
 
+  if (allow.source_scope === "all_business_catalog") {
+    return readyBusinessSources(context).map(({ connectionId, schema, sourceName }) => ({ connectionId, schema, sourceName }));
+  }
   if (allow.source_scope === "catalog_bound") {
     const declared = (allow.connections ?? []).map(normalizeRef);
     const wildcard = declared.includes("*");
@@ -1329,7 +1333,7 @@ function synthesizeAllGrantSourceRefs(
 ): CapabilitySourceRef[] | undefined {
   const allow = role?.allow;
   if (!allow) return undefined;
-  if (allow.source_scope === "catalog_bound") return undefined;
+  if (allow.source_scope !== undefined) return undefined;
   if (Array.isArray(allow.tables)) return undefined;
   const selectors = allow.tableSelectors ?? [];
   if (selectors.some((selector) =>
@@ -1375,7 +1379,7 @@ function roleMayGrantAnyAffected(
 ): boolean {
   const allow = role?.allow;
   if (!allow) return false;
-  if (allow.source_scope === "catalog_bound") return true;
+  if (allow.source_scope !== undefined) return true;
   for (const selector of allow.tableSelectors ?? []) {
     if (typeof selector.prefix === "string" && selector.prefix.trim()) return true;
     if (!Array.isArray(selector.names) || selector.names.length === 0) continue;
@@ -1414,7 +1418,7 @@ function roleMayTargetTable(
   table: { connection: string; schema: string; name: string }
 ): boolean {
   if (!role?.allow) return false;
-  if (role.allow.source_scope === "catalog_bound") return true;
+  if (role.allow.source_scope !== undefined) return true;
   const selectors = role.allow.tableSelectors ?? [];
   if (selectors.length === 0) return false;
   const connection = normalizeRef(table.connection);

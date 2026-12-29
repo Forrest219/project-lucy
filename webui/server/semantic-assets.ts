@@ -2237,6 +2237,15 @@ export async function beginPublishConsumptionEvidence(
   }
 }
 
+async function refreshPublishedGrants() {
+  try {
+    const { refreshBusinessCatalogPolicy } = await import("./proxy/acl.js");
+    await refreshBusinessCatalogPolicy();
+  } catch {
+    console.warn("[publish] policy refresh pending after baseline advance");
+  }
+}
+
 /**
  * Commit the consumption evidence: detect drift, then advance the baseline.
  *
@@ -2289,6 +2298,7 @@ export async function commitPublishConsumptionEvidence(
     await prunePublishBlobs(projectRoot, await collectRetainedBlobDigests(projectRoot)).catch(
       () => undefined
     );
+    await refreshPublishedGrants();
     return { advanced: true, drift: [] };
   } catch (error) {
     const reason =
@@ -2379,6 +2389,7 @@ export async function reconcilePublishWorkbenchAttempts(
         attemptId: attempt.attemptId
       });
       await finish("committed");
+      await refreshPublishedGrants();
       committed.push(attempt.attemptId);
     } catch (error) {
       await finish(

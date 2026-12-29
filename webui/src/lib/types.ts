@@ -1252,7 +1252,7 @@ export type Role = {
   tools: string[];
   connections: string[];
   /** Spec 131 — present when Role uses catalog_bound. */
-  source_scope?: "catalog_bound";
+  source_scope?: "catalog_bound" | "all_business_catalog";
   /** REQ-0161 — 行携带控制面授权（allow.ops）；复制入口仅所有者可用（服务端为最终口径）。 */
   carriesOps?: boolean;
   /** REQ-0145 v1.1 — list rows omit sourceNames (server-side table filtering instead); detail responses keep the full inventory. */
@@ -1314,7 +1314,7 @@ export type RoleSelector =
 export type RoleAllowConfig = {
   connections?: string[];
   /** Spec 131 — when `catalog_bound`, omit tableSelectors; sources = enabled catalog. */
-  source_scope?: "catalog_bound";
+  source_scope?: "catalog_bound" | "all_business_catalog";
   tableSelectors?: RoleSelector[];
   tools?: string[];
   /** REQ-0161 — 控制面授权（配置运维 Role 使用）；详情响应原样回传。 */
@@ -1335,6 +1335,13 @@ export type RoleOpsGrant = {
 };
 
 export type RoleDetail = Role & {
+  scopeSummary?: {
+    mode: "all_business_catalog";
+    status: "unverified" | "pending" | "partial" | "ready" | "preview";
+    connectionCount?: number;
+    readyCount?: number;
+    pendingCount?: number;
+  };
   version?: string;
   /** P1-59 RACS — serialized object version at read time. */
   baseObjectVersion?: string;
