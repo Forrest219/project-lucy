@@ -266,6 +266,71 @@ describe("REQ-0278 Contract 2 — projectScopedReadSourcePayload (KTX & Hive)", 
     }
   });
 
+  it("REQ-0356 SC-06/08: drops visible column description naming an excluded column (JSON & YAML carriers)", async () => {
+    const hiddenDesc = "参考 `orders`.`COST_SECRET` 字段";
+    const localSource: LocalAuthoritativeSource = {
+      columns: new Map([
+        ["region", { description: hiddenDesc }],
+        ["sales", { description: "订单金额" }]
+      ])
+    };
+    const rawMeta = {
+      columns: [
+        { name: "region", type: "varchar(64)", description: hiddenDesc },
+        { name: "sales", type: "decimal(12,2)", description: "订单金额" },
+        { name: "cost_secret", type: "decimal(12,2)", description: "Hidden column" }
+      ]
+    };
+    const yamlText = [
+      "name: superstore_orders",
+      "columns:",
+      "  - name: region",
+      "    type: varchar(64)",
+      `    description: "${hiddenDesc}"`,
+      "  - name: sales",
+      "    type: decimal(12,2)",
+      "    description: 订单金额",
+      "  - name: cost_secret",
+      "    type: decimal(12,2)",
+      ""
+    ].join("\n");
+    const carriers = [
+      { sourceName: "superstore_orders", columns: rawMeta.columns },
+      { sourceName: "superstore_orders", yaml: yamlText }
+    ];
+    for (const carrier of carriers) {
+      const envelope = {
+        jsonrpc: "2.0",
+        id: 1,
+        result: {
+          content: [{ type: "text", text: JSON.stringify(carrier) }],
+          structuredContent: structuredClone(carrier)
+        }
+      };
+      const res = await projectScopedReadSourcePayload({
+        payload: envelope,
+        carrierKind: "read_source_columns",
+        connectionId: "demo-mysql",
+        sourceName: "superstore_orders",
+        schema: "dataforai",
+        engine: "mysql",
+        exposureDecision: TRIMMED_EXPOSURE(["cost_secret"]),
+        authoritativeSource: localSource,
+        authoritativeQueryGuard: null
+      });
+      expect(res.ok).toBe(true);
+      if (!res.ok) continue;
+      const out = res.payload as {
+        result: { structuredContent: { columns: Array<Record<string, unknown>> } };
+      };
+      expect(out.result.structuredContent.columns).toEqual([
+        { name: "region", type: "varchar(64)" },
+        { name: "sales", type: "decimal(12,2)", description: "订单金额" }
+      ]);
+      expect(JSON.stringify(out)).not.toMatch(/cost_secret/i);
+    }
+  });
+
   it("INJ-01: fails closed on any banned row-data key anywhere in tree (rows/data/preview_rows/records)", async () => {
     for (const bannedKey of ["rows", "data", "preview_rows", "sample_rows", "records", "result_rows"]) {
       const payload = {

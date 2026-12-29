@@ -22,6 +22,7 @@ import { parse as parseYaml } from "yaml";
 import {
   FIELD_EXPOSURE_UNAVAILABLE,
   normalizeColumnName,
+  excludedColumnMatcher,
   type ExposureDecision
 } from "./field-exposure.js";
 import {
@@ -702,6 +703,7 @@ function projectSingleCarrierObject(
   // Columns
   if (Array.isArray(rawObj.columns)) {
     const cols: unknown[] = [];
+    const mentionsExcluded = excludedColumnMatcher(ctx.excluded);
     for (let i = 0; i < rawObj.columns.length; i += 1) {
       const item = rawObj.columns[i];
       if (typeof item === "string") {
@@ -750,7 +752,9 @@ function projectSingleCarrierObject(
       if (Object.prototype.hasOwnProperty.call(item, "description")) {
         const bound = bindClassCString(`columns[${name}].description`, item.description, localCol?.description, hasLocal);
         if (!bound.ok) return { ok: false, reason: SCOPED_METADATA_PROJECTION_FAILED, detail: bound.detail };
-        if (bound.value !== undefined) outCol.description = bound.value;
+        if (bound.value !== undefined && !mentionsExcluded(bound.value)) {
+          outCol.description = bound.value;
+        }
       }
       if (Object.prototype.hasOwnProperty.call(item, "label")) {
         const bound = bindClassCString(`columns[${name}].label`, item.label, localCol?.label, hasLocal);
