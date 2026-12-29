@@ -16,7 +16,7 @@
 | 独立终审 | [终审与复核](../reviews/2026-12-29-req0363-s2-independent-review.md) · 2026-12-29 · 阻断项已闭合 |
 | 授权边界 | 2026-12-29 委托人确认 v0.45.1 范围并要求完成独立终审。同日正式授权 S3 开发、全套验收与修复。未授权现场写入、出包或发布。 |
 | 配对 Spec | [功能合同](../specs/lucy-20261229-semantic-source-recovery-spec.md) |
-| 验收 | [测试套件](../qa/uat/suites/req0363-semantic-source-recovery/suite.md) · SC-01～SC-12 · [BLOCKED](../qa/uat/suites/req0363-semantic-source-recovery/runs/2026-12-29-codex-recovery.md) |
+| 验收 | [测试套件](../qa/uat/suites/req0363-semantic-source-recovery/suite.md) · SC-01～SC-12 · [BLOCKED](../qa/uat/suites/req0363-semantic-source-recovery/runs/2026-12-30-codex-integration.md) |
 
 ## 目标
 

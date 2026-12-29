@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0358-NONEMPTY-RESULT-COVERAGE
 
-REQ-0358 · 非空查询未覆盖目标时的结论边界 · 目标版本 v0.45.1 · S4.2 · **FAIL** · [分批复验](runs/2026-12-29-codex-comate.md)
+REQ-0358 · 非空查询未覆盖目标时的结论边界 · 目标版本 v0.45.1 · S4.2 · **FAIL** · [集成复验](runs/2026-12-30-codex-integration.md)
 
 [Spec](../../../../specs/lucy-20261229-nonempty-result-coverage-spec.md) · [Plan](../../../../plans/lucy-20261229-nonempty-result-coverage-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 

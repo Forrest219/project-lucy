@@ -1,6 +1,6 @@
 # REQ-0363 验收清单
 
-目标 v0.45.1 · **BLOCKED** · [逐项回执](runs/2026-12-29-codex-recovery.md) · [前置与来源](suite.md) · [夹具](fixtures.md) · [Spec](../../../../specs/lucy-20261229-semantic-source-recovery-spec.md)
+目标 v0.45.1 · **BLOCKED** · [逐项回执](runs/2026-12-30-codex-integration.md) · [前置与来源](suite.md) · [夹具](fixtures.md) · [Spec](../../../../specs/lucy-20261229-semantic-source-recovery-spec.md)
 
 | 编号与来源 | 给定条件与动作 | 必须观察到的结果 | 证据 |
 |---|---|---|---|

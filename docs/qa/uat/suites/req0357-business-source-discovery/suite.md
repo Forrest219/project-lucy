@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0357-BUSINESS-SOURCE-DISCOVERY
 
-REQ-0357 · 受限目录中按业务问题发现授权候选来源 · 目标版本 v0.45.1 · S4.1 · **BLOCKED** · [联验记录](runs/2026-12-29-codex-legacy-retest.md)
+REQ-0357 · 受限目录中按业务问题发现授权候选来源 · 目标版本 v0.45.1 · S4.1 · **BLOCKED** · [联验记录](runs/2026-12-30-codex-integration.md)
 
 [Spec](../../../../specs/lucy-20261229-business-source-discovery-spec.md) · [Plan](../../../../plans/lucy-20261229-business-source-discovery-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 

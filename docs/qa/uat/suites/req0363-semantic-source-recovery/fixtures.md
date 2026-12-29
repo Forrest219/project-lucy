@@ -1,5 +1,7 @@
 # REQ-0363 验收夹具
 
+[2026-12-30 集成复验](runs/2026-12-30-codex-integration.md) · BLOCKED
+
 [套件](suite.md) · [用例](cases.md) · [最低充分档](../../scale-baseline.md)
 
 ## 环境

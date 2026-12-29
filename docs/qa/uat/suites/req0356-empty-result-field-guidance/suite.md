@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0356-EMPTY-RESULT-FIELD-GUIDANCE
 
-REQ-0356 · 空结果时按当前可见字段提示核对筛选维度 · 目标版本 v0.45.1 · S4.1 · **BLOCKED** · [联验记录](runs/2026-12-29-codex-legacy-retest.md)
+REQ-0356 · 空结果时按当前可见字段提示核对筛选维度 · 目标版本 v0.45.1 · S4.1 · **BLOCKED** · [联验记录](runs/2026-12-30-codex-integration.md)
 
 [Spec](../../../../specs/lucy-20261229-empty-result-field-guidance-spec.md) · [Plan](../../../../plans/lucy-20261229-empty-result-field-guidance-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 

@@ -18,7 +18,7 @@
 | 原版基线 | [原 Spec v1.0](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) §2.2 · [原 S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md) · 原跑次结论保留 |
 | 验收夹具 | [夹具](../qa/uat/suites/req0252-catalog-filter-and-cursor/fixtures.md) · lean 小批量自建，万表用 target-10k 复用已有卷，先 check |
 | 配对 Plan | [目录补修 Plan](../plans/lucy-20261229-catalog-filter-and-cursor-plan.md) |
-| 测试台 | [独立套件](../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md) · BLOCKED · [跑次](../qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-29-codex-legacy-retest.md) |
+| 测试台 | [独立套件](../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md) · BLOCKED · [跑次](../qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-30-codex-integration.md) |
 | 下游 | [专题 V0](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#catalog-prereq) · [REQ-0357](lucy-20261229-business-source-discovery-spec.md) |
 
 ## 闭口层级

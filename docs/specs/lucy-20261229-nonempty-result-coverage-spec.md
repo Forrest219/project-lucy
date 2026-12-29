@@ -14,10 +14,10 @@
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–4 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4–6、§8 |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AR-02 · AR-05 · AUTH-02 · AUTH-03 · AUTH-04 · AUTH-06 · AUTH-08 |
-| 状态 | S4.2｜SC-04 复验 FAIL，修复待验证 |
+| 状态 | S4.2｜SC-04 修订后双端复测仍有 FAIL |
 | 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收。仅限隔离开发与测试，未授权发布或变更客户环境。 |
 | 配对 Plan | [Plan](../plans/lucy-20261229-nonempty-result-coverage-plan.md) |
-| 测试台 | [UAT](../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · FAIL · [跑次](../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-29-codex-comate.md) |
+| 测试台 | [UAT](../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · FAIL · [跑次](../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-30-codex-integration.md) |
 | 专题 | [专题分工](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r358) · [联合验证 V4](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) · [KSCC 原任务](../backlog/entries/REQ-0223-data-qa-regression-gate.md#lucy-056) |
 
 ## 闭口层级
@@ -42,7 +42,7 @@ KSCC 两次台账查询分别得到 A 的其他模型 6 行和 B 的 M 一行。
 
 将台账和两次合同快照的记录按原始版本逐行核对，台账两个非空结果都未覆盖目标组合，合同调度两行中仅一行版本完全相同。冻结的是证据使用规则，不认定宿主错误由 Lucy 单独引起。
 
-获授权后按 [联合验证 V4](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) 分离产品、配置与宿主因素。若现有核对块已充分，只有宿主未采用，转宿主侧。若缺有效定义，先补口径绑定。尚无本套件实测结论。
+按 [联合验证 V4](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) 分离产品、配置与宿主因素。若现有核对块已充分，只有宿主未采用，转宿主侧。若缺有效定义，先补口径绑定。本轮实测和缺口见上方测试台。
 
 ## 输入、输出与边界
 

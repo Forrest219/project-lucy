@@ -17,7 +17,7 @@
 | 状态 | S4.1｜隔离候选已交付，联验 BLOCKED |
 | 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收。仅限隔离开发与测试，未授权发布或变更客户环境。 |
 | 配对 Plan | [Plan](../plans/lucy-20261229-dimension-value-discovery-plan.md) |
-| 测试台 | [UAT](../qa/uat/suites/req0359-dimension-value-discovery/suite.md) · BLOCKED · [跑次](../qa/uat/suites/req0359-dimension-value-discovery/runs/2026-12-29-codex-legacy-retest.md) |
+| 测试台 | [UAT](../qa/uat/suites/req0359-dimension-value-discovery/suite.md) · BLOCKED · [跑次](../qa/uat/suites/req0359-dimension-value-discovery/runs/2026-12-30-codex-integration.md) |
 | 专题 | [专题分工](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r359) · [联合验证 V2](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) · [KSCC 原任务](../backlog/entries/REQ-0223-data-qa-regression-gate.md#lucy-056) |
 
 ## 闭口层级
@@ -42,7 +42,7 @@ KSCC 三次单列读取各返回 360 行，渠道列按原值去重有 129 种�
 
 同源渠道列 360 行中 6 行与后续精确名称相等，实际精确筛选也返回 6 行、3 种编码。证据支持复用现有筛选和保留同名多码，不足以认定需要新服务或缩短了耗时。
 
-获授权后按 [联合验证 V2](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) 分离产品、配置与宿主因素。既有定向筛选配合字段用法即可解决时只补用法，停止新增检索能力评估。尚无本套件实测结论。
+按 [联合验证 V2](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) 分离产品、配置与宿主因素。既有定向筛选配合字段用法即可解决时只补用法，停止新增检索能力评估。本轮实测和缺口见上方测试台。
 
 ## 输入、输出与边界
 

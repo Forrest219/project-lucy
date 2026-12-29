@@ -9,7 +9,7 @@
 | 阶段 | S4.1｜隔离候选已交付，联验 BLOCKED |
 | 独立终审 | [目录补修终审与阻断项复核](../../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md) · 2026-12-29 |
 | 目标版本 | [v0.45.1](../../releases/v0.45.1-scope.md)（仅目录三项） |
-| 本次补修 | [Spec](../../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) · [Plan](../../plans/lucy-20261229-catalog-filter-and-cursor-plan.md) · [UAT](../../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md) · BLOCKED · [跑次](../../qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-29-codex-legacy-retest.md) |
+| 本次补修 | [Spec](../../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) · [Plan](../../plans/lucy-20261229-catalog-filter-and-cursor-plan.md) · [UAT](../../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md) · BLOCKED · [跑次](../../qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-30-codex-integration.md) |
 | 原合同 | v0.44.0（计划标签） · S5 · 2026-12-19 收口和原跑次保留 |
 | 原版关联制品 | [Spec](../../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) v1.0 · [Plan](../../plans/lucy-20261212-mcp-tool-registry-and-compatibility-plan.md) · [S5 收口记录](../../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md) |
 | 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收。仅限隔离开发与测试，未授权发布或变更客户环境。 |

@@ -1,6 +1,6 @@
 # REQ-0359 · 维度值按需检索与短名消歧夹具
 
-目标版本 v0.45.1 · **BLOCKED** · [联验记录](runs/2026-12-29-codex-legacy-retest.md) · [套件](suite.md) · [用例](cases.md)
+目标版本 v0.45.1 · **BLOCKED** · [联验记录](runs/2026-12-30-codex-integration.md) · [套件](suite.md) · [用例](cases.md)
 
 ## 环境和身份
 

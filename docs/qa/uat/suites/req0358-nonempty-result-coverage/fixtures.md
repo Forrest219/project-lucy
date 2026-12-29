@@ -1,6 +1,6 @@
 # REQ-0358 · 非空查询未覆盖目标时的结论边界夹具
 
-目标版本 v0.45.1 · **FAIL** · [分批复验](runs/2026-12-29-codex-comate.md) · [套件](suite.md) · [用例](cases.md)
+目标版本 v0.45.1 · **FAIL** · [集成复验](runs/2026-12-30-codex-integration.md) · [套件](suite.md) · [用例](cases.md)
 
 ## 环境和身份
 

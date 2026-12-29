@@ -17,7 +17,7 @@
 | 状态 | S4.1｜隔离候选已交付，联验 BLOCKED |
 | 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收。仅限隔离开发与测试，未授权发布或变更客户环境。 |
 | 配对 Plan | [Plan](../plans/lucy-20261229-business-source-discovery-plan.md) |
-| 测试台 | [UAT](../qa/uat/suites/req0357-business-source-discovery/suite.md) · BLOCKED · [跑次](../qa/uat/suites/req0357-business-source-discovery/runs/2026-12-29-codex-legacy-retest.md) |
+| 测试台 | [UAT](../qa/uat/suites/req0357-business-source-discovery/suite.md) · BLOCKED · [跑次](../qa/uat/suites/req0357-business-source-discovery/runs/2026-12-30-codex-integration.md) |
 | 专题 | [专题分工](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r357) · [联合验证 V1](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) · [KSCC 原任务](../backlog/entries/REQ-0223-data-qa-regression-gate.md#lucy-056) |
 
 ## 闭口层级
@@ -42,7 +42,7 @@ KSCC 目录有 255 个来源，台账排第 4，两张服务视图在第 243、2
 
 完整目录已用满描述预算。对照同会话读取的三份来源定义，完整问词只存在于其中一份。现有参数声明和缓存路径不能证明定向筛选已生效。只冻结有已授权关键词依据且前置可用时的候选呈现。
 
-获授权后按 [联合验证 V1](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) 分离产品、配置与宿主因素。既有筛选已稳定找齐则保留原路径。只有预览丢失时转宿主，缺少用途定义时先治理。尚无本套件实测结论。
+按 [联合验证 V1](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) 分离产品、配置与宿主因素。既有筛选已稳定找齐则保留原路径。只有预览丢失时转宿主，缺少用途定义时先治理。本轮实测和缺口见上方测试台。
 
 ## 输入、输出与边界
 
