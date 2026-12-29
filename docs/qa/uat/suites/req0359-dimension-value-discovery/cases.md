@@ -1,6 +1,6 @@
 # REQ-0359 · 维度值按需检索与短名消歧用例
 
-目标版本 v0.45.1 · **NOT RUN** · [套件与来源](suite.md) · [夹具](fixtures.md) · [Spec](../../../../specs/lucy-20261229-dimension-value-discovery-spec.md) · [Plan](../../../../plans/lucy-20261229-dimension-value-discovery-plan.md)
+目标版本 v0.45.1 · **BLOCKED** · [联验记录](runs/2026-12-29-codex-v0451.md) · [套件与来源](suite.md) · [夹具](fixtures.md) · [Spec](../../../../specs/lucy-20261229-dimension-value-discovery-spec.md) · [Plan](../../../../plans/lucy-20261229-dimension-value-discovery-plan.md)
 
 各组独立会话，固定权限、版本、模型、快照与预算，每轮只改变指定条件。先记录原始表现，再测候选。客户端未发出、服务端失败和回答有误分列。
 

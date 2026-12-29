@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0358-NONEMPTY-RESULT-COVERAGE
 
-REQ-0358 · 非空查询未覆盖目标时的结论边界 · 目标版本 v0.45.1 · S3 · **NOT RUN**
+REQ-0358 · 非空查询未覆盖目标时的结论边界 · 目标版本 v0.45.1 · S4 · **BLOCKED** · [联验记录](runs/2026-12-29-codex-v0451.md)
 
 [Spec](../../../../specs/lucy-20261229-nonempty-result-coverage-spec.md) · [Plan](../../../../plans/lucy-20261229-nonempty-result-coverage-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 
@@ -18,7 +18,7 @@ SC-07 原题判据如下。KSCC 首轮仅给渠道，第二轮追问版本，前
 
 ## 顺序与判定
 
-获授权且候选生效后，Day-0 先用 5～10 分钟验证 SC-01 与 SC-06，首败即留证，随后完成其余必做项。按[判定规则](../../CONVENTIONS.md#判定)逐条记录。必做条件缺失记 BLOCKED，实际违约记 FAIL，全部达到预期方可通过。当前仅登记，无跑次。
+获授权且候选生效后，Day-0 先用 5～10 分钟验证 SC-01 与 SC-06，首败即留证，随后完成其余必做项。按[判定规则](../../CONVENTIONS.md#判定)逐条记录。必做条件缺失记 BLOCKED，实际违约记 FAIL，全部达到预期方可通过。本轮部分实测，必测前置仍有缺口。
 
 ## 成本和证据
 

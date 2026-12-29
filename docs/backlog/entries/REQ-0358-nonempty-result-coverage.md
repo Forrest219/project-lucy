@@ -5,10 +5,10 @@
 | 稳定 ID | REQ-0358 |
 | 类型 | 需求 |
 | 优先级 | 待评估，不入既有核心分母 |
-| 阶段 | S3｜开发授权已获得，按统一计划实施与验收 |
+| 阶段 | S4｜隔离候选已交付，联验 BLOCKED |
 | 目标版本 | v0.45.1 |
 | 独立终审 | [专题终审与阻断项复核](../../reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md) · 2026-12-29 |
-| 配套文档 | [Spec](../../specs/lucy-20261229-nonempty-result-coverage-spec.md) · [Plan](../../plans/lucy-20261229-nonempty-result-coverage-plan.md) · [UAT](../../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · NOT RUN |
+| 配套文档 | [Spec](../../specs/lucy-20261229-nonempty-result-coverage-spec.md) · [Plan](../../plans/lucy-20261229-nonempty-result-coverage-plan.md) · [UAT](../../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · BLOCKED · [跑次](../../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-29-codex-v0451.md) |
 | 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收。仅限隔离开发与测试，未授权发布或变更客户环境。 |
 
 ## 来源与背景

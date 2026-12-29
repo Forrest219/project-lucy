@@ -6,10 +6,10 @@
 | 类型 | 需求 |
 | 优先级 | P0（v0.45.1），不入既有核心分母 |
 | 版本交接 | [本次批准](../../releases/v0.45.1-scope.md#decision) · [作者与发现联验](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#author-joint)。沿用原 SC，区分作者漏词、筛选遗漏、页内用途截断及宿主预览损失。 |
-| 阶段 | S3｜开发授权已获得，按统一计划实施与验收 |
+| 阶段 | S4｜隔离候选已交付，联验 BLOCKED |
 | 目标版本 | v0.45.1 |
 | 独立终审 | [专题终审与阻断项复核](../../reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md) · 2026-12-29 |
-| 配套文档 | [Spec](../../specs/lucy-20261229-business-source-discovery-spec.md) · [Plan](../../plans/lucy-20261229-business-source-discovery-plan.md) · [UAT](../../qa/uat/suites/req0357-business-source-discovery/suite.md) · NOT RUN |
+| 配套文档 | [Spec](../../specs/lucy-20261229-business-source-discovery-spec.md) · [Plan](../../plans/lucy-20261229-business-source-discovery-plan.md) · [UAT](../../qa/uat/suites/req0357-business-source-discovery/suite.md) · BLOCKED · [跑次](../../qa/uat/suites/req0357-business-source-discovery/runs/2026-12-29-codex-v0451.md) |
 | 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收。仅限隔离开发与测试，未授权发布或变更客户环境。 |
 
 ## 来源与背景

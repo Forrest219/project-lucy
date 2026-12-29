@@ -1,6 +1,6 @@
 # REQ-0252 目录补修用例
 
-v0.45.1 · **NOT RUN** · [套件与场景来源](suite.md) · [夹具与真值](fixtures.md) · [合同](../../../../specs/lucy-20261229-catalog-filter-and-cursor-spec.md)
+v0.45.1 · **BLOCKED** · [联验记录](runs/2026-12-29-codex-v0451.md) · [套件与场景来源](suite.md) · [夹具与真值](fixtures.md) · [合同](../../../../specs/lucy-20261229-catalog-filter-and-cursor-spec.md)
 
 每组先冻结该身份可见的独立真值，保留声明和回包，不用待测返回反推期望。连接、角色与撤权对照另列。每个变体分别记结果。
 

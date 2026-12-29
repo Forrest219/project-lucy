@@ -7,6 +7,7 @@
 | 阶段 | S5 |
 | 状态 | S5｜2026-12-29 仅离线工程合同已收口，SC-01～05 [独立终审与工程验收](../reviews/2026-12-29-req0360-author-quality.md) |
 | 目标版本 | v0.45.1 |
+| 增量复核 | [20261229.2 目录审查](../reviews/2026-12-29-req0360-directory-review.md) · [联验 BLOCKED](../reviews/2026-12-29-v0451-joint-acceptance.md)，原 S5 边界不变 |
 | 版本依据 | 2026-12-29 委托人指定，见[排期记录](../backlog/entries/REQ-0360-author-quality.md#release-target) |
 | 授权边界 | 2026-12-29 委托人批准升级，仅仓内作者、离线审查脚本、脱敏示例和验证，禁止改 Lucy 运行时、现场或发包 |
 | 台账号 | 无 |

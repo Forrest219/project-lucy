@@ -6,6 +6,7 @@
 | 状态 | S5｜2026-12-29 仅离线工程合同已收口，SC-01～05 [独立终审与工程验收](../reviews/2026-12-29-req0360-author-quality.md) |
 | 稳定 ID | [REQ-0360](../backlog/entries/REQ-0360-author-quality.md) |
 | 目标版本 | v0.45.1 |
+| 增量复核 | [20261229.2 目录审查](../reviews/2026-12-29-req0360-directory-review.md) · [联验 BLOCKED](../reviews/2026-12-29-v0451-joint-acceptance.md)，原 S5 边界不变 |
 | 版本依据 | 2026-12-29 委托人指定，见[排期记录](../backlog/entries/REQ-0360-author-quality.md#release-target) |
 | 授权边界 | 仅仓内离线作者升级，不代签业务口径，不发布 |
 | 验收 | [Spec](../specs/lucy-20261229-author-quality-spec.md) SC-01～05，lean 小批合成文件，无容器或共享卷 |

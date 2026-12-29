@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0252-CATALOG-FILTER-AND-CURSOR
 
-REQ-0252 · MCP 目录补修 · 目标版本 v0.45.1 · [S2 独立终审](../../../../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md) · **NOT RUN**
+REQ-0252 · MCP 目录补修 · 目标版本 v0.45.1 · S4 · [S2 独立终审](../../../../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md) · **BLOCKED** · [联验记录](runs/2026-12-29-codex-v0451.md)
 
 [Spec](../../../../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) · [Plan](../../../../plans/lucy-20261229-catalog-filter-and-cursor-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 
@@ -23,4 +23,4 @@ SC-01、03、08 的同一输入分两路留证。严格客户端使用实际声�
 
 ## 判定
 
-当前只登记，未创建跑次。执行时按[约定](../../CONVENTIONS.md#判定)新建 `runs/YYYY-MM-DD-<agent>-<short>.md`，记录构建、夹具、身份代次、SC 对应关系、原题与修正输入、逐项真值、审计、首败、复测、MIP 和清理。敏感值及真实游标均不入库。必做前置缺失记 BLOCKED，违约记 FAIL。全部满足后才可提交本项收口。不得继承原 S5 的 PASS WITH FINDINGS。
+本轮部分实测，见本页跑次。执行时按[约定](../../CONVENTIONS.md#判定)新建 `runs/YYYY-MM-DD-<agent>-<short>.md`，记录构建、夹具、身份代次、SC 对应关系、原题与修正输入、逐项真值、审计、首败、复测、MIP 和清理。敏感值及真实游标均不入库。必做前置缺失记 BLOCKED，违约记 FAIL。全部满足后才可提交本项收口。不得继承原 S5 的 PASS WITH FINDINGS。
