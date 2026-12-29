@@ -817,6 +817,34 @@ describe("REQ-0267 plain MySQL raw detail via pure MCP proxy", () => {
     } finally { await proxy.close(); }
   });
 
+  it("URD-11/13: the same request recovers after structure reconciliation, reload invalidates its evidence", async () => {
+    const seen: Seen[] = [];
+    const proxy = await startProxy(seen);
+    const { runDetailReadinessSelfCheck, getCachedDetailReadinessReport } = await import("../detail-readiness-runtime");
+    const { clearExecutionRuntimeObservations, snapshotExecutionRuntimeObservations } = await import("../mcp-runtime-state");
+    const observe = async () => (await runDetailReadinessSelfCheck(projectRoot)).detailExecutionSummary;
+    try {
+      mysqlState.fail = "metadata_drift";
+      const failed = await call(proxy.port, "urd11-drift", "lucy_query", ORIGINAL_REQUEST);
+      expect(failed.result.isError).toBe(true);
+      expect(JSON.stringify(failed.result)).not.toContain("configReason");
+      await vi.waitFor(async () => expect(await observe()).toEqual({ verifiedSources: 0, configRejectedSources: 1 }));
+      expect(mysqlState.executes.some((call) => call.sql.startsWith("SELECT t."))).toBe(false);
+      mysqlState.fail = null;
+      const recovered = await call(proxy.port, "urd11-stable", "lucy_query", ORIGINAL_REQUEST);
+      expect(JSON.parse(recovered.text).rows).toEqual(F0_ROWS.map(row => [row[1], row[3]]));
+      await vi.waitFor(async () => expect(await observe()).toEqual({ verifiedSources: 1, configRejectedSources: 0 }));
+      expect(JSON.stringify(getCachedDetailReadinessReport())).not.toContain("tblu");
+      // A local reader did not exercise the KTX connection.
+      expect(snapshotExecutionRuntimeObservations()).toEqual([]);
+      clearExecutionRuntimeObservations();
+      expect(getCachedDetailReadinessReport()?.detailExecutionSummary?.verifiedSources ?? 0).toBe(0);
+      expect(await observe()).toEqual({ verifiedSources: 0, configRejectedSources: 0 });
+      expect(mysqlState.executes.filter((call) => call.sql.startsWith("SELECT t."))).toHaveLength(1);
+      expect(seen.some(entry => entry.toolName === "sl_query")).toBe(false);
+    } finally { await proxy.close(); }
+  });
+
   it("MD-06: driver error and connection failure are controlled failures with recovery and no replay", async () => {
     mysqlState.fail = "sql_reject";
     const seen: Seen[] = [];

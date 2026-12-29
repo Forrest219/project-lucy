@@ -65,9 +65,9 @@ describe("REQ-0267 MySQL session probe verification", () => {
     expect(verifyMysqlSessionProbe(row({ 5: "+08:00" }), "tblu", { timezone: "+08:00" }).ok).toBe(true);
     expect(verifyMysqlSessionProbe(row({ 5: "-05:30" }), "tblu", { timezone: "-05:30" }).ok).toBe(true);
     expect(verifyMysqlSessionProbe(row({ 5: "+00:00" }), "tblu", { timezone: "+08:00" }))
-      .toEqual({ ok: false, reason: "session_invalid" });
+      .toEqual({ ok: false, reason: "session_invalid", optionKey: "timezone" });
     expect(verifyMysqlSessionProbe(row({ 5: "+08:00" }), "tblu", { timezone: "Z" }))
-      .toEqual({ ok: false, reason: "session_invalid" });
+      .toEqual({ ok: false, reason: "session_invalid", optionKey: "timezone" });
   });
 
   it("handles local/SYSTEM and absent configuration without silently accepting unknown zones", () => {
@@ -76,13 +76,13 @@ describe("REQ-0267 MySQL session probe verification", () => {
     expect(verifyMysqlSessionProbe(row({ 5: "SYSTEM" }), "tblu", { timezone: "local" }).ok).toBe(true);
     expect(verifyMysqlSessionProbe(row({ 5: "+00:00" }), "tblu").ok).toBe(true);
     expect(verifyMysqlSessionProbe(row({ 5: "SYSTEM" }), "tblu", { timezone: "Z" }))
-      .toEqual({ ok: false, reason: "session_invalid" });
+      .toEqual({ ok: false, reason: "session_invalid", optionKey: "timezone" });
     expect(verifyMysqlSessionProbe(row({ 5: "SYSTEM" }), "tblu", { timezone: "+08:00" }))
-      .toEqual({ ok: false, reason: "session_invalid" });
+      .toEqual({ ok: false, reason: "session_invalid", optionKey: "timezone" });
     expect(verifyMysqlSessionProbe(row({ 5: "Asia/Shanghai" }), "tblu", { timezone: "+08:00" }))
-      .toEqual({ ok: false, reason: "session_invalid" });
+      .toEqual({ ok: false, reason: "session_invalid", optionKey: "timezone" });
     expect(verifyMysqlSessionProbe(row({ 5: "+08:00" }), "tblu", { timezone: "Asia/Shanghai" }))
-      .toEqual({ ok: false, reason: "session_invalid" });
+      .toEqual({ ok: false, reason: "session_invalid", optionKey: "timezone" });
   });
 });
 
@@ -188,7 +188,7 @@ describe("REQ-0267 declared type compatibility", () => {
     expect(verifyMysqlSessionProbe(probe, "tblu", { charset: "utf8mb4", timezone: "+00:00" }).ok).toBe(true);
     expect(verifyMysqlSessionProbe(probe, "tblu", { charset: "UTF8MB4_GENERAL_CI", timezone: "+00:00" }).ok).toBe(true);
     expect(verifyMysqlSessionProbe(probe, "tblu", { charset: "latin1", timezone: "+00:00" }))
-      .toEqual({ ok: false, reason: "session_invalid" });
+      .toEqual({ ok: false, reason: "session_invalid", optionKey: "charset" });
   });
 });
 

@@ -9,7 +9,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile, access } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computeSemanticDefinitionsDigest, extractOverlayDefinitions } from "../semantic-execution-defs";
 import {
   SEMANTIC_SETTLE_FAULT_FILE_REL,
@@ -259,5 +259,90 @@ describe("REQ-0148 SC-05 independent-source settle failure seam", () => {
     expect(descConfirmed.status).toBe("confirmed");
     expect(await isSemanticExecutionStale(projectRoot, "uat_t3m_scale", "t_00021")).toBe(false);
     expect(await isSemanticExecutionStale(projectRoot, "uat_t3m_scale", "t_unrelated")).toBe(true);
+  });
+});
+
+describe("REQ-0310 large-manifest readback evidence", () => {
+  it("rejects a correct response received after the shared deadline", async () => {
+    const upstream = await import("../admin/mcp-runtime-reload.js");
+    const clock = vi.spyOn(Date, "now");
+    const call = vi.spyOn(upstream, "callUpstreamTool").mockImplementation(async (_name, _args, deadline) => {
+      clock.mockReturnValue((deadline ?? 0) + 1);
+      return { ok: true, payload: { sourceName: "t_00021", yaml: "name: t_00021" } };
+    });
+    try {
+      const outcome = await settleSemanticExecution({
+        projectRoot, releaseId: "rel_deadline", actor: "uat_admin", trigger: "publish",
+        changed: [], acceptedBySource: { [SOURCE_KEY]: [] },
+        described: [SOURCE_KEY], describedTotal: 1, updateReleaseRecord: patchRecorder().updateReleaseRecord
+      });
+      expect(outcome.status).toBe("failed");
+      expect(outcome.detail).toContain("window_exhausted");
+    } finally {
+      clock.mockRestore();
+      call.mockRestore();
+    }
+  });
+
+  it.each([
+    [{ ok: true, payload: { sourceName: "wrong", yaml: "name: wrong" } }, "source_mismatch"],
+    [{ ok: true, payload: { sourceName: "t_00021", yaml: "" } }, "empty_source"],
+    [{ ok: true, payload: { sourceName: "t_00021", yaml: "name: t_00021\nmeasures: [" } }, "invalid_yaml"],
+    [{ ok: true, payload: { sourceName: "t_00021", yaml: "name: wrong" } }, "source_mismatch"],
+    [{ ok: true, payload: { sourceName: "t_00021", yaml: "unrelated: 1" } }, "invalid_yaml"],
+    [{ ok: false, kind: "unavailable", detail: "internal detail" }, "call_timeout"],
+    [{ ok: false, kind: "error", detail: "internal detail" }, "upstream_error"]
+  ] as const)("fails closed on invalid evidence for a description-only source (%s)", async (result, reason) => {
+    const upstream = await import("../admin/mcp-runtime-reload.js");
+    const call = vi.spyOn(upstream, "callUpstreamTool").mockResolvedValue(result);
+    try {
+      const recorder = patchRecorder();
+      const outcome = await settleSemanticExecution({
+        projectRoot, releaseId: "rel_readback", actor: "uat_admin", trigger: "publish",
+        changed: [], acceptedBySource: { [SOURCE_KEY]: [] },
+        described: [SOURCE_KEY], describedTotal: 1, updateReleaseRecord: recorder.updateReleaseRecord
+      });
+      expect(call).toHaveBeenCalledOnce();
+      expect(outcome.status).toBe("failed");
+      expect(outcome.detail).toContain(reason);
+      expect(outcome.detail).not.toContain("internal detail");
+    } finally {
+      call.mockRestore();
+    }
+  });
+});
+
+describe("REQ-0310 switch completion", () => {
+  it("does not confirm a deletion while the old measure remains in the execution view", async () => {
+    await writeFile(path.resolve(projectRoot, OVERLAY_REL), "table: uat_t3m_scale.t_00021\n");
+    const stale = acceptedBySource()[SOURCE_KEY];
+    const run = (readback: typeof stale) => {
+      setSemanticSettleHooksForTests({ skipReload: true, readbackOverride: () => readback });
+      return settleSemanticExecution({
+        projectRoot, releaseId: "rel_delete_last", actor: "uat_admin", trigger: "manual_reindex",
+        changed: [SOURCE_KEY], acceptedBySource: { [SOURCE_KEY]: [] },
+        described: [], describedTotal: 0, updateReleaseRecord: patchRecorder().updateReleaseRecord
+      });
+    };
+    expect((await run(stale)).status).toBe("failed");
+    expect(await isSemanticExecutionStale(projectRoot, "uat_t3m_scale", "t_00021")).toBe(true);
+    expect((await run([])).status).toBe("confirmed");
+    expect(await isSemanticExecutionStale(projectRoot, "uat_t3m_scale", "t_00021")).toBe(false);
+  });
+
+  it("keeps changed sources gated if the confirmation cannot be committed", async () => {
+    setSemanticSettleHooksForTests({ skipReload: true, readbackOverride: () => acceptedBySource()[SOURCE_KEY] });
+    const recorder = patchRecorder();
+    const outcome = await settleSemanticExecution({
+      projectRoot, releaseId: "rel_failed_write", actor: "uat_admin", trigger: "manual_reindex",
+      changed: [SOURCE_KEY], acceptedBySource: acceptedBySource(), described: [], describedTotal: 0,
+      async updateReleaseRecord(root, id, patch) {
+        if (patch.semanticExecutionStatus === "confirmed") throw new Error("storage fault");
+        return recorder.updateReleaseRecord(root, id, patch);
+      }
+    });
+    expect(outcome.status).toBe("failed");
+    expect(recorder.patches.at(-1)?.patch.semanticExecutionStatus).toBe("failed");
+    expect(await isSemanticExecutionStale(projectRoot, "uat_t3m_scale", "t_00021")).toBe(true);
   });
 });

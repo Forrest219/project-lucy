@@ -10,8 +10,8 @@
 | 功能编号 / 优先级 | **P1-78／REQ-030-099**，P0，独立出包与升级性能门禁 |
 | 台账号 | 无 |
 | 阶段 | S4 |
-| 状态 | S4｜[v0.45.0 同列车非核心](../backlog/README.md#mip-045)。A、B 类修复随本次变更提交，升级专项待复验，C 类仅归档。[正式性能验收 BLOCKED](../qa/uat/INDEX.md)，暂停真实 Agent 与 nightly，`releaseReady=false`。 |
-| 授权边界 | 2026-11-24 终稿已确权（[终审记录](../reviews/2026-11-24-p1-78-mcp-inquiry-performance-final-review.md)及委托人明示确认）。2026-11-26 已授权基建、基线跑次和持续调度。2026-12-02 委托人授权补齐正式真实 Agent、同跑次长链复用和 Docker 升级 PRE／POST 接线并验证。范围限测量、证据与门禁。当前按 2026-12-28 续办安排暂停真实 Agent 与 nightly。 |
+| 状态 | S4｜[v0.45.0 同列车非核心](../backlog/README.md#mip-045)。A、B 类修复随本次变更提交，升级专项待复验，C 类仅归档。[正式性能验收 BLOCKED](../qa/uat/INDEX.md)，已授权恢复真实 Agent 与 nightly 取证，基线另审，`releaseReady=false`。 |
+| 授权边界 | 2026-11-24 终稿已确权（[终审记录](../reviews/2026-11-24-p1-78-mcp-inquiry-performance-final-review.md)及委托人明示确认）。2026-11-26 已授权基建、基线跑次和持续调度。2026-12-02 委托人授权补齐正式真实 Agent、同跑次长链复用和 Docker 升级 PRE／POST 接线并验证。范围限测量、证据与门禁。2026-12-30 按既有合同恢复正式取证，基线单独审核。 |
 | 需求 / 总账 | [需求台 REQ-030-099](../backlog/README.md#mip-045) · [三台账勾连](../governance/e2e-ledger.md) · [原始登记](../plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md) |
 | 计划 / 测试台 | [Plan](../plans/lucy-20261123-mcp-inquiry-performance-baseline-plan.md) · [`UAT-SUITE-MCP-INQUIRY-PERF`](../qa/uat/suites/mcp-inquiry-performance/suite.md)（[INDEX](../qa/uat/INDEX.md) 当前为 BLOCKED） |
 | 实施主体 | `scripts/e2e/` 性能测程、判定器和证据校验器；`scripts/uat/` 隔离 Docker 测程；`.github/workflows/` 持续调度；测试台。不得修改 KTX 源码或 Lucy 产品运行路径。 |
@@ -29,7 +29,7 @@
 | B · 夹具与并发 | 先核验保留卷、容器名与端口、独立只读对照及受限 A/B 身份。验证合法查询与预期拒绝。源级字段裁剪只证明该源限制。20／50 路分别验证实际在途峰值、角色公平性和全分母。 | UAT-MIP-R0、03–05、07 |
 | B · 压力、长链与升级 | 50 个独立身份，至少 1,800 秒有效压力窗。50 个场景实例中至少 5 条长链，每链同进程、同会话且至少 21 轮。长链复用同一压力跑次证据。升级在同实例、同卷、同身份下分别取 PRE、POST，用 PRE 对照 POST。 | UAT-MIP-07、10、14、15 |
 
-**当前执行边界**　正式基线缺失，模型网关 HTTP 402，真实 Agent 诊断存在工具错误。委托人已暂停真实 Agent 和 nightly，额度恢复不自动启动。暂停期允许本次修复集成、离线核验和日常 CI，不执行依赖真实宿主的压力、发布或升级测程，不晋级基线或签发放行结论。独立的 PR 档按原规则处理。
+**当前执行边界**　正式基线缺失，模型网关 HTTP 402，真实 Agent 诊断存在工具错误。2026-12-30 按既有合同恢复真实 Agent 与 nightly 取证。先复核环境、固定模型、授权身份、规模与真值，再按原预算实测。基线另审，保留旧失败与独立 PR 档，未授权发布。
 
 **C 类仅归档**　[诊断报告](../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-formal-diagnostic/report.md)与[脱敏观察](../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-formal-diagnostic/agent-observations.json)保留失败和未完成事实，不进入 A、B 类交付及正式验收分母。不得以离线回归、轻量档或历史样本替代正式证据。
 

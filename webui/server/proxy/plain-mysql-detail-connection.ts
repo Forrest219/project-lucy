@@ -333,6 +333,7 @@ export async function readPlainMysqlDetailConnection(input: {
   projectRoot: string;
   connectionId: string;
   physicalTable: string;
+  onConfigDigest?: (digest: string) => void;
 }): Promise<PlainMysqlConnectionSnapshotResult> {
   let configText: string;
   try {
@@ -340,6 +341,7 @@ export async function readPlainMysqlDetailConnection(input: {
   } catch {
     return { status: "unavailable", reason: "config_invalid" };
   }
+  input.onConfigDigest?.(sha256(configText));
   let config: unknown;
   try {
     config = parse(configText);
@@ -490,11 +492,14 @@ export type PlainMysqlFamilyLookup =
 /** Read only the raw connection family signals before publication work. */
 export async function readPlainMysqlConnectionFamily(
   projectRoot: string,
-  connectionId: string
+  connectionId: string,
+  onConfigDigest?: (digest: string) => void
 ): Promise<PlainMysqlFamilyLookup> {
   let config: unknown;
+  let configText: string;
   try {
-    config = parse(await readFile(path.join(projectRoot, "ktx.yaml"), "utf8"));
+    configText = await readFile(path.join(projectRoot, "ktx.yaml"), "utf8");
+    config = parse(configText);
   } catch {
     return { status: "unavailable", reason: "config_invalid" };
   }
@@ -506,6 +511,9 @@ export async function readPlainMysqlConnectionFamily(
   const routeConnection = buildRouteConnection(connectionId, rawConnection);
   const family = classifyPlainMysqlConnectionFamily(routeConnection, rawConnection);
   if (family.status === "not_applicable") return { status: "not_applicable" };
-  if (family.status === "unavailable") return family;
+  if (family.status === "unavailable") {
+    onConfigDigest?.(sha256(configText));
+    return family;
+  }
   return { status: "ok", database: family.database };
 }

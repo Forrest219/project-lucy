@@ -4,6 +4,7 @@ import { dailySqlite, dailyWriterEnabled, guardDailyMcp } from "../runtime/daily
 import { preserveDorisDetailRows } from "./doris-detail-compile.js";
 import { registerInFlight, unregisterInFlight } from "../runtime/in-flight-requests.js";
 import { buildAccessLogEntry, writeAccessLogEntry } from "../runtime/http-access-log.js";
+import { beginDetailExecutionObservation } from "../detail-execution-observation.js";
 import { readPublishedPlainDorisDetail } from "./published-plain-doris-detail.js";
 import { planPublishedPlainMysqlDetail, readPublishedPlainMysqlDetail } from "./published-plain-mysql-detail.js";
 import {
@@ -313,6 +314,10 @@ import {
   collectDeclaredOrderByAliasKeys,
   collectOrderByDeclarations,
   decideOrderByBindings,
+  hasUnprovenAggregateOrder,
+  inlineMeasureResultAlias,
+  ORDER_GROUPING_DENIAL,
+  orderedSourceIdentity,
   revalidateBoundOrderBy
 } from "./order-by-alias.js";
 import { recallObservedToolNames, rememberObservedToolNames } from "./observed-tool-names.js";
@@ -2557,8 +2562,8 @@ export function inferSingleSourceQueryArgs(
   if (Array.isArray(args.measures)) {
     for (const measure of args.measures) {
       if (typeof measure === "string") {
-        const inlineAlias = /(?:^|[\s)])as\s+([A-Za-z_][A-Za-z0-9_]*)\s*$/i.exec(measure.trim());
-        if (inlineAlias) outputAliases.add(inlineAlias[1]);
+        const inlineAlias = inlineMeasureResultAlias(measure);
+        if (inlineAlias) outputAliases.add(inlineAlias);
         continue;
       }
       if (measure && typeof measure === "object" && !Array.isArray(measure)) {
@@ -2566,8 +2571,8 @@ export function inferSingleSourceQueryArgs(
         const name = typeof record.name === "string" ? record.name.trim() : "";
         if (name && !SEMANTIC_KEY.test(name)) outputAliases.add(name);
         const expr = typeof record.expr === "string" ? record.expr.trim() : "";
-        const inlineAlias = expr ? /(?:^|[\s)])as\s+([A-Za-z_][A-Za-z0-9_]*)\s*$/i.exec(expr) : null;
-        if (inlineAlias) outputAliases.add(inlineAlias[1]);
+        const inlineAlias = expr ? inlineMeasureResultAlias(expr) : null;
+        if (inlineAlias) outputAliases.add(inlineAlias);
       }
     }
   }
@@ -7472,9 +7477,11 @@ async function maybeWritePlainMysqlDetailResponse(input: {
   };
 
   let trackingLocalRead = false;
+  const observation = beginDetailExecutionObservation(input.view);
   let result: Awaited<ReturnType<typeof readPublishedPlainMysqlDetail>>;
   try {
     result = await readPublishedPlainMysqlDetail({
+      onConfigDigest: observation.onConfigDigest,
       view: input.view,
       connectionId: input.view.executionSource.connectionId,
       requestArgs: input.requestArgs,
@@ -7570,6 +7577,7 @@ async function maybeWritePlainMysqlDetailResponse(input: {
         forcedFilters: input.forcedFilters,
         detailAdaptation: input.adaptation,
         directRawDetailAdapter: "lucy_mysql_raw_detail",
+        onDetailAudit: observation.onAudit,
         failureFeedback,
         directRead: result.status === "ok" ? "sent" : result.detailExecution?.dispatch.directRead,
         budgetTicket: input.budgetTicket,
@@ -7747,6 +7755,7 @@ async function writeLucySemanticResponse(
     detailAdaptation?: LucyDetailQueryAdaptation;
     /** True when this response came from the local plain-MySQL raw-detail reader. */
     directRawDetailAdapter?: "lucy_mysql_raw_detail";
+    onDetailAudit?: (detail: unknown, delivered: boolean) => void;
     directRead?: Parameters<typeof buildRawDetailUnavailableRpc>[0]["detailExecution"]["dispatch"]["directRead"];
     /** Final async revalidation immediately before the first response write. */
     beforeCommit?: () => Promise<
@@ -8366,7 +8375,8 @@ async function writeLucySemanticResponse(
           ? "lucy_result_meta_failed"
           : (options.scopeIntersectionEmpty ? "scope_intersection_empty" : "allowed"))
         : await classifyUpstreamToolError(originalBody, toolArgs);
-  if (outcome === "ok" && !compilerReason) {
+  // Local MySQL bypasses KTX. Its result is not evidence that KTX loaded this connection.
+  if (outcome === "ok" && !compilerReason && !options.directRawDetailAdapter) {
     await recordSuccessfulQueryObservation(toolName, toolArgs);
   }
   // Spec 173 v0.3: attribution frozen at admission; no re-resolution at write time.
@@ -8462,6 +8472,7 @@ async function writeLucySemanticResponse(
     ...(outcome === "ok" ? extractOutputSummaryFields(parsedBody) : {})
   };
   recordAudit(baseEntry, sourceRefs, canonicalExecutionArgsRecord(toolArgs));
+  options.onDetailAudit?.(argsSummary?.detailExecution, decisionReason === "allowed" && outcome === "ok");
   const traceArgsSummary = semanticFailureContext?.reason === "field_exposure_unavailable"
     ? attachDetailExecutionToArgsSummary(argsSummary, buildFieldExposureRejectionDetailExecution({
         stage: "shape",
@@ -9011,6 +9022,8 @@ async function handlePostTraced(
   // P0-4 —— 改写前完整口径快照＋门禁当拍 pin 证据（随请求携带，禁止响应期重读）。
   let argsBeforeRewrite: Record<string, unknown> | undefined;
   let beforeSourceInference: Record<string, unknown> | undefined;
+  // Keep original spelling for recovery. Do not rebind from already rewritten aliases.
+  let orderedAggregate: { input: Record<string, unknown>; sources?: string } | undefined;
   let requestPinnedCaliber: RequestPinnedCaliberEvidence | undefined;
   // P1-35 v0.4 D13：门闩档②放行披露，随请求携带到 lucy_query 成功投影。
   let sourceSelectionForAv: SourceSelectionDisclosure | undefined;
@@ -9133,13 +9146,33 @@ async function handlePostTraced(
       argsSummary = preserveBudgetAuditArgs(argsSummary, summarizeArgsForAudit(toolName, next));
       return null;
     }
-    const original = deepCopyJson(argsBeforeRewrite ?? toolArgs);
-    const current = await aclCheck(identity, toolName, original);
+    let original = deepCopyJson(argsBeforeRewrite ?? toolArgs);
+    const orderChanged = { code: "ambiguous_field", message: "来源或排序定义在重验期间发生变化，请重新确认来源和分组排序。" };
+    const grants = orderedAggregate ? await effectivePermissions(identity) : undefined;
+    if (orderedAggregate) {
+      if (!grants?.ok) return orderChanged;
+      const raw = orderedAggregate.input;
+      const inferred = inferSingleSourceQueryArgs(grants.permissions, raw);
+      const rebound = decideOrderByBindings(inferred.args, collectOrderByDeclarations(raw));
+      if (!rebound.ok || revalidateBoundOrderBy(rebound.boundUserArgs, toolName)) return orderChanged;
+      original = rebound.boundUserArgs;
+    }
+    let currentSources: string | undefined;
+    const current = await aclCheck(identity, toolName, original,
+      orderedAggregate ? refs => { currentSources = orderedSourceIdentity(refs); } : undefined);
     noteCostDecision("revalidation");
     if (!current.allowed) return { code: current.reason ?? "denied", message: `Access denied: ${current.reason ?? "denied"}` };
+    if (orderedAggregate) {
+      if (!currentSources || currentSources !== orderedAggregate.sources) return orderChanged;
+      const input = current.normalizedArgs ?? original;
+      const connectionId = isPlainRecord(input) && typeof input.connectionId === "string" ? input.connectionId : undefined;
+      const normalized = await normalizeSchemaPrefixedFieldRefs(input, connectionId);
+      if (normalized.unresolvable || hasUnprovenAggregateOrder(normalized.args)) return orderChanged;
+      original = normalized.args;
+    }
     let next = toolName === "lucy_query" ? applyLucyQueryForcedFilters(original, current.forcedFilters) : original;
     if (queryGuardrailsEnabled() && (toolName === "lucy_query" || toolName === "lucy_read_source")) {
-      const resolved = await effectivePermissions(identity);
+      const resolved = grants ?? await effectivePermissions(identity);
       if (resolved.ok) {
         noteCostDecision("revalidation", resolved.permissions.snapshotHash);
       }
@@ -9781,7 +9814,8 @@ async function handlePostTraced(
     const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") && !QUERY_GUARD_INPUT_REASONS.has(invalidArgumentsReason) ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
     const detailReason = typeof data?.detail_reason === "string" ? data.detail_reason : undefined;
     const recovery = toolName === "lucy_query"
-      || (toolName === "lucy_explain_query" && invalidArgumentsReason.endsWith(`:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`))
+      || (toolName === "lucy_explain_query" && (invalidArgumentsReason.endsWith(`:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`)
+        || invalidArgumentsReason === ORDER_GROUPING_DENIAL.lucy_explain_query))
       ? recoveryForPlanningDenial({ detailReason, denyReason: invalidArgumentsReason, traceId })
       : undefined;
     const payload = recovery ? { ...(data ?? {}), recovery } : data;
@@ -10866,6 +10900,10 @@ async function buildDenialRepairPayload(
         && toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)) {
       // REQ-0284 Stage 3 — collect alias declarations from canonicalArgs before Stage 4 bare-field qualification.
       const preStage4Args = toolArgs as Record<string, unknown>;
+      if (!pendingOpsGovernance && hasNonEmptyLucyMeasures(preStage4Args)
+        && Array.isArray(preStage4Args.order_by) && preStage4Args.order_by.length) {
+        orderedAggregate = { input: deepCopyJson(preStage4Args) };
+      }
       const orderByDeclarations = collectOrderByDeclarations(preStage4Args);
       const inferredPermissions = await effectivePermissions(identity).catch(() => null);
       if (inferredPermissions?.ok) {
@@ -10918,6 +10956,11 @@ async function buildDenialRepairPayload(
       ? { allowed: true as const, reason: "allowed" }
       : toolName === "lucy_continue_question" && budgetEscapeToolReachable(await allowedToolNames(identity).catch(() => [] as string[]))
       ? { allowed: true as const, reason: "allowed" }
+      : orderedAggregate
+      ? await aclCheck(identity, toolName, toolArgs, refs => {
+          bindMcpAuthorizationRefs(refs);
+          orderedAggregate!.sources = orderedSourceIdentity(refs);
+        })
       : await aclCheck(identity, toolName, toolArgs, bindMcpAuthorizationRefs);
     if (decision.allowed) {
       aclSpan.end({ status: "ok", reasonCode: "allowed", attrs: { decision: "allow" } });
@@ -11412,6 +11455,15 @@ async function buildDenialRepairPayload(
         }
         // allow / skip_bound → 继续既有 guardrails／上游／explain
       }
+    }
+    // REQ-0284: both explain and execution (including Hive) pass this point
+    // after ACL / field exposure, schema-prefix binding and source ambiguity.
+    if ((toolName === "lucy_query" || toolName === "lucy_explain_query")
+      && hasUnprovenAggregateOrder(toolArgs)) {
+      await respondInvalidArguments(ORDER_GROUPING_DENIAL[toolName], undefined, {
+        retryable: false, failureDimension: "用法与语义"
+      });
+      return;
     }
     // REQ-0230 — 细粒度 ACL 通过后才物化／绑定；客户端 snapshot_id 在物化前拒绝。
     if (pendingOpsGovernance && toolName === "lucy_query") {
@@ -16184,7 +16236,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     if ((req.method === "POST" || req.method === "GET") && (reloadPath === "/mcp" || reloadPath === "/mcp/")) {
       const pending = waitForReloadAdmission(res);
       const admissionOutcome = pending ? await pending : undefined;
-      if (admissionOutcome === "reload_failed") {
+      if (admissionOutcome === "aborted") return;
+      if (admissionOutcome === "reload_failed" || admissionOutcome === "timeout") {
         const sent = sendUnavailableWithRetryAfter(res, {
           code: EXECUTION_RUNTIME_RELOADING,
           message: EXECUTION_RUNTIME_RELOADING_MESSAGE,

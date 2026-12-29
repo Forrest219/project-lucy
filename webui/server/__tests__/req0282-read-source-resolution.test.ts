@@ -7,10 +7,12 @@
  * snapshot unavailability; SC-05 argument validation + whitelist execution
  * arguments + redacted public failures.
  */
-import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { bootstrapEmptyServingGeneration } from "../proxy/field-exposure.js";
+import { acquireMcpReloadWindow } from "../runtime/mcp-process-work.js";
 import type { Identity } from "../proxy/identity.js";
 import type { AclDecision, RoleResolutionResult } from "../proxy/acl.js";
 import {
@@ -193,6 +195,200 @@ describe("REQ-0282 SC-01 coherent same-generation bundle", () => {
     expect(outcome.bundle.semanticYamlSnapshot.size).toBe(3);
     expect(outcome.bundle.queryGuardSnapshot).toMatchObject({ mode: "require" });
     expect(outcome.bundle.fingerprint).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("routes by UTF-8 bytes on both sides of 128 KiB, including the exact threshold", async () => {
+    const parser = await import("../yaml-parse-async.js");
+    const parse = vi.spyOn(parser, "parseYamlOffMainThread");
+    const threshold = parser.OFF_THREAD_YAML_THRESHOLD_BYTES;
+    const padded = (size: number, text: string) => {
+      const base = "#清单\n" + text;
+      return "#" + "x".repeat(size - Buffer.byteLength(base) - 2) + "\n" + base;
+    };
+    const manifest = padded(threshold, "tables:\n  daily:\n    table: ads.daily_tbl\n");
+    const overlay = padded(threshold + 1, "name: daily\n");
+    const root = await fixture({
+      manifests: { "conn-a/_schema/ads.yaml": manifest },
+      overlays: { "conn-a/daily.yaml": overlay },
+      ktx: padded(threshold - 1, "connections: {}\n")
+    });
+    try {
+      expect((await acquireCoherentReadSourceBundle(root)).ok).toBe(true);
+      expect(parse.mock.calls.map(([text]) => Buffer.byteLength(text))).toEqual([threshold, threshold + 1]);
+    } finally {
+      parse.mockRestore();
+    }
+  });
+
+  it("keeps large document parsing off the main thread and fails closed on worker errors", async () => {
+    const parser = await import("../yaml-parse-async.js");
+    const parse = vi.spyOn(parser, "parseYamlOffMainThread");
+    const padding = "#" + "大".repeat(45_000) + "\n";
+    const manifest = padding + "tables:\n  daily:\n    table: ads.daily_tbl\n";
+    const ktx = padding + "connections: {}\n";
+    const root = await fixture({ manifests: { "conn-a/_schema/ads.yaml": manifest }, ktx });
+    try {
+      const result = await acquireCoherentReadSourceBundle(root);
+      expect(result.ok && result.bundle.sourceMap.forward.size).toBe(1);
+      expect(parse.mock.calls.map(([text]) => text === manifest ? "manifest" : text === ktx ? "ktx" : "other"))
+        .toEqual(["manifest", "ktx"]);
+      parse.mockRejectedValueOnce(new Error("worker failure"));
+      expect(await acquireCoherentReadSourceBundle(root)).toEqual({
+        ok: false, reason: "catalog_partial_load_error:conn-a/_schema/ads.yaml"
+      });
+    } finally {
+      parse.mockRestore();
+    }
+  });
+
+  it("reuses only matching plain manifest bytes and still rejects a changing file set", async () => {
+    const { configureCompiledManifestStore } = await import("../compiled-manifest-store.js");
+    const { readdir } = await import("node:fs/promises");
+    const parser = await import("../yaml-parse-async.js");
+    const cache = await import("../catalog-yaml-cache.js");
+    const pad = "#" + "x".repeat(parser.OFF_THREAD_YAML_THRESHOLD_BYTES) + "\n";
+    const manifest = pad + "tables:\n  daily:\n    table: ads.daily_tbl\n";
+    const relative = "conn-a/_schema/ads.yaml";
+    const root = await fixture({
+      manifests: { [relative]: manifest },
+      overlays: { "conn-a/daily.yaml": pad + "name: daily\n" },
+      ktx: pad + "connections: {}\n"
+    });
+    const file = path.join(root.semanticLayerDir, relative);
+    const compiled = vi.spyOn(parser, "parseYamlOffMainThreadCompiled");
+    const load = vi.spyOn(await import("../compiled-manifest-store.js"), "loadCompiledManifest");
+    try {
+      expect(await configureCompiledManifestStore(root.projectRoot)).toBe(true);
+      const cold = await acquireCoherentReadSourceBundle(root);
+      expect(cold.ok).toBe(true);
+      expect(compiled).toHaveBeenCalledTimes(1);
+      expect(compiled.mock.calls[0][0] === manifest).toBe(true);
+      const files = await readdir(path.join(root.projectRoot, ".lucy-access/compiled-manifests"));
+      expect(files).toHaveLength(1);
+      expect(files[0]).toMatch(/\.plain\.json$/);
+      const warm = await acquireCoherentReadSourceBundle(root);
+      expect(warm.ok && warm.bundle.fingerprint).toBe(cold.ok && cold.bundle.fingerprint);
+      expect(compiled).toHaveBeenCalledTimes(1);
+      await cache.readCatalogYaml(file);
+      load.mockClear();
+      expect((await acquireCoherentReadSourceBundle(root)).ok).toBe(true);
+      expect(load).not.toHaveBeenCalled();
+      // Same path and length, different bytes. A resident parse must not mask an error.
+      await writeFile(file, manifest.replace("tables:", "x: [   "));
+      expect(await acquireCoherentReadSourceBundle(root)).toEqual({
+        ok: false, reason: "catalog_partial_load_error:" + relative
+      });
+      await writeFile(file, manifest);
+      let edits = 0;
+      readSourceBundleTestHooks.beforeFenceRecheck = async () => {
+        await writeFile(path.join(root.semanticLayerDir, "conn-a", "added" + ++edits + ".yaml"), "name: added\n");
+      };
+      expect(await acquireCoherentReadSourceBundle(root)).toEqual({
+        ok: false, reason: "bundle_build_fence_mismatch"
+      });
+    } finally {
+      load.mockRestore();
+      compiled.mockRestore();
+      await configureCompiledManifestStore(null);
+    }
+  });
+
+  it.each(["manifest", "ktx"])("rechecks %s bytes even when size and mtime are restored", async kind => {
+    const root = await fixture();
+    const file = kind === "manifest"
+      ? path.join(root.semanticLayerDir, "conn-a/_schema/ads.yaml")
+      : path.join(root.projectRoot, "ktx.yaml");
+    const original = await readFile(file, "utf8");
+    const changed = original.replace(kind === "manifest" ? "daily_tbl" : "- dt", kind === "manifest" ? "other_tbl" : "- ts");
+    const stamp = new Date(1700000000000);
+    await utimes(file, stamp, stamp);
+    const initial = await acquireCoherentReadSourceBundle(root);
+    let writes = 0;
+    readSourceBundleTestHooks.beforeFenceRecheck = async () => {
+      if (++writes !== 1) return;
+      await writeFile(file, changed);
+      await utimes(file, stamp, stamp);
+    };
+    const next = await acquireCoherentReadSourceBundle(root);
+    expect(writes).toBe(2);
+    expect(initial.ok && next.ok && next.bundle.fingerprint !== initial.bundle.fingerprint).toBe(true);
+    readSourceBundleTestHooks.beforeFenceRecheck = async () => {
+      await writeFile(file, ++writes % 2 ? original : changed);
+      await utimes(file, stamp, stamp);
+    };
+    expect(await acquireCoherentReadSourceBundle(root)).toEqual({ ok: false, reason: "bundle_build_fence_mismatch" });
+  });
+
+  it("rejects a disappearing ktx.yaml even if the same file is back at the post fence", async () => {
+    const root = await fixture();
+    const outcome = await acquireCoherentReadSourceBundle({
+      ...root,
+      readFileImpl: (async (file: Parameters<typeof readFile>[0]) => {
+        if (String(file).endsWith("ktx.yaml")) throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });
+        return readFile(file);
+      }) as typeof readFile
+    });
+    expect(outcome).toEqual({ ok: false, reason: "catalog_partial_load_error:ktx.yaml" });
+  });
+
+  it("rejects exposure generation drift, STOP and changes of a pinned ledger", async () => {
+    const root = await fixture();
+    let generation = 0;
+    const loadFieldExposure = async () => bootstrapEmptyServingGeneration(String(generation));
+    readSourceBundleTestHooks.beforeFenceRecheck = async () => { generation++; };
+    expect((await acquireCoherentReadSourceBundle({ ...root, loadFieldExposure })).ok).toBe(false);
+    const snapshot = bootstrapEmptyServingGeneration();
+    readSourceBundleTestHooks.beforeFenceRecheck = async () => {
+      snapshot.exposureLedgersBySource.set("source", String(++generation));
+    };
+    expect((await acquireCoherentReadSourceBundle({ ...root, loadFieldExposure: async () => snapshot })).ok).toBe(false);
+    snapshot.admissionMode = "STOP_ADMISSION";
+    readSourceBundleTestHooks.beforeFenceRecheck = undefined;
+    expect((await acquireCoherentReadSourceBundle({ ...root, loadFieldExposure: async () => snapshot })).ok).toBe(false);
+  });
+
+  it.each(["publish-workbench/baseline.json", "field-exposure/serving-generation.json", "field-exposure/expected-ledgers.json"])(
+    "rejects a durable %s change even if both YAML files and cached references are stable",
+    async relative => {
+      const root = await fixture();
+      const file = path.join(root.projectRoot, ".ktx-ui", relative);
+      await mkdir(path.dirname(file), { recursive: true });
+      let generation = 0;
+      readSourceBundleTestHooks.beforeFenceRecheck = async () => {
+        await writeFile(file, JSON.stringify({ generation: ++generation }));
+      };
+      expect((await acquireCoherentReadSourceBundle(root)).ok).toBe(false);
+    }
+  );
+
+  it("detects a reload that both starts and finishes within one read", async () => {
+    const root = await fixture();
+    readSourceBundleTestHooks.beforeFenceRecheck = async () => {
+      acquireMcpReloadWindow("test-read", Date.now() + 1000).release();
+    };
+    expect(await acquireCoherentReadSourceBundle(root)).toEqual({ ok: false, reason: "bundle_build_fence_mismatch" });
+  });
+
+  it("stops before using the bundle when cancelled during validation", async () => {
+    const root = await fixture();
+    const controller = new AbortController();
+    readSourceBundleTestHooks.beforeFenceRecheck = async () => { controller.abort(); };
+    expect(await acquireCoherentReadSourceBundle({ ...root, signal: controller.signal }))
+      .toEqual({ ok: false, reason: "request_aborted" });
+  });
+
+  it("never publishes candidate details after the permission revision changes", async () => {
+    const root = await fixture();
+    let revision = 0;
+    const resolution = await resolveReadSourceRequest(resolverDeps(root, {
+      loadPermissions: async () => {
+        const snapshot = permissionsOk([]);
+        if (snapshot.ok) snapshot.permissions.snapshotHash = String(revision);
+        return snapshot;
+      },
+      authorizeCandidate: async () => { revision++; return { allowed: true }; }
+    }));
+    expect(resolution.status).toBe("authorization_snapshot_unavailable");
   });
 
   it("fails closed on a single unreadable manifest (no silent skip)", async () => {

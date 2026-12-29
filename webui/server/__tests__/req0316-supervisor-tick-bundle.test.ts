@@ -87,7 +87,8 @@ describe("REQ-0316 S4.2 supervisor tick bundle", () => {
     expect(stdout).toEqual({
       unschedulableConfirmed: expected.unschedulableConfirmed,
       businessStallConfirmed: expected.businessStallConfirmed,
-      replaceRecommended: expected.replaceRecommended
+      replaceRecommended: expected.replaceRecommended,
+      reasons: []
     });
 
     const persisted = JSON.parse(await readFile(supervisorStatePath(projectRoot), "utf8"));

@@ -1427,7 +1427,12 @@ lucy_supervise_webui_and_ktx() {
       rm -f "${progress_file}" >/dev/null 2>&1 || true
       if [[ "${replace_flag}" == "1" ]]; then
         local reason="confirmed_stall"
-        if [[ "${startup_ready}" -eq 0 ]]; then reason="startup_deadline"; fi
+        if [[ "${startup_ready}" -eq 0 ]]; then
+          reason="startup_deadline"
+        else
+          # tick_json only carries fixed reason codes and booleans, never raw progress.
+          echo "[lucy] webui-stall: batch=${LUCY_WEBUI_BATCH} generation=${LUCY_WEBUI_GENERATION} pid=${LUCY_PID} tick=${tick_json}" >&2
+        fi
         lucy_webui_note_stall
         if lucy_webui_circuit_should_open; then
           lucy_webui_circuit_open_exit

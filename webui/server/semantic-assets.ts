@@ -22,6 +22,7 @@
 //   - Snapshots do NOT retain raw YAML content in the release sidecar; the
 //     snapshot sidecar is separate and only used to hand off to publish.
 
+import { beginSharedIndexSwitch } from "./runtime/mcp-process-work.js";
 import { createHash, randomUUID } from "node:crypto";
 import { gunzipSync, inflateRawSync } from "node:zlib";
 import {
@@ -139,7 +140,8 @@ import { enqueuePublishSmoke } from "./eval/publish-smoke.js";
 import { isSemanticLayerJunkName } from "./semantic-layer-junk";
 import { sanitizeSemanticSourceYaml } from "./semantic-overlay-sanitize";
 import {
-  computeSemanticExecutionSets,
+  computeSemanticExecutionSetsAsync,
+  type SemanticExecutionSourceSets,
   type SemanticExecutionFileText
 } from "./semantic-execution-defs.js";
 import { settleSemanticExecution } from "./semantic-execution-settle.js";
@@ -4619,7 +4621,7 @@ export async function publishSemanticAssets(
       const text = await readExistingTextOrEmpty(projectRoot, file.targetPath);
       executionBeforeFiles.push({ targetPath: file.targetPath, text: text.length > 0 ? text : null });
     }
-    const executionSets = computeSemanticExecutionSets(
+    const executionSets = await computeSemanticExecutionSetsAsync(
       executionBeforeFiles,
       snapshot.files
         .filter((file) => file.targetPath.startsWith("semantic-layer/"))
@@ -4929,7 +4931,7 @@ export async function retryConsumedBatchIndex(
     }
     const snapshot = { files, changedSources: prior.changedSources, diff: prior.diff ?? "",
       validationId: input.validationId, createdAt: prior.createdAt };
-    const executionSets = computeSemanticExecutionSets(before, files.map(f => ({ targetPath: f.targetPath, text: f.content })));
+    const executionSets = await computeSemanticExecutionSetsAsync(before, files.map(f => ({ targetPath: f.targetPath, text: f.content })));
     return await withAdminsWrite(async () => {
       // Linearize the latest consumer authority, attempt and operation check
       // with the durable transition. The original publish coordinator stays
@@ -4964,7 +4966,7 @@ function schedulePublishIndex({
 }: {
   projectRoot: string; releaseId: string; attemptId: string; actor: string;
   snapshot: ValidationSnapshot; releaseFiles: SemanticAssetReleaseFile[];
-  executionSets: ReturnType<typeof computeSemanticExecutionSets>;
+  executionSets: SemanticExecutionSourceSets;
   recoveryJournalId: string | null; options: NonNullable<Parameters<typeof publishSemanticAssets>[2]>;
   confirmedImpact?: string; confirmedPlanDigest?: string;
   handoff?: { receipt: BatchConsumptionReceipt; hooks?: Pick<ConsumptionHooks, "settle"> };
@@ -5018,6 +5020,9 @@ function schedulePublishIndex({
       let stage: "index" | "after_index" = "index";
       /** Strat-B: shared index mutate started after STOP／DRAIN; index failure may RESUME. */
       let admissionStoppedForReindex = false;
+      let indexSwitch: ReturnType<typeof beginSharedIndexSwitch> | undefined;
+      let indexReady = false;
+      const needsReload = executionSets.changed.length > 0 || executionSets.described.length > 0;
       try {
         await notePublishPhase(projectRoot, "reindexing");
         // Spec §5.3 — capture the content version that is about to be consumed
@@ -5028,6 +5033,8 @@ function schedulePublishIndex({
         const indexConsumption = await beginPublishConsumptionEvidence(projectRoot, attemptId, releaseId);
         // D23／SC-26 Strat-B：改写共享索引前必须 STOP →（可观测）DRAIN，禁止 OPEN 下混代。
         // 与手动 reindex 共用 armSharedIndexMutationBarrier。
+        indexSwitch = beginSharedIndexSwitch();
+        await indexSwitch.drain();
         const armed = await armSharedIndexMutationBarrier({ projectRoot });
         if (!armed) {
           await persistReindexFailure({
@@ -5226,7 +5233,7 @@ function schedulePublishIndex({
             // or description change: no execution settlement is needed, so the
             // release must reach a confirmed execution status for the publish
             // authority to serve queries.
-            ...(executionSets.changed.length === 0 && executionSets.described.length === 0
+            ...(!needsReload
               ? { semanticExecutionStatus: "confirmed" as const }
               : {})
           });
@@ -5266,9 +5273,9 @@ function schedulePublishIndex({
           // REQ-0148 — 正式发布终态：索引确认之后自动装载一次执行层。
           // 重载窗从停止前握到内部读回结束；失败只留下问数面失败，不把索引
           // 打回未确认，也不回滚已发布 YAML。无定义且无描述变化时不重载。
-          if (executionSets.changed.length > 0 || executionSets.described.length > 0) {
+          if (needsReload) {
             try {
-              await settleSemanticExecution({
+              const result = await settleSemanticExecution({
                 projectRoot,
                 releaseId,
                 actor,
@@ -5280,12 +5287,15 @@ function schedulePublishIndex({
                 readbackTruncated: executionSets.readbackTruncated,
                 updateReleaseRecord
               });
+              indexReady = result.status === "confirmed";
             } catch (settleError) {
               console.error(
                 `[lucy-semantic] release ${releaseId} semantic execution settlement threw:`,
                 settleError instanceof Error ? settleError.message : settleError
               );
             }
+          } else {
+            indexReady = true;
           }
         } else {
           await updateReleaseRecord(projectRoot, releaseId, {
@@ -5329,6 +5339,7 @@ function schedulePublishIndex({
           }
         }
       } finally {
+        indexSwitch?.finish(indexReady ? "ready" : "failed");
         try {
           if (handoff?.hooks) {
             try {

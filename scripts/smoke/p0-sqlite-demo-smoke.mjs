@@ -423,6 +423,16 @@ async function main() {
         body: JSON.stringify({ force: true })
       });
       assert(reindex.res.ok && reindex.body?.data?.reindex?.ok === true, `semantic-assets reindex failed: ${reindex.text.slice(0, 300)}`);
+      if (isolated) {
+        const id = reindex.body.data.id;
+        assert(typeof id === "string" && id, "reindex did not return a release id");
+        const status = await owner("/api/semantic-assets/releases/" + encodeURIComponent(id) + "/status");
+        const release = status.body?.data?.release;
+        assert(status.res.ok && release?.id === id && release.semanticExecutionStatus === "confirmed"
+          && !release.terminalAuditPending, "execution not confirmed for the reindexed release: " +
+            (release?.semanticExecutionStatus ?? "unknown"));
+        console.log("[req0310] reindex confirmed", id);
+      }
       const generation = await servingGeneration();
       assert(
         generation?.generationId && generation.generationId !== previousGeneration?.generationId
@@ -437,6 +447,25 @@ async function main() {
       const sessionHeaders = id => ({ authorization: "Bearer " + fullToken, "mcp-session-id": id });
       await q8.monitorQ8({ api, readState, runId: project, rounds }, async observe => {
         await publish();
+        const reader = await mcpSession(fullToken, "req0310-source");
+        const list = await mcp(fullToken, reader, "tools/list", {});
+        const schemas = list.body?.result?.tools?.filter(t => t.name === "data_schema_get");
+        const required = schemas?.[0]?.inputSchema?.required;
+        assert(list.res.ok && schemas?.length === 1 && Array.isArray(required) &&
+          required.length === 2 && required.includes("connectionId") && required.includes("sourceName"),
+          "single-source declaration does not match the execution handler");
+        for (const name of ["data_schema_get", "lucy_read_source"]) {
+          const started = performance.now();
+          const read = await mcp(fullToken, reader, "tools/call", {
+            name, arguments: { connectionId: connId, sourceName: "orders" }
+          });
+          assert(read.res.ok && read.body?.result && !read.body.error && !read.body.result.isError &&
+            toolText(read.body).includes("orders"), name + " failed to return the requested source");
+          console.log("[req0310] source verified", name, Math.round(performance.now() - started));
+        }
+        const close = await fetch(url, { method: "DELETE", headers: sessionHeaders(reader), signal: AbortSignal.timeout(3000) });
+        await close.text();
+        assert(close.ok, "failed to close read session");
         await q8.runQ8({
           rounds, owner, observe,
           openSession: name => mcpSession(fullToken, "req0310-" + name),

@@ -58,6 +58,18 @@ export const DETAIL_UNSUPPORTED_OPTION_KEYS = [
   "unknown"
 ] as const;
 
+// URD-11: never copy a driver message or an arbitrary option name into an audit.
+const CONFIG_REASONS = [
+  "config_invalid", "config_conflict", "snapshot_changed", "snapshot_unavailable",
+  "tls_identity", "unsupported_server", "database_mismatch", "session_invalid", "parameter_binding",
+  "column_missing", "type_mismatch", "precision_mismatch", "nullable_mismatch"
+] as const;
+export type DetailConfigReason = (typeof CONFIG_REASONS)[number];
+
+function isConfigReason(value: unknown): value is DetailConfigReason {
+  return typeof value === "string" && CONFIG_REASONS.some((reason) => reason === value);
+}
+
 export type DetailExecutionStage = (typeof DETAIL_EXECUTION_STAGES)[number];
 export type DetailExecutionCause = (typeof DETAIL_EXECUTION_CAUSES)[number];
 export type DetailDispatchState = (typeof DETAIL_DISPATCH_STATES)[number];
@@ -77,6 +89,7 @@ export type DetailExecutionRecord = {
   dispatch: DetailExecutionDispatch;
   expectedColumns?: number;
   actualColumns?: number;
+  configReason?: DetailConfigReason;
   /** Controlled option-key enum, only when cause is `unsupported_option`. */
   unsupportedOptionKey?: DetailExecutionUnsupportedOptionKey;
 };
@@ -229,7 +242,7 @@ export class DetailExecutionDiagnostic {
   captureFirst(
     stage: DetailExecutionStage,
     cause: DetailExecutionCause,
-    extras?: { expectedColumns?: number; actualColumns?: number; unsupportedOptionKey?: unknown }
+    extras?: { expectedColumns?: number; actualColumns?: number; unsupportedOptionKey?: unknown; configReason?: DetailConfigReason }
   ): DetailExecutionRecord | null {
     if (this.closed) return this.latched;
     if (this.latched) return this.latched;
@@ -243,6 +256,7 @@ export class DetailExecutionDiagnostic {
       dispatch: { ...this.dispatch },
       ...(typeof extras?.expectedColumns === "number" ? { expectedColumns: extras.expectedColumns } : {}),
       ...(typeof extras?.actualColumns === "number" ? { actualColumns: extras.actualColumns } : {}),
+      ...(stage === "config" && isConfigReason(extras?.configReason) ? { configReason: extras.configReason } : {}),
       ...(allowedCause === "unsupported_option"
         ? { unsupportedOptionKey: allowlistedUnsupportedOptionKey(extras?.unsupportedOptionKey) }
         : {})
@@ -307,6 +321,7 @@ export function serializeDetailExecutionForAudit(
   if (stageMs !== undefined) out.stageMs = stageMs;
   if (expected !== undefined) out.expectedColumns = expected;
   if (actual !== undefined) out.actualColumns = actual;
+  if (out.stage === "config" && isConfigReason(raw.configReason)) out.configReason = raw.configReason;
   if (out.cause === "unsupported_option" && raw.unsupportedOptionKey !== undefined) {
     out.unsupportedOptionKey = allowlistedUnsupportedOptionKey(raw.unsupportedOptionKey);
   }
@@ -386,7 +401,8 @@ export function assertPublicBodyHasNoOptionDiagnostics(body: string): boolean {
   try {
     const parsed = JSON.parse(body);
     return !objectTreeHasOwnKey(parsed, "detailExecution")
-      && !objectTreeHasOwnKey(parsed, "unsupportedOptionKey");
+      && !objectTreeHasOwnKey(parsed, "unsupportedOptionKey")
+      && !objectTreeHasOwnKey(parsed, "configReason");
   } catch {
     return false;
   }

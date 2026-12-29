@@ -51,5 +51,6 @@ await saveSupervisorState(projectRoot, tick.state);
 console.log(JSON.stringify({
   unschedulableConfirmed: tick.unschedulableConfirmed,
   businessStallConfirmed: tick.businessStallConfirmed,
+  reasons: tick.reasons,
   replaceRecommended: tick.replaceRecommended
 }));

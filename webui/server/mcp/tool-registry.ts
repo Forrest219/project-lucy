@@ -115,7 +115,7 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     capabilityId: "cap.data.schema.get",
     canonicalName: "data_schema_get",
     title: "数据语义定义与新鲜度读取",
-    description: "读取当前 agent 已授权 source 的语义定义与新鲜度元数据（支持单源或 1–4 批量读取）",
+    description: "读取一个已授权来源的语义定义或新鲜度元数据",
     domain: "data",
     toolClass: "DataPlane",
     minLegacyGrant: ["lucy_read_source", "lucy_freshness"],

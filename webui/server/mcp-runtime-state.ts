@@ -1,3 +1,4 @@
+import { clearDetailExecutionObservations } from "./detail-execution-observation.js";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -56,9 +57,10 @@ export function listExecutionRuntimeObservations(
  * until a connection level verification writes fresh evidence.
  */
 export function clearExecutionRuntimeObservations(): void {
+  clearDetailExecutionObservations();
   observations.clear();
 }
 
 export function resetExecutionRuntimeObservationsForTests(): void {
-  observations.clear();
+  clearExecutionRuntimeObservations();
 }

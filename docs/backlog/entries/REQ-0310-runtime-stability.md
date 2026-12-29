@@ -5,12 +5,24 @@
 | 文档类型 | 常青需求池单条正文 |
 | 稳定 ID | REQ-0310 |
 | 来源 | 2026-12-23 LUCY-043，关联 LUCY-010 |
-| 优先级 | P0，v0.44.2 发布阻断，不入既有核心分母 |
-| 阶段 | S3 |
-| 合同 | v1.0，委托人明示终稿确权，开发授权已获得 |
-| 目标版本 | v0.44.2 |
-| 授权边界 | 2026-12-24 委托人明示定稿并授权开发，Docker 重建及优化最多三轮，验证无误后向 main 提交 PR 核定。合并、标签、出包、Latest、共享环境变更及部署另行确认。 |
-| 关联 | [Spec](../../specs/lucy-20261224-req0310-runtime-stability-spec.md) · [Plan](../../plans/lucy-20261224-req0310-runtime-stability-plan.md) · [测试套件](../../qa/uat/suites/req0310-runtime-stability/suite.md) · [补丁范围](../../releases/v0.44.2-scope.md) |
+| 优先级 | P0 · 升级阻断 |
+| 阶段 | S4.1｜v1.1 代码已交付，待同一候选整套验收 |
+| 合同 | v1.1 · 大目录问数、管理并发与索引切换的服务连续性 |
+| 目标版本 | [v0.45.1 增补](../README.md#p0-0451) |
+| 授权边界 | 2026-12-30 委托人批准纳入 v0.45.1 并定稿。本轮开发授权已获得，含代码修复、验证与 CI，按实测逐项推进至 S5。未授权出包或生产部署。 |
+| 关联 | [Spec](../../specs/lucy-20261224-req0310-runtime-stability-spec.md) · [Plan](../../plans/lucy-20261224-req0310-runtime-stability-plan.md) · [测试套件](../../qa/uat/suites/req0310-runtime-stability/suite.md) · [历史补丁范围](../../releases/v0.44.2-scope.md) |
+| 本次合同 | LUCY-043 · [Spec](../../specs/lucy-20261224-req0310-runtime-stability-spec.md) · [Plan](../../plans/lucy-20261224-req0310-runtime-stability-plan.md) · [UAT](../../qa/uat/suites/req0310-runtime-stability/suite.md) · [终审](../../reviews/2026-12-30-v0451-contract-review.md) |
+| 历史判定 | v1.0 · v0.44.2 · S3，原开发授权与历史专项证据限原范围，RS-00～13 整套 NOT RUN |
+
+## 来源与背景
+
+### 2026-12-30 · 大目录问数、管理并发与索引切换的服务连续性
+
+- 任务：管理人员重建索引时，业务用户仍能读取已授权定义并继续问数，进程能区分负载停顿与受控排空。
+- 依据：大目录的同步解析可能阻塞主线程。共享索引切换与内层执行重载需要统一准入，并记录监管判据以区分停顿和排空。
+- 决定：复用 0316 的审计维护与保留进程机制、0319 的有界等待及 0317 的连续性判据。优先消除同步解析，禁止关闭监管、修改探针阈值或增加重放。 [核心样例](../../qa/uat/suites/req0310-runtime-stability/cases.md#upgrade-0451)。同代读源与查询结果等价，正向窗口 D4 零违约，故障注入按 D3 计时。若其余卡顿在禁用该热点的对照仍出现，保留失败并按阶段重新归因。
+
+### 原版背景与决定（按当时版本保留）
 
 ## 用户问题
 

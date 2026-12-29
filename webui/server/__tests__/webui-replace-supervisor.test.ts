@@ -139,3 +139,22 @@ describe("webui replace supervisor", () => {
     expect(inferWriteAdmittedFromLiveness(progress({ writeAdmitted: true, accessWrite: { progress: 0, demandPending: false } }))).toBe(true);
   });
 });
+
+describe("REQ-0310 supervisor decision evidence", () => {
+  it("records every matching reason in stable order without changing admission", async () => {
+    const { replacementReasons } = await import("../runtime/webui-replace-supervisor.js");
+    const names = ["unschedulable", "business_stall", "write_overdue", "requested"];
+    for (let mask = 0; mask < 16; mask++) {
+      const reasons = replacementReasons({
+        unschedulableConfirmed: Boolean(mask & 1),
+        businessStallConfirmed: Boolean(mask & 2),
+        writeOverdue: Boolean(mask & 4),
+        replacementRequested: Boolean(mask & 8)
+      });
+      expect(reasons).toEqual(names.filter((_, i) => mask & (1 << i)));
+    }
+    expect(replacementReasons({
+      unschedulableConfirmed: false, businessStallConfirmed: false, writeOverdue: "true" as unknown as boolean
+    })).toEqual([]);
+  });
+});

@@ -14,6 +14,7 @@ import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
+import { OFF_THREAD_YAML_THRESHOLD_BYTES, parseYamlOffMainThread } from "./yaml-parse-async.js";
 
 /** 一个度量的定义口径：名字、表达式、过滤。描述不参加定义比较。 */
 export type SemanticMeasureDef = {
@@ -138,6 +139,11 @@ export function extractManifestTableDefinitions(
   } catch {
     return bySource;
   }
+  return manifestDefinitions(root);
+}
+
+function manifestDefinitions(root: Record<string, unknown>): Map<string, SemanticSourceDefinitions> {
+  const bySource = new Map<string, SemanticSourceDefinitions>();
   const tables = asRecord(root.tables);
   for (const [sourceName, entry] of Object.entries(tables)) {
     const record = asRecord(entry);
@@ -202,6 +208,52 @@ export function computeSemanticExecutionSets(
   before: SemanticExecutionFileText[],
   after: SemanticExecutionFileText[]
 ): SemanticExecutionSourceSets {
+  return compareExecutionSets(before, after, new Map());
+}
+
+/** Per-publication, bounded reuse of the expensive "after" parse. The disk
+ * read still happens and must match exactly. No overlay or execution evidence
+ * is supplied by this map. Drop it with the coordinator callback. */
+export type PublicationManifests = Map<string, {
+  text: string;
+  tables: Map<string, SemanticSourceDefinitions>;
+}>;
+
+/** Manual reindex compares the exact lock-held texts, including historical blobs.
+ * Keep prepared definitions separate per version, even when both paths coincide.
+ * A worker failure must abort the attempt, never silently drop a source.
+ */
+export async function computeSemanticExecutionSetsAsync(
+  before: SemanticExecutionFileText[],
+  after: SemanticExecutionFileText[],
+  reuse?: PublicationManifests
+): Promise<SemanticExecutionSourceSets> {
+  const prepared = new Map<SemanticExecutionFileText, Map<string, SemanticSourceDefinitions>>();
+  for (const file of [...before, ...after]) {
+    if (!file.text || !MANIFEST_PATH_RE.test(file.targetPath) ||
+        Buffer.byteLength(file.text) < OFF_THREAD_YAML_THRESHOLD_BYTES) continue;
+    const root = await parseYamlOffMainThread(file.text);
+    prepared.set(file, manifestDefinitions(asRecord(root)));
+  }
+  if (reuse) {
+    let remaining = 32 * 1024 * 1024;
+    for (const file of after) {
+      const tables = prepared.get(file);
+      if (!tables || !file.text) continue;
+      const bytes = Buffer.byteLength(file.text);
+      if (bytes > remaining) continue;
+      remaining -= bytes;
+      reuse.set(file.targetPath, { text: file.text, tables });
+    }
+  }
+  return compareExecutionSets(before, after, prepared);
+}
+
+function compareExecutionSets(
+  before: SemanticExecutionFileText[],
+  after: SemanticExecutionFileText[],
+  prepared: ReadonlyMap<SemanticExecutionFileText, Map<string, SemanticSourceDefinitions>>
+): SemanticExecutionSourceSets {
   const sources = new Map<string, { beforeAcc: SourceAccumulator; afterAcc: SourceAccumulator }>();
 
   const ensure = (connectionId: string, sourceName: string) => {
@@ -228,7 +280,7 @@ export function computeSemanticExecutionSets(
     for (const file of files) {
       const manifest = MANIFEST_PATH_RE.exec(file.targetPath);
       if (!manifest) continue;
-      const tables = extractManifestTableDefinitions(file.text);
+      const tables = prepared.get(file) ?? extractManifestTableDefinitions(file.text);
       for (const [sourceName, defs] of tables) {
         const entry = ensure(manifest[1] ?? "", sourceName);
         if (side === "before") accumulateManifest(entry.beforeAcc, defs);
@@ -303,11 +355,15 @@ export async function readOverlayMeasuresFromDisk(
  */
 export async function readAcceptedDefinitionsFromDisk(
   projectRoot: string,
-  sourceKeys: string[]
+  sourceKeys: string[],
+  reuse?: PublicationManifests
 ): Promise<Record<string, SemanticMeasureDef[]>> {
   const semanticLayerDir = path.join(projectRoot, "semantic-layer");
   const accepted: Record<string, SemanticMeasureDef[]> = {};
   // 连接的 Schema Manifest 清单按目录扫描，不假定 schema 名。
+  // One settlement may read back 32 descriptions from a single manifest.
+  // Never carry definitions across settlements or mix files from different connections.
+  const definitions = new Map<string, Map<string, SemanticSourceDefinitions>>();
   const manifestSchemas = new Map<string, string[]>();
   const scanManifests = async (connectionId: string): Promise<string[]> => {
     const cached = manifestSchemas.get(connectionId);
@@ -336,20 +392,49 @@ export async function readAcceptedDefinitionsFromDisk(
     }
     // Schema Manifest 条目与独立源文件都参加比较；不假定 schema 名。
     for (const schema of await scanManifests(connectionId)) {
-      try {
-        const text = await readFile(
-          path.join(semanticLayerDir, connectionId, "_schema", `${schema}.yaml`),
-          "utf8"
-        );
-        const defs = extractManifestTableDefinitions(text).get(sourceName);
-        if (defs) accumulateManifest(acc, defs);
-      } catch {
-        // 单个 Manifest 读取/解析失败不阻断其余读盘。
+      const file = path.join(semanticLayerDir, connectionId, "_schema", `${schema}.yaml`);
+      let tables = definitions.get(file);
+      if (!tables) {
+        const text = await readFile(file, "utf8").catch(() => null);
+        if (text === null) continue;
+        try {
+          const prior = reuse?.get(`semantic-layer/${connectionId}/_schema/${schema}.yaml`);
+          if (prior?.text === text) tables = prior.tables;
+          else tables = Buffer.byteLength(text) >= OFF_THREAD_YAML_THRESHOLD_BYTES
+            ? manifestDefinitions(asRecord(await parseYamlOffMainThread(text)))
+            : extractManifestTableDefinitions(text);
+        } catch (error) {
+          // Preserve malformed-file handling, but never confirm after a worker failure.
+          if (!(error instanceof Error && error.name === "YAMLParseError")) throw error;
+          tables = new Map();
+        }
+        definitions.set(file, tables);
       }
+      const defs = tables.get(sourceName);
+      if (defs) accumulateManifest(acc, defs);
     }
     accepted[key] = accumulatorToDefinitions(acc).measures;
   }
   return accepted;
+}
+
+/** KTX can return broken YAML for repair. It is not proof of a successful reload. */
+export function verifiedSourceMeasures(
+  yaml: string,
+  sourceName: string
+): SemanticMeasureDef[] | "invalid_yaml" | "source_mismatch" {
+  try {
+    const source = asRecord(parse(yaml));
+    // Standalone files can get their name from the path.
+    if (source.name !== undefined && source.name !== sourceName) return "source_mismatch";
+    if (!source.name && !source.table && !source.sql) return "invalid_yaml";
+    const raw = source.measures ?? [];
+    if (!Array.isArray(raw)) return "invalid_yaml";
+    const measures = dedupeMeasures(collectMeasures(raw));
+    return measures.length === raw.length ? measures : "invalid_yaml";
+  } catch {
+    return "invalid_yaml";
+  }
 }
 
 /** 读回载荷里的度量定义。对守护进程返回形态做宽容解析（含 JSON 字符串内容）。 */

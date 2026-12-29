@@ -112,7 +112,7 @@ describe("REQ-0286 detail-readiness-runtime", () => {
     expect(() => pickLatestIsoTimestamp("boom", "also-bad")).not.toThrow();
   });
 
-  it("SC-08/SC-09: verified reload state becomes ready with honest counts and no forged observations", async () => {
+  it("SC-13: historical verification cannot prove readiness after process restart", async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), "lucy-detail-readiness-reload-"));
     try {
       await mkdir(path.join(dir, ".ktx-ui"), { recursive: true });
@@ -167,14 +167,15 @@ describe("REQ-0286 detail-readiness-runtime", () => {
         nowIso: () => "2026-12-22T10:05:00Z"
       });
 
-      expect(report.executionReloadSummary.status).toBe("ready");
+      expect(report.executionReloadSummary.status).toBe("unverified");
+      expect(report.executionReloadSummary.verificationScope).toBe("historical");
       expect(report.executionReloadSummary.verificationCheckedAt).toBe("2026-12-22T10:00:00Z");
       expect(report.executionReloadSummary.reloadFinishedAt).toBe("2026-12-22T10:00:00Z");
       expect(report.executionReloadSummary.configuredConnections).toBe(2);
       expect(report.executionReloadSummary.loadedConnections).toBe(0);
       expect(report.executionReloadSummary.unknownConnections).toBe(2);
-      expect(report.detailReadiness).toBe("ready");
-      expect(report.recommendedAction).toBe("none");
+      expect(report.detailReadiness).toBe("degraded_unverified");
+      expect(report.recommendedAction).toBe("trigger_execution_reload_verify");
       expect(listExecutionRuntimeObservations(digest)).toEqual([]);
     } finally {
       await rm(dir, { recursive: true, force: true });
@@ -296,6 +297,17 @@ describe("REQ-0286 detail-readiness-runtime", () => {
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  });
+
+  it("SC-13: an unreadable inventory never masquerades as zero configured connections", async () => {
+    const report = await runDetailReadinessSelfCheck("/tmp/proj", {
+      readAuthority: async () => ({ state: "proven", generation: 121 } as PublishAuthorityVerdict),
+      readPending: async () => makeSnapshot({ baselineGeneration: 121 }),
+      readConfiguredConnectionsCount: async () => { throw new Error("unreadable inventory"); },
+      peekExecutionHealth: () => ({ status: "ready" })
+    });
+    expect(report.recommendedAction).toBe("inspect_integrity_error");
+    expect(report.detailReadiness).toBe("degraded_unverified");
   });
 
   it("SC-05: fails closed to degraded_unverified when publish authority read throws", async () => {

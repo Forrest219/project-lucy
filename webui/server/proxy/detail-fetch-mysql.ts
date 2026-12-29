@@ -2,6 +2,7 @@ import { createConnection } from "mysql2";
 import { checkServerIdentity } from "node:tls";
 import {
   DetailExecutionDiagnostic,
+  type DetailConfigReason,
   type DetailExecutionCause,
   type DetailExecutionRecord,
   type DetailExecutionStage
@@ -47,7 +48,7 @@ export type MysqlDetailConnectionOptions = {
 
 export type MysqlDispatchRecheck =
   | { ok: true }
-  | { ok: false; stage: "view" | "config" | "read"; cause: DetailExecutionCause };
+  | { ok: false; stage: "view" | "config" | "read"; cause: DetailExecutionCause; configReason?: DetailConfigReason };
 
 export type MysqlPublishedDetailResult =
   | { ok: true; rows: MysqlSqlValue[][]; fields: MysqlResultField[] }
@@ -185,7 +186,7 @@ export async function readMysqlPublishedDetail(input: {
   function fail(
     stage: DetailExecutionStage,
     cause: DetailExecutionCause,
-    extras?: { expectedColumns?: number; actualColumns?: number }
+    extras?: Parameters<DetailExecutionDiagnostic["captureFirst"]>[2]
   ): MysqlPublishedDetailResult {
     const record = ctx.captureFirst(stage, cause, extras);
     ctx.close();
@@ -214,7 +215,7 @@ export async function readMysqlPublishedDetail(input: {
         )), { once: true });
       });
       const recheck = await Promise.race([cancelled, input.beforeConnect()]);
-      if (!recheck.ok) return fail(recheck.stage, recheck.cause);
+      if (!recheck.ok) return fail(recheck.stage, recheck.cause, { configReason: recheck.configReason });
     } catch (err) {
       return fail("connect", err instanceof MysqlSessionFailure ? err.failureCause : "unknown");
     } finally {
@@ -503,10 +504,10 @@ export async function readMysqlPublishedDetail(input: {
           : null;
         if (!cert || typeof cert !== "object" || Object.keys(cert as object).length === 0
           || checkServerIdentity(input.connection.host, cert as Parameters<typeof checkServerIdentity>[1]) !== undefined) {
-          return fail("config", "unsupported_option");
+          return fail("config", "unsupported_option", { configReason: "tls_identity", unsupportedOptionKey: "tls" });
         }
       } catch {
-        return fail("config", "unsupported_option");
+        return fail("config", "unsupported_option", { configReason: "tls_identity", unsupportedOptionKey: "tls" });
       }
     }
 
@@ -525,20 +526,25 @@ export async function readMysqlPublishedDetail(input: {
           ...(input.connection.timezone ? { timezone: input.connection.timezone } : {})
         })
       : { ok: false as const, reason: "session_invalid" as const };
-    if (!probeVerified.ok) return fail("config", "unsupported_option");
+    if (!probeVerified.ok) {
+      return fail("config", "unsupported_option", {
+        configReason: probeVerified.reason,
+        unsupportedOptionKey: probeVerified.optionKey
+      });
+    }
 
     // Prove native prepared-statement parameter binding in this same session.
     try {
       const paramOutcome = await executePrepared(PARAM_PROBE_SQL, ["lucy-param-probe"], { maxRows: 1, maxBytes: 64 * 1024 });
       const paramRow = paramOutcome.rows[0];
       if (!paramRow || paramRow[0] !== "lucy-param-probe" || paramOutcome.fields.length !== 1) {
-        return fail("config", "unsupported_option");
+        return fail("config", "unsupported_option", { configReason: "parameter_binding" });
       }
     } catch (err) {
       if (err instanceof MysqlSessionFailure && (err.failureCause === "deadline" || err.failureCause === "interrupt")) {
         return fail("connect", err.failureCause);
       }
-      return fail("config", "unsupported_option");
+      return fail("config", "unsupported_option", { configReason: "parameter_binding" });
     }
 
     // Verify the actual target table matches the published structure.
@@ -558,7 +564,7 @@ export async function readMysqlPublishedDetail(input: {
       metadataRows: metadataOutcome.rows,
       serverVersion: probeVerified.probe
     });
-    if (!columnsVerified.ok) return fail("config", "config_drift");
+    if (!columnsVerified.ok) return fail("config", "config_drift", { configReason: columnsVerified.reason });
 
     // Prepare the business statement explicitly. mysql2's connection.execute
     // queues Execute behind Prepare in one driver call, which would leave no
@@ -585,7 +591,7 @@ export async function readMysqlPublishedDetail(input: {
         }
         throw err;
       }
-      if (!recheck.ok) return fail(recheck.stage, recheck.cause);
+      if (!recheck.ok) return fail(recheck.stage, recheck.cause, { configReason: recheck.configReason });
     }
     if (input.leaseCurrent && !input.leaseCurrent()) return fail("view", "lease_revoked");
     if (aborted || transportFault || input.signal?.aborted) return fail("connect", "interrupt");

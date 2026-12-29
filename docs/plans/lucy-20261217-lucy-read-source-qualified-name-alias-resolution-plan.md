@@ -1,15 +1,51 @@
-# `lucy_read_source` 已授权物理表名别名解析与多候选消歧修复实施计划
+# REQ-0282 字段读取声明、授权分派与单源结果一致性 Plan
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Plan / v1.2 |
-| 日期 | 2026-12-17 |
+| 文档类型 / 版本 | Plan / v1.3 |
+| 修订日期 | 2026-12-30 |
 | 稳定 ID | REQ-0282 |
-| 目标版本 | [v0.43.0 发版范围单](../releases/v0.43.0-scope.md)（发版阻断项） |
-| 状态 | S5｜v1.2 功能合同已收口（2026-12-18，SC-01–SC-09 全部通过；SC-09 与 `REQ-0278` 联合安全回归见 [联合跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md) · [S5 收口记录](../reviews/2026-12-18-req0282-s5-closure-record.md)） |
-| 授权边界 | 委托人 2026-12-17 已明示运行代码开发授权（`S3`）；SC-09 联合验收已完成，功能合同已收口 `S5` |
-| 架构对齐 | MCP §1.6 · MCP §4.3 · AUTH-02 · AUTH-04 |
-| 验收 | [Spec v1.2](../specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md) SC-01 至 SC-09（全部 PASS；SC-09 见 [联合跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md)） |
+| 台账号 | 无 |
+| 目标版本 | [v0.45.1 增补](../backlog/README.md#p0-0451) · P0 · LUCY-044 |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜v1.3 代码已交付，待同一候选整套验收 |
+| 适用域 | 产品取舍、架构 |
+| 对齐依据 | [配对 Spec](../specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md) · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) |
+| 架构对齐 | MCP §1.6 · MCP §4.3 · AUTH-02 · AUTH-04 · AR-02 · AR-05 |
+| 授权边界 | 2026-12-30 委托人批准纳入 v0.45.1 并定稿。本轮开发授权已获得，含代码修复、验证与 CI，按实测逐项推进至 S5。未授权出包或生产部署。 |
+| 终稿确权 | [四项终审与确认依据](../reviews/2026-12-30-v0451-contract-review.md) |
+| 关联 | [需求正文](../backlog/entries/REQ-0282-lucy-read-source-qualified-name-alias-resolution.md) · [Spec](../specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md) |
+| 验收 | [套件](../qa/uat/suites/req0282-read-source-alias-resolution/suite.md) · [用例](../qa/uat/suites/req0282-read-source-alias-resolution/cases.md#upgrade-0451) · [夹具](../qa/uat/suites/req0282-read-source-alias-resolution/fixtures.md#upgrade-0451) · v1.3 · SC-01～09 + SRC-10～12 · NOT RUN |
+| 历史判定 | v1.2 · v0.43.0 · S5，SC-01～09 原跑次 PASS，仅限历史候选 |
+
+
+## 产品取舍
+
+任务：严格客户端只依据当前 tools/list 即可读到被授权的单个来源定义，无需猜测参数或额外申请权限。
+
+取舍：沿用 0252 单一注册表和 0278 可见性投影，修正同名工具冲突。只处理单源和既有新鲜度分派，不引入批量读取或重开目录分页。
+
+可验证结果：同身份交换上游顺序后声明不变，真实合法调用符合声明且不可读字段零泄露。若新会话已一致而旧会话独有异常，应核对客户端缓存再决定修复点。
+
+<a id="upgrade-0451"></a>
+
+## v0.45.1 增量 · LUCY-044
+
+单源工具与实体工具共用规范名，必须让授权后的声明、实际分派和参数校验一致。
+
+本次沿用原需求和套件。下文旧版日期、版本、授权、跑次和排期仅作历史记录，未变的功能、约束与负控继续执行。当前范围以本节及头表为准。SC-01～09 与 SRC-10～12 均须在同一候选验收，旧版通过不能抵扣；单项失败即阻断升级。
+
+### 本版施工顺序与停止条件
+
+开工前核实单项开发授权、实际主干与联调差异。在独立工作树先写失败断言，保留上一版本的对照。首败若不能定位，补受控取证，禁止猜测性放宽。旧分支与授权不直接沿用。
+
+1. MCP 负责人用相同工具集合正序、逆序和重复上游声明固定失败。对照 webui/server/mcp/tool-profile.ts 的投影与分派以及 proxy/mcp-proxy.ts 的授权过滤。复用 schema 投影测试，核对联调中的目录筛选分支，禁止整文件覆盖。
+2. 共享处理器声明与校验，测试只读、只新鲜度、兼有和都无。单源路径仍走 read-source-resolution.ts 的同代快照与 0278 投影。单测和真实工具往返均验证，检查输出结构及错误码，配对 0310 大清单与 0252 目录续页。
+3. 在新旧会话交叠时撤权，重取清单并实调，记录拒绝与合法恢复。回退只撤销本次投影差异，刷新能力声明，保留原权限与同代校验。发现越权或声明不可执行即阻断。
+
+### 本版验收与完成定义
+
+QA 先做隔离 Day-0 正反对照，再跑 lean 纯 MCP 双 Profile，原 KTX／Hive 联合臂。mip linked。按实际改动核验。局部对照按相同问题、角色与快照交替各 10 轮。本版涉及共享授权或执行路径，另须关联专项实测。逐项归档 SC-01～09 与 SRC-10～12，首败、修复及同条件复验分开。缺证据不得收口，触及 WebUI 须前台浏览器即时计时与 API 分列。发布负责人另核版本组合与回退，不把功能通过写成上线批准。
 
 ## 目标
 
