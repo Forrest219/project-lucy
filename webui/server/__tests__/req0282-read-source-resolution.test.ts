@@ -10,7 +10,7 @@
 import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Identity } from "../proxy/identity.js";
 import type { AclDecision, RoleResolutionResult } from "../proxy/acl.js";
 import {
@@ -193,6 +193,79 @@ describe("REQ-0282 SC-01 coherent same-generation bundle", () => {
     expect(outcome.bundle.semanticYamlSnapshot.size).toBe(3);
     expect(outcome.bundle.queryGuardSnapshot).toMatchObject({ mode: "require" });
     expect(outcome.bundle.fingerprint).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("keeps large document parsing off the main thread and fails closed on worker errors", async () => {
+    const parser = await import("../yaml-parse-async.js");
+    const parse = vi.spyOn(parser, "parseYamlOffMainThread");
+    const padding = "#" + "大".repeat(45_000) + "\n";
+    const manifest = padding + "tables:\n  daily:\n    table: ads.daily_tbl\n";
+    const ktx = padding + "connections: {}\n";
+    const root = await fixture({ manifests: { "conn-a/_schema/ads.yaml": manifest }, ktx });
+    try {
+      const result = await acquireCoherentReadSourceBundle(root);
+      expect(result.ok && result.bundle.sourceMap.forward.size).toBe(1);
+      expect(parse.mock.calls.map(([text]) => text === manifest ? "manifest" : text === ktx ? "ktx" : "other"))
+        .toEqual(["manifest", "ktx"]);
+      parse.mockRejectedValueOnce(new Error("worker failure"));
+      expect(await acquireCoherentReadSourceBundle(root)).toEqual({
+        ok: false, reason: "catalog_partial_load_error:conn-a/_schema/ads.yaml"
+      });
+    } finally {
+      parse.mockRestore();
+    }
+  });
+
+  it("reuses only matching plain manifest bytes and still rejects a changing file set", async () => {
+    const { configureCompiledManifestStore } = await import("../compiled-manifest-store.js");
+    const { readdir } = await import("node:fs/promises");
+    const parser = await import("../yaml-parse-async.js");
+    const cache = await import("../catalog-yaml-cache.js");
+    const pad = "#" + "x".repeat(parser.OFF_THREAD_YAML_THRESHOLD_BYTES) + "\n";
+    const manifest = pad + "tables:\n  daily:\n    table: ads.daily_tbl\n";
+    const relative = "conn-a/_schema/ads.yaml";
+    const root = await fixture({
+      manifests: { [relative]: manifest },
+      overlays: { "conn-a/daily.yaml": pad + "name: daily\n" },
+      ktx: pad + "connections: {}\n"
+    });
+    const file = path.join(root.semanticLayerDir, relative);
+    const compiled = vi.spyOn(parser, "parseYamlOffMainThreadCompiled");
+    const load = vi.spyOn(await import("../compiled-manifest-store.js"), "loadCompiledManifest");
+    try {
+      expect(await configureCompiledManifestStore(root.projectRoot)).toBe(true);
+      const cold = await acquireCoherentReadSourceBundle(root);
+      expect(cold.ok).toBe(true);
+      expect(compiled).toHaveBeenCalledTimes(1);
+      expect(compiled.mock.calls[0][0] === manifest).toBe(true);
+      const files = await readdir(path.join(root.projectRoot, ".lucy-access/compiled-manifests"));
+      expect(files).toHaveLength(1);
+      expect(files[0]).toMatch(/\.plain\.json$/);
+      const warm = await acquireCoherentReadSourceBundle(root);
+      expect(warm.ok && warm.bundle.fingerprint).toBe(cold.ok && cold.bundle.fingerprint);
+      expect(compiled).toHaveBeenCalledTimes(1);
+      await cache.readCatalogYaml(file);
+      load.mockClear();
+      expect((await acquireCoherentReadSourceBundle(root)).ok).toBe(true);
+      expect(load).not.toHaveBeenCalled();
+      // Same path and length, different bytes. A resident parse must not mask an error.
+      await writeFile(file, manifest.replace("tables:", "x: [   "));
+      expect(await acquireCoherentReadSourceBundle(root)).toEqual({
+        ok: false, reason: "catalog_partial_load_error:" + relative
+      });
+      await writeFile(file, manifest);
+      let edits = 0;
+      readSourceBundleTestHooks.beforeFenceRecheck = async () => {
+        await writeFile(path.join(root.semanticLayerDir, "conn-a", "added" + ++edits + ".yaml"), "name: added\n");
+      };
+      expect(await acquireCoherentReadSourceBundle(root)).toEqual({
+        ok: false, reason: "bundle_build_fence_mismatch"
+      });
+    } finally {
+      load.mockRestore();
+      compiled.mockRestore();
+      await configureCompiledManifestStore(null);
+    }
   });
 
   it("fails closed on a single unreadable manifest (no silent skip)", async () => {

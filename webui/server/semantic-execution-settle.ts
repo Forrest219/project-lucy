@@ -25,11 +25,12 @@ import {
 } from "./runtime/mcp-process-work.js";
 import {
   computeSemanticDefinitionsDigest,
-  extractReadbackMeasures,
+  verifiedSourceMeasures,
   independentOverlayCoversAccepted,
   readAcceptedDefinitionsFromDisk,
   readOverlayMeasuresFromDisk,
   readbackCoversAccepted,
+  type PublicationManifests,
   type SemanticMeasureDef
 } from "./semantic-execution-defs.js";
 import {
@@ -375,6 +376,7 @@ export type SemanticExecutionSettleInput = {
   changed: string[];
   /** 每个度量定义有变的源在发布接受内容里的定义。 */
   acceptedBySource: Record<string, SemanticMeasureDef[]>;
+  manifests?: PublicationManifests;
   described: string[];
   describedTotal: number;
   readbackTruncated?: boolean;
@@ -398,8 +400,19 @@ async function readbackSourceDefinitions(
     { connectionId, sourceName },
     deadlineAt
   );
-  if (!call.ok) return null;
-  return extractReadbackMeasures(call.payload);
+  const reject = (reason: string): never => {
+    throw new SettleFailed(`源 ${sourceKey} 的内部读回未取得度量定义（${reason}）`);
+  };
+  if (Date.now() >= deadlineAt) return reject("window_exhausted");
+  if (!call.ok) return reject(call.kind === "unavailable" ? "call_timeout" : "upstream_error");
+  // sl_read_source returns the source identity and YAML even for a table
+  // without measures. An empty expected set must not make missing evidence pass.
+  const record = call.payload as { sourceName?: unknown; yaml?: unknown } | undefined;
+  if (record?.sourceName !== sourceName) return reject("source_mismatch");
+  if (typeof record.yaml !== "string" || !record.yaml.trim()) return reject("empty_source");
+  const measures = verifiedSourceMeasures(record.yaml, sourceName);
+  if (typeof measures === "string") return reject(measures);
+  return measures;
 }
 
 /**
@@ -413,6 +426,16 @@ async function settleSemanticExecutionNow(
   const startedAt = new Date().toISOString();
   const windowStartedAt = startedAt;
   const deadlineAt = Date.now() + 60_000;
+  const stageMs: Record<string, number> = {};
+  let phase = "admission";
+  let phaseStart = performance.now();
+  const advance = (next: string) => {
+    const now = performance.now();
+    stageMs[phase] = Math.round(now - phaseStart);
+    phase = next;
+    phaseStart = now;
+  };
+  let verifiedSources = 0;
   const reloadRequestId = `ser-${randomUUID()}`;
   // 确认集为空时没有可读回的证据，不得确认（SC-07：只改 Schema Manifest 的
   // 重试也不得变成 confirmed）。落盘 failed，避免状态悬空成 unknown 后 409。
@@ -481,6 +504,7 @@ async function settleSemanticExecutionNow(
       }
     });
     if (!skipReload && lease) {
+      advance("drain");
       const drainMs = Math.min(20_000, Number(process.env.LUCY_KTX_RELOAD_DRAIN_TIMEOUT_MS) || reloadInflightGraceMs());
       const drained = await lease.waitForIdle(Math.min(drainMs, Math.max(0, deadlineAt - Date.now())));
       if (!drained) {
@@ -490,6 +514,7 @@ async function settleSemanticExecutionNow(
       lease.assertCanProceed();
       // 监管通道优先；不支持监管通道的部署回退 CLI stop/start。两条通道都
       // 接受外部租约：重载窗由本函数持有，不在重载函数返回时放掉。
+      advance("reloadAndVerify");
       const { reloadExecutionRuntime } = await import("./admin/mcp-runtime-reload.js");
       const supervisor = await reloadExecutionRuntime({
         projectRoot,
@@ -519,10 +544,11 @@ async function settleSemanticExecutionNow(
 
     // 内部读回：度量定义有变的源 + 纯描述变更的源，逐源比对。
     // 重试路径的接受口径从盘面取（失败不回滚 YAML）。
+    advance("prepareDefinitions");
     const settleKeys = [...input.changed, ...input.described];
     const missing = settleKeys.filter((key) => !(key in input.acceptedBySource));
     const accepted = {
-      ...(await readAcceptedDefinitionsFromDisk(projectRoot, missing)),
+      ...(await readAcceptedDefinitionsFromDisk(projectRoot, missing, input.manifests)),
       ...input.acceptedBySource
     };
     for (const [key, defs] of Object.entries(accepted)) {
@@ -531,7 +557,9 @@ async function settleSemanticExecutionNow(
     // Spec：确认证据必须来自独立源文件；只写在 Manifest 的度量不得 confirmed，
     // 并须武装 SEMANTIC_EXECUTION_STALE（即使本轮只进了 described）。
     const overlayBySource = await readOverlayMeasuresFromDisk(projectRoot, settleKeys);
+    advance("readback");
     for (const sourceKey of settleKeys) {
+      if (Date.now() >= deadlineAt) throw new SettleFailed("内部读回超出重载窗口（window_exhausted）");
       lease?.assertCanProceed();
       const expected = accepted[sourceKey] ?? [];
       const overlayMeasures = overlayBySource[sourceKey] ?? [];
@@ -562,7 +590,9 @@ async function settleSemanticExecutionNow(
         detail = `源 ${sourceKey} 的读回度量定义与发布接受内容不一致`;
         throw new SettleFailed(detail);
       }
+      verifiedSources += 1;
     }
+    if (Date.now() >= deadlineAt) throw new SettleFailed("内部读回超出重载窗口（window_exhausted）");
     status = "confirmed";
   } catch (error) {
     if (error instanceof SettleAborted) {
@@ -570,12 +600,16 @@ async function settleSemanticExecutionNow(
       detail = detail ?? error.message;
     } else if (error instanceof SettleFailed) {
       status = "failed";
-      detail = detail ?? error.message;
+      detail = error.message;
     } else {
       status = "failed";
-      detail = detail ?? (error instanceof Error ? error.message : String(error));
+      // A successful reload message is not the cause of a later verification failure.
+      detail = phase === "prepareDefinitions" || phase === "readback"
+        ? `执行层内部核验失败（${phase}）`
+        : detail ?? (error instanceof Error ? error.message : String(error));
     }
   } finally {
+    advance("persist");
     windowFinishedAt = new Date().toISOString();
     try {
       if (status === "confirmed") {
@@ -658,6 +692,11 @@ async function settleSemanticExecutionNow(
         recordError instanceof Error ? recordError.message : recordError
       );
     }
+    advance("audit");
+    console.info("[lucy-semantic] settlement", JSON.stringify({
+      reloadRequestId, status, stageMs, verifiedSources,
+      expectedSources: input.changed.length + input.described.length
+    }));
     await recordConfigChange({
       filePath: "semantic-layer/",
       changeType: "semantic_execution_settlement",

@@ -22,6 +22,7 @@
 //   - Snapshots do NOT retain raw YAML content in the release sidecar; the
 //     snapshot sidecar is separate and only used to hand off to publish.
 
+import { beginSharedIndexSwitch } from "./runtime/mcp-process-work.js";
 import { createHash, randomUUID } from "node:crypto";
 import { gunzipSync, inflateRawSync } from "node:zlib";
 import {
@@ -5018,6 +5019,8 @@ function schedulePublishIndex({
       let stage: "index" | "after_index" = "index";
       /** Strat-B: shared index mutate started after STOP／DRAIN; index failure may RESUME. */
       let admissionStoppedForReindex = false;
+      let indexSwitch: ReturnType<typeof beginSharedIndexSwitch> | undefined;
+      let indexReady = false;
       try {
         await notePublishPhase(projectRoot, "reindexing");
         // Spec §5.3 — capture the content version that is about to be consumed
@@ -5028,6 +5031,8 @@ function schedulePublishIndex({
         const indexConsumption = await beginPublishConsumptionEvidence(projectRoot, attemptId, releaseId);
         // D23／SC-26 Strat-B：改写共享索引前必须 STOP →（可观测）DRAIN，禁止 OPEN 下混代。
         // 与手动 reindex 共用 armSharedIndexMutationBarrier。
+        indexSwitch = beginSharedIndexSwitch();
+        await indexSwitch.drain();
         const armed = await armSharedIndexMutationBarrier({ projectRoot });
         if (!armed) {
           await persistReindexFailure({
@@ -5268,7 +5273,7 @@ function schedulePublishIndex({
           // 打回未确认，也不回滚已发布 YAML。无定义且无描述变化时不重载。
           if (executionSets.changed.length > 0 || executionSets.described.length > 0) {
             try {
-              await settleSemanticExecution({
+              const result = await settleSemanticExecution({
                 projectRoot,
                 releaseId,
                 actor,
@@ -5280,12 +5285,15 @@ function schedulePublishIndex({
                 readbackTruncated: executionSets.readbackTruncated,
                 updateReleaseRecord
               });
+              indexReady = result.status === "confirmed";
             } catch (settleError) {
               console.error(
                 `[lucy-semantic] release ${releaseId} semantic execution settlement threw:`,
                 settleError instanceof Error ? settleError.message : settleError
               );
             }
+          } else {
+            indexReady = true;
           }
         } else {
           await updateReleaseRecord(projectRoot, releaseId, {
@@ -5329,6 +5337,7 @@ function schedulePublishIndex({
           }
         }
       } finally {
+        indexSwitch?.finish(indexReady ? "ready" : "failed");
         try {
           if (handoff?.hooks) {
             try {

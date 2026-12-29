@@ -85,6 +85,7 @@ function ensureWorker(): Worker {
     result?: unknown;
     error?: { message?: unknown; name?: unknown; linePos?: unknown };
   }) => {
+    if (activeWorker !== worker) return;
     const task = inflight.get(msg.id);
     if (!task) return;
     inflight.delete(msg.id);
@@ -96,11 +97,15 @@ function ensureWorker(): Worker {
     }
   });
   worker.on("error", (error) => {
-    if (activeWorker === worker) activeWorker = null;
+    // Idle termination is asynchronous. Its final events can arrive after a
+    // successor owns the queue and must never reject the successor's tasks.
+    if (activeWorker !== worker) return;
+    activeWorker = null;
     failAllInflight(error instanceof Error ? error : new Error(String(error)));
   });
   worker.on("exit", (code) => {
-    if (activeWorker === worker) activeWorker = null;
+    if (activeWorker !== worker) return;
+    activeWorker = null;
     if (inflight.size > 0) {
       failAllInflight(new Error(`YAML parse worker exited unexpectedly with code ${code}`));
     }

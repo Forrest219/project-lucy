@@ -1,0 +1,943 @@
+{
+  "restart": {
+    "before": [
+      {
+        "restartToWebMs": 31023,
+        "stampToRefreshMs": 11298,
+        "schemaSuccessMs": [
+          229,
+          133,
+          138,
+          240,
+          234
+        ]
+      },
+      {
+        "restartToWebMs": 28833,
+        "stampToRefreshMs": 13829,
+        "schemaSuccessMs": [
+          230,
+          211,
+          153,
+          262,
+          249
+        ]
+      },
+      {
+        "restartToWebMs": 38422,
+        "stampToRefreshMs": 18908,
+        "schemaSuccessMs": [
+          425,
+          386,
+          301,
+          544,
+          561
+        ]
+      }
+    ],
+    "after": [
+      {
+        "restartToWebMs": 20427,
+        "stampToRefreshMs": 5119,
+        "schemaSuccessMs": [
+          314,
+          159,
+          150,
+          263,
+          275
+        ]
+      },
+      {
+        "restartToWebMs": 19386,
+        "stampToRefreshMs": 5208,
+        "schemaSuccessMs": [
+          341,
+          159,
+          153,
+          280,
+          268
+        ]
+      },
+      {
+        "restartToWebMs": 20149,
+        "stampToRefreshMs": 5397,
+        "schemaSuccessMs": [
+          236,
+          148,
+          145,
+          280,
+          265
+        ]
+      }
+    ]
+  },
+  "recreate": {
+    "before": [
+      {
+        "transitionsMsWebMcp": [
+          [
+            23,
+            200,
+            200
+          ],
+          [
+            2425,
+            0,
+            0
+          ],
+          [
+            36108,
+            503,
+            0
+          ],
+          [
+            37207,
+            200,
+            200
+          ]
+        ],
+        "firstFailureToRecoveryMs": 34782,
+        "schemaSuccessMs": [
+          231,
+          190,
+          189,
+          354,
+          375
+        ]
+      },
+      {
+        "transitionsMsWebMcp": [
+          [
+            16,
+            200,
+            200
+          ],
+          [
+            1423,
+            0,
+            0
+          ],
+          [
+            34062,
+            503,
+            0
+          ],
+          [
+            34803,
+            200,
+            200
+          ]
+        ],
+        "firstFailureToRecoveryMs": 33380,
+        "schemaSuccessMs": [
+          192,
+          164,
+          151,
+          277,
+          291
+        ]
+      },
+      {
+        "transitionsMsWebMcp": [
+          [
+            21,
+            200,
+            200
+          ],
+          [
+            1426,
+            0,
+            0
+          ],
+          [
+            30389,
+            503,
+            0
+          ],
+          [
+            31269,
+            200,
+            200
+          ]
+        ],
+        "firstFailureToRecoveryMs": 29843,
+        "schemaSuccessMs": [
+          307,
+          201,
+          147,
+          238,
+          244
+        ]
+      }
+    ],
+    "after": [
+      {
+        "transitionsMsWebMcp": [
+          [
+            19,
+            200,
+            200
+          ],
+          [
+            752,
+            0,
+            0
+          ],
+          [
+            21492,
+            503,
+            0
+          ],
+          [
+            22457,
+            200,
+            200
+          ]
+        ],
+        "firstFailureToRecoveryMs": 21705,
+        "schemaSuccessMs": [
+          197,
+          176,
+          163,
+          313,
+          300
+        ]
+      },
+      {
+        "transitionsMsWebMcp": [
+          [
+            23,
+            200,
+            200
+          ],
+          [
+            1435,
+            0,
+            0
+          ],
+          [
+            23523,
+            503,
+            0
+          ],
+          [
+            24504,
+            200,
+            200
+          ]
+        ],
+        "firstFailureToRecoveryMs": 23069,
+        "schemaSuccessMs": [
+          204,
+          172,
+          148,
+          313,
+          306
+        ]
+      },
+      {
+        "transitionsMsWebMcp": [
+          [
+            17,
+            200,
+            200
+          ],
+          [
+            2374,
+            0,
+            0
+          ],
+          [
+            20917,
+            503,
+            0
+          ],
+          [
+            22136,
+            200,
+            200
+          ]
+        ],
+        "firstFailureToRecoveryMs": 19762,
+        "schemaSuccessMs": [
+          178,
+          149,
+          131,
+          241,
+          253
+        ]
+      }
+    ]
+  },
+  "publish": {
+    "baseline": {
+      "totalMs": 90609,
+      "activation": "confirmed",
+      "execution": "failed",
+      "n": 3176,
+      "sampled": 32,
+      "window": 60008,
+      "webProbesMaxMsFailures": [
+        592,
+        43,
+        0
+      ]
+    },
+    "candidate": {
+      "totalMs": 38008,
+      "activation": "confirmed",
+      "execution": "confirmed",
+      "n": 3176,
+      "sampled": 32,
+      "window": 7793,
+      "webProbesMaxMsFailures": [
+        248,
+        58,
+        0
+      ]
+    },
+    "candidate2": {
+      "totalMs": 37530,
+      "activation": "confirmed",
+      "execution": "confirmed",
+      "n": 3176,
+      "sampled": 32,
+      "window": 8571,
+      "webProbesMaxMsFailures": [
+        245,
+        67,
+        0
+      ]
+    },
+    "measures": {
+      "totalMs": 19394,
+      "activation": "confirmed",
+      "execution": "confirmed",
+      "n": 0,
+      "sampled": 0,
+      "window": 4535,
+      "webProbesMaxMsFailures": [
+        127,
+        29,
+        0
+      ]
+    },
+    "final": {
+      "totalMs": 33131,
+      "activation": "confirmed",
+      "execution": "confirmed",
+      "n": 3176,
+      "sampled": 32,
+      "window": 6408,
+      "webProbesMaxMsFailures": [
+        217,
+        39,
+        0
+      ]
+    },
+    "real": {
+      "totalMs": 17792,
+      "activation": "confirmed",
+      "execution": "confirmed",
+      "n": 0,
+      "sampled": 0,
+      "window": 4277,
+      "webProbesMaxMsFailures": [
+        117,
+        18,
+        0
+      ]
+    }
+  },
+  "finalStages": [
+    {
+      "status": "confirmed",
+      "stageMs": {
+        "admission": 3,
+        "drain": 0,
+        "reloadAndVerify": 1333,
+        "prepareDefinitions": 1898,
+        "readback": 3175,
+        "persist": 1
+      },
+      "verifiedSources": 32,
+      "expectedSources": 32
+    },
+    {
+      "status": "confirmed",
+      "stageMs": {
+        "admission": 12,
+        "drain": 0,
+        "reloadAndVerify": 1351,
+        "prepareDefinitions": 10,
+        "readback": 2904,
+        "persist": 1
+      },
+      "verifiedSources": 34,
+      "expectedSources": 34
+    }
+  ],
+  "sqliteMcpAssertions": [
+    "total_amount true 200 8320 pass [ [ 'East', 300 ] ]",
+    "total_amount false 200 1363 pass [ [ 300 ] ]",
+    "highest_amount true 200 1025 pass [ [ 'East', 100 ] ]",
+    "lowest_amount false 200 832 pass [ [ 100 ] ]",
+    "measured_sum false 200 200 unknown_or_forbidden_connection undefined"
+  ],
+  "comparison": [
+    "done 32 3707",
+    "done 33 822"
+  ],
+  "live": {
+    "holdMs": 4000,
+    "totalMs": 37505,
+    "windowMs": 7126,
+    "webProbesMaxMsFailures": [
+      242,
+      90,
+      0
+    ],
+    "columns": [
+      "startMs",
+      "tool",
+      "http",
+      "elapsedMs",
+      "success",
+      "reason"
+    ],
+    "calls": [
+      [
+        0,
+        "data_schema_get",
+        200,
+        274,
+        true,
+        "-"
+      ],
+      [
+        0,
+        "data_query_run",
+        200,
+        3960,
+        true,
+        "-"
+      ],
+      [
+        4660,
+        "data_schema_get",
+        200,
+        237,
+        true,
+        "-"
+      ],
+      [
+        4660,
+        "data_query_run",
+        200,
+        9184,
+        true,
+        "-"
+      ],
+      [
+        14546,
+        "data_schema_get",
+        200,
+        253,
+        true,
+        "-"
+      ],
+      [
+        14546,
+        "data_query_run",
+        200,
+        5498,
+        true,
+        "-"
+      ],
+      [
+        20744,
+        "data_query_run",
+        200,
+        334,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        20745,
+        "data_schema_get",
+        200,
+        334,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        21780,
+        "data_schema_get",
+        200,
+        128,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        21780,
+        "data_query_run",
+        200,
+        171,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        22652,
+        "data_query_run",
+        200,
+        106,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        22652,
+        "data_schema_get",
+        200,
+        130,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        23483,
+        "data_query_run",
+        200,
+        97,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        23484,
+        "data_schema_get",
+        200,
+        107,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        24293,
+        "data_schema_get",
+        200,
+        100,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        24292,
+        "data_query_run",
+        200,
+        132,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        25124,
+        "data_query_run",
+        200,
+        88,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        25124,
+        "data_schema_get",
+        200,
+        126,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        25952,
+        "data_schema_get",
+        200,
+        125,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        25952,
+        "data_query_run",
+        200,
+        164,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        26817,
+        "data_query_run",
+        200,
+        95,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        26818,
+        "data_schema_get",
+        200,
+        128,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        27647,
+        "data_schema_get",
+        200,
+        556,
+        true,
+        "-"
+      ],
+      [
+        27646,
+        "data_query_run",
+        200,
+        1111,
+        true,
+        "-"
+      ],
+      [
+        29459,
+        "data_schema_get",
+        503,
+        4001,
+        false,
+        "-"
+      ],
+      [
+        29458,
+        "data_query_run",
+        503,
+        4003,
+        false,
+        "-"
+      ],
+      [
+        34162,
+        "data_schema_get",
+        200,
+        2614,
+        true,
+        "-"
+      ],
+      [
+        34162,
+        "data_query_run",
+        200,
+        3406,
+        true,
+        "-"
+      ],
+      [
+        38269,
+        "data_schema_get",
+        200,
+        188,
+        true,
+        "-"
+      ],
+      [
+        38269,
+        "data_query_run",
+        200,
+        1150,
+        true,
+        "-"
+      ],
+      [
+        40120,
+        "data_schema_get",
+        200,
+        279,
+        true,
+        "-"
+      ],
+      [
+        40120,
+        "data_query_run",
+        200,
+        1134,
+        true,
+        "-"
+      ],
+      [
+        41954,
+        "data_schema_get",
+        200,
+        476,
+        true,
+        "-"
+      ],
+      [
+        41954,
+        "data_query_run",
+        200,
+        1219,
+        true,
+        "-"
+      ]
+    ]
+  },
+  "hold": {
+    "holdMs": 10000,
+    "totalMs": 45396,
+    "windowMs": 7133,
+    "webProbesMaxMsFailures": [
+      293,
+      105,
+      0
+    ],
+    "columns": [
+      "startMs",
+      "tool",
+      "http",
+      "elapsedMs",
+      "success",
+      "reason"
+    ],
+    "calls": [
+      [
+        1,
+        "data_schema_get",
+        200,
+        266,
+        true,
+        "-"
+      ],
+      [
+        0,
+        "data_query_run",
+        200,
+        14261,
+        true,
+        "-"
+      ],
+      [
+        14962,
+        "data_schema_get",
+        200,
+        220,
+        true,
+        "-"
+      ],
+      [
+        14962,
+        "data_query_run",
+        200,
+        5096,
+        true,
+        "-"
+      ],
+      [
+        20759,
+        "data_schema_get",
+        200,
+        410,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        20759,
+        "data_query_run",
+        200,
+        410,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        21870,
+        "data_schema_get",
+        200,
+        170,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        21870,
+        "data_query_run",
+        200,
+        256,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        22827,
+        "data_schema_get",
+        200,
+        102,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        22827,
+        "data_query_run",
+        200,
+        125,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        23652,
+        "data_query_run",
+        200,
+        79,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        23652,
+        "data_schema_get",
+        200,
+        103,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        24456,
+        "data_schema_get",
+        200,
+        74,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        24456,
+        "data_query_run",
+        200,
+        95,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        25251,
+        "data_query_run",
+        200,
+        67,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        25251,
+        "data_schema_get",
+        200,
+        85,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        26038,
+        "data_query_run",
+        200,
+        93,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        26038,
+        "data_schema_get",
+        200,
+        120,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        26859,
+        "data_query_run",
+        200,
+        72,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        26859,
+        "data_schema_get",
+        200,
+        88,
+        false,
+        "field_exposure_unavailable"
+      ],
+      [
+        27649,
+        "data_schema_get",
+        200,
+        427,
+        true,
+        "-"
+      ],
+      [
+        27649,
+        "data_query_run",
+        200,
+        1048,
+        true,
+        "-"
+      ],
+      [
+        29397,
+        "data_schema_get",
+        200,
+        7358,
+        true,
+        "-"
+      ],
+      [
+        29397,
+        "data_query_run",
+        200,
+        8337,
+        true,
+        "-"
+      ],
+      [
+        38435,
+        "data_schema_get",
+        200,
+        197,
+        true,
+        "-"
+      ],
+      [
+        38435,
+        "data_query_run",
+        200,
+        994,
+        true,
+        "-"
+      ],
+      [
+        40129,
+        "data_schema_get",
+        200,
+        213,
+        true,
+        "-"
+      ],
+      [
+        40129,
+        "data_query_run",
+        200,
+        1001,
+        true,
+        "-"
+      ],
+      [
+        41831,
+        "data_schema_get",
+        200,
+        207,
+        true,
+        "-"
+      ],
+      [
+        41831,
+        "data_query_run",
+        200,
+        925,
+        true,
+        "-"
+      ]
+    ]
+  }
+}

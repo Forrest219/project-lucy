@@ -7,6 +7,7 @@
  * prefix, write that prefix explicitly. An empty declaration is left alone.
  * Failure prints guidance and exits non-zero; the caller must not block boot.
  */
+import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
@@ -23,23 +24,33 @@ export function prefixIsDeclared(config) {
   return Boolean(config?.defaults) && Object.prototype.hasOwnProperty.call(config.defaults, "sensitive_table_prefixes");
 }
 
-export async function sourceMapHasHistoricalPrefix(contentRoot) {
+export async function sourceMapHasHistoricalPrefix(contentRoot, options = {}) {
   const { glob } = await import("node:fs/promises");
+  const cache = options.cache;
   try {
     for await (const entry of glob("**/_schema/*.yaml", { cwd: contentRoot })) {
-      const text = await readFile(path.join(contentRoot, entry), "utf8");
+      const bytes = await readFile(path.join(contentRoot, entry));
+      const hash = createHash("sha256").update(bytes).digest("hex");
+      if (cache?.get(hash) === false) {
+        if (options.stats) options.stats.hits += 1;
+        continue;
+      }
       let parsed;
       try {
-        parsed = parse(text);
+        parsed = parse(bytes.toString("utf8"));
       } catch {
         continue;
       }
       const tables = parsed?.tables;
-      if (!tables || typeof tables !== "object") continue;
-      for (const table of Object.values(tables)) {
-        const physical = table && typeof table === "object" ? table.table : undefined;
-        if (typeof physical === "string" && physical.startsWith(HISTORICAL_PREFIX)) return true;
+      if (tables && typeof tables === "object") {
+        for (const table of Object.values(tables)) {
+          const physical = table && typeof table === "object" ? table.table : undefined;
+          if (typeof physical === "string" && physical.startsWith(HISTORICAL_PREFIX)) {
+            return true;
+          }
+        }
       }
+      cache?.set(hash, false);
     }
   } catch (error) {
     const code = error && typeof error === "object" ? error.code : undefined;
@@ -68,9 +79,12 @@ export async function migrateImplicitSensitivePrefix(projectRoot, options = {}) 
   const config = parse(raw);
   if (prefixIsDeclared(config)) return { changed: false, reason: "declared" };
   const roots = [contentRoot, path.join(projectRoot, "semantic-layer"), path.join(projectRoot, "config", "semantic-layer")];
+  // Never skip a file across boots. The three search roots may contain different files.
+  const cache = new Map();
+  const stats = options.stats;
   let matched = false;
   for (const root of roots) {
-    if (await sourceMapHasHistoricalPrefix(root)) {
+    if (await sourceMapHasHistoricalPrefix(root, { cache, stats })) {
       matched = true;
       break;
     }

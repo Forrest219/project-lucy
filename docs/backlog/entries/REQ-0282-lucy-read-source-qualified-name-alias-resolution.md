@@ -47,3 +47,11 @@
 - 配对 Spec：[Spec](../../specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md)（v1.2，S5 功能合同已收口）
 - 配对 Plan：[Plan](../../plans/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-plan.md)（v1.2，S5 已同步）
 - S5 收口记录：[2026-12-18 REQ-0282 S5 功能合同收口记录](../../reviews/2026-12-18-req0282-s5-closure-record.md)
+
+## 2026-12-29 · LUCY-044 单源字段读取回归
+
+- 任务：外部 Agent 按已授权工具清单读取单源字段。现场 21e5b9b0 两种 entities[].table 均失败。同构参数在交付代码的注册表分派与单源校验返回 source_required，改为顶层 sourceName 可过校验。
+- 对照：上游 entity_details 与本地 lucy_read_source 同时可见时，规范工具声明可能错误取前者的输入形状。仅后者时正常。需按顺序和授权组合验证，不推定现场角色或工具清单。
+- 决定：委托人授权修复和测试该回归，沿用原单源合同和 REQ-0252 原版 SC-02 的权限边界。仅修复声明与单源执行一致性，旧协议不变，不增加新权限，不动目录分页、批量读和版本计划。历史验收保留，本次另记。
+
+[2026-12-29 专项复核](../../qa/uat/suites/req0310-runtime-stability/runs/2026-12-29-field-043-044/report.md)。保留既有验收状态，本次不作整套验收或发版结论。

@@ -1,0 +1,395 @@
+{
+  "date": "2026-12-29",
+  "unit": "milliseconds unless indicated",
+  "fixture": "isolated SQLite demo, 2 CPU 4 GiB, KTX 0.16.0, synthetic manifests",
+  "readback": {
+    "sequential1Ms": 79411,
+    "items1Ms": [
+      2244,
+      2364,
+      2420,
+      2118,
+      2322,
+      2382,
+      2352,
+      2297,
+      2598,
+      2315,
+      2291,
+      2133,
+      2022,
+      2131,
+      2410,
+      2556,
+      2897,
+      3093,
+      2585,
+      2571,
+      2430,
+      2689,
+      2461,
+      2704,
+      2413,
+      2700,
+      2349,
+      2813,
+      2391,
+      2998,
+      2560,
+      2671
+    ],
+    "sequential2Ms": 75296,
+    "items2": [
+      {
+        "index": 1,
+        "elapsedMs": 2394,
+        "responseBodyWaitMs": 2375,
+        "responseChars": 3176,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 2,
+        "elapsedMs": 4758,
+        "responseBodyWaitMs": 2357,
+        "responseChars": 3176,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 3,
+        "elapsedMs": 7376,
+        "responseBodyWaitMs": 2613,
+        "responseChars": 3182,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 4,
+        "elapsedMs": 9562,
+        "responseBodyWaitMs": 2180,
+        "responseChars": 3188,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 5,
+        "elapsedMs": 12313,
+        "responseBodyWaitMs": 2746,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 6,
+        "elapsedMs": 14677,
+        "responseBodyWaitMs": 2359,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 7,
+        "elapsedMs": 17077,
+        "responseBodyWaitMs": 2396,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 8,
+        "elapsedMs": 19196,
+        "responseBodyWaitMs": 2114,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 9,
+        "elapsedMs": 21710,
+        "responseBodyWaitMs": 2511,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 10,
+        "elapsedMs": 23875,
+        "responseBodyWaitMs": 2161,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 11,
+        "elapsedMs": 26240,
+        "responseBodyWaitMs": 2363,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 12,
+        "elapsedMs": 28828,
+        "responseBodyWaitMs": 2585,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 13,
+        "elapsedMs": 31261,
+        "responseBodyWaitMs": 2429,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 14,
+        "elapsedMs": 33476,
+        "responseBodyWaitMs": 2210,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 15,
+        "elapsedMs": 35868,
+        "responseBodyWaitMs": 2388,
+        "responseChars": 3188,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 16,
+        "elapsedMs": 38126,
+        "responseBodyWaitMs": 2256,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 17,
+        "elapsedMs": 40495,
+        "responseBodyWaitMs": 2362,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 18,
+        "elapsedMs": 42751,
+        "responseBodyWaitMs": 2254,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 19,
+        "elapsedMs": 45074,
+        "responseBodyWaitMs": 2317,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 20,
+        "elapsedMs": 47229,
+        "responseBodyWaitMs": 2151,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 21,
+        "elapsedMs": 49628,
+        "responseBodyWaitMs": 2395,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 22,
+        "elapsedMs": 51813,
+        "responseBodyWaitMs": 2182,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 23,
+        "elapsedMs": 54207,
+        "responseBodyWaitMs": 2388,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 24,
+        "elapsedMs": 56382,
+        "responseBodyWaitMs": 2172,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 25,
+        "elapsedMs": 59040,
+        "responseBodyWaitMs": 2656,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 26,
+        "elapsedMs": 61504,
+        "responseBodyWaitMs": 2461,
+        "responseChars": 3188,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 27,
+        "elapsedMs": 63839,
+        "responseBodyWaitMs": 2327,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 28,
+        "elapsedMs": 66142,
+        "responseBodyWaitMs": 2300,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 29,
+        "elapsedMs": 68524,
+        "responseBodyWaitMs": 2380,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 30,
+        "elapsedMs": 70781,
+        "responseBodyWaitMs": 2253,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 31,
+        "elapsedMs": 73060,
+        "responseBodyWaitMs": 2277,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      },
+      {
+        "index": 32,
+        "elapsedMs": 75296,
+        "responseBodyWaitMs": 2228,
+        "responseChars": 3107,
+        "yamlNonempty": true,
+        "yamlSame": true
+      }
+    ],
+    "first8SerialMs": 18499,
+    "first8Concurrency2Ms": 19595,
+    "loaderOnlyMs": 2126,
+    "loaderOnlyScope": "offline one connection, full records loaded once, 32 YAML values compared with actual call outputs",
+    "sameSourceByTableCountMs": {
+      "1": 23,
+      "200": 344,
+      "800": 1039,
+      "1588": 2121
+    }
+  },
+  "sqlite": [
+    {
+      "measurePrefix": "orders",
+      "filterPrefix": "orders",
+      "success": true,
+      "result": 300
+    },
+    {
+      "measurePrefix": "simdemo.main.orders",
+      "filterPrefix": "orders",
+      "success": true,
+      "result": 300
+    },
+    {
+      "measurePrefix": "orders",
+      "filterPrefix": "simdemo.main.orders",
+      "success": false,
+      "result": "near \".\": syntax error"
+    },
+    {
+      "measurePrefix": "simdemo.main.orders",
+      "filterPrefix": "simdemo.main.orders",
+      "success": false,
+      "result": "near \".\": syntax error"
+    },
+    {
+      "measurePrefix": "orders",
+      "filterPrefix": "main.orders",
+      "success": true,
+      "result": 300
+    }
+  ],
+  "migration": {
+    "localOriginalMs": 12072,
+    "localDedupMs": 5148,
+    "tencentObservedStartupIntervalMs": 41037,
+    "tencentReadOnlyExperimentMs": 14913,
+    "tencentReadsByRoot": [
+      28,
+      29,
+      28
+    ],
+    "uniqueSha256Count": 29,
+    "parseErrors": 0,
+    "matches": 0,
+    "largeParseMs": 14164
+  },
+  "upgrade": {
+    "timeZone": "Asia/Shanghai",
+    "observations": {
+      "stopStart": "16:07:34.967",
+      "stopComplete": "16:07:56.844",
+      "composeStarted": "16:07:58.827",
+      "configurationStamped": "16:08:06.282",
+      "indexStart": "16:08:47.319",
+      "versionReported": "16:09:09.317",
+      "webListening": "16:09:21.519",
+      "mcpListeningLog": "16:09:42.313",
+      "bothVerified": "16:09:44.317"
+    },
+    "stopStartToVerificationMs": 129350,
+    "localIdleDrainMs": 213
+  },
+  "recovery": {
+    "temporaryCopyEvents": 847605,
+    "unindexedByPhaseColdMs": [
+      2418,
+      305
+    ],
+    "unindexedByPhaseWarmMs": [
+      764,
+      294
+    ],
+    "temporaryIndexBuildMs": 2440,
+    "temporaryIndexFirstMs": [
+      779,
+      73
+    ],
+    "sameResult": true,
+    "onlineReadOnlyMs": [
+      2766,
+      264
+    ]
+  }
+}

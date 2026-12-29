@@ -27,6 +27,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
+import { OFF_THREAD_YAML_THRESHOLD_BYTES, parseYamlOffMainThread } from "./yaml-parse-async.js";
 import {
   CALIBER_BINDINGS_DIR_NAME,
   EXPOSURE_DIR_NAME,
@@ -297,6 +298,18 @@ function parseYamlOrNull(text: string | null): Record<string, unknown> | null {
   }
 }
 
+async function parseBaselineRecord(text: string | null): Promise<Record<string, unknown> | null> {
+  if (!text || Buffer.byteLength(text) < OFF_THREAD_YAML_THRESHOLD_BYTES) return parseYamlOrNull(text);
+  try {
+    const parsed = await parseYamlOffMainThread(text);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed as Record<string, unknown> : null;
+  } catch (error) {
+    if (error instanceof Error && error.name === "YAMLParseError") return null;
+    throw error;
+  }
+}
+
 interface NamedItem {
   name: string;
   body: unknown;
@@ -518,7 +531,7 @@ export async function buildPublishImpact(
 ): Promise<PublishImpact> {
   const { projectRoot, snapshot } = options;
   const baseline = options.baseline === undefined ? await readPublishBaseline(projectRoot) : options.baseline;
-  const readContext = await createSemanticPhaseReadContext(projectRoot);
+  const readContext = await createSemanticPhaseReadContext(projectRoot, { offloadLargeYaml: true });
   const modelIndex = options.modelIndex ?? (await buildSemanticModelIndex(projectRoot, readContext));
   const phaseContentPaths = readContext.contentPaths;
   const stagedPaths = options.stagedPaths ?? new Set<string>();
@@ -619,7 +632,7 @@ export async function buildPublishImpact(
       const afterRead = await readContext.readYamlDetailed(
         semanticAbsPath(phaseContentPaths, change.logicalPath)
       );
-      const diff = diffOverlayFromRecords(parseYamlOrNull(beforeText), phaseYamlRecord(afterRead));
+      const diff = diffOverlayFromRecords(await parseBaselineRecord(beforeText), phaseYamlRecord(afterRead));
       if (diff.parseFailed) {
         // The file cannot be parsed at all. A generic "content changed" note
         // would hide an unreadable file behind a plausible-looking reason, so
@@ -670,7 +683,7 @@ export async function buildPublishImpact(
     const beforeText = change.baselineDigest
       ? (await readPublishBlob(projectRoot, change.baselineDigest))?.toString("utf8") ?? null
       : null;
-    const beforeDoc = parseYamlOrNull(beforeText);
+    const beforeDoc = await parseBaselineRecord(beforeText);
     // Same shared phase read as the model index — one attempt for this path.
     const afterRead = await readContext.readYamlDetailed(
       semanticAbsPath(phaseContentPaths, change.logicalPath)

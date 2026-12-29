@@ -17,3 +17,7 @@
 证据基线为 [2026-12-12 47 题矩阵](../../qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/case-matrix.md)。原 FAIL 保留；工程实现与定向测试不代替 FE-07 真实 MCP 验收。
 
 2026-12-17 干净统一镜像 `ccf00a41`（`gitDirty=false`，lean）真实纯 MCP 实测 SC-01–SC-04 全绿：短名与 `dataforai.superstore_orders.*` 钉选结果逐字一致；不一致前缀／未知／四段／未授权显式拒绝且无部分改写；聚合与行策略结果与 MySQL oracle 一致；审计 `args_summary`／`args_exec` 分列；`lucy_explain_query` 保持 `plan_only`。测试台判定 PASS，收口 S5（功能合同；不代勾发版门禁）。
+
+### 2026-12-29 · 聚合过滤调用指引
+
+委托人授权按[专项方案](../../qa/uat/suites/req0310-runtime-stability/runs/2026-12-29-field-043-044/risks.md)修复和测试。真实 SQLite 聚合上游原文已定位四段过滤字段的语法错误。仅优化已授权规范工具的参数提示，明确连接、来源及字段分开传递。保留既有聚合透传、同名来源解析、行策略、旧协议和未授权不可见约束。客户方言根因仍待独立核对。

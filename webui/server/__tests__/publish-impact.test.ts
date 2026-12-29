@@ -609,3 +609,48 @@ describe("impact diff helpers", () => {
     expect(summaries).toContain("新增字段 note");
   });
 });
+
+describe("LUCY-043 large manifest reindex", () => {
+  it("offloads both versions and keeps malformed current manifests blocking", async () => {
+    const parser = await import("../yaml-parse-async.js");
+    const spy = vi.spyOn(parser, "parseYamlOffMainThread");
+    try {
+      const file = "semantic-layer/conn-a/_schema/sales.yaml";
+      const pad = "#" + "x".repeat(parser.OFF_THREAD_YAML_THRESHOLD_BYTES) + "\n";
+      const before = pad + manifestYAML({ orders: "    table: sales.orders\n" });
+      await writeContent(file, before);
+      await commitBaseline();
+      const after = before + "# edited\n";
+      await writeContent(file, after);
+      const snapshot = await readPublishPendingSnapshot(projectRoot);
+      await buildPublishImpact({ projectRoot, snapshot });
+      expect(spy.mock.calls.map(([text]) => text).filter(text => text === after)).toHaveLength(1);
+      expect(spy.mock.calls.some(([text]) => text === before)).toBe(true);
+      await writeContent(file, pad + "tables: [");
+      const broken = await readPublishPendingSnapshot(projectRoot);
+      await expect(buildPublishImpact({ projectRoot, snapshot: broken })).rejects.toThrow(/yaml_parse_failed/);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+  it("compares before and after manifest measures off-thread", async () => {
+    const parser = await import("../yaml-parse-async.js");
+    const { computeSemanticExecutionSetsAsync } = await import("../semantic-execution-defs.js");
+    const spy = vi.spyOn(parser, "parseYamlOffMainThread");
+    try {
+      const version = (expr: string) => ({
+        targetPath: "semantic-layer/a/_schema/s.yaml",
+        text: "#" + "x".repeat(parser.OFF_THREAD_YAML_THRESHOLD_BYTES) +
+          "\ntables:\n  t:\n    measures:\n      - name: m\n        expr: " + expr
+      });
+      const sets = await computeSemanticExecutionSetsAsync([version("sum(a)")], [version("sum(b)")]);
+      expect(sets.changed).toEqual(["a/t"]);
+      expect(sets.acceptedBySource["a/t"]?.[0]?.expr).toBe("sum(b)");
+      expect(spy).toHaveBeenCalledTimes(2);
+      spy.mockRejectedValueOnce(new Error("worker terminated"));
+      await expect(computeSemanticExecutionSetsAsync([], [version("sum(a)")])).rejects.toThrow("worker terminated");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});

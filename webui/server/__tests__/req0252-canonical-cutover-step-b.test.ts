@@ -26,9 +26,12 @@ describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wi
     expect(databaseQueryGuide(new Set(["data_query_run"]), "canonical")).not.toContain("data_schema_get");
     expect(databaseQueryGuide(new Set(["data_catalog_list"]), "canonical")).toBe("");
     const segments = { type: "array", items: { type: "string" } };
-    const tool = { name: "lucy_query", inputSchema: { properties: { segments } } };
+    expect(databaseQueryGuide(visible, "canonical")).toMatch(/connectionId.*source\.field/);
+    const filters = Object.freeze({ type: "array" });
+    const tool = { name: "lucy_query", inputSchema: { properties: { segments, filters } } };
     const [query] = projectToolsListForProfile([tool], "canonical");
     expect(query).toMatchObject({ name: "data_query_run", inputSchema: { properties: {
+      filters: { ...filters, description: expect.stringContaining("source.field") },
       segments: { ...segments, description: expect.stringContaining("source.segment") }
     } } });
     expect(projectToolsListForProfile([tool], "legacy")).toEqual([tool]);

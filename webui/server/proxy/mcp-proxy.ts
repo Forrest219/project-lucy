@@ -4895,6 +4895,7 @@ export function databaseQueryGuide(visible: ReadonlySet<string>, profile: ToolPr
   // Freshness alone can expose data_schema_get, so schema visibility is
   // insufficient to recommend a definition read.
   return "\n数据库查询使用已授权定义中的完整名称。measures 使用 source.measure，segments 使用 source.segment。"
+    + "连接单独填入 connectionId，过滤字段优先使用已确认的 source.field，避免拼接连接名。来源不唯一时先核对所属 schema。"
     + "即使定义里只列出分段短名，也要在每个分段前加上所属来源和点号。跨表和追问时保留筛选条件及关联路径。";
 }
 
@@ -16184,7 +16185,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     if ((req.method === "POST" || req.method === "GET") && (reloadPath === "/mcp" || reloadPath === "/mcp/")) {
       const pending = waitForReloadAdmission(res);
       const admissionOutcome = pending ? await pending : undefined;
-      if (admissionOutcome === "reload_failed") {
+      if (admissionOutcome === "aborted") return;
+      if (admissionOutcome === "reload_failed" || admissionOutcome === "timeout") {
         const sent = sendUnavailableWithRetryAfter(res, {
           code: EXECUTION_RUNTIME_RELOADING,
           message: EXECUTION_RUNTIME_RELOADING_MESSAGE,

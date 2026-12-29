@@ -1,0 +1,420 @@
+{
+  "before": {
+    "totalMs": 69759,
+    "webReadySamplesMaxMsFailures": [444, 222, 0],
+    "execution": "confirmed",
+    "activation": "confirmed",
+    "descriptionCount": 3176,
+    "sample": 32,
+    "windowMs": 11030,
+    "settlement": {
+      "status": "confirmed",
+      "stageMs": {
+        "admission": 2,
+        "drain": 484,
+        "reloadAndVerify": 1663,
+        "prepareDefinitions": 3111,
+        "readback": 5770,
+        "persist": 2
+      },
+      "verifiedSources": 32,
+      "expectedSources": 32
+    },
+    "callColumns": ["relativeStartMs", "tool", "http", "durationMs", "ok", "reason"],
+    "calls": [
+      [1, "data_schema_get", 200, 321, true, "-"],
+      [1, "data_query_run", 200, 23869, true, "-"],
+      [24574, "data_schema_get", 200, 391, true, "-"],
+      [24572, "data_query_run", 200, 7072, true, "-"],
+      [32346, "data_schema_get", 200, 600, false, "field_exposure_unavailable"],
+      [32346, "data_query_run", 200, 600, false, "field_exposure_unavailable"],
+      [33648, "data_schema_get", 200, 88, false, "field_exposure_unavailable"],
+      [33648, "data_query_run", 200, 113, false, "field_exposure_unavailable"],
+      [34463, "data_schema_get", 200, 80, false, "field_exposure_unavailable"],
+      [34462, "data_query_run", 200, 107, false, "field_exposure_unavailable"],
+      [35270, "data_query_run", 200, 91, false, "field_exposure_unavailable"],
+      [35270, "data_schema_get", 200, 152, false, "field_exposure_unavailable"],
+      [36123, "data_schema_get", 200, 135, false, "field_exposure_unavailable"],
+      [36123, "data_query_run", 200, 192, false, "field_exposure_unavailable"],
+      [37018, "data_schema_get", 200, 110, false, "field_exposure_unavailable"],
+      [37018, "data_query_run", 200, 143, false, "field_exposure_unavailable"],
+      [37863, "data_query_run", 200, 101, false, "field_exposure_unavailable"],
+      [37863, "data_schema_get", 200, 124, false, "field_exposure_unavailable"],
+      [38688, "data_schema_get", 200, 190, false, "field_exposure_unavailable"],
+      [38688, "data_query_run", 200, 241, false, "field_exposure_unavailable"],
+      [39633, "data_query_run", 200, 314, false, "field_exposure_unavailable"],
+      [39633, "data_schema_get", 200, 343, false, "field_exposure_unavailable"],
+      [40677, "data_schema_get", 200, 105, false, "field_exposure_unavailable"],
+      [40677, "data_query_run", 200, 143, false, "field_exposure_unavailable"],
+      [41521, "data_query_run", 200, 101, false, "field_exposure_unavailable"],
+      [41521, "data_schema_get", 200, 122, false, "field_exposure_unavailable"],
+      [42345, "data_schema_get", 200, 702, true, "-"],
+      [42344, "data_query_run", 200, 1339, true, "-"],
+      [44385, "data_query_run", 503, 4070, false, "-"],
+      [44385, "data_schema_get", 503, 4070, false, "-"],
+      [49157, "data_query_run", 503, 4008, false, "-"],
+      [49157, "data_schema_get", 503, 4010, false, "-"],
+      [53870, "data_schema_get", 200, 1887, true, "-"],
+      [53869, "data_query_run", 200, 3244, true, "-"],
+      [57814, "data_schema_get", 200, 370, true, "-"],
+      [57814, "data_query_run", 200, 1810, true, "-"],
+      [60327, "data_schema_get", 200, 506, true, "-"],
+      [60327, "data_query_run", 200, 1832, true, "-"]
+    ]
+  },
+  "after": {
+    "totalMs": 65459,
+    "webReadySamplesMaxMsFailures": [412, 166, 0],
+    "execution": "failed",
+    "activation": "confirmed",
+    "descriptionCount": 3176,
+    "sample": 32,
+    "windowMs": 1640,
+    "settlement": {
+      "status": "failed",
+      "stageMs": {
+        "admission": 3,
+        "drain": 0,
+        "reloadAndVerify": 1581,
+        "prepareDefinitions": 55,
+        "persist": 1
+      },
+      "verifiedSources": 0,
+      "expectedSources": 32
+    },
+    "switch": {
+      "outcome": "failed",
+      "queued": 2,
+      "elapsedMs": 15456
+    },
+    "callColumns": ["relativeStartMs", "tool", "http", "durationMs", "ok", "reason"],
+    "calls": [
+      [1, "data_schema_get", 200, 631, true, "-"],
+      [1, "data_query_run", 200, 26924, true, "-"],
+      [27628, "data_schema_get", 200, 396, true, "-"],
+      [27626, "data_query_run", 200, 6910, true, "-"],
+      [35237, "data_query_run", 503, 13696, false, "-"],
+      [35238, "data_schema_get", 503, 13695, false, "-"],
+      [49634, "data_schema_get", 200, 766, true, "-"],
+      [49633, "data_query_run", 200, 4681, true, "-"]
+    ]
+  },
+  "b2": {
+    "totalMs": 83489,
+    "webReadySamplesMaxMsFailures": [520, 541, 0],
+    "execution": "confirmed",
+    "activation": "confirmed",
+    "descriptionCount": 3176,
+    "sample": 32,
+    "windowMs": 14104,
+    "settlement": {
+      "status": "confirmed",
+      "stageMs": {
+        "admission": 5,
+        "drain": 0,
+        "reloadAndVerify": 1589,
+        "prepareDefinitions": 4491,
+        "readback": 8018,
+        "persist": 2
+      },
+      "verifiedSources": 32,
+      "expectedSources": 32
+    },
+    "switch": {
+      "outcome": "ready",
+      "queued": 4,
+      "elapsedMs": 31732
+    },
+    "callColumns": ["relativeStartMs", "tool", "http", "durationMs", "ok", "reason"],
+    "calls": [
+      [1, "data_schema_get", 200, 905, true, "-"],
+      [1, "data_query_run", 200, 26508, true, "-"],
+      [27211, "data_schema_get", 200, 476, true, "-"],
+      [27210, "data_query_run", 200, 10322, true, "-"],
+      [38233, "data_query_run", 503, 25013, false, "-"],
+      [38234, "data_schema_get", 503, 25013, false, "-"],
+      [63949, "data_schema_get", 200, 3275, true, "-"],
+      [63949, "data_query_run", 200, 4333, true, "-"],
+      [68984, "data_schema_get", 200, 453, true, "-"],
+      [68983, "data_query_run", 200, 2124, true, "-"],
+      [71809, "data_schema_get", 200, 403, true, "-"],
+      [71808, "data_query_run", 200, 1679, true, "-"]
+    ]
+  },
+  "rev2": {
+    "totalMs": 66204,
+    "webReadySamplesMaxMsFailures": [421, 78, 0],
+    "execution": "confirmed",
+    "activation": "confirmed",
+    "descriptionCount": 3176,
+    "sample": 32,
+    "windowMs": 17163,
+    "settlement": {
+      "status": "confirmed",
+      "stageMs": {
+        "admission": 9,
+        "drain": 0,
+        "reloadAndVerify": 1902,
+        "prepareDefinitions": 6121,
+        "readback": 9131,
+        "persist": 6
+      },
+      "verifiedSources": 32,
+      "expectedSources": 32
+    },
+    "switch": {
+      "outcome": "ready",
+      "queued": 4,
+      "elapsedMs": 36015
+    },
+    "requestColumns": ["tool", "credential", "http", "durationMs", "ok", "noResult"],
+    "probes": [
+      ["data_schema_get", "test", 200, 290, true, false],
+      ["data_query_run", "control", 200, 2096, true, false],
+      ["data_query_run", "control", 503, 25046, false, true],
+      ["data_query_run", "test", 503, 25052, false, true],
+      ["data_schema_get", "test", 503, 25061, false, true],
+      ["data_schema_get", "control", 503, 25066, false, true]
+    ],
+    "controls": ["revoked 503 15897 PUBLISH_COORDINATOR_BUSY"]
+  },
+  "c1": {
+    "totalMs": 65280,
+    "webReadySamplesMaxMsFailures": [415, 166, 0],
+    "execution": "confirmed",
+    "activation": "confirmed",
+    "descriptionCount": 3176,
+    "sample": 32,
+    "windowMs": 7278,
+    "settlement": {
+      "status": "confirmed",
+      "stageMs": {
+        "admission": 2,
+        "drain": 0,
+        "reloadAndVerify": 1720,
+        "prepareDefinitions": 22,
+        "readback": 5534,
+        "persist": 2
+      },
+      "verifiedSources": 32,
+      "expectedSources": 32
+    },
+    "switch": {
+      "outcome": "ready",
+      "queued": 2,
+      "elapsedMs": 21431
+    },
+    "callColumns": ["relativeStartMs", "tool", "http", "durationMs", "ok", "reason"],
+    "calls": [
+      [0, "data_schema_get", 200, 453, true, "-"],
+      [0, "data_query_run", 200, 21531, true, "-"],
+      [22234, "data_schema_get", 200, 336, true, "-"],
+      [22233, "data_query_run", 200, 6780, true, "-"],
+      [29723, "data_schema_get", 200, 20450, true, "-"],
+      [29722, "data_query_run", 200, 21613, true, "-"],
+      [52036, "data_schema_get", 200, 339, true, "-"],
+      [52035, "data_query_run", 200, 1897, true, "-"],
+      [54635, "data_schema_get", 200, 375, true, "-"],
+      [54635, "data_query_run", 200, 1257, true, "-"]
+    ]
+  },
+  "expiry": {
+    "totalMs": 61101,
+    "webReadySamplesMaxMsFailures": [387, 85, 0],
+    "execution": "confirmed",
+    "activation": "confirmed",
+    "descriptionCount": 3176,
+    "sample": 32,
+    "windowMs": 10446,
+    "settlement": {
+      "status": "confirmed",
+      "stageMs": {
+        "admission": 4,
+        "drain": 0,
+        "reloadAndVerify": 1795,
+        "prepareDefinitions": 25,
+        "readback": 8622,
+        "persist": 7
+      },
+      "verifiedSources": 32,
+      "expectedSources": 32
+    },
+    "switch": {
+      "outcome": "ready",
+      "queued": 14,
+      "elapsedMs": 25729
+    },
+    "requestColumns": ["tool", "credential", "http", "durationMs", "ok", "noResult", "relativeStartMs"],
+    "probes": [
+      ["data_query_run", "control", 200, 1334, true, false, 0],
+      ["data_schema_get", "test", 200, 191, true, false, 1928],
+      ["data_schema_get", "test", 200, 212, true, false, 2119],
+      ["data_schema_get", "test", 200, 245, true, false, 2331],
+      ["data_schema_get", "test", 200, 213, true, false, 2577],
+      ["data_schema_get", "test", 200, 183, true, false, 2790],
+      ["data_schema_get", "test", 200, 174, true, false, 2973],
+      ["data_schema_get", "test", 200, 230, true, false, 3147],
+      ["data_query_run", "test", 401, 25641, false, true, 39353],
+      ["data_schema_get", "test", 401, 25697, false, true, 39351],
+      ["data_schema_get", "control", 200, 84098, true, false, 48354],
+      ["data_schema_get", "control", 200, 70598, true, false, 61855],
+      ["data_schema_get", "control", 200, 88622, true, false, 43854],
+      ["data_schema_get", "control", 200, 93128, true, false, 39355],
+      ["data_schema_get", "control", 200, 79652, true, false, 52854],
+      ["data_schema_get", "control", 200, 75152, true, false, 57354],
+      ["data_schema_get", "control", 200, 66561, true, false, 66355],
+      ["data_query_run", "control", 200, 69660, true, false, 66355],
+      ["data_query_run", "control", 200, 96671, true, false, 39355],
+      ["data_query_run", "control", 200, 87715, true, false, 48355],
+      ["data_query_run", "control", 200, 83259, true, false, 52857],
+      ["data_query_run", "control", 200, 74267, true, false, 61857],
+      ["data_query_run", "control", 200, 78777, true, false, 57355],
+      ["data_query_run", "control", 200, 92285, true, false, 43855],
+      ["data_query_run", "control", 200, 1525, true, false, 136140],
+      ["data_schema_get", "control", 401, 5, false, true, 140827]
+    ],
+    "controls": ["expiry ms after submission 4153", "revoke after 200 undefined", "PASS"]
+  },
+  "paced": {
+    "totalMs": 50724,
+    "webReadySamplesMaxMsFailures": [312, 1110, 0],
+    "execution": "confirmed",
+    "activation": "confirmed",
+    "descriptionCount": 3176,
+    "sample": 32,
+    "windowMs": 6095,
+    "settlement": {
+      "status": "confirmed",
+      "stageMs": {
+        "admission": 4,
+        "drain": 0,
+        "reloadAndVerify": 1670,
+        "prepareDefinitions": 22,
+        "readback": 4400,
+        "persist": 1700
+      },
+      "verifiedSources": 32,
+      "expectedSources": 32
+    },
+    "switch": {
+      "outcome": "ready",
+      "queued": 12,
+      "elapsedMs": 21200
+    },
+    "requestColumns": ["tool", "credential", "http", "durationMs", "ok", "noResult", "relativeStartMs"],
+    "probes": [
+      ["data_query_run", "control", 200, 1579, true, false, 0],
+      ["data_schema_get", "test", 200, 301, true, false, 2437],
+      ["data_schema_get", "test", 200, 360, true, false, 2738],
+      ["data_schema_get", "test", 200, 302, true, false, 3098],
+      ["data_schema_get", "test", 200, 209, true, false, 3400],
+      ["data_schema_get", "test", 200, 259, true, false, 3609],
+      ["data_schema_get", "test", 200, 223, true, false, 3868],
+      ["data_schema_get", "test", 200, 262, true, false, 4091],
+      ["data_schema_get", "test", 401, 19539, false, true, 36160],
+      ["data_query_run", "test", 401, 19564, false, true, 36161],
+      ["data_schema_get", "control", 200, 35592, true, false, 36163],
+      ["data_schema_get", "control", 200, 31645, true, false, 40663],
+      ["data_query_run", "control", 200, 36742, true, false, 36163],
+      ["data_schema_get", "control", 200, 28624, true, false, 45162],
+      ["data_query_run", "control", 200, 33782, true, false, 40663],
+      ["data_schema_get", "control", 200, 25582, true, false, 49663],
+      ["data_query_run", "control", 200, 30539, true, false, 45163],
+      ["data_schema_get", "control", 200, 22055, true, false, 54163],
+      ["data_query_run", "control", 200, 27873, true, false, 49663],
+      ["data_query_run", "control", 200, 23488, true, false, 54163],
+      ["data_schema_get", "control", 200, 19134, true, false, 58662],
+      ["data_schema_get", "control", 200, 15001, true, false, 63163],
+      ["data_query_run", "control", 200, 16567, true, false, 63164],
+      ["data_query_run", "control", 200, 21076, true, false, 58662],
+      ["data_query_run", "control", 200, 1443, true, false, 79738],
+      ["data_schema_get", "control", 401, 3, false, true, 84361]
+    ],
+    "controls": ["expiry ms after submission 7611", "revoke after 200 undefined", "PASS"]
+  },
+  "final": {
+    "totalMs": 65336,
+    "webReadySamplesMaxMsFailures": [401, 1203, 1],
+    "execution": "confirmed",
+    "activation": "confirmed",
+    "descriptionCount": 3176,
+    "sample": 32,
+    "windowMs": 4951,
+    "serverReadyStatus200": 401,
+    "serverReadyMaxHandlerMs": 42.7,
+    "clientProbeLimitMs": 1200,
+    "settlement": {
+      "status": "confirmed",
+      "stageMs": {
+        "admission": 27,
+        "drain": 0,
+        "reloadAndVerify": 1453,
+        "prepareDefinitions": 13,
+        "readback": 3459,
+        "persist": 12
+      },
+      "verifiedSources": 32,
+      "expectedSources": 32
+    },
+    "switch": {
+      "outcome": "ready",
+      "queued": 2,
+      "elapsedMs": 19124
+    },
+    "callColumns": ["relativeStartMs", "tool", "http", "durationMs", "ok", "reason"],
+    "calls": [
+      [1, "data_schema_get", 200, 738, true, "-"],
+      [1, "data_query_run", 200, 18709, true, "-"],
+      [19412, "data_schema_get", 200, 303, true, "-"],
+      [19411, "data_query_run", 200, 7429, true, "-"],
+      [27543, "data_schema_get", 200, 18305, true, "-"],
+      [27542, "data_query_run", 200, 19141, true, "-"],
+      [47384, "data_schema_get", 200, 424, true, "-"],
+      [47384, "data_query_run", 200, 1527, true, "-"],
+      [49616, "data_schema_get", 200, 589, true, "-"],
+      [49616, "data_query_run", 200, 1761, true, "-"]
+    ]
+  },
+  "repeat": {
+    "totalMs": 47146,
+    "webReadySamplesMaxMsFailures": [305, 81, 0],
+    "execution": "confirmed",
+    "activation": "confirmed",
+    "descriptionCount": 3176,
+    "sample": 32,
+    "windowMs": 5464,
+    "settlement": {
+      "status": "confirmed",
+      "stageMs": {
+        "admission": 2,
+        "drain": 0,
+        "reloadAndVerify": 1452,
+        "prepareDefinitions": 9,
+        "readback": 4000,
+        "persist": 3
+      },
+      "verifiedSources": 32,
+      "expectedSources": 32
+    },
+    "switch": {
+      "outcome": "ready",
+      "queued": 2,
+      "elapsedMs": 16830
+    },
+    "callColumns": ["relativeStartMs", "tool", "http", "durationMs", "ok", "reason"],
+    "calls": [
+      [1, "data_schema_get", 200, 229, true, "-"],
+      [0, "data_query_run", 200, 15149, true, "-"],
+      [15851, "data_schema_get", 200, 263, true, "-"],
+      [15850, "data_query_run", 200, 4590, true, "-"],
+      [21142, "data_schema_get", 200, 15746, true, "-"],
+      [21141, "data_query_run", 200, 16743, true, "-"],
+      [38584, "data_schema_get", 200, 338, true, "-"],
+      [38584, "data_query_run", 200, 1173, true, "-"],
+      [40459, "data_schema_get", 200, 258, true, "-"],
+      [40459, "data_query_run", 200, 985, true, "-"],
+      [42144, "data_schema_get", 200, 271, true, "-"],
+      [42144, "data_query_run", 200, 1104, true, "-"]
+    ]
+  }
+}

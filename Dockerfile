@@ -109,13 +109,15 @@ COPY scripts/runtime/patch-ktx-notion-client-cjs.js /tmp/patch-ktx-notion-client
 COPY scripts/runtime/patch-ktx-duckdb-json-safe-compat.cjs /tmp/patch-ktx-duckdb-json-safe-compat.cjs
 # REQ-0227: Chinese-aware query term extraction (build fails on unsupported KTX version / missing anchor).
 COPY scripts/runtime/patch-ktx-cjk-search-normalizer.cjs /tmp/patch-ktx-cjk-search-normalizer.cjs
+COPY scripts/runtime/patch-ktx-source-read.cjs scripts/runtime/ktx-source-read.mjs /tmp/
 COPY scripts/runtime/patch-ktx-sqlite-read-ipc.cjs /tmp/patch-ktx-sqlite-read-ipc.cjs
 RUN node /tmp/patch-ktx-mysql-starrocks-compat.js \
   && node /tmp/patch-ktx-notion-client-cjs.js \
   && node /tmp/patch-ktx-duckdb-json-safe-compat.cjs \
   && node /tmp/patch-ktx-cjk-search-normalizer.cjs \
   && node /tmp/patch-ktx-sqlite-read-ipc.cjs \
-  && rm /tmp/patch-ktx-sqlite-read-ipc.cjs /tmp/patch-ktx-mysql-starrocks-compat.js /tmp/patch-ktx-notion-client-cjs.js /tmp/patch-ktx-duckdb-json-safe-compat.cjs /tmp/patch-ktx-cjk-search-normalizer.cjs
+  && node /tmp/patch-ktx-source-read.cjs \
+  && rm /tmp/patch-ktx-source-read.cjs /tmp/ktx-source-read.mjs /tmp/patch-ktx-sqlite-read-ipc.cjs /tmp/patch-ktx-mysql-starrocks-compat.js /tmp/patch-ktx-notion-client-cjs.js /tmp/patch-ktx-duckdb-json-safe-compat.cjs /tmp/patch-ktx-cjk-search-normalizer.cjs
 
 
 # K8s upgrade contract: run as UID 10001 to match legacy PVC ownership (.git).

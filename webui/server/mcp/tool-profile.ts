@@ -119,6 +119,35 @@ const REGISTRY_BY_CANONICAL = new Map<string, ToolRegistryEntry>(
   TOOL_REGISTRY.map((entry) => [entry.canonicalName, entry])
 );
 
+// Canonical calls dispatch to the single-source reader or freshness handler.
+// An upstream entity_details schema (entities[]) cannot describe either.
+function projectSchemaReader(tools: readonly WireToolDef[]): WireToolDef | undefined {
+  const reader = tools.find(tool => tool.name === "lucy_read_source");
+  const freshness = tools.find(tool => tool.name === "lucy_freshness");
+  const handler = reader ?? freshness;
+  if (!handler) return tools.find(tool => tool.name === "data_schema_get");
+  const schema = handler.inputSchema;
+  const projected = {
+    ...handler,
+    name: "data_schema_get",
+    description: reader
+      ? "读取一个已授权来源的语义定义。使用目录中的 connectionId 和 sourceName。"
+      : "读取一个已授权来源的新鲜度。view 必须为 freshness_only。"
+  };
+  if (!freshness || !schema) return projected;
+  return {
+    ...projected,
+    inputSchema: {
+      ...schema,
+      properties: {
+        ...(schema.properties as Record<string, unknown>),
+        view: { type: "string", enum: ["freshness_only"] }
+      },
+      ...(!reader ? { required: [...(Array.isArray(schema.required) ? schema.required : []), "view"] } : {})
+    }
+  };
+}
+
 /**
  * Projects a session's authorized tool definitions to the requested wire profile.
  * - `legacy`: preserves legacy names untouched (R1 frozen compatibility).
@@ -150,6 +179,11 @@ export function projectToolsListForProfile(
     const entry = resolved.entry;
     if (!isToolVisibleInRegistry(entry)) continue;
     if (!byCanonical.has(entry.canonicalName)) {
+      if (entry.canonicalName === "data_schema_get") {
+        const reader = projectSchemaReader(tools);
+        if (reader) byCanonical.set(entry.canonicalName, reader);
+        continue;
+      }
       const fields = tool.inputSchema?.properties as Record<string, unknown> | undefined;
       const segments = fields?.segments;
       const projected = {
@@ -159,7 +193,14 @@ export function projectToolsListForProfile(
       };
       if (entry.canonicalName === "data_query_run" && segments && typeof segments === "object") {
         const description = "每个分段必须用 source.segment 完整名。将定义中的来源名、点号和分段名拼接后传入，单表也要加前缀。分析指标时分段只作用于同一来源的基础指标。";
-        projected.inputSchema = { ...tool.inputSchema, properties: { ...fields, segments: { ...segments, description } } };
+        const properties = { ...fields, segments: { ...segments, description } };
+        const filters = fields?.filters;
+        if (filters && typeof filters === "object") {
+          const guide = "结构化过滤用 source.field，例如 orders.region。连接名只填在 connectionId，不要自行拼接四段字段名。";
+          const prior = (filters as Record<string, unknown>).description;
+          Object.assign(properties, { filters: { ...filters, description: prior ? `${prior} ${guide}` : guide } });
+        }
+        projected.inputSchema = { ...tool.inputSchema, properties };
       }
       byCanonical.set(entry.canonicalName, projected);
     }

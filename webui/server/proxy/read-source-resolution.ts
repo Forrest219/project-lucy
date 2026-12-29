@@ -20,6 +20,13 @@ import { createHash } from "node:crypto";
 import { glob, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { parse as parseYaml } from "yaml";
+import { residentCatalogYamlByDigest } from "../catalog-yaml-cache.js";
+import {
+  compiledManifestStoreEnabled, compiledManifestStoreLimits, loadCompiledManifest, storeCompiledPayload
+} from "../compiled-manifest-store.js";
+import {
+  OFF_THREAD_YAML_THRESHOLD_BYTES, parseYamlOffMainThread, parseYamlOffMainThreadCompiled
+} from "../yaml-parse-async.js";
 import { normalizeSourceRef } from "../source-name-registry.js";
 import {
   authorizeAndRewrite,
@@ -225,11 +232,34 @@ async function listYamlFiles(semanticLayerDir: string): Promise<string[]> {
   return files.sort();
 }
 
+// LUCY-043: parse the bytes that the fence actually read. A path/mtime hit
+// alone cannot prove that a cached document belongs to this request.
+async function parseBundleDocument(
+  bytes: Buffer, digest: string, manifestPath?: string, parseOverride?: ReadSourceBundleDeps["parseYamlImpl"]
+): Promise<unknown> {
+  if (parseOverride) return parseOverride(bytes.toString("utf8"));
+  if (bytes.length < OFF_THREAD_YAML_THRESHOLD_BYTES) return parseYaml(bytes.toString("utf8"));
+  // Only schema manifests may enter the compiled store. Never persist ktx.yaml.
+  if (manifestPath) {
+    const resident = await residentCatalogYamlByDigest(manifestPath, digest);
+    if (resident !== undefined) return resident;
+    if (compiledManifestStoreEnabled()) {
+      const compiled = await loadCompiledManifest(digest, false);
+      if (compiled !== undefined) return compiled;
+      const { value, compiledPayload } = await parseYamlOffMainThreadCompiled(bytes.toString("utf8"), {
+        maxBytes: compiledManifestStoreLimits.maxFileBytes
+      });
+      if (compiledPayload !== undefined) await storeCompiledPayload(digest, false, compiledPayload);
+      return value;
+    }
+  }
+  return parseYamlOffMainThread(bytes.toString("utf8"));
+}
+
 async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOutcome & { retryable?: boolean }> {
   const now = deps.now ?? Date.now;
   const readFileImpl = deps.readFileImpl ?? readFile;
   const statImpl = deps.statImpl ?? stat;
-  const parseImpl = deps.parseYamlImpl ?? ((text: string) => parseYaml(text));
 
   if (deps.signal?.aborted) return { ok: false, reason: "request_aborted" };
 
@@ -258,22 +288,27 @@ async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOu
   const entries: ParsedCatalogEntry[] = [];
   const digests: string[] = [];
   for (const relative of files) {
+    if (deps.signal?.aborted) return { ok: false, reason: "request_aborted" };
+    const absolute = path.join(deps.semanticLayerDir, relative);
     let bytes: Buffer;
     try {
-      bytes = await readFileImpl(path.join(deps.semanticLayerDir, relative));
+      bytes = await readFileImpl(absolute);
     } catch {
       return { ok: false, reason: `catalog_partial_load_error:${relative}` };
     }
+    const digest = createHash("sha256").update(bytes).digest("hex");
     let parsed: unknown;
     try {
-      parsed = parseImpl(bytes.toString("utf8"));
+      parsed = await parseBundleDocument(
+        bytes, digest, relative.split("/").includes("_schema") ? absolute : undefined, deps.parseYamlImpl
+      );
     } catch {
       return { ok: false, reason: `catalog_partial_load_error:${relative}` };
     }
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return { ok: false, reason: `catalog_partial_load_error:${relative}` };
     }
-    digests.push(`${relative}\0${createHash("sha256").update(bytes).digest("hex")}`);
+    digests.push(`${relative}\0${digest}`);
     entries.push({ relative, parsed });
   }
 
@@ -309,7 +344,7 @@ async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOu
   if (ktxBytes) {
     let ktxParsed: unknown;
     try {
-      ktxParsed = parseImpl(ktxBytes.toString("utf8"));
+      ktxParsed = await parseBundleDocument(ktxBytes, ktxDigest, undefined, deps.parseYamlImpl);
     } catch {
       return { ok: false, reason: "catalog_partial_load_error:ktx.yaml" };
     }
