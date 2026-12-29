@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0357-BUSINESS-SOURCE-DISCOVERY
 
-REQ-0357 · 受限目录中按业务问题发现授权候选来源 · 目标版本 v0.45.1 · S2 · **NOT RUN**
+REQ-0357 · 受限目录中按业务问题发现授权候选来源 · 目标版本 v0.45.1 · S3 · **NOT RUN**
 
 [Spec](../../../../specs/lucy-20261229-business-source-discovery-spec.md) · [Plan](../../../../plans/lucy-20261229-business-source-discovery-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 
