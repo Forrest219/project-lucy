@@ -40,3 +40,11 @@ KTX 不要求预定义度量：明细由 Lucy 注入 `_lucy_detail_count`，聚�
 | Spec | [Spec 162](../../../webui/docs/162-customer-query-experience-and-usage-evidence-spec.md) §7.3 说明与 SC-15 修订注记 | `lint:spec-docs` |
 
 真实客户端结果见[交叉验证记录 §14](../../reviews/2026-12-09-hive-partition-detail-field-investigation.md)。**未测**：大分区表扫描代价；存量源批量补度量耗时。`query-guardrails.test.ts`「runs the guard before lucy_query is rewritten for forwarding」在纯 `HEAD` 导出上同样失败（`expected -1 to be greater than …`，源码顺序断言），不是本条引起，根因未查、未改。
+
+## 来源与背景
+
+### 2026-12-29 · Comate 问询 20525 补证
+
+- 任务：用户探查映射来源行数时需修复计数表达式。
+- 证据：188964 的 count(*) 被 count_without_source 拒绝，客户端记有可执行修复提示。188975 换用带来源的列计数成功，按维度分组返回 10 行，不能据此推断表的总行数。
+- 决定：停止按计数守卫故障归因。保留已定义行数度量或非空键计数路径，前置说明见 [REQ-0329](REQ-0329-mcp-aggregate-recovery.md)。

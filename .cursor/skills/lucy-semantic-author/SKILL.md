@@ -6,8 +6,8 @@ description: >-
   schema manifest、overlay、semantic-layer 配置, or draft upload files from DB
   tables for Lucy Publish Workbench.
 metadata:
-  authoring_revision: "20261212.2"
-  lucy_target: "0.42.x"
+  authoring_revision: "20261229.1"
+  lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---
 
@@ -133,6 +133,14 @@ measures:
 - 只用于新生成的文件；不批量改写已发布的 source（改度量会触发发布后的执行视图重载与回读）。
 - 其他度量（金额、人数等）仍按业务口径另写，`row_count` 不替代它们。
 
+## 从业务问题反查描述
+
+- 在表级 descriptions.db 首句写出适用问题、粒度和不可证明的结论。短描述优先保留选源差异。不能假设长说明一定进入目录预览。
+- 字段说明应解释对象与用途，不能只复述名称或让读者另找“统一契约”。区分渠道、供应商、内部标识与展示名。遇到同名多码、多个版本或快照错位，列出可核实的映射依据和未核项。
+- 写清原单位、空值、换算和时间窗。比例、折数和百分数分别说明，业务规则未定时不按数值范围猜测。合同、报价、生效和结算区分用途，不固定全局优先级。
+- 从业务方提供的独立定义准备[审查依据](../lucy-semantic-reviewer/SKILL.md)。示例字段和规则不得跨业务套用。关键项缺证时只产出标明待确认的草稿。
+- 声明粒度须能解释一行代表什么。不得为消除警告填写全部字段，也不输出空 grain 数组。关联依据不足时不写 joins。
+
 ## 口径与勾稽（有业务材料时）
 
 从问答样例/Owner 说明抽取并写入中文描述：
@@ -166,5 +174,7 @@ python3 <本 Skill 目录>/scripts/lint-semantic-yaml.py <output_dir>
 - 退出码 `0`：仅静态检查通过；物理依据、业务确认、正式发布／执行代及原身份查询分别验收。缺证据保留待确认，不宣称客户已可用。
 - 退出码非 `0`：按报错修改 YAML，**禁止**带着非法 `relationship` 交付。
 - 有 Lucy 工程根且 connection 已就绪时，再跑 `ktx sl validate <source> --connection-id <conn>` 作增强校验。
+
+另用[独立审查器](../lucy-semantic-reviewer/SKILL.md)检查释义与关键依据，结构通过不能抵消业务冲突。
 
 命令按本 Skill 实际所在目录解析，不依赖调用 cwd；可选 `--physical-manifest <file.json> --connection-id <id> --json` 对照已提供的物理材料并给覆盖报告。没有契约或契约状态 unknown 时只报告 WARN／unknown，不从静态结果证明真实分区、唯一键或完整取全。物理契约格式见分区明细合同。

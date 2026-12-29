@@ -9,16 +9,31 @@
 
 ## 配置作者（分析师）
 
-面向分析师：拿着 **Skill + 数据库连接**，生成可导入 Lucy 的 YAML / MD，无需手写全套配置。
+分析师可从已授权的数据库结构或业务材料起草 YAML 和 Markdown，也可离线审查已有定义。
 
 | Skill | 用途 |
 |---|---|
-| `lucy-config-package` | 一键编排：语义 → Wiki → Eval → README |
+| `lucy-config-package` | 按需起草语义、Wiki、业务 Skill 和 Eval 并复核 |
 | `lucy-semantic-author` | 生成 Schema Manifest + overlays |
 | `lucy-wiki-author` | 生成 `/wiki` 业务口径 Markdown |
 | `lucy-eval-author` | 生成 eval cases（测逻辑，不绑死样本日） |
+| [lucy-business-skill-author](lucy-business-skill-author/SKILL.md) | 编写选源、核对与异常分支，输出未授权业务规程草稿 |
+| [lucy-semantic-reviewer](lucy-semantic-reviewer/SKILL.md) | 只读定位占位描述、独立规则冲突及草稿引用问题 |
 | `moji-intl-weekly-brief` | 墨迹国际化近 7 日经营周报（本地 Markdown） |
 | `moji-intl-ops-dashboard` | 墨迹国际化近 7 日经营看板（JSON → 静态 HTML） |
+
+### 离线试用（20261229.1）
+
+保留六个作者目录的同级关系，先读 [配置包编排](lucy-config-package/SKILL.md)。使用 Python 3.9+、PyYAML（本次 6.0.3），不用接库即可运行[合成折扣样例](lucy-semantic-reviewer/assets/demo/guide.md)。在仓库根执行：
+
+```bash
+R=".cursor/skills/lucy-semantic-reviewer"
+D="$R/assets/demo"
+python3 "$R/scripts/review.py" "$D/semantic" --mode upload --rules "$D/rules.yml" \
+  --skill "$D/discount.skill.md" --wiki "$D/guide.md" --eval "$D/cases.yaml"
+```
+
+已有语义可用 `python3 "$R/scripts/review.py" "<语义目录>"` 单独检查。未提供独立依据时退出 1（待核），规则冲突或输入错误退出 2，退出 0 仅为静态通过。不要把本地作者目录放进运行时业务 Skill 目录。此版仅供离线使用，客户版本兼容、发布与实际问答另验。
 
 ## 中文要求
 
