@@ -319,6 +319,69 @@ describe("REQ-0282 SC-01 coherent same-generation bundle", () => {
     expect(await acquireCoherentReadSourceBundle(root)).toEqual({ ok: false, reason: "bundle_build_fence_mismatch" });
   });
 
+  it("bounds both catalog reads, preserves fingerprint order and drains on abort", async () => {
+    const root = await fixture({ manifests: Object.fromEntries(Array.from({ length: 24 }, (_, i) =>
+      [`conn-a/_schema/${i}.yaml`, `tables: { t${i}: { table: t${i}, columns: [] } }\n`])) });
+    const baseline = await acquireCoherentReadSourceBundle(root);
+    expect(baseline.ok).toBe(true);
+    const cancel = new AbortController();
+    let active = 0, calls = 0, abort = false;
+    const peaks = [0, 0];
+    const readFileImpl = (async (file: Parameters<typeof readFile>[0]) => {
+      if (String(file).endsWith("ktx.yaml")) return readFile(file);
+      const pass = Math.floor(calls++ / 24);
+      peaks[pass] = Math.max(peaks[pass], ++active);
+      try {
+        await new Promise(resolve => setTimeout(resolve, String(file).endsWith("/0.yaml") ? 8 : 1));
+        if (abort) cancel.abort();
+        return await readFile(file);
+      } finally { active--; }
+    }) as typeof readFile;
+    const outcome = await acquireCoherentReadSourceBundle({ ...root, readFileImpl });
+    expect(outcome.ok && outcome.bundle.fingerprint).toEqual(baseline.ok && baseline.bundle.fingerprint);
+    expect(calls).toBe(48);
+    for (const peak of peaks) {
+      expect(peak).toBeGreaterThan(1);
+      expect(peak).toBeLessThanOrEqual(8);
+    }
+    calls = 0;
+    abort = true;
+    expect(await acquireCoherentReadSourceBundle({ ...root, readFileImpl, signal: cancel.signal }))
+      .toEqual({ ok: false, reason: "request_aborted" });
+    expect(active).toBe(0);
+    expect(calls).toBeLessThanOrEqual(8);
+  });
+
+  it("isolates large reads and waits for siblings when a small read fails", async () => {
+    const root = await fixture({ manifests: {
+      "conn-a/_schema/a.yaml": "tables: {}",
+      "conn-a/_schema/b.yaml": "#" + "x".repeat(128 * 1024) + "\ntables: {}",
+      "conn-a/_schema/c.yaml": "tables: {}",
+      "conn-a/_schema/d.yaml": "tables: {}"
+    } });
+    let active = 0, large = false, mixed = false, drained = false;
+    const readFileImpl = (async (file: Parameters<typeof readFile>[0]) => {
+      const big = String(file).endsWith("/b.yaml");
+      if ((big && active) || large) mixed = true;
+      active++;
+      if (big) large = true;
+      try {
+        if (String(file).endsWith("/c.yaml")) throw new Error("unreadable");
+        if (String(file).endsWith("/d.yaml")) {
+          await new Promise(resolve => setTimeout(resolve, 10));
+          drained = true;
+        }
+        return await readFile(file);
+      } finally {
+        if (big) large = false;
+        active--;
+      }
+    }) as typeof readFile;
+    expect(await acquireCoherentReadSourceBundle({ ...root, readFileImpl }))
+      .toEqual({ ok: false, reason: "catalog_partial_load_error:conn-a/_schema/c.yaml" });
+    expect({ active, mixed, drained }).toEqual({ active: 0, mixed: false, drained: true });
+  });
+
   it("rejects a disappearing ktx.yaml even if the same file is back at the post fence", async () => {
     const root = await fixture();
     const outcome = await acquireCoherentReadSourceBundle({

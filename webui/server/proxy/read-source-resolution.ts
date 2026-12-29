@@ -279,6 +279,22 @@ async function parseBundleDocument(
   return parseYamlOffMainThread(bytes.toString("utf8"));
 }
 
+// Never start the next batch until all I/O from this one has settled. A large
+// manifest gets its own batch. Stat sizes guide scheduling only, never trust.
+const READ_WIDTH = 8;
+function* readBatches(files: FenceEntry[]) {
+  for (let start = 0; start < files.length;) {
+    let end = start + 1;
+    let bytes = files[start].size;
+    while (end < files.length && end - start < READ_WIDTH &&
+      bytes + files[end].size < OFF_THREAD_YAML_THRESHOLD_BYTES) {
+      bytes += files[end++].size;
+    }
+    yield files.slice(start, end);
+    start = end;
+  }
+}
+
 async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOutcome & { retryable?: boolean }> {
   const now = deps.now ?? Date.now;
   const readFileImpl = deps.readFileImpl ?? readFile;
@@ -314,10 +330,17 @@ async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOu
   const fingerprintPre: FenceEntry[] = [];
   let ktxPre: FenceEntry;
   try {
-    for (const relative of files) {
+    for (let i = 0; i < files.length; i += READ_WIDTH) {
       if (deps.signal?.aborted) return { ok: false, reason: "request_aborted" };
-      const info = await statImpl(path.join(deps.semanticLayerDir, relative));
-      fingerprintPre.push({ relative, mtimeMs: info.mtimeMs, size: info.size });
+      const batch = files.slice(i, i + READ_WIDTH);
+      const stats = await Promise.allSettled(batch.map(async relative => {
+        const { mtimeMs, size } = await statImpl(path.join(deps.semanticLayerDir, relative));
+        return { relative, mtimeMs, size };
+      }));
+      for (const result of stats) {
+        if (result.status === "rejected") return { ok: false, reason: "catalog_listing_failed" };
+        fingerprintPre.push(result.value);
+      }
     }
     const ktxInfo = await statImpl(ktxPath);
     ktxPre = { relative: "ktx.yaml", mtimeMs: ktxInfo.mtimeMs, size: ktxInfo.size };
@@ -327,29 +350,29 @@ async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOu
 
   const entries: ParsedCatalogEntry[] = [];
   const digests = new Map<string, string>();
-  for (const relative of files) {
+  for (const batch of readBatches(fingerprintPre)) {
     if (deps.signal?.aborted) return { ok: false, reason: "request_aborted" };
-    const absolute = path.join(deps.semanticLayerDir, relative);
-    let bytes: Buffer;
-    try {
-      bytes = await readFileImpl(absolute);
-    } catch {
-      return { ok: false, reason: `catalog_partial_load_error:${relative}` };
+    const reads = await Promise.allSettled(batch.map(async ({ relative }) =>
+      readFileImpl(path.join(deps.semanticLayerDir, relative))));
+    for (const [i, result] of reads.entries()) {
+      if (deps.signal?.aborted) return { ok: false, reason: "request_aborted" };
+      const { relative } = batch[i];
+      const error = { ok: false, reason: `catalog_partial_load_error:${relative}` } as const;
+      if (result.status === "rejected") return error;
+      const bytes = result.value;
+      const digest = sha256(bytes);
+      let parsed: unknown;
+      try {
+        parsed = await parseBundleDocument(bytes, digest,
+          relative.split("/").includes("_schema") ? path.join(deps.semanticLayerDir, relative) : undefined,
+          deps.parseYamlImpl);
+      } catch {
+        return error;
+      }
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return error;
+      digests.set(relative, digest);
+      entries.push({ relative, parsed });
     }
-    const digest = sha256(bytes);
-    let parsed: unknown;
-    try {
-      parsed = await parseBundleDocument(
-        bytes, digest, relative.split("/").includes("_schema") ? absolute : undefined, deps.parseYamlImpl
-      );
-    } catch {
-      return { ok: false, reason: `catalog_partial_load_error:${relative}` };
-    }
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return { ok: false, reason: `catalog_partial_load_error:${relative}` };
-    }
-    digests.set(relative, digest);
-    entries.push({ relative, parsed });
   }
 
   let ktxBytes: Buffer;
@@ -467,14 +490,16 @@ async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOu
   // identify a rewrite, and the KTX guard is part of the very same bundle.
   const fingerprint = createHash("sha256").update(`ktx\0${ktxDigest}\n`);
   try {
-    for (const entry of fingerprintPre) {
+    for (const batch of readBatches(fingerprintPre)) {
       if (deps.signal?.aborted) return { ok: false, reason: "request_aborted" };
-      const absolute = path.join(deps.semanticLayerDir, entry.relative);
-      const info = await statImpl(absolute);
-      if (info.mtimeMs !== entry.mtimeMs || info.size !== entry.size) return mismatch;
-      const digest = sha256(await readFileImpl(absolute));
-      if (digest !== digests.get(entry.relative)) return mismatch;
-      fingerprint.update(`${entry.relative}\0${digest}\n`);
+      const checks = await Promise.allSettled(batch.map(async entry => {
+        const absolute = path.join(deps.semanticLayerDir, entry.relative);
+        const info = await statImpl(absolute);
+        if (deps.signal?.aborted || info.mtimeMs !== entry.mtimeMs || info.size !== entry.size) return false;
+        return sha256(await readFileImpl(absolute)) === digests.get(entry.relative);
+      }));
+      if (checks.some(check => check.status === "rejected" || !check.value)) return mismatch;
+      for (const { relative } of batch) fingerprint.update(`${relative}\0${digests.get(relative)}\n`);
     }
     const ktxInfo = await statImpl(ktxPath);
     if (ktxInfo.mtimeMs !== ktxPre.mtimeMs || ktxInfo.size !== ktxPre.size
