@@ -70,3 +70,10 @@ it("REQ-0358: gives the host the same coverage boundaries on dynamic and fallbac
     expect(md).toContain(rule);
   }
 });
+
+it("REQ-0359 SC-05: 找值来源或字段有歧义时先最小澄清，两端规则同步", async () => {
+  const md = await readFile(path.join(process.cwd(), "config", "data-qa-instructions.md"), "utf8");
+  const rule = ANSWER_VERIFIABILITY_INSTRUCTION_LINES.find(line => line.includes("找值时先确认来源和字段"));
+  expect(rule).toMatch(/可读目录和定义.*仍有歧义.*先澄清.*不发数据查询.*明确时.*直接按原条件查询/);
+  expect(md).toContain(rule);
+});
