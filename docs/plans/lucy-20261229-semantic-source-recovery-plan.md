@@ -12,11 +12,11 @@
 | 对齐依据 | [配对 Spec](../specs/lucy-20261229-semantic-source-recovery-spec.md) · [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2 · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | MCP §6.3 · AUTH-06 · AUTH-08 · 治理面 §2 · AR-02 · AR-03 · AR-04 · AR-05 · AR-06 |
 | 设计章节 | [11 表格](../../webui/docs/design-system/11-components-data-grid.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) |
-| 状态 | S3｜开发授权已获得，开发中 |
+| 状态 | S4.1｜隔离候选已交付，恢复联验 BLOCKED |
 | 独立终审 | [终审与复核](../reviews/2026-12-29-req0363-s2-independent-review.md) · 2026-12-29 · 阻断项已闭合 |
 | 授权边界 | 2026-12-29 委托人确认 v0.45.1 范围并要求完成独立终审。同日正式授权 S3 开发、全套验收与修复。未授权现场写入、出包或发布。 |
 | 配对 Spec | [功能合同](../specs/lucy-20261229-semantic-source-recovery-spec.md) |
-| 验收 | [测试套件](../qa/uat/suites/req0363-semantic-source-recovery/suite.md) · SC-01～SC-12 · [BLOCKED](../qa/uat/suites/req0363-semantic-source-recovery/runs/2026-12-30-codex-integration.md) |
+| 验收 | [测试套件](../qa/uat/suites/req0363-semantic-source-recovery/suite.md) · SC-01～SC-12 · [BLOCKED](../qa/uat/suites/req0363-semantic-source-recovery/runs/2026-12-30-codex-round2.md) |
 
 ## 目标
 

@@ -9,7 +9,7 @@
 | 阶段 | S4.1｜隔离候选已交付，联验 BLOCKED |
 | 目标版本 | v0.45.1 |
 | 独立终审 | [专题终审与阻断项复核](../../reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md) · 2026-12-29 |
-| 配套文档 | [Spec](../../specs/lucy-20261229-business-source-discovery-spec.md) · [Plan](../../plans/lucy-20261229-business-source-discovery-plan.md) · [UAT](../../qa/uat/suites/req0357-business-source-discovery/suite.md) · BLOCKED · [跑次](../../qa/uat/suites/req0357-business-source-discovery/runs/2026-12-30-codex-integration.md) |
+| 配套文档 | [Spec](../../specs/lucy-20261229-business-source-discovery-spec.md) · [Plan](../../plans/lucy-20261229-business-source-discovery-plan.md) · [UAT](../../qa/uat/suites/req0357-business-source-discovery/suite.md) · BLOCKED · [跑次](../../qa/uat/suites/req0357-business-source-discovery/runs/2026-12-30-codex-round2.md) |
 | 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收。仅限隔离开发与测试，未授权发布或变更客户环境。 |
 
 ## 来源与背景

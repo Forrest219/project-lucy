@@ -15,7 +15,7 @@
 | 状态 | S4.2｜SC-04 修订后双端复测仍有 FAIL |
 | 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收。仅限隔离开发与测试，未授权发布或变更客户环境。 |
 | 配对 Spec | [Spec](../specs/lucy-20261229-nonempty-result-coverage-spec.md) |
-| 验收 | [UAT](../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · SC-01～SC-09 · FAIL · [跑次](../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-30-codex-integration.md) |
+| 验收 | [UAT](../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · SC-01～SC-09 · FAIL · [跑次](../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-30-codex-round2.md) |
 
 ## 目标
 

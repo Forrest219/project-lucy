@@ -17,7 +17,7 @@
 | 状态 | S4.2｜SC-04 修订后双端复测仍有 FAIL |
 | 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收。仅限隔离开发与测试，未授权发布或变更客户环境。 |
 | 配对 Plan | [Plan](../plans/lucy-20261229-nonempty-result-coverage-plan.md) |
-| 测试台 | [UAT](../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · FAIL · [跑次](../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-30-codex-integration.md) |
+| 测试台 | [UAT](../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · FAIL · [跑次](../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-30-codex-round2.md) |
 | 专题 | [专题分工](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r358) · [联合验证 V4](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) · [KSCC 原任务](../backlog/entries/REQ-0223-data-qa-regression-gate.md#lucy-056) |
 
 ## 闭口层级

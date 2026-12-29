@@ -1,6 +1,6 @@
 # REQ-0357 · 受限目录中按业务问题发现授权候选来源用例
 
-目标版本 v0.45.1 · **BLOCKED** · [联验记录](runs/2026-12-30-codex-integration.md) · [套件与来源](suite.md) · [夹具](fixtures.md) · [Spec](../../../../specs/lucy-20261229-business-source-discovery-spec.md) · [Plan](../../../../plans/lucy-20261229-business-source-discovery-plan.md)
+目标版本 v0.45.1 · **BLOCKED** · [联验记录](runs/2026-12-30-codex-round2.md) · [套件与来源](suite.md) · [夹具](fixtures.md) · [Spec](../../../../specs/lucy-20261229-business-source-discovery-spec.md) · [Plan](../../../../plans/lucy-20261229-business-source-discovery-plan.md)
 
 各组独立会话，固定权限、版本、模型、快照与预算，每轮只改变指定条件。先记录原始表现，再测候选。客户端未发出、服务端失败和回答有误分列。
 

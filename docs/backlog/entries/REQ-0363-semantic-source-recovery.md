@@ -8,8 +8,8 @@
 | 类型 | 事故修复 |
 | 优先级 | P0，独立验收，不入既有核心分母 |
 | 目标版本 | v0.45.1 |
-| 阶段 | S3 |
-| 集成复验 | [2026-12-30 集成复验](../../qa/uat/suites/req0363-semantic-source-recovery/runs/2026-12-30-codex-integration.md) · BLOCKED |
+| 阶段 | S4.1 |
+| 集成复验 | [2026-12-30 第二轮复验](../../qa/uat/suites/req0363-semantic-source-recovery/runs/2026-12-30-codex-round2.md) · BLOCKED |
 | 授权边界 | 2026-12-29 委托人确认本版范围并要求独立终审。[终稿已确权](../../reviews/2026-12-29-req0363-s2-independent-review.md)，同日正式授权 S3 开发、全套验收与修复，并授权推送、创建 PR 和运行 CI。未授权合并或发布。 |
 
 
