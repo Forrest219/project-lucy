@@ -35,6 +35,15 @@ describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wi
     expect(segments).not.toHaveProperty("description");
   });
 
+  it("projects data_query_run description clarifying returnedRows scope for grouped aggregation", () => {
+    const legacyTool = { name: "lucy_query", description: "old query" };
+    const [projected] = projectToolsListForProfile([legacyTool], "canonical");
+    expect(projected.name).toBe("data_query_run");
+    expect(projected.description).toMatch(/rowCap\.returnedRows.*只计结果行/);
+    expect(projected.description).toMatch(/目标维度.*实际分组.*不能.*底层记录条数.*唯一/);
+    expect(projectToolsListForProfile([legacyTool], "legacy")).toEqual([legacyTool]);
+  });
+
   it("defaults to canonical profile and validates X-MCP-Tool-Profile header strictly", () => {
     expect(parseToolProfileHeader(undefined)).toEqual({ ok: true, profile: "canonical", explicit: false });
     expect(parseToolProfileHeader("")).toEqual({ ok: true, profile: "canonical", explicit: false });
