@@ -9,8 +9,8 @@
 | 目标版本 | — |
 | 需求台 | [需求正文](../backlog/entries/REQ-0361-role-table-scope.md) · [设计依据](../design/design-2026-12-29-role-table-scope.md#evidence) |
 | 配对 Spec | [授权角色的三种表范围与全局只读自动授权](../specs/lucy-20261229-role-table-scope-spec.md) |
-| 状态 | S2｜v1.0 终稿已确权，未排期，未获开发授权。 |
-| 授权边界 | 2026-12-29 委托人要求经 ksxc 独立终审、阻断闭合后推进 S2。仅限设计冻结，未授权开发、线上发权或部署。 |
+| 状态 | S3｜开发授权已获得，按 v1.0 终稿实施中。 |
+| 授权边界 | 2026-12-29 委托人明确授权按已确权的 Spec 和 Plan 开发与验证，未授权线上发权、部署或导航变更。 |
 | 终审 | [ksxc 独立终审](../reviews/2026-12-29-req0361-role-table-scope-s2-review.md) |
 | 验收 | 配对 Spec SC-01 至 SC-14 · [测试套件](../qa/uat/suites/role-table-scope/suite.md) · [测试台](../qa/uat/INDEX.md) |
 | 适用域 | 产品取舍、架构、WebUI |

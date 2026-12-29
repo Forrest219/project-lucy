@@ -32,7 +32,7 @@
 
 ## 1. 架构与专项入口（历史说明不作运行现值）
 
-[REQ-0361 授权角色三种表范围](../specs/lucy-20261229-role-table-scope-spec.md) · [开发计划](../plans/lucy-20261229-role-table-scope-plan.md) · [验收套件](../qa/uat/suites/role-table-scope/suite.md) · [ksxc 独立终审](../reviews/2026-12-29-req0361-role-table-scope-s2-review.md)。S2 终稿，涉及未来连接的显式跟随和存量保护。
+[REQ-0361 授权角色三种表范围](../specs/lucy-20261229-role-table-scope-spec.md) · [开发计划](../plans/lucy-20261229-role-table-scope-plan.md) · [验收套件](../qa/uat/suites/role-table-scope/suite.md) · [ksxc 独立终审](../reviews/2026-12-29-req0361-role-table-scope-s2-review.md)。S3 开发中，涉及未来连接的显式跟随和存量保护。
 
 | 优先级 | 文档 | 用途／历史说明（现值读取对应Spec） |
 |---|---|---|

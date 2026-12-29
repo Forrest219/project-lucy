@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0361` |
 | 类型 | 需求 |
 | 优先级 | 待评估，不入既有核心分母 |
-| 阶段 | S2（镜像[功能 Spec](../../specs/lucy-20261229-role-table-scope-spec.md)） |
+| 阶段 | S3（镜像[功能 Spec](../../specs/lucy-20261229-role-table-scope-spec.md)） |
 | 目标版本 | — |
-| 授权边界 | 2026-12-29 依委托人要求完成[ksxc 独立终审](../../reviews/2026-12-29-req0361-role-table-scope-s2-review.md)，终稿已确权。未排期、未授权开发或线上发权。 |
+| 授权边界 | 2026-12-29 依委托人要求完成[ksxc 独立终审](../../reviews/2026-12-29-req0361-role-table-scope-s2-review.md)，终稿已确权。未排期、已授权开发，未授权线上发权。 |
 
 ## 来源与背景
 
