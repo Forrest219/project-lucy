@@ -1,0 +1,120 @@
+{
+  "suite": "UAT-SUITE-API-SOURCE-MCP",
+  "phase": "rate",
+  "at": "2026-12-27T05:13:59.404Z",
+  "clientHead": "8d330fb8e11a5837ef8e18ce099e21336df46e03",
+  "clientDigest": "482514d35a8f3fa5bab3d899df32712375f31efdd5eab19933034fde1db0b75a",
+  "scriptHead": "880ec98d766bd4b0fba96c9adfad63fd454bccee",
+  "scriptDigest": "3ebc43307c90c8ca106acac9de5f857ca300b4e26deb2d329ec82db634e432de",
+  "candidate": "8bfab388d",
+  "deployment": "split",
+  "mip": "separate",
+  "cases": [
+    {
+      "name": "connection_token_bucket",
+      "time": "2026-12-27T05:13:59.533Z",
+      "status": "PASS",
+      "attempts": [
+        {
+          "kind": "rejected",
+          "ms": 131,
+          "alias": "apilimits",
+          "trace": "trace_ebabe6a1-5d0c-4452-9737-67d87166cc60",
+          "bytes": 342,
+          "count": null,
+          "exact": false,
+          "reason": "source_busy",
+          "noRows": true
+        },
+        {
+          "kind": "success",
+          "ms": 139,
+          "alias": "apirateload",
+          "trace": "trace_f9e67177-e300-4d4b-b070-aef87479f17d",
+          "bytes": 2415,
+          "count": 3,
+          "exact": true,
+          "reason": null,
+          "noRows": false
+        }
+      ],
+      "elapsed": 140,
+      "upstream": {
+        "requests": 5,
+        "business": 5,
+        "trial": 0,
+        "peak": 1,
+        "active": 0,
+        "writes": 0,
+        "startAt": 1798348440674,
+        "events": [
+          {
+            "start": 0,
+            "end": 1,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/paged",
+            "identity": "fixture-reader",
+            "bytes": 234,
+            "matched": true
+          },
+          {
+            "start": 6,
+            "end": 7,
+            "status": 200,
+            "page": 1,
+            "route": "/sales/paged",
+            "identity": "fixture-reader",
+            "bytes": 234,
+            "matched": true
+          },
+          {
+            "start": 24,
+            "end": 25,
+            "status": 200,
+            "page": 2,
+            "route": "/sales/paged",
+            "identity": "fixture-reader",
+            "bytes": 232,
+            "matched": true
+          },
+          {
+            "start": 29,
+            "end": 29,
+            "status": 200,
+            "page": 2,
+            "route": "/sales/paged",
+            "identity": "fixture-reader",
+            "bytes": 232,
+            "matched": true
+          },
+          {
+            "start": 42,
+            "end": 42,
+            "status": 200,
+            "page": 3,
+            "route": "/sales/paged",
+            "identity": "fixture-reader",
+            "bytes": 231,
+            "matched": true
+          }
+        ]
+      },
+      "burstMs": 42,
+      "replenished": {
+        "kind": "success",
+        "ms": 35,
+        "alias": "apilimits",
+        "trace": "trace_bb9060c2-c5d7-4f18-8fac-7baa6b5bce01",
+        "bytes": 1886,
+        "count": 1,
+        "exact": true,
+        "reason": null,
+        "noRows": false
+      }
+    }
+  ],
+  "restored": true,
+  "elapsedMs": 1576,
+  "ended": "2026-12-27T05:14:01.005Z"
+}

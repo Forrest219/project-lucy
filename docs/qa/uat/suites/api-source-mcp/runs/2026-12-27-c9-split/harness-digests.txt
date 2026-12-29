@@ -1,0 +1,12 @@
+a2001f2ac7b311717e361237f0d705c7e1a36e358c1e8ac0dffe6047fdd9de0e  scripts/uat/api-source-mcp/client.mjs
+dd07abbe1282bf51b9358c11e2e072be2fe291fda60068db4b0e80a71d0c9ab6  scripts/uat/api-source-mcp/seed.mjs
+a885153fc6e072a3b33d89e08208ac6934e8692992511a06e3965aa4981d9a61  scripts/uat/api-source-mcp/fixture.mjs
+3ebc43307c90c8ca106acac9de5f857ca300b4e26deb2d329ec82db634e432de  scripts/uat/api-source-mcp/load.mjs
+6a3b02868c50d874583bd49a346cd9203034be955fb99276caeebefba072d4c0  scripts/uat/api-source-mcp/load-receipts.mjs
+f9bffd2f743306a41527e99c45b99ddcb7ccd1e4751f4f83bbdfc89b773cf5bc  scripts/uat/api-source-mcp/wide.mjs
+9bced4c5e514893bb4f1e9d2a00e823e0781c83a10d68189f2d25227df5e0d3c  deploy/compose/docker-compose.api-source-governance.yml
+3d406c1a8ed1b9a64b4946a93bba3aeffef567bad3fa6c9d52275db6ad101c4c  deploy/compose/docker-compose.api-source-mcp.yml
+bd5136bd62fc3bb27a12788ed4b03f3ee99a1afbf771d7ca2843857f084f3ff1  deploy/compose/docker-compose.demo.split.yml
+34a1740ed7a454d71f706f2c6ec3ae783057c78438092183708698f6b823988c  deploy/compose/docker-compose.demo.split-wal.yml
+cdae721080c21b697029cd6f765cc8e64f77acd895fffc6f4f5da97c72407fc8  deploy/compose/docker-compose.sqlite-demo.yml
+f75df568f7d516add462579046f57f7aaaf7e7ddec3b1f9cd4f752e63bc25b35  scripts/uat/api-source-mcp/fixture.mjs (wide only)

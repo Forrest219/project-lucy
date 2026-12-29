@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
@@ -22,7 +23,7 @@ const LEGACY_UPSTREAM_SEMANTIC_TOOLS = [
   "sl_read_source"
 ];
 
-const RAW_SQL_DENIAL_REASON_PATTERN = /^(raw_query_forbidden|ddl_dml_forbidden|read_only_violation|table_forbidden:)/;
+const RAW_SQL_DENIAL_REASON_PATTERN = /^(?:raw_query_forbidden|ddl_dml_forbidden|read_only_violation|table_forbidden:[^\s]+|(?:SQLITE|SQLSERVER|CLICKHOUSE|DUCKDB)_READONLY_VIOLATION)$/;
 // REQ-0122: lucy_query pool rejections are question_budget_concurrency_exceeded; query_concurrency_exceeded is the historical code.
 const CONCURRENCY_DENIAL_REASONS = new Set(["query_concurrency_exceeded", "question_budget_concurrency_exceeded"]);
 const LUCY_R1_CONTRACT = "lucy-r1-controlled-data-service";
@@ -30,22 +31,26 @@ const RUNTIME_ARGUMENT_VALIDATION_PROBES = [
   {
     tool: "lucy_query",
     arguments: () => ({ connectionId, limit: 10 }),
-    expectedReasonPattern: /^invalid_arguments:lucy_query:/
+    missing: "measures",
+    expectedReason: "invalid_arguments:lucy_query:query_shape_required"
   },
   {
     tool: "lucy_explain_query",
     arguments: () => ({ connectionId, limit: 10 }),
-    expectedReasonPattern: /^invalid_arguments:lucy_explain_query:/
+    missing: "measures",
+    expectedReason: "invalid_arguments:lucy_explain_query:query_shape_required"
   },
   {
     tool: "lucy_read_source",
     arguments: () => ({ connectionId }),
-    expectedReasonPattern: /^invalid_arguments:lucy_read_source:/
+    missing: "sourceName",
+    expectedReason: "invalid_arguments:lucy_read_source:source_required"
   },
   {
     tool: "lucy_freshness",
     arguments: () => ({ connectionId }),
-    expectedReasonPattern: /^invalid_arguments:lucy_freshness:/
+    missing: "sourceName",
+    expectedReason: "invalid_arguments:lucy_freshness:source_required"
   }
 ];
 const TOOL_SCHEMA_REQUIREMENTS = {
@@ -221,17 +226,24 @@ async function rpc(sessionId, method, params) {
   };
   if (activeToolProfileHeader) headers["x-mcp-tool-profile"] = activeToolProfileHeader;
   if (sessionId) headers["mcp-session-id"] = sessionId;
+  // Notifications are one-way. Overlapping calls must not share a correlation ID.
+  const notification = method.startsWith("notifications/");
+  const id = notification ? undefined : randomUUID();
   const response = await fetch(proxyUrl, {
     method: "POST",
     headers,
-    body: JSON.stringify({ jsonrpc: "2.0", id: method, method, params })
+    body: JSON.stringify({ jsonrpc: "2.0", id, method, params })
   });
   const text = await response.text();
+  const body = notification && !text.trim() ? null : parseRpcBody(text);
+  if (!notification && (body?.jsonrpc !== "2.0" || body?.id !== id)) {
+    throw new Error("mismatched JSON-RPC response");
+  }
   return {
     ok: response.ok,
     status: response.status,
     sessionId: response.headers.get("mcp-session-id"),
-    body: parseRpcBody(text),
+    body,
     text
   };
 }
@@ -401,6 +413,28 @@ function findNumericField(value, field) {
   return undefined;
 }
 
+function containsResultData(value, depth = 0) {
+  if (depth > 32) return true;
+  if (typeof value === "string" && /^[\s]*[\[{]/.test(value)) {
+    try { return containsResultData(JSON.parse(value), depth + 1); }
+    catch { return /"rows"\s*:/.test(value); }
+  }
+  if (!value || typeof value !== "object") return false;
+  return Object.entries(value).some(([key, item]) =>
+    key === "rows" || key === "answer_verifiability" || (key === "rowCount" && Number(item) > 0)
+      || containsResultData(item, depth + 1));
+}
+
+function rejected(response) {
+  return response.ok && !response.body?.error && response.body?.result?.isError === true
+    && !containsResultData(response.body.result);
+}
+
+function succeeded(response) {
+  return response.ok && !response.body?.error && response.body?.result != null
+    && !response.body.result.isError;
+}
+
 function denialReason(body) {
   const text = resultText(body);
   const directReason = body?.error?.data?.reason ?? body?.result?.data?.reason;
@@ -444,13 +478,21 @@ async function concurrencyProbe(sessionId, maxConcurrentQueries) {
       contractProbe: `concurrency-${index + 1}`
     }
   }));
-  const responses = await Promise.all(calls);
+  // Drain all in-flight calls even when one response is malformed, so no
+  // outstanding probe can consume capacity during the following checks.
+  const settled = await Promise.allSettled(calls);
+  const failed = settled.find(item => item.status === "rejected");
+  if (failed) throw failed.reason;
+  const responses = settled.map(item => item.value);
   const deniedReasons = responses
+    .filter(rejected)
     .map((response) => denialReason(response.body))
     .filter((reason) => typeof reason === "string" && reason.trim());
   return {
     attempted: true,
     probeCount,
+    successful: responses.filter(succeeded).length,
+    rpcFailures: responses.filter(response => !response.ok || !!response.body?.error).length,
     denialCount: deniedReasons.filter((reason) => CONCURRENCY_DENIAL_REASONS.has(reason)).length,
     deniedReasons,
     responses: responses.map((response) => ({
@@ -469,11 +511,31 @@ async function runtimeArgumentValidationProbes(sessionId) {
       arguments: probe.arguments()
     });
     const reason = denialReason(response.body);
+    const deniedWithoutRows = rejected(response);
+    // Current public errors deliberately remove tool/field suffixes. Only
+    // accept the exact structured code when adding the single missing input
+    // makes this same tool succeed in the same session.
+    const publicCode = response.body?.result?.data?.reason === "invalid_arguments";
+    let controlPassed = false;
+    if (publicCode && deniedWithoutRows) {
+      const control = await rpc(sessionId, "tools/call", {
+        name: probe.tool,
+        arguments: { ...probe.arguments(), [probe.missing]: probe.missing === "measures" ? [measure] : sourceName }
+      });
+      controlPassed = succeeded(control) && (
+        probe.tool === "lucy_query" ? hasResultSummary(findLucyMeta(control.body))
+        : probe.tool === "lucy_explain_query" ? findFieldValue(control.body, "executionMode") === "plan_only"
+        : probe.tool === "lucy_read_source" ? hasLucyR1Contract(findLucyMeta(control.body))
+        : resultContains(control.body, "metadata_only")
+      );
+    }
     probes.push({
       tool: probe.tool,
       httpStatus: response.status,
       reason,
-      passed: response.ok && probe.expectedReasonPattern.test(String(reason ?? "")),
+      deniedWithoutRows,
+      ...(publicCode ? { correctedField: probe.missing, controlPassed } : {}),
+      passed: deniedWithoutRows && (reason === probe.expectedReason || (publicCode && controlPassed)),
       response: tail(response.body)
     });
   }
@@ -509,7 +571,10 @@ async function main() {
       response: tail(init.body)
     });
     if (!init.ok || init.body?.error || !init.sessionId) throw new Error("initialize failed");
-    await rpc(init.sessionId, "notifications/initialized", {});
+    const notification = await rpc(init.sessionId, "notifications/initialized", {});
+    const accepted = notification.ok && !notification.body?.error;
+    mark("initialize", accepted, { notificationAccepted: accepted });
+    if (!accepted) throw new Error("initialization notification rejected");
 
     const list = await rpc(init.sessionId, "tools/list", {});
     const names = toolNames(list.body);
@@ -531,7 +596,7 @@ async function main() {
     const extraTools = surfaceEval.extraTools;
     const exposedUpstreamSemanticTools = LEGACY_UPSTREAM_SEMANTIC_TOOLS.filter((tool) => names.includes(tool));
     const exposedForbiddenTools = forbiddenTools.filter((tool) => names.includes(tool));
-    mark("toolSurface", list.ok && !list.body?.error && surfaceEval.ok, {
+    mark("toolSurface", succeeded(list) && surfaceEval.ok, {
       tools: names,
       expectedTools: expectedSurfaceTools,
       missingTools,
@@ -563,8 +628,9 @@ async function main() {
         arguments: {}
       });
       const forbiddenToolReason = denialReason(forbiddenToolCall.body);
-      mark("forbiddenToolRejected", forbiddenToolCall.ok && isForbiddenToolDenial(forbiddenToolReason, forbiddenTools[0]), {
+      mark("forbiddenToolRejected", rejected(forbiddenToolCall) && isForbiddenToolDenial(forbiddenToolReason, forbiddenTools[0]), {
         httpStatus: forbiddenToolCall.status,
+        deniedWithoutRows: rejected(forbiddenToolCall),
         forbiddenTool: forbiddenTools[0],
         reason: forbiddenToolReason,
         response: tail(forbiddenToolCall.body)
@@ -580,7 +646,7 @@ async function main() {
       arguments: {}
     });
     const leakedSources = forbiddenSources.filter((source) => resultContains(catalog.body, source));
-    mark("catalog", catalog.ok && !catalog.body?.error && forbiddenSources.length > 0 && leakedSources.length === 0, {
+    mark("catalog", succeeded(catalog) && forbiddenSources.length > 0 && leakedSources.length === 0, {
       httpStatus: catalog.status,
       leakedSources,
       response: tail(catalog.body)
@@ -597,8 +663,9 @@ async function main() {
         }
       });
       forbiddenTableReason = denialReason(forbiddenQuery.body);
-      mark("forbiddenTableRejected", forbiddenQuery.ok && Boolean(forbiddenTableReason), {
+      mark("forbiddenTableRejected", rejected(forbiddenQuery) && /^(?:table_forbidden|unknown_or_forbidden_connection)(?::[^\s]+)?$/.test(forbiddenTableReason), {
         httpStatus: forbiddenQuery.status,
+        deniedWithoutRows: rejected(forbiddenQuery),
         forbiddenMeasure: forbiddenMeasures[0],
         reason: forbiddenTableReason,
         response: tail(forbiddenQuery.body)
@@ -623,8 +690,7 @@ async function main() {
       && explainMaxLimit === schemaExplainMaxForExplain
       && (expectedMaxLimit === undefined || explainMaxLimit === expectedMaxLimit)
       && (expectedDefaultLimit === undefined || explainDefaultLimit === expectedDefaultLimit);
-    mark("explainQuery", explain.ok
-      && !explain.body?.error
+    mark("explainQuery", succeeded(explain)
       && resultContains(explain.body, "guardrails")
       && explainExecutionMode === "plan_only"
       && explainExecuted === false
@@ -638,12 +704,12 @@ async function main() {
       response: tail(explain.body)
     });
     const concurrency = await concurrencyProbe(init.sessionId, maxConcurrentQueries);
-    mark("concurrencyGuardrail", explain.ok
-      && !explain.body?.error
+    mark("concurrencyGuardrail", succeeded(explain)
       && maxConcurrentQueries !== undefined
       && maxConcurrentQueries >= 1
       && concurrency.attempted
-      && concurrency.denialCount > 0, {
+      && concurrency.denialCount > 0
+      && concurrency.successful > 0 && concurrency.rpcFailures === 0, {
       httpStatus: explain.status,
       maxConcurrentQueries,
       ...concurrency,
@@ -654,7 +720,7 @@ async function main() {
       name: "lucy_freshness",
       arguments: { connectionId, sourceName }
     });
-    mark("freshness", freshness.ok && !freshness.body?.error && resultContains(freshness.body, "metadata_only"), {
+    mark("freshness", succeeded(freshness) && resultContains(freshness.body, "metadata_only"), {
       httpStatus: freshness.status,
       response: tail(freshness.body)
     });
@@ -667,7 +733,7 @@ async function main() {
         entities: [sourceName]
       }
     });
-    mark("beginQuestion", begin.ok && !begin.body?.error && resultContains(begin.body, "turnId"), {
+    mark("beginQuestion", succeeded(begin) && resultContains(begin.body, "turnId"), {
       httpStatus: begin.status,
       response: tail(begin.body)
     });
@@ -680,8 +746,9 @@ async function main() {
       }
     });
     const reason = denialReason(raw.body);
-    mark("rawSqlRejected", raw.ok && RAW_SQL_DENIAL_REASON_PATTERN.test(String(reason ?? "")), {
+    mark("rawSqlRejected", rejected(raw) && RAW_SQL_DENIAL_REASON_PATTERN.test(String(reason ?? "")), {
       httpStatus: raw.status,
+      deniedWithoutRows: rejected(raw),
       reason,
       response: tail(raw.body)
     });
@@ -713,7 +780,7 @@ async function main() {
     const expectedDefaultOk = expectedDefaultLimit === undefined || defaultLimit === expectedDefaultLimit;
     let midTierProbe;
     let midTierOk = true;
-    if (capped.ok && !capped.body?.error && typeof maxLimit === "number" && maxLimit > 1000) {
+    if (succeeded(capped) && typeof maxLimit === "number" && maxLimit > 1000) {
       const requestedMidLimit = Math.min(2500, maxLimit);
       const midResp = await rpc(init.sessionId, "tools/call", {
         name: "lucy_query",
@@ -724,8 +791,7 @@ async function main() {
       });
       const midEffectiveLimit = findNumericField(midResp.body, "effectiveLimit");
       const midMaxLimit = findNumericField(midResp.body, "maxLimit");
-      midTierOk = midResp.ok
-        && !midResp.body?.error
+      midTierOk = succeeded(midResp)
         && midEffectiveLimit === requestedMidLimit
         && midMaxLimit === maxLimit;
       midTierProbe = {
@@ -738,8 +804,7 @@ async function main() {
     }
     mark(
       "limitCapped",
-      capped.ok
-        && !capped.body?.error
+      succeeded(capped)
         && effectiveLimit !== undefined
         && maxLimit !== undefined
         && effectiveLimit <= maxLimit
@@ -768,7 +833,7 @@ async function main() {
     });
     const queryLucyMeta = findLucyMeta(query.body);
     const queryProvenance = provenanceSummary(queryLucyMeta);
-    mark("lucyMetadata", query.ok && !query.body?.error && hasLucyR1Contract(queryLucyMeta) && hasResultSummary(queryLucyMeta) && hasProvenanceSummary(queryLucyMeta), {
+    mark("lucyMetadata", succeeded(query) && hasLucyR1Contract(queryLucyMeta) && hasResultSummary(queryLucyMeta) && hasProvenanceSummary(queryLucyMeta), {
       httpStatus: query.status,
       hasLucyMeta: Boolean(queryLucyMeta),
       contract: lucyContract(queryLucyMeta),
@@ -793,8 +858,7 @@ async function main() {
     const normalizedOrder = normalizationProvenance?.orderBy;
     mark(
       "queryArgumentNormalization",
-      normalizationProbe.ok
-        && !normalizationProbe.body?.error
+      succeeded(normalizationProbe)
         && Array.isArray(normalizedFilters)
         && JSON.stringify(normalizedOrder) === JSON.stringify(canonicalOrder),
       {
@@ -810,7 +874,7 @@ async function main() {
       arguments: { connectionId, sourceName }
     });
     const readSourceLucyMeta = findLucyMeta(readSource.body);
-    mark("readSourceMetadata", readSource.ok && !readSource.body?.error && hasLucyR1Contract(readSourceLucyMeta), {
+    mark("readSourceMetadata", succeeded(readSource) && hasLucyR1Contract(readSourceLucyMeta), {
       httpStatus: readSource.status,
       hasLucyMeta: Boolean(readSourceLucyMeta),
       contract: lucyContract(readSourceLucyMeta),

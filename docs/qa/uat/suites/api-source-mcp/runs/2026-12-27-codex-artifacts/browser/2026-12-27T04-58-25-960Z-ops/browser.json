@@ -1,0 +1,279 @@
+{
+  "phase": "ops",
+  "identity": "operator",
+  "startedAt": "2026-12-27T04:58:25.960Z",
+  "base": "http://127.0.0.1:55207",
+  "steps": [
+    {
+      "ids": [],
+      "name": "operator-connections",
+      "description": "导航至关键内容可见",
+      "path": "/connections",
+      "kind": "navigation",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 148,
+      "api_indexes": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "screenshot": "operator-connections.png"
+    }
+  ],
+  "api": [
+    {
+      "start_ms": 632,
+      "action": "login",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 20,
+      "api_ms": 25
+    },
+    {
+      "start_ms": 814,
+      "action": "login",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 19,
+      "api_ms": 12
+    },
+    {
+      "start_ms": 814,
+      "action": "login",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 21,
+      "api_ms": 14
+    },
+    {
+      "start_ms": 874,
+      "action": "operator-connections",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 17,
+      "api_ms": 18
+    },
+    {
+      "start_ms": 874,
+      "action": "operator-connections",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 13,
+      "api_ms": 14
+    },
+    {
+      "start_ms": 874,
+      "action": "operator-connections",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 14,
+      "api_ms": 15
+    },
+    {
+      "start_ms": 874,
+      "action": "operator-connections",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 15,
+      "api_ms": 15
+    },
+    {
+      "start_ms": 874,
+      "action": "operator-connections",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 13,
+      "api_ms": 13
+    },
+    {
+      "start_ms": 904,
+      "action": "operator-connections",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 10,
+      "api_ms": 5
+    },
+    {
+      "start_ms": 904,
+      "action": "operator-connections",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 10,
+      "api_ms": 5
+    },
+    {
+      "start_ms": 919,
+      "action": "operator-connections",
+      "path": "/api/connections/lucy-ops/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 5,
+      "api_ms": 7
+    },
+    {
+      "start_ms": 919,
+      "action": "operator-connections",
+      "path": "/api/connections/api_db/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 7,
+      "api_ms": 8
+    },
+    {
+      "start_ms": 919,
+      "action": "operator-connections",
+      "path": "/api/connections/apiui_db/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 5,
+      "api_ms": 7
+    },
+    {
+      "start_ms": 919,
+      "action": "operator-connections",
+      "path": "/api/connections/lucy-ops/discovery",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 9,
+      "api_ms": 11
+    },
+    {
+      "start_ms": 919,
+      "action": "operator-connections",
+      "path": "/api/connections/api_db/discovery",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 11,
+      "api_ms": 13
+    },
+    {
+      "start_ms": 919,
+      "action": "operator-connections",
+      "path": "/api/connections/apiui_db/discovery",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 12,
+      "api_ms": 14
+    },
+    {
+      "start_ms": 919,
+      "action": "operator-connections",
+      "path": "/api/connections/lucy-ops/table-diff",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 38,
+      "api_ms": 33
+    },
+    {
+      "start_ms": 919,
+      "action": "operator-connections",
+      "path": "/api/connections/api_db/table-diff",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 37,
+      "api_ms": 33
+    },
+    {
+      "start_ms": 919,
+      "action": "operator-connections",
+      "path": "/api/connections/apiui_db/table-diff",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 37,
+      "api_ms": 32
+    },
+    {
+      "start_ms": 919,
+      "action": "operator-connections",
+      "path": "/api/connections/lucy-ops/test",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 895,
+      "api_ms": 885
+    },
+    {
+      "start_ms": 920,
+      "action": "operator-connections",
+      "path": "/api/connections/api_db/test",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 854,
+      "api_ms": 844
+    },
+    {
+      "start_ms": 920,
+      "action": "operator-connections",
+      "path": "/api/connections/apiui_db/test",
+      "method": "POST",
+      "status": null,
+      "completed_ms": null
+    },
+    {
+      "start_ms": 1175,
+      "action": "operator-new",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 12,
+      "api_ms": 12
+    }
+  ],
+  "replay": [
+    {
+      "action": "operator-connections",
+      "method": "GET",
+      "endpoint": "/api/admin/api-sources",
+      "api_ms": 6,
+      "status": 403,
+      "success": false
+    }
+  ],
+  "faults": [],
+  "result": "FAIL",
+  "chrome": "159.0.8154.113",
+  "failure": {
+    "action": "operator-new",
+    "reason": "credentials-visible",
+    "line": "37"
+  },
+  "completedAt": "2026-12-27T04:58:27.821Z"
+}

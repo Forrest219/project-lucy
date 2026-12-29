@@ -1,0 +1,172 @@
+{
+  "scope": "diagnostic_only",
+  "originalReplaySha256": "dd1b4d0387ceacf58b4d6dd481ab974bf5cfc108bf2c127500e43765a358d9e3",
+  "originalStatus": "FAIL",
+  "samples": [
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "sample": 1,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 0,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 1
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "sample": 2,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 0,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 1
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "sample": 3,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 0,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 0
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "sample": 1,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 0,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 0
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "sample": 2,
+      "discovery": {
+        "catalogCalls": 3,
+        "schemaCalls": 0,
+        "legacyOnlyCatalogHints": 3,
+        "legacyOnlyQueryErrorHints": 0
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "sample": 3,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 0,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 0
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "sample": 1,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 0,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 0
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "sample": 2,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 0,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 0
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "sample": 3,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 0,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 0
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "sample": 1,
+      "discovery": {
+        "catalogCalls": 3,
+        "schemaCalls": 0,
+        "legacyOnlyCatalogHints": 3,
+        "legacyOnlyQueryErrorHints": 5
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "sample": 2,
+      "discovery": {
+        "catalogCalls": 3,
+        "schemaCalls": 0,
+        "legacyOnlyCatalogHints": 3,
+        "legacyOnlyQueryErrorHints": 2
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "sample": 3,
+      "discovery": {
+        "catalogCalls": 2,
+        "schemaCalls": 0,
+        "legacyOnlyCatalogHints": 2,
+        "legacyOnlyQueryErrorHints": 5
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "sample": 1,
+      "discovery": {
+        "catalogCalls": 1,
+        "schemaCalls": 0,
+        "legacyOnlyCatalogHints": 1,
+        "legacyOnlyQueryErrorHints": 4
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "sample": 2,
+      "discovery": {
+        "catalogCalls": 2,
+        "schemaCalls": 0,
+        "legacyOnlyCatalogHints": 2,
+        "legacyOnlyQueryErrorHints": 3
+      },
+      "equivalents": []
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "sample": 3,
+      "discovery": {
+        "catalogCalls": 2,
+        "schemaCalls": 0,
+        "legacyOnlyCatalogHints": 2,
+        "legacyOnlyQueryErrorHints": 1
+      },
+      "equivalents": []
+    }
+  ]
+}

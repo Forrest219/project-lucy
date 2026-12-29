@@ -1,0 +1,554 @@
+{
+  "phase": "db",
+  "identity": "owner",
+  "startedAt": "2026-12-27T05:11:53.358Z",
+  "base": "http://127.0.0.1:55207",
+  "steps": [
+    {
+      "ids": [],
+      "name": "connections-sqlite",
+      "description": "导航至关键内容可见",
+      "path": "/connections",
+      "kind": "navigation",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 159,
+      "api_indexes": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22
+      ],
+      "screenshot": "connections-sqlite.png"
+    },
+    {
+      "ids": [
+        "E1"
+      ],
+      "name": "E01-db-preview",
+      "description": "旧库创建路径的数据库连接预览",
+      "path": "/connections",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 73,
+      "api_indexes": [
+        24
+      ],
+      "screenshot": "E01-db-preview.png"
+    },
+    {
+      "ids": [
+        "E1"
+      ],
+      "name": "E01-db-created",
+      "description": "隔离环境新建数据库连接并核对回执",
+      "path": "/connections",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 2832,
+      "api_indexes": [
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "screenshot": "E01-db-created.png"
+    }
+  ],
+  "api": [
+    {
+      "start_ms": 529,
+      "action": "login",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 3,
+      "api_ms": 13
+    },
+    {
+      "start_ms": 688,
+      "action": "login",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 21,
+      "api_ms": 14
+    },
+    {
+      "start_ms": 688,
+      "action": "login",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 21,
+      "api_ms": 14
+    },
+    {
+      "start_ms": 754,
+      "action": "connections-sqlite",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 18,
+      "api_ms": 20
+    },
+    {
+      "start_ms": 754,
+      "action": "connections-sqlite",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 8,
+      "api_ms": 9
+    },
+    {
+      "start_ms": 754,
+      "action": "connections-sqlite",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 9,
+      "api_ms": 11
+    },
+    {
+      "start_ms": 754,
+      "action": "connections-sqlite",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 11,
+      "api_ms": 12
+    },
+    {
+      "start_ms": 754,
+      "action": "connections-sqlite",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 8,
+      "api_ms": 9
+    },
+    {
+      "start_ms": 785,
+      "action": "connections-sqlite",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 10,
+      "api_ms": 6
+    },
+    {
+      "start_ms": 786,
+      "action": "connections-sqlite",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 9,
+      "api_ms": 7
+    },
+    {
+      "start_ms": 807,
+      "action": "connections-sqlite",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 38,
+      "api_ms": 41
+    },
+    {
+      "start_ms": 807,
+      "action": "connections-sqlite",
+      "path": "/api/connections/lucy-ops/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 7,
+      "api_ms": 7
+    },
+    {
+      "start_ms": 807,
+      "action": "connections-sqlite",
+      "path": "/api/connections/api_db/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 3,
+      "api_ms": 6
+    },
+    {
+      "start_ms": 807,
+      "action": "connections-sqlite",
+      "path": "/api/connections/apiui_db/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 7,
+      "api_ms": 9
+    },
+    {
+      "start_ms": 807,
+      "action": "connections-sqlite",
+      "path": "/api/connections/lucy-ops/discovery",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 20,
+      "api_ms": 22
+    },
+    {
+      "start_ms": 807,
+      "action": "connections-sqlite",
+      "path": "/api/connections/api_db/discovery",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 16,
+      "api_ms": 17
+    },
+    {
+      "start_ms": 807,
+      "action": "connections-sqlite",
+      "path": "/api/connections/apiui_db/discovery",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 26,
+      "api_ms": 23
+    },
+    {
+      "start_ms": 807,
+      "action": "connections-sqlite",
+      "path": "/api/connections/lucy-ops/table-diff",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 43,
+      "api_ms": 39
+    },
+    {
+      "start_ms": 807,
+      "action": "connections-sqlite",
+      "path": "/api/connections/api_db/table-diff",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 63,
+      "api_ms": 52
+    },
+    {
+      "start_ms": 807,
+      "action": "connections-sqlite",
+      "path": "/api/connections/apiui_db/table-diff",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 57,
+      "api_ms": 39
+    },
+    {
+      "start_ms": 808,
+      "action": "connections-sqlite",
+      "path": "/api/connections/lucy-ops/test",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 1038,
+      "api_ms": 1020
+    },
+    {
+      "start_ms": 808,
+      "action": "connections-sqlite",
+      "path": "/api/connections/api_db/test",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 1083,
+      "api_ms": 1044
+    },
+    {
+      "start_ms": 808,
+      "action": "connections-sqlite",
+      "path": "/api/connections/apiui_db/test",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 1886,
+      "api_ms": 1849
+    },
+    {
+      "start_ms": 1055,
+      "action": "connections-sqlite",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 4,
+      "api_ms": 4
+    },
+    {
+      "start_ms": 1808,
+      "action": "E01-db-preview",
+      "path": "/api/connections",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 25,
+      "api_ms": 26
+    },
+    {
+      "start_ms": 1925,
+      "action": "E01-db-created",
+      "path": "/api/connections",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 2727,
+      "api_ms": 2730
+    },
+    {
+      "start_ms": 4655,
+      "action": "E01-db-created",
+      "path": "/api/project",
+      "method": "GET",
+      "status": null,
+      "completed_ms": null,
+      "canceled": true
+    },
+    {
+      "start_ms": 4655,
+      "action": "E01-db-created",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": null,
+      "completed_ms": null,
+      "canceled": true
+    },
+    {
+      "start_ms": 4656,
+      "action": "E01-db-created",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 57,
+      "api_ms": 7
+    },
+    {
+      "start_ms": 4656,
+      "action": "E01-db-created",
+      "path": "/api/connections/lucy-ops/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 15,
+      "api_ms": 16
+    },
+    {
+      "start_ms": 4656,
+      "action": "E01-db-created",
+      "path": "/api/connections/api_db/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 26,
+      "api_ms": 28
+    },
+    {
+      "start_ms": 4656,
+      "action": "E01-db-created",
+      "path": "/api/connections/apiui_db/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 29,
+      "api_ms": 31
+    },
+    {
+      "start_ms": 4656,
+      "action": "E01-db-created",
+      "path": "/api/connections/lucy-ops/discovery",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 20,
+      "api_ms": 19
+    },
+    {
+      "start_ms": 4656,
+      "action": "E01-db-created",
+      "path": "/api/connections/api_db/discovery",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 33,
+      "api_ms": 30
+    },
+    {
+      "start_ms": 4656,
+      "action": "E01-db-created",
+      "path": "/api/connections/apiui_db/discovery",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 35,
+      "api_ms": 31
+    },
+    {
+      "start_ms": 4656,
+      "action": "E01-db-created",
+      "path": "/api/connections/lucy-ops/table-diff",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 45,
+      "api_ms": 31
+    },
+    {
+      "start_ms": 4656,
+      "action": "E01-db-created",
+      "path": "/api/connections/api_db/table-diff",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 49,
+      "api_ms": 32
+    },
+    {
+      "start_ms": 4656,
+      "action": "E01-db-created",
+      "path": "/api/connections/apiui_db/table-diff",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 50,
+      "api_ms": 22
+    },
+    {
+      "start_ms": 4656,
+      "action": "E01-db-created",
+      "path": "/api/connections/lucy-ops/test",
+      "method": "POST",
+      "status": null,
+      "completed_ms": null
+    },
+    {
+      "start_ms": 4656,
+      "action": "E01-db-created",
+      "path": "/api/connections/api_db/test",
+      "method": "POST",
+      "status": null,
+      "completed_ms": null
+    },
+    {
+      "start_ms": 4656,
+      "action": "E01-db-created",
+      "path": "/api/connections/apiui_db/test",
+      "method": "POST",
+      "status": null,
+      "completed_ms": null
+    },
+    {
+      "start_ms": 4656,
+      "action": "E01-db-created",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": null,
+      "completed_ms": null
+    },
+    {
+      "start_ms": 4656,
+      "action": "E01-db-created",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 55,
+      "api_ms": 10
+    },
+    {
+      "start_ms": 4715,
+      "action": "E01-db-created",
+      "path": "/api/connections/apiui_db2/live-schemas",
+      "method": "GET",
+      "status": null,
+      "completed_ms": null
+    },
+    {
+      "start_ms": 4715,
+      "action": "E01-db-created",
+      "path": "/api/connections/apiui_db2/discovery",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 5,
+      "api_ms": 4
+    },
+    {
+      "start_ms": 4715,
+      "action": "E01-db-created",
+      "path": "/api/connections/apiui_db2/table-diff",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 7,
+      "api_ms": 4
+    },
+    {
+      "start_ms": 4715,
+      "action": "E01-db-created",
+      "path": "/api/connections/apiui_db2/test",
+      "method": "POST",
+      "status": null,
+      "completed_ms": null
+    }
+  ],
+  "replay": [],
+  "faults": [],
+  "result": "PASS",
+  "chrome": "159.0.8154.113",
+  "completedAt": "2026-12-27T05:11:58.146Z"
+}

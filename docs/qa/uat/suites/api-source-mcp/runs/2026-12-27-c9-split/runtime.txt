@@ -1,0 +1,12 @@
+2026-12-27T09:26:14Z
+image=sha256:d86eec8073752f77fc1db8a6c044fe3f06ddf90d0e67d18678d97ae2f12749d6 restartCount=0 NanoCpus=2000000000 memory=4294967296 health=healthy
+LUCY_SPLIT_RUNTIME=1
+LUCY_SPLIT_WAL_WRITE_TEST=1
+LUCY_SPLIT_READONLY_TEST=1
+LUCY_SPLIT_WAL_READONLY_TEST=1
+LUCY_API_SOURCES_ENABLED=1
+supervisor=lucy-supervisor
+children=6
+lucy0207splitc9_lucy-sqlite-demo-data
+2026-12-27T09:28:59Z
+project=lucy0207splitc9 down containers=0 retainedNamedVolume=1

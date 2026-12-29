@@ -1,0 +1,1 @@
+{"at":"2026-12-27T07:05:05.621Z","candidate":"62a1d8f9d790ef6ec7464b8aada05368ab75b8ee","expected":"uat_compat_readonly_mysql","assigned":true,"tools":["lucy_catalog","connection_list","lucy_query","lucy_begin_question","lucy_continue_question"],"count":5}

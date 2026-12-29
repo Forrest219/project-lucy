@@ -260,6 +260,30 @@ describe("REQ-0171 T05 — composable ACL preparation port", () => {
     expect(acl.policyRoleGenerationMemoSizeForTests()).toBe(0);
   });
 
+  it("hot installs require the exact preceding policy and local generation, including ABA", async () => {
+    projectRoot = await makeProject();
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    const { acl } = await loadAcl();
+    const next = ACCESS_YAML.replace("value: East", "value: West");
+    await acl.commitSplitReadOnlyPolicy(ACCESS_YAML);
+    const a = acl.captureCommittedAclPreparation()!;
+    await acl.commitSplitReadOnlyPolicy(next);
+    const b = acl.captureCommittedAclPreparation()!;
+    expect(b.policyVersion).not.toBe(a.policyVersion);
+    acl.resetEffectivePolicyForTests();
+    expect(acl.installConfirmedAclPreparation(parse(ACCESS_YAML),a).ok).toBe(true);
+    const first = acl.captureAclPredecessor()!;
+    const refused = {ok:false,reason:"acl_preparation_stale_generation"};
+    expect(acl.installConfirmedAclPreparation(parse(next),b)).toEqual(refused);
+    expect(acl.installConfirmedAclPreparation(parse(next),b,{...first,policyVersion:""})).toEqual(refused);
+    expect(acl.installConfirmedAclPreparation(parse(next),b,{...first,policyVersion:b.policyVersion})).toEqual(refused);
+    expect(acl.installConfirmedAclPreparation(parse(next),b,first).ok).toBe(true);
+    expect(acl.installConfirmedAclPreparation(parse(ACCESS_YAML),a,first)).toEqual(refused);
+    expect(acl.installConfirmedAclPreparation(parse(ACCESS_YAML),a,acl.captureAclPredecessor()).ok).toBe(true);
+    expect(acl.installConfirmedAclPreparation(parse(next),b,first)).toEqual(refused);
+    expect(acl.getPolicyRuntimeStatus().policyVersion).toBe(a.policyVersion);
+  });
+
   it("a tampered config digest never publishes", async () => {
     projectRoot = await makeProject();
     process.env.KTX_PROJECT_ROOT = projectRoot;

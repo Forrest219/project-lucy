@@ -171,6 +171,7 @@ export function budgetScopeKey(identityKey: string, sessionId?: string | null): 
 
 /** D1：重查询主桶（次数／busy／query inflight）。 */
 const QUERY_TIER_TOOLS = new Set([
+  "data_api_run", "data_query_run",
   "lucy_query",
   "lucy_certified_route",
   "lucy_report_template",
@@ -178,6 +179,7 @@ const QUERY_TIER_TOOLS = new Set([
 
 /** D1：轻元数据／Wiki／Metric 独立窗计数（不占 calls／busy／query inflight）。 */
 const METADATA_TIER_TOOLS = new Set([
+  "data_schema_get",
   "lucy_read_source",
   "lucy_freshness",
   "lucy_explain_query",
@@ -194,7 +196,7 @@ const METADATA_TIER_TOOLS = new Set([
  * `lucy_certified_route`／`lucy_report_template` 仍属 query-tier，但只由旁路入口计费，
  * 不得再进本集合，否则会与旁路 double-charge（SC-36／SC-46）。
  */
-const DATA_TOOLS = new Set(["lucy_query", ...METADATA_TIER_TOOLS]);
+const DATA_TOOLS = new Set(["lucy_query", "data_api_run", "data_query_run", ...METADATA_TIER_TOOLS]);
 
 export type BudgetToolTier = "query" | "metadata" | "none";
 

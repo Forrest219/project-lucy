@@ -1,0 +1,53 @@
+{
+  "gitSha": "4fd02befa1fc6204fbef10249528ca705ace93c4",
+  "image": "sha256:d86eec8073752f77fc1db8a6c044fe3f06ddf90d0e67d18678d97ae2f12749d6",
+  "documents": {
+    "split-audit.jsonl": "617eeb35ed76c838fb3abb02c42c0fbdaa5b3fc1aac7b284c23dd415d35026e1",
+    "offline-export.jsonl": "328871319201c3a98d43d15f9910d3c4843d09d9c760ee060db7f2343c06ed11",
+    "shutdown.jsonl": "cf49371f536b67223909130047471cb13a88a1e64c6470a7302844df2085d1e0"
+  },
+  "rows": [
+    {
+      "n": 95,
+      "state": "intent",
+      "attempts": 1,
+      "row_count": null,
+      "digest": "eea3cb3fcfb2a747",
+      "preCrash": "2026-12-27T09:17:30.430Z",
+      "clientRecorded": "2026-12-27T09:17:30.567Z",
+      "restarted": "2026-12-27T09:17:38.391Z",
+      "ordinaryCheck": "2026-12-27T09:17:59.809Z",
+      "finalCheck": "2026-12-27T09:27:06.313Z",
+      "clientObservation": "request_failed_no_valid_result",
+      "correlation": "exclusive_request_and_qa_event",
+      "businessSends": [
+        1,
+        1
+      ],
+      "automaticReplayObserved": false,
+      "serverDelivery": "unresolved",
+      "action": "preserve_without_replay"
+    },
+    {
+      "n": 98,
+      "state": "prepared",
+      "attempts": 2,
+      "row_count": 2,
+      "digest": "60a66fd8f076fdee",
+      "preCrash": "2026-12-27T09:17:39.257Z",
+      "clientRecorded": "2026-12-27T09:17:39.352Z",
+      "restarted": "2026-12-27T09:17:47.952Z",
+      "ordinaryCheck": "2026-12-27T09:17:59.809Z",
+      "finalCheck": "2026-12-27T09:27:06.313Z",
+      "clientObservation": "two_expected_amounts",
+      "correlation": "client_and_journal_trace",
+      "businessSends": [
+        2,
+        2
+      ],
+      "automaticReplayObserved": false,
+      "serverDelivery": "unresolved",
+      "action": "preserve_without_replay"
+    }
+  ]
+}

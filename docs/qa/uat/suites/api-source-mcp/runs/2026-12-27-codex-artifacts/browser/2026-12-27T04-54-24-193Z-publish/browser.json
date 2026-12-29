@@ -1,0 +1,457 @@
+{
+  "phase": "publish",
+  "identity": "owner",
+  "startedAt": "2026-12-27T04:54:24.197Z",
+  "base": "http://127.0.0.1:55207",
+  "steps": [
+    {
+      "ids": [],
+      "name": "connections-ready",
+      "description": "导航至关键内容可见",
+      "path": "/connections",
+      "kind": "navigation",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 248,
+      "api_indexes": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "screenshot": "connections-ready.png"
+    },
+    {
+      "ids": [
+        "E1"
+      ],
+      "name": "E01-entry",
+      "description": "从数据库默认入口切换至 API 数据源，核对手工和导入操作",
+      "path": "/connections",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 848,
+      "api_indexes": [
+        15
+      ],
+      "screenshot": "E01-entry.png"
+    },
+    {
+      "ids": [
+        "E3"
+      ],
+      "name": "E03-busy",
+      "description": "仅延迟首个真实上传请求，核对解析中的重复提交保护",
+      "path": "/connections",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 17,
+      "api_indexes": [
+        16
+      ],
+      "screenshot": "E03-busy.png"
+    },
+    {
+      "ids": [
+        "E7"
+      ],
+      "name": "E07-partial",
+      "description": "放行真实请求，确认未导入项及原因",
+      "path": "/connections",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 27,
+      "api_indexes": [],
+      "screenshot": "E07-partial.png"
+    },
+    {
+      "ids": [
+        "E4"
+      ],
+      "name": "E04-invalid-path",
+      "description": "拒绝不合规路径，保留输入并可定位修正",
+      "path": "/connections",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 82,
+      "api_indexes": [
+        17
+      ],
+      "screenshot": "E04-invalid-path.png"
+    },
+    {
+      "ids": [
+        "E8"
+      ],
+      "name": "E08-draft",
+      "description": "更正路径并仅保存草稿",
+      "path": "/connections",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 109,
+      "api_indexes": [
+        18,
+        19
+      ],
+      "screenshot": "E08-draft.png"
+    },
+    {
+      "ids": [
+        "E8"
+      ],
+      "name": "E08-offline",
+      "description": "离线校验不生成试查证明",
+      "path": "/connections",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 107,
+      "api_indexes": [
+        20
+      ],
+      "screenshot": "E08-offline.png"
+    }
+  ],
+  "api": [
+    {
+      "start_ms": 1222,
+      "action": "login",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 28,
+      "api_ms": 18
+    },
+    {
+      "start_ms": 1477,
+      "action": "login",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 21,
+      "api_ms": 11
+    },
+    {
+      "start_ms": 1477,
+      "action": "login",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 22,
+      "api_ms": 11
+    },
+    {
+      "start_ms": 1579,
+      "action": "connections-ready",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 18,
+      "api_ms": 18
+    },
+    {
+      "start_ms": 1579,
+      "action": "connections-ready",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 10,
+      "api_ms": 11
+    },
+    {
+      "start_ms": 1579,
+      "action": "connections-ready",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 13,
+      "api_ms": 14
+    },
+    {
+      "start_ms": 1579,
+      "action": "connections-ready",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 13,
+      "api_ms": 13
+    },
+    {
+      "start_ms": 1579,
+      "action": "connections-ready",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 10,
+      "api_ms": 12
+    },
+    {
+      "start_ms": 1609,
+      "action": "connections-ready",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 9,
+      "api_ms": 7
+    },
+    {
+      "start_ms": 1609,
+      "action": "connections-ready",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 9,
+      "api_ms": 8
+    },
+    {
+      "start_ms": 1632,
+      "action": "connections-ready",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 66,
+      "api_ms": 69
+    },
+    {
+      "start_ms": 1632,
+      "action": "connections-ready",
+      "path": "/api/connections/lucy-ops/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 31,
+      "api_ms": 32
+    },
+    {
+      "start_ms": 1632,
+      "action": "connections-ready",
+      "path": "/api/connections/lucy-ops/discovery",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 34,
+      "api_ms": 36
+    },
+    {
+      "start_ms": 1633,
+      "action": "connections-ready",
+      "path": "/api/connections/lucy-ops/table-diff",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 68,
+      "api_ms": 70
+    },
+    {
+      "start_ms": 1633,
+      "action": "connections-ready",
+      "path": "/api/connections/lucy-ops/test",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 900,
+      "api_ms": 901
+    },
+    {
+      "start_ms": 1880,
+      "action": "E01-entry",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 6,
+      "api_ms": 7
+    },
+    {
+      "start_ms": 2770,
+      "action": "E03-busy",
+      "path": "/api/admin/api-sources/import",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 75,
+      "api_ms": 75
+    },
+    {
+      "start_ms": 3155,
+      "action": "E04-invalid-path",
+      "path": "/api/admin/api-sources/drafts",
+      "method": "POST",
+      "status": 422,
+      "completed_ms": 26,
+      "api_ms": 27
+    },
+    {
+      "start_ms": 3285,
+      "action": "E08-draft",
+      "path": "/api/admin/api-sources/drafts",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 34,
+      "api_ms": 31
+    },
+    {
+      "start_ms": 3319,
+      "action": "E08-draft",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 17,
+      "api_ms": 13
+    },
+    {
+      "start_ms": 3480,
+      "action": "E08-offline",
+      "path": "/api/admin/api-sources/d95fe31e-449a-4758-be6e-769043450c44/validate",
+      "method": "POST",
+      "status": 200,
+      "completed_ms": 30,
+      "api_ms": 29
+    },
+    {
+      "start_ms": 3646,
+      "action": "E08-trial",
+      "path": "/api/admin/api-sources/d95fe31e-449a-4758-be6e-769043450c44/validate",
+      "method": "POST",
+      "status": 422,
+      "completed_ms": 135,
+      "api_ms": 136
+    }
+  ],
+  "replay": [
+    {
+      "action": "connections-ready",
+      "method": "GET",
+      "endpoint": "/api/admin/api-sources",
+      "api_ms": 17,
+      "status": 200,
+      "success": true
+    },
+    {
+      "action": "E07-partial",
+      "method": "POST",
+      "endpoint": "/api/admin/api-sources/import",
+      "api_ms": 10,
+      "status": 200,
+      "success": true
+    },
+    {
+      "action": "E08-draft",
+      "method": "GET",
+      "endpoint": "/api/admin/api-sources",
+      "api_ms": 30,
+      "status": 200,
+      "success": true
+    },
+    {
+      "action": "E08-offline",
+      "method": "POST",
+      "endpoint": "/api/admin/api-sources/d95fe31e-449a-4758-be6e-769043450c44/validate",
+      "api_ms": 21,
+      "status": 200,
+      "success": true
+    }
+  ],
+  "faults": [],
+  "result": "FAIL",
+  "chrome": "159.0.8154.113",
+  "asset_id": "d95fe31e-449a-4758-be6e-769043450c44",
+  "failure": {
+    "action": "E08-trial",
+    "reason": "TimeoutError",
+    "line": "53",
+    "screenshot": "failure.png"
+  },
+  "completedAt": "2026-12-27T04:54:39.917Z"
+}

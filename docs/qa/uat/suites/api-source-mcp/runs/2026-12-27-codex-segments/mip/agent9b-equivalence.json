@@ -1,0 +1,107 @@
+{
+  "scope": "month_pair_and_manager_table_supplement_only",
+  "candidate": "4fd02befa1fc6204fbef10249528ca705ace93c4",
+  "fixtureDigest": "sha256:ed9c95a66361dca011cbf6bfc5d6dbfac3b039c94271877596309e6532dd37d1",
+  "originalReplaySha256": "5b2c36558605722a5bf3af5fbe3cb626e9b838deafba4644809ca180438c4345",
+  "originalStatus": "FAIL",
+  "verifiedSessions": 15,
+  "seedSha256": "1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+  "queriesSha256": "0d9f4dc337328e59ecaeb0ba43e3b4d49ae4c8667fb60330aed727589fb39f73",
+  "activeQueriesSha256": "ec60abc458d12ed98e808e95e51a1238347fc282b586353aed520e6796987b1b",
+  "agentSha256": "f31412e46091272cbd5edcfc84eec0452746c5c8114e8803de731523814b0210",
+  "progressSha256": "af415914ce8850c3173919bc959059f9396da6059e29b1ee5b36a5b81040e00d",
+  "questionBankSha256": "390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+  "scenarioSha256": "2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+  "samples": [
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "sample": 1,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "sample": 2,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "sample": 3,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "sample": 1,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "sample": 2,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "sample": 3,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "sample": 1,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "sample": 2,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "sample": 3,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "sample": 1,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "sample": 2,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "sample": 3,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "sample": 1,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "sample": 2,
+      "original": "FAIL",
+      "equivalents": []
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "sample": 3,
+      "original": "FAIL",
+      "equivalents": []
+    }
+  ]
+}

@@ -1,0 +1,388 @@
+{
+  "scope": "UAT-API-01/02/03/16 scoped observations, plus UAT-API-13 split sender probe. No suite verdict.",
+  "candidate": "8bfab388d464d1dcea957bdbe31f7b54bfdef7af",
+  "image": "sha256:dbaffd2533f16f4bbf0d679545b4a59a81a74cbfbefbeaa7f4e54f980c2f0a28",
+  "isolatedEnvironment": {
+    "project": "lucy0207gov",
+    "volume": "lucy0207gov_c3_data",
+    "webui": 55237,
+    "mcp": 57237,
+    "qa": 59237,
+    "cpu": 2,
+    "memory": "4Gi",
+    "node": "22.20.0",
+    "migration": "SQLite and existing YAML introduced with C2 before C4. Same volume for C4 ordinary, disabled, re-enabled, then first split WAL migration. No application source mounts on C4."
+  },
+  "priorFindings": [
+    "C1 initial legal YAML reused JS objects serialized as forbidden aliases. Reran with aliasDuplicateObjects:false.",
+    "C1 first valid trial did not complete TLS. The local LibreSSL generated identical CA and leaf CN. Renewed QA certificates with distinct subjects.",
+    "C1 ordinary completed, split initialization stayed policy_scope_unverified after the first role change. C1 plus mounted ACL-generation patch first hit a 503 on disable under host contention, then passed. Repeated on unmounted C4.",
+    "C2 restored probe attempted a connection before proxy readiness. C3 build log existed but the image was absent from the local image store. C3 not run.",
+    "C4 first off probe returned a transport TypeError when WebUI was ready before the MCP listener. The retry, then restored probe with both listeners ready passed."
+  ],
+  "observations": [
+    {
+      "mode": "ordinary",
+      "started": 1798348275168,
+      "proof": [
+        {
+          "stage": "UAT-API-01",
+          "label": "JSON/YAML equivalence, disabled writes, six rejected inputs",
+          "elapsed_ms": 2272,
+          "outbound": 0
+        },
+        {
+          "stage": "UAT-API-02",
+          "label": "operator, offline, mode, override, no proof",
+          "elapsed_ms": 2937,
+          "outbound": 0
+        },
+        {
+          "stage": "UAT-API-02",
+          "label": "missing isolation, no prefilter, wrong CIDR, scheme and TLS",
+          "elapsed_ms": 4529,
+          "outbound": 0
+        },
+        {
+          "stage": "UAT-API-02",
+          "label": "missing_proof",
+          "elapsed_ms": 4974,
+          "trial": 1,
+          "business": 0,
+          "writes": 0
+        },
+        {
+          "stage": "UAT-API-02",
+          "label": "wrong_proof",
+          "elapsed_ms": 5483,
+          "trial": 2,
+          "business": 0,
+          "writes": 0
+        },
+        {
+          "stage": "UAT-API-02",
+          "label": "echo",
+          "elapsed_ms": 5923,
+          "trial": 3,
+          "business": 0,
+          "writes": 0
+        },
+        {
+          "stage": "UAT-API-02",
+          "label": "foreign",
+          "elapsed_ms": 6580,
+          "trial": 4,
+          "business": 0,
+          "writes": 0
+        },
+        {
+          "stage": "UAT-API-02",
+          "label": "401",
+          "elapsed_ms": 7161,
+          "trial": 5,
+          "business": 0,
+          "writes": 0
+        },
+        {
+          "stage": "UAT-API-02",
+          "label": "redirect",
+          "elapsed_ms": 7598,
+          "trial": 6,
+          "business": 0,
+          "writes": 0
+        },
+        {
+          "stage": "UAT-API-02",
+          "label": "formal credential generation rechecked",
+          "elapsed_ms": 8471
+        },
+        {
+          "stage": "UAT-API-03",
+          "label": "single generation, stale preview, replay, actor-bound receipt",
+          "elapsed_ms": 10169,
+          "revision": "5"
+        },
+        {
+          "stage": "UAT-API-16",
+          "label": "fresh role, explicit grant, disable, rollback, stale grant denied, explicit regrant",
+          "elapsed_ms": 13708,
+          "revision": "7",
+          "requests": 11,
+          "trial": 9,
+          "business": 2,
+          "writes": 0
+        }
+      ]
+    },
+    {
+      "mode": "off",
+      "started": 1798348298934,
+      "proof": [
+        {
+          "stage": "preflight",
+          "label": "FAILED",
+          "elapsed_ms": 223,
+          "reason": "TypeError"
+        }
+      ]
+    },
+    {
+      "mode": "off",
+      "started": 1798348324947,
+      "proof": [
+        {
+          "stage": "preflight",
+          "label": "feature disabled, stale grant denied",
+          "elapsed_ms": 656,
+          "requests": 0
+        }
+      ]
+    },
+    {
+      "mode": "restored",
+      "started": 1798348338341,
+      "proof": [
+        {
+          "stage": "preflight",
+          "label": "re-enable stays quarantined",
+          "elapsed_ms": 165,
+          "requests": 0
+        }
+      ]
+    },
+    {
+      "mode": "split",
+      "started": 1798348351234,
+      "proof": [
+        {
+          "stage": "UAT-API-01",
+          "label": "JSON/YAML equivalence, disabled writes, six rejected inputs",
+          "elapsed_ms": 206,
+          "outbound": 0
+        },
+        {
+          "stage": "UAT-API-02",
+          "label": "operator, offline, mode, override, no proof",
+          "elapsed_ms": 347,
+          "outbound": 0
+        },
+        {
+          "stage": "UAT-API-02",
+          "label": "missing isolation, no prefilter, wrong CIDR, scheme and TLS",
+          "elapsed_ms": 1533,
+          "outbound": 0
+        },
+        {
+          "stage": "UAT-API-02",
+          "label": "missing_proof",
+          "elapsed_ms": 1797,
+          "trial": 1,
+          "business": 0,
+          "writes": 0
+        },
+        {
+          "stage": "UAT-API-02",
+          "label": "wrong_proof",
+          "elapsed_ms": 2068,
+          "trial": 2,
+          "business": 0,
+          "writes": 0
+        },
+        {
+          "stage": "UAT-API-02",
+          "label": "echo",
+          "elapsed_ms": 2356,
+          "trial": 3,
+          "business": 0,
+          "writes": 0
+        },
+        {
+          "stage": "UAT-API-02",
+          "label": "foreign",
+          "elapsed_ms": 2619,
+          "trial": 4,
+          "business": 0,
+          "writes": 0
+        },
+        {
+          "stage": "UAT-API-02",
+          "label": "401",
+          "elapsed_ms": 2878,
+          "trial": 5,
+          "business": 0,
+          "writes": 0
+        },
+        {
+          "stage": "UAT-API-02",
+          "label": "redirect",
+          "elapsed_ms": 3156,
+          "trial": 6,
+          "business": 0,
+          "writes": 0
+        },
+        {
+          "stage": "UAT-API-02",
+          "label": "formal credential generation rechecked",
+          "elapsed_ms": 3457
+        },
+        {
+          "stage": "UAT-API-03",
+          "label": "single generation, stale preview, replay, actor-bound receipt",
+          "elapsed_ms": 4208,
+          "revision": "9"
+        },
+        {
+          "stage": "UAT-API-16",
+          "label": "fresh role, explicit grant, disable, rollback, stale grant denied, explicit regrant",
+          "elapsed_ms": 5974,
+          "revision": "11",
+          "requests": 11,
+          "trial": 9,
+          "business": 2,
+          "writes": 0
+        }
+      ]
+    },
+    {
+      "mode": "interruption",
+      "started": 1798348357246,
+      "proof": [
+        {
+          "stage": "UAT-API-03",
+          "label": "interrupted protect",
+          "elapsed_ms": 3569,
+          "state": "active",
+          "version": 2
+        },
+        {
+          "stage": "UAT-API-03",
+          "label": "interrupted activate",
+          "elapsed_ms": 7830,
+          "state": "active",
+          "version": 3
+        }
+      ]
+    },
+    {
+      "mode": "expiry",
+      "started": 1798348380499,
+      "proof": [
+        {
+          "stage": "UAT-API-02",
+          "label": "waiting for actual proof age",
+          "elapsed_ms": 251,
+          "ttl_ms": 299988
+        },
+        {
+          "stage": "UAT-API-02",
+          "label": "FAILED",
+          "elapsed_ms": 301235,
+          "reason": "POST /api/admin/api-sources/[asset]/commit 409 VERSION_CONFLICT"
+        }
+      ]
+    },
+    {
+      "mode": "role",
+      "started": 1798348499295,
+      "proof": [
+        {
+          "stage": "UAT-API-13",
+          "label": "armed for next apiuitest commit",
+          "elapsed_ms": 126
+        },
+        {
+          "stage": "UAT-API-13",
+          "label": "split sender resumed",
+          "elapsed_ms": 21207,
+          "stall_ms": 6500
+        }
+      ]
+    },
+    {
+      "mode": "expiry",
+      "started": 1798348633043,
+      "proof": [
+        {
+          "stage": "UAT-API-02",
+          "label": "waiting for actual proof age",
+          "elapsed_ms": 156,
+          "ttl_ms": 47539
+        },
+        {
+          "stage": "UAT-API-02",
+          "label": "interrupted expire",
+          "elapsed_ms": 48745,
+          "state": "aborted",
+          "version": 2
+        }
+      ]
+    }
+  ],
+  "expiryContext": "A real 300000 ms trial started for the active load_5 revision before load-test identities were added. During the wait its impacted role set changed. The original harness retained a 409 VERSION_CONFLICT failure. Re-preview on the current impacted role set reused that same proof (47539 ms left) and held the sender through expiry. The admitted operation terminated as aborted. Verified unchanged prior version, exact receipt on replay and 409 for a new key. No application clock or database mutation.",
+  "authorityAfterRun": {
+    "expiry": {
+      "outcome": "aborted",
+      "proof_ttl_ms": 300000
+    },
+    "governance": {
+      "tables": [
+        "assets",
+        "proofs",
+        "previews",
+        "intents"
+      ],
+      "records": 49,
+      "credentialOrResultMarkerHits": 0,
+      "terminal": 20,
+      "unresolved": 0,
+      "auditQueue": 0
+    },
+    "wal": {
+      "acknowledged": 79,
+      "pending": 0,
+      "pendingGuards": 0
+    }
+  },
+  "scanScope": "Read-only checks on JSON data in assets/proofs/previews/intents used synthetic credential, origin, file reference, OpenAPI, result-row and decimal markers. The marker count is limited to these checks. No claim of whole filesystem coverage.",
+  "focusedChecks": {
+    "vitest": {
+      "files": 7,
+      "passed": 163,
+      "duration_s": 12.55
+    },
+    "tsc": "PASS",
+    "nodeDowngradeTests": "PASS"
+  },
+  "supplementalPostProbe": {
+    "read_only_evidence_absent": 422,
+    "database_alias_collision": 409,
+    "unapproved_post_trial": 422,
+    "unapproved_post_activation": 409,
+    "cleanup": "deleted",
+    "http_delta": 0,
+    "write_delta": 0
+  },
+  "downgradeCheck": {
+    "tool": "scripts/upgrade/check-api-source-downgrade.mjs",
+    "target": "8bfab388d464d1dcea957bdbe31f7b54bfdef7af",
+    "files": 13,
+    "exit": 0,
+    "simulatedLegacy": "2259a05281d60d9c8e2facbe8d2d9cf0b1a1126e",
+    "legacyExit": 2,
+    "notes": "Compose run --rm inspected the exact C4 candidate and compared it with 13 contract files archived from Git. Simulated legacy tree from Git lacked API module files and was blocked. No older build was started."
+  },
+  "cleanup": {
+    "composeDown": true,
+    "remainingProjectContainers": 0,
+    "retainedVolumes": [
+      "lucy0207gov_c3_data",
+      "lucy0207gov_lucy-sqlite-demo-data"
+    ]
+  },
+  "limitations": [
+    "The interrupted ACK probes pause a dedicated split sender. They do not simulate a power cut or filesystem loss.",
+    "No direct count of an external host after address change. CIDR, missing deployment isolation, insecure URL scheme and invalid TLS were tested against the isolated fixture.",
+    "The rejected POST in OpenAPI and unauthorized override were exercised. No separate QA-only administrator password was tried as a business credential.",
+    "Browser, Agent, SQLite controls, load and audit scans are separate evidence."
+  ]
+}

@@ -973,6 +973,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
           ...(user.delegated_from ? { delegated_from: user.delegated_from } : {}),
           // §5.2.1 unified write predicate over the verified projection
           // (disabled roles are projection-excluded, mirroring the kernel's view).
+          ...(roleIds.some(id => (config.roles?.[id]?.allow?.api_sources?.length ?? 0) > 0) ? {holdsApiAccess:true} : {}),
           holdsWaveAWrite: roleIds.length > 0
             ? roleSetHasControlPlaneWriteBinding(config, roleIds)
             : false,

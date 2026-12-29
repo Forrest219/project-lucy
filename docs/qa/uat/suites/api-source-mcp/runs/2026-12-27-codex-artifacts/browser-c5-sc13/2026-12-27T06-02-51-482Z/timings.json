@@ -1,0 +1,615 @@
+{
+  "candidate": "4ae1484091553691f1517444022fc68aa295809b",
+  "project": "lucy0207gov",
+  "base": "http://127.0.0.1:55237",
+  "reopen": false,
+  "started": "2026-12-27T06:02:51.482Z",
+  "status": "FAIL",
+  "chrome": "159.0.8154.113",
+  "steps": [
+    {
+      "name": "01-connection",
+      "started": "2026-12-27T06:02:53.141Z",
+      "before": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "after": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "ui_ms": 833,
+      "screenshot": "01-connection.png",
+      "apiIndexes": [
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ]
+    },
+    {
+      "name": "02-new",
+      "started": "2026-12-27T06:02:54.068Z",
+      "before": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "after": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "ui_ms": 813,
+      "screenshot": "02-new.png",
+      "apiIndexes": [
+        22,
+        23,
+        24
+      ]
+    },
+    {
+      "name": "03-save-draft",
+      "started": "2026-12-27T06:02:55.089Z",
+      "before": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "after": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "ui_ms": 58,
+      "screenshot": "03-save-draft.png",
+      "apiIndexes": [
+        25,
+        26
+      ]
+    },
+    {
+      "name": "04-trial",
+      "started": "2026-12-27T06:02:55.209Z",
+      "before": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "after": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "ui_ms": 128,
+      "screenshot": "04-trial.png",
+      "apiIndexes": [
+        27
+      ]
+    },
+    {
+      "name": "05-preview",
+      "started": "2026-12-27T06:02:55.396Z",
+      "before": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "after": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "ui_ms": 50,
+      "screenshot": "05-preview.png",
+      "apiIndexes": [
+        28
+      ]
+    },
+    {
+      "name": "06-publish",
+      "started": "2026-12-27T06:02:55.495Z",
+      "before": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "after": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "ui_ms": 575,
+      "screenshot": "06-publish.png",
+      "apiIndexes": [
+        29,
+        30
+      ]
+    },
+    {
+      "name": "07-empty-grant",
+      "started": "2026-12-27T06:02:56.177Z",
+      "before": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "after": {
+        "visible": true,
+        "focused": true,
+        "losses": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "ui_ms": 850,
+      "screenshot": "07-empty-grant.png",
+      "apiIndexes": [
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37
+      ]
+    }
+  ],
+  "api": [
+    {
+      "stage": "login",
+      "start": "2026-12-27T06:02:52.009Z",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "ms": 1
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T06:02:52.166Z",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "ms": 29
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T06:02:52.167Z",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 28
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T06:02:52.468Z",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 503,
+      "ms": 2
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T06:02:52.470Z",
+      "path": "/api/semantic-assets/publish-authority",
+      "method": "GET",
+      "status": 503,
+      "ms": 3
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T06:02:52.470Z",
+      "path": "/api/diff-summary",
+      "method": "GET",
+      "status": 503,
+      "ms": 3
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T06:02:52.470Z",
+      "path": "/api/admin/agents",
+      "method": "GET",
+      "status": 200,
+      "ms": 15
+    },
+    {
+      "stage": "login",
+      "start": "2026-12-27T06:02:52.470Z",
+      "path": "/api/eval/runs/summary",
+      "method": "GET",
+      "status": 503,
+      "ms": 3
+    },
+    {
+      "stage": "before",
+      "start": "2026-12-27T06:02:53.024Z",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "ms": 1
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T06:02:53.201Z",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "ms": 2
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T06:02:53.201Z",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "ms": 11
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T06:02:53.202Z",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 12
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T06:02:53.202Z",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 503,
+      "ms": 2
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T06:02:53.202Z",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 503,
+      "ms": 3
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T06:02:53.511Z",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 503,
+      "ms": 2
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T06:02:53.511Z",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 503,
+      "ms": 2
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T06:02:53.545Z",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 503,
+      "ms": 22
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T06:02:53.548Z",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 49
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T06:02:53.548Z",
+      "path": "/api/connections/lucy-ops/live-schemas",
+      "method": "GET",
+      "status": 200,
+      "ms": 23
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T06:02:53.549Z",
+      "path": "/api/connections/lucy-ops/discovery",
+      "method": "GET",
+      "status": 503,
+      "ms": 18
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T06:02:53.549Z",
+      "path": "/api/connections/lucy-ops/table-diff",
+      "method": "GET",
+      "status": 503,
+      "ms": 18
+    },
+    {
+      "stage": "01-connection",
+      "start": "2026-12-27T06:02:53.549Z",
+      "path": "/api/connections/lucy-ops/test",
+      "method": "POST",
+      "status": 503,
+      "ms": 18
+    },
+    {
+      "stage": "02-new",
+      "start": "2026-12-27T06:02:54.210Z",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "ms": 1
+    },
+    {
+      "stage": "02-new",
+      "start": "2026-12-27T06:02:54.550Z",
+      "path": "/api/catalog/reloads",
+      "method": "GET",
+      "status": 503,
+      "ms": 1
+    },
+    {
+      "stage": "02-new",
+      "start": "2026-12-27T06:02:54.550Z",
+      "path": "/api/admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 503,
+      "ms": 2
+    },
+    {
+      "stage": "03-save-draft",
+      "start": "2026-12-27T06:02:55.130Z",
+      "path": "/api/admin/api-sources/drafts",
+      "method": "POST",
+      "status": 200,
+      "ms": 12
+    },
+    {
+      "stage": "03-save-draft",
+      "start": "2026-12-27T06:02:55.142Z",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 13
+    },
+    {
+      "stage": "04-trial",
+      "start": "2026-12-27T06:02:55.244Z",
+      "path": "/api/admin/api-sources/[id]/validate",
+      "method": "POST",
+      "status": 200,
+      "ms": 63
+    },
+    {
+      "stage": "05-preview",
+      "start": "2026-12-27T06:02:55.427Z",
+      "path": "/api/admin/api-sources/[id]/preview",
+      "method": "POST",
+      "status": 200,
+      "ms": 9
+    },
+    {
+      "stage": "06-publish",
+      "start": "2026-12-27T06:02:55.527Z",
+      "path": "/api/admin/api-sources/[id]/commit",
+      "method": "POST",
+      "status": 200,
+      "ms": 535
+    },
+    {
+      "stage": "06-publish",
+      "start": "2026-12-27T06:02:56.062Z",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 27
+    },
+    {
+      "stage": "07-empty-grant",
+      "start": "2026-12-27T06:02:56.219Z",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "ms": 2
+    },
+    {
+      "stage": "07-empty-grant",
+      "start": "2026-12-27T06:02:56.521Z",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 503,
+      "ms": 8
+    },
+    {
+      "stage": "07-empty-grant",
+      "start": "2026-12-27T06:02:56.522Z",
+      "path": "/api/admin/roles/apiuifinal",
+      "method": "GET",
+      "status": 200,
+      "ms": 18
+    },
+    {
+      "stage": "07-empty-grant",
+      "start": "2026-12-27T06:02:56.522Z",
+      "path": "/api/connections",
+      "method": "GET",
+      "status": 200,
+      "ms": 15
+    },
+    {
+      "stage": "07-empty-grant",
+      "start": "2026-12-27T06:02:56.522Z",
+      "path": "/api/admin/mcp-tools",
+      "method": "GET",
+      "status": 200,
+      "ms": 18
+    },
+    {
+      "stage": "07-empty-grant",
+      "start": "2026-12-27T06:02:56.542Z",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 12
+    },
+    {
+      "stage": "07-empty-grant",
+      "start": "2026-12-27T06:02:56.574Z",
+      "path": "/api/admin/roles/apiuifinal/context-access",
+      "method": "GET",
+      "status": 200,
+      "ms": 15
+    },
+    {
+      "stage": "08-grant-preview",
+      "start": "2026-12-27T06:02:57.228Z",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "ms": 1
+    },
+    {
+      "stage": "08-grant-preview",
+      "start": "2026-12-27T06:02:57.244Z",
+      "path": "/api/admin/roles/apiuifinal",
+      "method": "PATCH",
+      "status": 200,
+      "ms": 161
+    }
+  ],
+  "replay": [
+    {
+      "stage": "before",
+      "path": "/api/admin/roles/apiuifinal",
+      "method": "GET",
+      "status": 200,
+      "ms": 6
+    },
+    {
+      "stage": "before",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 13
+    },
+    {
+      "stage": "03-save-draft",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 7
+    },
+    {
+      "stage": "06-publish",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "ms": 9
+    }
+  ],
+  "events": [],
+  "faults": [],
+  "receipts": [
+    {
+      "stage": "06-publish",
+      "status": "active",
+      "operationFingerprint": "a53bc24520c9a371"
+    }
+  ],
+  "mcp": [
+    {
+      "stage": "before",
+      "method": "initialize",
+      "ms": 13,
+      "status": 200,
+      "ok": true
+    },
+    {
+      "stage": "before",
+      "method": "notifications/initialized",
+      "ms": 11,
+      "status": 202,
+      "ok": true
+    },
+    {
+      "stage": "before",
+      "method": "tools/list",
+      "ms": 92,
+      "status": 200,
+      "ok": true
+    },
+    {
+      "stage": "published-not-granted",
+      "method": "tools/list",
+      "ms": 25,
+      "status": 200,
+      "ok": true
+    },
+    {
+      "stage": "published-not-granted",
+      "method": "tools/call",
+      "tool": "data_api_run",
+      "ms": 17,
+      "status": 200,
+      "ok": false
+    }
+  ],
+  "identity": {
+    "synthetic": true,
+    "alias": "apiuifinal"
+  },
+  "initialGrant": false,
+  "initialTool": false,
+  "published": {
+    "revision": "1",
+    "version": 2,
+    "fingerprint": "6e9c16e872e0d0f5"
+  },
+  "deltasBeforeGrant": {
+    "trial": 0,
+    "business": 0,
+    "writes": 0
+  },
+  "failure": {
+    "stage": "08-grant-preview",
+    "reason": "TypeError",
+    "line": "241"
+  },
+  "completed": "2026-12-27T06:02:57.419Z"
+}

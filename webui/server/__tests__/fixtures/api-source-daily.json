@@ -1,0 +1,24 @@
+{
+  "connection_id":"sales_live","source":"daily_net","target_id":"sales",
+  "method":"GET","path":"/sales/daily","owner":"Sales","version":"v1",
+  "read_only_evidence":"Sales read-only v1","reviewer":"Governance",
+  "parameters":[
+    {"name":"from_date","type":"date","in":"query","source":"user"},
+    {"name":"to_date","type":"date","in":"query","source":"user"},
+    {"name":"region","type":"string","in":"query","source":"policy"}
+  ],
+  "fields":[
+    {"name":"day","type":"date","label":"业务日"},
+    {"name":"net_amount","type":"decimal","label":"净销售额","unit":"元"},
+    {"name":"orders","type":"integer","label":"订单数","unit":"单"},
+    {"name":"estimated","type":"boolean","label":"暂估"},
+    {"name":"region","type":"string","label":"业务区域","internal":true}
+  ],
+  "grain":"day","keys":["day"],"scope_field":"region","timezone":"Asia/Shanghai",
+  "response":{"rows":"/data/rows","success":"/ok","success_value":true,"scope":"/meta/scope",
+    "complete":"/meta/complete","data_as_of":"/meta/data_as_of","missing_dates":"/meta/missing_dates"},
+  "trial":{"scope":"TEST","parameters":{"from_date":"2026-12-01","to_date":"2026-12-03"},
+    "proof_pointer":"/meta/executed_partition","proof_value":"synthetic-v1"},
+  "semantic":{"dimensions":["day"],"measures":["net_amount","orders"],"from":"from_date",
+    "to":"to_date","estimated":"estimated","max_days":31}
+}

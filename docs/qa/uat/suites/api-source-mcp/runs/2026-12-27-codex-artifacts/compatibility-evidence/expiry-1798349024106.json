@@ -1,0 +1,10 @@
+{
+  "candidate": "8bfab388d",
+  "alias": "apidual",
+  "caseId": "UAT-API-05",
+  "at": "2026-12-27T05:23:44.106Z",
+  "digest": "7229e494e59a31b6c27fa439a5053386a0db023ba0095bc0b2ee818601fa1456",
+  "cases": [],
+  "blocked": true,
+  "end": "2026-12-27T05:23:44.145Z"
+}

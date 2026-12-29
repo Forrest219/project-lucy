@@ -1,0 +1,335 @@
+{
+  "phase": "recover",
+  "identity": "owner",
+  "startedAt": "2026-12-27T05:12:58.194Z",
+  "base": "http://127.0.0.1:55237",
+  "steps": [
+    {
+      "ids": [
+        "E10"
+      ],
+      "name": "E10-split-role",
+      "description": "导航至关键内容可见",
+      "path": "/admin/roles/apiuitest",
+      "kind": "navigation",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 847,
+      "api_indexes": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "screenshot": "E10-split-role.png"
+    },
+    {
+      "ids": [
+        "E18"
+      ],
+      "name": "E18-split-preview",
+      "description": "拆分实例预览授权",
+      "path": "/admin/roles/apiuitest",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 114,
+      "api_indexes": [
+        10,
+        11
+      ],
+      "screenshot": "E18-split-preview.png"
+    },
+    {
+      "ids": [
+        "E16"
+      ],
+      "name": "E16-write-unknown",
+      "description": "真实写入后断开响应，保留操作号，禁止提前显示成功",
+      "path": "/admin/roles/apiuitest",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 344,
+      "api_indexes": [
+        12,
+        13
+      ],
+      "screenshot": "E16-write-unknown.png"
+    },
+    {
+      "ids": [
+        "E16",
+        "E15"
+      ],
+      "name": "E16-write-recovered",
+      "description": "按同一操作号核对后恢复，核对生效范围",
+      "path": "/admin/roles/apiuitest",
+      "kind": "action",
+      "before": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "after": {
+        "visibility": "visible",
+        "focused": true,
+        "width": 1920,
+        "height": 1080,
+        "focusLosses": 0
+      },
+      "ui_ms": 61,
+      "api_indexes": [
+        14,
+        15,
+        16,
+        17
+      ],
+      "screenshot": "E16-write-recovered.png"
+    }
+  ],
+  "api": [
+    {
+      "start_ms": 570,
+      "action": "login",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "completed_ms": 17,
+      "api_ms": 2
+    },
+    {
+      "start_ms": 752,
+      "action": "login",
+      "path": "/api/project",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 46,
+      "api_ms": 23
+    },
+    {
+      "start_ms": 752,
+      "action": "login",
+      "path": "/api/sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 198,
+      "api_ms": 173
+    },
+    {
+      "start_ms": 1093,
+      "action": "E10-split-role",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "completed_ms": 6,
+      "api_ms": 7
+    },
+    {
+      "start_ms": 1393,
+      "action": "E10-split-role",
+      "path": "/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "status": 503,
+      "completed_ms": 3,
+      "api_ms": 3
+    },
+    {
+      "start_ms": 1394,
+      "action": "E10-split-role",
+      "path": "/api/admin/roles/apiuitest",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 23,
+      "api_ms": 24
+    },
+    {
+      "start_ms": 1394,
+      "action": "E10-split-role",
+      "path": "/api/connections",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 10,
+      "api_ms": 10
+    },
+    {
+      "start_ms": 1394,
+      "action": "E10-split-role",
+      "path": "/api/admin/mcp-tools",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 22,
+      "api_ms": 22
+    },
+    {
+      "start_ms": 1421,
+      "action": "E10-split-role",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 5,
+      "api_ms": 6
+    },
+    {
+      "start_ms": 1450,
+      "action": "E10-split-role",
+      "path": "/api/admin/roles/apiuitest/context-access",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 6,
+      "api_ms": 6
+    },
+    {
+      "start_ms": 2085,
+      "action": "E18-split-preview",
+      "path": "/api/admin/roles/apiuitest",
+      "method": "PATCH",
+      "status": 200,
+      "completed_ms": 25,
+      "api_ms": 24
+    },
+    {
+      "start_ms": 2100,
+      "action": "E18-split-preview",
+      "path": "/api/branding",
+      "method": "GET",
+      "status": 503,
+      "completed_ms": 24,
+      "api_ms": 11
+    },
+    {
+      "start_ms": 2252,
+      "action": "E16-write-unknown",
+      "path": "/api/admin/roles/apiuitest",
+      "method": "PATCH",
+      "status": null,
+      "completed_ms": null,
+      "canceled": true
+    },
+    {
+      "start_ms": 2515,
+      "action": "E16-write-unknown",
+      "path": "/api/admin/access-write-status/9b3465d6-ae52-4355-9642-650984c62ecc",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 108,
+      "api_ms": 106
+    },
+    {
+      "start_ms": 2624,
+      "action": "E16-write-recovered",
+      "path": "/api/admin/roles/apiuitest",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 10,
+      "api_ms": 9
+    },
+    {
+      "start_ms": 2625,
+      "action": "E16-write-recovered",
+      "path": "/api/admin/roles/apiuitest/context-access",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 9,
+      "api_ms": 6
+    },
+    {
+      "start_ms": 2637,
+      "action": "E16-write-recovered",
+      "path": "/api/admin/authorization-summary/role/apiuitest",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 17,
+      "api_ms": 17
+    },
+    {
+      "start_ms": 2639,
+      "action": "E16-write-recovered",
+      "path": "/api/admin/api-sources",
+      "method": "GET",
+      "status": 200,
+      "completed_ms": 20,
+      "api_ms": 20
+    }
+  ],
+  "replay": [
+    {
+      "action": "dedicated-role",
+      "method": "POST",
+      "endpoint": "/api/admin/roles",
+      "api_ms": 193,
+      "status": 200,
+      "success": true
+    },
+    {
+      "action": "E16-write-recovered",
+      "method": "GET",
+      "endpoint": "/api/admin/access-write-status/9b3465d6-ae52-4355-9642-650984c62ecc",
+      "api_ms": 5,
+      "status": 200,
+      "success": true
+    },
+    {
+      "action": "E16-write-recovered",
+      "method": "GET",
+      "endpoint": "/api/admin/roles/apiuitest",
+      "api_ms": 4,
+      "status": 200,
+      "success": true
+    }
+  ],
+  "faults": [],
+  "result": "PASS",
+  "chrome": "159.0.8154.113",
+  "write": {
+    "operationId": "9b3465d6-ae52-4355-9642-650984c62ecc",
+    "api_ms": 261,
+    "status": 200,
+    "outcome": "committed",
+    "runtimeAck": true,
+    "policyRev": 6,
+    "responseDropped": true
+  },
+  "completedAt": "2026-12-27T05:13:00.935Z"
+}

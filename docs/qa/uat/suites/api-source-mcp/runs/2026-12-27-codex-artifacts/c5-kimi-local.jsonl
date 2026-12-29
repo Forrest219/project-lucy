@@ -1,0 +1,2 @@
+{"began":"2026-12-27T06:02:24.193Z","live":false,"preload":60,"upstream":60}
+{"local":true,"trace":[{"tool":"data_api_run","status":200,"stop":true,"continued":false,"truth":false},{"tool":"data_session_continue","status":200,"stop":false,"continued":true,"truth":false},{"tool":"data_api_run","status":200,"stop":false,"continued":false,"truth":true}]}

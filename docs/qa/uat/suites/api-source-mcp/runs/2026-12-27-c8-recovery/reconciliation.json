@@ -1,0 +1,53 @@
+{
+  "gitSha": "9be3846e0e97fe4fc5e24a26a13b4b75a7cf07f8",
+  "image": "sha256:16c6e35470d7b00f9be84241b9b4009156b1beea6aea8d56854ed4efee579654",
+  "documents": {
+    "split-audit.jsonl": "e2e03fd26b2fdcd4e12e70d16566ba970a6b67ae419122c3b5fba54ae6f8f14d",
+    "offline-export.jsonl": "1294fecb5ce4874af8849048f403d39c3d58537e4edc46a5b7c8df7bae62d54d",
+    "shutdown.jsonl": "c6fd7fb088491038a702fd99c7a88a1c93c5e65f2705c20253513b43ba6a8979"
+  },
+  "rows": [
+    {
+      "n": 95,
+      "state": "intent",
+      "attempts": 1,
+      "row_count": null,
+      "digest": "a776ef0d17469e64",
+      "preCrash": "2026-12-27T08:51:06.471Z",
+      "clientRecorded": "2026-12-27T08:51:06.798Z",
+      "restarted": "2026-12-27T08:51:20.097Z",
+      "ordinaryCheck": "2026-12-27T08:52:46.199Z",
+      "finalCheck": "2026-12-27T09:00:57.872Z",
+      "clientObservation": "request_failed_no_valid_result",
+      "correlation": "exclusive_request_order",
+      "businessSends": [
+        1,
+        1
+      ],
+      "automaticReplayObserved": false,
+      "serverDelivery": "unresolved",
+      "action": "preserve_without_replay"
+    },
+    {
+      "n": 98,
+      "state": "prepared",
+      "attempts": 2,
+      "row_count": 2,
+      "digest": "a8b1990d62316241",
+      "preCrash": "2026-12-27T08:51:22.926Z",
+      "clientRecorded": "2026-12-27T08:51:23.274Z",
+      "restarted": "2026-12-27T08:51:38.795Z",
+      "ordinaryCheck": "2026-12-27T08:52:46.199Z",
+      "finalCheck": "2026-12-27T09:00:57.872Z",
+      "clientObservation": "two_expected_amounts",
+      "correlation": "exclusive_request_order",
+      "businessSends": [
+        2,
+        2
+      ],
+      "automaticReplayObserved": false,
+      "serverDelivery": "unresolved",
+      "action": "preserve_without_replay"
+    }
+  ]
+}

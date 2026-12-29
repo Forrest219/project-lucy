@@ -1,0 +1,55 @@
+# Overlay only. Run scripts/uat/api-source-mcp/setup.mjs from the working tree first.
+x-fixture: &fixture
+  image: "${LUCY_SQLITE_DEMO_IMAGE:-project-lucy:sqlite-demo}"
+  user: "10001:10001"
+  entrypoint: ["node", "/fixture.mjs"]
+  restart: "no"
+  read_only: true
+  healthcheck:
+    disable: true
+
+services:
+  lucy:
+    cpus: "2.0"
+    mem_limit: 4g
+    environment:
+      LUCY_API_SOURCES_ENABLED: "${LUCY_API_SOURCES_ENABLED:-1}"
+      LUCY_API_TARGETS_FILE: /run/lucy-uat/targets.json
+    ports: !override
+      - "127.0.0.1:55207:5174"
+      - "127.0.0.1:57207:7879"
+    volumes:
+      - ../../inbox/uat-api-source-mcp/targets.json:/run/lucy-uat/targets.json:ro
+      - ../../inbox/uat-api-source-mcp/service-key:/run/lucy-uat/service-key:ro
+      - ../../inbox/uat-api-source-mcp/ca.pem:/run/lucy-uat/ca.pem:ro
+    depends_on:
+      api-source-origin:
+        condition: service_started
+
+  api-source-origin:
+    <<: *fixture
+    command: ["origin"]
+    volumes:
+      - ../../scripts/uat/api-source-mcp/fixture.mjs:/fixture.mjs:ro
+      - ../../inbox/uat-api-source-mcp/service.pem:/run/lucy-uat/service.pem:ro
+      - ../../inbox/uat-api-source-mcp/service.key:/run/lucy-uat/service.key:ro
+      - ../../inbox/uat-api-source-mcp/service-key:/run/lucy-uat/service-key:ro
+      - ../../inbox/uat-api-source-mcp/state:/state
+
+  api-source-qa:
+    <<: *fixture
+    command: ["qa"]
+    networks: [qa]
+    ports:
+      - "127.0.0.1:59207:8080"
+    volumes:
+      - ../../scripts/uat/api-source-mcp/fixture.mjs:/fixture.mjs:ro
+      - ../../inbox/uat-api-source-mcp/qa-key:/run/lucy-uat/qa-key:ro
+      - ../../inbox/uat-api-source-mcp/state:/state
+
+networks:
+  qa: {}
+
+secrets:
+  webui_bootstrap_token:
+    file: ../../inbox/uat-api-source-mcp/webui-bootstrap-token

@@ -1,0 +1,42 @@
+{
+  "mode": "gate",
+  "continuityMode": "http",
+  "baseUrl": "http://127.0.0.1:55217",
+  "startedAt": "2026-12-27T05:19:21.619Z",
+  "endedAt": "2026-12-27T05:22:25.927Z",
+  "verdict": "FAIL",
+  "sampleCount": 13,
+  "thresholds": {
+    "p99ThresholdMs": 250,
+    "p99Consecutive": 3,
+    "maxEventLoopMs": 1000
+  },
+  "continuityVerified": true,
+  "metrics": {
+    "httpErrors": 0,
+    "loginFailures": 0,
+    "restartSignals": 0,
+    "uncleanExitSignals": 0,
+    "continuityUnverifiedTicks": 0,
+    "observedProcessRunIds": [
+      "f33ba9b1-f407-4594-b6fd-7a9525b24776"
+    ],
+    "selfHealTriggers": 0,
+    "degradedTicks": 13,
+    "maxObservedP99Ms": 41.255,
+    "maxObservedEventLoopMs": 1867.514,
+    "maxConsecutiveP99Breach": 0
+  },
+  "violations": [
+    {
+      "rule": "event_loop_max",
+      "ts": "2026-12-27T05:22:07.222Z",
+      "detail": "单次 max=1867.514ms > 1000ms"
+    },
+    {
+      "rule": "event_loop_max",
+      "ts": "2026-12-27T05:22:22.254Z",
+      "detail": "单次 max=1867.514ms > 1000ms"
+    }
+  ]
+}

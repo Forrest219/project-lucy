@@ -1,0 +1,633 @@
+{
+  "status": "FAIL",
+  "fixtureDigest": "sha256:ed9c95a66361dca011cbf6bfc5d6dbfac3b039c94271877596309e6532dd37d1",
+  "runId": "api-0207-pr-edc3f363-a505-4c38-9671-967cb27bf51d",
+  "candidate": "9be3846e0e97fe4fc5e24a26a13b4b75a7cf07f8",
+  "client": "claude:2.1.346 (Claude Code)",
+  "model": "model:DeepSeek-Flash",
+  "originalStatus": "BLOCKED",
+  "agentSha256": "87cf9114c091e7ff46996e1323975d8a099fea74f28ed6c5fbd454e4ea9cdd71",
+  "progressSha256": "7a6b9ca986e225fb464dc183840aca3de1c9edbf34249e40fab12cd42e3f7d3c",
+  "questionBankSha256": "390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+  "scenarioSha256": "2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+  "seedSha256": "1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+  "queriesSha256": "0d9f4dc337328e59ecaeb0ba43e3b4d49ae4c8667fb60330aed727589fb39f73",
+  "verifiedSessions": 15,
+  "attempts": [
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "sample": 1,
+      "questionRef": "QB-BIZ-01",
+      "calls": 4,
+      "journeyWallClockMs": 11889.049958000001,
+      "maxTurnMs": 11889.049958000001,
+      "turnTimes": [
+        11889.049958000001
+      ],
+      "sourceSha256": "0de6e0e9180cbdbd8e1e616578f16e6a13cfb6b47c2741e380beda85210fc4f4",
+      "toolErrors": 1,
+      "queryFeedback": [
+        {
+          "input": 1
+        }
+      ],
+      "rejectedPlaceholders": 0,
+      "turnCounts": [
+        [
+          2,
+          1,
+          1
+        ]
+      ],
+      "outcome": "FAIL",
+      "failures": [
+        "total_query"
+      ],
+      "absent": []
+    },
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "sample": 2,
+      "questionRef": "QB-BIZ-01",
+      "calls": 4,
+      "journeyWallClockMs": 11919.115542000001,
+      "maxTurnMs": 11919.115542000001,
+      "turnTimes": [
+        11919.115542000001
+      ],
+      "sourceSha256": "7a988d3e16ca6420514a4b9928eacfe6b043c20b052ab1b11205bc32bb2be1d0",
+      "toolErrors": 1,
+      "queryFeedback": [
+        {
+          "input": 1
+        }
+      ],
+      "rejectedPlaceholders": 0,
+      "turnCounts": [
+        [
+          2,
+          1,
+          1
+        ]
+      ],
+      "outcome": "FAIL",
+      "failures": [
+        "total_query"
+      ],
+      "absent": []
+    },
+    {
+      "scenarioId": "SIMPLE_WARM",
+      "sample": 3,
+      "questionRef": "QB-BIZ-01",
+      "calls": 4,
+      "journeyWallClockMs": 12495.379709000004,
+      "maxTurnMs": 12495.379709000004,
+      "turnTimes": [
+        12495.379709000004
+      ],
+      "sourceSha256": "27ae012dee60db10796c813d14f769e7b9247b1f3e4f8d3f3c8ed0008de4649b",
+      "toolErrors": 1,
+      "queryFeedback": [
+        {
+          "input": 1
+        }
+      ],
+      "rejectedPlaceholders": 0,
+      "turnCounts": [
+        [
+          2,
+          1,
+          1
+        ]
+      ],
+      "outcome": "FAIL",
+      "failures": [
+        "total_query"
+      ],
+      "absent": []
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "sample": 1,
+      "questionRef": "QB-FOLLOW-01",
+      "calls": 8,
+      "journeyWallClockMs": 40215.669875,
+      "maxTurnMs": 14551.233583000001,
+      "turnTimes": [
+        14551.233583000001,
+        12222.016541999998,
+        13442.419750000001
+      ],
+      "sourceSha256": "9f1ea84508aab1162397dbf43759ba836b5034678562d11321bbbbdbc688558f",
+      "toolErrors": 2,
+      "queryFeedback": [
+        {
+          "input": 1
+        },
+        {},
+        {
+          "other": 1
+        }
+      ],
+      "rejectedPlaceholders": 0,
+      "turnCounts": [
+        [
+          2,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          2,
+          1,
+          1
+        ]
+      ],
+      "outcome": "FAIL",
+      "failures": [
+        "november_query",
+        "december_query",
+        "mom_answer"
+      ],
+      "absent": []
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "sample": 2,
+      "questionRef": "QB-FOLLOW-01",
+      "calls": 7,
+      "journeyWallClockMs": 27616.703208999985,
+      "maxTurnMs": 14450.848083999997,
+      "turnTimes": [
+        14450.848083999997,
+        7777.259582999992,
+        5388.5955419999955
+      ],
+      "sourceSha256": "f341da5f9abdc9d65900d06bb9421f484dfa036ee4bc4ab4f23ea040747cb710",
+      "toolErrors": 1,
+      "queryFeedback": [
+        {
+          "input": 1
+        },
+        {},
+        {}
+      ],
+      "rejectedPlaceholders": 0,
+      "turnCounts": [
+        [
+          2,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "outcome": "FAIL",
+      "failures": [
+        "november_query",
+        "december_query",
+        "mom_answer"
+      ],
+      "absent": []
+    },
+    {
+      "scenarioId": "FOLLOW_WARM",
+      "sample": 3,
+      "questionRef": "QB-FOLLOW-01",
+      "calls": 7,
+      "journeyWallClockMs": 35340.76104299999,
+      "maxTurnMs": 25409.995334000007,
+      "turnTimes": [
+        25409.995334000007,
+        4496.256999999998,
+        5434.508708999987
+      ],
+      "sourceSha256": "820e59bab48f65ebfd57723e5afc3e96c9b2cd58be6ee952d39a6d366dc92ce0",
+      "toolErrors": 3,
+      "queryFeedback": [
+        {
+          "other": 1,
+          "execution_failed": 2
+        },
+        {},
+        {}
+      ],
+      "rejectedPlaceholders": 0,
+      "turnCounts": [
+        [
+          4,
+          3,
+          1
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "outcome": "FAIL",
+      "failures": [
+        "november_query",
+        "december_query",
+        "mom_answer"
+      ],
+      "absent": []
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "sample": 1,
+      "questionRef": "QB-FOLLOW-02",
+      "calls": 6,
+      "journeyWallClockMs": 24595.96433299998,
+      "maxTurnMs": 11350.904999999999,
+      "turnTimes": [
+        11350.904999999999,
+        6075.915749999986,
+        7169.143582999997
+      ],
+      "sourceSha256": "1e77e511ad1f9e496aa71a99abf230494e44e75e55f019f873486f91a423beb8",
+      "toolErrors": 1,
+      "queryFeedback": [
+        {
+          "input": 1
+        },
+        {},
+        {}
+      ],
+      "rejectedPlaceholders": 0,
+      "turnCounts": [
+        [
+          2,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ]
+      ],
+      "outcome": "FAIL",
+      "failures": [
+        "november_query",
+        "region_query",
+        "margin_query"
+      ],
+      "absent": []
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "sample": 2,
+      "questionRef": "QB-FOLLOW-02",
+      "calls": 7,
+      "journeyWallClockMs": 26318.302917000023,
+      "maxTurnMs": 13232.713583000004,
+      "turnTimes": [
+        13232.713583000004,
+        6399.513875000004,
+        6686.075459000014
+      ],
+      "sourceSha256": "defecb3ad8353e9fc56227f26ff4f4dbeb4bc7dbdaddb7ecdbfe6835f9be37dd",
+      "toolErrors": 1,
+      "queryFeedback": [
+        {
+          "input": 1
+        },
+        {},
+        {}
+      ],
+      "rejectedPlaceholders": 0,
+      "turnCounts": [
+        [
+          2,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ]
+      ],
+      "outcome": "FAIL",
+      "failures": [
+        "november_query",
+        "region_query",
+        "margin_query"
+      ],
+      "absent": []
+    },
+    {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "sample": 3,
+      "questionRef": "QB-FOLLOW-02",
+      "calls": 7,
+      "journeyWallClockMs": 26550.39849999998,
+      "maxTurnMs": 11128.387583000003,
+      "turnTimes": [
+        11128.387583000003,
+        7038.939999999973,
+        8383.070917000005
+      ],
+      "sourceSha256": "05f886fa1d67ca8cb47b455d5b565df0dc78a9fe0c07d8ca622288eb6526dcb9",
+      "toolErrors": 1,
+      "queryFeedback": [
+        {
+          "input": 1
+        },
+        {},
+        {}
+      ],
+      "rejectedPlaceholders": 0,
+      "turnCounts": [
+        [
+          2,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ]
+      ],
+      "outcome": "FAIL",
+      "failures": [
+        "november_query",
+        "region_query",
+        "margin_query"
+      ],
+      "absent": []
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "sample": 1,
+      "questionRef": "QB-FOLLOW-03",
+      "calls": 15,
+      "journeyWallClockMs": 51645.125084,
+      "maxTurnMs": 23965.267499999987,
+      "turnTimes": [
+        12081.614541999996,
+        23965.267499999987,
+        15598.243042000016
+      ],
+      "sourceSha256": "e1dcf08a3e99b925b2ab8e8cbef7e523cf4921c530c09ee25c9cb66c70708d9f",
+      "toolErrors": 2,
+      "queryFeedback": [
+        {
+          "input": 1
+        },
+        {
+          "input": 1
+        },
+        {}
+      ],
+      "rejectedPlaceholders": 0,
+      "turnCounts": [
+        [
+          2,
+          1,
+          1
+        ],
+        [
+          5,
+          1,
+          4
+        ],
+        [
+          3,
+          0,
+          3
+        ]
+      ],
+      "outcome": "FAIL",
+      "failures": [
+        "sales_query",
+        "returns_query",
+        "return_manager_query"
+      ],
+      "absent": []
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "sample": 2,
+      "questionRef": "QB-FOLLOW-03",
+      "calls": 13,
+      "journeyWallClockMs": 69522.60366700002,
+      "maxTurnMs": 38573.25012500002,
+      "turnTimes": [
+        11110.692291999992,
+        38573.25012500002,
+        19838.661250000005
+      ],
+      "sourceSha256": "2db97d013038a2958cd80d8ac6262150e80ea67ac74f5ef55c8ddd20cfcb6caa",
+      "toolErrors": 3,
+      "queryFeedback": [
+        {
+          "input": 1
+        },
+        {
+          "execution_failed": 2
+        },
+        {}
+      ],
+      "rejectedPlaceholders": 0,
+      "turnCounts": [
+        [
+          2,
+          1,
+          1
+        ],
+        [
+          5,
+          2,
+          3
+        ],
+        [
+          2,
+          0,
+          2
+        ]
+      ],
+      "outcome": "FAIL",
+      "failures": [
+        "sales_query",
+        "returns_query",
+        "return_manager_query"
+      ],
+      "absent": []
+    },
+    {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "sample": 3,
+      "questionRef": "QB-FOLLOW-03",
+      "calls": 14,
+      "journeyWallClockMs": 76704.21116499999,
+      "maxTurnMs": 36304.603040999966,
+      "turnTimes": [
+        9244.112415999989,
+        31155.49570800003,
+        36304.603040999966
+      ],
+      "sourceSha256": "c9f5c4cdf1834131c955c8f852085963b3237086f106b18853a99ea719c0da97",
+      "toolErrors": 1,
+      "queryFeedback": [
+        {
+          "input": 1
+        },
+        {},
+        {}
+      ],
+      "rejectedPlaceholders": 0,
+      "turnCounts": [
+        [
+          2,
+          1,
+          1
+        ],
+        [
+          4,
+          0,
+          4
+        ],
+        [
+          4,
+          0,
+          4
+        ]
+      ],
+      "outcome": "FAIL",
+      "failures": [
+        "sales_query",
+        "returns_query",
+        "return_manager_query"
+      ],
+      "absent": []
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "sample": 1,
+      "questionRef": "QB-JOIN-01",
+      "calls": 5,
+      "journeyWallClockMs": 13195.216541000002,
+      "maxTurnMs": 13195.216541000002,
+      "turnTimes": [
+        13195.216541000002
+      ],
+      "sourceSha256": "b5770f51d511305d8a2ba4375efab02069f52e3919c74e44c2bcbb7a778edfb7",
+      "toolErrors": 1,
+      "queryFeedback": [
+        {
+          "other": 1
+        }
+      ],
+      "rejectedPlaceholders": 0,
+      "turnCounts": [
+        [
+          2,
+          1,
+          1
+        ]
+      ],
+      "outcome": "FAIL",
+      "failures": [
+        "manager_query"
+      ],
+      "absent": []
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "sample": 2,
+      "questionRef": "QB-JOIN-01",
+      "calls": 7,
+      "journeyWallClockMs": 31003.77454100002,
+      "maxTurnMs": 31003.77454100002,
+      "turnTimes": [
+        31003.77454100002
+      ],
+      "sourceSha256": "ed571a8a731ef9ae0ea30722d05547b703c2f2fdedd942d6edb3f647099a9462",
+      "toolErrors": 6,
+      "queryFeedback": [
+        {}
+      ],
+      "rejectedPlaceholders": 0,
+      "turnCounts": [
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "outcome": "FAIL",
+      "failures": [
+        "manager_answer",
+        "manager_query"
+      ],
+      "absent": []
+    },
+    {
+      "scenarioId": "JOIN_WARM",
+      "sample": 3,
+      "questionRef": "QB-JOIN-01",
+      "calls": 8,
+      "journeyWallClockMs": 15818.036915999954,
+      "maxTurnMs": 15818.036915999954,
+      "turnTimes": [
+        15818.036915999954
+      ],
+      "sourceSha256": "c66fd99203e8f756326637fb3fbb0f7c2deb80f39e226481eb89fa93d71c48b7",
+      "toolErrors": 2,
+      "queryFeedback": [
+        {
+          "input": 2
+        }
+      ],
+      "rejectedPlaceholders": 0,
+      "turnCounts": [
+        [
+          4,
+          2,
+          2
+        ]
+      ],
+      "outcome": "FAIL",
+      "failures": [
+        "manager_query"
+      ],
+      "absent": []
+    }
+  ]
+}

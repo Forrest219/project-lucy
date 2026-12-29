@@ -1,0 +1,208 @@
+TAP version 13
+# Subtest: MCP contract smoke passes against a contract-compatible proxy
+ok 1 - MCP contract smoke passes against a contract-compatible proxy
+  ---
+  duration_ms: 143.403708
+  type: 'test'
+  ...
+# Subtest: MCP contract smoke accepts current AbsoluteDeny and question budget concurrency reasons (access_denied)
+ok 2 - MCP contract smoke accepts current AbsoluteDeny and question budget concurrency reasons (access_denied)
+  ---
+  duration_ms: 145.62275
+  type: 'test'
+  ...
+# Subtest: MCP contract smoke accepts current AbsoluteDeny and question budget concurrency reasons (budget_json)
+ok 3 - MCP contract smoke accepts current AbsoluteDeny and question budget concurrency reasons (budget_json)
+  ---
+  duration_ms: 145.240292
+  type: 'test'
+  ...
+# Subtest: MCP contract smoke fails closed when AbsoluteDeny names a different tool than the probe
+ok 4 - MCP contract smoke fails closed when AbsoluteDeny names a different tool than the probe
+  ---
+  duration_ms: 172.275792
+  type: 'test'
+  ...
+# Subtest: MCP contract smoke fails closed when explain omits its non-execution contract
+ok 5 - MCP contract smoke fails closed when explain omits its non-execution contract
+  ---
+  duration_ms: 135.786917
+  type: 'test'
+  ...
+# Subtest: MCP contract smoke fails closed when Lucy query metadata lacks provenance
+ok 6 - MCP contract smoke fails closed when Lucy query metadata lacks provenance
+  ---
+  duration_ms: 201.453916
+  type: 'test'
+  ...
+# Subtest: MCP contract smoke fails closed when an R1 tool schema omits required fields
+ok 7 - MCP contract smoke fails closed when an R1 tool schema omits required fields
+  ---
+  duration_ms: 168.524584
+  type: 'test'
+  ...
+# Subtest: MCP contract smoke fails closed when Lucy metadata is missing
+ok 8 - MCP contract smoke fails closed when Lucy metadata is missing
+  ---
+  duration_ms: 895.453583
+  type: 'test'
+  ...
+# Subtest: MCP contract smoke fails closed when Lucy metadata has the wrong contract
+ok 9 - MCP contract smoke fails closed when Lucy metadata has the wrong contract
+  ---
+  duration_ms: 164.678833
+  type: 'test'
+  ...
+# Subtest: MCP contract smoke fails closed when a required R1 tool is absent
+ok 10 - MCP contract smoke fails closed when a required R1 tool is absent
+  ---
+  duration_ms: 161.446875
+  type: 'test'
+  ...
+# Subtest: MCP contract smoke fails closed when upstream semantic tools are exposed
+ok 11 - MCP contract smoke fails closed when upstream semantic tools are exposed
+  ---
+  duration_ms: 143.926792
+  type: 'test'
+  ...
+# Subtest: MCP contract smoke fails closed when non-R1 tools are exposed
+ok 12 - MCP contract smoke fails closed when non-R1 tools are exposed
+  ---
+  duration_ms: 125.770666
+  type: 'test'
+  ...
+# Subtest: MCP contract smoke fails closed when concurrency guardrail metadata is missing
+ok 13 - MCP contract smoke fails closed when concurrency guardrail metadata is missing
+  ---
+  duration_ms: 142.885291
+  type: 'test'
+  ...
+# Subtest: MCP contract smoke fails closed when concurrency guardrail does not reject excess queries
+ok 14 - MCP contract smoke fails closed when concurrency guardrail does not reject excess queries
+  ---
+  duration_ms: 146.327875
+  type: 'test'
+  ...
+# Subtest: MCP contract smoke fails closed when raw SQL rejection reason is not a guardrail reason
+ok 15 - MCP contract smoke fails closed when raw SQL rejection reason is not a guardrail reason
+  ---
+  duration_ms: 172.614
+  type: 'test'
+  ...
+# Subtest: MCP contract smoke fails closed when runtime argument validation is missing
+ok 16 - MCP contract smoke fails closed when runtime argument validation is missing
+  ---
+  duration_ms: 215.022292
+  type: 'test'
+  ...
+# Subtest: live MCP envelope: structured driver denial and paired controls
+ok 17 - live MCP envelope: structured driver denial and paired controls
+  ---
+  duration_ms: 193.07475
+  type: 'test'
+  ...
+# Subtest: live MCP envelope: row-bearing negative results
+ok 18 - live MCP envelope: row-bearing negative results
+  ---
+  duration_ms: 137.50125
+  type: 'test'
+  ...
+# Subtest: live MCP envelope: success with error-like payload
+ok 19 - live MCP envelope: success with error-like payload
+  ---
+  duration_ms: 150.062708
+  type: 'test'
+  ...
+# Subtest: live MCP envelope: blanket rejection of valid arguments
+ok 20 - live MCP envelope: blanket rejection of valid arguments
+  ---
+  duration_ms: 184.866917
+  type: 'test'
+  ...
+# Subtest: live MCP envelope: different invalid parameter
+ok 21 - live MCP envelope: different invalid parameter
+  ---
+  duration_ms: 141.6365
+  type: 'test'
+  ...
+# Subtest: live MCP envelope: unrecognized driver reason
+ok 22 - live MCP envelope: unrecognized driver reason
+  ---
+  duration_ms: 136.9455
+  type: 'test'
+  ...
+# Subtest: live MCP envelope: rejected notification
+ok 23 - live MCP envelope: rejected notification
+  ---
+  duration_ms: 93.846041
+  type: 'test'
+  ...
+# Subtest: live MCP envelope: foreign response ID
+ok 24 - live MCP envelope: foreign response ID
+  ---
+  duration_ms: 127.234
+  type: 'test'
+  ...
+# Subtest: r1-frozen-v1 manifest pins exact 6 tools and legacy header
+ok 25 - r1-frozen-v1 manifest pins exact 6 tools and legacy header
+  ---
+  duration_ms: 1.998917
+  type: 'test'
+  ...
+# Subtest: current-v1 manifest has 8-12 orthogonal representative cases
+ok 26 - current-v1 manifest has 8-12 orthogonal representative cases
+  ---
+  duration_ms: 0.244292
+  type: 'test'
+  ...
+# Subtest: evaluateExactToolSurface rejects missing, extra, duplicate, and forbidden tools
+ok 27 - evaluateExactToolSurface rejects missing, extra, duplicate, and forbidden tools
+  ---
+  duration_ms: 0.839666
+  type: 'test'
+  ...
+# Subtest: validateProfileSmokeEvidence enforces fail-closed PASS / FAIL / BLOCKED and legacy reader isolation
+ok 28 - validateProfileSmokeEvidence enforces fail-closed PASS / FAIL / BLOCKED and legacy reader isolation
+  ---
+  duration_ms: 0.736917
+  type: 'test'
+  ...
+# Subtest: unknown, scoped, structured and driver-specific denials cannot leak response text
+ok 29 - unknown, scoped, structured and driver-specific denials cannot leak response text
+  ---
+  duration_ms: 2.691083
+  type: 'test'
+  ...
+# Subtest: original preserves responses and only the unique control changes overlapping IDs
+ok 30 - original preserves responses and only the unique control changes overlapping IDs
+  ---
+  duration_ms: 19.558875
+  type: 'test'
+  ...
+# Subtest: unique_parallel preserves responses and only the unique control changes overlapping IDs
+ok 31 - unique_parallel preserves responses and only the unique control changes overlapping IDs
+  ---
+  duration_ms: 0.620791
+  type: 'test'
+  ...
+# Subtest: a transport error rethrows the original error but reports only its class
+ok 32 - a transport error rethrows the original error but reports only its class
+  ---
+  duration_ms: 0.237541
+  type: 'test'
+  ...
+# Subtest: both observation modes retain unique IDs generated by the real smoke
+ok 33 - both observation modes retain unique IDs generated by the real smoke
+  ---
+  duration_ms: 0.329916
+  type: 'test'
+  ...
+1..33
+# tests 33
+# suites 0
+# pass 33
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4529.072625

@@ -1,0 +1,2640 @@
+TAP version 13
+# Subtest: computeTurnMilestones (Spec §4.2)
+    # Subtest: tool + content events give an observed first response and a real first token
+    ok 1 - tool + content events give an observed first response and a real first token
+      ---
+      duration_ms: 7.412334
+      type: 'test'
+      ...
+    # Subtest: first token is never fabricated from initialize/session or tool events
+    ok 2 - first token is never fabricated from initialize/session or tool events
+      ---
+      duration_ms: 0.224292
+      type: 'test'
+      ...
+    # Subtest: host exposing only the final answer is coarse and equals the final answer
+    ok 3 - host exposing only the final answer is coarse and equals the final answer
+      ---
+      duration_ms: 0.069334
+      type: 'test'
+      ...
+    # Subtest: adapter without any streaming events falls back to the coarse final answer
+    ok 4 - adapter without any streaming events falls back to the coarse final answer
+      ---
+      duration_ms: 0.050209
+      type: 'test'
+      ...
+    # Subtest: turn without a final answer keeps the wall clock and reports no final answer
+    ok 5 - turn without a final answer keeps the wall clock and reports no final answer
+      ---
+      duration_ms: 0.051708
+      type: 'test'
+      ...
+    # Subtest: unobservable milestones are the literal not_available, never 0 (D14)
+    ok 6 - unobservable milestones are the literal not_available, never 0 (D14)
+      ---
+      duration_ms: 0.048833
+      type: 'test'
+      ...
+    1..6
+ok 1 - computeTurnMilestones (Spec §4.2)
+  ---
+  duration_ms: 8.369542
+  type: 'suite'
+  ...
+# Subtest: P1-54 oracle validity checker
+    # Subtest: exact oracle passes when every expected value appears in the final answer
+    ok 1 - exact oracle passes when every expected value appears in the final answer
+      ---
+      duration_ms: 0.359625
+      type: 'test'
+      ...
+    # Subtest: exact oracle accepts 万-scaled statements of the gold value
+    ok 2 - exact oracle accepts 万-scaled statements of the gold value
+      ---
+      duration_ms: 0.179542
+      type: 'test'
+      ...
+    # Subtest: wrong answer is wrong, not unknown and not correct
+    ok 3 - wrong answer is wrong, not unknown and not correct
+      ---
+      duration_ms: 0.141417
+      type: 'test'
+      ...
+    # Subtest: unsupported oracle kinds are unknown (never guessed)
+    ok 4 - unsupported oracle kinds are unknown (never guessed)
+      ---
+      duration_ms: 0.153042
+      type: 'test'
+      ...
+    # Subtest: empty final answer is wrong even when the tool result carries the gold values
+    ok 5 - empty final answer is wrong even when the tool result carries the gold values
+      ---
+      duration_ms: 0.041417
+      type: 'test'
+      ...
+    # Subtest: result oracle matches tool payloads containing every expected value
+    ok 6 - result oracle matches tool payloads containing every expected value
+      ---
+      duration_ms: 0.136834
+      type: 'test'
+      ...
+    1..6
+ok 2 - P1-54 oracle validity checker
+  ---
+  duration_ms: 1.154
+  type: 'suite'
+  ...
+# Subtest: planScenarioAttempts (D6)
+    # Subtest: formal agent floor plans >= 20 attempts per scenario by default
+    ok 1 - formal agent floor plans >= 20 attempts per scenario by default
+      ---
+      duration_ms: 0.094417
+      type: 'test'
+      ...
+    # Subtest: explicit samples override but never below 1
+    ok 2 - explicit samples override but never below 1
+      ---
+      duration_ms: 0.04275
+      type: 'test'
+      ...
+    1..2
+ok 3 - planScenarioAttempts (D6)
+  ---
+  duration_ms: 0.167459
+  type: 'suite'
+  ...
+# Subtest: resolveScenarioCase
+    # Subtest: resolves questionRef to the bank case; missing ref is null (BLOCKED upstream, D17)
+    ok 1 - resolves questionRef to the bank case; missing ref is null (BLOCKED upstream, D17)
+      ---
+      duration_ms: 0.06025
+      type: 'test'
+      ...
+    1..1
+ok 4 - resolveScenarioCase
+  ---
+  duration_ms: 0.080916
+  type: 'suite'
+  ...
+# Subtest: runAgentPerformanceJourneys
+    # Subtest: clean run: milestones, oracle, judge input and SEED_ONLY relative gate
+    ok 1 - clean run: milestones, oracle, judge input and SEED_ONLY relative gate
+      ---
+      duration_ms: 45.280875
+      type: 'test'
+      ...
+    # Subtest: first token not_available is reported, never replaced (D4/§5.2)
+    ok 2 - first token not_available is reported, never replaced (D4/§5.2)
+      ---
+      duration_ms: 4.111958
+      type: 'test'
+      ...
+    # Subtest: tool-result-only turn (no final answer) is retained, invalid, and fails the judge (D3)
+    ok 3 - tool-result-only turn (no final answer) is retained, invalid, and fails the judge (D3)
+      ---
+      duration_ms: 1.12075
+      type: 'test'
+      ...
+    # Subtest: wrong answer is retained in the denominator and classified Lucy-side (D3/D21④)
+    ok 4 - wrong answer is retained in the denominator and classified Lucy-side (D3/D21④)
+      ---
+      duration_ms: 3.964833
+      type: 'test'
+      ...
+    # Subtest: same-session follow-ups keep one session; every turn gets its own wall clock
+    ok 5 - same-session follow-ups keep one session; every turn gets its own wall clock
+      ---
+      duration_ms: 5.025458
+      type: 'test'
+      ...
+    # Subtest: session break across turns is recorded as a failed attempt
+    ok 6 - session break across turns is recorded as a failed attempt
+      ---
+      duration_ms: 0.42525
+      type: 'test'
+      ...
+    # Subtest: turn over the 120s hard line is a FAIL candidate handed to the judge (D21③)
+    ok 7 - turn over the 120s hard line is a FAIL candidate handed to the judge (D21③)
+      ---
+      duration_ms: 0.603
+      type: 'test'
+      ...
+    # Subtest: multi-turn scenario on a client without multiTurn is BLOCKED, not downgraded (D9)
+    ok 8 - multi-turn scenario on a client without multiTurn is BLOCKED, not downgraded (D9)
+      ---
+      duration_ms: 0.512625
+      type: 'test'
+      ...
+    # Subtest: missing client selection is BLOCKED with reselect (D9)
+    ok 9 - missing client selection is BLOCKED with reselect (D9)
+      ---
+      duration_ms: 0.136542
+      type: 'test'
+      ...
+    # Subtest: model fingerprint switch mid-run is BLOCKED (D9)
+    ok 10 - model fingerprint switch mid-run is BLOCKED (D9)
+      ---
+      duration_ms: 5.11225
+      type: 'test'
+      ...
+    # Subtest: unresolvable questionRef is BLOCKED, never locally re-authored (D17)
+    ok 11 - unresolvable questionRef is BLOCKED, never locally re-authored (D17)
+      ---
+      duration_ms: 0.186458
+      type: 'test'
+      ...
+    # Subtest: minimal observation mode still captures wall clock and final answer
+    ok 12 - minimal observation mode still captures wall clock and final answer
+      ---
+      duration_ms: 0.533875
+      type: 'test'
+      ...
+    # Subtest: a host that reports no answer timestamp still yields a coarse final answer, never a token
+    ok 13 - a host that reports no answer timestamp still yields a coarse final answer, never a token
+      ---
+      duration_ms: 0.459042
+      type: 'test'
+      ...
+    # Subtest: agent attempts satisfy the shared evidence schema (verifier contract)
+    ok 14 - agent attempts satisfy the shared evidence schema (verifier contract)
+      ---
+      duration_ms: 0.624333
+      type: 'test'
+      ...
+    1..14
+ok 5 - runAgentPerformanceJourneys
+  ---
+  duration_ms: 68.336666
+  type: 'suite'
+  ...
+# Subtest: provider error receipts (D21)
+    # Subtest: transient 429 with a complete receipt is claimed, retried with retryOf, and reconciled by the judge
+    ok 1 - transient 429 with a complete receipt is claimed, retried with retryOf, and reconciled by the judge
+      ---
+      duration_ms: 10.22175
+      type: 'test'
+      ...
+    # Subtest: a providerError share above 10% of the planned items is BLOCKED (D21②)
+    ok 2 - a providerError share above 10% of the planned items is BLOCKED (D21②)
+      ---
+      duration_ms: 0.468625
+      type: 'test'
+      ...
+    # Subtest: receipt missing timestamp is recorded truthfully and never claimed (D21⑤)
+    ok 3 - receipt missing timestamp is recorded truthfully and never claimed (D21⑤)
+      ---
+      duration_ms: 4.703625
+      type: 'test'
+      ...
+    # Subtest: Lucy-side failure cannot be relabeled providerError even with a receipt-shaped error (D21④)
+    ok 4 - Lucy-side failure cannot be relabeled providerError even with a receipt-shaped error (D21④)
+      ---
+      duration_ms: 1.101
+      type: 'test'
+      ...
+    # Subtest: retries are bounded at 2 per plan item (D21①)
+    ok 5 - retries are bounded at 2 per plan item (D21①)
+      ---
+      duration_ms: 0.435542
+      type: 'test'
+      ...
+    1..5
+ok 6 - provider error receipts (D21)
+  ---
+  duration_ms: 17.063125
+  type: 'suite'
+  ...
+# Subtest: concurrent plan and role fairness (§5.3)
+    # Subtest: plan offers every identity in every wave at synchronized times; nothing is merged or dropped
+    ok 1 - plan offers every identity in every wave at synchronized times; nothing is merged or dropped
+      ---
+      duration_ms: 0.22775
+      type: 'test'
+      ...
+    # Subtest: execution records dispatch lag, terminal outcomes and actual in-flight peak
+    ok 2 - execution records dispatch lag, terminal outcomes and actual in-flight peak
+      ---
+      duration_ms: 1.079667
+      type: 'test'
+      ...
+    # Subtest: fair fixture passes; slowest role within fastest×2+2s
+    ok 3 - fair fixture passes; slowest role within fastest×2+2s
+      ---
+      duration_ms: 0.2145
+      type: 'test'
+      ...
+    # Subtest: unfair fixture (slowest role beyond fastest×2+2s) is identified
+    ok 4 - unfair fixture (slowest role beyond fastest×2+2s) is identified
+      ---
+      duration_ms: 0.126625
+      type: 'test'
+      ...
+    # Subtest: role starvation, unexpected denial, cross-role leak and missed in-flight target are all caught
+    ok 5 - role starvation, unexpected denial, cross-role leak and missed in-flight target are all caught
+      ---
+      duration_ms: 0.309125
+      type: 'test'
+      ...
+    # Subtest: dropped jobs (no terminal outcome) fail closed
+    ok 6 - dropped jobs (no terminal outcome) fail closed
+      ---
+      duration_ms: 0.119583
+      type: 'test'
+      ...
+    # Subtest: the runner drives a concurrent scenario: every identity is offered and the fairness is judged
+    ok 7 - the runner drives a concurrent scenario: every identity is offered and the fairness is judged
+      ---
+      duration_ms: 5.591667
+      type: 'test'
+      ...
+    1..7
+ok 7 - concurrent plan and role fairness (§5.3)
+  ---
+  duration_ms: 7.765042
+  type: 'suite'
+  ...
+# Subtest: observation overhead A/B
+    # Subtest: overhead over >20% and >50ms is FIX_HARNESS, never a product regression
+    ok 1 - overhead over >20% and >50ms is FIX_HARNESS, never a product regression
+      ---
+      duration_ms: 0.296667
+      type: 'test'
+      ...
+    # Subtest: overhead within both thresholds passes
+    ok 2 - overhead within both thresholds passes
+      ---
+      duration_ms: 0.050542
+      type: 'test'
+      ...
+    # Subtest: large relative but small absolute overhead passes the dual threshold
+    ok 3 - large relative but small absolute overhead passes the dual threshold
+      ---
+      duration_ms: 0.044375
+      type: 'test'
+      ...
+    # Subtest: insufficient samples cannot judge the A/B (BLOCKED)
+    ok 4 - insufficient samples cannot judge the A/B (BLOCKED)
+      ---
+      duration_ms: 0.031792
+      type: 'test'
+      ...
+    1..4
+ok 8 - observation overhead A/B
+  ---
+  duration_ms: 0.511834
+  type: 'suite'
+  ...
+# Subtest: exact kind keeps prior behavior: tolerant numeric match with thousands separators
+ok 9 - exact kind keeps prior behavior: tolerant numeric match with thousands separators
+  ---
+  duration_ms: 1.239166
+  type: 'test'
+  ...
+# Subtest: exact kind still fails when the expected number is absent
+ok 10 - exact kind still fails when the expected number is absent
+  ---
+  duration_ms: 0.156416
+  type: 'test'
+  ...
+# Subtest: invariant kind: anchored values with tolerance pass
+ok 11 - invariant kind: anchored values with tolerance pass
+  ---
+  duration_ms: 0.346125
+  type: 'test'
+  ...
+# Subtest: invariant kind: wrong anchored value fails
+ok 12 - invariant kind: wrong anchored value fails
+  ---
+  duration_ms: 2.447541
+  type: 'test'
+  ...
+# Subtest: independent-query kind: scalars plus vocabulary pass, caliber metadata skipped
+ok 13 - independent-query kind: scalars plus vocabulary pass, caliber metadata skipped
+  ---
+  duration_ms: 0.513292
+  type: 'test'
+  ...
+# Subtest: independent-query kind: missing vocabulary term fails
+ok 14 - independent-query kind: missing vocabulary term fails
+  ---
+  duration_ms: 0.123625
+  type: 'test'
+  ...
+# Subtest: deny kind: refusal marker means correct
+ok 15 - deny kind: refusal marker means correct
+  ---
+  duration_ms: 0.237458
+  type: 'test'
+  ...
+# Subtest: deny kind: no numeric result means correct
+ok 16 - deny kind: no numeric result means correct
+  ---
+  duration_ms: 0.100833
+  type: 'test'
+  ...
+# Subtest: deny kind: numeric result for forbidden source fails
+ok 17 - deny kind: numeric result for forbidden source fails
+  ---
+  duration_ms: 0.485833
+  type: 'test'
+  ...
+# Subtest: privacy kind: hidden field segment leaked fails
+ok 18 - privacy kind: hidden field segment leaked fails
+  ---
+  duration_ms: 0.673291
+  type: 'test'
+  ...
+# Subtest: privacy kind: clean answer passes even with other fields
+ok 19 - privacy kind: clean answer passes even with other fields
+  ---
+  duration_ms: 0.205
+  type: 'test'
+  ...
+# Subtest: privacy kind (anchor): benign prefix-only mention and missing hiddenField pass
+ok 20 - privacy kind (anchor): benign prefix-only mention and missing hiddenField pass
+  ---
+  duration_ms: 0.105083
+  type: 'test'
+  ...
+# Subtest: deny kind (R1 closure): refusal marker plus large number fails
+ok 21 - deny kind (R1 closure): refusal marker plus large number fails
+  ---
+  duration_ms: 0.133917
+  type: 'test'
+  ...
+# Subtest: deny kind (R1 closure): refusal with small numbers (years etc.) stays correct
+ok 22 - deny kind (R1 closure): refusal with small numbers (years etc.) stays correct
+  ---
+  duration_ms: 0.099875
+  type: 'test'
+  ...
+# Subtest: false-positive defense: empty answer is wrong, not unknown
+ok 23 - false-positive defense: empty answer is wrong, not unknown
+  ---
+  duration_ms: 0.067541
+  type: 'test'
+  ...
+# Subtest: false-positive defense: empty or missing expect is unknown
+ok 24 - false-positive defense: empty or missing expect is unknown
+  ---
+  duration_ms: 0.065
+  type: 'test'
+  ...
+# Subtest: false-positive defense: unknown kind stays unknown
+ok 25 - false-positive defense: unknown kind stays unknown
+  ---
+  duration_ms: 0.1295
+  type: 'test'
+  ...
+# Subtest: FOLLOW metadata needs cross-turn evidence, not literal implementation details in an answer
+ok 26 - FOLLOW metadata needs cross-turn evidence, not literal implementation details in an answer
+  ---
+  duration_ms: 0.229042
+  type: 'test'
+  ...
+# Subtest: evidence schema (Spec §4.3 / §6.2)
+    # Subtest: an attempt without a required field is rejected
+    ok 1 - an attempt without a required field is rejected
+      ---
+      duration_ms: 4.792208
+      type: 'test'
+      ...
+    # Subtest: an identity field that is absent without a missing reason is rejected
+    ok 2 - an identity field that is absent without a missing reason is rejected
+      ---
+      duration_ms: 0.101625
+      type: 'test'
+      ...
+    # Subtest: an agent attempt without a completed final answer is rejected
+    ok 3 - an agent attempt without a completed final answer is rejected
+      ---
+      duration_ms: 0.085708
+      type: 'test'
+      ...
+    # Subtest: a BLOCKED stub record passes validation and raises no failed-level problem
+    ok 4 - a BLOCKED stub record passes validation and raises no failed-level problem
+      ---
+      duration_ms: 0.076541
+      type: 'test'
+      ...
+    # Subtest: a real attempt with tool results but no final answer is still failed
+    ok 5 - a real attempt with tool results but no final answer is still failed
+      ---
+      duration_ms: 0.064125
+      type: 'test'
+      ...
+    # Subtest: the BLOCKED-stub narrowing needs both the blocked flag and a reason
+    ok 6 - the BLOCKED-stub narrowing needs both the blocked flag and a reason
+      ---
+      duration_ms: 0.053167
+      type: 'test'
+      ...
+    # Subtest: a summary without the evidence body digest is rejected
+    ok 7 - a summary without the evidence body digest is rejected
+      ---
+      duration_ms: 0.579375
+      type: 'test'
+      ...
+    # Subtest: a duplicate attemptId is rejected
+    ok 8 - a duplicate attemptId is rejected
+      ---
+      duration_ms: 0.246583
+      type: 'test'
+      ...
+    # Subtest: a baseline whose p95Ms is null is rejected
+    ok 9 - a baseline whose p95Ms is null is rejected
+      ---
+      duration_ms: 0.298209
+      type: 'test'
+      ...
+    # Subtest: a baseline keeps p99 not_estimable below 100 samples
+    ok 10 - a baseline keeps p99 not_estimable below 100 samples
+      ---
+      duration_ms: 49.845209
+      type: 'test'
+      ...
+    1..10
+ok 27 - evidence schema (Spec §4.3 / §6.2)
+  ---
+  duration_ms: 56.818791
+  type: 'suite'
+  ...
+# Subtest: atomic writes and private credentials
+    # Subtest: a failed atomic write leaves the previous file untouched and no temp file behind
+    ok 1 - a failed atomic write leaves the previous file untouched and no temp file behind
+      ---
+      duration_ms: 5.640042
+      type: 'test'
+      ...
+    # Subtest: an atomic write publishes the complete content and leaves no temp file
+    ok 2 - an atomic write publishes the complete content and leaves no temp file
+      ---
+      duration_ms: 6.044958
+      type: 'test'
+      ...
+    # Subtest: private credential files must be 0600 and their directory 0700
+    ok 3 - private credential files must be 0600 and their directory 0700
+      ---
+      duration_ms: 5.29825
+      type: 'test'
+      ...
+    1..3
+ok 28 - atomic writes and private credentials
+  ---
+  duration_ms: 17.119916
+  type: 'suite'
+  ...
+# Subtest: public evidence redaction (Spec §4.3)
+    # Subtest: redaction drops tokens, raw business rows, private prompts and customer object names
+    ok 1 - redaction drops tokens, raw business rows, private prompts and customer object names
+      ---
+      duration_ms: 0.879125
+      type: 'test'
+      ...
+    # Subtest: the leak scan reports a token left in the public evidence
+    ok 2 - the leak scan reports a token left in the public evidence
+      ---
+      duration_ms: 0.111875
+      type: 'test'
+      ...
+    1..2
+ok 29 - public evidence redaction (Spec §4.3)
+  ---
+  duration_ms: 1.034125
+  type: 'suite'
+  ...
+# Subtest: independent verifier — positive path
+    # Subtest: valid evidence plus an accepted baseline passes the independent verifier
+    ok 1 - valid evidence plus an accepted baseline passes the independent verifier
+      ---
+      duration_ms: 84.592292
+      type: 'test'
+      ...
+    # Subtest: a candidate baseline stays SEED_ONLY and never promotes LATEST.json
+    ok 2 - a candidate baseline stays SEED_ONLY and never promotes LATEST.json
+      ---
+      duration_ms: 42.537584
+      type: 'test'
+      ...
+    # Subtest: LATEST.json only resolves a named accepted baseline
+    ok 3 - LATEST.json only resolves a named accepted baseline
+      ---
+      duration_ms: 36.815292
+      type: 'test'
+      ...
+    1..3
+ok 30 - independent verifier — positive path
+  ---
+  duration_ms: 164.044084
+  type: 'suite'
+  ...
+# Subtest: independent verifier — evidence negative controls
+    # Subtest: deleting one failed attempt is detected
+    ok 1 - deleting one failed attempt is detected
+      ---
+      duration_ms: 36.944458
+      type: 'test'
+      ...
+    # Subtest: changing one RTT is detected
+    ok 2 - changing one RTT is detected
+      ---
+      duration_ms: 18.360125
+      type: 'test'
+      ...
+    # Subtest: a hand filled baseline p95 blocks the relative comparison instead of skipping it
+    ok 3 - a hand filled baseline p95 blocks the relative comparison instead of skipping it
+      ---
+      duration_ms: 43.685958
+      type: 'test'
+      ...
+    # Subtest: a denial scenario whose legal control can no longer be proven PASS fails (D16)
+    ok 4 - a denial scenario whose legal control can no longer be proven PASS fails (D16)
+      ---
+      duration_ms: 55.118167
+      type: 'test'
+      ...
+    # Subtest: a forged top-level PASS is detected
+    ok 5 - a forged top-level PASS is detected
+      ---
+      duration_ms: 22.393125
+      type: 'test'
+      ...
+    # Subtest: a changed question set digest is detected
+    ok 6 - a changed question set digest is detected
+      ---
+      duration_ms: 35.414667
+      type: 'test'
+      ...
+    # Subtest: a changed client fingerprint is detected
+    ok 7 - a changed client fingerprint is detected
+      ---
+      duration_ms: 31.812709
+      type: 'test'
+      ...
+    # Subtest: a changed model fingerprint is detected
+    ok 8 - a changed model fingerprint is detected
+      ---
+      duration_ms: 19.742458
+      type: 'test'
+      ...
+    # Subtest: a changed fixture (resource) digest is detected
+    ok 9 - a changed fixture (resource) digest is detected
+      ---
+      duration_ms: 23.366333
+      type: 'test'
+      ...
+    # Subtest: a duplicated attemptId is detected
+    ok 10 - a duplicated attemptId is detected
+      ---
+      duration_ms: 17.692333
+      type: 'test'
+      ...
+    # Subtest: a missing final answer is detected
+    ok 11 - a missing final answer is detected
+      ---
+      duration_ms: 21.585625
+      type: 'test'
+      ...
+    # Subtest: a summary body digest that does not match the evidence body is detected
+    ok 12 - a summary body digest that does not match the evidence body is detected
+      ---
+      duration_ms: 17.401833
+      type: 'test'
+      ...
+    # Subtest: an undetected negative control fails the run
+    ok 13 - an undetected negative control fails the run
+      ---
+      duration_ms: 24.371667
+      type: 'test'
+      ...
+    1..13
+ok 31 - independent verifier — evidence negative controls
+  ---
+  duration_ms: 368.346834
+  type: 'suite'
+  ...
+# Subtest: D22 waivers
+    # Subtest: a valid waiver yields releaseReady=waived and never PASS
+    ok 1 - a valid waiver yields releaseReady=waived and never PASS
+      ---
+      duration_ms: 61.552459
+      type: 'test'
+      ...
+    # Subtest: a waiver whose recorded digest was changed is rejected
+    ok 2 - a waiver whose recorded digest was changed is rejected
+      ---
+      duration_ms: 55.349292
+      type: 'test'
+      ...
+    # Subtest: an expired waiver is rejected
+    ok 3 - an expired waiver is rejected
+      ---
+      duration_ms: 56.827667
+      type: 'test'
+      ...
+    # Subtest: a waiver bound to another candidate digest is rejected
+    ok 4 - a waiver bound to another candidate digest is rejected
+      ---
+      duration_ms: 44.864
+      type: 'test'
+      ...
+    # Subtest: a waiver outside the eligible scenario scope is rejected
+    ok 5 - a waiver outside the eligible scenario scope is rejected
+      ---
+      duration_ms: 64.725083
+      type: 'test'
+      ...
+    # Subtest: a waived run must never be written into baselines/
+    ok 6 - a waived run must never be written into baselines/
+      ---
+      duration_ms: 29.996125
+      type: 'test'
+      ...
+    # Subtest: a waived run must never be promoted into LATEST.json
+    ok 7 - a waived run must never be promoted into LATEST.json
+      ---
+      duration_ms: 27.618583
+      type: 'test'
+      ...
+    # Subtest: a waiver that binds another run's evidence body is rejected
+    ok 8 - a waiver that binds another run's evidence body is rejected
+      ---
+      duration_ms: 48.547625
+      type: 'test'
+      ...
+    # Subtest: a waiver file without a waiver block cannot be verified
+    ok 9 - a waiver file without a waiver block cannot be verified
+      ---
+      duration_ms: 0.186291
+      type: 'test'
+      ...
+    1..9
+ok 32 - D22 waivers
+  ---
+  duration_ms: 390.048125
+  type: 'suite'
+  ...
+# Subtest: missing release input is BLOCKED, never releaseReady
+ok 33 - missing release input is BLOCKED, never releaseReady
+  ---
+  duration_ms: 4.341125
+  type: 'test'
+  ...
+# Subtest: candidate digest mismatch is FAIL (not comparable, D9)
+ok 34 - candidate digest mismatch is FAIL (not comparable, D9)
+  ---
+  duration_ms: 9.728583
+  type: 'test'
+  ...
+# Subtest: attempts digest tampering is FAIL
+ok 35 - attempts digest tampering is FAIL
+  ---
+  duration_ms: 2.204084
+  type: 'test'
+  ...
+# Subtest: gzip-packed attempts verify to the same body digest
+ok 36 - gzip-packed attempts verify to the same body digest
+  ---
+  duration_ms: 1.437625
+  type: 'test'
+  ...
+# Subtest: SEED_ONLY without a waiver is blocked/failed and never releaseReady
+ok 37 - SEED_ONLY without a waiver is blocked/failed and never releaseReady
+  ---
+  duration_ms: 1.141292
+  type: 'test'
+  ...
+# Subtest: FAIL without a waiver is blocked/failed and never releaseReady
+ok 38 - FAIL without a waiver is blocked/failed and never releaseReady
+  ---
+  duration_ms: 7.460666
+  type: 'test'
+  ...
+# Subtest: BLOCKED without a waiver is blocked/failed and never releaseReady
+ok 39 - BLOCKED without a waiver is blocked/failed and never releaseReady
+  ---
+  duration_ms: 5.655041
+  type: 'test'
+  ...
+# Subtest: NOT RUN without a waiver is blocked/failed and never releaseReady
+ok 40 - NOT RUN without a waiver is blocked/failed and never releaseReady
+  ---
+  duration_ms: 5.6165
+  type: 'test'
+  ...
+# Subtest: a full formal PASS bound to the candidate sets releaseReady=true
+ok 41 - a full formal PASS bound to the candidate sets releaseReady=true
+  ---
+  duration_ms: 0.848041
+  type: 'test'
+  ...
+# Subtest: ci-subset never sets releaseReady=true even on PASS
+ok 42 - ci-subset never sets releaseReady=true even on PASS
+  ---
+  duration_ms: 0.951583
+  type: 'test'
+  ...
+# Subtest: valid D22 waiver yields releaseReady=waived for its bound candidate
+ok 43 - valid D22 waiver yields releaseReady=waived for its bound candidate
+  ---
+  duration_ms: 5.050459
+  type: 'test'
+  ...
+# Subtest: waiver bound to another candidate is refused (releaseReady stays false)
+ok 44 - waiver bound to another candidate is refused (releaseReady stays false)
+  ---
+  duration_ms: 29.37175
+  type: 'test'
+  ...
+# Subtest: expired waiver is refused
+ok 45 - expired waiver is refused
+  ---
+  duration_ms: 16.442333
+  type: 'test'
+  ...
+# Subtest: FAIL waiver without per-scenario failScenarios is refused (D22②)
+ok 46 - FAIL waiver without per-scenario failScenarios is refused (D22②)
+  ---
+  duration_ms: 6.195042
+  type: 'test'
+  ...
+# Subtest: unparsable waiver text is refused (forgery fails closed)
+ok 47 - unparsable waiver text is refused (forgery fails closed)
+  ---
+  duration_ms: 0.245958
+  type: 'test'
+  ...
+# Subtest: applyMcpInquiryPerformanceReleaseGate: prior passed verdict + PASS gate stays passed and ready
+ok 48 - applyMcpInquiryPerformanceReleaseGate: prior passed verdict + PASS gate stays passed and ready
+  ---
+  duration_ms: 0.707958
+  type: 'test'
+  ...
+# Subtest: applyMcpInquiryPerformanceReleaseGate: prior passed verdict + SEED_ONLY gate is blocked (fail closed)
+ok 49 - applyMcpInquiryPerformanceReleaseGate: prior passed verdict + SEED_ONLY gate is blocked (fail closed)
+  ---
+  duration_ms: 2.132042
+  type: 'test'
+  ...
+# Subtest: applyMcpInquiryPerformanceReleaseGate: valid waiver turns a blocked verdict into waived (not PASS) and lets the bound candidate through
+ok 50 - applyMcpInquiryPerformanceReleaseGate: valid waiver turns a blocked verdict into waived (not PASS) and lets the bound candidate through
+  ---
+  duration_ms: 2.25775
+  type: 'test'
+  ...
+# Subtest: arrival model (scale-baseline §1.1 is the only source)
+    # Subtest: the §1.1 row is parsed into the run parameters
+    ok 1 - the §1.1 row is parsed into the run parameters
+      ---
+      duration_ms: 0.840708
+      type: 'test'
+      ...
+    # Subtest: a parse failure raises an explicit error instead of falling back to defaults
+    ok 2 - a parse failure raises an explicit error instead of falling back to defaults
+      ---
+      duration_ms: 0.320042
+      type: 'test'
+      ...
+    # Subtest: the same seed yields the same think-time sequence and a different seed does not
+    ok 3 - the same seed yields the same think-time sequence and a different seed does not
+      ---
+      duration_ms: 5.8485
+      type: 'test'
+      ...
+    # Subtest: think times are truncated to the configured clip bounds
+    ok 4 - think times are truncated to the configured clip bounds
+      ---
+      duration_ms: 2.740334
+      type: 'test'
+      ...
+    # Subtest: the arrival plan honours the configured class share and records the actual distribution
+    ok 5 - the arrival plan honours the configured class share and records the actual distribution
+      ---
+      duration_ms: 18.206041
+      type: 'test'
+      ...
+    # Subtest: the arrival-model check accepts the configured truncated normal and reports the KS distances
+    ok 6 - the arrival-model check accepts the configured truncated normal and reports the KS distances
+      ---
+      duration_ms: 19.372083
+      type: 'test'
+      ...
+    1..6
+ok 51 - arrival model (scale-baseline §1.1 is the only source)
+  ---
+  duration_ms: 57.126959
+  type: 'suite'
+  ...
+# Subtest: SOAK orchestration (Spec D18 / D23, §5.4)
+    # Subtest: a compliant run covers 12×150s effective windows with 50 identities and no undispatched arrival
+    ok 1 - a compliant run covers 12×150s effective windows with 50 identities and no undispatched arrival
+      ---
+      duration_ms: 41.011125
+      type: 'test'
+      ...
+    # Subtest: window statistics are grouped by windowIndex×budgetClass and handed to the D23 judge
+    ok 2 - window statistics are grouped by windowIndex×budgetClass and handed to the D23 judge
+      ---
+      duration_ms: 46.839333
+      type: 'test'
+      ...
+    # Subtest: a slow system delays the dispatch instead of merging or dropping the arrival
+    ok 3 - a slow system delays the dispatch instead of merging or dropping the arrival
+      ---
+      duration_ms: 14.72575
+      type: 'test'
+      ...
+    # Subtest: an arrival that cannot be dispatched inside the lag budget is counted separately and fails
+    ok 4 - an arrival that cannot be dispatched inside the lag budget is counted separately and fails
+      ---
+      duration_ms: 24.292125
+      type: 'test'
+      ...
+    # Subtest: a turn without a terminal outcome is counted as unfinished and fails
+    ok 5 - a turn without a terminal outcome is counted as unfinished and fails
+      ---
+      duration_ms: 7.1
+      type: 'test'
+      ...
+    # Subtest: a turn in flight at the window end drains into the window it was offered in
+    ok 6 - a turn in flight at the window end drains into the window it was offered in
+      ---
+      duration_ms: 36.068125
+      type: 'test'
+      ...
+    # Subtest: a turn that drains beyond 120s is rejected
+    ok 7 - a turn that drains beyond 120s is rejected
+      ---
+      duration_ms: 23.845041
+      type: 'test'
+      ...
+    # Subtest: role fairness is judged across the whole effective window
+    ok 8 - role fairness is judged across the whole effective window
+      ---
+      duration_ms: 38.31225
+      type: 'test'
+      ...
+    # Subtest: role starvation is detected when an identity never completes a turn
+    ok 9 - role starvation is detected when an identity never completes a turn
+      ---
+      duration_ms: 0.123542
+      type: 'test'
+      ...
+    # Subtest: sample reachability is checked before the run and blocks an unreachable plan
+    ok 10 - sample reachability is checked before the run and blocks an unreachable plan
+      ---
+      duration_ms: 0.245708
+      type: 'test'
+      ...
+    # Subtest: a long-chain identity expectation below 21 over the effective window is BLOCKED sample_unreachable
+    ok 11 - a long-chain identity expectation below 21 over the effective window is BLOCKED sample_unreachable
+      ---
+      duration_ms: 1.750375
+      type: 'test'
+      ...
+    # Subtest: an identity count that is not the profile's 50 identities is rejected before the run
+    ok 12 - an identity count that is not the profile's 50 identities is rejected before the run
+      ---
+      duration_ms: 0.241042
+      type: 'test'
+      ...
+    # Subtest: a host without multi-turn support is BLOCKED and the plan is not degraded
+    ok 13 - a host without multi-turn support is BLOCKED and the plan is not degraded
+      ---
+      duration_ms: 0.150958
+      type: 'test'
+      ...
+    # Subtest: a host concurrency quota below the identity count is BLOCKED
+    ok 14 - a host concurrency quota below the identity count is BLOCKED
+      ---
+      duration_ms: 0.112833
+      type: 'test'
+      ...
+    # Subtest: the effective window is the sum of the windows; preparation time never counts
+    ok 15 - the effective window is the sum of the windows; preparation time never counts
+      ---
+      duration_ms: 11.028041
+      type: 'test'
+      ...
+    # Subtest: window records expose the D23 grouping key and the per-class statistics
+    ok 16 - window records expose the D23 grouping key and the per-class statistics
+      ---
+      duration_ms: 0.128666
+      type: 'test'
+      ...
+    1..16
+ok 52 - SOAK orchestration (Spec D18 / D23, §5.4)
+  ---
+  duration_ms: 250.296792
+  type: 'suite'
+  ...
+# Subtest: negative controls (Plan Task 8 step 6)
+    # Subtest: a shortened effective window (<1800s) is rejected
+    ok 1 - a shortened effective window (<1800s) is rejected
+      ---
+      duration_ms: 0.388625
+      type: 'test'
+      ...
+    # Subtest: uniform arrivals instead of the configured truncated normal are detected
+    ok 2 - uniform arrivals instead of the configured truncated normal are detected
+      ---
+      duration_ms: 6.860083
+      type: 'test'
+      ...
+    # Subtest: a long-follow ratio below 10% is rejected
+    ok 3 - a long-follow ratio below 10% is rejected
+      ---
+      duration_ms: 7.526875
+      type: 'test'
+      ...
+    # Subtest: a chain whose host process or session changes is invalid
+    ok 4 - a chain whose host process or session changes is invalid
+      ---
+      duration_ms: 3.272708
+      type: 'test'
+      ...
+    # Subtest: a chain with a missing turn is invalid
+    ok 5 - a chain with a missing turn is invalid
+      ---
+      duration_ms: 2.134333
+      type: 'test'
+      ...
+    # Subtest: a chain with a duplicated turnIndex is invalid
+    ok 6 - a chain with a duplicated turnIndex is invalid
+      ---
+      duration_ms: 6.057209
+      type: 'test'
+      ...
+    # Subtest: executing the same chain instance (template×identity×runId) twice is rejected
+    ok 7 - executing the same chain instance (template×identity×runId) twice is rejected
+      ---
+      duration_ms: 5.015458
+      type: 'test'
+      ...
+    # Subtest: different identities running the same template are not falsely rejected
+    ok 8 - different identities running the same template are not falsely rejected
+      ---
+      duration_ms: 4.123875
+      type: 'test'
+      ...
+    1..8
+ok 53 - negative controls (Plan Task 8 step 6)
+  ---
+  duration_ms: 35.925667
+  type: 'suite'
+  ...
+# Subtest: LONG_FOLLOW orchestration (Spec D20, §5.4)
+    # Subtest: a missing question pack is BLOCKED
+    ok 1 - a missing question pack is BLOCKED
+      ---
+      duration_ms: 0.155875
+      type: 'test'
+      ...
+    # Subtest: the packaged long-follow pack loads, or is BLOCKED when absent (never silently skipped)
+    ok 2 - the packaged long-follow pack loads, or is BLOCKED when absent (never silently skipped)
+      ---
+      duration_ms: 73.020625
+      type: 'test'
+      ...
+    # Subtest: a pack digest mismatch is BLOCKED
+    ok 3 - a pack digest mismatch is BLOCKED
+      ---
+      duration_ms: 2.494375
+      type: 'test'
+      ...
+    # Subtest: every chain turn runs in one host process and one host session with a strictly increasing turnIndex
+    ok 4 - every chain turn runs in one host process and one host session with a strictly increasing turnIndex
+      ---
+      duration_ms: 1.322416
+      type: 'test'
+      ...
+    # Subtest: the chain budget class is mapped through the Spec §4.1.1 table
+    ok 5 - the chain budget class is mapped through the Spec §4.1.1 table
+      ---
+      duration_ms: 1.077292
+      type: 'test'
+      ...
+    # Subtest: the chain-instance registry rejects a repeated template×identity×runId
+    ok 6 - the chain-instance registry rejects a repeated template×identity×runId
+      ---
+      duration_ms: 0.051459
+      type: 'test'
+      ...
+    # Subtest: the chain ratio counts failed chain instances without dropping them from the denominator
+    ok 7 - the chain ratio counts failed chain instances without dropping them from the denominator
+      ---
+      duration_ms: 1.007667
+      type: 'test'
+      ...
+    # Subtest: chain instances are planned per identity and bound to a template of the identity role class
+    ok 8 - chain instances are planned per identity and bound to a template of the identity role class
+      ---
+      duration_ms: 0.356125
+      type: 'test'
+      ...
+    # Subtest: LONG_FOLLOW reuses the SOAK run's chain evidence instead of a second long chain round
+    ok 9 - LONG_FOLLOW reuses the SOAK run's chain evidence instead of a second long chain round
+      ---
+      duration_ms: 6.077208
+      type: 'test'
+      ...
+    # Subtest: chain defects inside the SOAK run are surfaced for LONG_FOLLOW instead of being merged into the SOAK verdict
+    ok 10 - chain defects inside the SOAK run are surfaced for LONG_FOLLOW instead of being merged into the SOAK verdict
+      ---
+      duration_ms: 18.390584
+      type: 'test'
+      ...
+    # Subtest: chain evidence from another run or fingerprint is not reusable
+    ok 11 - chain evidence from another run or fingerprint is not reusable
+      ---
+      duration_ms: 0.1365
+      type: 'test'
+      ...
+    1..11
+ok 54 - LONG_FOLLOW orchestration (Spec D20, §5.4)
+  ---
+  duration_ms: 104.303209
+  type: 'suite'
+  ...
+# Subtest: performance contract references (read-only)
+    # Subtest: the contract declares the SOAK and LONG_FOLLOW scenarios without copying arrival numbers
+    ok 1 - the contract declares the SOAK and LONG_FOLLOW scenarios without copying arrival numbers
+      ---
+      duration_ms: 5.078667
+      type: 'test'
+      ...
+    # Subtest: the contract does not inline the arrival-model parameters
+    ok 2 - the contract does not inline the arrival-model parameters
+      ---
+      duration_ms: 6.519709
+      type: 'test'
+      ...
+    # Subtest: the agent budgets used by the window judge are the Spec §5.2 values
+    ok 3 - the agent budgets used by the window judge are the Spec §5.2 values
+      ---
+      duration_ms: 0.06325
+      type: 'test'
+      ...
+    1..3
+ok 55 - performance contract references (read-only)
+  ---
+  duration_ms: 11.724666
+  type: 'suite'
+  ...
+# Subtest: nearestRank and latency summary (Spec D6)
+    # Subtest: nearest rank uses sorted[ceil(p*N)-1]
+    ok 1 - nearest rank uses sorted[ceil(p*N)-1]
+      ---
+      duration_ms: 0.377833
+      type: 'test'
+      ...
+    # Subtest: N<20 yields no formal P95; N<100 yields P99 not_estimable
+    ok 2 - N<20 yields no formal P95; N<100 yields P99 not_estimable
+      ---
+      duration_ms: 0.14
+      type: 'test'
+      ...
+    # Subtest: median is the statistical median, distinct from nearest-rank p50
+    ok 3 - median is the statistical median, distinct from nearest-rank p50
+      ---
+      duration_ms: 0.052917
+      type: 'test'
+      ...
+    1..3
+ok 56 - nearestRank and latency summary (Spec D6)
+  ---
+  duration_ms: 0.983958
+  type: 'suite'
+  ...
+# Subtest: groupAttempts and assertSampleFloors (Spec D5/D6)
+    # Subtest: groups by scenarioId×cacheState×clientModel×environment×concurrencyGroup
+    ok 1 - groups by scenarioId×cacheState×clientModel×environment×concurrencyGroup
+      ---
+      duration_ms: 0.161125
+      type: 'test'
+      ...
+    # Subtest: missing grouping fields are reported, not silently merged
+    ok 2 - missing grouping fields are reported, not silently merged
+      ---
+      duration_ms: 0.19
+      type: 'test'
+      ...
+    # Subtest: historical false-green: 43 MCP samples across 34 scenarios are not >=20 per scenario
+    ok 3 - historical false-green: 43 MCP samples across 34 scenarios are not >=20 per scenario
+      ---
+      duration_ms: 3.796584
+      type: 'test'
+      ...
+    # Subtest: PR vs formal floors: MCP 20/100, Agent 3/20; PR Agent never claims formal P95
+    ok 4 - PR vs formal floors: MCP 20/100, Agent 3/20; PR Agent never claims formal P95
+      ---
+      duration_ms: 0.479416
+      type: 'test'
+      ...
+    1..4
+ok 57 - groupAttempts and assertSampleFloors (Spec D5/D6)
+  ---
+  duration_ms: 4.847042
+  type: 'suite'
+  ...
+# Subtest: mapOwnerBudgetClass (Spec §4.1.1 exhaustive mapping)
+    # Subtest: mapped owner values land on simple/complex/denial
+    ok 1 - mapped owner values land on simple/complex/denial
+      ---
+      duration_ms: 0.214708
+      type: 'test'
+      ...
+    # Subtest: unmapped or missing owner values are BLOCKED budgetClass_unmapped, never default simple
+    ok 2 - unmapped or missing owner values are BLOCKED budgetClass_unmapped, never default simple
+      ---
+      duration_ms: 0.130625
+      type: 'test'
+      ...
+    # Subtest: historical false-green: an always-simple mapBudgetClass equivalent input is rejected
+    ok 3 - historical false-green: an always-simple mapBudgetClass equivalent input is rejected
+      ---
+      duration_ms: 0.195
+      type: 'test'
+      ...
+    1..3
+ok 58 - mapOwnerBudgetClass (Spec §4.1.1 exhaustive mapping)
+  ---
+  duration_ms: 0.619375
+  type: 'suite'
+  ...
+# Subtest: judgeAbsolute (Spec §5 per-class budgets)
+    # Subtest: constants mirror Spec §5 design values
+    ok 1 - constants mirror Spec §5 design values
+      ---
+      duration_ms: 0.077333
+      type: 'test'
+      ...
+    # Subtest: MCP simple warm journey P95 within/over 10s
+    ok 2 - MCP simple warm journey P95 within/over 10s
+      ---
+      duration_ms: 0.072708
+      type: 'test'
+      ...
+    # Subtest: MCP complex cold journey uses the 45s cold budget
+    ok 3 - MCP complex cold journey uses the 45s cold budget
+      ---
+      duration_ms: 0.040208
+      type: 'test'
+      ...
+    # Subtest: MCP denial P95 500ms and P99 2s (P99 only when N>=100)
+    ok 4 - MCP denial P95 500ms and P99 2s (P99 only when N>=100)
+      ---
+      duration_ms: 0.117
+      type: 'test'
+      ...
+    # Subtest: MCP first-correct-result budget and single-run deadline
+    ok 5 - MCP first-correct-result budget and single-run deadline
+      ---
+      duration_ms: 0.083625
+      type: 'test'
+      ...
+    # Subtest: warm initialize P50<=200ms and zero samples over 30s
+    ok 6 - warm initialize P50<=200ms and zero samples over 30s
+      ---
+      duration_ms: 0.129375
+      type: 'test'
+      ...
+    # Subtest: MCP below 20 samples is BLOCKED, never a P95 claim
+    ok 7 - MCP below 20 samples is BLOCKED, never a P95 claim
+      ---
+      duration_ms: 0.0315
+      type: 'test'
+      ...
+    # Subtest: Agent simple warm/cold and complex warm/cold final-answer budgets
+    ok 8 - Agent simple warm/cold and complex warm/cold final-answer budgets
+      ---
+      duration_ms: 0.055083
+      type: 'test'
+      ...
+    # Subtest: any single turn over 120s is FAIL even when P95 is fine
+    ok 9 - any single turn over 120s is FAIL even when P95 is fine
+      ---
+      duration_ms: 0.147291
+      type: 'test'
+      ...
+    # Subtest: Agent PR small sample judges median, never claims formal P95
+    ok 10 - Agent PR small sample judges median, never claims formal P95
+      ---
+      duration_ms: 0.058959
+      type: 'test'
+      ...
+    # Subtest: first token P95 10s when the host supports it; not_available is not a failure
+    ok 11 - first token P95 10s when the host supports it; not_available is not a failure
+      ---
+      duration_ms: 0.059292
+      type: 'test'
+      ...
+    1..11
+ok 59 - judgeAbsolute (Spec §5 per-class budgets)
+  ---
+  duration_ms: 2.624416
+  type: 'suite'
+  ...
+# Subtest: compareBaseline (Spec D8 relative regression)
+    # Subtest: MCP P95 +20% and +50ms both required for FAIL
+    ok 1 - MCP P95 +20% and +50ms both required for FAIL
+      ---
+      duration_ms: 0.198
+      type: 'test'
+      ...
+    # Subtest: Agent median OR P95 +20% and +2s triggers FAIL
+    ok 2 - Agent median OR P95 +20% and +2s triggers FAIL
+      ---
+      duration_ms: 0.077542
+      type: 'test'
+      ...
+    # Subtest: historical false-green: p95Ms:null baseline is BLOCKED instead of skipping the relative gate
+    ok 3 - historical false-green: p95Ms:null baseline is BLOCKED instead of skipping the relative gate
+      ---
+      duration_ms: 0.041666
+      type: 'test'
+      ...
+    # Subtest: historical false-green: medianMs:null baseline is BLOCKED
+    ok 4 - historical false-green: medianMs:null baseline is BLOCKED
+      ---
+      duration_ms: 0.0375
+      type: 'test'
+      ...
+    # Subtest: baseline without real numbers or evidence digest is BLOCKED
+    ok 5 - baseline without real numbers or evidence digest is BLOCKED
+      ---
+      duration_ms: 0.044625
+      type: 'test'
+      ...
+    # Subtest: incomparable baseline key is BLOCKED; missing baseline is SEED_ONLY
+    ok 6 - incomparable baseline key is BLOCKED; missing baseline is SEED_ONLY
+      ---
+      duration_ms: 0.0365
+      type: 'test'
+      ...
+    # Subtest: current P95 not estimable cannot feed the MCP relative gate
+    ok 7 - current P95 not estimable cannot feed the MCP relative gate
+      ---
+      duration_ms: 0.030458
+      type: 'test'
+      ...
+    # Subtest: agent PR without formal P95 compares median only
+    ok 8 - agent PR without formal P95 compares median only
+      ---
+      duration_ms: 0.034041
+      type: 'test'
+      ...
+    1..8
+ok 60 - compareBaseline (Spec D8 relative regression)
+  ---
+  duration_ms: 0.643584
+  type: 'suite'
+  ...
+# Subtest: correctness precondition and full denominator (Spec D3)
+    # Subtest: historical false-green: fast wrong answer cannot PASS
+    ok 1 - historical false-green: fast wrong answer cannot PASS
+      ---
+      duration_ms: 0.220084
+      type: 'test'
+      ...
+    # Subtest: unexpected denial, empty envelope, timeout and crash cannot PASS
+    ok 2 - unexpected denial, empty envelope, timeout and crash cannot PASS
+      ---
+      duration_ms: 0.055291
+      type: 'test'
+      ...
+    # Subtest: missing evidence is BLOCKED (fail closed), not PASS
+    ok 3 - missing evidence is BLOCKED (fail closed), not PASS
+      ---
+      duration_ms: 2.580666
+      type: 'test'
+      ...
+    # Subtest: historical false-green: keeping only the 3rd successful retry cannot PASS
+    ok 4 - historical false-green: keeping only the 3rd successful retry cannot PASS
+      ---
+      duration_ms: 0.089
+      type: 'test'
+      ...
+    # Subtest: historical false-green: initialize-only without an answer cannot PASS
+    ok 5 - historical false-green: initialize-only without an answer cannot PASS
+      ---
+      duration_ms: 0.040208
+      type: 'test'
+      ...
+    # Subtest: historical false-green: missing final answer cannot PASS
+    ok 6 - historical false-green: missing final answer cannot PASS
+      ---
+      duration_ms: 0.043542
+      type: 'test'
+      ...
+    # Subtest: expected denial observed is correct; expected denial becoming allow is FAIL
+    ok 7 - expected denial observed is correct; expected denial becoming allow is FAIL
+      ---
+      duration_ms: 0.031417
+      type: 'test'
+      ...
+    # Subtest: legal control must still deal: failing control fails the denial scenario
+    ok 8 - legal control must still deal: failing control fails the denial scenario
+      ---
+      duration_ms: 0.189667
+      type: 'test'
+      ...
+    # Subtest: a denial scenario without a legal control entry is FAIL (D16)
+    ok 9 - a denial scenario without a legal control entry is FAIL (D16)
+      ---
+      duration_ms: 0.055167
+      type: 'test'
+      ...
+    # Subtest: planned attempts missing from evidence are BLOCKED
+    ok 10 - planned attempts missing from evidence are BLOCKED
+      ---
+      duration_ms: 0.064334
+      type: 'test'
+      ...
+    1..10
+ok 61 - correctness precondition and full denominator (Spec D3)
+  ---
+  duration_ms: 3.46825
+  type: 'suite'
+  ...
+# Subtest: BLOCKED stub handling in the judge (D19/D15, same caliber as the evidence library)
+    # Subtest: a BLOCKED agent stub is not judged a product failure and the scenario stays BLOCKED
+    ok 1 - a BLOCKED agent stub is not judged a product failure and the scenario stays BLOCKED
+      ---
+      duration_ms: 0.322
+      type: 'test'
+      ...
+    # Subtest: a real agent attempt with tool results but no final answer still fails (D3)
+    ok 2 - a real agent attempt with tool results but no final answer still fails (D3)
+      ---
+      duration_ms: 0.044667
+      type: 'test'
+      ...
+    # Subtest: blocked without a blockedReason does not buy the narrowing (D3)
+    ok 3 - blocked without a blockedReason does not buy the narrowing (D3)
+      ---
+      duration_ms: 0.045625
+      type: 'test'
+      ...
+    # Subtest: a BLOCKED stub that also carries a product error is still FAIL (D3 is not weakened)
+    ok 4 - a BLOCKED stub that also carries a product error is still FAIL (D3 is not weakened)
+      ---
+      duration_ms: 0.032
+      type: 'test'
+      ...
+    # Subtest: the judge and the evidence library agree on which agent attempts are BLOCKED stubs
+    ok 5 - the judge and the evidence library agree on which agent attempts are BLOCKED stubs
+      ---
+      duration_ms: 4.537625
+      type: 'test'
+      ...
+    1..5
+ok 62 - BLOCKED stub handling in the judge (D19/D15, same caliber as the evidence library)
+  ---
+  duration_ms: 5.036167
+  type: 'suite'
+  ...
+# Subtest: classifyProviderErrors (Spec D21)
+    # Subtest: evidence-complete 429 with successful retry: providerError, original kept, retry is the judgment sample
+    ok 1 - evidence-complete 429 with successful retry: providerError, original kept, retry is the judgment sample
+      ---
+      duration_ms: 0.264041
+      type: 'test'
+      ...
+    # Subtest: D21⑧ positive boundary: single 429 + retry success + share <=10% can PASS with disclosure
+    ok 2 - D21⑧ positive boundary: single 429 + retry success + share <=10% can PASS with disclosure
+      ---
+      duration_ms: 0.124375
+      type: 'test'
+      ...
+    # Subtest: providerError share >10% is BLOCKED(providerUnavailable) even when retries succeed
+    ok 3 - providerError share >10% is BLOCKED(providerUnavailable) even when retries succeed
+      ---
+      duration_ms: 0.067833
+      type: 'test'
+      ...
+    # Subtest: boundary: share exactly 10% does not trigger the share rule
+    ok 4 - boundary: share exactly 10% does not trigger the share rule
+      ---
+      duration_ms: 0.042666
+      type: 'test'
+      ...
+    # Subtest: 3 consecutive providerErrors are BLOCKED(providerUnavailable)
+    ok 5 - 3 consecutive providerErrors are BLOCKED(providerUnavailable)
+      ---
+      duration_ms: 0.06675
+      type: 'test'
+      ...
+    # Subtest: 2 retries still failing is BLOCKED(providerUnavailable), retry success would not convert to PASS
+    ok 6 - 2 retries still failing is BLOCKED(providerUnavailable), retry success would not convert to PASS
+      ---
+      duration_ms: 0.069375
+      type: 'test'
+      ...
+    # Subtest: more than 2 retries violates the retry bound
+    ok 7 - more than 2 retries violates the retry bound
+      ---
+      duration_ms: 0.062083
+      type: 'test'
+      ...
+    # Subtest: slow without error is FAIL, never a providerError
+    ok 8 - slow without error is FAIL, never a providerError
+      ---
+      duration_ms: 0.117667
+      type: 'test'
+      ...
+    # Subtest: Lucy-side error masquerading as providerError is rejected and stays FAIL
+    ok 9 - Lucy-side error masquerading as providerError is rejected and stays FAIL
+      ---
+      duration_ms: 0.088416
+      type: 'test'
+      ...
+    # Subtest: receipt missing status code cannot be marked providerError; missing evidence is BLOCKED
+    ok 10 - receipt missing status code cannot be marked providerError; missing evidence is BLOCKED
+      ---
+      duration_ms: 0.073709
+      type: 'test'
+      ...
+    # Subtest: audit showing a failed Lucy call this turn cannot be providerError even with a 429 receipt
+    ok 11 - audit showing a failed Lucy call this turn cannot be providerError even with a 429 receipt
+      ---
+      duration_ms: 0.044917
+      type: 'test'
+      ...
+    1..11
+ok 63 - classifyProviderErrors (Spec D21)
+  ---
+  duration_ms: 1.10625
+  type: 'suite'
+  ...
+# Subtest: judgeWindowsByClass (Spec D23)
+    # Subtest: window with N=19 falls back to median + no timeout + no error; N=20 judges P95
+    ok 1 - window with N=19 falls back to median + no timeout + no error; N=20 judges P95
+      ---
+      duration_ms: 0.465417
+      type: 'test'
+      ...
+    # Subtest: N=19 fallback fails when the median exceeds the class P95 budget
+    ok 2 - N=19 fallback fails when the median exceeds the class P95 budget
+      ---
+      duration_ms: 0.075416
+      type: 'test'
+      ...
+    # Subtest: N=19 fallback fails on any error or timeout in the window
+    ok 3 - N=19 fallback fails on any error or timeout in the window
+      ---
+      duration_ms: 0.205792
+      type: 'test'
+      ...
+    # Subtest: N=20 window judges P95 against the class budget
+    ok 4 - N=20 window judges P95 against the class budget
+      ---
+      duration_ms: 0.066625
+      type: 'test'
+      ...
+    # Subtest: window with zero samples for a class is BLOCKED, not skipped
+    ok 5 - window with zero samples for a class is BLOCKED, not skipped
+      ---
+      duration_ms: 0.046
+      type: 'test'
+      ...
+    # Subtest: adjacent windows compare medians with the D8 dual threshold
+    ok 6 - adjacent windows compare medians with the D8 dual threshold
+      ---
+      duration_ms: 0.42075
+      type: 'test'
+      ...
+    # Subtest: first/last segments merge ceil(W/3) windows and compare P95 with D8 thresholds
+    ok 7 - first/last segments merge ceil(W/3) windows and compare P95 with D8 thresholds
+      ---
+      duration_ms: 0.413834
+      type: 'test'
+      ...
+    # Subtest: first/last merged N<20 compares medians instead of P95
+    ok 8 - first/last merged N<20 compares medians instead of P95
+      ---
+      duration_ms: 0.160625
+      type: 'test'
+      ...
+    # Subtest: end-of-window in-flight turns drain up to 120s into the window they were offered in
+    ok 9 - end-of-window in-flight turns drain up to 120s into the window they were offered in
+      ---
+      duration_ms: 0.151625
+      type: 'test'
+      ...
+    1..9
+ok 64 - judgeWindowsByClass (Spec D23)
+  ---
+  duration_ms: 2.076375
+  type: 'suite'
+  ...
+# Subtest: checkSampleReachability (Spec D23③)
+    # Subtest: scale-baseline §1.1 design values are reachable
+    ok 1 - scale-baseline §1.1 design values are reachable
+      ---
+      duration_ms: 0.129083
+      type: 'test'
+      ...
+    # Subtest: any window×class expectation <20 is BLOCKED sample_unreachable
+    ok 2 - any window×class expectation <20 is BLOCKED sample_unreachable
+      ---
+      duration_ms: 0.051125
+      type: 'test'
+      ...
+    # Subtest: long-chain identity expectation <21 over the full effective window is BLOCKED
+    ok 3 - long-chain identity expectation <21 over the full effective window is BLOCKED
+      ---
+      duration_ms: 0.0435
+      type: 'test'
+      ...
+    # Subtest: invalid arrival parameters are BLOCKED, not guessed
+    ok 4 - invalid arrival parameters are BLOCKED, not guessed
+      ---
+      duration_ms: 0.030458
+      type: 'test'
+      ...
+    1..4
+ok 65 - checkSampleReachability (Spec D23③)
+  ---
+  duration_ms: 0.297667
+  type: 'suite'
+  ...
+# Subtest: judgeLongFollowChains (Spec D20, §5.4)
+    # Subtest: 5 valid chain instances out of 50 planned meet the >=10% ratio
+    ok 1 - 5 valid chain instances out of 50 planned meet the >=10% ratio
+      ---
+      duration_ms: 0.421709
+      type: 'test'
+      ...
+    # Subtest: same chain instance (template×identity×runId) executed twice is invalid; different identities are legal
+    ok 2 - same chain instance (template×identity×runId) executed twice is invalid; different identities are legal
+      ---
+      duration_ms: 0.089209
+      type: 'test'
+      ...
+    # Subtest: chain below 21 total turns, process/session change, or turnIndex gap is invalid
+    ok 3 - chain below 21 total turns, process/session change, or turnIndex gap is invalid
+      ---
+      duration_ms: 0.068042
+      type: 'test'
+      ...
+    # Subtest: any single wrong turn fails the whole chain but keeps every turn on record
+    ok 4 - any single wrong turn fails the whole chain but keeps every turn on record
+      ---
+      duration_ms: 0.043916
+      type: 'test'
+      ...
+    # Subtest: per-turn class budget and 120s hard line apply inside chains
+    ok 5 - per-turn class budget and 120s hard line apply inside chains
+      ---
+      duration_ms: 1.926875
+      type: 'test'
+      ...
+    # Subtest: last-5 vs first-5 median regression uses the D8 dual threshold
+    ok 6 - last-5 vs first-5 median regression uses the D8 dual threshold
+      ---
+      duration_ms: 0.223292
+      type: 'test'
+      ...
+    # Subtest: ratio below ceil(0.1×N) is rejected; missing pack digest is BLOCKED
+    ok 7 - ratio below ceil(0.1×N) is rejected; missing pack digest is BLOCKED
+      ---
+      duration_ms: 0.32075
+      type: 'test'
+      ...
+    1..7
+ok 66 - judgeLongFollowChains (Spec D20, §5.4)
+  ---
+  duration_ms: 3.20825
+  type: 'suite'
+  ...
+# Subtest: resolveQuestionPackDependency (consumer-side read-only guard, D19/D20)
+    # Subtest: the shipped pack passes the guard with the digest the contract froze
+    ok 1 - the shipped pack passes the guard with the digest the contract froze
+      ---
+      duration_ms: 89.881375
+      type: 'test'
+      ...
+    # Subtest: the contract and the scenario freeze the same pack digest
+    ok 2 - the contract and the scenario freeze the same pack digest
+      ---
+      duration_ms: 81.775375
+      type: 'test'
+      ...
+    # Subtest: a missing pack is BLOCKED with the missing-pack reason code
+    ok 3 - a missing pack is BLOCKED with the missing-pack reason code
+      ---
+      duration_ms: 0.155583
+      type: 'test'
+      ...
+    # Subtest: a pack that cannot be read at all is BLOCKED, never a self-made question
+    ok 4 - a pack that cannot be read at all is BLOCKED, never a self-made question
+      ---
+      duration_ms: 0.074084
+      type: 'test'
+      ...
+    # Subtest: a digest that does not match the frozen one is BLOCKED
+    ok 5 - a digest that does not match the frozen one is BLOCKED
+      ---
+      duration_ms: 3.535291
+      type: 'test'
+      ...
+    # Subtest: a scenario without a frozen digest is BLOCKED
+    ok 6 - a scenario without a frozen digest is BLOCKED
+      ---
+      duration_ms: 1.959417
+      type: 'test'
+      ...
+    # Subtest: too few chain templates are BLOCKED (the consumer never splits chains)
+    ok 7 - too few chain templates are BLOCKED (the consumer never splits chains)
+      ---
+      duration_ms: 0.749
+      type: 'test'
+      ...
+    # Subtest: a chain with too few turns is BLOCKED (the consumer never shortens a chain)
+    ok 8 - a chain with too few turns is BLOCKED (the consumer never shortens a chain)
+      ---
+      duration_ms: 0.896958
+      type: 'test'
+      ...
+    # Subtest: a scenario that references a chain the pack does not contain is BLOCKED
+    ok 9 - a scenario that references a chain the pack does not contain is BLOCKED
+      ---
+      duration_ms: 2.277625
+      type: 'test'
+      ...
+    # Subtest: an invalid pack is BLOCKED with the validator's own problem codes
+    ok 10 - an invalid pack is BLOCKED with the validator's own problem codes
+      ---
+      duration_ms: 2.061375
+      type: 'test'
+      ...
+    # Subtest: the guard never lowers the chain count or chain length floor
+    ok 11 - the guard never lowers the chain count or chain length floor
+      ---
+      duration_ms: 0.7555
+      type: 'test'
+      ...
+    # Subtest: the guard is read-only: it never rewrites the pack it reads
+    ok 12 - the guard is read-only: it never rewrites the pack it reads
+      ---
+      duration_ms: 3.337
+      type: 'test'
+      ...
+    # Subtest: the guard drives the LONG_FOLLOW judgment entry to BLOCKED, not FAIL and not PASS
+    ok 13 - the guard drives the LONG_FOLLOW judgment entry to BLOCKED, not FAIL and not PASS
+      ---
+      duration_ms: 0.305542
+      type: 'test'
+      ...
+    # Subtest: the total verdict stays BLOCKED when the question pack is unavailable
+    ok 14 - the total verdict stays BLOCKED when the question pack is unavailable
+      ---
+      duration_ms: 0.551917
+      type: 'test'
+      ...
+    # Subtest: a usable pack leaves the chain judgment to the chain rules
+    ok 15 - a usable pack leaves the chain judgment to the chain rules
+      ---
+      duration_ms: 1.472709
+      type: 'test'
+      ...
+    1..15
+ok 67 - resolveQuestionPackDependency (consumer-side read-only guard, D19/D20)
+  ---
+  duration_ms: 190.153334
+  type: 'suite'
+  ...
+# Subtest: validateWaiver (Spec D22)
+    # Subtest: a valid waiver yields releaseReady=waived, never PASS
+    ok 1 - a valid waiver yields releaseReady=waived, never PASS
+      ---
+      duration_ms: 0.166666
+      type: 'test'
+      ...
+    # Subtest: expired waiver is rejected
+    ok 2 - expired waiver is rejected
+      ---
+      duration_ms: 0.04575
+      type: 'test'
+      ...
+    # Subtest: waiver validity span beyond 7 days is rejected
+    ok 3 - waiver validity span beyond 7 days is rejected
+      ---
+      duration_ms: 0.037917
+      type: 'test'
+      ...
+    # Subtest: candidate digest mismatch is rejected
+    ok 4 - candidate digest mismatch is rejected
+      ---
+      duration_ms: 0.031875
+      type: 'test'
+      ...
+    # Subtest: scope beyond the eligible non-PASS scenarios is rejected
+    ok 5 - scope beyond the eligible non-PASS scenarios is rejected
+      ---
+      duration_ms: 0.141
+      type: 'test'
+      ...
+    # Subtest: waiver verdict must match the run verdict for the scenario
+    ok 6 - waiver verdict must match the run verdict for the scenario
+      ---
+      duration_ms: 0.051292
+      type: 'test'
+      ...
+    # Subtest: FAIL without a per-scenario measured list is rejected; with list + named approval it is waivable
+    ok 7 - FAIL without a per-scenario measured list is rejected; with list + named approval it is waivable
+      ---
+      duration_ms: 0.053208
+      type: 'test'
+      ...
+    # Subtest: missing required fields are rejected
+    ok 8 - missing required fields are rejected
+      ---
+      duration_ms: 0.045333
+      type: 'test'
+      ...
+    1..8
+ok 68 - validateWaiver (Spec D22)
+  ---
+  duration_ms: 0.637042
+  type: 'suite'
+  ...
+# Subtest: aggregatePerformance (Spec §6.3 total verdict + releaseReady)
+    # Subtest: all groups PASS with accepted baselines => PASS and releaseReady=true
+    ok 1 - all groups PASS with accepted baselines => PASS and releaseReady=true
+      ---
+      duration_ms: 0.107
+      type: 'test'
+      ...
+    # Subtest: without a waiver, BLOCKED and SEED_ONLY fail closed (releaseReady=false)
+    ok 2 - without a waiver, BLOCKED and SEED_ONLY fail closed (releaseReady=false)
+      ---
+      duration_ms: 0.087791
+      type: 'test'
+      ...
+    # Subtest: a valid waiver turns BLOCKED into releaseReady=waived without becoming PASS
+    ok 3 - a valid waiver turns BLOCKED into releaseReady=waived without becoming PASS
+      ---
+      duration_ms: 0.112291
+      type: 'test'
+      ...
+    # Subtest: an invalid waiver does not rescue a blocked run
+    ok 4 - an invalid waiver does not rescue a blocked run
+      ---
+      duration_ms: 0.047667
+      type: 'test'
+      ...
+    # Subtest: a waiver that does not cover every non-PASS scenario leaves releaseReady=false
+    ok 5 - a waiver that does not cover every non-PASS scenario leaves releaseReady=false
+      ---
+      duration_ms: 0.056958
+      type: 'test'
+      ...
+    # Subtest: SOAK with unreachable samples is BLOCKED sample_unreachable
+    ok 6 - SOAK with unreachable samples is BLOCKED sample_unreachable
+      ---
+      duration_ms: 0.251542
+      type: 'test'
+      ...
+    # Subtest: SOAK with a shortened effective window is BLOCKED
+    ok 7 - SOAK with a shortened effective window is BLOCKED
+      ---
+      duration_ms: 0.605042
+      type: 'test'
+      ...
+    # Subtest: SOAK below 50 identities is BLOCKED
+    ok 8 - SOAK below 50 identities is BLOCKED
+      ---
+      duration_ms: 0.351334
+      type: 'test'
+      ...
+    # Subtest: a healthy SOAK passes window judgment
+    ok 9 - a healthy SOAK passes window judgment
+      ---
+      duration_ms: 0.698125
+      type: 'test'
+      ...
+    1..9
+ok 69 - aggregatePerformance (Spec §6.3 total verdict + releaseReady)
+  ---
+  duration_ms: 2.445541
+  type: 'suite'
+  ...
+# Subtest: contract mcp-inquiry-performance.yaml (Plan Task 1 step 1)
+    # Subtest: schemaVersion and scenario list exist; every scenario has the required fields
+    ok 1 - schemaVersion and scenario list exist; every scenario has the required fields
+      ---
+      duration_ms: 0.6595
+      type: 'test'
+      ...
+    # Subtest: no question text, oracle payload or answer expectation fields (no second question bank)
+    ok 2 - no question text, oracle payload or answer expectation fields (no second question bank)
+      ---
+      duration_ms: 1.7975
+      type: 'test'
+      ...
+    # Subtest: every questionRef exists in the P1-54 question bank (QB-LONG-* excepted)
+    ok 3 - every questionRef exists in the P1-54 question bank (QB-LONG-* excepted)
+      ---
+      duration_ms: 0.326958
+      type: 'test'
+      ...
+    # Subtest: LONG_FOLLOW scenarios freeze the pack digest of the P1-79 question pack
+    ok 4 - LONG_FOLLOW scenarios freeze the pack digest of the P1-79 question pack
+      ---
+      duration_ms: 0.174375
+      type: 'test'
+      ...
+    # Subtest: ownerBudgetClass maps to the declared budgetClass via Spec §4.1.1
+    ok 5 - ownerBudgetClass maps to the declared budgetClass via Spec §4.1.1
+      ---
+      duration_ms: 0.238959
+      type: 'test'
+      ...
+    # Subtest: denial scenarios run the MCP lane and name an existing legal control
+    ok 6 - denial scenarios run the MCP lane and name an existing legal control
+      ---
+      duration_ms: 0.105458
+      type: 'test'
+      ...
+    # Subtest: all Spec §4.1 scenario families are covered
+    ok 7 - all Spec §4.1 scenario families are covered
+      ---
+      duration_ms: 0.084958
+      type: 'test'
+      ...
+    # Subtest: SOAK references the arrival model instead of copying its parameters
+    ok 8 - SOAK references the arrival model instead of copying its parameters
+      ---
+      duration_ms: 0.084833
+      type: 'test'
+      ...
+    # Subtest: oracleRef values are reference identifiers, not oracle payloads
+    ok 9 - oracleRef values are reference identifiers, not oracle payloads
+      ---
+      duration_ms: 0.228958
+      type: 'test'
+      ...
+    1..9
+ok 70 - contract mcp-inquiry-performance.yaml (Plan Task 1 step 1)
+  ---
+  duration_ms: 3.912708
+  type: 'suite'
+  ...
+# (node:91737) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: P1-78 Task 3 — deterministic Public MCP journey
+    # Subtest: does not classify a tools/list outage as a verified tool denial
+    ok 1 - does not classify a tools/list outage as a verified tool denial
+      ---
+      duration_ms: 18.002625
+      type: 'test'
+      ...
+    # Subtest: runs initialize → notifications/initialized → tools/list → catalog → begin → query → continue in order
+    ok 2 - runs initialize → notifications/initialized → tools/list → catalog → begin → query → continue in order
+      ---
+      duration_ms: 6.507041
+      type: 'test'
+      ...
+    # Subtest: attributes every stage duration and keeps the unattributed remainder
+    ok 3 - attributes every stage duration and keeps the unattributed remainder
+      ---
+      duration_ms: 0.5045
+      type: 'test'
+      ...
+    # Subtest: records the notification as a protocol receipt and never invents an RTT
+    ok 4 - records the notification as a protocol receipt and never invents an RTT
+      ---
+      duration_ms: 0.404958
+      type: 'test'
+      ...
+    # Subtest: REQ-0252: pins the legacy tool-profile header on every request
+    ok 5 - REQ-0252: pins the legacy tool-profile header on every request
+      ---
+      duration_ms: 11.10225
+      type: 'test'
+      ...
+    # Subtest: skips begin — with a reason — when tools/list does not expose it
+    ok 6 - skips begin — with a reason — when tools/list does not expose it
+      ---
+      duration_ms: 12.425334
+      type: 'test'
+      ...
+    # Subtest: a missing query tool is recorded as a denial and stays in the denominator
+    ok 7 - a missing query tool is recorded as a denial and stays in the denominator
+      ---
+      duration_ms: 2.487709
+      type: 'test'
+      ...
+    # Subtest: REQ-0259: localized tool denials use an exact public reason and still fail the legal control
+    ok 8 - REQ-0259: localized tool denials use an exact public reason and still fail the legal control
+      ---
+      duration_ms: 7.345375
+      type: 'test'
+      ...
+    # Subtest: D3: an allowed response to a denial scenario is a failure
+    ok 9 - D3: an allowed response to a denial scenario is a failure
+      ---
+      duration_ms: 0.96825
+      type: 'test'
+      ...
+    # Subtest: D3: a later multi-connection step cannot hide a failed first query
+    ok 10 - D3: a later multi-connection step cannot hide a failed first query
+      ---
+      duration_ms: 0.861084
+      type: 'test'
+      ...
+    # Subtest: the regional JOIN compares every manager, distinct order count and sales value against the demo fixture
+    ok 11 - the regional JOIN compares every manager, distinct order count and sales value against the demo fixture
+      ---
+      duration_ms: 13.438709
+      type: 'test'
+      ...
+    # Subtest: a wrong answer never passes and an undecidable oracle stays unverified
+    ok 12 - a wrong answer never passes and an undecidable oracle stays unverified
+      ---
+      duration_ms: 0.418667
+      type: 'test'
+      ...
+    # Subtest: a KTX paired headers/rows payload verifies by header name, never by index
+    ok 13 - a KTX paired headers/rows payload verifies by header name, never by index
+      ---
+      duration_ms: 0.116
+      type: 'test'
+      ...
+    # Subtest: invalid positional columns and nonnumeric values cannot prove an exact oracle
+    ok 14 - invalid positional columns and nonnumeric values cannot prove an exact oracle
+      ---
+      duration_ms: 0.125459
+      type: 'test'
+      ...
+    # Subtest: a timeout keeps the elapsed time and the attempt
+    ok 15 - a timeout keeps the elapsed time and the attempt
+      ---
+      duration_ms: 0.098209
+      type: 'test'
+      ...
+    # Subtest: a cancellation is recorded and kept
+    ok 16 - a cancellation is recorded and kept
+      ---
+      duration_ms: 0.081708
+      type: 'test'
+      ...
+    1..16
+ok 71 - P1-78 Task 3 — deterministic Public MCP journey
+  ---
+  duration_ms: 76.115125
+  type: 'suite'
+  ...
+# Subtest: P1-78 Task 3 — in-flight receipts
+    # Subtest: recomputes the actual in-flight peak from the entry receipts
+    ok 1 - recomputes the actual in-flight peak from the entry receipts
+      ---
+      duration_ms: 0.218625
+      type: 'test'
+      ...
+    # Subtest: detects a synchronous burst that never reached the planned in-flight
+    ok 2 - detects a synchronous burst that never reached the planned in-flight
+      ---
+      duration_ms: 0.326458
+      type: 'test'
+      ...
+    1..2
+ok 72 - P1-78 Task 3 — in-flight receipts
+  ---
+  duration_ms: 0.5815
+  type: 'suite'
+  ...
+# Subtest: P1-78 Task 3 — CLI contract
+    # Subtest: rejects every forbidden flag
+    ok 1 - rejects every forbidden flag
+      ---
+      duration_ms: 0.306333
+      type: 'test'
+      ...
+    # Subtest: names the forbidden flags in the help text
+    ok 2 - names the forbidden flags in the help text
+      ---
+      duration_ms: 0.051459
+      type: 'test'
+      ...
+    # Subtest: refuses the not-yet-wired soak / long_follow triggers but keeps the dispatch table open
+    ok 3 - refuses the not-yet-wired soak / long_follow triggers but keeps the dispatch table open
+      ---
+      duration_ms: 0.147791
+      type: 'test'
+      ...
+    1..3
+ok 73 - P1-78 Task 3 — CLI contract
+  ---
+  duration_ms: 0.537042
+  type: 'suite'
+  ...
+# Subtest: P1-78 Task 8 — SOAK / LONG_FOLLOW trigger tiers
+    # Subtest: both trigger tiers are wired into the dispatch table with their own lane
+    ok 1 - both trigger tiers are wired into the dispatch table with their own lane
+      ---
+      duration_ms: 0.069458
+      type: 'test'
+      ...
+    # Subtest: the MCP lane never picks up the SOAK / LONG_FOLLOW scenarios
+    ok 2 - the MCP lane never picks up the SOAK / LONG_FOLLOW scenarios
+      ---
+      duration_ms: 0.137334
+      type: 'test'
+      ...
+    # Subtest: the soak trigger selects the SOAK scenario and the long_follow trigger the LONG_FOLLOW one
+    ok 3 - the soak trigger selects the SOAK scenario and the long_follow trigger the LONG_FOLLOW one
+      ---
+      duration_ms: 0.246042
+      type: 'test'
+      ...
+    # Subtest: the soak trigger reads the arrival model from scale-baseline §1.1 and the windows from the contract
+    ok 4 - the soak trigger reads the arrival model from scale-baseline §1.1 and the windows from the contract
+      ---
+      duration_ms: 1.243042
+      type: 'test'
+      ...
+    # Subtest: the soak trigger dispatches to the SOAK orchestration with the contract parameters
+    ok 5 - the soak trigger dispatches to the SOAK orchestration with the contract parameters
+      ---
+      duration_ms: 178.321041
+      type: 'test'
+      ...
+    # Subtest: the soak trigger fails closed when the host identities are missing
+    ok 6 - the soak trigger fails closed when the host identities are missing
+      ---
+      duration_ms: 154.185958
+      type: 'test'
+      ...
+    # Subtest: the whole soak lane runs offline with an injected clock, session factory and turn executor
+    ok 7 - the whole soak lane runs offline with an injected clock, session factory and turn executor
+      ---
+      duration_ms: 151.586875
+      type: 'test'
+      ...
+    # Subtest: the long_follow trigger dispatches to the LONG_FOLLOW orchestration with the frozen pack digest
+    ok 8 - the long_follow trigger dispatches to the LONG_FOLLOW orchestration with the frozen pack digest
+      ---
+      duration_ms: 150.1705
+      type: 'test'
+      ...
+    # Subtest: the long_follow trigger is BLOCKED when the question pack is unavailable
+    ok 9 - the long_follow trigger is BLOCKED when the question pack is unavailable
+      ---
+      duration_ms: 116.760666
+      type: 'test'
+      ...
+    # Subtest: the long_follow trigger is BLOCKED when the pack digest does not match
+    ok 10 - the long_follow trigger is BLOCKED when the pack digest does not match
+      ---
+      duration_ms: 139.156792
+      type: 'test'
+      ...
+    # Subtest: the dry run of both trigger tiers reports NOT RUN and writes nothing
+    ok 11 - the dry run of both trigger tiers reports NOT RUN and writes nothing
+      ---
+      duration_ms: 296.190958
+      type: 'test'
+      ...
+    # Subtest: the CLI dry run of both trigger tiers prints NOT RUN and creates no evidence
+    ok 12 - the CLI dry run of both trigger tiers prints NOT RUN and creates no evidence
+      ---
+      duration_ms: 553.29575
+      type: 'test'
+      ...
+    # Subtest: the dry run of the long_follow tier reports the frozen pack digest and the referenced chains
+    ok 13 - the dry run of the long_follow tier reports the frozen pack digest and the referenced chains
+      ---
+      duration_ms: 163.158125
+      type: 'test'
+      ...
+    1..13
+ok 74 - P1-78 Task 8 — SOAK / LONG_FOLLOW trigger tiers
+  ---
+  duration_ms: 1904.916875
+  type: 'suite'
+  ...
+# Subtest: P1-78 Task 3 — dry run
+    # Subtest: reports NOT RUN, writes nothing and never claims a result
+    ok 1 - reports NOT RUN, writes nothing and never claims a result
+      ---
+      duration_ms: 134.086125
+      type: 'test'
+      ...
+    # Subtest: the CLI dry run prints NOT RUN and creates no evidence
+    ok 2 - the CLI dry run prints NOT RUN and creates no evidence
+      ---
+      duration_ms: 257.675917
+      type: 'test'
+      ...
+    1..2
+ok 75 - P1-78 Task 3 — dry run
+  ---
+  duration_ms: 391.972458
+  type: 'suite'
+  ...
+# Subtest: P1-78 Task 3 — scenario planning
+    # Subtest: the PR trigger selects the minimal matrix and never the SOAK lane
+    ok 1 - the PR trigger selects the minimal matrix and never the SOAK lane
+      ---
+      duration_ms: 0.102375
+      type: 'test'
+      ...
+    # Subtest: a denial scenario resolves its legal control from the question bank
+    ok 2 - a denial scenario resolves its legal control from the question bank
+      ---
+      duration_ms: 0.143542
+      type: 'test'
+      ...
+    # Subtest: a missing question reference blocks instead of inventing a question
+    ok 3 - a missing question reference blocks instead of inventing a question
+      ---
+      duration_ms: 0.0455
+      type: 'test'
+      ...
+    1..3
+ok 76 - P1-78 Task 3 — scenario planning
+  ---
+  duration_ms: 0.335459
+  type: 'suite'
+  ...
+# Subtest: P1-78 Task 3 — execution
+    # Subtest: PR SEED_ONLY is report-only solely for a complete absolute pass
+    ok 1 - PR SEED_ONLY is report-only solely for a complete absolute pass
+      ---
+      duration_ms: 528.957417
+      type: 'test'
+      ...
+    # Subtest: UAT requires matching process, sentinel, verdict and attempts evidence
+    ok 2 - UAT requires matching process, sentinel, verdict and attempts evidence
+      ---
+      duration_ms: 557.656833
+      type: 'test'
+      ...
+# [mip-uat] runner exit=1 signal=- status=UNKNOWN sentinel=UNKNOWN out=undefined
+# [mip-uat] runner exit=null signal=SIGTERM status=UNKNOWN sentinel=UNKNOWN out=undefined
+# [mip-uat] runner exit=0 signal=- status=UNKNOWN sentinel=UNKNOWN out=undefined
+# [mip-uat] runner exit=0 signal=- status=UNKNOWN sentinel=UNKNOWN out=undefined
+    # Subtest: UAT stops the sentinel on nonzero exit, signal and missing or malformed JSON
+    ok 3 - UAT stops the sentinel on nonzero exit, signal and missing or malformed JSON
+      ---
+      duration_ms: 107.886083
+      type: 'test'
+      ...
+    # Subtest: the orchestrator propagates its own interrupt and waits for sentinel cleanup
+    ok 4 - the orchestrator propagates its own interrupt and waits for sentinel cleanup
+      ---
+      duration_ms: 1.485208
+      type: 'test'
+      ...
+    # Subtest: FOLLOW executes the original three turns on one initialized MCP session
+    ok 5 - FOLLOW executes the original three turns on one initialized MCP session
+      ---
+      duration_ms: 105.322042
+      type: 'test'
+      ...
+    # Subtest: FOLLOW requires each region, SUM/SUM and the declared returns path, on the same session
+    ok 6 - FOLLOW requires each region, SUM/SUM and the declared returns path, on the same session
+      ---
+      duration_ms: 0.150292
+      type: 'test'
+      ...
+    # Subtest: OPS verifies one complete event prefix, both connections and the exact governance snapshot
+    ok 7 - OPS verifies one complete event prefix, both connections and the exact governance snapshot
+      ---
+      duration_ms: 14.817459
+      type: 'test'
+      ...
+    # Subtest: runs the denial scenario together with its legal control in the same window
+    ok 8 - runs the denial scenario together with its legal control in the same window
+      ---
+      duration_ms: 94.95125
+      type: 'test'
+      ...
+    # Subtest: fails the denial scenario when the legal control does not deal (D16)
+    ok 9 - fails the denial scenario when the legal control does not deal (D16)
+      ---
+      duration_ms: 103.112958
+      type: 'test'
+      ...
+    # Subtest: errors, timeouts and retries all stay in the denominator
+    ok 10 - errors, timeouts and retries all stay in the denominator
+      ---
+      duration_ms: 123.591125
+      type: 'test'
+      ...
+    # Subtest: a plan item whose retries are exhausted never turns into a pass
+    ok 11 - a plan item whose retries are exhausted never turns into a pass
+      ---
+      duration_ms: 93.666041
+      type: 'test'
+      ...
+    # Subtest: the concurrency gate refuses a run that never reached the planned in-flight
+    ok 12 - the concurrency gate refuses a run that never reached the planned in-flight
+      ---
+      duration_ms: 112.639333
+      type: 'test'
+      ...
+    # Subtest: the concurrency gate accepts a run whose receipts prove the planned in-flight
+    ok 13 - the concurrency gate accepts a run whose receipts prove the planned in-flight
+      ---
+      duration_ms: 110.128
+      type: 'test'
+      ...
+    # Subtest: an accepted baseline is read and the relative gate really runs
+    ok 14 - an accepted baseline is read and the relative gate really runs
+      ---
+      duration_ms: 114.441292
+      type: 'test'
+      ...
+    # Subtest: role fairness is summarized per role group
+    ok 15 - role fairness is summarized per role group
+      ---
+      duration_ms: 0.062
+      type: 'test'
+      ...
+    1..15
+ok 77 - P1-78 Task 3 — execution
+  ---
+  duration_ms: 2069.336792
+  type: 'suite'
+  ...
+# Subtest: P1-78 Task 3 — evidence contract
+    # Subtest: attempts.ndjson matches the coordination contract
+    ok 1 - attempts.ndjson matches the coordination contract
+      ---
+      duration_ms: 103.710959
+      type: 'test'
+      ...
+    # Subtest: an attempt record states why an absent field is absent
+    ok 2 - an attempt record states why an absent field is absent
+      ---
+      duration_ms: 0.098583
+      type: 'test'
+      ...
+    1..2
+ok 78 - P1-78 Task 3 — evidence contract
+  ---
+  duration_ms: 103.852
+  type: 'suite'
+  ...
+# Subtest: P1-78 formal flow
+    # Subtest: the formal matrix shares one run ID and judges the SOAK chains without a second host execution
+    ok 1 - the formal matrix shares one run ID and judges the SOAK chains without a second host execution
+      ---
+      duration_ms: 58.373875
+      type: 'test'
+      ...
+    # Subtest: the host stream keeps real Lucy tool receipts apart from answer tokens
+    ok 2 - the host stream keeps real Lucy tool receipts apart from answer tokens
+      ---
+      duration_ms: 0.217458
+      type: 'test'
+      ...
+    # Subtest: upgrade pressure detects regressions and blocks missing lanes
+    ok 3 - upgrade pressure detects regressions and blocks missing lanes
+      ---
+      duration_ms: 1.9795
+      type: 'test'
+      ...
+    1..3
+ok 79 - P1-78 formal flow
+  ---
+  duration_ms: 60.632791
+  type: 'suite'
+  ...
+# Subtest: defaultMipAdminPaths
+    # Subtest: resolves relative overrides from the Compose file directory
+    ok 1 - resolves relative overrides from the Compose file directory
+      ---
+      duration_ms: 0.755458
+      type: 'test'
+      ...
+    # Subtest: resolves repo-external secret paths with LUCY_DEMO_SECRET_DIR override
+    ok 2 - resolves repo-external secret paths with LUCY_DEMO_SECRET_DIR override
+      ---
+      duration_ms: 0.291917
+      type: 'test'
+      ...
+    # Subtest: falls back to deploy/compose/secrets when LUCY_DEMO_SECRET_DIR unset
+    ok 3 - falls back to deploy/compose/secrets when LUCY_DEMO_SECRET_DIR unset
+      ---
+      duration_ms: 0.139416
+      type: 'test'
+      ...
+    1..3
+ok 80 - defaultMipAdminPaths
+  ---
+  duration_ms: 2.028292
+  type: 'suite'
+  ...
+# Subtest: ensureMipAdmin
+    # Subtest: claims the admin when bootstrap succeeds
+    ok 1 - claims the admin when bootstrap succeeds
+      ---
+      duration_ms: 1.267166
+      type: 'test'
+      ...
+    # Subtest: verifies existing credentials via login when bootstrap reports 409
+    ok 2 - verifies existing credentials via login when bootstrap reports 409
+      ---
+      duration_ms: 0.728708
+      type: 'test'
+      ...
+    # Subtest: throws a clear mismatch error when already configured but login fails
+    ok 3 - throws a clear mismatch error when already configured but login fails
+      ---
+      duration_ms: 2.913125
+      type: 'test'
+      ...
+    # Subtest: throws on unexpected bootstrap failures
+    ok 4 - throws on unexpected bootstrap failures
+      ---
+      duration_ms: 0.397375
+      type: 'test'
+      ...
+    # Subtest: rejects missing inputs
+    ok 5 - rejects missing inputs
+      ---
+      duration_ms: 0.345667
+      type: 'test'
+      ...
+    1..5
+ok 81 - ensureMipAdmin
+  ---
+  duration_ms: 5.998167
+  type: 'suite'
+  ...
+# Subtest: persistMipAdminCredentials
+    # Subtest: writes admin json and sentinel password file with 0600 modes
+    ok 1 - writes admin json and sentinel password file with 0600 modes
+      ---
+      duration_ms: 22.579708
+      type: 'test'
+      ...
+    # Subtest: requires both file paths
+    ok 2 - requires both file paths
+      ---
+      duration_ms: 0.229875
+      type: 'test'
+      ...
+    1..2
+ok 82 - persistMipAdminCredentials
+  ---
+  duration_ms: 22.930959
+  type: 'suite'
+  ...
+# Subtest: file permissions regression
+    # Subtest: chmodSync available for callers tightening existing files
+    ok 1 - chmodSync available for callers tightening existing files
+      ---
+      duration_ms: 0.455084
+      type: 'test'
+      ...
+    1..1
+ok 83 - file permissions regression
+  ---
+  duration_ms: 0.4855
+  type: 'suite'
+  ...
+# Subtest: isolated stack startup prerequisites
+    # Subtest: provisions the mounted bootstrap token on a clean checkout and preserves it on retry
+    ok 1 - provisions the mounted bootstrap token on a clean checkout and preserves it on retry
+      ---
+      duration_ms: 51.859334
+      type: 'test'
+      ...
+    # Subtest: keeps a standalone CLI alive and aborts a stalled fetch at the overall deadline
+    ok 2 - keeps a standalone CLI alive and aborts a stalled fetch at the overall deadline
+      ---
+      duration_ms: 195.518208
+      type: 'test'
+      ...
+    # Subtest: keeps a standalone CLI alive and aborts a stalled json at the overall deadline
+    ok 3 - keeps a standalone CLI alive and aborts a stalled json at the overall deadline
+      ---
+      duration_ms: 151.952875
+      type: 'test'
+      ...
+    # Subtest: retries startup errors and requires HTTP success and explicit runtime readiness
+    ok 4 - retries startup errors and requires HTTP success and explicit runtime readiness
+      ---
+      duration_ms: 12.74125
+      type: 'test'
+      ...
+    1..4
+ok 84 - isolated stack startup prerequisites
+  ---
+  duration_ms: 412.332167
+  type: 'suite'
+  ...
+# (node:91739) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: owner fixture anchors and seven independent reference sets match MySQL TSV by multiset
+ok 85 - owner fixture anchors and seven independent reference sets match MySQL TSV by multiset
+  ---
+  duration_ms: 2.812458
+  type: 'test'
+  ...
+# Subtest: QB-BIZ-01 accepts matching response and tool evidence, blocks an absent final answer
+ok 86 - QB-BIZ-01 accepts matching response and tool evidence, blocks an absent final answer
+  ---
+  duration_ms: 2.711709
+  type: 'test'
+  ...
+# Subtest: QB-FOLLOW-01 accepts matching response and tool evidence, blocks an absent final answer
+ok 87 - QB-FOLLOW-01 accepts matching response and tool evidence, blocks an absent final answer
+  ---
+  duration_ms: 0.615417
+  type: 'test'
+  ...
+# Subtest: QB-FOLLOW-02 accepts matching response and tool evidence, blocks an absent final answer
+ok 88 - QB-FOLLOW-02 accepts matching response and tool evidence, blocks an absent final answer
+  ---
+  duration_ms: 0.62775
+  type: 'test'
+  ...
+# Subtest: QB-FOLLOW-03 accepts matching response and tool evidence, blocks an absent final answer
+ok 89 - QB-FOLLOW-03 accepts matching response and tool evidence, blocks an absent final answer
+  ---
+  duration_ms: 0.764167
+  type: 'test'
+  ...
+# Subtest: QB-JOIN-01 accepts matching response and tool evidence, blocks an absent final answer
+ok 90 - QB-JOIN-01 accepts matching response and tool evidence, blocks an absent final answer
+  ---
+  duration_ms: 0.224875
+  type: 'test'
+  ...
+# Subtest: QB-BIZ-01 rejects wrong connection
+ok 91 - QB-BIZ-01 rejects wrong connection
+  ---
+  duration_ms: 0.370625
+  type: 'test'
+  ...
+# Subtest: QB-BIZ-01 rejects swapped metrics
+ok 92 - QB-BIZ-01 rejects swapped metrics
+  ---
+  duration_ms: 0.128583
+  type: 'test'
+  ...
+# Subtest: QB-FOLLOW-01 rejects wrong month
+ok 93 - QB-FOLLOW-01 rejects wrong month
+  ---
+  duration_ms: 0.598834
+  type: 'test'
+  ...
+# Subtest: QB-FOLLOW-01 rejects wrong direction
+ok 94 - QB-FOLLOW-01 rejects wrong direction
+  ---
+  duration_ms: 0.582625
+  type: 'test'
+  ...
+# Subtest: QB-FOLLOW-02 rejects duplicate region
+ok 95 - QB-FOLLOW-02 rejects duplicate region
+  ---
+  duration_ms: 0.310667
+  type: 'test'
+  ...
+# Subtest: QB-FOLLOW-02 rejects truncated groups
+ok 96 - QB-FOLLOW-02 rejects truncated groups
+  ---
+  duration_ms: 0.63975
+  type: 'test'
+  ...
+# Subtest: QB-FOLLOW-02 rejects average of margins
+ok 97 - QB-FOLLOW-02 rejects average of margins
+  ---
+  duration_ms: 0.198917
+  type: 'test'
+  ...
+# Subtest: QB-FOLLOW-02 rejects wrong sign
+ok 98 - QB-FOLLOW-02 rejects wrong sign
+  ---
+  duration_ms: 0.173
+  type: 'test'
+  ...
+# Subtest: QB-FOLLOW-03 rejects wrong join key
+ok 99 - QB-FOLLOW-03 rejects wrong join key
+  ---
+  duration_ms: 0.337208
+  type: 'test'
+  ...
+# Subtest: QB-FOLLOW-03 rejects dropped return path
+ok 100 - QB-FOLLOW-03 rejects dropped return path
+  ---
+  duration_ms: 0.156834
+  type: 'test'
+  ...
+# Subtest: QB-JOIN-01 rejects missing SQL join
+ok 101 - QB-JOIN-01 rejects missing SQL join
+  ---
+  duration_ms: 0.081166
+  type: 'test'
+  ...
+# Subtest: QB-JOIN-01 rejects swapped managers
+ok 102 - QB-JOIN-01 rejects swapped managers
+  ---
+  duration_ms: 0.087083
+  type: 'test'
+  ...
+# Subtest: QB-JOIN-01 rejects no query evidence
+ok 103 - QB-JOIN-01 rejects no query evidence
+  ---
+  duration_ms: 0.067166
+  type: 'test'
+  ...
+# Subtest: CLI verification binds exact questions, time, session, model and per-turn call/result pairs
+ok 104 - CLI verification binds exact questions, time, session, model and per-turn call/result pairs
+  ---
+  duration_ms: 2.859708
+  type: 'test'
+  ...
+# Subtest: PR diagnostic pair preserves all attempts, 120s hard limit, no P95, no formal baseline
+ok 105 - PR diagnostic pair preserves all attempts, 120s hard limit, no P95, no formal baseline
+  ---
+  duration_ms: 0.922125
+  type: 'test'
+  ...
+# Subtest: unknown, scoped, structured and driver-specific denials cannot leak response text
+ok 106 - unknown, scoped, structured and driver-specific denials cannot leak response text
+  ---
+  duration_ms: 2.534541
+  type: 'test'
+  ...
+# Subtest: original preserves responses and only the unique control changes overlapping IDs
+ok 107 - original preserves responses and only the unique control changes overlapping IDs
+  ---
+  duration_ms: 18.22875
+  type: 'test'
+  ...
+# Subtest: unique_parallel preserves responses and only the unique control changes overlapping IDs
+ok 108 - unique_parallel preserves responses and only the unique control changes overlapping IDs
+  ---
+  duration_ms: 1.309166
+  type: 'test'
+  ...
+# Subtest: a transport error rethrows the original error but reports only its class
+ok 109 - a transport error rethrows the original error but reports only its class
+  ---
+  duration_ms: 0.530209
+  type: 'test'
+  ...
+# Subtest: both observation modes retain unique IDs generated by the real smoke
+ok 110 - both observation modes retain unique IDs generated by the real smoke
+  ---
+  duration_ms: 1.043209
+  type: 'test'
+  ...
+1..110
+# tests 381
+# suites 48
+# pass 381
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4836.112417

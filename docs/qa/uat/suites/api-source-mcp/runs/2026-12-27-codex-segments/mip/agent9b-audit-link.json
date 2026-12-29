@@ -1,0 +1,357 @@
+{
+  "run": "api-0207-pr-9ebad1e6-0805-4fae-a34d-fef846a9521e",
+  "original": "BLOCKED",
+  "initialReplay": "FAIL",
+  "binding": "serial time windows and ordered query outcomes, no shared trace IDs",
+  "auditSha256": "243126f56e9af81253f2ada68ef1c4d992e59e5561745dc1f19681f3a0c53779",
+  "counts": {
+    "bare": {
+      "denied": 13,
+      "error": 2
+    },
+    "qualified": {
+      "ok": 41,
+      "error": 5
+    },
+    "none": {
+      "error": 7,
+      "ok": 3
+    },
+    "other": {}
+  },
+  "samples": [
+    {
+      "scenario": "SIMPLE_WARM",
+      "sample": 1,
+      "calls": 4,
+      "turns": [
+        [
+          "denied",
+          "ok"
+        ]
+      ],
+      "remaining": [],
+      "errorInputs": []
+    },
+    {
+      "scenario": "SIMPLE_WARM",
+      "sample": 2,
+      "calls": 4,
+      "turns": [
+        [
+          "denied",
+          "ok"
+        ]
+      ],
+      "remaining": [],
+      "errorInputs": []
+    },
+    {
+      "scenario": "SIMPLE_WARM",
+      "sample": 3,
+      "calls": 4,
+      "turns": [
+        [
+          "denied",
+          "ok"
+        ]
+      ],
+      "remaining": [],
+      "errorInputs": []
+    },
+    {
+      "scenario": "FOLLOW_WARM",
+      "sample": 1,
+      "calls": 9,
+      "turns": [
+        [
+          "denied",
+          "ok",
+          "ok"
+        ],
+        [
+          "ok"
+        ],
+        [
+          "error",
+          "ok"
+        ]
+      ],
+      "remaining": [],
+      "errorInputs": [
+        {
+          "query": 5,
+          "measures": "named"
+        }
+      ]
+    },
+    {
+      "scenario": "FOLLOW_WARM",
+      "sample": 2,
+      "calls": 9,
+      "turns": [
+        [
+          "denied",
+          "ok",
+          "ok"
+        ],
+        [
+          "ok",
+          "error",
+          "ok"
+        ],
+        []
+      ],
+      "remaining": [],
+      "errorInputs": [
+        {
+          "query": 5,
+          "measures": "named"
+        }
+      ]
+    },
+    {
+      "scenario": "FOLLOW_WARM",
+      "sample": 3,
+      "calls": 6,
+      "turns": [
+        [
+          "denied",
+          "ok"
+        ],
+        [
+          "ok"
+        ],
+        []
+      ],
+      "remaining": [],
+      "errorInputs": []
+    },
+    {
+      "scenario": "FOLLOW_REGION_WARM",
+      "sample": 1,
+      "calls": 6,
+      "turns": [
+        [
+          "denied",
+          "ok"
+        ],
+        [
+          "ok"
+        ],
+        [
+          "ok"
+        ]
+      ],
+      "remaining": [],
+      "errorInputs": []
+    },
+    {
+      "scenario": "FOLLOW_REGION_WARM",
+      "sample": 2,
+      "calls": 7,
+      "turns": [
+        [
+          "denied",
+          "ok"
+        ],
+        [
+          "ok"
+        ],
+        [
+          "ok"
+        ]
+      ],
+      "remaining": [],
+      "errorInputs": []
+    },
+    {
+      "scenario": "FOLLOW_REGION_WARM",
+      "sample": 3,
+      "calls": 6,
+      "turns": [
+        [
+          "denied",
+          "ok"
+        ],
+        [
+          "ok"
+        ],
+        [
+          "ok"
+        ]
+      ],
+      "remaining": [],
+      "errorInputs": []
+    },
+    {
+      "scenario": "FOLLOW_JOIN_WARM",
+      "sample": 1,
+      "calls": 15,
+      "turns": [
+        [
+          "denied",
+          "ok"
+        ],
+        [
+          "error",
+          "ok",
+          "error",
+          "error",
+          "ok",
+          "ok"
+        ],
+        [
+          "ok",
+          "ok"
+        ]
+      ],
+      "remaining": [],
+      "errorInputs": [
+        {
+          "query": 3,
+          "measures": "expression"
+        },
+        {
+          "query": 5,
+          "measures": "expression"
+        },
+        {
+          "query": 6,
+          "measures": "absent"
+        }
+      ]
+    },
+    {
+      "scenario": "FOLLOW_JOIN_WARM",
+      "sample": 2,
+      "calls": 12,
+      "turns": [
+        [
+          "denied",
+          "ok"
+        ],
+        [
+          "ok",
+          "error",
+          "ok",
+          "ok"
+        ],
+        [
+          "ok",
+          "ok"
+        ]
+      ],
+      "remaining": [],
+      "errorInputs": [
+        {
+          "query": 4,
+          "measures": "expression"
+        }
+      ]
+    },
+    {
+      "scenario": "FOLLOW_JOIN_WARM",
+      "sample": 3,
+      "calls": 11,
+      "turns": [
+        [
+          "denied",
+          "ok"
+        ],
+        [
+          "ok",
+          "ok"
+        ],
+        [
+          "ok",
+          "ok"
+        ]
+      ],
+      "remaining": [],
+      "errorInputs": []
+    },
+    {
+      "scenario": "JOIN_WARM",
+      "sample": 1,
+      "calls": 12,
+      "turns": [
+        [
+          "error",
+          "error",
+          "error",
+          "error",
+          "error",
+          "ok",
+          "error",
+          "ok"
+        ]
+      ],
+      "remaining": [],
+      "errorInputs": [
+        {
+          "query": 1,
+          "measures": "expression"
+        },
+        {
+          "query": 2,
+          "measures": "expression"
+        },
+        {
+          "query": 3,
+          "measures": "expression"
+        },
+        {
+          "query": 4,
+          "measures": "expression"
+        },
+        {
+          "query": 5,
+          "measures": "absent"
+        },
+        {
+          "query": 7,
+          "measures": "absent"
+        }
+      ]
+    },
+    {
+      "scenario": "JOIN_WARM",
+      "sample": 2,
+      "calls": 5,
+      "turns": [
+        [
+          "error",
+          "ok"
+        ]
+      ],
+      "remaining": [],
+      "errorInputs": [
+        {
+          "query": 1,
+          "measures": "named"
+        }
+      ]
+    },
+    {
+      "scenario": "JOIN_WARM",
+      "sample": 3,
+      "calls": 8,
+      "turns": [
+        [
+          "denied",
+          "ok",
+          "error",
+          "ok"
+        ]
+      ],
+      "remaining": [],
+      "errorInputs": [
+        {
+          "query": 3,
+          "measures": "expression"
+        }
+      ]
+    }
+  ]
+}

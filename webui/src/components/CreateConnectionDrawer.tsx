@@ -31,6 +31,8 @@ import type {
   CreateConnectionResult,
   ProbeConnectionResult
 } from "../lib/types";
+import { ApiSourceDrawer } from "./apiSources/ApiSourceDrawer";
+import type { OverlayReturnFocusTarget } from "./ui";
 import { DiffViewer } from "./DiffViewer";
 
 type Step = "input" | "preview" | "submitting" | "success" | "fatal";
@@ -39,6 +41,7 @@ export type CreateConnectionDrawerProps = {
   open: boolean;
   onClose: () => void;
   existingIds?: string[];
+  apiSourceOptions?: { targets: string[]; onRefresh: () => Promise<boolean>; returnFocusTo: OverlayReturnFocusTarget };
 };
 
 type EndpointFlags = {
@@ -208,11 +211,13 @@ function mapCreateErrorMessage(err: unknown): string {
 export function CreateConnectionDrawer({
   open,
   onClose,
+  apiSourceOptions,
   existingIds = []
 }: CreateConnectionDrawerProps) {
   const queryClient = useQueryClient();
   const gateEpoch = useRef(0);
   const passwordInputRef = useRef<HTMLInputElement>(null);
+  const [apiMode, setApiMode] = useState(false);
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [previewAttempted, setPreviewAttempted] = useState(false);
@@ -430,6 +435,7 @@ export function CreateConnectionDrawer({
   });
 
   function reset() {
+    setApiMode(false);
     setForm(INITIAL_FORM);
     setTouched({});
     setPreviewAttempted(false);
@@ -464,7 +470,7 @@ export function CreateConnectionDrawer({
 
   useEffect(() => {
     // The Hive drawer owns dismissal, including its busy-state guard.
-    if (!open || form.databaseType === "hive") return;
+    if (!open || apiMode || form.databaseType === "hive") return;
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") {
         close();
@@ -474,7 +480,7 @@ export function CreateConnectionDrawer({
     return () => document.removeEventListener("keydown", onKey);
     // close() is recreated each render; bind to the current open/onClose pair.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, onClose, form.databaseType]);
+  }, [open, onClose, form.databaseType, apiMode]);
 
   useEffect(() => {
     setProbeResult(null);
@@ -576,6 +582,7 @@ export function CreateConnectionDrawer({
   }
 
   if (!open) return null;
+  if (apiMode && apiSourceOptions) return <ApiSourceDrawer {...apiSourceOptions} onClose={close} onDatabase={() => setApiMode(false)} />;
   if (form.databaseType === "hive") return <HiveConnectionDrawer existingIds={existingIds} onClose={close} onBack={() => handleDatabaseTypeChange("mysql")} />;
 
   return (
@@ -652,6 +659,14 @@ export function CreateConnectionDrawer({
         {step === "input" && (
           <section className="pl-drawer-body notranslate" aria-label="输入连接信息" translate="no">
             <div className="grid gap-3">
+              {apiSourceOptions && <label className="grid gap-1 text-sm">连接类型
+                <select data-testid="create-connection-type" className="pl-input" value="database"
+                  disabled={previewMutation.isPending || probeMutation.isPending}
+                  onChange={(event) => setApiMode(event.target.value === "api")}>
+                  <option value="database">数据库</option>
+                  <option value="api">API 数据源</option>
+                </select>
+              </label>}
               <Field
                 label="连接标识 (ID)"
                 required
