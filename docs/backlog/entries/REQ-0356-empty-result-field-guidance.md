@@ -4,12 +4,18 @@
 |---|---|
 | 稳定 ID | REQ-0356 |
 | 类型与优先级 | 体验优化，P2 建议，不入既有核心分母 |
-| 阶段 | S2｜终稿已确权，未授权开发 |
+| 阶段 | S4.1｜隔离候选已交付，联验 BLOCKED |
 | 目标版本 | v0.45.1 |
 | 独立终审 | [专题终审与阻断项复核](../../reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md) · 2026-12-29 |
-| 配套文档 | [Spec](../../specs/lucy-20261229-empty-result-field-guidance-spec.md) · [Plan](../../plans/lucy-20261229-empty-result-field-guidance-plan.md) · [UAT](../../qa/uat/suites/req0356-empty-result-field-guidance/suite.md) · NOT RUN |
-| 批准边界 | 2026-12-29 委托人指定 v0.45.1 为发布目标，已完成专题独立终审。未授权开发或运行验收。 |
+| 配套文档 | [Spec](../../specs/lucy-20261229-empty-result-field-guidance-spec.md) · [Plan](../../plans/lucy-20261229-empty-result-field-guidance-plan.md) · [UAT](../../qa/uat/suites/req0356-empty-result-field-guidance/suite.md) · BLOCKED · [跑次](../../qa/uat/suites/req0356-empty-result-field-guidance/runs/2026-12-29-codex-legacy-retest.md) |
+| 批准边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收。仅限隔离开发与测试，未授权发布或变更客户环境。 |
 | 适用域 | 消费侧纯 MCP 问数，沿用既有空结果建议及可见性裁决 |
+
+## 2026-12-29 旧语义兼容复验
+
+委托人批准优先排查和修复旧配置提前停止，补齐真实宿主与专项并复跑联验。[首轮对照](../../reviews/2026-12-29-v0451-joint-acceptance.md)中 055 按模型列查渠道、056 将简称作为全名精确查空。两者都收到了仅限人工核对的提示，实际同身份能读来源。KSCC 另有连续试探多列的反例，不能断言所有宿主均提前停止。
+
+本轮沿用现有空查与找值合同。修正规范授权和旧工具名匹配，按当前会话声明推荐确实能调用的核对工具。反例为无读权、仅新鲜度、跨来源和字段暴露异常，仍不得承诺读定义。 同条件对照旧语义和新语义，保留零行原始结果与已知来源直达。禁止自动扩大权限、替换字段或发起额外查询。
 
 ## 来源与背景
 

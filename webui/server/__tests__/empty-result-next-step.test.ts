@@ -176,3 +176,59 @@ describe("buildEmptyResultNextStep", () => {
     expect(single.kind).toBe("single");
   });
 });
+
+import { verifiedFilterField } from "../proxy/question-experience.js";
+import { summarizeFilters as shapeFilters } from "../proxy/audit-privacy.js";
+
+it("REQ-0356 names only a verified single same-source user equality", () => {
+  const item = { field: "mapping.internal_name", op: "eq", value: "private" };
+  const original = shapeFilters([item]);
+  const field = verifiedFilterField(original, original, "mapping");
+  expect(field).toBe(item.field);
+  const step = buildEmptyResultNextStep({ toolName: "lucy_query", rowCount: 0, verifiedField: field });
+  expect(step?.suggestions[0]).toContain(item.field);
+  expect(step?.suggestions).toHaveLength(3);
+  expect(JSON.stringify(step)).not.toContain("private");
+  for (const unsafe of ["expression", {...item, op:"like"}, {...item, field:"elsewhere.x"},
+    {...item, field:"mapping.other"}, {field:item.field, op:"eq"}, [item,item], Array(9).fill(item)]) {
+    expect(verifiedFilterField(original, shapeFilters(unsafe), "mapping")).toBeUndefined();
+    expect(verifiedFilterField(shapeFilters(unsafe), original, "mapping")).toBeUndefined();
+  }
+  expect(buildEmptyResultNextStep({ toolName:"lucy_query", rowCount:0 })?.suggestions[0])
+    .toBe("核对实际筛选字段和输入值的用途是否一致");
+  expect(buildEmptyResultNextStep({ toolName:"lucy_query", rowCount:0, scopeIntersectionEmpty:true,
+    verifiedField:field })?.suggestions[0]).toBe(SCOPE_SUGGESTION);
+});
+
+describe("REQ-0356 empty result hints under mixed MCP profiles", () => {
+  const source = { connectionId:"sales", sourceName:"terms" };
+  function check(grant:string, visible:string[], profile:"canonical"|"legacy"="canonical",
+    target="terms", healthy=true) {
+    return buildEmptyResultNextStep({
+      toolName:"lucy_query", rowCount:0, visibleTools:visible, toolProfile:profile,
+      reachabilityGates:{...source, sourceName:target, fieldExposureHealthy:healthy,
+        sourcePresentAndEnabled:true, capabilities:[{...source,tool:grant}]}
+    })!;
+  }
+  const both = ["lucy_read_source","lucy_freshness"];
+  it("publishes a single declared schema tool for a canonical grant",()=>{
+    const step = check("data_schema_get",both);
+    expect(step.next_tools).toEqual(["data_schema_get"]);
+    expect(step.hint).not.toContain("人工核对");
+    expect(check("data_schema_get",both,"legacy").next_tools).toEqual(both);
+    expect(check("lucy_read_source",both).next_tools).toEqual(["data_schema_get"]);
+  });
+  it("keeps alias, source, exposure and no-tool boundaries",()=>{
+    for(const step of [check("lucy_freshness",["lucy_read_source"]),
+        check("data_schema_get",both,"canonical","other"),check("lucy_query",both),
+        check("data_schema_get",["lucy_read_source"],"canonical","terms",false),
+        check("data_schema_get",[])]) {
+      expect(step.next_tools).toEqual([]);
+      expect(step.hint).toBe(NO_TOOL_HINT);
+    }
+    const fresh=check("lucy_freshness",both);
+    expect(fresh.next_tools).toEqual(["data_schema_get"]);
+    expect(fresh.hint).toContain("freshness_only");
+    expect(check("lucy_freshness",both,"legacy").next_tools).toEqual(["lucy_freshness"]);
+  });
+});

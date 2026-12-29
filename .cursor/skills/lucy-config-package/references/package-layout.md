@@ -1,5 +1,7 @@
 # 上传包目录约定
 
+只用于新建。已有来源、Wiki、业务规程按[存量维护](../../lucy-semantic-reviewer/references/maintenance.md)分离原件、请求和预览。
+
 默认输出到用户桌面或指定目录：
 
 ```text

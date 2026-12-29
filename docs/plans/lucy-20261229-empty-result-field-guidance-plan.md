@@ -12,10 +12,10 @@
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [配对 Spec](../specs/lucy-20261229-empty-result-field-guidance-spec.md) · [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–4 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4–6、§8 |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AR-02 · AR-05 · AUTH-02 · AUTH-03 · AUTH-04 · AUTH-06 · AUTH-08 |
-| 状态 | S2｜终稿已确权，设计冻结，待开发授权 |
-| 授权边界 | 2026-12-29 委托人指定 v0.45.1 为发布目标，已完成专题独立终审。未授权开发或运行验收。 |
+| 状态 | S4.1｜隔离候选已交付，联验 BLOCKED |
+| 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收。仅限隔离开发与测试，未授权发布或变更客户环境。 |
 | 配对 Spec | [Spec](../specs/lucy-20261229-empty-result-field-guidance-spec.md) |
-| 验收 | [UAT](../qa/uat/suites/req0356-empty-result-field-guidance/suite.md) · SC-01～SC-09 · NOT RUN |
+| 验收 | [UAT](../qa/uat/suites/req0356-empty-result-field-guidance/suite.md) · SC-01～SC-09 · BLOCKED · [跑次](../qa/uat/suites/req0356-empty-result-field-guidance/runs/2026-12-29-codex-legacy-retest.md) |
 
 ## 目标
 
@@ -28,7 +28,7 @@
 ## 开工前置
 
 1. 复用[Comate 原任务](../backlog/entries/REQ-0223-data-qa-regression-gate.md#comate-20525)，按专题 V0 分开核对工具声明、实际授权、定义绑定和宿主采用。保留原失败和未证假设。仅补定义即恢复，或换用字段提示仍无独立收益时，停止扩展建议。
-2. 以独立终审确认的范围、反例和退出条件为准。实施须另获开发授权。
+2. 以独立终审确认的范围、反例和退出条件为准。按本次开发授权实施。
 
 ## 实施步骤（获授权后）
 

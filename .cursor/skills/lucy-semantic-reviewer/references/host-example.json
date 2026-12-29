@@ -1,0 +1,145 @@
+{
+  "plan": {
+    "context": {
+      "host": "demo",
+      "instance": "example",
+      "role": "reader",
+      "snapshot": "sample-v1",
+      "run": "trial-one"
+    },
+    "connector": "store",
+    "endpoint": "https://example.invalid/trial/mcp",
+    "layers": [
+      "home",
+      "project"
+    ],
+    "connection": "sales",
+    "schema": "main",
+    "sources": [
+      "bills"
+    ],
+    "control": {
+      "measures": [
+        "bills.count",
+        "bills.total"
+      ],
+      "rows": [
+        [
+          2,
+          35.5
+        ]
+      ]
+    }
+  },
+  "home": {
+    "mcpServers": {
+      "store": {
+        "url": "https://example.invalid/trial/mcp"
+      }
+    }
+  },
+  "project": {
+    "mcpServers": {}
+  },
+  "probe": {
+    "context": {
+      "host": "demo",
+      "instance": "example",
+      "role": "reader",
+      "snapshot": "sample-v1",
+      "run": "trial-one"
+    },
+    "binding": "a9efa225865b838bd55557020da6c45921606f37d3f6420dbf5c97280e702185",
+    "active": [
+      "store"
+    ],
+    "endpoint": "https://example.invalid/trial/mcp",
+    "initialized": true,
+    "listed": true,
+    "redirected": false,
+    "otherTools": [],
+    "native": [
+      {
+        "connector": "store",
+        "tool": "data_catalog_list",
+        "id": "call-1",
+        "argsHash": "f286a0fcc846cf335ef5c92abc260e03a98b580d606032e864bf458f67e7305c"
+      }
+    ],
+    "received": [
+      {
+        "tool": "data_catalog_list",
+        "http": 200,
+        "error": false,
+        "connection": "sales",
+        "scopeOK": true,
+        "argsHash": "f286a0fcc846cf335ef5c92abc260e03a98b580d606032e864bf458f67e7305c"
+      }
+    ],
+    "catalog": {
+      "connections": [
+        "sales"
+      ],
+      "schema": "main",
+      "complete": true,
+      "sources": [
+        "bills"
+      ]
+    },
+    "control": {
+      "measures": [
+        "bills.count",
+        "bills.total"
+      ],
+      "rows": [
+        [
+          2,
+          35.5
+        ]
+      ]
+    },
+    "results": [
+      "call-1"
+    ]
+  },
+  "audit": {
+    "context": {
+      "host": "demo",
+      "instance": "example",
+      "role": "reader",
+      "snapshot": "sample-v1",
+      "run": "trial-one"
+    },
+    "binding": "a9efa225865b838bd55557020da6c45921606f37d3f6420dbf5c97280e702185",
+    "active": [
+      "store"
+    ],
+    "endpoint": "https://example.invalid/trial/mcp",
+    "initialized": true,
+    "listed": true,
+    "redirected": false,
+    "otherTools": [],
+    "native": [
+      {
+        "connector": "store",
+        "tool": "data_query_run",
+        "id": "call-1",
+        "argsHash": "04caaf2f93ac191034f9ca71c53b533d908d22c0b721cbfcb2abad8386172586"
+      }
+    ],
+    "received": [
+      {
+        "tool": "data_query_run",
+        "http": 200,
+        "error": false,
+        "connection": "sales",
+        "scopeOK": true,
+        "argsHash": "04caaf2f93ac191034f9ca71c53b533d908d22c0b721cbfcb2abad8386172586"
+      }
+    ],
+    "answered": true,
+    "results": [
+      "call-1"
+    ]
+  }
+}

@@ -3,7 +3,8 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能合同 Spec / v1.0 |
-| 阶段 | S2 |
+| 本机宿主 | [Claude Code 和 Kimi CLI 分别验收](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#local-cli)，保留纯 MCP 对照 |
+| 阶段 | S4.1 |
 | 稳定 ID | `REQ-0252` |
 | 台账号 | 无 |
 | 目标版本 | [v0.45.1](../releases/v0.45.1-scope.md) · 仅目录补修 |
@@ -11,13 +12,13 @@
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2～4 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6、§8 |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AR-02 · AR-05 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 |
-| 状态 | S2｜终稿已确权，设计冻结，待开发授权 |
+| 状态 | S4.1｜隔离候选已交付，联验 BLOCKED |
 | 独立终审 | [目录补修终审与阻断项复核](../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md) · 2026-12-29 |
-| 授权边界 | 2026-12-29 委托人指定三项纳入 v0.45.1，已完成本次增量独立终审。原版授权不沿用，暂不开发或执行 UAT。 |
+| 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收。仅限隔离开发与测试，未授权发布或变更客户环境。 |
 | 原版基线 | [原 Spec v1.0](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) §2.2 · [原 S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md) · 原跑次结论保留 |
 | 验收夹具 | [夹具](../qa/uat/suites/req0252-catalog-filter-and-cursor/fixtures.md) · lean 小批量自建，万表用 target-10k 复用已有卷，先 check |
 | 配对 Plan | [目录补修 Plan](../plans/lucy-20261229-catalog-filter-and-cursor-plan.md) |
-| 测试台 | [独立套件](../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md) · NOT RUN |
+| 测试台 | [独立套件](../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md) · BLOCKED · [跑次](../qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-29-codex-legacy-retest.md) |
 | 下游 | [专题 V0](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#catalog-prereq) · [REQ-0357](lucy-20261229-business-source-discovery-spec.md) |
 
 ## 闭口层级
@@ -30,7 +31,7 @@
 
 ## 产品取舍
 
-任务：使用 Comate 等严格 MCP 客户端的问数方需要从长目录中定位自己有权使用的来源，再决定要不要读定义。
+任务：使用严格 MCP 客户端的问数方需要从长目录中定位自己有权使用的来源，再决定要不要读定义。
 
 取舍：保留规范工具与原权限链，先匹配后分页，保持空参目录、旧别名和指定来源直查。仅补齐原有三项承诺，不引入新工具、自动查表或宿主专用接口。
 

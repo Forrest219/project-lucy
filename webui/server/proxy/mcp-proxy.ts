@@ -1,5 +1,8 @@
 import { servingSemanticDir } from "../semantic-execution-root.js";
 import { withExecutionPins } from "./execution-pin.js";
+import { catalogTools, dispatchCatalog, type CatalogDispatch } from "../mcp/catalog-contract.js";
+import { connectionPage, InvalidCatalogCursor, type PageContext, type PageInfo } from "./catalog-page.js";
+import { getCatalogEpoch, getPermissionGeneration } from "./epoch-counters.js";
 import { aggregateFailureReason, aggregateHints } from "./aggregate-recovery.js";
 import { freezeDenied, permitsMcp, recoveryDenied, recoveryIngress } from "../recovery/admission.js";
 import { dailySqlite, dailyWriterEnabled, guardDailyMcp } from "../runtime/daily-writer.js";
@@ -265,6 +268,8 @@ import {
 import { createProductionHiveContext } from "../hive/production-context.js";
 import type { HiveExecutionTool } from "../hive/execution.js";
 import {
+  loadExposureSet,
+  normalizeColumnName,
   requestWouldHitUpstreamSemanticExecution,
   trackUpstreamSemanticEnter,
   trackUpstreamSemanticLeave
@@ -334,6 +339,7 @@ import { draftFromAuditObservation } from "./question-cost-capture.js";
 import { TraceRecorder, completeTrace, mapReasonCode, type SpanHandle, type TraceStage } from "./audit-trace-span.js";
 import {
   buildEmptyResultNextStep,
+  verifiedFilterField,
   filterReachableNextTools,
   type NextToolReachabilityGates,
   classifyFailure,
@@ -1421,7 +1427,9 @@ function recordAudit(
     endpointId: entry.endpointId ?? ingress?.endpointId,
     attemptId: entry.attemptId ?? ingress?.attemptId,
     ingressKind: entry.ingressKind ?? ingress?.ingressKind,
-    argsExec: entry.argsExec ?? auditCaptureOf(traceContext)?.execArgs,
+    // Directory inputs include opaque cursors and arbitrary search text. Keep
+    // only the allowlisted flags in argsSummary, even on rejected calls.
+    argsExec: catalogTools.has(entry.tool ?? "") ? undefined : entry.argsExec ?? auditCaptureOf(traceContext)?.execArgs,
     attempts: attemptsForEntry(entry.attempts, auditCaptureOf(traceContext)),
     rpcMethod: entry.rpcMethod ?? traceContext?.rpcMethod ?? auditCaptureOf(traceContext)?.rpcMethod,
     costObserved: entry.costObserved ?? auditCaptureOf(traceContext)?.observed ?? null,
@@ -1812,6 +1820,8 @@ function queryOperation(query: string): string {
 }
 
 function queryAuditMeta(toolArgs: unknown, toolName?: string): Partial<Parameters<typeof writeLog>[0]> & { queryTables?: string[] } {
+  // A catalog keyword is neither SQL nor a source of query previews.
+  if (toolName && catalogTools.has(toolName)) return {};
   const rawQuery = findRawQuery(toolArgs);
   if (!rawQuery) return {};
   const preview = buildAuditQueryPreview(rawQuery);
@@ -4100,13 +4110,27 @@ async function lucyFreshness(identity: Identity, args: unknown): Promise<Record<
   };
 }
 
-async function connectionList(identity: Identity): Promise<{
+async function catalogProof(identity: Identity): Promise<string | null> {
+  const resolved = await effectivePermissions(identity);
+  if (!resolved.ok) return null;
+  const { snapshotHash, sourceMapVersion, connections } = resolved.permissions;
+  const version = getPolicyRuntimeStatus().policyVersion;
+  let ready = true;
+  if (connections.includes(OPS_EVIDENCE_CONNECTION_ID)) {
+    const { readOpsEvidenceReadiness } = await import("../ops-evidence/readiness.js");
+    ready = (await readOpsEvidenceReadiness()).readiness === "current";
+  }
+  return JSON.stringify([version, snapshotHash, sourceMapVersion, ready]);
+}
+
+async function connectionList(identity: Identity, page?: PageContext): Promise<Partial<PageInfo> & {
   connections: string[];
   items: Array<{ id: string; connectionId: string }>;
   filteredBy: "effective_permissions";
 }> {
   const resolved = await effectivePermissions(identity);
-  let connections = resolved.ok ? resolved.permissions.connections : [];
+  const permitted = resolved.ok ? resolved.permissions.catalogAccess?.connections : undefined;
+  let connections = resolved.ok ? resolved.permissions.connections.filter(id=>!permitted || permitted.includes(id)) : [];
   // Spec 149 §6 — 运维问数连接未就绪时不列出（目录与连接清单一致）。
   if (connections.some((id) => id === OPS_EVIDENCE_CONNECTION_ID)) {
     const { readOpsEvidenceReadiness } = await import("../ops-evidence/readiness.js");
@@ -4115,9 +4139,10 @@ async function connectionList(identity: Identity): Promise<{
       connections = connections.filter((id) => id !== OPS_EVIDENCE_CONNECTION_ID);
     }
   }
+  const result = page ? await connectionPage(connections,page) : {connections};
   return {
-    connections,
-    items: connections.map((connectionId) => ({ id: connectionId, connectionId })),
+    ...result,
+    items: result.connections.map((connectionId) => ({ id: connectionId, connectionId })),
     filteredBy: "effective_permissions"
   };
 }
@@ -4449,11 +4474,13 @@ export function staticCoreRuleLines(options: {
     ...(contextAdoptionInstructionsEnabled() ? CONTEXT_ADOPTION_RULE_LINES : []),
     "- Use the MCP gateway tool surface only; do not invent data when a data tool fails.",
     `- Call ${catalogTool} before choosing a connection or source unless the route is already explicit in the user request.`,
+    "- 先分清业务词、对象标识和版本。目录只匹配元数据，勿用行值搜索目录。旧说明可能缺词或只写字段名，单一命中不证明口径齐全。对照当前可见来源和已读定义，必要时用一个更短的业务词核对遗漏的用途。已明确来源或目标已覆盖就直接作答。",
+    "- 来源不明确且本次目录声明支持 query 和来源视图时，先用核心业务词按字面检索，避免把时点等修饰语拼成整句。按已发布用途区分候选，发现不代表可读或可查。无匹配或预览截断可细化词、按原条件和页长用 next_cursor 续页或读已知定义，不自动遍历，不能推断业务无数据。仅连接视图只列连接。",
     "- Only use connections and sources listed in this session's visible scope.",
     "- If a query needs data, call `lucy_query` or `lucy_read_source`; do not answer from wiki-only context when data retrieval failed.",
     "- For simple factual questions, use the shortest verified path: catalog/source confirmation -> `lucy_query` -> answer. Fact lookups take columns, grain, and measures only from `lucy_read_source`. Call `entity_details`, `sl_validate`, `discover_data`, or `dictionary_search` only if they appear in this session's `tools/list`. `lucy_explain_query` is only for permission/guardrail diagnostics, not a pre-query dry run.",
     `- Do not call \`discover_data\` or \`dictionary_search\` unless they appear in this session's \`tools/list\`; discover and query authorized data via ${catalogTool} -> \`lucy_read_source\` -> \`lucy_query\`.`,
-    "- A successful `lucy_query` that returns zero fact rows carries a structured `next_step` inside the result JSON (and in `_meta.lucy.next_step`). Read it before retrying: it names the source, the filters you used, and the controlled next calls (`lucy_read_source`, `lucy_freshness`) to verify grain, period and filters. Do not substitute an approximation for the empty result.",
+    "- A successful `lucy_query` that returns zero fact rows carries a structured `next_step` inside the result JSON (and in `_meta.lucy.next_step`). Read it before retrying: check its source, redacted request filters and reachable next_tools. These are optional metadata checks, not a command to stop or to retry. Do not substitute an approximation for the empty result.",
     ...ANSWER_VERIFIABILITY_INSTRUCTION_LINES,
     ...questionReportingLines,
     // D13：与 md 事实源同一 ASK_FIRST 片段（有可见 catalog 时也必须出现）
@@ -4739,7 +4766,16 @@ async function buildRoleAwareInstructionsUntimed(
     const catalogSpan = currentTrace()?.start("catalog_resolve", buildSpan);
     if (catalogSpan) work?.openSpans.push(catalogSpan);
     // §2.2：握手只消费四元组与示例；描述／grain 增强移出应答路径（独立 lucy_catalog 仍走完整合同）。
-    const catalog = await lucyCatalog(identity, { enrichDescriptions: false, signal: work?.signal });
+    const { hideBegin, visibleTools } = await resolveInstructionsVisibility(identity, sessionId, work);
+    throwIfInstructionsWorkAborted(work);
+    // A source known to the query channel alone must not become a discovery
+    // suggestion through Visible Scope, examples or starter questions.
+    const channel = visibleTools.has("lucy_catalog")
+      ? visibleTools.has("kx_catalog") ? "canonical" : "lucy_catalog"
+      : visibleTools.has("kx_catalog") ? "kx_catalog" : undefined;
+    const catalog = channel
+      ? await lucyCatalog(identity, { channel, enrichDescriptions: false, signal: work?.signal })
+      : { sources: [], connections: [], examples: [] };
     catalogSpan?.end({ status: "ok", reasonCode: "allowed" });
     let accessibleSkills: SkillDiscoveryAsset[] = [];
     const skillsSpan = currentTrace()?.start("skills_load", buildSpan);
@@ -4764,16 +4800,8 @@ async function buildRoleAwareInstructionsUntimed(
     }
     throwIfInstructionsWorkAborted(work);
 
-    let preResolvedVisibility: Awaited<ReturnType<typeof resolveInstructionsVisibility>> | undefined;
-    if (catalog.connections.length === 0 && catalog.sources.length === 0 && accessibleSkills.length === 0) {
-      preResolvedVisibility = await resolveInstructionsVisibility(identity, sessionId, work);
-      throwIfInstructionsWorkAborted(work);
-      // Empty catalogue: preserve legacy md fallback unless this identity actually has a starter/discovery surface,
-      // in which case the dynamic instructions carry the explicit no-visible-data guidance.
-      if (!hasStarterPromptAccess(preResolvedVisibility.visibleTools) && accessibleSkills.length === 0) return fallback();
-    }
-    const { hideBegin, visibleTools } = preResolvedVisibility ?? await resolveInstructionsVisibility(identity, sessionId, work);
-    throwIfInstructionsWorkAborted(work);
+    if (!catalog.connections.length && !catalog.sources.length && !accessibleSkills.length &&
+        !hasStarterPromptAccess(visibleTools)) return fallback();
     const catalogTool = visibleTools.has("lucy_catalog")
       ? "`lucy_catalog`"
       : visibleTools.has("kx_catalog")
@@ -7015,7 +7043,9 @@ function withLucyResultMeta(
   queryGuardWarning?: QueryGuardWarning,
   queryGuardConfig?: QueryGuardConfig,
   directRawDetailAdapter?: "lucy_mysql_raw_detail",
-  reachabilityGates?: Omit<NextToolReachabilityGates, "allowedTools">
+  reachabilityGates?: Omit<NextToolReachabilityGates, "allowedTools">,
+  verifiedField?: string,
+  toolProfile?: ToolProfile
 ): unknown {
   const limitPolicy = resolveQueryLimitPolicy(workloadClass);
   const enveloped = ensureJsonRpcEnvelope(payload, requestId);
@@ -7082,6 +7112,8 @@ function withLucyResultMeta(
     const nextStepProvenance: Record<string, unknown> = { ...provenance };
     delete nextStepProvenance.filters;
     const nextStep = buildEmptyResultNextStep({
+      toolProfile,
+      verifiedField,
       toolName,
       rowCount: inspectedResult.rows ?? null,
       scopeIntersectionEmpty,
@@ -7426,6 +7458,7 @@ async function readPublishedDorisDetail(input: {
  * the dedicated compiler/reader is reused through writeLucySemanticResponse.
  */
 async function maybeWritePlainMysqlDetailResponse(input: {
+  toolProfile: ToolProfile;
   identity: Identity;
   permissionSnapshotHash?: string;
   admissionCurrent: () => boolean;
@@ -7564,6 +7597,7 @@ async function maybeWritePlainMysqlDetailResponse(input: {
       input.traceId,
       undefined,
       {
+        toolProfile: input.toolProfile,
         scopeIntersectionEmpty: input.scopeIntersectionEmpty,
         originalUserFilters: input.originalUserFilters,
         argsBeforeRewrite: input.argsBeforeRewrite,
@@ -7740,6 +7774,7 @@ async function writeLucySemanticResponse(
   traceId: string,
   session: UpstreamSessionState | undefined,
   options: {
+    toolProfile: ToolProfile;
     scopeIntersectionEmpty?: boolean;
     originalUserFilters?: unknown;
     argsBeforeRewrite?: Record<string, unknown>;
@@ -7767,7 +7802,7 @@ async function writeLucySemanticResponse(
     readSourceBundle?: CoherentReadSourceBundle;
     /** REQ-030-114 — 校验后捕获的任务标识（代理消费，不传 KTX）。 */
     contextTask?: string;
-  } = {}
+  }
 ): Promise<void> {
   const originalBody = upstreamBody;
   const contentType = String(upstream.headers["content-type"] ?? "");
@@ -7863,6 +7898,7 @@ async function writeLucySemanticResponse(
         ? await allowedToolNames(identity).catch(() => [] as string[])
         : ([] as string[]);
       let reachabilityGates: Omit<NextToolReachabilityGates, "allowedTools"> | undefined;
+      let verifiedField: string | undefined;
       if (shouldResolveVisibleTools) {
         const primaryRef = sourceRefs[0];
         const targetConn = options.connectionId || toolConnectionId(toolArgs) || primaryRef?.connectionId;
@@ -7874,6 +7910,21 @@ async function writeLucySemanticResponse(
           schema: primaryRef?.schema,
           sourceName: targetSrc
         }).catch(() => ({ allow: false as const }));
+        // argsBeforeRewrite is the provenance input. Compare independently with
+        // the actual tool arguments, without assuming the first RLS term is user input.
+        if (exposureAdmit.allow && resolvedPerms?.ok && sourceRefs.length === 1 &&
+            primaryRef?.schema && targetSrc && targetConn && targetConn === primaryRef.connectionId &&
+            !options.scopeIntersectionEmpty && !options.directRawDetailAdapter) {
+          const executed = (toolArgs as { filters?: unknown } | undefined)?.filters;
+          const field = verifiedFilterField(
+            summarizeFilters(options.originalUserFilters), summarizeFilters(executed), targetSrc
+          );
+          if (field) {
+            const exposure = loadExposureSet(targetConn, primaryRef.schema, targetSrc, exposureAdmit.snapshot);
+            const column = normalizeColumnName(field.slice(targetSrc.length + 1));
+            if (exposure.state !== "unavailable" && !exposure.excluded.has(column)) verifiedField = field;
+          }
+        }
         reachabilityGates = {
           connectionId: targetConn,
           sourceName: targetSrc,
@@ -7898,7 +7949,9 @@ async function writeLucySemanticResponse(
         options.queryGuardWarning,
         options.queryGuardConfig,
         options.directRawDetailAdapter,
-        reachabilityGates
+        reachabilityGates,
+        verifiedField,
+        options.toolProfile
       );
     };
 
@@ -9240,6 +9293,8 @@ async function handlePostTraced(
     runSemanticReadRevalidation();
 
   let canonicalDatabaseQuery = false;
+  let catalogDispatch: CatalogDispatch | undefined;
+  let unionCatalog = false;
   let requestToolProfile: ToolProfile = "canonical";
   const profileCheck = resolveRequestToolProfile(sessionId, req.headers[MCP_TOOL_PROFILE_HEADER]);
   if (!profileCheck.ok) {
@@ -9299,7 +9354,17 @@ async function handlePostTraced(
       // REQ-0218 D5：入参解析后、任何摘要／指纹／ACL／规范化／日志／转发之前分流。
       const split = splitInquiryCaptureArgs(params?.arguments);
       canonicalDatabaseQuery = requestToolProfile === "canonical" && rawRequestedTool === "data_query_run";
-      if (rawRequestedTool) {
+      if (rawRequestedTool && catalogTools.has(rawRequestedTool)) {
+        const grants = await allowedToolNames(identity);
+        catalogDispatch = dispatchCatalog(rawRequestedTool, split.execArgs, grants);
+        unionCatalog = rawRequestedTool === "data_catalog_list" && grants.includes("lucy_catalog") && grants.includes("kx_catalog");
+        toolName = catalogDispatch.handler;
+        if (catalogDispatch.invalid) queryNormalizationReason = "invalid_arguments:data_catalog_list:parameters";
+        if (params) {
+          params.name = toolName;
+          params.arguments = split.execArgs;
+        }
+      } else if (rawRequestedTool) {
         const translated = translateIncomingToolCall(rawRequestedTool, split.execArgs);
         if (!translated.ok) {
           toolName = rawRequestedTool;
@@ -9659,9 +9724,9 @@ async function handlePostTraced(
       && budgetEscapeToolReachable(await allowedToolNames(identity).catch(() => [] as string[]));
     if (!preRegisterBegin && !preBudgetEscape) {
       const preChannel = await checkToolChannelOnly(identity, toolName);
-      if (!preChannel.allowed) {
+      if (!preChannel.allowed || catalogDispatch?.forbidden) {
         circuitAttempt.permit?.cancel();
-        const errorMsg = preChannel.reason ?? "denied";
+        const errorMsg = preChannel.allowed ? "tool_forbidden" : preChannel.reason ?? "denied";
         const compiled = await effectivePermissions(identity).catch(() => null);
         const compilerReason = compiled && !compiled.ok
           ? formatIdentityCompilerReason(compiled.diagnostic)
@@ -11974,7 +12039,16 @@ async function buildDenialRepairPayload(
     if (toolName === "connection_list" || toolName === "lucy_catalog" || toolName === "kx_catalog") {
       const handler = trace.start("local_handler");
       // P0-2：独立目录读取有并发上限与客户端取消；结局不得记成功（见 settleCatalogWithoutResult）。
-      const bounded = toolName === "lucy_catalog";
+      const bounded = toolName === "lucy_catalog" || !!catalogDispatch?.page;
+      const epoch = () => JSON.stringify([getPolicyRuntimeStatus().policyVersion, getPermissionGeneration(), getCatalogEpoch()]);
+      const proof = await catalogProof(identity);
+      const initialEpoch = epoch();
+      const channel = unionCatalog ? "canonical" : toolName === "kx_catalog" ? "kx_catalog" : "lucy_catalog";
+      const page = catalogDispatch?.page ? {
+        request: catalogDispatch.page,
+        principal: JSON.stringify([identity.userId, identity.tokenLabel, identity.tokenHashPrefix, channel, proof, initialEpoch]),
+        signal: readWait.signal
+      } : undefined;
       const settleCatalogWithoutResult = async (errorDetail: string, reasonCode: "cancelled" | "execution_unavailable") => {
         handler.end({ status: "error", reasonCode, attrs: { handler: "catalog", detail: errorDetail } });
         if (errorDetail === "client_disconnected") {
@@ -12018,6 +12092,10 @@ async function buildDenialRepairPayload(
           matchedRule: decision.reason
         });
       };
+      if (page && (!proof || getPolicyRuntimeStatus().degradedGlobal)) {
+        await settleCatalogWithoutResult("catalog_snapshot_unavailable", "execution_unavailable");
+        return;
+      }
       if (bounded && catalogWorkActive + detachedCatalogBuilds() >= (catalogWorkTestHooks.capacity ?? CATALOG_WORK_MAX_CONCURRENT)) {
         await settleCatalogWithoutResult("catalog_capacity_full", "execution_unavailable");
         return;
@@ -12027,15 +12105,30 @@ async function buildDenialRepairPayload(
       let data: Awaited<ReturnType<typeof lucyCatalog>> | Awaited<ReturnType<typeof kxCatalog>> | Awaited<ReturnType<typeof connectionList>>;
       try {
         if (bounded) await catalogWorkTestHooks.beforeCatalog?.(readWait.signal);
-        data = await (toolName === "connection_list"
-          ? connectionList(identity)
-          : bounded
-            ? cachedLucyCatalog(identity, { signal: readWait.signal, timings: catalogTimings, filter: toolArgs ?? {} })
-            : kxCatalog(identity));
+        const options = { signal: readWait.signal, timings: catalogTimings };
+        if (toolName === "connection_list") {
+          data = await connectionList(identity, page);
+        } else if (page) {
+          // Reconstruct the authorized page even on replay. Never cache an issued cursor.
+          data = await lucyCatalog(identity, { ...options, channel, page });
+        } else if (channel === "kx_catalog") {
+          data = await kxCatalog(identity);
+        } else {
+          data = await cachedLucyCatalog(identity, { ...options, channel, filter: toolArgs ?? {} });
+        }
       } catch (error) {
         if (bounded) catalogWorkActive -= 1;
         if (bounded && (readWait.signal.aborted || res.destroyed)) {
           await settleCatalogWithoutResult("client_disconnected", "cancelled");
+          return;
+        }
+        if (error instanceof InvalidCatalogCursor) {
+          handler.end({ status: "error", reasonCode: "validation_failed", attrs: { handler: "catalog" } });
+          await respondInvalidArguments("invalid_arguments:data_catalog_list:cursor", "续页条件已失效，请移除 cursor 并按当前条件从首页重新开始。");
+          return;
+        }
+        if (page) {
+          await settleCatalogWithoutResult("catalog_page_unavailable", "execution_unavailable");
           return;
         }
         handler.end({ status: "error", reasonCode: "internal_error", attrs: { handler: "catalog" } });
@@ -12115,6 +12208,17 @@ async function buildDenialRepairPayload(
       // P0-2 invariant: re-check disconnect after the additive starter await before recording success.
       if (readWait.signal.aborted || res.destroyed) {
         await settleCatalogWithoutResult("client_disconnected", "cancelled");
+        return;
+      }
+      const latest = await catalogProof(identity);
+      if (readWait.signal.aborted || res.destroyed) {
+        await settleCatalogWithoutResult("client_disconnected", "cancelled");
+        return;
+      }
+      const barrier = currentBarrierHandle();
+      if (!proof || proof !== latest || (page && (getPolicyRuntimeStatus().degradedGlobal || initialEpoch !== epoch())) ||
+        (barrier && (!barrier.isCurrent() || barrier.sendAdmission() !== "allow"))) {
+        await settleCatalogWithoutResult("catalog_snapshot_changed", "execution_unavailable");
         return;
       }
       const serializeStart = performance.now();
@@ -14745,6 +14849,7 @@ async function buildDenialRepairPayload(
     && isPlainRecord(argsBeforeRewrite)
   ) {
     const handled = await maybeWritePlainMysqlDetailResponse({
+      toolProfile: requestToolProfile,
       identity,
       permissionSnapshotHash: queryPermissionSnapshotHash,
       admissionCurrent: () =>
@@ -15429,6 +15534,7 @@ async function buildDenialRepairPayload(
       traceId,
       upstreamSession,
       {
+        toolProfile: requestToolProfile,
         scopeIntersectionEmpty,
         originalUserFilters,
         argsBeforeRewrite,
