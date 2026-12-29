@@ -79,10 +79,10 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
-| REQ-0359 | — | 需求 | 待评估（不入既有核心分母） | 维度值按需检索与短名消歧（暂缓开发） | S0｜ | — | [正文](entries/REQ-0359-dimension-value-discovery.md) · LUCY-056 · [专题边界](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r359) |
-| REQ-0358 | — | 需求 | 待评估（不入既有核心分母） | 非空查询未覆盖目标时的结论边界（暂缓开发） | S0｜ | — | [正文](entries/REQ-0358-nonempty-result-coverage.md) · LUCY-056 · [专题边界](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r358) |
-| REQ-0357 | — | 需求 | 待评估（不入既有核心分母） | 受限目录中按业务问题发现授权候选来源（暂缓开发） | S0｜ | — | [正文](entries/REQ-0357-business-source-discovery.md) · LUCY-056 · [专题边界](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r357) |
-| REQ-0356 | LUCY-055（引导部分） | 体验优化 | P2（建议，不入既有核心分母） | 空结果时按当前可见字段提示核对筛选维度（暂缓开发） | S0｜ | — | [正文](entries/REQ-0356-empty-result-field-guidance.md) · 仅方案设计，未授权开发 · [专题边界](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r356) |
+| REQ-0359 | — | 需求 | 待评估（不入既有核心分母） | 维度值按需检索与短名消歧 | S0｜ | v0.45.1 | [正文](entries/REQ-0359-dimension-value-discovery.md) · LUCY-056 · [专题边界](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r359) |
+| REQ-0358 | — | 需求 | 待评估（不入既有核心分母） | 非空查询未覆盖目标时的结论边界 | S0｜ | v0.45.1 | [正文](entries/REQ-0358-nonempty-result-coverage.md) · LUCY-056 · [专题边界](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r358) |
+| REQ-0357 | — | 需求 | 待评估（不入既有核心分母） | 受限目录中按业务问题发现授权候选来源 | S0｜ | v0.45.1 | [正文](entries/REQ-0357-business-source-discovery.md) · LUCY-056 · [专题边界](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r357) |
+| REQ-0356 | LUCY-055（引导部分） | 体验优化 | P2（建议，不入既有核心分母） | 空结果时按当前可见字段提示核对筛选维度 | S0｜ | v0.45.1 | [正文](entries/REQ-0356-empty-result-field-guidance.md) · 仅方案设计，未授权开发 · [专题边界](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r356) |
 | REQ-0343 | — | 事故修复 | P0（现网复发风险，不入既有核心分母；上线版本待定） | 语义源单表故障隔离（坏表不影响同连接健康表） | S1｜ | — | [正文](entries/REQ-0343-source-fault-isolation.md) · [Spec](../specs/lucy-20261228-source-fault-isolation-spec.md) · [Plan](../plans/lucy-20261228-source-fault-isolation-plan.md) |
 | REQ-0342 | — | 需求 | 待评估（不入既有核心分母） | 数据加工统一入口、产品详情与跨系统日志追踪（暂缓开发） | S5｜ | — | [正文](entries/REQ-0342-modeling-ui.md) · [Spec](../specs/lucy-20261228-modeling-observation-spec.md) · [Plan](../plans/lucy-20261228-modeling-observation-plan.md) · [UAT](../qa/uat/suites/req0342-modeling-observation/suite.md) · [设计方案](../design/design-2026-12-28-modeling-ui.md) · [独立终审](../reviews/2026-12-28-req0342-spec011-joint-review.md) |
 | REQ-0337 | — | 工程治理 | P1（测试夹具，不入核心分母） | 审计测试临时会话目录清理与失败诊断 | S5｜ | — | [正文](entries/REQ-0337-audit-fixture-cleanup.md) · [Spec](../specs/lucy-20261228-audit-fixture-cleanup-spec.md) · [Plan](../plans/lucy-20261228-audit-fixture-cleanup-plan.md) · [工程验收](../reviews/2026-12-28-req0337-independent-review.md) |

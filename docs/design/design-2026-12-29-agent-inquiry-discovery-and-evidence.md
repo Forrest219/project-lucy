@@ -2,7 +2,9 @@
 
 | 项目 | 约定 |
 |---|---|
-| 日期与效力 | 2026-12-29 · 方案草案。委托人授权合并两案取证并设计专题。四项保留 S0、原优先级和空目标版本。未立项、未确权、未授权开发或运行验收。 |
+| 目标版本 | v0.45.1 |
+| 发布范围 | 2026-12-29 委托人指定 REQ-0356、REQ-0357、REQ-0358、REQ-0359 以本版为发布目标。REQ-0252 等关联需求沿用各自版本安排。 |
+| 日期与效力 | 2026-12-29 · 方案草案。四项均保持 S0 和原优先级，尚未立项或终稿确权，未授权开发或运行验收。 |
 | 需求入口 | [常青需求池](../backlog/README.md) · [REQ-0357 来源](../backlog/entries/REQ-0357-business-source-discovery.md) · [REQ-0359 值](../backlog/entries/REQ-0359-dimension-value-discovery.md) · [REQ-0356 空结果](../backlog/entries/REQ-0356-empty-result-field-guidance.md) · [REQ-0358 非空结果](../backlog/entries/REQ-0358-nonempty-result-coverage.md) |
 | 适用域 | 消费侧外部 Agent、纯 MCP 问数，涉及产品取舍及已有工具的声明、授权和回执。无 WebUI、导航或部署改动。 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–4 · [MCP 总纲](design-2026-12-11-mcp-capability-architecture-spec.md) §6.1–6.5 · [权限总纲](design-2026-12-12-permission-authorization-architecture-spec.md) §4–6、§8 |
