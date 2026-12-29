@@ -5001,7 +5001,10 @@ export function computeEnabledTablesDigest(enabledByConnection: Map<string, Set<
   }
   if (enabledByConnection instanceof EnabledCatalog) {
     const business = businessIds(enabledByConnection).sort();
-    return createHash("sha256").update(stableJson({ normalized, business, publication: enabledByConnection.publication })).digest("hex");
+    return createHash("sha256").update(stableJson({
+      normalized, business, publication: enabledByConnection.publication,
+      published: [...enabledByConnection.published].sort()
+    })).digest("hex");
   }
   return createHash("sha256").update(stableJson(normalized)).digest("hex");
 }
@@ -6071,6 +6074,8 @@ export interface CapturedPreparation {
   readonly sourceMap: SourceMapState;
   /** 提交代次钉住的启用表 map（取自代次 `roleCompileArgs`，与 digest 同源）。 */
   readonly enabledTables: Map<string, Set<string>>;
+  // V8 serializes Map entries but drops subclass fields across the IPC boundary.
+  readonly businessCatalog?: { business: Set<string>; publication: string; published: ReadonlySet<string> };
   readonly enabledTablesDigest: string;
   /** Spec 177 — content root provenance captured with the committed generation. */
   readonly contentRoot: string;
@@ -6105,6 +6110,9 @@ export function captureCommittedAclPreparation(): CapturedPreparation | null {
     sourceMapVersion: snapshot.sourceMapVersion,
     sourceMap: snapshot.sourceMap,
     enabledTables,
+    ...(enabledTables instanceof EnabledCatalog ? { businessCatalog: {
+      business: enabledTables.business, publication: enabledTables.publication, published: enabledTables.published
+    } } : {}),
     enabledTablesDigest: snapshot.enabledTablesDigest,
     contentRoot: snapshot.contentRoot,
     contentRootSource: snapshot.contentRootSource,
@@ -6159,7 +6167,22 @@ export function installConfirmedAclPreparation(
     reverse.set(reverseSourceKey(source.connectionId, source.physicalTable), source);
   }
   const confirmedSourceMap = { ...sourceMap, reverse };
-  if (computeEnabledTablesDigest(prepared.enabledTables) !== prepared.enabledTablesDigest) {
+  let enabledTables = prepared.enabledTables;
+  const evidence = prepared.businessCatalog;
+  if (evidence) {
+    if (!(evidence.business instanceof Set) || !(evidence.published instanceof Set) ||
+        typeof evidence.publication !== "string") {
+      return { ok: false, reason: "acl_preparation_format_mismatch" };
+    }
+    const catalog = new EnabledCatalog(enabledTables);
+    for (const id of evidence.business) catalog.business.add(id);
+    catalog.publication = evidence.publication;
+    catalog.published = new Set(evidence.published);
+    enabledTables = catalog;
+  } else if (Object.values(config.roles ?? {}).some(isGlobal)) {
+    return { ok: false, reason: "acl_preparation_enabled_tables_mismatch" };
+  }
+  if (computeEnabledTablesDigest(enabledTables) !== prepared.enabledTablesDigest) {
     return { ok: false, reason: "acl_preparation_enabled_tables_mismatch" };
   }
   if (computePolicyVersion(
@@ -6197,7 +6220,7 @@ export function installConfirmedAclPreparation(
   const requestRoleCompileContext = createGenerationRoleCompileContext({
     config,
     state: confirmedSourceMap,
-    enabledTables: prepared.enabledTables,
+    enabledTables,
     enabledTablesDigest: prepared.enabledTablesDigest,
     committedIndex: confirmedRoles
   });
@@ -6208,7 +6231,7 @@ export function installConfirmedAclPreparation(
     sourceMapVersion: prepared.sourceMapVersion,
     toolClassificationVersion: prepared.formatVersion,
     enabledTablesDigest: prepared.enabledTablesDigest,
-    enabledSourceKeys: computeEnabledSourceKeys(confirmedSourceMap, prepared.enabledTables),
+    enabledSourceKeys: computeEnabledSourceKeys(confirmedSourceMap, enabledTables),
     contentRoot: prepared.contentRoot,
     contentRootSource: prepared.contentRootSource,
     degradedGlobal: false,
@@ -6221,7 +6244,7 @@ export function installConfirmedAclPreparation(
     roleCompileArgs: requestRoleCompileContext.roleCompileArgs,
     roleCompileMemo: requestRoleCompileContext.roleCompileMemo,
     agentIndex,
-    expandableScopeSourceKeys: expandableScopeSourceKeys(config, confirmedSourceMap, prepared.enabledTables)
+    expandableScopeSourceKeys: expandableScopeSourceKeys(config, confirmedSourceMap, enabledTables)
   };
   if (wal) {
     // Only revisionSync can attest a later revision. Require the exact local

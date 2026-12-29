@@ -485,23 +485,31 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
       async activateConfirmedPolicy(initialSnapshot) {
         const deadline = performance.now() + 22_000;
         let snapshot = initialSnapshot;
-        let bytes = await readAclPreparationFile(projectRoot, snapshot.version);
-        if (!bytes) {
-          do {
-            const remaining = deadline - performance.now();
-            if (remaining <= 0) throw new Error("missing_confirmed_policy_preparation");
-            await wait(Math.min(remaining, 250));
-            bytes = await readAclPreparationFile(projectRoot, snapshot.version);
-          } while (!bytes);
-          const proof = await dataPlane.loadColdProof();
-          if (proof.status !== "ok" || proof.snapshot.recovery.required || proof.snapshot.version !== snapshot.version ||
-              proof.snapshot.raw !== snapshot.raw) {
+        // A previous binary may have left a preparation for the same access
+        // version with an older catalog proof. Wait for the control writer to
+        // replace it. Only install a carrier verified against the current head.
+        let prepared: CapturedPreparation;
+        for (;;) {
+          const bytes = await readAclPreparationFile(projectRoot, snapshot.version);
+          if (bytes) {
+            const proof = await dataPlane.loadColdProof();
+            if (proof.status !== "ok" || proof.snapshot.recovery.required || proof.snapshot.raw !== snapshot.raw) {
+              throw new Error("policy_authority_changed_during_preparation");
+            }
+            const sameVersion = snapshot.version === proof.snapshot.version;
+            snapshot = proof.snapshot;
+            prepared = deserialize(bytes) as CapturedPreparation;
+            if (sameVersion && activate({ snapshot, prepared })) break;
+          }
+          const remaining = deadline - performance.now();
+          if (remaining <= 0) throw new Error(bytes ? "cold_policy_preparation_unverified" : "missing_confirmed_policy_preparation");
+          await wait(Math.min(remaining, 250));
+          const current = await dataPlane.loadColdProof();
+          if (current.status !== "ok" || current.snapshot.recovery.required || current.snapshot.raw !== snapshot.raw) {
             throw new Error("policy_authority_changed_during_preparation");
           }
-          snapshot = proof.snapshot;
+          snapshot = current.snapshot;
         }
-        const prepared = deserialize(bytes) as CapturedPreparation;
-        if (!activate({ snapshot, prepared })) throw new Error("cold_policy_preparation_unverified");
         if (snapshot.policyRevision) {
           revisionSync = createPolicyRevisionSync({ ...snapshot.policyRevision, state: { snapshot, prepared } }, {
             readDelta: async (_current, notice) => readRevision(notice.newRev), readFull: readRevision

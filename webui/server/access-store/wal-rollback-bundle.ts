@@ -63,6 +63,7 @@ import { constants } from "node:fs";
 import { lstat, mkdir, open, readdir, realpath, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import { stableJson } from "../config-digest.js";
+import { isGlobal } from "../proxy/business-catalog.js";
 import { computeAccessConfigDigest } from "../proxy/acl.js";
 import { parseAccessConfigText } from "../proxy/identity.js";
 import { stringifySafe } from "../yaml-safe.js";
@@ -134,6 +135,7 @@ export type WalRollbackBundleReadBlockedReason =
   | "authority_unverified"
   | "active_guards"
   | "unsettled_operations"
+  | "incompatible_role_scope"
   | "stale_digest"
   | "unsupported_receipt";
 
@@ -360,6 +362,7 @@ export async function verifyWalRollbackBundle(bundleDir: string): Promise<Verifi
   const accessYaml = contents["access.yaml"];
   try {
     const config = parseAccessConfigText(accessYaml);
+    if (Object.values(config.roles ?? {}).some(isGlobal)) return null;
     if (computeAccessConfigDigest(config) !== manifest.accessConfigDigest) return null;
   } catch {
     return null;

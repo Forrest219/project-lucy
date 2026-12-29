@@ -3289,7 +3289,8 @@ export function buildServer(options: {
       hivePublication(options.hivePublicationRuntime, trustedActorFromRequest(request).actorId)
     );
     if (hive) return { ok: true, data: hive };
-    if (options.splitReadOnlyTest) {
+    const walCatalog = options.splitWalWrite && options.hivePublicationRuntime;
+    if (options.splitReadOnlyTest && !walCatalog) {
       return reply.code(503).send({
         ok: false, error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE", message: "配置写入暂不可用，请在服务恢复后重试。" }
       });
@@ -3387,10 +3388,7 @@ export function buildServer(options: {
       const lockedProposedYaml = lockedPatch.proposedYaml;
       const lockedDiff = makeDiff(lockedYamlText, lockedProposedYaml);
       const digestBefore = await ktxDigestSnapshot(projectRoot);
-      const { beginBusinessCatalogCutoff } = await import("./proxy/business-catalog-cutoff.js");
-      cutoff = await beginBusinessCatalogCutoff(connId, lockedOldEnabledTables, lockedNewEnabledTables,
-        async () => (await executionAckForConnection(connId)).executionRuntimeAck);
-      const { auditId } = await auditedWriteFile(projectRoot, "ktx.yaml", lockedProposedYaml, {
+      const writeEnabledTables = () => auditedWriteFile(projectRoot, "ktx.yaml", lockedProposedYaml, {
         enabled: true,
         changeType: "enabled_tables_update",
         assetKind: "governance",
@@ -3401,6 +3399,49 @@ export function buildServer(options: {
         newSummary: { count: lockedNewEnabledTables.length, enabledTables: lockedNewEnabledTables },
         diff: lockedDiff
       });
+      if (walCatalog) {
+        // Use the same authority as the Ops writer. Install the durable guard
+        // before touching the file. Never compile from the legacy access.yaml.
+        const port = walCatalog.hookForInvocation({
+          userId: trustedActorFromRequest(request).actorId, actorKind: "admin", catalogTarget: "enabled-tables"
+        });
+        const before = new Set(lockedOldEnabledTables);
+        const after = new Set(lockedNewEnabledTables);
+        const changed = [...new Set([...before, ...after])].filter(table => before.has(table) !== after.has(table));
+        let execution: ExecutionRuntimeSettlement | undefined;
+        let auditId: number | undefined;
+        const confirmed = await port.runGuardedDependencyChange({
+          kind: "catalog", executionId: opId!, connections: [connId],
+          files: [{ path: "ktx.yaml", sha256: createHash("sha256").update(lockedProposedYaml).digest("hex") }],
+          narrowingTables: changed.map(table => ({ connectionId: connId, schema: "", table }))
+        }, async () => {
+          ({ auditId } = await writeEnabledTables());
+          const catalog = await reloadCatalog(projectRoot, { connectionId: connId });
+          if (catalog.status !== "success" || catalog.warnings.some(w => w.code === "SCHEMA_MANIFEST_MISSING")) {
+            throw new Error("catalog_reload_unconfirmed");
+          }
+          // Do not activate additions or release the old scope until the
+          // execution process confirms the configuration being committed.
+          execution = await settleExecutionRuntime(projectRoot, digestBefore, connId, true, {
+            actor: actorIdFromRequest(request), changeType: "enabled_tables_update"
+          });
+          if (!(await executionAckForConnection(connId)).executionRuntimeAck) throw new Error("execution_unconfirmed");
+        });
+        if (confirmed !== true) {
+          throw Object.assign(new Error("启用表变更尚未确认，请核对运行状态"), {
+            statusCode: 503, code: "ACCESS_GUARD_SYNC_UNAVAILABLE"
+          });
+        }
+        journal!.writeStep({ op: "enabled_tables_save", opId: opId!, step: "write_config", phase: "leave" });
+        writeConfigOpen = false;
+        return { auditId, oldEnabledTables: lockedOldEnabledTables, newEnabledTables: lockedNewEnabledTables,
+          warnings: lockedWarnings, catalogRuntimeAck: true, policyVersion: getPolicyRuntimeStatus().policyVersion,
+          policyRuntimeAck: true, policyRuntimeIssues: [], digestBefore, execution };
+      }
+      const { beginBusinessCatalogCutoff } = await import("./proxy/business-catalog-cutoff.js");
+      cutoff = await beginBusinessCatalogCutoff(connId, lockedOldEnabledTables, lockedNewEnabledTables,
+        async () => (await executionAckForConnection(connId)).executionRuntimeAck);
+      const { auditId } = await writeEnabledTables();
       journal?.writeStep({ op: "enabled_tables_save", opId: opId!, step: "write_config", phase: "leave" });
       writeConfigOpen = false;
 
@@ -3485,6 +3526,7 @@ export function buildServer(options: {
         step: "execution_reload",
         body: async () => {
           try {
+            if ("execution" in persisted && persisted.execution) return persisted.execution;
             return await settleExecutionRuntime(projectRoot, persisted.digestBefore, connId, true, {
               actor: actorIdFromRequest(request),
               changeType: "enabled_tables_update"

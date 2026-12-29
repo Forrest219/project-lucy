@@ -1,9 +1,10 @@
+import { BUSINESS_CATALOG } from "../../src/lib/businessCatalog.js";
 import type Database from "better-sqlite3";
 import type { RevokedTokenRecord } from "./types.js";
 import type { WalConnection } from "./wal-schema.js";
 
 export type WalRollbackProof =
-  | { status: "blocked"; reason: "authority_unverified" | "active_guards" | "unsettled_operations" }
+  | { status: "blocked"; reason: "authority_unverified" | "active_guards" | "unsettled_operations" | "incompatible_role_scope" }
   | {
       status: "verified";
       policyRev: number;
@@ -18,7 +19,7 @@ type MigrationState = { status: string; source_digest: string | null };
 type Revisions = { policy_rev: number; access_commit_rev: number };
 
 export type WalRollbackGate =
-  | { status: "blocked"; reason: "authority_unverified" | "active_guards" | "unsettled_operations" }
+  | { status: "blocked"; reason: "authority_unverified" | "active_guards" | "unsettled_operations" | "incompatible_role_scope" }
   | { status: "clear"; policyRev: number; accessCommitRev: number; sourceDigest: string };
 
 /**
@@ -41,6 +42,11 @@ export function inspectWalRollbackGate(db: Database.Database): WalRollbackGate {
   if (db.prepare(`SELECT 1 FROM idempotency_keys WHERE status IN ('claimed', 'recovery_required')
     OR (persisted = 1 AND runtime_ack = 0) LIMIT 1`).get()) {
     return { status: "blocked", reason: "unsettled_operations" };
+  }
+  // A legacy rollback must not reinterpret an unbound or disabled global
+  // role as an ordinary empty selector. Never flatten future grants to a list.
+  if (db.prepare("SELECT 1 FROM roles WHERE json_extract(spec, '$.allow.source_scope') = ? LIMIT 1").get(BUSINESS_CATALOG)) {
+    return { status: "blocked", reason: "incompatible_role_scope" };
   }
   return { status: "clear", policyRev: revs.policy_rev, accessCommitRev: revs.access_commit_rev, sourceDigest: migration.source_digest };
 }

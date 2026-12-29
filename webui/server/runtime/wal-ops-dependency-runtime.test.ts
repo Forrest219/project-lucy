@@ -163,7 +163,7 @@ function catalogDependency(executionId: string, file: { path: string; sha256: st
 }
 
 describe("WAL Ops dependency runtime", () => {
-  it("protects the changed connection before writing and replays a drained receipt", async () => {
+  it.each(["agent", "admin"])("protects the %s change before writing and replays a drained receipt", async (actor) => {
     await withFixture(async (fixture) => {
       const peer = activation();
       const ordersA = { connectionId: "conn_a", schema: "s1", sourceName: "orders", physicalTable: "s1.orders" };
@@ -184,7 +184,14 @@ describe("WAL Ops dependency runtime", () => {
         }));
         await writeFile(fixture.ktxPath, KTX_V2, "utf8");
       });
-      const hook = runtime.hookForInvocation({ userId: "alice" });
+      if (actor === "admin") {
+        const hiveOnly = runtime.hookForInvocation({ userId: "alice", actorKind: "admin" });
+        await expect(hiveOnly.runGuardedDependencyChange(dependency, apply)).resolves.toBe(false);
+        expect(apply).not.toHaveBeenCalled();
+      }
+      const hook = runtime.hookForInvocation(actor === "admin"
+        ? { userId: "alice", actorKind: "admin", catalogTarget: "enabled-tables" }
+        : { userId: "alice" });
       await expect(hook.runGuardedDependencyChange(dependency, apply)).resolves.toBe(true);
       await expect(hook.runGuardedDependencyChange(dependency, apply)).resolves.toBe("replayed");
       expect(apply).toHaveBeenCalledTimes(1);

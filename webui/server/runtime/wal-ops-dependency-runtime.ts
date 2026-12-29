@@ -72,7 +72,7 @@ export interface WalOpsDependencyRuntimeDeps {
 
 export interface WalOpsDependencyRuntime {
   /** 按受信 invocation `userId` 构造本次调用的 hook（主体钉入闭包，replay 只答同一主体）。 */
-  hookForInvocation(invocation: { userId: string; actorKind?: "admin" }): OpsDataPlaneRuntimeHook & {
+  hookForInvocation(invocation: { userId: string; actorKind?: "admin"; catalogTarget?: "enabled-tables" }): OpsDataPlaneRuntimeHook & {
     runGuardedDependencyChange: NonNullable<OpsDataPlaneRuntimeHook["runGuardedDependencyChange"]>;
   };
 }
@@ -269,7 +269,7 @@ export function createWalOpsDependencyRuntime(deps: WalOpsDependencyRuntimeDeps)
               seen.add(relative);
             }
             if (dependency.kind === "catalog") {
-              const expected = invocation.actorKind === "admin" ? "webui/config/hive-connections.yaml" : "ktx.yaml";
+              const expected = invocation.actorKind === "admin" && invocation.catalogTarget !== "enabled-tables" ? "webui/config/hive-connections.yaml" : "ktx.yaml";
               if (files.length !== 1 || files[0].path !== expected) return false;
             }
             const current = await readPublicationAuthority();

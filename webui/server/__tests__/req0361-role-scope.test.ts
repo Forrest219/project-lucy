@@ -1,3 +1,4 @@
+import { serialize, deserialize } from "node:v8";
 import { IncomingMessage, ServerResponse } from "node:http";
 import { Socket } from "node:net";
 import { createHash } from "node:crypto";
@@ -147,6 +148,27 @@ describe("REQ-0361 catalog transitions", () => {
       enabled.register(id, { driver: id === "unknown" ? "other" : "mysql", excludedFromBusinessCatalog: id === "internal" } as Parameters<EnabledCatalog["register"]>[1], new Set());
     }
     expect([...enabled.business]).toEqual(["sandbox"]);
+  });
+  it("transfers the published catalog to the WAL proxy and rejects incomplete or altered evidence", async () => {
+    await access(true);
+    await commit({ a: ["orders", "refunds"], b: ["orders"] });
+    const { parseAccessConfigText } = await import("../proxy/identity");
+    const config = parseAccessConfigText(await readFile(path.join(root, "webui/config/access.yaml"), "utf8"));
+    const bytes = serialize(acl.captureCommittedAclPreparation()!);
+    const copy = () => deserialize(bytes) as import("../proxy/acl").CapturedPreparation;
+    const stripped = copy();
+    expect(stripped.enabledTables).toBeInstanceOf(Map);
+    expect(acl.installConfirmedAclPreparation(config, { ...stripped, businessCatalog: undefined }).ok).toBe(false);
+    const changed = copy();
+    changed.businessCatalog!.business.add("internal");
+    expect(acl.installConfirmedAclPreparation(config, changed).ok).toBe(false);
+    const altered = copy();
+    expect(acl.installConfirmedAclPreparation(config, { ...altered,
+      businessCatalog: { ...altered.businessCatalog!, published: new Set() } }).ok).toBe(false);
+    acl.resetEffectivePolicyForTests();
+    expect(acl.installConfirmedAclPreparation(config, copy(), { rev: 1 }).ok).toBe(true);
+    await inspect("ceo", ["a.orders", "a.refunds", "b.orders"]);
+    await inspect("selected", ["a.orders", "a.refunds"]);
   });
   it("cuts off old admissions, keeps unrelated tuples and fences delayed responses after install", async () => {
     await access(true);

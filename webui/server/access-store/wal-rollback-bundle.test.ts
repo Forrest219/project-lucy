@@ -119,6 +119,22 @@ async function publishFixture(wal: string, bundles: string) {
 }
 
 describe("WAL rollback bundle", () => {
+  it("blocks a legacy export while any global role definition remains", async () => {
+    await withDirs(async ({ wal }) => {
+      const writer = await seedAuthority(wal);
+      const reader = await openPrivateAccessReader(wal);
+      try {
+        writer.db.prepare("UPDATE roles SET spec = ? WHERE role_id = 'restricted'").run(JSON.stringify({
+          permission_model_version: 2, allow: { source_scope: "all_business_catalog" }
+        }));
+        expect(readWalRollbackBundleState(reader)).toEqual({ status: "blocked", reason: "incompatible_role_scope" });
+      } finally {
+        reader.close();
+        writer.close();
+      }
+    });
+  });
+
   it("exports one coherent private bundle and replays publish exactly", async () => {
     await withDirs(async ({ wal, bundles }) => {
       const writer = await seedAuthority(wal);
