@@ -7,13 +7,13 @@
 | 稳定 ID | REQ-0362 |
 | 台账号 | 无 |
 | 目标版本 | v0.50.0 |
-| 需求台 | [需求正文](../backlog/entries/REQ-0362-enterprise-oauth.md) · 0.50 核心规划 |
+| 需求台 | [需求正文](../backlog/entries/REQ-0362-enterprise-oauth.md) · [0.50 P0 核心主线](../roadmap/lucy-20261229-v050-enterprise-oauth-roadmap.md) |
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §3～8 |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · 治理面 §2 · AUTH-01 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-07 · AUTH-08 · AR-05 |
 | 状态 | S2｜终稿已确权，设计冻结，未授权开发 |
 | 独立终审 | [联合终审与处置](../reviews/2026-12-29-enterprise-oauth-final-review.md) · 2026-12-29 |
-| 授权边界 | 2026-12-29 委托人仅授权推进 Spec 套件定稿。不含开发、环境联调、部署或发布。 |
+| 授权边界 | 2026-12-29 委托人授权定稿及后续范围与实施计划更新。不含开发、环境联调、部署或发布。 |
 | 验收夹具 | [lean](../qa/uat/suites/req0362-enterprise-oauth/fixtures.md) · 复用已有卷，小批量自建隔离数据 |
 | 独立评审 | [第二轮 CR 与处置](../reviews/2026-12-29-enterprise-oauth-cr2.md) · [首轮 CR 与处置](../reviews/2026-12-29-enterprise-oauth-cr.md) · [接入核对单](../runbooks/enterprise-oauth-onboarding.md) |
 | 联合合同 | [统一架构](../access-control/enterprise-oauth-architecture.md) · [Moz SPEC-017](https://github.com/Forrest219/project-moz/blob/main/docs/specs/spec-017-enterprise-oauth.md) |

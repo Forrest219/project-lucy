@@ -6,13 +6,13 @@
 | 稳定 ID | REQ-0362 |
 | 台账号 | 无 |
 | 目标版本 | v0.50.0 |
-| 需求台 | [需求正文](../backlog/entries/REQ-0362-enterprise-oauth.md) · 0.50 核心规划 |
+| 需求台 | [需求正文](../backlog/entries/REQ-0362-enterprise-oauth.md) · [0.50 P0 核心主线](../roadmap/lucy-20261229-v050-enterprise-oauth-roadmap.md) · [Moz 计划](https://github.com/Forrest219/project-moz/blob/main/docs/plans/2026-12-29-v050-enterprise-oauth-plan.md) |
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §3～8 |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · 治理面 §2 · AUTH-01 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-07 · AUTH-08 · AR-05 |
 | 状态 | S2｜终稿已确权，设计冻结，未授权开发 |
 | 独立终审 | [联合终审与处置](../reviews/2026-12-29-enterprise-oauth-final-review.md) · 2026-12-29 |
-| 授权边界 | 2026-12-29 委托人仅授权推进 Spec 套件定稿。不含开发、环境联调、部署或发布。 |
+| 授权边界 | 2026-12-29 委托人授权定稿及后续范围与实施计划更新。五波排期沿用 v1.0 功能合同。不含开发、环境联调、部署或发布。 |
 | 验收夹具 | [lean](../qa/uat/suites/req0362-enterprise-oauth/fixtures.md) · 复用已有卷，小批量自建隔离数据 |
 | 独立评审 | [第二轮 CR 与处置](../reviews/2026-12-29-enterprise-oauth-cr2.md) · [首轮 CR 与处置](../reviews/2026-12-29-enterprise-oauth-cr.md) · [接入核对单](../runbooks/enterprise-oauth-onboarding.md) |
 | 联合合同 | [统一架构](../access-control/enterprise-oauth-architecture.md) · [Moz SPEC-017](https://github.com/Forrest219/project-moz/blob/main/docs/specs/spec-017-enterprise-oauth.md) |
@@ -35,16 +35,20 @@
 
 当前止于设计。后续必须分别获得两仓开发授权，并在开工前核对基线和批准范围。执行验收前锁定被测 IdP 与宿主版本、责任人、资源地址和授权上限、外部停用时限、证据保留与桥接运维成本。
 
-## 授权后的顺序与退出条件
+<a id="waves"></a>
+## 授权后的五波实施与退出条件
 
-按[接入核对单](../runbooks/enterprise-oauth-onboarding.md)逐项签收。按统一合同核对首次绑定、逐项资格、双轨主体预算。迁移前登记旧授权清单、外部传播上限和恢复身份。不能证明等价时不退役原入口。按[架构 §3.4～3.8](../access-control/enterprise-oauth-architecture.md#timing)分别签收授权成本、桥接责任和停用上限。先验真实交接载体能传达版本化决定与权威对账回执，再评估自动派发。未签收的桥接组合保持禁用。
+按[0.50 执行范围与容量](../roadmap/lucy-20261229-v050-enterprise-oauth-roadmap.md#waves)和 [Moz W1～W5](https://github.com/Forrest219/project-moz/blob/main/docs/plans/2026-12-29-v050-enterprise-oauth-plan.md#waves)同步。原四批功能判据保留，将双轨迁移与最终矩阵验收分开。下表编号均指本项[联合用例](../qa/uat/suites/req0362-enterprise-oauth/cases.md)，加工前置另验各自合同。阶段取证可复用，最终须逐项复核。
 
-| 批次 | 工作与依赖 | 出口及失败处置 |
+| 波次 | Lucy 实施顺序 | 跨仓出口及失败处置 |
 |---|---|---|
-| 1 | 固定原站点、纯 MCP、加工开关与授权基线，验证配置预检和恢复 | SC-01、02、10。恢复失败不得启用 |
-| 2 | 单个试点宿主验证 A，复核角色、会话预算和撤权 | SC-03～06、09、13～14、23。身份漂移则停用候选入口 |
-| 3 | 与 Moz 分方向放量 B、C，先查状态再送审 | SC-07、08、15～17、19～20、22。异常只停故障方向，按原批次核对回执 |
-| 4 | 扩展厂商与宿主矩阵，进行断网、密钥轮换、回退及性能复核 | SC-10～12、18、21、24～26。保留旧通道至存量任务均有可用路径 |
+| W1 基线与预检 | 身份岗核对站点、纯 MCP、外部地址、配置修订、绑定、预算与本地恢复。集成岗核对加工开关、原回传、交接历史和负责方 | SC-01、02、10。与 Moz 对齐 B/C 样本、授权上限和关联号。缺可信来源、运营签收或恢复身份，禁止启用依赖组合 |
+| W2 员工与加工基础 | 身份岗先在一个宿主试验 A（10～14 人日），再验代理会话、预算、发送前现权与审计（7～10）。集成岗并行核验 I1，按 I2 合同完成暂存、幂等、行权预填及独立审批 | SC-03～06、09、13～14、23。未绑定不得取数，合法纯 MCP 和旧入口仍可用。Moz 准备 B/C 服务。A 可单独验证，不能代替 I1/I2 收口 |
+| W3 服务接入 | I1、I2 收口后实施 I3。集成岗接入 B 后台授权同步（5～8 人日）。身份岗可并行准备 C 的逐项资格、修订与对账（9～14）。先验 B，再放量 C | B 对应 US-058、SC-07、15。C 对应 US-059、SC-08、16～17、19～20、22。先验实名交接、错批拒绝和原批恢复。超出授权人力或交付窗口则停止该产品迁移 |
+| W4 分向迁移 | 按[接入核对单](../runbooks/enterprise-oauth-onboarding.md)演练 A/B/C 分向切换、转移未决队列、双轨预算、撤权和回退。旧通道等价覆盖前保留 | US-060、SC-09～12、17～18、21～22、24～26。分列员工全部入口和服务链的时限。共享依赖故障只停受影响路径，不以自动切回旧凭据恢复 |
+| W5 真实环境验收 | 扩展到两类身份源，每源两个真实宿主，逐源验证站点。覆盖直连与桥接、真实 B/C、浏览器分段计时及专项 MIP | SC-01～26 对照 M01～09，按组合记录版本、两仓提交和证据。缺组合或失败未闭环时不得签收整条主线 |
+
+W1～W5 仅表示排期。REQ-0248 的 G0 第一波授权仅限原边界，REQ-0249、REQ-0250、REQ-0362 与 Moz SPEC-017 须分别获准。I1～I3 的 22～34 人日只计入加工前置。Lucy OAuth 增量 45～68 人日，包含 W1 的 6～9、W4 的 5～8 和 W5 的 3～5 人日。
 
 ## 验收与完成定义
 

@@ -5,7 +5,7 @@
 | 文档类型 | 常青需求池单条正文（一需一档）。不是功能 Spec，不构成开发授权 |
 | 稳定 ID | `REQ-0248` |
 | 类型 | 需求 |
-| 优先级 | P1（Lucy × Moz 可开关数据加工与调度增值模块 · 能力测试波次 I1） |
+| 优先级 | P0 前置（I1） · [REQ-0362 跨仓依赖与授权边界](../../roadmap/lucy-20261229-v050-enterprise-oauth-roadmap.md#scope) |
 | 阶段 | S3（以配对 Spec 头部「阶段」格为唯一事实源） |
 | 目标版本 | `v0.50.0`（能力测试；独立可开关增值模块，不挤占 `v0.44.0` / `v0.45.0` 主线） |
 | 关联制品 | [Spec](../../specs/lucy-20261211-moz-handoff-export-spec.md) · [Plan](../../plans/lucy-20261211-moz-handoff-export-plan.md) · [S2 终审报告](../../reviews/2026-12-22-req0248-0250-moz-spec006-s2-final-review.md) · [v0.50.0 范围单](../../releases/v0.50.0-scope.md) · 对侧 `project-moz/docs/specs/spec-004-lucy-handoff-and-card-intake.md` |
