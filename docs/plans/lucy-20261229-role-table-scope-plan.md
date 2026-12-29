@@ -109,7 +109,7 @@
 
 ## 验收与验证顺序
 
-[分进程撤权、兼容性、回退与性能复验](../reviews/2026-12-29-req0361-wal-upgrade-performance.md)记录本轮 S3 开发结果、失败样本和待闭合范围。
+[分进程撤权、兼容性、回退与性能复验](../reviews/2026-12-29-req0361-wal-upgrade-performance.md)记录前一轮 S3 开发结果、失败样本和待闭合范围。后续[追问分段、撤权恢复与逐身份 MCP 对照](../reviews/2026-12-29-req0361-mcp-recovery.md)保留相对性能超线和共享工具列表反例，继续按 S3 验证。
 
 1. 文档阶段运行配对单文件严格检查、`lint:spec-docs`、`lint:inventory-stage`、`lint:e2e-ledger`、`lint:uat-verdict`、`lint:spec`、`lint:terminology`、`lint:ia-boundary`。本批无新命令或 CI 作业。
 2. 实施期按批次跑受影响的服务端与前端测试、类型检查和 `npm --prefix webui run lint:design-system`。若修复首败，先做 5–10 分钟 Day-0，复现原路径、增加一张启用表、一次拒绝和同身份合法查询，再跑长时回归。

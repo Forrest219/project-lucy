@@ -172,6 +172,40 @@ describe("SC-01 — 缺 lucy_admin 则创建，二次不写盘", () => {
 });
 
 describe("SC-02 — 已有 lucy_admin 只追加缺失工具", () => {
+  it.each(["lucy_admin", "system_catalog_explorer"])(
+    "REQ-0361 — 补齐 %s 时不改共享 YAML 锚点的其他角色",
+    async (id) => {
+      const raw = `roles:
+  ${id}: &role
+    allow: &allow
+      connections: [demo-mysql]
+      tools: &tools [data_query_run]
+  shared_role: *role
+  shared_allow:
+    allow: *allow
+  executive:
+    permission_model_version: 2
+    allow:
+      source_scope: all_business_catalog
+      tools: *tools
+users: []
+`;
+      projectRoot = await makeProject(raw);
+      await openRecoveryGate(projectRoot);
+      const file = accessPathOf(projectRoot);
+      expect(await ensureLucyAdminFormalRole({ projectRoot })).toMatchObject({ wrote: true, branch: "B" });
+      const written = await readFile(file, "utf8");
+      const after = parseAccess(written);
+      expect(roleOf(after, id)?.allow).toEqual({
+        connections: ["demo-mysql"],
+        tools: [...new Set(["data_query_run", ...LUCY_ADMIN_TOOLS])]
+      });
+      expect(exceptRoles(after, [id])).toEqual(exceptRoles(parseAccess(raw), [id]));
+      expect((await ensureLucyAdminFormalRole({ projectRoot })).wrote).toBe(false);
+      expect(await readFile(file, "utf8")).toBe(written);
+    }
+  );
+
   it("分支 B：保留 description、connections、既有工具顺序，缺失工具追加在末尾", async () => {
     const gap = [...LUCY_ADMIN_TOOLS].filter((tool) => tool !== "entity_details");
     const doc = parseAccess(BASE_ACCESS) as {

@@ -240,13 +240,16 @@ async function ensureLucyAdminFormalRoleUnlogged(input: {
       return invalid("existing lucy_admin.allow.tools contains a non-string; left unchanged");
     }
 
-    const tools = Array.isArray(originalTools) ? originalTools : [];
-    if (!Array.isArray(originalTools)) allow.tools = tools;
+    // YAML anchors can share the entire role, allow block or tool list with other principals.
+    const tools = Array.isArray(originalTools) ? [...originalTools] : [];
     const present = new Set(tools);
     for (const tool of LUCY_ADMIN_TOOLS) {
       if (present.has(tool)) continue;
       tools.push(tool);
       present.add(tool);
+    }
+    if (!Array.isArray(originalTools) || tools.length !== originalTools.length) {
+      roles[adminRoleId] = { ...existing, allow: { ...allow, tools } };
     }
     return await writeIfChanged(filePath, before, parsed.doc, "B", "tools_appended");
   } catch (error) {
