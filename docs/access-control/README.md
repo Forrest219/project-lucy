@@ -32,6 +32,8 @@
 
 ## 1. 架构与专项入口（历史说明不作运行现值）
 
+[REQ-0361 授权角色三种表范围](../specs/lucy-20261229-role-table-scope-spec.md) · [开发计划](../plans/lucy-20261229-role-table-scope-plan.md) · [验收套件](../qa/uat/suites/role-table-scope/suite.md)。S1 草案，涉及未来连接的显式跟随和存量保护。
+
 | 优先级 | 文档 | 用途／历史说明（现值读取对应Spec） |
 |---|---|---|
 | **共同设计入口** | [权限与授权体系总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) · [产品架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) | 全平台权限不变量与总纲分工；专项实现与测试状态仍归对应Spec／测试台 |

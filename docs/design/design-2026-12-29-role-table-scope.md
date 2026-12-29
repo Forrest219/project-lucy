@@ -3,8 +3,8 @@
 | 元数据 | 内容 |
 |---|---|
 | 需求 | [REQ-0361](../backlog/entries/REQ-0361-role-table-scope.md) · [常青需求池](../backlog/README.md#活跃需求与概念表) |
-| 文档类型 | 产品与架构设计方案 v0.1，2026-12-29，S0 草案 |
-| 批准边界 | 委托人要求登记并设计三种模式、自动覆盖与存量保护。未授权开发、改线上权限、调整导航或排入版本。 |
+| 文档类型 | 产品与架构设计方案 v0.1，2026-12-29。保留初始设计和现场依据，现行 S1 草案见[Spec](../specs/lucy-20261229-role-table-scope-spec.md)和[Plan](../plans/lucy-20261229-role-table-scope-plan.md)。 |
+| 批准边界 | 委托人要求推进至 S1。后续以功能合同的 SC 编号和[验收套件](../qa/uat/suites/role-table-scope/suite.md)为准。未授权开发、改线上权限或调整导航。 |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [产品愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §3 · [权限总纲](design-2026-12-12-permission-authorization-architecture-spec.md) §3–§9 · [治理面合同](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2、§4、§5 · [术语](../../webui/docs/00-product-terminology-standard.md) §4.17 |
 | 架构对齐 | AR-02、AR-03、AR-05 · AUTH-01–04、AUTH-06–12 |
