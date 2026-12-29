@@ -117,29 +117,47 @@ export function managedPreview(host: ManagedHost): ManagedBatchOrchestrationDepe
   };
 }
 
+/** Always resolve the current registration. Only explicit approval needs an open intake. */
+export async function managedEvidence(
+  batch: import("../modules/data-modeling/staging.js").StagedBatchRecord,
+  intake = true
+) {
+  const { loadManagedHost } = await import("./managed-host.js");
+  const host = await loadManagedHost();
+  const record = batch.managedBatch;
+  const registration = record && host?.registry.registrations.find(r =>
+    r.publisher_id === record.publisher_id && r.product_id === record.product_id &&
+    r.org_id === record.org_id && r.environment === record.environment && r.revision_id === record.revision_id);
+  if (!record || !host || !registration) throw Error("managed_registration_unavailable");
+  const caps = await host.capabilities();
+  return {
+    raw: managedStagedRequest(batch), header: record.idempotency_key,
+    principal_id: record.publisher_id, registry: host.registry, spi: host.spi,
+    session: session(host, caps, intake), actualRead: await host.read(registration)
+  };
+}
+
+export function currentManagedReceipt(receiptId: string) {
+  return watches?.snapshot(receiptId);
+}
+
 let watches: ManagedBatchMonitorSet | undefined;
 let epoch = 0;
 
 /** After restart or a new staging commit, rebuild from the durable store only. */
-export async function reopenManagedReceipts() {
-  if (!process.env.LUCY_MANAGED_BATCH_REGISTRY) return;
+export async function reopenManagedReceipts(afterSubmission = false) {
+  if (!process.env.LUCY_MANAGED_BATCH_REGISTRY) return stopManagedReceipts();
   const current = ++epoch;
-  const { loadManagedHost } = await import("./managed-host.js");
   const { createDefaultStagingStore } = await import("../modules/data-modeling/staging.js");
   const store = await createDefaultStagingStore();
+  if (afterSubmission && watches) {
+    const batches = await store.listBatches();
+    if (current === epoch) watches.reconcile(batches);
+    return;
+  }
   const next = await restoreManagedBatchMonitors(store, {
-    async buildProbe(batch, record) {
-      const host = await loadManagedHost();
-      const registration = host?.registry.registrations.find(r =>
-        r.publisher_id === record.publisher_id && r.product_id === record.product_id &&
-        r.org_id === record.org_id && r.environment === record.environment && r.revision_id === record.revision_id);
-      if (!host || !registration) return null;
-      const caps = await host.capabilities();
-      return {
-        raw: managedStagedRequest(batch), header: record.idempotency_key,
-        principal_id: record.publisher_id, registry: host.registry, spi: host.spi,
-        session: session(host,caps,false), actualRead: await host.read(registration)
-      };
+    async buildProbe(batch) {
+      return managedEvidence(batch, false);
     }
   });
   if (current !== epoch) return next.stop();

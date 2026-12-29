@@ -12649,7 +12649,7 @@ async function buildDenialRepairPayload(
         lucyTurnId: requestMeta.lucyTurnId
       });
       if (result.ok && result.managed && !result.deduplicated) {
-        await reopenManagedReceipts().catch(() => stopManagedReceipts());
+        await reopenManagedReceipts(true).catch(() => stopManagedReceipts());
       }
       const responseBody = result.ok
         ? jsonRpcToolResult(

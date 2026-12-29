@@ -1,4 +1,5 @@
 import { compileScope, sameScope, type SourceGrant, type ViewScope } from "./row-scope.js";
+import type { ReceiptSnapshot } from "./renewal.js";
 import type Database from "better-sqlite3";
 import type { StagingStore, StagedBatchRecord } from "../staging.js";
 import type { ManagedBatchStagedRecord as RecordV1 } from "./staging-types.js";
@@ -89,7 +90,10 @@ export class ManagedSwitch {
   constructor(
     private db: Database.Database,
     private store: StagingStore,
-    private runtime: ManagedRuntime
+    private runtime: ManagedRuntime,
+    // Installed services must use their background monitor. An absent/expired
+    // snapshot must never trigger a synchronous retry on the query path.
+    private readonly localReceipt?: (id: string) => ReceiptSnapshot | undefined
   ) {
     db.exec(`CREATE TABLE IF NOT EXISTS managed_pointer(
       scope TEXT PRIMARY KEY, generation INTEGER NOT NULL, binding TEXT, intent TEXT);
@@ -118,29 +122,30 @@ export class ManagedSwitch {
       header: m.idempotency_key,
       purpose: renew ? "renew" : "submit"
     });
+    requireBinding(result.ok);
+    return this.verifiedSources(batch, result.data);
+  }
+
+  private verifiedSources(batch: Managed, verified: ReceiptSnapshot | undefined) {
+    const m = batch.managedBatch;
+    requireBinding(verified && m.row_policy_verified);
+    const { proof, registration, request_digest } = verified;
+    const views = batch.bundle.target_storage.views;
     requireBinding(
-      result.ok &&
-        result.data.request_digest === m.request_digest &&
-        result.data.proof.product_id === m.product_id &&
-        result.data.proof.revision_id === m.revision_id &&
-        result.data.proof.run_id === m.run_id &&
-        result.data.proof.output_digest === m.output_digest &&
-        result.data.proof.policy_digest === m.policy_digest &&
-        result.data.input.bundle.target_storage.views.every(
-          (v, i) =>
-            v.row_policy_inheritance.requires_row_policy === m.views[i]?.requires_row_policy &&
-            digest(v.row_policy_inheritance.preserved_keys) === digest(m.views[i]?.preserved_keys) &&
-            v.name === m.views[i]?.name &&
-            v.logical_id === m.views[i]?.logical_id
-        ) &&
-        result.data.input.bundle.target_storage.views.length === m.views.length &&
-        result.data.proof.receipt_id === m.receipt_id &&
-        result.data.proof.initiator_id === m.initiator_id &&
-        result.data.proof.publisher_id === m.publisher_id &&
-        result.data.proof.org_id === m.org_id &&
-        digest(result.data.registration.service_owners) === digest(m.service_owners)
+      request_digest === m.request_digest && proof.request_digest === m.request_digest &&
+      proof.product_id === m.product_id && proof.revision_id === m.revision_id &&
+      proof.run_id === m.run_id && proof.output_digest === m.output_digest &&
+      proof.policy_digest === m.policy_digest && proof.environment === m.environment &&
+      proof.receipt_id === m.receipt_id && proof.initiator_id === m.initiator_id &&
+      proof.publisher_id === m.publisher_id && proof.org_id === m.org_id &&
+      proof.snapshot_id === m.snapshot_id && proof.activation === m.activation &&
+      views.length === m.views.length && views.every((v, i) =>
+        v.row_policy_inheritance.requires_row_policy === m.views[i]?.requires_row_policy &&
+        digest(v.row_policy_inheritance.preserved_keys) === digest(m.views[i]?.preserved_keys) &&
+        v.name === m.views[i]?.name && v.logical_id === m.views[i]?.logical_id
+      ) && digest(registration.service_owners) === digest(m.service_owners)
     );
-    return result.data.registration.sources;
+    return registration.sources;
   }
 
   private async apply(scope: string, intent: Intent) {
@@ -225,6 +230,7 @@ export class ManagedSwitch {
       binding.request === m.request_digest && m.active_receipt_id === m.receipt_id);
     await this.verify(batch, true);
     requireBinding(await this.runtime.current(batch, binding));
+    if (this.localReceipt) this.verifiedSources(batch, this.localReceipt(m.receipt_id));
     const current = this.row(scope);
     return !current.intent && current.binding === row.binding && current.generation === row.generation;
   }
@@ -381,7 +387,9 @@ export class ManagedSwitch {
         m.active_receipt_id === binding.receipt
     );
     const authorize = async () => {
-      const sources = await this.verify(batch, true);
+      const sources = this.localReceipt
+        ? this.verifiedSources(batch, this.localReceipt(m.receipt_id))
+        : await this.verify(batch, true);
       const acl = await this.runtime.access(subject, batch);
       const selected = acl.roles.filter(role => binding.roles.includes(role));
       requireBinding(!acl.denied && selected.length &&
@@ -394,6 +402,8 @@ export class ManagedSwitch {
           current.binding === row.binding &&
           current.generation === row.generation
       );
+      // The lease may have been revoked or expired during either asynchronous check.
+      if (this.localReceipt) this.verifiedSources(batch, this.localReceipt(m.receipt_id));
       return digest([acl.version, selected.sort()]);
     };
     const version = await authorize();

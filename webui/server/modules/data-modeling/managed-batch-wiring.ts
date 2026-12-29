@@ -7,6 +7,7 @@
  * second staging store or a parallel business command.
  */
 
+import { digest } from "./managed-batch.js";
 import type { Identity } from "../../proxy/identity.js";
 import type { StagedBatchRecord, StagingStore } from "./staging.js";
 import {
@@ -315,8 +316,10 @@ export interface ManagedBatchOrchestrationDependencies {
 }
 
 export interface ManagedBatchMonitorSet {
-  records: ManagedBatchStagedRecord[];
+  readonly records: ManagedBatchStagedRecord[];
+  reconcile(batches: StagedBatchRecord[]): void;
   valid(receiptId: string): boolean;
+  snapshot(receiptId: string): import("./managed/renewal.js").ReceiptSnapshot | undefined;
   stop(): void;
 }
 
@@ -339,33 +342,51 @@ export async function restoreManagedBatchMonitors(
   options: RestoreManagedBatchMonitorsOptions
 ): Promise<ManagedBatchMonitorSet> {
   const retained = new Set(options.retainedStates ?? MANAGED_BATCH_RETAINED_STATES);
-  const batches = await store.listBatches();
-  const selected: Array<{ batch: StagedBatchRecord; record: ManagedBatchStagedRecord }> = [];
-  for (const batch of batches) {
-    const record = getManagedBatchStagedRecord(batch);
-    if (record && retained.has(record.state)) {
-      if (selected.some(entry => entry.record.receipt_id === record.receipt_id)) {
-        throw Error("ambiguous retained receipt");
-      }
-      selected.push({ batch, record });
-    }
-  }
   const watches = new Map<string, ReturnType<typeof monitorManagedReceipt>>();
+  let records = new Map<string, ManagedBatchStagedRecord>();
   let stopped = false;
-  for (const { batch, record } of selected) {
-    const watch = monitorManagedReceipt(
-      record.receipt_id,
-      async () => {
+
+  // An unrelated submission must not restart the active product's lease clock.
+  function reconcile(batches: StagedBatchRecord[]) {
+    if (stopped) return;
+    const next = new Map<string, ManagedBatchStagedRecord>();
+    const selected = new Map<string, StagedBatchRecord>();
+    for (const batch of batches) {
+      const record = getManagedBatchStagedRecord(batch);
+      if (!record || !retained.has(record.state)) continue;
+      const id = record.receipt_id;
+      if (next.has(id)) throw Error("ambiguous retained receipt");
+      if (digest(managedStagedRequest(batch)) !== record.request_digest) {
+        throw Error("inconsistent retained receipt");
+      }
+      next.set(id, record);
+      selected.set(id, batch);
+    }
+    for (const [id, watch] of watches) {
+      const before = records.get(id);
+      const after = next.get(id);
+      if (before && after && before.batch_id === after.batch_id &&
+          before.request_digest === after.request_digest) continue;
+      watch.stop();
+      watches.delete(id);
+    }
+    for (const [id, record] of next) {
+      if (watches.has(id)) continue;
+      const batch = structuredClone(selected.get(id)!);
+      watches.set(id, monitorManagedReceipt(id, async () => {
         const input = await options.buildProbe(batch, record);
         if (!input) throw new Error("managed batch probe unavailable");
         return input;
-      },
-      options.nowSeconds
-    );
-    watches.set(record.receipt_id, watch);
+      }, options.nowSeconds));
+    }
+    records = next;
   }
+
+  reconcile(await store.listBatches());
   return {
-    records: selected.map((entry) => structuredClone(entry.record)),
+    get records() { return structuredClone([...records.values()]); },
+    reconcile,
+    snapshot: (receiptId) => stopped ? undefined : watches.get(receiptId)?.snapshot(),
     valid(receiptId: string): boolean {
       if (stopped) return false;
       return watches.get(receiptId)?.valid() ?? false;

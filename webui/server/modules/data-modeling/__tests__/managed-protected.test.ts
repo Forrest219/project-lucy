@@ -1,5 +1,5 @@
 import Database from "better-sqlite3";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { makePrincipal, makeSpi, makeVerifyInput, protectedFixture } from "./managed-fixtures";
 import { executeGovStagingSubmit, InMemoryStagingStore } from "../staging";
 import { ManagedSwitch } from "../managed/switch";
@@ -69,6 +69,34 @@ it("binds preserved rows to explicit roles and discards changed policy or member
       [...scopes(),{...scopes()[0],role:"second",equals:{region:"west"}}])).toThrow();
     expect(()=>managedRowSelector("conn","db","v_x1",["absent"],active.scope!)).toThrow();
     expect(managedRowSelector("conn","db","v_x1",["region"],active.scope!).row_access).toBe("scoped");
+    const { restoreManagedBatchMonitors, managedStagedRequest } = await import("../managed-batch-wiring");
+    const probe = vi.fn(async () => ({...await evidence(),raw:managedStagedRequest(batch)}));
+    const watches = await restoreManagedBatchMonitors(store, {buildProbe:probe});
+    try {
+      const remote = vi.fn(evidence);
+      let valid = true;
+      const local = new ManagedSwitch(db, store, {
+        evidence:remote, current:async()=>true, approval:vi.fn(), prepare:vi.fn(),
+        access:async()=>({ roles, version:"1", grants:scopes() })
+      }, receipt=>valid ? watches.snapshot(receipt) : undefined);
+      const query = () => local.read("o1","sample","member",async()=>50);
+      await vi.waitFor(()=>expect(watches.valid(batch.managedBatch!.receipt_id)).toBe(true));
+      for (let i=0;i<20;i++) expect(await query()).toBe(50);
+      expect(remote).not.toHaveBeenCalled();
+      expect(probe).toHaveBeenCalledTimes(1);
+      await expect(local.read("o1","sample","member",async()=>{valid=false;return 50;})).rejects.toThrow();
+      await expect(query()).rejects.toThrow();
+      valid=true;
+      const modified=structuredClone(batch);
+      modified.bundle.product.name+=" changed";
+      await store.updateBatch(modified);
+      await expect(query()).rejects.toThrow();
+      await store.updateBatch(batch);
+      expect(await query()).toBe(50);
+      watches.stop();
+      await expect(query()).rejects.toThrow();
+      expect(remote).not.toHaveBeenCalled();
+    } finally { watches.stop(); }
     roles=["directory"];
     await expect(port("member",args)).rejects.toThrow();
     await expect(read()).rejects.toThrow();

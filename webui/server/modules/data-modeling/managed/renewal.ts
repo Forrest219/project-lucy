@@ -3,9 +3,13 @@ import { verifyManagedSubmission } from "./intake";
 import { defaultNowMs } from "./proof";
 import type { VerifyManagedSubmissionInput } from "./staging-types";
 import {
+  type VerifiedManagedSubmission,
   MANAGED_BATCH_MONOTONIC_REQUEST_LIMIT_SECONDS,
   MANAGED_BATCH_PROOF_EARLY_EXPIRY_SECONDS,
 } from "./contracts";
+
+// Retain only trusted binding metadata. Never cache rows, overlays or credentials.
+export type ReceiptSnapshot = Pick<VerifiedManagedSubmission, "proof" | "registration" | "request_digest">;
 
 /**
  * The staging base owns one monitor per retained binding and stops it on removal.
@@ -17,6 +21,7 @@ export function monitorManagedReceipt(
   probe: () => VerifyManagedSubmissionInput | Promise<VerifyManagedSubmissionInput>,
   now = () => defaultNowMs() / 1000,
 ) {
+  let verified: ReceiptSnapshot | undefined;
   let stopped = false;
   let running = false;
   let deadline = -Infinity;
@@ -52,6 +57,7 @@ export function monitorManagedReceipt(
         MANAGED_BATCH_MONOTONIC_REQUEST_LIMIT_SECONDS -
           (input.session.monotonicNowSeconds! - input.session.monotonicRequestStartedSeconds!),
       );
+      verified = structuredClone({proof, registration:result.data.registration, request_digest:digest});
       deadline = start + remaining;
       wallDeadline = wall + remaining * 1000;
     } catch {
@@ -63,10 +69,13 @@ export function monitorManagedReceipt(
 
   void refresh();
   const timer = setInterval(() => void refresh(), 20_000);
+  const valid = () => !stopped && now() < deadline && Date.now() < wallDeadline && !revoked();
   return {
-    valid: () => !stopped && now() < deadline && Date.now() < wallDeadline && !revoked(),
+    valid,
+    snapshot: () => valid() && verified ? structuredClone(verified) : undefined,
     stop() {
       stopped = true;
+      verified = undefined;
       clearInterval(timer);
     },
   };

@@ -738,6 +738,15 @@ describe("L1 receipt preview, status and renewal bridge", () => {
         await vi.advanceTimersByTimeAsync(1);
         expect(watches.valid("r1")).toBe(true);
         expect(watches.valid("r_other")).toBe(false);
+        const retained = await reopened.listBatches();
+        watches.reconcile(retained);
+        expect(watches.valid("r1")).toBe(true);
+        expect(probe).toHaveBeenCalledTimes(1);
+        const snapshot = watches.snapshot("r1")!;
+        snapshot.proof.run_id = "changed";
+        expect(watches.snapshot("r1")?.proof.run_id).toEqual(PROOF.run_id);
+        expect(() => watches.reconcile([...retained,...retained])).toThrow("ambiguous");
+        expect(watches.valid("r1")).toBe(true);
 
         guard.markRevoked("r1");
         expect(watches.valid("r1")).toBe(false);

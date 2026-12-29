@@ -5490,15 +5490,26 @@ export async function startControlPlane(options: {
 }
 
 /** Spec 174 T0 — shared startup sequence (also used by the performance fixture server). */
-export async function startServer(options: { displayPrewarm?: boolean } = {}): Promise<{
+export async function startServer(options: {
+  displayPrewarm?: boolean;
+  managed?: import("./proxy/managed-service.js").ManagedInstallation;
+} = {}): Promise<{
+  managedProxy?: import("node:http").Server;
   app: ReturnType<typeof buildServer>;
   proxy: ReturnType<typeof buildProxy>["server"];
   host: string;
   port: number;
   timings: StartupTimings;
 }> {
+  let service: Awaited<ReturnType<typeof import("./proxy/managed-service.js").prepareManagedService>> | undefined;
   const cold = await startColdControlPlane({
-    createApp: buildServer,
+    beforeListen: async () => {
+      if (!options.managed) return;
+      const { prepareManagedService } = await import("./proxy/managed-service.js");
+      service = await prepareManagedService(options.managed);
+      if (service.blockedCount) console.warn("[managed] blocked products after recovery:", service.blockedCount);
+    },
+    createApp: () => buildServer({managedSwitch:service?.controller}),
     displayPrewarm: options.displayPrewarm
   });
   const { app, host, port, timings } = cold;
@@ -5514,10 +5525,31 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
   attachTraceReadOwnerAdapter();
   proxy.on("close", stopBackgroundWork);
   projection.start();
-  await new Promise<void>((resolve, reject) => {
-    proxy.listen(proxyPort, proxyHost, resolve);
-    proxy.on("error", reject);
-  });
+  let managedProxy: import("node:http").Server | undefined;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      proxy.once("error", reject);
+      proxy.listen(proxyPort, proxyHost, () => {
+        proxy.off("error", reject);
+        resolve();
+      });
+    });
+    if (service) {
+      const { listenManagedReader } = await import("./proxy/managed-service.js");
+      managedProxy = await listenManagedReader(service, buildProxy);
+      const closeReader = () => {
+        if (!managedProxy?.listening) return;
+        managedProxy.close();
+        managedProxy.closeAllConnections();
+      };
+      proxy.once("close", closeReader);
+      app.server.once("close", closeReader);
+    }
+  } catch (error) {
+    proxy.close();
+    await app.close();
+    throw error;
+  }
   // P1-46 (REQ-030-067): MCP proxy is now listening; mark WebUI ready so that
   // /api/readyz returns 200 only after both the web port AND the MCP port are
   // bound.  Moving this call here closes the startup window where readyz could
@@ -5568,6 +5600,7 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
   return {
     app,
     proxy,
+    ...(managedProxy ? {managedProxy} : {}),
     host,
     port,
     timings
