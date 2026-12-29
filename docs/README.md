@@ -3,7 +3,7 @@
 客户镜像与离线交付：[统一出包 SOP](runbooks/lucy-customer-image-delivery-sop.md) · [逐批执行清单](runbooks/lucy-customer-image-delivery-checklist.md) · [自动化入口](../scripts/release/delivery.py)。
 
 - [Agent 自主问数专题方案](design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md) · REQ-0252 目录补修及 REQ-0356～0359 · [目标版本 v0.45.1](releases/v0.45.1-scope.md) · 发现来源、定位维度与核验结论。0356～0359 已完成 [S2 终审](reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md)，未授权开发。
-- REQ-0252 · MCP 目录补修 · v0.45.1 · S1 · [Spec](specs/lucy-20261229-catalog-filter-and-cursor-spec.md) · [Plan](plans/lucy-20261229-catalog-filter-and-cursor-plan.md) · [UAT](qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md)
+- REQ-0252 · MCP 目录补修 · v0.45.1 · [S2 独立终审](reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md) · [Spec](specs/lucy-20261229-catalog-filter-and-cursor-spec.md) · [Plan](plans/lucy-20261229-catalog-filter-and-cursor-plan.md) · [UAT](qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md)
 - REQ-0356 · 空结果时按当前可见字段提示核对筛选维度 · v0.45.1 · S2 · [Spec](specs/lucy-20261229-empty-result-field-guidance-spec.md) · [Plan](plans/lucy-20261229-empty-result-field-guidance-plan.md) · [UAT](qa/uat/suites/req0356-empty-result-field-guidance/suite.md)
 - REQ-0357 · 受限目录中按业务问题发现授权候选来源 · v0.45.1 · S2 · [Spec](specs/lucy-20261229-business-source-discovery-spec.md) · [Plan](plans/lucy-20261229-business-source-discovery-plan.md) · [UAT](qa/uat/suites/req0357-business-source-discovery/suite.md)
 - REQ-0358 · 非空查询未覆盖目标时的结论边界 · v0.45.1 · S2 · [Spec](specs/lucy-20261229-nonempty-result-coverage-spec.md) · [Plan](plans/lucy-20261229-nonempty-result-coverage-plan.md) · [UAT](qa/uat/suites/req0358-nonempty-result-coverage/suite.md)

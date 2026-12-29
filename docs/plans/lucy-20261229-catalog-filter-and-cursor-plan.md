@@ -2,7 +2,7 @@
 
 | 字段 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 实施 Plan / v0.1-draft |
+| 文档类型 / 版本 | 实施 Plan / v1.0 |
 | 稳定 ID | `REQ-0252` |
 | 台账号 | 无 |
 | 目标版本 | [v0.45.1](../releases/v0.45.1-scope.md) · 仅目录补修 |
@@ -10,8 +10,9 @@
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [配对 Spec](../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) · [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2～4 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6、§8 |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AR-02 · AR-05 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 |
-| 状态 | S1｜目录补修草案，待独立终审与终稿确权，未获开发授权 |
-| 授权边界 | 2026-12-29 委托人指定三项纳入 v0.45.1，仅编制合同、计划与验收套件。原版授权不沿用，暂不开发或执行 UAT。 |
+| 状态 | S2｜终稿已确权，设计冻结，待开发授权 |
+| 独立终审 | [目录补修终审与阻断项复核](../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md) · 2026-12-29 |
+| 授权边界 | 2026-12-29 委托人指定三项纳入 v0.45.1，已完成本次增量独立终审。原版授权不沿用，暂不开发或执行 UAT。 |
 | 原版基线 | [原 Spec v1.0](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) §2.2 · [原 S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md) · 原跑次结论保留 |
 | 验收夹具 | [夹具](../qa/uat/suites/req0252-catalog-filter-and-cursor/fixtures.md) · lean 小批量自建，万表用 target-10k 复用已有卷，先 check |
 | 配对 Spec | [目录补修 Spec](../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) |
@@ -23,7 +24,7 @@
 
 ## 开工前置
 
-1. 复用[差异复核](../reviews/2026-12-29-req0252-catalog-contract-gap-review.md)与[专题前置](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#catalog-prereq)。独立终审确认默认范围、页长、关键词匹配、游标生命周期及失效恢复、旧角色资格和可观察错误。评审结论落 docs/reviews/ 并双向回链。
+1. 复用[差异复核](../reviews/2026-12-29-req0252-catalog-contract-gap-review.md)与[专题前置](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#catalog-prereq)。按本次终审冻结的范围、页长、关键词匹配、游标失效恢复、旧角色资格及拒绝顺序复核目标基线。
 2. 终稿确权后仍须委托人另行授权开发，核对版本线和切版状态。当前没有实现或运行验收授权。不得依赖原版开发授权启动本计划。
 3. 获授权后先保存基线原题和合法参数对照。若目标基线已满足某项，只补缺失证据。原词 keyword 的客户端拒绝不能作为合法 query 的回归断言。
 
@@ -35,6 +36,14 @@
 | 2 · 目录与授权 | 以 [ACL](../../webui/server/proxy/acl.ts) 为可见性依据，对照同名跨连接、不可见、描述截断前命中、关闭缓存及空集。统一在描述分配前过滤，避免先截页再过滤。发现权不派生读权或查数权 | SC-02、04～05、08～09 |
 | 3 · 分页与缓存 | 核对[目录缓存](../../webui/server/proxy/catalog-cache.ts)的快照、调用主体和权限生效代次。先验证真实续页、重放、失效和撤权，再实现最小改动。复用既有容量与发送屏障。不得把请求原文和游标写入日志，不按页复制整库快照 | SC-06～09、11 |
 | 4 · 回归与交接 | 回归空参目录、旧客户端、指定来源直查和原始 Comate 任务。保留 [030-023](../specs/lucy-20261107-catalog-business-semantics-spec.md) 空参顺序。把匹配集及逐页证据交给 0357，不预改其展示顺序 | SC-01、10～12 |
+
+## 实施可行性与约束
+
+- **分支授权（SC-02、08、09）。** 现有 effectivePermissions 汇总了工具与来源，不能由汇总值反推角色关系。在 [ACL 编译](../../webui/server/proxy/acl.ts)仍能识别各角色的 metaTools、来源选择及连接时，提取同分支可发现范围，随已提交的策略代次读取。裁剪后按完整标识合并，保留个人限制、禁用和就绪判定。旧式单一授权按原边界处理，不改查数的行域合成。禁止每次请求重编策略或按角色复制全部描述。
+- **分派（SC-01～03、06～08）。** 在 [代理](../../webui/server/proxy/mcp-proxy.ts)对照实际授权解析视图，再做参数诊断，覆盖翻译层提前拒绝的路径。connectionList 是独立分支，在可见列表上限定连接、匹配标识、排序、取页，同页生成 connections 与 items，不调用来源构建。来源路径同时覆盖 cachedLucyCatalog、关缓存及 kxCatalog，合法旧入口保留。读资格与查资格各自判定。
+- **匹配和交接（SC-04～06、10、12）。** 复用[可信绑定判定](../../webui/server/proxy/source-descriptions.ts)，在 assembleSourceEntry 消耗预算前取可见描述。将规范条件传到实际构建，缓存命中和未命中使用同一分页语义。仅为本页重建示例与建议。先固化页边界，再按默认顺序分配描述，给 0357 留出页内分配位置，不新增对外字段传送完整定义。
+- **续页与失效（SC-06～09、11）。** 两视图复用游标校验。采用有界服务端不透明引用，记录主体、权限代次、视图与条件摘要、页长、目录版本、下一位置和到期时刻，不保存整页。固定有效期内重放不推进位置。进入验收前登记期限、容量与可达实例范围。过期、淘汰、重启丢失或代次不符按合同拒绝并允许从首页恢复。正常路由必须能连续取页，不能假定每次命中同一进程。页缓存仅复用授权内成员及展示数据，按请求签发续页值，关闭结果缓存时续页仍可用。失效校验和发送前复核包含定义、授权及连接就绪变化。复核失败不回填旧结果。
+- **双路径负验（SC-01、03、08）。** 严格客户端先验声明，协议测试客户端单独送达负例。按请求标识核对本地拒绝、网关拒绝及合法纠正，后者必须回到严格客户端。详见[测试顺序](../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md)。
 
 ## 验收
 

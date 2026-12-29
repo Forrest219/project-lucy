@@ -6,7 +6,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
-| [MCP 目录补修 Plan](lucy-20261229-catalog-filter-and-cursor-plan.md) | REQ-0252 · v0.45.1 · S1｜草案，未授权开发 · [正文](../backlog/entries/REQ-0252-mcp-tool-registry-and-compatibility.md) · [Spec](../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) · [UAT](../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md) |
+| [MCP 目录补修 Plan](lucy-20261229-catalog-filter-and-cursor-plan.md) | REQ-0252 · v0.45.1 · S2｜终稿已确权，未授权开发 · [正文](../backlog/entries/REQ-0252-mcp-tool-registry-and-compatibility.md) · [Spec](../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) · [UAT](../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md) |
 | [空结果时按当前可见字段提示核对筛选维度 Plan](lucy-20261229-empty-result-field-guidance-plan.md) | REQ-0356 · 目标版本 v0.45.1 · S2｜终稿已确权，未授权开发 · [需求正文](../backlog/entries/REQ-0356-empty-result-field-guidance.md) · [Spec](../specs/lucy-20261229-empty-result-field-guidance-spec.md) · [UAT](../qa/uat/suites/req0356-empty-result-field-guidance/suite.md) |
 | [受限目录中按业务问题发现授权候选来源 Plan](lucy-20261229-business-source-discovery-plan.md) | REQ-0357 · 目标版本 v0.45.1 · S2｜终稿已确权，未授权开发 · [需求正文](../backlog/entries/REQ-0357-business-source-discovery.md) · [Spec](../specs/lucy-20261229-business-source-discovery-spec.md) · [UAT](../qa/uat/suites/req0357-business-source-discovery/suite.md) |
 | [非空查询未覆盖目标时的结论边界 Plan](lucy-20261229-nonempty-result-coverage-plan.md) | REQ-0358 · 目标版本 v0.45.1 · S2｜终稿已确权，未授权开发 · [需求正文](../backlog/entries/REQ-0358-nonempty-result-coverage.md) · [Spec](../specs/lucy-20261229-nonempty-result-coverage-spec.md) · [UAT](../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) |

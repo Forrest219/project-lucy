@@ -4,7 +4,7 @@
 |---|---|
 | 目标版本 | v0.45.1 |
 | 发布范围 | 2026-12-29 委托人指定 REQ-0356、REQ-0357、REQ-0358、REQ-0359 以本版为发布目标。另将 REQ-0252 的三项目录补修纳入[本版范围单](../releases/v0.45.1-scope.md)，其余原版条款不迁入。 |
-| 日期与效力 | 2026-12-29 · 0356～0359 均已通过[专题独立终审](../reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md)，进入 S2。0252 目录补修单独登记 S1，未继承原版或上述四项的确权。本版均未授权开发或运行验收。 |
+| 日期与效力 | 2026-12-29 · 0356～0359 均已通过[专题独立终审](../reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md)，进入 S2。0252 目录补修另经[独立终审](../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md)进入 S2，保留原 S5。V0 仍待实测。本版均未授权开发或运行验收。 |
 | 需求入口 | [常青需求池](../backlog/README.md) · [REQ-0357 来源](../backlog/entries/REQ-0357-business-source-discovery.md) · [REQ-0359 值](../backlog/entries/REQ-0359-dimension-value-discovery.md) · [REQ-0356 空结果](../backlog/entries/REQ-0356-empty-result-field-guidance.md) · [REQ-0358 非空结果](../backlog/entries/REQ-0358-nonempty-result-coverage.md) |
 | 适用域 | 消费侧外部 Agent、纯 MCP 问数，涉及产品取舍及已有工具的声明、授权和回执。无 WebUI、导航或部署改动。 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–4 · [MCP 总纲](design-2026-12-11-mcp-capability-architecture-spec.md) §6.1–6.5 · [权限总纲](design-2026-12-12-permission-authorization-architecture-spec.md) §4–6、§8 |
@@ -66,7 +66,7 @@
 
 ## 4. 共享事实、权限与恢复路径
 
-0356～0359 沿用已有协议事实。目录分页新增的回包约定仅见 [0252 补修草案](../specs/lucy-20261229-catalog-filter-and-cursor-spec.md)，不视为已实现。
+0356～0359 沿用已有协议事实。目录分页新增的回包约定仅见 [0252 补修终稿](../specs/lucy-20261229-catalog-filter-and-cursor-spec.md)，不视为已实现。
 
 | 共同接口 | 事实来自哪里 | 谁使用、如何降级 |
 |---|---|---|
@@ -153,7 +153,7 @@
 
 ### V0 与 V1 的交接
 
-- 上表三项必须同时成立。0252 交付已裁剪的匹配集、原排序、页成员、游标边界及可用的截断前定义。0357 在相同输入下只比较页内用途代表项及 8192 个 UTF-16 码元的描述分配。空参目录沿用 030-023 D6。筛选已能稳定找齐时，按 V1 停止新增调整。
+- [0252 SC-12](../qa/uat/suites/req0252-catalog-filter-and-cursor/cases.md) 独立提交基线，不依赖 0357 实现。上表三项必须同时成立。0252 交付已裁剪的匹配集、原排序、页成员、游标边界及可用的截断前定义。0357 在相同输入下只比较页内用途代表项及 8192 个 UTF-16 码元的描述分配。空参目录沿用 030-023 D6。筛选已能稳定找齐时，按 V1 停止新增调整。
 - `data_schema_get` 的单源路径必须保留。数组长度检查不代表已批读。1～4 源批读、默认内联静态新鲜度、逐源授权和实际往返减少按原版 0252 SC-08、09 单列复验，均不作为 0357 定向发现的额外硬前置。
 - 前置未满足期间保留无参目录和已知授权来源的单源读取、直查。不得发送未声明参数、自动遍查或由空候选推断业务不存在。0356、0358、0359 可按各自条件独立验证。
 - 本次把三个前置缺口纳入 [0252 目录补修](../specs/lucy-20261229-catalog-filter-and-cursor-spec.md)，原版 S5 和跑次独立保留。列入版本没有解除阻断。先按[补修用例](../qa/uat/suites/req0252-catalog-filter-and-cursor/cases.md)核对输入（SC-01～03）、真实匹配（SC-04～05、08）、续页与撤权（SC-06～09）、既有路径与规模（SC-10～11），再以 SC-12 的同一授权真值交接 0357。后者仍须独立验证页内用途和预算。
