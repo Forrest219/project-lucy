@@ -71,6 +71,17 @@ it("REQ-0358: gives the host the same coverage boundaries on dynamic and fallbac
   }
 });
 
+it("REQ-0356 SC-02: 缺关系、多候选或权限无法确认时不点名替代字段，保留唯一替代正控", async () => {
+  const md = await readFile(path.join(process.cwd(), "config", "data-qa-instructions.md"), "utf8");
+  const rule = ANSWER_VERIFIABILITY_INSTRUCTION_LINES.find(line => line.includes("普通零行先核对"));
+  expect(rule).toBeDefined();
+  expect(rule).toContain("明确唯一指向可见可筛选的替代列时才建议换列");
+  expect(rule).toContain("缺关系、多个候选或当前权限无法确认时，只提示核对已用字段与输入用途");
+  expect(rule).toContain("不在建议中点名或列举其他字段");
+  expect(rule).toContain("不自动改查");
+  expect(md).toContain(rule);
+});
+
 it("REQ-0359 SC-05: 找值来源或字段有歧义时先最小澄清，两端规则同步", async () => {
   const md = await readFile(path.join(process.cwd(), "config", "data-qa-instructions.md"), "utf8");
   const rule = ANSWER_VERIFIABILITY_INSTRUCTION_LINES.find(line => line.includes("找值时先确认来源和字段"));
