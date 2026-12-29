@@ -23,6 +23,10 @@
 
 工具声明与候选发现分开判断。见 [REQ-0357](REQ-0357-business-source-discovery.md) 和[专题 V0、V1](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation)。仅证明分页可用，不能证明自然语言可发现目录后部的相关来源。
 
+### 2026-12-29 · 原合同与主干复核
+
+[四快照对照与验收差异](../../reviews/2026-12-29-req0252-catalog-contract-gap-review.md)确认本地目录声明只接受空参。参数可翻译，目录构建未见筛选与游标分页闭环。单源参数校验仍要求来源名，批读与内联静态新鲜度另验。按[0357 前置表](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#catalog-prereq)跟踪目录声明、授权匹配和连续取页，保留历史 S5 与原版本归属。
+
 ## 期望方向
 
 以稳定 `capability_id` 单一工具注册表统一工具分类、最小主能力准入、预算、问询追踪归因、角色工具双轨配置与协议投影；标准 MCP 会话默认切换至零代号 `canonical` 工具面（保留 `X-MCP-Tool-Profile: legacy` 逃生与 `tools/call` 旧别名兼容），通过 `instructions` 历史规程旧名映射桥、全响应面（含错误与续查恢复回执）工具名同源派生及错误信封 `originLayer` 中性化，确保 P1 问数用户零改配无感升级。
