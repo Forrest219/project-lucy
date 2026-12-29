@@ -109,6 +109,8 @@
 
 ## 验收与验证顺序
 
+[分进程撤权、兼容性、回退与性能复验](../reviews/2026-12-29-req0361-wal-upgrade-performance.md)记录本轮 S3 开发结果、失败样本和待闭合范围。
+
 1. 文档阶段运行配对单文件严格检查、`lint:spec-docs`、`lint:inventory-stage`、`lint:e2e-ledger`、`lint:uat-verdict`、`lint:spec`、`lint:terminology`、`lint:ia-boundary`。本批无新命令或 CI 作业。
 2. 实施期按批次跑受影响的服务端与前端测试、类型检查和 `npm --prefix webui run lint:design-system`。若修复首败，先做 5–10 分钟 Day-0，复现原路径、增加一张启用表、一次拒绝和同身份合法查询，再跑长时回归。
 3. 依[夹具](../qa/uat/suites/role-table-scope/fixtures.md)使用独立命名的 Docker Compose 项目。最低 `lean`，复用已核验基础卷并小批自建，依[用例](../qa/uat/suites/role-table-scope/cases.md)运行。真实前台浏览器测导航到 primaryReady、点击到可见反馈，分列 API。原 MCP 客户端及 ksxc 记录各次工具耗时、正确性、失败和恢复，禁止以预览代替真实查询。

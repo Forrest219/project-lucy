@@ -1,4 +1,5 @@
-import { mkdtemp, writeFile, mkdir, rm } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdtemp, readFile, writeFile, mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import { stringify } from "yaml";
@@ -65,7 +66,18 @@ it.each([
     { id: "direct", allow: { tools, connections: ["a"], tables: ["sales.orders"] } }
   ].map(u => ({ enabled: true, tokens: [], name: u.id, ...u }));
   await mkdir(path.join(root, "webui/config"), { recursive: true });
-  await writeFile(path.join(root, "webui/config/access.yaml"), stringify({ roles, users, defaults: { deny_tools: [] } }));
+  // Replay exactly the same fixture on the last version that predates G.
+  const withGlobal = process.env.RTS_INVENTORY_LEGACY_ONLY !== "1";
+  const executives = ["ceo", "cfo"].map(id => ({ id, name: id, enabled: true, tokens: [], role: "executive" }));
+  const access = stringify({
+    roles: withGlobal ? { ...roles, executive: { permission_model_version: 2, allow: { source_scope: "all_business_catalog", tools } } } : roles,
+    users: withGlobal ? [...users, ...executives] : users,
+    defaults: { deny_tools: [] }
+  });
+  const accessFile = path.join(root, "webui/config/access.yaml");
+  await writeFile(accessFile, access);
+  const files: Record<string, string> = {};
+  const { writePublishBlob, advancePublishBaseline } = await import("../publish-workbench-state");
   for (const [id, names] of Object.entries({ a: ["orders", "refunds", "hidden"], b: ["orders"], c: ["invoices"], [telemetry]: ["ops_calls"] })) {
     const schema = id === telemetry ? "main" : "sales";
     const dir = path.join(root, "semantic-layer", id, "_schema");
@@ -73,7 +85,13 @@ it.each([
     await writeFile(path.join(dir, schema + ".yaml"), stringify({ tables: Object.fromEntries(names.map(name => [name, {
       table: id === telemetry ? name : schema + "." + name, columns: [{ name: "region", type: "string" }]
     }])) }));
+    const file = "semantic-layer/" + id + "/_schema/" + schema + ".yaml";
+    const bytes = await readFile(path.join(root, file));
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    await writePublishBlob(root, digest, bytes);
+    files[file] = digest;
   }
+  await advancePublishBaseline(root, { files, expectedGeneration: 0 });
   const records = [];
   const decisions = [];
   for (const [step, stage] of entries.entries()) {
@@ -84,6 +102,16 @@ it.each([
     await writeFile(path.join(root, "ktx.yaml"), stringify({ connections }));
     await writeOpsEvidenceDigestStamp(root);
     await acl.commitEffectivePolicy();
+    expect(await readFile(accessFile, "utf8")).toEqual(access);
+    if (withGlobal) {
+      for (const { id } of executives) {
+        const result = await acl.effectivePermissions({ userId: id, tokenLabel: "fixture", tokenHashPrefix: "fixture" });
+        if (!result.ok) throw new Error(result.reason);
+        expect(result.permissions.opsTools).toHaveLength(0);
+        const expected = Object.entries(stage).flatMap(([conn, tables]) => tables.map(name => conn + "." + name));
+        expect(result.permissions.sources.map(s => s.connectionId + "." + s.sourceName).sort()).toEqual(expected.sort());
+      }
+    }
     for (const { id } of users) {
       const who: Identity = { userId: id, tokenLabel: "fixture", tokenHashPrefix: "fixture" };
       const result = await acl.effectivePermissions(who);
