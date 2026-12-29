@@ -164,7 +164,7 @@
 | 文档 | 用途 |
 |---|---|
 | [产品架构框架与roadmap对齐](roadmap/lucy-20261212-product-architecture-framework.md) | REQ-0258；v1.0，Codex CLI R2 READY设计基线已发布。总纲分工、三个共同接口、六条架构协作规则及roadmap／专项设计映射；各总纲原批准范围分别保留。 |
-| [授权角色的三种表范围与全局只读自动授权 Spec](specs/lucy-20261229-role-table-scope-spec.md) | [REQ-0361](backlog/entries/REQ-0361-role-table-scope.md) · S1 草案，新增连接和启用表自动授权、撤权与存量双向对照。[Plan](plans/lucy-20261229-role-table-scope-plan.md) · [设计依据](design/design-2026-12-29-role-table-scope.md) |
+| [授权角色的三种表范围与全局只读自动授权 Spec](specs/lucy-20261229-role-table-scope-spec.md) | [REQ-0361](backlog/entries/REQ-0361-role-table-scope.md) · S2 终稿，新增连接和启用表自动授权、撤权与存量双向对照。[Plan](plans/lucy-20261229-role-table-scope-plan.md) · [设计依据](design/design-2026-12-29-role-table-scope.md) · [ksxc 独立终审](reviews/2026-12-29-req0361-role-table-scope-s2-review.md) |
 | [权限与授权体系总纲](design/design-2026-12-12-permission-authorization-architecture-spec.md) | REQ-0258；12组跨域授权规则、职责正文、知识／数据／工具关系、撤权与恢复、规则归属及冲突处理；[设计核对](reviews/2026-12-12-permission-authorization-blueprint-review.md)。v1.0设计基线已发布（Codex CLI R2 READY），运行实现按专项承接。 |
 | [MCP 能力体系总纲（L0–L4）](design/design-2026-12-11-mcp-capability-architecture-spec.md) | v0.10-draft；含四类核心用户、八个工作故事与十六项场景式异议回应。2026-12-12 三档角色及职责分工已批准（迁入权限总纲§3）；2026-12-17 委托人批准将 `REQ-0264`／`REQ-0175` 推迟至 `v0.44.0`，并确认将 `REQ-0252`／`REQ-0200`／`REQ-0205` 提前至 `v0.44.0`、拍板 ADR-01～04 及默认 `canonical` 无感升级裁决（ADJ-004／005）；后继 [REQ-0251](backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md) 与 `REQ-0262` 留 `v0.45.0`（均 S1 草案）；未获运行开发授权，职责包 WebUI 隔离未实现。 |
 | [OPS Read／CUD 能力地图](design/design-2026-12-11-ops-agent-read-cud-capability-map.md) | v0.5-draft；承接总纲职责分工、工具范围与同人／分人验收设计；2026-12-17 对齐 `v0.44.0` 无头运维顺延与 MCP 工具重组提前排期；整稿未整体确权，不改变已收口合同。 |

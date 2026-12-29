@@ -3,14 +3,15 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 | 功能实施 Plan |
-| 版本 / 日期 | v0.1 / 2026-12-29 |
+| 版本 / 日期 | v1.0 / 2026-12-29 |
 | 稳定 ID | REQ-0361 |
 | 台账号 | 无 |
 | 目标版本 | — |
 | 需求台 | [需求正文](../backlog/entries/REQ-0361-role-table-scope.md) · [设计依据](../design/design-2026-12-29-role-table-scope.md#evidence) |
 | 配对 Spec | [授权角色的三种表范围与全局只读自动授权](../specs/lucy-20261229-role-table-scope-spec.md) |
-| 状态 | S1｜草案待评审，未终稿确权，未获开发授权。 |
-| 授权边界 | 本轮仅起草文档和验收剧本。实施步骤须在独立终审、终稿确权与明确开发授权后执行。 |
+| 状态 | S2｜v1.0 终稿已确权，未排期，未获开发授权。 |
+| 授权边界 | 2026-12-29 委托人要求经 ksxc 独立终审、阻断闭合后推进 S2。仅限设计冻结，未授权开发、线上发权或部署。 |
+| 终审 | [ksxc 独立终审](../reviews/2026-12-29-req0361-role-table-scope-s2-review.md) |
 | 验收 | 配对 Spec SC-01 至 SC-14 · [测试套件](../qa/uat/suites/role-table-scope/suite.md) · [测试台](../qa/uat/INDEX.md) |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §3 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §3–9 · [治理面合同](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2、§4、§5 · [设计系统](../../webui/docs/design-system/README.md) |
