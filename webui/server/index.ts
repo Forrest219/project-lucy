@@ -217,6 +217,8 @@ import {
   readPolicySyncHealthSnapshot,
   sanitizePolicySyncErrorSummary
 } from "./proxy/policy-sync-state.js";
+import { registerObservationRoutes } from "./modules/data-modeling/observe.js";
+import { observationLinks } from "./modules/data-modeling/observation-links.js";
 import { getAuditDb, prewarmAuditSourcesDefaultCache, recordConfigChange, registerAgentAuditRoutes, registerAuditRoutes } from "./admin/audit.js";
 import { registerAuditReconciliationRoutes } from "./admin/audit-reconciliation-routes.js";
 import { registerAuditTestFaultRoutes } from "./admin/routes/audit-test-faults.js";
@@ -5076,6 +5078,7 @@ export function buildServer(options: {
   });
   registerTokenRoutes(app, options.splitWalWrite?.tokens ? { wal: options.splitWalWrite.tokens } : undefined);
   registerPolicyRuntimeRoutes(app);
+  registerObservationRoutes(app, observationLinks);
   registerAuditRoutes(app);
   registerAgentAuditRoutes(app);
   // Lucy v0.25 / P0-4 E1 — the reconciliation view reuses L25-09's own

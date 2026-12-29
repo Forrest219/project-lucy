@@ -24,6 +24,7 @@ export function sanitizeUrlForLog(rawUrl: string): string {
   const qIdx = rawUrl.indexOf("?");
   if (qIdx < 0) return rawUrl;
   const pathPart = rawUrl.slice(0, qIdx);
+  if (pathPart.startsWith("/api/admin/data-modeling/observe")) return pathPart;
   const hashIdx = rawUrl.indexOf("#", qIdx);
   const queryPart = rawUrl.slice(qIdx + 1, hashIdx >= 0 ? hashIdx : undefined);
   const hashPart = hashIdx >= 0 ? rawUrl.slice(hashIdx) : "";
