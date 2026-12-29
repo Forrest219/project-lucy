@@ -2,11 +2,13 @@
 name: lucy-business-skill-author
 description: 从已确认业务规则、真实问法和可见来源起草 Lucy 业务 Skill（分析规程），用于多口径选源、分支核对、追问恢复或受限回答。简单单表查询无需创建规程。
 metadata:
-  authoring_revision: "20261229.5"
+  authoring_revision: "20261229.6"
   runtime_compatibility: "pending-verification"
 ---
 
 # 起草 Lucy 业务 Skill
+
+修改已有业务规程时保留原始头部，尤其是 roles_allowed、状态、依赖、版本和负责人。另存正文差异后做权限检查。版本变更或授权调整单独交治理方处理。见[存量维护](../lucy-semantic-reviewer/references/maintenance.md)。
 
 为问数 Agent 编写可执行的核对步骤。输入至少包括任务和可引用的依据。仅有样本时列出假设、可能的反例和待确认人，不能把假设写成正式决策规则。将客户表名与规则留在客户自己的候选中。
 

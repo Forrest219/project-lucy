@@ -4,14 +4,16 @@ description: >-
   Generates Lucy semantic-layer YAML (schema Manifest + source overlays) from a
   database connection for WebUI upload. Use when the user asks to 生成语义 YAML、
   schema manifest、overlay、semantic-layer 配置, or draft upload files from DB
-  tables for Lucy Publish Workbench.
+  tables for Lucy Publish Workbench. 存量表仅生成受限增量预览。
 metadata:
-  authoring_revision: "20261229.5"
+  authoring_revision: "20261229.6"
   lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---
 
 # Lucy 语义配置作者
+
+**先判断是否已有定义。** 已有表按[存量维护](../lucy-semantic-reviewer/references/maintenance.md)处理。保留原有 Manifest 和 overlay 组合方式，既有薄 overlay 不补 table、物理列或默认度量，不重写关联。只核对指定说明的增量。下文完整上传要求适用于新建候选。
 
 从数据库连接生成可上传的语义资产：`_schema/<schema>.yaml` + `<source>.yaml`。
 

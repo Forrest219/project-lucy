@@ -2,9 +2,9 @@
 name: lucy-config-package
 description: >-
   编排 Lucy 配置作者工具，从数据库结构或已有资料按需生成语义 YAML、Wiki、业务 Skill 和 Eval 草稿，
-  并审查新旧定义。适用于生成上传候选、语义配置升级、跨资产核对和 Ops 离线治理。
+  并审查新旧定义。适用于生成上传候选、增量维护、覆盖风险与权限审查、跨资产核对和 Ops 离线治理。
 metadata:
-  authoring_revision: "20261229.5"
+  authoring_revision: "20261229.6"
   lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---
@@ -39,11 +39,11 @@ metadata:
 
 ## 从原问题确定范围
 
-- 先区分新建与存量排查。已有 YAML 先运行[只读审查](../lucy-semantic-reviewer/SKILL.md)，再给最小差异与复验记录。只生成首次上传候选。维护包往返和工程直接部署返回 unsupported_mode，指向实例既有维护流程。
+- 已存在同名表、业务规程或 Wiki 时，先走[存量维护](../lucy-semantic-reviewer/references/maintenance.md)。冻结原件和权限摘要，逐表生成说明变更，校验实际预览并复读。只给出差异和待核项，禁止以新建模板覆盖。批量维护 ZIP 的修改、发布或工程部署不在此工具范围。
 - 按原问、追问和用户给来源后恢复三个阶段记录。先确定哪些业务判断需要负责人确认，按 A/B/C/D 分级。证据规则单独存放在语义目录外。不得从生成稿反推依据。
 - Ops 使用者只读取本次获准材料，客户自助可用本地脱敏定义。两者都输出独立草稿，不自动发布或改授权。实际兼容性、可见工具和版本待目标实例核验。
 
-## 执行顺序
+## 新建候选执行顺序
 
 复制清单并按所需资产勾选；未选的作者标为不适用：
 
@@ -79,7 +79,7 @@ metadata:
 
 - **逻辑随数据而动**：不把样本日期写死进口径；公式用字段名。
 - **用户可见文案中文**：见中文规范；术语关键词可英文。
-- **语义契约**（仅生成语义时）：`joins[].relationship` 仅 `many_to_one|one_to_many|one_to_one`；事实↔事实期间对齐不写 joins。完整规则见 [lucy-semantic-author/references/schema-lint-rules.md](../lucy-semantic-author/references/schema-lint-rules.md)。交付前 **必须** 跑 `lint-semantic-yaml.py`，失败不得交付。
+- **新建语义契约**（存量预览按上方专用流程）：`joins[].relationship` 仅 `many_to_one|one_to_many|one_to_one`；事实↔事实期间对齐不写 joins。完整规则见 [lucy-semantic-author/references/schema-lint-rules.md](../lucy-semantic-author/references/schema-lint-rules.md)。交付前 **必须** 跑 `lint-semantic-yaml.py`，失败不得交付。
 - **不写 secrets**：不把密码、token 写入任何产出文件。
 - **不直接改生产 PVC**：默认只写新的候选目录，报告与依据另置；用户确认后再说如何在 WebUI 导入。
 

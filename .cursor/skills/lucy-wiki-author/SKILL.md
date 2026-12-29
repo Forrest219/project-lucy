@@ -6,12 +6,14 @@ description: >-
   口径文档、playbook.md、wiki/global, or document metric definitions and
   pitfalls for Lucy Agent retrieval.
 metadata:
-  authoring_revision: "20261229.5"
+  authoring_revision: "20261229.6"
   lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---
 
 # Lucy Wiki 作者
+
+修订已有 Wiki 时保留原始头部及 allowed_roles、visibility、sl_refs。单独核对引用、原可读角色与未授权身份，正文变化也要人工审阅。见[存量维护](../lucy-semantic-reviewer/references/maintenance.md)。
 
 基于已生成（或已有）语义 YAML + 业务说明，生成可上传到 `/wiki` 的中文 playbook。
 

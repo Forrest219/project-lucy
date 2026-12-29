@@ -63,3 +63,10 @@ test('current Lucy loaders read the synthetic Skill, Wiki and Eval without publi
   }
   assert.deepEqual(skill.eval_cases, evaluated.suite.cases.map(c => c.id));
 });
+
+test('maintenance limits dry runs to intended changes and protects existing access', () => {
+  const result = spawnSync('python3', ['-B', 'scripts/authoring-skills/test_maintenance.py'],
+    {cwd: root, encoding: 'utf8'});
+  assert.equal(result.status, 0, result.stderr + result.stdout);
+  assert.match(result.stderr, /Ran [1-9]\d* tests/);
+});

@@ -6,12 +6,14 @@ description: >-
   when the user asks to 生成 eval、评测集、回归 case、quiz cases, or turn a
   business Q&A doc into Lucy evals paired with semantic/wiki assets.
 metadata:
-  authoring_revision: "20261229.5"
+  authoring_revision: "20261229.6"
   lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---
 
 # Lucy Eval 作者
+
+存量回归对照覆盖旧值冲突、权限收窄与扩大、关联和过滤丢失、未选表变化、同值零差异。每次基于最新原件单表预览，另列实际问答行为。见[存量维护](../lucy-semantic-reviewer/references/maintenance.md)。
 
 基于语义 YAML、可选 Wiki 与问答样例生成口径／勾稽和原用户任务的 Eval。保留真实事件的冻结问法、日期和参数；另外设计可参数化用例，不能用新参数成功覆盖原失败。
 
