@@ -24,11 +24,16 @@ import {
 import { collectReadSourceCandidates } from "../proxy/source-ambiguity.js";
 import { buildCatalogFactIndex } from "../proxy/source-ambiguity.js";
 import type { AmbiguityCatalog } from "../proxy/query-guardrails.js";
+import {
+  armSemanticExecutionStale,
+  resetSemanticExecutionGateForTests
+} from "../semantic-execution-settle.js";
 
 const IDENTITY = { userId: "u-0282" } as Identity;
 const TEMP_ROOTS: string[] = [];
 
 afterEach(async () => {
+  resetSemanticExecutionGateForTests();
   readSourceBundleTestHooks.afterRead = undefined;
   readSourceBundleTestHooks.beforeFenceRecheck = undefined;
   while (TEMP_ROOTS.length > 0) {
@@ -413,5 +418,102 @@ describe("REQ-0282 SC-05 whitelist execution arguments", () => {
       sourceName: "daily",
       schema: "ads"
     });
+  });
+});
+
+describe("REQ-0363 SC-09 canonical logical source stale gate", () => {
+  async function orphanFixture(): Promise<{ projectRoot: string; semanticLayerDir: string }> {
+    return fixture({
+      manifests: {
+        "case-d/_schema/main.yaml": `
+tables:
+  income:
+    table: main.income_dtl
+    columns:
+      - name: amount
+`
+      },
+      overlays: {
+        "case-d/income_dtl.yaml": `
+name: income_dtl
+columns:
+  - name: amount
+`
+      },
+      ktx: "connections:\n  case-d: {}\n"
+    });
+  }
+
+  const caseDIncome = () => permissionsOk([
+    { connectionId: "case-d", schema: "main", sourceName: "income", table: "main.income_dtl" }
+  ]);
+
+  it.each(["table: main.payments", "sql: SELECT 1 AS amount"])(
+    "keeps independently defined overlays reachable (%s)", async definition => {
+      const root = await fixture({ overlays: { "conn-a/payments.yaml": `name: payments\n${definition}\n` } });
+      const resolution = await resolveReadSourceRequest(resolverDeps(root, {
+        rawArgs: { connectionId: "conn-a", sourceName: "payments", nameKind: "source" }
+      }));
+      expect(resolution.status).toBe("resolved");
+    }
+  );
+
+  it("does not infer visibility of a detached overlay from a physical name match", async () => {
+    const root = await orphanFixture();
+    await armSemanticExecutionStale(root.projectRoot, "rel-sc09", ["case-d/income_dtl"]);
+    const resolution = await resolveReadSourceRequest(resolverDeps(root, {
+      rawArgs: { connectionId: "case-d", sourceName: "income_dtl", nameKind: "source" },
+      loadPermissions: async () => caseDIncome()
+    }));
+    expect(resolution.status).toBe("source_not_found");
+  });
+
+  it("reports semantic_execution_stale for an authorized unique orphan logical source", async () => {
+    const root = await orphanFixture();
+    await armSemanticExecutionStale(root.projectRoot, "rel-sc09", ["case-d/income_dtl"]);
+    const resolution = await resolveReadSourceRequest(resolverDeps(root, {
+      rawArgs: { connectionId: "case-d", sourceName: "income_dtl", nameKind: "source" },
+      loadPermissions: async () => permissionsOk([
+        { connectionId: "case-d", schema: "main", sourceName: "income_dtl", table: "main.income_dtl" }
+      ])
+    }));
+    expect(resolution.status).toBe("semantic_execution_stale");
+    if (resolution.status !== "semantic_execution_stale") throw new Error("stale gate expected");
+    const failure = renderReadSourceFailure(resolution);
+    expect(failure.reason).toBe("semantic_execution_stale");
+    expect(failure.repair).toContain("装载");
+    expect(failure.repair).toContain("重验");
+  });
+
+  it("keeps the healthy source reachable by full physical name while the orphan is stale", async () => {
+    const root = await orphanFixture();
+    await armSemanticExecutionStale(root.projectRoot, "rel-sc09", ["case-d/income_dtl"]);
+    const resolution = await resolveReadSourceRequest(resolverDeps(root, {
+      rawArgs: { connectionId: "case-d", sourceName: "main.income_dtl" },
+      loadPermissions: async () => caseDIncome()
+    }));
+    expect(resolution.status).toBe("resolved");
+    if (resolution.status === "resolved") {
+      expect(resolution.target.execArgs).toMatchObject({
+        connectionId: "case-d",
+        sourceName: "income"
+      });
+    }
+  });
+
+  it("preserves denial and cross-connection behavior instead of leaking stale", async () => {
+    const root = await orphanFixture();
+    await armSemanticExecutionStale(root.projectRoot, "rel-sc09", ["case-d/income_dtl"]);
+    const denied = await resolveReadSourceRequest(resolverDeps(root, {
+      rawArgs: { connectionId: "case-d", sourceName: "income_dtl", nameKind: "source" },
+      loadPermissions: async () => caseDIncome(),
+      authorizeCandidate: async () => ({ allowed: false, reason: "table_forbidden:case-d.income_dtl" })
+    }));
+    expect(denied.status).toBe("source_not_found");
+    const crossConnection = await resolveReadSourceRequest(resolverDeps(root, {
+      rawArgs: { connectionId: "case-x", sourceName: "income_dtl", nameKind: "source" },
+      loadPermissions: async () => caseDIncome()
+    }));
+    expect(crossConnection.status).toBe("source_not_found");
   });
 });

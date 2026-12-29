@@ -521,6 +521,19 @@ export async function resolveReadSourceRequest(
   const authorized: AuthorizedReadSourceTarget[] = [];
   let lastDenial = "source_not_found";
   for (const candidate of candidates) {
+    // REQ-0363: an orphan business file has no physical binding. A grant
+    // for a different source with the same table name cannot identify it.
+    if (candidate.origin === "overlay") {
+      const key = snapshotKey(candidate.connectionId, candidate.sourceName);
+      const source = bundle.semanticYamlSnapshot.get(key);
+      const standalone = source?.documents.some(document => {
+        const record = asRecord(document);
+        return record?.table || record?.sql;
+      });
+      if (!standalone && !permissions.permissions.capabilities.some(grant =>
+        grant.tool === "lucy_read_source" && snapshotKey(grant.connectionId, grant.sourceName) === key
+      )) continue;
+    }
     const execArgs = buildCanonicalExecArgs(candidate);
     const aclDecision = await authorize(
       deps.identity,
@@ -552,8 +565,18 @@ export async function resolveReadSourceRequest(
       hints: buildExactSourceEscapeHints(authorized.map((target) => target.candidate))
     };
   }
-  if (!authorized[0]!.aclDecision.allowed) return {status:"semantic_execution_stale"};
-  return { status: "resolved", target: authorized[0]!, bundle, input };
+  const target = authorized[0]!;
+  if (!target.aclDecision.allowed) return { status: "semantic_execution_stale" };
+  // Overlay-only candidates do not have a manifest entry in the ACL source
+  // map. Check the canonical key only after authorization and disambiguation.
+  const { candidate } = target;
+  if (candidate.origin === "overlay") {
+    const { isSemanticExecutionStale } = await import("../semantic-execution-settle.js");
+    if (await isSemanticExecutionStale(deps.projectRoot, candidate.connectionId, candidate.sourceName)) {
+      return { status: "semantic_execution_stale" };
+    }
+  }
+  return { status: "resolved", target, bundle, input };
 }
 
 // ─── contract 5: public failure rendering ──────────────────────────────────
