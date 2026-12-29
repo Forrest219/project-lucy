@@ -1179,6 +1179,11 @@ export const ANSWER_VERIFIABILITY_INSTRUCTION_LINES = [
   "- When a successful `lucy_query` tool result includes `answer_verifiability`, you MUST surface its source identity, caliber highlights, and data-cutoff disclosure in the user-visible answer (cite or restate the block).",
   "- Do not hide, omit, or strip `answer_verifiability`. Treat cutoff.status `not_checked` as honest disclosure that the business data cutoff was not verified—never invent a checked cutoff.",
   "- Having the block in the tool result does not by itself mean the host UI rendered it; you still must include the verifiability points in your reply to the user.",
+  "- 非空时分开核对目标记录、度量有值、口径与时点。组合须有同一可见行，或本次可核实的精确合取执行条件和对应分组锁定全部维度且确有匹配。禁止跨行拼接。userFilters 仅为改写前的去值摘要。问询原文、LIKE、OR、多值 IN、改写不明的条件不能单独作证，可引用模糊查询中的精确行。",
+  "- COUNT(*) 为零只限执行范围，COUNT(可空列) 为零或无分组 SUM 为 NULL 不能判定无记录。区分记录存在与度量为空。分列不同来源、版本、单位和生效窗，仅答可证部分。未取全不排除其他对象，截止未知不称最新，未核对时段不称全天。用户陈述另标，已满足明确目标立即作答。",
+  "- 仅明确找值且有线索时，按本次声明在获准字段保留原限制做等值或安全的字面包含查询。通配字符不扩展，无法安全匹配就澄清。需要且可见的编码与名称同次同源投影，按来源、字段、类型、原始名称及同一行可见编码去重展示。区分 NULL、空串和字面文本，不补码、不跨列搜索、不改分组、不推断明细。",
+  "- rowCap.mayHaveMore 非 false、截断或取全未知时只列本批，短页不证明唯一，不自动翻完。候选有实质差异时只问最小区分条件。明确要求完整明细时遵守原分批规则。",
+  "- 普通零行先核对实际筛选字段与输入用途。仅当本轮同源已读定义仍可证同版同权、明确唯一指向可见可筛选的替代列时才建议换列。关系不明请澄清，不自动换列、增查或据此否定业务事实。",
   // REQ-0221 D5：行数围栏与分批（与 data-qa-instructions.md 同批）。
   "- When `answer_verifiability.rowCap.mayHaveMore` is not `false`, do not claim the result is complete. If the user needs more rows or a full detail set, follow `rowCap.batchHint` (restart from the first page ascending on the declared single-column primary key, then page with `>` last-row raw values) or tell the user the limit; do not start extra batching for samples or when a cursor is unavailable.",
   "- For detail retrieval scoped to a named partition, filter that partition and batch within it. Keep original cross-partition queries for aggregates, distinct counts, global sorts, and Top-N; do not split-and-sum unless you have proven equivalence. Never treat an aggregate expression as row detail.",

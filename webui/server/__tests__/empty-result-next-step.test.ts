@@ -176,3 +176,26 @@ describe("buildEmptyResultNextStep", () => {
     expect(single.kind).toBe("single");
   });
 });
+
+import { verifiedFilterField } from "../proxy/question-experience.js";
+import { summarizeFilters as shapeFilters } from "../proxy/audit-privacy.js";
+
+it("REQ-0356 names only a verified single same-source user equality", () => {
+  const item = { field: "mapping.internal_name", op: "eq", value: "private" };
+  const original = shapeFilters([item]);
+  const field = verifiedFilterField(original, original, "mapping");
+  expect(field).toBe(item.field);
+  const step = buildEmptyResultNextStep({ toolName: "lucy_query", rowCount: 0, verifiedField: field });
+  expect(step?.suggestions[0]).toContain(item.field);
+  expect(step?.suggestions).toHaveLength(3);
+  expect(JSON.stringify(step)).not.toContain("private");
+  for (const unsafe of ["expression", {...item, op:"like"}, {...item, field:"elsewhere.x"},
+    {...item, field:"mapping.other"}, {field:item.field, op:"eq"}, [item,item], Array(9).fill(item)]) {
+    expect(verifiedFilterField(original, shapeFilters(unsafe), "mapping")).toBeUndefined();
+    expect(verifiedFilterField(shapeFilters(unsafe), original, "mapping")).toBeUndefined();
+  }
+  expect(buildEmptyResultNextStep({ toolName:"lucy_query", rowCount:0 })?.suggestions[0])
+    .toBe("核对实际筛选字段和输入值的用途是否一致");
+  expect(buildEmptyResultNextStep({ toolName:"lucy_query", rowCount:0, scopeIntersectionEmpty:true,
+    verifiedField:field })?.suggestions[0]).toBe(SCOPE_SUGGESTION);
+});

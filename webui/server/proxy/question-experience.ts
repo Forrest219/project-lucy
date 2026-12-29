@@ -2085,11 +2085,11 @@ export const EMPTY_RESULT_HINT =
   "在核对粒度、期间与过滤条件之前，不要用近似值或上一期实际代替本次结果。";
 export const NO_TOOL_HINT =
   "当前角色没有可用的核对工具（next_tools 为空），以上建议只能人工核对；在核对粒度、期间与过滤条件之前，不要用近似值或上一期实际代替本次结果。";
-export const RELAX_FILTER_SUGGESTION = "放宽过滤条件（公司 / 产品线 / 时间范围）后重查";
+export const RELAX_FILTER_SUGGESTION = "核对实际筛选字段和输入值的用途是否一致";
 export const SCOPE_SUGGESTION =
   "移除或调整与行权限范围冲突的等值过滤条件，或检查同一字段的多个等值条件是否互相矛盾";
-export const CHECK_PERIOD_SUGGESTION = "确认目标期间落在该 source 的数据可用周期内";
-export const CHECK_GRAIN_SUGGESTION = "确认问题的时间粒度与该 source 的粒度一致";
+export const CHECK_PERIOD_SUGGESTION = "如涉及期间，确认目标期间在来源的可用周期内";
+export const CHECK_GRAIN_SUGGESTION = "如涉及粒度，确认问题与来源的粒度一致";
 export const NEXT_STEP_TOOLS = ["lucy_read_source", "lucy_freshness"] as const;
 
 function shapeMeasures(value: unknown): unknown[] | undefined {
@@ -2220,7 +2220,25 @@ export function filterReachableNextTools(
   });
 }
 
+/** Never infer an alternative column or repeat values from either side of a rewrite. */
+export function verifiedFilterField(
+  original: Record<string, unknown>,
+  executed: Record<string, unknown>,
+  sourceName: string
+): string | undefined {
+  function single(summary: Record<string, unknown>) {
+    if (summary.count !== 1 || !Array.isArray(summary.items) || summary.items.length !== 1) return;
+    const item = summary.items[0];
+    if (item?.kind !== "structured" || item.op !== "eq" || item.valueCount !== 1) return;
+    if (typeof item.field !== "string" || !item.field.startsWith(sourceName + ".")) return;
+    return /^[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*$/.test(item.field) ? item.field : undefined;
+  }
+  const field = single(original);
+  return field && field === single(executed) ? field : undefined;
+}
+
 export function buildEmptyResultNextStep(input: {
+  verifiedField?: string;
   toolName: string;
   rowCount?: number | null;
   scopeIntersectionEmpty?: boolean;
@@ -2250,9 +2268,12 @@ export function buildEmptyResultNextStep(input: {
     query.filters = input.filtersSummary;
   }
 
+  const checkField = input.verifiedField
+    ? `本次按 ${input.verifiedField} 筛选，请核对该字段和输入值的用途是否一致`
+    : RELAX_FILTER_SUGGESTION;
   const suggestions = scopeConflict
     ? [SCOPE_SUGGESTION, CHECK_PERIOD_SUGGESTION, CHECK_GRAIN_SUGGESTION]
-    : [RELAX_FILTER_SUGGESTION, CHECK_PERIOD_SUGGESTION, CHECK_GRAIN_SUGGESTION];
+    : [checkField, CHECK_PERIOD_SUGGESTION, CHECK_GRAIN_SUGGESTION];
 
   const visible = input.visibleTools ?? [];
   const nextTools = input.reachabilityGates

@@ -27,3 +27,12 @@ describe("answer-verifiability instructions（SC-08）", () => {
     expect(dynamic).toContain("not_checked");
   });
 });
+
+it("keeps coverage, candidate identity and empty-result guidance on both delivery paths", async () => {
+  const md = await readFile(path.join(process.cwd(), "config", "data-qa-instructions.md"), "utf8");
+  for (const phrase of ["同一可见行", "改写前的去值摘要", "COUNT(可空列)", "同一行可见编码", "短页不证明唯一", "不自动换列"]) {
+    const line = ANSWER_VERIFIABILITY_INSTRUCTION_LINES.find(line => line.includes(phrase));
+    expect(line).toBeDefined();
+    expect(md).toContain(line);
+  }
+});

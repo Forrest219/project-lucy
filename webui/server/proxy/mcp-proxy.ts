@@ -266,6 +266,8 @@ import {
 import { createProductionHiveContext } from "../hive/production-context.js";
 import type { HiveExecutionTool } from "../hive/execution.js";
 import {
+  loadExposureSet,
+  normalizeColumnName,
   requestWouldHitUpstreamSemanticExecution,
   trackUpstreamSemanticEnter,
   trackUpstreamSemanticLeave
@@ -335,6 +337,7 @@ import { draftFromAuditObservation } from "./question-cost-capture.js";
 import { TraceRecorder, completeTrace, mapReasonCode, type SpanHandle, type TraceStage } from "./audit-trace-span.js";
 import {
   buildEmptyResultNextStep,
+  verifiedFilterField,
   filterReachableNextTools,
   type NextToolReachabilityGates,
   classifyFailure,
@@ -7018,7 +7021,8 @@ function withLucyResultMeta(
   queryGuardWarning?: QueryGuardWarning,
   queryGuardConfig?: QueryGuardConfig,
   directRawDetailAdapter?: "lucy_mysql_raw_detail",
-  reachabilityGates?: Omit<NextToolReachabilityGates, "allowedTools">
+  reachabilityGates?: Omit<NextToolReachabilityGates, "allowedTools">,
+  verifiedField?: string
 ): unknown {
   const limitPolicy = resolveQueryLimitPolicy(workloadClass);
   const enveloped = ensureJsonRpcEnvelope(payload, requestId);
@@ -7085,6 +7089,7 @@ function withLucyResultMeta(
     const nextStepProvenance: Record<string, unknown> = { ...provenance };
     delete nextStepProvenance.filters;
     const nextStep = buildEmptyResultNextStep({
+      verifiedField,
       toolName,
       rowCount: inspectedResult.rows ?? null,
       scopeIntersectionEmpty,
@@ -7866,6 +7871,7 @@ async function writeLucySemanticResponse(
         ? await allowedToolNames(identity).catch(() => [] as string[])
         : ([] as string[]);
       let reachabilityGates: Omit<NextToolReachabilityGates, "allowedTools"> | undefined;
+      let verifiedField: string | undefined;
       if (shouldResolveVisibleTools) {
         const primaryRef = sourceRefs[0];
         const targetConn = options.connectionId || toolConnectionId(toolArgs) || primaryRef?.connectionId;
@@ -7877,6 +7883,21 @@ async function writeLucySemanticResponse(
           schema: primaryRef?.schema,
           sourceName: targetSrc
         }).catch(() => ({ allow: false as const }));
+        // argsBeforeRewrite is the provenance input. Compare independently with
+        // the actual tool arguments, without assuming the first RLS term is user input.
+        if (exposureAdmit.allow && resolvedPerms?.ok && sourceRefs.length === 1 &&
+            primaryRef?.schema && targetSrc && targetConn && targetConn === primaryRef.connectionId &&
+            !options.scopeIntersectionEmpty && !options.directRawDetailAdapter) {
+          const executed = (toolArgs as { filters?: unknown } | undefined)?.filters;
+          const field = verifiedFilterField(
+            summarizeFilters(options.originalUserFilters), summarizeFilters(executed), targetSrc
+          );
+          if (field) {
+            const exposure = loadExposureSet(targetConn, primaryRef.schema, targetSrc, exposureAdmit.snapshot);
+            const column = normalizeColumnName(field.slice(targetSrc.length + 1));
+            if (exposure.state !== "unavailable" && !exposure.excluded.has(column)) verifiedField = field;
+          }
+        }
         reachabilityGates = {
           connectionId: targetConn,
           sourceName: targetSrc,
@@ -7901,7 +7922,8 @@ async function writeLucySemanticResponse(
         options.queryGuardWarning,
         options.queryGuardConfig,
         options.directRawDetailAdapter,
-        reachabilityGates
+        reachabilityGates,
+        verifiedField
       );
     };
 
