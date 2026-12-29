@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkContinuity } from "../req0310-continuity.mjs";
-import { questions, verifyRows } from "../req0310-q8.mjs";
+import { questions, verifyRows, readApi } from "../req0310-q8.mjs";
 
 const plan = { runId: "r", seconds: 2, admin: 2, mcp: 2 };
 const ok = { status: 200, ok: true };
@@ -44,4 +44,20 @@ test("known failures win over gaps, including same-PID replacement and HTTP 200 
     ...[500, 502, 503].map(status => ({ gateway: { ...route, readyz: { status, ok: false } } }))]) {
     assert.equal(checkContinuity(plan, [sample(0), { ...sample(1), ...failure }]).verdict, "FAIL");
   }
+});
+
+test("Q8 distinguishes trace refusals and HTML 503 without forwarding arbitrary strings", async () => {
+  const probe = (type, code) => readApi(async () => ({
+    res: new Response("private", { status: 503, headers: { "content-type": type } }),
+    body: { error: { code, message: "private" } }
+  }), "/private");
+  const busy = await probe("application/json; charset=utf-8", "AUDIT_QUERY_BUSY");
+  assert.equal(busy.code, "AUDIT_QUERY_BUSY");
+  assert.equal(busy.ok, false);
+  const gateway = await probe("text/html", "AUDIT_QUERY_BUSY");
+  assert.equal(gateway.format, "html");
+  assert.equal(gateway.code, undefined);
+  const unknown = await probe("application/json", "PRIVATE_VALUE");
+  assert.equal(unknown.code, undefined);
+  assert.doesNotMatch(JSON.stringify([busy, gateway, unknown]), /private/i);
 });
