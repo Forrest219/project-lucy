@@ -562,7 +562,7 @@ function readBody(req: IncomingMessage): Promise<Buffer> {
 }
 
 /** P1-36：在当前请求的 trace 上登记一个上游阶段 span；无请求上下文（后台、passthrough）时原样执行。 */
-async function withUpstreamSpan<T extends IncomingMessage | string | undefined>(
+async function withUpstreamSpan<T extends { statusCode?: number } | string | undefined>(
   stage: TraceStage,
   run: () => Promise<T>,
   options: { parent?: SpanHandle; attrs?: Record<string, unknown> } = {}
@@ -1075,8 +1075,15 @@ async function forwardToKtxWithSession(
 
   const diag = currentTraceContext()?.timeoutDiagnostics;
   const firstAttemptId = diag?.currentAttemptId ?? null;
-  let upstream = await withUpstreamSpan("upstream_call", () => forwardToKtx(method, url, headersWithOwnedSession(identity, incomingHeaders), body, sessionId, onRequest));
-  let upstreamBody = await readUpstreamBody(upstream, bodyReadOpts);
+  // KTX can flush the headers before running the query. Include the bounded
+  // body read in the same attempt, both initially and after session recovery.
+  const send = (headers: IncomingMessage["headers"], id: string | undefined, retry = false) =>
+    withUpstreamSpan("upstream_call", async () => {
+      const upstream = await forwardToKtx(method, url, headers, body, id, onRequest);
+      const upstreamBody = await readUpstreamBody(upstream, bodyReadOpts);
+      return { upstream, upstreamBody, statusCode: upstream.statusCode };
+    }, retry ? { attrs: { retry_count: 1 } } : {});
+  let { upstream, upstreamBody } = await send(headersWithOwnedSession(identity, incomingHeaders), sessionId);
   try { diag?.markUpstreamDone(); } catch { /* fail-open */ }
   if (!keepalive) return { upstream, body: upstreamBody, session };
 
@@ -1120,8 +1127,7 @@ async function forwardToKtxWithSession(
   for (const key of Object.keys(retryHeaders)) {
     if (key.toLowerCase() === "mcp-session-id") delete retryHeaders[key];
   }
-  upstream = await withUpstreamSpan("upstream_call", () => forwardToKtx(method, url, retryHeaders, body, freshSession, onRequest), { attrs: { retry_count: 1 } });
-  upstreamBody = await readUpstreamBody(upstream, bodyReadOpts);
+  ({ upstream, upstreamBody } = await send(retryHeaders, freshSession, true));
   try { diag?.markUpstreamDone(); } catch { /* fail-open */ }
   const stillRefused = isSessionRequiredFailure(
     upstream.statusCode,
@@ -11259,7 +11265,9 @@ async function buildDenialRepairPayload(
         let sourceMapReliable = true;
         try {
           const projectRoot = await resolveProjectRoot();
-          const listed = await listSources(projectRoot, { skipAuthorizedCounts: true });
+          const listed = await listSources(projectRoot, {
+            skipAuthorizedCounts: true, probeSources: sagResolved.permissions.sources
+          });
           // 度量名取自上面已装配的 overlay（与 measureCount 同源）；读不到名字＝空＝不合法（fail-closed）。
           const measureNamesByKey = new Map(
             enriched.matchableSources.map((m) => [repairEvidenceIdentityKey(m.identity), m.measureNames ?? []])

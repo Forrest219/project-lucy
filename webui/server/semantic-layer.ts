@@ -361,7 +361,9 @@ async function readCatalogRecord(projectRoot: string, relPath: string): Promise<
   }
 }
 
-async function listSchemaFiles(projectRoot: string): Promise<SchemaFile[]> {
+type ProbeScope = Map<string, Map<string, Set<string>>>;
+
+async function listSchemaFiles(projectRoot: string, scope?: ProbeScope): Promise<SchemaFile[]> {
   const base = (await loadContentPaths()).semanticLayer;
   const connections = await readdir(base, { withFileTypes: true }).catch(() => []);
   const files: SchemaFile[] = [];
@@ -371,7 +373,7 @@ async function listSchemaFiles(projectRoot: string): Promise<SchemaFile[]> {
       continue;
     }
     // Skip Lucy/KTX-internal hidden dirs (e.g. legacy `.lucy-history`).
-    if (connection.name.startsWith(".")) {
+    if (connection.name.startsWith(".") || (scope && !scope.has(connection.name))) {
       continue;
     }
     const schemaDir = path.join(base, connection.name, "_schema");
@@ -380,6 +382,7 @@ async function listSchemaFiles(projectRoot: string): Promise<SchemaFile[]> {
       if (!schema.isFile() || !schema.name.endsWith(".yaml")) {
         continue;
       }
+      if (scope && !scope.get(connection.name)?.has(schema.name.slice(0, -5))) continue;
       const relPath = path.posix.join("semantic-layer", connection.name, "_schema", schema.name);
       const absPath = path.join(schemaDir, schema.name);
       const fileStat = await stat(absPath);
@@ -511,9 +514,9 @@ function modelFromTable(
 
 type ParsedSchemaFile = { file: SchemaFile; tables: Record<string, unknown> };
 
-async function readSchemaFiles(projectRoot: string): Promise<ParsedSchemaFile[]> {
+async function readSchemaFiles(projectRoot: string, scope?: ProbeScope): Promise<ParsedSchemaFile[]> {
   const parsed: ParsedSchemaFile[] = [];
-  for (const file of await listSchemaFiles(projectRoot)) {
+  for (const file of await listSchemaFiles(projectRoot, scope)) {
     const root = await readCatalogRecord(projectRoot, file.relPath);
     parsed.push({ file, tables: valueAsRecord(root.tables) });
   }
@@ -546,6 +549,8 @@ export type ListSourcesOptions = {
    * 跳过时 `authorizedAgentCount` 恒为 0、`authorizedCountsState` 为 `unavailable`，不得用于展示。
    */
   skipAuthorizedCounts?: boolean;
+  /** Request-local MCP completion probe. Only narrow the manifest listing, never grant access. */
+  probeSources?: readonly { connectionId: string; schema: string; sourceName: string }[];
 };
 
 export async function listSourcesWithManifests(
@@ -577,7 +582,17 @@ export async function listSourcesWithManifests(
     driverByConnection = new Map();
   }
 
-  const schemaFiles = await timeAsync("manifest", () => readSchemaFiles(projectRoot));
+  const scope: ProbeScope | undefined = options.skipAuthorizedCounts && options.probeSources ? new Map() : undefined;
+  if (scope) {
+    for (const { connectionId, schema, sourceName } of options.probeSources!) {
+      const schemas = scope.get(connectionId) ?? new Map<string, Set<string>>();
+      const names = schemas.get(schema) ?? new Set<string>();
+      names.add(sourceName);
+      schemas.set(schema, names);
+      scope.set(connectionId, schemas);
+    }
+  }
+  const schemaFiles = await timeAsync("manifest", () => readSchemaFiles(projectRoot, scope));
   await timeAsync("overlay", async () => {
     // 按连接一次性 readdir 获取存在的 per-table overlay 文件名集合（O(连接数) 替代逐表 O(表数) stat）
     const semanticLayerRoot = (await loadContentPaths()).semanticLayer;
@@ -603,7 +618,11 @@ export async function listSourcesWithManifests(
     let overlayScanned = 0;
     for (const { file, tables } of schemaFiles) {
       const existingOverlays = overlayFilesByConn.get(file.conn);
-      for (const [table, tableValue] of Object.entries(tables)) {
+      const selected = scope?.get(file.conn)?.get(file.schema);
+      const names = selected ?? Object.keys(tables);
+      for (const table of names) {
+        if (!Object.hasOwn(tables, table)) continue;
+        const tableValue = tables[table];
         if (shouldYieldOverlay && overlayScanned > 0 && overlayScanned % 1000 === 0) {
           await new Promise<void>((resolve) => setImmediate(resolve));
         }

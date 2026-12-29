@@ -229,3 +229,20 @@ describe("listSources — skipAuthorizedCounts（P1-37 U4：拒绝路径不为�
     expect(findSummary(result.tables, "tbl_000").semanticUpdatedAtSource).toBe("manifest");
   });
 });
+
+it("probes only the authorized connection/schema/name and refreshes the overlay on every call", async () => {
+  await writeSchema(projectRoot, "dataforai", ["orders", "other"]);
+  await writeSchema(projectRoot, "different", ["orders"]);
+  const target = { connectionId: "mysql-aliyun", schema: "dataforai", sourceName: "orders" };
+  const probe = (probeSources = [target]) => listSources(projectRoot, { skipAuthorizedCounts: true, probeSources });
+  const full = await listSources(projectRoot, { skipAuthorizedCounts: true });
+  expect(await probe()).toEqual(full.filter(row => row.schema === "dataforai" && row.table === "orders"));
+  expect(await probe([])).toEqual([]);
+  expect(await probe([{ ...target, connectionId: "missing" }])).toEqual([]);
+  expect(await probe([{ ...target, sourceName: "constructor" }])).toEqual([]);
+  await writeOverlay(projectRoot, "other", "broken: [");
+  await writeOverlay(projectRoot, "orders", "measures:\n  - name: n\n    expr: count(*)\n");
+  expect((await probe())[0]?.measureCount).toBe(1);
+  await writeOverlay(projectRoot, "orders", "broken: [");
+  await expect(probe()).rejects.toThrow();
+});

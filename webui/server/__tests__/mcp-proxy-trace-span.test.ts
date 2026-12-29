@@ -224,6 +224,8 @@ describe("P1-36 真实代理链路 span", () => {
     const proxy = await startProxy(async (req, res) => {
       await readBody(req);
       res.writeHead(200, { "content-type": "application/json" });
+      res.flushHeaders();
+      await new Promise(resolve => setTimeout(resolve, 60));
       res.end(JSON.stringify({ jsonrpc: "2.0", id: "span-ok", result: { content: [{ type: "text", text: "ok" }] } }));
     });
     try {
@@ -236,6 +238,7 @@ describe("P1-36 真实代理链路 span", () => {
       expect(stages[0]).toBe("admission");
       expect(stages).toEqual(expect.arrayContaining(["acl", "upstream_call", "response_serialize"]));
       expect(spans.find((s) => s.stage === "acl")).toMatchObject({ status: "ok", reason_code: "allowed" });
+      expect(spans.find(s => s.stage === "upstream_call")?.duration_ms).toBeGreaterThanOrEqual(45);
       expect(JSON.parse(spans.find((s) => s.stage === "upstream_call")?.attrs_json ?? "{}")).toEqual({ upstream_status: 200 });
       expect(spans.length).toBeLessThanOrEqual(32);
     } finally {
