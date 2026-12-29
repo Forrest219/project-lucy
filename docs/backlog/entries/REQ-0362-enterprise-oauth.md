@@ -3,9 +3,10 @@
 | 元数据 | 内容 |
 |---|---|
 | 类型 | 需求 · [常青需求池](../README.md#scope-errata-20261228) |
-| 目标版本 | v0.50.0 核心能力，优先级与工程容量待评估 |
+| 目标版本 | v0.50.0 |
+| 优先级 | P0 核心主线 · [执行范围、容量与五波计划](../../roadmap/lucy-20261229-v050-enterprise-oauth-roadmap.md) · [Moz 实施计划](https://github.com/Forrest219/project-moz/blob/main/docs/plans/2026-12-29-v050-enterprise-oauth-plan.md) |
 | 阶段 | S2｜v1.0 终稿已确权，未授权开发 · [独立终审](../../reviews/2026-12-29-enterprise-oauth-final-review.md) |
-| 授权边界 | 2026-12-29 委托人指定两仓入池和架构及 Spec 套件设计。本次只推进 Spec 套件定稿。未授权开发、联调或发布。 |
+| 授权边界 | 2026-12-29 委托人指定两仓入池和架构及 Spec 套件设计。定稿后委托人确认 P0 排序与跨仓实施计划。未授权开发、联调或发布。 |
 
 ## 来源与背景
 

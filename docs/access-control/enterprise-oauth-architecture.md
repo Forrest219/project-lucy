@@ -1,6 +1,6 @@
 # Lucy × Moz 企业身份接入与 OAuth 授权架构
 
-**v1.0 定稿 · 2026-12-29 · v0.50.0 核心规划**　两仓共用这一份信任边界与兼容性决策。委托范围为需求、架构和 Spec 套件，[独立终审](../reviews/2026-12-29-enterprise-oauth-final-review.md)完成，未授权开发。所有兼容性结论均待实测。
+**v1.0 定稿 · 2026-12-29 · v0.50.0 P0 核心主线**　两仓共用这一份信任边界与兼容性决策。委托范围为需求、架构和 Spec 套件，[独立终审](../reviews/2026-12-29-enterprise-oauth-final-review.md)完成，未授权开发。所有兼容性结论均待实测。
 
 [Lucy REQ-0362](../backlog/entries/REQ-0362-enterprise-oauth.md) → [Lucy Spec](../specs/lucy-20261229-enterprise-oauth-spec.md) · [Moz US-058～060](https://github.com/Forrest219/project-moz/blob/main/docs/stories/v0.50.0.md) → [Moz SPEC-017](https://github.com/Forrest219/project-moz/blob/main/docs/specs/spec-017-enterprise-oauth.md) · [联合验收](../qa/uat/suites/req0362-enterprise-oauth/cases.md)
 
