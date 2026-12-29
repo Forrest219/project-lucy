@@ -5,10 +5,10 @@
 | 稳定 ID | REQ-0358 |
 | 类型 | 需求 |
 | 优先级 | 待评估，不入既有核心分母 |
-| 阶段 | S4.1 |
+| 阶段 | S4.2 |
 | 目标版本 | v0.45.1 |
 | 独立终审 | [专题终审与阻断项复核](../../reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md) · 2026-12-29 |
-| 配套文档 | [Spec](../../specs/lucy-20261229-nonempty-result-coverage-spec.md) · [Plan](../../plans/lucy-20261229-nonempty-result-coverage-plan.md) · [UAT](../../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · BLOCKED · [第一批跑次](../../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-29-codex-batch1-s4.md) |
+| 配套文档 | [Spec](../../specs/lucy-20261229-nonempty-result-coverage-spec.md) · [Plan](../../plans/lucy-20261229-nonempty-result-coverage-plan.md) · [UAT](../../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · FAIL · [第一批跑次](../../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-29-codex-batch1-s4.md) · [KSCC 复验](../../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-29-codex-v0-recheck.md) |
 | 授权边界 | 2026-12-29 委托人授权启动 v0.45.1 第一批 REQ-0358，仅限成功非空查询的目标覆盖与结论边界。同日追加授权推进至 S4，限本项运行验收、合同内整改及复验，不含其他需求或发布。 |
 
 ## 来源与背景
@@ -36,3 +36,7 @@
 成功且确实 0 行走 [REQ-0356](REQ-0356-empty-result-field-guidance.md)。非空但缺目标、只返回计数 0 或字段为空由本条判断。确需另选来源或核对同名多码时分别参考 [REQ-0357](REQ-0357-business-source-discovery.md)、[REQ-0359](REQ-0359-dimension-value-discovery.md)，不自动跨源补查。
 
 [本条边界](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r358) · [联合验证 V4 及共用反例](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) · [Comate 20525](REQ-0223-data-qa-regression-gate.md#comate-20525) · [KSCC LUCY-056](REQ-0223-data-qa-regression-gate.md#lucy-056) · [常青需求池](../README.md) · [台账勾连](../../governance/e2e-ledger.md)
+
+## 2026-12-29 增量复验
+
+[实测记录](../../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-29-codex-v0-recheck.md)。KSCC 把仅返回的衍生版用于回答原版。补充完整版本名核对指引后，三个新会话仍有两个误答。精确版本正控可答。保留 SC-04 首败并转宿主采用复验，不扩展服务端推断。

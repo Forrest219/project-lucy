@@ -9,7 +9,7 @@
 | 阶段 | S4.1 |
 | 独立终审 | [目录补修终审与阻断项复核](../../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md) · 2026-12-29 |
 | 目标版本 | [v0.45.1](../../releases/v0.45.1-scope.md)（仅目录三项） |
-| 本次补修 | [Spec](../../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) · [Plan](../../plans/lucy-20261229-catalog-filter-and-cursor-plan.md) · [UAT](../../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md) · BLOCKED · [第一批跑次](../../qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-29-codex-batch1-s4.md) |
+| 本次补修 | [Spec](../../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) · [Plan](../../plans/lucy-20261229-catalog-filter-and-cursor-plan.md) · [UAT](../../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md) · BLOCKED · [第一批跑次](../../qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-29-codex-batch1-s4.md) · [V0 复验](../../qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-29-codex-v0-recheck.md) · [交接复核](../../reviews/2026-12-29-req0252-v0-independent-review.md) |
 | 原合同 | v0.44.0（计划标签） · S5 · 2026-12-19 收口和原跑次保留 |
 | 原版关联制品 | [Spec](../../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) v1.0 · [Plan](../../plans/lucy-20261212-mcp-tool-registry-and-compatibility-plan.md) · [S5 收口记录](../../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md) |
 | 授权边界 | 2026-12-29 委托人授权启动 v0.45.1 第一批 REQ-0252，仅限目录参数声明、授权筛选及游标分页。原 S5 及历史验收记录保持不变。同日追加授权推进至 S4，限本项运行验收、合同内整改及复验，不含其他需求或发布。 |
@@ -51,3 +51,7 @@
 
 - [常青需求池](../README.md)
 - [REQ-0251 职责分授](REQ-0251-ops-duty-separation-and-mcp-alignment.md)
+
+## 2026-12-29 增量复验
+
+[实测记录](../../qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-29-codex-v0-recheck.md)。候选 ff60df1db 已独立复核三项 V0，可交接定向入口。万表授权集两次各 5000 项无重漏。专项 MIP 和在途撤权仍待验，保留历史 S5。

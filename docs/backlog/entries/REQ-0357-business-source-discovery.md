@@ -33,7 +33,7 @@
 
 ## 专题分工
 
-[前置缺口与解除条件](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#catalog-prereq) · [0252 原合同对照](../../reviews/2026-12-29-req0252-catalog-contract-gap-review.md)。三项由同版 [0252 目录补修](../../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) 承接。主干尚未满足定向发现的输入声明、授权筛选和游标续页条件。保留空参目录及单源直查。批量读取单独复核，不阻断本项。
+[前置缺口与解除条件](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#catalog-prereq) · [0252 原合同对照](../../reviews/2026-12-29-req0252-catalog-contract-gap-review.md)。三项由同版 [0252 目录补修](../../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) 承接。第一批候选 ff60df1db 经[V0 独立复核](../../reviews/2026-12-29-req0252-v0-independent-review.md)已解除目录技术阻断。未含补修的主干基线仍不满足。获授权后须核对集成候选与页内用途缺口，当前维持 S2。保留空参目录及单源直查。批量读取单独复核，不阻断本项。
 
 先核 [REQ-0252](REQ-0252-mcp-tool-registry-and-compatibility.md) 的工具声明与筛选分页。筛选参数可用后，再看同预算内能否发现适用来源。找到来源后，值歧义交 [REQ-0359](REQ-0359-dimension-value-discovery.md)，用户目标是否被结果覆盖交 [REQ-0358](REQ-0358-nonempty-result-coverage.md)。
 
