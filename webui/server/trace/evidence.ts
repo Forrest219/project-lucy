@@ -684,6 +684,18 @@ export function recordMcpToolsCall(
   database: Database.Database,
   input: RecordMcpToolsCallInput
 ): { callEventId: number; policyEventId: number | null } {
+  // One durable commit for the call, decision and evidence. Never leave a
+  // partial policy trace or count rolled-back payloads against retention.
+  const before = auxiliaryTraceByteCounters.get(database);
+  try {
+    return database.transaction(() => appendMcpToolsCall(database, input)).immediate();
+  } catch (error) {
+    if (before !== undefined) auxiliaryTraceByteCounters.set(database, before);
+    throw error;
+  }
+}
+
+function appendMcpToolsCall(database: Database.Database, input: RecordMcpToolsCallInput) {
   const callEventId = writeTraceEvent(database, {
     traceId: input.traceId,
     spanId: input.spanId,

@@ -194,6 +194,8 @@ async function withProxy(
     await new Promise<void>((resolve, reject) =>
       server.close((err) => (err ? reject(err) : resolve()))
     );
+    const { readAuditWriteHealth } = await import("../proxy/audit-write-health.js");
+    await vi.waitFor(() => expect(readAuditWriteHealth().pendingWrites).toBe(0));
     await new Promise<void>((resolve, reject) =>
       upstream.close((err) => (err ? reject(err) : resolve()))
     );
@@ -236,6 +238,24 @@ async function callTool(
 }
 
 describe("P0-A field exposure loopback (SC-04 / SC-06)", () => {
+  it.each(["lucy_query", "lucy_explain_query"])(
+    "%s keeps object denial ahead of field trimming for an unknown join (REQ-0344)",
+    async tool => {
+      await withProxy(async (port, upstreamHits) => {
+        for (const [source, reason] of [["absent_source", "table_forbidden"], ["orders", "field_not_exposed"]]) {
+          const denied = await callTool(port, TABLE_TOKEN, tool, {
+            connectionId: CONNECTION,
+            measures: ["orders.revenue"],
+            dimensions: [{field: source + ".secret"}]
+          }, "missing-join-" + source);
+          expect(denied.isError).toBe(true);
+          expect(denied.data).toMatchObject({reason});
+        }
+        expect(upstreamHits()).toBe(0);
+      });
+    }
+  );
+
   it("SC-04: lucy_query naming unexposed column → field_not_exposed; upstream execution = 0 (no scoped row policy)", async () => {
     await withProxy(async (port, upstreamHits) => {
       const before = upstreamHits();

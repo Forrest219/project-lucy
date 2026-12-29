@@ -23,7 +23,7 @@ import { parse } from "yaml";
 import {
   configureExposure, installPressureRoles, isPressureProject, pressureExposure, pressureIdentities
 } from "./lib/mip-pressure-fixtures.mjs";
-import { EXTRA_ROLE_YAML, calibrated, queryOnly, checkCalibrationStack, verifyReadOnlyPair } from "./lib/p154-readonly.mjs";
+import { installCompatRoles, calibrated, queryOnly, checkCalibrationStack, verifyReadOnlyPair } from "./lib/p154-readonly.mjs";
 import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -203,22 +203,10 @@ function main() {
   docker("cp", bakLocal, `${LUCY}:${ACCESS_YAML}.bak-${stamp}`);
   console.log(`[seed-compat] 已备份 ${ACCESS_YAML}.bak-${stamp}`);
 
-  // ① fixtureRoles merge（applyCompatConfigProfile 以 --project-root 方式不可用：
-  // 它操作宿主路径；这里直接在容器内以同合同 merge——用其 yaml 的 fixtureRoles 段）。
+  // Same role compilation as applyCompatConfigProfile, including the scoped v2 marker.
   const profileYaml = readFileSync(path.join(REPO_ROOT, "scripts/e2e/contracts/mcp-compat-config-profile.yaml"), "utf8");
-  const fixtureRolesYaml = profileYaml
-    .split(/^fixtureRoles:\s*$/m)[1]
-    .split(/^\S/m)[0]
-    .replace(/^  /gm, "  ");
-  // indent: profile 段键为 2 空格缩进（与 access.yaml roles 同层），直接插到 roles: 后。
-  // 幂等（2026-12-07）：本脚本前次 merge 留下的同内容块先整块剥离（含历史重复），
-  // 否则重跑会把 fixtureRoles 插两份 → YAML DUPLICATE_KEY → 自检解析崩溃。
-  const mergedBlock = `${EXTRA_ROLE_YAML}\n${fixtureRolesYaml.trimEnd()}\n`;
-  let out = pressure || resetPressure ? installPressureRoles(original, pressure) : original;
-  while (out.includes(mergedBlock)) {
-    out = out.replace(mergedBlock, "");
-  }
-  out = out.replace(/^(roles:\s*)$/m, `$1\n${EXTRA_ROLE_YAML}\n${fixtureRolesYaml.trimEnd()}`);
+  const base = pressure || resetPressure ? installPressureRoles(original, pressure) : original;
+  let out = installCompatRoles(base, profileYaml);
 
   // ② 用户块：剥离旧块后插入到 defaults: 之前
   out = stripCompatUsers(out).replace(/\s+$/, "");

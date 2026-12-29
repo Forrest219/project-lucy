@@ -1,4 +1,5 @@
-import { execFileSync } from "node:child_process";
+import { promisify } from "node:util";
+import { execFile, execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { compareRows } from "./mcp-inquiry-performance-demo-oracle.mjs";
 
@@ -29,11 +30,19 @@ function readSnapshot({ mode, snapshotId, eventId, fromDay, endDay }) {
   }
 }
 
-function probe(container, args) {
+const execAsync = promisify(execFile);
+
+function probeArgs(container, args) {
   if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*-lucy-1$/.test(container ?? "")) return null;
+  const script = `process.stdout.write(JSON.stringify((${readSnapshot})(JSON.parse(process.argv[1]))))`;
+  return ["exec", container, "node", "-e", script, JSON.stringify(args)];
+}
+
+function probe(container, args) {
+  const argv = probeArgs(container, args);
+  if (!argv) return null;
   try {
-    const script = `process.stdout.write(JSON.stringify((${readSnapshot})(JSON.parse(process.argv[1]))))`;
-    return JSON.parse(execFileSync("docker", ["exec", container, "node", "-e", script, JSON.stringify(args)], {
+    return JSON.parse(execFileSync("docker", argv, {
       encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 15000
     }));
   } catch {
@@ -41,12 +50,32 @@ function probe(container, args) {
   }
 }
 
+// Let the MCP client process keep-alive expiry while Docker reads the audit
+// snapshot. The formal Agent's synchronous oracle still uses probe above.
+export async function probeOpsAsync(container, args) {
+  const argv = probeArgs(container, args);
+  if (!argv) return null;
+  try {
+    const { stdout } = await execAsync("docker", argv, { encoding: "utf8", timeout: 15000 });
+    return JSON.parse(stdout);
+  } catch {
+    return null;
+  }
+}
+
+function afterSnapshot(value, apply) {
+  return typeof value?.then === "function" ? value.then(apply) : apply(value);
+}
+
 export function prepareOpsControl(plan, container, read = probe) {
   const ref = plan?.oracle?.ref;
   if (![W0, W1, DUAL].includes(ref)) return null;
-  const { control } = plan;
-  const query = { ...control.query };
   const before = ref === W1 ? null : read(container, { mode: "start" });
+  return afterSnapshot(before, (snapshot) => makeControl(plan.control, ref, snapshot, (args) => read(container, args)));
+}
+
+function makeControl(control, ref, before, read) {
+  const query = { ...control.query };
   if (ref === W1) {
     // The proxy only materializes a governance snapshot for an explicit source.
     query.sourceName = "ops_agents";
@@ -56,7 +85,7 @@ export function prepareOpsControl(plan, container, read = probe) {
       { field: "ops_calls.call_day", op: "lte", value: before.endDay }
     ];
   }
-  return { ref, control: { ...control, query }, before, read: (args) => read(container, args) };
+  return { ref, control: { ...control, query }, before, read };
 }
 
 // W0 is live. Require an exact prefix of the append-only event stream,
@@ -91,19 +120,30 @@ export function reconcileOpsJourney(journey, context) {
   const calls = journey.mcpCalls.filter((c) => c.tool === "lucy_query");
   if (calls.length !== (ref === DUAL ? 2 : 1) || calls.some((c) => !c.parsed?.ok)) return;
   const payload = calls.at(-1).payload;
+  const snapshotId = ref === W1
+    ? /\bsnapshot_id["`\]]?\s*=\s*'([a-f0-9-]{36})'/i.exec(payload?.sql)?.[1]
+    : null;
+  const snapshot = ref === W1
+    ? snapshotId && read({ mode: "population", snapshotId })
+    : Number.isInteger(before?.eventId) && before.endDay && before.fromDay
+      ? read({ ...before, mode: ref === W0 ? "tools" : "total" })
+      : null;
+  return afterSnapshot(snapshot, (result) => applySnapshot(journey, context, calls, snapshotId, result));
+}
+
+function applySnapshot(journey, { ref, before }, calls, snapshotId, result) {
+  const payload = calls.at(-1).payload;
   const details = {};
   let status = "not_verifiable";
   if (ref === W1) {
-    const snapshotId = /\bsnapshot_id["`\]]?\s*=\s*'([a-f0-9-]{36})'/i.exec(payload?.sql)?.[1];
-    const population = snapshotId && read({ mode: "population", snapshotId });
+    const population = result;
     if (population?.agent_count > 0 && Number.isInteger(population.available_token_count)) {
       details.snapshotId = snapshotId;
       details.population = population;
       status = compareRows(payload, [population], "lucy-ops");
     }
   } else if (Number.isInteger(before?.eventId) && before.endDay && before.fromDay) {
-    const after = read({ ...before, mode: ref === W0 ? "tools" : "total" });
-    status = checkPrefix(payload, before, after, ref === W0, details);
+    status = checkPrefix(payload, before, result, ref === W0, details);
     if (ref === DUAL) {
       const baseline = JSON.parse(readFileSync(new URL("../../../examples/docker-demo/mysql/_baseline.json", import.meta.url), "utf8"));
       const orders = compareRows(calls[0].payload, [{ order_count: baseline.measures.order_count }], "demo-mysql");

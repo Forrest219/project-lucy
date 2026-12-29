@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { isPressureProject } from "./mip-pressure-fixtures.mjs";
-import { computeConfigProfileFingerprint } from "../../e2e/lib/mcp-compat-config-profile.mjs";
+import { parse, stringify } from "yaml";
+import { computeConfigProfileFingerprint, mergeFixtureRoles } from "../../e2e/lib/mcp-compat-config-profile.mjs";
 
 export const queryOnly = "uat_compat_demo_readonly";
 export const calibrated = "uat_compat_p154_readonly";
@@ -84,4 +85,22 @@ export function verifyReadOnlyPair(config, template, profile, bank) {
   if (hashes.size !== 2) throw new Error("P1-54 credentials must differ");
   // Supplemental fingerprint. The question bank and its required profile are immutable.
   return "sha256:" + createHash("sha256").update(JSON.stringify({ contract, scope, bindings })).digest("hex");
+}
+
+// The compatibility profile describes the allow-list. Runtime role version lives one level up.
+// Only replace the two exact, seed-owned blocks, preserving unrelated roles and comments.
+export function installCompatRoles(access, profileYaml) {
+  const profile = parse(profileYaml);
+  const { roles } = mergeFixtureRoles({}, profile);
+  const legacy = profileYaml.split(/^fixtureRoles:\s*$/m)[1].split(/^\S/m)[0].trimEnd();
+  const compiled = stringify(roles).trimEnd().replace(/^/gm, "  ");
+  const block = body => EXTRA_ROLE_YAML + "\n" + body + "\n";
+  const clean = access.replaceAll(block(legacy), "").replaceAll(block(compiled), "");
+  if (!/^roles:[ \t]*$/m.test(clean)) throw new Error("missing roles section");
+  const updated = clean.replace(/^roles:[ \t]*\n/m, () => "roles:\n" + block(compiled));
+  const installed = parse(updated).roles;
+  for (const [id, expected] of Object.entries(roles)) {
+    if (!isDeepStrictEqual(installed[id], expected)) throw new Error("inconsistent compat fixture role");
+  }
+  return updated;
 }

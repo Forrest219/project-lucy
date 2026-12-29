@@ -210,6 +210,12 @@ afterEach(async () => {
     server.closeAllConnections?.();
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
+  // Socket close does not drain the asynchronous access-log projection.
+  // Keep the fixture and environment alive through the last worker write.
+  const { readAuditWriteHealth } = await import("../proxy/audit-write-health.js");
+  await vi.waitFor(() => expect(readAuditWriteHealth().pendingWrites).toBe(0));
+  await (await import("../proxy/audit-rebuild-write.js")).closeRebuildWriteWorker();
+  (await import("../proxy/audit.js")).closeAuditDb();
   closeSecurityStore();
   for (const [key, value] of Object.entries(saved)) {
     if (value === undefined) delete process.env[key];

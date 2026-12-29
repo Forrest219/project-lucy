@@ -1265,7 +1265,7 @@ describe("P1-78 Task 3 — execution", () => {
     }
   });
 
-  test("OPS verifies one complete event prefix, both connections and the exact governance snapshot", () => {
+  for (const mode of ["sync", "async"]) test(`OPS verifies exact prefix, both connections and snapshot (${mode})`, async () => {
     const bank = parse(readFileSync(QUESTION_BANK_PATH, "utf8"));
     const head = { eventId: 10, fromDay: "2026-12-01", endDay: "2026-12-07" };
     const snapshot = "e99b2c08-8b23-448e-909c-66fdf8d9d8ce";
@@ -1275,9 +1275,10 @@ describe("P1-78 Task 3 — execution", () => {
       return { head: { ...head, eventId: 12 }, initial: [{ tool: "a", call_count: 4, denied_count: 1 }],
         changes: [{ tool: "a", denied: 1 }, { tool: "b", denied: 0 }] };
     };
-    const check = (id, payload, orders = 1000, reader = read) => {
+    const check = async (id, payload, orders = 1000, reader = read) => {
       const c = bank.cases.find((entry) => entry.id === id);
-      const context = prepareOpsControl({ oracle: c.oracle, control: c.mcpControls[0] }, "dummy", reader);
+      const load = mode === "sync" ? reader : async (...args) => reader(...args);
+      const context = await prepareOpsControl({ oracle: c.oracle, control: c.mcpControls[0] }, "dummy", load);
       if (id === "QB-OPS-06") assert.equal(context.control.query.sourceName, "ops_agents");
       if (id === "QB-OPS-01" && context.before) assert.deepEqual(context.control.query.filters.map((f) => f.value), [head.fromDay, head.endDay]);
       const call = (value) => ({ tool: "lucy_query", payload: value, parsed: { ok: true } });
@@ -1285,7 +1286,7 @@ describe("P1-78 Task 3 — execution", () => {
       if (id === "QB-DB-01") mcpCalls.unshift(call({ connectionId: "demo-mysql", headers: ["order_count"], rows: [[orders]] }));
       mcpCalls[0].endedAtMs = 777;
       const journey = { outcome: "correct", correctness: "unknown", mcpCalls, questionStartedAt: 10, mcpJourneyMs: 777 };
-      reconcileOpsJourney(journey, context);
+      await reconcileOpsJourney(journey, context);
       if (journey.correctness === "correct") {
         assert.equal(journey.firstCorrectResultMs, 767);
         assert.equal(journey.finalCorrectAnswerMs, 777);
@@ -1293,16 +1294,16 @@ describe("P1-78 Task 3 — execution", () => {
       return journey.correctness;
     };
     const tools = { headers: ["tool", "call_count", "denied_count"], rows: [["a", 5, 2]] };
-    assert.equal(check("QB-OPS-01", tools), "correct");
-    assert.equal(check("QB-OPS-01", { ...tools, rows: [["a", 4, 1], ["b", 1, 0]] }), "incorrect");
-    assert.equal(check("QB-OPS-01", tools, 1000, () => null), "unknown");
+    assert.equal(await check("QB-OPS-01", tools), "correct");
+    assert.equal(await check("QB-OPS-01", { ...tools, rows: [["a", 4, 1], ["b", 1, 0]] }), "incorrect");
+    assert.equal(await check("QB-OPS-01", tools, 1000, () => null), "unknown");
     const calls = { headers: ["call_count"], rows: [[6]] };
-    assert.equal(check("QB-DB-01", calls), "correct");
-    assert.equal(check("QB-DB-01", calls, 999), "incorrect");
+    assert.equal(await check("QB-DB-01", calls), "correct");
+    assert.equal(await check("QB-DB-01", calls, 999), "incorrect");
     const population = { sql: `WHERE ops_agents.snapshot_id = '${snapshot}'`, headers: ["agent_count", "available_token_count"], rows: [[7, 3]] };
-    assert.equal(check("QB-OPS-06", population), "correct");
-    assert.equal(check("QB-OPS-06", { ...population, sql: "" }), "unknown");
-    assert.equal(check("QB-OPS-06", { ...population, rows: [[0, null]] }), "incorrect");
+    assert.equal(await check("QB-OPS-06", population), "correct");
+    assert.equal(await check("QB-OPS-06", { ...population, sql: "" }), "unknown");
+    assert.equal(await check("QB-OPS-06", { ...population, rows: [[0, null]] }), "incorrect");
   });
 
   test("runs the denial scenario together with its legal control in the same window", async () => {

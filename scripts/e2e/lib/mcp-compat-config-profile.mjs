@@ -258,7 +258,7 @@ export function backupCompatConfigFiles({ projectRoot, backupDir }) {
  * @param {object} profile
  * @returns {object}
  */
-function mergeFixtureRoles(accessDoc, profile) {
+export function mergeFixtureRoles(accessDoc, profile) {
   const next = { ...(accessDoc ?? {}) };
   const roles = { ...(next.roles ?? {}) };
   for (const [roleId, fixture] of Object.entries(profile.fixtureRoles ?? {})) {

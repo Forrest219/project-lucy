@@ -10,6 +10,9 @@
  * 本模块不得 import `proxy/acl.ts`：`acl.ts` 反向依赖本模块，导入会形成循环。
  */
 
+import { TOOL_REGISTRY } from "../mcp/tool-registry.js";
+import { GOV_STAGING_SUBMIT_TOOL } from "../modules/data-modeling/config.js";
+
 /**
  * 域词汇复用 `ConfigAuditAssetKind`（governance | semantic | wiki | eval | publish | skill），
  * 不新增枚举，使授权与审计分类同源。这里结构化重复一次，避免 import 环。
@@ -405,6 +408,21 @@ export const CONTROL_PLANE_TOOL_NAMES: readonly string[] = CONTROL_PLANE_TOOLS.m
 const CONTROL_PLANE_TOOL_BY_NAME = new Map<string, OpsToolSpec>(
   CONTROL_PLANE_TOOLS.map((tool) => [tool.name, tool])
 );
+
+// Register only the modeling extension. Legacy and Wiki permissions retain their full domain metadata.
+const stagingEntry = TOOL_REGISTRY.find((entry) => entry.canonicalName === GOV_STAGING_SUBMIT_TOOL);
+if (stagingEntry?.write && stagingEntry.managedAssetKinds?.length) {
+  CONTROL_PLANE_TOOL_BY_NAME.set(stagingEntry.canonicalName, {
+    name: stagingEntry.canonicalName,
+    title: stagingEntry.title,
+    description: stagingEntry.description,
+    managedAssetKinds: [...stagingEntry.managedAssetKinds] as OpsAssetKind[],
+    connectionScoped: stagingEntry.connectionScoped === true,
+    ownerOnly: stagingEntry.ownerOnly === true,
+    write: true,
+    atomicity: stagingEntry.atomicity ?? "batch_all_or_nothing"
+  });
+}
 
 export function getOpsToolSpec(name: string): OpsToolSpec | undefined {
   return CONTROL_PLANE_TOOL_BY_NAME.get(name);

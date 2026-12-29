@@ -7,11 +7,19 @@
  */
 
 export const DATA_HANDOFF_PREPARE_TOOL = "data_handoff_prepare";
+export const DATA_MODELING_STATUS_TOOL = "data_modeling_status";
+export const DATA_MODELING_PREVIEW_TOOL = "data_modeling_preview";
+export const GOV_STAGING_SUBMIT_TOOL = "gov_staging_submit";
+export const DATA_MODELING_PUBLISHER_GRANT = "data_modeling_publisher";
 export const HANDOFF_SCHEMA_VERSION = "lucy-to-moz.handoff.v1";
 export const PUBLISH_SCHEMA_VERSION = "moz-to-lucy.publish.v1";
+export const PREVIEW_SCHEMA_VERSION = "moz.preview.v1";
+export const MAX_PREVIEW_LIMIT = 50;
+export const DEFAULT_PREVIEW_LIMIT = 20;
 export const DEFAULT_CAPABILITIES_TIMEOUT_MS = 2_000;
 
 export interface DataModelingModuleSettings {
+  managed_batch_v1?: { enabled?: boolean };
   enabled?: boolean;
   endpoint?: string;
   bearerToken?: string;
@@ -75,6 +83,8 @@ export function resolveDataModelingTimeoutMs(options: DataModelingConfigOptions 
 }
 
 export interface DataModelingCapabilitiesPayload {
+  /** Optional peer declaration only. Authorization also requires the bound MCP session. */
+  managed_batch_v1?: boolean;
   schema_version: string;
   engines: Array<Record<string, unknown>>;
   sources: Array<Record<string, unknown>>;

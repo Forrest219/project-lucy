@@ -333,6 +333,16 @@ describe("trace/evidence — P0 Closure evidence completeness", () => {
   });
   afterEach(() => cleanup());
 
+  it("rolls back the call and decision if evidence cannot be persisted", () => {
+    db.exec("CREATE TRIGGER fail_ref BEFORE INSERT ON evidence_events BEGIN SELECT RAISE(ABORT, 'ref failure'); END");
+    expect(() => recordMcpToolsCall(db, {
+      traceId: "rollback", spanId: "call", actorId: "agent", toolName: "lucy_query",
+      startedAt: "2026-08-03T00:00:00.000Z", endedAt: "2026-08-03T00:00:01.000Z",
+      status: "denied", policyDecision: { allowed: false, toolName: "lucy_query", source: "access_policy" }
+    })).toThrow("ref failure");
+    expect(db.prepare("SELECT COUNT(*) FROM trace_events").pluck().get()).toBe(0);
+  });
+
   it("writes result_snapshot_hash when row/column counts are known", () => {
     recordMcpToolsCall(db, {
       traceId: "trace-result",

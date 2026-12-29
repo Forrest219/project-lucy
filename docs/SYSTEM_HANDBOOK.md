@@ -3863,7 +3863,7 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 
 #### 工具全集
 
-下表是运行时**可授予**的全部工具（75 个：含规范工具名 38 个与兼容工具名 37 个），按类别分组。
+下表是运行时**可授予**的全部工具（78 个：含规范工具名 41 个与兼容工具名 37 个），按类别分组。
 
 **两轴授权（现行运行时）：**
 
@@ -3891,7 +3891,9 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | `data_catalog_list` | 元信息面 | 规范名（兼容别名 `lucy_catalog` / `kx_catalog` / `connection_list` / `discover_data` / `dictionary_search`）：列出当前 agent 可访问的连接与数据资产目录（支持范围、连接、关键字筛选与分页） |
 | `data_session_begin` | 元信息面 | 规范名（兼容别名 `lucy_begin_question`）：记录一次业务问题，用于审计链路关联 |
 | `data_session_continue` | 元信息面 | 规范名（兼容别名 `lucy_continue_question`）：问询预算用尽后继续同一问询，再开一档数据额度 |
-| `data_handoff_prepare` | 元信息面 | 规范名（受 `modules.data_modeling.enabled` 开关门控）：导出已通过 ACL 校验的源表坐标、语义层裁剪视图、关联 Wiki 摘要与行级策略键，供外部数据加工模块立项消费 |
+| `data_handoff_prepare` | 元信息面 | 启用 `modules.data_modeling.enabled` 后，交接已授权的源表、语义、知识摘要与行策略键。可选择异步提交并用交接单号查询进度 |
+| `data_modeling_status` | 元信息面 | 启用数据加工后，按交接单号或产品查询进度、门禁结果和同步状态。核验时间与源数据水位分开显示 |
+| `data_modeling_preview` | 元信息面 | 启用数据加工后，只读核对沙箱产出的字段、指标变化与受限脱敏样本。正式发布仍需审批 |
 | `lucy_catalog` | 元信息面 | 列出当前 `token` 可见的 connection / source 与安全示例；取数前首选 |
 | `lucy_begin_question` | 元信息面 | 上报一次自然语言问询，用于审计关联；可用 `LUCY_ENABLE_QUESTION_TOOL=false` 关闭 |
 | `lucy_continue_question` | 元信息面 | 问询预算用尽后凭 `continueToken` 续查；默认未显式 begin 可续至多 5 次、begin active 可续 3 次；是否继续／重开以响应的 `continuable` 和 `next_step` 为准 |
@@ -3916,6 +3918,7 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | `gov_connection_tables_apply` | 控制面·连接配置 | 规范名（兼容别名 `lucy_ops_connection_tables`）：批量维护连接的启用表范围；`allow.ops`＋精确连接 |
 | `gov_source_semantic_apply` | 控制面·连接配置 | 规范名（兼容别名 `lucy_ops_source_import`）：批量导入源表语义；`allow.ops`＋精确连接 |
 | `gov_semantic_publish` | 控制面·语义发布 | 规范名（兼容别名 `ops_semantic_publish`）：整批发布已交接的语义资产（先预演再整批确认，保持原幂等键） |
+| `gov_staging_submit` | 控制面·语义发布 | 启用数据加工后，由获授权的发布身份幂等提交加工成品及语义草稿到待审区。管理员在发布工作台核对血缘、行策略和授权角色后批准 |
 | `gov_concept_get` | 控制面·概念只读 | 规范名（兼容别名 `lucy_ops_concept_list` / `lucy_ops_concept_show` / `lucy_ops_concept_summary`）：只读查看概念列表、详情或统计汇总；实例级 |
 | `gov_concept_scan` | 控制面·概念写入 | 规范名（兼容别名 `lucy_ops_concept_scan`）：预览→提交扫描概念候选绑定；实例级 |
 | `gov_concept_binding_apply` | 控制面·概念写入 | 规范名（兼容别名 `lucy_ops_concept_set_canonical` / `lucy_ops_concept_reject`）：设定概念权威绑定或拒绝概念绑定；实例级 |
@@ -3956,7 +3959,7 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 
 #### 选工具时最容易踩的三条
 
-不要一上来就把 75 个全开。三个最容易踩的点：
+不要一上来就把 78 个全开。三个最容易踩的点：
 
 1. **上下文面必须显式授予。** `wiki_search` / `wiki_read` / `lucy_skill_search` / `lucy_skill_read`（及规范名 `wiki_get` / `skill_search` / `skill_get`）不在角色里显式列出就没有——业务 `Skill` 明明已发布，`Agent` 却查不到。这是「配置了也不生效」的头号原因。
 2. **按任务补上下文通道。** 引用 Wiki 业务定义或 Skill 规程时，需要相应工具通道与对象 ACL；简单语义事实题不强制额外检索。`lucy_begin_question` 是可选问询上报，漏调不阻止查数；预算及推断关联仍按运行时规则处理，不应宣称未勾 begin 就没有审计。详见 [意图识别](#mcp-technical-intent) 与 [审计边界](#mcp-technical-audit)。

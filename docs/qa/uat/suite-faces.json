@@ -51,6 +51,12 @@
       "tier": "strict",
       "mip": {"status": "exempt", "reason": "REQ-0342 仅扩展管理端只读观察，不改变问询执行。仍核验纯 MCP 合法、越权、关闭与恢复，若触及问询热路径则重新定级。"}
     },
+    "UAT-SUITE-REQ0344-MANAGED-BATCH": {
+      "dir": "req0344-managed-batch-consumption",
+      "faces": ["webui", "api", "mcp"],
+      "tier": "strict",
+      "mip": {"status": "linked", "reason": "REQ-0344 计划验证版本切换时的查询权限与缓存连续性，关联受影响的问询性能专项。"}
+    },
     "UAT-SUITE-API-SOURCE-MCP": {
       "dir": "api-source-mcp",
       "faces": ["webui", "api", "mcp"],

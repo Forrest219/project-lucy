@@ -945,6 +945,7 @@ export function closeAuditDb(): void {
     auditSqliteStatus = { foreignKeys: false, foreignKeyChildren: [], foreignKeyViolations: null };
     sourceInsertStmt = null;
     snapshotStmt = null;
+    snapshotExistsStmt = null;
     conversationTurnInsertStmt = null;
   }
   void closeRebuildWriteWorker();
@@ -1642,6 +1643,7 @@ let operationIdStmt: Database.Statement | null = null;
 let spanInsertStmt: Database.Statement | null = null;
 let inquiryAccessClassStmt: Database.Statement | null = null;
 let snapshotStmt: Database.Statement | null = null;
+let snapshotExistsStmt: Database.Statement | null = null;
 
 // ─── B25：账本提交序号（as-of S 视图）───────────────────────────────────────
 //
@@ -1787,6 +1789,11 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
 
 function writePermissionSnapshot(database: Database.Database, entry: AccessLogEntry): void {
   if (entry.permissionSnapshot) {
+    // Content-addressed snapshots recur across every RPC. Avoid taking the WAL
+    // write lock and serializing the full policy on a hit. Keep INSERT OR IGNORE
+    // for concurrent first writers, and consult SQLite again after retention.
+    snapshotExistsStmt ??= database.prepare("SELECT 1 FROM permission_snapshots WHERE hash = ?");
+    if (snapshotExistsStmt.get(entry.permissionSnapshot.hash)) return;
     if (!snapshotStmt) {
       snapshotStmt = database.prepare(`
         INSERT OR IGNORE INTO permission_snapshots

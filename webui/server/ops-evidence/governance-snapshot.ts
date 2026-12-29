@@ -223,8 +223,7 @@ async function readAccessYamlText(projectRoot: string): Promise<string> {
   }
 }
 
-async function readConfiguredAgents(projectRoot: string): Promise<AccessUserRow[]> {
-  const raw = await readAccessYamlText(projectRoot);
+function parseConfiguredAgents(raw: string): AccessUserRow[] {
   if (raw === "") return [];
   let parsed: unknown;
   try {
@@ -821,7 +820,7 @@ export async function rebuildGovernanceSnapshotAtomic(
   const mid = randomUUID();
   // SC-21：构建开始时钉住 access.yaml。中途字节变化则丢弃，不发布脏快照。
   const accessYamlAtStart = await readAccessYamlText(input.projectRoot);
-  const agents = await readConfiguredAgents(input.projectRoot);
+  const agents = parseConfiguredAgents(accessYamlAtStart);
 
   const provider =
     input.accessMapProvider ??
@@ -831,23 +830,26 @@ export async function rebuildGovernanceSnapshotAtomic(
     });
 
   let map: AccessMapResponse;
-  let adoptionAccessRows: AccessMapAuditRow[];
+  let adoptionAccessRows = input.adoptionAccessRows;
   try {
-    map = await buildAccessMap(provider, toAccessMapQuery(input), {
-      injectedWindow: input.window
-    });
-    if (input.adoptionAccessRows) {
-      adoptionAccessRows = input.adoptionAccessRows;
-    } else {
-      const accessSide = await provider.loadAccessSide({
-        window: input.window,
-        trust: "confirmed",
-        // Token focus 只影响访问层行集（与 builder 一致）；授权面不受影响。
-        tokenLabel: null,
-        inquiryKind: "management",
-        accessGrade: "exclude_connect"
+    // Both consumers use the same confirmed, pre-focus rows. Share only
+    // within this rebuild so the graph and adoption see the same window.
+    map = await buildAccessMap({
+      loadGrantSide: () => provider.loadGrantSide(),
+      async loadAccessSide(query) {
+        const access = await provider.loadAccessSide(query);
+        adoptionAccessRows ??= access.state === "ok" ? access.rows : [];
+        return access;
+      }
+    }, toAccessMapQuery(input), { injectedWindow: input.window });
+    // If grants are unavailable the map skips its access layer. Adoption
+    // must still load the independent usage side once.
+    if (!adoptionAccessRows) {
+      const access = await provider.loadAccessSide({
+        window: input.window, trust: "confirmed", tokenLabel: null,
+        inquiryKind: "management", accessGrade: "exclude_connect"
       });
-      adoptionAccessRows = accessSide.state === "ok" ? accessSide.rows : [];
+      adoptionAccessRows = access.state === "ok" ? access.rows : [];
     }
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);

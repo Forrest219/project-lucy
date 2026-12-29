@@ -112,11 +112,26 @@ export type CutoffDisclosure = {
   note: typeof CUTOFF_NOTE_NOT_CHECKED;
 };
 
+export type AnswerVerifiabilityFreshnessState = "fresh" | "stale_warn" | "stale_error" | "unknown";
+
+export type AnswerVerifiabilityDerivedFrom = {
+  product_id: string;
+  upstream_tables: string[];
+};
+
+export const DEFAULT_STALE_ERROR_WARNING =
+  "该加工表物理新鲜度已超出 SLA 阈值（stale_error），数据口径可能存在滞后，请结合最新水位核对结果。";
+
 export type AnswerVerifiabilityBlock = {
   schema_version: typeof ANSWER_VERIFIABILITY_SCHEMA_VERSION;
   sources: SourceIdentity[];
   caliber: CaliberSummary;
   cutoff: CutoffDisclosure;
+  /** REQ-0250 (I3)：仅 modules.data_modeling.enabled=true 且命中外部加工表时存在。 */
+  data_as_of?: string | null;
+  freshness_state?: AnswerVerifiabilityFreshnessState;
+  derived_from?: AnswerVerifiabilityDerivedFrom;
+  freshness_warning?: string;
   /** P1-35 v0.4 D13：仅档②放行时存在；档①无此字段（schema_version 不变）。 */
   sourceSelection?: SourceSelectionDisclosure;
   /** REQ-0221：行数围栏披露（可选，随三载体投影；可含 batchHint／batchHintUnavailable）。 */
@@ -149,6 +164,11 @@ export type BuildAnswerVerifiabilityInput = {
   argsBeforeRewrite: Record<string, unknown>;
   systemConstraints: SystemConstraintSummary[];
   requestPinnedCaliber: RequestPinnedCaliberEvidence;
+  /** REQ-0250 (I3)：外部加工表物理新鲜度与血缘（仅模块开启且命中加工表时由本地缓存同步传入）。 */
+  data_as_of?: string | null;
+  freshness_state?: AnswerVerifiabilityFreshnessState;
+  derived_from?: AnswerVerifiabilityDerivedFrom;
+  freshness_warning?: string;
   sourceSelection?: SourceSelectionDisclosure;
   /** REQ-0221：行数围栏披露；由 buildRowCap 全函数预计算后传入，失败已降级。 */
   rowCap?: RowCapDisclosure;
@@ -539,6 +559,25 @@ export function buildAnswerVerifiability(
     systemConstraints: input.systemConstraints,
     requestPinnedCaliber: pinned.evidence
   });
+  const freshnessFields: Partial<Pick<
+    AnswerVerifiabilityBlock,
+    "data_as_of" | "freshness_state" | "derived_from" | "freshness_warning"
+  >> = {};
+  if (input.freshness_state !== undefined) {
+    freshnessFields.freshness_state = input.freshness_state;
+    freshnessFields.data_as_of = input.freshness_state === "unknown" ? null : (input.data_as_of ?? null);
+    if (input.freshness_state === "stale_error") {
+      freshnessFields.freshness_warning = input.freshness_warning || DEFAULT_STALE_ERROR_WARNING;
+    } else if (input.freshness_warning) {
+      freshnessFields.freshness_warning = input.freshness_warning;
+    }
+  }
+  if (input.derived_from) {
+    freshnessFields.derived_from = {
+      product_id: input.derived_from.product_id,
+      upstream_tables: [...input.derived_from.upstream_tables]
+    };
+  }
   return {
     ok: true,
     block: {
@@ -546,6 +585,7 @@ export function buildAnswerVerifiability(
       sources: input.sources.map((s) => ({ ...s })),
       caliber,
       cutoff: buildDefaultCutoff(),
+      ...freshnessFields,
       ...(input.sourceSelection ? { sourceSelection: input.sourceSelection } : {}),
       ...(input.rowCap ? { rowCap: input.rowCap } : {}),
       ...(input.partitionScan ? { partitionScan: input.partitionScan } : {})
@@ -1197,6 +1237,11 @@ export function applyAnswerVerifiabilityToLucyQuery(input: {
   argsBeforeRewrite: Record<string, unknown>;
   requestPinnedCaliber: RequestPinnedCaliberEvidence;
   systemConstraints?: SystemConstraintSummary[];
+  /** REQ-0250 (I3)：外部加工表物理新鲜度与血缘（仅模块开启且命中加工表时传入）。 */
+  data_as_of?: string | null;
+  freshness_state?: AnswerVerifiabilityFreshnessState;
+  derived_from?: AnswerVerifiabilityDerivedFrom;
+  freshness_warning?: string;
   sourceSelection?: SourceSelectionDisclosure;
   /** REQ-0221：预计算的行数围栏披露（可选）；不传则块内无 rowCap 字段。 */
   rowCap?: RowCapDisclosure;
@@ -1214,6 +1259,10 @@ export function applyAnswerVerifiabilityToLucyQuery(input: {
     argsBeforeRewrite: input.argsBeforeRewrite,
     systemConstraints: input.systemConstraints ?? [],
     requestPinnedCaliber: pinned.evidence,
+    data_as_of: input.data_as_of,
+    freshness_state: input.freshness_state,
+    derived_from: input.derived_from,
+    freshness_warning: input.freshness_warning,
     sourceSelection: input.sourceSelection,
     rowCap: input.rowCap,
     partitionScan: input.partitionScan

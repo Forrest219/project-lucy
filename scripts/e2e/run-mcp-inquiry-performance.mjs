@@ -39,7 +39,7 @@ import {
   runMcpPerformanceJourney,
   summarizeRoleFairness
 } from "./lib/mcp-inquiry-performance-client.mjs";
-import { prepareOpsControl, reconcileOpsJourney } from "./lib/mcp-inquiry-performance-ops-oracle.mjs";
+import { prepareOpsControl, probeOpsAsync, reconcileOpsJourney } from "./lib/mcp-inquiry-performance-ops-oracle.mjs";
 import { followControl } from "./lib/mcp-inquiry-performance-demo-oracle.mjs";
 import { resolveTokenRef } from "./lib/mcp-compatibility-client.mjs";
 import {
@@ -1280,8 +1280,9 @@ export async function executeScenarioGroup({
           });
         }
       }
-      const context = prepareOpsControl(plan, env.UAT_LUCY_CONTAINER, deps.readOpsSnapshot);
-      const legalContext = prepareOpsControl(plan.legalControl, env.UAT_LUCY_CONTAINER, deps.readOpsSnapshot);
+      const readSnapshot = deps.readOpsSnapshot ?? probeOpsAsync;
+      const context = await prepareOpsControl(plan, env.UAT_LUCY_CONTAINER, readSnapshot);
+      const legalContext = await prepareOpsControl(plan.legalControl, env.UAT_LUCY_CONTAINER, readSnapshot);
       // The legal control runs in the same window as the denial (Spec D16).
       const [journey, legalJourney] = await Promise.all([
         runMcpPerformanceJourney({
@@ -1324,8 +1325,8 @@ export async function executeScenarioGroup({
           : Promise.resolve(null)
       ]);
 
-      reconcileOpsJourney(journey, context);
-      reconcileOpsJourney(legalJourney, legalContext);
+      await reconcileOpsJourney(journey, context);
+      await reconcileOpsJourney(legalJourney, legalContext);
       const retryable = isRetryable(journey) || isRetryable(legalJourney);
       const attemptId = `${planItemId}-r${retry}`;
       const receipts = tracker.receipts.filter((r) => r.laneId === laneId);
