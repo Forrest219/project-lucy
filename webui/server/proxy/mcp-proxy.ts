@@ -1422,7 +1422,9 @@ function recordAudit(
     endpointId: entry.endpointId ?? ingress?.endpointId,
     attemptId: entry.attemptId ?? ingress?.attemptId,
     ingressKind: entry.ingressKind ?? ingress?.ingressKind,
-    argsExec: entry.argsExec ?? auditCaptureOf(traceContext)?.execArgs,
+    // Directory inputs include opaque cursors and arbitrary search text. Keep
+    // only the allowlisted flags in argsSummary, even on rejected calls.
+    argsExec: catalogTools.has(entry.tool ?? "") ? undefined : entry.argsExec ?? auditCaptureOf(traceContext)?.execArgs,
     attempts: attemptsForEntry(entry.attempts, auditCaptureOf(traceContext)),
     rpcMethod: entry.rpcMethod ?? traceContext?.rpcMethod ?? auditCaptureOf(traceContext)?.rpcMethod,
     costObserved: entry.costObserved ?? auditCaptureOf(traceContext)?.observed ?? null,
@@ -1813,6 +1815,8 @@ function queryOperation(query: string): string {
 }
 
 function queryAuditMeta(toolArgs: unknown, toolName?: string): Partial<Parameters<typeof writeLog>[0]> & { queryTables?: string[] } {
+  // A catalog keyword is neither SQL nor a source of query previews.
+  if (toolName && catalogTools.has(toolName)) return {};
   const rawQuery = findRawQuery(toolArgs);
   if (!rawQuery) return {};
   const preview = buildAuditQueryPreview(rawQuery);

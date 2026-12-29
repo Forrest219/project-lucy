@@ -1734,5 +1734,23 @@ defaults:
       expect(JSON.stringify(data)).not.toContain("direct_only");
       expect(data.sources).toMatchObject("query" in args ? [] : [{ sourceName: "superstore_orders" }]);
     }
+    for (const [name, args, invalid] of [
+      ["data_catalog_list", { query: "private-catalog-term" }, false],
+      ["lucy_catalog", { cursor: "private-catalog-position" }, true],
+      ["data_catalog_list", { keyword: "private-catalog-key" }, true]
+    ] as const) {
+      const id = "catalog-privacy-" + Object.keys(args)[0];
+      const response = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+        body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } })
+      });
+      const body = await response.json() as { result: { isError?: boolean } };
+      expect(Boolean(body.result.isError)).toBe(invalid);
+      const row = await waitForAuditRow(id);
+      expect(row.query_preview).toBeNull();
+      expect(row.args_exec).toBeNull();
+      expect(JSON.stringify(row)).not.toContain("private-catalog-");
+    }
   } finally { await closeAll(upstream, server); }
 });

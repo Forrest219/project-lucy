@@ -742,7 +742,7 @@ export function summarizeArgsForAudit(
   args: Record<string, unknown>
 ): Record<string, unknown> {
   if (tool && catalogTools.has(tool)) {
-    return { filtered: "query" in args, continued: "cursor" in args };
+    return { filtered: Object.hasOwn(args, "query"), continued: Object.hasOwn(args, "cursor") };
   }
   const base = filterSensitiveKeys(args);
   if (Object.prototype.hasOwnProperty.call(base, "filters")) {
