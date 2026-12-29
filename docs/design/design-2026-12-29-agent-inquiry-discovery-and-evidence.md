@@ -164,7 +164,7 @@
 
 **建议同时起步 0252 和 0358。** 前者尽早暴露目录和共享缓存风险，后者用已知来源先约束错误结论。查询侧随后按 0359、0356 的顺序集成。目录侧在 V0 有效后单独推进 0357。若只有一个开发席位，默认按 0252 → 0358 → 0359 → 0356 → 0357 排列。0252 等待环境或实测时可先推进查询侧。
 
-开工时核对[版本线](../governance/DEVELOPMENT.md#trunk-and-release)、[范围单](../releases/v0.45.1-scope.md)、逐项开发授权和测试授权。版本待开线，已获隔离开发与联合验收授权。以下为协作建议，不改变需求优先级、阶段或原合同。
+开工时核对[版本线](../governance/DEVELOPMENT.md#trunk-and-release)、[范围单](../releases/v0.45.1-scope.md)、逐项开发授权和测试授权。版本已开线，已获隔离开发与联合验收授权。以下为协作建议，不改变需求优先级、阶段或原合同。
 
 | 顺序 | 进入条件 | 本步交付与交接 | 缺条件时 |
 |---|---|---|---|
@@ -220,7 +220,7 @@
 <a id="author-joint"></a>
 ## 11. v0.45.1 语义作者、目录与问答联合验收
 
-**[本轮联验](../reviews/2026-12-29-v0451-joint-acceptance.md) 为 BLOCKED，部分必测条件缺失。** [六项范围单](../releases/v0.45.1-scope.md#joint)把[作者工程](../backlog/entries/REQ-0360-author-quality.md#release-target)接入第 10 节。原作者修订 20261229.1 的[工程记录](../reviews/2026-12-29-req0360-author-quality.md)及五项运行时合同各自保留。下表检验同版组合效果，不重算原 SC，也不给已知来源直查增加前置条件。
+**[本轮联验](../reviews/2026-12-29-v0451-legacy-retest.md) 为 BLOCKED，部分必测条件缺失。** [六项范围单](../releases/v0.45.1-scope.md#joint)把[作者工程](../backlog/entries/REQ-0360-author-quality.md#release-target)接入第 10 节。原作者修订 20261229.1 的[工程记录](../reviews/2026-12-29-req0360-author-quality.md)及五项运行时合同各自保留。下表检验同版组合效果，不重算原 SC，也不给已知来源直查增加前置条件。
 
 ### 配置交接与对照
 

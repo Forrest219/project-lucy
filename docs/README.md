@@ -2,7 +2,7 @@
 
 客户镜像与离线交付：[统一出包 SOP](runbooks/lucy-customer-image-delivery-sop.md) · [逐批执行清单](runbooks/lucy-customer-image-delivery-checklist.md) · [自动化入口](../scripts/release/delivery.py)。
 
-- [v0.45.1 六项统一范围](releases/v0.45.1-scope.md#decision) · [作者、目录与问答联验](design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#author-joint) · 待开线 · [联验记录](reviews/2026-12-29-v0451-joint-acceptance.md)
+- [v0.45.1 六项统一范围](releases/v0.45.1-scope.md#decision) · [作者、目录与问答联验](design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#author-joint) · 开发中 · [联验复测](reviews/2026-12-29-v0451-legacy-retest.md)
 - REQ-0360 · 目标版本 v0.45.1 · [语义作者离线质量合同](specs/lucy-20261229-author-quality-spec.md) · [计划](plans/lucy-20261229-author-quality-plan.md)
 - [Agent 自主问数专题方案](design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md) · REQ-0252 目录补修及 REQ-0356～0359 · [目标版本 v0.45.1](releases/v0.45.1-scope.md) · [五项联合复核](reviews/2026-12-29-agent-inquiry-v0451-joint-review.md) · [开发顺序](design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#sequence) · [联合验收](design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#joint-uat)。0356～0359 已完成 [S2 终审](reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md)，开发授权已获得。
 - REQ-0252 · MCP 目录补修 · v0.45.1 · S4 · [S2 独立终审](reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md) · [Spec](specs/lucy-20261229-catalog-filter-and-cursor-spec.md) · [Plan](plans/lucy-20261229-catalog-filter-and-cursor-plan.md) · [UAT](qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md)

@@ -16,7 +16,7 @@
 | 状态 | S4｜隔离候选已交付，联验 BLOCKED |
 | 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收。仅限隔离开发与测试，未授权发布或变更客户环境。 |
 | 配对 Plan | [Plan](../plans/lucy-20261229-business-source-discovery-plan.md) |
-| 测试台 | [UAT](../qa/uat/suites/req0357-business-source-discovery/suite.md) · BLOCKED · [跑次](../qa/uat/suites/req0357-business-source-discovery/runs/2026-12-29-codex-v0451.md) |
+| 测试台 | [UAT](../qa/uat/suites/req0357-business-source-discovery/suite.md) · BLOCKED · [跑次](../qa/uat/suites/req0357-business-source-discovery/runs/2026-12-29-codex-legacy-retest.md) |
 | 专题 | [专题分工](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r357) · [联合验证 V1](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) · [KSCC 原任务](../backlog/entries/REQ-0223-data-qa-regression-gate.md#lucy-056) |
 
 ## 闭口层级

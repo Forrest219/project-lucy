@@ -15,7 +15,7 @@
 | 状态 | S4｜隔离候选已交付，联验 BLOCKED |
 | 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收。仅限隔离开发与测试，未授权发布或变更客户环境。 |
 | 配对 Spec | [Spec](../specs/lucy-20261229-empty-result-field-guidance-spec.md) |
-| 验收 | [UAT](../qa/uat/suites/req0356-empty-result-field-guidance/suite.md) · SC-01～SC-09 · BLOCKED · [跑次](../qa/uat/suites/req0356-empty-result-field-guidance/runs/2026-12-29-codex-v0451.md) |
+| 验收 | [UAT](../qa/uat/suites/req0356-empty-result-field-guidance/suite.md) · SC-01～SC-09 · BLOCKED · [跑次](../qa/uat/suites/req0356-empty-result-field-guidance/runs/2026-12-29-codex-legacy-retest.md) |
 
 ## 目标
 

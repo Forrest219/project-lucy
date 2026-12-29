@@ -1,6 +1,6 @@
 # REQ-0252 目录补修夹具
 
-v0.45.1 · **BLOCKED** · [联验记录](runs/2026-12-29-codex-v0451.md) · [套件](suite.md) · [用例](cases.md) · [规模档位](../../scale-baseline.md)
+v0.45.1 · **BLOCKED** · [联验记录](runs/2026-12-29-codex-legacy-retest.md) · [套件](suite.md) · [用例](cases.md) · [规模档位](../../scale-baseline.md)
 
 ## 环境
 

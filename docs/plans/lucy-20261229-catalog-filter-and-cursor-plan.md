@@ -16,7 +16,7 @@
 | 原版基线 | [原 Spec v1.0](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) §2.2 · [原 S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md) · 原跑次结论保留 |
 | 验收夹具 | [夹具](../qa/uat/suites/req0252-catalog-filter-and-cursor/fixtures.md) · lean 小批量自建，万表用 target-10k 复用已有卷，先 check |
 | 配对 Spec | [目录补修 Spec](../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) |
-| 验收 | [目录补修套件](../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md) · SC-01～12 · BLOCKED · [跑次](../qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-29-codex-v0451.md) |
+| 验收 | [目录补修套件](../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md) · SC-01～12 · BLOCKED · [跑次](../qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-29-codex-legacy-retest.md) |
 
 ## 目标
 
