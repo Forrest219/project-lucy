@@ -4,7 +4,7 @@
 |---|---|
 | 归属 | [P1-78 Spec](../../../../../specs/lucy-20261123-mcp-inquiry-performance-baseline-spec.md) §4.2／§4.3／§6.1／D10／D12 ／ [Plan](../../../../../plans/lucy-20261123-mcp-inquiry-performance-baseline-plan.md) Task 2 |
 | 合同 | 字段唯一真源＝Spec §4.3；实现＝`scripts/e2e/lib/mcp-inquiry-performance-evidence.mjs` |
-| 当前状态 | **空目录**。尚无真实跑次证据（本轮只交付基建，未获真实跑次授权）。 |
+| 当前状态 | 保留[历史跑次](../runs/README.md)的原始证据与摘要。[0.45 正式验收](../suite.md)为 BLOCKED。C 类诊断只存放在跑次归档，不写入正式证据目录，不生成认可指针。 |
 
 ## 1. 目录结构
 

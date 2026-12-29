@@ -31,6 +31,21 @@
 | v0.45.0 | REQ-0230 | 补列 | v0.45.0 | 原范围单遗漏。保留[已合入的治理统计修复](entries/REQ-0230-ops-governance-source-silent-wrong-data-without-source-name.md)，专项 UAT 独立跟进 |
 | v0.45.0 | REQ-030-089 | 顺延 | v0.45.x | 原范围单 L56、L99 的运维步骤账修复及前台复测顺延，保留两项已知限制。见[处置单 §5](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md) |
 
+<a id="mip-045"></a>
+### 0.45 性能验收范围补列
+
+2026-12-28 委托人确认将 `REQ-030-099`（P1-78）从 v0.41.0 顺延至 [v0.45.0](../releases/v0.45.0-scope.md) **同列车非核心**。本条同步适用于非核心跟踪表、拉取清单和发布取证指针。开发期间按本条执行，待允许修订范围单时核销。上节客户离线集成验证的安排不适用于本条。
+
+按[产品愿景](../governance/vision.md) §1、§5、§6，保留业务用户通过外部 Agent 和 Lucy MCP 提问、追问的既有路径。复用 P1-78 的题库、预算和验收工具，不新增问答入口或扩大权限。当前额度不足，只安排离线工作，正式跑次留待恢复后排期。
+
+| 分类 | 本期处理 | 依据 |
+|---|---|---|
+| A 类工程修复 | 纳入测程与判定、工作流预检、基线管理、失败留证、发布制品归档及回归测试 | [Spec](../specs/lucy-20261123-mcp-inquiry-performance-baseline-spec.md#mip-045-contract) |
+| B 类升级复验 | 纳入隔离身份与权限、20／50 路并发、持续压力、长追问和同卷 PRE／POST 验证 | [开发计划](../plans/lucy-20261123-mcp-inquiry-performance-baseline-plan.md#mip-045-plan) |
+| C 类诊断材料 | 仅归档。失败和中断保留原判，不计入本期交付、正式样本或认可基线 | [诊断报告](../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-formal-diagnostic/report.md) |
+
+正式性能验收保持阻断，暂停真实 Agent 与 nightly。发布与升级分别取证，判定见[测试台](../qa/uat/INDEX.md)和[验收套件](../qa/uat/suites/mcp-inquiry-performance/suite.md)。本次决定不扩大 0.45 双核心范围，也不豁免现有门禁。
+
 <a id="042-发布总门禁登记"></a>
 
 ## 0.42 发布总门禁登记
@@ -276,7 +291,7 @@
 | REQ-030-104 | P1-83 | 需求 | P0 | 客户 K8s 下的假活自愈 | S1｜ | — | [Spec](../specs/lucy-20261124-k8s-self-healing-spec.md) · [Plan](../plans/lucy-20261124-k8s-self-healing-plan.md) |
 | REQ-030-106 | P1-85 | 需求 | P1 | Chart 设 `terminationGracePeriodSeconds`＝60 | S1｜ | — | [Spec](../specs/lucy-20261124-k8s-stop-grace-spec.md) · [Plan](../plans/lucy-20261124-k8s-stop-grace-plan.md) |
 | REQ-030-101 | P1-80 | 需求 | P1 | 启用表范围表清单三态诚实展示（pending／error ≠ 缺 Manifest） | S5.func｜ | v0.40.0 | [Spec](../specs/lucy-20261123-enabled-tables-load-state-honesty-spec.md) · [Plan](../plans/lucy-20261123-enabled-tables-load-state-honesty-plan.md) · [补证 PASS WITH FINDINGS](../qa/uat/suites/enabled-tables-load-state/runs/2026-12-07-cursor-etl-supp.md)（2026-12-07 API 耗时与零请求证据已补齐） |
-| REQ-030-099 | P1-78 | 需求 | P0 | MCP 问询端到端性能基准与持续门禁（仅测量与判定） | S4｜ | v0.41.0 | [2026-12-15 委托人批准分级执行](../governance/DEVELOPMENT.md#mip-分级验收) · [Spec](../specs/lucy-20261123-mcp-inquiry-performance-baseline-spec.md) · [Plan](../plans/lucy-20261123-mcp-inquiry-performance-baseline-plan.md) · 去向（2026-12-06 委托人批准）：同车非核心，作 0.40 发版取证（Release Gate）指针候选；仅补测量跑次，不新增开发：[处置单](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md) · **2026-12-08 委托人指示本轮不再发跑次**：两轮正式 nightly FAIL＋8 项修复＋[D13 并发预算重冻](../reviews/2026-12-08-p1-78-d13-concurrent-budget-recalibration.md)已入档（[跑次记录](../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-08-kscc-nightly-record.md)）；维持 S4。2026-12-28 委托人授权补齐 [CI 的 PR 档认可基线](../qa/uat/suites/mcp-inquiry-performance/baselines/README.md)、修复接入并复验。正式 nightly 与发布门禁另记 |
+| REQ-030-099 | P1-78 | 需求 | P0 | MCP 问询端到端性能基准与持续门禁（仅测量与判定） | S4｜ | v0.45.0 | [2026-12-15 委托人批准分级执行](../governance/DEVELOPMENT.md#mip-分级验收) · [Spec](../specs/lucy-20261123-mcp-inquiry-performance-baseline-spec.md) · [Plan](../plans/lucy-20261123-mcp-inquiry-performance-baseline-plan.md) · 2026-12-28 委托人确认从 v0.41.0 顺延至 [v0.45.0 同列车非核心](#mip-045)。A 类工程修复与 B 类升级复验沿用本条，C 类[诊断材料](../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-28-formal-diagnostic/report.md)仅归档。正式性能验收阻断，暂停真实 Agent 与 nightly。历史见[处置单](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md)、[12 月 8 日记录](../qa/uat/suites/mcp-inquiry-performance/runs/2026-12-08-kscc-nightly-record.md)和[独立 PR 轻量档](../qa/uat/suites/mcp-inquiry-performance/baselines/README.md) |
 | REQ-030-098 | P1-77 | 需求 | P1 | 数据问答默认主动采用业务上下文（口径前置核对＋规程引导） | S4.2｜ | v0.46.0 | [Spec](../specs/lucy-20261123-default-business-context-adoption-spec.md) · [Plan](../plans/lucy-20261123-default-business-context-adoption-plan.md) · [收口编排](../plans/lucy-20261207-req030-098-s5-closure-plan.md)。S4.2｜2026-12-13 Kimi Code 三轮 UAT 失败，末轮 01／02 答对，02E／05／06 仍失败。2026-12-14 仅修订验收文档，判定器与夹具待对齐，未复跑。2026-12-28 委托人批准目标版本自 `v0.45.0` 推迟至 `v0.46.0`；S5 依赖 REQ-030-113／114（v0.44.0）。 |
 | REQ-030-096 | P1-75 | 需求 | P1 | MCP 握手、Agent 名册读取长尾治理，及 WebUI 全部页面（含二级 tab）无 503 | S4.2｜ | v0.41.0 | [Spec](../specs/lucy-20261123-interactive-read-resilience-spec.md) · [Plan](../plans/lucy-20261123-interactive-read-resilience-plan.md) · 去向（2026-12-06 委托人二次裁定）：并入 0.40 统一收口「仅复测」组，在 `REQ-0171` 分进程候选上复测封存；锁仓前须有判定：[处置单](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md) |
 | REQ-030-095 | P1-74 | 需求 | P1 | 问询预算主路径逃生（触顶后可达 fallback） | S5.func｜ | — | [Spec](../specs/lucy-20261122-question-budget-mainpath-escape-spec.md) · [Plan](../plans/lucy-20261122-question-budget-mainpath-escape-plan.md) |

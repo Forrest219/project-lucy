@@ -6,6 +6,12 @@
 | 合同 | 字段唯一真源＝Spec §6.2；实现＝`scripts/e2e/lib/mcp-inquiry-performance-evidence.mjs` |
 | 当前状态 | GitHub PR 轻量档已建立[独立认可指针](pr/LATEST.json)，见[取样与复算记录](../runs/2026-12-28-pr-baseline/report.md)。正式档根目录仍无 `LATEST.json`，历史候选保持 SEED_ONLY。 |
 
+## 0.45 正式基线
+
+当前正式验收 **BLOCKED**。暂停真实 Agent、nightly 和依赖真实宿主的正式取证。[C 类诊断](../runs/2026-12-28-formal-diagnostic/report.md)只供归档，历史 SEED_ONLY 不自动晋级。正式指针缺失时不能回退到 `pr/LATEST.json`。
+
+按[续办计划](../../../../../plans/lucy-20261123-mcp-inquiry-performance-baseline-plan.md#mip-045-plan)恢复后，先核对宿主、模型、身份、环境和题库指纹，再复算完整的正式样本、压力与长链结果及负控。候选摘要须与具名接受记录一致。后续 nightly 使用独立跑次，发布按候选镜像摘要重新验证。保留卷升级另用同实例 PRE 对照 POST，不能与发布证据互换。
+
 ## CI 的 PR 轻量档
 
 `pr/LATEST.json` 只供 GitHub Ubuntu 24.04 x64、PR lite、MCP 单测程使用。主干推送与 PR 复用相同配置。CI 选中实测时显式传入 `--ci-baseline`，按指针摘要读取文件，用 `pr/seed/` 的原始记录重算。执行结果须完整覆盖全部场景及合法对照，原始样本和运行摘要须与已认可记录的分组、指纹和 P95 一致。候选提交和跑次标识可变化，候选耗时按 D8 逐组比较。普通跑次只读，不能覆写基线。
