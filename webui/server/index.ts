@@ -275,7 +275,7 @@ import {
 } from "./runtime/ops-step-journal.js";
 import { registerOpsStepRoutes } from "./admin/ops-steps.js";
 import { opsStepUatBusyError, registerOpsStepUatRoutes } from "./admin/ops-step-uat.js";
-import { reloadKtxMcpAfterConfigWrite } from "./ktx-mcp-reload.js";
+import { reloadKtxMcpAfterConfigWrite, type ConfigReloadContext } from "./ktx-mcp-reload.js";
 type ExecutionRuntimeSettlement = {
   executionRuntimePending: boolean;
   reloadScheduled: boolean;
@@ -293,7 +293,7 @@ async function settleExecutionRuntime(
   digestBefore: string,
   connectionId?: string,
   enabledTables = false,
-  reloadContext: { actor?: string; changeType?: string; targetScope?: string } = {}
+  reloadContext: ConfigReloadContext = {}
 ): Promise<ExecutionRuntimeSettlement> {
   const reload = await reloadKtxMcpAfterConfigWrite(projectRoot, connectionId, enabledTables, reloadContext);
   await pendingAfterConfigReload(projectRoot, digestBefore, reload);
@@ -1211,6 +1211,7 @@ export function buildServer(options: {
   rowPolicyPreviewAuthority?: RowPolicyAuthorityLookup;
   splitWalRoleWrite?: import("./runtime/split-wal-role-write.js").SplitWalRoleWritePort;
   splitWalWrite?: import("./runtime/split-wal-write-runtime.js").SplitWalWriteRuntimePorts;
+  catalogReload?: ConfigReloadContext["catalogReload"];
   hivePublicationRuntime?: import("./runtime/wal-ops-dependency-runtime.js").WalOpsDependencyRuntime;
   /** Test seam for the frozen process identity sources (REQ-030-072 T4). */
   buildIdentity?: LucyIdentityOptions;
@@ -3400,6 +3401,8 @@ export function buildServer(options: {
         diff: lockedDiff
       });
       if (walCatalog) {
+        const catalogReload = options.catalogReload;
+        if (!catalogReload) throw new Error("catalog_reload_channel_unavailable");
         // Use the same authority as the Ops writer. Install the durable guard
         // before touching the file. Never compile from the legacy access.yaml.
         const port = walCatalog.hookForInvocation({
@@ -3423,7 +3426,7 @@ export function buildServer(options: {
           // Do not activate additions or release the old scope until the
           // execution process confirms the configuration being committed.
           execution = await settleExecutionRuntime(projectRoot, digestBefore, connId, true, {
-            actor: actorIdFromRequest(request), changeType: "enabled_tables_update"
+            actor: actorIdFromRequest(request), changeType: "enabled_tables_update", catalogReload
           });
           if (!(await executionAckForConnection(connId)).executionRuntimeAck) throw new Error("execution_unconfirmed");
         });

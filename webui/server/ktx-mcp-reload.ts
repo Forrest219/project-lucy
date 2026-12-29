@@ -16,6 +16,13 @@ export type KtxMcpReloadResult = {
   targetGeneration?: number;
 };
 
+export type ConfigReloadContext = {
+  actor?: string;
+  changeType?: string;
+  targetScope?: string;
+  catalogReload?: (run: () => Promise<KtxMcpReloadResult>) => Promise<KtxMcpReloadResult>;
+};
+
 export type ReloadKtxMcpOptions = {
   execFileImpl?: ExecFileImpl;
   waitForReady?: (host: string, port: number, timeoutMs: number) => Promise<boolean>;
@@ -285,7 +292,7 @@ export async function reloadKtxMcpAfterConfigWrite(
   projectRoot: string,
   connectionId?: string,
   enabledTables = false,
-  options: { actor?: string; changeType?: string; targetScope?: string } = {}
+  options: ConfigReloadContext = {}
 ): Promise<KtxMcpReloadResult> {
   const changeType = options.changeType ?? (enabledTables ? "enabled_tables_update" : "config_write");
   return scheduleConfigReload(
@@ -296,7 +303,8 @@ export async function reloadKtxMcpAfterConfigWrite(
       targetScope: options.targetScope ?? connectionId ?? projectRoot
     },
     async (): Promise<ConfigReloadResult> => {
-      const result = await reloadKtxMcpAfterConfigWriteUncoalesced(projectRoot, connectionId, enabledTables);
+      const run = () => reloadKtxMcpAfterConfigWriteUncoalesced(projectRoot, connectionId, enabledTables);
+      const result = options.catalogReload ? await options.catalogReload(run) : await run();
       return {
         status: result.status,
         detail: result.detail,

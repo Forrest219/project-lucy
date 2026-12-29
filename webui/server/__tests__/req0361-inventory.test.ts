@@ -27,9 +27,11 @@ afterEach(async () => {
   if (root) await rm(root, { recursive: true, force: true });
 });
 it.each([
-  ["lucy_admin", "lucy-ops"],
-  ["system_catalog_explorer", "platform-telemetry"]
-])("retains the customized %s and all legacy subjects through T0–T6", async (builtin, telemetry) => {
+  ["lucy_admin", "lucy-ops", "fixed"],
+  ["lucy_admin", "lucy-ops", "wildcard"],
+  ["system_catalog_explorer", "platform-telemetry", "fixed"],
+  ["system_catalog_explorer", "platform-telemetry", "wildcard"]
+])("retains %s / %s (%s) and all legacy subjects through T0–T6", async (builtin, telemetry, variant) => {
   root = await mkdtemp(path.join(os.tmpdir(), "rts-inventory-"));
   vi.stubEnv("KTX_PROJECT_ROOT", root);
   vi.stubEnv("LUCY_CONTENT_ROOT", ".");
@@ -41,7 +43,8 @@ it.each([
   acl.resetEffectivePolicyForTests();
   const usage = { connection: telemetry, names: ["ops_calls"], schema: "main", row_access: "all" };
   const roles = {
-    [builtin]: fixed([ord, usage], ["a", telemetry]),
+    [builtin]: variant === "fixed" ? fixed([ord, usage], ["a", telemetry]) :
+      { permission_model_version: 2, allow: { tools, connections: ["*"], source_scope: "catalog_bound" } },
     fixed: fixed([ord]),
     wide: fixed([{ ...ord, names: ["orders", "refunds"] }]),
     follow: { permission_model_version: 2, allow: { tools, connections: ["a"], source_scope: "catalog_bound" } },
@@ -100,8 +103,10 @@ it.each([
       expect(id).not.toBe("disabled");
       const p = result.permissions;
       const business = !["ops", "usage"].includes(id);
-      expect(probes, id).toEqual([business, ["wide", "follow", "personal"].includes(id) && step >= 1 && step <= 4,
-        false, false, false, id === "usage" || id.startsWith("custom")]);
+      const wildcard = variant === "wildcard" && id.startsWith("custom");
+      expect(probes, id).toEqual([business, (wildcard || ["wide", "follow", "personal"].includes(id)) && step >= 1 && step <= 4,
+        false, wildcard && step >= 3 && step <= 5, wildcard && step >= 4,
+        id === "usage" || (variant === "fixed" && id.startsWith("custom"))]);
       if (id === "ops") expect(p.opsTools.length).toBeGreaterThan(0);
       if (["personal", "east", "west", "both"].includes(id)) expect(JSON.stringify(p.finalRowsBySource)).toContain(id === "west" ? "West" : "East");
       records.push({ step, id, probes, tools: p.tools, ops: p.opsTools, rows: p.finalRowsBySource,
@@ -109,6 +114,6 @@ it.each([
     }
   }
   expect(records.length).toBe(7 * 23);
-  if (process.env.RTS_INVENTORY_OUT) await writeFile(path.join(process.env.RTS_INVENTORY_OUT, builtin + ".json"), JSON.stringify({ records, decisions }));
+  if (process.env.RTS_INVENTORY_OUT) await writeFile(path.join(process.env.RTS_INVENTORY_OUT, builtin + (variant === "fixed" ? "" : "-wildcard") + ".json"), JSON.stringify({ records, decisions }));
   acl.resetEffectivePolicyForTests();
 }, 30000);

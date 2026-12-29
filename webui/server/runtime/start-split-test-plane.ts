@@ -1,3 +1,4 @@
+import { createCatalogReloadHandlers, withProxyCatalogReload } from "./split-catalog-reload.js";
 import { guardRecoveryJob } from "../recovery/guard-job.js";
 import { randomUUID } from "node:crypto";
 import { lstat } from "node:fs/promises";
@@ -257,6 +258,7 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
   const started = await startControlPlane({
     createApp: () => buildServer({
       splitReadOnlyTest: true, controlAdmissionPaused, splitWalRoleWrite,
+      catalogReload: splitWalWrite ? withProxyCatalogReload(proxyGuardClient) : undefined,
       splitWalWrite: splitWalWrite?.ports, hivePublicationRuntime: splitWalWrite?.ops, accessWriteStatusWalLookup: walReceiptSource,
       rowPolicyPreviewAuthority: walRoles && (async () => {
         const read = await walRoles.readSnapshot();
@@ -412,6 +414,7 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
   const peer = await createUdsIpcServer({
     socketPath: path.join(ipcDirectory, "proxy.sock"),
     handlers: {
+      ...(usesWalWriteProfile() ? createCatalogReloadHandlers() : {}),
       ...createAccessGuardHandlers({
         dataPlaneEpoch: epoch,
         readDurableState: (identity) => dataPlane.readGuardState(identity),
