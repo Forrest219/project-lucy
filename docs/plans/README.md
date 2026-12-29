@@ -8,6 +8,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [企业 OIDC 与 MCP OAuth 授权](lucy-20261229-enterprise-oauth-plan.md) | REQ-0362 · v0.50.0 核心规划 · [Spec](../specs/lucy-20261229-enterprise-oauth-spec.md) · [终审](../reviews/2026-12-29-enterprise-oauth-final-review.md) · S2，未授权开发 |
 | [作者套件离线质量计划](lucy-20261229-author-quality-plan.md) | REQ-0360 · 目标版本 v0.45.1 · [合同](../specs/lucy-20261229-author-quality-spec.md) |
 | [MCP 目录补修 Plan](lucy-20261229-catalog-filter-and-cursor-plan.md) | REQ-0252 · v0.45.1 · S2｜终稿已确权，未授权开发 · [正文](../backlog/entries/REQ-0252-mcp-tool-registry-and-compatibility.md) · [Spec](../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) · [UAT](../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md) |
 | [空结果时按当前可见字段提示核对筛选维度 Plan](lucy-20261229-empty-result-field-guidance-plan.md) | REQ-0356 · 目标版本 v0.45.1 · S2｜终稿已确权，未授权开发 · [需求正文](../backlog/entries/REQ-0356-empty-result-field-guidance.md) · [Spec](../specs/lucy-20261229-empty-result-field-guidance-spec.md) · [UAT](../qa/uat/suites/req0356-empty-result-field-guidance/suite.md) |
