@@ -4,6 +4,8 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 > 非单功能施工计划的治理／方向／路线图／作战进度板文档请放入 [`docs/roadmap/`](../roadmap/README.md)，不要放进本目录。
 
+[v0.45.1 自主问数专题开发顺序与交接条件](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#sequence) · [五项联合复核](../reviews/2026-12-29-agent-inquiry-v0451-joint-review.md)
+
 | Plan | Purpose |
 |---|---|
 | [MCP 目录补修 Plan](lucy-20261229-catalog-filter-and-cursor-plan.md) | REQ-0252 · v0.45.1 · S2｜终稿已确权，未授权开发 · [正文](../backlog/entries/REQ-0252-mcp-tool-registry-and-compatibility.md) · [Spec](../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) · [UAT](../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md) |
