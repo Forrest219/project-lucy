@@ -4746,7 +4746,16 @@ async function buildRoleAwareInstructionsUntimed(
     const catalogSpan = currentTrace()?.start("catalog_resolve", buildSpan);
     if (catalogSpan) work?.openSpans.push(catalogSpan);
     // §2.2：握手只消费四元组与示例；描述／grain 增强移出应答路径（独立 lucy_catalog 仍走完整合同）。
-    const catalog = await lucyCatalog(identity, { enrichDescriptions: false, signal: work?.signal });
+    const { hideBegin, visibleTools } = await resolveInstructionsVisibility(identity, sessionId, work);
+    throwIfInstructionsWorkAborted(work);
+    // A source known to the query channel alone must not become a discovery
+    // suggestion through Visible Scope, examples or starter questions.
+    const channel = visibleTools.has("lucy_catalog")
+      ? visibleTools.has("kx_catalog") ? "canonical" : "lucy_catalog"
+      : visibleTools.has("kx_catalog") ? "kx_catalog" : undefined;
+    const catalog = channel
+      ? await lucyCatalog(identity, { channel, enrichDescriptions: false, signal: work?.signal })
+      : { sources: [], connections: [], examples: [] };
     catalogSpan?.end({ status: "ok", reasonCode: "allowed" });
     let accessibleSkills: SkillDiscoveryAsset[] = [];
     const skillsSpan = currentTrace()?.start("skills_load", buildSpan);
@@ -4771,16 +4780,8 @@ async function buildRoleAwareInstructionsUntimed(
     }
     throwIfInstructionsWorkAborted(work);
 
-    let preResolvedVisibility: Awaited<ReturnType<typeof resolveInstructionsVisibility>> | undefined;
-    if (catalog.connections.length === 0 && catalog.sources.length === 0 && accessibleSkills.length === 0) {
-      preResolvedVisibility = await resolveInstructionsVisibility(identity, sessionId, work);
-      throwIfInstructionsWorkAborted(work);
-      // Empty catalogue: preserve legacy md fallback unless this identity actually has a starter/discovery surface,
-      // in which case the dynamic instructions carry the explicit no-visible-data guidance.
-      if (!hasStarterPromptAccess(preResolvedVisibility.visibleTools) && accessibleSkills.length === 0) return fallback();
-    }
-    const { hideBegin, visibleTools } = preResolvedVisibility ?? await resolveInstructionsVisibility(identity, sessionId, work);
-    throwIfInstructionsWorkAborted(work);
+    if (!catalog.connections.length && !catalog.sources.length && !accessibleSkills.length &&
+        !hasStarterPromptAccess(visibleTools)) return fallback();
     const catalogTool = visibleTools.has("lucy_catalog")
       ? "`lucy_catalog`"
       : visibleTools.has("kx_catalog")
