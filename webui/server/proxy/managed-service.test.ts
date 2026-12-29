@@ -186,9 +186,12 @@ it("starts the managed reader only with a registered installation and drains it 
     service?.proxy.close();
     service?.managedProxy?.close();
     await service?.app.close();
+    const { readAuditWriteHealth } = await import("./audit-write-health.js");
+    await vi.waitFor(() => expect(readAuditWriteHealth().pendingWrites).toBe(0));
+    (await import("./audit.js")).closeAuditDb();
     (await import("../security/instance.js")).closeSecurityStore();
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
-    await rm(root,{recursive:true,force:true});
+    await rm(root,{recursive:true,force:true,maxRetries:3});
   }
 }, 30000);

@@ -6813,21 +6813,29 @@ export async function authorizeAndRewrite(
         return { allowed: false, reason: `explicit_table_required:${table}` };
       }
     }
+    const requestedConnection = argsRecord && typeof argsRecord === "object" && !Array.isArray(argsRecord)
+      ? firstString(argsRecord, ["connectionId", "connection_id", "connection", "database"])
+      : undefined;
+    const objectDenial = () => {
+      if (!sourceMap || allowedTables.includes("*")) return;
+      for (const table of requested) {
+        const reason = capabilityDenyReason(toolName, table, resolved.permissions, sourceMap, requestedConnection);
+        if (reason) return reason;
+      }
+    };
     // REQ-030-012 / D20／D24 — 对象授权已全部通过后：查数面字段暴露（含 tables:["*"]）。
     // 通配表权限仍须做暴露检查；越权路径已在上方 return 原 ACL 码。
     // 插入点：行策略 protectedSources 提前 return 之前；禁止全局化 validateProtectedLucyQueryArgs。
-    if (toolName === "lucy_query" || toolName === "lucy_explain_query") {
+    const queryExposure = toolName === "lucy_query" || toolName === "lucy_explain_query";
+    if (queryExposure) {
       const lookup = sourceMapLookup(sourceMap);
       // REQ-0137 §3.5.3 rows 6/7/9 — when the request touches a FinalRows-scoped
       // source, filters / measures[].expr are judged by the RLS guard so hidden
       // and unknown columns share one rejection code; exposure still runs for
       // every other carrier and still fails closed when the ledger is unavailable.
-      const exposureRecord = args && typeof args === "object" && !Array.isArray(args)
-        ? (args as Record<string, unknown>)
-        : {};
-      const exposureConnection = firstString(exposureRecord, [
-        "connectionId", "connection_id", "connection", "database"
-      ]);
+      // An unknown join is an object denial regardless of field trimming.
+      const reason = objectDenial();
+      if (reason) return { allowed: false, reason };
       const effectiveSourceMap = sourceMap ?? runtime.sourceMap;
       const protectedSourceNames: string[] = [];
       for (const table of requested) {
@@ -6836,7 +6844,7 @@ export async function authorizeAndRewrite(
           table,
           resolved.permissions,
           effectiveSourceMap,
-          exposureConnection
+          requestedConnection
         );
         if (!capability) continue;
         const finalRows = lookupFinalRows(
@@ -6927,11 +6935,8 @@ export async function authorizeAndRewrite(
     }
 
     if (!allowedTables.includes("*") && sourceMap) {
-      const requestedConnection = argsRecord && typeof argsRecord === "object" && !Array.isArray(argsRecord)
-        ? firstString(argsRecord, ["connectionId", "connection_id", "connection", "database"])
-        : undefined;
-      for (const table of requested) {
-        const reason = capabilityDenyReason(toolName, table, resolved.permissions, sourceMap, requestedConnection);
+      if (!queryExposure) {
+        const reason = objectDenial();
         if (reason) return { allowed: false, reason };
       }
 

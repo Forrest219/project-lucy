@@ -218,7 +218,13 @@ describe("SC-10b — ops_tokens (A,label)=1 (B,label)=2", () => {
     await rm(root, { recursive: true, force: true });
   });
 
-  it("同 label 跨 Agent 分别计 1 与 2", async () => {
+  it.each(["ok", "unavailable"] as const)("同 label 跨 Agent 分别计 1 与 2 (%s)", async state => {
+    const provider = stubEmptyAccessMapProvider();
+    if (state === "ok") {
+      const grant = await provider.loadGrantSide();
+      provider.loadGrantSide = async () => ({ ...grant, state, problem: null });
+    }
+    const loadAccessSide = vi.spyOn(provider, "loadAccessSide");
     const bound = await rebuildGovernanceSnapshotAtomic(db, {
       window: {
         startIso: "2026-10-01T00:00:00.000Z",
@@ -235,8 +241,12 @@ describe("SC-10b — ops_tokens (A,label)=1 (B,label)=2", () => {
         capabilityDigest: "v1"
       },
       projectRoot: root,
-      accessMapProvider: stubEmptyAccessMapProvider()
+      accessMapProvider: provider
     });
+    expect(loadAccessSide).toHaveBeenCalledTimes(1);
+    expect(loadAccessSide).toHaveBeenCalledWith(expect.objectContaining({
+      trust: "confirmed", tokenLabel: null, inquiryKind: "management", accessGrade: "exclude_connect"
+    }));
     const rows = db
       .prepare(
         `SELECT agent_id, token_label, call_count FROM ops_tokens
