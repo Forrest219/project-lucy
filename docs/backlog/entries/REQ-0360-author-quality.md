@@ -1,6 +1,8 @@
 # REQ-0360 语义作者套件离线质量审查与业务规程生成
 
-[需求池](../README.md) · [工程验收](../../reviews/2026-12-29-req0360-author-quality.md) · P1 工程维护，目标版本未定。[Spec](../../specs/lucy-20261229-author-quality-spec.md) · [Plan](../../plans/lucy-20261229-author-quality-plan.md)
+[需求池](../README.md) · [工程验收](../../reviews/2026-12-29-req0360-author-quality.md) · P1 工程维护，目标版本 [v0.45.1](../../releases/v0.45.1-scope.md)。[Spec](../../specs/lucy-20261229-author-quality-spec.md) · [Plan](../../plans/lucy-20261229-author-quality-plan.md)
+
+2026-12-29 委托人指定本次六项作者工具升级随 v0.45.1 规划。作者修订号独立于 Lucy 产品版本，原离线验收范围不变。
 
 ## 来源与背景
 

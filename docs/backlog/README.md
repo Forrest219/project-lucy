@@ -79,7 +79,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
-| REQ-0360 | — | 工程维护 | P1 | 语义作者套件离线质量审查与业务规程生成 | S5｜ | — | [正文](entries/REQ-0360-author-quality.md) · [Spec](../specs/lucy-20261229-author-quality-spec.md) · [Plan](../plans/lucy-20261229-author-quality-plan.md) |
+| REQ-0360 | — | 工程维护 | P1 | 语义作者套件离线质量审查与业务规程生成 | S5｜ | v0.45.1 | [正文](entries/REQ-0360-author-quality.md) · [Spec](../specs/lucy-20261229-author-quality-spec.md) · [Plan](../plans/lucy-20261229-author-quality-plan.md) |
 | REQ-0343 | — | 事故修复 | P0（现网复发风险，不入既有核心分母；上线版本待定） | 语义源单表故障隔离（坏表不影响同连接健康表） | S1｜ | — | [正文](entries/REQ-0343-source-fault-isolation.md) · [Spec](../specs/lucy-20261228-source-fault-isolation-spec.md) · [Plan](../plans/lucy-20261228-source-fault-isolation-plan.md) |
 | REQ-0342 | — | 需求 | 待评估（不入既有核心分母） | 数据加工统一入口、产品详情与跨系统日志追踪（暂缓开发） | S5｜ | — | [正文](entries/REQ-0342-modeling-ui.md) · [Spec](../specs/lucy-20261228-modeling-observation-spec.md) · [Plan](../plans/lucy-20261228-modeling-observation-plan.md) · [UAT](../qa/uat/suites/req0342-modeling-observation/suite.md) · [设计方案](../design/design-2026-12-28-modeling-ui.md) · [独立终审](../reviews/2026-12-28-req0342-spec011-joint-review.md) |
 | REQ-0337 | — | 工程治理 | P1（测试夹具，不入核心分母） | 审计测试临时会话目录清理与失败诊断 | S5｜ | — | [正文](entries/REQ-0337-audit-fixture-cleanup.md) · [Spec](../specs/lucy-20261228-audit-fixture-cleanup-spec.md) · [Plan](../plans/lucy-20261228-audit-fixture-cleanup-plan.md) · [工程验收](../reviews/2026-12-28-req0337-independent-review.md) |

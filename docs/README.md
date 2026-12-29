@@ -2,7 +2,7 @@
 
 客户镜像与离线交付：[统一出包 SOP](runbooks/lucy-customer-image-delivery-sop.md) · [逐批执行清单](runbooks/lucy-customer-image-delivery-checklist.md) · [自动化入口](../scripts/release/delivery.py)。
 
-- REQ-0360 · [语义作者离线质量合同](specs/lucy-20261229-author-quality-spec.md) · [计划](plans/lucy-20261229-author-quality-plan.md)
+- REQ-0360 · [v0.45.1](releases/v0.45.1-scope.md) · [语义作者离线质量合同](specs/lucy-20261229-author-quality-spec.md) · [计划](plans/lucy-20261229-author-quality-plan.md)
 - [上游只读 API 直连与 MCP 问数 Spec](specs/lucy-20261227-api-source-mcp-spec.md) · REQ-0207 · v0.47.0 核心候选 · S4.2｜UAT 返工 · [S2 终审](reviews/2026-12-27-req0207-api-source-mcp-s2-review.md) · [需求](backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md) · [Plan](plans/lucy-20261227-api-source-mcp-plan.md) · [UAT](qa/uat/suites/api-source-mcp/suite.md) · [跑次](qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-segments.md)
 - REQ-0343 · 语义源单表故障隔离（坏表不影响同连接健康表） · 事故修复 P0（不入核心分母，目标版本 `—`）· S1｜v0.1-draft，待独立评审与终稿确权；未授权实现。[需求](backlog/entries/REQ-0343-source-fault-isolation.md) · [Spec](specs/lucy-20261228-source-fault-isolation-spec.md) · [Plan](plans/lucy-20261228-source-fault-isolation-plan.md)
 - REQ-0338 · 读取来源失败时的确定性快速失败 · S5｜P2，功能合同已收口 · [验收](qa/uat/suites/req0338-read-source-fastfail/runs/2026-12-28-lean-mcp/report.md) · [需求](backlog/entries/REQ-0338-read-source-fastfail.md) · [Spec](specs/lucy-20261228-req0338-read-source-fastfail-spec.md)

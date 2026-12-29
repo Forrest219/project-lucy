@@ -6,6 +6,8 @@
 | 稳定 ID | [REQ-0360](../backlog/entries/REQ-0360-author-quality.md) |
 | 阶段 | S5 |
 | 状态 | S5｜2026-12-29 仅离线工程合同已收口，SC-01～05 [独立终审与工程验收](../reviews/2026-12-29-req0360-author-quality.md) |
+| 目标版本 | v0.45.1 |
+| 版本依据 | 2026-12-29 委托人指定，[范围单](../releases/v0.45.1-scope.md) |
 | 授权边界 | 2026-12-29 委托人批准升级，仅仓内作者、离线审查脚本、脱敏示例和验证，禁止改 Lucy 运行时、现场或发包 |
 | 台账号 | 无 |
 | 配对 Plan | [实施计划](../plans/lucy-20261229-author-quality-plan.md) |

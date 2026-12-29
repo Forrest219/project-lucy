@@ -27,6 +27,8 @@
 
 ## 文件
 
+- [v0.45.1 范围草案](v0.45.1-scope.md) · 语义作者套件离线升级，尚未开线。
+
 - [v0.42.3 台账](v0.42.3.json) · [标签范围](https://github.com/Forrest219/project-lucy/blob/cdca3651794ff2c2c7f34adbfc78cc33eed8def6/docs/releases/v0.42.3-scope.md) · [切线与门禁](../reviews/2026-12-15-req0275-cutover.md)
 
 - [v0.42.0-hezhou-regression-checklist.md](v0.42.0-hezhou-regression-checklist.md) — 委托人指定的0.42必需发布门禁，47原题＋20横向；全通过或逐项明确审批方可放行。本轮本地UAT已FAIL，[结果](../qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/report.md)。预tag正式gate仍notExecuted，另列localVerification.failed，不伪造CI run；格式lint不代表放行。
