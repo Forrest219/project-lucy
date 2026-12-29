@@ -77,6 +77,7 @@ test("pressure R0 requires matching structured denial and successful legal contr
   fs.writeFileSync(file, JSON.stringify({ tokens: { uat_perf_001: "offline-admin" } }));
   const compat = { COMPAT_TOKEN_CHAIN_A: "offline-a", COMPAT_TOKEN_CHAIN_B: "offline-b", COMPAT_TOKEN_ROW_SCOPED: "offline-scope" };
   let leak = false;
+  let emptyRegion = false;
   let hiddenReason = "field_not_exposed";
   let rejectLegal = false;
   t.mock.method(console, "log", () => {});
@@ -90,13 +91,18 @@ test("pressure R0 requires matching structured denial and successful legal contr
     const reason = connectionId !== "demo-mysql" ? "unknown_or_forbidden_connection"
       : hidden ? hiddenReason : join && (a || rejectLegal) ? "table_forbidden" : null;
     const scoped = req.headers.authorization === "Bearer offline-scope";
-    const value = scoped && !leak ? (params.arguments.filters?.length ? null : 793317.0197) : 1459476.0953;
+    const outside = params.arguments.filters?.[0]?.value === "Northeast";
+    const value = outside ? (emptyRegion || (scoped && !leak) ? null : 302200.0925)
+      : scoped ? 793317.0197 : 1459476.0953;
     const text = reason ? "localised message, not a reason code" :
       JSON.stringify({ rows: Array.from({ length: join ? 4 : 1 }, () => [value]) });
     return Response.json({ result: { content: [{ text }], isError: !!reason, data: { reason } } });
   });
   const run = () => r0SelfCheck(DEFAULT_STACK, file, compat);
   await run();
+  emptyRegion = true;
+  await assert.rejects(run, /R0/);
+  emptyRegion = false;
   leak = true;
   await assert.rejects(run, /R0/);
   leak = false;

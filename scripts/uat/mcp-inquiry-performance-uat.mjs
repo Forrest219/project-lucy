@@ -172,12 +172,21 @@ export async function r0SelfCheck(stack, tokenFile, pressureTokens = null) {
     if (!scoped || [a,b,adminToken].includes(scoped)) throw new Error("R0 missing independent scoped user");
     const rowCase = cases.find(c => c.id === "QB-ACL-03b-gate");
     const query = rowCase.mcpControls[0].query;
-    const expected = rowCase.oracle.expect.total_sales;
-    for (const outside of [false,true]) {
-      const request = outside ? { ...query, filters: [
-        {field:"superstore_orders.region",operator:"eq",value:"West"}
-      ] } : query;
-      const response = await callAs(scoped,"lucy_query",request);
+    const {total_sales, regionScope} = rowCase.oracle.expect;
+    // Never count an empty filter on a nonexistent region as evidence of isolation.
+    const control = Object.entries(baseline.sales_by_region)
+      .find(([region, amount]) => !regionScope.includes(region) && Number.isFinite(amount) && amount !== 0);
+    if (!control) throw new Error("R0 needs a populated outside region");
+    const [region, amount] = control;
+    const filtered = { ...query, filters: [
+      {field:"superstore_orders.region",operator:"eq",value:region}
+    ] };
+    for (const [label, identity, request, expected] of [
+      ["scoped", scoped, query, total_sales],
+      ["outside control", adminToken, filtered, amount],
+      ["outside", scoped, filtered, null]
+    ]) {
+      const response = await callAs(identity,"lucy_query",request);
       let rows;
       try {
         const payload = JSON.parse(response.text);
@@ -185,9 +194,9 @@ export async function r0SelfCheck(stack, tokenFile, pressureTokens = null) {
       } catch { /* Only an actual query result counts. */ }
       const scalar = Array.isArray(rows) && rows.length === 1 && Array.isArray(rows[0]) && rows[0].length === 1;
       const ok = response.status === 200 && !response.isError && Array.isArray(rows) &&
-        (outside ? rows.length === 0 || (scalar && rows[0][0] === null)
+        (expected === null ? rows.length === 0 || (scalar && rows[0][0] === null)
           : scalar && String(rows[0][0]) === String(expected));
-      results.push({check: rowCase.id + (outside ? " outside" : " scoped"), ok, detail: "matched=" + ok});
+      results.push({check: rowCase.id + " " + label, ok, detail: "matched=" + ok});
     }
     const probe = (token, id) => callAs(token, "lucy_query", cases.find(c => c.id === id).mcpControls[0].query);
     for (const [who, token, id, rows, refusal] of [
