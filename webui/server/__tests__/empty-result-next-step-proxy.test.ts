@@ -416,7 +416,7 @@ describe("empty-result next_step proxy", () => {
       result: emptyPayload(),
       requestId: "canonical-recovery"
     });
-    expect(parsed.result?._meta?.lucy?.next_step?.next_tools).toEqual(["data_schema_get"]);
+    expect(parsed.result?._meta?.lucy?.next_step).toMatchObject({ next_tools: ["data_schema_get"] });
   });
 
   it("SC-11 非空结果无 next_step；P0-4 可核对块与业务字段共存", async () => {
