@@ -219,6 +219,7 @@ export function currentAuthEpoch(): number {
 
 export function bumpAuthEpoch(): void {
   authEpoch += 1;
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("observation-auth-reset"));
   clearDisplayInfo();
 }
 

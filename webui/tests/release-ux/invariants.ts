@@ -62,6 +62,26 @@ export function headerActionViolation(count: number | null): string | null {
   return `page header has ${count} visible actions`;
 }
 
+// Read the rendered slot, including values produced by nested or imported
+// components. Do not expose badge contents in the failure message.
+export function headerBadgeViolation(badges: string[] | null): string | null {
+  if (badges === null) return null;
+  if (!badges.length) return "empty page header badge row";
+  for (const badge of badges) {
+    const text = badge.trim();
+    if (!text || /^[·|•]+$/.test(text)) return "empty page header badge";
+    for (const token of text.match(/[A-Za-z][A-Za-z0-9_+.-]*(?:\/[A-Za-z0-9_+.-]+)+|\b(?:UTC|GMT)\b/g) ?? []) {
+      try {
+        new Intl.DateTimeFormat("en", { timeZone: token });
+        return "page header badge contains a timezone";
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error; // e.g. an ordinary project path is allowed
+      }
+    }
+  }
+  return null;
+}
+
 export function pageHeaderViolation(present: boolean): string | null {
   if (present) return null;
   return "sidebar page is missing page-header";

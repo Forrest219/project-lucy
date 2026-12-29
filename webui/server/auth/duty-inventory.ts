@@ -196,6 +196,14 @@ export const dutyInventory = {
     "PUT /api/metrics/:id"
   ],
   "instance": [
+    "GET /api/admin/data-modeling/observe/capabilities",
+    "GET /api/admin/data-modeling/observe/scope",
+    "GET /api/admin/data-modeling/observe/system",
+    "GET /api/admin/data-modeling/observe/products",
+    "GET /api/admin/data-modeling/observe/products/:product_id",
+    "GET /api/admin/data-modeling/observe/runs",
+    "GET /api/admin/data-modeling/observe/runs/:run_id",
+    "GET /api/admin/data-modeling/observe/runs/:run_id/tasks/:task_id/attempts/:attempt/logs",
     "GET /api/admin/audit",
     "GET /api/admin/audit/:id/effective-association",
     "GET /api/admin/audit/:id/sources",

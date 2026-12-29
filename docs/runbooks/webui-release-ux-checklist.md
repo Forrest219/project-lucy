@@ -61,6 +61,8 @@
 | 运维步骤 | `/admin/ops-steps` |
 | 连接概览 | `/connections` |
 | 启用表范围 | `/connections/enabled-tables` |
+| 数据产品与产品详情 | `/modeling/products`、`/modeling/products/:productId` |
+| 加工运行与运行详情 | `/modeling/runs`、`/modeling/runs/:runId` |
 | 语义资产 | `/catalog` |
 | 表编辑器 | `/catalog/:conn/:schema/:table` |
 | 业务 Wiki 目录 | `/wiki` |
