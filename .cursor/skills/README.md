@@ -22,7 +22,9 @@
 | `moji-intl-weekly-brief` | 墨迹国际化近 7 日经营周报（本地 Markdown） |
 | `moji-intl-ops-dashboard` | 墨迹国际化近 7 日经营看板（JSON → 静态 HTML） |
 
-### 离线试用（20261229.7）
+### 离线试用（20261229.8）
+
+宿主验收先做[连接隔离与轨迹核对](lucy-semantic-reviewer/references/host-isolation.md)。有效连接或身份范围无法确认时停止发题。仅核对离线草稿无需连接。
 
 存量改动前先按[备份、恢复和分权验收](lucy-semantic-reviewer/references/recovery.md)另存原件。需要回退、检查说明能否被不同身份读取或验证实际问答时，按该文核对全过程。仅问数时无需运行作者工具。
 

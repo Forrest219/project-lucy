@@ -6,7 +6,7 @@ description: >-
   口径文档、playbook.md、wiki/global, or document metric definitions and
   pitfalls for Lucy Agent retrieval.
 metadata:
-  authoring_revision: "20261229.7"
+  authoring_revision: "20261229.8"
   lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---

@@ -6,7 +6,7 @@ description: >-
   when the user asks to 生成 eval、评测集、回归 case、quiz cases, or turn a
   business Q&A doc into Lucy evals paired with semantic/wiki assets.
 metadata:
-  authoring_revision: "20261229.7"
+  authoring_revision: "20261229.8"
   lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---
@@ -87,3 +87,5 @@ metadata:
 见 [case-template.md](references/case-template.md)。对齐仓库现有 `evals/*/eval/*-eval-cases.yaml` 风格；包含 `skill_version`（可用 `v0.1`）。
 
 确实依赖业务 Wiki 的题才填 `context_required.keys`；简单查数题不强加上下文依赖。语法/parser 接受、工具调用成功与业务断言通过分列；需要查数的断言必须有成功 tool_result 和独立真值，Agent 正常退出或自称取完不代表 PASS。
+
+自然问答对照按[宿主隔离步骤](../lucy-semantic-reviewer/references/host-isolation.md)分身份执行。固定原问题，新开会话，变更前后分别记核心答案、额外断言、权限、错误请求、每题全部工具调用与预检成本。明示携带业务摘录与宿主自动读取分组。

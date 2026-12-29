@@ -77,3 +77,10 @@ test('recovery verifies rollback scope and recorded per-role MCP results', () =>
   assert.equal(result.status, 0, result.stderr + result.stdout);
   assert.match(result.stderr, /Ran [1-9]\d* tests/);
 });
+
+test('isolated host checks reject mixed profiles and missing MCP evidence', () => {
+  const result = spawnSync('python3', ['-B', 'scripts/authoring-skills/test_host_guard.py'],
+    {cwd: root, encoding: 'utf8'});
+  assert.equal(result.status, 0, result.stderr + result.stdout);
+  assert.match(result.stderr, /Ran [1-9]\d* tests/);
+});

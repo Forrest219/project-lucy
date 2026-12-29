@@ -2,11 +2,13 @@
 name: lucy-semantic-reviewer
 description: 离线备份既有语义、生成回退预览、核对分权 MCP 读回结果及存量说明补丁，检查预览、关联和权限漂移，审查 Lucy 已有语义 YAML 或新候选，找出占位释义、关键规则不符及新业务 Skill 草稿引用问题。适用于排查错选来源、单位混淆或评估生成质量。
 metadata:
-  authoring_revision: "20261229.7"
+  authoring_revision: "20261229.8"
   runtime_compatibility: "pending-verification"
 ---
 
 # Lucy 语义审查
+
+宿主验收先做[连接隔离与轨迹核对](references/host-isolation.md)。有效连接或身份范围无法确认时停止发题。仅核对离线草稿无需连接。
 
 存量改动前先按[备份、恢复和分权验收](references/recovery.md)另存原件。需要回退、检查说明能否被不同身份读取或验证实际问答时，按该文核对全过程。仅问数时无需运行作者工具。
 
