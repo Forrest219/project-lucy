@@ -213,7 +213,10 @@ describe("REQ-0356 SC-02 普通零行提示仅允许有唯一明示映射时点�
     })!;
     expect(step.suggestions).toHaveLength(3);
     expect(step.suggestions[0]).toContain(item.field);
-    expect(step.suggestions[0]).toMatch(/不列举其他列.*不自动改查.*同权同版.*唯一可见可筛选字段/);
+    expect(step.suggestions[0]).toMatch(/先核对原字段描述/);
+    expect(step.suggestions[0]).toMatch(/同权同版且明确指向唯一可见可筛选列时，才可点名该替代字段/);
+    expect(step.suggestions[0]).toMatch(/没有明确映射或存在多个候选时，只问原字段用途，不列举或转述其他列/);
+    expect(step.suggestions[0]).toMatch(/不自动改查/);
     expect(step.suggestions.join(" ")).not.toMatch(/external_name|公司|产品线|日期/);
     expect(JSON.stringify(step)).not.toContain("private");
   });

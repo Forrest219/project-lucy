@@ -247,6 +247,10 @@ it.each(["alias", "canonical"])("REQ-0359 SC-05 shows clarification before a que
       expect(tool, name).toBeDefined();
       expect(tool?.description, name).toMatch(/找值.*来源或维度不明确.*澄清/);
       expect(tool?.description, name).toMatch(/确认前不得.*查业务行或枚举取值.*目标明确可直接/);
+      expect(tool?.description, name).toMatch(/找值前检查.*支持 filters.*所需字段是否可见/);
+      expect(tool?.description, name).toMatch(/缺少 filters 或所需编码不可见.*须说明缺口.*仅依据可见信息作答/);
+      expect(tool?.description, name).toMatch(/严禁无条件扫描.*其他字段猜码或跨源拼接/);
+      expect(tool?.description, name).toMatch(/mayHaveMore.*null.*不能证明取全或唯一/);
     }
     expect(byName.has("lucy_query")).toBe(false);
     expect(byName.has("lucy_catalog")).toBe(false);
