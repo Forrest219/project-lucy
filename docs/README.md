@@ -2,6 +2,7 @@
 
 客户镜像与离线交付：[统一出包 SOP](runbooks/lucy-customer-image-delivery-sop.md) · [逐批执行清单](runbooks/lucy-customer-image-delivery-checklist.md) · [自动化入口](../scripts/release/delivery.py)。
 
+- REQ-0344 · S3｜外部加工批次的受控发布与问数 · [需求](backlog/entries/REQ-0344-managed-batch-consumption.md) · [Spec](specs/lucy-20261228-managed-batch-consumption-spec.md) · [Plan](plans/lucy-20261228-managed-batch-consumption-plan.md) · [验收](qa/uat/suites/req0344-managed-batch-consumption/suite.md)
 - [上游只读 API 直连与 MCP 问数 Spec](specs/lucy-20261227-api-source-mcp-spec.md) · REQ-0207 · v0.47.0 核心候选 · S4.2｜UAT 返工 · [S2 终审](reviews/2026-12-27-req0207-api-source-mcp-s2-review.md) · [需求](backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md) · [Plan](plans/lucy-20261227-api-source-mcp-plan.md) · [UAT](qa/uat/suites/api-source-mcp/suite.md) · [跑次](qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-segments.md)
 - REQ-0338 · 读取来源失败时的确定性快速失败 · S5｜P2，功能合同已收口 · [验收](qa/uat/suites/req0338-read-source-fastfail/runs/2026-12-28-lean-mcp/report.md) · [需求](backlog/entries/REQ-0338-read-source-fastfail.md) · [Spec](specs/lucy-20261228-req0338-read-source-fastfail-spec.md)
 - REQ-0337 · 审计测试临时会话目录清理与失败诊断 · S5｜v1.0 SC-01～05 通过，2026-12-28 工程合同已收口。[工程验收](reviews/2026-12-28-req0337-independent-review.md) · [Spec](specs/lucy-20261228-audit-fixture-cleanup-spec.md) · [Plan](plans/lucy-20261228-audit-fixture-cleanup-plan.md)

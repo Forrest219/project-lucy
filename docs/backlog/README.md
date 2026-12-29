@@ -63,6 +63,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0344 | — | 需求 | P1（建议，不入既有核心分母） | 外部加工批次的受控发布与问数 | S3｜ | — | [正文](entries/REQ-0344-managed-batch-consumption.md) · [Spec](../specs/lucy-20261228-managed-batch-consumption-spec.md) · [Plan](../plans/lucy-20261228-managed-batch-consumption-plan.md) |
 | REQ-0337 | — | 工程治理 | P1（测试夹具，不入核心分母） | 审计测试临时会话目录清理与失败诊断 | S5｜ | — | [正文](entries/REQ-0337-audit-fixture-cleanup.md) · [Spec](../specs/lucy-20261228-audit-fixture-cleanup-spec.md) · [Plan](../plans/lucy-20261228-audit-fixture-cleanup-plan.md) · [工程验收](../reviews/2026-12-28-req0337-independent-review.md) |
 | REQ-0334 | — | 工程治理 | P1（建议，跨版本工程治理，不入既有核心分母） | 核心总纲纳入全局开发规范与持续校验 | S5｜ | — | [正文](entries/REQ-0334-core-standards.md) · [Spec](../specs/lucy-20261228-core-standards-spec.md) · [Plan](../plans/lucy-20261228-core-standards-plan.md) · [独立终审](../reviews/2026-12-28-req0334-s2-independent-review.md) · [工程验收](../reviews/2026-12-28-req0334-engineering-acceptance.md) |
 | REQ-0332 | — | 需求 | P1（暂缓开发，不入既有核心分母） | 版本轴候选号、晋级与交付追溯（暂缓开发） | S1｜ | — | [正文](entries/REQ-0332-version-axis-candidate-delivery.md) · [Spec](../specs/lucy-20261227-version-axis-candidate-delivery-spec.md) · [Plan](../plans/lucy-20261227-version-axis-candidate-delivery-plan.md) · [UAT](../qa/uat/suites/req0332-version-axis-candidate/suite.md)（NOT RUN）。自 REQ-030-072 第二阶段拆出；重启须重新终稿确权与开发授权 |
