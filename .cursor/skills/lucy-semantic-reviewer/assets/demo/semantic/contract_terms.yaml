@@ -1,0 +1,20 @@
+name: contract_terms
+table: demo.contract_terms
+descriptions:
+  db: 按渠道、模型版本及条款起始日查合同约定，不证明已执行或已结算。
+grain: [channel, model, starts]
+columns:
+  - name: channel
+    type: string
+    descriptions: {db: 服务渠道标识。短名只找候选，确认后用完整值。}
+  - name: model
+    type: string
+    descriptions: {db: 内部模型全名，保留版本与区域后缀。}
+  - name: starts
+    type: time
+    descriptions: {db: 条款起始日，按业务日判断，另核对终止与日内限制。}
+  - name: rate
+    type: number
+    descriptions: {db: 合同支付比例，0.8 表示八折。空值表示未知。}
+measures:
+  - {name: row_count, expr: "count(1)", description: "行数：合同记录数"}

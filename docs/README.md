@@ -2,6 +2,7 @@
 
 客户镜像与离线交付：[统一出包 SOP](runbooks/lucy-customer-image-delivery-sop.md) · [逐批执行清单](runbooks/lucy-customer-image-delivery-checklist.md) · [自动化入口](../scripts/release/delivery.py)。
 
+- REQ-0360 · 目标版本 v0.45.1 · [语义作者离线质量合同](specs/lucy-20261229-author-quality-spec.md) · [计划](plans/lucy-20261229-author-quality-plan.md)
 - [Agent 自主问数专题方案](design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md) · REQ-0252 目录补修及 REQ-0356～0359 · [目标版本 v0.45.1](releases/v0.45.1-scope.md) · [五项联合复核](reviews/2026-12-29-agent-inquiry-v0451-joint-review.md) · [开发顺序](design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#sequence) · [联合验收](design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#joint-uat)。0356～0359 已完成 [S2 终审](reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md)，未授权开发。
 - REQ-0252 · MCP 目录补修 · v0.45.1 · [S2 独立终审](reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md) · [Spec](specs/lucy-20261229-catalog-filter-and-cursor-spec.md) · [Plan](plans/lucy-20261229-catalog-filter-and-cursor-plan.md) · [UAT](qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md)
 - REQ-0356 · 空结果时按当前可见字段提示核对筛选维度 · v0.45.1 · S2 · [Spec](specs/lucy-20261229-empty-result-field-guidance-spec.md) · [Plan](plans/lucy-20261229-empty-result-field-guidance-plan.md) · [UAT](qa/uat/suites/req0356-empty-result-field-guidance/suite.md)

@@ -1,0 +1,18 @@
+# 独立编制的合成字典。禁止套用于客户。
+contract_terms:
+  channel:
+    grade: A
+    evidence: 演示采购规则第 1 条
+    require: [服务渠道标识]
+    forbid: [即供应商, 即模型名]
+  rate:
+    grade: A
+    evidence: 演示采购规则第 2 条
+    require: [支付比例, 0.8 表示八折]
+    forbid: [单位为折, 0.8 折]
+active_prices:
+  discount:
+    grade: B
+    evidence: 演示台账字段字典第 3 条
+    require: [台账折数, 8 表示八折]
+    forbid: [单位为比例, 乘以十]

@@ -8,15 +8,19 @@ lucy_upload_<domain>/
   <schema>.yaml                      # Schema Manifest
   <source>.yaml                      # 每个 source 一个 overlay
   wiki/global/<playbook>.md          # 业务 Wiki
+  skills/domains/<domain>/<name>.skill.md  # 按需新建业务规程草稿
   evals/<domain>/eval/<domain>-eval-cases.yaml
 ```
+
+将独立依据、报告与原始快照保存在候选目录外。作者工具、密钥和审查材料不随业务资产上传。语义 lint 只扫描语义 YAML，不能把规则文件当作来源。零语义的独立 Wiki 可跳过前两步，省略不存在的来源。
 
 ## 导入 Lucy
 
 1. **连接**：`ktx.yaml` 已声明 connection + schema；表在 `enabled_tables`。
 2. **语义**：Publish Workbench 上传 Manifest + overlays → Dry-Run → 发布。
 3. **Wiki**（需要时）：打开 `/wiki`，上传 `wiki/global/*.md`，核对 `sl_refs` 和对象 `allowed_roles`；引用不授予权限，既有对象保留原 ACL 并按预检采用。
-4. **Eval**（需要时）：先按目标版本的 canonical parser 校验，再走实例现有导入入口；导入形状通过和 runner 业务断言通过分别记录。
+4. **业务 Skill**（需要时）：检查草稿、依赖和空授权。通过目标实例支持的管理流程单独审阅，授权和发布分别确认。禁止直接写入服务内容目录。
+5. **Eval**（需要时）：先按目标版本的 canonical parser 校验，再走实例现有导入入口；导入形状通过和 runner 业务断言通过分别记录。
 
 ## connection / sl_refs 格式
 
