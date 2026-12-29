@@ -11,6 +11,10 @@ import { getAccessConfig } from "../../proxy/identity.js";
 import { trustedActorFromRequest } from "../../security/request-actor.js";
 import { isDataModelingEnabled, resolveDataModelingEndpoint, type DataModelingConfigOptions } from "./config.js";
 import {
+  MANAGED_BATCH_APPROVAL_BARRIER_CODE,
+  isManagedBatchStagedRecord
+} from "./managed-batch-wiring.js";
+import {
   listCachedProductStatuses,
   refreshAllModeledProducts,
   type ProductLifecycleStatus
@@ -26,6 +30,7 @@ import {
 
 export interface RegisterStagingRoutesOptions extends DataModelingConfigOptions {
   store?: StagingStore;
+  managedSwitch?: import("./managed/switch.js").ManagedSwitch;
   getAccessConfig?: () => Promise<AccessConfigWithTemplates>;
   projectRoot?: string;
   settleAndReload?: NonNullable<
@@ -108,10 +113,25 @@ export function registerDataModelingStagingRoutes(
       }
       const accessConfig = await loadAccess();
       const prefill = buildStagingAclPrefill(batch, accessConfig);
+      let managedReview;
+      let managedLoaded;
+      if (isManagedBatchStagedRecord(batch) && options.managedSwitch) {
+        const actor = trustedActorFromRequest(request);
+        if (actor.authMode === "required" && actor.sessionId && actor.accountUid) {
+          if (batch.managedBatch?.state === "active") {
+            managedLoaded = await options.managedSwitch.loaded(batch.batchId).catch(() => false);
+          } else if (batch.managedBatch?.state === "staged") {
+            managedReview = await options.managedSwitch.review(batch.batchId, actor.accountUid)
+              .catch(() => undefined);
+          }
+        }
+      }
       return reply.send({
         ok: true,
         data: {
           batch,
+          managedReview,
+          managedLoaded,
           prefill
         }
       });
@@ -135,6 +155,35 @@ export function registerDataModelingStagingRoutes(
         waiverReason: typeof body.waiverReason === "string" ? body.waiverReason : undefined
       };
       const store = await getStore();
+      const existing = await store.getBatch(request.params.batchId);
+      if (existing && isManagedBatchStagedRecord(existing)) {
+        const generation = (body as { expectedGeneration?: unknown }).expectedGeneration;
+        const requested = (body as { operation?: unknown }).operation;
+        const operation = requested === undefined ? "approve" : requested;
+        if ((operation === "approve" || operation === "restore") &&
+            options.managedSwitch && admin.authMode === "required" && admin.sessionId &&
+            admin.accountUid && typeof generation === "number" && !approval.waiverConfirmed &&
+            Array.isArray(body.targetRoles) && body.targetRoles.length === approval.targetRoles.length &&
+            !Object.keys(body.rowPoliciesByView ?? {}).length) {
+          try {
+            await options.managedSwitch.approve(existing.batchId, admin.accountUid,
+              approval.targetRoles, generation, operation);
+            return reply.send({ok:true,data:{
+              batch: await store.getBatch(existing.batchId), waiverUsed:false
+            }});
+          } catch {
+            return reply.code(409).send({ok:false,error:{code:MANAGED_BATCH_APPROVAL_BARRIER_CODE,
+              message:"批次未开放，请刷新后核对版本、授权和执行状态。"}});
+          }
+        }
+        return reply.code(409).send({
+          ok: false,
+          error: {
+            code: MANAGED_BATCH_APPROVAL_BARRIER_CODE,
+            message: "当前批次需要独立审批和可用的受管加载服务，请刷新后重新核对。"
+          }
+        });
+      }
       const result = await approveStagingBatch(request.params.batchId, approval, {
         ...options,
         adminActor: admin.actorId,
@@ -152,6 +201,8 @@ export function registerDataModelingStagingRoutes(
         const statusCode =
           result.code === "staging_batch_not_found"
             ? 404
+            : result.code === "managed_batch_approval_barrier"
+              ? 409
             : result.code === "row_policy_hard_gate_blocked"
               ? 422
               : result.code === "staging_approval_audit_pending" || result.code === "staging_approval_write_failed"

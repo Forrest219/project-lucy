@@ -1,0 +1,131 @@
+{
+  "spec_sha256": "588550ef5b6aaadd300abe9de71c2a49610a2780369dbd96c953cb9af4ca37fe",
+  "args": {
+    "bundle": {
+      "schema_version": "moz-to-lucy.publish.v1",
+      "publish_id": "pub_sample_rev_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "idempotency_key": "moz:sample:rev_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:prod",
+      "exported_at": "2026-12-28T10:00:00Z",
+      "product": {
+        "id": "sample",
+        "name": "Sample",
+        "owner": "team",
+        "handoff_id": null,
+        "revision_id": "rev_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "target_storage": {
+        "engine": "mysql",
+        "connection_id": "c1",
+        "schema": "served",
+        "views": [
+          {
+            "name": "v_x1",
+            "logical_id": "items",
+            "grain": [
+              "sku"
+            ],
+            "overlay_file": "overlays/v_x1.yaml",
+            "upstream_lineage": [
+              "s1"
+            ],
+            "row_policy_inheritance": {
+              "requires_row_policy": false,
+              "preserved_keys": [],
+              "inherited_from_tables": []
+            }
+          }
+        ]
+      },
+      "wiki_files": [
+        {
+          "path": "wiki/sample.md",
+          "title": "Sample"
+        }
+      ],
+      "evidence_summary": {
+        "check_result": "PASS",
+        "checked_at": "2026-12-28T10:00:00Z",
+        "row_policy_preservation": "PASS",
+        "zero_leak": "PASS",
+        "batch": {
+          "version": 1,
+          "receipt_id": "r1",
+          "run_id": "u1",
+          "snapshot_id": "snp1",
+          "activation": 1,
+          "output_digest": "0484cfd77314eddb42336bc90c7e786168bab3174540e3977d8da36165ca49d2",
+          "coverage": {
+            "start": "p1",
+            "end": "p1",
+            "complete": true,
+            "partitions": [
+              "p1"
+            ]
+          },
+          "quality": "PASS",
+          "warnings": []
+        }
+      }
+    },
+    "overlays": {
+      "overlays/v_x1.yaml": "name: v_x1\ngrain: [sku]\ncolumns:\n  - name: sku\n    description: Item\n"
+    },
+    "wiki_contents": {
+      "wiki/sample.md": "# Sample\n"
+    },
+    "idempotency_key": "moz:sample:rev_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:prod"
+  },
+  "proof": {
+    "org_id": "o1",
+    "environment": "prod",
+    "publisher_id": "svc1",
+    "initiator_id": "actor1",
+    "product_id": "sample",
+    "revision_id": "rev_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "connection_id": "c1",
+    "receipt_id": "r1",
+    "run_id": "u1",
+    "snapshot_id": "snp1",
+    "activation": 1,
+    "output_digest": "0484cfd77314eddb42336bc90c7e786168bab3174540e3977d8da36165ca49d2",
+    "policy_digest": "87c8a3b593846893a217224d308976f5f52152c17aea5905b3a1dbcd9ea81f14",
+    "request_digest": "ce09ea07804bd9bc7a73ce7d5a2f8f12497dc8212459952a7e28eea383f74efa",
+    "issued_at": "2026-12-28T10:00:00Z",
+    "expires_at": "2026-12-28T10:01:00Z",
+    "revoked": false,
+    "publishable": true,
+    "servable": true,
+    "current_activation": 1
+  },
+  "outputs": [
+    {
+      "logical_id": "items",
+      "partition": "p1",
+      "columns": [
+        [
+          "sku",
+          "INT",
+          false
+        ]
+      ],
+      "row_count": 1,
+      "rows_digest": "9e0edf6af4d1e362ce1cf70e48f6060b923fa75e778e72b6051a3e65c1fc89d9"
+    }
+  ],
+  "policies": [
+    {
+      "source_id": "s1",
+      "policy_id": "free1",
+      "keys": []
+    }
+  ],
+  "receipt": {
+    "batch_id": "b1",
+    "publish_id": "pub_sample_rev_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "idempotency_key": "moz:sample:rev_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:prod",
+    "status": "staged",
+    "deduplicated": false,
+    "receipt_id": "r1",
+    "request_digest": "ce09ea07804bd9bc7a73ce7d5a2f8f12497dc8212459952a7e28eea383f74efa"
+  }
+}

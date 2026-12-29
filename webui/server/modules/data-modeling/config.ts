@@ -19,6 +19,7 @@ export const DEFAULT_PREVIEW_LIMIT = 20;
 export const DEFAULT_CAPABILITIES_TIMEOUT_MS = 2_000;
 
 export interface DataModelingModuleSettings {
+  managed_batch_v1?: { enabled?: boolean };
   enabled?: boolean;
   endpoint?: string;
   bearerToken?: string;
@@ -82,6 +83,8 @@ export function resolveDataModelingTimeoutMs(options: DataModelingConfigOptions 
 }
 
 export interface DataModelingCapabilitiesPayload {
+  /** Optional peer declaration only. Authorization also requires the bound MCP session. */
+  managed_batch_v1?: boolean;
   schema_version: string;
   engines: Array<Record<string, unknown>>;
   sources: Array<Record<string, unknown>>;

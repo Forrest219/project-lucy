@@ -83,6 +83,7 @@
       "type": "array",
       "items": { "type": "string", "minLength": 1 }
     },
+    "managed_batch_v1": { "type": "boolean" },
     "publish_schema_versions": {
       "type": "array",
       "items": { "type": "string", "minLength": 1 }

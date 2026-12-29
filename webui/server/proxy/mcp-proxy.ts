@@ -39,6 +39,10 @@ import {
   executeDataModelingPreview,
   executeDataModelingStatus
 } from "../modules/data-modeling/orchestration.js";
+import { loadManagedHost } from "./managed-host.js";
+import { managedSessions } from "./managed-session.js";
+import { managedSubmission, managedPreview, managedStatus, reopenManagedReceipts, stopManagedReceipts } from "./managed-gateway.js";
+import { parseWire } from "../modules/data-modeling/managed-batch.js";
 import { executeGovStagingSubmit, govStagingSubmitToolDescriptor } from "../modules/data-modeling/staging.js";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, stat } from "node:fs/promises";
@@ -8733,10 +8737,12 @@ async function writeToolsListResponse(
   let errorDetail: string | undefined;
   let forceJson = false;
   try {
+    const host = await loadManagedHost().catch(() => undefined);
     const applyProfileProjection = (envelope: Record<string, unknown>): Record<string, unknown> => {
       const result = envelope.result as { tools?: WireToolDef[] } | undefined;
       if (result && Array.isArray(result.tools)) {
-        return { ...envelope, result: { ...result, tools: projectToolsListForProfile(result.tools, profile) } };
+        return { ...envelope, result: { ...result, tools: managedSessions.list(identity, sessionId,
+          projectToolsListForProfile(result.tools, profile), host?.registry) } };
       }
       return envelope;
     };
@@ -8923,7 +8929,8 @@ async function handlePost(
   res: ServerResponse,
   admitted: AdmittedRequest,
   readWait: SemanticReadWaitContext,
-  invokeControlPlaneTool: (invocation: ControlToolInvocation) => Promise<OpsEnvelope>
+  invokeControlPlaneTool: (invocation: ControlToolInvocation) => Promise<OpsEnvelope>,
+  managedReader?: BuildProxyOptions["managedReader"]
 ): Promise<void> {
   const trace = new TraceRecorder({ traceId: `trace_${randomUUID()}` });
   const timeoutDiagnostics = new TimeoutDiagnosticsRecorder({
@@ -8980,7 +8987,7 @@ async function handlePost(
   try {
     await runWithTrace(traceContext, async () => {
       try {
-        await handlePostTraced(req, res, admitted, trace, traceContext, readWait, invokeControlPlaneTool, circuitAttempt);
+        await handlePostTraced(req, res, admitted, trace, traceContext, readWait, invokeControlPlaneTool, circuitAttempt, managedReader);
       } catch (err) {
         if (err && typeof err === "object") {
           (err as { [AUDIT_CAPTURE_ERROR_KEY]?: AuditCapture })[AUDIT_CAPTURE_ERROR_KEY] =
@@ -9004,7 +9011,8 @@ async function handlePostTraced(
   traceContext: TraceRequestContext,
   readWait: SemanticReadWaitContext,
   invokeControlPlaneTool: (invocation: ControlToolInvocation) => Promise<OpsEnvelope>,
-  circuitAttempt: { permit?: ConnectionCircuitPermit }
+  circuitAttempt: { permit?: ConnectionCircuitPermit },
+  managedReader?: BuildProxyOptions["managedReader"]
 ): Promise<void> {
   const sessionId = normalizeHeader(req.headers["mcp-session-id"]);
   const explicitTurnId = resolveHeaderPairOrReject400(req.headers, "X-Gateway-Turn-Id", "x-lucy-turn-id") ?? undefined;
@@ -9655,6 +9663,64 @@ async function handlePostTraced(
     });
     res.writeHead(202, { "content-length": "0" });
     res.end();
+    return;
+  }
+
+  // Dedicated listeners do not fall back to discovery, SQL or the generic upstream on denial.
+  if (managedReader && rpcMethod !== "initialize" && rpcMethod !== "notifications/initialized" &&
+      rpcMethod !== "ping") {
+    const listed = rpcMethod === "tools/list";
+    let outcome: "ok" | "denied" = "denied";
+    let result: unknown = {isError:true,content:[{type:"text",text:'{"code":"denied"}'}]};
+    try {
+      const allowed = (await checkToolChannelOnly(identity, "lucy_query")).allowed;
+      if (listed) {
+        result = {tools:allowed ? [{name:"data_query_run",description:"查询已批准的逻辑指标",
+          inputSchema:{type:"object",required:["connectionId","measures"],
+          properties:{connectionId:{type:"string"},measures:{type:"array",minItems:1,maxItems:1,
+          items:{type:"object",required:["field"],properties:{field:{type:"string"}},additionalProperties:false}}},
+          additionalProperties:false}}] : []};
+        outcome="ok";
+      } else if (allowed && rpcMethod==="tools/call") {
+        const wire = parseWire(body.toString()) as {params:{name:string;arguments:unknown}};
+        if (wire.params.name==="data_query_run") {
+          const value = await managedReader(identity.userId,wire.params.arguments);
+          result={content:[{type:"text",text:JSON.stringify(value)}]};
+          outcome="ok";
+        }
+      }
+    } catch { /* Missing, invalid and unauthorized objects are indistinguishable. */ }
+    const payload=JSON.stringify({jsonrpc:"2.0",id:requestId,result});
+    res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});
+    res.end(payload);
+    recordRequestAudit({ts:new Date().toISOString(),userId:identity.userId,client:identity.client,
+      tool:listed?"tools/list":"data_query_run",argsSummary:{},outcome,durationMs:Date.now()-start,
+      responseBytes:Buffer.byteLength(payload),requestId,...requestMeta,
+      ...(await auditMeta(identity,outcome==="ok"?"allowed":"denied"))});
+    return;
+  }
+
+  // Receipt lookup is a service-only control. Never forward an unknown receipt to the upstream.
+  if (rpcMethod === "tools/call" && (parsedRpc?.params as {name?: string})?.name === "gov_staging_status") {
+    let reply = { isError:true, content:[{type:"text",text:JSON.stringify({code:"denied"})}] };
+    let outcome: "ok"|"denied"|"error" = "denied";
+    try {
+      const host = await loadManagedHost();
+      if (host && (await checkToolChannelOnly(identity,GOV_STAGING_SUBMIT_TOOL)).allowed &&
+          managedSessions.canStatus(identity,sessionId)) {
+        const wire = parseWire(body.toString()) as {params:{arguments:unknown}};
+        const result = await managedStatus(host,identity,sessionId,wire.params.arguments);
+        reply = result.toolReply;
+        outcome = result.ok ? "ok" : result.code==="denied" ? "denied" : "error";
+      }
+    } catch { /* indistinguishable from missing scope */ }
+    const payload = JSON.stringify({jsonrpc:"2.0",id:requestId,result:reply});
+    res.writeHead(200,{"content-type":"application/json"});
+    res.end(payload);
+    recordRequestAudit({ts:new Date().toISOString(), userId:identity.userId,client:identity.client,
+      tool:"gov_staging_status",argsSummary:{},outcome,durationMs:Date.now()-start,
+      responseBytes:Buffer.byteLength(payload),requestId,...requestMeta,
+      ...(await auditMeta(identity,outcome==="ok"?"allowed":"denied"))});
     return;
   }
 
@@ -12473,7 +12539,10 @@ async function buildDenialRepairPayload(
     }
     if (toolName === DATA_MODELING_STATUS_TOOL || toolName === DATA_MODELING_PREVIEW_TOOL) {
       const isStatus = toolName === DATA_MODELING_STATUS_TOOL;
+      const host = await loadManagedHost().catch(() => null);
       const operationOptions = {
+        deps: host ? { managedBatch: managedPreview(host) } :
+          host === null ? { managedBatch: { isManagedProduct: () => true } } : undefined,
         skipAudit: true,
         requestId,
         lucySessionId: requestMeta.lucySessionId,
@@ -12560,23 +12629,40 @@ async function buildDenialRepairPayload(
       return;
     }
     if (toolName === GOV_STAGING_SUBMIT_TOOL) {
+      const host = await loadManagedHost().catch(() => null);
+      const rawKey = req.headers["idempotency-key"];
+      const wiring = host ? managedSubmission(host, sessionId, typeof rawKey==="string" ? rawKey : undefined) : undefined;
       const result = await executeGovStagingSubmit(identity, toolArgs, {
+        config: host ? {modules:{data_modeling:{enabled:true,managed_batch_v1:{enabled:host.intake}}}} : undefined,
+        deps: host === null ? { managedBatch:{resolveSubmission:()=>({kind:"deny" as const})} } :
+          wiring ? { managedBatch: { async resolveSubmission(input) {
+            const decision = await wiring.resolveSubmission(input);
+            if (decision.kind === "managed") {
+              const original = parseWire(body.toString()) as {params:{arguments:unknown}};
+              if (JSON.stringify(original.params.arguments)!==JSON.stringify(toolArgs)) return {kind:"deny" as const};
+            }
+            return decision;
+          } } } : undefined,
         skipAudit: true,
         requestId,
         lucySessionId: requestMeta.lucySessionId,
         lucyTurnId: requestMeta.lucyTurnId
       });
+      if (result.ok && result.managed && !result.deduplicated) {
+        await reopenManagedReceipts().catch(() => stopManagedReceipts());
+      }
       const responseBody = result.ok
         ? jsonRpcToolResult(
             requestId,
             JSON.stringify(
               {
                 batch_id: result.batchId,
-                status: result.status,
+                status: result.managed ? "staged" : result.status,
                 deduplicated: result.deduplicated,
                 publish_id: result.publishId,
                 idempotency_key: result.idempotencyKey,
-                staged_views: result.stagedViews
+                ...(result.managed ? {receipt_id:result.receiptId,request_digest:result.requestDigest}
+                    : {staged_views:result.stagedViews})
               },
               null,
               2
@@ -15331,6 +15417,20 @@ async function buildDenialRepairPayload(
     if (responseSessionId) {
       requestMeta.lucySessionId = responseSessionId;
       bindSessionToolProfile(responseSessionId, requestToolProfile);
+      const host = await loadManagedHost().catch(() => undefined);
+      if (host && (upstream.statusCode ?? 200) < 400) {
+        const params = parsedRpc?.params as {capabilities?:unknown}|undefined;
+        const decoded = decodeUpstreamPayload(upstreamBody,String(upstream.headers["content-type"] ?? ""),requestId);
+        if (isPlainRecord(decoded) && isPlainRecord(decoded.result) && !decoded.error &&
+            (await checkToolChannelOnly(identity,GOV_STAGING_SUBMIT_TOOL)).allowed &&
+            managedSessions.offer(identity,responseSessionId,params?.capabilities,host.registry,host.intake)) {
+          const caps = isPlainRecord(decoded.result.capabilities) ? decoded.result.capabilities : {};
+          const extra = isPlainRecord(caps.experimental) ? caps.experimental : {};
+          decoded.result.capabilities = {...caps,experimental:{...extra,managed_batch_v1:true}};
+          upstreamBody = JSON.stringify(decoded);
+          upstream.headers["content-type"] = "application/json";
+        }
+      }
     }
     if (initializeContextBlocksVersion === 1 && responseSessionId) {
       setSessionContextBlocks(responseSessionId, initializeContextBlocksVersion);
@@ -16095,6 +16195,8 @@ function ledgerRequestShape(req: IncomingMessage, body: Buffer): {
 }
 
 export type BuildProxyOptions = {
+  /** A dedicated managed reader accepts only registered logical data_query_run calls. */
+  managedReader?: import("../modules/data-modeling/managed/logical-query.js").ManagedQueryPort;
   /** Tests only: override buffer / wall-clock limits. Production reads tighten-only env. */
   responseCommit?: ResponseCommitConfig;
   /** Tests only: ledger with an injected store provider. */
@@ -16830,10 +16932,13 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         return;
       }
       await runWithBarrier(barrier, async () => {
-        if (admitted.route === "skills") {
+        if (options.managedReader && (admitted.route !== "mcp" || req.method !== "POST")) {
+          res.writeHead(405, { allow: "POST", "cache-control": "no-store" });
+          res.end();
+        } else if (admitted.route === "skills") {
           await handleSkillsPassthrough(req, res, admitted);
         } else if (req.method === "POST") {
-          await handlePost(req, res, admitted, readWait, invokeControlPlaneTool);
+          await handlePost(req, res, admitted, readWait, invokeControlPlaneTool, options.managedReader);
         } else {
           await handlePassthrough(req, res, admitted);
         }

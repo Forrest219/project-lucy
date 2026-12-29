@@ -34,6 +34,12 @@ import {
   type DataModelingCapabilitiesPayload,
   type DataModelingConfigOptions
 } from "./config.js";
+import type { PreviewManagedBatchOutcome } from "./managed-batch-consumption.js";
+import {
+  executeManagedBatchPreview as executeManagedBatchPreviewForOrchestration,
+  type ManagedBatchOrchestrationDependencies,
+  type ManagedBatchPreviewLocator
+} from "./managed-batch-wiring.js";
 import {
   confirmationFields,
   getCachedProductStatus,
@@ -129,6 +135,8 @@ export interface DataModelingOrchestrationDependencies {
   capabilities?: DataModelingCapabilitiesPayload;
   writeAuditLog?: (entry: AccessLogEntry) => Promise<number | void>;
   now?: () => Date;
+  /** REQ-0344 — trusted managed-batch preview/status routing; no production default. */
+  managedBatch?: ManagedBatchOrchestrationDependencies;
 }
 
 export interface ExecuteDataModelingOptions extends DataModelingConfigOptions {
@@ -218,6 +226,7 @@ interface StatusArgs {
 interface PreviewArgs {
   product_id: string;
   limit: number;
+  locator?: ManagedBatchPreviewLocator;
 }
 
 function errorResult(
@@ -335,11 +344,40 @@ function parsePreviewArgs(
     limit = Math.min(rawLimit, MAX_PREVIEW_LIMIT);
   }
 
+  const locatorKeys = ["receipt_id", "revision_id", "run_id", "logical_id"] as const;
+  const present = locatorKeys.filter((key) => rawArgs[key] !== undefined);
+  let locator: ManagedBatchPreviewLocator | undefined;
+  if (present.length > 0) {
+    if (present.length !== locatorKeys.length) {
+      return {
+        ok: false,
+        message: "Managed batch preview requires receipt_id, revision_id, run_id and logical_id together."
+      };
+    }
+    for (const key of locatorKeys) {
+      if (typeof rawArgs[key] !== "string" || !SAFE_IDENTIFIER_RE.test(rawArgs[key] as string)) {
+        return { ok: false, message: `${key} must be a non-empty safe identifier.` };
+      }
+    }
+    const revisionId = rawArgs.revision_id as string;
+    if (!/^rev_[0-9a-f]{64}$/.test(revisionId)) {
+      return { ok: false, message: "revision_id must be a complete native revision." };
+    }
+    locator = {
+      product_id: product.value,
+      receipt_id: rawArgs.receipt_id as string,
+      revision_id: revisionId,
+      run_id: rawArgs.run_id as string,
+      logical_id: rawArgs.logical_id as string
+    };
+  }
+
   return {
     ok: true,
     args: {
       product_id: product.value,
-      limit: Math.min(limit, MAX_PREVIEW_LIMIT)
+      limit: Math.min(limit, MAX_PREVIEW_LIMIT),
+      ...(locator ? { locator } : {})
     }
   };
 }
@@ -577,6 +615,10 @@ export function dataModelingPreviewToolDescriptor(): Record<string, unknown> {
           type: "string",
           description: "Modeled product identifier to preview."
         },
+        receipt_id: { type: "string", description: "Managed preview requires all four locator fields." },
+        revision_id: { type: "string" },
+        run_id: { type: "string" },
+        logical_id: { type: "string" },
         limit: {
           type: "integer",
           minimum: 1,
@@ -636,6 +678,39 @@ export async function executeDataModelingStatus(
   }
   const args = parsed.args;
   const auditIdentity = { product_id: args.product_id, handoff_id: args.handoff_id };
+
+  if (args.product_id && deps.managedBatch?.isManagedProduct) {
+    let managedProduct = false;
+    try {
+      managedProduct = Boolean(await deps.managedBatch.isManagedProduct(args.product_id));
+    } catch {
+      const err = errorResult(
+        "managed_batch_status_unavailable",
+        "availability",
+        "Managed batch status lookup is unavailable."
+      );
+      await emitAudit(auditWriter, identity, DATA_MODELING_STATUS_TOOL, startedAt, options, {
+        outcome: "error",
+        ...auditIdentity,
+        reason: err.errorCode
+      });
+      return err;
+    }
+    if (managedProduct) {
+      const err = errorResult(
+        "managed_batch_status_separated",
+        "governance",
+        "Managed batches use the dedicated service status tool and cannot be served from the generic status cache.",
+        { reason: "service_status_required" }
+      );
+      await emitAudit(auditWriter, identity, DATA_MODELING_STATUS_TOOL, startedAt, options, {
+        outcome: "error",
+        ...auditIdentity,
+        reason: err.errorCode
+      });
+      return err;
+    }
+  }
 
   const mismatch = async () => {
     const err = buildEngineUnavailable("identity_mismatch");
@@ -875,6 +950,60 @@ function buildPreviewGuidance(rowPolicyProtected: boolean): string {
   return base;
 }
 
+function managedPreviewSuccess(
+  preview: Extract<PreviewManagedBatchOutcome, { ok: true }>["preview"]
+): DataModelingPreviewSuccess {
+  const rows = preview.rows.map((row) => ({ ...row }));
+  return {
+    ok: true,
+    schema_version: "managed.preview.v1",
+    product_id: preview.product_id,
+    generated_at: new Date().toISOString(),
+    preview_only: true,
+    publish_approval_required: true,
+    row_policy_protected: preview.row_policy_protected,
+    limit: preview.limit,
+    gate_summary: null,
+    table: "",
+    row_count: preview.row_count,
+    columns: {},
+    metrics_diff: {},
+    sample: rows,
+    guidance: buildPreviewGuidance(preview.row_policy_protected),
+    managed_batch_v1: true,
+    receipt_id: preview.receipt_id,
+    revision_id: preview.revision_id,
+    run_id: preview.run_id,
+    logical_id: preview.logical_id,
+    output_digest: preview.output_digest,
+    sample_count: preview.sample_count,
+    truncated: preview.truncated,
+    coverage: structuredClone(preview.coverage),
+    warnings: [...preview.warnings],
+    rows: rows.map((row) => ({ ...row })),
+    managed_batch: preview
+  };
+}
+
+function managedPreviewFailure(
+  outcome: Extract<PreviewManagedBatchOutcome, { ok: false }>
+): DataModelingErrorResult {
+  const category: DataModelingErrorCategory =
+    outcome.code === "denied"
+      ? "authorization"
+      : outcome.code === "invalid"
+        ? "input"
+        : outcome.code === "unavailable"
+          ? "availability"
+          : "governance";
+  return errorResult(
+    `managed_batch_${outcome.code}`,
+    category,
+    `Managed batch preview rejected: ${outcome.reason}`,
+    { reason: outcome.reason }
+  );
+}
+
 /**
  * Executes `data_modeling_preview` following strict REQ-0200 ordering and fail-closed guards.
  */
@@ -919,8 +1048,168 @@ export async function executeDataModelingPreview(
     });
     return errorResult("invalid_argument", "input", parsed.message);
   }
-  const { product_id: productId, limit } = parsed.args;
+  const { product_id: productId, limit, locator } = parsed.args;
   const auditIdentity = { product_id: productId };
+  const managedDeps = deps.managedBatch;
+
+  if (locator || managedDeps?.resolvePreview || managedDeps?.isManagedProduct) {
+    if (locator && !managedDeps) {
+      const err = errorResult(
+        "managed_batch_wiring_required",
+        "governance",
+        "Managed batch preview requires trusted dependencies and cannot use the legacy product preview."
+      );
+      await emitAudit(auditWriter, identity, DATA_MODELING_PREVIEW_TOOL, startedAt, options, {
+        outcome: "error",
+        ...auditIdentity,
+        reason: err.errorCode
+      });
+      return err;
+    }
+    let resolution:
+      | Awaited<ReturnType<NonNullable<ManagedBatchOrchestrationDependencies["resolvePreview"]>>>
+      | { kind: "not_managed" } = { kind: "not_managed" };
+    if (managedDeps?.resolvePreview) {
+      try {
+        resolution = await managedDeps.resolvePreview({
+          identity,
+          rawArgs: rawArgs as Record<string, unknown>,
+          product_id: productId,
+          limit,
+          locator: locator ?? null
+        });
+      } catch {
+        const err = errorResult(
+          "managed_batch_preview_unavailable",
+          "availability",
+          "Managed batch preview routing is unavailable."
+        );
+        await emitAudit(auditWriter, identity, DATA_MODELING_PREVIEW_TOOL, startedAt, options, {
+          outcome: "error",
+          ...auditIdentity,
+          reason: err.errorCode
+        });
+        return err;
+      }
+    }
+    if (resolution.kind === "deny") {
+      const err = errorResult(
+        "managed_batch_denied",
+        "authorization",
+        "Managed batch preview was denied.",
+        { reason: resolution.reason }
+      );
+      await emitAudit(auditWriter, identity, DATA_MODELING_PREVIEW_TOOL, startedAt, options, {
+        outcome: "denied",
+        ...auditIdentity,
+        reason: resolution.reason
+      });
+      return err;
+    }
+    if (resolution.kind === "managed") {
+      if (!locator) {
+        const err = errorResult(
+          "managed_batch_receipt_required",
+          "governance",
+          "Managed batch preview must be located by receipt, revision, run and logical view; latest-product preview is forbidden.",
+          { reason: "receipt_locator_required" }
+        );
+        await emitAudit(auditWriter, identity, DATA_MODELING_PREVIEW_TOOL, startedAt, options, {
+          outcome: "error",
+          ...auditIdentity,
+          reason: err.errorCode
+        });
+        return err;
+      }
+      let outcome: PreviewManagedBatchOutcome;
+      try {
+        outcome = await executeManagedBatchPreviewForOrchestration(
+          {
+            scope: resolution.scope,
+            ...(resolution.limit !== undefined ? { limit: resolution.limit } : {})
+          },
+          resolution.service
+        );
+      } catch {
+        const err = errorResult(
+          "managed_batch_preview_unavailable",
+          "availability",
+          "Managed batch preview is unavailable."
+        );
+        await emitAudit(auditWriter, identity, DATA_MODELING_PREVIEW_TOOL, startedAt, options, {
+          outcome: "error",
+          ...auditIdentity,
+          reason: err.errorCode
+        });
+        return err;
+      }
+      if (!outcome.ok) {
+        const err = managedPreviewFailure(outcome);
+        await emitAudit(auditWriter, identity, DATA_MODELING_PREVIEW_TOOL, startedAt, options, {
+          outcome: outcome.code === "denied" ? "denied" : "error",
+          ...auditIdentity,
+          reason: outcome.reason
+        });
+        return err;
+      }
+      await emitAudit(auditWriter, identity, DATA_MODELING_PREVIEW_TOOL, startedAt, options, {
+        outcome: "ok",
+        ...auditIdentity,
+        extra: {
+          source: "managed_preview",
+          receipt_id: outcome.preview.receipt_id,
+          logical_id: outcome.preview.logical_id
+        }
+      });
+      return managedPreviewSuccess(outcome.preview);
+    }
+    if (locator) {
+      const err = errorResult(
+        "managed_batch_preview_unresolved",
+        "governance",
+        "A receipt locator was supplied but the trusted registry did not resolve a managed batch.",
+        { reason: "managed_preview_unresolved" }
+      );
+      await emitAudit(auditWriter, identity, DATA_MODELING_PREVIEW_TOOL, startedAt, options, {
+        outcome: "error",
+        ...auditIdentity,
+        reason: err.errorCode
+      });
+      return err;
+    }
+    if (managedDeps?.isManagedProduct) {
+      let managedProduct = false;
+      try {
+        managedProduct = Boolean(await managedDeps.isManagedProduct(productId));
+      } catch {
+        const err = errorResult(
+          "managed_batch_preview_unavailable",
+          "availability",
+          "Managed product lookup is unavailable."
+        );
+        await emitAudit(auditWriter, identity, DATA_MODELING_PREVIEW_TOOL, startedAt, options, {
+          outcome: "error",
+          ...auditIdentity,
+          reason: err.errorCode
+        });
+        return err;
+      }
+      if (managedProduct) {
+        const err = errorResult(
+          "managed_batch_receipt_required",
+          "governance",
+          "Managed batch preview must be located by receipt, revision, run and logical view; latest-product preview is forbidden.",
+          { reason: "receipt_locator_required" }
+        );
+        await emitAudit(auditWriter, identity, DATA_MODELING_PREVIEW_TOOL, startedAt, options, {
+          outcome: "error",
+          ...auditIdentity,
+          reason: err.errorCode
+        });
+        return err;
+      }
+    }
+  }
 
   // Capability handshake: fail closed unless the engine declares preview=supported.
   let capabilities: DataModelingCapabilitiesPayload | undefined = deps.capabilities;

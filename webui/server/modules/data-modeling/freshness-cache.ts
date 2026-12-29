@@ -25,6 +25,7 @@ import {
   type DataModelingConfigOptions
 } from "./config.js";
 import type { StagedBatchRecord, StagingStore } from "./staging.js";
+import { isManagedBatchStagedRecord } from "./managed-batch-wiring.js";
 
 export type FreshnessState = "fresh" | "stale_warn" | "stale_error" | "unknown";
 
@@ -335,6 +336,9 @@ export function localApprovalSyncState(productId: string, body: Record<string, u
 }
 
 export function registerModeledProductFromBatch(batch: StagedBatchRecord): void {
+  // Managed staged/active consumption is receipt-addressed, never the generic
+  // active product cache. Allowing it here would make a candidate look live.
+  if (isManagedBatchStagedRecord(batch)) return;
   const product = batch.bundle.product;
   const receipt = {
     product_id: product.id, product_name: product.name, handoff_id: product.handoff_id ?? null,
@@ -356,7 +360,7 @@ export async function hydrateModeledProductsFromStaging(store: StagingStore): Pr
   // Both stores return newest first. Apply the current receipt last so an
   // older submission cannot replace its batch or handoff in the cache.
   for (const batch of [...batches].reverse()) {
-    if (batch.status === "rejected") continue;
+    if (batch.status === "rejected" || isManagedBatchStagedRecord(batch)) continue;
     registerModeledProductFromBatch(batch);
   }
   return batches.length;

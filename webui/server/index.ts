@@ -1,3 +1,4 @@
+import { reopenManagedReceipts, stopManagedReceipts } from "./proxy/managed-gateway.js";
 import { registerRecoveryIngress } from "./recovery/admission.js";
 import { registerDailyWriter } from "./runtime/daily-writer.js";
 import { createReadStream } from "node:fs";
@@ -1205,6 +1206,7 @@ const SPLIT_WAL_MUTATIONS: Record<string, RegExp[]> = {
 };
 
 export function buildServer(options: {
+  managedSwitch?: import("./modules/data-modeling/managed/switch.js").ManagedSwitch;
   splitReadOnlyTest?: boolean;
   controlAdmissionPaused?: () => Promise<boolean>;
   /**
@@ -5182,11 +5184,13 @@ export function buildServer(options: {
   registerMetricRoutes(app);
   // Lucy v0.25 / L25-05 — 可选 SMTP 通知：只读状态端点（owner-only）。
   registerNotificationRoutes(app);
-  registerDataModelingStagingRoutes(app);
+  registerDataModelingStagingRoutes(app, { managedSwitch: options.managedSwitch });
   app.addHook("onReady", async () => {
     reconcileDataModelingToggle();
+    await reopenManagedReceipts().catch(() => stopManagedReceipts());
   });
   app.addHook("onClose", async () => {
+    stopManagedReceipts();
     stopDataModelingFreshnessRefresh();
   });
 

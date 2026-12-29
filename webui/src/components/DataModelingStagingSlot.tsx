@@ -30,6 +30,7 @@ export interface StagingBatchSummary {
     row_policy_preservation: string;
     zero_leak: string;
     checked_at?: string;
+    batch?: unknown;
   };
   requiresRowPolicyCount: number;
 }
@@ -71,12 +72,27 @@ export interface StagingViewPrefill {
 }
 
 export interface StagingBatchDetailResponse {
+  managedLoaded?: boolean;
+  managedReview?: {
+    previousRoles?: string[];
+    generation: number;
+    roles: string[];
+    preview?: { total: number; sample: number; truncated: boolean };
+  };
   batch: {
     batchId: string;
     publishId: string;
     status: "staged" | "approved_published" | "rejected";
     submittedBy: string;
     approvedBy?: string;
+    managedBatch?: {
+      state: string;
+      coverage: { start: string; end: string };
+      warnings: string[];
+      revision_id: string;
+      run_id: string;
+      generation: number;
+    };
     approvedRoles?: string[];
     approvedAt?: string;
     settlement?: {
@@ -87,6 +103,7 @@ export interface StagingBatchDetailResponse {
     bundle: {
       product: StagingProduct;
       evidence_summary: {
+        checked_at?: string;
         check_result: string;
         row_policy_preservation: string;
         zero_leak: string;
@@ -186,11 +203,14 @@ export function DataModelingStagingSlot({ enabled, focusedBatch }: DataModelingS
   }, [focusedBatch, listQuery.data?.batches]);
 
   const views = detailQuery.data?.prefill.views ?? [];
-  const candidates = [...new Set(views.flatMap(v => v.matchedUpstreamRoles.map(r => r.roleId)))].sort();
+  const managed = detailQuery.data?.batch.managedBatch;
+  const review = detailQuery.data?.managedReview;
+  const candidates = managed ? review?.roles ?? [] : [...new Set(views.flatMap(v => v.matchedUpstreamRoles.map(r => r.roleId)))].sort();
   const selection = roleSelection?.batch === selectedBatchId ? roleSelection : null;
   const targetRoles = selection?.roles ?? [];
-  const noGrant = selection?.noGrant === true;
-  const ready = detailQuery.data?.batch.batchId === selectedBatchId &&
+  const noGrant = !managed && selection?.noGrant === true;
+  const [filterText, setFilterText] = useState("");
+  const ready = !detailQuery.isFetching && detailQuery.data?.batch.batchId === selectedBatchId &&
     (noGrant ? !views.some(v => v.requiresHardGate) && !targetRoles.length :
       targetRoles.length > 0 && targetRoles.every(id => candidates.includes(id)));
 
@@ -202,7 +222,7 @@ export function DataModelingStagingSlot({ enabled, focusedBatch }: DataModelingS
         string,
         { template?: string; predicates?: Array<{ field: string; op: string; values: string[] }> }
       > = {};
-      if (applyPrefillTemplates) {
+      if (!managed && applyPrefillTemplates) {
         for (const view of prefillViews) {
           const templates = targetRoles.map(id =>
             view.suggestedRowPolicies.find(policy => policy.roleId === id)?.templateName);
@@ -217,6 +237,7 @@ export function DataModelingStagingSlot({ enabled, focusedBatch }: DataModelingS
         `/api/admin/data-modeling/staging/${encodeURIComponent(batchId)}/approve`,
         {
           targetRoles,
+          ...(managed ? { expectedGeneration: review?.generation } : {}),
           rowPoliciesByView,
           waiverConfirmed,
           waiverReason: waiverReason.trim() || undefined
@@ -227,7 +248,9 @@ export function DataModelingStagingSlot({ enabled, focusedBatch }: DataModelingS
       setHardGateBlock(null);
       const reloaded = data.batch?.settlement?.reloaded === true;
       setApprovalSuccessMessage(
-        data.waiverUsed
+        data.batch?.managedBatch?.state === "active"
+          ? "已切换到本次批准的版本，授权查询和拒绝检查均已通过。"
+          : data.waiverUsed
           ? reloaded
             ? "已通过显式豁免审批并完成发布热重载，已写入配置审计日志。"
             : "已通过显式豁免审批并完成资产与权限落盘（执行层待重载生效），已写入配置审计日志。"
@@ -268,6 +291,9 @@ export function DataModelingStagingSlot({ enabled, focusedBatch }: DataModelingS
   }
 
   const batches = listQuery.data?.batches ?? [];
+  const filter = filterText.trim().toLowerCase();
+  const matches = batches.filter(item => [item.batchId, item.product.id, item.product.name]
+    .some(value => value.toLowerCase().includes(filter)));
   const pendingCount = listQuery.data?.pendingCount ?? 0;
 
   return (
@@ -330,7 +356,20 @@ export function DataModelingStagingSlot({ enabled, focusedBatch }: DataModelingS
         </div>
       ) : (
         <div className="grid gap-2" data-testid="staging-batch-list">
-          {batches.map((item) => {
+          <label className="grid gap-1 text-xs">
+            筛选批次
+            <input className="pl-input" type="search" placeholder="产品名称、产品编号或批次编号"
+              value={filterText} onChange={event => setFilterText(event.target.value)} />
+          </label>
+          {!matches.length ? (
+            <div className="pl-notice text-xs" role="status">
+              没有匹配的批次
+              <button type="button" className="pl-btn pl-btn--secondary" onClick={() => setFilterText("")}>
+                清除筛选
+              </button>
+            </div>
+          ) : null}
+          {matches.map((item) => {
             const isSelected = selectedBatchId === item.batchId;
             return (
               <div
@@ -351,7 +390,7 @@ export function DataModelingStagingSlot({ enabled, focusedBatch }: DataModelingS
                     </div>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
                       <span>
-                        状态：{item.status === "approved_published" ? "已批准发布" : item.status === "rejected" ? "已拒绝" : "待审暂存"}
+                        状态：{item.status === "approved_published" ? (item.evidenceSummary.batch ? "已审批，请核对加载状态" : "已批准发布") : item.status === "rejected" ? "已拒绝" : "待审暂存"}
                       </span>
                       <span>
                         校验门禁：
@@ -400,6 +439,39 @@ export function DataModelingStagingSlot({ enabled, focusedBatch }: DataModelingS
                       </div>
                     ) : detailQuery.data ? (
                       <>
+                        {managed ? (
+                          <div className="grid gap-1 text-xs" data-testid="managed-review">
+                            <p>产品版本 <span className="notranslate break-all" translate="no">{managed.revision_id}</span></p>
+                            <p>数据核验时间 <span className="notranslate" translate="no">{detailQuery.data.batch.bundle.evidence_summary.checked_at ?? "未知"}</span></p>
+                            {managed.state === "active" ? (
+                              detailQuery.data.managedLoaded && !detailQuery.isFetching
+                                ? <p data-testid="managed-loaded">当前生效，发布代次 {managed.generation}</p>
+                                : <p role="alert">加载状态待核实，请刷新后确认。</p>
+                            ) : null}
+                            {review ? (
+                              <p>当前角色 <span className="notranslate" translate="no">{review.previousRoles?.join("、") || "无"}</span>
+                                ，本次选择 <span className="notranslate" translate="no">{targetRoles.join("、") || "未选择"}</span>
+                              </p>
+                            ) : null}
+                            {review?.preview ? (
+                              <p data-testid="managed-preview-count">
+                                共 {review.preview.total} 行，抽样 {review.preview.sample} 行
+                                {review.preview.truncated ? "（已按预览上限截断）" : ""}
+                              </p>
+                            ) : null}
+                            <p>数据覆盖 <span className="notranslate" translate="no">{managed.coverage.start} ～ {managed.coverage.end}</span></p>
+                            <p>加工运行 <span className="notranslate break-all" translate="no">{managed.run_id}</span></p>
+                            {managed.warnings.length > 0 ? (
+                              <p className="pl-validation-banner pl-validation-banner--warning">
+                                请先核对质量告警 <span className="notranslate" translate="no">{managed.warnings.join("、")}</span>
+                              </p>
+                            ) : null}
+                            {managed.state === "superseded" ? <p>该版本已被替换。</p> : null}
+                            {item.status === "staged" && !review ? (
+                              <p role="alert">预览已隐藏，暂不能审批。请核对独立审核权限、批次证明和加载状态。</p>
+                            ) : null}
+                          </div>
+                        ) : null}
                         {detailQuery.data.prefill.views.map((view) => (
                           <div
                             key={view.viewName}
@@ -412,7 +484,7 @@ export function DataModelingStagingSlot({ enabled, focusedBatch }: DataModelingS
                               </strong>
                               {view.requiresHardGate ? (
                                 <span data-testid={`staging-row-policy-alert-${view.viewName}`}>
-                                  受上游行策略保护（需配置行策略模板或显式豁免）
+                                  {managed ? "按已登记的隔离键限制可见行，审批时不能豁免。" : "受上游行策略保护（需配置行策略模板或显式豁免）"}
                                 </span>
                               ) : null}
                             </div>
@@ -466,7 +538,7 @@ export function DataModelingStagingSlot({ enabled, focusedBatch }: DataModelingS
                         {item.status === "staged" ? (
                           <fieldset className="grid gap-2 text-xs" disabled={approveMutation.isPending}>
                             <legend className="font-medium">选择授权角色</legend>
-                            <p className="text-fg-muted">勾选的角色将获得本批次所有视图的访问权限。未勾选的角色保留已有权限。</p>
+                            <p className="text-fg-muted">{managed ? "只有勾选的角色可以查询新版本。切换前仍使用已生效版本。" : "勾选的角色将获得本批次所有视图的访问权限。未勾选的角色保留已有权限。"}</p>
                             {candidates.map(id => (
                               <label key={id} className="flex items-center gap-2">
                                 <input type="checkbox" checked={targetRoles.includes(id)}
@@ -476,7 +548,7 @@ export function DataModelingStagingSlot({ enabled, focusedBatch }: DataModelingS
                                 <span className="notranslate" translate="no">{id}</span>
                               </label>
                             ))}
-                            {!views.some(v => v.requiresHardGate) ? (
+                            {!managed && !views.some(v => v.requiresHardGate) ? (
                               <label className="flex items-center gap-2">
                                 <input type="checkbox" checked={noGrant} data-testid="staging-no-grant"
                                   onChange={e => setRoleSelection({ batch: item.batchId, roles: [], noGrant: e.target.checked })} />
@@ -560,7 +632,7 @@ export function DataModelingStagingSlot({ enabled, focusedBatch }: DataModelingS
 
                         {item.status === "staged" ? (
                           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                            <label className="flex items-center gap-2 text-xs">
+                            {!managed ? <label className="flex items-center gap-2 text-xs">
                               <input
                                 type="checkbox"
                                 checked={applyPrefillTemplates}
@@ -568,7 +640,7 @@ export function DataModelingStagingSlot({ enabled, focusedBatch }: DataModelingS
                                 data-testid="staging-apply-prefill-checkbox"
                               />
                               <span>应用推荐的行策略模板预填</span>
-                            </label>
+                            </label> : null}
                             <button
                               type="button"
                               className="pl-btn pl-btn--secondary text-xs"
@@ -576,7 +648,7 @@ export function DataModelingStagingSlot({ enabled, focusedBatch }: DataModelingS
                               onClick={() => approveMutation.mutate(item.batchId)}
                               data-testid={`staging-approve-btn-${item.batchId}`}
                             >
-                              {approveMutation.isPending ? "正在审批并热重载…" : "批准并热重载上线"}
+                              {approveMutation.isPending ? "正在审批并热重载…" : managed ? "批准并切换版本" : "批准并热重载上线"}
                             </button>
                           </div>
                         ) : null}

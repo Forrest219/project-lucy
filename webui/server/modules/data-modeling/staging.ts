@@ -30,6 +30,25 @@ import {
   type DataModelingConfigOptions
 } from "./config.js";
 import { scanHandoffForForbiddenSecrets } from "./handoff.js";
+import {
+  isManagedBatchConsumptionEnabled,
+  stageManagedSubmission,
+  ManagedBatchStagedRecord,
+  ManagedFailure,
+  ManagedStagedCommit,
+  StageManagedSubmissionOutcome
+} from "./managed-batch-consumption.js";
+import { validateManagedRequest } from "./managed-batch.js";
+import {
+  MANAGED_BATCH_APPROVAL_BARRIER_CODE,
+  createStagingManagedBase,
+  getManagedBatchStagedRecord,
+  hasManagedBatchMarker,
+  isManagedBatchStagedRecord,
+  utcSecondStamp,
+  type ManagedBatchSubmissionContext,
+  type ManagedBatchSubmitWiring
+} from "./managed-batch-wiring.js";
 
 export const STAGING_DIR_REL = ".ktx-ui/data-modeling-staging";
 
@@ -166,6 +185,8 @@ export interface StagedBatchRecord {
   submissionAuditPending?: boolean;
   approvalInFlight?: { actor: string; startedAt: string };
   approvalAuditPending?: { requestId?: string; sessionId?: string | null };
+  /** REQ-0344 — managed-batch receipt/state metadata; absent on legacy batches. */
+  managedBatch?: ManagedBatchStagedRecord;
 }
 
 export interface StagingIndexDocument {
@@ -676,6 +697,8 @@ export interface GovStagingSubmitDependencies {
   recordConfigChange?: (input: ConfigChangeInput) => Promise<number | undefined>;
   now?: () => Date;
   generateBatchId?: (now: Date) => string;
+  /** REQ-0344 — trusted managed-batch routing/dependency injection. */
+  managedBatch?: ManagedBatchSubmitWiring;
 }
 
 export interface ExecuteGovStagingSubmitOptions extends DataModelingConfigOptions {
@@ -696,6 +719,9 @@ export type ExecuteGovStagingSubmitResult =
       idempotencyKey: string;
       stagedViews: string[];
       batch: StagedBatchRecord;
+      managed?: true;
+      receiptId?: string;
+      requestDigest?: string;
     }
   | {
       ok: false;
@@ -800,8 +826,121 @@ export async function executeGovStagingSubmit(
     };
   }
 
-  // 3. Extract args & normalize idempotency key
-  const { bundle: rawBundle, topIdempotencyKey, overlays, wikiContents, malformed } = extractSubmitArgs(rawArgs);
+  // 3. Route marked/registered managed batches before any legacy parsing or write.
+  const extracted = extractSubmitArgs(rawArgs);
+  const rawTopKey = typeof extracted.topIdempotencyKey === "string" ? extracted.topIdempotencyKey : null;
+  const marked = hasManagedBatchMarker(rawArgs);
+  const wiring = options.deps?.managedBatch;
+  let resolution: { kind: "managed"; context: ManagedBatchSubmissionContext } | { kind: "deny"; reason?: string } | { kind: "none" } = {
+    kind: "none"
+  };
+  if (wiring) {
+    try {
+      resolution = await wiring.resolveSubmission({
+        identity,
+        rawArgs,
+        header: rawTopKey ?? "",
+        key: rawTopKey ?? ""
+      });
+      if (
+        !resolution ||
+        (resolution.kind !== "managed" && resolution.kind !== "deny" && resolution.kind !== "none")
+      ) {
+        return managedSubmitFailure(
+          "unavailable",
+          "Managed batch routing returned an invalid decision.",
+          "managed_batch_resolution_invalid"
+        );
+      }
+    } catch {
+      return managedSubmitFailure(
+        "unavailable",
+        "Managed batch routing could not be resolved.",
+        "managed_batch_resolution_failed"
+      );
+    }
+  } else if (marked) {
+    return managedSubmitFailure(
+      "unavailable",
+      "Managed batch dependencies are not configured; marked submissions cannot use legacy staging.",
+      "managed_batch_wiring_required"
+    );
+  }
+  if (resolution.kind === "deny") {
+    return managedSubmitFailure(
+      "denied",
+      "Managed batch routing denied this submission.",
+      resolution.reason ?? "managed_batch_route_denied"
+    );
+  }
+  if (resolution.kind === "managed" || marked) {
+    if (!marked) {
+      return managedSubmitFailure(
+        "denied",
+        "A registered managed request must carry the managed batch evidence block.",
+        "managed_batch_marker_required"
+      );
+    }
+    if (resolution.kind !== "managed") {
+      return managedSubmitFailure(
+        "unavailable",
+        "Managed batch dependencies are not configured for this marked submission.",
+        "managed_batch_wiring_required"
+      );
+    }
+    if (!isManagedBatchConsumptionEnabled(options)) {
+      return managedSubmitFailure(
+        "unavailable",
+        "Managed batch consumption is disabled.",
+        "managed_batch_disabled"
+      );
+    }
+    if (!rawTopKey) {
+      return managedSubmitFailure(
+        "invalid",
+        "A valid managed idempotency_key is required.",
+        "invalid_idempotency_key"
+      );
+    }
+    const managedContext = resolution.context;
+    const store = options.deps?.store ?? (await createDefaultStagingStore());
+    const commit = async (): Promise<ExecuteGovStagingSubmitResult> => {
+      if (!isDataModelingEnabled(options) || !(await checkChannel(identity, GOV_STAGING_SUBMIT_TOOL)).allowed) {
+        return {
+          ok: false,
+          category: "authorization",
+          reason: "ops_not_granted",
+          message: "Submission is no longer authorized."
+        };
+      }
+      if (!isManagedBatchConsumptionEnabled(options)) {
+        return managedSubmitFailure(
+          "unavailable",
+          "Managed batch consumption is disabled.",
+          "managed_batch_disabled"
+        );
+      }
+      return executeManagedSubmission(identity, rawArgs, rawTopKey, managedContext, store, options);
+    };
+    try {
+      if (options.deps?.store) return await withKtxYamlWriteLockTimeout(commit);
+      return await withOpsWriteLocks({
+        projectRoot: await resolveProjectRoot(),
+        publishWindow: true,
+        scopes: [],
+        operationId: operationKey(rawTopKey, GOV_STAGING_SUBMIT_TOOL)
+      }, commit);
+    } catch (error) {
+      return managedSubmitFailure(
+        "unavailable",
+        "Could not confirm managed staging. Retry with the same key.",
+        opsLockFailureCode(error) ?? "staging_persistence_failed"
+      );
+    }
+  }
+
+  // 4. Extract args & normalize idempotency key for legacy publish.v1
+  const { bundle: rawBundle, topIdempotencyKey, overlays, wikiContents, malformed } = extracted;
   const normalizedKey = normalizeOpsIdempotencyKey(topIdempotencyKey);
   if (!normalizedKey) {
     return {
@@ -855,6 +994,276 @@ export async function executeGovStagingSubmit(
   }
 }
 
+function managedSubmitFailure(
+  code: ManagedFailure["code"],
+  message: string,
+  reason: string
+): ExecuteGovStagingSubmitResult {
+  return {
+    ok: false,
+    reason,
+    category: code === "denied" ? "authorization" : code === "invalid" ? "input" : "governance",
+    message
+  };
+}
+
+async function executeManagedSubmission(
+  identity: Identity,
+  rawArgs: unknown,
+  header: string,
+  context: ManagedBatchSubmissionContext,
+  store: StagingStore,
+  options: ExecuteGovStagingSubmitOptions
+): Promise<ExecuteGovStagingSubmitResult> {
+  const wiring = options.deps?.managedBatch;
+  const db = options.deps?.store ? undefined : await getOpsDatabase();
+  const opKey = operationKey(header, GOV_STAGING_SUBMIT_TOOL);
+  const prior = db ? loadOperationRow(db, opKey) : undefined;
+  if (prior && prior.actor !== identity.userId) {
+    return managedSubmitFailure(
+      "conflict",
+      "Idempotency key belongs to another actor.",
+      "ops_idempotency_actor_mismatch"
+    );
+  }
+  const existing = await store.findByIdempotencyKey(header);
+  if (existing && !isManagedBatchStagedRecord(existing)) {
+    return managedSubmitFailure(
+      "conflict",
+      "Idempotency key belongs to a legacy batch.",
+      "ops_idempotency_conflict"
+    );
+  }
+  if (existing && !getManagedBatchStagedRecord(existing)) {
+    return managedSubmitFailure(
+      "unavailable",
+      "The managed staging record is corrupt.",
+      "staging_record_corrupt"
+    );
+  }
+  if (existing && existing.submittedBy !== identity.userId) {
+    return managedSubmitFailure(
+      "conflict",
+      "Idempotency key belongs to another actor.",
+      "ops_idempotency_actor_mismatch"
+    );
+  }
+  if (prior && prior.status !== "pending" && !existing) {
+    return managedSubmitFailure(
+      "conflict",
+      "The staging record requires recovery.",
+      "ops_state_corrupt"
+    );
+  }
+  if (prior && prior.status === "pending" && !existing) {
+    return managedSubmitFailure(
+      "unavailable",
+      "A previous managed submission is pending recovery.",
+      "pending_intent_recovery_required"
+    );
+  }
+
+  const actualRead =
+    typeof context.actualRead === "function" ? await context.actualRead() : context.actualRead;
+  const base = createStagingManagedBase(store, {
+    // The existing executeGovStagingSubmit lock already serializes cross-process writes.
+    withIdempotencyLock: async (_scope, fn) => fn(),
+    hasPendingIntent: async (query) => {
+      if (wiring?.hasPendingIntent) return Boolean(await wiring.hasPendingIntent(query));
+      if (!db || query.idempotency_key !== header) return false;
+      const row = loadOperationRow(db, opKey);
+      return row?.status === "pending" && !existing;
+    },
+    commitStaged: async (input: ManagedStagedCommit) =>
+      commitManagedStagedRecord(identity, rawArgs, header, input, store, options, db, prior, opKey)
+  });
+
+  let outcome: StageManagedSubmissionOutcome;
+  try {
+    outcome = await stageManagedSubmission({
+      raw: rawArgs,
+      header,
+      principal_id: context.principal_id,
+      session: context.session,
+      registry: context.registry,
+      spi: context.spi,
+      actualRead,
+      base
+    });
+  } catch {
+    return managedSubmitFailure(
+      "unavailable",
+      "Managed staging could not be confirmed.",
+      "staging_commit_failed"
+    );
+  }
+  if (!outcome.ok) {
+    return managedSubmitFailure(
+      outcome.code,
+      `Managed batch submission rejected: ${outcome.reason}`,
+      outcome.reason
+    );
+  }
+
+  let persisted = await store.getBatch(outcome.receipt.batch_id);
+  const metadata = persisted ? getManagedBatchStagedRecord(persisted) : null;
+  if (!persisted || !metadata) {
+    return managedSubmitFailure(
+      "unavailable",
+      "Managed staging receipt could not be located.",
+      "staging_record_missing"
+    );
+  }
+  if (persisted.submissionAuditPending) {
+    try {
+      persisted = await finalizeManagedSubmissionAudit(
+        identity,
+        persisted,
+        metadata,
+        options,
+        store,
+        db,
+        opKey
+      );
+    } catch {
+      return managedSubmitFailure(
+        "unavailable",
+        "Managed staging audit receipt is pending. Retry with the same key.",
+        "staging_audit_pending"
+      );
+    }
+  }
+  return {
+    ok: true,
+    batchId: persisted.batchId,
+    status: persisted.status,
+    deduplicated: outcome.receipt.deduplicated,
+    publishId: persisted.publishId,
+    idempotencyKey: persisted.idempotencyKey,
+    stagedViews: persisted.bundle.target_storage.views.map((view) => view.name),
+    batch: persisted,
+    managed: true,
+    receiptId: metadata.receipt_id,
+    requestDigest: metadata.request_digest
+  };
+}
+
+async function commitManagedStagedRecord(
+  identity: Identity,
+  rawArgs: unknown,
+  header: string,
+  input: ManagedStagedCommit,
+  store: StagingStore,
+  options: ExecuteGovStagingSubmitOptions,
+  db: Awaited<ReturnType<typeof getOpsDatabase>> | undefined,
+  prior: ReturnType<typeof loadOperationRow> | undefined,
+  opKey: string
+): Promise<ManagedBatchStagedRecord> {
+  if (await store.findByIdempotencyKey(header)) {
+    throw new Error("staging record appeared under lock");
+  }
+  const parsed = validateManagedRequest(rawArgs, header) as unknown as {
+    bundle: PublishV1Payload;
+    overlays: Record<string, string>;
+    wiki_contents: Record<string, string>;
+  };
+  if (prior && prior.planDigest !== input.request_digest) {
+    throw new Error("pending digest mismatch");
+  }
+  const now = (options.deps?.now ?? (() => new Date()))();
+  const batchId = prior?.planId ?? (options.deps?.generateBatchId ?? defaultGenerateBatchId)(now);
+  const iso = now.toISOString();
+  const managedAt = utcSecondStamp(now);
+  if (db && !prior) {
+    upsertOperationRow(db, {
+      operationKey: opKey,
+      toolName: GOV_STAGING_SUBMIT_TOOL,
+      actor: identity.userId,
+      delegatedFrom: null,
+      planId: batchId,
+      planDigest: input.request_digest,
+      status: "pending",
+      attempt: 1,
+      execSet: [batchId],
+      groupIds: [],
+      result: null,
+      plan: { batchId }
+    });
+  }
+  const metadata: ManagedBatchStagedRecord = {
+    batch_id: batchId,
+    org_id: input.org_id,
+    environment: input.environment,
+    product_id: input.product_id,
+    revision_id: input.revision_id,
+    idempotency_key: input.idempotency_key,
+    publish_id: input.publish_id,
+    receipt_id: input.receipt_id,
+    run_id: input.run_id,
+    snapshot_id: input.snapshot_id,
+    activation: input.activation,
+    request_digest: input.request_digest,
+    policy_digest: input.policy_digest,
+    output_digest: input.output_digest,
+    publisher_id: input.publisher_id,
+    state: "staged",
+    generation: 0,
+    state_seq: 0,
+    active_receipt_id: null,
+    coverage: structuredClone(input.coverage),
+    warnings: [...input.warnings],
+    row_policy_verified: input.row_policy_verified,
+    initiator_id: input.initiator_id,
+    service_owners: [...input.service_owners],
+    views: input.views.map((view) => ({
+      logical_id: view.logical_id,
+      name: view.name,
+      requires_row_policy: view.requires_row_policy,
+      preserved_keys: [...view.preserved_keys]
+    })),
+    created_at: managedAt,
+    updated_at: managedAt
+  };
+  const record: StagedBatchRecord = {
+    batchId,
+    idempotencyKey: header,
+    publishId: parsed.bundle.publish_id,
+    status: "staged",
+    createdAt: iso,
+    updatedAt: iso,
+    submittedBy: identity.userId,
+    submittedActorRole: DATA_MODELING_PUBLISHER_GRANT,
+    bundle: parsed.bundle,
+    stagedOverlayPaths: {},
+    stagedWikiPaths: {},
+    overlayContents: parsed.overlays,
+    wikiContents: parsed.wiki_contents,
+    submissionAuditPending: true,
+    managedBatch: metadata
+  };
+  let persisted = await store.saveNewBatch(record);
+  if (persisted.submissionAuditPending) {
+    await writeStagingSubmissionAudit(identity, persisted, metadata, options);
+    if (db) finalizeOperationRow(db, opKey, "succeeded", { batchId });
+    persisted = await store.updateBatch({ ...persisted, submissionAuditPending: false });
+  }
+  return getManagedBatchStagedRecord(persisted) ?? metadata;
+}
+
+async function finalizeManagedSubmissionAudit(
+  identity: Identity,
+  persisted: StagedBatchRecord,
+  metadata: ManagedBatchStagedRecord,
+  options: ExecuteGovStagingSubmitOptions,
+  store: StagingStore,
+  db: Awaited<ReturnType<typeof getOpsDatabase>> | undefined,
+  opKey: string
+): Promise<StagedBatchRecord> {
+  await writeStagingSubmissionAudit(identity, persisted, metadata, options);
+  if (db) finalizeOperationRow(db, opKey, "succeeded", { batchId: persisted.batchId });
+  return store.updateBatch({ ...persisted, submissionAuditPending: false });
+}
+
 function stagingFailure(reason: string, message: string): ExecuteGovStagingSubmitResult {
   return { ok: false, category: "governance", reason, message };
 }
@@ -864,6 +1273,62 @@ function stagingDigest(bundle: PublishV1Payload, overlays: Record<string, string
   const { exported_at: _exportedAt, evidence_summary, ...artifact } = bundle;
   const { checked_at: _checkedAt, ...gates } = evidence_summary;
   return planDigestOf({ artifact, gates, overlays, wikiContents });
+}
+
+async function writeStagingSubmissionAudit(
+  identity: Identity,
+  persisted: StagedBatchRecord,
+  managed: ManagedBatchStagedRecord | undefined,
+  options: ExecuteGovStagingSubmitOptions
+): Promise<number> {
+  const auditWriter =
+    options.deps?.recordConfigChange ??
+    (await import("../../admin/audit.js")).recordConfigChange;
+  const auditId = await auditWriter({
+    filePath: `${STAGING_DIR_REL}/batches/${persisted.batchId}/batch.json`,
+    changeType: "data_modeling_staging_submit",
+    actor: identity.userId,
+    actorType: "mcp_control_plane",
+    source: "mcp_ops",
+    assetKind: "governance",
+    operation: "data_modeling_staging_submit",
+    writeStatus: "committed",
+    idempotencyKey: `staging_submit:${persisted.idempotencyKey}`,
+    targetId: persisted.batchId,
+    requestId: options.requestId != null ? String(options.requestId) : undefined,
+    sessionId: options.lucySessionId ?? null,
+    newSummary: {
+      submitted_by: identity.userId,
+      submitter_role: DATA_MODELING_PUBLISHER_GRANT,
+      publish_id: persisted.bundle.publish_id,
+      product_id: persisted.bundle.product.id,
+      ...(persisted.bundle.product.revision_id
+        ? { revision_id: persisted.bundle.product.revision_id }
+        : {}),
+      views: persisted.bundle.target_storage.views.map((v) => v.name),
+      status: persisted.status,
+      ...(managed
+        ? {
+            managed_batch_v1: true,
+            org_id: managed.org_id,
+            environment: managed.environment,
+            receipt_id: managed.receipt_id,
+            run_id: managed.run_id,
+            snapshot_id: managed.snapshot_id,
+            activation: managed.activation,
+            request_digest: managed.request_digest,
+            policy_digest: managed.policy_digest,
+            output_digest: managed.output_digest,
+            coverage: managed.coverage,
+            warnings: managed.warnings,
+            generation: managed.generation,
+            state_seq: managed.state_seq
+          }
+        : {})
+    }
+  });
+  if (auditId === undefined) throw new Error("Missing staging audit receipt");
+  return auditId;
 }
 
 async function persistSubmission(
@@ -882,6 +1347,12 @@ async function persistSubmission(
   const digest = stagingDigest(bundle, overlays, wikiContents);
   const prior = db && loadOperationRow(db, key);
   const existing = await store.findByIdempotencyKey(normalizedKey);
+  if (existing && isManagedBatchStagedRecord(existing)) {
+    return stagingFailure(
+      "managed_batch_idempotency_conflict",
+      "Idempotency key belongs to a managed batch and cannot use legacy staging."
+    );
+  }
   if ((prior && prior.actor !== identity.userId) || (existing && existing.submittedBy !== identity.userId)) {
     return stagingFailure("ops_idempotency_actor_mismatch", "Idempotency key belongs to another actor.");
   }
@@ -913,33 +1384,7 @@ async function persistSubmission(
 
   // Retry the idempotent D8 write after a crash between staging and terminal audit.
   if (db ? prior?.status !== "succeeded" : persisted.submissionAuditPending) {
-    const auditWriter =
-      options.deps?.recordConfigChange ??
-      (await import("../../admin/audit.js")).recordConfigChange;
-    const auditId = await auditWriter({
-      filePath: `${STAGING_DIR_REL}/batches/${batchId}/batch.json`,
-      changeType: "data_modeling_staging_submit",
-      actor: identity.userId,
-      actorType: "mcp_control_plane",
-      source: "mcp_ops",
-      assetKind: "governance",
-      operation: "data_modeling_staging_submit",
-      writeStatus: "committed",
-      idempotencyKey: `staging_submit:${normalizedKey}`,
-      targetId: batchId,
-      requestId: options.requestId != null ? String(options.requestId) : undefined,
-      sessionId: options.lucySessionId ?? null,
-      newSummary: {
-        submitted_by: identity.userId,
-        submitter_role: DATA_MODELING_PUBLISHER_GRANT,
-        publish_id: bundle.publish_id,
-        product_id: bundle.product.id,
-        ...(bundle.product.revision_id ? { revision_id: bundle.product.revision_id } : {}),
-        views: bundle.target_storage.views.map((v) => v.name),
-        status: persisted.status
-      }
-    });
-    if (auditId === undefined) throw new Error("Missing staging audit receipt");
+    await writeStagingSubmissionAudit(identity, persisted, undefined, options);
     if (db) finalizeOperationRow(db, key, "succeeded", { batchId });
   }
   if (persisted.submissionAuditPending) {
@@ -1525,6 +1970,12 @@ export async function defaultSettleAndReloadStagingBatch(args: {
   lockHeld?: boolean;
 }): Promise<StagedBatchSettlement> {
   const { batch, approval, adminActor, settledAt } = args;
+  if (isManagedBatchStagedRecord(batch)) {
+    throw new StagingSettlementError(
+      MANAGED_BATCH_APPROVAL_BARRIER_CODE,
+      "Managed batches cannot use ordinary publish settlement."
+    );
+  }
   const projectMod = await import("../../project.js");
   const projectRoot = args.projectRoot ?? (await projectMod.resolveProjectRoot());
   const project = await projectMod.readProject(projectRoot);
@@ -1986,6 +2437,14 @@ async function approveUnderLock(
       ok: false,
       code: "staging_batch_not_found",
       message: `Staged batch "${batchId}" was not found.`
+    };
+  }
+  if (isManagedBatchStagedRecord(batch)) {
+    return {
+      ok: false,
+      code: MANAGED_BATCH_APPROVAL_BARRIER_CODE,
+      message:
+        "Managed batches cannot use ordinary approval; managed publish approval is not enabled in this release."
     };
   }
   if (batch.status === "approved_published") return finishApprovalAudit(batch, store, options);

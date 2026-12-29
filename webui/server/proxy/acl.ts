@@ -613,11 +613,19 @@ export async function loadSourceMap(options: { fresh?: boolean } = {}): Promise<
   return sourceMapState;
 }
 
+// REQ-0344. Exclude dedicated connections before any ordinary role can expand them.
+async function managedExclusions() {
+  if (!process.env.LUCY_MANAGED_BATCH_REGISTRY) return new Set<string>();
+  const { reservedManagedConnections } = await import("./managed-host.js");
+  return new Set([...(await reservedManagedConnections())].map(normalizeRef));
+}
+
 /**
  * Pure source-map build: reads Manifests, never touches the module-level
  * `sourceMapState`. Returns null when the Manifest tree cannot be listed.
  */
 export async function buildSourceMapFromDisk(now: number): Promise<SourceMapState | null> {
+  const excluded = await managedExclusions();
   const paths = await loadContentPaths();
   const semanticLayerDir = paths.semanticLayer;
   countEntryPerf("sourceMapBuilds");
@@ -651,6 +659,7 @@ export async function buildSourceMapFromDisk(now: number): Promise<SourceMapStat
       const rel = path.relative(semanticLayerDir, schemaFile);
       const parts = rel.split(path.sep);
       const connectionId = normalizeRef(parts[0] ?? "");
+      if (excluded.has(connectionId)) continue;
       const schemaFileName = path.basename(schemaFile, ".yaml");
       const schema = normalizeRef(schemaFileName);
       for (const [sourceName, tableDef] of Object.entries(yaml.tables)) {
@@ -715,6 +724,7 @@ export async function buildSourceMapFromParsed(
   entries: readonly ParsedSourceMapEntry[],
   now: number
 ): Promise<SourceMapState> {
+  const excluded = await managedExclusions();
   const forward = new Map<string, SourceMapEntry>();
   const reverse = new Map<string, SourceMapEntry>();
   let compileError: string | undefined;
@@ -730,6 +740,7 @@ export async function buildSourceMapFromParsed(
     if (!yaml.tables || typeof yaml.tables !== "object" || Array.isArray(yaml.tables)) continue;
     const parts = relative.split("/");
     const connectionId = normalizeRef(parts[0] ?? "");
+    if (excluded.has(connectionId)) continue;
     const schemaFileName = path.basename(relative, ".yaml");
     const schema = normalizeRef(schemaFileName);
     for (const [sourceName, tableDef] of Object.entries(yaml.tables)) {
@@ -1958,11 +1969,13 @@ export function scopedGrantForSource(
 }
 
 export async function loadEnabledTablesByConnection(): Promise<Map<string, Set<string>>> {
+  const excluded = await managedExclusions();
   countEntryPerf("enabledTableReads");
   const root = await resolveProjectRoot();
   const connections = await readUnifiedConnections(root);
   const map = new Map<string, Set<string>>();
   for (const conn of connections) {
+    if (excluded.has(normalizeRef(conn.id))) continue;
     map.set(
       normalizeRef(conn.id),
       new Set((conn.enabledTables ?? []).map((table) => normalizeRef(table)).filter(Boolean))
