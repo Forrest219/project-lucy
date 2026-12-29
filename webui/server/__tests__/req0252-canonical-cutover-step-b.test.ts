@@ -44,7 +44,7 @@ describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wi
     expect(projected.description).toMatch(/rowCap\.returnedRows 与 totalRows 均只计结果行/);
     expect(projected.description).toMatch(/只返回一行.*MAX\/MIN.*多个不同原值.*不得断言.*一条记录.*多值歧义/);
     expect(projected.description).toMatch(/目标维度.*实际分组.*不能.*底层记录条数.*唯一/);
-    expect(projected.description.indexOf("聚合查询的")).toBeLessThan(projected.description.indexOf("答复前逐字核对"));
+    expect(projected.description).toMatch(/聚合查询的[\s\S]*答复前逐字核对/);
     expect(projectToolsListForProfile([legacyTool], "legacy")).toEqual([legacyTool]);
   });
 
