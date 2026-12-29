@@ -23,6 +23,12 @@
      - 通配授权（`tables: ["*"]`）与 `connectionId.sourceName` 写法会命中同一 `isReadableName` 短路；
      - `CatalogFactIndex.aliasByPhysical`（`source-ambiguity.ts:296, 322-325`）仅按 `physicalTable` 存单条 `SourceAlias` 且 `resolveIndexedSourceAlias` 不接收 `connectionId` / `schema`，去掉短路后在跨连接同名物理表或同连接多语义源指向同物理表场景下存在误拒或静默选错表风险。
 
+### 2026-12-29 · Comate 问询 20525 补证
+
+- 任务：用户从可见来源短名读取定义（LUCY-054）。
+- 证据：事件 188915、188917 将语义短名指定为 table 均未命中。相同连接和来源改用 source 成功（188926、188940）。另一连接 188928 仍用 table，不能据此断定来源不存在。未试过完整物理名。
+- 决定：停止按旧物理别名解析缺陷归因。短语义名与完整物理名的用法提示随 [REQ-0338](REQ-0338-read-source-fastfail.md) 核对。若同权限下完整物理名失败、语义名成功，再复核本条。
+
 ## 期望方向（非实现承诺）
 
 - 将 `lucy_read_source` 的「读取权限判定」与「标准语义名解析」解耦：已发布的物理表名（含 `schema.table`）、`connectionId.sourceName` 及通配授权下的物理表名，在结合 `connectionId` / `schema`、已发布目录和当前授权能唯一映射到标准语义源时，均应规范化为标准语义名再转发给 `sl_read_source`。
