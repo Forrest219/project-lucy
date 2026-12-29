@@ -2294,6 +2294,16 @@
       "reason": null
     },
     {
+      "path": "scripts/authoring-skills/author-quality.test.mjs",
+      "runner": "node --test",
+      "environment": "python3-pyyaml-and-webui-node-dependencies",
+      "sideEffects": "Reads local authoring assets, writes synthetic fixtures in temporary directories and invokes the offline reviewer and WebUI loaders.",
+      "command": "node --test scripts/authoring-skills/author-quality.test.mjs",
+      "gate": null,
+      "gateCommand": null,
+      "reason": "REQ-0360 uses Python 3 with PyYAML and the WebUI tsx loader. The workflow-contracts job does not provision PyYAML. Run this check locally with the authoring suite and record the result separately."
+    },
+    {
       "path": "scripts/authoring-skills/partition-detail-compatibility.test.mjs",
       "runner": "node --test",
       "environment": "python3-pyyaml-and-webui-node-dependencies",
