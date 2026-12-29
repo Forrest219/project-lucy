@@ -7,7 +7,7 @@
 | 稳定 ID | `REQ-0363` · LUCY-057 |
 | 台账号 | 无 |
 | 目标版本 | v0.45.1 |
-| 需求台 | [事故修复 P0](../backlog/entries/REQ-0363-semantic-source-recovery.md) · [本版范围](../releases/v0.45.1-scope.md#lucy-057) · 不入既有核心分母 |
+| 需求台 | [事故修复 P0](../backlog/entries/REQ-0363-semantic-source-recovery.md) · [本版追加范围](../backlog/entries/REQ-0363-semantic-source-recovery.md#lucy-057) · 不入既有核心分母 |
 | 验收夹具 | [lean](../qa/uat/suites/req0363-semantic-source-recovery/fixtures.md) · 复用已有具名卷，小批量自建隔离数据，专项沿用原档 |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2 · [设计系统](../../webui/docs/design-system/README.md) |

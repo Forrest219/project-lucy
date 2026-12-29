@@ -6,7 +6,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import request from "supertest";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildServer } from "../index";
 import { validateSource, reindexProject } from "../ktx";
 
@@ -124,6 +124,12 @@ function buildStoredZip(entries: Array<{ name: string; data: string }>): Buffer 
   eocd.writeUInt32LE(centralStart, 16);
   return Buffer.concat([...localParts, ...centralParts, eocd]);
 }
+
+// Transform the full route graph once before timing requests. Each case
+// still resets modules and constructs its server with its own root and mocks.
+beforeAll(async () => {
+  await import("../index");
+});
 
 beforeEach(async () => {
   vi.resetModules();

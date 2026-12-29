@@ -377,6 +377,9 @@ export async function settleCommitted(input: SemanticExecutionSettleInput): Prom
           result.reason = "依赖尚未确认";
         }
       }
+      lease.assertCanProceed();
+      const { confirmExecutionPolicy } = await import("./proxy/acl.js");
+      await confirmExecutionPolicy(root, view.boot);
       const verified = await verifyExecutionView(root, current, reload.requestId);
       if (!isDeepStrictEqual(view, verified.view)) throw new Error("execution_process_changed");
       lease.assertCanProceed();
