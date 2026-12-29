@@ -233,11 +233,13 @@ async function listTools(port: number, token: string): Promise<string[]> {
 }
 
 it.each(["alias", "canonical"])("REQ-0359 SC-05 shows clarification before a query with %s grants", async (grant) => {
-  if (grant === "canonical") {
-    const canonical = ACCESS_YAML.replace("lucy_catalog", "data_catalog_list")
-      .replace("lucy_read_source", "data_schema_get").replace("lucy_query", "data_query_run");
-    await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), canonical, "utf8");
-  }
+  const testAccess = ACCESS_YAML.replace("        - lucy_query", "        - lucy_query\n        - lucy_explain_query");
+  const access = grant === "canonical"
+    ? testAccess.replace("lucy_catalog", "data_catalog_list")
+      .replace("lucy_read_source", "data_schema_get").replace("lucy_query", "data_query_run")
+      .replace("lucy_explain_query", "data_query_explain")
+    : testAccess;
+  await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), access, "utf8");
   const { port, close } = await startProxy();
   try {
     const tools = await listedToolDefinitions(port, TOKEN_A);
@@ -252,6 +254,20 @@ it.each(["alias", "canonical"])("REQ-0359 SC-05 shows clarification before a que
       expect(tool?.description, name).toMatch(/严禁无条件扫描.*其他字段猜码或跨源拼接/);
       expect(tool?.description, name).toMatch(/mayHaveMore.*null.*不能证明取全或唯一/);
     }
+    const queryDescription = byName.get("data_query_run")?.description ?? "";
+    expect(queryDescription).toMatch(/LIKE.*截断.*只认本批.*同一行.*精确匹配/);
+    expect(queryDescription).toMatch(/仅见衍生版或近似名称.*首句先说明原题目标未证实.*再另报/);
+    for (const name of ["data_schema_get", "data_query_explain"]) {
+      const description = byName.get(name)?.description ?? "";
+      expect(description, name).toMatch(/找值时.*当前查询声明缺 filters 就停止.*不得无条件拉取或解释/);
+    }
+    const schemaDescription = byName.get("data_schema_get")?.description ?? "";
+    expect(schemaDescription).toMatch(/零行.*无唯一指向.*只问输入用途.*禁止复述候选/);
+    expect(schemaDescription.indexOf("找值时若当前查询声明缺 filters 就停止"))
+      .toBeLessThan(schemaDescription.indexOf("读取当前 agent"));
+    const explainDescription = byName.get("data_query_explain")?.description ?? "";
+    expect(explainDescription.indexOf("找值时若当前查询声明缺 filters 就停止"))
+      .toBeLessThan(explainDescription.indexOf("解释 MCP 网关"));
     expect(byName.has("lucy_query")).toBe(false);
     expect(byName.has("lucy_catalog")).toBe(false);
     expect(byName.has("lucy_read_source")).toBe(false);
