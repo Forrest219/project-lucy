@@ -6,8 +6,8 @@ description: >-
   口径文档、playbook.md、wiki/global, or document metric definitions and
   pitfalls for Lucy Agent retrieval.
 metadata:
-  authoring_revision: "20261212.2"
-  lucy_target: "0.42.x"
+  authoring_revision: "20261229.1"
+  lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---
 
@@ -26,8 +26,8 @@ metadata:
 
 ## 输入
 
-- 语义产出：Manifest + overlays（必读，保证 measure/字段名一致）
-- connectionId（写 `sl_refs`）
+- 有语义引用时读相应 Manifest 和 source，核对字段与度量。纯业务材料可独立起草，缺少来源时 sl_refs 置 []
+- 按需提供 connectionId（写 `sl_refs`）
 - 可选：业务问答样例 / Owner 口径
 - output_dir
 
@@ -35,7 +35,7 @@ metadata:
 
 ```text
 - [ ] 读中文规范与 playbook 模板
-- [ ] 从 overlay 收集 grain / measures / segments / 注释中的勾稽
+- [ ] 有引用时从 overlay 收集 grain / measures / segments / 注释中的勾稽
 - [ ] 从业务材料补同义词、禁止项、脏数规则
 - [ ] 写 wiki/global/<playbook>.md（中文）
 - [ ] 核对 sl_refs = <connection>/<schema>/<source>
@@ -72,6 +72,10 @@ sl_refs:
 7. 推荐 measure  
 8. 常见错误  
 9. 回答策略  
+
+## 多口径与证据
+
+按“问法、适用依据、粒度与时间、能证明的结论、未核条件”列出选源表。区分同义词和同名多义，不能把所有相近问法绑定到同一列。写出明确指定来源时的直查路径、未指定用途时的澄清条件及映射不完整时的回答范围。样本推断与批准规则分列。多步操作交给[业务 Skill 作者](../lucy-business-skill-author/SKILL.md)，Wiki 只保留定义和依据。
 
 ## 硬约束
 
