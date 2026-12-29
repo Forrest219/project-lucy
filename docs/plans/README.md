@@ -4,7 +4,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 > 非单功能施工计划的治理／方向／路线图／作战进度板文档请放入 [`docs/roadmap/`](../roadmap/README.md)，不要放进本目录。
 
-[v0.45.1 自主问数专题开发顺序与交接条件](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#sequence) · [五项联合复核](../reviews/2026-12-29-agent-inquiry-v0451-joint-review.md)
+[v0.45.1 六项范围与验收顺序](../releases/v0.45.1-scope.md#joint) · [作者与目录联验](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#author-joint) · [自主问数专题开发顺序与交接条件](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#sequence) · [五项联合复核](../reviews/2026-12-29-agent-inquiry-v0451-joint-review.md)
 
 | Plan | Purpose |
 |---|---|

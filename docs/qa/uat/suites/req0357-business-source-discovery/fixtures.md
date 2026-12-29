@@ -14,6 +14,10 @@
 
 仅使用虚构数据，不拷贝现场凭据或原始业务行。合成对照验证合同分支，真实宿主任务另记，无法复现的现场条件如实列出。
 
+## v0.45.1 作者候选对照
+
+在上述相同授权和位置下，按[版本联验](../../../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#author-joint)分别使用分散用词、共同词长描述和共同词短说明。记录目录实际读取的 Manifest、独立来源详细定义与已发布版本。将正反结果归入 UAT-357-01、03、04 和 07，沿用各自前置及原判据。
+
 ## 清理
 
 专用 Compose 项目名 `lucy-uat-357`。以 `docker compose -f deploy/compose/docker-compose.demo.yml -p lucy-uat-357` 为命令前缀，一次性任务用 `run --rm`。结束撤销临时授权，清理本套件创建的对象，执行同项目前缀的 `down`，保留具名卷。

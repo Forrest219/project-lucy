@@ -24,6 +24,10 @@
 
 可验证结果：合成正例可用，错单位、错引用及未经确认的口径有独立诊断。
 
+## v0.45.1 版本交接
+
+[范围决定](../releases/v0.45.1-scope.md#decision)与[新增联验](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#author-joint)另行跟踪共同检索词、短用途说明、审查反例和目录读回。下文仅记录原离线工程的实施与验收。
+
 ## 开工前置
 
 独立终审通过并登记授权。以 21e5b9b0a 的 .cursor/skills 四作者为维护源。对照静态 lint 放过占位和错单位的基线，先写失败测试。

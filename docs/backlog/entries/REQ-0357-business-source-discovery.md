@@ -4,7 +4,8 @@
 |---|---|
 | 稳定 ID | REQ-0357 |
 | 类型 | 需求 |
-| 优先级 | 待评估，不入既有核心分母 |
+| 优先级 | P0（v0.45.1），不入既有核心分母 |
+| 版本交接 | [本次批准](../../releases/v0.45.1-scope.md#decision) · [作者与发现联验](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#author-joint)。沿用原 SC，区分作者漏词、筛选遗漏、页内用途截断及宿主预览损失。 |
 | 阶段 | S2｜终稿已确权，未授权开发 |
 | 目标版本 | v0.45.1 |
 | 独立终审 | [专题终审与阻断项复核](../../reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md) · 2026-12-29 |
