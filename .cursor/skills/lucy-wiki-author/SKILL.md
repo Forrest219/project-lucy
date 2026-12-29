@@ -6,7 +6,7 @@ description: >-
   口径文档、playbook.md、wiki/global, or document metric definitions and
   pitfalls for Lucy Agent retrieval.
 metadata:
-  authoring_revision: "20261229.1"
+  authoring_revision: "20261229.2"
   lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---
@@ -14,6 +14,8 @@ metadata:
 # Lucy Wiki 作者
 
 基于已生成（或已有）语义 YAML + 业务说明，生成可上传到 `/wiki` 的中文 playbook。
+
+新 Wiki 的 frontmatter 填写有实际内容的 title 和 summary，摘要说明口径边界。经授权采用后检查索引任务内部成功状态和业务身份的搜索、读取结果。索引失败时保留错误并修正草稿。
 
 ## 中文硬性要求（本 Skill 强制）
 

@@ -114,6 +114,28 @@ class ReviewTest(unittest.TestCase):
         self.assertIn('sale.yaml:source:sale.rate.db', places)
         self.assertIn('sale.yaml:source:sale.discount', places)
 
+    def test_catalog_rules(self):
+        catalog = self.base / 'directory.yaml'
+        rules = self.base / 'catalog.yml'
+        group = {'evidence': '业务字典', 'max_chars': 24,
+                 'purposes': {'sale': '合同', 'book': '台账'}}
+        rules.write_text(yaml.safe_dump({'折扣': group}, allow_unicode=True))
+        args = (catalog, '--rules', self.rules, '--catalog-rules', rules)
+        def publish(body):
+            tables = {name: {'columns': self.doc['columns'], 'table': 'promo.' + name,
+                             'descriptions': {'db': desc}}
+                      for name, desc in [('sale', '折扣｜合同。'), ('book', body)]}
+            catalog.write_text(yaml.safe_dump({'tables': tables}, allow_unicode=True))
+        publish('折扣｜台账。')
+        self.check('PASS', *args)
+        publish('折扣｜合同。')
+        self.assertIn('DUPLICATE_CATALOG_PURPOSE', self.check('FAIL', *args))
+        publish('折、扣｜台账。')
+        self.assertIn('MISSING_CATALOG_TERM', self.check('FAIL', *args))
+        publish('折扣｜台账。' + '📖' * 10)
+        self.assertIn('LONG_CATALOG_DESCRIPTION', self.check('REVIEW', *args))
+        self.assertIn('MISSING_MANIFEST', self.check('FAIL', self.source, *args[1:]))
+
     def test_portable(self):
         dest = self.base / 'Lucy 离线作者'
         for name in ['config-package', 'semantic-author', 'semantic-reviewer',
@@ -140,6 +162,8 @@ class ReviewTest(unittest.TestCase):
         skill.write_text(good)
         wiki = demo / 'guide.md'
         original = wiki.read_text()
+        wiki.write_text(original.replace('summary:', 'other:'))
+        self.assertIn('WIKI_INDEX_METADATA', self.check('FAIL', *args))
         for old, new in [('allowed_roles', 'roles_allowed'), ('/demo/', '/wrong/'),
                          ('sandbox/demo/active_prices', 'other/demo/active_prices')]:
             wiki.write_text(original.replace(old, new))

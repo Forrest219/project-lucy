@@ -2,7 +2,7 @@
 name: lucy-business-skill-author
 description: 从已确认业务规则、真实问法和可见来源起草 Lucy 业务 Skill（分析规程），用于多口径选源、分支核对、追问恢复或受限回答。简单单表查询无需创建规程。
 metadata:
-  authoring_revision: "20261229.1"
+  authoring_revision: "20261229.2"
   runtime_compatibility: "pending-verification"
 ---
 
@@ -19,3 +19,5 @@ metadata:
 保留示例的 frontmatter 字段。name 与 domain 使用稳定标识，version 为字符串，owner 是负责人文字标签，未知写空字符串。新建始终为 `status: draft` 和 `roles_allowed: []`，不得混用 Wiki 的 allowed_roles。依赖和 eval_cases 填实际引用，不需要的列表为空，不引入强制运行前置。既有对象只给差异，授权单独核对。
 
 用[审查器](../lucy-semantic-reviewer/SKILL.md)检查来源、引用和新建权限。无本地依据时记录未核项，不编造配套资产。发布与可见性须另经治理方确认，在实际身份核对对象授权和读取通道。规程不会随作者文件自动加载。
+
+多来源任务仅在本次声明允许时用共同业务词筛选目录，保留已知来源直查。将发现、读定义、查事实分开核验，缺一项不得承诺下游能力。

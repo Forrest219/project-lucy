@@ -4,7 +4,7 @@ description: >-
   编排 Lucy 配置作者工具，从数据库结构或已有资料按需生成语义 YAML、Wiki、业务 Skill 和 Eval 草稿，
   并审查新旧定义。适用于生成上传候选、语义配置升级、跨资产核对和 Ops 离线治理。
 metadata:
-  authoring_revision: "20261229.1"
+  authoring_revision: "20261229.2"
   lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---
@@ -12,6 +12,8 @@ metadata:
 # Lucy 配置包编排（分析师作者 Skill）
 
 依据数据库结构和业务材料编排必要作者，产出可审阅的 Lucy 候选文件夹。按用户任务选择语义、Wiki、业务 Skill、Eval；已有资产继续复用，不将全套齐备变成简单问数前置。
+
+跨来源发现时先由业务负责人冻结共同问词、各来源用途与依据。把独立目录规则连同字段规则交给[审查入口](../lucy-semantic-reviewer/SKILL.md)，另存候选。发布后按原业务身份核对索引结果、检索命中、单源定义与查询权限。只读报告不能证明实例已采用。
 
 ## 必读规范
 

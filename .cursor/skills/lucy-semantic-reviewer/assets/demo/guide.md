@@ -1,4 +1,6 @@
 ---
+title: 渠道折扣核对示例
+summary: 说明合同支付比例与生效台账折数的核对范围。
 visibility: private
 allowed_roles: []
 sl_refs:

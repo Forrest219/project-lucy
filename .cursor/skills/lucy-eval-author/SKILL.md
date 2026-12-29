@@ -6,7 +6,7 @@ description: >-
   when the user asks to 生成 eval、评测集、回归 case、quiz cases, or turn a
   business Q&A doc into Lucy evals paired with semantic/wiki assets.
 metadata:
-  authoring_revision: "20261229.1"
+  authoring_revision: "20261229.2"
   lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---
@@ -14,6 +14,8 @@ metadata:
 # Lucy Eval 作者
 
 基于语义 YAML、可选 Wiki 与问答样例生成口径／勾稽和原用户任务的 Eval。保留真实事件的冻结问法、日期和参数；另外设计可参数化用例，不能用新参数成功覆盖原失败。
+
+为多来源题增加未提供来源名的首答对照、点名后恢复及缺词反例，分别记目录召回、问答结论、空查与实际调用数。页内预览缺项与完整回包缺项单独判定。
 
 ## 中文硬性要求（本 Skill 强制）
 

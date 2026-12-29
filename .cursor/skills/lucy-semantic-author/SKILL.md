@@ -6,7 +6,7 @@ description: >-
   schema manifest、overlay、semantic-layer 配置, or draft upload files from DB
   tables for Lucy Publish Workbench.
 metadata:
-  authoring_revision: "20261229.1"
+  authoring_revision: "20261229.2"
   lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---
@@ -14,6 +14,8 @@ metadata:
 # Lucy 语义配置作者
 
 从数据库连接生成可上传的语义资产：`_schema/<schema>.yaml` + `<source>.yaml`。
+
+同一业务词涉及多个已确认来源时，先在 Manifest 的 tables.<来源>.descriptions.db 写「共同词｜用途。」，同用途用同一短语，不同用途明确区别。未确认关系留待核。保留单源详细定义和字段中的单位、粒度、版本、时效与限制。只写在 Wiki、AI 描述或字段上无法保证目录命中。按[独立目录规则](../lucy-semantic-reviewer/SKILL.md)复验。
 
 ## 中文硬性要求（本 Skill 强制）
 

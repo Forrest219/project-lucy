@@ -157,6 +157,39 @@ class Review:
                         if text(value) and any(word in value for word in forbidden):
                             self.issue('FORBIDDEN_TEXT', where + '.' + channel)
 
+    def catalog(self, rules):
+        """Check only discoverable manifest text against independent, approved groups."""
+        if not rules:
+            return
+        for term, group in load(rules).items():
+            require(text(term) and term == term.strip() and isinstance(group, dict)
+                    and set(group) == {'evidence', 'max_chars', 'purposes'}
+                    and text(group['evidence']), 'invalid catalog evidence')
+            limit, purposes = group['max_chars'], group['purposes']
+            require(type(limit) is int and 1 <= limit <= 8192 and isinstance(purposes, dict)
+                    and purposes, 'invalid catalog group')
+            seen = {}
+            for name, expected in purposes.items():
+                require(text(name) and text(expected), 'invalid catalog purpose')
+                key = (name, True)
+                if key not in self.sources:
+                    self.issue('MISSING_MANIFEST', name)
+                    continue
+                at = self.locations[key] + '.db'
+                value = self.sources[key].get('descriptions', {}).get('db')
+                value = value if text(value) else ''
+                if term.lower() not in value.lower():
+                    self.issue('MISSING_CATALOG_TERM', at)
+                if len(value.encode('utf-16-le')) // 2 > limit:
+                    self.issue('LONG_CATALOG_DESCRIPTION', at, 'REVIEW')
+                first = re.split(r'[。\r\n]', value, maxsplit=1)[0]
+                heading, _, purpose = first.partition('｜')
+                purpose = purpose.partition('｜')[0].strip()
+                if term.lower() not in heading.lower() or expected not in purpose:
+                    self.issue('CATALOG_PURPOSE_MISMATCH', at)
+                if purpose and seen.setdefault(purpose, expected) != expected:
+                    self.issue('DUPLICATE_CATALOG_PURPOSE', at)
+
     def references(self, args):
         sources = {name for name, _ in self.sources}
         measures = {m['name'] for doc in self.sources.values()
@@ -165,6 +198,8 @@ class Review:
         if args.wiki:
             connections = set()
             wiki = load(args.wiki, True)
+            if not all(text(wiki.get(k)) for k in ('title', 'summary')):
+                self.issue('WIKI_INDEX_METADATA', args.wiki.name)
             require(wiki.get('allowed_roles') == [] and 'roles_allowed' not in wiki
                     and wiki.get('visibility') == 'private', 'new Wiki must be private with empty ACL')
             wiki_keys.add(args.wiki.stem)
@@ -212,7 +247,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('semantic', type=Path)
     parser.add_argument('--mode', choices=['project', 'upload'], default='project')
-    for name in ['rules', 'skill', 'wiki', 'eval']:
+    for name in ['rules', 'catalog-rules', 'skill', 'wiki', 'eval']:
         parser.add_argument('--' + name, type=Path)
     args = parser.parse_args()
     review = Review()
@@ -226,6 +261,8 @@ def main():
             review.source_file(path, args.mode)
         location = 'rules'
         review.rules(args.rules)
+        location = 'catalog-rules'
+        review.catalog(args.catalog_rules)
         location = 'references'
         review.references(args)
     except (yaml.YAMLError, OSError, UnicodeError, TypeError, AttributeError, RecursionError, KeyError, IndexError):
