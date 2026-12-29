@@ -30,7 +30,7 @@ describe("answer-verifiability instructions（SC-08）", () => {
 
 it("REQ-0358: gives the host the same coverage boundaries on dynamic and fallback paths", async () => {
   const md = await readFile(path.join(process.cwd(), "config", "data-qa-instructions.md"), "utf8");
-  for (const phrase of ["同一可见行", "精确合取", "改写前的去值摘要", "COUNT(可空列)", "未取全", "未核对时段", "用户陈述", "行数未知", "不推断用户数字的来历", "日粒度记录不能排除日内例外"]) {
+  for (const phrase of ["同一可见行", "精确合取", "改写前的去值摘要", "COUNT(可空列)", "未取全", "未核对时段", "先对照原题与返回行的完整版本名", "不得用衍生版的存在或数值回答原目标", "用户陈述", "行数未知", "不推断用户数字的来历", "日粒度记录不能排除日内例外"]) {
     const rule = ANSWER_VERIFIABILITY_INSTRUCTION_LINES.find(line => line.includes(phrase));
     expect(rule, phrase).toBeDefined();
     expect(md).toContain(rule);

@@ -1480,6 +1480,7 @@ describe("P1-77 B1 / SC-08：C1–C4／C6 同源注入到各指引分支", () =>
       expect(text).toContain("同一可见行");
       expect(text).toContain("改写前的去值摘要");
       expect(text).toContain("未核对时段");
+      expect(text).toContain("不得用衍生版的存在或数值回答原目标");
       // REQ-0259 D3：动态指引同样下发「失败反馈消费规则」（静态核心镜像）。
       expect(text).toContain("carries `feedback`");
       expect(text).toContain("never invent a failure cause");

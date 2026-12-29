@@ -1182,7 +1182,7 @@ export const ANSWER_VERIFIABILITY_INSTRUCTION_LINES = [
   "- 仅在本次查询成功且确认返回非空时核对目标覆盖。失败、断连或行数未知时不推断业务不存在。宿主按本轮明示目标对照当前获准读取的事实，目标不明时只答已知范围，不用留痕问句推断执行条件。",
   "- 分别核对目标记录是否存在、度量是否有值、口径与时点是否适用。组合须由同一可见行证明，或由本次可核实的精确合取执行条件与相应分组锁定全部目标维度且确有匹配。禁止跨行拼接。userFilters 仅为改写前的去值摘要。LIKE、OR、多值 IN 或改写不明的条件本身不足以证明命中，模糊查询返回的精确行仍可作证。",
   "- 用计数举证时，须确认统计的是同一范围的匹配记录且计数为正，其他度量的正值不能当作行数。COUNT(*) 为零只限执行范围。COUNT(可空列) 为零或无分组 SUM 为 NULL 不能判定没有记录。目标行的空度量不能当作零。",
-  "- 分列来源、版本、单位和生效窗。合同不能证明台账执行价。截止未知不称最新，未核对时段不称全天。用户陈述单独标明。核对值有差异时，只说明已查来源、日期和组合的实测值，不推断用户数字的来历或其他来源是否存在该值。日粒度记录不能排除日内例外。未取全或后续失败仍可引用已核实的部分，不能排除其余对象。列明缺口，明确目标已满足时直接作答。",
+  "- 分列来源、版本、单位和生效窗。先对照原题与返回行的完整版本名。只查到衍生版或相近名称时，明确原目标尚未证实，不得用衍生版的存在或数值回答原目标。合同不能证明台账执行价。截止未知不称最新，未核对时段不称全天。用户陈述单独标明。核对值有差异时，只说明已查来源、日期和组合的实测值，不推断用户数字的来历或其他来源是否存在该值。日粒度记录不能排除日内例外。未取全或后续失败仍可引用已核实的部分，不能排除其余对象。列明缺口，明确目标已满足时直接作答。",
   // REQ-0221 D5：行数围栏与分批（与 data-qa-instructions.md 同批）。
   "- When `answer_verifiability.rowCap.mayHaveMore` is not `false`, do not claim the result is complete. If the user needs more rows or a full detail set, follow `rowCap.batchHint` (restart from the first page ascending on the declared single-column primary key, then page with `>` last-row raw values) or tell the user the limit; do not start extra batching for samples or when a cursor is unavailable.",
   "- For detail retrieval scoped to a named partition, filter that partition and batch within it. Keep original cross-partition queries for aggregates, distinct counts, global sorts, and Top-N; do not split-and-sum unless you have proven equivalence. Never treat an aggregate expression as row detail.",
