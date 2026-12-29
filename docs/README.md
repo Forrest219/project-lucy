@@ -2,7 +2,11 @@
 
 客户镜像与离线交付：[统一出包 SOP](runbooks/lucy-customer-image-delivery-sop.md) · [逐批执行清单](runbooks/lucy-customer-image-delivery-checklist.md) · [自动化入口](../scripts/release/delivery.py)。
 
-- [Agent 自主问数专题方案](design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md) · REQ-0356～0359 · 目标版本 v0.45.1 · 发现来源、定位维度与核验结论。两案联合设计，四项保持 S0，未授权开发。
+- [Agent 自主问数专题方案](design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md) · REQ-0356～0359 · 目标版本 v0.45.1 · 发现来源、定位维度与核验结论。四项均为 S1 草案，未授权开发。
+- REQ-0356 · 空结果时按当前可见字段提示核对筛选维度 · v0.45.1 · S1 · [Spec](specs/lucy-20261229-empty-result-field-guidance-spec.md) · [Plan](plans/lucy-20261229-empty-result-field-guidance-plan.md) · [UAT](qa/uat/suites/req0356-empty-result-field-guidance/suite.md)
+- REQ-0357 · 受限目录中按业务问题发现授权候选来源 · v0.45.1 · S1 · [Spec](specs/lucy-20261229-business-source-discovery-spec.md) · [Plan](plans/lucy-20261229-business-source-discovery-plan.md) · [UAT](qa/uat/suites/req0357-business-source-discovery/suite.md)
+- REQ-0358 · 非空查询未覆盖目标时的结论边界 · v0.45.1 · S1 · [Spec](specs/lucy-20261229-nonempty-result-coverage-spec.md) · [Plan](plans/lucy-20261229-nonempty-result-coverage-plan.md) · [UAT](qa/uat/suites/req0358-nonempty-result-coverage/suite.md)
+- REQ-0359 · 维度值按需检索与短名消歧 · v0.45.1 · S1 · [Spec](specs/lucy-20261229-dimension-value-discovery-spec.md) · [Plan](plans/lucy-20261229-dimension-value-discovery-plan.md) · [UAT](qa/uat/suites/req0359-dimension-value-discovery/suite.md)
 - [上游只读 API 直连与 MCP 问数 Spec](specs/lucy-20261227-api-source-mcp-spec.md) · REQ-0207 · v0.47.0 核心候选 · S4.2｜UAT 返工 · [S2 终审](reviews/2026-12-27-req0207-api-source-mcp-s2-review.md) · [需求](backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md) · [Plan](plans/lucy-20261227-api-source-mcp-plan.md) · [UAT](qa/uat/suites/api-source-mcp/suite.md) · [跑次](qa/uat/suites/api-source-mcp/runs/2026-12-27-codex-segments.md)
 - REQ-0343 · 语义源单表故障隔离（坏表不影响同连接健康表） · 事故修复 P0（不入核心分母，目标版本 `—`）· S1｜v0.1-draft，待独立评审与终稿确权；未授权实现。[需求](backlog/entries/REQ-0343-source-fault-isolation.md) · [Spec](specs/lucy-20261228-source-fault-isolation-spec.md) · [Plan](plans/lucy-20261228-source-fault-isolation-plan.md)
 - REQ-0338 · 读取来源失败时的确定性快速失败 · S5｜P2，功能合同已收口 · [验收](qa/uat/suites/req0338-read-source-fastfail/runs/2026-12-28-lean-mcp/report.md) · [需求](backlog/entries/REQ-0338-read-source-fastfail.md) · [Spec](specs/lucy-20261228-req0338-read-source-fastfail-spec.md)

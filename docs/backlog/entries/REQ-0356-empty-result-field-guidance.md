@@ -4,9 +4,10 @@
 |---|---|
 | 稳定 ID | REQ-0356 |
 | 类型与优先级 | 体验优化，P2 建议，不入既有核心分母 |
-| 阶段 | S0｜仅登记 |
+| 阶段 | S1｜草案 |
 | 目标版本 | v0.45.1 |
-| 批准边界 | 2026-12-29 委托人确认本项随 Agent 自主问数专题以 v0.45.1 为发布目标。当前仅授权取证与方案设计，未授权开发或运行验收。 |
+| 配套文档 | [Spec](../../specs/lucy-20261229-empty-result-field-guidance-spec.md) · [Plan](../../plans/lucy-20261229-empty-result-field-guidance-plan.md) · [UAT](../../qa/uat/suites/req0356-empty-result-field-guidance/suite.md) · NOT RUN |
+| 批准边界 | 2026-12-29 委托人指定 v0.45.1 为发布目标，授权起草专题 Spec、Plan 与验收套件。未授权开发或运行验收。 |
 | 适用域 | 消费侧纯 MCP 问数，沿用既有空结果建议及可见性裁决 |
 
 ## 来源与背景

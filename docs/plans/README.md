@@ -6,6 +6,10 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [空结果时按当前可见字段提示核对筛选维度 Plan](lucy-20261229-empty-result-field-guidance-plan.md) | REQ-0356 · 目标版本 v0.45.1 · S1｜草案，未授权开发 · [需求正文](../backlog/entries/REQ-0356-empty-result-field-guidance.md) · [Spec](../specs/lucy-20261229-empty-result-field-guidance-spec.md) · [UAT](../qa/uat/suites/req0356-empty-result-field-guidance/suite.md) |
+| [受限目录中按业务问题发现授权候选来源 Plan](lucy-20261229-business-source-discovery-plan.md) | REQ-0357 · 目标版本 v0.45.1 · S1｜草案，未授权开发 · [需求正文](../backlog/entries/REQ-0357-business-source-discovery.md) · [Spec](../specs/lucy-20261229-business-source-discovery-spec.md) · [UAT](../qa/uat/suites/req0357-business-source-discovery/suite.md) |
+| [非空查询未覆盖目标时的结论边界 Plan](lucy-20261229-nonempty-result-coverage-plan.md) | REQ-0358 · 目标版本 v0.45.1 · S1｜草案，未授权开发 · [需求正文](../backlog/entries/REQ-0358-nonempty-result-coverage.md) · [Spec](../specs/lucy-20261229-nonempty-result-coverage-spec.md) · [UAT](../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) |
+| [维度值按需检索与短名消歧 Plan](lucy-20261229-dimension-value-discovery-plan.md) | REQ-0359 · 目标版本 v0.45.1 · S1｜草案，未授权开发 · [需求正文](../backlog/entries/REQ-0359-dimension-value-discovery.md) · [Spec](../specs/lucy-20261229-dimension-value-discovery-spec.md) · [UAT](../qa/uat/suites/req0359-dimension-value-discovery/suite.md) |
 | [语义源单表故障隔离 Plan](lucy-20261228-source-fault-isolation-plan.md) | REQ-0343 · 事故修复 P0（目标版本 `—`，上线版本待定）· S1｜v0.1-draft，待独立评审与终稿确权；未授权实现。[需求](../backlog/entries/REQ-0343-source-fault-isolation.md) · [Spec](../specs/lucy-20261228-source-fault-isolation-spec.md) |
 | [上游只读 API 直连与 MCP 问数 Plan](lucy-20261227-api-source-mcp-plan.md) | REQ-0207 · v0.47.0 核心候选 · S4.2｜UAT 返工 · [S2 终审](../reviews/2026-12-27-req0207-api-source-mcp-s2-review.md) · [Spec](../specs/lucy-20261227-api-source-mcp-spec.md) · [UAT](../qa/uat/suites/api-source-mcp/suite.md) |
 | [数据加工与运行追踪计划](lucy-20261228-modeling-observation-plan.md) | REQ-0342 · S5｜[Spec](../specs/lucy-20261228-modeling-observation-spec.md)，0.45 已撤回 #297，主干暂缓开发。S5 仅记录原隔离配对候选验收 |

@@ -4,11 +4,22 @@
 |---|---|
 | 目标版本 | v0.45.1 |
 | 发布范围 | 2026-12-29 委托人指定 REQ-0356、REQ-0357、REQ-0358、REQ-0359 以本版为发布目标。REQ-0252 等关联需求沿用各自版本安排。 |
-| 日期与效力 | 2026-12-29 · 方案草案。四项均保持 S0 和原优先级，尚未立项或终稿确权，未授权开发或运行验收。 |
+| 日期与效力 | 2026-12-29 · 方案草案。四项均为 S1 草案，保留原编号与优先级，待独立评审和终稿确权，未授权开发或运行验收。 |
 | 需求入口 | [常青需求池](../backlog/README.md) · [REQ-0357 来源](../backlog/entries/REQ-0357-business-source-discovery.md) · [REQ-0359 值](../backlog/entries/REQ-0359-dimension-value-discovery.md) · [REQ-0356 空结果](../backlog/entries/REQ-0356-empty-result-field-guidance.md) · [REQ-0358 非空结果](../backlog/entries/REQ-0358-nonempty-result-coverage.md) |
 | 适用域 | 消费侧外部 Agent、纯 MCP 问数，涉及产品取舍及已有工具的声明、授权和回执。无 WebUI、导航或部署改动。 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–4 · [MCP 总纲](design-2026-12-11-mcp-capability-architecture-spec.md) §6.1–6.5 · [权限总纲](design-2026-12-12-permission-authorization-architecture-spec.md) §4–6、§8 |
 | 架构对齐 | AR-01、02、03、05、06，AUTH-02～06、08。保留既有工具、执行预算、审计、权限与错误语义。无新增工具或写事务提案。 |
+
+## v0.45.1 Spec 套件
+
+四份合同分别验收。测试台均为 [NOT RUN](../qa/uat/INDEX.md)。验证编号对应第 6 节，V0 是共同的前置核对。先核对目标覆盖风险，再分别验证发现、消歧和空查恢复。
+
+| 编号 | 合同 | 文档 | 验证 |
+|---|---|---|---|
+| REQ-0356 | 空结果时按当前可见字段提示核对筛选维度 | [Spec](../specs/lucy-20261229-empty-result-field-guidance-spec.md) · [Plan](../plans/lucy-20261229-empty-result-field-guidance-plan.md) · [UAT](../qa/uat/suites/req0356-empty-result-field-guidance/suite.md) | V3、V5、V6 |
+| REQ-0357 | 受限目录中按业务问题发现授权候选来源 | [Spec](../specs/lucy-20261229-business-source-discovery-spec.md) · [Plan](../plans/lucy-20261229-business-source-discovery-plan.md) · [UAT](../qa/uat/suites/req0357-business-source-discovery/suite.md) | V1、V5、V6 |
+| REQ-0358 | 非空查询未覆盖目标时的结论边界 | [Spec](../specs/lucy-20261229-nonempty-result-coverage-spec.md) · [Plan](../plans/lucy-20261229-nonempty-result-coverage-plan.md) · [UAT](../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) | V4、V5、V6 |
+| REQ-0359 | 维度值按需检索与短名消歧 | [Spec](../specs/lucy-20261229-dimension-value-discovery-spec.md) · [Plan](../plans/lucy-20261229-dimension-value-discovery-plan.md) · [UAT](../qa/uat/suites/req0359-dimension-value-discovery/suite.md) | V2、V5、V6 |
 
 ## 1. 产品取舍
 
@@ -103,4 +114,4 @@
 
 每组固定版本、身份、快照、模型、会话起点和预算，除指定变量外保持一致。按[真实问答回归](../backlog/entries/REQ-0223-data-qa-regression-gate.md)和[选源评测](../specs/lucy-20261107-eval-source-selection-correctness-spec.md)保留原题及每轮证据。每组报告正确限定、错误否定、无依据肯定、不必要拒答的次数和样本数。另按[调用成本](../backlog/entries/REQ-0257-question-efficiency-and-model-usage-cost.md)记录空查、重复试探、行数、响应字节、服务端耗时和端到端耗时，客户端未发出的请求分列。答错或越权不能用调用减少抵消。
 
-**后续决定**　只有相同前提下仍可复现、对照显示有独立收益、授权与合法路径均满足时，才建议评估对应需求是否进入独立 Spec。证据不足则留在 S0。无需四项一起推进。样例不纳入正式 [MIP 基线](../specs/lucy-20261123-mcp-inquiry-performance-baseline-spec.md)，不改变既有测试台结论。
+**后续决定**　只有相同前提下仍可复现、对照显示有独立收益、授权与合法路径均满足时，才建议将对应合同提交终稿确权。若证据不足，保留 S1 草案并补证、缩小承诺或停止扩展。无需四项一起推进。样例不纳入正式 [MIP 基线](../specs/lucy-20261123-mcp-inquiry-performance-baseline-spec.md)，不改变既有测试台结论。

@@ -3,6 +3,30 @@
   "purpose": "验收面登记表（CONVENTIONS.md「升级验收底线（强制）」机检 SOT）。faces＝该套件主张收口必须覆盖的验证面：webui（真实前台浏览器）、mcp（MCP 面，PASS 时按风险登记 local 局部计时、linked 专项关联或 exempt 免测）、api。tier＝strict（0.35 起新套件，违规即 FAIL）／legacy（0.30 及以前存量套件，违规只告警，待整改翻 strict）。维护规则：新套件登记 INDEX 时必须同步登记本表；faces 升级（如补浏览器臂）后同步改本表并把 tier 定为 strict。",
   "owner": "docs/qa/uat/CONVENTIONS.md「升级验收底线（强制）」",
   "suites": {
+    "UAT-SUITE-REQ0356-EMPTY-RESULT-FIELD-GUIDANCE": {
+      "dir": "req0356-empty-result-field-guidance",
+      "faces": ["mcp"],
+      "tier": "strict",
+      "mip": {"status": "local", "reason": "拟对照普通空查提示与范围冲突分流，同栈同身份记录真实 MCP 耗时、次数、拒绝与合法恢复。涉及共享执行机制或权限热路径时升级专项。"}
+    },
+    "UAT-SUITE-REQ0357-BUSINESS-SOURCE-DISCOVERY": {
+      "dir": "req0357-business-source-discovery",
+      "faces": ["mcp"],
+      "tier": "strict",
+      "mip": {"status": "local", "reason": "拟对照定向目录候选的可见性与预算，同栈同身份记录真实 MCP 耗时、次数、拒绝与合法恢复。涉及共享执行机制或权限热路径时升级专项。"}
+    },
+    "UAT-SUITE-REQ0358-NONEMPTY-RESULT-COVERAGE": {
+      "dir": "req0358-nonempty-result-coverage",
+      "faces": ["mcp"],
+      "tier": "strict",
+      "mip": {"status": "local", "reason": "拟对照非空查询回执的范围披露，同栈同身份记录真实 MCP 耗时、次数、拒绝与合法恢复。涉及共享执行机制或权限热路径时升级专项。"}
+    },
+    "UAT-SUITE-REQ0359-DIMENSION-VALUE-DISCOVERY": {
+      "dir": "req0359-dimension-value-discovery",
+      "faces": ["mcp"],
+      "tier": "strict",
+      "mip": {"status": "local", "reason": "拟对照已有查询上的维度值筛选与候选展示，同栈同身份记录真实 MCP 耗时、次数、拒绝与合法恢复。涉及共享执行机制或权限热路径时升级专项。"}
+    },
     "UAT-SUITE-REQ0342-MODELING-OBSERVATION": {
       "dir": "req0342-modeling-observation",
       "faces": ["webui", "api", "mcp"],

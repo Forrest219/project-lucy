@@ -5,9 +5,10 @@
 | 稳定 ID | REQ-0359 |
 | 类型 | 需求 |
 | 优先级 | 待评估，不入既有核心分母 |
-| 阶段 | S0｜待证 |
+| 阶段 | S1｜草案 |
 | 目标版本 | v0.45.1 |
-| 授权边界 | 2026-12-29 委托人确认本项随 Agent 自主问数专题以 v0.45.1 为发布目标。当前仅授权取证与方案设计，未授权开发或运行验收。 |
+| 配套文档 | [Spec](../../specs/lucy-20261229-dimension-value-discovery-spec.md) · [Plan](../../plans/lucy-20261229-dimension-value-discovery-plan.md) · [UAT](../../qa/uat/suites/req0359-dimension-value-discovery/suite.md) · NOT RUN |
+| 授权边界 | 2026-12-29 委托人指定 v0.45.1 为发布目标，授权起草专题 Spec、Plan 与验收套件。未授权开发或运行验收。 |
 
 ## 来源与背景
 
