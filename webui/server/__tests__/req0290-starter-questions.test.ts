@@ -506,11 +506,17 @@ describe("REQ-0290 Wave A starter questions (proxy integration)", () => {
     expect(JSON.stringify(kxBody)).not.toContain("HIDDEN_ROLE_SOP_CANARY");
 
     const scopeConnections = await call(DATA_TOKEN, "lucy_catalog", { scope: "connections" });
-    const scopeBody = JSON.parse(scopeConnections.json.result.content[0].text) as Record<string, unknown>;
-    expect(scopeBody.starterQuestions).toBeUndefined();
-
-    const cursorPage = await call(DATA_TOKEN, "lucy_catalog", { cursor: "next-page" });
-    const cursorBody = JSON.parse(cursorPage.json.result.content[0].text) as Record<string, unknown>;
+    // A legacy source alias cannot acquire the independent connection channel.
+    expect(scopeConnections.json.result.isError).toBe(true);
+    expect(scopeConnections.json.result.starterQuestions).toBeUndefined();
+    const invalid = await call(DATA_TOKEN, "lucy_catalog", { cursor: "next-page" });
+    expect(invalid.json.result.isError).toBe(true);
+    const firstPage = await call(DATA_TOKEN, "data_catalog_list", { scope: "sources", limit: 1 });
+    const { next_cursor } = JSON.parse(firstPage.json.result.content[0].text);
+    expect(next_cursor).toBeTruthy();
+    const cursorPage = await call(DATA_TOKEN, "data_catalog_list", { scope: "sources", limit: 1, cursor: next_cursor });
+    const cursorBody = JSON.parse(cursorPage.json.result.content[0].text);
+    expect(cursorBody.sources).toHaveLength(1);
     expect(cursorBody.starterQuestions).toBeUndefined();
   });
 
@@ -892,12 +898,66 @@ metrics:
     expect(text).not.toContain("superstore_orders");
   });
 
-  it("keeps catalog tool schema free of unimplemented scope/cursor params", async () => {
+  it("REQ-0252: matches complete bound descriptions before spending the page budget", async () => {
+    const schema = SCHEMA_YAML.replace("    table: dataforai.superstore_orders",
+      "    table: dataforai.superstore_orders\n    descriptions:\n      db: " + "甲".repeat(8192) + "末尾业务词");
+    await writeFile(path.join(projectRoot, "semantic-layer", "mysql-aliyun", "_schema", "dataforai.yaml"), schema);
+    const result = await call(DATA_TOKEN, "data_catalog_list", { query: "末尾业务词" });
+    const page = JSON.parse(result.json.result.content[0].text);
+    expect(page.sources).toMatchObject([{ sourceName: "superstore_orders", descriptionState: "truncated" }]);
+    expect(page.sources[0].description).toHaveLength(8192);
+    expect(result.text).not.toContain("末尾业务词");
+  });
+
+  it("REQ-0252: filters before paging and binds continuation to normalized criteria", async () => {
+    const read = async (args: Record<string, unknown>) => {
+      const response = await call(DATA_TOKEN, "data_catalog_list", args);
+      expect(response.json.result.isError).not.toBe(true);
+      return JSON.parse(response.json.result.content[0].text);
+    };
+    const criteria = { query: "  ORDERS ", connectionId: "MYSQL-ALIYUN", limit: 1 };
+    const first = await read(criteria);
+    expect(first).toMatchObject({
+      connections: ["mysql-aliyun"], sources: [{ sourceName: "kx_sensitive_orders" }],
+      has_more: true, next_cursor: expect.any(String)
+    });
+    expect(JSON.stringify(first)).not.toContain("superstore_orders");
+    const resume = { connection_id: "mysql-aliyun", query: "orders", cursor: first.next_cursor, limit: 1 };
+    const last = await read(resume);
+    expect(last).toMatchObject({ sources: [{ sourceName: "superstore_orders" }], has_more: false });
+    expect(last.next_cursor).toBeUndefined();
+    vi.stubEnv("LUCY_CATALOG_CACHE_DISABLED", "true");
+    try {
+      expect((await read(resume)).sources).toEqual(last.sources);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    for (const changed of [{ query: "superstore" }, { limit: 2 }, { scope: "sources" }]) {
+      const bad = await call(DATA_TOKEN, "data_catalog_list", { ...resume, ...changed });
+      expect(bad.json.result.isError).toBe(true);
+      expect(bad.text).not.toContain("superstore_orders");
+    }
+    const { bumpPermissionGeneration } = await import("../proxy/epoch-counters.js");
+    bumpPermissionGeneration();
+    const stale = await call(DATA_TOKEN, "data_catalog_list", resume);
+    expect(stale.json.result.isError).toBe(true);
+    expect(stale.text).toContain("cursor");
+    expect((await read(criteria)).sources).toEqual(first.sources);
+    const one = await read({ query: "superstore", scope: "sources" });
+    expect(one).toMatchObject({ connections: [], sources: [{ sourceName: "superstore_orders" }], has_more: false });
+    for (const args of [{ query: "%" }, { connection_id: "unknown" }, { query: HIDDEN_SOURCE }]) {
+      const empty = await read(args);
+      expect(empty).toMatchObject({ connections: [], sources: [], has_more: false });
+      expect(empty.next_cursor).toBeUndefined();
+    }
+  });
+
+  it("advertises supported directory controls and no offset", async () => {
     const res = await rpc(DATA_TOKEN, "tools/list");
     const tools = (res.json.result?.tools ?? []) as Array<{ name: string; inputSchema?: { properties?: Record<string, unknown> } }>;
     const catalog = tools.find((tool) => tool.name === "data_catalog_list");
     expect(catalog).toBeDefined();
-    expect(Object.keys(catalog?.inputSchema?.properties ?? {})).toEqual([]);
+    expect(Object.keys(catalog?.inputSchema?.properties ?? {}).sort()).toEqual(["connectionId","connection_id","cursor","limit","query","scope"]);
   });
 
   it("reuses the same catalog L2 cache entry for lucy_catalog {} and prompts/get starter", async () => {
