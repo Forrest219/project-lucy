@@ -1,12 +1,14 @@
 ---
 name: lucy-semantic-reviewer
-description: 离线生成存量说明补丁，检查预览、关联和权限漂移，审查 Lucy 已有语义 YAML 或新候选，找出占位释义、关键规则不符及新业务 Skill 草稿引用问题。适用于排查错选来源、单位混淆或评估生成质量。
+description: 离线备份既有语义、生成回退预览、核对分权 MCP 读回结果及存量说明补丁，检查预览、关联和权限漂移，审查 Lucy 已有语义 YAML 或新候选，找出占位释义、关键规则不符及新业务 Skill 草稿引用问题。适用于排查错选来源、单位混淆或评估生成质量。
 metadata:
-  authoring_revision: "20261229.6"
+  authoring_revision: "20261229.7"
   runtime_compatibility: "pending-verification"
 ---
 
 # Lucy 语义审查
+
+存量改动前先按[备份、恢复和分权验收](references/recovery.md)另存原件。需要回退、检查说明能否被不同身份读取或验证实际问答时，按该文核对全过程。仅问数时无需运行作者工具。
 
 已有资产先读[存量维护与预览核对](references/maintenance.md)。使用 maintenance.py 生成仅供预览的请求并核对整份返回，检查原件变化、同名覆盖和权限。下文 review.py 中的空授权约束仅适用于新建草稿，不得用于重置已有对象。
 

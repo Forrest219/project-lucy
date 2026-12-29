@@ -6,7 +6,7 @@ description: >-
   when the user asks to 生成 eval、评测集、回归 case、quiz cases, or turn a
   business Q&A doc into Lucy evals paired with semantic/wiki assets.
 metadata:
-  authoring_revision: "20261229.6"
+  authoring_revision: "20261229.7"
   lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---

@@ -4,7 +4,7 @@ description: >-
   编排 Lucy 配置作者工具，从数据库结构或已有资料按需生成语义 YAML、Wiki、业务 Skill 和 Eval 草稿，
   并审查新旧定义。适用于生成上传候选、增量维护、覆盖风险与权限审查、跨资产核对和 Ops 离线治理。
 metadata:
-  authoring_revision: "20261229.6"
+  authoring_revision: "20261229.7"
   lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---
@@ -38,6 +38,8 @@ metadata:
 | 业务材料 | 可选：问答样例 docx/md、Owner 口径说明 |
 
 ## 从原问题确定范围
+
+- 存量改动前先按[备份、恢复和分权验收](../lucy-semantic-reviewer/references/recovery.md)另存原件。需要回退、检查说明能否被不同身份读取或验证实际问答时，按该文核对全过程。仅问数时无需运行作者工具。
 
 - 已存在同名表、业务规程或 Wiki 时，先走[存量维护](../lucy-semantic-reviewer/references/maintenance.md)。冻结原件和权限摘要，逐表生成说明变更，校验实际预览并复读。只给出差异和待核项，禁止以新建模板覆盖。批量维护 ZIP 的修改、发布或工程部署不在此工具范围。
 - 按原问、追问和用户给来源后恢复三个阶段记录。先确定哪些业务判断需要负责人确认，按 A/B/C/D 分级。证据规则单独存放在语义目录外。不得从生成稿反推依据。

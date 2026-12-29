@@ -2,7 +2,7 @@
 name: lucy-business-skill-author
 description: 从已确认业务规则、真实问法和可见来源起草 Lucy 业务 Skill（分析规程），用于多口径选源、分支核对、追问恢复或受限回答。简单单表查询无需创建规程。
 metadata:
-  authoring_revision: "20261229.6"
+  authoring_revision: "20261229.7"
   runtime_compatibility: "pending-verification"
 ---
 

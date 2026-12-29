@@ -6,7 +6,7 @@ description: >-
   schema manifest、overlay、semantic-layer 配置, or draft upload files from DB
   tables for Lucy Publish Workbench. 存量表仅生成受限增量预览。
 metadata:
-  authoring_revision: "20261229.6"
+  authoring_revision: "20261229.7"
   lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---

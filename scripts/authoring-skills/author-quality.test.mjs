@@ -70,3 +70,10 @@ test('maintenance limits dry runs to intended changes and protects existing acce
   assert.equal(result.status, 0, result.stderr + result.stdout);
   assert.match(result.stderr, /Ran [1-9]\d* tests/);
 });
+
+test('recovery verifies rollback scope and recorded per-role MCP results', () => {
+  const result = spawnSync('python3', ['-B', 'scripts/authoring-skills/test_recovery.py'],
+    {cwd: root, encoding: 'utf8'});
+  assert.equal(result.status, 0, result.stderr + result.stdout);
+  assert.match(result.stderr, /Ran [1-9]\d* tests/);
+});
