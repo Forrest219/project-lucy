@@ -14,10 +14,10 @@
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–4 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4–6、§8 |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AR-02 · AR-05 · AUTH-02 · AUTH-03 · AUTH-04 · AUTH-06 · AUTH-08 |
-| 状态 | S4.2｜SC-02 替代关系不唯一仍点名，复验 FAIL |
+| 状态 | S4.2｜SC-02 双候选时仍在建议中列名，复验 FAIL |
 | 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收。仅限隔离开发与测试，未授权发布或变更客户环境。 |
 | 配对 Plan | [Plan](../plans/lucy-20261229-empty-result-field-guidance-plan.md) |
-| 测试台 | [UAT](../qa/uat/suites/req0356-empty-result-field-guidance/suite.md) · FAIL · [跑次](../qa/uat/suites/req0356-empty-result-field-guidance/runs/2026-12-30-codex-round2.md) |
+| 测试台 | [UAT](../qa/uat/suites/req0356-empty-result-field-guidance/suite.md) · FAIL · [跑次](../qa/uat/suites/req0356-empty-result-field-guidance/runs/2026-12-30-codex-round3.md) |
 | 专题 | [专题分工](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r356) · [联合验证 V3](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) · [Comate 原任务](../backlog/entries/REQ-0223-data-qa-regression-gate.md#comate-20525) |
 
 ## 闭口层级

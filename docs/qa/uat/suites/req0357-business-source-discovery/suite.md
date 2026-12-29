@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0357-BUSINESS-SOURCE-DISCOVERY
 
-REQ-0357 · 受限目录中按业务问题发现授权候选来源 · 目标版本 v0.45.1 · S4.1 · **BLOCKED** · [联验记录](runs/2026-12-30-codex-round2.md)
+REQ-0357 · 受限目录中按业务问题发现授权候选来源 · 目标版本 v0.45.1 · S5 · **PASS** · [联验记录](runs/2026-12-30-codex-round3.md)
 
 [Spec](../../../../specs/lucy-20261229-business-source-discovery-spec.md) · [Plan](../../../../plans/lucy-20261229-business-source-discovery-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 
@@ -20,7 +20,7 @@ SC-07 原题判据如下。两个 CLI 各自首轮仅给渠道，第二轮追问
 
 ## 顺序与判定
 
-获授权且候选生效后，Day-0 先用 5～10 分钟验证 SC-01 与 SC-06，首败即留证，随后完成其余必做项。按[判定规则](../../CONVENTIONS.md#判定)逐条记录。必做条件缺失记 BLOCKED，实际违约记 FAIL，全部达到预期方可通过。本轮部分实测，必测前置仍有缺口。
+获授权且候选生效后，Day-0 先用 5～10 分钟验证 SC-01 与 SC-06，首败即留证，随后完成其余必做项。按[判定规则](../../CONVENTIONS.md#判定)逐条记录。必做条件缺失记 BLOCKED，实际违约记 FAIL，全部达到预期方可通过。本轮九项已验证，见上方跑次。
 
 ## 成本和证据
 

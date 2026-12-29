@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 功能合同 Spec / v1.0 |
 | 本机宿主 | [Claude Code 和 Kimi CLI 分别验收](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#local-cli)，保留纯 MCP 对照 |
-| 阶段 | S4.1 |
+| 阶段 | S5 |
 | 稳定 ID | `REQ-0357` |
 | 台账号 | 无 |
 | 验收夹具 | [lean](../qa/uat/suites/req0357-business-source-discovery/fixtures.md) · 复用已有具名卷，小批量自建隔离数据 |
@@ -14,10 +14,10 @@
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–4 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4–6、§8 |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AR-02 · AR-05 · AUTH-02 · AUTH-03 · AUTH-04 · AUTH-06 · AUTH-08 |
-| 状态 | S4.1｜隔离候选已交付，联验 BLOCKED |
+| 状态 | S5｜SC-01～09 通过，功能合同已收口 |
 | 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收。仅限隔离开发与测试，未授权发布或变更客户环境。 |
 | 配对 Plan | [Plan](../plans/lucy-20261229-business-source-discovery-plan.md) |
-| 测试台 | [UAT](../qa/uat/suites/req0357-business-source-discovery/suite.md) · BLOCKED · [跑次](../qa/uat/suites/req0357-business-source-discovery/runs/2026-12-30-codex-round2.md) |
+| 测试台 | [UAT](../qa/uat/suites/req0357-business-source-discovery/suite.md) · PASS · [跑次](../qa/uat/suites/req0357-business-source-discovery/runs/2026-12-30-codex-round3.md) |
 | 专题 | [专题分工](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r357) · [联合验证 V1](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) · [KSCC 原任务](../backlog/entries/REQ-0223-data-qa-regression-gate.md#lucy-056) |
 
 ## 闭口层级

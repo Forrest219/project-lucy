@@ -14,7 +14,7 @@
 <a id="local-cli"></a>
 ## 本机宿主验收决定
 
-[第二轮集成结论](../reviews/2026-12-30-v0451-round2.md) · [七项集成复核与逐项缺口](../reviews/2026-12-30-v0451-integration.md) · [双端三配置逐轮结果](../reviews/2026-12-30-v0451-dual-cli.md)
+[第三轮集成结论](../reviews/2026-12-30-v0451-round3.md) · [第二轮集成结论](../reviews/2026-12-30-v0451-round2.md) · [七项集成复核与逐项缺口](../reviews/2026-12-30-v0451-integration.md) · [双端三配置逐轮结果](../reviews/2026-12-30-v0451-dual-cli.md)
 
 2026-12-30 委托人批准 v0.45.1 按批推进。本机 Agent 仅验 Claude Code 和 Kimi CLI，两端独立完成宿主用例。取消 Comate、KSCC、KSXC 的本机安装、重放和通过要求。历史客户端只标识任务出处与原跑次，保留首败和复验结论。
 
