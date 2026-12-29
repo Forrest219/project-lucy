@@ -4,7 +4,7 @@ description: >-
   编排 Lucy 配置作者工具，从数据库结构或已有资料按需生成语义 YAML、Wiki、业务 Skill 和 Eval 草稿，
   并审查新旧定义。适用于生成上传候选、语义配置升级、跨资产核对和 Ops 离线治理。
 metadata:
-  authoring_revision: "20261229.3"
+  authoring_revision: "20261229.5"
   lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---
@@ -64,6 +64,10 @@ metadata:
 分区明细或取全任务先读 [分区明细合同](../lucy-semantic-author/references/partition-detail-contract.md)，分清业务语义与运维固定视图资产。候选不代签 Owner 口径、不自动发布或改权限；保留原请求、原失败及最小 diff。
 
 将检查结果分列为静态、物理材料覆盖、业务确认、发布／执行生效、原问数身份消费。记录作者 revision、文件 SHA256、Lucy 候选、宿主及实际工具名；静态通过不等于已导入、生效或客户可用。
+
+## 首次离线试用
+
+先按[安装和验证](references/offline-check.md)核对版本及独立目录，再按任务选用作者。业务产物与作者安装、物理依据、独立规则和审查报告分别存放。生成后对照每一列的原名、物理类型、口径及单位，按来源清点遗漏和额外列。没有语义输入时不能宣称已完成来源审查。
 
 ## 宿主复核
 

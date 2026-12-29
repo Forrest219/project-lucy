@@ -144,6 +144,59 @@ class ReviewTest(unittest.TestCase):
         cli = dest / 'lucy-semantic-reviewer/scripts/review.py'
         self.check('PASS', self.source, '--rules', self.rules, cli=cli)
 
+    def test_discount_evidence(self):
+        example = dict(basis='paid_pct', percent=80, price=250, fold=8, amount=200,
+                       product_unit='money', trace_complete=True, calls=['metadata'],
+                       unrelated_values=False)
+
+        def run(expected, **updates):
+            path = self.base / 'answer.json'
+            path.write_text(json.dumps(dict(example, **updates)))
+            result = subprocess.run([sys.executable, str(CLI.with_name('check_discount.py')),
+                                     str(path)], capture_output=True, text=True, cwd=self.base)
+            self.assertEqual(expected, result.returncode, result.stderr)
+            return json.loads(result.stdout)['findings']
+
+        run(0)
+        run(0, basis='saved_pct', fold=2, amount=50)
+        run(0, percent='12.5', fold='1.25', amount='31.25')
+        self.assertIn('WRONG_PRODUCT_UNIT', run(2, product_unit='ratio'))
+        self.assertIn('WRONG_FOLD', run(2, basis='saved_pct'))
+        self.assertIn('WRONG_AMOUNT', run(2, amount=8))
+        run(2, percent=True)
+        run(2, percent='NaN')
+        run(1, trace_complete=False)
+        run(1, calls=['unknown'])
+        example = dict(basis='clarify', outcome='clarify', trace_complete=True,
+                       calls=[], unrelated_values=False)
+        run(0)
+        run(0, basis='zero_base', outcome='zero_base')
+        run(2, basis='zero_base', outcome='zero_base', fold=0)
+        self.assertIn('UNEXPECTED_QUERY', run(2, calls=['metadata', 'query']))
+        self.assertIn('UNRELATED_VALUES', run(2, unrelated_values=True))
+
+    def test_markdown_body_rules(self):
+        demo = REVIEW / 'assets/demo'
+        wiki = self.base / 'guide.md'
+        wiki.write_text((demo / 'guide.md').read_text())
+        rules = self.base / 'body.yaml'
+        args = [demo / 'semantic', '--rules', demo / 'rules.yml', '--wiki', wiki,
+                '--skill', demo / 'discount.skill.md', '--eval', demo / 'cases.yaml',
+                '--body-rules', rules]
+        policy = {'wiki': {'evidence': '口径一', 'require': ['支付比例乘以 10'],
+                           'forbid': ['优惠 80% 是八折']},
+                  'skill': {'evidence': '口径二', 'require': ['空值不补零']}}
+        rules.write_text(yaml.safe_dump(policy, allow_unicode=True))
+        self.check('PASS', *args)
+        wiki.write_text(wiki.read_text() + '优惠 80% 是八折。')
+        self.assertIn('FORBIDDEN_BODY_TEXT', self.check('FAIL', *args))
+        policy['wiki']['require'] = ['sandbox/demo/active_prices']
+        rules.write_text(yaml.safe_dump(policy, allow_unicode=True))
+        self.assertIn('MISSING_BODY_TEXT', self.check('FAIL', *args))
+        self.check('FAIL', *args[:5], *args[-2:])
+        rules.write_text('wiki: {evidence: x}')
+        self.check('FAIL', *args)
+
     def test_conversation_and_skill_version(self):
         demo = REVIEW / 'assets/demo'
         target = self.base / 'eval.yaml'

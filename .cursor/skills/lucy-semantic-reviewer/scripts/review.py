@@ -67,6 +67,7 @@ class Review:
         self.sources = {}
         self.locations = {}
         self.fields = self.checked = 0
+        self.body_checked = []
 
     def issue(self, code, at, level='FAIL'):
         self.findings.append(dict(level=level, code=code, at=at))
@@ -112,6 +113,27 @@ class Review:
                 if len(places) >= 3:
                     for place in places:
                         self.issue('REPEATED_DESCRIPTION', place, 'REVIEW')
+
+    def body_rules(self, path, wiki, skill):
+        if path is None:
+            return
+        files = {'wiki': wiki, 'skill': skill}
+        for kind, rule in load(path).items():
+            require(kind in files and files[kind] is not None, 'missing or unknown body target')
+            require(isinstance(rule, dict) and set(rule) <= {'evidence', 'require', 'forbid'}
+                    and text(rule.get('evidence')), 'invalid body evidence')
+            required = names(rule.get('require', []), kind)
+            forbidden = names(rule.get('forbid', []), kind)
+            require(required or forbidden, 'empty body rule')
+            # references() has already validated the regular file and its frontmatter.
+            body = files[kind].read_text(encoding='utf-8-sig').split('\n---\n', 1)[1]
+            self.body_checked.append(kind)
+            for index, phrase in enumerate(required):
+                if phrase not in body:
+                    self.issue('MISSING_BODY_TEXT', f'{kind}.require[{index}]')
+            for index, phrase in enumerate(forbidden):
+                if phrase in body:
+                    self.issue('FORBIDDEN_BODY_TEXT', f'{kind}.forbid[{index}]')
 
     def rules(self, rules):
         if rules is None:
@@ -269,7 +291,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('semantic', type=Path)
     parser.add_argument('--mode', choices=['project', 'upload'], default='project')
-    for name in ['rules', 'catalog-rules', 'skill', 'wiki', 'eval']:
+    for name in ['rules', 'catalog-rules', 'body-rules', 'skill', 'wiki', 'eval']:
         parser.add_argument('--' + name, type=Path)
     args = parser.parse_args()
     review = Review()
@@ -287,6 +309,8 @@ def main():
         review.catalog(args.catalog_rules)
         location = 'references'
         review.references(args)
+        location = "body-rules"
+        review.body_rules(args.body_rules, args.wiki, args.skill)
     except (yaml.YAMLError, OSError, UnicodeError, TypeError, AttributeError, RecursionError, KeyError, IndexError):
         review.issue('INVALID_INPUT', location)
     except ValueError as exc:
@@ -295,7 +319,7 @@ def main():
     code = max((levels.index(f['level']) for f in review.findings), default=0)
     print(json.dumps(dict(status=levels[code], scope='static_only', businessConfirmed=False,
                           runtimeVerified=False, fields=review.fields, checked=review.checked,
-                          findings=review.findings), ensure_ascii=False, indent=2))
+                          bodyRulesChecked=review.body_checked, findings=review.findings), ensure_ascii=False, indent=2))
     return code
 
 

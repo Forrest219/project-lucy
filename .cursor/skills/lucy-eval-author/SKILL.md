@@ -6,7 +6,7 @@ description: >-
   when the user asks to 生成 eval、评测集、回归 case、quiz cases, or turn a
   business Q&A doc into Lucy evals paired with semantic/wiki assets.
 metadata:
-  authoring_revision: "20261229.3"
+  authoring_revision: "20261229.5"
   lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---
@@ -64,6 +64,8 @@ metadata:
 需要前文的追问写成同一个 `case_type: multi_turn`。按原顺序填写 `turns`，每轮用从 1 递增的整数 `turn_id` 和非空 `user`，至少两轮。独立题用 `single_turn` 与 `question`。引用业务规程的用例将 `skill_version` 与所测规程版本对齐。逐轮投递并检查实际会话，若执行器合并提示导致后文泄漏，不计自主成功。
 
 按适用性加对照。只给属性与补齐主体、完整名与相似长名、简称与同名多码、特殊字符与空输入、未知时段与已知时段、零行与空值、换主体或改权限后的追问。期望同时标注应答事实和不应发生的查询。先澄清或纯换算可预期零次事实查询，不为工具断言强迫查数。
+
+涉及折扣时成对测试同一百分比的支付与优惠、反推零分母及仅问折数。含时间窗时补窗内、窗外、未知端点、跨日次日。歧义反例要核实夹具确有多个候选，零行不能代替多码。无效标识或纯计算的预期同时约束事实查询次数和答复披露。可用[离线复核说明](../lucy-semantic-reviewer/references/discount-check.md)抽查折扣算式和不应查数的用例。
 
 ## 命题原则
 

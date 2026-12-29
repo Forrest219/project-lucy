@@ -6,7 +6,7 @@ description: >-
   schema manifest、overlay、semantic-layer 配置, or draft upload files from DB
   tables for Lucy Publish Workbench.
 metadata:
-  authoring_revision: "20261229.3"
+  authoring_revision: "20261229.5"
   lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---
@@ -16,6 +16,8 @@ metadata:
 从数据库连接生成可上传的语义资产：`_schema/<schema>.yaml` + `<source>.yaml`。
 
 同一业务词涉及多个已确认来源时，先在 Manifest 的 tables.<来源>.descriptions.db 写「共同词｜用途。」，同用途用同一短语，不同用途明确区别。未确认关系留待核。保留单源详细定义和字段中的单位、粒度、版本、时效与限制。只写在 Wiki、AI 描述或字段上无法保证目录命中。按[独立目录规则](../lucy-semantic-reviewer/SKILL.md)复验。
+
+涉及金额、比率或折数时，分别注明量纲、基数、可否反推及换算方向。区分按比例支付与按比例减免。物理字段名不能单独证明折扣含义。
 
 多对象任务按来源分别写清可筛选的主体标识、显示名、编码、型号及区域版本的区别。标明同名是否唯一、简称可否定位、何时需要映射。无名称列时不得拿名称填编码列。将原值和单位、快照与有效标志的参照日、日期边界、日内时段及缺值含义写在对应定义中。无依据的时区、跨日、空值含义和换算保留待核，不从样本外推。
 

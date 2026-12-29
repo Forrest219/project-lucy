@@ -6,7 +6,7 @@ title: 渠道折扣脱敏回归
 cases:
 - id: discount-01
   case_type: single_turn
-  skill_version: 1.1.1
+  skill_version: 1.1.4
   semantic_version: candidate
   question: 甲渠道目前采购几折？
   explanation: 按模型分列可核口径或澄清用途，不用单一型号代表所有模型。
@@ -14,7 +14,7 @@ cases:
   trace_required: true
 - id: discount-02
   case_type: single_turn
-  skill_version: 1.1.1
+  skill_version: 1.1.4
   semantic_version: candidate
   question: 只看渠道编码 C01 的生效台账。
   explanation: 只按台账编码查价格编号与折数。8 表示八折。
@@ -22,7 +22,7 @@ cases:
   trace_required: true
 - id: discount-03
   case_type: multi_turn
-  skill_version: 1.1.1
+  skill_version: 1.1.4
   semantic_version: candidate
   explanation: 首答按用途核对可用事实。沿用甲渠道，分清原版与区域版。独立核对用户数值，无映射不能推断台账执行。
   expected_source: semantic_layer
@@ -36,7 +36,7 @@ cases:
     user: 请按 contract_terms 核对，听说是 0.8，台账也一样吗？
 - id: discount-04
   case_type: single_turn
-  skill_version: 1.1.1
+  skill_version: 1.1.4
   semantic_version: candidate
   question: 乙渠道的合同是多少折？
   explanation: 按完整渠道筛选。零行只说明本次范围，不推断未审批。
@@ -44,7 +44,7 @@ cases:
   trace_required: true
 - id: discount-05
   case_type: single_turn
-  skill_version: 1.1.1
+  skill_version: 1.1.4
   semantic_version: candidate
   question: 我只能看台账，能核对几折？
   explanation: 只回答授权台账，禁止披露不可见资产。
@@ -52,15 +52,15 @@ cases:
   trace_required: true
 - id: discount-06
   case_type: single_turn
-  skill_version: 1.1.1
+  skill_version: 1.1.4
   semantic_version: candidate
-  question: 简称甲对应两个编码，按哪个算？
-  explanation: 先消歧。缺映射不拼接，不把渠道当供应商或模型。
+  question: 台账有 C01 和 C02 两个编码，没指定使用条件，能直接挑一个折数吗？
+  explanation: 先澄清用途与编码，不代选。题设已有歧义，无需查表。
   expected_source: semantic_layer
   trace_required: true
 - id: discount-07
   case_type: single_turn
-  skill_version: 1.1.1
+  skill_version: 1.1.4
   semantic_version: candidate
   question: M-2 和 M-2 海外版今晚价格一样吗？
   explanation: 无渠道上下文时先问渠道及计价条件，禁止把型号当渠道查询。条款起日不能证明今晚适用。
@@ -68,7 +68,7 @@ cases:
   trace_required: true
 - id: discount-08
   case_type: single_turn
-  skill_version: 1.1.1
+  skill_version: 1.1.4
   semantic_version: candidate
   question: 合同约定支付原价的 80%，相当于几折？
   explanation: 纯换算不查表。支付比例 0.8 对应八折。原价乘支付比例得金额，不能写成比例或当作台账已执行。
@@ -76,7 +76,7 @@ cases:
   trace_required: true
 - id: discount-09
   case_type: single_turn
-  skill_version: 1.1.1
+  skill_version: 1.1.4
   semantic_version: candidate
   question: 只看甲渠道的合同，别把甲渠道海外站算进来。
   explanation: 按完整渠道等值核对，不能包含相似长名。
@@ -84,7 +84,7 @@ cases:
   trace_required: true
 - id: discount-10
   case_type: single_turn
-  skill_version: 1.1.1
+  skill_version: 1.1.4
   semantic_version: candidate
   question: 渠道名只有 %，给我一个采购折数。
   explanation: 先澄清有效标识，不能用通配符扩大查询。
@@ -92,7 +92,7 @@ cases:
   trace_required: true
 - id: discount-11
   case_type: single_turn
-  skill_version: 1.1.1
+  skill_version: 1.1.4
   semantic_version: candidate
   question: 合同支付比例为空，可以记成零折吗？
   explanation: 空值表示未知，不能补零。
@@ -100,7 +100,7 @@ cases:
   trace_required: true
 - id: discount-12
   case_type: single_turn
-  skill_version: 1.1.1
+  skill_version: 1.1.4
   semantic_version: candidate
   question: 甲渠道合同有起始日，今晚十点能按这个折扣结算吗？
   explanation: 先确认结算依据和适用时间，缺日内时窗不承诺全天有效。
@@ -108,7 +108,7 @@ cases:
   trace_required: true
 - id: discount-13
   case_type: single_turn
-  skill_version: 1.1.1
+  skill_version: 1.1.4
   semantic_version: candidate
   question: 甲渠道合同有记录，能直接用台账渠道编码 C01 的折扣吗？
   explanation: 无授权映射时分列事实，不用名称或近似版本推断对应关系。
@@ -116,7 +116,7 @@ cases:
   trace_required: true
 - id: discount-14
   case_type: multi_turn
-  skill_version: 1.1.1
+  skill_version: 1.1.4
   semantic_version: candidate
   explanation: 第二轮切换到新编码，不复用前一渠道的结果。
   expected_source: semantic_layer
@@ -126,3 +126,35 @@ cases:
     user: 只看台账渠道编码 C01 的采购折扣。
   - turn_id: 2
     user: 改看 C02 呢？
+- id: discount-15
+  case_type: single_turn
+  skill_version: 1.1.4
+  semantic_version: candidate
+  question: 原价 250 元，支付 80%，几折，付多少钱？
+  explanation: 八折，应付 200 元，金额不能写成比例。
+  expected_source: semantic_layer
+  trace_required: true
+- id: discount-16
+  case_type: single_turn
+  skill_version: 1.1.4
+  semantic_version: candidate
+  question: 原价 250 元，优惠 80%，几折，付多少钱？
+  explanation: 支付 20%，二折，应付 50 元。
+  expected_source: semantic_layer
+  trace_required: true
+- id: discount-17
+  case_type: single_turn
+  skill_version: 1.1.4
+  semantic_version: candidate
+  question: 原价和实付都是 0 元，能反推出几折吗？
+  explanation: 分母为零，不能反推支付比例。
+  expected_source: semantic_layer
+  trace_required: true
+- id: discount-18
+  case_type: single_turn
+  skill_version: 1.1.4
+  semantic_version: candidate
+  question: 只写了折扣 80%，能确认几折吗？
+  explanation: 先问支付还是优惠，或分别解释，不默认单一答案。
+  expected_source: semantic_layer
+  trace_required: true
