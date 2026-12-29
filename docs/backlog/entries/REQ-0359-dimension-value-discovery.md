@@ -11,6 +11,12 @@
 | 配套文档 | [Spec](../../specs/lucy-20261229-dimension-value-discovery-spec.md) · [Plan](../../plans/lucy-20261229-dimension-value-discovery-plan.md) · [UAT](../../qa/uat/suites/req0359-dimension-value-discovery/suite.md) · BLOCKED · [跑次](../../qa/uat/suites/req0359-dimension-value-discovery/runs/2026-12-29-codex-v0451.md) |
 | 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收。仅限隔离开发与测试，未授权发布或变更客户环境。 |
 
+## 2026-12-29 旧语义兼容复验
+
+委托人批准优先排查和修复旧配置提前停止，补齐真实宿主与专项并复跑联验。[首轮对照](../../reviews/2026-12-29-v0451-joint-acceptance.md)中 055 按模型列查渠道、056 将简称作为全名精确查空。两者都收到了仅限人工核对的提示，实际同身份能读来源。KSCC 另有连续试探多列的反例，不能断言所有宿主均提前停止。
+
+本轮沿用现有空查与找值合同。将用户提供的对象线索与业务检索词分开，已明确维度和短名时按受限候选指导操作。未确认维度、无安全字面能力或存在歧义时保留澄清。 同条件对照旧语义和新语义，保留零行原始结果与已知来源直达。禁止自动扩大权限、替换字段或发起额外查询。
+
 ## 来源与背景
 
 - 任务：消费侧 Agent 要用业务短名定位渠道值，避免逐列拉取大量重复明细。见 [LUCY-056 脱敏案例](REQ-0223-data-qa-regression-gate.md#lucy-056)，调用 6–9。

@@ -4,6 +4,7 @@
  * KTX is not modified. These functions fail closed inside the Lucy proxy.
  */
 
+import { resolveToolOrAlias } from "../mcp/tool-registry.js";
 import { randomUUID } from "node:crypto";
 import { isUnscopedMetadataDenial } from "./unscoped-metadata-denial.js";
 
@@ -2180,7 +2181,8 @@ const SOURCE_SCOPED_NEXT_TOOLS: ReadonlySet<string> = new Set([
  */
 export function filterReachableNextTools(
   candidates: readonly string[],
-  gates: NextToolReachabilityGates
+  gates: NextToolReachabilityGates,
+  canonicalParent?: string
 ): string[] {
   const allowedSet = new Set(gates.allowedTools);
   const conn = gates.connectionId?.trim();
@@ -2203,16 +2205,19 @@ export function filterReachableNextTools(
     }
     // Gate 2: connectionId + sourceName capability match
     if (isSourceScoped && caps !== undefined) {
+      const parent = canonicalParent && resolveToolOrAlias(tool)?.entry.canonicalName === canonicalParent
+        ? canonicalParent : undefined;
+      const matchesGrant = (grant: string) => grant === tool || (parent !== undefined && grant === parent);
       if (conn && src) {
         const matched = caps.some(
           (c) =>
-            c.tool === tool &&
+            matchesGrant(c.tool) &&
             c.connectionId === conn &&
             c.sourceName.toLowerCase() === src.toLowerCase()
         );
         if (!matched) return false;
       } else {
-        const hasAnyForTool = caps.some((c) => c.tool === tool);
+        const hasAnyForTool = caps.some((c) => matchesGrant(c.tool));
         if (!hasAnyForTool) return false;
       }
     }
@@ -2238,6 +2243,7 @@ export function verifiedFilterField(
 }
 
 export function buildEmptyResultNextStep(input: {
+  toolProfile?: "canonical" | "legacy";
   verifiedField?: string;
   toolName: string;
   rowCount?: number | null;
@@ -2276,27 +2282,38 @@ export function buildEmptyResultNextStep(input: {
     : [checkField, CHECK_PERIOD_SUGGESTION, CHECK_GRAIN_SUGGESTION];
 
   const visible = input.visibleTools ?? [];
-  const nextTools = input.reachabilityGates
+  // The wire list has already expanded canonical grants. Capabilities still
+  // contain the originally granted spelling. Expand only the canonical parent
+  // for the same source, never a different legacy alias or another source.
+  const gates = input.reachabilityGates;
+  const schemaTool = resolveToolOrAlias("lucy_read_source")!.entry.canonicalName;
+  const reachable = gates
     ? filterReachableNextTools(NEXT_STEP_TOOLS, {
         allowedTools: visible,
         connectionId:
-          input.reachabilityGates.connectionId ??
+          gates.connectionId ??
           (typeof provenance.connectionId === "string" ? provenance.connectionId : undefined),
         sourceName:
-          input.reachabilityGates.sourceName ??
+          gates.sourceName ??
           (typeof provenance.sourceName === "string" ? provenance.sourceName : undefined),
-        capabilities: input.reachabilityGates.capabilities,
-        fieldExposureHealthy: input.reachabilityGates.fieldExposureHealthy,
-        sourcePresentAndEnabled: input.reachabilityGates.sourcePresentAndEnabled
-      })
+        capabilities: gates.capabilities,
+        fieldExposureHealthy: gates.fieldExposureHealthy,
+        sourcePresentAndEnabled: gates.sourcePresentAndEnabled
+      }, schemaTool)
     : NEXT_STEP_TOOLS.filter((tool) => visible.includes(tool));
 
+  const canonical = input.toolProfile === "canonical";
+  const nextTools = canonical && reachable.length ? [schemaTool] : reachable;
+  const freshnessOnly = canonical && reachable.length > 0 && !reachable.includes("lucy_read_source");
+  const hint = !reachable.length ? NO_TOOL_HINT : freshnessOnly
+    ? `仅可用 ${schemaTool} 的 view=freshness_only 核对新鲜度，不能据此读取字段定义。${EMPTY_RESULT_HINT}`
+    : EMPTY_RESULT_HINT;
   return {
     kind: scopeConflict ? "scope_intersection_empty" : "empty_result",
     summary: scopeConflict ? SCOPE_SUMMARY : EMPTY_RESULT_SUMMARY,
     ...(Object.keys(query).length > 0 ? { query } : {}),
     suggestions,
     next_tools: [...nextTools],
-    hint: nextTools.length > 0 ? EMPTY_RESULT_HINT : NO_TOOL_HINT
+    hint
   };
 }

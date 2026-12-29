@@ -25,6 +25,10 @@ describe("answer-verifiability instructions（SC-08）", () => {
     expect(dynamic).toContain("answer_verifiability");
     expect(md).toContain("not_checked");
     expect(dynamic).toContain("not_checked");
+    for (const phrase of ["已确认是简称", "禁止逐列试探", "未列时段"]) {
+      expect(md).toContain(phrase);
+      expect(dynamic).toContain(phrase);
+    }
   });
 });
 

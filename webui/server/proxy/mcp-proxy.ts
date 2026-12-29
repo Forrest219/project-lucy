@@ -4455,12 +4455,13 @@ export function staticCoreRuleLines(options: {
     ...(contextAdoptionInstructionsEnabled() ? CONTEXT_ADOPTION_RULE_LINES : []),
     "- Use the MCP gateway tool surface only; do not invent data when a data tool fails.",
     `- Call ${catalogTool} before choosing a connection or source unless the route is already explicit in the user request.`,
+    "- 先分清业务词、对象标识和版本。目录只匹配元数据，勿用行值搜索目录。旧说明可能缺词或只写字段名，单一命中不证明口径齐全。对照当前可见来源和已读定义，必要时用一个更短的业务词核对遗漏的用途。已明确来源或目标已覆盖就直接作答。",
     "- 来源不明确且本次目录声明支持 query 和来源视图时，先用核心业务词按字面检索，避免把时点等修饰语拼成整句。按已发布用途区分候选，发现不代表可读或可查。无匹配或预览截断可细化词、按原条件和页长用 next_cursor 续页或读已知定义，不自动遍历，不能推断业务无数据。仅连接视图只列连接。",
     "- Only use connections and sources listed in this session's visible scope.",
     "- If a query needs data, call `lucy_query` or `lucy_read_source`; do not answer from wiki-only context when data retrieval failed.",
     "- For simple factual questions, use the shortest verified path: catalog/source confirmation -> `lucy_query` -> answer. Fact lookups take columns, grain, and measures only from `lucy_read_source`. Call `entity_details`, `sl_validate`, `discover_data`, or `dictionary_search` only if they appear in this session's `tools/list`. `lucy_explain_query` is only for permission/guardrail diagnostics, not a pre-query dry run.",
     `- Do not call \`discover_data\` or \`dictionary_search\` unless they appear in this session's \`tools/list\`; discover and query authorized data via ${catalogTool} -> \`lucy_read_source\` -> \`lucy_query\`.`,
-    "- A successful `lucy_query` that returns zero fact rows carries a structured `next_step` inside the result JSON (and in `_meta.lucy.next_step`). Read it before retrying: it names the source, the filters you used, and the controlled next calls (`lucy_read_source`, `lucy_freshness`) to verify grain, period and filters. Do not substitute an approximation for the empty result.",
+    "- A successful `lucy_query` that returns zero fact rows carries a structured `next_step` inside the result JSON (and in `_meta.lucy.next_step`). Read it before retrying: check its source, redacted request filters and reachable next_tools. These are optional metadata checks, not a command to stop or to retry. Do not substitute an approximation for the empty result.",
     ...ANSWER_VERIFIABILITY_INSTRUCTION_LINES,
     ...questionReportingLines,
     // D13：与 md 事实源同一 ASK_FIRST 片段（有可见 catalog 时也必须出现）
@@ -7024,7 +7025,8 @@ function withLucyResultMeta(
   queryGuardConfig?: QueryGuardConfig,
   directRawDetailAdapter?: "lucy_mysql_raw_detail",
   reachabilityGates?: Omit<NextToolReachabilityGates, "allowedTools">,
-  verifiedField?: string
+  verifiedField?: string,
+  toolProfile?: ToolProfile
 ): unknown {
   const limitPolicy = resolveQueryLimitPolicy(workloadClass);
   const enveloped = ensureJsonRpcEnvelope(payload, requestId);
@@ -7091,6 +7093,7 @@ function withLucyResultMeta(
     const nextStepProvenance: Record<string, unknown> = { ...provenance };
     delete nextStepProvenance.filters;
     const nextStep = buildEmptyResultNextStep({
+      toolProfile,
       verifiedField,
       toolName,
       rowCount: inspectedResult.rows ?? null,
@@ -7436,6 +7439,7 @@ async function readPublishedDorisDetail(input: {
  * the dedicated compiler/reader is reused through writeLucySemanticResponse.
  */
 async function maybeWritePlainMysqlDetailResponse(input: {
+  toolProfile: ToolProfile;
   identity: Identity;
   permissionSnapshotHash?: string;
   admissionCurrent: () => boolean;
@@ -7574,6 +7578,7 @@ async function maybeWritePlainMysqlDetailResponse(input: {
       input.traceId,
       undefined,
       {
+        toolProfile: input.toolProfile,
         scopeIntersectionEmpty: input.scopeIntersectionEmpty,
         originalUserFilters: input.originalUserFilters,
         argsBeforeRewrite: input.argsBeforeRewrite,
@@ -7750,6 +7755,7 @@ async function writeLucySemanticResponse(
   traceId: string,
   session: UpstreamSessionState | undefined,
   options: {
+    toolProfile: ToolProfile;
     scopeIntersectionEmpty?: boolean;
     originalUserFilters?: unknown;
     argsBeforeRewrite?: Record<string, unknown>;
@@ -7777,7 +7783,7 @@ async function writeLucySemanticResponse(
     readSourceBundle?: CoherentReadSourceBundle;
     /** REQ-030-114 — 校验后捕获的任务标识（代理消费，不传 KTX）。 */
     contextTask?: string;
-  } = {}
+  }
 ): Promise<void> {
   const originalBody = upstreamBody;
   const contentType = String(upstream.headers["content-type"] ?? "");
@@ -7925,7 +7931,8 @@ async function writeLucySemanticResponse(
         options.queryGuardConfig,
         options.directRawDetailAdapter,
         reachabilityGates,
-        verifiedField
+        verifiedField,
+        options.toolProfile
       );
     };
 
@@ -14811,6 +14818,7 @@ async function buildDenialRepairPayload(
     && isPlainRecord(argsBeforeRewrite)
   ) {
     const handled = await maybeWritePlainMysqlDetailResponse({
+      toolProfile: requestToolProfile,
       identity,
       permissionSnapshotHash: queryPermissionSnapshotHash,
       admissionCurrent: () =>
@@ -15495,6 +15503,7 @@ async function buildDenialRepairPayload(
       traceId,
       upstreamSession,
       {
+        toolProfile: requestToolProfile,
         scopeIntersectionEmpty,
         originalUserFilters,
         argsBeforeRewrite,
