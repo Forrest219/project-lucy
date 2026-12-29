@@ -83,13 +83,16 @@ export interface ToolRegistryEntry {
   readonly contextChannel?: boolean;
 }
 
+const VALUE_LOOKUP_GUIDE =
+  "找值时若来源或维度不明确，先用可见业务名称向用户澄清。确认前不得猜测维度、查业务行或枚举取值。目标明确可直接按条件查询。";
+
 export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
   // ─── Data (9 default + 1 conditional) ────────────────────────────────────
   {
     capabilityId: "cap.data.catalog.list",
     canonicalName: "data_catalog_list",
     title: "数据资产目录列表",
-    description: "列出当前 agent 可访问的连接与数据资产目录（支持范围、连接、关键字筛选与分页）",
+    description: "列出当前 agent 可访问的连接与数据资产目录（支持范围、连接、关键字筛选与分页）。" + VALUE_LOOKUP_GUIDE,
     domain: "data",
     toolClass: "Meta",
     minLegacyGrant: ["lucy_catalog", "kx_catalog", "connection_list"],
@@ -115,7 +118,7 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     capabilityId: "cap.data.schema.get",
     canonicalName: "data_schema_get",
     title: "数据语义定义与新鲜度读取",
-    description: "读取当前 agent 已授权 source 的语义定义与新鲜度元数据（支持单源或 1–4 批量读取）",
+    description: "读取当前 agent 已授权 source 的语义定义与新鲜度元数据（支持单源或 1–4 批量读取）。" + VALUE_LOOKUP_GUIDE,
     domain: "data",
     toolClass: "DataPlane",
     minLegacyGrant: ["lucy_read_source", "lucy_freshness"],
@@ -140,7 +143,7 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     capabilityId: "cap.data.query.run",
     canonicalName: "data_query_run",
     title: "受控语义查询",
-    description: '执行受控语义查询。先确认可见字段标识，勿用展示标签。优先用已定义的 "source.measure"。临时聚合示例 {"expr":"sum(source.amount)","name":"amount_sum"}。每个表达式都要带来源，输出名避开原列名。计行数可用已定义的行数度量，或对非空主键使用 count(source.key)。维度和排序用对象数组，勿按时间粒度别名排序。聚合查询的 rowCap.returnedRows 只计结果行。请核对目标维度与实际分组，不能据此推断底层记录条数或取值唯一。',
+    description: '执行受控语义查询。' + VALUE_LOOKUP_GUIDE + '先确认可见字段标识，勿用展示标签。优先用已定义的 "source.measure"。临时聚合示例 {"expr":"sum(source.amount)","name":"amount_sum"}。每个表达式都要带来源，输出名避开原列名。计行数可用已定义的行数度量，或对非空主键使用 count(source.key)。维度和排序用对象数组，勿按时间粒度别名排序。聚合查询的 rowCap.returnedRows 只计结果行。请核对目标维度与实际分组，不能据此推断底层记录条数或取值唯一。答复前逐字核对用户原题的完整对象与版本，不能用查询参数代替原题。若仅见衍生版或近似名称，首句先说明原题目标未证实，再另报实际名称和数值。精确命中可直接答。日期或时点未校验时不得称最新或全天有效。',
     domain: "data",
     toolClass: "DataPlane",
     minLegacyGrant: ["lucy_query"],

@@ -2086,7 +2086,9 @@ export const EMPTY_RESULT_HINT =
   "在核对粒度、期间与过滤条件之前，不要用近似值或上一期实际代替本次结果。";
 export const NO_TOOL_HINT =
   "当前角色没有可用的核对工具（next_tools 为空），以上建议只能人工核对；在核对粒度、期间与过滤条件之前，不要用近似值或上一期实际代替本次结果。";
-export const RELAX_FILTER_SUGGESTION = "核对实际筛选字段和输入值的用途是否一致";
+const ALTERNATIVE_FIELD_RULE =
+  "建议中只核对已用字段用途，不列举其他列，不自动改查。仅当本轮已读的同源定义仍同权同版且明确指向唯一可见可筛选字段时，才可点名该替代字段。";
+export const RELAX_FILTER_SUGGESTION = "核对实际筛选字段和输入值的用途是否一致。不点名其他字段，不自动改查。";
 export const SCOPE_SUGGESTION =
   "移除或调整与行权限范围冲突的等值过滤条件，或检查同一字段的多个等值条件是否互相矛盾";
 export const CHECK_PERIOD_SUGGESTION = "如涉及期间，确认目标期间在来源的可用周期内";
@@ -2275,7 +2277,7 @@ export function buildEmptyResultNextStep(input: {
   }
 
   const checkField = input.verifiedField
-    ? `本次按 ${input.verifiedField} 筛选，请核对该字段和输入值的用途是否一致`
+    ? `本次按 ${input.verifiedField} 筛选，请核对该字段和输入值的用途是否一致。${ALTERNATIVE_FIELD_RULE}`
     : RELAX_FILTER_SUGGESTION;
   const suggestions = scopeConflict
     ? [SCOPE_SUGGESTION, CHECK_PERIOD_SUGGESTION, CHECK_GRAIN_SUGGESTION]

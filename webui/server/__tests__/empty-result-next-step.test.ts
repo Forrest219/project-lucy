@@ -195,9 +195,56 @@ it("REQ-0356 names only a verified single same-source user equality", () => {
     expect(verifiedFilterField(shapeFilters(unsafe), original, "mapping")).toBeUndefined();
   }
   expect(buildEmptyResultNextStep({ toolName:"lucy_query", rowCount:0 })?.suggestions[0])
-    .toBe("核对实际筛选字段和输入值的用途是否一致");
+    .toBe(RELAX_FILTER_SUGGESTION);
   expect(buildEmptyResultNextStep({ toolName:"lucy_query", rowCount:0, scopeIntersectionEmpty:true,
     verifiedField:field })?.suggestions[0]).toBe(SCOPE_SUGGESTION);
+});
+
+describe("REQ-0356 SC-02 普通零行提示仅允许有唯一明示映射时点名", () => {
+  const item = { field: "mapping.internal_name", op: "eq", value: "private" };
+  const field = verifiedFilterField(shapeFilters([item]), shapeFilters([item]), "mapping");
+
+  it("已核实筛选列也不能凭列名推断关系，核对条件须随回包可见", () => {
+    const step = buildEmptyResultNextStep({
+      toolName: "lucy_query",
+      rowCount: 0,
+      verifiedField: field,
+      visibleTools: ["lucy_read_source", "lucy_freshness"]
+    })!;
+    expect(step.suggestions).toHaveLength(3);
+    expect(step.suggestions[0]).toContain(item.field);
+    expect(step.suggestions[0]).toMatch(/不列举其他列.*不自动改查.*同权同版.*唯一可见可筛选字段/);
+    expect(step.suggestions.join(" ")).not.toMatch(/external_name|公司|产品线|日期/);
+    expect(JSON.stringify(step)).not.toContain("private");
+  });
+
+  it("scope 冲突、降级与可达工具保持原意且三条建议仍带约束", () => {
+    const scope = buildEmptyResultNextStep({
+      toolName: "lucy_query",
+      rowCount: 0,
+      scopeIntersectionEmpty: true,
+      verifiedField: field,
+      visibleTools: ["lucy_read_source"]
+    })!;
+    expect(scope.kind).toBe("scope_intersection_empty");
+    expect(scope.suggestions).toEqual([SCOPE_SUGGESTION, CHECK_PERIOD_SUGGESTION, CHECK_GRAIN_SUGGESTION]);
+    expect(scope.suggestions[0]).not.toContain("替代字段");
+
+    const noTool = buildEmptyResultNextStep({ toolName: "lucy_query", rowCount: 0, visibleTools: [] })!;
+    expect(noTool.next_tools).toEqual([]);
+    expect(noTool.hint).toBe(NO_TOOL_HINT);
+    expect(noTool.suggestions).toHaveLength(3);
+    expect(noTool.suggestions[0]).toMatch(/核对实际筛选字段和输入值的用途是否一致.*不点名其他字段.*不自动改查/);
+
+    const readable = buildEmptyResultNextStep({
+      toolName: "lucy_query",
+      rowCount: 0,
+      visibleTools: ["lucy_read_source", "lucy_freshness"]
+    })!;
+    expect(readable.next_tools).toEqual(NEXT_STEP_TOOLS);
+    expect(readable.hint).toBe(EMPTY_RESULT_HINT);
+    expect(readable.suggestions[0]).toMatch(/核对实际筛选字段和输入值的用途是否一致.*不点名其他字段.*不自动改查/);
+  });
 });
 
 describe("REQ-0356 empty result hints under mixed MCP profiles", () => {

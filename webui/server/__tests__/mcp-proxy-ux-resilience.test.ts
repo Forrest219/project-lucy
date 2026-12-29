@@ -218,15 +218,45 @@ async function call(port: number, token: string, id: string, name: string, args?
   return { text: body.result?.content?.[0]?.text ?? "", data: body.result?.data, wire, headers: res.headers, status: res.status };
 }
 
-async function listTools(port: number, token: string): Promise<string[]> {
+async function listedToolDefinitions(port: number, token: string) {
   const res = await fetch(`http://127.0.0.1:${port}/mcp`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${token}`, "mcp-session-id": "sess-1" },
     body: JSON.stringify({ jsonrpc: "2.0", id: "list", method: "tools/list" })
   });
-  const body = await res.json() as { result?: { tools?: Array<{ name: string }> } };
-  return (body.result?.tools ?? []).map((t) => t.name);
+  const body = await res.json() as { result?: { tools?: Array<{ name: string; description?: string }> } };
+  return body.result?.tools ?? [];
 }
+
+async function listTools(port: number, token: string): Promise<string[]> {
+  return (await listedToolDefinitions(port, token)).map((t) => t.name);
+}
+
+it.each(["alias", "canonical"])("REQ-0359 SC-05 shows clarification before a query with %s grants", async (grant) => {
+  if (grant === "canonical") {
+    const canonical = ACCESS_YAML.replace("lucy_catalog", "data_catalog_list")
+      .replace("lucy_read_source", "data_schema_get").replace("lucy_query", "data_query_run");
+    await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), canonical, "utf8");
+  }
+  const { port, close } = await startProxy();
+  try {
+    const tools = await listedToolDefinitions(port, TOKEN_A);
+    const byName = new Map(tools.map((tool) => [tool.name, tool]));
+    for (const name of ["data_catalog_list", "data_schema_get", "data_query_run"]) {
+      const tool = byName.get(name);
+      expect(tool, name).toBeDefined();
+      expect(tool?.description, name).toMatch(/找值.*来源或维度不明确.*澄清/);
+      expect(tool?.description, name).toMatch(/确认前不得.*查业务行或枚举取值.*目标明确可直接/);
+    }
+    expect(byName.has("lucy_query")).toBe(false);
+    expect(byName.has("lucy_catalog")).toBe(false);
+    expect(byName.has("lucy_read_source")).toBe(false);
+
+    expect(await listTools(port, TOKEN_B)).not.toContain("data_query_run");
+  } finally {
+    await close();
+  }
+});
 
 async function auditRow(requestId: string): Promise<Record<string, unknown>> {
   const deadline = Date.now() + 3000;

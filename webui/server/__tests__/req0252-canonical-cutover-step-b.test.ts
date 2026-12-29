@@ -12,6 +12,7 @@ import {
 } from "../mcp/tool-profile.js";
 import { databaseQueryGuide, filterInstructionToolReferences, staticCoreRuleLines } from "../proxy/mcp-proxy.js";
 import { isLucySelfName } from "../proxy/request-client-meta.js";
+import { resolveToolOrAlias } from "../mcp/tool-registry.js";
 
 describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wire Projection", () => {
   beforeEach(() => {
@@ -41,6 +42,22 @@ describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wi
     expect(projected.name).toBe("data_query_run");
     expect(projected.description).toMatch(/rowCap\.returnedRows.*只计结果行/);
     expect(projected.description).toMatch(/目标维度.*实际分组.*不能.*底层记录条数.*唯一/);
+    expect(projectToolsListForProfile([legacyTool], "legacy")).toEqual([legacyTool]);
+  });
+
+  it("serves the canonical registry description on the tools/list wire with answer decision order", () => {
+    const entry = resolveToolOrAlias("data_query_run")?.entry;
+    expect(entry).toBeDefined();
+    const legacyTool = { name: "lucy_query", description: "old query" };
+    const [projected] = projectToolsListForProfile([legacyTool], "canonical");
+    expect(projected.name).toBe("data_query_run");
+    expect(projected.description).toBe(entry!.description);
+    const description = projected.description!;
+    expect(description).toContain('{"expr":"sum(source.amount)","name":"amount_sum"}');
+    expect(description).toContain("原题的完整对象与版本");
+    expect(description).toMatch(/仅见衍生版或近似名称.*首句先说明原题目标未证实.*再另报/);
+    expect(description).toContain("精确命中可直接答");
+    expect(description).toMatch(/日期或时点未校验时不得称最新或全天有效/);
     expect(projectToolsListForProfile([legacyTool], "legacy")).toEqual([legacyTool]);
   });
 
