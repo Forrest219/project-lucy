@@ -171,3 +171,59 @@ describe("catalog view isolation and continuation", () => {
     ).rejects.toThrow();
   });
 });
+
+import { describePage } from "../proxy/catalog-page.js";
+import { descriptionIndexKey } from "../proxy/source-descriptions.js";
+
+it("reserves explicit purposes only on directed pages without moving sources or reviving untrusted bindings", () => {
+  const sources = ["a", "b", "c", "d", "e"].map((sourceName) => ({
+    connectionId: "c",
+    schema: "s",
+    sourceName,
+    table: sourceName,
+  }));
+  const descriptions = [
+    "词｜库存。",
+    "词｜库存。",
+    "词｜合同。",
+    "词｜隐藏。",
+    undefined,
+  ];
+  const manifestIndex = new Map(
+    sources.map((s, i) => [
+      descriptionIndexKey("c", "s", s.sourceName),
+      {
+        physicalTable: i === 3 ? "other" : s.table,
+        descriptionDb: descriptions[i],
+        contentRoot: "root",
+      },
+    ]),
+  );
+  const indexes = { manifestIndex, overlayIndex: new Map() };
+  for (const order of [
+    sources,
+    [sources[1], sources[0], ...sources.slice(2)],
+    sources.slice().reverse(),
+  ]) {
+    const page = describePage(order, indexes, "词", 10);
+    expect(page.map((s) => s.sourceName)).toEqual(
+      order.map((s) => s.sourceName),
+    );
+    expect(
+      page
+        .filter((s) => s.descriptionState === "present")
+        .map((s) => s.sourceName)
+        .sort(),
+    ).toEqual(["a", "c"]);
+    expect(page.filter((s) => s.descriptionState === "missing")).toHaveLength(
+      2,
+    );
+    expect(JSON.stringify(page)).not.toContain("隐藏");
+  }
+  expect(
+    describePage(sources, indexes, undefined, 10)[2].descriptionState,
+  ).toBe("truncated");
+  expect(
+    describePage(sources, indexes, "词", 6).map((s) => s.description),
+  ).toEqual(["词｜库存。", "词", null, null, null]);
+});

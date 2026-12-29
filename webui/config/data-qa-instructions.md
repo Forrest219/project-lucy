@@ -19,6 +19,8 @@
 
 ## 工具发现
 
+- 来源不明确且本次目录声明支持 query 和来源视图时，先用核心业务词按字面检索，避免把时点等修饰语拼成整句。按已发布用途区分候选，发现不代表可读或可查。无匹配或预览截断可细化词、按原条件和页长用 next_cursor 续页或读已知定义，不自动遍历，不能推断业务无数据。仅连接视图只列连接。
+
 - 基础指引不带连接、source 或 Skill 名单；一律以 `tools/list` 实际列出的工具为准发现可用范围。
 - 用其中的 catalog 工具（可见时为 `lucy_catalog`）确认可查询的连接和 source；用 `lucy_read_source` 查看 grain、字段和 measures 后再查询。
 - 若 `lucy_skill_search` / `lucy_skill_read` 可见，按问题所属业务域按需检索并读取已发布 Skill；`wiki_search` / `wiki_read` 可见时用于业务口径。

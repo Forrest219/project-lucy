@@ -5,7 +5,8 @@ import Database from "better-sqlite3";
 import type { CatalogRequest } from "../mcp/catalog-contract.js";
 import { resolveProjectRoot } from "../project-read.js";
 import {
-  assembleCatalogSources,
+  assembleSourceEntry,
+  type DescriptionIndexes,
   bindingsMatch,
   descriptionIndexKey,
   loadDescriptionIndexes,
@@ -122,6 +123,63 @@ export async function connectionPage(connections: string[], ctx: PageContext) {
   return { connections: items.slice(start, end), ...info };
 }
 
+/** Only a published “keyword｜purpose。” heading establishes a group.
+ * Reserve complete representatives, then spend the remainder in wire order.
+ * Neither pagination nor the identity order depends on this choice. */
+export function describePage(
+  page: CatalogSourceIdentity[],
+  { manifestIndex, overlayIndex }: Pick<DescriptionIndexes, "manifestIndex" | "overlayIndex">,
+  query?: string,
+  limit = MAX_TOTAL_DESCRIPTION_CHARS,
+) {
+  const budget = { remaining: limit };
+  const entries = page.map((source, index) => {
+    const key = descriptionIndexKey(
+      source.connectionId,
+      source.schema,
+      source.sourceName,
+    );
+    const manifest = manifestIndex.get(key);
+    const raw = bindingsMatch(source, manifest)
+      ? manifest?.descriptionDb
+      : null;
+    const text = typeof raw === "string" ? raw : "";
+    const heading = query && text.match(/^([^｜。\r\n]+)｜([^｜。\r\n]+)/u);
+    const purpose = heading ? heading[2].trim() : "";
+    const exact = heading && heading[1].trim().toLowerCase() === query;
+    return {
+      index,
+      purpose,
+      exact,
+      length: text.length,
+      id: [source.connectionId, source.schema, source.sourceName],
+      render: () =>
+        assembleSourceEntry(source, manifest, overlayIndex.get(key), budget),
+    };
+  });
+  const reserved = new Map<number, ReturnType<typeof assembleSourceEntry>>();
+  if (query && entries.reduce((sum, e) => sum + e.length, 0) > limit) {
+    const groups = new Map<string, (typeof entries)[number]>();
+    const ordered = entries
+      .filter((e) => e.purpose && e.length <= limit)
+      .sort(
+        (a, b) =>
+          Number(!!b.exact) - Number(!!a.exact) ||
+          compare(a.id[0], b.id[0]) ||
+          compare(a.id[1], b.id[1]) ||
+          compare(a.id[2], b.id[2]),
+      );
+    for (const e of ordered)
+      if (!groups.has(e.purpose)) groups.set(e.purpose, e);
+    // Stable shortest-first maximizes the number of fully legible purposes.
+    for (const e of [...groups.values()].sort((a, b) => a.length - b.length)) {
+      if (e.length > budget.remaining) break;
+      reserved.set(e.index, e.render());
+    }
+  }
+  return entries.map((e) => reserved.get(e.index) ?? e.render());
+}
+
 export async function sourcePage(
   visible: CatalogSourceIdentity[],
   root: string,
@@ -137,11 +195,12 @@ export async function sourcePage(
     return { sources: [], connections: [], has_more: false };
   }
   // Read trusted descriptors before spending any of the response budget.
-  const { manifestIndex, overlayIndex } = await loadDescriptionIndexes(
+  const { manifestIndex, overlayIndex, failedConnections } = await loadDescriptionIndexes(
     root,
     connectionScope,
   );
   ctx.signal?.throwIfAborted();
+  if (query && failedConnections.size) throw new Error("catalog_index_unavailable");
   const hash = createHash("sha256");
   const matches = candidates
     .filter((s) => {
@@ -173,9 +232,7 @@ export async function sourcePage(
     matches.length,
   );
   const page = matches.slice(start, end);
-  const sources = assembleCatalogSources(page, manifestIndex, overlayIndex, {
-    maxTotalDescriptionChars: MAX_TOTAL_DESCRIPTION_CHARS,
-  });
+  const sources = describePage(page, { manifestIndex, overlayIndex }, query);
   return {
     sources,
     connections:
