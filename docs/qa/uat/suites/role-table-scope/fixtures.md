@@ -6,7 +6,7 @@
 
 - 从 `deploy/compose/docker-compose.demo.yml` 启动，分进程 WAL 按仓库配置叠加 `docker-compose.demo.split.yml` 和 `docker-compose.demo.split-wal.yml`。设置各自的 WebUI、Proxy、MySQL 端口和本机 MCP 地址。执行前检查合并后的镜像、端口、卷与实际存储模式。示例基础栈命令如下，项目名按跑次隔离。
 - `docker compose -f deploy/compose/docker-compose.demo.yml -p lucy-rts-pre-<run> up -d`。一次性服务使用相同参数的 `run --rm`。升级使用同一候选项目的卷和规定升级流程，保留旧版对照副本。收尾按实际启动文件与项目名执行 `down`，保留 named volume。禁用裸容器启动、客户连接及真实人员账号。
-- 记录版本、服务模式、工具档案、时区、指纹、种子和发布状态。所有令牌只从测试环境注入。对照栈绑定测试客户端，测试阶段不轮换凭据，吊销用例除外。MIP 独立按[专项夹具](../mcp-inquiry-performance/fixtures.md)选档。
+- 每套只有一个网关。单进程使用本地网关，分进程 WAL 使用同机单写者加唯一 Proxy，在安装回执发送前设暂停点，重启时隔离旧代。记录版本、服务模式、工具档案、时区、指纹、种子和发布状态。所有令牌只从测试环境注入。对照栈绑定测试客户端，测试阶段不轮换凭据，吊销用例除外。MIP 独立按[专项夹具](../mcp-inquiry-performance/fixtures.md)选档。
 
 ## 可手算的独立真值
 
