@@ -55,7 +55,7 @@ it("starts the managed reader only with a registered installation and drains it 
   await writeFile(join(root,"reader.token"),allowed,{mode:0o600});
   await writeFile(join(root,"denied.token"),denied,{mode:0o600});
   const reads:string[] = [];
-  let reject = "Access denied: forbidden";
+  let reason = "table_forbidden";
   const peerServer = createServer(async(req,res)=>{
     let raw = "";
     for await (const chunk of req) raw += chunk;
@@ -71,9 +71,9 @@ it("starts the managed reader only with a registered installation and drains it 
     }
     const outside = args.filters?.[0]?.value === "west";
     reads.push(negative?"denied":outside?"outside":"allowed");
-    const text = negative ? reject : JSON.stringify({headers:["sum_quantity"],rows:outside?[]:[["50"]],
+    const text = negative ? "该身份未获授权" : JSON.stringify({headers:["sum_quantity"],rows:outside?[]:[["50"]],
       answer_verifiability:{sources:[{sourceName:"v_x1"}]}});
-    send({isError:negative,content:[{type:"text",text}]});
+    send({isError:negative,...(negative ? {data:{reason}} : {}),content:[{type:"text",text}]});
   });
   await new Promise<void>(resolve=>peerServer.listen(0,"127.0.0.1",resolve));
   let service: Awaited<ReturnType<typeof import("../index.js").startServer>> | undefined;
@@ -165,8 +165,10 @@ it("starts the managed reader only with a registered installation and drains it 
     const batch = (await store.getBatch(binding.batchId))!;
     expect(await probe(batch,binding)).toMatchObject({outsideScopeDenied:true});
     expect(reads).toEqual(["allowed","denied","outside"]);
-    reject = "upstream unavailable";
+    reason = "upstream_unavailable";
     await expect(probe(batch,binding)).rejects.toThrow();
+    reason = "tool_forbidden";
+    expect(await probe(batch,binding)).toMatchObject({unauthorizedDenied:true});
     reads.length = 0;
     expect(JSON.parse((await query()).content[0].text)).toMatchObject({rows:[["50"]],source:"items"});
     await install([{...product,roles:["other"]}]);

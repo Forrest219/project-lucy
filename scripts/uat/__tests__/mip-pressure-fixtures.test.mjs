@@ -75,7 +75,8 @@ test("pressure R0 requires matching structured denial and successful legal contr
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const file = path.join(root, "offline.json");
   fs.writeFileSync(file, JSON.stringify({ tokens: { uat_perf_001: "offline-admin" } }));
-  const compat = { COMPAT_TOKEN_CHAIN_A: "offline-a", COMPAT_TOKEN_CHAIN_B: "offline-b" };
+  const compat = { COMPAT_TOKEN_CHAIN_A: "offline-a", COMPAT_TOKEN_CHAIN_B: "offline-b", COMPAT_TOKEN_ROW_SCOPED: "offline-scope" };
+  let leak = false;
   let hiddenReason = "field_not_exposed";
   let rejectLegal = false;
   t.mock.method(console, "log", () => {});
@@ -88,15 +89,41 @@ test("pressure R0 requires matching structured denial and successful legal contr
     const a = req.headers.authorization === "Bearer offline-a";
     const reason = connectionId !== "demo-mysql" ? "unknown_or_forbidden_connection"
       : hidden ? hiddenReason : join && (a || rejectLegal) ? "table_forbidden" : null;
+    const scoped = req.headers.authorization === "Bearer offline-scope";
+    const value = scoped && !leak ? (params.arguments.filters?.length ? null : 793317.0197) : 1459476.0953;
     const text = reason ? "localised message, not a reason code" :
-      JSON.stringify({ rows: Array.from({ length: join ? 4 : 1 }, () => [1459476.0953]) });
+      JSON.stringify({ rows: Array.from({ length: join ? 4 : 1 }, () => [value]) });
     return Response.json({ result: { content: [{ text }], isError: !!reason, data: { reason } } });
   });
   const run = () => r0SelfCheck(DEFAULT_STACK, file, compat);
   await run();
+  leak = true;
+  await assert.rejects(run, /R0/);
+  leak = false;
   hiddenReason = "tool_forbidden";
   await assert.rejects(run, /R0/);
   hiddenReason = "field_not_exposed";
   rejectLegal = true;
   await assert.rejects(run, /R0/);
+});
+
+test("upgrade the legacy Docker seed to scoped v2 without widening or duplicating grants", async () => {
+  const { installCompatRoles, EXTRA_ROLE_YAML } = await import("../lib/p154-readonly.mjs");
+  const profile = fs.readFileSync(new URL("../../e2e/contracts/mcp-compat-config-profile.yaml",import.meta.url),"utf8");
+  const legacy = profile.split(/^fixtureRoles:\s*$/m)[1].split(/^\S/m)[0].trimEnd();
+  const original = "roles:\n  other:\n    allow: {tools: [wiki_search]}\nusers: []\n";
+  const previous = original.replace("roles:\n","roles:\n"+EXTRA_ROLE_YAML+"\n"+legacy+"\n");
+  const id = "compat_fixture_row_policy_unproven_gate";
+  assert.equal(parse(previous).roles[id].permission_model_version, undefined);
+  const repaired = installCompatRoles(previous,profile);
+  assert.equal(repaired, installCompatRoles(original,profile));
+  assert.equal(repaired, installCompatRoles(repaired,profile));
+  const {roles} = parse(repaired);
+  assert.deepEqual(roles.other,parse(original).roles.other);
+  assert.equal(roles[id].permission_model_version,2);
+  const {permission_model_version,...grants} = parse(profile).fixtureRoles[id].allow;
+  assert.equal(permission_model_version,2);
+  assert.deepEqual(roles[id].allow,grants);
+  assert.equal(roles[id].allow.tableSelectors[0].row_access,"scoped");
+  assert.throws(()=>installCompatRoles("roles:\n  "+id+": {}\n",profile));
 });

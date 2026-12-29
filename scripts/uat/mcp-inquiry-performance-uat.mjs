@@ -167,6 +167,28 @@ export async function r0SelfCheck(stack, tokenFile, pressureTokens = null) {
     const b = pressureTokens.COMPAT_TOKEN_CHAIN_B;
     if (!a || !b || a === b) throw new Error("P1-79 missing independent restricted users");
     const cases = loadQuestionBank().cases;
+    // A syntactically installed scoped role can still fail compilation or expose the full total.
+    const scoped = pressureTokens.COMPAT_TOKEN_ROW_SCOPED;
+    if (!scoped || [a,b,adminToken].includes(scoped)) throw new Error("R0 missing independent scoped user");
+    const rowCase = cases.find(c => c.id === "QB-ACL-03b-gate");
+    const query = rowCase.mcpControls[0].query;
+    const expected = rowCase.oracle.expect.total_sales;
+    for (const outside of [false,true]) {
+      const request = outside ? { ...query, filters: [
+        {field:"superstore_orders.region",operator:"eq",value:"West"}
+      ] } : query;
+      const response = await callAs(scoped,"lucy_query",request);
+      let rows;
+      try {
+        const payload = JSON.parse(response.text);
+        rows = payload.data?.rows ?? payload.rows;
+      } catch { /* Only an actual query result counts. */ }
+      const scalar = Array.isArray(rows) && rows.length === 1 && Array.isArray(rows[0]) && rows[0].length === 1;
+      const ok = response.status === 200 && !response.isError && Array.isArray(rows) &&
+        (outside ? rows.length === 0 || (scalar && rows[0][0] === null)
+          : scalar && String(rows[0][0]) === String(expected));
+      results.push({check: rowCase.id + (outside ? " outside" : " scoped"), ok, detail: "matched=" + ok});
+    }
     const probe = (token, id) => callAs(token, "lucy_query", cases.find(c => c.id === id).mcpControls[0].query);
     for (const [who, token, id, rows, refusal] of [
       ["A", a, "QB-BIZ-01", 1], ["A", a, "QB-JOIN-01", 0, "table_forbidden"],

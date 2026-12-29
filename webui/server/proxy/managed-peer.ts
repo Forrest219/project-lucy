@@ -21,7 +21,7 @@ async function credential(directory: string, negative: boolean) {
 }
 
 export type LocalPeer = {directory:string; queryPort:number; connection:string};
-type Result = {isError?:boolean; content?:{type:string; text:string}[]};
+type Result = {isError?:boolean; data?:{reason?:string}; content?:{type:string; text:string}[]};
 type Filter = {field:string; value:string|number};
 
 // Only the product's dedicated loopback MCP proxy can execute a registered aggregate.
@@ -73,7 +73,10 @@ export async function readAggregate(peer:LocalPeer, view:string, measure:string,
     const content = result.content;
     check(content?.length === 1 && content[0].type === "text");
     if (negative) {
-      check(result.isError === true && /^Access denied:/.test(content[0].text));
+      // The proxy localizes text. Only explicit ACL denials prove the negative control.
+      const reason = result.data?.reason;
+      check(result.isError === true && (reason === "table_forbidden" ||
+        reason === "tool_forbidden" || reason === "connection_forbidden"));
       return "";
     }
     check(!result.isError);
