@@ -1,3 +1,4 @@
+import { currentExecutionGuard } from "../proxy/execution-pin.js";
 import type { ServerResponse } from "node:http";
 import {
   AuditTestFaultError,
@@ -405,6 +406,12 @@ class ResponseGate {
     await holdAtAuditTestStopPoint("response_prepared_hold", { operationId: this.input.context.operationId });
     if (this.settled) return;
 
+    const semanticGuard=currentExecutionGuard();
+    if (semanticGuard && !(await semanticGuard())) {
+      if (!this.settled) this.fail("semantic_execution_stale",200,
+        errorBody(this.input.requestId,-32003,"执行定义已变化，请重试原问题","semantic_execution_stale"));
+      return;
+    }
     const guard = releaseObservers.get(this.res)?.beforeFlush;
     if (guard) {
       const rejection = await guard();

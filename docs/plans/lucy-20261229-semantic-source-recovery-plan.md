@@ -12,11 +12,11 @@
 | 对齐依据 | [配对 Spec](../specs/lucy-20261229-semantic-source-recovery-spec.md) · [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2 · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | MCP §6.3 · AUTH-06 · AUTH-08 · 治理面 §2 · AR-02 · AR-03 · AR-04 · AR-05 · AR-06 |
 | 设计章节 | [11 表格](../../webui/docs/design-system/11-components-data-grid.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) |
-| 状态 | S2｜终稿已确权，设计冻结，待开发授权 |
+| 状态 | S3｜开发授权已获得，开发中 |
 | 独立终审 | [终审与复核](../reviews/2026-12-29-req0363-s2-independent-review.md) · 2026-12-29 · 阻断项已闭合 |
-| 授权边界 | 2026-12-29 委托人确认 v0.45.1 范围并要求完成独立终审。未授权运行代码、运行验收、现场写入、出包或发布。 |
+| 授权边界 | 2026-12-29 委托人确认 v0.45.1 范围并要求完成独立终审。同日正式授权 S3 开发、全套验收与修复。未授权现场写入、出包或发布。 |
 | 配对 Spec | [功能合同](../specs/lucy-20261229-semantic-source-recovery-spec.md) |
-| 验收 | [测试套件](../qa/uat/suites/req0363-semantic-source-recovery/suite.md) · SC-01～SC-12 · NOT RUN |
+| 验收 | [测试套件](../qa/uat/suites/req0363-semantic-source-recovery/suite.md) · SC-01～SC-12 · [BLOCKED](../qa/uat/suites/req0363-semantic-source-recovery/runs/2026-12-29-codex-recovery.md) |
 
 ## 目标
 
@@ -26,7 +26,7 @@
 
 1. 以 main 上的 v0.45.1 为目标，方案基于 6ea011815。复核并行目录发现、读源和发布协调改动，核对实际候选的 KTX 版本。现场归档 0.44.2 只作事故参照。
 2. 设计依据见[独立复核及隔离对照](../reviews/2026-12-29-req0363-s2-independent-review.md)。表键变化的实际写入口待证，按全部写入口对照。S3 首先用实际候选验证 D1～D3 的执行目录切换、读取与编译一致、限源可用、撤权与重启安全。实验只证明设计有可用的输入与检查点。若不能建立上述不变量，停在保护态，退回修订及独立复核，禁止交付不完整分支。
-3. 独立终审对照架构框架、0148 保护粒度变更、状态文件兼容、交互六问及回退路径，结论落 reviews 并回链双文档。终审结论已归档。另获开发授权后从最新 origin/main 开独立工作树，PR 回 main。运行验收和发布按各自授权办理。
+3. 独立终审对照架构框架、0148 保护粒度变更、状态文件兼容、交互六问及回退路径，结论落 reviews 并回链双文档。终审结论已归档。已获开发授权，从最新 origin/main 开独立工作树，PR 回 main。运行验收和发布按各自授权办理。
 
 ## 实施顺序与责任
 
@@ -53,7 +53,7 @@
 - 路由：/publish/history
 - 视口：1440×900
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9
-- 证据：未执行
+- 证据：[前台浏览器与 API 分列计时](../qa/uat/suites/req0363-semantic-source-recovery/runs/2026-12-29-codex-recovery.md)
 
 ## 风险与回退
 

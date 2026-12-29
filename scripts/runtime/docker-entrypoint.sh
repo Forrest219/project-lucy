@@ -109,6 +109,7 @@ export POSTHOG_DISABLED="${POSTHOG_DISABLED:-1}"
 #   ktx.pid                the current KTX daemon pid (diagnostics + cleanup)
 #   ktx-supervisor.pid     the supervisor pid (diagnostics + cleanup)
 KTX_UI_DIR="${PROJECT_ROOT}/.ktx-ui"
+export LUCY_EXECUTION_VIEWS=1
 KTX_PID_FILE="${KTX_UI_DIR}/ktx.pid"
 KTX_SUPERVISOR_PID_FILE="${KTX_UI_DIR}/ktx-supervisor.pid"
 KTX_RELOAD_REQUEST_FILE="${KTX_UI_DIR}/ktx-reload.request"
@@ -557,7 +558,12 @@ maybe_reindex_context() {
   fi
 
   echo "[lucy] refreshing KTX semantic index"
-  if ! ktx --project-dir "${PROJECT_ROOT}" admin reindex >/tmp/lucy-reindex.log 2>&1; then
+  local index_root="${PROJECT_ROOT}"
+  # Rebuild from the committed inputs on restart, never from the draft mirror.
+  if [[ -f "${KTX_UI_DIR}/publish-workbench/baseline.json" || -f "${KTX_UI_DIR}/execution-view.json" ]]; then
+    index_root="$(cd "${WEBUI_ROOT}" && node --import tsx server/runtime/prepare-execution-view.ts index)" || return 1
+  fi
+  if ! ktx --project-dir "${index_root}" admin reindex >/tmp/lucy-reindex.log 2>&1; then
     echo "[lucy] warning: KTX reindex failed; continuing startup" >&2
     sed -n '1,80p' /tmp/lucy-reindex.log >&2 || true
   fi
@@ -846,6 +852,10 @@ ktx_start_daemon() {
   if ktx_instance_draining || [[ "${KTX_SUPERVISOR_STOP}" -ne 0 ]]; then return 1; fi
   local redact_regex
   redact_regex="$(lucy_uat_log_redact_regex)"
+  # Pin the committed bytes for this child only. Never change the author root.
+  LUCY_EXECUTION_DIR="$(cd "${WEBUI_ROOT}" && node --import tsx server/runtime/prepare-execution-view.ts "${KTX_SUPERVISOR_REQUEST_ID:-boot}")" || return 1
+  export LUCY_EXECUTION_DIR
+  if ktx_instance_draining || [[ "${KTX_SUPERVISOR_STOP}" -ne 0 ]]; then return 1; fi
   if [[ "${LUCY_RECOVERY_ONLINE:-0}" == "1" ]]; then
     export KTX_MCP_HOST KTX_MCP_PORT
     if [[ -n "${redact_regex}" ]]; then
@@ -855,14 +865,14 @@ ktx_start_daemon() {
     fi
   elif [[ -n "${redact_regex}" ]]; then
     ktx mcp start \
-      --project-dir "${PROJECT_ROOT}" \
+      --project-dir "${LUCY_EXECUTION_DIR}" \
       --host "${KTX_MCP_HOST}" \
       --port "${KTX_MCP_PORT}" \
       --token "${KTX_INTERNAL_TOKEN}" \
       --foreground > >(sed -u -E "s#${redact_regex}#[REDACTED_UAT_SENTINEL]#g") 2>&1 &
   else
     ktx mcp start \
-      --project-dir "${PROJECT_ROOT}" \
+      --project-dir "${LUCY_EXECUTION_DIR}" \
       --host "${KTX_MCP_HOST}" \
       --port "${KTX_MCP_PORT}" \
       --token "${KTX_INTERNAL_TOKEN}" \
@@ -930,6 +940,10 @@ supervise_ktx() {
       continue
     fi
 
+    if [[ -f "${KTX_UI_DIR}/publish-workbench/baseline.json" ]]; then
+      (cd "${WEBUI_ROOT}" && node --import tsx server/runtime/recheck-execution-view.ts) ||
+        echo "[lucy] execution evidence remains protected; reverify in recovery" >&2
+    fi
     ever_ready=1
     failures=0
     backoff=1
@@ -974,6 +988,10 @@ supervise_ktx() {
         if ktx_start_daemon; then
           ktx_pid="${KTX_CHILD_PID}"
           if ktx_wait_ready "${ktx_pid}" "${started_at}"; then
+            if [[ -f "${KTX_UI_DIR}/execution-settlement.json" ]]; then
+              (cd "${WEBUI_ROOT}" && node --import tsx server/runtime/recheck-execution-view.ts) ||
+                echo "[lucy] execution evidence remains protected" >&2
+            fi
             if [[ "${loaded_digest}" == "$(ktx_sha256 "${PROJECT_ROOT}/ktx.yaml")" ]]; then
               ktx_write_reload_result "${KTX_RELOAD_REQUEST_ID}" "${loaded_digest}" "succeeded" ""
             else
@@ -1598,7 +1616,7 @@ ensure_git_repo() {
 # refresh. It exists so the reload lifecycle can be exercised against a stub
 # daemon without rebuilding the customer image. Production never sets it.
 if [[ "${LUCY_ENTRYPOINT_SUPERVISOR_ONLY:-0}" == "1" ]]; then
-  mkdir -p "${KTX_UI_DIR}"
+  mkdir -p "${KTX_UI_DIR}" "${PROJECT_ROOT}/semantic-layer"
   supervise_ktx
   exit $?
 fi

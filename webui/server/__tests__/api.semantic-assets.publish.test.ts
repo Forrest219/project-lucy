@@ -490,14 +490,6 @@ describe("POST /api/semantic-assets/publish", () => {
     projectRoot = await makeProject();
     process.env.KTX_PROJECT_ROOT = projectRoot;
     process.env.LUCY_CONTENT_ROOT = ".";
-    // Make the overlay target a symlink.
-    const realTarget = path.join(projectRoot, "real-overlay.yaml");
-    await writeFile(realTarget, "name: international_country_metrics\n", "utf8");
-    await symlink(
-      realTarget,
-      path.join(projectRoot, "semantic-layer/customer-db/international_country_metrics.yaml")
-    );
-
     vi.doMock("../ktx", async () => {
       const actual = await vi.importActual<typeof import("../ktx")>("../ktx");
       return {
@@ -514,11 +506,28 @@ describe("POST /api/semantic-assets/publish", () => {
       { filename: "international_country_metrics.yaml", content: OVERLAY_YAML }
     ]);
 
+    // Switch after preview to exercise the publish-time path guard.
+    // Make the overlay target a symlink.
+    const realTarget = path.join(projectRoot, "real-overlay.yaml");
+    await writeFile(realTarget, "name: international_country_metrics\n", "utf8");
+    await symlink(
+      realTarget,
+      path.join(projectRoot, "semantic-layer/customer-db/international_country_metrics.yaml")
+    );
+
     const res = await request(app.server)
       .post("/api/semantic-assets/publish")
       .send({ validationId, confirmOverwrite: true });
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe("PATH_NOT_ALLOWED");
+    const preview = await request(app.server)
+      .post("/api/semantic-assets/validate")
+      .send({ files: [{ filename: "international_country_metrics.yaml", content: OVERLAY_YAML }] });
+    expect(preview.body.data?.valid).toBe(false);
+    expect(preview.body.data.errors).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: "INVALID_MANIFEST" })
+    ]));
+    expect(await readFile(realTarget, "utf8")).toBe("name: international_country_metrics\n");
 
     await app.close();
   });

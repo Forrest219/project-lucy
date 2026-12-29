@@ -1,0 +1,604 @@
+import { randomUUID } from "node:crypto";
+import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import {
+  atomicState,
+  digest,
+  expectedHash,
+  readView,
+  regular,
+  statePath,
+  verifyExecutionView,
+  type CommittedInput,
+  type ExecutionView
+} from "./semantic-execution-root.js";
+import { buildSourceGraph, nodeHash, strictYaml } from "./semantic-source-graph.js";
+import type { SemanticExecutionSettleInput, SettlementOutcome } from "./semantic-execution-settle.js";
+import { acquireMcpReloadWindow, reloadInflightGraceMs } from "./runtime/mcp-process-work.js";
+import { callUpstreamTool, reloadExecutionRuntime } from "./admin/mcp-runtime-reload.js";
+import { readPublishBaseline, type PublishConsumptionSnapshot } from "./publish-workbench-state.js";
+
+type Result = {
+  status: "confirmed" | "pending" | "failed" | "retired";
+  reason?: string;
+  definition?: string;
+  dependencies?: string[];
+};
+type Journal = {
+  version: 1;
+  releaseId: string;
+  generation: number;
+  revision: string;
+  sequence: number;
+  startedAt: string;
+  manifest: string;
+  targets: string[];
+  retired: string[];
+  results: Record<string, Result>;
+  phase: "pending" | "settled";
+  view?: ExecutionView;
+  owners?: Record<string, unknown>;
+};
+const journalFile = "execution-settlement.json";
+export async function readSettlement(root: string): Promise<Journal | null> {
+  try {
+    const envelope = JSON.parse((await regular(statePath(root, journalFile))).toString());
+    const data = envelope.body;
+    if (
+      data?.version !== 1 ||
+      !Array.isArray(data.targets) ||
+      !Array.isArray(data.retired) ||
+      !data.revision ||
+      !Number.isSafeInteger(data.sequence) ||
+      !data.results ||
+      envelope.checksum !== digest(JSON.stringify(data))
+    )
+      throw new Error("settlement_invalid");
+    return data;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
+}
+async function save(root: string, journal: Journal) {
+  await atomicState(root, journalFile, { body: journal, checksum: digest(JSON.stringify(journal)) });
+}
+
+async function graphFor(root: string, files: Record<string, string | null>) {
+  const bytes = new Map<string, Buffer>();
+  for (const [key, hash] of Object.entries(files)) {
+    if (!hash || !key.startsWith("semantic-layer/")) continue;
+    if (!/^[a-f0-9]{64}$/.test(hash)) throw new Error("invalid_blob");
+    const value = await regular(statePath(root, "publish-workbench/blobs/" + hash));
+    if (digest(value) !== hash) throw new Error("invalid_blob");
+    bytes.set(key, value);
+  }
+  return buildSourceGraph(bytes);
+}
+
+/** Journal the preimage before baseline CAS and blob pruning. A previously
+ * orphaned overlay counts as a member even if KTX could not read it. */
+export async function stageExecutionChange(
+  root: string,
+  releaseId: string,
+  capture: PublishConsumptionSnapshot
+) {
+  const old = await readPublishBaseline(root);
+  const previous = await readSettlement(root);
+  const before = await graphFor(root, old?.files ?? {});
+  const after = await graphFor(root, capture.files);
+  const targets = new Set<string>();
+  const retired = new Set(previous?.retired ?? []);
+  for (const key of new Set([...before.sources.keys(), ...after.sources.keys()])) {
+    const a = before.sources.get(key),
+      b = after.sources.get(key);
+    if (a && b && nodeHash(a) === nodeHash(b)) continue;
+    targets.add(key);
+    if (b) retired.delete(key);
+    else if (
+      a &&
+      !before.invalid.has(key.split("/")[0]) &&
+      a.paths.every(
+        (file) =>
+          Object.hasOwn(capture.files, file) &&
+          capture.files[file] !== old?.files[file] &&
+          (file.includes("/_schema/") || path.basename(file).replace(/\.ya?ml$/i, "") === key.split("/")[1])
+      )
+    )
+      retired.add(key);
+  }
+  for (const key of after.sources.keys())
+    if (after.closure(key).some((k) => targets.has(k))) targets.add(key);
+  for (const key of previous?.targets ?? [])
+    if (
+      previous?.phase === "pending" ||
+      !["confirmed", "retired"].includes(previous?.results[key]?.status ?? "")
+    )
+      targets.add(key);
+  const { readStaleFileStrict } = await import("./semantic-execution-settle.js");
+  const stale = await readStaleFileStrict(root);
+  if (stale.unreadable) throw new Error("stale_store_unreadable");
+  for (const key of Object.keys(stale.sources)) targets.add(key);
+  const revision = randomUUID();
+  await save(root, {
+    version: 1,
+    revision,
+    sequence: (previous?.sequence ?? 0) + 1,
+    phase: "pending",
+    generation: capture.baselineGeneration + 1,
+    manifest: capture.digest,
+    releaseId,
+    startedAt: new Date().toISOString(),
+    targets: [...targets],
+    retired: [...retired],
+    results: {},
+    owners: stale.sources
+  });
+}
+
+export async function executionRevision(root: string, input: CommittedInput, scope?: string) {
+  const journal = await readSettlement(root);
+  const view = await readView(root);
+  if (
+    !journal ||
+    journal.phase !== "settled" ||
+    !journal.view ||
+    journal.generation !== input.generation ||
+    journal.releaseId !== input.baseline.releaseId ||
+    journal.manifest !== input.attempt.consumedDigest ||
+    !isDeepStrictEqual(journal.view, view) ||
+    view.tree !== expectedHash(input) ||
+    input.release.semanticExecution?.revision !== journal.revision ||
+    digest(await regular(path.join(root, "ktx.yaml"))) !== view.config
+  )
+    return null;
+  if (scope) {
+    const result = journal.results[scope];
+    if (
+      result?.status !== "confirmed" ||
+      !result.definition ||
+      !result.dependencies?.includes(scope) ||
+      result.dependencies.some((k) => journal.results[k]?.status !== "confirmed")
+    )
+      return null;
+  } else if (Object.values(journal.results).some((r) => r.status !== "confirmed" && r.status !== "retired"))
+    return null;
+  return journal.revision + ":" + view.boot;
+}
+
+type LocalProjection = (
+  project: unknown,
+  input: { connectionId: string }
+) => Promise<{ name: string; yaml: string }[]>;
+async function loadProjection(): Promise<LocalProjection> {
+  // The loader is read-only. It receives only the enumerated bytes of this view.
+  const modulePath = "/usr/local/lib/node_modules/@kaelio/ktx/dist/context/sl/local-sl.js";
+  return (await import(modulePath)).loadLocalSlSourceRecords;
+}
+export async function verifySources(
+  files: Map<string, Buffer>,
+  keys: string[],
+  retired: string[],
+  deadline: number,
+  load: LocalProjection,
+  read: typeof callUpstreamTool,
+  check: () => void
+) {
+  const graph = buildSourceGraph(files);
+  const projected = new Map<string, string>();
+  const results: Record<string, Result> = {};
+  const project = {
+    fileStore: {
+      async listFiles(dir: string) {
+        return { files: [...files.keys()].filter((k) => k.startsWith(dir + "/")) };
+      },
+      async readFile(k: string) {
+        return { content: files.get(k)!.toString() };
+      }
+    }
+  };
+  for (const connectionId of new Set([...keys, ...graph.sources.keys()].map((k) => k.split("/")[0]))) {
+    if (Date.now() >= deadline) break;
+    try {
+      for (const record of await load(project, { connectionId }))
+        projected.set(connectionId + "/" + record.name, record.yaml);
+    } catch {
+      graph.invalid.add(connectionId);
+    }
+  }
+  const ordered = [...new Set([...keys, ...graph.sources.keys()])];
+  const missing = new Set<string>();
+  for (const key of ordered) {
+    check();
+    const [connectionId, sourceName] = key.split("/");
+    const node = graph.sources.get(key);
+    const yaml = projected.get(key);
+    const result: Result = (results[key] = { status: "pending", reason: "未取得完整读回" } as Result);
+    if (Date.now() >= deadline) continue;
+    if (graph.invalid.has(connectionId) || node?.issue) {
+      result.status = "failed";
+      result.reason = node?.issue ?? "连接语义无法完整加载";
+      continue;
+    }
+    if (!yaml && (!retired.includes(key) || node)) {
+      result.reason = "缺少明确退役依据";
+      continue;
+    }
+    const call = await read("sl_read_source", { connectionId, sourceName }, deadline);
+    if (!call.ok) {
+      if (call.missingCandidate && !yaml) missing.add(key);
+      else if (call.missingCandidate) {
+        result.status = "failed";
+        result.reason = "执行层缺少预期定义";
+      }
+      continue;
+    }
+    const value = call.payload as { sourceName?: string; yaml?: string; truncated?: boolean } | null;
+    try {
+      if (
+        !yaml ||
+        value?.sourceName !== sourceName ||
+        !value.yaml ||
+        value.truncated ||
+        !isDeepStrictEqual(strictYaml(yaml), strictYaml(value.yaml))
+      )
+        throw new Error();
+      results[key] = { status: "confirmed", definition: digest(yaml), dependencies: graph.closure(key) };
+    } catch {
+      result.status = "failed";
+      result.reason = "执行层定义不符或仍有残留";
+    }
+  }
+  for (const result of Object.values(results)) {
+    if (result.dependencies?.some((ref) => results[ref]?.status !== "confirmed")) {
+      result.status = "failed";
+      result.reason = "关联源未确认";
+    }
+  }
+  for (const key of missing) {
+    if (ordered.some((k) => k.startsWith(key.split("/")[0] + "/") && results[k].status === "confirmed"))
+      results[key] = { status: "retired" };
+  }
+  return results;
+}
+
+/** Publish lock -> reload lease -> short stale-store transaction. An interrupted
+ * attempt always leaves a pending journal; a late writer never clears a new owner. */
+export async function settleCommitted(input: SemanticExecutionSettleInput): Promise<SettlementOutcome> {
+  const { projectRoot: root, releaseId } = input;
+  const { readCommittedExecutionInput } = await import("./publish-authority.js");
+  const {
+    armSemanticExecutionStale,
+    readStaleFileStrict,
+    withSemanticExecutionStaleTransaction,
+    forcedReadbackFromFault
+  } = await import("./semantic-execution-settle.js");
+  const current = await readCommittedExecutionInput(root);
+  if (current.state !== "committed" || current.baseline.releaseId !== releaseId)
+    throw new Error("execution_baseline_changed");
+  const previous = await readSettlement(root);
+  const stale = await readStaleFileStrict(root);
+  if (stale.unreadable) throw new Error("stale_store_unreadable");
+  const revision = randomUUID();
+  const startedAt = new Date().toISOString();
+  const last = current.release.semanticExecution;
+  const selected = new Set([...input.changed, ...input.described]);
+  const obligations = new Set([...Object.keys(stale.sources), ...selected]);
+  if (previous)
+    for (const k of previous.targets) {
+      if (previous.phase === "pending" || !["retired", "confirmed"].includes(previous.results[k]?.status))
+        obligations.add(k);
+    }
+  if (!previous && current.release.semanticExecutionStatus !== "confirmed") {
+    for (const k of [...(last?.changedSources ?? []), ...(last?.describedSources ?? [])]) obligations.add(k);
+  }
+  if (input.trigger !== "retry") for (const k of obligations) selected.add(k);
+  const targets = [...obligations];
+  const journal: Journal = {
+    version: 1,
+    releaseId,
+    generation: current.generation,
+    revision,
+    sequence: (previous?.sequence ?? 0) + 1,
+    startedAt,
+    manifest: current.attempt.consumedDigest,
+    phase: "pending",
+    targets,
+    retired: previous?.retired ?? [],
+    results: {},
+    owners: stale.sources
+  };
+  const deadline = Date.now() + 60_000;
+  const reloadRequestId = "ser-" + revision;
+  const lease = acquireMcpReloadWindow(reloadRequestId, deadline);
+  let status: SettlementOutcome["status"] = "failed";
+  let detail = "执行输入未确认，请恢复一致的发布记录及内容后重验";
+  let finishedAt = startedAt;
+  try {
+    await save(root, journal);
+    await armSemanticExecutionStale(
+      root,
+      releaseId,
+      targets.filter((k) => !stale.sources[k])
+    );
+    const armed = await readStaleFileStrict(root);
+    if (armed.unreadable) throw new Error("stale_store_unreadable");
+    journal.owners = armed.sources;
+    await save(root, journal);
+    const facts = {
+      changedSources: targets,
+      describedSources: input.described,
+      describedTotal: input.describedTotal,
+      revision,
+      reloadRequestId,
+      windowStartedAt: startedAt,
+      lastAttemptAt: startedAt
+    };
+    await input.updateReleaseRecord(root, releaseId, {
+      semanticExecutionStatus: "unconfirmed",
+      semanticExecution: facts
+    });
+    try {
+      if (!(await lease.waitForIdle(Math.min(20000, reloadInflightGraceMs()))))
+        throw new Error("drain_failed");
+      lease.assertCanProceed();
+      const reload = await reloadExecutionRuntime({
+        projectRoot: root,
+        deadlineAt: deadline,
+        leaseOverride: lease
+      });
+      if (
+        reload.reloadStatus !== "succeeded" ||
+        reload.configVerification !== "verified" ||
+        (reload.activation ?? "current") !== "current"
+      )
+        throw new Error("reload_not_verified");
+      const { view, files } = await verifyExecutionView(root, current, reload.requestId);
+      journal.view = view;
+      const load = await loadProjection();
+      journal.results = await verifySources(
+        files,
+        [...selected, ...targets],
+        journal.retired,
+        deadline,
+        load,
+        async (tool, args, end) => {
+          const fault = await forcedReadbackFromFault(root, args.connectionId + "/" + args.sourceName);
+          if (fault !== undefined) return { ok: false, kind: "error", detail: "readback_unavailable" };
+          return callUpstreamTool(tool, args, end);
+        },
+        () => lease.assertCanProceed()
+      );
+      for (const key of targets)
+        if (!selected.has(key)) journal.results[key] = { status: "pending", reason: "未选择重验" };
+      for (const result of Object.values(journal.results)) {
+        if (result.dependencies?.some((k) => journal.results[k]?.status !== "confirmed")) {
+          result.status = "failed";
+          result.reason = "依赖尚未确认";
+        }
+      }
+      const verified = await verifyExecutionView(root, current, reload.requestId);
+      if (!isDeepStrictEqual(view, verified.view)) throw new Error("execution_process_changed");
+      lease.assertCanProceed();
+      journal.phase = "settled";
+    } catch (error) {
+      console.warn(
+        "[semantic-execution] verification failed",
+        error instanceof Error ? error.message : "unknown"
+      );
+      journal.phase = "pending";
+      journal.results = {};
+    }
+    const final = await readCommittedExecutionInput(root);
+    if (
+      final.state !== "committed" ||
+      final.baselineRead.raw !== current.baselineRead.raw ||
+      (await readSettlement(root))?.revision !== revision
+    )
+      throw new Error("execution_attempt_superseded");
+    finishedAt = new Date().toISOString();
+    const failures = Object.keys(journal.results).filter(
+      (k) => !["retired", "confirmed"].includes(journal.results[k].status)
+    );
+    if (journal.phase === "settled") {
+      detail = failures.length ? "部分来源的执行定义尚未确认，请核对主定义和业务文件后重验" : "";
+      await armSemanticExecutionStale(
+        root,
+        releaseId,
+        failures.filter((k) => !armed.sources[k])
+      );
+      for (const key of failures) if (!obligations.has(key)) targets.push(key);
+    }
+    const success = journal.phase === "settled" && failures.length === 0;
+    await withSemanticExecutionStaleTransaction(root, async (tx) => {
+      const live = await tx.read();
+      if (
+        live.unreadable ||
+        Object.keys(armed.sources).some((key) => !isDeepStrictEqual(armed.sources[key], live.sources[key])) ||
+        (await readSettlement(root))?.revision !== revision
+      )
+        throw new Error("execution_owner_changed");
+      await save(root, journal);
+      await atomicState(root, "execution-attempt-" + revision + ".json", journal);
+      await input.updateReleaseRecord(root, releaseId, {
+        semanticExecutionStatus: success ? "confirmed" : "failed",
+        semanticExecution: { ...facts, windowFinishedAt: finishedAt, detail, results: journal.results }
+      });
+      if (journal.phase === "settled")
+        await tx.clear(
+          [...selected].filter((k) => ["retired", "confirmed"].includes(journal.results[k]?.status))
+        );
+    });
+    status = success ? "confirmed" : "failed";
+    const { recordConfigChange } = await import("./admin/audit.js");
+    await recordConfigChange({
+      filePath: "semantic-layer/",
+      changeType: "semantic_execution_settlement",
+      assetKind: "publish",
+      actor: input.actor,
+      actorType: "ui_admin",
+      source: "semantic_publish_settlement",
+      targetId: releaseId,
+      operation: input.trigger === "retry" ? "semantic_execution_retry" : "semantic_execution_settle",
+      oldSummary: { releaseId },
+      newSummary: {
+        releaseId,
+        revision,
+        semanticExecutionStatus: status,
+        trigger: input.trigger,
+        reloadRequestId,
+        changedSourceCount: targets.length,
+        windowStartedAt: startedAt,
+        windowFinishedAt: finishedAt
+      }
+    });
+    return { status, detail, reloadRequestId, windowStartedAt: startedAt, windowFinishedAt: finishedAt };
+  } finally {
+    lease.release(status === "confirmed" ? "ok" : "failed");
+  }
+}
+
+/** A daemon restart invalidates every old readback. Recheck only a previously
+ * settled generation, never promote a failure or clear a stale owner at boot. */
+export async function recheckAfterRestart(root: string) {
+  const journal = await readSettlement(root);
+
+  const { readCommittedExecutionInput } = await import("./publish-authority.js");
+  const active = await readCommittedExecutionInput(root);
+  if (active.state !== "committed") return;
+  // A pre-upgrade release has no revision. Never synthesize evidence
+  // for a missing journal of a release that already used the new format.
+  if (
+    !journal &&
+    !active.release.semanticExecution?.revision &&
+    (active.release.semanticExecutionStatus === "confirmed" ||
+      active.release.semanticExecutionStatus === "failed")
+  ) {
+    const { readStaleFileStrict } = await import("./semantic-execution-settle.js");
+    const { withPublishCoordinator } = await import("./publish-coordinator.js");
+    const { updateReleaseRecord } = await import("./semantic-assets.js");
+    const { view, files } = await verifyExecutionView(root, active);
+    const stale = await readStaleFileStrict(root);
+    if (stale.unreadable) return;
+    const held = new Set(Object.keys(stale.sources));
+    if (active.release.semanticExecutionStatus === "failed") {
+      for (const key of [
+        ...(active.release.semanticExecution?.changedSources ?? []),
+        ...(active.release.semanticExecution?.describedSources ?? [])
+      ])
+        held.add(key);
+      if (!held.size) return;
+    }
+    const results = await verifySources(
+      files,
+      [],
+      [],
+      Date.now() + 30000,
+      await loadProjection(),
+      callUpstreamTool,
+      () => {}
+    );
+    // Old obligations always need explicit re-verification. Only independently
+    // verified, unrelated sources may resume during the old cooldown window.
+    for (const key of held) results[key] = { status: "pending", reason: "旧版装载待重验" };
+    for (const result of Object.values(results)) {
+      if (result.dependencies?.some((ref) => held.has(ref))) {
+        result.status = "pending";
+        result.reason = "旧版关联源待重验";
+      }
+    }
+    if (
+      !held.size &&
+      (Object.values(results).some((r) => r.status !== "confirmed") || buildSourceGraph(files).invalid.size)
+    )
+      return;
+    await withPublishCoordinator(
+      "manual_reindex",
+      async () => {
+        const input = await readCommittedExecutionInput(root);
+        const live = await readStaleFileStrict(root);
+        if (
+          live.unreadable ||
+          !isDeepStrictEqual(live.sources, stale.sources) ||
+          (await readSettlement(root)) ||
+          input.state !== "committed" ||
+          input.baselineRead.raw !== active.baselineRead.raw ||
+          input.release.semanticExecutionStatus !== active.release.semanticExecutionStatus ||
+          input.release.semanticExecution?.revision ||
+          !isDeepStrictEqual(view, (await verifyExecutionView(root, input)).view)
+        )
+          throw new Error("upgrade_superseded");
+        const revision = randomUUID();
+        const releaseId = active.release.id;
+        await save(root, {
+          version: 1,
+          releaseId,
+          generation: active.generation,
+          sequence: 1,
+          revision,
+          startedAt: new Date().toISOString(),
+          manifest: active.attempt.consumedDigest,
+          phase: "settled",
+          owners: stale.sources,
+          targets: Object.keys(results),
+          retired: [],
+          view,
+          results
+        });
+        await updateReleaseRecord(root, releaseId, {
+          semanticExecutionStatus: held.size ? "failed" : "confirmed",
+          semanticExecution: {
+            changedSources: [],
+            describedSources: [],
+            describedTotal: 0,
+            ...active.release.semanticExecution,
+            revision,
+            results
+          }
+        });
+      },
+      { projectRoot: root }
+    );
+    return;
+  }
+  if (!journal?.view || journal.phase !== "settled") return;
+  if (
+    active.release.semanticExecution?.revision !== journal.revision ||
+    active.attempt.consumedDigest !== journal.manifest
+  )
+    return;
+  const { view, files } = await verifyExecutionView(root, active);
+  if (journal.view.tree !== view.tree || journal.view.boot === view.boot) return;
+  const results = await verifySources(
+    files,
+    Object.keys(journal.results),
+    journal.retired,
+    Date.now() + 30000,
+    await loadProjection(),
+    callUpstreamTool,
+    () => {}
+  );
+  for (const [key, previous] of Object.entries(journal.results)) {
+    if (
+      (previous.status === "confirmed" || previous.status === "retired") &&
+      !isDeepStrictEqual(results[key], previous)
+    )
+      throw new Error("restart_verification_failed");
+  }
+  const { withPublishCoordinator } = await import("./publish-coordinator.js");
+  await withPublishCoordinator(
+    "manual_reindex",
+    async () => {
+      const input = await readCommittedExecutionInput(root);
+      if (
+        input.state !== "committed" ||
+        input.baselineRead.raw !== active.baselineRead.raw ||
+        (await readSettlement(root))?.revision !== journal.revision ||
+        !isDeepStrictEqual(view, (await verifyExecutionView(root, input)).view)
+      )
+        throw new Error("restart_superseded");
+      await save(root, { ...journal, view, sequence: journal.sequence + 1 });
+    },
+    { projectRoot: root }
+  );
+}

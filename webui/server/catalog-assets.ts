@@ -1,3 +1,4 @@
+import { sourceEditIssue } from "./semantic-source-graph.js";
 // M17: Controlled YAML catalog asset upload.
 //
 // WebUI is allowed to write only one kind of artifact:
@@ -926,6 +927,10 @@ export async function validateCatalogAsset(
     warnings
   );
 
+  if (!errors.length) {
+    const issue = await sourceEditIssue(projectRoot,[{targetPath:targetRel,text:request.content}]);
+    if (issue) errors.push({code:"INVALID_MANIFEST",message:issue});
+  }
   return {
     ...base,
     valid: errors.length === 0,

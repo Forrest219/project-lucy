@@ -8,7 +8,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
-| [语义资产完整性、逐源装载与故障恢复 Plan](lucy-20261229-semantic-source-recovery-plan.md) | REQ-0363 · v0.45.1 · S2｜终稿已确权，设计冻结，待开发授权 · [需求正文](../backlog/entries/REQ-0363-semantic-source-recovery.md) · [Spec](../specs/lucy-20261229-semantic-source-recovery-spec.md) · [UAT](../qa/uat/suites/req0363-semantic-source-recovery/suite.md) |
+| [语义资产完整性、逐源装载与故障恢复 Plan](lucy-20261229-semantic-source-recovery-plan.md) | REQ-0363 · v0.45.1 · S3｜开发授权已获得，开发中 · [需求正文](../backlog/entries/REQ-0363-semantic-source-recovery.md) · [Spec](../specs/lucy-20261229-semantic-source-recovery-spec.md) · [UAT](../qa/uat/suites/req0363-semantic-source-recovery/suite.md) |
 | [企业 OIDC 与 MCP OAuth 授权](lucy-20261229-enterprise-oauth-plan.md) | REQ-0362 · v0.50.0 核心规划 · [Spec](../specs/lucy-20261229-enterprise-oauth-spec.md) · [终审](../reviews/2026-12-29-enterprise-oauth-final-review.md) · S2，未授权开发 |
 | [作者套件离线质量计划](lucy-20261229-author-quality-plan.md) | REQ-0360 · 目标版本 v0.45.1 · [合同](../specs/lucy-20261229-author-quality-spec.md) |
 | [MCP 目录补修 Plan](lucy-20261229-catalog-filter-and-cursor-plan.md) | REQ-0252 · v0.45.1 · S2｜终稿已确权，未授权开发 · [正文](../backlog/entries/REQ-0252-mcp-tool-registry-and-compatibility.md) · [Spec](../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) · [UAT](../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md) |

@@ -462,6 +462,7 @@ export type ReadSourceResolution =
   | { readonly status: "invalid_arguments"; readonly reason: string }
   | { readonly status: "bundle_unavailable"; readonly reason: string }
   | { readonly status: "authorization_snapshot_unavailable" }
+  | { readonly status: "semantic_execution_stale" }
   | { readonly status: "source_not_found"; readonly internalReason: string }
   | {
       readonly status: "ambiguous_source";
@@ -532,7 +533,9 @@ export async function resolveReadSourceRequest(
         exposureSnapshot: bundle.fieldExposureSnapshot
       }
     );
-    if (aclDecision.allowed) {
+    // A post-authorization execution hold must not remove a candidate
+    // from ambiguity resolution or redirect a user to another definition.
+    if (aclDecision.allowed || aclDecision.reason==="semantic_execution_stale") {
       authorized.push({ candidate, execArgs, aclDecision });
     } else {
       lastDenial = aclDecision.reason ?? "source_not_found";
@@ -549,6 +552,7 @@ export async function resolveReadSourceRequest(
       hints: buildExactSourceEscapeHints(authorized.map((target) => target.candidate))
     };
   }
+  if (!authorized[0]!.aclDecision.allowed) return {status:"semantic_execution_stale"};
   return { status: "resolved", target: authorized[0]!, bundle, input };
 }
 
@@ -584,6 +588,9 @@ export function renderReadSourceFailure(resolution: ReadSourceResolution): ReadS
         failureDimension: "系统可用性",
         detail: resolution.reason
       };
+    case "semantic_execution_stale":
+      return { reason: "semantic_execution_stale",failureDimension:"系统可用性",
+        repair:"新口径尚未装载到问数面。请联系治理管理员核对并重验，再用原请求重试。" };
     case "authorization_snapshot_unavailable":
       return {
         reason: "authorization_snapshot_unavailable",

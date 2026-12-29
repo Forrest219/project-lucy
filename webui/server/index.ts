@@ -1,3 +1,4 @@
+import { managedExecution } from "./semantic-execution-root.js";
 import { registerRecoveryIngress } from "./recovery/admission.js";
 import { registerDailyWriter } from "./runtime/daily-writer.js";
 import { createReadStream } from "node:fs";
@@ -4241,7 +4242,12 @@ export function buildServer(options: {
   });
 
   // Keep delegated authority and the consumer's replay key on the server.
-  function projectPublicRelease(record: SemanticAssetReleaseRecord) {
+  function projectPublicRelease(record: SemanticAssetReleaseRecord, showDetails=false) {
+    if (!showDetails && record.semanticExecution) {
+      const {lastAttemptAt,windowStartedAt,windowFinishedAt}=record.semanticExecution;
+      record={...record,semanticExecution:{changedSources:[],describedSources:[],describedTotal:0,
+        lastAttemptAt,windowStartedAt,windowFinishedAt}};
+    }
     if (!record.consumption && record.trigger !== "mcp_publish") return projectReleaseStatus(record);
     const { consumption: _receipt, idempotencyKey: _clientKey, ...publicRecord } = record;
     return projectReleaseStatus(publicRecord);
@@ -4320,9 +4326,16 @@ export function buildServer(options: {
     const projectRoot = await resolveProjectRoot();
     const query = parseReleaseListQuery(request.query);
     const listed = await readSemanticAssetReleases(projectRoot, query);
+    const owner=request.lucyAdmin?.authMode==="open" || request.lucyAdmin?.admin?.role==="owner";
+    const stale = await (await import("./semantic-execution-recover.js")).recoveryObligations(projectRoot);
+    const outstanding=new Set(Object.values(stale.sources).map(s=>s.releaseId));
     return {
       ok: true,
-      data: { ...listed, records: listed.records.map((record) => projectPublicRelease(record)) }
+      data: { ...listed, records: listed.records.map((record) => {
+        const projected=projectPublicRelease(record,owner);
+        return outstanding.has(record.id) || stale.unreadable
+          ? {...projected,executionRecoveryPending:true} : projected;
+      }) }
     };
   });
 
@@ -4630,6 +4643,14 @@ export function buildServer(options: {
               409
             );
           }
+          if (managedExecution() && !confirmedPendingDigest) {
+            const { recoveryObligations }=await import("./semantic-execution-recover.js");
+            const pending=await recoveryObligations(projectRoot);
+            const now=await readPublishPendingSnapshot(projectRoot,undefined,{bypassCache:true});
+            if ((pending.unreadable || Object.keys(pending.sources).length) && now.changes.length)
+              throw new SemanticAssetValidationError("PUBLISH_CONTENT_VERSION_CHANGED",
+                "检测到待发布内容，请先核对差异并确认同步，或只重验已发布定义。",[],409);
+          }
           // Spec §5.3 — capture the content version that is about to be
           // consumed BEFORE the index reads the content root. The baseline is
           // advanced from THIS capture, never from a disk read after the
@@ -4783,7 +4804,7 @@ export function buildServer(options: {
             // execution layer, so the record must reach a confirmed execution
             // status; otherwise the publish authority keeps denying a release
             // that touched `semantic-layer/` (`execution_view_unconfirmed`).
-            if (executionSets.changed.length === 0 && executionSets.described.length === 0) {
+            if (!managedExecution() && executionSets.changed.length === 0 && executionSets.described.length === 0) {
               await updateReleaseRecord(projectRoot, historyRecord.id, {
                 semanticExecutionStatus: "confirmed"
               });
@@ -4796,7 +4817,7 @@ export function buildServer(options: {
             );
             // REQ-0148 — 待发布内容含度量定义或描述变化时，「同步索引并生效」
             // 进入与正式发布同一套的问数面装载；无这些变化时不触碰执行层。
-            if (executionSets.changed.length > 0 || executionSets.described.length > 0) {
+            if (managedExecution() || executionSets.changed.length > 0 || executionSets.described.length > 0) {
               try {
                 executionSettlement = await settleSemanticExecution({
                   projectRoot,
@@ -4833,7 +4854,7 @@ export function buildServer(options: {
             reindexRecord,
             previousGeneration: pendingSnapshot.baselineGeneration,
             pendingFilesCount: pending.files.length,
-            triggeredExecutionReload: executionSets.changed.length > 0 || executionSets.described.length > 0,
+            triggeredExecutionReload: managedExecution() || executionSets.changed.length > 0 || executionSets.described.length > 0,
             executionSettlement
           };
         },

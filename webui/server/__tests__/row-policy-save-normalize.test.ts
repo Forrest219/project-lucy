@@ -2,6 +2,10 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import Fastify from "fastify";
+// Load the route modules during collection. The first 200-table round trip
+// otherwise pays for transforming the entire server graph inside its 5s limit.
+import { registerRoleRoutes } from "../admin/roles";
+import { registerRowPolicyRoutes } from "../admin/row-policy-routes";
 import { parse } from "yaml";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -151,8 +155,6 @@ function buildApp() {
 }
 
 async function buildRoleApp(options: { withWizard?: boolean } = {}) {
-  const { registerRoleRoutes } = await import("../admin/roles");
-  const { registerRowPolicyRoutes } = await import("../admin/row-policy-routes");
   const app = buildApp();
   registerRoleRoutes(app);
   registerRowPolicyRoutes(app);

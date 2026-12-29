@@ -1,3 +1,4 @@
+import { managedExecution } from "./semantic-execution-root.js";
 /**
  * REQ-0148 — 语义正式发布后问数面装载（执行层结算）与 SEMANTIC_EXECUTION_STALE 拦截。
  *
@@ -41,6 +42,9 @@ import {
 export type SemanticExecutionStatus = "unconfirmed" | "confirmed" | "failed" | "unknown";
 
 export type SemanticExecutionDetails = {
+    revision?: string;
+    results?: Record<string,{status:"confirmed"|"retired"|"pending"|"failed";reason?:string}>;
+
   /** 度量定义有变的源（"connectionId/sourceName"），不抽样。 */
   changedSources: string[];
   /** 纯描述变更源（截断后的前 32 个，按源名排序）。 */
@@ -103,6 +107,11 @@ function staleCacheIsCurrent(): boolean {
 
 /** Caller holds the store mutex; successful snapshots remain cached until a write. */
 async function readStaleStoreUnlocked(projectRoot: string): Promise<StaleStore> {
+  if (managedExecution()) {
+    const result=await readStaleFileStrict(projectRoot);
+    if (result.unreadable) throw new Error("stale_store_unreadable");
+    return {version:1,sources:result.sources};
+  }
   if (staleCacheIsCurrent()) return staleCache!;
   try {
     const text = await readFile(path.resolve(projectRoot, STALE_FILE_REL), "utf8");
@@ -259,6 +268,21 @@ export async function isSemanticExecutionStale(
   connectionId: string,
   sourceName: string
 ): Promise<boolean> {
+  if (managedExecution()) {
+    const root=projectRoot ?? await semanticExecutionProjectRoot();
+    try {
+      const { readPublishAuthority }=await import("./publish-authority.js");
+      const proof=await readPublishAuthority(root,{executionSource:{connectionId,sourceName}});
+      const {pinExecution,pinSeed}=await import("./proxy/execution-pin.js");
+      if (proof.state==="proven") {pinExecution(root,connectionId,sourceName,proof);return false;}
+      if (proof.reason!=="baseline_missing") return true;
+      const {readView}=await import("./semantic-execution-root.js");
+      const stale=await readStaleFileStrict(root);
+      const view=await readView(root);
+      pinSeed(root,view.boot);
+      return view.generation!==0 || stale.unreadable || !!stale.sources[connectionId+"/"+sourceName];
+    } catch {return true;}
+  }
   const store = await readStaleStore(projectRoot ?? (await semanticExecutionProjectRoot()));
   return Boolean(store.sources[`${connectionId}/${sourceName}`]);
 }
@@ -322,7 +346,7 @@ async function consumeSettleFaultFile(projectRoot: string): Promise<void> {
  * 若故障缝命中该源，返回强制读回结果（null＝读回失败；[]＝与接受口径不一致）。
  * 未命中返回 undefined，调用方继续真实读回。
  */
-async function forcedReadbackFromFault(
+export async function forcedReadbackFromFault(
   projectRoot: string,
   sourceKey: string
 ): Promise<SemanticMeasureDef[] | null | undefined> {
@@ -409,6 +433,12 @@ async function readbackSourceDefinitions(
 async function settleSemanticExecutionNow(
   input: SemanticExecutionSettleInput
 ): Promise<SettlementOutcome> {
+  if (managedExecution()) {
+    try {
+      const {settleCommitted}=await import("./semantic-execution-proof.js");
+      return await settleCommitted(input);
+    } finally { settlementInFlight=false; }
+  }
   const { projectRoot, releaseId } = input;
   const startedAt = new Date().toISOString();
   const windowStartedAt = startedAt;
@@ -694,7 +724,7 @@ async function settleSemanticExecutionNow(
 export async function settleSemanticExecution(
   input: SemanticExecutionSettleInput
 ): Promise<SettlementOutcome> {
-  if (input.changed.length === 0 && input.described.length === 0) {
+  if (!managedExecution() && input.changed.length === 0 && input.described.length === 0) {
     return settleSemanticExecutionNow(input);
   }
   const changeType =
@@ -782,6 +812,20 @@ export async function retrySemanticExecution(input: {
   const described = input.release.semanticExecution?.describedSources ?? [];
   // 失败不回滚 YAML：接受口径由结算函数从盘面读取。只改 Schema Manifest 的
   // 度量重试也不会变 confirmed —— 读回对不上独立源文件缺失的定义。
+  if (managedExecution()) {
+    const {withPublishCoordinator}=await import("./publish-coordinator.js");
+    const {readCommittedExecutionInput}=await import("./publish-authority.js");
+    return withPublishCoordinator("manual_reindex",async ()=>{
+      const active=await readCommittedExecutionInput(input.projectRoot);
+      if (active.state!=="committed" || active.release.id!==input.release.id ||
+          active.release.semanticExecutionStatus!=="failed" ||
+          active.release.semanticExecution?.revision!==input.release.semanticExecution?.revision)
+        return {kind:"not_failed" as const};
+      return {kind:"settled" as const,outcome:await settleSemanticExecution({
+        projectRoot:input.projectRoot,releaseId:active.release.id,actor:input.actor,trigger:"retry",
+        changed,described,describedTotal:described.length,acceptedBySource:{},updateReleaseRecord:input.updateReleaseRecord})};
+    },{projectRoot:input.projectRoot});
+  }
   const outcome = await settleSemanticExecution({
     projectRoot: input.projectRoot,
     releaseId: input.release.id,

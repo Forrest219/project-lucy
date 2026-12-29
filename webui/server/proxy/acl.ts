@@ -1,3 +1,4 @@
+import { servingSemanticDir, managedExecution, readView } from "../semantic-execution-root.js";
 import { frozenDetailConfigured } from "./detail-fetch-source-config.js";
 import {
   CANONICAL_CONTEXT_TOOLS,
@@ -561,10 +562,16 @@ export const sourceMapBuildTestHooks: { beforeListing?: () => Promise<void>; bef
 
 let sourceMapBuildSeq = 0;
 let publishedSourceMapBuildSeq = 0;
+let sourceMapBoot="";
+async function servingMapRoot() {
+  const {resolveProjectRoot}=await import("../project.js");
+  return resolveProjectRoot();
+}
 
 export async function loadSourceMap(options: { fresh?: boolean } = {}): Promise<SourceMapState> {
   const now = Date.now();
-  if (!options.fresh && sourceMapState.forward.size > 0 && now - sourceMapState.loadedAt < SOURCE_MAP_TTL) {
+  const boot=managedExecution() ? (await readView(await servingMapRoot())).boot : "";
+  if (boot===sourceMapBoot && !options.fresh && sourceMapState.forward.size > 0 && now - sourceMapState.loadedAt < SOURCE_MAP_TTL) {
     return sourceMapState;
   }
 
@@ -572,6 +579,9 @@ export async function loadSourceMap(options: { fresh?: boolean } = {}): Promise<
   const built = await buildSourceMapFromDisk(now);
   // Builds yield between slices; one that started earlier must not replace a newer published map.
   if (buildSeq < publishedSourceMapBuildSeq) return sourceMapState;
+  if (managedExecution() && (boot!==(await readView(await servingMapRoot())).boot || !built))
+    throw new Error("execution_map_changed");
+  sourceMapBoot=boot;
   if (!built) {
     // Keep last-known-good map on transient filesystem/glob failure (fail-closed for ACL).
     if (sourceMapState.forward.size > 0) {
@@ -592,7 +602,7 @@ export async function loadSourceMap(options: { fresh?: boolean } = {}): Promise<
  */
 export async function buildSourceMapFromDisk(now: number): Promise<SourceMapState | null> {
   const paths = await loadContentPaths();
-  const semanticLayerDir = paths.semanticLayer;
+  const semanticLayerDir = managedExecution() ? await servingSemanticDir(await servingMapRoot(),paths.semanticLayer) : paths.semanticLayer;
   countEntryPerf("sourceMapBuilds");
 
   const schemaFiles: string[] = [];
@@ -3789,7 +3799,7 @@ function readSourceGuide(source: CatalogSourceEntry): string {
 
 async function readCatalogQueryFields(source: CatalogSourceEntry): Promise<{ measure?: string; dimension?: string }> {
   const paths = await loadContentPaths();
-  const root = path.join(paths.semanticLayer, source.connectionId);
+  const root = path.join(managedExecution() ? await servingSemanticDir(await servingMapRoot(),paths.semanticLayer) : paths.semanticLayer, source.connectionId);
   const files = [
     path.join(root, `${source.sourceName}.yaml`),
     path.join(root, source.schema, `${source.sourceName}.yaml`)
@@ -3895,7 +3905,7 @@ export async function lucyCatalog(identity: Identity, options: LucyCatalogOption
         ...finalSources.map((source) => source.connectionId)
       ]);
       sources = await enrichCatalogSources(finalSources, {
-        semanticLayerRoot: paths.semanticLayer,
+        semanticLayerRoot: managedExecution() ? await servingSemanticDir(await servingMapRoot(),paths.semanticLayer) : paths.semanticLayer,
         connectionScope,
         timings
       });

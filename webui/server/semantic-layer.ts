@@ -1,3 +1,4 @@
+import { sourceEditIssue } from "./semantic-source-graph.js";
 import { createHash } from "node:crypto";
 import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
@@ -931,6 +932,8 @@ export async function buildSourcePatchPreview(
     })
   ).warnings;
 
+  const issue = await sourceEditIssue(projectRoot, files.map(f=>({targetPath:f.filePath,text:f.proposedYaml})));
+  if (issue) throw new YamlParseError(issue);
   return {
     diff: files.map((file) => file.diff).filter(Boolean).join("\n"),
     proposedYaml: files.map((file) => `# ${file.filePath}\n${file.proposedYaml}`).join("\n"),
@@ -1419,6 +1422,8 @@ export async function previewSourceYamlImport(
     ...gateWarnings.map(tableIdentityWarningToSourceImportWarning)
   ];
 
+  const issue = await sourceEditIssue(projectRoot, files.map(f=>({targetPath:f.filePath,text:f.proposedYaml})));
+  if (issue) throw new YamlParseError(issue);
   return {
     diff: files.map((file) => file.diff).filter(Boolean).join("\n"),
     proposedYaml: files.map((file) => `# ${file.filePath}\n${file.proposedYaml}`).join("\n"),

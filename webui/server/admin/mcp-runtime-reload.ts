@@ -475,7 +475,7 @@ function extractConnectionIds(payload: unknown): string[] {
 
 type UpstreamToolCall =
   | { ok: true; payload: unknown }
-  | { ok: false; kind: "unavailable" | "error"; detail: string };
+  | { ok: false; kind: "unavailable" | "error"; detail: string; missingCandidate?: boolean };
 
 /** Lucy-facing MCP tool names that the upstream daemon exposes under KTX names. */
 const DIRECT_UPSTREAM_TOOL_ALIASES: Record<string, string> = {
@@ -592,6 +592,14 @@ export async function callUpstreamTool(
         detail: typeof error.message === "string" ? error.message : "KTX MCP tools/call 返回了错误"
       };
     }
+    const strict = toolName === "sl_read_source" && process.env.LUCY_EXECUTION_VIEWS === "1";
+    if (strict && (envelope.id !== "lucy-reload-verify-call" || envelope.jsonrpc !== "2.0" ||
+        initializeEnvelope.id !== "lucy-reload-verify-initialize" || initializeEnvelope.jsonrpc !== "2.0" ||
+        !["127.0.0.1","localhost","[::1]"].includes(new URL(endpoint).hostname) ||
+        Number(new URL(endpoint).port)!==Number(process.env.KTX_MCP_PORT || 7878) ||
+        callResponse.redirected || initializeResponse.redirected)) {
+      return {ok:false,kind:"error",detail:"执行层响应与本次读回不一致"};
+    }
     const result = valueAsRecord(envelope.result);
     if (result.isError === true) {
       const content = Array.isArray(result.content) ? result.content : [];
@@ -599,6 +607,9 @@ export async function callUpstreamTool(
       return {
         ok: false,
         kind: "error",
+        ...(strict && process.env.LUCY_BUNDLED_KTX_VERSION === "0.16.0" &&
+            content.length === 1 && first.type === "text" && !result.structuredContent &&
+            first.text === `Semantic-layer source "${args.sourceName}" was not found.` ? {missingCandidate:true} : {}),
         detail: typeof first.text === "string" ? first.text : "KTX MCP 工具调用返回了错误"
       };
     }

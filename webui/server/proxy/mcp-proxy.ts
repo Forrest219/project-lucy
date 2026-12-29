@@ -1,3 +1,5 @@
+import { servingSemanticDir } from "../semantic-execution-root.js";
+import { withExecutionPins } from "./execution-pin.js";
 import { aggregateFailureReason, aggregateHints } from "./aggregate-recovery.js";
 import { freezeDenied, permitsMcp, recoveryDenied, recoveryIngress } from "../recovery/admission.js";
 import { dailySqlite, dailyWriterEnabled, guardDailyMcp } from "../runtime/daily-writer.js";
@@ -9106,7 +9108,7 @@ async function handlePostTraced(
       // physical name is normalized to the semantic source.
       const projectRoot = await resolveProjectRoot();
       const contentPaths = await loadContentPaths();
-      const semanticLayerDir = path.resolve(projectRoot, contentPaths.semanticLayer);
+      const semanticLayerDir = await servingSemanticDir(projectRoot,path.resolve(projectRoot, contentPaths.semanticLayer));
       const readResolution: ReadSourceResolution = await resolveReadSourceRequest({
         identity,
         rawArgs: deepCopyJson(argsBeforeRewrite ?? toolArgs),
@@ -9152,7 +9154,7 @@ async function handlePostTraced(
       // participates in the ordinary entry either — REQ-0173 T01).
       const contentPaths = await loadContentPaths();
       const projectRoot = await resolveProjectRoot();
-      const semanticLayerDir = path.resolve(projectRoot, contentPaths.semanticLayer);
+      const semanticLayerDir = await servingSemanticDir(projectRoot,path.resolve(projectRoot, contentPaths.semanticLayer));
       const resolution: GuardCatalogOutcome = options.strictOnly
         ? await (async (): Promise<GuardCatalogOutcome> => {
             try {
@@ -10777,7 +10779,7 @@ async function buildDenialRepairPayload(
   ) {
     const projectRoot = await resolveProjectRoot();
     const contentPaths = await loadContentPaths();
-    const semanticLayerDir = path.resolve(projectRoot, contentPaths.semanticLayer);
+    const semanticLayerDir = await servingSemanticDir(projectRoot,path.resolve(projectRoot, contentPaths.semanticLayer));
     const readResolution: ReadSourceResolution = await resolveReadSourceRequest({
       identity,
       rawArgs: toolArgs,
@@ -13898,7 +13900,7 @@ async function buildDenialRepairPayload(
     const visibleGrant = resolvedPermissions?.ok ? buildVisibleSourceGrant(resolvedPermissions.permissions) : null;
     const projectRoot = await resolveProjectRoot();
     const contentPaths = await loadContentPaths();
-    const semanticLayerDir = path.resolve(projectRoot, contentPaths.semanticLayer);
+    const semanticLayerDir = await servingSemanticDir(projectRoot,path.resolve(projectRoot, contentPaths.semanticLayer));
     // `lucy_read_source` builds its own five-component coherent bundle below;
     // the shared ambiguity catalog is only for `lucy_query`.
     const resolution: GuardCatalogOutcome = toolName === "lucy_read_source"
@@ -16689,8 +16691,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     }
     };
     try {
-      if (work?.ok) await work.run(handle);
-      else await handle();
+      await withExecutionPins(() => work?.ok ? work.run(handle) : handle());
     } finally {
       authorizationStamp.release();
       res.off("close", authorizationStamp.release);
