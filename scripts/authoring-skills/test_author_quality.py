@@ -144,6 +144,35 @@ class ReviewTest(unittest.TestCase):
         cli = dest / 'lucy-semantic-reviewer/scripts/review.py'
         self.check('PASS', self.source, '--rules', self.rules, cli=cli)
 
+    def test_conversation_and_skill_version(self):
+        demo = REVIEW / 'assets/demo'
+        target = self.base / 'eval.yaml'
+        args = [demo / 'semantic', '--rules', demo / 'rules.yml',
+                '--skill', demo / 'discount.skill.md', '--eval', target,
+                '--wiki', demo / 'guide.md']
+        suite = yaml.safe_load((demo / 'cases.yaml').read_text())
+        case = next(c for c in suite['cases'] if c['case_type'] == 'multi_turn')
+        original = case.copy()
+        turns = case['turns']
+
+        def verify(expected, **updates):
+            case.clear()
+            case.update(original, **updates)
+            target.write_text(yaml.safe_dump(suite, allow_unicode=True))
+            return self.check(expected, *args)
+
+        for turns_value in [[], None, turns[:1]]:
+            self.assertIn('INVALID_TURNS', verify('FAIL', turns=turns_value))
+        for invalid in [None, {'turn_id': 1, 'user': ' '}, {'turn_id': True, 'user': '甲'},
+                        turns[1], {'turn_id': 1, 'question': '甲'}]:
+            self.assertIn('INVALID_TURN', verify('FAIL', turns=[invalid, turns[1]]))
+        self.assertIn('INVALID_SINGLE_TURN', verify('FAIL', case_type='single_turn', question='甲'))
+        self.assertIn('INVALID_CASE_TYPE', verify('FAIL', case_type='unsupported'))
+        self.assertIn('SKILL_VERSION_MISMATCH', verify('FAIL', skill_version='0.1'))
+        self.assertIn('UNCONFIRMED_SKILL_VERSION', verify('REVIEW', skill_version=None))
+        suite['cases'].append(dict(suite['cases'][0], id='unrelated', skill_version='0.1'))
+        verify('PASS')
+
     def test_demo_and_references(self):
         demo = self.base / '演示 1'
         shutil.copytree(REVIEW / 'assets/demo', demo)

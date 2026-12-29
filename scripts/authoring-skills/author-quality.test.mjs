@@ -51,6 +51,15 @@ test('current Lucy loaders read the synthetic Skill, Wiki and Eval without publi
   assert.deepEqual(wiki.allowed_roles, []);
   assert.deepEqual(skill.prerequisites.sources, wiki.sl_refs.map(r => r.split('/').at(-1)));
   assert.equal(evaluated.ok, true, JSON.stringify(evaluated.errors));
-  assert.equal(evaluated.suite.cases.length, 8);
+  const cases = evaluated.suite.cases;
+  assert.equal(cases.length, 14);
+  assert.ok(cases.every(c => c.skill_version === skill.version));
+  const conversations = cases.filter(c => c.case_type === 'multi_turn');
+  assert.equal(conversations.length, 2);
+  for (const c of conversations) {
+    assert.ok(c.turns.length >= 2);
+    assert.ok(c.turns.every((t, i) => t.turn_id === i + 1 && t.user.trim()));
+    assert.equal(c.question, undefined);
+  }
   assert.deepEqual(skill.eval_cases, evaluated.suite.cases.map(c => c.id));
 });

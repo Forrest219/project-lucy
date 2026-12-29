@@ -6,7 +6,7 @@ description: >-
   when the user asks to 生成 eval、评测集、回归 case、quiz cases, or turn a
   business Q&A doc into Lucy evals paired with semantic/wiki assets.
 metadata:
-  authoring_revision: "20261229.2"
+  authoring_revision: "20261229.3"
   lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---
@@ -57,9 +57,13 @@ metadata:
 
 ## 选源与恢复回归
 
-参考[八个合成单轮用例](../lucy-semantic-reviewer/assets/demo/cases.yaml)。另保留原始多轮顺序，首问和质疑阶段不泄漏用户最后给的表名。记录首次独立命中、追问恢复、给表后恢复。单轮模拟题不能代替真实会话。
+参考[合成单轮与多轮用例](../lucy-semantic-reviewer/assets/demo/cases.yaml)。另保留原始多轮顺序，首问和质疑阶段不泄漏用户最后给的表名。记录首次独立命中、追问恢复、给表后恢复。单轮模拟题不能代替真实会话。
 
 有多口径风险时覆盖指定来源直达、非空漏组合、零行、截断、权限受限及合法对照、同名多码、版本与时窗。对照值相同但来源或单位错误的反例。分别核对来源、对象、原值及单位、推断边界、返回依据。缺独立真值时只标候选，不让生成者自证。报告调用次数与返回量，不推算未采集成本。
+
+需要前文的追问写成同一个 `case_type: multi_turn`。按原顺序填写 `turns`，每轮用从 1 递增的整数 `turn_id` 和非空 `user`，至少两轮。独立题用 `single_turn` 与 `question`。引用业务规程的用例将 `skill_version` 与所测规程版本对齐。逐轮投递并检查实际会话，若执行器合并提示导致后文泄漏，不计自主成功。
+
+按适用性加对照。只给属性与补齐主体、完整名与相似长名、简称与同名多码、特殊字符与空输入、未知时段与已知时段、零行与空值、换主体或改权限后的追问。期望同时标注应答事实和不应发生的查询。先澄清或纯换算可预期零次事实查询，不为工具断言强迫查数。
 
 ## 命题原则
 
@@ -78,4 +82,4 @@ metadata:
 
 见 [case-template.md](references/case-template.md)。对齐仓库现有 `evals/*/eval/*-eval-cases.yaml` 风格；包含 `skill_version`（可用 `v0.1`）。
 
-确实依赖业务 Wiki 的题才填 `context_required.keys`；简单查数题不强加上下文依赖。语法/parser 接受、工具调用成功与业务断言通过分列；必须有成功 tool_result 和独立真值，Agent 正常退出或自称取完不代表 PASS。
+确实依赖业务 Wiki 的题才填 `context_required.keys`；简单查数题不强加上下文依赖。语法/parser 接受、工具调用成功与业务断言通过分列；需要查数的断言必须有成功 tool_result 和独立真值，Agent 正常退出或自称取完不代表 PASS。

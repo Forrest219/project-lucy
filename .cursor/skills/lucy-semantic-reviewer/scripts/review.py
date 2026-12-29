@@ -194,7 +194,7 @@ class Review:
         sources = {name for name, _ in self.sources}
         measures = {m['name'] for doc in self.sources.values()
                     for m in doc.get('measures') or [] if isinstance(m, dict) and text(m.get('name'))}
-        wiki_keys, case_ids = set(), set()
+        wiki_keys, case_versions = set(), {}
         if args.wiki:
             connections = set()
             wiki = load(args.wiki, True)
@@ -219,9 +219,25 @@ class Review:
                     and suite['eval_schema_version'] == 1 and text(suite.get('suite_id'))
                     and isinstance(cases, list) and cases, 'invalid Eval header or cases')
             for case in cases:
-                require(isinstance(case, dict) and text(case.get('id')) and text(case.get('question'))
-                        and case['id'] not in case_ids, 'invalid or duplicate case')
-                case_ids.add(case['id'])
+                require(isinstance(case, dict) and text(case.get('id'))
+                        and case['id'] not in case_versions, 'invalid or duplicate case')
+                case_id = case['id']
+                case_versions[case_id] = case.get('skill_version')
+                kind = case.get('case_type')
+                if kind == 'single_turn':
+                    if not text(case.get('question')) or 'turns' in case:
+                        self.issue('INVALID_SINGLE_TURN', case_id)
+                elif kind == 'multi_turn':
+                    turns = case.get('turns')
+                    if not isinstance(turns, list) or len(turns) < 2:
+                        self.issue('INVALID_TURNS', case_id)
+                        continue
+                    for index, turn in enumerate(turns, 1):
+                        if not (isinstance(turn, dict) and type(turn.get('turn_id')) is int
+                                and turn['turn_id'] == index and text(turn.get('user'))):
+                            self.issue('INVALID_TURN', f'{case_id}.turns[{index - 1}]')
+                else:
+                    self.issue('INVALID_CASE_TYPE', case_id)
         if args.skill:
             skill = load(args.skill, True)
             require(skill.get('status') == 'draft' and skill.get('roles_allowed') == []
@@ -236,11 +252,17 @@ class Review:
             require(isinstance(deps, dict) and set(deps) == {'sources', 'measures', 'wiki_docs'},
                     'invalid prerequisites')
             for key, allowed in [('sources', sources), ('measures', measures),
-                                 ('wiki_docs', wiki_keys), ('eval_cases', case_ids)]:
+                                 ('wiki_docs', wiki_keys), ('eval_cases', case_versions)]:
                 refs = skill if key == 'eval_cases' else deps
                 for ref in names(refs.get(key), key):
                     if ref not in allowed:
                         self.issue('UNRESOLVED_REFERENCE', f'{key}.{ref}')
+                    elif key == 'eval_cases':
+                        version = case_versions[ref]
+                        if version is None:
+                            self.issue('UNCONFIRMED_SKILL_VERSION', ref, 'REVIEW')
+                        elif version != skill['version']:
+                            self.issue('SKILL_VERSION_MISMATCH', ref)
 
 
 def main():
