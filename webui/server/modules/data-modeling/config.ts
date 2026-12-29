@@ -75,6 +75,8 @@ export function resolveDataModelingTimeoutMs(options: DataModelingConfigOptions 
 }
 
 export interface DataModelingCapabilitiesPayload {
+  /** Optional peer declaration only. Authorization also requires the bound MCP session. */
+  managed_batch_v1?: boolean;
   schema_version: string;
   engines: Array<Record<string, unknown>>;
   sources: Array<Record<string, unknown>>;

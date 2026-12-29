@@ -1,0 +1,261 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "managed_batch_v1: gov_staging_submit arguments and correlated replies",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["bundle","overlays","wiki_contents","idempotency_key"],
+  "properties": {
+    "bundle": {"$ref":"#/$defs/bundle"},
+    "overlays": {
+      "type": "object",
+      "propertyNames": {"$ref":"#/$defs/path"},
+      "additionalProperties": {"$ref":"#/$defs/text"}
+    },
+    "wiki_contents": {
+      "type": "object",
+      "propertyNames": {"$ref":"#/$defs/path"},
+      "additionalProperties": {"$ref":"#/$defs/text"}
+    },
+    "idempotency_key": {"$ref":"#/$defs/text"}
+  },
+  "$defs": {
+    "id": {"type":"string","pattern":"^[A-Za-z0-9_-]+$"},
+    "text": {"type":"string","pattern":"\\S"},
+    "sha256": {"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "revision": {"type":"string","pattern":"^rev_[0-9a-f]{64}$"},
+    "timestamp": {"type":"string","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
+    "path": {"type":"string","pattern":"^[A-Za-z0-9_-][A-Za-z0-9_.-]*(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*$"},
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id","name","owner","handoff_id","revision_id"],
+      "properties": {
+        "id": {"type":"string","pattern":"^[A-Za-z0-9_-]{1,128}$"},
+        "name": {"$ref":"#/$defs/text"},
+        "owner": {"$ref":"#/$defs/text"},
+        "handoff_id": {"anyOf":[{"$ref":"#/$defs/id"},{"type":"null"}]},
+        "revision_id": {"$ref":"#/$defs/revision"}
+      }
+    },
+    "view": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name","logical_id","grain","overlay_file","upstream_lineage","row_policy_inheritance"],
+      "properties": {
+        "name": {"$ref":"#/$defs/id"},
+        "logical_id": {"$ref":"#/$defs/id"},
+        "grain": {"type":"array","items":{"$ref":"#/$defs/id"},"minItems":1,"uniqueItems":true},
+        "overlay_file": {"$ref":"#/$defs/path"},
+        "upstream_lineage": {"type":"array","items":{"$ref":"#/$defs/id"},"minItems":1,"uniqueItems":true},
+        "row_policy_inheritance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["requires_row_policy","preserved_keys","inherited_from_tables"],
+          "properties": {
+            "requires_row_policy": {"type":"boolean"},
+            "preserved_keys": {"type":"array","items":{"$ref":"#/$defs/id"},"minItems":0,"uniqueItems":true},
+            "inherited_from_tables": {"type":"array","items":{"$ref":"#/$defs/id"},"minItems":0,"uniqueItems":true}
+          }
+        }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["engine","connection_id","schema","views"],
+      "properties": {
+        "engine": {"const":"mysql"},
+        "connection_id": {"$ref":"#/$defs/id"},
+        "schema": {"$ref":"#/$defs/id"},
+        "views": {"type":"array","items":{"$ref":"#/$defs/view"},"minItems":1,"uniqueItems":true}
+      }
+    },
+    "batch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "receipt_id",
+        "run_id",
+        "snapshot_id",
+        "activation",
+        "output_digest",
+        "coverage",
+        "quality",
+        "warnings"
+      ],
+      "properties": {
+        "version": {"const":1},
+        "receipt_id": {"$ref":"#/$defs/id"},
+        "run_id": {"$ref":"#/$defs/id"},
+        "snapshot_id": {"$ref":"#/$defs/id"},
+        "activation": {"type":"integer","minimum":1},
+        "output_digest": {"$ref":"#/$defs/sha256"},
+        "coverage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["start","end","complete","partitions"],
+          "properties": {
+            "start": {"$ref":"#/$defs/text"},
+            "end": {"$ref":"#/$defs/text"},
+            "complete": {"const":true},
+            "partitions": {"type":"array","items":{"$ref":"#/$defs/text"},"minItems":1,"uniqueItems":true}
+          }
+        },
+        "quality": {"enum":["PASS","WARN"]},
+        "warnings": {"type":"array","items":{"$ref":"#/$defs/id"},"minItems":0,"uniqueItems":true}
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["check_result","checked_at","row_policy_preservation","zero_leak","batch"],
+      "properties": {
+        "check_result": {"const":"PASS"},
+        "checked_at": {"$ref":"#/$defs/timestamp"},
+        "row_policy_preservation": {"const":"PASS"},
+        "zero_leak": {"const":"PASS"},
+        "batch": {"$ref":"#/$defs/batch"}
+      }
+    },
+    "bundle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "publish_id",
+        "idempotency_key",
+        "exported_at",
+        "product",
+        "target_storage",
+        "wiki_files",
+        "evidence_summary"
+      ],
+      "properties": {
+        "schema_version": {"const":"moz-to-lucy.publish.v1"},
+        "publish_id": {"$ref":"#/$defs/text"},
+        "idempotency_key": {"$ref":"#/$defs/text"},
+        "exported_at": {"$ref":"#/$defs/timestamp"},
+        "product": {"$ref":"#/$defs/product"},
+        "target_storage": {"$ref":"#/$defs/target"},
+        "wiki_files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path","title"],
+            "properties": {"path":{"$ref":"#/$defs/path"},"title":{"$ref":"#/$defs/text"}}
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "evidence_summary": {"$ref":"#/$defs/evidence"}
+      }
+    },
+    "proof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "org_id",
+        "environment",
+        "publisher_id",
+        "initiator_id",
+        "product_id",
+        "revision_id",
+        "connection_id",
+        "receipt_id",
+        "run_id",
+        "snapshot_id",
+        "activation",
+        "output_digest",
+        "policy_digest",
+        "request_digest",
+        "issued_at",
+        "expires_at",
+        "revoked",
+        "publishable",
+        "servable",
+        "current_activation"
+      ],
+      "properties": {
+        "org_id": {"$ref":"#/$defs/id"},
+        "environment": {"const":"prod"},
+        "publisher_id": {"$ref":"#/$defs/id"},
+        "initiator_id": {"$ref":"#/$defs/id"},
+        "product_id": {"$ref":"#/$defs/id"},
+        "revision_id": {"$ref":"#/$defs/revision"},
+        "connection_id": {"$ref":"#/$defs/id"},
+        "receipt_id": {"$ref":"#/$defs/id"},
+        "run_id": {"$ref":"#/$defs/id"},
+        "snapshot_id": {"$ref":"#/$defs/id"},
+        "activation": {"type":"integer","minimum":1},
+        "output_digest": {"$ref":"#/$defs/sha256"},
+        "policy_digest": {"$ref":"#/$defs/sha256"},
+        "request_digest": {"$ref":"#/$defs/sha256"},
+        "issued_at": {"$ref":"#/$defs/timestamp"},
+        "expires_at": {"$ref":"#/$defs/timestamp"},
+        "revoked": {"type":"boolean"},
+        "publishable": {"type":"boolean"},
+        "servable": {"type":"boolean"},
+        "current_activation": {"type":"integer","minimum":1}
+      }
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["batch_id","publish_id","idempotency_key","status","deduplicated","receipt_id","request_digest"],
+      "properties": {
+        "batch_id": {"$ref":"#/$defs/id"},
+        "publish_id": {"$ref":"#/$defs/text"},
+        "idempotency_key": {"$ref":"#/$defs/text"},
+        "status": {"const":"staged"},
+        "deduplicated": {"type":"boolean"},
+        "receipt_id": {"$ref":"#/$defs/id"},
+        "request_digest": {"$ref":"#/$defs/sha256"}
+      }
+    },
+    "status": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["receipt_id","request_digest","generation","state_seq","at","state"],
+          "properties": {
+            "receipt_id": {"$ref":"#/$defs/id"},
+            "request_digest": {"$ref":"#/$defs/sha256"},
+            "generation": {"type":"integer","minimum":0},
+            "state_seq": {"type":"integer","minimum":0},
+            "at": {"$ref":"#/$defs/timestamp"},
+            "state": {"const":"not_received"}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "receipt_id",
+            "request_digest",
+            "generation",
+            "state_seq",
+            "at",
+            "batch_id",
+            "state",
+            "active_receipt_id"
+          ],
+          "properties": {
+            "receipt_id": {"$ref":"#/$defs/id"},
+            "request_digest": {"$ref":"#/$defs/sha256"},
+            "generation": {"type":"integer","minimum":0},
+            "state_seq": {"type":"integer","minimum":0},
+            "at": {"$ref":"#/$defs/timestamp"},
+            "batch_id": {"$ref":"#/$defs/id"},
+            "state": {
+              "enum": ["staged","applying","active","superseded","rejected","failed","withdrawn","blocked"]
+            },
+            "active_receipt_id": {"anyOf":[{"$ref":"#/$defs/id"},{"type":"null"}]}
+          }
+        }
+      ]
+    }
+  }
+}
