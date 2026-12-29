@@ -6,11 +6,11 @@
 | 类型 | 需求 |
 | 优先级 | P0（v0.45.1），不入既有核心分母 |
 | 版本交接 | [本次批准](../../releases/v0.45.1-scope.md#decision) · [作者与发现联验](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#author-joint)。沿用原 SC，区分作者漏词、筛选遗漏、页内用途截断及宿主预览损失。 |
-| 阶段 | S2｜终稿已确权，未授权开发 |
+| 阶段 | S3｜开发授权已获得 |
 | 目标版本 | v0.45.1 |
 | 独立终审 | [专题终审与阻断项复核](../../reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md) · 2026-12-29 |
 | 配套文档 | [Spec](../../specs/lucy-20261229-business-source-discovery-spec.md) · [Plan](../../plans/lucy-20261229-business-source-discovery-plan.md) · [UAT](../../qa/uat/suites/req0357-business-source-discovery/suite.md) · NOT RUN |
-| 授权边界 | 2026-12-29 委托人指定 v0.45.1 为发布目标，已完成专题独立终审。未授权开发或运行验收。 |
+| 授权边界 | 2026-12-29 委托人指定 v0.45.1 为发布目标，已完成专题独立终审。委托人本次授权启动 REQ-0357，推进到 S3，仅限已授权来源的显式检索页内描述分配，未授权运行验收。 |
 
 ## 来源与背景
 
@@ -33,8 +33,12 @@
 
 ## 专题分工
 
-[前置缺口与解除条件](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#catalog-prereq) · [0252 原合同对照](../../reviews/2026-12-29-req0252-catalog-contract-gap-review.md)。三项由同版 [0252 目录补修](../../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) 承接。第一批候选 ff60df1db 经[V0 独立复核](../../reviews/2026-12-29-req0252-v0-independent-review.md)已解除目录技术阻断。未含补修的主干基线仍不满足。获授权后须核对集成候选与页内用途缺口，当前维持 S2。保留空参目录及单源直查。批量读取单独复核，不阻断本项。
+[前置缺口与解除条件](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#catalog-prereq) · [0252 原合同对照](../../reviews/2026-12-29-req0252-catalog-contract-gap-review.md)。三项由同版 [0252 目录补修](../../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) 承接。第一批候选 ff60df1db 经[V0 独立复核](../../reviews/2026-12-29-req0252-v0-independent-review.md)已解除目录技术阻断。未含补修的主干基线仍不满足。同分支已复现页内用途说明缺失，本次进入 S3。保留空参目录及单源直查。批量读取单独复核，不阻断本项。
 
 先核 [REQ-0252](REQ-0252-mcp-tool-registry-and-compatibility.md) 的工具声明与筛选分页。筛选参数可用后，再看同预算内能否发现适用来源。找到来源后，值歧义交 [REQ-0359](REQ-0359-dimension-value-discovery.md)，用户目标是否被结果覆盖交 [REQ-0358](REQ-0358-nonempty-result-coverage.md)。
 
 [本条边界](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r357) · [联合验证 V1 及共用反例](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) · [Comate 20525](REQ-0223-data-qa-regression-gate.md#comate-20525) · [KSCC LUCY-056](REQ-0223-data-qa-regression-gate.md#lucy-056) · [常青需求池](../README.md) · [台账勾连](../../governance/e2e-ledger.md)
+
+## S3 开发记录
+
+[255 项回归](../../../webui/server/__tests__/catalog-purpose-page.test.ts)证明，完整词已命中时，末项说明仍可能被前项挤掉。交换实际位置后仍有用途缺失。保留原筛选和分页，按[实施记录](../../plans/lucy-20261229-business-source-discovery-plan.md)仅调整本页预算。无共同词、同义词未发布及客户端预览裁剪均不由此改动补齐。

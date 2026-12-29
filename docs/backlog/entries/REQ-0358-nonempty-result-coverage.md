@@ -8,7 +8,7 @@
 | 阶段 | S4.2 |
 | 目标版本 | v0.45.1 |
 | 独立终审 | [专题终审与阻断项复核](../../reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md) · 2026-12-29 |
-| 配套文档 | [Spec](../../specs/lucy-20261229-nonempty-result-coverage-spec.md) · [Plan](../../plans/lucy-20261229-nonempty-result-coverage-plan.md) · [UAT](../../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · FAIL · [第一批跑次](../../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-29-codex-batch1-s4.md) · [KSCC 复验](../../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-29-codex-v0-recheck.md) |
+| 配套文档 | [Spec](../../specs/lucy-20261229-nonempty-result-coverage-spec.md) · [Plan](../../plans/lucy-20261229-nonempty-result-coverage-plan.md) · [UAT](../../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · FAIL · [第一批跑次](../../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-29-codex-batch1-s4.md) · [KSCC 复验](../../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-29-codex-v0-recheck.md) · [Comate 专项](../../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-29-codex-comate.md) |
 | 授权边界 | 2026-12-29 委托人授权启动 v0.45.1 第一批 REQ-0358，仅限成功非空查询的目标覆盖与结论边界。同日追加授权推进至 S4，限本项运行验收、合同内整改及复验，不含其他需求或发布。 |
 
 ## 来源与背景
@@ -39,4 +39,6 @@
 
 ## 2026-12-29 增量复验
 
-[实测记录](../../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-29-codex-v0-recheck.md)。KSCC 把仅返回的衍生版用于回答原版。补充完整版本名核对指引后，三个新会话仍有两个误答。精确版本正控可答。保留 SC-04 首败并转宿主采用复验，不扩展服务端推断。
+[实测记录](../../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-29-codex-v0-recheck.md) · [Comate 专项](../../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-29-codex-comate.md)。KSCC 把仅返回的衍生版用于回答原版。补充完整版本名核对指引后，三个新会话仍有两个误答。精确版本正控可答。保留 SC-04 首败并转宿主采用复验，不扩展服务端推断。
+
+[Comate 专项](../../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-29-codex-comate.md)。相同的衍生版查询在三个 Comate 临时任务中一次明确拒绝外推，一次先肯定后限定，一次未限定即肯定。精确原版正控命中 0.72。继续保留宿主复验失败。

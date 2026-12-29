@@ -4,7 +4,7 @@
 |---|---|
 | 目标版本 | v0.45.1 |
 | 发布范围 | 2026-12-29 委托人指定 REQ-0356、REQ-0357、REQ-0358、REQ-0359 以本版为发布目标。另将 REQ-0252 的三项目录补修纳入[本版范围单](../releases/v0.45.1-scope.md)，其余原版条款不迁入。与 REQ-0360 一并纳入[版本联验](#author-joint)，原五项终审仍按原范围解释。 |
-| 日期与效力 | 2026-12-29 · 0356～0359 均已通过[专题独立终审](../reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md)，进入 S2。0252 目录补修另经[独立终审](../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md)进入 S2，保留原 S5。第一批仅 0252 目录补修、0358 获开发及运行验收授权。0252 为 S4.1，0358 为 S4.2。0356、0357、0359 保持 S2，0360 仅保留原离线收口。两项均未收口。 |
+| 日期与效力 | 2026-12-29 · 0356～0359 均已通过[专题独立终审](../reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md)，进入 S2。0252 目录补修另经[独立终审](../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md)进入 S2，保留原 S5。第一批仅 0252 目录补修、0358 获开发及运行验收授权。0252 为 S4.1，0358 为 S4.2。第二批仅 0357 获授权进入 S3，0356、0359 保持 S2，0360 仅保留原离线收口。两项均未收口。 |
 | 联合复核 | [五项复核记录](../reviews/2026-12-29-agent-inquiry-v0451-joint-review.md) · [授权后的开发顺序](#sequence) · [联合验收计划](#joint-uat) |
 | 需求入口 | [常青需求池](../backlog/README.md) · [REQ-0252 目录](../backlog/entries/REQ-0252-mcp-tool-registry-and-compatibility.md) · [REQ-0357 来源](../backlog/entries/REQ-0357-business-source-discovery.md) · [REQ-0359 值](../backlog/entries/REQ-0359-dimension-value-discovery.md) · [REQ-0356 空结果](../backlog/entries/REQ-0356-empty-result-field-guidance.md) · [REQ-0358 非空结果](../backlog/entries/REQ-0358-nonempty-result-coverage.md) |
 | 适用域 | 消费侧外部 Agent、纯 MCP 问数，涉及产品取舍及已有工具的声明、授权和回执。无 WebUI、导航或部署改动。 |
@@ -138,7 +138,7 @@
 <a id="catalog-prereq"></a>
 ## 8. REQ-0357 定向发现的前置缺口
 
-**第一批候选 ff60df1db 的目录三项已通过[V0 独立复核](../reviews/2026-12-29-req0252-v0-independent-review.md)，解除 0252 对 0357 的技术阻断。** 0357 保持 S2，未获得开发授权。未含补修的主干不适用。
+**第一批候选 ff60df1db 的目录三项已通过[V0 独立复核](../reviews/2026-12-29-req0252-v0-independent-review.md)，解除 0252 对 0357 的技术阻断。** 0357 已获 S3 开发授权，尚未进入运行验收。未含补修的主干不适用。
 
 **补修前的差异。** [REQ-0252 原 Spec §2.2](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) 已约定目录筛选与游标分页。对照原 S5 镜像及候选、调查期 0.44.2 和主干 `21e5b9b0a`，四个代码快照的本地目录声明均只接受空对象。注册表能识别参数，目录执行路径仍缺少受控过滤和连续取页的证据。详见[实现差异、复核输入和历史验收边界](../reviews/2026-12-29-req0252-catalog-contract-gap-review.md)。
 
@@ -171,7 +171,7 @@
 | 顺序 | 进入条件 | 本步交付与交接 | 缺条件时 |
 |---|---|---|---|
 | 准备 | 确认目标提交和隔离环境 | 各负责人按第 6 节留存改前原题、声明、授权与独立真值。对照已有功能、配置及宿主，记录哪些差异仍需实现 | 只有配置或宿主差异时按原编号记反证，停止对应产品扩展 |
-| 目录第一步 · 0252 | 有严格客户端、分支授权和稳定目录快照 | 先声明与分派，再做授权域内匹配，最后接通真实分页、缓存与撤权。三项同批交付，SC-12 输出 V0 基线 | [V0 首轮](../qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-29-codex-batch1-s4.md)已验证声明、授权匹配和续页，已通过[V0 独立复核](../reviews/2026-12-29-req0252-v0-independent-review.md)，0357 未开工 |
+| 目录第一步 · 0252 | 有严格客户端、分支授权和稳定目录快照 | 先声明与分派，再做授权域内匹配，最后接通真实分页、缓存与撤权。三项同批交付，SC-12 输出 V0 基线 | [V0 首轮](../qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-29-codex-batch1-s4.md)已验证声明、授权匹配和续页，已通过[V0 独立复核](../reviews/2026-12-29-req0252-v0-independent-review.md)，0357 进入 S3 |
 | 查询第一步 · 0358 | 已知授权来源、目标和可核验的成功非空回包 | 核对存在、度量、口径与时点。固定成功零行、非空、失败与行数未知的分流样例，供 0356、0359 复用 | 缺实际条件或完整性证据时限定回答，不能由去值摘要推断目标 |
 | 查询第二步 · 0359 | 已知来源、同源可见字段和受支持的筛选能力 | 对比准确名称、短名多码与原始明细。先量出已有筛选配合指导能解决多少错查 | 已知准确值可直查。无法安全匹配时澄清，不退回整列扫描 |
 | 查询第三步 · 0356 | 可重放成功零行及权限冲突，具备本轮可见定义正控 | 固定相同错列请求，独立比较通用建议与字段提示，再叠加 0359 对照重复错列。先测 0359 有利于分清两项贡献 | 缺可靠依据保留中性建议，无需等 0359 通过。只有用户决定找值才转 0359 |
@@ -219,9 +219,11 @@
 - **性能。** 0252 已登记 mip linked，按[专项 MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md)复核目录发现、查询及续查。真实 Agent 与 nightly 的暂停按[原恢复条件](../plans/lucy-20261123-mcp-inquiry-performance-baseline-plan.md)处理，缺必需实测仍阻断 0252 收口。其余四项初判 mip local，各记同条件真实 MCP 对照。按实际差异复核，涉及共享缓存、权限热路径、调度、执行引擎或跨请求放大时升级专项，混合变更按最高风险。不得用两案代替正式性能基线。
 - **退出。** 必做前提缺失记 BLOCKED，实际违约记 FAIL。发现越权、误判、静默回全量、明细丢失或合法路径受阻时，停止相关交接，按分项 Plan 回退或修正，保留首败并重跑正常与异常路径。独立项可继续。五套各自达到出口、同版交接与恢复均有证据、必需专项无未决阻断后，方可记录专题联验通过。发布仍按版本合同另行取证。
 
-**第一批 S4.1 记录。** [目录、撤权与复测](../qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-29-codex-batch1-s4.md)及[非空证据与 Comate 作答](../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-29-codex-batch1-s4.md)仅覆盖 V0、V4～V6 部分场景。两项首轮均为 BLOCKED，保留首败。未启动下一批或六项联验。
+**第一批 S4.1 记录。** [目录、撤权与复测](../qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-29-codex-batch1-s4.md)及[非空证据与 Comate 作答](../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-29-codex-batch1-s4.md)仅覆盖 V0、V4～V6 部分场景。两项首轮均为 BLOCKED，保留首败。首轮时尚未启动下一批或六项联验。
 
-**第一批增量复验。** [目录复验](../qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-29-codex-v0-recheck.md)已完成 V0 和万表功能对照，专项 MIP 与在途撤权等未完成，维持 S4.1 / BLOCKED。[KSCC 复验](../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-29-codex-v0-recheck.md)在完整版本核对指引下仍误用衍生版，SC-04 进入 S4.2 / FAIL。
+**第一批增量复验。** [目录复验](../qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-29-codex-v0-recheck.md)已完成 V0 和万表功能对照，首轮专项 MIP 与在途撤权等未完成，维持 S4.1 / BLOCKED。[KSCC 复验](../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-29-codex-v0-recheck.md)在完整版本核对指引下仍误用衍生版，SC-04 进入 S4.2 / FAIL。
+
+**第二批启动。** 0357 复现长描述挤占后仅在显式检索页内分配用途说明，进入 S3，尚未执行 UAT。[0252 边界补测](../qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-29-codex-boundary.md)验证待发撤权、双进程与容量恢复，仍缺专项 MIP 等。[0358 Comate 专项](../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-29-codex-comate.md)复现原版存在性的无依据肯定，维持 S4.2。
 
 <a id="author-joint"></a>
 ## 11. v0.45.1 语义作者、目录与问答联合验收

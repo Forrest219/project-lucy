@@ -3,7 +3,7 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能合同 Spec / v1.0 |
-| 阶段 | S2 |
+| 阶段 | S3 |
 | 稳定 ID | `REQ-0357` |
 | 台账号 | 无 |
 | 验收夹具 | [lean](../qa/uat/suites/req0357-business-source-discovery/fixtures.md) · 复用已有具名卷，小批量自建隔离数据 |
@@ -13,8 +13,8 @@
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–4 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4–6、§8 |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AR-02 · AR-05 · AUTH-02 · AUTH-03 · AUTH-04 · AUTH-06 · AUTH-08 |
-| 状态 | S2｜终稿已确权，设计冻结，待开发授权 |
-| 授权边界 | 2026-12-29 委托人指定 v0.45.1 为发布目标，已完成专题独立终审。未授权开发或运行验收。 |
+| 状态 | S3｜开发授权已获得，页内用途描述分配 |
+| 授权边界 | 2026-12-29 委托人指定 v0.45.1 为发布目标，已完成专题独立终审。委托人本次授权启动 REQ-0357，推进到 S3，仅限已授权来源的显式检索页内描述分配，未授权运行验收。 |
 | 配对 Plan | [Plan](../plans/lucy-20261229-business-source-discovery-plan.md) |
 | 测试台 | [UAT](../qa/uat/suites/req0357-business-source-discovery/suite.md) · NOT RUN |
 | 专题 | [专题分工](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r357) · [联合验证 V1](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) · [KSCC 原任务](../backlog/entries/REQ-0223-data-qa-regression-gate.md#lucy-056) |
@@ -41,7 +41,7 @@ KSCC 目录有 255 个来源，台账排第 4，两张服务视图在第 243、2
 
 完整目录已用满描述预算。对照同会话读取的三份来源定义，完整问词只存在于其中一份。现有参数声明和缓存路径不能证明定向筛选已生效。只冻结有已授权关键词依据且前置可用时的候选呈现。
 
-获授权后按 [联合验证 V1](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) 分离产品、配置与宿主因素。既有筛选已稳定找齐则保留原路径。只有预览丢失时转宿主，缺少用途定义时先治理。尚无本套件实测结论。
+S3 已完成[页内分配与开发验证](../plans/lucy-20261229-business-source-discovery-plan.md)。后续按 [联合验证 V1](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) 分离产品、配置与宿主因素。既有筛选已稳定找齐则保留原路径。只有预览丢失时转宿主，缺少用途定义时先治理。尚无本套件实测结论。
 
 ## 输入、输出与边界
 
