@@ -10,6 +10,10 @@ import {
 } from "../mcp/tool-registry.js";
 import {
   DATA_HANDOFF_PREPARE_TOOL,
+  DATA_MODELING_PREVIEW_TOOL,
+  DATA_MODELING_PUBLISHER_GRANT,
+  DATA_MODELING_STATUS_TOOL,
+  GOV_STAGING_SUBMIT_TOOL,
   isDataModelingEnabled
 } from "../modules/data-modeling/config.js";
 import {
@@ -440,6 +444,22 @@ function roleOpsGrants(role: { allow?: { ops?: unknown } } | undefined): OpsGran
   return grants;
 }
 
+const DATA_MODELING_MODULE_GATED_TOOL_SET: ReadonlySet<string> = new Set([
+  DATA_HANDOFF_PREPARE_TOOL,
+  DATA_MODELING_STATUS_TOOL,
+  DATA_MODELING_PREVIEW_TOOL,
+  GOV_STAGING_SUBMIT_TOOL
+]);
+
+function isDataModelingModuleGatedTool(toolName: string): boolean {
+  return DATA_MODELING_MODULE_GATED_TOOL_SET.has(toolName);
+}
+
+/** Only explicit, writable allow.ops grants covering all affected domains qualify. */
+function hasDataModelingPublisherGrant(permissions: { opsTools?: readonly string[] }): boolean {
+  return permissions.opsTools?.includes(GOV_STAGING_SUBMIT_TOOL) === true;
+}
+
 /**
  * 角色上显式授予的控制面工具名（`allow.ops[].tools` 的并集）。
  *
@@ -455,6 +475,13 @@ function roleOpsToolNames(
   const names = new Set<string>();
   for (const grant of roleOpsGrants(role)) {
     for (const tool of grant.tools) {
+      if (tool === GOV_STAGING_SUBMIT_TOOL || tool === DATA_MODELING_PUBLISHER_GRANT) {
+        const staging = getOpsToolSpec(GOV_STAGING_SUBMIT_TOOL);
+        if (staging && matchOpsGrantForTarget([{ ...grant, tools: [GOV_STAGING_SUBMIT_TOOL] }], staging, "").matched) {
+          names.add(GOV_STAGING_SUBMIT_TOOL);
+        }
+        continue;
+      }
       // 只有登记在案的控制面工具才算授予；未知工具名一律忽略（fail-closed）。
       if (!isControlPlaneTool(tool)) continue;
       const spec = getOpsToolSpec(tool);
@@ -586,11 +613,19 @@ export async function loadSourceMap(options: { fresh?: boolean } = {}): Promise<
   return sourceMapState;
 }
 
+// REQ-0344. Exclude dedicated connections before any ordinary role can expand them.
+async function managedExclusions() {
+  if (!process.env.LUCY_MANAGED_BATCH_REGISTRY) return new Set<string>();
+  const { reservedManagedConnections } = await import("./managed-host.js");
+  return new Set([...(await reservedManagedConnections())].map(normalizeRef));
+}
+
 /**
  * Pure source-map build: reads Manifests, never touches the module-level
  * `sourceMapState`. Returns null when the Manifest tree cannot be listed.
  */
 export async function buildSourceMapFromDisk(now: number): Promise<SourceMapState | null> {
+  const excluded = await managedExclusions();
   const paths = await loadContentPaths();
   const semanticLayerDir = paths.semanticLayer;
   countEntryPerf("sourceMapBuilds");
@@ -624,6 +659,7 @@ export async function buildSourceMapFromDisk(now: number): Promise<SourceMapStat
       const rel = path.relative(semanticLayerDir, schemaFile);
       const parts = rel.split(path.sep);
       const connectionId = normalizeRef(parts[0] ?? "");
+      if (excluded.has(connectionId)) continue;
       const schemaFileName = path.basename(schemaFile, ".yaml");
       const schema = normalizeRef(schemaFileName);
       for (const [sourceName, tableDef] of Object.entries(yaml.tables)) {
@@ -688,6 +724,7 @@ export async function buildSourceMapFromParsed(
   entries: readonly ParsedSourceMapEntry[],
   now: number
 ): Promise<SourceMapState> {
+  const excluded = await managedExclusions();
   const forward = new Map<string, SourceMapEntry>();
   const reverse = new Map<string, SourceMapEntry>();
   let compileError: string | undefined;
@@ -703,6 +740,7 @@ export async function buildSourceMapFromParsed(
     if (!yaml.tables || typeof yaml.tables !== "object" || Array.isArray(yaml.tables)) continue;
     const parts = relative.split("/");
     const connectionId = normalizeRef(parts[0] ?? "");
+    if (excluded.has(connectionId)) continue;
     const schemaFileName = path.basename(relative, ".yaml");
     const schema = normalizeRef(schemaFileName);
     for (const [sourceName, tableDef] of Object.entries(yaml.tables)) {
@@ -1931,11 +1969,13 @@ export function scopedGrantForSource(
 }
 
 export async function loadEnabledTablesByConnection(): Promise<Map<string, Set<string>>> {
+  const excluded = await managedExclusions();
   countEntryPerf("enabledTableReads");
   const root = await resolveProjectRoot();
   const connections = await readUnifiedConnections(root);
   const map = new Map<string, Set<string>>();
   for (const conn of connections) {
+    if (excluded.has(normalizeRef(conn.id))) continue;
     map.set(
       normalizeRef(conn.id),
       new Set((conn.enabledTables ?? []).map((table) => normalizeRef(table)).filter(Boolean))
@@ -3994,6 +4034,14 @@ function resolvePinnedAgent(runtime: EffectivePolicySnapshot, identity: Identity
   return resolving;
 }
 
+/** Authenticated managed readers must keep current membership through result delivery. */
+export async function managedMembership(subject: string) {
+  const runtime = await ensurePolicyRuntime();
+  const entry = runtime.agentIndex.get(subject);
+  if (runtime.degradedGlobal || !entry?.enabled || !entry.roleSet.ok) throw Error("managed_query_denied");
+  return {roles:[...entry.roleSet.roleIds], version:runtime.policyVersion};
+}
+
 export async function permissionSnapshot(identity: Identity): Promise<{
   roleIds: string[];
   hash: string;
@@ -4810,16 +4858,26 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
     // Partial roles do not see the unscoped metadata tools (REQ-0147 adds
     // entity_details / sl_validate to the REQ-0142 search-tool pair).
     if ((policy.sensitiveMetadataTools.has(tool) || UNSCOPED_METADATA_GATE_TOOLS.has(tool)) && !fullInventory) return false;
+    // REQ-0249 — Data modeling staging submit requires BOTH modules.data_modeling.enabled=true
+    // AND explicit data_modeling_publisher / gov_staging_submit grant (never wildcard "*").
+    if (tool === GOV_STAGING_SUBMIT_TOOL) {
+      if (!isDataModelingEnabled()) return false;
+      return hasDataModelingPublisherGrant(resolved.permissions);
+    }
     // ⚠️ 控制面分支必须**先于** `lucy_` 前缀分支：控制面工具名以 `lucy_ops_` 开头，
     //    若先落到前缀分支会被误要求数据面能力（Spec §3.1 规则 2 / G12）。
     if (CONTROL_PLANE_TOOL_SET.has(tool)) return opsTools.includes(tool);
     // REQ-0242 — Metric sidecar discovery tools are strictly gated by LUCY_METRICS_MCP_ENABLED + certified metrics below.
     if (METRIC_SIDECAR_TOOL_SET.has(tool)) return false;
-    // REQ-0248 — Data modeling handoff tool requires BOTH modules.data_modeling.enabled=true AND explicit role grant
-    // (never auto-granted to existing read-only or wildcard tools:["*"] roles).
-    if (tool === DATA_HANDOFF_PREPARE_TOOL) {
+    // REQ-0248 / REQ-0306 — data modeling read-only tools require BOTH modules.data_modeling.enabled=true
+    // AND an explicit role grant (never auto-granted to read-only or wildcard tools:["*"] roles).
+    if (
+      tool === DATA_HANDOFF_PREPARE_TOOL ||
+      tool === DATA_MODELING_STATUS_TOOL ||
+      tool === DATA_MODELING_PREVIEW_TOOL
+    ) {
       if (!isDataModelingEnabled()) return false;
-      return resolved.permissions.tools.includes(DATA_HANDOFF_PREPARE_TOOL);
+      return resolved.permissions.tools.includes(tool);
     }
     const wildcardTables = resolved.permissions.tables.includes("*");
     // P-GATE-03: DataPlane visible iff ≥1 capability — except legacy tables:* (capability list empty by design).
@@ -4832,6 +4890,13 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
   }));
   if (frozenDetailConfigured() && (listed.includes("lucy_query") || listed.includes("data_query_run")) && !policy.denyTools.has("lucy_fetch_detail")) {
     listed.push("lucy_fetch_detail");
+  }
+  if (
+    isDataModelingEnabled() &&
+    hasDataModelingPublisherGrant(resolved.permissions) &&
+    !policy.denyTools.has(GOV_STAGING_SUBMIT_TOOL)
+  ) {
+    listed.push(GOV_STAGING_SUBMIT_TOOL);
   }
   if (!runtime.degradedGlobal && isMetricsMcpEnabled() && (await hasCertifiedMetricsForMcp())) {
     if (hasMetricQaSurface(resolved.permissions)) {
@@ -6439,7 +6504,7 @@ export async function authorizeAndRewrite(
   // Spec §14.3.1 — the IN-MEMORY recovery latch is checked on the hot path.
   // A recovery that just closed must deny immediately; waiting for the next
   // policy recompile would keep serving rows under an unverified policy.
-  if (toolName === DATA_HANDOFF_PREPARE_TOOL && !isDataModelingEnabled()) {
+  if (isDataModelingModuleGatedTool(toolName) && !isDataModelingEnabled()) {
     return { allowed: false, reason: "tool_unavailable" };
   }
   if (isAccessRecoveryRequired() && isDegradedBlockedTool(toolName)) {
@@ -6501,6 +6566,21 @@ export async function authorizeAndRewrite(
   // 角色索引种子 memo（代次内记忆），不发起新的来源查询。
   resolved ??= await resolvePinnedAgent(runtime, identity);
 
+  // REQ-0249 — gov_staging_submit requires modules.data_modeling.enabled=true AND explicit data_modeling_publisher grant
+  if (toolName === GOV_STAGING_SUBMIT_TOOL) {
+    if (!isDataModelingEnabled()) {
+      return { allowed: false, reason: "tool_unavailable" };
+    }
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    if (policy.denyTools.has(GOV_STAGING_SUBMIT_TOOL)) {
+      return { allowed: false, reason: "tool_forbidden_global" };
+    }
+    if (!hasDataModelingPublisherGrant(resolved.permissions)) {
+      return { allowed: false, reason: `ops_not_granted:${GOV_STAGING_SUBMIT_TOOL}`, denialStage: "tool_grant" };
+    }
+    return allow();
+  }
+
   // ─── L25-16 控制面门禁（Spec §6.1 步骤 5 / 7） ─────────────────────────
   // 控制面工具**不进入**数据面的能力 / 表级判定：它们的授权维度是 `role.allow.ops`。
   // 本分支只做「工具级」判定（是否被 allow.ops 授予）；**逐对象**判定由控制面工具
@@ -6543,16 +6623,20 @@ export async function authorizeAndRewrite(
     const granted = roleIds.some((roleId: string) => toolGrantMatches(roleMetaTools?.[roleId], toolName));
     return granted ? allow() : { allowed: false, reason: "tool_forbidden" };
   }
-  if (toolName === DATA_HANDOFF_PREPARE_TOOL) {
+  if (
+    toolName === DATA_HANDOFF_PREPARE_TOOL ||
+    toolName === DATA_MODELING_STATUS_TOOL ||
+    toolName === DATA_MODELING_PREVIEW_TOOL
+  ) {
     if (!isDataModelingEnabled()) {
       return { allowed: false, reason: "tool_unavailable" };
     }
     if (!resolved.ok) return { allowed: false, reason: resolved.reason };
-    if (policy.denyTools.has(DATA_HANDOFF_PREPARE_TOOL)) {
+    if (policy.denyTools.has(toolName)) {
       return { allowed: false, reason: "tool_forbidden_global" };
     }
     // Must be explicitly granted (never auto-granted by wildcard "*" or existing read-only roles).
-    if (!resolved.permissions.tools.includes(DATA_HANDOFF_PREPARE_TOOL)) {
+    if (!resolved.permissions.tools.includes(toolName)) {
       return { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
     }
     return { allowed: true };
@@ -7004,7 +7088,7 @@ export async function checkToolChannelOnly(
   toolName: string,
   options?: ToolChannelCheckOptions
 ): Promise<ToolChannelDecision> {
-  if (toolName === DATA_HANDOFF_PREPARE_TOOL && !isDataModelingEnabled()) {
+  if (isDataModelingModuleGatedTool(toolName) && !isDataModelingEnabled()) {
     return { allowed: false, reason: "tool_unavailable" };
   }
   if (isAccessRecoveryRequired() && isDegradedBlockedTool(toolName)) {
@@ -7092,6 +7176,20 @@ export async function checkToolChannelOnly(
     }
   }
 
+  if (toolName === GOV_STAGING_SUBMIT_TOOL) {
+    if (!isDataModelingEnabled()) {
+      return { allowed: false, reason: "tool_unavailable" };
+    }
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    if (policy.denyTools.has(GOV_STAGING_SUBMIT_TOOL)) {
+      return { allowed: false, reason: "tool_forbidden_global" };
+    }
+    if (!hasDataModelingPublisherGrant(resolved.permissions)) {
+      return { allowed: false, reason: `ops_not_granted:${GOV_STAGING_SUBMIT_TOOL}`, denialStage: "tool_grant" };
+    }
+    return { allowed: true };
+  }
+
   if (CONTROL_PLANE_TOOL_SET.has(toolName)) {
     if (!resolved.ok) return { allowed: false, reason: resolved.reason };
     const opsTools = resolved.permissions.opsTools ?? [];
@@ -7125,16 +7223,20 @@ export async function checkToolChannelOnly(
     return granted ? { allowed: true } : { allowed: false, reason: "tool_forbidden" };
   }
 
-  if (toolName === DATA_HANDOFF_PREPARE_TOOL) {
+  if (
+    toolName === DATA_HANDOFF_PREPARE_TOOL ||
+    toolName === DATA_MODELING_STATUS_TOOL ||
+    toolName === DATA_MODELING_PREVIEW_TOOL
+  ) {
     if (!isDataModelingEnabled()) {
       return { allowed: false, reason: "tool_unavailable" };
     }
     if (!resolved.ok) return { allowed: false, reason: resolved.reason };
-    if (policy.denyTools.has(DATA_HANDOFF_PREPARE_TOOL)) {
+    if (policy.denyTools.has(toolName)) {
       return { allowed: false, reason: "tool_forbidden_global" };
     }
     // Must be explicitly granted (never auto-granted by wildcard "*" or existing read-only roles).
-    if (!resolved.permissions.tools.includes(DATA_HANDOFF_PREPARE_TOOL)) {
+    if (!resolved.permissions.tools.includes(toolName)) {
       return { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
     }
     return { allowed: true };

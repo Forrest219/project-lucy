@@ -1,3 +1,4 @@
+import { reopenManagedReceipts, stopManagedReceipts } from "./proxy/managed-gateway.js";
 import { registerRecoveryIngress } from "./recovery/admission.js";
 import { registerDailyWriter } from "./runtime/daily-writer.js";
 import { createReadStream } from "node:fs";
@@ -386,6 +387,11 @@ import { registerWebSecurity } from "./web-security.js";
 import { registerSkillsRoutes } from "./admin/skills.js";
 import { registerMetricRoutes } from "./metrics.js";
 import { registerNotificationRoutes } from "./admin/notifications.js";
+import { registerDataModelingStagingRoutes } from "./modules/data-modeling/staging-routes.js";
+import {
+  reconcileDataModelingToggle,
+  stopDataModelingFreshnessRefresh
+} from "./modules/data-modeling/freshness-cache.js";
 import { initNotifications } from "./notifications/init.js";
 import { registerCaseRoutes } from "./eval/cases.js";
 import { registerSecurityCandidateRoutes } from "./eval/security-candidates.js";
@@ -1200,6 +1206,7 @@ const SPLIT_WAL_MUTATIONS: Record<string, RegExp[]> = {
 };
 
 export function buildServer(options: {
+  managedSwitch?: import("./modules/data-modeling/managed/switch.js").ManagedSwitch;
   splitReadOnlyTest?: boolean;
   controlAdmissionPaused?: () => Promise<boolean>;
   /**
@@ -5177,6 +5184,15 @@ export function buildServer(options: {
   registerMetricRoutes(app);
   // Lucy v0.25 / L25-05 — 可选 SMTP 通知：只读状态端点（owner-only）。
   registerNotificationRoutes(app);
+  registerDataModelingStagingRoutes(app, { managedSwitch: options.managedSwitch });
+  app.addHook("onReady", async () => {
+    reconcileDataModelingToggle();
+    await reopenManagedReceipts().catch(() => stopManagedReceipts());
+  });
+  app.addHook("onClose", async () => {
+    stopManagedReceipts();
+    stopDataModelingFreshnessRefresh();
+  });
 
   app.setNotFoundHandler(async (request, reply) => {
     if (request.url.startsWith("/api/")) {
@@ -5474,15 +5490,31 @@ export async function startControlPlane(options: {
 }
 
 /** Spec 174 T0 — shared startup sequence (also used by the performance fixture server). */
-export async function startServer(options: { displayPrewarm?: boolean } = {}): Promise<{
+export async function startServer(options: {
+  displayPrewarm?: boolean;
+  managed?: import("./proxy/managed-service.js").ManagedInstallation;
+} = {}): Promise<{
+  managedProxy?: import("node:http").Server;
   app: ReturnType<typeof buildServer>;
   proxy: ReturnType<typeof buildProxy>["server"];
   host: string;
   port: number;
   timings: StartupTimings;
 }> {
+  let service: Awaited<ReturnType<typeof import("./proxy/managed-service.js").prepareManagedService>> | undefined;
   const cold = await startColdControlPlane({
-    createApp: buildServer,
+    beforeListen: async () => {
+      let installation = options.managed;
+      if (!installation && process.env.LUCY_MANAGED_BATCH_REGISTRY) {
+        const { defaultManagedInstallation } = await import("./proxy/managed-default.js");
+        installation = await defaultManagedInstallation();
+      }
+      if (!installation) return;
+      const { prepareManagedService } = await import("./proxy/managed-service.js");
+      service = await prepareManagedService(installation);
+      if (service.blockedCount) console.warn("[managed] blocked products after recovery:", service.blockedCount);
+    },
+    createApp: () => buildServer({managedSwitch:service?.controller}),
     displayPrewarm: options.displayPrewarm
   });
   const { app, host, port, timings } = cold;
@@ -5498,10 +5530,31 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
   attachTraceReadOwnerAdapter();
   proxy.on("close", stopBackgroundWork);
   projection.start();
-  await new Promise<void>((resolve, reject) => {
-    proxy.listen(proxyPort, proxyHost, resolve);
-    proxy.on("error", reject);
-  });
+  let managedProxy: import("node:http").Server | undefined;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      proxy.once("error", reject);
+      proxy.listen(proxyPort, proxyHost, () => {
+        proxy.off("error", reject);
+        resolve();
+      });
+    });
+    if (service) {
+      const { listenManagedReader } = await import("./proxy/managed-service.js");
+      managedProxy = await listenManagedReader(service, buildProxy);
+      const closeReader = () => {
+        if (!managedProxy?.listening) return;
+        managedProxy.close();
+        managedProxy.closeAllConnections();
+      };
+      proxy.once("close", closeReader);
+      app.server.once("close", closeReader);
+    }
+  } catch (error) {
+    proxy.close();
+    await app.close();
+    throw error;
+  }
   // P1-46 (REQ-030-067): MCP proxy is now listening; mark WebUI ready so that
   // /api/readyz returns 200 only after both the web port AND the MCP port are
   // bound.  Moving this call here closes the startup window where readyz could
@@ -5552,6 +5605,7 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
   return {
     app,
     proxy,
+    ...(managedProxy ? {managedProxy} : {}),
     host,
     port,
     timings
