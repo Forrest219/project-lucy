@@ -1,6 +1,6 @@
 // Single source of truth for the WebUI sidebar IA. Help Center §1.5 (Handbook) and
 // `webui/src/__tests__/navigation.test.ts` both import from this module so the
-// Runtime Status + 6 domain groups structure cannot drift without breaking the test.
+// Runtime Status + conditional domain groups structure cannot drift without breaking the test.
 //
 // Spec 143: pinned top-level「系统概览」was folded into the「运行状态」group
 // together with「调用监控」(`/ops/calls`).
@@ -54,6 +54,8 @@ export type NavIconKey =
   | "callMonitor"
   | "connections"
   | "whitelist"
+  | "products"
+  | "runs"
   | "catalog"
   | "wiki"
   | "skills"
@@ -165,6 +167,32 @@ export const navGroups: Array<{
       // v1.9.0: 连通测试（兼容）从主导航移除；连接卡内测试 Drawer（M25）成为主推入口。
       // /connections/test 路由继续保留为兼容页（见下方 <Route>）：它仍是可交互的完整页面，
       // 不是跳转页——保留外链与历史书签。
+    ]
+  },
+  {
+    id: "data-modeling",
+    title: "数据加工",
+    items: [
+      {
+        id: "modeling-products",
+        label: "数据产品",
+        to: "/modeling/products",
+        handbookSection: "runtime-status-checklist",
+        iconKey: "products",
+        active: (path) => path === "/modeling/products" || path.startsWith("/modeling/products/"),
+        description: "查看数据产品、发布状态和数据时效。",
+        keywords: ["水位", "加工", "数据时效", "成品"]
+      },
+      {
+        id: "modeling-runs",
+        label: "加工运行",
+        to: "/modeling/runs",
+        handbookSection: "runtime-status-checklist",
+        iconKey: "runs",
+        active: (path) => path === "/modeling/runs" || path.startsWith("/modeling/runs/"),
+        description: "追踪加工进度，定位失败步骤和日志。",
+        keywords: ["失败", "日志", "加工任务", "运行记录"]
+      }
     ]
   },
   {
@@ -453,4 +481,15 @@ export function findPageLabelForPathname(pathname: string): string | null {
   if (pathname === "/help" || pathname.startsWith("/help/")) return "系统手册";
   if (pathname === "/onboarding" || pathname.startsWith("/onboarding/")) return "接入向导";
   return null;
+}
+
+/** The sidebar and keyboard palette must expose exactly the same authorized routes. */
+export function visibleNavGroups(actions: readonly string[]) {
+  return navGroups.flatMap(group => {
+    if (group.id !== "data-modeling") return [group];
+    if (!actions.includes("product.read")) return [];
+    return [{ ...group, items: group.items.filter(item =>
+      item.id === "modeling-products" || actions.includes("run.read")
+    ) }];
+  });
 }

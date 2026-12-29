@@ -1,0 +1,286 @@
+<!doctype html>
+<!-- Inline icons from lucide-react
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<html lang="zh-CN" translate="no"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>数据加工 · Lucy WebUI 设计预览</title>
+<style>
+/* Design tokens: private :root values + Tailwind @theme bridge + z ladder.
+   REQ-0123 Batch D / SC-10. Theme or tenant overrides edit :root only. */
+
+:root {
+  --token-color-bg-base: #ffffff;
+  --token-color-bg-surface: #ffffff;
+  --token-color-bg-elevated: #ffffff;
+  --token-color-bg-muted: #f3f4f6;
+  --token-color-bg-subtle: #f9fafb;
+  --token-color-bg-selected: #f2f3f5;
+  --token-color-fg-default: #030711;
+  --token-color-fg-body: #18181b;
+  --token-color-fg-strong: #181e25;
+  /* REQ-0214 / SC-02: fg-muted must reach 4.5:1 on bg-base / bg-subtle /
+     bg-muted / bg-selected (worst case 5.21:1). fg-subtle is graphics-only
+     (>= 3:1 on every surface); do not use it for body or helper text. */
+  --token-color-fg-muted: #5b6472;
+  --token-color-fg-subtle: #727b88;
+  --token-color-fg-inverse: #ffffff;
+  --token-color-border-default: #e5e7eb;
+  --token-color-border-muted: rgba(229, 231, 235, 0.6);
+  --token-color-border-strong: #cfd5dd;
+  --token-color-primary: #181e25;
+  --token-color-primary-hover: #030711;
+  --token-color-primary-fg: #ffffff;
+  /* REQ-0214 / SC-02: accent is used for links / interactive emphasis and
+     must reach >= 4.5:1 on bg-base, bg-subtle, bg-muted and accent tints. */
+  --token-color-accent: #1d5fd1;
+  --token-color-brand: #ff5a3d;
+  /* Text / marker variant of brand; >= 4.5:1 on bg-base and brand-soft. */
+  --token-color-brand-strong: #c93b1f;
+  --token-color-brand-soft: #fff0ec;
+  --token-color-nav-active-bg: #fff0ec;
+  --token-color-nav-active-marker: var(--token-color-brand-strong);
+  --token-color-danger: #ef4444;
+  --token-color-warning: #c2410c;
+  --token-color-warning-soft: #fff7ed;
+  --token-color-warning-strong: #92400e;
+  --token-color-success: #16a34a;
+  --token-color-success-soft: #dcfce7;
+  --token-color-success-strong: #166534;
+  --token-color-danger-soft: #fee2e2;
+  --token-color-danger-strong: #b42318;
+  --token-color-diff-added-bg: #dcfce7;
+  --token-color-diff-removed-bg: #fee2e2;
+  /* Terminal / raw-log surface (connection test logs, etc.) */
+  --token-color-terminal-bg: #020617;
+  --token-color-terminal-fg: #f1f5f9;
+  --token-color-terminal-muted: #94a3b8;
+  --token-radius-xs: 2px;
+  --token-radius-sm: 5px;
+  --token-radius-md: 8px;
+  --token-radius-lg: 10px;
+  --token-radius-xl: 12px;
+  --token-radius-pill: 9999px;
+  --token-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+  /* Design System 02: desktop min readable width. Shell locks here;
+     below-threshold viewports scroll horizontally instead of compressing. */
+  --layout-min-readable-width: 1200px;
+  /* Status / info semantic (StatusPill tone=info) */
+  --token-color-info: #3c83f6;
+  --token-color-info-soft: #eff6ff;
+  --token-color-info-strong: #1e40af;
+  /* Overlay / stacking ladder (REQ-0123 Batch D) */
+  --z-sticky: 10;
+  --z-dropdown: 20;
+  --z-dock: 30;
+  --z-overlay: 40;
+  --z-drawer: 50;
+  --z-modal: 60;
+  --z-popover: 70;
+  --z-toast: 80;
+}
+
+
+*{box-sizing:border-box}body{--ink:var(--token-color-primary);--muted:var(--token-color-fg-muted);--edge:var(--token-color-border-default);--dim:var(--token-color-bg-subtle);--accent:var(--token-color-accent);--brand:var(--token-color-brand-strong);--pale:var(--token-color-brand-soft);color:var(--ink);font:14px/1.5 "PingFang SC","Microsoft YaHei",sans-serif;margin:0;min-width:1200px;font-variant-numeric:tabular-nums}svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}button,input,select{font:inherit;color:inherit;background:white;border:1px solid var(--edge);padding:6px 11px;border-radius:6px;min-height:34px}button,.row,summary,select{cursor:pointer}button{display:inline-flex;align-items:center;gap:7px;justify-content:center;white-space:nowrap}button:hover,summary:hover,.row:hover{background:var(--dim)}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button:disabled{opacity:.6;cursor:default}button.dark{background:var(--ink);color:white;border-color:var(--ink)}button.dark:hover{background:var(--token-color-fg-default)}button.link{min-height:24px;color:var(--accent);padding:0;border:none;background:none;font-size:13px}button.link:hover{text-decoration:underline}button.plain{border:none;background:none;padding:0;min-height:0}h1,h2,h3,p{margin:0}h1{font-size:16px}h2{font-size:15px}h3{font-size:14px}small,.minor{font-size:12px;color:var(--muted)}p{color:var(--muted);font-size:13px;line-height:1.65}strong,b,h1,h2,h3{font-weight:600}code,.mono{font:12px/1.6 "SFMono-Regular",Menlo,monospace;overflow-wrap:anywhere}.flex,.split,summary{display:flex;align-items:center;gap:10px}.split{justify-content:space-between}.right{margin-left:auto}.col{display:grid;align-content:start;gap:14px}.wrap{flex-wrap:wrap}.muted{color:var(--muted)}.pad{padding:16px 18px}.tight{gap:6px}.hair{border-bottom:1px solid var(--edge)}.pill{display:inline-flex;align-items:center;gap:5px;border-radius:5px;padding:3px 7px;font-size:12px;white-space:nowrap}.pill svg{width:13px;height:13px}.ok{background:var(--token-color-success-soft);color:var(--token-color-success-strong)}.fail{background:var(--token-color-danger-soft);color:var(--token-color-danger-strong)}.warn{background:var(--token-color-warning-soft);color:var(--token-color-warning-strong)}.off{background:var(--token-color-bg-muted);color:var(--muted)}.info{background:var(--token-color-info-soft);color:var(--token-color-info-strong)}
+aside{position:fixed;top:0;left:0;bottom:0;width:248px;background:white;border-right:1px solid var(--edge);padding:16px 12px;display:flex;flex-direction:column;gap:14px}.brand{text-align:left;justify-content:start;border:none}.brand b{font-size:16px}.brand small{display:block;letter-spacing:1.1px}.logo{background:var(--pale);color:var(--brand);font-weight:600;font-size:18px;border-radius:8px;width:36px;text-align:center;line-height:36px}nav{flex:1;overflow:auto;scrollbar-width:thin}summary{list-style:none;min-height:34px;font-weight:600;font-size:14px;color:var(--muted);padding:6px 12px;border-radius:6px}summary::-webkit-details-marker{display:none}details[open] summary>svg:last-child{transform:rotate(90deg)}details{margin-bottom:10px}nav button{margin:2px 0 0 16px;justify-content:start;gap:10px;width:calc(100% - 16px);min-height:36px;border:none}nav button.active{box-shadow:inset 3px 0 var(--brand);background:var(--pale);font-weight:600}nav button:hover{background:var(--token-color-bg-muted)}.foot{border-top:1px solid var(--edge);padding:12px 6px 0}.foot button{width:100%}.find{position:relative;display:flex;align-items:center}.find svg{position:absolute;left:10px;color:var(--muted)}.find input{width:100%;padding-left:34px;font-size:13px}.find kbd{position:absolute;right:10px;font-size:12px;color:var(--muted)}
+main{margin-left:248px;padding:26px 32px 36px;display:grid;gap:18px}.bar{font-size:12px;color:var(--muted);padding-bottom:14px;border-bottom:1px solid var(--edge)}.bar select{min-height:29px;padding:3px 6px;font-size:12px}.box{border:1px solid var(--edge);border-radius:10px;background:white;overflow:hidden;box-shadow:var(--token-shadow-card)}.stats{display:grid;grid-template-columns:repeat(4,1fr)}.stats>*{padding:14px 18px;text-align:left;display:grid;gap:5px;justify-content:stretch;border-radius:0;border:none;border-left:1px solid var(--edge);min-width:0}.stats>*:first-child{border:0}.num{font-size:23px;font-weight:600;line-height:1.3}.stats .picked{box-shadow:inset 0 -2px var(--brand);background:var(--dim)}.toolbar{padding:13px 16px;flex-wrap:wrap}.toolbar select,.toolbar button{font-size:13px}.toolbar .find{width:clamp(260px,26vw,370px)}.grid{display:grid;grid-template-columns:var(--grid);column-gap:12px;padding:11px 16px;align-items:center;font-size:12px;border-top:1px solid var(--edge);min-height:52px}.grid.head{color:var(--muted);background:var(--dim);min-height:38px;padding-block:9px;font-weight:500}.grid>*{min-width:0;overflow-wrap:anywhere}.grid .name{display:block;font-size:13px;font-weight:600}.selected{background:var(--token-color-info-soft);box-shadow:inset 3px 0 var(--accent)}.runs{--grid:1.5fr 1fr 1fr 1.35fr 1fr 1.2fr 68px}.products{--grid:1.45fr .86fr 1.05fr 1fr 1.2fr 1fr 64px}.line{height:5px;background:var(--edge);border-radius:4px;width:64px;display:inline-block;overflow:hidden}.line i{display:block;height:100%;border-radius:4px;background:var(--accent)}.splitpane{display:grid;grid-template-columns:minmax(324px,38%) minmax(0,1fr)}.splitpane>section+section{border-left:1px solid var(--edge)}.task{border:none;width:100%;border-radius:0;display:grid;grid-template-columns:18px 1fr auto;text-align:left;gap:9px;padding:10px 16px;font-size:13px}.task.on{background:var(--dim);box-shadow:inset 3px 0 var(--ink);font-weight:600}.terminal{padding:14px 16px;background:var(--token-color-terminal-bg);color:var(--token-color-terminal-fg);border-radius:7px;display:grid;gap:9px;align-content:start;min-height:144px;font:12px/1.65 Menlo,monospace;overflow-wrap:anywhere}.terminal span{color:var(--token-color-terminal-muted)}.terminal b{color:var(--token-color-danger-soft)}.notice{display:flex;align-items:flex-start;gap:10px;font-size:13px;padding:12px 16px;border-radius:8px}.notice svg{margin-top:2px}.empty{text-align:center;padding:38px 20px;display:grid;gap:12px;justify-items:center}.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}.arrow{color:var(--muted);flex:none}.node{background:var(--dim);border:1px solid var(--edge);border-radius:7px;flex:1;min-width:0;padding:14px}.evt{display:grid;grid-template-columns:130px 18px 110px minmax(180px,1fr) 126px;gap:12px;align-items:start;padding:11px 0;font-size:13px;position:relative}.evt:not(:last-child):before{content:'';position:absolute;top:30px;bottom:-9px;left:149px;border-left:1px solid var(--edge)}.evt>svg{margin-top:2px;color:var(--muted)}.evt button{justify-self:end}dialog{border:none;padding:0;border-radius:12px;width:600px;color:var(--ink);box-shadow:0 20px 80px #0002}dialog::backdrop{background:#03071152}dialog .pad{padding:20px}label{font-size:13px}input[type=checkbox]{min-height:0;accent-color:var(--accent)}.dl{display:grid;grid-template-columns:112px 1fr;gap:12px;font-size:13px}.dl span:nth-child(odd){color:var(--muted)}.hint{font-size:12px;color:var(--muted);line-height:1.6}.soft{background:var(--dim)}.grow{flex:1}.rightLink{color:var(--accent)}.statusIcon{display:flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%}.dot{width:7px;height:7px;border-radius:50%;background:var(--token-color-success);display:inline-block}.stamp{font-size:12px;color:var(--muted);padding:0 4px}.mono b{font-weight:500}
+</style>
+<body class="notranslate"><svg aria-hidden="true" style="display:none"><symbol id="iLayoutDashboard" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></symbol><symbol id="iDatabase" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5V19A9 3 0 0 0 21 19V5"></path><path d="M3 12A9 3 0 0 0 21 12"></path></symbol><symbol id="iLayers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path></symbol><symbol id="iShare2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"></line><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"></line></symbol><symbol id="iRocket" viewBox="0 0 24 24"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"></path><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"></path><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"></path><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"></path></symbol><symbol id="iChartNoAxesCombined" viewBox="0 0 24 24"><path d="M12 16v5"></path><path d="M16 14.639V21"></path><path d="M20 10.656V21"></path><path d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15"></path><path d="M4 18.463V21"></path><path d="M8 14.656V21"></path></symbol><symbol id="iShieldCheck" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></symbol><symbol id="iSettings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></symbol><symbol id="iRadio" viewBox="0 0 24 24"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"></path><path d="M19.075 4.933a10 10 0 0 1 0 14.134"></path><path d="M4.925 19.067a10 10 0 0 1 0-14.134"></path><path d="M7.753 16.239a6 6 0 0 1 0-8.478"></path><circle cx="12" cy="12" r="2"></circle></symbol><symbol id="iGauge" viewBox="0 0 24 24"><path d="m12 14 4-4"></path><path d="M3.34 19a10 10 0 1 1 17.32 0"></path></symbol><symbol id="iClipboardList" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="M12 11h4"></path><path d="M12 16h4"></path><path d="M8 11h.01"></path><path d="M8 16h.01"></path></symbol><symbol id="iCable" viewBox="0 0 24 24"><path d="M17 19a1 1 0 0 1-1-1v-2a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2a1 1 0 0 1-1 1z"></path><path d="M17 21v-2"></path><path d="M19 14V6.5a1 1 0 0 0-7 0v11a1 1 0 0 1-7 0V10"></path><path d="M21 21v-2"></path><path d="M3 5V3"></path><path d="M4 10a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2a2 2 0 0 1-2 2z"></path><path d="M7 5V3"></path></symbol><symbol id="iTableProperties" viewBox="0 0 24 24"><path d="M15 3v18"></path><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M21 9H3"></path><path d="M21 15H3"></path></symbol><symbol id="iPackage" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"></path><path d="M12 22V12"></path><polyline points="3.29 7 12 12 20.71 7"></polyline><path d="m7.5 4.27 9 5.15"></path></symbol><symbol id="iWorkflow" viewBox="0 0 24 24"><rect width="8" height="8" x="3" y="3" rx="2"></rect><path d="M7 11v4a2 2 0 0 0 2 2h4"></path><rect width="8" height="8" x="13" y="13" rx="2"></rect></symbol><symbol id="iBoxes" viewBox="0 0 24 24"><path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z"></path><path d="m7 16.5-4.74-2.85"></path><path d="m7 16.5 5-3"></path><path d="M7 16.5v5.17"></path><path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z"></path><path d="m17 16.5-5-3"></path><path d="m17 16.5 4.74-2.85"></path><path d="M17 16.5v5.17"></path><path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z"></path><path d="M12 8 7.26 5.15"></path><path d="m12 8 4.74-2.85"></path><path d="M12 13.5V8"></path></symbol><symbol id="iBookOpen" viewBox="0 0 24 24"><path d="M12 5v16"></path><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"></path></symbol><symbol id="iSparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></symbol><symbol id="iTarget" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></symbol><symbol id="iHistory" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></symbol><symbol id="iActivity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"></path></symbol><symbol id="iCircleHelp" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></symbol><symbol id="iShieldAlert" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path></symbol><symbol id="iBot" viewBox="0 0 24 24"><path d="M12 8V4H8"></path><rect width="16" height="12" x="4" y="8" rx="2"></rect><path d="M2 14h2"></path><path d="M20 14h2"></path><path d="M15 13v2"></path><path d="M9 13v2"></path></symbol><symbol id="iKey" viewBox="0 0 24 24"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"></path><path d="m21 2-9.6 9.6"></path><circle cx="7.5" cy="15.5" r="5.5"></circle></symbol><symbol id="iKeyRound" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"></path><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"></circle></symbol><symbol id="iRows3" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M21 9H3"></path><path d="M21 15H3"></path></symbol><symbol id="iScrollText" viewBox="0 0 24 24"><path d="M15 12h-5"></path><path d="M15 8h-5"></path><path d="M19 17V5a2 2 0 0 0-2-2H4"></path><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"></path></symbol><symbol id="iTerminal" viewBox="0 0 24 24"><path d="M12 19h8"></path><path d="m4 17 6-6-6-6"></path></symbol><symbol id="iImage" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path></symbol><symbol id="iUsers" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><path d="M16 3.128a4 4 0 0 1 0 7.744"></path><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><circle cx="9" cy="7" r="4"></circle></symbol><symbol id="iInfo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></symbol><symbol id="iChevronDown" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></symbol><symbol id="iChevronRight" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></symbol><symbol id="iSearch" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></symbol><symbol id="iArrowRight" viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></symbol><symbol id="iArrowLeft" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></symbol><symbol id="iCircleCheck" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></symbol><symbol id="iCircleX" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></symbol><symbol id="iClock3" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6h4"></path></symbol><symbol id="iCircleDashed" viewBox="0 0 24 24"><path d="M10.1 2.182a10 10 0 0 1 3.8 0"></path><path d="M13.9 21.818a10 10 0 0 1-3.8 0"></path><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"></path><path d="M2.182 13.9a10 10 0 0 1 0-3.8"></path><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"></path><path d="M21.818 10.1a10 10 0 0 1 0 3.8"></path><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"></path><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"></path></symbol><symbol id="iCircleAlert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></symbol><symbol id="iCircleDot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="1"></circle></symbol><symbol id="iClipboard" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path></symbol><symbol id="iListFilter" viewBox="0 0 24 24"><path d="M2 5h20"></path><path d="M6 12h12"></path><path d="M9 19h6"></path></symbol><symbol id="iScanLine" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M7 12h10"></path></symbol><symbol id="iCalendarDays" viewBox="0 0 24 24"><path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path><path d="M8 13h.01"></path><path d="M12 13h.01"></path><path d="M16 13h.01"></path><path d="M8 17h.01"></path><path d="M12 17h.01"></path><path d="M16 17h.01"></path></symbol><symbol id="iArrowUpRight" viewBox="0 0 24 24"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></symbol><symbol id="iX" viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></symbol><symbol id="iGitBranch" viewBox="0 0 24 24"><path d="M15 6a9 9 0 0 0-9 9V3"></path><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle></symbol><symbol id="iFilter" viewBox="0 0 24 24"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"></path></symbol><symbol id="iRotateCcw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></symbol><symbol id="iShield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path></symbol><symbol id="iAlertTriangle" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></symbol><symbol id="iLayers3" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path></symbol><symbol id="iSquareTerminal" viewBox="0 0 24 24"><path d="m7 11 2-2-2-2"></path><path d="M11 13h4"></path><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect></symbol><symbol id="iFileText" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></symbol><symbol id="iArrowDownToLine" viewBox="0 0 24 24"><path d="M12 17V3"></path><path d="m6 11 6 6 6-6"></path><path d="M19 21H5"></path></symbol></svg>
+<aside><button class="brand" onclick="go('系统概览')"><span class="logo">L</span><span><b>Lucy WebUI</b><small>可信 Agent 数据层</small></span></button><div id="navsearch"></div><nav></nav><div class="foot col tight"><button onclick="help()">设计说明与菜单清单</button><small class="stamp">离线原型 · 合成数据 · 未连接服务</small></div></aside>
+<main></main><dialog></dialog>
+<script>
+const groups=[["运行状态","LayoutDashboard",[["系统概览","LayoutDashboard","确认系统可用，处理当前待办。","/overview"],["调用监控","Radio","准实时查看 MCP 工具调用量、成败与请求时效。","/ops/calls"],["使用概况","Gauge","查看 Agent、Token、数据表的活跃率，以及 WebUI 页面访问情况。","/admin/usage"],["运维步骤","ClipboardList","按操作号查看进行中、已结束的运维步骤及写入降级。","/admin/ops-steps"]]],["数据接入","Database",[["连接概览","Cable","管理数据库连接、Schema 与 Schema Manifest，并查看连通性和本地目录同步状态。","/connections"],["启用表范围","TableProperties","配置各连接进入语义层的表范围，并审阅保存前变更。","/connections/enabled-tables"]]],["数据加工","Layers",[["数据产品","Package","核对加工、发布和数据水位。",null],["加工运行","Workflow","按运行定位任务、日志与关联事件。",null]]],["业务上下文","Share2",[["语义资产","Boxes","管理表、字段、指标、分群与关联等结构化语义资产。","/catalog"],["业务 Wiki","BookOpen","管理业务口径、指标说明与分析指引等业务文档。","/wiki"],["业务 Skill","Sparkles","查看受治理的业务 Skill 资产及其发布状态与角色授权。","/skills"],["指标清单","Target","管理业务指标定义、计算口径、数据绑定与认证状态。","/metrics"]]],["语义发布","Rocket",[["发布工作台","Rocket","审阅并校验语义与 Wiki 变更，同步索引后使其对 Agent 生效。","/publish/workbench"],["发布记录","History","查看历次语义发布的变更范围、执行结果与操作记录。","/publish/history"]]],["质量评测","ChartNoAxesCombined",[["评测用例","ClipboardList","管理数据问答与语义质量的评测用例及预期结果。","/eval/cases"],["运行历史","Activity","查看评测运行记录、通过率、结果明细与失败诊断。","/eval/runs"],["趋势监控","ChartNoAxesCombined","监控评测通过率、失败集中度与质量漂移趋势。","/eval/monitor"],["现场提问","CircleHelp","审定访问日志里反复出现的业务问法，补问法后收成评测用例。","/eval/field-questions"],["安全评测候选","ShieldAlert","从访问拒绝日志中提取权限与数据隔离场景，审定后转为安全评测用例。","/eval/security-candidates"]]],["访问治理","ShieldCheck",[["Agent","Bot","管理 Agent 身份、角色、Token 及数据访问边界。","/admin/agents"],["Token 凭据","Key","全局查看、签发与定向吊销 Agent 访问凭据。","/admin/tokens"],["角色权限","KeyRound","管理角色的数据库连接、数据表与 MCP 工具授权范围。","/admin/roles"],["行权限视图","Rows3","按表反查角色的行策略与 Agent 的最终行约束。","/admin/row-policies"],["访问关系图","Share2","查看授权路径与实际访问路径的对应关系。","/admin/access-map"],["访问日志","ScrollText","按问询和工具调用追溯 Agent 访问行为、权限裁决与执行耗时。","/admin/audit"],["MCP 调试台","Terminal","检查 Agent 能不能连上，或者能不能查某张表。","/admin/mcp-playground"],["配置审计","ShieldCheck","查看各类配置与内容资产的写入记录、变更内容和操作者。","/admin/config-audit"]]],["系统设置","Settings",[["品牌外观","Image","配置客户 Logo、产品名称与品牌副标题。","/admin/branding"],["登录账户","Users","管理 WebUI 登录账户，并配置所有者或运维角色。","/admin/accounts"],["版本信息","Info","查看产品版本、构建提交和随包 KTX 版本。","/admin/version"]]]], $=s=>document.querySelector(s),main=$('main'),modal=$('dialog'),I=n=>'<svg aria-hidden="true"><use href="#i'+n+'"/></svg>',esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+const prods=[
+ ['区域订单统计','p012','交易分析','订单明细','ads_regional_orders','按区域统计去重订单数。','已发布','12-27 23:00','已超时','运行失败','v6','08:00'],
+ ['渠道收入日报','p017','财务分析','渠道流水','ads_channel_revenue','按结算日和渠道汇总净收入。','待审批','12-28 07:45','正常','检查通过','v3','08:05'],
+ ['库存周转明细','p008','供应链','库存快照','dwd_stock_turnover','核对门店当日可用库存。','已发布','12-28 08:00','正常','运行中','v9','08:15'],
+ ['退货原因分布','p021','售后运营','退货流水','ads_returns','按退货原因归类并汇总。','已发布','未知','未知','运行成功','v2','07:45'],
+ ['门店销售日报','p006','销售运营','销售流水','ads_shop_sales','按自然日汇总各门店销售额。','已发布','12-28 07:30','正常','运行成功','v8','07:35']]
+const runs=[
+ [2,'08:15:00','运行中','构建模型',32,'r_2815','生产'],
+ [1,'08:05:00','成功','检查通过',86,'r_2805','沙箱'],
+ [0,'08:00:00','失败','质量检查',72,'r_2800','生产'],
+ [3,'07:45:00','成功','已完成',44,'r_2745','生产'],
+ [4,'07:35:00','成功','已完成',98,'r_2735','生产'],
+ [0,'08:00:00','成功','已完成',60,'r_2700','生产']]
+const tones={ok:['成功','已发布','正常','运行成功','检查通过','通过'],fail:['失败','运行失败'],warn:['已超时','待审批','待核对'],info:['运行中','已入队']}
+const glyph={ok:'CircleCheck',fail:'CircleX',warn:'CircleAlert',off:'CircleDashed',info:'Clock3'}
+const tone=s=>Object.keys(tones).find(k=>tones[k].includes(s))||'off',pill=s=>'<span class="pill '+tone(s)+'">'+I(glyph[tone(s)])+s+'</span>'
+const btn=(text,fn,c='link')=>'<button class="'+c+'" onclick="'+fn+'">'+text+'</button>',jump=(t,p=t,c='link')=>btn(t,"go('"+p+"')",c), opts=(l,v)=>l.map(s=>'<option '+(v===s?'selected':'')+'>'+s+'</option>').join('')
+let page='加工运行',pid=0,rid=2,task=2,attempt=2,scene='联合部署',role='运维人员',q='',state='全部结果',env='全部环境',windowTime='今天',lastList='',saved={},reviewed=false
+const disconnected=()=>scene==='服务离线',disabled=()=>scene==='模块关闭',observer=()=>role==='产品观察者',admin=()=>role==='治理管理员'
+const runDay=i=>i===5?'12-27':'12-28',num=i=>String(i+1).padStart(2,'0'),key=(i,k)=>k+'_'+prods[i][1],current=i=>runs.findIndex(r=>r[0]===i)
+const menu=()=>groups.filter(a=>a[0]!=='数据加工'||!disabled()).map(([g,ic,items])=>[g,ic,items.filter(([l])=>!observer()||!['配置审计','访问日志','发布工作台','发布记录'].includes(l))]).filter(a=>a[2].length)
+const item=l=>groups.flatMap(a=>a[2]).find(x=>x[0]===l)
+const find=(name,ph,on,v='')=>'<label class="find">'+I('Search')+'<input type="search" id="'+name+'" aria-label="'+ph+'" placeholder="'+ph+'" value="'+esc(v)+'" oncompositionend="'+on+'" oninput="if(!event.isComposing) '+on+'"></label>'
+$('#navsearch').innerHTML=find('navq','搜索页面和导航入口','nav(this.value)')
+function nav(s=''){
+ let active=page==='运行详情'?'加工运行':page==='产品详情'?'数据产品':page
+ const open=[...document.querySelectorAll('nav details[open]')].map(x=>x.dataset.name)
+ $('nav').innerHTML=menu().map(([g,icon,rows])=>{
+ let list=rows.filter(([t])=>t.toLowerCase().includes(s.toLowerCase())||g.includes(s))
+ if(!list.length)return ''
+ return '<details data-name="'+g+'" '+(s||open.includes(g)||!open.length&&['运行状态','数据加工','语义发布'].includes(g)||list.some(a=>a[0]===active)?'open':'')+'><summary>'+I(icon)+g+'<span class="right"></span>'+I('ChevronRight')+'</summary>'+list.map(([l,n])=>jump(I(n)+l,l,l===active?'active':'')).join('')+'</details>'}).join('')||'<p class="pad">没有匹配的菜单</p>'
+}
+function dialog(title,content){modal.innerHTML='<div class="split pad hair"><h2>'+title+'</h2><button aria-label="关闭" onclick="modal.close()">'+I('X')+'</button></div><div class="pad col">'+content+'</div>';modal.showModal()}
+function help(){dialog('融合设计 · 供评审','<p>原有 7 组 28 项保留。拟在「数据接入」之后增加「数据加工」，下设「数据产品」「加工运行」。无新增分页标签。侧栏中未改动的页面仅展示职责说明。</p><h3>试试这三条路径</h3>'+btn('刷新失败 → 质量检查 → 第 2 次尝试',"modal.close();reset();detail(2)",'')+btn('待审批产品 → 核对权限（治理管理员）',"modal.close();reset();role='治理管理员';product(1)",'')+btn('关闭加工模块 → 回到既有功能',"modal.close();changeScene('模块关闭')",'')+'<p>页顶可切换角色或服务状态。所有事件均为模拟，角色切换只用于比较视图。原型不发送请求，不更改权限或调度。</p>')}
+function reset(){scene='联合部署';role='运维人员';reviewed=false;pid=0;rid=2;clearFilters()}
+function clearFilters(){q='';env='全部环境';windowTime='今天';state='全部结果';saved={}}
+function changeScene(s){scene=s;reviewed=false;clearFilters();if(disabled())go('系统概览');else render()}
+function changeRole(s){role=s;reviewed=false;clearFilters();$('nav').innerHTML='';if(observer()&&['配置审计','访问日志','发布工作台','发布记录'].includes(page))page=disabled()?'系统概览':'数据产品';render()}
+function go(s){if(s==='发布工作台'&&!disabled())pid=1;if(modal.open)modal.close();if(s!==page&&!['产品详情','运行详情'].includes(s))clearFilters();page=s;if(s!=='发布工作台')reviewed=false;render();scrollTo(0,0)}
+function product(i){pid=i;go('产品详情')}
+function detail(i){rid=i;pid=runs[i][0];task=i===2?2:i===0?1:3;attempt=i===2?2:1;go('运行详情')}
+function back(){if(saved.p){page=saved.p;q=saved.q;state=saved.state;env=saved.env;windowTime=saved.w;render();scrollTo(0,0)}else go(page==='产品详情'?'数据产品':'加工运行')}
+function openList(i){go('加工运行');q=prods[i][1];windowTime='近两天';render()}
+const hd=(t,d,a='')=>'<div class="split"><div class="col tight"><h1>'+t+'</h1><p>'+d+'</p></div><div class="flex">'+a+'</div></div>'
+const box=(t,b,a='')=>'<div class="box"><div class="split hair pad"><h2>'+t+'</h2>'+a+'</div>'+b+'</div>'
+const msg=(s,c='warn')=>'<div class="notice '+c+'">'+I('CircleAlert')+'<div>'+s+'</div></div>'
+function bar(){
+ let group=page==='运行详情'||page==='产品详情'?'数据加工':groups.find(a=>a[2].some(x=>x[0]===page))?.[0]
+ return '<div class="split bar"><div class="flex">'+group+I('ChevronRight')+page+'</div><div class="flex"><span>设计预览 · 模拟数据</span><select aria-label="预览角色" onchange="changeRole(this.value)">'+opts(['运维人员','治理管理员','产品观察者'],role)+'</select><select aria-label="部署场景" onchange="changeScene(this.value)">'+opts(['联合部署','服务离线','日志过期','模块关闭'],scene)+'</select>'+btn(I('RotateCcw')+' 重置',"reset();go('加工运行')",'')+'</div></div>'
+}
+function grid(cls,cols,rows){return '<div class="'+cls+'" role="table"><div role="row" class="grid head">'+cols.map(s=>'<span role="columnheader">'+s+'</span>').join('')+'</div>'+rows+'</div>'}
+const row=(a,fn='')=>'<div role="row" class="grid '+(fn?'row':'')+'" '+(fn?'onclick="'+fn+'"':'')+'>'+a.map(s=>'<div role="cell">'+s+'</div>').join('')+'</div>'
+const sel=(l,v,fn)=>'<select aria-label="'+l[0]+'" onchange="'+fn+'">'+opts(l,v)+'</select>'
+function match(i,r){
+ let p=prods[i];return [p[0],p[1],p[2],p[4],...(observer()?[]:[key(i,'ho'),key(i,'job'),key(i,'stg')]),p[10],...(r?[r[5],'tr_'+r[5]]:[])].join(' ').toLowerCase().includes(q.trim().toLowerCase())
+}
+function choose(s){state=s;render()}
+function listing(){
+ const prod=page==='数据产品',filters=prod?['全部产品','已发布','待审批','已超时']:['全部结果','成功','运行中','失败']
+ if(!filters.includes(state))state=filters[0]
+ const base=(prod?prods:runs).map((r,i)=>i).filter(i=>prod?match(i):match(runs[i][0],runs[i])&&(windowTime==='近两天'||i!==5)&&(env==='全部环境'||runs[i][6]===env))
+ const list=s=>base.filter(i=>s===filters[0]||(prod?[prods[i][6],prods[i][8]].includes(s):runs[i][2]===s))
+ const result=list(state)
+ saved={p:page,q,state,env,w:windowTime}
+ let top=hd(page,prod?'核对产品口径、消费权限和数据更新情况。':'查看每次执行的结果，定位失败步骤和任务日志。','<small>12-28 08:15:32 更新 · 北京时间</small>'+jump(prod?'查看加工运行':'查看数据产品',prod?'加工运行':'数据产品',''))
+ if(disconnected())return top+msg('加工服务不可达。运行历史和日志暂不可用，已发布资产仍可按原权限查询。')+empty('没有可用的实时证据',btn('模拟恢复读取',"changeScene('联合部署')",'')+(observer()?'':jump('查看发布记录','发布记录','')))
+ let stats='<section class="stats box">'+filters.map((s,i)=>btn('<span class="split"><span class="muted">'+s+'</span><span class="statusIcon '+tone(s)+'">'+I(i?glyph[tone(s)]:(prod?'Package':'Workflow'))+'</span></span><b class="num">'+list(s).length+'</b>',"choose('"+s+"')",state===s?'picked':'')).join('')+'</section>'
+ let tool='<div class="flex toolbar">'+find('query',observer()?'搜索产品或团队':prod?'搜索产品、团队或交接单号':'搜索产品、运行、交接单或追踪号','search(this)',q)+(prod?'':sel(['全部环境','生产','沙箱'],env,'env=this.value;render()')+sel(['今天','近两天'],windowTime,'windowTime=this.value;render()'))+btn('清空筛选','clearFilters();render()','link')+'<small class="right">共 '+result.length+' 条</small></div>'
+ let rows=result.map(i=>{
+ if(prod){let p=prods[i];return row(['<b class="name">'+p[0]+'</b><code class="muted">'+p[1]+'</code>',p[2],pill(p[9]),pill(p[6]),p[7],pill(p[8]),btn('详情 '+I('ChevronRight'),'event.stopPropagation();product('+i+')')],'product('+i+')')}
+ let [j,time,s,step,d,id,e]=runs[i];let p=prods[j]
+ return row(['<b class="name">'+p[0]+'</b><code class="muted">'+p[1]+' · '+p[10]+'</code>',time+'<br><small>'+runDay(i)+'</small>',e+'<br><code class="muted">'+id+'</code>','<span class="flex tight"><span class="line"><i style="width:'+d+'%;'+(s==='失败'?'background:var(--token-color-danger)':'')+'"></i></span>'+d+' 秒</span>',pill(s),step,btn('追踪 '+I('ChevronRight'),'event.stopPropagation();detail('+i+')')],'detail('+i+')')}).join('')
+ let table='<section class="box">'+tool+(result.length?grid(prod?'products':'runs',prod?['数据产品','负责团队','最近加工','消费发布','数据截至','时效','操作']:['数据产品 / 版本','开始时间','环境 / 运行','耗时','执行结果','当前步骤','操作'],rows):empty('没有匹配的记录',btn('清空筛选','clearFilters();render()','')) )+'</section>'
+ let callout=prod?['渠道收入日报已送审','核对候选版本与行权限后，再决定是否向指定角色开放。','复核产品','product(1)']:['区域订单统计 · 质量检查失败','本次刷新未更新已发布版本。请核对第 2 次尝试的唯一性检查结果。','定位失败步骤','detail(2)']
+ return top+stats+((result.includes(prod?1:2))?'<div class="split notice '+(prod?'info':'warn')+'"><div class="flex">'+I('CircleAlert')+'<div><b>'+callout[0]+'</b><p>'+callout[1]+'</p></div></div>'+btn(callout[2]+I('ArrowRight'),callout[3],'')+'</div>':'')+table+'<div class="hint">'+(prod?'时效依据可验证的数据水位。已发布仅说明消费权限生效。':'耗时条以 100 秒为满格。运行中的耗时截至本次采集。点击运行记录可查看步骤与关联事件。')+'</div>'
+}
+function empty(t,b){return '<div class="empty">'+I('CircleDashed')+'<h3>'+t+'</h3><div class="flex">'+b+'</div></div>'}
+function search(el){let pos=el.selectionStart;q=el.value;const root=document.createElement('div');root.innerHTML=listing();const keep=el.parentElement;root.querySelector('.find').replaceWith(keep);main.replaceChildren(main.firstElementChild,...root.children);el.focus();el.setSelectionRange(pos,pos)}
+const dl=a=>'<div class="dl">'+a.map(([k,v])=>'<span>'+k+'</span><span>'+v+'</span>').join('')+'</div>'
+const content=b=>'<div class="pad col">'+b+'</div>'
+const headBack=(t,d,links)=>hd('<button aria-label="返回列表" onclick="back()">'+I('ArrowLeft')+'</button>'+'　'+t,d,links)
+function productView(){
+ let p=prods[pid]
+ let h=headBack(p[0],'产品 '+p[1]+'　·　'+p[2]+'　·　'+p[10],btn('查看全部运行','openList('+pid+')','')+(observer()?'':jump(pid===1?'前往发布工作台':'查看发布记录',pid===1?'发布工作台':'发布记录','dark')))
+ if(disconnected())return h+msg('加工来源不可用，请从发布记录核对已生效的消费权限。')
+ let stats='<section class="box stats">'+['最近加工','消费发布','数据截至','数据时效'].map((s,i)=>'<div><small>'+s+'</small><span>'+[pill(p[9]),pill(p[6]),p[7],pill(p[8])][i]+'</span></div>').join('')+'</section>'
+ let flow=[['源表',p[3]],['加工视图',p[4]],['消费资产',pid===1?'待批准后开放':p[0]]].map(([a,b])=>'<div class="node col tight"><small>'+a+'</small><b>'+b+'</b></div>').join('<span class="arrow">'+I('ArrowRight')+'</span>')
+ let hit=current(pid)
+ return h+stats+(pid===0?msg('今天的刷新失败。已发布视图仍可查，使用前请核对数据截至时间。'):pid===1?msg('候选版本已送审，业务角色暂不可见。','info'):'')+box('业务口径与血缘',content('<p>'+p[5]+'</p><div class="flex">'+flow+'</div>'),pid===1?'':jump('查看语义资产','语义资产'))+'<div class="two">'+box('加工与调度',content(dl([['交接单',observer()?'需审计权限':key(pid,'ho')],['检查结果',pill(pid===0?'失败':pid===2?'检查中':'通过')],['运行计划',pid===1?'沙箱 · 未启用调度':'每天 '+p[11]+'（北京时间）'],['最近一次运行',btn(runs[hit][5]+' · 查看步骤与日志','detail('+hit+')')]])))+box('发布与消费',content(dl([['发布批次',observer()?'需审计权限':key(pid,'stg')],['角色范围',observer()?'需审计权限':pid===1?'待确认':'分析师'],['行权限键',observer()?'需审计权限':'区域编码'],['权限记录',observer()?'需审计权限':jump('查看配置审计','配置审计')]])))+'</div>'
+}
+function events(list){return content(list.map(([t,src,text,act])=>'<div class="evt"><code class="muted">'+t+'</code>'+I('CircleDot')+'<b>'+src+'</b><span>'+text+'</span>'+act+'</div>').join(''))}
+function copyTrace(button){
+const text='tr_'+runs[rid][5]
+navigator.clipboard?.writeText(text).then(()=>button.textContent='已复制').catch(()=>button.textContent='请选中编号复制')
+if(!navigator.clipboard)button.textContent='请选中编号复制'
+}
+function trail(){
+ if(observer())return box('关联事件',content('<p>仅展示当前产品的加工摘要。问询和审批事件需要对应的审计权限。</p>'))
+ let p=prods[pid],r=runs[rid],first=pid===1
+ let a=[['12-26 09:00','问数服务','移交 '+key(pid,'ho'),jump('访问日志')],['12-26 09:01','加工服务','接收 '+key(pid,'job')+'，关联 '+p[1],btn('产品详情','product('+pid+')')]]
+ if(!first)a.push(['12-26 15:40','发布工作台',key(pid,'stg')+' 已批准 · '+p[10],jump('配置审计')])
+ a.push([runDay(rid)+' '+r[1].slice(0,5),'加工服务',r[5]+' · '+r[6]+' · '+r[2],btn('步骤与日志',"$('#steps').scrollIntoView({block:'center'})")])
+ if(first)a.push(['12-28 08:08','发布工作台','接收沙箱候选 · 尚未授权',jump('查看批次','发布工作台')])
+ return box('关联事件',events(a),'<small>按交接、产品和版本关联 · 各事件按来源时间显示</small>')
+}
+function filterLevel(v){
+const all=[...document.querySelectorAll('.terminal>div')]
+all.forEach(el=>el.hidden=v==='仅警告与错误'&&!/ERROR|WARN/.test(el.textContent))
+$('#nohit').hidden=!all.every(el=>el.hidden)
+}
+function steps(){
+ const r=runs[rid],p=prods[pid],failed=rid===2,busy=rid===0
+ let labels=['读取输入','构建模型','质量检查',pid===1?'生成验收摘要':'更新成品'],status=failed?['成功','成功','失败','未执行']:busy?['成功','运行中','未执行','未执行']:['成功','成功','成功','成功']
+ const retry=failed&&task===2
+ let left=labels.map((label,i)=>btn('<span class="statusIcon '+tone(status[i])+'">'+I(glyph[tone(status[i])])+'</span><span>'+num(i)+'　'+label+(failed&&i===2?' · 2 次':'')+'</span><small>'+status[i]+'</small>','task='+i+';attempt='+(failed&&i===2?2:1)+';render()',task===i?'task on':'task')).join('')
+ let what=['输入范围核验完成',busy?'构建中，等待运行结果':'模型构建完成',retry?(attempt===1?'检查超时，已安排第 2 次尝试':'区域编码存在重复，唯一性检查失败'):'质量检查通过',pid===1?'已生成验收摘要':'成品更新完成'][task]
+ let taskid=['read','build',pid===0?'unique_region':'quality_check','finish'][task]
+ const at=f=>new Date(Date.parse('2026-12-28T'+r[1]+'Z')+Math.floor(r[4]*f)*1000).toISOString().slice(11,19)
+ const begin=at(retry?(attempt===1?0.5:0.8):task/4),end=at(retry?(attempt===1?0.75:1):busy&&task===1?1:(task+1)/4)
+ let logs=observer()||admin()?msg('当前角色可查看结果摘要，无任务日志读取权限。请联系该产品运维人员，提供运行号 '+r[5]+'。','off'):status[task]==='未执行'?msg('上游步骤未完成，本步骤未执行，无执行日志。','off'):scene==='日志过期'?msg('任务日志已过保留期。运行摘要和审计记录仍可按权限查看。','warn'):
+ '<div class="terminal"><div><span>'+begin+'　INFO　</span> '+r[5]+' / '+taskid+' / attempt '+attempt+'</div><div><span>'+begin+'　INFO　</span> '+p[1]+' · '+p[10]+' · '+labels[task]+'开始</div><div><span>'+end+'　</span>'+(retry?'<b>ERROR　'+(attempt===1?'CHECK_TIMEOUT':'KEY_NOT_UNIQUE')+'　'+what+'</b>':'<span>INFO　</span>'+what)+'</div>'+(retry&&attempt===2?'<div><span>'+end+'　WARN　</span> 后续步骤已跳过，保留上次成品</div>':'')+'</div>'
+ if(logs.startsWith('<div class="terminal">'))logs='<div class="split"><small>北京时间 · 纯文本</small>'+sel(['全部级别','仅警告与错误'],'全部级别','filterLevel(this.value)')+'</div>'+logs+'<p id="nohit" hidden>这个步骤没有警告或错误。</p>'
+ return '<div class="box" id="steps"><div class="split pad hair"><h2>步骤与任务日志</h2><small>仅查看 · 日志内容已脱敏</small></div><div class="splitpane"><section style="padding-block:10px">'+left+'</section><section class="col pad"><div class="split"><h3>'+labels[task]+'　<code>'+taskid+'</code></h3>'+(retry?sel(['第 1 次尝试','第 2 次尝试'],'第 '+attempt+' 次尝试','attempt=this.selectedIndex+1;render()'):'<small>'+status[task]+'</small>')+'</div>'+logs+(retry?'<p>'+(attempt===1?'下一步可切换到第 2 次尝试，核对最终结果。':'建议核对区域维表的关联键与去重规则。后续刷新由加工负责人处理。')+'</p>':'')+'</section></div></div>'
+}
+function runView(){
+ let p=prods[pid],r=runs[rid]
+ let h=headBack(p[0]+'　'+pill(r[2]),p[1]+'　/　'+p[10]+'　/　'+r[5]+'　·　'+r[6]+'　·　'+runDay(rid)+' '+r[1]+'　·　耗时 '+r[4]+' 秒',btn('查看产品','product('+pid+')','')+btn('关联事件',"$('#trail').scrollIntoView({block:'center'})",'dark'))
+ if(disconnected())return h+msg('无法读取运行记录。请稍后重试，或前往发布记录核对消费状态。')+(observer()?'':jump('发布记录'))
+ return h+(rid===2?msg('质量检查失败，未更新成品。业务用户仍可按原权限查询上次成功版本。'):'')+steps()+'<section id="trail">'+trail()+'</section><div class="flex"><small>本次追踪号　<code>tr_'+r[5]+'</code></small>'+btn('复制编号','copyTrace(this)')+'<small>关联事件可能来自其他请求，按来源分别授权。</small></div>'
+}
+function publish(){
+ let h=hd('发布工作台','加工成品与手动语义变更共用审批入口。此处聚焦新增区域。',jump('发布记录','发布记录',''))
+ if(disabled())return h+msg('加工模块已关闭，手动发布仍可用。','off')
+ if(observer())return h+msg('当前角色无审批权限，请联系治理管理员。','off')
+ return h+(disconnected()?msg('外部检查证据暂不可核验，暂停该批次的复核。其他语义变更仍可处理。'):'')+box('待发布变更 · 渠道收入日报',content('<div class="flex">'+pill('待审批')+'<code>stg_p017　·　p017　·　v3</code></div><div class="two">'+dl([['来源','渠道流水 → ads_channel_revenue'],['提交主体','加工发布服务'],['候选证据',disconnected()?'来源不可用':btn('沙箱检查通过 · 查看运行','detail(1)')],['行权限键','区域编码 · 保留']])+dl([['影响范围','新增 1 个视图'],['当前开放角色','无'],['建议角色','财务分析师'],['数据截至',disconnected()?'未知':'12-28 07:45']])+'</div>'+msg('审批只控制指定角色的消费访问。沙箱通过不代表生产版本已激活。','info')+(admin()&&!disconnected()?'<label class="flex"><input type="checkbox" onchange="reviewed=this.checked;document.getElementById(\'review\').disabled=!reviewed" '+(reviewed?'checked':'')+'> 已核对来源、行权限键及财务分析师的授权范围</label><div><button class="dark" id="review" '+(reviewed?'':'disabled')+' onclick="simulate()">预览审批影响</button></div>':'<p>仅治理管理员在证据齐备时可复核。此预览不执行审批。</p>')),btn('查看产品','product(1)'))
+}
+function simulate(){dialog('审批影响预览','<p>批次 stg_p017 · 新增视图 ads_channel_revenue。仅拟向财务分析师开放，按区域编码应用行权限。生效前仍需核对物理视图及正式版本。</p>'+msg('此原型不会发送审批、改变权限或启用调度。','info')+btn('返回复核','modal.close()','dark'))}
+function existing(){
+ let it=item(page),h=hd(page,it[2]||'保留现有功能。','<code class="muted">'+it[3]+'</code>')
+ let p=prods[pid],r=runs[current(pid)]
+ let a={'访问日志':['移交与访问裁决','移交上下文','交接单 '+key(pid,'ho')+' · 允许 · 312 ms','访问日志按问询记录工具使用与权限裁决。加工失败详情在运行内查看。'],'配置审计':['送审与授权变更','提交主体 · 加工发布服务',key(pid,'stg')+(pid===1?' · 等待审批':' · 复核人 · 治理管理员 · 分析师'),'凭身份与批次复核授权变化，审批回执缺失时单独标记。'],'发布记录':['消费发布记录','视图 '+p[4],key(pid,'stg')+' · '+p[6],'仅表示消费侧发布状态，实际调度结果见加工运行。'],'语义资产':['加工来源',p[4],p[0]+' · 数据截至 '+p[7],'源表和字段仅在获权后展示。'],'调用监控':['接口摘要','加工服务 · 状态查询','一次成功的查询可能返回失败的运行。','调用耗时与任务耗时分列。'],'运维步骤':['本地操作','消费侧重载','按本地操作号查步骤，关联到批次和产品。','外部任务的每次尝试保留在加工运行。'],'系统概览':['数据加工','加工服务','5 个产品 · 1 次失败 · 1 个待审批','最近更新 12-28 08:15:32 · 北京时间'],'连接概览':['加工能力','订单库','已配置只读来源','连接可用性与成品水位分别展示。']}[page]
+ if(!a||disabled())return h+msg('保留原页面。此原型仅展示融合涉及的区域。'+(disabled()?'加工入口已隐藏，已有问数、手动发布及历史审计仍保留。':''),'off')
+ if(observer()&&!['系统概览','语义资产'].includes(page))return h+msg('当前预览角色无此页面的查看权限。','off')
+ if(disconnected()&&!['访问日志','配置审计','发布记录','运维步骤'].includes(page))return h+msg('加工状态未知，来源暂不可用。已发布资产和原有功能可继续使用。')
+ return h+box(a[0],content('<b>'+a[1]+'</b><p>'+a[2]+'</p><p>'+a[3]+'</p><div class="flex">'+(page==='系统概览'?jump('查看加工运行','加工运行',''):btn('查看关联产品','product('+pid+')',''))+(page==='系统概览'?(observer()?'':jump('发布工作台','发布工作台')):btn('查看关联运行','openList('+pid+')'))+'</div>'))+'<small>仅展示本次设计涉及的关联信息。原页面其他功能保留。</small>'
+}
+function render(){
+ $('#navq').value='';nav()
+ main.innerHTML=bar()+(['加工运行','数据产品'].includes(page)?listing():page==='产品详情'?productView():page==='运行详情'?runView():page==='发布工作台'?publish():existing())
+ document.title=page+' · Lucy WebUI 设计预览'
+}
+render()
+</script></body></html>

@@ -1,0 +1,1430 @@
+{
+  "burst": {
+    "workers": 8,
+    "seconds": 16.594406875,
+    "total": 32,
+    "status": {
+      "200": 30,
+      "429": 1,
+      "503": 1
+    },
+    "errors": {
+      "SOURCE_UNAVAILABLE": 1
+    },
+    "agg": [
+      {
+        "path": "/scope",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products/p012",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/system",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800/tasks/unique_region/attempts/2/logs",
+        "n": 32,
+        "status": {
+          "200": 30,
+          "429": 1,
+          "503": 1
+        },
+        "p50": 505,
+        "p95": 1178,
+        "p99": 1342,
+        "max": 1342,
+        "failed": 1,
+        "over": 0
+      },
+      {
+        "path": "/products/p001",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      }
+    ]
+  },
+  "sustained": {
+    "workers": 4,
+    "seconds": 182.70865787499997,
+    "total": 1010,
+    "status": {
+      "200": 868,
+      "404": 125,
+      "503": 17
+    },
+    "errors": {
+      "SOURCE_UNAVAILABLE": 17
+    },
+    "agg": [
+      {
+        "path": "/scope",
+        "n": 126,
+        "status": {
+          "200": 123,
+          "503": 3
+        },
+        "p50": 154,
+        "p95": 669,
+        "p99": 1258,
+        "max": 1579,
+        "failed": 3,
+        "over": 3
+      },
+      {
+        "path": "/products",
+        "n": 127,
+        "status": {
+          "200": 125,
+          "503": 2
+        },
+        "p50": 346,
+        "p95": 1836,
+        "p99": 2923,
+        "max": 3018,
+        "failed": 2,
+        "over": 0
+      },
+      {
+        "path": "/runs",
+        "n": 127,
+        "status": {
+          "200": 125,
+          "503": 2
+        },
+        "p50": 401,
+        "p95": 1417,
+        "p99": 2791,
+        "max": 3545,
+        "failed": 2,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800",
+        "n": 128,
+        "status": {
+          "200": 125,
+          "503": 3
+        },
+        "p50": 417,
+        "p95": 1558,
+        "p99": 2413,
+        "max": 4085,
+        "failed": 3,
+        "over": 1
+      },
+      {
+        "path": "/products/p012",
+        "n": 127,
+        "status": {
+          "200": 124,
+          "503": 3
+        },
+        "p50": 454,
+        "p95": 2034,
+        "p99": 2412,
+        "max": 3985,
+        "failed": 3,
+        "over": 0
+      },
+      {
+        "path": "/system",
+        "n": 125,
+        "status": {
+          "200": 125
+        },
+        "p50": 394,
+        "p95": 1707,
+        "p99": 2223,
+        "max": 2695,
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800/tasks/unique_region/attempts/2/logs",
+        "n": 125,
+        "status": {
+          "200": 121,
+          "503": 4
+        },
+        "p50": 623,
+        "p95": 1922,
+        "p99": 3260,
+        "max": 3819,
+        "failed": 4,
+        "over": 0
+      },
+      {
+        "path": "/products/p001",
+        "n": 125,
+        "status": {
+          "404": 125
+        },
+        "p50": 149,
+        "p95": 650,
+        "p99": 1148,
+        "max": 1212,
+        "failed": 0,
+        "over": 0
+      }
+    ]
+  },
+  "burst2": {
+    "workers": 8,
+    "seconds": 17.93983575,
+    "total": 32,
+    "status": {
+      "200": 10,
+      "503": 22
+    },
+    "errors": {
+      "SOURCE_UNAVAILABLE": 22
+    },
+    "agg": [
+      {
+        "path": "/scope",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products/p012",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/system",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800/tasks/unique_region/attempts/2/logs",
+        "n": 32,
+        "status": {
+          "200": 10,
+          "503": 22
+        },
+        "p50": 855,
+        "p95": 1619,
+        "p99": 1747,
+        "max": 1747,
+        "failed": 22,
+        "over": 0
+      },
+      {
+        "path": "/products/p001",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      }
+    ]
+  },
+  "sustained2": {
+    "workers": 4,
+    "seconds": 180.915876041,
+    "total": 977,
+    "status": {
+      "200": 718,
+      "403": 31,
+      "404": 102,
+      "503": 126
+    },
+    "errors": {
+      "OBSERVATION_DISABLED": 31,
+      "SOURCE_UNAVAILABLE": 126
+    },
+    "agg": [
+      {
+        "path": "/scope",
+        "n": 123,
+        "status": {
+          "200": 107,
+          "403": 1,
+          "503": 15
+        },
+        "p50": 118,
+        "p95": 1060,
+        "p99": 2079,
+        "max": 2109,
+        "failed": 16,
+        "over": 12
+      },
+      {
+        "path": "/products",
+        "n": 121,
+        "status": {
+          "200": 103,
+          "403": 5,
+          "503": 13
+        },
+        "p50": 350,
+        "p95": 1863,
+        "p99": 4065,
+        "max": 4066,
+        "failed": 18,
+        "over": 2
+      },
+      {
+        "path": "/runs",
+        "n": 122,
+        "status": {
+          "200": 103,
+          "403": 4,
+          "503": 15
+        },
+        "p50": 457,
+        "p95": 2125,
+        "p99": 2976,
+        "max": 3821,
+        "failed": 19,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800",
+        "n": 123,
+        "status": {
+          "200": 100,
+          "403": 9,
+          "503": 14
+        },
+        "p50": 393,
+        "p95": 1854,
+        "p99": 2235,
+        "max": 4122,
+        "failed": 23,
+        "over": 1
+      },
+      {
+        "path": "/products/p012",
+        "n": 122,
+        "status": {
+          "200": 100,
+          "403": 4,
+          "503": 18
+        },
+        "p50": 314,
+        "p95": 2957,
+        "p99": 3526,
+        "max": 3547,
+        "failed": 22,
+        "over": 0
+      },
+      {
+        "path": "/system",
+        "n": 122,
+        "status": {
+          "200": 103,
+          "403": 3,
+          "503": 16
+        },
+        "p50": 345,
+        "p95": 2035,
+        "p99": 2655,
+        "max": 3096,
+        "failed": 19,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800/tasks/unique_region/attempts/2/logs",
+        "n": 122,
+        "status": {
+          "200": 102,
+          "403": 4,
+          "503": 16
+        },
+        "p50": 448,
+        "p95": 2011,
+        "p99": 3099,
+        "max": 4034,
+        "failed": 20,
+        "over": 1
+      },
+      {
+        "path": "/products/p001",
+        "n": 122,
+        "status": {
+          "403": 1,
+          "404": 102,
+          "503": 19
+        },
+        "p50": 105,
+        "p95": 1460,
+        "p99": 2942,
+        "max": 3553,
+        "failed": 20,
+        "over": 0
+      }
+    ]
+  },
+  "burst3": {
+    "workers": 8,
+    "seconds": 14.702741042,
+    "total": 32,
+    "status": {
+      "200": 6,
+      "429": 25,
+      "503": 1
+    },
+    "errors": {
+      "SOURCE_UNAVAILABLE": 1
+    },
+    "agg": [
+      {
+        "path": "/scope",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products/p012",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/system",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800/tasks/unique_region/attempts/2/logs",
+        "n": 32,
+        "status": {
+          "200": 6,
+          "429": 25,
+          "503": 1
+        },
+        "p50": 135,
+        "p95": 683,
+        "p99": 884,
+        "max": 884,
+        "failed": 1,
+        "over": 0
+      },
+      {
+        "path": "/products/p001",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      }
+    ]
+  },
+  "sustained3": {
+    "workers": 4,
+    "seconds": 180.16139595899998,
+    "total": 1938,
+    "status": {
+      "200": 1611,
+      "403": 34,
+      "404": 235,
+      "429": 5,
+      "503": 53
+    },
+    "errors": {
+      "OBSERVATION_DISABLED": 34,
+      "SOURCE_UNAVAILABLE": 53
+    },
+    "agg": [
+      {
+        "path": "/scope",
+        "n": 241,
+        "status": {
+          "200": 236,
+          "403": 2,
+          "503": 3
+        },
+        "p50": 50,
+        "p95": 242,
+        "p99": 1000,
+        "max": 1001,
+        "failed": 5,
+        "over": 2
+      },
+      {
+        "path": "/products",
+        "n": 242,
+        "status": {
+          "200": 225,
+          "403": 6,
+          "503": 11
+        },
+        "p50": 139,
+        "p95": 571,
+        "p99": 2497,
+        "max": 2772,
+        "failed": 17,
+        "over": 0
+      },
+      {
+        "path": "/runs",
+        "n": 243,
+        "status": {
+          "200": 235,
+          "403": 5,
+          "503": 3
+        },
+        "p50": 137,
+        "p95": 563,
+        "p99": 1343,
+        "max": 1809,
+        "failed": 8,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800",
+        "n": 244,
+        "status": {
+          "200": 238,
+          "403": 1,
+          "503": 5
+        },
+        "p50": 142,
+        "p95": 478,
+        "p99": 1308,
+        "max": 2383,
+        "failed": 6,
+        "over": 0
+      },
+      {
+        "path": "/products/p012",
+        "n": 243,
+        "status": {
+          "200": 229,
+          "403": 3,
+          "503": 11
+        },
+        "p50": 155,
+        "p95": 559,
+        "p99": 1452,
+        "max": 3323,
+        "failed": 14,
+        "over": 0
+      },
+      {
+        "path": "/system",
+        "n": 243,
+        "status": {
+          "200": 226,
+          "403": 7,
+          "503": 10
+        },
+        "p50": 142,
+        "p95": 599,
+        "p99": 2505,
+        "max": 2931,
+        "failed": 17,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800/tasks/unique_region/attempts/2/logs",
+        "n": 241,
+        "status": {
+          "200": 222,
+          "403": 5,
+          "429": 5,
+          "503": 9
+        },
+        "p50": 229,
+        "p95": 795,
+        "p99": 1768,
+        "max": 3364,
+        "failed": 14,
+        "over": 0
+      },
+      {
+        "path": "/products/p001",
+        "n": 241,
+        "status": {
+          "403": 5,
+          "404": 235,
+          "503": 1
+        },
+        "p50": 46,
+        "p95": 327,
+        "p99": 685,
+        "max": 1317,
+        "failed": 6,
+        "over": 0
+      }
+    ]
+  },
+  "burst4": {
+    "workers": 8,
+    "seconds": 13.49845,
+    "total": 32,
+    "status": {
+      "200": 8,
+      "429": 24
+    },
+    "errors": {},
+    "agg": [
+      {
+        "path": "/scope",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products/p012",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/system",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800/tasks/unique_region/attempts/2/logs",
+        "n": 32,
+        "status": {
+          "200": 8,
+          "429": 24
+        },
+        "p50": 59,
+        "p95": 205,
+        "p99": 215,
+        "max": 215,
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products/p001",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      }
+    ]
+  },
+  "sustained4": {
+    "workers": 4,
+    "seconds": 180.184085625,
+    "total": 2814,
+    "status": {
+      "200": 2444,
+      "404": 349,
+      "429": 3,
+      "503": 18
+    },
+    "errors": {
+      "SOURCE_UNAVAILABLE": 18
+    },
+    "agg": [
+      {
+        "path": "/scope",
+        "n": 352,
+        "status": {
+          "200": 350,
+          "503": 2
+        },
+        "p50": 23,
+        "p95": 83,
+        "p99": 488,
+        "max": 1001,
+        "failed": 2,
+        "over": 1
+      },
+      {
+        "path": "/products",
+        "n": 353,
+        "status": {
+          "200": 350,
+          "503": 3
+        },
+        "p50": 62,
+        "p95": 195,
+        "p99": 739,
+        "max": 1030,
+        "failed": 3,
+        "over": 0
+      },
+      {
+        "path": "/runs",
+        "n": 352,
+        "status": {
+          "200": 350,
+          "503": 2
+        },
+        "p50": 61,
+        "p95": 212,
+        "p99": 761,
+        "max": 1763,
+        "failed": 2,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800",
+        "n": 352,
+        "status": {
+          "200": 351,
+          "503": 1
+        },
+        "p50": 62,
+        "p95": 193,
+        "p99": 751,
+        "max": 1220,
+        "failed": 1,
+        "over": 0
+      },
+      {
+        "path": "/products/p012",
+        "n": 352,
+        "status": {
+          "200": 348,
+          "503": 4
+        },
+        "p50": 62,
+        "p95": 232,
+        "p99": 1226,
+        "max": 1614,
+        "failed": 4,
+        "over": 0
+      },
+      {
+        "path": "/system",
+        "n": 351,
+        "status": {
+          "200": 349,
+          "503": 2
+        },
+        "p50": 62,
+        "p95": 183,
+        "p99": 654,
+        "max": 1045,
+        "failed": 2,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800/tasks/unique_region/attempts/2/logs",
+        "n": 351,
+        "status": {
+          "200": 346,
+          "429": 3,
+          "503": 2
+        },
+        "p50": 101,
+        "p95": 297,
+        "p99": 1172,
+        "max": 1612,
+        "failed": 2,
+        "over": 0
+      },
+      {
+        "path": "/products/p001",
+        "n": 351,
+        "status": {
+          "404": 349,
+          "503": 2
+        },
+        "p50": 22,
+        "p95": 79,
+        "p99": 599,
+        "max": 1071,
+        "failed": 2,
+        "over": 0
+      }
+    ]
+  },
+  "burst5": {
+    "workers": 8,
+    "seconds": 13.247889042,
+    "total": 32,
+    "status": {
+      "200": 8,
+      "429": 24
+    },
+    "errors": {},
+    "agg": [
+      {
+        "path": "/scope",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products/p012",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/system",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800/tasks/unique_region/attempts/2/logs",
+        "n": 32,
+        "status": {
+          "200": 8,
+          "429": 24
+        },
+        "p50": 37,
+        "p95": 113,
+        "p99": 114,
+        "max": 114,
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products/p001",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      }
+    ]
+  },
+  "sustained5": {
+    "workers": 4,
+    "seconds": 180.14353408300002,
+    "total": 3082,
+    "status": {
+      "200": 2694,
+      "404": 384,
+      "503": 4
+    },
+    "errors": {
+      "SOURCE_UNAVAILABLE": 4
+    },
+    "agg": [
+      {
+        "path": "/scope",
+        "n": 385,
+        "status": {
+          "200": 385
+        },
+        "p50": 24,
+        "p95": 47,
+        "p99": 145,
+        "max": 422,
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products",
+        "n": 385,
+        "status": {
+          "200": 383,
+          "503": 2
+        },
+        "p50": 59,
+        "p95": 103,
+        "p99": 364,
+        "max": 824,
+        "failed": 2,
+        "over": 0
+      },
+      {
+        "path": "/runs",
+        "n": 386,
+        "status": {
+          "200": 386
+        },
+        "p50": 61,
+        "p95": 108,
+        "p99": 315,
+        "max": 517,
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800",
+        "n": 387,
+        "status": {
+          "200": 386,
+          "503": 1
+        },
+        "p50": 60,
+        "p95": 105,
+        "p99": 178,
+        "max": 720,
+        "failed": 1,
+        "over": 0
+      },
+      {
+        "path": "/products/p012",
+        "n": 386,
+        "status": {
+          "200": 385,
+          "503": 1
+        },
+        "p50": 60,
+        "p95": 127,
+        "p99": 285,
+        "max": 954,
+        "failed": 1,
+        "over": 0
+      },
+      {
+        "path": "/system",
+        "n": 385,
+        "status": {
+          "200": 385
+        },
+        "p50": 59,
+        "p95": 119,
+        "p99": 192,
+        "max": 838,
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800/tasks/unique_region/attempts/2/logs",
+        "n": 384,
+        "status": {
+          "200": 384
+        },
+        "p50": 91,
+        "p95": 174,
+        "p99": 484,
+        "max": 1202,
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products/p001",
+        "n": 384,
+        "status": {
+          "404": 384
+        },
+        "p50": 23,
+        "p95": 47,
+        "p99": 114,
+        "max": 690,
+        "failed": 0,
+        "over": 0
+      }
+    ]
+  },
+  "burst6": {
+    "workers": 8,
+    "seconds": 14.472654584,
+    "total": 32,
+    "status": {
+      "200": 8,
+      "429": 24
+    },
+    "errors": {},
+    "agg": [
+      {
+        "path": "/scope",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products/p012",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/system",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800/tasks/unique_region/attempts/2/logs",
+        "n": 32,
+        "status": {
+          "200": 8,
+          "429": 24
+        },
+        "p50": 362,
+        "p95": 517,
+        "p99": 519,
+        "max": 519,
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products/p001",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      }
+    ]
+  },
+  "sustained6": {
+    "workers": 4,
+    "seconds": 180.154219417,
+    "total": 3286,
+    "status": {
+      "200": 2865,
+      "404": 407,
+      "429": 10,
+      "503": 4
+    },
+    "errors": {
+      "SOURCE_UNAVAILABLE": 4
+    },
+    "agg": [
+      {
+        "path": "/scope",
+        "n": 410,
+        "status": {
+          "200": 410
+        },
+        "p50": 18,
+        "p95": 45,
+        "p99": 133,
+        "max": 758,
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products",
+        "n": 410,
+        "status": {
+          "200": 410
+        },
+        "p50": 43,
+        "p95": 99,
+        "p99": 198,
+        "max": 845,
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs",
+        "n": 411,
+        "status": {
+          "200": 411
+        },
+        "p50": 44,
+        "p95": 90,
+        "p99": 162,
+        "max": 698,
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800",
+        "n": 412,
+        "status": {
+          "200": 412
+        },
+        "p50": 44,
+        "p95": 97,
+        "p99": 293,
+        "max": 1943,
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products/p012",
+        "n": 412,
+        "status": {
+          "200": 412
+        },
+        "p50": 44,
+        "p95": 82,
+        "p99": 227,
+        "max": 317,
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/system",
+        "n": 412,
+        "status": {
+          "200": 412
+        },
+        "p50": 44,
+        "p95": 92,
+        "p99": 223,
+        "max": 828,
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800/tasks/unique_region/attempts/2/logs",
+        "n": 410,
+        "status": {
+          "200": 398,
+          "429": 10,
+          "503": 2
+        },
+        "p50": 58,
+        "p95": 128,
+        "p99": 747,
+        "max": 1948,
+        "failed": 2,
+        "over": 0
+      },
+      {
+        "path": "/products/p001",
+        "n": 409,
+        "status": {
+          "404": 407,
+          "503": 2
+        },
+        "p50": 16,
+        "p95": 38,
+        "p99": 218,
+        "max": 716,
+        "failed": 2,
+        "over": 0
+      }
+    ]
+  },
+  "burst7": {
+    "workers": 8,
+    "seconds": 13.085334667000001,
+    "total": 32,
+    "status": {
+      "200": 8,
+      "429": 24
+    },
+    "errors": {},
+    "agg": [
+      {
+        "path": "/scope",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products/p012",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/system",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800/tasks/unique_region/attempts/2/logs",
+        "n": 32,
+        "status": {
+          "200": 8,
+          "429": 24
+        },
+        "p50": 39,
+        "p95": 77,
+        "p99": 87,
+        "max": 87,
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products/p001",
+        "n": 0,
+        "status": {},
+        "failed": 0,
+        "over": 0
+      }
+    ]
+  },
+  "sustained7": {
+    "workers": 4,
+    "seconds": 180.140086834,
+    "total": 3424,
+    "status": {
+      "200": 2968,
+      "404": 428,
+      "429": 28
+    },
+    "errors": {},
+    "agg": [
+      {
+        "path": "/scope",
+        "n": 429,
+        "status": {
+          "200": 429
+        },
+        "p50": 18,
+        "p95": 30,
+        "p99": 49,
+        "max": 54,
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products",
+        "n": 428,
+        "status": {
+          "200": 428
+        },
+        "p50": 45,
+        "p95": 73,
+        "p99": 95,
+        "max": 121,
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs",
+        "n": 427,
+        "status": {
+          "200": 427
+        },
+        "p50": 42,
+        "p95": 70,
+        "p99": 103,
+        "max": 117,
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800",
+        "n": 428,
+        "status": {
+          "200": 428
+        },
+        "p50": 43,
+        "p95": 69,
+        "p99": 80,
+        "max": 101,
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products/p012",
+        "n": 428,
+        "status": {
+          "200": 428
+        },
+        "p50": 44,
+        "p95": 71,
+        "p99": 97,
+        "max": 105,
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/system",
+        "n": 428,
+        "status": {
+          "200": 428
+        },
+        "p50": 43,
+        "p95": 71,
+        "p99": 83,
+        "max": 101,
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/runs/r_2800/tasks/unique_region/attempts/2/logs",
+        "n": 428,
+        "status": {
+          "200": 400,
+          "429": 28
+        },
+        "p50": 56,
+        "p95": 96,
+        "p99": 136,
+        "max": 163,
+        "failed": 0,
+        "over": 0
+      },
+      {
+        "path": "/products/p001",
+        "n": 428,
+        "status": {
+          "404": 428
+        },
+        "p50": 17,
+        "p95": 31,
+        "p99": 45,
+        "max": 104,
+        "failed": 0,
+        "over": 0
+      }
+    ]
+  }
+}
