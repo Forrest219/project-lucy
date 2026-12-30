@@ -4,12 +4,14 @@
 |---|---|
 | 文档名称 | Lucy Product Docs Index |
 | 文档类型 | Product Docs Index |
-| 版本 | v0.10 |
+| 版本 | v0.11 |
 | 撰写日期 | 2026-06-22；2026-07-06 v0.3；2026-07-24 v0.4（新增 WebUI 模块设计规范索引）；2026-07-26 v0.5（新增 WebUI 部署/连接体验升级 spec）；2026-09-29 v0.6（索引 Agent Live Report 设计）；2026-10-21 v0.7（索引 MCP Session 400 升级动作单与客户环境取证验收）；2026-10-23 v0.8（同步愿景 v1.6 定位引用与 §1.2 差异化主张）；2026-10-23 v0.9（索引发版列车流程 `docs/runbooks/lucy-release-train-workflow.md`） |
-| 最近更新 | 2026-12-28 v0.10 增加用户故事与产品迭代入口 |
+| 最近更新 | 2026-12-30 v0.11 接入项目架构总纲。2026-12-28 v0.10 增加用户故事与产品迭代入口 |
 | 适用范围 | 产品评审、客户交付文档、管理员文档、用户文档、Agent 接入文档 |
 
 ## 产品迭代与用户价值
+
+方向和技术路径见[Lucy 项目架构总纲](../roadmap/lucy-20261230-project-architecture.md)。规则归属、批准边界与冲突处理见[产品架构框架](../roadmap/lucy-20261212-product-architecture-framework.md)。
 
 从[用户故事库](../stories/README.md)进入，结合[用户画像](user-personas.md)和[问题验证](spec-and-ledger-governance.md#problem-validation)判断投入。首例为 [LUS-001 从一次问数到每天复用](../stories/LUS-001-query-to-daily-analysis.md)。
 

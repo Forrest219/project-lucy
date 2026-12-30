@@ -1,5 +1,7 @@
 # project-lucy
 
+**[Lucy 项目架构总纲](docs/roadmap/lucy-20261230-project-architecture.md)** · [产品愿景](docs/governance/vision.md) · [架构框架与合同](docs/roadmap/lucy-20261212-product-architecture-framework.md) · [开发治理](docs/governance/DEVELOPMENT.md) · [文档地图](docs/README.md)
+
 客户镜像与 K8s 通用离线包请从[统一出包 SOP](docs/runbooks/lucy-customer-image-delivery-sop.md)开始，逐批填写[交付清单](docs/runbooks/lucy-customer-image-delivery-checklist.md)。
 
 | 元数据 | 内容 |

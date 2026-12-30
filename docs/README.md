@@ -1,5 +1,7 @@
 # docs/ 文档地图
 
+从 **[Lucy 项目架构总纲](roadmap/lucy-20261230-project-architecture.md)** 了解产品演进顺序、参与方职责和技术路径。[四个专题](roadmap/lucy-20261230-project-architecture.md#topics)分别说明语义对象、资产管理、状态存储和部署架构。[待决清单](roadmap/lucy-20261230-project-architecture.md#maintenance)记录下一轮要验证的问题。
+
 [v0.45.1 已批准增补范围](backlog/README.md#p0-0451) · 原六项、0363 与四项 P0 合计 11 项，0318 已顺延，见[0.46 范围](https://github.com/Forrest219/project-lucy/blob/70a1bb727a09b466de739cf9b0cc573503e0053d/docs/releases/v0.46.0-scope.md)。
 
 产品迭代参考　[用户故事库与写法](stories/README.md) · [从 Lucy 问数到 Moz 定时加工再分析](stories/LUS-001-query-to-daily-analysis.md)
@@ -180,7 +182,7 @@ Lucy × Moz 每日分析　[价值评估](reviews/2026-12-28-lus001-value-review
 | 文档 | 用途 |
 |---|---|
 | [企业 OIDC 与 MCP OAuth 授权](specs/lucy-20261229-enterprise-oauth-spec.md) | REQ-0362 · v0.50.0 核心规划 · [统一架构](access-control/enterprise-oauth-architecture.md) · [Plan](plans/lucy-20261229-enterprise-oauth-plan.md) · [终审](reviews/2026-12-29-enterprise-oauth-final-review.md) · S2，未授权开发 |
-| [产品架构框架与roadmap对齐](roadmap/lucy-20261212-product-architecture-framework.md) | REQ-0258；v1.0，Codex CLI R2 READY设计基线已发布。总纲分工、三个共同接口、六条架构协作规则及roadmap／专项设计映射；各总纲原批准范围分别保留。 |
+| [产品架构框架与 roadmap 对齐](roadmap/lucy-20261212-product-architecture-framework.md) | v1.0.1 接入项目架构总纲。REQ-0258 的 v1.0 设计基线、三个共同接口、六条架构协作规则和各总纲原批准范围保留 |
 | [权限与授权体系总纲](design/design-2026-12-12-permission-authorization-architecture-spec.md) | REQ-0258；12组跨域授权规则、职责正文、知识／数据／工具关系、撤权与恢复、规则归属及冲突处理；[设计核对](reviews/2026-12-12-permission-authorization-blueprint-review.md)。v1.0设计基线已发布（Codex CLI R2 READY），运行实现按专项承接。 |
 | [MCP 能力体系总纲（L0–L4）](design/design-2026-12-11-mcp-capability-architecture-spec.md) | v0.10-draft；含四类核心用户、八个工作故事与十六项场景式异议回应。2026-12-12 三档角色及职责分工已批准（迁入权限总纲§3）；2026-12-17 委托人批准将 `REQ-0264`／`REQ-0175` 推迟至 `v0.44.0`，并确认将 `REQ-0252`／`REQ-0200`／`REQ-0205` 提前至 `v0.44.0`、拍板 ADR-01～04 及默认 `canonical` 无感升级裁决（ADJ-004／005）；后继 [REQ-0251](backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md) 与 `REQ-0262` 留 `v0.45.0`（均 S1 草案）；未获运行开发授权，职责包 WebUI 隔离未实现。 |
 | [OPS Read／CUD 能力地图](design/design-2026-12-11-ops-agent-read-cud-capability-map.md) | v0.5-draft；承接总纲职责分工、工具范围与同人／分人验收设计；2026-12-17 对齐 `v0.44.0` 无头运维顺延与 MCP 工具重组提前排期；整稿未整体确权，不改变已收口合同。 |

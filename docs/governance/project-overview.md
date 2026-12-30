@@ -5,7 +5,8 @@
 | 文档名称 | project-lucy 项目概览 |
 | 文档类型 | Overview |
 | P1-60／64合并候选更新 | 2026-11-20：30ec4ae0两套完整Docker各13项、782＋29回归与类型／浏览器取证完成；两项功能终审收口；整包因已纳入模块的版本与合同缺口未放行，现值见§9。 |
-| 版本 | v1.161 |
+| 版本 | v1.162 |
+| v1.162 更新 | 2026-12-30：增加[Lucy 项目架构总纲](../roadmap/lucy-20261230-project-architecture.md)入口，当前能力和交付状态不变。 |
 | v1.161 更新 | 2026-12-28：登记 REQ-0342 菜单确认与数据加工观测联合终审，见 §9。 |
 | v1.160 更新 | 2026-12-21：REQ-0293 Spec/Plan 审阅优化升至 `v1.1` 并推进至 `S4`（代码合入 `f014b944`，单测 321/321 与 CR PASS，Docker 活库 `BLOCKED`、浏览器验证未执行）；同步修正 `database-support-matrix.md` §3.3 为 `gated` 六级词表口径与 §5 对象类型标注。 |
 | v1.159 更新 | 2026-12-21：REQ-0293「视图与物化视图作为一等可接入源（第一梯队五类连接）」Spec/Plan 定稿（v1.0）并进入 S3 开发与验证；同步更新数据库支持矩阵 §3.3 视图与物化视图口径。 |
@@ -330,6 +331,7 @@ Lucy MCP Proxy 监听 `LUCY_PROXY_HOST:LUCY_PROXY_PORT`（默认容器内 `0.0.0
 | **语义层孤儿路径治理（0.30 池 REQ-030-015，v0.2-draft，待严格评审／验收；冻结落地；未授权实现）** | [Spec](../specs/lucy-20261107-semantic-orphan-path-governance-spec.md) · [Plan](../plans/lucy-20261107-semantic-orphan-path-governance-plan.md)。反查与关系图读同一份快照口径，孤儿在两处一致呈现；来源三选一归因**目前只是候选机制**——实跑证据不在仓，开工前置＝先取证。本条不表示可上线 （第 1 轮评审已修订；待第 2 轮对抗式评审） |
 | **Eval 编排面与工具面反哺（0.30 池 REQ-030-019／020／021，v0.2-draft，待严格评审／验收；冻结落地；未授权实现）** | 路径断言编排 [Spec](../specs/lucy-20261107-eval-tool-assertion-authoring-spec.md) · [Plan](../plans/lucy-20261107-eval-tool-assertion-authoring-plan.md)（runner 实为 **8 型**，上游「7 型」口径有误；未知类型保存与导出双失败关闭）｜审计旅程→Eval 草稿 [Spec](../specs/lucy-20261107-audit-journey-eval-case-draft-spec.md) · [Plan](../plans/lucy-20261107-audit-journey-eval-case-draft-plan.md)（`review_status` 挡不住 CLI runner，靠路径隔离＋人工确认）｜批量工具反哺 [Spec](../specs/lucy-20261107-eval-failure-to-tool-surface-feedback-spec.md) · [Plan](../plans/lucy-20261107-eval-failure-to-tool-surface-feedback-plan.md)（只登记队列，不自动改工具面）。本条不表示可上线 （第 1 轮评审已修订；待第 2 轮对抗式评审） |
 | Lucy 产品定位与愿景 | `docs/governance/vision.md` |
+| Lucy 架构方向与设计合同 | [项目架构总纲](../roadmap/lucy-20261230-project-architecture.md) · [产品架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) |
 | **用户画像与体验判定模型（治理事实源，2026-11-18，v1.0）** | [`docs/governance/user-personas.md`](user-personas.md)。4 画像（问数方／治理方／运维方／管理层）＋ 8 子面；`↑／＝／↓` 判定口径；判 `↓` 必须写补偿路径并挂验收编号，否则不得收口；新功能 Spec 必含「受影响画像」小节（`DEVELOPMENT.md` 落盘清单第 17 条）。机器门禁 `persona-impact` 属第二阶段，**未实现**。治理资产：不改运行代码、不入 `0.30` 总账 |
 | **筛选栏输入法组合中断（20261030，v0.25 修订线缺陷，不另派 L25；Spec v1.0／Plan v1.0 已定稿）** | [Spec](../specs/lucy-20261029-url-driven-input-ime-composition-spec.md)（v1.0）· [Plan](../plans/2026-10-29-lucy-url-driven-input-ime-composition-plan.md)（v1.0）· [审批记录](../reviews/2026-10-30-url-driven-input-ime-approval.md)。13 处 URL 驱动文本框改为局部状态镜像，反向同步走回声协议。**2026-11-01 功能合同已收口**：SC-01–SC-23 全部关闭，逐处落点见 Spec §6.6；SC-17 的原始探针输出已入库 `webui/scripts/evidence/2026-10-30-url-driven-input-ime-probe/`。远端 CI 未跑，本条收口不表示可上线 |
 | **问询预算窗口与预算终止可观测性（20261029，修订 Spec 162；P0，Spec v1.0／Plan v1.0，2026-10-30 本分支已实现）** | [问询预算优化 Spec](../specs/lucy-20261029-question-budget-window-optimization-spec.md)（v1.0）· [实施 Plan](../plans/2026-10-29-lucy-question-budget-window-optimization-plan.md)（v1.0）· [第 3 轮定稿](../reviews/2026-10-30-question-budget-round3-final.md)。沿用 Spec 162 流水号。**D1–D9 已冻结。代理已按新口径运行。** 逐条记录见 [验收表](../reviews/2026-10-30-question-budget-acceptance.md)。SC-04 有进程内 MCP 自动化（关服务、清模块、再经 HTTP 调用），不是操作系统或容器重启。 |

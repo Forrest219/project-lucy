@@ -12,6 +12,8 @@
 
 ## 开工先按改动选择依据
 
+项目方向、语义模型与技术演进查[Lucy 项目架构总纲](docs/roadmap/lucy-20261230-project-architecture.md)，区分已确认方向、专题建议和待决问题。
+
 从[开发总纲的触发规则](docs/governance/DEVELOPMENT.md#core-standards)进入。产品与版本取舍查[愿景 §1、§5、§6](docs/governance/vision.md)，能力、授权和执行查[架构框架](docs/roadmap/lucy-20261212-product-architecture-framework.md)，所有可见面含公开页查[设计系统](webui/docs/design-system/README.md)。按[登记与退回规则](docs/governance/spec-and-ledger-governance.md#alignment)写明适用域、依据、批准边界与正反验收，普通 PR 也须可追溯。
 
 ## 高频红线（每次会话默认生效）

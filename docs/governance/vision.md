@@ -173,6 +173,8 @@ Lucy 的 context compiler 最小交付单元由「数据就绪契约 + 四类 Co
 
 ## 3. 系统架构
 
+跨版本的演进顺序和参与方分工见[Lucy 项目架构总纲](../roadmap/lucy-20261230-project-architecture.md)。[技术专题](../roadmap/lucy-20261230-project-architecture.md#topics)区分当前支持范围和目标设计。下图表达产品职责，实际部署边界见[开发治理](DEVELOPMENT.md)。
+
 ```mermaid
 flowchart TB
   subgraph ControlPlane["控制面：人机协同治数（Agent 提案 × 人类监督审批）"]
