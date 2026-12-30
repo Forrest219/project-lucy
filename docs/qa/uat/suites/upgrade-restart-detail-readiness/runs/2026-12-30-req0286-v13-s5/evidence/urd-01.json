@@ -1,0 +1,48 @@
+{
+  "restartMs": 6162,
+  "detailReadinessReport": {
+    "selfCheckCheckedAt": "2026-12-30T10:55:00.722Z",
+    "detailReadiness": "protected_blocked",
+    "detailImpact": {
+      "aggregateAvailable": true,
+      "detailBlockedSourcesCount": 0,
+      "blockedReasonCodes": [
+        "execution_unconfirmed"
+      ]
+    },
+    "publishAuthoritySummary": {
+      "baselineState": "ready",
+      "baselineGeneration": 12,
+      "servingGeneration": 12,
+      "proofState": "unavailable",
+      "proofReason": "execution_view_unconfirmed",
+      "recoveryOpen": false
+    },
+    "executionReloadSummary": {
+      "verificationScope": "historical",
+      "status": "unverified",
+      "configuredConnections": 1,
+      "loadedConnections": 0,
+      "unknownConnections": 1,
+      "reloadReasonCode": "unknown_connections_pending_reload",
+      "verificationCheckedAt": "2026-12-30T10:54:52.000Z",
+      "reloadFinishedAt": "2026-12-30T10:54:52.000Z",
+      "timestampStale": false,
+      "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 1，未知 1），请核验执行层。连接加载状态不能证明明细查询已成功。"
+    },
+    "recommendedAction": "reconfirm_generation_via_reindex",
+    "detailExecutionSummary": {
+      "verifiedSources": 0,
+      "configRejectedSources": 0
+    }
+  },
+  "autoReindexPosts": 0,
+  "mcpBlockedOutcome": {
+    "status": 200,
+    "ms": 25.68,
+    "isError": true,
+    "reason": "semantic_execution_stale",
+    "detailReason": null
+  },
+  "downstreamSqlOnSuperstorePeople": 0
+}

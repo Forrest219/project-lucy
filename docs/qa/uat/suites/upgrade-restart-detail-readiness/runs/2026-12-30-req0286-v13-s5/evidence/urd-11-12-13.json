@@ -1,0 +1,138 @@
+{
+  "sqlTruth": {
+    "dupRows": 2,
+    "singleRows": 1,
+    "emptyRows": 0
+  },
+  "timepoint1_postRestartBeforeSync": {
+    "restartMs": 7924,
+    "observationBeforeQuery": {
+      "verifiedSources": 0,
+      "configRejectedSources": 0
+    },
+    "preSyncDupIsError": true
+  },
+  "timepoint2_afterSyncAndReload": {
+    "reindexMs": 4769,
+    "reloadMs": 2331,
+    "observationBeforeQuery": {
+      "verifiedSources": 0,
+      "configRejectedSources": 0
+    },
+    "threeControls": {
+      "dup": {
+        "ms": 85.84,
+        "rows": 2,
+        "sqlExecutions": 3,
+        "duplicatePreserved": true
+      },
+      "single": {
+        "ms": 68.51,
+        "rows": 1
+      },
+      "empty": {
+        "ms": 54.13,
+        "rows": 0,
+        "sqlExecutions": 3,
+        "executedWithZeroRows": true
+      }
+    },
+    "observationAfterThreeOk": {
+      "verifiedSources": 3,
+      "configRejectedSources": 0
+    },
+    "badOptAggregateIsError": false,
+    "badOptDetailFirstFail": {
+      "isError": true,
+      "ms": 36.99,
+      "downstreamSqlDispatch": 0,
+      "publicDiagnosticLeaks": [],
+      "restrictedAuditHasUnsupportedOptionTimezone": true,
+      "observationAfterBadOpt": {
+        "verifiedSources": 3,
+        "configRejectedSources": 1
+      }
+    },
+    "badOptAfterGovernanceFix": {
+      "observationAfterGenReset": {
+        "verifiedSources": 0,
+        "configRejectedSources": 0
+      },
+      "recoveredRows": 2,
+      "recoveredMs": 47.43,
+      "observationAfterRecovery": {
+        "verifiedSources": 1,
+        "configRejectedSources": 0
+      }
+    }
+  },
+  "timepoint3_postRestartRecovery": {
+    "restartMs": 6342,
+    "observationAfterRestart": {
+      "verifiedSources": 0,
+      "configRejectedSources": 0
+    },
+    "threeControls": {
+      "dup": {
+        "ms": 89,
+        "rows": 2,
+        "sqlExecutions": 3,
+        "duplicatePreserved": true
+      },
+      "single": {
+        "ms": 51.15,
+        "rows": 1
+      },
+      "empty": {
+        "ms": 41.63,
+        "rows": 0,
+        "sqlExecutions": 3,
+        "executedWithZeroRows": true
+      }
+    },
+    "badOptRecoveredRowsAfterRestart": 2,
+    "revokeAndRestore": {
+      "revokedDeniedIsError": true,
+      "revokedDownstreamSql": 0,
+      "restoredRows": 2
+    }
+  },
+  "mipLocal": {
+    "rounds": 10,
+    "errors": 0,
+    "rawDetailMs": {
+      "samples": [
+        44.42,
+        47.13,
+        44.46,
+        44.65,
+        45.57,
+        46.72,
+        48.32,
+        57.6,
+        52.84,
+        43.2
+      ],
+      "p50": 45.57,
+      "p95": 57.6,
+      "max": 57.6
+    },
+    "aggregateControlMs": {
+      "samples": [
+        404.56,
+        310.86,
+        306.65,
+        309.11,
+        299.64,
+        287.25,
+        293.51,
+        307.19,
+        269.36,
+        320.94
+      ],
+      "p50": 306.65,
+      "p95": 404.56,
+      "max": 404.56
+    }
+  }
+}

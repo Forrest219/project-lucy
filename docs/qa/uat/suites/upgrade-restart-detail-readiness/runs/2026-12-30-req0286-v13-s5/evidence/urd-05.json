@@ -1,0 +1,40 @@
+{
+  "redactionLeaksClean": [],
+  "unreadableBaselineReport": {
+    "selfCheckCheckedAt": "2026-12-30T10:55:23.756Z",
+    "detailReadiness": "protected_blocked",
+    "detailImpact": {
+      "aggregateAvailable": true,
+      "detailBlockedSourcesCount": 0,
+      "blockedReasonCodes": [
+        "definition_or_generation_unavailable"
+      ]
+    },
+    "publishAuthoritySummary": {
+      "baselineState": "uninitialized",
+      "baselineGeneration": null,
+      "servingGeneration": null,
+      "proofState": "unavailable",
+      "proofReason": "state_io_error",
+      "recoveryOpen": false
+    },
+    "executionReloadSummary": {
+      "verificationScope": "historical",
+      "status": "ready",
+      "configuredConnections": 1,
+      "loadedConnections": 1,
+      "unknownConnections": 0,
+      "reloadReasonCode": "connections_verified",
+      "verificationCheckedAt": "2026-12-30T10:55:23.637Z",
+      "reloadFinishedAt": "2026-12-30T10:55:23.637Z",
+      "timestampStale": false
+    },
+    "recommendedAction": "inspect_integrity_error",
+    "traceId": "readiness-5162c241-362e-4218-9914-0e458003c355",
+    "detailExecutionSummary": {
+      "verifiedSources": 0,
+      "configRejectedSources": 0
+    }
+  },
+  "redactionLeaksUnreadable": []
+}

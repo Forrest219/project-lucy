@@ -5,16 +5,16 @@
 | Suite ID | `UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS` |
 | 总账 ID | REQ-0286 · P0 · v0.45.1 · LUCY-027 |
 | 合同回链 | [Spec v1.3](../../../../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) · [Plan v1.3](../../../../plans/lucy-20261218-upgrade-restart-detail-readiness-self-check-plan.md) · [终审](../../../../reviews/2026-12-30-v0451-contract-review.md) |
-| 当前判定 | **NOT RUN** · v1.3 增量 S4.1，待同一候选整套验收 |
+| 当前判定 | **PASS WITH FINDINGS** · v1.3 S5（候选 `df404f10d`／镜像 `sha256:25023cde…`／`gitDirty=false`：[2026-12-30-req0286-v13-s5](runs/2026-12-30-req0286-v13-s5/report.md) · [S5 收口](../../../../reviews/2026-12-30-req0286-v13-s5-closure.md)；≠ 可上线） |
 | 历史判定 | v1.2 · v0.44.1 · S5，原 URD-R0、01～10 PASS，历史浏览器及复测报告保留 |
-| 必做面 | lean 及对应引擎隔离栈，真实前台 + API + 纯 MCP · strict · mip linked |
+| 必做面 | lean 及对应引擎隔离栈，真实前台 + API + 纯 MCP · strict · `mip local`（10 轮局部对照；正式 `UAT-MIP` 与多引擎整版升级回退归发布取证） |
 | 用例与夹具 | [用例](cases.md#upgrade-0451) · [夹具](fixtures.md#upgrade-0451) · v1.3 · URD-R0、01～10 + URD-11～13 |
 
 ## 本版前置与判定
 
 以产品合同和合成夹具为依据，另含合同负控与性能对照。升级、索引同步及重启后，获授权用户能以原参数读到真实明细。管理员能识别阻塞所在阶段并执行正确恢复动作。限隔离测试环境。基线与候选固定身份类别、入口、数据快照和配置，逐笔记录原任务、状态、语义真值、耗时及调用成本。对照为上一版本，候选留完整 SHA、镜像摘要、运行版本和策略代。换身份、改参、修正配置和替代路径单列，不能覆盖首败。
 
-原 URD-R0、01～10 全保留，增量 URD-11～13 必做。按实际改动核验。本项含共享准入、执行或全局热路径，须关联受影响的专项 MIP 实测。本版性能要求优先于下方旧说明。失败记 FAIL，仅缺前提或证据记 BLOCKED，未执行记 NOT RUN。归档到本套件 runs/ 下独立批次，保留首败和同条件复验。证据脱敏，禁止凭据、客户明细或原始 SQL。专属 Compose 项目与卷，结束后 down 保卷，撤销临时凭据。不以本版结果重写原版跑次。
+原 URD-R0、01～10 全保留，增量 URD-11～13 必做（仅用 `lean` 档，不跑 `target-10k`）。按 2026-12-30 委托人批准的拆解口径：本套件 S5 收口留存真实前台 + API 分列计时、10 轮交替局部 MCP 对照计时并关联 [UAT-MIP](../mcp-inquiry-performance/suite.md)；正式发布档 `UAT-MIP` 与跨引擎整版同卷升级回退归 `v0.45.1` 发布取证，不阻断单条 Spec 推进 S5。失败记 FAIL，仅缺前提或证据记 BLOCKED，未执行记 NOT RUN。归档到本套件 runs/ 下独立批次，保留首败和同条件复验。证据脱敏，禁止凭据、客户明细或原始 SQL。专属 Compose 项目与卷，结束后 down 保卷，撤销临时凭据。不以本版结果重写原版跑次。
 
 原版结果与链接见[测试台历史记录](../../INDEX.md#upgrade-0451-history)。
 
