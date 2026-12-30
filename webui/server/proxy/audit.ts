@@ -2440,8 +2440,7 @@ export async function writeAccessLogSources(
       });
     }
   };
-  if (dailyWriterEnabled()) await dailySqlite(database, "access-sources", writeSources);
-  else await withAuditWriter(database, writeSources);
+  await dailySqlite(database, "access-sources", writeSources);
 }
 
 export async function backfillAccessLogSourcesFromTables(
@@ -3707,10 +3706,9 @@ export async function purgeExpiredConversationTurns(
       UPDATE conversation_turns SET question_preview = NULL, question_summary = NULL, question_hash = NULL
       WHERE turn_id = ?
     `);
-    const purgeAll = database.transaction((turnIds: string[]) => {
-      for (const turnId of turnIds) purgeStmt.run(turnId);
+    await dailySqlite(database, "purge", () => {
+      for (const row of rows) purgeStmt.run(row.turn_id);
     });
-    await dailySqlite(database, "purge", () => purgeAll(rows.map((row) => row.turn_id)));
   }
 
   return { scanned: rows.length, purged: dryRun ? 0 : rows.length };

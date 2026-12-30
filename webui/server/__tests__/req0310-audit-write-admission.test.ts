@@ -3,8 +3,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { getAuditDb, resetAuditDbForTests } from "../admin/audit.js";
+import { recordCatalogNavigationEvent, recordUiPageView } from "../admin/ui-usage.js";
 import { withAuditWriter } from "../audit/write-admission.js";
-import { closeAuditDb, getAuditDatabase, loadBudgetState, saveBudgetState, writeLog } from "../proxy/audit.js";
+import { closeAuditDb, getAuditDatabase, loadBudgetState, purgeExpiredConversationTurns, saveBudgetState, writeAuthFailureLog, writeLog } from "../proxy/audit.js";
 import { closeRebuildWriteWorker } from "../proxy/audit-rebuild-write.js";
 import { recordMcpToolsCall } from "../trace/evidence.js";
 
@@ -26,6 +28,7 @@ afterEach(async () => {
   holder.close();
   await closeRebuildWriteWorker();
   closeAuditDb();
+  resetAuditDbForTests();
   vi.unstubAllEnvs();
   await rm(root, { recursive: true, force: true });
 });
@@ -72,6 +75,46 @@ it("keeps the loop live across an 11s WAL lock and commits budget, trace, snapsh
     clearInterval(timer);
   }
 }, 18_000);
+
+it("yields for a shared WAL lock on auth failures, retention, navigation and page views", async () => {
+  const admin = await getAuditDb();
+  expect(admin).not.toBe(db);
+  expect(admin.name).toBe(db.name);
+  db.exec(`INSERT INTO conversation_turns(turn_id,user_id,question_source,question_summary,created_at)
+           VALUES ('expired', 'test', 'reported', 'private', '2000-01-01')`);
+  // A synchronous writer would block the release timer and time out before
+  // the lock can clear. Both connections must keep their own busy handler.
+  db.pragma("busy_timeout = 71");
+  admin.pragma("busy_timeout = 83");
+  holder.exec("BEGIN IMMEDIATE");
+  let beats = 0;
+  const timer = setInterval(() => { beats++; }, 10);
+  const release = setTimeout(() => { holder.exec("ROLLBACK"); }, 220);
+  try {
+    const writes = await Promise.allSettled([
+      writeAuthFailureLog({ ts: new Date().toISOString(), reason: "token_expired" }),
+      purgeExpiredConversationTurns(),
+      recordCatalogNavigationEvent({ visitId: "visit", eventType: "visit_start", contextLevel: null }),
+      recordUiPageView({ pathname: "/admin/audit", adminId: "admin" })
+    ]);
+    expect(writes).toEqual([
+      { status: "fulfilled", value: expect.any(Number) },
+      { status: "fulfilled", value: { scanned: 1, purged: 1 } },
+      { status: "fulfilled", value: { recorded: true } },
+      { status: "fulfilled", value: { recorded: true } }
+    ]);
+    expect(beats).toBeGreaterThan(5);
+    expect(holder.prepare("SELECT question_summary FROM conversation_turns WHERE turn_id='expired'").pluck().get()).toBeNull();
+    for (const table of ["auth_failure_log", "ui_catalog_navigation_events", "ui_page_views"]) {
+      expect(holder.prepare(`SELECT COUNT(*) FROM ${table}`).pluck().get()).toBe(1);
+    }
+    expect(db.pragma("busy_timeout", { simple: true })).toBe(71);
+    expect(admin.pragma("busy_timeout", { simple: true })).toBe(83);
+  } finally {
+    clearTimeout(release);
+    clearInterval(timer);
+  }
+});
 
 it("bounds admission and never executes expired or detached jobs after release", async () => {
   holder.exec("BEGIN IMMEDIATE");
