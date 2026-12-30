@@ -6,11 +6,11 @@
 | 稳定 ID | REQ-0310 |
 | 来源 | 2026-12-23 LUCY-043，关联 LUCY-010 |
 | 优先级 | P0 · 升级阻断 |
-| 阶段 | S4.1｜v1.1 代码已交付，待同一候选整套验收 |
+| 阶段 | S5｜v1.1 功能合同已收口（4 GiB 日间 UAT PASS，≠ 可上线） |
 | 合同 | v1.1 · 大目录问数、管理并发与索引切换的服务连续性 |
 | 目标版本 | [v0.45.1 增补](../README.md#p0-0451) |
-| 授权边界 | 2026-12-30 委托人批准纳入 v0.45.1 并定稿。本轮开发授权已获得，含代码修复、验证与 CI，按实测逐项推进至 S5。未授权出包或生产部署。 |
-| 关联 | [Spec](../../specs/lucy-20261224-req0310-runtime-stability-spec.md) · [Plan](../../plans/lucy-20261224-req0310-runtime-stability-plan.md) · [测试套件](../../qa/uat/suites/req0310-runtime-stability/suite.md) · [历史补丁范围](../../releases/v0.44.2-scope.md) |
+| 授权边界 | 2026-12-30 委托人批准纳入 v0.45.1、拆解 S5 与发布取证并批准推进至 S5。未授权出包或生产部署。 |
+| 关联 | [Spec](../../specs/lucy-20261224-req0310-runtime-stability-spec.md) · [Plan](../../plans/lucy-20261224-req0310-runtime-stability-plan.md) · [测试套件](../../qa/uat/suites/req0310-runtime-stability/suite.md) · [S5 跑次](../../qa/uat/suites/req0310-runtime-stability/runs/2026-12-30-req0310-s5-arm64/report.md) · [S5 收口](../../reviews/2026-12-30-req0310-s5-closure-record.md) · [历史补丁范围](../../releases/v0.44.2-scope.md) |
 | 本次合同 | LUCY-043 · [Spec](../../specs/lucy-20261224-req0310-runtime-stability-spec.md) · [Plan](../../plans/lucy-20261224-req0310-runtime-stability-plan.md) · [UAT](../../qa/uat/suites/req0310-runtime-stability/suite.md) · [终审](../../reviews/2026-12-30-v0451-contract-review.md) |
 | 历史判定 | v1.0 · v0.44.2 · S3，原开发授权与历史专项证据限原范围，RS-00～13 整套 NOT RUN |
 

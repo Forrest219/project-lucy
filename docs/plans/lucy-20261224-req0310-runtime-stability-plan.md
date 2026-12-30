@@ -7,8 +7,8 @@
 | 稳定 ID | REQ-0310 |
 | 台账号 | 无 |
 | 目标版本 | [v0.45.1 增补](../backlog/README.md#p0-0451) · P0 · LUCY-043 |
-| 阶段 | S4.1 |
-| 状态 | S4.1｜v1.1 代码已交付，待同一候选整套验收 |
+| 阶段 | S5 |
+| 状态 | S5｜v1.1 功能合同已收口（4 GiB 日间 UAT PASS，≠ 可上线） |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [配对 Spec](../specs/lucy-20261224-req0310-runtime-stability-spec.md) · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · 治理面 §4 · 治理面 §5 · 治理面 §6 · AR-02 · AR-05 |
@@ -16,7 +16,7 @@
 | 授权边界 | 2026-12-30 委托人批准纳入 v0.45.1 并定稿。本轮开发授权已获得，含代码修复、验证与 CI，按实测逐项推进至 S5。未授权出包或生产部署。 |
 | 终稿确权 | [四项终审与确认依据](../reviews/2026-12-30-v0451-contract-review.md) |
 | 关联 | [需求正文](../backlog/entries/REQ-0310-runtime-stability.md) · [Spec](../specs/lucy-20261224-req0310-runtime-stability-spec.md) |
-| 验收 | [套件](../qa/uat/suites/req0310-runtime-stability/suite.md) · [用例](../qa/uat/suites/req0310-runtime-stability/cases.md#upgrade-0451) · [夹具](../qa/uat/suites/req0310-runtime-stability/fixtures.md#upgrade-0451) · v1.1 · RS-00～13 + RS-14～16 · NOT RUN |
+| 验收 | [套件](../qa/uat/suites/req0310-runtime-stability/suite.md) · [用例](../qa/uat/suites/req0310-runtime-stability/cases.md#upgrade-0451) · [夹具](../qa/uat/suites/req0310-runtime-stability/fixtures.md#upgrade-0451) · v1.1 · RS-00～13 + 日间 RS-14～16 · [2026-12-30 PASS](../qa/uat/suites/req0310-runtime-stability/runs/2026-12-30-req0310-s5-arm64/report.md)（8h 夜间与正式 MIP 归发布取证） |
 | 历史判定 | v1.0 · v0.44.2 · S3，原开发授权与历史专项证据限原范围，RS-00～13 整套 NOT RUN |
 
 

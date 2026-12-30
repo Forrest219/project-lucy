@@ -5,7 +5,7 @@
 | Suite ID | `UAT-SUITE-REQ0310-RUNTIME-STABILITY` |
 | 总账 ID | REQ-0310 · P0 · v0.45.1 · LUCY-043 |
 | 合同回链 | [Spec v1.1](../../../../specs/lucy-20261224-req0310-runtime-stability-spec.md) · [Plan v1.1](../../../../plans/lucy-20261224-req0310-runtime-stability-plan.md) · [终审](../../../../reviews/2026-12-30-v0451-contract-review.md) |
-| 当前判定 | **NOT RUN** · v1.1 增量 S4.1，待同一候选整套验收 |
+| 当前判定 | **PASS** · v1.1 S5 功能合同已收口（[2026-12-30 跑次](runs/2026-12-30-req0310-s5-arm64/report.md) · [S5 收口](../../../../reviews/2026-12-30-req0310-s5-closure-record.md)；8h 夜间与正式 MIP 归发布取证，≠ 可上线） |
 | 历史判定 | v1.0 · v0.44.2 · S3，原开发授权与历史专项证据限原范围，RS-00～13 整套 NOT RUN |
 | 必做面 | lean 故障注入、scale 双入口、真实前台 + API + 纯 MCP · strict · mip linked |
 | 用例与夹具 | [用例](cases.md#upgrade-0451) · [夹具](fixtures.md#upgrade-0451) · v1.1 · RS-00～13 + RS-14～16 |
