@@ -2,9 +2,9 @@
 name: lucy-config-package
 description: >-
   编排 Lucy 配置作者工具，从数据库结构或已有资料按需生成语义 YAML、Wiki、业务 Skill 和 Eval 草稿，
-  并审查新旧定义。适用于生成上传候选、语义配置升级、跨资产核对和 Ops 离线治理。
+  并审查新旧定义。适用于生成上传候选、增量维护、覆盖风险与权限审查、跨资产核对和 Ops 离线治理。
 metadata:
-  authoring_revision: "20261229.1"
+  authoring_revision: "20261229.8"
   lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---
@@ -12,6 +12,8 @@ metadata:
 # Lucy 配置包编排（分析师作者 Skill）
 
 依据数据库结构和业务材料编排必要作者，产出可审阅的 Lucy 候选文件夹。按用户任务选择语义、Wiki、业务 Skill、Eval；已有资产继续复用，不将全套齐备变成简单问数前置。
+
+跨来源发现时先由业务负责人冻结共同问词、各来源用途与依据。把独立目录规则连同字段规则交给[审查入口](../lucy-semantic-reviewer/SKILL.md)，另存候选。发布后按原业务身份核对索引结果、检索命中、单源定义与查询权限。只读报告不能证明实例已采用。
 
 ## 必读规范
 
@@ -37,11 +39,15 @@ metadata:
 
 ## 从原问题确定范围
 
-- 先区分新建与存量排查。已有 YAML 先运行[只读审查](../lucy-semantic-reviewer/SKILL.md)，再给最小差异与复验记录。只生成首次上传候选。维护包往返和工程直接部署返回 unsupported_mode，指向实例既有维护流程。
+- 宿主验收先做[连接隔离与轨迹核对](../lucy-semantic-reviewer/references/host-isolation.md)。有效连接或身份范围无法确认时停止发题。仅核对离线草稿无需连接。
+
+- 存量改动前先按[备份、恢复和分权验收](../lucy-semantic-reviewer/references/recovery.md)另存原件。需要回退、检查说明能否被不同身份读取或验证实际问答时，按该文核对全过程。仅问数时无需运行作者工具。
+
+- 已存在同名表、业务规程或 Wiki 时，先走[存量维护](../lucy-semantic-reviewer/references/maintenance.md)。冻结原件和权限摘要，逐表生成说明变更，校验实际预览并复读。只给出差异和待核项，禁止以新建模板覆盖。批量维护 ZIP 的修改、发布或工程部署不在此工具范围。
 - 按原问、追问和用户给来源后恢复三个阶段记录。先确定哪些业务判断需要负责人确认，按 A/B/C/D 分级。证据规则单独存放在语义目录外。不得从生成稿反推依据。
 - Ops 使用者只读取本次获准材料，客户自助可用本地脱敏定义。两者都输出独立草稿，不自动发布或改授权。实际兼容性、可见工具和版本待目标实例核验。
 
-## 执行顺序
+## 新建候选执行顺序
 
 复制清单并按所需资产勾选；未选的作者标为不适用：
 
@@ -63,11 +69,21 @@ metadata:
 
 将检查结果分列为静态、物理材料覆盖、业务确认、发布／执行生效、原问数身份消费。记录作者 revision、文件 SHA256、Lucy 候选、宿主及实际工具名；静态通过不等于已导入、生效或客户可用。
 
+## 首次离线试用
+
+先按[安装和验证](references/offline-check.md)核对版本及独立目录，再按任务选用作者。业务产物与作者安装、物理依据、独立规则和审查报告分别存放。生成后对照每一列的原名、物理类型、口径及单位，按来源清点遗漏和额外列。没有语义输入时不能宣称已完成来源审查。
+
+## 宿主复核
+
+仅对本次涉及的资产和可核实身份执行。先冻结用途、主体、来源字段、单位、时窗和独立预期。用两组新会话对照。自然组仅限定测试连接，不点名规程、来源或答案。指定组可先读规程，单独统计。逐轮记录首次读取规程的位置、实际错误、空查、调用总数及答复依据。未读取规程的正确答案只算宿主命中。按整题含追问与失败尝试核对约定预算。无权限、未取全、断连与未命中分列。
+
+交给 Ops 时列明待人工确认项、适用实例与回退方法。评估客户自助时另验独立安装、陌生业务生成、原身份自然提问及权限反例。未通过的场景保留限制，不将指定规程的结果外推为默认表现。
+
 ## 硬约束
 
 - **逻辑随数据而动**：不把样本日期写死进口径；公式用字段名。
 - **用户可见文案中文**：见中文规范；术语关键词可英文。
-- **语义契约**（仅生成语义时）：`joins[].relationship` 仅 `many_to_one|one_to_many|one_to_one`；事实↔事实期间对齐不写 joins。完整规则见 [lucy-semantic-author/references/schema-lint-rules.md](../lucy-semantic-author/references/schema-lint-rules.md)。交付前 **必须** 跑 `lint-semantic-yaml.py`，失败不得交付。
+- **新建语义契约**（存量预览按上方专用流程）：`joins[].relationship` 仅 `many_to_one|one_to_many|one_to_one`；事实↔事实期间对齐不写 joins。完整规则见 [lucy-semantic-author/references/schema-lint-rules.md](../lucy-semantic-author/references/schema-lint-rules.md)。交付前 **必须** 跑 `lint-semantic-yaml.py`，失败不得交付。
 - **不写 secrets**：不把密码、token 写入任何产出文件。
 - **不直接改生产 PVC**：默认只写新的候选目录，报告与依据另置；用户确认后再说如何在 WebUI 导入。
 

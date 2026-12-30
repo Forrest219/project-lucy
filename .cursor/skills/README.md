@@ -22,9 +22,13 @@
 | `moji-intl-weekly-brief` | 墨迹国际化近 7 日经营周报（本地 Markdown） |
 | `moji-intl-ops-dashboard` | 墨迹国际化近 7 日经营看板（JSON → 静态 HTML） |
 
-### 离线试用（20261229.1）
+### 离线试用（20261229.8）
 
-保留六个作者目录的同级关系，先读 [配置包编排](lucy-config-package/SKILL.md)。使用 Python 3.9+、PyYAML（本次 6.0.3），不用接库即可运行[合成折扣样例](lucy-semantic-reviewer/assets/demo/guide.md)。在仓库根执行：
+宿主验收先做[连接隔离与轨迹核对](lucy-semantic-reviewer/references/host-isolation.md)。有效连接或身份范围无法确认时停止发题。仅核对离线草稿无需连接。
+
+存量改动前先按[备份、恢复和分权验收](lucy-semantic-reviewer/references/recovery.md)另存原件。需要回退、检查说明能否被不同身份读取或验证实际问答时，按该文核对全过程。仅问数时无需运行作者工具。
+
+已有定义优先按[存量维护流程](lucy-semantic-reviewer/references/maintenance.md)生成单表预览并复读。保留六个作者目录的同级关系，先读 [配置包编排](lucy-config-package/SKILL.md)。使用 Python 3.9+、PyYAML（本次 6.0.3），不用接库即可运行[合成折扣样例](lucy-semantic-reviewer/assets/demo/guide.md)。在仓库根执行：
 
 ```bash
 R=".cursor/skills/lucy-semantic-reviewer"
@@ -32,6 +36,8 @@ D="$R/assets/demo"
 python3 "$R/scripts/review.py" "$D/semantic" --mode upload --rules "$D/rules.yml" \
   --skill "$D/discount.skill.md" --wiki "$D/guide.md" --eval "$D/cases.yaml"
 ```
+
+样例包含 16 道单轮题、2 道多轮题。多轮题按 turns 顺序逐轮投递。自然提问、指定规程与提供来源后的恢复分别记录，预算按整题累计。
 
 已有语义可用 `python3 "$R/scripts/review.py" "<语义目录>"` 单独检查。未提供独立依据时退出 1（待核），规则冲突或输入错误退出 2，退出 0 仅为静态通过。不要把本地作者目录放进运行时业务 Skill 目录。此版仅供离线使用，客户版本兼容、发布与实际问答另验。
 

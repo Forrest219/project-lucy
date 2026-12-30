@@ -6,14 +6,18 @@ description: >-
   口径文档、playbook.md、wiki/global, or document metric definitions and
   pitfalls for Lucy Agent retrieval.
 metadata:
-  authoring_revision: "20261229.1"
+  authoring_revision: "20261229.8"
   lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---
 
 # Lucy Wiki 作者
 
+修订已有 Wiki 时保留原始头部及 allowed_roles、visibility、sl_refs。单独核对引用、原可读角色与未授权身份，正文变化也要人工审阅。见[存量维护](../lucy-semantic-reviewer/references/maintenance.md)。
+
 基于已生成（或已有）语义 YAML + 业务说明，生成可上传到 `/wiki` 的中文 playbook。
+
+新 Wiki 的 frontmatter 填写有实际内容的 title 和 summary，摘要说明口径边界。经授权采用后检查索引任务内部成功状态和业务身份的搜索、读取结果。索引失败时保留错误并修正草稿。
 
 ## 中文硬性要求（本 Skill 强制）
 
@@ -76,6 +80,10 @@ sl_refs:
 ## 多口径与证据
 
 按“问法、适用依据、粒度与时间、能证明的结论、未核条件”列出选源表。区分同义词和同名多义，不能把所有相近问法绑定到同一列。写出明确指定来源时的直查路径、未指定用途时的澄清条件及映射不完整时的回答范围。样本推断与批准规则分列。多步操作交给[业务 Skill 作者](../lucy-business-skill-author/SKILL.md)，Wiki 只保留定义和依据。
+
+有换算时把公式两边的单位、比例的分母及零分母例外写在一起。分别举一条正向和反向口径，用户只说百分比时不得默认支付或优惠。
+
+在多对象口径表中列出主体与属性各自的标识、可替换条件和不能互推的事实。按来源区分原值与展示单位、快照与适用时点。缺少映射、日期或日内条件时说明能回答到哪一层，不能将名称未匹配解释为业务未发生。
 
 ## 硬约束
 

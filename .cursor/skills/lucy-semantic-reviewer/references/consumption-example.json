@@ -1,0 +1,161 @@
+{
+  "contract": {
+    "instance": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "phase": "active",
+    "connection": "shop",
+    "schema": "main",
+    "roles": {
+      "full": {
+        "visible": [
+          "orders"
+        ],
+        "tables": {
+          "orders": {
+            "deny": false,
+            "measures": [
+              "total"
+            ],
+            "rows": [
+              [
+                12
+              ]
+            ],
+            "fullYaml": true,
+            "catalog": "订单",
+            "fields": {
+              "table": "人工说明",
+              "measure.total": "销售额"
+            }
+          }
+        }
+      },
+      "limited": {
+        "visible": [],
+        "tables": {
+          "orders": {
+            "deny": true,
+            "measures": [
+              "total"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "evidence": {
+    "instance": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "phase": "active",
+    "roles": {
+      "full": {
+        "run": "case-full",
+        "calls": [
+          {
+            "params": {
+              "name": "data_catalog_list",
+              "arguments": {
+                "connectionId": "shop"
+              }
+            },
+            "http": 200,
+            "err": false,
+            "result": {
+              "sources": [
+                {
+                  "connectionId": "shop",
+                  "schema": "main",
+                  "sourceName": "orders",
+                  "description": "订单"
+                }
+              ]
+            }
+          },
+          {
+            "params": {
+              "name": "data_query_run",
+              "arguments": {
+                "connectionId": "shop",
+                "measures": [
+                  "orders.total"
+                ]
+              }
+            },
+            "http": 200,
+            "err": false,
+            "result": {
+              "connectionId": "shop",
+              "headers": [
+                "total"
+              ],
+              "rows": [
+                [
+                  12
+                ]
+              ]
+            }
+          },
+          {
+            "params": {
+              "name": "data_schema_get",
+              "arguments": {
+                "connectionId": "shop",
+                "nameKind": "source",
+                "sourceName": "orders"
+              }
+            },
+            "http": 200,
+            "err": false,
+            "result": {
+              "sourceName": "orders",
+              "yaml": "table: orders\ndescriptions: {human: 人工说明}\nmeasures: [{name: total, description: 销售额}]\n"
+            }
+          }
+        ]
+      },
+      "limited": {
+        "run": "case-limited",
+        "calls": [
+          {
+            "params": {
+              "name": "data_catalog_list",
+              "arguments": {
+                "connectionId": "shop"
+              }
+            },
+            "http": 200,
+            "err": false,
+            "result": {
+              "sources": []
+            }
+          },
+          {
+            "params": {
+              "name": "data_query_run",
+              "arguments": {
+                "connectionId": "shop",
+                "measures": [
+                  "orders.total"
+                ]
+              }
+            },
+            "http": 200,
+            "err": true,
+            "result": "当前身份不具备完成本次问询所需的访问权限。"
+          },
+          {
+            "params": {
+              "name": "data_schema_get",
+              "arguments": {
+                "connectionId": "shop",
+                "nameKind": "source",
+                "sourceName": "orders"
+              }
+            },
+            "http": 200,
+            "err": true,
+            "result": "该来源不在当前角色的授权范围内。"
+          }
+        ]
+      }
+    }
+  }
+}
