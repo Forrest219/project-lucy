@@ -3,7 +3,8 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能合同 Spec / v1.0 |
-| 阶段 | S2 |
+| 本机宿主 | [Claude Code 和 Kimi CLI 分别验收](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#local-cli)，保留纯 MCP 对照 |
+| 阶段 | S5 |
 | 稳定 ID | `REQ-0252` |
 | 台账号 | 无 |
 | 目标版本 | [v0.45.1](../releases/v0.45.1-scope.md) · 仅目录补修 |
@@ -11,26 +12,26 @@
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2～4 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6、§8 |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AR-02 · AR-05 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 |
-| 状态 | S2｜终稿已确权，设计冻结，待开发授权 |
+| 状态 | S5｜SC-01～10、12 通过，功能合同已收口（PASS WITH FINDINGS） |
 | 独立终审 | [目录补修终审与阻断项复核](../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md) · 2026-12-29 |
-| 授权边界 | 2026-12-29 委托人指定三项纳入 v0.45.1，已完成本次增量独立终审。原版授权不沿用，暂不开发或执行 UAT。 |
+| 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发与隔离联合验收；2026-12-30 委托人拍板方案 B，同意按 PASS WITH FINDINGS 收口本条功能合同，并将最新候选 `target-10k` 万表并发/重测与专项 MIP 划归 v0.45.1 Release Gate 必过项。仍未授权发布或变更客户环境。 |
 | 原版基线 | [原 Spec v1.0](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) §2.2 · [原 S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md) · 原跑次结论保留 |
 | 验收夹具 | [夹具](../qa/uat/suites/req0252-catalog-filter-and-cursor/fixtures.md) · lean 小批量自建，万表用 target-10k 复用已有卷，先 check |
 | 配对 Plan | [目录补修 Plan](../plans/lucy-20261229-catalog-filter-and-cursor-plan.md) |
-| 测试台 | [独立套件](../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md) · NOT RUN |
+| 测试台 | [独立套件](../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md) · PASS WITH FINDINGS · [2026-12-30 全矩阵](../qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-30-agy-lean-matrix.md) |
 | 下游 | [专题 V0](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#catalog-prereq) · [REQ-0357](lucy-20261229-business-source-discovery-spec.md) |
 
 ## 闭口层级
 
 - 层级：功能合同
 - 本条承诺：严格客户端可按实际声明提交目录请求，得到真实授权匹配集，并沿返回游标逐页读取。
-- 本条出口：SC-01～12 全部取得同身份的授权、执行、分页及恢复证据，完成受影响的专项 MIP 复核，三项证据缺一不可。
+- 本条出口：SC-01～12 全部取得同身份的授权、执行、分页及恢复证据，完成受影响的专项 MIP 复核，三项证据缺一不可。（2026-12-30 委托人拍板方案 B：SC-01～10、12 已在最新集成候选 `7e76df5b5` 全真通过并附审计零泄露与局部计时对照，本条按 `PASS WITH FINDINGS` 收口；最新候选 `target-10k` 万表并发/重测与系统级 MIP 划归 v0.45.1 Release Gate 必过项。）
 - 不在本条出口：0357 的用途代表项和描述优先级、语义召回扩展、批量读定义、默认内联静态新鲜度、写操作迁移、WebUI 与版本发布取证。
 - 上线关系：本条收口不表示可上线。原 S5 和 PASS WITH FINDINGS 只适用于历史合同，不得用来通过本次补修。
 
 ## 产品取舍
 
-任务：使用 Comate 等严格 MCP 客户端的问数方需要从长目录中定位自己有权使用的来源，再决定要不要读定义。
+任务：使用严格 MCP 客户端的问数方需要从长目录中定位自己有权使用的来源，再决定要不要读定义。
 
 取舍：保留规范工具与原权限链，先匹配后分页，保持空参目录、旧别名和指定来源直查。仅补齐原有三项承诺，不引入新工具、自动查表或宿主专用接口。
 

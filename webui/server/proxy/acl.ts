@@ -1,4 +1,5 @@
 import { servingSemanticDir, managedExecution, readView } from "../semantic-execution-root.js";
+import { sourcePage, type PageContext, type PageInfo } from "./catalog-page.js";
 import { frozenDetailConfigured } from "./detail-fetch-source-config.js";
 import {
   CANONICAL_CONTEXT_TOOLS,
@@ -598,6 +599,12 @@ async function servingMapRoot() {
   const {resolveProjectRoot}=await import("../project.js");
   return resolveProjectRoot();
 }
+/** Single catalog/semantic root resolution: published view in managed mode, draft content root otherwise. */
+async function catalogSemanticRoot(paths: { semanticLayer: string }): Promise<string> {
+  return managedExecution()
+    ? await servingSemanticDir(await servingMapRoot(), paths.semanticLayer)
+    : paths.semanticLayer;
+}
 
 export async function loadSourceMap(options: { fresh?: boolean } = {}): Promise<SourceMapState> {
   const now = Date.now();
@@ -638,7 +645,7 @@ export async function loadSourceMap(options: { fresh?: boolean } = {}): Promise<
  */
 export async function buildSourceMapFromDisk(now: number): Promise<SourceMapState | null> {
   const paths = await loadContentPaths();
-  const semanticLayerDir = managedExecution() ? await servingSemanticDir(await servingMapRoot(),paths.semanticLayer) : paths.semanticLayer;
+  const semanticLayerDir = await catalogSemanticRoot(paths);
   countEntryPerf("sourceMapBuilds");
 
   const schemaFiles: string[] = [];
@@ -1393,6 +1400,8 @@ export interface EffectivePermissions {
   opsGrants: OpsGrant[];
   /** Per-role Meta grants, retained so Skill audience and channel grants cannot be stitched across Roles. */
   roleMetaTools?: Record<string, string[]>;
+  /** Per-channel discovery projection from the same role as the data grant. */
+  catalogAccess?: {sources: Record<string, number>; connections: string[]};
   capabilityDigest: string;
   sourceMapVersion: string;
   snapshotHash: string;
@@ -3456,6 +3465,22 @@ async function resolveEffectivePermissions(
     ...capabilities.map((capability) => capability.connectionId),
     ...compiledRoles.filter((role) => !role.hasSelectors).flatMap((role) => role.declaredConnections)
   ]);
+  const discovery: Record<string, number> = Object.create(null);
+  const connectionGrants = new Set<string>();
+  for (const role of compiledRoles) {
+    const mask = (toolGrantMatches(role.metaTools, "lucy_catalog") ? 1 : 0)
+      | (toolGrantMatches(role.metaTools, "kx_catalog") ? 2 : 0);
+    const list = toolGrantMatches(role.metaTools, "connection_list");
+    if (list && !role.hasSelectors) role.declaredConnections.forEach(id => connectionGrants.add(id));
+    if ((!list && !mask) || !role.dataPlaneTools.length) continue;
+    for (const source of role.sources) {
+      if (list) connectionGrants.add(source.connectionId);
+      if (mask) {
+        const key = discoveryKey(source);
+        discovery[key] = (discovery[key] ?? 0) | mask;
+      }
+    }
+  }
   const deniedTools = uniqueSorted(compiledRoles.flatMap((role) => role.deniedTools));
   const rolesJson = Object.fromEntries(roleSet.roleIds.map((roleId) => [roleId, config.roles?.[roleId]]));
   const resolvedJson = {
@@ -3488,6 +3513,7 @@ async function resolveEffectivePermissions(
       capabilities,
       metaTools,
       roleMetaTools,
+      catalogAccess: {sources: discovery, connections: [...connectionGrants]},
       opsTools,
       opsGrants,
       capabilityDigest: capabilityDigest(capabilities),
@@ -3819,7 +3845,13 @@ export async function loadSourceMapSnapshot(options: { fresh?: boolean } = {}): 
   return loadSourceMap(options);
 }
 
+function discoveryKey(s: EffectiveSource) {
+  return JSON.stringify([s.connectionId,s.schema,s.sourceName,s.table]);
+}
+
 export interface LucyCatalogOptions {
+  channel?: "lucy_catalog" | "kx_catalog" | "canonical";
+  page?: PageContext;
   /**
    * P1-75 §2.2 — 默认 true。握手只消费四元组与示例，不消费描述／grain，
    * 传 false 则不扫描 Manifest／Overlay（描述全部 missing）。独立 `lucy_catalog` 不传此项。
@@ -3843,7 +3875,7 @@ function readSourceGuide(source: CatalogSourceEntry): string {
 
 async function readCatalogQueryFields(source: CatalogSourceEntry): Promise<{ measure?: string; dimension?: string }> {
   const paths = await loadContentPaths();
-  const root = path.join(managedExecution() ? await servingSemanticDir(await servingMapRoot(),paths.semanticLayer) : paths.semanticLayer, source.connectionId);
+  const root = path.join(await catalogSemanticRoot(paths), source.connectionId);
   const files = [
     path.join(root, `${source.sourceName}.yaml`),
     path.join(root, source.schema, `${source.sourceName}.yaml`)
@@ -3890,7 +3922,7 @@ async function buildCatalogExamples(
   ];
 }
 
-export async function lucyCatalog(identity: Identity, options: LucyCatalogOptions = {}): Promise<{
+export async function lucyCatalog(identity: Identity, options: LucyCatalogOptions = {}): Promise<Partial<PageInfo> & {
   connections: string[];
   sources: CatalogSourceEntry[];
   examples: string[];
@@ -3923,7 +3955,10 @@ export async function lucyCatalog(identity: Identity, options: LucyCatalogOption
     ? resolved.permissions.connections.filter((id) => !isOpsEvidenceConnection(id))
     : resolved.permissions.connections;
   // D0：先得到与现行相同的最终可返回集合，再增补描述／grain（D10）。
+  const mask = options.channel === "kx_catalog" ? 2 : options.channel === "lucy_catalog" ? 1 : 3;
+  const access = resolved.permissions.catalogAccess;
   const finalSources = resolved.permissions.sources
+    .filter(source => !access || !options.channel || (access.sources[discoveryKey(source)] & mask) !== 0)
     .filter((source) => !(opsEvidenceHidden && isOpsEvidenceConnection(source.connectionId)))
     .map((source) => ({
       connectionId: source.connectionId,
@@ -3939,17 +3974,25 @@ export async function lucyCatalog(identity: Identity, options: LucyCatalogOption
     description: null,
     descriptionState: "missing" as const
   }));
-  if (options.enrichDescriptions !== false) {
+  let page: PageInfo | undefined;
+  let listedConnections = connections;
+  if (options.page) {
+    const paths = await loadContentPaths();
+    const result = await sourcePage(finalSources, await catalogSemanticRoot(paths), options.page);
+    sources = result.sources;
+    listedConnections = result.connections;
+    page = {has_more:result.has_more, ...("next_cursor" in result ? {next_cursor:result.next_cursor} : {})};
+  } else if (options.enrichDescriptions !== false) {
     try {
       const paths = await loadContentPaths();
       // D4a：索引扫盘范围 ⊆ 最终可见连接。legacy allow.tables 可能 connections=[]
       // 但仍有 sources——此时以 finalSources 的 connectionId 为准，避免空 scope 漏装描述。
       const connectionScope = uniqueSorted([
-        ...connections,
+        ...(options.channel ? [] : connections),
         ...finalSources.map((source) => source.connectionId)
       ]);
       sources = await enrichCatalogSources(finalSources, {
-        semanticLayerRoot: managedExecution() ? await servingSemanticDir(await servingMapRoot(),paths.semanticLayer) : paths.semanticLayer,
+        semanticLayerRoot: await catalogSemanticRoot(paths),
         connectionScope,
         timings
       });
@@ -3977,8 +4020,13 @@ export async function lucyCatalog(identity: Identity, options: LucyCatalogOption
   signal?.throwIfAborted();
   markStage("examples_ms");
 
+  if (!page && access && options.channel) {
+    const visibleConnections = new Set(finalSources.map(source => source.connectionId));
+    listedConnections = connections.filter(id => visibleConnections.has(id));
+  }
   return {
-    connections,
+    ...page,
+    connections: listedConnections,
     sources,
     examples
   };
@@ -3990,7 +4038,7 @@ export async function kxCatalog(identity: Identity): Promise<{
   examples: string[];
 }> {
   // REQ-030-012 / SC-21 — examples 与 lucyCatalog 同源，已经过 rewriteCatalogExamplesForExposure。
-  const catalog = await lucyCatalog(identity);
+  const catalog = await lucyCatalog(identity, {channel:"kx_catalog"});
   return {
     connections: catalog.connections,
     sources: catalog.sources,
