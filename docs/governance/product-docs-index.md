@@ -22,6 +22,7 @@ Lucy 面向企业 Data-for-AI，把数据与业务口径编译为模型无关的
 | Source | Purpose |
 |---|---|
 | `docs/governance/vision.md` | 产品愿景与长期定位（含平台数据飞轮） |
+| [应用托管用户故事](../stories/LUS-005-agent-app-hosting.md) · [路线图](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md) | [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [已确认的产品边界与架构方向](../design/design-2026-12-30-agent-app-hosting-decisions.md)，不改变 Live Report 与 0304 合同 |
 | `docs/design/design-agent-live-report.md` | Agent Live Report 技术架构、演进与用户故事（v1.5；当前不拆 Spec / WO） |
 | `docs/governance/project-overview.md` | 当前能力边界、目录索引和交付状态 |
 | `docs/specs/lucy-platform-goal-checklist.md` | 产品化验收目标和边界 |
