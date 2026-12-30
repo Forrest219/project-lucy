@@ -1,0 +1,556 @@
+{
+  "suite": "UAT-SUITE-ORDERBY-ALIAS-ERROR-ENVELOPE",
+  "verdict": "PASS",
+  "passed": 33,
+  "failed": 0,
+  "candidate": {
+    "gitSha": "81bb76806487961013422536bb85e4d3f0a297bf",
+    "gitDirty": false,
+    "lucyVersion": "0.45.1",
+    "bundledKtxVersion": "0.16.0"
+  },
+  "baseline": {
+    "gitSha": "6141cdb0b96b0362d7b65f1f2e2f5f922569a066",
+    "gitDirty": false,
+    "lucyVersion": "0.45.1"
+  },
+  "perfSummary": [
+    {
+      "scenario": "data_query_run 维度别名排序",
+      "rounds": 10,
+      "baseMedianMs": 306,
+      "candMedianMs": 300.12,
+      "baseP95Ms": 350.81,
+      "candP95Ms": 320.12,
+      "baseErr": 0,
+      "candErr": 0
+    },
+    {
+      "scenario": "data_query_run 维+度混合别名排序",
+      "rounds": 10,
+      "baseMedianMs": 302.57,
+      "candMedianMs": 300.9,
+      "baseP95Ms": 318.65,
+      "candP95Ms": 318.51,
+      "baseErr": 0,
+      "candErr": 0
+    },
+    {
+      "scenario": "data_query_explain 排序规划",
+      "rounds": 10,
+      "baseMedianMs": 14.41,
+      "candMedianMs": 15.72,
+      "baseP95Ms": 22.3,
+      "candP95Ms": 21.29,
+      "baseErr": 0,
+      "candErr": 0
+    },
+    {
+      "scenario": "data_query_run 普通聚合对照",
+      "rounds": 10,
+      "baseMedianMs": 302.53,
+      "candMedianMs": 300.94,
+      "baseP95Ms": 366.89,
+      "candP95Ms": 357.85,
+      "baseErr": 0,
+      "candErr": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "R0-cand-health",
+      "group": "OAE-R0",
+      "status": "PASS",
+      "detail": {
+        "lucyVersion": "0.45.1",
+        "gitSha": "81bb76806487961013422536bb85e4d3f0a297bf",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0",
+        "uptimeS": 30
+      },
+      "at": "2026-12-30T10:15:33.256Z"
+    },
+    {
+      "id": "R0-base-health",
+      "group": "OAE-R0",
+      "status": "PASS",
+      "detail": {
+        "gitSha": "6141cdb0b96b0362d7b65f1f2e2f5f922569a066",
+        "gitDirty": false
+      },
+      "at": "2026-12-30T10:15:33.257Z"
+    },
+    {
+      "id": "OAE09-live-index-not-synced-envelope",
+      "group": "OAE-09",
+      "status": "PASS",
+      "detail": {
+        "qReason": "field_exposure_unavailable",
+        "qDetailReason": "index_not_synced",
+        "qCategory": "governance",
+        "qRetryable": true,
+        "expDetailExecutable": false,
+        "expDetailReason": "index_not_synced"
+      },
+      "at": "2026-12-30T10:15:34.854Z"
+    },
+    {
+      "id": "OAE09-live-aggregate-control-during-unsynced",
+      "group": "OAE-09",
+      "status": "PASS",
+      "detail": {
+        "ms": 1293.45,
+        "rowCount": 4
+      },
+      "at": "2026-12-30T10:15:34.854Z"
+    },
+    {
+      "id": "R0-seed-finance",
+      "group": "OAE-R0",
+      "status": "PASS",
+      "detail": {
+        "candRelease": "rel_20261230_101535_229_595445e8",
+        "baseRelease": "rel_20261230_101542_388_1a747de4"
+      },
+      "at": "2026-12-30T10:15:48.947Z"
+    },
+    {
+      "id": "OAE09-live-post-sync-detail-recovery",
+      "group": "OAE-09",
+      "status": "PASS",
+      "detail": {
+        "ms": 56.6,
+        "rowCount": 5
+      },
+      "at": "2026-12-30T10:15:49.004Z"
+    },
+    {
+      "id": "R0-sql-ground-truth",
+      "group": "OAE-R0",
+      "status": "PASS",
+      "detail": {
+        "parsedSqlAsc": [
+          "乙:4",
+          "甲:12",
+          "丙:3",
+          "丁:8"
+        ],
+        "parsedSqlDesc": [
+          "丁:8",
+          "甲:12",
+          "丙:3",
+          "乙:4"
+        ]
+      },
+      "at": "2026-12-30T10:15:49.125Z"
+    },
+    {
+      "id": "OAE11-no-order-limit25",
+      "group": "OAE-11",
+      "status": "PASS",
+      "detail": {
+        "ms": 296.53,
+        "pairs": [
+          "丁:8",
+          "丙:3",
+          "乙:4",
+          "甲:12"
+        ]
+      },
+      "at": "2026-12-30T10:15:51.768Z"
+    },
+    {
+      "id": "OAE11-grouped-key-limit25",
+      "group": "OAE-11",
+      "status": "PASS",
+      "detail": {
+        "ms": 297.97,
+        "got": [
+          "甲:12",
+          "乙:4",
+          "丙:3",
+          "丁:8"
+        ],
+        "expected": [
+          "甲:12",
+          "乙:4",
+          "丙:3",
+          "丁:8"
+        ]
+      },
+      "at": "2026-12-30T10:15:52.066Z"
+    },
+    {
+      "id": "OAE11-approved-measure-asc-limit25",
+      "group": "OAE-11",
+      "status": "PASS",
+      "detail": {
+        "ms": 307.73,
+        "got": [
+          "乙:4",
+          "甲:12",
+          "丙:3",
+          "丁:8"
+        ],
+        "expected": [
+          "乙:4",
+          "甲:12",
+          "丙:3",
+          "丁:8"
+        ]
+      },
+      "at": "2026-12-30T10:15:52.374Z"
+    },
+    {
+      "id": "OAE11-expr-alias-asc-limit25",
+      "group": "OAE-11",
+      "status": "PASS",
+      "detail": {
+        "ms": 308.39,
+        "got": [
+          "乙:4",
+          "甲:12",
+          "丙:3",
+          "丁:8"
+        ],
+        "expected": [
+          "乙:4",
+          "甲:12",
+          "丙:3",
+          "丁:8"
+        ]
+      },
+      "at": "2026-12-30T10:15:52.683Z"
+    },
+    {
+      "id": "OAE11-no-order-limit3",
+      "group": "OAE-11",
+      "status": "PASS",
+      "detail": {
+        "ms": 304.87,
+        "pairs": [
+          "丁:8",
+          "丙:3",
+          "乙:4"
+        ]
+      },
+      "at": "2026-12-30T10:15:52.988Z"
+    },
+    {
+      "id": "OAE11-grouped-key-limit3",
+      "group": "OAE-11",
+      "status": "PASS",
+      "detail": {
+        "ms": 310.76,
+        "got": [
+          "甲:12",
+          "乙:4",
+          "丙:3"
+        ],
+        "expected": [
+          "甲:12",
+          "乙:4",
+          "丙:3"
+        ]
+      },
+      "at": "2026-12-30T10:15:53.299Z"
+    },
+    {
+      "id": "OAE11-approved-measure-asc-limit3",
+      "group": "OAE-11",
+      "status": "PASS",
+      "detail": {
+        "ms": 317.54,
+        "got": [
+          "乙:4",
+          "甲:12",
+          "丙:3"
+        ],
+        "expected": [
+          "乙:4",
+          "甲:12",
+          "丙:3"
+        ]
+      },
+      "at": "2026-12-30T10:15:53.617Z"
+    },
+    {
+      "id": "OAE11-expr-alias-asc-limit3",
+      "group": "OAE-11",
+      "status": "PASS",
+      "detail": {
+        "ms": 301.5,
+        "got": [
+          "乙:4",
+          "甲:12",
+          "丙:3"
+        ],
+        "expected": [
+          "乙:4",
+          "甲:12",
+          "丙:3"
+        ]
+      },
+      "at": "2026-12-30T10:15:53.919Z"
+    },
+    {
+      "id": "OAE12-bare-ungrouped-same-rows-reject",
+      "group": "OAE-12",
+      "status": "PASS",
+      "detail": {
+        "reason": "invalid_arguments",
+        "retryable": false,
+        "category": "input",
+        "traceId": "trace_dcc9e478-b0ae-4e24-bec4-0c6d049d4554"
+      },
+      "at": "2026-12-30T10:15:53.937Z"
+    },
+    {
+      "id": "OAE12-bare-ungrouped-conflict-rows-reject",
+      "group": "OAE-12",
+      "status": "PASS",
+      "detail": {
+        "reason": "invalid_arguments",
+        "retryable": false
+      },
+      "at": "2026-12-30T10:15:54.026Z"
+    },
+    {
+      "id": "OAE12-measures-only-bare-reject",
+      "group": "OAE-12",
+      "status": "PASS",
+      "detail": {
+        "reason": "invalid_arguments",
+        "retryable": false
+      },
+      "at": "2026-12-30T10:15:54.043Z"
+    },
+    {
+      "id": "OAE12-desc-recovery-ground-truth",
+      "group": "OAE-12",
+      "status": "PASS",
+      "detail": {
+        "ms": 319.01,
+        "got": [
+          "丁:8",
+          "甲:12",
+          "丙:3",
+          "乙:4"
+        ],
+        "expected": [
+          "丁:8",
+          "甲:12",
+          "丙:3",
+          "乙:4"
+        ]
+      },
+      "at": "2026-12-30T10:15:54.362Z"
+    },
+    {
+      "id": "OAE01-dim-alias-and-negatives",
+      "group": "OAE-01",
+      "status": "PASS",
+      "detail": {
+        "asc": [
+          "甲:12",
+          "乙:4",
+          "丙:3",
+          "丁:8"
+        ],
+        "desc": [
+          "丁:8",
+          "丙:3",
+          "乙:4",
+          "甲:12"
+        ],
+        "granReason": "unsupported_order_by_alias_granularity",
+        "badDirReason": "invalid_arguments",
+        "e8Reason": "invalid_arguments"
+      },
+      "at": "2026-12-30T10:15:54.995Z"
+    },
+    {
+      "id": "OAE02-mixed-alias-query-and-explain",
+      "group": "OAE-02",
+      "status": "PASS",
+      "detail": {
+        "mixedOrder": [
+          "甲:12",
+          "丁:8",
+          "乙:4",
+          "丙:3"
+        ],
+        "explainExecuted": false,
+        "explainHasIsError": false,
+        "scopedExprDenyReason": "invalid_arguments"
+      },
+      "at": "2026-12-30T10:15:55.345Z"
+    },
+    {
+      "id": "OAE03-single-bare-and-key-conflict",
+      "group": "OAE-03",
+      "status": "PASS",
+      "detail": {
+        "singleBare": [
+          "甲:12",
+          "乙:4",
+          "丙:3",
+          "丁:8"
+        ],
+        "conflictReason": "invalid_arguments",
+        "sameKeysOk": true
+      },
+      "at": "2026-12-30T10:15:55.975Z"
+    },
+    {
+      "id": "OAE04-conflict-matrix",
+      "group": "OAE-04",
+      "status": "PASS",
+      "detail": {
+        "cDimMeas": "ambiguous_order_by_alias",
+        "cDotted": "ambiguous_order_by_alias",
+        "cDupDim": "ambiguous_order_by_alias",
+        "cDupMeas": "ambiguous_order_by_alias"
+      },
+      "at": "2026-12-30T10:15:56.012Z"
+    },
+    {
+      "id": "OAE05-no-query-tool-precedence",
+      "group": "OAE-05",
+      "status": "PASS",
+      "detail": {
+        "reason": "tool_forbidden"
+      },
+      "at": "2026-12-30T10:15:56.024Z"
+    },
+    {
+      "id": "BASELINE-FIRST-FAIL-OAE05-hidden-unknown",
+      "group": "BASELINE",
+      "status": "PASS",
+      "detail": {
+        "baselineGitSha": "6141cdb0b96b0362d7b65f1f2e2f5f922569a066",
+        "baseHidReason": "field_not_exposed",
+        "baseUnkReason": "invalid_dimension_field",
+        "baseUnkExpIsError": false,
+        "note": "Pre-fix baseline leaked existence oracle (hidden=field_not_exposed vs unknown=invalid_dimension_field / explain allowed)"
+      },
+      "at": "2026-12-30T10:16:02.147Z"
+    },
+    {
+      "id": "OAE05-OAE13-hidden-vs-unknown-pair",
+      "group": "OAE-05",
+      "status": "PASS",
+      "detail": {
+        "hidReason": "field_not_exposed",
+        "unkReason": "field_not_exposed",
+        "hidExpReason": "field_not_exposed",
+        "unkExpReason": "field_not_exposed",
+        "hidExprReason": "field_not_exposed",
+        "samePublicMsg": true,
+        "noSecretLeak": true
+      },
+      "at": "2026-12-30T10:16:08.157Z"
+    },
+    {
+      "id": "OAE08-OAE13-dual-profile-and-header",
+      "group": "OAE-08",
+      "status": "PASS",
+      "detail": {
+        "canHasQuery": true,
+        "legDirectPairs": [
+          "乙:4",
+          "甲:12",
+          "丙:3"
+        ],
+        "legExplainDenial": "invalid_arguments",
+        "badProfileStatus": 400
+      },
+      "at": "2026-12-30T10:16:11.970Z"
+    },
+    {
+      "id": "PERF-data_query_run 维度别名排序",
+      "group": "OAE-10",
+      "status": "PASS",
+      "detail": {
+        "scenario": "data_query_run 维度别名排序",
+        "rounds": 10,
+        "baseMedianMs": 306,
+        "candMedianMs": 300.12,
+        "baseP95Ms": 350.81,
+        "candP95Ms": 320.12,
+        "baseErr": 0,
+        "candErr": 0
+      },
+      "at": "2026-12-30T10:16:18.705Z"
+    },
+    {
+      "id": "PERF-data_query_run 维+度混合别名排序",
+      "group": "OAE-10",
+      "status": "PASS",
+      "detail": {
+        "scenario": "data_query_run 维+度混合别名排序",
+        "rounds": 10,
+        "baseMedianMs": 302.57,
+        "candMedianMs": 300.9,
+        "baseP95Ms": 318.65,
+        "candP95Ms": 318.51,
+        "baseErr": 0,
+        "candErr": 0
+      },
+      "at": "2026-12-30T10:16:25.316Z"
+    },
+    {
+      "id": "PERF-data_query_explain 排序规划",
+      "group": "OAE-10",
+      "status": "PASS",
+      "detail": {
+        "scenario": "data_query_explain 排序规划",
+        "rounds": 10,
+        "baseMedianMs": 14.41,
+        "candMedianMs": 15.72,
+        "baseP95Ms": 22.3,
+        "candP95Ms": 21.29,
+        "baseErr": 0,
+        "candErr": 0
+      },
+      "at": "2026-12-30T10:16:25.664Z"
+    },
+    {
+      "id": "PERF-data_query_run 普通聚合对照",
+      "group": "OAE-10",
+      "status": "PASS",
+      "detail": {
+        "scenario": "data_query_run 普通聚合对照",
+        "rounds": 10,
+        "baseMedianMs": 302.53,
+        "candMedianMs": 300.94,
+        "baseP95Ms": 366.89,
+        "candP95Ms": 357.85,
+        "baseErr": 0,
+        "candErr": 0
+      },
+      "at": "2026-12-30T10:16:32.455Z"
+    },
+    {
+      "id": "R0-process-continuity",
+      "group": "OAE-R0",
+      "status": "PASS",
+      "detail": {
+        "uptimeStartS": 30,
+        "uptimeEndS": 89
+      },
+      "at": "2026-12-30T10:16:32.457Z"
+    },
+    {
+      "id": "CLEANUP-revoke-tokens",
+      "group": "CLEANUP",
+      "status": "PASS",
+      "detail": {
+        "totalMinted": 8,
+        "revokedCount": 8
+      },
+      "at": "2026-12-30T10:16:32.623Z"
+    }
+  ],
+  "generatedAt": "2026-12-30T10:16:32.624Z"
+}
