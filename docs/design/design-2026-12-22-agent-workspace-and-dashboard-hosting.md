@@ -12,6 +12,8 @@
 | 授权边界 | 仅文档，[UAT](../qa/uat/suites/agent-workspace-dashboards/suite.md)（NOT RUN） |
 | 终稿确权 | 2026-12-27 · [独立终审与闭环](../reviews/2026-12-27-req0304-s2-independent-review.md) · 仅 S2 |
 
+> **适用范围补注（2026-12-30）**　[REQ-0373 产品与架构决策](design-2026-12-30-agent-app-hosting-decisions.md) 允许在独立托管路径中使用 ECharts 和隔离的自定义 JavaScript。该路径从第一期就要求 Lucy 来源、整份分发核准与已打开页面撤权。本文 §8 的 ADJ-008、010 和 0304 SC-23 继续适用于声明式看板，原入口不增加脚本开关。[共用托管能力](design-2026-12-30-agent-app-hosting-decisions.md#shared)涵盖版本、授权、查看身份、快照、调度、撤权与审计。本文仍涵盖可选加工空间和声明式看板托管。新路径不自动继承空间复制、跨来源关联、发布或调度权限。[差异及复演](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md#contracts)
+
 ## 1. Lucy 独立使用与扩展组合
 
 以月度经营分析为例。只想问“本月收入是多少”时，团队只需部署 Lucy。想反复使用同一套收入与成本计算逻辑时，可以开放加工工具。需要让管理层每天打开同一个链接查看结果时，再向发布人开放看板工具。

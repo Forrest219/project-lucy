@@ -7,15 +7,15 @@
 | 稳定 ID | REQ-0282 |
 | 台账号 | 无 |
 | 目标版本 | [v0.45.1 增补](../backlog/README.md#p0-0451) · P0 · LUCY-044 |
-| 阶段 | S4.1 |
-| 状态 | S4.1｜v1.3 代码已交付，待同一候选整套验收 |
+| 阶段 | S5 |
+| 状态 | S5｜v1.3 功能合同已收口（SC-01～09 + SRC-10～12 全真 UAT PASS） |
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2～4 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 |
 | 架构对齐 | MCP §1.6 · MCP §4.3 · AUTH-02 · AUTH-04 · AR-02 · AR-05 |
 | 授权边界 | 2026-12-30 委托人批准纳入 v0.45.1 并定稿。本轮开发授权已获得，含代码修复、验证与 CI，按实测逐项推进至 S5。未授权出包或生产部署。 |
 | 终稿确权 | [四项终审与确认依据](../reviews/2026-12-30-v0451-contract-review.md) |
-| 关联 | [需求正文](../backlog/entries/REQ-0282-lucy-read-source-qualified-name-alias-resolution.md) · [Plan](../plans/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-plan.md) |
-| 验收 | [套件](../qa/uat/suites/req0282-read-source-alias-resolution/suite.md) · [用例](../qa/uat/suites/req0282-read-source-alias-resolution/cases.md#upgrade-0451) · [夹具](../qa/uat/suites/req0282-read-source-alias-resolution/fixtures.md#upgrade-0451) · v1.3 · SC-01～09 + SRC-10～12 · NOT RUN |
+| 关联 | [需求正文](../backlog/entries/REQ-0282-lucy-read-source-qualified-name-alias-resolution.md) · [Plan](../plans/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-plan.md) · [S5 收口记录](../reviews/2026-12-30-req0282-v0451-s5-closure.md) |
+| 验收 | [套件](../qa/uat/suites/req0282-read-source-alias-resolution/suite.md) · [用例](../qa/uat/suites/req0282-read-source-alias-resolution/cases.md#upgrade-0451) · [夹具](../qa/uat/suites/req0282-read-source-alias-resolution/fixtures.md#upgrade-0451) · [2026-12-30 S5 跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-30-req0282-v0451-s5/report.md) · v1.3 · SC-01～09 + SRC-10～12 · PASS |
 | 历史判定 | v1.2 · v0.43.0 · S5，SC-01～09 原跑次 PASS，仅限历史候选 |
 | 原版撰写人 | Antigravity Agent |
 | 原版材料 | 见主干原版合同及其历史修订。 |

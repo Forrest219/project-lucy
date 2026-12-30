@@ -47,6 +47,7 @@
 
 | 文档 | 说明 |
 |---|---|
+| [从交互式 HTML 快照到可持续使用的数据应用](lucy-20261230-agent-app-hosting-roadmap.md) | [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [LUS-005](../stories/LUS-005-agent-app-hosting.md) · S0，首期仅 Lucy 数据，支持 ECharts 和隔离的自定义脚本。按阶段 0～4 规划，最早候选窗口 v0.50+，未排期。见[产品与架构决策记录](../design/design-2026-12-30-agent-app-hosting-decisions.md) |
 | [LUS-001 从首次问数到次日复用](lucy-20261228-lus001-joint-iteration.md) | S0｜Lucy × Moz 联合 P0 分工与验收顺序，未排版本 · [评估](../reviews/2026-12-28-lus001-value-review.md) |
 | [2026-12-27 502/503 稳定性收口总纲（Program Roadmap）](lucy-20261227-502-503-stability-closure-program.md) | **v1.0（2026-12-27，S3 开发授权已获得）**：统筹 REQ-0319（S3，本地 Docker 收口）、REQ-0327 v0.5 集成分支与腾讯云日测套件；记录 Codex CLI 评审修订、孤儿 A 口径、合并顺序与 G0–G5 门禁；腾讯云现场升级由专人复测；≠ 可上线 |
 | [2026-12-25 现场故障修复总纲（Program Roadmap）](lucy-20261225-field-gap-remediation-program.md) | **v1.0（2026-12-25，S2 终稿已确权；2026-12-27 REQ-0319 已获 S3 开发授权）**：统筹 `v0.44.3` `REQ-0316` 紧急止血与后续列车；2026-12-25 委托人明示授予 `REQ-0316` 与 `REQ-0317` S3 开发授权；`REQ-0319` 于 2026-12-27 获 S3，`REQ-0318` 仍待分批授权；收口计划见 12-27 总纲；≠ 可上线 |

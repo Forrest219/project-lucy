@@ -13,7 +13,7 @@
 2. **D2 · 默认升级与显式运行模式混淆。** 主干 `package.json:157–159` 与 `scripts/runtime/docker-entrypoint.sh:1694–1718` 显示默认入口和分进程入口不同。WAL 读写分支与同步见 `webui/server/runtime/start-split-test-plane.ts:203–246,399–436,483–506`，角色索引见 `webui/server/proxy/acl.ts:4928–4936,5031`，MCP 发送屏障见 `webui/server/proxy/mcp-proxy.ts:16889,17047`。仅能证明有代码，不能证明同一部署满足条件。新版限定显式 split＋WAL。A07／A08 分别验证普通升级、启用、停用和恢复，旧凭据不扩权，合法 MCP 必须继续成交。
 3. **D2 · 排期镜像互相冲突。** `e80e8ac81` 将 0143 调至 0.46，并单列移出 Wave 4a。0143、0266 的旧“同车”措辞已同步。0143 保持 S4，0266 保持 S4.1，0171 保留局部 S5。默认迁移分支 `b2ce0ffd3` 不随本次合入。按 [0143 原顺序](../specs/lucy-20261201-authorization-write-liveness-spec.md)保留旧保护，若另行切源，完整重验 0171 SC-04 后仍须回退及故障证明，退场再回归。守卫 v2 另议。历史 [AWL-10C 阻塞](../qa/uat/suites/authorization-write-liveness/runs/2026-12-14-codex-awl10cd.md)及 10B／10D 缺口不变。
 4. **D3 · 样本不足。** [F6](../qa/uat/suites/rest-semantic-api/fixtures.md)优先核对真实 MySQL 多页对账，当前无已确认任务，适用率未知。合成数据仅用于 F4。实际执行时缺样本记 BLOCKED，核准任务无一成功记 FAIL。至少一项保持原键型和授权范围、同一静态集由 Python 和 Java 均在时限内逐键无差异，方可通过该项。仅有末页不能证明业务日完整。
-5. **D4 · 漏算目录与双端成本。** T1–T8 原估 5.3 人周。T9 复用目录能力时 8–13 人日，无法复用时 11–18 人日，按 5 日折算总计 6.9–7.9 或 7.5–8.9 人周。批准预留 8＋1 人周。实际余量未知。0252 主干 S2，本地候选 `34cf390e5` S4.1、BLOCKED，目录续查位置有期限和容量限制。将内层提前失效、无伪末页和重开列入检查，未推定已合入或已通过。
+5. **D4 · 漏算目录与双端成本。** T1–T8 原估 5.3 人周。T9 复用目录能力时 8–13 人日，无法复用时 11–18 人日，按 5 日折算总计 6.9–7.9 或 7.5–8.9 人周。批准预留 8＋1 人周。实际余量未知。初审时 0252 主干 S2，本地候选 `34cf390e5` S4.1、BLOCKED，目录续查位置有期限和容量限制。将内层提前失效、无伪末页和重开列入检查，未推定已合入或已通过。
 
 ## 复审边界与退回
 
@@ -24,3 +24,9 @@
 ## 本次文档验证
 
 本地运行 `npm run lint:spec-suite`、`npm run lint:inventory-stage`、`npm run lint:e2e-ledger` 和 `npm run lint:version` 通过。同步主干 `796ca9ca7` 的 LUS-001 后再次运行文档套件，勾连 239 行，违规 0；UAT 结论检查 strict 违规 0、历史告警 36。仅核对合同结构及证据引用，未运行产品或补跑 UAT。
+
+## B0-1 同步复核
+
+同步主干 `24cc86e47` 后，保留 LUS-001、003、005 的正式入口和 002、004 的在途编号。范围单原件保持不动，从其[勘误入口](../backlog/README.md#scope-errata-20261228)可到达[四项裁定](../backlog/README.md#req0198-b0)。
+
+[0252 目录补修与 0357 用途发现](https://github.com/Forrest219/project-lucy/blob/24cc86e470e2bf5f1c40fdfb181c433e751cf357/docs/qa/uat/INDEX.md#L64-L66)在该主干分别为 S4.1／BLOCKED 和 S2／NOT RUN。0252 已有筛选与续查实现，万表和专项 MIP 仍缺证。联合候选的功能收口记录不转记主干。T9 仍须核对 REST 授权、排序、位置过期及容量淘汰，保留两档估算与 8＋1 人周预留。0198 仍为 S2／NOT RUN，F6 待证。
