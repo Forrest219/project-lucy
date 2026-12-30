@@ -2171,6 +2171,19 @@
         "reason": "REQ-0319 改动 mcp-proxy.ts 与 mcp-process-work.ts 共享准入与热重载热路径，须执行受影响场景 UAT-MIP 确认无性能回退。"
       }
     },
+    "UAT-SUITE-REST-SEMANTIC-API": {
+      "dir": "rest-semantic-api",
+      "faces": [
+        "api",
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "REQ-0198 共用权限、预算及响应提交路径，须关联受影响场景 UAT-MIP 实测。"
+      }
+    },
     "UAT-SUITE-REQ0318-ASYNC-DETAIL-EXPORT": {
       "dir": "req0318-async-detail-export",
       "faces": [
