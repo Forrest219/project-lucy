@@ -283,7 +283,7 @@ WebUI `/help?section=product-architecture-diagrams` 同步入口。
 
 - **v0.42（当前主线｜生产止血 × 指标清单底座 × Agent 接入破冰）**：落地大表 `query_guard` 与按连接并发舱壁隔离、多引擎方言兼容与分区明细路由修复、语义发布受控逃生、SQLite / ClickHouse / DuckDB / SQL Server 实机 `verified` 认证轨、轻量指标清单 `/metrics`（原生 Excel/CSV 校验导入 + 只读 MCP 指标发现 `metric_search` / `metric_get`）、协议冻名止血，以及客户端接入 Skill 真实宿主首次问数体验。
 - **v0.43（下一列车｜全链路问询 Trace × 中文失败自愈 × Agent 消费计量底座）**：打通真实宿主与纯 MCP 的问询原文及追问采集、完整 IO 留痕与访问日志问询追踪视图；上线纯 MCP 中文失败解释与恢复指引；落地企业 Agent 数据消费计量采集底座与全链路可配置品牌外观 v2。
-- **v0.45–0.46**：以准确率飞轮、双面 Agent 契约和协议标准化为方向。2026-12-28 批准的[分期](../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md)保留 0.45 的评测工作。净表探查、自动 Join 推断及[受治理语义 API Phase 1](../backlog/entries/REQ-0198-governed-semantic-data-api.md) 调至 0.46，12 月 29 日批准接口为[核心及发版阻断项](../releases/v0.46.0-scope.md)。治理体验按 [REQ-0214](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md) 分批验收。
+- **v0.45–0.46**：以准确率飞轮、双面 Agent 契约和协议标准化为方向。2026-12-28 批准的[分期](../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md)保留 0.45 的评测工作。净表探查、自动 Join 推断及[受治理语义 API Phase 1](../backlog/entries/REQ-0198-governed-semantic-data-api.md) 调至 0.46，12 月 29 日批准接口为[核心及发版阻断项](https://github.com/Forrest219/project-lucy/blob/70a1bb727a09b466de739cf9b0cc573503e0053d/docs/releases/v0.46.0-scope.md)。治理体验按 [REQ-0214](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md) 分批验收。
 - **v0.50+（长期扩展｜固化语义端点 × 指标深层飞轮 × Live Report 托管交付）**：补齐指标评测自动回流与 OSI 标准导出、权限绑定的缓存加速与固化语义端点（Named Semantic Endpoints），并上线 Agent Live Report 托管与受控刷新平面，完成从「企业 Data-for-AI 标准运行时」向「全场景 Agent 数据交付生态」的扩展放大。
 
 ### 未决问题

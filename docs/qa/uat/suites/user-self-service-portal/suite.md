@@ -4,7 +4,8 @@
 | --- | --- |
 | 套件 ID | `UAT-SUITE-USER-SELF-SERVICE-PORTAL` |
 | 关联需求 | `REQ-0311` |
-| 目标版本 | —（0.47～0.48 评估） |
+| 目标版本 | — |
+| 排期说明 | 0.47～0.48 评估，具体版本待定 |
 | 当前状态 | `NOT RUN`（S2 v0.2 终稿已确权，导航 IA 已独立确认，未获开发授权） |
 | 关联 Spec | [`lucy-20261224-req0311-user-self-service-portal-spec.md`](../../../../specs/lucy-20261224-req0311-user-self-service-portal-spec.md) |
 | 关联 Plan | [`lucy-20261224-req0311-user-self-service-portal-plan.md`](../../../../plans/lucy-20261224-req0311-user-self-service-portal-plan.md) |

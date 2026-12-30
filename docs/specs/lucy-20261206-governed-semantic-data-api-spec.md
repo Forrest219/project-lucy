@@ -17,7 +17,7 @@
 | 基于材料 | [`docs/governance/vision.md`](../governance/vision.md) v1.6（§1.2 差异化主张、§4 Agent 不直连数据库、§5 明确不做）；[`docs/roadmap/lucy-20261204-lucy-0-40-core-direction.md`](../roadmap/lucy-20261204-lucy-0-40-core-direction.md) v0.3；[`docs/specs/lucy-20261202-control-data-plane-decoupling-spec.md`](lucy-20261202-control-data-plane-decoupling-spec.md) v1.0（REQ-0171）；[`webui/docs/07-mcp-auth-proxy-spec.md`](../../webui/docs/07-mcp-auth-proxy-spec.md) v1.6（§4.3 上游会话代持、§4.5 撤销发送屏障） |
 | 输出位置 | `docs/specs/lucy-20261206-governed-semantic-data-api-spec.md` |
 
-> 2026-12-30 排期勘误。本文件保留 v1.0 合同及历史终审。0.46 放行须按[范围单所列 v1.3 专项稿及配套验收](../releases/v0.46.0-scope.md)核对，不能仅用本稿放行。
+> 2026-12-30 排期勘误。本文件保留 v1.0 合同及历史终审。0.46 放行须按[范围单所列 v1.3 专项稿及配套验收](https://github.com/Forrest219/project-lucy/blob/70a1bb727a09b466de739cf9b0cc573503e0053d/docs/releases/v0.46.0-scope.md)核对，不能仅用本稿放行。
 
 ## 修订记录
 

@@ -11,7 +11,7 @@
 | 验收 | 对齐配对 Spec §6 `SC-01`–`SC-09`（含 §7 Q4 冻结的初始配额与 SC-06 退化 ≤ 20% 门槛）；交互合同 E1–E32 浏览器验证（`1920×1080`） |
 | 配对 Spec | [Spec](../specs/lucy-20261206-governed-semantic-data-api-spec.md) v1.0 |
 
-> 2026-12-30 排期勘误。本文件保留 v1.0 合同及历史终审。0.46 放行须按[范围单所列 v1.3 专项稿及配套验收](../releases/v0.46.0-scope.md)核对，不能仅用本稿放行。
+> 2026-12-30 排期勘误。本文件保留 v1.0 合同及历史终审。0.46 放行须按[范围单所列 v1.3 专项稿及配套验收](https://github.com/Forrest219/project-lucy/blob/70a1bb727a09b466de739cf9b0cc573503e0053d/docs/releases/v0.46.0-scope.md)核对，不能仅用本稿放行。
 
 ## 修订记录
 

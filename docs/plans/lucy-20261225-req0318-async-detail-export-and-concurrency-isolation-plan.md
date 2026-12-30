@@ -12,7 +12,8 @@
 | 对应 Spec | [REQ-0318 Spec](../specs/lucy-20261225-req0318-async-detail-export-and-concurrency-isolation-spec.md) |
 | 对应 Backlog | [REQ-0318](../backlog/entries/REQ-0318-async-detail-export-and-concurrency-isolation.md) |
 | 验收 | [`UAT-SUITE-REQ0318-ASYNC-DETAIL-EXPORT`](../qa/uat/suites/req0318-async-detail-export/suite.md) + 导出流式压测、压缩协商单测、双泳道隔离压测与受影响场景 [UAT-MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md)（接入 `REQ-0317` 进程连续性门禁与 `lint:uat-anti-greenwash`） |
-| 目标版本 | —（P1，0.47～0.48 评估） |
+| 目标版本 | — |
+| 排期说明 | P1，0.47～0.48 评估，具体版本待定 |
 | 独立终审 | [S2 独立终审记录](../reviews/2026-12-25-req0316-0319-0318-s2-final-review.md) |
 | 更新日期 | 2026-12-25 |
 

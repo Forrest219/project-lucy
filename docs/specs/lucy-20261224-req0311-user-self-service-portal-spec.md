@@ -7,7 +7,8 @@
 | 版本 | `v0.2` |
 | 阶段 | S2 |
 | 状态 | S2｜终稿已确权（设计冻结，导航 IA 已独立确认，未获开发授权，未改运行代码） |
-| 目标版本 | —（0.47～0.48 评估） |
+| 目标版本 | — |
+| 排期说明 | 0.47～0.48 评估，具体版本待定 |
 | 架构对齐 | AUTH-01 · AUTH-03 · AUTH-07 · AUTH-08 · 治理面 §2 |
 | 关联 Backlog | [`REQ-0311`](../backlog/entries/REQ-0311-user-self-service-portal.md) |
 | 关联 Plan | [`lucy-20261224-req0311-user-self-service-portal-plan.md`](../plans/lucy-20261224-req0311-user-self-service-portal-plan.md) |

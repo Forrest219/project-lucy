@@ -8,7 +8,8 @@
 | 阶段 | S2 |
 | 状态 | S2｜终稿已确权（设计冻结，导航 IA 已独立确认，未获开发授权，未改运行代码） |
 | 架构对齐 | AUTH-01 · AUTH-03 · AUTH-07 · AUTH-08 · 治理面 §2 |
-| 目标版本 | —（0.47～0.48 评估） |
+| 目标版本 | — |
+| 排期说明 | 0.47～0.48 评估，具体版本待定 |
 | 授权边界 | 本次仅完成 S2 文档确权及台账同步。未获 S3 开发授权，禁止修改运行代码与配置 |
 | 验收 | 完成 4 个实施波次、单测/集成测试、`UAT-SUITE-USER-SELF-SERVICE-PORTAL` 全量通过及 1440×900 浏览器逐项核验后，方可申请收口 |
 | 关联 Spec | [`lucy-20261224-req0311-user-self-service-portal-spec.md`](../specs/lucy-20261224-req0311-user-self-service-portal-spec.md) |

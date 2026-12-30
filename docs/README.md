@@ -1,6 +1,6 @@
 # docs/ 文档地图
 
-[v0.45.1 已批准增补范围](backlog/README.md#p0-0451) · 原六项、0363 与四项 P0 合计 11 项，0318 已顺延，见[0.46 范围](releases/v0.46.0-scope.md)。
+[v0.45.1 已批准增补范围](backlog/README.md#p0-0451) · 原六项、0363 与四项 P0 合计 11 项，0318 已顺延，见[0.46 范围](https://github.com/Forrest219/project-lucy/blob/70a1bb727a09b466de739cf9b0cc573503e0053d/docs/releases/v0.46.0-scope.md)。
 
 客户镜像与离线交付：[统一出包 SOP](runbooks/lucy-customer-image-delivery-sop.md) · [逐批执行清单](runbooks/lucy-customer-image-delivery-checklist.md) · [自动化入口](../scripts/release/delivery.py)。
 
