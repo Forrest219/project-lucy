@@ -275,9 +275,22 @@ function toolGrantMatches(grantedTools: readonly string[] | undefined, toolName:
   if (grantedTools.includes("*") || grantedTools.includes(toolName)) return true;
   const resolved = resolveToolOrAlias(toolName);
   if (!resolved) return false;
-  if (grantedTools.includes(resolved.entry.canonicalName)) return true;
+  if (grantedTools.includes(resolved.entry.canonicalName)) {
+    if (resolved.matchedAs === "canonical") return true;
+    // REQ-0252 SC-02 / REQ-0282 SC-11 — a canonical `data_schema_get` grant is
+    // the reader path only; `lucy_freshness` and `entity_details` must be granted independently.
+    if (
+      resolved.entry.canonicalName === "data_schema_get" &&
+      (toolName === "lucy_freshness" || toolName === "entity_details")
+    ) {
+      return false;
+    }
+    return true;
+  }
   if (resolved.matchedAs === "canonical") {
-    return expandCanonicalGrantToLegacy(resolved.entry.canonicalName).some((legacy) => grantedTools.includes(legacy));
+    // A legacy grant (lucy_read_source / lucy_freshness) still authorizes the
+    // canonical tool name; the projection translates it to the concrete handler.
+    return resolved.entry.minLegacyGrant.some((legacy) => grantedTools.includes(legacy));
   }
   return false;
 }
