@@ -87,7 +87,6 @@ import {
   CatalogCursors,
   InvalidCatalogCursor,
   connectionPage,
-  sourcePage,
 } from "../proxy/catalog-page.js";
 
 describe("catalog view isolation and continuation", () => {
@@ -185,6 +184,9 @@ describe("catalog view isolation and continuation", () => {
   });
 });
 
+import { sourcePage } from "../proxy/catalog-page.js";
+import { MAX_TOTAL_DESCRIPTION_CHARS } from "../proxy/source-descriptions.js";
+
 const roots: string[] = [];
 
 afterEach(async () => {
@@ -229,7 +231,75 @@ function visibleSources(...names: string[]) {
   }));
 }
 
-it("keeps missing, truncated, and untrusted bindings out of directed matches", async () => {
+function padded(use: string, length: number): string {
+  const head = `采购折扣。用途：${use}。`;
+  return head + "说明".repeat(4000).slice(0, length - head.length);
+}
+
+it("reserves one complete published use, keeps order, and spends leftover budget in wire order", async () => {
+  const first = padded("台账", 4500);
+  const second = padded("台账", 4500);
+  const contract = padded("合同", 1000);
+  const root = await makeCatalogRoot({
+    a: { table: "s.a", description: first },
+    b: { table: "s.b", description: second },
+    c: { table: "s.c", description: contract },
+  });
+  const page = await sourcePage(visibleSources("a", "b", "c"), root, {
+    principal: "alice",
+    request: { scope: "all", query: "采购折扣", limit: 10 },
+  });
+  expect(page.sources.map((source) => source.sourceName)).toEqual([
+    "a",
+    "b",
+    "c",
+  ]);
+  expect(page.sources[0]).toMatchObject({
+    description: first,
+    descriptionState: "present",
+  });
+  expect(page.sources[1]?.descriptionState).toBe("truncated");
+  expect(page.sources[2]).toMatchObject({
+    description: contract,
+    descriptionState: "present",
+  });
+  const totalChars = page.sources.reduce(
+    (sum, source) => sum + (source.description?.length ?? 0),
+    0,
+  );
+  expect(totalChars).toBeLessThanOrEqual(MAX_TOTAL_DESCRIPTION_CHARS);
+  for (const source of page.sources) {
+    expect(Object.keys(source).some((key) => /purpose/i.test(key))).toBe(false);
+  }
+});
+
+it("does not treat a shared keyword alone as a published purpose", async () => {
+  const a = `采购折扣。合同条款。${"甲".repeat(5000 - 11)}`;
+  const b = `采购折扣。台账口径。${"乙".repeat(5000 - 11)}`;
+  const keywordOnly = "采购折扣";
+  const root = await makeCatalogRoot({
+    a: { table: "s.a", description: a },
+    b: { table: "s.b", description: b },
+    z: { table: "s.z", description: keywordOnly },
+  });
+  const page = await sourcePage(visibleSources("a", "b", "z"), root, {
+    principal: "alice",
+    request: { scope: "all", query: "采购折扣", limit: 10 },
+  });
+  expect(page.sources.map((source) => source.sourceName)).toEqual([
+    "a",
+    "b",
+    "z",
+  ]);
+  expect(page.sources[0]?.description).toBe(a);
+  expect(page.sources[1]?.descriptionState).toBe("truncated");
+  expect(page.sources[2]).toMatchObject({
+    description: null,
+    descriptionState: "truncated",
+  });
+});
+
+it("keeps missing, truncated, and untrusted bindings out of directed purposes", async () => {
   const root = await makeCatalogRoot({
     discount_ok: {
       table: "s.discount_ok",
