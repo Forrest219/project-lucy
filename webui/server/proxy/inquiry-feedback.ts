@@ -226,6 +226,8 @@ const LOCAL_REASON_CATEGORY: Record<string, InquiryFailureCategory> = {
   invalid_measure_field: "input",
   invalid_dimension_field: "input",
   measures_expr_subquery_forbidden: "input",
+  // REQ-0372 — deterministic string-filter compile error classified via strict allowlist.
+  upstream_filter_compile_error: "input",
   // 上游不可信正文无法给出可信根因时的保守兜底；不得用于本地已知输入/权限码。
   upstream_query_error: "unknown",
   // REQ-0282 §3.5 — frozen public vocabulary for `lucy_read_source`.
@@ -473,6 +475,7 @@ const SAFE_PUBLIC_CODE = /^[A-Za-z0-9._:-]{1,64}$/;
 /** 失败信封中允许保留的机器/修复字段键名。 */
 const SAFE_DATA_KEYS: ReadonlySet<string> = new Set([
   "reason",
+  "failureCategory",
   "code",
   "detail_reason",
   "retryable",
@@ -1146,6 +1149,27 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
       feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规单源查询。";
       feedback.userAction = withTrace("请将查询改写为单源结构化 lucy_query（可先用 lucy_read_source 确认目标源字段与指标），移除子查询/JOIN/自定义 FROM 等不受支持形态或使用裸 SQL。", traceId);
     } else if (
+      rawReason === "invalid_arguments:lucy_query:filters_between_bounds_invalid" ||
+      rawReason === "invalid_arguments:lucy_explain_query:filters_between_bounds_invalid"
+    ) {
+      feedback.category = "input";
+      feedback.userMessage = "filters 中的 between 条件边界不合法，查询在执行前被拦截。";
+      feedback.impact = "本次查询未下发至下游引擎，不影响已授权数据的正常查询。";
+      feedback.userAction = withTrace("op=\"between\" 仅接受长度为 2 的非空标量数组 [start, end]（单端字符串不超过 512 字符），或拆分为 \">=\" 与 \"<=\" 两条过滤条件后重试。", traceId);
+    } else if (
+      rawReason === "invalid_arguments:lucy_query:filters_op_unsupported" ||
+      rawReason === "invalid_arguments:lucy_explain_query:filters_op_unsupported"
+    ) {
+      feedback.category = "input";
+      feedback.userMessage = "filters 中使用了不受支持的过滤操作符，查询在执行前被拦截。";
+      feedback.impact = "本次查询未下发至下游引擎，不影响已授权数据的正常查询。";
+      feedback.userAction = withTrace("请改用受支持的操作符（=、!=、>、>=、<、<=、in、not_in、contains、like、starts_with、ends_with、is_null、is_not_null、between；范围区间可用 between 搭配 [start, end] 或拆为 >= 与 <=）后重试。", traceId);
+    } else if (normReason === "upstream_filter_compile_error") {
+      feedback.category = "input";
+      feedback.userMessage = "字符串过滤条件未能通过语义校验或编译，查询未返回数据。";
+      feedback.impact = "本次问询受影响的部分未返回数据结果，不影响已授权数据源的合规查询。";
+      feedback.userAction = withTrace("请改用结构化 filters（field 使用 sourceName.field、省略库名前缀），或先调用 data_schema_get 核对可用列名后再重试。", traceId);
+    } else if (
       rawReason === "invalid_arguments:lucy_query:query_shape_unsupported" ||
       rawReason === "invalid_arguments:lucy_explain_query:query_shape_unsupported"
     ) {
@@ -1457,6 +1481,11 @@ function scrubLocalValue(key: string, value: unknown): unknown {
     case "detail_reason": {
       // 本地生产者已过滤的公开码：保留原样（不改写公开码），但必须是安全码形态。
       return typeof value === "string" && SAFE_PUBLIC_CODE.test(value.trim()) ? value : undefined;
+    }
+    case "failureCategory": {
+      return typeof value === "string" && (INQUIRY_FEEDBACK_CATEGORIES as readonly string[]).includes(value)
+        ? value
+        : undefined;
     }
     case "code": {
       if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
@@ -1973,7 +2002,11 @@ function buildFeedbackForEnvelope(
         rawReason === "invalid_arguments:lucy_query:filters_literal_unsafe_on_scoped" ||
         rawReason === "invalid_arguments:lucy_query:filters_tree_unsafe_on_scoped" ||
         rawReason === "invalid_arguments:lucy_query:query_shape_unsupported" ||
-        rawReason === "invalid_arguments:lucy_explain_query:query_shape_unsupported"
+        rawReason === "invalid_arguments:lucy_explain_query:query_shape_unsupported" ||
+        rawReason === "invalid_arguments:lucy_query:filters_between_bounds_invalid" ||
+        rawReason === "invalid_arguments:lucy_explain_query:filters_between_bounds_invalid" ||
+        rawReason === "invalid_arguments:lucy_query:filters_op_unsupported" ||
+        rawReason === "invalid_arguments:lucy_explain_query:filters_op_unsupported"
           ? rawReason
           : normalizeReason(base.reason);
       return buildInquiryFeedback({ ...merged, reason: preservedReason });

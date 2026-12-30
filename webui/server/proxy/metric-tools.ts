@@ -2,7 +2,7 @@ import type { MetricBindingStatus, MetricItem } from "../../shared/metric-schema
 import { getMetricHealthMap, hasBrokenLinkIssue } from "../metric-checks.js";
 import { loadMetricCatalog } from "../metric-store.js";
 import { resolveProjectRoot } from "../project.js";
-import type { EffectivePermissions } from "./acl.js";
+import { committedSourceMap, type EffectivePermissions, type SourceMapState } from "./acl.js";
 
 export const METRIC_SEARCH_TOOL = "metric_search";
 export const METRIC_READ_TOOL = "metric_get";
@@ -222,10 +222,127 @@ export type MetricSearchResultItem = {
   connection?: string;
   source?: string;
   measure_ref?: string;
+  query_measure_ref?: string;
   bindingHealth?: "broken_link";
   queryAllowed?: false;
   repairHint?: string;
 };
+
+type ResolvedCanonicalMetricSource = {
+  sourceName: string;
+  schema: string | null;
+};
+
+/**
+ * REQ-0372 G0 — resolve the unique authorized canonical `sourceName` (preserving
+ * original casing) and matched canonical `schema` for a healthy metric binding.
+ * Fail-closed: returns null on 0 or >1 distinct matches (never guesses by string splitting).
+ */
+async function resolveAuthorizedCanonicalMetricSource(
+  connection: string | undefined,
+  rawSource: string | undefined,
+  permissions: EffectivePermissions,
+  getSourceMap: () => Promise<SourceMapState | null>
+): Promise<ResolvedCanonicalMetricSource | null> {
+  const conn = normalizeRef(connection);
+  const src = normalizeRef(rawSource);
+  if (!conn || !src) return null;
+
+  const matched = new Map<string, { sourceName: string; schemas: Set<string> }>();
+  const recordCandidate = (candidate: {
+    connectionId: string;
+    schema?: string;
+    sourceName?: string;
+    table?: string;
+    physicalTable?: string;
+  }) => {
+    if (!matchesSourceCandidate(candidate, conn, src)) return;
+    const rawName = candidate.sourceName?.trim();
+    if (!rawName) return;
+    const key = rawName.toLowerCase();
+    const existing = matched.get(key) ?? { sourceName: rawName, schemas: new Set<string>() };
+    const schema = candidate.schema?.trim();
+    if (schema) existing.schemas.add(schema.toLowerCase());
+    matched.set(key, existing);
+  };
+
+  for (const cap of permissions.capabilities) recordCandidate(cap);
+  for (const source of permissions.sources) recordCandidate(source);
+
+  if (matched.size === 1) {
+    const only = [...matched.values()][0]!;
+    return {
+      sourceName: only.sourceName,
+      schema: only.schemas.size === 1 ? [...only.schemas][0]! : null
+    };
+  }
+  if (matched.size > 1) return null;
+
+  // Legacy allowlist fallback (only after caller already passed canAccessMetricWithPermissions).
+  if (!permissions.legacyAllow) return null;
+  const sourceMap = await getSourceMap();
+  if (!sourceMap) return null;
+
+  const mapMatches = new Map<string, { sourceName: string; schemas: Set<string> }>();
+  for (const entry of sourceMap.forward.values()) {
+    if (normalizeRef(entry.connectionId) !== conn) continue;
+    const physical = normalizeRef(entry.physicalTable);
+    const schemaSource = entry.schema ? `${normalizeRef(entry.schema)}.${normalizeRef(entry.sourceName)}` : "";
+    const shortName = normalizeRef(entry.sourceName);
+    if (src !== physical && src !== schemaSource && src !== shortName) continue;
+    const rawName = entry.sourceName.trim();
+    if (!rawName) continue;
+    const key = rawName.toLowerCase();
+    const existing = mapMatches.get(key) ?? { sourceName: rawName, schemas: new Set<string>() };
+    if (entry.schema.trim()) existing.schemas.add(entry.schema.trim().toLowerCase());
+    mapMatches.set(key, existing);
+  }
+  if (mapMatches.size !== 1) return null;
+  const only = [...mapMatches.values()][0]!;
+  return {
+    sourceName: only.sourceName,
+    schema: only.schemas.size === 1 ? [...only.schemas][0]! : null
+  };
+}
+
+export function normalizeCanonicalMeasureRef(
+  rawMeasureRef: string | undefined,
+  resolved: ResolvedCanonicalMetricSource | null
+): { measure_ref?: string; query_measure_ref?: string } {
+  const trimmed = rawMeasureRef?.trim();
+  if (!trimmed) return {};
+  if (!resolved) return { measure_ref: trimmed };
+
+  const parts = trimmed.split(".");
+  if (parts.length === 3) {
+    const [schemaPart, sourcePart, measurePart] = parts;
+    if (
+      resolved.schema &&
+      schemaPart!.toLowerCase() === resolved.schema &&
+      sourcePart!.toLowerCase() === resolved.sourceName.toLowerCase() &&
+      measurePart
+    ) {
+      const normalized = `${resolved.sourceName}.${measurePart}`;
+      return { measure_ref: normalized, query_measure_ref: normalized };
+    }
+    return { measure_ref: trimmed };
+  }
+  if (parts.length === 2) {
+    const [sourcePart, measurePart] = parts;
+    if (sourcePart!.toLowerCase() === resolved.sourceName.toLowerCase() && measurePart) {
+      const normalized = `${resolved.sourceName}.${measurePart}`;
+      return { measure_ref: trimmed, query_measure_ref: normalized };
+    }
+    return { measure_ref: trimmed };
+  }
+  if (parts.length === 1) {
+    return {
+      measure_ref: trimmed,
+      query_measure_ref: `${resolved.sourceName}.${trimmed}`
+    };
+  }
+  return { measure_ref: trimmed };
+}
 
 export type MetricSearchToolResponse =
   | {
@@ -244,7 +361,7 @@ export type MetricSearchToolResponse =
 export async function executeMetricSearch(
   rawArgs: Record<string, unknown> | undefined,
   permissions: EffectivePermissions,
-  options: { projectRoot?: string } = {}
+  options: { projectRoot?: string; sourceMap?: SourceMapState } = {}
 ): Promise<MetricSearchToolResponse> {
   const rawQuery = typeof rawArgs?.query === "string" ? rawArgs.query.trim() : "";
   if (!rawQuery || rawQuery.length > 120) {
@@ -301,33 +418,57 @@ export async function executeMetricSearch(
     return a.metric.id.localeCompare(b.metric.id);
   });
 
+  let cachedSourceMap: SourceMapState | null | undefined = options.sourceMap;
+  const getSourceMap = async (): Promise<SourceMapState | null> => {
+    if (cachedSourceMap !== undefined) return cachedSourceMap;
+    cachedSourceMap = await committedSourceMap().catch(() => null);
+    return cachedSourceMap;
+  };
+
   const totalMatched = scored.length;
-  const items: MetricSearchResultItem[] = scored.slice(0, limit).map(({ metric }) => {
-    const isBoundLike = metric.binding.status !== "unbound";
-    const broken = isBoundLike && hasBrokenLinkIssue(healthMap.get(metric.id));
-    return {
-      id: metric.id,
-      display_name: metric.display_name,
-      domain: metric.domain,
-      synonyms: metric.synonyms ?? [],
-      description: metric.description,
-      ...(metric.business_formula ? { business_formula: metric.business_formula } : {}),
-      ...(metric.metric_type ? { metric_type: metric.metric_type } : {}),
-      ...(metric.datatype ? { datatype: metric.datatype } : {}),
-      ...(metric.format ? { format: metric.format } : {}),
-      bindingStatus: metric.binding.status,
-      ...(!broken && isBoundLike && metric.binding.connection ? { connection: metric.binding.connection } : {}),
-      ...(!broken && isBoundLike && metric.binding.source ? { source: metric.binding.source } : {}),
-      ...(!broken && isBoundLike && metric.binding.measure_ref ? { measure_ref: metric.binding.measure_ref } : {}),
-      ...(broken
-        ? {
-            bindingHealth: "broken_link" as const,
-            queryAllowed: false as const,
-            repairHint: "该指标的语义绑定已断链；请先在指标清单修复绑定，不要据失效绑定发起查询。"
-          }
-        : {})
-    };
-  });
+  const items: MetricSearchResultItem[] = await Promise.all(
+    scored.slice(0, limit).map(async ({ metric }) => {
+      const isBoundLike = metric.binding.status !== "unbound";
+      const broken = isBoundLike && hasBrokenLinkIssue(healthMap.get(metric.id));
+      const resolved =
+        !broken && isBoundLike
+          ? await resolveAuthorizedCanonicalMetricSource(
+              metric.binding.connection,
+              metric.binding.source,
+              permissions,
+              getSourceMap
+            )
+          : null;
+      const effectiveSource = resolved?.sourceName ?? metric.binding.source;
+      const measureFields =
+        !broken && isBoundLike
+          ? normalizeCanonicalMeasureRef(metric.binding.measure_ref, resolved)
+          : {};
+      return {
+        id: metric.id,
+        display_name: metric.display_name,
+        domain: metric.domain,
+        synonyms: metric.synonyms ?? [],
+        description: metric.description,
+        ...(metric.business_formula ? { business_formula: metric.business_formula } : {}),
+        ...(metric.metric_type ? { metric_type: metric.metric_type } : {}),
+        ...(metric.datatype ? { datatype: metric.datatype } : {}),
+        ...(metric.format ? { format: metric.format } : {}),
+        bindingStatus: metric.binding.status,
+        ...(!broken && isBoundLike && metric.binding.connection ? { connection: metric.binding.connection } : {}),
+        ...(!broken && isBoundLike && effectiveSource ? { source: effectiveSource } : {}),
+        ...(measureFields.measure_ref ? { measure_ref: measureFields.measure_ref } : {}),
+        ...(measureFields.query_measure_ref ? { query_measure_ref: measureFields.query_measure_ref } : {}),
+        ...(broken
+          ? {
+              bindingHealth: "broken_link" as const,
+              queryAllowed: false as const,
+              repairHint: "该指标的语义绑定已断链；请先在指标清单修复绑定，不要据失效绑定发起查询。"
+            }
+          : {})
+      };
+    })
+  );
 
   return {
     ok: true,
@@ -355,7 +496,7 @@ export type MetricReadToolResponse =
         format?: MetricItem["format"];
         ai_context?: MetricItem["ai_context"];
         governance?: Pick<MetricItem["governance"], "status" | "owner">;
-        binding?: MetricItem["binding"];
+        binding?: MetricItem["binding"] & { query_measure_ref?: string };
         verified_queries?: MetricItem["verified_queries"];
         bindingHealth?: "broken_link";
         queryAllowed?: false;
@@ -371,7 +512,7 @@ export type MetricReadToolResponse =
 export async function executeMetricRead(
   rawArgs: Record<string, unknown> | undefined,
   permissions: EffectivePermissions,
-  options: { projectRoot?: string } = {}
+  options: { projectRoot?: string; sourceMap?: SourceMapState } = {}
 ): Promise<MetricReadToolResponse> {
   const id = typeof rawArgs?.id === "string" ? rawArgs.id.trim() : "";
   if (!id) {
@@ -460,12 +601,30 @@ export async function executeMetricRead(
     };
   }
 
+  const getSourceMap = async (): Promise<SourceMapState | null> => {
+    if (options.sourceMap !== undefined) return options.sourceMap;
+    return committedSourceMap().catch(() => null);
+  };
+  const resolved = await resolveAuthorizedCanonicalMetricSource(
+    metric.binding.connection,
+    metric.binding.source,
+    permissions,
+    getSourceMap
+  );
+  const measureFields = normalizeCanonicalMeasureRef(metric.binding.measure_ref, resolved);
+  const normalizedBinding: MetricItem["binding"] & { query_measure_ref?: string } = {
+    ...metric.binding,
+    ...(resolved ? { source: resolved.sourceName } : {}),
+    ...(measureFields.measure_ref ? { measure_ref: measureFields.measure_ref } : {}),
+    ...(measureFields.query_measure_ref ? { query_measure_ref: measureFields.query_measure_ref } : {})
+  };
+
   return {
     ok: true,
     data: {
       ...businessFields,
       ...(metric.ai_context ? { ai_context: metric.ai_context } : {}),
-      binding: metric.binding,
+      binding: normalizedBinding,
       ...(metric.verified_queries && metric.verified_queries.length > 0
         ? { verified_queries: metric.verified_queries }
         : {}),

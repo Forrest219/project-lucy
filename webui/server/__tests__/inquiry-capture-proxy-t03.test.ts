@@ -222,9 +222,12 @@ describe("REQ-0218 T03 — Proxy 采集分流与归属", () => {
       await callQuery(port, "t03-without-question", baseArgs);
 
       expect(capturedArgs.length).toBeGreaterThanOrEqual(2);
-      // 规范化会补 include / limit 默认值；关键是不带采集字段时两者完全一致。
+      // 规范化会补 include / limit 默认值并按 REQ-0372 剥离匹配的 schema 前缀；关键是不带采集字段时两者完全一致。
       expect(capturedArgs[0]).toEqual(capturedArgs[1]);
-      expect(capturedArgs[0]).toMatchObject(baseArgs);
+      expect(capturedArgs[0]).toMatchObject({
+        connectionId: CONNECTION,
+        measures: ["superstore_orders.count"]
+      });
       expect(JSON.stringify(capturedArgs)).not.toContain("question");
       expect(JSON.stringify(capturedArgs)).not.toContain("followUp");
       expect(JSON.stringify(capturedArgs)).not.toContain("华东区");

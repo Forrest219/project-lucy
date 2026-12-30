@@ -1,0 +1,275 @@
+{
+  "timestamp": "2026-12-30T12:49:22.780Z",
+  "limits": {
+    "image": "project-lucy:uat-req0372-95e8cb0a8",
+    "imageId": "sha256:4cdca76b1efde463ffa204ad6506b1a8e6dfcd9f7b52a2ebbd0c539f79a7a40d",
+    "nanoCpus": 2000000000,
+    "memoryBytes": 4294967296
+  },
+  "health": {
+    "ok": true,
+    "data": {
+      "status": "ok",
+      "insecureTestProfile": true,
+      "productVersion": "0.45.1",
+      "lucyVersion": "0.45.1",
+      "gitSha": "95e8cb0a8e009e649de63973e8178b0a3577e9ae",
+      "gitDirty": false,
+      "bundledKtxVersion": "0.16.0",
+      "ktxRuntime": {
+        "ready": true,
+        "status": "ready",
+        "detail": "status: ready"
+      },
+      "policy": {
+        "policyVersion": "fa8d43f931ba505a9b6ee4cde082be01baeff39d3e8cbf30d63d2562dfa7ab58",
+        "degradedGlobal": false,
+        "degradedAgents": [],
+        "healthy": true
+      },
+      "detailReadiness": {
+        "selfCheckCheckedAt": "2026-12-30T12:49:08.313Z",
+        "detailReadiness": "ready",
+        "detailImpact": {
+          "aggregateAvailable": true,
+          "detailBlockedSourcesCount": 0,
+          "blockedReasonCodes": []
+        },
+        "publishAuthoritySummary": {
+          "baselineState": "ready",
+          "baselineGeneration": 11,
+          "servingGeneration": 11,
+          "proofState": "proven",
+          "recoveryOpen": false
+        }
+      },
+      "releaseChannel": "preview",
+      "candidateVersion": null,
+      "displayVersion": "0.45.1 Preview"
+    }
+  },
+  "version": {
+    "ok": true,
+    "data": {
+      "productVersion": "0.45.1",
+      "lucyVersion": "0.45.1",
+      "gitSha": "95e8cb0a8e009e649de63973e8178b0a3577e9ae",
+      "gitDirty": false,
+      "bundledKtxVersion": "0.16.0",
+      "releaseChannel": "preview",
+      "candidateVersion": null,
+      "displayVersion": "0.45.1 Preview"
+    }
+  },
+  "passed": 10,
+  "failed": 0,
+  "cases": [
+    {
+      "caseId": "UAT-372-01",
+      "name": "SC-01 metric_get canonical source + direct query + negative controls + revoke",
+      "verdict": "PASS",
+      "elapsedMs": 391,
+      "detail": {
+        "roleBinding": {
+          "status": "bound",
+          "connection": "demo-mysql",
+          "source": "dm_uid_info_i_d",
+          "measure_ref": "cn_spend_yuan",
+          "query_measure_ref": "dm_uid_info_i_d.cn_spend_yuan"
+        },
+        "threePartBinding": {
+          "status": "bound",
+          "connection": "demo-mysql",
+          "source": "dm_uid_info_i_d",
+          "measure_ref": "dm_uid_info_i_d.cn_spend_yuan",
+          "query_measure_ref": "dm_uid_info_i_d.cn_spend_yuan"
+        },
+        "legacyBinding": {
+          "status": "bound",
+          "connection": "demo-mysql",
+          "source": "dm_uid_info_i_d",
+          "measure_ref": "cn_spend_yuan",
+          "query_measure_ref": "dm_uid_info_i_d.cn_spend_yuan"
+        },
+        "directSum": 2100,
+        "wrongSchemaHasBinding": false,
+        "unboundHasBinding": false,
+        "unauthSameAsMissing": true,
+        "revokedAfter": true
+      }
+    },
+    {
+      "caseId": "UAT-372-02",
+      "name": "SC-02 lexical 3-segment prefix rewrite + literal/escape/comment preservation",
+      "verdict": "PASS",
+      "elapsedMs": 382,
+      "detail": {
+        "betweenStrSum": 1400,
+        "compoundIosCount": 3,
+        "literalCommentSum": 200,
+        "backslashEscSum": 300
+      }
+    },
+    {
+      "caseId": "UAT-372-03",
+      "name": "SC-03 illegal 3/4-seg rejected locally + valid retry succeeds",
+      "verdict": "PASS",
+      "elapsedMs": 12,
+      "detail": {
+        "badSchemaData": {
+          "retryable": false,
+          "detail_reason": "field_reference_format_unsupported",
+          "recovery": {
+            "owner": "asker",
+            "action": "fix_input",
+            "phase": "not_started",
+            "executionStatus": "not_executed",
+            "traceId": "trace_c686a343-64b1-45ea-86f6-38b9e8a84e9a"
+          },
+          "reason": "invalid_arguments",
+          "feedback": {
+            "version": 1,
+            "category": "input",
+            "userMessage": "本次问询的请求条件不完整，或无法唯一确定目标。",
+            "impact": "本次问询在执行前被拦截，受影响部分未产生数据结果。",
+            "userAction": "请按恢复建议修正本次问询的请求条件后重新发起问询。（追踪编号：trace_c686a343-64b1-45ea-86f6-38b9e8a84e9a）",
+            "traceId": "trace_c686a343-64b1-45ea-86f6-38b9e8a84e9a"
+          }
+        },
+        "auditBadReason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+        "auditFourReason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+        "retrySum": 200
+      }
+    },
+    {
+      "caseId": "UAT-372-04",
+      "name": "SC-04 string filter guardrails (single-string, segment, uppercase col & case-insensitive guard -> live G4, spaced fn)",
+      "verdict": "PASS",
+      "elapsedMs": 20,
+      "detail": {
+        "singleBadReason": "invalid_filter_field",
+        "segBadReason": "filter_field_is_segment",
+        "upperColSum": 1100,
+        "upperAliasReason": "upstream_filter_compile_error",
+        "fnSum": 2100
+      }
+    },
+    {
+      "caseId": "UAT-372-05",
+      "name": "SC-05 RLS scoped table + trimmed field_exposure 3-seg compat + hidden parity + between/or + depth/literal + M3",
+      "verdict": "PASS",
+      "elapsedMs": 368,
+      "detail": {
+        "trimmedValid3SegSum": 200,
+        "trimmedHidden3SegReason": "field_not_exposed",
+        "rlsStrReason": "invalid_arguments:lucy_query:filters_string_forbidden_on_scoped",
+        "hiddenSameAsGhost": true,
+        "hiddenMaskedDiff": true,
+        "regularSum": 1000,
+        "betweenSum": 900,
+        "orBetweenSum": 600,
+        "deepReason": "invalid_arguments:lucy_query:filters_tree_unsafe_on_scoped",
+        "maliciousReason": "invalid_arguments:lucy_query:filters_literal_unsafe_on_scoped"
+      }
+    },
+    {
+      "caseId": "UAT-372-06",
+      "name": "SC-06 tools/list op enum + between matches >=/<= + invalid bounds/op rejected locally",
+      "verdict": "PASS",
+      "elapsedMs": 384,
+      "detail": {
+        "opEnumCount": 21,
+        "betweenSum": 1400,
+        "baselineSum": 1400,
+        "badBoundsReason": "invalid_arguments:lucy_query:filters_between_bounds_invalid",
+        "badOpReason": "invalid_arguments:lucy_query:filters_op_unsupported"
+      }
+    },
+    {
+      "caseId": "UAT-372-07-08-live",
+      "name": "SC-07/08 live KTX upstream error -> real pre-mutation audit sha256 + upstream_no_sql + safe envelope",
+      "verdict": "PASS",
+      "elapsedMs": 445,
+      "detail": {
+        "responseData": {
+          "feedback": {
+            "version": 1,
+            "category": "unknown",
+            "userMessage": "本次问询未能完成，失败原因尚未确认。",
+            "impact": "本次问询已执行，但受影响部分未返回数据结果。",
+            "userAction": "请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_27214d5b-8b46-4c1e-9a10-ebcf07d26c27）",
+            "traceId": "trace_27214d5b-8b46-4c1e-9a10-ebcf07d26c27"
+          },
+          "recovery": {
+            "owner": "operations",
+            "action": "retry_same_request",
+            "phase": "executing",
+            "executionStatus": "failed",
+            "traceId": "trace_27214d5b-8b46-4c1e-9a10-ebcf07d26c27"
+          },
+          "reason": "upstream_query_error",
+          "failureCategory": "unknown",
+          "retryable": true,
+          "traceId": "trace_27214d5b-8b46-4c1e-9a10-ebcf07d26c27"
+        },
+        "auditErrorDetail": "[external_text bytes=198 sha256=b4180bd9eca529a9ca9663b854a26379b94a5ce2ae02679abd79e2ed1585b099]",
+        "auditSqlMissingReason": "upstream_no_sql",
+        "auditDecisionReason": "upstream_error"
+      }
+    },
+    {
+      "caseId": "UAT-372-09",
+      "name": "SC-09 explain filter_diagnostics + unprotected guard parity + RLS wouldDeny preserved",
+      "verdict": "PASS",
+      "elapsedMs": 21,
+      "detail": {
+        "expStrDiag": {
+          "hasStringFilters": true,
+          "normalizedSchemaPrefixCount": 2,
+          "expandedBetweenCount": 0,
+          "warnings": [
+            {
+              "code": "string_filter_passthrough_risk",
+              "message": "字符串 filters 仅经过有限词法前缀规范化与字段校验，复杂方言或表达式仍由上游引擎编译；建议优先使用结构化 filters（field 使用 sourceName.field + 显式 op）以获得完整前置校验与确定性错误提示。"
+            }
+          ]
+        },
+        "expBadColReason": "invalid_filter_field",
+        "expBetweenDiag": {
+          "hasStringFilters": false,
+          "normalizedSchemaPrefixCount": 0,
+          "expandedBetweenCount": 1,
+          "warnings": []
+        },
+        "expRlsWouldDeny": true
+      }
+    },
+    {
+      "caseId": "UAT-372-10-detail",
+      "name": "SC-10 MySQL native detail query with op=between returns exact 4 rows",
+      "verdict": "PASS",
+      "elapsedMs": 352,
+      "detail": {
+        "rowCount": 4
+      }
+    },
+    {
+      "caseId": "UAT-372-11",
+      "name": "SC-11 mip local warm timing comparison (>=/<= vs between, 3 iters each)",
+      "verdict": "PASS",
+      "elapsedMs": 365,
+      "detail": {
+        "baselineStructuredMs": [
+          393,
+          339,
+          373
+        ],
+        "candidateBetweenMs": [
+          385,
+          367,
+          342
+        ]
+      }
+    }
+  ]
+}

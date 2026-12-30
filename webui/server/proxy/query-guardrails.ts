@@ -6,6 +6,7 @@
  * read from the published semantic layer at runtime and is not committed.
  */
 import { fieldDiscoveryAction } from "./field-discovery-action.js";
+import { scanDottedIdentifiers } from "./filter-lexical-scanner.js";
 import { glob, realpath } from "node:fs/promises";
 import path from "node:path";
 import { hasPlainCatalogSlot, readCatalogYaml } from "../catalog-yaml-cache.js";
@@ -569,14 +570,29 @@ export const QUERY_GUARD_INPUT_REASONS = new Set([
   "measures_expr_subquery_forbidden"
 ]);
 
-function collectFilterFieldLeafs(value: unknown, out: string[]): void {
+type CollectedFilterField = {
+  field: string;
+  fromString: boolean;
+};
+
+function collectFilterFieldLeafs(value: unknown, out: CollectedFilterField[]): void {
+  if (typeof value === "string") {
+    for (const token of scanDottedIdentifiers(value)) {
+      if (token.isFunctionCall) continue;
+      if (token.segments.length !== 2) continue;
+      out.push({ field: token.text, fromString: true });
+    }
+    return;
+  }
   if (Array.isArray(value)) {
     for (const item of value) collectFilterFieldLeafs(item, out);
     return;
   }
   if (!value || typeof value !== "object") return;
   const record = value as Record<string, unknown>;
-  if (typeof record.field === "string" && record.field.trim()) out.push(record.field.trim());
+  if (typeof record.field === "string" && record.field.trim()) {
+    out.push({ field: record.field.trim(), fromString: false });
+  }
   if (Array.isArray(record.and)) collectFilterFieldLeafs(record.and, out);
   if (Array.isArray(record.or)) collectFilterFieldLeafs(record.or, out);
 }
@@ -613,20 +629,30 @@ function sourceMatchesRef(source: AmbiguityCandidateInput, normalizedRef: string
 }
 
 /**
- * REQ-0291 / REQ-0279 — deterministic filter-field validation before any
+ * REQ-0291 / REQ-0279 / REQ-0372 — deterministic filter-field validation before any
  * upstream dispatch. Only acts when the referenced source is visible in the
  * caller's grant and the catalog actually declares columns for it (a source
  * whose columns are unknown is never rejected by guessing).
+ *
+ * REQ-0372 G3/M3:
+ * - Accepts top-level single-string `filters` and lexically extracted 2-segment
+ *   fields inside string filters (skipping string literals, comments, and `fn (...)`).
+ * - Matches SQL string-filter identifiers case-insensitively.
+ * - Uses `userFilters` (pre-`forced_filters` snapshot) when supplied so proxy-injected
+ *   RLS predicates referencing hidden columns are never scanned here.
  */
 function guardFilterFields(
   record: Record<string, unknown>,
   catalog: AmbiguityCatalog,
-  grant: VisibleSourceGrant | null
+  grant: VisibleSourceGrant | null,
+  userFiltersOverride?: { present: boolean; value: unknown }
 ): Extract<LucyCallGuard, { action: "stop" }> | null {
   if (!grant) return null;
-  const filters = record.filters;
-  if (!Array.isArray(filters) && (!filters || typeof filters !== "object")) return null;
-  const leafFields: string[] = [];
+  const filters = userFiltersOverride?.present ? userFiltersOverride.value : record.filters;
+  if (typeof filters !== "string" && !Array.isArray(filters) && (!filters || typeof filters !== "object")) {
+    return null;
+  }
+  const leafFields: CollectedFilterField[] = [];
   collectFilterFieldLeafs(filters, leafFields);
   if (leafFields.length === 0) return null;
   const connection = stringField(record, ["connectionId", "connection_id", "connection"]);
@@ -637,8 +663,9 @@ function guardFilterFields(
   );
   if (visibleSources.length === 0) return null;
 
-  for (const field of leafFields) {
-    if (isAdHocSqlExpression(field)) continue;
+  for (const entry of leafFields) {
+    const field = entry.field;
+    if (!entry.fromString && isAdHocSqlExpression(field)) continue;
     const lastDot = field.lastIndexOf(".");
     const column = field.slice(lastDot + 1).trim();
     const ref = lastDot > 0 ? field.slice(0, lastDot) : sourceOf(record);
@@ -650,14 +677,19 @@ function guardFilterFields(
     if (candidates.length !== 1) continue;
     const source = candidates[0]!;
     const { columns, measures, segments } = sourceFieldNames(source);
-    if (columns.includes(column) || measures.includes(column)) continue;
-    if (segments.includes(column)) {
+    const hasName = (list: string[], target: string): boolean =>
+      entry.fromString
+        ? list.some((name) => name.toLowerCase() === target.toLowerCase())
+        : list.includes(target);
+    if (hasName(columns, column) || hasName(measures, column)) continue;
+    if (hasName(segments, column)) {
+      const canonicalSegment = segments.find((name) => name.toLowerCase() === column.toLowerCase()) ?? column;
       return {
         action: "stop",
         reason: "filter_field_is_segment",
         repair:
-          `字段「${field}」是语义 segment（${source.sourceName}.${column}），不是过滤列；` +
-          `请改用 segments: ["${source.sourceName}.${column}"] 参数。`,
+          `字段「${field}」是语义 segment（${source.sourceName}.${canonicalSegment}），不是过滤列；` +
+          `请改用 segments: ["${source.sourceName}.${canonicalSegment}"] 参数。`,
         failureDimension: "用法与语义",
         data: {
           reason: "filter_field_is_segment",
@@ -687,6 +719,25 @@ function guardFilterFields(
     };
   }
   return null;
+}
+
+/**
+ * REQ-0372 B2 — shared filter-field guard helper for `lucy_explain_query`
+ * (unprotected path) so `explain` enforces the exact same string/structured
+ * filter field checks as `lucy_query`.
+ */
+export function evaluateExplainFilterFieldGuard(input: {
+  args: unknown;
+  userFilters?: unknown;
+  visibleGrant: VisibleSourceGrant | null;
+  catalog: AmbiguityCatalog;
+}): Extract<LucyCallGuard, { action: "stop" }> | null {
+  const record = asRecord(input.args);
+  if (!record) return null;
+  return guardFilterFields(record, input.catalog, input.visibleGrant, {
+    present: Object.prototype.hasOwnProperty.call(input, "userFilters"),
+    value: input.userFilters
+  });
 }
 
 /** REQ-0307 / P1-02 — ad-hoc SQL expression forms keep the existing path. */
@@ -1101,6 +1152,8 @@ function guardGranularityTypeMismatch(
 export function applyLucyCallGuard(input: {
   toolName: string;
   args: unknown;
+  /** REQ-0372 M3 — pre-`forced_filters` user-supplied filters so RLS predicates are never scanned. */
+  userFilters?: unknown;
   readableSourceNames?: ReadonlySet<string> | null;
   /**
    * REQ-0173 T01 — 逐请求的规范化授权视图（当前 `effectivePermissions` 快照）。
@@ -1129,7 +1182,10 @@ export function applyLucyCallGuard(input: {
     if (granularityStop) return granularityStop;
     const fieldRefStop = guardFieldRefsAndMeasureExprSubquery(record, input.catalog, grant);
     if (fieldRefStop) return fieldRefStop;
-    const filterStop = guardFilterFields(record, input.catalog, grant);
+    const filterStop = guardFilterFields(record, input.catalog, grant, {
+      present: Object.prototype.hasOwnProperty.call(input, "userFilters"),
+      value: input.userFilters
+    });
     if (filterStop) return filterStop;
     if (grant) {
       const fields = unqualifiedFields(record);

@@ -27,7 +27,10 @@
 | 0.47～0.48 | P1 REQ-0311、0318 顺延到此窗口评估，尚未指定交付版本。REQ-0207 继续按下节独立处理 | 核对企业身份与凭据职责、明细同步分页的实际边界和容量后决定是否拉取 |
 | 0.50 及后续 | 沿用企业身份与跨平台授权规划（REQ-0362、0248～0250） | 分开验证现权、加工授权、成品消费和来源时效。结果可信度先对照 REQ-030-022、030-028、0356、0358、0250，不另设行业功能 |
 
-0.46 的 12 月 29 日专项合同与主干历史稿分开追溯，见[范围单的同版核对要求](https://github.com/Forrest219/project-lucy/blob/70a1bb727a09b466de739cf9b0cc573503e0053d/docs/releases/v0.46.0-scope.md)。排期调整不授予开发或验收权限。
+<a id="req0198"></a>
+### REST Semantic API · B0
+
+[现行裁定](../backlog/README.md#req0198-b0) · [专项路线图](lucy-20261229-rest-semantic-api-roadmap.md) · [LUS-003](../stories/LUS-003-programmatic-data-consumption.md)。0198 v1.4 保持 S2，仅显式 split＋WAL。直接前置待核，F6 待证，预留 8＋1 人周。Wave 4a 默认迁移另议。未授权开线、开发或验收。
 
 <a id="req0207"></a>
 ## REQ-0207 版本安排（2026-12-28）
@@ -63,4 +66,5 @@
 | [S2／S3／S4 依赖闭合 · 作战进度板](lucy-20261203-s2-s3-s4-dependency-progress.md) | **连续作战活进度**（门禁＋TB 状态）。合同仍以 Taskboard 为准；开发台／UAT 仍以 Spec／INDEX 为准。 |
 | [Lucy 0.40 升级核心方向](lucy-20261204-lucy-0-40-core-direction.md) | **v0.5（不是功能 Spec，不授权实现）**：`0.40` **三核 check**＝架构跃迁 × 万表可用性 × 明确数据连接支持；五道闸；四波次；B 硬水位＝发现 ≥1 万／启用 ≥8 千／宽角色 ≥5 千；4 类连接（SQLite／ClickHouse／DuckDB／SQL Server）须达 `verified`（Hive 已于 2026-12-08 移至 0.45）。[审阅](../reviews/2026-12-04-lucy-0-40-core-direction-codex-review.md)。**≠ 开发授权；≠ 可上线** |
 | [Lucy 0.40 Roadmap 进度 Checklist](lucy-20261204-lucy-0-40-roadmap-progress-checklist.md) | **v0.3 统领／实时监控表（`REQ-0195`）**：数据区由 `npm run pm:gaps:sync` 从各唯一真源自动聚合（五闸＋四波＋连接矩阵＋体验雷达＋实时 Gap）。**≠ 可上线** |
+| [REST Semantic API 排期与合同核对](lucy-20261229-rest-semantic-api-roadmap.md) | S1 排期，配对功能合同 0198 v1.4 S2，UAT NOT RUN。 |
 | [Lucy AI 准确率飞轮演进路线图（P1 0.45/0.46 / P2 0.50+）](lucy-20261206-ai-accuracy-flywheel-roadmap.md) | **v0.2（S1 战略蓝图，不是功能 Spec，不授权实现）**：对标《AtScale for AI: Technical Overview》v274，按容量与因果序规划 `0.45`／`0.46`（`P1-0` `REQ-0199` 净表探查修剪 → `P1-3` Canary/`REQ-030-025` 整包 + `P1-4` CoModel → `P1-1/P1-2` 记忆消歧 + 0.46 核心 `REQ-0198` Phase 1）与 `0.50+`（Live Report MVP、固化端点、缓存聚合与深层计算），拍定 ADR-1＝A、ADR-2＝A。2026-12-28 委托人批准 `REQ-0199`、`REQ-0116`、`REQ-0198` Phase 1 自 `v0.45.0` 推迟至 `v0.46.0`；`REQ-030-025` 留 `v0.45.0`。**≠ 开发授权；≠ 可上线** |

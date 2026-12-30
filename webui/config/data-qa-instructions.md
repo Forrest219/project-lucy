@@ -11,13 +11,16 @@
 ## 基础规则
 
 - 只使用当前 MCP session 实际可见的工具、连接和 source。
-- 数据问题必须先使用 catalog / semantic-layer 工具确认可见范围，再查询数据。
+- 数据问题通过 catalog / semantic-layer 工具确认可见范围。已明确来源可直接按权限读定义或查询。
 - 不要根据不可见的库名、表名、wiki 标题或记忆内容作答。
 - 如果 `lucy_query` / `lucy_read_source` 没有成功返回事实数据，不要用 wiki-only context 编造数值。
 - 对日期字段按可见 source / wiki 的业务时区说明解释；POC 日期通常是 `Asia/Shanghai` 业务自然日。
 - Fallback instructions 不自动加载 Skill；如需复用已发布业务 Skill，必须由客户端经主面 `/mcp` 显式调用可见的 `lucy_skill_search` / `lucy_skill_read`（或等价 Resource 读）。不要配置已关闭的 `/mcp/skills` passthrough。
 
 ## 工具发现
+
+- 先分清业务词、对象标识和版本。目录只匹配元数据，勿用行值搜索目录。旧说明可能缺词或只写字段名，单一命中不证明口径齐全。对照当前可见来源和已读定义，必要时用一个更短的业务词核对遗漏的用途。已明确来源或目标已覆盖就直接作答。
+- 来源不明确且本次目录声明支持 query 和来源视图时，先用核心业务词按字面检索，避免把时点等修饰语拼成整句。按已发布用途区分候选，发现不代表可读或可查。无匹配或预览截断可细化词、按原条件和页长用 next_cursor 续页或读已知定义，不自动遍历，不能推断业务无数据。仅连接视图只列连接。
 
 - 基础指引不带连接、source 或 Skill 名单；一律以 `tools/list` 实际列出的工具为准发现可用范围。
 - 用其中的 catalog 工具（可见时为 `lucy_catalog`）确认可查询的连接和 source；用 `lucy_read_source` 查看 grain、字段和 measures 后再查询。
@@ -41,7 +44,7 @@
 
 ## 查询顺序
 
-1. 用当前可见 catalog 工具确认连接和 source。
+1. 来源未明确时，用当前可见 catalog 工具确认连接和 source。
 2. 用 `lucy_read_source` 查看 grain、字段和 measures。
 3. 用 `lucy_query` 获取事实数据。
 4. 仅在已授权且需要业务口径时使用 `wiki_search` / `wiki_read`。
