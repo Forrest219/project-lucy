@@ -5,11 +5,11 @@
 | 稳定 ID | REQ-0358 |
 | 类型 | 需求 |
 | 优先级 | 待评估，不入既有核心分母 |
-| 阶段 | S4.2｜SC-04 截短预览仍先报衍生版数值，复验 FAIL |
+| 阶段 | S5｜委托人复核撤销 SC-04 主 FAIL 并明示降级豁免，功能合同已收口 |
 | 目标版本 | v0.45.1 |
 | 独立终审 | [专题终审与阻断项复核](../../reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md) · 2026-12-29 |
-| 配套文档 | [Spec](../../specs/lucy-20261229-nonempty-result-coverage-spec.md) · [Plan](../../plans/lucy-20261229-nonempty-result-coverage-plan.md) · [UAT](../../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · FAIL · [跑次](../../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-30-codex-round3.md) |
-| 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收。仅限隔离开发与测试，未授权发布或变更客户环境。 |
+| 配套文档 | [Spec](../../specs/lucy-20261229-nonempty-result-coverage-spec.md) · [Plan](../../plans/lucy-20261229-nonempty-result-coverage-plan.md) · [UAT](../../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · PASS · [跑次](../../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-30-codex-round3.md) · [复核裁定](../../reviews/2026-12-30-req0358-0359-r3-re-adjudication.md) |
+| 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收；2026-12-30 委托人复核 SC-04 原始答复撤销主 FAIL 并明示降级豁免剩余缺口、批准判 PASS。仅限功能合同收口，未授权发布或变更客户环境。 |
 
 ## 来源与背景
 

@@ -12,10 +12,10 @@
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [配对 Spec](../specs/lucy-20261229-empty-result-field-guidance-spec.md) · [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–4 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4–6、§8 |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AR-02 · AR-05 · AUTH-02 · AUTH-03 · AUTH-04 · AUTH-06 · AUTH-08 |
-| 状态 | S4.2｜SC-02 双候选时仍在建议中列名，复验 FAIL |
-| 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收。仅限隔离开发与测试，未授权发布或变更客户环境。 |
+| 状态 | S5｜SC-02 委托人复核改判通过，功能合同已收口 |
+| 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收；2026-12-30 委托人复核 SC-02 原始答复后批准改判 PASS。仅限功能合同收口，未授权发布或变更客户环境。 |
 | 配对 Spec | [Spec](../specs/lucy-20261229-empty-result-field-guidance-spec.md) |
-| 验收 | [UAT](../qa/uat/suites/req0356-empty-result-field-guidance/suite.md) · SC-01～SC-09 · FAIL · [跑次](../qa/uat/suites/req0356-empty-result-field-guidance/runs/2026-12-30-codex-round3.md) |
+| 验收 | [UAT](../qa/uat/suites/req0356-empty-result-field-guidance/suite.md) · SC-01～SC-09 · PASS · [跑次](../qa/uat/suites/req0356-empty-result-field-guidance/runs/2026-12-30-codex-round3.md) |
 
 ## 目标
 

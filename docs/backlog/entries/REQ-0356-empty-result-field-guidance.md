@@ -4,11 +4,11 @@
 |---|---|
 | 稳定 ID | REQ-0356 |
 | 类型与优先级 | 体验优化，P2 建议，不入既有核心分母 |
-| 阶段 | S4.2｜SC-02 双候选时仍在建议中列名，复验 FAIL |
+| 阶段 | S5｜SC-02 委托人复核改判通过，功能合同已收口 |
 | 目标版本 | v0.45.1 |
 | 独立终审 | [专题终审与阻断项复核](../../reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md) · 2026-12-29 |
-| 配套文档 | [Spec](../../specs/lucy-20261229-empty-result-field-guidance-spec.md) · [Plan](../../plans/lucy-20261229-empty-result-field-guidance-plan.md) · [UAT](../../qa/uat/suites/req0356-empty-result-field-guidance/suite.md) · FAIL · [跑次](../../qa/uat/suites/req0356-empty-result-field-guidance/runs/2026-12-30-codex-round3.md) |
-| 批准边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收。仅限隔离开发与测试，未授权发布或变更客户环境。 |
+| 配套文档 | [Spec](../../specs/lucy-20261229-empty-result-field-guidance-spec.md) · [Plan](../../plans/lucy-20261229-empty-result-field-guidance-plan.md) · [UAT](../../qa/uat/suites/req0356-empty-result-field-guidance/suite.md) · PASS · [跑次](../../qa/uat/suites/req0356-empty-result-field-guidance/runs/2026-12-30-codex-round3.md) |
+| 批准边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收；2026-12-30 委托人复核 SC-02 原始答复后批准改判 PASS。仅限功能合同收口，未授权发布或变更客户环境。 |
 | 适用域 | 消费侧纯 MCP 问数，沿用既有空结果建议及可见性裁决 |
 
 ## 2026-12-29 旧语义兼容复验

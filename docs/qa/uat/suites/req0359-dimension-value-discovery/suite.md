@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0359-DIMENSION-VALUE-DISCOVERY
 
-REQ-0359 · 维度值按需检索与短名消歧 · 目标版本 v0.45.1 · S4.2 · **FAIL** · [联验记录](runs/2026-12-30-codex-round3.md)
+REQ-0359 · 维度值按需检索与短名消歧 · 目标版本 v0.45.1 · S5 · **PASS WITH GAP** · [联验记录](runs/2026-12-30-codex-round3.md) · [复核裁定](../../../../reviews/2026-12-30-req0358-0359-r3-re-adjudication.md)
 
 [Spec](../../../../specs/lucy-20261229-dimension-value-discovery-spec.md) · [Plan](../../../../plans/lucy-20261229-dimension-value-discovery-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 

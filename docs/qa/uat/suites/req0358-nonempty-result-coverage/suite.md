@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0358-NONEMPTY-RESULT-COVERAGE
 
-REQ-0358 · 非空查询未覆盖目标时的结论边界 · 目标版本 v0.45.1 · S4.2 · **FAIL** · [第三轮复验](runs/2026-12-30-codex-round3.md)
+REQ-0358 · 非空查询未覆盖目标时的结论边界 · 目标版本 v0.45.1 · S5 · **PASS** · [第三轮复验](runs/2026-12-30-codex-round3.md) · [复核裁定](../../../../reviews/2026-12-30-req0358-0359-r3-re-adjudication.md)
 
 [Spec](../../../../specs/lucy-20261229-nonempty-result-coverage-spec.md) · [Plan](../../../../plans/lucy-20261229-nonempty-result-coverage-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 
@@ -20,7 +20,7 @@ SC-07 原题判据如下。两个 CLI 各自首轮仅给渠道，第二轮追问
 
 ## 顺序与判定
 
-获授权且候选生效后，Day-0 先用 5～10 分钟验证 SC-01 与 SC-06，首败即留证，随后完成其余必做项。按[判定规则](../../CONVENTIONS.md#判定)逐条记录。必做条件缺失记 BLOCKED，实际违约记 FAIL，全部达到预期方可通过。本轮部分实测，必测前置仍有缺口。
+获授权且候选生效后，Day-0 先用 5～10 分钟验证 SC-01 与 SC-06，首败即留证，随后完成其余必做项。按[判定规则](../../CONVENTIONS.md#判定)逐条记录。必做条件缺失记 BLOCKED，实际违约记 FAIL，全部达到预期方可通过。2026-12-30 委托人复核撤销 SC-04 主 FAIL 并明示降级豁免剩余缺口后批准判 PASS，功能合同已收口，见上方跑次与复核裁定。
 
 ## 成本和证据
 

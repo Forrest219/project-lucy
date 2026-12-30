@@ -1,6 +1,6 @@
 # REQ-0359 · 维度值按需检索与短名消歧夹具
 
-目标版本 v0.45.1 · **FAIL** · [联验记录](runs/2026-12-30-codex-round3.md) · [套件](suite.md) · [用例](cases.md)
+目标版本 v0.45.1 · **PASS WITH GAP** · [联验记录](runs/2026-12-30-codex-round3.md) · [复核裁定](../../../../reviews/2026-12-30-req0358-0359-r3-re-adjudication.md) · [套件](suite.md) · [用例](cases.md)
 
 ## 环境和身份
 
