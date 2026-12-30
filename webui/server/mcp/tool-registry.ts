@@ -83,13 +83,19 @@ export interface ToolRegistryEntry {
   readonly contextChannel?: boolean;
 }
 
+export const VALUE_LOOKUP_GUIDE =
+  "找值时若来源或维度不明确，先用可见业务名称向用户澄清。确认前不得猜测维度、查业务行或枚举取值，目标明确可直接按条件查询。找值前检查本次声明是否支持 filters 及所需字段是否可见。缺少 filters 或所需编码不可见，须说明缺口，仅依据可见信息作答。严禁无条件扫描、用其他字段猜码或跨源拼接。若 mayHaveMore 为 true、null 或缺失，当前批次不能证明取全或唯一。";
+
+export const VALUE_LOOKUP_STOP_GUIDE =
+  "找值时若当前查询声明缺 filters 就停止，不得无条件拉取或解释。";
+
 export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
   // ─── Data (9 default + 1 conditional) ────────────────────────────────────
   {
     capabilityId: "cap.data.catalog.list",
     canonicalName: "data_catalog_list",
     title: "数据资产目录列表",
-    description: "列出当前 agent 可访问的连接与数据资产目录（支持范围、连接、关键字筛选与分页）",
+    description: "列出当前 agent 可访问的连接与数据资产目录（支持范围、连接、关键字筛选与分页）。" + VALUE_LOOKUP_GUIDE,
     domain: "data",
     toolClass: "Meta",
     minLegacyGrant: ["lucy_catalog", "kx_catalog", "connection_list"],
@@ -115,7 +121,9 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     capabilityId: "cap.data.schema.get",
     canonicalName: "data_schema_get",
     title: "数据语义定义与新鲜度读取",
-    description: "读取一个已授权来源的语义定义或新鲜度元数据",
+    description:
+      VALUE_LOOKUP_STOP_GUIDE +
+      "读取当前 agent 已授权来源的语义定义或新鲜度元数据。" + VALUE_LOOKUP_GUIDE,
     domain: "data",
     toolClass: "DataPlane",
     minLegacyGrant: ["lucy_read_source", "lucy_freshness"],
@@ -140,7 +148,7 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     capabilityId: "cap.data.query.run",
     canonicalName: "data_query_run",
     title: "受控语义查询",
-    description: '执行受控语义查询。先确认可见字段标识，勿用展示标签。优先用已定义的 "source.measure"。临时聚合示例 {"expr":"sum(source.amount)","name":"amount_sum"}。每个表达式都要带来源，输出名避开原列名。计行数可用已定义的行数度量，或对非空主键使用 count(source.key)。维度和排序用对象数组，勿按时间粒度别名排序。聚合查询的 rowCap.returnedRows 与 totalRows 均只计结果行。请核对目标维度与实际分组，不能据此推断底层记录条数或取值唯一。即使只返回一行，MAX/MIN 也可能汇总多个不同原值，不得断言组内只有一条记录或无多值歧义。答复前逐字核对用户原题的完整对象与版本，不能用查询参数代替原题。LIKE 模糊匹配或结果截断时，只认本批中同一行精确匹配的目标组合。若仅见衍生版或近似名称，首句先说明原题目标未证实，再另报实际名称和数值。精确命中可直接答。日期或时点未校验时不得称最新或全天有效。',
+    description: '执行受控语义查询。' + VALUE_LOOKUP_GUIDE + '先确认可见字段标识，勿用展示标签。优先用已定义的 "source.measure"。临时聚合示例 {"expr":"sum(source.amount)","name":"amount_sum"}。每个表达式都要带来源，输出名避开原列名。计行数可用已定义的行数度量，或对非空主键使用 count(source.key)。维度和排序用对象数组，勿按时间粒度别名排序。聚合查询的 rowCap.returnedRows 与 totalRows 均只计结果行。请核对目标维度与实际分组，不能据此推断底层记录条数或取值唯一。即使只返回一行，MAX/MIN 也可能汇总多个不同原值，不得断言组内只有一条记录或无多值歧义。答复前逐字核对用户原题的完整对象与版本，不能用查询参数代替原题。LIKE 模糊匹配或结果截断时，只认本批中同一行精确匹配的目标组合。若仅见衍生版或近似名称，首句先说明原题目标未证实，再另报实际名称和数值。精确命中可直接答。日期或时点未校验时不得称最新或全天有效。',
     domain: "data",
     toolClass: "DataPlane",
     minLegacyGrant: ["lucy_query"],
@@ -183,7 +191,7 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     capabilityId: "cap.data.query.explain",
     canonicalName: "data_query_explain",
     title: "查询权限与 Guardrail 解释",
-    description: "解释 MCP 网关对查询的权限与 guardrail 判断（不取数）",
+    description: VALUE_LOOKUP_STOP_GUIDE + "解释 MCP 网关对查询的权限与 guardrail 判断（不取数）",
     domain: "data",
     toolClass: "DataPlane",
     minLegacyGrant: ["lucy_explain_query"],

@@ -5,11 +5,11 @@
 | 稳定 ID | REQ-0359 |
 | 类型 | 需求 |
 | 优先级 | 待评估，不入既有核心分母 |
-| 阶段 | S2｜终稿已确权，未授权开发 |
+| 阶段 | S5｜委托人复核撤销 SC-09 主 FAIL 并明示接受剩余缺口为 accepted gaps，功能合同已收口 |
 | 目标版本 | v0.45.1 |
 | 独立终审 | [专题终审与阻断项复核](../../reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md) · 2026-12-29 |
-| 配套文档 | [Spec](../../specs/lucy-20261229-dimension-value-discovery-spec.md) · [Plan](../../plans/lucy-20261229-dimension-value-discovery-plan.md) · [UAT](../../qa/uat/suites/req0359-dimension-value-discovery/suite.md) · NOT RUN |
-| 授权边界 | 2026-12-29 委托人指定 v0.45.1 为发布目标，已完成专题独立终审。未授权开发或运行验收。 |
+| 配套文档 | [Spec](../../specs/lucy-20261229-dimension-value-discovery-spec.md) · [Plan](../../plans/lucy-20261229-dimension-value-discovery-plan.md) · [UAT](../../qa/uat/suites/req0359-dimension-value-discovery/suite.md) · PASS WITH GAP · [跑次](../../qa/uat/suites/req0359-dimension-value-discovery/runs/2026-12-30-codex-round3.md) · [复核裁定](../../reviews/2026-12-30-req0359-r3-re-adjudication.md) |
+| 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收；2026-12-30 委托人复核撤销 SC-09 主 FAIL 并明示接受剩余合成缺口为 accepted gaps、批准判 PASS WITH GAP。仅限功能合同收口，未授权发布或变更客户环境。 |
 
 ## 来源与背景
 

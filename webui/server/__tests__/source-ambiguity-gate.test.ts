@@ -149,7 +149,10 @@ describe("P0-3 source ambiguity gate", () => {
       "单来源查询",
       // 上限写在 md 里是静态文案，由本断言钉住常量（CR-12）。
       `来源数超过 ${SOURCE_COUNT_CAP}`,
-      "没有任何带来源限定的引用"
+      "没有任何带来源限定的引用",
+      "找值时若来源或维度未明确，先向用户澄清",
+      "其他任务中，用户无法即时确认时可按最贴近问题的来源直接查",
+      "确认前不查业务行"
     ]) {
       expect(md).toContain(needle);
       expect(ASK_FIRST_SECTION).toContain(needle);
