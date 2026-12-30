@@ -337,3 +337,17 @@ it("keeps the event loop responsive and binds each queued audit receipt to its o
     db.pragma(`busy_timeout = ${original}`);
   }
 });
+
+it("reports a missing intent when a competing writer removes it before the terminal write", async () => {
+  const { getAuditDb, recordConfigChange, updateConfigChangeStatus } = await import("../admin/audit");
+  const db = await getAuditDb();
+  const id = await recordConfigChange({ filePath: "access.yaml", changeType: "role_patch", writeStatus: "pending" });
+  expect(id).toBeTypeOf("number");
+  const writer = new Database(db.name, { fileMustExist: true });
+  try {
+    writer.prepare("DELETE FROM config_change_log WHERE id = ?").run(id);
+    await expect(updateConfigChangeStatus({ id: id!, writeStatus: "committed" })).rejects.toThrow("config_audit_intent_missing");
+  } finally {
+    writer.close();
+  }
+});

@@ -1414,7 +1414,8 @@ export function updateConfigChangeRow(
   const row = database.prepare("SELECT change_type FROM config_change_log WHERE id = ?").get(input.id) as
     | { change_type: string }
     | undefined;
-  const changeType = row?.change_type ?? "";
+  if (!row) throw new Error("config_audit_intent_missing");
+  const changeType = row.change_type;
   const redactedDiff = input.diff
     ? (options.diffAlreadyRedacted ? input.diff : redactAuditDiff(input.diff))
     : input.diff;
@@ -1423,7 +1424,7 @@ export function updateConfigChangeRow(
       ? `${redactedDiff.slice(0, CONFIG_AUDIT_DIFF_MAX_BYTES)}\n...[TRUNCATED]`
       : redactedDiff
     : redactedDiff ?? null;
-  database.prepare(`
+  const result = database.prepare(`
     UPDATE config_change_log
     SET write_status = @write_status,
         error_reason = @error_reason,
@@ -1439,6 +1440,7 @@ export function updateConfigChangeRow(
     old_summary: serializeAuditSummary(changeType, input.oldSummary),
     new_summary: serializeAuditSummary(changeType, input.newSummary)
   });
+  if (result.changes !== 1) throw new Error("config_audit_intent_missing");
 }
 
 export async function updateConfigChangeStatus(input: ConfigChangeStatusInput): Promise<void> {
