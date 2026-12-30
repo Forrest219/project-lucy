@@ -268,6 +268,8 @@ import {
 import { createProductionHiveContext } from "../hive/production-context.js";
 import type { HiveExecutionTool } from "../hive/execution.js";
 import {
+  loadExposureSet,
+  normalizeColumnName,
   requestWouldHitUpstreamSemanticExecution,
   trackUpstreamSemanticEnter,
   trackUpstreamSemanticLeave
@@ -341,6 +343,7 @@ import { draftFromAuditObservation } from "./question-cost-capture.js";
 import { TraceRecorder, completeTrace, mapReasonCode, type SpanHandle, type TraceStage } from "./audit-trace-span.js";
 import {
   buildEmptyResultNextStep,
+  verifiedFilterField,
   filterReachableNextTools,
   type NextToolReachabilityGates,
   classifyFailure,
@@ -4460,7 +4463,7 @@ export function staticCoreRuleLines(options: {
     "- If a query needs data, call `lucy_query` or `lucy_read_source`; do not answer from wiki-only context when data retrieval failed.",
     "- For simple factual questions, use the shortest verified path: catalog/source confirmation -> `lucy_query` -> answer. Fact lookups take columns, grain, and measures only from `lucy_read_source`. Call `entity_details`, `sl_validate`, `discover_data`, or `dictionary_search` only if they appear in this session's `tools/list`. `lucy_explain_query` is only for permission/guardrail diagnostics, not a pre-query dry run.",
     `- Do not call \`discover_data\` or \`dictionary_search\` unless they appear in this session's \`tools/list\`; discover and query authorized data via ${catalogTool} -> \`lucy_read_source\` -> \`lucy_query\`.`,
-    "- A successful `lucy_query` that returns zero fact rows carries a structured `next_step` inside the result JSON (and in `_meta.lucy.next_step`). Read it before retrying: it names the source, the filters you used, and the controlled next calls (`lucy_read_source`, `lucy_freshness`) to verify grain, period and filters. Do not substitute an approximation for the empty result.",
+    "- A successful `lucy_query` that returns zero fact rows carries a structured `next_step` inside the result JSON (and in `_meta.lucy.next_step`). Read it before retrying: check its source, redacted request filters and reachable next_tools. These are optional metadata checks, not a command to stop or to retry. Do not substitute an approximation for the empty result.",
     ...ANSWER_VERIFIABILITY_INSTRUCTION_LINES,
     ...questionReportingLines,
     // D13：与 md 事实源同一 ASK_FIRST 片段（有可见 catalog 时也必须出现）
@@ -7022,7 +7025,9 @@ function withLucyResultMeta(
   queryGuardWarning?: QueryGuardWarning,
   queryGuardConfig?: QueryGuardConfig,
   directRawDetailAdapter?: "lucy_mysql_raw_detail",
-  reachabilityGates?: Omit<NextToolReachabilityGates, "allowedTools">
+  reachabilityGates?: Omit<NextToolReachabilityGates, "allowedTools">,
+  verifiedField?: string,
+  toolProfile?: ToolProfile
 ): unknown {
   const limitPolicy = resolveQueryLimitPolicy(workloadClass);
   const enveloped = ensureJsonRpcEnvelope(payload, requestId);
@@ -7089,6 +7094,8 @@ function withLucyResultMeta(
     const nextStepProvenance: Record<string, unknown> = { ...provenance };
     delete nextStepProvenance.filters;
     const nextStep = buildEmptyResultNextStep({
+      toolProfile,
+      verifiedField,
       toolName,
       rowCount: inspectedResult.rows ?? null,
       scopeIntersectionEmpty,
@@ -7433,6 +7440,7 @@ async function readPublishedDorisDetail(input: {
  * the dedicated compiler/reader is reused through writeLucySemanticResponse.
  */
 async function maybeWritePlainMysqlDetailResponse(input: {
+  toolProfile: ToolProfile;
   identity: Identity;
   permissionSnapshotHash?: string;
   admissionCurrent: () => boolean;
@@ -7573,6 +7581,7 @@ async function maybeWritePlainMysqlDetailResponse(input: {
       input.traceId,
       undefined,
       {
+        toolProfile: input.toolProfile,
         scopeIntersectionEmpty: input.scopeIntersectionEmpty,
         originalUserFilters: input.originalUserFilters,
         argsBeforeRewrite: input.argsBeforeRewrite,
@@ -7760,6 +7769,7 @@ async function writeLucySemanticResponse(
   traceId: string,
   session: UpstreamSessionState | undefined,
   options: {
+    toolProfile?: ToolProfile;
     scopeIntersectionEmpty?: boolean;
     originalUserFilters?: unknown;
     argsBeforeRewrite?: Record<string, unknown>;
@@ -7884,6 +7894,7 @@ async function writeLucySemanticResponse(
         ? await allowedToolNames(identity).catch(() => [] as string[])
         : ([] as string[]);
       let reachabilityGates: Omit<NextToolReachabilityGates, "allowedTools"> | undefined;
+      let verifiedField: string | undefined;
       if (shouldResolveVisibleTools) {
         const primaryRef = sourceRefs[0];
         const targetConn = options.connectionId || toolConnectionId(toolArgs) || primaryRef?.connectionId;
@@ -7895,6 +7906,21 @@ async function writeLucySemanticResponse(
           schema: primaryRef?.schema,
           sourceName: targetSrc
         }).catch(() => ({ allow: false as const }));
+        // argsBeforeRewrite is the provenance input. Compare independently with
+        // the actual tool arguments, without assuming the first RLS term is user input.
+        if (exposureAdmit.allow && resolvedPerms?.ok && sourceRefs.length === 1 &&
+            primaryRef?.schema && targetSrc && targetConn && targetConn === primaryRef.connectionId &&
+            !options.scopeIntersectionEmpty && !options.directRawDetailAdapter) {
+          const executed = (toolArgs as { filters?: unknown } | undefined)?.filters;
+          const field = verifiedFilterField(
+            summarizeFilters(options.originalUserFilters), summarizeFilters(executed), targetSrc
+          );
+          if (field) {
+            const exposure = loadExposureSet(targetConn, primaryRef.schema, targetSrc, exposureAdmit.snapshot);
+            const column = normalizeColumnName(field.slice(targetSrc.length + 1));
+            if (exposure.state !== "unavailable" && !exposure.excluded.has(column)) verifiedField = field;
+          }
+        }
         reachabilityGates = {
           connectionId: targetConn,
           sourceName: targetSrc,
@@ -7919,7 +7945,9 @@ async function writeLucySemanticResponse(
         options.queryGuardWarning,
         options.queryGuardConfig,
         options.directRawDetailAdapter,
-        reachabilityGates
+        reachabilityGates,
+        verifiedField,
+        options.toolProfile
       );
     };
 
@@ -14809,6 +14837,7 @@ async function buildDenialRepairPayload(
     && isPlainRecord(argsBeforeRewrite)
   ) {
     const handled = await maybeWritePlainMysqlDetailResponse({
+      toolProfile: requestToolProfile,
       identity,
       permissionSnapshotHash: queryPermissionSnapshotHash,
       admissionCurrent: () =>
@@ -15493,6 +15522,7 @@ async function buildDenialRepairPayload(
       traceId,
       upstreamSession,
       {
+        toolProfile: requestToolProfile,
         scopeIntersectionEmpty,
         originalUserFilters,
         argsBeforeRewrite,
