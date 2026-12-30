@@ -113,11 +113,20 @@ import {
 import {
   admitToolsCallEntry,
   afterAuthFieldExposureHook,
+  exposureDecision,
+  FIELD_EXPOSURE_UNAVAILABLE,
+  isExpectedSetGenerationMismatch,
+  isServingGenerationMismatch,
+  loadExposureSet,
   loadServingGeneration,
+  resolveInvolvedSources,
   SENSITIVE_META_PASSTHROUGH_TOOLS,
+  snapshotHasAnyTrimmed,
+  sourceKeyFromRef,
   TABLE_TOUCHING_PASSTHROUGH_TOOLS,
   validateQueryFieldsAgainstExposure,
   type ActivatedSnapshot,
+  type SourceDeclaredFields,
   type SourceMapLookup
 } from "./field-exposure.js";
 import {
@@ -193,6 +202,13 @@ export interface AclDecision {
    * to apply recursive typed-whitelist metadata projection (`projectScopedReadSourcePayload`).
    */
   rowPolicyScopedReadSource?: boolean;
+  /**
+   * REQ-0284 SC-09 / OAE-09 — internal classification for a
+   * `field_exposure_unavailable` denial caused by a serving/expected-set
+   * generation mismatch. Public envelopes map this to `detail_reason`; the
+   * value itself must never become the public `reason`.
+   */
+  exposureDetailReason?: "generation_mismatch";
 }
 
 /** AC-P0 Spec 98 §4.3 — bumps with classification table changes; feeds policyVersion (WP-I5). */
@@ -3670,8 +3686,16 @@ export async function recheckQueryFieldExposureAfterAdaptation(
   const finalArgs = args && typeof args === "object" && !Array.isArray(args)
     ? { ...args as Record<string, unknown>, filters: [...filters, ...(options.forcedFilters?.or.flat() ?? [])] }
     : args;
+  const exposureArgs = orderByExposureArgs(finalArgs);
+  const declared = await loadDeclaredFieldsForTrimmedExposure(
+    exposureArgs,
+    options.view.sourceMap,
+    options.view.exposureSnapshot
+  );
   const verdict = validateQueryFieldsAgainstExposure(
-    orderByExposureArgs(finalArgs), sourceMapLookup(options.view.sourceMap), options.view.exposureSnapshot
+    exposureArgs,
+    sourceMapLookup(options.view.sourceMap, declared),
+    options.view.exposureSnapshot
   );
   return { denyReason: verdict.denyReason };
 }
@@ -6376,7 +6400,119 @@ export async function resolveAdmissionSubject(
  * SEMANTIC_EXECUTION_STALE. Matching sourceName-only let armed gates miss and
  * fall through to KTX "not a pre-defined measure" / row_policy denials.
  */
-function sourceMapLookup(state: SourceMapState | undefined): SourceMapLookup {
+function collectDeclaredNames(raw: unknown, out: Set<string>): void {
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (typeof item === "string" && item.trim()) {
+        out.add(item.trim().toLowerCase());
+      } else if (item && typeof item === "object" && !Array.isArray(item)) {
+        const name = (item as Record<string, unknown>).name;
+        if (typeof name === "string" && name.trim()) {
+          out.add(name.trim().toLowerCase());
+        }
+      }
+    }
+    return;
+  }
+  if (raw && typeof raw === "object") {
+    for (const key of Object.keys(raw as Record<string, unknown>)) {
+      if (key.trim()) out.add(key.trim().toLowerCase());
+    }
+  }
+}
+
+async function loadDeclaredFieldsForTrimmedExposure(
+  args: unknown,
+  state: SourceMapState | undefined,
+  snapshot: ActivatedSnapshot
+): Promise<Map<string, SourceDeclaredFields> | undefined> {
+  if (!state || !snapshotHasAnyTrimmed(snapshot)) return undefined;
+  const baseLookup = sourceMapLookup(state);
+  const involved = resolveInvolvedSources(args, baseLookup);
+  if (involved === "EMPTY" || involved.length === 0) return undefined;
+
+  const trimmedSources = involved.filter((src) => {
+    const exp = loadExposureSet(src.connectionId, src.schema, src.sourceName, snapshot);
+    const dec = exposureDecision(exp, "lucy_query", src);
+    return dec.allow && !dec.fullInventory;
+  });
+  if (trimmedSources.length === 0) return undefined;
+
+  const paths = await loadContentPaths();
+  const semanticLayerDir = managedExecution()
+    ? await servingSemanticDir(await servingMapRoot(), paths.semanticLayer)
+    : paths.semanticLayer;
+  const result = new Map<string, SourceDeclaredFields>();
+
+  for (const src of trimmedSources) {
+    const entry = resolveSourceEntry(src.sourceName, state, src.connectionId);
+    const schemaName = entry?.schemaDisplay ?? src.schema;
+    const columns = new Set<string>();
+    let measures: Set<string> | undefined;
+    let segments: Set<string> | undefined;
+
+    const schemaFile = path.join(semanticLayerDir, src.connectionId, "_schema", `${schemaName}.yaml`);
+    try {
+      const schemaDoc = await readCatalogYaml(schemaFile) as { tables?: Record<string, Record<string, unknown>> } | null;
+      if (schemaDoc?.tables && typeof schemaDoc.tables === "object") {
+        const direct = schemaDoc.tables[src.sourceName];
+        const tableDef = direct ?? Object.entries(schemaDoc.tables).find(
+          ([k]) => normalizeRef(k) === src.sourceName
+        )?.[1];
+        if (tableDef && typeof tableDef === "object") {
+          collectDeclaredNames(tableDef.columns, columns);
+        }
+      }
+    } catch {
+      // Missing/unreadable schema falls through gracefully; columns stays empty if unavailable.
+    }
+
+    const overlayCandidates = [
+      path.join(semanticLayerDir, src.connectionId, `${src.sourceName}.yaml`),
+      path.join(semanticLayerDir, src.connectionId, schemaName, `${src.sourceName}.yaml`)
+    ];
+    for (const overlayFile of overlayCandidates) {
+      try {
+        const overlayDoc = await readCatalogYaml(overlayFile) as Record<string, unknown> | null;
+        if (!overlayDoc || typeof overlayDoc !== "object" || Array.isArray(overlayDoc)) continue;
+        collectDeclaredNames(overlayDoc.columns, columns);
+        if (overlayDoc.measures !== undefined) {
+          measures = new Set<string>();
+          collectDeclaredNames(overlayDoc.measures, measures);
+        }
+        if (overlayDoc.segments !== undefined) {
+          segments = new Set<string>();
+          collectDeclaredNames(overlayDoc.segments, segments);
+        }
+        for (const exKey of ["exclude_columns", "excluded_columns"]) {
+          const ex = overlayDoc[exKey];
+          if (Array.isArray(ex)) {
+            for (const c of ex) {
+              if (typeof c === "string" && c.trim()) columns.delete(c.trim().toLowerCase());
+            }
+          }
+        }
+        break;
+      } catch {
+        // Optional overlay file; try next candidate or keep manifest columns.
+      }
+    }
+
+    if (columns.size > 0) {
+      result.set(sourceKeyFromRef(src), {
+        columns,
+        ...(measures ? { measures } : {}),
+        ...(segments ? { segments } : {})
+      });
+    }
+  }
+  return result.size > 0 ? result : undefined;
+}
+
+function sourceMapLookup(
+  state: SourceMapState | undefined,
+  declaredByKey?: ReadonlyMap<string, SourceDeclaredFields>
+): SourceMapLookup {
   if (!state) return {};
   return {
     resolveSource(sourceName: string, connectionId?: string) {
@@ -6387,7 +6523,14 @@ function sourceMapLookup(state: SourceMapState | undefined): SourceMapLookup {
         schema: entry.schema,
         sourceName: entry.sourceName
       };
-    }
+    },
+    ...(declaredByKey
+      ? {
+          declaredFields(ref) {
+            return declaredByKey.get(sourceKeyFromRef(ref)) ?? null;
+          }
+        }
+      : {})
   };
 }
 
@@ -6508,7 +6651,14 @@ export async function authorizeAndRewrite(
   if (!policy.sensitiveMetadataTools.has(toolName) && !UNSCOPED_METADATA_GATE_TOOLS.has(toolName)) {
     const admission = admitToolsCallEntry(toolName, exposureSnapshot);
     if (!admission.allow) {
-      return { allowed: false, reason: admission.reason };
+      return {
+        allowed: false,
+        reason: admission.reason,
+        ...(isServingGenerationMismatch(exposureSnapshot) &&
+        (toolName === "lucy_query" || toolName === "lucy_explain_query")
+          ? { exposureDetailReason: "generation_mismatch" as const }
+          : {})
+      };
     }
   }
 
@@ -6649,7 +6799,14 @@ export async function authorizeAndRewrite(
     }
     const admission = admitToolsCallEntry(toolName, exposureSnapshot);
     if (!admission.allow) {
-      return { allowed: false, reason: admission.reason };
+      return {
+        allowed: false,
+        reason: admission.reason,
+        ...(isServingGenerationMismatch(exposureSnapshot) &&
+        (toolName === "lucy_query" || toolName === "lucy_explain_query")
+          ? { exposureDetailReason: "generation_mismatch" as const }
+          : {})
+      };
     }
   }
 
@@ -6815,9 +6972,25 @@ export async function authorizeAndRewrite(
       const exposureArgs = protectedSourceNames.length > 0
         ? exposureArgsForProtectedRequest(exposureInput, protectedSourceNames)
         : exposureInput;
-      const exposureVerdict = validateQueryFieldsAgainstExposure(exposureArgs, lookup, exposureSnapshot);
+      const declaredFields = await loadDeclaredFieldsForTrimmedExposure(
+        exposureArgs,
+        sourceMap,
+        exposureSnapshot
+      );
+      const exposureVerdict = validateQueryFieldsAgainstExposure(
+        exposureArgs,
+        sourceMapLookup(sourceMap, declaredFields),
+        exposureSnapshot
+      );
       if (exposureVerdict.denyReason != null) {
-        return { allowed: false, reason: exposureVerdict.denyReason };
+        return {
+          allowed: false,
+          reason: exposureVerdict.denyReason,
+          ...(exposureVerdict.denyReason === FIELD_EXPOSURE_UNAVAILABLE &&
+          isExpectedSetGenerationMismatch(exposureSnapshot)
+            ? { exposureDetailReason: "generation_mismatch" as const }
+            : {})
+        };
       }
     }
 
@@ -7070,7 +7243,14 @@ export async function checkToolChannelOnly(
   if (!policy.sensitiveMetadataTools.has(toolName) && !UNSCOPED_METADATA_GATE_TOOLS.has(toolName)) {
     const admission = admitToolsCallEntry(toolName, exposureSnapshot);
     if (!admission.allow) {
-      return { allowed: false, reason: admission.reason };
+      return {
+        allowed: false,
+        reason: admission.reason,
+        ...(isServingGenerationMismatch(exposureSnapshot) &&
+        (toolName === "lucy_query" || toolName === "lucy_explain_query")
+          ? { exposureDetailReason: "generation_mismatch" as const }
+          : {})
+      };
     }
   }
 
