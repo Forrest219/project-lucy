@@ -4,7 +4,7 @@
 
 | 故事 | 用户想完成的事 | 判断价值的时刻 |
 |---|---|---|
-| [LUS-001 从一次问数到每天复用](https://github.com/Forrest219/project-lucy/blob/621482c176639f8065d79785f316c30748321bf5/docs/stories/LUS-001-query-to-daily-analysis.md) | 经营分析师把临时算出的净收款变成每日可查询的数据 | 次日换会话，面对新数据，能说明哪个渠道拖累了净收款，并决定先查哪里 |
+| [LUS-001 从一次问数到每天复用](LUS-001-query-to-daily-analysis.md) | 经营分析师把临时算出的净收款变成每日可查询的数据 | 次日换会话，面对新数据，能说明哪个渠道拖累了净收款，并决定先查哪里 |
 | [LUS-002 多市场增长与变现资产平台](https://github.com/Forrest219/project-lucy/blob/c98d46c0401baddd0d2832feb3c33724164f00f4/docs/stories/LUS-002-growth-monetization-platform.md) | 增长分析师核对成本、实收与长期估值，判断能否加价 | 会员数据迟到时暂缓判断，补齐后能说明为什么收入上涨仍不宜加价。对应 Moz `S-006` · [能力对标](https://github.com/Forrest219/project-lucy/blob/c98d46c0401baddd0d2832feb3c33724164f00f4/docs/design/design-2026-12-28-growth-monetization-capability-assessment.md) |
 | [LUS-003 从一次问数到程序化数据消费](LUS-003-programmatic-data-consumption.md) | 维护已有的 Python 日报和 Java 对账作业，复用获准口径 | 次日能判断可否发报，漏批或续读中断时停下，恢复后可与纯 MCP 对账 |
 
@@ -30,4 +30,4 @@
 > 3. 【反例与恢复】改变一个条件，说明应拒绝或提示什么、仍能做什么、如何继续。
 > 4. 【价值验证】基线、预期变化、什么结果会推翻判断、对应 REQ 和验收引用。
 
-故事保存任务、取舍依据和预期结果。优先级与排期查[需求台](../backlog/README.md)，实现合同和阶段查对应 Spec，实测查[测试台](../qa/uat/INDEX.md)。示例数据只供复演，故事不授予开发权限。方法来源见 [REQ-0349](https://github.com/Forrest219/project-lucy/blob/621482c176639f8065d79785f316c30748321bf5/docs/backlog/entries/REQ-0349-user-stories.md)。
+故事保存任务、取舍依据和预期结果。优先级与排期查[需求台](../backlog/README.md)，实现合同和阶段查对应 Spec，实测查[测试台](../qa/uat/INDEX.md)。示例数据只供复演，故事不授予开发权限。方法来源见 [REQ-0349](../backlog/entries/REQ-0349-user-stories.md)。

@@ -8,7 +8,7 @@
 
 [四类画像](../governance/user-personas.md)中，P1 问数方含接入程序的分析人员，P2 治理方核定范围和凭据，P3 运维方核实稳定键与故障，P4 管理层决定是否采用日报。允许只做一次查询。独立程序无需先开 MCP 会话。
 
-**来源**　[REQ-0198](../backlog/entries/REQ-0198-governed-semantic-data-api.md) 的委托与[历史双语言实测](../qa/uat/suites/integration-mcp-capacity/runs/2026-12-02-codex-imc-client-pressure.md)支持程序化取数任务。九点、角色分工、日报发布动作及故障为复演假设。沿用 [LUS-001 步骤 05](https://github.com/Forrest219/project-lucy/blob/621482c176639f8065d79785f316c30748321bf5/docs/stories/LUS-001-query-to-daily-analysis.md) 的净额，另用 [LUS-002 §3.1](https://github.com/Forrest219/project-lucy/blob/c98d46c0401baddd0d2832feb3c33724164f00f4/docs/stories/LUS-002-growth-monetization-platform.md) 检查预测混用。均为合成场景，并无客户投产结论。
+**来源**　[REQ-0198](../backlog/entries/REQ-0198-governed-semantic-data-api.md) 的委托与[历史双语言实测](../qa/uat/suites/integration-mcp-capacity/runs/2026-12-02-codex-imc-client-pressure.md)支持程序化取数任务。九点、角色分工、日报发布动作及故障为复演假设。沿用 [LUS-001 步骤 05](LUS-001-query-to-daily-analysis.md) 的净额，另用 [LUS-002 §3.1](https://github.com/Forrest219/project-lucy/blob/c98d46c0401baddd0d2832feb3c33724164f00f4/docs/stories/LUS-002-growth-monetization-platform.md) 检查预测混用。均为合成场景，并无客户投产结论。
 
 ## 六个可独立判断的任务
 

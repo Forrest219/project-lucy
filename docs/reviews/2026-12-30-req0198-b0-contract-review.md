@@ -23,4 +23,4 @@
 
 ## 本次文档验证
 
-本地运行 `npm run lint:spec-suite`、`npm run lint:inventory-stage`、`npm run lint:e2e-ledger` 和 `npm run lint:version` 通过。勾连 236 行，违规 0；UAT 结论检查 strict 违规 0、历史告警 36。仅核对合同结构及证据引用，未运行产品或补跑 UAT。
+本地运行 `npm run lint:spec-suite`、`npm run lint:inventory-stage`、`npm run lint:e2e-ledger` 和 `npm run lint:version` 通过。同步主干 `796ca9ca7` 的 LUS-001 后再次运行文档套件，勾连 239 行，违规 0；UAT 结论检查 strict 违规 0、历史告警 36。仅核对合同结构及证据引用，未运行产品或补跑 UAT。
