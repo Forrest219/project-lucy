@@ -1047,6 +1047,44 @@ export function admitToolsCallEntry(
 
 export type CarrierKind = "read_source_columns" | "hive_columns" | "generic_columns";
 
+/**
+ * REQ-0356 SC-06/08. An otherwise visible column may describe a hidden one.
+ * Tokenize ASCII names once per description, including qualified identifiers
+ * next to CJK prose. Handle nonstandard names literally, without dynamic regex.
+ * Exclusions are normalized by loadExposureSet, local to this projection.
+ */
+export function excludedColumnMatcher(excluded: ReadonlySet<string>): (text: string) => boolean {
+  if (!excluded.size) return () => false;
+  const nonStandard = [...excluded].filter((name) => name && !/^[a-z0-9_$]+$/.test(name));
+  return (text) => {
+    const lower = text.toLowerCase();
+    return (lower.match(/[a-z0-9_$]+/g) ?? []).some((token) => excluded.has(token))
+      || nonStandard.some((name) => lower.includes(name));
+  };
+}
+
+function trimColumnDescriptions(
+  column: Record<string, unknown>,
+  mentionsExcluded: (text: string) => boolean
+): Record<string, unknown> {
+  let copy: Record<string, unknown> | undefined;
+  for (const key of ["description", "descriptions"]) {
+    const value = column[key];
+    if (typeof value === "string" && mentionsExcluded(value)) {
+      copy ??= { ...column };
+      delete copy[key];
+    } else if (key === "descriptions" && value && typeof value === "object" && !Array.isArray(value)) {
+      const entries = Object.entries(value);
+      const kept = entries.filter(([, text]) => typeof text !== "string" || !mentionsExcluded(text));
+      if (kept.length === entries.length) continue;
+      copy ??= { ...column };
+      if (kept.length) copy[key] = Object.fromEntries(kept);
+      else delete copy[key];
+    }
+  }
+  return copy ?? column;
+}
+
 export function stripUnexposedColumnsFromArray(
   columns: unknown,
   excluded: Set<string>
@@ -1055,6 +1093,7 @@ export function stripUnexposedColumnsFromArray(
     return { ok: false, reason: "columns_not_array" };
   }
   const next: unknown[] = [];
+  const mentionsExcluded = excludedColumnMatcher(excluded);
   for (const col of columns) {
     if (typeof col === "string") {
       if (!excluded.has(normalizeColumnName(col))) next.push(col);
@@ -1073,7 +1112,7 @@ export function stripUnexposedColumnsFromArray(
       if (name === null) {
         return { ok: false, reason: "column_missing_name" };
       }
-      if (!excluded.has(normalizeColumnName(name))) next.push(col);
+      if (!excluded.has(normalizeColumnName(name))) next.push(trimColumnDescriptions(record, mentionsExcluded));
       continue;
     }
     return { ok: false, reason: "column_unrecognized_shape" };
