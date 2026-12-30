@@ -474,7 +474,8 @@ describe("P1 — the gateway holds the KTX transport session", () => {
     }
   });
 
-  it("drops the held session when the client terminates it with DELETE /mcp", async () => {
+  it.each(["normal", "ready", "failed"] as const)("terminates the held session once via DELETE /mcp (switch %s)", async outcome => {
+    const work = await import("../runtime/mcp-process-work.js");
     const seen: UpstreamRequest[] = [];
     const { upstream, server, proxyPort } = await startProxy(async (req, res) => {
       const body = recordUpstream(seen, req, await readRequestBody(req));
@@ -492,14 +493,30 @@ describe("P1 — the gateway holds the KTX transport session", () => {
       res.end(okToolResult(body?.id));
     });
 
+    let gate: ReturnType<typeof work.beginSharedIndexSwitch> | undefined;
     try {
       await post(proxyPort, initializeBody("p1-delete-init"));
 
-      const deleteRes = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+      if (outcome !== "normal") gate = work.beginSharedIndexSwitch();
+      const pending = fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
         method: "DELETE",
         headers: { authorization: `Bearer ${TOKEN}` }
       });
+      if (gate && outcome !== "normal") {
+        await vi.waitFor(() => expect(gate?.queued).toBe(1));
+        expect(work.mcpRpcInFlightCount()).toBe(0);
+        expect(seen.some(entry => entry.method === "DELETE")).toBe(false);
+        gate.finish(outcome);
+      }
+      const deleteRes = await pending;
+      if (outcome === "failed") {
+        expect(deleteRes.status).toBe(503);
+        expect(deleteRes.headers.has("retry-after")).toBe(true);
+        expect(seen.some(entry => entry.method === "DELETE")).toBe(false);
+        return;
+      }
       expect(deleteRes.status).toBe(204);
+      expect(seen.filter(entry => entry.method === "DELETE")).toHaveLength(1);
       // The terminated session is still forwarded so KTX can clean it up.
       expect(seen.find((entry) => entry.method === "DELETE")?.sessionId).toBe("ktx-session-1");
 
@@ -507,6 +524,7 @@ describe("P1 — the gateway holds the KTX transport session", () => {
       // Nothing cached after the DELETE, so no stale session is replayed.
       expect(seen.find((entry) => entry.toolName === "sl_query")?.sessionId).toBeUndefined();
     } finally {
+      gate?.finish("failed");
       await closeAll(upstream, server);
     }
   });

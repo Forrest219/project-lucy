@@ -16299,7 +16299,11 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     }
 
     const reloadPath = req.url?.split("?", 1)[0] ?? "";
-    if ((req.method === "POST" || req.method === "GET") && (reloadPath === "/mcp" || reloadPath === "/mcp/")) {
+    // A session close can race STOP just after the last query completes.
+    // Wait before claiming an RPC ticket, then check identity and session
+    // ownership as usual. Do not acknowledge a DELETE the upstream never saw.
+    if ((req.method === "POST" || req.method === "GET" || req.method === "DELETE") &&
+        (reloadPath === "/mcp" || reloadPath === "/mcp/")) {
       const pending = waitForReloadAdmission(res);
       const admissionOutcome = pending ? await pending : undefined;
       if (admissionOutcome === "aborted") return;
