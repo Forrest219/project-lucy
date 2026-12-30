@@ -5,7 +5,7 @@
 | Suite ID | `UAT-SUITE-REQ0282-READ-SOURCE-ALIAS` |
 | 总账 ID | REQ-0282 · P0 · v0.45.1 · LUCY-044 |
 | 合同回链 | [Spec v1.3](../../../../specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md) · [Plan v1.3](../../../../plans/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-plan.md) · [终审](../../../../reviews/2026-12-30-v0451-contract-review.md) |
-| 当前判定 | **NOT RUN** · v1.3 增量 S4.1，待同一候选整套验收 |
+| 当前判定 | **PASS** · v1.3 增量 S5 功能合同已收口（[2026-12-30 S5 跑次](runs/2026-12-30-req0282-v0451-s5/report.md) · [UAT-MIP](../mcp-inquiry-performance/suite.md)） |
 | 历史判定 | v1.2 · v0.43.0 · S5，SC-01～09 原跑次 PASS，仅限历史候选 |
 | 必做面 | lean 纯 MCP 双 Profile，原 KTX／Hive 联合臂 · strict · mip linked |
 | 用例与夹具 | [用例](cases.md#upgrade-0451) · [夹具](fixtures.md#upgrade-0451) · v1.3 · SC-01～09 + SRC-10～12 |
