@@ -137,7 +137,6 @@ export function pickLatestIsoTimestamp(
  */
 export function recordReindexExecutionHealthRefresh(input: {
   checkedAt?: string;
-  triggeredExecutionReload: boolean;
   configuredConnections?: number;
   loadedConnections?: number;
   unknownConnections?: number;
@@ -149,8 +148,9 @@ export function recordReindexExecutionHealthRefresh(input: {
     ...(input.unknownConnections !== undefined ? { unknownConnections: input.unknownConnections } : {})
   };
   const next = refreshExecutionHealthTimestamps(base, {
-    checkedAt: input.checkedAt ?? new Date().toISOString(),
-    triggeredExecutionReload: input.triggeredExecutionReload
+    checkedAt: pickLatestIsoTimestamp(base.verificationCheckedAt, input.checkedAt ?? new Date().toISOString())
+      ?? new Date().toISOString(),
+    triggeredExecutionReload: false
   });
   runtimeState.executionHealth = next;
   return next;

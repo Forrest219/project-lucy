@@ -1,3 +1,4 @@
+import { servingSemanticDir, managedExecution, readView } from "../semantic-execution-root.js";
 import { frozenDetailConfigured } from "./detail-fetch-source-config.js";
 import {
   CANONICAL_CONTEXT_TOOLS,
@@ -562,17 +563,32 @@ export const sourceMapBuildTestHooks: { beforeListing?: () => Promise<void>; bef
 
 let sourceMapBuildSeq = 0;
 let publishedSourceMapBuildSeq = 0;
+let sourceMapBoot = "";
+const executionMapBoots = new WeakMap<SourceMapState, string>();
+async function servingMapRoot() {
+  const {resolveProjectRoot}=await import("../project.js");
+  return resolveProjectRoot();
+}
 
 export async function loadSourceMap(options: { fresh?: boolean } = {}): Promise<SourceMapState> {
   const now = Date.now();
-  if (!options.fresh && sourceMapState.forward.size > 0 && now - sourceMapState.loadedAt < SOURCE_MAP_TTL) {
+  const boot=managedExecution() ? (await readView(await servingMapRoot())).boot : "";
+  if (boot===sourceMapBoot && !options.fresh && sourceMapState.forward.size > 0 && now - sourceMapState.loadedAt < SOURCE_MAP_TTL) {
     return sourceMapState;
   }
 
   const buildSeq = ++sourceMapBuildSeq;
   const built = await buildSourceMapFromDisk(now);
   // Builds yield between slices; one that started earlier must not replace a newer published map.
+  if (managedExecution()) {
+    if (!built || boot !== (await readView(await servingMapRoot())).boot ||
+        (buildSeq < publishedSourceMapBuildSeq && sourceMapBoot !== boot)) {
+      throw new Error("execution_map_changed");
+    }
+    executionMapBoots.set(built, boot);
+  }
   if (buildSeq < publishedSourceMapBuildSeq) return sourceMapState;
+  sourceMapBoot = boot;
   if (!built) {
     // Keep last-known-good map on transient filesystem/glob failure (fail-closed for ACL).
     if (sourceMapState.forward.size > 0) {
@@ -593,7 +609,7 @@ export async function loadSourceMap(options: { fresh?: boolean } = {}): Promise<
  */
 export async function buildSourceMapFromDisk(now: number): Promise<SourceMapState | null> {
   const paths = await loadContentPaths();
-  const semanticLayerDir = paths.semanticLayer;
+  const semanticLayerDir = managedExecution() ? await servingSemanticDir(await servingMapRoot(),paths.semanticLayer) : paths.semanticLayer;
   countEntryPerf("sourceMapBuilds");
 
   const schemaFiles: string[] = [];
@@ -3790,7 +3806,7 @@ function readSourceGuide(source: CatalogSourceEntry): string {
 
 async function readCatalogQueryFields(source: CatalogSourceEntry): Promise<{ measure?: string; dimension?: string }> {
   const paths = await loadContentPaths();
-  const root = path.join(paths.semanticLayer, source.connectionId);
+  const root = path.join(managedExecution() ? await servingSemanticDir(await servingMapRoot(),paths.semanticLayer) : paths.semanticLayer, source.connectionId);
   const files = [
     path.join(root, `${source.sourceName}.yaml`),
     path.join(root, source.schema, `${source.sourceName}.yaml`)
@@ -3896,7 +3912,7 @@ export async function lucyCatalog(identity: Identity, options: LucyCatalogOption
         ...finalSources.map((source) => source.connectionId)
       ]);
       sources = await enrichCatalogSources(finalSources, {
-        semanticLayerRoot: paths.semanticLayer,
+        semanticLayerRoot: managedExecution() ? await servingSemanticDir(await servingMapRoot(),paths.semanticLayer) : paths.semanticLayer,
         connectionScope,
         timings
       });
@@ -5888,6 +5904,24 @@ function queueEffectivePolicyCommit(staged?: StagedPolicyCommit, prepareRolesOnl
 
 export function commitEffectivePolicy(staged?: StagedPolicyCommit): Promise<PolicyRuntimeStatus> {
   return queueEffectivePolicyCommit(staged);
+}
+
+/**
+ * A publish switches KTX after the enabled-tables writer has compiled policy
+ * against the previous view. Recompile inside the same writer window before
+ * making any new execution proof available. Never install disk policy over WAL.
+ */
+export async function confirmExecutionPolicy(root: string, boot: string): Promise<void> {
+  if (walInstall || (await servingMapRoot()) !== root || (await readView(root)).boot !== boot) {
+    throw new Error("execution_policy_unavailable");
+  }
+  const status = await commitEffectivePolicy();
+  const current = effectivePolicyRef;
+  if (!ackKtxWritePolicyRuntime(status).policyRuntimeAck || !policyRuntimeConfirmed(current) ||
+      current.policyVersion !== status.policyVersion || executionMapBoots.get(current.sourceMap) !== boot ||
+      (await readView(root)).boot !== boot) {
+    throw new Error("execution_policy_unconfirmed");
+  }
 }
 
 /** Cold preparation for the read-only split profile. Requests compose their Agent on demand. */

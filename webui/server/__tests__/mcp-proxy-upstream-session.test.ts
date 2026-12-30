@@ -136,7 +136,8 @@ afterEach(async () => {
 
 /** Spin up a mock KTX upstream + a Lucy proxy on a fresh pair of ports. */
 async function startProxy(
-  upstreamHandler: (req: IncomingMessage, res: ServerResponse) => Promise<void> | void
+  upstreamHandler: (req: IncomingMessage, res: ServerResponse) => Promise<void> | void,
+  options: import("../proxy/mcp-proxy").BuildProxyOptions = {}
 ): Promise<{ upstream: Server; server: Server; proxyPort: number }> {
   const upstream = createServer(upstreamHandler);
   await new Promise<void>((resolve) => upstream.listen(0, "127.0.0.1", resolve));
@@ -144,7 +145,7 @@ async function startProxy(
   process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
 
   const { buildProxy } = await import("../proxy/mcp-proxy");
-  const { server, host } = buildProxy();
+  const { server, host } = buildProxy(options);
   await new Promise<void>((resolve) => server.listen(0, host, resolve));
   return { upstream, server, proxyPort: (server.address() as AddressInfo).port };
 }
@@ -230,6 +231,94 @@ function okInitializeResult(id: unknown): string {
 }
 
 describe("P1 — the gateway holds the KTX transport session", () => {
+  it.each([
+    { initialized: false, accept: "text/event-stream" },
+    { initialized: true, accept: "text/event-stream" },
+    { initialized: true, accept: "application/json" },
+    { initialized: true, accept: "text/event-stream", unrelated: true },
+    { initialized: true, accept: "application/json", unrelated: true }
+  ])("classifies GET 404 after restart or upstream loss (%o)", async ({ initialized, accept, unrelated = false }) => {
+    let calls = 0;
+    const { upstream, server, proxyPort } = await startProxy(async (req, res) => {
+      if (req.method === "GET") {
+        calls++;
+        res.writeHead(404, { "content-type": "text/plain" });
+        res.end(unrelated ? "Missing endpoint" : "Unknown MCP session: expired-test-session");
+        return;
+      }
+      const body = JSON.parse(await readRequestBody(req));
+      res.writeHead(200, { "content-type": "application/json", "mcp-session-id": "expired-test-session" });
+      res.end(okInitializeResult(body.id));
+    });
+    try {
+      if (initialized) {
+        const init = await post(proxyPort, initializeBody("before-expiry"));
+        expect(init.status).toBe(200);
+        await init.text();
+      }
+      const response = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+        headers: { authorization: `Bearer ${TOKEN}`, accept, "mcp-session-id": "expired-test-session" }
+      });
+      expect(response.status).toBe(404);
+      const text = await response.text();
+      expect(text).not.toContain("expired-test-session");
+      if (unrelated) expect(text).toBe("Missing endpoint");
+      else expect(JSON.parse(text)).toMatchObject({
+        code: "MCP_SESSION_EXPIRED", retryable: true, action: "reinitialize",
+        error: { code: "MCP_SESSION_EXPIRED", sessionState: "expired_after_reload" }
+      });
+      expect(calls).toBe(initialized ? 1 : 0);
+      expect(await waitForAuditRow("")).toMatchObject({ tool: "GET", outcome: "error" });
+    } finally {
+      await closeAll(upstream, server);
+    }
+  });
+
+  it.each(["interrupted", "stalled"])("settles an %s GET 404 handshake exactly once", async mode => {
+    const onOperationSettled = vi.fn();
+    let closed = false;
+    const { upstream, server, proxyPort } = await startProxy(async (req, res) => {
+      if (req.method === "GET") {
+        res.on("close", () => { closed = true; });
+        res.writeHead(404, { "content-type": "text/plain" });
+        res.write("Unknown MCP session: incomplete");
+        if (mode === "interrupted") setTimeout(() => res.destroy(), 20);
+        return;
+      }
+      const body = JSON.parse(await readRequestBody(req));
+      res.writeHead(200, { "content-type": "application/json", "mcp-session-id": "session-a" });
+      res.end(okInitializeResult(body.id));
+    }, { onOperationSettled, responseCommit: { wallClockMs: 400, maxBufferBytes: 65536 } });
+    try {
+      const init = await post(proxyPort, initializeBody("before-abort"));
+      await init.text();
+      await vi.waitFor(() => expect(onOperationSettled).toHaveBeenCalledTimes(1));
+      onOperationSettled.mockClear();
+      const response = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+        headers: { authorization: `Bearer ${TOKEN}`, accept: "text/event-stream", "mcp-session-id": "session-a" },
+        signal: AbortSignal.timeout(1800)
+      });
+      expect(response.status).toBe(mode === "interrupted" ? 502 : 504);
+      expect(await response.text()).not.toContain("incomplete");
+      await vi.waitFor(() => expect(closed).toBe(true));
+      const row = await waitForAuditRow("");
+      await vi.waitFor(() => expect(onOperationSettled).toHaveBeenCalledTimes(1));
+      const store = await (await import("../security/instance")).getSecurityStore();
+      if (!store.ok) throw new Error("security store unavailable");
+      const events = store.value.listEventsByOperation(String(row.operation_id));
+      if (!events.ok) throw new Error("missing GET audit trail");
+      expect(events.value.map(event => event.phase).filter(phase => phase !== "received")).toEqual(
+        mode === "interrupted"
+          ? ["request_admitted", "response_prepared", "response_delivered"]
+          : ["request_admitted", "response_failed"]
+      );
+      expect(onOperationSettled).toHaveBeenCalledTimes(1);
+    } finally {
+      upstream.closeAllConnections();
+      await closeAll(upstream, server);
+    }
+  });
+
   it("supplies the held session for a client that never returns Mcp-Session-Id", async () => {
     const seen: UpstreamRequest[] = [];
     const { upstream, server, proxyPort } = await startProxy(async (req, res) => {

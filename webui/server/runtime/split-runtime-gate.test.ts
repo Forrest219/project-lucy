@@ -18,6 +18,15 @@ const splitEntrySource = entrySource.slice(
 // exec records its target and exits before it can launch an entrypoint or daemon.
 function shellDispatch(source: string, env: NodeJS.ProcessEnv, pid = 1) {
   return spawnSync("/bin/bash", ["-c", `
+# The daemon now prepares a view before exec. Stub just that filesystem operation.
+cd() { :; }
+node() {
+  if [[ "$*" == "--import tsx server/runtime/prepare-execution-view.ts split" ]]; then
+    printf '%s' /test-project/.ktx-ui/execution-fixture
+  else
+    command node "$@"
+  fi
+}
 exec() { printf '%s\\n' "$1"; exit 0; }
 ${source.replaceAll("$$", String(pid))}
 `, "split-gate-test", "ktx-daemon"], {

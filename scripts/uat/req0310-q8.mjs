@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { parse, stringify } from "yaml";
-import { checkContinuity } from "./req0310-continuity.mjs";
+import { checkContinuity, selectWindow } from "./req0310-continuity.mjs";
 
 export const extraTables = Array.from({ length: 3438 }, (_, i) => "rs_source_" + String(i).padStart(4, "0"));
 
@@ -128,7 +128,6 @@ export async function runQ8({ rounds, openSession, openStream, closeSession, que
           })))
         ]);
         for (const read of reads) observe("admin", read);
-        if (reads.some(read => !read.ok)) throw new Error("management read failed");
         if (res.status !== 200 || !body?.result || body.error || body.result.isError) {
           throw new Error("query rejected at position " + (index + 1));
         }
@@ -136,6 +135,7 @@ export async function runQ8({ rounds, openSession, openStream, closeSession, que
         observe("mcp", { status: res.status, ok: true });
         log({ round, position: index + 1, ...truth, bytes: Buffer.byteLength(text),
           ms, admin: reads.length, streams: streams.length });
+        if (reads.some(read => !read.ok)) throw new Error("management read failed");
         if (disconnected) throw new Error("SSE disconnected");
       }
       await closeSession(session);
@@ -150,7 +150,7 @@ export async function runQ8({ rounds, openSession, openStream, closeSession, que
 
 // The sampler runs independently of slow MCP calls. It starts before the
 // file burst, so a successful request after a restart cannot hide an outage.
-export async function monitorQ8({ api, readState, runId, rounds }, work) {
+export async function monitorQ8({ api, diagnostics, readState, runId, rounds }, work) {
   const initial = await readState();
   const samples = [];
   let stopped = false;
@@ -194,7 +194,34 @@ export async function monitorQ8({ api, readState, runId, rounds }, work) {
       result.verdict = "FAIL";
       result.failures.push(!completed ? "workload_incomplete" : "startup_generation_changed");
     }
+    const window = { startMs: samples[0].tsMs, endMs: Date.now(), processRunId: initial.heartbeat.processRunId };
+    await attachStallEvidence(result, diagnostics, window);
     log({ ...result, runId });
     if (completed && result.verdict !== "PASS") throw new Error("Q8 continuity " + result.verdict);
+  }
+}
+
+// Supplemental events are best effort. Zero records never prove zero stalls.
+export async function attachStallEvidence(result, diagnostics, window) {
+  try {
+    const { res, body } = await diagnostics(
+      "/api/admin/diagnostics/causal?kind=event_loop_stall&sinceMs=" + window.startMs + "&limit=1000",
+      { signal: AbortSignal.timeout(3000) }
+    );
+    const data = body?.data;
+    if (!res.ok || body?.ok !== true || !Array.isArray(data?.entries) ||
+        !data.processRunId?.trim() || data.entries.some(e => e.kind !== "event_loop_stall")) {
+      throw new Error("diagnostics unavailable");
+    }
+    const { before, after, foreign, stallsMs } = selectWindow(data.entries, window);
+    result.stallEvents = { before, after, foreign, stallsMs };
+    if (foreign || data.processRunId !== window.processRunId) {
+      result.verdict = "FAIL";
+      result.failures.push("diagnostic_generation_changed");
+    }
+    if (data.totalMatched !== data.entries.length) throw new Error("truncated");
+  } catch {
+    result.missing.push("stall_diagnostics");
+    if (result.verdict === "PASS") result.verdict = "BLOCKED";
   }
 }

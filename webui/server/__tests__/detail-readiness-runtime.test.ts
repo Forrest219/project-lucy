@@ -85,11 +85,13 @@ describe("REQ-0286 detail-readiness-runtime", () => {
     });
 
     const refreshed = recordReindexExecutionHealthRefresh({
-      checkedAt: "2026-12-19T00:16:00Z",
-      triggeredExecutionReload: false
+      checkedAt: "2026-12-19T00:16:00Z"
     });
     expect(refreshed.verificationCheckedAt).toBe("2026-12-19T00:16:00Z");
     expect(refreshed.reloadFinishedAt).toBe("2026-12-14T08:28:12Z");
+    const earlier = recordReindexExecutionHealthRefresh({ checkedAt: "2026-12-19T00:15:30Z" });
+    expect(earlier.verificationCheckedAt).toBe(refreshed.verificationCheckedAt);
+    expect(earlier.reloadFinishedAt).toBe(refreshed.reloadFinishedAt);
   });
 
   it("SC-09: pickLatestIsoTimestamp picks the later valid timestamp and tolerates invalid ISO strings", () => {

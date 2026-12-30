@@ -75,6 +75,7 @@ import {
   REBUILD_WRITE_SLICE_SLOW_MS
 } from "../admin/page-budget.js";
 import {
+  AuditSnapshotMissing,
   closeRebuildWriteWorker,
   runAuditProjectionOffThread,
   runDeleteWindowOffThread,
@@ -945,6 +946,7 @@ export function closeAuditDb(): void {
     auditSqliteStatus = { foreignKeys: false, foreignKeyChildren: [], foreignKeyViolations: null };
     sourceInsertStmt = null;
     snapshotStmt = null;
+    snapshotLookupStmt = null;
     conversationTurnInsertStmt = null;
   }
   void closeRebuildWriteWorker();
@@ -1642,6 +1644,7 @@ let operationIdStmt: Database.Statement | null = null;
 let spanInsertStmt: Database.Statement | null = null;
 let inquiryAccessClassStmt: Database.Statement | null = null;
 let snapshotStmt: Database.Statement | null = null;
+let snapshotLookupStmt: Database.Statement | null = null;
 
 // ─── B25：账本提交序号（as-of S 视图）───────────────────────────────────────
 //
@@ -1747,7 +1750,14 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
     }
   }
   const guarded = dailyWriterEnabled();
-  if (!guarded) writePermissionSnapshot(database, entry);
+  // INSERT OR IGNORE still takes the WAL writer lock on a duplicate. Check
+  // this connection on each call and let the writer recheck inside its transaction.
+  let reusedSnapshotHash: string | undefined;
+  if (!guarded && entry.permissionSnapshot?.hash) {
+    snapshotLookupStmt ??= database.prepare("SELECT 1 FROM permission_snapshots WHERE hash = ?");
+    if (snapshotLookupStmt.get(entry.permissionSnapshot.hash)) reusedSnapshotHash = entry.permissionSnapshot.hash;
+  }
+  if (!guarded && !reusedSnapshotHash) writePermissionSnapshot(database, entry);
   if (guarded && !insertStmt) {
     // B8: 补写此前「声明了但没写」的列 —— attempt_id / parent_attempt_id /
     // event_type / instance_id / credential_principal_id / classification_version /
@@ -1776,7 +1786,7 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
   });
   const resolvedLedgerSeq = entry.ledgerSeq ?? (await resolveLedgerSeq());
   const prepared = buildAccessLogRow(entry, resolvedLedgerSeq, classified);
-  if (!guarded) return persistAccessLogOffThread(database, entry, prepared);
+  if (!guarded) return persistAccessLogOffThread(database, entry, prepared, reusedSnapshotHash);
   const insert = insertStmt;
   if (!insert) throw new Error("audit insert statement unavailable");
   return dailySqlite(database, "access-log", () => {
@@ -2002,17 +2012,31 @@ function buildAccessLogRow(
 
 async function persistAccessLogOffThread(
   database: Database.Database, entry: AccessLogEntry,
-  prepared: ReturnType<typeof buildAccessLogRow>
+  prepared: ReturnType<typeof buildAccessLogRow>, reusedSnapshotHash?: string
 ): Promise<number> {
   // Resolve ledger sequence and sanitize on the owner. Only acknowledged SQLite
   // commits are visible to callers. A close during an await must not reopen it.
   const identity = await auditWriteTarget(database);
-  return runAuditProjectionOffThread(database.name, identity, {
+  const projection = {
+    reusedSnapshotHash,
     row: prepared.rowParams,
     spans: entry.spans ?? [],
     inquiryTurnId: prepared.inquiryTurnId,
     abortBeforeCommit: auditTestFaultsEnabled() && consumeAuditTxAbortFailure(entry.operationId)
-  });
+  };
+  try {
+    return await runAuditProjectionOffThread(database.name, identity, projection);
+  } catch (error) {
+    // A confirmed miss precedes the first INSERT. Never replay a failed or
+    // ambiguous projection. Recheck ownership after the await and refill once.
+    if (!(error instanceof AuditSnapshotMissing) || !reusedSnapshotHash) throw error;
+    const current = await auditFileIdentity(database.name);
+    if (database !== db || !database.open || current !== identity || entry.permissionSnapshot?.hash !== reusedSnapshotHash) {
+      throw new Error("audit snapshot or database changed before refill");
+    }
+    writePermissionSnapshot(database, entry);
+    return runAuditProjectionOffThread(database.name, identity, projection);
+  }
 }
 
 function persistAccessLogSync(

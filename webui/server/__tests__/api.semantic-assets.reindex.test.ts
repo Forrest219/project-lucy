@@ -2,7 +2,7 @@ import { access, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import request from "supertest";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const ktxMcpReload = vi.hoisted(() => ({
   reloadKtxMcpAfterConfigWrite: vi.fn(async (): Promise<{ status: "reloaded" | "started" | "skipped" | "failed"; detail: string }> => ({ status: "reloaded", detail: "ok" }))
@@ -39,6 +39,12 @@ async function buildFreshServer() {
   const { buildServer } = await import("../index");
   return buildServer();
 }
+
+// Transform the full route graph once before timing requests. Each case
+// still resets modules and constructs its server with its own root and mocks.
+beforeAll(async () => {
+  await import("../index");
+});
 
 beforeEach(() => {
   vi.resetModules();

@@ -564,6 +564,7 @@ export type ReadSourceResolution =
   | { readonly status: "invalid_arguments"; readonly reason: string }
   | { readonly status: "bundle_unavailable"; readonly reason: string }
   | { readonly status: "authorization_snapshot_unavailable" }
+  | { readonly status: "semantic_execution_stale" }
   | { readonly status: "source_not_found"; readonly internalReason: string }
   | {
       readonly status: "ambiguous_source";
@@ -624,6 +625,19 @@ export async function resolveReadSourceRequest(
   const authorized: AuthorizedReadSourceTarget[] = [];
   let lastDenial = "source_not_found";
   for (const candidate of candidates) {
+    // REQ-0363: an orphan business file has no physical binding. A grant
+    // for a different source with the same table name cannot identify it.
+    if (candidate.origin === "overlay") {
+      const key = snapshotKey(candidate.connectionId, candidate.sourceName);
+      const source = bundle.semanticYamlSnapshot.get(key);
+      const standalone = source?.documents.some(document => {
+        const record = asRecord(document);
+        return record?.table || record?.sql;
+      });
+      if (!standalone && !permissions.permissions.capabilities.some(grant =>
+        grant.tool === "lucy_read_source" && snapshotKey(grant.connectionId, grant.sourceName) === key
+      )) continue;
+    }
     const execArgs = buildCanonicalExecArgs(candidate);
     const aclDecision = await authorize(
       deps.identity,
@@ -636,7 +650,9 @@ export async function resolveReadSourceRequest(
         exposureSnapshot: bundle.fieldExposureSnapshot
       }
     );
-    if (aclDecision.allowed) {
+    // A post-authorization execution hold must not remove a candidate
+    // from ambiguity resolution or redirect a user to another definition.
+    if (aclDecision.allowed || aclDecision.reason==="semantic_execution_stale") {
       authorized.push({ candidate, execArgs, aclDecision });
     } else {
       lastDenial = aclDecision.reason ?? "source_not_found";
@@ -664,7 +680,18 @@ export async function resolveReadSourceRequest(
       hints: buildExactSourceEscapeHints(authorized.map((target) => target.candidate))
     };
   }
-  return { status: "resolved", target: authorized[0]!, bundle, input };
+  const target = authorized[0]!;
+  if (!target.aclDecision.allowed) return { status: "semantic_execution_stale" };
+  // Overlay-only candidates do not have a manifest entry in the ACL source
+  // map. Check the canonical key only after authorization and disambiguation.
+  const { candidate } = target;
+  if (candidate.origin === "overlay") {
+    const { isSemanticExecutionStale } = await import("../semantic-execution-settle.js");
+    if (await isSemanticExecutionStale(deps.projectRoot, candidate.connectionId, candidate.sourceName)) {
+      return { status: "semantic_execution_stale" };
+    }
+  }
+  return { status: "resolved", target, bundle, input };
 }
 
 // ─── contract 5: public failure rendering ──────────────────────────────────
@@ -699,6 +726,9 @@ export function renderReadSourceFailure(resolution: ReadSourceResolution): ReadS
         failureDimension: "系统可用性",
         detail: resolution.reason
       };
+    case "semantic_execution_stale":
+      return { reason: "semantic_execution_stale",failureDimension:"系统可用性",
+        repair:"新口径尚未装载到问数面。请联系治理管理员核对并重验，再用原请求重试。" };
     case "authorization_snapshot_unavailable":
       return {
         reason: "authorization_snapshot_unavailable",

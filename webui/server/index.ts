@@ -1,3 +1,4 @@
+import { managedExecution } from "./semantic-execution-root.js";
 import { registerRecoveryIngress } from "./recovery/admission.js";
 import { beginSharedIndexSwitch } from "./runtime/mcp-process-work.js";
 import { registerDailyWriter } from "./runtime/daily-writer.js";
@@ -4244,7 +4245,12 @@ export function buildServer(options: {
   });
 
   // Keep delegated authority and the consumer's replay key on the server.
-  function projectPublicRelease(record: SemanticAssetReleaseRecord) {
+  function projectPublicRelease(record: SemanticAssetReleaseRecord, showDetails=false) {
+    if (!showDetails && record.semanticExecution) {
+      const {lastAttemptAt,windowStartedAt,windowFinishedAt}=record.semanticExecution;
+      record={...record,semanticExecution:{changedSources:[],describedSources:[],describedTotal:0,
+        lastAttemptAt,windowStartedAt,windowFinishedAt}};
+    }
     if (!record.consumption && record.trigger !== "mcp_publish") return projectReleaseStatus(record);
     const { consumption: _receipt, idempotencyKey: _clientKey, ...publicRecord } = record;
     return projectReleaseStatus(publicRecord);
@@ -4323,9 +4329,16 @@ export function buildServer(options: {
     const projectRoot = await resolveProjectRoot();
     const query = parseReleaseListQuery(request.query);
     const listed = await readSemanticAssetReleases(projectRoot, query);
+    const owner=request.lucyAdmin?.authMode==="open" || request.lucyAdmin?.admin?.role==="owner";
+    const stale = await (await import("./semantic-execution-recover.js")).recoveryObligations(projectRoot);
+    const outstanding=new Set(Object.values(stale.sources).map(s=>s.releaseId));
     return {
       ok: true,
-      data: { ...listed, records: listed.records.map((record) => projectPublicRelease(record)) }
+      data: { ...listed, records: listed.records.map((record) => {
+        const projected=projectPublicRelease(record,owner);
+        return outstanding.has(record.id) || stale.unreadable
+          ? {...projected,executionRecoveryPending:true} : projected;
+      }) }
     };
   });
 
@@ -4604,6 +4617,7 @@ export function buildServer(options: {
       const outcome = await withPublishCoordinator(
         "manual_reindex",
         async () => {
+          const managedAtLock = managedExecution();
           // Spec §6 — the confirmation is bound to a content version. The
           // version is re-checked INSIDE the publish window, because the
           // content can change between the confirmation and the submission.
@@ -4634,6 +4648,14 @@ export function buildServer(options: {
               409
             );
           }
+          if (managedAtLock && !confirmedPendingDigest) {
+            const { recoveryObligations }=await import("./semantic-execution-recover.js");
+            const pending=await recoveryObligations(projectRoot);
+            const now=await readPublishPendingSnapshot(projectRoot,undefined,{bypassCache:true});
+            if ((pending.unreadable || Object.keys(pending.sources).length) && now.changes.length)
+              throw new SemanticAssetValidationError("PUBLISH_CONTENT_VERSION_CHANGED",
+                "检测到待发布内容，请先核对差异并确认同步，或只重验已发布定义。",[],409);
+          }
           // Spec §5.3 — capture the content version that is about to be
           // consumed BEFORE the index reads the content root. The baseline is
           // advanced from THIS capture, never from a disk read after the
@@ -4647,7 +4669,7 @@ export function buildServer(options: {
           // after=当前盘面。无定义且无描述变化的重载不得触碰执行层。
           const manifests: PublicationManifests = new Map();
           const executionSets = await computeManualReindexExecutionSets(projectRoot, manifests);
-          const needsReload = executionSets.changed.length > 0 || executionSets.described.length > 0;
+          const needsReload = managedAtLock || executionSets.changed.length > 0 || executionSets.described.length > 0;
           // ─── P0-1（O1 §4.1②／§4.1⑦）—— 绑定注册表在同一发布窗口内提交 ───
           // 顺序固定：先读候选并校验（失败 → 整批不成功，**不得**借 KTX 成功推进
           // 绑定基线）→ KTX 重建索引 → 绑定注册表提交（①②③）→ 基线 CAS。
@@ -4731,8 +4753,7 @@ export function buildServer(options: {
               finishedAt,
               reindexRecord,
               previousGeneration: pendingSnapshot.baselineGeneration,
-              pendingFilesCount: pending.files.length,
-              triggeredExecutionReload: false
+              pendingFilesCount: pending.files.length
             };
           }
           // 索引 mutate 已成功：耐久拉开 upstream≠serving，激活／align 前禁 index_failed→OPEN。
@@ -4807,6 +4828,7 @@ export function buildServer(options: {
             if (needsReload) {
               try {
                 executionSettlement = await settleSemanticExecution({
+                  managedAtLock,
                   projectRoot,
                   releaseId: historyRecord.id,
                   actor: actorIdFromRequest(request),
@@ -4843,7 +4865,6 @@ export function buildServer(options: {
             reindexRecord,
             previousGeneration: pendingSnapshot.baselineGeneration,
             pendingFilesCount: pending.files.length,
-            triggeredExecutionReload: needsReload,
             executionSettlement
           };
         },
@@ -4868,10 +4889,8 @@ export function buildServer(options: {
           updatedCount: counts.updatedCount,
           deletedCount: counts.deletedCount
         }).catch(() => undefined);
-        recordReindexExecutionHealthRefresh({
-          checkedAt: outcome.finishedAt,
-          triggeredExecutionReload: outcome.triggeredExecutionReload
-        });
+        // A requested settlement can fail before any execution reload takes place.
+        recordReindexExecutionHealthRefresh({ checkedAt: outcome.finishedAt });
       }
       const readinessReport = await runDetailReadinessSelfCheck(projectRoot);
       // REQ-030-025 D5/D10/D14/O3 — post-publish advisory smoke enqueue.

@@ -176,7 +176,9 @@ export function backgroundHelperReserveBytes(): number {
 
 export type BackgroundHelperAdmission =
   | { ok: true; reservation: ReconciliationReservation; release: () => void; gate: "container" | "detached" }
-  | { ok: false; reason: string };
+  | { ok: false; reason: string; snapshot?: {
+      usage: number; reservedOther: number; helperBytes: number; gateLimit: number;
+    } };
 
 /**
  * REQ-0289 Plan §2.3 A / F09 — 后台辅助进程与对账双向准入。
@@ -186,7 +188,7 @@ export type BackgroundHelperAdmission =
  */
 export async function tryReserveBackgroundHelper(
   label = "background-helper",
-  options: { helperBytes?: number; now?: number } = {}
+  options: { helperBytes?: number; now?: number; requireKnownLimit?: boolean } = {}
 ): Promise<BackgroundHelperAdmission> {
   const resolved = await resolveReconciliationMemoryProfileDetailed();
   if (!resolved.ok) {
@@ -195,7 +197,7 @@ export async function tryReserveBackgroundHelper(
     // pages themselves stay fail-closed, so unresolved-limit deployments must
     // not permanently starve existing maintenance helpers (diagnostics health,
     // audit export/summary, incident bundle, trace read).
-    if (resolved.reason === "container_limit_unreadable") {
+    if (!options.requireKnownLimit && resolved.reason === "container_limit_unreadable") {
       const reservation: ReconciliationReservation = {
         jobId: `bg-${label}-${++helperSeq}`,
         bytes: backgroundHelperReserveBytes()
@@ -229,7 +231,7 @@ export async function tryReserveBackgroundHelper(
   const reservedOther = reconciliationReservedBytes();
   const gateLimit = Math.floor(profile.containerLimitBytes * 0.75);
   if (usage + reservedOther + helperBytes > gateLimit) {
-    return { ok: false, reason: "container_gate_exceeded" };
+    return { ok: false, reason: "container_gate_exceeded", snapshot: { usage, reservedOther, helperBytes, gateLimit } };
   }
   if (profile.detachedControlPlane) {
     const treeMiB = tree.rssBytes / MIB;

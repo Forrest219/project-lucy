@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkContinuity } from "../req0310-continuity.mjs";
-import { questions, verifyRows, readApi } from "../req0310-q8.mjs";
+import { checkContinuity, selectWindow } from "../req0310-continuity.mjs";
+import { attachStallEvidence, questions, verifyRows, readApi } from "../req0310-q8.mjs";
 
 const plan = { runId: "r", seconds: 2, admin: 2, mcp: 2 };
 const ok = { status: 200, ok: true };
@@ -60,4 +60,38 @@ test("Q8 distinguishes trace refusals and HTML 503 without forwarding arbitrary 
   const unknown = await probe("application/json", "PRIVATE_VALUE");
   assert.equal(unknown.code, undefined);
   assert.doesNotMatch(JSON.stringify([busy, gateway, unknown]), /private/i);
+});
+
+const window = { startMs: 10, endMs: 20, processRunId: "arm" };
+const stall = (tsMs, stallMs, processRunId = "arm") =>
+  ({ tsMs, kind: "event_loop_stall", processRunId, evidence: { stallMs } });
+test("Q8 excludes prior arms and late events while retaining equal-timestamp observations", () => {
+  const events = [stall(1, 5099), stall(9, 5526, "old"), stall(20, 9), stall(15, 8, "other"),
+    stall(19, 10), stall(10, 11), stall(10, 12)];
+  const { selected, ...counts } = selectWindow(events, window);
+  assert.deepEqual(counts, { before: 2, after: 1, foreign: 1, stallsMs: [11, 12, 10] });
+  assert.equal(selected[0], events[5]);
+  for (const event of [null, {}, stall(10, -1), stall(10, 2, " "), stall(NaN, 2)]) {
+    assert.throws(() => selectWindow([event], window), /Invalid/);
+  }
+  assert.throws(() => selectWindow([], { ...window, endMs: 10 }), /Invalid/);
+});
+test("Q8 never upgrades a failed or incomplete window with diagnostic data", async () => {
+  async function run(overrides, verdict = "PASS") {
+    const result = { verdict, failures: [], missing: [] };
+    let url;
+    await attachStallEvidence(result, async route => {
+      url = route;
+      return { res: { ok: true }, body: { ok: true, data: {
+        processRunId: "arm", totalMatched: 1, entries: [stall(12, 5)], ...overrides
+      } } };
+    }, window);
+    assert.match(url, /[?&]sinceMs=10&/);
+    return result;
+  }
+  assert.equal((await run({})).verdict, "PASS");
+  assert.equal((await run({ totalMatched: 2 })).verdict, "BLOCKED");
+  assert.equal((await run({ entries: null }, "FAIL")).verdict, "FAIL");
+  assert.equal((await run({ processRunId: "new" })).verdict, "FAIL");
+  assert.equal((await run({ entries: [stall(12, 5, "other")] })).verdict, "FAIL");
 });

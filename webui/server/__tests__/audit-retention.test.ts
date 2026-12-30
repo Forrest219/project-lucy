@@ -394,6 +394,68 @@ describe("问询整组到期", () => {
 });
 
 describe("逐表到期时钟", () => {
+  it("筛选后其他连接新引用、重建到截止点的快照均保留，只删仍过期的孤儿", async () => {
+    const seed = db.prepare(`
+      INSERT INTO permission_snapshots (hash, created_at, roles_json, resolved_json)
+      VALUES (?, ?, '[]', '[]')
+    `);
+    for (const hash of ["a1", "a2", "a3", "attached", "renewed", "orphan"]) seed.run(hash, isoAgo(366));
+    // A NULL on an unrelated call must not disqualify the real orphan.
+    insertCall({ ts: isoAgo(1), requestId: "no-snapshot" });
+    const writer = new Database(db.name);
+    const prepare = db.prepare.bind(db);
+    let attempts = 0;
+    const spy = vi.spyOn(db, "prepare").mockImplementation(((sql: string) => {
+      if (/DELETE FROM permission_snapshots/i.test(sql) && ++attempts === 2) {
+        // The candidate SELECT has returned. Commit on a separate connection
+        // before the deferred DELETE transaction takes its first write lock.
+        writer.transaction(() => {
+          writer.prepare(`
+            INSERT INTO access_log (ts, user_id, tool, outcome, duration_ms, request_id, permission_snapshot_hash)
+            VALUES (?, 'user-1', 'lucy_query', 'ok', 1, 'late-call', 'attached')
+          `).run(isoAgo(1));
+          writer.prepare(`
+            INSERT OR REPLACE INTO permission_snapshots (hash, created_at, roles_json, resolved_json)
+            VALUES ('renewed', ?, '[]', '[]')
+          `).run(isoAgo(365));
+        }).immediate();
+      }
+      return prepare(sql);
+    }) as typeof db.prepare);
+    try {
+      const first = await retention({ batchSize: 3 });
+      expect(attempts).toBe(2);
+      expect(first.hasMore).toBe(true);
+      expect(first.permissionSnapshotsDeleted).toBe(3);
+      const state = db.prepare("SELECT value FROM audit_retention_state WHERE key = 'permission_snapshots'")
+        .get() as { value: string };
+      expect(JSON.parse(state.value)).toMatchObject({ cursor: "a3", done: false });
+      const result = await retention({ batchSize: 3 });
+      expect(result.hasMore).toBe(false);
+      expect(db.prepare("SELECT hash FROM permission_snapshots ORDER BY hash").all()).toEqual([
+        { hash: "attached" }, { hash: "renewed" }
+      ]);
+      expect(result.permissionSnapshotsDeleted).toBe(1);
+    } finally {
+      spy.mockRestore();
+      writer.close();
+    }
+  });
+
+  it("快照删除的非并发错误继续上抛", async () => {
+    db.prepare(`
+      INSERT INTO permission_snapshots (hash, created_at, roles_json, resolved_json)
+      VALUES ('orphan', ?, '[]', '[]')
+    `).run(isoAgo(366));
+    db.exec(`
+      CREATE TEMP TRIGGER refuse_delete BEFORE DELETE ON permission_snapshots
+      BEGIN SELECT RAISE(ABORT, 'delete refused'); END;
+    `);
+    await expect(retention()).rejects.toThrow("delete refused");
+    expect(db.inTransaction).toBe(false);
+    expect(db.prepare("SELECT hash FROM permission_snapshots").all()).toEqual([{ hash: "orphan" }]);
+  });
+
   it("未关联调用按自身时间；快照、投影、登记、维护日志各自到期", async () => {
     insertCall({ ts: isoAgo(366), requestId: "unlinked-old" });
     insertCall({ ts: isoAgo(10), requestId: "unlinked-recent" });

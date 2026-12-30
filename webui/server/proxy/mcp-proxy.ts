@@ -1,3 +1,5 @@
+import { servingSemanticDir } from "../semantic-execution-root.js";
+import { withExecutionPins } from "./execution-pin.js";
 import { aggregateFailureReason, aggregateHints } from "./aggregate-recovery.js";
 import { freezeDenied, permitsMcp, recoveryDenied, recoveryIngress } from "../recovery/admission.js";
 import { dailySqlite, dailyWriterEnabled, guardDailyMcp } from "../runtime/daily-writer.js";
@@ -44,6 +46,8 @@ import {
 } from "../runtime/mcp-process-work.js";
 import { computeRetryAfterMs, sendUnavailableWithRetryAfter } from "../runtime/unavailable-retry-after.js";
 import {
+  buildMcpSessionExpiredPayload,
+  isSessionExpiredResponse,
   MCP_SESSION_EXPIRED,
   MCP_SESSION_EXPIRED_ACTION,
   MCP_SESSION_EXPIRED_SESSION_STATE
@@ -9119,7 +9123,7 @@ async function handlePostTraced(
       // physical name is normalized to the semantic source.
       const projectRoot = await resolveProjectRoot();
       const contentPaths = await loadContentPaths();
-      const semanticLayerDir = path.resolve(projectRoot, contentPaths.semanticLayer);
+      const semanticLayerDir = await servingSemanticDir(projectRoot,path.resolve(projectRoot, contentPaths.semanticLayer));
       const readResolution: ReadSourceResolution = await resolveReadSourceRequest({
         identity,
         rawArgs: deepCopyJson(argsBeforeRewrite ?? toolArgs),
@@ -9185,7 +9189,7 @@ async function handlePostTraced(
       // participates in the ordinary entry either — REQ-0173 T01).
       const contentPaths = await loadContentPaths();
       const projectRoot = await resolveProjectRoot();
-      const semanticLayerDir = path.resolve(projectRoot, contentPaths.semanticLayer);
+      const semanticLayerDir = await servingSemanticDir(projectRoot,path.resolve(projectRoot, contentPaths.semanticLayer));
       const resolution: GuardCatalogOutcome = options.strictOnly
         ? await (async (): Promise<GuardCatalogOutcome> => {
             try {
@@ -10811,7 +10815,7 @@ async function buildDenialRepairPayload(
   ) {
     const projectRoot = await resolveProjectRoot();
     const contentPaths = await loadContentPaths();
-    const semanticLayerDir = path.resolve(projectRoot, contentPaths.semanticLayer);
+    const semanticLayerDir = await servingSemanticDir(projectRoot,path.resolve(projectRoot, contentPaths.semanticLayer));
     const readResolution: ReadSourceResolution = await resolveReadSourceRequest({
       identity,
       rawArgs: toolArgs,
@@ -11296,11 +11300,11 @@ async function buildDenialRepairPayload(
           (toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs))
             ? toolArgs as Record<string, unknown>
             : {};
-        // P1-35 D5：按完整身份装配真实 schema／completion 探测（仅 done＝compiled）。
-        // SourceSummary：conn／schema／table(=sourceName)／qualifiedName(=physical)。
-        const schemaProbeByIdentity = new Map<string, GateSchemaProbe>();
-        let sourceMapReliable = true;
-        try {
+        // REQ-0310: only a candidate denial needs schema completion evidence.
+        // Keep term matching, visibility and catalog health on the main path.
+        const loadRepairProbes = async () => {
+          // P1-35 D5: use the full connection/schema/source/physical identity.
+          const schemaProbeByIdentity = new Map<string, GateSchemaProbe>();
           const projectRoot = await resolveProjectRoot();
           const listed = await listSources(projectRoot, { skipAuthorizedCounts: true });
           // 度量名取自上面已装配的 overlay（与 measureCount 同源）；读不到名字＝空＝不合法（fail-closed）。
@@ -11336,9 +11340,8 @@ async function buildDenialRepairPayload(
               });
             }
           }
-        } catch {
-          sourceMapReliable = false;
-        }
+          return schemaProbeByIdentity;
+        };
         const sagOutcome = await checkSourceAmbiguityGate({
           identityKey: budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? ""),
           sessionId: requestMeta.lucySessionId,
@@ -11346,8 +11349,7 @@ async function buildDenialRepairPayload(
           args: toolArgsRecord,
           permissions: sagResolved.permissions,
           matchableSources: enriched.matchableSources,
-          sourceMapReliable,
-          schemaProbeByIdentity
+          loadRepairProbes
         });
         if (sagOutcome.kind === "allow" && sagOutcome.selection) {
           sourceSelectionForAv = toSelectionDisclosure(sagOutcome.selection);
@@ -13950,7 +13952,7 @@ async function buildDenialRepairPayload(
     const visibleGrant = resolvedPermissions?.ok ? buildVisibleSourceGrant(resolvedPermissions.permissions) : null;
     const projectRoot = await resolveProjectRoot();
     const contentPaths = await loadContentPaths();
-    const semanticLayerDir = path.resolve(projectRoot, contentPaths.semanticLayer);
+    const semanticLayerDir = await servingSemanticDir(projectRoot,path.resolve(projectRoot, contentPaths.semanticLayer));
     // `lucy_read_source` builds its own five-component coherent bundle below;
     // the shared ambiguity catalog is only for `lucy_query`.
     const resolution: GuardCatalogOutcome = toolName === "lucy_read_source"
@@ -15706,11 +15708,59 @@ async function buildDenialRepairPayload(
   }
 }
 
+// REQ-0319 SC-05. Only GET handshakes reach this helper, after the durable
+// response gate is installed. No session id in the response, no request replay.
+function writeExpiredGet(res: ServerResponse): void {
+  const body = JSON.stringify(buildMcpSessionExpiredPayload());
+  res.writeHead(404, {
+    "content-type": "application/json", "cache-control": "no-store",
+    "content-length": Buffer.byteLength(body)
+  });
+  res.end(body);
+}
+
+async function handleGetNotFound(upstream: IncomingMessage, res: ServerResponse, identity: Identity): Promise<void> {
+  const type = normalizeHeader(upstream.headers["content-type"])?.split(";", 1)[0].trim().toLowerCase();
+  const opts = { agentId: identity.userId, workloadClass: resolveWorkloadClass(identity.workloadClass) };
+  if (upstream.headers["content-encoding"] || (type && type !== "text/plain" && type !== "application/json")) {
+    pipeResponse(upstream, res, opts);
+    return;
+  }
+  // A buffered writeHead starts the finite response deadline. Only the
+  // installed gate may settle the operation, including timeout and close.
+  res.writeHead(404, passthroughBodyHeaders(upstream));
+  onResponseCleanup(res, () => upstream.destroy());
+  let body: string;
+  try {
+    body = await readUpstreamBody(upstream, opts);
+  } catch {
+    if (!res.destroyed && !res.writableEnded && !res.headersSent) {
+      res.writeHead(502, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify({ error: { code: "upstream_unavailable" } }));
+    }
+    return;
+  }
+  if (isSessionExpiredResponse(404, body)) return writeExpiredGet(res);
+  res.end(body);
+}
+
 async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admitted: AdmittedRequest): Promise<void> {
   const { identity } = admitted;
   const start = Date.now();
   const capture: AuditCapture = { attempts: [], assetRefs: [], observed: {} };
   const heldSession = resolveOutboundSession(identity, req.headers);
+  // After process loss there may be no usable session left. Preserve the
+  // owner's default when present and leave headerless discovery alone.
+  if (req.method === "GET" && !heldSession && normalizeHeader(req.headers["mcp-session-id"])) {
+    writeExpiredGet(res);
+    recordAudit({
+      ts: new Date().toISOString(), userId: identity.userId, client: identity.client,
+      tool: "GET", outcome: "error", errorDetail: MCP_SESSION_EXPIRED, durationMs: Date.now() - start,
+      requestId: "", operationId: admitted.ingress?.operationId, ingressEventId: admitted.ingress?.ingressEventId,
+      endpointId: admitted.ingress?.endpointId, attemptId: admitted.ingress?.attemptId, ingressKind: "stream"
+    });
+    return;
+  }
   // `DELETE /mcp` terminates the MCP session; a cached id would otherwise be
   // replayed on the next data call against a session KTX has already dropped.
   // Only a session this Token holds can be terminated here.
@@ -15733,10 +15783,14 @@ async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admi
     }
     throw err;
   }
-  pipeResponse(upstream, res, {
-    agentId: identity.userId,
-    workloadClass: resolveWorkloadClass(identity.workloadClass)
-  });
+  if (req.method === "GET" && heldSession && upstream.statusCode === 404) {
+    await handleGetNotFound(upstream, res, identity);
+  } else {
+    pipeResponse(upstream, res, {
+      agentId: identity.userId,
+      workloadClass: resolveWorkloadClass(identity.workloadClass)
+    });
+  }
   let settled = false;
   const settle = (): void => {
     if (settled) return;
@@ -16597,7 +16651,18 @@ export function buildProxy(options: BuildProxyOptions = {}) {
               }
             });
             onResponseCleanup(res, () => upstream.destroy());
-            pipeResponse(upstream, res);
+            if (upstream.statusCode === 404) {
+              await handleGetNotFound(upstream, res, admitted.identity);
+              recordAudit({
+                ts: new Date().toISOString(), userId: admitted.identity.userId, client: admitted.identity.client,
+                tool: "GET", outcome: "error", errorDetail: "upstream_status=404", durationMs: 0,
+                requestId: "", operationId: ingressIdentity.operationId, ingressEventId: ingressIdentity.ingressEventId,
+                endpointId: ingressIdentity.endpointId, attemptId: ingressIdentity.attemptId, ingressKind: "stream",
+                attempts: capture.attempts
+              });
+            } else {
+              pipeResponse(upstream, res);
+            }
           } catch (error) {
             if (!res.headersSent) {
               await ledger.failed(context, "subscription_upstream_unavailable");
@@ -16742,8 +16807,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     }
     };
     try {
-      if (work?.ok) await work.run(handle);
-      else await handle();
+      await withExecutionPins(() => work?.ok ? work.run(handle) : handle());
     } finally {
       authorizationStamp.release();
       res.off("close", authorizationStamp.release);

@@ -64,7 +64,11 @@ function prepareProjection(database) {
   const existing = database.prepare("SELECT id FROM access_log WHERE operation_id = ?");
   const span = database.prepare(workerData.span);
   const inquiry = database.prepare(workerData.inquiry);
-  return database.transaction(({ row, spans, inquiryTurnId, abortBeforeCommit }) => {
+  const snapshot = database.prepare("SELECT 1 FROM permission_snapshots WHERE hash = ?");
+  return database.transaction(({ row, spans, inquiryTurnId, abortBeforeCommit, reusedSnapshotHash }) => {
+    // A retention run can remove an unreferenced snapshot after the owner reads it.
+    // Only this path, before any mutation and inside BEGIN IMMEDIATE, can request a refill.
+    if (reusedSnapshotHash && !snapshot.get(reusedSnapshotHash)) return null;
     const result = insert.run(row);
     if (result.changes === 0) {
       // A replay may have raced the owner-side lookup. Do not duplicate spans.
@@ -125,6 +129,10 @@ parentPort.on("message", (msg) => {
       try { current = fileIdentity(msg.dbPath); } catch { current = null; }
       if (current !== openIdentity) {
         parentPort.postMessage({ id, ok: false, code: "AUDIT_PROJECTION_OUTCOME_UNKNOWN" });
+        return;
+      }
+      if (accessLogId === null) {
+        parentPort.postMessage({ id, ok: false, code: "AUDIT_SNAPSHOT_MISSING" });
         return;
       }
       parentPort.postMessage({ id, ok: true, accessLogId });

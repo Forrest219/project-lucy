@@ -66,7 +66,8 @@ function run(command, commandArgs, options = {}) {
 }
 
 function composeArgs(args) {
-  return ["compose", "-f", composeFile, "-p", project, ...args];
+  const limits = q8Requested ? ["-f", "deploy/compose/docker-compose.req0310-q8.yml"] : [];
+  return ["compose", "-f", composeFile, ...limits, "-p", project, ...args];
 }
 
 function assert(condition, message) {
@@ -125,13 +126,18 @@ async function mcp(token, sessionId, method, params) {
     authorization: `Bearer ${token}`
   };
   if (sessionId) headers["mcp-session-id"] = sessionId;
+  const notification = method === "notifications/initialized";
   const res = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
     ...(isolated ? { signal: AbortSignal.timeout(15000) } : {}),
     method: "POST",
     headers,
-    body: JSON.stringify({ jsonrpc: "2.0", id: method, method, params })
+    body: JSON.stringify({ jsonrpc: "2.0", ...(notification ? {} : { id: method }), method, params })
   });
   const text = await res.text();
+  // Streamable HTTP accepts a notification without a JSON-RPC result.
+  if (notification && res.status === 202 && (!text.trim() || text.trim() === "Accepted")) {
+    return { res, body: null, text };
+  }
   return { res, body: parseRpcBody(text), text };
 }
 
@@ -144,7 +150,8 @@ async function mcpSession(token, clientName) {
   assert(init.res.ok && !init.body?.error, `initialize failed: ${init.text}`);
   const sessionId = init.res.headers.get("mcp-session-id");
   assert(sessionId, "initialize did not return mcp-session-id");
-  await mcp(token, sessionId, "notifications/initialized", {});
+  const notice = await mcp(token, sessionId, "notifications/initialized", {});
+  assert(notice.res.ok && !notice.body?.error, "MCP initialized notification failed");
   return sessionId;
 }
 
@@ -288,7 +295,14 @@ async function main() {
     assert(health?.data?.bundledKtxVersion === "0.16.0", `unexpected bundledKtxVersion ${health?.data?.bundledKtxVersion}`);
 
     // Q8 uses a separate database, with exclusive creation on a fresh volume.
-    if (q8) await setup("seed");
+    if (q8) {
+      const limits = await run("docker", composeArgs(["exec", "-T", "lucy", "cat",
+        "/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/cpu.max"]), { env, capture: true });
+      const [memory, quota, period] = limits.stdout.trim().split(/\s+/).map(Number);
+      assert(memory === 4 * 1024 ** 3 && quota / period === 2, "Q8 requires 2 CPUs and 4 GiB");
+      console.log("[req0310] cgroup", { memory, quota, period });
+      await setup("seed");
+    }
     const initialSha = await fixtureSha256();
     console.log(`[p0-sqlite-demo-smoke] SQLITE-R0 fixture sha256=${initialSha}`);
     assert(initialSha.length === 64, "fixture sha256 missing");
@@ -402,14 +416,16 @@ async function main() {
 
     async function readState() {
       const output = await run("docker", composeArgs(["exec", "-T", "lucy", "sh", "-ec",
+        'cat /sys/fs/cgroup/memory.current 2>/dev/null || echo unknown; cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo unknown; ' +
         'cd /data/lucy/.ktx-ui; awk \'$1=="oom_kill" { print $2 }\' /sys/fs/cgroup/memory.events; ' +
         'if test -f causal-diagnostics.jsonl; then grep -c unclean_exit_detected causal-diagnostics.jsonl || test "$?" = 1; else echo 0; fi; cat runtime-heartbeat.json'
       ]), { env, capture: true });
-      const [oom, unclean, ...lines] = output.stdout.split("\n");
+      const [current, peak, oom, unclean, ...lines] = output.stdout.split("\n");
       const { pid, batch, generation, startedAt, updatedAt, cleanExit, processRunId, rssMb, heapUsedMb } = JSON.parse(lines.join("\n"));
       if (!/^\d+$/.test(oom) || !/^\d+$/.test(unclean)) throw new Error("missing exit counters");
       return { oom: Number(oom), unclean: Number(unclean),
-        heartbeat: { pid, batch, generation, startedAt, updatedAt, cleanExit, processRunId, rssMb, heapUsedMb } };
+        heartbeat: { pid, batch, generation, startedAt, updatedAt, cleanExit, processRunId, rssMb, heapUsedMb,
+          containerBytes: Number(current), containerPeakBytes: Number(peak) } };
     }
 
     async function publish() {
@@ -445,7 +461,7 @@ async function main() {
     if (q8) {
       const url = "http://127.0.0.1:" + proxyPort + "/mcp";
       const sessionHeaders = id => ({ authorization: "Bearer " + fullToken, "mcp-session-id": id });
-      await q8.monitorQ8({ api, readState, runId: project, rounds }, async observe => {
+      await q8.monitorQ8({ api, diagnostics: owner, readState, runId: project, rounds }, async observe => {
         await publish();
         const reader = await mcpSession(fullToken, "req0310-source");
         const list = await mcp(fullToken, reader, "tools/list", {});

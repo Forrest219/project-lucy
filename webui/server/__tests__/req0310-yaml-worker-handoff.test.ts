@@ -89,3 +89,24 @@ it("does not accept a late message or start an expired job before timeout callba
     await Promise.allSettled([first, queued]);
   }
 });
+
+it("pressure never retires active work, and a new parse waits for actual idle exit", async () => {
+  const { parseYamlOffMainThread, releaseIdleYamlWorker } = await import("../yaml-parse-async.js");
+  const first = parseYamlOffMainThread("one");
+  await expect(releaseIdleYamlWorker()).resolves.toBe(false);
+  const old = workers[0] as EventEmitter & { id: number; terminate: () => Promise<number> };
+  old.emit("message", { id: old.id, ok: true, result: { value: "one" } });
+  await first;
+  let finish!: (value: number) => void;
+  old.terminate = () => new Promise(resolve => { finish = resolve; });
+  const released = releaseIdleYamlWorker();
+  const next = parseYamlOffMainThread("two");
+  expect(workers).toHaveLength(1);
+  finish(1);
+  await expect(released).resolves.toBe(true);
+  expect(workers).toHaveLength(2);
+  old.emit("exit", 1);
+  workers[1].emit("message", { id: workers[1].id, ok: true, result: { value: "two" } });
+  await expect(next).resolves.toBe("two");
+  await releaseIdleYamlWorker();
+});

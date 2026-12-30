@@ -872,3 +872,110 @@ describe("publish authority — reuse enablement", () => {
     expect(comparePublishAuthority(secondProof, expectationFromProof(secondProof))).toBe("match");
   });
 });
+
+describe("REQ-0363 committed execution view", () => {
+  it.each([".", "config"])("isolates draft changes at %s and rejects a changed execution tree",async (contentRoot)=>{
+    const {prepareExecutionView,verifyExecutionView}=await import("../semantic-execution-root.js");
+    const {readCommittedExecutionInput}=await import("../publish-authority.js");
+    const version=process.env.LUCY_BUNDLED_KTX_VERSION;
+    process.env.LUCY_BUNDLED_KTX_VERSION="0.16.0";
+    try {
+      process.env.LUCY_CONTENT_ROOT=contentRoot;
+      await writeContent("ktx.yaml","connections: {}");
+      if (contentRoot!==".") {
+        await writeContent("config/"+MANIFEST_REL,MANIFEST);
+        await writeContent("config/"+OVERLAY_REL,OVERLAY);
+      }
+      await runRealPublish({releasePatch:{semanticExecutionStatus:"failed"}});
+      const input=await readCommittedExecutionInput(projectRoot);
+      if (input.state!=="committed") throw new Error(input.reason);
+      await writeContent(path.join(contentRoot,OVERLAY_REL),OVERLAY.replace("total","draft"));
+      const one=await prepareExecutionView(projectRoot,"first");
+      const two=await prepareExecutionView(projectRoot,"second");
+      expect(one).not.toEqual(two);
+      for(const root of [one,two]) expect(await readFile(path.join(root,OVERLAY_REL),"utf8")).toBe(OVERLAY);
+      await expect(verifyExecutionView(projectRoot,input,"first")).rejects.toThrow("generation_mismatch");
+      await verifyExecutionView(projectRoot,input,"second");
+      await symlink(path.join(projectRoot,OVERLAY_REL),path.join(two,"semantic-layer/extra.yaml"));
+      await expect(verifyExecutionView(projectRoot,input)).rejects.toThrow("input_invalid");
+      await rm(path.join(projectRoot,PUBLISH_BLOBS_DIR_REL,sha256(OVERLAY)));
+      await expect(prepareExecutionView(projectRoot,"third")).rejects.toThrow();
+      const {startExecutionView,readView,readTree}=await import("../semantic-execution-root.js");
+      const recovery=await startExecutionView(projectRoot,"restart");
+      expect((await readView(projectRoot)).generation).toBe(-1);
+      expect((await readTree(recovery)).size).toBe(0);
+      await expect(verifyExecutionView(projectRoot,input)).rejects.toThrow("generation_mismatch");
+      expect(await readFile(path.join(projectRoot,contentRoot,OVERLAY_REL),"utf8")).toContain("draft");
+    } finally {
+      if (version===undefined) delete process.env.LUCY_BUNDLED_KTX_VERSION;
+      else process.env.LUCY_BUNDLED_KTX_VERSION=version;
+    }
+  });
+});
+
+it("REQ-0363 rejects a dependency gate or a replacement daemon before response delivery", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const { prepareExecutionView, readView, atomicState, digest } = await import("../semantic-execution-root.js");
+  const { currentExecutionGuard, pinExecution, withExecutionPins } = await import("../proxy/execution-pin.js");
+  const { readCommittedExecutionInput } = await import("../publish-authority.js");
+  const revision = randomUUID();
+  const key = "customer-db/orders";
+  const dependency = "customer-db/related";
+  const executionSource = { connectionId: "customer-db", sourceName: "orders" };
+  await writeContent("ktx.yaml", "connections: {}");
+  const { releaseId } = await runRealPublish({
+    releasePatch: {
+      semanticExecutionStatus: "failed",
+      semanticExecution: { revision, changedSources: [key], describedSources: [], describedTotal: 0 }
+    }
+  });
+  const saved = { mode: process.env.LUCY_EXECUTION_VIEWS, version: process.env.LUCY_BUNDLED_KTX_VERSION };
+  try {
+    process.env.LUCY_EXECUTION_VIEWS = "1";
+    process.env.LUCY_BUNDLED_KTX_VERSION = "0.16.0";
+    await prepareExecutionView(projectRoot, "boot");
+    const view = await readView(projectRoot);
+    const input = await readCommittedExecutionInput(projectRoot);
+    if (input.state !== "committed") throw new Error(input.reason);
+    const body = {
+      version: 1, revision, sequence: 1, releaseId, view, phase: "settled",
+      generation: input.generation, manifest: input.attempt.consumedDigest, targets: [key], retired: [],
+      results: {
+        [key]: { status: "confirmed", definition: digest(OVERLAY), dependencies: [key, dependency] },
+        [dependency]: { status: "confirmed", definition: digest(MANIFEST), dependencies: [dependency] },
+        "customer-db/other": { status: "failed" }
+      }
+    };
+    await atomicState(projectRoot, "execution-settlement.json", { body, checksum: digest(JSON.stringify(body)) });
+    const proof = proven(await readPublishAuthority(projectRoot, { executionSource }));
+    expect((await readPublishAuthority(projectRoot)).state).toBe("unavailable");
+    await withExecutionPins(async () => {
+      pinExecution(projectRoot, executionSource.connectionId, executionSource.sourceName, proof);
+      const guard = currentExecutionGuard();
+      expect(await guard?.()).toBe(true);
+      const gate = ".ktx-ui/semantic-execution-stale.json";
+      await writeRawState(gate, JSON.stringify({ version: 1, sources: {
+        [dependency]: { releaseId, armedAt: new Date().toISOString() }
+      }}));
+      expect(await guard?.()).toBe(false);
+      await writeRawState(gate, JSON.stringify({ version: 1, sources: {} }));
+      expect(await guard?.()).toBe(true);
+      execFileSync(process.execPath, ["-e", [
+        'const fs = require("node:fs");',
+        'const file = ".ktx-ui/execution-view.json";',
+        'const view = JSON.parse(fs.readFileSync(file));',
+        'view.boot = require("node:crypto").randomUUID();',
+        'fs.writeFileSync(file, JSON.stringify(view));'
+      ].join("\n")], { cwd: projectRoot });
+      expect(await guard?.()).toBe(false);
+    });
+    await atomicState(projectRoot, "execution-view.json", view);
+    await atomicState(projectRoot, "execution-settlement.json", { body, checksum: "invalid" });
+    expect((await readPublishAuthority(projectRoot, { executionSource })).state).toBe("unavailable");
+  } finally {
+    if (saved.mode === undefined) delete process.env.LUCY_EXECUTION_VIEWS;
+    else process.env.LUCY_EXECUTION_VIEWS = saved.mode;
+    if (saved.version === undefined) delete process.env.LUCY_BUNDLED_KTX_VERSION;
+    else process.env.LUCY_BUNDLED_KTX_VERSION = saved.version;
+  }
+});

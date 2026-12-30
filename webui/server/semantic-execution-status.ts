@@ -1,3 +1,4 @@
+import { managedExecution } from "./semantic-execution-root.js";
 /**
  * REQ-0149 D2 + REQ-0292 — read-only diagnostic view of the semantic execution gate.
  *
@@ -191,7 +192,9 @@ export async function checkManifestHasOverlayFields(
 export async function getSemanticExecutionStatus(
   projectRoot: string
 ): Promise<SemanticExecutionStatus> {
-  const stale = await readStaleFileStrict(projectRoot);
+  const stale = managedExecution()
+    ? await (await import("./semantic-execution-recover.js")).recoveryObligations(projectRoot)
+    : await readStaleFileStrict(projectRoot);
   if (stale.unreadable) {
     return {
       summary: {

@@ -42,6 +42,9 @@ export type WriteSliceOffThreadResult = {
 // must be retired. Never race a timeout promise against a live writer.
 const NO_PROGRESS_MS = 30_000;
 
+/** Definite pre-write miss, distinct from a failed or unacknowledged commit. */
+export class AuditSnapshotMissing extends Error {}
+
 export class AuditProjectionOutcomeUnknown extends Error {
   readonly code = "AUDIT_PROJECTION_OUTCOME_UNKNOWN";
   constructor(readonly operationId: string | null, cause: Error) {
@@ -184,6 +187,7 @@ export async function runAuditProjectionOffThread(
     spans: readonly object[];
     inquiryTurnId: string | null;
     abortBeforeCommit: boolean;
+    reusedSnapshotHash?: string;
   }
 ): Promise<number> {
   // writeLog holds its audit-log ticket through this acknowledgement. A fresh
@@ -191,6 +195,7 @@ export async function runAuditProjectionOffThread(
   const operationId = typeof projection.row.operationId === "string" ? projection.row.operationId : null;
   const { accessLogId } = await sendJob({ type: "access_log", dbPath, identity, projection, operationId })
     .catch((error) => {
+      if (error?.code === "AUDIT_SNAPSHOT_MISSING") throw new AuditSnapshotMissing("audit snapshot no longer present");
       if (!(error instanceof AuditProjectionOutcomeUnknown) && error?.code === "AUDIT_PROJECTION_OUTCOME_UNKNOWN") {
         throw new AuditProjectionOutcomeUnknown(operationId, error);
       }

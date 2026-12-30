@@ -1,3 +1,5 @@
+import { managedExecution } from "./semantic-execution-root.js";
+import { sourceEditIssue, INCOMPLETE_SCAN } from "./semantic-source-graph.js";
 // M19 — Semantic Asset Self-Service Publish And Export
 //
 // Responsibilities (split between this file and `semantic-asset-export.ts`):
@@ -445,6 +447,9 @@ export type SemanticAssetReleaseRecord = {
   semanticExecutionStatus?: "unconfirmed" | "confirmed" | "failed" | "unknown";
   /** REQ-0148 — 问数面装载结算的窗口与确认集事实。缺省表示旧记录。 */
   semanticExecution?: {
+    revision?: string;
+    results?: Record<string,{status:"confirmed"|"retired"|"pending"|"failed";reason?:string}>;
+
     changedSources: string[];
     describedSources: string[];
     describedTotal: number;
@@ -2277,6 +2282,10 @@ export async function commitPublishConsumptionEvidence(
       return { advanced: false, drift };
     }
 
+    if (managedExecution()) {
+      const {stageExecutionChange}=await import("./semantic-execution-proof.js");
+      await stageExecutionChange(projectRoot,releaseId,capture);
+    }
     await advancePublishBaseline(projectRoot, {
       expectedGeneration: capture.baselineGeneration,
       files: capture.files,
@@ -3699,6 +3708,10 @@ export async function validateSemanticAssets(
     void inputIndex;
   }
 
+  if (!errors.length) {
+    const issue = await sourceEditIssue(projectRoot,filePreviews.map((p,i)=>({targetPath:p.targetPath,text:stagedContents[i]})));
+    if (issue) errors.push({code:"INVALID_MANIFEST", message:issue});
+  }
   // Top-level warnings roll up.
   for (const preview of filePreviews) {
     for (const w of preview.warnings) warnings.push(w);
@@ -4366,6 +4379,9 @@ export async function publishSemanticAssets(
   // Re-run the gate (TOCTOU defense; never trust the client-only validation).
   let gate: ValidateGateResult;
   try {
+    const issue = await sourceEditIssue(projectRoot,snapshot.files.map(f=>({targetPath:f.targetPath,text:f.content})));
+    if (issue===INCOMPLETE_SCAN) throw new SemanticAssetValidationError("PATH_NOT_ALLOWED",issue,[],403);
+    if (issue) throw new SemanticAssetValidationError("INVALID_MANIFEST",issue,[],409);
     gate = await runValidateGate(projectRoot, request.validationId, snapshot);
   } catch (error) {
     await cleanupSemanticPublishStaging(projectRoot, request.validationId).catch(() => undefined);
@@ -4971,6 +4987,7 @@ function schedulePublishIndex({
   confirmedImpact?: string; confirmedPlanDigest?: string;
   handoff?: { receipt: BatchConsumptionReceipt; hooks?: Pick<ConsumptionHooks, "settle"> };
 }) {
+    const managedAtLock = managedExecution();
     const consumption = handoff?.receipt;
     const attribution = consumption
       ? { actorType: "mcp_control_plane" as const, source: "semantic_batch_consumer", delegatedFrom: consumption.issuer }
@@ -5022,7 +5039,7 @@ function schedulePublishIndex({
       let admissionStoppedForReindex = false;
       let indexSwitch: ReturnType<typeof beginSharedIndexSwitch> | undefined;
       let indexReady = false;
-      const needsReload = executionSets.changed.length > 0 || executionSets.described.length > 0;
+      const needsReload = managedAtLock || executionSets.changed.length > 0 || executionSets.described.length > 0;
       try {
         await notePublishPhase(projectRoot, "reindexing");
         // Spec §5.3 — capture the content version that is about to be consumed
@@ -5276,6 +5293,7 @@ function schedulePublishIndex({
           if (needsReload) {
             try {
               const result = await settleSemanticExecution({
+                managedAtLock,
                 projectRoot,
                 releaseId,
                 actor,

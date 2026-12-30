@@ -140,7 +140,7 @@ if __name__ == "__main__":
     if ctypes.CDLL(None).prctl(36, 1, 0, 0, 0):
         sys.exit(1)
     daemon = subprocess.Popen([
-        "ktx", "mcp", "start", "--project-dir", os.environ["KTX_PROJECT_ROOT"],
+        "ktx", "mcp", "start", "--project-dir", os.environ.get("LUCY_EXECUTION_DIR") or os.environ["KTX_PROJECT_ROOT"],
         "--host", os.environ["KTX_MCP_HOST"], "--port", os.environ["KTX_MCP_PORT"],
         "--token", os.environ["KTX_INTERNAL_TOKEN"], "--foreground"
     ], stdin=subprocess.DEVNULL, start_new_session=True, preexec_fn=die_with_guardian)

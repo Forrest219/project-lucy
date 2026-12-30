@@ -50,6 +50,8 @@
  * `commitDependency`。无实际字节改变 ⇒ 无效 no-op：守卫不调用，不虚报目录代次。
  */
 
+import { isDeepStrictEqual } from "node:util";
+import { sourceEditIssue } from "../semantic-source-graph.js";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -389,7 +391,35 @@ class SourceBatchStageInputs {
     this.bump(`${this.phase}.planner`, `${conn}:${schema}:${table}`);
     const relPath = await this.manifestPath(conn, schema);
     const { doc } = await this.manifestDoc(relPath);
-    return planSourceYamlImportDelta({ relPath, doc }, { conn, schema, table, yaml });
+    const delta = planSourceYamlImportDelta({ relPath, doc }, { conn, schema, table, yaml });
+    // This update-only tool never authorizes moving an existing logical key.
+    // Preview and locked commit each use their own stage's explicit schema.
+    if (delta.manifest) {
+      const previous = valueAsRecord(valueAsRecord(valueAsRecord(doc.toJSON()).tables)[table]);
+      const { merged } = delta.manifest;
+      if (previous.table !== merged.table) {
+        throw new OpsSourceImportError(
+          OPS_SOURCE_VALIDATION_FAILED,
+          `${conn}/${schema}/${table} 的物理映射已变化，请保留原映射或另建新源`
+        );
+      }
+      if (!isDeepStrictEqual(previous.joins, merged.joins)) {
+        const text = serialize(applySourceYamlImportDeltasToDocument(doc.clone(), [{ table, merged }]));
+        const issue = await sourceEditIssue(this.projectRoot, [{ targetPath: relPath, text }]);
+        if (issue) throw new OpsSourceImportError(OPS_SOURCE_VALIDATION_FAILED, issue);
+      }
+    }
+    if (delta.overlay) {
+      const existing = await this.overlayDoc(delta.overlay.relPath);
+      const name = existing.get("name");
+      if (existing.errors.length || (name !== undefined && name !== table)) {
+        throw new OpsSourceImportError(
+          OPS_SOURCE_VALIDATION_FAILED,
+          `${conn}/${table} 的业务文件无法确认归属，请核对文件名与内部名称`
+        );
+      }
+    }
+    return delta;
   }
 
   /**
@@ -565,7 +595,10 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
           probeYaml
         );
       } catch (err) {
-        const code = (err as { code?: string }).code === "SOURCE_NOT_FOUND" ? OPS_SOURCE_NOT_FOUND : "ops_target_unresolvable";
+        const issue = err instanceof OpsSourceImportError && err.code === OPS_SOURCE_VALIDATION_FAILED
+          ? err.message : undefined;
+        const code = issue ? OPS_SOURCE_VALIDATION_FAILED :
+          (err as { code?: string }).code === "SOURCE_NOT_FOUND" ? OPS_SOURCE_NOT_FOUND : "ops_target_unresolvable";
         blockers.push(code);
         perTarget.push({
           id,
@@ -573,7 +606,7 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
           connectionId: payload.connectionId,
           payload: payload as unknown as Record<string, unknown>,
           before: null,
-          after: null,
+          after: issue ? { issue } : null,
           blockers: [code],
           writeSet: [],
           audit: {

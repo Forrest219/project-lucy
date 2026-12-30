@@ -2,13 +2,14 @@
  * REQ-0301 — read-only audit trace read worker client.
  *
  * Measured tsx/esm cold start exceeds 150ms (198–262ms), so the default is a
- * capacity-1 warm Worker with a 3 minute idle reclaim (kept above the UI 30s
+ * capacity-1 warm Worker with up to 3 minutes of idle retention (kept above the UI 30s
  * poll interval so consecutive page polls reuse the warm Worker). Every job
  * still opens and closes its own read-only SQLite handles;
  * timeout/OOM/error destroys the warm Worker and the next job rebuilds it.
  * Callers must hold a `submitHeavyWork("audit_trace_read")` permit.
  */
 import { Worker } from "node:worker_threads";
+import { scheduleIdleReadWorker } from "./idle-read-worker.js";
 import { admitAuditTask, holdAuditTask } from "./audit-worker-recovery.js";
 import type {
   CanonicalFilters,
@@ -67,13 +68,11 @@ export type AuditTraceReadWorkerHandle = {
   settled: () => Promise<void>;
 };
 
-const WORKER_IDLE_TTL_MS = 180_000;
-
 type WarmSlot = {
   worker: Worker;
   busy: boolean;
   alive: boolean;
-  idleTimer?: NodeJS.Timeout;
+  cancelReclaim?: () => void;
 };
 
 let warmSlot: WarmSlot | null = null;
@@ -104,20 +103,19 @@ function destroyWarmSlot(): void {
   const slot = warmSlot;
   warmSlot = null;
   slot.alive = false;
-  if (slot.idleTimer) clearTimeout(slot.idleTimer);
+  slot.cancelReclaim?.();
   void slot.worker.terminate().catch(() => undefined);
 }
 
 function scheduleIdleReclaim(slot: WarmSlot): void {
-  if (slot.idleTimer) clearTimeout(slot.idleTimer);
-  slot.idleTimer = setTimeout(() => {
+  slot.cancelReclaim?.();
+  slot.cancelReclaim = scheduleIdleReadWorker(() => {
     if (warmSlot === slot && !slot.busy) {
       warmSlot = null;
       slot.alive = false;
       void slot.worker.terminate().catch(() => undefined);
     }
-  }, WORKER_IDLE_TTL_MS);
-  slot.idleTimer.unref?.();
+  });
 }
 
 export async function resetAuditTraceReadWorkerForTests(): Promise<void> {
@@ -180,10 +178,8 @@ function dispatchTraceRead(
   if (reuseWarm && warmSlot) {
     slot = warmSlot;
     slot.busy = true;
-    if (slot.idleTimer) {
-      clearTimeout(slot.idleTimer);
-      slot.idleTimer = undefined;
-    }
+    slot.cancelReclaim?.();
+    slot.cancelReclaim = undefined;
     isWarmWorker = true;
   } else if (!warmSlot || !warmSlot.alive) {
     const created: WarmSlot = { worker: null as unknown as Worker, busy: true, alive: true };
@@ -210,7 +206,7 @@ function dispatchTraceRead(
     if (isWarmWorker) {
       if (warmSlot === slot) {
         warmSlot = null;
-        if (slot.idleTimer) clearTimeout(slot.idleTimer);
+        slot.cancelReclaim?.();
       }
       slot.alive = false;
     }

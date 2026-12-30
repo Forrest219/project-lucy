@@ -1254,25 +1254,27 @@ async function collectDistinctTraceIds(
   let cursorCreated = "";
   let cursorTrace = "";
   const pageSize = 250;
+  // Both keys are NOT NULL. A tuple lower bound lets SQLite seek directly
+  // into idx_trace_events_created even after many protected or repeated rows.
   const agedPage = database.prepare(
     `SELECT trace_id AS traceId, created_at AS createdAt
        FROM trace_events
        WHERE created_at < ?
-         AND (created_at > ? OR (created_at = ? AND trace_id > ?))
+         AND (created_at, trace_id) > (?, ?)
        ORDER BY created_at ASC, trace_id ASC
        LIMIT ?`
   );
   const allPage = database.prepare(
     `SELECT trace_id AS traceId, created_at AS createdAt
        FROM trace_events
-       WHERE created_at > ? OR (created_at = ? AND trace_id > ?)
+       WHERE (created_at, trace_id) > (?, ?)
        ORDER BY created_at ASC, trace_id ASC
        LIMIT ?`
   );
   while (ids.length < options.limit) {
     const rows = (options.cutoff
-      ? agedPage.all(options.cutoff, cursorCreated, cursorCreated, cursorTrace, pageSize)
-      : allPage.all(cursorCreated, cursorCreated, cursorTrace, pageSize)) as Array<{
+      ? agedPage.all(options.cutoff, cursorCreated, cursorTrace, pageSize)
+      : allPage.all(cursorCreated, cursorTrace, pageSize)) as Array<{
       traceId: string;
       createdAt: string;
     }>;

@@ -67,17 +67,33 @@ function clearIdleTimer(): void {
   }
 }
 
+// Only a physically stopped, idle parser counts as reclaimed. A new job
+// arriving during termination waits in the existing queue with its own budget.
+let retiringIdle: Worker | null = null;
+export async function releaseIdleYamlWorker(): Promise<boolean> {
+  const worker = activeWorker;
+  if (!worker || inflight.size || runningId !== undefined) return false;
+  clearIdleTimer();
+  activeWorker = null;
+  retiringIdle = worker;
+  try {
+    await worker.terminate();
+    return true;
+  } catch {
+    return false;
+  } finally {
+    retiringIdle = null;
+    dispatch();
+  }
+}
+
 function scheduleIdleTerminate(): void {
   clearIdleTimer();
   if (!activeWorker || inflight.size > 0) return;
   activeWorker.unref();
   idleTimer = setTimeout(() => {
     idleTimer = null;
-    if (activeWorker && inflight.size === 0) {
-      const worker = activeWorker;
-      activeWorker = null;
-      void worker.terminate();
-    }
+    void releaseIdleYamlWorker();
   }, IDLE_TERMINATE_MS);
   idleTimer.unref();
 }
@@ -100,7 +116,7 @@ function complete(id: number, error?: Error, value?: unknown): void {
 }
 
 function dispatch(): void {
-  if (runningId !== undefined) return;
+  if (retiringIdle || runningId !== undefined) return;
   const next = inflight.entries().next().value;
   if (!next) return scheduleIdleTerminate();
   const [id, task] = next;

@@ -109,6 +109,7 @@ export POSTHOG_DISABLED="${POSTHOG_DISABLED:-1}"
 #   ktx.pid                the current KTX daemon pid (diagnostics + cleanup)
 #   ktx-supervisor.pid     the supervisor pid (diagnostics + cleanup)
 KTX_UI_DIR="${PROJECT_ROOT}/.ktx-ui"
+export LUCY_EXECUTION_VIEWS=1
 KTX_PID_FILE="${KTX_UI_DIR}/ktx.pid"
 KTX_SUPERVISOR_PID_FILE="${KTX_UI_DIR}/ktx-supervisor.pid"
 KTX_RELOAD_REQUEST_FILE="${KTX_UI_DIR}/ktx-reload.request"
@@ -557,7 +558,12 @@ maybe_reindex_context() {
   fi
 
   echo "[lucy] refreshing KTX semantic index"
-  if ! ktx --project-dir "${PROJECT_ROOT}" admin reindex >/tmp/lucy-reindex.log 2>&1; then
+  local index_root="${PROJECT_ROOT}"
+  # Rebuild from the committed inputs on restart, never from the draft mirror.
+  if [[ -f "${KTX_UI_DIR}/publish-workbench/baseline.json" || -f "${KTX_UI_DIR}/execution-view.json" ]]; then
+    index_root="$(cd "${WEBUI_ROOT}" && node --import tsx server/runtime/prepare-execution-view.ts index)" || return 1
+  fi
+  if ! ktx --project-dir "${index_root}" admin reindex >/tmp/lucy-reindex.log 2>&1; then
     echo "[lucy] warning: KTX reindex failed; continuing startup" >&2
     sed -n '1,80p' /tmp/lucy-reindex.log >&2 || true
   fi
@@ -846,6 +852,10 @@ ktx_start_daemon() {
   if ktx_instance_draining || [[ "${KTX_SUPERVISOR_STOP}" -ne 0 ]]; then return 1; fi
   local redact_regex
   redact_regex="$(lucy_uat_log_redact_regex)"
+  # Pin the committed bytes for this child only. Never change the author root.
+  LUCY_EXECUTION_DIR="$(cd "${WEBUI_ROOT}" && node --import tsx server/runtime/prepare-execution-view.ts "${KTX_SUPERVISOR_REQUEST_ID:-boot}")" || return 1
+  export LUCY_EXECUTION_DIR
+  if ktx_instance_draining || [[ "${KTX_SUPERVISOR_STOP}" -ne 0 ]]; then return 1; fi
   if [[ "${LUCY_RECOVERY_ONLINE:-0}" == "1" ]]; then
     export KTX_MCP_HOST KTX_MCP_PORT
     if [[ -n "${redact_regex}" ]]; then
@@ -855,14 +865,14 @@ ktx_start_daemon() {
     fi
   elif [[ -n "${redact_regex}" ]]; then
     ktx mcp start \
-      --project-dir "${PROJECT_ROOT}" \
+      --project-dir "${LUCY_EXECUTION_DIR}" \
       --host "${KTX_MCP_HOST}" \
       --port "${KTX_MCP_PORT}" \
       --token "${KTX_INTERNAL_TOKEN}" \
       --foreground > >(sed -u -E "s#${redact_regex}#[REDACTED_UAT_SENTINEL]#g") 2>&1 &
   else
     ktx mcp start \
-      --project-dir "${PROJECT_ROOT}" \
+      --project-dir "${LUCY_EXECUTION_DIR}" \
       --host "${KTX_MCP_HOST}" \
       --port "${KTX_MCP_PORT}" \
       --token "${KTX_INTERNAL_TOKEN}" \
@@ -930,6 +940,10 @@ supervise_ktx() {
       continue
     fi
 
+    if [[ -f "${KTX_UI_DIR}/publish-workbench/baseline.json" ]]; then
+      (cd "${WEBUI_ROOT}" && node --import tsx server/runtime/recheck-execution-view.ts) ||
+        echo "[lucy] execution evidence remains protected; reverify in recovery" >&2
+    fi
     ever_ready=1
     failures=0
     backoff=1
@@ -974,6 +988,10 @@ supervise_ktx() {
         if ktx_start_daemon; then
           ktx_pid="${KTX_CHILD_PID}"
           if ktx_wait_ready "${ktx_pid}" "${started_at}"; then
+            if [[ -f "${KTX_UI_DIR}/execution-settlement.json" ]]; then
+              (cd "${WEBUI_ROOT}" && node --import tsx server/runtime/recheck-execution-view.ts) ||
+                echo "[lucy] execution evidence remains protected" >&2
+            fi
             if [[ "${loaded_digest}" == "$(ktx_sha256 "${PROJECT_ROOT}/ktx.yaml")" ]]; then
               ktx_write_reload_result "${KTX_RELOAD_REQUEST_ID}" "${loaded_digest}" "succeeded" ""
             else
@@ -1156,19 +1174,22 @@ lucy_signal_webui() {
 }
 
 lucy_reap_webui() {
-  local pid="$1" status=0 dir="${KTX_UI_DIR}/runtime-exits" dest gen
+  local pid="$1" status=0 dir="${KTX_UI_DIR}/runtime-exits" dest gen reason_field=""
   [[ "${LUCY_REAPED_PID:-}" != "${pid}" ]] || return 0
   wait "${pid}" >/dev/null 2>&1 || status=$?
   LUCY_REAPED_PID="${pid}"
   printf -v gen '%09d' "${LUCY_WEBUI_GENERATION}"
   dest="${dir}/${LUCY_WEBUI_BATCH}.${gen}.parent.json"
+  if [[ "${LUCY_EXIT_ACTION}" == confirmed_stall && -n "${LUCY_EXIT_REASONS:-}" ]]; then
+    reason_field=',"reasons":'"${LUCY_EXIT_REASONS}"
+  fi
   echo "[lucy] webui-exit: pid=${pid} generation=${gen} status=${status} action=${LUCY_EXIT_ACTION} parentSignal=${LUCY_PARENT_SIGNAL}" >&2
   (
     umask 077
     mkdir -p "${dir}" || exit 1
     set -C
-    printf '{"batch":"%s","generation":%d,"pid":%d,"tsMs":%s000,"kind":"parent","status":%d,"action":"%s","parentSignal":"%s"}\n' \
-      "${LUCY_WEBUI_BATCH}" "${LUCY_WEBUI_GENERATION}" "${pid}" "$(date +%s)" "${status}" "${LUCY_EXIT_ACTION}" "${LUCY_PARENT_SIGNAL}" > "${dest}.tmp" || exit 1
+    printf '{"batch":"%s","generation":%d,"pid":%d,"tsMs":%s000,"kind":"parent","status":%d,"action":"%s","parentSignal":"%s"%s}\n' \
+      "${LUCY_WEBUI_BATCH}" "${LUCY_WEBUI_GENERATION}" "${pid}" "$(date +%s)" "${status}" "${LUCY_EXIT_ACTION}" "${LUCY_PARENT_SIGNAL}" "${reason_field}" > "${dest}.tmp" || exit 1
     mv -f "${dest}.tmp" "${dest}"
   ) 2>/dev/null || echo "[lucy] webui-exit: evidence_unavailable" >&2
   return 0
@@ -1184,6 +1205,7 @@ lucy_start_webui() {
   LUCY_REAPED_PID=""
   LUCY_PARENT_SIGNAL=none
   LUCY_EXIT_ACTION=unexpected_exit
+  LUCY_EXIT_REASONS=""
   export LUCY_WEBUI_PROCESS_GENERATION="${gen}"
   prepare_reconciliation_worker_bundle
   LUCY_WEBUI_PARENT_SUPERVISED=1 node --import "${APP_ROOT}/scripts/runtime/webui-exit-monitor.mjs" --import tsx server/index.ts &
@@ -1311,11 +1333,14 @@ lucy_webui_supervisor_tick() {
 }
 
 lucy_webui_supervisor_replace() {
-  local reason="${1:-stall}" tick_json replace_flag old_pid
+  local reason="${1:-stall}" old_pid
   if ! lucy_webui_replace_allowed "${LUCY_PID}" "${reason}"; then
     return 1
   fi
+  # Attach this tick only after budget admission. A denied replacement leaves
+  # no exit, and a later cooldown or instance stop has its own action.
   LUCY_EXIT_ACTION="${reason}"
+  LUCY_EXIT_REASONS="${2:-}"
   old_pid="${LUCY_PID}"
   if kill -0 "${old_pid}" >/dev/null 2>&1; then
     if ! lucy_stop_webui_for_replace "${old_pid}"; then
@@ -1337,7 +1362,7 @@ lucy_webui_supervisor_replace() {
 }
 
 lucy_supervise_webui_and_ktx() {
-  local exit_status=0 cooling=0 startup_ready=0 sched upstream_ok write_admitted tick_json replace_flag
+  local exit_status=0 cooling=0 startup_ready=0 sched upstream_ok write_admitted tick_json replace_flag tick_reasons tick_log
   local progress_file="${KTX_UI_DIR}/.liveness-progress.$$.json" now next_tick remaining
   lucy_capture_ktx_instance_identity
   LUCY_WEBUI_GENERATION="${LUCY_WEBUI_PROCESS_GENERATION:-1}"
@@ -1410,6 +1435,7 @@ lucy_supervise_webui_and_ktx() {
         ' "${progress_file}" "${LUCY_WEBUI_GENERATION}" "${startup_ready}")
       fi
       replace_flag=0
+      tick_reasons=""
       if [[ "${startup_ready}" -eq 1 ]]; then
         if lucy_upstream_supports_local_fault; then upstream_ok=1; fi
         if [[ "${sched}" -eq 1 ]]; then
@@ -1417,10 +1443,27 @@ lucy_supervise_webui_and_ktx() {
         else
           tick_json="$(lucy_webui_supervisor_tick "0" "-" "0" "${upstream_ok}" 2>/dev/null || echo '{}')"
         fi
-        replace_flag="$(node -e '
-          try { process.stdout.write(JSON.parse(process.argv[1]).replaceRecommended ? "1" : "0"); }
-          catch (_) { process.stdout.write("0"); }
-        ' "${tick_json}")"
+        # Reuse the existing decision parser. Only fixed codes may enter the
+        # parent record. Missing/invalid evidence cannot change the decision.
+        read -r replace_flag tick_log tick_reasons < <(node -e '
+          let tick;
+          try { tick = JSON.parse(process.argv[1]); } catch {}
+          const known = ["unschedulable", "business_stall", "write_overdue", "requested"];
+          const codes = tick?.reasons;
+          const valid = Array.isArray(codes) && codes.length > 0 && codes.length <= known.length
+            && codes.every(code => known.includes(code)) && new Set(codes).size === codes.length;
+          if (!tick?.replaceRecommended) {
+            console.log("0");
+          } else {
+            const decision = {
+              unschedulableConfirmed: tick.unschedulableConfirmed === true,
+              businessStallConfirmed: tick.businessStallConfirmed === true,
+              reasons: valid ? codes : [],
+              replaceRecommended: true
+            };
+            console.log("1", JSON.stringify(decision), valid ? JSON.stringify(codes) : "");
+          }
+        ' "${tick_json}")
       elif [[ "$(( now - LUCY_WEBUI_STARTED_MS ))" -ge 55000 ]]; then
         replace_flag=1
       fi
@@ -1430,15 +1473,14 @@ lucy_supervise_webui_and_ktx() {
         if [[ "${startup_ready}" -eq 0 ]]; then
           reason="startup_deadline"
         else
-          # tick_json only carries fixed reason codes and booleans, never raw progress.
-          echo "[lucy] webui-stall: batch=${LUCY_WEBUI_BATCH} generation=${LUCY_WEBUI_GENERATION} pid=${LUCY_PID} tick=${tick_json}" >&2
+          echo "[lucy] webui-stall: batch=${LUCY_WEBUI_BATCH} generation=${LUCY_WEBUI_GENERATION} pid=${LUCY_PID} tick=${tick_log}" >&2
         fi
         lucy_webui_note_stall
         if lucy_webui_circuit_should_open; then
           lucy_webui_circuit_open_exit
           shutdown 78
         fi
-        if lucy_webui_supervisor_replace "${reason}"; then
+        if lucy_webui_supervisor_replace "${reason}" "${tick_reasons}"; then
           startup_ready=0
         else
           # REQ-0316 G-01: budget denied must hold the live process. Never TERM/KILL here.
@@ -1603,7 +1645,7 @@ ensure_git_repo() {
 # refresh. It exists so the reload lifecycle can be exercised against a stub
 # daemon without rebuilding the customer image. Production never sets it.
 if [[ "${LUCY_ENTRYPOINT_SUPERVISOR_ONLY:-0}" == "1" ]]; then
-  mkdir -p "${KTX_UI_DIR}"
+  mkdir -p "${KTX_UI_DIR}" "${PROJECT_ROOT}/semantic-layer"
   supervise_ktx
   exit $?
 fi

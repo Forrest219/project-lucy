@@ -14,12 +14,14 @@ fi
 
 case "${1:-}" in
   ktx-daemon)
+    LUCY_EXECUTION_DIR="$(cd "${LUCY_WEBUI_ROOT:-${LUCY_APP_ROOT:-/app}/webui}" && node --import tsx server/runtime/prepare-execution-view.ts split)"
+    export LUCY_EXECUTION_DIR
     if [[ "${LUCY_RECOVERY_ONLINE:-0}" == "1" ]]; then
       export KTX_MCP_HOST="${KTX_MCP_HOST:-127.0.0.1}" KTX_MCP_PORT="${KTX_MCP_PORT:-7878}"
       exec node "${LUCY_WEBUI_ROOT:-${LUCY_APP_ROOT:-/app}/webui}/server/recovery/ktx-guard.mjs"
     fi
     exec ktx mcp start \
-      --project-dir "${KTX_PROJECT_ROOT:?}" \
+      --project-dir "${LUCY_EXECUTION_DIR:?}" \
       --host "${KTX_MCP_HOST:-127.0.0.1}" \
       --port "${KTX_MCP_PORT:-7878}" \
       --token "${KTX_INTERNAL_TOKEN:?}" \

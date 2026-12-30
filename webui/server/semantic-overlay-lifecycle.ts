@@ -1,3 +1,4 @@
+import { sourceEditIssue } from "./semantic-source-graph.js";
 /**
  * P1-91 F-a — per-table overlay 只读发现与受控删除生命周期。
  *
@@ -302,6 +303,8 @@ export async function previewPerTableOverlayDelete(
     throw error;
   }
   const { kind } = classifyPerTableYaml(text);
+  const issue = await sourceEditIssue(projectRoot,[{targetPath:relPath,text:null}]);
+  if (issue) throw new OverlayBusinessEnrichmentProtectedError(issue,kind,["修复关联后重新预览"]);
   const diff = previewDiff(text, "", relPath);
   return { relPath, kind, diff };
 }
@@ -334,7 +337,8 @@ export async function deletePerTableOverlay(
             const current = classifyPerTableYaml(
               await readFile(resolveContentPath(contentPaths, relPath), "utf8")
             );
-            if (current.kind !== outcome.kind) {
+            const checked = await previewPerTableOverlayDelete(projectRoot,conn,sourceName);
+            if (current.kind !== outcome.kind || checked.diff !== outcome.diff) {
               throw new OverlayBusinessEnrichmentProtectedError(
                 "目标文件内容在预览后已变化，本次删除确认失效；请重新发起删除。",
                 current.kind,
