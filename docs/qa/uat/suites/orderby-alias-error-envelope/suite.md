@@ -5,7 +5,7 @@
 | Suite ID | `UAT-SUITE-ORDERBY-ALIAS-ERROR-ENVELOPE` |
 | 总账 ID | REQ-0284 · P0 · v0.45.1 · LUCY-058 |
 | 合同回链 | [Spec v1.0](../../../../specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) · [Plan v1.0](../../../../plans/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-plan.md) · [终审](../../../../reviews/2026-12-30-v0451-contract-review.md) |
-| 当前判定 | **NOT RUN** · v1.0 增量 S4.1，待同一候选整套验收 |
+| 当前判定 | **PASS**（2026-12-30 · S5 功能合同收口 · 子合同 A/B 及 OAE-11～13 实机 33/33 PASS + 定向回归 14 套件 303/303 PASS · [2026-12-30 跑次](runs/2026-12-30-req0284-v0451-s5/report.md) · [收口记录](../../../../reviews/2026-12-30-req0284-v0451-s5-closure.md)） |
 | 历史判定 | v0.6-draft · v0.44.0 · S4.1，PR #160 已合入，原 UAT NOT RUN，原独立签字缺口保留，本次不追认旧跑次 |
 | 必做面 | lean 纯 MCP 双 Profile，目标方言与原多引擎回归 · strict · mip linked |
 | 用例与夹具 | [用例](cases.md#upgrade-0451) · [夹具](fixtures.md#upgrade-0451) · v1.0 · OAE-R0、01～10 + OAE-11～13 |

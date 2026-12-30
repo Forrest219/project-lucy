@@ -7,15 +7,15 @@
 | 稳定 ID | REQ-0284 |
 | 台账号 | 无 |
 | 目标版本 | [v0.45.1 增补](../backlog/README.md#p0-0451) · P0 · LUCY-058 |
-| 阶段 | S4.1 |
-| 状态 | S4.1｜v1.0 代码已交付，待同一候选整套验收 |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同已收口（v1.0 / LUCY-058；子合同 A/B 及 OAE-11～13 同候选实机 33/33 PASS + 回归 14 套件 303/303 PASS；≠ 可上线） |
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2～4 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · ADJ-004 · AR-02 · AR-05 |
 | 授权边界 | 2026-12-30 委托人批准纳入 v0.45.1 并定稿。本轮开发授权已获得，含代码修复、验证与 CI，按实测逐项推进至 S5。未授权出包或生产部署。 |
 | 终稿确权 | [四项终审与确认依据](../reviews/2026-12-30-v0451-contract-review.md) |
 | 关联 | [需求正文](../backlog/entries/REQ-0284-orderby-dimension-alias-and-error-envelope-consistency.md) · [Plan](../plans/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-plan.md) |
-| 验收 | [套件](../qa/uat/suites/orderby-alias-error-envelope/suite.md) · [用例](../qa/uat/suites/orderby-alias-error-envelope/cases.md#upgrade-0451) · [夹具](../qa/uat/suites/orderby-alias-error-envelope/fixtures.md#upgrade-0451) · v1.0 · OAE-R0、01～10 + OAE-11～13 · NOT RUN |
+| 验收 | [套件](../qa/uat/suites/orderby-alias-error-envelope/suite.md) · [用例](../qa/uat/suites/orderby-alias-error-envelope/cases.md#upgrade-0451) · [夹具](../qa/uat/suites/orderby-alias-error-envelope/fixtures.md#upgrade-0451) · [S5 跑次](../qa/uat/suites/orderby-alias-error-envelope/runs/2026-12-30-req0284-v0451-s5/report.md) · [收口记录](../reviews/2026-12-30-req0284-v0451-s5-closure.md) · v1.0 · OAE-R0、01～10 + OAE-11～13 · PASS |
 | 历史判定 | v0.6-draft · v0.44.0 · S4.1，PR #160 已合入，原 UAT NOT RUN，原独立签字缺口保留，本次不追认旧跑次 |
 | 原版撰写人 | Gemini Agent（v0.2-draft 按 R1 修订；v0.3-draft 按 R2 修订；v0.4-draft 按 R3 修订；v0.5-draft 按 R4 修订；v0.6-draft 按 R5 Codex CLI 9 P0 与 tl 8 P0 联合评审逐项清零修订） |
 | 原版材料 | 见主干原版合同及其历史修订。 |
