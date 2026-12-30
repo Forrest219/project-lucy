@@ -506,11 +506,17 @@ describe("REQ-0290 Wave A starter questions (proxy integration)", () => {
     expect(JSON.stringify(kxBody)).not.toContain("HIDDEN_ROLE_SOP_CANARY");
 
     const scopeConnections = await call(DATA_TOKEN, "lucy_catalog", { scope: "connections" });
-    const scopeBody = JSON.parse(scopeConnections.json.result.content[0].text) as Record<string, unknown>;
-    expect(scopeBody.starterQuestions).toBeUndefined();
-
-    const cursorPage = await call(DATA_TOKEN, "lucy_catalog", { cursor: "next-page" });
-    const cursorBody = JSON.parse(cursorPage.json.result.content[0].text) as Record<string, unknown>;
+    // A legacy source alias cannot acquire the independent connection channel.
+    expect(scopeConnections.json.result.isError).toBe(true);
+    expect(scopeConnections.json.result.starterQuestions).toBeUndefined();
+    const invalid = await call(DATA_TOKEN, "lucy_catalog", { cursor: "next-page" });
+    expect(invalid.json.result.isError).toBe(true);
+    const firstPage = await call(DATA_TOKEN, "data_catalog_list", { scope: "sources", limit: 1 });
+    const { next_cursor } = JSON.parse(firstPage.json.result.content[0].text);
+    expect(next_cursor).toBeTruthy();
+    const cursorPage = await call(DATA_TOKEN, "data_catalog_list", { scope: "sources", limit: 1, cursor: next_cursor });
+    const cursorBody = JSON.parse(cursorPage.json.result.content[0].text);
+    expect(cursorBody.sources).toHaveLength(1);
     expect(cursorBody.starterQuestions).toBeUndefined();
   });
 
@@ -892,12 +898,12 @@ metrics:
     expect(text).not.toContain("superstore_orders");
   });
 
-  it("keeps catalog tool schema free of unimplemented scope/cursor params", async () => {
+  it("advertises supported directory controls and no offset", async () => {
     const res = await rpc(DATA_TOKEN, "tools/list");
     const tools = (res.json.result?.tools ?? []) as Array<{ name: string; inputSchema?: { properties?: Record<string, unknown> } }>;
     const catalog = tools.find((tool) => tool.name === "data_catalog_list");
     expect(catalog).toBeDefined();
-    expect(Object.keys(catalog?.inputSchema?.properties ?? {})).toEqual([]);
+    expect(Object.keys(catalog?.inputSchema?.properties ?? {}).sort()).toEqual(["connectionId","connection_id","cursor","limit","query","scope"]);
   });
 
   it("reuses the same catalog L2 cache entry for lucy_catalog {} and prompts/get starter", async () => {

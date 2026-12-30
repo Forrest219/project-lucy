@@ -4,16 +4,23 @@
 |---|---|
 | 目标版本 | v0.45.1 |
 | 发布范围 | 2026-12-29 委托人指定 REQ-0356、REQ-0357、REQ-0358、REQ-0359 以本版为发布目标。另将 REQ-0252 的三项目录补修纳入[本版范围单](../releases/v0.45.1-scope.md)，其余原版条款不迁入。与 REQ-0360 一并纳入[版本联验](#author-joint)，原五项终审仍按原范围解释。 |
-| 日期与效力 | 2026-12-29 · 0356～0359 均已通过[专题独立终审](../reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md)，进入 S2。0252 目录补修另经[独立终审](../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md)进入 S2，保留原 S5。V0 仍待实测。本版均未授权开发或运行验收。 |
+| 日期与效力 | 2026-12-29 · 0356～0359 均已通过[专题独立终审](../reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md)，进入 S2。0252 目录补修另经[独立终审](../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md)进入 S2，保留原 S5。2026-12-29 委托人批准按 v0.45.1 统一范围启动开发与隔离联合验收；2026-12-30 五项功能合同均已收口至 S5（0252 为 PASS WITH FINDINGS，系统级 MIP 与万表并发/重测划归 v0.45.1 Release Gate）。 |
 | 联合复核 | [五项复核记录](../reviews/2026-12-29-agent-inquiry-v0451-joint-review.md) · [授权后的开发顺序](#sequence) · [联合验收计划](#joint-uat) |
 | 需求入口 | [常青需求池](../backlog/README.md) · [REQ-0252 目录](../backlog/entries/REQ-0252-mcp-tool-registry-and-compatibility.md) · [REQ-0357 来源](../backlog/entries/REQ-0357-business-source-discovery.md) · [REQ-0359 值](../backlog/entries/REQ-0359-dimension-value-discovery.md) · [REQ-0356 空结果](../backlog/entries/REQ-0356-empty-result-field-guidance.md) · [REQ-0358 非空结果](../backlog/entries/REQ-0358-nonempty-result-coverage.md) |
 | 适用域 | 消费侧外部 Agent、纯 MCP 问数，涉及产品取舍及已有工具的声明、授权和回执。无 WebUI、导航或部署改动。 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–4 · [MCP 总纲](design-2026-12-11-mcp-capability-architecture-spec.md) §6.1–6.5 · [权限总纲](design-2026-12-12-permission-authorization-architecture-spec.md) §4–6、§8 |
 | 架构对齐 | AR-01、02、03、05、06，AUTH-02～06、08。保留既有工具、执行预算、审计、权限与错误语义。无新增工具或写事务提案。 |
 
+<a id="local-cli"></a>
+## 本机宿主验收决定
+
+[第三轮集成结论](../reviews/2026-12-30-v0451-round3.md) · [第二轮集成结论](../reviews/2026-12-30-v0451-round2.md) · [七项集成复核与逐项缺口](../reviews/2026-12-30-v0451-integration.md) · [双端三配置逐轮结果](../reviews/2026-12-30-v0451-dual-cli.md)
+
+2026-12-30 委托人批准 v0.45.1 按批推进。本机 Agent 仅验 Claude Code 和 Kimi CLI，两端独立完成宿主用例。取消 Comate、KSCC、KSXC 的本机安装、重放和通过要求。历史客户端只标识任务出处与原跑次，保留首败和复验结论。
+
 ## v0.45.1 Spec 套件
 
-五份合同分别验收。测试台均为 [NOT RUN](../qa/uat/INDEX.md)。验证编号对应第 6 节。V0 按各项实际依赖核对，[目录筛选与游标缺口](#catalog-prereq)只阻断 0357 的定向发现。先核对目标覆盖风险，再分别验证发现、消歧和空查恢复。
+五份合同分别验收。当前[测试台](../qa/uat/INDEX.md)状态：0356、0357、0358 为 PASS、0359 为 PASS WITH GAP、0252 为 PASS WITH FINDINGS，五项功能合同均已收口至 S5（0252 系统级 MIP 与万表并发/重测划归 v0.45.1 Release Gate 必过项）。验证编号对应第 6 节。
 
 | 编号 | 合同 | 文档 | 验证 |
 |---|---|---|---|

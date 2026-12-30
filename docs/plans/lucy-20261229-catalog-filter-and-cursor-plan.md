@@ -10,13 +10,13 @@
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [配对 Spec](../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) · [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2～4 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6、§8 |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AR-02 · AR-05 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 |
-| 状态 | S2｜终稿已确权，设计冻结，待开发授权 |
+| 状态 | S5｜SC-01～10、12 通过，功能合同已收口（PASS WITH FINDINGS） |
 | 独立终审 | [目录补修终审与阻断项复核](../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md) · 2026-12-29 |
-| 授权边界 | 2026-12-29 委托人指定三项纳入 v0.45.1，已完成本次增量独立终审。原版授权不沿用，暂不开发或执行 UAT。 |
+| 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发与隔离联合验收；2026-12-30 委托人拍板方案 B，同意按 PASS WITH FINDINGS 收口功能合同，将最新候选 `target-10k` 万表并发/重测与专项 MIP 划归 v0.45.1 Release Gate 必过项。仍未授权发布或变更客户环境。 |
 | 原版基线 | [原 Spec v1.0](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) §2.2 · [原 S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md) · 原跑次结论保留 |
 | 验收夹具 | [夹具](../qa/uat/suites/req0252-catalog-filter-and-cursor/fixtures.md) · lean 小批量自建，万表用 target-10k 复用已有卷，先 check |
 | 配对 Spec | [目录补修 Spec](../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) |
-| 验收 | [目录补修套件](../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md) · SC-01～12 · NOT RUN |
+| 验收 | [目录补修套件](../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md) · SC-01～12 · PASS WITH FINDINGS · [2026-12-30 全矩阵](../qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-30-agy-lean-matrix.md) |
 
 ## 目标
 
@@ -25,7 +25,7 @@
 ## 开工前置
 
 1. 复用[差异复核](../reviews/2026-12-29-req0252-catalog-contract-gap-review.md)与[专题前置](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#catalog-prereq)。按本次终审冻结的范围、页长、关键词匹配、游标失效恢复、旧角色资格及拒绝顺序复核目标基线。
-2. 终稿确权后仍须委托人另行授权开发，核对版本线和切版状态。当前没有实现或运行验收授权。不得依赖原版开发授权启动本计划。
+2. 终稿确权后仍须委托人另行授权开发，核对版本线和切版状态。本次增量已单独授权。
 3. 获授权后先保存基线原题和合法参数对照。若目标基线已满足某项，只补缺失证据。原词 keyword 的客户端拒绝不能作为合法 query 的回归断言。
 
 ## 实施顺序（获授权后）
@@ -35,7 +35,7 @@
 | 1 · 代理协议 | 核对 [注册表](../../webui/server/mcp/tool-registry.ts)、[声明投影](../../webui/server/mcp/tool-profile.ts)和[工具构造](../../webui/server/proxy/mcp-proxy.ts)。用真实 tools/list 声明校验候选请求，覆盖连接别名锁和控制键冲突。放宽声明不能单独交付 | SC-01～03、08 |
 | 2 · 目录与授权 | 以 [ACL](../../webui/server/proxy/acl.ts) 为可见性依据，对照同名跨连接、不可见、描述截断前命中、关闭缓存及空集。统一在描述分配前过滤，避免先截页再过滤。发现权不派生读权或查数权 | SC-02、04～05、08～09 |
 | 3 · 分页与缓存 | 核对[目录缓存](../../webui/server/proxy/catalog-cache.ts)的快照、调用主体和权限生效代次。先验证真实续页、重放、失效和撤权，再实现最小改动。复用既有容量与发送屏障。不得把请求原文和游标写入日志，不按页复制整库快照 | SC-06～09、11 |
-| 4 · 回归与交接 | 回归空参目录、旧客户端、指定来源直查和原始 Comate 任务。保留 [030-023](../specs/lucy-20261107-catalog-business-semantics-spec.md) 空参顺序。把匹配集及逐页证据交给 0357，不预改其展示顺序 | SC-01、10～12 |
+| 4 · 回归与交接 | 回归空参目录、旧客户端、指定来源直查和原始目录任务的双 CLI 重放。保留 [030-023](../specs/lucy-20261107-catalog-business-semantics-spec.md) 空参顺序。把匹配集及逐页证据交给 0357，不预改其展示顺序 | SC-01、10～12 |
 
 ## 实施可行性与约束
 

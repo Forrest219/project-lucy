@@ -1,8 +1,10 @@
 # UAT-SUITE-REQ0252-CATALOG-FILTER-AND-CURSOR
 
-REQ-0252 · MCP 目录补修 · 目标版本 v0.45.1 · [S2 独立终审](../../../../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md) · **NOT RUN**
+REQ-0252 · MCP 目录补修 · 目标版本 v0.45.1 · S5 · [S2 独立终审](../../../../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md) · **PASS WITH FINDINGS** · [最新全矩阵补验](runs/2026-12-30-agy-lean-matrix.md) · [前轮联验](runs/2026-12-30-codex-round2.md)
 
 [Spec](../../../../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) · [Plan](../../../../plans/lucy-20261229-catalog-filter-and-cursor-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
+
+本机宿主按[双 CLI 验收决定](../../../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#local-cli)执行，分别记录 Claude Code 和 Kimi CLI 的实测。保留原现场出处及历史结论。
 
 ## 前置与来源
 
@@ -13,7 +15,7 @@ REQ-0252 · MCP 目录补修 · 目标版本 v0.45.1 · [S2 独立终审](../../
 ## 顺序与证据
 
 1. 获授权且候选生效后先做 Day-0，取 SC-01、04、06、08、10 的首个正反例，5～10 分钟内先判定首笔可用性。通过后跑全套。每项均为必做，先保留基线首败，再运行同条件候选。
-2. 纯 MCP 严格客户端先取实际工具声明，再按声明校验并调用。Comate 另验原任务和预览，分别保留宿主是否发送、服务端是否执行、实际返回以及用户是否能继续。客户端拦截不记服务失败。合法参数未到达不得用绕开声明的调用补判成功。
+2. 纯 MCP 严格客户端先取实际工具声明，再按声明校验并调用。Claude Code 和 Kimi CLI 分别验证原任务和预览，分别保留宿主是否发送、服务端是否执行、实际返回以及用户是否能继续。客户端拦截不记服务失败。合法参数未到达不得用绕开声明的调用补判成功。
 3. 用同一提交、角色、快照与预算复测空参、兼容和撤权。对照组只改指定变量。记录每页有序标识、重复与缺失集合、截断、返回字节、工具次数、真实 MCP 与端到端耗时、超时、取消和恢复。
 4. `mip linked`。涉及共享目录缓存、授权和连续请求，须链接[受影响的 MIP 套件](../mcp-inquiry-performance/suite.md)及实际跑次。仅功能对照不能代替专项。遵守专项的现行暂停与恢复条件。
 
@@ -23,4 +25,4 @@ SC-01、03、08 的同一输入分两路留证。严格客户端使用实际声�
 
 ## 判定
 
-当前只登记，未创建跑次。执行时按[约定](../../CONVENTIONS.md#判定)新建 `runs/YYYY-MM-DD-<agent>-<short>.md`，记录构建、夹具、身份代次、SC 对应关系、原题与修正输入、逐项真值、审计、首败、复测、MIP 和清理。敏感值及真实游标均不入库。必做前置缺失记 BLOCKED，违约记 FAIL。全部满足后才可提交本项收口。不得继承原 S5 的 PASS WITH FINDINGS。
+本轮 `7e76df5b5` 已完成 SC-01～SC-10、SC-12 全矩阵及审计零泄露、局部 MCP 计时对照，2026-12-30 经委托人拍板方案 B 以 **PASS WITH FINDINGS** 收口功能合同（最新候选 `target-10k` 万表并发/重测与专项 [UAT-MIP](../mcp-inquiry-performance/suite.md) 正式跑次划归 v0.45.1 Release Gate 必过项，不替代发布取证）。执行新跑次时按[约定](../../CONVENTIONS.md#判定)新建 `runs/YYYY-MM-DD-<agent>-<short>.md`，敏感值及真实游标均不入库。历史原版 S5 及原套件结论独立保留。
