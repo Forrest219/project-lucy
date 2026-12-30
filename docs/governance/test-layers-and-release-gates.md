@@ -133,11 +133,11 @@ P1-58／59 首批入口：`RACS_WEB=http://127.0.0.1:<port> RACS_CONTAINER=lucy-
 
 CI runs fresh installs on Node 22 (`actions/setup-node@v4 node-version: 22`), and local verification should use the same baseline. After switching Node versions or inheriting a stale `webui/node_modules`, run `npm --prefix webui ci` once to rebuild native addons such as `better-sqlite3`; then `npm --prefix webui test` should pass without a custom `PATH`. This was reverified on 2026-06-29 with local Node `v22.22.2`.
 
-### 2.2 Trace 0.43 执行入口（2026-12-12 登记，2026-12-17 基础层交付）
+### 2.2 Trace 0.43 执行入口（历史专项归档，非新功能默认模板）
 
-以下入口的**基础 seed 层、真实入口探针与 Playwright 证据生成已实现**（`scripts/uat/atu-seed.mjs`、`scripts/uat/atu-browser-evidence.mjs`，单测见 `scripts/uat/__tests__/atu-seed.test.mjs`）；**真实矩阵执行仍需起隔离 compose 栈（`lucy-v043-trace`）并达 target-10k 规模档**，未跑绿前不得主张 PASS。源码/精确case集合/隔离基建/授权/独立oracle与退出码就绪后才能执行，缺一退出2。开发时将必要工具回归登记root-test-registry，不能先注册一个可空跑的PASS入口。
+> 注：本节记录 `v0.43` Trace 专项（IQC / IOR / ATU / QCF）的历史测试编排入口，夹具按 2026-12-18 裁决固定为 `scale` 档（不抬 `target-10k`）。普通新功能 Spec 默认走 `lean` 夹具档，不套用本节重型矩阵。
 
-| 拟交付命令 | 层级 / 责任 | 交付与失败规则 |
+| 专项命令 | 层级 / 责任 | 规则摘要 |
 |---|---|---|
 | `node scripts/uat/iqc-fixtures.mjs check/seed/oracle/cleanup --manifest <file> --out <dir>` | 隔离UAT基建；IQC | [fixtures](../qa/uat/suites/inquiry-question-capture/fixtures.md)；check只读，其他动作绑定本run隔离项目/卷。文件未交付不能当现有工具 |
 | `node scripts/uat/iqc-suite-runner.mjs --profile v043 --manifest <file> --expected <file> --case all --strict --out <dir>` | 纯MCP/真实宿主；IQC | 精确R0/01–12；0=所选必做全PASS，1=FAIL，2=缺前置/BLOCKED/SKIPPED/集合不全；宿主另由iqc-host-capture.mjs采真实日志 |

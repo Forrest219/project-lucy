@@ -17,6 +17,7 @@ import {
   collectRoadmapViolations,
   collectStaleStatusViolations,
   collectStatusVocabViolations,
+  formatReport,
   inventoryPrimarySpecRels,
   inventoryStagePrefix,
   lintSingleFile,
@@ -662,16 +663,36 @@ test("REQ-0165：部分状态属于单一元素状态，待执行浏览器计划
   assertFail(check(spec, plan.replace("、E14", "")), /E14/);
 });
 
-test("SC-11 / SC-12：治理句子写进 DEVELOPMENT.md 和台账 README", () => {
+test("SC-11 / SC-12：治理句子写进 spec-and-ledger-governance.md（SOT）和台账 README，DEVELOPMENT.md 保持短指针", () => {
+  const sot = readFileSync(new URL("../docs/governance/spec-and-ledger-governance.md", import.meta.url), "utf8");
+  assert.match(sot, /其他说法不取消跳过/);
+  assert.match(sot, /这一步不是 lint/);
+  assert.match(sot, /六问只适用于触发且没有有效豁免的 Spec/);
+  assert.match(sot, /恰好覆盖/);
+  assert.match(sot, /不在本轮补清单/);
   const dev = readFileSync(new URL("../docs/governance/DEVELOPMENT.md", import.meta.url), "utf8");
-  assert.match(dev, /其他说法不取消跳过/);
-  assert.match(dev, /这一步不是 lint/);
-  assert.match(dev, /六问只适用于触发且没有有效豁免的 Spec/);
-  assert.match(dev, /恰好覆盖/);
-  assert.match(dev, /不在本轮补清单/);
+  assert.match(dev, /spec-and-ledger-governance\.md#交互合同/);
   const ledger = readFileSync(new URL("../docs/ui-ux-feedback/README.md", import.meta.url), "utf8");
   assert.match(ledger, /没有修复时不得写成 Fixed/);
   assert.match(ledger, /记号不代替复核/);
+});
+
+test("formatReport：全量扫描默认折叠存量 ARCH-ALIGN 提示，单文件或 verboseAdvisories 展开明细", () => {
+  const sample = {
+    blocking: [],
+    warnings: [],
+    stale: [],
+    baseline: { entries: [] },
+    scanned: 100,
+    advisories: [{ file: "docs/specs/demo.md", rule: "arch-align", message: "缺架构对齐" }]
+  };
+  const folded = formatReport(sample);
+  assert.match(folded, /共 1 项存量，默认折叠/);
+  assert.doesNotMatch(folded, /docs\/specs\/demo\.md/);
+  const expanded = formatReport(sample, { verboseAdvisories: true });
+  assert.match(expanded, /docs\/specs\/demo\.md \[arch-align\]/);
+  const singleFile = formatReport({ ...sample, scanned: 1 });
+  assert.match(singleFile, /docs\/specs\/demo\.md \[arch-align\]/);
 });
 
 test("SC-14：生产 grandfather 名单内的现行 Spec 不因交互合同失败", () => {

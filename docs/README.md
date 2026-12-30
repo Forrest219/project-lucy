@@ -2,6 +2,7 @@
 
 客户镜像与离线交付：[统一出包 SOP](runbooks/lucy-customer-image-delivery-sop.md) · [逐批执行清单](runbooks/lucy-customer-image-delivery-checklist.md) · [自动化入口](../scripts/release/delivery.py)。
 
+- [可扩展运行时拓扑与进程角色架构实施 Spec](specs/lucy-20261230-scalable-runtime-topology-spec.md) · REQ-0367（P0 架构底座，跨版本 Wave 0–3）· S1｜v0.1-draft 套件起草完成，已完成三总纲[交叉核对](reviews/2026-12-30-req0367-topology-master-cross-review.md)与 [ADJ-015–018](governance/arch-decisions.md)，待 S2 独立终审，未获开发授权。[拓扑总纲](design/design-2026-12-30-scalable-runtime-topology-architecture-spec.md) · [Plan](plans/lucy-20261230-scalable-runtime-topology-plan.md) · [UAT](qa/uat/suites/req0367-scalable-runtime-topology/suite.md)（NOT RUN）
 - [v0.45.1 六项统一范围](releases/v0.45.1-scope.md#decision) · [作者、目录与问答联验](design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#author-joint) · 待开线
 - REQ-0360 · 目标版本 v0.45.1 · [语义作者离线质量合同](specs/lucy-20261229-author-quality-spec.md) · [计划](plans/lucy-20261229-author-quality-plan.md)
 - [Agent 自主问数专题方案](design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md) · REQ-0252 目录补修及 REQ-0356～0359 · [目标版本 v0.45.1](releases/v0.45.1-scope.md) · [五项联合复核](reviews/2026-12-29-agent-inquiry-v0451-joint-review.md) · [开发顺序](design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#sequence) · [联合验收](design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#joint-uat)。0356～0359 已完成 [S2 终审](reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md)，未授权开发。
