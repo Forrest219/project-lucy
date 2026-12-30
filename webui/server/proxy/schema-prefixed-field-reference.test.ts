@@ -77,15 +77,71 @@ describe("normalizeSchemaPrefixedFieldRefs (REQ-0263)", () => {
     expect(fourPart.unresolvable).toBe(true);
   });
 
-  it("leaves aggregate queries with unresolvable prefixes untouched for upstream handling", async () => {
+  it("marks aggregate queries with unresolvable prefixes as unresolvable instead of silent passthrough (REQ-0372 G2)", async () => {
     const args = {
       connectionId: CONNECTION,
       measures: ["app_user_tail_dau_new_i_d.dau"],
       dimensions: [{ field: "dw.app_user_tail_dau_new_i_d.platform" }]
     };
     const result = await normalizeSchemaPrefixedFieldRefs(args, CONNECTION, { sourceMap: MAP });
-    expect(result.unresolvable).toBe(false);
+    expect(result.unresolvable).toBe(true);
+    expect(result.normalizedCount).toBe(0);
+    expect(result.rewrittenRefCount).toBe(0);
     expect(result.args).toBe(args);
+  });
+
+  it("REQ-0372 SC-02: rewrites BETWEEN, compound AND/OR/parens string filters, leading whitespace, measures & expr while preserving literals/escapes/comments/numbers", async () => {
+    const mapWithDm = sourceMap([
+      entry("dm", "dm_uid_info_i_d", "dm.dm_uid_info_i_d")
+    ]);
+    const result = await normalizeSchemaPrefixedFieldRefs({
+      connectionId: CONNECTION,
+      measures: [
+        "dm.dm_uid_info_i_d.cn_spend_yuan",
+        { expr: "count(dm.dm_uid_info_i_d.uid) + 0", name: "u_cnt" }
+      ],
+      filters: [
+        "  (dm.dm_uid_info_i_d.dt BETWEEN '2026-12-23' AND '2026-12-29') AND dm.dm_uid_info_i_d.tag != 'other_schema.other_table.x' AND dm.dm_uid_info_i_d.note != 'abc\\\\' AND dm.dm_uid_info_i_d.score > 1e3 /* bad.src.col */",
+        { or: ["dm.dm_uid_info_i_d.flag IS NOT NULL", { field: "dm.dm_uid_info_i_d.channel", op: "=", value: "app" }] }
+      ]
+    }, CONNECTION, { sourceMap: mapWithDm });
+
+    expect(result.unresolvable).toBe(false);
+    expect(result.rewrittenRefCount).toBe(8);
+    expect(result.args.measures).toEqual([
+      "dm_uid_info_i_d.cn_spend_yuan",
+      { expr: "count(dm_uid_info_i_d.uid) + 0", name: "u_cnt" }
+    ]);
+    expect(result.args.filters).toEqual([
+      "  (dm_uid_info_i_d.dt BETWEEN '2026-12-23' AND '2026-12-29') AND dm_uid_info_i_d.tag != 'other_schema.other_table.x' AND dm_uid_info_i_d.note != 'abc\\\\' AND dm_uid_info_i_d.score > 1e3 /* bad.src.col */",
+      { or: ["dm_uid_info_i_d.flag IS NOT NULL", { field: "dm_uid_info_i_d.channel", op: "=", value: "app" }] }
+    ]);
+  });
+
+  it("REQ-0372 SC-02/SC-03: does not misparse scientific notation 1e3.a.b or function calls, and rejects bad 3/4-part refs in measures/filters", async () => {
+    const mapWithDm = sourceMap([
+      entry("dm", "dm_uid_info_i_d", "dm.dm_uid_info_i_d")
+    ]);
+    const safeSci = await normalizeSchemaPrefixedFieldRefs({
+      connectionId: CONNECTION,
+      filters: "dm.dm_uid_info_i_d.val > 1e3.a.b AND db.schema.custom_fn(dm.dm_uid_info_i_d.dt) = '2026-12-30'"
+    }, CONNECTION, { sourceMap: mapWithDm });
+    expect(safeSci.unresolvable).toBe(false);
+    expect(safeSci.args.filters).toBe(
+      "dm_uid_info_i_d.val > 1e3.a.b AND db.schema.custom_fn(dm_uid_info_i_d.dt) = '2026-12-30'"
+    );
+
+    const badMeasure = await normalizeSchemaPrefixedFieldRefs({
+      connectionId: CONNECTION,
+      measures: ["wrong_schema.dm_uid_info_i_d.cn_spend_yuan"]
+    }, CONNECTION, { sourceMap: mapWithDm });
+    expect(badMeasure.unresolvable).toBe(true);
+
+    const badFourPart = await normalizeSchemaPrefixedFieldRefs({
+      connectionId: CONNECTION,
+      measures: [{ expr: "sum(cat.dm.dm_uid_info_i_d.cn_spend_yuan)", name: "s" }]
+    }, CONNECTION, { sourceMap: mapWithDm });
+    expect(badFourPart.unresolvable).toBe(true);
   });
 
   it("passes through plain two-part refs without change and detects formed detail queries", async () => {

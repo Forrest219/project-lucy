@@ -3,6 +3,15 @@
   "purpose": "验收面登记表（CONVENTIONS.md「升级验收底线（强制）」机检 SOT）。faces＝该套件主张收口必须覆盖的验证面：webui（真实前台浏览器）、mcp（MCP 面，PASS 时按风险登记 local 局部计时、linked 专项关联或 exempt 免测）、api。tier＝strict（0.35 起新套件，违规即 FAIL）／legacy（0.30 及以前存量套件，违规只告警，待整改翻 strict）。维护规则：新套件登记 INDEX 时必须同步登记本表；faces 升级（如补浏览器臂）后同步改本表并把 tier 定为 strict。",
   "owner": "docs/qa/uat/CONVENTIONS.md「升级验收底线（强制）」",
   "suites": {
+    "UAT-SUITE-REQ0372-STRING-FILTER-PREFIX-AND-BETWEEN": {
+      "dir": "req0372-string-filter-prefix-and-between",
+      "faces": ["mcp"],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "REQ-0372 属指标规范来源输出、过滤前缀词法规范化、op=between 展开与上游错误留痕局部契约修复，不改共享缓存、并发调度或执行引擎；同栈同身份记录真实 MCP 耗时、拒绝与合法恢复对照，若实改触及权限热路径则升级专项 MIP。"
+      }
+    },
     "UAT-SUITE-REQ0363-SEMANTIC-SOURCE-RECOVERY": {
       "dir": "req0363-semantic-source-recovery",
       "faces": ["webui", "api", "mcp"],

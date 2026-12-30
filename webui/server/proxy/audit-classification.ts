@@ -481,7 +481,9 @@ export const VALIDATION_REASONS = new Set([
   "granularity_type_mismatch",
   "invalid_measure_field",
   "invalid_dimension_field",
-  "measures_expr_subquery_forbidden"
+  "measures_expr_subquery_forbidden",
+  // REQ-0372 — deterministic string-filter compile error classified via strict allowlist.
+  "upstream_filter_compile_error"
 ]);
 
 export const SCHEMA_FAILURE_REASONS = new Set([

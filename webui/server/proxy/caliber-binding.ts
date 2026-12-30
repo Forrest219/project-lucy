@@ -405,7 +405,8 @@ export function requestedFilterFields(
 
 function collectFilterFields(
   value: unknown,
-  boundKey?: CanonicalSourceKey
+  boundKey?: CanonicalSourceKey,
+  depth = 1
 ): { ok: true; keys: string[] } | { ok: false; reason: string } {
   const normalize = (key: string) => boundKey
     ? normalizeCaliberFieldKeyForSource(key, boundKey)
@@ -418,7 +419,7 @@ function collectFilterFields(
   if (Array.isArray(value)) {
     const keys: string[] = [];
     for (const item of value) {
-      const nested = collectFilterFields(item);
+      const nested = collectFilterFields(item, boundKey, depth);
       if (!nested.ok) return nested;
       keys.push(...nested.keys);
     }
@@ -426,6 +427,21 @@ function collectFilterFields(
   }
   const record = asRecord(value);
   if (!record) return { ok: false, reason: "filter_unparseable" };
+  // REQ-0372 M2: support structured { and } / { or } groups (including between-expanded
+  // branches) without weakening string-filter parsing.
+  const hasAnd = Object.prototype.hasOwnProperty.call(record, "and");
+  const hasOr = Object.prototype.hasOwnProperty.call(record, "or");
+  if (hasAnd || hasOr) {
+    if (hasAnd && hasOr) return { ok: false, reason: "filter_unparseable" };
+    if (Object.keys(record).length !== 1 || depth > 12) {
+      return { ok: false, reason: "filter_unparseable" };
+    }
+    const children = record[hasOr ? "or" : "and"];
+    if (!Array.isArray(children) || children.length === 0) {
+      return { ok: false, reason: "filter_unparseable" };
+    }
+    return collectFilterFields(children, boundKey, depth + 1);
+  }
   const field = typeof record.field === "string" ? record.field : null;
   if (!field || field.trim().length === 0) return { ok: false, reason: "filter_field_missing" };
   return { ok: true, keys: [normalize(field)] };
