@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import Database from "better-sqlite3";
+import { withAuditWriter } from "../audit/write-admission.js";
 import { createReadStream, mkdirSync, readFileSync } from "node:fs";
 import { unlink } from "node:fs/promises";
 import { Readable } from "node:stream";
@@ -1369,7 +1370,10 @@ export function insertConfigChangeRow(
     error_reason: input.errorReason ? redactAuditText(input.errorReason) : null,
     delegated_from: input.delegatedFrom ?? null
   });
-  if (typeof result.lastInsertRowid === "number" && result.lastInsertRowid > 0) return result.lastInsertRowid;
+  // ON CONFLICT DO NOTHING leaves the previous insert's rowid on this connection.
+  if (result.changes && typeof result.lastInsertRowid === "number" && result.lastInsertRowid > 0) {
+    return result.lastInsertRowid;
+  }
   const existing = database.prepare(
     "SELECT id FROM config_change_log WHERE idempotency_key = ? LIMIT 1"
   ).get(stableIdempotencyKey) as { id: number } | undefined;
@@ -1384,9 +1388,9 @@ export async function recordConfigChange(input: ConfigChangeInput): Promise<numb
   if ((input.diff?.length ?? 0) >= 64 * 1024) {
     const diff = await redactAuditDiffAsync(input.diff!);
     await yieldToEventLoop();
-    return insertConfigChangeRow(database, { ...input, diff }, { diffAlreadyRedacted: true });
+    return withAuditWriter(database, () => insertConfigChangeRow(database, { ...input, diff }, { diffAlreadyRedacted: true }));
   }
-  return insertConfigChangeRow(database, input);
+  return withAuditWriter(database, () => insertConfigChangeRow(database, input));
 }
 
 export type ConfigChangeStatusInput = {
@@ -1442,10 +1446,9 @@ export async function updateConfigChangeStatus(input: ConfigChangeStatusInput): 
   if ((input.diff?.length ?? 0) >= 64 * 1024) {
     const diff = await redactAuditDiffAsync(input.diff!);
     await yieldToEventLoop();
-    updateConfigChangeRow(database, { ...input, diff }, { diffAlreadyRedacted: true });
-    return;
+    return withAuditWriter(database, () => updateConfigChangeRow(database, { ...input, diff }, { diffAlreadyRedacted: true }));
   }
-  updateConfigChangeRow(database, input);
+  return withAuditWriter(database, () => updateConfigChangeRow(database, input));
 }
 
 /**
