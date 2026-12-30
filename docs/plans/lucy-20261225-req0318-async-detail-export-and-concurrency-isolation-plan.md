@@ -12,13 +12,14 @@
 | 对应 Spec | [REQ-0318 Spec](../specs/lucy-20261225-req0318-async-detail-export-and-concurrency-isolation-spec.md) |
 | 对应 Backlog | [REQ-0318](../backlog/entries/REQ-0318-async-detail-export-and-concurrency-isolation.md) |
 | 验收 | [`UAT-SUITE-REQ0318-ASYNC-DETAIL-EXPORT`](../qa/uat/suites/req0318-async-detail-export/suite.md) + 导出流式压测、压缩协商单测、双泳道隔离压测与受影响场景 [UAT-MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md)（接入 `REQ-0317` 进程连续性门禁与 `lint:uat-anti-greenwash`） |
-| 目标版本 | `v0.46.0`（P1） |
+| 目标版本 | — |
+| 排期说明 | P1，0.47～0.48 评估，具体版本待定 |
 | 独立终审 | [S2 独立终审记录](../reviews/2026-12-25-req0316-0319-0318-s2-final-review.md) |
 | 更新日期 | 2026-12-25 |
 
 ## 目标
 
-面向 `v0.46.0`，在已完成 `v0.44.3` 运行时止血（`REQ-0316`）与 `v0.45.0` 热重载无损治理（`REQ-0319`）的基础上，补齐重负载长尾保护：
+在已完成 `v0.44.3` 运行时止血（`REQ-0316`）与 `v0.45.0` 热重载无损治理（`REQ-0319`）的基础上，补齐重负载长尾保护：
 1. 落地大明细异步导出通道（`queued → running → ready/failed/expired`），支持流式 CSV/JSONL 写出、令牌级鉴权下载（跨令牌 `403`）、TTL 自动清理与启动期孤儿文件清理。
 2. 落地非 SSE 响应的 `br` / `gzip` 流式协商压缩中间件（复用 `REQ-0316` `onResponseCleanup` 防止监听器泄漏）。
 3. 落地令牌级 `interactive` / `batch` 双泳道并发隔离调度器，超限统一返回带 `Retry-After` 的 `429`（与 `REQ-0319` 的 `503` 及 `REQ-0317` 验证的 `/api/admin/audit` `503 AUDIT_QUERY_BUSY` 严格解耦）。

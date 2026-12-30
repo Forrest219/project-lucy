@@ -44,7 +44,7 @@
 - **明确排除（已拆出至独立 REQ / Roadmap）**：
   - UAT 防 503 洗绿与进程连续性硬门禁 → 见 `REQ-0317`（`ed58e5f6`，S2 工程门禁，本条 UAT 须接入其连续性门禁与静态防回潮检查）。
   - `EXECUTION_RUNTIME_RELOADING` / `SERVICE_DRAINING` `503` 无损重载与会话自愈 → 见 [REQ-0319](REQ-0319-reload-zero-disruption-and-session-resilience.md)（`v0.45.0`）。
-  - 大明细异步导出、响应压缩与令牌级并发隔离 → 见 [REQ-0318](REQ-0318-async-detail-export-and-concurrency-isolation.md)（`v0.46.0`）。
+  - 大明细异步导出、响应压缩与令牌级并发隔离 → 见 [REQ-0318](REQ-0318-async-detail-export-and-concurrency-isolation.md)（0.47～0.48 评估）。
   - K8s/Helm 探针漂移（`/api/health` → `/api/livez` + `/api/readyz`）与 `initContainers` 版本对齐 → 见 [现场故障修复总纲](../../roadmap/lucy-20261225-field-gap-remediation-program.md)。
 
 ## 预期收益

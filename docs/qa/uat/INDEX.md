@@ -1,6 +1,6 @@
 # UAT 套件总表（测试台 SOT）
 
-[v0.45.1 已批准增补范围](../../backlog/README.md#p0-0451) · 原六项、0363 与四项 P0 合计 11 项，0318 留在 0.46.0。
+[v0.45.1 已批准增补范围](../../backlog/README.md#p0-0451) · 原六项、0363 与四项 P0 合计 11 项，0318 已顺延至 0.47～0.48 评估。
 
 > 规则：[`docs/governance/DEVELOPMENT.md`](../../governance/DEVELOPMENT.md)「端到端三台账」。勾连总账：[`docs/governance/e2e-ledger.md`](../../governance/e2e-ledger.md)。本文件是 **UAT 结果唯一真实来源**；不改写 Spec 合同状态。约定见 [`CONVENTIONS.md`](CONVENTIONS.md)。
 
