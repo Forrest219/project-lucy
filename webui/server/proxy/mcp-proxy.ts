@@ -8584,7 +8584,8 @@ async function writeLucySemanticResponse(
         : isPlainRecord(postScrub.error)
           ? postScrub.error
           : null;
-      if (carrier) {
+      // Preserve non-object scalar/array `carrier.data` (REQ-0236/REQ-0259) without overwriting its type.
+      if (carrier && (carrier.data === undefined || isPlainRecord(carrier.data))) {
         const dataRec = isPlainRecord(carrier.data) ? carrier.data : {};
         const fb = isPlainRecord(dataRec.feedback) ? dataRec.feedback : null;
         const derivedCategory = typeof fb?.category === "string"

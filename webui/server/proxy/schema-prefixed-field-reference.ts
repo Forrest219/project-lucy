@@ -23,6 +23,9 @@ export type SchemaPrefixedFieldRefNormalization = {
 };
 
 const IDENTIFIER_PART = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+// 权威 sourceMap 中允许带连字符的 schema 名（如 `probe-orders`、`mysql-aliyun`），
+// 仅用于 segments[0] 且仍须与权威 sourceMap 的 canonical schema 完全一致。
+const SCHEMA_PART = /^[A-Za-z_$][A-Za-z0-9_$-]*$/;
 
 function splitLastDot(field: string): { source: string; column: string } | null {
   const trimmed = field.trim();
@@ -51,7 +54,11 @@ function makeRewriter(
     if (!parts.source.includes(".")) return { rewritten: null, unresolvable: false };
     const segments = parts.source.split(".");
     // 仅支持 schema.table 两段前缀；catalog.schema.table.column 形状不放宽。
-    if (segments.length !== 2 || segments.some((part) => !IDENTIFIER_PART.test(part))) {
+    if (
+      segments.length !== 2 ||
+      !SCHEMA_PART.test(segments[0]!) ||
+      !IDENTIFIER_PART.test(segments[1]!)
+    ) {
       return { rewritten: null, unresolvable: true };
     }
     const [schemaPrefix, tableName] = segments;
