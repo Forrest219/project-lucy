@@ -323,11 +323,12 @@ async function reconcileCatalogEpoch(
  */
 async function buildCatalogPayload(
   identity: Identity,
-  options: { signal?: AbortSignal; timings?: Record<string, number> },
+  options: { channel?: "canonical" | "lucy_catalog"; signal?: AbortSignal; timings?: Record<string, number> },
   semanticLayerRoot: string,
   startEpoch: number
 ): Promise<{ payload: CatalogPayload; validEpoch: number | null }> {
   const base = await lucyCatalog(identity, {
+    channel: options.channel ?? "lucy_catalog",
     enrichDescriptions: false,
     signal: options.signal,
     timings: options.timings
@@ -408,7 +409,8 @@ function sharedCatalogBuild(
   l2Key: string,
   filterHash: string,
   semanticLayerRoot: string,
-  timings: Record<string, number> | undefined
+  timings: Record<string, number> | undefined,
+  channel?: "canonical" | "lucy_catalog"
 ): InflightBuild {
   const startEpoch = getCatalogEpoch();
   const startPermissionGeneration = getPermissionGeneration();
@@ -428,7 +430,7 @@ function sharedCatalogBuild(
   void (async () => {
     await catalogCacheTestHooks.beforeBuild?.();
     countEntryPerf("catalogPayloadBuilds");
-    const { payload, validEpoch } = await buildCatalogPayload(identity, { timings }, semanticLayerRoot, startEpoch);
+    const { payload, validEpoch } = await buildCatalogPayload(identity, { timings, channel }, semanticLayerRoot, startEpoch);
     await catalogCacheTestHooks.afterBuild?.();
     if (
       validEpoch !== null &&
@@ -485,10 +487,11 @@ export function catalogBuildSubscribersForTests(): number[] {
 
 export async function cachedLucyCatalog(
   identity: Identity,
-  options: { signal?: AbortSignal; timings?: Record<string, number>; filter?: unknown } = {}
+  options: { channel?: "canonical" | "lucy_catalog"; signal?: AbortSignal; timings?: Record<string, number>; filter?: unknown } = {}
 ): Promise<CatalogPayload> {
   if (catalogCacheDisabled()) {
     return lucyCatalog(identity, {
+      channel: options.channel ?? "lucy_catalog",
       signal: options.signal,
       timings: options.timings
     });
@@ -496,7 +499,7 @@ export async function cachedLucyCatalog(
   options.signal?.throwIfAborted();
   syncEpochs();
   const paths = await loadContentPaths();
-  const filterHash = createHash("sha256").update(JSON.stringify(options.filter ?? null)).digest("hex");
+  const filterHash = createHash("sha256").update(JSON.stringify([options.channel ?? "lucy_catalog", options.filter ?? null])).digest("hex");
   const l2Key = l2KeyOf(getCatalogEpoch(), getPermissionGeneration(), identity.userId, filterHash);
   const hit = l2Get(l2Key);
   if (hit !== undefined) {
@@ -510,6 +513,6 @@ export async function cachedLucyCatalog(
   const buildKey = l2KeyOf(getCatalogEpoch(), getPermissionGeneration(), identity.userId, filterHash);
   options.signal?.throwIfAborted();
   const build = l2Inflight.get(buildKey)
-    ?? sharedCatalogBuild(identity, buildKey, filterHash, paths.semanticLayer, options.timings);
+    ?? sharedCatalogBuild(identity, buildKey, filterHash, paths.semanticLayer, options.timings, options.channel);
   return subscribe(build, options.signal);
 }

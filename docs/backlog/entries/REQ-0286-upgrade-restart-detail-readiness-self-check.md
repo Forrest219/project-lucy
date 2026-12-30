@@ -6,10 +6,10 @@
 | 稳定 ID | `REQ-0286` |
 | 类型 | 事故修复 |
 | 优先级 | P0 · 升级阻断 |
-| 阶段 | S4.1｜v1.3 代码已交付，待同一候选整套验收 |
+| 阶段 | S5｜v1.3 功能合同已收口（隔离 Docker lean + 真实前台 Chrome + mip local PASS WITH FINDINGS；≠ 可上线） |
 | 目标版本 | [v0.45.1 增补](../README.md#p0-0451) |
 | 授权边界 | 2026-12-30 委托人批准纳入 v0.45.1 并定稿。本轮开发授权已获得，含代码修复、验证与 CI，按实测逐项推进至 S5。未授权出包或生产部署。 |
-| 本次合同 | LUCY-027 · [Spec](../../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) · [Plan](../../plans/lucy-20261218-upgrade-restart-detail-readiness-self-check-plan.md) · [UAT](../../qa/uat/suites/upgrade-restart-detail-readiness/suite.md) · [终审](../../reviews/2026-12-30-v0451-contract-review.md) |
+| 本次合同 | LUCY-027 · [Spec](../../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) · [Plan](../../plans/lucy-20261218-upgrade-restart-detail-readiness-self-check-plan.md) · [UAT](../../qa/uat/suites/upgrade-restart-detail-readiness/suite.md) · [v1.3 跑次](../../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-30-req0286-v13-s5/report.md) · [S5 收口](../../reviews/2026-12-30-req0286-v13-s5-closure.md) · [终审](../../reviews/2026-12-30-v0451-contract-review.md) |
 | 历史判定 | v1.2 · v0.44.1 · S5，原 URD-R0、01～10 PASS，历史浏览器及复测报告保留 |
 
 ## 来源与背景

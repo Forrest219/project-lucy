@@ -4,9 +4,14 @@
 |---|---|
 | 文档名称 | Lucy Product Docs Index |
 | 文档类型 | Product Docs Index |
-| 版本 | v0.9 |
+| 版本 | v0.10 |
 | 撰写日期 | 2026-06-22；2026-07-06 v0.3；2026-07-24 v0.4（新增 WebUI 模块设计规范索引）；2026-07-26 v0.5（新增 WebUI 部署/连接体验升级 spec）；2026-09-29 v0.6（索引 Agent Live Report 设计）；2026-10-21 v0.7（索引 MCP Session 400 升级动作单与客户环境取证验收）；2026-10-23 v0.8（同步愿景 v1.6 定位引用与 §1.2 差异化主张）；2026-10-23 v0.9（索引发版列车流程 `docs/runbooks/lucy-release-train-workflow.md`） |
-| 适用范围 | 客户交付文档、管理员文档、用户文档、Agent 接入文档 |
+| 最近更新 | 2026-12-28 v0.10 增加用户故事与产品迭代入口 |
+| 适用范围 | 产品评审、客户交付文档、管理员文档、用户文档、Agent 接入文档 |
+
+## 产品迭代与用户价值
+
+从[用户故事库](../stories/README.md)进入，结合[用户画像](user-personas.md)和[问题验证](spec-and-ledger-governance.md#problem-validation)判断投入。首例为 [LUS-001 从一次问数到每天复用](../stories/LUS-001-query-to-daily-analysis.md)。
 
 ## 1. Customer-Facing Guides
 
@@ -17,6 +22,7 @@ Lucy 面向企业 Data-for-AI，把数据与业务口径编译为模型无关的
 | Source | Purpose |
 |---|---|
 | `docs/governance/vision.md` | 产品愿景与长期定位（含平台数据飞轮） |
+| [应用托管用户故事](../stories/LUS-005-agent-app-hosting.md) · [路线图](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md) | [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [应用托管决策 v0.3](../design/design-2026-12-30-agent-app-hosting-decisions.md)，共用托管能力，保留 Live Report 与 0304 原合同 |
 | `docs/design/design-agent-live-report.md` | Agent Live Report 技术架构、演进与用户故事（v1.5；当前不拆 Spec / WO） |
 | `docs/governance/project-overview.md` | 当前能力边界、目录索引和交付状态 |
 | `docs/specs/lucy-platform-goal-checklist.md` | 产品化验收目标和边界 |

@@ -4,16 +4,25 @@
 |---|---|
 | 目标版本 | v0.45.1 |
 | 发布范围 | 2026-12-29 委托人指定 REQ-0356、REQ-0357、REQ-0358、REQ-0359 以本版为发布目标。另将 REQ-0252 的三项目录补修纳入[本版范围单](../releases/v0.45.1-scope.md)，其余原版条款不迁入。与 REQ-0360 一并纳入[版本联验](#author-joint)，原五项终审仍按原范围解释。 |
-| 日期与效力 | 2026-12-29 · 0356～0359 均已通过[专题独立终审](../reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md)，进入 S2。0252 目录补修另经[独立终审](../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md)进入 S2，保留原 S5。V0 仍待实测。本版均未授权开发或运行验收。 |
+| 日期与效力 | 2026-12-29 · 0356～0359 均已通过[专题独立终审](../reviews/2026-12-29-agent-inquiry-v0451-s2-independent-review.md)，0252 目录补修另经[独立终审](../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md)（保留原 S5）。2026-12-29 委托人批准按 v0.45.1 统一范围启动隔离开发与联合验收，未授权发布或变更客户环境。各项现行阶段以各 Spec 头部与[测试台](../qa/uat/INDEX.md)为唯一事实源。 |
 | 联合复核 | [五项复核记录](../reviews/2026-12-29-agent-inquiry-v0451-joint-review.md) · [授权后的开发顺序](#sequence) · [联合验收计划](#joint-uat) |
 | 需求入口 | [常青需求池](../backlog/README.md) · [REQ-0252 目录](../backlog/entries/REQ-0252-mcp-tool-registry-and-compatibility.md) · [REQ-0357 来源](../backlog/entries/REQ-0357-business-source-discovery.md) · [REQ-0359 值](../backlog/entries/REQ-0359-dimension-value-discovery.md) · [REQ-0356 空结果](../backlog/entries/REQ-0356-empty-result-field-guidance.md) · [REQ-0358 非空结果](../backlog/entries/REQ-0358-nonempty-result-coverage.md) |
 | 适用域 | 消费侧外部 Agent、纯 MCP 问数，涉及产品取舍及已有工具的声明、授权和回执。无 WebUI、导航或部署改动。 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–4 · [MCP 总纲](design-2026-12-11-mcp-capability-architecture-spec.md) §6.1–6.5 · [权限总纲](design-2026-12-12-permission-authorization-architecture-spec.md) §4–6、§8 |
 | 架构对齐 | AR-01、02、03、05、06，AUTH-02～06、08。保留既有工具、执行预算、审计、权限与错误语义。无新增工具或写事务提案。 |
 
+<a id="local-cli"></a>
+## 本机宿主验收决定
+
+2026-12-30 委托人批准 v0.45.1 按批推进。本机 Agent 仅验 Claude Code 和 Kimi CLI，两端独立完成宿主用例。取消 Comate、KSCC、KSXC 的本机安装、重放和通过要求。历史客户端只标识任务出处与原跑次，保留首败和复验结论。
+
+- 在同一候选、身份、快照及预算下，两个 CLI 分别执行目录原任务、LUCY-055 和 LUCY-056。区分原配置、新语义、新语义加 Wiki 与业务 Skill 三组。独立开始会话，追问沿用会话，按首答、提示后恢复、最终回答分开记录。分别列出 15 次调用观察窗内及最终表现。
+- 保留纯 MCP 严格声明及授权对照。记录实际发送、完整回包、CLI 可见内容、续读、截断、断连和恢复。模拟预览单列，不冒充实测。记录模型、调用、空查、响应字节、工具与端到端耗时。两端分别判定，缺证保留阻塞。
+- 0252 与追加项 [0363](../backlog/entries/REQ-0363-semantic-source-recovery.md#lucy-057) 仍需各自受影响的性能专项。0356～0359 按实际差异复核局部对照范围。0363 浏览器与 API 分列计时。作者工程增量、五项问数、事故修复和版本取证分别判定。
+
 ## v0.45.1 Spec 套件
 
-五份合同分别验收。测试台均为 [NOT RUN](../qa/uat/INDEX.md)。验证编号对应第 6 节。V0 按各项实际依赖核对，[目录筛选与游标缺口](#catalog-prereq)只阻断 0357 的定向发现。先核对目标覆盖风险，再分别验证发现、消歧和空查恢复。
+五份合同分别验收，现行阶段与跑次以各 Spec 头部和[测试台](../qa/uat/INDEX.md)为准。验证编号对应第 6 节。V0 按各项实际依赖核对，[目录筛选与游标缺口](#catalog-prereq)只阻断 0357 的定向发现。先核对目标覆盖风险，再分别验证发现、消歧和空查恢复。
 
 | 编号 | 合同 | 文档 | 验证 |
 |---|---|---|---|

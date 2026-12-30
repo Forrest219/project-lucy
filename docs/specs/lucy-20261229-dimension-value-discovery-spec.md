@@ -3,7 +3,8 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能合同 Spec / v1.0 |
-| 阶段 | S2 |
+| 本机宿主 | Claude Code 和 Kimi CLI 分别验收，保留纯 MCP 对照 |
+| 阶段 | S5 |
 | 稳定 ID | `REQ-0359` |
 | 台账号 | 无 |
 | 验收夹具 | [lean](../qa/uat/suites/req0359-dimension-value-discovery/fixtures.md) · 复用已有具名卷，小批量自建隔离数据 |
@@ -13,10 +14,10 @@
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–4 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4–6、§8 |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AR-02 · AR-05 · AUTH-02 · AUTH-03 · AUTH-04 · AUTH-06 · AUTH-08 |
-| 状态 | S2｜终稿已确权，设计冻结，待开发授权 |
-| 授权边界 | 2026-12-29 委托人指定 v0.45.1 为发布目标，已完成专题独立终审。未授权开发或运行验收。 |
+| 状态 | S5｜委托人复核撤销 SC-09 主 FAIL 并明示接受剩余缺口为 accepted gaps，功能合同已收口 |
+| 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收；2026-12-30 委托人复核撤销 SC-09 未知续页主 FAIL 并明示接受剩余合成缺口为 accepted gaps、批准判 PASS WITH GAP。仅限功能合同收口，未授权发布或变更客户环境。 |
 | 配对 Plan | [Plan](../plans/lucy-20261229-dimension-value-discovery-plan.md) |
-| 测试台 | [UAT](../qa/uat/suites/req0359-dimension-value-discovery/suite.md) · NOT RUN |
+| 测试台 | [UAT](../qa/uat/suites/req0359-dimension-value-discovery/suite.md) · PASS WITH GAP · [跑次](../qa/uat/suites/req0359-dimension-value-discovery/runs/2026-12-30-codex-round3.md) · [复核裁定](../reviews/2026-12-30-req0359-r3-re-adjudication.md) |
 | 专题 | [专题分工](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r359) · [联合验证 V2](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) · [KSCC 原任务](../backlog/entries/REQ-0223-data-qa-regression-gate.md#lucy-056) |
 
 ## 闭口层级
@@ -41,7 +42,7 @@ KSCC 三次单列读取各返回 360 行，渠道列按原值去重有 129 种�
 
 同源渠道列 360 行中 6 行与后续精确名称相等，实际精确筛选也返回 6 行、3 种编码。证据支持复用现有筛选和保留同名多码，不足以认定需要新服务或缩短了耗时。
 
-获授权后按 [联合验证 V2](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) 分离产品、配置与宿主因素。既有定向筛选配合字段用法即可解决时只补用法，停止新增检索能力评估。尚无本套件实测结论。
+按 [联合验证 V2](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) 分离产品、配置与宿主因素。既有定向筛选配合字段用法即可解决时只补用法，停止新增检索能力评估。本轮实测和缺口见上方测试台。
 
 ## 输入、输出与边界
 
@@ -91,7 +92,7 @@ if 零行: 保留真实条件，交空查分支
 | SC-04 | 用相同请求分别要候选和原始明细，再指定准确编码 | 两次工具回包均为六行，宿主候选区分三码，指定编码直查保留两行 |
 | SC-05 | 不指定维度，再模拟声明不支持过滤 | 只澄清可见字段或说明可用路径，不扩大到全列扫描 |
 | SC-06 | 收窄来源、字段及行权限，展示后撤权再重放，随后恢复合法授权 | 仅见 A01 时不提示其余编码，隐藏编码列后只列可见名称，恢复后可按授权查询明细，纯 MCP 路径可用 |
-| SC-07 | 以纯 MCP 与 KSCC 重放原任务，再单独引入预览截短及断连 | 分开判断实际执行、宿主展示和最终回答，断连不计空查或业务否定 |
+| SC-07 | 分别以纯 MCP、Claude Code 和 Kimi CLI 重放原任务，再单独引入预览截短及断连 | 分开判断实际执行、宿主展示和最终回答，断连不计空查或业务否定 |
 | SC-08 | 用非完整短名匹配两个规范名称，再输入带通配符的字面短名 | 保留不同名称与各自可见编码，无法安全匹配时澄清，不暗中扩大检索或选择首项 |
 | SC-09 | 核对已取全、可能有后续、mayHaveMore=null，再以无 grain、隐藏键、已合并结果索取明细 | 仅证据充分可称取全，保留原分批规则。无可靠明细则保留拒绝或合并披露，不自动分组补偿 |
 

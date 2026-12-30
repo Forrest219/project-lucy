@@ -1,3 +1,4 @@
+import { catalogSchema, catalogScopes } from "./catalog-contract.js";
 /**
  * REQ-0252 Step B — Session Tool Profile, Header Validation, Tools/List Projection,
  * Canonical-to-Internal Dispatch Translation, and Legacy Skill Alias Bridge.
@@ -5,6 +6,8 @@
 
 import {
   TOOL_REGISTRY,
+  VALUE_LOOKUP_GUIDE,
+  VALUE_LOOKUP_STOP_GUIDE,
   isToolVisibleInRegistry,
   normalizeWhitelistedToolArgs,
   resolveToolOrAlias,
@@ -131,8 +134,10 @@ function projectSchemaReader(tools: readonly WireToolDef[]): WireToolDef | undef
     ...handler,
     name: "data_schema_get",
     description: reader
-      ? "读取一个已授权来源的语义定义。使用目录中的 connectionId 和 sourceName。"
+      ? VALUE_LOOKUP_STOP_GUIDE
+        + "读取当前 agent 已授权来源的语义定义。使用目录中的 connectionId 和 sourceName。"
         + (freshness ? "只查新鲜度时设置 view=freshness_only，不传 nameKind 或 schema。" : "")
+        + VALUE_LOOKUP_GUIDE
       : "读取一个已授权来源的新鲜度。view 必须为 freshness_only。"
   };
   if (!freshness || !schema) return projected;
@@ -193,6 +198,11 @@ export function projectToolsListForProfile(
         name: entry.canonicalName,
         description: entry.description || tool.description
       };
+      if (entry.canonicalName === "data_catalog_list") {
+        const scopes = catalogScopes(tools.map(t => t.name));
+        if (!scopes.length) continue;
+        projected.inputSchema = catalogSchema(scopes);
+      }
       if (entry.canonicalName === "data_query_run" && segments && typeof segments === "object") {
         const description = "每个分段必须用 source.segment 完整名。将定义中的来源名、点号和分段名拼接后传入，单表也要加前缀。分析指标时分段只作用于同一来源的基础指标。";
         projected.inputSchema = { ...tool.inputSchema, properties: { ...fields, segments: { ...segments, description } } };

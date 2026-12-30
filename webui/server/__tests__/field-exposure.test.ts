@@ -5,6 +5,7 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { parse as parseYaml } from "yaml";
 import {
   admitPassthroughForExposure,
   admitToolsCallEntry,
@@ -629,6 +630,179 @@ describe("discovery trim (SC-03/21/22)", () => {
       snap
     );
     expect(out).toEqual(["use orders.dt", "ok"]);
+  });
+});
+
+describe("definition display description scrub (REQ-0356 SC-06/08)", () => {
+  function trimmedDecision(excluded: string[]) {
+    const decision = exposureDecision(
+      loadExposureSet(
+        SRC.connectionId,
+        SRC.schema,
+        SRC.sourceName,
+        trimmedSnapshot(excluded)
+      )
+    );
+    if (!decision.allow || decision.fullInventory) throw new Error("expected trimmed");
+    return decision;
+  }
+
+  it("strips description/descriptions naming an excluded column from object payload without mutating input", () => {
+    const decision = trimmedDecision(["secret"]);
+    const originalColumns = [
+      {
+        name: "dt",
+        description: "请结合 secret 字段核对",
+        descriptions: {
+          db: "包含 SECRET 列",
+          ai: "订单日期"
+        }
+      },
+      {
+        name: "amt",
+        description: "金额，不含敏感列",
+        descriptions: { db: "金额", ai: "Amount" }
+      },
+      { name: "secret", description: "隐藏列" },
+      {
+        name: "note",
+        descriptions: { db: "`orders`.`secret` 的备注", human: "正常备注" }
+      }
+    ];
+    const inputSnapshot = JSON.stringify(originalColumns);
+    const result = applyDiscoveryTrim(
+      { columns: originalColumns },
+      decision,
+      "read_source_columns"
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const cols = (result.payload as { columns: Array<Record<string, unknown>> }).columns;
+    expect(cols.map((c) => c.name)).toEqual(["dt", "amt", "note"]);
+    expect(cols[0]).toEqual({ name: "dt", descriptions: { ai: "订单日期" } });
+    expect(cols[1]).toEqual(originalColumns[1]);
+    expect(cols[2]).toEqual({ name: "note", descriptions: { human: "正常备注" } });
+    expect(JSON.stringify(cols)).not.toMatch(/secret/i);
+    expect(JSON.stringify(originalColumns)).toBe(inputSnapshot);
+  });
+
+  it("matches full identifiers across case, backticks, dot qualification and CJK adjacency", () => {
+    const decision = trimmedDecision(["secret"]);
+    const variants = [
+      "参考 Secret 列",
+      "参考 `SECRET` 列",
+      "参考 orders.secret 列",
+      "参考 `orders`.`Secret` 列",
+      "说明secret值",
+      "请核对secret字段",
+      "secret列"
+    ];
+    for (const text of variants) {
+      const result = applyDiscoveryTrim(
+        { columns: [{ name: "visible", description: text }] },
+        decision,
+        "read_source_columns"
+      );
+      expect(result.ok, text).toBe(true);
+      if (!result.ok) continue;
+      const col = (result.payload as { columns: Array<Record<string, unknown>> })
+        .columns[0]!;
+      expect(col, text).not.toHaveProperty("description");
+    }
+  });
+
+  it("treats non-ASCII and punctuated excluded names as literal text", () => {
+    const decision = trimmedDecision(["客编", "unit.price"]);
+    const result = applyDiscoveryTrim({
+      columns: [
+        { name: "x", descriptions: { db: "请核对客编" } },
+        { name: "y", description: "see Unit.Price" },
+        { name: "z", description: "unitXprice" }
+      ]
+    }, decision, "read_source_columns");
+    expect(result).toMatchObject({ ok: true, payload: {
+      columns: [{ name: "x" }, { name: "y" }, { name: "z", description: "unitXprice" }]
+    } });
+  });
+
+  it("does not touch unrelated longer identifiers", () => {
+    const decision = trimmedDecision(["id"]);
+    const result = applyDiscoveryTrim(
+      {
+        columns: [
+          {
+            name: "order_id",
+            description: "主键 order_id 与 user_id，见 orders.order_id"
+          },
+          {
+            name: "price",
+            descriptions: { db: "价格 id_card 编号", ai: "Price" }
+          }
+        ]
+      },
+      decision,
+      "read_source_columns"
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const cols = (result.payload as { columns: Array<Record<string, unknown>> }).columns;
+    expect(cols[0]).toHaveProperty("description");
+    expect(cols[1]).toEqual({
+      name: "price",
+      descriptions: { db: "价格 id_card 编号", ai: "Price" }
+    });
+  });
+
+  it("cleans real KTX {sourceName, yaml} carriers across content and structuredContent", () => {
+    const decision = trimmedDecision(["secret"]);
+    const yamlText = [
+      "name: orders",
+      "columns:",
+      "  - name: dt",
+      "    type: timestamp",
+      "    description: 涉及 secret 字段",
+      "    descriptions:",
+      "      db: 字段 `orders`.`SECRET`",
+      "      ai: Order date",
+      "  - name: secret",
+      "    type: string",
+      "  - name: amt",
+      "    description: 金额",
+      ""
+    ].join("\n");
+    const carrier = { sourceName: "orders", yaml: yamlText };
+    const envelope = {
+      jsonrpc: "2.0",
+      id: 1,
+      result: {
+        content: [{ type: "text", text: JSON.stringify(carrier) }],
+        structuredContent: structuredClone(carrier)
+      }
+    };
+    const result = applyDiscoveryTrim(envelope, decision, "read_source_columns");
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const out = result.payload as {
+      result: {
+        content: Array<{ text: string }>;
+        structuredContent: { yaml: string };
+      };
+    };
+    const fromText = JSON.parse(out.result.content[0]!.text) as { yaml: string };
+    for (const parsed of [
+      parseYaml(fromText.yaml),
+      parseYaml(out.result.structuredContent.yaml)
+    ]) {
+      const doc = parsed as { columns: Array<Record<string, unknown>> };
+      expect(doc.columns.map((c) => c.name)).toEqual(["dt", "amt"]);
+      expect(doc.columns[0]).toEqual({
+        name: "dt",
+        type: "timestamp",
+        descriptions: { ai: "Order date" }
+      });
+      expect(doc.columns[1]).toEqual({ name: "amt", description: "金额" });
+      expect(JSON.stringify(doc)).not.toMatch(/secret/i);
+    }
   });
 });
 

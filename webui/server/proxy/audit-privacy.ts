@@ -1,3 +1,4 @@
+import { catalogTools } from "../mcp/catalog-contract.js";
 /**
  * Shared audit privacy helpers (Spec 137).
  * Natural-language redaction + args_summary shaping for access_log.
@@ -740,6 +741,9 @@ export function summarizeArgsForAudit(
   tool: string | undefined,
   args: Record<string, unknown>
 ): Record<string, unknown> {
+  if (tool && catalogTools.has(tool)) {
+    return { filtered: Object.hasOwn(args, "query"), continued: Object.hasOwn(args, "cursor") };
+  }
   const base = filterSensitiveKeys(args);
   if (Object.prototype.hasOwnProperty.call(base, "filters")) {
     base.filters = summarizeFilters(base.filters);

@@ -1,4 +1,5 @@
 import { servingSemanticDir, managedExecution, readView } from "../semantic-execution-root.js";
+import { sourcePage, type PageContext, type PageInfo } from "./catalog-page.js";
 import { frozenDetailConfigured } from "./detail-fetch-source-config.js";
 import {
   CANONICAL_CONTEXT_TOOLS,
@@ -113,11 +114,20 @@ import {
 import {
   admitToolsCallEntry,
   afterAuthFieldExposureHook,
+  exposureDecision,
+  FIELD_EXPOSURE_UNAVAILABLE,
+  isExpectedSetGenerationMismatch,
+  isServingGenerationMismatch,
+  loadExposureSet,
   loadServingGeneration,
+  resolveInvolvedSources,
   SENSITIVE_META_PASSTHROUGH_TOOLS,
+  snapshotHasAnyTrimmed,
+  sourceKeyFromRef,
   TABLE_TOUCHING_PASSTHROUGH_TOOLS,
   validateQueryFieldsAgainstExposure,
   type ActivatedSnapshot,
+  type SourceDeclaredFields,
   type SourceMapLookup
 } from "./field-exposure.js";
 import {
@@ -193,6 +203,13 @@ export interface AclDecision {
    * to apply recursive typed-whitelist metadata projection (`projectScopedReadSourcePayload`).
    */
   rowPolicyScopedReadSource?: boolean;
+  /**
+   * REQ-0284 SC-09 / OAE-09 — internal classification for a
+   * `field_exposure_unavailable` denial caused by a serving/expected-set
+   * generation mismatch. Public envelopes map this to `detail_reason`; the
+   * value itself must never become the public `reason`.
+   */
+  exposureDetailReason?: "generation_mismatch";
 }
 
 /** AC-P0 Spec 98 §4.3 — bumps with classification table changes; feeds policyVersion (WP-I5). */
@@ -275,9 +292,22 @@ function toolGrantMatches(grantedTools: readonly string[] | undefined, toolName:
   if (grantedTools.includes("*") || grantedTools.includes(toolName)) return true;
   const resolved = resolveToolOrAlias(toolName);
   if (!resolved) return false;
-  if (grantedTools.includes(resolved.entry.canonicalName)) return true;
+  if (grantedTools.includes(resolved.entry.canonicalName)) {
+    if (resolved.matchedAs === "canonical") return true;
+    // REQ-0252 SC-02 / REQ-0282 SC-11 — a canonical `data_schema_get` grant is
+    // the reader path only; `lucy_freshness` and `entity_details` must be granted independently.
+    if (
+      resolved.entry.canonicalName === "data_schema_get" &&
+      (toolName === "lucy_freshness" || toolName === "entity_details")
+    ) {
+      return false;
+    }
+    return true;
+  }
   if (resolved.matchedAs === "canonical") {
-    return expandCanonicalGrantToLegacy(resolved.entry.canonicalName).some((legacy) => grantedTools.includes(legacy));
+    // A legacy grant (lucy_read_source / lucy_freshness) still authorizes the
+    // canonical tool name; the projection translates it to the concrete handler.
+    return resolved.entry.minLegacyGrant.some((legacy) => grantedTools.includes(legacy));
   }
   return false;
 }
@@ -569,6 +599,12 @@ async function servingMapRoot() {
   const {resolveProjectRoot}=await import("../project.js");
   return resolveProjectRoot();
 }
+/** Single catalog/semantic root resolution: published view in managed mode, draft content root otherwise. */
+async function catalogSemanticRoot(paths: { semanticLayer: string }): Promise<string> {
+  return managedExecution()
+    ? await servingSemanticDir(await servingMapRoot(), paths.semanticLayer)
+    : paths.semanticLayer;
+}
 
 export async function loadSourceMap(options: { fresh?: boolean } = {}): Promise<SourceMapState> {
   const now = Date.now();
@@ -609,7 +645,7 @@ export async function loadSourceMap(options: { fresh?: boolean } = {}): Promise<
  */
 export async function buildSourceMapFromDisk(now: number): Promise<SourceMapState | null> {
   const paths = await loadContentPaths();
-  const semanticLayerDir = managedExecution() ? await servingSemanticDir(await servingMapRoot(),paths.semanticLayer) : paths.semanticLayer;
+  const semanticLayerDir = await catalogSemanticRoot(paths);
   countEntryPerf("sourceMapBuilds");
 
   const schemaFiles: string[] = [];
@@ -1364,6 +1400,8 @@ export interface EffectivePermissions {
   opsGrants: OpsGrant[];
   /** Per-role Meta grants, retained so Skill audience and channel grants cannot be stitched across Roles. */
   roleMetaTools?: Record<string, string[]>;
+  /** Per-channel discovery projection from the same role as the data grant. */
+  catalogAccess?: {sources: Record<string, number>; connections: string[]};
   capabilityDigest: string;
   sourceMapVersion: string;
   snapshotHash: string;
@@ -3427,6 +3465,22 @@ async function resolveEffectivePermissions(
     ...capabilities.map((capability) => capability.connectionId),
     ...compiledRoles.filter((role) => !role.hasSelectors).flatMap((role) => role.declaredConnections)
   ]);
+  const discovery: Record<string, number> = Object.create(null);
+  const connectionGrants = new Set<string>();
+  for (const role of compiledRoles) {
+    const mask = (toolGrantMatches(role.metaTools, "lucy_catalog") ? 1 : 0)
+      | (toolGrantMatches(role.metaTools, "kx_catalog") ? 2 : 0);
+    const list = toolGrantMatches(role.metaTools, "connection_list");
+    if (list && !role.hasSelectors) role.declaredConnections.forEach(id => connectionGrants.add(id));
+    if ((!list && !mask) || !role.dataPlaneTools.length) continue;
+    for (const source of role.sources) {
+      if (list) connectionGrants.add(source.connectionId);
+      if (mask) {
+        const key = discoveryKey(source);
+        discovery[key] = (discovery[key] ?? 0) | mask;
+      }
+    }
+  }
   const deniedTools = uniqueSorted(compiledRoles.flatMap((role) => role.deniedTools));
   const rolesJson = Object.fromEntries(roleSet.roleIds.map((roleId) => [roleId, config.roles?.[roleId]]));
   const resolvedJson = {
@@ -3459,6 +3513,7 @@ async function resolveEffectivePermissions(
       capabilities,
       metaTools,
       roleMetaTools,
+      catalogAccess: {sources: discovery, connections: [...connectionGrants]},
       opsTools,
       opsGrants,
       capabilityDigest: capabilityDigest(capabilities),
@@ -3657,8 +3712,16 @@ export async function recheckQueryFieldExposureAfterAdaptation(
   const finalArgs = args && typeof args === "object" && !Array.isArray(args)
     ? { ...args as Record<string, unknown>, filters: [...filters, ...(options.forcedFilters?.or.flat() ?? [])] }
     : args;
+  const exposureArgs = orderByExposureArgs(finalArgs);
+  const declared = await loadDeclaredFieldsForTrimmedExposure(
+    exposureArgs,
+    options.view.sourceMap,
+    options.view.exposureSnapshot
+  );
   const verdict = validateQueryFieldsAgainstExposure(
-    orderByExposureArgs(finalArgs), sourceMapLookup(options.view.sourceMap), options.view.exposureSnapshot
+    exposureArgs,
+    sourceMapLookup(options.view.sourceMap, declared),
+    options.view.exposureSnapshot
   );
   return { denyReason: verdict.denyReason };
 }
@@ -3782,7 +3845,13 @@ export async function loadSourceMapSnapshot(options: { fresh?: boolean } = {}): 
   return loadSourceMap(options);
 }
 
+function discoveryKey(s: EffectiveSource) {
+  return JSON.stringify([s.connectionId,s.schema,s.sourceName,s.table]);
+}
+
 export interface LucyCatalogOptions {
+  channel?: "lucy_catalog" | "kx_catalog" | "canonical";
+  page?: PageContext;
   /**
    * P1-75 §2.2 — 默认 true。握手只消费四元组与示例，不消费描述／grain，
    * 传 false 则不扫描 Manifest／Overlay（描述全部 missing）。独立 `lucy_catalog` 不传此项。
@@ -3806,7 +3875,7 @@ function readSourceGuide(source: CatalogSourceEntry): string {
 
 async function readCatalogQueryFields(source: CatalogSourceEntry): Promise<{ measure?: string; dimension?: string }> {
   const paths = await loadContentPaths();
-  const root = path.join(managedExecution() ? await servingSemanticDir(await servingMapRoot(),paths.semanticLayer) : paths.semanticLayer, source.connectionId);
+  const root = path.join(await catalogSemanticRoot(paths), source.connectionId);
   const files = [
     path.join(root, `${source.sourceName}.yaml`),
     path.join(root, source.schema, `${source.sourceName}.yaml`)
@@ -3853,7 +3922,7 @@ async function buildCatalogExamples(
   ];
 }
 
-export async function lucyCatalog(identity: Identity, options: LucyCatalogOptions = {}): Promise<{
+export async function lucyCatalog(identity: Identity, options: LucyCatalogOptions = {}): Promise<Partial<PageInfo> & {
   connections: string[];
   sources: CatalogSourceEntry[];
   examples: string[];
@@ -3886,7 +3955,10 @@ export async function lucyCatalog(identity: Identity, options: LucyCatalogOption
     ? resolved.permissions.connections.filter((id) => !isOpsEvidenceConnection(id))
     : resolved.permissions.connections;
   // D0：先得到与现行相同的最终可返回集合，再增补描述／grain（D10）。
+  const mask = options.channel === "kx_catalog" ? 2 : options.channel === "lucy_catalog" ? 1 : 3;
+  const access = resolved.permissions.catalogAccess;
   const finalSources = resolved.permissions.sources
+    .filter(source => !access || !options.channel || (access.sources[discoveryKey(source)] & mask) !== 0)
     .filter((source) => !(opsEvidenceHidden && isOpsEvidenceConnection(source.connectionId)))
     .map((source) => ({
       connectionId: source.connectionId,
@@ -3902,17 +3974,25 @@ export async function lucyCatalog(identity: Identity, options: LucyCatalogOption
     description: null,
     descriptionState: "missing" as const
   }));
-  if (options.enrichDescriptions !== false) {
+  let page: PageInfo | undefined;
+  let listedConnections = connections;
+  if (options.page) {
+    const paths = await loadContentPaths();
+    const result = await sourcePage(finalSources, await catalogSemanticRoot(paths), options.page);
+    sources = result.sources;
+    listedConnections = result.connections;
+    page = {has_more:result.has_more, ...("next_cursor" in result ? {next_cursor:result.next_cursor} : {})};
+  } else if (options.enrichDescriptions !== false) {
     try {
       const paths = await loadContentPaths();
       // D4a：索引扫盘范围 ⊆ 最终可见连接。legacy allow.tables 可能 connections=[]
       // 但仍有 sources——此时以 finalSources 的 connectionId 为准，避免空 scope 漏装描述。
       const connectionScope = uniqueSorted([
-        ...connections,
+        ...(options.channel ? [] : connections),
         ...finalSources.map((source) => source.connectionId)
       ]);
       sources = await enrichCatalogSources(finalSources, {
-        semanticLayerRoot: managedExecution() ? await servingSemanticDir(await servingMapRoot(),paths.semanticLayer) : paths.semanticLayer,
+        semanticLayerRoot: await catalogSemanticRoot(paths),
         connectionScope,
         timings
       });
@@ -3940,8 +4020,13 @@ export async function lucyCatalog(identity: Identity, options: LucyCatalogOption
   signal?.throwIfAborted();
   markStage("examples_ms");
 
+  if (!page && access && options.channel) {
+    const visibleConnections = new Set(finalSources.map(source => source.connectionId));
+    listedConnections = connections.filter(id => visibleConnections.has(id));
+  }
   return {
-    connections,
+    ...page,
+    connections: listedConnections,
     sources,
     examples
   };
@@ -3953,7 +4038,7 @@ export async function kxCatalog(identity: Identity): Promise<{
   examples: string[];
 }> {
   // REQ-030-012 / SC-21 — examples 与 lucyCatalog 同源，已经过 rewriteCatalogExamplesForExposure。
-  const catalog = await lucyCatalog(identity);
+  const catalog = await lucyCatalog(identity, {channel:"kx_catalog"});
   return {
     connections: catalog.connections,
     sources: catalog.sources,
@@ -6363,7 +6448,119 @@ export async function resolveAdmissionSubject(
  * SEMANTIC_EXECUTION_STALE. Matching sourceName-only let armed gates miss and
  * fall through to KTX "not a pre-defined measure" / row_policy denials.
  */
-function sourceMapLookup(state: SourceMapState | undefined): SourceMapLookup {
+function collectDeclaredNames(raw: unknown, out: Set<string>): void {
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (typeof item === "string" && item.trim()) {
+        out.add(item.trim().toLowerCase());
+      } else if (item && typeof item === "object" && !Array.isArray(item)) {
+        const name = (item as Record<string, unknown>).name;
+        if (typeof name === "string" && name.trim()) {
+          out.add(name.trim().toLowerCase());
+        }
+      }
+    }
+    return;
+  }
+  if (raw && typeof raw === "object") {
+    for (const key of Object.keys(raw as Record<string, unknown>)) {
+      if (key.trim()) out.add(key.trim().toLowerCase());
+    }
+  }
+}
+
+async function loadDeclaredFieldsForTrimmedExposure(
+  args: unknown,
+  state: SourceMapState | undefined,
+  snapshot: ActivatedSnapshot
+): Promise<Map<string, SourceDeclaredFields> | undefined> {
+  if (!state || !snapshotHasAnyTrimmed(snapshot)) return undefined;
+  const baseLookup = sourceMapLookup(state);
+  const involved = resolveInvolvedSources(args, baseLookup);
+  if (involved === "EMPTY" || involved.length === 0) return undefined;
+
+  const trimmedSources = involved.filter((src) => {
+    const exp = loadExposureSet(src.connectionId, src.schema, src.sourceName, snapshot);
+    const dec = exposureDecision(exp, "lucy_query", src);
+    return dec.allow && !dec.fullInventory;
+  });
+  if (trimmedSources.length === 0) return undefined;
+
+  const paths = await loadContentPaths();
+  const semanticLayerDir = managedExecution()
+    ? await servingSemanticDir(await servingMapRoot(), paths.semanticLayer)
+    : paths.semanticLayer;
+  const result = new Map<string, SourceDeclaredFields>();
+
+  for (const src of trimmedSources) {
+    const entry = resolveSourceEntry(src.sourceName, state, src.connectionId);
+    const schemaName = entry?.schemaDisplay ?? src.schema;
+    const columns = new Set<string>();
+    let measures: Set<string> | undefined;
+    let segments: Set<string> | undefined;
+
+    const schemaFile = path.join(semanticLayerDir, src.connectionId, "_schema", `${schemaName}.yaml`);
+    try {
+      const schemaDoc = await readCatalogYaml(schemaFile) as { tables?: Record<string, Record<string, unknown>> } | null;
+      if (schemaDoc?.tables && typeof schemaDoc.tables === "object") {
+        const direct = schemaDoc.tables[src.sourceName];
+        const tableDef = direct ?? Object.entries(schemaDoc.tables).find(
+          ([k]) => normalizeRef(k) === src.sourceName
+        )?.[1];
+        if (tableDef && typeof tableDef === "object") {
+          collectDeclaredNames(tableDef.columns, columns);
+        }
+      }
+    } catch {
+      // Missing/unreadable schema falls through gracefully; columns stays empty if unavailable.
+    }
+
+    const overlayCandidates = [
+      path.join(semanticLayerDir, src.connectionId, `${src.sourceName}.yaml`),
+      path.join(semanticLayerDir, src.connectionId, schemaName, `${src.sourceName}.yaml`)
+    ];
+    for (const overlayFile of overlayCandidates) {
+      try {
+        const overlayDoc = await readCatalogYaml(overlayFile) as Record<string, unknown> | null;
+        if (!overlayDoc || typeof overlayDoc !== "object" || Array.isArray(overlayDoc)) continue;
+        collectDeclaredNames(overlayDoc.columns, columns);
+        if (overlayDoc.measures !== undefined) {
+          measures = new Set<string>();
+          collectDeclaredNames(overlayDoc.measures, measures);
+        }
+        if (overlayDoc.segments !== undefined) {
+          segments = new Set<string>();
+          collectDeclaredNames(overlayDoc.segments, segments);
+        }
+        for (const exKey of ["exclude_columns", "excluded_columns"]) {
+          const ex = overlayDoc[exKey];
+          if (Array.isArray(ex)) {
+            for (const c of ex) {
+              if (typeof c === "string" && c.trim()) columns.delete(c.trim().toLowerCase());
+            }
+          }
+        }
+        break;
+      } catch {
+        // Optional overlay file; try next candidate or keep manifest columns.
+      }
+    }
+
+    if (columns.size > 0) {
+      result.set(sourceKeyFromRef(src), {
+        columns,
+        ...(measures ? { measures } : {}),
+        ...(segments ? { segments } : {})
+      });
+    }
+  }
+  return result.size > 0 ? result : undefined;
+}
+
+function sourceMapLookup(
+  state: SourceMapState | undefined,
+  declaredByKey?: ReadonlyMap<string, SourceDeclaredFields>
+): SourceMapLookup {
   if (!state) return {};
   return {
     resolveSource(sourceName: string, connectionId?: string) {
@@ -6374,7 +6571,14 @@ function sourceMapLookup(state: SourceMapState | undefined): SourceMapLookup {
         schema: entry.schema,
         sourceName: entry.sourceName
       };
-    }
+    },
+    ...(declaredByKey
+      ? {
+          declaredFields(ref) {
+            return declaredByKey.get(sourceKeyFromRef(ref)) ?? null;
+          }
+        }
+      : {})
   };
 }
 
@@ -6495,7 +6699,14 @@ export async function authorizeAndRewrite(
   if (!policy.sensitiveMetadataTools.has(toolName) && !UNSCOPED_METADATA_GATE_TOOLS.has(toolName)) {
     const admission = admitToolsCallEntry(toolName, exposureSnapshot);
     if (!admission.allow) {
-      return { allowed: false, reason: admission.reason };
+      return {
+        allowed: false,
+        reason: admission.reason,
+        ...(isServingGenerationMismatch(exposureSnapshot) &&
+        (toolName === "lucy_query" || toolName === "lucy_explain_query")
+          ? { exposureDetailReason: "generation_mismatch" as const }
+          : {})
+      };
     }
   }
 
@@ -6636,7 +6847,14 @@ export async function authorizeAndRewrite(
     }
     const admission = admitToolsCallEntry(toolName, exposureSnapshot);
     if (!admission.allow) {
-      return { allowed: false, reason: admission.reason };
+      return {
+        allowed: false,
+        reason: admission.reason,
+        ...(isServingGenerationMismatch(exposureSnapshot) &&
+        (toolName === "lucy_query" || toolName === "lucy_explain_query")
+          ? { exposureDetailReason: "generation_mismatch" as const }
+          : {})
+      };
     }
   }
 
@@ -6802,9 +7020,25 @@ export async function authorizeAndRewrite(
       const exposureArgs = protectedSourceNames.length > 0
         ? exposureArgsForProtectedRequest(exposureInput, protectedSourceNames)
         : exposureInput;
-      const exposureVerdict = validateQueryFieldsAgainstExposure(exposureArgs, lookup, exposureSnapshot);
+      const declaredFields = await loadDeclaredFieldsForTrimmedExposure(
+        exposureArgs,
+        sourceMap,
+        exposureSnapshot
+      );
+      const exposureVerdict = validateQueryFieldsAgainstExposure(
+        exposureArgs,
+        sourceMapLookup(sourceMap, declaredFields),
+        exposureSnapshot
+      );
       if (exposureVerdict.denyReason != null) {
-        return { allowed: false, reason: exposureVerdict.denyReason };
+        return {
+          allowed: false,
+          reason: exposureVerdict.denyReason,
+          ...(exposureVerdict.denyReason === FIELD_EXPOSURE_UNAVAILABLE &&
+          isExpectedSetGenerationMismatch(exposureSnapshot)
+            ? { exposureDetailReason: "generation_mismatch" as const }
+            : {})
+        };
       }
     }
 
@@ -7057,7 +7291,14 @@ export async function checkToolChannelOnly(
   if (!policy.sensitiveMetadataTools.has(toolName) && !UNSCOPED_METADATA_GATE_TOOLS.has(toolName)) {
     const admission = admitToolsCallEntry(toolName, exposureSnapshot);
     if (!admission.allow) {
-      return { allowed: false, reason: admission.reason };
+      return {
+        allowed: false,
+        reason: admission.reason,
+        ...(isServingGenerationMismatch(exposureSnapshot) &&
+        (toolName === "lucy_query" || toolName === "lucy_explain_query")
+          ? { exposureDetailReason: "generation_mismatch" as const }
+          : {})
+      };
     }
   }
 

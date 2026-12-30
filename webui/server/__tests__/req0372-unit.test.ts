@@ -43,6 +43,7 @@ import { compilePlainMysqlDetail } from "../proxy/plain-mysql-detail-compile.js"
 import { bindFrozenDetailFilters } from "../proxy/detail-fetch-filters.js";
 import { buildHiveCompilerQuery } from "../hive/row-policy.js";
 import {
+  bootstrapEmptyServingGeneration,
   collectNamedFieldRefs,
   FIELD_NOT_EXPOSED,
   sourceKey,
@@ -667,7 +668,9 @@ describe("REQ-0372 — field-exposure compatibility with 3-segment schema.source
     }
   };
   const trimmedSnapshot: ActivatedSnapshot = {
+    ...bootstrapEmptyServingGeneration("gen-req0372"),
     generationId: "gen-req0372",
+    upstreamExecutionGenerationId: "gen-req0372",
     expectedSetLoad: trustedEmptyExpectedSet(),
     exposureLedgersBySource: new Map([
       [
